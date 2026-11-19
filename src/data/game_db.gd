@@ -1,23 +1,38 @@
 class_name GameDB
 extends RefCounted
-## Read-only registry of every loaded definition. Built once at startup and passed
-## explicitly to whoever needs it (no global state, easy to build in tests).
+## Read-only registry of every loaded definition. Built once at startup and passed explicitly
+## to whoever needs it (no global state, easy to build in tests).
+## Loading never crashes: problems land in [member load_errors]; callers check is_valid().
 
 const UNITS_PATH: String = "res://data/units.csv"
 
 var units: Dictionary[StringName, UnitDef] = {}
+var load_errors: PackedStringArray = []
 
 
 static func load_default(tick_rate: int) -> GameDB:
-	var result := DataLoader.load_units_file(UNITS_PATH, tick_rate)
-	for message in result.errors:
-		push_error(message)
-	assert(result.errors.is_empty(), "game data has errors, see log")
 	var db := GameDB.new()
+	var result := DataLoader.load_units_file(UNITS_PATH, tick_rate)
 	db.units = result.defs
+	db.load_errors = result.errors
+	if db.units.is_empty() and db.load_errors.is_empty():
+		db.load_errors.append("%s: no units defined" % UNITS_PATH)
+	for message in db.load_errors:
+		push_error("data: " + message)
 	return db
 
 
+func is_valid() -> bool:
+	return load_errors.is_empty() and not units.is_empty()
+
+
+func has_unit(id: StringName) -> bool:
+	return units.has(id)
+
+
+## Returns null (and logs) for an unknown id instead of crashing in release builds.
 func get_unit(id: StringName) -> UnitDef:
-	assert(units.has(id), "unknown unit id '%s'" % id)
-	return units[id]
+	if units.has(id):
+		return units[id]
+	push_error("data: unknown unit id '%s'" % id)
+	return null

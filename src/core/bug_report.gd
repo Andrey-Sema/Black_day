@@ -1,0 +1,47 @@
+class_name BugReport
+extends RefCounted
+## Saves everything needed to reproduce a problem: the replay (seed + setup + commands),
+## the problems seen, the tick, and the path of the current log file.
+## Reproduce with: godot --headless -s res://tools/replay_run.gd -- --file=<report.json>
+
+const REPORT_DIR: String = "user://reports"
+
+
+## Returns the saved file path, or "" on failure (which is logged).
+static func save(
+	replay: Replay, tick: int, problems: PackedStringArray, log_path: String
+) -> String:
+	DirAccess.make_dir_recursive_absolute(REPORT_DIR)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
+	var path := REPORT_DIR.path_join("report_%s_seed%d_t%d.json" % [stamp, replay.rng_seed, tick])
+	var data := {
+		"version": ProjectSettings.get_setting("application/config/version", "dev"),
+		"created": Time.get_datetime_string_from_system(),
+		"tick": tick,
+		"problems": Array(problems),
+		"log_file": ProjectSettings.globalize_path(log_path) if log_path != "" else "",
+		"replay": replay.to_dict(),
+	}
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error(
+			"bug report: cannot write %s (%s)" % [path, error_string(FileAccess.get_open_error())]
+		)
+		return ""
+	file.store_string(JSON.stringify(data, "  "))
+	return path
+
+
+## Accepts either a bug report or a bare replay JSON.
+static func load_replay(path: String) -> Replay:
+	if not FileAccess.file_exists(path):
+		push_error("replay file not found: %s" % path)
+		return null
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		push_error("replay file is not a JSON object: %s" % path)
+		return null
+	var data: Dictionary = parsed
+	if data.has("replay") and data["replay"] is Dictionary:
+		return Replay.from_dict(data["replay"] as Dictionary)
+	return Replay.from_dict(data)

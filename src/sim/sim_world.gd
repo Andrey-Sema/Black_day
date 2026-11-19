@@ -10,6 +10,7 @@ const GRID_CELL: float = 64.0
 const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
+const MAX_DIAGNOSTICS: int = 200
 
 var tick: int = 0
 var rng_seed: int
@@ -24,6 +25,9 @@ var grid: SpatialHash = SpatialHash.new(GRID_CELL)
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY randomness source
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
+## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
+## drains and logs them; the simulation itself never touches the logger.
+var diagnostics: PackedStringArray = []
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
@@ -46,7 +50,11 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 
 
 ## Hires one squad of [param def_id]: def.squad_size soldiers in def.ranks ranks.
+## Returns null (with a diagnostic) for an unknown unit id.
 func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2) -> SimSquad:
+	if not db.has_unit(def_id):
+		report("spawn: unknown unit id '%s'" % def_id)
+		return null
 	var def := db.get_unit(def_id)
 	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
 	_next_squad_id += 1
@@ -58,6 +66,7 @@ func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2
 		unit.slot_index = i
 		unit.retarget_phase = unit.id % UnitAI.RETARGET_PERIOD
 		squad.members.append(unit)
+	squad.refresh_formation()
 	for unit in squad.members:
 		unit.pos = clamp_to_field(squad.slot_position(unit.slot_index))
 		unit.prev_pos = unit.pos
@@ -90,9 +99,33 @@ func get_team_advance(team: int) -> float:
 	return _team_advance.get(team, 0.0)
 
 
-func queue_command(cmd: SimCommand) -> void:
-	assert(cmd.tick > tick, "command must target a future tick")
+## Validates and schedules a command. Malformed commands are rejected (false + diagnostic);
+## a command for a past tick is moved to the next tick instead of being lost.
+func queue_command(cmd: SimCommand) -> bool:
+	if cmd == null:
+		report("rejected null command")
+		return false
+	var problem := cmd.validate(self)
+	if problem != "":
+		report("rejected %s command: %s" % [cmd.get_kind(), problem])
+		return false
+	if cmd.tick <= tick:
+		report("late %s command for tick %d moved to %d" % [cmd.get_kind(), cmd.tick, tick + 1])
+		cmd.tick = tick + 1
 	_pending.append(cmd)
+	return true
+
+
+func report(message: String) -> void:
+	if diagnostics.size() < MAX_DIAGNOSTICS:
+		diagnostics.append("tick %d: %s" % [tick, message])
+
+
+## Returns and clears the collected diagnostics.
+func drain_diagnostics() -> PackedStringArray:
+	var out := diagnostics
+	diagnostics = PackedStringArray()
+	return out
 
 
 func clamp_to_field(point: Vector2) -> Vector2:
@@ -193,6 +226,8 @@ func validate() -> PackedStringArray:
 			problems.append("empty squad %d kept" % squad.id)
 		if not squad.anchor.is_finite() or not is_equal_approx(squad.facing.length(), 1.0):
 			problems.append("squad %d bad anchor/facing" % squad.id)
+		if not squad.formation_cache_valid():
+			problems.append("squad %d stale formation cache" % squad.id)
 	for projectile in projectiles.active:
 		if projectile.arrive_tick <= tick or projectile.shooter_def == null:
 			problems.append("projectile %d stale or broken" % projectile.id)
@@ -238,6 +273,7 @@ func _remove_dead() -> void:
 				member.slot_index = members.size()
 				members.append(member)
 		squad.members = members
+		squad.refresh_formation()
 		if squad.is_alive():
 			alive_squads.append(squad)
 		else:

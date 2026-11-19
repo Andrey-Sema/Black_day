@@ -1,7 +1,8 @@
 extends Node2D
 ## Placeholder battle sandbox: soldiers as circles, no art yet. Used to feel the simulation.
 ## Controls: LMB drag/click = select blue squads, RMB = move (several squads form a line),
-## Space = pause, 1/2/3 = speed, R = new battle, WASD/arrows = pan, wheel = zoom, F3 = debug.
+## Space = pause, 1/2/3 = speed, R = new battle, WASD/arrows = pan, wheel = zoom, F3 = debug,
+## F9 = save a bug report (replay + log path) to user://reports.
 
 const DEPTH_SQUASH: float = 0.5  ## fake camera tilt: depth is drawn at half height
 const HEIGHT_SCALE: float = 0.8  ## how much projectile height lifts it on screen
@@ -10,9 +11,18 @@ const FLASH_TIME: float = 0.35
 const SMOKE_TIME: float = 1.2
 const PAN_SPEED: float = 900.0
 const MAX_DRAWN_CORPSES: int = 400
+## Debug builds check world invariants this often and save a bug report on the first failure.
+const VALIDATE_PERIOD_TICKS: int = SimWorld.TICK_RATE
+const ARMY_BLUE: Dictionary = {&"pikeman": 6, &"swordsman": 4, &"arquebusier": 6, &"gendarme": 6}
+const ARMY_RED: Dictionary = {
+	&"halberdier": 5, &"militia": 8, &"crossbowman": 5, &"archer": 4, &"scout_rider": 6
+}
 
 var db: GameDB
 var world: SimWorld
+var runner: SimRunner
+var ticks_to_run: int = 0
+var last_validated_tick: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var selected: Dictionary[int, bool] = {}  ## squad ids
 var effects: Array[Effect] = []
@@ -21,6 +31,10 @@ var dragging: bool = false
 var show_debug: bool = true
 var last_tick_usec: int = 0
 var battle_seed: int = 1
+var replay: Replay
+var battle_logged: bool = false
+var invariant_report_saved: bool = false
+var data_error: String = ""
 
 var _camera: Camera2D
 var _hud: Label
@@ -44,6 +58,9 @@ class Effect:
 
 func _ready() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
+	if not db.is_valid():
+		data_error = "DATA ERRORS — fix data/units.csv:\n" + "\n".join(db.load_errors)
+		Log.error("data", data_error)
 	_camera = Camera2D.new()
 	_camera.position = Vector2(BattleSetup.FIELD.get_center().x, 160.0)
 	_camera.zoom = Vector2(0.6, 0.6)
@@ -54,6 +71,11 @@ func _ready() -> void:
 	_hud.position = Vector2(16, 12)
 	_hud.add_theme_font_size_override("font_size", 20)
 	layer.add_child(_hud)
+	if data_error != "":
+		_hud.text = data_error
+		set_process(false)
+		return
+	RenderingServer.frame_pre_draw.connect(_on_frame_pre_draw)
 	_new_battle()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
@@ -62,25 +84,41 @@ func _ready() -> void:
 
 
 func _new_battle() -> void:
+	if runner != null:
+		runner.collect()
 	battle_seed += 1
-	var army_a := {&"pikeman": 6, &"swordsman": 4, &"arquebusier": 6, &"gendarme": 6}
-	var army_b := {
-		&"halberdier": 5, &"militia": 8, &"crossbowman": 5, &"archer": 4, &"scout_rider": 6
+	replay = Replay.new()
+	replay.setup_id = "sandbox_open_field"
+	replay.rng_seed = battle_seed
+	replay.setup = {
+		"left": BattleSetup.army_to_json(ARMY_BLUE),
+		"right": BattleSetup.army_to_json(ARMY_RED),
+		"left_holds": true,
 	}
-	world = BattleSetup.open_field(db, battle_seed, army_a, army_b)
-	world.set_team_advance(0, 0.0)  # player's army holds until ordered
+	world = BattleSetup.from_replay(db, replay)
+	runner = SimRunner.new(world)
+	last_validated_tick = 0
 	selected.clear()
 	effects.clear()
+	battle_logged = false
+	invariant_report_saved = false
+	Log.info(
+		"battle",
+		(
+			"new battle seed %d, %d vs %d soldiers"
+			% [battle_seed, world.alive_count(0), world.alive_count(1)]
+		)
+	)
 
 
 func _process(delta: float) -> void:
 	_pan_camera(delta)
-	var ticks := ticker.advance(delta)
-	for i in ticks:
-		var started := Time.get_ticks_usec()
-		world.step()
-		last_tick_usec = Time.get_ticks_usec() - started
-		_collect_effects()
+	# The previous background job has had a whole frame to run; join it, then read the world.
+	_collect_effects(runner.collect())
+	_check_world()
+	ticks_to_run = ticker.advance(delta)
+	if runner.last_tick_count > 0:
+		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	for effect in effects:
 		effect.ttl -= delta * ticker.time_scale
 	effects = effects.filter(func(e: Effect) -> bool: return e.ttl > 0.0)
@@ -89,8 +127,49 @@ func _process(delta: float) -> void:
 	_maybe_screenshot()
 
 
-func _collect_effects() -> void:
-	for event in world.events:
+## Drawing for this frame is done: simulate the next ticks in the background.
+func _on_frame_pre_draw() -> void:
+	if runner != null and not runner.is_running():
+		runner.start(ticks_to_run)
+		ticks_to_run = 0
+
+
+func _exit_tree() -> void:
+	if runner != null:
+		runner.collect()
+
+
+## Forwards sim diagnostics to the log, checks invariants (debug builds), logs the result.
+func _check_world() -> void:
+	for message in runner.drain_diagnostics():
+		Log.warn("sim", message)
+	if OS.is_debug_build() and world.tick - last_validated_tick >= VALIDATE_PERIOD_TICKS:
+		last_validated_tick = world.tick
+		var problems := world.validate()
+		if not problems.is_empty() and not invariant_report_saved:
+			invariant_report_saved = true
+			Log.error("sim", "invariants broken: %s" % "; ".join(problems.slice(0, 5)))
+			_save_bug_report(problems)
+	var winner := world.get_winner()
+	if winner != SimWorld.NO_WINNER and not battle_logged:
+		battle_logged = true
+		Log.info(
+			"battle",
+			(
+				"seed %d finished at tick %d: winner %d, survivors %d/%d"
+				% [world.rng_seed, world.tick, winner, world.alive_count(0), world.alive_count(1)]
+			)
+		)
+
+
+func _save_bug_report(problems: PackedStringArray) -> void:
+	var path := BugReport.save(replay, world.tick, problems, Log.log_path)
+	if path != "":
+		Log.info("report", "bug report saved: %s" % ProjectSettings.globalize_path(path))
+
+
+func _collect_effects(events: Array[SimEvent]) -> void:
+	for event in events:
 		match event.type:
 			SimEvent.Type.FIRE:
 				if world.get_unit(event.source_id) != null:
@@ -210,6 +289,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_new_battle()
 			KEY_F3:
 				show_debug = not show_debug
+			KEY_F9:
+				_save_bug_report(PackedStringArray(["manual report (F9)"]))
 
 
 func _handle_mouse(mouse: InputEventMouseButton) -> void:
@@ -229,7 +310,9 @@ func _handle_mouse(mouse: InputEventMouseButton) -> void:
 			if mouse.pressed and not selected.is_empty():
 				var ids := PackedInt32Array(selected.keys())
 				var target := _to_world(get_global_mouse_position())
-				world.queue_command(MoveCommand.create(world.tick + 1, ids, target))
+				var cmd := MoveCommand.create(world.tick + 1, ids, target)
+				if runner.queue_command(cmd):
+					replay.record(cmd)
 
 
 ## Selects every blue squad with a soldier inside the rectangle (a click selects one squad).
@@ -281,7 +364,7 @@ func _update_hud() -> void:
 				world.projectiles.active.size()
 			]
 		)
-		text += "\nLMB: select squads | RMB: move (line) | Space: pause | 1-3: speed | R: new"
+		text += "\nLMB: select | RMB: move (line) | Space: pause | 1-3: speed | R: new | F9: report"
 	_hud.text = text
 
 

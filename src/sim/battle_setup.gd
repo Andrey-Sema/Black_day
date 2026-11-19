@@ -20,8 +20,38 @@ static func open_field(
 	return world
 
 
-## How many squads of [param unit_id] [param gold] buys (at least one).
+## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
+static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
+	var left := _army_from_json(replay.setup.get("left", {}))
+	var right := _army_from_json(replay.setup.get("right", {}))
+	var world := open_field(db, replay.rng_seed, left, right)
+	var holds: Variant = replay.setup.get("left_holds", false)
+	if holds is bool and holds:
+		world.set_team_advance(0, 0.0)
+	return world
+
+
+## Army as JSON-friendly data ({"pikeman": 4}), the inverse of _army_from_json().
+static func army_to_json(army: Dictionary) -> Dictionary:
+	var out := {}
+	for unit_id: Variant in army:
+		out[str(unit_id)] = DataConvert.to_int(army[unit_id])
+	return out
+
+
+static func _army_from_json(raw: Variant) -> Dictionary:
+	var out := {}
+	if raw is Dictionary:
+		var data: Dictionary = raw
+		for key: Variant in data:
+			out[StringName(str(key))] = DataConvert.to_int(data[key])
+	return out
+
+
+## How many squads of [param unit_id] [param gold] buys (at least one; empty if unknown).
 static func army_for_gold(db: GameDB, unit_id: StringName, gold: int) -> Dictionary:
+	if not db.has_unit(unit_id):
+		return {}
 	var cost := maxi(1, db.get_unit(unit_id).cost_gold)
 	return {unit_id: maxi(1, gold / cost)}
 
@@ -37,6 +67,9 @@ static func deploy(
 	var cavalry: Array[StringName] = []
 	var shooters: Array[StringName] = []
 	for unit_id: StringName in ids:
+		if not world.db.has_unit(unit_id):
+			world.report("deploy: unknown unit id '%s' skipped" % unit_id)
+			continue
 		var def := world.db.get_unit(unit_id)
 		var bucket := (
 			shooters if def.is_ranged() else (cavalry if def.has_tag(&"cavalry") else infantry)

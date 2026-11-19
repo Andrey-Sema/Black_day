@@ -1,0 +1,79 @@
+class_name SimRunner
+extends RefCounted
+## Runs SimWorld ticks on a worker thread so the main thread only renders.
+## Protocol (all calls from the main thread):
+##   1. collect()  — at the start of a frame: waits for the previous job, returns its events.
+##      After it returns, the world may be read freely (UI, drawing) until start().
+##   2. queue_command() — any time; commands are handed to the world between jobs.
+##   3. start(n)   — after drawing (RenderingServer.frame_pre_draw): runs n ticks in background.
+## Determinism is preserved: ticks and commands happen in the same order as a plain loop.
+
+var world: SimWorld
+var last_job_usec: int = 0  ## wall time of the last background job
+var last_tick_count: int = 0
+
+var _task_id: int = -1
+var _job_ticks: int = 0
+var _job_events: Array[SimEvent] = []
+var _job_diagnostics: PackedStringArray = []
+var _pending: Array[SimCommand] = []
+var _threaded: bool = true
+
+
+func _init(p_world: SimWorld, threaded: bool = true) -> void:
+	world = p_world
+	_threaded = threaded
+
+
+func is_running() -> bool:
+	return _task_id != -1
+
+
+## Returns false if the world rejected it (reason is in the world's diagnostics).
+func queue_command(cmd: SimCommand) -> bool:
+	if is_running():
+		_pending.append(cmd)  # handed over in start(), validated there
+		return true
+	return world.queue_command(cmd)
+
+
+func start(ticks: int) -> void:
+	assert(not is_running(), "SimRunner.start while a job is running")
+	for cmd in _pending:
+		world.queue_command(cmd)
+	_pending.clear()
+	if ticks <= 0:
+		return
+	_job_ticks = ticks
+	if _threaded:
+		_task_id = WorkerThreadPool.add_task(_run, false, "sim ticks")
+	else:
+		_run()
+
+
+## Waits for the running job (if any) and returns the events of every tick it ran.
+func collect() -> Array[SimEvent]:
+	if _task_id != -1:
+		WorkerThreadPool.wait_for_task_completion(_task_id)
+		_task_id = -1
+	var events := _job_events
+	_job_events = []
+	return events
+
+
+func drain_diagnostics() -> PackedStringArray:
+	var out := _job_diagnostics
+	_job_diagnostics = PackedStringArray()
+	out.append_array(world.drain_diagnostics())
+	return out
+
+
+## Worker thread: touches only the world and the job buffers.
+func _run() -> void:
+	var started := Time.get_ticks_usec()
+	for i in _job_ticks:
+		world.step()
+		_job_events.append_array(world.events)
+		_job_diagnostics.append_array(world.drain_diagnostics())
+	last_tick_count = _job_ticks
+	last_job_usec = Time.get_ticks_usec() - started

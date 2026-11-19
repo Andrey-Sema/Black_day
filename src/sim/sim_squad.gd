@@ -23,6 +23,12 @@ var mode: Mode = Mode.ADVANCE
 var target_squad_id: int = -1
 var retarget_phase: int = 0
 
+# Formation cache, rebuilt by refresh_formation() whenever facing or membership changes.
+# slot_position() is called for every soldier every tick, so it must stay cheap.
+var _files: int = 1
+var _right: Vector2 = Vector2.DOWN
+var _spacing: float = 1.0
+
 
 func _init(p_id: int, p_team: int, p_def: UnitDef, p_anchor: Vector2, p_facing: Vector2) -> void:
 	id = p_id
@@ -49,14 +55,23 @@ func width() -> float:
 	return float(files()) * spacing()
 
 
+## Must be called after changing [member facing] or [member members].
+func refresh_formation() -> void:
+	_files = files()
+	_right = Vector2(-facing.y, facing.x)
+	_spacing = spacing()
+
+
+func formation_cache_valid() -> bool:
+	return _files == files() and _right.is_equal_approx(Vector2(-facing.y, facing.x))
+
+
 ## World position of the slot with [param index] in the current (possibly thinned) formation.
 func slot_position(index: int) -> Vector2:
-	var file_count := files()
-	var rank := index / file_count
-	var file := index % file_count
-	var right := Vector2(-facing.y, facing.x)
-	var lateral := (float(file) - float(file_count - 1) * 0.5) * spacing()
-	return anchor + right * lateral - facing * (float(rank) * spacing())
+	var rank := index / _files
+	var file := index % _files
+	var lateral := (float(file) - float(_files - 1) * 0.5) * _spacing
+	return anchor + _right * lateral - facing * (float(rank) * _spacing)
 
 
 ## Average distance of members to their slots: how scattered the formation is.

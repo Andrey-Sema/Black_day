@@ -16,6 +16,11 @@ const RETARGET_PERIOD: int = 10
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
+	_decide(world, squad)
+	squad.refresh_formation()
+
+
+static func _decide(world: SimWorld, squad: SimSquad) -> void:
 	if squad.order == SimSquad.Order.MOVE:
 		if _move_anchor(world, squad, squad.order_point, 0.0, 1.0, true):
 			squad.order = SimSquad.Order.NONE

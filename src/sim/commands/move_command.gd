@@ -18,6 +18,18 @@ static func create(p_tick: int, p_squad_ids: PackedInt32Array, p_point: Vector2)
 	return cmd
 
 
+func get_kind() -> String:
+	return "move"
+
+
+func validate(_world: SimWorld) -> String:
+	if squad_ids.is_empty():
+		return "no squads"
+	if not point.is_finite():
+		return "point is not finite"
+	return ""
+
+
 func apply(world: SimWorld) -> void:
 	var movers: Array[SimSquad] = []
 	var centroid := Vector2.ZERO

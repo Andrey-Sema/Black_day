@@ -12,7 +12,11 @@
 **Управление в песочнице:** ЛКМ (клик или рамка) — выделить синие отряды · ПКМ — приказ
 движения (несколько отрядов встают линией) ·
 Пробел — пауза · 1/2/3 — скорость · R — новый бой · WASD/стрелки — камера · колесо — зум ·
-F3 — отладочная информация.
+F3 — отладочная информация · F9 — сохранить баг-репорт.
+
+Логи: `%APPDATA%/Godot/app_userdata/Black Day/logs/` (Windows) или
+`~/.local/share/godot/app_userdata/Black Day/logs/` (Linux); баг-репорты — в соседней папке
+`reports/`.
 
 ## Для разработки
 ```bash
@@ -21,6 +25,7 @@ tools/lint.sh           # стиль кода (pip install "gdtoolkit==4.*")
 godot --headless -s res://tools/profile_sim.gd -- --units=300     # производительность
 godot --headless -s res://tools/profile_phases.gd -- --units=300  # по фазам тика
 godot --headless -s res://tools/balance_matrix.gd -- --seeds=3    # матрица баланса
+godot --headless -s res://tools/replay_run.gd -- --file=<report.json>  # воспроизвести баг
 ```
 
 ## Документы

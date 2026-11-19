@@ -5,9 +5,12 @@ extends SceneTree
 
 func _initialize() -> void:
 	var per_side := 300
+	var defend := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--units="):
 			per_side = arg.trim_prefix("--units=").to_int()
+		elif arg == "--defend":
+			defend = true  # left army holds like defenders, right army attacks
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	# squads: pikemen/swordsmen x4, arquebusiers x3, gendarmes x1
 	var army := {
@@ -17,6 +20,8 @@ func _initialize() -> void:
 		&"gendarme": per_side * 2 / 10,
 	}
 	var world := BattleSetup.open_field(db, 1, army, army)
+	if defend:
+		world.set_team_advance(0, 0.0)
 	var worst := 0
 	var total := 0
 	var ticks := 0
