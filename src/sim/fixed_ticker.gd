@@ -1,0 +1,43 @@
+class_name FixedTicker
+extends RefCounted
+## Turns variable frame time into a whole number of fixed simulation ticks.
+## Pattern: "Game Loop" (fixed update, variable render) from Game Programming Patterns.
+
+## Upper bound of ticks per rendered frame. When the machine cannot keep up we drop
+## the backlog and the game slows down instead of freezing ("spiral of death").
+const MAX_TICKS_PER_FRAME: int = 8
+
+var tick_rate: int
+var time_scale: float = 1.0
+var paused: bool = false
+
+var _accumulator: float = 0.0
+
+
+func _init(p_tick_rate: int) -> void:
+	assert(p_tick_rate > 0, "tick rate must be positive")
+	tick_rate = p_tick_rate
+
+
+func get_tick_duration() -> float:
+	return 1.0 / float(tick_rate)
+
+
+## Returns how many ticks must be simulated for a frame that lasted [param frame_delta] seconds.
+func advance(frame_delta: float) -> int:
+	if paused:
+		return 0
+	_accumulator += maxf(frame_delta, 0.0) * time_scale
+	var step := get_tick_duration()
+	var ticks := 0
+	while _accumulator >= step and ticks < MAX_TICKS_PER_FRAME:
+		_accumulator -= step
+		ticks += 1
+	if ticks == MAX_TICKS_PER_FRAME:
+		_accumulator = minf(_accumulator, step * 0.999)
+	return ticks
+
+
+## Share of the next tick already elapsed, 0..1. The renderer interpolates with it.
+func get_alpha() -> float:
+	return clampf(_accumulator / get_tick_duration(), 0.0, 1.0)

@@ -1,0 +1,16 @@
+# Godot
+.godot/
+/android/
+*.translation
+export_presets.cfg.local
+# Builds
+/build/
+/export/
+# Tool output
+/reports/
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

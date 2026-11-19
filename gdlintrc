@@ -1,0 +1,10 @@
+# gdlint config (gdtoolkit 4). Run: tools/lint.sh
+max-line-length: 100
+max-file-lines: 600
+max-public-methods: 30
+max-returns: 6
+function-arguments-number: 7
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  addons: null
