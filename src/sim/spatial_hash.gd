@@ -1,16 +1,17 @@
 class_name SpatialHash
 extends RefCounted
-## Uniform grid over the battlefield plane (x = along the field, y = depth) storing unit ids.
-## Pattern: "Spatial Partition". Cell size should be >= the most common query radius.
-## Iteration order is deterministic: cells are scanned in a fixed order and ids keep
-## insertion order inside a cell.
+## Uniform grid over the battlefield plane (x = along the field, y = depth) storing units.
+## Pattern: "Spatial Partition". Cell size ~ 2x the most frequent query radius (body overlap).
+## Stores unit references, and each unit remembers its own cell (SimUnit.grid_cell), so a
+## move costs no extra lookups. Iteration order is deterministic: cells are scanned in a fixed
+## order, units keep insertion order inside a cell.
 
 const _EMPTY: Array = []
 
 var cell_size: float
 
 var _cells: Dictionary[Vector2i, Array] = {}
-var _cell_of: Dictionary[int, Vector2i] = {}
+var _count: int = 0
 
 
 func _init(p_cell_size: float) -> void:
@@ -23,48 +24,49 @@ func cell_for(pos: Vector2) -> Vector2i:
 
 
 func size() -> int:
-	return _cell_of.size()
+	return _count
 
 
-func has(id: int) -> bool:
-	return _cell_of.has(id)
+func has(unit: SimUnit) -> bool:
+	return unit.in_grid
 
 
-func insert(id: int, pos: Vector2) -> void:
-	assert(not _cell_of.has(id), "id %d already in grid" % id)
-	var cell := cell_for(pos)
-	_cell_of[id] = cell
-	_bucket(cell).append(id)
+func insert(unit: SimUnit) -> void:
+	assert(not unit.in_grid, "unit %d already in grid" % unit.id)
+	unit.grid_cell = cell_for(unit.pos)
+	unit.in_grid = true
+	_bucket(unit.grid_cell).append(unit)
+	_count += 1
 
 
-## Moves an id; only touches buckets when the cell actually changes.
-func move(id: int, pos: Vector2) -> void:
-	var old_cell: Vector2i = _cell_of[id]
-	var new_cell := cell_for(pos)
-	if old_cell == new_cell:
+## Call after changing unit.pos; only touches buckets when the cell actually changes.
+func move(unit: SimUnit) -> void:
+	var new_cell := cell_for(unit.pos)
+	if new_cell == unit.grid_cell:
 		return
-	_remove_from_bucket(id, old_cell)
-	_cell_of[id] = new_cell
-	_bucket(new_cell).append(id)
+	_remove_from_bucket(unit, unit.grid_cell)
+	unit.grid_cell = new_cell
+	_bucket(new_cell).append(unit)
 
 
-func remove(id: int) -> void:
-	if not _cell_of.has(id):
+func remove(unit: SimUnit) -> void:
+	if not unit.in_grid:
 		return
-	_remove_from_bucket(id, _cell_of[id])
-	_cell_of.erase(id)
+	_remove_from_bucket(unit, unit.grid_cell)
+	unit.in_grid = false
+	_count -= 1
 
 
-## Appends to [param out] every id whose cell overlaps the circle. Callers must still check
-## the exact distance: this is a broad phase only.
-func query_radius(center: Vector2, radius: float, out: Array[int]) -> void:
+## Appends every unit whose cell overlaps the circle. Broad phase only: callers must still
+## check the exact distance.
+func query_radius(center: Vector2, radius: float, out: Array[SimUnit]) -> void:
 	var min_cell := cell_for(center - Vector2(radius, radius))
 	var max_cell := cell_for(center + Vector2(radius, radius))
 	for cy in range(min_cell.y, max_cell.y + 1):
 		for cx in range(min_cell.x, max_cell.x + 1):
 			var bucket: Array = _cells.get(Vector2i(cx, cy), _EMPTY)
-			for id: int in bucket:
-				out.append(id)
+			for unit: SimUnit in bucket:
+				out.append(unit)
 
 
 func _bucket(cell: Vector2i) -> Array:
@@ -73,8 +75,8 @@ func _bucket(cell: Vector2i) -> Array:
 	return _cells[cell]
 
 
-func _remove_from_bucket(id: int, cell: Vector2i) -> void:
+func _remove_from_bucket(unit: SimUnit, cell: Vector2i) -> void:
 	var bucket: Array = _cells[cell]
-	bucket.erase(id)
+	bucket.erase(unit)
 	if bucket.is_empty():
 		_cells.erase(cell)

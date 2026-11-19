@@ -1,43 +1,95 @@
 class_name BattleSetup
 extends RefCounted
 ## Reproducible battle setups shared by the sandbox, tests and the balance simulator.
+## Armies are Dictionary { unit_id: number_of_squads }.
 
 const FIELD: Rect2 = Rect2(0.0, 0.0, 3200.0, 640.0)
+const FRONT_OFFSET: float = 700.0
+const LINE_GAP: float = 12.0
+const ROW_GAP: float = 30.0
 
 
-## Two armies in blocks facing each other. [param army] maps unit id -> count.
 static func open_field(
 	db: GameDB, rng_seed: int, left_army: Dictionary, right_army: Dictionary
 ) -> SimWorld:
 	var world := SimWorld.new(db, rng_seed, FIELD)
-	_place_army(world, 0, left_army, FIELD.position.x + 700.0, 1.0)
-	_place_army(world, 1, right_army, FIELD.end.x - 700.0, -1.0)
+	deploy(world, 0, left_army, FIELD.position.x + FRONT_OFFSET, Vector2.RIGHT)
+	deploy(world, 1, right_army, FIELD.end.x - FRONT_OFFSET, Vector2.LEFT)
 	world.set_team_advance(0, 1.0)
 	world.set_team_advance(1, -1.0)
 	return world
 
 
-## Equal gold for both sides; used by the balance simulator.
+## How many squads of [param unit_id] [param gold] buys (at least one).
 static func army_for_gold(db: GameDB, unit_id: StringName, gold: int) -> Dictionary:
 	var cost := maxi(1, db.get_unit(unit_id).cost_gold)
 	return {unit_id: maxi(1, gold / cost)}
 
 
-static func _place_army(
-	world: SimWorld, team: int, army: Dictionary, front_x: float, facing: float
+## Deploys like a field army: melee in the front line with cavalry on its flanks, shooters
+## in the line behind. Lines wrap into extra rows when wider than the field.
+static func deploy(
+	world: SimWorld, team: int, army: Dictionary, front_x: float, facing: Vector2
 ) -> void:
-	var rows := 8
-	var column := 0
 	var ids: Array = army.keys()
 	ids.sort()
+	var infantry: Array[StringName] = []
+	var cavalry: Array[StringName] = []
+	var shooters: Array[StringName] = []
 	for unit_id: StringName in ids:
-		var count: int = army[unit_id]
 		var def := world.db.get_unit(unit_id)
-		var spacing := def.radius * 2.4
-		for i in count:
-			var row := i % rows
-			var col := column + i / rows
-			var x := front_x - facing * col * spacing
-			var y := FIELD.get_center().y + (row - rows / 2.0 + 0.5) * spacing
-			world.spawn_unit(unit_id, team, Vector2(x, y))
-		column += ceili(count / float(rows)) + 1
+		var bucket := (
+			shooters if def.is_ranged() else (cavalry if def.has_tag(&"cavalry") else infantry)
+		)
+		for i in DataConvert.to_int(army[unit_id]):
+			bucket.append(unit_id)
+	var front: Array[StringName] = []
+	var half := cavalry.size() / 2
+	front.append_array(cavalry.slice(0, half))
+	front.append_array(infantry)
+	front.append_array(cavalry.slice(half))
+	var depth := _place_line(world, team, front, front_x, facing)
+	_place_line(world, team, shooters, front_x - facing.x * (depth + ROW_GAP), facing)
+
+
+## Places squads side by side along the depth axis; returns the depth used.
+static func _place_line(
+	world: SimWorld, team: int, line: Array[StringName], front_x: float, facing: Vector2
+) -> float:
+	var rows: Array[Array] = [[]]
+	var row_width := 0.0
+	for unit_id in line:
+		var def := world.db.get_unit(unit_id)
+		var width := _squad_width(def) + LINE_GAP
+		var current: Array = rows.back()
+		if row_width + width > FIELD.size.y and not current.is_empty():
+			current = []
+			rows.append(current)
+			row_width = 0.0
+		current.append(unit_id)
+		row_width += width
+	var x := front_x
+	var used := 0.0
+	for row in rows:
+		if row.is_empty():
+			continue
+		var total := 0.0
+		var row_depth := 0.0
+		for unit_id: StringName in row:
+			var def := world.db.get_unit(unit_id)
+			total += _squad_width(def) + LINE_GAP
+			row_depth = maxf(row_depth, float(def.ranks) * def.radius * SimSquad.SPACING_FACTOR)
+		var y := FIELD.get_center().y - (total - LINE_GAP) * 0.5
+		for unit_id: StringName in row:
+			var def := world.db.get_unit(unit_id)
+			var width := _squad_width(def)
+			world.spawn_squad(unit_id, team, Vector2(x, y + width * 0.5), facing)
+			y += width + LINE_GAP
+		x -= facing.x * (row_depth + ROW_GAP)
+		used += row_depth + ROW_GAP
+	return used
+
+
+static func _squad_width(def: UnitDef) -> float:
+	var files := ceili(float(def.squad_size) / float(def.ranks))
+	return float(files) * def.radius * SimSquad.SPACING_FACTOR

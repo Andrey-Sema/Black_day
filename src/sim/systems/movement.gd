@@ -1,0 +1,90 @@
+class_name Movement
+extends RefCounted
+## Moving bodies: steering towards a point, pushing overlapping bodies apart, and the
+## motion counters that feed charges and bracing.
+
+## Moving less than this share of full speed in a tick counts as standing still.
+const STILL_THRESHOLD: float = 0.25
+## Only movement at this share of full speed or more builds charge momentum.
+const RUN_THRESHOLD: float = 0.6
+## Momentum lost per standing tick: a charge fades over ~0.25 s instead of vanishing at once.
+const RUN_DECAY_PER_STILL_TICK: int = 4
+const MAX_PUSHES_PER_UNIT: int = 8
+## A unit standing still this many ticks is "settled" and skips the overlap search.
+const SETTLED_TICKS: int = 2
+## Overlaps smaller than this are tolerated: avoids endless sub-pixel jostling.
+const OVERLAP_TOLERANCE: float = 1.5
+
+
+## Moves [param unit] one tick towards [param point]; true when within [param stop_distance].
+static func move_towards(
+	world: SimWorld, unit: SimUnit, point: Vector2, stop_distance: float, speed_factor: float
+) -> bool:
+	var offset := point - unit.pos
+	var distance := offset.length()
+	if distance <= stop_distance:
+		return true
+	var step_len := unit.def.speed * speed_factor / float(SimWorld.TICK_RATE)
+	var travel := minf(step_len, distance - stop_distance)
+	unit.pos = world.clamp_to_field(unit.pos + offset / distance * travel)
+	world.grid.move(unit)
+	return travel < step_len
+
+
+## Pushes overlapping bodies apart. Only units that moved recently look for overlaps (a
+## soldier standing in formation cannot create one), each on every other tick; a mover takes
+## the whole push when the
+## other body stands still, half when both move. Pushes are computed first and applied after,
+## so the result does not depend on iteration order.
+static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
+	var units := world.units
+	pushes.resize(units.size())
+	pushes.fill(Vector2.ZERO)
+	for i in units.size():
+		var unit := units[i]
+		if not unit.is_alive() or unit.still_ticks >= SETTLED_TICKS:
+			continue
+		if (unit.id + world.tick) % 2 != 0:
+			continue  # movers check overlaps every other tick (halves the cost; still smooth)
+		query.clear()
+		world.grid.query_radius(unit.pos, unit.def.radius + world.max_radius, query)
+		var pushes_done := 0
+		for other in query:
+			if other == unit or not other.is_alive():
+				continue
+			var offset := unit.pos - other.pos
+			var reach := unit.def.radius + other.def.radius - OVERLAP_TOLERANCE
+			var dist_sq := offset.length_squared()
+			if dist_sq >= reach * reach:
+				continue
+			var dist := sqrt(dist_sq)
+			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)
+			var share := 1.0 if other.still_ticks >= SETTLED_TICKS else 0.5
+			pushes[i] += away * (reach - dist) * share
+			pushes_done += 1
+			if pushes_done >= MAX_PUSHES_PER_UNIT:
+				break
+	for i in units.size():
+		if pushes[i] != Vector2.ZERO:
+			var unit := units[i]
+			unit.pos = world.clamp_to_field(unit.pos + pushes[i])
+			world.grid.move(unit)
+
+
+## Updates velocity and the run/still counters from this tick's real displacement.
+static func update_motion_counters(world: SimWorld) -> void:
+	for unit in world.units:
+		var moved := unit.pos - unit.prev_pos
+		unit.velocity = moved * float(SimWorld.TICK_RATE)
+		var full_step := unit.def.speed / float(SimWorld.TICK_RATE)
+		var moved_len := moved.length()
+		if moved_len >= full_step * STILL_THRESHOLD:
+			unit.still_ticks = 0
+		if unit.is_engaged():
+			unit.run_ticks = 0  # locked in melee: no room to build a charge
+		elif moved_len >= full_step * RUN_THRESHOLD:
+			unit.run_ticks = mini(unit.run_ticks + 1, SimWorld.TICK_RATE * 10)
+		else:
+			unit.run_ticks = maxi(0, unit.run_ticks - RUN_DECAY_PER_STILL_TICK)
+		if moved_len < full_step * STILL_THRESHOLD:
+			unit.still_ticks = mini(unit.still_ticks + 1, SimWorld.TICK_RATE * 10)

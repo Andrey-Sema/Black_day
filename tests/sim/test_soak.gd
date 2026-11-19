@@ -34,5 +34,5 @@ func _random_army(rng: RandomNumberGenerator, ids: Array) -> Dictionary:
 	var army: Dictionary = {}
 	for i in 4:
 		var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
-		army[id] = DataConvert.to_int(army.get(id, 0)) + rng.randi_range(10, 40)
+		army[id] = DataConvert.to_int(army.get(id, 0)) + rng.randi_range(2, 10)
 	return army

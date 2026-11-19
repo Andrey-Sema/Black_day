@@ -4,6 +4,7 @@ extends RefCounted
 ## units of that kind. Loaded from data/units.csv; never modified at runtime.
 
 enum Role { MELEE, RANGED }
+enum Projectile { NONE, ARROW, BOLT, BULLET }
 
 const BRANCHES: Array[StringName] = [
 	&"swords", &"polearms", &"shooters", &"cavalry", &"special", &"mages", &"siege", &"monsters"
@@ -24,7 +25,14 @@ var armor_pierce: float  ## 0..1 share of target armor ignored
 var attack_range: float  ## world px between body edges
 var attack_interval_ticks: int
 var sight_range: float
-var cost_gold: int
+var projectile: Projectile = Projectile.NONE
+var projectile_speed: float = 0.0  ## world px per second
+var spread: float = 0.0  ## aim error radius in px at max range (scales with distance)
+var melee_damage: int = 0  ## backup melee weapon of ranged units (0 for melee units)
+var charge_bonus: float = 0.0  ## extra damage share of a full-speed charge (1.0 = double)
+var squad_size: int = 1  ## soldiers hired together as one squad
+var ranks: int = 1  ## ranks the squad forms (files = ceil(size / ranks))
+var cost_gold: int  ## price of the whole squad
 var morale: int
 var tags: Array[StringName] = []
 ## Damage multiplier against targets carrying a tag, e.g. {&"cavalry": 2.5}.
@@ -37,3 +45,7 @@ func has_tag(tag: StringName) -> bool:
 
 func is_ranged() -> bool:
 	return role == Role.RANGED
+
+
+func can_brace() -> bool:
+	return tags.has(&"brace")

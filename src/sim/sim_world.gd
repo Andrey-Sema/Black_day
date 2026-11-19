@@ -3,10 +3,11 @@ extends RefCounted
 ## The whole battle state and its fixed-tick update. Deterministic: the same seed, setup and
 ## command list always produce the same result (see tests/sim/test_determinism.gd).
 ## Rules: no Node, no Input, no Time, no autoloads, no float time accumulators.
+## Systems (src/sim/systems) are stateless and operate on this object.
 
 const TICK_RATE: int = 20
-const RETARGET_PERIOD: int = 10  ## ticks between target re-evaluations (staggered per unit)
-const GRID_CELL: float = 128.0
+const GRID_CELL: float = 64.0
+const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
 
@@ -14,44 +15,79 @@ var tick: int = 0
 var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
-var units: Array[SimUnit] = []  ## alive units in spawn order (deterministic iteration)
+var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
+var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
+var corpses: Array[SimCorpse] = []
+var projectiles: ProjectilePool = ProjectilePool.new()
+var grid: SpatialHash = SpatialHash.new(GRID_CELL)
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY randomness source
+var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
+var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
 
-var _by_id: Dictionary[int, SimUnit] = {}
-var _next_id: int = 1
-var _grid: SpatialHash = SpatialHash.new(GRID_CELL)
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _units_by_id: Dictionary[int, SimUnit] = {}
+var _squads_by_id: Dictionary[int, SimSquad] = {}
+var _next_unit_id: int = 1
+var _next_squad_id: int = 1
+var _next_projectile_id: int = 1
 var _pending: Array[SimCommand] = []
 var _team_advance: Dictionary[int, float] = {}
-var _query: Array[int] = []  ## scratch buffer, reused to avoid allocations every tick
+var _query: Array[SimUnit] = []  ## scratch buffers, reused to avoid allocations every tick
+var _pushes: Array[Vector2] = []
 
 
 func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 	db = p_db
 	rng_seed = p_seed
 	bounds = p_bounds
-	_rng.seed = p_seed
+	rng.seed = p_seed
+	for def: UnitDef in db.units.values():
+		max_radius = maxf(max_radius, def.radius)
 
 
-func spawn_unit(def_id: StringName, team: int, pos: Vector2) -> SimUnit:
-	var unit := SimUnit.new(_next_id, db.get_unit(def_id), team, clamp_to_field(pos))
-	_next_id += 1
-	unit.retarget_phase = unit.id % RETARGET_PERIOD
-	units.append(unit)
-	_by_id[unit.id] = unit
-	_grid.insert(unit.id, unit.pos)
-	return unit
+## Hires one squad of [param def_id]: def.squad_size soldiers in def.ranks ranks.
+func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2) -> SimSquad:
+	var def := db.get_unit(def_id)
+	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
+	_next_squad_id += 1
+	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
+	for i in def.squad_size:
+		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor)
+		_next_unit_id += 1
+		unit.squad_id = squad.id
+		unit.slot_index = i
+		unit.retarget_phase = unit.id % UnitAI.RETARGET_PERIOD
+		squad.members.append(unit)
+	for unit in squad.members:
+		unit.pos = clamp_to_field(squad.slot_position(unit.slot_index))
+		unit.prev_pos = unit.pos
+		units.append(unit)
+		_units_by_id[unit.id] = unit
+		grid.insert(unit)
+	squads.append(squad)
+	_squads_by_id[squad.id] = squad
+	return squad
 
 
 func get_unit(id: int) -> SimUnit:
-	if _by_id.has(id):
-		return _by_id[id]
+	if _units_by_id.has(id):
+		return _units_by_id[id]
 	return null
 
 
-## Direction along x in which idle units of [param team] advance: +1, -1 or 0 (hold).
+func get_squad(id: int) -> SimSquad:
+	if _squads_by_id.has(id):
+		return _squads_by_id[id]
+	return null
+
+
+## Direction along x in which squads of [param team] advance when idle: +1, -1 or 0 (hold).
 func set_team_advance(team: int, direction: float) -> void:
 	_team_advance[team] = signf(direction)
+
+
+func get_team_advance(team: int) -> float:
+	return _team_advance.get(team, 0.0)
 
 
 func queue_command(cmd: SimCommand) -> void:
@@ -61,6 +97,17 @@ func queue_command(cmd: SimCommand) -> void:
 
 func clamp_to_field(point: Vector2) -> Vector2:
 	return point.clamp(bounds.position, bounds.end)
+
+
+func next_projectile_id() -> int:
+	_next_projectile_id += 1
+	return _next_projectile_id - 1
+
+
+func add_corpse(corpse: SimCorpse) -> void:
+	corpses.append(corpse)
+	if corpses.size() > MAX_CORPSES:
+		corpses.pop_front()
 
 
 func alive_count(team: int) -> int:
@@ -89,16 +136,20 @@ func step() -> void:
 	_apply_commands()
 	for unit in units:
 		unit.prev_pos = unit.pos
-	for unit in units:
-		if unit.is_alive():
-			_update_unit(unit)
-	_separate_bodies()
+	for squad in squads:
+		SquadAI.update(self, squad)
+	for squad in squads:
+		for member in squad.members:
+			UnitAI.update(self, member, squad, _query)
+	Combat.resolve_impacts(self, _query)
+	Movement.separate_bodies(self, _pushes, _query)
+	Movement.update_motion_counters(self)
 	_remove_dead()
 
 
 ## Hash of everything that matters. Equal checksums == identical battles.
 func checksum() -> int:
-	var data := PackedInt64Array([tick, _next_id, units.size()])
+	var data := PackedInt64Array([tick, _next_unit_id, _next_projectile_id, units.size()])
 	for unit in units:
 		data.append(unit.id)
 		data.append(unit.hp)
@@ -106,14 +157,22 @@ func checksum() -> int:
 		data.append(roundi(unit.pos.y * 100.0))
 		data.append(unit.state)
 		data.append(unit.target_id)
+	for squad in squads:
+		data.append(roundi(squad.anchor.x * 100.0))
+		data.append(roundi(squad.anchor.y * 100.0))
+		data.append(squad.mode)
+	for projectile in projectiles.active:
+		data.append(projectile.id)
+		data.append(projectile.arrive_tick)
+		data.append(roundi(projectile.target.x * 100.0))
 	return hash(data)
 
 
 ## Invariant check, run every tick in tests and debug builds. Returns problems found.
 func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
-	if _grid.size() != units.size():
-		problems.append("grid has %d ids, world has %d units" % [_grid.size(), units.size()])
+	if grid.size() != units.size():
+		problems.append("grid has %d units, world has %d" % [grid.size(), units.size()])
 	var field := bounds.grow(0.5)
 	for unit in units:
 		if not unit.is_alive():
@@ -122,8 +181,23 @@ func validate() -> PackedStringArray:
 			problems.append("unit %d hp %d outside 1..%d" % [unit.id, unit.hp, unit.def.max_hp])
 		if not unit.pos.is_finite() or not field.has_point(unit.pos):
 			problems.append("unit %d bad position %s" % [unit.id, unit.pos])
-		if unit.cooldown_ticks < 0:
-			problems.append("unit %d negative cooldown" % unit.id)
+		if unit.cooldown_ticks < 0 or unit.engaged_ticks < 0:
+			problems.append("unit %d negative timer" % unit.id)
+		var squad := get_squad(unit.squad_id)
+		if squad == null or squad.members.find(unit) != unit.slot_index:
+			problems.append(
+				"unit %d not in slot %d of squad %d" % [unit.id, unit.slot_index, unit.squad_id]
+			)
+	for squad in squads:
+		if not squad.is_alive():
+			problems.append("empty squad %d kept" % squad.id)
+		if not squad.anchor.is_finite() or not is_equal_approx(squad.facing.length(), 1.0):
+			problems.append("squad %d bad anchor/facing" % squad.id)
+	for projectile in projectiles.active:
+		if projectile.arrive_tick <= tick or projectile.shooter_def == null:
+			problems.append("projectile %d stale or broken" % projectile.id)
+	if projectiles.active.size() + projectiles.free_count() != projectiles.total_created:
+		problems.append("projectile pool leaked")
 	return problems
 
 
@@ -139,129 +213,33 @@ func _apply_commands() -> void:
 	_pending = later
 
 
-func _update_unit(unit: SimUnit) -> void:
-	if unit.cooldown_ticks > 0:
-		unit.cooldown_ticks -= 1
-	if unit.order == SimUnit.Order.MOVE:
-		unit.state = SimUnit.State.MOVING
-		if _move_towards(unit, unit.order_point, 0.0):
-			unit.order = SimUnit.Order.NONE
-		return
-	var target := get_unit(unit.target_id)
-	var target_lost := unit.target_id != -1 and target == null
-	if target_lost or (tick + unit.retarget_phase) % RETARGET_PERIOD == 0:
-		target = _find_target(unit)
-		unit.target_id = target.id if target != null else -1
-	if target == null:
-		_advance_or_idle(unit)
-		return
-	var gap := CombatRules.gap_between(unit.pos, unit.def.radius, target.pos, target.def.radius)
-	if gap <= unit.def.attack_range:
-		unit.state = SimUnit.State.ATTACKING
-		if unit.cooldown_ticks == 0:
-			_attack(unit, target, gap)
-			unit.cooldown_ticks = unit.def.attack_interval_ticks
-	else:
-		unit.state = SimUnit.State.MOVING
-		var stop := unit.def.radius + target.def.radius + unit.def.attack_range * 0.9
-		_move_towards(unit, target.pos, stop)
-
-
-func _advance_or_idle(unit: SimUnit) -> void:
-	var direction: float = _team_advance.get(unit.team, 0.0)
-	if direction == 0.0:
-		unit.state = SimUnit.State.IDLE
-		return
-	unit.state = SimUnit.State.MOVING
-	_move_towards(unit, unit.pos + Vector2(direction * 1000.0, 0.0), 0.0)
-
-
-## Moves one tick towards [param point]; returns true when within [param stop_distance].
-func _move_towards(unit: SimUnit, point: Vector2, stop_distance: float) -> bool:
-	var offset := point - unit.pos
-	var distance := offset.length()
-	if distance <= stop_distance:
-		return true
-	var step_len := unit.def.speed / float(TICK_RATE)
-	if distance - stop_distance <= step_len:
-		unit.pos = clamp_to_field(unit.pos + offset / distance * (distance - stop_distance))
-		_grid.move(unit.id, unit.pos)
-		return true
-	unit.pos = clamp_to_field(unit.pos + offset / distance * step_len)
-	_grid.move(unit.id, unit.pos)
-	return false
-
-
-## Nearest living enemy within sight; ties broken by lower id for determinism.
-func _find_target(unit: SimUnit) -> SimUnit:
-	_query.clear()
-	_grid.query_radius(unit.pos, unit.def.sight_range, _query)
-	var best: SimUnit = null
-	var best_dist := INF
-	for other_id in _query:
-		var other: SimUnit = _by_id[other_id]
-		if other.team == unit.team or not other.is_alive():
-			continue
-		var dist := unit.pos.distance_squared_to(other.pos)
-		if dist > unit.def.sight_range * unit.def.sight_range:
-			continue
-		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
-			best = other
-			best_dist = dist
-	return best
-
-
-func _attack(attacker: SimUnit, target: SimUnit, gap: float) -> void:
-	events.append(SimEvent.create(SimEvent.Type.ATTACK, attacker, target))
-	if _rng.randf() > CombatRules.hit_chance(attacker.def, gap):
-		events.append(SimEvent.create(SimEvent.Type.MISS, attacker, target))
-		return
-	var damage := CombatRules.compute_damage(attacker.def, target.def)
-	target.hp = maxi(0, target.hp - damage)
-	events.append(SimEvent.create(SimEvent.Type.HIT, attacker, target, damage))
-	if target.hp == 0:
-		target.state = SimUnit.State.DEAD
-		events.append(SimEvent.create(SimEvent.Type.DIED, attacker, target))
-
-
-## Pushes overlapping bodies apart. Pushes are computed first and applied after
-## (order-independent, therefore deterministic and fair).
-func _separate_bodies() -> void:
-	var pushes: Array[Vector2] = []
-	pushes.resize(units.size())
-	pushes.fill(Vector2.ZERO)
-	for i in units.size():
-		var unit := units[i]
-		if not unit.is_alive():
-			continue
-		_query.clear()
-		_grid.query_radius(unit.pos, unit.def.radius * 2.0 + 4.0, _query)
-		for other_id in _query:
-			if other_id == unit.id:
-				continue
-			var other: SimUnit = _by_id[other_id]
-			if not other.is_alive():
-				continue
-			var offset := unit.pos - other.pos
-			var dist := offset.length()
-			var overlap := unit.def.radius + other.def.radius - dist
-			if overlap <= 0.0:
-				continue
-			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)
-			pushes[i] += away * overlap * 0.5
-	for i in units.size():
-		if pushes[i] != Vector2.ZERO:
-			var unit := units[i]
-			unit.pos = clamp_to_field(unit.pos + pushes[i])
-			_grid.move(unit.id, unit.pos)
-
-
+## Removes the dead; surviving members close ranks (slots re-assigned in order).
 func _remove_dead() -> void:
+	var any_dead := false
+	for unit in units:
+		if not unit.is_alive():
+			any_dead = true
+			break
+	if not any_dead:
+		return
 	var alive: Array[SimUnit] = []
 	for unit in units:
 		if unit.is_alive():
 			alive.append(unit)
 		else:
-			_grid.remove(unit.id)
-			_by_id.erase(unit.id)
+			grid.remove(unit)
+			_units_by_id.erase(unit.id)
 	units = alive
+	var alive_squads: Array[SimSquad] = []
+	for squad in squads:
+		var members: Array[SimUnit] = []
+		for member in squad.members:
+			if member.is_alive():
+				member.slot_index = members.size()
+				members.append(member)
+		squad.members = members
+		if squad.is_alive():
+			alive_squads.append(squad)
+		else:
+			_squads_by_id.erase(squad.id)
+	squads = alive_squads

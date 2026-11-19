@@ -1,29 +1,38 @@
 class_name CombatRules
 extends RefCounted
-## Pure combat math. No state, no randomness: callers pass rolls in. Easy to unit test
-## and to reuse in the balance simulator.
+## Pure combat math. No state, no randomness. Easy to unit test and reuse in tools.
 
-const RANGED_HIT_CHANCE_NEAR: float = 0.9
-const RANGED_HIT_CHANCE_FAR: float = 0.5
+## Share of a full charge needed before it counts as a charge at all.
+const MIN_CHARGE: float = 0.3
+## Damage multiplier of set pikes against a charging rider.
+const BRACE_COUNTER_MULT: float = 2.0
 
 
-## Integer damage after bonuses and armor. The strongest matching bonus applies (no stacking),
-## so adding tags never creates runaway multipliers.
+## Integer damage of [param attacker]'s main weapon after bonuses and armor.
+## The strongest matching bonus applies (no stacking), so tags never create runaway multipliers.
 static func compute_damage(attacker: UnitDef, target: UnitDef) -> int:
 	var mult := 1.0
 	for tag: StringName in attacker.bonus_vs:
 		if target.has_tag(tag):
 			mult = maxf(mult, attacker.bonus_vs[tag])
-	var effective_armor := float(target.armor) * (1.0 - attacker.armor_pierce)
-	return maxi(1, roundi(float(attacker.damage) * mult - effective_armor))
+	return armor_reduce(float(attacker.damage) * mult, attacker.armor_pierce, target)
 
 
-## Chance to hit for an attack across [param gap] world px (distance between body edges).
-static func hit_chance(attacker: UnitDef, gap: float) -> float:
-	if not attacker.is_ranged():
+## Damage of a shooter's backup melee weapon (no bonuses, no armor piercing).
+static func compute_backup_damage(attacker: UnitDef, target: UnitDef) -> int:
+	return armor_reduce(float(attacker.melee_damage), 0.0, target)
+
+
+static func armor_reduce(raw: float, armor_pierce: float, target: UnitDef) -> int:
+	var effective_armor := float(target.armor) * (1.0 - armor_pierce)
+	return maxi(1, roundi(raw - effective_armor))
+
+
+## Damage multiplier of a charge at [param charge] (0..1 of full speed build-up).
+static func charge_multiplier(attacker: UnitDef, charge: float) -> float:
+	if charge < MIN_CHARGE:
 		return 1.0
-	var t := clampf(gap / attacker.attack_range, 0.0, 1.0)
-	return lerpf(RANGED_HIT_CHANCE_NEAR, RANGED_HIT_CHANCE_FAR, t)
+	return 1.0 + attacker.charge_bonus * charge
 
 
 ## Gap between two bodies (negative when they overlap).

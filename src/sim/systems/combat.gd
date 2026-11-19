@@ -1,0 +1,145 @@
+class_name Combat
+extends RefCounted
+## Melee blows, charges and bracing, shooting with aim lead and spread, projectile impacts,
+## damage and death.
+
+## Ticks a soldier stays "engaged" after giving or taking a melee blow.
+const ENGAGE_TICKS: int = SimWorld.TICK_RATE
+## Ticks of galloping for a full-strength charge.
+const CHARGE_BUILD_TICKS: int = SimWorld.TICK_RATE
+## Ticks standing still before pikes count as set against a charge.
+const BRACE_TICKS: int = SimWorld.TICK_RATE * 3 / 4
+## A landing projectile hits a body if it lands within body radius + this.
+const IMPACT_RADIUS: float = 4.0
+## Spread never shrinks below this share even at point-blank range.
+const MIN_SPREAD_SHARE: float = 0.2
+
+
+static func charge_of(unit: SimUnit) -> float:
+	if unit.def.charge_bonus <= 0.0:
+		return 0.0
+	return clampf(float(unit.run_ticks) / float(CHARGE_BUILD_TICKS), 0.0, 1.0)
+
+
+static func is_braced(unit: SimUnit) -> bool:
+	return unit.def.can_brace() and unit.still_ticks >= BRACE_TICKS
+
+
+## Main melee weapon. Handles a charge connecting with, or breaking on, set pikes.
+static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -> void:
+	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
+	var damage := CombatRules.compute_damage(attacker.def, target.def)
+	if is_braced(attacker) and charge_of(target) >= CombatRules.MIN_CHARGE:
+		# Set pikes meet a galloping rider first (longer reach): the charge dies on the points.
+		damage = roundi(damage * CombatRules.BRACE_COUNTER_MULT)
+		target.run_ticks = 0
+		world.events.append(SimEvent.between(SimEvent.Type.BRACED, attacker, target, damage))
+		_engage(attacker, target)
+		apply_damage(world, target, damage, attacker.pos)
+		return
+	var charge := charge_of(attacker)
+	if charge >= CombatRules.MIN_CHARGE:
+		attacker.run_ticks = 0
+		if is_braced(target):
+			var counter := CombatRules.compute_damage(target.def, attacker.def)
+			counter = roundi(counter * CombatRules.BRACE_COUNTER_MULT)
+			world.events.append(SimEvent.between(SimEvent.Type.BRACED, target, attacker, counter))
+			_engage(attacker, target)
+			apply_damage(world, attacker, counter, target.pos)
+			return
+		damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
+		world.events.append(SimEvent.between(SimEvent.Type.CHARGE, attacker, target, damage))
+	_engage(attacker, target)
+	world.events.append(SimEvent.between(SimEvent.Type.HIT, attacker, target, damage))
+	apply_damage(world, target, damage, attacker.pos)
+
+
+## Shooter's dagger/sword when the enemy is too close to shoot.
+static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -> void:
+	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
+	var damage := CombatRules.compute_backup_damage(attacker.def, target.def)
+	_engage(attacker, target)
+	world.events.append(SimEvent.between(SimEvent.Type.HIT, attacker, target, damage))
+	apply_damage(world, target, damage, attacker.pos)
+
+
+## Launches a projectile at where the target will be (lead), plus random spread.
+static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+	var speed := shooter.def.projectile_speed
+	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
+	var distance := shooter.pos.distance_to(aim)
+	var share := clampf(distance / shooter.def.attack_range, MIN_SPREAD_SHARE, 1.2)
+	var error := shooter.def.spread * share * sqrt(world.rng.randf())
+	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
+	aim = world.clamp_to_field(aim)
+	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
+	var projectile := world.projectiles.acquire()
+	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)
+	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
+	event.ranged = true
+	world.events.append(event)
+
+
+## Where to aim so a projectile flying at [param speed] meets a target moving straight on.
+static func lead_point(from: Vector2, target: SimUnit, speed: float) -> Vector2:
+	var point := target.pos
+	for i in 2:
+		var flight_time := from.distance_to(point) / speed
+		point = target.pos + target.velocity * flight_time
+	return point
+
+
+## Lands every projectile due this tick and recycles it.
+static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
+	for projectile in world.projectiles.active:
+		if projectile.arrive_tick == world.tick:
+			_impact(world, projectile, query)
+	var now := world.tick
+	world.projectiles.retain(func(p: SimProjectile) -> bool: return p.arrive_tick > now)
+
+
+static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[SimUnit]) -> void:
+	query.clear()
+	world.grid.query_radius(projectile.target, world.max_radius + IMPACT_RADIUS, query)
+	var victim: SimUnit = null
+	var best := INF
+	for unit in query:
+		if unit.team == projectile.team or not unit.is_alive():
+			continue
+		var dist := unit.pos.distance_to(projectile.target)
+		if dist > unit.def.radius + IMPACT_RADIUS:
+			continue
+		if dist < best or (dist == best and victim != null and unit.id < victim.id):
+			victim = unit
+			best = dist
+	if victim == null:
+		world.events.append(SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null))
+		return
+	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
+	world.events.append(SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage))
+	apply_damage(world, victim, damage, projectile.origin)
+
+
+## The only place where hp goes down. Death leaves a corpse; removal happens at tick end.
+static func apply_damage(
+	world: SimWorld, victim: SimUnit, damage: int, source_pos: Vector2
+) -> void:
+	if not victim.is_alive():
+		return
+	victim.hp = maxi(0, victim.hp - damage)
+	if victim.hp > 0:
+		return
+	victim.state = SimUnit.State.DEAD
+	var died := SimEvent.new()
+	died.type = SimEvent.Type.DIED
+	died.target_id = victim.id
+	died.source_team = victim.team
+	died.from = source_pos
+	died.to = victim.pos
+	world.events.append(died)
+	world.add_corpse(SimCorpse.new(victim.pos, victim.def, victim.team, world.tick))
+
+
+static func _engage(a: SimUnit, b: SimUnit) -> void:
+	a.engaged_ticks = ENGAGE_TICKS
+	b.engaged_ticks = ENGAGE_TICKS

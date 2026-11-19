@@ -11,14 +11,17 @@ func before_each() -> void:
 
 func _make_world(rng_seed: int) -> SimWorld:
 	return BattleSetup.open_field(
-		db, rng_seed, {&"pikeman": 30, &"arquebusier": 20}, {&"swordsman": 30, &"archer": 20}
+		db,
+		rng_seed,
+		{&"pikeman": 8, &"arquebusier": 6, &"gendarme": 4},
+		{&"swordsman": 8, &"archer": 6, &"scout_rider": 4}
 	)
 
 
 func test_same_seed_same_battle() -> void:
 	var a := _make_world(1234)
 	var b := _make_world(1234)
-	for i in 600:
+	for i in 900:
 		a.step()
 		b.step()
 		if i % 60 == 0 and a.checksum() != b.checksum():
@@ -30,7 +33,7 @@ func test_same_seed_same_battle() -> void:
 func test_different_seed_differs() -> void:
 	var a := _make_world(1)
 	var b := _make_world(2)
-	for i in 1200:
+	for i in 900:
 		a.step()
 		b.step()
 	assert_true(a.checksum() != b.checksum(), "seed affects outcome")
@@ -38,25 +41,27 @@ func test_different_seed_differs() -> void:
 
 func test_replay_roundtrip_reproduces_battle() -> void:
 	var original := _make_world(77)
+	original.set_team_advance(0, 0.0)
 	var replay := Replay.new()
 	replay.setup_id = "test_open_field"
 	replay.rng_seed = 77
 	var ids := PackedInt32Array()
-	for unit in original.units:
-		if unit.team == 0 and ids.size() < 10:
-			ids.append(unit.id)
-	replay.record(MoveCommand.create(30, ids, Vector2(900, 100)))
-	replay.record(MoveCommand.create(90, ids, Vector2(1500, 500)))
+	for squad in original.squads:
+		if squad.team == 0 and ids.size() < 6:
+			ids.append(squad.id)
+	replay.record(MoveCommand.create(30, ids, Vector2(1200, 200)))
+	replay.record(MoveCommand.create(200, ids, Vector2(1500, 450)))
 	for cmd in replay.commands:
 		original.queue_command(cmd)
-	for i in 300:
+	for i in 600:
 		original.step()
 
 	var loaded := Replay.from_json(replay.to_json())
 	assert_true(loaded != null, "replay parsed")
 	var rerun := _make_world(loaded.rng_seed)
+	rerun.set_team_advance(0, 0.0)
 	for cmd in loaded.commands:
 		rerun.queue_command(cmd)
-	for i in 300:
+	for i in 600:
 		rerun.step()
 	assert_eq(rerun.checksum(), original.checksum(), "replay checksum")

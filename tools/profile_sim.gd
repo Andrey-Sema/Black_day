@@ -9,10 +9,11 @@ func _initialize() -> void:
 		if arg.begins_with("--units="):
 			per_side = arg.trim_prefix("--units=").to_int()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	# squads: pikemen/swordsmen x4, arquebusiers x3, gendarmes x1
 	var army := {
-		&"pikeman": per_side * 3 / 10,
-		&"swordsman": per_side * 3 / 10,
-		&"arquebusier": per_side * 2 / 10,
+		&"pikeman": per_side * 3 / 10 / 4,
+		&"swordsman": per_side * 3 / 10 / 4,
+		&"arquebusier": per_side * 2 / 10 / 3,
 		&"gendarme": per_side * 2 / 10,
 	}
 	var world := BattleSetup.open_field(db, 1, army, army)

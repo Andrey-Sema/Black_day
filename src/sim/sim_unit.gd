@@ -1,23 +1,29 @@
 class_name SimUnit
 extends RefCounted
 ## Per-instance state of one soldier. Shared stats live in [member def] (Type Object).
-## Only SimWorld mutates units; views read them.
+## Only the simulation mutates units; views read them.
 
-enum State { IDLE, MOVING, ATTACKING, DEAD }
-enum Order { NONE, MOVE }
+enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD }
 
 var id: int
+var squad_id: int = -1
+var slot_index: int = 0
 var def: UnitDef
 var team: int
 var pos: Vector2  ## x = along the battlefield, y = depth
 var prev_pos: Vector2  ## position at the previous tick, for render interpolation
+var velocity: Vector2 = Vector2.ZERO  ## px/s measured over the last tick (used for aim lead)
+var z: float = 0.0  ## height above ground (wall-walk later)
 var hp: int
 var state: State = State.IDLE
-var order: Order = Order.NONE
-var order_point: Vector2 = Vector2.ZERO
 var target_id: int = -1
 var cooldown_ticks: int = 0
 var retarget_phase: int = 0
+var run_ticks: int = 0  ## consecutive ticks of real movement (builds a cavalry charge)
+var still_ticks: int = 0  ## consecutive ticks standing still (pikes need it to brace)
+var engaged_ticks: int = 0  ## > 0 while locked in melee
+var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
+var in_grid: bool = false  ## owned by SpatialHash
 
 
 func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
@@ -31,3 +37,7 @@ func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
 
 func is_alive() -> bool:
 	return state != State.DEAD
+
+
+func is_engaged() -> bool:
+	return engaged_ticks > 0

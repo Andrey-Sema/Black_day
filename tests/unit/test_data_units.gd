@@ -1,9 +1,6 @@
 extends TestCase
 
-const HEADER: String = (
-	"id,branch,tier,role,max_hp,armor,speed,radius,damage,damage_type,armor_pierce,"
-	+ "attack_range,attack_interval,sight_range,cost_gold,morale,tags,bonus_vs\n"
-)
+const ROW_OK: String = "x_u,swords,1,melee,60,0,42,11,7,blade,0,26,1,300,none,0,0,0,0,4,2,1,4,a,\n"
 
 
 func test_real_data_is_valid() -> void:
@@ -12,25 +9,42 @@ func test_real_data_is_valid() -> void:
 	for id: StringName in db.units:
 		var def := db.units[id]
 		assert_true(def.attack_interval_ticks >= 1, "%s interval" % id)
+		assert_true(def.squad_size >= 1 and def.squad_size <= 4, "%s squad size" % id)
+
+
+func test_squad_sizes_follow_roles() -> void:
+	var db := load_db()
+	assert_eq(db.get_unit(&"militia").squad_size, 4, "line infantry in fours")
+	assert_eq(db.get_unit(&"gendarme").squad_size, 1, "heavy horse alone")
+	assert_eq(db.get_unit(&"scout_rider").squad_size, 2, "light horse in pairs")
 
 
 func test_rejects_bad_rows() -> void:
-	var text := HEADER
-	text += "Bad Id,swords,1,melee,60,0,42,11,7,blade,0,26,1.0,300,25,40,infantry,\n"
-	text += "ok_unit,swords,9,melee,60,0,42,11,7,blade,0,26,1.0,300,25,40,infantry,\n"
-	text += "ok_two,swords,1,flying,abc,0,42,11,7,laser,0,26,1.0,300,25,40,infantry,x:y\n"
+	var text := UNIT_HEADER
+	text += "Bad Id,swords,1,melee,60,0,42,11,7,blade,0,26,1.0,300,none,0,0,0,0,4,2,100,40,a,\n"
+	text += "ok_unit,swords,9,melee,60,0,42,11,7,blade,0,26,1.0,300,none,0,0,0,0,4,2,100,40,a,\n"
+	text += "ok_two,swords,1,flying,abc,0,42,11,7,laser,0,26,1.0,300,none,0,0,0,0,4,2,100,40,a,x:y\n"
+	text += "ok_three,shooters,1,ranged,50,0,42,11,7,pierce,0,300,1.0,300,none,0,0,0,0,4,1,100,40,a,\n"
+	text += "ok_four,swords,1,melee,60,0,42,11,7,blade,0,26,1.0,300,none,0,0,0,0,2,3,100,40,a,\n"
 	var result := DataLoader.parse_units_csv(text, "inline", 20)
 	assert_eq(result.defs.size(), 0, "no row accepted")
 	var joined := "\n".join(result.errors)
-	for needle: String in [
-		"snake_case", "out of range", "role", "not an integer", "laser", "bad bonus"
-	]:
+	var needles: Array[String] = [
+		"snake_case",
+		"out of range",
+		"role",
+		"not an integer",
+		"laser",
+		"bad bonus",
+		"need a projectile",
+		"more ranks",
+	]
+	for needle in needles:
 		assert_true(joined.contains(needle), "error mentions '%s'" % needle)
 
 
 func test_rejects_duplicates_and_missing_columns() -> void:
-	var row := "dup,swords,1,melee,60,0,42,11,7,blade,0,26,1.0,300,25,40,infantry,\n"
-	var result := DataLoader.parse_units_csv(HEADER + row + row, "inline", 20)
+	var result := DataLoader.parse_units_csv(UNIT_HEADER + ROW_OK + ROW_OK, "inline", 20)
 	assert_eq(result.defs.size(), 1, "first kept")
 	assert_true("\n".join(result.errors).contains("duplicate"), "duplicate reported")
 	var no_cols := DataLoader.parse_units_csv("id,branch\nx,swords\n", "inline", 20)

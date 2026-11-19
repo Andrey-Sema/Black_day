@@ -18,11 +18,24 @@ const UNIT_COLUMNS: PackedStringArray = [
 	"attack_range",
 	"attack_interval",
 	"sight_range",
+	"projectile",
+	"projectile_speed",
+	"spread",
+	"melee_damage",
+	"charge_bonus",
+	"squad_size",
+	"ranks",
 	"cost_gold",
 	"morale",
 	"tags",
 	"bonus_vs",
 ]
+const PROJECTILES: Dictionary[String, UnitDef.Projectile] = {
+	"none": UnitDef.Projectile.NONE,
+	"arrow": UnitDef.Projectile.ARROW,
+	"bolt": UnitDef.Projectile.BOLT,
+	"bullet": UnitDef.Projectile.BULLET,
+}
 
 
 class UnitsResult:
@@ -102,6 +115,19 @@ static func _parse_unit_row(ctx: RowContext, tick_rate: int) -> UnitDef:
 	var interval_sec := ctx.get_float("attack_interval", 0.05, 60.0)
 	def.attack_interval_ticks = maxi(1, roundi(interval_sec * tick_rate))
 	def.sight_range = ctx.get_float("sight_range", 1.0, 10000.0)
+	var projectile_name := ctx.get_text("projectile")
+	if PROJECTILES.has(projectile_name):
+		def.projectile = PROJECTILES[projectile_name]
+	else:
+		ctx.fail("projectile", "'%s' is not one of %s" % [projectile_name, PROJECTILES.keys()])
+	def.projectile_speed = ctx.get_float("projectile_speed", 0.0, 20000.0)
+	def.spread = ctx.get_float("spread", 0.0, 1000.0)
+	def.melee_damage = ctx.get_int("melee_damage", 0, 100000)
+	def.charge_bonus = ctx.get_float("charge_bonus", 0.0, 10.0)
+	def.squad_size = ctx.get_int("squad_size", 1, 4)
+	def.ranks = ctx.get_int("ranks", 1, 4)
+	if def.ranks > def.squad_size:
+		ctx.fail("ranks", "more ranks (%d) than soldiers (%d)" % [def.ranks, def.squad_size])
 	def.cost_gold = ctx.get_int("cost_gold", 0, 1000000)
 	def.morale = ctx.get_int("morale", 0, 1000)
 	def.tags = ctx.get_tags("tags")
@@ -110,6 +136,12 @@ static func _parse_unit_row(ctx: RowContext, tick_rate: int) -> UnitDef:
 		ctx.fail("attack_range", "ranged unit must reach beyond melee distance")
 	if def.sight_range < def.attack_range:
 		ctx.fail("sight_range", "must be >= attack_range")
+	if def.is_ranged() != (def.projectile != UnitDef.Projectile.NONE):
+		ctx.fail("projectile", "ranged units need a projectile, melee units must use 'none'")
+	if def.projectile != UnitDef.Projectile.NONE and def.projectile_speed < 50.0:
+		ctx.fail("projectile_speed", "projectile too slow (< 50 px/s)")
+	if def.is_ranged() and def.melee_damage < 1:
+		ctx.fail("melee_damage", "ranged units need a backup melee weapon (>= 1)")
 	return def if ctx.errors.size() == errors_before else null
 
 

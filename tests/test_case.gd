@@ -3,6 +3,12 @@ extends RefCounted
 ## Minimal test base. Methods named test_* are run by tests/run_tests.gd.
 ## A test fails if any assert_* fails OR the engine logs a script error (checked by the runner).
 
+const UNIT_HEADER: String = (
+	"id,branch,tier,role,max_hp,armor,speed,radius,damage,damage_type,armor_pierce,"
+	+ "attack_range,attack_interval,sight_range,projectile,projectile_speed,spread,"
+	+ "melee_damage,charge_bonus,squad_size,ranks,cost_gold,morale,tags,bonus_vs\n"
+)
+
 var failures: PackedStringArray = []
 
 
@@ -39,6 +45,15 @@ func assert_near(
 func assert_empty(errors: PackedStringArray, message: String = "") -> void:
 	if not errors.is_empty():
 		fail("%s %s" % [message, "\n    ".join(errors)])
+
+
+## Builds a database from inline CSV rows (without header) for scenario tests.
+func make_db(rows: String) -> GameDB:
+	var result := DataLoader.parse_units_csv(UNIT_HEADER + rows, "inline", SimWorld.TICK_RATE)
+	assert_empty(result.errors, "inline data errors:")
+	var db := GameDB.new()
+	db.units = result.defs
+	return db
 
 
 ## Loads the real game data once per test file.

@@ -26,9 +26,17 @@ func test_armor_pierce_helps_vs_armor() -> void:
 	assert_true(shot > arrow * 4, "arquebus beats armor (%d vs %d)" % [shot, arrow])
 
 
-func test_hit_chance_falls_with_distance() -> void:
-	var archer := db.get_unit(&"archer")
-	var near := CombatRules.hit_chance(archer, 0.0)
-	var far := CombatRules.hit_chance(archer, archer.attack_range)
-	assert_true(near > far, "near > far")
-	assert_eq(CombatRules.hit_chance(db.get_unit(&"militia"), 10.0), 1.0, "melee always hits")
+func test_charge_multiplier() -> void:
+	var gendarme := db.get_unit(&"gendarme")
+	assert_eq(CombatRules.charge_multiplier(gendarme, 0.1), 1.0, "weak charge does nothing")
+	assert_near(CombatRules.charge_multiplier(gendarme, 1.0), 1.0 + gendarme.charge_bonus)
+	assert_eq(CombatRules.charge_multiplier(db.get_unit(&"militia"), 1.0), 1.0, "no charge bonus")
+
+
+func test_backup_weapon_is_weak() -> void:
+	var arq := db.get_unit(&"arquebusier")
+	var militia := db.get_unit(&"militia")
+	assert_true(
+		CombatRules.compute_backup_damage(arq, militia) < CombatRules.compute_damage(arq, militia),
+		"dagger weaker than gun"
+	)
