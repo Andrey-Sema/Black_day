@@ -1,16 +1,28 @@
 extends Node2D
 ## Placeholder battle sandbox: soldiers as circles, no art yet. Used to feel the simulation.
-## Controls: LMB drag/click = select blue squads, RMB = move (several squads form a line),
-## Space = pause, 1/2/3 = speed, R = new battle, WASD/arrows = pan, wheel = zoom, F3 = debug,
-## F9 = save a bug report (replay + log path) to user://reports.
 
 const DEPTH_SQUASH: float = 0.5  ## fake camera tilt: depth is drawn at half height
+const BATTLE_PROJECTION := Transform2D(Vector2.RIGHT, Vector2(0.0, DEPTH_SQUASH), Vector2.ZERO)
 const HEIGHT_SCALE: float = 0.8  ## how much projectile height lifts it on screen
 const TEAM_COLORS: Array[Color] = [Color("3d6fd1"), Color("c8402c")]
+const PLAYER_TEAM: int = 0
 const FLASH_TIME: float = 0.35
 const SMOKE_TIME: float = 1.2
 const PAN_SPEED: float = 900.0
+const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const MAX_DRAWN_CORPSES: int = 400
+const GROUP_ACTIONS: Array[StringName] = [
+	&"group_1",
+	&"group_2",
+	&"group_3",
+	&"group_4",
+	&"group_5",
+	&"group_6",
+	&"group_7",
+	&"group_8",
+	&"group_9",
+]
+const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 ## Debug builds check world invariants this often and save a bug report on the first failure.
 const VALIDATE_PERIOD_TICKS: int = SimWorld.TICK_RATE
 const ARMY_BLUE: Dictionary = {&"pikeman": 6, &"swordsman": 4, &"arquebusier": 6, &"gendarme": 6}
@@ -24,7 +36,7 @@ var runner: SimRunner
 var ticks_to_run: int = 0
 var last_validated_tick: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
-var selected: Dictionary[int, bool] = {}  ## squad ids
+var selection := Selection.new(PLAYER_TEAM)
 var effects: Array[Effect] = []
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
@@ -39,6 +51,23 @@ var data_error: String = ""
 var _camera: Camera2D
 var _hud: Label
 var _screenshot_path: String = ""
+var _pending_input: Array[BattleInput] = []
+var _drag_start_viewport: Vector2
+var _double_click: bool = false
+
+
+class BattleInput:
+	extends RefCounted
+	var event: InputEvent
+	var toggle_selection: bool
+	var assign_group: bool
+	var received_at: int
+
+	func _init(p_event: InputEvent) -> void:
+		event = p_event
+		toggle_selection = Input.is_action_pressed(&"add_to_selection")
+		assign_group = Input.is_action_pressed(&"group_assign")
+		received_at = Time.get_ticks_msec()
 
 
 class Effect:
@@ -98,7 +127,8 @@ func _new_battle() -> void:
 	world = BattleSetup.from_replay(db, replay)
 	runner = SimRunner.new(world)
 	last_validated_tick = 0
-	selected.clear()
+	selection.clear()
+	dragging = false
 	effects.clear()
 	battle_logged = false
 	invariant_report_saved = false
@@ -112,10 +142,12 @@ func _new_battle() -> void:
 
 
 func _process(delta: float) -> void:
-	_pan_camera(delta)
 	# The previous background job has had a whole frame to run; join it, then read the world.
 	_collect_effects(runner.collect())
 	_check_world()
+	selection.prune(world)
+	_process_input()
+	_pan_camera(delta)
 	ticks_to_run = ticker.advance(delta)
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
@@ -190,7 +222,7 @@ func _draw() -> void:
 	_draw_projectiles()
 	_draw_effects()
 	if dragging:
-		var now := get_global_mouse_position()
+		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
 
 
@@ -225,7 +257,7 @@ func _draw_units() -> void:
 			var squad := world.get_squad(unit.squad_id)
 			var tip := _to_screen(unit.pos + squad.facing * (unit.def.radius + 16.0))
 			draw_line(pos, tip, Color("d9c9a3"), 2.0)
-		if selected.has(unit.squad_id):
+		if selection.has(unit.squad_id):
 			draw_arc(pos, unit.def.radius + 4.0, 0.0, TAU, 20, Color.YELLOW, 2.0)
 		if unit.hp < unit.def.max_hp:
 			var ratio := float(unit.hp) / float(unit.def.max_hp)
@@ -270,73 +302,106 @@ func _draw_effects() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	var mouse := event as InputEventMouseButton
-	if mouse != null:
-		_handle_mouse(mouse)
+	if runner == null or event.is_echo():
 		return
-	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo:
-		match key.keycode:
-			KEY_SPACE:
-				ticker.paused = not ticker.paused
-			KEY_1:
-				ticker.time_scale = 1.0
-			KEY_2:
-				ticker.time_scale = 2.0
-			KEY_3:
-				ticker.time_scale = 3.0
-			KEY_R:
-				_new_battle()
-			KEY_F3:
-				show_debug = not show_debug
-			KEY_F9:
-				_save_bug_report(PackedStringArray(["manual report (F9)"]))
+	# Input can arrive while the background job owns the world.
+	if event.is_pressed() or event.is_action_released(&"select"):
+		if not event is InputEventMouseMotion:
+			_pending_input.append(BattleInput.new(event))
 
 
-func _handle_mouse(mouse: InputEventMouseButton) -> void:
-	match mouse.button_index:
-		MOUSE_BUTTON_WHEEL_UP:
-			_camera.zoom = (_camera.zoom * 1.1).clampf(0.2, 3.0)
-		MOUSE_BUTTON_WHEEL_DOWN:
-			_camera.zoom = (_camera.zoom / 1.1).clampf(0.2, 3.0)
-		MOUSE_BUTTON_LEFT:
-			if mouse.pressed:
-				dragging = true
-				drag_start = get_global_mouse_position()
-			elif dragging:
-				dragging = false
-				_select_in(Rect2(drag_start, get_global_mouse_position() - drag_start).abs())
-		MOUSE_BUTTON_RIGHT:
-			if mouse.pressed and not selected.is_empty():
-				var ids := PackedInt32Array(selected.keys())
-				var target := _to_world(get_global_mouse_position())
-				var cmd := MoveCommand.create(world.tick + 1, ids, target)
-				if runner.queue_command(cmd):
-					replay.record(cmd)
+func _process_input() -> void:
+	for input in _pending_input:
+		var mouse := input.event as InputEventMouseButton
+		if mouse != null:
+			_handle_mouse(mouse, input.toggle_selection)
+		else:
+			_handle_shortcut(input)
+	_pending_input.clear()
 
 
-## Selects every blue squad with a soldier inside the rectangle (a click selects one squad).
-func _select_in(rect: Rect2) -> void:
-	selected.clear()
-	for unit in world.units:
-		if unit.team == 0 and rect.grow(unit.def.radius).has_point(_to_screen(unit.pos)):
-			selected[unit.squad_id] = true
-			if rect.size.length() < 4.0:
-				return
+func _handle_shortcut(input: BattleInput) -> void:
+	var event := input.event
+	for i in SPEED_ACTIONS.size():
+		if event.is_action_pressed(SPEED_ACTIONS[i], false, true):
+			ticker.time_scale = float(i + 1)
+			return
+	for i in GROUP_ACTIONS.size():
+		if event.is_action_pressed(GROUP_ACTIONS[i], false, not input.assign_group):
+			if input.assign_group:
+				selection.assign_group(i + 1)
+			elif selection.recall_group(i + 1, input.received_at):
+				_focus_selection()
+			return
+	if event.is_action_pressed(&"pause"):
+		ticker.paused = not ticker.paused
+	elif event.is_action_pressed(&"restart_battle"):
+		_new_battle()
+	elif event.is_action_pressed(&"toggle_debug"):
+		show_debug = not show_debug
+	elif event.is_action_pressed(&"bug_report"):
+		_save_bug_report(PackedStringArray(["manual report"]))
+	elif event.is_action_pressed(&"focus_selection"):
+		_focus_selection()
+
+
+func _handle_mouse(mouse: InputEventMouseButton, toggle: bool) -> void:
+	if mouse.is_action_pressed(&"zoom_in"):
+		_change_zoom(1.1)
+	elif mouse.is_action_pressed(&"zoom_out"):
+		_change_zoom(1.0 / 1.1)
+	elif mouse.is_action(&"select"):
+		_handle_selection(mouse, toggle)
+	elif mouse.is_action_pressed(&"order"):
+		var ids := selection.ids()
+		if not ids.is_empty():
+			var point := get_global_transform_with_canvas().affine_inverse() * mouse.position
+			var cmd := MoveCommand.create(world.tick + 1, ids, _to_world(point))
+			if runner.queue_command(cmd):
+				replay.record(cmd)
+
+
+func _handle_selection(mouse: InputEventMouseButton, toggle: bool) -> void:
+	var viewport_to_battle := get_global_transform_with_canvas().affine_inverse()
+	var point := viewport_to_battle * mouse.position
+	if mouse.pressed:
+		dragging = true
+		drag_start = point
+		_drag_start_viewport = mouse.position
+		_double_click = mouse.double_click
+	elif dragging:
+		dragging = false
+		var alpha := ticker.get_alpha()
+		if _drag_start_viewport.distance_to(mouse.position) < CLICK_DISTANCE:
+			var visible := viewport_to_battle * get_viewport_rect()
+			selection.select_at(
+				world.units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click
+			)
+		else:
+			var rect := Rect2(drag_start, point - drag_start).abs()
+			selection.select_rect(world.units, rect, BATTLE_PROJECTION, alpha, toggle)
+
+
+func _focus_selection() -> void:
+	var ids := selection.ids()
+	if ids.is_empty():
+		return
+	var center := Vector2.ZERO
+	for id in ids:
+		center += world.get_squad(id).anchor
+	_camera.position = _to_screen(center / float(ids.size()))
+	_camera.force_update_scroll()
+
+
+func _change_zoom(factor: float) -> void:
+	_camera.zoom = (_camera.zoom * factor).clampf(0.2, 3.0)
+	_camera.force_update_scroll()
 
 
 func _pan_camera(delta: float) -> void:
 	var dir := Vector2(
-		Input.get_axis(&"ui_left", &"ui_right"), Input.get_axis(&"ui_up", &"ui_down")
+		Input.get_axis(&"pan_left", &"pan_right"), Input.get_axis(&"pan_up", &"pan_down")
 	)
-	if Input.is_physical_key_pressed(KEY_A):
-		dir.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D):
-		dir.x += 1.0
-	if Input.is_physical_key_pressed(KEY_W):
-		dir.y -= 1.0
-	if Input.is_physical_key_pressed(KEY_S):
-		dir.y += 1.0
 	_camera.position += dir * PAN_SPEED * delta / _camera.zoom.x
 
 
@@ -364,7 +429,9 @@ func _update_hud() -> void:
 				world.projectiles.active.size()
 			]
 		)
-		text += "\nLMB: select | RMB: move (line) | Space: pause | 1-3: speed | R: new | F9: report"
+		text += "\nLMB: select | Shift: toggle | Double-click: same type | RMB: move"
+		text += "\nCtrl+1–9: assign | 1–9: recall | Double press or F: focus"
+		text += "\nSpace: pause | Alt+1–3: speed | R: new | F9: report"
 	_hud.text = text
 
 
@@ -378,7 +445,7 @@ func _maybe_screenshot() -> void:
 
 
 func _to_screen(world_pos: Vector2) -> Vector2:
-	return Vector2(world_pos.x, world_pos.y * DEPTH_SQUASH)
+	return BATTLE_PROJECTION * world_pos
 
 
 func _to_world(screen_pos: Vector2) -> Vector2:
