@@ -59,6 +59,8 @@ func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2
 	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
 	_next_squad_id += 1
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
+	if get_team_advance(team) != 0.0:
+		squad.stance = SimSquad.Stance.AGGRESSIVE
 	for i in def.squad_size:
 		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor)
 		_next_unit_id += 1
@@ -66,7 +68,8 @@ func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2
 		unit.slot_index = i
 		unit.retarget_phase = unit.id % UnitAI.RETARGET_PERIOD
 		squad.members.append(unit)
-	squad.refresh_formation()
+	var formation: FormationDef = db.formations.get(FormationDef.Kind.TIGHT)
+	squad.set_formation(FormationDef.Kind.TIGHT, formation)
 	for unit in squad.members:
 		unit.pos = clamp_to_field(squad.slot_position(unit.slot_index))
 		unit.prev_pos = unit.pos
@@ -93,6 +96,13 @@ func get_squad(id: int) -> SimSquad:
 ## Direction along x in which squads of [param team] advance when idle: +1, -1 or 0 (hold).
 func set_team_advance(team: int, direction: float) -> void:
 	_team_advance[team] = signf(direction)
+	for squad in squads:
+		if squad.team == team:
+			squad.stance = (
+				SimSquad.Stance.DEFENSIVE
+				if is_zero_approx(direction)
+				else SimSquad.Stance.AGGRESSIVE
+			)
 
 
 func get_team_advance(team: int) -> float:
@@ -172,8 +182,11 @@ func step() -> void:
 	for squad in squads:
 		SquadAI.update(self, squad)
 	for squad in squads:
+		var marching := squad.marching_without_combat()
 		for member in squad.members:
-			UnitAI.update(self, member, squad, _query)
+			UnitAI.update(self, member, squad, _query, marching)
+		if squad.fire_mode == SimSquad.FireMode.VOLLEY:
+			UnitAI.fire_volley(self, squad)
 	Combat.resolve_impacts(self, _query)
 	Movement.separate_bodies(self, _pushes, _query)
 	Movement.update_motion_counters(self)
@@ -190,10 +203,30 @@ func checksum() -> int:
 		data.append(roundi(unit.pos.y * 100.0))
 		data.append(unit.state)
 		data.append(unit.target_id)
+		data.append(unit.cooldown_ticks)
 	for squad in squads:
 		data.append(roundi(squad.anchor.x * 100.0))
 		data.append(roundi(squad.anchor.y * 100.0))
 		data.append(squad.mode)
+		data.append(squad.id)
+		data.append(squad.stance)
+		data.append(squad.fire_mode)
+		data.append(squad.formation)
+		data.append(hash(squad.speed_factor))
+		data.append(hash(squad.projectile_damage_factor))
+		data.append(hash(squad.facing))
+		data.append(squad.target_squad_id)
+		data.append(int(squad.has_hold_point))
+		data.append(squad.order)
+		data.append(squad.order_target_id)
+		data.append(hash(squad.order_point))
+		data.append(hash(squad.order_facing))
+		data.append(squad.order_queue.size())
+		for queued in squad.order_queue:
+			data.append(queued.kind)
+			data.append(queued.target_id)
+			data.append(hash(queued.point))
+			data.append(hash(queued.facing))
 	for projectile in projectiles.active:
 		data.append(projectile.id)
 		data.append(projectile.arrive_tick)
@@ -228,6 +261,13 @@ func validate() -> PackedStringArray:
 			problems.append("squad %d bad anchor/facing" % squad.id)
 		if not squad.formation_cache_valid():
 			problems.append("squad %d stale formation cache" % squad.id)
+		if not squad.tactics_are_valid():
+			problems.append("squad %d invalid stance, fire mode or formation" % squad.id)
+		if not squad.order_is_valid():
+			problems.append("squad %d invalid active order" % squad.id)
+		for queued in squad.order_queue:
+			if not queued.is_valid():
+				problems.append("squad %d invalid queued order" % squad.id)
 	for projectile in projectiles.active:
 		if projectile.arrive_tick <= tick or projectile.shooter_def == null:
 			problems.append("projectile %d stale or broken" % projectile.id)

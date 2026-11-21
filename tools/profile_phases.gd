@@ -34,8 +34,11 @@ func _initialize() -> void:
 		totals[0] += Time.get_ticks_usec() - t
 		t = Time.get_ticks_usec()
 		for squad in world.squads:
+			var marching := squad.marching_without_combat()
 			for member in squad.members:
-				UnitAI.update(world, member, squad, query)
+				UnitAI.update(world, member, squad, query, marching)
+			if squad.fire_mode == SimSquad.FireMode.VOLLEY:
+				UnitAI.fire_volley(world, squad)
 		totals[1] += Time.get_ticks_usec() - t
 		t = Time.get_ticks_usec()
 		Combat.resolve_impacts(world, query)

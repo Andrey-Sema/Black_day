@@ -229,6 +229,48 @@ zoom_out={
 ]
 }
 
+formation_tight={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":75)
+]
+}
+formation_loose={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":76)
+]
+}
+attack_move={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":84)
+]
+}
+retreat={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":71)
+]
+}
+set_rally_point={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":72)
+]
+}
+open_bindings={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194339)
+]
+}
+
+formation_turtle={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":74)
+]
+}
+sortie={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":85)
+]
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

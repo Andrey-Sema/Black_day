@@ -45,7 +45,7 @@ func select_at(
 	toggle: bool,
 	same_type: bool
 ) -> void:
-	var unit := _unit_at(units, point, projection, alpha)
+	var unit := unit_at(units, point, projection, alpha, _team)
 	if unit == null:
 		_replace_or_toggle(PackedInt32Array(), toggle)
 	elif same_type:
@@ -111,13 +111,13 @@ func _set_selected(id: int, add: bool) -> void:
 		_selected.erase(id)
 
 
-func _unit_at(
-	units: Array[SimUnit], point: Vector2, projection: Transform2D, alpha: float
+static func unit_at(
+	units: Array[SimUnit], point: Vector2, projection: Transform2D, alpha: float, team: int
 ) -> SimUnit:
 	var closest: SimUnit
 	var closest_distance := INF
 	for unit in units:
-		if unit.team != _team:
+		if unit.team != team:
 			continue
 		var center := projection * unit.prev_pos.lerp(unit.pos, alpha)
 		var distance := point.distance_squared_to(center)

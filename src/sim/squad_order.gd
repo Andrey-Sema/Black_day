@@ -1,0 +1,28 @@
+class_name SquadOrder
+extends RefCounted
+## One squad's movement or engagement order, including the destination of a queued leg.
+
+var kind: SimSquad.Order
+var point: Vector2
+var facing: Vector2
+var target_id: int
+
+
+func _init(
+	p_kind: SimSquad.Order, p_point: Vector2, p_facing: Vector2, p_target_id: int = -1
+) -> void:
+	kind = p_kind
+	point = p_point
+	facing = p_facing
+	target_id = p_target_id
+
+
+func is_valid() -> bool:
+	return (
+		kind > SimSquad.Order.NONE
+		and kind <= SimSquad.Order.RETREAT
+		and point.is_finite()
+		and facing.is_finite()
+		and is_equal_approx(facing.length_squared(), 1.0)
+		and (target_id > 0 if kind == SimSquad.Order.ATTACK else target_id == -1)
+	)

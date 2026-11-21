@@ -1,0 +1,155 @@
+class_name SelectionPanel
+extends PanelContainer
+## Displays live squad details and emits the same actions as the keyboard shortcuts.
+
+signal action_requested(action: StringName)
+
+const FORMATION_ACTIONS: Array[StringName] = [
+	&"formation_line",
+	&"formation_column",
+	&"formation_wedge",
+	&"formation_square",
+	&"formation_tight",
+	&"formation_loose",
+	&"formation_turtle",
+]
+const COMBAT_ACTIONS: Array[StringName] = [
+	&"stance_aggressive",
+	&"stance_defensive",
+	&"stance_hold",
+	&"fire_at_will",
+	&"fire_volley",
+	&"fire_hold_fire",
+]
+const ORDER_ACTIONS: Array[StringName] = [&"attack_move", &"retreat", &"set_rally_point", &"sortie"]
+const TEAM_ICON: String = "◆"
+
+var _summary: Label
+var _buttons: Dictionary[StringName, Button] = {}
+
+
+func _ready() -> void:
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("172028")
+	background.content_margin_left = 12.0
+	background.content_margin_right = 12.0
+	background.content_margin_top = 8.0
+	background.content_margin_bottom = 8.0
+	add_theme_stylebox_override("panel", background)
+	var content := VBoxContainer.new()
+	add_child(content)
+	_summary = Label.new()
+	_summary.text = "Select a squad"
+	_summary.add_theme_font_size_override("font_size", 19)
+	content.add_child(_summary)
+	_add_row(content, FORMATION_ACTIONS)
+	_add_row(content, COMBAT_ACTIONS)
+	_add_row(content, ORDER_ACTIONS)
+	refresh_shortcuts()
+
+
+func _add_row(content: VBoxContainer, actions: Array[StringName]) -> void:
+	var row := HFlowContainer.new()
+	content.add_child(row)
+	for action in actions:
+		var button := Button.new()
+		button.add_theme_font_size_override("font_size", 20)
+		button.custom_minimum_size.y = 34
+		button.toggle_mode = action != &"retreat"
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(action_requested.emit.bind(action))
+		row.add_child(button)
+		_buttons[action] = button
+
+
+func refresh_shortcuts() -> void:
+	for action: StringName in _buttons:
+		var key := InputConfig.shortcut(action)
+		_buttons[action].text = "%s [%s]" % [InputConfig.ACTIONS[action], key]
+
+
+func update_selection(squads: Array[SimSquad], orders: BattleOrders) -> void:
+	var has_selection := not squads.is_empty()
+	var can_wedge := has_selection and FormationPlan.can_wedge(squads)
+	var shooters := false
+	for squad in squads:
+		shooters = shooters or squad.def.is_ranged()
+	_summary.text = _describe(squads)
+	for action: StringName in _buttons:
+		var button := _buttons[action]
+		button.disabled = not has_selection and action != &"set_rally_point"
+		if action == &"formation_wedge":
+			button.disabled = not can_wedge
+		elif action == &"formation_turtle":
+			button.disabled = not has_selection or not FormationPlan.has_shields(squads)
+		if BattleOrders.FIRE_MODES.has(action):
+			button.disabled = not shooters
+		if button.toggle_mode:
+			button.set_pressed_no_signal(_active(action, squads, orders))
+
+
+func _describe(squads: Array[SimSquad]) -> String:
+	if squads.is_empty():
+		return "Select a squad to see its orders"
+	var first := squads[0]
+	var soldiers := 0
+	var capacity := 0
+	var hp := 0
+	var max_hp := 0
+	var queued := 0
+	var same_type := true
+	var same_mode := true
+	for squad in squads:
+		same_type = same_type and squad.def == first.def
+		same_mode = same_mode and squad.mode == first.mode and squad.order == first.order
+		soldiers += squad.members.size()
+		capacity += squad.def.squad_size
+		max_hp += squad.def.max_hp * squad.def.squad_size
+		queued += squad.order_queue.size()
+		for member in squad.members:
+			hp += member.hp
+	var title := String(first.def.id).capitalize() if same_type else "Mixed selection"
+	var mode: String = SimSquad.Mode.keys()[first.mode]
+	if first.order != SimSquad.Order.NONE:
+		mode = SimSquad.Order.keys()[first.order]
+	var status := mode.capitalize() if same_mode else "Mixed orders"
+	if queued > 0:
+		status += " · %d queued" % queued
+	return (
+		"%s  %s ×%d    %d/%d soldiers    %d/%d HP    %s"
+		% [
+			TEAM_ICON,
+			title,
+			squads.size(),
+			soldiers,
+			capacity,
+			hp,
+			max_hp,
+			status,
+		]
+	)
+
+
+func _active(action: StringName, squads: Array[SimSquad], orders: BattleOrders) -> bool:
+	if action in BattleOrders.POINTER_ACTIONS:
+		return orders.armed_action == action
+	if squads.is_empty():
+		return false
+	if BattleOrders.ARRANGEMENTS.has(action):
+		return orders.arrangement == BattleOrders.ARRANGEMENTS[action]
+	var eligible := false
+	for squad in squads:
+		var wrong_formation := (
+			BattleOrders.FORMATIONS.has(action)
+			and squad.formation != BattleOrders.FORMATIONS[action]
+		)
+		var wrong_stance := (
+			BattleOrders.STANCES.has(action) and squad.stance != BattleOrders.STANCES[action]
+		)
+		if wrong_formation or wrong_stance:
+			return false
+		if BattleOrders.FIRE_MODES.has(action) and squad.def.is_ranged():
+			if squad.fire_mode != BattleOrders.FIRE_MODES[action]:
+				return false
+			eligible = true
+	return eligible or not BattleOrders.FIRE_MODES.has(action)

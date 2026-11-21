@@ -27,9 +27,25 @@ func to_dict() -> Dictionary:
 
 ## Returns null for unknown or malformed data (the caller reports it).
 static func from_dict(data: Dictionary) -> SimCommand:
-	var kind: String = data.get("type", "")
+	var kind := str(data.get("type", ""))
+	var command: SimCommand
 	match kind:
 		"move":
-			return MoveCommand.from_dict(data)
-	push_error("unknown command type '%s'" % kind)
-	return null
+			command = MoveCommand.from_dict(data)
+		"form_line":
+			command = FormLineCommand.from_dict(data)
+		"attack":
+			command = AttackCommand.from_dict(data)
+		"attack_move":
+			command = AttackMoveCommand.from_dict(data)
+		"retreat":
+			command = RetreatCommand.from_dict(data)
+		"sortie":
+			command = SortieCommand.from_dict(data)
+		"set_formation":
+			command = SetFormationCommand.from_dict(data)
+		"set_stance":
+			command = SetStanceCommand.from_dict(data)
+		"set_fire_mode":
+			command = SetFireModeCommand.from_dict(data)
+	return command

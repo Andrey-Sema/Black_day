@@ -3,38 +3,7 @@ extends TestCase
 
 
 func test_controls_have_default_bindings() -> void:
-	var actions: Array[StringName] = [
-		&"select",
-		&"order",
-		&"add_to_selection",
-		&"group_assign",
-		&"pause",
-		&"focus_selection",
-		&"formation_line",
-		&"formation_column",
-		&"formation_wedge",
-		&"formation_square",
-		&"stance_aggressive",
-		&"stance_defensive",
-		&"stance_hold",
-		&"fire_at_will",
-		&"fire_volley",
-		&"fire_hold_fire",
-		&"bug_report",
-		&"restart_battle",
-		&"toggle_debug",
-		&"pan_up",
-		&"pan_down",
-		&"pan_left",
-		&"pan_right",
-		&"zoom_in",
-		&"zoom_out",
-	]
-	for group in range(1, 10):
-		actions.append(StringName("group_%d" % group))
-	for speed in range(1, 4):
-		actions.append(StringName("speed_%d" % speed))
-	for action in actions:
+	for action: StringName in InputConfig.ACTIONS:
 		assert_true(InputMap.has_action(action), "%s is registered" % action)
 		if InputMap.has_action(action):
 			assert_false(InputMap.action_get_events(action).is_empty(), "%s has a binding" % action)

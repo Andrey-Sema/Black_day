@@ -9,7 +9,9 @@ const BACKUP_INTERVAL_TICKS: int = SimWorld.TICK_RATE
 const CATCH_UP_SPEED: float = 1.2  ## soldiers jog a bit faster to regain their slot
 
 
-static func update(world: SimWorld, unit: SimUnit, squad: SimSquad, query: Array[SimUnit]) -> void:
+static func update(
+	world: SimWorld, unit: SimUnit, squad: SimSquad, query: Array[SimUnit], marching: bool
+) -> void:
 	if not unit.is_alive():
 		return
 	if unit.cooldown_ticks > 0:
@@ -17,12 +19,14 @@ static func update(world: SimWorld, unit: SimUnit, squad: SimSquad, query: Array
 	if unit.engaged_ticks > 0:
 		unit.engaged_ticks -= 1
 	var slot := squad.slot_position(unit.slot_index)
-	if squad.order == SimSquad.Order.MOVE or squad.mode == SimSquad.Mode.RETREAT:
+	if marching:
 		unit.state = SimUnit.State.MOVING
-		_go_to_slot(world, unit, slot)
+		_go_to_slot(world, unit, slot, squad.speed_factor)
 		return
 	var in_contact := squad.mode == SimSquad.Mode.ENGAGE or squad.mode == SimSquad.Mode.BRACE
-	var urgent := in_contact and not unit.def.is_ranged()
+	var urgent := (
+		(in_contact or squad.stance == SimSquad.Stance.HOLD_GROUND) and not unit.def.is_ranged()
+	)
 	var target := _target(world, unit, squad, query, urgent)
 	if unit.def.is_ranged():
 		_shooter(world, unit, squad, target, slot)
@@ -42,17 +46,21 @@ static func _melee(
 				unit.cooldown_ticks = unit.def.attack_interval_ticks
 			return
 		var waits_for_horse := unit.def.can_brace() and target.def.has_tag(&"cavalry")
-		if squad.mode != SimSquad.Mode.BRACE and not waits_for_horse:
+		if (
+			squad.mode != SimSquad.Mode.BRACE
+			and not waits_for_horse
+			and (squad.stance != SimSquad.Stance.HOLD_GROUND or squad.order != SimSquad.Order.NONE)
+		):
 			# Step towards the enemy, but never further than LEASH from the slot.
 			var stop := unit.def.radius + target.def.radius + unit.def.attack_range * 0.9
 			var wanted := target.pos - (target.pos - unit.pos).normalized() * stop
 			var from_slot := wanted - slot
 			if from_slot.length() > LEASH:
 				wanted = slot + from_slot.normalized() * LEASH
-			var reached := Movement.move_towards(world, unit, wanted, 0.5, 1.0)
+			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.speed_factor)
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
-	var arrived := _go_to_slot(world, unit, slot)
+	var arrived := _go_to_slot(world, unit, slot, squad.speed_factor)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING
 	else:
@@ -73,18 +81,20 @@ static func _shooter(
 		var in_formation := unit.pos.distance_to(slot) < squad.spacing()
 		if gap <= unit.def.attack_range and in_formation:
 			unit.state = SimUnit.State.ATTACKING
-			if unit.cooldown_ticks == 0:
+			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
 				unit.cooldown_ticks = unit.def.attack_interval_ticks
-			_go_to_slot(world, unit, slot)
+			_go_to_slot(world, unit, slot, squad.speed_factor)
 			return
-	var arrived := _go_to_slot(world, unit, slot)
+	var arrived := _go_to_slot(world, unit, slot, squad.speed_factor)
 	unit.state = SimUnit.State.IDLE if arrived else SimUnit.State.MOVING
 
 
-static func _go_to_slot(world: SimWorld, unit: SimUnit, slot: Vector2) -> bool:
+static func _go_to_slot(world: SimWorld, unit: SimUnit, slot: Vector2, speed_factor: float) -> bool:
 	var far := unit.pos.distance_to(slot) > unit.def.radius
-	return Movement.move_towards(world, unit, slot, 0.0, CATCH_UP_SPEED if far else 1.0)
+	return Movement.move_towards(
+		world, unit, slot, 0.0, speed_factor * (CATCH_UP_SPEED if far else 1.0)
+	)
 
 
 ## Nearest enemy within reach. Re-evaluated on a staggered schedule, when the target dies, or
@@ -93,6 +103,12 @@ static func _target(
 	world: SimWorld, unit: SimUnit, squad: SimSquad, query: Array[SimUnit], urgent: bool
 ) -> SimUnit:
 	var current := world.get_unit(unit.target_id)
+	if squad.order == SimSquad.Order.ATTACK:
+		if current != null and current.is_alive() and current.squad_id == squad.order_target_id:
+			return current
+		var focus := _nearest_in_squad(unit, world.get_squad(squad.order_target_id), INF)
+		unit.target_id = focus.id if focus != null else -1
+		return focus
 	var lost := unit.target_id != -1 and (current == null or not current.is_alive())
 	var idle_in_contact := urgent and current == null
 	var scheduled := (world.tick + unit.retarget_phase) % RETARGET_PERIOD == 0
@@ -100,25 +116,31 @@ static func _target(
 		return current
 	var best: SimUnit = null
 	if unit.def.is_ranged():
-		best = _nearest_in_squad(unit, world.get_squad(squad.target_squad_id))
+		best = _nearest_in_squad(
+			unit, world.get_squad(squad.target_squad_id), unit.def.attack_range
+		)
 		if best == null or _gap(unit, best) > BACKUP_REACH:
 			var close := _nearest_in_grid(world, unit, BACKUP_REACH + unit.def.radius, query)
 			if close != null:
 				best = close
 	else:
-		var reach := unit.def.attack_range + unit.def.radius + world.max_radius + LEASH
+		var reach := unit.def.attack_range + unit.def.radius + world.max_radius
+		if squad.stance != SimSquad.Stance.HOLD_GROUND:
+			reach += LEASH
 		best = _nearest_in_grid(world, unit, reach, query)
 	unit.target_id = best.id if best != null else -1
 	return best
 
 
 ## Shooters aim at the squad their own squad engages: no wide grid search needed.
-static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad) -> SimUnit:
+static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> SimUnit:
 	if enemy == null:
 		return null
 	var best: SimUnit = null
-	var best_gap := unit.def.attack_range
+	var best_gap := reach
 	for other in enemy.members:
+		if not other.is_alive():
+			continue
 		var gap := _gap(unit, other)
 		if gap <= best_gap and (best == null or gap < best_gap or other.id < best.id):
 			best = other
@@ -147,3 +169,31 @@ static func _nearest_in_grid(
 
 static func _gap(a: SimUnit, b: SimUnit) -> float:
 	return CombatRules.gap_between(a.pos, a.def.radius, b.pos, b.def.radius)
+
+
+## Fire as a single post-update action after every surviving member has reloaded.
+static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
+	if squad.marching_without_combat():
+		return
+	var enemy := world.get_squad(squad.target_squad_id)
+	if enemy == null:
+		return
+	for member in squad.members:
+		if member.is_alive() and member.cooldown_ticks > 0:
+			return
+	var targets: Array[SimUnit] = []
+	var shooters: Array[SimUnit] = []
+	for member in squad.members:
+		if not member.is_alive():
+			continue
+		var target := _nearest_in_squad(member, enemy, member.def.attack_range)
+		if target == null or _gap(member, target) <= BACKUP_REACH:
+			return
+		if member.pos.distance_to(squad.slot_position(member.slot_index)) >= squad.spacing():
+			return
+		shooters.append(member)
+		targets.append(target)
+	for index in shooters.size():
+		var shooter := shooters[index]
+		Combat.fire(world, shooter, targets[index])
+		shooter.cooldown_ticks = shooter.def.attack_interval_ticks

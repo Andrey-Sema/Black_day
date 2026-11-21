@@ -116,6 +116,9 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		world.events.append(SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null))
 		return
 	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
+	var squad := world.get_squad(victim.squad_id)
+	if squad != null and squad.projectile_damage_factor < 1.0:
+		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
 	world.events.append(SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage))
 	apply_damage(world, victim, damage, projectile.origin)
 
