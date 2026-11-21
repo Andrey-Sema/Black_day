@@ -1,0 +1,46 @@
+class_name SiegeTower
+extends RefCounted
+## One emplacement in a wall slot, with three levels and a permanent upgrade branch.
+
+enum Branch { NONE, POWER, RANGE }
+
+var section: int
+var profile: SiegeProfile
+var level: int = 1
+var branch: Branch = Branch.NONE
+var hp: int
+var heat_until: int = 0
+var ready_at: int = 0
+
+
+func _init(index: int, definition: SiegeProfile) -> void:
+	section = index
+	profile = definition
+	hp = profile.hp
+
+
+func max_hp(catalog: SiegeCatalog) -> int:
+	return roundi(profile.hp * (1.0 + float(level - 1) * catalog.number("upgrade_hp")))
+
+
+func upgrade(choice: Branch, catalog: SiegeCatalog) -> void:
+	if level >= 3 or hp <= 0 or (branch != Branch.NONE and branch != choice):
+		return
+	var before := max_hp(catalog)
+	level += 1
+	branch = choice
+	hp += max_hp(catalog) - before
+
+
+func reach(catalog: SiegeCatalog) -> float:
+	var bonus := (
+		float(level - 1) * catalog.number("upgrade_range") if branch == Branch.RANGE else 0.0
+	)
+	return profile.reach * (1.0 + bonus)
+
+
+func damage_value(catalog: SiegeCatalog) -> int:
+	var bonus := (
+		float(level - 1) * catalog.number("upgrade_power") if branch == Branch.POWER else 0.0
+	)
+	return roundi(profile.damage * (1.0 + bonus))

@@ -12,16 +12,33 @@ var _visible: Rect2
 var _points: Array[Vector2] = []
 var _teams: PackedInt32Array = []
 var _selected: PackedInt32Array = []
+var _wall_lines: Array[Vector2] = []
+var _engines: Array[Vector2] = []
 
 
 func update_map(
-	bounds: Rect2, squads: Array[SimSquad], visible_world: Rect2, ids: PackedInt32Array
+	bounds: Rect2,
+	squads: Array[SimSquad],
+	visible_world: Rect2,
+	ids: PackedInt32Array,
+	siege: SiegeBattle = null
 ) -> void:
 	_bounds = bounds
 	_visible = visible_world
 	_points.clear()
 	_teams.clear()
 	_selected.clear()
+	_wall_lines.clear()
+	_engines.clear()
+	if siege != null:
+		var wall := siege.fortress
+		for section in wall.segments:
+			if not section.passable():
+				_wall_lines.append(Vector2(wall.x, section.band.x))
+				_wall_lines.append(Vector2(wall.x, section.band.y))
+		for machine in siege.machines:
+			if machine.active():
+				_engines.append(machine.pos)
 	for squad in squads:
 		_points.append(squad.anchor)
 		_teams.append(squad.team)
@@ -35,6 +52,10 @@ func _draw() -> void:
 	var area := _area()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("172028"))
 	draw_rect(area, Color("313d2e"))
+	for i in range(0, _wall_lines.size(), 2):
+		draw_line(_to_map(_wall_lines[i]), _to_map(_wall_lines[i + 1]), Color("cbbda6"), 2.0)
+	for point in _engines:
+		draw_circle(_to_map(point), 3.0, Color("f3a357"))
 	var camera := _visible.intersection(_bounds)
 	if camera.has_area():
 		var outline := Rect2(_to_map(camera.position), camera.size / _bounds.size * area.size)

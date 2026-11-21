@@ -16,7 +16,8 @@ const RETARGET_PERIOD: int = 10
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
-	_decide(world, squad)
+	if world.siege == null or not SiegeOrders.prepare(world, squad):
+		_decide(world, squad)
 	squad.refresh_formation()
 
 
@@ -126,6 +127,10 @@ static func _shooters(
 	_move_anchor(world, squad, target.anchor, stop, 1.0, false)
 
 
+static func move_for_siege(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> void:
+	_move_anchor(world, squad, point, reach, 1.0, true)
+
+
 ## Moves the anchor towards [param point], waiting for stragglers. True when arrived.
 static func _move_anchor(
 	world: SimWorld,
@@ -135,10 +140,13 @@ static func _move_anchor(
 	speed_factor: float,
 	face_travel: bool
 ) -> bool:
-	var offset := point - squad.anchor
+	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	var routed := not waypoint.is_equal_approx(point)
+	var stop := 0.0 if routed else stop_distance
+	var offset := waypoint - squad.anchor
 	var distance := offset.length()
-	if distance <= stop_distance:
-		return true
+	if distance <= stop:
+		return not routed
 	var factor := speed_factor
 	var scatter := squad.cohesion_error()
 	if scatter > COHESION_STOP:
@@ -148,11 +156,12 @@ static func _move_anchor(
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	var step_len := squad.def.speed * squad.speed_factor * factor / float(SimWorld.TICK_RATE)
-	var travel := minf(step_len, distance - stop_distance)
-	squad.anchor = world.clamp_to_field(squad.anchor + offset / distance * travel)
+	var travel := minf(step_len, distance - stop)
+	var requested := world.clamp_to_field(squad.anchor + offset / distance * travel)
+	squad.anchor = requested if world.siege == null else world.siege.anchor_step(squad, requested)
 	if face_travel and distance > 1.0:
 		squad.facing = offset / distance
-	return travel >= distance - stop_distance
+	return not routed and travel >= distance - stop and squad.anchor.is_equal_approx(requested)
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:

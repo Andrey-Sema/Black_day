@@ -1,0 +1,60 @@
+class_name SiegeSegment
+extends RefCounted
+## A section of the wall. Passage is derived from damage and the two gate barriers.
+
+enum State { INTACT, DAMAGED, CRITICAL, BREACHED }
+enum GateState { SHUT, OPEN, BROKEN }
+
+var index: int
+var band: Vector2
+var max_hp: int
+var hp: int
+var gate: bool
+var leaves_open: bool = false
+var grate_raised: bool = true
+var captured: bool = false
+var heat_until: int = 0
+
+
+func _init(p_index: int, p_band: Vector2, capacity: int, is_gate: bool) -> void:
+	index = p_index
+	band = p_band
+	max_hp = capacity
+	hp = capacity
+	gate = is_gate
+
+
+func state() -> State:
+	if hp == 0:
+		return State.BREACHED
+	if hp * 3 <= max_hp:
+		return State.CRITICAL
+	if hp * 3 <= max_hp * 2:
+		return State.DAMAGED
+	return State.INTACT
+
+
+func gate_state() -> GateState:
+	if hp == 0:
+		return GateState.BROKEN
+	return GateState.OPEN if leaves_open and grate_raised else GateState.SHUT
+
+
+func passable() -> bool:
+	return hp == 0 or (gate and leaves_open and grate_raised)
+
+
+func center() -> float:
+	return (band.x + band.y) * 0.5
+
+
+func contains(y: float, margin: float = 0.0) -> bool:
+	return y >= band.x + margin and y <= band.y - margin
+
+
+func damage(amount: int) -> void:
+	hp = maxi(0, hp - maxi(0, amount))
+
+
+func repair(amount: int) -> void:
+	hp = mini(max_hp, hp + maxi(0, amount))

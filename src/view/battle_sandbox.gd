@@ -1,16 +1,12 @@
 extends Node2D
 ## Placeholder battle sandbox: soldiers as circles, no art yet. Used to feel the simulation.
 
-const DEPTH_SQUASH: float = 0.5  ## fake camera tilt: depth is drawn at half height
-const BATTLE_PROJECTION := Transform2D(Vector2.RIGHT, Vector2(0.0, DEPTH_SQUASH), Vector2.ZERO)
-const HEIGHT_SCALE: float = 0.8  ## how much projectile height lifts it on screen
-const TEAM_COLORS: Array[Color] = [Color("3d6fd1"), Color("c8402c")]
+const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
 const FLASH_TIME: float = 0.35
 const SMOKE_TIME: float = 1.2
 const DRAW_LINE_DISTANCE: float = 20.0  ## viewport pixels
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
-const MAX_DRAWN_CORPSES: int = 400
 const GROUP_ACTIONS: Array[StringName] = [
 	&"group_1",
 	&"group_2",
@@ -25,14 +21,9 @@ const GROUP_ACTIONS: Array[StringName] = [
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 ## Debug builds check world invariants this often and save a bug report on the first failure.
 const VALIDATE_PERIOD_TICKS: int = SimWorld.TICK_RATE
-const ARMY_BLUE: Dictionary = {
-	&"pikeman": 6, &"swordsman": 4, &"rondashier": 2, &"arquebusier": 6, &"gendarme": 6
-}
-const ARMY_RED: Dictionary = {
-	&"halberdier": 5, &"militia": 8, &"crossbowman": 5, &"archer": 4, &"scout_rider": 6
-}
 
 var db: GameDB
+var siege_scenario: bool = true
 var world: SimWorld
 var runner: SimRunner
 var ticks_to_run: int = 0
@@ -60,6 +51,7 @@ var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
 var _screenshot_path: String = ""
 var _pending_input: Array[BattleInput] = []
+var _pending_siege: Array[SiegeCommand] = []
 var _drag_start_viewport: Vector2
 var _double_click: bool = false
 
@@ -111,6 +103,7 @@ func _ready() -> void:
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
 	_hud.build(input_config)
+	_hud.siege_panel.order_requested.connect(_request_siege)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -127,19 +120,22 @@ func _new_battle() -> void:
 	if runner != null:
 		runner.collect()
 	battle_seed += 1
-	replay = Replay.new()
-	replay.setup_id = "sandbox_open_field"
-	replay.rng_seed = battle_seed
-	replay.setup = {
-		"left": BattleSetup.army_to_json(ARMY_BLUE),
-		"right": BattleSetup.army_to_json(ARMY_RED),
-		"left_holds": true,
-	}
+	replay = BattleSetup.sandbox_replay(battle_seed, siege_scenario)
 	world = BattleSetup.from_replay(db, replay)
+	_hud.siege_panel.bind_scenario(world.siege)
+	_pending_siege.clear()
 	runner = SimRunner.new(world)
 	last_validated_tick = 0
 	selection.clear()
 	_orders.reset(world.bounds)
+	if world.siege != null:
+		var wall := world.siege.fortress
+		_orders.rally = wall.face(wall.segments[wall.gate_index], 0, 165.0)
+		_camera.zoom = Vector2(0.84, 0.84)
+		_camera.center_on(BattleSpace.project(Vector2(wall.x + 180.0, world.bounds.get_center().y)))
+	else:
+		_camera.zoom = Vector2(0.6, 0.6)
+		_camera.center_on(_camera.field.get_center())
 	dragging = false
 	_order_dragging = false
 	_scheduled_count = 0
@@ -162,14 +158,21 @@ func _process(delta: float) -> void:
 	_check_world()
 	selection.prune(world)
 	_process_input()
+	_process_siege_requests()
 	var over_interface := get_viewport().gui_get_hovered_control() != null
 	if not _hud.bindings.visible:
 		_camera.pan(delta, not over_interface)
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
-	_hud.panel.update_selection(FormationPlan.collect(world, ids), _orders)
+	var squads := FormationPlan.collect(world, ids)
+	_hud.panel.update_selection(squads, _orders)
+	_hud.siege_panel.update_scenario(world, squads)
 	_hud.minimap.update_map(
-		world.bounds, world.squads, BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(), ids
+		world.bounds,
+		world.squads,
+		BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(),
+		ids,
+		world.siege
 	)
 	ticks_to_run = ticker.advance(delta)
 	if runner.last_tick_count > 0:
@@ -243,72 +246,20 @@ func _draw() -> void:
 		return
 	var field := world.bounds
 	draw_rect(Rect2(_to_screen(field.position), _to_screen(field.size)), Color("4d5a33"))
-	_draw_corpses()
-	_draw_units()
-	_draw_projectiles()
+	BattlePainter.corpses(self, world)
+	if world.siege != null:
+		SiegeView.terrain(self, world.siege, world.tick)
+	var alpha := ticker.get_alpha()
+	BattlePainter.units(self, world, selection, alpha)
+	var time := float(world.tick) + alpha
+	BattlePainter.projectiles(self, world, time)
+	if world.siege != null:
+		SiegeView.projectiles(self, world.siege, time)
 	_draw_effects()
 	_draw_order_preview()
 	if dragging:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
-
-
-func _draw_corpses() -> void:
-	var start := maxi(0, world.corpses.size() - MAX_DRAWN_CORPSES)
-	for i in range(start, world.corpses.size()):
-		var corpse := world.corpses[i]
-		var color := TEAM_COLORS[corpse.team % TEAM_COLORS.size()].darkened(0.6)
-		var p := _to_screen(corpse.pos)
-		draw_line(p - Vector2(5, 3), p + Vector2(5, 3), color, 2.0)
-		draw_line(p - Vector2(5, -3), p + Vector2(5, -3), color, 2.0)
-
-
-func _draw_units() -> void:
-	var alpha := ticker.get_alpha()
-	var order := world.units.duplicate()
-	order.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.pos.y < b.pos.y)
-	for unit: SimUnit in order:
-		var pos := _to_screen(unit.prev_pos.lerp(unit.pos, alpha))
-		var color := TEAM_COLORS[unit.team % TEAM_COLORS.size()]
-		if unit.def.has_tag(&"cavalry"):
-			color = color.lightened(0.25)
-		draw_circle(pos, unit.def.radius, color)
-		var outline := Color(0, 0, 0, 0.6)
-		if unit.state == SimUnit.State.BRACING:
-			outline = Color.WHITE
-		draw_arc(pos, unit.def.radius, 0.0, TAU, 16, outline, 1.5)
-		if unit.def.is_ranged():
-			var reload := 1.0 - float(unit.cooldown_ticks) / float(unit.def.attack_interval_ticks)
-			draw_circle(pos, unit.def.radius * 0.35, Color.WHITE.lerp(Color.BLACK, 1.0 - reload))
-		if unit.def.has_tag(&"polearm"):
-			var squad := world.get_squad(unit.squad_id)
-			var tip := _to_screen(unit.pos + squad.facing * (unit.def.radius + 16.0))
-			draw_line(pos, tip, Color("d9c9a3"), 2.0)
-		if selection.has(unit.squad_id):
-			draw_arc(pos, unit.def.radius + 4.0, 0.0, TAU, 20, Color.YELLOW, 2.0)
-		if unit.hp < unit.def.max_hp:
-			var ratio := float(unit.hp) / float(unit.def.max_hp)
-			var bar := Vector2(unit.def.radius * 2.0, 3.0)
-			var top_left := pos + Vector2(-unit.def.radius, -unit.def.radius - 7.0)
-			draw_rect(Rect2(top_left, bar), Color(0, 0, 0, 0.7))
-			draw_rect(Rect2(top_left, Vector2(bar.x * ratio, bar.y)), Color("6fd16a"))
-
-
-func _draw_projectiles() -> void:
-	var t := float(world.tick) + ticker.get_alpha()
-	for projectile in world.projectiles.active:
-		var ground := projectile.position_at(t)
-		var lift := Vector2(0, -projectile.height_at(t) * HEIGHT_SCALE)
-		var head := _to_screen(ground) + lift
-		var prev_ground := projectile.position_at(t - 0.6)
-		var prev_lift := Vector2(0, -projectile.height_at(t - 0.6) * HEIGHT_SCALE)
-		var tail := _to_screen(prev_ground) + prev_lift
-		match projectile.kind:
-			UnitDef.Projectile.BULLET:
-				draw_line(tail, head, Color(1, 0.95, 0.7, 0.9), 1.5)
-			_:
-				var dir := (head - tail).normalized() * 12.0
-				draw_line(head - dir, head, Color("3a2a1a"), 2.0)
 
 
 func _draw_effects() -> void:
@@ -350,6 +301,17 @@ func _request_action(action: StringName) -> void:
 	_pending_input.append(BattleInput.new(event))
 
 
+func _request_siege(operation: SiegeCommand.Action, target: int, profile: StringName) -> void:
+	_pending_siege.append(SiegeCommand.create(0, operation, target, selection.ids(), profile))
+
+
+func _process_siege_requests() -> void:
+	for command in _pending_siege:
+		command.tick = world.tick + 1
+		_submit(command)
+	_pending_siege.clear()
+
+
 func _process_input() -> void:
 	for input in _pending_input:
 		var action := _input_action(input.event)
@@ -389,6 +351,9 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"pause":
 			ticker.paused = not ticker.paused
 		&"restart_battle":
+			_new_battle()
+		&"switch_battlefield":
+			siege_scenario = not siege_scenario
 			_new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
@@ -464,9 +429,24 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	):
 		_submit(FormLineCommand.create(world.tick + 1, ids, _order_start, point, queued))
 		return
+	if world.siege != null and _orders.armed_action == &"" and not ids.is_empty():
+		var siege_order := _siege_pointer_order(projected, ids)
+		if siege_order != null:
+			_submit(siege_order)
+			return
 	var enemy := Selection.unit_at(world.units, projected, BATTLE_PROJECTION, ticker.get_alpha(), 1)
 	var target_id := enemy.squad_id if enemy != null else -1
 	_submit(_orders.click(world, ids, point, target_id, queued))
+
+
+func _siege_pointer_order(point: Vector2, ids: PackedInt32Array) -> SiegeCommand:
+	var device := SiegeView.pick_machine(world.siege, point)
+	if device >= 0:
+		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, device, ids)
+	var section := SiegeView.pick_wall(world.siege, point)
+	if section >= 0:
+		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.MOUNT, section, ids)
+	return null
 
 
 func _submit(command: SimCommand) -> void:
@@ -524,7 +504,12 @@ func _center_map(point: Vector2) -> void:
 
 func _update_hud() -> void:
 	var text := (
-		"BLACK DAY — sandbox   blue %d  vs  red %d" % [world.alive_count(0), world.alive_count(1)]
+		"BLACK DAY · %s   blue %d  vs  red %d"
+		% [
+			"siege" if world.siege != null else "open field",
+			world.alive_count(0),
+			world.alive_count(1)
+		]
 	)
 	if ticker.paused:
 		text += (
@@ -568,6 +553,7 @@ func _update_hud() -> void:
 				InputConfig.shortcut(&"add_to_selection")
 			]
 		)
+	text += " · %s: switch battlefield" % InputConfig.shortcut(&"switch_battlefield")
 	_hud.status.text = text
 
 

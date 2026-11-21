@@ -1,0 +1,16 @@
+class_name SiegeTrap
+extends RefCounted
+## A fixed defensive slot ahead of the wall.
+
+var section: int
+var profile: SiegeProfile
+var position: Vector2
+var spent: bool = false
+var ready_at: int = 0
+var heat_until: int = 0
+
+
+func _init(index: int, definition: SiegeProfile, point: Vector2) -> void:
+	section = index
+	profile = definition
+	position = point

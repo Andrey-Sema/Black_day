@@ -48,4 +48,6 @@ static func from_dict(data: Dictionary) -> SimCommand:
 			command = SetStanceCommand.from_dict(data)
 		"set_fire_mode":
 			command = SetFireModeCommand.from_dict(data)
+		"siege":
+			command = SiegeCommand.from_dict(data)
 	return command

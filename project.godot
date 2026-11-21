@@ -271,6 +271,12 @@ sortie={
 ]
 }
 
+switch_battlefield={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194333)
+]
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

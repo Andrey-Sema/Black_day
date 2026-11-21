@@ -37,7 +37,7 @@ static func update(
 static func _melee(
 	world: SimWorld, unit: SimUnit, squad: SimSquad, target: SimUnit, slot: Vector2
 ) -> void:
-	if target != null:
+	if target != null and Combat.melee_possible(world, unit, target):
 		var gap := CombatRules.gap_between(unit.pos, unit.def.radius, target.pos, target.def.radius)
 		if gap <= unit.def.attack_range:
 			unit.state = SimUnit.State.ATTACKING
@@ -72,7 +72,7 @@ static func _shooter(
 ) -> void:
 	if target != null:
 		var gap := CombatRules.gap_between(unit.pos, unit.def.radius, target.pos, target.def.radius)
-		if gap <= BACKUP_REACH:
+		if gap <= BACKUP_REACH and Combat.melee_possible(world, unit, target):
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0:
 				Combat.backup_attack(world, unit, target)
@@ -158,6 +158,8 @@ static func _nearest_in_grid(
 	for other in query:
 		if other.team == unit.team or not other.is_alive():
 			continue
+		if world.siege != null and not world.siege.melee_possible(unit, other):
+			continue
 		var gap := _gap(unit, other)
 		if gap > reach:
 			continue
@@ -187,7 +189,13 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 		if not member.is_alive():
 			continue
 		var target := _nearest_in_squad(member, enemy, member.def.attack_range)
-		if target == null or _gap(member, target) <= BACKUP_REACH:
+		if (
+			target == null
+			or (
+				_gap(member, target) <= BACKUP_REACH
+				and Combat.melee_possible(world, member, target)
+			)
+		):
 			return
 		if member.pos.distance_to(squad.slot_position(member.slot_index)) >= squad.spacing():
 			return
