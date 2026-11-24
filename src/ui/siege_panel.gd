@@ -89,6 +89,9 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad]) -> void:
 	var siege := world.siege
 	if siege == null:
 		return
+	while _engine.item_count < siege.machines.size():
+		var machine := siege.machines[_engine.item_count]
+		_engine.add_item(machine.profile.title, machine.id)
 	var phase := siege.phase
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]

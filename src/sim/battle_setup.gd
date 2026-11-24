@@ -32,6 +32,29 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 	return replay
 
 
+static func commander_replay(
+	seed_value: int, difficulty: int, oaths: int, raid: bool = false
+) -> Replay:
+	var replay := sandbox_replay(seed_value, true)
+	replay.setup_id = "commander_night" if raid else "commander_assault"
+	replay.setup["right"] = {}
+	replay.setup["commander"] = difficulty
+	replay.setup["oaths"] = oaths
+	replay.setup["raid"] = raid
+	replay.setup["left"] = {
+		"pikeman": 2,
+		"swordsman": 2,
+		"archer": 2,
+		"arquebusier": 1,
+		"sapper": 1,
+		"standard": 1,
+		"drummer": 1,
+		"captain": 1,
+		"medic": 1
+	}
+	return replay
+
+
 static func open_field(
 	db: GameDB, rng_seed: int, left_army: Dictionary, right_army: Dictionary
 ) -> SimWorld:
@@ -52,7 +75,19 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	if holds is bool and holds:
 		world.set_team_advance(0, 0.0)
 	if replay.setup.get("siege", false) == true and db.siege != null:
-		SiegeSetup.install(world)
+		var adaptive := replay.setup.has("commander")
+		SiegeSetup.install(world, not adaptive)
+		if adaptive:
+			world.morale = BattleMorale.new()
+			var raw_raid: Variant = replay.setup.get("raid", false)
+			var raid: bool = raw_raid if raw_raid is bool else false
+			world.commander = AssaultDirector.new(
+				DataConvert.to_int(replay.setup.get("commander")),
+				DataConvert.to_int(replay.setup.get("oaths")),
+				raid
+			)
+			if world.commander.raid:
+				world.siege.assault_end = 60 * SimWorld.TICK_RATE
 	return world
 
 

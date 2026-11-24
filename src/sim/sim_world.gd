@@ -17,6 +17,8 @@ var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
 var siege: SiegeBattle
+var commander: AssaultDirector
+var morale: BattleMorale
 var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
 var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
@@ -62,7 +64,8 @@ func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
 	if get_team_advance(team) != 0.0:
 		squad.stance = SimSquad.Stance.AGGRESSIVE
-	for i in def.squad_size:
+	squad.initial_members = def.squad_size
+	for i in squad.initial_members:
 		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor)
 		_next_unit_id += 1
 		unit.squad_id = squad.id
@@ -183,6 +186,10 @@ func step() -> void:
 	if siege != null and siege.phase != SiegeBattle.Phase.ASSAULT:
 		siege.advance_night(self)
 		return
+	if commander != null:
+		commander.update(self)
+	if morale != null:
+		morale.update(self)
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
@@ -193,7 +200,7 @@ func step() -> void:
 		)
 		for member in squad.members:
 			UnitAI.update(self, member, squad, _query, marching)
-		if not marching and squad.fire_mode == SimSquad.FireMode.VOLLEY:
+		if not marching and not squad.routed and squad.fire_mode == SimSquad.FireMode.VOLLEY:
 			UnitAI.fire_volley(self, squad)
 	Combat.resolve_impacts(self, _query)
 	Movement.separate_bodies(self, _pushes, _query)
@@ -216,11 +223,19 @@ func checksum() -> int:
 		data.append(unit.state)
 		data.append(unit.target_id)
 		data.append(unit.cooldown_ticks)
+		if morale != null:
+			data.append(int(unit.withdrawing))
 	for squad in squads:
 		data.append(roundi(squad.anchor.x * 100.0))
 		data.append(roundi(squad.anchor.y * 100.0))
 		data.append(squad.mode)
 		data.append(squad.id)
+		if morale != null:
+			data.append_array(
+				PackedInt64Array(
+					[squad.resolve, squad.shock, int(squad.routed), squad.assault_lane]
+				)
+			)
 		data.append(squad.stance)
 		data.append(squad.fire_mode)
 		data.append(squad.formation)
@@ -245,6 +260,22 @@ func checksum() -> int:
 		data.append(roundi(projectile.target.x * 100.0))
 	if siege != null:
 		data.append(SiegeAudit.checksum(self))
+	if commander != null:
+		data.append(
+			hash(
+				[
+					commander.spent,
+					commander.waves,
+					commander.next_wave,
+					commander.smoke,
+					commander.smoke_until,
+					commander.feint_squad,
+					commander.feint_until
+				]
+			)
+		)
+	if morale != null:
+		data.append(hash(morale.escaped))
 	return hash(data)
 
 

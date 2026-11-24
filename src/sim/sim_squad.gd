@@ -31,6 +31,11 @@ var formation: FormationDef.Kind = FormationDef.Kind.TIGHT
 var speed_factor: float = 1.0
 var projectile_damage_factor: float = 1.0
 var target_squad_id: int = -1
+var initial_members: int
+var resolve: int = 100
+var shock: int = 0
+var routed: bool = false
+var assault_lane: int = -1
 var wall_section: int = -1
 var wall_since: int = 0
 var climb_machine: int = -1
@@ -178,9 +183,12 @@ func cohesion_error() -> float:
 	if members.is_empty():
 		return 0.0
 	var total := 0.0
-	for i in members.size():
-		total += members[i].pos.distance_to(slot_position(i))
-	return total / float(members.size())
+	var active := 0
+	for member in members:
+		if not member.withdrawing:
+			active += 1
+			total += member.pos.distance_to(slot_position(member.slot_index))
+	return total / float(maxi(1, active))
 
 
 func anchor_velocity(tick_rate: int) -> Vector2:

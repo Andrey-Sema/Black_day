@@ -23,7 +23,7 @@ const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 const VALIDATE_PERIOD_TICKS: int = SimWorld.TICK_RATE
 
 var db: GameDB
-var siege_scenario: bool = true
+var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
 var ticks_to_run: int = 0
@@ -120,7 +120,13 @@ func _new_battle() -> void:
 	if runner != null:
 		runner.collect()
 	battle_seed += 1
-	replay = BattleSetup.sandbox_replay(battle_seed, siege_scenario)
+	var menu := _hud.commander_menu
+	menu.visible = scenario == 0
+	replay = (
+		BattleSetup.commander_replay(battle_seed, menu.difficulty, menu.oaths, menu.raid)
+		if scenario == 0
+		else BattleSetup.sandbox_replay(battle_seed, scenario == 1)
+	)
 	world = BattleSetup.from_replay(db, replay)
 	_hud.siege_panel.bind_scenario(world.siege)
 	_pending_siege.clear()
@@ -249,6 +255,11 @@ func _draw() -> void:
 	BattlePainter.corpses(self, world)
 	if world.siege != null:
 		SiegeView.terrain(self, world.siege, world.tick)
+	if world.commander != null and world.tick < world.commander.smoke_until:
+		var point := _to_screen(world.commander.smoke)
+		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
+		draw_circle(Vector2.ZERO, AssaultDirector.SMOKE_RADIUS, Color(0.66, 0.67, 0.65, 0.36))
+		draw_set_transform(Vector2.ZERO)
 	var alpha := ticker.get_alpha()
 	BattlePainter.units(self, world, selection, alpha)
 	var time := float(world.tick) + alpha
@@ -353,7 +364,7 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"restart_battle":
 			_new_battle()
 		&"switch_battlefield":
-			siege_scenario = not siege_scenario
+			scenario = (scenario + 1) % 3
 			_new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
@@ -506,7 +517,7 @@ func _update_hud() -> void:
 	var text := (
 		"BLACK DAY · %s   blue %d  vs  red %d"
 		% [
-			"siege" if world.siege != null else "open field",
+			["adaptive siege", "scripted siege", "open field"][scenario],
 			world.alive_count(0),
 			world.alive_count(1)
 		]

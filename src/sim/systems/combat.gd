@@ -78,6 +78,8 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var distance := shooter.pos.distance_to(aim)
 	var share := clampf(distance / shooter.def.attack_range, MIN_SPREAD_SHARE, 1.2)
 	var error := shooter.def.spread * share * sqrt(world.rng.randf())
+	if world.commander != null and world.commander.obscures(world, target.pos):
+		error += 36.0
 	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
 	aim = world.clamp_to_field(aim)
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
@@ -148,6 +150,8 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		world.events.append(SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null))
 		return
 	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
+	if world.morale != null and victim.def.has_tag(&"shield"):
+		damage = maxi(1, roundi(damage * 0.72))
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))

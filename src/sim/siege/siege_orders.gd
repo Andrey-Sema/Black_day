@@ -20,7 +20,7 @@ static func assign(world: SimWorld, command: SiegeCommand) -> void:
 
 
 static func _eligible(squad: SimSquad, operation: SiegeCommand.Action) -> bool:
-	if squad.team != 0:
+	if squad.team != 0 or squad.routed:
 		return false
 	if operation == SiegeCommand.Action.REPAIR or operation == SiegeCommand.Action.COUNTERMINE:
 		return squad.def.has_tag(&"sapper")
@@ -224,7 +224,8 @@ static func _engine_in_reach(
 	siege: SiegeBattle, unit: SimUnit, machine: SiegeMachine, reach: float
 ) -> bool:
 	return (
-		unit.cooldown_ticks == 0
+		not unit.withdrawing
+		and unit.cooldown_ticks == 0
 		and unit.pos.distance_to(machine.pos) <= reach
 		and not siege.fortress.blocks_line(unit.pos, machine.pos, unit.z)
 	)
