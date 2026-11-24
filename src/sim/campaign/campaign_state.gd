@@ -44,6 +44,7 @@ var phase: Phase = Phase.MORNING
 var gold: int = START_GOLD
 var powder: int = 235
 var mana: int = 40
+var heraldry: int = 0
 var prisoners: int = 0
 var next_id: int = 1
 var raided: bool = false
@@ -106,7 +107,16 @@ func hire(db: GameDB, kind: StringName) -> String:
 
 
 func _add_squad(def: UnitDef) -> void:
-	roster.append({"id": next_id, "kind": String(def.id), "fit": def.squad_size, "wounded": []})
+	roster.append(
+		{
+			"id": next_id,
+			"kind": String(def.id),
+			"fit": def.squad_size,
+			"wounded": [],
+			"xp": 0,
+			"gear": 0
+		}
+	)
 	next_id += 1
 
 

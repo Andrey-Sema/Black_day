@@ -7,7 +7,7 @@ func test_siege_catalog_contains_all_profiles() -> void:
 	assert_empty(catalog.errors)
 	assert_eq(catalog.machines.size(), 10)
 	assert_eq(catalog.towers.size(), 14)
-	assert_eq(catalog.traps.size(), 5)
+	assert_eq(catalog.traps.size(), 6)
 
 
 func test_missing_invalid_and_unbounded_values_are_rejected() -> void:

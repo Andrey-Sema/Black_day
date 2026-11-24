@@ -39,6 +39,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var distance := 104.0 + pending[next_section] * 118.0
 		var squad := world.spawn_squad(kind, 0, wall.face(section, 0, distance), Vector2.RIGHT, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
+		HeroProgress.configure(squad, row)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		pending[next_section] += 1
 		next_section = (next_section + 1) % wall.segments.size()
@@ -140,6 +141,8 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit
+		if fit + unfit > 0:
+			HeroProgress.experience(entry, 12 if state.raided else 24)
 	state.roster = state.roster.filter(_has_members)
 
 

@@ -17,6 +17,7 @@ var z: float = 0.0  ## height above ground
 var slow_until: int = 0
 var slow_factor: float = 1.0
 var hp: int
+var cursed_until: int = 0
 var withdrawing: bool = false
 var state: State = State.IDLE
 var target_id: int = -1

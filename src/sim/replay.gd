@@ -3,7 +3,7 @@ extends RefCounted
 ## Seed + setup + ordered commands: enough to reproduce any battle exactly, which turns
 ## "it bugged once" into a file we can rerun and debug (tools/replay_run.gd).
 
-const VERSION: int = 6
+const VERSION: int = 7
 
 var setup_id: String = ""
 var setup: Dictionary = {}  ## JSON-friendly battle setup, see BattleSetup.from_replay()

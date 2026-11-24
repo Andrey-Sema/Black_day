@@ -56,11 +56,15 @@ static func commander_replay(
 
 
 static func open_field(
-	db: GameDB, rng_seed: int, left_army: Dictionary, right_army: Dictionary
+	db: GameDB,
+	rng_seed: int,
+	left_army: Dictionary,
+	right_army: Dictionary,
+	gap: float = FIELD.size.x - 2.0 * FRONT_OFFSET
 ) -> SimWorld:
 	var world := SimWorld.new(db, rng_seed, FIELD)
-	deploy(world, 0, left_army, FIELD.position.x + FRONT_OFFSET, Vector2.RIGHT)
-	deploy(world, 1, right_army, FIELD.end.x - FRONT_OFFSET, Vector2.LEFT)
+	deploy(world, 0, left_army, FIELD.get_center().x - gap * 0.5, Vector2.RIGHT)
+	deploy(world, 1, right_army, FIELD.get_center().x + gap * 0.5, Vector2.LEFT)
 	world.set_team_advance(0, 1.0)
 	world.set_team_advance(1, -1.0)
 	return world

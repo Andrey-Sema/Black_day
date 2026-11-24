@@ -45,6 +45,13 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
 		"build":
 			notice = state.build(db, argument)
+		"gear":
+			var parts := argument.split(" ")
+			notice = HeroProgress.equip(state, parts[0].to_int(), parts[1].to_int(), db)
+		"banner":
+			if state.can_manage():
+				state.heraldry = clampi(argument.to_int(), 0, 3)
+				notice = ""
 		"stock":
 			notice = state.stock(argument)
 		"ransom":

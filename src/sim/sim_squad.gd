@@ -31,6 +31,11 @@ var formation: FormationDef.Kind = FormationDef.Kind.TIGHT
 var speed_factor: float = 1.0
 var projectile_damage_factor: float = 1.0
 var target_squad_id: int = -1
+var support_ready: int = 0
+var guard_until: int = 0
+var rally_until: int = 0
+var hero_level: int = 1
+var hero_gear: int = 0
 var initial_members: int
 var resolve: int = 100
 var shock: int = 0

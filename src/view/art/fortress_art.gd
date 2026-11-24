@@ -58,7 +58,12 @@ static func wall(
 
 
 static func tower(
-	canvas: Node2D, siege: SiegeBattle, entry: SiegeTower, center: Vector2, tick: int
+	canvas: Node2D,
+	siege: SiegeBattle,
+	entry: SiegeTower,
+	center: Vector2,
+	tick: int,
+	palette: Vector2i
 ) -> void:
 	var state := 0
 	if entry.hp <= 0:
@@ -71,7 +76,8 @@ static func tower(
 	var rect := Rect2(ground - Vector2(34, 175), Vector2(68, 175))
 	canvas.draw_texture_rect(TOWER[state], rect, false)
 	if state != 2:
-		var color := Heraldry.CLOTH[int(siege.fortress.segments[entry.section].captured)]
+		var captured := siege.fortress.segments[entry.section].captured
+		var color := Heraldry.CLOTH[palette.y if captured else palette.x]
 		var flag_end := rect.position + Vector2(35, 2 + sin(tick * 0.18) * 2.0)
 		canvas.draw_texture_rect(
 			FLAG, Rect2(flag_end, Vector2(23, 12)), false, color.lightened(0.4)

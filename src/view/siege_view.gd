@@ -5,12 +5,12 @@ extends RefCounted
 const DAMAGE_BAR := Color("edba66")
 
 
-static func terrain(canvas: Node2D, siege: SiegeBattle, tick: int) -> void:
+static func terrain(canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i) -> void:
 	var wall := siege.fortress
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick)
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick)
+		_wall(canvas, siege, section, tick, palette)
 	_powder(canvas, siege, tick)
 	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
 	canvas.draw_line(keep - Vector2(0, 120), keep + Vector2(0, 120), Color("709ba7"), 3.0)
@@ -59,7 +59,9 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 	return section.index if section.hp > 0 and not (section.gate and section.passable()) else -1
 
 
-static func _wall(canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, tick: int) -> void:
+static func _wall(
+	canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, tick: int, palette: Vector2i
+) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
 	FortressArt.wall(canvas, siege, section, center)
@@ -72,7 +74,7 @@ static func _wall(canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, tic
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 	var tower: SiegeTower = siege.towers.get(section.index)
 	if tower != null:
-		FortressArt.tower(canvas, siege, tower, center, tick)
+		FortressArt.tower(canvas, siege, tower, center, tick, palette)
 		if tower.hp > 0:
 			_bar(
 				canvas,
@@ -169,6 +171,8 @@ static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int) -> void:
 	var point := BattleSpace.project(trap.position)
 	var color := Color("662e22")
 	match trap.profile.mode:
+		&"ward":
+			color = Color(0.29, 0.54, 0.69, 0.36)
 		&"moat":
 			color = Color("467a86")
 		&"tar":

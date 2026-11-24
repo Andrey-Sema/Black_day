@@ -51,6 +51,7 @@ var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
 var _screenshot_path: String = ""
 var _pending_input: Array[BattleInput] = []
+var _pending_hero: bool = false
 var _pending_siege: Array[SiegeCommand] = []
 var _drag_start_viewport: Vector2
 var _double_click: bool = false
@@ -93,6 +94,7 @@ func _ready() -> void:
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
+	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -158,6 +160,7 @@ func _open_scenario() -> void:
 	_scheduled_tick = 0
 	_feedback.reset()
 	_soldiers.reset()
+	_soldiers.palettes(_campaign.state.heraldry if scenario == 0 else 0, 1)
 	battle_logged = false
 	invariant_report_saved = false
 	if _battle_active():
@@ -181,7 +184,11 @@ func _process(delta: float) -> void:
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
 	var squads := FormationPlan.collect(world, ids)
-	_hud.panel.update_selection(squads, _orders)
+	_hud.panel.update_selection(squads, _orders, world.tick)
+	if _pending_hero:
+		_pending_hero = false
+		if squads.size() == 1:
+			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
 	_hud.siege_panel.update_scenario(world, squads, management)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 else null)
@@ -250,7 +257,7 @@ func _draw() -> void:
 		return
 	BattleLandscape.paint(self, _camera.visible_area(), world.bounds, world.siege)
 	if world.siege != null:
-		SiegeView.terrain(self, world.siege, world.tick)
+		SiegeView.terrain(self, world.siege, world.tick, _soldiers.palette_pair)
 	if world.commander != null and world.tick < world.commander.smoke_until:
 		var point := _to_screen(world.commander.smoke)
 		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())

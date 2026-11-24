@@ -3,6 +3,7 @@ extends PanelContainer
 ## Displays live squad details and emits the same actions as the keyboard shortcuts.
 
 signal action_requested(action: StringName)
+signal hero_requested
 
 const FORMATION_ACTIONS: Array[StringName] = [
 	&"formation_line",
@@ -25,6 +26,7 @@ const ORDER_ACTIONS: Array[StringName] = [&"attack_move", &"retreat", &"set_rall
 const TEAM_ICON: String = "◆"
 
 var _summary: Label
+var _hero: Button
 var _buttons: Dictionary[StringName, Button] = {}
 
 
@@ -45,6 +47,11 @@ func _ready() -> void:
 	_add_row(content, FORMATION_ACTIONS)
 	_add_row(content, COMBAT_ACTIONS)
 	_add_row(content, ORDER_ACTIONS)
+	_hero = Button.new()
+	_hero.focus_mode = Control.FOCUS_NONE
+	_hero.visible = false
+	_hero.pressed.connect(hero_requested.emit)
+	content.add_child(_hero)
 	refresh_shortcuts()
 
 
@@ -68,12 +75,17 @@ func refresh_shortcuts() -> void:
 		_buttons[action].text = "%s [%s]" % [InputConfig.ACTIONS[action], key]
 
 
-func update_selection(squads: Array[SimSquad], orders: BattleOrders) -> void:
+func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) -> void:
 	var has_selection := not squads.is_empty()
 	var can_wedge := has_selection and FormationPlan.can_wedge(squads)
 	var shooters := false
 	for squad in squads:
 		shooters = shooters or squad.def.is_ranged()
+	_hero.visible = squads.size() == 1 and squads[0].def.has_tag(&"hero")
+	if _hero.visible:
+		var hero := squads[0]
+		_hero.text = "Level %d · %s" % [hero.hero_level, HeroCommand.ability(hero.def)]
+		_hero.disabled = hero.routed or hero.support_ready > tick
 	_summary.text = _describe(squads)
 	for action: StringName in _buttons:
 		var button := _buttons[action]

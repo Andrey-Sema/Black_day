@@ -10,6 +10,8 @@ const QUIET := preload("res://assets/audio/quiet.wav")
 const COMBAT := preload("res://assets/audio/combat.wav")
 const VOICES: int = 10
 
+var _audible: bool = true
+
 var _voices: Array[AudioStreamPlayer2D] = []
 var _music := AudioStreamPlayer.new()
 var _voice: int = 0
@@ -39,6 +41,9 @@ class Effect:
 func _ready() -> void:
 	z_index = 4
 	add_child(_music)
+	_audible = DisplayServer.get_name() != "headless"
+	if not _audible:
+		return
 	_music.volume_db = -23.0
 	_music.finished.connect(_music.play)
 	for i in VOICES:
@@ -92,7 +97,7 @@ func update(
 	_selection = selection
 	_alpha = ticker.get_alpha()
 	var music := COMBAT if world.tick > 0 and world.get_winner() == SimWorld.NO_WINNER else QUIET
-	if _music.stream != music:
+	if _audible and _music.stream != music:
 		_music.stream = music
 		_music.play()
 	if world.siege != null:
@@ -123,6 +128,8 @@ func _warn(siege: SiegeBattle) -> void:
 
 
 func _play(sound: AudioStreamWAV, point: Vector2) -> void:
+	if not _audible:
+		return
 	var voice := _voices[_voice % VOICES]
 	voice.stop()
 	voice.stream = sound
