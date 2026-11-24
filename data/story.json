@@ -1,0 +1,835 @@
+{
+  "start": "raven_keep",
+  "finale": "daybreak",
+  "entries": [
+    {
+      "id": "raven_keep",
+      "name": "Raven Keep",
+      "act": 1,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "salt_road",
+        "ridge_pass"
+      ],
+      "seed": 889,
+      "difficulty": 0,
+      "oaths": 2,
+      "budget": 1425,
+      "seconds": 62,
+      "days": 3,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The bell rang before sunrise. When the road opens, decide who we can still help."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "salt_road",
+      "name": "The Salt Road",
+      "act": 1,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "white_mill"
+      ],
+      "seed": 1200,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1232,
+      "seconds": 50,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The salt wagons sit stranded at the ford. Keep the road open and they will supply our next wall."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "ridge_pass",
+      "name": "Ridge Pass",
+      "act": 1,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "iron_chapel"
+      ],
+      "seed": 1511,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1264,
+      "seconds": 50,
+      "days": 1,
+      "palette": 2,
+      "reward": "mana",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "A signal fire burns on the ridge. The wardens will share their lore if we hold it until dusk."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "white_mill",
+      "name": "White Mill",
+      "act": 1,
+      "at": [
+        2,
+        0
+      ],
+      "next": [
+        "linden_gate",
+        "watch_ford"
+      ],
+      "seed": 1822,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1296,
+      "seconds": 51,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The millers are hiding below the sluice. Put the gate between them and the riders."
+        },
+        {
+          "speaker": "marshal",
+          "line": "The quartermaster can put that reward to work along whichever road we choose."
+        }
+      ]
+    },
+    {
+      "id": "iron_chapel",
+      "name": "Iron Chapel",
+      "act": 1,
+      "at": [
+        2,
+        2
+      ],
+      "next": [
+        "watch_ford",
+        "linden_gate"
+      ],
+      "seed": 2133,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1328,
+      "seconds": 51,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "moon_glass",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The chapel has no roof. Its iron bell still carries to every farm in the valley."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "linden_gate",
+      "name": "Linden Gate",
+      "act": 1,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "cinder_yard"
+      ],
+      "seed": 2444,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1360,
+      "seconds": 51,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "A narrow gate turns numbers into a hindrance. The town smith will help us rebuild if it holds."
+        },
+        {
+          "speaker": "captain",
+          "line": "The quartermaster can put that reward to work along whichever road we choose."
+        }
+      ]
+    },
+    {
+      "id": "watch_ford",
+      "name": "Watch Ford",
+      "act": 1,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "reed_tower"
+      ],
+      "seed": 2755,
+      "difficulty": 0,
+      "oaths": 1,
+      "budget": 1392,
+      "seconds": 52,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "They will come along both banks when the tide falls. Leave a watch at each crossing."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    },
+    {
+      "id": "cinder_yard",
+      "name": "Cinder Yard",
+      "act": 1,
+      "at": [
+        4,
+        0
+      ],
+      "next": [
+        "pale_bridge"
+      ],
+      "seed": 3066,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1424,
+      "seconds": 52,
+      "days": 1,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "forged_bell",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The last powder cart is still inside the yard. Keep the fires away from its wheels."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "reed_tower",
+      "name": "Reed Tower",
+      "act": 1,
+      "at": [
+        4,
+        2
+      ],
+      "next": [
+        "pale_bridge"
+      ],
+      "seed": 3377,
+      "difficulty": 0,
+      "oaths": 0,
+      "budget": 1456,
+      "seconds": 52,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The reeds hide their approach. Give the archers a clear view and listen for the bell."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "pale_bridge",
+      "name": "Pale Bridge",
+      "act": 1,
+      "at": [
+        5,
+        1
+      ],
+      "next": [
+        "bellfoundry",
+        "oak_barrier"
+      ],
+      "seed": 3688,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1488,
+      "seconds": 53,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "We have room for one detachment. The bellfounders offer powder. The foresters offer soldiers."
+        },
+        {
+          "speaker": "marshal",
+          "line": "The quartermaster can put that reward to work along whichever road we choose."
+        }
+      ]
+    },
+    {
+      "id": "bellfoundry",
+      "name": "The Bellfoundry",
+      "act": 1,
+      "at": [
+        6,
+        0
+      ],
+      "next": [
+        "ash_citadel",
+        "silver_march"
+      ],
+      "seed": 3999,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1520,
+      "seconds": 53,
+      "days": 1,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Cast iron takes time to cool. Hold the foundry until the last wagon leaves."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "oak_barrier",
+      "name": "Oak Barrier",
+      "act": 1,
+      "at": [
+        6,
+        2
+      ],
+      "next": [
+        "ash_citadel",
+        "silver_march"
+      ],
+      "seed": 4310,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1552,
+      "seconds": 53,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The foresters know paths the enemy horses cannot follow. Let them lead the refugees through."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    },
+    {
+      "id": "ash_citadel",
+      "name": "Ash Citadel",
+      "act": 2,
+      "at": [
+        0,
+        0
+      ],
+      "next": [
+        "torch_vale"
+      ],
+      "seed": 4621,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1584,
+      "seconds": 54,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The citadel was built to command the valley. Its guns are yours as long as the walls stand."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "silver_march",
+      "name": "Silver March",
+      "act": 2,
+      "at": [
+        0,
+        2
+      ],
+      "next": [
+        "glass_marsh"
+      ],
+      "seed": 4932,
+      "difficulty": 1,
+      "oaths": 4,
+      "budget": 1616,
+      "seconds": 54,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "silver_spur",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Frost lies on the silver road. The villagers have left lanterns to mark a safe passage."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "torch_vale",
+      "name": "Torch Vale",
+      "act": 2,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "marrow_gate",
+        "ivory_redoubt"
+      ],
+      "seed": 5243,
+      "difficulty": 1,
+      "oaths": 1,
+      "budget": 1648,
+      "seconds": 54,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Our scouts counted torches along three ridges. Hold long enough for the families to cross."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    },
+    {
+      "id": "glass_marsh",
+      "name": "Glass Marsh",
+      "act": 2,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "ivory_redoubt",
+        "marrow_gate"
+      ],
+      "seed": 5554,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1680,
+      "seconds": 55,
+      "days": 1,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Black water carries every sound. Their first engines will surface beside the old causeway."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "marrow_gate",
+      "name": "Marrow Gate",
+      "act": 2,
+      "at": [
+        2,
+        0
+      ],
+      "next": [
+        "drum_keep"
+      ],
+      "seed": 5865,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1712,
+      "seconds": 55,
+      "days": 1,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The gate is patched with timber from three sieges. One more night will tell what it is worth."
+        },
+        {
+          "speaker": "captain",
+          "line": "The quartermaster can put that reward to work along whichever road we choose."
+        }
+      ]
+    },
+    {
+      "id": "ivory_redoubt",
+      "name": "Ivory Redoubt",
+      "act": 2,
+      "at": [
+        2,
+        2
+      ],
+      "next": [
+        "sunken_road"
+      ],
+      "seed": 6176,
+      "difficulty": 1,
+      "oaths": 4,
+      "budget": 1744,
+      "seconds": 55,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "moon_glass",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The redoubt guards an abandoned arsenal. We can carry its relics out when the fighting dies."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "drum_keep",
+      "name": "Drum Keep",
+      "act": 2,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "needle_fort"
+      ],
+      "seed": 6487,
+      "difficulty": 1,
+      "oaths": 1,
+      "budget": 1776,
+      "seconds": 56,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The drum means the relief column is close. Let the signal carry from the western tower."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    },
+    {
+      "id": "sunken_road",
+      "name": "Sunken Road",
+      "act": 2,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "needle_fort"
+      ],
+      "seed": 6798,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1808,
+      "seconds": 56,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The low road is broad enough for their ram. The high road is ours if the gate holds."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "needle_fort",
+      "name": "Needle Fort",
+      "act": 2,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "brass_gate",
+        "storm_hall"
+      ],
+      "seed": 7109,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1840,
+      "seconds": 56,
+      "days": 1,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The old fort sits between two ways into the capital. Choose whether to relieve the gunners or the wardens."
+        },
+        {
+          "speaker": "captain",
+          "line": "The quartermaster can put that reward to work along whichever road we choose."
+        }
+      ]
+    },
+    {
+      "id": "brass_gate",
+      "name": "Brass Gate",
+      "act": 2,
+      "at": [
+        5,
+        0
+      ],
+      "next": [
+        "daybreak"
+      ],
+      "seed": 7420,
+      "difficulty": 2,
+      "oaths": 1,
+      "budget": 1872,
+      "seconds": 57,
+      "days": 1,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "forged_bell",
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The last gun crews have run short of powder. Save even one wagon and they can defend the capital."
+        },
+        {
+          "speaker": "captain",
+          "line": "Then every wagon we save will put powder in the next garrison."
+        }
+      ]
+    },
+    {
+      "id": "storm_hall",
+      "name": "Storm Hall",
+      "act": 2,
+      "at": [
+        5,
+        2
+      ],
+      "next": [
+        "daybreak"
+      ],
+      "seed": 7731,
+      "difficulty": 2,
+      "oaths": 4,
+      "budget": 1904,
+      "seconds": 57,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "moon_glass",
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The wards are failing one by one. Every hour we hold buys another chance to renew them."
+        },
+        {
+          "speaker": "captain",
+          "line": "Our mages will answer that debt when the fighting starts again."
+        }
+      ]
+    },
+    {
+      "id": "daybreak",
+      "name": "Daybreak Bastion",
+      "act": 2,
+      "at": [
+        6,
+        1
+      ],
+      "next": [],
+      "seed": 8042,
+      "difficulty": 2,
+      "oaths": 4,
+      "budget": 1936,
+      "seconds": 57,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Open the eastern postern at dawn. The watch is ours again if we can hold until then."
+        },
+        {
+          "speaker": "marshal",
+          "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    }
+  ],
+  "research": [
+    [
+      {
+        "id": "reserve",
+        "name": "Reserve powder",
+        "effect": "powder",
+        "at": 1
+      },
+      {
+        "id": "apothecary",
+        "name": "Field medicine",
+        "effect": "medicine",
+        "at": 1
+      }
+    ],
+    [
+      {
+        "id": "field_orders",
+        "name": "Field orders",
+        "effect": "training",
+        "at": 3
+      },
+      {
+        "id": "silver_coin",
+        "name": "Silver coinage",
+        "effect": "gold",
+        "at": 3
+      }
+    ],
+    [
+      {
+        "id": "stonework",
+        "name": "Dressed stone",
+        "effect": "armor",
+        "at": 6
+      },
+      {
+        "id": "mana_loom",
+        "name": "Mana looms",
+        "effect": "mana",
+        "at": 6
+      }
+    ]
+  ],
+  "relics": [
+    {
+      "id": "moon_glass",
+      "name": "Moon glass",
+      "effect": "mana"
+    },
+    {
+      "id": "forged_bell",
+      "name": "Forged bell",
+      "effect": "powder"
+    },
+    {
+      "id": "silver_spur",
+      "name": "Silver spur",
+      "effect": "training"
+    }
+  ],
+  "specialties": [
+    {
+      "id": "artillery",
+      "name": "Artillery keep",
+      "effect": "powder"
+    },
+    {
+      "id": "cavalry",
+      "name": "Cavalry keep",
+      "effect": "horses"
+    },
+    {
+      "id": "magic",
+      "name": "Arcane keep",
+      "effect": "mana"
+    }
+  ]
+}

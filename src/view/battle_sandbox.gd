@@ -42,6 +42,7 @@ var _camera: BattleCamera
 var _orders := BattleOrders.new()
 var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
+var _story := StoryFlow.new()
 var _soldiers := SoldierArt.new()
 var _feedback := BattleFeedback.new()
 var _order_dragging: bool = false
@@ -94,6 +95,7 @@ func _ready() -> void:
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
+	_hud.story.requested.connect(_story.request)
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
 	if data_error != "":
 		_hud.status.text = data_error
@@ -105,6 +107,8 @@ func _ready() -> void:
 			_screenshot_path = arg.trim_prefix("--screenshot=")
 			ticker.time_scale = 3.0
 			scenario = 1
+	_story.bind(db)
+	_story.open = _screenshot_path.is_empty()
 	_new_battle()
 
 
@@ -123,6 +127,7 @@ func _open_scenario() -> void:
 		scenario == 1
 		or (
 			scenario == 0
+			and _campaign.state.story_id.is_empty()
 			and _campaign.state.day == 1
 			and _campaign.state.phase == CampaignState.Phase.MORNING
 		)
@@ -131,7 +136,7 @@ func _open_scenario() -> void:
 	_hud.campaign_panel.visible = scenario == 0
 	match scenario:
 		0:
-			replay = CampaignBattle.scenario(_campaign.state)
+			replay = CampaignBattle.scenario(_campaign.state, db)
 			_hud.campaign_panel.bind(db, _campaign.state)
 		1:
 			replay = BattleSetup.commander_replay(
@@ -160,7 +165,9 @@ func _open_scenario() -> void:
 	_scheduled_tick = 0
 	_feedback.reset()
 	_soldiers.reset()
-	_soldiers.palettes(_campaign.state.heraldry if scenario == 0 else 0, 1)
+	var configuration: Dictionary = replay.setup.get("campaign", {})
+	var banner := _campaign.state.heraldry if scenario == 0 else 0
+	_soldiers.palettes(banner, clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3))
 	battle_logged = false
 	invariant_report_saved = false
 	if _battle_active():
@@ -176,8 +183,18 @@ func _process(delta: float) -> void:
 	selection.prune(world)
 	_process_input()
 	_process_siege_requests()
-	if scenario == 0 and _campaign.process(world, _hud.commander_menu):
+	if _story.process(_campaign):
+		scenario = 0
 		_open_scenario()
+	if scenario == 0 and not _story.open:
+		var changed := _campaign.process(world, _hud.commander_menu)
+		if changed:
+			_story.sync(_campaign.state, changed)
+			_open_scenario()
+	_hud.story.visible = _story.open
+	if _story.open and _story.dirty:
+		_hud.story.bind(db.story, _story.profile, _story.notice)
+		_story.dirty = false
 	var over_interface := get_viewport().gui_get_hovered_control() != null
 	if not _hud.bindings.visible:
 		_camera.pan(delta, not over_interface)
@@ -270,7 +287,7 @@ func _draw() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if runner == null or event.is_echo() or _hud.bindings.visible:
+	if runner == null or event.is_echo() or _hud.bindings.visible or _story.open:
 		return
 	# Input can arrive while the background job owns the world.
 	if (
@@ -537,8 +554,11 @@ func _maybe_screenshot() -> void:
 
 func _battle_active() -> bool:
 	return (
-		scenario != 0
-		or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		not _story.open
+		and (
+			scenario != 0
+			or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		)
 	)
 
 

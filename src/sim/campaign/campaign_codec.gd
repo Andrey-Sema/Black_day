@@ -1,12 +1,13 @@
 class_name CampaignCodec
 extends RefCounted
 
-const VERSION: int = 3
+const VERSION: int = 4
 
 
 static func encode(state: CampaignState) -> String:
 	var data := {
 		"seed": state.seed_value,
+		"story": state.story_id,
 		"difficulty": state.difficulty,
 		"heraldry": state.heraldry,
 		"oaths": state.oaths,
@@ -81,7 +82,10 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 		or phase not in [0, CampaignState.Phase.VICTORY]
 	):
 		return null
-	if phase == CampaignState.Phase.VICTORY and state.day != CampaignState.DAYS:
+	state.story_id = str(data.get("story", ""))
+	if not _read_duration(state, db):
+		return null
+	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
 		return null
 	state.phase = phase as CampaignState.Phase
 	if not _read_buildings(data.get("buildings"), state):
@@ -100,6 +104,14 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 		return null
 	state.fort = fort
 	return state
+
+
+static func _read_duration(state: CampaignState, db: GameDB) -> bool:
+	if not state.story_id.is_empty():
+		if db.story == null or not db.story.nodes.has(state.story_id):
+			return false
+		state.duration = DataConvert.to_int(db.story.nodes[state.story_id]["days"])
+	return state.day <= state.duration
 
 
 static func _read_buildings(raw: Variant, state: CampaignState) -> bool:

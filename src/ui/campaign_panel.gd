@@ -17,6 +17,7 @@ var _units := OptionButton.new()
 var _morning := HBoxContainer.new()
 var _management := VBoxContainer.new()
 var _advance: Button
+var _load: Button
 var _ransom: Button
 var _retry: Button
 
@@ -64,7 +65,7 @@ func _ready() -> void:
 	_advance = _button(actions, "Start assault", "advance")
 	_ransom = _button(actions, "Ransom", "ransom")
 	_retry = _button(actions, "Retry day", "retry")
-	_button(actions, "Load checkpoint", "load")
+	_load = _button(actions, "Load checkpoint", "load")
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390
@@ -96,6 +97,9 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	_roster.clear()
 	for row: Dictionary in state.roster:
 		var kind := str(row["kind"]).capitalize()
+		if row.has("name"):
+			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
 		var fit := DataConvert.to_int(row["fit"])
 		var wounded: Array = row["wounded"]
 		var label := "%s · %d fit, %d wounded" % [kind, fit, wounded.size()]
@@ -111,7 +115,7 @@ func bind(db: GameDB, state: CampaignState) -> void:
 
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:
 	var phase_name: String = PHASE.keys()[state.phase]
-	_header.text = "Day %d/%d · %s" % [state.day, CampaignState.DAYS, phase_name.capitalize()]
+	_header.text = "Day %d/%d · %s" % [state.day, state.duration, phase_name.capitalize()]
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
 	var mana := world.supplies.mana if fighting else state.mana
@@ -124,6 +128,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = world.commander.preview()
 	_notice.text = notice if not notice.is_empty() else state.summary
 	_management.visible = state.can_manage()
+	_load.visible = state.story_id.is_empty()
 	_morning.visible = state.phase == PHASE.MORNING
 	_advance.visible = state.can_manage()
 	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
@@ -135,7 +140,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if CampaignBattle.raid_due(state):
 			_advance.text = "Defend against raid"
 		else:
-			_advance.text = "Finish day" if state.day == CampaignState.DAYS else "Next morning"
+			_advance.text = "Finish day" if state.day == state.duration else "Next morning"
 
 
 func _button(

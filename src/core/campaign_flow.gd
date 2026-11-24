@@ -80,7 +80,7 @@ func _advance(menu: CommanderMenu) -> bool:
 		if state.fit_count() == 0:
 			notice = "Hire a fit squad before starting the battle."
 			return false
-		if state.day == 1:
+		if state.day == 1 and state.story_id.is_empty():
 			state.difficulty = menu.difficulty
 			state.oaths = menu.oaths
 		retry = CampaignCodec.encode(state)
@@ -90,6 +90,8 @@ func _advance(menu: CommanderMenu) -> bool:
 	if CampaignBattle.raid_due(state):
 		return CampaignBattle.begin(state, true)
 	state.advance()
+	if not state.story_id.is_empty():
+		return true
 	var error := CampaignFile.save(state)
 	notice = "Day saved." if error == OK else "Checkpoint write failed (%s)." % error_string(error)
 	return true

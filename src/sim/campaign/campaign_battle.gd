@@ -4,7 +4,7 @@ extends RefCounted
 const RANSOM_LIMIT: int = 12
 
 
-static func scenario(state: CampaignState) -> Replay:
+static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	var raid := state.phase == CampaignState.Phase.RAID
 	var replay := BattleSetup.commander_replay(
 		state.seed_value + state.day * 137 + int(raid) * 71, state.difficulty, state.oaths, raid
@@ -18,6 +18,12 @@ static func scenario(state: CampaignState) -> Replay:
 		"fort": state.fort.duplicate(true),
 		"roster": state.roster.duplicate(true),
 	}
+	if db != null and not state.story_id.is_empty():
+		var mission := db.story.nodes[state.story_id]
+		var settings: Dictionary = replay.setup["campaign"]
+		settings["pressure"] = mission["budget"]
+		settings["deadline"] = mission["seconds"]
+		settings["palette"] = mission["palette"]
 	return replay
 
 
@@ -40,6 +46,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var squad := world.spawn_squad(kind, 0, wall.face(section, 0, distance), Vector2.RIGHT, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		HeroProgress.configure(squad, row)
+		if row.has("name"):
+			squad.veteran_grade = mini(3, HeroProgress.level(DataConvert.to_int(row.get("xp"))) - 1)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		pending[next_section] += 1
 		next_section = (next_section + 1) % wall.segments.size()
@@ -47,7 +55,17 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			_place_shooter(world, squad, section.index)
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
 	if not world.commander.raid:
-		world.commander.budget += (day - 1) * 460
+		if configuration.has("pressure"):
+			world.commander.budget = clampi(
+				DataConvert.to_int(configuration["pressure"]), 800, 6500
+			)
+			world.commander.wave_count = 2
+			world.siege.assault_end = (
+				clampi(DataConvert.to_int(configuration.get("deadline")), 49, 190)
+				* SimWorld.TICK_RATE
+			)
+		else:
+			world.commander.budget += (day - 1) * 460
 
 
 static func _place_shooter(world: SimWorld, squad: SimSquad, preferred: int) -> void:
@@ -79,7 +97,7 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 
 
 static func raid_due(state: CampaignState) -> bool:
-	if state.raided or state.day >= CampaignState.DAYS:
+	if state.raided or state.day >= state.duration:
 		return false
 	return (
 		(state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0
