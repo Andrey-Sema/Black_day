@@ -1,0 +1,158 @@
+class_name CampaignBattle
+extends RefCounted
+
+const RANSOM_LIMIT: int = 12
+
+
+static func scenario(state: CampaignState) -> Replay:
+	var raid := state.phase == CampaignState.Phase.RAID
+	var replay := BattleSetup.commander_replay(
+		state.seed_value + state.day * 137 + int(raid) * 71, state.difficulty, state.oaths, raid
+	)
+	replay.setup["left"] = {}
+	replay.setup["campaign"] = {
+		"day": state.day,
+		"powder": state.powder,
+		"mana": state.mana,
+		"armor": 2 if state.buildings.has("smithy") else 0,
+		"fort": state.fort.duplicate(true),
+		"roster": state.roster.duplicate(true),
+	}
+	return replay
+
+
+static func install(world: SimWorld, configuration: Dictionary) -> void:
+	world.supplies = BattleSupplies.new(configuration)
+	var fort: Dictionary = configuration["fort"]
+	CampaignFort.restore(world.siege, fort)
+	var roster: Array = configuration["roster"]
+	var wall := world.siege.fortress
+	var pending: Array[int] = []
+	pending.resize(wall.segments.size())
+	var next_section := 0
+	for row: Dictionary in roster:
+		var fit := DataConvert.to_int(row["fit"])
+		if fit <= 0:
+			continue
+		var kind := StringName(str(row["kind"]))
+		var section := wall.segments[next_section]
+		var distance := 104.0 + pending[next_section] * 118.0
+		var squad := world.spawn_squad(kind, 0, wall.face(section, 0, distance), Vector2.RIGHT, fit)
+		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
+		squad.stance = SimSquad.Stance.HOLD_GROUND
+		pending[next_section] += 1
+		next_section = (next_section + 1) % wall.segments.size()
+		if squad.def.is_ranged():
+			_place_shooter(world, squad, section.index)
+	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
+	if not world.commander.raid:
+		world.commander.budget += (day - 1) * 460
+
+
+static func _place_shooter(world: SimWorld, squad: SimSquad, preferred: int) -> void:
+	var siege := world.siege
+	for offset in siege.fortress.segments.size():
+		var index := (preferred + offset) % siege.fortress.segments.size()
+		var section := siege.fortress.segments[index]
+		if section.hp == 0:
+			continue
+		var occupied := world.squads.any(
+			func(other: SimSquad) -> bool: return other.wall_section == index
+		)
+		if not occupied:
+			siege.mount(world, squad, section)
+			return
+
+
+static func begin(state: CampaignState, enemy_raid: bool) -> bool:
+	if enemy_raid:
+		if state.phase != CampaignState.Phase.NIGHT or state.raided:
+			return false
+		state.raided = true
+		state.phase = CampaignState.Phase.RAID
+	else:
+		if state.phase != CampaignState.Phase.MORNING or state.fit_count() == 0:
+			return false
+		state.phase = CampaignState.Phase.ASSAULT
+	return true
+
+
+static func raid_due(state: CampaignState) -> bool:
+	if state.raided or state.day >= CampaignState.DAYS:
+		return false
+	return (
+		(state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0
+		or (
+			state.difficulty >= AssaultDirector.Difficulty.VETERAN
+			and (state.seed_value + state.day) % 3 == 0
+		)
+	)
+
+
+static func settle(state: CampaignState, world: SimWorld) -> bool:
+	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
+		return false
+	if world.get_winner() == SimWorld.NO_WINNER:
+		return false
+	var raid := state.phase == CampaignState.Phase.RAID
+	if world.get_winner() != 0:
+		state.phase = CampaignState.Phase.DEFEAT
+		state.summary = "The keep fell. Load a checkpoint to retry."
+		return true
+	state.phase = CampaignState.Phase.NIGHT
+	state.fort = CampaignFort.snapshot(world.siege)
+	state.powder = world.supplies.powder
+	state.mana = world.supplies.mana
+	if world.supplies.warehouse_lost:
+		state.buildings.erase("warehouse")
+	var loot := mini(135, world.supplies.kills * 5)
+	var prisoners := _prisoners(world)
+	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
+	var reward := mini(CampaignState.GOLD_LIMIT - state.gold, (50 if raid else 105) + loot)
+	state.gold += reward
+	_update_roster(state, world)
+	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
+	state.summary = "%s · +%d gold · %d prisoners" % [heading, reward, prisoners]
+	if world.supplies.warehouse_lost:
+		state.summary += " · warehouse lost"
+	return true
+
+
+static func _update_roster(state: CampaignState, world: SimWorld) -> void:
+	var deployment := world.supplies.deployment
+	for entry in state.roster:
+		var id := DataConvert.to_int(entry["id"])
+		if not deployment.has(id):
+			continue
+		var squad_id: int = deployment[id]
+		var squad := world.get_squad(squad_id)
+		var fit := 0
+		var wounded: Array = entry["wounded"]
+		var escaped_list := world.morale.escaped
+		var unfit: int = escaped_list.get(squad_id, 0)
+		if squad != null:
+			for unit in squad.members:
+				if squad.routed or unit.hp * 100 < 55 * unit.def.max_hp:
+					unfit += 1
+				else:
+					fit += 1
+		var recovery := state.day + (1 if state.buildings.has("infirmary") else 2)
+		for i in unfit:
+			wounded.append(recovery)
+		entry["fit"] = fit
+	state.roster = state.roster.filter(_has_members)
+
+
+static func _has_members(entry: Dictionary) -> bool:
+	var wounded: Array = entry["wounded"]
+	return DataConvert.to_int(entry["fit"]) > 0 or not wounded.is_empty()
+
+
+static func _prisoners(world: SimWorld) -> int:
+	var count := 0
+	for squad in world.squads:
+		if squad.team == 1 and not squad.def.has_tag(&"undead"):
+			for unit in squad.members:
+				if unit.hp * 2 < unit.def.max_hp:
+					count += 1
+	return mini(6, count)

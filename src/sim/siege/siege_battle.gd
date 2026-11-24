@@ -317,11 +317,16 @@ func _check_outcome(world: SimWorld) -> void:
 
 func _finish(world: SimWorld, won: int) -> void:
 	winner = won
-	phase = Phase.NIGHT if won == 0 else Phase.FINISHED
+	phase = Phase.NIGHT if won == 0 and world.supplies == null else Phase.FINISHED
 	night_end = world.tick + roundi(catalog.number("night_seconds") * SimWorld.TICK_RATE)
 	shots.clear()
 	world.projectiles.retain(func(_projectile: SimProjectile) -> bool: return false)
-	message("Assault repelled · night repairs" if won == 0 else "The keep has fallen")
+	if won == 0:
+		message(
+			"Assault repelled" if world.supplies != null else "Assault repelled · night repairs"
+		)
+	else:
+		message("The keep has fallen")
 
 
 func _relocate(world: SimWorld, unit: SimUnit, point: Vector2) -> void:

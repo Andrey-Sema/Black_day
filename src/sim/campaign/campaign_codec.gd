@@ -1,0 +1,215 @@
+class_name CampaignCodec
+extends RefCounted
+
+const VERSION: int = 2
+
+
+static func encode(state: CampaignState) -> String:
+	var data := {
+		"seed": state.seed_value,
+		"difficulty": state.difficulty,
+		"oaths": state.oaths,
+		"day": state.day,
+		"phase": int(state.phase),
+		"gold": state.gold,
+		"powder": state.powder,
+		"mana": state.mana,
+		"prisoners": state.prisoners,
+		"next_id": state.next_id,
+		"buildings": state.buildings,
+		"roster": state.roster,
+		"fort": state.fort,
+	}
+	# Godot reads JSON numbers as floats. Hash the same representation on both sides.
+	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
+	return JSON.stringify(
+		{"version": VERSION, "checksum": _checksum(canonical), "state": canonical}, "  "
+	)
+
+
+static func decode(content: String, db: GameDB) -> CampaignState:
+	var parsed: Variant = JSON.parse_string(content)
+	if not parsed is Dictionary:
+		return null
+	var root: Dictionary = parsed
+	var version := DataConvert.to_int(root.get("version"))
+	var raw: Variant = root.get("state")
+	if version < 1 or version > VERSION or not raw is Dictionary:
+		return null
+	var data: Dictionary = raw
+	if version == VERSION and root.get("checksum") != _checksum(data):
+		return null
+	if version == 1:
+		data["prisoners"] = 0
+		data["oaths"] = 0
+		data["phase"] = CampaignState.Phase.MORNING
+	return _decode_state(data, db)
+
+
+static func _checksum(data: Dictionary) -> String:
+	return JSON.stringify(data).sha256_text()
+
+
+static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
+	var state := CampaignState.new()
+	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
+	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
+	state.oaths = _read_range(data, "oaths", 0, 7)
+	state.day = _read_range(data, "day", 1, CampaignState.DAYS)
+	var phase := _read_range(data, "phase", 0, CampaignState.Phase.VICTORY)
+	state.gold = _read_range(data, "gold", 0, CampaignState.GOLD_LIMIT)
+	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
+	state.next_id = _read_range(data, "next_id", 1, 10000)
+	if (
+		(
+			-1
+			in [
+				state.seed_value,
+				state.difficulty,
+				state.oaths,
+				state.day,
+				state.gold,
+				state.prisoners,
+				state.next_id
+			]
+		)
+		or phase not in [0, CampaignState.Phase.VICTORY]
+	):
+		return null
+	if phase == CampaignState.Phase.VICTORY and state.day != CampaignState.DAYS:
+		return null
+	state.phase = phase as CampaignState.Phase
+	if not _read_buildings(data.get("buildings"), state):
+		return null
+	state.powder = _read_range(data, "powder", 0, state.powder_cap())
+	state.mana = _read_range(data, "mana", 0, state.mana_cap())
+	if state.powder < 0 or state.mana < 0:
+		return null
+	if not _read_roster(data.get("roster"), state, db):
+		return null
+	var fort: Variant = data.get("fort")
+	if (
+		not fort is Dictionary
+		or not _valid_fort(fort as Dictionary, db, state.buildings.has("warehouse"))
+	):
+		return null
+	state.fort = fort
+	return state
+
+
+static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
+	if not raw is Dictionary:
+		return false
+	for key: Variant in raw:
+		if not key is String or not CampaignState.BUILDINGS.has(key) or raw[key] != true:
+			return false
+	state.buildings = raw
+	return true
+
+
+static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool:
+	if not raw is Array:
+		return false
+	var rows: Array = raw
+	if rows.size() > state.squad_cap():
+		return false
+	var ids: Dictionary[int, bool] = {}
+	for value: Variant in rows:
+		if not value is Dictionary:
+			return false
+		var row: Dictionary = value
+		var id := _read_range(row, "id", 1, state.next_id - 1)
+		var kind := StringName(str(row.get("kind")))
+		if id < 0 or ids.has(id) or not db.has_unit(kind):
+			return false
+		ids[id] = true
+		if not _valid_squad(row, db.get_unit(kind), state.day):
+			return false
+		state.roster.append(row)
+	return true
+
+
+static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
+	var fit := _read_range(row, "fit", 0, def.squad_size)
+	var wounded: Variant = row.get("wounded")
+	if fit < 0 or not wounded is Array:
+		return false
+	var days: Array = wounded
+	if fit + days.size() > def.squad_size or fit + days.size() == 0:
+		return false
+	for value: Variant in days:
+		if _range(value, day, CampaignState.DAYS + 2) < 0:
+			return false
+	return true
+
+
+static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
+	var walls: Variant = data.get("walls")
+	var towers: Variant = data.get("towers")
+	var traps: Variant = data.get("traps")
+	if not walls is Array or not towers is Dictionary or not traps is Dictionary:
+		return false
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var segments := siege.fortress.segments
+	var values: Array = walls
+	if values.size() != segments.size():
+		return false
+	var store := _read_range(data, "warehouse", 0, roundi(db.siege.number("powder_hp")))
+	if store < 0 or (store > 0) != warehouse:
+		return false
+	for section in segments:
+		if _range(values[section.index], 0, section.max_hp) < 0:
+			return false
+	return _valid_emplacements(towers as Dictionary, traps as Dictionary, siege)
+
+
+static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: SiegeBattle) -> bool:
+	var count := siege.fortress.segments.size()
+	for key: String in towers:
+		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
+			return false
+		var raw: Variant = towers[key]
+		if not raw is Dictionary or not _valid_tower(raw as Dictionary, siege.catalog):
+			return false
+	for key: String in traps:
+		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
+			return false
+		if not siege.catalog.traps.has(StringName(str(traps[key]))):
+			return false
+	return true
+
+
+static func _valid_tower(row: Dictionary, catalog: SiegeCatalog) -> bool:
+	var kind := StringName(str(row.get("kind")))
+	var level := _read_range(row, "level", 1, 3)
+	var branch := _read_range(row, "branch", 0, SiegeTower.Branch.RANGE)
+	if not catalog.towers.has(kind) or level < 0 or branch < 0 or (level == 1) != (branch == 0):
+		return false
+	var tower := SiegeTower.new(0, catalog.towers[kind])
+	tower.level = level
+	return _read_range(row, "hp", 1, tower.max_hp(catalog)) > 0
+
+
+static func _read_range(data: Dictionary, key: String, low: int, high: int) -> int:
+	return _range(data.get(key), low, high)
+
+
+static func _range(raw: Variant, low: int, high: int) -> int:
+	var value := DataConvert.to_float(raw, -1.0)
+	if not is_finite(value) or value != floorf(value) or value < low or value > high:
+		return -1
+	return int(value)
+
+
+static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
+	var fort: Variant = configuration.get("fort")
+	if not fort is Dictionary:
+		return false
+	var warehouse := DataConvert.to_int((fort as Dictionary).get("warehouse")) > 0
+	if not _valid_fort(fort as Dictionary, db, warehouse):
+		return false
+	var state := CampaignState.new()
+	state.buildings["barracks"] = true
+	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
+	state.next_id = 10000
+	return _read_roster(configuration.get("roster"), state, db)

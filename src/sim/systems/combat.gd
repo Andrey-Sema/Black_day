@@ -73,6 +73,8 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 
 ## Launches a projectile at where the target will be (lead), plus random spread.
 static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+	if world.supplies != null and not world.supplies.pay_shot(shooter):
+		return
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
 	var distance := shooter.pos.distance_to(aim)
@@ -165,10 +167,14 @@ static func apply_damage(
 ) -> void:
 	if not victim.is_alive():
 		return
+	if world.supplies != null and victim.team == 0:
+		damage = maxi(1, damage - world.supplies.armor)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return
 	victim.state = SimUnit.State.DEAD
+	if world.supplies != null and victim.team == 1:
+		world.supplies.kills += 1
 	var died := SimEvent.new()
 	died.type = SimEvent.Type.DIED
 	died.target_id = victim.id

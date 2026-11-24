@@ -21,6 +21,10 @@ enum Action {
 	NIGHT_REPAIR,
 }
 
+const PREPARATION_ACTIONS: Array[Action] = [
+	Action.BUILD_TOWER, Action.UPGRADE_POWER, Action.UPGRADE_RANGE, Action.BUILD_TRAP
+]
+
 const SQUAD_ACTIONS: Array[Action] = [
 	Action.MOUNT,
 	Action.ATTACK_ENGINE,
@@ -81,6 +85,11 @@ func validate(world: SimWorld) -> String:
 
 
 func _validate_squads(world: SimWorld) -> String:
+	if (
+		world.supplies != null
+		and (operation in PREPARATION_ACTIONS or operation == Action.NIGHT_REPAIR)
+	):
+		return "available only outside the campaign battle"
 	if operation in ENGINE_ACTIONS and world.siege.get_machine(target) == null:
 		return "unknown siege machine"
 	if operation not in SQUAD_ACTIONS:

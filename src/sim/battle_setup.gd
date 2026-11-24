@@ -88,6 +88,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			)
 			if world.commander.raid:
 				world.siege.assault_end = 60 * SimWorld.TICK_RATE
+			var campaign: Variant = replay.setup.get("campaign")
+			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
+				CampaignBattle.install(world, campaign as Dictionary)
 	return world
 
 

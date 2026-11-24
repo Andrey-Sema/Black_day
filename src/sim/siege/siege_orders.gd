@@ -208,6 +208,8 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 		if not unit.is_alive() or not _engine_in_reach(siege, unit, machine, reach):
 			continue
 		if shoot:
+			if world.supplies != null and not world.supplies.pay_shot(unit):
+				continue
 			unit.cooldown_ticks = unit.def.attack_interval_ticks
 			_shoot_engine(world, siege, unit, machine)
 		else:

@@ -116,6 +116,12 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var unit := _near_enemy(world, point, reach)
 	if machine == null and unit == null:
 		return
+	if (
+		tower.profile.mode == &"ball"
+		and world.supplies != null
+		and not world.supplies.spend_powder(BattleSupplies.CANNON_SHOT)
+	):
+		return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)
 	var delay := maxi(2, ceili(distance * 0.03))
