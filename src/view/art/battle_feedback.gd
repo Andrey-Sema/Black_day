@@ -1,0 +1,165 @@
+class_name BattleFeedback
+extends Node2D
+
+const SHOT := preload("res://assets/audio/shot.wav")
+const HIT := preload("res://assets/audio/hit.wav")
+const CRY := preload("res://assets/audio/cry.wav")
+const ALARM := preload("res://assets/audio/alarm.wav")
+const IMPACT := preload("res://assets/audio/impact.wav")
+const QUIET := preload("res://assets/audio/quiet.wav")
+const COMBAT := preload("res://assets/audio/combat.wav")
+const VOICES: int = 10
+
+var _voices: Array[AudioStreamPlayer2D] = []
+var _music := AudioStreamPlayer.new()
+var _voice: int = 0
+var _shake: float = 0.0
+var _time: float = 0.0
+var _alarm_machine: int = -1
+var _world: SimWorld
+var _selection: Selection
+var _alpha: float
+var _effects: Array[Effect] = []
+
+
+class Effect:
+	extends RefCounted
+	var type: SimEvent.Type
+	var point: Vector2
+	var time: float
+	var lifetime: float
+
+	func _init(kind: SimEvent.Type, at: Vector2, duration: float) -> void:
+		type = kind
+		point = at
+		time = duration
+		lifetime = duration
+
+
+func _ready() -> void:
+	z_index = 4
+	add_child(_music)
+	_music.volume_db = -23.0
+	_music.finished.connect(_music.play)
+	for i in VOICES:
+		var sound := AudioStreamPlayer2D.new()
+		sound.max_distance = 950.0
+		sound.attenuation = 1.35
+		add_child(sound)
+		_voices.append(sound)
+
+
+func reset() -> void:
+	_effects.clear()
+	_alarm_machine = -1
+	_shake = 0.0
+
+
+func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
+	var played := 0
+	for event in messages:
+		var point := BattleSpace.project(event.to, event.target_z)
+		var sound: AudioStreamWAV
+		match event.type:
+			SimEvent.Type.FIRE:
+				if event.projectile_kind == UnitDef.Projectile.BULLET:
+					point = BattleSpace.project(event.from, event.source_z)
+					var direction := signf(event.to.x - event.from.x)
+					point += Vector2(direction * 28.0, -19.0)
+					sound = SHOT
+					_effects.append(Effect.new(event.type, point, 0.84))
+			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
+				sound = HIT
+				_effects.append(Effect.new(event.type, point - Vector2(0, 18), 0.24))
+			SimEvent.Type.DIED:
+				sound = CRY
+			SimEvent.Type.IMPACT:
+				sound = IMPACT
+				_effects.append(Effect.new(event.type, point, 0.57))
+				var distance := point.distance_to(camera_position)
+				_shake = maxf(_shake, 6.5 * (1.0 - clampf(distance / 700.0, 0.0, 1.0)))
+		if sound != null and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
+			_play(sound, point)
+			played += 1
+	while _effects.size() > 220:
+		_effects.pop_front()
+
+
+func update(
+	world: SimWorld, selection: Selection, ticker: FixedTicker, camera: BattleCamera, delta: float
+) -> void:
+	_world = world
+	_selection = selection
+	_alpha = ticker.get_alpha()
+	var music := COMBAT if world.tick > 0 and world.get_winner() == SimWorld.NO_WINNER else QUIET
+	if _music.stream != music:
+		_music.stream = music
+		_music.play()
+	if world.siege != null:
+		_warn(world.siege)
+	var elapsed := delta * ticker.time_scale
+	if not ticker.paused:
+		_time += delta
+		_shake = move_toward(_shake, 0.0, delta * 25.0)
+		for effect in _effects:
+			effect.time -= elapsed
+		_effects = _effects.filter(func(effect: Effect) -> bool: return effect.time > 0.0)
+	camera.offset = Vector2(sin(_time * 97.0), cos(_time * 73.0) * 0.55) * _shake
+	queue_redraw()
+
+
+func _warn(siege: SiegeBattle) -> void:
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	for machine in siege.machines:
+		if (
+			machine.profile.mode == &"ram"
+			and machine.active()
+			and machine.target_section == gate.index
+			and machine.id > _alarm_machine
+			and absf(machine.pos.x - siege.fortress.x) < 147.0
+		):
+			_alarm_machine = machine.id
+			_play(ALARM, BattleSpace.project(machine.pos))
+
+
+func _play(sound: AudioStreamWAV, point: Vector2) -> void:
+	var voice := _voices[_voice % VOICES]
+	voice.stop()
+	voice.stream = sound
+	voice.position = point
+	voice.pitch_scale = 0.92 + float(_voice % 5) * 0.044
+	voice.volume_db = -11.0 if sound == CRY else -6.0
+	voice.play()
+	_voice = (_voice + 1) % 50
+
+
+func _draw() -> void:
+	if _world == null:
+		return
+	var time := float(_world.tick) + _alpha
+	BattlePainter.markers(self, _world, _selection, _alpha)
+	BattlePainter.projectiles(self, _world, time)
+	if _world.siege != null:
+		SiegeView.projectiles(self, _world.siege, time)
+	for effect in _effects:
+		_paint(effect)
+
+
+func _paint(effect: Effect) -> void:
+	var k := 1.0 - effect.time / effect.lifetime
+	var p := effect.point
+	match effect.type:
+		SimEvent.Type.FIRE:
+			if k < 0.18:
+				draw_circle(p, 5.0 + k * 22.0, Color(1, 0.82, 0.38, 1.0 - k * 5.0))
+			for i in 4:
+				var cloud := p + Vector2(k * (8.0 + i * 3.0), -k * (10.0 + i * 5.0))
+				draw_circle(cloud, 3.0 + k * 13.0, Color(0.88, 0.86, 0.76, (1.0 - k) * 0.31))
+		SimEvent.Type.IMPACT:
+			draw_circle(p, 9.0 + 19.0 * k, Color(0.80, 0.71, 0.56, 0.50 * (1.0 - k)))
+			for i in 8:
+				var dir := Vector2.from_angle(float(i) * 2.37)
+				var splinter := p + dir * Vector2(33, 22) * k
+				draw_line(splinter - dir * 5, splinter, Color(0.91, 0.65, 0.39, 1.0 - k), 2.0)
+		_:
+			draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)

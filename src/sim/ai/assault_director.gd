@@ -244,3 +244,9 @@ static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
 			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
 				return true
 	return false
+
+
+func preview() -> String:
+	if raid:
+		return "Raid • one wave · %d enemy gold" % budget
+	return "Waves %d/%d · %d enemy gold available" % [waves, WAVES[difficulty], budget - spent]

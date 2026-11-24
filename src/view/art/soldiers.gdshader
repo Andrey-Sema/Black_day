@@ -1,0 +1,29 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D team_mask : filter_nearest, repeat_disable;
+uniform vec2 atlas_grid = vec2(6.0, 7.0);
+uniform vec4 cloth_blue : source_color;
+uniform vec4 trim_blue : source_color;
+uniform vec4 cloth_red : source_color;
+uniform vec4 trim_red : source_color;
+varying vec3 soldier;
+
+void vertex() {
+	soldier = INSTANCE_CUSTOM.rgb;
+}
+
+void fragment() {
+	float frame = floor(soldier.x * 255.0 + 0.5);
+	vec2 tile = vec2(mod(frame, atlas_grid.x), floor(frame / atlas_grid.x));
+	vec2 margin = TEXTURE_PIXEL_SIZE * atlas_grid * 0.5;
+	vec2 uv = (clamp(UV, margin, vec2(1.0) - margin) + tile) / atlas_grid;
+	vec4 body = texture(TEXTURE, uv);
+	vec2 mask = texture(team_mask, uv).rg;
+	vec3 cloth = mix(cloth_blue.rgb, cloth_red.rgb, soldier.y);
+	vec3 trim = mix(trim_blue.rgb, trim_red.rgb, soldier.y);
+	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
+	vec3 painted = mix(body.rgb, cloth * shade, mask.r);
+	painted = mix(painted, trim * shade, mask.g);
+	COLOR = vec4(mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55), body.a);
+}

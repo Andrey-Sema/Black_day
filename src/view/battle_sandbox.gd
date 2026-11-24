@@ -1,10 +1,8 @@
 extends Node2D
-## Placeholder battle sandbox: soldiers as circles, no art yet. Used to feel the simulation.
+## Runs the campaign and sandbox battles through the fixed-tick simulation.
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
-const FLASH_TIME: float = 0.35
-const SMOKE_TIME: float = 1.2
 const DRAW_LINE_DISTANCE: float = 20.0  ## viewport pixels
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const GROUP_ACTIONS: Array[StringName] = [
@@ -30,7 +28,6 @@ var ticks_to_run: int = 0
 var last_validated_tick: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var selection := Selection.new(PLAYER_TEAM)
-var effects: Array[Effect] = []
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
 var show_debug: bool = true
@@ -45,6 +42,8 @@ var _camera: BattleCamera
 var _orders := BattleOrders.new()
 var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
+var _soldiers := SoldierArt.new()
+var _feedback := BattleFeedback.new()
 var _order_dragging: bool = false
 var _order_start_viewport: Vector2
 var _order_start: Vector2
@@ -71,21 +70,6 @@ class BattleInput:
 		received_at = Time.get_ticks_msec()
 
 
-class Effect:
-	extends RefCounted
-	enum Kind { SMOKE, CHARGE, BRACED }
-	var kind: Kind
-	var pos: Vector2
-	var ttl: float
-	var life: float
-
-	func _init(p_kind: Kind, p_pos: Vector2, p_life: float) -> void:
-		kind = p_kind
-		pos = p_pos
-		ttl = p_life
-		life = p_life
-
-
 func _ready() -> void:
 	var input_config := InputConfig.new()
 	var input_problem := input_config.load_bindings()
@@ -100,6 +84,9 @@ func _ready() -> void:
 	_camera.position = _camera.field.get_center()
 	_camera.zoom = Vector2(0.6, 0.6)
 	add_child(_camera)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	add_child(_soldiers)
+	add_child(_feedback)
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
@@ -169,7 +156,8 @@ func _open_scenario() -> void:
 	_order_dragging = false
 	_scheduled_count = 0
 	_scheduled_tick = 0
-	effects.clear()
+	_feedback.reset()
+	_soldiers.reset()
 	battle_logged = false
 	invariant_report_saved = false
 	if _battle_active():
@@ -178,7 +166,9 @@ func _open_scenario() -> void:
 
 func _process(delta: float) -> void:
 	# The previous background job has had a whole frame to run; join it, then read the world.
-	_collect_effects(runner.collect())
+	var messages := runner.collect()
+	_soldiers.events(messages, world.tick)
+	_feedback.events(messages, _camera.position)
 	_check_world()
 	selection.prune(world)
 	_process_input()
@@ -194,6 +184,7 @@ func _process(delta: float) -> void:
 	_hud.panel.update_selection(squads, _orders)
 	var management := scenario == 0 and _campaign.state.can_manage()
 	_hud.siege_panel.update_scenario(world, squads, management)
+	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 else null)
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
 	_hud.minimap.update_map(
@@ -206,10 +197,8 @@ func _process(delta: float) -> void:
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
-	for effect in effects:
-		if not ticker.paused:
-			effect.ttl -= delta * ticker.time_scale
-	effects = effects.filter(func(e: Effect) -> bool: return e.ttl > 0.0)
+	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area())
+	_feedback.update(world, selection, ticker, _camera, delta)
 	_update_hud()
 	queue_redraw()
 	_maybe_screenshot()
@@ -256,26 +245,10 @@ func _save_bug_report(problems: PackedStringArray) -> void:
 		Log.info("report", "bug report saved: %s" % ProjectSettings.globalize_path(path))
 
 
-func _collect_effects(events: Array[SimEvent]) -> void:
-	for event in events:
-		match event.type:
-			SimEvent.Type.FIRE:
-				if world.get_unit(event.source_id) != null:
-					var shooter := world.get_unit(event.source_id)
-					if shooter.def.projectile == UnitDef.Projectile.BULLET:
-						effects.append(Effect.new(Effect.Kind.SMOKE, event.from, SMOKE_TIME))
-			SimEvent.Type.CHARGE:
-				effects.append(Effect.new(Effect.Kind.CHARGE, event.to, FLASH_TIME))
-			SimEvent.Type.BRACED:
-				effects.append(Effect.new(Effect.Kind.BRACED, event.to, FLASH_TIME))
-
-
 func _draw() -> void:
 	if world == null:
 		return
-	var field := world.bounds
-	draw_rect(Rect2(_to_screen(field.position), _to_screen(field.size)), Color("4d5a33"))
-	BattlePainter.corpses(self, world)
+	BattleLandscape.paint(self, _camera.visible_area(), world.bounds, world.siege)
 	if world.siege != null:
 		SiegeView.terrain(self, world.siege, world.tick)
 	if world.commander != null and world.tick < world.commander.smoke_until:
@@ -283,34 +256,10 @@ func _draw() -> void:
 		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
 		draw_circle(Vector2.ZERO, AssaultDirector.SMOKE_RADIUS, Color(0.66, 0.67, 0.65, 0.36))
 		draw_set_transform(Vector2.ZERO)
-	var alpha := ticker.get_alpha()
-	BattlePainter.units(self, world, selection, alpha)
-	var time := float(world.tick) + alpha
-	BattlePainter.projectiles(self, world, time)
-	if world.siege != null:
-		SiegeView.projectiles(self, world.siege, time)
-	_draw_effects()
 	_draw_order_preview()
 	if dragging:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
-
-
-func _draw_effects() -> void:
-	for effect in effects:
-		var k := 1.0 - effect.ttl / effect.life
-		var p := _to_screen(effect.pos)
-		match effect.kind:
-			Effect.Kind.SMOKE:
-				draw_circle(
-					p + Vector2(10, -12 - 10 * k),
-					6.0 + 14.0 * k,
-					Color(0.9, 0.9, 0.9, 0.5 * (1 - k))
-				)
-			Effect.Kind.CHARGE:
-				draw_arc(p, 10.0 + 25.0 * k, 0.0, TAU, 24, Color(1, 0.8, 0.2, 1 - k), 3.0)
-			Effect.Kind.BRACED:
-				draw_arc(p, 10.0 + 25.0 * k, 0.0, TAU, 24, Color(1, 1, 1, 1 - k), 3.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
