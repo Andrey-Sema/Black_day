@@ -71,6 +71,7 @@ func _header(body: VBoxContainer) -> void:
 	row.add_child(_profile_name)
 	_button(row, "Open profile", func() -> void: requested.emit("profile", _profile_name.text))
 	_button(row, "Endless siege", endless_requested.emit)
+	_button(row, "Attack the keep", func() -> void: requested.emit("assault", ""))
 	_button(row, "Options", options_requested.emit)
 	_button(row, "Return to battlefield", func() -> void: requested.emit("close", ""))
 

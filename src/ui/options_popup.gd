@@ -10,6 +10,7 @@ var _difficulty := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _oaths: Array[CheckButton] = []
+var _awards := AcceptDialog.new()
 
 
 func build(state: GameOptions) -> void:
@@ -37,11 +38,22 @@ func build(state: GameOptions) -> void:
 		var labels: Array[String] = ["Two fronts", "Night raids", "Dread"]
 		_toggle(body, toggle, labels[i], (state.oaths & (1 << i)) != 0)
 		_oaths.append(toggle)
+	add_child(_awards)
+	var award_button := Button.new()
+	award_button.text = "Achievements"
+	award_button.pressed.connect(_show_awards)
+	body.add_child(award_button)
 	var apply_button := Button.new()
 	apply_button.text = "Apply"
 	apply_button.pressed.connect(_save)
 	body.add_child(apply_button)
 	hide()
+
+
+func _show_awards() -> void:
+	_awards.title = tr("Achievements")
+	_awards.dialog_text = PlatformProgress.listing()
+	_awards.popup_centered(Vector2i(530, 630))
 
 
 func _save() -> void:

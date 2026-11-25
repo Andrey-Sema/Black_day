@@ -1,0 +1,125 @@
+extends Node
+## Stores unlocks locally and synchronizes them when the optional Steam singleton is present.
+
+const PATH: String = "user://achievements.json"
+const CATALOG: String = "res://data/achievements.json"
+
+var definitions: Dictionary = {}
+var unlocked: PackedStringArray = []
+var _sent: PackedStringArray = []
+var _steam: Object
+var _save_path: String = PATH
+var _sync_after: float = 0.0
+
+
+func _init(save_path: String = PATH) -> void:
+	_save_path = save_path
+
+
+func _ready() -> void:
+	set_process(false)
+	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG))
+	if catalog is Dictionary:
+		definitions = catalog
+	if FileAccess.file_exists(_save_path):
+		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+		if saved is Dictionary:
+			_read(saved as Dictionary)
+	var steam_launch := OS.has_feature("steam") or OS.get_environment("SteamAppId").to_int() > 0
+	if steam_launch and Engine.has_singleton("Steam"):
+		_steam = Engine.get_singleton("Steam")
+		if _steam.has_method("steamInitEx"):
+			var info: Variant = _steam.call("steamInitEx")
+			if (
+				info is Dictionary
+				and DataConvert.to_int((info as Dictionary).get("status", -1)) == 0
+			):
+				set_process(true)
+				return
+		_steam = null
+
+
+func _process(delta: float) -> void:
+	if _steam.has_method("run_callbacks"):
+		_steam.call("run_callbacks")
+	_sync_after -= delta
+	if _sync_after <= 0.0:
+		_sync_after = 5.0
+		_sync()
+
+
+func _read(saved: Dictionary) -> void:
+	if saved.get("version", 0) != 1 or not saved.get("unlocked") is Array:
+		return
+	var ids: Array = saved["unlocked"]
+	for id: Variant in ids:
+		if definitions.has(str(id)) and not unlocked.has(str(id)):
+			unlocked.append(str(id))
+
+
+func award(id: String) -> bool:
+	if not definitions.has(id) or unlocked.has(id):
+		return false
+	var next := unlocked.duplicate()
+	next.append(id)
+	var error := CampaignFile.write_checkpoint(
+		JSON.stringify({"version": 1, "unlocked": Array(next)}), _save_path
+	)
+	if error != OK:
+		return false
+	unlocked = next
+	_sync()
+	return true
+
+
+func record_battle(world: SimWorld, replay: Replay) -> void:
+	var winner := world.get_winner()
+	if world.attacker_controlled and winner == 1:
+		award("BREACHER")
+	if world.commander != null and world.commander.endless and world.commander.waves >= 10:
+		award("ENDLESS_10")
+	if winner == 0 and replay.setup.has("campaign"):
+		award("FIRST_DEFENSE")
+
+
+func record_mission(profile: StoryProfile, catalog: StoryCatalog) -> void:
+	if profile.completed.is_empty():
+		return
+	var id := profile.completed[-1]
+	var act := DataConvert.to_int(catalog.nodes[id]["act"])
+	for next in catalog.next_after(id):
+		if DataConvert.to_int(catalog.nodes[next]["act"]) == act:
+			return
+	award("ACT_%d" % act)
+
+
+func _sync() -> void:
+	if (
+		_steam == null
+		or not _steam.has_method("setAchievement")
+		or not _steam.has_method("storeStats")
+	):
+		return
+	var pending := PackedStringArray()
+	for id in unlocked:
+		if id not in _sent and _steam.call("setAchievement", id) == true:
+			pending.append(id)
+	if not pending.is_empty() and _steam.call("storeStats") == true:
+		_sent.append_array(pending)
+
+
+func listing() -> String:
+	var lines := PackedStringArray()
+	for key: String in definitions:
+		var item: Dictionary = definitions[key]
+		lines.append(
+			(
+				"%s  %s\n    %s"
+				% [
+					"✓" if key in unlocked else "○",
+					tr(str(item["name"])),
+					tr(str(item["description"]))
+				]
+			)
+		)
+	return "\n\n".join(lines)

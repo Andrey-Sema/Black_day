@@ -17,6 +17,7 @@ var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
 var siege: SiegeBattle
+var attacker_controlled: bool = false
 var front: Battlefront
 var commander: AssaultDirector
 var morale: BattleMorale
@@ -305,6 +306,8 @@ func checksum() -> int:
 		data.append(supplies.checksum())
 	if front != null:
 		data.append(front.checksum())
+	if attacker_controlled:
+		data.append(1)
 	return hash(data)
 
 

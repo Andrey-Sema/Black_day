@@ -32,6 +32,7 @@ func update(runner: SimRunner, replay: Replay, options: GameOptions, active: boo
 		return
 	logged = true
 	_record(world, replay)
+	PlatformProgress.record_battle(world, replay)
 	if world.commander != null and world.commander.endless:
 		options.endless_record = maxi(options.endless_record, world.commander.waves)
 		options.save_local()
