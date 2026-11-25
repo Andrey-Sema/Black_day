@@ -144,6 +144,10 @@ func _draw() -> void:
 	if _world == null:
 		return
 	var time := float(_world.tick) + _alpha
+	for unit in _world.units:
+		if unit.def.has_tag(&"flyer"):
+			var squad := _world.get_squad(unit.squad_id)
+			FrontArt.flyer(self, unit, signf(squad.facing.x), _alpha, time)
 	BattlePainter.markers(self, _world, _selection, _alpha)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:

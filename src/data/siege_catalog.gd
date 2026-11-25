@@ -27,7 +27,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"access_spacing": Vector2(10, 250),
 }
 const MODES: Dictionary[String, Array] = {
-	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast"],
+	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],
 	"towers":
 	[
 		"rapid",
@@ -56,7 +56,10 @@ const REQUIRED: Dictionary[String, Array] = {
 		"bombard",
 		"petardier",
 		"miner",
-		"barrel_raider"
+		"barrel_raider",
+		"ogre_ram",
+		"great_tower",
+		"field_camp"
 	],
 	"towers":
 	[

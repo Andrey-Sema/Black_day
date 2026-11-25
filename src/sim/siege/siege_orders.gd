@@ -53,8 +53,10 @@ static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> void:
 
 
 static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
-	if squad.team == 0:
+	if squad.team == 0 or squad.def.has_tag(&"flyer") or squad.tunnel_open:
 		return false
+	if world.front != null and world.front.tunnel(world, squad):
+		return true
 	var siege := world.siege
 	var wall := siege.fortress
 	if squad.wall_section >= 0:

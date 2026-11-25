@@ -81,6 +81,8 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	ids.sort()
 	for id: StringName in ids:
 		var def := db.get_unit(id)
+		if not def.is_hireable():
+			continue
 		var price := def.cost_gold
 		if def.has_tag(&"mage") and not state.buildings.has("guild"):
 			price += 70
@@ -126,6 +128,8 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
 		_preview.text = world.commander.preview()
+		if world.front != null:
+			_preview.text += "\n" + world.front.description()
 	_notice.text = notice if not notice.is_empty() else state.summary
 	_management.visible = state.can_manage()
 	_load.visible = state.story_id.is_empty()

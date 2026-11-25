@@ -77,6 +77,9 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 
 ## Launches a projectile at where the target will be (lead), plus random spread.
 static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
+		if not world.front.firearm_ready(world):
+			return
 	if world.supplies != null and not world.supplies.pay_shot(shooter):
 		return
 	var speed := shooter.def.projectile_speed
@@ -87,6 +90,12 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	if world.commander != null and world.commander.obscures(world, target.pos):
 		error += 36.0
 	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
+	if (
+		world.front != null
+		and world.front.weather == "wind"
+		and shooter.def.projectile == UnitDef.Projectile.ARROW
+	):
+		aim.y += minf(48.0, distance * 0.13)
 	aim = world.clamp_to_field(aim)
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
 	var projectile := world.projectiles.acquire()
@@ -118,6 +127,8 @@ static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
 
 
 static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> bool:
+	if projectile.shooter_def.has_tag(&"flyer"):
+		return false
 	var wall := world.siege.fortress
 	if wall.side(projectile.origin) == wall.side(projectile.target):
 		return false

@@ -9,7 +9,14 @@ const BUDGET: Array[int] = [3000, 4800, 6000]
 const WAVES: Array[int] = [2, 3, 3]
 const WAVE_INTERVAL: int = 24 * SimWorld.TICK_RATE
 const ENGINE_COST: Dictionary[StringName, int] = {
-	&"ladder": 200, &"ram": 440, &"miner": 300, &"petardier": 320, &"catapult": 490
+	&"ladder": 200,
+	&"ram": 440,
+	&"miner": 300,
+	&"petardier": 320,
+	&"catapult": 490,
+	&"bombard": 480,
+	&"ogre_ram": 465,
+	&"great_tower": 495
 }
 const SMOKE_RADIUS: float = 105.0
 
@@ -47,6 +54,9 @@ func update(world: SimWorld) -> void:
 
 
 func _send_wave(world: SimWorld) -> void:
+	if world.front != null:
+		_faction_wave(world)
+		return
 	var siege := world.siege
 	var gate := siege.fortress.gate_index
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
@@ -144,7 +154,7 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 
 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
-	var cost := ENGINE_COST[kind]
+	var cost: int = ENGINE_COST[kind]
 	if spent + cost <= limit:
 		spent += cost
 		var wall := world.siege.fortress
@@ -211,7 +221,7 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		if escort != null and escort.anchor.x > wall.x + 65.0:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
 			return true
-	elif absf(squad.anchor.y - lane.center()) > 38.0:
+	elif not squad.def.has_tag(&"flyer") and absf(squad.anchor.y - lane.center()) > 38.0:
 		var rally := Vector2(squad.anchor.x, lane.center())
 		SquadAI.move_for_siege(world, squad, rally, 20.0)
 		return true
@@ -252,3 +262,51 @@ func preview() -> String:
 	if raid:
 		return "Raid • one wave · %d enemy gold" % budget
 	return "Waves %d/%d · %d enemy gold available" % [waves, wave_count, budget - spent]
+
+
+func _faction_wave(world: SimWorld) -> void:
+	var front := world.front
+	var doctrine := front.faction
+	var wall := world.siege.fortress
+	main_section = weakest(world, -1)
+	if raid:
+		main_section = wall.gate_index
+	elif front.objective == "sortie":
+		main_section = weakest(world, wall.gate_index)
+	var limit := spent + (budget - spent) / (wave_count - waves)
+	if front.boss and waves == 0:
+		_deploy_boss(world, front.boss_kind)
+		limit = maxi(spent, limit)
+	var threat := _threat(world)
+	var role := "line"
+	if difficulty >= Difficulty.VETERAN:
+		role = "screen" if threat.x > threat.y else ("brace" if threat.y > 0 else "line")
+	var engine := StringName(str(doctrine["engine"]))
+	if front.boss and engine == front.boss_kind:
+		engine = &"ladder"
+	if front.objective != "sortie":
+		_engine(world, engine, main_section, limit, 180.0)
+	_squad(world, StringName(str(doctrine[role])), main_section, limit, 146.0)
+	_squad(world, StringName(str(doctrine["special"])), main_section, limit, 230.0)
+	_squad(world, StringName(str(doctrine["flank"])), weakest(world, main_section), limit, 245.0)
+	_squad(world, StringName(str(doctrine["line"])), main_section, limit, 310.0)
+	waves += 1
+	next_wave = world.tick + WAVE_INTERVAL
+	announce(
+		world, "%s · wave %d · section %d · %s" % [doctrine["name"], waves, main_section + 1, role]
+	)
+
+
+func _deploy_boss(world: SimWorld, kind: StringName) -> void:
+	var front := world.front
+	if kind == &"dragon":
+		var dragon := _squad(world, kind, main_section, budget, 85.0)
+		front.boss_squad = dragon.id if dragon != null else -1
+	elif ENGINE_COST.has(kind):
+		var count := world.siege.machines.size()
+		_engine(world, kind, main_section, budget, 112.0)
+		if world.siege.machines.size() > count:
+			front.boss_engine = world.siege.machines[count].id
+	else:
+		var general := _squad(world, kind, main_section, budget, 104.0)
+		front.boss_squad = general.id if general != null else -1

@@ -56,8 +56,8 @@ func _ready() -> void:
 func _header(body: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	body.add_child(row)
-	_button(row, "Act I", func() -> void: _choose_act(1))
-	_button(row, "Act II", func() -> void: _choose_act(2))
+	for act in range(1, 6):
+		_button(row, "Act %d" % act, _choose_act.bind(act))
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(space)
@@ -127,7 +127,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 			_scene_index = 0
 	_notice.text = message
 	if profile.completed.has(catalog.finale):
-		_notice.text = "Both acts completed. " + message
+		_notice.text = "Campaign completed. " + message
 	_board()
 	_show_scene()
 	_options()

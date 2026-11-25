@@ -10,7 +10,7 @@ const ENGINE_IMPACT_RADIUS: float = 23.0
 
 static func update(world: SimWorld, siege: SiegeBattle) -> void:
 	for machine in siege.machines:
-		if machine.active():
+		if machine.active() and machine.profile.mode != &"camp":
 			_machine(world, siege, machine)
 	for tower: SiegeTower in siege.towers.values():
 		if tower.hp > 0 and not siege.fortress.segments[tower.section].captured:
@@ -122,6 +122,9 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		and not world.supplies.spend_powder(BattleSupplies.CANNON_SHOT)
 	):
 		return
+	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
+		tower.ready_at = world.tick + tower.profile.period
+		return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)
 	var delay := maxi(2, ceili(distance * 0.03))
@@ -187,7 +190,7 @@ static func _near_engine(
 	var best: SiegeMachine
 	var best_distance := INF
 	for engine in siege.machines:
-		if not engine.active():
+		if engine.profile.mode == &"camp" or not engine.active():
 			continue
 		var cap := reach + 85.0 if engine.marked_until > tick else reach
 		var distance := engine.pos.distance_squared_to(point)

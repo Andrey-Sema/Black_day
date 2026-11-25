@@ -10,6 +10,7 @@ const FORMATIONS_PATH: String = "res://data/formations.csv"
 var units: Dictionary[StringName, UnitDef] = {}
 var formations: Dictionary[int, FormationDef] = {}
 var siege: SiegeCatalog
+var factions: FactionCatalog
 var story: StoryCatalog
 var load_errors: PackedStringArray = []
 
@@ -24,6 +25,8 @@ static func load_default(tick_rate: int) -> GameDB:
 	db.load_errors.append_array(formation_data.errors)
 	db.siege = SiegeCatalog.load_default(tick_rate)
 	db.load_errors.append_array(db.siege.errors)
+	db.factions = FactionCatalog.load_default(db)
+	db.load_errors.append_array(db.factions.errors)
 	db.story = StoryCatalog.load_default(db)
 	db.load_errors.append_array(db.story.errors)
 	if db.units.is_empty() and db.load_errors.is_empty():

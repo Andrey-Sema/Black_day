@@ -273,6 +273,7 @@ func _draw() -> void:
 	if world == null:
 		return
 	BattleLandscape.paint(self, _camera.visible_area(), world.bounds, world.siege)
+	FrontArt.ground(self, world)
 	if world.siege != null:
 		SiegeView.terrain(self, world.siege, world.tick, _soldiers.palette_pair)
 	if world.commander != null and world.tick < world.commander.smoke_until:

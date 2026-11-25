@@ -98,6 +98,8 @@ func hire(db: GameDB, kind: StringName) -> String:
 	if not db.has_unit(kind) or roster.size() >= squad_cap():
 		return "No space for this squad."
 	var def := db.get_unit(kind)
+	if not def.is_hireable():
+		return "This squad is unavailable."
 	var price := def.cost_gold
 	if def.has_tag(&"mage") and not buildings.has("guild"):
 		price += 70

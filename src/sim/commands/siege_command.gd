@@ -25,6 +25,10 @@ const PREPARATION_ACTIONS: Array[Action] = [
 	Action.BUILD_TOWER, Action.UPGRADE_POWER, Action.UPGRADE_RANGE, Action.BUILD_TRAP
 ]
 
+const GATE_ACTIONS: Array[Action] = [
+	Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE
+]
+
 const SQUAD_ACTIONS: Array[Action] = [
 	Action.MOUNT,
 	Action.ATTACK_ENGINE,
@@ -81,7 +85,15 @@ func validate(world: SimWorld) -> String:
 		return "unknown tower"
 	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
 		return "unknown trap"
-	return _validate_squads(world)
+	var gate_error := _validate_gate(siege)
+	return _validate_squads(world) if gate_error.is_empty() else gate_error
+
+
+func _validate_gate(siege: SiegeBattle) -> String:
+	if operation in GATE_ACTIONS and target >= 0:
+		if target >= siege.fortress.segments.size() or not siege.fortress.segments[target].gate:
+			return "unknown gate"
+	return ""
 
 
 func _validate_squads(world: SimWorld) -> String:
@@ -115,7 +127,7 @@ func apply(world: SimWorld) -> void:
 		return
 	match operation:
 		Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE:
-			siege.set_gate(world, operation)
+			siege.set_gate(world, operation, target)
 		Action.BUILD_TOWER:
 			siege.build_tower(target, profile)
 		Action.BUILD_TRAP:

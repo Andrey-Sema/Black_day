@@ -100,7 +100,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var seconds := DataConvert.to_int(row.get("seconds"))
 	var days := DataConvert.to_int(row.get("days"))
 	var palette := DataConvert.to_int(row.get("palette"))
-	if act not in [1, 2] or str(row.get("name", "")).is_empty() or seed_id < 0:
+	if act not in range(1, 6) or str(row.get("name", "")).is_empty() or seed_id < 0:
 		return false
 	if difficulty not in range(3) or oaths not in range(8) or palette not in [1, 2, 3]:
 		return false
@@ -111,7 +111,13 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var relic := str(row.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):
 		return false
-	return _valid_scene(row, db)
+	return _front_valid(row, db) and _valid_scene(row, db)
+
+
+func _front_valid(row: Dictionary, db: GameDB) -> bool:
+	return (
+		not row.has("faction") or (db.factions != null and db.factions.mission_valid(row, db.siege))
+	)
 
 
 func _valid_scene(row: Dictionary, db: GameDB) -> bool:
@@ -144,9 +150,9 @@ func _graph() -> void:
 		return
 	if (
 		DataConvert.to_int(nodes[start].get("act")) != 1
-		or DataConvert.to_int(nodes[finale].get("act")) != 2
+		or DataConvert.to_int(nodes[finale].get("act")) < 2
 	):
-		errors.append("story: both acts must be reachable")
+		errors.append("story: campaign acts must be reachable")
 	var reached: Dictionary[String, bool] = {start: true}
 	for index in order.size():
 		var id := order[index]

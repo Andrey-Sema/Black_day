@@ -1,0 +1,62 @@
+{
+  "barons": {
+    "name": "Rebel barons",
+    "palette": 1,
+    "line": "swordsman",
+    "screen": "pavise",
+    "brace": "pikeman",
+    "special": "crossbowman",
+    "engine": "ram",
+    "flank": "scout_rider",
+    "boss": "baron_general",
+    "tip": "Break their screens with flank attacks."
+  },
+  "empire": {
+    "name": "The Empire",
+    "palette": 3,
+    "line": "imperial_guard",
+    "screen": "imperial_guard",
+    "brace": "guard_pike",
+    "special": "musketeer",
+    "engine": "bombard",
+    "flank": "reiter",
+    "boss": "imperial_marshal",
+    "tip": "Raid artillery positions before the guns settle."
+  },
+  "horde": {
+    "name": "The Horde",
+    "palette": 2,
+    "line": "orc_raider",
+    "screen": "orc_raider",
+    "brace": "tunneler",
+    "special": "goblin_sapper",
+    "engine": "ogre_ram",
+    "flank": "tunneler",
+    "boss": "ogre_ram",
+    "tip": "Use sappers, stakes and archers to stop the rush."
+  },
+  "undead": {
+    "name": "The Hollow Host",
+    "palette": 3,
+    "line": "bone_guard",
+    "screen": "bone_guard",
+    "brace": "grave_pike",
+    "special": "necromancer",
+    "engine": "great_tower",
+    "flank": "wight",
+    "boss": "grave_lord",
+    "tip": "Target necromancers and protect the line with ward runes."
+  },
+  "beasts": {
+    "name": "The Wild Host",
+    "palette": 2,
+    "line": "troll",
+    "screen": "hill_giant",
+    "brace": "troll",
+    "special": "wyvern",
+    "engine": "ladder",
+    "flank": "harpy",
+    "boss": "dragon",
+    "tip": "Spread shooters above the wall to cover flying approaches."
+  }
+}

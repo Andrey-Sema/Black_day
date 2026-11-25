@@ -1,0 +1,184 @@
+class_name Battlefront
+extends RefCounted
+## Optional campaign rules. Every parameter comes from the replay setup.
+
+const TUNNEL_TICKS: int = 6 * SimWorld.TICK_RATE
+const RAISE_LIMIT: int = 10
+const EVAC_REQUIRED: int = 5
+
+var faction: Dictionary
+var weather: String
+var terrain: String
+var objective: String
+var boss: bool
+var boss_kind: StringName
+var boss_squad: int = -1
+var boss_engine: int = -1
+var camp_id: int = -1
+var evacuated: int = 0
+var raised: int = 0
+var evac_started: bool = false
+
+
+func _init(catalog: FactionCatalog, rules: Dictionary, raid: bool) -> void:
+	faction = catalog.factions[str(rules["faction"])]
+	weather = "night" if raid else str(rules["weather"])
+	terrain = str(rules["terrain"])
+	objective = "hold" if raid else str(rules["objective"])
+	boss = not raid and rules.get("boss", false) == true
+	boss_kind = StringName(str(rules.get("boss_id", faction["boss"])))
+
+
+func install(world: SimWorld) -> void:
+	var siege := world.siege
+	var wall := siege.fortress
+	if objective == "gates":
+		wall.segments[1].gate = true
+	if objective == "sortie":
+		var gate := wall.segments[wall.gate_index]
+		gate.leaves_open = true
+		camp_id = siege.add_machine(&"field_camp", gate.index, wall.face(gate, 1, 118.0)).id
+	siege.message(description())
+
+
+func update(world: SimWorld) -> void:
+	if objective == "evacuate":
+		if not evac_started:
+			_start_evacuation(world)
+		_evacuation(world)
+	if world.tick % SimWorld.TICK_RATE == 0:
+		_raise(world)
+
+
+func _start_evacuation(world: SimWorld) -> void:
+	evac_started = true
+	var wall := world.siege.fortress
+	for row: int in [1, 3]:
+		var squad := world.spawn_squad(
+			&"refugees", 0, wall.face(wall.segments[row], 0, 165.0), Vector2.LEFT
+		)
+		squad.issue(
+			SquadOrder.new(
+				SimSquad.Order.MOVE,
+				Vector2(world.siege.objective_x - 100.0, squad.anchor.y),
+				Vector2.LEFT
+			),
+			false
+		)
+
+
+func _evacuation(world: SimWorld) -> void:
+	for unit in world.units:
+		if (
+			unit.def.has_tag(&"civilian")
+			and unit.is_alive()
+			and unit.pos.x <= world.siege.objective_x
+		):
+			unit.state = SimUnit.State.FLED
+			evacuated += 1
+
+
+func _raise(world: SimWorld) -> void:
+	if raised >= RAISE_LIMIT or world.corpses.is_empty():
+		return
+	var eligible := world.squads.duplicate()
+	for caster: SimSquad in eligible:
+		if not caster.def.has_tag(&"necromancer") or caster.support_ready > world.tick:
+			continue
+		for i in world.corpses.size():
+			var body := world.corpses[i]
+			if (
+				body.def.has_tag(&"raised")
+				or caster.anchor.distance_squared_to(body.pos) > 170.0 ** 2
+			):
+				continue
+			if world.siege.fortress.blocks_line(caster.anchor, body.pos, 0.0):
+				continue
+			world.corpses.remove_at(i)
+			world.spawn_squad(&"risen", caster.team, body.pos, caster.facing)
+			raised += 1
+			caster.support_ready = world.tick + 5 * SimWorld.TICK_RATE
+			world.siege.message("The dead are rising")
+			break
+		if raised >= RAISE_LIMIT:
+			return
+
+
+func tunnel(world: SimWorld, squad: SimSquad) -> bool:
+	if not squad.def.has_tag(&"burrower") or squad.tunnel_open:
+		return false
+	var wall := world.siege.fortress
+	var lane := wall.segments[clampi(squad.assault_lane, 0, wall.segments.size() - 1)]
+	var hole := wall.face(lane, 1, squad.def.radius + 10)
+	if squad.anchor.distance_squared_to(hole) > 31.0 ** 2:
+		SquadAI.move_for_siege(world, squad, hole, 22.0)
+		return true
+	if squad.tunnel_ready == 0:
+		squad.tunnel_ready = world.tick + TUNNEL_TICKS
+		world.siege.message("Tunnel detected at section %d" % (lane.index + 1))
+	if world.tick >= squad.tunnel_ready:
+		squad.tunnel_open = true
+	return not squad.tunnel_open
+
+
+func objective_met(world: SimWorld) -> bool:
+	match objective:
+		"evacuate":
+			return evacuated >= EVAC_REQUIRED
+		"sortie":
+			var camp := world.siege.get_machine(camp_id)
+			return camp != null and not camp.active()
+		"gates":
+			return world.siege.fortress.segments.any(
+				func(segment: SiegeSegment) -> bool: return segment.gate and segment.hp > 0
+			)
+		"boss":
+			var engine := world.siege.get_machine(boss_engine)
+			var killed := boss_squad > 0 and world.get_squad(boss_squad) == null
+			return killed or (engine != null and not engine.active())
+	return true
+
+
+func description() -> String:
+	var goals := {
+		"hold": "Hold the keep",
+		"evacuate": "Evacuate 5 refugees",
+		"sortie": "Destroy the siege camp",
+		"gates": "Keep one of the two gates standing",
+		"boss": "Defeat the enemy commander",
+	}
+	return "%s · %s · %s" % [faction["name"], weather.capitalize(), goals.get(objective, "Hold")]
+
+
+func speed(point: Vector2, width: float) -> float:
+	if terrain == "ford" and absf(point.x - 1300.0) < 83 and absf(point.y - width * 0.5) > 80:
+		return 0.60
+	if terrain == "pass" and point.x > 1120.0 and absf(point.y - width * 0.5) > 180:
+		return 0.75
+	if terrain == "port" and point.x > 1150.0 and point.y > width * 0.73:
+		return 0.64
+	return 1.0
+
+
+func firearm_ready(world: SimWorld) -> bool:
+	return weather != "rain" or world.rng.randf() >= 0.30
+
+
+func visibility() -> float:
+	return 0.71 if weather in ["fog", "night"] else 1.0
+
+
+func checksum() -> int:
+	return hash(
+		[
+			weather,
+			terrain,
+			objective,
+			boss_squad,
+			boss_engine,
+			camp_id,
+			evacuated,
+			raised,
+			evac_started
+		]
+	)
