@@ -17,15 +17,12 @@ const GROUP_ACTIONS: Array[StringName] = [
 	&"group_9",
 ]
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
-## Debug builds check world invariants this often and save a bug report on the first failure.
-const VALIDATE_PERIOD_TICKS: int = SimWorld.TICK_RATE
 
 var db: GameDB
 var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
 var ticks_to_run: int = 0
-var last_validated_tick: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var selection := Selection.new(PLAYER_TEAM)
 var drag_start: Vector2 = Vector2.ZERO
@@ -34,8 +31,6 @@ var show_debug: bool = true
 var last_tick_usec: int = 0
 var battle_seed: int = 1
 var replay: Replay
-var battle_logged: bool = false
-var invariant_report_saved: bool = false
 var data_error: String = ""
 
 var _camera: BattleCamera
@@ -43,6 +38,8 @@ var _orders := BattleOrders.new()
 var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
+var _review := BattleReview.new()
+var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
 var _feedback := BattleFeedback.new()
 var _order_dragging: bool = false
@@ -96,6 +93,9 @@ func _ready() -> void:
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.story.requested.connect(_story.request)
+	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
+	_hud.options_popup.changed.connect(_apply_preferences)
+	_story.options = _hud.options
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
 	if data_error != "":
 		_hud.status.text = data_error
@@ -142,13 +142,16 @@ func _open_scenario() -> void:
 			replay = BattleSetup.commander_replay(
 				battle_seed, menu.difficulty, menu.oaths, menu.raid
 			)
+		4:
+			replay = BattleSetup.endless_replay(
+				battle_seed, menu.difficulty, menu.oaths | _hud.options.oaths
+			)
 		_:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	world = BattleSetup.from_replay(db, replay)
 	_hud.siege_panel.bind_scenario(world.siege)
 	_pending_siege.clear()
 	runner = SimRunner.new(world)
-	last_validated_tick = 0
 	selection.clear()
 	_orders.reset(world.bounds)
 	if world.siege != null:
@@ -163,13 +166,10 @@ func _open_scenario() -> void:
 	_order_dragging = false
 	_scheduled_count = 0
 	_scheduled_tick = 0
+	_review.reset()
 	_feedback.reset()
 	_soldiers.reset()
-	var configuration: Dictionary = replay.setup.get("campaign", {})
-	var banner := _campaign.state.heraldry if scenario == 0 else 0
-	_soldiers.palettes(banner, clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3))
-	battle_logged = false
-	invariant_report_saved = false
+	_apply_preferences()
 	if _battle_active():
 		Log.info("battle", "new battle seed %d" % world.rng_seed)
 
@@ -179,9 +179,14 @@ func _process(delta: float) -> void:
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera.position)
-	_check_world()
+	_review.update(runner, replay, _hud.options, _battle_active())
 	selection.prune(world)
 	_process_input()
+	if _pending_endless:
+		_pending_endless = false
+		_story.open = false
+		scenario = 4
+		_new_battle()
 	_process_siege_requests()
 	if _story.process(_campaign):
 		scenario = 0
@@ -223,6 +228,7 @@ func _process(delta: float) -> void:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area())
 	_feedback.update(world, selection, ticker, _camera, delta)
+	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
 	queue_redraw()
 	_maybe_screenshot()
@@ -240,33 +246,14 @@ func _exit_tree() -> void:
 		runner.collect()
 
 
-## Forwards sim diagnostics to the log, checks invariants (debug builds), logs the result.
-func _check_world() -> void:
-	for message in runner.drain_diagnostics():
-		Log.warn("sim", message)
-	if OS.is_debug_build() and world.tick - last_validated_tick >= VALIDATE_PERIOD_TICKS:
-		last_validated_tick = world.tick
-		var problems := world.validate()
-		if not problems.is_empty() and not invariant_report_saved:
-			invariant_report_saved = true
-			Log.error("sim", "invariants broken: %s" % "; ".join(problems.slice(0, 5)))
-			_save_bug_report(problems)
-	var winner := world.get_winner()
-	if winner != SimWorld.NO_WINNER and not battle_logged:
-		battle_logged = true
-		Log.info(
-			"battle",
-			(
-				"seed %d finished at tick %d: winner %d, survivors %d/%d"
-				% [world.rng_seed, world.tick, winner, world.alive_count(0), world.alive_count(1)]
-			)
-		)
-
-
-func _save_bug_report(problems: PackedStringArray) -> void:
-	var path := BugReport.save(replay, world.tick, problems, Log.log_path)
-	if path != "":
-		Log.info("report", "bug report saved: %s" % ProjectSettings.globalize_path(path))
+func _apply_preferences() -> void:
+	if replay == null:
+		return
+	var configuration: Dictionary = replay.setup.get("campaign", {})
+	var blue := _campaign.state.heraldry if scenario == 0 else 0
+	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
+	_soldiers.palettes(blue, red, _hud.options.color_safe)
+	_story.dirty = true
 
 
 func _draw() -> void:
@@ -371,12 +358,12 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"restart_battle":
 			_new_battle()
 		&"switch_battlefield":
-			scenario = (scenario + 1) % 4
+			scenario = (scenario + 1) % 5
 			_new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
 		&"bug_report":
-			_save_bug_report(PackedStringArray(["manual report"]))
+			_review.report(world, replay, _hud.options, PackedStringArray(["manual report"]))
 		&"focus_selection":
 			_focus_selection()
 		&"open_bindings":
@@ -523,24 +510,28 @@ func _center_map(point: Vector2) -> void:
 
 
 func _update_hud() -> void:
-	var title: String = ["siege campaign", "adaptive siege", "scripted siege", "open field"][scenario]
+	var title: String = [
+		"siege campaign", "adaptive siege", "scripted siege", "open field", "endless siege"
+	][scenario]
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	var text := BattleHud.heading(title, world, ticker, queued, last_tick_usec, show_debug)
 	if _orders.armed_action != &"":
 		text += (
-			"\n%s · choose a point with %s"
-			% [InputConfig.ACTIONS[_orders.armed_action], InputConfig.shortcut(&"order")]
+			tr("\n%s · choose a point with %s")
+			% [tr(InputConfig.ACTIONS[_orders.armed_action]), InputConfig.shortcut(&"order")]
 		)
 	else:
 		text += (
-			"\n%s: select · %s: move / attack · drag: line · %s: queue"
+			tr("\n%s: select · %s: move / attack · drag: line · %s: queue")
 			% [
 				InputConfig.shortcut(&"select"),
 				InputConfig.shortcut(&"order"),
 				InputConfig.shortcut(&"add_to_selection")
 			]
 		)
-	text += " · %s: switch battlefield" % InputConfig.shortcut(&"switch_battlefield")
+	text += tr(" · %s: switch battlefield") % InputConfig.shortcut(&"switch_battlefield")
+	if not _review.notice.is_empty():
+		text += "\n" + tr(_review.notice)
 	_hud.status.text = text
 
 

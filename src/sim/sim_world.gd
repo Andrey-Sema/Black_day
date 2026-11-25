@@ -366,34 +366,45 @@ func _apply_commands() -> void:
 
 ## Removes the dead; surviving members close ranks (slots re-assigned in order).
 func _remove_dead() -> void:
-	var any_dead := false
-	for unit in units:
-		if not unit.is_alive():
-			any_dead = true
-			break
-	if not any_dead:
-		return
-	var alive: Array[SimUnit] = []
-	for unit in units:
+	for index in units.size():
+		if not units[index].is_alive():
+			_compact_units(index)
+			return
+
+
+func _compact_units(first: int) -> void:
+	var affected: Dictionary[int, bool] = {}
+	var write := first
+	for read in range(first, units.size()):
+		var unit := units[read]
 		if unit.is_alive():
-			alive.append(unit)
+			units[write] = unit
+			write += 1
 		else:
+			affected[unit.squad_id] = true
 			grid.remove(unit)
 			_units_by_id.erase(unit.id)
-	units = alive
-	var alive_squads: Array[SimSquad] = []
+	units.resize(write)
+	var kept := 0
 	for squad in squads:
-		var members: Array[SimUnit] = []
-		for member in squad.members:
-			if member.is_alive():
-				member.slot_index = members.size()
-				members.append(member)
-		squad.members = members
-		squad.refresh_formation()
+		if affected.has(squad.id):
+			_close_ranks(squad)
 		if squad.is_alive():
-			alive_squads.append(squad)
+			squads[kept] = squad
+			kept += 1
 		else:
 			_squads_by_id.erase(squad.id)
 			if siege != null:
 				siege.tasks.erase(squad.id)
-	squads = alive_squads
+	squads.resize(kept)
+
+
+static func _close_ranks(squad: SimSquad) -> void:
+	var write := 0
+	for unit in squad.members:
+		if unit.is_alive():
+			unit.slot_index = write
+			squad.members[write] = unit
+			write += 1
+	squad.members.resize(write)
+	squad.refresh_formation()

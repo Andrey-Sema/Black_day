@@ -55,6 +55,13 @@ static func commander_replay(
 	return replay
 
 
+static func endless_replay(seed_value: int, difficulty: int, oaths: int) -> Replay:
+	var replay := commander_replay(seed_value, difficulty, oaths)
+	replay.setup_id = "endless_siege"
+	replay.setup["endless"] = true
+	return replay
+
+
 static func open_field(
 	db: GameDB,
 	rng_seed: int,
@@ -90,6 +97,19 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				DataConvert.to_int(replay.setup.get("oaths")),
 				raid
 			)
+			if replay.setup.get("endless", false) == true and db.factions != null:
+				world.commander.endless = true
+				world.front = Battlefront.new(
+					db.factions,
+					{
+						"faction": "barons",
+						"weather": "clear",
+						"terrain": "plain",
+						"objective": "hold"
+					},
+					false
+				)
+				world.front.install(world)
 			if world.commander.raid:
 				world.siege.assault_end = 60 * SimWorld.TICK_RATE
 			var campaign: Variant = replay.setup.get("campaign")

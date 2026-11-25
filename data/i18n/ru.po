@@ -1,0 +1,1537 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+
+msgid "\n%s · choose a point with %s"
+msgstr "\n%s · выберите точку (%s)"
+
+msgid "\n%s: select · %s: move / attack · drag: line · %s: queue"
+msgstr "\n%s — выделение · %s — движение или атака · перетягивание — строй · %s — очередь"
+
+msgid "   %s · restart [%s]"
+msgstr "   %s · перезапуск [%s]"
+
+msgid "   [PAUSE · %d orders ready]"
+msgstr "   [ПАУЗА · приказов %d]"
+
+msgid "   [PAUSE]"
+msgstr "   [ПАУЗА]"
+
+msgid " · %s: switch battlefield"
+msgstr " · %s — сменить поле"
+
+msgid "% s"
+msgstr "% s"
+
+msgid "%d gold"
+msgstr "%d золота"
+
+msgid "%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads"
+msgstr "%d золота · %d пороха · %d маны · %d/%d отрядов"
+
+msgid "%s   ·   %ds   ·   %d threats"
+msgstr "%s · %d с · %d угроз"
+
+msgid "+ Power"
+msgstr "+ Сила"
+
+msgid "+ Range"
+msgstr "+ Дальность"
+
+msgid "A narrow gate turns numbers into a hindrance. The town smith will help us rebuild if it holds."
+msgstr "Узкие ворота сведут на нет численный перевес врага. Если выстоим, кузнец поможет восстановить стены."
+
+msgid "A signal fire burns on the ridge. The wardens will share their lore if we hold it until dusk."
+msgstr "На гребне горит сигнальный костёр. Хранители поделятся знаниями, если мы продержимся до сумерек."
+
+msgid "A soldier cries out"
+msgstr "Крик бойца"
+
+msgid "A tower as tall as the bellhouse is crossing the ice. Save the powder for its wheels."
+msgstr "По льду движется башня высотой со звонницу. Поберегите порох для её колёс."
+
+msgid "Access"
+msgstr "Доступ"
+
+msgid "Act %d"
+msgstr "Акт %d"
+
+msgid "Aggressive"
+msgstr "Агрессивно"
+
+msgid "Alarm: ram at the gate"
+msgstr "Тревога: таран у ворот"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Approach"
+msgstr "Подход"
+
+msgid "Arcane keep"
+msgstr "Магическая крепость"
+
+msgid "Arcane tower"
+msgstr "Магическая башня"
+
+msgid "Archer"
+msgstr "Лучник"
+
+msgid "Arquebus bastion"
+msgstr "Башня аркебузиров"
+
+msgid "Arquebusier"
+msgstr "Аркебузир"
+
+msgid "Artillery impact"
+msgstr "Удар артиллерии"
+
+msgid "Artillery keep"
+msgstr "Артиллерийская крепость"
+
+msgid "Ash Citadel"
+msgstr "Пепельная цитадель"
+
+msgid "Assault"
+msgstr "Штурм"
+
+msgid "Attack"
+msgstr "Атаковать"
+
+msgid "Attack move"
+msgstr "Атака с движением"
+
+msgid "BLACK DAY · %s   blue %d  vs  red %d"
+msgstr "BLACK DAY · %s   защитники %d  против %d"
+
+msgid "Ballista"
+msgstr "Баллиста"
+
+msgid "Ballista tower"
+msgstr "Баллиста"
+
+msgid "Baron General"
+msgstr "Полководец баронов"
+
+msgid "Barracks"
+msgstr "Казарма"
+
+msgid "Billman"
+msgstr "Биллист"
+
+msgid "Black Day  /  Siege Chronicle"
+msgstr "Black Day  /  Хроника осады"
+
+msgid "Black Rampart"
+msgstr "Чёрный вал"
+
+msgid "Black water carries every sound. Their first engines will surface beside the old causeway."
+msgstr "Чёрная вода далеко разносит звуки. Первые машины покажутся у старой гати."
+
+msgid "Blue and orange teams"
+msgstr "Синяя и оранжевая команды"
+
+msgid "Boiling tar"
+msgstr "Смоловарня"
+
+msgid "Bombard"
+msgstr "Бомбарда"
+
+msgid "Bone Guard"
+msgstr "Костяной страж"
+
+msgid "Bow tower"
+msgstr "Башня лучников"
+
+msgid "Bracken Rise"
+msgstr "Папоротниковый холм"
+
+msgid "Brass Gate"
+msgstr "Латунные ворота"
+
+msgid "Breached"
+msgstr "Пролом"
+
+msgid "Broken"
+msgstr "Разбиты"
+
+msgid "Broken Belfry"
+msgstr "Разбитая звонница"
+
+msgid "Build"
+msgstr "Построить"
+
+msgid "Burn"
+msgstr "Поджечь"
+
+msgid "Buy mana"
+msgstr "Купить ману"
+
+msgid "Buy powder"
+msgstr "Купить порох"
+
+msgid "Caltrops"
+msgstr "Чеснок"
+
+msgid "Campaign challenge"
+msgstr "Сложность кампании"
+
+msgid "Campaign completed. "
+msgstr "Кампания пройдена. "
+
+msgid "Cannon tower"
+msgstr "Пушка"
+
+msgid "Captain"
+msgstr "Капитан"
+
+msgid "Cast iron takes time to cool. Hold the foundry until the last wagon leaves."
+msgstr "Чугун должен остыть. Удерживайте литейную до ухода последней телеги."
+
+msgid "Catapult"
+msgstr "Катапульта"
+
+msgid "Cavalry"
+msgstr "Конница"
+
+msgid "Cavalry keep"
+msgstr "Кавалерийская крепость"
+
+msgid "Center on selection"
+msgstr "К выбранным отрядам"
+
+msgid "Chalk Port"
+msgstr "Меловой порт"
+
+msgid "Checkpoint cannot be read."
+msgstr "Не удалось прочитать сохранение."
+
+msgid "Checkpoint is invalid."
+msgstr "Сохранение повреждено."
+
+msgid "Choose an action to change its binding"
+msgstr "Выберите действие для переназначения"
+
+msgid "Choose an available route."
+msgstr "Выберите открытый маршрут."
+
+msgid "Choose campaign upgrades between encounters."
+msgstr "Выбирайте улучшения между осадами."
+
+msgid "Cinder Yard"
+msgstr "Угольный двор"
+
+msgid "Clear"
+msgstr "Ясно"
+
+msgid "Close gate"
+msgstr "Закрыть ворота"
+
+msgid "Column"
+msgstr "Колонна"
+
+msgid "Command seal"
+msgstr "Командирская печать"
+
+msgid "Could not save report"
+msgstr "Не удалось сохранить отчёт"
+
+msgid "Countermine"
+msgstr "Контрподкоп"
+
+msgid "Covered ram"
+msgstr "Таран"
+
+msgid "Crimson / gold"
+msgstr "Багряный / золотой"
+
+msgid "Critical"
+msgstr "На грани"
+
+msgid "Crossbow tower"
+msgstr "Башня арбалетчиков"
+
+msgid "Crossbowman"
+msgstr "Арбалетчик"
+
+msgid "Crown Gate"
+msgstr "Коронные ворота"
+
+msgid "Curse Mage"
+msgstr "Маг проклятий"
+
+msgid "DRAW"
+msgstr "НИЧЬЯ"
+
+msgid "Damaged"
+msgstr "Повреждён"
+
+msgid "Day %d/%d · %s"
+msgstr "День %d/%d · %s"
+
+msgid "Daybreak Bastion"
+msgstr "Бастион рассвета"
+
+msgid "Defeat"
+msgstr "Поражение"
+
+msgid "Defeat the enemy commander"
+msgstr "Победите вражеского командира"
+
+msgid "Defend against raid"
+msgstr "Отбить рейд"
+
+msgid "Defensive"
+msgstr "Оборона"
+
+msgid "Deploy"
+msgstr "Развернуть гарнизон"
+
+msgid "Destroy the siege camp"
+msgstr "Уничтожьте осадный лагерь"
+
+msgid "Destroyed"
+msgstr "Уничтожен"
+
+msgid "Dismiss"
+msgstr "Распустить"
+
+msgid "Double speed"
+msgstr "Двойная скорость"
+
+msgid "Dragon"
+msgstr "Дракон"
+
+msgid "Dragoon"
+msgstr "Драгун"
+
+msgid "Dread"
+msgstr "Ужас"
+
+msgid "Dressed stone"
+msgstr "Тёсаный камень"
+
+msgid "Drum Keep"
+msgstr "Барабанная крепость"
+
+msgid "Drummer"
+msgstr "Барабанщик"
+
+msgid "Endless siege"
+msgstr "Бесконечная осада"
+
+msgid "Endless siege · Wave %d"
+msgstr "Бесконечная осада · Волна %d"
+
+msgid "Equip hero"
+msgstr "Снарядить героя"
+
+msgid "Evacuate 5 refugees"
+msgstr "Выведите 5 беженцев"
+
+msgid "Extend selection / queue order"
+msgstr "Дополнить выделение или очередь"
+
+msgid "Field medicine"
+msgstr "Полевая медицина"
+
+msgid "Field orders"
+msgstr "Полевые уставы"
+
+msgid "Find anyone willing to stand watch. We have a place for them in the line."
+msgstr "Найдите тех, кто готов стоять в дозоре. Поставим их в строй."
+
+msgid "Finish day"
+msgstr "Завершить день"
+
+msgid "Fire Mage"
+msgstr "Маг огня"
+
+msgid "Fire at will"
+msgstr "Свободный огонь"
+
+msgid "Flame tower"
+msgstr "Огненная башня"
+
+msgid "Fog"
+msgstr "Туман"
+
+msgid "Forged bell"
+msgstr "Кованый колокол"
+
+msgid "Fortification work"
+msgstr "Укрепления"
+
+msgid "Frost Mage"
+msgstr "Маг льда"
+
+msgid "Frost lies on the silver road. The villagers have left lanterns to mark a safe passage."
+msgstr "Серебряный тракт покрылся инеем. Крестьяне отметили безопасный путь фонарями."
+
+msgid "Frost tower"
+msgstr "Ледяная башня"
+
+msgid "Game options"
+msgstr "Настройки игры"
+
+msgid "Gate %d"
+msgstr "Ворота %d"
+
+msgid "Gendarme"
+msgstr "Жандарм"
+
+msgid "Give an order • Left-click to select a squad. Right-click to move or attack."
+msgstr "Отдайте приказ • ЛКМ выделяет отряд, ПКМ задаёт движение или атаку."
+
+msgid "Glass Marsh"
+msgstr "Стеклянное болото"
+
+msgid "Goblin Sapper"
+msgstr "Гоблин-подрывник"
+
+msgid "Gold"
+msgstr "Золото"
+
+msgid "Grave Lord"
+msgstr "Владыка могил"
+
+msgid "Grave Pike"
+msgstr "Костяной пикинёр"
+
+msgid "Great siege tower"
+msgstr "Великая башня"
+
+msgid "Greatsword"
+msgstr "Двуручный мечник"
+
+msgid "Grenadier"
+msgstr "Гренадёр"
+
+msgid "Group 1"
+msgstr "Группа 1"
+
+msgid "Group 2"
+msgstr "Группа 2"
+
+msgid "Group 3"
+msgstr "Группа 3"
+
+msgid "Group 4"
+msgstr "Группа 4"
+
+msgid "Group 5"
+msgstr "Группа 5"
+
+msgid "Group 6"
+msgstr "Группа 6"
+
+msgid "Group 7"
+msgstr "Группа 7"
+
+msgid "Group 8"
+msgstr "Группа 8"
+
+msgid "Group 9"
+msgstr "Группа 9"
+
+msgid "Guard Pike"
+msgstr "Гвардейский пикинёр"
+
+msgid "Guide the shepherds over the ridge before the rebel banners reach the gate."
+msgstr "Выведите пастухов за гребень, пока мятежники не добрались до ворот."
+
+msgid "Guild"
+msgstr "Гильдия магов"
+
+msgid "Gunfire"
+msgstr "Выстрелы"
+
+msgid "Halberdier"
+msgstr "Алебардщик"
+
+msgid "Hard"
+msgstr "Высокая"
+
+msgid "Harpy"
+msgstr "Гарпия"
+
+msgid "Heavy bombard"
+msgstr "Бомбарда"
+
+msgid "Hide tips"
+msgstr "Скрыть советы"
+
+msgid "Hill Giant"
+msgstr "Великан"
+
+msgid "Hire"
+msgstr "Нанять"
+
+msgid "Hold fire"
+msgstr "Прекратить огонь"
+
+msgid "Hold ground"
+msgstr "Удерживать позицию"
+
+msgid "Hold the keep"
+msgstr "Удержите крепость"
+
+msgid "Hollow Bank"
+msgstr "Полый берег"
+
+msgid "Hushed Gates"
+msgstr "Тихие ворота"
+
+msgid "Imperial Guard"
+msgstr "Имперский гвардеец"
+
+msgid "Imperial Marshal"
+msgstr "Имперский маршал"
+
+msgid "Infirmary"
+msgstr "Лазарет"
+
+msgid "Infirmary tower"
+msgstr "Лечебная башня"
+
+msgid "Intact"
+msgstr "Целый"
+
+msgid "Interface scale"
+msgstr "Масштаб интерфейса"
+
+msgid "Iron Chapel"
+msgstr "Железная часовня"
+
+msgid "Iron Pass"
+msgstr "Железный перевал"
+
+msgid "Issue order"
+msgstr "Приказ"
+
+msgid "Ivory Redoubt"
+msgstr "Белый редут"
+
+msgid "Judgment"
+msgstr "Возмездие"
+
+msgid "Keep defended"
+msgstr "Крепость удержана"
+
+msgid "Keep lost"
+msgstr "Крепость пала"
+
+msgid "Keep one of the two gates standing"
+msgstr "Сохраните хотя бы одни ворота"
+
+msgid "Keep the gate standing • Select a sapper and use Repair. Target engines from the threat list."
+msgstr "Удержите ворота • Выберите сапёра для ремонта. Осадные машины доступны в списке угроз."
+
+msgid "Key bindings"
+msgstr "Управление"
+
+msgid "Ladder"
+msgstr "Лестница"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Level %d · %s"
+msgstr "Уровень %d · %s"
+
+msgid "Life Mage"
+msgstr "Маг жизни"
+
+msgid "Light tar"
+msgstr "Поджечь смолу"
+
+msgid "Linden Gate"
+msgstr "Липовые ворота"
+
+msgid "Line"
+msgstr "Линия"
+
+msgid "Load checkpoint"
+msgstr "Загрузить сохранение"
+
+msgid "Loose ranks"
+msgstr "Рассыпной строй"
+
+msgid "Lower grate"
+msgstr "Опустить решётку"
+
+msgid "Mages"
+msgstr "Маги"
+
+msgid "Mana"
+msgstr "Мана"
+
+msgid "Mana looms"
+msgstr "Ткацкие станки маны"
+
+msgid "Market"
+msgstr "Рынок"
+
+msgid "Marrow Gate"
+msgstr "Костяные ворота"
+
+msgid "Marshal"
+msgstr "Маршал"
+
+msgid "Medic"
+msgstr "Лекарь"
+
+msgid "Militia"
+msgstr "Ополченец"
+
+msgid "Mine"
+msgstr "Мина"
+
+msgid "Miner"
+msgstr "Минёр"
+
+msgid "Mixed orders"
+msgstr "Разные приказы"
+
+msgid "Mixed selection"
+msgstr "Разные отряды"
+
+msgid "Moat"
+msgstr "Ров"
+
+msgid "Monsters"
+msgstr "Чудовища"
+
+msgid "Moon glass"
+msgstr "Лунное стекло"
+
+msgid "Morning"
+msgstr "Утро"
+
+msgid "Mortar tower"
+msgstr "Мортира"
+
+msgid "Musketeer"
+msgstr "Мушкетёр"
+
+msgid "Necromancer"
+msgstr "Некромант"
+
+msgid "Needle Fort"
+msgstr "Игольный форт"
+
+msgid "Next line"
+msgstr "Далее"
+
+msgid "Next morning"
+msgstr "Следующее утро"
+
+msgid "Next tip"
+msgstr "Следующий совет"
+
+msgid "Night"
+msgstr "Ночь"
+
+msgid "Night raids"
+msgstr "Ночные рейды"
+
+msgid "Night repair %s"
+msgstr "Ночной ремонт %s"
+
+msgid "Night repairs"
+msgstr "Ночной ремонт"
+
+msgid "Night scenario"
+msgstr "Ночной сценарий"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Normal speed"
+msgstr "Обычная скорость"
+
+msgid "Oak Barrier"
+msgstr "Дубовая застава"
+
+msgid "Oathbound"
+msgstr "Клятвенный"
+
+msgid "Officer's sword"
+msgstr "Офицерский меч"
+
+msgid "Ogre ram"
+msgstr "Таран огров"
+
+msgid "Open"
+msgstr "Открыты"
+
+msgid "Open gate"
+msgstr "Открыть ворота"
+
+msgid "Open one gate for the carts and reserve the other for the garrison."
+msgstr "Откройте одни ворота для повозок, а другие оставьте для гарнизона."
+
+msgid "Open profile"
+msgstr "Открыть профиль"
+
+msgid "Open the eastern postern at dawn. The watch is ours again if we can hold until then."
+msgstr "На рассвете откройте восточную калитку. Если выстоим, дозор снова наш."
+
+msgid "Options"
+msgstr "Настройки"
+
+msgid "Orc Raider"
+msgstr "Орк-налётчик"
+
+msgid "Orchard Camp"
+msgstr "Лагерь в саду"
+
+msgid "Our mages will answer that debt when the fighting starts again."
+msgstr "Когда начнётся бой, наши маги вернут этот долг."
+
+msgid "Our scouts counted torches along three ridges. Hold long enough for the families to cross."
+msgstr "Разведчики видели факелы на трёх гребнях. Выиграйте время для переправы семей."
+
+msgid "Our scouts found the camp between the rock faces. Strike before the guns turn."
+msgstr "Между скал нашли лагерь. Ударьте по нему, пока пушки не развернули."
+
+msgid "Pale Bastion"
+msgstr "Бледный бастион"
+
+msgid "Pale Bridge"
+msgstr "Бледный мост"
+
+msgid "Pan down"
+msgstr "Камера вниз"
+
+msgid "Pan left"
+msgstr "Камера влево"
+
+msgid "Pan right"
+msgstr "Камера вправо"
+
+msgid "Pan up"
+msgstr "Камера вверх"
+
+msgid "Pause"
+msgstr "Пауза"
+
+msgid "Pavise"
+msgstr "Павеза"
+
+msgid "Petardier"
+msgstr "Петардист"
+
+msgid "Pikeman"
+msgstr "Пикинёр"
+
+msgid "Pine / charcoal"
+msgstr "Хвойный / угольный"
+
+msgid "Place trap"
+msgstr "Поставить ловушку"
+
+msgid "Polearms"
+msgstr "Древковое оружие"
+
+msgid "Powder"
+msgstr "Порох"
+
+msgid "Powder raider"
+msgstr "Бочечник"
+
+msgid "Prepare the keep • Buy powder and choose a building. Start the assault when ready."
+msgstr "Подготовьте крепость • Купите порох и выберите постройку. Затем начните штурм."
+
+msgid "Profile checkpoint saved."
+msgstr "Профиль сохранён."
+
+msgid "Profile created."
+msgstr "Профиль создан."
+
+msgid "Profile loaded."
+msgstr "Профиль загружен."
+
+msgid "Profile name"
+msgstr "Имя профиля"
+
+msgid "Profile updated."
+msgstr "Профиль обновлён."
+
+msgid "Push"
+msgstr "Сбросить"
+
+msgid "Raid"
+msgstr "Рейд"
+
+msgid "Raid • one wave · %d enemy gold"
+msgstr "Рейд • одна волна · %d золота у врага"
+
+msgid "Rain"
+msgstr "Дождь"
+
+msgid "Raise grate"
+msgstr "Поднять решётку"
+
+msgid "Rally"
+msgstr "Подъём духа"
+
+msgid "Ransom"
+msgstr "Выкуп"
+
+msgid "Ransom %d"
+msgstr "Выкуп (%d)"
+
+msgid "Raven Keep"
+msgstr "Воронья крепость"
+
+msgid "Rebel barons"
+msgstr "Мятежные бароны"
+
+msgid "Recruit"
+msgstr "Новобранец"
+
+msgid "Reed Tower"
+msgstr "Камышовая башня"
+
+msgid "Refugees"
+msgstr "Беженцы"
+
+msgid "Reiter"
+msgstr "Рейтар"
+
+msgid "Relic"
+msgstr "Реликвия"
+
+msgid "Relic equipped · "
+msgstr "Реликвия · "
+
+msgid "Repair"
+msgstr "Ремонт"
+
+msgid "Report bug"
+msgstr "Сохранить отчёт"
+
+msgid "Report saved in user data"
+msgstr "Отчёт сохранён в папке игры"
+
+msgid "Research"
+msgstr "Исследование"
+
+msgid "Reserve powder"
+msgstr "Запас пороха"
+
+msgid "Restart"
+msgstr "Перезапуск"
+
+msgid "Restore Defaults"
+msgstr "По умолчанию"
+
+msgid "Resume"
+msgstr "Продолжить"
+
+msgid "Retreat"
+msgstr "Отход"
+
+msgid "Retry day"
+msgstr "Повторить день"
+
+msgid "Return to battlefield"
+msgstr "На поле боя"
+
+msgid "Ridge Pass"
+msgstr "Горный перевал"
+
+msgid "Risen"
+msgstr "Восставший"
+
+msgid "River of Ash"
+msgstr "Река пепла"
+
+msgid "Rondashier"
+msgstr "Рондашёр"
+
+msgid "Route selected and saved."
+msgstr "Маршрут выбран и сохранён."
+
+msgid "Sable Ford"
+msgstr "Чёрный брод"
+
+msgid "Saboteur"
+msgstr "Подрывник"
+
+msgid "Sapper"
+msgstr "Сапёр"
+
+msgid "Sapper tower"
+msgstr "Башня ловушек"
+
+msgid "Sapphire / ivory"
+msgstr "Сапфир / слоновая кость"
+
+msgid "Save group modifier"
+msgstr "Модификатор записи группы"
+
+msgid "Save report"
+msgstr "Сохранить отчёт"
+
+msgid "Scout Rider"
+msgstr "Конный разведчик"
+
+msgid "Section %d"
+msgstr "Участок %d"
+
+msgid "Select"
+msgstr "Выделить"
+
+msgid "Select a squad"
+msgstr "Выберите отряд"
+
+msgid "Select a squad to see its orders"
+msgstr "Выберите отряд, чтобы увидеть приказы"
+
+msgid "Send word down the wall. Tomorrow we will need every archer who can still draw."
+msgstr "Передайте по стене. Завтра понадобится каждый, кто ещё может натянуть лук."
+
+msgid "Set rally point"
+msgstr "Точка сбора"
+
+msgid "Shield line"
+msgstr "Линия щитов"
+
+msgid "Shooters"
+msgstr "Стрелки"
+
+msgid "Shut"
+msgstr "Закрыты"
+
+msgid "Siege"
+msgstr "Осадные войска"
+
+msgid "Siege camp"
+msgstr "Осадный лагерь"
+
+msgid "Siege tower"
+msgstr "Осадная башня"
+
+msgid "Silver March"
+msgstr "Серебряная дорога"
+
+msgid "Silver Quay"
+msgstr "Серебряный причал"
+
+msgid "Silver coinage"
+msgstr "Серебряная монета"
+
+msgid "Silver spur"
+msgstr "Серебряная шпора"
+
+msgid "Slinger"
+msgstr "Пращник"
+
+msgid "Smithy"
+msgstr "Кузница"
+
+msgid "Something larger than a horse is pulling their battering ram. Put arrows into its escort."
+msgstr "Их таран тянет кто-то крупнее лошади. Лучники, цельтесь в прикрытие."
+
+msgid "Sortie"
+msgstr "Вылазка"
+
+msgid "Sound captions"
+msgstr "Субтитры звуков"
+
+msgid "Spearman"
+msgstr "Копейщик"
+
+msgid "Special"
+msgstr "Специалисты"
+
+msgid "Specialty"
+msgstr "Специализация"
+
+msgid "Spend the night • Repair, ransom prisoners and buy supplies. Next morning saves your progress."
+msgstr "Проведите ночь • Почините стены, получите выкуп и пополните запасы. Утром игра сохранится."
+
+msgid "Spent"
+msgstr "Исчерпан"
+
+msgid "Square"
+msgstr "Каре"
+
+msgid "Stage completed and saved."
+msgstr "Сценарий пройден и сохранён."
+
+msgid "Stakes"
+msgstr "Колья"
+
+msgid "Standard"
+msgstr "Знаменосец"
+
+msgid "Start assault"
+msgstr "Начать штурм"
+
+msgid "Steel vest"
+msgstr "Стальная кираса"
+
+msgid "Storm Hall"
+msgstr "Грозовой зал"
+
+msgid "Story"
+msgstr "Сюжетная"
+
+msgid "Sunken Road"
+msgstr "Затопленный тракт"
+
+msgid "Switch battlefield"
+msgstr "Сменить поле боя"
+
+msgid "Swordmaster"
+msgstr "Мастер меча"
+
+msgid "Swords"
+msgstr "Мечники"
+
+msgid "Swordsman"
+msgstr "Мечник"
+
+msgid "Take the gun position above the quay while their powder boats are still moored."
+msgstr "Захватите позицию над причалом, пока лодки с порохом ещё пришвартованы."
+
+msgid "Tar pit"
+msgstr "Смоляная яма"
+
+msgid "The Bellfoundry"
+msgstr "Колокольная литейная"
+
+msgid "The Empire"
+msgstr "Империя"
+
+msgid "The Hollow Host"
+msgstr "Нежить"
+
+msgid "The Horde"
+msgstr "Орда"
+
+msgid "The Last Ember"
+msgstr "Последняя искра"
+
+msgid "The Salt Road"
+msgstr "Соляной тракт"
+
+msgid "The Wild Host"
+msgstr "Чудовища"
+
+msgid "The Winter Road"
+msgstr "Зимний тракт"
+
+msgid "The baron wears his banner on his armour. Break his line before he reaches the keep."
+msgstr "Барон носит знамя на доспехе. Разбейте его строй, пока он не добрался до крепости."
+
+msgid "The beasts store their food in an old timber camp. A sortie will scatter them."
+msgstr "Чудовища хранят припасы в старом деревянном лагере. Вылазка их рассеет."
+
+msgid "The bell rang before sunrise. When the road opens, decide who we can still help."
+msgstr "Колокол прозвучал до рассвета. Когда путь откроется, решите, кому мы ещё можем помочь."
+
+msgid "The chapel has no roof. Its iron bell still carries to every farm in the valley."
+msgstr "У часовни нет крыши. Её железный колокол слышен на каждой ферме долины."
+
+msgid "The citadel was built to command the valley. Its guns are yours as long as the walls stand."
+msgstr "Цитадель построили, чтобы держать долину. Пока стены стоят, её пушки наши."
+
+msgid "The dragon is here. Keep the guns loaded and give the archers room to spread."
+msgstr "Дракон здесь. Зарядите пушки и дайте лучникам разойтись."
+
+msgid "The drum means the relief column is close. Let the signal carry from the western tower."
+msgstr "Барабан сообщает о подходе подкрепления. Передайте сигнал с западной башни."
+
+msgid "The foresters know paths the enemy horses cannot follow. Let them lead the refugees through."
+msgstr "Лесники знают тропы, где не пройдут вражеские кони. Пусть они выведут беженцев."
+
+msgid "The gate is patched with timber from three sieges. One more night will tell what it is worth."
+msgstr "Ворота починили деревом из трёх осад. Эта ночь покажет, чего оно стоит."
+
+msgid "The last barge will wait at the inner landing. Move the families before the harpies see them."
+msgstr "Последняя баржа ждёт у внутреннего причала. Проведите семьи, пока гарпии их не заметили."
+
+msgid "The last gun crews have run short of powder. Save even one wagon and they can defend the capital."
+msgstr "У последних расчётов закончился порох. Один спасённый обоз ещё поможет оборонить столицу."
+
+msgid "The last powder cart is still inside the yard. Keep the fires away from its wheels."
+msgstr "Последняя телега с порохом всё ещё во дворе. Не дайте огню добраться до колёс."
+
+msgid "The low road is broad enough for their ram. The high road is ours if the gate holds."
+msgstr "Низкая дорога широка для тарана. Верхняя останется нашей, если ворота выдержат."
+
+msgid "The marshal keeps his guard close. Use the rain to close the distance."
+msgstr "Маршал держит охрану рядом. Дождь поможет подойти ближе."
+
+msgid "The millers are hiding below the sluice. Put the gate between them and the riders."
+msgstr "Мельники спрятались под шлюзом. Не дайте всадникам пройти через ворота."
+
+msgid "The mist hides both approaches. Keep a reserve between the two gates."
+msgstr "Туман скрывает оба подхода. Оставьте резерв между воротами."
+
+msgid "The moat has frozen. Trust the stone and keep the fallen out of their reach."
+msgstr "Ров замёрз. Положитесь на камень и не подпускайте врага к павшим."
+
+msgid "The old bell has gone quiet. Find the one who calls the fallen back to their feet."
+msgstr "Старый колокол замолчал. Найдите того, кто поднимает павших."
+
+msgid "The old fort sits between two ways into the capital. Choose whether to relieve the gunners or the wardens."
+msgstr "К столице ведут два пути. Решите, кому помочь — пушкарям или хранителям."
+
+msgid "The quartermaster can put that reward to work along whichever road we choose."
+msgstr "Интендант найдёт применению награде на любом из маршрутов."
+
+msgid "The redoubt guards an abandoned arsenal. We can carry its relics out when the fighting dies."
+msgstr "Редут прикрывает покинутый арсенал. С окончанием боя мы сумеем вынести его реликвии."
+
+msgid "The reeds hide their approach. Give the archers a clear view and listen for the bell."
+msgstr "Камыш скрывает подходы. Покажите лучникам, куда смотреть, и прислушайтесь к колоколу."
+
+msgid "The river carries ash from the farms. Bring the last ferrymen inside the wall."
+msgstr "Река несёт пепел с ферм. Проведите последних паромщиков за стены."
+
+msgid "The salt wagons sit stranded at the ford. Keep the road open and they will supply our next wall."
+msgstr "Соляные обозы застряли у брода. Удержите тракт, и они снабдят нашу следующую крепость."
+
+msgid "The ward stones are warm. Place them where the dead will cross."
+msgstr "Камни рун нагрелись. Поставьте их там, где пройдут мертвецы."
+
+msgid "The wards are failing one by one. Every hour we hold buys another chance to renew them."
+msgstr "Защитные руны гаснут одна за другой. Каждый выигранный час даст время их обновить."
+
+msgid "Then every wagon we save will put powder in the next garrison."
+msgstr "Каждая спасённая повозка принесёт порох следующему гарнизону."
+
+msgid "They will come along both banks when the tide falls. Leave a watch at each crossing."
+msgstr "На отливе они пойдут по обоим берегам. Оставьте дозор у каждой переправы."
+
+msgid "This option is unavailable."
+msgstr "Этот вариант недоступен."
+
+msgid "Tier %d · %s\nHealth %d · Armor %d · Morale %d\nDamage %d · Reach %.0f\nSpeed %.0f · Reload %.1fs\nSquad size %d · Cost %d gold"
+msgstr "Ранг %d · %s\nЗдоровье %d · Броня %d · Дух %d\nУрон %d · Дальность %.0f\nСкорость %.0f · Перезарядка %.1f с\nРазмер отряда %d · Цена %d золота"
+
+msgid "Tight ranks"
+msgstr "Плотный строй"
+
+msgid "Toggle debug"
+msgstr "Режим отладки"
+
+msgid "Torch Vale"
+msgstr "Долина факелов"
+
+msgid "Trebuchet"
+msgstr "Требушет"
+
+msgid "Triple speed"
+msgstr "Тройная скорость"
+
+msgid "Troll"
+msgstr "Тролль"
+
+msgid "Troll Causeway"
+msgstr "Троллья гать"
+
+msgid "Tunneler"
+msgstr "Подкопщик"
+
+msgid "Turtle"
+msgstr "Черепаха"
+
+msgid "Twin Mills"
+msgstr "Две мельницы"
+
+msgid "Two fronts"
+msgstr "Два фронта"
+
+msgid "Unit card"
+msgstr "Карточка бойца"
+
+msgid "Use up to 28 letters, numbers or underscores."
+msgstr "Используйте до 28 латинских букв, цифр или знаков подчёркивания."
+
+msgid "Veteran"
+msgstr "Ветеран"
+
+msgid "Victory"
+msgstr "Победа"
+
+msgid "Violet / silver"
+msgstr "Лиловый / серебряный"
+
+msgid "Volley"
+msgstr "Залп"
+
+msgid "WINNER: team %d"
+msgstr "Победила команда %d"
+
+msgid "Wall walk"
+msgstr "На стену"
+
+msgid "Ward Rune"
+msgstr "Защитная руна"
+
+msgid "Warden"
+msgstr "Хранитель"
+
+msgid "Warehouse"
+msgstr "Пороховой склад"
+
+msgid "Watch Ford"
+msgstr "Дозорный брод"
+
+msgid "Watchtower"
+msgstr "Дозорная башня"
+
+msgid "Waves %d/%d · %d enemy gold available"
+msgstr "Волны %d/%d · %d золота у врага"
+
+msgid "We can keep the harbor open if either gate holds. Fall back before both garrisons are trapped."
+msgstr "Гавань останется нашей, пока стоят хотя бы одни ворота. Не дайте окружить оба гарнизона."
+
+msgid "We have room for one detachment. The bellfounders offer powder. The foresters offer soldiers."
+msgstr "У нас силы только на один отряд. Литейщики предлагают порох, а лесники — солдат."
+
+msgid "Wedge"
+msgstr "Клин"
+
+msgid "White Harbor"
+msgstr "Белая гавань"
+
+msgid "White Mill"
+msgstr "Белая мельница"
+
+msgid "Wight"
+msgstr "Мертвец"
+
+msgid "Wind"
+msgstr "Ветер"
+
+msgid "Winged Hussar"
+msgstr "Крылатый гусар"
+
+msgid "Winter"
+msgstr "Зима"
+
+msgid "Witch Hunter"
+msgstr "Охотник на ведьм"
+
+msgid "Work"
+msgstr "Работает"
+
+msgid "World map"
+msgstr "Карта мира"
+
+msgid "Wyvern"
+msgstr "Виверна"
+
+msgid "Zoom in"
+msgstr "Приблизить"
+
+msgid "Zoom out"
+msgstr "Отдалить"
+
+msgid "adaptive siege"
+msgstr "адаптивная осада"
+
+msgid "endless siege"
+msgstr "бесконечная осада"
+
+msgid "mission.ash_citadel"
+msgstr "Пепельная цитадель"
+
+msgid "mission.bellfoundry"
+msgstr "Колокольная литейная"
+
+msgid "mission.black_rampart"
+msgstr "Чёрный вал"
+
+msgid "mission.bracken_rise"
+msgstr "Папоротниковый холм"
+
+msgid "mission.brass_gate"
+msgstr "Латунные ворота"
+
+msgid "mission.broken_belfry"
+msgstr "Разбитая звонница"
+
+msgid "mission.chalk_port"
+msgstr "Меловой порт"
+
+msgid "mission.cinder_yard"
+msgstr "Угольный двор"
+
+msgid "mission.crown_gate"
+msgstr "Коронные ворота"
+
+msgid "mission.daybreak"
+msgstr "Бастион рассвета"
+
+msgid "mission.drum_keep"
+msgstr "Барабанная крепость"
+
+msgid "mission.glass_marsh"
+msgstr "Стеклянное болото"
+
+msgid "mission.hollow_bank"
+msgstr "Полый берег"
+
+msgid "mission.hushed_gates"
+msgstr "Тихие ворота"
+
+msgid "mission.iron_chapel"
+msgstr "Железная часовня"
+
+msgid "mission.iron_pass"
+msgstr "Железный перевал"
+
+msgid "mission.ivory_redoubt"
+msgstr "Белый редут"
+
+msgid "mission.last_ember"
+msgstr "Последняя искра"
+
+msgid "mission.linden_gate"
+msgstr "Липовые ворота"
+
+msgid "mission.marrow_gate"
+msgstr "Костяные ворота"
+
+msgid "mission.needle_fort"
+msgstr "Игольный форт"
+
+msgid "mission.oak_barrier"
+msgstr "Дубовая застава"
+
+msgid "mission.orchard_camp"
+msgstr "Лагерь в саду"
+
+msgid "mission.pale_bastion"
+msgstr "Бледный бастион"
+
+msgid "mission.pale_bridge"
+msgstr "Бледный мост"
+
+msgid "mission.raven_keep"
+msgstr "Воронья крепость"
+
+msgid "mission.reed_tower"
+msgstr "Камышовая башня"
+
+msgid "mission.ridge_pass"
+msgstr "Горный перевал"
+
+msgid "mission.river_ash"
+msgstr "Река пепла"
+
+msgid "mission.sable_ford"
+msgstr "Чёрный брод"
+
+msgid "mission.salt_road"
+msgstr "Соляной тракт"
+
+msgid "mission.silver_march"
+msgstr "Серебряная дорога"
+
+msgid "mission.silver_quay"
+msgstr "Серебряный причал"
+
+msgid "mission.storm_hall"
+msgstr "Грозовой зал"
+
+msgid "mission.sunken_road"
+msgstr "Затопленный тракт"
+
+msgid "mission.torch_vale"
+msgstr "Долина факелов"
+
+msgid "mission.troll_causeway"
+msgstr "Троллья гать"
+
+msgid "mission.twin_mills"
+msgstr "Две мельницы"
+
+msgid "mission.watch_ford"
+msgstr "Дозорный брод"
+
+msgid "mission.white_harbor"
+msgstr "Белая гавань"
+
+msgid "mission.white_mill"
+msgstr "Белая мельница"
+
+msgid "mission.winter_road"
+msgstr "Зимний тракт"
+
+msgid "open field"
+msgstr "открытое поле"
+
+msgid "scripted siege"
+msgstr "постановочная осада"
+
+msgid "siege campaign"
+msgstr "кампания осад"
+
+msgid "unit.archer"
+msgstr "Лучник"
+
+msgid "unit.arquebusier"
+msgstr "Аркебузир"
+
+msgid "unit.baron_general"
+msgstr "Полководец баронов"
+
+msgid "unit.billman"
+msgstr "Биллист"
+
+msgid "unit.bone_guard"
+msgstr "Костяной страж"
+
+msgid "unit.captain"
+msgstr "Капитан"
+
+msgid "unit.crossbowman"
+msgstr "Арбалетчик"
+
+msgid "unit.curse_mage"
+msgstr "Маг проклятий"
+
+msgid "unit.dragon"
+msgstr "Дракон"
+
+msgid "unit.dragoon"
+msgstr "Драгун"
+
+msgid "unit.drummer"
+msgstr "Барабанщик"
+
+msgid "unit.fire_mage"
+msgstr "Маг огня"
+
+msgid "unit.frost_mage"
+msgstr "Маг льда"
+
+msgid "unit.gendarme"
+msgstr "Жандарм"
+
+msgid "unit.goblin_sapper"
+msgstr "Гоблин-подрывник"
+
+msgid "unit.grave_lord"
+msgstr "Владыка могил"
+
+msgid "unit.grave_pike"
+msgstr "Костяной пикинёр"
+
+msgid "unit.greatsword"
+msgstr "Двуручный мечник"
+
+msgid "unit.grenadier"
+msgstr "Гренадёр"
+
+msgid "unit.guard_pike"
+msgstr "Гвардейский пикинёр"
+
+msgid "unit.halberdier"
+msgstr "Алебардщик"
+
+msgid "unit.harpy"
+msgstr "Гарпия"
+
+msgid "unit.hill_giant"
+msgstr "Великан"
+
+msgid "unit.imperial_guard"
+msgstr "Имперский гвардеец"
+
+msgid "unit.imperial_marshal"
+msgstr "Имперский маршал"
+
+msgid "unit.life_mage"
+msgstr "Маг жизни"
+
+msgid "unit.marshal"
+msgstr "Маршал"
+
+msgid "unit.medic"
+msgstr "Лекарь"
+
+msgid "unit.militia"
+msgstr "Ополченец"
+
+msgid "unit.musketeer"
+msgstr "Мушкетёр"
+
+msgid "unit.necromancer"
+msgstr "Некромант"
+
+msgid "unit.orc_raider"
+msgstr "Орк-налётчик"
+
+msgid "unit.pavise"
+msgstr "Павеза"
+
+msgid "unit.pikeman"
+msgstr "Пикинёр"
+
+msgid "unit.refugees"
+msgstr "Беженцы"
+
+msgid "unit.reiter"
+msgstr "Рейтар"
+
+msgid "unit.risen"
+msgstr "Восставший"
+
+msgid "unit.rondashier"
+msgstr "Рондашёр"
+
+msgid "unit.saboteur"
+msgstr "Подрывник"
+
+msgid "unit.sapper"
+msgstr "Сапёр"
+
+msgid "unit.scout_rider"
+msgstr "Конный разведчик"
+
+msgid "unit.slinger"
+msgstr "Пращник"
+
+msgid "unit.spearman"
+msgstr "Копейщик"
+
+msgid "unit.standard"
+msgstr "Знаменосец"
+
+msgid "unit.swordmaster"
+msgstr "Мастер меча"
+
+msgid "unit.swordsman"
+msgstr "Мечник"
+
+msgid "unit.troll"
+msgstr "Тролль"
+
+msgid "unit.tunneler"
+msgstr "Подкопщик"
+
+msgid "unit.warden"
+msgstr "Хранитель"
+
+msgid "unit.wight"
+msgstr "Мертвец"
+
+msgid "unit.winged_hussar"
+msgstr "Крылатый гусар"
+
+msgid "unit.witch_hunter"
+msgstr "Охотник на ведьм"
+
+msgid "unit.wyvern"
+msgstr "Виверна"

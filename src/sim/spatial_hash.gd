@@ -65,8 +65,7 @@ func query_radius(center: Vector2, radius: float, out: Array[SimUnit]) -> void:
 	for cy in range(min_cell.y, max_cell.y + 1):
 		for cx in range(min_cell.x, max_cell.x + 1):
 			var bucket: Array = _cells.get(Vector2i(cx, cy), _EMPTY)
-			for unit: SimUnit in bucket:
-				out.append(unit)
+			out.append_array(bucket)
 
 
 func _bucket(cell: Vector2i) -> Array:

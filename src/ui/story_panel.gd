@@ -2,6 +2,8 @@ class_name StoryPanel
 extends PanelContainer
 
 signal requested(action: String, argument: String)
+signal endless_requested
+signal options_requested
 
 const PORTRAITS: Dictionary[String, Texture2D] = {
 	"captain": preload("res://assets/art/portraits/captain.png"),
@@ -32,9 +34,12 @@ func _ready() -> void:
 	style.bg_color = Color("18212b")
 	style.set_content_margin_all(30.0)
 	add_theme_stylebox_override("panel", style)
+	var scroll := ScrollContainer.new()
+	add_child(scroll)
 	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 14)
-	add_child(body)
+	scroll.add_child(body)
 	_title.add_theme_font_size_override("font_size", 37)
 	body.add_child(_title)
 	_header(body)
@@ -57,7 +62,7 @@ func _header(body: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	body.add_child(row)
 	for act in range(1, 6):
-		_button(row, "Act %d" % act, _choose_act.bind(act))
+		_button(row, tr("Act %d") % act, _choose_act.bind(act))
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(space)
@@ -65,6 +70,8 @@ func _header(body: VBoxContainer) -> void:
 	_profile_name.custom_minimum_size.x = 240
 	row.add_child(_profile_name)
 	_button(row, "Open profile", func() -> void: requested.emit("profile", _profile_name.text))
+	_button(row, "Endless siege", endless_requested.emit)
+	_button(row, "Options", options_requested.emit)
 	_button(row, "Return to battlefield", func() -> void: requested.emit("close", ""))
 
 
@@ -125,9 +132,9 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 			_selected = options[0]
 			_act = DataConvert.to_int(catalog.nodes[_selected]["act"])
 			_scene_index = 0
-	_notice.text = message
+	_notice.text = tr(message)
 	if profile.completed.has(catalog.finale):
-		_notice.text = "Campaign completed. " + message
+		_notice.text = tr("Campaign completed. ") + tr(message)
 	_board()
 	_show_scene()
 	_options()
@@ -166,9 +173,9 @@ func _show_scene() -> void:
 	_scene_index = clampi(_scene_index, 0, script.size() - 1)
 	var scene: Dictionary = script[_scene_index]
 	var speaker := str(scene["speaker"])
-	_mission.text = str(entry["name"])
-	_speaker.text = speaker.capitalize()
-	_line.text = str(scene["line"])
+	_mission.text = UiText.mission(_selected, str(entry["name"]))
+	_speaker.text = UiText.unit(StringName(speaker))
+	_line.text = tr(str(scene["line"]))
 	_portrait.texture = PORTRAITS[speaker]
 	var available := _selected in _profile.unlocked(_catalog)
 	var active := _active()
@@ -193,13 +200,13 @@ func _options() -> void:
 			_option(_catalog.relics[id], "relic")
 	if not _profile.equipped.is_empty():
 		var gear := Label.new()
-		gear.text = "Relic equipped · " + str(_catalog.relics[_profile.equipped]["name"])
+		gear.text = tr("Relic equipped · ") + tr(str(_catalog.relics[_profile.equipped]["name"]))
 		_upgrades.add_child(gear)
 
 
 func _option(item: Dictionary, kind: String) -> void:
 	var id := str(item["id"])
-	var label := "%s · %s" % [kind.capitalize(), item["name"]]
+	var label := "%s · %s" % [tr(kind.capitalize()), tr(str(item["name"]))]
 	_button(_upgrades, label, func() -> void: requested.emit(kind, id))
 
 
@@ -237,7 +244,7 @@ class RouteBoard:
 			)
 			_points[id] = point
 			var pin := Button.new()
-			pin.text = str(entry["name"])
+			pin.text = UiText.mission(id, str(entry["name"]))
 			pin.custom_minimum_size = Vector2(140, 45)
 			pin.size = pin.custom_minimum_size
 			pin.position = point - pin.size * 0.5

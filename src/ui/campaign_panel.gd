@@ -42,14 +42,14 @@ func _ready() -> void:
 	var colors := _row(_management)
 	colors.add_child(_banner)
 	for palette in Heraldry.NAMES.size():
-		_banner.add_item(Heraldry.NAMES[palette])
+		_banner.add_item(tr(Heraldry.NAMES[palette]))
 	_banner.item_selected.connect(func(index: int) -> void: requested.emit("banner", str(index)))
 	var equipment := _row(_management)
 	equipment.add_child(_gear)
 	for item in range(1, HeroProgress.GEAR_NAMES.size()):
 		_item(
 			_gear,
-			"%s · %dg" % [HeroProgress.GEAR_NAMES[item], HeroProgress.GEAR_COST[item]],
+			"%s · %dg" % [tr(HeroProgress.GEAR_NAMES[item]), HeroProgress.GEAR_COST[item]],
 			str(item)
 		)
 	var equip := Button.new()
@@ -86,19 +86,19 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		var price := def.cost_gold
 		if def.has_tag(&"mage") and not state.buildings.has("guild"):
 			price += 70
-		_item(_units, "%s · %dg" % [String(id).capitalize(), price], String(id))
+		_item(_units, "%s · %dg" % [UiText.unit(id), price], String(id))
 	_select(_units, selected_unit)
 	var selected_building := _selected(_buildings)
 	_buildings.clear()
 	for building: String in CampaignState.BUILDINGS:
 		if not state.buildings.has(building):
 			var cost: int = CampaignState.BUILDINGS[building]
-			_item(_buildings, "%s · %dg" % [building.capitalize(), cost], building)
+			_item(_buildings, "%s · %dg" % [tr(building.capitalize()), cost], building)
 	_select(_buildings, selected_building)
 	var selected_squad := _selected(_roster)
 	_roster.clear()
 	for row: Dictionary in state.roster:
-		var kind := str(row["kind"]).capitalize()
+		var kind := UiText.unit(StringName(str(row["kind"])))
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
 			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
@@ -117,26 +117,26 @@ func bind(db: GameDB, state: CampaignState) -> void:
 
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:
 	var phase_name: String = PHASE.keys()[state.phase]
-	_header.text = "Day %d/%d · %s" % [state.day, state.duration, phase_name.capitalize()]
+	_header.text = tr("Day %d/%d · %s") % [state.day, state.duration, tr(phase_name.capitalize())]
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
 	var mana := world.supplies.mana if fighting else state.mana
 	_stocks.text = (
-		"%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads"
+		tr("%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads")
 		% [state.gold, powder, mana, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
-		_preview.text = world.commander.preview()
+		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
-			_preview.text += "\n" + world.front.description()
-	_notice.text = notice if not notice.is_empty() else state.summary
+			_preview.text += "\n" + UiText.front_label(world.front)
+	_notice.text = tr(notice if not notice.is_empty() else state.summary)
 	_management.visible = state.can_manage()
 	_load.visible = state.story_id.is_empty()
 	_morning.visible = state.phase == PHASE.MORNING
 	_advance.visible = state.can_manage()
 	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
-	_ransom.text = "Ransom %d" % state.prisoners
+	_ransom.text = tr("Ransom %d") % state.prisoners
 	_retry.visible = state.phase == PHASE.DEFEAT
 	if state.phase == PHASE.MORNING:
 		_advance.text = "Start assault"

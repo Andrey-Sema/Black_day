@@ -37,6 +37,10 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://data/i18n/ru.po")
+
 [input]
 
 select={

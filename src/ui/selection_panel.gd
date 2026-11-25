@@ -27,6 +27,8 @@ const TEAM_ICON: String = "◆"
 
 var _summary: Label
 var _hero: Button
+var _card: Button
+var _detail := AcceptDialog.new()
 var _buttons: Dictionary[StringName, Button] = {}
 
 
@@ -43,7 +45,16 @@ func _ready() -> void:
 	_summary = Label.new()
 	_summary.text = "Select a squad"
 	_summary.add_theme_font_size_override("font_size", 19)
-	content.add_child(_summary)
+	var header := HBoxContainer.new()
+	content.add_child(header)
+	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_summary)
+	_card = Button.new()
+	_card.text = "Unit card"
+	_card.visible = false
+	_card.pressed.connect(_detail.popup_centered.bind(Vector2i(470, 360)))
+	header.add_child(_card)
+	add_child(_detail)
 	_add_row(content, FORMATION_ACTIONS)
 	_add_row(content, COMBAT_ACTIONS)
 	_add_row(content, ORDER_ACTIONS)
@@ -72,7 +83,7 @@ func _add_row(content: VBoxContainer, actions: Array[StringName]) -> void:
 func refresh_shortcuts() -> void:
 	for action: StringName in _buttons:
 		var key := InputConfig.shortcut(action)
-		_buttons[action].text = "%s [%s]" % [InputConfig.ACTIONS[action], key]
+		_buttons[action].text = "%s [%s]" % [tr(InputConfig.ACTIONS[action]), key]
 
 
 func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) -> void:
@@ -84,9 +95,12 @@ func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) 
 	_hero.visible = squads.size() == 1 and squads[0].def.has_tag(&"hero")
 	if _hero.visible:
 		var hero := squads[0]
-		_hero.text = "Level %d · %s" % [hero.hero_level, HeroCommand.ability(hero.def)]
+		_hero.text = tr("Level %d · %s") % [hero.hero_level, tr(HeroCommand.ability(hero.def))]
 		_hero.disabled = hero.routed or hero.support_ready > tick
 	_summary.text = _describe(squads)
+	_card.visible = has_selection
+	if has_selection:
+		_card_for(squads[0].def)
 	for action: StringName in _buttons:
 		var button := _buttons[action]
 		button.disabled = not has_selection and action != &"set_rally_point"
@@ -98,6 +112,33 @@ func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) 
 			button.disabled = not shooters
 		if button.toggle_mode:
 			button.set_pressed_no_signal(_active(action, squads, orders))
+
+
+func _card_for(def: UnitDef) -> void:
+	_detail.title = UiText.unit(def.id)
+	var format := tr(
+		(
+			"Tier %d · %s\nHealth %d · Armor %d · Morale %d\nDamage %d · Reach %.0f\n"
+			+ "Speed %.0f · Reload %.1fs\nSquad size %d · Cost %d gold"
+		)
+	)
+	var reload_time := float(def.attack_interval_ticks) / SimWorld.TICK_RATE
+	_detail.dialog_text = (
+		format
+		% [
+			def.tier,
+			tr(String(def.branch).capitalize()),
+			def.max_hp,
+			def.armor,
+			def.morale,
+			def.damage,
+			def.attack_range,
+			def.speed,
+			reload_time,
+			def.squad_size,
+			def.cost_gold
+		]
+	)
 
 
 func _describe(squads: Array[SimSquad]) -> String:
@@ -120,7 +161,7 @@ func _describe(squads: Array[SimSquad]) -> String:
 		queued += squad.order_queue.size()
 		for member in squad.members:
 			hp += member.hp
-	var title := String(first.def.id).capitalize() if same_type else "Mixed selection"
+	var title := UiText.unit(first.def.id) if same_type else "Mixed selection"
 	var mode: String = SimSquad.Mode.keys()[first.mode]
 	if first.order != SimSquad.Order.NONE:
 		mode = SimSquad.Order.keys()[first.order]

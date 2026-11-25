@@ -231,5 +231,11 @@ static func _label(
 	canvas: Node2D, point: Vector2, message: String, color: Color, size: int
 ) -> void:
 	canvas.draw_string(
-		ThemeDB.fallback_font, point, message, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size, color
+		ThemeDB.fallback_font,
+		point,
+		UiText.t(message),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1.0,
+		size,
+		color
 	)

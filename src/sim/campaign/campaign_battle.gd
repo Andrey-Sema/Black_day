@@ -7,7 +7,10 @@ const RANSOM_LIMIT: int = 12
 static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	var raid := state.phase == CampaignState.Phase.RAID
 	var replay := BattleSetup.commander_replay(
-		state.seed_value + state.day * 137 + int(raid) * 71, state.difficulty, state.oaths, raid
+		state.seed_value + state.day * 137 + int(raid) * 71,
+		clampi(state.difficulty + state.challenge, 0, 2),
+		state.oaths,
+		raid
 	)
 	replay.setup["left"] = {}
 	replay.setup["campaign"] = {
@@ -21,7 +24,10 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_id.is_empty():
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
-		settings["pressure"] = mission["budget"]
+		settings["pressure"] = (
+			DataConvert.to_int(mission["budget"]) * (100 + state.challenge * 22) / 100
+		)
+		settings["mission"] = state.story_id
 		settings["deadline"] = mission["seconds"]
 		settings["palette"] = mission["palette"]
 		if mission.has("faction"):

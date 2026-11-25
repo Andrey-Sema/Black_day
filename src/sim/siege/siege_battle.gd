@@ -25,6 +25,9 @@ var powder_hp: int
 var powder_heat: int = 0
 var warning_log: PackedStringArray = []
 
+var engine_revision: int = 0
+var _next_engine_id: int = 1
+var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
 
 
@@ -40,13 +43,29 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 
 
 func add_machine(kind: StringName, section: int, position: Vector2) -> SiegeMachine:
-	var machine := SiegeMachine.new(machines.size() + 1, catalog.machines[kind], section, position)
+	var machine := SiegeMachine.new(_next_engine_id, catalog.machines[kind], section, position)
 	machines.append(machine)
+	_machines_by_id[machine.id] = machine
+	_next_engine_id += 1
+	engine_revision += 1
 	return machine
 
 
 func get_machine(id: int) -> SiegeMachine:
-	return machines[id - 1] if id > 0 and id <= machines.size() else null
+	return _machines_by_id.get(id)
+
+
+func prune_spent_engines() -> void:
+	var cutoff := maxi(0, machines.size() - 12)
+	var kept: Array[SiegeMachine] = []
+	for index in machines.size():
+		var machine := machines[index]
+		if index < cutoff and not machine.active():
+			_machines_by_id.erase(machine.id)
+			engine_revision += 1
+		else:
+			kept.append(machine)
+	machines = kept
 
 
 func message(text: String) -> void:
@@ -315,7 +334,7 @@ func _check_outcome(world: SimWorld) -> void:
 	if defenders == 0:
 		_finish(world, 1)
 	elif (
-		world.tick >= assault_end
+		(world.tick >= assault_end and (world.commander == null or not world.commander.endless))
 		or (
 			attackers == 0
 			and active_engine_count() == 0

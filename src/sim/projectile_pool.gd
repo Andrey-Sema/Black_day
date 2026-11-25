@@ -22,15 +22,28 @@ func acquire() -> SimProjectile:
 
 ## Keeps projectiles for which [param keep] returns true; recycles the rest (order kept).
 func retain(keep: Callable) -> void:
-	var still_active: Array[SimProjectile] = []
+	var write := 0
 	for projectile in active:
 		if keep.call(projectile):
-			still_active.append(projectile)
+			active[write] = projectile
+			write += 1
 		else:
 			projectile.reset()
 			_free.append(projectile)
-	active = still_active
+	active.resize(write)
 
 
 func free_count() -> int:
 	return _free.size()
+
+
+func expire(tick: int) -> void:
+	var write := 0
+	for shot in active:
+		if shot.arrive_tick > tick:
+			active[write] = shot
+			write += 1
+		else:
+			shot.reset()
+			_free.append(shot)
+	active.resize(write)

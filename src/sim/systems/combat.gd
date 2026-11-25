@@ -122,8 +122,7 @@ static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
 			projectile.arrive_tick = world.tick
 		elif projectile.arrive_tick == world.tick:
 			_impact(world, projectile, query)
-	var now := world.tick
-	world.projectiles.retain(func(p: SimProjectile) -> bool: return p.arrive_tick > now)
+	world.projectiles.expire(world.tick)
 
 
 static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> bool:
