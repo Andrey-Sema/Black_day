@@ -1,0 +1,34 @@
+class_name LandscapeLayer
+extends Node2D
+## The field, walls, towers, traps and siege engines. They change only when the simulation
+## ticks (20 times a second) but were redrawn every frame, about 0.4 ms each at hundreds of
+## frames a second. This layer redraws on a new tick, a new battle or palette, and in an open
+## field (whose sky follows the camera) when the view moves.
+
+## How many times the layer has been drawn (for tests and profiling).
+var redraws: int = 0
+var _world: SimWorld
+var _tick: int = -1
+var _palette := Vector2i(-1, -1)
+var _camera := Rect2()
+
+
+func _ready() -> void:
+	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
+
+
+func render(world: SimWorld, camera: Rect2, palette: Vector2i) -> void:
+	var moved := world.siege == null and camera != _camera
+	if world == _world and world.tick == _tick and palette == _palette and not moved:
+		return
+	_world = world
+	_tick = world.tick
+	_palette = palette
+	_camera = camera
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _world != null:
+		redraws += 1
+		BattleLandscape.paint_scene(self, _camera, _world, _palette)

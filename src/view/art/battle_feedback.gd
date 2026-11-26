@@ -11,9 +11,9 @@ const COMBAT := preload("res://assets/audio/combat.wav")
 const BREATH_FLAMES: int = 9
 const VOICES: int = 10
 
-## Where SoldierArt drew each soldier this frame: selection rings and health bars follow it
-## (climbing over the wall, smoothed in a crowd).
-var drawn: Dictionary[int, Vector2] = {}
+## Draws the soldiers; selection rings and health bars follow where it drew them (climbing
+## over the wall, smoothed in a crowd).
+var soldiers: SoldierArt
 var subtitle: String = ""
 var _subtitle_until: float = 0.0
 var _audible: bool = true
@@ -208,7 +208,9 @@ func _draw() -> void:
 				time,
 				unit.id
 			)
-	BattlePainter.markers(self, _world, _selection, _alpha, drawn)
+	BattlePainter.markers(
+		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}
+	)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:
 		SiegeView.projectiles(self, _world.siege, time)

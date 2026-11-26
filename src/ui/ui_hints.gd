@@ -71,7 +71,7 @@ const BUILDINGS: Dictionary[String, String] = {
 	"warehouse": "Warehouse: stores more gunpowder and adds some every day.",
 	"guild": "Mages' guild: more mana, mana every day, and mages hire without the fee.",
 	"infirmary": "Infirmary: the wounded return a day sooner.",
-	"barracks": "Barracks: room for more squads.",
+	"barracks": "Barracks: room for more squads. Can be built several times, each one dearer.",
 }
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",

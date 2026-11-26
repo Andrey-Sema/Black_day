@@ -128,6 +128,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.start_powder": Vector2(0, 10000),
 	"economy.start_mana": Vector2(0, 10000),
 	"economy.squad_cap": Vector2(1, 100),
+	"economy.max_barracks": Vector2(1, 10),
+	"economy.barracks_price_step": Vector2(0, 10000),
 	"economy.barracks_squads": Vector2(0, 100),
 	"economy.base_powder": Vector2(0, 10000),
 	"economy.warehouse_powder": Vector2(0, 10000),
@@ -376,6 +378,10 @@ class Economy:
 	var start_mana: int
 	var squad_cap: int
 	var barracks_squads: int
+	## Barracks a campaign may build; each adds barracks_squads and the next one costs
+	## barracks_price_step more.
+	var max_barracks: int
+	var barracks_price_step: int
 	var base_powder: int
 	var warehouse_powder: int
 	var base_mana: int

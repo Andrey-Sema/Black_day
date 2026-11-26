@@ -113,7 +113,25 @@ func can_manage() -> bool:
 
 
 func squad_cap() -> int:
-	return economy.squad_cap + (economy.barracks_squads if buildings.has("barracks") else 0)
+	return economy.squad_cap + economy.barracks_squads * building_count("barracks")
+
+
+## How many of [param kind] stand in the keep. Barracks may be built several times (the
+## save stores their number); other buildings once (stored as true).
+func building_count(kind: String) -> int:
+	if not buildings.has(kind):
+		return 0
+	var value: Variant = buildings[kind]
+	return DataConvert.to_int(value) if value is int or value is float else 1
+
+
+## Most of [param kind] the keep can hold.
+func building_limit(kind: String) -> int:
+	return economy.max_barracks if kind == "barracks" else 1
+
+
+func can_build(kind: String) -> bool:
+	return kind in BUILDINGS and building_count(kind) < building_limit(kind)
 
 
 func powder_cap() -> int:
@@ -131,7 +149,10 @@ func hire_price(def: UnitDef) -> int:
 
 
 func building_price(kind: String) -> int:
-	return economy.building_cost.get(kind, 0)
+	var base: int = economy.building_cost.get(kind, 0)
+	if kind == "barracks":
+		return base + economy.barracks_price_step * building_count(kind)
+	return base
 
 
 func fit_count() -> int:
@@ -181,13 +202,13 @@ func dismiss(id: int) -> bool:
 
 
 func build(db: GameDB, kind: String) -> String:
-	if not can_manage() or kind not in BUILDINGS or buildings.has(kind):
+	if not can_manage() or not can_build(kind):
 		return "This building is unavailable."
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	pay("build", cost)
-	buildings[kind] = true
+	buildings[kind] = building_count(kind) + 1 if kind == "barracks" else true
 	if kind == "warehouse":
 		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
 	return ""
