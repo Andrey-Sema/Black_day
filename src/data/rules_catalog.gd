@@ -106,6 +106,16 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.endless_unit_cap": Vector2(10, 2000),
 	"director.smoke_radius": Vector2(1, 1000),
 	"director.engine_cost": Vector2(1, 5000),
+	"director.day_budget_step": Vector2(0, 10000),
+	"director.challenge_budget_percent": Vector2(10, 500),
+	"director.challenge_deadline_percent": Vector2(50, 300),
+	"director.challenge_waves": Vector2(1, 6),
+	"director.extra_squads": Vector2(0, 40),
+	"director.challenge_extra_squads": Vector2(0, 40),
+	"director.max_pressure": Vector2(800, 30000),
+	"director.extra_squad_spacing": Vector2(10, 200),
+	"director.extra_ladders": Vector2(0, 10),
+	"director.challenge_extra_ladders": Vector2(0, 10),
 	"economy.days": Vector2(1, 3),
 	"economy.gold_limit": Vector2(1, 100000),
 	"economy.start_gold": Vector2(0, 100000),
@@ -298,6 +308,30 @@ class Director:
 	var endless_unit_cap: int
 	var smoke_radius: float
 	var engine_cost: Dictionary[String, int] = {}
+	## Standalone campaign: extra enemy gold per day after the first.
+	var day_budget_step: int
+	## Story campaign, per challenge (story, standard, hard): share of the mission budget,
+	## share of the mission's assault length and number of waves.
+	var challenge_budget_percent: Array[int] = []
+	var challenge_deadline_percent: Array[int] = []
+	var challenge_waves: Array[int] = []
+	## Ceiling of a story mission's enemy gold after the challenge share is applied.
+	var max_pressure: int
+	## Squads a wave may add from its leftover gold (per difficulty for sandbox and the
+	## standalone campaign, per challenge for story missions), so the budget sets the size
+	## of an assault instead of being left unspent.
+	var extra_squads: Array[int] = []
+	var challenge_extra_squads: Array[int] = []
+	## Distance between rows of extra squads behind the wave (px).
+	var extra_squad_spacing: float
+	## Ladders a wave adds beside its main engine, on the main section and its neighbours,
+	## so one burnt ram does not stop a whole assault (same per-difficulty/per-challenge split).
+	var extra_ladders: Array[int] = []
+	var challenge_extra_ladders: Array[int] = []
+
+	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
+	func by_challenge(values: Array[int], challenge: int) -> int:
+		return values[clampi(challenge + 1, 0, values.size() - 1)]
 
 
 ## Campaign resources, prices and daily flow.

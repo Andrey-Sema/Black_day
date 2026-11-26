@@ -21,6 +21,11 @@ var smoke_until: int = 0
 var feint_squad: int = -1
 var feint_until: int = 0
 var main_section: int = 0
+## Squads each wave may add from leftover gold (rules.director.extra_squads by difficulty,
+## story missions override it per challenge through the campaign settings).
+var extra_squads: int = 0
+## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
+var extra_ladders: int = 0
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -30,6 +35,8 @@ func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_rai
 	raid = is_raid
 	budget = rules.raid_budget if raid else _per_difficulty(rules.budget)
 	wave_count = 1 if raid else _per_difficulty(rules.waves)
+	extra_squads = 0 if raid else _per_difficulty(rules.extra_squads)
+	extra_ladders = 0 if raid else _per_difficulty(rules.extra_ladders)
 
 
 func _per_difficulty(values: Array[int]) -> int:
@@ -75,6 +82,7 @@ func _send_wave(world: SimWorld) -> void:
 	if raid:
 		engine = &"petardier" if main.gate else &"miner"
 	_engine(world, engine, main_section, limit, 175.0)
+	_ladders(world, main_section, limit)
 	_squad(world, front, main_section, limit, 135.0)
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
 	if difficulty >= Difficulty.VETERAN and not raid:
@@ -89,6 +97,7 @@ func _send_wave(world: SimWorld) -> void:
 	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
 	_squad(world, reserve, main_section, limit, 360.0)
 	_squad(world, &"militia", main_section, limit, 405.0)
+	_reinforce(world, [front, reserve, &"swordsman"], main_section, limit, 450.0)
 	waves += 1
 	next_wave = world.tick + rules.wave_interval_ticks
 	if raid:
@@ -155,6 +164,26 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 	)
 	squad.assault_lane = lane
 	return squad
+
+
+## Spends what is left of the wave's gold on up to [member extra_squads] more squads,
+## cycling through [param kinds], in rows behind the wave.
+func _reinforce(
+	world: SimWorld, kinds: Array[StringName], lane: int, limit: int, distance: float
+) -> void:
+	for i in extra_squads:
+		var kind := kinds[i % kinds.size()]
+		if _squad(world, kind, lane, limit, distance + i * rules.extra_squad_spacing) == null:
+			return
+
+
+## Raises up to [member extra_ladders] ladders: the main section first, then its neighbours.
+func _ladders(world: SimWorld, lane: int, limit: int) -> void:
+	var sections := world.siege.fortress.segments.size()
+	for i in extra_ladders:
+		var side := 1 if i % 2 == 0 else -1
+		var section := clampi(lane + side * ((i + 1) / 2), 0, sections - 1)
+		_engine(world, &"ladder", section, limit, 160.0 + i * 12.0)
 
 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
@@ -306,10 +335,17 @@ func _faction_wave(world: SimWorld) -> void:
 		engine = &"ladder"
 	if front.objective != "sortie":
 		_engine(world, engine, main_section, limit, 180.0)
+		_ladders(world, main_section, limit)
 	_squad(world, StringName(str(doctrine[role])), main_section, limit, 146.0)
 	_squad(world, StringName(str(doctrine["special"])), main_section, limit, 230.0)
 	_squad(world, StringName(str(doctrine["flank"])), weakest(world, main_section), limit, 245.0)
 	_squad(world, StringName(str(doctrine["line"])), main_section, limit, 310.0)
+	var kinds: Array[StringName] = [
+		StringName(str(doctrine["line"])),
+		StringName(str(doctrine[role])),
+		StringName(str(doctrine["special"]))
+	]
+	_reinforce(world, kinds, main_section, limit, 370.0)
 	waves += 1
 	next_wave = world.tick + rules.wave_interval_ticks
 	announce(

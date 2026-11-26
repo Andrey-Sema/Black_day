@@ -2,6 +2,8 @@ extends TestCase
 
 const PHASE := CampaignState.Phase
 
+const STORY_CHALLENGE: int = -1
+
 var db: GameDB
 
 
@@ -87,7 +89,11 @@ func test_a_fallen_named_squad_stays_out_of_the_next_encounter() -> void:
 	assert_true(next.next_id >= state.next_id)
 
 
+## Plays [param state] to the end with the scripted garrison. Content checks run at the Story
+## challenge: the bot has no micro, so it is only expected to beat the gentlest setting
+## (Standard and Hard are measured by tools/difficulty_survey.gd, see docs/BALANCE.md).
 func _finish(state: CampaignState) -> bool:
+	state.challenge = STORY_CHALLENGE
 	while state.phase != PHASE.VICTORY:
 		_prepare(state)
 		if not CampaignBattle.begin(state, false) or not _resolve(state):
