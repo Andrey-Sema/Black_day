@@ -53,7 +53,15 @@ func make_db(rows: String) -> GameDB:
 	assert_empty(result.errors, "inline data errors:")
 	var db := GameDB.new()
 	db.units = result.defs
+	db.rules = load_rules()
 	return db
+
+
+## The real data/rules.json (gameplay characteristics outside the unit table).
+func load_rules() -> RulesCatalog:
+	var rules := RulesCatalog.load_default(SimWorld.TICK_RATE)
+	assert_empty(rules.errors, "rules errors:")
+	return rules
 
 
 ## Loads the real game data once per test file.
@@ -62,4 +70,5 @@ func load_db() -> GameDB:
 	assert_empty(result.errors, "data errors:")
 	var db := GameDB.new()
 	db.units = result.defs
+	db.rules = load_rules()
 	return db

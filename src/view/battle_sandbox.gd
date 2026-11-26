@@ -3,7 +3,6 @@ extends Node2D
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
-const DRAW_LINE_DISTANCE: float = 20.0  ## viewport pixels
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const GROUP_ACTIONS: Array[StringName] = [
 	&"group_1",
@@ -43,9 +42,7 @@ var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
 var _feedback := BattleFeedback.new()
-var _order_dragging: bool = false
-var _order_start_viewport: Vector2
-var _order_start: Vector2
+var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
 var _screenshot_path: String = ""
@@ -167,7 +164,7 @@ func _open_scenario() -> void:
 		_camera.zoom = Vector2(0.6, 0.6)
 		_camera.center_on(_camera.field.get_center())
 	dragging = false
-	_order_dragging = false
+	_gesture.cancel()
 	_scheduled_count = 0
 	_scheduled_tick = 0
 	_review.reset()
@@ -215,7 +212,7 @@ func _process(delta: float) -> void:
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
 	var squads := FormationPlan.collect(world, ids)
-	_hud.panel.update_selection(squads, _orders, world.tick)
+	_hud.panel.update_selection(squads, _orders, world.tick, world.db.rules.heroes)
 	if _pending_hero:
 		_pending_hero = false
 		if squads.size() == 1:
@@ -276,9 +273,17 @@ func _draw() -> void:
 	if world.commander != null and world.tick < world.commander.smoke_until:
 		var point := _to_screen(world.commander.smoke)
 		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
-		draw_circle(Vector2.ZERO, AssaultDirector.SMOKE_RADIUS, Color(0.66, 0.67, 0.65, 0.36))
+		draw_circle(Vector2.ZERO, world.commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
 		draw_set_transform(Vector2.ZERO)
-	_draw_order_preview()
+	_gesture.draw_preview(
+		self,
+		world,
+		selection,
+		_orders,
+		get_local_mouse_position(),
+		get_viewport().get_mouse_position(),
+		Input.is_action_pressed(&"add_to_selection")
+	)
 	if dragging:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
@@ -372,7 +377,7 @@ func _input_action(event: InputEvent) -> StringName:
 		return InputConfig.action_pressed(event)
 	if dragging and event.is_action_released(&"select"):
 		return &"select"
-	if _order_dragging and event.is_action_released(&"order"):
+	if _gesture.active and event.is_action_released(&"order"):
 		return &"order"
 	return &""
 
@@ -457,52 +462,15 @@ func _handle_selection(
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
-	var point := _to_world(projected)
 	if pressed:
-		_order_dragging = true
-		_order_start = point
-		_order_start_viewport = viewport_point
+		_gesture.press(_to_world(projected), viewport_point)
 		return
-	if not _order_dragging:
-		return
-	_order_dragging = false
-	var ids := selection.ids()
-	if (
-		_orders.armed_action == &""
-		and not ids.is_empty()
-		and _order_start_viewport.distance_to(viewport_point) >= DRAW_LINE_DISTANCE
-	):
-		_submit(FormLineCommand.create(world.tick + 1, ids, _order_start, point, queued))
-		return
-	if (
-		world.siege != null
-		and not world.attacker_controlled
-		and _orders.armed_action == &""
-		and not ids.is_empty()
-	):
-		var siege_order := _siege_pointer_order(projected, ids)
-		if siege_order != null:
-			_submit(siege_order)
-			return
-	var enemy := Selection.unit_at(
-		world.units,
-		projected,
-		BATTLE_PROJECTION,
-		ticker.get_alpha(),
-		0 if world.attacker_controlled else 1
+	var alpha := ticker.get_alpha()
+	var command := _gesture.release(
+		world, selection, _orders, projected, viewport_point, queued, alpha
 	)
-	var target_id := enemy.squad_id if enemy != null else -1
-	_submit(_orders.click(world, ids, point, target_id, queued))
-
-
-func _siege_pointer_order(point: Vector2, ids: PackedInt32Array) -> SiegeCommand:
-	var device := SiegeView.pick_machine(world.siege, point)
-	if device >= 0:
-		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, device, ids)
-	var section := SiegeView.pick_wall(world.siege, point)
-	if section >= 0:
-		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.MOUNT, section, ids)
-	return null
+	if command != null:
+		_submit(command)
 
 
 func _submit(command: SimCommand) -> void:
@@ -514,40 +482,6 @@ func _submit(command: SimCommand) -> void:
 			_scheduled_count = 0
 			_scheduled_tick = command.tick
 		_scheduled_count += 1
-
-
-func _draw_order_preview() -> void:
-	var rally := _to_screen(_orders.rally)
-	var rally_color := Color("90b8e4")
-	draw_line(rally, rally + Vector2(0, -24), rally_color, 2.0)
-	draw_colored_polygon(
-		PackedVector2Array(
-			[rally + Vector2(0, -24), rally + Vector2(12, -21), rally + Vector2(0, -17)]
-		),
-		rally_color
-	)
-	if not _order_dragging or _orders.armed_action != &"":
-		return
-	if _order_start_viewport.distance_to(get_viewport().get_mouse_position()) < DRAW_LINE_DISTANCE:
-		return
-	var endpoint := _to_world(get_local_mouse_position())
-	var ids := selection.ids()
-	if ids.is_empty():
-		return
-	var plan := FormationPlan.drawn_line(
-		world, ids, _order_start, endpoint, Input.is_action_pressed(&"add_to_selection")
-	)
-	var tint := Color(0.95, 0.86, 0.46, 0.9)
-	draw_line(_to_screen(_order_start), _to_screen(endpoint), tint, 2.0)
-	for placement in plan:
-		var lateral := (
-			Vector2(-placement.facing.y, placement.facing.x) * placement.squad.width() * 0.5
-		)
-		var pos := _to_screen(placement.point)
-		draw_line(
-			_to_screen(placement.point - lateral), _to_screen(placement.point + lateral), tint, 4.0
-		)
-		draw_line(pos, _to_screen(placement.point + placement.facing * 28.0), tint, 3.0)
 
 
 func _focus_selection() -> void:

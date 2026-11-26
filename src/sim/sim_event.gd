@@ -13,6 +13,7 @@ enum Type {
 	BRACED,  ## charge broken on set pikes, attacker took counter damage
 	DIED,
 	IMPACT,
+	BREATH,  ## a dragon's fire line from [member from] to [member to]
 }
 
 var type: Type

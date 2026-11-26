@@ -24,6 +24,7 @@ var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
 var warning_log: PackedStringArray = []
+var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
 var _next_engine_id: int = 1
@@ -68,10 +69,14 @@ func prune_spent_engines() -> void:
 	machines = kept
 
 
-func message(text: String) -> void:
-	warning_log.append(text)
+## Records a notice for the player. [param template] is an English msgid with "%" slots and
+## [param args] its values; the UI translates both (see UiText.notice), logs keep English.
+func message(template: String, args: Array = []) -> void:
+	warning_log.append(template % args if not args.is_empty() else template)
+	notices.append([template, args])
 	if warning_log.size() > RECENT_EVENTS:
 		warning_log.remove_at(0)
+		notices.remove_at(0)
 
 
 func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
@@ -79,7 +84,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 	section.damage(amount)
 	if not already_broken and section.hp == 0:
 		section.captured = false
-		message("Breach at section %d" % (section.index + 1))
+		message("Breach at section %d", [section.index + 1])
 		for squad in world.squads:
 			if squad.wall_section == section.index:
 				dismount(world, squad, squad.team)
@@ -316,7 +321,7 @@ func _capture(world: SimWorld) -> void:
 			continue
 		if section.captured != red:
 			section.captured = red
-			message("Section %d %s" % [section.index + 1, "captured" if red else "retaken"])
+			message("Section %d %s", [section.index + 1, "captured" if red else "retaken"])
 
 
 func _check_outcome(world: SimWorld) -> void:

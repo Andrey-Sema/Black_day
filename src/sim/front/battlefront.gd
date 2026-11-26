@@ -1,10 +1,17 @@
 class_name Battlefront
 extends RefCounted
-## Optional campaign rules. Every parameter comes from the replay setup.
+## Optional campaign rules. Every parameter comes from the replay setup; numbers come from
+## the "front", "weather" and "traits" sections of data/rules.json.
 
-const TUNNEL_TICKS: int = 6 * SimWorld.TICK_RATE
-const RAISE_LIMIT: int = 10
-const EVAC_REQUIRED: int = 5
+## Difficult ground, in world px: a ford across the river, a mountain pass and a harbour.
+## These describe the map layout, not balance, so they stay with the code that draws them.
+const FORD_X: float = 1300.0
+const FORD_HALF_WIDTH: float = 83.0
+const FORD_BANK: float = 80.0
+const PASS_X: float = 1120.0
+const PASS_HALF_WIDTH: float = 180.0
+const PORT_X: float = 1150.0
+const PORT_DEPTH_SHARE: float = 0.73
 
 var faction: Dictionary
 var weather: String
@@ -18,10 +25,16 @@ var camp_id: int = -1
 var evacuated: int = 0
 var raised: int = 0
 var evac_started: bool = false
+var faction_id: String
+var front_rules: RulesCatalog.Front
+var weather_rules: RulesCatalog.Weather
 
 
-func _init(catalog: FactionCatalog, rules: Dictionary, raid: bool) -> void:
-	faction = catalog.factions[str(rules["faction"])]
+func _init(db: GameDB, rules: Dictionary, raid: bool) -> void:
+	faction_id = str(rules["faction"])
+	faction = db.factions.factions[faction_id]
+	front_rules = db.rules.front
+	weather_rules = db.rules.weather
 	weather = "night" if raid else str(rules["weather"])
 	terrain = str(rules["terrain"])
 	objective = "hold" if raid else str(rules["objective"])
@@ -38,7 +51,7 @@ func install(world: SimWorld) -> void:
 		var gate := wall.segments[wall.gate_index]
 		gate.leaves_open = true
 		camp_id = siege.add_machine(&"field_camp", gate.index, wall.face(gate, 1, 118.0)).id
-	siege.message(description())
+	siege.message("%s · %s · %s", description_parts())
 
 
 func update(world: SimWorld) -> void:
@@ -78,8 +91,12 @@ func _evacuation(world: SimWorld) -> void:
 			evacuated += 1
 
 
+func raise_limit(world: SimWorld) -> int:
+	return front_rules.raise_limit + FactionDoctrine.raise_bonus(world)
+
+
 func _raise(world: SimWorld) -> void:
-	if raised >= RAISE_LIMIT or world.corpses.is_empty():
+	if raised >= raise_limit(world) or world.corpses.is_empty():
 		return
 	var eligible := world.squads.duplicate()
 	for caster: SimSquad in eligible:
@@ -89,19 +106,25 @@ func _raise(world: SimWorld) -> void:
 			var body := world.corpses[i]
 			if (
 				body.def.has_tag(&"raised")
-				or caster.anchor.distance_squared_to(body.pos) > 170.0 ** 2
+				or caster.anchor.distance_squared_to(body.pos) > front_rules.raise_range ** 2
 			):
 				continue
 			if world.siege.fortress.blocks_line(caster.anchor, body.pos, 0.0):
 				continue
-			world.corpses.remove_at(i)
-			world.spawn_squad(&"risen", caster.team, body.pos, caster.facing)
-			raised += 1
-			caster.support_ready = world.tick + 5 * SimWorld.TICK_RATE
+			raise_corpse(world, caster, i)
+			caster.support_ready = world.tick + front_rules.raise_cooldown_ticks
 			world.siege.message("The dead are rising")
 			break
-		if raised >= RAISE_LIMIT:
+		if raised >= raise_limit(world):
 			return
+
+
+## Turns corpse [param index] into a risen squad of [param caster]'s team.
+func raise_corpse(world: SimWorld, caster: SimSquad, index: int) -> void:
+	var body := world.corpses[index]
+	world.corpses.remove_at(index)
+	world.spawn_squad(&"risen", caster.team, body.pos, caster.facing)
+	raised += 1
 
 
 func tunnel(world: SimWorld, squad: SimSquad) -> bool:
@@ -114,8 +137,8 @@ func tunnel(world: SimWorld, squad: SimSquad) -> bool:
 		SquadAI.move_for_siege(world, squad, hole, 22.0)
 		return true
 	if squad.tunnel_ready == 0:
-		squad.tunnel_ready = world.tick + TUNNEL_TICKS
-		world.siege.message("Tunnel detected at section %d" % (lane.index + 1))
+		squad.tunnel_ready = world.tick + front_rules.tunnel_ticks
+		world.siege.message("Tunnel detected at section %d", [lane.index + 1])
 	if world.tick >= squad.tunnel_ready:
 		squad.tunnel_open = true
 	return not squad.tunnel_open
@@ -124,7 +147,7 @@ func tunnel(world: SimWorld, squad: SimSquad) -> bool:
 func objective_met(world: SimWorld) -> bool:
 	match objective:
 		"evacuate":
-			return evacuated >= EVAC_REQUIRED
+			return evacuated >= front_rules.evacuate_required
 		"sortie":
 			var camp := world.siege.get_machine(camp_id)
 			return camp != null and not camp.active()
@@ -139,33 +162,43 @@ func objective_met(world: SimWorld) -> bool:
 	return true
 
 
-func description() -> String:
+## English faction name, weather and goal (the UI translates each part).
+func description_parts() -> Array:
 	var goals := {
 		"hold": "Hold the keep",
-		"evacuate": "Evacuate 5 refugees",
+		"evacuate": "Evacuate %d refugees" % front_rules.evacuate_required,
 		"sortie": "Destroy the siege camp",
 		"gates": "Keep one of the two gates standing",
 		"boss": "Defeat the enemy commander",
 	}
-	return "%s · %s · %s" % [faction["name"], weather.capitalize(), goals.get(objective, "Hold")]
+	return [str(faction["name"]), weather.capitalize(), goals.get(objective, "Hold the keep")]
+
+
+func description() -> String:
+	return " · ".join(PackedStringArray(description_parts()))
 
 
 func speed(point: Vector2, width: float) -> float:
-	if terrain == "ford" and absf(point.x - 1300.0) < 83 and absf(point.y - width * 0.5) > 80:
-		return 0.60
-	if terrain == "pass" and point.x > 1120.0 and absf(point.y - width * 0.5) > 180:
-		return 0.75
-	if terrain == "port" and point.x > 1150.0 and point.y > width * 0.73:
-		return 0.64
+	var middle := width * 0.5
+	if (
+		terrain == "ford"
+		and absf(point.x - FORD_X) < FORD_HALF_WIDTH
+		and absf(point.y - middle) > FORD_BANK
+	):
+		return weather_rules.ford_speed
+	if terrain == "pass" and point.x > PASS_X and absf(point.y - middle) > PASS_HALF_WIDTH:
+		return weather_rules.pass_speed
+	if terrain == "port" and point.x > PORT_X and point.y > width * PORT_DEPTH_SHARE:
+		return weather_rules.port_speed
 	return 1.0
 
 
 func firearm_ready(world: SimWorld) -> bool:
-	return weather != "rain" or world.rng.randf() >= 0.30
+	return weather != "rain" or world.rng.randf() >= weather_rules.rain_misfire_chance
 
 
 func visibility() -> float:
-	return 0.71 if weather in ["fog", "night"] else 1.0
+	return weather_rules.low_visibility if weather in ["fog", "night"] else 1.0
 
 
 func checksum() -> int:

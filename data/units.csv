@@ -58,5 +58,5 @@ troll,monsters,3,melee,227,4,50,16,25,blunt,0.2,35,1.51,390,none,0,0,0,0,1,1,265
 harpy,monsters,2,melee,73,0,73,11,13,blade,0.05,23,1.1,370,none,0,0,0,0,2,1,185,52,flyer|fast|enemy_only,
 wyvern,monsters,4,melee,208,3,77,14,28,pierce,0.24,37,1.72,440,none,0,0,0,0,1,1,300,80,flyer|fear|enemy_only,
 hill_giant,monsters,4,melee,330,3,34,19,40,blunt,0.32,55,1.95,410,none,0,0,0,0,1,1,365,92,armored|fear|enemy_only,
-dragon,monsters,5,ranged,490,7,46,18,38,fire,0.44,385,3.54,450,bolt,430,23,20,0,1,1,700,100,flyer|fear|boss|magic_fire|ranged|enemy_only,
+dragon,monsters,5,ranged,490,7,46,18,38,fire,0.44,385,3.54,450,bolt,430,23,20,0,1,1,700,100,flyer|fear|boss|breath|magic_fire|ranged|enemy_only,
 refugees,special,1,melee,62,0,38,10,1,blunt,0,20,2.4,200,none,0,0,0,0,4,2,0,35,civilian|enemy_only,

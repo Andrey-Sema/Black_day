@@ -1,17 +1,13 @@
 class_name CampaignState
 extends RefCounted
+## The campaign between battles: roster, resources, buildings and the day cycle.
+## Prices, limits and daily flow come from the "economy" section of data/rules.json
+## ([member economy] is set by [method start] and by CampaignCodec when loading a save).
 
 enum Phase { MORNING, ASSAULT, NIGHT, RAID, VICTORY, DEFEAT }
 
-const DAYS: int = 3
-const GOLD_LIMIT: int = 1250
-const START_GOLD: int = 675
-const BASE_CAP: int = 12
-const BASE_POWDER: int = 160
-const WAREHOUSE_POWDER: int = 390
-const BASE_MANA: int = 80
-const GUILD_MANA: int = 200
-const UPKEEP: int = 15
+## Longest campaign a save may describe (story scenes last 1..MAX_DAYS days).
+const MAX_DAYS: int = 3
 const MAX_SEED: int = 2147483647
 const START_ARMY: Array[StringName] = [
 	&"pikeman",
@@ -27,14 +23,8 @@ const START_ARMY: Array[StringName] = [
 	&"medic",
 	&"standard"
 ]
-const BUILDINGS: Dictionary[String, int] = {
-	"market": 220,
-	"smithy": 245,
-	"warehouse": 185,
-	"guild": 260,
-	"infirmary": 180,
-	"barracks": 255,
-}
+## Buildings in display order. Their prices are economy.building_cost.
+const BUILDINGS: Array[String] = ["market", "smithy", "warehouse", "guild", "infirmary", "barracks"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -42,11 +32,11 @@ var oaths: int = 0
 var day: int = 1
 var challenge: int = 0
 var story_id: String = ""
-var duration: int = DAYS
+var duration: int = 3
 var phase: Phase = Phase.MORNING
-var gold: int = START_GOLD
-var powder: int = 235
-var mana: int = 40
+var gold: int = 0
+var powder: int = 0
+var mana: int = 0
 var heraldry: int = 0
 var prisoners: int = 0
 var next_id: int = 1
@@ -55,10 +45,19 @@ var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
 var summary: String = ""
+var economy: RulesCatalog.Economy
+
+
+func _init(p_economy: RulesCatalog.Economy) -> void:
+	economy = p_economy
+	duration = economy.days
+	gold = economy.start_gold
+	powder = economy.start_powder
+	mana = economy.start_mana
 
 
 static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> CampaignState:
-	var state := CampaignState.new()
+	var state := CampaignState.new(db.rules.economy)
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -75,15 +74,25 @@ func can_manage() -> bool:
 
 
 func squad_cap() -> int:
-	return BASE_CAP + (3 if buildings.has("barracks") else 0)
+	return economy.squad_cap + (economy.barracks_squads if buildings.has("barracks") else 0)
 
 
 func powder_cap() -> int:
-	return WAREHOUSE_POWDER if buildings.has("warehouse") else BASE_POWDER
+	return economy.warehouse_powder if buildings.has("warehouse") else economy.base_powder
 
 
 func mana_cap() -> int:
-	return GUILD_MANA if buildings.has("guild") else BASE_MANA
+	return economy.guild_mana if buildings.has("guild") else economy.base_mana
+
+
+## Hiring price of [param def]; mages cost extra without a guild.
+func hire_price(def: UnitDef) -> int:
+	var fee := economy.guildless_mage_fee
+	return def.cost_gold + (fee if def.has_tag(&"mage") and not buildings.has("guild") else 0)
+
+
+func building_price(kind: String) -> int:
+	return economy.building_cost.get(kind, 0)
 
 
 func fit_count() -> int:
@@ -101,9 +110,7 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
-	var price := def.cost_gold
-	if def.has_tag(&"mage") and not buildings.has("guild"):
-		price += 70
+	var price := hire_price(def)
 	if gold < price:
 		return "This squad costs %d gold." % price
 	gold -= price
@@ -135,9 +142,9 @@ func dismiss(id: int) -> bool:
 
 
 func build(db: GameDB, kind: String) -> String:
-	if not can_manage() or not BUILDINGS.has(kind) or buildings.has(kind):
+	if not can_manage() or kind not in BUILDINGS or buildings.has(kind):
 		return "This building is unavailable."
-	var cost: int = BUILDINGS[kind]
+	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	gold -= cost
@@ -150,25 +157,31 @@ func build(db: GameDB, kind: String) -> String:
 func stock(resource: String) -> String:
 	if not can_manage() or resource not in ["powder", "mana"]:
 		return "Buy supplies in the morning or at night."
-	var market := buildings.has("market")
 	var is_powder := resource == "powder"
-	var price := (42 if market else 56) if is_powder else (46 if market else 62)
+	var price := stock_price(resource)
 	if gold < price:
 		return "This shipment costs %d gold." % price
 	if is_powder and powder < powder_cap():
-		powder = mini(powder_cap(), powder + 65)
+		powder = mini(powder_cap(), powder + economy.powder_shipment)
 	elif not is_powder and mana < mana_cap():
-		mana = mini(mana_cap(), mana + 45)
+		mana = mini(mana_cap(), mana + economy.mana_shipment)
 	else:
 		return "Storage is full."
 	gold -= price
 	return ""
 
 
+func stock_price(resource: String) -> int:
+	var market := buildings.has("market")
+	if resource == "powder":
+		return economy.market_powder_price if market else economy.powder_price
+	return economy.market_mana_price if market else economy.mana_price
+
+
 func ransom() -> int:
 	if phase != Phase.NIGHT:
 		return 0
-	var reward := mini(GOLD_LIMIT - gold, prisoners * 12)
+	var reward := mini(economy.gold_limit - gold, prisoners * economy.ransom_per_prisoner)
 	gold += reward
 	prisoners = 0
 	return reward
@@ -184,14 +197,14 @@ func advance() -> bool:
 	phase = Phase.MORNING
 	raided = false
 	recover_day()
-	var income := 275 + (80 if buildings.has("market") else 0)
-	gold = mini(GOLD_LIMIT, gold + income)
-	gold -= roster.size() * UPKEEP
+	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
+	gold = mini(economy.gold_limit, gold + income)
+	gold -= roster.size() * economy.upkeep
 	if buildings.has("warehouse"):
-		powder = mini(powder_cap(), powder + 85)
+		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
 	if buildings.has("guild"):
-		mana = mini(mana_cap(), mana + 45)
-	summary = "Income %d gold · upkeep %d gold" % [income, roster.size() * UPKEEP]
+		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
+	summary = "Income %d gold · upkeep %d gold" % [income, roster.size() * economy.upkeep]
 	return true
 
 

@@ -1,10 +1,6 @@
 class_name Arcana
 extends RefCounted
-
-const WARD_RANGE: float = 132.0
-const HEAL_RANGE: float = 145.0
-const HEAL_INTERVAL: int = SimWorld.TICK_RATE * 3
-const CURSE_TIME: int = SimWorld.TICK_RATE * 6
+## Spells, wards and grenades. Numbers come from the "magic" section of data/rules.json.
 
 
 static func warded(world: SimWorld, unit: SimUnit) -> bool:
@@ -23,7 +19,7 @@ static func warded(world: SimWorld, unit: SimUnit) -> bool:
 			squad.team == unit.team
 			and squad.def.has_tag(&"hunter")
 			and not squad.routed
-			and squad.anchor.distance_squared_to(unit.pos) <= WARD_RANGE ** 2
+			and squad.anchor.distance_squared_to(unit.pos) <= world.db.rules.magic.ward_range ** 2
 		):
 			return true
 	return false
@@ -33,7 +29,7 @@ static func damage(world: SimWorld, shot: SimProjectile, victim: SimUnit, value:
 	if not shot.shooter_def.has_tag(&"mage"):
 		return value
 	if warded(world, victim):
-		return maxi(1, roundi(value * 0.45))
+		return maxi(1, roundi(value * world.db.rules.magic.ward_damage_factor))
 	return value
 
 
@@ -43,17 +39,20 @@ static func impact(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> voi
 		_splash(world, shot, victim)
 	if victim == null or not victim.is_alive() or not def.has_tag(&"mage") or warded(world, victim):
 		return
+	var rules := world.db.rules.magic
 	if def.has_tag(&"magic_frost"):
-		SiegeHazards.slow(world, victim, 0.55, SimWorld.TICK_RATE * 3)
+		SiegeHazards.slow(world, victim, rules.frost_slow, rules.frost_ticks)
 	if def.has_tag(&"magic_curse") and not victim.def.has_tag(&"undead"):
-		victim.cursed_until = world.tick + CURSE_TIME
+		victim.cursed_until = world.tick + rules.curse_ticks
 		var squad := world.get_squad(victim.squad_id)
-		squad.shock = mini(55, squad.shock + 18)
+		if squad != null:
+			squad.shock = mini(rules.curse_shock_cap, squad.shock + rules.curse_shock)
 
 
 static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> void:
+	var rules := world.db.rules.magic
 	var grenade := shot.shooter_def.has_tag(&"grenade")
-	var radius := 46.0 if grenade else 37.0
+	var radius := rules.grenade_splash_radius if grenade else rules.fire_splash_radius
 	var nearby: Array[SimUnit] = []
 	world.grid.query_radius(shot.target, radius, nearby)
 	for other in nearby:
@@ -66,7 +65,9 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 			and world.siege.fortress.blocks_line(shot.target, other.pos, other.z)
 		):
 			continue
-		var amount := 16 if grenade else (5 if warded(world, other) else 11)
+		var amount := rules.grenade_splash_damage
+		if not grenade:
+			amount = rules.fire_splash_warded if warded(world, other) else rules.fire_splash_damage
 		Combat.apply_damage(world, other, amount, shot.target)
 	if grenade:
 		var impact_event := SimEvent.new()
@@ -79,6 +80,7 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 static func heal(world: SimWorld, squad: SimSquad) -> void:
 	if not squad.def.has_tag(&"magic_heal") or squad.routed or squad.support_ready > world.tick:
 		return
+	var rules := world.db.rules.magic
 	var target: SimUnit
 	for unit in world.units:
 		if (
@@ -90,18 +92,18 @@ static func heal(world: SimWorld, squad: SimSquad) -> void:
 			continue
 		if (
 			unit.z != squad.members[0].z
-			or unit.pos.distance_squared_to(squad.anchor) > HEAL_RANGE ** 2
+			or unit.pos.distance_squared_to(squad.anchor) > rules.heal_range ** 2
 		):
 			continue
 		if target == null or unit.hp * target.def.max_hp < target.hp * unit.def.max_hp:
 			target = unit
-	if target == null or not spend(world, squad.team, 3):
+	if target == null or not spend(world, squad.team, rules.heal_mana):
 		return
-	target.hp = mini(target.def.max_hp, target.hp + 23)
+	target.hp = mini(target.def.max_hp, target.hp + rules.heal_amount)
 	target.cursed_until = 0
 	if target.hp * 2 >= target.def.max_hp:
 		target.withdrawing = false
-	squad.support_ready = world.tick + HEAL_INTERVAL
+	squad.support_ready = world.tick + rules.heal_interval_ticks
 
 
 static func spend(world: SimWorld, team: int, amount: int) -> bool:

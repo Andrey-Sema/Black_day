@@ -1,8 +1,6 @@
 class_name HeroCommand
 extends SimCommand
-
-const REACH: float = 148.0
-const GUARD_TICKS: int = SimWorld.TICK_RATE * 6
+## Active hero ability. Reach, cooldowns and power come from the "heroes" section of rules.json.
 
 var squad_id: int
 
@@ -32,8 +30,10 @@ func apply(world: SimWorld) -> void:
 		return
 	var hero := world.get_squad(squad_id)
 	var caster := hero.members[0]
-	var rate := 12 if hero.hero_gear == 3 else 18
-	hero.support_ready = world.tick + rate * SimWorld.TICK_RATE
+	var rules := world.db.rules.heroes
+	var sealed := hero.hero_gear == HeroProgress.Gear.SEAL
+	var cooldown := rules.seal_cooldown_ticks if sealed else rules.ability_cooldown_ticks
+	hero.support_ready = world.tick + cooldown
 	if hero.def.has_tag(&"hero_smite"):
 		_smite(world, caster, hero.hero_level)
 	else:
@@ -42,30 +42,34 @@ func apply(world: SimWorld) -> void:
 
 
 static func _support(world: SimWorld, hero: SimSquad) -> void:
+	var rules := world.db.rules.heroes
 	for allied in world.squads:
 		if allied.team != hero.team or allied.wall_section != hero.wall_section:
 			continue
-		if allied.anchor.distance_squared_to(hero.anchor) > REACH ** 2:
+		if allied.anchor.distance_squared_to(hero.anchor) > rules.reach ** 2:
 			continue
 		if hero.def.has_tag(&"hero_guard"):
-			allied.guard_until = world.tick + GUARD_TICKS + hero.hero_level * 10
+			allied.guard_until = (
+				world.tick + rules.guard_ticks + hero.hero_level * rules.guard_per_level_ticks
+			)
 		else:
 			allied.shock = 0
-			allied.rally_until = world.tick + GUARD_TICKS
+			allied.rally_until = world.tick + rules.guard_ticks
 
 
 static func _smite(world: SimWorld, caster: SimUnit, level: int) -> void:
+	var rules := world.db.rules.heroes
+	var amount := rules.smite_damage + level * rules.smite_per_level
+	var warded_amount := roundi(amount * rules.smite_warded_share)
 	for enemy in world.units:
 		if enemy.team == caster.team or enemy.z != caster.z:
 			continue
-		if enemy.pos.distance_squared_to(caster.pos) > REACH ** 2:
+		if enemy.pos.distance_squared_to(caster.pos) > rules.reach ** 2:
 			continue
 		if not Combat.melee_possible(world, caster, enemy):
 			continue
-		var amount := 24 + level * 4
-		Combat.apply_damage(
-			world, enemy, amount / 2 if Arcana.warded(world, enemy) else amount, caster.pos
-		)
+		var dealt := warded_amount if Arcana.warded(world, enemy) else amount
+		Combat.apply_damage(world, enemy, dealt, caster.pos)
 
 
 static func ability(def: UnitDef) -> String:

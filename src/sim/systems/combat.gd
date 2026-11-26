@@ -85,17 +85,19 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
 	var distance := shooter.pos.distance_to(aim)
+	var rules := world.db.rules.combat
 	var share := clampf(distance / shooter.def.attack_range, MIN_SPREAD_SHARE, 1.2)
-	var error := shooter.def.spread * share * sqrt(world.rng.randf())
+	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
+	var error := spread * share * sqrt(world.rng.randf())
 	if world.commander != null and world.commander.obscures(world, target.pos):
-		error += 36.0
+		error += rules.smoke_spread
 	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
 	if (
 		world.front != null
 		and world.front.weather == "wind"
 		and shooter.def.projectile == UnitDef.Projectile.ARROW
 	):
-		aim.y += minf(48.0, distance * 0.13)
+		aim.y += minf(rules.wind_drift_max, distance * rules.wind_drift_share)
 	aim = world.clamp_to_field(aim)
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
 	var projectile := world.projectiles.acquire()
@@ -168,7 +170,7 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		return
 	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
 	if world.morale != null and victim.def.has_tag(&"shield"):
-		damage = maxi(1, roundi(damage * 0.72))
+		damage = maxi(1, roundi(damage * world.db.rules.combat.shield_projectile_factor))
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
@@ -188,9 +190,9 @@ static func apply_damage(
 		damage = maxi(1, damage - world.supplies.armor)
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.guard_until > world.tick:
-		damage = maxi(1, roundi(damage * 0.70))
-	if squad != null and squad.hero_gear == 1:
-		damage = maxi(1, damage - 4)
+		damage = maxi(1, roundi(damage * world.db.rules.combat.guard_damage_factor))
+	if squad != null and squad.hero_gear == HeroProgress.Gear.VEST:
+		damage = maxi(1, damage - world.db.rules.heroes.vest_armor)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return

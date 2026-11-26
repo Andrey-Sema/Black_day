@@ -27,8 +27,10 @@ static func move_towards(
 	if distance <= stop_distance:
 		return true
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
-	if world.front != null and not unit.def.has_tag(&"flyer"):
-		slow *= world.front.speed(unit.pos, world.bounds.size.y)
+	if world.front != null:
+		if not unit.def.has_tag(&"flyer"):
+			slow *= world.front.speed(unit.pos, world.bounds.size.y)
+		slow *= FactionDoctrine.speed_factor(world, unit)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop_distance)
 	var wanted := world.clamp_to_field(unit.pos + offset / distance * travel)

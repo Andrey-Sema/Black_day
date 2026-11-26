@@ -16,12 +16,12 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, 2, &""), "")
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
-	for day in range(1, CampaignState.DAYS + 1):
+	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
 		assert_true(CampaignBattle.begin(state, false))
 		if not _defend(state):
 			return
-		if day < CampaignState.DAYS:
+		if day < state.economy.days:
 			assert_true(CampaignBattle.raid_due(state))
 			assert_true(CampaignBattle.begin(state, true))
 			if not _defend(state):
@@ -29,7 +29,7 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		state.ransom()
 		assert_true(state.advance())
 		assert_true(state.roster.size() <= 15)
-		assert_true(state.gold <= CampaignState.GOLD_LIMIT)
+		assert_true(state.gold <= state.economy.gold_limit)
 		assert_true(state.powder <= state.powder_cap())
 		assert_eq(CampaignFile.save(state, SAVE_TEST), OK)
 		var loaded := CampaignFile.load_checkpoint(db, SAVE_TEST)
@@ -58,8 +58,8 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	state.phase = PHASE.NIGHT
 	state.gold = 0
 	assert_true(state.advance())
-	assert_eq(state.gold, 355 - 13 * CampaignState.UPKEEP)
-	state.gold = CampaignState.GOLD_LIMIT
+	assert_eq(state.gold, 355 - 13 * state.economy.upkeep)
+	state.gold = state.economy.gold_limit
 	for i in 10:
 		state.stock("powder")
 		state.stock("mana")

@@ -86,7 +86,9 @@ func refresh_shortcuts() -> void:
 		_buttons[action].text = "%s [%s]" % [tr(InputConfig.ACTIONS[action]), key]
 
 
-func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) -> void:
+func update_selection(
+	squads: Array[SimSquad], orders: BattleOrders, tick: int, heroes: RulesCatalog.Heroes
+) -> void:
 	var has_selection := not squads.is_empty()
 	var can_wedge := has_selection and FormationPlan.can_wedge(squads)
 	var shooters := false
@@ -96,6 +98,8 @@ func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) 
 	if _hero.visible:
 		var hero := squads[0]
 		_hero.text = tr("Level %d · %s") % [hero.hero_level, tr(HeroCommand.ability(hero.def))]
+		for perk in Leadership.perks(heroes, hero.hero_level):
+			_hero.text += " · " + tr(perk)
 		_hero.disabled = hero.routed or hero.support_ready > tick
 	_summary.text = _describe(squads)
 	_card.visible = has_selection

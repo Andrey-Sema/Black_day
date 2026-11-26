@@ -39,7 +39,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:
-	world.supplies = BattleSupplies.new(configuration)
+	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
 	var roster: Array = configuration["roster"]
@@ -68,9 +68,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		world.db.factions != null
 		and world.db.factions.mission_valid(configuration, world.siege.catalog)
 	):
-		world.front = Battlefront.new(world.db.factions, configuration, world.commander.raid)
+		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
 		world.front.install(world)
-	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
+	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	if not world.commander.raid:
 		if configuration.has("pressure"):
 			world.commander.budget = clampi(
@@ -141,10 +141,12 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	state.mana = world.supplies.mana
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
-	var loot := mini(135, world.supplies.kills * 5)
+	var economy := state.economy
+	var loot := mini(economy.loot_cap, world.supplies.kills * economy.loot_per_kill)
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
-	var reward := mini(CampaignState.GOLD_LIMIT - state.gold, (50 if raid else 105) + loot)
+	var base := economy.raid_reward if raid else economy.assault_reward
+	var reward := mini(economy.gold_limit - state.gold, base + loot)
 	state.gold += reward
 	_update_roster(state, world)
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day

@@ -44,7 +44,7 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 			engine.ready_at = world.tick + engine.profile.period
 			engine.state = SiegeMachine.State.WORK
 			if engine.profile.mode == &"dig":
-				siege.message("Mining dust at section %d" % (section.index + 1))
+				siege.message("Mining dust at section %d", [section.index + 1])
 		return
 	if world.tick >= engine.ready_at:
 		engine.ready_at = world.tick + engine.profile.period
@@ -69,7 +69,7 @@ static func _machine_work(
 	match profile.mode:
 		&"access":
 			engine.state = SiegeMachine.State.ACCESS
-			siege.message("%s deployed at section %d" % [profile.title, section.index + 1])
+			siege.message("%s deployed at section %d", [profile.title, section.index + 1])
 		&"ram":
 			engine.shots += 1
 			siege.damage_wall(world, section, profile.damage)
@@ -81,7 +81,7 @@ static func _machine_work(
 			if profile.mode != &"dig":
 				SiegeHazards.blast(world, center, 63.0, profile.damage / 3)
 				SiegeHazards.ignite_near(world, siege, center, 62.0)
-			siege.message("%s struck section %d" % [profile.title, section.index + 1])
+			siege.message("%s struck section %d", [profile.title, section.index + 1])
 		_:
 			var target := SiegeShot.Target.WALL
 			var tower: SiegeTower = siege.towers.get(section.index)
@@ -119,7 +119,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	if (
 		tower.profile.mode == &"ball"
 		and world.supplies != null
-		and not world.supplies.spend_powder(BattleSupplies.CANNON_SHOT)
+		and not world.supplies.spend_powder(world.supplies.costs.powder_per_cannon)
 	):
 		return
 	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):

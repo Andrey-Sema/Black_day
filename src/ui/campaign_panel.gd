@@ -46,12 +46,6 @@ func _ready() -> void:
 	_banner.item_selected.connect(func(index: int) -> void: requested.emit("banner", str(index)))
 	var equipment := _row(_management)
 	equipment.add_child(_gear)
-	for item in range(1, HeroProgress.GEAR_NAMES.size()):
-		_item(
-			_gear,
-			"%s · %dg" % [tr(HeroProgress.GEAR_NAMES[item]), HeroProgress.GEAR_COST[item]],
-			str(item)
-		)
 	var equip := Button.new()
 	equip.text = "Equip hero"
 	equip.pressed.connect(
@@ -75,6 +69,10 @@ func _ready() -> void:
 
 func bind(db: GameDB, state: CampaignState) -> void:
 	_banner.select(state.heraldry)
+	if _gear.item_count == 0:
+		for item in range(1, HeroProgress.GEAR_NAMES.size()):
+			var label := tr(HeroProgress.GEAR_NAMES[item])
+			_item(_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item))
 	var selected_unit := _selected(_units)
 	_units.clear()
 	var ids: Array = db.units.keys()
@@ -83,16 +81,13 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		var def := db.get_unit(id)
 		if not def.is_hireable():
 			continue
-		var price := def.cost_gold
-		if def.has_tag(&"mage") and not state.buildings.has("guild"):
-			price += 70
-		_item(_units, "%s · %dg" % [UiText.unit(id), price], String(id))
+		_item(_units, "%s · %dg" % [UiText.unit(id), state.hire_price(def)], String(id))
 	_select(_units, selected_unit)
 	var selected_building := _selected(_buildings)
 	_buildings.clear()
 	for building: String in CampaignState.BUILDINGS:
 		if not state.buildings.has(building):
-			var cost: int = CampaignState.BUILDINGS[building]
+			var cost := state.building_price(building)
 			_item(_buildings, "%s · %dg" % [tr(building.capitalize()), cost], building)
 	_select(_buildings, selected_building)
 	var selected_squad := _selected(_roster)

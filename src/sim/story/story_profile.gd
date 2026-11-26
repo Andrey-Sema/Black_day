@@ -103,7 +103,10 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	for building: String in battle.buildings:
 		if building != "warehouse":
 			state.buildings[building] = true
-	state.gold = mini(CampaignState.GOLD_LIMIT, 595 + battle.gold / 3)
+	var economy := state.economy
+	state.gold = mini(
+		economy.gold_limit, economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
+	)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
@@ -136,12 +139,12 @@ func record_victory(db: GameDB) -> bool:
 static func _effect(state: CampaignState, db: GameDB, which: String) -> void:
 	match which:
 		"powder":
-			state.powder = mini(state.powder_cap(), state.powder + 80)
+			state.powder = mini(state.powder_cap(), state.powder + state.economy.relic_powder)
 		"mana":
 			state.buildings["guild"] = true
-			state.mana = mini(state.mana_cap(), state.mana + 70)
+			state.mana = mini(state.mana_cap(), state.mana + state.economy.relic_mana)
 		"gold":
-			state.gold = mini(CampaignState.GOLD_LIMIT, state.gold + 115)
+			state.gold = mini(state.economy.gold_limit, state.gold + state.economy.relic_gold)
 		"troops", "horses":
 			var kind := &"scout_rider" if which == "horses" else &"swordsman"
 			if state.roster.size() >= state.squad_cap():
@@ -152,6 +155,6 @@ static func _effect(state: CampaignState, db: GameDB, which: String) -> void:
 			state.buildings["infirmary"] = true
 		"training":
 			for entry in state.roster:
-				HeroProgress.experience(entry, 10)
+				HeroProgress.experience(entry, state.economy.relic_training_xp)
 		"armor":
 			state.buildings["smithy"] = true

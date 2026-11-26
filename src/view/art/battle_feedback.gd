@@ -8,6 +8,7 @@ const ALARM := preload("res://assets/audio/alarm.wav")
 const IMPACT := preload("res://assets/audio/impact.wav")
 const QUIET := preload("res://assets/audio/quiet.wav")
 const COMBAT := preload("res://assets/audio/combat.wav")
+const BREATH_FLAMES: int = 9
 const VOICES: int = 10
 
 var subtitle: String = ""
@@ -43,7 +44,8 @@ class Effect:
 func _ready() -> void:
 	z_index = 4
 	add_child(_music)
-	_audible = DisplayServer.get_name() != "headless"
+	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
+	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
 		return
 	_music.volume_db = -23.0
@@ -54,6 +56,18 @@ func _ready() -> void:
 		sound.attenuation = 1.35
 		add_child(sound)
 		_voices.append(sound)
+
+
+## Players still holding a stream at shutdown keep their playback alive and the engine
+## reports leaked AudioStream instances, so every voice is stopped and released here.
+func _exit_tree() -> void:
+	if _music.finished.is_connected(_music.play):
+		_music.finished.disconnect(_music.play)
+	_music.stop()
+	_music.stream = null
+	for voice in _voices:
+		voice.stop()
+		voice.stream = null
 
 
 func reset() -> void:
@@ -85,6 +99,9 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 				_effects.append(Effect.new(event.type, point, 0.57))
 				var distance := point.distance_to(camera_position)
 				_shake = maxf(_shake, 6.5 * (1.0 - clampf(distance / 700.0, 0.0, 1.0)))
+			SimEvent.Type.BREATH:
+				sound = IMPACT
+				_breath(event)
 		if sound != null and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
 			_play(sound, point)
 			if sound == SHOT or sound == IMPACT or sound == CRY:
@@ -92,6 +109,15 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 			played += 1
 	while _effects.size() > 220:
 		_effects.pop_front()
+
+
+## A dragon's fire line: a chain of short-lived flames from the beast to the end of reach.
+func _breath(event: SimEvent) -> void:
+	for i in BREATH_FLAMES:
+		var share := float(i + 1) / BREATH_FLAMES
+		var ground := event.from.lerp(event.to, share)
+		var height := lerpf(event.source_z, 0.0, share)
+		_effects.append(Effect.new(SimEvent.Type.BREATH, BattleSpace.project(ground, height), 0.9))
 
 
 func update(
@@ -185,6 +211,9 @@ func _paint(effect: Effect) -> void:
 			for i in 4:
 				var cloud := p + Vector2(k * (8.0 + i * 3.0), -k * (10.0 + i * 5.0))
 				draw_circle(cloud, 3.0 + k * 13.0, Color(0.88, 0.86, 0.76, (1.0 - k) * 0.31))
+		SimEvent.Type.BREATH:
+			draw_circle(p, 7.0 + 16.0 * k, Color(1.0, 0.55 - 0.3 * k, 0.12, 0.85 * (1.0 - k)))
+			draw_circle(p - Vector2(0, 10.0 * k), 4.0 + 6.0 * k, Color(1, 0.9, 0.5, 1.0 - k))
 		SimEvent.Type.IMPACT:
 			draw_circle(p, 9.0 + 19.0 * k, Color(0.80, 0.71, 0.56, 0.50 * (1.0 - k)))
 			for i in 8:
