@@ -131,6 +131,14 @@ func test_all_machine_types_approach_and_work_with_valid_terminal_states() -> vo
 		_spawn(&"militia", Vector2(2800, 600), 1)
 		var section := _wall.segments[_wall.gate_index]
 		var engine := _engine(kind, section.index)
+		if engine.profile.mode == &"camp":
+			var origin := engine.pos
+			_run(60)
+			assert_eq(engine.pos, origin)
+			assert_eq(engine.shots, 0)
+			engine.damage(engine.hp)
+			assert_eq(engine.state, SiegeMachine.State.DESTROYED)
+			continue
 		var saw_work := false
 		for tick in 340:
 			_world.step()

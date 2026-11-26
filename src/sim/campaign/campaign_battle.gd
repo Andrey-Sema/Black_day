@@ -24,6 +24,11 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		settings["pressure"] = mission["budget"]
 		settings["deadline"] = mission["seconds"]
 		settings["palette"] = mission["palette"]
+		if mission.has("faction"):
+			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
+				settings[key] = mission.get(key, false)
+			if mission.has("boss_id"):
+				settings["boss_id"] = mission["boss_id"]
 	return replay
 
 
@@ -53,6 +58,12 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		next_section = (next_section + 1) % wall.segments.size()
 		if squad.def.is_ranged():
 			_place_shooter(world, squad, section.index)
+	if (
+		world.db.factions != null
+		and world.db.factions.mission_valid(configuration, world.siege.catalog)
+	):
+		world.front = Battlefront.new(world.db.factions, configuration, world.commander.raid)
+		world.front.install(world)
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
 	if not world.commander.raid:
 		if configuration.has("pressure"):

@@ -161,6 +161,8 @@ static func _move_anchor(
 		factor *= 0.5
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
+	if world.front != null and not squad.def.has_tag(&"flyer"):
+		factor *= world.front.speed(squad.anchor, world.bounds.size.y)
 	var step_len := squad.def.speed * squad.speed_factor * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop)
 	var requested := world.clamp_to_field(squad.anchor + offset / distance * travel)
@@ -176,6 +178,8 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if not lost and (world.tick + squad.retarget_phase) % RETARGET_PERIOD != 0:
 		return current
 	var reach := squad.def.sight_range + squad.width()
+	if world.front != null:
+		reach *= world.front.visibility()
 	if holding and not squad.def.is_ranged():
 		reach = HOLD_ENGAGE_RANGE
 	var best: SimSquad = null

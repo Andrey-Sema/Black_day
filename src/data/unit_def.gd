@@ -49,3 +49,7 @@ func is_ranged() -> bool:
 
 func can_brace() -> bool:
 	return tags.has(&"brace")
+
+
+func is_hireable() -> bool:
+	return cost_gold > 0 and not has_tag(&"enemy_only")

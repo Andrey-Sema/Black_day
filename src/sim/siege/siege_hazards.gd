@@ -24,6 +24,8 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if trap.spent or trap.profile.mode == &"ward":
 		return
 	var profile := trap.profile
+	if world.front != null and world.front.weather == "winter" and profile.mode == &"moat":
+		return
 	if profile.mode == &"mine" and world.supplies != null:
 		if world.supplies.powder < BattleSupplies.MINE_CHARGE:
 			return

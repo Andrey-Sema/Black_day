@@ -20,16 +20,19 @@ const OVERLAP_TOLERANCE: float = 1.5
 static func move_towards(
 	world: SimWorld, unit: SimUnit, point: Vector2, stop_distance: float, speed_factor: float
 ) -> bool:
-	var goal := point if world.siege == null else world.siege.unit_goal(unit, point)
+	var tunnel := unit.def.has_tag(&"burrower") and world.get_squad(unit.squad_id).tunnel_open
+	var goal := point if world.siege == null else world.siege.unit_goal(unit, point, tunnel)
 	var offset := goal - unit.pos
 	var distance := offset.length()
 	if distance <= stop_distance:
 		return true
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
+	if world.front != null and not unit.def.has_tag(&"flyer"):
+		slow *= world.front.speed(unit.pos, world.bounds.size.y)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop_distance)
 	var wanted := world.clamp_to_field(unit.pos + offset / distance * travel)
-	unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted)
+	unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
 	world.grid.move(unit)
 	return travel < step_len
 
@@ -71,7 +74,12 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 		if pushes[i] != Vector2.ZERO:
 			var unit := units[i]
 			var wanted := world.clamp_to_field(unit.pos + pushes[i])
-			unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted)
+			var tunnel := (
+				unit.def.has_tag(&"burrower") and world.get_squad(unit.squad_id).tunnel_open
+			)
+			unit.pos = (
+				wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
+			)
 			world.grid.move(unit)
 
 

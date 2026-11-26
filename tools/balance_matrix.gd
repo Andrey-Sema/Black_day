@@ -20,7 +20,9 @@ func _initialize() -> void:
 		elif arg.begins_with("--seconds="):
 			max_seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 20, 240)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var ids: Array = db.units.keys()
+	var ids: Array = db.units.keys().filter(
+		func(id: StringName) -> bool: return not db.get_unit(id).has_tag(&"civilian")
+	)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	var lines := PackedStringArray()
 	lines.append("Win %% of ROW unit vs COLUMN unit, equal gold = %d, seeds = %d\n" % [gold, seeds])

@@ -85,7 +85,10 @@ func render(world: SimWorld, alpha: float, shown: Rect2) -> void:
 			)
 			count[model] += 1
 	for unit in world.units:
-		if cull.has_point(BattleSpace.unit_position(unit, alpha)):
+		if (
+			not unit.def.has_tag(&"flyer")
+			and cull.has_point(BattleSpace.unit_position(unit, alpha))
+		):
 			_items[_model(unit.def)].append(unit)
 	for model in _batches.size():
 		var visible_units: Array = _items[model]

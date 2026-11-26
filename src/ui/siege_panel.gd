@@ -15,6 +15,7 @@ var _engine := OptionButton.new()
 var _tower := OptionButton.new()
 var _trap := OptionButton.new()
 var _buttons: Dictionary[int, Button] = {}
+var _active_gate: int = -1
 var _sources: SiegeCatalog
 
 
@@ -79,7 +80,8 @@ func bind_scenario(siege: SiegeBattle) -> void:
 			_trap.set_item_metadata(_trap.item_count - 1, profile.id)
 	for segment in siege.fortress.segments:
 		_section.add_item(
-			"Gate" if segment.gate else "Section %d" % (segment.index + 1), segment.index
+			"Gate %d" % (segment.index + 1) if segment.gate else "Section %d" % (segment.index + 1),
+			segment.index
 		)
 	for device in siege.machines:
 		_engine.add_item(device.profile.title, device.id)
@@ -95,7 +97,9 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 		var machine := siege.machines[_engine.item_count]
 		_engine.add_item(machine.profile.title, machine.id)
 	var phase := siege.phase
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	var selected := siege.fortress.segments[_section.get_selected_id()]
+	var gate := selected if selected.gate else siege.fortress.segments[siege.fortress.gate_index]
+	_active_gate = gate.index
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
 	var heading := gate_state.capitalize() + " gate"
 	if phase == PHASE.NIGHT:
@@ -238,7 +242,9 @@ func _button(row: HBoxContainer, operation: SiegeCommand.Action, title: String) 
 func _emit(operation: SiegeCommand.Action) -> void:
 	var target := -1
 	var profile: StringName
-	if operation in SiegeCommand.SECTION_ACTIONS:
+	if operation in SiegeCommand.GATE_ACTIONS:
+		target = _active_gate
+	elif operation in SiegeCommand.SECTION_ACTIONS:
 		target = _section.get_selected_id()
 	elif operation in SiegeCommand.ENGINE_ACTIONS:
 		target = _engine.get_selected_id()

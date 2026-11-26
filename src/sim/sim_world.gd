@@ -17,6 +17,7 @@ var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
 var siege: SiegeBattle
+var front: Battlefront
 var commander: AssaultDirector
 var morale: BattleMorale
 var supplies: BattleSupplies
@@ -193,6 +194,8 @@ func step() -> void:
 		return
 	if commander != null:
 		commander.update(self)
+	if front != null:
+		front.update(self)
 	if morale != null:
 		morale.update(self)
 	for unit in units:
@@ -236,6 +239,9 @@ func checksum() -> int:
 		data.append(roundi(squad.anchor.x * 100.0))
 		data.append(roundi(squad.anchor.y * 100.0))
 		data.append(squad.mode)
+		if front != null:
+			data.append(squad.tunnel_ready)
+			data.append(int(squad.tunnel_open))
 		data.append(squad.id)
 		data.append(
 			hash(
@@ -297,6 +303,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if front != null:
+		data.append(front.checksum())
 	return hash(data)
 
 

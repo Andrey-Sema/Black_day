@@ -41,6 +41,8 @@ var initial_members: int
 var resolve: int = 100
 var shock: int = 0
 var routed: bool = false
+var tunnel_ready: int = 0
+var tunnel_open: bool = false
 var assault_lane: int = -1
 var wall_section: int = -1
 var wall_since: int = 0

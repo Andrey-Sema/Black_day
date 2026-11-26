@@ -1,0 +1,57 @@
+class_name FactionCatalog
+extends RefCounted
+
+const PATH: String = "res://data/factions.json"
+const IDS: Array[String] = ["barons", "empire", "horde", "undead", "beasts"]
+const WEATHER: Array[String] = ["clear", "rain", "wind", "winter", "night", "fog"]
+const MAPS: Array[String] = ["plain", "pass", "ford", "port"]
+const OBJECTIVES: Array[String] = ["hold", "evacuate", "sortie", "gates", "boss"]
+
+var factions: Dictionary[String, Dictionary] = {}
+var errors: PackedStringArray = []
+
+
+static func load_default(db: GameDB) -> FactionCatalog:
+	return parse(FileAccess.get_file_as_string(PATH), db)
+
+
+static func parse(text: String, db: GameDB) -> FactionCatalog:
+	var result := FactionCatalog.new()
+	var raw: Variant = JSON.parse_string(text)
+	if not raw is Dictionary:
+		result.errors.append("factions: expected an object")
+		return result
+	var data: Dictionary = raw
+	for id in IDS:
+		var value: Variant = data.get(id)
+		if not value is Dictionary or not _valid(value as Dictionary, db):
+			result.errors.append("factions: invalid doctrine for " + id)
+			continue
+		result.factions[id] = value
+	return result
+
+
+static func _valid(row: Dictionary, db: GameDB) -> bool:
+	for role: String in ["line", "screen", "brace", "special", "flank"]:
+		if not db.has_unit(StringName(str(row.get(role, "")))):
+			return false
+	var boss := StringName(str(row.get("boss", "")))
+	var engine := StringName(str(row.get("engine", "")))
+	return (
+		db.siege.machines.has(engine)
+		and (db.siege.machines.has(boss) or db.has_unit(boss))
+		and DataConvert.to_int(row.get("palette"), -1) in range(4)
+		and not str(row.get("name", "")).is_empty()
+		and not str(row.get("tip", "")).is_empty()
+	)
+
+
+func mission_valid(row: Dictionary, siege: SiegeCatalog) -> bool:
+	return (
+		factions.has(str(row.get("faction", "")))
+		and str(row.get("weather", "")) in WEATHER
+		and str(row.get("terrain", "")) in MAPS
+		and str(row.get("objective", "")) in OBJECTIVES
+		and row.get("boss", false) is bool
+		and (not row.has("boss_id") or siege.machines.has(StringName(str(row["boss_id"]))))
+	)

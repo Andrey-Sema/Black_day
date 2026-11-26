@@ -100,8 +100,10 @@ func repair_tower(section: SiegeSegment, amount: int, tick: int) -> void:
 		tower.hp = mini(tower.max_hp(catalog), tower.hp + amount)
 
 
-func set_gate(world: SimWorld, operation: SiegeCommand.Action) -> void:
-	var section := fortress.segments[fortress.gate_index]
+func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) -> void:
+	var section := fortress.segments[fortress.gate_index if index < 0 else index]
+	if not section.gate:
+		return
 	if section.hp == 0 or section.captured:
 		return
 	var closing := (
@@ -195,6 +197,8 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 
 func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 	var radius := squad.def.radius
+	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+		return destination
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, destination, radius)
 	if squad.team == 1 and fortress.side(squad.anchor) > 0.0 and fortress.side(destination) < 0.0:
@@ -205,12 +209,16 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
+	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+		return to
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, to, squad.def.radius)
 	return fortress.ground_step(squad.anchor, to, squad.def.radius)
 
 
-func unit_goal(unit: SimUnit, destination: Vector2) -> Vector2:
+func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> Vector2:
+	if unit.def.has_tag(&"flyer") or tunneling:
+		return destination
 	if unit.z > 0.0:
 		return fortress.walk_step(
 			fortress.section_at(unit.pos.y).index, destination, unit.def.radius
@@ -219,7 +227,9 @@ func unit_goal(unit: SimUnit, destination: Vector2) -> Vector2:
 	return goal
 
 
-func unit_step(unit: SimUnit, to: Vector2) -> Vector2:
+func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
+	if unit.def.has_tag(&"flyer") or tunneling:
+		return to
 	if unit.z > 0.0:
 		return fortress.walk_step(fortress.section_at(unit.pos.y).index, to, unit.def.radius)
 	return fortress.ground_step(unit.pos, to, unit.def.radius)
@@ -295,7 +305,7 @@ func _check_outcome(world: SimWorld) -> void:
 	var defenders := 0
 	for unit in world.units:
 		if unit.team == 0:
-			defenders += 1
+			defenders += int(not unit.def.has_tag(&"civilian"))
 		elif unit.is_alive():
 			attackers += 1
 			var squad := world.get_squad(unit.squad_id)
@@ -312,7 +322,7 @@ func _check_outcome(world: SimWorld) -> void:
 			and (world.commander == null or not world.commander.has_pending())
 		)
 	):
-		_finish(world, 0)
+		_finish(world, 0 if world.front == null or world.front.objective_met(world) else 1)
 
 
 func _finish(world: SimWorld, won: int) -> void:

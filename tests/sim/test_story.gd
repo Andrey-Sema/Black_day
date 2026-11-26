@@ -11,7 +11,7 @@ func before_each() -> void:
 
 func test_validates_graph_links_and_reward_references() -> void:
 	assert_empty(db.story.errors)
-	assert_eq(db.story.order.size(), 24)
+	assert_eq(db.story.order.size(), 42)
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(StoryCatalog.PATH))
 	var entries: Array = raw["entries"]
 	var first: Dictionary = entries[0]
@@ -22,7 +22,7 @@ func test_validates_graph_links_and_reward_references() -> void:
 	assert_true("invalid forward route" in " ".join(broken.errors))
 
 
-func test_bot_reaches_end_of_both_acts_with_persistent_upgrades() -> void:
+func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 	var profile := StoryProfile.new()
 	profile.name = "story_test"
 	var initial_veteran_id := 1
@@ -59,7 +59,7 @@ func test_bot_reaches_end_of_both_acts_with_persistent_upgrades() -> void:
 	assert_true(profile.specialty == "artillery")
 
 
-func test_all_twenty_four_battle_definitions_are_playable() -> void:
+func test_all_forty_two_battle_definitions_are_playable() -> void:
 	for id in db.story.order:
 		var row := db.story.nodes[id]
 		var state := CampaignState.start(
@@ -70,8 +70,7 @@ func test_all_twenty_four_battle_definitions_are_playable() -> void:
 		)
 		state.story_id = id
 		state.duration = DataConvert.to_int(row["days"])
-		if not _finish(state):
-			return
+		assert_true(_finish(state), id)
 
 
 func test_a_fallen_named_squad_stays_out_of_the_next_encounter() -> void:
@@ -109,6 +108,9 @@ func _prepare(state: CampaignState) -> void:
 	for section: int in [2, 1, 3, 0, 4]:
 		for i in 3:
 			CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"")
+	var node := db.story.nodes[state.story_id]
+	if node.get("objective") == "gates":
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"cannon")
 	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"cannon")
 	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, 2, &"")
 	while state.fit_count() < 22 and state.hire(db, &"archer").is_empty():
@@ -118,8 +120,13 @@ func _prepare(state: CampaignState) -> void:
 
 func _resolve(state: CampaignState) -> bool:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if world.front != null and world.front.objective == "sortie":
+		_order_sortie(world)
 	while world.get_winner() == SimWorld.NO_WINNER and world.tick < world.siege.assault_end:
 		world.step()
+		if world.front != null and world.front.objective in ["boss", "gates"]:
+			if world.tick % (5 * SimWorld.TICK_RATE) == 1:
+				_focus_threat(world)
 	if world.get_winner() != 0:
 		fail(
 			(
@@ -130,3 +137,34 @@ func _resolve(state: CampaignState) -> bool:
 		return false
 	assert_empty(world.validate())
 	return CampaignBattle.settle(state, world)
+
+
+static func _order_sortie(world: SimWorld) -> void:
+	var ids := PackedInt32Array()
+	for squad in world.squads:
+		if squad.team == 0 and not squad.def.is_ranged():
+			ids.append(squad.id)
+	world.queue_command(
+		SiegeCommand.create(1, SiegeCommand.Action.ATTACK_ENGINE, world.front.camp_id, ids)
+	)
+
+
+static func _focus_threat(world: SimWorld) -> void:
+	var threat: SiegeMachine
+	for machine in world.siege.machines:
+		if machine.active() and (threat == null or machine.id == world.front.boss_engine):
+			threat = machine
+	if threat == null:
+		return
+	var ids := PackedInt32Array()
+	for squad in world.squads:
+		if (
+			squad.team == 0
+			and squad.def.is_ranged()
+			and squad.wall_section == threat.target_section
+		):
+			ids.append(squad.id)
+	if not ids.is_empty():
+		world.queue_command(
+			SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, threat.id, ids)
+		)

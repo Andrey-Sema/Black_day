@@ -1,6 +1,6 @@
 {
   "start": "raven_keep",
-  "finale": "daybreak",
+  "finale": "last_ember",
   "entries": [
     {
       "id": "raven_keep",
@@ -732,7 +732,10 @@
         6,
         1
       ],
-      "next": [],
+      "next": [
+        "bracken_rise",
+        "sable_ford"
+      ],
       "seed": 8042,
       "difficulty": 2,
       "oaths": 4,
@@ -750,6 +753,583 @@
         {
           "speaker": "marshal",
           "line": "Find anyone willing to stand watch. We have a place for them in the line."
+        }
+      ]
+    },
+    {
+      "id": "bracken_rise",
+      "name": "Bracken Rise",
+      "act": 3,
+      "at": [
+        0,
+        0
+      ],
+      "next": [
+        "iron_pass"
+      ],
+      "seed": 9137,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1475,
+      "seconds": 61,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "barons",
+      "weather": "wind",
+      "terrain": "pass",
+      "objective": "evacuate",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Guide the shepherds over the ridge before the rebel banners reach the gate."
+        }
+      ]
+    },
+    {
+      "id": "sable_ford",
+      "name": "Sable Ford",
+      "act": 3,
+      "at": [
+        0,
+        2
+      ],
+      "next": [
+        "twin_mills"
+      ],
+      "seed": 9714,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1507,
+      "seconds": 61,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "gates",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Open one gate for the carts and reserve the other for the garrison."
+        }
+      ]
+    },
+    {
+      "id": "iron_pass",
+      "name": "Iron Pass",
+      "act": 3,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "orchard_camp"
+      ],
+      "seed": 10291,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1539,
+      "seconds": 61,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "winter",
+      "terrain": "pass",
+      "objective": "sortie",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Our scouts found the camp between the rock faces. Strike before the guns turn."
+        }
+      ]
+    },
+    {
+      "id": "twin_mills",
+      "name": "Twin Mills",
+      "act": 3,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "orchard_camp"
+      ],
+      "seed": 10868,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1571,
+      "seconds": 61,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "faction": "horde",
+      "weather": "fog",
+      "terrain": "ford",
+      "objective": "gates",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The mist hides both approaches. Keep a reserve between the two gates."
+        }
+      ]
+    },
+    {
+      "id": "orchard_camp",
+      "name": "Orchard Camp",
+      "act": 3,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "hollow_bank"
+      ],
+      "seed": 11445,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1603,
+      "seconds": 79,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "barons",
+      "weather": "rain",
+      "terrain": "plain",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The baron wears his banner on his armour. Break his line before he reaches the keep."
+        }
+      ]
+    },
+    {
+      "id": "hollow_bank",
+      "name": "Hollow Bank",
+      "act": 3,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "chalk_port",
+        "winter_road"
+      ],
+      "seed": 12022,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1635,
+      "seconds": 79,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "night",
+      "terrain": "ford",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Something larger than a horse is pulling their battering ram. Put arrows into its escort."
+        }
+      ]
+    },
+    {
+      "id": "chalk_port",
+      "name": "Chalk Port",
+      "act": 4,
+      "at": [
+        0,
+        0
+      ],
+      "next": [
+        "silver_quay"
+      ],
+      "seed": 12599,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1667,
+      "seconds": 62,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "sortie",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the gun position above the quay while their powder boats are still moored."
+        }
+      ]
+    },
+    {
+      "id": "winter_road",
+      "name": "The Winter Road",
+      "act": 4,
+      "at": [
+        0,
+        2
+      ],
+      "next": [
+        "pale_bastion"
+      ],
+      "seed": 13176,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1699,
+      "seconds": 62,
+      "days": 2,
+      "palette": 3,
+      "reward": "troops",
+      "relic": "",
+      "faction": "undead",
+      "weather": "winter",
+      "terrain": "pass",
+      "objective": "hold",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The moat has frozen. Trust the stone and keep the fallen out of their reach."
+        }
+      ]
+    },
+    {
+      "id": "silver_quay",
+      "name": "Silver Quay",
+      "act": 4,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "hushed_gates"
+      ],
+      "seed": 13753,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1731,
+      "seconds": 63,
+      "days": 1,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "beasts",
+      "weather": "fog",
+      "terrain": "port",
+      "objective": "evacuate",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The last barge will wait at the inner landing. Move the families before the harpies see them."
+        }
+      ]
+    },
+    {
+      "id": "pale_bastion",
+      "name": "Pale Bastion",
+      "act": 4,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "hushed_gates"
+      ],
+      "seed": 14330,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1763,
+      "seconds": 63,
+      "days": 1,
+      "palette": 3,
+      "reward": "powder",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "plain",
+      "objective": "hold",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The ward stones are warm. Place them where the dead will cross."
+        }
+      ]
+    },
+    {
+      "id": "hushed_gates",
+      "name": "Hushed Gates",
+      "act": 4,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "broken_belfry"
+      ],
+      "seed": 14907,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1795,
+      "seconds": 79,
+      "days": 1,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "The marshal keeps his guard close. Use the rain to close the distance."
+        }
+      ]
+    },
+    {
+      "id": "broken_belfry",
+      "name": "Broken Belfry",
+      "act": 4,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "river_ash",
+        "black_rampart"
+      ],
+      "seed": 15484,
+      "difficulty": 1,
+      "oaths": 0,
+      "budget": 1827,
+      "seconds": 79,
+      "days": 1,
+      "palette": 3,
+      "reward": "troops",
+      "relic": "",
+      "faction": "undead",
+      "weather": "fog",
+      "terrain": "pass",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The old bell has gone quiet. Find the one who calls the fallen back to their feet."
+        }
+      ]
+    },
+    {
+      "id": "river_ash",
+      "name": "River of Ash",
+      "act": 5,
+      "at": [
+        0,
+        0
+      ],
+      "next": [
+        "troll_causeway"
+      ],
+      "seed": 16061,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 1859,
+      "seconds": 64,
+      "days": 1,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "beasts",
+      "weather": "wind",
+      "terrain": "ford",
+      "objective": "evacuate",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The river carries ash from the farms. Bring the last ferrymen inside the wall."
+        }
+      ]
+    },
+    {
+      "id": "black_rampart",
+      "name": "Black Rampart",
+      "act": 5,
+      "at": [
+        0,
+        2
+      ],
+      "next": [
+        "white_harbor"
+      ],
+      "seed": 16638,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 1891,
+      "seconds": 94,
+      "days": 1,
+      "palette": 3,
+      "reward": "powder",
+      "relic": "",
+      "faction": "undead",
+      "weather": "winter",
+      "terrain": "pass",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "A tower as tall as the bellhouse is crossing the ice. Save the powder for its wheels."
+        }
+      ],
+      "boss_id": "great_tower"
+    },
+    {
+      "id": "troll_causeway",
+      "name": "Troll Causeway",
+      "act": 5,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "crown_gate"
+      ],
+      "seed": 17215,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 1923,
+      "seconds": 64,
+      "days": 1,
+      "palette": 2,
+      "reward": "mana",
+      "relic": "",
+      "faction": "beasts",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "sortie",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The beasts store their food in an old timber camp. A sortie will scatter them."
+        }
+      ]
+    },
+    {
+      "id": "white_harbor",
+      "name": "White Harbor",
+      "act": 5,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "crown_gate"
+      ],
+      "seed": 17792,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 1955,
+      "seconds": 64,
+      "days": 1,
+      "palette": 2,
+      "reward": "troops",
+      "relic": "",
+      "faction": "horde",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "gates",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "We can keep the harbor open if either gate holds. Fall back before both garrisons are trapped."
+        }
+      ]
+    },
+    {
+      "id": "crown_gate",
+      "name": "Crown Gate",
+      "act": 5,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "last_ember"
+      ],
+      "seed": 18369,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 1987,
+      "seconds": 65,
+      "days": 2,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "plain",
+      "objective": "hold",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "warden",
+          "line": "Send word down the wall. Tomorrow we will need every archer who can still draw."
+        }
+      ]
+    },
+    {
+      "id": "last_ember",
+      "name": "The Last Ember",
+      "act": 5,
+      "at": [
+        4,
+        1
+      ],
+      "next": [],
+      "seed": 18946,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 2019,
+      "seconds": 79,
+      "days": 1,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "beasts",
+      "weather": "clear",
+      "terrain": "pass",
+      "objective": "boss",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The dragon is here. Keep the guns loaded and give the archers room to spread."
         }
       ]
     }
