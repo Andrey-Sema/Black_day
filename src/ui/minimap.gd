@@ -7,6 +7,8 @@ signal centered(point: Vector2)
 const INSET: float = 7.0
 const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
 
+var _terrain_uv: Rect2
+var _towers := PackedVector2Array()
 var _bounds: Rect2
 var _visible: Rect2
 var _points: Array[Vector2] = []
@@ -30,8 +32,19 @@ func update_map(
 	_selected.clear()
 	_wall_lines.clear()
 	_engines.clear()
+	_towers.clear()
+	_terrain_uv = Rect2()
 	if siege != null:
 		var wall := siege.fortress
+		var projected := BattleSpace.PROJECTION * bounds
+		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+		var extent := projected.size + Vector2(380, 300)
+		_terrain_uv = Rect2(
+			(projected.position - gate) / extent + Vector2(0.275, 0.5), projected.size / extent
+		)
+		for entry: SiegeTower in siege.towers.values():
+			if entry.hp > 0:
+				_towers.append(wall.center(wall.segments[entry.section]))
 		for section in wall.segments:
 			if not section.passable():
 				_wall_lines.append(Vector2(wall.x, section.band.x))
@@ -50,10 +63,21 @@ func _draw() -> void:
 	if not _bounds.has_area():
 		return
 	var area := _area()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("172028"))
-	draw_rect(area, Color("313d2e"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("262b24"))
+	draw_rect(area, Color("444a34"))
+	if _terrain_uv.has_area():
+		var tex_size := StonewatchGround.VALLEY.get_size()
+		draw_texture_rect_region(
+			StonewatchGround.VALLEY,
+			area,
+			Rect2(_terrain_uv.position * tex_size, _terrain_uv.size * tex_size),
+			Color("818572")
+		)
+	draw_rect(area, Color("ae9a70"), false, 1.4)
 	for i in range(0, _wall_lines.size(), 2):
 		draw_line(_to_map(_wall_lines[i]), _to_map(_wall_lines[i + 1]), Color("cbbda6"), 2.0)
+	for point in _towers:
+		draw_rect(Rect2(_to_map(point) - Vector2(2, 2), Vector2(4, 4)), Color("ffdc90"))
 	for point in _engines:
 		draw_circle(_to_map(point), 3.0, Color("f3a357"))
 	var camera := _visible.intersection(_bounds)

@@ -42,7 +42,9 @@ var _costs: Dictionary[int, String] = {}
 
 func _ready() -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
+	style.bg_color = Color("222721ed")
+	style.border_color = Color("a48d60")
+	style.border_width_top = 2
 	style.set_content_margin_all(10)
 	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()

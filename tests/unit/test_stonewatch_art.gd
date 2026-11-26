@@ -17,15 +17,18 @@ func test_ground_tracks_the_active_gate_and_hides_in_open_battle() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	var camera := Rect2(0, -250, 1920, 1080)
-	ground.render(camera, BattleSetup.FIELD, siege)
+	ground.render(camera, siege, 21.0, "winter")
 	assert_true(ground.visible)
 	var shader := ground.material as ShaderMaterial
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	assert_eq(
-		shader.get_shader_parameter("landmarks"),
-		Vector3(siege.fortress.x, gate.center() * BattleSpace.DEPTH, siege.objective_x)
+	var landmarks: Vector3 = shader.get_shader_parameter("landmarks")
+	assert_true(
+		landmarks.is_equal_approx(
+			Vector3(siege.fortress.x, gate.center() * BattleSpace.DEPTH, siege.objective_x)
+		)
 	)
-	ground.render(camera, BattleSetup.FIELD, null)
+	assert_eq(shader.get_shader_parameter("weather_tint"), StonewatchGround.WEATHER["winter"])
+	ground.render(camera, null, 0.0, "")
 	assert_true(not ground.visible)
 	ground.free()
 

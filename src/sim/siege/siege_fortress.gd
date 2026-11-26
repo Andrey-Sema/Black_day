@@ -15,7 +15,9 @@ func _init(catalog: SiegeCatalog, field: Rect2) -> void:
 	x = catalog.number("wall_x")
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
-	var count := roundi(catalog.number("segments"))
+	var count := roundi(
+		catalog.number("march_sections" if field == catalog.march_field() else "segments")
+	)
 	gate_index = count / 2
 	var span := field.size.y / float(count)
 	for index in count:

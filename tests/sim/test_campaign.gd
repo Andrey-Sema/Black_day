@@ -12,10 +12,14 @@ func before_each() -> void:
 
 func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	var state := CampaignState.start(db, 87, 0, AssaultDirector.Oath.NIGHT_RAIDS)
+	var walls: Array = state.fort["walls"]
+	var gate := walls.size() / 2
 	assert_eq(state.hire(db, &"archer"), "No space for this squad.")
 	assert_eq(state.build(db, "smithy"), "")
-	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, 2, &""), "")
-	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
+	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &""), "")
+	assert_eq(
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"arrow"), ""
+	)
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
 		assert_true(CampaignBattle.begin(state, false))
@@ -41,9 +45,9 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		state = loaded
 		if state.can_manage():
 			for i in 3:
-				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, 2, &"")
-				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, 1, &"")
-			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"cannon")
+				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate, &"")
+				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate - 1, &"")
+			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
 			state.stock("powder")
 	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(state.verified, "an honest campaign stays verified")
