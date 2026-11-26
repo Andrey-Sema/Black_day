@@ -113,9 +113,29 @@ static func _melee(
 		return
 	squad.mode = SimSquad.Mode.ENGAGE
 	var contact := squad.def.radius + target.def.radius + squad.def.attack_range * 0.8
-	_move_anchor(world, squad, target.anchor, contact, 1.0, false)
+	_move_anchor(world, squad, contact_point(squad, target), contact, 1.0, false)
 	if stance == SimSquad.Stance.DEFENSIVE:
 		squad.mode = SimSquad.Mode.HOLD
+
+
+## Where a melee squad closes in on [param target]. Cavalry rides at the formation (its
+## anchor), so a charge meets the line head-on. Infantry walks to the nearest enemy soldier:
+## aiming at the anchor alone stalled breach fights whose soldiers stood away from their
+## anchor, because both squads stopped short and the soldiers, leashed to their slots, never
+## reached each other.
+static func contact_point(squad: SimSquad, target: SimSquad) -> Vector2:
+	if target.wall_section >= 0 or squad.def.has_tag(&"cavalry"):
+		return target.anchor
+	var best := target.anchor
+	var best_distance := INF
+	for member in target.members:
+		if not member.is_alive():
+			continue
+		var distance := member.pos.distance_squared_to(squad.anchor)
+		if distance < best_distance:
+			best = member.pos
+			best_distance = distance
+	return best
 
 
 static func _shooters(
