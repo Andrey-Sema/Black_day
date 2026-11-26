@@ -1,0 +1,108 @@
+class_name OrderGesture
+extends RefCounted
+## The order button as a gesture: a click gives a move, attack or siege order to the
+## selection, a drag draws the line the selected squads form along. Turns pointer input into
+## SimCommands and draws the line preview; it never touches the simulation itself.
+
+const DRAW_LINE_DISTANCE: float = 20.0  ## viewport pixels a drag needs to become a drawn line
+const PROJECTION := BattleSpace.PROJECTION
+const LINE_TINT := Color(0.95, 0.86, 0.46, 0.9)
+const RALLY_TINT := Color("90b8e4")
+
+var active: bool = false
+var start: Vector2  ## world point where the button went down
+var start_viewport: Vector2
+
+
+func press(world_point: Vector2, viewport_point: Vector2) -> void:
+	active = true
+	start = world_point
+	start_viewport = viewport_point
+
+
+func cancel() -> void:
+	active = false
+
+
+## Finishes the gesture at [param projected] (battle canvas) / [param viewport_point].
+## Returns the command to submit, or null when the gesture was not active.
+func release(
+	world: SimWorld,
+	selection: Selection,
+	orders: BattleOrders,
+	projected: Vector2,
+	viewport_point: Vector2,
+	queued: bool,
+	alpha: float
+) -> SimCommand:
+	if not active:
+		return null
+	active = false
+	var point := PROJECTION.affine_inverse() * projected
+	var ids := selection.ids()
+	var free_hand := orders.armed_action == &"" and not ids.is_empty()
+	if free_hand and start_viewport.distance_to(viewport_point) >= DRAW_LINE_DISTANCE:
+		return FormLineCommand.create(world.tick + 1, ids, start, point, queued)
+	if free_hand and world.siege != null and not world.attacker_controlled:
+		var siege_order := siege_order_at(world, projected, ids)
+		if siege_order != null:
+			return siege_order
+	var enemy_team := 0 if world.attacker_controlled else 1
+	var enemy := Selection.unit_at(world.units, projected, PROJECTION, alpha, enemy_team)
+	var target_id := enemy.squad_id if enemy != null else -1
+	return orders.click(world, ids, point, target_id, queued)
+
+
+## A siege order for clicking an enemy engine or a wall section, or null.
+static func siege_order_at(world: SimWorld, point: Vector2, ids: PackedInt32Array) -> SiegeCommand:
+	var device := SiegeView.pick_machine(world.siege, point)
+	if device >= 0:
+		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, device, ids)
+	var section := SiegeView.pick_wall(world.siege, point)
+	if section >= 0:
+		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.MOUNT, section, ids)
+	return null
+
+
+## Draws the rally flag and, while dragging, the line and facing of every selected squad.
+func draw_preview(
+	canvas: CanvasItem,
+	world: SimWorld,
+	selection: Selection,
+	orders: BattleOrders,
+	mouse_projected: Vector2,
+	mouse_viewport: Vector2,
+	queued: bool
+) -> void:
+	var rally := PROJECTION * orders.rally
+	canvas.draw_line(rally, rally + Vector2(0, -24), RALLY_TINT, 2.0)
+	canvas.draw_colored_polygon(
+		PackedVector2Array(
+			[rally + Vector2(0, -24), rally + Vector2(12, -21), rally + Vector2(0, -17)]
+		),
+		RALLY_TINT
+	)
+	if not active or orders.armed_action != &"":
+		return
+	if start_viewport.distance_to(mouse_viewport) < DRAW_LINE_DISTANCE:
+		return
+	var ids := selection.ids()
+	if ids.is_empty():
+		return
+	var endpoint := PROJECTION.affine_inverse() * mouse_projected
+	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued)
+	canvas.draw_line(PROJECTION * start, PROJECTION * endpoint, LINE_TINT, 2.0)
+	for placement in plan:
+		var lateral := (
+			Vector2(-placement.facing.y, placement.facing.x) * placement.squad.width() * 0.5
+		)
+		var pos := PROJECTION * placement.point
+		canvas.draw_line(
+			PROJECTION * (placement.point - lateral),
+			PROJECTION * (placement.point + lateral),
+			LINE_TINT,
+			4.0
+		)
+		canvas.draw_line(
+			pos, PROJECTION * (placement.point + placement.facing * 28.0), LINE_TINT, 3.0
+		)

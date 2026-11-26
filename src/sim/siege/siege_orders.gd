@@ -166,7 +166,7 @@ static func _engine_task(
 				return section.hp == 0
 			if machine.state == SiegeMachine.State.ACCESS:
 				machine.damage(machine.hp)
-				siege.message("Access pushed away at section %d" % (section.index + 1))
+				siege.message("Access pushed away at section %d", [section.index + 1])
 				return true
 			return false
 		SiegeCommand.Action.IGNITE_ENGINE:
@@ -194,7 +194,7 @@ static func _countermine(
 			task.ready_at = world.tick + SimWorld.TICK_RATE * 2
 		elif world.tick >= task.ready_at:
 			machine.damage(machine.hp)
-			siege.message("Countermine cleared section %d" % (section.index + 1))
+			siege.message("Countermine cleared section %d", [section.index + 1])
 			return true
 	return false
 

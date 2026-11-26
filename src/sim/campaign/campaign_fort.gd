@@ -1,12 +1,6 @@
 class_name CampaignFort
 extends RefCounted
 
-const REPAIR_AMOUNT: int = 170
-const TOWER_COST: int = 175
-const UPGRADE_COST: int = 110
-const TRAP_COST: int = 95
-const REPAIR_COST: int = 45
-
 
 static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var walls: Array[int] = []
@@ -67,7 +61,8 @@ static func change(
 	var wall := siege.fortress.segments[section]
 	var tower: SiegeTower = siege.towers.get(section)
 	var trap: SiegeTrap = siege.traps.get(section)
-	var cost := _cost(action)
+	var economy := db.rules.economy
+	var cost := cost_of(economy, action)
 	if cost <= 0:
 		return "This order needs an active battle."
 	if state.gold < cost:
@@ -79,8 +74,8 @@ static func change(
 				and (tower == null or tower.hp == tower.max_hp(siege.catalog))
 			):
 				return "This section is already repaired."
-			wall.repair(REPAIR_AMOUNT)
-			siege.repair_tower(wall, REPAIR_AMOUNT, 0)
+			wall.repair(economy.repair_amount)
+			siege.repair_tower(wall, economy.repair_amount, 0)
 		SiegeCommand.Action.BUILD_TOWER:
 			if wall.hp == 0 or tower != null or not siege.catalog.towers.has(profile):
 				return "A tower needs a free slot on a standing section."
@@ -88,8 +83,8 @@ static func change(
 		SiegeCommand.Action.BUILD_TRAP:
 			if trap != null or not siege.catalog.traps.has(profile):
 				return "A trap needs a free slot."
-			if profile == &"mine" and state.powder < BattleSupplies.MINE_CHARGE:
-				return "Keep at least %d powder to detonate a mine." % BattleSupplies.MINE_CHARGE
+			if profile == &"mine" and state.powder < economy.powder_per_mine:
+				return "Keep at least %d powder to detonate a mine." % economy.powder_per_mine
 			siege.build_trap(section, profile)
 		_:
 			var branch := (
@@ -109,14 +104,15 @@ static func change(
 	return ""
 
 
-static func _cost(action: SiegeCommand.Action) -> int:
+## Gold price of fortification work between battles (0: not available outside a battle).
+static func cost_of(economy: RulesCatalog.Economy, action: SiegeCommand.Action) -> int:
 	match action:
 		SiegeCommand.Action.REPAIR:
-			return REPAIR_COST
+			return economy.repair_cost
 		SiegeCommand.Action.BUILD_TOWER:
-			return TOWER_COST
+			return economy.tower_cost
 		SiegeCommand.Action.BUILD_TRAP:
-			return TRAP_COST
+			return economy.trap_cost
 		SiegeCommand.Action.UPGRADE_POWER, SiegeCommand.Action.UPGRADE_RANGE:
-			return UPGRADE_COST
+			return economy.upgrade_cost
 	return 0

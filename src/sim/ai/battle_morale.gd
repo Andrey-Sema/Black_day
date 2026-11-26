@@ -1,83 +1,95 @@
 class_name BattleMorale
 extends RefCounted
+## Squad resolve. Every number comes from the "morale" section of data/rules.json.
 
-const PERIOD: int = SimWorld.TICK_RATE
-const SUPPORT_RANGE: float = 180.0
-const WOUND_PERCENT: int = 28
-const BASE: int = 52
+## Distance at which a withdrawing soldier counts as having left the field (px).
+const EXIT_MARGIN: float = 10.0
+## Withdrawing wounded fall back this far behind the squad's last rank (px).
+const REAR_GAP: float = 52.0
 
 var escaped: Dictionary[int, int] = {}
 
 
 func update(world: SimWorld) -> void:
+	var period := world.db.rules.morale.check_ticks
 	for squad in world.squads:
 		if squad.routed or squad.def.has_tag(&"undead"):
 			continue
-		if (world.tick + squad.id) % PERIOD == 0:
+		if (world.tick + squad.id) % period == 0:
 			assess(world, squad)
 
 
 func assess(world: SimWorld, squad: SimSquad) -> void:
 	if squad.routed or squad.def.has_tag(&"undead"):
 		return
-	var losses := (squad.initial_members - squad.members.size()) * 82 / squad.initial_members
+	var rules := world.db.rules.morale
+	var losses := (
+		(squad.initial_members - squad.members.size()) * rules.loss_weight / squad.initial_members
+	)
 	var pressure := 0
-	var support := squad.veteran_grade * 5
+	var support := squad.veteran_grade * rules.veteran_support
 	if squad.rally_until > world.tick:
-		support += 28
+		support += rules.rally_support
 	var wounds := 0
 	for unit in squad.members:
-		if unit.hp * 100 <= unit.def.max_hp * WOUND_PERCENT:
+		if unit.hp * 100 <= unit.def.max_hp * rules.wound_percent:
 			unit.withdrawing = true
 		if unit.withdrawing:
 			wounds += 1
 	for other in world.squads:
 		var offset := other.anchor - squad.anchor
-		if other.routed or offset.length_squared() > SUPPORT_RANGE * SUPPORT_RANGE:
+		if other.routed or offset.length_squared() > rules.support_range * rules.support_range:
 			continue
 		if other.team == squad.team:
-			support += _support(other.def)
+			support += _support(rules, other.def)
 		else:
-			pressure += _pressure(squad, other, offset)
+			pressure += _pressure(world, squad, other, offset)
+	var bonus := Leadership.resolve_bonus(world, squad)
 	squad.resolve = (
-		BASE
+		rules.base
 		+ squad.def.morale
 		- losses
-		- wounds * 11
-		- mini(60, pressure)
+		- wounds * rules.wound_penalty
+		- mini(rules.pressure_cap, pressure)
 		- squad.shock
-		+ mini(35, support)
+		+ mini(rules.support_cap, support)
+		+ bonus
 	)
-	squad.shock = maxi(0, squad.shock - 7)
-	if squad.resolve <= 25:
+	squad.shock = maxi(0, squad.shock - rules.shock_decay)
+	if squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
 	elif squad.def.has_tag(&"healer"):
 		_heal(world, squad)
 
 
-static func _support(def: UnitDef) -> int:
+static func _support(rules: RulesCatalog.Morale, def: UnitDef) -> int:
 	if def.has_tag(&"hero"):
-		return 20
+		return rules.hero_support
 	if def.has_tag(&"banner"):
-		return 15
-	return 10 if def.has_tag(&"drum") else 0
+		return rules.banner_support
+	return rules.drum_support if def.has_tag(&"drum") else 0
 
 
-static func _pressure(squad: SimSquad, other: SimSquad, offset: Vector2) -> int:
-	var flank := offset.length_squared() < 125.0 * 125.0
+static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset: Vector2) -> int:
+	var rules := world.db.rules.morale
+	var flank := offset.length_squared() < rules.flank_range * rules.flank_range
 	flank = flank and squad.facing.dot(offset.normalized()) < 0.25
-	return (15 if flank else 0) + (24 if other.def.has_tag(&"fear") else 0)
+	var fear := 0
+	if other.def.has_tag(&"fear"):
+		fear = FactionDoctrine.fear_pressure(world, other)
+	return (rules.flank_pressure if flank else 0) + fear
 
 
 static func _heal(world: SimWorld, healer: SimSquad) -> void:
+	var rules := world.db.rules.morale
 	for squad in world.squads:
 		if squad.team != healer.team or squad.routed or squad.wall_section != healer.wall_section:
 			continue
-		if squad.anchor.distance_squared_to(healer.anchor) > 100.0 * 100.0:
+		if squad.anchor.distance_squared_to(healer.anchor) > rules.medic_range * rules.medic_range:
 			continue
 		for unit in squad.members:
 			if unit.is_alive() and unit.hp < unit.def.max_hp:
-				unit.hp = mini(unit.def.max_hp, unit.hp + 7)
+				unit.hp = mini(unit.def.max_hp, unit.hp + rules.medic_heal)
 				if unit.hp * 2 >= unit.def.max_hp:
 					unit.withdrawing = false
 				return
@@ -102,12 +114,12 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 		unit.state = SimUnit.State.ROUTING
 		var edge := world.bounds.position.x if unit.team == 0 else world.bounds.end.x
 		var exit := Vector2(edge, unit.pos.y)
-		if absf(unit.pos.x - edge) <= 10.0:
+		if absf(unit.pos.x - edge) <= EXIT_MARGIN:
 			unit.state = SimUnit.State.FLED
 			escaped[squad.id] = escaped.get(squad.id, 0) + 1
 		else:
 			Movement.move_towards(world, unit, exit, 0.0, 1.2)
 	else:
 		unit.state = SimUnit.State.WITHDRAWING
-		var rear := squad.anchor - squad.facing * (squad.back_extent() + 52.0)
+		var rear := squad.anchor - squad.facing * (squad.back_extent() + REAR_GAP)
 		Movement.move_towards(world, unit, world.clamp_to_field(rear), 8.0, 0.9)

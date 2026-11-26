@@ -96,6 +96,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			var raw_raid: Variant = replay.setup.get("raid", false)
 			var raid: bool = raw_raid if raw_raid is bool else false
 			world.commander = AssaultDirector.new(
+				db.rules.director,
 				DataConvert.to_int(replay.setup.get("commander")),
 				DataConvert.to_int(replay.setup.get("oaths")),
 				raid
@@ -103,7 +104,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			if replay.setup.get("endless", false) == true and db.factions != null:
 				world.commander.endless = true
 				world.front = Battlefront.new(
-					db.factions,
+					db,
 					{
 						"faction": "barons",
 						"weather": "clear",

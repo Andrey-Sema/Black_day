@@ -46,7 +46,7 @@ static func _melee(
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0:
 				Combat.melee_attack(world, unit, target)
-				unit.cooldown_ticks = unit.def.attack_interval_ticks
+				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
 			return
 		var waits_for_horse := unit.def.can_brace() and target.def.has_tag(&"cavalry")
 		if (
@@ -86,7 +86,7 @@ static func _shooter(
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
-				unit.cooldown_ticks = unit.def.attack_interval_ticks
+				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
 			_go_to_slot(world, unit, slot, squad.speed_factor)
 			return
 	var arrived := _go_to_slot(world, unit, slot, squad.speed_factor)
@@ -209,4 +209,4 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 	for index in shooters.size():
 		var shooter := shooters[index]
 		Combat.fire(world, shooter, targets[index])
-		shooter.cooldown_ticks = shooter.def.attack_interval_ticks
+		shooter.cooldown_ticks = BossTactics.attack_interval(world, shooter, squad)

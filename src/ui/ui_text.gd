@@ -31,16 +31,29 @@ static func wave(director: AssaultDirector) -> String:
 
 static func front_label(front: Battlefront) -> String:
 	var goal := {
-		"hold": "Hold the keep",
-		"evacuate": "Evacuate 5 refugees",
-		"sortie": "Destroy the siege camp",
-		"gates": "Keep one of the two gates standing",
-		"boss": "Defeat the enemy commander",
+		"hold": t("Hold the keep"),
+		"evacuate": t("Evacuate %d refugees") % front.front_rules.evacuate_required,
+		"sortie": t("Destroy the siege camp"),
+		"gates": t("Keep one of the two gates standing"),
+		"boss": t("Defeat the enemy commander"),
 	}
-	return " · ".join(
-		[
-			t(str(front.faction["name"])),
-			t(front.weather.capitalize()),
-			t(str(goal[front.objective]))
-		]
-	)
+	var parts: PackedStringArray = [
+		t(str(front.faction["name"])), t(front.weather.capitalize()), str(goal[front.objective])
+	]
+	var doctrine := FactionDoctrine.trait_name(front.faction_id)
+	if not doctrine.is_empty():
+		parts.append(t(doctrine))
+	return " · ".join(parts)
+
+
+## The latest siege notice, translated: the template and every text argument.
+static func notice(siege: SiegeBattle) -> String:
+	if siege.notices.is_empty():
+		return ""
+	var entry: Array = siege.notices.back()
+	var template := str(entry[0])
+	var args: Array = entry[1]
+	var shown: Array = []
+	for value: Variant in args:
+		shown.append(t(value as String) if value is String else value)
+	return t(template) % shown if not shown.is_empty() else t(template)

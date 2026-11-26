@@ -1,12 +1,15 @@
 class_name HeroProgress
 extends RefCounted
 ## Hero progression belongs to the roster. The battle receives a snapshot.
+## Level thresholds are part of the save format (CampaignCodec validates xp against MAX_XP);
+## everything a level or a piece of gear is worth lives in the "heroes" section of rules.json.
+
+enum Gear { NONE, VEST, SWORD, SEAL }
 
 const LEVEL_XP: int = 30
 const MAX_LEVEL: int = 5
 const MAX_XP: int = (MAX_LEVEL - 1) * LEVEL_XP
 const GEAR_NAMES: Array[String] = ["None", "Steel vest", "Officer's sword", "Command seal"]
-const GEAR_COST: Array[int] = [0, 130, 155, 140]
 
 
 static func level(xp: int) -> int:
@@ -24,9 +27,10 @@ static func equip(state: CampaignState, id: int, choice: int, db: GameDB) -> Str
 			return "Only heroes can equip this item."
 		if DataConvert.to_int(row.get("gear")) == choice:
 			return "Already equipped."
-		if state.gold < GEAR_COST[choice]:
-			return "This item costs %d gold." % GEAR_COST[choice]
-		state.gold -= GEAR_COST[choice]
+		var price := gear_cost(db, choice)
+		if state.gold < price:
+			return "This item costs %d gold." % price
+		state.gold -= price
 		row["gear"] = choice
 		return ""
 	return "Choose a living hero."
@@ -42,8 +46,18 @@ static func configure(squad: SimSquad, row: Dictionary) -> void:
 		squad.hero_gear = DataConvert.to_int(row.get("gear"))
 
 
+static func gear_cost(db: GameDB, choice: int) -> int:
+	var costs := db.rules.heroes.gear_cost
+	return costs[choice] if choice >= 0 and choice < costs.size() else 0
+
+
+## Extra melee damage of a hero from levels and the officer's sword.
 static func bonus(world: SimWorld, unit: SimUnit) -> int:
 	if not unit.def.has_tag(&"hero"):
 		return 0
 	var squad := world.get_squad(unit.squad_id)
-	return (squad.hero_level - 1) * 2 + (5 if squad.hero_gear == 2 else 0)
+	if squad == null:
+		return 0
+	var rules := world.db.rules.heroes
+	var sword := rules.sword_damage if squad.hero_gear == Gear.SWORD else 0
+	return (squad.hero_level - 1) * rules.level_damage + sword

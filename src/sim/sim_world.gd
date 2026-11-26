@@ -197,6 +197,7 @@ func step() -> void:
 		commander.update(self)
 	if front != null:
 		front.update(self)
+		BossTactics.update(self)
 	if morale != null:
 		morale.update(self)
 	for unit in units:
@@ -252,7 +253,9 @@ func checksum() -> int:
 					squad.rally_until,
 					squad.hero_level,
 					squad.hero_gear,
-					squad.veteran_grade
+					squad.veteran_grade,
+					squad.ability_ready,
+					squad.enraged
 				]
 			)
 		)

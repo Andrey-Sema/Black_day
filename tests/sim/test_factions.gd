@@ -34,7 +34,7 @@ func test_necromancer_consumes_corpses_and_respects_cap() -> void:
 	assert_eq(world.front.raised, 1)
 	assert_eq(world.corpses.size(), 0)
 	assert_eq(world.squads.back().def.id, &"risen")
-	world.front.raised = Battlefront.RAISE_LIMIT
+	world.front.raised = world.front.raise_limit(world)
 	world.add_corpse(SimCorpse.new(at, db.get_unit(&"militia"), 0, 0))
 	world.front.update(world)
 	assert_eq(world.corpses.size(), 1)

@@ -131,7 +131,7 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	if phase == PHASE.ASSAULT:
 		_availability(siege, gate, squads)
 	if world.supplies != null:
-		_campaign_availability(siege, management)
+		_campaign_availability(siege, world.db.rules.economy, management)
 	_describe(siege)
 
 
@@ -146,7 +146,9 @@ func _refresh_engines(siege: SiegeBattle) -> void:
 	_engine_revision = siege.engine_revision
 
 
-func _campaign_availability(siege: SiegeBattle, management: bool) -> void:
+func _campaign_availability(
+	siege: SiegeBattle, economy: RulesCatalog.Economy, management: bool
+) -> void:
 	_buttons[ACTION.NIGHT_REPAIR].disabled = true
 	for operation in SiegeCommand.PREPARATION_ACTIONS:
 		_buttons[operation].disabled = not management or _buttons[operation].disabled
@@ -160,11 +162,14 @@ func _campaign_availability(siege: SiegeBattle, management: bool) -> void:
 	_buttons[ACTION.OPEN_GATE].disabled = true
 	_buttons[ACTION.LOWER_GRATE].disabled = true
 	_status.text = "Fortification work"
-	_buttons[ACTION.REPAIR].tooltip_text = "%d gold" % CampaignFort.REPAIR_COST
-	_buttons[ACTION.BUILD_TOWER].tooltip_text = "%d gold" % CampaignFort.TOWER_COST
-	_buttons[ACTION.BUILD_TRAP].tooltip_text = "%d gold" % CampaignFort.TRAP_COST
-	for action: SiegeCommand.Action in [ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
-		_buttons[action].tooltip_text = "%d gold" % CampaignFort.UPGRADE_COST
+	for action: SiegeCommand.Action in [
+		ACTION.REPAIR,
+		ACTION.BUILD_TOWER,
+		ACTION.BUILD_TRAP,
+		ACTION.UPGRADE_POWER,
+		ACTION.UPGRADE_RANGE
+	]:
+		_buttons[action].tooltip_text = tr("%d gold") % CampaignFort.cost_of(economy, action)
 
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:
@@ -230,9 +235,7 @@ func _describe(siege: SiegeBattle) -> void:
 		_selection.text += " · captured"
 	if tower != null and tower.hp > 0:
 		_selection.text += " · %s %d" % [tr(tower.profile.title), tower.level]
-	_notice.text = (
-		siege.warning_log[siege.warning_log.size() - 1] if not siege.warning_log.is_empty() else ""
-	)
+	_notice.text = UiText.notice(siege)
 
 
 func _row(body: VBoxContainer) -> HBoxContainer:

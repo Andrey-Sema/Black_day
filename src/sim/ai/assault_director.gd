@@ -1,25 +1,12 @@
 class_name AssaultDirector
 extends RefCounted
 ## Fixed budgets and timings keep the planner deterministic and bound reinforcement count.
+## Budgets, wave pacing and engine prices come from the "director" section of rules.json.
 
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 
-const BUDGET: Array[int] = [3000, 4800, 6000]
-const WAVES: Array[int] = [2, 3, 3]
-const WAVE_INTERVAL: int = 24 * SimWorld.TICK_RATE
-const ENGINE_COST: Dictionary[StringName, int] = {
-	&"ladder": 200,
-	&"ram": 440,
-	&"miner": 300,
-	&"petardier": 320,
-	&"catapult": 490,
-	&"bombard": 480,
-	&"ogre_ram": 465,
-	&"great_tower": 495
-}
-const SMOKE_RADIUS: float = 105.0
-
+var rules: RulesCatalog.Director
 var difficulty: int
 var oaths: int
 var raid: bool
@@ -36,12 +23,17 @@ var feint_until: int = 0
 var main_section: int = 0
 
 
-func _init(level: int, active_oaths: int, is_raid: bool) -> void:
+func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
+	rules = p_rules
 	difficulty = clampi(level, 0, Difficulty.OATHBOUND)
 	oaths = active_oaths & 7
 	raid = is_raid
-	budget = 1250 if raid else BUDGET[difficulty]
-	wave_count = 1 if raid else WAVES[difficulty]
+	budget = rules.raid_budget if raid else _per_difficulty(rules.budget)
+	wave_count = 1 if raid else _per_difficulty(rules.waves)
+
+
+func _per_difficulty(values: Array[int]) -> int:
+	return values[mini(difficulty, values.size() - 1)]
 
 
 func has_pending() -> bool:
@@ -53,7 +45,7 @@ func update(world: SimWorld) -> void:
 	if has_pending() and world.tick >= next_wave:
 		if endless:
 			_prepare_endless_wave(world)
-			if world.alive_count(1) >= 160:
+			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
 		_send_wave(world)
@@ -98,14 +90,20 @@ func _send_wave(world: SimWorld) -> void:
 	_squad(world, reserve, main_section, limit, 360.0)
 	_squad(world, &"militia", main_section, limit, 405.0)
 	waves += 1
-	next_wave = world.tick + WAVE_INTERVAL
-	var label := "Night raid" if raid else "Wave %d" % waves
-	if not raid and difficulty == Difficulty.RECRUIT:
-		announce(world, "%s: gate assault, %s; %d/%d gold" % [label, reason, spent, budget])
+	next_wave = world.tick + rules.wave_interval_ticks
+	if raid:
+		announce(
+			world,
+			"Night raid: weak section %d, %s; %d/%d gold",
+			[main_section + 1, reason, spent, budget]
+		)
+	elif difficulty == Difficulty.RECRUIT:
+		announce(world, "Wave %d: gate assault, %s; %d/%d gold", [waves, reason, spent, budget])
 	else:
 		announce(
 			world,
-			"%s: weak section %d, %s; %d/%d gold" % [label, main_section + 1, reason, spent, budget]
+			"Wave %d: weak section %d, %s; %d/%d gold",
+			[waves, main_section + 1, reason, spent, budget]
 		)
 
 
@@ -162,8 +160,8 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
 	if endless and world.siege.active_engine_count() >= 32:
 		return
-	var cost: int = ENGINE_COST[kind]
-	if spent + cost <= limit:
+	var cost: int = rules.engine_cost.get(String(kind), -1)
+	if cost >= 0 and spent + cost <= limit:
 		spent += cost
 		var wall := world.siege.fortress
 		world.siege.add_machine(kind, lane, wall.face(wall.segments[lane], 1, distance))
@@ -174,7 +172,7 @@ func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
 	if squad != null:
 		smoke = squad.anchor + Vector2.LEFT * 35.0
 		smoke_until = world.tick + 7 * SimWorld.TICK_RATE
-		announce(world, "Saboteurs advance under smoke at section %d" % (lane + 1))
+		announce(world, "Saboteurs advance under smoke at section %d", [lane + 1])
 
 
 func _second_front(world: SimWorld, lane: int, limit: int) -> void:
@@ -184,10 +182,10 @@ func _second_front(world: SimWorld, lane: int, limit: int) -> void:
 	if waves == 0 and not (oaths & Oath.DOUBLE_FRONT):
 		feint_squad = flank.id
 		feint_until = world.tick + 4 * SimWorld.TICK_RATE
-		announce(world, "Feint at section %d" % (lane + 1))
+		announce(world, "Feint at section %d", [lane + 1])
 	else:
 		_engine(world, &"ladder", lane, limit, 115.0)
-		announce(world, "Second front at section %d" % (lane + 1))
+		announce(world, "Second front at section %d", [lane + 1])
 
 
 func _resolve_feint(world: SimWorld) -> void:
@@ -196,17 +194,18 @@ func _resolve_feint(world: SimWorld) -> void:
 	var squad := world.get_squad(feint_squad)
 	if squad != null:
 		squad.assault_lane = main_section
-		announce(world, "Feint withdraws to section %d" % (main_section + 1))
+		announce(world, "Feint withdraws to section %d", [main_section + 1])
 	feint_squad = -1
 
 
 func obscures(world: SimWorld, point: Vector2) -> bool:
-	return world.tick < smoke_until and smoke.distance_squared_to(point) <= SMOKE_RADIUS ** 2
+	return world.tick < smoke_until and smoke.distance_squared_to(point) <= rules.smoke_radius ** 2
 
 
-static func announce(world: SimWorld, message: String) -> void:
-	world.report("Commander: " + message)
-	world.siege.message(message)
+## Logs a decision and shows it to the player; [param template] is an English msgid.
+static func announce(world: SimWorld, template: String, args: Array = []) -> void:
+	world.report("Commander: " + (template % args if not args.is_empty() else template))
+	world.siege.message(template, args)
 
 
 func coordinate(world: SimWorld, squad: SimSquad) -> bool:
@@ -223,7 +222,7 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 			return true
 		if (world.tick + squad.id) % (4 * SimWorld.TICK_RATE) == 0 and lane.hp > 0:
 			world.siege.damage_wall(world, lane, 65)
-			announce(world, "Saboteurs damage section %d" % (lane.index + 1))
+			announce(world, "Saboteurs damage section %d", [lane.index + 1])
 	elif squad.def.has_tag(&"healer"):
 		var escort := _infantry_screen(world, squad)
 		if escort != null and escort.anchor.x > wall.x + 65.0:
@@ -312,9 +311,11 @@ func _faction_wave(world: SimWorld) -> void:
 	_squad(world, StringName(str(doctrine["flank"])), weakest(world, main_section), limit, 245.0)
 	_squad(world, StringName(str(doctrine["line"])), main_section, limit, 310.0)
 	waves += 1
-	next_wave = world.tick + WAVE_INTERVAL
+	next_wave = world.tick + rules.wave_interval_ticks
 	announce(
-		world, "%s · wave %d · section %d · %s" % [doctrine["name"], waves, main_section + 1, role]
+		world,
+		"%s · wave %d · section %d · %s",
+		[str(doctrine["name"]), waves, main_section + 1, role]
 	)
 
 
@@ -323,7 +324,7 @@ func _deploy_boss(world: SimWorld, kind: StringName) -> void:
 	if kind == &"dragon":
 		var dragon := _squad(world, kind, main_section, budget, 85.0)
 		front.boss_squad = dragon.id if dragon != null else -1
-	elif ENGINE_COST.has(kind):
+	elif rules.engine_cost.has(String(kind)):
 		var count := world.siege.machines.size()
 		_engine(world, kind, main_section, budget, 112.0)
 		if world.siege.machines.size() > count:

@@ -27,7 +27,7 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if world.front != null and world.front.weather == "winter" and profile.mode == &"moat":
 		return
 	if profile.mode == &"mine" and world.supplies != null:
-		if world.supplies.powder < BattleSupplies.MINE_CHARGE:
+		if world.supplies.powder < world.supplies.costs.powder_per_mine:
 			return
 	var triggered := false
 	for unit in world.units:
@@ -42,13 +42,13 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 		if profile.mode == &"mine":
 			if (
 				world.supplies != null
-				and not world.supplies.spend_powder(BattleSupplies.MINE_CHARGE)
+				and not world.supplies.spend_powder(world.supplies.costs.powder_per_mine)
 			):
 				return
 			trap.spent = true
 			blast(world, trap.position, profile.reach, profile.damage)
 			ignite_near(world, siege, trap.position, profile.reach)
-			siege.message("Mine detonated at section %d" % (trap.section + 1))
+			siege.message("Mine detonated at section %d", [trap.section + 1])
 			return
 		var damage := profile.damage
 		if profile.mode == &"stakes" and unit.def.has_tag(&"cavalry"):
@@ -100,13 +100,13 @@ static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, rad
 static func ignite_engine(world: SimWorld, siege: SiegeBattle, machine: SiegeMachine) -> void:
 	if machine.active() and machine.profile.wood and machine.heat_until <= world.tick:
 		machine.heat_until = _ends(world, siege)
-		siege.message("%s set alight" % machine.profile.title)
+		siege.message("%s set alight", [machine.profile.title])
 
 
 static func ignite_trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if not trap.spent and trap.profile.mode == &"tar" and trap.heat_until <= world.tick:
 		trap.heat_until = _ends(world, siege)
-		siege.message("Tar burning at section %d" % (trap.section + 1))
+		siege.message("Tar burning at section %d", [trap.section + 1])
 
 
 static func _ends(world: SimWorld, siege: SiegeBattle) -> int:

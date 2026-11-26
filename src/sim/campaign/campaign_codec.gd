@@ -56,14 +56,14 @@ static func _checksum(data: Dictionary) -> String:
 
 
 static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
-	var state := CampaignState.new()
+	var state := CampaignState.new(db.rules.economy)
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
 	state.heraldry = _read_range(data, "heraldry", 0, 3)
-	state.day = _read_range(data, "day", 1, CampaignState.DAYS)
+	state.day = _read_range(data, "day", 1, CampaignState.MAX_DAYS)
 	var phase := _read_range(data, "phase", 0, CampaignState.Phase.VICTORY)
-	state.gold = _read_range(data, "gold", 0, CampaignState.GOLD_LIMIT)
+	state.gold = _read_range(data, "gold", 0, state.economy.gold_limit)
 	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
 	state.next_id = _read_range(data, "next_id", 1, 10000)
 	if (
@@ -120,7 +120,7 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 	if not raw is Dictionary:
 		return false
 	for key: Variant in raw:
-		if not key is String or not CampaignState.BUILDINGS.has(key) or raw[key] != true:
+		if not key is String or str(key) not in CampaignState.BUILDINGS or raw[key] != true:
 			return false
 	state.buildings = raw
 	return true
@@ -161,7 +161,7 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	if fit + days.size() > def.squad_size or fit + days.size() == 0:
 		return false
 	for value: Variant in days:
-		if _range(value, day, CampaignState.DAYS + 2) < 0:
+		if _range(value, day, CampaignState.MAX_DAYS + 2) < 0:
 			return false
 	return true
 
@@ -231,8 +231,8 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	var warehouse := DataConvert.to_int((fort as Dictionary).get("warehouse")) > 0
 	if not _valid_fort(fort as Dictionary, db, warehouse):
 		return false
-	var state := CampaignState.new()
+	var state := CampaignState.new(db.rules.economy)
 	state.buildings["barracks"] = true
-	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.DAYS)
+	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
 	return _read_roster(configuration.get("roster"), state, db)
