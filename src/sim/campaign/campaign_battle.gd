@@ -6,11 +6,13 @@ const RANSOM_LIMIT: int = 12
 const STORY_WAVES: int = 2
 ## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
 const MAX_WAVES: int = 6
-const MAX_DEADLINE: int = 300
 const MAX_EXTRA_SQUADS: int = 40
-## Smallest enemy budget a story battle can have (the story validator's lower bound).
-const MIN_PRESSURE: int = 800
 const MAX_EXTRA_LADDERS: int = 10
+## Smallest enemy budget a story battle can have (the story validator's lower bound).
+const MIN_PRESSURE: int = StoryCatalog.MIN_BUDGET
+## Assault length bounds (seconds): the longest mission at the largest challenge share.
+const MIN_DEADLINE: int = StoryCatalog.MIN_SECONDS
+const MAX_DEADLINE: int = StoryCatalog.MAX_SECONDS * RulesCatalog.MAX_DEADLINE_PERCENT / 100
 
 
 static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
@@ -109,7 +111,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				DataConvert.to_int(configuration.get("extra_ladders"), 0), 0, MAX_EXTRA_LADDERS
 			)
 			world.siege.assault_end = (
-				clampi(DataConvert.to_int(configuration.get("deadline")), 49, MAX_DEADLINE)
+				clampi(
+					DataConvert.to_int(configuration.get("deadline")), MIN_DEADLINE, MAX_DEADLINE
+				)
 				* SimWorld.TICK_RATE
 			)
 		else:

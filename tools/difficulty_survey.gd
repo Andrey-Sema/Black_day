@@ -1,7 +1,7 @@
 extends SceneTree
-## Difficulty survey: a scripted garrison (the same preparation as the story bot in
-## tests/sim/test_story.gd, no micro, no hero abilities) plays every story scenario at each
-## campaign challenge and reports how often the keep holds.
+## Difficulty survey: the scripted garrison StoryBot (tests/story_bot.gd, shared with the story
+## content tests; no micro, no hero abilities) plays every story scenario at each campaign
+## challenge and reports how often the keep holds.
 ## The garrison plays worse than a person, so its hold rate is a lower bound for players.
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
 ## The standalone three-day campaign (difficulty = commander level): add --standalone=SEEDS.
@@ -89,7 +89,7 @@ func _campaign(id: String, challenge: int) -> bool:
 
 func _play(state: CampaignState) -> bool:
 	while state.phase != CampaignState.Phase.VICTORY:
-		_prepare(state)
+		StoryBot.prepare(db, state)
 		if not CampaignBattle.begin(state, false) or not _battle(state):
 			return false
 		if CampaignBattle.raid_due(state):
@@ -101,63 +101,8 @@ func _play(state: CampaignState) -> bool:
 	return true
 
 
-func _prepare(state: CampaignState) -> void:
-	if not state.buildings.has("smithy"):
-		state.build(db, "smithy")
-	for section: int in [2, 1, 3, 0, 4]:
-		for i in 3:
-			CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"")
-	var node: Dictionary = db.story.nodes.get(state.story_id, {})
-	if node.get("objective") == "gates":
-		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"cannon")
-	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"cannon")
-	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, 2, &"")
-	while state.fit_count() < 22 and state.hire(db, &"archer").is_empty():
-		pass
-	state.stock("powder")
-
-
 func _battle(state: CampaignState) -> bool:
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	if world.front != null and world.front.objective == "sortie":
-		_order_sortie(world)
-	while world.get_winner() == SimWorld.NO_WINNER and world.tick < world.siege.assault_end:
-		world.step()
-		if world.front != null and world.front.objective in ["boss", "gates"]:
-			if world.tick % (5 * SimWorld.TICK_RATE) == 1:
-				_focus_threat(world)
+	var world := StoryBot.fight(db, state)
 	if world.get_winner() != 0:
 		return false
 	return CampaignBattle.settle(state, world)
-
-
-## Same scripted orders as tests/sim/test_story.gd, so the survey measures the tested bot.
-static func _order_sortie(world: SimWorld) -> void:
-	var ids := PackedInt32Array()
-	for squad in world.squads:
-		if squad.team == 0 and not squad.def.is_ranged():
-			ids.append(squad.id)
-	world.queue_command(
-		SiegeCommand.create(1, SiegeCommand.Action.ATTACK_ENGINE, world.front.camp_id, ids)
-	)
-
-
-static func _focus_threat(world: SimWorld) -> void:
-	var threat: SiegeMachine
-	for machine in world.siege.machines:
-		if machine.active() and (threat == null or machine.id == world.front.boss_engine):
-			threat = machine
-	if threat == null:
-		return
-	var ids := PackedInt32Array()
-	for squad in world.squads:
-		if (
-			squad.team == 0
-			and squad.def.is_ranged()
-			and squad.wall_section == threat.target_section
-		):
-			ids.append(squad.id)
-	if not ids.is_empty():
-		world.queue_command(
-			SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, threat.id, ids)
-		)

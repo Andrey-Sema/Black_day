@@ -16,10 +16,11 @@ static func save(
 	settings: Dictionary = {}
 ) -> String:
 	DirAccess.make_dir_recursive_absolute(REPORT_DIR)
+	replay.build = build_version()
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 	var path := REPORT_DIR.path_join("report_%s_seed%d_t%d.json" % [stamp, replay.rng_seed, tick])
 	var data := {
-		"version": ProjectSettings.get_setting("application/config/version", "dev"),
+		"version": build_version(),
 		"created": Time.get_datetime_string_from_system(),
 		"tick": tick,
 		"problems": Array(problems),
@@ -38,7 +39,8 @@ static func save(
 	return path
 
 
-## Accepts either a bug report or a bare replay JSON.
+## Accepts either a bug report or a bare replay JSON. Warns when the replay was recorded by
+## another game version: the simulation only reproduces exactly on the same build.
 static func load_replay(path: String) -> Replay:
 	if not FileAccess.file_exists(path):
 		push_error("replay file not found: %s" % path)
@@ -48,9 +50,27 @@ static func load_replay(path: String) -> Replay:
 		push_error("replay file is not a JSON object: %s" % path)
 		return null
 	var data: Dictionary = parsed
+	var raw: Dictionary = data
 	if data.has("replay") and data["replay"] is Dictionary:
-		return Replay.from_dict(data["replay"] as Dictionary)
-	return Replay.from_dict(data)
+		raw = data["replay"]
+	var replay := Replay.from_dict(raw)
+	if replay == null:
+		return null
+	if replay.build.is_empty():
+		replay.build = str(data.get("version", ""))
+	var current := build_version()
+	if replay.build != current:
+		push_warning(
+			(
+				"replay recorded by build '%s', running '%s': the battle may play out differently"
+				% [replay.build if not replay.build.is_empty() else "unknown", current]
+			)
+		)
+	return replay
+
+
+static func build_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "dev"))
 
 
 static func _tail(path: String) -> String:

@@ -6,6 +6,11 @@ extends RefCounted
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 
+## Reinforcement rows keep this far from the field's far edge (px), and wrapped columns
+## stand this far apart across the field.
+const REINFORCE_MARGIN: float = 60.0
+const REINFORCE_COLUMN_GAP: float = 70.0
+
 var rules: RulesCatalog.Director
 var difficulty: int
 var oaths: int
@@ -157,24 +162,48 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 	var cost := world.db.get_unit(kind).cost_gold
 	if spent + cost > limit:
 		return null
-	spent += cost
 	var wall := world.siege.fortress
-	var squad := world.spawn_squad(
-		kind, 1, wall.face(wall.segments[lane], 1, distance), Vector2.LEFT
-	)
+	return _squad_at(world, kind, lane, wall.face(wall.segments[lane], 1, distance))
+
+
+## Hires [param kind] at [param point] for [param lane]; the caller checked the budget.
+func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
+	spent += world.db.get_unit(kind).cost_gold
+	var squad := world.spawn_squad(kind, 1, point, Vector2.LEFT)
 	squad.assault_lane = lane
 	return squad
 
 
 ## Spends what is left of the wave's gold on up to [member extra_squads] more squads,
-## cycling through [param kinds], in rows behind the wave.
+## cycling through [param kinds] and skipping a kind the gold no longer covers. Rows stand
+## behind the wave; when the field runs out they wrap into side-by-side columns instead of
+## piling up on the field edge.
 func _reinforce(
 	world: SimWorld, kinds: Array[StringName], lane: int, limit: int, distance: float
 ) -> void:
+	var wall := world.siege.fortress
+	var front := wall.face(wall.segments[lane], 1, distance)
+	var room := world.bounds.end.x - REINFORCE_MARGIN - front.x
+	var rows := maxi(1, floori(room / rules.extra_squad_spacing) + 1)
 	for i in extra_squads:
-		var kind := kinds[i % kinds.size()]
-		if _squad(world, kind, lane, limit, distance + i * rules.extra_squad_spacing) == null:
+		var kind := _affordable(world, kinds, i, limit)
+		if kind == &"":
 			return
+		var column := i / rows
+		var side := 0.0 if column == 0 else (1.0 if column % 2 == 1 else -1.0)
+		var offset := Vector2(
+			(i % rows) * rules.extra_squad_spacing, side * ((column + 1) / 2) * REINFORCE_COLUMN_GAP
+		)
+		_squad_at(world, kind, lane, world.clamp_to_field(front + offset))
+
+
+## The first kind from [param kinds], starting at [param start], that [param limit] still covers.
+func _affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: int) -> StringName:
+	for step in kinds.size():
+		var kind := kinds[(start + step) % kinds.size()]
+		if spent + world.db.get_unit(kind).cost_gold <= limit:
+			return kind
+	return &""
 
 
 ## Raises up to [member extra_ladders] ladders: the main section first, then its neighbours.

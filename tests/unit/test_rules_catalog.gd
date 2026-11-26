@@ -28,6 +28,14 @@ func test_every_field_has_a_range_and_every_range_a_field() -> void:
 			assert_true(RulesCatalog.LIMITS.has(path), "no range for " + path)
 	for path: String in RulesCatalog.LIMITS:
 		assert_true(declared.has(path), "range without a field: " + path)
+	for path: String in RulesCatalog.LIST_LENGTHS:
+		assert_true(declared.has(path), "length without a field: " + path)
+	for section_name in rules.section_names():
+		var section: RefCounted = rules.get(section_name)
+		for prop: Dictionary in section.get_property_list():
+			if prop["type"] == TYPE_ARRAY:
+				var path := "%s.%s" % [section_name, str(prop["name"])]
+				assert_true(RulesCatalog.LIST_LENGTHS.has(path), "no length for " + path)
 
 
 func test_each_kind_of_mistake_is_reported_with_its_path() -> void:
@@ -38,6 +46,7 @@ func test_each_kind_of_mistake_is_reported_with_its_path() -> void:
 	(data["heroes"] as Dictionary)["vest_armor"] = 3.5
 	(data["combat"] as Dictionary)["typo_key"] = 1
 	(data["director"] as Dictionary)["budget"] = []
+	(data["director"] as Dictionary)["challenge_extra_ladders"] = [0, 4]
 	data["extra_section"] = {}
 	var rules := RulesCatalog.parse(JSON.stringify(data), SimWorld.TICK_RATE)
 	var text := "\n".join(rules.errors)
@@ -48,6 +57,7 @@ func test_each_kind_of_mistake_is_reported_with_its_path() -> void:
 		"rules.heroes.vest_armor: expected a whole number",
 		"rules.combat: unknown key 'typo_key'",
 		"rules.director.budget: expected a non-empty list",
+		"rules.director.challenge_extra_ladders: expected 3 values, got 2",
 		"rules: unknown section 'extra_section'",
 	]:
 		assert_true(text.contains(expected), "missing error '%s' in:\n%s" % [expected, text])

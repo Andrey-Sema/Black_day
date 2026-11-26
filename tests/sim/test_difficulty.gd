@@ -122,3 +122,47 @@ func _first_wave(challenge: int) -> SimWorld:
 
 func _attacking_squads(world: SimWorld) -> int:
 	return world.squads.filter(func(squad: SimSquad) -> bool: return squad.team == 1).size()
+
+
+func test_reinforcement_skips_kinds_the_gold_no_longer_covers() -> void:
+	var world := _first_wave(1)
+	var commander := world.commander
+	var before := _attacking_squads(world)
+	commander.extra_squads = 1
+	commander.spent = 0
+	var kinds: Array[StringName] = [&"dragon", &"militia"]
+	commander._reinforce(world, kinds, 2, db.get_unit(&"militia").cost_gold + 10, 450.0)
+	assert_eq(_attacking_squads(world), before + 1, "the cheaper kind is hired")
+	assert_eq(world.squads.back().def.id, &"militia")
+
+
+func test_many_reinforcements_stay_on_the_field_without_stacking() -> void:
+	var world := _first_wave(1)
+	var commander := world.commander
+	commander.extra_squads = CampaignBattle.MAX_EXTRA_SQUADS
+	commander.spent = 0
+	var first := world.squads.size()
+	var kinds: Array[StringName] = [&"militia"]
+	commander._reinforce(world, kinds, 2, 1000000, 450.0)
+	var anchors: Dictionary[Vector2, bool] = {}
+	for index in range(first, world.squads.size()):
+		var anchor := world.squads[index].anchor
+		assert_true(world.bounds.has_point(anchor), "inside the field: %s" % anchor)
+		assert_true(
+			anchor.x <= world.bounds.end.x - AssaultDirector.REINFORCE_MARGIN + 0.5,
+			"keeps the edge margin: %s" % anchor
+		)
+		assert_false(anchors.has(anchor), "two squads on one spot: %s" % anchor)
+		anchors[anchor] = true
+	assert_eq(world.squads.size() - first, CampaignBattle.MAX_EXTRA_SQUADS)
+
+
+func test_replays_carry_the_build_that_recorded_them() -> void:
+	var replay := Replay.new()
+	replay.build = "0.12.1"
+	var copy := Replay.from_dict(replay.to_dict())
+	assert_eq(copy.build, "0.12.1")
+	var old := replay.to_dict()
+	old.erase("build")
+	assert_eq(Replay.from_dict(old).build, "", "older replays have no build")
+	assert_eq(BugReport.build_version(), "0.12.1")

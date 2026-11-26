@@ -10,6 +10,8 @@ extends RefCounted
 const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
 const SECONDS_SUFFIX: String = "_seconds"
+## Largest share of a story mission's assault length a challenge may ask for (percent).
+const MAX_DEADLINE_PERCENT: int = 300
 
 ## Allowed range of every number, keyed "section.json_key". Arrays and maps check each value.
 const LIMITS: Dictionary[String, Vector2] = {
@@ -108,7 +110,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.engine_cost": Vector2(1, 5000),
 	"director.day_budget_step": Vector2(0, 10000),
 	"director.challenge_budget_percent": Vector2(10, 500),
-	"director.challenge_deadline_percent": Vector2(50, 300),
+	"director.challenge_deadline_percent": Vector2(50, MAX_DEADLINE_PERCENT),
 	"director.challenge_waves": Vector2(1, 6),
 	"director.extra_squads": Vector2(0, 40),
 	"director.challenge_extra_squads": Vector2(0, 40),
@@ -160,6 +162,21 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.relic_mana": Vector2(0, 10000),
 	"economy.relic_gold": Vector2(0, 10000),
 	"economy.relic_training_xp": Vector2(0, 1000),
+}
+
+## Exact length of every list, keyed "section.json_key": one value per difficulty
+## (recruit, veteran, oathbound), per campaign challenge (story, standard, hard) or per gear slot.
+const LIST_LENGTHS: Dictionary[String, int] = {
+	"heroes.gear_cost": 4,
+	"director.budget": 3,
+	"director.waves": 3,
+	"director.extra_squads": 3,
+	"director.extra_ladders": 3,
+	"director.challenge_budget_percent": 3,
+	"director.challenge_deadline_percent": 3,
+	"director.challenge_waves": 3,
+	"director.challenge_extra_squads": 3,
+	"director.challenge_extra_ladders": 3,
 }
 
 
@@ -506,6 +523,15 @@ func _read_number(
 func _read_array(section: RefCounted, field: String, path: String, raw: Variant) -> void:
 	if not raw is Array or (raw as Array).is_empty():
 		errors.append("rules.%s: expected a non-empty list" % path)
+		return
+	var expected: int = LIST_LENGTHS.get(path, -1)
+	if expected < 0:
+		errors.append("rules.%s: no length declared in RulesCatalog.LIST_LENGTHS" % path)
+		return
+	if (raw as Array).size() != expected:
+		errors.append(
+			"rules.%s: expected %d values, got %d" % [path, expected, (raw as Array).size()]
+		)
 		return
 	var values: Array[int] = []
 	for item: Variant in raw as Array:

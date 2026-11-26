@@ -33,7 +33,7 @@ jobs:
         run: tools/release/build.sh desktop
       - name: Boot the exported Linux package
         run: |
-          release="$PWD/export/0.12.0/BlackDay.x86_64"
+          release="$PWD/export/0.12.1/BlackDay.x86_64"
           scratch="$(mktemp -d)"
           cd "$scratch"
           "$release" --headless --quit-after 60 2>&1 | tee boot.log
@@ -41,5 +41,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: black-day-pc
-          path: export/0.12.0/
+          path: export/0.12.1/
           if-no-files-found: error
