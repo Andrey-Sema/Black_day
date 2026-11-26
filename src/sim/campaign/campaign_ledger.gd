@@ -1,0 +1,132 @@
+class_name CampaignLedger
+extends RefCounted
+## Every change of a campaign's gold, with its reason and day. audit() replays the entries
+## against the economy rules: the balance must add up, every entry must be one the game can
+## produce (an assault reward is at most assault_reward + loot_cap, income comes once a
+## day, spending never adds gold) and the running balance must stay within 0..gold_limit.
+## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
+## forged ledger cannot claim more gold than honest play could earn.
+
+## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
+## previous scene, or a save written before the ledger existed.
+const OPENINGS: Array[String] = ["start", "carry", "legacy"]
+## Earnings that happen at most once per day.
+const DAILY: Array[String] = ["income", "assault", "raid", "ransom"]
+const SPENDING: Array[String] = ["hire", "build", "stock", "fort", "gear", "upkeep"]
+## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
+const MAX_GRANTS: int = 8
+## Entries a save may hold (a three-day campaign writes a few dozen).
+const MAX_ENTRIES: int = 400
+
+var entries: Array[Dictionary] = []
+
+
+func record(day: int, reason: String, amount: int) -> void:
+	entries.append({"day": day, "reason": reason, "amount": amount})
+
+
+func reopen(day: int, reason: String, amount: int) -> void:
+	entries.clear()
+	record(day, reason, amount)
+
+
+func total() -> int:
+	var sum := 0
+	for entry in entries:
+		sum += DataConvert.to_int(entry["amount"])
+	return sum
+
+
+## Problems with the ledger for a campaign holding [param gold] on [param day]; empty if sound.
+func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringArray:
+	var problems: PackedStringArray = []
+	if entries.is_empty() or str(entries[0]["reason"]) not in OPENINGS:
+		problems.append("ledger has no opening entry")
+		return problems
+	var running := 0
+	var daily: Dictionary[String, bool] = {}
+	var grants := 0
+	for index in entries.size():
+		var entry := entries[index]
+		var reason := str(entry["reason"])
+		var amount: int = entry["amount"]
+		var on_day: int = entry["day"]
+		var problem := _check(economy, reason, amount, index)
+		if problem.is_empty() and (on_day < 1 or on_day > day):
+			problem = "day %d outside 1..%d" % [on_day, day]
+		if problem.is_empty() and reason in DAILY:
+			var key := "%s/%d" % [reason, on_day]
+			if daily.has(key):
+				problem = "second %s on day %d" % [reason, on_day]
+			daily[key] = true
+		if reason == "relic":
+			grants += 1
+			if grants > MAX_GRANTS:
+				problem = "too many story grants"
+		running += amount
+		if problem.is_empty() and (running < 0 or running > economy.gold_limit):
+			problem = "balance %d outside 0..%d" % [running, economy.gold_limit]
+		if not problem.is_empty():
+			problems.append("entry %d (%s %+d): %s" % [index, reason, amount, problem])
+	if running != gold:
+		problems.append("ledger adds up to %d, campaign holds %d" % [running, gold])
+	return problems
+
+
+static func _check(
+	economy: RulesCatalog.Economy, reason: String, amount: int, index: int
+) -> String:
+	if (reason in OPENINGS) != (index == 0):
+		return "opening entries come first and only once"
+	var limit := Vector2i(0, 0)
+	match reason:
+		"start":
+			limit = Vector2i(economy.start_gold, economy.start_gold)
+		"carry":
+			var most := (
+				economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
+			)
+			limit = Vector2i(0, mini(economy.gold_limit, most))
+		"legacy":
+			limit = Vector2i(0, economy.gold_limit)
+		"income":
+			limit = Vector2i(0, economy.income + economy.market_income)
+		"assault":
+			limit = Vector2i(0, economy.assault_reward + economy.loot_cap)
+		"raid":
+			limit = Vector2i(0, economy.raid_reward + economy.loot_cap)
+		"ransom":
+			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
+		"relic":
+			limit = Vector2i(0, economy.relic_gold)
+		_:
+			if reason not in SPENDING:
+				return "unknown reason"
+			limit = Vector2i(-economy.gold_limit, 0)
+	if amount < limit.x or amount > limit.y:
+		return "amount outside %d..%d" % [limit.x, limit.y]
+	return ""
+
+
+func to_array() -> Array:
+	var rows: Array = []
+	for entry in entries:
+		rows.append([entry["day"], entry["reason"], entry["amount"]])
+	return rows
+
+
+## Reads rows written by to_array(); false for anything malformed.
+func read(raw: Variant) -> bool:
+	if not raw is Array or (raw as Array).size() > MAX_ENTRIES:
+		return false
+	entries.clear()
+	for row: Variant in raw as Array:
+		if not row is Array or (row as Array).size() != 3:
+			return false
+		var cells: Array = row
+		if not (cells[0] is int or cells[0] is float) or not cells[1] is String:
+			return false
+		if not (cells[2] is int or cells[2] is float):
+			return false
+		record(DataConvert.to_int(cells[0]), str(cells[1]), DataConvert.to_int(cells[2]))
+	return true

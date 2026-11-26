@@ -3,8 +3,11 @@ extends RefCounted
 ## Seed + setup + ordered commands: enough to reproduce any battle exactly, which turns
 ## "it bugged once" into a file we can rerun and debug (tools/replay_run.gd).
 
-const VERSION: int = 7
+const VERSION: int = 8
 
+## Game version that recorded the replay (set by the recorder outside the simulation).
+## The simulation only reproduces exactly on the same build, so readers warn on a mismatch.
+var build: String = ""
 var setup_id: String = ""
 var setup: Dictionary = {}  ## JSON-friendly battle setup, see BattleSetup.from_replay()
 var rng_seed: int = 0
@@ -21,6 +24,7 @@ func to_dict() -> Dictionary:
 		raw_commands.append(cmd.to_dict())
 	return {
 		"version": VERSION,
+		"build": build,
 		"setup_id": setup_id,
 		"setup": setup,
 		"seed": rng_seed,
@@ -39,6 +43,7 @@ static func from_dict(data: Dictionary) -> Replay:
 		push_error("replay: unsupported version %s" % data.get("version"))
 		return null
 	var replay := Replay.new()
+	replay.build = str(data.get("build", ""))
 	replay.setup_id = str(data.get("setup_id", ""))
 	var raw_setup: Variant = data.get("setup", {})
 	replay.setup = raw_setup if raw_setup is Dictionary else {}
@@ -54,7 +59,7 @@ static func from_dict(data: Dictionary) -> Replay:
 
 
 static func from_json(text: String) -> Replay:
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = DataConvert.parse_json(text)
 	if not parsed is Dictionary:
 		push_error("replay: not a JSON object")
 		return null

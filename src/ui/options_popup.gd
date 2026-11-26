@@ -38,6 +38,7 @@ func build(state: GameOptions) -> void:
 		var labels: Array[String] = ["Two fronts", "Night raids", "Dread"]
 		_toggle(body, toggle, labels[i], (state.oaths & (1 << i)) != 0)
 		_oaths.append(toggle)
+	_awards.exclusive = false
 	add_child(_awards)
 	var award_button := Button.new()
 	award_button.text = "Achievements"

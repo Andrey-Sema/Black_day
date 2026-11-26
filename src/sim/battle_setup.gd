@@ -85,9 +85,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var holds: Variant = replay.setup.get("left_holds", false)
 	if holds is bool and holds:
 		world.set_team_advance(0, 0.0)
-	if replay.setup.get("siege", false) == true and db.siege != null:
+	if DataConvert.to_bool(replay.setup.get("siege")) and db.siege != null:
 		var adaptive := replay.setup.has("commander")
-		var reverse: bool = replay.setup.get("player_assault", false) == true
+		var reverse: bool = DataConvert.to_bool(replay.setup.get("player_assault"))
 		SiegeSetup.install(world, not adaptive and not reverse)
 		if reverse:
 			AssaultPractice.prepare(world)
@@ -101,7 +101,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				DataConvert.to_int(replay.setup.get("oaths")),
 				raid
 			)
-			if replay.setup.get("endless", false) == true and db.factions != null:
+			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
 				world.commander.endless = true
 				world.front = Battlefront.new(
 					db,

@@ -46,6 +46,11 @@ var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
 var summary: String = ""
 var economy: RulesCatalog.Economy
+## Every gold change (see CampaignLedger). Change gold only through earn() and pay().
+var ledger: CampaignLedger = CampaignLedger.new()
+## False once the economy failed an audit or the campaign came from an unsigned save. Such a
+## campaign stays playable but earns no achievements and no records.
+var verified: bool = true
 
 
 func _init(p_economy: RulesCatalog.Economy) -> void:
@@ -54,6 +59,40 @@ func _init(p_economy: RulesCatalog.Economy) -> void:
 	gold = economy.start_gold
 	powder = economy.start_powder
 	mana = economy.start_mana
+	ledger.reopen(day, "start", gold)
+
+
+## Adds [param amount] gold (capped at gold_limit) and returns what was actually added.
+func earn(reason: String, amount: int) -> int:
+	var added := clampi(amount, 0, economy.gold_limit - gold)
+	gold += added
+	ledger.record(day, reason, added)
+	return added
+
+
+## Spends [param amount] gold; the caller checked that the campaign can afford it.
+func pay(reason: String, amount: int) -> void:
+	gold -= amount
+	ledger.record(day, reason, -amount)
+
+
+## Replaces the balance with an opening entry (a story scene carrying gold forward).
+func open_balance(reason: String, amount: int) -> void:
+	gold = clampi(amount, 0, economy.gold_limit)
+	ledger.reopen(day, reason, gold)
+
+
+## Economy problems; empty when every gold change is one the rules allow.
+func audit() -> PackedStringArray:
+	return ledger.audit(economy, gold, day)
+
+
+## Marks the campaign unverified when its gold no longer matches its ledger (for example after
+## a memory editor changed it). Called at every day and battle boundary.
+func check_integrity() -> bool:
+	if verified and not audit().is_empty():
+		verified = false
+	return verified
 
 
 static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> CampaignState:
@@ -113,7 +152,7 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var price := hire_price(def)
 	if gold < price:
 		return "This squad costs %d gold." % price
-	gold -= price
+	pay("hire", price)
 	reinforce(def)
 	return ""
 
@@ -147,7 +186,7 @@ func build(db: GameDB, kind: String) -> String:
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
-	gold -= cost
+	pay("build", cost)
 	buildings[kind] = true
 	if kind == "warehouse":
 		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
@@ -167,7 +206,7 @@ func stock(resource: String) -> String:
 		mana = mini(mana_cap(), mana + economy.mana_shipment)
 	else:
 		return "Storage is full."
-	gold -= price
+	pay("stock", price)
 	return ""
 
 
@@ -181,8 +220,7 @@ func stock_price(resource: String) -> int:
 func ransom() -> int:
 	if phase != Phase.NIGHT:
 		return 0
-	var reward := mini(economy.gold_limit - gold, prisoners * economy.ransom_per_prisoner)
-	gold += reward
+	var reward := earn("ransom", prisoners * economy.ransom_per_prisoner)
 	prisoners = 0
 	return reward
 
@@ -190,6 +228,7 @@ func ransom() -> int:
 func advance() -> bool:
 	if phase != Phase.NIGHT:
 		return false
+	check_integrity()
 	if day == duration:
 		phase = Phase.VICTORY
 		return true
@@ -198,8 +237,8 @@ func advance() -> bool:
 	raided = false
 	recover_day()
 	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
-	gold = mini(economy.gold_limit, gold + income)
-	gold -= roster.size() * economy.upkeep
+	earn("income", income)
+	pay("upkeep", mini(gold, roster.size() * economy.upkeep))
 	if buildings.has("warehouse"):
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
 	if buildings.has("guild"):

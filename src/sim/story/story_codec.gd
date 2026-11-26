@@ -1,7 +1,10 @@
 class_name StoryCodec
 extends RefCounted
+## Story profiles. Version 2 files are signed (Seal); version 1 files (plain SHA-256) still
+## load as unverified profiles, which earn no achievements and no records.
 
-const VERSION: int = 1
+const VERSION: int = 2
+const FIRST_SIGNED: int = 2
 
 
 static func encode(profile: StoryProfile) -> String:
@@ -13,21 +16,30 @@ static func encode(profile: StoryProfile) -> String:
 		"equipped": profile.equipped,
 		"specialty": profile.specialty,
 		"battle": CampaignCodec.encode(profile.battle) if profile.battle != null else "",
+		"verified": profile.verified,
 	}
-	return JSON.stringify({"version": VERSION, "checksum": _hash(data), "profile": data}, "  ")
+	return JSON.stringify(
+		{"version": VERSION, "signature": Seal.signature_of(JSON.stringify(data)), "profile": data},
+		"  "
+	)
 
 
 static func decode(text: String, db: GameDB) -> StoryProfile:
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		return null
 	var root: Dictionary = raw
-	if DataConvert.to_int(root.get("version")) != VERSION or not root.get("profile") is Dictionary:
+	var version := DataConvert.to_int(root.get("version"))
+	if version < 1 or version > VERSION or not root.get("profile") is Dictionary:
 		return null
 	var data: Dictionary = root["profile"]
-	if root.get("checksum") != _hash(data):
+	if version >= FIRST_SIGNED:
+		if not Seal.verify(JSON.stringify(data), root.get("signature")):
+			return null
+	elif str(root.get("checksum", "")) != _hash(data):
 		return null
 	var profile := StoryProfile.new()
+	profile.verified = version >= FIRST_SIGNED and DataConvert.to_bool(data.get("verified"))
 	profile.name = str(data.get("name", ""))
 	if not StoryCatalog.valid_id(profile.name):
 		return null
@@ -83,5 +95,6 @@ static func _valid_battle(profile: StoryProfile, catalog: StoryCatalog) -> bool:
 	return mission in profile.unlocked(catalog)
 
 
+## Integrity hash of version 1 profiles, kept to read them.
 static func _hash(data: Dictionary) -> String:
 	return JSON.stringify(data).sha256_text()

@@ -1,5 +1,10 @@
 extends Node
 ## Stores unlocks locally and synchronizes them when the optional Steam singleton is present.
+## The local file is signed (Seal): an edited or unsigned file is ignored, so writing ids into
+## it cannot unlock achievements here or on Steam. Unverified campaigns (edited saves, failed
+## economy audits) earn nothing.
+
+const VERSION: int = 2
 
 const PATH: String = "user://achievements.json"
 const CATALOG: String = "res://data/achievements.json"
@@ -22,7 +27,7 @@ func _ready() -> void:
 	if catalog is Dictionary:
 		definitions = catalog
 	if FileAccess.file_exists(_save_path):
-		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+		var saved: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(_save_path))
 		if saved is Dictionary:
 			_read(saved as Dictionary)
 	var steam_launch := OS.has_feature("steam") or OS.get_environment("SteamAppId").to_int() > 0
@@ -49,9 +54,11 @@ func _process(delta: float) -> void:
 
 
 func _read(saved: Dictionary) -> void:
-	if saved.get("version", 0) != 1 or not saved.get("unlocked") is Array:
+	if DataConvert.to_int(saved.get("version")) != VERSION or not saved.get("unlocked") is Array:
 		return
 	var ids: Array = saved["unlocked"]
+	if not Seal.verify(JSON.stringify(ids), saved.get("signature")):
+		return
 	for id: Variant in ids:
 		if definitions.has(str(id)) and not unlocked.has(str(id)):
 			unlocked.append(str(id))
@@ -62,8 +69,10 @@ func award(id: String) -> bool:
 		return false
 	var next := unlocked.duplicate()
 	next.append(id)
+	var ids := Array(next)
+	var signature := Seal.signature_of(JSON.stringify(ids))
 	var error := CampaignFile.write_checkpoint(
-		JSON.stringify({"version": 1, "unlocked": Array(next)}), _save_path
+		JSON.stringify({"version": VERSION, "unlocked": ids, "signature": signature}), _save_path
 	)
 	if error != OK:
 		return false
@@ -72,7 +81,10 @@ func award(id: String) -> bool:
 	return true
 
 
-func record_battle(world: SimWorld, replay: Replay) -> void:
+## Awards battle achievements; [param trusted] is false for unverified campaigns.
+func record_battle(world: SimWorld, replay: Replay, trusted: bool = true) -> void:
+	if not trusted:
+		return
 	var winner := world.get_winner()
 	if world.attacker_controlled and winner == 1:
 		award("BREACHER")
@@ -83,7 +95,7 @@ func record_battle(world: SimWorld, replay: Replay) -> void:
 
 
 func record_mission(profile: StoryProfile, catalog: StoryCatalog) -> void:
-	if profile.completed.is_empty():
+	if profile.completed.is_empty() or not profile.verified:
 		return
 	var id := profile.completed[-1]
 	var act := DataConvert.to_int(catalog.nodes[id]["act"])
@@ -102,9 +114,9 @@ func _sync() -> void:
 		return
 	var pending := PackedStringArray()
 	for id in unlocked:
-		if id not in _sent and _steam.call("setAchievement", id) == true:
+		if id not in _sent and DataConvert.to_bool(_steam.call("setAchievement", id)):
 			pending.append(id)
-	if not pending.is_empty() and _steam.call("storeStats") == true:
+	if not pending.is_empty() and DataConvert.to_bool(_steam.call("storeStats")):
 		_sent.append_array(pending)
 
 

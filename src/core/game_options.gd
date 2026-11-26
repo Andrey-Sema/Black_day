@@ -10,7 +10,6 @@ var color_safe: bool = false
 var interface_scale: int = 1
 var challenge: int = 0
 var oaths: int = 0
-var endless_record: int = 0
 var _path: String = PATH
 
 
@@ -18,7 +17,7 @@ static func load_local(path: String = PATH) -> GameOptions:
 	var result := GameOptions.new()
 	result._path = path
 	var data: Variant = (
-		JSON.parse_string(FileAccess.get_file_as_string(path))
+		DataConvert.parse_json(FileAccess.get_file_as_string(path))
 		if FileAccess.file_exists(path)
 		else null
 	)
@@ -28,13 +27,12 @@ static func load_local(path: String = PATH) -> GameOptions:
 
 
 func apply(data: Dictionary) -> void:
-	language = "ru" if data.get("language") == "ru" else "en"
-	captions = data.get("captions", true) == true
-	color_safe = data.get("color_safe", false) == true
+	language = "ru" if str(data.get("language", "")) == "ru" else "en"
+	captions = DataConvert.to_bool(data.get("captions"), true)
+	color_safe = DataConvert.to_bool(data.get("color_safe"))
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
-	endless_record = maxi(0, DataConvert.to_int(data.get("endless_record")))
 
 
 func snapshot() -> Dictionary:
@@ -45,7 +43,6 @@ func snapshot() -> Dictionary:
 		"scale": interface_scale,
 		"challenge": challenge,
 		"oaths": oaths,
-		"endless_record": endless_record,
 	}
 
 

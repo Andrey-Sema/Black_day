@@ -17,7 +17,16 @@ func reset() -> void:
 	reported = false
 
 
-func update(runner: SimRunner, replay: Replay, options: GameOptions, active: bool) -> void:
+## [param trusted] is false while the campaign behind this battle is unverified: such battles
+## earn no achievements and set no records.
+func update(
+	runner: SimRunner,
+	replay: Replay,
+	options: GameOptions,
+	active: bool,
+	trusted: bool = true,
+	records: RecordBook = null
+) -> void:
 	var world := runner.world
 	for message in runner.drain_diagnostics():
 		Log.info("sim", message)
@@ -32,10 +41,9 @@ func update(runner: SimRunner, replay: Replay, options: GameOptions, active: boo
 		return
 	logged = true
 	_record(world, replay)
-	PlatformProgress.record_battle(world, replay)
-	if world.commander != null and world.commander.endless:
-		options.endless_record = maxi(options.endless_record, world.commander.waves)
-		options.save_local()
+	PlatformProgress.record_battle(world, replay, trusted)
+	if trusted and records != null and world.commander != null and world.commander.endless:
+		records.submit_endless(world.commander.waves, replay)
 
 
 func report(

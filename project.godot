@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Black Day"
-config/version="0.12.0"
+config/version="0.12.1"
 config/description="2D siege strategy: hold the fortress, day after day."
 run/main_scene="res://scenes/sandbox/battle_sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")

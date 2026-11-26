@@ -9,11 +9,22 @@ const UNIT_HEADER: String = (
 	+ "melee_damage,charge_bonus,squad_size,ranks,cost_gold,morale,tags,bonus_vs\n"
 )
 
+## Marker for an error a test provokes on purpose; tools/run_tests.sh ignores such lines.
+const EXPECTED_ERROR: String = "EXPECTED_IN_TEST"
+
 var failures: PackedStringArray = []
+## The running scene tree, for tests that need nodes and frames.
+var tree: SceneTree
 
 
 func before_each() -> void:
 	pass
+
+
+## Lets [param count] frames run (processing, physics and drawing of nodes in the tree).
+func frames(count: int) -> void:
+	for i in count:
+		await tree.process_frame
 
 
 func fail(message: String) -> void:

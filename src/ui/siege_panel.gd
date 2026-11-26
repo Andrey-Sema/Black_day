@@ -7,6 +7,8 @@ signal order_requested(operation: SiegeCommand.Action, target: int, profile: Str
 const ACTION := SiegeCommand.Action
 const PHASE := SiegeBattle.Phase
 
+## Best endless wave of the signed local record book (0 = none yet).
+var endless_record: int = 0
 var _status: Label
 var _selection: Label
 var _notice: Label
@@ -119,7 +121,7 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 		tr("%s   ·   %ds   ·   %d threats") % [tr(heading), time, siege.active_engine_count()]
 	)
 	if world.commander != null and world.commander.endless:
-		_status.text = UiText.wave(world.commander)
+		_status.text = UiText.wave(world.commander, endless_record)
 	_buttons[ACTION.OPEN_GATE].text = "Close gate" if gate.leaves_open else "Open gate"
 	_buttons[ACTION.LOWER_GRATE].text = "Lower grate" if gate.grate_raised else "Raise grate"
 	_buttons[ACTION.NIGHT_REPAIR].text = (

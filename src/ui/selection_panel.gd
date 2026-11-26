@@ -54,6 +54,9 @@ func _ready() -> void:
 	_card.visible = false
 	_card.pressed.connect(_detail.popup_centered.bind(Vector2i(470, 360)))
 	header.add_child(_card)
+	# An information card, not a modal choice: it may open while another window (key
+	# bindings) holds the exclusive slot without an engine error.
+	_detail.exclusive = false
 	add_child(_detail)
 	_add_row(content, FORMATION_ACTIONS)
 	_add_row(content, COMBAT_ACTIONS)

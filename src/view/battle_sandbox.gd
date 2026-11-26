@@ -38,6 +38,7 @@ var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
 var _review := BattleReview.new()
+var _records := RecordBook.load_local()
 var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
@@ -180,7 +181,9 @@ func _process(delta: float) -> void:
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera.position)
-	_review.update(runner, replay, _hud.options, _battle_active())
+	var trusted := scenario != 0 or _campaign.state.verified
+	_review.update(runner, replay, _hud.options, _battle_active(), trusted, _records)
+	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_process_input()
 	if _pending_endless:

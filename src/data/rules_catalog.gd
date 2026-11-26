@@ -10,6 +10,8 @@ extends RefCounted
 const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
 const SECONDS_SUFFIX: String = "_seconds"
+## Largest share of a story mission's assault length a challenge may ask for (percent).
+const MAX_DEADLINE_PERCENT: int = 300
 
 ## Allowed range of every number, keyed "section.json_key". Arrays and maps check each value.
 const LIMITS: Dictionary[String, Vector2] = {
@@ -106,6 +108,16 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.endless_unit_cap": Vector2(10, 2000),
 	"director.smoke_radius": Vector2(1, 1000),
 	"director.engine_cost": Vector2(1, 5000),
+	"director.day_budget_step": Vector2(0, 10000),
+	"director.challenge_budget_percent": Vector2(10, 500),
+	"director.challenge_deadline_percent": Vector2(50, MAX_DEADLINE_PERCENT),
+	"director.challenge_waves": Vector2(1, 6),
+	"director.extra_squads": Vector2(0, 40),
+	"director.challenge_extra_squads": Vector2(0, 40),
+	"director.max_pressure": Vector2(800, 30000),
+	"director.extra_squad_spacing": Vector2(10, 200),
+	"director.extra_ladders": Vector2(0, 10),
+	"director.challenge_extra_ladders": Vector2(0, 10),
 	"economy.days": Vector2(1, 3),
 	"economy.gold_limit": Vector2(1, 100000),
 	"economy.start_gold": Vector2(0, 100000),
@@ -150,6 +162,21 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.relic_mana": Vector2(0, 10000),
 	"economy.relic_gold": Vector2(0, 10000),
 	"economy.relic_training_xp": Vector2(0, 1000),
+}
+
+## Exact length of every list, keyed "section.json_key": one value per difficulty
+## (recruit, veteran, oathbound), per campaign challenge (story, standard, hard) or per gear slot.
+const LIST_LENGTHS: Dictionary[String, int] = {
+	"heroes.gear_cost": 4,
+	"director.budget": 3,
+	"director.waves": 3,
+	"director.extra_squads": 3,
+	"director.extra_ladders": 3,
+	"director.challenge_budget_percent": 3,
+	"director.challenge_deadline_percent": 3,
+	"director.challenge_waves": 3,
+	"director.challenge_extra_squads": 3,
+	"director.challenge_extra_ladders": 3,
 }
 
 
@@ -298,6 +325,30 @@ class Director:
 	var endless_unit_cap: int
 	var smoke_radius: float
 	var engine_cost: Dictionary[String, int] = {}
+	## Standalone campaign: extra enemy gold per day after the first.
+	var day_budget_step: int
+	## Story campaign, per challenge (story, standard, hard): share of the mission budget,
+	## share of the mission's assault length and number of waves.
+	var challenge_budget_percent: Array[int] = []
+	var challenge_deadline_percent: Array[int] = []
+	var challenge_waves: Array[int] = []
+	## Ceiling of a story mission's enemy gold after the challenge share is applied.
+	var max_pressure: int
+	## Squads a wave may add from its leftover gold (per difficulty for sandbox and the
+	## standalone campaign, per challenge for story missions), so the budget sets the size
+	## of an assault instead of being left unspent.
+	var extra_squads: Array[int] = []
+	var challenge_extra_squads: Array[int] = []
+	## Distance between rows of extra squads behind the wave (px).
+	var extra_squad_spacing: float
+	## Ladders a wave adds beside its main engine, on the main section and its neighbours,
+	## so one burnt ram does not stop a whole assault (same per-difficulty/per-challenge split).
+	var extra_ladders: Array[int] = []
+	var challenge_extra_ladders: Array[int] = []
+
+	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
+	func by_challenge(values: Array[int], challenge: int) -> int:
+		return values[clampi(challenge + 1, 0, values.size() - 1)]
 
 
 ## Campaign resources, prices and daily flow.
@@ -382,7 +433,7 @@ static func load_default(tick_rate: int) -> RulesCatalog:
 static func parse(text: String, tick_rate: int) -> RulesCatalog:
 	var result := RulesCatalog.new()
 	result._tick_rate = tick_rate
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		result.errors.append("rules: expected a JSON object")
 		return result
@@ -472,6 +523,15 @@ func _read_number(
 func _read_array(section: RefCounted, field: String, path: String, raw: Variant) -> void:
 	if not raw is Array or (raw as Array).is_empty():
 		errors.append("rules.%s: expected a non-empty list" % path)
+		return
+	var expected: int = LIST_LENGTHS.get(path, -1)
+	if expected < 0:
+		errors.append("rules.%s: no length declared in RulesCatalog.LIST_LENGTHS" % path)
+		return
+	if (raw as Array).size() != expected:
+		errors.append(
+			"rules.%s: expected %d values, got %d" % [path, expected, (raw as Array).size()]
+		)
 		return
 	var values: Array[int] = []
 	for item: Variant in raw as Array:

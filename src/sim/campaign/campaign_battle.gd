@@ -2,6 +2,17 @@ class_name CampaignBattle
 extends RefCounted
 
 const RANSOM_LIMIT: int = 12
+## Waves of a story mission recorded before replays stored their own count.
+const STORY_WAVES: int = 2
+## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
+const MAX_WAVES: int = 6
+const MAX_EXTRA_SQUADS: int = 40
+const MAX_EXTRA_LADDERS: int = 10
+## Smallest enemy budget a story battle can have (the story validator's lower bound).
+const MIN_PRESSURE: int = StoryCatalog.MIN_BUDGET
+## Assault length bounds (seconds): the longest mission at the largest challenge share.
+const MIN_DEADLINE: int = StoryCatalog.MIN_SECONDS
+const MAX_DEADLINE: int = StoryCatalog.MAX_SECONDS * RulesCatalog.MAX_DEADLINE_PERCENT / 100
 
 
 static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
@@ -24,11 +35,23 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_id.is_empty():
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
-		settings["pressure"] = (
-			DataConvert.to_int(mission["budget"]) * (100 + state.challenge * 22) / 100
+		var director := db.rules.director
+		var budget_share := director.by_challenge(
+			director.challenge_budget_percent, state.challenge
 		)
+		var time_share := director.by_challenge(
+			director.challenge_deadline_percent, state.challenge
+		)
+		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
 		settings["mission"] = state.story_id
-		settings["deadline"] = mission["seconds"]
+		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
+		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
+		settings["extra_squads"] = director.by_challenge(
+			director.challenge_extra_squads, state.challenge
+		)
+		settings["extra_ladders"] = director.by_challenge(
+			director.challenge_extra_ladders, state.challenge
+		)
 		settings["palette"] = mission["palette"]
 		if mission.has("faction"):
 			for key: String in ["faction", "weather", "terrain", "objective", "boss"]:
@@ -74,15 +97,27 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	if not world.commander.raid:
 		if configuration.has("pressure"):
 			world.commander.budget = clampi(
-				DataConvert.to_int(configuration["pressure"]), 800, 6500
+				DataConvert.to_int(configuration["pressure"]),
+				MIN_PRESSURE,
+				world.db.rules.director.max_pressure
 			)
-			world.commander.wave_count = 2
+			world.commander.wave_count = clampi(
+				DataConvert.to_int(configuration.get("waves"), STORY_WAVES), 1, MAX_WAVES
+			)
+			world.commander.extra_squads = clampi(
+				DataConvert.to_int(configuration.get("extra_squads"), 0), 0, MAX_EXTRA_SQUADS
+			)
+			world.commander.extra_ladders = clampi(
+				DataConvert.to_int(configuration.get("extra_ladders"), 0), 0, MAX_EXTRA_LADDERS
+			)
 			world.siege.assault_end = (
-				clampi(DataConvert.to_int(configuration.get("deadline")), 49, 190)
+				clampi(
+					DataConvert.to_int(configuration.get("deadline")), MIN_DEADLINE, MAX_DEADLINE
+				)
 				* SimWorld.TICK_RATE
 			)
 		else:
-			world.commander.budget += (day - 1) * 460
+			world.commander.budget += (day - 1) * world.db.rules.director.day_budget_step
 
 
 static func _place_shooter(world: SimWorld, squad: SimSquad, preferred: int) -> void:
@@ -146,8 +181,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	var base := economy.raid_reward if raid else economy.assault_reward
-	var reward := mini(economy.gold_limit - state.gold, base + loot)
-	state.gold += reward
+	var reward := state.earn("raid" if raid else "assault", base + loot)
+	state.check_integrity()
 	_update_roster(state, world)
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
 	state.summary = "%s · +%d gold · %d prisoners" % [heading, reward, prisoners]

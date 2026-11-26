@@ -23,6 +23,7 @@ func test_accessibility_options_round_trip_and_clamp() -> void:
 	assert_eq(loaded.language, "ru")
 	assert_eq(loaded.challenge, -1)
 	assert_eq(loaded.interface_scale, GameOptions.SCALES.size() - 1)
+	assert_false(loaded.snapshot().has("endless_record"), "records live in the signed RecordBook")
 
 
 func test_russian_catalog_translates_units_dialogues_and_controls() -> void:

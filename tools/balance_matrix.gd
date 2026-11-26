@@ -2,6 +2,7 @@ extends SceneTree
 ## Balance simulator: every unit type vs every unit type for equal gold, several seeds.
 ## Prints a win-rate matrix (row unit's win %) as Markdown. Writes reports/balance_matrix.md.
 ## Usage: godot --headless -s res://tools/balance_matrix.gd -- --gold=1000 --seeds=3
+## Add --rows=crossbowman,musketeer to compute only those rows (quick checks while tuning).
 
 var max_seconds: int = 240
 var gap: float = 1800.0
@@ -10,6 +11,7 @@ var gap: float = 1800.0
 func _initialize() -> void:
 	var gold := 1000
 	var seeds := 3
+	var only: PackedStringArray = []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--gold="):
 			gold = arg.trim_prefix("--gold=").to_int()
@@ -17,6 +19,8 @@ func _initialize() -> void:
 			seeds = arg.trim_prefix("--seeds=").to_int()
 		elif arg.begins_with("--gap="):
 			gap = clampf(arg.trim_prefix("--gap=").to_float(), 180.0, 2400.0)
+		elif arg.begins_with("--rows="):
+			only = arg.trim_prefix("--rows=").split(",", false)
 		elif arg.begins_with("--seconds="):
 			max_seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 20, 240)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
@@ -34,6 +38,8 @@ func _initialize() -> void:
 	lines.append(header)
 	lines.append(divider)
 	for row_id: StringName in ids:
+		if not only.is_empty() and String(row_id) not in only:
+			continue
 		var line := "| **%s** |" % row_id
 		for col_id: StringName in ids:
 			line += " %s |" % _cell(db, row_id, col_id, gold, seeds)

@@ -47,7 +47,10 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = state.build(db, argument)
 		"gear":
 			var parts := argument.split(" ")
-			notice = HeroProgress.equip(state, parts[0].to_int(), parts[1].to_int(), db)
+			if parts.size() != 2:
+				notice = "Choose a hero and an item."
+			else:
+				notice = HeroProgress.equip(state, parts[0].to_int(), parts[1].to_int(), db)
 		"banner":
 			if state.can_manage():
 				state.heraldry = clampi(argument.to_int(), 0, 3)

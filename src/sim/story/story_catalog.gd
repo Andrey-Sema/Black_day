@@ -5,6 +5,12 @@ const PATH: String = "res://data/story.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
+## Bounds of a mission's enemy gold and assault length (seconds). CampaignBattle clamps
+## replayed values with the same constants.
+const MIN_BUDGET: int = 800
+const MAX_BUDGET: int = 6500
+const MIN_SECONDS: int = 49
+const MAX_SECONDS: int = 190
 
 var errors: PackedStringArray = []
 var start: String
@@ -22,7 +28,7 @@ static func load_default(db: GameDB) -> StoryCatalog:
 
 static func parse(text: String, db: GameDB) -> StoryCatalog:
 	var result := StoryCatalog.new()
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		result.errors.append("story: expected an object")
 		return result
@@ -104,7 +110,11 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 		return false
 	if difficulty not in range(3) or oaths not in range(8) or palette not in [1, 2, 3]:
 		return false
-	if budget not in range(800, 6501) or seconds not in range(49, 191) or days not in range(1, 4):
+	if (
+		budget not in range(MIN_BUDGET, MAX_BUDGET + 1)
+		or seconds not in range(MIN_SECONDS, MAX_SECONDS + 1)
+		or days not in range(1, 4)
+	):
 		return false
 	if str(row.get("reward", "")) not in REWARDS:
 		return false

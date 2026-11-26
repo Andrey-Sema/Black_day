@@ -27,6 +27,9 @@ var relics: PackedStringArray = []
 var equipped: String = ""
 var specialty: String = ""
 var battle: CampaignState
+## False once any scene of this profile was unverified (edited save, failed economy audit) or
+## the profile came from an unsigned file. Sticky: later scenes inherit it.
+var verified: bool = true
 
 
 func unlocked(catalog: StoryCatalog) -> PackedStringArray:
@@ -80,6 +83,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	state.story_id = id
 	state.duration = DataConvert.to_int(node["days"])
 	if battle != null:
+		verified = verified and battle.verified
 		_carry(state, db)
 		var previous := db.story.nodes[battle.story_id]
 		_effect(state, db, str(previous["reward"]))
@@ -92,6 +96,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		_effect(state, db, str(db.story.relics[equipped]["effect"]))
 	if db.story.specialties.has(specialty):
 		_effect(state, db, str(db.story.specialties[specialty]["effect"]))
+	state.verified = verified
 	battle = state
 	return state
 
@@ -104,8 +109,8 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		if building != "warehouse":
 			state.buildings[building] = true
 	var economy := state.economy
-	state.gold = mini(
-		economy.gold_limit, economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
+	state.open_balance(
+		"carry", economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
 	)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]
@@ -124,6 +129,7 @@ func record_victory(db: GameDB) -> bool:
 		return false
 	if battle.story_id not in unlocked(db.story):
 		return false
+	verified = verified and battle.check_integrity()
 	completed.append(battle.story_id)
 	var scene := db.story.nodes[battle.story_id]
 	var relic := str(scene["relic"])
@@ -144,7 +150,7 @@ static func _effect(state: CampaignState, db: GameDB, which: String) -> void:
 			state.buildings["guild"] = true
 			state.mana = mini(state.mana_cap(), state.mana + state.economy.relic_mana)
 		"gold":
-			state.gold = mini(state.economy.gold_limit, state.gold + state.economy.relic_gold)
+			state.earn("relic", state.economy.relic_gold)
 		"troops", "horses":
 			var kind := &"scout_rider" if which == "horses" else &"swordsman"
 			if state.roster.size() >= state.squad_cap():

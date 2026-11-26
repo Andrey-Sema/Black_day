@@ -55,5 +55,5 @@ static func from_dict(data: Dictionary) -> AttackCommand:
 	var cmd := AttackCommand.new()
 	cmd.read_squad_data(data)
 	cmd.target_id = read_int(data.get("target_id"))
-	cmd.queued = data.get("queued", false) == true
+	cmd.queued = DataConvert.to_bool(data.get("queued"))
 	return cmd

@@ -1,10 +1,16 @@
 extends SceneTree
 ## Headless test runner. Usage: tools/run_tests.sh [--filter=name]
+## Tests run on the first frame, once autoloads are in the tree, so tests may add nodes to
+## the tree and `await` frames (see TestCase.frames).
 
 const TEST_ROOT: String = "res://tests"
 
 
 func _initialize() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _run() -> void:
 	var filter := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
@@ -27,8 +33,9 @@ func _initialize() -> void:
 			if not name.begins_with("test_"):
 				continue
 			var instance := script.new() as TestCase
+			instance.tree = self
 			instance.before_each()
-			instance.call(name)
+			await instance.call(name)
 			if instance.failures.is_empty():
 				passed += 1
 				print("ok    %s :: %s" % [path.get_file(), name])
