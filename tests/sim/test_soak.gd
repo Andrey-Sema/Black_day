@@ -8,7 +8,7 @@ const MAX_TICKS: int = SimWorld.TICK_RATE * 240
 func test_random_battles_keep_invariants_and_finish() -> void:
 	var db := load_db()
 	var ids: Array = db.units.keys()
-	ids.sort()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	var total_ticks := 0
 	var total_usec := 0
 	for rng_seed in SEEDS:

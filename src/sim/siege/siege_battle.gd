@@ -298,12 +298,20 @@ func _check_outcome(world: SimWorld) -> void:
 			defenders += 1
 		elif unit.is_alive():
 			attackers += 1
-			if unit.z == 0.0 and unit.pos.x <= objective_x:
+			var squad := world.get_squad(unit.squad_id)
+			if unit.z == 0.0 and unit.pos.x <= objective_x and not squad.routed:
 				_finish(world, 1)
 				return
 	if defenders == 0:
 		_finish(world, 1)
-	elif world.tick >= assault_end or (attackers == 0 and active_engine_count() == 0):
+	elif (
+		world.tick >= assault_end
+		or (
+			attackers == 0
+			and active_engine_count() == 0
+			and (world.commander == null or not world.commander.has_pending())
+		)
+	):
 		_finish(world, 0)
 
 

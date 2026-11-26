@@ -9,6 +9,7 @@ var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
 var siege_panel: SiegePanel
+var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
 
 
@@ -21,6 +22,8 @@ func build(input_config: InputConfig) -> void:
 	status.position = Vector2(16, 12)
 	status.add_theme_font_size_override("font_size", 20)
 	overlay.add_child(status)
+	overlay.add_child(commander_menu)
+	commander_menu.position = Vector2(16, 96)
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
 	overlay.add_child(panel)

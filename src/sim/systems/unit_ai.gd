@@ -18,6 +18,9 @@ static func update(
 		unit.cooldown_ticks -= 1
 	if unit.engaged_ticks > 0:
 		unit.engaged_ticks -= 1
+	if world.morale != null and (squad.routed or unit.withdrawing):
+		world.morale.move_fugitive(world, unit, squad)
+		return
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
 		unit.state = SimUnit.State.MOVING
@@ -163,6 +166,8 @@ static func _nearest_in_grid(
 		var gap := _gap(unit, other)
 		if gap > reach:
 			continue
+		if world.morale != null and other.def.has_tag(&"saboteur"):
+			gap -= 45.0
 		if gap < best_gap or (gap == best_gap and best != null and other.id < best.id):
 			best = other
 			best_gap = gap
@@ -181,12 +186,12 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 	if enemy == null:
 		return
 	for member in squad.members:
-		if member.is_alive() and member.cooldown_ticks > 0:
+		if member.is_alive() and not member.withdrawing and member.cooldown_ticks > 0:
 			return
 	var targets: Array[SimUnit] = []
 	var shooters: Array[SimUnit] = []
 	for member in squad.members:
-		if not member.is_alive():
+		if not member.is_alive() or member.withdrawing:
 			continue
 		var target := _nearest_in_squad(member, enemy, member.def.attack_range)
 		if (

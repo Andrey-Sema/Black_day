@@ -226,7 +226,10 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 				and machine.active()
 				and machine.pos.distance_to(shot.point) <= maxf(shot.radius, ENGINE_IMPACT_RADIUS)
 			):
-				machine.damage(shot.damage, shot.arrow)
+				var damage := shot.damage
+				if world.commander != null and AssaultDirector.screens_ram(world, machine):
+					damage = ceili(damage * 0.65)
+				machine.damage(damage, shot.arrow)
 				if shot.effect == &"frost" or shot.effect == &"tar":
 					machine.slow_until = world.tick + SimWorld.TICK_RATE * 2
 			if shot.radius > DIRECT_HIT_RADIUS:
@@ -274,6 +277,9 @@ static func _hit_units(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> 
 			)
 		):
 			continue
+		if world.morale != null and (shot.bounces or shot.lob or shot.radius > 30.0):
+			var squad := world.get_squad(unit.squad_id)
+			squad.shock = mini(55, squad.shock + 13)
 		Combat.apply_damage(world, unit, shot.damage, shot.origin)
 		if shot.effect == &"frost" or shot.effect == &"tar":
 			SiegeHazards.slow(world, unit, 0.6, SimWorld.TICK_RATE * 2)

@@ -16,6 +16,12 @@ const RETARGET_PERIOD: int = 10
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
+	if squad.routed:
+		squad.mode = SimSquad.Mode.RETREAT
+		return
+	if world.commander != null and world.commander.coordinate(world, squad):
+		squad.refresh_formation()
+		return
 	if world.siege == null or not SiegeOrders.prepare(world, squad):
 		_decide(world, squad)
 	squad.refresh_formation()
@@ -178,6 +184,13 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		if other.team == squad.team or not other.is_alive():
 			continue
 		var dist := squad.anchor.distance_squared_to(other.anchor)
+		if world.morale != null:
+			if dist >= reach * reach:
+				continue
+			if other.def.has_tag(&"saboteur"):
+				dist *= 0.45
+			if other.routed:
+				dist *= 2.0
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
 			best = other
 			best_dist = dist

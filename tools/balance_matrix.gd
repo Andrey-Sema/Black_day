@@ -16,7 +16,7 @@ func _initialize() -> void:
 			seeds = arg.trim_prefix("--seeds=").to_int()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ids: Array = db.units.keys()
-	ids.sort()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	var lines := PackedStringArray()
 	lines.append("Win %% of ROW unit vs COLUMN unit, equal gold = %d, seeds = %d\n" % [gold, seeds])
 	var header := "| |"

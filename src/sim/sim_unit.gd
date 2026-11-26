@@ -3,7 +3,7 @@ extends RefCounted
 ## Per-instance state of one soldier. Shared stats live in [member def] (Type Object).
 ## Only the simulation mutates units; views read them.
 
-enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD }
+enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD, WITHDRAWING, ROUTING, FLED }
 
 var id: int
 var squad_id: int = -1
@@ -17,6 +17,7 @@ var z: float = 0.0  ## height above ground
 var slow_until: int = 0
 var slow_factor: float = 1.0
 var hp: int
+var withdrawing: bool = false
 var state: State = State.IDLE
 var target_id: int = -1
 var cooldown_ticks: int = 0
@@ -38,7 +39,7 @@ func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
 
 
 func is_alive() -> bool:
-	return state != State.DEAD
+	return state != State.DEAD and state != State.FLED
 
 
 func is_engaged() -> bool:

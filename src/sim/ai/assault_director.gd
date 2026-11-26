@@ -1,0 +1,246 @@
+class_name AssaultDirector
+extends RefCounted
+## Fixed budgets and timings keep the planner deterministic and bound reinforcement count.
+
+enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
+enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
+
+const BUDGET: Array[int] = [3000, 4800, 6000]
+const WAVES: Array[int] = [2, 3, 3]
+const WAVE_INTERVAL: int = 24 * SimWorld.TICK_RATE
+const ENGINE_COST: Dictionary[StringName, int] = {
+	&"ladder": 200, &"ram": 440, &"miner": 300, &"petardier": 320, &"catapult": 490
+}
+const SMOKE_RADIUS: float = 105.0
+
+var difficulty: int
+var oaths: int
+var raid: bool
+var budget: int
+var spent: int = 0
+var waves: int = 0
+var next_wave: int = 1
+var smoke: Vector2
+var smoke_until: int = 0
+var feint_squad: int = -1
+var feint_until: int = 0
+var main_section: int = 0
+
+
+func _init(level: int, active_oaths: int, is_raid: bool) -> void:
+	difficulty = clampi(level, 0, Difficulty.OATHBOUND)
+	oaths = active_oaths & 7
+	raid = is_raid
+	budget = 1250 if raid else BUDGET[difficulty]
+
+
+func has_pending() -> bool:
+	return waves < (1 if raid else WAVES[difficulty])
+
+
+func update(world: SimWorld) -> void:
+	_resolve_feint(world)
+	if has_pending() and world.tick >= next_wave:
+		_send_wave(world)
+
+
+func _send_wave(world: SimWorld) -> void:
+	var siege := world.siege
+	var gate := siege.fortress.gate_index
+	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
+	var alternate := weakest(world, main_section)
+	var limit := spent + (budget - spent) / ((1 if raid else WAVES[difficulty]) - waves)
+	var threat := _threat(world)
+	var front := &"swordsman"
+	var reason := "line infantry"
+	if difficulty >= Difficulty.VETERAN:
+		if threat.x >= maxi(1, threat.y):
+			front = &"pavise"
+			reason = "pavises against ranged defenders"
+		elif threat.y > 0:
+			front = &"pikeman"
+			reason = "pikes against cavalry"
+	var main := siege.fortress.segments[main_section]
+	var engine := &"ram" if main.gate else &"ladder"
+	if raid:
+		engine = &"petardier" if main.gate else &"miner"
+	_engine(world, engine, main_section, limit, 175.0)
+	_squad(world, front, main_section, limit, 135.0)
+	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
+	if difficulty >= Difficulty.VETERAN and not raid:
+		_squad(world, &"medic", main_section, limit, 290.0)
+	var two_fronts := difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0
+	if two_fronts and not raid:
+		_second_front(world, alternate, limit)
+	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
+		_smoke_attack(world, main_section, limit)
+	if not raid and waves == 1 and difficulty >= Difficulty.VETERAN:
+		_engine(world, &"catapult", main_section, limit, 380.0)
+	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
+	_squad(world, reserve, main_section, limit, 360.0)
+	_squad(world, &"militia", main_section, limit, 405.0)
+	waves += 1
+	next_wave = world.tick + WAVE_INTERVAL
+	var label := "Night raid" if raid else "Wave %d" % waves
+	if not raid and difficulty == Difficulty.RECRUIT:
+		announce(world, "%s: gate assault, %s; %d/%d gold" % [label, reason, spent, budget])
+	else:
+		announce(
+			world,
+			"%s: weak section %d, %s; %d/%d gold" % [label, main_section + 1, reason, spent, budget]
+		)
+
+
+func weakest(world: SimWorld, excluded: int) -> int:
+	var best := -1
+	var score := INF
+	for section in world.siege.fortress.segments:
+		if section.index == excluded:
+			continue
+		var weight := float(section.hp)
+		if section.passable():
+			weight *= 0.35
+		var tower: SiegeTower = world.siege.towers.get(section.index)
+		if tower != null and tower.hp > 0:
+			weight += 150.0
+		for squad in world.squads:
+			if (
+				squad.team == 0
+				and not squad.routed
+				and absf(squad.anchor.y - section.center()) < 75
+			):
+				weight += 70.0
+		if weight < score:
+			score = weight
+			best = section.index
+	return best
+
+
+static func _threat(world: SimWorld) -> Vector2i:
+	var counts := Vector2i.ZERO
+	for squad in world.squads:
+		if squad.team != 0 or squad.routed:
+			continue
+		if squad.def.is_ranged():
+			counts.x += squad.members.size()
+		if squad.def.has_tag(&"cavalry"):
+			counts.y += squad.members.size()
+	return counts
+
+
+func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
+	var cost := world.db.get_unit(kind).cost_gold
+	if spent + cost > limit:
+		return null
+	spent += cost
+	var wall := world.siege.fortress
+	var squad := world.spawn_squad(
+		kind, 1, wall.face(wall.segments[lane], 1, distance), Vector2.LEFT
+	)
+	squad.assault_lane = lane
+	return squad
+
+
+func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
+	var cost := ENGINE_COST[kind]
+	if spent + cost <= limit:
+		spent += cost
+		var wall := world.siege.fortress
+		world.siege.add_machine(kind, lane, wall.face(wall.segments[lane], 1, distance))
+
+
+func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
+	var squad := _squad(world, &"saboteur", lane, limit, 105.0)
+	if squad != null:
+		smoke = squad.anchor + Vector2.LEFT * 35.0
+		smoke_until = world.tick + 7 * SimWorld.TICK_RATE
+		announce(world, "Saboteurs advance under smoke at section %d" % (lane + 1))
+
+
+func _second_front(world: SimWorld, lane: int, limit: int) -> void:
+	var flank := _squad(world, &"militia", lane, limit, 185.0)
+	if flank == null:
+		return
+	if waves == 0 and not (oaths & Oath.DOUBLE_FRONT):
+		feint_squad = flank.id
+		feint_until = world.tick + 4 * SimWorld.TICK_RATE
+		announce(world, "Feint at section %d" % (lane + 1))
+	else:
+		_engine(world, &"ladder", lane, limit, 115.0)
+		announce(world, "Second front at section %d" % (lane + 1))
+
+
+func _resolve_feint(world: SimWorld) -> void:
+	if feint_squad < 0 or world.tick < feint_until:
+		return
+	var squad := world.get_squad(feint_squad)
+	if squad != null:
+		squad.assault_lane = main_section
+		announce(world, "Feint withdraws to section %d" % (main_section + 1))
+	feint_squad = -1
+
+
+func obscures(world: SimWorld, point: Vector2) -> bool:
+	return world.tick < smoke_until and smoke.distance_squared_to(point) <= SMOKE_RADIUS ** 2
+
+
+static func announce(world: SimWorld, message: String) -> void:
+	world.report("Commander: " + message)
+	world.siege.message(message)
+
+
+func coordinate(world: SimWorld, squad: SimSquad) -> bool:
+	if squad.assault_lane < 0 or squad.wall_section >= 0:
+		return false
+	var wall := world.siege.fortress
+	if wall.side(squad.anchor) < 0.0:
+		return false
+	var lane := wall.segments[squad.assault_lane]
+	if squad.def.has_tag(&"saboteur"):
+		var goal := wall.face(lane, 1, 25.0)
+		if squad.anchor.distance_to(goal) > 30.0:
+			SquadAI.move_for_siege(world, squad, goal, 20.0)
+			return true
+		if (world.tick + squad.id) % (4 * SimWorld.TICK_RATE) == 0 and lane.hp > 0:
+			world.siege.damage_wall(world, lane, 65)
+			announce(world, "Saboteurs damage section %d" % (lane.index + 1))
+	elif squad.def.has_tag(&"healer"):
+		var escort := _infantry_screen(world, squad)
+		if escort != null and escort.anchor.x > wall.x + 65.0:
+			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
+			return true
+	elif absf(squad.anchor.y - lane.center()) > 38.0:
+		var rally := Vector2(squad.anchor.x, lane.center())
+		SquadAI.move_for_siege(world, squad, rally, 20.0)
+		return true
+	return false
+
+
+static func _infantry_screen(world: SimWorld, healer: SimSquad) -> SimSquad:
+	var best: SimSquad
+	var distance := INF
+	for squad in world.squads:
+		if (
+			squad.team != healer.team
+			or squad.assault_lane != healer.assault_lane
+			or squad.routed
+			or not squad.def.has_tag(&"infantry")
+			or squad.def.is_ranged()
+			or squad.def.has_tag(&"healer")
+		):
+			continue
+		var gap := healer.anchor.distance_squared_to(squad.anchor)
+		if gap < distance:
+			distance = gap
+			best = squad
+	return best
+
+
+static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
+	if machine.profile.mode != &"ram":
+		return false
+	for squad in world.squads:
+		if squad.team == 1 and not squad.routed and squad.def.has_tag(&"shield"):
+			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
+				return true
+	return false
