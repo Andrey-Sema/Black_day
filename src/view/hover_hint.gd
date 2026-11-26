@@ -43,8 +43,8 @@ static func pick(world: SimWorld, point: Vector2, alpha: float, team: int) -> Ar
 	return [Kind.NONE, -1]
 
 
-## Updates the hover target under the mouse. [param active] is false while the mouse is over a panel, a box
-## is being dragged or a menu covers the field.
+## Updates the hover target under the mouse. [param active] is false while the mouse is
+## over a panel, a box is being dragged or a menu covers the field.
 func update(
 	world: SimWorld,
 	alpha: float,
