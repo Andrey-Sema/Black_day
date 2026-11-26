@@ -326,6 +326,7 @@
       "damage": 0,
       "speed": 0.52,
       "period": 1.0
-    }
+    },
+    "ward_rune": {"name": "Ward Rune", "mode": "ward", "reach": 160, "damage": 0, "period": 1, "speed": 1}
   }
 }

@@ -7,10 +7,10 @@ uniform vec4 cloth_blue : source_color;
 uniform vec4 trim_blue : source_color;
 uniform vec4 cloth_red : source_color;
 uniform vec4 trim_red : source_color;
-varying vec3 soldier;
+varying vec4 soldier;
 
 void vertex() {
-	soldier = INSTANCE_CUSTOM.rgb;
+	soldier = INSTANCE_CUSTOM;
 }
 
 void fragment() {
@@ -24,6 +24,6 @@ void fragment() {
 	vec3 trim = mix(trim_blue.rgb, trim_red.rgb, soldier.y);
 	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
 	vec3 painted = mix(body.rgb, cloth * shade, mask.r);
-	painted = mix(painted, trim * shade, mask.g);
+	painted = mix(painted, mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55) * shade, mask.g);
 	COLOR = vec4(mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55), body.a);
 }

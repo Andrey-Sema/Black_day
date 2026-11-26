@@ -3,7 +3,8 @@ extends SceneTree
 ## Prints a win-rate matrix (row unit's win %) as Markdown. Writes reports/balance_matrix.md.
 ## Usage: godot --headless -s res://tools/balance_matrix.gd -- --gold=1000 --seeds=3
 
-const MAX_SECONDS: int = 240
+var max_seconds: int = 240
+var gap: float = 1800.0
 
 
 func _initialize() -> void:
@@ -14,6 +15,10 @@ func _initialize() -> void:
 			gold = arg.trim_prefix("--gold=").to_int()
 		elif arg.begins_with("--seeds="):
 			seeds = arg.trim_prefix("--seeds=").to_int()
+		elif arg.begins_with("--gap="):
+			gap = clampf(arg.trim_prefix("--gap=").to_float(), 180.0, 2400.0)
+		elif arg.begins_with("--seconds="):
+			max_seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 20, 240)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ids: Array = db.units.keys()
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
@@ -49,11 +54,12 @@ func _cell(db: GameDB, row_id: StringName, col_id: StringName, gold: int, seeds:
 			db,
 			rng_seed,
 			BattleSetup.army_for_gold(db, row_id, gold),
-			BattleSetup.army_for_gold(db, col_id, gold)
+			BattleSetup.army_for_gold(db, col_id, gold),
+			gap
 		)
 		while (
 			world.get_winner() == SimWorld.NO_WINNER
-			and world.tick < SimWorld.TICK_RATE * MAX_SECONDS
+			and world.tick < SimWorld.TICK_RATE * max_seconds
 		):
 			world.step()
 		var winner := world.get_winner()

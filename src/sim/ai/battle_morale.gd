@@ -22,7 +22,7 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		return
 	var losses := (squad.initial_members - squad.members.size()) * 82 / squad.initial_members
 	var pressure := 0
-	var support := 0
+	var support := 28 if squad.rally_until > world.tick else 0
 	var wounds := 0
 	for unit in squad.members:
 		if unit.hp * 100 <= unit.def.max_hp * WOUND_PERCENT:

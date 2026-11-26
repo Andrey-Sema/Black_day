@@ -27,15 +27,20 @@ func spend_powder(amount: int) -> bool:
 	return true
 
 
+func spend_mana(amount: int) -> bool:
+	if mana < amount:
+		return false
+	mana -= amount
+	return true
+
+
 func pay_shot(unit: SimUnit) -> bool:
 	if unit.team != 0:
 		return true
 	if unit.def.has_tag(&"gunpowder"):
 		return spend_powder(POWDER_SHOT)
 	if unit.def.has_tag(&"mage"):
-		if mana < MAGE_CAST:
-			return false
-		mana -= MAGE_CAST
+		return spend_mana(MAGE_CAST)
 	return true
 
 

@@ -34,7 +34,9 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 	if not melee_possible(world, attacker, target):
 		return
 	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
-	var damage := CombatRules.compute_damage(attacker.def, target.def)
+	var damage := (
+		CombatRules.compute_damage(attacker.def, target.def) + HeroProgress.bonus(world, attacker)
+	)
 	if is_braced(attacker) and charge_of(target) >= CombatRules.MIN_CHARGE:
 		# Set pikes meet a galloping rider first (longer reach): the charge dies on the points.
 		damage = roundi(damage * CombatRules.BRACE_COUNTER_MULT)
@@ -43,6 +45,8 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		_engage(attacker, target)
 		apply_damage(world, target, damage, attacker.pos)
 		return
+	if attacker.cursed_until > world.tick:
+		damage = maxi(1, damage * 3 / 4)
 	var charge := charge_of(attacker)
 	if charge >= CombatRules.MIN_CHARGE:
 		attacker.run_ticks = 0
@@ -150,6 +154,7 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 			best = dist
 	if victim == null:
 		world.events.append(SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null))
+		Arcana.impact(world, projectile, null)
 		return
 	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
 	if world.morale != null and victim.def.has_tag(&"shield"):
@@ -157,8 +162,10 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
+	damage = Arcana.damage(world, projectile, victim, damage)
 	world.events.append(SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage))
 	apply_damage(world, victim, damage, projectile.origin)
+	Arcana.impact(world, projectile, victim)
 
 
 ## The only place where hp goes down. Death leaves a corpse; removal happens at tick end.
@@ -169,6 +176,11 @@ static func apply_damage(
 		return
 	if world.supplies != null and victim.team == 0:
 		damage = maxi(1, damage - world.supplies.armor)
+	var squad := world.get_squad(victim.squad_id)
+	if squad != null and squad.guard_until > world.tick:
+		damage = maxi(1, roundi(damage * 0.70))
+	if squad != null and squad.hero_gear == 1:
+		damage = maxi(1, damage - 4)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return

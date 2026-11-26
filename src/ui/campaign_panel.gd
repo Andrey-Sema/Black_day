@@ -11,6 +11,8 @@ var _preview := Label.new()
 var _notice := Label.new()
 var _roster := OptionButton.new()
 var _buildings := OptionButton.new()
+var _gear := OptionButton.new()
+var _banner := OptionButton.new()
 var _units := OptionButton.new()
 var _morning := HBoxContainer.new()
 var _management := VBoxContainer.new()
@@ -36,6 +38,25 @@ func _ready() -> void:
 	var building_row := _row(_management)
 	building_row.add_child(_buildings)
 	_button(building_row, "Build", "build", _buildings)
+	var colors := _row(_management)
+	colors.add_child(_banner)
+	for palette in Heraldry.NAMES.size():
+		_banner.add_item(Heraldry.NAMES[palette])
+	_banner.item_selected.connect(func(index: int) -> void: requested.emit("banner", str(index)))
+	var equipment := _row(_management)
+	equipment.add_child(_gear)
+	for item in range(1, HeroProgress.GEAR_NAMES.size()):
+		_item(
+			_gear,
+			"%s · %dg" % [HeroProgress.GEAR_NAMES[item], HeroProgress.GEAR_COST[item]],
+			str(item)
+		)
+	var equip := Button.new()
+	equip.text = "Equip hero"
+	equip.pressed.connect(
+		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
+	)
+	equipment.add_child(equip)
 	var shop := _row(_management)
 	_button(shop, "Buy powder", "stock", null, "powder")
 	_button(shop, "Buy mana", "stock", null, "mana")
@@ -47,11 +68,12 @@ func _ready() -> void:
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390
-	for picker: OptionButton in [_roster, _buildings, _units]:
+	for picker: OptionButton in [_roster, _buildings, _units, _gear, _banner]:
 		picker.focus_mode = Control.FOCUS_NONE
 
 
 func bind(db: GameDB, state: CampaignState) -> void:
+	_banner.select(state.heraldry)
 	var selected_unit := _selected(_units)
 	_units.clear()
 	var ids: Array = db.units.keys()
@@ -77,6 +99,12 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		var fit := DataConvert.to_int(row["fit"])
 		var wounded: Array = row["wounded"]
 		var label := "%s · %d fit, %d wounded" % [kind, fit, wounded.size()]
+		var def := db.get_unit(StringName(str(row["kind"])))
+		if def.has_tag(&"hero"):
+			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			label += (
+				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
+			)
 		_item(_roster, label, str(DataConvert.to_int(row["id"])))
 	_select(_roster, selected_squad)
 

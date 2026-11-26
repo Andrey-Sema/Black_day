@@ -42,7 +42,7 @@ const MODES: Dictionary[String, Array] = {
 		"heal",
 		"repair"
 	],
-	"traps": ["stakes", "caltrops", "tar", "mine", "moat"],
+	"traps": ["stakes", "caltrops", "tar", "mine", "moat", "ward"],
 }
 const REQUIRED: Dictionary[String, Array] = {
 	"machines":
@@ -75,7 +75,7 @@ const REQUIRED: Dictionary[String, Array] = {
 		"bombard",
 		"trapper"
 	],
-	"traps": ["stakes", "caltrops", "tar_pit", "mine", "moat"],
+	"traps": ["stakes", "caltrops", "tar_pit", "mine", "moat", "ward_rune"],
 }
 
 var machines: Dictionary[StringName, SiegeProfile] = {}

@@ -21,7 +21,7 @@ static func slow(world: SimWorld, unit: SimUnit, factor: float, duration: int) -
 
 
 static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
-	if trap.spent:
+	if trap.spent or trap.profile.mode == &"ward":
 		return
 	var profile := trap.profile
 	if profile.mode == &"mine" and world.supplies != null:

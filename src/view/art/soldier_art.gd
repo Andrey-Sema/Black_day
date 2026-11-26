@@ -6,6 +6,7 @@ const LIMIT: int = 1400
 const CORPSES: int = 160
 const SHADER := preload("res://src/view/art/soldiers.gdshader")
 
+var palette_pair := Vector2i(0, 1)
 var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
 var _batches: Array[MultiMeshInstance2D] = []
@@ -40,6 +41,7 @@ func _ready() -> void:
 
 
 func palettes(blue: int, red: int) -> void:
+	palette_pair = Vector2i(blue, red)
 	for batch in _batches:
 		var material := batch.material as ShaderMaterial
 		material.set_shader_parameter("cloth_blue", Heraldry.CLOTH[blue])
@@ -123,6 +125,7 @@ func _unit_frame(unit: SimUnit, tick: int) -> Color:
 		action = SliceRig.Pose.READY
 	var frame := _frame(action, index, unit.team)
 	frame.b = 1.0 if flash else 0.0
+	frame.a = 1.0 if unit.def.tier == 5 else 0.0
 	return frame
 
 
@@ -144,4 +147,4 @@ static func _model(def: UnitDef) -> int:
 
 
 static func _frame(action: int, frame: int, team: int) -> Color:
-	return Color(float(action * SliceRig.FRAMES + frame) / 255.0, float(team != 0), 0, 1)
+	return Color(float(action * SliceRig.FRAMES + frame) / 255.0, float(team != 0), 0, 0)

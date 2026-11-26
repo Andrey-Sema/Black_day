@@ -1,13 +1,14 @@
 class_name CampaignCodec
 extends RefCounted
 
-const VERSION: int = 2
+const VERSION: int = 3
 
 
 static func encode(state: CampaignState) -> String:
 	var data := {
 		"seed": state.seed_value,
 		"difficulty": state.difficulty,
+		"heraldry": state.heraldry,
 		"oaths": state.oaths,
 		"day": state.day,
 		"phase": int(state.phase),
@@ -37,12 +38,14 @@ static func decode(content: String, db: GameDB) -> CampaignState:
 	if version < 1 or version > VERSION or not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
-	if version == VERSION and root.get("checksum") != _checksum(data):
+	if version >= 2 and root.get("checksum") != _checksum(data):
 		return null
 	if version == 1:
 		data["prisoners"] = 0
 		data["oaths"] = 0
 		data["phase"] = CampaignState.Phase.MORNING
+	if version < 3:
+		data["heraldry"] = 0
 	return _decode_state(data, db)
 
 
@@ -55,6 +58,7 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
+	state.heraldry = _read_range(data, "heraldry", 0, 3)
 	state.day = _read_range(data, "day", 1, CampaignState.DAYS)
 	var phase := _read_range(data, "phase", 0, CampaignState.Phase.VICTORY)
 	state.gold = _read_range(data, "gold", 0, CampaignState.GOLD_LIMIT)
@@ -67,6 +71,7 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 				state.seed_value,
 				state.difficulty,
 				state.oaths,
+				state.heraldry,
 				state.day,
 				state.gold,
 				state.prisoners,
@@ -125,6 +130,8 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 		ids[id] = true
 		if not _valid_squad(row, db.get_unit(kind), state.day):
 			return false
+		row["xp"] = DataConvert.to_int(row.get("xp"))
+		row["gear"] = DataConvert.to_int(row.get("gear"))
 		state.roster.append(row)
 	return true
 
@@ -132,7 +139,9 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	var fit := _read_range(row, "fit", 0, def.squad_size)
 	var wounded: Variant = row.get("wounded")
-	if fit < 0 or not wounded is Array:
+	var xp := _range(row.get("xp", 0), 0, HeroProgress.MAX_XP)
+	var gear := _range(row.get("gear", 0), 0, HeroProgress.GEAR_NAMES.size() - 1)
+	if fit < 0 or xp < 0 or gear < 0 or not wounded is Array:
 		return false
 	var days: Array = wounded
 	if fit + days.size() > def.squad_size or fit + days.size() == 0:

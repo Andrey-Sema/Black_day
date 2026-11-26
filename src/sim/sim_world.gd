@@ -198,6 +198,7 @@ func step() -> void:
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
+		Arcana.heal(self, squad)
 		SquadAI.update(self, squad)
 	for squad in squads:
 		var marching := (
@@ -228,6 +229,7 @@ func checksum() -> int:
 		data.append(unit.state)
 		data.append(unit.target_id)
 		data.append(unit.cooldown_ticks)
+		data.append(unit.cursed_until)
 		if morale != null:
 			data.append(int(unit.withdrawing))
 	for squad in squads:
@@ -235,6 +237,17 @@ func checksum() -> int:
 		data.append(roundi(squad.anchor.y * 100.0))
 		data.append(squad.mode)
 		data.append(squad.id)
+		data.append(
+			hash(
+				[
+					squad.support_ready,
+					squad.guard_until,
+					squad.rally_until,
+					squad.hero_level,
+					squad.hero_gear
+				]
+			)
+		)
 		if morale != null:
 			data.append_array(
 				PackedInt64Array(
