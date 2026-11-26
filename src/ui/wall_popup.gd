@@ -73,6 +73,19 @@ func _ready() -> void:
 	body.add_child(_squads)
 
 
+## A click on the wall (not on a soldier standing on it) opens the popup for that section.
+## Soldiers win: clicking an archer on the wall still selects the archers. True when opened.
+func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vector2) -> bool:
+	if world.siege == null or world.attacker_controlled:
+		return false
+	if Selection.unit_at(world.units, point, BattleSpace.PROJECTION, 1.0, 0) != null:
+		return false
+	var index := section_at(world.siege, point)
+	if index >= 0:
+		open(index, at, viewport_size)
+	return index >= 0
+
+
 ## Opens the popup for wall section [param index] next to [param at] (viewport pixels).
 func open(index: int, at: Vector2, viewport_size: Vector2) -> void:
 	siege_panel.choose_section(index)

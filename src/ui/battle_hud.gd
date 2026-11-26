@@ -31,6 +31,8 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var stats_panel := StatsPanel.new()
+var sounds := UiSounds.new()
+var guide := Tutorial.new()
 var _overlay: Control
 
 
@@ -108,7 +110,7 @@ func build(input_config: InputConfig) -> void:
 	add_child(options_popup)
 	options_popup.build(options)
 	options_popup.changed.connect(_scale_overlay)
-	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 440)))
+	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 480)))
 	get_viewport().size_changed.connect(_scale_overlay)
 	_scale_overlay()
 	var actions := HBoxContainer.new()
@@ -126,7 +128,7 @@ func build(input_config: InputConfig) -> void:
 	var prefs := Button.new()
 	prefs.text = "Options"
 	prefs.tooltip_text = "Language, interface size, sound, captions and colors."
-	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 440)))
+	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 480)))
 	actions.add_child(prefs)
 	var report := Button.new()
 	report.text = "Report bug"
@@ -148,6 +150,14 @@ func build(input_config: InputConfig) -> void:
 	touch.offset_top = -312
 	touch.offset_bottom = -265
 	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	overlay.add_child(guide)
+	guide.done = options.tutorial_done
+	guide.visible = false
+	guide.finished.connect(
+		func() -> void:
+			options.tutorial_done = true
+			options.save_local()
+	)
 	wall_popup.siege_panel = siege_panel
 	overlay.add_child(wall_popup)
 	overlay.add_child(result)
@@ -157,6 +167,8 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false
+	add_child(sounds)
+	sounds.watch(self)
 
 
 ## The result banner: a finished battle, or a campaign day lost ([param defeat]).
@@ -180,6 +192,59 @@ func update_tabs(siege: bool, campaign: bool) -> void:
 		bar.set_available(id, siege)
 	for id: StringName in [&"army", &"keep"]:
 		bar.set_available(id, campaign)
+
+
+## Feeds the tutorial what the player has done and where its arrow should point.
+func update_guide(
+	world: SimWorld,
+	selected: bool,
+	orders: int,
+	active: bool,
+	drawn: Dictionary[int, Vector2],
+	canvas: Transform2D,
+	delta: float
+) -> void:
+	guide.visible = active and not guide.done
+	if not guide.visible:
+		return
+	var facts := {
+		"selected": selected,
+		"orders": orders,
+		"tab": bar.current,
+		"popup": wall_popup.visible,
+		"seen": false,
+	}
+	guide.update_facts(facts, world.siege != null and not world.attacker_controlled, delta)
+	guide.target = _guide_target(world, drawn, canvas)
+
+
+func _guide_target(
+	world: SimWorld, drawn: Dictionary[int, Vector2], canvas: Transform2D
+) -> Vector2:
+	var player := 1 if world.attacker_controlled else 0
+	match guide.waiting_for():
+		"selected":
+			for unit in world.units:
+				if unit.team == player and drawn.has(unit.id):
+					return canvas * (drawn[unit.id] + Vector2(0.0, -24.0))
+		"tab":
+			return bar.tab_center(StringName(str(guide.wanted())))
+		"popup":
+			var wall := world.siege.fortress
+			var gate := wall.segments[wall.gate_index]
+			return canvas * BattleSpace.project(wall.center(gate), wall.height)
+		"seen":
+			var rect := stats_panel.get_global_rect()
+			return Vector2(rect.position.x, rect.get_center().y)
+	return -Vector2.ONE
+
+
+## Restarts the tutorial when the options switched it back on.
+func sync_tutorial() -> void:
+	if guide.done and not options.tutorial_done:
+		guide.restart()
+	elif not guide.done and options.tutorial_done:
+		guide.finish()
 
 
 func _scale_overlay() -> void:

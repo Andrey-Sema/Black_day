@@ -61,6 +61,14 @@
 | `assets/audio/impact.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/audio/quiet.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/audio/shot.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
+| `assets/audio/ui_click.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ui_build.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_move.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_attack.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_hold.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_voice_1.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_voice_2.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/ack_voice_3.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/art/portraits/captain.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/marshal.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/warden.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |

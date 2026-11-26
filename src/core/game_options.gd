@@ -15,6 +15,7 @@ var interface_scale: int = 1
 var challenge: int = 0
 var oaths: int = 0
 var frame_limit: int = 0
+var tutorial_done: bool = false
 var _path: String = PATH
 
 
@@ -38,6 +39,7 @@ func apply(data: Dictionary) -> void:
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
+	tutorial_done = DataConvert.to_bool(data.get("tutorial_done"))
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
 
 
@@ -50,6 +52,7 @@ func snapshot() -> Dictionary:
 		"challenge": challenge,
 		"oaths": oaths,
 		"frame_limit": frame_limit,
+		"tutorial_done": tutorial_done,
 	}
 
 

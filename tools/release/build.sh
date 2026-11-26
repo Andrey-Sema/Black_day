@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 engine="${GODOT:-godot}"
-output="${BLACK_DAY_OUTPUT:-$PWD/export/0.12.2}"
+output="${BLACK_DAY_OUTPUT:-$PWD/export/0.12.3}"
 target="${1:-desktop}"
 mkdir -p "$output"
 output="$(realpath "$output")"

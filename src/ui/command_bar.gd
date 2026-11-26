@@ -104,3 +104,8 @@ func cycle(step: int) -> void:
 		return
 	var at := maxi(0, ids.find(current))
 	show_page(ids[posmod(at + step, ids.size())])
+
+
+## Screen point of the tab [param id] (for the tutorial's arrow).
+func tab_center(id: StringName) -> Vector2:
+	return _tab_buttons[id].get_global_rect().get_center() if _tab_buttons.has(id) else -Vector2.ONE

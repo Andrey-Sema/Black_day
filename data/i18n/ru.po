@@ -2194,3 +2194,279 @@ msgstr "Без ограничения"
 
 msgid "Fewer frames per second keep the computer cooler and quieter."
 msgstr "Меньше кадров в секунду — компьютер тише и холоднее."
+
+msgid "Keep works · renown %d (1 per scene won, 1 more for a boss)"
+msgstr "Работы в крепости · слава %d (1 за сцену, ещё 1 за босса)"
+
+msgid "%s %d/%d · complete"
+msgstr "%s %d/%d · завершено"
+
+msgid "%s %d/%d → rank %d · %d renown"
+msgstr "%s %d/%d → ранг %d · слава %d"
+
+msgid "Masonry"
+msgstr "Каменщики"
+
+msgid "Artillery"
+msgstr "Артиллерия"
+
+msgid "Garrison"
+msgstr "Гарнизон"
+
+msgid "Walls take less damage (1, 3); repairs restore more (2)."
+msgstr "Стены получают меньше урона (1, 3); ремонт восстанавливает больше (2)."
+
+msgid "Towers hit harder (1, 3) and reach further (2)."
+msgstr "Башни бьют сильнее (1, 3) и дальше (2)."
+
+msgid "More squad slots (1), drilled recruits (2), armour for every soldier (3)."
+msgstr "Больше мест под отряды (1), обученные новобранцы (2), броня каждому бойцу (3)."
+
+msgid "Challenges"
+msgstr "Испытания"
+
+msgid "Challenges: %d"
+msgstr "Испытания: %d"
+
+msgid "Special rules for a new campaign. Winning with them earns awards."
+msgstr "Особые правила для новой кампании. Победа с ними даёт достижения."
+
+msgid "Only the bow"
+msgstr "Только лук"
+
+msgid "Only shooters can be hired."
+msgstr "Нанимать можно только стрелков."
+
+msgid "Iron gate"
+msgstr "Железные ворота"
+
+msgid "The gate and its grate stay shut: no sorties through it."
+msgstr "Ворота и решётка не открываются: вылазок через них нет."
+
+msgid "Bare walls"
+msgstr "Голые стены"
+
+msgid "No new towers or tower upgrades; traps and repairs are allowed."
+msgstr "Ни новых башен, ни улучшений; ловушки и ремонт разрешены."
+
+msgid "Lean years"
+msgstr "Скудные годы"
+
+msgid "Daily income is halved."
+msgstr "Ежедневный доход вдвое меньше."
+
+msgid "No second chances"
+msgstr "Без второго шанса"
+
+msgid "No loading a checkpoint and no retrying a lost day."
+msgstr "Нельзя загрузить сохранение или переиграть проигранный день."
+
+msgid "Nothing was hired on the previous morning."
+msgstr "Вчера утром никого не нанимали."
+
+msgid "Next"
+msgstr "Дальше"
+
+msgid "Skip tutorial"
+msgstr "Пропустить обучение"
+
+msgid "Select a squad: left-click a soldier, or drag a box around several."
+msgstr "Выделите отряд: щёлкните бойца левой кнопкой или обведите несколько рамкой."
+
+msgid "Give an order: right-click the field to send the selected squads there."
+msgstr "Отдайте приказ: щёлкните правой кнопкой по полю, чтобы отправить туда выбранные отряды."
+
+msgid "Open the Towers tab below (or press E) to build and upgrade towers."
+msgstr "Откройте вкладку «Башни» внизу (или нажмите E), чтобы строить и улучшать башни."
+
+msgid "Click a wall section: repair it, build a tower or select who stands on it."
+msgstr "Щёлкните по участку стены: почините его, постройте башню или выберите тех, кто на нём стоит."
+
+msgid "Enemy engines: this tab lists rams and ladders and how to stop them."
+msgstr "Машины врага: эта вкладка показывает тараны и лестницы и как их остановить."
+
+msgid "Statistics on the right show losses and your best squads. Hold the keep!"
+msgstr "Справа статистика: потери и лучшие отряды. Удержите крепость!"
+
+msgid "Skip this step."
+msgstr "Пропустить этот шаг."
+
+msgid "End the tutorial. The options can show it again."
+msgstr "Завершить обучение. Его можно снова включить в настройках."
+
+msgid "Tutorial %d/%d"
+msgstr "Обучение %d/%d"
+
+msgid "%s / %s: previous / next tab"
+msgstr "%s / %s — предыдущая / следующая вкладка"
+
+msgid "Previous command tab"
+msgstr "Предыдущая вкладка панели"
+
+msgid "Next command tab"
+msgstr "Следующая вкладка панели"
+
+msgid "Show the tutorial"
+msgstr "Показывать обучение"
+
+msgid "For the keep!"
+msgstr "За крепость!"
+
+msgid "Moving!"
+msgstr "Выдвигаемся!"
+
+msgid "On our way!"
+msgstr "Уже идём!"
+
+msgid "At once!"
+msgstr "Сейчас же!"
+
+msgid "At them!"
+msgstr "На них!"
+
+msgid "Charge!"
+msgstr "В атаку!"
+
+msgid "We hold here!"
+msgstr "Держимся здесь!"
+
+msgid "Not one step back!"
+msgstr "Ни шагу назад!"
+
+msgid "To the wall!"
+msgstr "На стену!"
+
+msgid "Up the stairs!"
+msgstr "Вверх по лестнице!"
+
+msgid "Fall back!"
+msgstr "Отходим!"
+
+msgid "Back to the keep!"
+msgstr "Назад к крепости!"
+
+msgid "Forming up!"
+msgstr "Строимся!"
+
+msgid "Dress the ranks!"
+msgstr "Ровнять ряды!"
+
+msgid "Close (Esc)"
+msgstr "Закрыть (Esc)"
+
+msgid "Send selected up"
+msgstr "Отправить выбранных на стену"
+
+msgid "Build a tower here:"
+msgstr "Построить здесь башню:"
+
+msgid "Defenders on this section:"
+msgstr "Защитники на этом участке:"
+
+msgid "Wall %d/%d HP"
+msgstr "Стена %d/%d HP"
+
+msgid "Select these squads"
+msgstr "Выбрать эти отряды"
+
+msgid "Choose a hero and a path."
+msgstr "Выберите героя и путь."
+
+msgid "Challenge: no second chances, the campaign cannot be reloaded."
+msgstr "Испытание «Без второго шанса»: кампанию нельзя перезагрузить."
+
+msgid "The gate is sealed by the challenge"
+msgstr "Ворота заперты испытанием"
+
+msgid "Veteran hero's path:"
+msgstr "Путь героя-ветерана:"
+
+msgid "The hero's own squad never wavers."
+msgstr "Отряд героя никогда не дрогнет."
+
+msgid "Inspiring"
+msgstr "Вдохновляющий"
+
+msgid "Squads near the hero stand firmer."
+msgstr "Отряды рядом с героем держатся крепче."
+
+msgid "Hire like yesterday"
+msgstr "Нанять как вчера"
+
+msgid "Hire the same squads as on the previous morning, as gold allows."
+msgstr "Нанять те же отряды, что вчера утром, насколько хватит золота."
+
+msgid "Repair all walls"
+msgstr "Починить все стены"
+
+msgid "Repair every damaged wall section and tower, as gold allows."
+msgstr "Починить все повреждённые участки стены и башни, насколько хватит золота."
+
+msgid "Hire like yesterday (%d)"
+msgstr "Нанять как вчера (%d)"
+
+msgid "Choose a hero's path during preparations."
+msgstr "Путь героя выбирается во время подготовки."
+
+msgid "Choose a hero's path."
+msgstr "Выберите путь героя."
+
+msgid "Only heroes choose a path."
+msgstr "Путь выбирают только герои."
+
+msgid "The hero chooses a path at level %d."
+msgstr "Герой выбирает путь на уровне %d."
+
+msgid "This hero has already chosen a path."
+msgstr "Этот герой уже выбрал путь."
+
+msgid "Battle statistics"
+msgstr "Статистика боя"
+
+msgid "Show or hide the battle statistics."
+msgstr "Показать или скрыть статистику боя."
+
+msgid "Challenge: only shooters may be hired."
+msgstr "Испытание: нанимать можно только стрелков."
+
+msgid "Nothing was hired yesterday."
+msgstr "Вчера никого не нанимали."
+
+msgid "Challenge: no new towers or upgrades."
+msgstr "Испытание: новые башни и улучшения запрещены."
+
+msgid "Nothing needs repair."
+msgstr "Ничего не нужно чинить."
+
+msgid "Enemies slain %d · our losses %d"
+msgstr "Убито врагов %d · наши потери %d"
+
+msgid "Damage dealt %d · taken %d"
+msgstr "Урон нанесён %d · получен %d"
+
+msgid "Towers and traps: %d kills · engines destroyed %d"
+msgstr "Башни и ловушки: убито %d · машин уничтожено %d"
+
+msgid "Best squad: %s, %d kills"
+msgstr "Лучший отряд: %s, убито %d"
+
+msgid "Win a campaign hiring only shooters."
+msgstr "Выиграть кампанию, нанимая только стрелков."
+
+msgid "Win a campaign with the gate sealed."
+msgstr "Выиграть кампанию с запертыми воротами."
+
+msgid "Win a campaign without building towers."
+msgstr "Выиграть кампанию без постройки башен."
+
+msgid "Win a campaign on half income."
+msgstr "Выиграть кампанию на половинном доходе."
+
+msgid "Win a campaign without reloading."
+msgstr "Выиграть кампанию без перезагрузок."
+
+msgid "Trial by fire"
+msgstr "Испытание огнём"
+
+msgid "Win a campaign with three challenges at once."
+msgstr "Выиграть кампанию с тремя испытаниями сразу."

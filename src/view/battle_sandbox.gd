@@ -45,6 +45,7 @@ var _soldiers := SoldierArt.new()
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _feedback := BattleFeedback.new()
+var _voice := OrderVoice.new()
 var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
@@ -53,6 +54,7 @@ var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
 var _pending_siege: Array[SiegeCommand] = []
 var _double_click: bool = false
+var _orders_given: int = 0
 
 
 class BattleInput:
@@ -90,6 +92,7 @@ func _ready() -> void:
 	add_child(_landscape)
 	add_child(_soldiers)
 	add_child(_feedback)
+	add_child(_voice)
 	_feedback.soldiers = _soldiers
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
@@ -195,6 +198,7 @@ func _open_scenario() -> void:
 		_hud.stats_panel.stats.reset()  # a lost campaign day keeps its numbers for the banner
 	_hud.wall_popup.hide()
 	_feedback.reset()
+	_voice.reset()
 	_soldiers.reset()
 	_apply_preferences()
 	if _battle_active():
@@ -252,7 +256,16 @@ func _process(delta: float) -> void:
 	if not world.attacker_controlled:
 		_hud.siege_panel.update_scenario(world, squads, management)
 		_hud.wall_popup.refresh(world)
-	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 else null)
+	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
+	_hud.update_guide(
+		world,
+		not ids.is_empty(),
+		_orders_given,
+		_battle_active(),
+		_soldiers.drawn,
+		get_viewport().get_canvas_transform(),
+		delta
+	)
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
 	_hud.minimap.update_map(
@@ -269,6 +282,8 @@ func _process(delta: float) -> void:
 	_landscape.render(world, _camera.visible_area(), _soldiers.palette_pair)
 	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
+	_voice.update(delta)
+	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
 	queue_redraw()
@@ -295,6 +310,7 @@ func _apply_preferences() -> void:
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
+	_hud.sync_tutorial()
 	_story.dirty = true
 
 
@@ -352,6 +368,8 @@ func _request_action(action: StringName) -> void:
 
 
 func _request_siege(operation: SiegeCommand.Action, target: int, profile: StringName) -> void:
+	if operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR:
+		_hud.sounds.build()
 	_pending_siege.append(SiegeCommand.create(0, operation, target, selection.ids(), profile))
 
 
@@ -490,7 +508,8 @@ func _handle_selection(
 		dragging = false
 		var alpha := ticker.get_alpha()
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
-			if _open_wall_popup(point, viewport_point, alpha):
+			var size := get_viewport_rect().size
+			if not _story.open and _hud.wall_popup.try_open(world, point, viewport_point, size):
 				return
 			_hud.wall_popup.hide()
 			var visible := viewport_to_battle * get_viewport_rect()
@@ -502,26 +521,10 @@ func _handle_selection(
 			selection.select_rect(world.units, rect, BATTLE_PROJECTION, alpha, toggle)
 
 
-## A selection box whose button release never reached the battlefield (released over a panel
-## or outside the window) is finished where the pointer is now, instead of staying open.
+## A box whose release never reached the field (over a panel or the window edge) ends here.
 func _finish_lost_drag() -> void:
 	if dragging and not _touch.active() and not Input.is_action_pressed(&"select"):
 		_handle_selection(get_viewport().get_mouse_position(), false, false, false)
-
-
-## A click on the wall (not on a soldier standing on it) opens the wall popup for that
-## section. Soldiers win: clicking an archer on the wall still selects the archers.
-func _open_wall_popup(point: Vector2, viewport_point: Vector2, alpha: float) -> bool:
-	if world.siege == null or world.attacker_controlled or _story.open:
-		return false
-	var team := PLAYER_TEAM
-	if Selection.unit_at(world.units, point, BATTLE_PROJECTION, alpha, team) != null:
-		return false
-	var index := WallPopup.section_at(world.siege, point)
-	if index < 0:
-		return false
-	_hud.wall_popup.open(index, viewport_point, get_viewport_rect().size)
-	return true
 
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
@@ -542,6 +545,8 @@ func _submit(command: SimCommand) -> void:
 		return
 	if command != null and runner.queue_command(command):
 		replay.record(command)
+		_voice.acknowledge(command)
+		_orders_given += 1
 		if _scheduled_tick != command.tick:
 			_scheduled_count = 0
 			_scheduled_tick = command.tick
