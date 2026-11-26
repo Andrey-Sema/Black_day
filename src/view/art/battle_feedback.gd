@@ -25,6 +25,7 @@ var _world: SimWorld
 var _selection: Selection
 var _alpha: float
 var _effects: Array[Effect] = []
+var _flyers := FlyerArt.new()
 
 
 class Effect:
@@ -33,12 +34,14 @@ class Effect:
 	var point: Vector2
 	var time: float
 	var lifetime: float
+	var direction: float
 
-	func _init(kind: SimEvent.Type, at: Vector2, duration: float) -> void:
+	func _init(kind: SimEvent.Type, at: Vector2, duration: float, facing: float = 1.0) -> void:
 		type = kind
 		point = at
 		time = duration
 		lifetime = duration
+		direction = facing
 
 
 func _ready() -> void:
@@ -85,10 +88,12 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 			SimEvent.Type.FIRE:
 				if event.projectile_kind == UnitDef.Projectile.BULLET:
 					point = BattleSpace.project(event.from, event.source_z)
-					var direction := signf(event.to.x - event.from.x)
+					var direction := -1.0 if event.to.x < event.from.x else 1.0
 					point += Vector2(direction * 28.0, -19.0)
 					sound = SHOT
-					_effects.append(Effect.new(event.type, point, 0.84))
+					_effects.append(
+						Effect.new(event.type, point, SiegeEffects.MUZZLE_LIFETIME, direction)
+					)
 			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
 				sound = HIT
 				_effects.append(Effect.new(event.type, point - Vector2(0, 18), 0.24))
@@ -192,7 +197,14 @@ func _draw() -> void:
 	for unit in _world.units:
 		if unit.def.has_tag(&"flyer"):
 			var squad := _world.get_squad(unit.squad_id)
-			FrontArt.flyer(self, unit, signf(squad.facing.x), _alpha, time)
+			_flyers.paint(
+				self,
+				unit.def.id,
+				BattleSpace.unit_position(unit, _alpha),
+				squad.facing.x,
+				time,
+				unit.id
+			)
 	BattlePainter.markers(self, _world, _selection, _alpha)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:
@@ -206,11 +218,7 @@ func _paint(effect: Effect) -> void:
 	var p := effect.point
 	match effect.type:
 		SimEvent.Type.FIRE:
-			if k < 0.18:
-				draw_circle(p, 5.0 + k * 22.0, Color(1, 0.82, 0.38, 1.0 - k * 5.0))
-			for i in 4:
-				var cloud := p + Vector2(k * (8.0 + i * 3.0), -k * (10.0 + i * 5.0))
-				draw_circle(cloud, 3.0 + k * 13.0, Color(0.88, 0.86, 0.76, (1.0 - k) * 0.31))
+			SiegeEffects.muzzle(self, p, effect.direction, effect.lifetime - effect.time)
 		SimEvent.Type.BREATH:
 			draw_circle(p, 7.0 + 16.0 * k, Color(1.0, 0.55 - 0.3 * k, 0.12, 0.85 * (1.0 - k)))
 			draw_circle(p - Vector2(0, 10.0 * k), 4.0 + 6.0 * k, Color(1, 0.9, 0.5, 1.0 - k))
