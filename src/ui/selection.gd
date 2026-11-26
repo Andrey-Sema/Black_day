@@ -119,7 +119,10 @@ static func unit_at(
 	for unit in units:
 		if unit.team != team:
 			continue
-		var center := projection * unit.prev_pos.lerp(unit.pos, alpha)
+		var center := (
+			projection * unit.prev_pos.lerp(unit.pos, alpha)
+			- Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+		)
 		var distance := point.distance_squared_to(center)
 		if distance <= unit.def.radius * unit.def.radius and distance < closest_distance:
 			closest = unit
@@ -140,7 +143,10 @@ func _squads_in_rect(
 			continue
 		if unit_type != &"" and unit.def.id != unit_type:
 			continue
-		var center := projection * unit.prev_pos.lerp(unit.pos, alpha)
+		var center := (
+			projection * unit.prev_pos.lerp(unit.pos, alpha)
+			- Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+		)
 		var closest := center.clamp(rect.position, rect.end)
 		if closest.distance_squared_to(center) <= unit.def.radius * unit.def.radius:
 			hits[unit.squad_id] = true

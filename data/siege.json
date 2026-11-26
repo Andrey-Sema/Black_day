@@ -1,0 +1,331 @@
+{
+  "rules": {
+    "wall_x": 1100,
+    "wall_half_width": 32,
+    "wall_height": 80,
+    "segments": 5,
+    "wall_hp": 850,
+    "gate_hp": 690,
+    "objective_x": 350,
+    "assault_seconds": 145,
+    "night_seconds": 12,
+    "repair": 34,
+    "fire_damage": 20,
+    "fire_reach": 87,
+    "fire_seconds": 10,
+    "powder_hp": 135,
+    "powder_damage": 105,
+    "powder_reach": 140,
+    "upgrade_power": 0.4,
+    "upgrade_range": 0.26,
+    "upgrade_hp": 0.24,
+    "climb_seconds": 1.5,
+    "access_spacing": 80
+  },
+  "machines": {
+    "ladder": {
+      "name": "Ladder",
+      "mode": "access",
+      "hp": 170,
+      "speed": 67,
+      "reach": 46,
+      "damage": 0,
+      "period": 1.1,
+      "cover": 1,
+      "wood": true,
+      "flight": 0
+    },
+    "siege_tower": {
+      "name": "Siege tower",
+      "mode": "access",
+      "hp": 410,
+      "speed": 25,
+      "reach": 49,
+      "damage": 0,
+      "period": 2.6,
+      "cover": 0.85,
+      "wood": true,
+      "flight": 0
+    },
+    "ram": {
+      "name": "Covered ram",
+      "mode": "ram",
+      "hp": 360,
+      "speed": 37,
+      "reach": 50,
+      "damage": 120,
+      "period": 2.25,
+      "cover": 0.35,
+      "wood": true,
+      "flight": 0
+    },
+    "catapult": {
+      "name": "Catapult",
+      "mode": "lob",
+      "hp": 225,
+      "speed": 27,
+      "reach": 470,
+      "damage": 73,
+      "period": 3.6,
+      "cover": 1,
+      "wood": true,
+      "flight": 1.0
+    },
+    "trebuchet": {
+      "name": "Trebuchet",
+      "mode": "lob",
+      "hp": 270,
+      "speed": 22,
+      "reach": 650,
+      "damage": 110,
+      "period": 5.3,
+      "cover": 1,
+      "wood": true,
+      "flight": 1.8
+    },
+    "ballista": {
+      "name": "Ballista",
+      "mode": "bolt",
+      "hp": 185,
+      "speed": 38,
+      "reach": 440,
+      "damage": 60,
+      "period": 2.65,
+      "cover": 1,
+      "wood": true,
+      "flight": 0.6
+    },
+    "bombard": {
+      "name": "Bombard",
+      "mode": "ball",
+      "hp": 245,
+      "speed": 28,
+      "reach": 565,
+      "damage": 132,
+      "period": 4.8,
+      "cover": 1,
+      "wood": false,
+      "flight": 0.75
+    },
+    "petardier": {
+      "name": "Petardier",
+      "mode": "gate_blast",
+      "hp": 95,
+      "speed": 65,
+      "reach": 43,
+      "damage": 180,
+      "period": 2.2,
+      "cover": 1,
+      "wood": false,
+      "flight": 0
+    },
+    "miner": {
+      "name": "Miner",
+      "mode": "dig",
+      "hp": 115,
+      "speed": 54,
+      "reach": 43,
+      "damage": 500,
+      "period": 13.0,
+      "cover": 1,
+      "wood": false,
+      "flight": 0
+    },
+    "barrel_raider": {
+      "name": "Powder raider",
+      "mode": "blast",
+      "hp": 80,
+      "speed": 70,
+      "reach": 48,
+      "damage": 155,
+      "period": 1.75,
+      "cover": 1,
+      "wood": false,
+      "flight": 0
+    }
+  },
+  "towers": {
+    "arrow": {
+      "name": "Bow tower",
+      "mode": "rapid",
+      "hp": 170,
+      "reach": 365,
+      "damage": 15,
+      "period": 0.8,
+      "splash": 0,
+      "wood": true
+    },
+    "crossbow": {
+      "name": "Crossbow tower",
+      "mode": "pierce",
+      "hp": 185,
+      "reach": 400,
+      "damage": 30,
+      "period": 1.65,
+      "splash": 0,
+      "wood": false
+    },
+    "arquebus": {
+      "name": "Arquebus bastion",
+      "mode": "pierce",
+      "hp": 220,
+      "reach": 340,
+      "damage": 46,
+      "period": 2.25,
+      "splash": 0,
+      "wood": false
+    },
+    "cannon": {
+      "name": "Cannon tower",
+      "mode": "ball",
+      "hp": 235,
+      "reach": 520,
+      "damage": 65,
+      "period": 3.2,
+      "splash": 0,
+      "wood": false
+    },
+    "mortar": {
+      "name": "Mortar tower",
+      "mode": "splash",
+      "hp": 190,
+      "reach": 590,
+      "damage": 26,
+      "period": 3.4,
+      "splash": 68,
+      "wood": false
+    },
+    "ballista": {
+      "name": "Ballista tower",
+      "mode": "pierce",
+      "hp": 200,
+      "reach": 470,
+      "damage": 50,
+      "period": 2.6,
+      "splash": 0,
+      "wood": true
+    },
+    "tar": {
+      "name": "Boiling tar",
+      "mode": "tar",
+      "hp": 180,
+      "reach": 115,
+      "damage": 12,
+      "period": 1.8,
+      "splash": 64,
+      "wood": false
+    },
+    "watch": {
+      "name": "Watchtower",
+      "mode": "watch",
+      "hp": 150,
+      "reach": 160,
+      "damage": 85,
+      "period": 1.0,
+      "splash": 0,
+      "wood": true
+    },
+    "arcane": {
+      "name": "Arcane tower",
+      "mode": "magic",
+      "hp": 190,
+      "reach": 385,
+      "damage": 27,
+      "period": 1.25,
+      "splash": 0,
+      "wood": false
+    },
+    "frost": {
+      "name": "Frost tower",
+      "mode": "frost",
+      "hp": 180,
+      "reach": 300,
+      "damage": 12,
+      "period": 1.35,
+      "splash": 55,
+      "wood": false
+    },
+    "flame": {
+      "name": "Flame tower",
+      "mode": "fire",
+      "hp": 190,
+      "reach": 225,
+      "damage": 14,
+      "period": 1.55,
+      "splash": 65,
+      "wood": false
+    },
+    "healing": {
+      "name": "Infirmary tower",
+      "mode": "heal",
+      "hp": 175,
+      "reach": 220,
+      "damage": 16,
+      "period": 1.6,
+      "splash": 0,
+      "wood": false
+    },
+    "bombard": {
+      "name": "Heavy bombard",
+      "mode": "ball",
+      "hp": 265,
+      "reach": 650,
+      "damage": 96,
+      "period": 5.0,
+      "splash": 0,
+      "wood": false
+    },
+    "trapper": {
+      "name": "Sapper tower",
+      "mode": "repair",
+      "hp": 195,
+      "reach": 165,
+      "damage": 14,
+      "period": 1.15,
+      "splash": 0,
+      "wood": false
+    }
+  },
+  "traps": {
+    "stakes": {
+      "name": "Stakes",
+      "mode": "stakes",
+      "reach": 48,
+      "damage": 27,
+      "speed": 0.78,
+      "period": 2.0
+    },
+    "caltrops": {
+      "name": "Caltrops",
+      "mode": "caltrops",
+      "reach": 43,
+      "damage": 12,
+      "speed": 0.72,
+      "period": 1.2
+    },
+    "tar_pit": {
+      "name": "Tar pit",
+      "mode": "tar",
+      "reach": 52,
+      "damage": 4,
+      "speed": 0.44,
+      "period": 1.3
+    },
+    "mine": {
+      "name": "Mine",
+      "mode": "mine",
+      "reach": 53,
+      "damage": 65,
+      "speed": 1.0,
+      "period": 1.0
+    },
+    "moat": {
+      "name": "Moat",
+      "mode": "moat",
+      "reach": 62,
+      "damage": 0,
+      "speed": 0.52,
+      "period": 1.0
+    }
+  }
+}

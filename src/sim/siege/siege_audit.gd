@@ -1,0 +1,135 @@
+class_name SiegeAudit
+extends RefCounted
+## Determinism and invariants for the additional state present in a siege.
+
+
+static func checksum(world: SimWorld) -> int:
+	var siege := world.siege
+	var data := [
+		siege.phase,
+		siege.winner,
+		siege.assault_end,
+		siege.night_end,
+		siege.powder_hp,
+		siege.powder_heat,
+		siege.night_repair_enabled(),
+	]
+	for section in siege.fortress.segments:
+		data.append(
+			[
+				section.hp,
+				section.leaves_open,
+				section.grate_raised,
+				section.captured,
+				section.heat_until
+			]
+		)
+	for machine in siege.machines:
+		data.append(
+			[
+				machine.id,
+				machine.pos,
+				machine.hp,
+				machine.state,
+				machine.target_section,
+				machine.ready_at,
+				machine.heat_until,
+				machine.shots,
+				machine.slow_until,
+				machine.marked_until
+			]
+		)
+	for tower: SiegeTower in siege.towers.values():
+		data.append(
+			[
+				tower.section,
+				tower.profile.id,
+				tower.hp,
+				tower.level,
+				tower.branch,
+				tower.ready_at,
+				tower.heat_until
+			]
+		)
+	for trap: SiegeTrap in siege.traps.values():
+		data.append([trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until])
+	for shot in siege.shots:
+		data.append(
+			[
+				shot.kind,
+				shot.team,
+				shot.origin,
+				shot.point,
+				shot.start_tick,
+				shot.hit_tick,
+				shot.section,
+				shot.target_id,
+				shot.damage,
+				shot.radius,
+				shot.bounces,
+				shot.lob,
+				shot.arrow,
+				shot.effect,
+				shot.elevation
+			]
+		)
+	for projectile in world.projectiles.active:
+		(
+			data
+			. append(
+				[
+					projectile.id,
+					projectile.origin,
+					projectile.target,
+					projectile.origin_height,
+					projectile.target_height,
+					projectile.arc_height,
+					projectile.launch_tick,
+					projectile.arrive_tick,
+				]
+			)
+		)
+	for squad in world.squads:
+		data.append([squad.wall_section, squad.wall_since, squad.climb_machine, squad.climb_at])
+		var task: SiegeTask = siege.tasks.get(squad.id)
+		if task != null:
+			data.append([squad.id, task.operation, task.target, task.ready_at])
+	for unit in world.units:
+		data.append([unit.z, unit.slow_until, unit.slow_factor])
+	return hash(data)
+
+
+static func validate(world: SimWorld) -> PackedStringArray:
+	var siege := world.siege
+	var wall := siege.fortress
+	var problems := PackedStringArray()
+	for section in wall.segments:
+		if section.hp < 0 or section.hp > section.max_hp or (section.hp == 0 and section.captured):
+			problems.append("invalid wall section %d" % section.index)
+	for machine in siege.machines:
+		if machine.hp < 0 or machine.hp > machine.profile.hp or not machine.pos.is_finite():
+			problems.append("invalid siege machine %d" % machine.id)
+		if machine.hp == 0 and machine.state != SiegeMachine.State.DESTROYED:
+			problems.append("engine %d has no hit points" % machine.id)
+	for tower: SiegeTower in siege.towers.values():
+		if (
+			tower.level < 1
+			or tower.level > 3
+			or tower.hp < 0
+			or tower.hp > tower.max_hp(siege.catalog)
+		):
+			problems.append("invalid tower in section %d" % tower.section)
+	for squad in world.squads:
+		if squad.wall_section < -1 or squad.wall_section >= wall.segments.size():
+			problems.append("invalid wall assignment for squad %d" % squad.id)
+			continue
+		if squad.wall_section >= 0 and wall.segments[squad.wall_section].hp == 0:
+			problems.append("squad %d on a breached wall" % squad.id)
+		var height := wall.height if squad.wall_section >= 0 else 0.0
+		for unit in squad.members:
+			if unit.z != height or unit.slow_factor <= 0.0 or unit.slow_factor > 1.0:
+				problems.append("invalid elevation or speed status for unit %d" % unit.id)
+	for shot in siege.shots:
+		if shot.hit_tick <= world.tick or not shot.point.is_finite():
+			problems.append("invalid siege shot")
+	return problems

@@ -8,6 +8,7 @@ signal map_centered(point: Vector2)
 var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
+var siege_panel: SiegePanel
 var bindings: InputBindingsWindow
 
 
@@ -36,6 +37,13 @@ func build(input_config: InputConfig) -> void:
 	minimap.offset_right = -12
 	minimap.offset_top = -174
 	minimap.offset_bottom = -12
+	siege_panel = SiegePanel.new()
+	overlay.add_child(siege_panel)
+	siege_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	siege_panel.offset_left = -514
+	siege_panel.offset_right = -12
+	siege_panel.offset_top = 52
+	siege_panel.visible = false
 	var settings := Button.new()
 	settings.text = "Key bindings"
 	settings.focus_mode = Control.FOCUS_NONE

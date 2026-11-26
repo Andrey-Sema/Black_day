@@ -20,13 +20,16 @@ const OVERLAP_TOLERANCE: float = 1.5
 static func move_towards(
 	world: SimWorld, unit: SimUnit, point: Vector2, stop_distance: float, speed_factor: float
 ) -> bool:
-	var offset := point - unit.pos
+	var goal := point if world.siege == null else world.siege.unit_goal(unit, point)
+	var offset := goal - unit.pos
 	var distance := offset.length()
 	if distance <= stop_distance:
 		return true
-	var step_len := unit.def.speed * speed_factor / float(SimWorld.TICK_RATE)
+	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
+	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop_distance)
-	unit.pos = world.clamp_to_field(unit.pos + offset / distance * travel)
+	var wanted := world.clamp_to_field(unit.pos + offset / distance * travel)
+	unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted)
 	world.grid.move(unit)
 	return travel < step_len
 
@@ -50,7 +53,7 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 		world.grid.query_radius(unit.pos, unit.def.radius + world.max_radius, query)
 		var pushes_done := 0
 		for other in query:
-			if other == unit or not other.is_alive():
+			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
 			var offset := unit.pos - other.pos
 			var reach := unit.def.radius + other.def.radius - OVERLAP_TOLERANCE
@@ -67,7 +70,8 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 	for i in units.size():
 		if pushes[i] != Vector2.ZERO:
 			var unit := units[i]
-			unit.pos = world.clamp_to_field(unit.pos + pushes[i])
+			var wanted := world.clamp_to_field(unit.pos + pushes[i])
+			unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted)
 			world.grid.move(unit)
 
 

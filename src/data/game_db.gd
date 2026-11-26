@@ -9,6 +9,7 @@ const FORMATIONS_PATH: String = "res://data/formations.csv"
 
 var units: Dictionary[StringName, UnitDef] = {}
 var formations: Dictionary[int, FormationDef] = {}
+var siege: SiegeCatalog
 var load_errors: PackedStringArray = []
 
 
@@ -20,6 +21,8 @@ static func load_default(tick_rate: int) -> GameDB:
 	var formation_data := DataLoader.load_formations_file(FORMATIONS_PATH)
 	db.formations = formation_data.defs
 	db.load_errors.append_array(formation_data.errors)
+	db.siege = SiegeCatalog.load_default(tick_rate)
+	db.load_errors.append_array(db.siege.errors)
 	if db.units.is_empty() and db.load_errors.is_empty():
 		db.load_errors.append("%s: no units defined" % UNITS_PATH)
 	for message in db.load_errors:

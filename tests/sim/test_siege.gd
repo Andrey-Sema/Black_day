@@ -1,0 +1,366 @@
+extends TestCase
+## Fortress collision, elevated combat, engines and the siege lifecycle in fixed ticks.
+
+const FIELD := BattleSetup.FIELD
+const ACTION := SiegeCommand.Action
+
+var _db: GameDB
+var _world: SimWorld
+var _siege: SiegeBattle
+var _wall: SiegeFortress
+
+
+func before_each() -> void:
+	_db = GameDB.load_default(SimWorld.TICK_RATE)
+	_reset()
+
+
+func _reset() -> void:
+	_world = SimWorld.new(_db, 77, FIELD)
+	_siege = SiegeBattle.new(_db.siege, FIELD)
+	_world.siege = _siege
+	_wall = _siege.fortress
+
+
+func test_four_wall_states_and_breach_changes_squad_navigation() -> void:
+	var section := _wall.segments[0]
+	var squad := _spawn(&"gendarme", Vector2(870, section.center()))
+	_spawn(&"militia", Vector2(2400, section.center()), 1)
+	var destination := Vector2(1470, section.center())
+	_world.queue_command(MoveCommand.create(1, [squad.id], destination))
+	_run(120)
+	assert_eq(section.state(), SiegeSegment.State.INTACT)
+	assert_eq(squad.order, SimSquad.Order.MOVE, "blocked order stays active")
+	assert_true(squad.anchor.x < _wall.x - _wall.half_width)
+	_siege.damage_wall(_world, section, section.max_hp / 2)
+	assert_eq(section.state(), SiegeSegment.State.DAMAGED)
+	_siege.damage_wall(_world, section, section.max_hp / 3)
+	assert_eq(section.state(), SiegeSegment.State.CRITICAL)
+	assert_false(section.passable())
+	_siege.damage_wall(_world, section, section.hp)
+	assert_eq(section.state(), SiegeSegment.State.BREACHED)
+	assert_true(section.passable())
+	_run(160)
+	assert_true(squad.anchor.is_equal_approx(destination))
+	assert_true(squad.members[0].pos.x > _wall.x + _wall.half_width)
+	assert_empty(_world.validate())
+
+
+func test_gate_and_grate_are_independent_and_protect_the_passage() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	var from := _wall.face(gate, 0, 80)
+	var to := _wall.face(gate, 1, 80)
+	assert_true(_wall.ground_step(from, to, 11).x < _wall.x)
+	_apply(ACTION.OPEN_GATE)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.OPEN)
+	assert_eq(_wall.ground_step(from, to, 11), to)
+	_apply(ACTION.LOWER_GRATE)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.SHUT)
+	assert_true(gate.leaves_open)
+	assert_true(_wall.ground_step(from, to, 11).x < _wall.x)
+	_apply(ACTION.RAISE_GRATE)
+	_spawn(&"militia", Vector2(450, 250))
+	_spawn(&"militia", Vector2(2700, 590), 1)
+	var squad := _spawn(&"gendarme", _wall.center(gate))
+	_apply(ACTION.CLOSE_GATE)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.OPEN, "cannot close through occupants")
+	Combat.apply_damage(_world, squad.members[0], squad.members[0].hp, from)
+	_run(1)
+	_apply(ACTION.CLOSE_GATE)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.SHUT)
+
+
+func test_off_axis_orders_route_through_the_open_gate_and_back() -> void:
+	_apply(ACTION.OPEN_GATE)
+	var squad := _spawn(&"gendarme", Vector2(900, 135))
+	_spawn(&"militia", Vector2(2300, 600), 1)
+	var outside := Vector2(1470, 110)
+	_world.queue_command(MoveCommand.create(1, [squad.id], outside))
+	_run(350)
+	assert_true(squad.anchor.is_equal_approx(outside), "walked out through the gate")
+	var inside := Vector2(760, 500)
+	_world.queue_command(RetreatCommand.create(_world.tick + 1, [squad.id], inside))
+	_run(410)
+	assert_true(squad.anchor.is_equal_approx(inside), "retreated through the gate")
+	assert_true(squad.members[0].pos.x < _wall.x)
+
+
+func test_sortie_waits_at_the_closed_gate_then_moves_out() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	var rally := _wall.face(gate, 0, 135)
+	var objective := _wall.face(gate, 1, 300)
+	var riders := _spawn(&"gendarme", rally)
+	_spawn(&"militia", Vector2(2400, 590), 1)
+	var order := SortieCommand.from_rally(
+		1, [riders.id], rally, objective, FormationPlan.Arrangement.LINE, false
+	)
+	assert_true(_world.queue_command(order))
+	_run(110)
+	assert_eq(riders.order, SimSquad.Order.ATTACK_MOVE)
+	assert_true(riders.anchor.x < _wall.x)
+	assert_true(_world.queue_command(SiegeCommand.create(_world.tick + 1, ACTION.OPEN_GATE)))
+	_run(150)
+	assert_true(riders.anchor.is_equal_approx(objective))
+
+
+func test_ground_bolts_hit_masonry_but_wall_shooters_fire_over_it() -> void:
+	var section := _wall.segments[0]
+	var left := _spawn(&"arquebusier", _wall.face(section, 0, 85))
+	var right := _spawn(&"militia", _wall.face(section, 1, 85), 1)
+	var shooter := left.members[0]
+	var target := right.members[0]
+	var start_hp := target.hp
+	_launch_direct(shooter, target, 5)
+	_resolve_arrows(5)
+	assert_eq(target.hp, start_hp, "closed wall absorbed the shot")
+	_siege.mount(_world, left, section)
+	assert_eq(shooter.z, _wall.height)
+	assert_false(Combat.melee_possible(_world, shooter, target))
+	_launch_direct(shooter, target, 5)
+	_resolve_arrows(5)
+	assert_true(target.hp < start_hp, "shot from the walk reached the field")
+	_siege.damage_wall(_world, section, section.hp)
+	assert_eq(shooter.z, 0.0)
+	assert_eq(left.wall_section, -1)
+
+
+func test_all_machine_types_approach_and_work_with_valid_terminal_states() -> void:
+	for kind: StringName in _db.siege.machines:
+		_reset()
+		_spawn(&"militia", Vector2(500, 40))
+		_spawn(&"militia", Vector2(2800, 600), 1)
+		var section := _wall.segments[_wall.gate_index]
+		var engine := _engine(kind, section.index)
+		var saw_work := false
+		for tick in 340:
+			_world.step()
+			saw_work = saw_work or engine.state == SiegeMachine.State.WORK
+			if engine.state == SiegeMachine.State.ACCESS or engine.shots > 0:
+				break
+		assert_true(saw_work, "%s reached work" % kind)
+		assert_true(
+			engine.state == SiegeMachine.State.ACCESS or engine.shots == 1,
+			"%s performed its action" % kind
+		)
+		if engine.profile.mode == &"ram" or engine.profile.mode == &"dig":
+			assert_true(section.hp < section.max_hp, "%s damaged the wall" % kind)
+		if engine.profile.mode in [&"lob", &"bolt", &"ball"]:
+			assert_false(_siege.shots.is_empty(), "%s launched artillery" % kind)
+			_run(engine.profile.flight + 2)
+			assert_true(section.hp < section.max_hp, "%s landed artillery" % kind)
+		if engine.active():
+			engine.damage(engine.hp)
+			assert_eq(engine.state, SiegeMachine.State.DESTROYED, String(kind))
+		else:
+			assert_eq(engine.state, SiegeMachine.State.SPENT, String(kind))
+		assert_empty(_world.validate(), String(kind))
+
+
+func test_covered_ram_reduces_arrows_but_not_bolts() -> void:
+	var engine := _engine(&"ram", _wall.gate_index)
+	var initial := engine.hp
+	engine.damage(80, true)
+	var arrow_damage := initial - engine.hp
+	engine.damage(80, false)
+	assert_eq(arrow_damage, roundi(80 * engine.profile.cover))
+	assert_eq(initial - arrow_damage - engine.hp, 80)
+
+
+func test_ladder_climb_captures_wall_and_disables_tower_until_retake() -> void:
+	var section := _wall.segments[1]
+	var blue := _spawn(&"pikeman", _wall.face(section, 0, 18))
+	_spawn(&"militia", Vector2(2700, 590), 1)
+	var red := _spawn(&"swordsman", _wall.face(section, 1, 20), 1)
+	var ladder := _engine(&"ladder", section.index)
+	ladder.state = SiegeMachine.State.ACCESS
+	_siege.build_tower(section.index, &"watch")
+	var tower := _siege.towers[section.index]
+	tower.ready_at = 10000
+	_run(50)
+	assert_eq(red.wall_section, section.index)
+	assert_true(section.captured)
+	tower.ready_at = 0
+	_world.step()
+	assert_eq(ladder.marked_until, 0, "captured tower is disabled")
+	for unit in red.members:
+		Combat.apply_damage(_world, unit, unit.hp, unit.pos)
+	_apply(ACTION.MOUNT, section.index, [blue.id])
+	_run(6)
+	assert_eq(blue.wall_section, section.index)
+	assert_false(section.captured)
+	assert_eq(blue.members[0].z, _wall.height)
+	assert_true(ladder.marked_until > _world.tick, "retaken tower resumed work")
+	_apply(ACTION.PUSH, ladder.id, [blue.id])
+	_run(1)
+	assert_eq(ladder.state, SiegeMachine.State.DESTROYED)
+
+
+func test_sapper_countermine_and_repair() -> void:
+	var section := _wall.segments[1]
+	var sapper := _spawn(&"sapper", _wall.face(section, 0, 17))
+	_spawn(&"militia", Vector2(2700, 600), 1)
+	var miner := _engine(&"miner", section.index)
+	miner.state = SiegeMachine.State.WORK
+	miner.ready_at = 190
+	_apply(ACTION.COUNTERMINE, miner.id, [sapper.id])
+	_run(45)
+	assert_eq(miner.state, SiegeMachine.State.DESTROYED)
+	assert_eq(miner.shots, 0)
+	_siege.damage_wall(_world, section, 150)
+	var before := section.hp
+	_apply(ACTION.REPAIR, section.index, [sapper.id])
+	_run(25)
+	assert_true(section.hp > before)
+
+
+func test_sappers_can_repair_a_damaged_emplacement() -> void:
+	var section := _wall.segments[1]
+	var defender := _spawn(&"sapper", _wall.face(section, 0, 17))
+	_spawn(&"militia", Vector2(2700, 600), 1)
+	_apply(ACTION.BUILD_TOWER, section.index, [], &"arrow")
+	var tower := _siege.towers[section.index]
+	tower.hp -= 45
+	var damaged := tower.hp
+	_apply(ACTION.REPAIR, section.index, [defender.id])
+	_run(25)
+	assert_true(tower.hp > damaged)
+	assert_eq(section.hp, section.max_hp)
+
+
+func test_tower_slots_allow_three_levels_with_one_branch() -> void:
+	var section := _wall.segments[1]
+	_apply(ACTION.BUILD_TOWER, section.index, [], &"cannon")
+	var tower := _siege.towers[section.index]
+	var damage := tower.damage_value(_siege.catalog)
+	_apply(ACTION.UPGRADE_POWER, section.index)
+	_apply(ACTION.UPGRADE_RANGE, section.index)
+	assert_eq(tower.level, 2)
+	assert_eq(tower.branch, SiegeTower.Branch.POWER)
+	assert_true(tower.damage_value(_siege.catalog) > damage)
+	_apply(ACTION.UPGRADE_POWER, section.index)
+	_apply(ACTION.UPGRADE_POWER, section.index)
+	assert_eq(tower.level, 3)
+	assert_eq(tower.hp, tower.max_hp(_siege.catalog))
+	_apply(ACTION.BUILD_TOWER, section.index, [], &"flame")
+	assert_eq(_siege.towers[section.index], tower, "slot already occupied")
+
+
+func test_mine_is_one_use_and_moat_slows() -> void:
+	var section := _wall.segments[1]
+	var other := _wall.segments[3]
+	_spawn(&"militia", Vector2(450, 250))
+	_apply(ACTION.BUILD_TRAP, section.index, [], &"mine")
+	_apply(ACTION.BUILD_TRAP, other.index, [], &"moat")
+	var mine := _siege.traps[section.index]
+	var moat := _siege.traps[other.index]
+	var raiders := _spawn(&"swordsman", mine.position, 1)
+	var riders := _spawn(&"scout_rider", moat.position, 1)
+	_world.step()
+	assert_true(mine.spent)
+	assert_true(raiders.members[0].hp < raiders.def.max_hp)
+	assert_near(riders.members[0].slow_factor, moat.profile.speed)
+	var hp := raiders.members[0].hp
+	_run(25)
+	assert_eq(raiders.members[0].hp, hp, "mine cannot fire twice")
+
+
+func test_fire_spreads_through_wood_and_detonates_powder() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	_spawn(&"militia", Vector2(440, 330))
+	_spawn(&"militia", Vector2(2800, 610), 1)
+	var barrel_guard := _spawn(&"gendarme", _siege.powder_position)
+	var ram := _siege.add_machine(&"ram", gate.index, _wall.face(gate, 1, 47))
+	ram.state = SiegeMachine.State.WORK
+	ram.ready_at = 500
+	SiegeHazards.ignite_engine(_world, _siege, ram)
+	_run(180)
+	assert_true(gate.hp < gate.max_hp, "burning ram ignited wooden gate")
+	assert_true(ram.hp < ram.profile.hp)
+	assert_eq(_siege.powder_hp, 0, "flames reached the powder store")
+	assert_true(barrel_guard.members[0].hp < barrel_guard.def.max_hp)
+	assert_true("Powder store exploded" in _siege.warning_log)
+
+
+func test_cannon_ball_bounces_once_and_hits_units_in_its_path() -> void:
+	_spawn(&"militia", Vector2(440, 70))
+	var outer := _spawn(&"gendarme", Vector2(1570, 230), 1)
+	var initial := outer.members[0].hp
+	var shot := SiegeShot.new(
+		SiegeShot.Target.AREA, 0, Vector2(1300, 230), Vector2(1500, 230), 0, 1, 80
+	)
+	shot.radius = 15.0
+	shot.bounces = true
+	_siege.shots.append(shot)
+	_world.step()
+	assert_eq(_siege.shots.size(), 1)
+	assert_eq(_siege.shots[0].kind, SiegeShot.Target.RICOCHET)
+	assert_eq(outer.members[0].hp, initial)
+	_run(6)
+	assert_eq(outer.members[0].hp, initial - 40)
+	assert_true(_siege.shots.is_empty())
+
+
+func test_dusk_repairs_fortifications_and_finishes_the_battle() -> void:
+	var section := _wall.segments[0]
+	_spawn(&"militia", Vector2(440, 70))
+	_spawn(&"militia", Vector2(2800, 610), 1)
+	_siege.damage_wall(_world, section, 170)
+	var before := section.hp
+	_siege.assault_end = 2
+	_run(3)
+	assert_eq(_siege.phase, SiegeBattle.Phase.NIGHT)
+	assert_eq(_world.get_winner(), 0)
+	_run(250)
+	assert_eq(_siege.phase, SiegeBattle.Phase.FINISHED)
+	assert_true(section.hp > before)
+	assert_empty(_world.validate())
+
+
+func test_enemy_reaching_the_keep_ends_the_assault() -> void:
+	_spawn(&"militia", Vector2(610, 70))
+	_spawn(&"militia", Vector2(_siege.objective_x - 20.0, 370), 1)
+	_run(1)
+	assert_eq(_world.get_winner(), 1)
+	assert_eq(_siege.phase, SiegeBattle.Phase.FINISHED)
+	assert_empty(_world.validate())
+
+
+func _spawn(kind: StringName, point: Vector2, team: int = 0) -> SimSquad:
+	var squad := _world.spawn_squad(kind, team, point, Vector2.RIGHT if team == 0 else Vector2.LEFT)
+	squad.stance = SimSquad.Stance.HOLD_GROUND
+	return squad
+
+
+func _engine(kind: StringName, section: int) -> SiegeMachine:
+	var definition := _db.siege.machines[kind]
+	var point := _wall.face(_wall.segments[section], 1, definition.reach + 18)
+	return _siege.add_machine(kind, section, point)
+
+
+func _run(ticks: int) -> void:
+	for tick in ticks:
+		_world.step()
+
+
+func _apply(
+	operation: SiegeCommand.Action,
+	target: int = -1,
+	ids: PackedInt32Array = [],
+	profile: StringName = &""
+) -> void:
+	var command := SiegeCommand.create(_world.tick + 1, operation, target, ids, profile)
+	assert_eq(command.validate(_world), "")
+	command.apply(_world)
+
+
+func _launch_direct(shooter: SimUnit, target: SimUnit, duration: int) -> void:
+	var projectile := _world.projectiles.acquire()
+	projectile.setup(_world.next_projectile_id(), shooter, target.pos, _world.tick, duration)
+	projectile.target_height = target.z
+
+
+func _resolve_arrows(ticks: int) -> void:
+	var query: Array[SimUnit] = []
+	for tick in ticks:
+		_world.tick += 1
+		Combat.resolve_impacts(_world, query)

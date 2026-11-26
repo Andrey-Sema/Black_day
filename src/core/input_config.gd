@@ -47,6 +47,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"sortie": "Sortie",
 	&"set_rally_point": "Set rally point",
 	&"restart_battle": "Restart",
+	&"switch_battlefield": "Switch battlefield",
 	&"toggle_debug": "Toggle debug",
 	&"bug_report": "Save report",
 	&"open_bindings": "Key bindings",

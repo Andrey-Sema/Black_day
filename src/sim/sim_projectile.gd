@@ -15,6 +15,8 @@ var shooter_def: UnitDef = null  ## stats used for damage, valid even if the sho
 var origin: Vector2 = Vector2.ZERO
 var target: Vector2 = Vector2.ZERO
 var arc_height: float = 0.0
+var origin_height: float = 0.0
+var target_height: float = 0.0
 var launch_tick: int = 0
 var arrive_tick: int = 0
 
@@ -28,6 +30,7 @@ func setup(
 	source_id = shooter.id
 	shooter_def = shooter.def
 	origin = shooter.pos
+	origin_height = shooter.z
 	target = p_target
 	launch_tick = p_launch_tick
 	arrive_tick = p_launch_tick + p_flight_ticks
@@ -43,6 +46,8 @@ func reset() -> void:
 	origin = Vector2.ZERO
 	target = Vector2.ZERO
 	arc_height = 0.0
+	origin_height = 0.0
+	target_height = 0.0
 	launch_tick = 0
 	arrive_tick = 0
 
@@ -68,4 +73,6 @@ func position_at(t: float) -> Vector2:
 
 func height_at(t: float) -> float:
 	var s := progress_at(t)
-	return SHOULDER_HEIGHT * (1.0 - s) + arc_height * 4.0 * s * (1.0 - s)
+	return (
+		lerpf(SHOULDER_HEIGHT + origin_height, target_height, s) + arc_height * 4.0 * s * (1.0 - s)
+	)

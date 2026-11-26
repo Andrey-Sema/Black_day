@@ -1,0 +1,173 @@
+class_name SiegeCatalog
+extends RefCounted
+## Validated siege rules and statistics. No runtime dependencies on the simulation.
+
+const PATH: String = "res://data/siege.json"
+const RULES: Dictionary[String, Vector2] = {
+	"wall_x": Vector2(1, 10000),
+	"wall_half_width": Vector2(10, 100),
+	"wall_height": Vector2(20, 250),
+	"segments": Vector2(3, 15),
+	"wall_hp": Vector2(100, 20000),
+	"gate_hp": Vector2(100, 20000),
+	"objective_x": Vector2(1, 10000),
+	"assault_seconds": Vector2(10, 600),
+	"night_seconds": Vector2(1, 60),
+	"repair": Vector2(1, 1000),
+	"fire_damage": Vector2(1, 1000),
+	"fire_reach": Vector2(1, 500),
+	"fire_seconds": Vector2(1, 120),
+	"powder_hp": Vector2(1, 10000),
+	"powder_damage": Vector2(1, 1000),
+	"powder_reach": Vector2(1, 500),
+	"upgrade_power": Vector2(0.01, 1),
+	"upgrade_range": Vector2(0.01, 1),
+	"upgrade_hp": Vector2(0.01, 1),
+	"climb_seconds": Vector2(0.1, 15),
+	"access_spacing": Vector2(10, 250),
+}
+const MODES: Dictionary[String, Array] = {
+	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast"],
+	"towers":
+	[
+		"rapid",
+		"pierce",
+		"ball",
+		"splash",
+		"tar",
+		"watch",
+		"magic",
+		"frost",
+		"fire",
+		"heal",
+		"repair"
+	],
+	"traps": ["stakes", "caltrops", "tar", "mine", "moat"],
+}
+const REQUIRED: Dictionary[String, Array] = {
+	"machines":
+	[
+		"ladder",
+		"siege_tower",
+		"ram",
+		"catapult",
+		"trebuchet",
+		"ballista",
+		"bombard",
+		"petardier",
+		"miner",
+		"barrel_raider"
+	],
+	"towers":
+	[
+		"arrow",
+		"crossbow",
+		"arquebus",
+		"cannon",
+		"mortar",
+		"ballista",
+		"tar",
+		"watch",
+		"arcane",
+		"frost",
+		"flame",
+		"healing",
+		"bombard",
+		"trapper"
+	],
+	"traps": ["stakes", "caltrops", "tar_pit", "mine", "moat"],
+}
+
+var machines: Dictionary[StringName, SiegeProfile] = {}
+var towers: Dictionary[StringName, SiegeProfile] = {}
+var traps: Dictionary[StringName, SiegeProfile] = {}
+var rules: Dictionary[String, float] = {}
+var errors: PackedStringArray = []
+
+var _source: String
+
+
+static func load_default(tick_rate: int) -> SiegeCatalog:
+	return parse(FileAccess.get_file_as_string(PATH), PATH, tick_rate)
+
+
+static func parse(text: String, source: String, tick_rate: int) -> SiegeCatalog:
+	var catalog := SiegeCatalog.new()
+	catalog._source = source
+	var raw: Variant = JSON.parse_string(text)
+	if not raw is Dictionary:
+		catalog.errors.append(source + ": expected a siege JSON object")
+		return catalog
+	var root: Dictionary = raw
+	catalog._read_rules(root)
+	catalog._read_profiles(root, "machines", catalog.machines, tick_rate)
+	catalog._read_profiles(root, "towers", catalog.towers, tick_rate)
+	catalog._read_profiles(root, "traps", catalog.traps, tick_rate)
+	return catalog
+
+
+func number(name: String) -> float:
+	return rules.get(name, 0.0)
+
+
+func _read_rules(root: Dictionary) -> void:
+	var raw: Variant = root.get("rules")
+	var data: Dictionary = raw if raw is Dictionary else {}
+	for name: String in RULES:
+		rules[name] = _number(data, name, RULES[name], "rules")
+	if rules["objective_x"] >= rules["wall_x"] - rules["wall_half_width"]:
+		errors.append(_source + ": objective must be inside the wall")
+	if not is_equal_approx(rules["segments"], floorf(rules["segments"])):
+		errors.append(_source + ": segments must be an integer")
+
+
+func _read_profiles(
+	root: Dictionary,
+	section: String,
+	profiles: Dictionary[StringName, SiegeProfile],
+	tick_rate: int
+) -> void:
+	var raw: Variant = root.get(section)
+	var entries: Dictionary = raw if raw is Dictionary else {}
+	for id: String in REQUIRED[section]:
+		var entry: Variant = entries.get(id)
+		if not entry is Dictionary:
+			errors.append("%s: missing %s.%s" % [_source, section, id])
+		else:
+			var row: Dictionary = entry
+			profiles[StringName(id)] = _profile(section, id, row, tick_rate)
+
+
+func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> SiegeProfile:
+	var profile := SiegeProfile.new()
+	var path := section + "." + id
+	profile.id = StringName(id)
+	profile.title = str(row.get("name", ""))
+	profile.mode = StringName(str(row.get("mode", "")))
+	if profile.title.is_empty() or str(profile.mode) not in MODES[section]:
+		errors.append("%s: invalid name or mode in %s" % [_source, path])
+	profile.reach = _number(row, "reach", Vector2(1, 2000), path)
+	profile.damage = roundi(_number(row, "damage", Vector2(0, 2000), path))
+	profile.period = maxi(1, roundi(_number(row, "period", Vector2(0.1, 60), path) * tick_rate))
+	if section != "traps":
+		profile.hp = roundi(_number(row, "hp", Vector2(1, 5000), path))
+		if not row.get("wood") is bool:
+			errors.append("%s: %s.wood must be a boolean" % [_source, path])
+		profile.wood = row.get("wood") == true
+	if section != "towers":
+		var limit := 1.0 if section == "traps" else 300.0
+		profile.speed = _number(row, "speed", Vector2(0.05, limit), path)
+	if section == "machines":
+		profile.cover = _number(row, "cover", Vector2(0.05, 1), path)
+		profile.flight = roundi(_number(row, "flight", Vector2(0, 10), path) * tick_rate)
+	if section == "towers":
+		profile.splash = _number(row, "splash", Vector2(0, 300), path)
+	return profile
+
+
+func _number(data: Dictionary, key: String, limits: Vector2, section: String) -> float:
+	var value := DataConvert.to_float(data.get(key), INF)
+	if not is_finite(value) or value < limits.x or value > limits.y:
+		errors.append("%s: %s.%s outside %s..%s" % [_source, section, key, limits.x, limits.y])
+		return limits.x
+	return value

@@ -16,6 +16,7 @@ var tick: int = 0
 var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
+var siege: SiegeBattle
 var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
 var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
@@ -163,6 +164,8 @@ func alive_count(team: int) -> int:
 
 ## Winning team id, DRAW when nobody is left, NO_WINNER while both sides fight.
 func get_winner() -> int:
+	if siege != null:
+		return siege.winner
 	var teams: Dictionary[int, bool] = {}
 	for unit in units:
 		teams[unit.team] = true
@@ -177,20 +180,29 @@ func step() -> void:
 	tick += 1
 	events.clear()
 	_apply_commands()
+	if siege != null and siege.phase != SiegeBattle.Phase.ASSAULT:
+		siege.advance_night(self)
+		return
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
 		SquadAI.update(self, squad)
 	for squad in squads:
-		var marching := squad.marching_without_combat()
+		var marching := (
+			squad.marching_without_combat() or (siege != null and siege.tasks.has(squad.id))
+		)
 		for member in squad.members:
 			UnitAI.update(self, member, squad, _query, marching)
-		if squad.fire_mode == SimSquad.FireMode.VOLLEY:
+		if not marching and squad.fire_mode == SimSquad.FireMode.VOLLEY:
 			UnitAI.fire_volley(self, squad)
 	Combat.resolve_impacts(self, _query)
 	Movement.separate_bodies(self, _pushes, _query)
 	Movement.update_motion_counters(self)
+	if siege != null:
+		siege.step(self)
 	_remove_dead()
+	if siege != null:
+		siege.finish_assault_tick(self)
 
 
 ## Hash of everything that matters. Equal checksums == identical battles.
@@ -231,6 +243,8 @@ func checksum() -> int:
 		data.append(projectile.id)
 		data.append(projectile.arrive_tick)
 		data.append(roundi(projectile.target.x * 100.0))
+	if siege != null:
+		data.append(SiegeAudit.checksum(self))
 	return hash(data)
 
 
@@ -273,6 +287,8 @@ func validate() -> PackedStringArray:
 			problems.append("projectile %d stale or broken" % projectile.id)
 	if projectiles.active.size() + projectiles.free_count() != projectiles.total_created:
 		problems.append("projectile pool leaked")
+	if siege != null:
+		problems.append_array(SiegeAudit.validate(self))
 	return problems
 
 
@@ -318,4 +334,6 @@ func _remove_dead() -> void:
 			alive_squads.append(squad)
 		else:
 			_squads_by_id.erase(squad.id)
+			if siege != null:
+				siege.tasks.erase(squad.id)
 	squads = alive_squads

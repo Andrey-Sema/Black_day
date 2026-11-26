@@ -31,6 +31,10 @@ var formation: FormationDef.Kind = FormationDef.Kind.TIGHT
 var speed_factor: float = 1.0
 var projectile_damage_factor: float = 1.0
 var target_squad_id: int = -1
+var wall_section: int = -1
+var wall_since: int = 0
+var climb_machine: int = -1
+var climb_at: int = 0
 var retarget_phase: int = 0
 
 # Formation cache, rebuilt by refresh_formation() whenever facing or membership changes.

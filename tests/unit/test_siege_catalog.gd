@@ -1,0 +1,30 @@
+extends TestCase
+## The complete catalog is checked at startup and malformed input is reported.
+
+
+func test_siege_catalog_contains_all_profiles() -> void:
+	var catalog := SiegeCatalog.load_default(SimWorld.TICK_RATE)
+	assert_empty(catalog.errors)
+	assert_eq(catalog.machines.size(), 10)
+	assert_eq(catalog.towers.size(), 14)
+	assert_eq(catalog.traps.size(), 5)
+
+
+func test_missing_invalid_and_unbounded_values_are_rejected() -> void:
+	var invalid := (
+		JSON
+		. stringify(
+			{
+				"rules": {"wall_x": 0},
+				"machines": {"ram": {"name": "Ram", "mode": "unknown", "hp": -1}},
+				"traps": {"moat": {"name": "Moat", "mode": "moat", "speed": 2}},
+			}
+		)
+	)
+	var catalog := SiegeCatalog.parse(invalid, "inline", SimWorld.TICK_RATE)
+	var summary := "\n".join(catalog.errors)
+	assert_true(summary.contains("rules.wall_x"))
+	assert_true(summary.contains("machines.ram.hp"))
+	assert_true(summary.contains("traps.moat.speed"))
+	assert_true(summary.contains("invalid name or mode"))
+	assert_true(summary.contains("missing towers"))

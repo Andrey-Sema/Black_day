@@ -25,8 +25,14 @@ static func is_braced(unit: SimUnit) -> bool:
 	return unit.def.can_brace() and unit.still_ticks >= BRACE_TICKS
 
 
+static func melee_possible(world: SimWorld, attacker: SimUnit, target: SimUnit) -> bool:
+	return world.siege == null or world.siege.melee_possible(attacker, target)
+
+
 ## Main melee weapon. Handles a charge connecting with, or breaking on, set pikes.
 static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -> void:
+	if not melee_possible(world, attacker, target):
+		return
 	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
 	var damage := CombatRules.compute_damage(attacker.def, target.def)
 	if is_braced(attacker) and charge_of(target) >= CombatRules.MIN_CHARGE:
@@ -56,6 +62,8 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 
 ## Shooter's dagger/sword when the enemy is too close to shoot.
 static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -> void:
+	if not melee_possible(world, attacker, target):
+		return
 	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
 	var damage := CombatRules.compute_backup_damage(attacker.def, target.def)
 	_engage(attacker, target)
@@ -75,6 +83,7 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
 	var projectile := world.projectiles.acquire()
 	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)
+	projectile.target_height = target.z
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
@@ -92,10 +101,29 @@ static func lead_point(from: Vector2, target: SimUnit, speed: float) -> Vector2:
 ## Lands every projectile due this tick and recycles it.
 static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
 	for projectile in world.projectiles.active:
-		if projectile.arrive_tick == world.tick:
+		if world.siege != null and _blocked_projectile(world, projectile):
+			projectile.arrive_tick = world.tick
+		elif projectile.arrive_tick == world.tick:
 			_impact(world, projectile, query)
 	var now := world.tick
 	world.projectiles.retain(func(p: SimProjectile) -> bool: return p.arrive_tick > now)
+
+
+static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> bool:
+	var wall := world.siege.fortress
+	if wall.side(projectile.origin) == wall.side(projectile.target):
+		return false
+	var ratio := inverse_lerp(projectile.origin.x, projectile.target.x, wall.x)
+	var crossing := lerpf(float(projectile.launch_tick), float(projectile.arrive_tick), ratio)
+	if crossing <= float(world.tick - 1) or crossing > float(world.tick):
+		return false
+	var height := projectile.height_at(crossing)
+	if not wall.blocks_line(projectile.origin, projectile.target, height):
+		return false
+	var event := SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null)
+	event.to = projectile.position_at(crossing)
+	world.events.append(event)
+	return true
 
 
 static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[SimUnit]) -> void:
@@ -104,7 +132,11 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 	var victim: SimUnit = null
 	var best := INF
 	for unit in query:
-		if unit.team == projectile.team or not unit.is_alive():
+		if (
+			unit.team == projectile.team
+			or not unit.is_alive()
+			or unit.z != projectile.target_height
+		):
 			continue
 		var dist := unit.pos.distance_to(projectile.target)
 		if dist > unit.def.radius + IMPACT_RADIUS:

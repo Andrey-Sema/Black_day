@@ -8,6 +8,29 @@ const FRONT_OFFSET: float = 700.0
 const LINE_GAP: float = 12.0
 const ROW_GAP: float = 30.0
 
+const ARMY_BLUE: Dictionary = {
+	&"pikeman": 6, &"swordsman": 4, &"rondashier": 2, &"arquebusier": 6, &"gendarme": 6
+}
+const ARMY_RED: Dictionary = {
+	&"halberdier": 5, &"militia": 8, &"crossbowman": 5, &"archer": 4, &"scout_rider": 6
+}
+
+
+static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
+	var replay := Replay.new()
+	replay.rng_seed = seed_value
+	replay.setup_id = "sandbox_siege" if has_fortress else "sandbox_open_field"
+	var left := ARMY_BLUE.duplicate()
+	if has_fortress:
+		left[&"sapper"] = 3
+	replay.setup = {
+		"left": army_to_json(left),
+		"right": army_to_json(ARMY_RED),
+		"left_holds": true,
+		"siege": has_fortress,
+	}
+	return replay
+
 
 static func open_field(
 	db: GameDB, rng_seed: int, left_army: Dictionary, right_army: Dictionary
@@ -28,6 +51,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var holds: Variant = replay.setup.get("left_holds", false)
 	if holds is bool and holds:
 		world.set_team_advance(0, 0.0)
+	if replay.setup.get("siege", false) == true and db.siege != null:
+		SiegeSetup.install(world)
 	return world
 
 
@@ -62,7 +87,7 @@ static func deploy(
 	world: SimWorld, team: int, army: Dictionary, front_x: float, facing: Vector2
 ) -> void:
 	var ids: Array = army.keys()
-	ids.sort()
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	var infantry: Array[StringName] = []
 	var cavalry: Array[StringName] = []
 	var shooters: Array[StringName] = []
