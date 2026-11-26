@@ -59,6 +59,7 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 	assert_true(profile.completed.size() >= 12)
 	assert_true(profile.choices.size() == db.story.research.size())
 	assert_true(profile.specialty == "artillery")
+	assert_true(profile.verified, "an honest playthrough stays verified")
 
 
 func test_all_forty_two_battle_definitions_are_playable() -> void:

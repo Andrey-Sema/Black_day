@@ -1,7 +1,11 @@
 class_name CampaignCodec
 extends RefCounted
+## Campaign checkpoints. Version 6 files are signed (Seal) and carry the gold ledger; a file
+## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
+## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 5
+const VERSION: int = 6
+const FIRST_SIGNED: int = 6
 
 
 static func encode(state: CampaignState) -> String:
@@ -22,11 +26,18 @@ static func encode(state: CampaignState) -> String:
 		"buildings": state.buildings,
 		"roster": state.roster,
 		"fort": state.fort,
+		"ledger": state.ledger.to_array(),
+		"verified": state.verified,
 	}
-	# Godot reads JSON numbers as floats. Hash the same representation on both sides.
+	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
-		{"version": VERSION, "checksum": _checksum(canonical), "state": canonical}, "  "
+		{
+			"version": VERSION,
+			"signature": Seal.signature_of(JSON.stringify(canonical)),
+			"state": canonical
+		},
+		"  "
 	)
 
 
@@ -40,7 +51,10 @@ static func decode(content: String, db: GameDB) -> CampaignState:
 	if version < 1 or version > VERSION or not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
-	if version >= 2 and str(root.get("checksum", "")) != _checksum(data):
+	if version >= FIRST_SIGNED:
+		if not Seal.verify(JSON.stringify(data), root.get("signature")):
+			return null
+	elif version >= 2 and str(root.get("checksum", "")) != _checksum(data):
 		return null
 	if version == 1:
 		data["prisoners"] = 0
@@ -48,9 +62,20 @@ static func decode(content: String, db: GameDB) -> CampaignState:
 		data["phase"] = CampaignState.Phase.MORNING
 	if version < 3:
 		data["heraldry"] = 0
-	return _decode_state(data, db)
+	var state := _decode_state(data, db)
+	if state == null:
+		return null
+	if version < FIRST_SIGNED:
+		state.verified = false
+		state.ledger.reopen(state.day, "legacy", state.gold)
+		return state
+	if not state.ledger.read(data.get("ledger")) or not state.audit().is_empty():
+		return null
+	state.verified = DataConvert.to_bool(data.get("verified"))
+	return state
 
 
+## Integrity hash of pre-signature saves (versions 2..5), kept to read them.
 static func _checksum(data: Dictionary) -> String:
 	return JSON.stringify(data).sha256_text()
 

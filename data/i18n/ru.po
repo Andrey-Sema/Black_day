@@ -1744,3 +1744,6 @@ msgstr "Стойкость"
 
 msgid "Legend"
 msgstr "Легенда"
+
+msgid "Endless siege · Wave %d · Record %d"
+msgstr "Бесконечная осада · Волна %d · Рекорд %d"

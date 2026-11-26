@@ -1,6 +1,6 @@
 extends TestCase
-## Tries to break the game with corrupted input: mutated saves (with a recomputed checksum,
-## as a hand-edited file would have), mutated story profiles, broken rules and unit tables,
+## Tries to break the game with corrupted input: mutated saves (re-signed, as a forger who
+## extracted the signing key would do), mutated story profiles, broken rules and unit tables,
 ## and a storm of random commands into a live siege. Nothing may crash (the runner fails on
 ## any script error), and whatever a decoder accepts must satisfy the game's invariants.
 ## Seeded, so every failure reproduces.
@@ -26,7 +26,7 @@ func test_mutated_campaign_saves_are_rejected_or_sane() -> void:
 		var state_data: Dictionary = root["state"]
 		for i in rng.randi_range(1, 3):
 			_mutate(state_data)
-		root["checksum"] = CampaignCodec._checksum(state_data)
+		root["signature"] = Seal.signature_of(JSON.stringify(state_data))
 		var loaded := CampaignCodec.decode(JSON.stringify(root), db)
 		if loaded == null:
 			continue
@@ -43,7 +43,7 @@ func test_garbage_text_never_loads() -> void:
 		assert_eq(CampaignCodec.decode(text, db), null, "loaded: %s" % text.left(20))
 	var root: Dictionary = JSON.parse_string(base)
 	(root["state"] as Dictionary)["gold"] = 1200
-	assert_eq(CampaignCodec.decode(JSON.stringify(root), db), null, "stale checksum")
+	assert_eq(CampaignCodec.decode(JSON.stringify(root), db), null, "stale signature")
 
 
 func test_mutated_story_profiles_are_rejected_or_sane() -> void:
@@ -55,7 +55,7 @@ func test_mutated_story_profiles_are_rejected_or_sane() -> void:
 		var root: Dictionary = JSON.parse_string(base)
 		var data: Dictionary = root["profile"]
 		_mutate(data)
-		root["checksum"] = StoryCodec._hash(data)
+		root["signature"] = Seal.signature_of(JSON.stringify(data))
 		var loaded := StoryCodec.decode(JSON.stringify(root), db)
 		if loaded == null:
 			continue

@@ -18,8 +18,10 @@ static func mission(id: String, fallback: String) -> String:
 	return fallback if result == key else result
 
 
-static func wave(director: AssaultDirector) -> String:
+static func wave(director: AssaultDirector, record: int = 0) -> String:
 	if director.endless:
+		if record > 0:
+			return t("Endless siege · Wave %d · Record %d") % [director.waves, record]
 		return t("Endless siege · Wave %d") % director.waves
 	if director.raid:
 		return t("Raid • one wave · %d enemy gold") % director.budget

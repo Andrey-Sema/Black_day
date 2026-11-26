@@ -46,6 +46,8 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"cannon")
 			state.stock("powder")
 	assert_eq(state.phase, PHASE.VICTORY)
+	assert_true(state.verified, "an honest campaign stays verified")
+	assert_empty(state.audit())
 
 
 func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:

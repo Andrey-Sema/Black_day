@@ -30,7 +30,7 @@ static func equip(state: CampaignState, id: int, choice: int, db: GameDB) -> Str
 		var price := gear_cost(db, choice)
 		if state.gold < price:
 			return "This item costs %d gold." % price
-		state.gold -= price
+		state.pay("gear", price)
 		row["gear"] = choice
 		return ""
 	return "Choose a living hero."

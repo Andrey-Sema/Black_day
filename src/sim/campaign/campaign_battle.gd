@@ -181,8 +181,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	var base := economy.raid_reward if raid else economy.assault_reward
-	var reward := mini(economy.gold_limit - state.gold, base + loot)
-	state.gold += reward
+	var reward := state.earn("raid" if raid else "assault", base + loot)
+	state.check_integrity()
 	_update_roster(state, world)
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
 	state.summary = "%s · +%d gold · %d prisoners" % [heading, reward, prisoners]

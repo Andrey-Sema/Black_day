@@ -10,7 +10,6 @@ var color_safe: bool = false
 var interface_scale: int = 1
 var challenge: int = 0
 var oaths: int = 0
-var endless_record: int = 0
 var _path: String = PATH
 
 
@@ -34,7 +33,6 @@ func apply(data: Dictionary) -> void:
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
-	endless_record = maxi(0, DataConvert.to_int(data.get("endless_record")))
 
 
 func snapshot() -> Dictionary:
@@ -45,7 +43,6 @@ func snapshot() -> Dictionary:
 		"scale": interface_scale,
 		"challenge": challenge,
 		"oaths": oaths,
-		"endless_record": endless_record,
 	}
 
 

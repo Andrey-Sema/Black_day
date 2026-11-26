@@ -99,7 +99,7 @@ static func change(
 			):
 				return "This upgrade is unavailable."
 			tower.upgrade(branch, siege.catalog)
-	state.gold -= cost
+	state.pay("fort", cost)
 	state.fort = snapshot(siege)
 	return ""
 
