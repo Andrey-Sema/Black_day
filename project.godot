@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Black Day"
-config/version="0.12.2"
+config/version="0.12.3"
 config/description="2D siege strategy: hold the fortress, day after day."
 run/main_scene="res://scenes/sandbox/battle_sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -270,6 +270,16 @@ open_bindings={
 formation_turtle={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":74)
+]
+}
+tab_previous={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":81)
+]
+}
+tab_next={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69)
 ]
 }
 sortie={

@@ -47,7 +47,14 @@ func add_page(id: StringName, title: String, hint: String, page: Control) -> voi
 	_pages[id] = scroll
 	var tab := Button.new()
 	tab.text = title
-	tab.tooltip_text = hint
+	tab.tooltip_text = (
+		tr(hint)
+		+ "\n"
+		+ (
+			tr("%s / %s: previous / next tab")
+			% [InputConfig.shortcut(&"tab_previous"), InputConfig.shortcut(&"tab_next")]
+		)
+	)
 	tab.toggle_mode = true
 	tab.button_group = _group
 	tab.focus_mode = Control.FOCUS_NONE
@@ -85,3 +92,20 @@ func has_tab(id: StringName) -> bool:
 
 func page_ids() -> Array[StringName]:
 	return _pages.keys()
+
+
+## Opens the next ([param step] 1) or previous (-1) visible tab.
+func cycle(step: int) -> void:
+	var ids: Array[StringName] = []
+	for id: StringName in _tab_buttons:
+		if _tab_buttons[id].visible:
+			ids.append(id)
+	if ids.is_empty():
+		return
+	var at := maxi(0, ids.find(current))
+	show_page(ids[posmod(at + step, ids.size())])
+
+
+## Screen point of the tab [param id] (for the tutorial's arrow).
+func tab_center(id: StringName) -> Vector2:
+	return _tab_buttons[id].get_global_rect().get_center() if _tab_buttons.has(id) else -Vector2.ONE

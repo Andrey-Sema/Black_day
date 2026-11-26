@@ -28,10 +28,20 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"day": state.day,
 		"powder": state.powder,
 		"mana": state.mana,
-		"armor": 2 if state.buildings.has("smithy") else 0,
+		"armor":
+		(
+			(2 if state.buildings.has("smithy") else 0)
+			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
+		),
 		"fort": state.fort.duplicate(true),
 		"roster": state.roster.duplicate(true),
+		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 	}
+	if state.keep_rules != null and not state.keep.is_empty():
+		var works: Dictionary = replay.setup["campaign"]
+		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
+		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
+		works["tower_reach"] = KeepWorks.tower_reach(state.keep_rules, state.keep)
 	if db != null and not state.story_id.is_empty():
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
@@ -65,6 +75,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
+	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
+	world.siege.wall_guard = clampi(DataConvert.to_int(configuration.get("wall_guard")), 0, 90)
+	world.siege.tower_damage = clampi(DataConvert.to_int(configuration.get("tower_damage")), 0, 200)
+	world.siege.tower_reach = clampi(DataConvert.to_int(configuration.get("tower_reach")), 0, 100)
 	var roster: Array = configuration["roster"]
 	var wall := world.siege.fortress
 	var pending: Array[int] = []

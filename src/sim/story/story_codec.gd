@@ -15,11 +15,18 @@ static func encode(profile: StoryProfile) -> String:
 		"relics": Array(profile.relics),
 		"equipped": profile.equipped,
 		"specialty": profile.specialty,
+		"keep": profile.keep,
 		"battle": CampaignCodec.encode(profile.battle) if profile.battle != null else "",
 		"verified": profile.verified,
 	}
+	# Godot reads JSON numbers as floats: sign what decode() will see (keep ranks are numbers).
+	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
-		{"version": VERSION, "signature": Seal.signature_of(JSON.stringify(data)), "profile": data},
+		{
+			"version": VERSION,
+			"signature": Seal.signature_of(JSON.stringify(canonical)),
+			"profile": canonical
+		},
 		"  "
 	)
 
@@ -45,6 +52,12 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 		return null
 	if not _route(profile, data, db.story) or not _unlocks(profile, data, db.story):
 		return null
+	var keep: Variant = KeepWorks.read(data.get("keep"))
+	if keep == null:
+		return null
+	profile.keep = keep
+	if KeepWorks.spent(db.rules.keep, profile.keep) > profile.renown_earned(db.story):
+		return null  # more upgrades than the won scenes paid for
 	var saved := str(data.get("battle", ""))
 	if not saved.is_empty():
 		profile.battle = CampaignCodec.decode(saved, db)

@@ -160,10 +160,10 @@ func test_many_reinforcements_stay_on_the_field_without_stacking() -> void:
 
 func test_replays_carry_the_build_that_recorded_them() -> void:
 	var replay := Replay.new()
-	replay.build = "0.12.2"
+	replay.build = "0.12.3"
 	var copy := Replay.from_dict(replay.to_dict())
-	assert_eq(copy.build, "0.12.2")
+	assert_eq(copy.build, "0.12.3")
 	var old := replay.to_dict()
 	old.erase("build")
 	assert_eq(Replay.from_dict(old).build, "", "older replays have no build")
-	assert_eq(BugReport.build_version(), "0.12.2")
+	assert_eq(BugReport.build_version(), "0.12.3")

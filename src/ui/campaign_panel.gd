@@ -26,6 +26,7 @@ var _advance: Button
 var _load: Button
 var _ransom: Button
 var _retry: Button
+var _repeat: Button
 
 
 func _ready() -> void:
@@ -73,6 +74,25 @@ func _build_army() -> void:
 	)
 	roster_row.add_child(equip)
 	_manage_buttons.append(equip)
+	var paths := _row(army_page)
+	_caption(paths, "Veteran hero's path:")
+	for entry: Array in [
+		["steady", "Steady", "The hero's own squad never wavers."],
+		["inspiring", "Inspiring", "Squads near the hero stand firmer."],
+	]:
+		var path := str(entry[0])
+		var button := Button.new()
+		button.text = str(entry[1])
+		button.tooltip_text = str(entry[2])
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(
+			func() -> void: requested.emit("mastery", "%s %s" % [_selected(_roster), path])
+		)
+		paths.add_child(button)
+		_manage_buttons.append(button)
+	var again := _button(army_page, "Hire like yesterday", "repeat_hires")
+	again.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
+	_repeat = again
 	_caption(army_page, "Hire a squad (cheapest first):")
 	army_page.add_child(_hire_row)
 	for picker: OptionButton in [_roster, _gear, _banner]:
@@ -88,7 +108,9 @@ func _build_keep() -> void:
 	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
 	var mana := _button(shop, "Buy mana", "stock", null, "mana")
 	mana.tooltip_text = "Mana for battle mages."
-	_manage_buttons.append_array([powder, mana])
+	var repair := _button(shop, "Repair all walls", "repair_all")
+	repair.tooltip_text = "Repair every damaged wall section and tower, as gold allows."
+	_manage_buttons.append_array([powder, mana, repair])
 	_caption(shop, "Banner:")
 	shop.add_child(_banner)
 	for palette in Heraldry.NAMES.size():
@@ -163,6 +185,9 @@ func bind(db: GameDB, state: CampaignState) -> void:
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:
 	var phase_name: String = PHASE.keys()[state.phase]
 	_header.text = tr("Day %d/%d · %s") % [state.day, state.duration, tr(phase_name.capitalize())]
+	for entry: Array in UiHints.TRIALS:
+		if (state.trials & DataConvert.to_int(entry[0])) != 0:
+			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
 	var mana := world.supplies.mana if fighting else state.mana
@@ -185,11 +210,14 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 	_banner.disabled = not manage
-	_load.visible = state.story_id.is_empty()
+	var ironman := state.has_trial(CampaignState.Trial.IRONMAN)
+	_load.visible = state.story_id.is_empty() and not ironman
+	_allow(_repeat, morning and not state.hires_yesterday.is_empty(), UiHints.NOTHING_YESTERDAY)
+	_repeat.text = tr("Hire like yesterday (%d)") % state.hires_yesterday.size()
 	_advance.visible = state.can_manage()
 	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
 	_ransom.text = tr("Ransom %d") % state.prisoners
-	_retry.visible = state.phase == PHASE.DEFEAT
+	_retry.visible = state.phase == PHASE.DEFEAT and not ironman
 	if state.phase == PHASE.MORNING:
 		_advance.text = "Start assault"
 	elif state.phase == PHASE.NIGHT:

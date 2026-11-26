@@ -27,6 +27,10 @@ static func encode(state: CampaignState) -> String:
 		"roster": state.roster,
 		"fort": state.fort,
 		"ledger": state.ledger.to_array(),
+		"trials": state.trials,
+		"keep": state.keep,
+		"hires_today": state.hires_today,
+		"hires_yesterday": state.hires_yesterday,
 		"verified": state.verified,
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
@@ -82,6 +86,7 @@ static func _checksum(data: Dictionary) -> String:
 
 static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
+	state.keep_rules = db.rules.keep
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
@@ -109,6 +114,13 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 	):
 		return null
 	state.story_id = str(data.get("story", ""))
+	state.trials = DataConvert.to_int(data.get("trials")) & CampaignState.ALL_TRIALS
+	var keep: Variant = KeepWorks.read(data.get("keep"))
+	if keep == null:
+		return null
+	state.keep = keep
+	state.hires_today = _read_hires(data.get("hires_today"), db)
+	state.hires_yesterday = _read_hires(data.get("hires_yesterday"), db)
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	if not _read_duration(state, db):
 		return null
@@ -131,6 +143,19 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 		return null
 	state.fort = fort
 	return state
+
+
+## Remembered hires: known hireable unit types only, at most MAX_REMEMBERED_HIRES.
+static func _read_hires(raw: Variant, db: GameDB) -> PackedStringArray:
+	var kinds := PackedStringArray()
+	if not raw is Array:
+		return kinds
+	for value: Variant in raw:
+		var kind := StringName(str(value))
+		if kinds.size() < CampaignState.MAX_REMEMBERED_HIRES and db.has_unit(kind):
+			if db.get_unit(kind).is_hireable():
+				kinds.append(String(kind))
+	return kinds
 
 
 static func _read_duration(state: CampaignState, db: GameDB) -> bool:
@@ -192,6 +217,8 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	var xp := _range(row.get("xp", 0), 0, HeroProgress.MAX_XP)
 	var gear := _range(row.get("gear", 0), 0, HeroProgress.GEAR_NAMES.size() - 1)
 	if fit < 0 or xp < 0 or gear < 0 or not wounded is Array:
+		return false
+	if str(row.get("mastery", "")) not in HeroProgress.MASTERY_NAMES:
 		return false
 	var days: Array = wounded
 	if fit + days.size() > def.squad_size or fit + days.size() == 0:
@@ -268,7 +295,9 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	if not _valid_fort(fort as Dictionary, db, warehouse):
 		return false
 	var state := CampaignState.new(db.rules.economy)
+	state.keep_rules = db.rules.keep
 	state.buildings["barracks"] = db.rules.economy.max_barracks
+	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
 	return _read_roster(configuration.get("roster"), state, db)

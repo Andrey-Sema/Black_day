@@ -67,6 +67,9 @@ static func change(
 		return "This order needs an active battle."
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
+	if state.has_trial(CampaignState.Trial.BARE_WALLS) and action != SiegeCommand.Action.REPAIR:
+		if action != SiegeCommand.Action.BUILD_TRAP:
+			return "Challenge: no new towers or upgrades."
 	match action:
 		SiegeCommand.Action.REPAIR:
 			if (
@@ -74,8 +77,11 @@ static func change(
 				and (tower == null or tower.hp == tower.max_hp(siege.catalog))
 			):
 				return "This section is already repaired."
-			wall.repair(economy.repair_amount)
-			siege.repair_tower(wall, economy.repair_amount, 0)
+			var amount := economy.repair_amount
+			if state.keep_rules != null:
+				amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
+			wall.repair(amount)
+			siege.repair_tower(wall, amount, 0)
 		SiegeCommand.Action.BUILD_TOWER:
 			if wall.hp == 0 or tower != null or not siege.catalog.towers.has(profile):
 				return "A tower needs a free slot on a standing section."
@@ -102,6 +108,20 @@ static func change(
 	state.pay("fort", cost)
 	state.fort = snapshot(siege)
 	return ""
+
+
+## Repairs every damaged wall section and tower as far as gold allows. Returns a notice.
+static func repair_all(state: CampaignState, db: GameDB) -> String:
+	var before := state.gold
+	var sections := (state.fort.get("walls", []) as Array).size()
+	var progress := true
+	while progress:
+		progress = false
+		for section in sections:
+			if change(state, db, SiegeCommand.Action.REPAIR, section, &"").is_empty():
+				progress = true
+	var spent := before - state.gold
+	return "Repairs done for %d gold." % spent if spent > 0 else "Nothing needs repair."
 
 
 ## Gold price of fortification work between battles (0: not available outside a battle).

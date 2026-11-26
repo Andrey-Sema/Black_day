@@ -62,6 +62,11 @@ func select_at(
 		_replace_or_toggle(PackedInt32Array([unit.squad_id]), toggle)
 
 
+## Replaces the selection with [param squad_ids].
+func select_ids(squad_ids: PackedInt32Array) -> void:
+	_replace_or_toggle(squad_ids, false)
+
+
 func assign_group(group: int) -> void:
 	_groups[group] = ids()
 	_last_group = 0

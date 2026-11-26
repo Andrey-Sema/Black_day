@@ -10,6 +10,7 @@ var _difficulty := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _frames := OptionButton.new()
+var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
 var _awards := AcceptDialog.new()
 
@@ -17,7 +18,7 @@ var _awards := AcceptDialog.new()
 func build(state: GameOptions) -> void:
 	options = state
 	title = tr("Game options")
-	size = Vector2i(450, 440)
+	size = Vector2i(450, 480)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -41,6 +42,7 @@ func build(state: GameOptions) -> void:
 	)
 	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
 	_toggle(body, _captions, "Sound captions", state.captions)
+	_toggle(body, _tutorial, "Show the tutorial", not state.tutorial_done)
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
 	for i in 3:
 		var toggle := CheckButton.new()
@@ -72,6 +74,7 @@ func _save() -> void:
 	options.challenge = _difficulty.selected - 1
 	options.frame_limit = _frames.selected
 	options.captions = _captions.button_pressed
+	options.tutorial_done = not _tutorial.button_pressed
 	options.color_safe = _palette.button_pressed
 	options.oaths = 0
 	for i in _oaths.size():

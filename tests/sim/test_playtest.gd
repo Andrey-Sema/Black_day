@@ -187,3 +187,102 @@ func test_every_battle_button_explains_itself_and_why_it_is_disabled() -> void:
 	siege.free()
 	for hint: String in UiHints.ORDERS.values() + UiHints.SIEGE.values():
 		assert_true(hint.length() > 10)
+
+
+func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
+	var world := BattleSetup.open_field(db, 11, {&"archer": 3, &"swordsman": 2}, {&"militia": 4})
+	var stats := BattleStats.new()
+	for i in SimWorld.TICK_RATE * 40:
+		world.step()
+		stats.feed(world, world.events, 0)
+		if world.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_true(stats.enemy_dead > 0, "enemies fell")
+	var credited := stats.tower_kills
+	for squad: int in stats.kills:
+		credited += stats.kills[squad]
+	assert_eq(credited, stats.enemy_dead, "every kill is credited once")
+	assert_true(stats.damage_dealt > 0)
+	assert_false(stats.top_squads().is_empty())
+	assert_true(stats.describe().contains("\n1. "))
+	assert_false(stats.summary().is_empty())
+	var siege := BattleSetup.from_replay(db, BattleSetup.commander_replay(6, 1, 0))
+	siege.step()
+	stats.reset()
+	var none: Array[SimEvent] = []
+	stats.feed(siege, none, 0)
+	siege.siege.machines[0].damage(100000)
+	stats.feed(siege, none, 0)
+	assert_eq(stats.engines_destroyed, 1, "a destroyed engine is counted once")
+	stats.feed(siege, none, 0)
+	assert_eq(stats.engines_destroyed, 1)
+
+
+func test_squads_answer_orders_with_a_call_and_a_line() -> void:
+	var world := BattleSetup.open_field(db, 4, {&"pikeman": 2}, {&"archer": 1})
+	var voice := OrderVoice.new()
+	tree.root.add_child(voice)
+	var squad := world.squads[0].id
+	var ids := PackedInt32Array([squad])
+	voice.acknowledge(MoveCommand.create(1, ids, Vector2(500, 200)))
+	assert_eq(voice.bubbles.size(), 1, "the squad answers")
+	assert_true(voice.bubbles[0].text in OrderVoice.LINES[OrderVoice.Kind.MOVE])
+	voice.acknowledge(MoveCommand.create(1, ids, Vector2(510, 200)))
+	assert_eq(voice.bubbles.size(), 1, "no spam within the cooldown")
+	voice.update(OrderVoice.COOLDOWN + 0.01)
+	voice.acknowledge(AttackCommand.create(1, ids, world.squads[1].id))
+	assert_true(voice.bubbles[0].text in OrderVoice.LINES[OrderVoice.Kind.ATTACK])
+	assert_eq(OrderVoice.kind_of(HeroCommand.create(1, squad)), -1, "abilities answer silently")
+	voice.paint(world, {})
+	voice.update(OrderVoice.BUBBLE_SECONDS + 0.1)
+	assert_true(voice.bubbles.is_empty(), "bubbles fade")
+	voice.queue_free()
+	var root := VBoxContainer.new()
+	tree.root.add_child(root)
+	var sounds := UiSounds.new()
+	root.add_child(sounds)
+	var early := Button.new()
+	root.add_child(early)
+	sounds.watch(root)
+	var late := Button.new()
+	root.add_child(late)
+	early.pressed.emit()
+	late.pressed.emit()
+	assert_eq(sounds.clicks, 2, "buttons added later click too")
+	sounds.build()
+	root.queue_free()
+	await frames(1)
+
+
+func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
+	var guide := Tutorial.new()
+	tree.root.add_child(guide)
+	var facts := {"selected": false, "orders": 0, "tab": &"orders", "popup": false, "seen": false}
+	guide.update_facts(facts, true, 0.016)
+	assert_eq(guide.waiting_for(), "selected")
+	facts["selected"] = true
+	guide.update_facts(facts, true, 0.016)
+	assert_eq(guide.waiting_for(), "orders", "selecting a squad completes the first step")
+	facts["orders"] = 1
+	guide.update_facts(facts, true, 0.016)
+	assert_eq(guide.wanted(), &"towers")
+	facts["tab"] = &"towers"
+	guide.update_facts(facts, true, 0.016)
+	assert_eq(guide.waiting_for(), "popup")
+	var ended: Array = []
+	guide.finished.connect(func() -> void: ended.append(true))
+	guide.finish()
+	assert_true(guide.done and ended.size() == 1, "skipping ends it once")
+	guide.finish()
+	assert_eq(ended.size(), 1)
+	guide.restart()
+	assert_eq(guide.waiting_for(), "selected", "the options can start it again")
+	facts = {"selected": true, "orders": 1, "tab": &"orders", "popup": false, "seen": false}
+	guide.update_facts(facts, false, 0.016)
+	guide.update_facts(facts, false, 0.016)
+	assert_eq(guide.waiting_for(), "seen", "an open field skips the wall and tower steps")
+	var options := GameOptions.new()
+	options.apply({"tutorial_done": true})
+	assert_eq(options.snapshot()["tutorial_done"], true)
+	guide.queue_free()
+	await frames(1)

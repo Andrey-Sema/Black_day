@@ -4,7 +4,10 @@ extends HBoxContainer
 var difficulty := AssaultDirector.Difficulty.VETERAN
 var oaths: int = 0
 var raid: bool = false
+## CampaignState.Trial flags for a new standalone campaign.
+var trials: int = 0
 var night := CheckButton.new()
+var challenges := MenuButton.new()
 
 
 func _ready() -> void:
@@ -30,6 +33,7 @@ func _ready() -> void:
 		"Night raids", AssaultDirector.Oath.NIGHT_RAIDS, "Oath: the enemy raids during the night."
 	)
 	_oath("Dread", AssaultDirector.Oath.DREAD, "Oath: undead wights replace the enemy reserve.")
+	_challenges()
 	night.text = "Night scenario"
 	night.tooltip_text = "The next battle is a single night raid against the walls."
 	night.toggled.connect(func(enabled: bool) -> void: raid = enabled)
@@ -44,3 +48,25 @@ func _oath(label: String, flag: int, hint: String) -> void:
 		func(enabled: bool) -> void: oaths = (oaths | flag) if enabled else (oaths & ~flag)
 	)
 	add_child(button)
+
+
+func _challenges() -> void:
+	challenges.text = "Challenges"
+	challenges.tooltip_text = "Special rules for a new campaign. Winning with them earns awards."
+	challenges.flat = false
+	var popup := challenges.get_popup()
+	popup.hide_on_checkable_item_selection = false
+	for entry: Array in UiHints.TRIALS:
+		popup.add_check_item(str(entry[1]), DataConvert.to_int(entry[0]))
+		popup.set_item_tooltip(popup.item_count - 1, str(entry[2]))
+	popup.id_pressed.connect(
+		func(id: int) -> void:
+			var index := popup.get_item_index(id)
+			popup.toggle_item_checked(index)
+			trials = (trials | id) if popup.is_item_checked(index) else (trials & ~id)
+			var active := 0
+			for entry: Array in UiHints.TRIALS:
+				active += int((trials & DataConvert.to_int(entry[0])) != 0)
+			challenges.text = tr("Challenges") if active == 0 else tr("Challenges: %d") % active
+	)
+	add_child(challenges)

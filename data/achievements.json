@@ -6,5 +6,11 @@
   "ACT_4": {"name": "The quiet bell", "description": "Finish Act 4."},
   "ACT_5": {"name": "The last ember", "description": "Finish Act 5."},
   "ENDLESS_10": {"name": "A long watch", "description": "Reach wave 10 in Endless Siege."},
-  "BREACHER": {"name": "Through the gate", "description": "Win a battle as the attacker."}
+  "BREACHER": {"name": "Through the gate", "description": "Win a battle as the attacker."},
+  "TRIAL_ARCHERS": {"name": "Only the bow", "description": "Win a campaign hiring only shooters."},
+  "TRIAL_GATE": {"name": "Iron gate", "description": "Win a campaign with the gate sealed."},
+  "TRIAL_WALLS": {"name": "Bare walls", "description": "Win a campaign without building towers."},
+  "TRIAL_LEAN": {"name": "Lean years", "description": "Win a campaign on half income."},
+  "TRIAL_IRONMAN": {"name": "No second chances", "description": "Win a campaign without reloading."},
+  "TRIAL_THREE": {"name": "Trial by fire", "description": "Win a campaign with three challenges at once."}
 }

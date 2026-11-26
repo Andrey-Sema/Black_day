@@ -96,7 +96,7 @@ func update_selection(
 	if _hero.visible:
 		var hero := squads[0]
 		_hero.text = tr("Level %d · %s") % [hero.hero_level, tr(HeroCommand.ability(hero.def))]
-		for perk in Leadership.perks(heroes, hero.hero_level):
+		for perk in Leadership.perks(heroes, hero.hero_level, hero.hero_mastery):
 			_hero.text += " · " + tr(perk)
 		_hero.disabled = hero.routed or hero.support_ready > tick
 	_summary.text = _describe(squads)

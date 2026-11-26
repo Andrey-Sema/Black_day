@@ -253,6 +253,7 @@ func checksum() -> int:
 					squad.rally_until,
 					squad.hero_level,
 					squad.hero_gear,
+					squad.hero_mastery,
 					squad.veteran_grade,
 					squad.ability_ready,
 					squad.enraged

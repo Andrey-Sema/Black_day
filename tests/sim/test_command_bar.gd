@@ -107,3 +107,66 @@ func test_frame_limit_option_round_trips_and_clamps() -> void:
 	options.apply({"frame_limit": "fast"})
 	assert_eq(options.frame_limit, 0)
 	options.apply_frame_limit()
+
+
+func test_tab_keys_cycle_through_visible_tabs() -> void:
+	var bar := CommandBar.new()
+	tree.root.add_child(bar)
+	for id: StringName in [CommandBar.ORDERS, &"walls", &"towers"]:
+		bar.add_page(id, String(id), "", Label.new())
+	bar.set_available(&"walls", false)
+	bar.cycle(1)
+	assert_eq(bar.current, &"towers", "hidden tabs are skipped")
+	bar.cycle(1)
+	assert_eq(bar.current, CommandBar.ORDERS, "wraps around")
+	bar.cycle(-1)
+	assert_eq(bar.current, &"towers")
+	assert_true(InputMap.has_action(&"tab_next") and InputMap.has_action(&"tab_previous"))
+	bar.free()
+
+
+func test_wall_popup_builds_repairs_and_selects_the_defenders_on_it() -> void:
+	var siege_panel := SiegePanel.new()
+	tree.root.add_child(siege_panel)
+	var popup := WallPopup.new()
+	popup.siege_panel = siege_panel
+	tree.root.add_child(popup)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(2, 1, 0))
+	siege_panel.bind_scenario(world.siege)
+	var wall := world.siege.fortress
+	var mounted := -1
+	for squad in world.squads:
+		if squad.team == 0 and squad.wall_section >= 0:
+			mounted = squad.wall_section
+	assert_true(mounted >= 0, "archers start on the wall")
+	var top := BattleSpace.project(wall.center(wall.segments[mounted]), wall.height)
+	assert_eq(WallPopup.section_at(world.siege, top), mounted, "a click on the wall walk")
+	assert_eq(WallPopup.section_at(world.siege, top + Vector2(400, 0)), -1, "off the wall")
+	var empty: Array[SimSquad] = []
+	popup.open(mounted, Vector2(800, 400), Vector2(1600, 900))
+	siege_panel.update_scenario(world, empty)
+	popup.refresh(world)
+	assert_true(popup.visible)
+	assert_eq(siege_panel.selected_section(), mounted, "the panel follows the popup")
+	assert_true(popup._squads.get_child_count() > 0, "the defenders on the section are listed")
+	var picked: Array = []
+	popup.squads_selected.connect(func(ids: PackedInt32Array) -> void: picked.append(ids))
+	(popup._squads.get_child(0) as Button).pressed.emit()
+	assert_false((picked[0] as PackedInt32Array).is_empty())
+	var free_section := -1
+	for section in wall.segments:
+		if not world.siege.towers.has(section.index) and section.hp > 0:
+			free_section = section.index
+	var orders: Array = []
+	siege_panel.order_requested.connect(
+		func(operation: int, target: int, profile: StringName) -> void:
+			orders.append([operation, target, profile])
+	)
+	popup.open(free_section, Vector2(800, 400), Vector2(1600, 900))
+	siege_panel.update_scenario(world, empty)
+	popup.refresh(world)
+	assert_true(popup._towers.visible, "no tower yet: building is offered")
+	popup._tower_buttons[&"cannon"].pressed.emit()
+	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
+	popup.free()
+	siege_panel.free()
