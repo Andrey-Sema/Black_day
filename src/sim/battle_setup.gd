@@ -87,7 +87,10 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		world.set_team_advance(0, 0.0)
 	if replay.setup.get("siege", false) == true and db.siege != null:
 		var adaptive := replay.setup.has("commander")
-		SiegeSetup.install(world, not adaptive)
+		var reverse: bool = replay.setup.get("player_assault", false) == true
+		SiegeSetup.install(world, not adaptive and not reverse)
+		if reverse:
+			AssaultPractice.prepare(world)
 		if adaptive:
 			world.morale = BattleMorale.new()
 			var raw_raid: Variant = replay.setup.get("raid", false)

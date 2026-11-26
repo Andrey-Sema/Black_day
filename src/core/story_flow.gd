@@ -6,6 +6,7 @@ const DIRECTORY: String = "user://black-day-profile-%s.json"
 
 var profile := StoryProfile.new()
 var open: bool = true
+var assault_requested: bool = false
 var notice: String = ""
 var dirty: bool = true
 var options: GameOptions
@@ -31,6 +32,8 @@ func process(campaign: CampaignFlow) -> bool:
 		var action := item[0]
 		var value := item[1]
 		match action:
+			"assault":
+				assault_requested = true
 			"open":
 				open = true
 			"close":
@@ -56,6 +59,7 @@ func sync(state: CampaignState, changed: bool) -> void:
 	profile.battle = state
 	if state.phase == PHASE.VICTORY:
 		if profile.record_victory(_db):
+			PlatformProgress.record_mission(profile, _db.story)
 			_save("Stage completed and saved.")
 			open = true
 	elif state.phase == PHASE.MORNING:

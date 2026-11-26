@@ -27,7 +27,7 @@ var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var selection := Selection.new(PLAYER_TEAM)
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
-var show_debug: bool = true
+var show_debug: bool = OS.is_debug_build()
 var last_tick_usec: int = 0
 var battle_seed: int = 1
 var replay: Replay
@@ -39,6 +39,7 @@ var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
 var _review := BattleReview.new()
+var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
 var _feedback := BattleFeedback.new()
@@ -51,7 +52,6 @@ var _screenshot_path: String = ""
 var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
 var _pending_siege: Array[SiegeCommand] = []
-var _drag_start_viewport: Vector2
 var _double_click: bool = false
 
 
@@ -70,6 +70,8 @@ class BattleInput:
 
 
 func _ready() -> void:
+	if OS.has_feature("mobile"):
+		Engine.max_fps = 30
 	var input_config := InputConfig.new()
 	var input_problem := input_config.load_bindings()
 	if not input_problem.is_empty():
@@ -142,6 +144,8 @@ func _open_scenario() -> void:
 			replay = BattleSetup.commander_replay(
 				battle_seed, menu.difficulty, menu.oaths, menu.raid
 			)
+		5:
+			replay = AssaultPractice.replay(battle_seed)
 		4:
 			replay = BattleSetup.endless_replay(
 				battle_seed, menu.difficulty, menu.oaths | _hud.options.oaths
@@ -149,10 +153,10 @@ func _open_scenario() -> void:
 		_:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	world = BattleSetup.from_replay(db, replay)
-	_hud.siege_panel.bind_scenario(world.siege)
+	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
+	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	_pending_siege.clear()
 	runner = SimRunner.new(world)
-	selection.clear()
 	_orders.reset(world.bounds)
 	if world.siege != null:
 		var wall := world.siege.fortress
@@ -191,6 +195,11 @@ func _process(delta: float) -> void:
 	if _story.process(_campaign):
 		scenario = 0
 		_open_scenario()
+	if _story.assault_requested:
+		_story.assault_requested = false
+		_story.open = false
+		scenario = 5
+		_new_battle()
 	if scenario == 0 and not _story.open:
 		var changed := _campaign.process(world, _hud.commander_menu)
 		if changed:
@@ -212,7 +221,8 @@ func _process(delta: float) -> void:
 		if squads.size() == 1:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
-	_hud.siege_panel.update_scenario(world, squads, management)
+	if not world.attacker_controlled:
+		_hud.siege_panel.update_scenario(world, squads, management)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 else null)
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
@@ -277,6 +287,11 @@ func _draw() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if runner == null or event.is_echo() or _hud.bindings.visible or _story.open:
 		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_pending_input.append(BattleInput.new(event))
+		return
+	if _hud.touch.visible and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	# Input can arrive while the background job owns the world.
 	if (
 		event.is_pressed()
@@ -319,12 +334,37 @@ func _process_siege_requests() -> void:
 
 func _process_input() -> void:
 	for input in _pending_input:
+		if input.event is InputEventScreenTouch or input.event is InputEventScreenDrag:
+			_handle_touch(input.event)
+			continue
 		var action := _input_action(input.event)
 		if action in [&"select", &"order", &"zoom_in", &"zoom_out"]:
 			_handle_pointer(action, input)
 		elif action != &"":
 			_handle_shortcut(action, input)
 	_pending_input.clear()
+
+
+func _handle_touch(event: InputEvent) -> void:
+	var kind := _touch.feed(event)
+	if kind == TouchGesture.Kind.CAMERA:
+		_camera.zoom_at(_touch.end, _touch.zoom)
+		_camera.center_on(_camera.position - _touch.pan / _camera.zoom)
+	elif kind == TouchGesture.Kind.DRAG and _hud.touch.formation_orders:
+		_handle_order(_touch.start, true, false)
+		_handle_order(_touch.end, false, false)
+	elif kind in [TouchGesture.Kind.TAP, TouchGesture.Kind.DRAG]:
+		var point := get_global_transform_with_canvas().affine_inverse() * _touch.end
+		var team := 1 if world.attacker_controlled else PLAYER_TEAM
+		var own := Selection.unit_at(
+			world.units, point, BATTLE_PROJECTION, ticker.get_alpha(), team
+		)
+		if kind == TouchGesture.Kind.TAP and own == null and not selection.ids().is_empty():
+			_handle_order(_touch.end, true, false)
+			_handle_order(_touch.end, false, false)
+		else:
+			_handle_selection(_touch.start, true, false, false)
+			_handle_selection(_touch.end, false, false, false)
 
 
 func _input_action(event: InputEvent) -> StringName:
@@ -358,7 +398,7 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"restart_battle":
 			_new_battle()
 		&"switch_battlefield":
-			scenario = (scenario + 1) % 5
+			scenario = (scenario + 1) % 6
 			_new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
@@ -400,12 +440,12 @@ func _handle_selection(
 	if pressed:
 		dragging = true
 		drag_start = point
-		_drag_start_viewport = viewport_point
+		_touch.selection_start = viewport_point
 		_double_click = double_click
 	elif dragging:
 		dragging = false
 		var alpha := ticker.get_alpha()
-		if _drag_start_viewport.distance_to(viewport_point) < CLICK_DISTANCE:
+		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			var visible := viewport_to_battle * get_viewport_rect()
 			selection.select_at(
 				world.units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click
@@ -434,12 +474,23 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	):
 		_submit(FormLineCommand.create(world.tick + 1, ids, _order_start, point, queued))
 		return
-	if world.siege != null and _orders.armed_action == &"" and not ids.is_empty():
+	if (
+		world.siege != null
+		and not world.attacker_controlled
+		and _orders.armed_action == &""
+		and not ids.is_empty()
+	):
 		var siege_order := _siege_pointer_order(projected, ids)
 		if siege_order != null:
 			_submit(siege_order)
 			return
-	var enemy := Selection.unit_at(world.units, projected, BATTLE_PROJECTION, ticker.get_alpha(), 1)
+	var enemy := Selection.unit_at(
+		world.units,
+		projected,
+		BATTLE_PROJECTION,
+		ticker.get_alpha(),
+		0 if world.attacker_controlled else 1
+	)
 	var target_id := enemy.squad_id if enemy != null else -1
 	_submit(_orders.click(world, ids, point, target_id, queued))
 
@@ -511,35 +562,22 @@ func _center_map(point: Vector2) -> void:
 
 func _update_hud() -> void:
 	var title: String = [
-		"siege campaign", "adaptive siege", "scripted siege", "open field", "endless siege"
+		"siege campaign",
+		"adaptive siege",
+		"scripted siege",
+		"open field",
+		"endless siege",
+		"assault practice"
 	][scenario]
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
-	var text := BattleHud.heading(title, world, ticker, queued, last_tick_usec, show_debug)
-	if _orders.armed_action != &"":
-		text += (
-			tr("\n%s · choose a point with %s")
-			% [tr(InputConfig.ACTIONS[_orders.armed_action]), InputConfig.shortcut(&"order")]
-		)
-	else:
-		text += (
-			tr("\n%s: select · %s: move / attack · drag: line · %s: queue")
-			% [
-				InputConfig.shortcut(&"select"),
-				InputConfig.shortcut(&"order"),
-				InputConfig.shortcut(&"add_to_selection")
-			]
-		)
-	text += tr(" · %s: switch battlefield") % InputConfig.shortcut(&"switch_battlefield")
+	_hud.status.text = BattleHud.heading(title, world, ticker, queued, last_tick_usec, show_debug)
 	if not _review.notice.is_empty():
-		text += "\n" + tr(_review.notice)
-	_hud.status.text = text
+		_hud.status.text += "\n" + tr(_review.notice)
 
 
 ## Dev helper: `godot -- --screenshot=/path.png` saves a frame mid-battle and quits.
 func _maybe_screenshot() -> void:
-	if _screenshot_path.is_empty():
-		return
-	if world.tick >= SimWorld.TICK_RATE * 26:
+	if not _screenshot_path.is_empty() and world.tick >= SimWorld.TICK_RATE * 26:
 		get_viewport().get_texture().get_image().save_png(_screenshot_path)
 		get_tree().quit()
 

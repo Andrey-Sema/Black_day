@@ -1,0 +1,10 @@
+{
+  "FIRST_DEFENSE": {"name": "Still standing", "description": "Repel a campaign assault."},
+  "ACT_1": {"name": "From the keep", "description": "Finish Act 1."},
+  "ACT_2": {"name": "Hold the road", "description": "Finish Act 2."},
+  "ACT_3": {"name": "Over the ridge", "description": "Finish Act 3."},
+  "ACT_4": {"name": "The quiet bell", "description": "Finish Act 4."},
+  "ACT_5": {"name": "The last ember", "description": "Finish Act 5."},
+  "ENDLESS_10": {"name": "A long watch", "description": "Reach wave 10 in Endless Siege."},
+  "BREACHER": {"name": "Through the gate", "description": "Win a battle as the attacker."}
+}

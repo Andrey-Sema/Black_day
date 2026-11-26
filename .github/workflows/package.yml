@@ -1,0 +1,45 @@
+name: Package PC builds
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          target="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$target"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' 'templates/version.txt' -d "$target"
+      - name: Verify
+        run: |
+          python -m pip install "gdtoolkit==4.*"
+          tools/lint.sh
+          tools/run_tests.sh
+      - name: Build PC packages
+        run: tools/release/build.sh desktop
+      - name: Boot the exported Linux package
+        run: |
+          release="$PWD/export/0.12.0/BlackDay.x86_64"
+          scratch="$(mktemp -d)"
+          cd "$scratch"
+          "$release" --headless --quit-after 60 2>&1 | tee boot.log
+          if grep -Eq 'SCRIPT ERROR|ERROR:' boot.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: black-day-pc
+          path: export/0.12.0/
+          if-no-files-found: error

@@ -6,6 +6,7 @@ config_version=5
 [application]
 
 config/name="Black Day"
+config/version="0.12.0"
 config/description="2D siege strategy: hold the fortress, day after day."
 run/main_scene="res://scenes/sandbox/battle_sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -14,6 +15,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Log="*res://src/core/log.gd"
+PlatformProgress="*res://src/core/platform_progress.gd"
 
 [debug]
 
@@ -32,6 +34,7 @@ gdscript/warnings/unused_parameter=1
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
+window/handheld/orientation=0
 window/size/window_width_override=1600
 window/size/window_height_override=900
 window/stretch/mode="canvas_items"
@@ -285,3 +288,4 @@ switch_battlefield={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

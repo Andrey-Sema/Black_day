@@ -17,6 +17,7 @@ var tutorial := SiegeTutorial.new()
 var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
+var touch := TouchBar.new()
 var _overlay: Control
 
 
@@ -112,6 +113,13 @@ func build(input_config: InputConfig) -> void:
 	captions.add_theme_font_size_override("font_size", 21)
 	captions.add_theme_color_override("font_outline_color", Color.BLACK)
 	captions.add_theme_constant_override("outline_size", 6)
+	overlay.add_child(touch)
+	touch.action.connect(action_requested.emit)
+	touch.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	touch.offset_left = -505
+	touch.offset_top = -231
+	touch.offset_bottom = -184
+	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false

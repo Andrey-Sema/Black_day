@@ -45,6 +45,12 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> void:
 	if squad.wall_section < 0:
 		return
+	if (
+		world.attacker_controlled
+		and squad.team == 1
+		and squad.order_point.x < world.siege.fortress.x
+	):
+		return
 	if squad.order == SimSquad.Order.ATTACK:
 		var target := world.get_squad(squad.order_target_id)
 		if target != null and (squad.def.is_ranged() or target.wall_section == squad.wall_section):
@@ -54,6 +60,8 @@ static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> void:
 
 static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 	if squad.team == 0 or squad.def.has_tag(&"flyer") or squad.tunnel_open:
+		return false
+	if world.attacker_controlled and squad.order == SimSquad.Order.NONE:
 		return false
 	if world.front != null and world.front.tunnel(world, squad):
 		return true

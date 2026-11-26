@@ -1535,3 +1535,66 @@ msgstr "Охотник на ведьм"
 
 msgid "unit.wyvern"
 msgstr "Виверна"
+
+msgid "Attack the keep"
+msgstr "Штурмовать крепость"
+
+msgid "assault practice"
+msgstr "штурм крепости"
+
+msgid "Drag to select"
+msgstr "Перетяните для выделения"
+
+msgid "Drag a formation"
+msgstr "Перетяните для построения"
+
+msgid "Achievements"
+msgstr "Достижения"
+
+msgid "Still standing"
+msgstr "Крепость стоит"
+
+msgid "Repel a campaign assault."
+msgstr "Отразите штурм в кампании."
+
+msgid "From the keep"
+msgstr "Из крепости"
+
+msgid "Finish Act 1."
+msgstr "Пройдите акт 1."
+
+msgid "Hold the road"
+msgstr "Удержать дорогу"
+
+msgid "Finish Act 2."
+msgstr "Пройдите акт 2."
+
+msgid "Over the ridge"
+msgstr "Через гребень"
+
+msgid "Finish Act 3."
+msgstr "Пройдите акт 3."
+
+msgid "The quiet bell"
+msgstr "Тихий колокол"
+
+msgid "Finish Act 4."
+msgstr "Пройдите акт 4."
+
+msgid "The last ember"
+msgstr "Последняя искра"
+
+msgid "Finish Act 5."
+msgstr "Пройдите акт 5."
+
+msgid "A long watch"
+msgstr "Долгий дозор"
+
+msgid "Reach wave 10 in Endless Siege."
+msgstr "Дойдите до десятой волны бесконечной осады."
+
+msgid "Through the gate"
+msgstr "Через ворота"
+
+msgid "Win a battle as the attacker."
+msgstr "Победите в роли атакующих."
