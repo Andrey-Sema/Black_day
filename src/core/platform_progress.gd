@@ -22,7 +22,7 @@ func _ready() -> void:
 	if catalog is Dictionary:
 		definitions = catalog
 	if FileAccess.file_exists(_save_path):
-		var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(_save_path))
+		var saved: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(_save_path))
 		if saved is Dictionary:
 			_read(saved as Dictionary)
 	var steam_launch := OS.has_feature("steam") or OS.get_environment("SteamAppId").to_int() > 0
@@ -49,7 +49,7 @@ func _process(delta: float) -> void:
 
 
 func _read(saved: Dictionary) -> void:
-	if saved.get("version", 0) != 1 or not saved.get("unlocked") is Array:
+	if DataConvert.to_int(saved.get("version")) != 1 or not saved.get("unlocked") is Array:
 		return
 	var ids: Array = saved["unlocked"]
 	for id: Variant in ids:
@@ -102,9 +102,9 @@ func _sync() -> void:
 		return
 	var pending := PackedStringArray()
 	for id in unlocked:
-		if id not in _sent and _steam.call("setAchievement", id) == true:
+		if id not in _sent and DataConvert.to_bool(_steam.call("setAchievement", id)):
 			pending.append(id)
-	if not pending.is_empty() and _steam.call("storeStats") == true:
+	if not pending.is_empty() and DataConvert.to_bool(_steam.call("storeStats")):
 		_sent.append_array(pending)
 
 

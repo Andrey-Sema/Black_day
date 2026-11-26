@@ -17,7 +17,7 @@ static func load_default(db: GameDB) -> FactionCatalog:
 
 static func parse(text: String, db: GameDB) -> FactionCatalog:
 	var result := FactionCatalog.new()
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		result.errors.append("factions: expected an object")
 		return result

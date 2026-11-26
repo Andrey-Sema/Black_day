@@ -82,7 +82,7 @@ func read_move_data(data: Dictionary) -> void:
 		read_int(data.get("arrangement", FormationPlan.Arrangement.LINE))
 		as FormationPlan.Arrangement
 	)
-	queued = data.get("queued", false) == true
+	queued = DataConvert.to_bool(data.get("queued"))
 
 
 static func from_dict(data: Dictionary) -> MoveCommand:

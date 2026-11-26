@@ -31,7 +31,7 @@ static func encode(state: CampaignState) -> String:
 
 
 static func decode(content: String, db: GameDB) -> CampaignState:
-	var parsed: Variant = JSON.parse_string(content)
+	var parsed: Variant = DataConvert.parse_json(content)
 	if not parsed is Dictionary:
 		return null
 	var root: Dictionary = parsed
@@ -40,7 +40,7 @@ static func decode(content: String, db: GameDB) -> CampaignState:
 	if version < 1 or version > VERSION or not raw is Dictionary:
 		return null
 	var data: Dictionary = raw
-	if version >= 2 and root.get("checksum") != _checksum(data):
+	if version >= 2 and str(root.get("checksum", "")) != _checksum(data):
 		return null
 	if version == 1:
 		data["prisoners"] = 0
@@ -120,7 +120,11 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 	if not raw is Dictionary:
 		return false
 	for key: Variant in raw:
-		if not key is String or str(key) not in CampaignState.BUILDINGS or raw[key] != true:
+		if (
+			not key is String
+			or str(key) not in CampaignState.BUILDINGS
+			or not DataConvert.to_bool(raw[key])
+		):
 			return false
 	state.buildings = raw
 	return true

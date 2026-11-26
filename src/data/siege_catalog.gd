@@ -97,7 +97,7 @@ static func load_default(tick_rate: int) -> SiegeCatalog:
 static func parse(text: String, source: String, tick_rate: int) -> SiegeCatalog:
 	var catalog := SiegeCatalog.new()
 	catalog._source = source
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		catalog.errors.append(source + ": expected a siege JSON object")
 		return catalog
@@ -156,7 +156,7 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 		profile.hp = roundi(_number(row, "hp", Vector2(1, 5000), path))
 		if not row.get("wood") is bool:
 			errors.append("%s: %s.wood must be a boolean" % [_source, path])
-		profile.wood = row.get("wood") == true
+		profile.wood = DataConvert.to_bool(row.get("wood"))
 	if section != "towers":
 		var limit := 1.0 if section == "traps" else 300.0
 		profile.speed = _number(row, "speed", Vector2(0.05, limit), path)

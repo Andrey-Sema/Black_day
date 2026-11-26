@@ -38,7 +38,7 @@ func _init(db: GameDB, rules: Dictionary, raid: bool) -> void:
 	weather = "night" if raid else str(rules["weather"])
 	terrain = str(rules["terrain"])
 	objective = "hold" if raid else str(rules["objective"])
-	boss = not raid and rules.get("boss", false) == true
+	boss = not raid and DataConvert.to_bool(rules.get("boss"))
 	boss_kind = StringName(str(rules.get("boss_id", faction["boss"])))
 
 

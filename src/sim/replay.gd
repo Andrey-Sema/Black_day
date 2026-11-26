@@ -59,7 +59,7 @@ static func from_dict(data: Dictionary) -> Replay:
 
 
 static func from_json(text: String) -> Replay:
-	var parsed: Variant = JSON.parse_string(text)
+	var parsed: Variant = DataConvert.parse_json(text)
 	if not parsed is Dictionary:
 		push_error("replay: not a JSON object")
 		return null

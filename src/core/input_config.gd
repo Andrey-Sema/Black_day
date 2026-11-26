@@ -219,10 +219,10 @@ static func _decode(raw: Variant) -> InputEvent:
 			if not data.get(modifier, false) is bool:
 				return null
 		key.physical_keycode = code as Key
-		key.alt_pressed = data.get("alt", false) == true
-		key.ctrl_pressed = data.get("ctrl", false) == true
-		key.shift_pressed = data.get("shift", false) == true
-		key.meta_pressed = data.get("meta", false) == true
+		key.alt_pressed = DataConvert.to_bool(data.get("alt"))
+		key.ctrl_pressed = DataConvert.to_bool(data.get("ctrl"))
+		key.shift_pressed = DataConvert.to_bool(data.get("shift"))
+		key.meta_pressed = DataConvert.to_bool(data.get("meta"))
 		return key
 	if data.has("button") and data["button"] is int:
 		var code: int = data["button"]

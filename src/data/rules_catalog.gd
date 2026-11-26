@@ -433,7 +433,7 @@ static func load_default(tick_rate: int) -> RulesCatalog:
 static func parse(text: String, tick_rate: int) -> RulesCatalog:
 	var result := RulesCatalog.new()
 	result._tick_rate = tick_rate
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		result.errors.append("rules: expected a JSON object")
 		return result

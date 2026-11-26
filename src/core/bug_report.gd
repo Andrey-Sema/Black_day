@@ -45,7 +45,7 @@ static func load_replay(path: String) -> Replay:
 	if not FileAccess.file_exists(path):
 		push_error("replay file not found: %s" % path)
 		return null
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		push_error("replay file is not a JSON object: %s" % path)
 		return null

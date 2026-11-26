@@ -18,14 +18,14 @@ static func encode(profile: StoryProfile) -> String:
 
 
 static func decode(text: String, db: GameDB) -> StoryProfile:
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		return null
 	var root: Dictionary = raw
 	if DataConvert.to_int(root.get("version")) != VERSION or not root.get("profile") is Dictionary:
 		return null
 	var data: Dictionary = root["profile"]
-	if root.get("checksum") != _hash(data):
+	if str(root.get("checksum", "")) != _hash(data):
 		return null
 	var profile := StoryProfile.new()
 	profile.name = str(data.get("name", ""))

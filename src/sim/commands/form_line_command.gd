@@ -54,5 +54,5 @@ static func from_dict(data: Dictionary) -> FormLineCommand:
 	cmd.read_squad_data(data)
 	cmd.start = read_point(data.get("start"))
 	cmd.end = read_point(data.get("end"))
-	cmd.queued = data.get("queued", false) == true
+	cmd.queued = DataConvert.to_bool(data.get("queued"))
 	return cmd

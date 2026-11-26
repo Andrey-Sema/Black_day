@@ -28,7 +28,7 @@ static func load_default(db: GameDB) -> StoryCatalog:
 
 static func parse(text: String, db: GameDB) -> StoryCatalog:
 	var result := StoryCatalog.new()
-	var raw: Variant = JSON.parse_string(text)
+	var raw: Variant = DataConvert.parse_json(text)
 	if not raw is Dictionary:
 		result.errors.append("story: expected an object")
 		return result
