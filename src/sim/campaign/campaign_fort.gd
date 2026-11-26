@@ -2,6 +2,13 @@ class_name CampaignFort
 extends RefCounted
 
 
+static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
+	var walls: Variant = fort.get("walls")
+	if walls is Array and (walls as Array).size() == roundi(db.siege.number("march_sections")):
+		return db.siege.march_field()
+	return BattleSetup.FIELD
+
+
 static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var walls: Array[int] = []
 	var towers := {}
@@ -54,7 +61,7 @@ static func change(
 ) -> String:
 	if not state.can_manage():
 		return "Fortification work is available in the morning and at night."
-	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var siege := SiegeBattle.new(db.siege, field_for(db, state.fort))
 	restore(siege, state.fort)
 	if section < 0 or section >= siege.fortress.segments.size():
 		return "Choose a wall section."

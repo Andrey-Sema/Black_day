@@ -184,6 +184,9 @@ func _refresh_squads(world: SimWorld, index: int) -> void:
 ## included, or -1 off the wall.
 static func section_at(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
+	var site := MarchFortress.pick_site(wall, point)
+	if site >= 0:
+		return site  # the tower plot inside the wall
 	if absf(point.x - wall.x) > wall.half_width + 10.0:
 		return -1
 	for elevation: float in [wall.height * BattleSpace.HEIGHT, 0.0]:

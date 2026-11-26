@@ -193,3 +193,14 @@
 | `assets/art/fortress/stonewatch/bld_wall_segment_2.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/stonewatch/bld_wall_segment_3.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/stonewatch/keep.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/curtain.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/ditch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/magazine.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/ram_roof.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/ramparts.png` | авторская геометрия Blender из tools/art/bake_gatehouse.py | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/watch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/march/valley.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |

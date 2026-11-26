@@ -14,12 +14,11 @@ static func terrain(
 	StonewatchStructures.keep(canvas, keep)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen)
-	StonewatchStructures.rampart_faces(canvas, wall)
+	MarchFortress.galleries(canvas, wall)
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette)
 	_powder(canvas, siege, tick)
-	canvas.draw_line(keep + Vector2(0, 27), keep + Vector2(0, 120), Color("d9c493"), 2.0)
-	_label(canvas, keep + Vector2(-22, 51), "KEEP", Color("f2e6c3"), 15)
+
 	for machine in siege.machines:
 		_machine(canvas, siege, machine, tick)
 
@@ -69,26 +68,29 @@ static func _wall(
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	FortressArt.wall(canvas, siege, section, center)
+	MarchFortress.section(canvas, wall, section)
 	var marker := center + Vector2(-16, 16)
 	if section.hp == 0:
 		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
 	else:
-		_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
+		if section.hp < section.max_hp:
+			_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
 		if section.gate and section.passable():
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 	var tower: SiegeTower = siege.towers.get(section.index)
+	if tower == null and section.hp > 0:
+		MarchFortress.foundation(canvas, wall, section)
 	if tower != null:
-		FortressArt.tower(canvas, siege, tower, center, tick, palette)
-		if tower.hp > 0:
+		MarchFortress.tower(canvas, siege, tower, tick, palette)
+		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
 				canvas,
-				center + Vector2(-18, -51),
+				MarchFortress.site(wall, section) + Vector2(-18, -135),
 				36,
 				float(tower.hp) / tower.max_hp(siege.catalog)
 			)
 		if tower.heat_until > tick:
-			_flame(canvas, center - Vector2(0, 44), tick)
+			_flame(canvas, MarchFortress.site(wall, section) - Vector2(0, 74), tick)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
 
@@ -101,6 +103,12 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 	var point := _machine_position(machine)
 	if machine.profile.mode == &"ram":
 		FortressArt.ram(canvas, machine, point, tick)
+		var contact := siege.fortress.face(siege.fortress.segments[machine.target_section], 1, 0)
+		MarchFortress.stone_chips(
+			canvas,
+			BattleSpace.project(contact) - Vector2(0, 17),
+			MarchFortress.ram_age(machine, tick)
+		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
 	elif machine.profile.mode == &"access":
@@ -174,49 +182,22 @@ static func _ladder(
 
 static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool) -> void:
 	var point := BattleSpace.project(trap.position)
-	var color := Color("662e22")
-	match trap.profile.mode:
-		&"ward":
-			color = Color(0.29, 0.54, 0.69, 0.36)
-		&"tar":
-			color = Color("3e332d")
-		&"stakes", &"caltrops":
-			color = Color("8f7645")
+	MarchFieldworks.hazard(canvas, trap, tick, frozen)
 	if trap.spent:
-		color = Color("574940")
-	if trap.profile.mode == &"moat" and not trap.spent:
-		StonewatchStructures.moat(canvas, point, trap.profile.reach, tick, frozen)
-	else:
-		canvas.draw_set_transform(point, 0.0, Vector2(1.0, BattleSpace.DEPTH))
-		canvas.draw_circle(Vector2.ZERO, trap.profile.reach, color)
-		canvas.draw_set_transform(Vector2.ZERO)
-	if trap.profile.mode != &"mine" or trap.spent:
-		_label(
-			canvas,
-			point + Vector2(-15, 4),
-			trap.profile.title if not trap.spent else "Spent",
-			Color("e5dec2"),
-			14
-		)
+		_label(canvas, point + Vector2(-15, 16), "Spent", Color("e5dec2"), 13)
 	if trap.heat_until > tick:
 		_flame(canvas, point, tick)
 
 
 static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int) -> void:
 	var point := BattleSpace.project(siege.powder_position)
-	canvas.draw_rect(
-		Rect2(point - Vector2(12, 10), Vector2(24, 20)),
-		Color("80684d") if siege.powder_hp > 0 else Color("302b24")
-	)
-	_label(canvas, point + Vector2(-20, -16), "Powder", Color("e9d3a6"), 14)
+	MarchFortress.magazine(canvas, point, siege.powder_hp > 0)
 	if siege.powder_heat > tick and siege.powder_hp > 0:
 		_flame(canvas, point, tick)
 
 
 static func _flame(canvas: Node2D, point: Vector2, tick: int) -> void:
-	var wave := sin(float(tick) * 0.43)
-	canvas.draw_circle(point + Vector2(0, -5), 12.0 + wave * 3.0, Color(1, 0.38, 0.09, 0.63))
-	canvas.draw_circle(point + Vector2(2, -7), 6.0 + wave * 1.5, Color("ffcc64"))
+	SiegeEffects.flame(canvas, point + Vector2(0, 18), tick)
 
 
 static func _dust(canvas: Node2D, point: Vector2, tick: int, phase: int) -> void:

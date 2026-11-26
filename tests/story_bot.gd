@@ -10,14 +10,15 @@ extends RefCounted
 static func prepare(db: GameDB, state: CampaignState) -> void:
 	if not state.buildings.has("smithy"):
 		state.build(db, "smithy")
-	for section: int in [2, 1, 3, 0, 4]:
+	var gate := (state.fort["walls"] as Array).size() / 2
+	for section: int in [gate, gate - 1, gate + 1, gate - 2, gate + 2]:
 		for i in 3:
 			CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"")
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
 	if node.get("objective") == "gates":
-		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"cannon")
-	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"cannon")
-	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, 2, &"")
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"cannon")
+	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
+	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &"")
 	while state.fit_count() < 22 and state.hire(db, &"archer").is_empty():
 		pass
 	state.stock("powder")
