@@ -172,7 +172,7 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	var traps: Variant = data.get("traps")
 	if not walls is Array or not towers is Dictionary or not traps is Dictionary:
 		return false
-	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, data))
 	var segments := siege.fortress.segments
 	var values: Array = walls
 	if values.size() != segments.size():

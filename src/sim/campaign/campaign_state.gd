@@ -64,7 +64,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	state.oaths = active_oaths & 7
 	for kind in START_ARMY:
 		state.reinforce(db.get_unit(kind))
-	var world := SimWorld.new(db, seed_id, BattleSetup.FIELD)
+	var world := SimWorld.new(db, seed_id, db.siege.march_field())
 	SiegeSetup.install(world, false)
 	state.fort = CampaignFort.snapshot(world.siege)
 	return state

@@ -12,16 +12,17 @@ static func install(world: SimWorld, scripted: bool = true) -> void:
 	var lower := mini(wall.segments.size() - 1, near + 1)
 	if scripted:
 		_install_scripted(world, upper, lower, near)
-	siege.build_tower(0, &"arrow")
+	var wing := near - 2
+	siege.build_tower(wing, &"arrow")
 	siege.build_tower(near, &"cannon")
-	siege.build_tower(wall.segments.size() - 1, &"watch")
-	siege.build_trap(0, &"stakes")
-	siege.build_trap(wall.segments.size() - 1, &"tar_pit")
+	siege.build_tower(wall.segments.size() - 1 - wing, &"watch")
+	siege.build_trap(upper if wing > 0 else 0, &"stakes")
+	siege.build_trap(lower + 1 if wing > 0 else wall.segments.size() - 1, &"tar_pit")
 	siege.build_trap(lower, &"moat")
 	var bow_count := 0
 	for squad in world.squads:
 		if squad.team == 0 and squad.def.is_ranged() and bow_count < 3:
-			siege.mount(world, squad, wall.segments[bow_count])
+			siege.mount(world, squad, wall.segments[near - 2 + bow_count])
 			squad.stance = SimSquad.Stance.HOLD_GROUND
 			bow_count += 1
 	siege.message("Hold the keep. Watch the ladders, ram and mining dust.")

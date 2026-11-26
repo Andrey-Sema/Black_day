@@ -116,6 +116,9 @@ func weakest(world: SimWorld, excluded: int) -> int:
 		if section.index == excluded:
 			continue
 		var weight := float(section.hp)
+		# Reaching the keep from a distant flank costs marching time after the crossing.
+		if world.bounds != BattleSetup.FIELD:
+			weight += 105.0 * maxf(0.0, absf(section.index - world.siege.fortress.gate_index) - 1.0)
 		if section.passable():
 			weight *= 0.35
 		var tower: SiegeTower = world.siege.towers.get(section.index)

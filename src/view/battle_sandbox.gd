@@ -82,8 +82,6 @@ func _ready() -> void:
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
 	_camera = BattleCamera.new()
-	_camera.field = BATTLE_PROJECTION * BattleSetup.FIELD
-	_camera.position = _camera.field.get_center()
 	_camera.zoom = Vector2(0.6, 0.6)
 	add_child(_camera)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -155,6 +153,7 @@ func _open_scenario() -> void:
 		_:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	world = BattleSetup.from_replay(db, replay)
+	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	_pending_siege.clear()
@@ -163,8 +162,7 @@ func _open_scenario() -> void:
 	if world.siege != null:
 		var wall := world.siege.fortress
 		_orders.rally = wall.face(wall.segments[wall.gate_index], 0, 165.0)
-		_camera.zoom = Vector2(0.84, 0.84)
-		_camera.center_on(BattleSpace.project(Vector2(wall.x + 180.0, world.bounds.get_center().y)))
+		_camera.frame_gate(wall)
 	else:
 		_camera.zoom = Vector2(0.6, 0.6)
 		_camera.center_on(_camera.field.get_center())
@@ -238,7 +236,7 @@ func _process(delta: float) -> void:
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
-	_ground.render(_camera.visible_area(), world.bounds, world.siege)
+	_ground.render_battle(_camera.visible_area(), world, ticker.get_alpha())
 	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area())
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
@@ -446,6 +444,7 @@ func _handle_selection(
 		dragging = false
 		var alpha := ticker.get_alpha()
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
+			_hud.siege_panel.select_site(world.siege, point)
 			var visible := viewport_to_battle * get_viewport_rect()
 			selection.select_at(
 				world.units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click

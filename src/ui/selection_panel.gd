@@ -25,6 +25,7 @@ const COMBAT_ACTIONS: Array[StringName] = [
 const ORDER_ACTIONS: Array[StringName] = [&"attack_move", &"retreat", &"set_rally_point", &"sortie"]
 const TEAM_ICON: String = "◆"
 
+var _compact := false
 var _summary: Label
 var _hero: Button
 var _card: Button
@@ -34,7 +35,9 @@ var _buttons: Dictionary[StringName, Button] = {}
 
 func _ready() -> void:
 	var background := StyleBoxFlat.new()
-	background.bg_color = Color("172028")
+	background.bg_color = Color("222721ed")
+	background.border_color = Color("a48d60")
+	background.border_width_top = 2
 	background.content_margin_left = 12.0
 	background.content_margin_right = 12.0
 	background.content_margin_top = 8.0
@@ -88,6 +91,13 @@ func refresh_shortcuts() -> void:
 
 func update_selection(squads: Array[SimSquad], orders: BattleOrders, tick: int) -> void:
 	var has_selection := not squads.is_empty()
+	if _compact == has_selection:
+		_compact = not has_selection
+		anchor_right = 0.0 if _compact else 1.0
+		offset_right = 440 if _compact else -300
+		offset_top = -98 if _compact else -174
+		for action: StringName in _buttons:
+			_buttons[action].visible = has_selection or action == &"set_rally_point"
 	var can_wedge := has_selection and FormationPlan.can_wedge(squads)
 	var shooters := false
 	for squad in squads:

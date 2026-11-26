@@ -22,7 +22,9 @@ var _sources: SiegeCatalog
 
 func _ready() -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
+	style.bg_color = Color("222721ed")
+	style.border_color = Color("a48d60")
+	style.border_width_top = 2
 	style.content_margin_left = 12
 	style.content_margin_right = 12
 	style.content_margin_top = 8
@@ -91,6 +93,14 @@ func bind_scenario(siege: SiegeBattle) -> void:
 	_refresh_engines(siege)
 	var section_index := _section.get_item_index(previous_section)
 	_section.select(section_index if section_index >= 0 else siege.fortress.gate_index)
+
+
+func select_site(siege: SiegeBattle, point: Vector2) -> void:
+	if not visible or siege == null:
+		return
+	var index := MarchFortress.pick_site(siege.fortress, point)
+	if index >= 0:
+		_section.select(_section.get_item_index(index))
 
 
 func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool = false) -> void:

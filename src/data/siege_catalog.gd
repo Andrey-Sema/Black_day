@@ -8,6 +8,9 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_half_width": Vector2(10, 100),
 	"wall_height": Vector2(20, 250),
 	"segments": Vector2(3, 15),
+	"march_width": Vector2(3200, 6400),
+	"march_sections": Vector2(7, 15),
+	"section_depth": Vector2(112, 192),
 	"wall_hp": Vector2(100, 20000),
 	"gate_hp": Vector2(100, 20000),
 	"objective_x": Vector2(1, 10000),
@@ -113,6 +116,10 @@ func number(name: String) -> float:
 	return rules.get(name, 0.0)
 
 
+func march_field() -> Rect2:
+	return Rect2(0, 0, number("march_width"), number("march_sections") * number("section_depth"))
+
+
 func _read_rules(root: Dictionary) -> void:
 	var raw: Variant = root.get("rules")
 	var data: Dictionary = raw if raw is Dictionary else {}
@@ -120,6 +127,11 @@ func _read_rules(root: Dictionary) -> void:
 		rules[name] = _number(data, name, RULES[name], "rules")
 	if rules["objective_x"] >= rules["wall_x"] - rules["wall_half_width"]:
 		errors.append(_source + ": objective must be inside the wall")
+	if (
+		not is_equal_approx(number("march_sections"), roundf(number("march_sections")))
+		or roundi(number("march_sections")) % 2 != 1
+	):
+		errors.append(_source + ": march_sections must be an odd integer")
 	if not is_equal_approx(rules["segments"], floorf(rules["segments"])):
 		errors.append(_source + ": segments must be an integer")
 

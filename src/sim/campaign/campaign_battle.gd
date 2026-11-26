@@ -46,7 +46,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
-	var next_section := 0
+	var span := mini(5, wall.segments.size())
+	var first := wall.gate_index - span / 2
+	var next_section := first
 	for row: Dictionary in roster:
 		var fit := DataConvert.to_int(row["fit"])
 		if fit <= 0:
@@ -61,7 +63,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			squad.veteran_grade = mini(3, HeroProgress.level(DataConvert.to_int(row.get("xp"))) - 1)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		pending[next_section] += 1
-		next_section = (next_section + 1) % wall.segments.size()
+		next_section = first + (next_section - first + 1) % span
 		if squad.def.is_ranged():
 			_place_shooter(world, squad, section.index)
 	if (

@@ -2,8 +2,8 @@ class_name BattleSpace
 extends RefCounted
 ## Shared projection for the battlefield, elevated troops and pointer hit testing.
 
-const DEPTH: float = 0.5
-const HEIGHT: float = 0.8
+const DEPTH: float = 0.66
+const HEIGHT: float = 0.75
 const PROJECTION := Transform2D(Vector2.RIGHT, Vector2(0.0, DEPTH), Vector2.ZERO)
 
 

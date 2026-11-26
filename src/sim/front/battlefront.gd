@@ -33,7 +33,7 @@ func install(world: SimWorld) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
 	if objective == "gates":
-		wall.segments[1].gate = true
+		wall.segments[wall.gate_index - 1].gate = true
 	if objective == "sortie":
 		var gate := wall.segments[wall.gate_index]
 		gate.leaves_open = true
@@ -53,7 +53,7 @@ func update(world: SimWorld) -> void:
 func _start_evacuation(world: SimWorld) -> void:
 	evac_started = true
 	var wall := world.siege.fortress
-	for row: int in [1, 3]:
+	for row: int in [wall.gate_index - 1, wall.gate_index + 1]:
 		var squad := world.spawn_squad(
 			&"refugees", 0, wall.face(wall.segments[row], 0, 165.0), Vector2.LEFT
 		)

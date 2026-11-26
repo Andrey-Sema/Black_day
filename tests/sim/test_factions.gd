@@ -43,7 +43,7 @@ func test_necromancer_consumes_corpses_and_respects_cap() -> void:
 func test_two_gates_and_boss_victory_require_the_objectives() -> void:
 	var world := _battle("horde", "wind", "gates")
 	var wall := world.siege.fortress
-	var second := wall.segments[1]
+	var second := wall.segments[wall.gate_index - 1]
 	var open := SiegeCommand.create(1, SiegeCommand.Action.OPEN_GATE, second.index)
 	assert_eq(open.validate(world), "")
 	open.apply(world)
