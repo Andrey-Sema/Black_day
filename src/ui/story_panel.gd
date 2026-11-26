@@ -11,6 +11,8 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 	"warden": preload("res://assets/art/portraits/warden.png"),
 }
 
+## Keep upgrade rules (renown costs and effects), set by the HUD.
+var keep_rules: KeepRules
 var _catalog: StoryCatalog
 var _profile: StoryProfile
 var _map := RouteBoard.new()
@@ -199,10 +201,40 @@ func _options() -> void:
 	for id in _profile.relics:
 		if id != _profile.equipped:
 			_option(_catalog.relics[id], "relic")
+	_keep_works()
 	if not _profile.equipped.is_empty():
 		var gear := Label.new()
 		gear.text = tr("Relic equipped · ") + tr(str(_catalog.relics[_profile.equipped]["name"]))
 		_upgrades.add_child(gear)
+
+
+## Keep works: renown to spend and the next rank of each branch.
+func _keep_works() -> void:
+	if keep_rules == null:
+		return
+	var renown := _profile.renown(keep_rules, _catalog)
+	var title := Label.new()
+	title.text = tr("Keep works · renown %d (1 per scene won, 1 more for a boss)") % renown
+	_upgrades.add_child(title)
+	for branch in KeepWorks.BRANCHES:
+		var rank := KeepWorks.rank(_profile.keep, branch)
+		var cost := KeepWorks.next_cost(keep_rules, _profile.keep, branch)
+		var name := tr(branch.capitalize())
+		var text := (
+			tr("%s %d/%d · complete") % [name, rank, KeepWorks.MAX_RANK]
+			if cost == 0
+			else (
+				tr("%s %d/%d → rank %d · %d renown")
+				% [name, rank, KeepWorks.MAX_RANK, rank + 1, cost]
+			)
+		)
+		var button := Button.new()
+		button.text = text
+		button.focus_mode = Control.FOCUS_NONE
+		button.tooltip_text = tr(UiHints.KEEP_WORKS[branch])
+		button.disabled = cost == 0 or renown < cost
+		button.pressed.connect(func() -> void: requested.emit("keep", branch))
+		_upgrades.add_child(button)
 
 
 func _option(item: Dictionary, kind: String) -> void:

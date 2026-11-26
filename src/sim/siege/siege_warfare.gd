@@ -108,8 +108,8 @@ static func _machine_work(
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
 	var point := siege.fortress.center(siege.fortress.segments[tower.section])
-	var reach := tower.reach(siege.catalog)
-	var damage := tower.damage_value(siege.catalog)
+	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0
+	var damage := tower.damage_value(siege.catalog) * (100 + siege.tower_damage) / 100
 	var mode := tower.profile.mode
 	if mode in [&"watch", &"heal", &"repair"]:
 		if _support(world, siege, mode, point, reach, damage):

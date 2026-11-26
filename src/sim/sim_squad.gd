@@ -38,6 +38,8 @@ var guard_until: int = 0
 var rally_until: int = 0
 var hero_level: int = 1
 var hero_gear: int = 0
+## Path a veteran hero chose (HeroProgress.Mastery).
+var hero_mastery: int = 0
 var veteran_grade: int = 0
 var initial_members: int
 var resolve: int = 100

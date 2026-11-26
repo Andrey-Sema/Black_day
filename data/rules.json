@@ -195,5 +195,16 @@
     "relic_mana": 70,
     "relic_gold": 115,
     "relic_training_xp": 10
+  },
+  "keep": {
+    "_comment": "Story keep upgrades bought with renown (1 per scene won, 1 more for a boss). Branches: masonry, artillery, garrison; ranks 1-3. See src/sim/campaign/keep_works.gd.",
+    "rank_cost": [1, 2, 3],
+    "wall_guard_percent": 15,
+    "repair_bonus_percent": 50,
+    "tower_damage_percent": 15,
+    "tower_reach_percent": 10,
+    "squad_slots": 2,
+    "recruit_xp": 30,
+    "armor": 1
   }
 }

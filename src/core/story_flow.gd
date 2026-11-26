@@ -42,7 +42,7 @@ func process(campaign: CampaignFlow) -> bool:
 				_open_profile(value)
 			"deploy":
 				rebuilt = _deploy(campaign, value) or rebuilt
-			"research", "relic", "specialty":
+			"research", "relic", "specialty", "keep":
 				_upgrade(action, value)
 		dirty = true
 	return rebuilt
@@ -108,6 +108,8 @@ func _upgrade(action: String, value: String) -> void:
 			changed = profile.equip(value)
 		"specialty":
 			changed = profile.specialize(_db.story, value)
+		"keep":
+			changed = profile.upgrade_keep(_db.rules.keep, _db.story, value)
 	if changed:
 		_save("Profile updated.")
 	else:

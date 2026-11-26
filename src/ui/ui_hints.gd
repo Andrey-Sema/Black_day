@@ -83,6 +83,13 @@ const TABS: Dictionary[StringName, String] = {
 	&"keep": "Buildings of the keep, supplies and your banner.",
 }
 
+## Keep works branches (KeepWorks): what ranks 1, 2 and 3 give.
+const KEEP_WORKS: Dictionary[String, String] = {
+	"masonry": "Walls take less damage (1, 3); repairs restore more (2).",
+	"artillery": "Towers hit harder (1, 3) and reach further (2).",
+	"garrison": "More squad slots (1), drilled recruits (2), armour for every soldier (3).",
+}
+
 ## Challenge rules: [CampaignState.Trial flag, name, description].
 const TRIALS: Array[Array] = [
 	[1, "Only the bow", "Only shooters can be hired."],

@@ -77,8 +77,11 @@ static func change(
 				and (tower == null or tower.hp == tower.max_hp(siege.catalog))
 			):
 				return "This section is already repaired."
-			wall.repair(economy.repair_amount)
-			siege.repair_tower(wall, economy.repair_amount, 0)
+			var amount := economy.repair_amount
+			if state.keep_rules != null:
+				amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
+			wall.repair(amount)
+			siege.repair_tower(wall, amount, 0)
 		SiegeCommand.Action.BUILD_TOWER:
 			if wall.hp == 0 or tower != null or not siege.catalog.towers.has(profile):
 				return "A tower needs a free slot on a standing section."

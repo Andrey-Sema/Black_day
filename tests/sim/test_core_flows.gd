@@ -65,6 +65,7 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 	flow.process(battle, menu)
 	assert_eq(flow.notice, "Hire a fit squad before starting the battle.")
 	menu.night.free()
+	menu.challenges.free()
 	menu.free()
 
 

@@ -1,11 +1,8 @@
 class_name RulesCatalog
 extends RefCounted
-## Gameplay characteristics that do not belong to a single unit row: morale, magic, heroes,
-## weather, the enemy commander, bosses, faction traits and the campaign economy.
-## Loaded from data/rules.json into typed sections, so code reads [code]rules.morale.base[/code]
-## instead of a bare number. Every field is required, unknown keys are rejected and every
-## number is range-checked against [constant LIMITS]. Fields ending in [code]_ticks[/code]
-## are written in seconds in JSON (key suffix [code]_seconds[/code]) and converted here.
+## Gameplay numbers outside unit rows (morale, magic, heroes, weather, commander, bosses,
+## traits, economy, keep works), read from data/rules.json into typed sections. Every field is
+## required and range-checked ([constant LIMITS]); [code]_ticks[/code] fields are seconds in JSON.
 
 const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
@@ -128,6 +125,14 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.start_powder": Vector2(0, 10000),
 	"economy.start_mana": Vector2(0, 10000),
 	"economy.squad_cap": Vector2(1, 100),
+	"keep.rank_cost": Vector2(0, 20),
+	"keep.wall_guard_percent": Vector2(0, 45),
+	"keep.repair_bonus_percent": Vector2(0, 300),
+	"keep.tower_damage_percent": Vector2(0, 100),
+	"keep.tower_reach_percent": Vector2(0, 100),
+	"keep.squad_slots": Vector2(0, 10),
+	"keep.recruit_xp": Vector2(0, 120),
+	"keep.armor": Vector2(0, 10),
 	"economy.max_barracks": Vector2(1, 10),
 	"economy.barracks_price_step": Vector2(0, 10000),
 	"economy.barracks_squads": Vector2(0, 100),
@@ -175,6 +180,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 const LIST_LENGTHS: Dictionary[String, int] = {
 	"heroes.gear_cost": 4,
 	"director.budget": 3,
+	"keep.rank_cost": 3,
 	"director.waves": 3,
 	"director.extra_squads": 3,
 	"director.extra_ladders": 3,
@@ -436,6 +442,7 @@ var bosses: Bosses = Bosses.new()
 var traits: Traits = Traits.new()
 var director: Director = Director.new()
 var economy: Economy = Economy.new()
+var keep: KeepRules = KeepRules.new()
 var errors: PackedStringArray = []
 
 var _tick_rate: int = 20

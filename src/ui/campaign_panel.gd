@@ -74,6 +74,22 @@ func _build_army() -> void:
 	)
 	roster_row.add_child(equip)
 	_manage_buttons.append(equip)
+	var paths := _row(army_page)
+	_caption(paths, "Veteran hero's path:")
+	for entry: Array in [
+		["steady", "Steady", "The hero's own squad never wavers."],
+		["inspiring", "Inspiring", "Squads near the hero stand firmer."],
+	]:
+		var path := str(entry[0])
+		var button := Button.new()
+		button.text = str(entry[1])
+		button.tooltip_text = str(entry[2])
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(
+			func() -> void: requested.emit("mastery", "%s %s" % [_selected(_roster), path])
+		)
+		paths.add_child(button)
+		_manage_buttons.append(button)
 	var again := _button(army_page, "Hire like yesterday", "repeat_hires")
 	again.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_repeat = again

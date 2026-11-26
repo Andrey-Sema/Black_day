@@ -5,11 +5,15 @@ extends RefCounted
 ## everything a level or a piece of gear is worth lives in the "heroes" section of rules.json.
 
 enum Gear { NONE, VEST, SWORD, SEAL }
+## The veteran hero's path: STEADY keeps their own squad from wavering, INSPIRING steadies
+## squads nearby from the veteran level on (the aura a legend gets anyway).
+enum Mastery { UNDECIDED, STEADY, INSPIRING }
 
 const LEVEL_XP: int = 30
 const MAX_LEVEL: int = 5
 const MAX_XP: int = (MAX_LEVEL - 1) * LEVEL_XP
 const GEAR_NAMES: Array[String] = ["None", "Steel vest", "Officer's sword", "Command seal"]
+const MASTERY_NAMES: Array[String] = ["", "steady", "inspiring"]
 
 
 static func level(xp: int) -> int:
@@ -36,6 +40,31 @@ static func equip(state: CampaignState, id: int, choice: int, db: GameDB) -> Str
 	return "Choose a living hero."
 
 
+## Chooses the path of veteran hero [param id]: "steady" or "inspiring", once.
+static func choose_mastery(state: CampaignState, id: int, choice: String, db: GameDB) -> String:
+	if not state.can_manage():
+		return "Choose a hero's path during preparations."
+	var path := MASTERY_NAMES.find(choice)
+	if path <= 0:
+		return "Choose a hero's path."
+	for row in state.roster:
+		if DataConvert.to_int(row["id"]) != id:
+			continue
+		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"hero"):
+			return "Only heroes choose a path."
+		if level(DataConvert.to_int(row.get("xp"))) < db.rules.heroes.veteran_level:
+			return "The hero chooses a path at level %d." % db.rules.heroes.veteran_level
+		if mastery(row) != Mastery.UNDECIDED:
+			return "This hero has already chosen a path."
+		row["mastery"] = choice
+		return ""
+	return "Choose a living hero."
+
+
+static func mastery(row: Dictionary) -> Mastery:
+	return maxi(0, MASTERY_NAMES.find(str(row.get("mastery", "")))) as Mastery
+
+
 static func experience(row: Dictionary, amount: int) -> void:
 	row["xp"] = mini(MAX_XP, DataConvert.to_int(row.get("xp")) + amount)
 
@@ -44,6 +73,7 @@ static func configure(squad: SimSquad, row: Dictionary) -> void:
 	if squad.def.has_tag(&"hero"):
 		squad.hero_level = level(DataConvert.to_int(row.get("xp")))
 		squad.hero_gear = DataConvert.to_int(row.get("gear"))
+		squad.hero_mastery = mastery(row)
 
 
 static func gear_cost(db: GameDB, choice: int) -> int:

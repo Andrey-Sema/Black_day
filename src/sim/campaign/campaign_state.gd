@@ -51,6 +51,9 @@ var trials: int = 0
 ## Unit types hired this morning and on the previous morning ("hire like yesterday").
 var hires_today: PackedStringArray = []
 var hires_yesterday: PackedStringArray = []
+## Story keep upgrade ranks (KeepWorks), copied from the profile for each scene.
+var keep: Dictionary = {}
+var keep_rules: KeepRules
 var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
@@ -107,6 +110,7 @@ func check_integrity() -> bool:
 
 static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
+	state.keep_rules = db.rules.keep
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -123,7 +127,8 @@ func can_manage() -> bool:
 
 
 func squad_cap() -> int:
-	return economy.squad_cap + economy.barracks_squads * building_count("barracks")
+	var slots := KeepWorks.squad_slots(keep_rules, keep) if keep_rules != null else 0
+	return economy.squad_cap + economy.barracks_squads * building_count("barracks") + slots
 
 
 ## How many of [param kind] stand in the keep. Barracks may be built several times (the
@@ -222,7 +227,7 @@ func reinforce(def: UnitDef) -> void:
 			"kind": String(def.id),
 			"fit": def.squad_size,
 			"wounded": [],
-			"xp": 0,
+			"xp": KeepWorks.recruit_xp(keep_rules, keep) if keep_rules != null else 0,
 			"gear": 0
 		}
 	)

@@ -26,6 +26,8 @@ var choices: PackedStringArray = []
 var relics: PackedStringArray = []
 var equipped: String = ""
 var specialty: String = ""
+## Keep upgrade ranks per KeepWorks branch, bought with renown.
+var keep: Dictionary = {}
 var battle: CampaignState
 ## False once any scene of this profile was unverified (edited save, failed economy audit) or
 ## the profile came from an unsigned file. Sticky: later scenes inherit it.
@@ -61,6 +63,33 @@ func specialize(catalog: StoryCatalog, id: String) -> bool:
 	return true
 
 
+## Renown from won scenes: one each, one more for a scene with a boss.
+func renown_earned(catalog: StoryCatalog) -> int:
+	var total := 0
+	for id in completed:
+		total += 1
+		if catalog.nodes.has(id) and DataConvert.to_bool(catalog.nodes[id].get("boss")):
+			total += 1
+	return total
+
+
+func renown(rules: KeepRules, catalog: StoryCatalog) -> int:
+	return renown_earned(catalog) - KeepWorks.spent(rules, keep)
+
+
+## Buys the next rank of [param branch] between scenes. True when bought.
+func upgrade_keep(rules: KeepRules, catalog: StoryCatalog, branch: String) -> bool:
+	if branch not in KeepWorks.BRANCHES:
+		return false
+	if battle != null and battle.phase != CampaignState.Phase.VICTORY:
+		return false  # between scenes only: a scene takes the ranks it started with
+	var cost := KeepWorks.next_cost(rules, keep, branch)
+	if cost <= 0 or renown(rules, catalog) < cost:
+		return false
+	keep[branch] = KeepWorks.rank(keep, branch) + 1
+	return true
+
+
 func equip(id: String) -> bool:
 	if not relics.has(id):
 		return false
@@ -82,6 +111,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	)
 	state.story_id = id
 	state.duration = DataConvert.to_int(node["days"])
+	state.keep = keep.duplicate()
 	if battle != null:
 		verified = verified and battle.verified
 		_carry(state, db)

@@ -101,6 +101,7 @@ func _ready() -> void:
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_preferences)
 	_story.options = _hud.options
+	_hud.story.keep_rules = db.rules.keep
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
 	_hud.wall_popup.squads_selected.connect(
 		func(ids: PackedInt32Array) -> void: selection.select_ids(ids)

@@ -14,6 +14,9 @@ static func checksum(world: SimWorld) -> int:
 		siege.powder_heat,
 		siege.night_repair_enabled(),
 		siege.gate_sealed,
+		siege.wall_guard,
+		siege.tower_damage,
+		siege.tower_reach,
 	]
 	for section in siege.fortress.segments:
 		data.append(
