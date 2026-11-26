@@ -40,6 +40,7 @@ var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
 var oaths: int = 0
 var day: int = 1
+var challenge: int = 0
 var story_id: String = ""
 var duration: int = DAYS
 var phase: Phase = Phase.MORNING

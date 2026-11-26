@@ -40,13 +40,17 @@ func _ready() -> void:
 	palettes(0, 1)
 
 
-func palettes(blue: int, red: int) -> void:
+func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 	palette_pair = Vector2i(blue, red)
 	for batch in _batches:
 		var material := batch.material as ShaderMaterial
-		material.set_shader_parameter("cloth_blue", Heraldry.CLOTH[blue])
+		material.set_shader_parameter(
+			"cloth_blue", Color("0072b2") if color_safe else Heraldry.CLOTH[blue]
+		)
 		material.set_shader_parameter("trim_blue", Heraldry.TRIM[blue])
-		material.set_shader_parameter("cloth_red", Heraldry.CLOTH[red])
+		material.set_shader_parameter(
+			"cloth_red", Color("ef8a17") if color_safe else Heraldry.CLOTH[red]
+		)
 		material.set_shader_parameter("trim_red", Heraldry.TRIM[red])
 
 

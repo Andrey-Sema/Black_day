@@ -16,15 +16,18 @@ const RETARGET_PERIOD: int = 10
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
+	var previous_facing := squad.facing
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
 	if world.commander != null and world.commander.coordinate(world, squad):
-		squad.refresh_formation()
+		if squad.facing != previous_facing:
+			squad.refresh_formation()
 		return
 	if world.siege == null or not SiegeOrders.prepare(world, squad):
 		_decide(world, squad)
-	squad.refresh_formation()
+	if squad.facing != previous_facing:
+		squad.refresh_formation()
 
 
 static func _decide(world: SimWorld, squad: SimSquad) -> void:

@@ -5,6 +5,9 @@ extends CanvasLayer
 signal action_requested(action: StringName)
 signal map_centered(point: Vector2)
 
+var options := GameOptions.load_local()
+var options_popup := OptionsPopup.new()
+var captions := Label.new()
 var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
@@ -14,10 +17,13 @@ var tutorial := SiegeTutorial.new()
 var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
+var _overlay: Control
 
 
 func build(input_config: InputConfig) -> void:
+	TranslationServer.set_locale(options.language)
 	var overlay := Control.new()
+	_overlay = overlay
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -73,30 +79,74 @@ func build(input_config: InputConfig) -> void:
 	bindings.config = input_config
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
+	add_child(options_popup)
+	options_popup.build(options)
+	options_popup.changed.connect(_scale_overlay)
+	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 400)))
+	get_viewport().size_changed.connect(_scale_overlay)
+	_scale_overlay()
+	var actions := HBoxContainer.new()
+	overlay.add_child(actions)
+	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	actions.offset_left = -537
+	actions.offset_right = -162
+	actions.offset_top = 12
+	actions.offset_bottom = 44
 	var map_button := Button.new()
 	map_button.text = "World map"
-	map_button.position = Vector2(1110, 12)
 	map_button.pressed.connect(story.requested.emit.bind("open", ""))
-	overlay.add_child(map_button)
+	actions.add_child(map_button)
+	var prefs := Button.new()
+	prefs.text = "Options"
+	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 400)))
+	actions.add_child(prefs)
+	var report := Button.new()
+	report.text = "Report bug"
+	report.pressed.connect(action_requested.emit.bind(&"bug_report"))
+	actions.add_child(report)
+	overlay.add_child(captions)
+	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	captions.offset_top = -293
+	captions.offset_bottom = -249
+	captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	captions.add_theme_font_size_override("font_size", 21)
+	captions.add_theme_color_override("font_outline_color", Color.BLACK)
+	captions.add_theme_constant_override("outline_size", 6)
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false
+
+
+func _scale_overlay() -> void:
+	var ratio: float = GameOptions.SCALES[options.interface_scale]
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_overlay.size = get_viewport().get_visible_rect().size / ratio
+	_overlay.scale = Vector2.ONE * ratio
 
 
 static func heading(
 	title: String, world: SimWorld, ticker: FixedTicker, queued: int, tick_usec: int, debug: bool
 ) -> String:
 	var text := (
-		"BLACK DAY · %s   blue %d  vs  red %d" % [title, world.alive_count(0), world.alive_count(1)]
+		UiText.t("BLACK DAY · %s   blue %d  vs  red %d")
+		% [UiText.t(title), world.alive_count(0), world.alive_count(1)]
 	)
 	if ticker.paused:
-		text += ("   [PAUSE]" if queued == 0 else "   [PAUSE · %d orders ready]" % queued)
+		text += (
+			UiText.t("   [PAUSE]")
+			if queued == 0
+			else UiText.t("   [PAUSE · %d orders ready]") % queued
+		)
 	var winner := world.get_winner()
 	if winner != SimWorld.NO_WINNER:
 		text += (
-			"   %s · restart [%s]"
+			UiText.t("   %s · restart [%s]")
 			% [
-				"DRAW" if winner == SimWorld.DRAW else "WINNER: team %d" % winner,
+				(
+					UiText.t("DRAW")
+					if winner == SimWorld.DRAW
+					else UiText.t("WINNER: team %d") % winner
+				),
 				InputConfig.shortcut(&"restart_battle")
 			]
 		)

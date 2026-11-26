@@ -1,13 +1,14 @@
 class_name CampaignCodec
 extends RefCounted
 
-const VERSION: int = 4
+const VERSION: int = 5
 
 
 static func encode(state: CampaignState) -> String:
 	var data := {
 		"seed": state.seed_value,
 		"story": state.story_id,
+		"challenge": state.challenge,
 		"difficulty": state.difficulty,
 		"heraldry": state.heraldry,
 		"oaths": state.oaths,
@@ -83,6 +84,7 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 	):
 		return null
 	state.story_id = str(data.get("story", ""))
+	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	if not _read_duration(state, db):
 		return null
 	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:

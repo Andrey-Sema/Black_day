@@ -9,7 +9,11 @@ const REPORT_DIR: String = "user://reports"
 
 ## Returns the saved file path, or "" on failure (which is logged).
 static func save(
-	replay: Replay, tick: int, problems: PackedStringArray, log_path: String
+	replay: Replay,
+	tick: int,
+	problems: PackedStringArray,
+	log_path: String,
+	settings: Dictionary = {}
 ) -> String:
 	DirAccess.make_dir_recursive_absolute(REPORT_DIR)
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
@@ -21,6 +25,8 @@ static func save(
 		"problems": Array(problems),
 		"log_file": ProjectSettings.globalize_path(log_path) if log_path != "" else "",
 		"replay": replay.to_dict(),
+		"settings": settings,
+		"log_tail": _tail(log_path),
 	}
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -45,3 +51,13 @@ static func load_replay(path: String) -> Replay:
 	if data.has("replay") and data["replay"] is Dictionary:
 		return Replay.from_dict(data["replay"] as Dictionary)
 	return Replay.from_dict(data)
+
+
+static func _tail(path: String) -> String:
+	if path.is_empty():
+		return ""
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	file.seek(maxi(0, file.get_length() - 96 * 1024))
+	return file.get_buffer(96 * 1024).get_string_from_utf8()

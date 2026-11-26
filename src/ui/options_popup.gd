@@ -1,0 +1,82 @@
+class_name OptionsPopup
+extends Window
+
+signal changed
+
+var options: GameOptions
+var _language := OptionButton.new()
+var _scale := OptionButton.new()
+var _difficulty := OptionButton.new()
+var _captions := CheckButton.new()
+var _palette := CheckButton.new()
+var _oaths: Array[CheckButton] = []
+
+
+func build(state: GameOptions) -> void:
+	options = state
+	title = tr("Game options")
+	size = Vector2i(450, 400)
+	close_requested.connect(hide)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
+		margin.add_theme_constant_override(side, 18)
+	add_child(margin)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 7)
+	margin.add_child(body)
+	_picker(body, "Language", _language, ["English", "Русский"], int(state.language == "ru"))
+	_picker(body, "Interface scale", _scale, ["85%", "100%", "115%", "130%"], state.interface_scale)
+	_picker(
+		body, "Campaign challenge", _difficulty, ["Story", "Standard", "Hard"], state.challenge + 1
+	)
+	_toggle(body, _captions, "Sound captions", state.captions)
+	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
+	for i in 3:
+		var toggle := CheckButton.new()
+		var labels: Array[String] = ["Two fronts", "Night raids", "Dread"]
+		_toggle(body, toggle, labels[i], (state.oaths & (1 << i)) != 0)
+		_oaths.append(toggle)
+	var apply_button := Button.new()
+	apply_button.text = "Apply"
+	apply_button.pressed.connect(_save)
+	body.add_child(apply_button)
+	hide()
+
+
+func _save() -> void:
+	options.language = "ru" if _language.selected == 1 else "en"
+	options.interface_scale = _scale.selected
+	options.challenge = _difficulty.selected - 1
+	options.captions = _captions.button_pressed
+	options.color_safe = _palette.button_pressed
+	options.oaths = 0
+	for i in _oaths.size():
+		if _oaths[i].button_pressed:
+			options.oaths |= 1 << i
+	options.save_local()
+	TranslationServer.set_locale(options.language)
+	title = tr("Game options")
+	changed.emit()
+	hide()
+
+
+static func _picker(
+	body: VBoxContainer, title_text: String, picker: OptionButton, items: Array, index: int
+) -> void:
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	var label := Label.new()
+	label.text = title_text
+	label.custom_minimum_size.x = 220.0
+	row.add_child(label)
+	for item: String in items:
+		picker.add_item(item)
+	picker.select(index)
+	row.add_child(picker)
+
+
+static func _toggle(body: VBoxContainer, button: CheckButton, text: String, value: bool) -> void:
+	button.text = text
+	button.button_pressed = value
+	body.add_child(button)

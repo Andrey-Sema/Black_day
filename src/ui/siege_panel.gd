@@ -15,6 +15,7 @@ var _engine := OptionButton.new()
 var _tower := OptionButton.new()
 var _trap := OptionButton.new()
 var _buttons: Dictionary[int, Button] = {}
+var _engine_revision: int = -1
 var _active_gate: int = -1
 var _sources: SiegeCatalog
 
@@ -73,18 +74,21 @@ func bind_scenario(siege: SiegeBattle) -> void:
 		_tower.clear()
 		_trap.clear()
 		for profile: SiegeProfile in _sources.towers.values():
-			_tower.add_item(profile.title)
+			_tower.add_item(tr(profile.title))
 			_tower.set_item_metadata(_tower.item_count - 1, profile.id)
 		for profile: SiegeProfile in _sources.traps.values():
-			_trap.add_item(profile.title)
+			_trap.add_item(tr(profile.title))
 			_trap.set_item_metadata(_trap.item_count - 1, profile.id)
 	for segment in siege.fortress.segments:
 		_section.add_item(
-			"Gate %d" % (segment.index + 1) if segment.gate else "Section %d" % (segment.index + 1),
+			(
+				tr("Gate %d") % (segment.index + 1)
+				if segment.gate
+				else tr("Section %d") % (segment.index + 1)
+			),
 			segment.index
 		)
-	for device in siege.machines:
-		_engine.add_item(device.profile.title, device.id)
+	_refresh_engines(siege)
 	var section_index := _section.get_item_index(previous_section)
 	_section.select(section_index if section_index >= 0 else siege.fortress.gate_index)
 
@@ -93,15 +97,14 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	var siege := world.siege
 	if siege == null:
 		return
-	while _engine.item_count < siege.machines.size():
-		var machine := siege.machines[_engine.item_count]
-		_engine.add_item(machine.profile.title, machine.id)
+	if _engine_revision != siege.engine_revision:
+		_refresh_engines(siege)
 	var phase := siege.phase
 	var selected := siege.fortress.segments[_section.get_selected_id()]
 	var gate := selected if selected.gate else siege.fortress.segments[siege.fortress.gate_index]
 	_active_gate = gate.index
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
-	var heading := gate_state.capitalize() + " gate"
+	var heading := gate_state.capitalize()
 	if phase == PHASE.NIGHT:
 		heading = "Night repairs"
 	elif phase == PHASE.FINISHED:
@@ -112,11 +115,15 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 		if phase != PHASE.FINISHED
 		else 0
 	)
-	_status.text = "%s   ·   %ds   ·   %d threats" % [heading, time, siege.active_engine_count()]
+	_status.text = (
+		tr("%s   ·   %ds   ·   %d threats") % [tr(heading), time, siege.active_engine_count()]
+	)
+	if world.commander != null and world.commander.endless:
+		_status.text = UiText.wave(world.commander)
 	_buttons[ACTION.OPEN_GATE].text = "Close gate" if gate.leaves_open else "Open gate"
 	_buttons[ACTION.LOWER_GRATE].text = "Lower grate" if gate.grate_raised else "Raise grate"
 	_buttons[ACTION.NIGHT_REPAIR].text = (
-		"Night repair %s" % ("on" if siege.night_repair_enabled() else "off")
+		tr("Night repair %s") % ("on" if siege.night_repair_enabled() else "off")
 	)
 	for action: int in _buttons:
 		_buttons[action].disabled = phase != PHASE.ASSAULT
@@ -126,6 +133,17 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	if world.supplies != null:
 		_campaign_availability(siege, management)
 	_describe(siege)
+
+
+func _refresh_engines(siege: SiegeBattle) -> void:
+	var previous := _engine.get_selected_id()
+	_engine.clear()
+	for engine in siege.machines:
+		_engine.add_item(tr(engine.profile.title), engine.id)
+	var index := _engine.get_item_index(previous)
+	if index >= 0:
+		_engine.select(index)
+	_engine_revision = siege.engine_revision
 
 
 func _campaign_availability(siege: SiegeBattle, management: bool) -> void:
@@ -206,12 +224,12 @@ func _describe(siege: SiegeBattle) -> void:
 	var engine_state: String = SiegeMachine.State.keys()[device.state] if device != null else ""
 	_selection.text = (
 		"%s · %d/%d HP · %s"
-		% [wall_status.capitalize(), section.hp, section.max_hp, engine_state.capitalize()]
+		% [tr(wall_status.capitalize()), section.hp, section.max_hp, tr(engine_state.capitalize())]
 	)
 	if section.captured:
 		_selection.text += " · captured"
 	if tower != null and tower.hp > 0:
-		_selection.text += " · %s %d" % [tower.profile.title, tower.level]
+		_selection.text += " · %s %d" % [tr(tower.profile.title), tower.level]
 	_notice.text = (
 		siege.warning_log[siege.warning_log.size() - 1] if not siege.warning_log.is_empty() else ""
 	)

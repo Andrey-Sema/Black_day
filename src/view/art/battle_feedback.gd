@@ -10,6 +10,8 @@ const QUIET := preload("res://assets/audio/quiet.wav")
 const COMBAT := preload("res://assets/audio/combat.wav")
 const VOICES: int = 10
 
+var subtitle: String = ""
+var _subtitle_until: float = 0.0
 var _audible: bool = true
 
 var _voices: Array[AudioStreamPlayer2D] = []
@@ -85,6 +87,8 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 				_shake = maxf(_shake, 6.5 * (1.0 - clampf(distance / 700.0, 0.0, 1.0)))
 		if sound != null and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
 			_play(sound, point)
+			if sound == SHOT or sound == IMPACT or sound == CRY:
+				_caption(sound)
 			played += 1
 	while _effects.size() > 220:
 		_effects.pop_front()
@@ -110,6 +114,8 @@ func update(
 			effect.time -= elapsed
 		_effects = _effects.filter(func(effect: Effect) -> bool: return effect.time > 0.0)
 	camera.offset = Vector2(sin(_time * 97.0), cos(_time * 73.0) * 0.55) * _shake
+	if _time > _subtitle_until:
+		subtitle = ""
 	queue_redraw()
 
 
@@ -125,6 +131,19 @@ func _warn(siege: SiegeBattle) -> void:
 		):
 			_alarm_machine = machine.id
 			_play(ALARM, BattleSpace.project(machine.pos))
+			_caption(ALARM)
+
+
+func _caption(sound: AudioStreamWAV) -> void:
+	_subtitle_until = _time + 2.5
+	if sound == ALARM:
+		subtitle = "Alarm: ram at the gate"
+	elif sound == IMPACT:
+		subtitle = "Artillery impact"
+	elif sound == SHOT:
+		subtitle = "Gunfire"
+	else:
+		subtitle = "A soldier cries out"
 
 
 func _play(sound: AudioStreamWAV, point: Vector2) -> void:

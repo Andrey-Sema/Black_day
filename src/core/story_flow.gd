@@ -8,6 +8,7 @@ var profile := StoryProfile.new()
 var open: bool = true
 var notice: String = ""
 var dirty: bool = true
+var options: GameOptions
 var _db: GameDB
 var _active_profile: StoryProfile
 var _requests: Array[PackedStringArray] = []
@@ -79,6 +80,9 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 		if profile.prepare(_db, id) == null:
 			notice = "Choose an available route."
 			return false
+		if options != null:
+			profile.battle.challenge = options.challenge
+			profile.battle.oaths |= options.oaths
 		_save("Route selected and saved.")
 	_active_profile = profile
 	campaign.state = profile.battle

@@ -171,6 +171,7 @@ func visibility() -> float:
 func checksum() -> int:
 	return hash(
 		[
+			str(faction["name"]),
 			weather,
 			terrain,
 			objective,

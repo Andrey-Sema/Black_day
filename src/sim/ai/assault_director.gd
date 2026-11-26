@@ -23,6 +23,7 @@ const SMOKE_RADIUS: float = 105.0
 var difficulty: int
 var oaths: int
 var raid: bool
+var endless: bool = false
 var budget: int
 var wave_count: int
 var spent: int = 0
@@ -44,12 +45,17 @@ func _init(level: int, active_oaths: int, is_raid: bool) -> void:
 
 
 func has_pending() -> bool:
-	return waves < wave_count
+	return endless or waves < wave_count
 
 
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
 	if has_pending() and world.tick >= next_wave:
+		if endless:
+			_prepare_endless_wave(world)
+			if world.alive_count(1) >= 160:
+				next_wave = world.tick + SimWorld.TICK_RATE * 3
+				return
 		_send_wave(world)
 
 
@@ -61,7 +67,7 @@ func _send_wave(world: SimWorld) -> void:
 	var gate := siege.fortress.gate_index
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
 	var alternate := weakest(world, main_section)
-	var limit := spent + (budget - spent) / (wave_count - waves)
+	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
 	var threat := _threat(world)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -154,6 +160,8 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 
 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
+	if endless and world.siege.active_engine_count() >= 32:
+		return
 	var cost: int = ENGINE_COST[kind]
 	if spent + cost <= limit:
 		spent += cost
@@ -258,7 +266,20 @@ static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
 	return false
 
 
+func _prepare_endless_wave(world: SimWorld) -> void:
+	world.siege.prune_spent_engines()
+	var ids := FactionCatalog.IDS
+	var index := posmod(world.rng_seed + waves, ids.size())
+	world.front.faction = world.db.factions.factions[ids[index]]
+	world.front.boss_kind = StringName(str(world.front.faction["boss"]))
+	world.front.boss = waves % 5 == 4
+	budget = spent + mini(7200, 980 + difficulty * 250 + waves * 210)
+	difficulty = mini(Difficulty.OATHBOUND, difficulty + int(waves > 0 and waves % 6 == 0))
+
+
 func preview() -> String:
+	if endless:
+		return "Endless siege · Wave %d" % waves
 	if raid:
 		return "Raid • one wave · %d enemy gold" % budget
 	return "Waves %d/%d · %d enemy gold available" % [waves, wave_count, budget - spent]
@@ -273,8 +294,8 @@ func _faction_wave(world: SimWorld) -> void:
 		main_section = wall.gate_index
 	elif front.objective == "sortie":
 		main_section = weakest(world, wall.gate_index)
-	var limit := spent + (budget - spent) / (wave_count - waves)
-	if front.boss and waves == 0:
+	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
+	if front.boss and (waves == 0 or endless):
 		_deploy_boss(world, front.boss_kind)
 		limit = maxi(spent, limit)
 	var threat := _threat(world)
