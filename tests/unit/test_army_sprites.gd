@@ -1,0 +1,86 @@
+extends TestCase
+## Validates the imported sprite atlas contract and the view's animation state transitions.
+
+
+func test_thirty_ground_units_have_complete_imported_atlases() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var cell := Vector2i(ArmySpriteCatalog.CELL)
+	var expected := cell * Vector2i(SliceRig.FRAMES, SliceRig.Pose.size())
+	assert_eq(ArmySpriteCatalog.KINDS.size(), 30)
+	for kind: StringName in ArmySpriteCatalog.KINDS:
+		assert_true(db.has_unit(kind), str(kind))
+		var def := db.get_unit(kind)
+		assert_true(not def.has_tag(&"flyer"), str(kind))
+		assert_eq(ArmySpriteCatalog.model(def), kind)
+		var atlas := ArmySpriteCatalog.texture(kind, false).get_image()
+		var mask := ArmySpriteCatalog.texture(kind, true).get_image()
+		assert_eq(atlas.get_size(), expected, str(kind))
+		assert_eq(mask.get_size(), expected, str(kind))
+		_check_tiles(kind, atlas, mask, cell)
+
+
+func test_events_play_attack_and_hit_from_first_to_last_frame() -> void:
+	var layer := SoldierArt.new()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var attacker := SimUnit.new(1, db.get_unit(&"militia"), 0, Vector2.ZERO)
+	var target := SimUnit.new(2, db.get_unit(&"bone_guard"), 1, Vector2.ZERO)
+	var events: Array[SimEvent] = [SimEvent.between(SimEvent.Type.SWING, attacker, target)]
+	layer.events(events, 24)
+	assert_eq(_index(layer.unit_frame(attacker, 24)), _tile(SliceRig.Pose.ATTACK, 0))
+	assert_eq(_index(layer.unit_frame(attacker, 33)), _tile(SliceRig.Pose.ATTACK, 5))
+	events.assign([SimEvent.between(SimEvent.Type.HIT, target, attacker)])
+	layer.events(events, 27)
+	var hit := layer.unit_frame(attacker, 27)
+	assert_eq(hit.b, 1.0)
+	assert_eq(_index(hit), _tile(SliceRig.Pose.HIT, 0))
+	assert_eq(_index(layer.unit_frame(attacker, 32)), _tile(SliceRig.Pose.HIT, 5))
+	layer.events([], 34)
+	assert_true(_index(layer.unit_frame(attacker, 34)) < SliceRig.FRAMES)
+	layer.free()
+
+
+func test_motion_and_reload_select_the_expected_rows() -> void:
+	var layer := SoldierArt.new()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var shooter := SimUnit.new(8, db.get_unit(&"musketeer"), 1, Vector2.ZERO)
+	shooter.cooldown_ticks = shooter.def.attack_interval_ticks
+	assert_eq(_index(layer.unit_frame(shooter, 8)), _tile(SliceRig.Pose.RELOAD, 0))
+	shooter.cooldown_ticks = 1
+	assert_eq(_index(layer.unit_frame(shooter, 44)), _tile(SliceRig.Pose.RELOAD, 5))
+	shooter.velocity = Vector2(20, 0)
+	var walking := layer.unit_frame(shooter, 32)
+	assert_eq(_index(walking) / SliceRig.FRAMES, SliceRig.Pose.WALK as int)
+	assert_eq(walking.g, 1.0)
+	shooter.velocity = Vector2.ZERO
+	shooter.cooldown_ticks = 0
+	shooter.state = SimUnit.State.ATTACKING
+	assert_eq(_index(layer.unit_frame(shooter, 44)) / SliceRig.FRAMES, SliceRig.Pose.READY as int)
+	layer.free()
+
+
+func _check_tiles(kind: StringName, atlas: Image, mask: Image, cell: Vector2i) -> void:
+	var safe := Rect2i(Vector2i.ONE, cell - Vector2i(2, 2))
+	for pose in SliceRig.Pose.size():
+		var first := PackedByteArray()
+		var changed := false
+		for frame in SliceRig.FRAMES:
+			var clip := Rect2i(Vector2i(frame, pose) * cell, cell)
+			var tile := atlas.get_region(clip)
+			var coverage := tile.get_used_rect()
+			assert_true(coverage.has_area() and safe.encloses(coverage), str(kind))
+			assert_eq(coverage, mask.get_region(clip).get_used_rect(), str(kind))
+			var pixels := tile.get_data()
+			if frame == 0:
+				first = pixels
+			else:
+				changed = changed or pixels != first
+		if pose != SliceRig.Pose.READY:
+			assert_true(changed, "%s pose %d" % [kind, pose])
+
+
+static func _index(data: Color) -> int:
+	return roundi(data.r * 255.0)
+
+
+static func _tile(pose: SliceRig.Pose, frame: int) -> int:
+	return int(pose) * SliceRig.FRAMES + frame

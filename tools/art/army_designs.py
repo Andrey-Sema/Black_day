@@ -1,0 +1,50 @@
+"""Art direction for the thirty original Black Day ground-unit atlases."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Design:
+    id: str
+    weapon: str
+    head: str
+    armor: str
+    palette: str
+    detail: str = ""
+    mount: str = ""
+    stature: float = 1.0
+    girth: float = 1.0
+
+
+DESIGNS = (
+    Design("militia", "club", "hood", "jerkin", "ochre", "pouch", stature=.91),
+    Design("swordsman", "sword", "sallet", "plate", "steel", "scabbard"),
+    Design("halberdier", "halberd", "morion", "plate", "steel", "sash", stature=1.05),
+    Design("archer", "bow", "hood", "jerkin", "leather", "quiver", stature=.96),
+    Design("crossbowman", "crossbow", "kettle", "brigandine", "steel", "quiver", girth=1.13),
+    Design("scout_rider", "sabre", "hood", "jerkin", "leather", "scabbard", "bay"),
+    Design("gendarme", "lance", "visor", "plate", "steel", "sash", "black", girth=1.10),
+    Design("rondashier", "sword", "sallet", "brigandine", "ochre", "round", girth=1.15),
+    Design("sapper", "hammer", "kettle", "apron", "leather", "tools", girth=1.12),
+    Design("pavise", "sword", "kettle", "brigandine", "steel", "pavise", girth=1.12),
+    Design("medic", "salve", "hood", "robe", "ivory", "satchel", stature=.94),
+    Design("standard", "banner", "morion", "brigandine", "ochre", "sash", stature=1.04),
+    Design("drummer", "drum", "feather_hat", "jerkin", "oxblood", "sash", stature=.92),
+    Design("captain", "sabre", "feather_hat", "plate", "oxblood", "cape", stature=1.05),
+    Design("fire_mage", "flame_staff", "pointed_hood", "robe", "oxblood", "cape"),
+    Design("frost_mage", "frost_staff", "fur", "robe", "glacier", "cape", girth=1.08),
+    Design("life_mage", "life_staff", "hood", "robe", "moss", "satchel", stature=.96),
+    Design("curse_mage", "curse_staff", "veil", "robe", "plum", "cape", stature=1.04),
+    Design("musketeer", "musket", "feather_hat", "jerkin", "steel", "bandolier", stature=1.07),
+    Design("winged_hussar", "lance", "lobster", "plate", "ivory", "wings", "grey", stature=1.06),
+    Design("grenadier", "bomb", "cap", "jerkin", "oxblood", "bandolier", girth=1.11),
+    Design("witch_hunter", "crossbow", "wide_hat", "longcoat", "ink", "quiver", stature=1.09),
+    Design("imperial_guard", "pike", "lobster", "plate", "gold", "sash", stature=1.08, girth=1.09),
+    Design("orc_raider", "cleaver", "orc", "scrap", "orc", "round", stature=1.10, girth=1.23),
+    Design("goblin_sapper", "bomb", "goblin", "apron", "moss", "satchel", stature=.70, girth=.85),
+    Design("tunneler", "pick", "tunneler", "wrap", "clay", "tools", stature=.83, girth=1.25),
+    Design("bone_guard", "sword", "skull", "bones", "bone", "round", stature=1.02),
+    Design("necromancer", "curse_staff", "skull_crown", "longcoat", "plum", "cape", stature=1.09),
+    Design("troll", "club", "troll", "hide", "troll", "rocks", stature=1.29, girth=1.48),
+    Design("hill_giant", "boulder", "giant", "hide", "stone", "rocks", stature=1.46, girth=1.61),
+)

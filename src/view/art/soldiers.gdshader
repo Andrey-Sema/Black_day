@@ -17,7 +17,9 @@ void fragment() {
 	float frame = floor(soldier.x * 255.0 + 0.5);
 	vec2 tile = vec2(mod(frame, atlas_grid.x), floor(frame / atlas_grid.x));
 	vec2 margin = TEXTURE_PIXEL_SIZE * atlas_grid * 0.5;
-	vec2 uv = (clamp(UV, margin, vec2(1.0) - margin) + tile) / atlas_grid;
+	// QuadMesh uses a bottom-up V axis when drawn through MultiMeshInstance2D.
+	vec2 local_uv = vec2(UV.x, 1.0 - UV.y);
+	vec2 uv = (clamp(local_uv, margin, vec2(1.0) - margin) + tile) / atlas_grid;
 	vec4 body = texture(TEXTURE, uv);
 	vec2 mask = texture(team_mask, uv).rg;
 	vec3 cloth = mix(cloth_blue.rgb, cloth_red.rgb, soldier.y);
