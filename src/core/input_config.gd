@@ -51,6 +51,8 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"toggle_debug": "Toggle debug",
 	&"bug_report": "Save report",
 	&"open_bindings": "Key bindings",
+	&"tab_previous": "Previous command tab",
+	&"tab_next": "Next command tab",
 }
 const MOUSE_ACTIONS: Array[StringName] = [&"select", &"order", &"zoom_in", &"zoom_out"]
 

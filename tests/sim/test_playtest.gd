@@ -187,3 +187,32 @@ func test_every_battle_button_explains_itself_and_why_it_is_disabled() -> void:
 	siege.free()
 	for hint: String in UiHints.ORDERS.values() + UiHints.SIEGE.values():
 		assert_true(hint.length() > 10)
+
+
+func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
+	var world := BattleSetup.open_field(db, 11, {&"archer": 3, &"swordsman": 2}, {&"militia": 4})
+	var stats := BattleStats.new()
+	for i in SimWorld.TICK_RATE * 40:
+		world.step()
+		stats.feed(world, world.events, 0)
+		if world.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_true(stats.enemy_dead > 0, "enemies fell")
+	var credited := stats.tower_kills
+	for squad: int in stats.kills:
+		credited += stats.kills[squad]
+	assert_eq(credited, stats.enemy_dead, "every kill is credited once")
+	assert_true(stats.damage_dealt > 0)
+	assert_false(stats.top_squads().is_empty())
+	assert_true(stats.describe().contains("\n1. "))
+	assert_false(stats.summary().is_empty())
+	var siege := BattleSetup.from_replay(db, BattleSetup.commander_replay(6, 1, 0))
+	siege.step()
+	stats.reset()
+	var none: Array[SimEvent] = []
+	stats.feed(siege, none, 0)
+	siege.siege.machines[0].damage(100000)
+	stats.feed(siege, none, 0)
+	assert_eq(stats.engines_destroyed, 1, "a destroyed engine is counted once")
+	stats.feed(siege, none, 0)
+	assert_eq(stats.engines_destroyed, 1)

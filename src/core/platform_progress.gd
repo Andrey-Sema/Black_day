@@ -8,6 +8,13 @@ const VERSION: int = 2
 
 const PATH: String = "user://achievements.json"
 const CATALOG: String = "res://data/achievements.json"
+const TRIALS: Dictionary[String, int] = {
+	"TRIAL_ARCHERS": CampaignState.Trial.ARCHERS_ONLY,
+	"TRIAL_GATE": CampaignState.Trial.IRON_GATE,
+	"TRIAL_WALLS": CampaignState.Trial.BARE_WALLS,
+	"TRIAL_LEAN": CampaignState.Trial.LEAN_YEARS,
+	"TRIAL_IRONMAN": CampaignState.Trial.IRONMAN,
+}
 
 var definitions: Dictionary = {}
 var unlocked: PackedStringArray = []
@@ -103,6 +110,19 @@ func record_mission(profile: StoryProfile, catalog: StoryCatalog) -> void:
 		if DataConvert.to_int(catalog.nodes[next]["act"]) == act:
 			return
 	award("ACT_%d" % act)
+
+
+## Achievements for a won standalone campaign under challenge rules (verified ones only).
+func record_campaign(state: CampaignState) -> void:
+	if not state.verified or state.phase != CampaignState.Phase.VICTORY:
+		return
+	var count := 0
+	for trial: String in TRIALS:
+		if state.has_trial(TRIALS[trial] as CampaignState.Trial):
+			award(trial)
+			count += 1
+	if count >= 3:
+		award("TRIAL_THREE")
 
 
 func _sync() -> void:

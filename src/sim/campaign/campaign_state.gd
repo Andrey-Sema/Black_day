@@ -5,9 +5,14 @@ extends RefCounted
 ## ([member economy] is set by [method start] and by CampaignCodec when loading a save).
 
 enum Phase { MORNING, ASSAULT, NIGHT, RAID, VICTORY, DEFEAT }
+## Optional challenge rules, chosen before the first day and kept for the whole campaign.
+enum Trial { ARCHERS_ONLY = 1, IRON_GATE = 2, BARE_WALLS = 4, LEAN_YEARS = 8, IRONMAN = 16 }
 
 ## Longest campaign a save may describe (story scenes last 1..MAX_DAYS days).
 const MAX_DAYS: int = 3
+const ALL_TRIALS: int = 31
+## Squads remembered for "hire like yesterday".
+const MAX_REMEMBERED_HIRES: int = 40
 const MAX_SEED: int = 2147483647
 const START_ARMY: Array[StringName] = [
 	&"pikeman",
@@ -41,6 +46,11 @@ var heraldry: int = 0
 var prisoners: int = 0
 var next_id: int = 1
 var raided: bool = false
+## Active Trial flags.
+var trials: int = 0
+## Unit types hired this morning and on the previous morning ("hire like yesterday").
+var hires_today: PackedStringArray = []
+var hires_yesterday: PackedStringArray = []
 var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
@@ -170,12 +180,39 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
+	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():
+		return "Challenge: only shooters may be hired."
 	var price := hire_price(def)
 	if gold < price:
 		return "This squad costs %d gold." % price
 	pay("hire", price)
 	reinforce(def)
+	if hires_today.size() < MAX_REMEMBERED_HIRES:
+		hires_today.append(String(kind))
 	return ""
+
+
+func has_trial(trial: Trial) -> bool:
+	return (trials & trial) != 0
+
+
+## Hires again what was hired on the previous morning, as far as gold and room allow.
+## Returns a notice for the player.
+func repeat_hires(db: GameDB) -> String:
+	if phase != Phase.MORNING:
+		return "Hire squads in the morning."
+	if hires_yesterday.is_empty():
+		return "Nothing was hired yesterday."
+	var hired := 0
+	var problem := ""
+	for kind in hires_yesterday:
+		problem = hire(db, StringName(kind))
+		if not problem.is_empty():
+			break
+		hired += 1
+	if hired == hires_yesterday.size():
+		return "Hired %d squads, as yesterday." % hired
+	return "Hired %d of %d squads: %s" % [hired, hires_yesterday.size(), problem]
 
 
 func reinforce(def: UnitDef) -> void:
@@ -256,8 +293,12 @@ func advance() -> bool:
 	day += 1
 	phase = Phase.MORNING
 	raided = false
+	hires_yesterday = hires_today
+	hires_today = PackedStringArray()
 	recover_day()
 	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
+	if has_trial(Trial.LEAN_YEARS):
+		income /= 2
 	earn("income", income)
 	pay("upkeep", mini(gold, roster.size() * economy.upkeep))
 	if buildings.has("warehouse"):

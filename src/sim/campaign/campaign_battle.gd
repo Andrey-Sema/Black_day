@@ -31,6 +31,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"armor": 2 if state.buildings.has("smithy") else 0,
 		"fort": state.fort.duplicate(true),
 		"roster": state.roster.duplicate(true),
+		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 	}
 	if db != null and not state.story_id.is_empty():
 		var mission := db.story.nodes[state.story_id]
@@ -65,6 +66,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
+	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
 	var roster: Array = configuration["roster"]
 	var wall := world.siege.fortress
 	var pending: Array[int] = []

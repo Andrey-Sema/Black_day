@@ -27,6 +27,9 @@ static func encode(state: CampaignState) -> String:
 		"roster": state.roster,
 		"fort": state.fort,
 		"ledger": state.ledger.to_array(),
+		"trials": state.trials,
+		"hires_today": state.hires_today,
+		"hires_yesterday": state.hires_yesterday,
 		"verified": state.verified,
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
@@ -109,6 +112,9 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 	):
 		return null
 	state.story_id = str(data.get("story", ""))
+	state.trials = DataConvert.to_int(data.get("trials")) & CampaignState.ALL_TRIALS
+	state.hires_today = _read_hires(data.get("hires_today"), db)
+	state.hires_yesterday = _read_hires(data.get("hires_yesterday"), db)
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	if not _read_duration(state, db):
 		return null
@@ -131,6 +137,19 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 		return null
 	state.fort = fort
 	return state
+
+
+## Remembered hires: known hireable unit types only, at most MAX_REMEMBERED_HIRES.
+static func _read_hires(raw: Variant, db: GameDB) -> PackedStringArray:
+	var kinds := PackedStringArray()
+	if not raw is Array:
+		return kinds
+	for value: Variant in raw:
+		var kind := StringName(str(value))
+		if kinds.size() < CampaignState.MAX_REMEMBERED_HIRES and db.has_unit(kind):
+			if db.get_unit(kind).is_hireable():
+				kinds.append(String(kind))
+	return kinds
 
 
 static func _read_duration(state: CampaignState, db: GameDB) -> bool:

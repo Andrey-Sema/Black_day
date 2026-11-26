@@ -272,6 +272,16 @@ formation_turtle={
 "events": [Object(InputEventKey,"physical_keycode":74)
 ]
 }
+tab_previous={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":81)
+]
+}
+tab_next={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":69)
+]
+}
 sortie={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":85)

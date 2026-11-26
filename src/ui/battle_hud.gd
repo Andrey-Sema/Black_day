@@ -5,6 +5,15 @@ extends CanvasLayer
 signal action_requested(action: StringName)
 signal map_centered(point: Vector2)
 
+const TITLES: Array[String] = [
+	"siege campaign",
+	"adaptive siege",
+	"scripted siege",
+	"open field",
+	"endless siege",
+	"assault practice",
+]
+
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
 var captions := Label.new()
@@ -20,6 +29,8 @@ var bindings: InputBindingsWindow
 var touch := TouchBar.new()
 var result := BattleResult.new()
 var bar := CommandBar.new()
+var wall_popup := WallPopup.new()
+var stats_panel := StatsPanel.new()
 var _overlay: Control
 
 
@@ -61,13 +72,17 @@ func build(input_config: InputConfig) -> void:
 	minimap.offset_right = -12
 	minimap.offset_top = -174
 	minimap.offset_bottom = -12
+	var right := VBoxContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(right)
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	right.offset_left = -470
+	right.offset_right = -12
+	right.offset_top = 52
 	siege_panel = SiegePanel.new()
-	overlay.add_child(siege_panel)
-	siege_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	siege_panel.offset_left = -470
-	siege_panel.offset_right = -12
-	siege_panel.offset_top = 52
+	right.add_child(siege_panel)
 	siege_panel.visible = false
+	right.add_child(stats_panel)
 	bar.add_page(&"walls", "Walls & gate", UiHints.TABS[&"walls"], siege_panel.walls_page)
 	bar.add_page(&"towers", "Towers", UiHints.TABS[&"towers"], siege_panel.towers_page)
 	bar.add_page(&"traps", "Traps", UiHints.TABS[&"traps"], siege_panel.traps_page)
@@ -133,6 +148,8 @@ func build(input_config: InputConfig) -> void:
 	touch.offset_top = -312
 	touch.offset_bottom = -265
 	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	wall_popup.siege_panel = siege_panel
+	overlay.add_child(wall_popup)
 	overlay.add_child(result)
 	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -140,6 +157,21 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false
+
+
+## The result banner: a finished battle, or a campaign day lost ([param defeat]).
+func show_outcome(
+	world: SimWorld, campaign: bool, defeat: bool, story_open: bool, can_retry: bool = true
+) -> void:
+	var player := 1 if world.attacker_controlled else 0
+	var winner := world.get_winner()
+	var over := winner != SimWorld.NO_WINNER
+	var outcome := 0 if winner == SimWorld.DRAW else (1 if winner == player else -1)
+	if campaign:
+		over = defeat
+		outcome = -1
+	var detail := UiText.outcome(world, outcome, campaign) + "\n" + stats_panel.stats.summary()
+	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
 
 
 ## Shows the siege and campaign tabs only where they apply.

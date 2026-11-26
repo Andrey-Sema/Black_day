@@ -83,6 +83,15 @@ const TABS: Dictionary[StringName, String] = {
 	&"keep": "Buildings of the keep, supplies and your banner.",
 }
 
+## Challenge rules: [CampaignState.Trial flag, name, description].
+const TRIALS: Array[Array] = [
+	[1, "Only the bow", "Only shooters can be hired."],
+	[2, "Iron gate", "The gate and its grate stay shut: no sorties through it."],
+	[4, "Bare walls", "No new towers or tower upgrades; traps and repairs are allowed."],
+	[8, "Lean years", "Daily income is halved."],
+	[16, "No second chances", "No loading a checkpoint and no retrying a lost day."],
+]
+
 const NO_SQUAD: String = "Select one of your squads first: left click, or drag a box around them."
 const NEEDS_CAVALRY: String = "Only cavalry can form a wedge."
 const NEEDS_SHIELDS: String = "Only shield-bearers (pavises, rondashiers) can form a turtle."
@@ -99,6 +108,7 @@ const NO_TAR: String = "There is no tar trap in front of this section."
 const NO_DAMAGE: String = "The section and its tower are undamaged."
 const MORNING_ONLY: String = "Towers and traps are built in the morning, before the assault."
 const NOT_NOW: String = "Available while the assault is on."
+const NOTHING_YESTERDAY: String = "Nothing was hired on the previous morning."
 const HIRE_MORNING: String = "Squads are hired in the morning, before the assault."
 const MANAGE_ONLY: String = "Available between battles: in the morning or at night."
 

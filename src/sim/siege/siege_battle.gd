@@ -18,6 +18,8 @@ var tasks: Dictionary[int, SiegeTask] = {}
 var phase: Phase = Phase.ASSAULT
 var winner: int = SimWorld.NO_WINNER
 var assault_end: int
+## The "Iron gate" challenge: the gate and its grate cannot be opened.
+var gate_sealed: bool = false
 var night_end: int = 0
 var objective_x: float
 var powder_position: Vector2
@@ -133,6 +135,9 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 	var closing := (
 		operation == SiegeCommand.Action.CLOSE_GATE or operation == SiegeCommand.Action.LOWER_GRATE
 	)
+	if gate_sealed and not closing:
+		message("The gate is sealed by the challenge")
+		return
 	if closing and section.passable() and fortress.occupied(section, world.units):
 		message("Gate passage occupied")
 		return

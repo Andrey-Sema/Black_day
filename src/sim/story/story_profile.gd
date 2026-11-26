@@ -107,7 +107,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	state.heraldry = battle.heraldry
 	for building: String in battle.buildings:
 		if building != "warehouse":
-			state.buildings[building] = true
+			state.buildings[building] = battle.buildings[building]
 	var economy := state.economy
 	state.open_balance(
 		"carry", economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
@@ -153,8 +153,8 @@ static func _effect(state: CampaignState, db: GameDB, which: String) -> void:
 			state.earn("relic", state.economy.relic_gold)
 		"troops", "horses":
 			var kind := &"scout_rider" if which == "horses" else &"swordsman"
-			if state.roster.size() >= state.squad_cap():
-				state.buildings["barracks"] = true
+			if state.roster.size() >= state.squad_cap() and state.can_build("barracks"):
+				state.buildings["barracks"] = state.building_count("barracks") + 1
 			if state.roster.size() < state.squad_cap():
 				state.reinforce(db.get_unit(kind))
 		"medicine":

@@ -1,0 +1,180 @@
+class_name WallPopup
+extends PanelContainer
+## Opens where the player clicks a wall section: its state, repair, tower building and
+## upgrades, and the squads standing on it. A click on a soldier on the wall still selects
+## the soldier (the battlefield checks soldiers first); the "Select" buttons here pick the
+## defenders of the section when the wall is too crowded to click one of them.
+## Every action goes through SiegePanel, so the rules and reasons are the same as in the
+## command bar.
+
+signal squads_selected(ids: PackedInt32Array)
+
+const ACTION := SiegeCommand.Action
+
+var siege_panel: SiegePanel
+var _title := Label.new()
+var _state := Label.new()
+var _actions := HFlowContainer.new()
+var _towers_caption := Label.new()
+var _towers := HFlowContainer.new()
+var _squads_caption := Label.new()
+var _squads := HFlowContainer.new()
+var _buttons: Dictionary[int, Button] = {}
+var _tower_buttons: Dictionary[StringName, Button] = {}
+var _squad_ids: Array[PackedInt32Array] = []
+
+
+func _ready() -> void:
+	visible = false
+	custom_minimum_size.x = 430
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("172028")
+	style.border_color = Color("c8a45a")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
+	style.set_content_margin_all(10)
+	add_theme_stylebox_override("panel", style)
+	var body := VBoxContainer.new()
+	add_child(body)
+	var header := HBoxContainer.new()
+	body.add_child(header)
+	_title.add_theme_font_size_override("font_size", 19)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_title)
+	var close := Button.new()
+	close.text = "✕"
+	close.tooltip_text = "Close (Esc)"
+	close.focus_mode = Control.FOCUS_NONE
+	close.pressed.connect(hide)
+	header.add_child(close)
+	_state.add_theme_color_override("font_color", Color("c9d3da"))
+	body.add_child(_state)
+	body.add_child(_actions)
+	for entry: Array in [
+		[ACTION.REPAIR, "Repair"],
+		[ACTION.UPGRADE_POWER, "+ Power"],
+		[ACTION.UPGRADE_RANGE, "+ Range"],
+		[ACTION.MOUNT, "Send selected up"],
+	]:
+		var action: int = entry[0]
+		var button := Button.new()
+		button.text = str(entry[1])
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(func() -> void: siege_panel.request(action))
+		_actions.add_child(button)
+		_buttons[action] = button
+	_towers_caption.text = "Build a tower here:"
+	_towers_caption.add_theme_color_override("font_color", Color("9fb0bd"))
+	body.add_child(_towers_caption)
+	body.add_child(_towers)
+	_squads_caption.text = "Defenders on this section:"
+	_squads_caption.add_theme_color_override("font_color", Color("9fb0bd"))
+	body.add_child(_squads_caption)
+	body.add_child(_squads)
+
+
+## Opens the popup for wall section [param index] next to [param at] (viewport pixels).
+func open(index: int, at: Vector2, viewport_size: Vector2) -> void:
+	siege_panel.choose_section(index)
+	visible = true
+	reset_size()
+	var spot := at + Vector2(24.0, -40.0)
+	spot.x = clampf(spot.x, 8.0, viewport_size.x - size.x - 8.0)
+	spot.y = clampf(spot.y, 60.0, viewport_size.y - size.y - 260.0)
+	position = spot
+
+
+## Refreshes the section's state and which actions are available.
+func refresh(world: SimWorld) -> void:
+	if not visible or world.siege == null:
+		visible = false
+		return
+	var siege := world.siege
+	var section := siege.fortress.segments[siege_panel.selected_section()]
+	var tower: SiegeTower = siege.towers.get(section.index)
+	var has_tower := tower != null and tower.hp > 0
+	_title.text = (
+		tr("Gate %d") % (section.index + 1)
+		if section.gate
+		else tr("Section %d") % (section.index + 1)
+	)
+	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
+	if has_tower:
+		_state.text += " · " + tr("%s, level %d") % [tr(tower.profile.title), tower.level]
+	if section.captured:
+		_state.text += " · " + tr("captured")
+	for action: int in _buttons:
+		var button := _buttons[action]
+		var upgrade := action in [ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]
+		button.visible = has_tower or not upgrade
+		button.disabled = not siege_panel.reason_for(action).is_empty()
+		button.tooltip_text = siege_panel.tip(action)
+	_towers_caption.visible = not has_tower
+	_towers.visible = not has_tower
+	if not has_tower:
+		_refresh_towers()
+	_refresh_squads(world, section.index)
+
+
+func _refresh_towers() -> void:
+	var profiles := siege_panel.tower_profiles()
+	if _tower_buttons.size() != profiles.size():
+		for child in _towers.get_children():
+			_towers.remove_child(child)
+			child.queue_free()
+		_tower_buttons.clear()
+		for id in profiles:
+			var button := Button.new()
+			button.focus_mode = Control.FOCUS_NONE
+			button.pressed.connect(func() -> void: siege_panel.request(ACTION.BUILD_TOWER, id))
+			_towers.add_child(button)
+			_tower_buttons[id] = button
+	var blocked := not siege_panel.reason_for(ACTION.BUILD_TOWER).is_empty()
+	for id: StringName in _tower_buttons:
+		var button := _tower_buttons[id]
+		button.text = tr(siege_panel.tower_title(id))
+		button.disabled = blocked
+		button.tooltip_text = siege_panel.tip(ACTION.BUILD_TOWER, id)
+
+
+func _refresh_squads(world: SimWorld, index: int) -> void:
+	var groups: Dictionary[StringName, PackedInt32Array] = {}
+	var soldiers: Dictionary[StringName, int] = {}
+	for squad in world.squads:
+		if squad.team == 0 and squad.is_alive() and squad.wall_section == index:
+			var ids: PackedInt32Array = groups.get(squad.def.id, PackedInt32Array())
+			ids.append(squad.id)
+			groups[squad.def.id] = ids
+			soldiers[squad.def.id] = soldiers.get(squad.def.id, 0) + squad.members.size()
+	var kinds := groups.keys()
+	kinds.sort()
+	_squads_caption.visible = not kinds.is_empty()
+	while _squads.get_child_count() > kinds.size():
+		var last := _squads.get_child(_squads.get_child_count() - 1)
+		_squads.remove_child(last)
+		last.queue_free()
+	_squad_ids.resize(kinds.size())
+	for i in kinds.size():
+		if i >= _squads.get_child_count():
+			var button := Button.new()
+			button.focus_mode = Control.FOCUS_NONE
+			button.tooltip_text = "Select these squads"
+			button.pressed.connect(func() -> void: squads_selected.emit(_squad_ids[i]))
+			_squads.add_child(button)
+		var kind: StringName = kinds[i]
+		_squad_ids[i] = groups[kind]
+		var label := _squads.get_child(i) as Button
+		label.text = "%s ×%d · %d" % [UiText.unit(kind), groups[kind].size(), soldiers[kind]]
+
+
+## The wall section under [param point] (battlefield canvas coordinates), destroyed ones
+## included, or -1 off the wall.
+static func section_at(siege: SiegeBattle, point: Vector2) -> int:
+	var wall := siege.fortress
+	if absf(point.x - wall.x) > wall.half_width + 10.0:
+		return -1
+	for elevation: float in [wall.height * BattleSpace.HEIGHT, 0.0]:
+		var world_y := (point.y + elevation) / BattleSpace.DEPTH
+		if world_y >= wall.bounds.position.y and world_y <= wall.bounds.end.y:
+			return wall.section_at(world_y).index
+	return -1

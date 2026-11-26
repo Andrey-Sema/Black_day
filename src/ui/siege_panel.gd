@@ -166,6 +166,39 @@ func _profile_buttons(
 		buttons[profile.id] = button
 
 
+## Why [param action] is unavailable now ("" when it is available), for other views of the
+## same actions such as the wall popup.
+func reason_for(action: SiegeCommand.Action) -> String:
+	return _reasons.get(action, "")
+
+
+## The tooltip the panel shows for [param action] (or for building tower [param profile]).
+func tip(action: SiegeCommand.Action, profile: StringName = &"") -> String:
+	if not profile.is_empty() and _tower_buttons.has(profile):
+		return _tower_buttons[profile].tooltip_text
+	return _buttons[action].tooltip_text if _buttons.has(action) else ""
+
+
+func request(action: SiegeCommand.Action, profile: StringName = &"") -> void:
+	_emit(action, profile)
+
+
+func tower_title(id: StringName) -> String:
+	return _sources.towers[id].title if _sources != null and _sources.towers.has(id) else ""
+
+
+func tower_profiles() -> Array[StringName]:
+	return _tower_buttons.keys()
+
+
+func selected_section() -> int:
+	return _section_id
+
+
+func choose_section(index: int) -> void:
+	_choose_section(index)
+
+
 func _choose_section(index: int) -> void:
 	_section_id = index
 	_mark_sections()

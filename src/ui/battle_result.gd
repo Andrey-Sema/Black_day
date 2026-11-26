@@ -68,7 +68,9 @@ func reset() -> void:
 
 ## [param outcome]: 1 the player won, -1 lost, 0 a draw; [param over] whether it is final.
 ## [param campaign]: a campaign day, which is retried from its morning instead of restarted.
-func show_outcome(over: bool, outcome: int, detail: String, campaign: bool) -> void:
+func show_outcome(
+	over: bool, outcome: int, detail: String, campaign: bool, can_retry: bool = true
+) -> void:
 	visible = over and not _dismissed
 	if not visible:
 		return
@@ -78,5 +80,5 @@ func show_outcome(over: bool, outcome: int, detail: String, campaign: bool) -> v
 	)
 	_title.add_theme_color_override("font_color", color)
 	_detail.text = detail
-	_restart.visible = not campaign
-	_retry.visible = campaign and outcome < 0
+	_restart.visible = not campaign or not can_retry  # a lost ironman campaign starts anew
+	_retry.visible = campaign and outcome < 0 and can_retry

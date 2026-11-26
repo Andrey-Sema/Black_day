@@ -41,6 +41,12 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _restore(action)
 		"hire":
 			notice = state.hire(db, StringName(argument))
+		"repeat_hires":
+			notice = state.repeat_hires(db)
+			return state.can_manage()
+		"repair_all":
+			notice = CampaignFort.repair_all(state, db)
+			return state.can_manage()
 		"dismiss":
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
 		"build":
@@ -65,6 +71,9 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 
 
 func _restore(action: String) -> bool:
+	if state.has_trial(CampaignState.Trial.IRONMAN):
+		notice = "Challenge: no second chances, the campaign cannot be reloaded."
+		return false
 	var checkpoint := action == "load"
 	var restored := (
 		CampaignFile.load_checkpoint(db) if checkpoint else CampaignCodec.decode(retry, db)
@@ -86,6 +95,7 @@ func _advance(menu: CommanderMenu) -> bool:
 		if state.day == 1 and state.story_id.is_empty():
 			state.difficulty = menu.difficulty
 			state.oaths = menu.oaths
+			state.trials = menu.trials
 		retry = CampaignCodec.encode(state)
 		return CampaignBattle.begin(state, false)
 	if state.phase != PHASE.NIGHT:
@@ -93,6 +103,8 @@ func _advance(menu: CommanderMenu) -> bool:
 	if CampaignBattle.raid_due(state):
 		return CampaignBattle.begin(state, true)
 	state.advance()
+	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
+		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():
 		return true
 	var error := CampaignFile.save(state)
