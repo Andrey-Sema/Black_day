@@ -269,6 +269,7 @@ func checksum() -> int:
 		data.append(squad.fire_mode)
 		data.append(squad.formation)
 		data.append(hash(squad.speed_factor))
+		data.append(hash(squad.march_speed))
 		data.append(hash(squad.projectile_damage_factor))
 		data.append(hash(squad.facing))
 		data.append(squad.target_squad_id)

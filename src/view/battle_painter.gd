@@ -3,9 +3,15 @@ extends RefCounted
 ## Shared soldier, body and projectile rendering for both sandbox battlefields.
 
 
-static func markers(canvas: Node2D, world: SimWorld, selection: Selection, alpha: float) -> void:
+static func markers(
+	canvas: Node2D,
+	world: SimWorld,
+	selection: Selection,
+	alpha: float,
+	drawn: Dictionary[int, Vector2] = {}
+) -> void:
 	for unit in world.units:
-		var pos := BattleSpace.unit_position(unit, alpha)
+		var pos: Vector2 = drawn.get(unit.id, BattleSpace.unit_position(unit, alpha))
 		if selection.has(unit.squad_id):
 			canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.40))
 			canvas.draw_arc(Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, Color("f6d481"), 1.8)

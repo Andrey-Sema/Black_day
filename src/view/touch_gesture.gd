@@ -15,6 +15,11 @@ var zoom: float = 1.0
 var _multi: bool = false
 
 
+## True while a finger is on the screen.
+func active() -> bool:
+	return not points.is_empty()
+
+
 func feed(event: InputEvent) -> Kind:
 	if event is InputEventScreenTouch:
 		return _touch(event as InputEventScreenTouch)

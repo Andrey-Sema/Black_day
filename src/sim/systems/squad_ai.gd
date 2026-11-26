@@ -16,6 +16,8 @@ const RETARGET_PERIOD: int = 10
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
+	if squad.march_speed != 1.0 and (squad.anchor.x <= squad.march_x or _any_engaged(squad)):
+		squad.march_speed = 1.0
 	var previous_facing := squad.facing
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
@@ -186,7 +188,7 @@ static func _move_anchor(
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.has_tag(&"flyer"):
 		factor *= world.front.speed(squad.anchor, world.bounds.size.y)
-	var step_len := squad.def.speed * squad.speed_factor * factor / float(SimWorld.TICK_RATE)
+	var step_len := squad.def.speed * squad.pace() * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop)
 	var requested := world.clamp_to_field(squad.anchor + offset / distance * travel)
 	squad.anchor = requested if world.siege == null else world.siege.anchor_step(squad, requested)
@@ -207,8 +209,13 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		reach = HOLD_ENGAGE_RANGE
 	var best: SimSquad = null
 	var best_dist := reach * reach
+	var melee := not squad.def.is_ranged()
 	for other in world.squads:
 		if other.team == squad.team or not other.is_alive():
+			continue
+		# Soldiers on the ground cannot cross swords with soldiers on the wall walk (and the
+		# other way round): chasing them left squads standing at the wall foot.
+		if melee and (other.wall_section >= 0) != (squad.wall_section >= 0):
 			continue
 		var dist := squad.anchor.distance_squared_to(other.anchor)
 		if world.morale != null:

@@ -119,6 +119,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			var campaign: Variant = replay.setup.get("campaign")
 			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
 				CampaignBattle.install(world, campaign as Dictionary)
+			# Waves march in from the field edge: the clock covers that walk.
+			world.siege.assault_end += db.rules.director.approach_ticks
 	return world
 
 

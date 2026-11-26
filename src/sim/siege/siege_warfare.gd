@@ -37,6 +37,9 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 	if engine.state == SiegeMachine.State.APPROACH:
 		var point := wall.face(section, 1, engine.profile.reach)
 		var slow := 0.55 if engine.slow_until > world.tick else 1.0
+		if engine.pos.x <= engine.march_x:
+			engine.march_speed = 1.0
+		slow *= engine.march_speed
 		engine.pos = engine.pos.move_toward(
 			point, engine.profile.speed * slow / float(SimWorld.TICK_RATE)
 		)

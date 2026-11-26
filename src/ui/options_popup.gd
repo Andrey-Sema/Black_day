@@ -9,6 +9,7 @@ var _scale := OptionButton.new()
 var _difficulty := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
+var _frames := OptionButton.new()
 var _oaths: Array[CheckButton] = []
 var _awards := AcceptDialog.new()
 
@@ -16,7 +17,7 @@ var _awards := AcceptDialog.new()
 func build(state: GameOptions) -> void:
 	options = state
 	title = tr("Game options")
-	size = Vector2i(450, 400)
+	size = Vector2i(450, 440)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -31,6 +32,14 @@ func build(state: GameOptions) -> void:
 	_picker(
 		body, "Campaign challenge", _difficulty, ["Story", "Standard", "Hard"], state.challenge + 1
 	)
+	_picker(
+		body,
+		"Frame limit",
+		_frames,
+		["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
+		state.frame_limit
+	)
+	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
 	_toggle(body, _captions, "Sound captions", state.captions)
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
 	for i in 3:
@@ -61,6 +70,7 @@ func _save() -> void:
 	options.language = "ru" if _language.selected == 1 else "en"
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1
+	options.frame_limit = _frames.selected
 	options.captions = _captions.button_pressed
 	options.color_safe = _palette.button_pressed
 	options.oaths = 0

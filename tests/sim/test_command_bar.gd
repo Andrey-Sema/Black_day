@@ -1,0 +1,109 @@
+extends TestCase
+## The bottom command bar: tabs, the siege pages (section and engine pickers, one button per
+## tower and trap kind) and the campaign pages (one hire button per unit, sorted by price).
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func test_tabs_switch_pages_and_hidden_tabs_fall_back_to_orders() -> void:
+	var bar := CommandBar.new()
+	tree.root.add_child(bar)
+	var orders := Label.new()
+	var towers := Label.new()
+	bar.add_page(CommandBar.ORDERS, "Orders", "", orders)
+	bar.add_page(&"towers", "Towers", "", towers)
+	assert_eq(bar.current, CommandBar.ORDERS, "the first page opens first")
+	bar.show_page(&"towers")
+	assert_eq(bar.current, &"towers")
+	assert_true(towers.is_visible_in_tree() and not orders.is_visible_in_tree())
+	bar.set_available(&"towers", false)
+	assert_eq(bar.current, CommandBar.ORDERS, "a hidden page falls back to the orders")
+	assert_false(bar.has_tab(&"towers"))
+	bar.show_page(&"towers")
+	assert_eq(bar.current, CommandBar.ORDERS, "a hidden tab cannot be opened")
+	assert_eq(bar.page_ids().size(), 2)
+	bar.free()
+
+
+func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(2, 1, 0))
+	panel.bind_scenario(world.siege)
+	var orders: Array = []
+	panel.order_requested.connect(
+		func(operation: int, target: int, profile: StringName) -> void:
+			orders.append([operation, target, profile])
+	)
+	var empty: Array[SimSquad] = []
+	var free_section := -1
+	for section in world.siege.fortress.segments:
+		if not world.siege.towers.has(section.index) and section.hp > 0:
+			free_section = section.index
+	assert_true(free_section >= 0, "some section has no tower")
+	panel._choose_section(free_section)
+	panel.update_scenario(world, empty)
+	assert_eq(panel._tower_buttons.size(), world.siege.catalog.towers.size())
+	assert_eq(panel._trap_buttons.size(), world.siege.catalog.traps.size())
+	var cannon := panel._tower_buttons[&"cannon"]
+	assert_false(cannon.disabled, "a free section takes a tower")
+	assert_false(cannon.tooltip_text.is_empty())
+	cannon.pressed.emit()
+	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
+	var built := world.siege.towers.keys()[0] as int
+	panel._choose_section(built)
+	panel.update_scenario(world, empty)
+	assert_true(cannon.disabled, "the section already has a tower")
+	assert_true(panel._tower_reason.visible, "and the page says so")
+	assert_true(panel._section_buttons[built].button_pressed, "the picked section is marked")
+	for i in SimWorld.TICK_RATE * 3:
+		world.step()
+	panel.update_scenario(world, empty)
+	assert_false(panel._engine_buttons.is_empty(), "the wave's engines are listed")
+	assert_true(panel._engine_id in panel._engine_buttons, "one is chosen")
+	panel.free()
+
+
+func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
+	var panel := CampaignPanel.new()
+	tree.root.add_child(panel)
+	var state := CampaignState.start(db, 7, 1, 0)
+	panel.bind(db, state)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.update_state(state, world, "")
+	var requests: Array = []
+	panel.requested.connect(
+		func(action: String, argument: String) -> void: requests.append([action, argument])
+	)
+	assert_true(panel._hire_buttons.size() > 20)
+	var last_price := 0
+	for button in panel._hire_buttons:
+		var price := button.text.get_slice("· ", 1).to_int()
+		assert_true(price >= last_price, "sorted by price: %s" % button.text)
+		last_price = price
+		assert_false(button.disabled, "hiring is open in the morning")
+	panel._hire_buttons[0].pressed.emit()
+	assert_eq(requests.back()[0], "hire")
+	assert_true(db.units.has(StringName(str(requests.back()[1]))))
+	state.phase = CampaignState.Phase.ASSAULT
+	panel.update_state(state, world, "")
+	assert_true(panel._hire_buttons[0].disabled, "no hiring during the assault")
+	assert_true(panel._hire_buttons[0].tooltip_text.contains("\n"), "and the tooltip says why")
+	assert_false(panel._building_row.get_child_count() == 0, "buildings have their buttons")
+	panel.free()
+
+
+func test_frame_limit_option_round_trips_and_clamps() -> void:
+	var options := GameOptions.new()
+	assert_eq(GameOptions.FRAME_LIMITS[options.frame_limit], 0, "follows the monitor by default")
+	options.apply({"frame_limit": 2})
+	assert_eq(options.snapshot()["frame_limit"], 2)
+	options.apply({"frame_limit": 99})
+	assert_eq(options.frame_limit, GameOptions.FRAME_LIMITS.size() - 1)
+	options.apply({"frame_limit": "fast"})
+	assert_eq(options.frame_limit, 0)
+	options.apply_frame_limit()

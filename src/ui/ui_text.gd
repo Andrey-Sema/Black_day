@@ -12,6 +12,14 @@ static func unit(id: StringName) -> String:
 	return String(id).capitalize() if result == key else result
 
 
+## One line about a unit for hire buttons: tier, health, damage, reach, speed, squad size.
+static func unit_summary(def: UnitDef) -> String:
+	return (
+		t("Tier %d · %d HP · damage %d · reach %.0f · speed %.0f · %d soldiers")
+		% [def.tier, def.max_hp, def.damage, def.attack_range, def.speed, def.squad_size]
+	)
+
+
 static func mission(id: String, fallback: String) -> String:
 	var key := "mission." + id
 	var result := t(key)
@@ -59,3 +67,18 @@ static func notice(siege: SiegeBattle) -> String:
 	for value: Variant in args:
 		shown.append(t(value as String) if value is String else value)
 	return t(template) % shown if not shown.is_empty() else t(template)
+
+
+## Why a battle ended, for the result banner ([param outcome] as in BattleResult).
+static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
+	if world.commander != null and world.commander.endless:
+		return t("Waves held: %d") % maxi(0, world.commander.waves - 1)
+	if campaign:
+		return t("The enemy broke into the keep. Retry the day from its morning or open the map.")
+	if world.siege == null:
+		return t("The enemy army is broken.") if result > 0 else t("Your army is broken.")
+	if world.attacker_controlled:
+		return t("The keep is taken.") if result > 0 else t("The assault failed.")
+	if result > 0:
+		return t("The assault is repelled.")
+	return t("The enemy reached the keep.") if result < 0 else ""

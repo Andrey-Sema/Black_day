@@ -24,7 +24,7 @@ static func update(
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
 		unit.state = SimUnit.State.MOVING
-		_go_to_slot(world, unit, slot, squad.speed_factor)
+		_go_to_slot(world, unit, slot, squad.pace())
 		return
 	var in_contact := squad.mode == SimSquad.Mode.ENGAGE or squad.mode == SimSquad.Mode.BRACE
 	var urgent := (
@@ -60,10 +60,10 @@ static func _melee(
 			var from_slot := wanted - slot
 			if from_slot.length() > LEASH:
 				wanted = slot + from_slot.normalized() * LEASH
-			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.speed_factor)
+			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.speed_factor)
+	var arrived := _go_to_slot(world, unit, slot, squad.pace())
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING
 	else:
@@ -87,9 +87,9 @@ static func _shooter(
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
 				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
-			_go_to_slot(world, unit, slot, squad.speed_factor)
+			_go_to_slot(world, unit, slot, squad.pace())
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.speed_factor)
+	var arrived := _go_to_slot(world, unit, slot, squad.pace())
 	unit.state = SimUnit.State.IDLE if arrived else SimUnit.State.MOVING
 
 

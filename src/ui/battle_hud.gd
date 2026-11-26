@@ -18,6 +18,8 @@ var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
 var touch := TouchBar.new()
+var result := BattleResult.new()
+var bar := CommandBar.new()
 var _overlay: Control
 
 
@@ -39,17 +41,18 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(tutorial)
 	tutorial.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	tutorial.offset_left = 12
-	tutorial.offset_top = -249
-	tutorial.offset_bottom = -182
+	tutorial.offset_top = -330
+	tutorial.offset_bottom = -263
 	tutorial.visible = false
+	overlay.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 12
+	bar.offset_right = -300
+	bar.offset_top = -252
+	bar.offset_bottom = -12
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
-	overlay.add_child(panel)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_left = 12
-	panel.offset_right = -300
-	panel.offset_top = -174
-	panel.offset_bottom = -12
+	bar.add_page(CommandBar.ORDERS, "Squad orders", UiHints.TABS[&"orders"], panel)
 	minimap = Minimap.new()
 	minimap.centered.connect(map_centered.emit)
 	overlay.add_child(minimap)
@@ -61,12 +64,19 @@ func build(input_config: InputConfig) -> void:
 	siege_panel = SiegePanel.new()
 	overlay.add_child(siege_panel)
 	siege_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	siege_panel.offset_left = -514
+	siege_panel.offset_left = -470
 	siege_panel.offset_right = -12
 	siege_panel.offset_top = 52
 	siege_panel.visible = false
+	bar.add_page(&"walls", "Walls & gate", UiHints.TABS[&"walls"], siege_panel.walls_page)
+	bar.add_page(&"towers", "Towers", UiHints.TABS[&"towers"], siege_panel.towers_page)
+	bar.add_page(&"traps", "Traps", UiHints.TABS[&"traps"], siege_panel.traps_page)
+	bar.add_page(&"engines", "Enemy engines", UiHints.TABS[&"engines"], siege_panel.engines_page)
+	bar.add_page(&"army", "Army", UiHints.TABS[&"army"], campaign_panel.army_page)
+	bar.add_page(&"keep", "Keep", UiHints.TABS[&"keep"], campaign_panel.keep_page)
 	var settings := Button.new()
 	settings.text = "Key bindings"
+	settings.tooltip_text = "See and change the keyboard and mouse controls."
 	settings.focus_mode = Control.FOCUS_NONE
 	settings.pressed.connect(action_requested.emit.bind(&"open_bindings"))
 	overlay.add_child(settings)
@@ -83,7 +93,7 @@ func build(input_config: InputConfig) -> void:
 	add_child(options_popup)
 	options_popup.build(options)
 	options_popup.changed.connect(_scale_overlay)
-	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 400)))
+	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 440)))
 	get_viewport().size_changed.connect(_scale_overlay)
 	_scale_overlay()
 	var actions := HBoxContainer.new()
@@ -95,20 +105,23 @@ func build(input_config: InputConfig) -> void:
 	actions.offset_bottom = 44
 	var map_button := Button.new()
 	map_button.text = "World map"
+	map_button.tooltip_text = "Story campaign: profiles, routes between battles and upgrades."
 	map_button.pressed.connect(story.requested.emit.bind("open", ""))
 	actions.add_child(map_button)
 	var prefs := Button.new()
 	prefs.text = "Options"
-	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 400)))
+	prefs.tooltip_text = "Language, interface size, sound, captions and colors."
+	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 440)))
 	actions.add_child(prefs)
 	var report := Button.new()
 	report.text = "Report bug"
+	report.tooltip_text = "Save a bug report with a replay of this battle (also F9)."
 	report.pressed.connect(action_requested.emit.bind(&"bug_report"))
 	actions.add_child(report)
 	overlay.add_child(captions)
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	captions.offset_top = -293
-	captions.offset_bottom = -249
+	captions.offset_top = -374
+	captions.offset_bottom = -330
 	captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	captions.add_theme_font_size_override("font_size", 21)
 	captions.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -117,12 +130,24 @@ func build(input_config: InputConfig) -> void:
 	touch.action.connect(action_requested.emit)
 	touch.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	touch.offset_left = -505
-	touch.offset_top = -231
-	touch.offset_bottom = -184
+	touch.offset_top = -312
+	touch.offset_bottom = -265
 	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	overlay.add_child(result)
+	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	result.grow_vertical = Control.GROW_DIRECTION_BOTH
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false
+
+
+## Shows the siege and campaign tabs only where they apply.
+func update_tabs(siege: bool, campaign: bool) -> void:
+	for id: StringName in [&"walls", &"towers", &"traps", &"engines"]:
+		bar.set_available(id, siege)
+	for id: StringName in [&"army", &"keep"]:
+		bar.set_available(id, campaign)
 
 
 func _scale_overlay() -> void:

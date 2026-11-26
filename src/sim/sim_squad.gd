@@ -50,6 +50,10 @@ var wall_section: int = -1
 var wall_since: int = 0
 var climb_machine: int = -1
 var climb_at: int = 0
+## Forced march: an attacker coming in from the field edge moves [member march_speed] times
+## faster until its anchor reaches [member march_x], its place in the wave.
+var march_x: float = 0.0
+var march_speed: float = 1.0
 var retarget_phase: int = 0
 
 # Formation cache, rebuilt by refresh_formation() whenever facing or membership changes.
@@ -67,6 +71,11 @@ func _init(p_id: int, p_team: int, p_def: UnitDef, p_anchor: Vector2, p_facing: 
 	anchor = p_anchor
 	prev_anchor = p_anchor
 	facing = p_facing.normalized()
+
+
+## Speed multiplier for this tick: formation pace, times the forced march while it lasts.
+func pace() -> float:
+	return speed_factor * march_speed
 
 
 func is_alive() -> bool:

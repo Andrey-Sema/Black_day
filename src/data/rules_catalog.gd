@@ -118,6 +118,10 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.extra_squad_spacing": Vector2(10, 200),
 	"director.extra_ladders": Vector2(0, 10),
 	"director.challenge_extra_ladders": Vector2(0, 10),
+	"director.approach_distance": Vector2(0, 3000),
+	"director.march_speed": Vector2(1, 5),
+	"director.approach_seconds": Vector2(0, 120),
+	"director.wait_distance": Vector2(0, 1500),
 	"economy.days": Vector2(1, 3),
 	"economy.gold_limit": Vector2(1, 100000),
 	"economy.start_gold": Vector2(0, 100000),
@@ -345,6 +349,16 @@ class Director:
 	## so one burnt ram does not stop a whole assault (same per-difficulty/per-challenge split).
 	var extra_ladders: Array[int] = []
 	var challenge_extra_ladders: Array[int] = []
+	## Waves form up this far beyond their battle positions (off screen, towards the field
+	## edge) and force-march in at [member march_speed] times their pace, so attackers walk
+	## onto the field instead of appearing under the wall. The assault deadline grows by
+	## [member approach_ticks], about the time infantry needs to cover that distance.
+	var approach_distance: float
+	var march_speed: float
+	var approach_ticks: int
+	## Attackers with no way onto the wall (no ladder, breach or open gate) wait this far
+	## from it, out of bow range, until one opens.
+	var wait_distance: float
 
 	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
 	func by_challenge(values: Array[int], challenge: int) -> int:

@@ -1750,3 +1750,447 @@ msgstr "Бесконечная осада · Волна %d · Рекорд %d"
 
 msgid "Choose a hero and an item."
 msgstr "Выберите героя и предмет."
+
+msgid "See and change the keyboard and mouse controls."
+msgstr "Посмотреть и изменить управление с клавиатуры и мыши."
+
+msgid "Story campaign: profiles, routes between battles and upgrades."
+msgstr "Сюжетная кампания: профили, маршруты между боями и улучшения."
+
+msgid "Language, interface size, sound, captions and colors."
+msgstr "Язык, размер интерфейса, звук, субтитры и цвета."
+
+msgid "Save a bug report with a replay of this battle (also F9)."
+msgstr "Сохранить отчёт об ошибке с повтором этого боя (также F9)."
+
+msgid "Hire the chosen squad for gold."
+msgstr "Нанять выбранный отряд за золото."
+
+msgid "Send the chosen squad home (frees a squad slot)."
+msgstr "Распустить выбранный отряд (освобождает место в войске)."
+
+msgid "Build the chosen building in the keep: more squads, income or supplies."
+msgstr "Построить выбранное здание в крепости: больше отрядов, дохода или припасов."
+
+msgid "Buy the chosen gear for the hero chosen in the squad list above."
+msgstr "Купить выбранное снаряжение герою, выбранному в списке отрядов выше."
+
+msgid "Gunpowder for arquebusiers, musketeers and cannon towers."
+msgstr "Порох для аркебузиров, мушкетёров и пушечных башен."
+
+msgid "Mana for battle mages."
+msgstr "Мана для боевых магов."
+
+msgid "Finish preparations and move on to the next part of the day."
+msgstr "Закончить подготовку и перейти к следующей части дня."
+
+msgid "Release the prisoners taken in battle for gold."
+msgstr "Отпустить взятых в бою пленных за выкуп."
+
+msgid "Return to this day's morning preparations and try again."
+msgstr "Вернуться к утренней подготовке этого дня и попробовать снова."
+
+msgid "Load the last saved day."
+msgstr "Загрузить последний сохранённый день."
+
+msgid "Difficulty of the next battle (press Restart to apply): Recruit attacks the gate, Veteran adapts to your army, Oathbound adds a second front."
+msgstr "Сложность следующего боя (применяется при перезапуске): Новобранец бьёт в ворота, Ветеран подстраивается под ваше войско, Клятвенный добавляет второй фронт."
+
+msgid "Oath: every wave also climbs a second wall section."
+msgstr "Клятва: каждая волна лезет ещё и на второй участок стены."
+
+msgid "Oath: the enemy raids during the night."
+msgstr "Клятва: враг совершает ночные набеги."
+
+msgid "Oath: undead wights replace the enemy reserve."
+msgstr "Клятва: резерв врага заменяют умертвия."
+
+msgid "The next battle is a single night raid against the walls."
+msgstr "Следующий бой — один ночной набег на стены."
+
+msgid "Applies when starting a new battle"
+msgstr "Действует со следующего боя"
+
+msgid "Wall"
+msgstr "Стена"
+
+msgid "Tower"
+msgstr "Башня"
+
+msgid "Trap"
+msgstr "Ловушка"
+
+msgid "Enemy"
+msgstr "Враг"
+
+msgid "The wall section that Wall walk, Repair, towers and traps act on."
+msgstr "Участок стены, к которому относятся «На стену», «Ремонт», башни и ловушки."
+
+msgid "Tower to build on the chosen wall section."
+msgstr "Башня для постройки на выбранном участке стены."
+
+msgid "Trap to place in front of the chosen wall section."
+msgstr "Ловушка перед выбранным участком стены."
+
+msgid "Enemy siege engine for Attack, Push, Burn and Countermine."
+msgstr "Осадная машина врага для «Атаковать», «Сбросить», «Поджечь» и «Контрподкоп»."
+
+msgid "Waves held: %d"
+msgstr "Отбито волн: %d"
+
+msgid "The enemy broke into the keep. Retry the day from its morning or open the map."
+msgstr "Враг ворвался в крепость. Переиграйте день с утра или откройте карту."
+
+msgid "The enemy army is broken."
+msgstr "Вражеское войско разбито."
+
+msgid "Your army is broken."
+msgstr "Ваше войско разбито."
+
+msgid "The keep is taken."
+msgstr "Крепость взята."
+
+msgid "The assault failed."
+msgstr "Штурм провалился."
+
+msgid "The assault is repelled."
+msgstr "Штурм отбит."
+
+msgid "The enemy reached the keep."
+msgstr "Враг дошёл до цитадели."
+
+msgid "Line: a wide front, more soldiers reach the enemy at once."
+msgstr "Линия: широкий фронт, больше бойцов достают врага одновременно."
+
+msgid "Column: a narrow, deep file for roads, gates and wall walks."
+msgstr "Колонна: узкий глубокий строй для дорог, ворот и стен."
+
+msgid "Wedge: a cavalry charge formation that drives into enemy lines."
+msgstr "Клин: строй конницы для удара в линию врага."
+
+msgid "Square: a block that faces every side."
+msgstr "Каре: строй, обращённый во все стороны."
+
+msgid "Tight ranks: soldiers close up to the usual spacing."
+msgstr "Сомкнутый строй: обычные интервалы между бойцами."
+
+msgid "Loose ranks: soldiers spread out, so a blast or volley catches fewer."
+msgstr "Рассыпной строй: бойцы расходятся, взрыв или залп задевает меньше людей."
+
+msgid "Turtle: shields up; about half the missile damage, a third slower."
+msgstr "Черепаха: щиты подняты; примерно вдвое меньше урона от стрел и пуль, на треть медленнее."
+
+msgid "Aggressive: chase and attack any enemy in sight."
+msgstr "Агрессивно: преследовать и атаковать любого врага в поле зрения."
+
+msgid "Defensive: fight enemies that come close, then hold position."
+msgstr "Оборона: бить подошедших врагов и держать позицию."
+
+msgid "Hold ground: never leave the position, even when attacked."
+msgstr "Стоять насмерть: не покидать позицию, даже под атакой."
+
+msgid "Fire at will: every shooter fires as soon as it is ready."
+msgstr "Огонь по готовности: каждый стрелок стреляет, как только готов."
+
+msgid "Volley: shooters wait for each other and fire together."
+msgstr "Залп: стрелки ждут друг друга и стреляют разом."
+
+msgid "Hold fire: do not shoot (for an ambush or to save powder)."
+msgstr "Не стрелять: для засады или чтобы сберечь порох."
+
+msgid "Attack move: walk to a point and fight everything on the way."
+msgstr "Атака с марша: идти к точке и бить всех по пути."
+
+msgid "Retreat: fall back to the rally point."
+msgstr "Отступить к точке сбора."
+
+msgid "Rally point: where Retreat leads and where a Sortie forms up."
+msgstr "Точка сбора: сюда ведёт отступление и здесь строится вылазка."
+
+msgid "Sortie: form up at the rally point, then strike the point you click."
+msgstr "Вылазка: построиться у точки сбора и ударить в указанную точку."
+
+msgid "Open or close the gate. Open gates let your troops out, and the enemy in."
+msgstr "Открыть или закрыть ворота. Открытые ворота выпускают ваши войска и впускают врага."
+
+msgid "Drop or raise the iron grate behind the gate."
+msgstr "Опустить или поднять железную решётку за воротами."
+
+msgid "Repair walls and towers during the night after the assault."
+msgstr "Чинить стены и башни ночью после штурма."
+
+msgid "Send the selected infantry up onto the chosen wall section."
+msgstr "Отправить выбранную пехоту на выбранный участок стены."
+
+msgid "Selected sappers repair the chosen wall section."
+msgstr "Выбранные сапёры чинят выбранный участок стены."
+
+msgid "Build the chosen tower on the chosen wall section."
+msgstr "Построить выбранную башню на выбранном участке стены."
+
+msgid "Upgrade the section's tower: more damage."
+msgstr "Улучшить башню участка: больше урона."
+
+msgid "Upgrade the section's tower: longer reach."
+msgstr "Улучшить башню участка: больше дальность."
+
+msgid "Place the chosen trap in front of the chosen section."
+msgstr "Поставить выбранную ловушку перед выбранным участком."
+
+msgid "Selected squad sets the tar in front of the section on fire."
+msgstr "Выбранный отряд поджигает смолу перед участком."
+
+msgid "Selected squads attack the chosen enemy engine."
+msgstr "Выбранные отряды атакуют выбранную машину врага."
+
+msgid "Selected infantry push the chosen ladder or siege tower off the wall."
+msgstr "Выбранная пехота сбрасывает выбранную лестницу или осадную башню."
+
+msgid "Selected squad sets the chosen wooden engine on fire."
+msgstr "Выбранный отряд поджигает выбранную деревянную машину."
+
+msgid "Selected sappers dig against the chosen enemy mine."
+msgstr "Выбранные сапёры ведут контрподкоп против выбранного подкопа."
+
+msgid "Select one of your squads first: left click, or drag a box around them."
+msgstr "Сначала выберите свой отряд: щелчок левой кнопкой или рамка вокруг бойцов."
+
+msgid "Only cavalry can form a wedge."
+msgstr "Клином строится только конница."
+
+msgid "Only shield-bearers (pavises, rondashiers) can form a turtle."
+msgstr "«Черепаху» строят только щитоносцы (павезы, рондашёры)."
+
+msgid "Only shooters have fire orders."
+msgstr "Приказы огня есть только у стрелков."
+
+msgid "Select infantry first (cavalry cannot climb)."
+msgstr "Сначала выберите пехоту (конница не лезет на стены)."
+
+msgid "Select sappers first."
+msgstr "Сначала выберите сапёров."
+
+msgid "Choose an active enemy engine in the list on the left."
+msgstr "Выберите действующую машину врага в списке слева."
+
+msgid "This wall section is destroyed."
+msgstr "Этот участок стены разрушен."
+
+msgid "The enemy holds this section."
+msgstr "Этот участок захвачен врагом."
+
+msgid "This section already has a tower: choose another wall section above."
+msgstr "На этом участке уже есть башня: выберите другой участок стены выше."
+
+msgid "Build a tower on this section first (or the tower is at its last level)."
+msgstr "Сначала постройте здесь башню (или башня уже на последнем уровне)."
+
+msgid "A trap is already set here."
+msgstr "Здесь уже стоит ловушка."
+
+msgid "There is no tar trap in front of this section."
+msgstr "Перед этим участком нет смоляной ловушки."
+
+msgid "The section and its tower are undamaged."
+msgstr "Участок и его башня целы."
+
+msgid "Towers and traps are built in the morning, before the assault."
+msgstr "Башни и ловушки строятся утром, до штурма."
+
+msgid "Available while the assault is on."
+msgstr "Доступно во время штурма."
+
+msgid "Unavailable: %s"
+msgstr "Недоступно: %s"
+
+msgid "Play again"
+msgstr "Сыграть снова"
+
+msgid "Keep watching"
+msgstr "Смотреть дальше"
+
+msgid "Hide this panel; the battle field stays as it ended."
+msgstr "Скрыть панель; поле боя останется как есть."
+
+msgid "Start this battle again from the beginning."
+msgstr "Начать этот бой заново."
+
+msgid "Open the campaign map."
+msgstr "Открыть карту кампании."
+
+msgid "Draw"
+msgstr "Ничья"
+
+msgid "Shoots arrows quickly at attackers and engines in reach."
+msgstr "Быстро стреляет из луков по врагам и машинам в зоне досягаемости."
+
+msgid "Heavy bolts at attackers and siege engines."
+msgstr "Тяжёлые болты по врагам и осадным машинам."
+
+msgid "Cannon: bouncing cannonballs. Uses gunpowder in the campaign."
+msgstr "Пушка: ядра рикошетят по земле. В кампании тратит порох."
+
+msgid "Lobs shots that hit everyone around the impact."
+msgstr "Навесные выстрелы задевают всех вокруг места падения."
+
+msgid "Pours burning tar that slows and burns attackers below."
+msgstr "Льёт горящую смолу: замедляет и жжёт врагов внизу."
+
+msgid "Watchtower: spots and marks enemy engines from far away."
+msgstr "Дозорная башня: издалека замечает и помечает машины врага."
+
+msgid "Magic bolts at attackers in reach."
+msgstr "Магические снаряды по врагам в зоне досягаемости."
+
+msgid "Frost shots that slow the attackers they hit."
+msgstr "Ледяные снаряды замедляют поражённых врагов."
+
+msgid "Fire shots that set the impact area ablaze."
+msgstr "Огненные снаряды поджигают место попадания."
+
+msgid "Heals your wounded soldiers nearby."
+msgstr "Лечит ваших раненых бойцов рядом."
+
+msgid "Slowly repairs damaged wall sections nearby."
+msgstr "Понемногу чинит повреждённые участки стены рядом."
+
+msgid "Stakes: wound and slow attackers; double damage to cavalry."
+msgstr "Колья: ранят и замедляют врагов; конница получает двойной урон."
+
+msgid "Caltrops: wound and slow attackers on foot."
+msgstr "Чеснок: ранит и замедляет пеших врагов."
+
+msgid "Tar pit: slows attackers; light it to burn them."
+msgstr "Смоляная яма: замедляет врагов; подожгите, чтобы сжечь их."
+
+msgid "Mine: one big blast when the enemy steps on it. Uses gunpowder."
+msgstr "Мина: один мощный взрыв под ногами врага. Тратит порох."
+
+msgid "Moat: slows attackers and engines. Freezes over in winter."
+msgstr "Ров: замедляет врагов и машины. Зимой замерзает."
+
+msgid "Ward: shields your soldiers nearby from enemy magic."
+msgstr "Оберег: защищает ваших бойцов рядом от вражеской магии."
+
+msgid "Market: more gold every day."
+msgstr "Рынок: больше золота каждый день."
+
+msgid "Smithy: better armour for all your soldiers."
+msgstr "Кузница: лучшая броня для всех ваших бойцов."
+
+msgid "Warehouse: stores more gunpowder and adds some every day."
+msgstr "Склад: хранит больше пороха и каждый день добавляет немного."
+
+msgid "Mages' guild: more mana, mana every day, and mages hire without the fee."
+msgstr "Гильдия магов: больше маны, мана каждый день, маги нанимаются без надбавки."
+
+msgid "Infirmary: the wounded return a day sooner."
+msgstr "Лазарет: раненые возвращаются на день раньше."
+
+msgid "Barracks: room for more squads."
+msgstr "Казармы: место для дополнительных отрядов."
+
+msgid "Orders for the selected squads: formation, stance, fire and movement."
+msgstr "Приказы выбранным отрядам: строй, поведение, огонь и движение."
+
+msgid "Gate, grate, wall walk and repairs."
+msgstr "Ворота, решётка, подъём на стену и ремонт."
+
+msgid "Build and upgrade towers on the wall."
+msgstr "Постройка и улучшение башен на стене."
+
+msgid "Set traps in front of the wall."
+msgstr "Ловушки перед стеной."
+
+msgid "Enemy siege engines on the field and how to deal with them."
+msgstr "Осадные машины врага на поле и что с ними делать."
+
+msgid "Hire squads, dismiss them and equip heroes."
+msgstr "Найм и роспуск отрядов, снаряжение героев."
+
+msgid "Buildings of the keep, supplies and your banner."
+msgstr "Здания крепости, припасы и ваше знамя."
+
+msgid "Squads are hired in the morning, before the assault."
+msgstr "Отряды нанимаются утром, до штурма."
+
+msgid "Available between battles: in the morning or at night."
+msgstr "Доступно между боями: утром или ночью."
+
+msgid "Enemy engines on the field: choose one, then an action."
+msgstr "Машины врага на поле: выберите одну, затем действие."
+
+msgid "%s, level %d"
+msgstr "%s, уровень %d"
+
+msgid "no tower"
+msgstr "без башни"
+
+msgid "no trap"
+msgstr "без ловушки"
+
+msgid "No enemy engines on the field."
+msgstr "Машин врага на поле нет."
+
+msgid "Wall section:"
+msgstr "Участок стены:"
+
+msgid "Your squads:"
+msgstr "Ваши отряды:"
+
+msgid "Hero gear:"
+msgstr "Снаряжение героя:"
+
+msgid "Buy the chosen gear for the hero chosen in your squads."
+msgstr "Купить выбранное снаряжение герою, выбранному среди ваших отрядов."
+
+msgid "Hire a squad (cheapest first):"
+msgstr "Нанять отряд (сначала дешёвые):"
+
+msgid "Build in the keep:"
+msgstr "Построить в крепости:"
+
+msgid "Supplies:"
+msgstr "Припасы:"
+
+msgid "Banner:"
+msgstr "Знамя:"
+
+msgid "The colours of your army."
+msgstr "Цвета вашего войска."
+
+msgid "Squad orders"
+msgstr "Приказы"
+
+msgid "Walls & gate"
+msgstr "Стены и ворота"
+
+msgid "Towers"
+msgstr "Башни"
+
+msgid "Traps"
+msgstr "Ловушки"
+
+msgid "Enemy engines"
+msgstr "Машины врага"
+
+msgid "Army"
+msgstr "Войско"
+
+msgid "Keep"
+msgstr "Крепость"
+
+msgid "Tier %d · %d HP · damage %d · reach %.0f · speed %.0f · %d soldiers"
+msgstr "Ранг %d · %d HP · урон %d · дальность %.0f · скорость %.0f · бойцов %d"
+
+msgid "Frame limit"
+msgstr "Ограничение кадров"
+
+msgid "Monitor (V-Sync)"
+msgstr "Как у монитора (V-Sync)"
+
+msgid "Unlimited"
+msgstr "Без ограничения"
+
+msgid "Fewer frames per second keep the computer cooler and quieter."
+msgstr "Меньше кадров в секунду — компьютер тише и холоднее."

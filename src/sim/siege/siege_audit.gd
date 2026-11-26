@@ -36,7 +36,8 @@ static func checksum(world: SimWorld) -> int:
 				machine.heat_until,
 				machine.shots,
 				machine.slow_until,
-				machine.marked_until
+				machine.marked_until,
+				machine.march_speed
 			]
 		)
 	for tower: SiegeTower in siege.towers.values():
