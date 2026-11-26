@@ -7,6 +7,7 @@ const PHASE := CampaignState.Phase
 
 var _header := Label.new()
 var _stocks := Label.new()
+var _preview := Label.new()
 var _notice := Label.new()
 var _roster := OptionButton.new()
 var _buildings := OptionButton.new()
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_header.add_theme_font_size_override("font_size", 20)
 	body.add_child(_header)
 	body.add_child(_stocks)
+	body.add_child(_preview)
 	body.add_child(_management)
 	_management.add_child(_morning)
 	_morning.add_child(_units)
@@ -89,6 +91,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		"%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads"
 		% [state.gold, powder, mana, state.roster.size(), state.squad_cap()]
 	)
+	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
+	if world.commander != null:
+		_preview.text = world.commander.preview()
 	_notice.text = notice if not notice.is_empty() else state.summary
 	_management.visible = state.can_manage()
 	_morning.visible = state.phase == PHASE.MORNING

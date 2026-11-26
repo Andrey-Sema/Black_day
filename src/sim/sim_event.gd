@@ -12,6 +12,7 @@ enum Type {
 	CHARGE,  ## cavalry charge connected
 	BRACED,  ## charge broken on set pikes, attacker took counter damage
 	DIED,
+	IMPACT,
 }
 
 var type: Type
@@ -22,6 +23,9 @@ var from: Vector2 = Vector2.ZERO
 var to: Vector2 = Vector2.ZERO
 var amount: int = 0
 var ranged: bool = false
+var source_z: float = 0.0
+var target_z: float = 0.0
+var projectile_kind: UnitDef.Projectile
 
 
 static func between(p_type: Type, source: SimUnit, target: SimUnit, p_amount: int = 0) -> SimEvent:
@@ -29,6 +33,9 @@ static func between(p_type: Type, source: SimUnit, target: SimUnit, p_amount: in
 	event.type = p_type
 	event.amount = p_amount
 	event.source_id = source.id
+	event.source_z = source.z
+	event.target_z = target.z
+	event.projectile_kind = source.def.projectile
 	event.source_team = source.team
 	event.from = source.pos
 	event.target_id = target.id
@@ -49,5 +56,6 @@ static func from_projectile(
 	event.to = projectile.target
 	if target != null:
 		event.target_id = target.id
+		event.target_z = target.z
 		event.to = target.pos
 	return event

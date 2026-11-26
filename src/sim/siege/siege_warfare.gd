@@ -220,6 +220,11 @@ static func _resolve_shots(world: SimWorld, siege: SiegeBattle) -> void:
 
 
 static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> void:
+	if shot.lob or shot.bounces:
+		var event := SimEvent.new()
+		event.type = SimEvent.Type.IMPACT
+		event.to = shot.point
+		world.events.append(event)
 	match shot.kind:
 		SiegeShot.Target.WALL, SiegeShot.Target.TOWER:
 			_hit_structure(world, siege, shot)

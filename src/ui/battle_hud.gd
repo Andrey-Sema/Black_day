@@ -9,6 +9,7 @@ var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
 var siege_panel: SiegePanel
+var tutorial := SiegeTutorial.new()
 var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
@@ -27,6 +28,12 @@ func build(input_config: InputConfig) -> void:
 	commander_menu.position = Vector2(16, 96)
 	overlay.add_child(campaign_panel)
 	campaign_panel.position = Vector2(16, 136)
+	overlay.add_child(tutorial)
+	tutorial.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	tutorial.offset_left = 12
+	tutorial.offset_top = -249
+	tutorial.offset_bottom = -182
+	tutorial.visible = false
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
 	overlay.add_child(panel)
