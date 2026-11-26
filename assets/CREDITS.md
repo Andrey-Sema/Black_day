@@ -166,3 +166,22 @@
 | `assets/art/units/army/unit_risen_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_refugees_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_refugees_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/stonewatch/grass.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/stonewatch/limestone.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/stonewatch/track.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/terrain/stonewatch/water.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_gate_0.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_gate_1.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_gate_2.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_gate_3.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_gate_4.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_tower_0.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_tower_1.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_tower_2.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_tower_3.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_wall_endcap_right.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_wall_segment_0.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_wall_segment_1.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_wall_segment_2.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/bld_wall_segment_3.png` | материальный слой поверх оригинального спрайта Black Day, `tools/art/build_stonewatch.py` | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/stonewatch/keep.png` | оригинальная графика ImageGen по промпту Black Day, подготовка Codex | ассет проекта | 2026-11-26 |

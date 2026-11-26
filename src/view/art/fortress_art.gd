@@ -2,24 +2,25 @@ class_name FortressArt
 extends RefCounted
 
 const PATH: String = "res://assets/art/fortress/"
+const STONEWATCH: String = PATH + "stonewatch/"
 const WALL: Array[Texture2D] = [
-	preload(PATH + "bld_wall_segment_0.png"),
-	preload(PATH + "bld_wall_segment_1.png"),
-	preload(PATH + "bld_wall_segment_2.png"),
-	preload(PATH + "bld_wall_segment_3.png"),
+	preload(STONEWATCH + "bld_wall_segment_0.png"),
+	preload(STONEWATCH + "bld_wall_segment_1.png"),
+	preload(STONEWATCH + "bld_wall_segment_2.png"),
+	preload(STONEWATCH + "bld_wall_segment_3.png"),
 ]
 const GATE: Array[Texture2D] = [
-	preload(PATH + "bld_gate_0.png"),
-	preload(PATH + "bld_gate_1.png"),
-	preload(PATH + "bld_gate_2.png"),
-	preload(PATH + "bld_gate_3.png"),
-	preload(PATH + "bld_gate_4.png"),
+	preload(STONEWATCH + "bld_gate_0.png"),
+	preload(STONEWATCH + "bld_gate_1.png"),
+	preload(STONEWATCH + "bld_gate_2.png"),
+	preload(STONEWATCH + "bld_gate_3.png"),
+	preload(STONEWATCH + "bld_gate_4.png"),
 ]
 const TOWER: Array[Texture2D] = [
-	preload(PATH + "bld_tower_0.png"),
-	preload(PATH + "bld_tower_1.png"),
-	preload(PATH + "bld_tower_2.png"),
-	preload(PATH + "bld_tower_3.png"),
+	preload(STONEWATCH + "bld_tower_0.png"),
+	preload(STONEWATCH + "bld_tower_1.png"),
+	preload(STONEWATCH + "bld_tower_2.png"),
+	preload(STONEWATCH + "bld_tower_3.png"),
 ]
 const RAM: Array[Texture2D] = [
 	preload(PATH + "siege_ram_0.png"),
@@ -33,7 +34,7 @@ const LADDER := preload(PATH + "prop_siege_ladder.png")
 const WHEEL := preload(PATH + "siege_ram_wheel.png")
 const CREW := preload(PATH + "siege_ram_crew.png")
 const LOG_BEAM := preload(PATH + "siege_ram_log.png")
-const END_CAP := preload(PATH + "bld_wall_endcap_right.png")
+const END_CAP := preload(STONEWATCH + "bld_wall_endcap_right.png")
 
 
 static func wall(
