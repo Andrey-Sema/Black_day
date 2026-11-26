@@ -2020,3 +2020,177 @@ msgstr "Открыть карту кампании."
 
 msgid "Draw"
 msgstr "Ничья"
+
+msgid "Shoots arrows quickly at attackers and engines in reach."
+msgstr "Быстро стреляет из луков по врагам и машинам в зоне досягаемости."
+
+msgid "Heavy bolts at attackers and siege engines."
+msgstr "Тяжёлые болты по врагам и осадным машинам."
+
+msgid "Cannon: bouncing cannonballs. Uses gunpowder in the campaign."
+msgstr "Пушка: ядра рикошетят по земле. В кампании тратит порох."
+
+msgid "Lobs shots that hit everyone around the impact."
+msgstr "Навесные выстрелы задевают всех вокруг места падения."
+
+msgid "Pours burning tar that slows and burns attackers below."
+msgstr "Льёт горящую смолу: замедляет и жжёт врагов внизу."
+
+msgid "Watchtower: spots and marks enemy engines from far away."
+msgstr "Дозорная башня: издалека замечает и помечает машины врага."
+
+msgid "Magic bolts at attackers in reach."
+msgstr "Магические снаряды по врагам в зоне досягаемости."
+
+msgid "Frost shots that slow the attackers they hit."
+msgstr "Ледяные снаряды замедляют поражённых врагов."
+
+msgid "Fire shots that set the impact area ablaze."
+msgstr "Огненные снаряды поджигают место попадания."
+
+msgid "Heals your wounded soldiers nearby."
+msgstr "Лечит ваших раненых бойцов рядом."
+
+msgid "Slowly repairs damaged wall sections nearby."
+msgstr "Понемногу чинит повреждённые участки стены рядом."
+
+msgid "Stakes: wound and slow attackers; double damage to cavalry."
+msgstr "Колья: ранят и замедляют врагов; конница получает двойной урон."
+
+msgid "Caltrops: wound and slow attackers on foot."
+msgstr "Чеснок: ранит и замедляет пеших врагов."
+
+msgid "Tar pit: slows attackers; light it to burn them."
+msgstr "Смоляная яма: замедляет врагов; подожгите, чтобы сжечь их."
+
+msgid "Mine: one big blast when the enemy steps on it. Uses gunpowder."
+msgstr "Мина: один мощный взрыв под ногами врага. Тратит порох."
+
+msgid "Moat: slows attackers and engines. Freezes over in winter."
+msgstr "Ров: замедляет врагов и машины. Зимой замерзает."
+
+msgid "Ward: shields your soldiers nearby from enemy magic."
+msgstr "Оберег: защищает ваших бойцов рядом от вражеской магии."
+
+msgid "Market: more gold every day."
+msgstr "Рынок: больше золота каждый день."
+
+msgid "Smithy: better armour for all your soldiers."
+msgstr "Кузница: лучшая броня для всех ваших бойцов."
+
+msgid "Warehouse: stores more gunpowder and adds some every day."
+msgstr "Склад: хранит больше пороха и каждый день добавляет немного."
+
+msgid "Mages' guild: more mana, mana every day, and mages hire without the fee."
+msgstr "Гильдия магов: больше маны, мана каждый день, маги нанимаются без надбавки."
+
+msgid "Infirmary: the wounded return a day sooner."
+msgstr "Лазарет: раненые возвращаются на день раньше."
+
+msgid "Barracks: room for more squads."
+msgstr "Казармы: место для дополнительных отрядов."
+
+msgid "Orders for the selected squads: formation, stance, fire and movement."
+msgstr "Приказы выбранным отрядам: строй, поведение, огонь и движение."
+
+msgid "Gate, grate, wall walk and repairs."
+msgstr "Ворота, решётка, подъём на стену и ремонт."
+
+msgid "Build and upgrade towers on the wall."
+msgstr "Постройка и улучшение башен на стене."
+
+msgid "Set traps in front of the wall."
+msgstr "Ловушки перед стеной."
+
+msgid "Enemy siege engines on the field and how to deal with them."
+msgstr "Осадные машины врага на поле и что с ними делать."
+
+msgid "Hire squads, dismiss them and equip heroes."
+msgstr "Найм и роспуск отрядов, снаряжение героев."
+
+msgid "Buildings of the keep, supplies and your banner."
+msgstr "Здания крепости, припасы и ваше знамя."
+
+msgid "Squads are hired in the morning, before the assault."
+msgstr "Отряды нанимаются утром, до штурма."
+
+msgid "Available between battles: in the morning or at night."
+msgstr "Доступно между боями: утром или ночью."
+
+msgid "Enemy engines on the field: choose one, then an action."
+msgstr "Машины врага на поле: выберите одну, затем действие."
+
+msgid "%s, level %d"
+msgstr "%s, уровень %d"
+
+msgid "no tower"
+msgstr "без башни"
+
+msgid "no trap"
+msgstr "без ловушки"
+
+msgid "No enemy engines on the field."
+msgstr "Машин врага на поле нет."
+
+msgid "Wall section:"
+msgstr "Участок стены:"
+
+msgid "Your squads:"
+msgstr "Ваши отряды:"
+
+msgid "Hero gear:"
+msgstr "Снаряжение героя:"
+
+msgid "Buy the chosen gear for the hero chosen in your squads."
+msgstr "Купить выбранное снаряжение герою, выбранному среди ваших отрядов."
+
+msgid "Hire a squad (cheapest first):"
+msgstr "Нанять отряд (сначала дешёвые):"
+
+msgid "Build in the keep:"
+msgstr "Построить в крепости:"
+
+msgid "Supplies:"
+msgstr "Припасы:"
+
+msgid "Banner:"
+msgstr "Знамя:"
+
+msgid "The colours of your army."
+msgstr "Цвета вашего войска."
+
+msgid "Squad orders"
+msgstr "Приказы"
+
+msgid "Walls & gate"
+msgstr "Стены и ворота"
+
+msgid "Towers"
+msgstr "Башни"
+
+msgid "Traps"
+msgstr "Ловушки"
+
+msgid "Enemy engines"
+msgstr "Машины врага"
+
+msgid "Army"
+msgstr "Войско"
+
+msgid "Keep"
+msgstr "Крепость"
+
+msgid "Tier %d · %d HP · damage %d · reach %.0f · speed %.0f · %d soldiers"
+msgstr "Ранг %d · %d HP · урон %d · дальность %.0f · скорость %.0f · бойцов %d"
+
+msgid "Frame limit"
+msgstr "Ограничение кадров"
+
+msgid "Monitor (V-Sync)"
+msgstr "Как у монитора (V-Sync)"
+
+msgid "Unlimited"
+msgstr "Без ограничения"
+
+msgid "Fewer frames per second keep the computer cooler and quieter."
+msgstr "Меньше кадров в секунду — компьютер тише и холоднее."

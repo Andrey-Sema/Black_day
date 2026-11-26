@@ -12,6 +12,14 @@ static func unit(id: StringName) -> String:
 	return String(id).capitalize() if result == key else result
 
 
+## One line about a unit for hire buttons: tier, health, damage, reach, speed, squad size.
+static func unit_summary(def: UnitDef) -> String:
+	return (
+		t("Tier %d · %d HP · damage %d · reach %.0f · speed %.0f · %d soldiers")
+		% [def.tier, def.max_hp, def.damage, def.attack_range, def.speed, def.squad_size]
+	)
+
+
 static func mission(id: String, fallback: String) -> String:
 	var key := "mission." + id
 	var result := t(key)

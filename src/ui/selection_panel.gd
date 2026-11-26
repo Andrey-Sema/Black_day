@@ -33,13 +33,8 @@ var _buttons: Dictionary[StringName, Button] = {}
 
 
 func _ready() -> void:
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color("172028")
-	background.content_margin_left = 12.0
-	background.content_margin_right = 12.0
-	background.content_margin_top = 8.0
-	background.content_margin_bottom = 8.0
-	add_theme_stylebox_override("panel", background)
+	# A page of the command bar, which draws the background.
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var content := VBoxContainer.new()
 	add_child(content)
 	_summary = Label.new()

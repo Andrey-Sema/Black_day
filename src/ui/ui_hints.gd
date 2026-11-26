@@ -43,6 +43,46 @@ const SIEGE: Dictionary[int, String] = {
 	SiegeCommand.Action.COUNTERMINE: "Selected sappers dig against the chosen enemy mine.",
 }
 
+## Tower and trap kinds by their profile mode (data/siege.json).
+const TOWERS: Dictionary[StringName, String] = {
+	&"rapid": "Shoots arrows quickly at attackers and engines in reach.",
+	&"pierce": "Heavy bolts at attackers and siege engines.",
+	&"ball": "Cannon: bouncing cannonballs. Uses gunpowder in the campaign.",
+	&"splash": "Lobs shots that hit everyone around the impact.",
+	&"tar": "Pours burning tar that slows and burns attackers below.",
+	&"watch": "Watchtower: spots and marks enemy engines from far away.",
+	&"magic": "Magic bolts at attackers in reach.",
+	&"frost": "Frost shots that slow the attackers they hit.",
+	&"fire": "Fire shots that set the impact area ablaze.",
+	&"heal": "Heals your wounded soldiers nearby.",
+	&"repair": "Slowly repairs damaged wall sections nearby.",
+}
+const TRAPS: Dictionary[StringName, String] = {
+	&"stakes": "Stakes: wound and slow attackers; double damage to cavalry.",
+	&"caltrops": "Caltrops: wound and slow attackers on foot.",
+	&"tar": "Tar pit: slows attackers; light it to burn them.",
+	&"mine": "Mine: one big blast when the enemy steps on it. Uses gunpowder.",
+	&"moat": "Moat: slows attackers and engines. Freezes over in winter.",
+	&"ward": "Ward: shields your soldiers nearby from enemy magic.",
+}
+const BUILDINGS: Dictionary[String, String] = {
+	"market": "Market: more gold every day.",
+	"smithy": "Smithy: better armour for all your soldiers.",
+	"warehouse": "Warehouse: stores more gunpowder and adds some every day.",
+	"guild": "Mages' guild: more mana, mana every day, and mages hire without the fee.",
+	"infirmary": "Infirmary: the wounded return a day sooner.",
+	"barracks": "Barracks: room for more squads.",
+}
+const TABS: Dictionary[StringName, String] = {
+	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",
+	&"walls": "Gate, grate, wall walk and repairs.",
+	&"towers": "Build and upgrade towers on the wall.",
+	&"traps": "Set traps in front of the wall.",
+	&"engines": "Enemy siege engines on the field and how to deal with them.",
+	&"army": "Hire squads, dismiss them and equip heroes.",
+	&"keep": "Buildings of the keep, supplies and your banner.",
+}
+
 const NO_SQUAD: String = "Select one of your squads first: left click, or drag a box around them."
 const NEEDS_CAVALRY: String = "Only cavalry can form a wedge."
 const NEEDS_SHIELDS: String = "Only shield-bearers (pavises, rondashiers) can form a turtle."
@@ -59,6 +99,8 @@ const NO_TAR: String = "There is no tar trap in front of this section."
 const NO_DAMAGE: String = "The section and its tower are undamaged."
 const MORNING_ONLY: String = "Towers and traps are built in the morning, before the assault."
 const NOT_NOW: String = "Available while the assault is on."
+const HIRE_MORNING: String = "Squads are hired in the morning, before the assault."
+const MANAGE_ONLY: String = "Available between battles: in the morning or at night."
 
 
 ## [param hint] followed, when [param reason] is not empty, by why the button is disabled.

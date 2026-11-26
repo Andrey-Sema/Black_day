@@ -159,6 +159,14 @@ func _open_scenario() -> void:
 	world = BattleSetup.from_replay(db, replay)
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
+	var defending := world.siege != null and not world.attacker_controlled
+	_hud.update_tabs(defending, scenario == 0)
+	var preparing := scenario == 0 and _campaign.state.can_manage()
+	var tab := _hud.bar.current
+	if preparing and tab in [CommandBar.ORDERS, &"engines"]:
+		_hud.bar.show_page(&"army")
+	elif not preparing and tab in [&"army", &"keep"]:
+		_hud.bar.show_page(CommandBar.ORDERS)
 	_pending_siege.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
@@ -273,6 +281,7 @@ func _apply_preferences() -> void:
 	var blue := _campaign.state.heraldry if scenario == 0 else 0
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
+	_hud.options.apply_frame_limit()
 	_story.dirty = true
 
 

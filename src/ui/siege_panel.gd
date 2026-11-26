@@ -1,6 +1,8 @@
 class_name SiegePanel
 extends PanelContainer
-## Live fortification status and a compact set of replayable siege actions.
+## Siege status at the top right (gate, time, threats, the commander's notices), and the
+## siege actions sorted into four pages of the bottom command bar: walls and gate, towers,
+## traps, and enemy engines. Each page picks its wall section or engine with buttons.
 
 signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName)
 
@@ -9,15 +11,28 @@ const PHASE := SiegeBattle.Phase
 
 ## Best endless wave of the signed local record book (0 = none yet).
 var endless_record: int = 0
+## Command bar pages, filled in _ready() and mounted by BattleHud.
+var walls_page := VBoxContainer.new()
+var towers_page := VBoxContainer.new()
+var traps_page := VBoxContainer.new()
+var engines_page := VBoxContainer.new()
 var _status: Label
-var _selection: Label
 var _notice: Label
-var _section := OptionButton.new()
-var _engine := OptionButton.new()
-var _tower := OptionButton.new()
-var _trap := OptionButton.new()
 var _buttons: Dictionary[int, Button] = {}
-var _engine_revision: int = -1
+var _tower_buttons: Dictionary[StringName, Button] = {}
+var _trap_buttons: Dictionary[StringName, Button] = {}
+var _section_rows: Array[HBoxContainer] = []
+var _section_buttons: Array[Button] = []
+var _section_info: Array[Label] = []
+var _engine_row := HFlowContainer.new()
+var _engine_buttons: Dictionary[int, Button] = {}
+var _engine_info := Label.new()
+var _tower_row := HFlowContainer.new()
+var _trap_row := HFlowContainer.new()
+var _tower_reason := Label.new()
+var _trap_reason := Label.new()
+var _section_id: int = 0
+var _engine_id: int = -1
 var _active_gate: int = -1
 var _sources: SiegeCatalog
 ## Why each disabled button is disabled, and the gold price shown in campaign tooltips.
@@ -28,92 +43,149 @@ var _costs: Dictionary[int, String] = {}
 func _ready() -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("172028")
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
+	style.set_content_margin_all(10)
 	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()
 	add_child(body)
 	_status = _label(body, 20)
-	var gate := _row(body)
-	_button(gate, ACTION.OPEN_GATE, "Open gate")
-	_button(gate, ACTION.LOWER_GRATE, "Lower grate")
-	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs")
-	var sections := _row(body)
-	_caption(sections, "Wall")
-	sections.add_child(_section)
-	_button(sections, ACTION.MOUNT, "Wall walk")
-	_button(sections, ACTION.REPAIR, "Repair")
-	var towers := _row(body)
-	_caption(towers, "Tower")
-	towers.add_child(_tower)
-	_button(towers, ACTION.BUILD_TOWER, "Build")
-	_button(towers, ACTION.UPGRADE_POWER, "+ Power")
-	_button(towers, ACTION.UPGRADE_RANGE, "+ Range")
-	var traps := _row(body)
-	_caption(traps, "Trap")
-	traps.add_child(_trap)
-	_button(traps, ACTION.BUILD_TRAP, "Place trap")
-	_button(traps, ACTION.IGNITE_TRAP, "Light tar")
-	var devices := _row(body)
-	_caption(devices, "Enemy")
-	devices.add_child(_engine)
-	_button(devices, ACTION.ATTACK_ENGINE, "Attack")
-	_button(devices, ACTION.PUSH, "Push")
-	_button(devices, ACTION.IGNITE_ENGINE, "Burn")
-	_button(devices, ACTION.COUNTERMINE, "Countermine")
-	_selection = _label(body, 17)
 	_notice = _label(body, 17)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.custom_minimum_size.y = 36
-	for picker: OptionButton in [_section, _engine, _tower, _trap]:
-		picker.focus_mode = Control.FOCUS_NONE
-	_section.tooltip_text = "The wall section that Wall walk, Repair, towers and traps act on."
-	_tower.tooltip_text = "Tower to build on the chosen wall section."
-	_trap.tooltip_text = "Trap to place in front of the chosen wall section."
-	_engine.tooltip_text = "Enemy siege engine for Attack, Push, Burn and Countermine."
+	_build_walls()
+	_build_towers()
+	_build_traps()
+	_build_engines()
+	_build_reasons()
+
+
+## Pages never mounted in a command bar (tests, a panel without a HUD) go with the panel.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for page: Variant in [walls_page, towers_page, traps_page, engines_page]:
+			if is_instance_valid(page) and (page as Node).get_parent() == null:
+				(page as Node).free()
+
+
+func _build_reasons() -> void:
+	for label: Label in [_tower_reason, _trap_reason]:
+		label.add_theme_color_override("font_color", Color("e0b45f"))
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _build_walls() -> void:
+	_section_row(walls_page)
+	var gate := _flow(walls_page)
+	_button(gate, ACTION.OPEN_GATE, "Open gate")
+	_button(gate, ACTION.LOWER_GRATE, "Lower grate")
+	_button(gate, ACTION.MOUNT, "Wall walk")
+	_button(gate, ACTION.REPAIR, "Repair")
+	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs")
+	_info(walls_page)
+
+
+func _build_towers() -> void:
+	_section_row(towers_page)
+	towers_page.add_child(_tower_row)
+	towers_page.add_child(_tower_reason)
+	var upgrades := _flow(towers_page)
+	_button(upgrades, ACTION.UPGRADE_POWER, "+ Power")
+	_button(upgrades, ACTION.UPGRADE_RANGE, "+ Range")
+	_info(towers_page)
+
+
+func _build_traps() -> void:
+	_section_row(traps_page)
+	traps_page.add_child(_trap_row)
+	traps_page.add_child(_trap_reason)
+	var fire := _flow(traps_page)
+	_button(fire, ACTION.IGNITE_TRAP, "Light tar")
+	_info(traps_page)
+
+
+func _build_engines() -> void:
+	var caption := Label.new()
+	caption.text = "Enemy engines on the field: choose one, then an action."
+	caption.add_theme_color_override("font_color", Color("9fb0bd"))
+	engines_page.add_child(caption)
+	engines_page.add_child(_engine_row)
+	var actions := _flow(engines_page)
+	_button(actions, ACTION.ATTACK_ENGINE, "Attack")
+	_button(actions, ACTION.PUSH, "Push")
+	_button(actions, ACTION.IGNITE_ENGINE, "Burn")
+	_button(actions, ACTION.COUNTERMINE, "Countermine")
+	engines_page.add_child(_engine_info)
 
 
 func bind_scenario(siege: SiegeBattle) -> void:
 	visible = siege != null
-	var previous_section := _section.get_selected_id()
-	_section.clear()
-	_engine.clear()
 	if siege == null:
 		return
 	if _sources != siege.catalog:
 		_sources = siege.catalog
-		_tower.clear()
-		_trap.clear()
-		for profile: SiegeProfile in _sources.towers.values():
-			_tower.add_item(tr(profile.title))
-			_tower.set_item_metadata(_tower.item_count - 1, profile.id)
-		for profile: SiegeProfile in _sources.traps.values():
-			_trap.add_item(tr(profile.title))
-			_trap.set_item_metadata(_trap.item_count - 1, profile.id)
-	for segment in siege.fortress.segments:
-		_section.add_item(
-			(
+		_profile_buttons(_tower_row, _sources.towers, _tower_buttons, ACTION.BUILD_TOWER)
+		_profile_buttons(_trap_row, _sources.traps, _trap_buttons, ACTION.BUILD_TRAP)
+	_section_buttons.clear()
+	for row in _section_rows:
+		for child in row.get_children():
+			if child is Button:
+				row.remove_child(child)
+				child.queue_free()
+		for segment in siege.fortress.segments:
+			var button := Button.new()
+			button.text = (
 				tr("Gate %d") % (segment.index + 1)
 				if segment.gate
 				else tr("Section %d") % (segment.index + 1)
-			),
-			segment.index
-		)
+			)
+			button.toggle_mode = true
+			button.focus_mode = Control.FOCUS_NONE
+			button.pressed.connect(_choose_section.bind(segment.index))
+			row.add_child(button)
+			_section_buttons.append(button)
+	if _section_id >= siege.fortress.segments.size():
+		_section_id = siege.fortress.gate_index
+	_engine_id = -1
 	_refresh_engines(siege)
-	var section_index := _section.get_item_index(previous_section)
-	_section.select(section_index if section_index >= 0 else siege.fortress.gate_index)
+
+
+func _profile_buttons(
+	row: HFlowContainer,
+	profiles: Dictionary,
+	buttons: Dictionary[StringName, Button],
+	operation: SiegeCommand.Action
+) -> void:
+	for child in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
+	buttons.clear()
+	for profile: SiegeProfile in profiles.values():
+		var button := Button.new()
+		button.text = tr(profile.title)
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(_emit.bind(operation, profile.id))
+		row.add_child(button)
+		buttons[profile.id] = button
+
+
+func _choose_section(index: int) -> void:
+	_section_id = index
+	_mark_sections()
+
+
+func _mark_sections() -> void:
+	for button in _section_buttons:
+		var index := _section_buttons.find(button)
+		var count := maxi(1, _section_buttons.size() / maxi(1, _section_rows.size()))
+		button.set_pressed_no_signal(index % count == _section_id)
 
 
 func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool = false) -> void:
 	var siege := world.siege
 	if siege == null:
 		return
-	if _engine_revision != siege.engine_revision:
-		_refresh_engines(siege)
+	_refresh_engines(siege)
+	_mark_sections()
 	var phase := siege.phase
-	var selected := siege.fortress.segments[_section.get_selected_id()]
+	var selected := siege.fortress.segments[_section_id]
 	var gate := selected if selected.gate else siege.fortress.segments[siege.fortress.gate_index]
 	_active_gate = gate.index
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
@@ -140,7 +212,7 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	)
 	_reasons.clear()
 	_costs.clear()
-	for action: int in _buttons:
+	for action: int in _buttons.keys() + [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
 		_block(action, phase != PHASE.ASSAULT, UiHints.NOT_NOW)
 	if phase != PHASE.FINISHED:
 		_reasons.erase(ACTION.NIGHT_REPAIR)
@@ -153,18 +225,63 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 		_buttons[action].disabled = not reason.is_empty()
 		var hint: String = UiHints.SIEGE.get(action, "")
 		_buttons[action].tooltip_text = UiHints.compose(hint, reason) + _costs.get(action, "")
+	_profile_state(_tower_buttons, ACTION.BUILD_TOWER, _sources.towers, UiHints.TOWERS)
+	_profile_state(_trap_buttons, ACTION.BUILD_TRAP, _sources.traps, UiHints.TRAPS)
 	_describe(siege)
 
 
+func _profile_state(
+	buttons: Dictionary[StringName, Button],
+	operation: SiegeCommand.Action,
+	profiles: Dictionary,
+	hints: Dictionary[StringName, String]
+) -> void:
+	var reason: String = _reasons.get(operation, "")
+	var line := _tower_reason if operation == ACTION.BUILD_TOWER else _trap_reason
+	line.text = tr(reason)
+	line.visible = not reason.is_empty()
+	for id: StringName in buttons:
+		var profile: SiegeProfile = profiles[id]
+		var hint: String = hints.get(profile.mode, UiHints.SIEGE[operation])
+		buttons[id].disabled = not reason.is_empty()
+		buttons[id].tooltip_text = (UiHints.compose(hint, reason) + _costs.get(operation, ""))
+
+
 func _refresh_engines(siege: SiegeBattle) -> void:
-	var previous := _engine.get_selected_id()
-	_engine.clear()
+	var active := PackedInt32Array()
 	for engine in siege.machines:
-		_engine.add_item(tr(engine.profile.title), engine.id)
-	var index := _engine.get_item_index(previous)
-	if index >= 0:
-		_engine.select(index)
-	_engine_revision = siege.engine_revision
+		if engine.active():
+			active.append(engine.id)
+	if PackedInt32Array(_engine_buttons.keys()) != active:
+		for button: Button in _engine_buttons.values():
+			_engine_row.remove_child(button)
+			button.queue_free()
+		_engine_buttons.clear()
+		for id in active:
+			var button := Button.new()
+			button.toggle_mode = true
+			button.focus_mode = Control.FOCUS_NONE
+			button.pressed.connect(func() -> void: _engine_id = id)
+			_engine_row.add_child(button)
+			_engine_buttons[id] = button
+	if not active.has(_engine_id):
+		_engine_id = active[0] if not active.is_empty() else -1
+	for id: int in _engine_buttons:
+		var engine := siege.get_machine(id)
+		var section := siege.fortress.segments[engine.target_section]
+		_engine_buttons[id].text = (
+			"%s · %s · %d HP"
+			% [
+				tr(engine.profile.title),
+				(
+					tr("Gate %d") % (section.index + 1)
+					if section.gate
+					else tr("Section %d") % (section.index + 1)
+				),
+				engine.hp
+			]
+		)
+		_engine_buttons[id].set_pressed_no_signal(id == _engine_id)
 
 
 func _campaign_availability(
@@ -175,7 +292,7 @@ func _campaign_availability(
 		_block(operation, not management, UiHints.MORNING_ONLY)
 	if not management:
 		return
-	var section := siege.fortress.segments[_section.get_selected_id()]
+	var section := siege.fortress.segments[_section_id]
 	_reasons.erase(ACTION.REPAIR)  # paid with gold in the morning: no sappers needed
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	for action in SiegeCommand.SQUAD_ACTIONS:
@@ -195,8 +312,8 @@ func _campaign_availability(
 
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:
-	var section := siege.fortress.segments[_section.get_selected_id()]
-	var device := siege.get_machine(_engine.get_selected_id())
+	var section := siege.fortress.segments[_section_id]
+	var device := siege.get_machine(_engine_id)
 	var tower: SiegeTower = siege.towers.get(section.index)
 	var trap: SiegeTrap = siege.traps.get(section.index)
 	var has_sapper := squads.any(func(squad: SimSquad) -> bool: return squad.def.has_tag(&"sapper"))
@@ -259,33 +376,60 @@ func _can_upgrade(tower: SiegeTower, section: SiegeSegment, branch: SiegeTower.B
 
 
 func _describe(siege: SiegeBattle) -> void:
-	var section := siege.fortress.segments[_section.get_selected_id()]
+	var section := siege.fortress.segments[_section_id]
 	var tower: SiegeTower = siege.towers.get(section.index)
-	var device := siege.get_machine(_engine.get_selected_id())
+	var trap: SiegeTrap = siege.traps.get(section.index)
 	var wall_status: String = SiegeSegment.State.keys()[section.state()]
-	var engine_state: String = SiegeMachine.State.keys()[device.state] if device != null else ""
-	_selection.text = (
-		"%s · %d/%d HP · %s"
-		% [tr(wall_status.capitalize()), section.hp, section.max_hp, tr(engine_state.capitalize())]
+	var text := (
+		"%s · %s · %d/%d HP"
+		% [
+			_section_buttons[_section_id].text if _section_id < _section_buttons.size() else "",
+			tr(wall_status.capitalize()),
+			section.hp,
+			section.max_hp
+		]
 	)
 	if section.captured:
-		_selection.text += " · captured"
-	if tower != null and tower.hp > 0:
-		_selection.text += " · %s %d" % [tr(tower.profile.title), tower.level]
+		text += " · " + tr("captured")
+	text += (
+		" · "
+		+ (
+			tr("%s, level %d") % [tr(tower.profile.title), tower.level]
+			if tower != null and tower.hp > 0
+			else tr("no tower")
+		)
+	)
+	text += " · " + (tr(trap.profile.title) if trap != null and not trap.spent else tr("no trap"))
+	for label in _section_info:
+		label.text = text
+	var device := siege.get_machine(_engine_id)
+	_engine_info.text = tr("No enemy engines on the field.")
+	if device != null:
+		var state: String = SiegeMachine.State.keys()[device.state]
+		_engine_info.text = "%s · %s" % [tr(device.profile.title), tr(state.capitalize())]
 	_notice.text = UiText.notice(siege)
 
 
-func _caption(row: HBoxContainer, text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.custom_minimum_size.x = 58
-	label.add_theme_color_override("font_color", Color("9fb0bd"))
-	row.add_child(label)
-
-
-func _row(body: VBoxContainer) -> HBoxContainer:
+func _section_row(page: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
-	body.add_child(row)
+	var caption := Label.new()
+	caption.text = "Wall section:"
+	caption.add_theme_color_override("font_color", Color("9fb0bd"))
+	row.add_child(caption)
+	page.add_child(row)
+	_section_rows.append(row)
+
+
+func _info(page: VBoxContainer) -> void:
+	var label := Label.new()
+	label.add_theme_color_override("font_color", Color("c9d3da"))
+	page.add_child(label)
+	_section_info.append(label)
+
+
+func _flow(page: VBoxContainer) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	page.add_child(row)
 	return row
 
 
@@ -296,7 +440,7 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 	return label
 
 
-func _button(row: HBoxContainer, operation: SiegeCommand.Action, title: String) -> void:
+func _button(row: Container, operation: SiegeCommand.Action, title: String) -> void:
 	var button := Button.new()
 	button.text = title
 	button.focus_mode = Control.FOCUS_NONE
@@ -305,20 +449,15 @@ func _button(row: HBoxContainer, operation: SiegeCommand.Action, title: String) 
 	row.add_child(button)
 
 
-func _emit(operation: SiegeCommand.Action) -> void:
+func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	var target := -1
-	var profile: StringName
 	if operation in SiegeCommand.GATE_ACTIONS:
 		target = _active_gate
 	elif operation in SiegeCommand.SECTION_ACTIONS:
-		target = _section.get_selected_id()
+		target = _section_id
 	elif operation in SiegeCommand.ENGINE_ACTIONS:
-		target = _engine.get_selected_id()
-	if operation == ACTION.BUILD_TOWER:
-		profile = _tower.get_item_metadata(_tower.selected)
-	elif operation == ACTION.BUILD_TRAP:
-		profile = _trap.get_item_metadata(_trap.selected)
-	elif operation == ACTION.OPEN_GATE and _buttons[operation].text == "Close gate":
+		target = _engine_id
+	if operation == ACTION.OPEN_GATE and _buttons[operation].text == "Close gate":
 		operation = ACTION.CLOSE_GATE
 	elif operation == ACTION.LOWER_GRATE and _buttons[operation].text == "Raise grate":
 		operation = ACTION.RAISE_GRATE

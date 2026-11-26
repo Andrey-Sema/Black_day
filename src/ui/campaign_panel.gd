@@ -1,21 +1,27 @@
 class_name CampaignPanel
 extends PanelContainer
+## Campaign day at the top left (day, stocks, the coming wave, notices and the day's next
+## step), and two pages of the bottom command bar: the army (hire, dismiss, equip heroes)
+## and the keep (buildings, supplies, banner). Every choice is its own button with a price.
 
 signal requested(action: String, argument: String)
 
 const PHASE := CampaignState.Phase
 
+## Command bar pages, filled in _ready() and mounted by BattleHud.
+var army_page := VBoxContainer.new()
+var keep_page := VBoxContainer.new()
 var _header := Label.new()
 var _stocks := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
+var _hire_row := HFlowContainer.new()
+var _building_row := HFlowContainer.new()
+var _hire_buttons: Array[Button] = []
+var _manage_buttons: Array[Button] = []
 var _roster := OptionButton.new()
-var _buildings := OptionButton.new()
 var _gear := OptionButton.new()
 var _banner := OptionButton.new()
-var _units := OptionButton.new()
-var _morning := HBoxContainer.new()
-var _management := VBoxContainer.new()
 var _advance: Button
 var _load: Button
 var _ransom: Button
@@ -23,42 +29,16 @@ var _retry: Button
 
 
 func _ready() -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.09, 0.125, 0.157, 0.88)
+	style.set_content_margin_all(10)
+	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()
 	add_child(body)
 	_header.add_theme_font_size_override("font_size", 20)
 	body.add_child(_header)
 	body.add_child(_stocks)
 	body.add_child(_preview)
-	body.add_child(_management)
-	_management.add_child(_morning)
-	_morning.add_child(_units)
-	_button(_morning, "Hire", "hire", _units).tooltip_text = "Hire the chosen squad for gold."
-	var roster_row := _row(_management)
-	roster_row.add_child(_roster)
-	var dismiss := _button(roster_row, "Dismiss", "dismiss", _roster)
-	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
-	var building_row := _row(_management)
-	building_row.add_child(_buildings)
-	var build := _button(building_row, "Build", "build", _buildings)
-	build.tooltip_text = "Build the chosen building in the keep: more squads, income or supplies."
-	var colors := _row(_management)
-	colors.add_child(_banner)
-	for palette in Heraldry.NAMES.size():
-		_banner.add_item(tr(Heraldry.NAMES[palette]))
-	_banner.item_selected.connect(func(index: int) -> void: requested.emit("banner", str(index)))
-	var equipment := _row(_management)
-	equipment.add_child(_gear)
-	var equip := Button.new()
-	equip.text = "Equip hero"
-	equip.tooltip_text = "Buy the chosen gear for the hero chosen in the squad list above."
-	equip.pressed.connect(
-		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
-	)
-	equipment.add_child(equip)
-	var shop := _row(_management)
-	var powder := _button(shop, "Buy powder", "stock", null, "powder")
-	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
-	_button(shop, "Buy mana", "stock", null, "mana").tooltip_text = "Mana for battle mages."
 	var actions := _row(body)
 	_advance = _button(actions, "Start assault", "advance")
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
@@ -71,8 +51,58 @@ func _ready() -> void:
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390
-	for picker: OptionButton in [_roster, _buildings, _units, _gear, _banner]:
+	_build_army()
+	_build_keep()
+
+
+func _build_army() -> void:
+	var roster_row := _row(army_page)
+	_caption(roster_row, "Your squads:")
+	roster_row.add_child(_roster)
+	var dismiss := _button(roster_row, "Dismiss", "dismiss", _roster)
+	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
+	_manage_buttons.append(dismiss)
+	_caption(roster_row, "Hero gear:")
+	roster_row.add_child(_gear)
+	var equip := Button.new()
+	equip.text = "Equip hero"
+	equip.tooltip_text = "Buy the chosen gear for the hero chosen in your squads."
+	equip.focus_mode = Control.FOCUS_NONE
+	equip.pressed.connect(
+		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
+	)
+	roster_row.add_child(equip)
+	_manage_buttons.append(equip)
+	_caption(army_page, "Hire a squad (cheapest first):")
+	army_page.add_child(_hire_row)
+	for picker: OptionButton in [_roster, _gear, _banner]:
 		picker.focus_mode = Control.FOCUS_NONE
+
+
+func _build_keep() -> void:
+	_caption(keep_page, "Build in the keep:")
+	keep_page.add_child(_building_row)
+	var shop := _row(keep_page)
+	_caption(shop, "Supplies:")
+	var powder := _button(shop, "Buy powder", "stock", null, "powder")
+	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
+	var mana := _button(shop, "Buy mana", "stock", null, "mana")
+	mana.tooltip_text = "Mana for battle mages."
+	_manage_buttons.append_array([powder, mana])
+	_caption(shop, "Banner:")
+	shop.add_child(_banner)
+	for palette in Heraldry.NAMES.size():
+		_banner.add_item(tr(Heraldry.NAMES[palette]))
+	_banner.tooltip_text = "The colours of your army."
+	_banner.item_selected.connect(func(index: int) -> void: requested.emit("banner", str(index)))
+
+
+## Pages never mounted in a command bar (tests, a panel without a HUD) go with the panel.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for page: Variant in [army_page, keep_page]:
+			if is_instance_valid(page) and (page as Node).get_parent() == null:
+				(page as Node).free()
 
 
 func bind(db: GameDB, state: CampaignState) -> void:
@@ -81,23 +111,33 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		for item in range(1, HeroProgress.GEAR_NAMES.size()):
 			var label := tr(HeroProgress.GEAR_NAMES[item])
 			_item(_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item))
-	var selected_unit := _selected(_units)
-	_units.clear()
-	var ids: Array = db.units.keys()
-	ids.sort()
-	for id: StringName in ids:
-		var def := db.get_unit(id)
-		if not def.is_hireable():
-			continue
-		_item(_units, "%s · %dg" % [UiText.unit(id), state.hire_price(def)], String(id))
-	_select(_units, selected_unit)
-	var selected_building := _selected(_buildings)
-	_buildings.clear()
+	_clear(_hire_row)
+	_hire_buttons.clear()
+	var hireable: Array[UnitDef] = []
+	for id: StringName in db.units:
+		if db.get_unit(id).is_hireable():
+			hireable.append(db.get_unit(id))
+	hireable.sort_custom(
+		func(a: UnitDef, b: UnitDef) -> bool:
+			var price_a := state.hire_price(a)
+			var price_b := state.hire_price(b)
+			return price_a < price_b or (price_a == price_b and String(a.id) < String(b.id))
+	)
+	for def in hireable:
+		var id := def.id
+		var label := "%s · %dg" % [UiText.unit(id), state.hire_price(def)]
+		var hire := _button(_hire_row, label, "hire", null, String(id))
+		hire.set_meta("hint", UiText.unit_summary(def))
+		_hire_buttons.append(hire)
+	_clear(_building_row)
 	for building: String in CampaignState.BUILDINGS:
-		if not state.buildings.has(building):
-			var cost := state.building_price(building)
-			_item(_buildings, "%s · %dg" % [tr(building.capitalize()), cost], building)
-	_select(_buildings, selected_building)
+		if state.buildings.has(building):
+			continue
+		var cost := state.building_price(building)
+		var build := _button(
+			_building_row, "%s · %dg" % [tr(building.capitalize()), cost], "build", null, building
+		)
+		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
 	var selected_squad := _selected(_roster)
 	_roster.clear()
 	for row: Dictionary in state.roster:
@@ -134,9 +174,16 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
 	_notice.text = tr(notice if not notice.is_empty() else state.summary)
-	_management.visible = state.can_manage()
+	var manage := state.can_manage()
+	var morning := state.phase == PHASE.MORNING
+	for button in _hire_buttons:
+		_allow(button, morning, UiHints.HIRE_MORNING)
+	for child in _building_row.get_children():
+		_allow(child as Button, manage, UiHints.MANAGE_ONLY)
+	for button in _manage_buttons:
+		_allow(button, manage, UiHints.MANAGE_ONLY)
+	_banner.disabled = not manage
 	_load.visible = state.story_id.is_empty()
-	_morning.visible = state.phase == PHASE.MORNING
 	_advance.visible = state.can_manage()
 	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
 	_ransom.text = tr("Ransom %d") % state.prisoners
@@ -148,6 +195,14 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_advance.text = "Defend against raid"
 		else:
 			_advance.text = "Finish day" if state.day == state.duration else "Next morning"
+
+
+func _allow(button: Button, allowed: bool, reason: String) -> void:
+	button.disabled = not allowed
+	if not button.has_meta("hint"):
+		button.set_meta("hint", button.tooltip_text)
+	var hint: String = button.get_meta("hint")
+	button.tooltip_text = UiHints.compose(hint, "" if allowed else reason)
 
 
 func _button(
@@ -165,6 +220,19 @@ func _button(
 	)
 	parent.add_child(button)
 	return button
+
+
+static func _caption(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color("9fb0bd"))
+	parent.add_child(label)
+
+
+static func _clear(row: Control) -> void:
+	for child in row.get_children():
+		row.remove_child(child)
+		child.queue_free()
 
 
 static func _row(parent: Control) -> HBoxContainer:
