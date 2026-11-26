@@ -1,0 +1,140 @@
+extends TestCase
+## The title and pause menus (the game opens on the title menu, Esc pauses a battle and the
+## battle stands still under the menu) and the hover hint over squads, engines and walls.
+
+const SCENE: String = "res://scenes/sandbox/battle_sandbox.tscn"
+
+var sandbox: Node
+
+
+func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
+	sandbox = (load(SCENE) as PackedScene).instantiate()
+	var hud: BattleHud = sandbox.get("_hud")
+	hud.menu.allow_quit = false
+	tree.root.add_child(sandbox)
+	await play(3)
+	var menu := hud.menu
+	assert_true(menu.visible, "the game opens on the title menu")
+	assert_eq(menu.mode, GameMenu.Mode.MAIN)
+	assert_false(
+		DataConvert.to_bool(sandbox.call("_battle_active")), "nothing runs under the title menu"
+	)
+	menu.choose(&"commander")
+	await play(3)
+	assert_false(menu.visible)
+	assert_eq(sandbox.get("scenario"), 1)
+	assert_true(DataConvert.to_bool(sandbox.call("_battle_active")), "the commander's battle runs")
+	await play(10)
+	_escape()
+	await play(2)
+	assert_true(menu.visible, "Esc opens the pause menu")
+	assert_eq(menu.mode, GameMenu.Mode.PAUSE)
+	var world: SimWorld = sandbox.get("world")
+	var paused_at := world.tick
+	await play(20)
+	assert_eq(world.tick, paused_at, "the battle stands still while paused")
+	_escape()
+	await play(20)
+	assert_false(menu.visible, "Esc again resumes")
+	assert_true(world.tick > paused_at, "the battle goes on after resuming")
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.choose(&"quit")
+	assert_true(menu.visible, "quitting a battle asks for a second press")
+	assert_true(menu.has_item(&"quit"))
+	menu.choose(&"main")
+	await play(2)
+	assert_eq(menu.mode, GameMenu.Mode.MAIN)
+	assert_true(menu.has_item(&"continue"), "a battle under the menu can be continued")
+	menu.choose(&"continue")
+	await play(2)
+	assert_false(menu.visible)
+	assert_true(DataConvert.to_bool(sandbox.call("_battle_active")))
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.choose(&"story")
+	await play(3)
+	assert_true((sandbox.get("_story") as StoryFlow).open, "the pause menu leads to the map")
+	_escape()
+	await play(2)
+	assert_true(menu.visible and menu.mode == GameMenu.Mode.MAIN, "Esc on the map: title menu")
+	sandbox.queue_free()
+	await frames(3)
+
+
+func test_restart_in_the_pause_menu_starts_the_battle_again() -> void:
+	sandbox = (load(SCENE) as PackedScene).instantiate()
+	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
+	tree.root.add_child(sandbox)
+	await play(3)
+	var menu := (sandbox.get("_hud") as BattleHud).menu
+	menu.choose(&"commander")
+	await play(30)
+	var before: SimWorld = sandbox.get("world")
+	assert_true(before.tick > 0)
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.choose(&"restart")
+	await play(3)
+	var after: SimWorld = sandbox.get("world")
+	assert_true(after != before, "a new battle")
+	assert_false(menu.visible)
+	sandbox.queue_free()
+	await frames(3)
+
+
+func test_hover_finds_squads_engines_and_wall_sections() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(11, 1, 0))
+	var unit: SimUnit
+	for candidate in world.units:
+		if candidate.team == 0:
+			unit = candidate
+			break
+	var foot := BattleSpace.unit_position(unit, 1.0)
+	var body := BattleSpace.body_rect(unit, foot).get_center()
+	var found := HoverHint.pick(world, body, 1.0, 0)
+	assert_eq(found, [HoverHint.Kind.SQUAD, unit.squad_id] as Array[int])
+	assert_true(HoverHint.describe(world, HoverHint.Kind.SQUAD, unit.squad_id, 0, false) != "")
+	var engine := -1
+	for i in 1200:
+		world.step()
+		for machine in world.siege.machines:
+			if machine.active():
+				engine = machine.id
+		if engine >= 0:
+			break
+	assert_true(engine >= 0, "an engine came")
+	world.units.clear()
+	for machine in world.siege.machines:
+		if machine.id == engine:
+			var point := BattleSpace.project(machine.pos) - Vector2(0, 10)
+			assert_eq(
+				HoverHint.pick(world, point, 1.0, 0), [HoverHint.Kind.ENGINE, engine] as Array[int]
+			)
+			var text := HoverHint.describe(world, HoverHint.Kind.ENGINE, engine, 0, true)
+			assert_true(text.contains("HP"), text)
+	var wall := world.siege.fortress
+	var section := wall.segments[0]
+	var top := BattleSpace.project(wall.center(section), wall.height)
+	assert_eq(HoverHint.pick(world, top, 1.0, 0), [HoverHint.Kind.SECTION, 0] as Array[int])
+	assert_eq(
+		HoverHint.pick(world, Vector2(-99999, -99999), 1.0, 0),
+		[HoverHint.Kind.NONE, -1] as Array[int]
+	)
+	var label := HoverHint.describe(world, HoverHint.Kind.SECTION, 0, 0, true)
+	assert_true(label.contains("Click"), label)
+
+
+func play(count: int) -> void:
+	for i in count:
+		await tree.process_frame
+		if is_instance_valid(sandbox):
+			sandbox.call("_on_frame_pre_draw")
+
+
+func _escape() -> void:
+	var press := InputEventAction.new()
+	press.action = &"ui_cancel"
+	press.pressed = true
+	tree.root.push_input(press)
+	var release := InputEventAction.new()
+	release.action = &"ui_cancel"
+	tree.root.push_input(release)

@@ -67,6 +67,13 @@ func sync(state: CampaignState, changed: bool) -> void:
 	dirty = true
 
 
+## The story battle of the open profile that is not won yet, or "" (for "Continue").
+func unfinished() -> String:
+	if profile.battle == null or profile.battle.phase == PHASE.VICTORY:
+		return ""
+	return profile.battle.story_id
+
+
 func _belongs(state: CampaignState) -> bool:
 	return profile.battle != null and profile.battle.story_id == state.story_id
 

@@ -14,11 +14,13 @@ var sandbox: Node
 func test_every_battlefield_survives_every_button_and_random_input() -> void:
 	rng.seed = 9001
 	sandbox = (load(SCENE) as PackedScene).instantiate()
+	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
 	tree.root.add_child(sandbox)
 	await play(6)
 	for scenario in SCENARIOS:
 		sandbox.set("scenario", scenario)
 		sandbox.call("_new_battle")
+		_close_menu()
 		await play(30)
 		await _command_army()
 		await _press_everything(sandbox)
@@ -32,12 +34,14 @@ func test_every_battlefield_survives_every_button_and_random_input() -> void:
 func test_story_route_campaign_day_and_options_through_the_interface() -> void:
 	rng.seed = 77
 	sandbox = (load(SCENE) as PackedScene).instantiate()
+	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
 	tree.root.add_child(sandbox)
 	await play(6)
 	var story: StoryFlow = sandbox.get("_story")
 	var campaign: CampaignFlow = sandbox.get("_campaign")
 	story.request("profile", "monkey")
 	story.request("deploy", "raven_keep")
+	_close_menu()
 	await play(6)
 	assert_eq(campaign.state.story_id, "raven_keep")
 	for action: String in ["hire", "build", "stock", "banner", "gear", "dismiss", "ransom"]:
@@ -53,6 +57,11 @@ func test_story_route_campaign_day_and_options_through_the_interface() -> void:
 	await play(10)
 	sandbox.queue_free()
 	await frames(3)
+
+
+## The game opens on the title menu; these tests drive battles under it.
+func _close_menu() -> void:
+	(sandbox.get("_hud") as BattleHud).menu.visible = false
 
 
 ## Runs [param count] frames and the simulation ticks they schedule (headless rendering never
@@ -167,12 +176,14 @@ func _mouse(at: Vector2, button: int, pressed: bool) -> void:
 func test_faction_and_boss_battles_render_and_take_orders() -> void:
 	rng.seed = 5150
 	sandbox = (load(SCENE) as PackedScene).instantiate()
+	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
 	tree.root.add_child(sandbox)
 	await play(4)
 	var db: GameDB = sandbox.get("db")
 	var campaign: CampaignFlow = sandbox.get("_campaign")
 	var story: StoryFlow = sandbox.get("_story")
 	story.open = false
+	_close_menu()
 	for id: String in ["bracken_rise", "last_ember", "black_rampart", "hollow_bank", "chalk_port"]:
 		var row := db.story.nodes[id]
 		var state := CampaignState.start(db, DataConvert.to_int(row["seed"]), 1, 0)
@@ -194,9 +205,11 @@ func test_faction_and_boss_battles_render_and_take_orders() -> void:
 func test_the_game_can_open_on_a_battle_before_any_campaign_exists() -> void:
 	rng.seed = 404
 	sandbox = (load(SCENE) as PackedScene).instantiate()
+	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false
 	sandbox.set("scenario", 4)
 	tree.root.add_child(sandbox)
 	(sandbox.get("_story") as StoryFlow).open = false
+	_close_menu()
 	await play(40)
 	await _random_input(30)
 	assert_true(is_instance_valid(sandbox))

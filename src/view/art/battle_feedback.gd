@@ -196,6 +196,12 @@ func _play(sound: AudioStreamWAV, point: Vector2) -> void:
 func _draw() -> void:
 	if _world == null:
 		return
+	var commander := _world.commander
+	if commander != null and _world.tick < commander.smoke_until:
+		var smoke := BattleSpace.project(commander.smoke)
+		draw_set_transform(smoke, 0.0, BattleSpace.PROJECTION.get_scale())
+		draw_circle(Vector2.ZERO, commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
+		draw_set_transform(Vector2.ZERO)
 	var time := float(_world.tick) + _alpha
 	for unit in _world.units:
 		if unit.def.has_tag(&"flyer"):

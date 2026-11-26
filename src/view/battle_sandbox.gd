@@ -4,17 +4,6 @@ extends Node2D
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
-const GROUP_ACTIONS: Array[StringName] = [
-	&"group_1",
-	&"group_2",
-	&"group_3",
-	&"group_4",
-	&"group_5",
-	&"group_6",
-	&"group_7",
-	&"group_8",
-	&"group_9",
-]
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
 var db: GameDB
@@ -42,6 +31,7 @@ var _records := RecordBook.load_local()
 var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
+var _hover := HoverHint.new()
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _feedback := BattleFeedback.new()
@@ -91,10 +81,12 @@ func _ready() -> void:
 	add_child(_soldiers)
 	add_child(_feedback)
 	add_child(_voice)
+	add_child(_hover)
 	_feedback.soldiers = _soldiers
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
+	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
@@ -123,6 +115,8 @@ func _ready() -> void:
 	_story.bind(db)
 	_story.open = _screenshot_path.is_empty()
 	_new_battle()
+	if _story.open:
+		_hud.menu.open(GameMenu.Mode.MAIN, not _story.unfinished().is_empty())
 
 
 func _new_battle() -> void:
@@ -281,11 +275,13 @@ func _process(delta: float) -> void:
 	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
+	var free_view := not (over_interface or dragging or _gesture.active or _story.open)
+	_hover.update(world, ticker.get_alpha(), _soldiers.drawn, free_view, not ids.is_empty())
 	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
 	queue_redraw()
-	_maybe_screenshot()
+	_hud.maybe_screenshot(_screenshot_path, world.tick)
 
 
 ## Drawing for this frame is done: simulate the next ticks in the background.
@@ -315,11 +311,6 @@ func _apply_preferences() -> void:
 func _draw() -> void:
 	if world == null:
 		return
-	if world.commander != null and world.tick < world.commander.smoke_until:
-		var point := _to_screen(world.commander.smoke)
-		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
-		draw_circle(Vector2.ZERO, world.commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
-		draw_set_transform(Vector2.ZERO)
 	_gesture.draw_preview(
 		self,
 		world,
@@ -335,11 +326,13 @@ func _draw() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if runner == null or event.is_echo() or _hud.bindings.visible or _story.open:
+	if runner == null or event.is_echo() or _hud.bindings.visible:
 		return
-	if _hud.wall_popup.visible and event.is_action_pressed(&"ui_cancel"):
-		_hud.wall_popup.hide()
+	if event.is_action_pressed(&"ui_cancel"):
+		_hud.cancel(not _story.open, not _story.unfinished().is_empty())
 		get_viewport().set_input_as_handled()
+		return
+	if _story.open or _hud.menu.visible:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_pending_input.append(BattleInput.new(event))
@@ -354,6 +347,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		if not event is InputEventMouseMotion:
 			_pending_input.append(BattleInput.new(event))
+
+
+## A title or pause menu choice (the HUD handles the rest itself).
+func _menu_action(action: StringName) -> void:
+	match action:
+		&"continue":
+			if _story.open and not _story.unfinished().is_empty():
+				_story.request("deploy", _story.unfinished())
+		&"commander":
+			_story.open = false
+			scenario = 1
+			_new_battle()
+		&"restart":
+			_request_action(&"restart_battle")
 
 
 func _request_action(action: StringName) -> void:
@@ -438,7 +445,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 	if speed >= 0:
 		ticker.time_scale = float(speed + 1)
 		return
-	var group := GROUP_ACTIONS.find(action) + 1
+	var label := String(action)
+	var group := label.trim_prefix("group_").to_int() if label.begins_with("group_") else 0
 	if group > 0:
 		if input.assign_group:
 			selection.assign_group(group)
@@ -452,7 +460,10 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"pause":
 			ticker.paused = not ticker.paused
 		&"restart_battle":
-			_new_battle()
+			if scenario == 0 and not _campaign.retry.is_empty():
+				_campaign.receive("retry", "")  # a story day restarts from its morning
+			else:
+				_new_battle()
 		&"switch_battlefield":
 			scenario = (scenario + 1) % 6
 			_new_battle()
@@ -528,7 +539,7 @@ func _finish_lost_drag() -> void:
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if pressed:
-		_gesture.press(_to_world(projected), viewport_point)
+		_gesture.press(BATTLE_PROJECTION.affine_inverse() * projected, viewport_point)
 		return
 	var alpha := ticker.get_alpha()
 	var command := _gesture.release(
@@ -558,7 +569,7 @@ func _focus_selection() -> void:
 
 
 func _center_map(point: Vector2) -> void:
-	_camera.center_on(_to_screen(point))
+	_camera.center_on(BattleSpace.project(point))
 
 
 func _update_hud() -> void:
@@ -570,29 +581,15 @@ func _update_hud() -> void:
 		_hud.status.text += "\n" + tr(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
-	_hud.show_outcome(world, scenario == 0, defeat, _story.open, can_retry)
-
-
-## Dev helper: `godot -- --screenshot=/path.png` saves a frame mid-battle and quits.
-func _maybe_screenshot() -> void:
-	if not _screenshot_path.is_empty() and world.tick >= SimWorld.TICK_RATE * 26:
-		get_viewport().get_texture().get_image().save_png(_screenshot_path)
-		get_tree().quit()
+	_hud.show_outcome(world, scenario == 0, defeat, _story.open or _hud.menu.visible, can_retry)
 
 
 func _battle_active() -> bool:
 	return (
 		not _story.open
+		and not _hud.menu.visible
 		and (
 			scenario != 0
 			or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 		)
 	)
-
-
-func _to_screen(world_pos: Vector2) -> Vector2:
-	return BATTLE_PROJECTION * world_pos
-
-
-func _to_world(screen_pos: Vector2) -> Vector2:
-	return BATTLE_PROJECTION.affine_inverse() * screen_pos

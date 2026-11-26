@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal action_requested(action: StringName)
 signal map_centered(point: Vector2)
+## A title or pause menu choice the battle has to carry out (continue, commander, restart).
+signal menu_requested(action: StringName)
 
 const TITLES: Array[String] = [
 	"siege campaign",
@@ -33,6 +35,7 @@ var wall_popup := WallPopup.new()
 var stats_panel := StatsPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
+var menu := GameMenu.new()
 var _overlay: Control
 
 
@@ -116,10 +119,17 @@ func build(input_config: InputConfig) -> void:
 	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -537
+	actions.offset_left = -620
 	actions.offset_right = -162
 	actions.offset_top = 12
 	actions.offset_bottom = 44
+	var menu_button := Button.new()
+	menu_button.text = "Menu"
+	menu_button.tooltip_text = "Pause and open the menu (Esc)."
+	menu_button.pressed.connect(
+		func() -> void: menu.open(GameMenu.Mode.MAIN if story.visible else GameMenu.Mode.PAUSE)
+	)
+	actions.add_child(menu_button)
 	var map_button := Button.new()
 	map_button.text = "World map"
 	map_button.tooltip_text = "Story campaign: profiles, routes between battles and upgrades."
@@ -167,8 +177,51 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false
+	overlay.add_child(menu)
+	menu.visible = false
+	menu.chosen.connect(_on_menu)
 	add_child(sounds)
 	sounds.watch(self)
+
+
+## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
+## ([param in_battle]) or the title menu over the world map.
+func cancel(in_battle: bool, story_battle: bool) -> void:
+	if wall_popup.visible:
+		wall_popup.hide()
+	elif menu.visible:
+		menu.back()
+	elif in_battle:
+		menu.open(GameMenu.Mode.PAUSE)
+	else:
+		menu.open(GameMenu.Mode.MAIN, story_battle)
+
+
+## Dev helper: `godot -- --screenshot=/path.png` saves a frame mid-battle and quits.
+func maybe_screenshot(path: String, tick: int) -> void:
+	if not path.is_empty() and tick >= SimWorld.TICK_RATE * 26:
+		get_viewport().get_texture().get_image().save_png(path)
+		get_tree().quit()
+
+
+func _on_menu(action: StringName) -> void:
+	match action:
+		&"options":
+			options_popup.popup_centered(Vector2i(450, 480))
+		&"bindings":
+			bindings.open()
+		&"story":
+			story.requested.emit("open", "")
+		&"endless":
+			story.endless_requested.emit()
+		&"assault":
+			story.requested.emit("assault", "")
+		&"main":
+			menu.open(GameMenu.Mode.MAIN, true)
+		&"quit":
+			get_tree().quit()
+		_:
+			menu_requested.emit(action)
 
 
 ## The result banner: a finished battle, or a campaign day lost ([param defeat]).
