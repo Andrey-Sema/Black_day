@@ -61,3 +61,6 @@
 | `assets/audio/impact.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/audio/quiet.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/audio/shot.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
+| `assets/art/portraits/captain.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
+| `assets/art/portraits/marshal.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
+| `assets/art/portraits/warden.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |

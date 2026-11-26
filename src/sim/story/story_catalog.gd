@@ -1,0 +1,193 @@
+class_name StoryCatalog
+extends RefCounted
+
+const PATH: String = "res://data/story.json"
+const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
+const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
+const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
+
+var errors: PackedStringArray = []
+var start: String
+var finale: String
+var order: Array[String] = []
+var nodes: Dictionary[String, Dictionary] = {}
+var research: Array[Array] = []
+var relics: Dictionary[String, Dictionary] = {}
+var specialties: Dictionary[String, Dictionary] = {}
+
+
+static func load_default(db: GameDB) -> StoryCatalog:
+	return parse(FileAccess.get_file_as_string(PATH), db)
+
+
+static func parse(text: String, db: GameDB) -> StoryCatalog:
+	var result := StoryCatalog.new()
+	var raw: Variant = JSON.parse_string(text)
+	if not raw is Dictionary:
+		result.errors.append("story: expected an object")
+		return result
+	var root: Dictionary = raw
+	result.start = str(root.get("start", ""))
+	result.finale = str(root.get("finale", ""))
+	result._options(root)
+	result._entries(root.get("entries"), db)
+	result._graph()
+	return result
+
+
+func _options(root: Dictionary) -> void:
+	_read_options(root.get("relics"), relics)
+	_read_options(root.get("specialties"), specialties)
+	var pairs: Variant = root.get("research")
+	if not pairs is Array:
+		errors.append("story: missing research")
+		return
+	var steps: Array = pairs
+	var used: Dictionary[String, Dictionary] = {}
+	var last := 0
+	for raw: Variant in steps:
+		if not raw is Array or (raw as Array).size() != 2:
+			errors.append("story: research steps need two options")
+			continue
+		var pair: Array = raw
+		_read_options(pair, used)
+		var a := _object(pair[0])
+		var b := _object(pair[1])
+		var at := DataConvert.to_int(a.get("at"))
+		if at <= last or at != DataConvert.to_int(b.get("at")):
+			errors.append("story: invalid research threshold")
+		last = at
+		research.append(pair)
+
+
+func _read_options(raw: Variant, out: Dictionary[String, Dictionary]) -> void:
+	if not raw is Array or (raw as Array).is_empty():
+		errors.append("story: expected options")
+		return
+	for item: Variant in raw:
+		var entry := _object(item)
+		var id := str(entry.get("id", ""))
+		if not valid_id(id) or out.has(id) or str(entry.get("name", "")).is_empty():
+			errors.append("story: invalid option " + id)
+		elif str(entry.get("effect", "")) not in EFFECTS:
+			errors.append("story: unknown effect for " + id)
+		else:
+			out[id] = entry
+
+
+func _entries(raw: Variant, db: GameDB) -> void:
+	if not raw is Array:
+		errors.append("story: missing entries")
+		return
+	for item: Variant in raw:
+		var row := _object(item)
+		var id := str(row.get("id", ""))
+		if not valid_id(id) or nodes.has(id):
+			errors.append("story: invalid or duplicate node " + id)
+			continue
+		order.append(id)
+		nodes[id] = row
+		if not _valid_entry(row, db):
+			errors.append("story: invalid content for " + id)
+
+
+func _valid_entry(row: Dictionary, db: GameDB) -> bool:
+	var act := DataConvert.to_int(row.get("act"))
+	var seed_id := DataConvert.to_int(row.get("seed"), -1)
+	var difficulty := DataConvert.to_int(row.get("difficulty"), -1)
+	var oaths := DataConvert.to_int(row.get("oaths"), -1)
+	var budget := DataConvert.to_int(row.get("budget"))
+	var seconds := DataConvert.to_int(row.get("seconds"))
+	var days := DataConvert.to_int(row.get("days"))
+	var palette := DataConvert.to_int(row.get("palette"))
+	if act not in [1, 2] or str(row.get("name", "")).is_empty() or seed_id < 0:
+		return false
+	if difficulty not in range(3) or oaths not in range(8) or palette not in [1, 2, 3]:
+		return false
+	if budget not in range(800, 6501) or seconds not in range(49, 191) or days not in range(1, 4):
+		return false
+	if str(row.get("reward", "")) not in REWARDS:
+		return false
+	var relic := str(row.get("relic", ""))
+	if not relic.is_empty() and not relics.has(relic):
+		return false
+	return _valid_scene(row, db)
+
+
+func _valid_scene(row: Dictionary, db: GameDB) -> bool:
+	var raw: Variant = row.get("scene")
+	var at: Variant = row.get("at")
+	if not raw is Array or not at is Array or (at as Array).size() != 2:
+		return false
+	var coordinates: Array = at
+	if (
+		DataConvert.to_int(coordinates[0], -1) not in range(7)
+		or DataConvert.to_int(coordinates[1], -1) not in range(3)
+	):
+		return false
+	var scene: Array = raw
+	if scene.is_empty() or scene.size() > 6:
+		return false
+	for item: Variant in scene:
+		var line := _object(item)
+		var speaker := str(line.get("speaker", ""))
+		if speaker not in SPEAKERS or not db.has_unit(StringName(speaker)):
+			return false
+		if str(line.get("line", "")).strip_edges().is_empty():
+			return false
+	return true
+
+
+func _graph() -> void:
+	if order.is_empty() or order.front() != start or order.back() != finale:
+		errors.append("story: invalid start or finale")
+		return
+	if (
+		DataConvert.to_int(nodes[start].get("act")) != 1
+		or DataConvert.to_int(nodes[finale].get("act")) != 2
+	):
+		errors.append("story: both acts must be reachable")
+	var reached: Dictionary[String, bool] = {start: true}
+	for index in order.size():
+		var id := order[index]
+		var row := nodes[id]
+		var links: Variant = row.get("next")
+		if not links is Array or not reached.has(id):
+			errors.append("story: missing or unreachable route at " + id)
+			continue
+		var exits: Array = links
+		if exits.is_empty() != (id == finale) or exits.size() > 2:
+			errors.append("story: route dead end or too many exits at " + id)
+		for target: Variant in exits:
+			var next := str(target)
+			var from_act := DataConvert.to_int(row.get("act"))
+			if order.find(next) <= index:
+				errors.append("story: invalid forward route %s → %s" % [id, next])
+			elif DataConvert.to_int(nodes[next].get("act")) < from_act:
+				errors.append("story: route reverses an act at " + id)
+			else:
+				reached[next] = true
+
+
+func next_after(id: String) -> PackedStringArray:
+	if id.is_empty():
+		return PackedStringArray([start])
+	var exits: Array = nodes[id]["next"]
+	return PackedStringArray(exits)
+
+
+static func valid_id(id: String) -> bool:
+	if id.length() < 1 or id.length() > 28:
+		return false
+	for i in id.length():
+		if (
+			id.unicode_at(i) not in range(97, 123)
+			and id.unicode_at(i) not in range(48, 58)
+			and id[i] != "_"
+		):
+			return false
+	return true
+
+
+static func _object(value: Variant) -> Dictionary:
+	return value as Dictionary if value is Dictionary else {}

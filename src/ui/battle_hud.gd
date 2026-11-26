@@ -9,6 +9,7 @@ var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
 var siege_panel: SiegePanel
+var story := StoryPanel.new()
 var tutorial := SiegeTutorial.new()
 var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
@@ -72,6 +73,14 @@ func build(input_config: InputConfig) -> void:
 	bindings.config = input_config
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
+	var map_button := Button.new()
+	map_button.text = "World map"
+	map_button.position = Vector2(1110, 12)
+	map_button.pressed.connect(story.requested.emit.bind("open", ""))
+	overlay.add_child(map_button)
+	overlay.add_child(story)
+	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	story.visible = false
 
 
 static func heading(

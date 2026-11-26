@@ -6,11 +6,15 @@ const PATH: String = "user://siege-checkpoint.json"
 
 
 static func save(state: CampaignState, path: String = PATH) -> Error:
+	return write_checkpoint(CampaignCodec.encode(state), path)
+
+
+static func write_checkpoint(text: String, path: String) -> Error:
 	var temporary := "%s.%d.tmp" % [path, OS.get_process_id()]
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(CampaignCodec.encode(state))
+	file.store_string(text)
 	file.flush()
 	var error := file.get_error()
 	file.close()

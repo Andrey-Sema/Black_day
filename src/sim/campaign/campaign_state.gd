@@ -40,6 +40,8 @@ var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
 var oaths: int = 0
 var day: int = 1
+var story_id: String = ""
+var duration: int = DAYS
 var phase: Phase = Phase.MORNING
 var gold: int = START_GOLD
 var powder: int = 235
@@ -60,7 +62,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
 	for kind in START_ARMY:
-		state._add_squad(db.get_unit(kind))
+		state.reinforce(db.get_unit(kind))
 	var world := SimWorld.new(db, seed_id, BattleSetup.FIELD)
 	SiegeSetup.install(world, false)
 	state.fort = CampaignFort.snapshot(world.siege)
@@ -102,11 +104,11 @@ func hire(db: GameDB, kind: StringName) -> String:
 	if gold < price:
 		return "This squad costs %d gold." % price
 	gold -= price
-	_add_squad(def)
+	reinforce(def)
 	return ""
 
 
-func _add_squad(def: UnitDef) -> void:
+func reinforce(def: UnitDef) -> void:
 	roster.append(
 		{
 			"id": next_id,
@@ -172,13 +174,13 @@ func ransom() -> int:
 func advance() -> bool:
 	if phase != Phase.NIGHT:
 		return false
-	if day == DAYS:
+	if day == duration:
 		phase = Phase.VICTORY
 		return true
 	day += 1
 	phase = Phase.MORNING
 	raided = false
-	_recover()
+	recover_day()
 	var income := 275 + (80 if buildings.has("market") else 0)
 	gold = mini(GOLD_LIMIT, gold + income)
 	gold -= roster.size() * UPKEEP
@@ -190,7 +192,7 @@ func advance() -> bool:
 	return true
 
 
-func _recover() -> void:
+func recover_day() -> void:
 	for squad in roster:
 		var fit := DataConvert.to_int(squad["fit"])
 		var wounded: Array = squad["wounded"]

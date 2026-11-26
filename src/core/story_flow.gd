@@ -1,0 +1,134 @@
+class_name StoryFlow
+extends RefCounted
+
+const PHASE := CampaignState.Phase
+const DIRECTORY: String = "user://black-day-profile-%s.json"
+
+var profile := StoryProfile.new()
+var open: bool = true
+var notice: String = ""
+var dirty: bool = true
+var _db: GameDB
+var _active_profile: StoryProfile
+var _requests: Array[PackedStringArray] = []
+
+
+func bind(db: GameDB) -> void:
+	_db = db
+	_open_profile("default")
+
+
+func request(action: String, value: String) -> void:
+	_requests.append(PackedStringArray([action, value]))
+
+
+func process(campaign: CampaignFlow) -> bool:
+	var rebuilt := false
+	var requests := _requests
+	_requests = []
+	for item in requests:
+		var action := item[0]
+		var value := item[1]
+		match action:
+			"open":
+				open = true
+			"close":
+				open = false
+			"profile":
+				_open_profile(value)
+			"deploy":
+				rebuilt = _deploy(campaign, value) or rebuilt
+			"research", "relic", "specialty":
+				_upgrade(action, value)
+		dirty = true
+	return rebuilt
+
+
+func sync(state: CampaignState, changed: bool) -> void:
+	if (
+		state.story_id.is_empty()
+		or not changed
+		or _active_profile != profile
+		or not _belongs(state)
+	):
+		return
+	profile.battle = state
+	if state.phase == PHASE.VICTORY:
+		if profile.record_victory(_db):
+			_save("Stage completed and saved.")
+			open = true
+	elif state.phase == PHASE.MORNING:
+		_save("Profile checkpoint saved.")
+	dirty = true
+
+
+func _belongs(state: CampaignState) -> bool:
+	return profile.battle != null and profile.battle.story_id == state.story_id
+
+
+func _deploy(campaign: CampaignFlow, id: String) -> bool:
+	if (
+		profile.battle != null
+		and profile.battle.story_id == id
+		and profile.battle.phase != PHASE.VICTORY
+	):
+		if campaign.state == profile.battle and _active_profile == profile:
+			open = false
+			return false
+	else:
+		if profile.prepare(_db, id) == null:
+			notice = "Choose an available route."
+			return false
+		_save("Route selected and saved.")
+	_active_profile = profile
+	campaign.state = profile.battle
+	campaign.notice = ""
+	campaign.retry = ""
+	open = false
+	return true
+
+
+func _upgrade(action: String, value: String) -> void:
+	if profile.battle != null and profile.battle.phase != PHASE.VICTORY:
+		notice = "Choose campaign upgrades between encounters."
+		return
+	var changed := false
+	match action:
+		"research":
+			changed = profile.research(_db.story, value)
+		"relic":
+			changed = profile.equip(value)
+		"specialty":
+			changed = profile.specialize(_db.story, value)
+	if changed:
+		_save("Profile updated.")
+	else:
+		notice = "This option is unavailable."
+
+
+func _open_profile(raw_name: String) -> void:
+	var label := raw_name.strip_edges().to_lower().replace(" ", "_")
+	if not StoryCatalog.valid_id(label):
+		notice = "Use up to 28 letters, numbers or underscores."
+		return
+	var path := DIRECTORY % label
+	if FileAccess.file_exists(path):
+		var file := FileAccess.open(path, FileAccess.READ)
+		if file == null or file.get_length() > 512 * 1024:
+			notice = "Checkpoint cannot be read."
+			return
+		var restored := StoryCodec.decode(file.get_as_text(), _db)
+		if restored == null or restored.name != label:
+			notice = "Checkpoint is invalid."
+			return
+		profile = restored
+		notice = "Profile loaded."
+	else:
+		profile = StoryProfile.new()
+		profile.name = label
+		_save("Profile created.")
+
+
+func _save(message: String) -> void:
+	var error := CampaignFile.write_checkpoint(StoryCodec.encode(profile), DIRECTORY % profile.name)
+	notice = message if error == OK else "Could not save profile (%s)." % error_string(error)

@@ -244,7 +244,8 @@ func checksum() -> int:
 					squad.guard_until,
 					squad.rally_until,
 					squad.hero_level,
-					squad.hero_gear
+					squad.hero_gear,
+					squad.veteran_grade
 				]
 			)
 		)

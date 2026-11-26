@@ -17,6 +17,7 @@ var difficulty: int
 var oaths: int
 var raid: bool
 var budget: int
+var wave_count: int
 var spent: int = 0
 var waves: int = 0
 var next_wave: int = 1
@@ -32,10 +33,11 @@ func _init(level: int, active_oaths: int, is_raid: bool) -> void:
 	oaths = active_oaths & 7
 	raid = is_raid
 	budget = 1250 if raid else BUDGET[difficulty]
+	wave_count = 1 if raid else WAVES[difficulty]
 
 
 func has_pending() -> bool:
-	return waves < (1 if raid else WAVES[difficulty])
+	return waves < wave_count
 
 
 func update(world: SimWorld) -> void:
@@ -49,7 +51,7 @@ func _send_wave(world: SimWorld) -> void:
 	var gate := siege.fortress.gate_index
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
 	var alternate := weakest(world, main_section)
-	var limit := spent + (budget - spent) / ((1 if raid else WAVES[difficulty]) - waves)
+	var limit := spent + (budget - spent) / (wave_count - waves)
 	var threat := _threat(world)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -249,4 +251,4 @@ static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
 func preview() -> String:
 	if raid:
 		return "Raid • one wave · %d enemy gold" % budget
-	return "Waves %d/%d · %d enemy gold available" % [waves, WAVES[difficulty], budget - spent]
+	return "Waves %d/%d · %d enemy gold available" % [waves, wave_count, budget - spent]
