@@ -1747,3 +1747,6 @@ msgstr "Легенда"
 
 msgid "Endless siege · Wave %d · Record %d"
 msgstr "Бесконечная осада · Волна %d · Рекорд %d"
+
+msgid "Choose a hero and an item."
+msgstr "Выберите героя и предмет."

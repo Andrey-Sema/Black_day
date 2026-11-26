@@ -156,11 +156,14 @@ def run(args):
         stderr=subprocess.DEVNULL,
         check=False,
     )
+    user_data = work / "user_data"
+    user_data.mkdir()
     test = subprocess.run(
         [args.godot, "--headless", "--path", str(project), "-s", "res://tests/run_tests.gd"],
         capture_output=True,
         text=True,
         check=False,
+        env={**os.environ, "XDG_DATA_HOME": str(user_data)},
     )
     log = test.stdout + test.stderr
     summary = [line for line in log.splitlines() if " passed, " in line]
