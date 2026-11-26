@@ -64,3 +64,9 @@
 | `assets/art/portraits/captain.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/marshal.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/warden.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
+| `assets/art/units/unit_harpy_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/units/unit_wyvern_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
+| `assets/art/fortress/siege_ram_crew.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
+| `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
+| `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |

@@ -31,6 +31,7 @@ const PORTCULLIS := preload(PATH + "bld_gate_portcullis.png")
 const FLAG := preload(PATH + "bld_tower_flag.png")
 const LADDER := preload(PATH + "prop_siege_ladder.png")
 const WHEEL := preload(PATH + "siege_ram_wheel.png")
+const CREW := preload(PATH + "siege_ram_crew.png")
 const LOG_BEAM := preload(PATH + "siege_ram_log.png")
 const END_CAP := preload(PATH + "bld_wall_endcap_right.png")
 
@@ -99,8 +100,15 @@ static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int
 		)
 	canvas.draw_texture_rect(RAM[mode], Rect2(point - Vector2(70, 62), Vector2(130, 79)), false)
 	if mode != 3:
+		var walking := machine.state == SiegeMachine.State.APPROACH
+		var frame := (tick + machine.id) % SiegeEffects.FRAMES if walking else 0
+		canvas.draw_texture_rect_region(
+			CREW, Rect2(point - Vector2(37, 9), Vector2(70, 20)), Rect2(frame * 256, 0, 256, 64)
+		)
 		var spin := tick * -0.19 if machine.state == SiegeMachine.State.APPROACH else 0.0
 		for offset: Vector2 in [Vector2(-33, 0), Vector2(31, 0), Vector2(-25, 4), Vector2(38, 4)]:
 			canvas.draw_set_transform(point + offset, spin)
 			canvas.draw_texture_rect(WHEEL, Rect2(-10, -10, 20, 20), false)
 		canvas.draw_set_transform(Vector2.ZERO)
+	if mode == 2:
+		SiegeEffects.flame(canvas, point + Vector2(8.0, -25.0), tick + machine.id)

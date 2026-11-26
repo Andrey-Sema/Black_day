@@ -80,6 +80,8 @@ func render(world: SimWorld, alpha: float, shown: Rect2) -> void:
 	var cull := shown.grow(104.0)
 	for i in range(maxi(0, world.corpses.size() - CORPSES), world.corpses.size()):
 		var body := world.corpses[i]
+		if body.def.has_tag(&"flyer"):
+			continue
 		var point := BattleSpace.project(body.pos)
 		if cull.has_point(point):
 			var model := _model(body.def)
