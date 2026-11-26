@@ -1598,3 +1598,149 @@ msgstr "Через ворота"
 
 msgid "Win a battle as the attacker."
 msgstr "Победите в роли атакующих."
+
+# Siege notices from the simulation (templates are filled by UiText.notice).
+msgid "%s · %s · %s"
+msgstr "%s · %s · %s"
+
+msgid "Evacuate %d refugees"
+msgstr "Эвакуировать беженцев: %d"
+
+msgid "Breach at section %d"
+msgstr "Пролом на участке %d"
+
+msgid "Section %d %s"
+msgstr "Участок %d %s"
+
+msgid "captured"
+msgstr "захвачен"
+
+msgid "retaken"
+msgstr "отбит"
+
+msgid "Mining dust at section %d"
+msgstr "Пыль подкопа у участка %d"
+
+msgid "%s deployed at section %d"
+msgstr "%s у участка %d"
+
+msgid "%s struck section %d"
+msgstr "%s бьёт по участку %d"
+
+msgid "Mine detonated at section %d"
+msgstr "Мина взорвалась у участка %d"
+
+msgid "%s set alight"
+msgstr "%s горит"
+
+msgid "Tar burning at section %d"
+msgstr "Смола горит у участка %d"
+
+msgid "Tunnel detected at section %d"
+msgstr "Подкоп у участка %d"
+
+msgid "Access pushed away at section %d"
+msgstr "Лестница сброшена у участка %d"
+
+msgid "Countermine cleared section %d"
+msgstr "Контрмина очистила участок %d"
+
+msgid "Gate passage occupied"
+msgstr "В проходе ворот люди"
+
+msgid "Night repairs complete"
+msgstr "Ночной ремонт завершён"
+
+msgid "Powder store exploded"
+msgstr "Пороховой склад взорвался"
+
+msgid "Powder store is burning"
+msgstr "Пороховой склад горит"
+
+msgid "The dead are rising"
+msgstr "Мёртвые восстают"
+
+msgid "The keep has fallen"
+msgstr "Крепость пала"
+
+msgid "This action needs eligible defenders"
+msgstr "Для этого приказа нужны подходящие защитники"
+
+msgid "Hold the keep. Watch the ladders, ram and mining dust."
+msgstr "Удержите крепость. Следите за лестницами, тараном и пылью подкопа."
+
+msgid "Command the attackers. Breach the wall and reach the keep."
+msgstr "Командуйте штурмом. Пробейте стену и дойдите до цитадели."
+
+msgid "Night raid: weak section %d, %s; %d/%d gold"
+msgstr "Ночной рейд: слабый участок %d, %s; золото %d/%d"
+
+msgid "Wave %d: gate assault, %s; %d/%d gold"
+msgstr "Волна %d: штурм ворот, %s; золото %d/%d"
+
+msgid "Wave %d: weak section %d, %s; %d/%d gold"
+msgstr "Волна %d: слабый участок %d, %s; золото %d/%d"
+
+msgid "%s · wave %d · section %d · %s"
+msgstr "%s · волна %d · участок %d · %s"
+
+msgid "line infantry"
+msgstr "линейная пехота"
+
+msgid "pavises against ranged defenders"
+msgstr "павезы против стрелков"
+
+msgid "pikes against cavalry"
+msgstr "пики против конницы"
+
+msgid "line"
+msgstr "линия"
+
+msgid "screen"
+msgstr "заслон"
+
+msgid "brace"
+msgstr "пики"
+
+msgid "Saboteurs advance under smoke at section %d"
+msgstr "Диверсанты идут под дымом к участку %d"
+
+msgid "Feint at section %d"
+msgstr "Ложная атака у участка %d"
+
+msgid "Second front at section %d"
+msgstr "Второй фронт у участка %d"
+
+msgid "Feint withdraws to section %d"
+msgstr "Ложная атака отходит к участку %d"
+
+msgid "Saboteurs damage section %d"
+msgstr "Диверсанты повредили участок %d"
+
+# Boss phases, faction doctrines and hero perks.
+msgid "The enemy champion is enraged"
+msgstr "Вражеский чемпион в ярости"
+
+msgid "The dragon breathes fire"
+msgstr "Дракон извергает пламя"
+
+msgid "Paid in advance"
+msgstr "Плата вперёд"
+
+msgid "Imperial drill"
+msgstr "Имперская муштра"
+
+msgid "Blood frenzy"
+msgstr "Кровавое бешенство"
+
+msgid "Endless ranks"
+msgstr "Бесконечные ряды"
+
+msgid "Terror"
+msgstr "Ужас"
+
+msgid "Steady"
+msgstr "Стойкость"
+
+msgid "Legend"
+msgstr "Легенда"
