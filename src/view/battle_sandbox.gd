@@ -44,6 +44,7 @@ var data_error: String = ""
 var _camera: BattleCamera
 var _orders := BattleOrders.new()
 var _hud := BattleHud.new()
+var _campaign := CampaignFlow.new()
 var _order_dragging: bool = false
 var _order_start_viewport: Vector2
 var _order_start: Vector2
@@ -104,29 +105,51 @@ func _ready() -> void:
 	_hud.map_centered.connect(_center_map)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
+	_hud.campaign_panel.requested.connect(_campaign.receive)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
 		return
 	RenderingServer.frame_pre_draw.connect(_on_frame_pre_draw)
-	_new_battle()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_screenshot_path = arg.trim_prefix("--screenshot=")
 			ticker.time_scale = 3.0
+			scenario = 1
+	_new_battle()
 
 
 func _new_battle() -> void:
+	battle_seed += 1
+	if scenario == 0:
+		_campaign.reset(db, battle_seed, _hud.commander_menu)
+	_open_scenario()
+
+
+func _open_scenario() -> void:
 	if runner != null:
 		runner.collect()
-	battle_seed += 1
 	var menu := _hud.commander_menu
-	menu.visible = scenario == 0
-	replay = (
-		BattleSetup.commander_replay(battle_seed, menu.difficulty, menu.oaths, menu.raid)
-		if scenario == 0
-		else BattleSetup.sandbox_replay(battle_seed, scenario == 1)
+	menu.visible = (
+		scenario == 1
+		or (
+			scenario == 0
+			and _campaign.state.day == 1
+			and _campaign.state.phase == CampaignState.Phase.MORNING
+		)
 	)
+	menu.night.visible = scenario == 1
+	_hud.campaign_panel.visible = scenario == 0
+	match scenario:
+		0:
+			replay = CampaignBattle.scenario(_campaign.state)
+			_hud.campaign_panel.bind(db, _campaign.state)
+		1:
+			replay = BattleSetup.commander_replay(
+				battle_seed, menu.difficulty, menu.oaths, menu.raid
+			)
+		_:
+			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	world = BattleSetup.from_replay(db, replay)
 	_hud.siege_panel.bind_scenario(world.siege)
 	_pending_siege.clear()
@@ -149,13 +172,8 @@ func _new_battle() -> void:
 	effects.clear()
 	battle_logged = false
 	invariant_report_saved = false
-	Log.info(
-		"battle",
-		(
-			"new battle seed %d, %d vs %d soldiers"
-			% [battle_seed, world.alive_count(0), world.alive_count(1)]
-		)
-	)
+	if _battle_active():
+		Log.info("battle", "new battle seed %d" % world.rng_seed)
 
 
 func _process(delta: float) -> void:
@@ -165,6 +183,8 @@ func _process(delta: float) -> void:
 	selection.prune(world)
 	_process_input()
 	_process_siege_requests()
+	if scenario == 0 and _campaign.process(world, _hud.commander_menu):
+		_open_scenario()
 	var over_interface := get_viewport().gui_get_hovered_control() != null
 	if not _hud.bindings.visible:
 		_camera.pan(delta, not over_interface)
@@ -172,7 +192,10 @@ func _process(delta: float) -> void:
 	_orders.sync_selection(ids)
 	var squads := FormationPlan.collect(world, ids)
 	_hud.panel.update_selection(squads, _orders)
-	_hud.siege_panel.update_scenario(world, squads)
+	var management := scenario == 0 and _campaign.state.can_manage()
+	_hud.siege_panel.update_scenario(world, squads, management)
+	if scenario == 0:
+		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
 	_hud.minimap.update_map(
 		world.bounds,
 		world.squads,
@@ -180,7 +203,7 @@ func _process(delta: float) -> void:
 		ids,
 		world.siege
 	)
-	ticks_to_run = ticker.advance(delta)
+	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	for effect in effects:
@@ -319,8 +342,18 @@ func _request_siege(operation: SiegeCommand.Action, target: int, profile: String
 func _process_siege_requests() -> void:
 	for command in _pending_siege:
 		command.tick = world.tick + 1
-		_submit(command)
+		if scenario == 0 and _campaign.state.can_manage():
+			_campaign.notice = CampaignFort.change(
+				_campaign.state, db, command.operation, command.target, command.profile
+			)
+		else:
+			_submit(command)
+	var update_fort := (
+		scenario == 0 and _campaign.state.can_manage() and not _pending_siege.is_empty()
+	)
 	_pending_siege.clear()
+	if update_fort:
+		_open_scenario()
 
 
 func _process_input() -> void:
@@ -364,7 +397,7 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"restart_battle":
 			_new_battle()
 		&"switch_battlefield":
-			scenario = (scenario + 1) % 3
+			scenario = (scenario + 1) % 4
 			_new_battle()
 		&"toggle_debug":
 			show_debug = not show_debug
@@ -461,6 +494,8 @@ func _siege_pointer_order(point: Vector2, ids: PackedInt32Array) -> SiegeCommand
 
 
 func _submit(command: SimCommand) -> void:
+	if not _battle_active():
+		return
 	if command != null and runner.queue_command(command):
 		replay.record(command)
 		if _scheduled_tick != command.tick:
@@ -514,42 +549,9 @@ func _center_map(point: Vector2) -> void:
 
 
 func _update_hud() -> void:
-	var text := (
-		"BLACK DAY · %s   blue %d  vs  red %d"
-		% [
-			["adaptive siege", "scripted siege", "open field"][scenario],
-			world.alive_count(0),
-			world.alive_count(1)
-		]
-	)
-	if ticker.paused:
-		text += (
-			"   [PAUSE]"
-			if _scheduled_tick <= world.tick
-			else "   [PAUSE · %d orders ready]" % _scheduled_count
-		)
-	var winner := world.get_winner()
-	if winner != SimWorld.NO_WINNER:
-		text += (
-			"   %s · restart [%s]"
-			% [
-				"DRAW" if winner == SimWorld.DRAW else "WINNER: team %d" % winner,
-				InputConfig.shortcut(&"restart_battle")
-			]
-		)
-	if show_debug:
-		text += (
-			"\ntick %d  x%.0f  sim %.2f ms/tick  fps %d  seed %d  squads %d  arrows %d"
-			% [
-				world.tick,
-				ticker.time_scale,
-				last_tick_usec / 1000.0,
-				Engine.get_frames_per_second(),
-				world.rng_seed,
-				world.squads.size(),
-				world.projectiles.active.size()
-			]
-		)
+	var title: String = ["siege campaign", "adaptive siege", "scripted siege", "open field"][scenario]
+	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
+	var text := BattleHud.heading(title, world, ticker, queued, last_tick_usec, show_debug)
 	if _orders.armed_action != &"":
 		text += (
 			"\n%s · choose a point with %s"
@@ -575,6 +577,13 @@ func _maybe_screenshot() -> void:
 	if world.tick >= SimWorld.TICK_RATE * 26:
 		get_viewport().get_texture().get_image().save_png(_screenshot_path)
 		get_tree().quit()
+
+
+func _battle_active() -> bool:
+	return (
+		scenario != 0
+		or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+	)
 
 
 func _to_screen(world_pos: Vector2) -> Vector2:

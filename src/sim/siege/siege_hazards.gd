@@ -24,6 +24,9 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if trap.spent:
 		return
 	var profile := trap.profile
+	if profile.mode == &"mine" and world.supplies != null:
+		if world.supplies.powder < BattleSupplies.MINE_CHARGE:
+			return
 	var triggered := false
 	for unit in world.units:
 		if unit.team == 0 or unit.z > 0.0 or not unit.is_alive():
@@ -35,6 +38,11 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 			continue
 		triggered = true
 		if profile.mode == &"mine":
+			if (
+				world.supplies != null
+				and not world.supplies.spend_powder(BattleSupplies.MINE_CHARGE)
+			):
+				return
 			trap.spent = true
 			blast(world, trap.position, profile.reach, profile.damage)
 			ignite_near(world, siege, trap.position, profile.reach)
@@ -136,6 +144,8 @@ static func _powder(
 	sources.append(siege.powder_position)
 	if siege.powder_hp > 0:
 		return
+	if world.supplies != null:
+		world.supplies.lose_warehouse()
 	var radius := siege.catalog.number("powder_reach")
 	var damage := roundi(siege.catalog.number("powder_damage"))
 	blast(world, siege.powder_position, radius, damage)

@@ -4,6 +4,7 @@ extends HBoxContainer
 var difficulty := AssaultDirector.Difficulty.VETERAN
 var oaths: int = 0
 var raid: bool = false
+var night := CheckButton.new()
 
 
 func _ready() -> void:
@@ -20,7 +21,6 @@ func _ready() -> void:
 	_oath("Two fronts", AssaultDirector.Oath.DOUBLE_FRONT)
 	_oath("Night raids", AssaultDirector.Oath.NIGHT_RAIDS)
 	_oath("Dread", AssaultDirector.Oath.DREAD)
-	var night := CheckButton.new()
 	night.text = "Night scenario"
 	night.toggled.connect(func(enabled: bool) -> void: raid = enabled)
 	add_child(night)

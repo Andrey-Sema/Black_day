@@ -62,6 +62,7 @@ func _ready() -> void:
 
 func bind_scenario(siege: SiegeBattle) -> void:
 	visible = siege != null
+	var previous_section := _section.get_selected_id()
 	_section.clear()
 	_engine.clear()
 	if siege == null:
@@ -82,10 +83,11 @@ func bind_scenario(siege: SiegeBattle) -> void:
 		)
 	for device in siege.machines:
 		_engine.add_item(device.profile.title, device.id)
-	_section.select(siege.fortress.gate_index)
+	var section_index := _section.get_item_index(previous_section)
+	_section.select(section_index if section_index >= 0 else siege.fortress.gate_index)
 
 
-func update_scenario(world: SimWorld, squads: Array[SimSquad]) -> void:
+func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool = false) -> void:
 	var siege := world.siege
 	if siege == null:
 		return
@@ -117,7 +119,30 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad]) -> void:
 	_buttons[ACTION.NIGHT_REPAIR].disabled = phase == PHASE.FINISHED
 	if phase == PHASE.ASSAULT:
 		_availability(siege, gate, squads)
+	if world.supplies != null:
+		_campaign_availability(siege, management)
 	_describe(siege)
+
+
+func _campaign_availability(siege: SiegeBattle, management: bool) -> void:
+	_buttons[ACTION.NIGHT_REPAIR].disabled = true
+	for operation in SiegeCommand.PREPARATION_ACTIONS:
+		_buttons[operation].disabled = not management or _buttons[operation].disabled
+	if not management:
+		return
+	var section := siege.fortress.segments[_section.get_selected_id()]
+	_buttons[ACTION.REPAIR].disabled = not siege.needs_repair(section)
+	for action in SiegeCommand.SQUAD_ACTIONS:
+		if action != ACTION.REPAIR:
+			_buttons[action].disabled = true
+	_buttons[ACTION.OPEN_GATE].disabled = true
+	_buttons[ACTION.LOWER_GRATE].disabled = true
+	_status.text = "Fortification work"
+	_buttons[ACTION.REPAIR].tooltip_text = "%d gold" % CampaignFort.REPAIR_COST
+	_buttons[ACTION.BUILD_TOWER].tooltip_text = "%d gold" % CampaignFort.TOWER_COST
+	_buttons[ACTION.BUILD_TRAP].tooltip_text = "%d gold" % CampaignFort.TRAP_COST
+	for action: SiegeCommand.Action in [ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
+		_buttons[action].tooltip_text = "%d gold" % CampaignFort.UPGRADE_COST
 
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:

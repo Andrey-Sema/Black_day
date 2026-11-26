@@ -19,6 +19,7 @@ var db: GameDB
 var siege: SiegeBattle
 var commander: AssaultDirector
 var morale: BattleMorale
+var supplies: BattleSupplies
 var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
 var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
@@ -54,7 +55,9 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 
 ## Hires one squad of [param def_id]: def.squad_size soldiers in def.ranks ranks.
 ## Returns null (with a diagnostic) for an unknown unit id.
-func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2) -> SimSquad:
+func spawn_squad(
+	def_id: StringName, team: int, anchor: Vector2, facing: Vector2, member_limit: int = -1
+) -> SimSquad:
 	if not db.has_unit(def_id):
 		report("spawn: unknown unit id '%s'" % def_id)
 		return null
@@ -64,7 +67,9 @@ func spawn_squad(def_id: StringName, team: int, anchor: Vector2, facing: Vector2
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
 	if get_team_advance(team) != 0.0:
 		squad.stance = SimSquad.Stance.AGGRESSIVE
-	squad.initial_members = def.squad_size
+	squad.initial_members = (
+		def.squad_size if member_limit < 0 else clampi(member_limit, 1, def.squad_size)
+	)
 	for i in squad.initial_members:
 		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor)
 		_next_unit_id += 1
@@ -276,6 +281,8 @@ func checksum() -> int:
 		)
 	if morale != null:
 		data.append(hash(morale.escaped))
+	if supplies != null:
+		data.append(supplies.checksum())
 	return hash(data)
 
 

@@ -9,6 +9,7 @@ var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
 var siege_panel: SiegePanel
+var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
 
@@ -24,6 +25,8 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(status)
 	overlay.add_child(commander_menu)
 	commander_menu.position = Vector2(16, 96)
+	overlay.add_child(campaign_panel)
+	campaign_panel.position = Vector2(16, 136)
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
 	overlay.add_child(panel)
@@ -62,3 +65,36 @@ func build(input_config: InputConfig) -> void:
 	bindings.config = input_config
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
+
+
+static func heading(
+	title: String, world: SimWorld, ticker: FixedTicker, queued: int, tick_usec: int, debug: bool
+) -> String:
+	var text := (
+		"BLACK DAY · %s   blue %d  vs  red %d" % [title, world.alive_count(0), world.alive_count(1)]
+	)
+	if ticker.paused:
+		text += ("   [PAUSE]" if queued == 0 else "   [PAUSE · %d orders ready]" % queued)
+	var winner := world.get_winner()
+	if winner != SimWorld.NO_WINNER:
+		text += (
+			"   %s · restart [%s]"
+			% [
+				"DRAW" if winner == SimWorld.DRAW else "WINNER: team %d" % winner,
+				InputConfig.shortcut(&"restart_battle")
+			]
+		)
+	if debug:
+		text += (
+			"\ntick %d  x%.0f  sim %.2f ms/tick  fps %d  seed %d  squads %d  arrows %d"
+			% [
+				world.tick,
+				ticker.time_scale,
+				tick_usec / 1000.0,
+				Engine.get_frames_per_second(),
+				world.rng_seed,
+				world.squads.size(),
+				world.projectiles.active.size()
+			]
+		)
+	return text
