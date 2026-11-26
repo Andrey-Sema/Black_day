@@ -6,11 +6,19 @@ const SKY := preload(PATH + "sky.png")
 const FAR := preload(PATH + "far.png")
 const NEAR := preload(PATH + "near.png")
 const EARTH := preload(PATH + "earth.png")
-const CHURNED := preload(PATH + "churned.png")
 const MASONRY := preload(PATH + "masonry.png")
 
 
-static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2, siege: SiegeBattle) -> void:
+static func paint_scene(canvas: Node2D, camera: Rect2, world: SimWorld, palette: Vector2i) -> void:
+	if world.siege == null:
+		paint(canvas, camera, world.bounds)
+	FrontArt.ground(canvas, world)
+	if world.siege != null:
+		var frozen := world.front != null and world.front.weather == "winter"
+		SiegeView.terrain(canvas, world.siege, world.tick, palette, frozen)
+
+
+static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:
 	var field := BattleSpace.PROJECTION * bounds
 	var sky := camera.grow(70.0)
 	canvas.draw_texture_rect(SKY, sky, false)
@@ -30,12 +38,6 @@ static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2, siege: SiegeBatt
 		Color("7b7651"),
 		2.0
 	)
-	if siege != null:
-		var center := BattleSpace.project(
-			siege.fortress.center(siege.fortress.segments[siege.fortress.gate_index])
-		)
-		var churn := Rect2(center - Vector2(85, 40), Vector2(385, 80))
-		canvas.draw_texture_rect(CHURNED, churn, true, Color(1, 1, 1, 0.76))
 	var apron := Rect2(Vector2(field.position.x, field.end.y), Vector2(field.size.x, 46.0))
 	canvas.draw_texture_rect(MASONRY, apron, true, Color(0.52, 0.51, 0.44, 0.65))
 

@@ -5,16 +5,21 @@ extends RefCounted
 const DAMAGE_BAR := Color("edba66")
 
 
-static func terrain(canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i) -> void:
+static func terrain(
+	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool
+) -> void:
 	var wall := siege.fortress
+	StonewatchStructures.rampart_shadows(canvas, wall)
+	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
+	StonewatchStructures.keep(canvas, keep)
 	for trap: SiegeTrap in siege.traps.values():
-		_trap(canvas, trap, tick)
+		_trap(canvas, trap, tick, frozen)
+	StonewatchStructures.rampart_faces(canvas, wall)
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette)
 	_powder(canvas, siege, tick)
-	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
-	canvas.draw_line(keep - Vector2(0, 120), keep + Vector2(0, 120), Color("709ba7"), 3.0)
-	_label(canvas, keep + Vector2(-22, -132), "KEEP", Color("c0dce7"), 15)
+	canvas.draw_line(keep + Vector2(0, 27), keep + Vector2(0, 120), Color("d9c493"), 2.0)
+	_label(canvas, keep + Vector2(-22, 51), "KEEP", Color("f2e6c3"), 15)
 	for machine in siege.machines:
 		_machine(canvas, siege, machine, tick)
 
@@ -167,23 +172,24 @@ static func _ladder(
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int) -> void:
+static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool) -> void:
 	var point := BattleSpace.project(trap.position)
 	var color := Color("662e22")
 	match trap.profile.mode:
 		&"ward":
 			color = Color(0.29, 0.54, 0.69, 0.36)
-		&"moat":
-			color = Color("467a86")
 		&"tar":
 			color = Color("3e332d")
 		&"stakes", &"caltrops":
 			color = Color("8f7645")
 	if trap.spent:
 		color = Color("574940")
-	canvas.draw_set_transform(point, 0.0, Vector2(1.0, BattleSpace.DEPTH))
-	canvas.draw_circle(Vector2.ZERO, trap.profile.reach, color)
-	canvas.draw_set_transform(Vector2.ZERO)
+	if trap.profile.mode == &"moat" and not trap.spent:
+		StonewatchStructures.moat(canvas, point, trap.profile.reach, tick, frozen)
+	else:
+		canvas.draw_set_transform(point, 0.0, Vector2(1.0, BattleSpace.DEPTH))
+		canvas.draw_circle(Vector2.ZERO, trap.profile.reach, color)
+		canvas.draw_set_transform(Vector2.ZERO)
 	if trap.profile.mode != &"mine" or trap.spent:
 		_label(
 			canvas,

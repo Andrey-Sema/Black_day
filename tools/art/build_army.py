@@ -1,0 +1,766 @@
+"""Paint and bake Black Day's ground units into seven rows of six poses."""
+
+from dataclasses import dataclass
+from math import cos, sin, pi, tau
+from pathlib import Path
+import argparse
+
+from PIL import Image, ImageDraw
+
+from army_designs import DESIGNS, Design
+
+OUTPUT = Path(__file__).resolve().parents[2] / "assets/art/units/army"
+WIDTH, HEIGHT = 192, 144
+FOOT = (64, 121)
+FRAMES = 6
+ACTIONS = ("idle", "walk", "ready", "attack", "reload", "hit", "death")
+INK = "#272124"
+CLOTH = "#96918a"
+CLOTH_DARK = "#5f5b57"
+TRIM = "#c2bbb0"
+LEATHER = ("#42332e", "#684a39", "#a47b54")
+METAL = ("#3c4548", "#6c7c80", "#bac6bd")
+PALETTES = {
+    "ochre": ("#60422d", "#ab8250", "#d5ad73"),
+    "steel": ("#3e484a", "#6c7d80", "#afbbb6"),
+    "leather": ("#453330", "#825b42", "#ba9467"),
+    "ivory": ("#625f52", "#999685", "#d4cbbb"),
+    "oxblood": ("#522a2b", "#904941", "#c88469"),
+    "glacier": ("#3b4e5a", "#668a9c", "#b5d4d4"),
+    "moss": ("#455037", "#748653", "#a8ae70"),
+    "plum": ("#3c2b42", "#655277", "#aa8aab"),
+    "ink": ("#302d38", "#504751", "#8e7780"),
+    "gold": ("#5c482b", "#a88547", "#d2b977"),
+    "orc": ("#41492f", "#66744a", "#a6a06a"),
+    "clay": ("#4f3e3e", "#866358", "#bc967c"),
+    "bone": ("#5b584e", "#a39e85", "#e2d5ae"),
+    "troll": ("#404c48", "#75837b", "#9eaf98"),
+    "stone": ("#4c4744", "#81736c", "#b4a498"),
+    "sepulcher": ("#353e42", "#647979", "#aac0ae"),
+    "smoke": ("#3f3736", "#685750", "#a48a76"),
+    "silver": ("#40505b", "#758e9d", "#c9d6db"),
+    "blackened": ("#272931", "#484851", "#8b9090"),
+    "forest": ("#343e34", "#53684d", "#a6b281"),
+    "ashen": ("#514b45", "#827b69", "#b7b59d"),
+    "homespun": ("#57483a", "#886d50", "#c3ac87"),
+}
+HORSES = {
+    "bay": ("#3d2b27", "#764c38", "#a87656"),
+    "black": ("#2b2b34", "#47434a", "#74656b"),
+    "grey": ("#595755", "#888681", "#c5baab"),
+    "chestnut": ("#4d3027", "#93583e", "#c58a59"),
+    "dun": ("#594c39", "#a4895e", "#d7be8e"),
+}
+
+
+@dataclass(frozen=True)
+class Pose:
+    action: str
+    swing: float
+    recoil: float
+    thrust: float
+    fall: float
+    reload: float
+    stride: float
+    bob: float
+
+
+def pose_for(action, frame):
+    phase = frame / (FRAMES - 1)
+    cycle = frame / FRAMES * tau
+    swing = sin(cycle)
+    thrust = (0, -.19, -.34, .99, .65, .10)[frame] if action == "attack" else 0
+    recoil = sin(phase * pi) if action == "hit" else 0
+    fall = phase ** 1.25 if action == "death" else 0
+    reload = sin(phase * pi * 1.38) if action == "reload" else 0
+    stride = swing if action == "walk" else 0.0
+    bob = 1.3 * cos(cycle) if action == "idle" else -abs(stride) * 2.2
+    return Pose(action, swing, recoil, thrust, fall, reload, stride, bob)
+
+
+class Canvas:
+    """One vector layer with the same coverage in the color art and team mask."""
+
+    def __init__(self, dx=0.0, dy=0.0, angle=0.0, lean=0.0):
+        self.color = Image.new("RGBA", (WIDTH * 2, HEIGHT * 2))
+        self.mask = Image.new("RGBA", self.color.size)
+        self.draw = ImageDraw.Draw(self.color)
+        self.teams = ImageDraw.Draw(self.mask)
+        self.dx, self.dy = dx, dy
+        self.sin, self.cos = sin(angle), cos(angle)
+        self.lean = lean
+
+    def point(self, point):
+        x, y = point
+        x += y * self.lean
+        return (
+            round(2 * (FOOT[0] + self.dx + x * self.cos - y * self.sin)),
+            round(2 * (FOOT[1] + self.dy + x * self.sin + y * self.cos)),
+        )
+
+    def poly(self, points, color, channel=0, edge=INK, width=1):
+        pixels = [self.point(p) for p in points]
+        self.draw.polygon(pixels, fill=color, outline=edge, width=2 * width)
+        rgb = ("#000000", "#ff0000", "#00ff00")[channel]
+        self.teams.polygon(pixels, fill=rgb, outline="#000000" if edge else None, width=2 * width)
+
+    def line(self, points, color, width=1, channel=0):
+        pixels = [self.point(p) for p in points]
+        self.draw.line(pixels, fill=color, width=max(1, round(2 * width)), joint="curve")
+        self.teams.line(pixels, fill=("#000000", "#ff0000", "#00ff00")[channel],
+                        width=max(1, round(2 * width)), joint="curve")
+
+    def oval(self, x, y, rx, ry, color, channel=0, edge=INK):
+        points = [(x + cos(k * pi / 8) * rx, y + sin(k * pi / 8) * ry) for k in range(16)]
+        self.poly(points, color, channel, edge)
+
+    def piece(self, start, end, upper, lower, color, channel=0):
+        """Taper a segment round a shoulder, elbow, knee, or tool shaft."""
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        length = max(0.1, (dx * dx + dy * dy) ** .5)
+        px, py = -dy / length, dx / length
+        x, y = start
+        a, b = end
+        self.poly([(x + px * upper, y + py * upper), (a + px * lower, b + py * lower),
+                   (a - px * lower, b - py * lower), (x - px * upper, y - py * upper)],
+                  color, channel)
+        self.line([(x - px * upper * .62, y - py * upper * .62),
+                   (a - px * lower * .62, b - py * lower * .62)], "#af9c84", .55, channel)
+
+    def finish(self):
+        # Downsample alpha once for both files. RGB at the very edge is inherited from the art.
+        color = self.color.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        mask = self.mask.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        mask.putalpha(color.getchannel("A"))
+        return color, mask
+
+
+def leg(canvas, hip, knee, foot, pair, pale=False, bare=False, bulk=1.0):
+    color = ("#786e5f" if pale else CLOTH_DARK) if pair else ("#cbbb9b" if pale else CLOTH)
+    canvas.piece(hip, knee, (3.8 if pale else 6) * bulk, 3.4 * bulk, color, 0 if pale else 1)
+    shin = color if bare or pale else "#827c6d"
+    canvas.piece(knee, foot, (3.4 if pair else 4.1) * bulk, 2.5 * bulk, shin,
+                 0 if bare or pale else 1)
+    x, y = foot
+    shape = [(x - 4 * bulk, y - 3), (x + 2 * bulk, y - 4), (x + 7 * bulk, y - 1),
+             (x + 7 * bulk, y + 1), (x - 4 * bulk, y + 1)]
+    canvas.poly(shape, color if bare else LEATHER[0 if pair else 1])
+    if not bare:
+        canvas.line([(x - 2, y - 2), (x + 4, y - 1)], LEATHER[2], .8)
+
+
+def horse(canvas, design, pose):
+    dark, body, light = HORSES[design.mount]
+    stride = pose.stride
+    hock = 5 * abs(stride)
+    for index, hip in enumerate((-28, 15, -21, 23)):
+        step = stride * (1 if index % 2 == index // 2 else -1)
+        mid = (hip + step * 7, -14 - hock)
+        hoof = (hip + step * 15, -2 - max(0, step) * 8)
+        canvas.piece((hip, -32), mid, 5, 2.8, body if index >= 2 else dark)
+        canvas.piece(mid, hoof, 2.8, 2, body if index >= 2 else dark)
+        canvas.poly([(hoof[0] - 3, hoof[1] - 3), (hoof[0] + 3, hoof[1] - 3),
+                     (hoof[0] + 4, hoof[1] + 1), (hoof[0] - 4, hoof[1] + 1)], INK)
+    tail = -47 - 3 * pose.swing
+    canvas.poly([(-35, -41), (-48, -36), (tail, -21), (tail + 4, -19),
+                 (-43, -25), (-36, -34)], dark)
+    canvas.poly([(-38, -46), (-26, -53), (-6, -48), (14, -51), (28, -46),
+                 (31, -35), (21, -28), (1, -25), (-26, -28), (-38, -34)], body)
+    canvas.poly([(-34, -44), (-26, -50), (-7, -46), (15, -49), (20, -43),
+                 (5, -39), (-18, -41), (-32, -44)], light, edge=None)
+    head_y = -56 + pose.bob + pose.thrust * 2.0
+    canvas.poly([(16, -41), (25, head_y - 4), (34, head_y - 8), (37, head_y - 16),
+                 (42, head_y - 10), (48, head_y - 7), (51, head_y - 1), (54, head_y + 3),
+                 (49, head_y + 9), (44, head_y + 7), (36, head_y + 5),
+                 (30, -33), (19, -33)], body)
+    canvas.line([(21, -42), (28, head_y - 2), (36, head_y - 9)], dark, 4.2)
+    canvas.line([(40, head_y - 7), (49, head_y + 2)], light, 1.3)
+    canvas.oval(43, head_y - 3, 1.2, 1.1, INK, edge=None)
+    canvas.line([(51, head_y + 5), (32, head_y + 2), (4, -58)], LEATHER[0], 1.8)
+    canvas.poly([(-20, -47), (-10, -47), (-5, -41), (13, -44), (16, -31),
+                 (-18, -31)], CLOTH_DARK, 1)
+    canvas.line([(-17, -33), (12, -33)], TRIM, 2, 2)
+    canvas.poly([(-18, -50), (8, -50), (12, -45), (6, -41), (-16, -43)], LEATHER[1])
+    if design.armor == "plate":
+        canvas.poly([(36, head_y - 7), (45, head_y - 8), (51, head_y + 1),
+                     (48, head_y + 5), (41, head_y + 2)], METAL[1])
+        canvas.line([(38, head_y - 5), (46, head_y - 4)], METAL[2], 1)
+
+
+def cloak(canvas, design, pose, top, waist, dark, local, light):
+    if design.detail == "wings":
+        for offset, color in ((-3, dark), (3, light)):
+            canvas.line([(-8 + offset, waist), (-19 + offset, top - 3),
+                         (-22 + offset, top - 16)], METAL[0], 2)
+            for k in range(7):
+                x = -15 - k * 1.08 + offset
+                y = top + 7 - k * 3.1
+                tip = (-9.1 + offset - k * 1.51, y - 13 - k * .45)
+                canvas.poly([(x - 1, y + 2), (x - 4, y - 4), tip, (x + 4, y - 3)],
+                            color, edge=METAL[0])
+        return
+    if design.detail in ("mantle", "half_cape", "rags"):
+        hem = waist + (22 if design.detail == "mantle" else 15)
+        tail = -22 + pose.swing * 3
+        cloth = [(0, top + 3), (-11, top), (-19, top + 9),
+                 (tail + 1, hem - 4), (tail + 4, hem), (-13, hem - 4), (-6, hem)]
+        if design.detail == "rags":
+            cloth[4:7] = [(tail + 6, hem - 7), (tail + 9, hem + 1),
+                          (-8, hem - 6), (-4, hem - 1)]
+        canvas.poly(cloth, dark)
+        canvas.line([(-14, top + 6), (-17, waist - 4), (tail + 4, hem - 5)], light, 1.35)
+    if design.detail == "pack":
+        canvas.poly([(-8, top + 5), (-24, top + 3), (-28, top + 12),
+                     (-25, waist + 4), (-13, waist + 6)], "#a89c77")
+        canvas.line([(-24, top + 7), (-13, top + 11), (-11, waist + 1)], LEATHER[1], 2)
+    if design.detail == "cape" or design.armor in ("robe", "longcoat"):
+        trail = (3 * pose.swing if pose.action == "walk" else pose.bob) - 4 * pose.thrust
+        canvas.poly([(-9, top + 3), (-17, top + 10), (-19, waist + 5),
+                     (-18 + trail, waist + 19), (-9, waist + 21),
+                     (1, waist + 17), (1, top + 4)], dark)
+        canvas.poly([(-15, top + 11), (-16, waist + 9), (-16 + trail, waist + 16),
+                     (-10, waist + 19), (-8, waist + 3), (-10, top + 7)], local, edge=None)
+        canvas.line([(-18 + trail, waist + 17), (-9, waist + 20), (0, waist + 17)], light, 1.2)
+    if design.detail == "quiver":
+        canvas.poly([(-19, top - 3), (-11, top - 5), (-4, waist + 1), (-12, waist + 5)],
+                    LEATHER[1])
+        for j in range(3):
+            x = -18 + j * 2.5
+            canvas.line([(x, top + 2), (x - 3, top - 12 - j * 1.6)], LEATHER[2], 1.1)
+            canvas.poly([(x - 4, top - 13 - j), (x - 1, top - 11 - j),
+                         (x + 1, top - 7 - j), (x - 3, top - 8 - j)], TRIM, 2)
+
+
+def body(canvas, design, top, waist, palette):
+    dark, local, light = palette
+    w = 11.8 * design.girth
+    canvas.poly([(-w + 2, top + 1), (-w, top + 5), (-w + 1, waist - 5),
+                 (-w + 3, waist + 3), (w - 1, waist + 2), (w, waist - 8),
+                 (w + 1, top + 6), (w - 5, top)], CLOTH, 1)
+    canvas.poly([(-w + 2, top + 3), (-w + 1, top + 7), (-w + 4, waist), (-w + 8, waist),
+                 (-w + 7, top + 4)], CLOTH_DARK, 1, edge=None)
+    canvas.line([(-w + 4, top + 3), (0, top + 2), (w - 6, top + 2)], TRIM, 1, 2)
+    if design.armor in ("plate", "brigandine", "scrap"):
+        canvas.poly([(-w + 4, top + 5), (w - 5, top + 3), (w, top + 8),
+                     (w - 3, waist - 6), (2, waist - 1), (-w + 5, waist - 7)],
+                    local)
+        canvas.poly([(-w + 4, top + 6), (w - 5, top + 5), (w - 6, top + 10),
+                     (0, top + 15), (-w + 5, top + 13)], light, edge=None)
+        if design.armor == "brigandine":
+            for y in (top + 11, top + 15, top + 19):
+                for x in (-4.5, .5, 5.5):
+                    canvas.oval(x, y, .82, .76, dark, edge=None)
+        else:
+            canvas.line([(w - 7, top + 7), (w - 3, waist - 7), (1, waist - 3)], dark, 1.7)
+            canvas.line([(-w + 4, top + 18), (-1, waist - 4)], light, 1.2)
+    if design.armor in ("bones", "hide", "wrap"):
+        canvas.poly([(-w + 4, top + 5), (w - 6, top + 3), (w + 1, top + 9),
+                     (w - 7, waist - 2), (-w + 3, waist - 4)], local)
+        for i in range(3):
+            y = top + 9 + i * 4
+            canvas.line([(-w + 6, y), (2, y + 2), (w - 6, y - 1)], light, 1.4)
+    if design.armor == "apron":
+        canvas.poly([(-5, top + 5), (6, top + 6), (6, waist - 4), (11, waist + 13),
+                     (-7, waist + 13), (-8, waist - 4)], LEATHER[1])
+        canvas.line([(-5, top + 7), (-5, waist + 10), (7, waist + 11)], LEATHER[2], 1.2)
+    if design.detail in ("sash", "bandolier", "satchel", "tools"):
+        belt_color = TRIM if design.detail == "sash" else LEATHER[1]
+        canvas.line([(-w + 3, top + 3), (w - 2, waist)], belt_color,
+                    3.6, 2 if design.detail == "sash" else 0)
+    canvas.line([(-w + 2, waist), (w - 1, waist)], LEATHER[0], 3.4)
+    canvas.oval(5, waist, 2.0, 1.7, "#b8a87f")
+    if design.detail in ("pouch", "tools", "satchel"):
+        canvas.poly([(-11, waist + 2), (-2, waist + 2), (-1, waist + 10),
+                     (-9, waist + 11), (-12, waist + 8)], LEATHER[1])
+        canvas.line([(-10, waist + 4), (-3, waist + 4)], LEATHER[2], 1.2)
+    if design.detail == "bandolier":
+        for i in range(4):
+            x, y = -7 + 4 * i, top + 4 + 4 * i
+            canvas.piece((x, y), (x - 2, y + 5), 1.6, 1.45, "#b68550")
+    if design.detail == "scabbard":
+        canvas.piece((-9, waist - 2), (-22, waist + 17), 2.25, 1.3, LEATHER[1])
+    if design.detail in ("mantle", "gorget"):
+        canvas.poly([(-w - 2, top + 4), (-w + 1, top + 1), (w - 1, top + 2),
+                     (w + 4, top + 8), (3, top + 14), (-w, top + 11)], local)
+        canvas.line([(-w - 1, top + 6), (3, top + 12), (w + 2, top + 7)], light, 2)
+        canvas.oval(3, top + 12, 2.4, 2.0, "#e4c479")
+    if design.detail in ("charges", "stones", "holsters"):
+        for x in (-10, -4):
+            color = "#746b54" if design.detail == "stones" else LEATHER[1]
+            canvas.poly([(x, waist), (x + 5, waist + 1), (x + 5, waist + 9),
+                         (x, waist + 8)], color)
+            canvas.line([(x + 1, waist + 2), (x + 4, waist + 2)], light, 1)
+    if design.detail == "rocks":
+        for x, y, r in ((-12, top + 5, 5), (-7, top + 1, 4), (5, top + 3, 5)):
+            canvas.poly([(x - r, y), (x - r / 2, y - r), (x + r / 2, y - r),
+                         (x + r, y + 2), (x + 1, y + r)], dark)
+            canvas.line([(x - r / 2, y - r + 1), (x + r / 2, y - r + 1)], light, 1.3)
+
+
+def head(canvas, design, x, y, palette):
+    dark, local, light = palette
+    hat = design.head
+    facial = hat in ("orc", "goblin", "troll", "giant", "tunneler")
+    bone = hat in ("skull", "skull_crown", "wight", "risen")
+    skin = light if facial or bone else "#c79b7c"
+    depth = local if facial or bone else "#9e705d"
+    width = (8.7 if facial else 6.5) * min(1.17, design.girth)
+    canvas.poly([(x - width, y - 5), (x - 4, y - 10), (x + width - 2, y - 9),
+                 (x + width, y - 5), (x + width + 3, y), (x + width, y + 3),
+                 (x + width - 2, y + 7), (x - 1, y + 8), (x - width, y + 5)], skin)
+    canvas.poly([(x - width + 1, y + 1), (x - 2, y + 6), (x + width - 1, y + 5),
+                 (x + width - 3, y + 7), (x - 3, y + 8), (x - width, y + 5)], depth,
+                edge=None)
+    canvas.line([(x + 2, y - 2), (x + width - 1, y - 2)], INK, 1.4)
+    if bone:
+        canvas.oval(x + 4, y - 2, 2.1, 2.4, "#342b36")
+        for i in range(3):
+            canvas.line([(x + 1 + i * 2, y + 4), (x + 1 + i * 2, y + 6)], dark, .9)
+    if hat in ("orc", "goblin"):
+        reach = 10 if hat == "goblin" else 6
+        canvas.poly([(x - width + 1, y), (x - width - reach, y - 6),
+                     (x - width + 2, y - 6)], local)
+        canvas.poly([(x + width - 3, y + 4), (x + width - 2, y + .4),
+                     (x + width + .5, y + 4)], "#e4d7a5")
+    if hat in ("giant", "troll", "tunneler"):
+        canvas.poly([(x - width, y - 4), (x - width - 1, y - 7), (x - 3, y - 12),
+                     (x + 5, y - 11), (x + width, y - 5), (x + 4, y - 4)], dark)
+        canvas.line([(x - 2, y - 7), (x + 5, y - 7)], local, 1.3)
+    if hat in ("hood", "pointed_hood", "veil", "fur"):
+        peak = -18 if hat == "pointed_hood" else -12
+        hood = TRIM if hat == "fur" else local
+        canvas.poly([(x - 9, y + 6), (x - 10, y - 5), (x - 4, y + peak),
+                     (x + 4, y - 11), (x + 8, y - 5), (x + 1, y - 4),
+                     (x - 1, y + 2), (x + 2, y + 8), (x - 6, y + 10)], hood)
+        canvas.line([(x - 7, y + 2), (x - 7, y - 5), (x - 4, y + peak + 2),
+                     (x + 3, y - 9)], light, 1.25)
+        if hat == "veil":
+            canvas.poly([(x, y - 1), (x + 7, y - 1), (x + 7, y + 5), (x + 3, y + 8)],
+                        dark)
+    if hat in ("morion", "kettle", "sallet", "visor", "lobster"):
+        peak = -16 if hat == "morion" else -12
+        canvas.poly([(x - 9, y - 3), (x - 7, y - 9), (x - 2, y + peak),
+                     (x + 4, y - 12), (x + 8, y - 7), (x + 10, y - 3),
+                     (x + 4, y - 2), (x - 6, y - 2)], local)
+        canvas.line([(x - 7, y - 5), (x - 4, y - 10), (x - 1, y + peak + 2),
+                     (x + 2, y - 10)], light, 1.3)
+        if hat in ("visor", "lobster"):
+            canvas.poly([(x - 6, y - 4), (x + 8, y - 4), (x + 10, y + 1),
+                         (x + 6, y + 6), (x - 4, y + 6)], local)
+            canvas.line([(x + 2, y - 1), (x + 9, y - 1)], INK, 1.5)
+        if hat == "kettle":
+            canvas.line([(x - 11, y - 4), (x + 11, y - 3)], light, 1.55)
+    if hat in ("feather_hat", "wide_hat", "cap"):
+        brim = 14 if hat == "wide_hat" else 10
+        canvas.poly([(x - brim, y - 4), (x - 6, y - 8), (x - 5, y - 13),
+                     (x + 4, y - 15), (x + 7, y - 7), (x + brim, y - 5),
+                     (x + 5, y - 2), (x - brim, y - 2)], dark)
+        canvas.line([(x - 6, y - 7), (x + 6, y - 7)], light, 1.3)
+        if hat == "feather_hat":
+            canvas.poly([(x - 4, y - 9), (x - 12, y - 16), (x - 16, y - 20),
+                         (x - 8, y - 19), (x - 1, y - 11)], CLOTH, 1)
+    if hat in ("plumed", "baron", "imperial", "wight", "coif"):
+        crown = [(x - 10, y - 4), (x - 8, y - 10), (x - 3, y - 15),
+                 (x + 5, y - 12), (x + 9, y - 6), (x + 9, y - 3)]
+        canvas.poly(crown, local)
+        canvas.line([(x - 7, y - 8), (x - 2, y - 12), (x + 6, y - 7)], light, 1.45)
+        if hat == "plumed":
+            canvas.poly([(x - 4, y - 12), (x - 13, y - 18), (x - 18, y - 16),
+                         (x - 13, y - 24), (x - 5, y - 19), (x + 1, y - 14)],
+                        CLOTH, 1)
+            canvas.line([(x - 13, y - 18), (x - 7, y - 17), (x - 2, y - 14)], TRIM, 1.2, 2)
+        elif hat in ("baron", "imperial"):
+            height = 20 if hat == "imperial" else 15
+            for offset in (-7, 0, 7):
+                canvas.poly([(x + offset - 2, y - 9), (x + offset, y - height),
+                             (x + offset + 2, y - 9)], "#d4b36d")
+        elif hat == "wight":
+            canvas.poly([(x - 8, y - 6), (x - 14, y - 12), (x - 13, y - 20),
+                         (x - 8, y - 15), (x - 4, y - 9)], "#afae8b")
+            canvas.oval(x + 5, y - 2, 1.4, 1, "#c4d9a1", edge=None)
+        else:
+            canvas.poly([(x - 8, y - 9), (x - 10, y + 4), (x - 6, y + 8),
+                         (x - 3, y + 5), (x - 3, y - 7)], light)
+    if hat == "risen":
+        canvas.line([(x - 7, y - 4), (x - 1, y - 10), (x + 4, y - 8)], dark, 2.6)
+    if hat == "skull_crown":
+        canvas.poly([(x - 9, y - 6), (x - 9, y - 15), (x - 5, y - 12),
+                     (x - 2, y - 18), (x + 1, y - 12), (x + 5, y - 17),
+                     (x + 8, y - 8), (x + 6, y - 6)], "#ac8954")
+
+
+def shield(canvas, style, point):
+    x, y = point
+    if style == "round":
+        canvas.oval(x, y, 12, 14, CLOTH, 1)
+        canvas.oval(x, y, 10, 12, CLOTH_DARK, 1)
+        canvas.line([(x - 7, y - 7), (x - 8, y), (x - 5, y + 7)], TRIM, 1.65, 2)
+        canvas.oval(x + 1, y, 3.4, 3.6, METAL[1])
+        return
+    plate = [(x - 8, y - 22), (x + 5, y - 24), (x + 12, y - 19),
+             (x + 12, y + 14), (x + 6, y + 20), (x - 9, y + 16)]
+    canvas.poly(plate, CLOTH, 1)
+    canvas.poly([(x - 7, y - 17), (x + 5, y - 21), (x + 9, y - 15),
+                 (x + 8, y + 12), (x + 2, y + 16), (x - 7, y + 12)], CLOTH_DARK, 1)
+    canvas.line([(x - 7, y - 17), (x + 4, y - 20), (x + 6, y - 18)], TRIM, 2, 2)
+    canvas.poly([(x - 2, y - 8), (x + 4, y - 11), (x + 7, y - 5),
+                 (x + 4, y + 9), (x, y + 13)], TRIM, 2)
+
+
+def carried_gear(canvas, kind, pose, grip):
+    x, y = grip
+    if kind == "unarmed":
+        return
+    if kind == "bundle":
+        canvas.poly([(x - 13, y - 5), (x - 8, y - 13), (x + 5, y - 12),
+                     (x + 12, y - 6), (x + 13, y + 6), (x + 3, y + 10),
+                     (x - 10, y + 6)], "#b49b72")
+        canvas.line([(x - 5, y - 10), (x + 5, y + 7)], "#746147", 2.2)
+        canvas.line([(x - 9, y - 5), (x + 9, y - 4)], "#ddc69e", 1.2)
+        canvas.oval(x + 2, y - 2, 1.9, 1.4, "#624c3b")
+        return
+    angle = -.42 + pose.thrust * pi if pose.action == "attack" else -.72 + pose.stride * .19
+    tail = (x + cos(angle) * 22, y + sin(angle) * 22)
+    canvas.line([(x, y), tail, (tail[0] + 4, tail[1] + 2)], "#c2a27c", 1.4)
+    canvas.oval(tail[0], tail[1], 3, 2.4, "#626665")
+
+
+def new_melee_weapon(canvas, kind, at):
+    if kind in ("greatblade", "estoc", "wardenblade"):
+        length = {"greatblade": 49, "estoc": 38, "wardenblade": 35}[kind]
+        width = {"greatblade": 4.8, "estoc": 2.6, "wardenblade": 4.1}[kind]
+        canvas.piece(at(-12), at(3), 2.1, 1.7, LEATHER[1])
+        canvas.line([at(3, -9), at(4), at(3, 9)], "#c3a663", 2.6)
+        canvas.poly([at(5, -width), at(length - 12, -width),
+                     at(length, -2 if kind == "wardenblade" else 0),
+                     at(length - 9, width), at(5, width)], METAL[1])
+        canvas.line([at(7, -width + 1), at(length - 9, -width + 1)],
+                    "#bed8c8" if kind == "wardenblade" else METAL[2], 1.5)
+        if kind == "estoc":
+            canvas.oval(*at(2), 4.2, 3.3, "#b49758")
+        return
+    if kind in ("spear", "bill"):
+        length = 52 if kind == "spear" else 43
+        canvas.piece(at(-26), at(length), 2.1, 1.55, LEATHER[2])
+        if kind == "spear":
+            canvas.poly([at(length - 6, -4), at(length + 9), at(length - 5, 4),
+                         at(length - 10)], METAL[2])
+            return
+        canvas.poly([at(length - 9, 1), at(length - 8, -6), at(length + 4, -11),
+                     at(length + 10, -7), at(length + 4, -2), at(length + 2, -5),
+                     at(length - 2, 3)], METAL[1])
+        canvas.line([at(length - 6, -6), at(length + 4, -9), at(length + 8, -7)],
+                    METAL[2], 1.4)
+        return
+    length = {"mace": 28, "grave_mace": 39, "hatchet": 22, "waraxe": 35, "baton": 27}[kind]
+    canvas.piece(at(-10), at(length), 2.9, 1.8, LEATHER[2])
+    if kind in ("hatchet", "waraxe"):
+        depth = 11 if kind == "waraxe" else 7
+        canvas.poly([at(length - 7, 0), at(length - 12, -depth),
+                     at(length - 3, -depth - 2), at(length + 7, -depth),
+                     at(length + 5, -2), at(length, 2)], METAL[1])
+        canvas.line([at(length - 9, -depth), at(length - 3, -depth - 1),
+                     at(length + 5, -depth)], METAL[2], 1.6)
+        return
+    if kind == "baton":
+        for end in (length, -8):
+            canvas.line([at(end, -3), at(end, 3)], "#d9bd7c", 2.7)
+        canvas.line([at(4, -.9), at(length - 2, -.9)], "#eace91", 1.25)
+        return
+    radius = 8 if kind == "grave_mace" else 5
+    metal = "#779695" if kind == "grave_mace" else METAL[1]
+    canvas.poly([at(length - 7, 0), at(length - 4, -radius),
+                 at(length + 5, -radius), at(length + 8, 0),
+                 at(length + 5, radius), at(length - 4, radius)], metal)
+    canvas.line([at(length - 3, -radius + 1), at(length + 4, -radius + 1)], METAL[2], 1.4)
+
+
+
+def weapon(canvas, design, pose, grip):
+    x, y = grip
+    kind = design.weapon
+    if kind in ("musket", "crossbow", "bow", "carbine", "pistol"):
+        ranged(canvas, kind, grip, pose)
+        return
+    if kind in ("bomb", "salve", "drum", "boulder"):
+        held(canvas, kind, grip, pose)
+        return
+    if kind in ("unarmed", "bundle", "sling"):
+        carried_gear(canvas, kind, pose, grip)
+        return
+    new_melee = ("greatblade", "estoc", "wardenblade", "spear", "bill",
+                 "mace", "grave_mace", "hatchet", "waraxe", "baton")
+    angle = -.85 + pose.stride * .16
+    if kind in ("banner", "pike", "halberd", "lance", "spear", "bill", "baton") or kind.endswith("_staff"):
+        angle = -1.28 + pose.stride * .1
+    if design.mount and kind == "lance":
+        angle = -.42 + pose.stride * .1
+    if pose.action == "ready":
+        angle = -.20 if kind in ("pike", "lance", "halberd", "spear", "bill") else angle
+    elif pose.action == "attack":
+        angle += pose.thrust * (.55 if kind == "banner" or kind.endswith("_staff") else 1.1)
+    elif pose.action == "hit":
+        angle -= pose.recoil * .24
+
+    def at(u, v=0):
+        return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
+
+    if kind in new_melee:
+        new_melee_weapon(canvas, kind, at)
+        return
+    if kind in ("sword", "sabre", "cleaver"):
+        length = 31 if kind != "cleaver" else 27
+        tip = -5 if kind == "sabre" else 0
+        depth = 7 if kind == "cleaver" else 3.6
+        canvas.piece(at(-7), at(4), 1.8, 1.6, LEATHER[1])
+        canvas.line([at(4, -6), at(4, 6)], "#c3aa6e", 2.5)
+        canvas.poly([at(5, -depth), at(length - 6, -depth), at(length, tip),
+                     at(length - 5, depth), at(5, depth)], METAL[1])
+        canvas.line([at(7, -depth + 1), at(length - 6, -depth + 1), at(length - 1, tip)],
+                    METAL[2], 1.35)
+        return
+    length = {"pike": 65, "lance": 67, "halberd": 44, "banner": 48, "club": 23,
+              "hammer": 26, "pick": 27}.get(kind, 34)
+    back = -21 if kind in ("pike", "lance", "halberd", "banner") else -13
+    canvas.piece(at(back), at(length), 2.2, 1.15, LEATHER[2])
+    if kind in ("pike", "lance", "halberd"):
+        canvas.poly([at(length - 5, -3.2), at(length + 4), at(length - 5, 3),
+                     at(length - 8, 1)], METAL[2])
+        if kind == "halberd":
+            canvas.poly([at(length - 10, 0), at(length - 13, -13), at(length - 2, -14),
+                         at(length + 3, -9), at(length - 2, -1)], METAL[1])
+            canvas.line([at(length - 12, -12), at(length - 4, -12), at(length + 1, -9)],
+                        METAL[2], 1.4)
+        if kind == "lance":
+            canvas.poly([at(length - 18, 0), at(length - 21, -8), at(length - 10, -6),
+                         at(length - 6, -10), at(length - 5, 0)], CLOTH, 1)
+        return
+    if kind == "banner":
+        wave = (2 + (pose.swing * 3 if pose.action in ("idle", "walk", "attack") else 0))
+        canvas.poly([at(length - 1), at(length + wave, -15), at(length - 4, -27),
+                     at(length - 13, -21), at(length - 23, -27), at(length - 24, 0)],
+                    CLOTH, 1)
+        canvas.line([at(length - 3, -2), at(length + wave - 2, -15),
+                     at(length - 6, -25)], TRIM, 1.55, 2)
+        canvas.line([at(length - 12, -5), at(length - 12, -17)], TRIM, 1.6, 2)
+        canvas.line([at(length - 9, -11), at(length - 15, -11)], TRIM, 1.6, 2)
+        return
+    if kind in ("club", "hammer", "pick"):
+        if kind == "club":
+            canvas.poly([at(length - 8, -4), at(length - 2, -7), at(length + 9, -5),
+                         at(length + 9, 4), at(length - 1, 6), at(length - 8, 3)], LEATHER[1])
+            canvas.line([at(length - 4, -4), at(length + 7, -4)], LEATHER[2], 2)
+        else:
+            tip = -14 if kind == "pick" else -9
+            canvas.poly([at(length - 6, 8), at(length - 4, -7), at(length + 5, tip),
+                         at(length + 2, -1), at(length + 2, 8)], METAL[1])
+            canvas.line([at(length - 4, -7), at(length + 4, tip + 1)], METAL[2], 1.3)
+        return
+    glow, shade = {
+        "flame_staff": ("#f1b45b", "#a44837"),
+        "frost_staff": ("#b7e2df", "#507994"),
+        "life_staff": ("#d5da80", "#62794d"),
+        "curse_staff": ("#cc9cbd", "#6e4b76"),
+    }[kind]
+    if kind == "flame_staff":
+        tip = [(length - 4, -5), (length + 3, -7), (length + 11, -3),
+               (length + 6, -1), (length + 12, 3), (length + 3, 5), (length - 5, 4)]
+        canvas.poly([at(u, v) for u, v in tip], shade)
+        canvas.poly([at(length - 2, -3), at(length + 6, -4), at(length + 3, 0),
+                     at(length + 7, 2), at(length - 1, 3)], glow, edge=None)
+    elif kind == "frost_staff":
+        for angle_offset in (-pi / 3, 0, pi / 3):
+            u, v = 9 * cos(angle_offset), 9 * sin(angle_offset)
+            canvas.poly([at(length - 4, 0), at(length + u - 2, v - 2),
+                         at(length + u, v), at(length + u - 2, v + 2)], shade)
+            canvas.line([at(length, 0), at(length + u - 1, v)], glow, 1.6)
+    elif kind == "life_staff":
+        canvas.line([at(length - 4), at(length + 7, -7)], shade, 2.8)
+        canvas.poly([at(length - 3, -1), at(length + 3, -7),
+                     at(length + 10, -6), at(length + 7, 1), at(length + 1, 3)], glow)
+        canvas.poly([at(length - 6, 1), at(length - 1, 3), at(length + 3, 8),
+                     at(length - 4, 7)], shade)
+    else:
+        canvas.poly([at(length - 5, -4), at(length + 4, -7), at(length + 9, -4),
+                     at(length + 9, 4), at(length + 4, 7), at(length - 5, 4)], shade)
+        canvas.poly([at(length - 1, -3), at(length + 4, -4), at(length + 7, -2),
+                     at(length + 7, 2), at(length + 3, 4), at(length - 1, 2)], glow)
+        canvas.line([at(length + 3, -1.5), at(length + 3, 1.5)], INK, 1.2)
+    if pose.action == "attack" and pose.thrust > .6:
+        canvas.line([at(length + 6, -8), at(length + 10, -13)], glow, 1.2)
+        canvas.line([at(length + 10, 3), at(length + 15, 5)], glow, 1.0)
+
+
+def ranged(canvas, kind, grip, pose):
+    x, y = grip
+    if kind == "bow":
+        arc = [(x + 11 - abs(k) * 1.6, y + k * 5.0) for k in range(-4, 5)]
+        arc[0] = (x, y - 21)
+        arc[-1] = (x + 1, y + 21)
+        pull = 13 * max(pose.thrust, pose.reload, 0)
+        canvas.line([arc[0], (x - pull, y), arc[-1]], "#b6a38a", .85)
+        canvas.line(arc, LEATHER[0], 3.8)
+        canvas.line(arc, "#ba9362", 1.6)
+        if pose.action in ("ready", "attack"):
+            canvas.line([(x - pull, y), (x + 23, y - 1)], "#c6b18b", .9)
+            canvas.poly([(x + 23, y - 3), (x + 27, y - 1), (x + 23, y)], METAL[2], edge=None)
+        return
+    # Gun and crossbow rotate down for reload. Recoil moves with the caller's hand.
+    angle = (-.21 * pose.reload if kind == "crossbow"
+             else -.38 * pose.reload + .14 * pose.thrust)
+
+    def at(u, v=0):
+        return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
+
+    front = {"musket": 33, "carbine": 26, "pistol": 13, "crossbow": 21}[kind]
+    canvas.poly([at(-11, -2), at(front, -3), at(front, 1),
+                 at(-5, 3), at(-14, 6), at(-15, 2)], LEATHER[1])
+    canvas.line([at(-3, -3), at(front, -4)], METAL[0], 2.8)
+    canvas.line([at(0, -4), at(front, -5)], METAL[2], .9)
+    if kind == "crossbow":
+        canvas.line([at(front - 4, -11), at(front + 1, -5), at(front + 2, 2),
+                     at(front - 4, 9)], LEATHER[2], 2.7)
+        canvas.line([at(front - 4, -11), at(9), at(front - 4, 9)], "#bfb498", .9)
+    elif pose.action == "reload":
+        canvas.line([at(front - 8 - pose.reload * 13, -7), at(front + 8, -7)], "#d0b284", 1.1)
+    else:
+        canvas.oval(x + 2, y - 2, 1.5, 1.1, "#db9d53", edge=None)
+
+
+def held(canvas, kind, grip, pose):
+    x, y = grip
+    if kind == "boulder":
+        canvas.poly([(x - 14, y + 4), (x - 13, y - 7), (x - 5, y - 14),
+                     (x + 9, y - 12), (x + 15, y - 7), (x + 16, y + 2),
+                     (x + 4, y + 11), (x - 9, y + 11)], "#817970")
+        canvas.poly([(x - 11, y - 6), (x - 5, y - 12), (x + 9, y - 10),
+                     (x + 12, y - 7), (x + 1, y - 5), (x - 8, y)], "#baa896",
+                    edge=None)
+        canvas.line([(x - 1, y - 5), (x + 2, y + 2), (x + 8, y + 5)], "#50484a", 1.3)
+    elif kind == "bomb":
+        canvas.oval(x + 5, y, 5.5, 5.3, "#454449")
+        canvas.line([(x + 5, y - 5), (x + 7, y - 9), (x + 10, y - 9)], "#d6aa61", 1.2)
+        canvas.oval(x + 11, y - 9, 1.6, 1.5, "#f2b051", edge=None)
+    elif kind == "salve":
+        canvas.poly([(x - 4, y - 5), (x + 5, y - 6), (x + 7, y + 5),
+                     (x + 2, y + 8), (x - 5, y + 5)], "#b1ab87")
+        canvas.line([(x - 3, y - 5), (x + 5, y - 5)], "#5a754a", 2)
+    else:
+        canvas.poly([(x - 9, y - 2), (x + 13, y - 1), (x + 11, y + 12),
+                     (x + 1, y + 16), (x - 9, y + 13)], CLOTH, 1)
+        canvas.oval(x + 2, y - 1, 11, 4.3, "#cabe9d")
+        for dx in (-7, 0, 7):
+            canvas.line([(x + dx, y + 3), (x + dx + 3, y + 13)], TRIM, 1, 2)
+        canvas.line([(x - 3, y - 6), (x + 8, y - 3 + min(0, -pose.thrust * 7))],
+                    LEATHER[2], 1.4)
+
+
+def paint(design: Design, pose: Pose):
+    palettes = PALETTES[design.palette]
+    dark, local, light = palettes
+    mounted = bool(design.mount)
+    pale = design.armor == "bones"
+    monster = design.head in ("orc", "goblin", "troll", "giant", "tunneler")
+    # The horse and rider tip as one during the fall. Footprint stays anchored on the ground.
+    lean = .085 * pose.recoil - .07 * pose.thrust
+    if design.id == "risen":
+        lean -= .21 + .07 * pose.swing
+    fall_angle = pose.fall * (1.21 if mounted else 1.43)
+    canvas = Canvas(dx=pose.thrust * 3.5 - pose.recoil * 3,
+                    dy=pose.bob - pose.fall * 30.0, angle=fall_angle, lean=lean)
+    if mounted:
+        horse(canvas, design, pose)
+    height = design.stature
+    waist = -32 * height - (20 if mounted else 0)
+    top = waist - 21 * min(height, 1.3)
+    stride = pose.stride * (4.0 if mounted else 12.0)
+    crouch = 2.0 if pose.action == "ready" else 0.0
+    waist += crouch
+    top += crouch
+    width = design.girth
+    back_foot = (4 - stride, -23 if mounted else -max(0, stride) * .62)
+    front_foot = (10 + stride, -22 if mounted else -max(0, -stride) * .62)
+    far_knee = (-1 - stride * .62, waist + 13)
+    near_knee = (4 + stride * .6, waist + 13)
+    if pose.action == "ready" and not mounted:
+        front_foot = (16, 0)
+        near_knee = (9, waist + 14)
+    if pose.action == "attack" and not mounted:
+        front_foot = (10 + max(0, pose.thrust) * 8, 0)
+        near_knee = (5 + max(0, pose.thrust) * 6, waist + 13)
+    cloth = local if monster else CLOTH
+    leg(canvas, (2, waist), far_knee, back_foot, True, pale, monster, width)
+    cloak(canvas, design, pose, top, waist, dark, local, light)
+    far_arm = (10.0, top + 6)
+    canvas.piece(far_arm, (20, top + 14), 5.0 * width, 3.3 * width,
+                 dark if monster else CLOTH_DARK, 0 if monster else 1)
+    leg(canvas, (-6, waist), near_knee, front_foot, False, pale, monster, width)
+    body(canvas, design, top, waist, palettes)
+    head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
+    hand = (19.0 + pose.thrust * (4.0 if design.weapon == "musket" else 9.0)
+            - pose.recoil * 5.0 + pose.stride * 2.0, top + 17.0 + pose.reload * 6.0)
+    if design.weapon in ("musket", "carbine", "pistol") and pose.action == "attack":
+        hand = (hand[0] - 8.0 * max(pose.thrust, 0), top + 12.0)
+    if design.weapon == "bundle":
+        hand = (13.0 - 3 * pose.recoil, top + 20.0 + 3 * pose.reload)
+    if design.id == "risen":
+        hand = (20.0 + pose.thrust * 13, top + 14.0 + pose.swing * 5.0 + pose.reload * 3)
+    if design.weapon == "drum":
+        hand = (18.0, waist + pose.thrust)
+    if design.weapon == "boulder":
+        hand = (21.0 + pose.thrust * 14, top + 12.0 - pose.thrust * 12)
+    shoulder = (-8.0 * width, top + 6.0)
+    elbow = (3.0 + pose.thrust * 5 - pose.stride * 2, top + 18.5 + pose.reload * 3)
+    canvas.piece(shoulder, elbow, 5.7 * width, 4.0 * width, cloth, 0 if monster else 1)
+    if design.armor in ("plate", "scrap", "brigandine"):
+        canvas.oval(shoulder[0] + 1, shoulder[1], 6.4 * width, 4.8, local)
+        canvas.line([(shoulder[0] - 4, shoulder[1] - 1), (shoulder[0] + 3, shoulder[1] - 3)],
+                    light, 1.45)
+    forearm = local if monster or pale else CLOTH
+    canvas.piece(elbow, hand, 4.1 * width, 2.9 * width, forearm,
+                 0 if monster or pale else 1)
+    if not monster:
+        canvas.line([(elbow[0] + 2, elbow[1] - 2), (hand[0] - 4, hand[1] - 2)], TRIM, 1.3, 2)
+    weapon(canvas, design, pose, hand)
+    canvas.oval(hand[0], hand[1], 2.8 * width, 3.15,
+                light if monster or pale else "#c89b79")
+    if design.detail in ("round", "pavise"):
+        offset = 3.0 if pose.action == "ready" else 0.0
+        shield(canvas, design.detail, (7.0 + offset, waist - 3.0))
+    return canvas.finish()
+
+
+def bake(design):
+    result = Image.new("RGBA", (WIDTH * FRAMES, HEIGHT * len(ACTIONS)))
+    masks = Image.new("RGBA", result.size)
+    for row, action in enumerate(ACTIONS):
+        for frame in range(FRAMES):
+            color, mask = paint(design, pose_for(action, frame))
+            # A two-pixel transparent gutter keeps alpha and art inside every frame.
+            bounds = color.getbbox()
+            if not bounds or bounds[0] < 2 or bounds[1] < 2 or bounds[2] > WIDTH - 2 or bounds[3] > HEIGHT - 2:
+                raise ValueError(f"{design.id} {action} {frame}: {bounds} crosses the sprite gutter")
+            at = (frame * WIDTH, row * HEIGHT)
+            result.paste(color, at)
+            masks.paste(mask, at)
+    result.save(OUTPUT / f"unit_{design.id}_atlas.png", optimize=True)
+    masks.save(OUTPUT / f"unit_{design.id}_mask.png", optimize=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("units", nargs="*", help="Unit IDs to rebake; default is the whole ground roster.")
+    args = parser.parse_args()
+    requested = set(args.units)
+    unknown = requested.difference(design.id for design in DESIGNS)
+    if unknown:
+        parser.error(f"Unknown unit IDs: {', '.join(sorted(unknown))}")
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    for design in DESIGNS:
+        if not requested or design.id in requested:
+            bake(design)
+            print(design.id, flush=True)
+
+
+if __name__ == "__main__":
+    main()
