@@ -189,3 +189,16 @@ func test_faction_and_boss_battles_render_and_take_orders() -> void:
 		await play(120)
 	sandbox.queue_free()
 	await frames(3)
+
+
+func test_the_game_can_open_on_a_battle_before_any_campaign_exists() -> void:
+	rng.seed = 404
+	sandbox = (load(SCENE) as PackedScene).instantiate()
+	sandbox.set("scenario", 4)
+	tree.root.add_child(sandbox)
+	(sandbox.get("_story") as StoryFlow).open = false
+	await play(40)
+	await _random_input(30)
+	assert_true(is_instance_valid(sandbox))
+	sandbox.queue_free()
+	await frames(3)

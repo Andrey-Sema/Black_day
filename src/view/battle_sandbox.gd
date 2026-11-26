@@ -569,7 +569,7 @@ func _update_hud() -> void:
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + tr(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
-	var can_retry := not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
+	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	_hud.show_outcome(world, scenario == 0, defeat, _story.open, can_retry)
 
 
