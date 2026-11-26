@@ -43,6 +43,7 @@ var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _soldiers := SoldierArt.new()
 var _ground := StonewatchGround.new()
+var _landscape := LandscapeLayer.new()
 var _feedback := BattleFeedback.new()
 var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
@@ -86,9 +87,10 @@ func _ready() -> void:
 	add_child(_camera)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_ground)
+	add_child(_landscape)
 	add_child(_soldiers)
 	add_child(_feedback)
-	_feedback.drawn = _soldiers.drawn
+	_feedback.soldiers = _soldiers
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
@@ -253,6 +255,7 @@ func _process(delta: float) -> void:
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_ground.render(_camera.visible_area(), world.bounds, world.siege)
+	_landscape.render(world, _camera.visible_area(), _soldiers.palette_pair)
 	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
@@ -288,7 +291,6 @@ func _apply_preferences() -> void:
 func _draw() -> void:
 	if world == null:
 		return
-	BattleLandscape.paint_scene(self, _camera.visible_area(), world, _soldiers.palette_pair)
 	if world.commander != null and world.tick < world.commander.smoke_until:
 		var point := _to_screen(world.commander.smoke)
 		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())

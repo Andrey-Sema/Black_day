@@ -149,6 +149,8 @@
     "start_mana": 40,
     "squad_cap": 12,
     "barracks_squads": 3,
+    "max_barracks": 5,
+    "barracks_price_step": 90,
     "base_powder": 160,
     "warehouse_powder": 390,
     "base_mana": 80,

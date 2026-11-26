@@ -2087,8 +2087,8 @@ msgstr "Гильдия магов: больше маны, мана каждый 
 msgid "Infirmary: the wounded return a day sooner."
 msgstr "Лазарет: раненые возвращаются на день раньше."
 
-msgid "Barracks: room for more squads."
-msgstr "Казармы: место для дополнительных отрядов."
+msgid "Barracks: room for more squads. Can be built several times, each one dearer."
+msgstr "Казармы: место для новых отрядов. Можно строить несколько, каждая дороже предыдущей."
 
 msgid "Orders for the selected squads: formation, stance, fire and movement."
 msgstr "Приказы выбранным отрядам: строй, поведение, огонь и движение."

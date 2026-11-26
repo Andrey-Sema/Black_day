@@ -131,12 +131,14 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		_hire_buttons.append(hire)
 	_clear(_building_row)
 	for building: String in CampaignState.BUILDINGS:
-		if state.buildings.has(building):
+		if not state.can_build(building):
 			continue
-		var cost := state.building_price(building)
-		var build := _button(
-			_building_row, "%s · %dg" % [tr(building.capitalize()), cost], "build", null, building
-		)
+		var title := tr(building.capitalize())
+		var limit := state.building_limit(building)
+		if limit > 1:
+			title += " %d/%d" % [state.building_count(building) + 1, limit]
+		var label := "%s · %dg" % [title, state.building_price(building)]
+		var build := _button(_building_row, label, "build", null, building)
 		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
 	var selected_squad := _selected(_roster)
 	_roster.clear()

@@ -163,3 +163,33 @@ func _defend(state: CampaignState) -> bool:
 		fail("defense failed on day %d in phase %d" % [state.day, state.phase])
 		return false
 	return CampaignBattle.settle(state, world)
+
+
+func test_up_to_five_barracks_each_adding_squads_and_costing_more() -> void:
+	var economy := db.rules.economy
+	var state := CampaignState.start(db, 3, 1, 0)
+	var base_cap := state.squad_cap()
+	var last_price := 0
+	for built in economy.max_barracks:
+		assert_true(state.can_build("barracks"), "barracks %d can be built" % (built + 1))
+		var price := state.building_price("barracks")
+		assert_true(price > last_price, "each barracks costs more")
+		last_price = price
+		state.earn("assault", economy.gold_limit)
+		assert_eq(state.build(db, "barracks"), "")
+		assert_eq(state.building_count("barracks"), built + 1)
+		assert_eq(state.squad_cap(), base_cap + economy.barracks_squads * (built + 1))
+	assert_false(state.can_build("barracks"))
+	state.earn("assault", economy.gold_limit)
+	assert_eq(state.build(db, "barracks"), "This building is unavailable.")
+	assert_eq(state.building_count("market"), 0)
+	var keep := CampaignState.start(db, 3, 1, 0)
+	keep.buildings["barracks"] = economy.max_barracks
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(keep), db)
+	assert_true(loaded != null, "a keep with five barracks saves and loads")
+	assert_eq(loaded.building_count("barracks"), economy.max_barracks)
+	var legacy := CampaignState.new(economy)
+	assert_true(CampaignCodec._read_buildings({"barracks": true}, legacy))
+	assert_eq(legacy.building_count("barracks"), 1, "older saves had one barracks")
+	assert_false(CampaignCodec._read_buildings({"barracks": economy.max_barracks + 1}, legacy))
+	assert_false(CampaignCodec._read_buildings({"barracks": 0}, legacy))

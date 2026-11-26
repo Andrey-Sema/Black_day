@@ -144,14 +144,21 @@ static func _read_duration(state: CampaignState, db: GameDB) -> bool:
 static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 	if not raw is Dictionary:
 		return false
+	var read: Dictionary = {}
 	for key: Variant in raw:
-		if (
-			not key is String
-			or str(key) not in CampaignState.BUILDINGS
-			or not DataConvert.to_bool(raw[key])
-		):
+		if not key is String or str(key) not in CampaignState.BUILDINGS:
 			return false
-	state.buildings = raw
+		var value: Variant = raw[key]
+		if str(key) == "barracks" and (value is int or value is float):
+			var count := DataConvert.to_int(value)
+			if count < 1 or count > state.building_limit("barracks"):
+				return false
+			read[key] = count
+		elif DataConvert.to_bool(value):
+			read[key] = true
+		else:
+			return false
+	state.buildings = read
 	return true
 
 
@@ -261,7 +268,7 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	if not _valid_fort(fort as Dictionary, db, warehouse):
 		return false
 	var state := CampaignState.new(db.rules.economy)
-	state.buildings["barracks"] = true
+	state.buildings["barracks"] = db.rules.economy.max_barracks
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	state.next_id = 10000
 	return _read_roster(configuration.get("roster"), state, db)

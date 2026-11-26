@@ -1,9 +1,15 @@
 class_name SoldierArt
 extends Node2D
 ## Batches visible units by their atlas. Battle state selects the frame, color, and facing.
+## Work that depends only on the simulation (which soldiers are visible, their atlas, depth
+## order, animation frame and facing) runs once per tick or when the view moves; every frame
+## only interpolates positions and writes one MultiMesh buffer per atlas.
 
 const LEGACY_SCALE: float = 0.27
 const LIMIT: int = 1400
+## Floats per sprite in a MultiMesh buffer: 2D transform (8) and custom data (4).
+const STRIDE: int = 12
+const VISIBLE_BOUNDS := Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
 const CORPSES: int = 160
 const ATTACK_TICKS: int = 10
 const HIT_TICKS: int = 6
@@ -16,6 +22,9 @@ const SMOOTH_RATE: float = 12.0
 ## A squad moving almost straight up or down keeps the side its soldiers already face, so the
 ## sprites do not mirror back and forth every tick.
 const FACING_DEADZONE: float = 0.3
+## The culled area is snapped to this grid (px), so a slowly panning camera regroups the
+## soldiers only when it crosses a cell, not every frame.
+const CULL_GRID: float = 128.0
 
 var palette_pair := Vector2i(0, 1)
 var crossing := WallCrossing.new()
@@ -23,17 +32,32 @@ var crossing := WallCrossing.new()
 var drawn: Dictionary[int, Vector2] = {}
 var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
+## Last frame's positions and facings: swapped with the current ones, never copied.
+var _drawn_before: Dictionary[int, Vector2] = {}
+var _facing_before: Dictionary[int, float] = {}
 var _facing: Dictionary[int, float] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 var _color_safe: bool = false
+## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
+var _def_batch: Dictionary[UnitDef, Batch] = {}
+var _def_size: Dictionary[UnitDef, float] = {}
+var _grouped_world: SimWorld
+var _grouped_tick: int = -1
+var _grouped_cull := Rect2()
 
 
 class Batch:
 	var node: MultiMeshInstance2D
 	var center: Vector2
 	var count: int = 0
+	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
+	## Filled per frame and handed to the renderer in one call.
+	var buffer := PackedFloat32Array()
 	var units: Array[SimUnit] = []
 	var bodies: Array[SimCorpse] = []
+	## Per visible unit, in depth order: animation frame and facing for the current tick.
+	var frames := PackedColorArray()
+	var facings := PackedFloat32Array()
 
 
 func palettes(blue: int, red: int, color_safe: bool = false) -> void:
@@ -48,6 +72,9 @@ func reset() -> void:
 	strikes.clear()
 	crossing.reset()
 	drawn.clear()
+	_def_batch.clear()
+	_def_size.clear()
+	_grouped_world = null
 	_facing.clear()
 	for batch: Batch in _batches.values():
 		batch.node.visible = false
@@ -66,50 +93,91 @@ func events(messages: Array[SimEvent], tick: int) -> void:
 
 
 func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> void:
+	var cull := _snapped(shown.grow(104.0))
+	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
+		_regroup(world, cull)
+	var now := float(world.tick) + alpha
+	var previous := _drawn_before
+	_drawn_before = drawn
+	drawn = previous
+	drawn.clear()
+	previous = _drawn_before
+	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
 	for batch: Batch in _batches.values():
 		batch.count = 0
-		batch.units.clear()
-		batch.bodies.clear()
-	var cull := shown.grow(104.0)
-	var now := float(world.tick) + alpha
-	var previous: Dictionary[int, Vector2] = drawn.duplicate()
-	var previous_facing: Dictionary[int, float] = _facing.duplicate()
-	drawn.clear()
-	_facing.clear()
-	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
-	_queue_corpses(world, cull)
-	for unit in world.units:
-		if (
-			not unit.def.has_tag(&"flyer")
-			and cull.has_point(BattleSpace.unit_position(unit, alpha))
-		):
-			_batch(ArmySpriteCatalog.model(unit.def)).units.append(unit)
-	for batch: Batch in _batches.values():
-		batch.units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.pos.y < b.pos.y)
-		_reserve(batch.node.multimesh, batch.bodies.size() + batch.units.size())
 		_draw_corpses(batch, world.tick)
-		for unit in batch.units:
-			if batch.count >= LIMIT:
-				break
-			var squad := world.get_squad(unit.squad_id)
-			var facing: float = previous_facing.get(unit.id, -1.0 if squad.facing.x < 0.0 else 1.0)
-			if absf(squad.facing.x) > FACING_DEADZONE:
-				facing = signf(squad.facing.x)
-			_facing[unit.id] = facing
-			var size := 1.18 if _legacy_rider(unit.def) else 1.0
-			var frame := unit_frame(unit, world.tick)
-			if crossing.climbing(unit.id):
+		var units := batch.units
+		for i in units.size():
+			var unit := units[i]
+			var frame := batch.frames[i]
+			var climbing := crossing.climbing(unit.id)
+			if climbing:
 				var walk := _frame(
 					SliceRig.Pose.WALK, (world.tick / 2) % SliceRig.FRAMES, unit.team
 				)
 				frame = Color(walk.r, walk.g, frame.b, frame.a)
 			var foot := crossing.place(unit, BattleSpace.unit_position(unit, alpha), now)
-			if previous.has(unit.id) and not crossing.climbing(unit.id):
+			if not climbing and previous.has(unit.id):
 				foot = _smooth(previous[unit.id], foot, follow)
 			drawn[unit.id] = foot
-			_place(batch, foot, facing, frame, size)
-		batch.node.multimesh.visible_instance_count = batch.count
+			_place(batch, foot, batch.facings[i], frame, _def_size[unit.def])
+		var mesh := batch.node.multimesh
+		RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
+		mesh.visible_instance_count = batch.count
 	crossing.prune(drawn)
+
+
+## Once per tick (or when the view moves): which soldiers are visible, in which atlas, in
+## what depth order, with which animation frame and facing.
+func _regroup(world: SimWorld, cull: Rect2) -> void:
+	_grouped_world = world
+	_grouped_tick = world.tick
+	_grouped_cull = cull
+	for batch: Batch in _batches.values():
+		batch.units.clear()
+		batch.bodies.clear()
+	_queue_corpses(world, cull)
+	for unit in world.units:
+		var batch := _batch_for(unit.def)
+		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
+			batch.units.append(unit)
+	var previous_facing := _facing_before
+	_facing_before = _facing
+	_facing = previous_facing
+	_facing.clear()
+	previous_facing = _facing_before
+	for batch: Batch in _batches.values():
+		batch.units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.pos.y < b.pos.y)
+		if batch.units.size() > LIMIT:
+			batch.units.resize(LIMIT)
+		_reserve(batch, batch.bodies.size() + batch.units.size())
+		batch.frames.resize(batch.units.size())
+		batch.facings.resize(batch.units.size())
+		for i in batch.units.size():
+			var unit := batch.units[i]
+			var squad := world.get_squad(unit.squad_id)
+			var facing: float = previous_facing.get(unit.id, -1.0 if squad.facing.x < 0.0 else 1.0)
+			if absf(squad.facing.x) > FACING_DEADZONE:
+				facing = signf(squad.facing.x)
+			_facing[unit.id] = facing
+			batch.facings[i] = facing
+			batch.frames[i] = unit_frame(unit, world.tick)
+
+
+## The batch drawing [param def] (null for flyers), with its sprite size, cached per type.
+func _batch_for(def: UnitDef) -> Batch:
+	if _def_batch.has(def):
+		return _def_batch[def]
+	var batch: Batch = null if def.has_tag(&"flyer") else _batch(ArmySpriteCatalog.model(def))
+	_def_batch[def] = batch
+	_def_size[def] = 1.18 if _legacy_rider(def) else 1.0
+	return batch
+
+
+static func _snapped(area: Rect2) -> Rect2:
+	var start := (area.position / CULL_GRID).floor() * CULL_GRID
+	var end := (area.end / CULL_GRID).ceil() * CULL_GRID
+	return Rect2(start, end - start)
 
 
 static func _smooth(shown_at: Vector2, target: Vector2, follow: float) -> Vector2:
@@ -203,6 +271,9 @@ func _batch(kind: StringName) -> Batch:
 	node.multimesh = mesh
 	_batches[kind] = batch
 	add_child(node)
+	# The instance buffer is written in one call, which does not update the bounds the
+	# renderer culls a MultiMesh by: give each batch bounds covering any battlefield.
+	RenderingServer.canvas_item_set_custom_rect(node.get_canvas_item(), true, VISIBLE_BOUNDS)
 	return batch
 
 
@@ -215,19 +286,33 @@ func _apply_palette(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("trim_red", Heraldry.TRIM[palette_pair.y])
 
 
-static func _reserve(mesh: MultiMesh, required: int) -> void:
+static func _reserve(batch: Batch, required: int) -> void:
+	var mesh := batch.node.multimesh
 	var needed := mini(LIMIT, required)
 	if needed > mesh.instance_count:
 		mesh.instance_count = mini(LIMIT, maxi(32, maxi(needed, mesh.instance_count * 2)))
+	if batch.buffer.size() != mesh.instance_count * STRIDE:
+		batch.buffer.resize(mesh.instance_count * STRIDE)
 
 
 static func _place(batch: Batch, foot: Vector2, facing: float, data: Color, size: float) -> void:
-	var offset := batch.center * size
-	offset.x *= facing
-	var transform := Transform2D(Vector2(facing * size, 0.0), Vector2(0.0, size), foot + offset)
-	var mesh := batch.node.multimesh
-	mesh.set_instance_transform_2d(batch.count, transform)
-	mesh.set_instance_custom_data(batch.count, data)
+	if batch.count * STRIDE >= batch.buffer.size():
+		return
+	var at := batch.count * STRIDE
+	var buffer := batch.buffer
+	# Row-major 2D transform (x axis, y axis, origin), then the custom data colour.
+	buffer[at] = facing * size
+	buffer[at + 1] = 0.0
+	buffer[at + 2] = 0.0
+	buffer[at + 3] = foot.x + batch.center.x * size * facing
+	buffer[at + 4] = 0.0
+	buffer[at + 5] = size
+	buffer[at + 6] = 0.0
+	buffer[at + 7] = foot.y + batch.center.y * size
+	buffer[at + 8] = data.r
+	buffer[at + 9] = data.g
+	buffer[at + 10] = data.b
+	buffer[at + 11] = data.a
 	batch.count += 1
 
 
