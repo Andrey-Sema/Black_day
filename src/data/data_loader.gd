@@ -218,3 +218,66 @@ class RowContext:
 				continue
 			out[StringName(pair[0].strip_edges())] = mult
 		return out
+
+
+class FormationsResult:
+	extends RefCounted
+	var defs: Dictionary[int, FormationDef] = {}
+	var errors: PackedStringArray = []
+
+
+static func load_formations_file(path: String) -> FormationsResult:
+	if not FileAccess.file_exists(path):
+		var missing := FormationsResult.new()
+		missing.errors.append("%s: file not found" % path)
+		return missing
+	return parse_formations_csv(FileAccess.get_file_as_string(path), path)
+
+
+static func parse_formations_csv(text: String, source: String) -> FormationsResult:
+	var result := FormationsResult.new()
+	var lines := text.replace("\r", "").split("\n")
+	var header_seen := false
+	for i in lines.size():
+		var line := lines[i].strip_edges()
+		if line.is_empty() or line.begins_with("#"):
+			continue
+		var where := "%s:%d" % [source, i + 1]
+		if not header_seen:
+			if line != "id,spacing,speed,projectile_damage":
+				result.errors.append(
+					"%s: expected id,spacing,speed,projectile_damage header" % where
+				)
+				return result
+			header_seen = true
+			continue
+		_parse_formation_line(line.split(","), where, result)
+	for kind in FormationDef.IDS.size():
+		if not result.defs.has(kind):
+			result.errors.append("%s: missing formation '%s'" % [source, FormationDef.IDS[kind]])
+	return result
+
+
+static func _parse_formation_line(
+	cells: PackedStringArray, where: String, result: FormationsResult
+) -> void:
+	if cells.size() != 4:
+		result.errors.append("%s: expected 4 cells, got %d" % [where, cells.size()])
+		return
+	var row: Dictionary[String, String] = {
+		"id": cells[0].strip_edges(),
+		"spacing": cells[1].strip_edges(),
+		"speed": cells[2].strip_edges(),
+		"projectile_damage": cells[3].strip_edges()
+	}
+	var ctx := RowContext.new(where, row, PackedStringArray())
+	var kind := FormationDef.IDS.find(ctx.get_enum("id", FormationDef.IDS))
+	var def := FormationDef.new()
+	def.spacing = ctx.get_float("spacing", 1.0, 3.0)
+	def.speed = ctx.get_float("speed", 0.1, 2.0)
+	def.projectile_damage = ctx.get_float("projectile_damage", 0.1, 1.0)
+	if kind >= 0 and result.defs.has(kind):
+		ctx.fail("id", "duplicate formation '%s'" % row["id"])
+	if kind >= 0 and ctx.errors.is_empty():
+		result.defs[kind] = def
+	result.errors.append_array(ctx.errors)

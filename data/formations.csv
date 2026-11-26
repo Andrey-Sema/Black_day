@@ -1,0 +1,6 @@
+# Spacing multiplies distance between files and ranks. Speed multiplies movement.
+# Projectile damage is the share of incoming ranged damage the formation takes.
+id,spacing,speed,projectile_damage
+tight,1.0,1.0,1.0
+loose,1.8,1.0,1.0
+turtle,1.0,0.65,0.55

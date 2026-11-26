@@ -4,8 +4,10 @@ extends RefCounted
 ## ranks around [member anchor] (centre of the front rank) facing [member facing].
 ## When members die the remaining ones close ranks: slots are assigned by list index.
 
-enum Order { NONE, MOVE }
+enum Order { NONE, MOVE, ATTACK, ATTACK_MOVE, RETREAT }
 enum Mode { ADVANCE, ENGAGE, HOLD, BRACE, RETREAT }
+enum Stance { AGGRESSIVE, DEFENSIVE, HOLD_GROUND }
+enum FireMode { AT_WILL, VOLLEY, HOLD_FIRE }
 
 const SPACING_FACTOR: float = 2.4  ## distance between files/ranks in body radii
 
@@ -19,7 +21,15 @@ var facing: Vector2  ## unit vector, the direction the front rank looks at
 var order: Order = Order.NONE
 var order_point: Vector2 = Vector2.ZERO
 var order_facing: Vector2 = Vector2.RIGHT
+var order_target_id: int = -1
+var order_queue: Array[SquadOrder] = []
 var mode: Mode = Mode.ADVANCE
+var stance: Stance = Stance.DEFENSIVE
+var fire_mode: FireMode = FireMode.AT_WILL
+var has_hold_point: bool = false
+var formation: FormationDef.Kind = FormationDef.Kind.TIGHT
+var speed_factor: float = 1.0
+var projectile_damage_factor: float = 1.0
 var target_squad_id: int = -1
 var retarget_phase: int = 0
 
@@ -28,6 +38,7 @@ var retarget_phase: int = 0
 var _files: int = 1
 var _right: Vector2 = Vector2.DOWN
 var _spacing: float = 1.0
+var _spacing_factor: float = 1.0
 
 
 func _init(p_id: int, p_team: int, p_def: UnitDef, p_anchor: Vector2, p_facing: Vector2) -> void:
@@ -44,7 +55,7 @@ func is_alive() -> bool:
 
 
 func spacing() -> float:
-	return def.radius * SPACING_FACTOR
+	return _spacing
 
 
 func files() -> int:
@@ -52,18 +63,102 @@ func files() -> int:
 
 
 func width() -> float:
-	return float(files()) * spacing()
+	return float(_files) * _spacing
+
+
+## The anchor is at the front. Depth includes the bodies behind and across it.
+func back_extent() -> float:
+	return float((members.size() - 1) / _files) * _spacing + def.radius
+
+
+func set_formation(kind: FormationDef.Kind, settings: FormationDef) -> void:
+	formation = kind
+	_spacing_factor = settings.spacing if settings != null else 1.0
+	speed_factor = settings.speed if settings != null else 1.0
+	projectile_damage_factor = settings.projectile_damage if settings != null else 1.0
+	refresh_formation()
 
 
 ## Must be called after changing [member facing] or [member members].
 func refresh_formation() -> void:
 	_files = files()
 	_right = Vector2(-facing.y, facing.x)
-	_spacing = spacing()
+	_spacing = def.radius * SPACING_FACTOR * _spacing_factor
 
 
 func formation_cache_valid() -> bool:
-	return _files == files() and _right.is_equal_approx(Vector2(-facing.y, facing.x))
+	return (
+		_files == files()
+		and _right.is_equal_approx(Vector2(-facing.y, facing.x))
+		and is_equal_approx(_spacing, def.radius * SPACING_FACTOR * _spacing_factor)
+	)
+
+
+func issue(next: SquadOrder, queued: bool) -> void:
+	if not queued:
+		order_queue.clear()
+	elif order != Order.NONE or not order_queue.is_empty():
+		order_queue.append(next)
+		return
+	_start_order(next)
+
+
+func start_queued_order() -> void:
+	if order == Order.NONE and not order_queue.is_empty():
+		var next: SquadOrder = order_queue.pop_front()
+		_start_order(next)
+
+
+func _start_order(next: SquadOrder) -> void:
+	order = next.kind
+	order_point = next.point
+	order_facing = next.facing
+	order_target_id = next.target_id
+	target_squad_id = -1
+
+
+func marching_without_combat() -> bool:
+	return order == Order.MOVE or order == Order.RETREAT or mode == Mode.RETREAT
+
+
+func finish_order() -> void:
+	order = Order.NONE
+	order_target_id = -1
+	target_squad_id = -1
+
+
+func tactics_are_valid() -> bool:
+	return (
+		stance >= Stance.AGGRESSIVE
+		and stance <= Stance.HOLD_GROUND
+		and fire_mode >= FireMode.AT_WILL
+		and fire_mode <= FireMode.HOLD_FIRE
+		and formation >= FormationDef.Kind.TIGHT
+		and formation <= FormationDef.Kind.TURTLE
+		and is_finite(speed_factor)
+		and speed_factor > 0.0
+		and projectile_damage_factor > 0.0
+		and projectile_damage_factor <= 1.0
+	)
+
+
+func order_is_valid() -> bool:
+	return (
+		order >= Order.NONE
+		and order <= Order.RETREAT
+		and order_point.is_finite()
+		and order_facing.is_finite()
+		and is_equal_approx(order_facing.length_squared(), 1.0)
+		and (order_target_id > 0 if order == Order.ATTACK else order_target_id == -1)
+	)
+
+
+func planning_position(queued: bool) -> Vector2:
+	if queued and not order_queue.is_empty():
+		return order_queue.back().point
+	if queued and order != Order.NONE:
+		return order_point
+	return anchor
 
 
 ## World position of the slot with [param index] in the current (possibly thinned) formation.

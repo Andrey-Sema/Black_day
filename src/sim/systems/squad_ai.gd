@@ -21,29 +21,62 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 
 
 static func _decide(world: SimWorld, squad: SimSquad) -> void:
-	if squad.order == SimSquad.Order.MOVE:
-		if _move_anchor(world, squad, squad.order_point, 0.0, 1.0, true):
-			squad.order = SimSquad.Order.NONE
-			squad.facing = squad.order_facing
+	squad.start_queued_order()
+	match squad.order:
+		SimSquad.Order.MOVE, SimSquad.Order.RETREAT:
+			_travel(world, squad)
+			return
+		SimSquad.Order.ATTACK:
+			var target := world.get_squad(squad.order_target_id)
+			if target != null and target.is_alive():
+				squad.target_squad_id = target.id
+				_fight(world, squad, target, SimSquad.Stance.AGGRESSIVE)
+				return
+			squad.finish_order()
+			squad.has_hold_point = true
 			squad.mode = SimSquad.Mode.HOLD
-		return
-	var holding := world.get_team_advance(squad.team) == 0.0 or squad.mode == SimSquad.Mode.HOLD
+			return
+		SimSquad.Order.ATTACK_MOVE:
+			var target := _target_squad(world, squad, false)
+			if target != null:
+				_fight(world, squad, target, SimSquad.Stance.AGGRESSIVE)
+			else:
+				_travel(world, squad)
+			return
+	var holding := squad.stance != SimSquad.Stance.AGGRESSIVE
 	var target := _target_squad(world, squad, holding)
 	if target == null:
 		_no_target(world, squad, holding)
-		return
+	else:
+		_fight(world, squad, target, squad.stance)
+
+
+static func _travel(world: SimWorld, squad: SimSquad) -> void:
+	squad.mode = (
+		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
+	)
+	if _move_anchor(world, squad, squad.order_point, 0.0, 1.0, true):
+		squad.facing = squad.order_facing
+		squad.has_hold_point = true
+		squad.finish_order()
+		squad.mode = SimSquad.Mode.HOLD
+
+
+static func _fight(
+	world: SimWorld, squad: SimSquad, target: SimSquad, stance: SimSquad.Stance
+) -> void:
 	var to_target := target.anchor - squad.anchor
 	var distance := to_target.length()
-	if distance > 1.0:
+	if distance > 1.0 and stance != SimSquad.Stance.HOLD_GROUND:
 		squad.facing = to_target / distance
 	if squad.def.is_ranged():
-		_shooters(world, squad, target, distance, holding)
+		_shooters(world, squad, target, distance, stance != SimSquad.Stance.AGGRESSIVE)
 	else:
-		_melee(world, squad, target, distance)
+		_melee(world, squad, target, distance, stance)
 
 
 static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
-	if holding:
+	if holding or squad.has_hold_point:
 		squad.mode = SimSquad.Mode.HOLD
 		return
 	squad.mode = SimSquad.Mode.ADVANCE
@@ -53,21 +86,25 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 	)
 
 
-static func _melee(world: SimWorld, squad: SimSquad, target: SimSquad, distance: float) -> void:
-	var was_holding := squad.mode == SimSquad.Mode.HOLD
+static func _melee(
+	world: SimWorld, squad: SimSquad, target: SimSquad, distance: float, stance: SimSquad.Stance
+) -> void:
 	if squad.def.can_brace() and target.def.has_tag(&"cavalry") and distance < BRACE_TRIGGER:
 		var approach := target.anchor_velocity(SimWorld.TICK_RATE)
 		var approaching := approach.dot(squad.anchor - target.anchor) > 0.0
-		# Pikes never walk out to meet horse: holding pikes always set, others set if charged.
-		if approaching or was_holding or squad.mode == SimSquad.Mode.BRACE:
-			squad.mode = SimSquad.Mode.BRACE if approaching else squad.mode
-			if not approaching and was_holding:
+		if approaching or stance != SimSquad.Stance.AGGRESSIVE or squad.mode == SimSquad.Mode.BRACE:
+			if approaching:
+				squad.mode = SimSquad.Mode.BRACE
+			elif stance != SimSquad.Stance.AGGRESSIVE:
 				squad.mode = SimSquad.Mode.HOLD
 			return
+	if stance == SimSquad.Stance.HOLD_GROUND:
+		squad.mode = SimSquad.Mode.HOLD
+		return
 	squad.mode = SimSquad.Mode.ENGAGE
 	var contact := squad.def.radius + target.def.radius + squad.def.attack_range * 0.8
 	_move_anchor(world, squad, target.anchor, contact, 1.0, false)
-	if was_holding:
+	if stance == SimSquad.Stance.DEFENSIVE:
 		squad.mode = SimSquad.Mode.HOLD
 
 
@@ -110,12 +147,12 @@ static func _move_anchor(
 		factor *= 0.5
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
-	var step_len := squad.def.speed * factor / float(SimWorld.TICK_RATE)
+	var step_len := squad.def.speed * squad.speed_factor * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop_distance)
 	squad.anchor = world.clamp_to_field(squad.anchor + offset / distance * travel)
 	if face_travel and distance > 1.0:
 		squad.facing = offset / distance
-	return travel < step_len
+	return travel >= distance - stop_distance
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:

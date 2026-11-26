@@ -37,6 +37,240 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[input]
+
+select={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":1)
+]
+}
+order={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":2)
+]
+}
+add_to_selection={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194325)
+]
+}
+group_assign={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194326)
+]
+}
+group_1={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":49)
+]
+}
+group_2={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":50)
+]
+}
+group_3={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":51)
+]
+}
+group_4={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":52)
+]
+}
+group_5={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":53)
+]
+}
+group_6={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":54)
+]
+}
+group_7={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":55)
+]
+}
+group_8={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":56)
+]
+}
+group_9={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":57)
+]
+}
+pause={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":32)
+]
+}
+speed_1={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":49,"alt_pressed":true)
+]
+}
+speed_2={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":50,"alt_pressed":true)
+]
+}
+speed_3={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":51,"alt_pressed":true)
+]
+}
+focus_selection={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":70)
+]
+}
+formation_line={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":90)
+]
+}
+formation_column={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":88)
+]
+}
+formation_wedge={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":67)
+]
+}
+formation_square={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":86)
+]
+}
+stance_aggressive={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":73)
+]
+}
+stance_defensive={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":79)
+]
+}
+stance_hold={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":80)
+]
+}
+fire_at_will={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":66)
+]
+}
+fire_volley={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":78)
+]
+}
+fire_hold_fire={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":77)
+]
+}
+bug_report={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194340)
+]
+}
+restart_battle={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":82)
+]
+}
+toggle_debug={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194334)
+]
+}
+pan_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":65),
+Object(InputEventKey,"physical_keycode":4194319)
+]
+}
+pan_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":68),
+Object(InputEventKey,"physical_keycode":4194321)
+]
+}
+pan_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":87),
+Object(InputEventKey,"physical_keycode":4194320)
+]
+}
+pan_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":83),
+Object(InputEventKey,"physical_keycode":4194322)
+]
+}
+zoom_in={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":4)
+]
+}
+zoom_out={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,"button_index":5)
+]
+}
+
+formation_tight={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":75)
+]
+}
+formation_loose={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":76)
+]
+}
+attack_move={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":84)
+]
+}
+retreat={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":71)
+]
+}
+set_rally_point={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":72)
+]
+}
+open_bindings={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194339)
+]
+}
+
+formation_turtle={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":74)
+]
+}
+sortie={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":85)
+]
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

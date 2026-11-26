@@ -16,3 +16,4 @@ crossbowman,shooters,3,ranged,70,3,40,11,22,pierce,0.5,400,3.2,440,bolt,700,26,5
 arquebusier,shooters,4,ranged,80,2,40,11,46,shot,0.7,340,3.6,400,bullet,1800,24,6,0,3,1,240,55,infantry|ranged|gunpowder,armored:1.2
 scout_rider,cavalry,1,melee,90,1,120,16,9,blade,0,30,0.9,500,none,0,0,0,0.8,2,1,120,50,cavalry|fast,ranged:1.6
 gendarme,cavalry,5,melee,260,10,95,17,30,pierce,0.3,34,1.4,400,none,0,0,0,1.5,1,1,220,90,cavalry|armored,infantry:1.4
+rondashier,swords,3,melee,120,4,40,12,11,blade,0,27,1.0,300,none,0,0,0,0,4,2,260,65,infantry|shield,

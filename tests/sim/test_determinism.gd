@@ -65,3 +65,21 @@ func test_replay_roundtrip_reproduces_battle() -> void:
 	for i in 600:
 		rerun.step()
 	assert_eq(rerun.checksum(), original.checksum(), "replay checksum")
+
+
+func test_version_two_replay_keeps_default_move_behavior() -> void:
+	var replay := (
+		Replay
+		. from_dict(
+			{
+				"version": 2,
+				"seed": 99,
+				"commands": [{"type": "move", "tick": 1, "squad_ids": [1], "point": [400, 200]}],
+			}
+		)
+	)
+	assert_true(replay != null)
+	var movement := replay.commands[0] as MoveCommand
+	assert_true(movement != null)
+	assert_eq(movement.arrangement, FormationPlan.Arrangement.LINE)
+	assert_false(movement.queued)

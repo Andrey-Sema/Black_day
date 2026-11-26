@@ -30,3 +30,60 @@ func test_threaded_runner_matches_plain_loop() -> void:
 	assert_eq(threaded.checksum(), plain.checksum(), "same battle")
 	assert_eq(runner_events, plain_events, "same events")
 	assert_false(runner.is_running(), "joined")
+
+
+func test_paused_rts_orders_round_trip_and_start_on_first_resumed_tick() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var replay := Replay.new()
+	replay.rng_seed = 19
+	replay.setup = {
+		"left": {"pikeman": 6, "arquebusier": 2},
+		"right": {"militia": 4},
+		"left_holds": true,
+	}
+	var world := BattleSetup.from_replay(db, replay)
+	var runner := SimRunner.new(world)
+	var ticker := FixedTicker.new(SimWorld.TICK_RATE)
+	ticker.paused = true
+	var pikes := PackedInt32Array()
+	var shooters := PackedInt32Array()
+	for squad in world.squads:
+		if squad.def.id == &"pikeman":
+			pikes.append(squad.id)
+		elif squad.def.id == &"arquebusier":
+			shooters.append(squad.id)
+	var commands: Array[SimCommand] = [
+		MoveCommand.create(1, pikes, Vector2(800, 320), FormationPlan.Arrangement.SQUARE),
+		FormLineCommand.create(1, shooters, Vector2(570, 200), Vector2(570, 460), true),
+		SetFireModeCommand.create(1, shooters, SimSquad.FireMode.VOLLEY),
+		AttackMoveCommand.create(
+			1, pikes, Vector2(1020, 320), FormationPlan.Arrangement.LINE, true
+		),
+	]
+	for command in commands:
+		assert_true(runner.queue_command(command))
+		replay.record(command)
+	runner.start(ticker.advance(2.0))
+	runner.collect()
+	assert_eq(world.tick, 0)
+	assert_eq(world.get_squad(shooters[0]).fire_mode, SimSquad.FireMode.AT_WILL)
+	var decoded := Replay.from_json(replay.to_json())
+	assert_eq(decoded.commands.size(), commands.size())
+
+	ticker.paused = false
+	runner.start(ticker.advance(ticker.get_tick_duration()))
+	runner.collect()
+	assert_eq(world.tick, 1)
+	assert_eq(world.get_squad(shooters[0]).fire_mode, SimSquad.FireMode.VOLLEY)
+	assert_eq(world.get_squad(pikes[0]).order_queue[0].kind, SimSquad.Order.ATTACK_MOVE)
+	for frame in 110:
+		runner.start(3)
+		runner.collect()
+
+	var plain := BattleSetup.from_replay(db, decoded)
+	for command in decoded.commands:
+		assert_true(plain.queue_command(command))
+	for tick in world.tick:
+		plain.step()
+	assert_eq(world.checksum(), plain.checksum())
+	assert_empty(world.validate())

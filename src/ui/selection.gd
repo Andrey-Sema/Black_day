@@ -1,0 +1,147 @@
+class_name Selection
+extends RefCounted
+## Local squad selection, screen-space picking and control groups for one team.
+
+const GROUP_DOUBLE_PRESS_MS: int = 350
+
+var _team: int
+var _selected: Dictionary[int, bool] = {}
+var _groups: Dictionary[int, PackedInt32Array] = {}
+var _last_group: int = 0
+var _last_group_at: int = 0
+
+
+func _init(team: int) -> void:
+	_team = team
+
+
+func has(squad_id: int) -> bool:
+	return _selected.has(squad_id)
+
+
+func ids() -> PackedInt32Array:
+	return PackedInt32Array(_selected.keys())
+
+
+func clear() -> void:
+	_selected.clear()
+	_groups.clear()
+	_last_group = 0
+
+
+func select_rect(
+	units: Array[SimUnit], rect: Rect2, projection: Transform2D, alpha: float, toggle: bool
+) -> void:
+	var hits := _squads_in_rect(units, rect, projection, alpha)
+	_replace_or_toggle(hits, toggle)
+
+
+func select_at(
+	units: Array[SimUnit],
+	point: Vector2,
+	visible: Rect2,
+	projection: Transform2D,
+	alpha: float,
+	toggle: bool,
+	same_type: bool
+) -> void:
+	var unit := unit_at(units, point, projection, alpha, _team)
+	if unit == null:
+		_replace_or_toggle(PackedInt32Array(), toggle)
+	elif same_type:
+		var hits := _squads_in_rect(units, visible, projection, alpha, unit.def.id)
+		if toggle:
+			# The first Shift-click already toggled the clicked squad. Apply its state to the type.
+			var add := has(unit.squad_id)
+			for id in hits:
+				_set_selected(id, add)
+		else:
+			_replace_or_toggle(hits, false)
+		_last_group = 0
+	else:
+		_replace_or_toggle(PackedInt32Array([unit.squad_id]), toggle)
+
+
+func assign_group(group: int) -> void:
+	_groups[group] = ids()
+	_last_group = 0
+
+
+## Returns true when a second consecutive press should focus the recalled group.
+func recall_group(group: int, pressed_at: int) -> bool:
+	var group_ids: PackedInt32Array = _groups.get(group, PackedInt32Array())
+	if group_ids.is_empty():
+		_last_group = 0
+		return false
+	var focus := _last_group == group and pressed_at - _last_group_at <= GROUP_DOUBLE_PRESS_MS
+	_replace_or_toggle(group_ids, false)
+	if not focus:
+		_last_group = group
+		_last_group_at = pressed_at
+	return focus
+
+
+func prune(world: SimWorld) -> void:
+	for id: int in _selected.keys():
+		if world.get_squad(id) == null:
+			_selected.erase(id)
+	for group: int in _groups.keys():
+		var group_ids := _groups[group]
+		for index in range(group_ids.size() - 1, -1, -1):
+			if world.get_squad(group_ids[index]) == null:
+				group_ids.remove_at(index)
+		if group_ids.is_empty():
+			_groups.erase(group)
+		else:
+			_groups[group] = group_ids
+
+
+func _replace_or_toggle(hits: PackedInt32Array, toggle: bool) -> void:
+	_last_group = 0
+	if not toggle:
+		_selected.clear()
+	for id in hits:
+		_set_selected(id, not toggle or not has(id))
+
+
+func _set_selected(id: int, add: bool) -> void:
+	if add:
+		_selected[id] = true
+	else:
+		_selected.erase(id)
+
+
+static func unit_at(
+	units: Array[SimUnit], point: Vector2, projection: Transform2D, alpha: float, team: int
+) -> SimUnit:
+	var closest: SimUnit
+	var closest_distance := INF
+	for unit in units:
+		if unit.team != team:
+			continue
+		var center := projection * unit.prev_pos.lerp(unit.pos, alpha)
+		var distance := point.distance_squared_to(center)
+		if distance <= unit.def.radius * unit.def.radius and distance < closest_distance:
+			closest = unit
+			closest_distance = distance
+	return closest
+
+
+func _squads_in_rect(
+	units: Array[SimUnit],
+	rect: Rect2,
+	projection: Transform2D,
+	alpha: float,
+	unit_type: StringName = &""
+) -> PackedInt32Array:
+	var hits: Dictionary[int, bool] = {}
+	for unit in units:
+		if unit.team != _team or hits.has(unit.squad_id):
+			continue
+		if unit_type != &"" and unit.def.id != unit_type:
+			continue
+		var center := projection * unit.prev_pos.lerp(unit.pos, alpha)
+		var closest := center.clamp(rect.position, rect.end)
+		if closest.distance_squared_to(center) <= unit.def.radius * unit.def.radius:
+			hits[unit.squad_id] = true
+	return PackedInt32Array(hits.keys())
