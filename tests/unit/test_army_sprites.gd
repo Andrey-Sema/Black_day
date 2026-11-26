@@ -2,11 +2,10 @@ extends TestCase
 ## Validates the imported sprite atlas contract and the view's animation state transitions.
 
 
-func test_thirty_ground_units_have_complete_imported_atlases() -> void:
+func test_ground_units_have_complete_imported_atlases() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var cell := Vector2i(ArmySpriteCatalog.CELL)
 	var expected := cell * Vector2i(SliceRig.FRAMES, SliceRig.Pose.size())
-	assert_eq(ArmySpriteCatalog.KINDS.size(), 30)
 	for kind: StringName in ArmySpriteCatalog.KINDS:
 		assert_true(db.has_unit(kind), str(kind))
 		var def := db.get_unit(kind)
@@ -17,6 +16,18 @@ func test_thirty_ground_units_have_complete_imported_atlases() -> void:
 		assert_eq(atlas.get_size(), expected, str(kind))
 		assert_eq(mask.get_size(), expected, str(kind))
 		_check_tiles(kind, atlas, mask, cell)
+
+
+func test_each_unit_definition_has_its_own_rendered_sprite() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var flyers := FlyerArt.new()
+	assert_true(db.is_valid())
+	for def: UnitDef in db.units.values():
+		if def.has_tag(&"flyer"):
+			assert_true(flyers.has_sprite(def.id), str(def.id))
+		else:
+			assert_eq(ArmySpriteCatalog.model(def), def.id, str(def.id))
+			assert_true(ArmySpriteCatalog.texture(def.id, false) != null, str(def.id))
 
 
 func test_events_play_attack_and_hit_from_first_to_last_frame() -> void:

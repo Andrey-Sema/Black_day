@@ -2,7 +2,7 @@ extends SceneTree
 ## Graphical checks for atlas playback and renderer capacity at a 1920 × 1080 viewport.
 
 const Gallery := preload("res://scenes/dev/army_art_acceptance.gd")
-const VIEW := Rect2(0, 0, 1200, 720)
+const VIEW := Rect2(0, 0, 1200, 820)
 
 var _output: String = "user://army-art-proof"
 var _failed: bool = false
@@ -24,61 +24,67 @@ func _verify() -> void:
 	root.add_child(scene)
 	scene.set_process(false)
 	var layer: SoldierArt = scene.get("_layer")
-	layer.visible = false
-	await RenderingServer.frame_post_draw
-	var empty := root.get_texture().get_image()
-	layer.visible = true
-	scene.show_pose(SliceRig.Pose.IDLE, 0)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var idle := root.get_texture().get_image()
-	idle.save_png(_output.path_join("army.png"))
-	_verify_orientation(empty, idle)
-	verify_tiles(empty, idle, 30, "visible atlas count")
-	scene.show_pose(SliceRig.Pose.WALK, 4)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var walk := root.get_texture().get_image()
-	verify_tiles(idle, walk, 30, "walk poses")
-	scene.show_pose(SliceRig.Pose.READY, 0)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var ready := root.get_texture().get_image()
-	verify_tiles(idle, ready, 30, "ready poses")
-	await _verify_reload(scene)
-	scene.show_pose(SliceRig.Pose.ATTACK, 5)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var attack := root.get_texture().get_image()
-	attack.save_png(_output.path_join("attack.png"))
-	verify_tiles(walk, attack, 30, "attack poses")
-	scene.show_pose(SliceRig.Pose.HIT, 3)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var hit := root.get_texture().get_image()
-	verify_tiles(attack, hit, 30, "hit poses")
-	scene.show_pose(SliceRig.Pose.DEATH, 9)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var death := root.get_texture().get_image()
-	verify_tiles(hit, death, 30, "death poses")
-	scene.show_pose(SliceRig.Pose.IDLE, 0)
-	layer.palettes(0, 1, true)
-	await process_frame
-	await RenderingServer.frame_post_draw
-	var palette := root.get_texture().get_image()
-	verify_tiles(idle, palette, 30, "accessible palette")
+	for page in scene.page_count():
+		scene.set_page(page)
+		await _verify_page(scene, layer, page)
 	if _capture_frames:
 		await _animation(scene)
+	scene.set_page(0)
+	layer.scale = Vector2.ONE
 	await _verify_many_instances(layer)
 	if not _failed:
-		print("Graphical verification passed for all 30 types and 600 live sprites.")
+		print(
+			(
+				"Graphical verification passed for %d atlas types and 600 live sprites."
+				% ArmySpriteCatalog.KINDS.size()
+			)
+		)
 	quit(1 if _failed else 0)
+
+
+func _verify_page(scene: ArmyArtAcceptance, layer: SoldierArt, page: int) -> void:
+	var count := scene.page_kinds().size()
+	print("Gallery page %d: %d units" % [page + 1, count])
+	layer.visible = false
+	var empty := await _snapshot()
+	layer.visible = true
+	var idle := await _pose_image(scene, SliceRig.Pose.IDLE, 0)
+	idle.save_png(_output.path_join("page_%d.png" % (page + 1)))
+	if page == 0:
+		_verify_orientation(empty, idle)
+	verify_tiles(empty, idle, count, "visible atlas count")
+	var walk := await _pose_image(scene, SliceRig.Pose.WALK, 4)
+	verify_tiles(idle, walk, count, "walk poses")
+	var ready := await _pose_image(scene, SliceRig.Pose.READY, 0)
+	verify_tiles(idle, ready, count, "ready poses")
+	await _verify_reload(scene)
+	var attack := await _pose_image(scene, SliceRig.Pose.ATTACK, 5)
+	attack.save_png(_output.path_join("page_%d_attack.png" % (page + 1)))
+	verify_tiles(walk, attack, count, "attack poses")
+	var hit := await _pose_image(scene, SliceRig.Pose.HIT, 3)
+	verify_tiles(attack, hit, count, "hit poses")
+	var death := await _pose_image(scene, SliceRig.Pose.DEATH, 9)
+	verify_tiles(hit, death, count, "death poses")
+	layer.palettes(0, 1, true)
+	var palette := await _pose_image(scene, SliceRig.Pose.IDLE, 0)
+	verify_tiles(idle, palette, count, "accessible palette")
+	layer.palettes(0, 1)
+
+
+func _pose_image(scene: ArmyArtAcceptance, pose: SliceRig.Pose, tick: int) -> Image:
+	scene.show_pose(pose, tick)
+	return await _snapshot()
+
+
+func _snapshot() -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
 
 
 func verify_tiles(before: Image, after: Image, expected: int, label: String) -> void:
 	var changed := 0
-	for i in ArmySpriteCatalog.KINDS.size():
+	for i in ArmyArtAcceptance.PAGE_SIZE:
 		var clip := Rect2i(54 + i % 6 * 304, 85 + (i / 6) * 185, 286, 123)
 		if before.get_region(clip).get_data() != after.get_region(clip).get_data():
 			changed += 1
@@ -97,7 +103,7 @@ func _verify_reload(scene: ArmyArtAcceptance) -> void:
 	var reload := root.get_texture().get_image()
 	var ranged := 0
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	for kind: StringName in ArmySpriteCatalog.KINDS:
+	for kind in scene.page_kinds():
 		ranged += int(db.get_unit(kind).is_ranged())
 	verify_tiles(idle, reload, ranged, "ranged reload poses")
 
@@ -106,8 +112,11 @@ func _verify_many_instances(layer: SoldierArt) -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var world := SimWorld.new(db, 666, Rect2(0, 0, 1920, 2160))
 	var index := 0
+	var other_types := ArmySpriteCatalog.KINDS.size() - 1
+	var base := 540 / other_types
+	var remainder := 540 % other_types
 	for kind: StringName in ArmySpriteCatalog.KINDS:
-		var count := 60 if index == 0 else (10 if index <= 4 else 20)
+		var count := 60 if index == 0 else base + int(index <= remainder)
 		for i in count:
 			var at := Vector2(
 				40 + index % 6 * 145 + (i % 5) * 13, 110.0 + (index / 6) * 178 + (i / 5) * 30

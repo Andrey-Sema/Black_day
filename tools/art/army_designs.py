@@ -1,4 +1,4 @@
-"""Art direction for the thirty original Black Day ground-unit atlases."""
+"""Art direction for the Black Day ground-unit atlases."""
 
 from dataclasses import dataclass
 
@@ -47,4 +47,22 @@ DESIGNS = (
     Design("necromancer", "curse_staff", "skull_crown", "longcoat", "plum", "cape", stature=1.09),
     Design("troll", "club", "troll", "hide", "troll", "rocks", stature=1.29, girth=1.48),
     Design("hill_giant", "boulder", "giant", "hide", "stone", "rocks", stature=1.46, girth=1.61),
+    Design("wight", "mace", "wight", "scrap", "sepulcher", "rags", stature=1.10, girth=1.17),
+    Design("saboteur", "hatchet", "veil", "longcoat", "smoke", "charges", stature=.87),
+    Design("greatsword", "greatblade", "morion", "plate", "ivory", "sash", stature=1.10),
+    Design("swordmaster", "estoc", "plumed", "plate", "gold", "half_cape", stature=1.07),
+    Design("spearman", "spear", "cap", "jerkin", "leather", "pouch", stature=.95),
+    Design("billman", "bill", "kettle", "brigandine", "smoke", "tools", stature=1.03),
+    Design("guard_pike", "pike", "plumed", "plate", "silver", "gorget", stature=1.08),
+    Design("slinger", "sling", "coif", "jerkin", "ochre", "stones", stature=.87),
+    Design("dragoon", "carbine", "morion", "jerkin", "ochre", "bandolier", "chestnut"),
+    Design("reiter", "pistol", "visor", "plate", "blackened", "holsters", "dun"),
+    Design("marshal", "mace", "plumed", "plate", "silver", "mantle", stature=1.10, girth=1.17),
+    Design("warden", "wardenblade", "fur", "longcoat", "forest", "half_cape", stature=1.07),
+    Design("baron_general", "waraxe", "baron", "plate", "oxblood", "mantle", stature=1.15, girth=1.24),
+    Design("imperial_marshal", "baton", "imperial", "plate", "gold", "gorget", stature=1.15, girth=1.20),
+    Design("grave_pike", "spear", "skull", "bones", "bone", "rags", stature=1.04, girth=.90),
+    Design("grave_lord", "grave_mace", "skull_crown", "bones", "sepulcher", "mantle", stature=1.19, girth=1.25),
+    Design("risen", "unarmed", "risen", "wrap", "ashen", "rags", stature=.96, girth=.86),
+    Design("refugees", "bundle", "coif", "robe", "homespun", "pack", stature=.88),
 )

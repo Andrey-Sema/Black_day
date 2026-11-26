@@ -36,11 +36,20 @@ PALETTES = {
     "bone": ("#5b584e", "#a39e85", "#e2d5ae"),
     "troll": ("#404c48", "#75837b", "#9eaf98"),
     "stone": ("#4c4744", "#81736c", "#b4a498"),
+    "sepulcher": ("#353e42", "#647979", "#aac0ae"),
+    "smoke": ("#3f3736", "#685750", "#a48a76"),
+    "silver": ("#40505b", "#758e9d", "#c9d6db"),
+    "blackened": ("#272931", "#484851", "#8b9090"),
+    "forest": ("#343e34", "#53684d", "#a6b281"),
+    "ashen": ("#514b45", "#827b69", "#b7b59d"),
+    "homespun": ("#57483a", "#886d50", "#c3ac87"),
 }
 HORSES = {
     "bay": ("#3d2b27", "#764c38", "#a87656"),
     "black": ("#2b2b34", "#47434a", "#74656b"),
     "grey": ("#595755", "#888681", "#c5baab"),
+    "chestnut": ("#4d3027", "#93583e", "#c58a59"),
+    "dun": ("#594c39", "#a4895e", "#d7be8e"),
 }
 
 
@@ -190,7 +199,21 @@ def cloak(canvas, design, pose, top, waist, dark, local, light):
                 canvas.poly([(x - 1, y + 2), (x - 4, y - 4), tip, (x + 4, y - 3)],
                             color, edge=METAL[0])
         return
-    if design.detail in ("cape",) or design.armor in ("robe", "longcoat"):
+    if design.detail in ("mantle", "half_cape", "rags"):
+        hem = waist + (22 if design.detail == "mantle" else 15)
+        tail = -22 + pose.swing * 3
+        cloth = [(0, top + 3), (-11, top), (-19, top + 9),
+                 (tail + 1, hem - 4), (tail + 4, hem), (-13, hem - 4), (-6, hem)]
+        if design.detail == "rags":
+            cloth[4:7] = [(tail + 6, hem - 7), (tail + 9, hem + 1),
+                          (-8, hem - 6), (-4, hem - 1)]
+        canvas.poly(cloth, dark)
+        canvas.line([(-14, top + 6), (-17, waist - 4), (tail + 4, hem - 5)], light, 1.35)
+    if design.detail == "pack":
+        canvas.poly([(-8, top + 5), (-24, top + 3), (-28, top + 12),
+                     (-25, waist + 4), (-13, waist + 6)], "#a89c77")
+        canvas.line([(-24, top + 7), (-13, top + 11), (-11, waist + 1)], LEATHER[1], 2)
+    if design.detail == "cape" or design.armor in ("robe", "longcoat"):
         trail = (3 * pose.swing if pose.action == "walk" else pose.bob) - 4 * pose.thrust
         canvas.poly([(-9, top + 3), (-17, top + 10), (-19, waist + 5),
                      (-18 + trail, waist + 19), (-9, waist + 21),
@@ -256,6 +279,17 @@ def body(canvas, design, top, waist, palette):
             canvas.piece((x, y), (x - 2, y + 5), 1.6, 1.45, "#b68550")
     if design.detail == "scabbard":
         canvas.piece((-9, waist - 2), (-22, waist + 17), 2.25, 1.3, LEATHER[1])
+    if design.detail in ("mantle", "gorget"):
+        canvas.poly([(-w - 2, top + 4), (-w + 1, top + 1), (w - 1, top + 2),
+                     (w + 4, top + 8), (3, top + 14), (-w, top + 11)], local)
+        canvas.line([(-w - 1, top + 6), (3, top + 12), (w + 2, top + 7)], light, 2)
+        canvas.oval(3, top + 12, 2.4, 2.0, "#e4c479")
+    if design.detail in ("charges", "stones", "holsters"):
+        for x in (-10, -4):
+            color = "#746b54" if design.detail == "stones" else LEATHER[1]
+            canvas.poly([(x, waist), (x + 5, waist + 1), (x + 5, waist + 9),
+                         (x, waist + 8)], color)
+            canvas.line([(x + 1, waist + 2), (x + 4, waist + 2)], light, 1)
     if design.detail == "rocks":
         for x, y, r in ((-12, top + 5, 5), (-7, top + 1, 4), (5, top + 3, 5)):
             canvas.poly([(x - r, y), (x - r / 2, y - r), (x + r / 2, y - r),
@@ -267,7 +301,7 @@ def head(canvas, design, x, y, palette):
     dark, local, light = palette
     hat = design.head
     facial = hat in ("orc", "goblin", "troll", "giant", "tunneler")
-    bone = hat in ("skull", "skull_crown")
+    bone = hat in ("skull", "skull_crown", "wight", "risen")
     skin = light if facial or bone else "#c79b7c"
     depth = local if facial or bone else "#9e705d"
     width = (8.7 if facial else 6.5) * min(1.17, design.girth)
@@ -325,6 +359,30 @@ def head(canvas, design, x, y, palette):
         if hat == "feather_hat":
             canvas.poly([(x - 4, y - 9), (x - 12, y - 16), (x - 16, y - 20),
                          (x - 8, y - 19), (x - 1, y - 11)], CLOTH, 1)
+    if hat in ("plumed", "baron", "imperial", "wight", "coif"):
+        crown = [(x - 10, y - 4), (x - 8, y - 10), (x - 3, y - 15),
+                 (x + 5, y - 12), (x + 9, y - 6), (x + 9, y - 3)]
+        canvas.poly(crown, local)
+        canvas.line([(x - 7, y - 8), (x - 2, y - 12), (x + 6, y - 7)], light, 1.45)
+        if hat == "plumed":
+            canvas.poly([(x - 4, y - 12), (x - 13, y - 18), (x - 18, y - 16),
+                         (x - 13, y - 24), (x - 5, y - 19), (x + 1, y - 14)],
+                        CLOTH, 1)
+            canvas.line([(x - 13, y - 18), (x - 7, y - 17), (x - 2, y - 14)], TRIM, 1.2, 2)
+        elif hat in ("baron", "imperial"):
+            height = 20 if hat == "imperial" else 15
+            for offset in (-7, 0, 7):
+                canvas.poly([(x + offset - 2, y - 9), (x + offset, y - height),
+                             (x + offset + 2, y - 9)], "#d4b36d")
+        elif hat == "wight":
+            canvas.poly([(x - 8, y - 6), (x - 14, y - 12), (x - 13, y - 20),
+                         (x - 8, y - 15), (x - 4, y - 9)], "#afae8b")
+            canvas.oval(x + 5, y - 2, 1.4, 1, "#c4d9a1", edge=None)
+        else:
+            canvas.poly([(x - 8, y - 9), (x - 10, y + 4), (x - 6, y + 8),
+                         (x - 3, y + 5), (x - 3, y - 7)], light)
+    if hat == "risen":
+        canvas.line([(x - 7, y - 4), (x - 1, y - 10), (x + 4, y - 8)], dark, 2.6)
     if hat == "skull_crown":
         canvas.poly([(x - 9, y - 6), (x - 9, y - 15), (x - 5, y - 12),
                      (x - 2, y - 18), (x + 1, y - 12), (x + 5, y - 17),
@@ -349,22 +407,96 @@ def shield(canvas, style, point):
                  (x + 4, y + 9), (x, y + 13)], TRIM, 2)
 
 
+def carried_gear(canvas, kind, pose, grip):
+    x, y = grip
+    if kind == "unarmed":
+        return
+    if kind == "bundle":
+        canvas.poly([(x - 13, y - 5), (x - 8, y - 13), (x + 5, y - 12),
+                     (x + 12, y - 6), (x + 13, y + 6), (x + 3, y + 10),
+                     (x - 10, y + 6)], "#b49b72")
+        canvas.line([(x - 5, y - 10), (x + 5, y + 7)], "#746147", 2.2)
+        canvas.line([(x - 9, y - 5), (x + 9, y - 4)], "#ddc69e", 1.2)
+        canvas.oval(x + 2, y - 2, 1.9, 1.4, "#624c3b")
+        return
+    angle = -.42 + pose.thrust * pi if pose.action == "attack" else -.72 + pose.stride * .19
+    tail = (x + cos(angle) * 22, y + sin(angle) * 22)
+    canvas.line([(x, y), tail, (tail[0] + 4, tail[1] + 2)], "#c2a27c", 1.4)
+    canvas.oval(tail[0], tail[1], 3, 2.4, "#626665")
+
+
+def new_melee_weapon(canvas, kind, at):
+    if kind in ("greatblade", "estoc", "wardenblade"):
+        length = {"greatblade": 49, "estoc": 38, "wardenblade": 35}[kind]
+        width = {"greatblade": 4.8, "estoc": 2.6, "wardenblade": 4.1}[kind]
+        canvas.piece(at(-12), at(3), 2.1, 1.7, LEATHER[1])
+        canvas.line([at(3, -9), at(4), at(3, 9)], "#c3a663", 2.6)
+        canvas.poly([at(5, -width), at(length - 12, -width),
+                     at(length, -2 if kind == "wardenblade" else 0),
+                     at(length - 9, width), at(5, width)], METAL[1])
+        canvas.line([at(7, -width + 1), at(length - 9, -width + 1)],
+                    "#bed8c8" if kind == "wardenblade" else METAL[2], 1.5)
+        if kind == "estoc":
+            canvas.oval(*at(2), 4.2, 3.3, "#b49758")
+        return
+    if kind in ("spear", "bill"):
+        length = 52 if kind == "spear" else 43
+        canvas.piece(at(-26), at(length), 2.1, 1.55, LEATHER[2])
+        if kind == "spear":
+            canvas.poly([at(length - 6, -4), at(length + 9), at(length - 5, 4),
+                         at(length - 10)], METAL[2])
+            return
+        canvas.poly([at(length - 9, 1), at(length - 8, -6), at(length + 4, -11),
+                     at(length + 10, -7), at(length + 4, -2), at(length + 2, -5),
+                     at(length - 2, 3)], METAL[1])
+        canvas.line([at(length - 6, -6), at(length + 4, -9), at(length + 8, -7)],
+                    METAL[2], 1.4)
+        return
+    length = {"mace": 28, "grave_mace": 39, "hatchet": 22, "waraxe": 35, "baton": 27}[kind]
+    canvas.piece(at(-10), at(length), 2.9, 1.8, LEATHER[2])
+    if kind in ("hatchet", "waraxe"):
+        depth = 11 if kind == "waraxe" else 7
+        canvas.poly([at(length - 7, 0), at(length - 12, -depth),
+                     at(length - 3, -depth - 2), at(length + 7, -depth),
+                     at(length + 5, -2), at(length, 2)], METAL[1])
+        canvas.line([at(length - 9, -depth), at(length - 3, -depth - 1),
+                     at(length + 5, -depth)], METAL[2], 1.6)
+        return
+    if kind == "baton":
+        for end in (length, -8):
+            canvas.line([at(end, -3), at(end, 3)], "#d9bd7c", 2.7)
+        canvas.line([at(4, -.9), at(length - 2, -.9)], "#eace91", 1.25)
+        return
+    radius = 8 if kind == "grave_mace" else 5
+    metal = "#779695" if kind == "grave_mace" else METAL[1]
+    canvas.poly([at(length - 7, 0), at(length - 4, -radius),
+                 at(length + 5, -radius), at(length + 8, 0),
+                 at(length + 5, radius), at(length - 4, radius)], metal)
+    canvas.line([at(length - 3, -radius + 1), at(length + 4, -radius + 1)], METAL[2], 1.4)
+
+
+
 def weapon(canvas, design, pose, grip):
     x, y = grip
     kind = design.weapon
-    if kind in ("musket", "crossbow", "bow"):
+    if kind in ("musket", "crossbow", "bow", "carbine", "pistol"):
         ranged(canvas, kind, grip, pose)
         return
     if kind in ("bomb", "salve", "drum", "boulder"):
         held(canvas, kind, grip, pose)
         return
+    if kind in ("unarmed", "bundle", "sling"):
+        carried_gear(canvas, kind, pose, grip)
+        return
+    new_melee = ("greatblade", "estoc", "wardenblade", "spear", "bill",
+                 "mace", "grave_mace", "hatchet", "waraxe", "baton")
     angle = -.85 + pose.stride * .16
-    if kind in ("banner", "pike", "halberd", "lance") or kind.endswith("_staff"):
+    if kind in ("banner", "pike", "halberd", "lance", "spear", "bill", "baton") or kind.endswith("_staff"):
         angle = -1.28 + pose.stride * .1
     if design.mount and kind == "lance":
         angle = -.42 + pose.stride * .1
     if pose.action == "ready":
-        angle = -.20 if kind in ("pike", "lance", "halberd") else angle
+        angle = -.20 if kind in ("pike", "lance", "halberd", "spear", "bill") else angle
     elif pose.action == "attack":
         angle += pose.thrust * (.55 if kind == "banner" or kind.endswith("_staff") else 1.1)
     elif pose.action == "hit":
@@ -373,6 +505,9 @@ def weapon(canvas, design, pose, grip):
     def at(u, v=0):
         return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
 
+    if kind in new_melee:
+        new_melee_weapon(canvas, kind, at)
+        return
     if kind in ("sword", "sabre", "cleaver"):
         length = 31 if kind != "cleaver" else 27
         tip = -5 if kind == "sabre" else 0
@@ -471,12 +606,13 @@ def ranged(canvas, kind, grip, pose):
             canvas.poly([(x + 23, y - 3), (x + 27, y - 1), (x + 23, y)], METAL[2], edge=None)
         return
     # Gun and crossbow rotate down for reload. Recoil moves with the caller's hand.
-    angle = -.38 * pose.reload + .14 * pose.thrust if kind == "musket" else -.21 * pose.reload
+    angle = (-.21 * pose.reload if kind == "crossbow"
+             else -.38 * pose.reload + .14 * pose.thrust)
 
     def at(u, v=0):
         return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
 
-    front = 33 if kind == "musket" else 21
+    front = {"musket": 33, "carbine": 26, "pistol": 13, "crossbow": 21}[kind]
     canvas.poly([at(-11, -2), at(front, -3), at(front, 1),
                  at(-5, 3), at(-14, 6), at(-15, 2)], LEATHER[1])
     canvas.line([at(-3, -3), at(front, -4)], METAL[0], 2.8)
@@ -527,6 +663,8 @@ def paint(design: Design, pose: Pose):
     monster = design.head in ("orc", "goblin", "troll", "giant", "tunneler")
     # The horse and rider tip as one during the fall. Footprint stays anchored on the ground.
     lean = .085 * pose.recoil - .07 * pose.thrust
+    if design.id == "risen":
+        lean -= .21 + .07 * pose.swing
     fall_angle = pose.fall * (1.21 if mounted else 1.43)
     canvas = Canvas(dx=pose.thrust * 3.5 - pose.recoil * 3,
                     dy=pose.bob - pose.fall * 30.0, angle=fall_angle, lean=lean)
@@ -561,8 +699,12 @@ def paint(design: Design, pose: Pose):
     head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
     hand = (19.0 + pose.thrust * (4.0 if design.weapon == "musket" else 9.0)
             - pose.recoil * 5.0 + pose.stride * 2.0, top + 17.0 + pose.reload * 6.0)
-    if design.weapon == "musket" and pose.action == "attack":
+    if design.weapon in ("musket", "carbine", "pistol") and pose.action == "attack":
         hand = (hand[0] - 8.0 * max(pose.thrust, 0), top + 12.0)
+    if design.weapon == "bundle":
+        hand = (13.0 - 3 * pose.recoil, top + 20.0 + 3 * pose.reload)
+    if design.id == "risen":
+        hand = (20.0 + pose.thrust * 13, top + 14.0 + pose.swing * 5.0 + pose.reload * 3)
     if design.weapon == "drum":
         hand = (18.0, waist + pose.thrust)
     if design.weapon == "boulder":
@@ -607,7 +749,7 @@ def bake(design):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("units", nargs="*", help="Unit IDs to rebake; default is all thirty.")
+    parser.add_argument("units", nargs="*", help="Unit IDs to rebake; default is the whole ground roster.")
     args = parser.parse_args()
     requested = set(args.units)
     unknown = requested.difference(design.id for design in DESIGNS)

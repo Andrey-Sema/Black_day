@@ -39,6 +39,10 @@ func _init() -> void:
 			profile.poses.append(_mesh(profile, TAU * pose / POSES))
 
 
+func has_sprite(kind: StringName) -> bool:
+	return _profiles.has(kind)
+
+
 func paint(
 	canvas: Node2D, kind: StringName, foot: Vector2, direction: float, tick: float, id: int
 ) -> void:
