@@ -32,13 +32,15 @@ func _ready() -> void:
 	body.add_child(_management)
 	_management.add_child(_morning)
 	_morning.add_child(_units)
-	_button(_morning, "Hire", "hire", _units)
+	_button(_morning, "Hire", "hire", _units).tooltip_text = "Hire the chosen squad for gold."
 	var roster_row := _row(_management)
 	roster_row.add_child(_roster)
-	_button(roster_row, "Dismiss", "dismiss", _roster)
+	var dismiss := _button(roster_row, "Dismiss", "dismiss", _roster)
+	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
 	var building_row := _row(_management)
 	building_row.add_child(_buildings)
-	_button(building_row, "Build", "build", _buildings)
+	var build := _button(building_row, "Build", "build", _buildings)
+	build.tooltip_text = "Build the chosen building in the keep: more squads, income or supplies."
 	var colors := _row(_management)
 	colors.add_child(_banner)
 	for palette in Heraldry.NAMES.size():
@@ -48,18 +50,24 @@ func _ready() -> void:
 	equipment.add_child(_gear)
 	var equip := Button.new()
 	equip.text = "Equip hero"
+	equip.tooltip_text = "Buy the chosen gear for the hero chosen in the squad list above."
 	equip.pressed.connect(
 		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
 	)
 	equipment.add_child(equip)
 	var shop := _row(_management)
-	_button(shop, "Buy powder", "stock", null, "powder")
-	_button(shop, "Buy mana", "stock", null, "mana")
+	var powder := _button(shop, "Buy powder", "stock", null, "powder")
+	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
+	_button(shop, "Buy mana", "stock", null, "mana").tooltip_text = "Mana for battle mages."
 	var actions := _row(body)
 	_advance = _button(actions, "Start assault", "advance")
+	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
 	_ransom = _button(actions, "Ransom", "ransom")
+	_ransom.tooltip_text = "Release the prisoners taken in battle for gold."
 	_retry = _button(actions, "Retry day", "retry")
+	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
+	_load.tooltip_text = "Load the last saved day."
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390

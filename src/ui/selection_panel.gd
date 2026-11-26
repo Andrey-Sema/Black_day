@@ -117,8 +117,22 @@ func update_selection(
 			button.disabled = not has_selection or not FormationPlan.has_shields(squads)
 		if BattleOrders.FIRE_MODES.has(action):
 			button.disabled = not shooters
+		var hint: String = UiHints.ORDERS.get(action, "")
+		button.tooltip_text = UiHints.compose(hint, _reason(action, button.disabled, has_selection))
 		if button.toggle_mode:
 			button.set_pressed_no_signal(_active(action, squads, orders))
+
+
+static func _reason(action: StringName, disabled: bool, has_selection: bool) -> String:
+	if not disabled:
+		return ""
+	if action == &"formation_wedge" and has_selection:
+		return UiHints.NEEDS_CAVALRY
+	if action == &"formation_turtle" and has_selection:
+		return UiHints.NEEDS_SHIELDS
+	if BattleOrders.FIRE_MODES.has(action) and has_selection:
+		return UiHints.NEEDS_SHOOTERS
+	return UiHints.NO_SQUAD
 
 
 func _card_for(def: UnitDef) -> void:

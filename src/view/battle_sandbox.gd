@@ -88,6 +88,7 @@ func _ready() -> void:
 	add_child(_ground)
 	add_child(_soldiers)
 	add_child(_feedback)
+	_feedback.drawn = _soldiers.drawn
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
@@ -99,6 +100,9 @@ func _ready() -> void:
 	_hud.options_popup.changed.connect(_apply_preferences)
 	_story.options = _hud.options
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
+	_hud.result.restart_requested.connect(_request_action.bind(&"restart_battle"))
+	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
+	_hud.result.map_requested.connect(_story.request.bind("open", ""))
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -171,6 +175,7 @@ func _open_scenario() -> void:
 	_scheduled_count = 0
 	_scheduled_tick = 0
 	_review.reset()
+	_hud.result.reset()
 	_feedback.reset()
 	_soldiers.reset()
 	_apply_preferences()
@@ -188,6 +193,7 @@ func _process(delta: float) -> void:
 	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_process_input()
+	_finish_lost_drag()
 	if _pending_endless:
 		_pending_endless = false
 		_story.open = false
@@ -239,10 +245,11 @@ func _process(delta: float) -> void:
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_ground.render(_camera.visible_area(), world.bounds, world.siege)
-	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area())
+	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
+	_update_result()
 	queue_redraw()
 	_maybe_screenshot()
 
@@ -463,6 +470,13 @@ func _handle_selection(
 			selection.select_rect(world.units, rect, BATTLE_PROJECTION, alpha, toggle)
 
 
+## A selection box whose button release never reached the battlefield (released over a panel
+## or outside the window) is finished where the pointer is now, instead of staying open.
+func _finish_lost_drag() -> void:
+	if dragging and not _touch.active() and not Input.is_action_pressed(&"select"):
+		_handle_selection(get_viewport().get_mouse_position(), false, false, false)
+
+
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if pressed:
@@ -510,6 +524,20 @@ func _update_hud() -> void:
 	_hud.status.text = BattleHud.heading(title, world, ticker, queued, last_tick_usec, show_debug)
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + tr(_review.notice)
+
+
+func _update_result() -> void:
+	var campaign := scenario == 0
+	var player := 1 if world.attacker_controlled else PLAYER_TEAM
+	var winner := world.get_winner()
+	var over := winner != SimWorld.NO_WINNER
+	var outcome := 0 if winner == SimWorld.DRAW else (1 if winner == player else -1)
+	if campaign:
+		over = _campaign.state.phase == CampaignState.Phase.DEFEAT
+		outcome = -1
+	_hud.result.show_outcome(
+		over and not _story.open, outcome, UiText.outcome(world, outcome, campaign), campaign
+	)
 
 
 ## Dev helper: `godot -- --screenshot=/path.png` saves a frame mid-battle and quits.

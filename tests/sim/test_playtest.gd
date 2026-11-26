@@ -1,0 +1,189 @@
+extends TestCase
+## Fixes from the first hands-on playtest: picking soldiers by their drawn body, waves that
+## march in from beyond the view, attackers that no longer idle at the wall foot, soldiers that
+## climb over the wall instead of teleporting, smoothed crowds, the result banner and tooltips.
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func test_a_click_on_the_drawn_body_selects_the_soldier() -> void:
+	var world := BattleSetup.open_field(db, 3, {&"pikeman": 1}, {&"archer": 1})
+	var unit := world.units[0]
+	var foot := BattleSpace.unit_position(unit, 1.0)
+	var chest := foot - Vector2(0.0, BattleSpace.BODY_HEIGHT * 0.6)
+	var picked := Selection.unit_at(world.units, chest, BattleSpace.PROJECTION, 1.0, unit.team)
+	assert_eq(picked, unit, "clicking the chest, ~28 px above the feet, picks the soldier")
+	var above := foot - Vector2(0.0, BattleSpace.BODY_HEIGHT + 20.0)
+	assert_eq(Selection.unit_at(world.units, above, BattleSpace.PROJECTION, 1.0, unit.team), null)
+	var selection := Selection.new(unit.team)
+	var heads := Rect2(foot - Vector2(30.0, BattleSpace.BODY_HEIGHT), Vector2(60.0, 12.0))
+	selection.select_rect(world.units, heads, BattleSpace.PROJECTION, 1.0, false)
+	assert_true(selection.has(unit.squad_id), "a box around the heads catches the squad")
+
+
+func test_waves_march_in_from_beyond_the_view_and_the_clock_covers_the_walk() -> void:
+	var rules := db.rules.director
+	var plain := BattleSetup.from_replay(db, BattleSetup.commander_replay(5, 1, 0))
+	assert_eq(
+		plain.siege.assault_end,
+		roundi(db.siege.number("assault_seconds") * SimWorld.TICK_RATE) + rules.approach_ticks
+	)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(5, 1, 0))
+	world.step()
+	var wall := world.siege.fortress
+	var marching := 0
+	for squad in world.squads:
+		if squad.team != 1:
+			continue
+		assert_true(squad.anchor.x - wall.x > 900.0, "%s enters far out" % squad.def.id)
+		assert_true(squad.march_x < squad.anchor.x, "and has a place in the wave to reach")
+		marching += int(squad.march_speed > 1.0)
+	assert_true(marching > 3, "the wave force-marches")
+	for machine in world.siege.machines:
+		assert_true(machine.pos.x - wall.x > 900.0, "%s rolls in from afar" % machine.profile.id)
+	for i in SimWorld.TICK_RATE * 25:
+		world.step()
+	for squad in world.squads:
+		if squad.team == 1 and squad.anchor.x <= squad.march_x:
+			assert_eq(squad.march_speed, 1.0, "the march ends at the wave's position")
+
+
+func test_attackers_without_a_way_in_wait_out_of_range_instead_of_at_the_wall() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0))
+	world.step()
+	for machine in world.siege.machines:
+		machine.state = SiegeMachine.State.DESTROYED
+	for i in SimWorld.TICK_RATE * 40:
+		world.step()
+	var wall := world.siege.fortress
+	var waiting := 0
+	for squad in world.squads:
+		if (
+			squad.team != 1
+			or not squad.is_alive()
+			or squad.routed
+			or squad.def.is_ranged()
+			or squad.wall_section >= 0
+			or squad.def.has_tag(&"flyer")
+			or wall.side(squad.anchor) < 0.0
+		):
+			continue
+		var gap := squad.anchor.x - wall.x
+		assert_true(gap > 300.0, "%s waits out of bow range, %.0f px out" % [squad.def.id, gap])
+		waiting += 1
+	assert_true(waiting > 0, "some infantry had no way in")
+
+
+func test_saboteurs_go_in_once_their_section_is_down() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(4, 1, 0))
+	var wall := world.siege.fortress
+	var lane := wall.segments[1]
+	var squad := world.spawn_squad(&"saboteur", 1, wall.face(lane, 1, 200.0), Vector2.LEFT)
+	squad.assault_lane = lane.index
+	assert_true(world.commander.coordinate(world, squad), "walks up to blast the section")
+	lane.hp = 0
+	assert_false(world.commander.coordinate(world, squad), "the breach is open: go in")
+
+
+func test_melee_squads_ignore_enemies_on_another_level() -> void:
+	var world := BattleSetup.open_field(db, 6, {&"swordsman": 1}, {&"swordsman": 1})
+	var squad := world.squads[0]
+	var enemy := world.squads[1]
+	enemy.anchor = squad.anchor + Vector2(60.0, 0.0)
+	squad.retarget_phase = 0
+	assert_eq(SquadAI._target_squad(world, squad, false), enemy)
+	enemy.wall_section = 0
+	squad.target_squad_id = -1
+	assert_eq(SquadAI._target_squad(world, squad, false), null, "out of reach on the wall")
+
+
+func test_soldiers_climb_over_the_wall_along_an_arc() -> void:
+	var world := BattleSetup.open_field(db, 2, {&"pikeman": 1}, {&"archer": 1})
+	var unit := world.units[0]
+	var crossing := WallCrossing.new()
+	var ground := Vector2(400.0, 300.0)
+	var top := Vector2(340.0, 220.0)
+	assert_eq(crossing.place(unit, ground, 10.0), ground)
+	var start := crossing.place(unit, top, 11.0)
+	assert_true(start.distance_to(ground) < 1.0 or crossing.climbing(unit.id), "the jump is eased")
+	var slot := unit.slot_index % WallCrossing.MAX_STAGGER_SLOTS
+	var delay := float(slot) * WallCrossing.STAGGER_TICKS
+	var highest := INF
+	var previous_x := ground.x
+	for step in range(1, 10):
+		var at := 11.0 + delay + WallCrossing.CLIMB_TICKS * step / 10.0
+		var point := crossing.position_of(unit.id, top, at)
+		assert_true(point.x <= previous_x + 0.01, "moves steadily towards the wall walk")
+		previous_x = point.x
+		highest = minf(highest, point.y)
+	assert_true(highest < top.y, "the arc rises above the wall walk: %.1f" % highest)
+	var done := crossing.position_of(unit.id, top, 11.0 + delay + WallCrossing.CLIMB_TICKS + 1.0)
+	assert_eq(done, top)
+	assert_false(crossing.climbing(unit.id))
+	var drawn: Dictionary[int, Vector2] = {}
+	crossing.prune(drawn)
+	assert_eq(crossing.place(unit, ground, 30.0), ground, "a forgotten soldier starts fresh")
+
+
+func test_crowd_jitter_is_smoothed_but_marching_keeps_up() -> void:
+	var shaken := Vector2.ZERO
+	for i in 20:
+		var target := Vector2(2.0 if i % 2 == 0 else -2.0, 0.0)
+		shaken = SoldierArt._smooth(shaken, target, 1.0 - exp(-1.0 / 60.0 * SoldierArt.SMOOTH_RATE))
+	assert_true(absf(shaken.x) < 1.0, "a 2 px shake is drawn below 1 px: %s" % shaken)
+	var far := SoldierArt._smooth(Vector2.ZERO, Vector2(100.0, 0.0), 0.1)
+	assert_near(far.x, 100.0 - SoldierArt.SMOOTH_LAG, 0.01, "lag is bounded")
+
+
+func test_result_banner_shows_once_per_battle_until_dismissed() -> void:
+	var banner := BattleResult.new()
+	tree.root.add_child(banner)
+	banner.show_outcome(false, 0, "", false)
+	assert_false(banner.visible, "hidden while the battle runs")
+	banner.show_outcome(true, -1, "The enemy reached the keep.", false)
+	assert_true(banner.visible)
+	assert_eq(banner._title.text, "Defeat")
+	assert_true(banner._restart.visible and not banner._retry.visible)
+	banner.show_outcome(true, -1, "", true)
+	assert_true(banner._retry.visible and not banner._restart.visible, "campaign: retry the day")
+	banner._dismissed = true
+	banner.show_outcome(true, 1, "", false)
+	assert_false(banner.visible, "Keep watching hides it")
+	banner.reset()
+	banner.show_outcome(true, 1, "", false)
+	assert_eq(banner._title.text, "Victory")
+	var world := BattleSetup.from_replay(db, BattleSetup.endless_replay(3, 1, 0))
+	assert_true(UiText.outcome(world, -1, false).begins_with("Waves held"))
+	var field := BattleSetup.open_field(db, 1, {&"pikeman": 1}, {&"archer": 1})
+	assert_false(UiText.outcome(field, 1, false).is_empty())
+	banner.free()
+
+
+func test_every_battle_button_explains_itself_and_why_it_is_disabled() -> void:
+	var panel := SelectionPanel.new()
+	tree.root.add_child(panel)
+	var empty: Array[SimSquad] = []
+	panel.update_selection(empty, BattleOrders.new(), 0, db.rules.heroes)
+	for action: StringName in panel._buttons:
+		var tip := panel._buttons[action].tooltip_text
+		assert_false(tip.is_empty(), "%s has a tooltip" % action)
+		if panel._buttons[action].disabled:
+			assert_true(tip.contains(UiHints.NO_SQUAD), "%s says to select a squad" % action)
+	panel.free()
+	var siege := SiegePanel.new()
+	tree.root.add_child(siege)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(2, 1, 0))
+	siege.bind_scenario(world.siege)
+	siege.update_scenario(world, empty)
+	for action: int in siege._buttons:
+		var button: Button = siege._buttons[action]
+		assert_false(button.tooltip_text.is_empty(), "siege action %d has a tooltip" % action)
+		if button.disabled:
+			assert_true(button.tooltip_text.contains("\n"), "action %d says why not" % action)
+	siege.free()
+	for hint: String in UiHints.ORDERS.values() + UiHints.SIEGE.values():
+		assert_true(hint.length() > 10)

@@ -5,6 +5,14 @@ extends RefCounted
 const WORK_REACH: float = 45.0
 const FIRE_REACH: float = 195.0
 const ARROW_TRAVEL: float = 420.0
+## Attackers waiting for a way onto the wall stop within this distance of their waiting point.
+const WAIT_REACH: float = 40.0
+## Infantry following a ladder or siege tower keeps this far behind it (px).
+const ESCORT_GAP: float = 30.0
+## Closer than this to its landing spot, escorts wait at the spot itself, ready to climb.
+const ESCORT_LANDING: float = 120.0
+## Waiting attackers engage defender squads on the ground this close.
+const SORTIE_REACH: float = 220.0
 
 
 static func assign(world: SimWorld, command: SiegeCommand) -> void:
@@ -78,7 +86,7 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 	var machine := siege.entry_machine(squad, destination)
 	if machine == null or wall.segments[machine.target_section].hp == 0:
 		squad.climb_machine = -1
-		return false
+		return _await_entry(world, squad, destination)
 	var section := wall.segments[machine.target_section]
 	var entry := wall.face(section, 1, squad.def.radius + 4.0)
 	if squad.anchor.distance_to(entry) > SiegeBattle.MOUNT_DISTANCE:
@@ -99,6 +107,62 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return false
 	squad.mode = SimSquad.Mode.HOLD
 	return true
+
+
+## Melee attackers with no way in (no ladder, breach or open gate) used to press against the
+## wall under fire. They now follow a ladder or siege tower that is still on its way (and
+## climb as soon as it lands), or else wait out of bow range on the lane of the nearest
+## working engine, and head in when entry_machine() or a passage offers a way. They still
+## meet sorties, and a boss never waits: it leads the assault.
+static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2) -> bool:
+	var siege := world.siege
+	var wall := siege.fortress
+	if (
+		world.attacker_controlled
+		or squad.def.is_ranged()
+		or (world.front != null and squad.id == world.front.boss_squad)
+		or wall.nearest_passage(squad.anchor, destination, squad.def.radius) != null
+		or _sortie_near(world, squad)
+	):
+		return false
+	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y)
+	var reach := WAIT_REACH
+	var closest := INF
+	for machine in siege.machines:
+		var gap := absf(machine.pos.y - squad.anchor.y)
+		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
+			continue
+		closest = gap
+		wait.y = wall.segments[machine.target_section].center()
+		reach = WAIT_REACH
+		if machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
+			var section := wall.segments[machine.target_section]
+			var landing := wall.face(section, 1, squad.def.radius + 4.0)
+			wait = machine.pos + Vector2(ESCORT_GAP + squad.back_extent(), 0.0)
+			if wait.x - landing.x < ESCORT_LANDING:
+				# The engine is about to land: stand ready at its foot, within climbing reach.
+				wait = landing
+				reach = SiegeBattle.MOUNT_DISTANCE * 0.5
+	if squad.anchor.distance_to(wait) <= reach:
+		squad.mode = SimSquad.Mode.HOLD
+		squad.facing = Vector2.LEFT
+		return true
+	SquadAI.move_for_siege(world, squad, wait, reach * 0.5)
+	return true
+
+
+## A defender squad outside the wall close enough that waiting attackers turn to fight it.
+static func _sortie_near(world: SimWorld, squad: SimSquad) -> bool:
+	for other in world.squads:
+		if (
+			other.team != squad.team
+			and other.is_alive()
+			and other.wall_section < 0
+			and world.siege.fortress.side(other.anchor) > 0.0
+			and other.anchor.distance_to(squad.anchor) < SORTIE_REACH
+		):
+			return true
+	return false
 
 
 static func _player_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> void:

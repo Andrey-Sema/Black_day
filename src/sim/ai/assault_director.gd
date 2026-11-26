@@ -169,9 +169,18 @@ func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: 
 ## Hires [param kind] at [param point] for [param lane]; the caller checked the budget.
 func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
 	spent += world.db.get_unit(kind).cost_gold
-	var squad := world.spawn_squad(kind, 1, point, Vector2.LEFT)
+	var squad := world.spawn_squad(kind, 1, _entry(world, point), Vector2.LEFT)
 	squad.assault_lane = lane
+	squad.march_x = point.x
+	squad.march_speed = rules.march_speed
 	return squad
+
+
+## Where a wave member whose battle position is [param point] enters the field: further out
+## by rules.approach_distance, so it marches in from beyond the view instead of appearing there.
+func _entry(world: SimWorld, point: Vector2) -> Vector2:
+	var edge := world.bounds.end.x - REINFORCE_MARGIN
+	return world.clamp_to_field(Vector2(minf(point.x + rules.approach_distance, edge), point.y))
 
 
 ## Spends what is left of the wave's gold on up to [member extra_squads] more squads,
@@ -183,7 +192,7 @@ func _reinforce(
 ) -> void:
 	var wall := world.siege.fortress
 	var front := wall.face(wall.segments[lane], 1, distance)
-	var room := world.bounds.end.x - REINFORCE_MARGIN - front.x
+	var room := world.bounds.end.x - REINFORCE_MARGIN - rules.approach_distance - front.x
 	var rows := maxi(1, floori(room / rules.extra_squad_spacing) + 1)
 	for i in extra_squads:
 		var kind := _affordable(world, kinds, i, limit)
@@ -222,7 +231,10 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 	if cost >= 0 and spent + cost <= limit:
 		spent += cost
 		var wall := world.siege.fortress
-		world.siege.add_machine(kind, lane, wall.face(wall.segments[lane], 1, distance))
+		var point := wall.face(wall.segments[lane], 1, distance)
+		var machine := world.siege.add_machine(kind, lane, _entry(world, point))
+		machine.march_x = point.x
+		machine.march_speed = rules.march_speed
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
@@ -274,14 +286,8 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		return false
 	var lane := wall.segments[squad.assault_lane]
 	if squad.def.has_tag(&"saboteur"):
-		var goal := wall.face(lane, 1, 25.0)
-		if squad.anchor.distance_to(goal) > 30.0:
-			SquadAI.move_for_siege(world, squad, goal, 20.0)
-			return true
-		if (world.tick + squad.id) % (4 * SimWorld.TICK_RATE) == 0 and lane.hp > 0:
-			world.siege.damage_wall(world, lane, 65)
-			announce(world, "Saboteurs damage section %d", [lane.index + 1])
-	elif squad.def.has_tag(&"healer"):
+		return _sabotage(world, squad, lane)
+	if squad.def.has_tag(&"healer"):
 		var escort := _infantry_screen(world, squad)
 		if escort != null and escort.anchor.x > wall.x + 65.0:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
@@ -290,6 +296,21 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		var rally := Vector2(squad.anchor.x, lane.center())
 		SquadAI.move_for_siege(world, squad, rally, 20.0)
 		return true
+	return false
+
+
+## Saboteurs walk up to their section and blast it; once it is down they go in with the rest
+## instead of standing in the rubble.
+static func _sabotage(world: SimWorld, squad: SimSquad, lane: SiegeSegment) -> bool:
+	if lane.hp == 0:
+		return false
+	var goal := world.siege.fortress.face(lane, 1, 25.0)
+	if squad.anchor.distance_to(goal) > 30.0:
+		SquadAI.move_for_siege(world, squad, goal, 20.0)
+		return true
+	if (world.tick + squad.id) % (4 * SimWorld.TICK_RATE) == 0:
+		world.siege.damage_wall(world, lane, 65)
+		announce(world, "Saboteurs damage section %d", [lane.index + 1])
 	return false
 
 

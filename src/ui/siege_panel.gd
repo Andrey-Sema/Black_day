@@ -20,6 +20,9 @@ var _buttons: Dictionary[int, Button] = {}
 var _engine_revision: int = -1
 var _active_gate: int = -1
 var _sources: SiegeCatalog
+## Why each disabled button is disabled, and the gold price shown in campaign tooltips.
+var _reasons: Dictionary[int, String] = {}
+var _costs: Dictionary[int, String] = {}
 
 
 func _ready() -> void:
@@ -38,19 +41,23 @@ func _ready() -> void:
 	_button(gate, ACTION.LOWER_GRATE, "Lower grate")
 	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs")
 	var sections := _row(body)
+	_caption(sections, "Wall")
 	sections.add_child(_section)
 	_button(sections, ACTION.MOUNT, "Wall walk")
 	_button(sections, ACTION.REPAIR, "Repair")
 	var towers := _row(body)
+	_caption(towers, "Tower")
 	towers.add_child(_tower)
 	_button(towers, ACTION.BUILD_TOWER, "Build")
 	_button(towers, ACTION.UPGRADE_POWER, "+ Power")
 	_button(towers, ACTION.UPGRADE_RANGE, "+ Range")
 	var traps := _row(body)
+	_caption(traps, "Trap")
 	traps.add_child(_trap)
 	_button(traps, ACTION.BUILD_TRAP, "Place trap")
 	_button(traps, ACTION.IGNITE_TRAP, "Light tar")
 	var devices := _row(body)
+	_caption(devices, "Enemy")
 	devices.add_child(_engine)
 	_button(devices, ACTION.ATTACK_ENGINE, "Attack")
 	_button(devices, ACTION.PUSH, "Push")
@@ -62,6 +69,10 @@ func _ready() -> void:
 	_notice.custom_minimum_size.y = 36
 	for picker: OptionButton in [_section, _engine, _tower, _trap]:
 		picker.focus_mode = Control.FOCUS_NONE
+	_section.tooltip_text = "The wall section that Wall walk, Repair, towers and traps act on."
+	_tower.tooltip_text = "Tower to build on the chosen wall section."
+	_trap.tooltip_text = "Trap to place in front of the chosen wall section."
+	_engine.tooltip_text = "Enemy siege engine for Attack, Push, Burn and Countermine."
 
 
 func bind_scenario(siege: SiegeBattle) -> void:
@@ -127,13 +138,21 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	_buttons[ACTION.NIGHT_REPAIR].text = (
 		tr("Night repair %s") % ("on" if siege.night_repair_enabled() else "off")
 	)
+	_reasons.clear()
+	_costs.clear()
 	for action: int in _buttons:
-		_buttons[action].disabled = phase != PHASE.ASSAULT
-	_buttons[ACTION.NIGHT_REPAIR].disabled = phase == PHASE.FINISHED
+		_block(action, phase != PHASE.ASSAULT, UiHints.NOT_NOW)
+	if phase != PHASE.FINISHED:
+		_reasons.erase(ACTION.NIGHT_REPAIR)
 	if phase == PHASE.ASSAULT:
 		_availability(siege, gate, squads)
 	if world.supplies != null:
 		_campaign_availability(siege, world.db.rules.economy, management)
+	for action: int in _buttons:
+		var reason: String = _reasons.get(action, "")
+		_buttons[action].disabled = not reason.is_empty()
+		var hint: String = UiHints.SIEGE.get(action, "")
+		_buttons[action].tooltip_text = UiHints.compose(hint, reason) + _costs.get(action, "")
 	_describe(siege)
 
 
@@ -151,18 +170,19 @@ func _refresh_engines(siege: SiegeBattle) -> void:
 func _campaign_availability(
 	siege: SiegeBattle, economy: RulesCatalog.Economy, management: bool
 ) -> void:
-	_buttons[ACTION.NIGHT_REPAIR].disabled = true
+	_block(ACTION.NIGHT_REPAIR, true, UiHints.NOT_NOW)
 	for operation in SiegeCommand.PREPARATION_ACTIONS:
-		_buttons[operation].disabled = not management or _buttons[operation].disabled
+		_block(operation, not management, UiHints.MORNING_ONLY)
 	if not management:
 		return
 	var section := siege.fortress.segments[_section.get_selected_id()]
-	_buttons[ACTION.REPAIR].disabled = not siege.needs_repair(section)
+	_reasons.erase(ACTION.REPAIR)  # paid with gold in the morning: no sappers needed
+	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	for action in SiegeCommand.SQUAD_ACTIONS:
 		if action != ACTION.REPAIR:
-			_buttons[action].disabled = true
-	_buttons[ACTION.OPEN_GATE].disabled = true
-	_buttons[ACTION.LOWER_GRATE].disabled = true
+			_block(action, true, UiHints.NOT_NOW)
+	_block(ACTION.OPEN_GATE, true, UiHints.NOT_NOW)
+	_block(ACTION.LOWER_GRATE, true, UiHints.NOT_NOW)
 	_status.text = "Fortification work"
 	for action: SiegeCommand.Action in [
 		ACTION.REPAIR,
@@ -171,7 +191,7 @@ func _campaign_availability(
 		ACTION.UPGRADE_POWER,
 		ACTION.UPGRADE_RANGE
 	]:
-		_buttons[action].tooltip_text = tr("%d gold") % CampaignFort.cost_of(economy, action)
+		_costs[action] = "\n" + tr("%d gold") % CampaignFort.cost_of(economy, action)
 
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:
@@ -184,33 +204,48 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 		func(squad: SimSquad) -> bool: return not squad.def.has_tag(&"cavalry")
 	)
 	var engine_available := device != null and device.active()
-	_buttons[ACTION.OPEN_GATE].disabled = gate.hp == 0 or gate.captured
-	_buttons[ACTION.LOWER_GRATE].disabled = gate.hp == 0 or gate.captured
-	_buttons[ACTION.MOUNT].disabled = not infantry or section.hp == 0
-	_buttons[ACTION.REPAIR].disabled = not has_sapper or not siege.needs_repair(section)
-	_buttons[ACTION.COUNTERMINE].disabled = (
-		not has_sapper or not engine_available or device.profile.mode != &"dig"
+	var gate_lost := gate.hp == 0 or gate.captured
+	_block(ACTION.OPEN_GATE, gate_lost, UiHints.SECTION_TAKEN)
+	_block(ACTION.LOWER_GRATE, gate_lost, UiHints.SECTION_TAKEN)
+	_block(ACTION.MOUNT, section.hp == 0, UiHints.SECTION_DOWN)
+	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
+	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
+	_block(ACTION.REPAIR, not has_sapper, UiHints.NEEDS_SAPPERS)
+	for action: SiegeCommand.Action in [
+		ACTION.COUNTERMINE, ACTION.ATTACK_ENGINE, ACTION.PUSH, ACTION.IGNITE_ENGINE
+	]:
+		_block(action, not engine_available, UiHints.NO_ENGINE)
+	if engine_available:
+		_block(ACTION.COUNTERMINE, device.profile.mode != &"dig", UiHints.NO_ENGINE)
+		_block(ACTION.PUSH, device.profile.mode != &"access", UiHints.NO_ENGINE)
+		_block(ACTION.IGNITE_ENGINE, not device.profile.wood, UiHints.NO_ENGINE)
+	_block(ACTION.COUNTERMINE, not has_sapper, UiHints.NEEDS_SAPPERS)
+	_block(ACTION.PUSH, not infantry, UiHints.NEEDS_INFANTRY)
+	_block(ACTION.ATTACK_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
+	_block(ACTION.IGNITE_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
+	_block(ACTION.BUILD_TOWER, tower != null and tower.hp > 0, UiHints.HAS_TOWER)
+	_block(ACTION.BUILD_TOWER, section.captured, UiHints.SECTION_TAKEN)
+	_block(ACTION.BUILD_TOWER, section.hp == 0, UiHints.SECTION_DOWN)
+	_block(
+		ACTION.UPGRADE_POWER,
+		not _can_upgrade(tower, section, SiegeTower.Branch.POWER),
+		UiHints.NO_TOWER
 	)
-	_buttons[ACTION.ATTACK_ENGINE].disabled = squads.is_empty() or not engine_available
-	_buttons[ACTION.PUSH].disabled = (
-		not infantry or not engine_available or device.profile.mode != &"access"
+	_block(
+		ACTION.UPGRADE_RANGE,
+		not _can_upgrade(tower, section, SiegeTower.Branch.RANGE),
+		UiHints.NO_TOWER
 	)
-	_buttons[ACTION.IGNITE_ENGINE].disabled = (
-		squads.is_empty() or not engine_available or not device.profile.wood
-	)
-	_buttons[ACTION.BUILD_TOWER].disabled = (
-		section.hp == 0 or section.captured or (tower != null and tower.hp > 0)
-	)
-	_buttons[ACTION.UPGRADE_POWER].disabled = not _can_upgrade(
-		tower, section, SiegeTower.Branch.POWER
-	)
-	_buttons[ACTION.UPGRADE_RANGE].disabled = not _can_upgrade(
-		tower, section, SiegeTower.Branch.RANGE
-	)
-	_buttons[ACTION.BUILD_TRAP].disabled = section.captured or (trap != null and not trap.spent)
-	_buttons[ACTION.IGNITE_TRAP].disabled = (
-		squads.is_empty() or trap == null or trap.profile.mode != &"tar"
-	)
+	_block(ACTION.BUILD_TRAP, trap != null and not trap.spent, UiHints.HAS_TRAP)
+	_block(ACTION.BUILD_TRAP, section.captured, UiHints.SECTION_TAKEN)
+	_block(ACTION.IGNITE_TRAP, trap == null or trap.profile.mode != &"tar", UiHints.NO_TAR)
+	_block(ACTION.IGNITE_TRAP, squads.is_empty(), UiHints.NO_SQUAD)
+
+
+## Disables [param action] for [param reason] when [param blocked]; the last reason wins.
+func _block(action: int, blocked: bool, reason: String) -> void:
+	if blocked:
+		_reasons[action] = reason
 
 
 func _can_upgrade(tower: SiegeTower, section: SiegeSegment, branch: SiegeTower.Branch) -> bool:
@@ -238,6 +273,14 @@ func _describe(siege: SiegeBattle) -> void:
 	if tower != null and tower.hp > 0:
 		_selection.text += " · %s %d" % [tr(tower.profile.title), tower.level]
 	_notice.text = UiText.notice(siege)
+
+
+func _caption(row: HBoxContainer, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.custom_minimum_size.x = 58
+	label.add_theme_color_override("font_color", Color("9fb0bd"))
+	row.add_child(label)
 
 
 func _row(body: VBoxContainer) -> HBoxContainer:

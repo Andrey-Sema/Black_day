@@ -57,7 +57,8 @@ func test_story_mission_battle_takes_the_challenge_levers() -> void:
 			director.by_challenge(director.challenge_extra_ladders, challenge)
 		)
 		var share := director.by_challenge(director.challenge_deadline_percent, challenge)
-		assert_eq(world.siege.assault_end, seconds * share / 100 * SimWorld.TICK_RATE)
+		var deadline := seconds * share / 100 * SimWorld.TICK_RATE
+		assert_eq(world.siege.assault_end, deadline + director.approach_ticks, "march included")
 
 
 func test_hard_waves_spend_their_gold_on_ladders_and_extra_squads() -> void:
@@ -159,10 +160,10 @@ func test_many_reinforcements_stay_on_the_field_without_stacking() -> void:
 
 func test_replays_carry_the_build_that_recorded_them() -> void:
 	var replay := Replay.new()
-	replay.build = "0.12.1"
+	replay.build = "0.12.2"
 	var copy := Replay.from_dict(replay.to_dict())
-	assert_eq(copy.build, "0.12.1")
+	assert_eq(copy.build, "0.12.2")
 	var old := replay.to_dict()
 	old.erase("build")
 	assert_eq(Replay.from_dict(old).build, "", "older replays have no build")
-	assert_eq(BugReport.build_version(), "0.12.1")
+	assert_eq(BugReport.build_version(), "0.12.2")

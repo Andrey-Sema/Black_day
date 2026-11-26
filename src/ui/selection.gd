@@ -119,15 +119,22 @@ static func unit_at(
 	for unit in units:
 		if unit.team != team:
 			continue
-		var center := (
-			projection * unit.prev_pos.lerp(unit.pos, alpha)
-			- Vector2(0.0, unit.z * BattleSpace.HEIGHT)
-		)
-		var distance := point.distance_squared_to(center)
-		if distance <= unit.def.radius * unit.def.radius and distance < closest_distance:
+		var body := _body(unit, projection, alpha)
+		if not body.has_point(point):
+			continue
+		var distance := point.distance_squared_to(body.get_center())
+		if distance < closest_distance:
 			closest = unit
 			closest_distance = distance
 	return closest
+
+
+## Where [param unit] is drawn on screen (see BattleSpace.body_rect).
+static func _body(unit: SimUnit, projection: Transform2D, alpha: float) -> Rect2:
+	var foot := (
+		projection * unit.prev_pos.lerp(unit.pos, alpha) - Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+	)
+	return BattleSpace.body_rect(unit, foot)
 
 
 func _squads_in_rect(
@@ -143,11 +150,6 @@ func _squads_in_rect(
 			continue
 		if unit_type != &"" and unit.def.id != unit_type:
 			continue
-		var center := (
-			projection * unit.prev_pos.lerp(unit.pos, alpha)
-			- Vector2(0.0, unit.z * BattleSpace.HEIGHT)
-		)
-		var closest := center.clamp(rect.position, rect.end)
-		if closest.distance_squared_to(center) <= unit.def.radius * unit.def.radius:
+		if rect.intersects(_body(unit, projection, alpha), true):
 			hits[unit.squad_id] = true
 	return PackedInt32Array(hits.keys())

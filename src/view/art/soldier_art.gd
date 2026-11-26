@@ -8,10 +8,22 @@ const CORPSES: int = 160
 const ATTACK_TICKS: int = 10
 const HIT_TICKS: int = 6
 const SHADER := preload("res://src/view/art/soldiers.gdshader")
+## Soldiers pushed about in a crowd shake by a pixel or two at the tick rate. Drawn positions
+## follow the simulation through a short low-pass, at most this far behind (px)...
+const SMOOTH_LAG: float = 8.0
+## ...closing the gap at this rate (per second): steady marching lags ~3 px, jitter fades.
+const SMOOTH_RATE: float = 12.0
+## A squad moving almost straight up or down keeps the side its soldiers already face, so the
+## sprites do not mirror back and forth every tick.
+const FACING_DEADZONE: float = 0.3
 
 var palette_pair := Vector2i(0, 1)
+var crossing := WallCrossing.new()
+## Where each soldier was drawn this frame; selection rings and health bars use it too.
+var drawn: Dictionary[int, Vector2] = {}
 var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
+var _facing: Dictionary[int, float] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 var _color_safe: bool = false
 
@@ -34,6 +46,9 @@ func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 func reset() -> void:
 	flashes.clear()
 	strikes.clear()
+	crossing.reset()
+	drawn.clear()
+	_facing.clear()
 	for batch: Batch in _batches.values():
 		batch.node.visible = false
 		batch.node.queue_free()
@@ -50,12 +65,18 @@ func events(messages: Array[SimEvent], tick: int) -> void:
 	_expire(strikes, tick)
 
 
-func render(world: SimWorld, alpha: float, shown: Rect2) -> void:
+func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> void:
 	for batch: Batch in _batches.values():
 		batch.count = 0
 		batch.units.clear()
 		batch.bodies.clear()
 	var cull := shown.grow(104.0)
+	var now := float(world.tick) + alpha
+	var previous: Dictionary[int, Vector2] = drawn.duplicate()
+	var previous_facing: Dictionary[int, float] = _facing.duplicate()
+	drawn.clear()
+	_facing.clear()
+	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
 	_queue_corpses(world, cull)
 	for unit in world.units:
 		if (
@@ -71,11 +92,30 @@ func render(world: SimWorld, alpha: float, shown: Rect2) -> void:
 			if batch.count >= LIMIT:
 				break
 			var squad := world.get_squad(unit.squad_id)
-			var facing := -1.0 if squad.facing.x < 0.0 else 1.0
+			var facing: float = previous_facing.get(unit.id, -1.0 if squad.facing.x < 0.0 else 1.0)
+			if absf(squad.facing.x) > FACING_DEADZONE:
+				facing = signf(squad.facing.x)
+			_facing[unit.id] = facing
 			var size := 1.18 if _legacy_rider(unit.def) else 1.0
 			var frame := unit_frame(unit, world.tick)
-			_place(batch, BattleSpace.unit_position(unit, alpha), facing, frame, size)
+			if crossing.climbing(unit.id):
+				var walk := _frame(
+					SliceRig.Pose.WALK, (world.tick / 2) % SliceRig.FRAMES, unit.team
+				)
+				frame = Color(walk.r, walk.g, frame.b, frame.a)
+			var foot := crossing.place(unit, BattleSpace.unit_position(unit, alpha), now)
+			if previous.has(unit.id) and not crossing.climbing(unit.id):
+				foot = _smooth(previous[unit.id], foot, follow)
+			drawn[unit.id] = foot
+			_place(batch, foot, facing, frame, size)
 		batch.node.multimesh.visible_instance_count = batch.count
+	crossing.prune(drawn)
+
+
+static func _smooth(shown_at: Vector2, target: Vector2, follow: float) -> Vector2:
+	var gap := target - shown_at
+	var at := shown_at + gap * follow
+	return target + (at - target).limit_length(SMOOTH_LAG)
 
 
 func unit_frame(unit: SimUnit, tick: int) -> Color:

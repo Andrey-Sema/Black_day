@@ -18,6 +18,7 @@ var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
 var touch := TouchBar.new()
+var result := BattleResult.new()
 var _overlay: Control
 
 
@@ -67,6 +68,7 @@ func build(input_config: InputConfig) -> void:
 	siege_panel.visible = false
 	var settings := Button.new()
 	settings.text = "Key bindings"
+	settings.tooltip_text = "See and change the keyboard and mouse controls."
 	settings.focus_mode = Control.FOCUS_NONE
 	settings.pressed.connect(action_requested.emit.bind(&"open_bindings"))
 	overlay.add_child(settings)
@@ -95,14 +97,17 @@ func build(input_config: InputConfig) -> void:
 	actions.offset_bottom = 44
 	var map_button := Button.new()
 	map_button.text = "World map"
+	map_button.tooltip_text = "Story campaign: profiles, routes between battles and upgrades."
 	map_button.pressed.connect(story.requested.emit.bind("open", ""))
 	actions.add_child(map_button)
 	var prefs := Button.new()
 	prefs.text = "Options"
+	prefs.tooltip_text = "Language, interface size, sound, captions and colors."
 	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 400)))
 	actions.add_child(prefs)
 	var report := Button.new()
 	report.text = "Report bug"
+	report.tooltip_text = "Save a bug report with a replay of this battle (also F9)."
 	report.pressed.connect(action_requested.emit.bind(&"bug_report"))
 	actions.add_child(report)
 	overlay.add_child(captions)
@@ -120,6 +125,10 @@ func build(input_config: InputConfig) -> void:
 	touch.offset_top = -231
 	touch.offset_bottom = -184
 	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	overlay.add_child(result)
+	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	result.grow_vertical = Control.GROW_DIRECTION_BOTH
 	overlay.add_child(story)
 	story.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	story.visible = false

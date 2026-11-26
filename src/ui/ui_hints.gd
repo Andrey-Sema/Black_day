@@ -1,0 +1,72 @@
+class_name UiHints
+extends RefCounted
+## Tooltips: what each battle button does and, when it is greyed out, why. Players reported
+## a wall of state buttons with no explanation; every button now says what it is for.
+## English source strings, translated through data/i18n/ru.po.
+
+const ORDERS: Dictionary[StringName, String] = {
+	&"formation_line": "Line: a wide front, more soldiers reach the enemy at once.",
+	&"formation_column": "Column: a narrow, deep file for roads, gates and wall walks.",
+	&"formation_wedge": "Wedge: a cavalry charge formation that drives into enemy lines.",
+	&"formation_square": "Square: a block that faces every side.",
+	&"formation_tight": "Tight ranks: soldiers close up to the usual spacing.",
+	&"formation_loose": "Loose ranks: soldiers spread out, so a blast or volley catches fewer.",
+	&"formation_turtle": "Turtle: shields up; about half the missile damage, a third slower.",
+	&"stance_aggressive": "Aggressive: chase and attack any enemy in sight.",
+	&"stance_defensive": "Defensive: fight enemies that come close, then hold position.",
+	&"stance_hold": "Hold ground: never leave the position, even when attacked.",
+	&"fire_at_will": "Fire at will: every shooter fires as soon as it is ready.",
+	&"fire_volley": "Volley: shooters wait for each other and fire together.",
+	&"fire_hold_fire": "Hold fire: do not shoot (for an ambush or to save powder).",
+	&"attack_move": "Attack move: walk to a point and fight everything on the way.",
+	&"retreat": "Retreat: fall back to the rally point.",
+	&"set_rally_point": "Rally point: where Retreat leads and where a Sortie forms up.",
+	&"sortie": "Sortie: form up at the rally point, then strike the point you click.",
+}
+
+const SIEGE: Dictionary[int, String] = {
+	SiegeCommand.Action.OPEN_GATE:
+	"Open or close the gate. Open gates let your troops out, and the enemy in.",
+	SiegeCommand.Action.LOWER_GRATE: "Drop or raise the iron grate behind the gate.",
+	SiegeCommand.Action.NIGHT_REPAIR: "Repair walls and towers during the night after the assault.",
+	SiegeCommand.Action.MOUNT: "Send the selected infantry up onto the chosen wall section.",
+	SiegeCommand.Action.REPAIR: "Selected sappers repair the chosen wall section.",
+	SiegeCommand.Action.BUILD_TOWER: "Build the chosen tower on the chosen wall section.",
+	SiegeCommand.Action.UPGRADE_POWER: "Upgrade the section's tower: more damage.",
+	SiegeCommand.Action.UPGRADE_RANGE: "Upgrade the section's tower: longer reach.",
+	SiegeCommand.Action.BUILD_TRAP: "Place the chosen trap in front of the chosen section.",
+	SiegeCommand.Action.IGNITE_TRAP: "Selected squad sets the tar in front of the section on fire.",
+	SiegeCommand.Action.ATTACK_ENGINE: "Selected squads attack the chosen enemy engine.",
+	SiegeCommand.Action.PUSH:
+	"Selected infantry push the chosen ladder or siege tower off the wall.",
+	SiegeCommand.Action.IGNITE_ENGINE: "Selected squad sets the chosen wooden engine on fire.",
+	SiegeCommand.Action.COUNTERMINE: "Selected sappers dig against the chosen enemy mine.",
+}
+
+const NO_SQUAD: String = "Select one of your squads first: left click, or drag a box around them."
+const NEEDS_CAVALRY: String = "Only cavalry can form a wedge."
+const NEEDS_SHIELDS: String = "Only shield-bearers (pavises, rondashiers) can form a turtle."
+const NEEDS_SHOOTERS: String = "Only shooters have fire orders."
+const NEEDS_INFANTRY: String = "Select infantry first (cavalry cannot climb)."
+const NEEDS_SAPPERS: String = "Select sappers first."
+const NO_ENGINE: String = "Choose an active enemy engine in the list on the left."
+const SECTION_DOWN: String = "This wall section is destroyed."
+const SECTION_TAKEN: String = "The enemy holds this section."
+const HAS_TOWER: String = "This section already has a tower: choose another wall section above."
+const NO_TOWER: String = "Build a tower on this section first (or the tower is at its last level)."
+const HAS_TRAP: String = "A trap is already set here."
+const NO_TAR: String = "There is no tar trap in front of this section."
+const NO_DAMAGE: String = "The section and its tower are undamaged."
+const MORNING_ONLY: String = "Towers and traps are built in the morning, before the assault."
+const NOT_NOW: String = "Available while the assault is on."
+
+
+## [param hint] followed, when [param reason] is not empty, by why the button is disabled.
+static func compose(hint: String, reason: String = "") -> String:
+	var text := TranslationServer.translate(hint)
+	if not reason.is_empty():
+		text += (
+			"\n"
+			+ TranslationServer.translate("Unavailable: %s") % TranslationServer.translate(reason)
+		)
+	return text
