@@ -10,6 +10,13 @@ const MAX_TICKS_PER_FRAME: int = 8
 var tick_rate: int
 var time_scale: float = 1.0
 var paused: bool = false
+## Interpolation share for the world as it is drawn this frame. SimRunner runs the ticks that
+## [method advance] returns after drawing, so the world on screen has not run them yet: it
+## sits where the previous frame's ticks left it, and the matching share is the one from
+## before this frame's advance. Drawing with [method get_alpha] instead pairs a stale world
+## with a newer remainder: on every frame that queues a tick, soldiers jumped back about two
+## thirds of a tick and then forward by more than one (visible as a stutter in every march).
+var drawn_alpha: float = 0.0
 
 var _accumulator: float = 0.0
 
@@ -25,6 +32,7 @@ func get_tick_duration() -> float:
 
 ## Returns how many ticks must be simulated for a frame that lasted [param frame_delta] seconds.
 func advance(frame_delta: float) -> int:
+	drawn_alpha = get_alpha()
 	if paused:
 		return 0
 	_accumulator += maxf(frame_delta, 0.0) * time_scale

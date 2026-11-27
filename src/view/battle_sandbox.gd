@@ -276,9 +276,9 @@ func _process(delta: float) -> void:
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
-	_ground.render_battle(_camera.visible_area(), world, ticker.get_alpha())
+	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)
 	_landscape.render(world, _camera.visible_area(), _soldiers.palette_pair)
-	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
+	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
 	_voice.paint(world, _soldiers.drawn)
@@ -413,7 +413,7 @@ func _handle_touch(event: InputEvent) -> void:
 		var point := get_global_transform_with_canvas().affine_inverse() * _touch.end
 		var team := 1 if world.attacker_controlled else PLAYER_TEAM
 		var own := Selection.unit_at(
-			world.units, point, BATTLE_PROJECTION, ticker.get_alpha(), team
+			world.units, point, BATTLE_PROJECTION, ticker.drawn_alpha, team
 		)
 		if kind == TouchGesture.Kind.TAP and own == null and not selection.ids().is_empty():
 			_handle_order(_touch.end, true, false)
@@ -504,7 +504,7 @@ func _handle_selection(
 		_double_click = double_click
 	elif dragging:
 		dragging = false
-		var alpha := ticker.get_alpha()
+		var alpha := ticker.drawn_alpha
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			var size := get_viewport_rect().size
 			if not _story.open and _hud.wall_popup.try_open(world, point, viewport_point, size):
@@ -530,7 +530,7 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	if pressed:
 		_gesture.press(_to_world(projected), viewport_point)
 		return
-	var alpha := ticker.get_alpha()
+	var alpha := ticker.drawn_alpha
 	var command := _gesture.release(
 		world, selection, _orders, projected, viewport_point, queued, alpha
 	)

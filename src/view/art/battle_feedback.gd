@@ -133,7 +133,7 @@ func update(
 ) -> void:
 	_world = world
 	_selection = selection
-	_alpha = ticker.get_alpha()
+	_alpha = ticker.drawn_alpha
 	var music := COMBAT if world.tick > 0 and world.get_winner() == SimWorld.NO_WINNER else QUIET
 	if _audible and _music.stream != music:
 		_music.stream = music
