@@ -183,13 +183,20 @@ static func _nearest_in_grid(
 	world.grid.query_radius(unit.pos, reach, query)
 	var best: SimUnit = null
 	var best_gap := INF
+	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
+	# still decides every borderline case. Cell scans return many friends and far bodies.
+	var cut := reach + unit.def.radius + world.max_radius + 1.0
+	var cut_sq := cut * cut
 	for other in query:
-		if other.team == unit.team or not other.is_alive():
+		if other.team == unit.team or unit.pos.distance_squared_to(other.pos) > cut_sq:
 			continue
-		if world.siege != null and not world.siege.melee_possible(unit, other):
+		if not other.is_alive():
 			continue
 		var gap := _gap(unit, other)
 		if gap > reach:
+			continue
+		# The wall line test is the costliest filter: run it only for bodies within reach.
+		if world.siege != null and not world.siege.melee_possible(unit, other):
 			continue
 		if world.morale != null and other.def.has_tag(&"saboteur"):
 			gap -= 45.0

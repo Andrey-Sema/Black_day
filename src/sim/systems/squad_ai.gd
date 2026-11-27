@@ -253,19 +253,33 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if holding and not squad.def.is_ranged():
 		reach = HOLD_ENGAGE_RANGE
 	var best: SimSquad = null
-	var best_dist := reach * reach
+	var reach_sq := reach * reach
+	var best_dist := reach_sq
 	var melee := not squad.def.is_ranged()
+	# Hoisted out of the loop: every squad scans every other squad on its retarget tick.
+	var team := squad.team
+	var anchor := squad.anchor
+	var on_wall := squad.wall_section >= 0
+	var weighted := world.morale != null
 	for other in world.squads:
-		if other.team == squad.team or not other.is_alive():
+		if other.team == team:
+			continue
+		var dist := anchor.distance_squared_to(other.anchor)
+		# Distance first, it is the cheapest filter. With morale weights only the reach
+		# applies. Without them a squad further than the best one so far can never win,
+		# unless it is the current enemy (its distance still shrinks by the margin below).
+		if weighted:
+			if dist >= reach_sq:
+				continue
+		elif dist > best_dist and other != current:
+			continue
+		if not other.is_alive():
 			continue
 		# Soldiers on the ground cannot cross swords with soldiers on the wall walk (and the
 		# other way round): chasing them left squads standing at the wall foot.
-		if melee and (other.wall_section >= 0) != (squad.wall_section >= 0):
+		if melee and (other.wall_section >= 0) != on_wall:
 			continue
-		var dist := squad.anchor.distance_squared_to(other.anchor)
-		if world.morale != null:
-			if dist >= reach * reach:
-				continue
+		if weighted:
 			if other.def.has_tag(&"saboteur"):
 				dist *= 0.45
 			if other.routed:

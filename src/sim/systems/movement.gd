@@ -58,16 +58,19 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 			continue
 		if (unit.id + world.tick) % 2 != 0:
 			continue  # movers check overlaps every other tick (halves the cost; still smooth)
+		var pos := unit.pos
+		var radius := unit.def.radius
 		query.clear()
-		world.grid.query_radius(unit.pos, unit.def.radius + world.max_radius, query)
+		world.grid.query_radius(pos, radius + world.max_radius, query)
 		var pushes_done := 0
 		for other in query:
-			if other == unit or not other.is_alive() or unit.z != other.z:
-				continue
-			var offset := unit.pos - other.pos
-			var reach := unit.def.radius + other.def.radius - OVERLAP_TOLERANCE
+			# Distance first: most bodies in the scanned cells do not touch this one.
+			var offset := pos - other.pos
+			var reach := radius + other.def.radius - OVERLAP_TOLERANCE
 			var dist_sq := offset.length_squared()
 			if dist_sq >= reach * reach:
+				continue
+			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
 			var dist := sqrt(dist_sq)
 			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)
