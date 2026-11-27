@@ -124,7 +124,13 @@ static func unit_at(
 	for unit in units:
 		if unit.team != team:
 			continue
-		var body := _body(unit, projection, alpha)
+		var foot := _foot(unit, projection, alpha)
+		# Cheap test on the box's half-width first (padded a pixel, so rounding at the box
+		# edge cannot differ): the hover hint picks every frame, far from nearly every soldier.
+		var reach := maxf(unit.def.radius * 1.2, BattleSpace.MIN_HALF_WIDTH) + 1.0
+		if absf(point.x - foot.x) > reach:
+			continue
+		var body := BattleSpace.body_rect(unit, foot)
 		if not body.has_point(point):
 			continue
 		var distance := point.distance_squared_to(body.get_center())
@@ -136,10 +142,13 @@ static func unit_at(
 
 ## Where [param unit] is drawn on screen (see BattleSpace.body_rect).
 static func _body(unit: SimUnit, projection: Transform2D, alpha: float) -> Rect2:
-	var foot := (
+	return BattleSpace.body_rect(unit, _foot(unit, projection, alpha))
+
+
+static func _foot(unit: SimUnit, projection: Transform2D, alpha: float) -> Vector2:
+	return (
 		projection * unit.prev_pos.lerp(unit.pos, alpha) - Vector2(0.0, unit.z * BattleSpace.HEIGHT)
 	)
-	return BattleSpace.body_rect(unit, foot)
 
 
 func _squads_in_rect(

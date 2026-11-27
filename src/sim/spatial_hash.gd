@@ -68,9 +68,13 @@ func query_radius(center: Vector2, radius: float, out: Array[SimUnit]) -> void:
 			out.append_array(bucket)
 
 
+## Buckets are typed like the query output: appending a typed Array[SimUnit] to another one
+## is a plain copy, while an untyped bucket made the engine type-check every unit it copied
+## (that check was half the cost of a query).
 func _bucket(cell: Vector2i) -> Array:
 	if not _cells.has(cell):
-		_cells[cell] = []
+		var bucket: Array[SimUnit] = []
+		_cells[cell] = bucket
 	return _cells[cell]
 
 

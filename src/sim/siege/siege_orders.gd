@@ -67,7 +67,7 @@ static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> void:
 
 
 static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
-	if squad.team == 0 or squad.def.has_tag(&"flyer") or squad.tunnel_open:
+	if squad.team == 0 or squad.def.flyer or squad.tunnel_open:
 		return false
 	if world.attacker_controlled and squad.order == SimSquad.Order.NONE:
 		return false

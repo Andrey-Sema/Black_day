@@ -142,7 +142,7 @@ static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
 
 
 static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> bool:
-	if projectile.shooter_def.has_tag(&"flyer"):
+	if projectile.shooter_def.flyer:
 		return false
 	var wall := world.siege.fortress
 	if wall.side(projectile.origin) == wall.side(projectile.target):

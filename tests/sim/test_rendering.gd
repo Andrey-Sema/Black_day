@@ -70,3 +70,36 @@ func test_soldiers_regroup_once_per_tick_and_fill_the_multimesh_buffer() -> void
 	assert_true(art._def_batch.is_empty(), "a reset forgets the cached atlases")
 	art.queue_free()
 	await frames(1)
+
+
+## Order bubbles are redrawn only while there are bubbles (and once more to erase the last);
+## the empty layer used to redraw on every frame.
+func test_order_bubbles_redraw_only_while_shown() -> void:
+	var world := BattleSetup.open_field(db, 4, {&"pikeman": 1}, {&"archer": 1})
+	var voice := OrderVoice.new()
+	tree.root.add_child(voice)
+	voice.paint(world, {})
+	await frames(2)
+	var idle := voice.redraws
+	for i in 3:
+		voice.update(0.016)
+		await frames(1)
+	assert_eq(voice.redraws, idle, "no bubbles: no redraws")
+	var ids := PackedInt32Array([world.squads[0].id])
+	voice.acknowledge(MoveCommand.create(1, ids, Vector2(500, 200)))
+	voice.update(0.016)
+	await frames(1)
+	assert_eq(voice.redraws, idle + 1, "a bubble is drawn")
+	voice.update(OrderVoice.BUBBLE_SECONDS)
+	await frames(1)
+	assert_eq(voice.redraws, idle + 2, "the expired bubble is erased")
+	voice.update(0.016)
+	await frames(1)
+	assert_eq(voice.redraws, idle + 2, "then the layer rests")
+	voice.update(OrderVoice.COOLDOWN)
+	voice.acknowledge(MoveCommand.create(1, ids, Vector2(520, 200)))
+	voice.reset()
+	await frames(1)
+	assert_eq(voice.redraws, idle + 3, "a reset erases the bubbles at once")
+	voice.queue_free()
+	await frames(1)

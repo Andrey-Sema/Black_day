@@ -295,7 +295,7 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		if escort != null and escort.anchor.x > wall.x + 65.0:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
 			return true
-	elif not squad.def.has_tag(&"flyer") and absf(squad.anchor.y - lane.center()) > 38.0:
+	elif not squad.def.flyer and absf(squad.anchor.y - lane.center()) > 38.0:
 		var rally := Vector2(squad.anchor.x, lane.center())
 		SquadAI.move_for_siege(world, squad, rally, 20.0)
 		return true

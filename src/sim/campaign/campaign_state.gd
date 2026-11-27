@@ -283,8 +283,8 @@ func stock_price(resource: String) -> int:
 
 
 func ransom() -> int:
-	if phase != Phase.NIGHT:
-		return 0
+	if phase != Phase.NIGHT or prisoners <= 0:
+		return 0  # nothing to release: no ledger entry (a second "ransom" fails the audit)
 	var reward := earn("ransom", prisoners * economy.ransom_per_prisoner)
 	prisoners = 0
 	return reward
