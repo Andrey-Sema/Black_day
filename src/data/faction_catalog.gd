@@ -5,7 +5,11 @@ const PATH: String = "res://data/factions.json"
 const IDS: Array[String] = ["barons", "empire", "horde", "undead", "beasts"]
 const WEATHER: Array[String] = ["clear", "rain", "wind", "winter", "night", "fog"]
 const MAPS: Array[String] = ["plain", "pass", "ford", "port"]
-const OBJECTIVES: Array[String] = ["hold", "evacuate", "sortie", "gates", "boss"]
+## Fortress layouts (see Battlefront.layout); a mission without one has the plain wall.
+const LAYOUTS: Array[String] = ["plain", "hill", "river", "double"]
+const OBJECTIVES: Array[String] = [
+	"hold", "evacuate", "sortie", "gates", "boss", "well", "commander"
+]
 
 var factions: Dictionary[String, Dictionary] = {}
 var errors: PackedStringArray = []
@@ -51,6 +55,7 @@ func mission_valid(row: Dictionary, siege: SiegeCatalog) -> bool:
 		factions.has(str(row.get("faction", "")))
 		and str(row.get("weather", "")) in WEATHER
 		and str(row.get("terrain", "")) in MAPS
+		and str(row.get("layout", "plain")) in LAYOUTS
 		and str(row.get("objective", "")) in OBJECTIVES
 		and row.get("boss", false) is bool
 		and (not row.has("boss_id") or siege.machines.has(StringName(str(row["boss_id"]))))

@@ -73,6 +73,10 @@ func test_story_flow_profiles_routes_upgrades_and_victory() -> void:
 	var story := StoryFlow.new()
 	story.options = GameOptions.new()
 	story.options.challenge = -1
+	# Earlier tests that boot the game may have created the default profile already.
+	var default_profile := ProjectSettings.globalize_path(StoryFlow.DIRECTORY % "default")
+	if FileAccess.file_exists(default_profile):
+		DirAccess.remove_absolute(default_profile)
 	story.bind(db)
 	assert_eq(story.notice, "Profile created.")
 	var campaign := CampaignFlow.new()

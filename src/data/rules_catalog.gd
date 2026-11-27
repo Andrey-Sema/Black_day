@@ -80,6 +80,18 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"front.raise_range": Vector2(10, 1000),
 	"front.raise_cooldown_seconds": Vector2(0.05, 120),
 	"front.evacuate_required": Vector2(1, 100),
+	"front.well_radius": Vector2(10, 400),
+	"front.well_poison_seconds": Vector2(1, 3600),
+	"front.well_recover": Vector2(0, 100),
+	"front.hill_slope": Vector2(50, 1000),
+	"front.hill_speed": Vector2(0.1, 1),
+	"front.river_near": Vector2(40, 1000),
+	"front.river_far": Vector2(60, 1200),
+	"front.river_speed": Vector2(0.1, 1),
+	"front.causeway_half": Vector2(10, 400),
+	"front.palisade_x": Vector2(60, 1000),
+	"front.palisade_depth": Vector2(4, 200),
+	"front.palisade_speed": Vector2(0.1, 1),
 	"bosses.enrage_hp_percent": Vector2(1, 99),
 	"bosses.enrage_attack_factor": Vector2(0.1, 1),
 	"bosses.enrage_shock": Vector2(0, 100),
@@ -283,16 +295,6 @@ class Heroes:
 	var legend_aura_resolve: int
 
 
-## Optional campaign rules: tunnels, the risen dead and evacuation.
-class Front:
-	extends RefCounted
-	var tunnel_ticks: int
-	var raise_limit: int
-	var raise_range: float
-	var raise_cooldown_ticks: int
-	var evacuate_required: int
-
-
 ## Boss behaviour: enrage below a health threshold, command aura and the dragon's breath.
 class Bosses:
 	extends RefCounted
@@ -437,7 +439,7 @@ var weather: Weather = Weather.new()
 var morale: Morale = Morale.new()
 var magic: Magic = Magic.new()
 var heroes: Heroes = Heroes.new()
-var front: Front = Front.new()
+var front: FrontRules = FrontRules.new()
 var bosses: Bosses = Bosses.new()
 var traits: Traits = Traits.new()
 var director: Director = Director.new()
@@ -555,10 +557,9 @@ func _read_array(section: RefCounted, field: String, path: String, raw: Variant)
 	if expected < 0:
 		errors.append("rules.%s: no length declared in RulesCatalog.LIST_LENGTHS" % path)
 		return
-	if (raw as Array).size() != expected:
-		errors.append(
-			"rules.%s: expected %d values, got %d" % [path, expected, (raw as Array).size()]
-		)
+	var count := (raw as Array).size()
+	if count != expected:
+		errors.append("rules.%s: expected %d values, got %d" % [path, expected, count])
 		return
 	var values: Array[int] = []
 	for item: Variant in raw as Array:

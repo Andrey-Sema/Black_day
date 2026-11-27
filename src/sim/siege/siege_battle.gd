@@ -336,6 +336,13 @@ func _capture(world: SimWorld) -> void:
 
 
 func _check_outcome(world: SimWorld) -> void:
+	if world.front != null:
+		if world.front.objective_failed(world):
+			_finish(world, 1)
+			return
+		if world.front.objective_won(world):
+			_finish(world, 0)
+			return
 	var attackers := 0
 	var defenders := 0
 	for unit in world.units:

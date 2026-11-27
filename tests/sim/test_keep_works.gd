@@ -100,3 +100,13 @@ func test_a_veteran_hero_chooses_a_path_once() -> void:
 	assert_true(loaded != null, "the path is saved")
 	hero["mastery"] = "bold"
 	assert_eq(CampaignCodec.decode(CampaignCodec.encode(state), db), null, "unknown path")
+
+
+func test_the_survey_bot_spends_renown_like_a_player() -> void:
+	assert_eq(StoryBot.buy_keep(db.rules.keep, 0), {})
+	assert_eq(StoryBot.buy_keep(db.rules.keep, 3), {"artillery": 1, "masonry": 1, "garrison": 1})
+	var full := StoryBot.buy_keep(db.rules.keep, 100)
+	for branch in KeepWorks.BRANCHES:
+		assert_eq(KeepWorks.rank(full, branch), KeepWorks.MAX_RANK, branch)
+	assert_eq(StoryBot.renown_before(db, db.story.order[0]), 0, "nothing before the first scene")
+	assert_true(StoryBot.renown_before(db, db.story.order[5]) >= 5)

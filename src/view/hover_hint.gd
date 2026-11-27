@@ -1,0 +1,193 @@
+class_name HoverHint
+extends Node2D
+## Highlights what the mouse points at on the battlefield (a squad, an enemy engine, a wall
+## section) and says in a short label what a click there does, so the player sees what can
+## be clicked before clicking. Soldiers win over the wall under them, as for a real click.
+
+enum Kind { NONE, SQUAD, ENGINE, SECTION }
+
+const OWN := Color("f6f0dc")
+const FOE := Color("ff8f73")
+const WALL := Color("f2c94c")
+
+## What is under the mouse: its kind and the squad, engine or wall section id.
+var kind: Kind = Kind.NONE
+var target: int = -1
+## The label shown next to the mouse (already translated).
+var text: String = ""
+var _world: SimWorld
+var _alpha: float = 0.0
+var _point := Vector2.ZERO
+var _drawn: Dictionary[int, Vector2] = {}
+
+
+func _ready() -> void:
+	z_index = 7
+
+
+## The thing at [param point] (battlefield canvas coordinates): [kind, id].
+## [param team] is the player's side; its soldiers are found first, then enemies, then
+## engines, then the wall.
+static func pick(world: SimWorld, point: Vector2, alpha: float, team: int) -> Array[int]:
+	for side: int in [team, 1 - team]:
+		var unit := Selection.unit_at(world.units, point, BattleSpace.PROJECTION, alpha, side)
+		if unit != null:
+			return [Kind.SQUAD, unit.squad_id]
+	if world.siege != null and not world.attacker_controlled:
+		var engine := SiegeView.pick_machine(world.siege, point)
+		if engine >= 0:
+			return [Kind.ENGINE, engine]
+		var section := WallPopup.section_at(world.siege, point)
+		if section >= 0:
+			return [Kind.SECTION, section]
+	return [Kind.NONE, -1]
+
+
+## Updates the hover target under the mouse. [param active] is false while the mouse is
+## over a panel, a box is being dragged or a menu covers the field.
+func update(
+	world: SimWorld,
+	alpha: float,
+	drawn: Dictionary[int, Vector2],
+	active: bool,
+	has_selection: bool
+) -> void:
+	_world = world
+	_alpha = alpha
+	_point = get_local_mouse_position()
+	_drawn = drawn
+	var team := 1 if world.attacker_controlled else 0
+	var found: Array[int] = [Kind.NONE, -1]
+	if active:
+		found = pick(world, _point, alpha, team)
+	kind = found[0] as Kind
+	target = found[1]
+	text = describe(world, kind, target, team, has_selection)
+	var shape := Input.CURSOR_ARROW if kind == Kind.NONE else Input.CURSOR_POINTING_HAND
+	if Input.get_current_cursor_shape() != shape and DisplayServer.get_name() != "headless":
+		Input.set_default_cursor_shape(shape)
+	queue_redraw()
+
+
+## The label for [param id] of [param what]: what it is, its state and what a click does.
+static func describe(
+	world: SimWorld, what: Kind, id: int, team: int, has_selection: bool
+) -> String:
+	match what:
+		Kind.SQUAD:
+			var squad := world.get_squad(id)
+			if squad == null:
+				return ""
+			var title := UiText.unit(squad.def.id)
+			var line := UiText.t("%s · %d soldiers") % [title, squad.members.size()]
+			if squad.team == team:
+				return line + "\n" + UiText.t("Click: select · double-click: all alike")
+			var enemy := UiText.t("Enemy: %s") % line
+			if has_selection:
+				enemy += "\n" + UiText.t("Right-click: attack")
+			return enemy
+		Kind.ENGINE:
+			for machine in world.siege.machines:
+				if machine.id == id:
+					var line := (
+						UiText.t("%s · %d/%d HP")
+						% [UiText.t(machine.profile.title), machine.hp, machine.profile.hp]
+					)
+					var help := (
+						"Right-click: attack it"
+						if has_selection
+						else "Select squads, then right-click it"
+					)
+					return line + "\n" + UiText.t(help)
+		Kind.SECTION:
+			var section := world.siege.fortress.segments[id]
+			var title := (
+				(UiText.t("Gate %d") if section.gate else UiText.t("Section %d")) % (id + 1)
+			)
+			var line := title + " · " + (UiText.t("%d/%d HP") % [section.hp, section.max_hp])
+			line += "\n" + UiText.t("Click: repair, towers, defenders")
+			if has_selection:
+				line += "\n" + UiText.t("Right-click: send selected up")
+			return line
+	return ""
+
+
+func _draw() -> void:
+	if _world == null or kind == Kind.NONE:
+		return
+	match kind:
+		Kind.SQUAD:
+			_squad()
+		Kind.ENGINE:
+			_engine()
+		Kind.SECTION:
+			_section()
+	_label()
+
+
+func _squad() -> void:
+	var squad := _world.get_squad(target)
+	if squad == null:
+		return
+	var color := OWN if squad.team == (1 if _world.attacker_controlled else 0) else FOE
+	for unit in squad.members:
+		var foot: Vector2 = _drawn.get(unit.id, BattleSpace.unit_position(unit, _alpha))
+		draw_set_transform(foot, 0.0, Vector2(1.0, 0.40))
+		draw_arc(Vector2.ZERO, unit.def.radius + 5.0, 0.0, TAU, 16, Color(0, 0, 0, 0.35), 3.5)
+		draw_arc(Vector2.ZERO, unit.def.radius + 5.0, 0.0, TAU, 16, color, 1.6)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _engine() -> void:
+	for machine in _world.siege.machines:
+		if machine.id == target:
+			var point := BattleSpace.project(machine.pos) - Vector2(0, 10)
+			draw_arc(point, 30.0, 0.0, TAU, 28, Color(0, 0, 0, 0.4), 5.0)
+			draw_arc(point, 30.0, 0.0, TAU, 28, FOE, 2.5)
+
+
+func _section() -> void:
+	var wall := _world.siege.fortress
+	var section := wall.segments[target]
+	var top := Rect2(
+		BattleSpace.project(Vector2(wall.x - wall.half_width, section.band.x), wall.height),
+		Vector2(wall.half_width * 2.0, (section.band.y - section.band.x) * BattleSpace.DEPTH)
+	)
+	var drop := Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+	var tint := Color(WALL, 0.16)
+	draw_rect(top, tint)
+	draw_rect(Rect2(top.position + Vector2(0, top.size.y), Vector2(top.size.x, drop.y)), tint)
+	draw_rect(top, Color(0, 0, 0, 0.4), false, 4.0)
+	draw_rect(top, WALL, false, 2.0)
+	for corner: Vector2 in [top.end, Vector2(top.position.x, top.end.y)]:
+		draw_line(corner, corner + drop, WALL, 2.0)
+	draw_line(top.end + drop, Vector2(top.position.x, top.end.y) + drop, WALL, 2.0)
+
+
+## The label next to the mouse, the same size on screen at every zoom.
+func _label() -> void:
+	if text.is_empty():
+		return
+	var zoom := get_viewport().get_canvas_transform().get_scale()
+	var factor := Vector2.ONE / zoom
+	var font := ThemeDB.fallback_font
+	var lines := text.split("\n")
+	var width := 0.0
+	for line in lines:
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	var box := Rect2(Vector2(18, 14), Vector2(width + 14, lines.size() * 18.0 + 8))
+	draw_set_transform(_point, 0.0, factor)
+	draw_rect(box, Color(0.06, 0.08, 0.1, 0.86))
+	draw_rect(box, Color("c8a45a"), false, 1.0)
+	for i in lines.size():
+		var color := Color("f6f0dc") if i == 0 else Color("c9d3da")
+		draw_string(
+			font,
+			box.position + Vector2(7, 18 + i * 18),
+			lines[i],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			15,
+			color
+		)
+	draw_set_transform(Vector2.ZERO)

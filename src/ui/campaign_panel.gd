@@ -200,7 +200,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
-	_notice.text = tr(notice if not notice.is_empty() else state.summary)
+	_notice.text = UiText.t(notice if not notice.is_empty() else state.summary)
 	var manage := state.can_manage()
 	var morning := state.phase == PHASE.MORNING
 	for button in _hire_buttons:
