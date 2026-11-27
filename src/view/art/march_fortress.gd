@@ -4,6 +4,9 @@ extends RefCounted
 const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
+const GATE_CELL: int = 4
+const GATE_LEAVES: int = 12
+const PORTCULLIS: int = 13
 const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
 const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
@@ -28,8 +31,12 @@ static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void
 static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color) -> void:
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := (Color("eab6aa") if block.captured else Color.WHITE) * Color(light, 1.0)
-	stamp(canvas, (4 if block.gate else 0) + block.state(), foot, tint)
-	if not block.gate and block.state() == SiegeSegment.State.INTACT:
+	if block.gate:
+		for cell in gate_layers(block):
+			stamp(canvas, cell, foot, tint)
+		return
+	stamp(canvas, block.state(), foot, tint)
+	if block.state() == SiegeSegment.State.INTACT:
 		var start := BattleSpace.project(
 			Vector2(wall.x - wall.half_width, block.band.x), wall.height
 		)
@@ -37,11 +44,16 @@ static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, li
 		var strip := floorf(WALK.get_height() / 4.0)
 		var uv := Rect2(0, (block.index % 4) * strip, WALK.get_width(), strip)
 		canvas.draw_texture_rect_region(WALK, Rect2(start, size), uv, tint)
-	if block.gate and block.hp > 0:
+
+
+static func gate_layers(block: SiegeSegment) -> PackedInt32Array:
+	var layers := PackedInt32Array([GATE_CELL + block.state()])
+	if block.hp > 0:
 		if not block.leaves_open:
-			stamp(canvas, 12, foot, tint)
+			layers.append(GATE_LEAVES)
 		if not block.grate_raised:
-			stamp(canvas, 13, foot, tint)
+			layers.append(PORTCULLIS)
+	return layers
 
 
 static func tower(

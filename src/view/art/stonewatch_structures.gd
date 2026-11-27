@@ -27,17 +27,34 @@ static func keep(canvas: Node2D, objective: Vector2, light: Color) -> void:
 static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
 	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
 	for block in wall.segments:
-		if block.passable():
+		if block.hp == 0:
 			continue
-		var start := BattleSpace.project(Vector2(wall.x + wall.half_width - 4.0, block.band.x))
-		var end := BattleSpace.project(Vector2(wall.x + wall.half_width - 4.0, block.band.y))
-		var span := wall.height * 0.94
-		var rim := Vector2(span * 0.27, span * 0.06)
-		var outer := Vector2(span, span * 0.24)
-		var contact := Color(ink, 0.46 * light.a)
-		var penumbra := Color(ink, 0.23 * light.a)
-		_shadow_strip(canvas, start, end, rim, contact, penumbra)
-		_shadow_strip(canvas, start + rim, end + rim, outer - rim, penumbra, Color(ink, 0.0))
+		var x := wall.x + wall.half_width - 4.0
+		if not block.gate:
+			_rampart_cast(canvas, x, block.band, wall.height, ink, light.a)
+			continue
+		# Leave daylight in the open passage while retaining ground contact under both piers.
+		var pier := (block.band.y - block.band.x) * 0.26
+		var north := Vector2(block.band.x, block.band.x + pier)
+		var south := Vector2(block.band.y - pier, block.band.y)
+		_rampart_cast(canvas, x, north, wall.height, ink, light.a)
+		_rampart_cast(canvas, x, south, wall.height * 0.52, ink, light.a)
+		if not block.passable():
+			_rampart_cast(canvas, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
+
+
+static func _rampart_cast(
+	canvas: Node2D, x: float, band: Vector2, height: float, ink: Color, strength: float
+) -> void:
+	var start := BattleSpace.project(Vector2(x, band.x))
+	var end := BattleSpace.project(Vector2(x, band.y))
+	var span := height * 0.94
+	var rim := Vector2(span * 0.27, span * 0.06)
+	var outer := Vector2(span, span * 0.24)
+	var contact := Color(ink, 0.46 * strength)
+	var penumbra := Color(ink, 0.23 * strength)
+	_shadow_strip(canvas, start, end, rim, contact, penumbra)
+	_shadow_strip(canvas, start + rim, end + rim, outer - rim, penumbra, Color(ink, 0.0))
 
 
 static func _shadow_strip(

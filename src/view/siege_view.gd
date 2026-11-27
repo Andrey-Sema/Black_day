@@ -15,10 +15,15 @@ static func terrain(
 	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
 	StonewatchStructures.keep(canvas, keep, light)
 	for trap: SiegeTrap in siege.traps.values():
-		_trap(canvas, trap, tick, frozen)
+		_trap(canvas, trap, tick, frozen, light)
 	MarchFortress.galleries(canvas, wall, light)
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette, light)
+		if not section.gate:
+			_wall(canvas, siege, section, tick, palette, light)
+	# Neighbouring wall walks rise into the gate band in projection. Lay the sill over them.
+	for section in wall.segments:
+		if section.gate:
+			_wall(canvas, siege, section, tick, palette, light)
 	_powder(canvas, siege, tick)
 
 	for machine in siege.machines:
@@ -187,13 +192,11 @@ static func _ladder(
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool) -> void:
+static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, light: Color) -> void:
 	var point := BattleSpace.project(trap.position)
-	MarchFieldworks.hazard(canvas, trap, tick, frozen)
+	MarchFieldworks.hazard(canvas, trap, tick, frozen, light)
 	if trap.spent:
 		_label(canvas, point + Vector2(-15, 16), "Spent", Color("e5dec2"), 13)
-	if trap.heat_until > tick:
-		_flame(canvas, point, tick)
 
 
 static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int) -> void:

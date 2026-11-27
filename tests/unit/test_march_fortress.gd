@@ -67,3 +67,58 @@ func test_tower_variant_follows_weapon_and_ruin_without_moving_the_site() -> voi
 	assert_eq(TowerArt.variant(cannon), TowerArt.Kind.GUN)
 	cannon.hp = 0
 	assert_eq(TowerArt.variant(cannon), TowerArt.Kind.RUIN)
+
+
+func test_gate_layers_show_open_leaves_and_lowered_grate_independently() -> void:
+	var gate := SiegeSegment.new(6, Vector2(768, 896), 650, true)
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4, 12]))
+	gate.leaves_open = true
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4]))
+	gate.grate_raised = false
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4, 13]))
+	gate.leaves_open = false
+	gate.hp = 300
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([5, 12, 13]))
+	gate.hp = 200
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([6, 12, 13]))
+	gate.hp = 0
+	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([7]))
+
+
+func test_gate_barriers_are_aligned_to_the_wall_axis_in_the_atlas() -> void:
+	var image := MarchFortress.ATLAS.get_image()
+	var size := Vector2i(MarchFortress.CELL * 2.0)
+	var row := size.y * (MarchFortress.GATE_LEAVES / 4)
+	var door := image.get_region(Rect2i(Vector2i(0, row), size)).get_used_rect()
+	var grate := image.get_region(Rect2i(Vector2i(size.x, row), size)).get_used_rect()
+	var pivot := roundi(MarchFortress.FOOT.x * 2.0)
+	assert_true(door.has_area() and door.position.x > pivot)
+	assert_true(grate.has_area() and grate.end.x < pivot)
+	assert_true(door.size.x < 44)
+	assert_true(grate.size.x < 20)
+	assert_true(door.size.y > 120 and grate.size.y > 120)
+
+
+func test_trap_art_covers_its_projected_footprint_and_uses_readable_states() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var seen: Array[Texture2D] = []
+	for profile: SiegeProfile in db.siege.traps.values():
+		var trap := SiegeTrap.new(2, profile, Vector2(1232, 401))
+		var area := MarchFieldworks.footprint(trap)
+		var texture := MarchFieldworks.texture_for(trap, false)
+		var image := texture.get_image()
+		assert_true(area.get_center().is_equal_approx(BattleSpace.project(trap.position)))
+		assert_true(
+			area.size.is_equal_approx(Vector2(2.0, 2.0 * BattleSpace.DEPTH) * profile.reach)
+		)
+		assert_true(image.get_used_rect().has_area() and not seen.has(texture), str(profile.id))
+		seen.append(texture)
+		if profile.mode == &"moat":
+			assert_eq(MarchFieldworks.texture_for(trap, true), MarchFieldworks.ICE)
+		elif profile.mode == &"mine":
+			trap.spent = true
+			assert_eq(MarchFieldworks.texture_for(trap, false), MarchFieldworks.CRATER)
+
+		elif profile.mode == &"tar":
+			trap.spent = true
+			assert_eq(MarchFieldworks.texture_for(trap, false), MarchFieldworks.ASH)

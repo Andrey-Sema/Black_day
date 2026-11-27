@@ -1,57 +1,105 @@
 class_name MarchFieldworks
 extends RefCounted
+## Painted fieldworks sit inside the projected footprint of their simulation radius.
 
-const DITCH := preload("res://assets/art/fortress/march/ditch.png")
-const STAKES := preload("res://assets/art/fortress/march/stakes.png")
-const PITCH := preload("res://assets/art/fortress/march/pitch.png")
+const ROOT := "res://assets/art/fortress/march/traps/"
+const ART: Dictionary[StringName, Texture2D] = {
+	&"stakes": preload(ROOT + "stakes.png"),
+	&"moat": preload(ROOT + "moat.png"),
+	&"tar": preload(ROOT + "pitch.png"),
+	&"caltrops": preload(ROOT + "caltrops.png"),
+	&"mine": preload(ROOT + "mine.png"),
+	&"ward": preload(ROOT + "ward.png"),
+}
+const ICE := preload(ROOT + "ice.png")
+const CRATER := preload(ROOT + "crater.png")
+const ASH := preload(ROOT + "ash.png")
 
 
-static func hazard(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool) -> void:
-	var pos := BattleSpace.project(trap.position)
-	var r := trap.profile.reach
-	var shape := Rect2(pos - Vector2(r, r * 0.65), Vector2(r * 2.0, r * 1.24))
-	match trap.profile.mode:
+static func footprint(trap: SiegeTrap) -> Rect2:
+	var radius := trap.profile.reach
+	var half_size := Vector2(radius, radius * BattleSpace.DEPTH)
+	return Rect2(BattleSpace.project(trap.position) - half_size, half_size * 2.0)
+
+
+static func texture_for(trap: SiegeTrap, frozen: bool) -> Texture2D:
+	var mode := trap.profile.mode
+	if frozen and mode == &"moat":
+		return ICE
+	if trap.spent:
+		if mode == &"mine":
+			return CRATER
+		if mode == &"tar":
+			return ASH
+	return ART.get(mode)
+
+
+static func hazard(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, light: Color) -> void:
+	var art := texture_for(trap, frozen)
+	if art == null:
+		return
+	var area := footprint(trap)
+	var pos := area.get_center()
+	var radius := trap.profile.reach
+	var mode := trap.profile.mode
+	if mode == &"ward":
+		area = _centered(area, 0.43)
+	elif mode == &"mine" and not trap.spent:
+		area = _centered(area, 0.68)
+	canvas.draw_texture_rect(art, area, false, Color(light, 1.0))
+	match mode:
 		&"moat":
-			var tint := Color("c7dce6") if frozen else Color.WHITE
-			canvas.draw_texture_rect(DITCH, shape, false, tint)
 			if not frozen:
-				for i in 3:
-					var t := fposmod(tick * 0.023 + i * 0.38, 1.0)
-					var crest := pos + Vector2((i - 1) * r * 0.32 + 8 * t, (i - 1) * 4 + 6)
-					canvas.draw_line(
-						crest,
-						crest + Vector2(10 * sin(PI * t), 1.5),
-						Color(0.81, 0.90, 0.77, sin(PI * t) * 0.6),
-						1.0,
-						true
-					)
-		&"stakes":
-			canvas.draw_texture_rect(STAKES, shape, false)
+				_water(canvas, pos, radius, tick, light)
 		&"tar":
-			canvas.draw_texture_rect(
-				PITCH, shape, false, Color("847f75") if trap.spent else Color.WHITE
-			)
-		&"caltrops":
-			for i in 13:
-				var pin := (
-					pos
-					+ (
-						Vector2.from_angle(i * 2.4)
-						* sqrt(float(i) / 13.0)
-						* Vector2(r, r * BattleSpace.DEPTH)
-					)
-				)
-				canvas.draw_line(pin - Vector2(3, 0), pin + Vector2(2, -5), Color("4b4940"), 2)
-				canvas.draw_line(pin - Vector2(3, 4), pin + Vector2(2, -5), Color("cab99b"), 1.3)
+			if trap.heat_until > tick and not trap.spent:
+				_fire(canvas, pos, radius, tick)
 		&"ward":
-			canvas.draw_set_transform(pos, 0.0, Vector2(1, BattleSpace.DEPTH))
-			canvas.draw_arc(Vector2.ZERO, r, 0, TAU, 56, Color(0.48, 0.70, 0.79, 0.55), 2.0)
-			for i in 8:
-				var rune := Vector2.from_angle(i * TAU / 8) * r
-				canvas.draw_line(rune, rune * .91, Color("b2d9d5"), 2.8)
-			canvas.draw_set_transform(Vector2.ZERO)
-		&"mine":
-			# Retain the inconspicuous mound while the charge is buried.
-			canvas.draw_set_transform(pos, 0.0, Vector2(1, BattleSpace.DEPTH))
-			canvas.draw_circle(Vector2.ZERO, r * (0.49 if trap.spent else 0.24), Color("60513c"))
-			canvas.draw_set_transform(Vector2.ZERO)
+			_ward(canvas, pos, radius, tick, light)
+
+
+static func _centered(area: Rect2, fraction: float) -> Rect2:
+	var size := area.size * fraction
+	return Rect2(area.get_center() - size * 0.5, size)
+
+
+static func _water(canvas: Node2D, pos: Vector2, radius: float, tick: int, light: Color) -> void:
+	var tint := Color("a9d4c7") * Color(light, 1.0)
+	for index in 4:
+		var phase := fposmod(tick * 0.018 + index * 0.29, 1.0)
+		var wave := sin(PI * phase)
+		var x := ((index % 3) - 1.0) * radius * 0.31 + (phase - 0.5) * radius * 0.16
+		var at := pos + Vector2(x, (index - 1.4) * radius * 0.071)
+		var glint := PackedVector2Array(
+			[at, at + Vector2(radius * 0.10 * wave, -1), at + Vector2(radius * 0.23 * wave, 0)]
+		)
+		canvas.draw_polyline(glint, Color(tint, wave * 0.68), 1.1, true)
+
+
+static func _fire(canvas: Node2D, pos: Vector2, radius: float, tick: int) -> void:
+	SiegeEffects.flame(canvas, pos + Vector2(-0.34, 0.12) * radius, tick + 3, 0.62)
+	SiegeEffects.flame(canvas, pos + Vector2(0.30, 0.16) * radius, tick + 6, 0.69)
+	SiegeEffects.flame(canvas, pos + Vector2(0.0, 0.32) * radius, tick, 0.9)
+
+
+static func _ward(canvas: Node2D, pos: Vector2, radius: float, tick: int, light: Color) -> void:
+	var tint := Color("95d3d5") * Color(light, 1.0)
+	var pulse := 0.36 + 0.09 * sin(tick * 0.13)
+	canvas.draw_set_transform(pos, 0.0, Vector2(1.0, BattleSpace.DEPTH))
+	canvas.draw_arc(Vector2.ZERO, radius, 0, TAU, 56, Color(tint, pulse * 0.68), 1.1, true)
+	for i in 8:
+		var angle := i * TAU / 8.0
+		var outward := Vector2.from_angle(angle)
+		var along := outward.orthogonal()
+		var edge := outward * (radius - 2.0)
+		var stroke := PackedVector2Array(
+			[
+				edge - outward * 12,
+				edge - along * 5 - outward * 5,
+				edge,
+				edge + along * 5 - outward * 5,
+				edge - outward * 12,
+			]
+		)
+		canvas.draw_polyline(stroke, Color(tint, pulse + 0.28), 1.45, true)
+	canvas.draw_set_transform(Vector2.ZERO)

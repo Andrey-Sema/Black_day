@@ -162,48 +162,95 @@ def turret(c, x, y, radius, base, height, roof=True):
                   base+height,radius*.37,radius*.37,5,STONE[3])
 
 
-def arch(c, x, thickness, radius, height):
-    for i in range(11):
-        a,b = math.pi*i/11, math.pi*(i+1)/11
-        curve=[(math.cos(t)*r,height+math.sin(t)*r) for r,t in
-               [(radius,a),(radius,b),(radius+7,b),(radius+7,a)]]
-        verts=[(xx,y,z) for xx in (x-thickness/2,x+thickness/2) for y,z in curve]
-        c.solid(verts, CUBE_FACES, LIGHT if i%3 else STONE[1])
+GATE_STONE = ["9a937d", "a39a82", "8b846f", "b2a68d", "9e957e"]
+
+
+def gate_pier(c, y, levels, stage):
+    for row in range(levels):
+        width = 62 - min(row, 4) * .85
+        # Stone courses step into the curtain rather than protruding as a separate tower base.
+        for i, x in enumerate((-20, 0, 20)):
+            length = width / 3 - .55
+            if stage and row == levels - 1 and i == 2:
+                continue
+            c.box(x + (row % 2 - .5) * 2, y, row * 8, length, 29.5, 7.82,
+                  c.random.choice(GATE_STONE))
+        for x in (-31, 31):
+            c.box(x, y, row * 8, 3.7, 25.8, 7.65, GATE_STONE[(row + 1) % 5])
+    cap = levels * 8
+    c.box(0, y, cap - .4, 66, 32, 3.8, GATE_STONE[2])
+    c.box(0, y, cap + 3.15, 63, 28.5, 2.1, GATE_STONE[3])
+    for x in (-25, -9, 9, 25):
+        c.box(x, y - 11, cap + 4.8, 8.4, 6.3, 7.6, c.random.choice(GATE_STONE))
+    for x in (-27, 27):
+        c.box(x, y + 10, cap + 4.8, 6.2, 9.5, 6.5, GATE_STONE[2])
+    # Recessed slit on the facade nearest the camera.
+    c.box(-9, y - 15.2, max(12, cap - 24), 2.6, 0.9, 10, "454235")
 
 
 def gate(stage):
-    c = Cell(4+stage, -25)
+    c = Cell(4 + stage)
     if stage == 3:
-        rubble(c)
+        rubble(c, 48, 35)
     else:
-        for sign in (-1,1):
-            for level in range(8 - (stage*2 if sign < 0 else 0)):
-                c.box(-1,sign*47,level*9,57,29,8.8,c.random.choice(STONE))
-        turret(c,13,48,19,0,105-stage*5,stage<2)
-        turret(c,11,-47,14,0,62-stage*10,stage==0)
+        # The gate is centred on x=0. Piers fit into the same 128-unit band as a wall section.
+        # A low near-side parapet keeps the passage and both barriers legible in projection.
+        c.box(0, 0, -1.8, 88, 48, 1.4, "8e8064")
+        for column in range(8):
+            for row in range(3):
+                x = -48 + column * 14 + (row % 2) * 5
+                y = (row - 1) * 16
+                width = 13.8 if column not in (0, 7) else c.random.uniform(9, 13)
+                paving = ["aa9a78", "b1a082", "a8946f", "a59676"]
+                c.box(x, y, -1.2, width, 15.6, 1.8, c.random.choice(paving))
+        gate_pier(c, 47, 10 - stage * 2, stage)
+        gate_pier(c, -47, 4 - stage, stage)
+        # The edge of the rear gallery meets the wall walk on the same north-south axis.
         if stage < 2:
-            arch(c,19,13,32,34)
-            arch(c,-21,12,32,34)
-            c.box(-2,0,72,55,83,7,STONE[1])
-            for y in range(-34,35,9):
-                c.box(-1,y,79,56,8.7,2.5,WOOD)
-            for y in range(-30,40,18):
-                c.box(22,y,81,8,9,10,LIGHT)
-        else:
-            arch(c,18,12,32,34)
+            c.box(-2, 46, 76 - stage * 16, 55, 25, 4, GATE_STONE[1])
+            for x in (-20, -10, 0, 10, 20):
+                c.box(x, 46, 80 - stage * 16, 9.8, 20.5, .7, WOOD)
+        if stage == 0:
+            # The narrow internal brattice follows the wall axis, leaving the road visible.
+            for y in (-26, 28):
+                c.box(-23, y, 0, 8, 7, 70, OAK)
+                c.box(-23, y, 0, 10, 9, 11, GATE_STONE[2])
+            for y in range(-30, 37, 7):
+                c.box(-21, y, 68, 16, 6.8, 2.4, c.random.choice([WOOD, OAK]))
+            for x in (-28, -14):
+                c.box(x, 3, 71, 2.3, 68, 2.6, OAK)
+                for y in (-26, -6, 16, 29):
+                    c.box(x, y, 70, 2.7, 2.7, 13, WOOD)
+                c.box(x, 3, 80, 2.5, 67, 2.9, OAK)
         if stage:
-            rubble(c,52,stage*9)
+            for sign in (-1, 1):
+                for _ in range(stage * 7):
+                    x = c.random.uniform(-35, 36)
+                    y = sign * c.random.uniform(34, 58)
+                    r = c.random.uniform(2, 6)
+                    c.cone(x, y, 0, r, r * .65, r * .8, 5, c.random.choice(GATE_STONE))
     c.finish()
 
 
 def door(index, grate):
-    c = Cell(index,-25)
-    for y in range(-28,29,5):
-        h = 34 + math.sqrt(32**2-y**2) - 2
-        c.box(24,y,0,2.6,2.1 if grate else 4.8,h,IRON if grate else WOOD)
-    for height in (12,31,48):
-        span = 56 if height<36 else 49
-        c.box(25.8,0,height,2,span,2.8,IRON)
+    c = Cell(index)
+    x = -15 if grate else 20
+    for y in range(-30, 31, 5):
+        z = 35 + 7 * (1 - (y / 31)**2)
+        if grate:
+            c.box(x, y, 0, 6.6, 2.7, z + 9, "3d4544")
+            c.cone(x, y, z + 8, 1.8, 0, 4, 4, "7f8987", math.pi / 4)
+        else:
+            step = (1 - abs(y) / 31) * 5
+            c.box(x + step, y, 0, 12.2, 4.82, z, c.random.choice([WOOD, OAK, "8d6747"]))
+    for z in (11, 28, 40):
+        c.box(x + (0 if grate else 2.5), 0, z, 7.5 if grate else 12.5, 59, 2.4, IRON)
+        if grate:
+            c.box(x, 0, z + 2.25, 7.6, 59, .8, "7b837a")
+    if not grate:
+        c.box(x + 5.8, 0, 5, 4, 3.5, 34, "6d6350")
+        for y in (-26, 26):
+            c.box(x + .5, y, 0, 13, 3.5, 44, "554331")
     c.finish()
 
 
