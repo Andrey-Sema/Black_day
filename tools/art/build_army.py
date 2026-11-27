@@ -1,15 +1,17 @@
 """Paint and bake Black Day's ground units into seven rows of six poses."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 from math import cos, sin, pi, tau
 from pathlib import Path
 import argparse
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 from army_designs import DESIGNS, Design
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/art/units/army"
+PAINTED = OUTPUT.parent / "painted"
 WIDTH, HEIGHT = 192, 144
 FOOT = (64, 121)
 FRAMES = 6
@@ -63,6 +65,7 @@ class Pose:
     reload: float
     stride: float
     bob: float
+    step: int
 
 
 def pose_for(action, frame):
@@ -75,7 +78,7 @@ def pose_for(action, frame):
     reload = sin(phase * pi * 1.38) if action == "reload" else 0
     stride = swing if action == "walk" else 0.0
     bob = 1.3 * cos(cycle) if action == "idle" else -abs(stride) * 2.2
-    return Pose(action, swing, recoil, thrust, fall, reload, stride, bob)
+    return Pose(action, swing, recoil, thrust, fall, reload, stride, bob, frame)
 
 
 class Canvas:
@@ -127,6 +130,48 @@ class Canvas:
         self.line([(x - px * upper * .62, y - py * upper * .62),
                    (a - px * lower * .62, b - py * lower * .62)], "#af9c84", .55, channel)
 
+    def rounded_piece(self, start, end, upper, lower, color, channel=0):
+        """Shade a tapered volume across its width with a narrow dark seam."""
+        x, y = start
+        a, b = end
+        length = max(0.1, ((a - x) ** 2 + (b - y) ** 2) ** .5)
+        nx, ny = (b - y) / length, (x - a) / length
+        rgb = ImageColor.getrgb(color)
+        for band in range(10):
+            left, right = band * .2 - 1.0, (band + 1) * .2 - 1.0
+            light = .67 + .48 * sin(pi * (band + .5) / 10) - .012 * band
+            pigment = tuple(round(min(255, component * light)) for component in rgb)
+            self.poly([(x + nx * upper * left, y + ny * upper * left),
+                       (a + nx * lower * left, b + ny * lower * left),
+                       (a + nx * lower * right, b + ny * lower * right),
+                       (x + nx * upper * right, y + ny * upper * right)],
+                      pigment, channel, edge=None)
+
+    def painted_torso(self, art, mask, top, waist):
+        upper = top - 24.0
+        height = waist + 8.0 - upper
+        width = art.width / art.height * height
+        self.paint_image(art, mask, -width * .54, upper, width, height)
+
+    def paint_image(self, art, mask, left, upper, width, height):
+        """Attach a painted layer using the same transform as limbs and weapons."""
+        origin_x = 2 * (FOOT[0] + self.dx)
+        origin_y = 2 * (FOOT[1] + self.dy)
+        ix = (self.cos - self.lean * self.sin) * .5
+        iy = (self.sin + self.lean * self.cos) * .5
+        jx = -self.sin * .5
+        jy = self.cos * .5
+        scale_x, scale_y = art.width / width, art.height / height
+        transform = (
+            ix * scale_x, iy * scale_x, (-ix * origin_x - iy * origin_y - left) * scale_x,
+            jx * scale_y, jy * scale_y, (-jx * origin_x - jy * origin_y - upper) * scale_y,
+        )
+        for sprite, target in ((art, self.color), (mask, self.mask)):
+            layer = sprite.transform(target.size, Image.Transform.AFFINE, transform,
+                                     Image.Resampling.BICUBIC)
+            target.alpha_composite(layer)
+
+
     def finish(self):
         # Downsample alpha once for both files. RGB at the very edge is inherited from the art.
         color = self.color.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
@@ -135,12 +180,13 @@ class Canvas:
         return color, mask
 
 
-def leg(canvas, hip, knee, foot, pair, pale=False, bare=False, bulk=1.0):
+def leg(canvas, hip, knee, foot, pair, pale=False, bare=False, bulk=1.0, painted=False):
+    contour = canvas.rounded_piece if painted else canvas.piece
     color = ("#786e5f" if pale else CLOTH_DARK) if pair else ("#cbbb9b" if pale else CLOTH)
-    canvas.piece(hip, knee, (3.8 if pale else 6) * bulk, 3.4 * bulk, color, 0 if pale else 1)
-    shin = color if bare or pale else "#827c6d"
-    canvas.piece(knee, foot, (3.4 if pair else 4.1) * bulk, 2.5 * bulk, shin,
-                 0 if bare or pale else 1)
+    contour(hip, knee, (3.8 if pale else 6) * bulk, 3.4 * bulk, color, 0 if pale else 1)
+    shin = color if bare or pale else ("#796a55" if painted else "#827c6d")
+    contour(knee, foot, (3.4 if pair else 4.1) * bulk, 2.5 * bulk, shin,
+                 0 if bare or pale or painted else 1)
     x, y = foot
     shape = [(x - 4 * bulk, y - 3), (x + 2 * bulk, y - 4), (x + 7 * bulk, y - 1),
              (x + 7 * bulk, y + 1), (x - 4 * bulk, y + 1)]
@@ -149,18 +195,31 @@ def leg(canvas, hip, knee, foot, pair, pale=False, bare=False, bulk=1.0):
         canvas.line([(x - 2, y - 2), (x + 4, y - 1)], LEATHER[2], .8)
 
 
+@lru_cache(maxsize=1)
+def painted_horse():
+    art = Image.open(PAINTED / "warhorse.png").convert("RGBA")
+    mask = Image.new("RGBA", art.size, (0, 0, 0, 255))
+    mask.putalpha(art.getchannel("A"))
+    return art, mask
+
+
 def horse(canvas, design, pose):
     dark, body, light = HORSES[design.mount]
     stride = pose.stride
     hock = 5 * abs(stride)
+    contour = canvas.rounded_piece if design.id == "gendarme" else canvas.piece
     for index, hip in enumerate((-28, 15, -21, 23)):
         step = stride * (1 if index % 2 == index // 2 else -1)
         mid = (hip + step * 7, -14 - hock)
         hoof = (hip + step * 15, -2 - max(0, step) * 8)
-        canvas.piece((hip, -32), mid, 5, 2.8, body if index >= 2 else dark)
-        canvas.piece(mid, hoof, 2.8, 2, body if index >= 2 else dark)
+        contour((hip, -32), mid, 5, 2.8, body if index >= 2 else dark)
+        contour(mid, hoof, 2.8, 2, body if index >= 2 else dark)
         canvas.poly([(hoof[0] - 3, hoof[1] - 3), (hoof[0] + 3, hoof[1] - 3),
                      (hoof[0] + 4, hoof[1] + 1), (hoof[0] - 4, hoof[1] + 1)], INK)
+    if design.id == "gendarme":
+        # Keep the saddle under the rider as the horse lowers into its stride.
+        canvas.paint_image(*painted_horse(), -46.0, -69 + abs(stride)*1.2, 102.0, 53.0)
+        return
     tail = -47 - 3 * pose.swing
     canvas.poly([(-35, -41), (-48, -36), (tail, -21), (tail + 4, -19),
                  (-43, -25), (-36, -34)], dark)
@@ -655,7 +714,27 @@ def held(canvas, kind, grip, pose):
                     LEATHER[2], 1.4)
 
 
+@lru_cache(maxsize=None)
+def painted_torso(kind):
+    path = PAINTED / f"{kind}.png"
+    if not path.exists():
+        return None
+    art = Image.open(path).convert("RGBA")
+    rgba, mask = [], []
+    for r, g, b, alpha in art.getdata():
+        # The wardrobe swatch becomes a neutral texture plus a soft team mask.
+        weight = min(1., max(0., (b - r * 1.17 - 9.) / 29.))
+        value = min(228, round(60 + b * .88 + g * .20))
+        rgba.append((*[round(c + (value - c) * weight) for c in (r, g, b)], alpha))
+        mask.append((round(255 * weight), 0, 0, alpha))
+    coverage = Image.new("RGBA", art.size)
+    coverage.putdata(mask)
+    art.putdata(rgba)
+    return art, coverage
+
+
 def paint(design: Design, pose: Pose):
+    torso = painted_torso(design.id)
     palettes = PALETTES[design.palette]
     dark, local, light = palettes
     mounted = bool(design.mount)
@@ -677,9 +756,17 @@ def paint(design: Design, pose: Pose):
     crouch = 2.0 if pose.action == "ready" else 0.0
     waist += crouch
     top += crouch
+    if torso is not None and pose.action == "ready":
+        top -= 1.0 + 0.9 * pose.swing
     width = design.girth
     back_foot = (4 - stride, -23 if mounted else -max(0, stride) * .62)
     front_foot = (10 + stride, -22 if mounted else -max(0, -stride) * .62)
+    if torso is not None and not mounted and pose.action == "walk":
+        # Opposite feet support the load while the other foot passes and lifts.
+        near_lift = (8.0, 5.0, 0.0, 0.0, 0.0, 0.0)[pose.step]
+        far_lift = (0.0, 0.0, 0.0, 8.0, 5.0, 0.0)[pose.step]
+        front_foot = (10 + stride, -near_lift - pose.bob)
+        back_foot = (4 - stride, -far_lift - pose.bob)
     far_knee = (-1 - stride * .62, waist + 13)
     near_knee = (4 + stride * .6, waist + 13)
     if pose.action == "ready" and not mounted:
@@ -689,14 +776,17 @@ def paint(design: Design, pose: Pose):
         front_foot = (10 + max(0, pose.thrust) * 8, 0)
         near_knee = (5 + max(0, pose.thrust) * 6, waist + 13)
     cloth = local if monster else CLOTH
-    leg(canvas, (2, waist), far_knee, back_foot, True, pale, monster, width)
+    leg(canvas, (2, waist), far_knee, back_foot, True, pale, monster, width, painted=torso is not None)
     cloak(canvas, design, pose, top, waist, dark, local, light)
     far_arm = (10.0, top + 6)
     canvas.piece(far_arm, (20, top + 14), 5.0 * width, 3.3 * width,
                  dark if monster else CLOTH_DARK, 0 if monster else 1)
-    leg(canvas, (-6, waist), near_knee, front_foot, False, pale, monster, width)
-    body(canvas, design, top, waist, palettes)
-    head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
+    leg(canvas, (-6, waist), near_knee, front_foot, False, pale, monster, width, painted=torso is not None)
+    if torso is None:
+        body(canvas, design, top, waist, palettes)
+        head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
+    else:
+        canvas.painted_torso(*torso, top + pose.reload * .75, waist)
     hand = (19.0 + pose.thrust * (4.0 if design.weapon == "musket" else 9.0)
             - pose.recoil * 5.0 + pose.stride * 2.0, top + 17.0 + pose.reload * 6.0)
     if design.weapon in ("musket", "carbine", "pistol") and pose.action == "attack":
@@ -711,15 +801,16 @@ def paint(design: Design, pose: Pose):
         hand = (21.0 + pose.thrust * 14, top + 12.0 - pose.thrust * 12)
     shoulder = (-8.0 * width, top + 6.0)
     elbow = (3.0 + pose.thrust * 5 - pose.stride * 2, top + 18.5 + pose.reload * 3)
-    canvas.piece(shoulder, elbow, 5.7 * width, 4.0 * width, cloth, 0 if monster else 1)
-    if design.armor in ("plate", "scrap", "brigandine"):
+    contour = canvas.rounded_piece if torso is not None else canvas.piece
+    contour(shoulder, elbow, 5.7 * width, 4.0 * width, cloth, 0 if monster else 1)
+    if torso is None and design.armor in ("plate", "scrap", "brigandine"):
         canvas.oval(shoulder[0] + 1, shoulder[1], 6.4 * width, 4.8, local)
         canvas.line([(shoulder[0] - 4, shoulder[1] - 1), (shoulder[0] + 3, shoulder[1] - 3)],
                     light, 1.45)
     forearm = local if monster or pale else CLOTH
-    canvas.piece(elbow, hand, 4.1 * width, 2.9 * width, forearm,
+    contour(elbow, hand, 4.1 * width, 2.9 * width, forearm,
                  0 if monster or pale else 1)
-    if not monster:
+    if not monster and torso is None:
         canvas.line([(elbow[0] + 2, elbow[1] - 2), (hand[0] - 4, hand[1] - 2)], TRIM, 1.3, 2)
     weapon(canvas, design, pose, hand)
     canvas.oval(hand[0], hand[1], 2.8 * width, 3.15,

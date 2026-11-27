@@ -55,6 +55,8 @@ const KINDS: Dictionary[StringName, bool] = {
 	&"grave_lord": true,
 	&"risen": true,
 	&"refugees": true,
+	&"pikeman": true,
+	&"arquebusier": true,
 }
 
 

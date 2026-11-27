@@ -82,7 +82,6 @@ func _ready() -> void:
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
 	_camera = BattleCamera.new()
-	_camera.zoom = Vector2(0.6, 0.6)
 	add_child(_camera)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_ground)
@@ -231,7 +230,8 @@ func _process(delta: float) -> void:
 		world.squads,
 		BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(),
 		ids,
-		world.siege
+		world.siege,
+		int(world.attacker_controlled)
 	)
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
@@ -270,12 +270,13 @@ func _apply_preferences() -> void:
 func _draw() -> void:
 	if world == null:
 		return
-	BattleLandscape.paint_scene(self, _camera.visible_area(), world, _soldiers.palette_pair)
-	if world.commander != null and world.tick < world.commander.smoke_until:
-		var point := _to_screen(world.commander.smoke)
-		draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
-		draw_circle(Vector2.ZERO, AssaultDirector.SMOKE_RADIUS, Color(0.66, 0.67, 0.65, 0.36))
-		draw_set_transform(Vector2.ZERO)
+	BattleLandscape.paint_scene(
+		self,
+		_camera.visible_area(),
+		world,
+		_soldiers.palette_pair,
+		_campaign.state.buildings if scenario == 0 else {}
+	)
 	_draw_order_preview()
 	if dragging:
 		var now := get_local_mouse_position()

@@ -6,7 +6,7 @@ func test_structures_keep_their_alignment_in_every_art_state() -> void:
 	_check_family("bld_wall_segment", FortressArt.WALL)
 	_check_family("bld_gate", FortressArt.GATE)
 	_check_family("bld_tower", FortressArt.TOWER)
-	var keep := StonewatchStructures.KEEP.get_image()
+	var keep := CitadelBuildings.KEEP.get_image()
 	assert_true(keep.get_used_rect().has_area())
 	assert_eq(keep.get_pixel(0, 0).a, 0.0)
 

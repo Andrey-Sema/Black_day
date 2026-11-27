@@ -1,20 +1,6 @@
 class_name StonewatchStructures
 extends RefCounted
-## Decorative relief on the real keep, wall sections and moat footprints.
-
-const KEEP := preload("res://assets/art/fortress/stonewatch/keep.png")
-
-
-static func keep(canvas: Node2D, objective: Vector2) -> void:
-	var foot := objective + Vector2(-30, 26)
-	var size := KEEP.get_size() * (210.0 / KEEP.get_width())
-	for i in 3:
-		var radius := 94.0 + i * 12.0
-		canvas.draw_set_transform(foot + Vector2(18, -7), -0.12, Vector2(1.0, 0.32))
-		canvas.draw_circle(Vector2.ZERO, radius, Color(0.14, 0.15, 0.10, 0.16))
-	canvas.draw_set_transform(Vector2.ZERO)
-	var rectangle := Rect2(foot - Vector2(size.x * 0.49, size.y), size)
-	canvas.draw_texture_rect(KEEP, rectangle, false)
+## Terrain shadows follow the intact rampart modules.
 
 
 static func rampart_shadows(canvas: Node2D, wall: SiegeFortress) -> void:

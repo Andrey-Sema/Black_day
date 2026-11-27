@@ -9,13 +9,23 @@ const EARTH := preload(PATH + "earth.png")
 const MASONRY := preload(PATH + "masonry.png")
 
 
-static func paint_scene(canvas: Node2D, camera: Rect2, world: SimWorld, palette: Vector2i) -> void:
+static func paint_scene(
+	canvas: Node2D, camera: Rect2, world: SimWorld, palette: Vector2i, buildings: Dictionary
+) -> void:
 	if world.siege == null:
 		paint(canvas, camera, world.bounds)
 	FrontArt.ground(canvas, world)
+	TacticalGrid.paint(canvas, camera, world.bounds)
 	if world.siege != null:
 		var frozen := world.front != null and world.front.weather == "winter"
-		SiegeView.terrain(canvas, world.siege, world.tick, palette, frozen)
+		SiegeView.terrain(canvas, world.siege, world.tick, palette, frozen, buildings)
+	if world.commander != null and world.tick < world.commander.smoke_until:
+		var point := BattleSpace.project(world.commander.smoke)
+		canvas.draw_set_transform(point, 0.0, BattleSpace.PROJECTION.get_scale())
+		canvas.draw_circle(
+			Vector2.ZERO, AssaultDirector.SMOKE_RADIUS, Color(0.66, 0.67, 0.65, 0.36)
+		)
+		canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:

@@ -1,7 +1,9 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D team_mask : filter_nearest, repeat_disable;
+uniform sampler2D team_mask : filter_linear, repeat_disable;
+uniform vec2 foot_uv;
+uniform vec2 shadow_radii;
 uniform vec2 atlas_grid = vec2(6.0, 7.0);
 uniform vec4 cloth_blue : source_color;
 uniform vec4 trim_blue : source_color;
@@ -27,5 +29,12 @@ void fragment() {
 	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
 	vec3 painted = mix(body.rgb, cloth * shade, mask.r);
 	painted = mix(painted, mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55) * shade, mask.g);
-	COLOR = vec4(mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55), body.a);
+	vec2 shadow_coord = (local_uv - foot_uv) / shadow_radii;
+	float shadow = 0.43 * (1.0 - smoothstep(0.13, 1.0, dot(shadow_coord, shadow_coord)));
+	shadow *= 1.0 - step(atlas_grid.x * 6.0, frame);
+	float underneath = shadow * (1.0 - body.a);
+	float alpha = body.a + underneath;
+	vec3 lit = mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55);
+	vec3 shadow_color = vec3(0.13, 0.14, 0.10);
+	COLOR = vec4((lit * body.a + shadow_color * underneath) / max(alpha, 0.0001), alpha);
 }

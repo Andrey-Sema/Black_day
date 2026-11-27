@@ -172,7 +172,7 @@ def arch(c, x, thickness, radius, height):
 
 
 def gate(stage):
-    c = Cell(4+stage, -25)
+    c = Cell(4+stage)
     if stage == 3:
         rubble(c)
     else:
@@ -197,18 +197,18 @@ def gate(stage):
 
 
 def door(index, grate):
-    c = Cell(index,-25)
+    c = Cell(index)
     for y in range(-28,29,5):
         h = 34 + math.sqrt(32**2-y**2) - 2
-        c.box(24,y,0,2.6,2.1 if grate else 4.8,h,IRON if grate else WOOD)
+        c.box(24,y,0,5.2,2.1 if grate else 4.8,h,IRON if grate else WOOD)
     for height in (12,31,48):
         span = 56 if height<36 else 49
-        c.box(25.8,0,height,2,span,2.8,IRON)
+        c.box(26,0,height,5,span,2.8,IRON)
     c.finish()
 
 
 def watchtower(stage):
-    c = Cell(8+stage,-17)
+    c = Cell(8+stage)
     if stage == 2:
         rubble(c,23)
         turret(c,0,0,20,0,17,False)
@@ -230,7 +230,7 @@ for n in range(4):
     watchtower(n)
 door(12,False)
 door(13,True)
-burnt = Cell(14,-15)
+burnt = Cell(14)
 rubble(burnt,14,25)
 for x,y,h in [(-15,-10,19),(17,-9,10),(-14,10,12),(15,11,6)]:
     burnt.box(x,y,0,3,3,h,"43352c")

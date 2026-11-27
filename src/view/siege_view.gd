@@ -6,12 +6,16 @@ const DAMAGE_BAR := Color("edba66")
 
 
 static func terrain(
-	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool
+	canvas: Node2D,
+	siege: SiegeBattle,
+	tick: int,
+	palette: Vector2i,
+	frozen: bool,
+	buildings: Dictionary
 ) -> void:
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall)
-	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
-	StonewatchStructures.keep(canvas, keep)
+	CitadelBuildings.courtyard(canvas, siege, buildings, tick)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen)
 	MarchFortress.galleries(canvas, wall)
@@ -111,6 +115,8 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
+	elif machine.profile.mode == &"camp":
+		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
 		_ladder(canvas, siege, machine, point)
 	else:

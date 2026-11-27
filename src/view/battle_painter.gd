@@ -7,9 +7,18 @@ static func markers(canvas: Node2D, world: SimWorld, selection: Selection, alpha
 	for unit in world.units:
 		var pos := BattleSpace.unit_position(unit, alpha)
 		if selection.has(unit.squad_id):
-			canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.40))
-			canvas.draw_arc(Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, Color("f6d481"), 1.8)
-			canvas.draw_set_transform(Vector2.ZERO)
+			if unit.def.has_tag(&"flyer"):
+				canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
+				canvas.draw_arc(
+					Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, Color("f6d481"), 1.8
+				)
+				canvas.draw_set_transform(Vector2.ZERO)
+			else:
+				var squad := world.get_squad(unit.squad_id)
+				var footprint := TacticalGrid.footprint(
+					pos, unit.def.has_tag(&"cavalry"), squad.facing
+				)
+				TacticalGrid.highlight(canvas, footprint)
 		if unit.hp < unit.def.max_hp:
 			var ratio := float(unit.hp) / float(unit.def.max_hp)
 			var width := unit.def.radius * 1.6
