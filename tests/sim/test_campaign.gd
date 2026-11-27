@@ -81,7 +81,7 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 func test_powder_and_mana_spent_only_when_shots_launch() -> void:
 	var state := CampaignState.start(db, 89, 1, 0)
 	state.powder = 1
-	state.mana = 2
+	state.mana = state.economy.mana_per_cast  # one cast
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
 	var rifle := world.spawn_squad(&"arquebusier", 0, Vector2(870, 50), Vector2.RIGHT)
 	var mage := world.spawn_squad(&"fire_mage", 0, Vector2(870, 500), Vector2.RIGHT)
