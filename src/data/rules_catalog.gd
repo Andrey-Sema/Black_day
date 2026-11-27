@@ -9,201 +9,8 @@ const SECONDS_SUFFIX: String = "_seconds"
 ## Largest share of a story mission's assault length a challenge may ask for (percent).
 const MAX_DEADLINE_PERCENT: int = 300
 
-## Allowed range of every number, keyed "section.json_key". Arrays and maps check each value.
-const LIMITS: Dictionary[String, Vector2] = {
-	"combat.shield_projectile_factor": Vector2(0.05, 1),
-	"combat.guard_damage_factor": Vector2(0.05, 1),
-	"combat.smoke_spread": Vector2(0, 200),
-	"combat.wind_drift_max": Vector2(0, 200),
-	"combat.wind_drift_share": Vector2(0, 1),
-	"weather.rain_misfire_chance": Vector2(0, 0.95),
-	"weather.low_visibility": Vector2(0.1, 1),
-	"weather.ford_speed": Vector2(0.1, 1.5),
-	"weather.pass_speed": Vector2(0.1, 1.5),
-	"weather.port_speed": Vector2(0.1, 1.5),
-	"morale.base": Vector2(0, 200),
-	"morale.check_seconds": Vector2(0.05, 10),
-	"morale.support_range": Vector2(10, 1000),
-	"morale.wound_percent": Vector2(1, 99),
-	"morale.loss_weight": Vector2(0, 200),
-	"morale.wound_penalty": Vector2(0, 100),
-	"morale.pressure_cap": Vector2(0, 200),
-	"morale.support_cap": Vector2(0, 200),
-	"morale.shock_decay": Vector2(0, 100),
-	"morale.rout_resolve": Vector2(0, 200),
-	"morale.rally_support": Vector2(0, 200),
-	"morale.veteran_support": Vector2(0, 50),
-	"morale.hero_support": Vector2(0, 100),
-	"morale.banner_support": Vector2(0, 100),
-	"morale.drum_support": Vector2(0, 100),
-	"morale.flank_range": Vector2(10, 1000),
-	"morale.flank_pressure": Vector2(0, 100),
-	"morale.fear_pressure": Vector2(0, 100),
-	"morale.medic_range": Vector2(10, 1000),
-	"morale.medic_heal": Vector2(0, 100),
-	"magic.ward_range": Vector2(10, 1000),
-	"magic.ward_damage_factor": Vector2(0.05, 1),
-	"magic.heal_range": Vector2(10, 1000),
-	"magic.heal_amount": Vector2(1, 500),
-	"magic.heal_mana": Vector2(0, 100),
-	"magic.heal_interval_seconds": Vector2(0.05, 60),
-	"magic.curse_seconds": Vector2(0.05, 60),
-	"magic.curse_shock": Vector2(0, 100),
-	"magic.curse_shock_cap": Vector2(0, 200),
-	"magic.frost_slow": Vector2(0.05, 1),
-	"magic.frost_seconds": Vector2(0.05, 60),
-	"magic.fire_splash_radius": Vector2(1, 300),
-	"magic.fire_splash_damage": Vector2(0, 500),
-	"magic.fire_splash_warded": Vector2(0, 500),
-	"magic.grenade_splash_radius": Vector2(1, 300),
-	"magic.grenade_splash_damage": Vector2(0, 500),
-	"heroes.level_damage": Vector2(0, 100),
-	"heroes.reach": Vector2(10, 1000),
-	"heroes.ability_cooldown_seconds": Vector2(1, 300),
-	"heroes.seal_cooldown_seconds": Vector2(1, 300),
-	"heroes.guard_seconds": Vector2(0.05, 60),
-	"heroes.guard_per_level_seconds": Vector2(0, 10),
-	"heroes.smite_damage": Vector2(0, 1000),
-	"heroes.smite_per_level": Vector2(0, 100),
-	"heroes.smite_warded_share": Vector2(0, 1),
-	"heroes.gear_cost": Vector2(0, 5000),
-	"heroes.vest_armor": Vector2(0, 100),
-	"heroes.sword_damage": Vector2(0, 100),
-	"heroes.veteran_level": Vector2(1, 20),
-	"heroes.legend_level": Vector2(1, 20),
-	"heroes.veteran_resolve": Vector2(0, 100),
-	"heroes.legend_aura_range": Vector2(0, 1000),
-	"heroes.legend_aura_resolve": Vector2(0, 100),
-	"front.tunnel_seconds": Vector2(0.05, 120),
-	"front.raise_limit": Vector2(0, 200),
-	"front.raise_range": Vector2(10, 1000),
-	"front.raise_cooldown_seconds": Vector2(0.05, 120),
-	"front.evacuate_required": Vector2(1, 100),
-	"front.well_radius": Vector2(10, 400),
-	"front.well_poison_seconds": Vector2(1, 3600),
-	"front.well_recover": Vector2(0, 100),
-	"front.hill_slope": Vector2(50, 1000),
-	"front.hill_speed": Vector2(0.1, 1),
-	"front.river_near": Vector2(40, 1000),
-	"front.river_far": Vector2(60, 1200),
-	"front.river_speed": Vector2(0.1, 1),
-	"front.causeway_half": Vector2(10, 400),
-	"front.palisade_x": Vector2(60, 1000),
-	"front.palisade_depth": Vector2(4, 200),
-	"front.palisade_speed": Vector2(0.1, 1),
-	"bosses.enrage_hp_percent": Vector2(1, 99),
-	"bosses.enrage_attack_factor": Vector2(0.1, 1),
-	"bosses.enrage_shock": Vector2(0, 100),
-	"bosses.enrage_shock_range": Vector2(0, 1000),
-	"bosses.command_range": Vector2(0, 1000),
-	"bosses.command_resolve": Vector2(0, 100),
-	"bosses.breath_seconds": Vector2(1, 120),
-	"bosses.breath_range": Vector2(10, 1000),
-	"bosses.breath_width": Vector2(1, 300),
-	"bosses.breath_damage": Vector2(0, 500),
-	"bosses.raise_burst": Vector2(0, 20),
-	"traits.barons_pay_resolve": Vector2(0, 100),
-	"traits.barons_pay_seconds": Vector2(0.05, 600),
-	"traits.empire_drill_spread": Vector2(0.1, 1),
-	"traits.horde_frenzy_hp_percent": Vector2(1, 99),
-	"traits.horde_frenzy_speed": Vector2(1, 3),
-	"traits.undead_raise_bonus": Vector2(0, 100),
-	"traits.beasts_terror_pressure": Vector2(0, 100),
-	"director.budget": Vector2(0, 100000),
-	"director.waves": Vector2(1, 20),
-	"director.raid_budget": Vector2(0, 100000),
-	"director.wave_interval_seconds": Vector2(1, 600),
-	"director.endless_unit_cap": Vector2(10, 2000),
-	"director.smoke_radius": Vector2(1, 1000),
-	"director.engine_cost": Vector2(1, 5000),
-	"director.day_budget_step": Vector2(0, 10000),
-	"director.challenge_budget_percent": Vector2(10, 500),
-	"director.challenge_deadline_percent": Vector2(50, MAX_DEADLINE_PERCENT),
-	"director.challenge_waves": Vector2(1, 6),
-	"director.extra_squads": Vector2(0, 40),
-	"director.challenge_extra_squads": Vector2(0, 40),
-	"director.max_pressure": Vector2(800, 30000),
-	"director.extra_squad_spacing": Vector2(10, 200),
-	"director.extra_ladders": Vector2(0, 10),
-	"director.challenge_extra_ladders": Vector2(0, 10),
-	"director.approach_distance": Vector2(0, 3000),
-	"director.march_speed": Vector2(1, 5),
-	"director.approach_seconds": Vector2(0, 120),
-	"director.wait_distance": Vector2(0, 1500),
-	"economy.days": Vector2(1, 3),
-	"economy.gold_limit": Vector2(1, 100000),
-	"economy.start_gold": Vector2(0, 100000),
-	"economy.start_powder": Vector2(0, 10000),
-	"economy.start_mana": Vector2(0, 10000),
-	"economy.squad_cap": Vector2(1, 100),
-	"keep.rank_cost": Vector2(0, 20),
-	"keep.wall_guard_percent": Vector2(0, 45),
-	"keep.repair_bonus_percent": Vector2(0, 300),
-	"keep.tower_damage_percent": Vector2(0, 100),
-	"keep.tower_reach_percent": Vector2(0, 100),
-	"keep.squad_slots": Vector2(0, 10),
-	"keep.recruit_xp": Vector2(0, 120),
-	"keep.armor": Vector2(0, 10),
-	"economy.max_barracks": Vector2(1, 10),
-	"economy.barracks_price_step": Vector2(0, 10000),
-	"economy.barracks_squads": Vector2(0, 100),
-	"economy.base_powder": Vector2(0, 10000),
-	"economy.warehouse_powder": Vector2(0, 10000),
-	"economy.base_mana": Vector2(0, 10000),
-	"economy.guild_mana": Vector2(0, 10000),
-	"economy.upkeep": Vector2(0, 1000),
-	"economy.income": Vector2(0, 10000),
-	"economy.market_income": Vector2(0, 10000),
-	"economy.guildless_mage_fee": Vector2(0, 10000),
-	"economy.powder_price": Vector2(1, 10000),
-	"economy.market_powder_price": Vector2(1, 10000),
-	"economy.mana_price": Vector2(1, 10000),
-	"economy.market_mana_price": Vector2(1, 10000),
-	"economy.powder_shipment": Vector2(1, 10000),
-	"economy.mana_shipment": Vector2(1, 10000),
-	"economy.warehouse_powder_daily": Vector2(0, 10000),
-	"economy.guild_mana_daily": Vector2(0, 10000),
-	"economy.ransom_per_prisoner": Vector2(0, 1000),
-	"economy.building_cost": Vector2(1, 100000),
-	"economy.repair_amount": Vector2(1, 10000),
-	"economy.repair_cost": Vector2(1, 10000),
-	"economy.tower_cost": Vector2(1, 10000),
-	"economy.trap_cost": Vector2(1, 10000),
-	"economy.upgrade_cost": Vector2(1, 10000),
-	"economy.powder_per_shot": Vector2(0, 100),
-	"economy.powder_per_cannon": Vector2(0, 100),
-	"economy.powder_per_mine": Vector2(0, 100),
-	"economy.mana_per_cast": Vector2(0, 100),
-	"economy.assault_reward": Vector2(0, 10000),
-	"economy.raid_reward": Vector2(0, 10000),
-	"economy.loot_per_kill": Vector2(0, 1000),
-	"economy.loot_cap": Vector2(0, 10000),
-	"economy.flawless_reward_percent": Vector2(100, 300),
-	"economy.light_loss_reward_percent": Vector2(100, 300),
-	"economy.light_loss_squads": Vector2(0, 20),
-	"economy.story_base_gold": Vector2(0, 10000),
-	"economy.story_gold_carry_divisor": Vector2(1, 100),
-	"economy.relic_powder": Vector2(0, 10000),
-	"economy.relic_mana": Vector2(0, 10000),
-	"economy.relic_gold": Vector2(0, 10000),
-	"economy.relic_training_xp": Vector2(0, 1000),
-}
-
-## Exact length of every list, keyed "section.json_key": one value per difficulty
-## (recruit, veteran, oathbound), per campaign challenge (story, standard, hard) or per gear slot.
-const LIST_LENGTHS: Dictionary[String, int] = {
-	"heroes.gear_cost": 4,
-	"director.budget": 3,
-	"keep.rank_cost": 3,
-	"director.waves": 3,
-	"director.extra_squads": 3,
-	"director.extra_ladders": 3,
-	"director.challenge_budget_percent": 3,
-	"director.challenge_deadline_percent": 3,
-	"director.challenge_waves": 3,
-	"director.challenge_extra_squads": 3,
-	"director.challenge_extra_ladders": 3,
-}
+const LIMITS := RulesLimits.LIMITS
+const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
 
 
 ## Melee and missile modifiers applied on top of the unit table (section "combat").
@@ -214,6 +21,20 @@ class Skirmish:
 	var smoke_spread: float
 	var wind_drift_max: float
 	var wind_drift_share: float
+	## Critical hits (Combat.critical): chance bonuses in percent points by situation.
+	var crit_flank: int
+	var crit_rear: int
+	var crit_busy: int  ## the victim fights someone else
+	var crit_broken: int  ## the victim's squad is routed or the victim falls back wounded
+	var crit_aimed: int  ## a shooter who stood still crit_aim_ticks
+	var crit_aim_ticks: int
+	var crit_far_share: float  ## beyond this share of its range a shot's chance halves
+	var crit_armor_guard: float  ## percent points of chance each armor point takes away
+	var crit_elite_guard: int  ## elite, hero and boss victims
+	var crit_cap: int
+	var crit_armor_ignore: float  ## share of the (already pierced) armor a crit slips past
+	var crit_shock: int  ## added to the victim squad's shock
+	var crit_shock_cap: int
 
 
 ## Weather and terrain of the battlefront.
@@ -555,7 +376,7 @@ func _read_array(section: RefCounted, field: String, path: String, raw: Variant)
 		return
 	var expected: int = LIST_LENGTHS.get(path, -1)
 	if expected < 0:
-		errors.append("rules.%s: no length declared in RulesCatalog.LIST_LENGTHS" % path)
+		errors.append("rules.%s: no length declared in RulesLimits.LIST_LENGTHS" % path)
 		return
 	var count := (raw as Array).size()
 	if count != expected:
@@ -590,7 +411,7 @@ func _valid_number(path: String, raw: Variant, limit_key: String = "") -> bool:
 		return false
 	var key := path if limit_key.is_empty() else limit_key
 	if not LIMITS.has(key):
-		errors.append("rules.%s: no range declared in RulesCatalog.LIMITS" % key)
+		errors.append("rules.%s: no range declared in RulesLimits.LIMITS" % key)
 		return false
 	var value := DataConvert.to_float(raw)
 	var limit := LIMITS[key]

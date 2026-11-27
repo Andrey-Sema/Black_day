@@ -30,6 +30,8 @@ var projectile_speed: float = 0.0  ## world px per second
 var spread: float = 0.0  ## aim error radius in px at max range (scales with distance)
 var melee_damage: int = 0  ## backup melee weapon of ranged units (0 for melee units)
 var charge_bonus: float = 0.0  ## extra damage share of a full-speed charge (1.0 = double)
+var crit_chance: int = 0  ## base critical hit chance, percent (0: the weapon never crits)
+var crit_mult: float = 1.0  ## raw damage multiplier of a critical hit
 var squad_size: int = 1  ## soldiers hired together as one squad
 var ranks: int = 1  ## ranks the squad forms (files = ceil(size / ranks))
 var cost_gold: int  ## price of the whole squad

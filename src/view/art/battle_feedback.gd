@@ -49,6 +49,7 @@ class Effect:
 	var time: float
 	var lifetime: float
 	var direction: float
+	var critical: bool = false  ## a crit: a bright star instead of the plain spark
 
 	func _init(kind: SimEvent.Type, at: Vector2, duration: float, facing: float = 1.0) -> void:
 		type = kind
@@ -110,7 +111,11 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 					)
 			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
 				sound = HIT
-				_effects.append(Effect.new(event.type, point - Vector2(0, 18), 0.24))
+				var spark := Effect.new(
+					event.type, point - Vector2(0, 18), 0.45 if event.critical else 0.24
+				)
+				spark.critical = event.critical
+				_effects.append(spark)
 			SimEvent.Type.DIED:
 				sound = CRY
 			SimEvent.Type.IMPACT:
@@ -303,5 +308,11 @@ func _paint(effect: Effect) -> void:
 				var dir := Vector2.from_angle(float(i) * 2.37)
 				var splinter := p + dir * Vector2(33, 22) * k
 				draw_line(splinter - dir * 5, splinter, Color(0.91, 0.65, 0.39, 1.0 - k), 2.0)
+		_ when effect.critical:
+			var glow := Color(1, 0.9, 0.35, 1.0 - k)
+			draw_arc(p, 7.0 + k * 20.0, 0.0, TAU, 20, glow, 3.0)
+			for i in 4:
+				var ray := Vector2.from_angle(float(i) * TAU / 4.0 + PI / 4.0) * (9.0 + 15.0 * k)
+				draw_line(p - ray, p + ray, glow, 2.4)
 		_:
 			draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)

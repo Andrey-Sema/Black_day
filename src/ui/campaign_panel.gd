@@ -5,10 +5,21 @@ extends PanelContainer
 ## and the keep (buildings, supplies, banner). Every choice is its own button with a price.
 
 signal requested(action: String, argument: String)
+## A tile on the keep page that leads to another command bar page (the towers).
+signal page_requested(id: StringName)
 
 const PHASE := CampaignState.Phase
 ## Summary colour per CampaignBattle.Rating: Normal, Good, Excellent.
 const RATING_COLORS: Array[Color] = [Color("d8dde2"), Color("9fd36b"), Color("f0c95a")]
+## The army page's own "class": the roster with dismiss, gear and hero paths.
+const SQUADS: StringName = &"squads"
+const CLASS_SIZE := Vector2(100, 38)
+const KEEP_GROUPS: Dictionary[StringName, String] = {
+	&"buildings": "Building in the keep",
+	&"supplies": "Supplies",
+	&"repair": "Repairs",
+	&"build": "Towers",
+}
 
 ## Command bar pages, filled in _ready() and mounted by BattleHud.
 var army_page := VBoxContainer.new()
@@ -17,9 +28,17 @@ var _header := Label.new()
 var _stocks := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
-var _hire_row := HFlowContainer.new()
-var _building_row := HFlowContainer.new()
+var _building_row := UiTiles.flow()
 var _hire_buttons: Array[Button] = []
+var _building_tiles: Array[Button] = []
+var _fixed_tiles: Array[Button] = []
+var _class_buttons: Dictionary[StringName, Button] = {}
+var _class_pages: Dictionary[StringName, Container] = {}
+var _class: StringName = &"infantry"
+var _card := StatCard.new()
+var _keep_card := StatCard.new()
+var _state: CampaignState
+var _db: GameDB
 var _manage_buttons: Array[Button] = []
 var _roster := OptionButton.new()
 var _gear := OptionButton.new()
@@ -50,6 +69,8 @@ func _ready() -> void:
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
+	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
+	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -59,62 +80,110 @@ func _ready() -> void:
 
 
 func _build_army() -> void:
-	var roster_row := _row(army_page)
-	_caption(roster_row, "Your squads:")
+	var split := _split(army_page, _card)
+	var classes := UiTiles.flow()
+	split.add_child(classes)
+	var group := ButtonGroup.new()
+	for kind: StringName in UiTiles.TROOP_CLASSES + [SQUADS]:
+		var title := "Your squads" if kind == SQUADS else UiTiles.CLASS_TITLES[kind]
+		var toggle := UiTiles.tile(title, "", kind, CLASS_SIZE)
+		toggle.add_theme_font_size_override("font_size", 15)
+		toggle.toggle_mode = true
+		toggle.button_group = group
+		toggle.pressed.connect(show_class.bind(kind))
+		classes.add_child(toggle)
+		_class_buttons[kind] = toggle
+		var page: Container = _squads_page() if kind == SQUADS else UiTiles.flow()
+		page.visible = false
+		split.add_child(page)
+		_class_pages[kind] = page
+	for picker: OptionButton in [_roster, _gear, _banner]:
+		picker.focus_mode = Control.FOCUS_NONE
+	_roster.item_selected.connect(func(_index: int) -> void: _show_roster_card())
+	show_class(&"infantry")
+
+
+## Roster management: dismiss a squad, equip and train heroes.
+func _squads_page() -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", UiTiles.GAP)
+	var roster_row := _row(page)
+	_caption(roster_row, "Squad:")
 	roster_row.add_child(_roster)
-	var dismiss := _button(roster_row, "Dismiss", "dismiss", _roster)
+	var dismiss := _tile(roster_row, "Dismiss", &"danger", "dismiss", _roster)
 	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
 	_manage_buttons.append(dismiss)
-	_caption(roster_row, "Hero gear:")
-	roster_row.add_child(_gear)
-	var equip := Button.new()
-	equip.text = "Equip hero"
+	var heroes := _row(page)
+	_caption(heroes, "Hero gear:")
+	heroes.add_child(_gear)
+	var equip := UiTiles.tile("Equip hero", "", &"upgrade", UiTiles.SMALL_SIZE)
 	equip.tooltip_text = "Buy the chosen gear for the hero chosen in your squads."
-	equip.focus_mode = Control.FOCUS_NONE
 	equip.pressed.connect(
 		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
 	)
-	roster_row.add_child(equip)
+	heroes.add_child(equip)
 	_manage_buttons.append(equip)
-	var paths := _row(army_page)
+	var paths := _row(page)
 	_caption(paths, "Veteran hero's path:")
 	for entry: Array in [
 		["steady", "Steady", "The hero's own squad never wavers."],
 		["inspiring", "Inspiring", "Squads near the hero stand firmer."],
 	]:
 		var path := str(entry[0])
-		var button := Button.new()
-		button.text = str(entry[1])
+		var button := UiTiles.tile(str(entry[1]), "", &"heroes", UiTiles.TILE_SIZE)
 		button.tooltip_text = str(entry[2])
-		button.focus_mode = Control.FOCUS_NONE
 		button.pressed.connect(
 			func() -> void: requested.emit("mastery", "%s %s" % [_selected(_roster), path])
 		)
 		paths.add_child(button)
 		_manage_buttons.append(button)
-	var again := _button(army_page, "Hire like yesterday", "repeat_hires")
-	again.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
-	_repeat = again
-	_caption(army_page, "Hire a squad (cheapest first):")
-	army_page.add_child(_hire_row)
-	for picker: OptionButton in [_roster, _gear, _banner]:
-		picker.focus_mode = Control.FOCUS_NONE
+	return page
+
+
+## Shows the hire tiles of troop class [param kind] (or the squads page).
+func show_class(kind: StringName) -> void:
+	_class = kind
+	for key: StringName in _class_pages:
+		_class_pages[key].visible = key == kind
+		_class_buttons[key].set_pressed_no_signal(key == kind)
+	var tiles := _class_pages[kind].get_children()
+	if kind == SQUADS:
+		_show_roster_card()
+	elif not tiles.is_empty():
+		(tiles[0] as Button).mouse_entered.emit()
+
+
+## The card of the squad chosen in the roster list.
+func _show_roster_card() -> void:
+	if _state == null or _db == null:
+		return
+	var id := _selected(_roster)
+	for row: Dictionary in _state.roster:
+		if str(DataConvert.to_int(row["id"])) == id:
+			var def := _db.get_unit(StringName(str(row["kind"])))
+			_card.show_unit(def, _state.hire_price(def))
 
 
 func _build_keep() -> void:
-	_caption(keep_page, "Build in the keep:")
-	keep_page.add_child(_building_row)
-	var shop := _row(keep_page)
-	_caption(shop, "Supplies:")
-	var powder := _button(shop, "Buy powder", "stock", null, "powder")
+	var split := _split(keep_page, _keep_card)
+	split.add_child(_building_row)
+	var powder := _tile(_building_row, "Buy powder", &"supplies", "stock", null, "powder")
 	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
-	var mana := _button(shop, "Buy mana", "stock", null, "mana")
+	var mana := _tile(_building_row, "Buy mana", &"supplies", "stock", null, "mana")
 	mana.tooltip_text = "Mana for battle mages."
-	var repair := _button(shop, "Repair all walls", "repair_all")
+	var repair := _tile(_building_row, "Repair walls", &"repair", "repair_all")
 	repair.tooltip_text = "Repair every damaged wall section and tower, as gold allows."
+	var towers := UiTiles.tile("Towers", "on the wall", &"build")
+	towers.tooltip_text = "Open the towers page: click a spot on the wall, then a tower."
+	towers.pressed.connect(func() -> void: page_requested.emit(&"towers"))
+	_building_row.add_child(towers)
 	_manage_buttons.append_array([powder, mana, repair])
-	_caption(shop, "Banner:")
-	shop.add_child(_banner)
+	_fixed_tiles = [powder, mana, repair, towers]
+	for tile: Button in _fixed_tiles:
+		tile.mouse_entered.connect(_describe_tile.bind(tile))
+	var banner := _row(split)
+	_caption(banner, "Banner:")
+	banner.add_child(_banner)
 	for palette in Heraldry.NAMES.size():
 		_banner.add_item(tr(Heraldry.NAMES[palette]))
 	_banner.tooltip_text = "The colours of your army."
@@ -135,7 +204,34 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		for item in range(1, HeroProgress.GEAR_NAMES.size()):
 			var label := tr(HeroProgress.GEAR_NAMES[item])
 			_item(_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item))
-	_clear(_hire_row)
+	_state = state
+	_db = db
+	_bind_hires(db, state)
+	_bind_buildings(state)
+	var selected_squad := _selected(_roster)
+	_roster.clear()
+	for row: Dictionary in state.roster:
+		var kind := UiText.unit(StringName(str(row["kind"])))
+		if row.has("name"):
+			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
+		var fit := DataConvert.to_int(row["fit"])
+		var wounded: Array = row["wounded"]
+		var label := tr("%s · %d fit, %d wounded") % [kind, fit, wounded.size()]
+		var def := db.get_unit(StringName(str(row["kind"])))
+		if def.has_tag(&"hero"):
+			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			label += (
+				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
+			)
+		_item(_roster, label, str(DataConvert.to_int(row["id"])))
+	_select(_roster, selected_squad)
+
+
+## One tile per hireable unit on the page of its class, cheapest first.
+func _bind_hires(db: GameDB, state: CampaignState) -> void:
+	for kind: StringName in UiTiles.TROOP_CLASSES:
+		_clear(_class_pages[kind])
 	_hire_buttons.clear()
 	var hireable: Array[UnitDef] = []
 	for id: StringName in db.units:
@@ -148,12 +244,25 @@ func bind(db: GameDB, state: CampaignState) -> void:
 			return price_a < price_b or (price_a == price_b and String(a.id) < String(b.id))
 	)
 	for def in hireable:
-		var id := def.id
-		var label := "%s · %dg" % [UiText.unit(id), state.hire_price(def)]
-		var hire := _button(_hire_row, label, "hire", null, String(id))
+		var price := state.hire_price(def)
+		var kind := UiTiles.troop_class(def)
+		var page := _class_pages[kind]
+		var hire := _tile(page, UiText.unit(def.id), kind, "hire", null, String(def.id))
+		hire.text += "\n" + tr("%d g") % price
+		UiTiles.fit(hire)
 		hire.set_meta("hint", UiText.unit_summary(def))
+		hire.set_meta("price", price)
+		hire.set_meta("unit", String(def.id))
+		hire.mouse_entered.connect(_card.show_unit.bind(def, price))
 		_hire_buttons.append(hire)
-	_clear(_building_row)
+	show_class(_class)
+
+
+func _bind_buildings(state: CampaignState) -> void:
+	for tile in _building_tiles:
+		_building_row.remove_child(tile)
+		tile.queue_free()
+	_building_tiles.clear()
 	for building: String in CampaignState.BUILDINGS:
 		if not state.can_build(building):
 			continue
@@ -161,27 +270,60 @@ func bind(db: GameDB, state: CampaignState) -> void:
 		var limit := state.building_limit(building)
 		if limit > 1:
 			title += " %d/%d" % [state.building_count(building) + 1, limit]
-		var label := "%s · %dg" % [title, state.building_price(building)]
-		var build := _button(_building_row, label, "build", null, building)
+		var build := _tile(_building_row, title, &"buildings", "build", null, building)
+		build.text += "\n" + tr("%d g") % state.building_price(building)
 		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
-	var selected_squad := _selected(_roster)
-	_roster.clear()
-	for row: Dictionary in state.roster:
-		var kind := UiText.unit(StringName(str(row["kind"])))
-		if row.has("name"):
-			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
-			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
-		var fit := DataConvert.to_int(row["fit"])
-		var wounded: Array = row["wounded"]
-		var label := "%s · %d fit, %d wounded" % [kind, fit, wounded.size()]
-		var def := db.get_unit(StringName(str(row["kind"])))
-		if def.has_tag(&"hero"):
-			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")))
-			label += (
-				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
-			)
-		_item(_roster, label, str(DataConvert.to_int(row["id"])))
-	_select(_roster, selected_squad)
+		build.set_meta("price", state.building_price(building))
+		build.set_meta("building", building)
+		UiTiles.fit(build)
+		build.mouse_entered.connect(_describe_tile.bind(build))
+		_building_row.move_child(build, _building_tiles.size())
+		_building_tiles.append(build)
+	for index in 2:
+		var resource := "powder" if index == 0 else "mana"
+		var title := "Buy powder" if index == 0 else "Buy mana"
+		_fixed_tiles[index].text = tr(title) + "\n" + tr("%d g") % state.stock_price(resource)
+		_fixed_tiles[index].set_meta("price", state.stock_price(resource))
+	_fixed_tiles[2].text = tr("Repair walls") + "\n" + tr("all sections")
+	for tile in _fixed_tiles:
+		UiTiles.fit(tile)
+	if not _building_tiles.is_empty():
+		_describe_tile(_building_tiles[0])
+	elif not _fixed_tiles.is_empty():
+		_describe_tile(_fixed_tiles[0])
+
+
+## The keep card for a building, supply, repair or towers tile.
+func _describe_tile(tile: Button) -> void:
+	var hint: String = tile.get_meta("hint", tile.tooltip_text)
+	var price := DataConvert.to_int(tile.get_meta("price", 0))
+	var rows: Array = []
+	var kind := &"buildings"
+	var fixed := _fixed_tiles.find(tile)
+	var building := str(tile.get_meta("building", ""))
+	if _state != null and not building.is_empty():
+		var limit := _state.building_limit(building)
+		rows = [[tr("Built"), "%d/%d" % [_state.building_count(building), limit]]]
+	if _state != null and fixed in [0, 1]:
+		kind = &"supplies"
+		var resource := "powder" if fixed == 0 else "mana"
+		var powder := fixed == 0
+		price = _state.stock_price(resource)
+		var shipment := _state.economy.powder_shipment if powder else _state.economy.mana_shipment
+		var stored := _state.powder if powder else _state.mana
+		var cap := _state.powder_cap() if powder else _state.mana_cap()
+		rows = [[tr("Shipment"), str(shipment)], [tr("In store"), "%d/%d" % [stored, cap]]]
+	elif _state != null and fixed == 2:
+		kind = &"repair"
+		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
+	elif fixed == 3:
+		kind = &"build"
+	var title := tr(tile.text.get_slice("\n", 0))
+	var group: String = KEEP_GROUPS.get(kind, "")
+	group = tr(group)
+	_keep_card.show_entry(
+		title, tr("%d g") % price if price > 0 else "", kind, group, rows, tr(hint)
+	)
 
 
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:
@@ -210,8 +352,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	var morning := state.phase == PHASE.MORNING
 	for button in _hire_buttons:
 		_allow(button, morning, UiHints.HIRE_MORNING)
-	for child in _building_row.get_children():
-		_allow(child as Button, manage, UiHints.MANAGE_ONLY)
+		_afford(button, state.gold)
+	for button in _building_tiles:
+		_allow(button, manage, UiHints.MANAGE_ONLY)
+		_afford(button, state.gold)
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 	_banner.disabled = not manage
@@ -230,6 +374,12 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_advance.text = "Defend against raid"
 		else:
 			_advance.text = "Finish day" if state.day == state.duration else "Next morning"
+
+
+## Tiles the player cannot pay for yet stay clickable (the notice says why) but fade.
+static func _afford(button: Button, gold: int) -> void:
+	var price := DataConvert.to_int(button.get_meta("price", 0))
+	button.modulate.a = 1.0 if price <= gold or button.disabled else 0.55
 
 
 func _allow(button: Button, allowed: bool, reason: String) -> void:
@@ -255,6 +405,35 @@ func _button(
 	)
 	parent.add_child(button)
 	return button
+
+
+## A tile that sends [param action] like [method _button].
+func _tile(
+	parent: Control,
+	label: String,
+	kind: StringName,
+	action: String,
+	picker: OptionButton = null,
+	fallback: String = ""
+) -> Button:
+	var button := _button(parent, label, action, picker, fallback)
+	UiTiles.paint(button, kind, UiTiles.TILE_SIZE)
+	button.clip_text = true
+	return button
+
+
+## Tiles on the left, [param card] on the right; returns the column the tiles go in.
+static func _split(page: VBoxContainer, card: StatCard) -> VBoxContainer:
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(body)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", UiTiles.GAP)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(column)
+	body.add_child(card)
+	return column
 
 
 static func _caption(parent: Control, text: String) -> void:

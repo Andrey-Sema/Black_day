@@ -80,12 +80,27 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 		func(action: String, argument: String) -> void: requests.append([action, argument])
 	)
 	assert_true(panel._hire_buttons.size() > 20)
-	var last_price := 0
+	for kind: StringName in UiTiles.TROOP_CLASSES:
+		var last_price := 0
+		var tiles := panel._class_pages[kind].get_children()
+		assert_false(tiles.is_empty(), "%s have their own tiles" % kind)
+		for tile: Node in tiles:
+			var button := tile as Button
+			var price := DataConvert.to_int(button.get_meta("price"))
+			assert_true(price >= last_price, "sorted by price: %s" % button.text)
+			assert_true(button.text.contains(str(price)), "the tile shows its price")
+			last_price = price
+			assert_false(button.disabled, "hiring is open in the morning")
 	for button in panel._hire_buttons:
-		var price := button.text.get_slice("· ", 1).to_int()
-		assert_true(price >= last_price, "sorted by price: %s" % button.text)
-		last_price = price
-		assert_false(button.disabled, "hiring is open in the morning")
+		var def := db.get_unit(StringName(str(button.get_meta("unit"))))
+		assert_eq(button.get_parent(), panel._class_pages[UiTiles.troop_class(def)])
+	panel.show_class(&"cavalry")
+	assert_true(panel._class_pages[&"cavalry"].visible)
+	assert_false(panel._class_pages[&"infantry"].visible, "one class at a time")
+	var rider := panel._class_pages[&"cavalry"].get_child(0) as Button
+	rider.mouse_entered.emit()
+	assert_true(panel._card._title.text == rider.text.get_slice("\n", 0), "the card follows hover")
+	assert_true(panel._card._grid.get_child_count() >= 16, "health, armour, damage, reach, crit...")
 	panel._hire_buttons[0].pressed.emit()
 	assert_eq(requests.back()[0], "hire")
 	assert_true(db.units.has(StringName(str(requests.back()[1]))))
@@ -93,7 +108,10 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 	panel.update_state(state, world, "")
 	assert_true(panel._hire_buttons[0].disabled, "no hiring during the assault")
 	assert_true(panel._hire_buttons[0].tooltip_text.contains("\n"), "and the tooltip says why")
-	assert_false(panel._building_row.get_child_count() == 0, "buildings have their buttons")
+	assert_false(panel._building_tiles.is_empty(), "buildings have their tiles")
+	var market := panel._building_tiles[0]
+	market.mouse_entered.emit()
+	assert_true(panel._keep_card._price.text.contains(str(market.get_meta("price"))))
 	panel.free()
 
 

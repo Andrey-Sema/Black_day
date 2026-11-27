@@ -113,9 +113,30 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 		return
 	squad.mode = SimSquad.Mode.ADVANCE
 	var direction := world.get_team_advance(squad.team)
-	_move_anchor(
-		world, squad, squad.anchor + Vector2(direction * ADVANCE_STEP, 0.0), 0.0, 1.0, true
-	)
+	var goal := squad.anchor + Vector2(direction * ADVANCE_STEP, 0.0)
+	var behind := _nearest_enemy_behind(world, squad, direction)
+	if behind != null:
+		goal = behind.anchor  # the armies passed each other (flyers): turn back, not off the map
+	_move_anchor(world, squad, goal, 0.0, 1.0, true)
+
+
+## The nearest enemy squad when every enemy lies behind the advance (null otherwise, or with
+## no direction to advance in).
+static func _nearest_enemy_behind(world: SimWorld, squad: SimSquad, direction: float) -> SimSquad:
+	if direction == 0.0:
+		return null
+	var nearest: SimSquad = null
+	var best := INF
+	for other in world.squads:
+		if other.team == squad.team or not other.is_alive() or other.routed:
+			continue
+		if (other.anchor.x - squad.anchor.x) * direction > 0.0:
+			return null  # someone is still ahead: keep advancing as before
+		var distance := other.anchor.distance_squared_to(squad.anchor)
+		if distance < best:
+			nearest = other
+			best = distance
+	return nearest
 
 
 static func _melee(

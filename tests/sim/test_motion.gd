@@ -98,3 +98,19 @@ func test_kiting_mages_still_outrun_swordsmen() -> void:
 	while world.get_winner() == SimWorld.NO_WINNER and world.tick < SimWorld.TICK_RATE * 55:
 		world.step()
 	assert_eq(world.get_winner(), 0)
+
+
+func test_armies_that_passed_each_other_turn_back() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 4, BattleSetup.FIELD)
+	world.set_team_advance(0, 1.0)
+	world.set_team_advance(1, -1.0)
+	var ours := world.spawn_squad(&"militia", 0, Vector2(2400, 400), Vector2.RIGHT)
+	var theirs := world.spawn_squad(&"militia", 1, Vector2(700, 420), Vector2.LEFT)
+	var start := ours.anchor.distance_to(theirs.anchor)
+	for i in SimWorld.TICK_RATE * 12:
+		world.step()
+	assert_true(
+		ours.anchor.distance_to(theirs.anchor) < start * 0.5,
+		"they march back at each other instead of off the field"
+	)
+	assert_empty(world.validate())

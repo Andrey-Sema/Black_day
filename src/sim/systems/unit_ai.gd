@@ -19,6 +19,9 @@ const SLOT_REST: float = 0.35
 ## neighbour (an endless in-and-out otherwise, the shimmer of a packed crowd). Below half the
 ## file spacing (2.4 radii), so ranks still close up when a slot moves after losses.
 const SLOT_YIELD: float = 1.2
+## A soldier already trading blows keeps striking while a shove moves his foe this far (px)
+## past his reach: stepping in after every push and being shoved back out made him shuffle.
+const STICKY_REACH: float = 6.0
 
 
 static func update(
@@ -54,7 +57,10 @@ static func _melee(
 ) -> void:
 	if target != null and Combat.melee_possible(world, unit, target):
 		var gap := CombatRules.gap_between(unit.pos, unit.def.radius, target.pos, target.def.radius)
-		if gap <= unit.def.attack_range:
+		var reach := unit.def.attack_range
+		if unit.state == SimUnit.State.ATTACKING:
+			reach += STICKY_REACH
+		if gap <= reach:
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0:
 				Combat.melee_attack(world, unit, target)

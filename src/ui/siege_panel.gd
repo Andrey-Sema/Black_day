@@ -26,12 +26,13 @@ var _trap_buttons: Dictionary[StringName, Button] = {}
 var _section_rows: Array[HBoxContainer] = []
 var _section_buttons: Array[Button] = []
 var _section_info: Array[Label] = []
-var _engine_row := HFlowContainer.new()
+var _engine_row := UiTiles.flow()
 var _engine_buttons: Dictionary[int, Button] = {}
 var _engine_info := Label.new()
-var _tower_row := HFlowContainer.new()
-var _trap_row := HFlowContainer.new()
+var _tower_row := UiTiles.flow()
+var _trap_row := UiTiles.flow()
 var _tower_reason := Label.new()
+var _tower_card := StatCard.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
@@ -79,30 +80,37 @@ func _build_reasons() -> void:
 func _build_walls() -> void:
 	_section_row(walls_page)
 	var gate := _flow(walls_page)
-	_button(gate, ACTION.OPEN_GATE, "Open gate")
-	_button(gate, ACTION.LOWER_GRATE, "Lower grate")
-	_button(gate, ACTION.MOUNT, "Wall walk")
-	_button(gate, ACTION.REPAIR, "Repair")
-	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs")
+	_button(gate, ACTION.OPEN_GATE, "Open gate", &"gate")
+	_button(gate, ACTION.LOWER_GRATE, "Lower grate", &"gate")
+	_button(gate, ACTION.MOUNT, "Wall walk", &"squads")
+	_button(gate, ACTION.REPAIR, "Repair", &"repair")
+	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs", &"repair")
 	_info(walls_page)
 
 
 func _build_towers() -> void:
 	_section_row(towers_page)
-	towers_page.add_child(_tower_row)
-	towers_page.add_child(_tower_reason)
-	var upgrades := _flow(towers_page)
-	_button(upgrades, ACTION.UPGRADE_POWER, "+ Power")
-	_button(upgrades, ACTION.UPGRADE_RANGE, "+ Range")
-	_info(towers_page)
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	towers_page.add_child(body)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(column)
+	body.add_child(_tower_card)
+	column.add_child(_tower_row)
+	column.add_child(_tower_reason)
+	var upgrades := UiTiles.flow()
+	column.add_child(upgrades)
+	_button(upgrades, ACTION.UPGRADE_POWER, "+ Power", &"upgrade")
+	_button(upgrades, ACTION.UPGRADE_RANGE, "+ Range", &"upgrade")
+	_info(upgrades)
 
 
 func _build_traps() -> void:
 	_section_row(traps_page)
 	traps_page.add_child(_trap_row)
 	traps_page.add_child(_trap_reason)
-	var fire := _flow(traps_page)
-	_button(fire, ACTION.IGNITE_TRAP, "Light tar")
+	_button(_trap_row, ACTION.IGNITE_TRAP, "Light tar", &"danger")
 	_info(traps_page)
 
 
@@ -113,10 +121,10 @@ func _build_engines() -> void:
 	engines_page.add_child(caption)
 	engines_page.add_child(_engine_row)
 	var actions := _flow(engines_page)
-	_button(actions, ACTION.ATTACK_ENGINE, "Attack")
-	_button(actions, ACTION.PUSH, "Push")
-	_button(actions, ACTION.IGNITE_ENGINE, "Burn")
-	_button(actions, ACTION.COUNTERMINE, "Countermine")
+	_button(actions, ACTION.ATTACK_ENGINE, "Attack", &"danger")
+	_button(actions, ACTION.PUSH, "Push", &"danger")
+	_button(actions, ACTION.IGNITE_ENGINE, "Burn", &"danger")
+	_button(actions, ACTION.COUNTERMINE, "Countermine", &"repair")
 	engines_page.add_child(_engine_info)
 
 
@@ -137,10 +145,11 @@ func bind_scenario(siege: SiegeBattle) -> void:
 		for segment in siege.fortress.segments:
 			var button := Button.new()
 			button.text = (
-				tr("Gate %d") % (segment.index + 1)
-				if segment.gate
-				else tr("Section %d") % (segment.index + 1)
+				tr("Gate %d") % (segment.index + 1) if segment.gate else str(segment.index + 1)
 			)
+			button.tooltip_text = _section_name(segment)
+			button.custom_minimum_size = Vector2(34, 28)
+			UiTiles.paint(button, &"gate" if segment.gate else &"neutral")
 			button.toggle_mode = true
 			button.focus_mode = Control.FOCUS_NONE
 			button.pressed.connect(_choose_section.bind(segment.index))
@@ -158,17 +167,23 @@ func _profile_buttons(
 	buttons: Dictionary[StringName, Button],
 	operation: SiegeCommand.Action
 ) -> void:
-	for child in row.get_children():
-		row.remove_child(child)
-		child.queue_free()
+	for button: Button in buttons.values():
+		row.remove_child(button)
+		button.queue_free()
 	buttons.clear()
+	var tower := operation == ACTION.BUILD_TOWER
 	for profile: SiegeProfile in profiles.values():
-		var button := Button.new()
-		button.text = tr(profile.title)
-		button.focus_mode = Control.FOCUS_NONE
+		var button := UiTiles.tile(
+			tr(profile.title), "", &"build" if tower else &"traps", UiTiles.SMALL_SIZE
+		)
 		button.pressed.connect(_emit.bind(operation, profile.id))
 		row.add_child(button)
+		row.move_child(button, buttons.size())
 		buttons[profile.id] = button
+		if tower:
+			button.mouse_entered.connect(_show_tower.bind(profile))
+	if tower and not profiles.is_empty():
+		_show_tower(profiles.values()[0] as SiegeProfile)
 
 
 ## Why [param action] is unavailable now ("" when it is available), for other views of the
@@ -314,7 +329,7 @@ func _refresh_engines(siege: SiegeBattle) -> void:
 		for id in active:
 			var button := Button.new()
 			button.toggle_mode = true
-			button.focus_mode = Control.FOCUS_NONE
+			UiTiles.paint(button, &"danger", Vector2(0, 40))
 			button.pressed.connect(func() -> void: _engine_id = id)
 			_engine_row.add_child(button)
 			_engine_buttons[id] = button
@@ -437,12 +452,7 @@ func _describe(siege: SiegeBattle) -> void:
 	var wall_status: String = SiegeSegment.State.keys()[section.state()]
 	var text := (
 		"%s · %s · %d/%d HP"
-		% [
-			_section_buttons[_section_id].text if _section_id < _section_buttons.size() else "",
-			tr(wall_status.capitalize()),
-			section.hp,
-			section.max_hp
-		]
+		% [_section_name(section), tr(wall_status.capitalize()), section.hp, section.max_hp]
 	)
 	if section.captured:
 		text += " · " + tr("captured")
@@ -475,15 +485,16 @@ func _section_row(page: VBoxContainer) -> void:
 	_section_rows.append(row)
 
 
-func _info(page: VBoxContainer) -> void:
+func _info(page: Container) -> void:
 	var label := Label.new()
+	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	label.add_theme_color_override("font_color", Color("c9d3da"))
 	page.add_child(label)
 	_section_info.append(label)
 
 
 func _flow(page: VBoxContainer) -> HFlowContainer:
-	var row := HFlowContainer.new()
+	var row := UiTiles.flow()
 	page.add_child(row)
 	return row
 
@@ -495,10 +506,30 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 	return label
 
 
-func _button(row: Container, operation: SiegeCommand.Action, title: String) -> void:
-	var button := Button.new()
-	button.text = title
-	button.focus_mode = Control.FOCUS_NONE
+## The tower card for [param profile]: what a new tower of this kind does.
+func _show_tower(profile: SiegeProfile) -> void:
+	var rows: Array = [
+		[tr("Damage"), str(profile.damage)],
+		[tr("Reach"), "%.0f" % profile.reach],
+		[tr("Reload"), tr("%.1fs") % (float(profile.period) / SimWorld.TICK_RATE)],
+		[tr("Health"), str(profile.hp)],
+	]
+	if profile.splash > 0.0:
+		rows.append([tr("Splash"), "%.0f" % profile.splash])
+	var hint: String = UiHints.TOWERS.get(profile.mode, "")
+	var price: String = _costs.get(ACTION.BUILD_TOWER, "")
+	price = price.strip_edges()
+	_tower_card.show_entry(tr(profile.title), price, &"build", tr("Tower"), rows, tr(hint))
+
+
+func _section_name(segment: SiegeSegment) -> String:
+	return tr("Gate %d" if segment.gate else "Section %d") % (segment.index + 1)
+
+
+func _button(
+	row: Container, operation: SiegeCommand.Action, title: String, kind: StringName
+) -> void:
+	var button := UiTiles.tile(title, "", kind, UiTiles.SMALL_SIZE)
 	button.pressed.connect(_emit.bind(operation))
 	_buttons[operation] = button
 	row.add_child(button)

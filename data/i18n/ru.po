@@ -2684,3 +2684,195 @@ msgstr "Башню можно поставить только на целый у
 
 msgid "Choose a tower."
 msgstr "Выберите башню."
+
+msgid "Infantry"
+msgstr "Пехота"
+
+msgid "Ranged"
+msgstr "Стрелки"
+
+msgid "Heroes"
+msgstr "Герои"
+
+msgid "Support"
+msgstr "Поддержка"
+
+msgid "Your squads"
+msgstr "Отряды"
+
+msgid "Squad:"
+msgstr "Отряд:"
+
+msgid "Repair walls"
+msgstr "Починить стены"
+
+msgid "all sections"
+msgstr "все участки"
+
+msgid "on the wall"
+msgstr "на стене"
+
+msgid "Open the towers page: click a spot on the wall, then a tower."
+msgstr "Открыть страницу башен: щёлкните по месту на стене, затем выберите башню."
+
+msgid "Building in the keep"
+msgstr "Постройка в крепости"
+
+msgid "Supplies"
+msgstr "Припасы"
+
+msgid "Repairs"
+msgstr "Починка"
+
+msgid "Built"
+msgstr "Построено"
+
+msgid "Shipment"
+msgstr "Партия"
+
+msgid "In store"
+msgstr "На складе"
+
+msgid "Per section"
+msgstr "За участок"
+
+msgid "%d g"
+msgstr "%d з"
+
+msgid "%s · tier %d · %d soldiers"
+msgstr "%s · ранг %d · %d бойцов"
+
+msgid "none"
+msgstr "нет"
+
+msgid "Health"
+msgstr "Здоровье"
+
+msgid "Armor"
+msgstr "Броня"
+
+msgid "Damage"
+msgstr "Урон"
+
+msgid "Per second"
+msgstr "В секунду"
+
+msgid "Reach"
+msgstr "Дальность"
+
+msgid "Reload"
+msgstr "Перезарядка"
+
+msgid "%.1fs"
+msgstr "%.1f с"
+
+msgid "Crit"
+msgstr "Крит"
+
+msgid "Pierce"
+msgstr "Пробитие"
+
+msgid "Speed"
+msgstr "Скорость"
+
+msgid "Morale"
+msgstr "Боевой дух"
+
+msgid "Strong against: %s"
+msgstr "Сильны против: %s"
+
+msgid "Charge: damage ×%s"
+msgstr "Натиск: урон ×%s"
+
+msgid "Splash"
+msgstr "Разлёт"
+
+msgid "Sets pikes against charges"
+msgstr "Упирают пики против натиска"
+
+msgid "Shield: fewer arrow wounds, no crits from the front"
+msgstr "Щит: меньше ран от стрел, спереди не пропускает критов"
+
+msgid "Tends the wounded of nearby squads"
+msgstr "Лечит раненых в соседних отрядах"
+
+msgid "Banner: nearby squads stand firmer"
+msgstr "Знамя: соседние отряды стойче"
+
+msgid "Drums: nearby squads stand firmer"
+msgstr "Барабаны: соседние отряды стойче"
+
+msgid "Repairs walls and digs countermines"
+msgstr "Чинит стены и роет контрмины"
+
+msgid "Sets enemy engines on fire"
+msgstr "Поджигает осадные машины врага"
+
+msgid "Spends gunpowder"
+msgstr "Тратит порох"
+
+msgid "Spends mana"
+msgstr "Тратит ману"
+
+msgid "Hero: gains levels and gear"
+msgstr "Герой: растёт в уровнях и носит снаряжение"
+
+msgid "Frightens nearby enemies"
+msgstr "Пугает врагов рядом"
+
+msgid "Elite: hard to crit"
+msgstr "Элита: трудно пробить критом"
+
+msgid "Heavily armoured"
+msgstr "Тяжёлая броня"
+
+msgid "Fast"
+msgstr "Быстрые"
+
+msgid "blade"
+msgstr "рубящий"
+
+msgid "pierce"
+msgstr "колющий"
+
+msgid "blunt"
+msgstr "дробящий"
+
+msgid "shot"
+msgstr "пуля"
+
+msgid "fire"
+msgstr "огонь"
+
+msgid "magic"
+msgstr "магия"
+
+msgid "armored"
+msgstr "латники"
+
+msgid "cavalry"
+msgstr "конница"
+
+msgid "flyer"
+msgstr "летуны"
+
+msgid "infantry"
+msgstr "пехота"
+
+msgid "mage"
+msgstr "маги"
+
+msgid "polearm"
+msgstr "древковые"
+
+msgid "ranged"
+msgstr "стрелки"
+
+msgid "specialist"
+msgstr "специалисты"
+
+msgid "undead"
+msgstr "нежить"
+
+msgid "%s · %d fit, %d wounded"
+msgstr "%s · %d в строю, %d ранено"

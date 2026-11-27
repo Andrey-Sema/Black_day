@@ -1,0 +1,133 @@
+class_name StatCard
+extends PanelContainer
+## The card beside a page of tiles: what the hovered choice is and what it does in numbers
+## (a squad's health, armour, damage, reach, crit..., a tower's damage and reach, a
+## building's effect). Shows the last hovered tile until another one is hovered.
+
+const WIDTH: float = 280.0
+const TRAITS: Array[Array] = [
+	[&"brace", "Sets pikes against charges"],
+	[&"shield", "Shield: fewer arrow wounds, no crits from the front"],
+	[&"healer", "Tends the wounded of nearby squads"],
+	[&"banner", "Banner: nearby squads stand firmer"],
+	[&"drum", "Drums: nearby squads stand firmer"],
+	[&"sapper", "Repairs walls and digs countermines"],
+	[&"saboteur", "Sets enemy engines on fire"],
+	[&"gunpowder", "Spends gunpowder"],
+	[&"mage", "Spends mana"],
+	[&"hero", "Hero: gains levels and gear"],
+	[&"fear", "Frightens nearby enemies"],
+	[&"elite", "Elite: hard to crit"],
+	[&"armored", "Heavily armoured"],
+	[&"fast", "Fast"],
+]
+
+var _title := Label.new()
+var _price := Label.new()
+var _kind := Label.new()
+var _grid := GridContainer.new()
+var _note := Label.new()
+var _style := StyleBoxFlat.new()
+
+
+## Built in _init: a card on a page that never enters the tree still owns (and frees) its parts.
+func _init() -> void:
+	custom_minimum_size.x = WIDTH
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style.bg_color = Color("141b21")
+	_style.border_width_left = 4
+	_style.set_corner_radius_all(5)
+	_style.set_content_margin_all(8)
+	add_theme_stylebox_override("panel", _style)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 2)
+	add_child(body)
+	var head := HBoxContainer.new()
+	body.add_child(head)
+	_title.add_theme_font_size_override("font_size", 18)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.clip_text = true
+	head.add_child(_title)
+	_price.add_theme_font_size_override("font_size", 18)
+	_price.add_theme_color_override("font_color", Color("f0c95a"))
+	head.add_child(_price)
+	_kind.add_theme_font_size_override("font_size", 14)
+	body.add_child(_kind)
+	_grid.columns = 4
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 0)
+	body.add_child(_grid)
+	_note.add_theme_font_size_override("font_size", 14)
+	_note.add_theme_color_override("font_color", Color("b9c4cc"))
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_note)
+
+
+## Fills the card: [param rows] are [label, value] pairs shown two per line.
+func show_entry(
+	title: String, price: String, kind: StringName, subtitle: String, rows: Array, note: String
+) -> void:
+	var accent := UiTiles.color(kind)
+	_style.border_color = accent
+	_title.text = title
+	_price.text = price
+	_kind.text = subtitle
+	_kind.add_theme_color_override("font_color", accent.lightened(0.35))
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.free()  # plain labels: no deferred work (the card may sit outside the tree)
+	for row: Array in rows:
+		_grid.add_child(_cell(str(row[0]), Color("8fa0ad")))
+		_grid.add_child(_cell(str(row[1]), Color("eef2f4")))
+	_note.text = note
+	_note.visible = not note.is_empty()
+
+
+## The squad of [param def] for [param price] gold.
+func show_unit(def: UnitDef, price: int) -> void:
+	var kind := UiTiles.troop_class(def)
+	var reload := float(def.attack_interval_ticks) / SimWorld.TICK_RATE
+	var subtitle := (
+		tr("%s · tier %d · %d soldiers")
+		% [tr(UiTiles.CLASS_TITLES[kind]), def.tier, def.squad_size]
+	)
+	var crit := tr("none")
+	if def.crit_chance > 0:
+		crit = "%d%% ×%s" % [def.crit_chance, String.num(def.crit_mult, 1)]
+	var rows: Array = [
+		[tr("Health"), str(def.max_hp)],
+		[tr("Armor"), str(def.armor)],
+		[tr("Damage"), "%d %s" % [def.damage, tr(String(def.damage_type))]],
+		[tr("Per second"), String.num(float(def.damage) / reload, 1)],
+		[tr("Reach"), "%.0f" % def.attack_range],
+		[tr("Reload"), tr("%.1fs") % reload],
+		[tr("Crit"), crit],
+		[tr("Pierce"), "%d%%" % roundi(def.armor_pierce * 100.0)],
+		[tr("Speed"), "%.0f" % def.speed],
+		[tr("Morale"), str(def.morale)],
+	]
+	show_entry(UiText.unit(def.id), tr("%d g") % price, kind, subtitle, rows, _traits(def))
+
+
+func _traits(def: UnitDef) -> String:
+	var lines: PackedStringArray = []
+	var bonuses: PackedStringArray = []
+	for tag: StringName in def.bonus_vs:
+		bonuses.append("%s ×%s" % [tr(String(tag)), String.num(def.bonus_vs[tag], 2)])
+	if not bonuses.is_empty():
+		lines.append(tr("Strong against: %s") % ", ".join(bonuses))
+	if def.charge_bonus > 0.0:
+		lines.append(tr("Charge: damage ×%s") % String.num(1.0 + def.charge_bonus, 2))
+	for entry: Array in TRAITS:
+		if def.has_tag(entry[0] as StringName) and lines.size() < 3:
+			lines.append(tr(str(entry[1])))
+	return "\n".join(lines)
+
+
+static func _cell(text: String, tint: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", tint)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return label

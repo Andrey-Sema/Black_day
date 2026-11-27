@@ -19,6 +19,8 @@ var origin_height: float = 0.0
 var target_height: float = 0.0
 var launch_tick: int = 0
 var arrive_tick: int = 0
+## Crit chance (percent) the shot carries before the victim is known (CriticalHits.aim_chance).
+var crit_aim: int = 0
 
 
 func setup(
@@ -43,6 +45,7 @@ func reset() -> void:
 	team = -1
 	source_id = -1
 	shooter_def = null
+	crit_aim = 0
 	origin = Vector2.ZERO
 	target = Vector2.ZERO
 	arc_height = 0.0
