@@ -8,6 +8,17 @@ const ALARM := preload("res://assets/audio/alarm.wav")
 const IMPACT := preload("res://assets/audio/impact.wav")
 const QUIET := preload("res://assets/audio/quiet.wav")
 const COMBAT := preload("res://assets/audio/combat.wav")
+## Battle music for each enemy faction (tools/audio/build_music.py); other battles use COMBAT.
+const THEMES: Dictionary[String, AudioStreamWAV] = {
+	"barons": preload("res://assets/audio/music_barons.wav"),
+	"empire": preload("res://assets/audio/music_empire.wav"),
+	"horde": preload("res://assets/audio/music_horde.wav"),
+	"undead": preload("res://assets/audio/music_undead.wav"),
+	"beasts": preload("res://assets/audio/music_beasts.wav"),
+}
+const TENSION := preload("res://assets/audio/music_tension.wav")
+const VICTORY := preload("res://assets/audio/music_victory.wav")
+const DEFEAT := preload("res://assets/audio/music_defeat.wav")
 const BREATH_FLAMES: int = 9
 const VOICES: int = 10
 
@@ -55,7 +66,7 @@ func _ready() -> void:
 	if not _audible:
 		return
 	_music.volume_db = -23.0
-	_music.finished.connect(_music.play)
+	_music.finished.connect(_loop_music)
 	for i in VOICES:
 		var sound := AudioStreamPlayer2D.new()
 		sound.max_distance = 950.0
@@ -67,8 +78,8 @@ func _ready() -> void:
 ## Players still holding a stream at shutdown keep their playback alive and the engine
 ## reports leaked AudioStream instances, so every voice is stopped and released here.
 func _exit_tree() -> void:
-	if _music.finished.is_connected(_music.play):
-		_music.finished.disconnect(_music.play)
+	if _music.finished.is_connected(_loop_music):
+		_music.finished.disconnect(_loop_music)
 	_music.stop()
 	_music.stream = null
 	for voice in _voices:
@@ -134,7 +145,7 @@ func update(
 	_world = world
 	_selection = selection
 	_alpha = ticker.get_alpha()
-	var music := COMBAT if world.tick > 0 and world.get_winner() == SimWorld.NO_WINNER else QUIET
+	var music := pick_music(world)
 	if _audible and _music.stream != music:
 		_music.stream = music
 		_music.play()
@@ -151,6 +162,46 @@ func update(
 	if _time > _subtitle_until:
 		subtitle = ""
 	queue_redraw()
+
+
+## The music for the moment: quiet before the battle, the enemy faction's theme while it
+## lasts, a tense loop while the gate is about to break, then a fanfare or a lament.
+static func pick_music(world: SimWorld) -> AudioStreamWAV:
+	var winner := world.get_winner()
+	if winner != SimWorld.NO_WINNER:
+		if winner == SimWorld.DRAW:
+			return QUIET
+		return VICTORY if winner == (1 if world.attacker_controlled else 0) else DEFEAT
+	if world.tick == 0:
+		return QUIET
+	if world.siege != null and gate_in_danger(world.siege):
+		return TENSION
+	if world.front != null:
+		return THEMES.get(world.front.faction_id, COMBAT)
+	return COMBAT
+
+
+## A ram is battering the gate, or the gate has a third of its strength left.
+static func gate_in_danger(siege: SiegeBattle) -> bool:
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	if gate.hp <= 0:
+		return false
+	if gate.hp * 3 <= gate.max_hp:
+		return true
+	for machine in siege.machines:
+		if (
+			machine.profile.mode == &"ram"
+			and machine.state == SiegeMachine.State.WORK
+			and machine.target_section == gate.index
+		):
+			return true
+	return false
+
+
+## Loops repeat; the fanfare and the lament play once.
+func _loop_music() -> void:
+	if _music.stream != VICTORY and _music.stream != DEFEAT:
+		_music.play()
 
 
 func _warn(siege: SiegeBattle) -> void:

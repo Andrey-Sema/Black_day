@@ -69,6 +69,14 @@
 | `assets/audio/ack_voice_1.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/audio/ack_voice_2.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/audio/ack_voice_3.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
+| `assets/audio/music_barons.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_empire.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_horde.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_undead.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_beasts.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_tension.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_victory.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/music_defeat.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
 | `assets/art/portraits/captain.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/marshal.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/portraits/warden.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
