@@ -201,7 +201,6 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 		index = ((tick + unit.id) / 2) % SliceRig.FRAMES
 	elif unit.state == SimUnit.State.BRACING:
 		action = SliceRig.Pose.READY
-		index = 0
 	elif unit.def.is_ranged() and unit.cooldown_ticks > 0:
 		action = SliceRig.Pose.RELOAD
 		var duration := maxi(unit.def.attack_interval_ticks, 1)
@@ -247,7 +246,7 @@ func _batch(kind: StringName) -> Batch:
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
 	node.texture = ArmySpriteCatalog.texture(kind, false)
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("team_mask", ArmySpriteCatalog.texture(kind, true))
@@ -261,6 +260,8 @@ func _batch(kind: StringName) -> Batch:
 		cell = Vector2(320.0, 256.0 if gun else 384.0)
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
+	material.set_shader_parameter("foot_uv", (foot + Vector2(6, 1)) / cell)
+	material.set_shader_parameter("shadow_radii", Vector2(11.0, 3.5) / scale / cell)
 	batch.center = (cell * 0.5 - foot) * scale
 	var quad := QuadMesh.new()
 	quad.size = cell * scale

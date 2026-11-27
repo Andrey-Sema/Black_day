@@ -5,10 +5,7 @@ const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
-const WATCH := preload("res://assets/art/fortress/march/watch.png")
-const DAMAGED_WATCH := preload("res://assets/art/fortress/march/watch_broken.png")
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
-const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
 
 
 static func stamp(canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE) -> void:
@@ -61,10 +58,11 @@ static func tower(
 	stamp(canvas, 8 + state, foot)
 	if state != 2:
 		var heraldry := palette.y if block.captured else palette.x
-		var texture := DAMAGED_WATCH if state == 1 else WATCH
-		var size := Vector2(80, 141) if state != 3 else Vector2(89, 153)
-		canvas.draw_texture_rect(texture, Rect2(foot - size * Vector2(0.49, 0.93), size), false)
-		pennon(canvas, foot - Vector2(0, size.y * 0.91), tick, heraldry, entry.section)
+		var texture := CitadelBuildings.DAMAGED_TOWER if state == 1 else CitadelBuildings.TOWER
+		var width := 61.0 if state != 3 else 67.0
+		var lift := width * texture.get_height() / texture.get_width()
+		CitadelBuildings.paint(canvas, texture, foot, width)
+		pennon(canvas, foot - Vector2(0, lift * 0.94), tick, heraldry, entry.section)
 
 
 static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
@@ -112,7 +110,7 @@ static func pennon(canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase
 
 static func magazine(canvas: Node2D, foot: Vector2, intact: bool) -> void:
 	if intact:
-		canvas.draw_texture_rect(MAGAZINE, Rect2(foot - Vector2(34, 46), Vector2(66, 54)), false)
+		CitadelBuildings.paint(canvas, CitadelBuildings.STORE, foot, 76.0)
 	else:
 		stamp(canvas, 14, foot)
 

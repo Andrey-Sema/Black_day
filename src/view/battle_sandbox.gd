@@ -65,7 +65,6 @@ func _ready() -> void:
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
 	_camera = BattleCamera.new()
-	_camera.zoom = Vector2(0.6, 0.6)
 	add_child(_camera)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_ground)
@@ -262,13 +261,19 @@ func _process(delta: float) -> void:
 		world.squads,
 		BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(),
 		ids,
-		world.siege
+		world.siege,
+		int(world.attacker_controlled)
 	)
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)
-	_landscape.render(world, _camera.visible_area(), _soldiers.palette_pair)
+	_landscape.render(
+		world,
+		_camera.visible_area(),
+		_soldiers.palette_pair,
+		_campaign.state.buildings if scenario == 0 else {}
+	)
 	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)

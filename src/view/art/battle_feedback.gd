@@ -273,6 +273,19 @@ func _draw() -> void:
 		SiegeView.projectiles(self, _world.siege, time)
 	for effect in _effects:
 		_paint(effect)
+	var team := int(_world.attacker_controlled)
+	var zoom := get_global_transform_with_canvas().get_scale().x
+	var size := clampf(12.5 / maxf(zoom, 0.1), 6.0, 34.0)
+	for unit in _world.units:
+		if HeroMarker.is_hero(unit, team):
+			var foot: Vector2 = (
+				soldiers.drawn.get(unit.id, BattleSpace.unit_position(unit, _alpha))
+				if soldiers != null
+				else BattleSpace.unit_position(unit, _alpha)
+			)
+			var at := foot - Vector2(0, 56 + size)
+			draw_line(at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true)
+			HeroMarker.draw_on(self, at, size)
 
 
 func _paint(effect: Effect) -> void:
