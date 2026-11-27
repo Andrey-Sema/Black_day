@@ -2572,3 +2572,51 @@ msgstr "Меню"
 
 msgid "Pause and open the menu (Esc)."
 msgstr "Пауза и меню (Esc)."
+
+msgid "This squad costs %d gold."
+msgstr "Этот отряд стоит %d золота."
+
+msgid "Hired %d squads, as yesterday."
+msgstr "Нанято отрядов, как вчера: %d."
+
+msgid "Hired %d of %d squads: %s"
+msgstr "Нанято %d из %d отрядов: %s"
+
+msgid "This building costs %d gold."
+msgstr "Это здание стоит %d золота."
+
+msgid "This shipment costs %d gold."
+msgstr "Эта поставка стоит %d золота."
+
+msgid "Income %d gold · upkeep %d gold"
+msgstr "Доход %d золота · содержание %d золота"
+
+msgid "This work costs %d gold."
+msgstr "Эта работа стоит %d золота."
+
+msgid "Keep at least %d powder to detonate a mine."
+msgstr "Для подрыва мины нужно хотя бы %d пороха."
+
+msgid "Repairs done for %d gold."
+msgstr "Починка выполнена за %d золота."
+
+msgid "This item costs %d gold."
+msgstr "Этот предмет стоит %d золота."
+
+msgid "Ransom paid · +%d gold"
+msgstr "Выкуп получен · +%d золота"
+
+msgid "Raid repelled"
+msgstr "Набег отбит"
+
+msgid "Day %d survived"
+msgstr "День %d пережит"
+
+msgid "%s · +%d gold · %d prisoners"
+msgstr "%s · +%d золота · пленных: %d"
+
+msgid "Could not save profile (%s)."
+msgstr "Не удалось сохранить профиль (%s)."
+
+msgid "Checkpoint write failed (%s)."
+msgstr "Не удалось записать сохранение (%s)."
