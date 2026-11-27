@@ -16,6 +16,9 @@ const PORT_DEPTH_SHARE: float = 0.73
 var faction: Dictionary
 var weather: String
 var terrain: String
+## The fortress: "plain", "hill" (a slope before the wall), "river" (a river with a causeway
+## to the gate and a water gate) or "double" (an outer palisade). See FrontRules.
+var layout: String = "plain"
 var objective: String
 var boss: bool
 var boss_kind: StringName
@@ -25,9 +28,14 @@ var camp_id: int = -1
 var evacuated: int = 0
 var raised: int = 0
 var evac_started: bool = false
+## "well": poison points so far (see FrontRules) and whether the well is lost.
+var well_taint: int = 0
+var well_lost: bool = false
 var faction_id: String
-var front_rules: RulesCatalog.Front
+var front_rules: FrontRules
 var weather_rules: RulesCatalog.Weather
+var _wall_x: float = 0.0
+var _gate_y: float = 0.0
 
 
 func _init(db: GameDB, rules: Dictionary, raid: bool) -> void:
@@ -37,14 +45,20 @@ func _init(db: GameDB, rules: Dictionary, raid: bool) -> void:
 	weather_rules = db.rules.weather
 	weather = "night" if raid else str(rules["weather"])
 	terrain = str(rules["terrain"])
+	var shape := str(rules.get("layout", "plain"))
+	layout = shape if shape in FactionCatalog.LAYOUTS else "plain"
 	objective = "hold" if raid else str(rules["objective"])
-	boss = not raid and DataConvert.to_bool(rules.get("boss"))
+	boss = not raid and (DataConvert.to_bool(rules.get("boss")) or objective == "commander")
 	boss_kind = StringName(str(rules.get("boss_id", faction["boss"])))
 
 
 func install(world: SimWorld) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
+	_wall_x = wall.x
+	_gate_y = wall.segments[wall.gate_index].center()
+	if layout == "river":
+		wall.segments[water_gate(wall)].gate = true
 	if objective == "gates":
 		wall.segments[wall.gate_index - 1].gate = true
 	if objective == "sortie":
@@ -59,6 +73,8 @@ func update(world: SimWorld) -> void:
 		if not evac_started:
 			_start_evacuation(world)
 		_evacuation(world)
+	elif objective == "well" and world.siege.phase == SiegeBattle.Phase.ASSAULT:
+		_guard_well(world)
 	if world.tick % SimWorld.TICK_RATE == 0:
 		_raise(world)
 
@@ -89,6 +105,60 @@ func _evacuation(world: SimWorld) -> void:
 		):
 			unit.state = SimUnit.State.FLED
 			evacuated += 1
+
+
+## Where the well stands: in the courtyard, halfway between the keep and the wall.
+func well_point(world: SimWorld) -> Vector2:
+	var siege := world.siege
+	var wall := siege.fortress
+	return Vector2(lerpf(siege.objective_x, wall.x, 0.5), wall.bounds.get_center().y)
+
+
+## Attackers inside the walls make for the well; every enemy soldier at it poisons it.
+func _guard_well(world: SimWorld) -> void:
+	if well_lost:
+		return
+	var well := well_point(world)
+	var reach := front_rules.well_radius
+	var wall := world.siege.fortress
+	var near := 0
+	for squad in world.squads:
+		if squad.team != 1 or squad.routed or squad.wall_section >= 0 or not squad.is_alive():
+			continue
+		if wall.side(squad.anchor) >= 0.0:
+			continue
+		if squad.order == SimSquad.Order.NONE and squad.anchor.distance_to(well) > reach * 0.5:
+			squad.issue(SquadOrder.new(SimSquad.Order.ATTACK_MOVE, well, Vector2.LEFT), false)
+		for unit in squad.members:
+			if (
+				unit.is_alive()
+				and unit.z == 0.0
+				and unit.pos.distance_squared_to(well) <= reach ** 2
+			):
+				near += 1
+	if near > 0:
+		well_taint = mini(front_rules.well_poison_ticks, well_taint + near)
+	else:
+		well_taint = maxi(0, well_taint - front_rules.well_recover)
+	if well_taint >= front_rules.well_poison_ticks:
+		well_lost = true
+		world.siege.message("The well is poisoned")
+
+
+## True once the goal can no longer be reached: the battle is lost at once.
+func objective_failed(_world: SimWorld) -> bool:
+	return objective == "well" and well_lost
+
+
+## True once the goal is reached early: "commander" ends in victory when he falls.
+func objective_won(world: SimWorld) -> bool:
+	return objective == "commander" and _boss_down(world)
+
+
+func _boss_down(world: SimWorld) -> bool:
+	var engine := world.siege.get_machine(boss_engine)
+	var killed := boss_squad > 0 and world.get_squad(boss_squad) == null
+	return killed or (engine != null and not engine.active())
 
 
 func raise_limit(world: SimWorld) -> int:
@@ -155,10 +225,10 @@ func objective_met(world: SimWorld) -> bool:
 			return world.siege.fortress.segments.any(
 				func(segment: SiegeSegment) -> bool: return segment.gate and segment.hp > 0
 			)
-		"boss":
-			var engine := world.siege.get_machine(boss_engine)
-			var killed := boss_squad > 0 and world.get_squad(boss_squad) == null
-			return killed or (engine != null and not engine.active())
+		"boss", "commander":
+			return _boss_down(world)
+		"well":
+			return not well_lost
 	return true
 
 
@@ -170,6 +240,8 @@ func description_parts() -> Array:
 		"sortie": "Destroy the siege camp",
 		"gates": "Keep one of the two gates standing",
 		"boss": "Defeat the enemy commander",
+		"well": "Keep the enemy away from the well",
+		"commander": "Slay the enemy commander: his army flees when he falls",
 	}
 	return [str(faction["name"]), weather.capitalize(), goals.get(objective, "Hold the keep")]
 
@@ -178,7 +250,33 @@ func description() -> String:
 	return " · ".join(PackedStringArray(description_parts()))
 
 
+## The section that becomes the water gate in the "river" layout (near the river's end).
+static func water_gate(wall: SiegeFortress) -> int:
+	return mini(1, wall.segments.size() - 1)
+
+
 func speed(point: Vector2, width: float) -> float:
+	return _terrain_speed(point, width) * layout_speed(point)
+
+
+## Slow ground of the fortress layout at [param point]; the gate approach stays open.
+func layout_speed(point: Vector2) -> float:
+	var out := point.x - _wall_x
+	var on_causeway := absf(point.y - _gate_y) <= front_rules.causeway_half
+	match layout:
+		"hill":
+			if out > 40.0 and out < front_rules.hill_slope:
+				return front_rules.hill_speed
+		"river":
+			if out > front_rules.river_near and out < front_rules.river_far and not on_causeway:
+				return front_rules.river_speed
+		"double":
+			if absf(out - front_rules.palisade_x) < front_rules.palisade_depth and not on_causeway:
+				return front_rules.palisade_speed
+	return 1.0
+
+
+func _terrain_speed(point: Vector2, width: float) -> float:
 	var middle := width * 0.5
 	if (
 		terrain == "ford"
@@ -202,17 +300,20 @@ func visibility() -> float:
 
 
 func checksum() -> int:
-	return hash(
-		[
-			str(faction["name"]),
-			weather,
-			terrain,
-			objective,
-			boss_squad,
-			boss_engine,
-			camp_id,
-			evacuated,
-			raised,
-			evac_started
-		]
-	)
+	var parts: Array = [
+		str(faction["name"]),
+		weather,
+		terrain,
+		objective,
+		boss_squad,
+		boss_engine,
+		camp_id,
+		evacuated,
+		raised,
+		evac_started
+	]
+	if layout != "plain":  # only here, so the other battles keep their checksums
+		parts.append(layout)
+	if objective == "well":
+		parts.append_array([well_taint, well_lost])
+	return hash(parts)

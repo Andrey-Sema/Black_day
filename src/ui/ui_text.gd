@@ -150,10 +150,15 @@ static func front_label(front: Battlefront) -> String:
 		"sortie": t("Destroy the siege camp"),
 		"gates": t("Keep one of the two gates standing"),
 		"boss": t("Defeat the enemy commander"),
+		"well": t("Keep the enemy away from the well"),
+		"commander": t("Slay the enemy commander: his army flees when he falls"),
 	}
 	var parts: PackedStringArray = [
 		t(str(front.faction["name"])), t(front.weather.capitalize()), str(goal[front.objective])
 	]
+	var fortress := {"hill": "Castle on a hill", "river": "River fort", "double": "Double wall"}
+	if fortress.has(front.layout):
+		parts.append(t(str(fortress[front.layout])))
 	var doctrine := FactionDoctrine.trait_name(front.faction_id)
 	if not doctrine.is_empty():
 		parts.append(t(doctrine))

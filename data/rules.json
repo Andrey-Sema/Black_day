@@ -82,7 +82,19 @@
     "raise_limit": 10,
     "raise_range": 170.0,
     "raise_cooldown_seconds": 5.0,
-    "evacuate_required": 5
+    "evacuate_required": 5,
+    "well_radius": 90.0,
+    "well_poison_seconds": 90.0,
+    "well_recover": 2,
+    "hill_slope": 300.0,
+    "hill_speed": 0.72,
+    "river_near": 150.0,
+    "river_far": 250.0,
+    "river_speed": 0.4,
+    "causeway_half": 64.0,
+    "palisade_x": 210.0,
+    "palisade_depth": 22.0,
+    "palisade_speed": 0.45
   },
   "bosses": {
     "_comment": "Bosses (tag boss) enrage once below enrage_hp_percent: faster attacks and a roar that shocks nearby enemies. While alive they lend resolve to allies. The dragon breathes fire along a line every breath_seconds; a necromancer boss raises raise_burst dead when enraged.",

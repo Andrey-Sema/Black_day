@@ -2474,8 +2474,6 @@ msgstr "Выиграть кампанию с тремя испытаниями �
 msgid "Continue"
 msgstr "Продолжить"
 
-msgid "Return to the battle you were fighting."
-msgstr "Вернуться в бой, который вы вели."
 
 msgid "Story campaign"
 msgstr "Сюжетная кампания"
@@ -2620,3 +2618,39 @@ msgstr "Не удалось сохранить профиль (%s)."
 
 msgid "Checkpoint write failed (%s)."
 msgstr "Не удалось записать сохранение (%s)."
+
+msgid "Keep the enemy away from the well"
+msgstr "Не подпустите врага к колодцу"
+
+msgid "Slay the enemy commander: his army flees when he falls"
+msgstr "Убейте вражеского командира: без него войско бежит"
+
+msgid "The well is poisoned"
+msgstr "Колодец отравлен"
+
+msgid "Save battle"
+msgstr "Сохранить бой"
+
+msgid "Save this battle. \"Continue\" in the main menu returns to it."
+msgstr "Сохранить этот бой. «Продолжить» в главном меню вернёт к нему."
+
+msgid "Return to the battle you saved or were fighting."
+msgstr "Вернуться к сохранённому или текущему бою."
+
+msgid "Battle saved."
+msgstr "Бой сохранён."
+
+msgid "Could not save the battle."
+msgstr "Не удалось сохранить бой."
+
+msgid "The saved battle cannot be loaded on this version."
+msgstr "Сохранённый бой нельзя загрузить в этой версии игры."
+
+msgid "Castle on a hill"
+msgstr "Замок на холме"
+
+msgid "River fort"
+msgstr "Крепость у реки"
+
+msgid "Double wall"
+msgstr "Двойная стена"
