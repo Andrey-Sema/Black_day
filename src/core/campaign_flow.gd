@@ -8,6 +8,8 @@ var requests: Array[PackedStringArray] = []
 var db: GameDB
 var notice: String = ""
 var retry: String = ""
+## Roster ids to select once the preparation world is rebuilt (a new hire, posted squads).
+var focus: PackedInt32Array = []
 
 
 func reset(database: GameDB, seed_id: int, menu: CommanderMenu) -> void:
@@ -39,11 +41,8 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _advance(menu)
 		"load", "retry":
 			return _restore(action)
-		"hire":
-			notice = state.hire(db, StringName(argument))
-		"repeat_hires":
-			notice = state.repeat_hires(db)
-			return state.can_manage()
+		"hire", "post", "repeat_hires":
+			return _deploy(action, argument)
 		"repair_all":
 			notice = CampaignFort.repair_all(state, db)
 			return state.can_manage()
@@ -74,6 +73,64 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 		_:
 			return false
 	return state.can_manage() and notice.is_empty()
+
+
+## Hires squads (a single hire is then selected for placement) or posts squads
+## ("x y id id ...").
+func _deploy(action: String, argument: String) -> bool:
+	if action == "repeat_hires":
+		notice = state.repeat_hires(db)
+		return state.can_manage()
+	if action == "hire":
+		notice = state.hire(db, StringName(argument))
+		if not notice.is_empty():
+			return false
+		focus = PackedInt32Array([state.next_id - 1])
+		notice = "Right-click where the new squad should stand."
+		return true
+	var values := argument.split(" ", false)
+	if values.size() < 3:
+		return false
+	var ids := PackedInt32Array()
+	for index in range(2, values.size()):
+		ids.append(values[index].to_int())
+	var point := Vector2(values[0].to_float(), values[1].to_float())
+	notice = CampaignDeployment.post(state, db, ids, point)
+	focus = ids
+	return state.can_manage()
+
+
+## Fortification work ordered between battles; "send up" posts the squads on the section.
+func fortify(world: SimWorld, command: SiegeCommand) -> void:
+	if command.operation != SiegeCommand.Action.MOUNT:
+		notice = CampaignFort.change(
+			state, db, command.operation, command.target, command.profile, command.spot
+		)
+	elif world.siege != null and command.target in range(world.siege.fortress.segments.size()):
+		var section := world.siege.fortress.segments[command.target]
+		post(world, command.squad_ids, world.siege.fortress.center(section))
+
+
+## Asks to post the squads [param squad_ids] of the preparation [param world] at [param point].
+func post(world: SimWorld, squad_ids: PackedInt32Array, point: Vector2) -> void:
+	if world.supplies == null:
+		return
+	var argument := "%.1f %.1f" % [point.x, point.y]
+	for roster_id: int in world.supplies.deployment:
+		if world.supplies.deployment[roster_id] in squad_ids:
+			argument += " %d" % roster_id
+	receive("post", argument)
+
+
+## Squad ids in [param world] of the roster squads waiting in [member focus]; clears it.
+func take_focus(world: SimWorld) -> PackedInt32Array:
+	var squads := PackedInt32Array()
+	if world.supplies != null:
+		for roster_id in focus:
+			if world.supplies.deployment.has(roster_id):
+				squads.append(world.supplies.deployment[roster_id])
+	focus = PackedInt32Array()
+	return squads
 
 
 func _restore(action: String) -> bool:

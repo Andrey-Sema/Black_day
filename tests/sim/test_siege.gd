@@ -182,7 +182,7 @@ func test_ladder_climb_captures_wall_and_disables_tower_until_retake() -> void:
 	var ladder := _engine(&"ladder", section.index)
 	ladder.state = SiegeMachine.State.ACCESS
 	_siege.build_tower(section.index, &"watch")
-	var tower := _siege.towers[section.index]
+	var tower := _siege.tower_on(section.index)
 	tower.ready_at = 10000
 	_run(50)
 	assert_eq(red.wall_section, section.index)
@@ -226,7 +226,7 @@ func test_sappers_can_repair_a_damaged_emplacement() -> void:
 	var defender := _spawn(&"sapper", _wall.face(section, 0, 17))
 	_spawn(&"militia", Vector2(2700, 600), 1)
 	_apply(ACTION.BUILD_TOWER, section.index, [], &"arrow")
-	var tower := _siege.towers[section.index]
+	var tower := _siege.tower_on(section.index)
 	tower.hp -= 45
 	var damaged := tower.hp
 	_apply(ACTION.REPAIR, section.index, [defender.id])
@@ -238,7 +238,7 @@ func test_sappers_can_repair_a_damaged_emplacement() -> void:
 func test_tower_slots_allow_three_levels_with_one_branch() -> void:
 	var section := _wall.segments[1]
 	_apply(ACTION.BUILD_TOWER, section.index, [], &"cannon")
-	var tower := _siege.towers[section.index]
+	var tower := _siege.tower_on(section.index)
 	var damage := tower.damage_value(_siege.catalog)
 	_apply(ACTION.UPGRADE_POWER, section.index)
 	_apply(ACTION.UPGRADE_RANGE, section.index)
@@ -250,7 +250,8 @@ func test_tower_slots_allow_three_levels_with_one_branch() -> void:
 	assert_eq(tower.level, 3)
 	assert_eq(tower.hp, tower.max_hp(_siege.catalog))
 	_apply(ACTION.BUILD_TOWER, section.index, [], &"flame")
-	assert_eq(_siege.towers[section.index], tower, "slot already occupied")
+	assert_eq(_siege.tower_on(section.index), tower, "the spot is already taken")
+	assert_eq(_siege.towers.size(), 1)
 
 
 func test_mine_is_one_use_and_moat_slows() -> void:

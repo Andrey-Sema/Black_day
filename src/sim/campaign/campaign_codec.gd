@@ -209,6 +209,8 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 		ids[id] = true
 		if not _valid_squad(row, db.get_unit(kind), state.day):
 			return false
+		if not CampaignDeployment.valid(row):
+			return false
 		row["xp"] = DataConvert.to_int(row.get("xp"))
 		row["gear"] = DataConvert.to_int(row.get("gear"))
 		state.roster.append(row)
@@ -256,10 +258,10 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: SiegeBattle) -> bool:
 	var count := siege.fortress.segments.size()
 	for key: String in towers:
-		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
-			return false
 		var raw: Variant = towers[key]
 		if not raw is Dictionary or not _valid_tower(raw as Dictionary, siege.catalog):
+			return false
+		if CampaignFort.site_of(siege.fortress, key, raw as Dictionary) < 0:
 			return false
 	for key: String in traps:
 		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):

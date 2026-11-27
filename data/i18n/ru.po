@@ -1979,8 +1979,8 @@ msgstr "Этот участок стены разрушен."
 msgid "The enemy holds this section."
 msgstr "Этот участок захвачен врагом."
 
-msgid "This section already has a tower: choose another wall section above."
-msgstr "На этом участке уже есть башня: выберите другой участок стены выше."
+msgid "Too close to another tower: click a free spot on the wall."
+msgstr "Слишком близко к другой башне: щёлкните по свободному месту на стене."
 
 msgid "Build a tower on this section first (or the tower is at its last level)."
 msgstr "Сначала постройте здесь башню (или башня уже на последнем уровне)."
@@ -2105,8 +2105,8 @@ msgstr "Ловушки перед стеной."
 msgid "Enemy siege engines on the field and how to deal with them."
 msgstr "Осадные машины врага на поле и что с ними делать."
 
-msgid "Hire squads, dismiss them and equip heroes."
-msgstr "Найм и роспуск отрядов, снаряжение героев."
+msgid "Hire squads, dismiss them and equip heroes. Select squads and right-click the wall or the yard to post them there."
+msgstr "Найм и роспуск отрядов, снаряжение героев. Выберите отряды и щёлкните правой кнопкой по стене или двору, чтобы поставить их туда."
 
 msgid "Buildings of the keep, supplies and your banner."
 msgstr "Здания крепости, припасы и ваше знамя."
@@ -2610,8 +2610,8 @@ msgstr "Набег отбит"
 msgid "Day %d survived"
 msgstr "День %d пережит"
 
-msgid "%s · +%d gold · %d prisoners"
-msgstr "%s · +%d золота · пленных: %d"
+msgid "%s · %s · +%d gold · %d prisoners"
+msgstr "%s · %s · +%d золота · пленных: %d"
 
 msgid "Could not save profile (%s)."
 msgstr "Не удалось сохранить профиль (%s)."
@@ -2654,3 +2654,33 @@ msgstr "Крепость у реки"
 
 msgid "Double wall"
 msgstr "Двойная стена"
+
+msgid "Squads take their posts in the morning and at night."
+msgstr "Расставлять отряды можно утром и ночью."
+
+msgid "Select your squads, then right-click where they should stand."
+msgstr "Выберите отряды и щёлкните правой кнопкой там, где им стоять."
+
+msgid "Post your squads behind the wall."
+msgstr "Ставьте отряды за стеной."
+
+msgid "Only foot soldiers can man the wall."
+msgstr "На стену поднимается только пехота."
+
+msgid "No free wall section is left."
+msgstr "Свободных участков стены не осталось."
+
+msgid "Right-click where the new squad should stand."
+msgstr "Щёлкните правой кнопкой там, где встанет новый отряд."
+
+msgid "Build a tower at this spot:"
+msgstr "Построить башню на этом месте:"
+
+msgid "Towers need room: this spot is too close to another tower."
+msgstr "Башням нужно место: эта точка слишком близко к другой башне."
+
+msgid "A tower needs a standing section of the wall."
+msgstr "Башню можно поставить только на целый участок стены."
+
+msgid "Choose a tower."
+msgstr "Выберите башню."

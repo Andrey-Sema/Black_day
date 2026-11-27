@@ -161,7 +161,7 @@ func test_endless_record_is_proven_by_its_replay() -> void:
 func _campaign() -> CampaignState:
 	var state := CampaignState.start(db, 55, 1, 0)
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.hire(db, &"archer"), "No space for this squad.")
+	assert_eq(state.hire(db, &"archer"), "")
 	assert_eq(state.stock("powder"), "")
 	state.phase = CampaignState.Phase.NIGHT
 	assert_eq(state.ransom(), 0)

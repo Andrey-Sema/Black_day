@@ -81,20 +81,17 @@ static func _wall(
 			_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
 		if section.gate and section.passable():
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
-	var tower: SiegeTower = siege.towers.get(section.index)
-	if tower == null and section.hp > 0:
-		MarchFortress.foundation(canvas, wall, section)
-	if tower != null:
+	var towers := siege.towers_on(section.index)
+	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
+	for tower in towers:
+		var foot := MarchFortress.site_at(wall, tower.site)
 		MarchFortress.tower(canvas, siege, tower, tick, palette)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
-				canvas,
-				MarchFortress.site(wall, section) + Vector2(-18, -135),
-				36,
-				float(tower.hp) / tower.max_hp(siege.catalog)
+				canvas, foot + Vector2(-18, -135), 36, float(tower.hp) / tower.max_hp(siege.catalog)
 			)
 		if tower.heat_until > tick:
-			_flame(canvas, MarchFortress.site(wall, section) - Vector2(0, 74), tick)
+			_flame(canvas, foot - Vector2(0, 74), tick)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
 

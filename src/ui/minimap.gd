@@ -47,7 +47,7 @@ func update_map(
 		)
 		for entry: SiegeTower in siege.towers.values():
 			if entry.hp > 0:
-				_towers.append(wall.center(wall.segments[entry.section]))
+				_towers.append(entry.point(wall))
 		for section in wall.segments:
 			if not section.passable():
 				_wall_lines.append(Vector2(wall.x, section.band.x))

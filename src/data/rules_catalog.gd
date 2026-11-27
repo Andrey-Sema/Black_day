@@ -1,8 +1,7 @@
 class_name RulesCatalog
 extends RefCounted
-## Gameplay numbers outside unit rows (morale, magic, heroes, weather, commander, bosses,
-## traits, economy, keep works), read from data/rules.json into typed sections. Every field is
-## required and range-checked ([constant LIMITS]); [code]_ticks[/code] fields are seconds in JSON.
+## Gameplay numbers outside unit rows, read from data/rules.json into typed sections. Every
+## field is required and range-checked ([constant LIMITS]); _ticks fields are seconds in JSON.
 
 const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
@@ -179,6 +178,9 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.raid_reward": Vector2(0, 10000),
 	"economy.loot_per_kill": Vector2(0, 1000),
 	"economy.loot_cap": Vector2(0, 10000),
+	"economy.flawless_reward_percent": Vector2(100, 300),
+	"economy.light_loss_reward_percent": Vector2(100, 300),
+	"economy.light_loss_squads": Vector2(0, 20),
 	"economy.story_base_gold": Vector2(0, 10000),
 	"economy.story_gold_carry_divisor": Vector2(1, 100),
 	"economy.relic_powder": Vector2(0, 10000),
@@ -341,16 +343,14 @@ class Director:
 	var engine_cost: Dictionary[String, int] = {}
 	## Standalone campaign: extra enemy gold per day after the first.
 	var day_budget_step: int
-	## Story campaign, per challenge (story, standard, hard): share of the mission budget,
-	## share of the mission's assault length and number of waves.
+	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
 	var challenge_deadline_percent: Array[int] = []
 	var challenge_waves: Array[int] = []
 	## Ceiling of a story mission's enemy gold after the challenge share is applied.
 	var max_pressure: int
-	## Squads a wave may add from its leftover gold (per difficulty for sandbox and the
-	## standalone campaign, per challenge for story missions), so the budget sets the size
-	## of an assault instead of being left unspent.
+	## Squads a wave may add from leftover gold (per difficulty, or per challenge in the story),
+	## so the budget sets the size of an assault instead of being left unspent.
 	var extra_squads: Array[int] = []
 	var challenge_extra_squads: Array[int] = []
 	## Distance between rows of extra squads behind the wave (px).
@@ -359,15 +359,12 @@ class Director:
 	## so one burnt ram does not stop a whole assault (same per-difficulty/per-challenge split).
 	var extra_ladders: Array[int] = []
 	var challenge_extra_ladders: Array[int] = []
-	## Waves form up this far beyond their battle positions (off screen, towards the field
-	## edge) and force-march in at [member march_speed] times their pace, so attackers walk
-	## onto the field instead of appearing under the wall. The assault deadline grows by
-	## [member approach_ticks], about the time infantry needs to cover that distance.
+	## Waves form up this far beyond their positions and force-march in at [member march_speed]
+	## times their pace; the deadline grows by [member approach_ticks] to cover the walk.
 	var approach_distance: float
 	var march_speed: float
 	var approach_ticks: int
-	## Attackers with no way onto the wall (no ladder, breach or open gate) wait this far
-	## from it, out of bow range, until one opens.
+	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
 
 	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
@@ -386,8 +383,7 @@ class Economy:
 	var start_mana: int
 	var squad_cap: int
 	var barracks_squads: int
-	## Barracks a campaign may build; each adds barracks_squads and the next one costs
-	## barracks_price_step more.
+	## Barracks to build; each adds barracks_squads, the next costs barracks_price_step more.
 	var max_barracks: int
 	var barracks_price_step: int
 	var base_powder: int
@@ -422,8 +418,12 @@ class Economy:
 	## Gold after a repelled assault or raid, plus loot per enemy killed (capped).
 	var assault_reward: int
 	var raid_reward: int
-	var loot_per_kill: int
+	var loot_per_kill: float
 	var loot_cap: int
+	## Battle reward percent with no squad wiped out / at most light_loss_squads (rating).
+	var flawless_reward_percent: int
+	var light_loss_reward_percent: int
+	var light_loss_squads: int
 	## Story mode: gold at the start of the next scene = base + previous gold / divisor.
 	var story_base_gold: int
 	var story_gold_carry_divisor: int

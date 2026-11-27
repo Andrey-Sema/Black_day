@@ -87,19 +87,17 @@ static func _machine_work(
 			siege.message("%s struck section %d", [profile.title, section.index + 1])
 		_:
 			var target := SiegeShot.Target.WALL
-			var tower: SiegeTower = siege.towers.get(section.index)
+			var tower := siege.tower_on(section.index)
+			var aim := siege.fortress.center(section)
 			if tower != null and tower.hp > 0 and engine.shots % 2 == 0:
 				target = SiegeShot.Target.TOWER
+				aim = tower.point(siege.fortress)
 			var shot := SiegeShot.new(
-				target,
-				1,
-				engine.pos,
-				siege.fortress.center(section),
-				world.tick,
-				profile.flight,
-				profile.damage
+				target, 1, engine.pos, aim, world.tick, profile.flight, profile.damage
 			)
 			shot.section = section.index
+			if target == SiegeShot.Target.TOWER:
+				shot.target_id = tower.site
 			shot.bounces = profile.mode == &"ball"
 			shot.lob = profile.mode == &"lob"
 			siege.shots.append(shot)
@@ -107,7 +105,7 @@ static func _machine_work(
 
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
-	var point := siege.fortress.center(siege.fortress.segments[tower.section])
+	var point := tower.point(siege.fortress)
 	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0
 	var damage := tower.damage_value(siege.catalog) * (100 + siege.tower_damage) / 100
 	var mode := tower.profile.mode
@@ -252,7 +250,7 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 
 static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> void:
 	var section := siege.fortress.segments[shot.section]
-	var tower: SiegeTower = siege.towers.get(shot.section)
+	var tower: SiegeTower = siege.towers.get(shot.target_id)
 	if shot.kind == SiegeShot.Target.TOWER and tower != null and tower.hp > 0:
 		tower.hp = maxi(0, tower.hp - shot.damage)
 	else:

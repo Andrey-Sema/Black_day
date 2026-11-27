@@ -2,8 +2,9 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (an assault reward is at most assault_reward + loot_cap, income comes once a
-## day, spending never adds gold) and the running balance must stay within 0..gold_limit.
+## produce (an assault reward is at most (assault_reward + loot_cap) x the best rating share,
+## income comes once a day, spending never adds gold) and the running balance must stay
+## within 0..gold_limit.
 ## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
 ## forged ledger cannot claim more gold than honest play could earn.
 
@@ -92,9 +93,9 @@ static func _check(
 		"income":
 			limit = Vector2i(0, economy.income + economy.market_income)
 		"assault":
-			limit = Vector2i(0, economy.assault_reward + economy.loot_cap)
+			limit = Vector2i(0, _best(economy, economy.assault_reward + economy.loot_cap))
 		"raid":
-			limit = Vector2i(0, economy.raid_reward + economy.loot_cap)
+			limit = Vector2i(0, _best(economy, economy.raid_reward + economy.loot_cap))
 		"ransom":
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":
@@ -106,6 +107,11 @@ static func _check(
 	if amount < limit.x or amount > limit.y:
 		return "amount outside %d..%d" % [limit.x, limit.y]
 	return ""
+
+
+## Largest battle reward: [param amount] with the best rating multiplier.
+static func _best(economy: RulesCatalog.Economy, amount: int) -> int:
+	return amount * maxi(economy.flawless_reward_percent, economy.light_loss_reward_percent) / 100
 
 
 func to_array() -> Array:

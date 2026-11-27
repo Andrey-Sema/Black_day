@@ -79,7 +79,11 @@ const TABS: Dictionary[StringName, String] = {
 	&"towers": "Build and upgrade towers on the wall.",
 	&"traps": "Set traps in front of the wall.",
 	&"engines": "Enemy siege engines on the field and how to deal with them.",
-	&"army": "Hire squads, dismiss them and equip heroes.",
+	&"army":
+	(
+		"Hire squads, dismiss them and equip heroes."
+		+ " Select squads and right-click the wall or the yard to post them there."
+	),
 	&"keep": "Buildings of the keep, supplies and your banner.",
 }
 
@@ -108,7 +112,7 @@ const NEEDS_SAPPERS: String = "Select sappers first."
 const NO_ENGINE: String = "Choose an active enemy engine in the list on the left."
 const SECTION_DOWN: String = "This wall section is destroyed."
 const SECTION_TAKEN: String = "The enemy holds this section."
-const HAS_TOWER: String = "This section already has a tower: choose another wall section above."
+const HAS_TOWER: String = "Too close to another tower: click a free spot on the wall."
 const NO_TOWER: String = "Build a tower on this section first (or the tower is at its last level)."
 const HAS_TRAP: String = "A trap is already set here."
 const NO_TAR: String = "There is no tar trap in front of this section."

@@ -36,13 +36,13 @@ func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
 	panel.bind_scenario(world.siege)
 	var orders: Array = []
 	panel.order_requested.connect(
-		func(operation: int, target: int, profile: StringName) -> void:
+		func(operation: int, target: int, profile: StringName, _site: int) -> void:
 			orders.append([operation, target, profile])
 	)
 	var empty: Array[SimSquad] = []
 	var free_section := -1
 	for section in world.siege.fortress.segments:
-		if not world.siege.towers.has(section.index) and section.hp > 0:
+		if world.siege.tower_on(section.index) == null and section.hp > 0:
 			free_section = section.index
 	assert_true(free_section >= 0, "some section has no tower")
 	panel._choose_section(free_section)
@@ -54,7 +54,7 @@ func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
 	assert_false(cannon.tooltip_text.is_empty())
 	cannon.pressed.emit()
 	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
-	var built := world.siege.towers.keys()[0] as int
+	var built := (world.siege.towers.values()[0] as SiegeTower).section
 	panel._choose_section(built)
 	panel.update_scenario(world, empty)
 	assert_true(cannon.disabled, "the section already has a tower")
@@ -155,11 +155,11 @@ func test_wall_popup_builds_repairs_and_selects_the_defenders_on_it() -> void:
 	assert_false((picked[0] as PackedInt32Array).is_empty())
 	var free_section := -1
 	for section in wall.segments:
-		if not world.siege.towers.has(section.index) and section.hp > 0:
+		if world.siege.tower_on(section.index) == null and section.hp > 0:
 			free_section = section.index
 	var orders: Array = []
 	siege_panel.order_requested.connect(
-		func(operation: int, target: int, profile: StringName) -> void:
+		func(operation: int, target: int, profile: StringName, _site: int) -> void:
 			orders.append([operation, target, profile])
 	)
 	popup.open(free_section, Vector2(800, 400), Vector2(1600, 900))

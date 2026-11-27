@@ -58,6 +58,8 @@ var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
 var summary: String = ""
+## CampaignBattle.Rating of the last battle won, -1 before one (shown with the summary).
+var last_rating: int = -1
 var economy: RulesCatalog.Economy
 ## Every gold change (see CampaignLedger). Change gold only through earn() and pay().
 var ledger: CampaignLedger = CampaignLedger.new()
@@ -297,6 +299,7 @@ func advance() -> bool:
 		return true
 	day += 1
 	phase = Phase.MORNING
+	last_rating = -1
 	raided = false
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()

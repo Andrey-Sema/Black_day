@@ -7,6 +7,8 @@ extends PanelContainer
 signal requested(action: String, argument: String)
 
 const PHASE := CampaignState.Phase
+## Summary colour per CampaignBattle.Rating: Normal, Good, Excellent.
+const RATING_COLORS: Array[Color] = [Color("d8dde2"), Color("9fd36b"), Color("f0c95a")]
 
 ## Command bar pages, filled in _ready() and mounted by BattleHud.
 var army_page := VBoxContainer.new()
@@ -201,6 +203,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
 	_notice.text = UiText.t(notice if not notice.is_empty() else state.summary)
+	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
+	var tint: Color = RATING_COLORS[state.last_rating] if rated else Color.WHITE
+	_notice.add_theme_color_override("font_color", tint)
 	var manage := state.can_manage()
 	var morning := state.phase == PHASE.MORNING
 	for button in _hire_buttons:

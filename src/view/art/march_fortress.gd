@@ -47,7 +47,7 @@ static func tower(
 	canvas: Node2D, siege: SiegeBattle, entry: SiegeTower, tick: int, palette: Vector2i
 ) -> void:
 	var block := siege.fortress.segments[entry.section]
-	var foot := site(siege.fortress, block)
+	var foot := site_at(siege.fortress, entry.site)
 	var state := 0
 	if entry.hp <= 0:
 		state = 2
@@ -62,20 +62,38 @@ static func tower(
 		var width := 61.0 if state != 3 else 67.0
 		var lift := width * texture.get_height() / texture.get_width()
 		CitadelBuildings.paint(canvas, texture, foot, width)
-		pennon(canvas, foot - Vector2(0, lift * 0.94), tick, heraldry, entry.section)
+		pennon(canvas, foot - Vector2(0, lift * 0.94), tick, heraldry, entry.site)
+
+
+## Foot of a tower standing at [param y] (field y) on its platform inside the wall.
+static func site_at(wall: SiegeFortress, y: float) -> Vector2:
+	return BattleSpace.project(Vector2(wall.x, y)) + Vector2(-63, -6)
 
 
 static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
-	return BattleSpace.project(wall.center(block)) + Vector2(-63, -6)
+	return site_at(wall, block.center())
 
 
-static func pick_site(wall: SiegeFortress, point: Vector2) -> int:
-	var block := wall.section_at((point.y + 6) / BattleSpace.DEPTH)
-	return block.index if point.distance_to(site(wall, block)) <= 32.0 else -1
+## The standing or wrecked tower whose platform is under [param point] (canvas), or null.
+static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
+	var best: SiegeTower
+	var distance := 32.0
+	for entry: SiegeTower in siege.towers.values():
+		var gap := point.distance_to(site_at(siege.fortress, entry.site))
+		if gap <= distance:
+			best = entry
+			distance = gap
+	return best
 
 
-static func foundation(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
-	stamp(canvas, 8, site(wall, block), Color("a89c7e"))
+## Field y on the wall line for a click at [param point] on a tower platform (inside the
+## wall), or NAN when the click is elsewhere.
+static func platform_y(wall: SiegeFortress, point: Vector2) -> float:
+	var foot := point + Vector2(63, 6)
+	if absf(foot.x - BattleSpace.project(Vector2(wall.x, 0)).x) > 30.0:
+		return NAN
+	var y := foot.y / BattleSpace.DEPTH
+	return y if y >= wall.bounds.position.y and y <= wall.bounds.end.y else NAN
 
 
 static func pennon(canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase: int) -> void:

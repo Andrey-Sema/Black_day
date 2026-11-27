@@ -133,7 +133,7 @@ func weakest(world: SimWorld, excluded: int) -> int:
 			weight += 105.0 * maxf(0.0, absf(section.index - world.siege.fortress.gate_index) - 1.0)
 		if section.passable():
 			weight *= 0.35
-		var tower: SiegeTower = world.siege.towers.get(section.index)
+		var tower := world.siege.tower_on(section.index)
 		if tower != null and tower.hp > 0:
 			weight += 150.0
 		for squad in world.squads:

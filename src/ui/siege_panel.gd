@@ -4,7 +4,9 @@ extends PanelContainer
 ## siege actions sorted into four pages of the bottom command bar: walls and gate, towers,
 ## traps, and enemy engines. Each page picks its wall section or engine with buttons.
 
-signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName)
+## [param site]: where on the wall a tower goes or which tower to upgrade (field y, -1: the
+## middle of the section).
+signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName, site: int)
 
 const ACTION := SiegeCommand.Action
 const PHASE := SiegeBattle.Phase
@@ -32,6 +34,7 @@ var _trap_row := HFlowContainer.new()
 var _tower_reason := Label.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
+var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
 var _engine_id: int = -1
 var _active_gate: int = -1
 var _sources: SiegeCatalog
@@ -201,8 +204,24 @@ func choose_section(index: int) -> void:
 	_choose_section(index)
 
 
+## Chooses wall section [param index] and the spot [param site] on it (field y).
+func choose_site(index: int, site: int) -> void:
+	_choose_section(index)
+	_site = site
+
+
+func selected_site() -> int:
+	return _site
+
+
+## The tower the chosen spot refers to: the one near the clicked spot, else on the section.
+func chosen_tower(siege: SiegeBattle) -> SiegeTower:
+	return siege.tower_near(_site) if _site >= 0 else siege.tower_on(_section_id)
+
+
 func _choose_section(index: int) -> void:
 	_section_id = index
+	_site = -1
 	_mark_sections()
 
 
@@ -331,7 +350,7 @@ func _campaign_availability(
 	_reasons.erase(ACTION.REPAIR)  # paid with gold in the morning: no sappers needed
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	for action in SiegeCommand.SQUAD_ACTIONS:
-		if action != ACTION.REPAIR:
+		if action not in [ACTION.REPAIR, ACTION.MOUNT]:  # "send up" posts squads on the wall
 			_block(action, true, UiHints.NOT_NOW)
 	_block(ACTION.OPEN_GATE, true, UiHints.NOT_NOW)
 	_block(ACTION.LOWER_GRATE, true, UiHints.NOT_NOW)
@@ -349,7 +368,7 @@ func _campaign_availability(
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:
 	var section := siege.fortress.segments[_section_id]
 	var device := siege.get_machine(_engine_id)
-	var tower: SiegeTower = siege.towers.get(section.index)
+	var tower := chosen_tower(siege)
 	var trap: SiegeTrap = siege.traps.get(section.index)
 	var has_sapper := squads.any(func(squad: SimSquad) -> bool: return squad.def.has_tag(&"sapper"))
 	var infantry := squads.any(
@@ -375,9 +394,10 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	_block(ACTION.PUSH, not infantry, UiHints.NEEDS_INFANTRY)
 	_block(ACTION.ATTACK_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
 	_block(ACTION.IGNITE_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
-	_block(ACTION.BUILD_TOWER, tower != null and tower.hp > 0, UiHints.HAS_TOWER)
+	var blocker := siege.tower_blocker(_site if _site >= 0 else SiegeBattle.default_site(section))
+	_block(ACTION.BUILD_TOWER, not blocker.is_empty(), UiHints.SECTION_DOWN)
+	_block(ACTION.BUILD_TOWER, blocker == SiegeBattle.TOO_CLOSE, UiHints.HAS_TOWER)
 	_block(ACTION.BUILD_TOWER, section.captured, UiHints.SECTION_TAKEN)
-	_block(ACTION.BUILD_TOWER, section.hp == 0, UiHints.SECTION_DOWN)
 	_block(
 		ACTION.UPGRADE_POWER,
 		not _can_upgrade(tower, section, SiegeTower.Branch.POWER),
@@ -412,7 +432,7 @@ func _can_upgrade(tower: SiegeTower, section: SiegeSegment, branch: SiegeTower.B
 
 func _describe(siege: SiegeBattle) -> void:
 	var section := siege.fortress.segments[_section_id]
-	var tower: SiegeTower = siege.towers.get(section.index)
+	var tower := chosen_tower(siege)
 	var trap: SiegeTrap = siege.traps.get(section.index)
 	var wall_status: String = SiegeSegment.State.keys()[section.state()]
 	var text := (
@@ -496,4 +516,5 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 		operation = ACTION.CLOSE_GATE
 	elif operation == ACTION.LOWER_GRATE and _buttons[operation].text == "Raise grate":
 		operation = ACTION.RAISE_GRATE
-	order_requested.emit(operation, target, profile)
+	var towers := [ACTION.BUILD_TOWER, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]
+	order_requested.emit(operation, target, profile, _site if operation in towers else -1)

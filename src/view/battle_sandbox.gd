@@ -169,6 +169,8 @@ func _open_scenario() -> void:
 	_resume = null
 	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
+	if scenario == 0:
+		selection.select_ids(_campaign.take_focus(world))
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	var defending := world.siege != null and not world.attacker_controlled
 	_hud.update_tabs(defending, scenario == 0)
@@ -372,19 +374,21 @@ func _request_action(action: StringName) -> void:
 	_pending_input.append(BattleInput.new(event))
 
 
-func _request_siege(operation: SiegeCommand.Action, target: int, profile: StringName) -> void:
+func _request_siege(
+	operation: SiegeCommand.Action, target: int, profile: StringName, site: int
+) -> void:
 	if operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR:
 		_hud.sounds.build()
-	_pending_siege.append(SiegeCommand.create(0, operation, target, selection.ids(), profile))
+	var command := SiegeCommand.create(0, operation, target, selection.ids(), profile)
+	command.spot = site
+	_pending_siege.append(command)
 
 
 func _process_siege_requests() -> void:
 	for command in _pending_siege:
 		command.tick = world.tick + 1
 		if scenario == 0 and _campaign.state.can_manage():
-			_campaign.notice = CampaignFort.change(
-				_campaign.state, db, command.operation, command.target, command.profile
-			)
+			_campaign.fortify(world, command)
 		else:
 			_submit(command)
 	var update_fort := (
@@ -538,6 +542,11 @@ func _finish_lost_drag() -> void:
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if scenario == 0 and _campaign.state.can_manage():
+		if pressed:  # preparations: the right click posts the selected squads
+			var point := BATTLE_PROJECTION.affine_inverse() * projected
+			_campaign.post(world, selection.ids(), point)
+		return
 	if pressed:
 		_gesture.press(BATTLE_PROJECTION.affine_inverse() * projected, viewport_point)
 		return

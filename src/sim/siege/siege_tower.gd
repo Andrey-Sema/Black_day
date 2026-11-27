@@ -1,10 +1,13 @@
 class_name SiegeTower
 extends RefCounted
-## One emplacement in a wall slot, with three levels and a permanent upgrade branch.
+## One emplacement on the wall, with three levels and a permanent upgrade branch. It stands at
+## [member site] (field y, px) anywhere along the wall; [member section] is the wall section
+## under it (a breach there destroys it, a capture silences it).
 
 enum Branch { NONE, POWER, RANGE }
 
 var section: int
+var site: int
 var profile: SiegeProfile
 var level: int = 1
 var branch: Branch = Branch.NONE
@@ -13,10 +16,16 @@ var heat_until: int = 0
 var ready_at: int = 0
 
 
-func _init(index: int, definition: SiegeProfile) -> void:
+func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
 	section = index
+	site = p_site
 	profile = definition
 	hp = profile.hp
+
+
+## Where the tower stands and shoots from, on the wall line.
+func point(wall: SiegeFortress) -> Vector2:
+	return Vector2(wall.x, float(site))
 
 
 func max_hp(catalog: SiegeCatalog) -> int:

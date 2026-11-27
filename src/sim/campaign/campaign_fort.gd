@@ -13,16 +13,21 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var walls: Array[int] = []
 	var towers := {}
 	var traps := {}
+	var standing: Array[SiegeTower] = []
+	for tower: SiegeTower in siege.towers.values():
+		if tower.hp > 0:
+			standing.append(tower)
+	standing.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
+	for tower in standing:
+		towers[str(tower.site)] = {
+			"kind": String(tower.profile.id),
+			"level": tower.level,
+			"branch": int(tower.branch),
+			"hp": tower.hp,
+			"site": tower.site,
+		}
 	for section in siege.fortress.segments:
 		walls.append(section.hp)
-		var tower: SiegeTower = siege.towers.get(section.index)
-		if tower != null and tower.hp > 0:
-			towers[str(section.index)] = {
-				"kind": String(tower.profile.id),
-				"level": tower.level,
-				"branch": int(tower.branch),
-				"hp": tower.hp
-			}
 		var trap: SiegeTrap = siege.traps.get(section.index)
 		if trap != null and not trap.spent:
 			traps[str(section.index)] = String(trap.profile.id)
@@ -37,18 +42,27 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]
 	for section in siege.fortress.segments:
-		var key := str(section.index)
 		section.hp = DataConvert.to_int(walls[section.index])
-		if towers.has(key):
-			var row: Dictionary = towers[key]
-			_restore_tower(siege, section.index, row)
+	# Build in wall order: JSON sorts keys as text ("1088" before "576").
+	var sites: Dictionary[int, String] = {}
+	for key: String in towers:
+		var site := site_of(siege.fortress, key, towers[key] as Dictionary)
+		if site >= 0:
+			sites[site] = key
+	var order := sites.keys()
+	order.sort()
+	for site: int in order:
+		_restore_tower(siege, site, towers[sites[site]] as Dictionary)
+	for section in siege.fortress.segments:
+		var key := str(section.index)
 		if traps.has(key):
 			siege.build_trap(section.index, StringName(str(traps[key])))
 
 
-static func _restore_tower(siege: SiegeBattle, section: int, row: Dictionary) -> void:
-	siege.build_tower(section, StringName(str(row["kind"])))
-	var tower: SiegeTower = siege.towers.get(section)
+static func _restore_tower(siege: SiegeBattle, site: int, row: Dictionary) -> void:
+	var section := siege.fortress.section_at(site).index
+	siege.build_tower(section, StringName(str(row["kind"])), site)
+	var tower: SiegeTower = siege.towers.get(site)
 	if tower == null:
 		return
 	tower.level = DataConvert.to_int(row["level"], 1)
@@ -56,8 +70,35 @@ static func _restore_tower(siege: SiegeBattle, section: int, row: Dictionary) ->
 	tower.hp = clampi(DataConvert.to_int(row["hp"]), 1, tower.max_hp(siege.catalog))
 
 
+## Site of tower [param row] saved under [param key]: its "site", or (saves from before
+## towers stood anywhere on the wall) the middle of wall section [param key]; -1 when it
+## names no place on [param wall].
+static func site_of(wall: SiegeFortress, key: String, row: Dictionary) -> int:
+	if row.has("site"):
+		var raw: Variant = row["site"]
+		if not (raw is int or raw is float) or str(DataConvert.to_int(raw)) != key:
+			return -1
+		var site := DataConvert.to_int(raw)
+		var field := wall.bounds
+		var inside := site >= field.position.y and site <= field.end.y
+		return site if inside else -1
+	if not key.is_valid_int() or key != str(key.to_int()):
+		return -1
+	var index := key.to_int()
+	if index < 0 or index >= wall.segments.size():
+		return -1
+	return SiegeBattle.default_site(wall.segments[index])
+
+
+## Pays for fortification [param action] on wall [param section]; a tower is built at
+## [param site] (field y along the wall, -1: the middle of the section). Returns a notice.
 static func change(
-	state: CampaignState, db: GameDB, action: SiegeCommand.Action, section: int, profile: StringName
+	state: CampaignState,
+	db: GameDB,
+	action: SiegeCommand.Action,
+	section: int,
+	profile: StringName,
+	site: int = -1
 ) -> String:
 	if not state.can_manage():
 		return "Fortification work is available in the morning and at night."
@@ -66,7 +107,10 @@ static func change(
 	if section < 0 or section >= siege.fortress.segments.size():
 		return "Choose a wall section."
 	var wall := siege.fortress.segments[section]
-	var tower: SiegeTower = siege.towers.get(section)
+	if site >= 0 and siege.fortress.section_at(site).index != section:
+		return "Choose a wall section."
+	var spot := site if site >= 0 else SiegeBattle.default_site(wall)
+	var tower := siege.tower_near(site) if site >= 0 else siege.tower_on(section)
 	var trap: SiegeTrap = siege.traps.get(section)
 	var economy := db.rules.economy
 	var cost := cost_of(economy, action)
@@ -79,10 +123,7 @@ static func change(
 			return "Challenge: no new towers or upgrades."
 	match action:
 		SiegeCommand.Action.REPAIR:
-			if (
-				wall.hp == wall.max_hp
-				and (tower == null or tower.hp == tower.max_hp(siege.catalog))
-			):
+			if not siege.needs_repair(wall):
 				return "This section is already repaired."
 			var amount := economy.repair_amount
 			if state.keep_rules != null:
@@ -90,9 +131,14 @@ static func change(
 			wall.repair(amount)
 			siege.repair_tower(wall, amount, 0)
 		SiegeCommand.Action.BUILD_TOWER:
-			if wall.hp == 0 or tower != null or not siege.catalog.towers.has(profile):
-				return "A tower needs a free slot on a standing section."
-			siege.build_tower(section, profile)
+			if not siege.catalog.towers.has(profile):
+				return "Choose a tower."
+			var blocker := siege.tower_blocker(spot)
+			if blocker == SiegeBattle.TOO_CLOSE:
+				return "Towers need room: this spot is too close to another tower."
+			if not blocker.is_empty():
+				return "A tower needs a standing section of the wall."
+			siege.build_tower(section, profile, spot)
 		SiegeCommand.Action.BUILD_TRAP:
 			if trap != null or not siege.catalog.traps.has(profile):
 				return "A trap needs a free slot."
