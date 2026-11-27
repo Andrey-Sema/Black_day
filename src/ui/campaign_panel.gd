@@ -47,6 +47,7 @@ var _advance: Button
 var _load: Button
 var _retry: Button
 var _repeat: Button
+var _prepare: Button
 
 
 func _ready() -> void:
@@ -66,6 +67,12 @@ func _ready() -> void:
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
+	_prepare = _button(actions, "Prepare as yesterday", "prepare")
+	_prepare.tooltip_text = (
+		"Repair the walls, rebuild the last battle's towers and traps, then hire"
+		+ " yesterday's squads, as gold allows."
+	)
+	_manage_buttons.append(_prepare)
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
@@ -344,7 +351,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
-	_notice.text = UiText.t(notice if not notice.is_empty() else state.summary)
+	var lines: PackedStringArray = []
+	for line in (notice if not notice.is_empty() else state.summary).split("\n"):
+		lines.append(UiText.t(line))
+	_notice.text = "\n".join(lines)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
 	var tint: Color = RATING_COLORS[state.last_rating] if rated else Color.WHITE
 	_notice.add_theme_color_override("font_color", tint)

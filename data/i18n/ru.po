@@ -2990,3 +2990,9 @@ msgstr "Боится: %s"
 
 msgid "no one in particular"
 msgstr "никого особо"
+
+msgid "Prepare as yesterday"
+msgstr "Подготовка как вчера"
+
+msgid "Repair the walls, rebuild the last battle's towers and traps, then hire yesterday's squads, as gold allows."
+msgstr "Починить стены, вернуть башни и ловушки прошлого боя, затем нанять вчерашние отряды — насколько хватит золота."
