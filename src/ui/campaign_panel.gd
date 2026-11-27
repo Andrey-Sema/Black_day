@@ -174,8 +174,10 @@ func _build_keep() -> void:
 	towers.tooltip_text = "Open the towers page: click a spot on the wall, then a tower."
 	towers.pressed.connect(func() -> void: page_requested.emit(&"towers"))
 	_building_row.add_child(towers)
-	_manage_buttons.append_array([powder, mana, repair])
-	_fixed_tiles = [powder, mana, repair, towers]
+	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
+	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
+	_manage_buttons.append_array([powder, mana, repair, fortify])
+	_fixed_tiles = [powder, mana, repair, towers, fortify]
 	for tile: Button in _fixed_tiles:
 		tile.mouse_entered.connect(_describe_tile.bind(tile))
 	var banner := _row(split)
@@ -282,6 +284,7 @@ func _bind_buildings(state: CampaignState) -> void:
 		_fixed_tiles[index].text = tr(title) + "\n" + tr("%d g") % state.stock_price(resource)
 		_fixed_tiles[index].set_meta("price", state.stock_price(resource))
 	_fixed_tiles[2].text = tr("Repair walls") + "\n" + tr("all sections")
+	_fixed_tiles[4].text = tr("Fortify as before") + "\n" + tr("last battle")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():
@@ -313,7 +316,7 @@ func _describe_tile(tile: Button) -> void:
 	elif _state != null and fixed == 2:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
-	elif fixed == 3:
+	elif fixed in [3, 4]:
 		kind = &"build"
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")

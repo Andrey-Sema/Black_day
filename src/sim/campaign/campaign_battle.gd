@@ -196,6 +196,7 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		if state.phase != CampaignState.Phase.MORNING or state.fit_count() == 0:
 			return false
 		state.phase = CampaignState.Phase.ASSAULT
+		state.fort_plan = CampaignFort.plan_of(state.fort)
 	return true
 
 

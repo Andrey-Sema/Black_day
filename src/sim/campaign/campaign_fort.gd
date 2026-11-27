@@ -177,6 +177,78 @@ static func repair_all(state: CampaignState, db: GameDB) -> String:
 	return "Repairs done for %d gold." % spent if spent > 0 else "Nothing needs repair."
 
 
+## The towers and traps of [param fort] as a plan for rebuild().
+static func plan_of(fort: Dictionary) -> Dictionary:
+	return {
+		"towers": (fort.get("towers", {}) as Dictionary).duplicate(true),
+		"traps": (fort.get("traps", {}) as Dictionary).duplicate(true),
+	}
+
+
+## Buys again the towers, upgrades and traps of the campaign's fort_plan that the keep lacks,
+## in wall order, until gold runs out. A spot taken by another tower is left as it is.
+## Returns a notice.
+static func rebuild(state: CampaignState, db: GameDB) -> String:
+	var towers: Dictionary = state.fort_plan.get("towers", {})
+	var traps: Dictionary = state.fort_plan.get("traps", {})
+	if towers.is_empty() and traps.is_empty():
+		return "There is nothing to fortify as before."
+	if not state.can_manage():
+		return "Fortification work is available in the morning and at night."
+	var before := state.gold
+	var keys := towers.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
+	var broke := false
+	for key: String in keys:
+		if not _rebuild_tower(state, db, towers[key] as Dictionary):
+			broke = true
+			break
+	keys = traps.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return a.to_int() < b.to_int())
+	for key: String in keys:
+		if broke or state.gold < db.rules.economy.trap_cost:
+			broke = true
+			break
+		var kind := StringName(str(traps[key]))
+		change(state, db, SiegeCommand.Action.BUILD_TRAP, key.to_int(), kind)
+	var spent := before - state.gold
+	if spent == 0:
+		return "Not enough gold." if broke else "The keep already stands as before."
+	return "Fortified as before for %d gold." % spent
+
+
+## Builds and upgrades the planned tower [param row]. False when gold ran out.
+static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) -> bool:
+	var economy := db.rules.economy
+	var site := DataConvert.to_int(row.get("site"), -1)
+	var wall := SiegeFortress.new(db.siege, field_for(db, state.fort))
+	if site < 0:
+		return true
+	var section := wall.section_at(site).index
+	var kind := StringName(str(row.get("kind")))
+	var built: Dictionary = (state.fort["towers"] as Dictionary).get(str(site), {})
+	if built.is_empty():
+		if state.gold < economy.tower_cost:
+			return false
+		var action := SiegeCommand.Action.BUILD_TOWER
+		if not change(state, db, action, section, kind, site).is_empty():
+			return true  # the spot is taken or the wall is down: skip this tower
+		built = (state.fort["towers"] as Dictionary).get(str(site), {})
+	if built.is_empty() or StringName(str(built.get("kind"))) != kind:
+		return true
+	var upgrade := SiegeCommand.Action.UPGRADE_RANGE
+	if DataConvert.to_int(row.get("branch")) == SiegeTower.Branch.POWER:
+		upgrade = SiegeCommand.Action.UPGRADE_POWER
+	var level := DataConvert.to_int(built.get("level"), 1)
+	while level < DataConvert.to_int(row.get("level"), 1):
+		if state.gold < economy.upgrade_cost:
+			return false
+		if not change(state, db, upgrade, section, &"", site).is_empty():
+			return true
+		level += 1
+	return true
+
+
 ## Gold price of fortification work between battles (0: not available outside a battle).
 static func cost_of(economy: RulesCatalog.Economy, action: SiegeCommand.Action) -> int:
 	match action:

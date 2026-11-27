@@ -43,8 +43,9 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _restore(action)
 		"hire", "post", "repeat_hires":
 			return _deploy(action, argument)
-		"repair_all":
-			notice = CampaignFort.repair_all(state, db)
+		"repair_all", "fortify":
+			var all := action == "repair_all"
+			notice = CampaignFort.repair_all(state, db) if all else CampaignFort.rebuild(state, db)
 			return state.can_manage()
 		"dismiss":
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."

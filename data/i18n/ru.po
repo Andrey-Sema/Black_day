@@ -2882,3 +2882,24 @@ msgstr "нежить"
 
 msgid "%s · %d fit, %d wounded"
 msgstr "%s · %d в строю, %d ранено"
+
+msgid "Fortify as before"
+msgstr "Укрепить как прежде"
+
+msgid "last battle"
+msgstr "как в прошлом бою"
+
+msgid "Build again the towers, upgrades and traps of the last battle."
+msgstr "Заново построить башни, улучшения и ловушки прошлого боя."
+
+msgid "There is nothing to fortify as before."
+msgstr "Прежних укреплений нет."
+
+msgid "The keep already stands as before."
+msgstr "Крепость уже укреплена как прежде."
+
+msgid "Not enough gold."
+msgstr "Не хватает золота."
+
+msgid "Fortified as before for %d gold."
+msgstr "Укреплено как прежде за %d золота."

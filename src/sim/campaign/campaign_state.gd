@@ -57,6 +57,10 @@ var keep_rules: KeepRules
 var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
+## Towers and traps the keep had when its last battle began ({"towers", "traps"} in the
+## format of [member fort]); CampaignFort.rebuild() buys them again ("Fortify as before").
+## A story scene inherits the plan of the previous scene.
+var fort_plan: Dictionary = {}
 var summary: String = ""
 ## CampaignBattle.Rating of the last battle won, -1 before one (shown with the summary).
 var last_rating: int = -1

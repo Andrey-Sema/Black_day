@@ -141,6 +141,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		battle.hires_today if not battle.hires_today.is_empty() else battle.hires_yesterday
 	)
 	state.hires_yesterday = last_hires.duplicate()
+	state.fort_plan = battle.fort_plan.duplicate(true)
 	for building: String in battle.buildings:
 		if building != "warehouse":
 			state.buildings[building] = battle.buildings[building]
