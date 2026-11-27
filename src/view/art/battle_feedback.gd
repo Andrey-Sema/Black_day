@@ -38,6 +38,8 @@ var _alarm_machine: int = -1
 var _world: SimWorld
 var _selection: Selection
 var _alpha: float
+## The visible part of the battlefield: markers of soldiers outside it are not drawn.
+var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
 
@@ -150,6 +152,7 @@ func update(
 	_world = world
 	_selection = selection
 	_alpha = ticker.drawn_alpha
+	_shown = camera.visible_area()
 	var music := pick_music(world)
 	if _audible and _music.stream != music:
 		_music.stream = music
@@ -271,7 +274,7 @@ func _draw() -> void:
 				unit.id
 			)
 	BattlePainter.markers(
-		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}
+		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}, _shown
 	)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:

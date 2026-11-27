@@ -2,22 +2,37 @@ class_name BattlePainter
 extends RefCounted
 ## Shared soldier, body and projectile rendering for both sandbox battlefields.
 
+const RING := Color("f6d481")
+const BAR_BACK := Color(0, 0, 0, 0.7)
+const BAR := Color("99c27a")
+## Markers reach this far around a soldier's foot (the footprint of a rider is the widest).
+const MARKER_REACH: float = 64.0
 
+
+## Selection marks, hero rings and health bars. With a non-empty [param shown] (the visible
+## part of the canvas) soldiers outside it are skipped: most of a big battle is off screen.
 static func markers(
 	canvas: Node2D,
 	world: SimWorld,
 	selection: Selection,
 	alpha: float,
-	drawn: Dictionary[int, Vector2] = {}
+	drawn: Dictionary[int, Vector2] = {},
+	shown: Rect2 = Rect2()
 ) -> void:
+	var cull := shown.has_area()
+	var area := shown.grow(MARKER_REACH)
 	for unit in world.units:
-		var pos: Vector2 = drawn.get(unit.id, BattleSpace.unit_position(unit, alpha))
+		var pos: Vector2
+		if drawn.has(unit.id):
+			pos = drawn[unit.id]
+		else:
+			pos = BattleSpace.unit_position(unit, alpha)
+		if cull and not area.has_point(pos):
+			continue
 		if selection.has(unit.squad_id):
 			if unit.def.has_tag(&"flyer"):
 				canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
-				canvas.draw_arc(
-					Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, Color("f6d481"), 1.8
-				)
+				canvas.draw_arc(Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, RING, 1.8)
 				canvas.draw_set_transform(Vector2.ZERO)
 			else:
 				var squad := world.get_squad(unit.squad_id)
@@ -31,8 +46,8 @@ static func markers(
 			var ratio := float(unit.hp) / float(unit.def.max_hp)
 			var width := unit.def.radius * 1.6
 			var top := pos + Vector2(-width * 0.5, -37.0)
-			canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), Color(0, 0, 0, 0.7))
-			canvas.draw_rect(Rect2(top, Vector2(width * ratio, 3.0)), Color("99c27a"))
+			canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)
+			canvas.draw_rect(Rect2(top, Vector2(width * ratio, 3.0)), BAR)
 
 
 ## Marks a hero, on either side, with a golden ring at the feet so the player can find them in
