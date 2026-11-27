@@ -845,7 +845,6 @@
       "weather": "winter",
       "terrain": "pass",
       "objective": "sortie",
-      "layout": "hill",
       "boss": false,
       "scene": [
         {
@@ -878,7 +877,6 @@
       "weather": "fog",
       "terrain": "ford",
       "objective": "gates",
-      "layout": "double",
       "boss": false,
       "scene": [
         {
@@ -911,6 +909,7 @@
       "weather": "rain",
       "terrain": "plain",
       "objective": "boss",
+      "layout": "hill",
       "boss": true,
       "scene": [
         {
@@ -1009,6 +1008,7 @@
       "weather": "winter",
       "terrain": "pass",
       "objective": "hold",
+      "layout": "double",
       "boss": false,
       "scene": [
         {
@@ -1073,6 +1073,7 @@
       "weather": "night",
       "terrain": "plain",
       "objective": "well",
+      "layout": "hill",
       "boss": false,
       "scene": [
         {
@@ -1332,7 +1333,6 @@
       "weather": "clear",
       "terrain": "pass",
       "objective": "boss",
-      "layout": "hill",
       "boss": true,
       "scene": [
         {

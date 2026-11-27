@@ -93,11 +93,14 @@ static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 			var depth := (rules.hill_slope - 40.0) / steps
 			for k in steps:
 				var x := wall.x + 40.0 + k * depth
-				var shade := Color(0.24, 0.2, 0.12, 0.22 * (1.0 - float(k) / steps))
+				var shade := Color(0.36, 0.27, 0.12, 0.6 * (1.0 - float(k) / steps))
 				_strip(canvas, x, x + depth, top, bottom, shade)
-				var line_top := BattleSpace.project(Vector2(x, top))
-				var line_bottom := BattleSpace.project(Vector2(x, bottom))
-				canvas.draw_line(line_top, line_bottom, Color(0.35, 0.27, 0.15, 0.35), 2.0)
+				var line := Color(0.24, 0.16, 0.06, 0.8 * (1.0 - float(k) / steps) + 0.15)
+				var y := top
+				while y < bottom:  # hachures: short strokes down the slope
+					var p := BattleSpace.project(Vector2(x + depth * 0.15, y))
+					canvas.draw_line(p, p + Vector2(depth * 0.7, 0), line, 3.0)
+					y += 16.0
 		"river":
 			var water := Color(0.15, 0.38, 0.52, 0.72)
 			var near := wall.x + rules.river_near
@@ -122,34 +125,23 @@ static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 				canvas.draw_line(p, p + Vector2(14, 0), Color(0.75, 0.88, 0.95, 0.35), 1.5)
 		"double":
 			var x := wall.x + rules.palisade_x
-			var y := top
-			while y < bottom:
-				if absf(y - gate) > rules.causeway_half:
-					var foot := BattleSpace.project(Vector2(x, y))
-					canvas.draw_rect(
-						Rect2(foot + Vector2(-3, -24), Vector2(6, 24)), Color("6b4a2b")
-					)
-					canvas.draw_colored_polygon(
-						PackedVector2Array(
-							[
-								foot + Vector2(-3, -24),
-								foot + Vector2(3, -24),
-								foot + Vector2(0, -31)
-							]
-						),
-						Color("8a6a45")
-					)
-				y += 14.0
-			var rail_top := BattleSpace.project(Vector2(x, top)) + Vector2(0, -14)
-			var rail_gate := (
-				BattleSpace.project(Vector2(x, gate - rules.causeway_half)) + Vector2(0, -14)
-			)
-			canvas.draw_line(rail_top, rail_gate, Color("4f3720"), 3.0)
-			var rail_back := (
-				BattleSpace.project(Vector2(x, gate + rules.causeway_half)) + Vector2(0, -14)
-			)
-			var rail_bottom := BattleSpace.project(Vector2(x, bottom)) + Vector2(0, -14)
-			canvas.draw_line(rail_back, rail_bottom, Color("4f3720"), 3.0)
+			var near := x - rules.palisade_depth
+			var far := x + rules.palisade_depth
+			var gap := Vector2(gate - rules.causeway_half, gate + rules.causeway_half)
+			for band: Vector2 in [Vector2(top, gap.x), Vector2(gap.y, bottom)]:
+				_strip(canvas, near, far, band.x, band.y, Color(0.30, 0.20, 0.10, 0.85))
+				var y := band.x + 6.0
+				var row := 0
+				while y < band.y - 4.0:  # sharpened stake heads in two staggered rows
+					for column in 3:
+						var stake := (
+							near + (column + 0.5 + 0.5 * (row % 2)) * rules.palisade_depth * 0.6
+						)
+						var head := BattleSpace.project(Vector2(stake, y))
+						canvas.draw_circle(head, 4.0, Color("a7865a"))
+						canvas.draw_circle(head, 2.0, Color("d6b98a"))
+					y += 12.0
+					row += 1
 
 
 ## A band of ground from [param x0] to [param x1] and [param y0] to [param y1] (world px).

@@ -31,12 +31,12 @@ func test_river_fort_has_a_water_gate_and_a_causeway() -> void:
 func test_hill_and_double_wall_slow_the_approach() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var rules := db.rules.front
-	var hill := _story_world(db, "iron_pass")
+	var hill := _story_world(db, "orchard_camp")
 	assert_eq(hill.front.layout, "hill")
 	var wall := hill.siege.fortress
 	var slope := Vector2(wall.x + rules.hill_slope * 0.5, wall.bounds.position.y + 60)
 	assert_near(hill.front.layout_speed(slope), rules.hill_speed)
-	var double := _story_world(db, "twin_mills")
+	var double := _story_world(db, "crown_gate")
 	assert_eq(double.front.layout, "double")
 	wall = double.siege.fortress
 	var palisade := Vector2(wall.x + rules.palisade_x, wall.bounds.position.y + 60)
