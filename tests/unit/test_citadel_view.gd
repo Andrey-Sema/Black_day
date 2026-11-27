@@ -15,11 +15,13 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:
 	var point := Vector2(131, 101)
-	assert_eq(TacticalGrid.footprint(point, false, Vector2.LEFT), Rect2(128, 96, 32, 32))
-	assert_eq(TacticalGrid.footprint(point, true, Vector2.RIGHT), Rect2(128, 96, 64, 32))
-	assert_eq(TacticalGrid.footprint(point, true, Vector2.LEFT), Rect2(96, 96, 64, 32))
-	assert_eq(TacticalGrid.footprint(point, true, Vector2.UP), Rect2(128, 64, 32, 64))
-	assert_eq(TacticalGrid.footprint(point, true, Vector2.DOWN), Rect2(128, 96, 32, 64))
+	assert_eq(TacticalGrid.footprint(point, false, Vector2.LEFT), Rect2(115, 85, 32, 32))
+	assert_eq(TacticalGrid.footprint(point, true, Vector2.RIGHT), Rect2(99, 85, 64, 32))
+	assert_eq(TacticalGrid.footprint(point, true, Vector2.LEFT), Rect2(99, 85, 64, 32))
+	assert_eq(TacticalGrid.footprint(point, true, Vector2.UP), Rect2(115, 69, 32, 64))
+	# The base follows the feet: half a step of walking moves it half a step, no snapping.
+	var moved := TacticalGrid.footprint(point + Vector2(7.5, 0), false, Vector2.LEFT)
+	assert_eq(moved.position.x - 115.0, 7.5)
 
 
 func test_only_living_heroes_of_the_controlled_side_get_the_crown() -> void:

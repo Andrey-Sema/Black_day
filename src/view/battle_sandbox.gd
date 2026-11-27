@@ -32,6 +32,9 @@ var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
 var _screenshot_path: String = ""
+## Dev: --screenshot-view=dx,dy,zoom moves the screenshot camera from the gate view (projected
+## px) and zooms it; --screenshot-clean hides the interface for art checks.
+var _screenshot_view := Vector3.ZERO
 var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
 var _pending_siege: Array[SiegeCommand] = []
@@ -103,9 +106,18 @@ func _ready() -> void:
 			_screenshot_path = arg.trim_prefix("--screenshot=")
 			ticker.time_scale = 3.0
 			scenario = 1
+		elif arg.begins_with("--screenshot-view="):
+			var parts := arg.trim_prefix("--screenshot-view=").split_floats(",")
+			if parts.size() == 3:
+				_screenshot_view = Vector3(parts[0], parts[1], parts[2])
+		elif arg == "--screenshot-clean":
+			_hud.visible = false
 	_story.bind(db)
 	_story.open = _screenshot_path.is_empty()
 	_new_battle()
+	if _screenshot_view.z > 0.0:
+		_camera.zoom = Vector2.ONE * _screenshot_view.z
+		_camera.center_on(_camera.position + Vector2(_screenshot_view.x, _screenshot_view.y))
 	if _story.open:
 		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
 
