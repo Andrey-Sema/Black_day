@@ -1931,8 +1931,8 @@ msgstr "Построить выбранную башню на выбранном
 msgid "Upgrade the section's tower: more damage."
 msgstr "Улучшить башню участка: больше урона."
 
-msgid "Upgrade the section's tower: longer reach."
-msgstr "Улучшить башню участка: больше дальность."
+msgid "Upgrade the section's tower: reach and some damage."
+msgstr "Улучшить башню участка: дальность и немного урона."
 
 msgid "Place the chosen trap in front of the chosen section."
 msgstr "Поставить выбранную ловушку перед выбранным участком."

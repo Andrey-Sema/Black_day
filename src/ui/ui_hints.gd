@@ -33,7 +33,7 @@ const SIEGE: Dictionary[int, String] = {
 	SiegeCommand.Action.REPAIR: "Selected sappers repair the chosen wall section.",
 	SiegeCommand.Action.BUILD_TOWER: "Build the chosen tower on the chosen wall section.",
 	SiegeCommand.Action.UPGRADE_POWER: "Upgrade the section's tower: more damage.",
-	SiegeCommand.Action.UPGRADE_RANGE: "Upgrade the section's tower: longer reach.",
+	SiegeCommand.Action.UPGRADE_RANGE: "Upgrade the section's tower: reach and some damage.",
 	SiegeCommand.Action.BUILD_TRAP: "Place the chosen trap in front of the chosen section.",
 	SiegeCommand.Action.IGNITE_TRAP: "Selected squad sets the tar in front of the section on fire.",
 	SiegeCommand.Action.ATTACK_ENGINE: "Selected squads attack the chosen enemy engine.",

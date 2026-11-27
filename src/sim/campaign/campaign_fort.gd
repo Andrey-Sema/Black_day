@@ -220,11 +220,8 @@ static func rebuild(state: CampaignState, db: GameDB) -> String:
 ## Builds and upgrades the planned tower [param row]. False when gold ran out.
 static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) -> bool:
 	var economy := db.rules.economy
-	var site := DataConvert.to_int(row.get("site"), -1)
-	var wall := SiegeFortress.new(db.siege, field_for(db, state.fort))
-	if site < 0:
-		return true
-	var section := wall.section_at(site).index
+	var site := DataConvert.to_int(row.get("site"))  # plans come from snapshots: sites are set
+	var section := SiegeFortress.new(db.siege, field_for(db, state.fort)).section_at(site).index
 	var kind := StringName(str(row.get("kind")))
 	var built: Dictionary = (state.fort["towers"] as Dictionary).get(str(site), {})
 	if built.is_empty():
