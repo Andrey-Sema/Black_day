@@ -115,8 +115,11 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		if _support(world, siege, mode, point, reach, damage):
 			tower.ready_at = world.tick + tower.profile.period
 		return
-	var machine := _near_engine(siege, point, reach, world.tick)
-	var unit := _near_enemy(world, point, reach)
+	var choice := TowerTargeting.pick(
+		world, siege, point, reach, mode, tower.profile.splash, siege.scratch
+	)
+	var machine := choice.machine
+	var unit := choice.unit
 	if machine == null and unit == null:
 		return
 	if (
@@ -200,18 +203,6 @@ static func _near_engine(
 		if distance <= cap * cap and distance < best_distance:
 			best = engine
 			best_distance = distance
-	return best
-
-
-static func _near_enemy(world: SimWorld, point: Vector2, reach: float) -> SimUnit:
-	var best: SimUnit
-	var best_distance := reach * reach
-	for unit in world.units:
-		if unit.team != 0 and unit.is_alive():
-			var distance := unit.pos.distance_squared_to(point)
-			if distance < best_distance:
-				best = unit
-				best_distance = distance
 	return best
 
 

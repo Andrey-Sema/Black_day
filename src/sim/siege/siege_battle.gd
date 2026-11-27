@@ -33,6 +33,7 @@ var warning_log: PackedStringArray = []
 var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
+var scratch: Array[SimUnit] = []  ## reusable buffer for grid searches (TowerTargeting)
 var _next_engine_id: int = 1
 var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true

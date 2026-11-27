@@ -181,7 +181,7 @@
     "guild_mana_daily": 45,
     "ransom_per_prisoner": 12,
     "building_cost": {
-      "market": 220,
+      "market": 175,
       "smithy": 245,
       "warehouse": 185,
       "guild": 260,
