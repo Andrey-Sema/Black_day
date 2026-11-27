@@ -135,9 +135,9 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 			_selected = options[0]
 			_act = DataConvert.to_int(catalog.nodes[_selected]["act"])
 			_scene_index = 0
-	_notice.text = tr(message)
+	_notice.text = UiText.t(message)
 	if profile.completed.has(catalog.finale):
-		_notice.text = tr("Campaign completed. ") + tr(message)
+		_notice.text = tr("Campaign completed. ") + UiText.t(message)
 	_board()
 	_show_scene()
 	_options()

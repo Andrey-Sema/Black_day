@@ -68,6 +68,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 				settings[key] = mission.get(key, false)
 			if mission.has("boss_id"):
 				settings["boss_id"] = mission["boss_id"]
+			if mission.has("layout"):
+				settings["layout"] = mission["layout"]
 	return replay
 
 

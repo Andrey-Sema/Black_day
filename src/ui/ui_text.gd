@@ -1,9 +1,113 @@
 class_name UiText
 extends RefCounted
 
+## Templates with placeholders of the current locale, longest first: [RegEx, template].
+static var _templates: Array[Array] = []
+static var _templates_locale: String = ""
+## Formatted texts already translated (the panels ask every frame).
+static var _formatted: Dictionary[String, String] = {}
 
+
+## Translates [param key]. A text the simulation already formatted ("Hired 2 squads, as
+## yesterday.") has no entry of its own: it is matched against the templates ("Hired %d
+## squads, as yesterday.") and the translated template is filled with the same values.
 static func t(key: String) -> String:
-	return str(TranslationServer.translate(StringName(key)))
+	var direct := str(TranslationServer.translate(StringName(key)))
+	if direct != key or key.is_empty() or TranslationServer.get_locale().begins_with("en"):
+		return direct
+	_load_templates()
+	if _formatted.has(key):
+		return _formatted[key]
+	_formatted[key] = key  # a value that matches its own template stays as it is
+	var result := key
+	for entry in _templates:
+		var found := (entry[0] as RegEx).search(key)
+		if found != null:
+			result = _fill(str(entry[1]), found)
+			break
+	_formatted[key] = result
+	return result
+
+
+static func _fill(template: String, found: RegExMatch) -> String:
+	var values: Array = []
+	var kinds := _placeholders(template)
+	for i in kinds.size():
+		var value := found.get_string(i + 1)
+		if kinds[i] in ["d", "i"]:
+			values.append(value.to_int())
+		elif kinds[i] == "f":
+			values.append(value.to_float())
+		else:
+			values.append(t(value))
+	var translated := str(TranslationServer.translate(StringName(template)))
+	var own := _placeholders(translated)
+	if own.size() != values.size() or translated.count("%") != own.size() or own != kinds:
+		return template % values
+	return translated % values
+
+
+## The conversion letters of [param template]'s placeholders, in order ("%d of %s" -> d, s).
+static func _placeholders(template: String) -> PackedStringArray:
+	var kinds := PackedStringArray()
+	var pattern := RegEx.create_from_string("%[-+ 0#]*[0-9]*(?:\\.[0-9]+)?([dsfi%])")
+	for found in pattern.search_all(template):
+		if found.get_string(1) != "%":
+			kinds.append(found.get_string(1))
+	return kinds
+
+
+static func _load_templates() -> void:
+	var locale := TranslationServer.get_locale()
+	if locale == _templates_locale:
+		return
+	_templates_locale = locale
+	_templates.clear()
+	_formatted.clear()
+	var translation := TranslationServer.get_translation_object(locale)
+	if translation == null:
+		return
+	var keys: Array[String] = []
+	for key in translation.get_message_list():
+		var kinds := _placeholders(key)
+		# Every % must start a placeholder, and there must be words to recognise it by.
+		var words := RegEx.create_from_string("[A-Za-z]{2,}").search(key) != null
+		if not kinds.is_empty() and key.count("%") == kinds.size() and words:
+			keys.append(key)
+	keys.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	for key in keys:
+		var pattern := _pattern(key)
+		if pattern != null:
+			_templates.append([pattern, key])
+
+
+## A regular expression that matches [param template] filled with any values.
+static func _pattern(template: String) -> RegEx:
+	var placeholder := RegEx.create_from_string("%[-+ 0#]*[0-9]*(?:\\.[0-9]+)?([dsfi%])")
+	var source := "^"
+	var at := 0
+	for found in placeholder.search_all(template):
+		source += _escape(template.substr(at, found.get_start() - at))
+		match found.get_string(1):
+			"d", "i":
+				source += "([-+]?\\d+)"
+			"f":
+				source += "([-+]?[\\d.]+)"
+			"s":
+				source += "(.+?)"
+			_:
+				source += "%"
+		at = found.get_end()
+	source += _escape(template.substr(at)) + "$"
+	var result := RegEx.create_from_string(source)
+	return result if result.is_valid() else null
+
+
+static func _escape(text: String) -> String:
+	var escaped := ""
+	for character in text:
+		escaped += ("\\" + character) if "\\.^$|?*+()[]{}".contains(character) else character
+	return escaped
 
 
 static func unit(id: StringName) -> String:
@@ -46,10 +150,15 @@ static func front_label(front: Battlefront) -> String:
 		"sortie": t("Destroy the siege camp"),
 		"gates": t("Keep one of the two gates standing"),
 		"boss": t("Defeat the enemy commander"),
+		"well": t("Keep the enemy away from the well"),
+		"commander": t("Slay the enemy commander: his army flees when he falls"),
 	}
 	var parts: PackedStringArray = [
 		t(str(front.faction["name"])), t(front.weather.capitalize()), str(goal[front.objective])
 	]
+	var fortress := {"hill": "Castle on a hill", "river": "River fort", "double": "Double wall"}
+	if fortress.has(front.layout):
+		parts.append(t(str(fortress[front.layout])))
 	var doctrine := FactionDoctrine.trait_name(front.faction_id)
 	if not doctrine.is_empty():
 		parts.append(t(doctrine))

@@ -24,6 +24,35 @@ static func prepare(db: GameDB, state: CampaignState) -> void:
 	state.stock("powder")
 
 
+## Keep works bought with [param renown] the way the bot spends it: one rank at a time in
+## turn, artillery first, then masonry, then the garrison.
+static func buy_keep(rules: KeepRules, renown: int) -> Dictionary:
+	var ranks := {}
+	var left := renown
+	var bought := true
+	while bought:
+		bought = false
+		for branch: String in ["artillery", "masonry", "garrison"]:
+			var cost := KeepWorks.next_cost(rules, ranks, branch)
+			if cost > 0 and cost <= left:
+				ranks[branch] = KeepWorks.rank(ranks, branch) + 1
+				left -= cost
+				bought = true
+	return ranks
+
+
+## Renown a player has before scene [param id] after winning every scene before it in the
+## story order (one per scene, one more for a boss).
+static func renown_before(db: GameDB, id: String) -> int:
+	var renown := 0
+	for earlier in db.story.order:
+		if earlier == id:
+			break
+		var row: Dictionary = db.story.nodes[earlier]
+		renown += 1 + int(DataConvert.to_bool(row.get("boss")))
+	return renown
+
+
 ## Plays the battle [param state] has begun until it ends or its deadline passes and returns
 ## the finished world; the caller checks the winner and settles the campaign.
 static func fight(db: GameDB, state: CampaignState) -> SimWorld:

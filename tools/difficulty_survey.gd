@@ -5,11 +5,16 @@ extends SceneTree
 ## The garrison plays worse than a person, so its hold rate is a lower bound for players.
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
 ## The standalone three-day campaign (difficulty = commander level): add --standalone=SEEDS.
+## --keep=auto: the bot buys keep works with the renown a player has at each scene
+## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
+## --trials=MASK: play with challenges on (CampaignState.Trial flags, e.g. 4 = bare walls).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
 
 var db: GameDB
+var keep_mode: String = ""
+var trials: int = 0
 
 
 func _initialize() -> void:
@@ -27,6 +32,10 @@ func _initialize() -> void:
 				challenges.append(part.to_int())
 		elif arg.begins_with("--every="):
 			every = maxi(1, arg.trim_prefix("--every=").to_int())
+		elif arg.begins_with("--keep="):
+			keep_mode = arg.trim_prefix("--keep=")
+		elif arg.begins_with("--trials="):
+			trials = arg.trim_prefix("--trials=").to_int() & CampaignState.ALL_TRIALS
 		elif arg.begins_with("--standalone="):
 			standalone = maxi(1, arg.trim_prefix("--standalone=").to_int())
 	if standalone > 0:
@@ -68,6 +77,7 @@ func _standalone(seeds: int) -> void:
 		var held := 0
 		for seed_id in seeds:
 			var state := CampaignState.start(db, 5003 + seed_id * 97, difficulty, 0)
+			state.trials = trials
 			if _play(state):
 				held += 1
 		print("| %s | %d/%d |" % [DIFFICULTY_NAMES[difficulty], held, seeds])
@@ -84,7 +94,20 @@ func _campaign(id: String, challenge: int) -> bool:
 	state.story_id = id
 	state.duration = DataConvert.to_int(row["days"])
 	state.challenge = challenge
+	state.trials = trials
+	state.keep = _keep(id)
 	return _play(state)
+
+
+func _keep(id: String) -> Dictionary:
+	if keep_mode == "auto":
+		return StoryBot.buy_keep(db.rules.keep, StoryBot.renown_before(db, id))
+	var ranks := {}
+	for part in keep_mode.split(",", false):
+		var pair := part.split(":")
+		if pair.size() == 2 and pair[0] in KeepWorks.BRANCHES:
+			ranks[pair[0]] = clampi(pair[1].to_int(), 0, KeepWorks.MAX_RANK)
+	return ranks
 
 
 func _play(state: CampaignState) -> bool:

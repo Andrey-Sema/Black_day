@@ -2470,3 +2470,187 @@ msgstr "Испытание огнём"
 
 msgid "Win a campaign with three challenges at once."
 msgstr "Выиграть кампанию с тремя испытаниями сразу."
+
+msgid "Continue"
+msgstr "Продолжить"
+
+
+msgid "Story campaign"
+msgstr "Сюжетная кампания"
+
+msgid "The world map: routes between battles, profiles and upgrades."
+msgstr "Карта мира: маршруты между битвами, профили и улучшения."
+
+msgid "Commander's battle"
+msgstr "Бой командира"
+
+msgid "One siege with the difficulty and oaths you choose."
+msgstr "Одна осада с выбранной сложностью и клятвами."
+
+msgid "Wave after wave until the keep falls. Beat your record."
+msgstr "Волна за волной, пока не падёт цитадель. Побейте свой рекорд."
+
+msgid "Play the attacker: take the fortress by storm."
+msgstr "Играть за нападающих: взять крепость штурмом."
+
+msgid "Quit"
+msgstr "Выход"
+
+msgid "Close the game. Campaign progress is saved every morning."
+msgstr "Закрыть игру. Кампания сохраняется каждое утро."
+
+msgid "Back to the battle (Esc)."
+msgstr "Вернуться в бой (Esc)."
+
+msgid "Restart battle"
+msgstr "Начать бой заново"
+
+msgid "Start this battle again from the beginning."
+msgstr "Начать этот бой с самого начала."
+
+msgid "Leave the battle for the story campaign map."
+msgstr "Покинуть бой и перейти на карту кампании."
+
+msgid "Main menu"
+msgstr "Главное меню"
+
+msgid "Leave the battle for the title menu."
+msgstr "Покинуть бой и выйти в главное меню."
+
+msgid "Quit game"
+msgstr "Выйти из игры"
+
+msgid "Close the game. This battle's progress is lost."
+msgstr "Закрыть игру. Прогресс этого боя будет потерян."
+
+msgid "Press again to quit"
+msgstr "Нажмите ещё раз для выхода"
+
+msgid "Paused"
+msgstr "Пауза"
+
+msgid "Version %s"
+msgstr "Версия %s"
+
+msgid "The battle stands still while this menu is open."
+msgstr "Пока открыто меню, бой стоит."
+
+msgid "%s · %d soldiers"
+msgstr "%s · бойцов: %d"
+
+msgid "Click: select · double-click: all alike"
+msgstr "Щелчок: выбрать · двойной: всех таких же"
+
+msgid "Enemy: %s"
+msgstr "Враг: %s"
+
+msgid "Right-click: attack"
+msgstr "Правый щелчок: атаковать"
+
+msgid "%s · %d/%d HP"
+msgstr "%s · %d/%d HP"
+
+msgid "Right-click: attack it"
+msgstr "Правый щелчок: атаковать её"
+
+msgid "Select squads, then right-click it"
+msgstr "Выберите отряды и щёлкните по ней правой кнопкой"
+
+msgid "%d/%d HP"
+msgstr "%d/%d HP"
+
+msgid "Click: repair, towers, defenders"
+msgstr "Щелчок: починка, башни, защитники"
+
+msgid "Right-click: send selected up"
+msgstr "Правый щелчок: отправить выбранных на стену"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Pause and open the menu (Esc)."
+msgstr "Пауза и меню (Esc)."
+
+msgid "This squad costs %d gold."
+msgstr "Этот отряд стоит %d золота."
+
+msgid "Hired %d squads, as yesterday."
+msgstr "Нанято отрядов, как вчера: %d."
+
+msgid "Hired %d of %d squads: %s"
+msgstr "Нанято %d из %d отрядов: %s"
+
+msgid "This building costs %d gold."
+msgstr "Это здание стоит %d золота."
+
+msgid "This shipment costs %d gold."
+msgstr "Эта поставка стоит %d золота."
+
+msgid "Income %d gold · upkeep %d gold"
+msgstr "Доход %d золота · содержание %d золота"
+
+msgid "This work costs %d gold."
+msgstr "Эта работа стоит %d золота."
+
+msgid "Keep at least %d powder to detonate a mine."
+msgstr "Для подрыва мины нужно хотя бы %d пороха."
+
+msgid "Repairs done for %d gold."
+msgstr "Починка выполнена за %d золота."
+
+msgid "This item costs %d gold."
+msgstr "Этот предмет стоит %d золота."
+
+msgid "Ransom paid · +%d gold"
+msgstr "Выкуп получен · +%d золота"
+
+msgid "Raid repelled"
+msgstr "Набег отбит"
+
+msgid "Day %d survived"
+msgstr "День %d пережит"
+
+msgid "%s · +%d gold · %d prisoners"
+msgstr "%s · +%d золота · пленных: %d"
+
+msgid "Could not save profile (%s)."
+msgstr "Не удалось сохранить профиль (%s)."
+
+msgid "Checkpoint write failed (%s)."
+msgstr "Не удалось записать сохранение (%s)."
+
+msgid "Keep the enemy away from the well"
+msgstr "Не подпустите врага к колодцу"
+
+msgid "Slay the enemy commander: his army flees when he falls"
+msgstr "Убейте вражеского командира: без него войско бежит"
+
+msgid "The well is poisoned"
+msgstr "Колодец отравлен"
+
+msgid "Save battle"
+msgstr "Сохранить бой"
+
+msgid "Save this battle. \"Continue\" in the main menu returns to it."
+msgstr "Сохранить этот бой. «Продолжить» в главном меню вернёт к нему."
+
+msgid "Return to the battle you saved or were fighting."
+msgstr "Вернуться к сохранённому или текущему бою."
+
+msgid "Battle saved."
+msgstr "Бой сохранён."
+
+msgid "Could not save the battle."
+msgstr "Не удалось сохранить бой."
+
+msgid "The saved battle cannot be loaded on this version."
+msgstr "Сохранённый бой нельзя загрузить в этой версии игры."
+
+msgid "Castle on a hill"
+msgstr "Замок на холме"
+
+msgid "River fort"
+msgstr "Крепость у реки"
+
+msgid "Double wall"
+msgstr "Двойная стена"

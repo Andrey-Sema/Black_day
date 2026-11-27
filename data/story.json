@@ -812,6 +812,7 @@
       "weather": "rain",
       "terrain": "ford",
       "objective": "gates",
+      "layout": "river",
       "boss": false,
       "scene": [
         {
@@ -908,6 +909,7 @@
       "weather": "rain",
       "terrain": "plain",
       "objective": "boss",
+      "layout": "hill",
       "boss": true,
       "scene": [
         {
@@ -973,6 +975,7 @@
       "weather": "wind",
       "terrain": "port",
       "objective": "sortie",
+      "layout": "river",
       "boss": false,
       "scene": [
         {
@@ -1005,6 +1008,7 @@
       "weather": "winter",
       "terrain": "pass",
       "objective": "hold",
+      "layout": "double",
       "boss": false,
       "scene": [
         {
@@ -1068,7 +1072,8 @@
       "faction": "undead",
       "weather": "night",
       "terrain": "plain",
-      "objective": "hold",
+      "objective": "well",
+      "layout": "hill",
       "boss": false,
       "scene": [
         {
@@ -1100,7 +1105,7 @@
       "faction": "empire",
       "weather": "rain",
       "terrain": "ford",
-      "objective": "boss",
+      "objective": "commander",
       "boss": true,
       "scene": [
         {
@@ -1198,6 +1203,7 @@
       "weather": "winter",
       "terrain": "pass",
       "objective": "boss",
+      "layout": "double",
       "boss": true,
       "scene": [
         {
@@ -1263,6 +1269,7 @@
       "weather": "wind",
       "terrain": "port",
       "objective": "gates",
+      "layout": "river",
       "boss": false,
       "scene": [
         {
@@ -1295,6 +1302,7 @@
       "weather": "night",
       "terrain": "plain",
       "objective": "hold",
+      "layout": "double",
       "boss": false,
       "scene": [
         {

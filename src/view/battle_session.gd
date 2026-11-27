@@ -1,0 +1,101 @@
+class_name BattleSession
+extends Node2D
+## What the battlefield scene shares with its menus: the battle in progress (world, replay,
+## scenario), the campaign and story flows, and the title/pause menu actions that open, save
+## and restore battles. The scene (battle_sandbox.gd) adds input, drawing and the HUD loop.
+
+var db: GameDB
+var scenario: int = 0
+var world: SimWorld
+var runner: SimRunner
+var replay: Replay
+var _hud := BattleHud.new()
+var _campaign := CampaignFlow.new()
+var _story := StoryFlow.new()
+var _resume: BattleSave
+
+
+## Builds the battle of [member scenario] (the scene implements it).
+func _open_scenario() -> void:
+	pass
+
+
+func _new_battle() -> void:
+	pass
+
+
+func _request_action(_action: StringName) -> void:
+	pass
+
+
+## A title or pause menu choice (the HUD handles the rest itself).
+func _menu_action(action: StringName) -> void:
+	match action:
+		&"continue":
+			if _story.open and BattleSave.exists():
+				_load_battle()
+			elif _story.open and not _story.unfinished().is_empty():
+				_story.request("deploy", _story.unfinished())
+		&"save", &"main", &"quit":
+			_save_battle()
+		&"commander":
+			_story.open = false
+			scenario = 1
+			_new_battle()
+		&"restart":
+			_request_action(&"restart_battle")
+
+
+func _battle_active() -> bool:
+	return not _hud.menu.visible and _in_battle()
+
+
+## A battle is open (paused or not): not the map, not a campaign morning or night.
+func _in_battle() -> bool:
+	return (
+		not _story.open
+		and (
+			scenario != 0
+			or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		)
+	)
+
+
+func _can_continue() -> bool:
+	return BattleSave.exists() or not _story.unfinished().is_empty()
+
+
+## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
+func _save_battle() -> void:
+	if not _in_battle() or world.get_winner() != SimWorld.NO_WINNER:
+		return
+	runner.collect()
+	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
+	var error := BattleSave.write(world, replay, scenario, state, _campaign.retry)
+	_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
+
+
+## Opens the saved battle; the save is used up (saving again writes a new one).
+func _load_battle() -> void:
+	_resume = BattleSave.read()
+	BattleSave.remove()
+	var state := (
+		CampaignCodec.decode(_resume.campaign, db, true)
+		if _resume != null and _resume.scenario == 0
+		else null
+	)
+	if _resume == null or (_resume.scenario == 0 and state == null):
+		_resume = null
+		_story.notice = "The saved battle cannot be loaded on this version."
+		_story.dirty = true
+		return
+	if state != null:
+		_story.adopt(_campaign, state, _resume.retry)
+	scenario = _resume.scenario
+	_story.open = false
+	_open_scenario()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and runner != null:
+		_save_battle()

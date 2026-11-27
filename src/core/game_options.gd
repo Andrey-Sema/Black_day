@@ -8,7 +8,9 @@ const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## nothing, so the default follows the monitor.
 const FRAME_LIMITS: Array[int] = [0, 60, 120, 144, 240, -1]
 
-var language: String = "en"
+## Until the player picks one, the language of the system (Russian, Ukrainian, Belarusian
+## or Kazakh systems get Russian, the rest English).
+var language: String = system_language(OS.get_locale())
 var captions: bool = true
 var color_safe: bool = false
 var interface_scale: int = 1
@@ -32,8 +34,15 @@ static func load_local(path: String = PATH) -> GameOptions:
 	return result
 
 
+## The game language for the system locale [param locale] ("ru_RU", "uk", "en_US"...).
+static func system_language(locale: String) -> String:
+	var code := locale.to_lower().get_slice("_", 0).get_slice("-", 0)
+	return "ru" if code in ["ru", "uk", "be", "kk"] else "en"
+
+
 func apply(data: Dictionary) -> void:
-	language = "ru" if str(data.get("language", "")) == "ru" else "en"
+	var chosen := str(data.get("language", ""))
+	language = chosen if chosen in ["ru", "en"] else system_language(OS.get_locale())
 	captions = DataConvert.to_bool(data.get("captions"), true)
 	color_safe = DataConvert.to_bool(data.get("color_safe"))
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
