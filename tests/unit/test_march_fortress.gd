@@ -69,34 +69,49 @@ func test_tower_variant_follows_weapon_and_ruin_without_moving_the_site() -> voi
 	assert_eq(TowerArt.variant(cannon), TowerArt.Kind.RUIN)
 
 
-func test_gate_layers_show_open_leaves_and_lowered_grate_independently() -> void:
+func test_gate_frames_select_both_barriers_and_the_damage_state() -> void:
 	var gate := SiegeSegment.new(6, Vector2(768, 896), 650, true)
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4, 12]))
+	assert_eq(MarchFortress.gate_cell(gate), 1)
 	gate.leaves_open = true
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4]))
+	assert_eq(MarchFortress.gate_cell(gate), 0)
 	gate.grate_raised = false
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([4, 13]))
+	assert_eq(MarchFortress.gate_cell(gate), 2)
 	gate.leaves_open = false
+	assert_eq(MarchFortress.gate_cell(gate), 3)
 	gate.hp = 300
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([5, 12, 13]))
+	assert_eq(MarchFortress.gate_cell(gate), 7)
 	gate.hp = 200
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([6, 12, 13]))
+	assert_eq(MarchFortress.gate_cell(gate), 11)
 	gate.hp = 0
-	assert_eq(MarchFortress.gate_layers(gate), PackedInt32Array([7]))
+	assert_eq(MarchFortress.gate_cell(gate), MarchFortress.GATE_BREACH)
 
 
-func test_gate_barriers_are_aligned_to_the_wall_axis_in_the_atlas() -> void:
-	var image := MarchFortress.ATLAS.get_image()
+func test_gatehouse_frames_keep_the_same_roof_and_show_each_barrier() -> void:
+	var image := MarchFortress.GATEHOUSE.get_image()
 	var size := Vector2i(MarchFortress.CELL * 2.0)
-	var row := size.y * (MarchFortress.GATE_LEAVES / 4)
-	var door := image.get_region(Rect2i(Vector2i(0, row), size)).get_used_rect()
-	var grate := image.get_region(Rect2i(Vector2i(size.x, row), size)).get_used_rect()
-	var pivot := roundi(MarchFortress.FOOT.x * 2.0)
-	assert_true(door.has_area() and door.position.x > pivot)
-	assert_true(grate.has_area() and grate.end.x < pivot)
-	assert_true(door.size.x < 44)
-	assert_true(grate.size.x < 20)
-	assert_true(door.size.y > 120 and grate.size.y > 120)
+	var gutter := Rect2i(Vector2i.ONE, size - Vector2i(2, 2))
+	var roof_high: int = 0
+	var frames: Array[Image] = []
+	for i in MarchFortress.GATE_BREACH + 1:
+		var tile := image.get_region(Rect2i(Vector2i(i % 4, i / 4) * size, size))
+		var used := tile.get_used_rect()
+		assert_true(used.has_area() and gutter.encloses(used), str(i))
+		if i == 0:
+			roof_high = used.position.y
+		if i > 0 and i < 4:
+			assert_true(absi(used.position.y - roof_high) <= 1, str(i))
+		frames.append(tile)
+	var ruin := frames[MarchFortress.GATE_BREACH]
+	assert_true(ruin.get_used_rect().position.y > roof_high + 80)
+	var throat := Rect2i(222, 280, 79, 102)
+	for i in range(1, 4):
+		var changed := 0
+		for y in range(throat.position.y, throat.end.y):
+			for x in range(throat.position.x, throat.end.x):
+				var open := frames[0].get_pixel(x, y).get_luminance()
+				var closed := frames[i].get_pixel(x, y).get_luminance()
+				changed += int(absf(open - closed) > 0.16)
+		assert_true(changed > 110, "closed frame %d changes %d visible pixels" % [i, changed])
 
 
 func test_trap_art_covers_its_projected_footprint_and_uses_readable_states() -> void:

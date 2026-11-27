@@ -264,3 +264,4 @@
 | `assets/art/fortress/march/traps/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/ward.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/march/gatehouse.png` | авторская геометрия, материалы и запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-11-27 |

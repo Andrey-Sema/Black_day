@@ -1,16 +1,20 @@
 """Bake the siege's modular oblique sprites with Blender 4.3+, without add-ons.
 
 blender -b -t 3 -P tools/art/bake_gatehouse.py
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse
 The origin of each 192 x 224 world-unit cell is the centre of its footprint.
 """
 import math
 import random
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Vector
 
-OUT = Path(__file__).resolve().parents[2] / "assets/art/fortress/march/ramparts.png"
+ART = Path(__file__).resolve().parents[2] / "assets/art/fortress/march"
+GATEHOUSE = "--gatehouse" in sys.argv
+OUT = ART / ("gatehouse.png" if GATEHOUSE else "ramparts.png")
 CELL_W, CELL_H, FOOT = 192, 224, 173
 DEPTH = .66
 COS = math.sqrt(1 - DEPTH ** 2)
@@ -34,11 +38,16 @@ def material(hex_color):
         m.use_nodes = True
         nodes = m.node_tree.nodes
         links = m.node_tree.links
-        coord = nodes.new("ShaderNodeNewGeometry")
         stone = nodes.new("ShaderNodeTexNoise")
         stone.inputs["Scale"].default_value = .19
         stone.inputs["Detail"].default_value = 2
-        links.new(coord.outputs["Position"], stone.inputs["Vector"])
+        if GATEHOUSE:
+            coord = nodes.new("ShaderNodeTexCoord")
+            stone.inputs["Scale"].default_value = 27.0
+            links.new(coord.outputs["Generated"], stone.inputs["Vector"])
+        else:
+            coord = nodes.new("ShaderNodeNewGeometry")
+            links.new(coord.outputs["Position"], stone.inputs["Vector"])
         tone = nodes.new("ShaderNodeValToRGB")
         tone.color_ramp.elements[0].position = .22
         tone.color_ramp.elements[0].color = (*[v*.72 for v in linear], 1)
@@ -232,9 +241,9 @@ def gate(stage):
     c.finish()
 
 
-def door(index, grate):
-    c = Cell(index)
-    x = -15 if grate else 20
+def barrier(c, grate, x=None):
+    if x is None:
+        x = -15 if grate else 20
     for y in range(-30, 31, 5):
         z = 35 + 7 * (1 - (y / 31)**2)
         if grate:
@@ -251,6 +260,105 @@ def door(index, grate):
         c.box(x + 5.8, 0, 5, 4, 3.5, 34, "6d6350")
         for y in (-26, 26):
             c.box(x + .5, y, 0, 13, 3.5, 44, "554331")
+
+
+def door(index, grate):
+    c = Cell(index)
+    barrier(c, grate)
+    c.finish()
+
+
+def gate_masonry(c, x, y, width, depth, levels):
+    c.box(x, y, 0, width - 1.2, depth - 1.2, levels * 7.8, "746a58")
+    for row in range(levels):
+        left = -width * .5
+        while left < width * .5 - .5:
+            length = min(c.random.uniform(8, 17), width * .5 - left)
+            if length > .65:
+                c.box(x + left + length * .5, y, row * 7.8, length - .55,
+                      depth + c.random.uniform(-.4, .5), 7.48, c.random.choice(GATE_STONE))
+            left += length
+
+
+def vault(c, damage):
+    # The tunnel crosses the wall east-west. Its voussoirs stand in the shared y/z plane.
+    count = 15
+    for i in range(count):
+        a = math.pi * i / count + .006
+        b = math.pi * (i + 1) / count - .006
+        section = [(math.cos(t) * r, 45.0 + math.sin(t) * (r + 1.5))
+                   for r, t in [(34, a), (34, b), (44, b), (44, a)]]
+        east = 27 if damage == 2 and i in (2, 3) else 34
+        vertices = [(x, y, z) for x in (-34, east) for y, z in section]
+        c.solid(vertices, CUBE_FACES, GATE_STONE[i % len(GATE_STONE)])
+    for y in (-51, 51):
+        c.box(0, y, 45, 68, 14, 6.4, GATE_STONE[2])
+
+
+def gate_crown(c, damage):
+    # The continuous cornice ties the shoulders of the vault into the adjoining wall walk.
+    for y in range(-53, 59, 12):
+        arch_height = 45.0 + math.sqrt(max(0.0, 44**2 - max(0, abs(y) - 6)**2))
+        z = min(84.0, arch_height)
+        c.box(0, y, z, 65.5, 12.1, 91.0 - z, GATE_STONE[1])
+    for row in range(7):
+        for column in range(4):
+            x = (column - 1.5) * 16 + ((row % 2) - .5) * 3
+            if damage == 2 and row == 5 and column == 3:
+                continue
+            c.box(x, -58.9, 45.0 + row * 6.3, 15.5, 1.65, 6.02,
+                  c.random.choice(GATE_STONE))
+    for x in (-15, 15):
+        c.box(x, -59.8, 65, 2.6, 0.8, 13, "4e483b")
+        c.box(x, -60.6, 64, 6.8, 2.8, 1.5, GATE_STONE[3])
+    c.box(0, 0, 89, 71, 118, 3.1, GATE_STONE[2])
+    c.box(0, 0, 92, 74, 122, 3.6, GATE_STONE[3])
+    for y in range(-56, 59, 8):
+        c.box(0, y, 96.35, 20, 7.8, 1.5, c.random.choice([WOOD, OAK, "896b4b"]))
+    for y in range(-51, 56, 13):
+        for x in (-12, 12):
+            c.box(x, y, 95.45, 23.5, 12.45, 0.8, c.random.choice(GATE_STONE))
+        for x in (-32, 32):
+            if damage and x == 32 and y in (1, 14, 27)[:damage + 1]:
+                continue
+            c.box(x, y, 95.55, 9.2, 10.2, 6.5, c.random.choice(GATE_STONE))
+            c.box(x, y, 101.85, 10.4, 11.35, 1.9, GATE_STONE[3])
+
+
+def monolithic_gate(index, damage, leaves=False, grate=False):
+    c = Cell(index)
+    if damage == 3:
+        rubble(c, 50, 32)
+        for y in (-50, 50):
+            gate_masonry(c, 0, y, 61, 19, 1)
+        c.finish()
+        return
+    # A shared course of paving, low outer parapet and tall inner jamb expose the road to
+    # the viewing camera while keeping the actual raised structure connected.
+    c.box(0, 0, -2.25, 90, 58, 2.0, "786d56")
+    for y in (-21, -7, 7, 21):
+        for i in range(8):
+            x = -51 + i * 14 + (y % 5)
+            c.box(x, y, -1.45, 13.7, 13.5, 1.9,
+                  c.random.choice(["9e8b6c", "ab9877", "a39170", "b5a585"]))
+    gate_masonry(c, 0, 49, 66, 26, 11)
+    gate_masonry(c, -25, -49, 20, 26, 11)
+    gate_masonry(c, 7, -49, 47, 26, 2)
+    for x, y in [(-35, -51), (33, 51)]:
+        c.box(x, y, 0, 8, 20, 17, "8b7b5d")
+        c.box(x, y, 15, 6.5, 17.5, 7.5, GATE_STONE[2])
+    vault(c, damage)
+    gate_crown(c, damage)
+    if damage:
+        for _ in range(damage * 10):
+            y = c.random.choice((-1, 1)) * c.random.uniform(39, 57)
+            x = c.random.uniform(-41, 42)
+            r = c.random.uniform(2, 5.6)
+            c.cone(x, y, 0, r, r * .55, r * .7, 5, c.random.choice(GATE_STONE))
+    if leaves:
+        barrier(c, False, 38)
+    if grate:
+        barrier(c, True, 30)
     c.finish()
 
 
@@ -271,28 +379,34 @@ def watchtower(stage):
     c.finish()
 
 
-for n in range(4):
-    wall(n)
-    gate(n)
-    watchtower(n)
-door(12,False)
-door(13,True)
-burnt = Cell(14,-15)
-rubble(burnt,14,25)
-for x,y,h in [(-15,-10,19),(17,-9,10),(-14,10,12),(15,11,6)]:
-    burnt.box(x,y,0,3,3,h,"43352c")
-burnt.finish()
+if GATEHOUSE:
+    for damage in range(3):
+        for closure in range(4):
+            monolithic_gate(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
+    monolithic_gate(12, 3)
+else:
+    for n in range(4):
+        wall(n)
+        gate(n)
+        watchtower(n)
+    door(12,False)
+    door(13,True)
+    burnt = Cell(14,-15)
+    rubble(burnt,14,25)
+    for x,y,h in [(-15,-10,19),(17,-9,10),(-14,10,12),(15,11,6)]:
+        burnt.box(x,y,0,3,3,h,"43352c")
+    burnt.finish()
 
-gallery = Cell(15)
-for bay in (-36,0,36):
-    for row in range(4):
-        for dx in (-9,9):
-            gallery.box(bay+dx,0,row*6,17.6,14,5.7,gallery.random.choice(STONE))
-    for dx in (-16,16):
-        gallery.box(bay+dx,0,24,3.5,12,13,OAK)
-    gallery.box(bay,0,35,36,16,4,WOOD)
-    gallery.box(bay,0,39,36,18,2,LIGHT)
-gallery.finish()
+    gallery = Cell(15)
+    for bay in (-36,0,36):
+        for row in range(4):
+            for dx in (-9,9):
+                gallery.box(bay+dx,0,row*6,17.6,14,5.7,gallery.random.choice(STONE))
+        for dx in (-16,16):
+            gallery.box(bay+dx,0,24,3.5,12,13,OAK)
+        gallery.box(bay,0,35,36,16,4,WOOD)
+        gallery.box(bay,0,39,36,18,2,LIGHT)
+    gallery.finish()
 
 camera_data = bpy.data.cameras.new("Oblique")
 cam = bpy.data.objects.new("Camera", camera_data)

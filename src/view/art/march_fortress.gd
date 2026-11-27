@@ -2,19 +2,20 @@ class_name MarchFortress
 extends RefCounted
 ## Orthographic Blender bakes share a ground pivot across all states.
 const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
+const GATEHOUSE := preload("res://assets/art/fortress/march/gatehouse.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
-const GATE_CELL: int = 4
-const GATE_LEAVES: int = 12
-const PORTCULLIS: int = 13
+const GATE_BREACH: int = 12
 const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
 const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
 
 
-static func stamp(canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE) -> void:
+static func stamp(
+	canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE, texture: Texture2D = ATLAS
+) -> void:
 	var source := Rect2(Vector2(cell % 4, cell / 4) * CELL * 2.0, CELL * 2.0)
-	canvas.draw_texture_rect_region(ATLAS, Rect2(foot - FOOT, CELL), source, color)
+	canvas.draw_texture_rect_region(texture, Rect2(foot - FOOT, CELL), source, color)
 
 
 static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
@@ -32,8 +33,7 @@ static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, li
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := (Color("eab6aa") if block.captured else Color.WHITE) * Color(light, 1.0)
 	if block.gate:
-		for cell in gate_layers(block):
-			stamp(canvas, cell, foot, tint)
+		stamp(canvas, gate_cell(block), foot, tint, GATEHOUSE)
 		return
 	stamp(canvas, block.state(), foot, tint)
 	if block.state() == SiegeSegment.State.INTACT:
@@ -46,14 +46,12 @@ static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, li
 		canvas.draw_texture_rect_region(WALK, Rect2(start, size), uv, tint)
 
 
-static func gate_layers(block: SiegeSegment) -> PackedInt32Array:
-	var layers := PackedInt32Array([GATE_CELL + block.state()])
-	if block.hp > 0:
-		if not block.leaves_open:
-			layers.append(GATE_LEAVES)
-		if not block.grate_raised:
-			layers.append(PORTCULLIS)
-	return layers
+## The two barriers are baked inside the masonry vault so its depth can occlude them.
+static func gate_cell(block: SiegeSegment) -> int:
+	if block.hp == 0:
+		return GATE_BREACH
+	var closure := int(not block.leaves_open) + 2 * int(not block.grate_raised)
+	return block.state() * 4 + closure
 
 
 static func tower(
