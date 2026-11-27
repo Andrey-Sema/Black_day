@@ -231,7 +231,7 @@ static func _move_anchor(
 	factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
-	if world.front != null and not squad.def.has_tag(&"flyer"):
+	if world.front != null and not squad.def.flyer:
 		factor *= world.front.speed(squad.anchor, world.bounds.size.y)
 	var step_len := squad.def.speed * squad.pace() * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop)

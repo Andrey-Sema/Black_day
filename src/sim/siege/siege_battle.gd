@@ -303,7 +303,7 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 
 func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 	var radius := squad.def.radius
-	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+	if squad.def.flyer or squad.tunnel_open:
 		return destination
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, destination, radius)
@@ -315,7 +315,7 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
-	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+	if squad.def.flyer or squad.tunnel_open:
 		return to
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, to, squad.def.radius)
@@ -323,7 +323,7 @@ func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
 
 
 func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> Vector2:
-	if unit.def.has_tag(&"flyer") or tunneling:
+	if unit.def.flyer or tunneling:
 		return destination
 	if unit.z > 0.0:
 		return fortress.walk_step(
@@ -334,7 +334,7 @@ func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> 
 
 
 func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
-	if unit.def.has_tag(&"flyer") or tunneling:
+	if unit.def.flyer or tunneling:
 		return to
 	if unit.z > 0.0:
 		return fortress.walk_step(fortress.section_at(unit.pos.y).index, to, unit.def.radius)

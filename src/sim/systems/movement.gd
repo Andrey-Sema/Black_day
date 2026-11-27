@@ -22,7 +22,7 @@ const PUSH_NOW: float = 0.5
 static func move_towards(
 	world: SimWorld, unit: SimUnit, point: Vector2, stop_distance: float, speed_factor: float
 ) -> bool:
-	var tunnel := unit.def.has_tag(&"burrower") and world.get_squad(unit.squad_id).tunnel_open
+	var tunnel := unit.def.burrower and world.get_squad(unit.squad_id).tunnel_open
 	var goal := point if world.siege == null else world.siege.unit_goal(unit, point, tunnel)
 	var offset := goal - unit.pos
 	var distance := offset.length()
@@ -30,7 +30,7 @@ static func move_towards(
 		return true
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
 	if world.front != null:
-		if not unit.def.has_tag(&"flyer"):
+		if not unit.def.flyer:
 			slow *= world.front.speed(unit.pos, world.bounds.size.y)
 		slow *= FactionDoctrine.speed_factor(world, unit)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
@@ -86,9 +86,7 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 		unit.shoved = push
 		if push != Vector2.ZERO:
 			var wanted := world.clamp_to_field(unit.pos + push)
-			var tunnel := (
-				unit.def.has_tag(&"burrower") and world.get_squad(unit.squad_id).tunnel_open
-			)
+			var tunnel := unit.def.burrower and world.get_squad(unit.squad_id).tunnel_open
 			unit.pos = (
 				wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
 			)
