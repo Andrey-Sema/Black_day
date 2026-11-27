@@ -15,6 +15,7 @@ func test_the_command_pages_and_the_guide_are_translated() -> void:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var script: GDScript = load("res://src/ui/battle_hud.gd")
 	var hud: CanvasLayer = script.new()
+	(hud.get("options") as GameOptions).language = "ru"  # the HUD composes texts in it
 	tree.root.add_child(hud)
 	hud.call("build", InputConfig.new("user://test_translations_bindings.cfg"))
 	TranslationServer.set_locale("ru")

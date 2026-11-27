@@ -11,6 +11,8 @@ var enemy_dead: int = 0
 var own_dead: int = 0
 var damage_dealt: int = 0
 var damage_taken: int = 0
+var crits_dealt: int = 0
+var crits_taken: int = 0
 var tower_kills: int = 0
 var engines_destroyed: int = 0
 ## Kills per player squad id, and that squad's unit type for naming.
@@ -25,6 +27,8 @@ func reset() -> void:
 	own_dead = 0
 	damage_dealt = 0
 	damage_taken = 0
+	crits_dealt = 0
+	crits_taken = 0
 	tower_kills = 0
 	engines_destroyed = 0
 	kills.clear()
@@ -40,8 +44,10 @@ func feed(world: SimWorld, messages: Array[SimEvent], player: int) -> void:
 			SimEvent.Type.HIT:
 				if event.source_team == player:
 					damage_dealt += event.amount
+					crits_dealt += int(event.critical)
 				elif event.source_team >= 0:
 					damage_taken += event.amount
+					crits_taken += int(event.critical)
 				var shooter := world.get_unit(event.source_id)
 				if shooter != null and shooter.team == player:
 					_last_hitter[event.target_id] = shooter.squad_id
@@ -95,6 +101,8 @@ func describe() -> String:
 		UiText.t("Enemies slain %d · our losses %d") % [enemy_dead, own_dead]
 		+ "\n"
 		+ UiText.t("Damage dealt %d · taken %d") % [damage_dealt, damage_taken]
+		+ "\n"
+		+ UiText.t("Critical hits: ours %d · theirs %d") % [crits_dealt, crits_taken]
 		+ "\n"
 		+ (
 			UiText.t("Towers and traps: %d kills · engines destroyed %d")
