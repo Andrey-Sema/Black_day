@@ -179,14 +179,17 @@ static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> S
 static func _nearest_in_grid(
 	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
 ) -> SimUnit:
+	# [param reach] is a gap between bodies, so a centre can lie up to both radii further.
+	# Querying the bare reach missed such enemies whenever they stood in a cell just outside
+	# it (the pick then depended on where the grid lines fell).
+	var centres := reach + unit.def.radius + world.max_radius
 	query.clear()
-	world.grid.query_radius(unit.pos, reach, query)
+	world.grid.query_radius(unit.pos, centres, query)
 	var best: SimUnit = null
 	var best_gap := INF
 	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
 	# still decides every borderline case. Cell scans return many friends and far bodies.
-	var cut := reach + unit.def.radius + world.max_radius + 1.0
-	var cut_sq := cut * cut
+	var cut_sq := (centres + 1.0) * (centres + 1.0)
 	for other in query:
 		if other.team == unit.team or unit.pos.distance_squared_to(other.pos) > cut_sq:
 			continue

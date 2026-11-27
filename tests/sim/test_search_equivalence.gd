@@ -1,8 +1,8 @@
 extends TestCase
 ## The target searches of SquadAI and UnitAI prune candidates early for speed. Each pruned
-## search must pick exactly what a plain scan over every squad or soldier picks, or battles
-## (and the checksums of replays and records) silently change. The reference scans below
-## keep the plain form of the search rules; change both when a rule changes.
+## search must pick exactly what a plain scan over every squad or soldier picks: a mismatch
+## is a missed enemy, or a silent change of every battle (and of replay checksums). The
+## reference scans below keep the plain form of the search rules; change both together.
 
 const SAMPLE_TICKS: Array[int] = [60, 240, 420, 600, 900]
 
@@ -23,6 +23,28 @@ func test_squad_target_search_matches_a_plain_scan() -> void:
 				tick += 1
 			checked += _compare_squad_targets(world)
 	assert_true(checked > 200, "enough searches compared (%d)" % checked)
+
+
+## Regression: the grid was queried with the bare reach, a gap between bodies, so an enemy
+## within reach whose centre stood in a cell just outside it was missed (~0.2% of searches).
+func test_soldier_target_search_matches_a_plain_scan() -> void:
+	var checked := 0
+	var query: Array[SimUnit] = []
+	for world in _battles():
+		var tick := 0
+		for sample in SAMPLE_TICKS:
+			while tick < sample and world.get_winner() == SimWorld.NO_WINNER:
+				world.step()
+				tick += 1
+			for unit in world.units:
+				for reach: float in [20.0, 90.0, 160.0]:
+					var fast := UnitAI._nearest_in_grid(world, unit, reach, query)
+					var plain := _plain_nearest(world, unit, reach)
+					checked += 1
+					if fast != plain:
+						fail("tick %d unit %d reach %.0f" % [world.tick, unit.id, reach])
+						return
+	assert_true(checked > 1000, "enough searches compared (%d)" % checked)
 
 
 ## The current enemy wins against a squad up to ~15% nearer, even a little beyond the reach:
@@ -97,4 +119,24 @@ func _plain_target(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
 			best = other
 			best_dist = dist
+	return best
+
+
+## UnitAI._nearest_in_grid as a scan over every soldier of the world.
+func _plain_nearest(world: SimWorld, unit: SimUnit, reach: float) -> SimUnit:
+	var best: SimUnit = null
+	var best_gap := INF
+	for other in world.units:
+		if other.team == unit.team or not other.is_alive():
+			continue
+		if world.siege != null and not world.siege.melee_possible(unit, other):
+			continue
+		var gap := CombatRules.gap_between(unit.pos, unit.def.radius, other.pos, other.def.radius)
+		if gap > reach:
+			continue
+		if world.morale != null and other.def.has_tag(&"saboteur"):
+			gap -= 45.0
+		if gap < best_gap or (gap == best_gap and best != null and other.id < best.id):
+			best = other
+			best_gap = gap
 	return best
