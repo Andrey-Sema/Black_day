@@ -4,9 +4,13 @@ extends Node2D
 
 const VALLEY := preload("res://assets/art/terrain/march/valley.png")
 const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
+const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
+const TRACK := preload("res://assets/art/terrain/stonewatch/track.png")
+const GRASS := preload("res://assets/art/terrain/stonewatch/grass.png")
 const WATER := preload("res://assets/art/terrain/stonewatch/water.png")
 
 var _surface := ShaderMaterial.new()
+var _dressing := BattlefieldDressing.new()
 var _area: Rect2
 var _siege: SiegeBattle
 var _layout: Vector4
@@ -18,10 +22,14 @@ func _ready() -> void:
 	_surface.shader = SURFACE
 	_surface.set_shader_parameter("valley", VALLEY)
 	_surface.set_shader_parameter("water", WATER)
+	_surface.set_shader_parameter("track", TRACK)
+	_surface.set_shader_parameter("grass", GRASS)
+	_surface.set_shader_parameter("scree", SCREE)
 	_surface.set_shader_parameter(
 		"paving", preload("res://assets/art/terrain/stonewatch/limestone.png")
 	)
 	material = _surface
+	add_child(_dressing)
 
 
 func render_battle(camera: Rect2, world: SimWorld, alpha: float) -> void:
@@ -34,7 +42,8 @@ func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> 
 	if not visible:
 		_siege = null
 		return
-	if _siege != siege:
+	var rebuild := _siege != siege
+	if rebuild:
 		_siege = siege
 		var wall := siege.fortress
 		_surface.set_shader_parameter(
@@ -43,7 +52,8 @@ func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> 
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
-	if not _layout.is_equal_approx(layout):
+	if rebuild or not _layout.is_equal_approx(layout):
+		_dressing.set_layout(siege.fortress, terrain)
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
 	_surface.set_shader_parameter("battle_seconds", time / SimWorld.TICK_RATE)
