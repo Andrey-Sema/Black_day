@@ -14,6 +14,28 @@ func test_all_sixteen_baked_cells_have_an_unclipped_silhouette() -> void:
 		)
 
 
+func test_gate_and_curtain_join_with_timber_at_the_playable_walk_height() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var height := db.siege.number("wall_height")
+	var half_span := db.siege.number("section_depth") * 0.5
+	for atlas: Texture2D in [MarchFortress.ATLAS, MarchFortress.GATEHOUSE]:
+		var image := atlas.get_image()
+		for offset: float in [-6.0, -10.0, 10.0, 6.0]:
+			var band_end := signf(offset) * half_span - offset
+			var pixel := Vector2i(
+				(MarchFortress.FOOT + BattleSpace.project(Vector2(7, band_end), height)) * 2
+			)
+			var wood := image.get_pixelv(pixel)
+			assert_true(wood.a > 0.95 and wood.r > wood.g + 0.05 and wood.g > wood.b + 0.04)
+
+
+func test_foundations_and_ramparts_share_the_battle_light() -> void:
+	var night := Color(0.64, 0.73, 0.90, 0.64)
+	assert_true(MarchFortress.stone_tint(night).is_equal_approx(Color(night, 1.0)))
+	var captured := Color("eab6aa") * Color(night, 1.0)
+	assert_true(MarchFortress.stone_tint(night, true).is_equal_approx(captured))
+
+
 func test_ram_has_one_contact_at_each_real_blow_and_none_on_arrival() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ram := SiegeMachine.new(1, db.siege.machines[&"ram"], 2, Vector2.ZERO)

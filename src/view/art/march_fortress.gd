@@ -6,7 +6,6 @@ const GATEHOUSE := preload("res://assets/art/fortress/march/gatehouse.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
-const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
 const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
 
@@ -31,19 +30,15 @@ static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void
 
 static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color) -> void:
 	var foot := BattleSpace.project(wall.center(block))
-	var tint := (Color("eab6aa") if block.captured else Color.WHITE) * Color(light, 1.0)
+	var tint := stone_tint(light, block.captured)
 	if block.gate:
 		stamp(canvas, gate_cell(block), foot, tint, GATEHOUSE)
 		return
 	stamp(canvas, block.state(), foot, tint)
-	if block.state() == SiegeSegment.State.INTACT:
-		var start := BattleSpace.project(
-			Vector2(wall.x - wall.half_width, block.band.x), wall.height
-		)
-		var size := Vector2(wall.half_width * 2, (block.band.y - block.band.x) * BattleSpace.DEPTH)
-		var strip := floorf(WALK.get_height() / 4.0)
-		var uv := Rect2(0, (block.index % 4) * strip, WALK.get_width(), strip)
-		canvas.draw_texture_rect_region(WALK, Rect2(start, size), uv, tint)
+
+
+static func stone_tint(light: Color, captured: bool = false) -> Color:
+	return Color(light, 1.0) * (Color("eab6aa") if captured else Color.WHITE)
 
 
 ## The two barriers are baked inside the masonry vault so its depth can occlude them.
@@ -79,8 +74,10 @@ static func pick_site(wall: SiegeFortress, point: Vector2) -> int:
 	return block.index if point.distance_to(site(wall, block)) <= 32.0 else -1
 
 
-static func foundation(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
-	stamp(canvas, 8, site(wall, block), Color("a89c7e"))
+static func foundation(
+	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color
+) -> void:
+	stamp(canvas, 8, site(wall, block), stone_tint(light, block.captured))
 
 
 static func pennon(

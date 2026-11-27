@@ -23,7 +23,7 @@ func _ready() -> void:
 	_surface.shader = SURFACE
 	_surface.set_shader_parameter("valley", VALLEY)
 	_surface.set_shader_parameter(
-		"paving", preload("res://assets/art/terrain/stonewatch/limestone.png")
+		"paving", preload("res://assets/art/terrain/march/fortress_paving.png")
 	)
 	material = _surface
 

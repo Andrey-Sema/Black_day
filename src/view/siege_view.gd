@@ -91,7 +91,7 @@ static func _wall(
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 	var tower: SiegeTower = siege.towers.get(section.index)
 	if tower == null and section.hp > 0:
-		MarchFortress.foundation(canvas, wall, section)
+		MarchFortress.foundation(canvas, wall, section, light)
 	if tower != null:
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
