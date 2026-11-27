@@ -103,15 +103,16 @@ func test_gatehouse_frames_keep_the_same_roof_and_show_each_barrier() -> void:
 		frames.append(tile)
 	var ruin := frames[MarchFortress.GATE_BREACH]
 	assert_true(ruin.get_used_rect().position.y > roof_high + 80)
-	var throat := Rect2i(222, 280, 79, 102)
-	for i in range(1, 4):
-		var changed := 0
-		for y in range(throat.position.y, throat.end.y):
-			for x in range(throat.position.x, throat.end.x):
-				var open := frames[0].get_pixel(x, y).get_luminance()
-				var closed := frames[i].get_pixel(x, y).get_luminance()
-				changed += int(absf(open - closed) > 0.16)
-		assert_true(changed > 110, "closed frame %d changes %d visible pixels" % [i, changed])
+	var throat := Rect2i(154, 250, 113, 124)
+	for base in range(0, MarchFortress.GATE_BREACH, 4):
+		for i in range(base + 1, base + 4):
+			var changed := 0
+			for y in range(throat.position.y, throat.end.y):
+				for x in range(throat.position.x, throat.end.x):
+					var open := frames[base].get_pixel(x, y).get_luminance()
+					var closed := frames[i].get_pixel(x, y).get_luminance()
+					changed += int(absf(open - closed) > 0.16)
+			assert_true(changed >= 220, "closed frame %d changes %d visible pixels" % [i, changed])
 
 
 func test_trap_art_covers_its_projected_footprint_and_uses_readable_states() -> void:

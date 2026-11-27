@@ -29,10 +29,18 @@ scene = bpy.context.scene
 materials = {}
 
 
-def material(hex_color):
-    if hex_color not in materials:
-        rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-        linear = [((x + 0.055) / 1.055) ** 2.4 if x > .04045 else x / 12.92 for x in rgb]
+def pigment(hex_color):
+    rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return [((x + .055) / 1.055) ** 2.4 if x > .04045 else x / 12.92 for x in rgb]
+
+
+def material(key):
+    if key not in materials:
+        hex_color, finish = key if isinstance(key, tuple) else (key, None)
+        if finish:
+            materials[key] = gate_material(hex_color, finish)
+            return materials[key]
+        linear = pigment(hex_color)
         m = bpy.data.materials.new(hex_color)
         m.diffuse_color = (*linear, 1)
         m.use_nodes = True
@@ -41,13 +49,8 @@ def material(hex_color):
         stone = nodes.new("ShaderNodeTexNoise")
         stone.inputs["Scale"].default_value = .19
         stone.inputs["Detail"].default_value = 2
-        if GATEHOUSE:
-            coord = nodes.new("ShaderNodeTexCoord")
-            stone.inputs["Scale"].default_value = 27.0
-            links.new(coord.outputs["Generated"], stone.inputs["Vector"])
-        else:
-            coord = nodes.new("ShaderNodeNewGeometry")
-            links.new(coord.outputs["Position"], stone.inputs["Vector"])
+        coord = nodes.new("ShaderNodeNewGeometry")
+        links.new(coord.outputs["Position"], stone.inputs["Vector"])
         tone = nodes.new("ShaderNodeValToRGB")
         tone.color_ramp.elements[0].position = .22
         tone.color_ramp.elements[0].color = (*[v*.72 for v in linear], 1)
@@ -55,8 +58,56 @@ def material(hex_color):
         tone.color_ramp.elements[1].color = (*[min(1,v*1.18) for v in linear], 1)
         links.new(stone.outputs["Fac"], tone.inputs["Fac"])
         links.new(tone.outputs["Color"], nodes.get("Principled BSDF").inputs["Base Color"])
-        materials[hex_color] = m
-    return materials[hex_color]
+        materials[key] = m
+    return materials[key]
+
+
+def gate_material(hex_color, finish):
+    color = pigment(hex_color)
+    mat = bpy.data.materials.new(f"{finish} {hex_color}")
+    mat.diffuse_color = (*color, 1)
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    position = nodes.new("ShaderNodeAttribute")
+    position.attribute_name = "gate_position"
+    grain_space = nodes.new("ShaderNodeVectorMath")
+    grain_space.operation = 'MULTIPLY'
+    grain_space.inputs[1].default_value = {
+        "wood": (1.9, .23, .23), "oak": (.20, 1.45, .16), "iron": (.38, .82, .62),
+    }.get(finish, (1.0, 1.0, 1.48))
+    links.new(position.outputs["Vector"], grain_space.inputs[0])
+
+    broad = nodes.new("ShaderNodeTexNoise")
+    broad.inputs["Scale"].default_value = .24 if finish in ("wood", "oak") else .16
+    broad.inputs["Detail"].default_value = 3.0
+    links.new(grain_space.outputs["Vector"], broad.inputs["Vector"])
+    tint = nodes.new("ShaderNodeValToRGB")
+    tint.color_ramp.elements[0].position = .22
+    tint.color_ramp.elements[0].color = (*[v * .44 for v in color], 1)
+    tint.color_ramp.elements[1].position = .78
+    tint.color_ramp.elements[1].color = (*[min(1, v * 1.42 + .018) for v in color], 1)
+    links.new(broad.outputs["Fac"], tint.inputs["Fac"])
+    fine = nodes.new("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value = 1.16
+    fine.inputs["Detail"].default_value = 2.0
+    links.new(grain_space.outputs["Vector"], fine.inputs["Vector"])
+    speck = nodes.new("ShaderNodeMixRGB")
+    speck.blend_type = 'MULTIPLY'
+    speck.inputs[0].default_value = .54
+    links.new(tint.outputs["Color"], speck.inputs[1])
+    links.new(fine.outputs["Fac"], speck.inputs[2])
+    links.new(speck.outputs[0], bsdf.inputs["Base Color"])
+    relief = nodes.new("ShaderNodeBump")
+    relief.inputs["Strength"].default_value = .45
+    relief.inputs["Distance"].default_value = .43 if finish == "stone" else .17
+    links.new(fine.outputs["Fac"], relief.inputs["Height"])
+    links.new(relief.outputs["Normal"], bsdf.inputs["Normal"])
+    bsdf.inputs["Roughness"].default_value = .77 if finish == "stone" else .63
+    if finish == "iron":
+        bsdf.inputs["Metallic"].default_value = .57
+        bsdf.inputs["Roughness"].default_value = .39
+    return mat
 
 
 class Cell:
@@ -64,6 +115,7 @@ class Cell:
         self.index = index
         self.turn = math.radians(turn)
         self.vertices, self.faces, self.colors = [], [], []
+        self.local = []
         self.random = random.Random(412)
 
     def solid(self, verts, faces, color):
@@ -75,6 +127,8 @@ class Cell:
             a = x * math.cos(self.turn) - y * math.sin(self.turn)
             b = x * math.sin(self.turn) + y * math.cos(self.turn)
             self.vertices.append((ox + a, b + up * DEPTH, z * (.75 / COS) + up * COS))
+        if GATEHOUSE:
+            self.local.extend(verts)
         self.faces.extend([tuple(offset + v for v in face) for face in faces])
         self.colors.extend([color] * len(faces))
 
@@ -82,6 +136,23 @@ class Cell:
         verts = [(x + sx*w/2, y + sy*d/2, z + sz*h)
                  for sz in (0, 1) for sx, sy in [(-1,-1),(1,-1),(1,1),(-1,1)]]
         self.solid(verts, CUBE_FACES, color)
+
+    def ashlar(self, x, y, z, w, d, h, color, bevel=.7):
+        cut = min(w * .22, d * .22, h * .29, bevel)
+        west, east = x - w / 2, x + w / 2
+        north, south = y - d / 2, y + d / 2
+        corners = [(west + cut, north), (east - cut, north), (east, north + cut),
+                   (east, south - cut), (east - cut, south), (west + cut, south),
+                   (west, south - cut), (west, north + cut)]
+        profile = ((z, .94), (z + cut, 1.0), (z + h - cut, 1.0), (z + h, .94))
+        vertices = [(x + (a - x) * inset, y + (b - y) * inset, level)
+                    for level, inset in profile for a, b in corners]
+        faces = [tuple(reversed(range(8))), tuple(range(24, 32))]
+        for ring in range(3):
+            for i in range(8):
+                a, b = ring * 8 + i, ring * 8 + (i + 1) % 8
+                faces.append((a, b, b + 8, a + 8))
+        self.solid(vertices, faces, color)
 
     def cone(self, x, y, z, r0, r1, h, sides, color, rotation=0):
         rings = [(x + radius * math.cos(i * math.tau/sides + rotation),
@@ -94,6 +165,9 @@ class Cell:
     def finish(self):
         mesh = bpy.data.meshes.new("Masonry")
         mesh.from_pydata(self.vertices, [], self.faces)
+        if GATEHOUSE:
+            position = mesh.attributes.new("gate_position", 'FLOAT_VECTOR', 'POINT')
+            position.data.foreach_set("vector", [v for point in self.local for v in point])
         names = list(dict.fromkeys(self.colors))
         for name in names:
             mesh.materials.append(material(name))
@@ -268,97 +342,271 @@ def door(index, grate):
     c.finish()
 
 
-def gate_masonry(c, x, y, width, depth, levels):
-    c.box(x, y, 0, width - 1.2, depth - 1.2, levels * 7.8, "746a58")
-    for row in range(levels):
-        left = -width * .5
-        while left < width * .5 - .5:
-            length = min(c.random.uniform(8, 17), width * .5 - left)
-            if length > .65:
-                c.box(x + left + length * .5, y, row * 7.8, length - .55,
-                      depth + c.random.uniform(-.4, .5), 7.48, c.random.choice(GATE_STONE))
-            left += length
+LIMESTONE = [(color, "stone") for color in ("a19174", "b2a084", "aca084", "928667", "a38f72")]
+QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
+MORTAR = ("615949", "stone")
+DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
+TIMBERS = [(color, "wood") for color in ("9e6a3f", "8a5634", "805438", "a47648", "886440")]
+PLANKS = [(color, "oak") for color in ("805437", "885b3c", "94613d", "745137", "9c6c45")]
+BAND, EDGE = ("3f4645", "iron"), ("88928b", "iron")
+BRASS = ("b19761", "iron")
+SOOT = ("40372f", "stone")
 
 
-def vault(c, damage):
-    # The tunnel crosses the wall east-west. Its voussoirs stand in the shared y/z plane.
-    count = 15
-    for i in range(count):
-        a = math.pi * i / count + .006
-        b = math.pi * (i + 1) / count - .006
-        section = [(math.cos(t) * r, 45.0 + math.sin(t) * (r + 1.5))
-                   for r, t in [(34, a), (34, b), (44, b), (44, a)]]
-        east = 27 if damage == 2 and i in (2, 3) else 34
-        vertices = [(x, y, z) for x in (-34, east) for y, z in section]
-        c.solid(vertices, CUBE_FACES, GATE_STONE[i % len(GATE_STONE)])
-    for y in (-51, 51):
-        c.box(0, y, 45, 68, 14, 6.4, GATE_STONE[2])
+def stone_course(c, left, right, y, z, depth, height, phase):
+    length = right - left
+    cuts = [left] + [left + phase + i * 11.5 for i in range(9)
+                    if 3 < phase + i * 11.5 < length - 3] + [right]
+    for a, b in zip(cuts, cuts[1:]):
+        shade = c.random.choice(LIMESTONE if z > 3 else LIMESTONE + DIRT)
+        c.ashlar((a + b) / 2, y + c.random.uniform(-.38, .22),
+                 z + c.random.uniform(-.19, .19), b - a - .26, depth,
+                 height + c.random.uniform(-.2, .2), shade, .55)
 
 
-def gate_crown(c, damage):
-    # The continuous cornice ties the shoulders of the vault into the adjoining wall walk.
-    for y in range(-53, 59, 12):
-        arch_height = 45.0 + math.sqrt(max(0.0, 44**2 - max(0, abs(y) - 6)**2))
-        z = min(84.0, arch_height)
-        c.box(0, y, z, 65.5, 12.1, 91.0 - z, GATE_STONE[1])
-    for row in range(7):
-        for column in range(4):
-            x = (column - 1.5) * 16 + ((row % 2) - .5) * 3
-            if damage == 2 and row == 5 and column == 3:
+def gate_jamb(c, x, y, width, depth, height):
+    c.box(x, y, .2, width - 1.4, depth - .8, height - .7, MORTAR)
+    for z in range(0, height, 6):
+        stone_course(c, x - width / 2, x + width / 2, y, z, depth,
+                     min(5.95, height - z), 11 if (z // 6) % 2 else 5)
+    for z in (1, 5, 14):
+        for end in (x - width / 2, x + width / 2):
+            c.ashlar(end, y, z, 5.8, depth + 1.2, 4.0,
+                     QUOINS[z % 3] if z > 1 else DIRT[1], .6)
+
+
+def detailed_threshold(c, damage):
+    if damage < 3:
+        # The masonry floor fills the arcade's visible recess. The rampart
+        # behind the opening would otherwise show through the sprite.
+        c.ashlar(0, -4.7, -1.9, 68, 82, 1.7, ("877c64", "stone"), .79)
+    for row in range(8):
+        y = (row - 3.8) * 10.6
+        for i in range(8):
+            x = -47.5 + i * 12.9 + (row % 2) * 4.3
+            is_edge = row in (0, 7) or i in (0, 7)
+            if is_edge and c.random.random() < .29:
                 continue
-            c.box(x, -58.9, 45.0 + row * 6.3, 15.5, 1.65, 6.02,
-                  c.random.choice(GATE_STONE))
-    for x in (-15, 15):
-        c.box(x, -59.8, 65, 2.6, 0.8, 13, "4e483b")
-        c.box(x, -60.6, 64, 6.8, 2.8, 1.5, GATE_STONE[3])
-    c.box(0, 0, 89, 71, 118, 3.1, GATE_STONE[2])
-    c.box(0, 0, 92, 74, 122, 3.6, GATE_STONE[3])
-    for y in range(-56, 59, 8):
-        c.box(0, y, 96.35, 20, 7.8, 1.5, c.random.choice([WOOD, OAK, "896b4b"]))
-    for y in range(-51, 56, 13):
-        for x in (-12, 12):
-            c.box(x, y, 95.45, 23.5, 12.45, 0.8, c.random.choice(GATE_STONE))
-        for x in (-32, 32):
-            if damage and x == 32 and y in (1, 14, 27)[:damage + 1]:
+            height = c.random.uniform(.55, 1.7)
+            width = c.random.uniform(5.2, 9.6) if is_edge else c.random.uniform(10.0, 12.4)
+            c.ashlar(x + c.random.uniform(-.9, .9), y + c.random.uniform(-.7, .7), -.65,
+                     width, c.random.uniform(7.4, 10.4),
+                     height, c.random.choice(DIRT + LIMESTONE if is_edge else LIMESTONE), 1.35)
+    for sign in (-1, 1):
+        for _ in range(10 + 6 * damage):
+            x, y = c.random.uniform(-45, 51), sign * c.random.uniform(25.8, 59)
+            radius = c.random.uniform(.7, 4.4 if damage else 2.6)
+            c.cone(x, y, 0, radius, radius * .47, radius * .74, 5,
+                   c.random.choice(DIRT + LIMESTONE), c.random.random() * math.tau)
+
+
+def gate_arch(c, damage):
+    # The barrel and its free-facing ring share the same opening; the arch is centred on the road.
+    for i in range(15):
+        a, b = math.pi * i / 15 + .010, math.pi * (i + 1) / 15 - .010
+        rim = 43.5 + (2 if i == 7 else 0)
+        section = [(math.cos(t) * r, 42.0 + math.sin(t) * (r - 2))
+                   for r, t in [(32, a), (32, b), (rim, b), (rim, a)]]
+        if damage == 2 and i in (1, 2, 3):
+            east = 22 + i
+        else:
+            east = 31 + (2.2 if i == 7 else 0)
+        # Cut the outer half of the springing away at the arcade. The shoulder
+        # beams remain continuous where the barrel can be seen up to the roof.
+        inset = 10 if i > 8 else 0
+        section = [(y + inset, z) for y, z in section]
+        c.solid([(x, y, z) for x in (-32, east) for y, z in section],
+                CUBE_FACES, LIMESTONE[i % len(LIMESTONE)])
+        for x in (-34, east):
+            c.solid([(x + dx, y, z) for dx in (-1.2, 2.4) for y, z in section],
+                    CUBE_FACES, QUOINS[i % 3])
+    for y in (-44, 44):
+        c.ashlar(0, y, 40, 70, 8.5, 4.4, QUOINS[0])
+
+
+def gate_gallery_face(c, damage):
+    # A shallow side arcade makes the near wall's shadow line and the crossing legible.
+    for z in range(40, 90, 6):
+        rim = math.sqrt(max(0, 28.5**2 - max(0, z - 41)**2))
+        width = max(0, rim - 1.8)
+        for left, right in [(-32.1, -width), (width + .28, 32.1)]:
+            if z >= 76:
+                left, right = (-32.1, 32.1) if left < 0 else (0, 0)
+            if right - left > 1:
+                stone_course(c, left, right, -49.2, z, 6.5, 5.85,
+                             7 if (z // 6) % 2 else 12)
+    for i in range(11):
+        a, b = math.pi * i / 11 + .014, math.pi * (i + 1) / 11 - .014
+        if damage == 2 and i in (1, 2):
+            continue
+        outer = 29.6 + (2 if i == 5 else 0)
+        section = [(math.cos(t) * r, 41 + math.sin(t) * r)
+                   for r, t in [(21, a), (21, b), (outer, b), (outer, a)]]
+        c.solid([(x, y, z) for y in (-47.7, -54.4) for x, z in section],
+                CUBE_FACES, QUOINS[i % 3] if i != 5 else QUOINS[0])
+    for x in (-26.5, 26.5):
+        height = 43
+        c.box(x, -50.5, 0, 11, 8, height, MORTAR)
+        for z in range(0, height, 6):
+            c.ashlar(x, -50.6, z, 11.8, 10.7, min(5.8, height - z),
+                     QUOINS[(z // 6) % 3] if z >= 6 else DIRT[1])
+        c.ashlar(x, -51.25, height - 4, 15.1, 11.8, 4.0, QUOINS[1])
+    # Two deep window mouths sit under the parapet corbels.
+    for x in (-14.5, 14.5):
+        c.box(x, -52.8, 76, 3.5, 1.3, 7.8, SOOT)
+        c.ashlar(x, -53.4, 74.8, 5.8, 3.4, 1.8, QUOINS[0], .4)
+
+
+def gate_roof(c, damage):
+    # The cap follows the adjoining wall walk. A band of corbels sits under its two rails.
+    for y in range(-52, 57, 13):
+        arch_height = 42 + math.sqrt(max(0.0, 44**2 - (abs(y) - 6)**2))
+        # The near arcade closes the front of the roof. The backing stops
+        # above its opening so the camera can still see into the tunnel.
+        z = min(83.8, max(76.0, arch_height) if y < -27 else arch_height)
+        c.box(0, y, z, 59, 13.2, 87.4 - z, MORTAR)
+    for x in (-29.7, 29.7):
+        for y in range(-50, 54, 10):
+            if damage == 2 and x > 0 and -13 < y < 20:
                 continue
-            c.box(x, y, 95.55, 9.2, 10.2, 6.5, c.random.choice(GATE_STONE))
-            c.box(x, y, 101.85, 10.4, 11.35, 1.9, GATE_STONE[3])
+            c.ashlar(x, y, 82.3, 5.9, 3.7, 4.8, LIMESTONE[0], .45)
+            c.ashlar(x, y, 85.7, 7.0, 5.1, 3.1, QUOINS[2], .5)
+    c.box(0, 0, 87.7, 62, 117, 2.1, MORTAR)
+    for y in range(-54, 57, 9):
+        for sign in (-1, 1):
+            c.ashlar(21 * sign, y, 89.1, 20, 8.9, 3.0, c.random.choice(LIMESTONE), .49)
+        c.ashlar(0, y, 91.0, 21, 8.69, 1.9, c.random.choice(TIMBERS), .47)
+        for x in (-8.2, 8.2):
+            c.cone(x, y + 2.4, 92.88, .53, .41, .27, 5, BAND)
+    for x in (-29.0, 29.0):
+        for y in range(-53, 56, 12):
+            loose = x > 0 and ((damage == 1 and y == 7) or
+                               (damage == 2 and y in (-5, 7, 19)))
+            c.ashlar(x, y, 91, 8.8, 11.9, 3.2, QUOINS[1], .48)
+            if loose:
+                continue
+            c.ashlar(x, y, 93, 7.8, 8.3, 6.4, c.random.choice(LIMESTONE), .66)
+            c.ashlar(x, y, 99.0, 9.65, 9.15, 2.0, QUOINS[0], .52)
+    # A heavy crosspiece, backed by the arch, finishes the near lip of the deck.
+    c.ashlar(0, -53, 88.5, 61.7, 6.0, 3.6, QUOINS[2], .58)
+    c.ashlar(0, -54, 85.2, 61.4, 6.0, 2.9, QUOINS[0], .54)
+    for x in (-24, -13, 13, 24):
+        c.ashlar(x, -52, 82.5, 3.4, 10, 4.6, LIMESTONE[0], .53)
 
 
-def monolithic_gate(index, damage, leaves=False, grate=False):
+def gate_doors(c, closed):
+    x = 17.0
+    if closed:
+        for i in range(12):
+            y = (i - 5.5) * 4.7
+            high = 45 + math.sqrt(max(0.0, 29**2 - y * y)) * .29
+            c.ashlar(x, y, .5, 4.6, 4.49, high, PLANKS[i % len(PLANKS)], .42)
+        for z in (12, 31, 42):
+            for side in (-1, 1):
+                c.ashlar(x + 2.2, side * 14.35, z, 2.3, 27.8, 2.6, BAND, .37)
+                c.box(x + 3.3, side * 14.35, z + 2.28, .6, 27.6, .6, EDGE)
+                for y in (5, 15, 24.7):
+                    c.ashlar(x + 3.65, side * y, z + .83, 1.28, 1.7, 1.65, BRASS, .28)
+        c.box(x + 2.5, 0, 2, 1.8, 1.3, 50, BAND)
+        c.ashlar(x + 5, 1.75, 19, 4, 3.2, 5.9, BRASS, .7)
+    else:
+        # Fold the leaves into the two rebate pockets alongside the passage.
+        for side in (-1, 1):
+            for i in range(6):
+                y = side * 34.6
+                c.ashlar(24 + i * 2.4, y, 1, 2.3, 3.5, 47, PLANKS[i % len(PLANKS)], .42)
+            for z in (12, 31, 42):
+                c.ashlar(29.7, side * 33.2, z, 14.7, 2.4, 2.6, BAND, .4)
+    # The visible backing boards of the timber leaves sit in the arcade's
+    # shadow, with the iron running across the grain to the pivot.
+    if closed:
+        for i in range(8):
+            leaf = (i - 3.5) * 4.55
+            c.ashlar(leaf, -25.0, 2.0, 4.28, 2.8, 48,
+                     PLANKS[(i // 2) % len(PLANKS)], .45)
+        for z in (14.5, 32.5, 46):
+            c.ashlar(0, -26.3, z, 36.0, 1.6, 2.6, BAND, .38)
+            c.box(0, -26.95, z + 2.1, 35, .64, .52, EDGE)
+            for stud in (-14.5, -5.2, 5.2, 14.5):
+                c.ashlar(stud, -27.45, z + .45, 1.9, 1.45, 1.85, BRASS, .27)
+        c.ashlar(0, -27.0, 20.0, 3.8, 1.8, 5.6, BRASS, .62)
+        c.box(0, -28.05, 21.23, 1.0, .61, 1.8, SOOT)
+
+
+def gate_grille(c, lowered):
+    x = 9.0
+    for y in (-30, 30):
+        c.ashlar(x - 1, y, 0, 4.3, 3.5, 56, BAND, .44)
+        c.box(x + .9, y, 0, .72, 1.6, 55, EDGE)
+    if lowered:
+        for y in range(-26, 27, 5):
+            c.ashlar(x, y, 4.8, 5.0, 3.0, 46, BAND, .35)
+            c.box(x + 2.1, y - .6, 5.5, 1.2, 1.0, 44.6, EDGE)
+            c.cone(x, y, .7, .35, 1.51, 4.4, 4, EDGE, math.pi / 4)
+        for z in (10.0, 25.0, 41.0):
+            c.ashlar(x, -.67, z, 5.4, 57, 2.0, EDGE, .4)
+    else:
+        c.ashlar(x, 0, 48.5, 3.5, 58, 3.5, BAND, .48)
+        for y in range(-26, 27, 5):
+            c.cone(x, y, 45.0, .35, 1.4, 3.9, 4, EDGE, math.pi / 4)
+    # Return of the forged lattice in the arcade, in front of the leaf.
+    base = 3.0 if lowered else 45.0
+    height = 46.5 if lowered else 8.0
+    for bar in range(-15, 16, 5):
+        c.ashlar(bar, -30.55, base + 2.0, 2.4, 2.8, height, BAND, .39)
+        c.box(bar - .64, -31.98, base + 2.8, .8, .62, height - 1.4, EDGE)
+        if lowered:
+            c.cone(bar, -30.55, base - .96, .22, 1.2, 3.4, 4, EDGE, .78)
+    for z in ((14.0, 38.0) if lowered else (50.3,)):
+        c.ashlar(0, -31.45, z, 34, 2.3, 1.85, EDGE, .32)
+
+
+def gate_fittings(c, damage):
+    # Riveted impost plates and small warm lanterns frame the road at both ends of the gallery.
+    for x, y in [(-33, -53), (33, -53)]:
+        bracket = x + math.copysign(2.4, x)
+        c.ashlar(x, y, 21, 5.8, 4.4, 9.6, BAND, .5)
+        c.ashlar(bracket, y, 24, 4.3, 3.8, 4.8, BAND, .45)
+        if damage == 2 and x > 0:
+            continue
+        c.cone(bracket, y, 18.8, 2.7, 3.2, 1.8, 6, BRASS)
+        c.cone(bracket, y, 20.5, 2.65, 2.77, 5.2, 6, ("e4b264", "iron"))
+        c.cone(bracket, y, 25.65, 3.5, .96, 2.9, 6, BAND)
+        for dy in (-2.2, 2.2):
+            c.box(bracket + .9, y + dy, 20.2, .55, .71, 5.7, BAND)
+    # A single forged badge gives the gate a landmark on the near arcade.
+    vertices = [(x, y, z) for y in (-52.1, -55.3)
+                for x, z in [(-4.5, 86.5), (-4.2, 79.7), (0, 76.2),
+                             (4.2, 79.7), (4.5, 86.5)]]
+    faces = [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)]
+    faces.extend((i, i + 5, (i + 1) % 5 + 5, (i + 1) % 5) for i in range(5))
+    c.solid(vertices, faces, BAND)
+    c.ashlar(0, -55.4, 79.9, 1.5, 1.0, 4.9, BRASS, .3)
+    c.ashlar(0, -55.8, 82.1, 4.4, .8, 1.3, BRASS, .24)
+
+
+def detailed_gatehouse(index, damage, leaves=False, grate=False):
     c = Cell(index)
+    detailed_threshold(c, damage)
     if damage == 3:
-        rubble(c, 50, 32)
-        for y in (-50, 50):
-            gate_masonry(c, 0, y, 61, 19, 1)
+        for y in (-49, 49):
+            gate_jamb(c, 0, y, 62, 20, 8)
+            for _ in range(20):
+                x = c.random.uniform(-39, 40)
+                r = c.random.uniform(1.1, 5.9)
+                c.cone(x, y + c.random.uniform(-11, 11), 3, r, r * .66, r, 6,
+                       c.random.choice(LIMESTONE + DIRT), c.random.random() * math.tau)
         c.finish()
         return
-    # A shared course of paving, low outer parapet and tall inner jamb expose the road to
-    # the viewing camera while keeping the actual raised structure connected.
-    c.box(0, 0, -2.25, 90, 58, 2.0, "786d56")
-    for y in (-21, -7, 7, 21):
-        for i in range(8):
-            x = -51 + i * 14 + (y % 5)
-            c.box(x, y, -1.45, 13.7, 13.5, 1.9,
-                  c.random.choice(["9e8b6c", "ab9877", "a39170", "b5a585"]))
-    gate_masonry(c, 0, 49, 66, 26, 11)
-    gate_masonry(c, -25, -49, 20, 26, 11)
-    gate_masonry(c, 7, -49, 47, 26, 2)
-    for x, y in [(-35, -51), (33, 51)]:
-        c.box(x, y, 0, 8, 20, 17, "8b7b5d")
-        c.box(x, y, 15, 6.5, 17.5, 7.5, GATE_STONE[2])
-    vault(c, damage)
-    gate_crown(c, damage)
-    if damage:
-        for _ in range(damage * 10):
-            y = c.random.choice((-1, 1)) * c.random.uniform(39, 57)
-            x = c.random.uniform(-41, 42)
-            r = c.random.uniform(2, 5.6)
-            c.cone(x, y, 0, r, r * .55, r * .7, 5, c.random.choice(GATE_STONE))
-    if leaves:
-        barrier(c, False, 38)
-    if grate:
-        barrier(c, True, 30)
+    gate_jamb(c, 0, 46.5, 64, 28, 82)
+    gate_jamb(c, -29.5, -47.2, 10, 25, 46 - 3 * damage)
+    gate_jamb(c, 7.8, -49.5, 42, 17, 7)
+    gate_arch(c, damage)
+    gate_gallery_face(c, damage)
+    gate_roof(c, damage)
+    gate_fittings(c, damage)
+    gate_doors(c, leaves)
+    gate_grille(c, grate)
     c.finish()
 
 
@@ -382,8 +630,8 @@ def watchtower(stage):
 if GATEHOUSE:
     for damage in range(3):
         for closure in range(4):
-            monolithic_gate(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
-    monolithic_gate(12, 3)
+            detailed_gatehouse(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
+    detailed_gatehouse(12, 3)
 else:
     for n in range(4):
         wall(n)
@@ -424,12 +672,19 @@ sun.color = (1,.91,.77)
 light = bpy.data.objects.new("Sun",sun)
 scene.collection.objects.link(light)
 light.rotation_euler = Vector((.6,.48,-1)).to_track_quat('-Z','Y').to_euler()
+if GATEHOUSE:
+    fill = bpy.data.lights.new("Reflected courtyard light", 'SUN')
+    fill.energy, fill.angle = .69, .4
+    fill.color = (.90, .93, 1)
+    reflected = bpy.data.objects.new("Courtyard light", fill)
+    scene.collection.objects.link(reflected)
+    reflected.rotation_euler = Vector((-.72, .75, -.44)).to_track_quat('-Z', 'Y').to_euler()
 scene.world = bpy.data.worlds.new("Sky")
 scene.world.use_nodes = True
 scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.48,.58,.74,1)
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = .84
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 12
+scene.cycles.samples = 28 if GATEHOUSE else 12
 scene.cycles.use_denoising = False
 scene.render.film_transparent = True
 scene.view_settings.view_transform = 'Standard'

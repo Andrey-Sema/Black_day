@@ -551,7 +551,7 @@ def new_melee_weapon(canvas, kind, at):
 def weapon(canvas, design, pose, grip):
     x, y = grip
     kind = design.weapon
-    if kind in ("musket", "crossbow", "bow", "carbine", "pistol"):
+    if kind in ("musket", "crossbow", "carbine", "pistol"):
         ranged(canvas, kind, grip, pose)
         return
     if kind in ("bomb", "salve", "drum", "boulder"):
@@ -665,18 +665,6 @@ def weapon(canvas, design, pose, grip):
 
 def ranged(canvas, kind, grip, pose):
     x, y = grip
-    if kind == "bow":
-        arc = [(x + 11 - abs(k) * 1.6, y + k * 5.0) for k in range(-4, 5)]
-        arc[0] = (x, y - 21)
-        arc[-1] = (x + 1, y + 21)
-        pull = 13 * max(pose.thrust, pose.reload, 0)
-        canvas.line([arc[0], (x - pull, y), arc[-1]], "#b6a38a", .85)
-        canvas.line(arc, LEATHER[0], 3.8)
-        canvas.line(arc, "#ba9362", 1.6)
-        if pose.action in ("ready", "attack"):
-            canvas.line([(x - pull, y), (x + 23, y - 1)], "#c6b18b", .9)
-            canvas.poly([(x + 23, y - 3), (x + 27, y - 1), (x + 23, y)], METAL[2], edge=None)
-        return
     # Gun and crossbow rotate down for reload. Recoil moves with the caller's hand.
     angle = (-.21 * pose.reload if kind == "crossbow"
              else -.38 * pose.reload + .14 * pose.thrust)
@@ -697,6 +685,88 @@ def ranged(canvas, kind, grip, pose):
         canvas.line([at(front - 8 - pose.reload * 13, -7), at(front + 8, -7)], "#d0b284", 1.1)
     else:
         canvas.oval(x + 2, y - 2, 1.5, 1.1, "#db9d53", edge=None)
+
+
+def archer_pose(canvas, pose, top, width):
+    """Keep the string at the draw hand through nocking, aiming and release."""
+    if pose.action == "reload":
+        raise_bow = (.22, .13, .27, .55, .79, .94)[pose.step]
+        draw = (0.0, .17, .29, .50, .74, .93)[pose.step]
+        nocked = pose.step >= 2
+    elif pose.action == "attack":
+        raise_bow = (1.0, 1.0, .95, .87, .66, .40)[pose.step]
+        draw = (.16, .03, .01, .02, .05, .06)[pose.step]
+        nocked = False
+    else:
+        raise_bow = .82 if pose.action == "ready" else .10 + .08 * pose.stride
+        draw = .48 if pose.action == "ready" else .04
+        nocked = pose.action == "ready"
+    bx = 20 + 14 * raise_bow
+    by = top + 25 - 22 * raise_bow
+    tilt = .43 - .49 * raise_bow + .13 * pose.recoil
+    anchor = (bx - 7.4 - 21 * draw, by + 1.0)
+    draw_hand = anchor
+    if pose.action == "attack":
+        draw_hand = (4 - 4 * raise_bow, top + 9 + 9 * (1 - raise_bow))
+    elbow = (draw_hand[0] - 11 - 9 * draw, top + 15 - 9 * raise_bow)
+    canvas.rounded_piece((-8.0, top + 7), elbow, 5.3 * width, 3.6 * width, CLOTH, 1)
+    canvas.rounded_piece(elbow, draw_hand, 3.8 * width, 2.3 * width, "#9d744e")
+    canvas.line([(elbow[0], elbow[1] - 2.7), (draw_hand[0] - 2, draw_hand[1] - 1.1)],
+                "#c59b6e", 1)
+    support = (bx - 9, by + 8 - 6 * raise_bow)
+    canvas.rounded_piece((9, top + 9), support, 4.5 * width, 3.1 * width, CLOTH_DARK, 1)
+    canvas.rounded_piece(support, (bx, by), 3.5 * width, 2.8 * width, "#ac845a")
+    arc = [(bx + 2.2 * cos(k * pi / 8) - 8.5 * (k / 4) ** 2 + k * tilt * 5.2,
+            by + k * 5.2) for k in range(-4, 5)]
+    canvas.line([arc[0], anchor, arc[-1]], "#d7c6a3", 1.05)
+    canvas.line(arc, "#483426", 4.8)
+    canvas.line(arc, "#aa7548", 2.9)
+    canvas.line([(x - .45, y - .44) for x, y in arc], "#d4a66a", .88)
+    if nocked:
+        tip = (bx + 15, by - 1.4)
+        canvas.line([anchor, tip], "#ceaf7d", 1.0)
+        canvas.poly([tip, (tip[0] - 4.8, tip[1] - 2), (tip[0] - 4.8, tip[1] + 1.6)],
+                    METAL[2], edge=None)
+    canvas.oval(*draw_hand, 2.65 * width, 2.7, "#bb8967")
+    canvas.oval(bx, by, 2.9 * width, 2.85, "#cf9f7b")
+
+
+def swordsman_pose(canvas, pose, top, width):
+    """Move the blade and the arm as one from the high guard through the cut."""
+    if pose.action == "attack":
+        reach = (25, 30, 26, 22, 18, 15)[pose.step]
+        lift = (2, 11, 23, 25, 21, 12)[pose.step]
+        angle = (-.69, -.12, .62, .48, .01, -.78)[pose.step]
+    elif pose.action == "ready":
+        reach, lift, angle = 12.0, 6.0, -1.70
+    else:
+        reach = 19 + pose.stride * 7 - pose.recoil * 5
+        lift = 16 + pose.stride * 4 + pose.recoil * 3
+        angle = -1.06 + pose.stride * .27
+    grip = (reach, top + lift)
+    shoulder = (-8 * width, top + 6)
+    elbow = (reach * .34 - 2, top + 17 + .44 * min(0, lift - 15))
+    canvas.rounded_piece(shoulder, elbow, 5.5 * width, 3.75 * width, CLOTH, 1)
+    canvas.oval(shoulder[0] + 1, shoulder[1], 6.6 * width, 5.0, METAL[1])
+    canvas.line([(shoulder[0] - 4, shoulder[1] - 1), (shoulder[0] + 2, shoulder[1] - 3.5),
+                 (shoulder[0] + 5, shoulder[1] - 2.1)], "#c4c7b6", 1.25)
+    canvas.rounded_piece(elbow, grip, 3.95 * width, 2.55 * width, "#899494")
+    canvas.line([(elbow[0] + 2, elbow[1] - 2), (grip[0] - 2, grip[1] - 1.75)],
+                "#bfc4b4", 1.25)
+
+    def edge(along, across=0):
+        return (reach + along * cos(angle) - across * sin(angle),
+                top + lift + along * sin(angle) + across * cos(angle))
+
+    canvas.piece(edge(-7), edge(4), 1.75, 1.55, "#745139")
+    canvas.oval(*edge(-7), 2.3, 2.3, "#a58d61")
+    canvas.line([edge(3, -6), edge(4), edge(3, 6)], "#c5a467", 2.3)
+    canvas.poly([edge(5, -3.8), edge(30, -2.7), edge(37), edge(30, 2.6), edge(5, 3.7)],
+                "#718082")
+    canvas.poly([edge(5, 0), edge(33, -.5), edge(37), edge(29, 2.0), edge(5, 3.4)],
+                "#bcc7be", edge=None)
+    canvas.line([edge(8, -.8), edge(30, -.55)], "#4f626a", .8)
+    canvas.oval(*grip, 2.8 * width, 3.0, "#788382")
 
 
 def held(canvas, kind, grip, pose):
@@ -802,6 +872,12 @@ def paint(design: Design, pose: Pose):
         head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
     else:
         canvas.painted_torso(*torso, top + pose.reload * .75, waist)
+    if design.weapon == "bow":
+        archer_pose(canvas, pose, top, width)
+        return canvas.finish()
+    if design.id == "swordsman":
+        swordsman_pose(canvas, pose, top, width)
+        return canvas.finish()
     hand = (19.0 + pose.thrust * (4.0 if design.weapon == "musket" else 9.0)
             - pose.recoil * 5.0 + pose.stride * 2.0, top + 17.0 + pose.reload * 6.0)
     if design.weapon in ("musket", "carbine", "pistol") and pose.action == "attack":
