@@ -35,3 +35,27 @@ func test_only_living_heroes_of_the_controlled_side_get_the_crown() -> void:
 	assert_false(HeroMarker.is_hero(captain, 0))
 	captain.state = SimUnit.State.DEAD
 	assert_false(HeroMarker.is_hero(captain, 0))
+
+
+## Outbuildings stand in two straight rows clear of the keep, of each other and of the yard
+## between the keep and the wall where the garrison forms up.
+func test_outbuildings_stand_in_rows_clear_of_the_keep_and_the_yard() -> void:
+	var rects: Dictionary[String, Rect2] = {
+		"keep": CitadelBuildings.footprint("keep", Vector2(0, 0) + CitadelBuildings.KEEP_FOOT)
+	}
+	var rows: Dictionary[float, int] = {}
+	for key: String in CitadelBuildings.PLOTS:
+		var plot := CitadelBuildings.PLOTS[key]
+		rows[plot.y] = rows.get(plot.y, 0) + 1
+		rects[key] = CitadelBuildings.footprint(key, plot)
+		assert_true(rects[key].end.x < 200.0, "%s stays out of the yard" % key)
+	assert_eq(rows.size(), 2, "two foundation lines")
+	var keys := rects.keys()
+	for i in keys.size():
+		for j in range(i + 1, keys.size()):
+			var a: Rect2 = rects[keys[i]]
+			var b: Rect2 = rects[keys[j]]
+			assert_false(a.grow(8.0).intersects(b), "%s and %s overlap" % [keys[i], keys[j]])
+	var road := Rect2(-400.0, -30.0, 800.0, 60.0)
+	for key: String in CitadelBuildings.PLOTS:
+		assert_false(rects[key].intersects(road), "%s stands on the road" % key)

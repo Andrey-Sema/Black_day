@@ -1,6 +1,10 @@
 class_name CitadelBuildings
 extends RefCounted
 ## Courtyard modules share a straight front elevation and use ground-level anchors.
+## The keep's outbuildings stand in two straight rows, one behind and one in front of the
+## keep, on shared foundation lines and with even gaps (PLOTS, projected px from the keep's
+## court). They used to be scattered through the yard between the keep and the wall, where
+## the garrison forms up: soldiers stood inside the market.
 
 const ROOT := "res://assets/art/fortress/citadel/"
 const KEEP := preload(ROOT + "keep.png")
@@ -16,29 +20,55 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"infirmary": preload(ROOT + "infirmary.png"),
 	"barracks": preload(ROOT + "barracks.png"),
 }
+const BACK_ROW: float = -215.0
+const FRONT_ROW: float = 245.0
 const PLOTS: Dictionary[String, Vector2] = {
-	"guild": Vector2(0.33, -0.29),
-	"barracks": Vector2(0.59, -0.21),
-	"market": Vector2(0.40, -0.05),
-	"smithy": Vector2(0.58, 0.24),
-	"infirmary": Vector2(0.22, 0.31),
+	"guild": Vector2(-195.0, BACK_ROW),
+	"barracks": Vector2(-52.0, BACK_ROW),
+	"market": Vector2(90.0, BACK_ROW),
+	"infirmary": Vector2(-120.0, FRONT_ROW),
+	"smithy": Vector2(45.0, FRONT_ROW),
 }
+const KEEP_FOOT := Vector2(-35.0, 15.0)
+const KEEP_WIDTH: float = 214.0
 
 
 static func courtyard(canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int) -> void:
-	var wall := siege.fortress
-	var span := wall.x - siege.objective_x
-	var gate := wall.segments[wall.gate_index]
-	var court := BattleSpace.project(Vector2(siege.objective_x, gate.center()))
-	var depth := BattleSpace.DEPTH * wall.bounds.size.y
+	var court := court_point(siege)
 	for key: String in PLOTS:
-		if not buildings.has(key):
-			continue
-		var foot := court + PLOTS[key] * Vector2(span, depth)
-		paint(canvas, BUILDINGS[key], foot, 108 if key != "barracks" else 136)
-		if key == "smithy":
-			_forge(canvas, foot, tick)
-	paint(canvas, KEEP, court + Vector2(-35, 15), 214)
+		if buildings.has(key) and PLOTS[key].y < 0.0:
+			_building(canvas, key, court, tick)
+	paint(canvas, KEEP, court + KEEP_FOOT, KEEP_WIDTH)
+	for key: String in PLOTS:
+		if buildings.has(key) and PLOTS[key].y > 0.0:
+			_building(canvas, key, court, tick)
+
+
+## The keep's court: where the road from the gate meets the keep (projected).
+static func court_point(siege: SiegeBattle) -> Vector2:
+	var wall := siege.fortress
+	return BattleSpace.project(
+		Vector2(siege.objective_x, wall.center(wall.segments[wall.gate_index]).y)
+	)
+
+
+static func plot_width(key: String) -> float:
+	return 136.0 if key == "barracks" else 108.0
+
+
+## Where [param key]'s picture is drawn around [param foot] (the keep for "keep").
+static func footprint(key: String, foot: Vector2) -> Rect2:
+	var texture := KEEP if key == "keep" else BUILDINGS[key]
+	var wide := KEEP_WIDTH if key == "keep" else plot_width(key)
+	var size := texture.get_size() * (wide / texture.get_width())
+	return Rect2(foot - size * Vector2(0.5, 0.96), size)
+
+
+static func _building(canvas: Node2D, key: String, court: Vector2, tick: int) -> void:
+	var foot := court + PLOTS[key]
+	paint(canvas, BUILDINGS[key], foot, plot_width(key))
+	if key == "smithy":
+		_forge(canvas, foot, tick)
 
 
 static func paint(
