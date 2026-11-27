@@ -17,6 +17,8 @@ class Design:
 
 
 DESIGNS = (
+    Design("pikeman", "pike", "sallet", "plate", "steel"),
+    Design("arquebusier", "musket", "morion", "jerkin", "steel", "bandolier"),
     Design("militia", "club", "hood", "jerkin", "ochre", "pouch", stature=.91),
     Design("swordsman", "sword", "sallet", "plate", "steel", "scabbard"),
     Design("halberdier", "halberd", "morion", "plate", "steel", "sash", stature=1.05),

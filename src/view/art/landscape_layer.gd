@@ -11,6 +11,7 @@ var _world: SimWorld
 var _tick: int = -1
 var _palette := Vector2i(-1, -1)
 var _camera := Rect2()
+var _weather := ""
 
 
 func _ready() -> void:
@@ -19,12 +20,20 @@ func _ready() -> void:
 
 func render(world: SimWorld, camera: Rect2, palette: Vector2i) -> void:
 	var moved := world.siege == null and camera != _camera
-	if world == _world and world.tick == _tick and palette == _palette and not moved:
+	var weather := world.front.weather if world.front != null else ""
+	if (
+		world == _world
+		and world.tick == _tick
+		and palette == _palette
+		and weather == _weather
+		and not moved
+	):
 		return
 	_world = world
 	_tick = world.tick
 	_palette = palette
 	_camera = camera
+	_weather = weather
 	queue_redraw()
 
 

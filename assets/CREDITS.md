@@ -86,34 +86,34 @@
 | `assets/art/fortress/siege_ram_crew.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_arquebus_muzzle.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
 | `assets/art/vfx/fx_siege_ram_flame.png` | оригинальный атлас Black Day, `tools/art/build_siege_effects.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_militia_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_militia_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_swordsman_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_swordsman_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_halberdier_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_halberdier_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_archer_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_archer_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_crossbowman_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_crossbowman_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_scout_rider_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_scout_rider_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_gendarme_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_gendarme_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_rondashier_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_rondashier_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_sapper_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_sapper_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_pavise_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_pavise_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_medic_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_medic_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_standard_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_standard_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_drummer_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_drummer_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_captain_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_captain_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_militia_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_militia_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_swordsman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_swordsman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_halberdier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_halberdier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_archer_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_archer_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_crossbowman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_crossbowman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_scout_rider_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_scout_rider_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_gendarme_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_gendarme_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_rondashier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_rondashier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_sapper_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_sapper_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_pavise_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_pavise_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_medic_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_medic_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_standard_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_standard_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_drummer_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_drummer_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_captain_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_captain_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_fire_mage_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_fire_mage_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_frost_mage_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
@@ -122,50 +122,50 @@
 | `assets/art/units/army/unit_life_mage_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_curse_mage_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_curse_mage_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_musketeer_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_musketeer_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_winged_hussar_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_winged_hussar_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_musketeer_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_musketeer_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_winged_hussar_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_winged_hussar_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_grenadier_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_grenadier_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_witch_hunter_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_witch_hunter_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_imperial_guard_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_imperial_guard_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_orc_raider_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_orc_raider_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_witch_hunter_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_witch_hunter_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_imperial_guard_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_imperial_guard_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_orc_raider_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_orc_raider_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_goblin_sapper_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_goblin_sapper_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_tunneler_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_tunneler_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_bone_guard_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_bone_guard_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_necromancer_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_necromancer_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_bone_guard_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_bone_guard_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_necromancer_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_necromancer_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_troll_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_troll_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_hill_giant_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_hill_giant_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_wight_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_wight_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_saboteur_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_saboteur_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_greatsword_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_greatsword_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_wight_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_wight_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_saboteur_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_saboteur_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_greatsword_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_greatsword_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_swordmaster_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_swordmaster_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_spearman_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_spearman_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_billman_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_billman_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_spearman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_spearman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_billman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_billman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_guard_pike_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_guard_pike_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_slinger_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_slinger_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_dragoon_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_dragoon_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_reiter_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
-| `assets/art/units/army/unit_reiter_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_dragoon_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_dragoon_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_reiter_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_reiter_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_marshal_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_marshal_mask.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
 | `assets/art/units/army/unit_warden_atlas.png` | оригинальная графика Black Day, `tools/art/build_army.py` | ассет проекта | 2026-11-26 |
@@ -212,3 +212,46 @@
 | `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/terrain/march/valley.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
+| `assets/art/units/army/unit_arquebusier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_arquebusier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_pikeman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/army/unit_pikeman_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/archer.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/arquebusier.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/billman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/bone_guard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/captain.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/crossbowman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/dragoon.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/drummer.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/gendarme.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/greatsword.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/halberdier.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/horse_bay.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/horse_chestnut.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/horse_dun.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/horse_grey.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/imperial_guard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/medic.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/militia.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/musketeer.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/necromancer.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/orc_raider.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/pavise.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/pikeman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/reiter.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/rondashier.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/saboteur.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/sapper.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/scout_rider.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/spearman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/standard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/swordsman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/warhorse.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/wight.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/winged_hussar.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/painted/witch_hunter.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/keep.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/towers.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |

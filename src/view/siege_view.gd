@@ -6,17 +6,19 @@ const DAMAGE_BAR := Color("edba66")
 
 
 static func terrain(
-	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool
+	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool, light: Color
 ) -> void:
 	var wall := siege.fortress
-	StonewatchStructures.rampart_shadows(canvas, wall)
+	StonewatchStructures.rampart_shadows(canvas, wall, light)
+	for tower: SiegeTower in siege.towers.values():
+		TowerArt.cast(canvas, MarchFortress.site(wall, wall.segments[tower.section]), tower, light)
 	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
-	StonewatchStructures.keep(canvas, keep)
+	StonewatchStructures.keep(canvas, keep, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen)
-	MarchFortress.galleries(canvas, wall)
+	MarchFortress.galleries(canvas, wall, light)
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette)
+		_wall(canvas, siege, section, tick, palette, light)
 	_powder(canvas, siege, tick)
 
 	for machine in siege.machines:
@@ -64,11 +66,16 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 
 
 static func _wall(
-	canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, tick: int, palette: Vector2i
+	canvas: Node2D,
+	siege: SiegeBattle,
+	section: SiegeSegment,
+	tick: int,
+	palette: Vector2i,
+	light: Color
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section)
+	MarchFortress.section(canvas, wall, section, light)
 	var marker := center + Vector2(-16, 16)
 	if section.hp == 0:
 		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
@@ -81,7 +88,7 @@ static func _wall(
 	if tower == null and section.hp > 0:
 		MarchFortress.foundation(canvas, wall, section)
 	if tower != null:
-		MarchFortress.tower(canvas, siege, tower, tick, palette)
+		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
 				canvas,

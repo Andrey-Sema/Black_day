@@ -5,8 +5,6 @@ const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
-const WATCH := preload("res://assets/art/fortress/march/watch.png")
-const DAMAGED_WATCH := preload("res://assets/art/fortress/march/watch_broken.png")
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
 const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
 
@@ -16,20 +14,20 @@ static func stamp(canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE
 	canvas.draw_texture_rect_region(ATLAS, Rect2(foot - FOOT, CELL), source, color)
 
 
-static func galleries(canvas: Node2D, wall: SiegeFortress) -> void:
+static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
 	for edge: float in [wall.bounds.position.y - 28.0, wall.bounds.end.y + 40.0]:
 		var corner := BattleSpace.project(Vector2(wall.x, edge))
 		for i in ceili((wall.x - wall.bounds.position.x) / 108):
 			var foot := corner - Vector2(42 + 108 * i, 0)
-			stamp(canvas, 15, foot)
+			stamp(canvas, 15, foot, Color(light, 1.0))
 			canvas.draw_texture_rect(
-				CURTAIN, Rect2(foot - Vector2(55, 47), Vector2(112, 51)), false
+				CURTAIN, Rect2(foot - Vector2(55, 47), Vector2(112, 51)), false, Color(light, 1.0)
 			)
 
 
-static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) -> void:
+static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color) -> void:
 	var foot := BattleSpace.project(wall.center(block))
-	var tint := Color("eab6aa") if block.captured else Color.WHITE
+	var tint := (Color("eab6aa") if block.captured else Color.WHITE) * Color(light, 1.0)
 	stamp(canvas, (4 if block.gate else 0) + block.state(), foot, tint)
 	if not block.gate and block.state() == SiegeSegment.State.INTACT:
 		var start := BattleSpace.project(
@@ -41,30 +39,25 @@ static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment) ->
 		canvas.draw_texture_rect_region(WALK, Rect2(start, size), uv, tint)
 	if block.gate and block.hp > 0:
 		if not block.leaves_open:
-			stamp(canvas, 12, foot)
+			stamp(canvas, 12, foot, tint)
 		if not block.grate_raised:
-			stamp(canvas, 13, foot)
+			stamp(canvas, 13, foot, tint)
 
 
 static func tower(
-	canvas: Node2D, siege: SiegeBattle, entry: SiegeTower, tick: int, palette: Vector2i
+	canvas: Node2D,
+	siege: SiegeBattle,
+	entry: SiegeTower,
+	tick: int,
+	palette: Vector2i,
+	light: Color
 ) -> void:
 	var block := siege.fortress.segments[entry.section]
 	var foot := site(siege.fortress, block)
-	var state := 0
-	if entry.hp <= 0:
-		state = 2
-	elif entry.hp * 2 < entry.max_hp(siege.catalog):
-		state = 1
-	elif entry.level >= 2:
-		state = 3
-	stamp(canvas, 8 + state, foot)
-	if state != 2:
+	TowerArt.paint(canvas, foot, entry, siege, light)
+	if entry.hp > 0:
 		var heraldry := palette.y if block.captured else palette.x
-		var texture := DAMAGED_WATCH if state == 1 else WATCH
-		var size := Vector2(80, 141) if state != 3 else Vector2(89, 153)
-		canvas.draw_texture_rect(texture, Rect2(foot - size * Vector2(0.49, 0.93), size), false)
-		pennon(canvas, foot - Vector2(0, size.y * 0.91), tick, heraldry, entry.section)
+		pennon(canvas, TowerArt.banner_anchor(foot, entry), tick, heraldry, entry.section, light)
 
 
 static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
@@ -80,7 +73,9 @@ static func foundation(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment)
 	stamp(canvas, 8, site(wall, block), Color("a89c7e"))
 
 
-static func pennon(canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase: int) -> void:
+static func pennon(
+	canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase: int, light: Color
+) -> void:
 	tip -= Vector2(0, 24)
 	canvas.draw_line(tip + Vector2(1, 26), tip, Color("655040"), 2.2, true)
 	canvas.draw_circle(tip, 2, Color("eac881"))
@@ -92,7 +87,7 @@ static func pennon(canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase
 		var wave := sin(tick * 0.26 + phase * 1.3 - u * 6.4)
 		var next := seam + Vector2(u * 36, u * (wave * 4.2 + 1.8))
 		var height := lerpf(12.0, 0.6, u)
-		var cloth := Heraldry.CLOTH[heraldry].lightened(0.15 + wave * 0.12)
+		var cloth := Heraldry.CLOTH[heraldry].lightened(0.15 + wave * 0.12) * Color(light, 1.0)
 		canvas.draw_colored_polygon(
 			PackedVector2Array(
 				[last, next, next + Vector2(0, height), last + Vector2(0, last_height)]
@@ -102,7 +97,7 @@ static func pennon(canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase
 		canvas.draw_line(
 			last + Vector2(0, last_height * .65),
 			next + Vector2(0, height * .65),
-			Heraldry.TRIM[heraldry],
+			Heraldry.TRIM[heraldry] * Color(light, 1.0),
 			1.5,
 			true
 		)
