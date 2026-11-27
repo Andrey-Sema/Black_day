@@ -129,7 +129,7 @@
     "endless_unit_cap": 160,
     "smoke_radius": 105.0,
     "day_budget_step": 460,
-    "challenge_budget_percent": [78, 300, 380],
+    "challenge_budget_percent": [78, 315, 440],
     "challenge_deadline_percent": [100, 220, 300],
     "challenge_waves": [2, 2, 2],
     "max_pressure": 6500,
