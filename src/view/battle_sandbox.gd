@@ -1,4 +1,4 @@
-extends Node2D
+extends BattleSession
 ## Runs the campaign and sandbox battles through the fixed-tick simulation.
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
@@ -6,10 +6,6 @@ const PLAYER_TEAM: int = 0
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
-var db: GameDB
-var scenario: int = 0
-var world: SimWorld
-var runner: SimRunner
 var ticks_to_run: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var selection := Selection.new(PLAYER_TEAM)
@@ -18,14 +14,10 @@ var dragging: bool = false
 var show_debug: bool = OS.is_debug_build()
 var last_tick_usec: int = 0
 var battle_seed: int = 1
-var replay: Replay
 var data_error: String = ""
 
 var _camera: BattleCamera
 var _orders := BattleOrders.new()
-var _hud := BattleHud.new()
-var _campaign := CampaignFlow.new()
-var _story := StoryFlow.new()
 var _review := BattleReview.new()
 var _records := RecordBook.load_local()
 var _touch := TouchGesture.new()
@@ -116,7 +108,7 @@ func _ready() -> void:
 	_story.open = _screenshot_path.is_empty()
 	_new_battle()
 	if _story.open:
-		_hud.menu.open(GameMenu.Mode.MAIN, not _story.unfinished().is_empty())
+		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
 
 
 func _new_battle() -> void:
@@ -158,7 +150,12 @@ func _open_scenario() -> void:
 			)
 		_:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
+	if _resume != null:
+		replay = _resume.replay
 	world = BattleSetup.from_replay(db, replay)
+	if _resume != null and not _resume.fast_forward(world):
+		Log.warn("save", "the restored battle differs from the saved one")
+	_resume = null
 	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
@@ -329,7 +326,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if runner == null or event.is_echo() or _hud.bindings.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
-		_hud.cancel(not _story.open, not _story.unfinished().is_empty())
+		_hud.cancel(not _story.open, _can_continue())
 		get_viewport().set_input_as_handled()
 		return
 	if _story.open or _hud.menu.visible:
@@ -347,20 +344,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		if not event is InputEventMouseMotion:
 			_pending_input.append(BattleInput.new(event))
-
-
-## A title or pause menu choice (the HUD handles the rest itself).
-func _menu_action(action: StringName) -> void:
-	match action:
-		&"continue":
-			if _story.open and not _story.unfinished().is_empty():
-				_story.request("deploy", _story.unfinished())
-		&"commander":
-			_story.open = false
-			scenario = 1
-			_new_battle()
-		&"restart":
-			_request_action(&"restart_battle")
 
 
 func _request_action(action: StringName) -> void:
@@ -582,14 +565,3 @@ func _update_hud() -> void:
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	_hud.show_outcome(world, scenario == 0, defeat, _story.open or _hud.menu.visible, can_retry)
-
-
-func _battle_active() -> bool:
-	return (
-		not _story.open
-		and not _hud.menu.visible
-		and (
-			scenario != 0
-			or _campaign.state.phase in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
-		)
-	)

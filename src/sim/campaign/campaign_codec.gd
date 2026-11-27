@@ -6,6 +6,8 @@ extends RefCounted
 
 const VERSION: int = 6
 const FIRST_SIGNED: int = 6
+## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
+const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 
 
 static func encode(state: CampaignState) -> String:
@@ -45,7 +47,9 @@ static func encode(state: CampaignState) -> String:
 	)
 
 
-static func decode(content: String, db: GameDB) -> CampaignState:
+## [param in_battle]: a mid-battle save (BattleSave) may also hold a day or raid battle in
+## progress; checkpoints only hold mornings and the won campaign.
+static func decode(content: String, db: GameDB, in_battle: bool = false) -> CampaignState:
 	var parsed: Variant = DataConvert.parse_json(content)
 	if not parsed is Dictionary:
 		return null
@@ -66,7 +70,7 @@ static func decode(content: String, db: GameDB) -> CampaignState:
 		data["phase"] = CampaignState.Phase.MORNING
 	if version < 3:
 		data["heraldry"] = 0
-	var state := _decode_state(data, db)
+	var state := _decode_state(data, db, in_battle)
 	if state == null:
 		return null
 	if version < FIRST_SIGNED:
@@ -84,7 +88,7 @@ static func _checksum(data: Dictionary) -> String:
 	return JSON.stringify(data).sha256_text()
 
 
-static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
+static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
@@ -110,7 +114,7 @@ static func _decode_state(data: Dictionary, db: GameDB) -> CampaignState:
 				state.next_id
 			]
 		)
-		or phase not in [0, CampaignState.Phase.VICTORY]
+		or not (phase in [0, CampaignState.Phase.VICTORY] or (in_battle and phase in BATTLES))
 	):
 		return null
 	state.story_id = str(data.get("story", ""))

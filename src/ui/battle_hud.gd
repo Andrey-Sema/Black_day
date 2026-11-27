@@ -217,8 +217,10 @@ func _on_menu(action: StringName) -> void:
 		&"assault":
 			story.requested.emit("assault", "")
 		&"main":
+			menu_requested.emit(action)  # the battle saves itself first
 			menu.open(GameMenu.Mode.MAIN, true)
 		&"quit":
+			menu_requested.emit(action)
 			get_tree().quit()
 		_:
 			menu_requested.emit(action)

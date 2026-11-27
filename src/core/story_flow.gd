@@ -67,6 +67,23 @@ func sync(state: CampaignState, changed: bool) -> void:
 	dirty = true
 
 
+## A campaign battle restored from a save: it continues the open profile's battle of the
+## same scene. A [param state] that failed to decode starts nothing.
+func adopt(campaign: CampaignFlow, state: CampaignState, retry: String) -> void:
+	if state == null:
+		return
+	campaign.state = state
+	campaign.retry = retry
+	campaign.notice = ""
+	if (
+		not state.story_id.is_empty()
+		and profile.battle != null
+		and profile.battle.story_id == state.story_id
+	):
+		profile.battle = state
+		_active_profile = profile
+
+
 ## The story battle of the open profile that is not won yet, or "" (for "Continue").
 func unfinished() -> String:
 	if profile.battle == null or profile.battle.phase == PHASE.VICTORY:

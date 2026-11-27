@@ -12,7 +12,7 @@ enum Mode { MAIN, PAUSE }
 const CONFIRM_SECONDS: float = 3.0
 ## [action, title, tooltip] of the title menu.
 const MAIN_ITEMS: Array[Array] = [
-	[&"continue", "Continue", "Return to the battle you were fighting."],
+	[&"continue", "Continue", "Return to the battle you saved or were fighting."],
 	[&"story", "Story campaign", "The world map: routes between battles, profiles and upgrades."],
 	[&"commander", "Commander's battle", "One siege with the difficulty and oaths you choose."],
 	[&"endless", "Endless siege", "Wave after wave until the keep falls. Beat your record."],
@@ -23,6 +23,7 @@ const MAIN_ITEMS: Array[Array] = [
 const PAUSE_ITEMS: Array[Array] = [
 	[&"resume", "Resume", "Back to the battle (Esc)."],
 	[&"restart", "Restart battle", "Start this battle again from the beginning."],
+	[&"save", "Save battle", 'Save this battle. "Continue" in the main menu returns to it.'],
 	[&"options", "Options", "Language, interface size, sound, captions and colors."],
 	[&"bindings", "Key bindings", "See and change the keyboard and mouse controls."],
 	[&"story", "World map", "Leave the battle for the story campaign map."],
@@ -114,6 +115,11 @@ func choose(action: StringName) -> void:
 	elif action == &"story":
 		visible = false
 	chosen.emit(action)
+
+
+## A short report under the title ("Battle saved.").
+func say(text: String) -> void:
+	_subtitle.text = tr(text)
 
 
 func has_item(action: StringName) -> bool:
