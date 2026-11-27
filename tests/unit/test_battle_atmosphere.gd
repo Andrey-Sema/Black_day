@@ -8,16 +8,14 @@ func test_raid_and_night_preparation_grade_the_whole_scene() -> void:
 	assert_eq(BattleAtmosphere.mood_for(world), BattleAtmosphere.Mood.CLEAR)
 	world.siege = SiegeBattle.new(db.siege, world.bounds)
 	world.front = Battlefront.new(
-		db.factions,
-		{"faction": "barons", "terrain": "plain", "weather": "fog", "objective": "hold"},
-		false
+		db, {"faction": "barons", "terrain": "plain", "weather": "fog", "objective": "hold"}, false
 	)
 	assert_eq(BattleAtmosphere.mood_for(world), BattleAtmosphere.Mood.FOG)
 	world.siege.phase = SiegeBattle.Phase.NIGHT
 	assert_eq(BattleAtmosphere.mood_for(world), BattleAtmosphere.Mood.NIGHT)
 	world.siege.phase = SiegeBattle.Phase.ASSAULT
 	world.front = null
-	world.commander = AssaultDirector.new(0, 0, true)
+	world.commander = AssaultDirector.new(db.rules.director, 0, 0, true)
 	assert_eq(BattleAtmosphere.mood_for(world), BattleAtmosphere.Mood.NIGHT)
 
 
@@ -25,20 +23,22 @@ func test_terrain_shader_edges_match_movement_boundaries() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var bounds := db.siege.march_field()
 	var front := Battlefront.new(
-		db.factions,
-		{"faction": "barons", "terrain": "ford", "weather": "rain", "objective": "hold"},
-		false
+		db, {"faction": "barons", "terrain": "ford", "weather": "rain", "objective": "hold"}, false
 	)
 	var ford := FrontArt.layout_for(front.terrain, bounds)
 	var center := bounds.get_center().y
 	var wet_edge := ford.w / BattleSpace.DEPTH
 	assert_eq(front.speed(Vector2(ford.y, center + wet_edge - 1), bounds.size.y), 1.0)
-	assert_eq(front.speed(Vector2(ford.y, center + wet_edge + 1), bounds.size.y), 0.60)
+	assert_eq(
+		front.speed(Vector2(ford.y, center + wet_edge + 1), bounds.size.y),
+		front.weather_rules.ford_speed
+	)
 	assert_eq(front.speed(Vector2(ford.y + ford.z + 1, center + 120), bounds.size.y), 1.0)
 	front.terrain = "port"
 	var coast := FrontArt.layout_for(front.terrain, bounds)
 	assert_eq(
-		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH + 1), bounds.size.y), 0.64
+		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH + 1), bounds.size.y),
+		front.weather_rules.port_speed
 	)
 	assert_eq(
 		front.speed(Vector2(coast.y + 20, coast.z / BattleSpace.DEPTH - 1), bounds.size.y), 1.0
