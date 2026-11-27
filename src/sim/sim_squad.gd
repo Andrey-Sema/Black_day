@@ -18,6 +18,8 @@ var members: Array[SimUnit] = []
 var anchor: Vector2
 var prev_anchor: Vector2
 var facing: Vector2  ## unit vector, the direction the front rank looks at
+## Facing the squad is still wheeling towards (SquadAI.MAX_TURN a tick); zero when none.
+var turn_to: Vector2 = Vector2.ZERO
 var order: Order = Order.NONE
 var order_point: Vector2 = Vector2.ZERO
 var order_facing: Vector2 = Vector2.RIGHT

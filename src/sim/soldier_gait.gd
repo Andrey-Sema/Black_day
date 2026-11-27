@@ -7,7 +7,7 @@ extends RefCounted
 const WALK_SPEED_SQ: float = 28.0
 ## Ticks the walk cycle keeps playing after the soldier slowed down: a soldier nudged on one
 ## tick and standing on the next no longer flickers between the walk and stand poses.
-const HOLD_TICKS: int = 0
+const HOLD_TICKS: int = 3
 
 
 ## Remaining walk ticks after this tick; the soldier is drawn walking while it is above 0.

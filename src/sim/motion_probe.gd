@@ -37,7 +37,8 @@ func observe(world: SimWorld) -> void:
 		var step := unit.pos - unit.prev_pos
 		var length := step.length()
 		var moving := length > full * MOVING_SHARE
-		var hold := SoldierGait.next_hold(_walking.get(unit.id, 0), unit.velocity)
+		var held: int = _walking.get(unit.id, 0)
+		var hold := SoldierGait.next_hold(held, unit.velocity)
 		if _walking.has(unit.id) and (hold > 0) != (_walking[unit.id] > 0):
 			gait_flips += 1
 		_walking[unit.id] = hold

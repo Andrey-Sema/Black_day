@@ -6,7 +6,19 @@ const LEASH: float = 50.0  ## how far a melee soldier may leave his slot to stri
 const RETARGET_PERIOD: int = 10
 const BACKUP_REACH: float = 22.0  ## shooters draw the backup weapon below this gap
 const BACKUP_INTERVAL_TICKS: int = SimWorld.TICK_RATE
-const CATCH_UP_SPEED: float = 1.2  ## soldiers jog a bit faster to regain their slot
+## Soldiers behind their slot jog faster, in proportion to the gap: up to CATCH_UP_SPEED
+## times the squad's pace once they are CATCH_UP_GAP body radii behind. A fixed 1.2 above one
+## radius switched the pace on and off as soldiers crossed it, a visible surge in every march.
+const CATCH_UP_SPEED: float = 1.25
+const CATCH_UP_GAP: float = 3.0
+## A soldier of a standing squad this close to his slot (in body radii) stays put: stepping
+## back in after every nudge from a neighbour made standing ranks shimmer.
+const SLOT_REST: float = 0.35
+## Within this many radii of the slot of a standing squad, a soldier who has settled, or whom
+## a neighbour pushes away from the slot, stays where he is instead of walking back into the
+## neighbour (an endless in-and-out otherwise, the shimmer of a packed crowd). Below half the
+## file spacing (2.4 radii), so ranks still close up when a slot moves after losses.
+const SLOT_YIELD: float = 1.2
 
 
 static func update(
@@ -24,7 +36,7 @@ static func update(
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
 		unit.state = SimUnit.State.MOVING
-		_go_to_slot(world, unit, slot, squad.pace())
+		_go_to_slot(world, unit, squad, slot)
 		return
 	var in_contact := squad.mode == SimSquad.Mode.ENGAGE or squad.mode == SimSquad.Mode.BRACE
 	var urgent := (
@@ -63,7 +75,7 @@ static func _melee(
 			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.pace())
+	var arrived := _go_to_slot(world, unit, squad, slot)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING
 	else:
@@ -87,17 +99,24 @@ static func _shooter(
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
 				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
-			_go_to_slot(world, unit, slot, squad.pace())
+			_go_to_slot(world, unit, squad, slot)
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.pace())
+	var arrived := _go_to_slot(world, unit, squad, slot)
 	unit.state = SimUnit.State.IDLE if arrived else SimUnit.State.MOVING
 
 
-static func _go_to_slot(world: SimWorld, unit: SimUnit, slot: Vector2, speed_factor: float) -> bool:
-	var far := unit.pos.distance_to(slot) > unit.def.radius
-	return Movement.move_towards(
-		world, unit, slot, 0.0, speed_factor * (CATCH_UP_SPEED if far else 1.0)
-	)
+static func _go_to_slot(world: SimWorld, unit: SimUnit, squad: SimSquad, slot: Vector2) -> bool:
+	var gap := unit.pos.distance_to(slot)
+	var radius := unit.def.radius
+	if squad.anchor == squad.prev_anchor:
+		if gap <= radius * SLOT_REST:
+			return true
+		if gap <= radius * SLOT_YIELD:
+			var settled := unit.still_ticks >= Movement.SETTLED_TICKS
+			if settled or unit.shoved.dot(slot - unit.pos) < 0.0:
+				return true
+	var catch_up := 1.0 + (CATCH_UP_SPEED - 1.0) * minf(gap / (radius * CATCH_UP_GAP), 1.0)
+	return Movement.move_towards(world, unit, slot, 0.0, squad.pace() * catch_up)
 
 
 ## Nearest enemy within reach. Re-evaluated on a staggered schedule, when the target dies, or

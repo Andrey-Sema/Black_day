@@ -12,6 +12,9 @@ const COHESION_STOP: float = 70.0
 const RETREAT_SPEED: float = 0.6
 const ENGAGED_SPEED: float = 0.4
 const RETARGET_PERIOD: int = 10
+## Fastest a formation wheels round (radians per tick, 180° a second). Turning instantly
+## swung every slot across the formation whenever the nearest enemy changed sides.
+const MAX_TURN: float = PI / SimWorld.TICK_RATE
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
@@ -22,14 +25,26 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
-	if world.commander != null and world.commander.coordinate(world, squad):
-		if squad.facing != previous_facing:
-			squad.refresh_formation()
-		return
-	if world.siege == null or not SiegeOrders.prepare(world, squad):
-		_decide(world, squad)
+	if world.commander == null or not world.commander.coordinate(world, squad):
+		if world.siege == null or not SiegeOrders.prepare(world, squad):
+			_decide(world, squad)
+	if squad.facing != previous_facing:
+		squad.turn_to = squad.facing
+	if squad.turn_to != Vector2.ZERO:
+		squad.facing = turned(previous_facing, squad.turn_to)
+		if squad.facing.is_equal_approx(squad.turn_to):
+			squad.facing = squad.turn_to
+			squad.turn_to = Vector2.ZERO
 	if squad.facing != previous_facing:
 		squad.refresh_formation()
+
+
+## [param wanted] facing, reached from [param from] by at most MAX_TURN.
+static func turned(from: Vector2, wanted: Vector2) -> Vector2:
+	var angle := from.angle_to(wanted)
+	if absf(angle) <= MAX_TURN:
+		return wanted
+	return from.rotated(signf(angle) * MAX_TURN)
 
 
 static func _decide(world: SimWorld, squad: SimSquad) -> void:
@@ -180,10 +195,11 @@ static func _move_anchor(
 		return not routed
 	var factor := speed_factor
 	var scatter := squad.cohesion_error()
-	if scatter > COHESION_STOP:
+	if scatter >= COHESION_STOP:
 		return false
-	if scatter > COHESION_SLOW:
-		factor *= 0.5
+	# Waits for stragglers gradually: full pace up to COHESION_SLOW, none at COHESION_STOP.
+	# The old steps (full, half, stop) made the whole squad surge and halt in turns.
+	factor *= clampf((COHESION_STOP - scatter) / (COHESION_STOP - COHESION_SLOW), 0.0, 1.0)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.has_tag(&"flyer"):

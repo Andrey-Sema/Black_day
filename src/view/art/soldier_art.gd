@@ -42,6 +42,10 @@ var _color_safe: bool = false
 var _def_batch: Dictionary[UnitDef, Batch] = {}
 var _def_size: Dictionary[UnitDef, float] = {}
 var _grouped_world: SimWorld
+## Walk-cycle hold per soldier (SoldierGait), advanced once per simulated tick.
+var _gait: Dictionary[int, int] = {}
+var _gait_before: Dictionary[int, int] = {}
+var _gait_tick: int = -1
 var _grouped_tick: int = -1
 var _grouped_cull := Rect2()
 
@@ -130,6 +134,8 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 ## Once per tick (or when the view moves): which soldiers are visible, in which atlas, in
 ## what depth order, with which animation frame and facing.
 func _regroup(world: SimWorld, cull: Rect2) -> void:
+	if world != _grouped_world or world.tick != _gait_tick:
+		_advance_gait(world)
 	_grouped_world = world
 	_grouped_tick = world.tick
 	_grouped_cull = cull
@@ -164,6 +170,18 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.frames[i] = unit_frame(unit, world.tick)
 
 
+func _advance_gait(world: SimWorld) -> void:
+	var fresh := world != _grouped_world
+	_gait_tick = world.tick
+	var previous := _gait_before
+	_gait_before = _gait
+	_gait = previous
+	_gait.clear()
+	for unit in world.units:
+		var held: int = 0 if fresh else _gait_before.get(unit.id, 0)
+		_gait[unit.id] = SoldierGait.next_hold(held, unit.velocity)
+
+
 ## The batch drawing [param def] (null for flyers), with its sprite size, cached per type.
 func _batch_for(def: UnitDef) -> Batch:
 	if _def_batch.has(def):
@@ -196,7 +214,7 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 	elif strikes.has(unit.id):
 		action = SliceRig.Pose.ATTACK
 		index = one_shot(tick, strikes[unit.id], ATTACK_TICKS)
-	elif unit.velocity.length_squared() > 28.0:
+	elif _gait.get(unit.id, 0) > 0 or unit.velocity.length_squared() > SoldierGait.WALK_SPEED_SQ:
 		action = SliceRig.Pose.WALK
 		index = ((tick + unit.id) / 2) % SliceRig.FRAMES
 	elif unit.state == SimUnit.State.BRACING:

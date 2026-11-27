@@ -1,0 +1,72 @@
+extends TestCase
+## Soldiers move without twitching: no stepping back and forth, no surging pace, no walk/stand
+## flicker (MotionProbe). The old movement rules failed every threshold here: the march
+## reversed 0.8% of its steps (jerk 0.007), the skirmish 22% with 59 walk/stand flips and 23
+## stop-and-go stutters per soldier a minute.
+
+
+func test_a_marching_column_moves_evenly() -> void:
+	var world := _march()
+	var probe := MotionProbe.new()
+	while world.tick < SimWorld.TICK_RATE * 24:
+		world.step()
+		probe.observe(world)
+	assert_true(probe.moving_ticks > 2000, "the squads marched: %d" % probe.moving_ticks)
+	assert_true(probe.reversal_rate() < 0.004, probe.summary())
+	assert_true(probe.speed_jerk() < 0.005, probe.summary())
+	assert_true(probe.stop_go_per_minute() < 1.0, probe.summary())
+	assert_empty(world.validate())
+
+
+func test_a_packed_skirmish_does_not_shimmer() -> void:
+	var world := _skirmish()
+	var probe := MotionProbe.new()
+	while world.tick < SimWorld.TICK_RATE * 30 and world.get_winner() == SimWorld.NO_WINNER:
+		world.step()
+		probe.observe(world)
+	assert_true(probe.moving_ticks > 1000, "the squads fought: %d" % probe.moving_ticks)
+	assert_true(probe.reversal_rate() < 0.10, probe.summary())
+	assert_true(probe.gait_flips_per_minute() < 20.0, probe.summary())
+	assert_true(probe.stop_go_per_minute() < 12.0, probe.summary())
+	assert_empty(world.validate())
+
+
+func test_a_squad_wheels_at_a_bounded_rate_and_finishes_the_turn() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 3, BattleSetup.FIELD)
+	var squad := world.spawn_squad(&"pikeman", 0, Vector2(800, 300), Vector2.RIGHT)
+	world.queue_command(FormLineCommand.create(1, [squad.id], Vector2(800, 400), Vector2(800, 200)))
+	var before := squad.facing
+	for tick in SimWorld.TICK_RATE * 2:
+		world.step()
+		assert_true(absf(before.angle_to(squad.facing)) <= SquadAI.MAX_TURN + 0.0001)
+		before = squad.facing
+	assert_true(squad.facing.is_equal_approx(Vector2.LEFT), "turned: %s" % squad.facing)
+	assert_empty(world.validate())
+
+
+static func _march() -> SimWorld:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 5, BattleSetup.FIELD)
+	var ids := PackedInt32Array()
+	for i in 3:
+		var kind: StringName = [&"pikeman", &"swordsman", &"archer"][i]
+		ids.append(world.spawn_squad(kind, 0, Vector2(300, 180 + 110 * i), Vector2.RIGHT).id)
+	world.queue_command(MoveCommand.create(1, ids, Vector2(2200, 300)))
+	world.queue_command(
+		MoveCommand.create(
+			SimWorld.TICK_RATE * 14, ids, Vector2(900, 260), FormationPlan.Arrangement.COLUMN
+		)
+	)
+	return world
+
+
+## Three holding squads stand shoulder to shoulder; two enemy squads charge into them.
+static func _skirmish() -> SimWorld:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 7, BattleSetup.FIELD)
+	world.set_team_advance(0, 0.0)
+	world.set_team_advance(1, -1.0)
+	world.spawn_squad(&"pikeman", 0, Vector2(900, 250), Vector2.RIGHT)
+	world.spawn_squad(&"swordsman", 0, Vector2(905, 320), Vector2.RIGHT)
+	world.spawn_squad(&"archer", 0, Vector2(860, 390), Vector2.RIGHT)
+	world.spawn_squad(&"militia", 1, Vector2(1250, 280), Vector2.LEFT)
+	world.spawn_squad(&"halberdier", 1, Vector2(1260, 360), Vector2.LEFT)
+	return world

@@ -118,7 +118,11 @@ func test_drawn_line_can_turn_a_squad_in_place() -> void:
 	orders.apply(_world)
 	assert_eq(squad.order_point, squad.anchor)
 	_world.step()
-	assert_eq(squad.facing, Vector2.LEFT)
+	assert_true(squad.facing.angle_to(Vector2.LEFT) != 0.0, "a formation wheels, not snaps")
+	for tick in SimWorld.TICK_RATE:
+		_world.step()
+	assert_eq(squad.facing, Vector2.LEFT, "finished the turn after the order ended")
+	assert_empty(_world.validate())
 
 
 func test_cavalry_wedge_has_a_forward_point() -> void:

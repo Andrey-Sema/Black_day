@@ -14,6 +14,8 @@ const MAX_PUSHES_PER_UNIT: int = 8
 const SETTLED_TICKS: int = 2
 ## Overlaps smaller than this are tolerated: avoids endless sub-pixel jostling.
 const OVERLAP_TOLERANCE: float = 1.5
+## Share of a separation push applied on the tick it is found; the rest follows a tick later.
+const PUSH_NOW: float = 0.5
 
 
 ## Moves [param unit] one tick towards [param point]; true when within [param stop_distance].
@@ -32,8 +34,9 @@ static func move_towards(
 			slow *= world.front.speed(unit.pos, world.bounds.size.y)
 		slow *= FactionDoctrine.speed_factor(world, unit)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
+	var direction := offset / distance
 	var travel := minf(step_len, distance - stop_distance)
-	var wanted := world.clamp_to_field(unit.pos + offset / distance * travel)
+	var wanted := world.clamp_to_field(unit.pos + direction * travel)
 	unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
 	world.grid.move(unit)
 	return travel < step_len
@@ -41,9 +44,10 @@ static func move_towards(
 
 ## Pushes overlapping bodies apart. Only units that moved recently look for overlaps (a
 ## soldier standing in formation cannot create one), each on every other tick; a mover takes
-## the whole push when the
-## other body stands still, half when both move. Pushes are computed first and applied after,
-## so the result does not depend on iteration order.
+## the whole push when the other body stands still, half when both move. The push is spread
+## over two ticks (PUSH_NOW now, the rest carried to the next tick): applied whole on every
+## other tick it made crowded soldiers step out and back in at 10 Hz. Pushes are computed
+## first and applied after, so the result does not depend on iteration order.
 static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
 	var units := world.units
 	pushes.resize(units.size())
@@ -73,9 +77,12 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 			if pushes_done >= MAX_PUSHES_PER_UNIT:
 				break
 	for i in units.size():
-		if pushes[i] != Vector2.ZERO:
-			var unit := units[i]
-			var wanted := world.clamp_to_field(unit.pos + pushes[i])
+		var unit := units[i]
+		var push := pushes[i] * PUSH_NOW + unit.push_carry
+		unit.push_carry = pushes[i] * (1.0 - PUSH_NOW)
+		unit.shoved = push
+		if push != Vector2.ZERO:
+			var wanted := world.clamp_to_field(unit.pos + push)
 			var tunnel := (
 				unit.def.has_tag(&"burrower") and world.get_squad(unit.squad_id).tunnel_open
 			)

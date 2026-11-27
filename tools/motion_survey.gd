@@ -18,7 +18,8 @@ func _initialize() -> void:
 			var probe: MotionProbe = totals.get(scenario, MotionProbe.new())
 			totals[scenario] = probe
 			var limit := SimWorld.TICK_RATE * (30 if scenario == "march" else 90)
-			while world.tick < limit and world.get_winner() == SimWorld.NO_WINNER:
+			var lone := scenario == "march"  # one army: get_winner() names it at once
+			while world.tick < limit and (lone or world.get_winner() == SimWorld.NO_WINNER):
 				world.step()
 				probe.observe(world)
 			sums.append("%s/%d %d" % [scenario, seed_value, world.checksum()])
