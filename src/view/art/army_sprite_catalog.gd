@@ -6,6 +6,10 @@ const ROOT: String = "res://assets/art/units/army/unit_"
 const CELL := Vector2(192.0, 144.0)
 const FOOT := Vector2(64.0, 121.0)
 const SCALE: float = 0.49
+const GALLOP_ROW: int = 7
+const CAVALRY: Array[StringName] = [
+	&"scout_rider", &"gendarme", &"winged_hussar", &"dragoon", &"reiter"
+]
 const KINDS: Dictionary[StringName, bool] = {
 	&"militia": true,
 	&"swordsman": true,
@@ -64,6 +68,10 @@ static func model(def: UnitDef) -> StringName:
 	if KINDS.has(def.id):
 		return def.id
 	return &"arquebusier" if def.is_ranged() else &"pikeman"
+
+
+static func row_count(kind: StringName) -> int:
+	return GALLOP_ROW + 1 if kind in CAVALRY else SliceRig.Pose.size()
 
 
 static func texture(kind: StringName, mask: bool) -> Texture2D:

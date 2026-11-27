@@ -79,7 +79,7 @@ func render(world: SimWorld, alpha: float, shown: Rect2) -> void:
 
 
 func unit_frame(unit: SimUnit, tick: int) -> Color:
-	var action := SliceRig.Pose.IDLE
+	var action: int = SliceRig.Pose.IDLE
 	var index := ((tick + unit.id) / 4) % SliceRig.FRAMES
 	var flash := flashes.has(unit.id)
 	if flash:
@@ -90,7 +90,15 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 		index = one_shot(tick, strikes[unit.id], ATTACK_TICKS)
 	elif unit.velocity.length_squared() > 28.0:
 		action = SliceRig.Pose.WALK
-		index = ((tick + unit.id) / 2) % SliceRig.FRAMES
+		if unit.def.id in ArmySpriteCatalog.CAVALRY:
+			var speed := unit.def.speed * Movement.RUN_THRESHOLD
+			if unit.run_ticks >= 4 and unit.velocity.length_squared() >= speed * speed:
+				action = ArmySpriteCatalog.GALLOP_ROW
+				index = (tick * 2 / 3 + unit.id) % SliceRig.FRAMES
+			else:
+				index = (tick / 3 + unit.id) % SliceRig.FRAMES
+		else:
+			index = ((tick + unit.id) / 2) % SliceRig.FRAMES
 	elif unit.state == SimUnit.State.BRACING:
 		action = SliceRig.Pose.READY
 	elif unit.def.is_ranged() and unit.cooldown_ticks > 0:
@@ -152,8 +160,14 @@ func _batch(kind: StringName) -> Batch:
 		cell = Vector2(320.0, 256.0 if gun else 384.0)
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
-	material.set_shader_parameter("foot_uv", (foot + Vector2(6, 1)) / cell)
-	material.set_shader_parameter("shadow_radii", Vector2(11.0, 3.5) / scale / cell)
+	var mounted := kind in ArmySpriteCatalog.CAVALRY
+	var shadow := Vector2(22.0, 5.0) if mounted else Vector2(11.0, 3.5)
+	var shadow_offset := Vector2(1.0, 1.0) if mounted else Vector2(6.0, 1.0)
+	material.set_shader_parameter(
+		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.row_count(kind))
+	)
+	material.set_shader_parameter("foot_uv", (foot + shadow_offset) / cell)
+	material.set_shader_parameter("shadow_radii", shadow / scale / cell)
 	batch.center = (cell * 0.5 - foot) * scale
 	var quad := QuadMesh.new()
 	quad.size = cell * scale

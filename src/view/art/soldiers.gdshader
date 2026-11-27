@@ -31,7 +31,7 @@ void fragment() {
 	painted = mix(painted, mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55) * shade, mask.g);
 	vec2 shadow_coord = (local_uv - foot_uv) / shadow_radii;
 	float shadow = 0.43 * (1.0 - smoothstep(0.13, 1.0, dot(shadow_coord, shadow_coord)));
-	shadow *= 1.0 - step(atlas_grid.x * 6.0, frame);
+	shadow *= 1.0 - (step(6.0, tile.y) - step(7.0, tile.y));
 	float underneath = shadow * (1.0 - body.a);
 	float alpha = body.a + underneath;
 	vec3 lit = mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55);
