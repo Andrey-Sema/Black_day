@@ -2,7 +2,7 @@ extends SceneTree
 ## Graphical checks for atlas playback and renderer capacity at a 1920 × 1080 viewport.
 
 const Gallery := preload("res://scenes/dev/army_art_acceptance.gd")
-const VIEW := Rect2(0, 0, 1200, 820)
+const VIEW := Rect2(0, 0, 1200, 1080)
 
 var _output: String = "user://army-art-proof"
 var _failed: bool = false

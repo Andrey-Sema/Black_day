@@ -28,6 +28,7 @@ static func encode(state: CampaignState) -> String:
 		"buildings": state.buildings,
 		"roster": state.roster,
 		"fort": state.fort,
+		"plan": state.fort_plan,
 		"ledger": state.ledger.to_array(),
 		"trials": state.trials,
 		"keep": state.keep,
@@ -146,7 +147,23 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	):
 		return null
 	state.fort = fort
+	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
 	return state
+
+
+## The "fortify as before" plan: towers and traps valid on this keep's wall, or none (saves
+## from before the plan existed, or a plan that does not fit).
+static func _read_plan(raw: Variant, db: GameDB, fort: Dictionary) -> Dictionary:
+	if not raw is Dictionary:
+		return {}
+	var towers: Variant = (raw as Dictionary).get("towers")
+	var traps: Variant = (raw as Dictionary).get("traps")
+	if not towers is Dictionary or not traps is Dictionary:
+		return {}
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+	if not _valid_emplacements(towers as Dictionary, traps as Dictionary, siege):
+		return {}
+	return {"towers": towers, "traps": traps}
 
 
 ## Remembered hires: known hireable unit types only, at most MAX_REMEMBERED_HIRES.
@@ -209,6 +226,8 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 		ids[id] = true
 		if not _valid_squad(row, db.get_unit(kind), state.day):
 			return false
+		if not CampaignDeployment.valid(row):
+			return false
 		row["xp"] = DataConvert.to_int(row.get("xp"))
 		row["gear"] = DataConvert.to_int(row.get("gear"))
 		state.roster.append(row)
@@ -256,10 +275,10 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: SiegeBattle) -> bool:
 	var count := siege.fortress.segments.size()
 	for key: String in towers:
-		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
-			return false
 		var raw: Variant = towers[key]
 		if not raw is Dictionary or not _valid_tower(raw as Dictionary, siege.catalog):
+			return false
+		if CampaignFort.site_of(siege.fortress, key, raw as Dictionary) < 0:
 			return false
 	for key: String in traps:
 		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):

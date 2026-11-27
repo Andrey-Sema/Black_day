@@ -32,6 +32,9 @@ var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
 var _screenshot_path: String = ""
+## Dev: --screenshot-view=dx,dy,zoom moves the screenshot camera from the gate view (projected
+## px) and zooms it; --screenshot-clean hides the interface for art checks.
+var _screenshot_view := Vector3.ZERO
 var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
 var _pending_siege: Array[SiegeCommand] = []
@@ -65,7 +68,6 @@ func _ready() -> void:
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
 	_camera = BattleCamera.new()
-	_camera.zoom = Vector2(0.6, 0.6)
 	add_child(_camera)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(_ground)
@@ -104,9 +106,18 @@ func _ready() -> void:
 			_screenshot_path = arg.trim_prefix("--screenshot=")
 			ticker.time_scale = 3.0
 			scenario = 1
+		elif arg.begins_with("--screenshot-view="):
+			var parts := arg.trim_prefix("--screenshot-view=").split_floats(",")
+			if parts.size() == 3:
+				_screenshot_view = Vector3(parts[0], parts[1], parts[2])
+		elif arg == "--screenshot-clean":
+			_hud.visible = false
 	_story.bind(db)
 	_story.open = _screenshot_path.is_empty()
 	_new_battle()
+	if _screenshot_view.z > 0.0:
+		_camera.zoom = Vector2.ONE * _screenshot_view.z
+		_camera.center_on(_camera.position + Vector2(_screenshot_view.x, _screenshot_view.y))
 	if _story.open:
 		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
 
@@ -158,6 +169,8 @@ func _open_scenario() -> void:
 	_resume = null
 	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
+	if scenario == 0:
+		selection.select_ids(_campaign.take_focus(world))
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	var defending := world.siege != null and not world.attacker_controlled
 	_hud.update_tabs(defending, scenario == 0)
@@ -262,18 +275,24 @@ func _process(delta: float) -> void:
 		world.squads,
 		BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(),
 		ids,
-		world.siege
+		world.siege,
+		int(world.attacker_controlled)
 	)
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
-	_ground.render_battle(_camera.visible_area(), world, ticker.get_alpha())
-	_landscape.render(world, _camera.visible_area(), _soldiers.palette_pair)
-	_soldiers.render(world, ticker.get_alpha(), _camera.visible_area(), delta)
+	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)
+	_landscape.render(
+		world,
+		_camera.visible_area(),
+		_soldiers.palette_pair,
+		_campaign.state.buildings if scenario == 0 else {}
+	)
+	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
 	var free_view := not (over_interface or dragging or _gesture.active or _story.open)
-	_hover.update(world, ticker.get_alpha(), _soldiers.drawn, free_view, not ids.is_empty())
+	_hover.update(world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty())
 	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
@@ -355,19 +374,21 @@ func _request_action(action: StringName) -> void:
 	_pending_input.append(BattleInput.new(event))
 
 
-func _request_siege(operation: SiegeCommand.Action, target: int, profile: StringName) -> void:
+func _request_siege(
+	operation: SiegeCommand.Action, target: int, profile: StringName, site: int
+) -> void:
 	if operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR:
 		_hud.sounds.build()
-	_pending_siege.append(SiegeCommand.create(0, operation, target, selection.ids(), profile))
+	var command := SiegeCommand.create(0, operation, target, selection.ids(), profile)
+	command.spot = site
+	_pending_siege.append(command)
 
 
 func _process_siege_requests() -> void:
 	for command in _pending_siege:
 		command.tick = world.tick + 1
 		if scenario == 0 and _campaign.state.can_manage():
-			_campaign.notice = CampaignFort.change(
-				_campaign.state, db, command.operation, command.target, command.profile
-			)
+			_campaign.fortify(world, command)
 		else:
 			_submit(command)
 	var update_fort := (
@@ -403,7 +424,7 @@ func _handle_touch(event: InputEvent) -> void:
 		var point := get_global_transform_with_canvas().affine_inverse() * _touch.end
 		var team := 1 if world.attacker_controlled else PLAYER_TEAM
 		var own := Selection.unit_at(
-			world.units, point, BATTLE_PROJECTION, ticker.get_alpha(), team
+			world.units, point, BATTLE_PROJECTION, ticker.drawn_alpha, team
 		)
 		if kind == TouchGesture.Kind.TAP and own == null and not selection.ids().is_empty():
 			_handle_order(_touch.end, true, false)
@@ -498,7 +519,7 @@ func _handle_selection(
 		_double_click = double_click
 	elif dragging:
 		dragging = false
-		var alpha := ticker.get_alpha()
+		var alpha := ticker.drawn_alpha
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			var size := get_viewport_rect().size
 			if not _story.open and _hud.wall_popup.try_open(world, point, viewport_point, size):
@@ -521,10 +542,15 @@ func _finish_lost_drag() -> void:
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
+	if scenario == 0 and _campaign.state.can_manage():
+		if pressed:  # preparations: the right click posts the selected squads
+			var point := BATTLE_PROJECTION.affine_inverse() * projected
+			_campaign.post(world, selection.ids(), point)
+		return
 	if pressed:
 		_gesture.press(BATTLE_PROJECTION.affine_inverse() * projected, viewport_point)
 		return
-	var alpha := ticker.get_alpha()
+	var alpha := ticker.drawn_alpha
 	var command := _gesture.release(
 		world, selection, _orders, projected, viewport_point, queued, alpha
 	)

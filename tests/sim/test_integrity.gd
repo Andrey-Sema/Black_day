@@ -22,6 +22,27 @@ func test_honest_economy_passes_the_audit_and_survives_a_save() -> void:
 	assert_eq(loaded.ledger.total(), loaded.gold)
 
 
+## Prisoners are ransomed at dawn by themselves (they used to be lost when nobody clicked
+## "Ransom"), once a day in the ledger even if the day's ransom was already taken.
+func test_dawn_ransoms_the_prisoners_once() -> void:
+	var state := CampaignState.start(db, 55, 1, 0)
+	state.phase = CampaignState.Phase.NIGHT
+	state.prisoners = 4
+	var gold := state.gold
+	assert_true(state.advance())
+	var paid := 4 * state.economy.ransom_per_prisoner
+	assert_eq(state.prisoners, 0)
+	assert_true(state.summary.ends_with("ransom %d gold" % paid), state.summary)
+	assert_eq(state.ledger.entries[1], {"day": 1, "reason": "ransom", "amount": paid})
+	assert_true(state.gold > gold)
+	state.phase = CampaignState.Phase.NIGHT
+	state.prisoners = 2
+	assert_eq(state.ransom(), 2 * state.economy.ransom_per_prisoner, "taken by hand")
+	assert_true(state.advance())
+	assert_eq(state.ransom(), 0, "nothing left, and nothing more written")
+	assert_empty(state.audit(), "one ransom entry a day")
+
+
 func test_hand_edited_save_is_rejected() -> void:
 	var root: Dictionary = JSON.parse_string(CampaignCodec.encode(_campaign()))
 	(root["state"] as Dictionary)["gold"] = 1250
@@ -48,6 +69,33 @@ func test_forged_signature_cannot_inflate_gold() -> void:
 		(data["ledger"] as Array).append([1, "start", 675])
 		data["gold"] = DataConvert.to_int(data["gold"]) + 675
 	assert_eq(_forge(state, second_start), null, "one opening entry")
+
+
+## Regression: ransoming the day's prisoners, beating the night raid and ransoming its prisoners
+## wrote two "ransom" entries on one day, which the audit took for a forgery: an honest
+## campaign became unverified for good. A ransom without prisoners must write nothing.
+func test_ransom_after_a_night_raid_keeps_the_campaign_verified() -> void:
+	var state := CampaignState.start(db, 56, 1, AssaultDirector.Oath.NIGHT_RAIDS)
+	state.phase = CampaignState.Phase.NIGHT
+	state.prisoners = 3
+	var price := state.economy.ransom_per_prisoner
+	assert_eq(state.ransom(), 3 * price, "the day's prisoners")
+	var entries := state.ledger.entries.size()
+	assert_eq(state.ransom(), 0, "a second press")
+	assert_eq(state.ledger.entries.size(), entries, "nothing to ransom: no ledger entry")
+	assert_true(CampaignBattle.begin(state, true), "the night raid")
+	state.phase = CampaignState.Phase.NIGHT  # as CampaignBattle.settle() after a won raid
+	state.earn("raid", state.economy.raid_reward)
+	state.prisoners = 2
+	assert_eq(state.ransom(), 2 * price, "the raid's prisoners")
+	assert_empty(state.audit())
+	assert_true(state.advance())
+	assert_true(state.verified, "an honest night stays verified")
+	var forged := func(data: Dictionary) -> void:
+		(data["ledger"] as Array).append([2, "ransom", price])
+		(data["ledger"] as Array).append([2, "ransom", price])
+		data["gold"] = DataConvert.to_int(data["gold"]) + 2 * price
+	assert_eq(_forge(state, forged), null, "two ransoms without a raid between them")
 
 
 func test_memory_edit_marks_the_campaign_unverified() -> void:
@@ -161,7 +209,7 @@ func test_endless_record_is_proven_by_its_replay() -> void:
 func _campaign() -> CampaignState:
 	var state := CampaignState.start(db, 55, 1, 0)
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.hire(db, &"archer"), "No space for this squad.")
+	assert_eq(state.hire(db, &"archer"), "")
 	assert_eq(state.stock("powder"), "")
 	state.phase = CampaignState.Phase.NIGHT
 	assert_eq(state.ransom(), 0)

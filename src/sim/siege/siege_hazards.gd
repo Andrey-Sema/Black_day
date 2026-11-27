@@ -73,7 +73,7 @@ static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, rad
 		if trap.position.distance_to(point) <= radius:
 			ignite_trap(world, siege, trap)
 	for tower: SiegeTower in siege.towers.values():
-		var position := siege.fortress.center(siege.fortress.segments[tower.section])
+		var position := tower.point(siege.fortress)
 		if (
 			tower.hp > 0
 			and tower.profile.wood
@@ -122,7 +122,7 @@ static func _fire(world: SimWorld, siege: SiegeBattle) -> void:
 			machine.damage(damage)
 	for tower: SiegeTower in siege.towers.values():
 		if tower.hp > 0 and tower.heat_until > world.tick:
-			sources.append(siege.fortress.center(siege.fortress.segments[tower.section]))
+			sources.append(tower.point(siege.fortress))
 			tower.hp = maxi(0, tower.hp - damage)
 	for trap: SiegeTrap in siege.traps.values():
 		if trap.heat_until > world.tick:

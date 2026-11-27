@@ -1,7 +1,10 @@
 class_name CampaignBattle
 extends RefCounted
 
+enum Rating { NORMAL, GOOD, EXCELLENT }
+
 const RANSOM_LIMIT: int = 12
+const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
 ## Waves of a story mission recorded before replays stored their own count.
 const STORY_WAVES: int = 2
 ## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
@@ -88,23 +91,34 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var span := mini(5, wall.segments.size())
 	var first := wall.gate_index - span / 2
 	var next_section := first
+	var posted := _wall_posts(world, roster)
 	for row: Dictionary in roster:
 		var fit := DataConvert.to_int(row["fit"])
 		if fit <= 0:
 			continue
 		var kind := StringName(str(row["kind"]))
-		var section := wall.segments[next_section]
-		var distance := 104.0 + pending[next_section] * 118.0
-		var squad := world.spawn_squad(kind, 0, wall.face(section, 0, distance), Vector2.RIGHT, fit)
+		var post := CampaignDeployment.wall_of(row, wall)
+		var spot := CampaignDeployment.spot_of(row, wall)
+		var on_wall: bool = posted.get(post, -1) == DataConvert.to_int(row["id"])
+		var section := wall.segments[post if on_wall else next_section]
+		var anchor := spot
+		if not spot.is_finite():
+			anchor = wall.face(section, 0, 104.0 + pending[section.index] * 118.0)
+		var squad := world.spawn_squad(kind, 0, anchor, Vector2.RIGHT, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		HeroProgress.configure(squad, row)
 		if row.has("name"):
 			squad.veteran_grade = mini(3, HeroProgress.level(DataConvert.to_int(row.get("xp"))) - 1)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
+		if on_wall:
+			world.siege.mount(world, squad, section)
+			continue
+		if spot.is_finite():
+			continue
 		pending[next_section] += 1
 		next_section = first + (next_section - first + 1) % span
 		if squad.def.is_ranged():
-			_place_shooter(world, squad, section.index)
+			_place_shooter(world, squad, section.index, posted)
 	if (
 		world.db.factions != null
 		and world.db.factions.mission_valid(configuration, world.siege.catalog)
@@ -138,12 +152,31 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			world.commander.budget += (day - 1) * world.db.rules.director.day_budget_step
 
 
-static func _place_shooter(world: SimWorld, squad: SimSquad, preferred: int) -> void:
+## Wall section -> roster id of the squad posted there by the player (CampaignDeployment):
+## standing sections only, the first claim wins, foot soldiers only.
+static func _wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, int]:
+	var posts: Dictionary[int, int] = {}
+	var wall := world.siege.fortress
+	for row: Dictionary in roster:
+		var index := CampaignDeployment.wall_of(row, wall)
+		if index < 0 or posts.has(index) or wall.segments[index].hp == 0:
+			continue
+		if DataConvert.to_int(row["fit"]) <= 0:
+			continue
+		var kind := StringName(str(row["kind"]))
+		if world.db.has_unit(kind) and world.db.get_unit(kind).has_tag(&"infantry"):
+			posts[index] = DataConvert.to_int(row["id"])
+	return posts
+
+
+static func _place_shooter(
+	world: SimWorld, squad: SimSquad, preferred: int, posted: Dictionary[int, int]
+) -> void:
 	var siege := world.siege
 	for offset in siege.fortress.segments.size():
 		var index := (preferred + offset) % siege.fortress.segments.size()
 		var section := siege.fortress.segments[index]
-		if section.hp == 0:
+		if section.hp == 0 or posted.has(index):
 			continue
 		var occupied := world.squads.any(
 			func(other: SimSquad) -> bool: return other.wall_section == index
@@ -163,6 +196,7 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		if state.phase != CampaignState.Phase.MORNING or state.fit_count() == 0:
 			return false
 		state.phase = CampaignState.Phase.ASSAULT
+		state.fort_plan = CampaignFort.plan_of(state.fort)
 	return true
 
 
@@ -195,18 +229,41 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
 	var economy := state.economy
-	var loot := mini(economy.loot_cap, world.supplies.kills * economy.loot_per_kill)
+	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
-	var base := economy.raid_reward if raid else economy.assault_reward
-	var reward := state.earn("raid" if raid else "assault", base + loot)
-	state.check_integrity()
+	var squads_before := state.roster.size()
 	_update_roster(state, world)
+	var grade := rating(economy, squads_before - state.roster.size())
+	var base := economy.raid_reward if raid else economy.assault_reward
+	var amount := (base + loot) * reward_percent(economy, grade) / 100
+	var reward := state.earn("raid" if raid else "assault", amount)
+	state.last_rating = grade
+	state.check_integrity()
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
-	state.summary = "%s · +%d gold · %d prisoners" % [heading, reward, prisoners]
+	state.summary = (
+		"%s · %s · +%d gold · %d prisoners" % [heading, RATING_TITLES[grade], reward, prisoners]
+	)
 	if world.supplies.warehouse_lost:
 		state.summary += " · warehouse lost"
 	return true
+
+
+## How well a won battle went: no squad wiped out, at most light_loss_squads, or more.
+static func rating(economy: RulesCatalog.Economy, squads_lost: int) -> Rating:
+	if squads_lost <= 0:
+		return Rating.EXCELLENT
+	return Rating.GOOD if squads_lost <= economy.light_loss_squads else Rating.NORMAL
+
+
+## Share of the battle reward (base + loot) paid for [param grade], in percent.
+static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
+	match grade:
+		Rating.EXCELLENT:
+			return economy.flawless_reward_percent
+		Rating.GOOD:
+			return economy.light_loss_reward_percent
+	return 100
 
 
 static func _update_roster(state: CampaignState, world: SimWorld) -> void:

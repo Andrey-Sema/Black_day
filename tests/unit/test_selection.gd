@@ -89,6 +89,42 @@ func test_groups_recall_focus_prune_and_clear() -> void:
 	assert_true(_selection.ids().is_empty())
 
 
+## The pointer pick skips soldiers by the box half-width before building their box; it must
+## find exactly the soldier a test of every box finds, edges included.
+func test_pointer_pick_matches_a_test_of_every_box() -> void:
+	_spawn(Vector2(100, 160))
+	_spawn(Vector2(140, 200), &"gendarme")
+	_spawn(Vector2(120, 240), &"archer", 1)
+	_world.units[2].z = 40.0  # a soldier up on a wall
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var points: Array[Vector2] = []
+	for unit in _world.units:
+		var box := BattleSpace.body_rect(unit, PROJECTION * unit.pos - Vector2(0, unit.z * 0.75))
+		points.append_array([box.position, box.end, box.get_center(), box.end - Vector2(0.01, 1)])
+	for i in 300:
+		points.append(Vector2(rng.randf_range(40, 260), rng.randf_range(20, 160)))
+	for point in points:
+		for team in 2:
+			var fast := Selection.unit_at(_world.units, point, PROJECTION, 1.0, team)
+			assert_eq(fast, _plain_pick(point, team), "point %s team %d" % [point, team])
+
+
+func _plain_pick(point: Vector2, team: int) -> SimUnit:
+	var closest: SimUnit
+	var closest_distance := INF
+	for unit in _world.units:
+		var foot := PROJECTION * unit.pos - Vector2(0.0, unit.z * BattleSpace.HEIGHT)
+		var body := BattleSpace.body_rect(unit, foot)
+		if unit.team != team or not body.has_point(point):
+			continue
+		var distance := point.distance_squared_to(body.get_center())
+		if distance < closest_distance:
+			closest = unit
+			closest_distance = distance
+	return closest
+
+
 func _spawn(
 	anchor: Vector2 = Vector2(100, 160), type: StringName = &"pikeman", team: int = 0
 ) -> SimSquad:

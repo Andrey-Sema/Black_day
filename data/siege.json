@@ -21,6 +21,7 @@
     "powder_reach": 140,
     "upgrade_power": 0.4,
     "upgrade_range": 0.26,
+    "upgrade_range_power": 0.15,
     "upgrade_hp": 0.24,
     "climb_seconds": 1.5,
     "access_spacing": 80

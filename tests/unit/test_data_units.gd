@@ -49,3 +49,19 @@ func test_rejects_duplicates_and_missing_columns() -> void:
 	assert_true("\n".join(result.errors).contains("duplicate"), "duplicate reported")
 	var no_cols := DataLoader.parse_units_csv("id,branch\nx,swords\n", "inline", 20)
 	assert_true("\n".join(no_cols.errors).contains("missing column"), "missing column reported")
+
+
+## Movement reads the cached flyer/burrower flags instead of has_tag(); they must follow tags.
+func test_movement_flags_follow_the_tags() -> void:
+	var db := load_db()
+	var flyers := 0
+	for def: UnitDef in db.units.values():
+		assert_eq(def.flyer, def.has_tag(&"flyer"), "%s flyer" % def.id)
+		assert_eq(def.burrower, def.has_tag(&"burrower"), "%s burrower" % def.id)
+		flyers += int(def.flyer)
+	assert_true(flyers > 0, "the data has flyers")
+	var def := UnitDef.new()
+	def.tags = [&"burrower"]
+	assert_true(def.burrower and not def.flyer)
+	def.tags = [&"flyer", &"cavalry"]
+	assert_true(def.flyer and not def.burrower, "a new tag list updates both flags")

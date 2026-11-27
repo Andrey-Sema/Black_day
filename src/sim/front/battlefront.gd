@@ -198,7 +198,7 @@ func raise_corpse(world: SimWorld, caster: SimSquad, index: int) -> void:
 
 
 func tunnel(world: SimWorld, squad: SimSquad) -> bool:
-	if not squad.def.has_tag(&"burrower") or squad.tunnel_open:
+	if not squad.def.burrower or squad.tunnel_open:
 		return false
 	var wall := world.siege.fortress
 	var lane := wall.segments[clampi(squad.assault_lane, 0, wall.segments.size() - 1)]

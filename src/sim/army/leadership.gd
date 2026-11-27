@@ -4,6 +4,9 @@ extends RefCounted
 ## Stateless; numbers come from the "heroes", "bosses" and "traits" sections of rules.json.
 ##   veteran hero (heroes.veteran_level): the hero's own squad is steady;
 ##   legendary hero (heroes.legend_level): allied squads nearby gain resolve (does not stack);
+##   inspiring path: the aura from the veteran level, a stronger one at the legend level
+##   (heroes.inspiring_aura_resolve; before it a legend's aura was the same on both paths, so
+##   "inspiring" only lost the steady bonus);
 ##   living boss: allied squads within bosses.command_range gain resolve (does not stack).
 
 
@@ -17,23 +20,14 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		and squad.hero_mastery != inspiring
 	):
 		bonus += heroes.veteran_resolve
-	var legend := false
+	var aura := 0
 	var commanded := false
 	for other in world.squads:
 		if other.team != squad.team or other.routed or other.members.is_empty():
 			continue
 		var distance := other.anchor.distance_squared_to(squad.anchor)
-		if (
-			not legend
-			and other.def.has_tag(&"hero")
-			and (
-				other.hero_level >= heroes.legend_level
-				or (other.hero_level >= heroes.veteran_level and other.hero_mastery == inspiring)
-			)
-			and distance <= heroes.legend_aura_range ** 2
-		):
-			legend = true
-			bonus += heroes.legend_aura_resolve
+		if other.def.has_tag(&"hero") and distance <= heroes.legend_aura_range ** 2:
+			aura = maxi(aura, aura_of(heroes, other))
 		if (
 			not commanded
 			and other != squad
@@ -42,7 +36,16 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		):
 			commanded = true
 			bonus += world.db.rules.bosses.command_resolve
-	return bonus
+	return bonus + aura
+
+
+## Resolve the aura of hero squad [param hero] lends to allies nearby (0: no aura yet).
+static func aura_of(heroes: RulesCatalog.Heroes, hero: SimSquad) -> int:
+	var inspiring := hero.hero_mastery == HeroProgress.Mastery.INSPIRING
+	if inspiring and hero.hero_level >= heroes.legend_level:
+		return heroes.inspiring_aura_resolve
+	var early := inspiring and hero.hero_level >= heroes.veteran_level
+	return heroes.legend_aura_resolve if early or hero.hero_level >= heroes.legend_level else 0
 
 
 ## Names of the passive perks a hero of [param level] has unlocked (English, translated by UI).

@@ -6,14 +6,19 @@ const DAMAGE_BAR := Color("edba66")
 
 
 static func terrain(
-	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool, light: Color
+	canvas: Node2D,
+	siege: SiegeBattle,
+	tick: int,
+	palette: Vector2i,
+	frozen: bool,
+	light: Color,
+	buildings: Dictionary = {}
 ) -> void:
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
-		TowerArt.cast(canvas, MarchFortress.site(wall, wall.segments[tower.section]), tower, light)
-	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
-	StonewatchStructures.keep(canvas, keep, light)
+		TowerArt.cast(canvas, MarchFortress.site_at(wall, tower.site), tower, light)
+	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
 	MarchFortress.galleries(canvas, wall, light)
@@ -89,20 +94,17 @@ static func _wall(
 			_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
 		if section.gate and section.passable():
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
-	var tower: SiegeTower = siege.towers.get(section.index)
-	if tower == null and section.hp > 0:
-		MarchFortress.foundation(canvas, wall, section)
-	if tower != null:
+	var towers := siege.towers_on(section.index)
+	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
+	for tower in towers:
+		var foot := MarchFortress.site_at(wall, tower.site)
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
-				canvas,
-				MarchFortress.site(wall, section) + Vector2(-18, -135),
-				36,
-				float(tower.hp) / tower.max_hp(siege.catalog)
+				canvas, foot + Vector2(-18, -135), 36, float(tower.hp) / tower.max_hp(siege.catalog)
 			)
 		if tower.heat_until > tick:
-			_flame(canvas, MarchFortress.site(wall, section) - Vector2(0, 74), tick)
+			_flame(canvas, foot - Vector2(0, 74), tick)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
 
@@ -123,6 +125,8 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
+	elif machine.profile.mode == &"camp":
+		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
 		_ladder(canvas, siege, machine, point)
 	else:

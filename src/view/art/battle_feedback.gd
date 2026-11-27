@@ -38,6 +38,8 @@ var _alarm_machine: int = -1
 var _world: SimWorld
 var _selection: Selection
 var _alpha: float
+## The visible part of the battlefield: markers of soldiers outside it are not drawn.
+var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
 
@@ -49,6 +51,7 @@ class Effect:
 	var time: float
 	var lifetime: float
 	var direction: float
+	var critical: bool = false  ## a crit: a bright star instead of the plain spark
 
 	func _init(kind: SimEvent.Type, at: Vector2, duration: float, facing: float = 1.0) -> void:
 		type = kind
@@ -110,7 +113,11 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 					)
 			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
 				sound = HIT
-				_effects.append(Effect.new(event.type, point - Vector2(0, 18), 0.24))
+				var spark := Effect.new(
+					event.type, point - Vector2(0, 18), 0.45 if event.critical else 0.24
+				)
+				spark.critical = event.critical
+				_effects.append(spark)
 			SimEvent.Type.DIED:
 				sound = CRY
 			SimEvent.Type.IMPACT:
@@ -144,7 +151,8 @@ func update(
 ) -> void:
 	_world = world
 	_selection = selection
-	_alpha = ticker.get_alpha()
+	_alpha = ticker.drawn_alpha
+	_shown = camera.visible_area()
 	var music := pick_music(world)
 	if _audible and _music.stream != music:
 		_music.stream = music
@@ -266,13 +274,26 @@ func _draw() -> void:
 				unit.id
 			)
 	BattlePainter.markers(
-		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}
+		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}, _shown
 	)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:
 		SiegeView.projectiles(self, _world.siege, time)
 	for effect in _effects:
 		_paint(effect)
+	var team := int(_world.attacker_controlled)
+	var zoom := get_global_transform_with_canvas().get_scale().x
+	var size := clampf(12.5 / maxf(zoom, 0.1), 6.0, 34.0)
+	for unit in _world.units:
+		if HeroMarker.is_hero(unit, team):
+			var foot: Vector2 = (
+				soldiers.drawn.get(unit.id, BattleSpace.unit_position(unit, _alpha))
+				if soldiers != null
+				else BattleSpace.unit_position(unit, _alpha)
+			)
+			var at := foot - Vector2(0, 56 + size)
+			draw_line(at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true)
+			HeroMarker.draw_on(self, at, size)
 
 
 func _paint(effect: Effect) -> void:
@@ -290,5 +311,11 @@ func _paint(effect: Effect) -> void:
 				var dir := Vector2.from_angle(float(i) * 2.37)
 				var splinter := p + dir * Vector2(33, 22) * k
 				draw_line(splinter - dir * 5, splinter, Color(0.91, 0.65, 0.39, 1.0 - k), 2.0)
+		_ when effect.critical:
+			var glow := Color(1, 0.9, 0.35, 1.0 - k)
+			draw_arc(p, 7.0 + k * 20.0, 0.0, TAU, 20, glow, 3.0)
+			for i in 4:
+				var ray := Vector2.from_angle(float(i) * TAU / 4.0 + PI / 4.0) * (9.0 + 15.0 * k)
+				draw_line(p - ray, p + ray, glow, 2.4)
 		_:
 			draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)

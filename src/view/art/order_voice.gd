@@ -37,6 +37,8 @@ const COOLDOWN: float = 0.35
 ## Off in tests and headless runs (no audio mixing).
 var audible: bool = true
 var bubbles: Array[Bubble] = []
+## How many times the bubbles were drawn (for tests and profiling).
+var redraws: int = 0
 var _call := AudioStreamPlayer.new()
 var _shout := AudioStreamPlayer.new()
 var _time: float = 0.0
@@ -75,6 +77,7 @@ func _exit_tree() -> void:
 
 func reset() -> void:
 	bubbles.clear()
+	queue_redraw()
 
 
 ## The kind of answer an order deserves, or -1 for orders squads take silently.
@@ -135,10 +138,12 @@ func acknowledge(command: SimCommand) -> void:
 
 func update(delta: float) -> void:
 	_time += delta
+	var shown := not bubbles.is_empty()
 	for i in range(bubbles.size() - 1, -1, -1):
 		if bubbles[i].until <= _time:
 			bubbles.remove_at(i)
-	queue_redraw()
+	if shown:  # nothing to draw or erase without bubbles: skip the empty redraw every frame
+		queue_redraw()
 
 
 ## Draws the bubbles above the squads' first soldier, where SoldierArt drew them.
@@ -148,6 +153,7 @@ func paint(world: SimWorld, drawn: Dictionary[int, Vector2]) -> void:
 
 
 func _draw() -> void:
+	redraws += 1
 	if _world == null:
 		return
 	var font := ThemeDB.fallback_font

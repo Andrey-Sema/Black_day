@@ -9,6 +9,7 @@ const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
 
 var _terrain_uv: Rect2
 var _towers := PackedVector2Array()
+var _heroes := PackedVector2Array()
 var _bounds: Rect2
 var _visible: Rect2
 var _points: Array[Vector2] = []
@@ -23,7 +24,8 @@ func update_map(
 	squads: Array[SimSquad],
 	visible_world: Rect2,
 	ids: PackedInt32Array,
-	siege: SiegeBattle = null
+	siege: SiegeBattle = null,
+	team: int = 0
 ) -> void:
 	_bounds = bounds
 	_visible = visible_world
@@ -33,6 +35,7 @@ func update_map(
 	_wall_lines.clear()
 	_engines.clear()
 	_towers.clear()
+	_heroes.clear()
 	_terrain_uv = Rect2()
 	if siege != null:
 		var wall := siege.fortress
@@ -44,7 +47,7 @@ func update_map(
 		)
 		for entry: SiegeTower in siege.towers.values():
 			if entry.hp > 0:
-				_towers.append(wall.center(wall.segments[entry.section]))
+				_towers.append(entry.point(wall))
 		for section in wall.segments:
 			if not section.passable():
 				_wall_lines.append(Vector2(wall.x, section.band.x))
@@ -56,6 +59,11 @@ func update_map(
 		_points.append(squad.anchor)
 		_teams.append(squad.team)
 		_selected.append(int(ids.has(squad.id)))
+		if squad.team == team and squad.def.has_tag(&"hero"):
+			for unit in squad.members:
+				if unit.is_alive():
+					_heroes.append(unit.pos)
+					break
 	queue_redraw()
 
 
@@ -88,6 +96,9 @@ func _draw() -> void:
 		var radius := 4.0 if _selected[index] else 2.5
 		var color := TEAM_COLORS[posmod(_teams[index], TEAM_COLORS.size())]
 		draw_circle(_to_map(_points[index]), radius, color)
+
+	for point in _heroes:
+		HeroMarker.draw_on(self, _to_map(point), 5.5)
 
 
 func _gui_input(event: InputEvent) -> void:

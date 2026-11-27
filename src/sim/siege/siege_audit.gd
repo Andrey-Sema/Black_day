@@ -48,6 +48,7 @@ static func checksum(world: SimWorld) -> int:
 		data.append(
 			[
 				tower.section,
+				tower.site,
 				tower.profile.id,
 				tower.hp,
 				tower.level,
@@ -122,6 +123,8 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			or tower.level > 3
 			or tower.hp < 0
 			or tower.hp > tower.max_hp(siege.catalog)
+			or siege.towers.get(tower.site) != tower
+			or wall.section_at(tower.site).index != tower.section
 		):
 			problems.append("invalid tower in section %d" % tower.section)
 	for squad in world.squads:

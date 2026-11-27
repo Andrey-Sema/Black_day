@@ -2,8 +2,9 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (an assault reward is at most assault_reward + loot_cap, income comes once a
-## day, spending never adds gold) and the running balance must stay within 0..gold_limit.
+## produce (an assault reward is at most (assault_reward + loot_cap) x the best rating share,
+## income comes once a day, spending never adds gold) and the running balance must stay
+## within 0..gold_limit.
 ## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
 ## forged ledger cannot claim more gold than honest play could earn.
 
@@ -44,7 +45,7 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		problems.append("ledger has no opening entry")
 		return problems
 	var running := 0
-	var daily: Dictionary[String, bool] = {}
+	var daily: Dictionary[String, int] = {}
 	var grants := 0
 	for index in entries.size():
 		var entry := entries[index]
@@ -55,10 +56,7 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		if problem.is_empty() and (on_day < 1 or on_day > day):
 			problem = "day %d outside 1..%d" % [on_day, day]
 		if problem.is_empty() and reason in DAILY:
-			var key := "%s/%d" % [reason, on_day]
-			if daily.has(key):
-				problem = "second %s on day %d" % [reason, on_day]
-			daily[key] = true
+			problem = _repeat(daily, reason, on_day)
 		if reason == "relic":
 			grants += 1
 			if grants > MAX_GRANTS:
@@ -71,6 +69,20 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 	if running != gold:
 		problems.append("ledger adds up to %d, campaign holds %d" % [running, gold])
 	return problems
+
+
+## Counts a daily earning in [param daily]; a problem when the day already had its share.
+## A ransom may come twice on a day with a night raid: the raid takes prisoners of its own,
+## and the day's assault prisoners may have been released before it.
+static func _repeat(daily: Dictionary[String, int], reason: String, day: int) -> String:
+	var key := "%s/%d" % [reason, day]
+	var allowed := 1
+	if reason == "ransom" and daily.has("raid/%d" % day):
+		allowed = 2
+	daily[key] = daily.get(key, 0) + 1
+	if daily[key] > allowed:
+		return "second %s on day %d" % [reason, day]
+	return ""
 
 
 static func _check(
@@ -92,9 +104,9 @@ static func _check(
 		"income":
 			limit = Vector2i(0, economy.income + economy.market_income)
 		"assault":
-			limit = Vector2i(0, economy.assault_reward + economy.loot_cap)
+			limit = Vector2i(0, _best(economy, economy.assault_reward + economy.loot_cap))
 		"raid":
-			limit = Vector2i(0, economy.raid_reward + economy.loot_cap)
+			limit = Vector2i(0, _best(economy, economy.raid_reward + economy.loot_cap))
 		"ransom":
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":
@@ -106,6 +118,11 @@ static func _check(
 	if amount < limit.x or amount > limit.y:
 		return "amount outside %d..%d" % [limit.x, limit.y]
 	return ""
+
+
+## Largest battle reward: [param amount] with the best rating multiplier.
+static func _best(economy: RulesCatalog.Economy, amount: int) -> int:
+	return amount * maxi(economy.flawless_reward_percent, economy.light_loss_reward_percent) / 100
 
 
 func to_array() -> Array:
