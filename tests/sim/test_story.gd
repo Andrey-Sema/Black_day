@@ -143,3 +143,20 @@ func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	assert_eq(built.gold - without.gold, built.economy.market_income)
 	assert_eq(built.mana, built.economy.guild_mana_daily)
 	assert_empty(built.audit(), "the yield is an honest ledger entry")
+
+
+## Bug: one-day scenes never reached a second morning, so "Hire like yesterday" stayed
+## disabled for 39 of 42 scenes. A scene now remembers the hires of the previous one.
+func test_a_scene_can_hire_like_the_previous_one() -> void:
+	var profile := StoryProfile.new()
+	var first := profile.unlocked(db.story)[0]
+	var previous := profile.prepare(db, first)
+	assert_true(previous.hires_yesterday.is_empty(), "nothing before the first scene")
+	assert_eq(previous.hire(db, &"archer"), "")
+	assert_eq(previous.hire(db, &"pikeman"), "")
+	var next := CampaignState.start(db, 5, 0, 0)
+	profile._carry(next, db)
+	assert_eq(next.hires_yesterday, PackedStringArray(["archer", "pikeman"]))
+	var squads := next.roster.size()
+	assert_true(next.repeat_hires(db).begins_with("Hired"))
+	assert_true(next.roster.size() > squads, "the hires are repeated")

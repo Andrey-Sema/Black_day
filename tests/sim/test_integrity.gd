@@ -22,6 +22,27 @@ func test_honest_economy_passes_the_audit_and_survives_a_save() -> void:
 	assert_eq(loaded.ledger.total(), loaded.gold)
 
 
+## Prisoners are ransomed at dawn by themselves (they used to be lost when nobody clicked
+## "Ransom"), once a day in the ledger even if the day's ransom was already taken.
+func test_dawn_ransoms_the_prisoners_once() -> void:
+	var state := CampaignState.start(db, 55, 1, 0)
+	state.phase = CampaignState.Phase.NIGHT
+	state.prisoners = 4
+	var gold := state.gold
+	assert_true(state.advance())
+	var paid := 4 * state.economy.ransom_per_prisoner
+	assert_eq(state.prisoners, 0)
+	assert_true(state.summary.ends_with("ransom %d gold" % paid), state.summary)
+	assert_eq(state.ledger.entries[1], {"day": 1, "reason": "ransom", "amount": paid})
+	assert_true(state.gold > gold)
+	state.phase = CampaignState.Phase.NIGHT
+	state.prisoners = 2
+	assert_eq(state.ransom(), 2 * state.economy.ransom_per_prisoner, "taken by hand")
+	assert_true(state.advance())
+	assert_eq(state.ransom(), 0, "nothing left, and nothing more written")
+	assert_empty(state.audit(), "one ransom entry a day")
+
+
 func test_hand_edited_save_is_rejected() -> void:
 	var root: Dictionary = JSON.parse_string(CampaignCodec.encode(_campaign()))
 	(root["state"] as Dictionary)["gold"] = 1250

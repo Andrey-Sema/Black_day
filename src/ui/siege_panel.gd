@@ -279,6 +279,10 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	_buttons[ACTION.NIGHT_REPAIR].text = (
 		tr("Night repair %s") % ("on" if siege.night_repair_enabled() else "off")
 	)
+	# A campaign battle has no night phase (the button was always disabled there), and the
+	# grate only repeats the gate: it shows while the gate's grate is down (old replays).
+	_buttons[ACTION.NIGHT_REPAIR].visible = world.supplies == null
+	_buttons[ACTION.LOWER_GRATE].visible = not gate.grate_raised
 	_reasons.clear()
 	_costs.clear()
 	for action: int in _buttons.keys() + [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:

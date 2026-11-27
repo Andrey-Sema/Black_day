@@ -2390,6 +2390,9 @@ msgstr "Вдохновляющий"
 msgid "Squads near the hero stand firmer."
 msgstr "Отряды рядом с героем держатся крепче."
 
+msgid "Squads near the hero stand firmer, a legend twice as much."
+msgstr "Отряды рядом с героем держатся крепче, у легенды — вдвое."
+
 msgid "Hire like yesterday"
 msgstr "Нанять как вчера"
 
@@ -2588,6 +2591,9 @@ msgstr "Эта поставка стоит %d золота."
 
 msgid "Income %d gold · upkeep %d gold"
 msgstr "Доход %d золота · содержание %d золота"
+
+msgid "Income %d gold · upkeep %d gold · ransom %d gold"
+msgstr "Доход %d золота · содержание %d золота · выкуп пленных %d золота"
 
 msgid "This work costs %d gold."
 msgstr "Эта работа стоит %d золота."

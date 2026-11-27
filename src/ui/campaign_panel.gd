@@ -45,7 +45,6 @@ var _gear := OptionButton.new()
 var _banner := OptionButton.new()
 var _advance: Button
 var _load: Button
-var _ransom: Button
 var _retry: Button
 var _repeat: Button
 
@@ -64,8 +63,6 @@ func _ready() -> void:
 	var actions := _row(body)
 	_advance = _button(actions, "Start assault", "advance")
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
-	_ransom = _button(actions, "Ransom", "ransom")
-	_ransom.tooltip_text = "Release the prisoners taken in battle for gold."
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
@@ -127,7 +124,7 @@ func _squads_page() -> VBoxContainer:
 	_caption(paths, "Veteran hero's path:")
 	for entry: Array in [
 		["steady", "Steady", "The hero's own squad never wavers."],
-		["inspiring", "Inspiring", "Squads near the hero stand firmer."],
+		["inspiring", "Inspiring", "Squads near the hero stand firmer, a legend twice as much."],
 	]:
 		var path := str(entry[0])
 		var button := UiTiles.tile(str(entry[1]), "", &"heroes", UiTiles.TILE_SIZE)
@@ -364,8 +361,6 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_allow(_repeat, morning and not state.hires_yesterday.is_empty(), UiHints.NOTHING_YESTERDAY)
 	_repeat.text = tr("Hire like yesterday (%d)") % state.hires_yesterday.size()
 	_advance.visible = state.can_manage()
-	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
-	_ransom.text = tr("Ransom %d") % state.prisoners
 	_retry.visible = state.phase == PHASE.DEFEAT and not ironman
 	if state.phase == PHASE.MORNING:
 		_advance.text = "Start assault"
