@@ -51,6 +51,7 @@ const ACTIONS: Dictionary[StringName, String] = {
 	&"toggle_debug": "Toggle debug",
 	&"bug_report": "Save report",
 	&"open_bindings": "Key bindings",
+	&"open_guide": "Field guide",
 	&"tab_previous": "Previous command tab",
 	&"tab_next": "Next command tab",
 }

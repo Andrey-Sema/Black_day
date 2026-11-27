@@ -158,7 +158,7 @@ func _show_roster_card() -> void:
 	for row: Dictionary in _state.roster:
 		if str(DataConvert.to_int(row["id"])) == id:
 			var def := _db.get_unit(StringName(str(row["kind"])))
-			_card.show_unit(def, _state.hire_price(def))
+			_card.show_unit(def, _state.hire_price(def), _db)
 
 
 func _build_keep() -> void:
@@ -252,7 +252,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 		hire.set_meta("hint", UiText.unit_summary(def))
 		hire.set_meta("price", price)
 		hire.set_meta("unit", String(def.id))
-		hire.mouse_entered.connect(_card.show_unit.bind(def, price))
+		hire.mouse_entered.connect(_card.show_unit.bind(def, price, db))
 		_hire_buttons.append(hire)
 	show_class(_class)
 

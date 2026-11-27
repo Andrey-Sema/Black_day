@@ -113,6 +113,7 @@ func _ready() -> void:
 		elif arg == "--screenshot-clean":
 			_hud.visible = false
 	_story.bind(db)
+	_hud.field_guide.bind(db)
 	_story.open = _screenshot_path.is_empty()
 	_new_battle()
 	if _screenshot_view.z > 0.0:
@@ -479,6 +480,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 			_focus_selection()
 		&"open_bindings":
 			_hud.bindings.open()
+		&"open_guide":
+			_hud.field_guide.toggle()
 		&"tab_next":
 			_hud.bar.cycle(1)
 		&"tab_previous":
