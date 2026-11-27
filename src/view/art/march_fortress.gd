@@ -115,22 +115,16 @@ static func magazine(canvas: Node2D, foot: Vector2, intact: bool) -> void:
 		stamp(canvas, 14, foot)
 
 
-static func ram_age(machine: SiegeMachine, tick: int) -> int:
-	if machine.state != SiegeMachine.State.WORK or machine.shots == 0:
-		return -1
-	return tick - (machine.ready_at - machine.profile.period)
-
-
 static func ram_shift(machine: SiegeMachine, tick: int) -> float:
 	if machine.state != SiegeMachine.State.WORK:
 		return 0.0
-	var left := clampf(float(machine.ready_at - tick) / machine.profile.period, 0.0, 1.0)
-	var pull := smoothstep(0.0, 0.65, 1.0 - left)
-	return (
-		lerpf(12.0 * pull, -17.0, 1.0 - smoothstep(0.0, 0.10, left))
-		if ram_age(machine, tick) != 0
-		else -17.0
-	)
+	var rebound := SiegeEngineArt.work_age(machine, tick)
+	if rebound >= 0 and rebound < 8:
+		var settle := 1.0 - pow(1.0 - rebound / 8.0, 3.0)
+		return lerpf(-17.0, 0.0, settle)
+	var phase := 1.0 - clampf(float(machine.ready_at - tick) / machine.profile.period, 0.0, 1.0)
+	var pull := smoothstep(0.18, 0.67, phase)
+	return lerpf(12.0 * pull, -17.0, smoothstep(0.86, 1.0, phase))
 
 
 static func stone_chips(canvas: Node2D, point: Vector2, age: int) -> void:

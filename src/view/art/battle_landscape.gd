@@ -14,7 +14,6 @@ static func paint_scene(
 ) -> void:
 	if world.siege == null:
 		paint(canvas, camera, world.bounds)
-	FrontArt.ground(canvas, world)
 	TacticalGrid.paint(canvas, camera, world.bounds)
 	if world.siege != null:
 		var frozen := world.front != null and world.front.weather == "winter"

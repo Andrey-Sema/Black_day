@@ -6,6 +6,14 @@ const TUNNEL_TICKS: int = 6 * SimWorld.TICK_RATE
 const RAISE_LIMIT: int = 10
 const EVAC_REQUIRED: int = 5
 
+const FORD_X: float = 1300.0
+const FORD_HALF_WATER: float = 83.0
+const FORD_HALF_PATH: float = 80.0
+const PASS_X: float = 1120.0
+const PASS_HALF_PATH: float = 180.0
+const PORT_X: float = 1150.0
+const PORT_FRACTION: float = 0.73
+
 var faction: Dictionary
 var weather: String
 var terrain: String
@@ -151,11 +159,15 @@ func description() -> String:
 
 
 func speed(point: Vector2, width: float) -> float:
-	if terrain == "ford" and absf(point.x - 1300.0) < 83 and absf(point.y - width * 0.5) > 80:
+	if (
+		terrain == "ford"
+		and absf(point.x - FORD_X) < FORD_HALF_WATER
+		and absf(point.y - width * 0.5) > FORD_HALF_PATH
+	):
 		return 0.60
-	if terrain == "pass" and point.x > 1120.0 and absf(point.y - width * 0.5) > 180:
+	if terrain == "pass" and point.x > PASS_X and absf(point.y - width * 0.5) > PASS_HALF_PATH:
 		return 0.75
-	if terrain == "port" and point.x > 1150.0 and point.y > width * 0.73:
+	if terrain == "port" and point.x > PORT_X and point.y > width * PORT_FRACTION:
 		return 0.64
 	return 1.0
 

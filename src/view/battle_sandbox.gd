@@ -225,14 +225,7 @@ func _process(delta: float) -> void:
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 else null)
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
-	_hud.minimap.update_map(
-		world.bounds,
-		world.squads,
-		BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(),
-		ids,
-		world.siege,
-		int(world.attacker_controlled)
-	)
+	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(), ids)
 	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
