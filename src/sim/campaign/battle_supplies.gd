@@ -2,6 +2,11 @@ class_name BattleSupplies
 extends RefCounted
 ## Powder and mana carried into a campaign battle. Costs come from economy in rules.json.
 
+## Most flat armour a campaign battle accepts: the smithy's 2 plus the garrison works'
+## keep.armor (at most 10 by RulesLimits). It used to be 2, which silently swallowed the
+## garrison's third rank whenever the smithy stood.
+const MAX_ARMOR: int = 12
+
 var costs: RulesCatalog.Economy
 var powder: int
 var mana: int
@@ -15,7 +20,7 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	costs = p_costs
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
-	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, 2)
+	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
 
 
 func spend_powder(amount: int) -> bool:
