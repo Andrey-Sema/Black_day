@@ -42,6 +42,8 @@ var _alpha: float
 var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
+var _air := Node2D.new()
+var _atmosphere := BattleAtmosphere.new()
 
 
 class Effect:
@@ -63,6 +65,11 @@ class Effect:
 
 func _ready() -> void:
 	z_index = 4
+	_air.z_as_relative = false
+	_air.z_index = 1
+	_air.draw.connect(_paint_flyers)
+	add_child(_air)
+	add_child(_atmosphere)
 	add_child(_music)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
@@ -169,6 +176,8 @@ func update(
 	camera.offset = Vector2(sin(_time * 97.0), cos(_time * 73.0) * 0.55) * _shake
 	if _time > _subtitle_until:
 		subtitle = ""
+	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
+	_air.queue_redraw()
 	queue_redraw()
 
 
@@ -262,23 +271,13 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
 		draw_set_transform(Vector2.ZERO)
 	var time := float(_world.tick) + _alpha
-	for unit in _world.units:
-		if unit.def.has_tag(&"flyer"):
-			var squad := _world.get_squad(unit.squad_id)
-			_flyers.paint(
-				self,
-				unit.def.id,
-				BattleSpace.unit_position(unit, _alpha),
-				squad.facing.x,
-				time,
-				unit.id
-			)
+	BattleAtmosphere.lamplight(self, _world, time)
 	BattlePainter.markers(
 		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}, _shown
 	)
 	BattlePainter.projectiles(self, _world, time)
 	if _world.siege != null:
-		SiegeView.projectiles(self, _world.siege, time)
+		SiegeFlightArt.paint(self, _world.siege, time, int(_world.attacker_controlled))
 	for effect in _effects:
 		_paint(effect)
 	var team := int(_world.attacker_controlled)
@@ -296,6 +295,23 @@ func _draw() -> void:
 			HeroMarker.draw_on(self, at, size)
 
 
+func _paint_flyers() -> void:
+	if _world == null:
+		return
+	var time := float(_world.tick) + _alpha
+	for unit in _world.units:
+		if unit.def.has_tag(&"flyer"):
+			var squad := _world.get_squad(unit.squad_id)
+			_flyers.paint(
+				_air,
+				unit.def.id,
+				BattleSpace.unit_position(unit, _alpha),
+				squad.facing.x,
+				time,
+				unit.id
+			)
+
+
 func _paint(effect: Effect) -> void:
 	var k := 1.0 - effect.time / effect.lifetime
 	var p := effect.point
@@ -306,11 +322,7 @@ func _paint(effect: Effect) -> void:
 			draw_circle(p, 7.0 + 16.0 * k, Color(1.0, 0.55 - 0.3 * k, 0.12, 0.85 * (1.0 - k)))
 			draw_circle(p - Vector2(0, 10.0 * k), 4.0 + 6.0 * k, Color(1, 0.9, 0.5, 1.0 - k))
 		SimEvent.Type.IMPACT:
-			draw_circle(p, 9.0 + 19.0 * k, Color(0.80, 0.71, 0.56, 0.50 * (1.0 - k)))
-			for i in 8:
-				var dir := Vector2.from_angle(float(i) * 2.37)
-				var splinter := p + dir * Vector2(33, 22) * k
-				draw_line(splinter - dir * 5, splinter, Color(0.91, 0.65, 0.39, 1.0 - k), 2.0)
+			SiegeFlightArt.impact(self, p, k)
 		_ when effect.critical:
 			var glow := Color(1, 0.9, 0.35, 1.0 - k)
 			draw_arc(p, 7.0 + k * 20.0, 0.0, TAU, 20, glow, 3.0)

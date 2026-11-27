@@ -83,7 +83,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	show_pose(_pose, int(_elapsed * SimWorld.TICK_RATE))
 
 
-func show_pose(pose: SliceRig.Pose, tick: int) -> void:
+func show_pose(pose: SliceRig.Pose, tick: int, gallop: bool = false) -> void:
 	_world.tick = tick
 	_world.corpses.clear()
 	_world.units.assign(_living)
@@ -91,6 +91,10 @@ func show_pose(pose: SliceRig.Pose, tick: int) -> void:
 	_layer.strikes.clear()
 	for unit in _living:
 		_demo_state(unit, pose, tick)
+		unit.run_ticks = 0
+		if gallop and pose == SliceRig.Pose.WALK and unit.def.id in ArmySpriteCatalog.CAVALRY:
+			unit.velocity = Vector2(unit.def.speed, 0.0)
+			unit.run_ticks = 4
 	if pose == SliceRig.Pose.DEATH:
 		_world.units.clear()
 	_layer.render(_world, 1.0, Rect2(Vector2.ZERO, Vector2(1920, 1080) / ZOOM))

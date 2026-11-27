@@ -19,14 +19,16 @@ func test_ram_has_one_contact_at_each_real_blow_and_none_on_arrival() -> void:
 	var ram := SiegeMachine.new(1, db.siege.machines[&"ram"], 2, Vector2.ZERO)
 	ram.state = SiegeMachine.State.WORK
 	ram.ready_at = 101 + ram.profile.period
-	assert_eq(MarchFortress.ram_age(ram, 101), -1)
+	assert_eq(SiegeEngineArt.work_age(ram, 101), -1)
 	ram.shots = 1
-	assert_eq(MarchFortress.ram_age(ram, 101), 0)
+	assert_eq(SiegeEngineArt.work_age(ram, 101), 0)
 	assert_eq(MarchFortress.ram_shift(ram, 101), -17.0)
-	assert_eq(MarchFortress.ram_age(ram, 108), 7)
+	assert_eq(SiegeEngineArt.work_age(ram, 108), 7)
+	assert_true(MarchFortress.ram_shift(ram, 102) > MarchFortress.ram_shift(ram, 101))
+	assert_true(MarchFortress.ram_shift(ram, 102) < MarchFortress.ram_shift(ram, 108))
 	assert_true(MarchFortress.ram_shift(ram, ram.ready_at - 8) > 0)
 	ram.state = SiegeMachine.State.DESTROYED
-	assert_eq(MarchFortress.ram_age(ram, 108), -1)
+	assert_eq(SiegeEngineArt.work_age(ram, 108), -1)
 	assert_eq(MarchFortress.ram_shift(ram, 108), 0.0)
 
 

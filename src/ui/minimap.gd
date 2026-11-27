@@ -8,6 +8,7 @@ const INSET: float = 7.0
 const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
 
 var _terrain_uv: Rect2
+var _terrain := ""
 var _towers := PackedVector2Array()
 var _heroes := PackedVector2Array()
 var _bounds: Rect2
@@ -19,15 +20,12 @@ var _wall_lines: Array[Vector2] = []
 var _engines: Array[Vector2] = []
 
 
-func update_map(
-	bounds: Rect2,
-	squads: Array[SimSquad],
-	visible_world: Rect2,
-	ids: PackedInt32Array,
-	siege: SiegeBattle = null,
-	team: int = 0
-) -> void:
+func update_map(world: SimWorld, visible_world: Rect2, ids: PackedInt32Array) -> void:
+	var bounds := world.bounds
+	var siege := world.siege
+	var team := int(world.attacker_controlled)
 	_bounds = bounds
+	_terrain = world.front.terrain if world.front != null else ""
 	_visible = visible_world
 	_points.clear()
 	_teams.clear()
@@ -55,7 +53,7 @@ func update_map(
 		for machine in siege.machines:
 			if machine.active():
 				_engines.append(machine.pos)
-	for squad in squads:
+	for squad in world.squads:
 		_points.append(squad.anchor)
 		_teams.append(squad.team)
 		_selected.append(int(ids.has(squad.id)))
@@ -81,6 +79,7 @@ func _draw() -> void:
 			Rect2(_terrain_uv.position * tex_size, _terrain_uv.size * tex_size),
 			Color("818572")
 		)
+	_draw_terrain()
 	draw_rect(area, Color("ae9a70"), false, 1.4)
 	for i in range(0, _wall_lines.size(), 2):
 		draw_line(_to_map(_wall_lines[i]), _to_map(_wall_lines[i + 1]), Color("cbbda6"), 2.0)
@@ -99,6 +98,33 @@ func _draw() -> void:
 
 	for point in _heroes:
 		HeroMarker.draw_on(self, _to_map(point), 5.5)
+
+
+func _draw_terrain() -> void:
+	var water := Color("518d8a")
+	var shape := FrontArt.layout_for(_terrain, _bounds)
+	if _terrain == "ford":
+		var left := shape.y - shape.z
+		var right := shape.y + shape.z
+		var crossing := shape.w / BattleSpace.DEPTH
+		var mid := _bounds.get_center().y
+		_draw_zone(Vector2(left, _bounds.position.y), Vector2(right, mid - crossing), water)
+		_draw_zone(Vector2(left, mid + crossing), Vector2(right, _bounds.end.y), water)
+	elif _terrain == "port":
+		_draw_zone(Vector2(shape.y, shape.z / BattleSpace.DEPTH), _bounds.end, water)
+	elif _terrain == "pass":
+		var upper := Vector2(shape.y, (shape.z - shape.w) / BattleSpace.DEPTH)
+		var lower := Vector2(shape.y, (shape.z + shape.w) / BattleSpace.DEPTH)
+		var stone := Color("7a7463")
+		_draw_zone(Vector2(shape.y, _bounds.position.y), Vector2(_bounds.end.x, upper.y), stone)
+		_draw_zone(lower, _bounds.end, stone)
+
+
+func _draw_zone(from: Vector2, to: Vector2, tint: Color) -> void:
+	var clipped := Rect2(from, to - from).intersection(_bounds)
+	if clipped.has_area():
+		var corner := _to_map(clipped.position)
+		draw_rect(Rect2(corner, _to_map(clipped.end) - corner), tint)
 
 
 func _gui_input(event: InputEvent) -> void:

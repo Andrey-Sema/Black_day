@@ -1,0 +1,88 @@
+class_name SiegeFlightArt
+extends RefCounted
+## Keeps forecast marks on the impact point and trails in the air.
+
+const THREAT := Color("e6a961")
+const DUST := Color("5d5040")
+
+
+static func flight(shot: SiegeShot, time: float) -> Vector2:
+	var progress := shot.progress(time)
+	var ground := shot.origin.lerp(shot.point, progress)
+	var peak := 125.0 if shot.lob else 14.0
+	var height := 4.0 * progress * (1.0 - progress) * peak
+	if shot.team == 0 and shot.kind != SiegeShot.Target.RICOCHET:
+		height += (1.0 - progress) * shot.elevation
+	elif shot.team == 1 and shot.kind != SiegeShot.Target.RICOCHET and (shot.lob or shot.bounces):
+		height += (1.0 - progress) * (29.0 if shot.lob else 14.0)
+	return BattleSpace.project(ground, height)
+
+
+static func cue_alpha(shot: SiegeShot, time: float, team: int) -> float:
+	if shot.team == team or not (shot.lob or shot.bounces):
+		return 0.0
+	if time < shot.start_tick or time >= shot.hit_tick:
+		return 0.0
+	return 0.24 + 0.62 * smoothstep(0.03, 0.94, shot.progress(time))
+
+
+static func paint(canvas: Node2D, siege: SiegeBattle, time: float, team: int) -> void:
+	for shot in siege.shots:
+		var opacity := cue_alpha(shot, time, team)
+		if opacity > 0.0:
+			_cue(canvas, shot, opacity)
+		var point := flight(shot, time)
+		if shot.lob or shot.bounces:
+			_trail(canvas, shot, time)
+			canvas.draw_circle(point, 4.6, Color("342d26"), true, -1, true)
+			canvas.draw_circle(point + Vector2(-1, -1), 2.5, THREAT, true, -1, true)
+		else:
+			var before := flight(shot, time - 0.5)
+			canvas.draw_line(before, point, Color("c0a377"), 1.7, true)
+			canvas.draw_circle(point, 1.4, Color("efd69d"), true, -1, true)
+
+
+static func _cue(canvas: Node2D, shot: SiegeShot, opacity: float) -> void:
+	var point := BattleSpace.project(shot.point)
+	var area := shot.kind in [SiegeShot.Target.AREA, SiegeShot.Target.RICOCHET]
+	if area and shot.radius > 0.0:
+		canvas.draw_set_transform(point, 0.0, Vector2(1.0, BattleSpace.DEPTH))
+		for segment in 8:
+			var start := TAU * segment / 8.0
+			canvas.draw_arc(
+				Vector2.ZERO, shot.radius, start, start + .52, 6, Color(THREAT, opacity), 1.8, true
+			)
+		canvas.draw_set_transform(Vector2.ZERO)
+		return
+	var ink := Color(DUST, opacity)
+	canvas.draw_circle(point, 9.0, Color(THREAT, opacity * .6))
+	canvas.draw_line(point + Vector2(-6, 0), point + Vector2(6, 0), ink, 1.5, true)
+	canvas.draw_line(point + Vector2(0, -6), point + Vector2(0, 6), ink, 1.5, true)
+
+
+static func _trail(canvas: Node2D, shot: SiegeShot, time: float) -> void:
+	var point := flight(shot, time)
+	for i in range(1, 6):
+		var sample := time - i * 0.67
+		if sample < shot.start_tick:
+			break
+		var next := flight(shot, sample)
+		canvas.draw_line(point, next, Color(THREAT, .40 - i * .055), 4.0 - i * .45, true)
+		point = next
+
+
+static func impact(canvas: Node2D, point: Vector2, progress: float) -> void:
+	var flare := 1.0 - smoothstep(0.0, 0.20, progress)
+	if flare > 0.0:
+		canvas.draw_circle(point, 10.0, Color(THREAT, flare * .76), true, -1, true)
+	for i in 9:
+		var direction := Vector2.from_angle(i * 2.39)
+		var rise := (12.0 + float(i % 4) * 6.0) * progress
+		var drop := 19.0 * progress * progress
+		var at := point + direction * Vector2(27, 12) * progress + Vector2(0, drop - rise)
+		var age := (1.0 - progress) * (0.38 + 0.20 * sin(i * 9.1))
+		canvas.draw_circle(at, 3.4 + 7.0 * progress, Color(0.57, 0.50, 0.41, age), true, -1, true)
+		if progress < .65:
+			canvas.draw_line(
+				at, at - direction * 4.0, Color(THREAT, .74 * (1.0 - progress)), 1.7, true
+			)
