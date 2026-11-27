@@ -35,6 +35,10 @@ class Skirmish:
 	var crit_armor_ignore: float  ## share of the (already pierced) armor a crit slips past
 	var crit_shock: int  ## added to the victim squad's shock
 	var crit_shock_cap: int
+	## Shock a volley (fire mode VOLLEY, two or more shooters at once) adds to the squad it
+	## targets, up to volley_shock_cap: the volley's trade for its slower rate of fire.
+	var volley_shock: int
+	var volley_shock_cap: int
 
 
 ## Weather and terrain of the battlefront.
@@ -116,6 +120,8 @@ class Heroes:
 	var veteran_resolve: int
 	var legend_aura_range: float
 	var legend_aura_resolve: int
+	## Aura of a legendary hero on the inspiring path (stronger than the plain legend aura).
+	var inspiring_aura_resolve: int
 
 
 ## Boss behaviour: enrage below a health threshold, command aura and the dragon's breath.

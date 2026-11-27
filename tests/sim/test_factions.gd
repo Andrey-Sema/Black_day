@@ -89,3 +89,25 @@ func _replay(faction: String, weather: String, goal: String, boss: bool) -> Repl
 		{"faction": faction, "weather": weather, "terrain": "ford", "objective": goal, "boss": boss}
 	)
 	return replay
+
+
+## Bug: a cannon tower paid its powder before the rain misfire check, so every misfire burned
+## powder for no shot (shooters already checked first).
+func test_a_cannon_misfire_in_the_rain_keeps_the_powder() -> void:
+	var world := _battle("horde", "rain", "hold")
+	var siege := world.siege
+	var cannon: SiegeTower
+	for tower: SiegeTower in siege.towers.values():
+		if tower.profile.id == &"cannon":
+			cannon = tower
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	world.spawn_squad(&"militia", 1, siege.fortress.face(gate, 1, 200), Vector2.LEFT)
+	world.front.weather_rules.rain_misfire_chance = 1.0
+	var powder := world.supplies.powder
+	SiegeWarfare._tower(world, siege, cannon)
+	assert_eq(world.supplies.powder, powder, "a misfire costs no powder")
+	assert_true(siege.shots.is_empty())
+	world.front.weather_rules.rain_misfire_chance = 0.0
+	SiegeWarfare._tower(world, siege, cannon)
+	assert_eq(world.supplies.powder, powder - db.rules.economy.powder_per_cannon)
+	assert_eq(siege.shots.size(), 1)

@@ -191,6 +191,34 @@ func test_volley_waits_for_every_shooter_and_hold_fire_stops_shots() -> void:
 		assert_eq(_fire_count(), 0)
 
 
+## A volley used to be fire at will, only slower. Now its crash shakes the target squad.
+func test_a_volley_shocks_the_target_and_fire_at_will_does_not() -> void:
+	var rules := _db.rules.combat
+	for mode: SimSquad.FireMode in [SimSquad.FireMode.AT_WILL, SimSquad.FireMode.VOLLEY]:
+		_world = SimWorld.new(_db, 1, FIELD)
+		_world.morale = BattleMorale.new()
+		var shooters := _spawn(&"arquebusier", Vector2(300, 360))
+		var target := _spawn(&"swordsman", Vector2(515, 360), 1)
+		target.stance = SimSquad.Stance.HOLD_GROUND
+		shooters.fire_mode = mode
+		var fired := 0
+		for tick in 40:
+			_world.step()
+			fired = _fire_count()
+			if fired > 0:
+				break
+		assert_true(fired > 0, "the shooters fire")
+		var expected := rules.volley_shock if mode == SimSquad.FireMode.VOLLEY else 0
+		assert_eq(target.shock, expected, "shock right after the first shots")
+		if mode == SimSquad.FireMode.VOLLEY:
+			target.shock = rules.volley_shock_cap - 1
+			UnitAI.fire_volley(_world, shooters)
+			for member in shooters.members:
+				member.cooldown_ticks = 0
+			UnitAI.fire_volley(_world, shooters)
+			assert_eq(target.shock, rules.volley_shock_cap, "capped")
+
+
 func test_attack_fixes_target_then_retreat_ignores_nearby_enemies() -> void:
 	var squad := _spawn(&"swordsman", Vector2(350, 300))
 	var decoy := _spawn(&"militia", Vector2(405, 300), 1)

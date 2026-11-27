@@ -45,7 +45,6 @@ var _gear := OptionButton.new()
 var _banner := OptionButton.new()
 var _advance: Button
 var _load: Button
-var _ransom: Button
 var _retry: Button
 var _repeat: Button
 
@@ -64,8 +63,6 @@ func _ready() -> void:
 	var actions := _row(body)
 	_advance = _button(actions, "Start assault", "advance")
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
-	_ransom = _button(actions, "Ransom", "ransom")
-	_ransom.tooltip_text = "Release the prisoners taken in battle for gold."
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
@@ -127,7 +124,7 @@ func _squads_page() -> VBoxContainer:
 	_caption(paths, "Veteran hero's path:")
 	for entry: Array in [
 		["steady", "Steady", "The hero's own squad never wavers."],
-		["inspiring", "Inspiring", "Squads near the hero stand firmer."],
+		["inspiring", "Inspiring", "Squads near the hero stand firmer, a legend twice as much."],
 	]:
 		var path := str(entry[0])
 		var button := UiTiles.tile(str(entry[1]), "", &"heroes", UiTiles.TILE_SIZE)
@@ -177,8 +174,10 @@ func _build_keep() -> void:
 	towers.tooltip_text = "Open the towers page: click a spot on the wall, then a tower."
 	towers.pressed.connect(func() -> void: page_requested.emit(&"towers"))
 	_building_row.add_child(towers)
-	_manage_buttons.append_array([powder, mana, repair])
-	_fixed_tiles = [powder, mana, repair, towers]
+	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
+	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
+	_manage_buttons.append_array([powder, mana, repair, fortify])
+	_fixed_tiles = [powder, mana, repair, towers, fortify]
 	for tile: Button in _fixed_tiles:
 		tile.mouse_entered.connect(_describe_tile.bind(tile))
 	var banner := _row(split)
@@ -285,6 +284,7 @@ func _bind_buildings(state: CampaignState) -> void:
 		_fixed_tiles[index].text = tr(title) + "\n" + tr("%d g") % state.stock_price(resource)
 		_fixed_tiles[index].set_meta("price", state.stock_price(resource))
 	_fixed_tiles[2].text = tr("Repair walls") + "\n" + tr("all sections")
+	_fixed_tiles[4].text = tr("Fortify as before") + "\n" + tr("last battle")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():
@@ -316,7 +316,7 @@ func _describe_tile(tile: Button) -> void:
 	elif _state != null and fixed == 2:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
-	elif fixed == 3:
+	elif fixed in [3, 4]:
 		kind = &"build"
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")
@@ -364,8 +364,6 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_allow(_repeat, morning and not state.hires_yesterday.is_empty(), UiHints.NOTHING_YESTERDAY)
 	_repeat.text = tr("Hire like yesterday (%d)") % state.hires_yesterday.size()
 	_advance.visible = state.can_manage()
-	_ransom.visible = state.phase == PHASE.NIGHT and state.prisoners > 0
-	_ransom.text = tr("Ransom %d") % state.prisoners
 	_retry.visible = state.phase == PHASE.DEFEAT and not ironman
 	if state.phase == PHASE.MORNING:
 		_advance.text = "Start assault"

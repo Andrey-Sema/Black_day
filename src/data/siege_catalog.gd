@@ -25,6 +25,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"powder_reach": Vector2(1, 500),
 	"upgrade_power": Vector2(0.01, 1),
 	"upgrade_range": Vector2(0.01, 1),
+	"upgrade_range_power": Vector2(0, 1),
 	"upgrade_hp": Vector2(0.01, 1),
 	"climb_seconds": Vector2(0.1, 15),
 	"access_spacing": Vector2(10, 250),

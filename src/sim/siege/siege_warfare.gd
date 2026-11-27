@@ -120,14 +120,14 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var unit := choice.unit
 	if machine == null and unit == null:
 		return
+	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
+		tower.ready_at = world.tick + tower.profile.period
+		return  # a misfire in the rain: checked first, so it no longer burns the powder
 	if (
 		tower.profile.mode == &"ball"
 		and world.supplies != null
 		and not world.supplies.spend_powder(world.supplies.costs.powder_per_cannon)
 	):
-		return
-	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
-		tower.ready_at = world.tick + tower.profile.period
 		return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)

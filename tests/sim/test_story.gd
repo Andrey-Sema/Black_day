@@ -143,3 +143,58 @@ func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	assert_eq(built.gold - without.gold, built.economy.market_income)
 	assert_eq(built.mana, built.economy.guild_mana_daily)
 	assert_empty(built.audit(), "the yield is an honest ledger entry")
+
+
+## Bug: one-day scenes never reached a second morning, so "Hire like yesterday" stayed
+## disabled for 39 of 42 scenes. A scene now remembers the hires of the previous one.
+func test_a_scene_can_hire_like_the_previous_one() -> void:
+	var profile := StoryProfile.new()
+	var first := profile.unlocked(db.story)[0]
+	var previous := profile.prepare(db, first)
+	assert_true(previous.hires_yesterday.is_empty(), "nothing before the first scene")
+	assert_eq(previous.hire(db, &"archer"), "")
+	assert_eq(previous.hire(db, &"pikeman"), "")
+	var next := CampaignState.start(db, 5, 0, 0)
+	profile._carry(next, db)
+	assert_eq(next.hires_yesterday, PackedStringArray(["archer", "pikeman"]))
+	var squads := next.roster.size()
+	assert_true(next.repeat_hires(db).begins_with("Hired"))
+	assert_true(next.roster.size() > squads, "the hires are repeated")
+
+
+## Every story scene opens with the keep's three stock towers and traps only. "Fortify as
+## before" buys the last battle's towers, upgrades and traps again, as far as gold allows,
+## and the plan is saved.
+func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
+	var action := SiegeCommand.Action
+	var profile := StoryProfile.new()
+	var first := profile.prepare(db, profile.unlocked(db.story)[0])
+	var gate := (first.fort["walls"] as Array).size() / 2
+	var stock := (first.fort["towers"] as Dictionary).size()
+	assert_eq(CampaignFort.rebuild(first, db), "There is nothing to fortify as before.")
+	assert_eq(CampaignFort.change(first, db, action.BUILD_TOWER, gate + 1, &"mortar"), "")
+	assert_eq(CampaignFort.change(first, db, action.UPGRADE_RANGE, gate + 1, &""), "")
+	assert_eq(CampaignFort.change(first, db, action.BUILD_TRAP, gate, &"caltrops"), "")
+	assert_true(CampaignBattle.begin(first, false))
+	var next := CampaignState.start(db, 5, 0, 0)
+	profile._carry(next, db)
+	assert_eq((next.fort["towers"] as Dictionary).size(), stock, "a new scene, a new keep")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(next), db)
+	assert_true(loaded != null and not loaded.fort_plan.is_empty(), "the plan is saved")
+	var economy := db.rules.economy
+	var price := economy.tower_cost + economy.upgrade_cost + economy.trap_cost
+	assert_eq(CampaignFort.rebuild(loaded, db), "Fortified as before for %d gold." % price)
+	var towers: Dictionary = loaded.fort["towers"]
+	assert_eq(towers.size(), stock + 1)
+	var mortar: Dictionary = {}
+	for row: Dictionary in towers.values():
+		if str(row["kind"]) == "mortar":
+			mortar = row
+	assert_eq(DataConvert.to_int(mortar.get("level")), 2)
+	assert_eq(DataConvert.to_int(mortar.get("branch")), SiegeTower.Branch.RANGE)
+	assert_eq(str((loaded.fort["traps"] as Dictionary)[str(gate)]), "caltrops")
+	assert_eq(CampaignFort.rebuild(loaded, db), "The keep already stands as before.")
+	assert_empty(loaded.audit())
+	loaded.pay("hire", loaded.gold)
+	towers.erase(str(DataConvert.to_int(mortar["site"])))
+	assert_eq(CampaignFort.rebuild(loaded, db), "Not enough gold.")

@@ -254,6 +254,27 @@ func test_tower_slots_allow_three_levels_with_one_branch() -> void:
 	assert_eq(_siege.towers.size(), 1)
 
 
+## The range branch used to add reach only, which changed no battle the probes played; it
+## now adds upgrade_range_power damage per level as well (less than the power branch).
+func test_the_range_branch_reaches_further_and_hits_a_little_harder() -> void:
+	var catalog := _siege.catalog
+	_apply(ACTION.BUILD_TOWER, 1, [], &"cannon")
+	_apply(ACTION.BUILD_TOWER, 3, [], &"cannon")
+	var ranged := _siege.tower_on(1)
+	var powered := _siege.tower_on(3)
+	var damage := ranged.damage_value(catalog)
+	var reach := ranged.reach(catalog)
+	for i in 2:
+		_apply(ACTION.UPGRADE_RANGE, 1)
+		_apply(ACTION.UPGRADE_POWER, 3)
+	var share := 2.0 * catalog.number("upgrade_range_power")
+	assert_eq(ranged.damage_value(catalog), roundi(damage * (1.0 + share)))
+	assert_true(ranged.damage_value(catalog) > damage, "more damage")
+	assert_true(ranged.reach(catalog) > reach, "longer reach")
+	assert_true(powered.damage_value(catalog) > ranged.damage_value(catalog), "power hits harder")
+	assert_eq(powered.reach(catalog), reach)
+
+
 func test_mine_is_one_use_and_moat_slows() -> void:
 	var section := _wall.segments[1]
 	var other := _wall.segments[3]

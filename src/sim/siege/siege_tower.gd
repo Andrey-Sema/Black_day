@@ -48,8 +48,12 @@ func reach(catalog: SiegeCatalog) -> float:
 	return profile.reach * (1.0 + bonus)
 
 
+## Damage of a shot. The RANGE branch adds a little too (upgrade_range_power): reach alone
+## changed nothing in the probes (enemies come to the wall anyway), so it was never worth 110.
 func damage_value(catalog: SiegeCatalog) -> int:
-	var bonus := (
-		float(level - 1) * catalog.number("upgrade_power") if branch == Branch.POWER else 0.0
-	)
-	return roundi(profile.damage * (1.0 + bonus))
+	var share := 0.0
+	if branch == Branch.POWER:
+		share = catalog.number("upgrade_power")
+	elif branch == Branch.RANGE:
+		share = catalog.number("upgrade_range_power")
+	return roundi(profile.damage * (1.0 + float(level - 1) * share))
