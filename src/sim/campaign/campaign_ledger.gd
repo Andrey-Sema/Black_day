@@ -45,7 +45,7 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		problems.append("ledger has no opening entry")
 		return problems
 	var running := 0
-	var daily: Dictionary[String, bool] = {}
+	var daily: Dictionary[String, int] = {}
 	var grants := 0
 	for index in entries.size():
 		var entry := entries[index]
@@ -56,10 +56,7 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		if problem.is_empty() and (on_day < 1 or on_day > day):
 			problem = "day %d outside 1..%d" % [on_day, day]
 		if problem.is_empty() and reason in DAILY:
-			var key := "%s/%d" % [reason, on_day]
-			if daily.has(key):
-				problem = "second %s on day %d" % [reason, on_day]
-			daily[key] = true
+			problem = _repeat(daily, reason, on_day)
 		if reason == "relic":
 			grants += 1
 			if grants > MAX_GRANTS:
@@ -72,6 +69,20 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 	if running != gold:
 		problems.append("ledger adds up to %d, campaign holds %d" % [running, gold])
 	return problems
+
+
+## Counts a daily earning in [param daily]; a problem when the day already had its share.
+## A ransom may come twice on a day with a night raid: the raid takes prisoners of its own,
+## and the day's assault prisoners may have been released before it.
+static func _repeat(daily: Dictionary[String, int], reason: String, day: int) -> String:
+	var key := "%s/%d" % [reason, day]
+	var allowed := 1
+	if reason == "ransom" and daily.has("raid/%d" % day):
+		allowed = 2
+	daily[key] = daily.get(key, 0) + 1
+	if daily[key] > allowed:
+		return "second %s on day %d" % [reason, day]
+	return ""
 
 
 static func _check(
