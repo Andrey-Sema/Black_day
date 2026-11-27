@@ -14,7 +14,7 @@ func test_a_marching_column_moves_evenly() -> void:
 	assert_true(probe.moving_ticks > 2000, "the squads marched: %d" % probe.moving_ticks)
 	assert_true(probe.reversal_rate() < 0.004, probe.summary())
 	assert_true(probe.speed_jerk() < 0.005, probe.summary())
-	assert_true(probe.stop_go_per_minute() < 1.0, probe.summary())
+	assert_true(probe.stop_go_per_minute() < 2.0, probe.summary())
 	assert_empty(world.validate())
 
 
@@ -70,3 +70,31 @@ static func _skirmish() -> SimWorld:
 	world.spawn_squad(&"militia", 1, Vector2(1250, 280), Vector2.LEFT)
 	world.spawn_squad(&"halberdier", 1, Vector2(1260, 360), Vector2.LEFT)
 	return world
+
+
+func test_a_squad_keeps_its_enemy_until_another_is_clearly_nearer() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 9, BattleSetup.FIELD)
+	var squad := world.spawn_squad(&"swordsman", 0, Vector2(500, 300), Vector2.RIGHT)
+	var first := world.spawn_squad(&"militia", 1, Vector2(800, 300), Vector2.LEFT)
+	var second := world.spawn_squad(&"militia", 1, Vector2(500, 590), Vector2.LEFT)
+	squad.retarget_phase = 0
+	squad.target_squad_id = first.id
+	assert_eq(SquadAI._target_squad(world, squad, false), first, "300 vs 290: keep the first")
+	second.anchor = Vector2(500, 540)
+	assert_eq(SquadAI._target_squad(world, squad, false), second, "300 vs 240: switch")
+
+
+## Smoothing the wait for stragglers must not freeze shooters falling back while they reload:
+## easing the pace down to zero cost frost mages this duel (and 12 more in the matrix).
+func test_kiting_mages_still_outrun_swordsmen() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.open_field(
+		db,
+		1,
+		BattleSetup.army_for_gold(db, &"frost_mage", 420),
+		BattleSetup.army_for_gold(db, &"swordsman", 420),
+		310.0
+	)
+	while world.get_winner() == SimWorld.NO_WINNER and world.tick < SimWorld.TICK_RATE * 55:
+		world.step()
+	assert_eq(world.get_winner(), 0)

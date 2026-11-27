@@ -9,12 +9,17 @@ const KITE_GAP: float = 140.0  ## reloading shooters fall back from melee closer
 const BRACE_TRIGGER: float = 260.0  ## pikes stop and set when cavalry charges from this close
 const COHESION_SLOW: float = 30.0
 const COHESION_STOP: float = 70.0
+const COHESION_EASE: float = 15.0  ## scatter where the pace starts easing towards half
 const RETREAT_SPEED: float = 0.6
 const ENGAGED_SPEED: float = 0.4
 const RETARGET_PERIOD: int = 10
 ## Fastest a formation wheels round (radians per tick, 180° a second). Turning instantly
 ## swung every slot across the formation whenever the nearest enemy changed sides.
 const MAX_TURN: float = PI / SimWorld.TICK_RATE
+## A squad keeps its current enemy unless another is clearly nearer: its distance must be
+## below this share of the current one (0.85² on squared distances). Re-picking the nearest
+## every half second flipped between two enemies at similar range, and the formation with it.
+const RETARGET_MARGIN_SQ: float = 0.7225
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
@@ -197,9 +202,12 @@ static func _move_anchor(
 	var scatter := squad.cohesion_error()
 	if scatter >= COHESION_STOP:
 		return false
-	# Waits for stragglers gradually: full pace up to COHESION_SLOW, none at COHESION_STOP.
-	# The old steps (full, half, stop) made the whole squad surge and halt in turns.
-	factor *= clampf((COHESION_STOP - scatter) / (COHESION_STOP - COHESION_SLOW), 0.0, 1.0)
+	# Waits for stragglers: half pace from COHESION_SLOW, a stop at COHESION_STOP. The pace
+	# eases into the half over COHESION_EASE instead of dropping at once, which made the
+	# whole squad surge and halt in turns. (Easing all the way to zero instead froze
+	# shooters falling back while they reload: frost mages lost 13 of their duels.)
+	var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
+	factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.has_tag(&"flyer"):
@@ -241,6 +249,8 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 				dist *= 0.45
 			if other.routed:
 				dist *= 2.0
+		if other == current and not lost:
+			dist *= RETARGET_MARGIN_SQ  # the current enemy only loses to a clearly nearer one
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
 			best = other
 			best_dist = dist

@@ -68,6 +68,7 @@ tools/lint.sh           # стиль кода (pip install "gdtoolkit==4.*")
 godot --headless -s res://tools/profile_sim.gd -- --units=300     # производительность
 godot --headless -s res://tools/profile_phases.gd -- --units=300  # по фазам тика
 godot --headless -s res://tools/balance_matrix.gd -- --seeds=3    # матрица баланса
+godot --headless -s res://tools/motion_survey.gd -- --seeds=2     # плавность шага бойцов
 godot --headless -s res://tools/replay_run.gd -- --file=<report.json>  # воспроизвести баг
 ```
 
