@@ -10,12 +10,18 @@ const BRACE_COUNTER_MULT: float = 2.0
 
 ## Integer damage of [param attacker]'s main weapon after bonuses and armor.
 ## The strongest matching bonus applies (no stacking), so tags never create runaway multipliers.
-static func compute_damage(attacker: UnitDef, target: UnitDef) -> int:
+## A critical hit passes its [param crit_mult] and the share of armor it slips past.
+static func compute_damage(
+	attacker: UnitDef, target: UnitDef, crit_mult: float = 1.0, armor_ignore: float = 0.0
+) -> int:
 	var mult := 1.0
 	for tag: StringName in attacker.bonus_vs:
 		if target.has_tag(tag):
 			mult = maxf(mult, attacker.bonus_vs[tag])
-	return armor_reduce(float(attacker.damage) * mult, attacker.armor_pierce, target)
+	var pierce := attacker.armor_pierce
+	if armor_ignore > 0.0:  # untouched otherwise, so ordinary hits round exactly as before
+		pierce = 1.0 - (1.0 - pierce) * (1.0 - armor_ignore)
+	return armor_reduce(float(attacker.damage) * mult * crit_mult, pierce, target)
 
 
 ## Damage of a shooter's backup melee weapon (no bonuses, no armor piercing).

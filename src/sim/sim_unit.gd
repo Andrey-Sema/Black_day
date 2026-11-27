@@ -26,6 +26,10 @@ var retarget_phase: int = 0
 var run_ticks: int = 0  ## consecutive ticks of real movement (builds a cavalry charge)
 var still_ticks: int = 0  ## consecutive ticks standing still (pikes need it to brace)
 var engaged_ticks: int = 0  ## > 0 while locked in melee
+## Body separation: half of a push is applied at once, the other half (this) on the next
+## tick, so a soldier in a crowd is nudged every tick instead of shoved every other tick.
+var push_carry: Vector2 = Vector2.ZERO
+var shoved: Vector2 = Vector2.ZERO  ## the push applied in the last separation pass
 var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
 var in_grid: bool = false  ## owned by SpatialHash
 

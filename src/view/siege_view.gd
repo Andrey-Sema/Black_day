@@ -6,36 +6,33 @@ const DAMAGE_BAR := Color("edba66")
 
 
 static func terrain(
-	canvas: Node2D, siege: SiegeBattle, tick: int, palette: Vector2i, frozen: bool
+	canvas: Node2D,
+	siege: SiegeBattle,
+	tick: int,
+	palette: Vector2i,
+	frozen: bool,
+	light: Color,
+	buildings: Dictionary = {}
 ) -> void:
 	var wall := siege.fortress
-	StonewatchStructures.rampart_shadows(canvas, wall)
-	var keep := BattleSpace.project(Vector2(siege.objective_x, wall.bounds.get_center().y))
-	StonewatchStructures.keep(canvas, keep)
+	StonewatchStructures.rampart_shadows(canvas, wall, light)
+	for tower: SiegeTower in siege.towers.values():
+		TowerArt.cast(canvas, MarchFortress.site_at(wall, tower.site), tower, light)
+	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
-		_trap(canvas, trap, tick, frozen)
-	MarchFortress.galleries(canvas, wall)
+		_trap(canvas, trap, tick, frozen, light)
+	MarchFortress.galleries(canvas, wall, light)
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette)
+		if not section.gate:
+			_wall(canvas, siege, section, tick, palette, light)
+	# Neighbouring wall walks rise into the gate band in projection. Lay the sill over them.
+	for section in wall.segments:
+		if section.gate:
+			_wall(canvas, siege, section, tick, palette, light)
 	_powder(canvas, siege, tick)
 
 	for machine in siege.machines:
 		_machine(canvas, siege, machine, tick)
-
-
-static func projectiles(canvas: Node2D, siege: SiegeBattle, time: float) -> void:
-	for shot in siege.shots:
-		var progress := shot.progress(time)
-		var ground := shot.origin.lerp(shot.point, progress)
-		var peak := 125.0 if shot.lob else 14.0
-		var elevation := 4.0 * progress * (1.0 - progress) * peak
-		if shot.team == 0 and shot.kind != SiegeShot.Target.RICOCHET:
-			elevation += (1.0 - progress) * shot.elevation
-		var p := BattleSpace.project(ground, elevation)
-		var color := Color("ffc479") if shot.team == 0 else Color("f18c65")
-		canvas.draw_circle(p, 5.0 if shot.lob or shot.bounces else 3.0, color)
-		if shot.kind == SiegeShot.Target.RICOCHET:
-			canvas.draw_line(BattleSpace.project(shot.origin), p, color, 3.0)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
@@ -64,11 +61,16 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 
 
 static func _wall(
-	canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, tick: int, palette: Vector2i
+	canvas: Node2D,
+	siege: SiegeBattle,
+	section: SiegeSegment,
+	tick: int,
+	palette: Vector2i,
+	light: Color
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section)
+	MarchFortress.section(canvas, wall, section, light)
 	var marker := center + Vector2(-16, 16)
 	if section.hp == 0:
 		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
@@ -77,20 +79,17 @@ static func _wall(
 			_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
 		if section.gate and section.passable():
 			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
-	var tower: SiegeTower = siege.towers.get(section.index)
-	if tower == null and section.hp > 0:
-		MarchFortress.foundation(canvas, wall, section)
-	if tower != null:
-		MarchFortress.tower(canvas, siege, tower, tick, palette)
+	var towers := siege.towers_on(section.index)
+	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
+	for tower in towers:
+		var foot := MarchFortress.site_at(wall, tower.site)
+		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
-				canvas,
-				MarchFortress.site(wall, section) + Vector2(-18, -135),
-				36,
-				float(tower.hp) / tower.max_hp(siege.catalog)
+				canvas, foot + Vector2(-18, -135), 36, float(tower.hp) / tower.max_hp(siege.catalog)
 			)
 		if tower.heat_until > tick:
-			_flame(canvas, MarchFortress.site(wall, section) - Vector2(0, 74), tick)
+			_flame(canvas, foot - Vector2(0, 74), tick)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
 
@@ -107,17 +106,25 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 		MarchFortress.stone_chips(
 			canvas,
 			BattleSpace.project(contact) - Vector2(0, 17),
-			MarchFortress.ram_age(machine, tick)
+			SiegeEngineArt.work_age(machine, tick)
 		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
+	elif machine.profile.mode == &"camp":
+		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
-		_ladder(canvas, siege, machine, point)
+		if machine.profile.id == &"ladder":
+			_ladder(canvas, siege, machine, point)
+		else:
+			SiegeEngineArt.tower(canvas, siege, machine, point)
+	elif machine.profile.mode in [&"lob", &"bolt", &"ball"]:
+		SiegeEngineArt.engine(canvas, machine, point, tick)
 	else:
 		_silhouette(canvas, machine, point)
 	if not machine.active():
 		return
-	var name_pos := point + Vector2(-26, -22 - float(machine.id % 3) * 12.0)
+	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
+	var name_pos := point + Vector2(-26, -lift)
 	_label(canvas, name_pos + Vector2(1, 2), machine.profile.title, Color("27231d"), 20)
 	_label(canvas, name_pos, machine.profile.title, Color("fff0d4"), 20)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.profile.hp)
@@ -142,23 +149,6 @@ static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -
 			canvas.draw_circle(point, 10, Color("ab6645"))
 			canvas.draw_arc(point, 10, 0, TAU, 16, shade, 2)
 			canvas.draw_circle(point + Vector2(5, -8), 3, Color("ffcf77"))
-		_:
-			canvas.draw_rect(Rect2(point - Vector2(16, 6), Vector2(32, 12)), wood.darkened(0.35))
-			for x: float in [-11.0, 11.0]:
-				canvas.draw_circle(point + Vector2(x, 6), 5, shade)
-	match mode:
-		&"lob":
-			canvas.draw_line(
-				point + Vector2(-14, -22), point + Vector2(9, 2), wood.lightened(0.3), 5
-			)
-			canvas.draw_circle(point + Vector2(-14, -22), 5, iron)
-		&"bolt":
-			canvas.draw_line(
-				point - Vector2(23, 7), point + Vector2(12, -6), wood.lightened(0.3), 5
-			)
-			canvas.draw_arc(point + Vector2(-5, -9), 9, -PI * 0.5, PI * 0.5, 12, iron, 3)
-		&"ball":
-			canvas.draw_line(point - Vector2(23, 10), point + Vector2(9, -4), iron, 9)
 
 
 static func _ladder(
@@ -170,7 +160,7 @@ static func _ladder(
 		var section := siege.fortress.segments[machine.target_section]
 		top = BattleSpace.project(siege.fortress.center(section), siege.fortress.height)
 	var direction := top - point
-	var width := 10.0 if machine.profile.id == &"ladder" else 18.0
+	var width := 10.0
 	canvas.draw_set_transform(point, direction.angle() + PI * 0.5)
 	canvas.draw_texture_rect(
 		FortressArt.LADDER,
@@ -180,13 +170,11 @@ static func _ladder(
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool) -> void:
+static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, light: Color) -> void:
 	var point := BattleSpace.project(trap.position)
-	MarchFieldworks.hazard(canvas, trap, tick, frozen)
+	MarchFieldworks.hazard(canvas, trap, tick, frozen, light)
 	if trap.spent:
 		_label(canvas, point + Vector2(-15, 16), "Spent", Color("e5dec2"), 13)
-	if trap.heat_until > tick:
-		_flame(canvas, point, tick)
 
 
 static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int) -> void:

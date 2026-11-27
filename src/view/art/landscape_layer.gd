@@ -11,24 +11,37 @@ var _world: SimWorld
 var _tick: int = -1
 var _palette := Vector2i(-1, -1)
 var _camera := Rect2()
+var _weather := ""
+var _buildings: Dictionary = {}
 
 
 func _ready() -> void:
 	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
 
 
-func render(world: SimWorld, camera: Rect2, palette: Vector2i) -> void:
+func render(world: SimWorld, camera: Rect2, palette: Vector2i, buildings: Dictionary = {}) -> void:
 	var moved := world.siege == null and camera != _camera
-	if world == _world and world.tick == _tick and palette == _palette and not moved:
+	var weather := world.front.weather if world.front != null else ""
+	var built := buildings.hash() != _buildings.hash()
+	if (
+		world == _world
+		and world.tick == _tick
+		and palette == _palette
+		and weather == _weather
+		and not moved
+		and not built
+	):
 		return
+	_buildings = buildings.duplicate()
 	_world = world
 	_tick = world.tick
 	_palette = palette
 	_camera = camera
+	_weather = weather
 	queue_redraw()
 
 
 func _draw() -> void:
 	if _world != null:
 		redraws += 1
-		BattleLandscape.paint_scene(self, _camera, _world, _palette)
+		BattleLandscape.paint_scene(self, _camera, _world, _palette, _buildings)

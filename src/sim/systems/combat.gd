@@ -45,9 +45,18 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		_engage(attacker, target)
 		apply_damage(world, target, damage, attacker.pos)
 		return
+	var charge := charge_of(attacker)
+	var critical := (
+		charge < CombatRules.MIN_CHARGE
+		and CriticalHits.roll(world, CriticalHits.melee_chance(world, attacker, target))
+	)
+	if critical:
+		damage = (
+			CriticalHits.damage(world, attacker.def, target.def)
+			+ HeroProgress.bonus(world, attacker)
+		)
 	if attacker.cursed_until > world.tick:
 		damage = maxi(1, damage * 3 / 4)
-	var charge := charge_of(attacker)
 	if charge >= CombatRules.MIN_CHARGE:
 		attacker.run_ticks = 0
 		if is_braced(target):
@@ -60,7 +69,11 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
 		world.events.append(SimEvent.between(SimEvent.Type.CHARGE, attacker, target, damage))
 	_engage(attacker, target)
-	world.events.append(SimEvent.between(SimEvent.Type.HIT, attacker, target, damage))
+	var hit := SimEvent.between(SimEvent.Type.HIT, attacker, target, damage)
+	hit.critical = critical
+	world.events.append(hit)
+	if critical:
+		CriticalHits.shock(world, target)
 	apply_damage(world, target, damage, attacker.pos)
 
 
@@ -103,6 +116,7 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var projectile := world.projectiles.acquire()
 	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)
 	projectile.target_height = target.z
+	projectile.crit_aim = CriticalHits.aim_chance(world, shooter, distance)
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
@@ -128,7 +142,7 @@ static func resolve_impacts(world: SimWorld, query: Array[SimUnit]) -> void:
 
 
 static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> bool:
-	if projectile.shooter_def.has_tag(&"flyer"):
+	if projectile.shooter_def.flyer:
 		return false
 	var wall := world.siege.fortress
 	if wall.side(projectile.origin) == wall.side(projectile.target):
@@ -168,14 +182,23 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		world.events.append(SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null))
 		Arcana.impact(world, projectile, null)
 		return
-	var damage := CombatRules.compute_damage(projectile.shooter_def, victim.def)
+	var critical := CriticalHits.roll(world, CriticalHits.shot_chance(world, projectile, victim))
+	var damage := (
+		CriticalHits.damage(world, projectile.shooter_def, victim.def)
+		if critical
+		else CombatRules.compute_damage(projectile.shooter_def, victim.def)
+	)
 	if world.morale != null and victim.def.has_tag(&"shield"):
 		damage = maxi(1, roundi(damage * world.db.rules.combat.shield_projectile_factor))
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
 	damage = Arcana.damage(world, projectile, victim, damage)
-	world.events.append(SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage))
+	var hit := SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage)
+	hit.critical = critical
+	world.events.append(hit)
+	if critical:
+		CriticalHits.shock(world, victim)
 	apply_damage(world, victim, damage, projectile.origin)
 	Arcana.impact(world, projectile, victim)
 

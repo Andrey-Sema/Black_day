@@ -9,9 +9,17 @@ const KITE_GAP: float = 140.0  ## reloading shooters fall back from melee closer
 const BRACE_TRIGGER: float = 260.0  ## pikes stop and set when cavalry charges from this close
 const COHESION_SLOW: float = 30.0
 const COHESION_STOP: float = 70.0
+const COHESION_EASE: float = 15.0  ## scatter where the pace starts easing towards half
 const RETREAT_SPEED: float = 0.6
 const ENGAGED_SPEED: float = 0.4
 const RETARGET_PERIOD: int = 10
+## Fastest a formation wheels round (radians per tick, 180° a second). Turning instantly
+## swung every slot across the formation whenever the nearest enemy changed sides.
+const MAX_TURN: float = PI / SimWorld.TICK_RATE
+## A squad keeps its current enemy unless another is clearly nearer: its distance must be
+## below this share of the current one (0.85² on squared distances). Re-picking the nearest
+## every half second flipped between two enemies at similar range, and the formation with it.
+const RETARGET_MARGIN_SQ: float = 0.7225
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
@@ -22,14 +30,26 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
-	if world.commander != null and world.commander.coordinate(world, squad):
-		if squad.facing != previous_facing:
-			squad.refresh_formation()
-		return
-	if world.siege == null or not SiegeOrders.prepare(world, squad):
-		_decide(world, squad)
+	if world.commander == null or not world.commander.coordinate(world, squad):
+		if world.siege == null or not SiegeOrders.prepare(world, squad):
+			_decide(world, squad)
+	if squad.facing != previous_facing:
+		squad.turn_to = squad.facing
+	if squad.turn_to != Vector2.ZERO:
+		squad.facing = turned(previous_facing, squad.turn_to)
+		if squad.facing.is_equal_approx(squad.turn_to):
+			squad.facing = squad.turn_to
+			squad.turn_to = Vector2.ZERO
 	if squad.facing != previous_facing:
 		squad.refresh_formation()
+
+
+## [param wanted] facing, reached from [param from] by at most MAX_TURN.
+static func turned(from: Vector2, wanted: Vector2) -> Vector2:
+	var angle := from.angle_to(wanted)
+	if absf(angle) <= MAX_TURN:
+		return wanted
+	return from.rotated(signf(angle) * MAX_TURN)
 
 
 static func _decide(world: SimWorld, squad: SimSquad) -> void:
@@ -93,9 +113,30 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 		return
 	squad.mode = SimSquad.Mode.ADVANCE
 	var direction := world.get_team_advance(squad.team)
-	_move_anchor(
-		world, squad, squad.anchor + Vector2(direction * ADVANCE_STEP, 0.0), 0.0, 1.0, true
-	)
+	var goal := squad.anchor + Vector2(direction * ADVANCE_STEP, 0.0)
+	var behind := _nearest_enemy_behind(world, squad, direction)
+	if behind != null:
+		goal = behind.anchor  # the armies passed each other (flyers): turn back, not off the map
+	_move_anchor(world, squad, goal, 0.0, 1.0, true)
+
+
+## The nearest enemy squad when every enemy lies behind the advance (null otherwise, or with
+## no direction to advance in).
+static func _nearest_enemy_behind(world: SimWorld, squad: SimSquad, direction: float) -> SimSquad:
+	if direction == 0.0:
+		return null
+	var nearest: SimSquad = null
+	var best := INF
+	for other in world.squads:
+		if other.team == squad.team or not other.is_alive() or other.routed:
+			continue
+		if (other.anchor.x - squad.anchor.x) * direction > 0.0:
+			return null  # someone is still ahead: keep advancing as before
+		var distance := other.anchor.distance_squared_to(squad.anchor)
+		if distance < best:
+			nearest = other
+			best = distance
+	return nearest
 
 
 static func _melee(
@@ -180,13 +221,17 @@ static func _move_anchor(
 		return not routed
 	var factor := speed_factor
 	var scatter := squad.cohesion_error()
-	if scatter > COHESION_STOP:
+	if scatter >= COHESION_STOP:
 		return false
-	if scatter > COHESION_SLOW:
-		factor *= 0.5
+	# Waits for stragglers: half pace from COHESION_SLOW, a stop at COHESION_STOP. The pace
+	# eases into the half over COHESION_EASE instead of dropping at once, which made the
+	# whole squad surge and halt in turns. (Easing all the way to zero instead froze
+	# shooters falling back while they reload: frost mages lost 13 of their duels.)
+	var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
+	factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
-	if world.front != null and not squad.def.has_tag(&"flyer"):
+	if world.front != null and not squad.def.flyer:
 		factor *= world.front.speed(squad.anchor, world.bounds.size.y)
 	var step_len := squad.def.speed * squad.pace() * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop)
@@ -208,23 +253,39 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if holding and not squad.def.is_ranged():
 		reach = HOLD_ENGAGE_RANGE
 	var best: SimSquad = null
-	var best_dist := reach * reach
+	var reach_sq := reach * reach
+	var best_dist := reach_sq
 	var melee := not squad.def.is_ranged()
+	# Hoisted out of the loop: every squad scans every other squad on its retarget tick.
+	var team := squad.team
+	var anchor := squad.anchor
+	var on_wall := squad.wall_section >= 0
+	var weighted := world.morale != null
 	for other in world.squads:
-		if other.team == squad.team or not other.is_alive():
+		if other.team == team:
+			continue
+		var dist := anchor.distance_squared_to(other.anchor)
+		# Distance first, it is the cheapest filter. With morale weights only the reach
+		# applies. Without them a squad further than the best one so far can never win,
+		# unless it is the current enemy (its distance still shrinks by the margin below).
+		if weighted:
+			if dist >= reach_sq:
+				continue
+		elif dist > best_dist and other != current:
+			continue
+		if not other.is_alive():
 			continue
 		# Soldiers on the ground cannot cross swords with soldiers on the wall walk (and the
 		# other way round): chasing them left squads standing at the wall foot.
-		if melee and (other.wall_section >= 0) != (squad.wall_section >= 0):
+		if melee and (other.wall_section >= 0) != on_wall:
 			continue
-		var dist := squad.anchor.distance_squared_to(other.anchor)
-		if world.morale != null:
-			if dist >= reach * reach:
-				continue
+		if weighted:
 			if other.def.has_tag(&"saboteur"):
 				dist *= 0.45
 			if other.routed:
 				dist *= 2.0
+		if other == current and not lost:
+			dist *= RETARGET_MARGIN_SQ  # the current enemy only loses to a clearly nearer one
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
 			best = other
 			best_dist = dist

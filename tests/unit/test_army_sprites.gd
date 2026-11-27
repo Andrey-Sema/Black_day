@@ -5,8 +5,8 @@ extends TestCase
 func test_ground_units_have_complete_imported_atlases() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var cell := Vector2i(ArmySpriteCatalog.CELL)
-	var expected := cell * Vector2i(SliceRig.FRAMES, SliceRig.Pose.size())
 	for kind: StringName in ArmySpriteCatalog.KINDS:
+		var expected := cell * Vector2i(SliceRig.FRAMES, ArmySpriteCatalog.row_count(kind))
 		assert_true(db.has_unit(kind), str(kind))
 		var def := db.get_unit(kind)
 		assert_true(not def.has_tag(&"flyer"), str(kind))
@@ -69,9 +69,27 @@ func test_motion_and_reload_select_the_expected_rows() -> void:
 	layer.free()
 
 
+func test_only_mounted_atlases_select_gallop_when_moving_at_speed() -> void:
+	var layer := SoldierArt.new()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for kind in ArmySpriteCatalog.CAVALRY:
+		var rider := SimUnit.new(1, db.get_unit(kind), 0, Vector2.ZERO)
+		rider.velocity = Vector2(rider.def.speed, 0)
+		assert_eq(_index(layer.unit_frame(rider, 12)) / SliceRig.FRAMES, SliceRig.Pose.WALK as int)
+		rider.run_ticks = 4
+		var running := _index(layer.unit_frame(rider, 12))
+		assert_eq(running / SliceRig.FRAMES, ArmySpriteCatalog.GALLOP_ROW)
+		assert_true(running != _index(layer.unit_frame(rider, 14)), str(kind))
+		rider.velocity *= 0.4
+		assert_eq(_index(layer.unit_frame(rider, 14)) / SliceRig.FRAMES, SliceRig.Pose.WALK as int)
+		rider.velocity = Vector2.ZERO
+		assert_eq(_index(layer.unit_frame(rider, 16)) / SliceRig.FRAMES, SliceRig.Pose.IDLE as int)
+	layer.free()
+
+
 func _check_tiles(kind: StringName, atlas: Image, mask: Image, cell: Vector2i) -> void:
 	var safe := Rect2i(Vector2i.ONE, cell - Vector2i(2, 2))
-	for pose in SliceRig.Pose.size():
+	for pose in ArmySpriteCatalog.row_count(kind):
 		var first := PackedByteArray()
 		var changed := false
 		for frame in SliceRig.FRAMES:

@@ -57,14 +57,14 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(tutorial)
 	tutorial.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	tutorial.offset_left = 12
-	tutorial.offset_top = -330
-	tutorial.offset_bottom = -263
+	tutorial.offset_top = -370
+	tutorial.offset_bottom = -303
 	tutorial.visible = false
 	overlay.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_left = 12
 	bar.offset_right = -300
-	bar.offset_top = -252
+	bar.offset_top = -292
 	bar.offset_bottom = -12
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
@@ -94,6 +94,7 @@ func build(input_config: InputConfig) -> void:
 	bar.add_page(&"engines", "Enemy engines", UiHints.TABS[&"engines"], siege_panel.engines_page)
 	bar.add_page(&"army", "Army", UiHints.TABS[&"army"], campaign_panel.army_page)
 	bar.add_page(&"keep", "Keep", UiHints.TABS[&"keep"], campaign_panel.keep_page)
+	campaign_panel.page_requested.connect(bar.show_page)
 	var settings := Button.new()
 	settings.text = "Key bindings"
 	settings.tooltip_text = "See and change the keyboard and mouse controls."
@@ -147,8 +148,8 @@ func build(input_config: InputConfig) -> void:
 	actions.add_child(report)
 	overlay.add_child(captions)
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	captions.offset_top = -374
-	captions.offset_bottom = -330
+	captions.offset_top = -414
+	captions.offset_bottom = -370
 	captions.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	captions.add_theme_font_size_override("font_size", 21)
 	captions.add_theme_color_override("font_outline_color", Color.BLACK)

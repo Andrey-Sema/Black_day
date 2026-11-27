@@ -87,19 +87,17 @@ static func _machine_work(
 			siege.message("%s struck section %d", [profile.title, section.index + 1])
 		_:
 			var target := SiegeShot.Target.WALL
-			var tower: SiegeTower = siege.towers.get(section.index)
+			var tower := siege.tower_on(section.index)
+			var aim := siege.fortress.center(section)
 			if tower != null and tower.hp > 0 and engine.shots % 2 == 0:
 				target = SiegeShot.Target.TOWER
+				aim = tower.point(siege.fortress)
 			var shot := SiegeShot.new(
-				target,
-				1,
-				engine.pos,
-				siege.fortress.center(section),
-				world.tick,
-				profile.flight,
-				profile.damage
+				target, 1, engine.pos, aim, world.tick, profile.flight, profile.damage
 			)
 			shot.section = section.index
+			if target == SiegeShot.Target.TOWER:
+				shot.target_id = tower.site
 			shot.bounces = profile.mode == &"ball"
 			shot.lob = profile.mode == &"lob"
 			siege.shots.append(shot)
@@ -107,7 +105,7 @@ static func _machine_work(
 
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
-	var point := siege.fortress.center(siege.fortress.segments[tower.section])
+	var point := tower.point(siege.fortress)
 	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0
 	var damage := tower.damage_value(siege.catalog) * (100 + siege.tower_damage) / 100
 	var mode := tower.profile.mode
@@ -115,18 +113,21 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		if _support(world, siege, mode, point, reach, damage):
 			tower.ready_at = world.tick + tower.profile.period
 		return
-	var machine := _near_engine(siege, point, reach, world.tick)
-	var unit := _near_enemy(world, point, reach)
+	var choice := TowerTargeting.pick(
+		world, siege, point, reach, mode, tower.profile.splash, siege.scratch
+	)
+	var machine := choice.machine
+	var unit := choice.unit
 	if machine == null and unit == null:
 		return
+	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
+		tower.ready_at = world.tick + tower.profile.period
+		return  # a misfire in the rain: checked first, so it no longer burns the powder
 	if (
 		tower.profile.mode == &"ball"
 		and world.supplies != null
 		and not world.supplies.spend_powder(world.supplies.costs.powder_per_cannon)
 	):
-		return
-	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
-		tower.ready_at = world.tick + tower.profile.period
 		return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)
@@ -203,18 +204,6 @@ static func _near_engine(
 	return best
 
 
-static func _near_enemy(world: SimWorld, point: Vector2, reach: float) -> SimUnit:
-	var best: SimUnit
-	var best_distance := reach * reach
-	for unit in world.units:
-		if unit.team != 0 and unit.is_alive():
-			var distance := unit.pos.distance_squared_to(point)
-			if distance < best_distance:
-				best = unit
-				best_distance = distance
-	return best
-
-
 static func _resolve_shots(world: SimWorld, siege: SiegeBattle) -> void:
 	var flying := siege.shots
 	siege.shots = []
@@ -261,7 +250,7 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 
 static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> void:
 	var section := siege.fortress.segments[shot.section]
-	var tower: SiegeTower = siege.towers.get(shot.section)
+	var tower: SiegeTower = siege.towers.get(shot.target_id)
 	if shot.kind == SiegeShot.Target.TOWER and tower != null and tower.hp > 0:
 		tower.hp = maxi(0, tower.hp - shot.damage)
 	else:

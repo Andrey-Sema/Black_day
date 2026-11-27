@@ -1,53 +1,77 @@
 class_name FrontArt
 extends RefCounted
+## Campaign ground: the fortress layout, the well and difficult terrain. Weather and night are
+## drawn by BattleAtmosphere; in a siege the terrain is painted by the StonewatchGround shader
+## from layout_for(), which uses the same thresholds as army movement.
 
 
 static func ground(canvas: Node2D, world: SimWorld) -> void:
 	var front := world.front
 	if front == null:
 		return
-	var field := BattleSpace.PROJECTION * world.bounds
-	match front.terrain:
+	if world.siege == null:
+		_open_terrain(canvas, world)
+		return
+	fortress_layout(canvas, world)
+	if front.objective == "well":
+		well(canvas, world)
+
+
+## Terrain shader coordinates: (kind, x, half width or depth, half path) in projected px.
+static func layout_for(terrain: String, bounds: Rect2) -> Vector4:
+	var center := bounds.get_center().y * BattleSpace.DEPTH
+	match terrain:
 		"ford":
-			var river := Rect2(1217, field.position.y, 166, field.size.y)
-			canvas.draw_rect(river, Color(0.15, 0.38, 0.48, 0.64))
-			var half_ford := 80.0 * BattleSpace.DEPTH
-			var ford := Rect2(1217, field.get_center().y - half_ford, 166, half_ford * 2)
-			canvas.draw_rect(ford, Color("6b7866"))
+			return Vector4(
+				1,
+				Battlefront.FORD_X,
+				Battlefront.FORD_HALF_WIDTH,
+				Battlefront.FORD_BANK * BattleSpace.DEPTH
+			)
+		"port":
+			return Vector4(
+				2,
+				Battlefront.PORT_X,
+				bounds.size.y * Battlefront.PORT_DEPTH_SHARE * BattleSpace.DEPTH,
+				0
+			)
 		"pass":
-			var margin := maxf(0, field.size.y * 0.5 - 180 * BattleSpace.DEPTH)
+			return Vector4(
+				3, Battlefront.PASS_X, center, Battlefront.PASS_HALF_WIDTH * BattleSpace.DEPTH
+			)
+	return Vector4.ZERO
+
+
+## Difficult ground of an open battle (no siege ground shader there).
+static func _open_terrain(canvas: Node2D, world: SimWorld) -> void:
+	var field := BattleSpace.PROJECTION * world.bounds
+	match world.front.terrain:
+		"ford":
+			var left := Battlefront.FORD_X - Battlefront.FORD_HALF_WIDTH
+			var width := Battlefront.FORD_HALF_WIDTH * 2.0
+			canvas.draw_rect(
+				Rect2(left, field.position.y, width, field.size.y), Color(0.15, 0.38, 0.48, 0.64)
+			)
+			var half_ford := Battlefront.FORD_BANK * BattleSpace.DEPTH
+			canvas.draw_rect(
+				Rect2(left, field.get_center().y - half_ford, width, half_ford * 2), Color("6b7866")
+			)
+		"pass":
+			var half := Battlefront.PASS_HALF_WIDTH * BattleSpace.DEPTH
+			var margin := maxf(0, field.size.y * 0.5 - half)
 			for y: float in [field.position.y, field.end.y - margin]:
 				canvas.draw_rect(
-					Rect2(1120.0, y, field.end.x - 1120.0, margin), Color(0.34, 0.33, 0.29, 0.76)
+					Rect2(Battlefront.PASS_X, y, field.end.x - Battlefront.PASS_X, margin),
+					Color(0.34, 0.33, 0.29, 0.76)
 				)
 		"port":
-			var bank := field.position.y + field.size.y * 0.73
+			var bank := field.position.y + field.size.y * Battlefront.PORT_DEPTH_SHARE
 			canvas.draw_rect(
-				Rect2(1150, bank, field.end.x - 1150.0, field.end.y - bank),
+				Rect2(
+					Battlefront.PORT_X, bank, field.end.x - Battlefront.PORT_X, field.end.y - bank
+				),
 				Color(0.15, 0.38, 0.48, 0.64)
 			)
-	if world.siege != null:
-		fortress_layout(canvas, world)
-	if front.objective == "well" and world.siege != null:
-		well(canvas, world)
-	match front.weather:
-		"winter":
-			if world.siege == null:
-				canvas.draw_rect(field, Color(0.81, 0.88, 0.93, 0.32))
-		"night":
-			if world.siege == null:
-				canvas.draw_rect(field, Color(0.09, 0.14, 0.30, 0.47))
-		"fog":
-			if world.siege == null:
-				canvas.draw_rect(field, Color(0.68, 0.72, 0.68, 0.26))
-		"rain":
-			if world.siege == null:
-				canvas.draw_rect(field, Color(0.27, 0.41, 0.48, 0.26))
-			for i in 61:
-				var p := Vector2(
-					fmod(i * 233.0, field.size.x), fmod(i * 97.0 + world.tick * 12, field.size.y)
-				)
-				canvas.draw_line(p, p + Vector2(-7, 15), Color(0.69, 0.82, 0.85, 0.43), 1.0)
 
 
 ## The well the defenders must keep clean, with a ring for its reach and a poison bar.

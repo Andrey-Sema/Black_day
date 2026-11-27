@@ -135,6 +135,13 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	state.roster = battle.roster.duplicate(true)
 	state.next_id = battle.next_id
 	state.heraldry = battle.heraldry
+	# "Hire like yesterday" repeats the previous scene's hires: 39 of 42 scenes last one day,
+	# and without this the button stayed disabled for the whole story.
+	var last_hires := (
+		battle.hires_today if not battle.hires_today.is_empty() else battle.hires_yesterday
+	)
+	state.hires_yesterday = last_hires.duplicate()
+	state.fort_plan = battle.fort_plan.duplicate(true)
 	for building: String in battle.buildings:
 		if building != "warehouse":
 			state.buildings[building] = battle.buildings[building]
@@ -142,6 +149,12 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	state.open_balance(
 		"carry", economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
 	)
+	# A scene opens on a new dawn. Day-one scenes (39 of 42) never reach advance(), so the
+	# keep's market and guild would yield nothing in the story: they yield here instead.
+	if state.buildings.has("market"):
+		state.earn("income", economy.market_income)
+	if state.buildings.has("guild"):
+		state.mana = mini(state.mana_cap(), state.mana + economy.guild_mana_daily)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():

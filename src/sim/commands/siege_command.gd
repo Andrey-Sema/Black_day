@@ -55,6 +55,9 @@ var operation: Action
 var target: int = -1
 var profile: StringName
 var squad_ids: PackedInt32Array = []
+## Towers: where on the wall (field y, px) to build or which tower to upgrade; -1 for the
+## middle of section [member target] (replays from before towers stood anywhere).
+var spot: int = -1
 
 
 static func create(
@@ -85,14 +88,17 @@ func validate(world: SimWorld) -> String:
 		return "unknown tower"
 	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
 		return "unknown trap"
-	var gate_error := _validate_gate(siege)
-	return _validate_squads(world) if gate_error.is_empty() else gate_error
+	var place_error := _validate_place(siege)
+	return _validate_squads(world) if place_error.is_empty() else place_error
 
 
-func _validate_gate(siege: SiegeBattle) -> String:
+func _validate_place(siege: SiegeBattle) -> String:
 	if operation in GATE_ACTIONS and target >= 0:
 		if target >= siege.fortress.segments.size() or not siege.fortress.segments[target].gate:
 			return "unknown gate"
+	var wall := siege.fortress
+	if spot >= 0 and (spot > roundi(wall.bounds.end.y) or wall.section_at(spot).index != target):
+		return "tower site outside the wall section"
 	return ""
 
 
@@ -129,17 +135,17 @@ func apply(world: SimWorld) -> void:
 		Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE:
 			siege.set_gate(world, operation, target)
 		Action.BUILD_TOWER:
-			siege.build_tower(target, profile)
+			siege.build_tower(target, profile, spot)
 		Action.BUILD_TRAP:
 			siege.build_trap(target, profile)
 		Action.UPGRADE_POWER:
-			siege.upgrade_tower(target, SiegeTower.Branch.POWER)
+			siege.upgrade_tower(target, SiegeTower.Branch.POWER, spot)
 		Action.UPGRADE_RANGE:
-			siege.upgrade_tower(target, SiegeTower.Branch.RANGE)
+			siege.upgrade_tower(target, SiegeTower.Branch.RANGE, spot)
 
 
 func to_dict() -> Dictionary:
-	return {
+	var data := {
 		"type": get_kind(),
 		"tick": tick,
 		"operation": operation,
@@ -147,6 +153,9 @@ func to_dict() -> Dictionary:
 		"profile": String(profile),
 		"squad_ids": Array(squad_ids),
 	}
+	if spot >= 0:
+		data["spot"] = spot
+	return data
 
 
 static func from_dict(data: Dictionary) -> SiegeCommand:
@@ -156,10 +165,12 @@ static func from_dict(data: Dictionary) -> SiegeCommand:
 		var values: Array = raw_ids
 		for raw: Variant in values:
 			ids.append(SquadCommand.read_int(raw))
-	return create(
+	var command := create(
 		SquadCommand.read_int(data.get("tick"), 0),
 		SquadCommand.read_int(data.get("operation")) as Action,
 		SquadCommand.read_int(data.get("target")),
 		ids,
 		StringName(str(data.get("profile", "")))
 	)
+	command.spot = maxi(-1, SquadCommand.read_int(data.get("spot", -1), -1))
+	return command

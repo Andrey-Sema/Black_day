@@ -24,6 +24,7 @@ var from: Vector2 = Vector2.ZERO
 var to: Vector2 = Vector2.ZERO
 var amount: int = 0
 var ranged: bool = false
+var critical: bool = false  ## a HIT that was a critical hit
 var source_z: float = 0.0
 var target_z: float = 0.0
 var projectile_kind: UnitDef.Projectile

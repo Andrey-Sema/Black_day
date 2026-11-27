@@ -2,7 +2,7 @@ extends SceneTree
 ## Graphical checks for atlas playback and renderer capacity at a 1920 × 1080 viewport.
 
 const Gallery := preload("res://scenes/dev/army_art_acceptance.gd")
-const VIEW := Rect2(0, 0, 1200, 820)
+const VIEW := Rect2(0, 0, 1200, 1080)
 
 var _output: String = "user://army-art-proof"
 var _failed: bool = false
@@ -52,9 +52,16 @@ func _verify_page(scene: ArmyArtAcceptance, layer: SoldierArt, page: int) -> voi
 	idle.save_png(_output.path_join("page_%d.png" % (page + 1)))
 	if page == 0:
 		_verify_orientation(empty, idle)
+		_verify_shadow_direction(empty, idle)
 	verify_tiles(empty, idle, count, "visible atlas count")
 	var walk := await _pose_image(scene, SliceRig.Pose.WALK, 4)
 	verify_tiles(idle, walk, count, "walk poses")
+	var mounted := 0
+	for kind in scene.page_kinds():
+		mounted += int(kind in ArmySpriteCatalog.CAVALRY)
+	scene.show_pose(SliceRig.Pose.WALK, 4, true)
+	var gallop := await _snapshot()
+	verify_tiles(walk, gallop, mounted, "mounted gallop poses")
 	var ready := await _pose_image(scene, SliceRig.Pose.READY, 0)
 	verify_tiles(idle, ready, count, "ready poses")
 	await _verify_reload(scene)
@@ -97,7 +104,7 @@ func _verify_reload(scene: ArmyArtAcceptance) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var idle := root.get_texture().get_image()
-	scene.show_pose(SliceRig.Pose.RELOAD, 21)
+	scene.show_pose(SliceRig.Pose.RELOAD, 45)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var reload := root.get_texture().get_image()
@@ -118,21 +125,28 @@ func _verify_many_instances(layer: SoldierArt) -> void:
 	for kind: StringName in ArmySpriteCatalog.KINDS:
 		var count := 60 if index == 0 else base + int(index <= remainder)
 		for i in count:
-			var at := Vector2(
-				40 + index % 6 * 145 + (i % 5) * 13, 110.0 + (index / 6) * 178 + (i / 5) * 30
+			var foot := Vector2(
+				48 + index % 6 * 145 + (i % 5) * 13, 64.0 + (index / 6) * 100 + (i / 5) * 15
 			)
+			var at := BattleSpace.PROJECTION.affine_inverse() * foot
 			var team := i % 2
 			world.spawn_squad(kind, team, at, Vector2.RIGHT if team == 0 else Vector2.LEFT, 1)
 		index += 1
 	layer.render(world, 1.0, VIEW)
-	_check(_visible(layer) == 600, "There must be 600 visible instances.")
+	_check(
+		_visible(layer) == 600,
+		(
+			"Expected 600 visible instances, got %d for %d units."
+			% [_visible(layer), world.units.size()]
+		)
+	)
 	await process_frame
 	await RenderingServer.frame_post_draw
 	# Growing the first batch past its initial capacity must still allow clean culling.
 	layer.render(world, 1.0, Rect2(9000, 9000, 100, 100))
 	_check(_visible(layer) == 0, "Off-camera sprites remain visible.")
 	layer.render(world, 1.0, VIEW)
-	_check(_visible(layer) == 600, "Sprites did not return when the camera moved back.")
+	_check(_visible(layer) == 600, "The return restored %d of 600 sprites." % _visible(layer))
 	layer.reset()
 	_check(_visible(layer) == 0, "A previous battle left visible sprites.")
 
@@ -173,6 +187,22 @@ func _verify_orientation(empty: Image, shown: Image) -> void:
 	var score := float(matches) / maxi(combined, 1)
 	_check(score >= 0.79, "Atlas coordinates or foot anchor do not match (%.2f)." % score)
 	print("Upright idle frame coverage: %.0f%%" % (score * 100.0))
+
+
+func _verify_shadow_direction(empty: Image, shown: Image) -> void:
+	for foot_x: int in [54 + 68, 54 + 68 + 140]:
+		var right := Vector2i(foot_x + 15, 83 + 107 + 4)
+		var left := Vector2i(foot_x - 15, right.y)
+		var shade_right := (
+			empty.get_pixelv(right).get_luminance() - shown.get_pixelv(right).get_luminance()
+		)
+		var shade_left := (
+			empty.get_pixelv(left).get_luminance() - shown.get_pixelv(left).get_luminance()
+		)
+		_check(shade_right > 0.018, "Missing foot shadow at %s" % right)
+		_check(
+			shade_right > shade_left + 0.01, "Cast shadow mirrored with the soldier at %s" % right
+		)
 
 
 func _animation(scene: ArmyArtAcceptance) -> void:

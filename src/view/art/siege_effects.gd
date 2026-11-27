@@ -24,9 +24,11 @@ static func muzzle(canvas: Node2D, point: Vector2, direction: float, age: float)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func flame(canvas: Node2D, point: Vector2, tick: int) -> void:
+static func flame(canvas: Node2D, point: Vector2, tick: int, scale: float = 1.0) -> void:
 	canvas.draw_texture_rect_region(
-		FLAME, Rect2(point - Vector2(24.0, 54.0), Vector2(48.0, 48.0)), frame_rect(tick % FRAMES)
+		FLAME,
+		Rect2(point - Vector2(24.0, 54.0) * scale, Vector2(48.0, 48.0) * scale),
+		frame_rect(tick % FRAMES)
 	)
 
 

@@ -38,10 +38,15 @@ var _facing_before: Dictionary[int, float] = {}
 var _facing: Dictionary[int, float] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 var _color_safe: bool = false
+var _light := Color.WHITE
 ## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
 var _def_batch: Dictionary[UnitDef, Batch] = {}
 var _def_size: Dictionary[UnitDef, float] = {}
 var _grouped_world: SimWorld
+## Walk-cycle hold per soldier (SoldierGait), advanced once per simulated tick.
+var _gait: Dictionary[int, int] = {}
+var _gait_before: Dictionary[int, int] = {}
+var _gait_tick: int = -1
 var _grouped_tick: int = -1
 var _grouped_cull := Rect2()
 
@@ -93,6 +98,12 @@ func events(messages: Array[SimEvent], tick: int) -> void:
 
 
 func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> void:
+	var light := BattleLight.at(world.front)
+	if light != _light:
+		_light = light
+		for batch: Batch in _batches.values():
+			var material := batch.node.material as ShaderMaterial
+			material.set_shader_parameter("battle_light", _light)
 	var cull := _snapped(shown.grow(104.0))
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
@@ -130,6 +141,8 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 ## Once per tick (or when the view moves): which soldiers are visible, in which atlas, in
 ## what depth order, with which animation frame and facing.
 func _regroup(world: SimWorld, cull: Rect2) -> void:
+	if world != _grouped_world or world.tick != _gait_tick:
+		_advance_gait(world)
 	_grouped_world = world
 	_grouped_tick = world.tick
 	_grouped_cull = cull
@@ -164,6 +177,18 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.frames[i] = unit_frame(unit, world.tick)
 
 
+func _advance_gait(world: SimWorld) -> void:
+	var fresh := world != _grouped_world
+	_gait_tick = world.tick
+	var previous := _gait_before
+	_gait_before = _gait
+	_gait = previous
+	_gait.clear()
+	for unit in world.units:
+		var held: int = 0 if fresh else _gait_before.get(unit.id, 0)
+		_gait[unit.id] = SoldierGait.next_hold(held, unit.velocity)
+
+
 ## The batch drawing [param def] (null for flyers), with its sprite size, cached per type.
 func _batch_for(def: UnitDef) -> Batch:
 	if _def_batch.has(def):
@@ -187,7 +212,7 @@ static func _smooth(shown_at: Vector2, target: Vector2, follow: float) -> Vector
 
 
 func unit_frame(unit: SimUnit, tick: int) -> Color:
-	var action := SliceRig.Pose.IDLE
+	var action: int = SliceRig.Pose.IDLE
 	var index := ((tick + unit.id) / 4) % SliceRig.FRAMES
 	var flash := flashes.has(unit.id)
 	if flash:
@@ -196,12 +221,19 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 	elif strikes.has(unit.id):
 		action = SliceRig.Pose.ATTACK
 		index = one_shot(tick, strikes[unit.id], ATTACK_TICKS)
-	elif unit.velocity.length_squared() > 28.0:
+	elif _gait.get(unit.id, 0) > 0 or unit.velocity.length_squared() > SoldierGait.WALK_SPEED_SQ:
 		action = SliceRig.Pose.WALK
-		index = ((tick + unit.id) / 2) % SliceRig.FRAMES
+		if unit.def.id in ArmySpriteCatalog.CAVALRY:
+			var speed := unit.def.speed * Movement.RUN_THRESHOLD
+			if unit.run_ticks >= 4 and unit.velocity.length_squared() >= speed * speed:
+				action = ArmySpriteCatalog.GALLOP_ROW
+				index = (tick * 2 / 3 + unit.id) % SliceRig.FRAMES
+			else:
+				index = (tick / 3 + unit.id) % SliceRig.FRAMES
+		else:
+			index = ((tick + unit.id) / 2) % SliceRig.FRAMES
 	elif unit.state == SimUnit.State.BRACING:
 		action = SliceRig.Pose.READY
-		index = 0
 	elif unit.def.is_ranged() and unit.cooldown_ticks > 0:
 		action = SliceRig.Pose.RELOAD
 		var duration := maxi(unit.def.attack_interval_ticks, 1)
@@ -247,7 +279,7 @@ func _batch(kind: StringName) -> Batch:
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
 	node.texture = ArmySpriteCatalog.texture(kind, false)
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	material.set_shader_parameter("team_mask", ArmySpriteCatalog.texture(kind, true))
@@ -261,6 +293,13 @@ func _batch(kind: StringName) -> Batch:
 		cell = Vector2(320.0, 256.0 if gun else 384.0)
 		foot = Vector2(150.0, 237.0 if gun else 365.0)
 		scale = LEGACY_SCALE
+	material.set_shader_parameter(
+		"atlas_grid", Vector2(SliceRig.FRAMES, ArmySpriteCatalog.row_count(kind))
+	)
+	material.set_shader_parameter("foot_uv", foot / cell)
+	material.set_shader_parameter("quad_size", cell * scale)
+	material.set_shader_parameter("mounted", kind in ArmySpriteCatalog.CAVALRY)
+	material.set_shader_parameter("battle_light", _light)
 	batch.center = (cell * 0.5 - foot) * scale
 	var quad := QuadMesh.new()
 	quad.size = cell * scale
