@@ -59,3 +59,41 @@ func test_outbuildings_stand_in_rows_clear_of_the_keep_and_the_yard() -> void:
 	var road := Rect2(-400.0, -30.0, 800.0, 60.0)
 	for key: String in CitadelBuildings.PLOTS:
 		assert_false(rects[key].intersects(road), "%s stands on the road" % key)
+
+
+func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_houses() -> void:
+	var textures := [
+		CitadelCourt.STABLE, CitadelCourt.SUPPLY_CART, CitadelCourt.WELL, CitadelCourt.BAKEHOUSE
+	]
+	var anchors := [
+		CitadelCourt.STABLE_FOOT,
+		CitadelCourt.CART_FOOT,
+		CitadelCourt.WELL_FOOT,
+		CitadelCourt.BAKEHOUSE_FOOT
+	]
+	var widths := [
+		CitadelCourt.STABLE_WIDTH,
+		CitadelCourt.CART_WIDTH,
+		CitadelCourt.WELL_WIDTH,
+		CitadelCourt.BAKEHOUSE_WIDTH
+	]
+	var building_bounds: Array[Rect2] = [
+		CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)
+	]
+	for key: String in CitadelBuildings.PLOTS:
+		building_bounds.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
+	var road := Rect2(-100.0, -36.0, 860.0, 72.0)
+	for i in textures.size():
+		var texture: Texture2D = textures[i]
+		var foot: Vector2 = anchors[i]
+		var width: float = widths[i]
+		var bounds := CitadelCourt.footprint(texture, foot, width)
+		var image := texture.get_image()
+		assert_true(image.get_used_rect().has_area())
+		assert_eq(image.get_pixel(0, 0).a, 0.0)
+		assert_false(bounds.intersects(road), "a clear approach to the gate")
+		assert_true(bounds.end.x <= 310.0, "inside the service district")
+		for other in building_bounds:
+			assert_false(bounds.grow(3.0).intersects(other), "leave a gap between silhouettes")
+		building_bounds.append(bounds)
+		assert_true(CitadelCourt.SURFACES[0 if foot.y < 0 else 1].has_point(foot))

@@ -20,6 +20,7 @@ func test_ground_tracks_the_active_gate_and_hides_in_open_battle() -> void:
 	ground.render(camera, siege, 21.0, "ford")
 	assert_true(ground.visible)
 	var shader := ground.material as ShaderMaterial
+	assert_eq(shader.get_shader_parameter("court_paving"), CitadelCourt.paving_masks())
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
 	var landmarks: Vector3 = shader.get_shader_parameter("landmarks")
 	assert_true(

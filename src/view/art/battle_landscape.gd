@@ -17,9 +17,9 @@ static func paint_scene(
 	FrontArt.ground(canvas, world)
 	if world.siege != null:
 		var frozen := world.front != null and world.front.weather == "winter"
-		SiegeView.terrain(
-			canvas, world.siege, world.tick, palette, frozen, BattleLight.at(world.front), buildings
-		)
+		var light := BattleLight.at(world.front)
+		CitadelCourt.paint(canvas, world, palette.x, light)
+		SiegeView.terrain(canvas, world.siege, world.tick, palette, frozen, light, buildings)
 
 
 static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:

@@ -16,24 +16,38 @@ class Profile:
 	var texture: Texture2D
 	var size: Vector2
 	var shoulder: Vector2
+	## UV hip centre, lower edge of the torso, and half-width of the leg region.
+	var legs: Vector3
 	var altitude: float
 	var cycle: float
 	var poses: Array[ArrayMesh] = []
 
 	func _init(
-		p_texture: Texture2D, width: float, joint: Vector2, lift: float, ticks: float
+		p_texture: Texture2D,
+		width: float,
+		joint: Vector2,
+		p_legs: Vector3,
+		lift: float,
+		ticks: float
 	) -> void:
 		texture = p_texture
 		size = texture.get_size() * (width / texture.get_width())
 		shoulder = joint
+		legs = p_legs
 		altitude = lift
 		cycle = ticks
 
 
 func _init() -> void:
-	_profiles[&"harpy"] = Profile.new(HARPY, 68.0, Vector2(0.44, 0.63), 36.0, 12.0)
-	_profiles[&"wyvern"] = Profile.new(WYVERN, 112.0, Vector2(0.64, 0.61), 50.0, 19.0)
-	_profiles[&"dragon"] = Profile.new(DRAGON, 171.0, Vector2(0.68, 0.55), 76.0, 28.0)
+	_profiles[&"harpy"] = Profile.new(
+		HARPY, 68.0, Vector2(0.44, 0.63), Vector3(0.37, 0.68, 0.18), 36.0, 12.0
+	)
+	_profiles[&"wyvern"] = Profile.new(
+		WYVERN, 112.0, Vector2(0.64, 0.61), Vector3(0.56, 0.69, 0.24), 50.0, 19.0
+	)
+	_profiles[&"dragon"] = Profile.new(
+		DRAGON, 171.0, Vector2(0.68, 0.55), Vector3(0.59, 0.56, 0.31), 76.0, 28.0
+	)
 	for profile: Profile in _profiles.values():
 		for pose in POSES:
 			profile.poses.append(_mesh(profile, TAU * pose / POSES))
@@ -66,6 +80,7 @@ static func _mesh(profile: Profile, angle: float) -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
 	var beat := sin(angle)
+	var tuck := 0.5 + 0.5 * sin(angle - 1.15)
 	for y in ROWS + 1:
 		for x in COLUMNS + 1:
 			var point := Vector2(float(x) / COLUMNS, float(y) / ROWS)
@@ -74,6 +89,11 @@ static func _mesh(profile: Profile, angle: float) -> ArrayMesh:
 			wing *= 1.0 - smoothstep(profile.shoulder.x, 0.9, point.x)
 			local.x += profile.size.x * 0.09 * wing * cos(angle - point.x)
 			local.y *= 1.0 + 0.68 * wing * beat
+			# Feet follow the flap with a short delay and draw toward the body on the lift.
+			var legs := profile.legs
+			var bend := smoothstep(legs.y, legs.y + 0.21, point.y)
+			bend *= 1.0 - smoothstep(legs.z * 0.56, legs.z, absf(point.x - legs.x))
+			local -= profile.size * Vector2(0.043, 0.062) * (bend * tuck)
 			vertices.append(local)
 			uv.append(point)
 			if x < COLUMNS and y < ROWS:

@@ -15,6 +15,8 @@ var _page: int = 0
 var _kinds: Array[StringName] = []
 var _living: Array[SimUnit] = []
 var _pose: SliceRig.Pose = SliceRig.Pose.IDLE
+var _shown_pose: SliceRig.Pose = SliceRig.Pose.IDLE
+var _shown_gallop: bool = false
 var _elapsed: float = 0.0
 var _color_safe: bool = false
 var _frozen: bool = false
@@ -84,6 +86,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func show_pose(pose: SliceRig.Pose, tick: int, gallop: bool = false) -> void:
+	# Direct pose changes and scrubbing begin a new preview sequence.
+	if pose != _shown_pose or gallop != _shown_gallop or tick < _world.tick:
+		_layer.reset()
+	_shown_pose = pose
+	_shown_gallop = gallop
 	_world.tick = tick
 	_world.corpses.clear()
 	_world.units.assign(_living)

@@ -12,10 +12,15 @@ from army_designs import DESIGNS, Design
 
 OUTPUT = Path(__file__).resolve().parents[2] / "assets/art/units/army"
 PAINTED = OUTPUT.parent / "painted"
+GEAR = OUTPUT.parent / "gear"
 WIDTH, HEIGHT = 192, 144
 FOOT = (64, 121)
 FRAMES = 6
 ACTIONS = ("idle", "walk", "ready", "attack", "reload", "hit", "death")
+# Foot X relative to the root, lift above the sole plane, toe-up roll. Four
+# grounded poses run from forward contact to toe-off; the other two recover.
+INFANTRY_STEPS = ((12, 0, .30), (4, 0, 0), (-4, 0, 0),
+                  (-12, 0, -.34), (-6, 6.5, -.19), (5, 7.5, .19))
 # Relative to each hip: (forward reach, hoof lift). Alternate the walking
 # contacts; gallop has staggered landings followed by an airborne frame.
 WALK_HOOVES = ((10, 0), (4, 0), (-2, 0), (-9, 0), (-8, 5), (1, 9))
@@ -28,6 +33,44 @@ GALLOP_HOOVES = (
     ((16, 17), (24, 15), (39, 8), (49, 2), (33, 0), (15, 15)),
 )
 GALLOP_BOB = (-.5, 1.9, 0.5, -1.3, -.2, -4.2)
+# Reach, lift from the shoulder, and weapon angle. Frame zero is the combat event.
+SPECIALIST_READY = {
+    "cast": (14, 12, -1.12), "throw": (13, 9, 0), "sling": (12, 8, -.95),
+    "hew": (11, 7, -1.47), "thrust": (16, 14, -.25),
+    "shamble": (18, 15, 0), "carry": (13, 19, 0),
+}
+SPECIALIST_ATTACK = {
+    "cast": ((28, 5, -.45), (30, 7, -.56), (27, 9, -.66),
+             (23, 11, -.83), (18, 15, -.96), (15, 19, -1.16)),
+    "throw": ((29, 3, 0), (31, 9, 0), (28, 16, 0),
+              (24, 21, 0), (19, 22, 0), (15, 19, 0)),
+    "sling": ((26, 6, -.22), (29, 11, .25), (26, 17, 1.06),
+              (22, 22, 0.86), (17, 22, .17), (14, 20, -.61)),
+    "hew": ((21, 5, -.79), (30, 15, -.17), (28, 25, .69),
+            (23, 28, .55), (19, 23, -.20), (15, 18, -1.19)),
+    "thrust": ((36, 13, -.15), (38, 14, -.08), (31, 15, -.23),
+               (23, 17, -.41), (16, 18, -.64), (15, 17, -.80)),
+    "shamble": ((29, 9, 0), (32, 13, 0), (29, 19, 0),
+                (23, 22, 0), (18, 22, 0), (16, 18, 0)),
+    "carry": ((17, 14, 0), (20, 14, 0), (18, 17, 0),
+              (15, 20, 0), (14, 19, 0), (13, 19, 0)),
+}
+KIT_STRIKES = {
+    "polearm": ((31, 11, -.12), (35, 13, -.10), (31, 16, -.20),
+                (26, 17, -.38), (20, 18, -.64), (16, 18, -.90)),
+    "close": ((25, 8, -.35), (30, 15, .13), (26, 24, .61),
+              (22, 24, .43), (18, 20, -.16), (15, 18, -.76)),
+    "shield": ((23, 12, -.34), (26, 16, .07), (25, 21, .45),
+               (22, 23, .23), (18, 21, -.25), (16, 18, -.71)),
+    "flag": ((23, 9, -.73), (26, 13, -.44), (24, 22, -.19),
+             (21, 25, -.43), (17, 21, -.86), (15, 18, -1.17)),
+}
+SHIELD_KITS = {
+    "rondashier": ("steel_buckler", 24.0, 27.0),
+    "pavise": ("oak_pavise", 23.0, 41.0),
+    "orc_raider": ("hide_shield", 27.0, 31.0),
+    "bone_guard": ("grave_shield", 24.5, 29.0),
+}
 INK = "#272124"
 CLOTH = "#96918a"
 CLOTH_DARK = "#5f5b57"
@@ -194,19 +237,78 @@ class Canvas:
         return color, mask
 
 
-def leg(canvas, hip, knee, foot, pair, pale=False, bare=False, bulk=1.0, painted=False):
-    contour = canvas.rounded_piece if painted else canvas.piece
-    color = ("#786e5f" if pale else CLOTH_DARK) if pair else ("#cbbb9b" if pale else CLOTH)
-    contour(hip, knee, (3.8 if pale else 6) * bulk, 3.4 * bulk, color, 0 if pale else 1)
-    shin = color if bare or pale else ("#796a55" if painted else "#827c6d")
-    contour(knee, foot, (3.4 if pair else 4.1) * bulk, 2.5 * bulk, shin,
-                 0 if bare or pale or painted else 1)
-    x, y = foot
-    shape = [(x - 4 * bulk, y - 3), (x + 2 * bulk, y - 4), (x + 7 * bulk, y - 1),
-             (x + 7 * bulk, y + 1), (x - 4 * bulk, y + 1)]
-    canvas.poly(shape, color if bare else LEATHER[0 if pair else 1])
-    if not bare:
-        canvas.line([(x - 2, y - 2), (x + 4, y - 1)], LEATHER[2], .8)
+def foot_pose(canvas, design, pose, waist, far):
+    """Keep the sole anchored independently of the hips during stance and contact."""
+    width = design.girth
+    if design.mount:
+        hip = (-3.4 if far else 2.8, waist + (1.0 if far else 0))
+        shift = .9 * pose.stride
+        knee = ((10.5 if far else 9.0) + shift, waist + 13.0)
+        sole = ((5.3 if far else 2.9) + shift, -23.0 if far else -21.5)
+        return hip, knee, sole, 0.0
+
+    side = -1 if far else 1
+    hip = (side * 3.4 * width, waist - (1.65 if far else 0))
+    spread = (7.9 if far else 7.2) * width ** .5
+    reach, lift, roll = side * spread, 0.0, 0.0
+    if pose.action == "walk":
+        reach, lift, roll = INFANTRY_STEPS[(pose.step + (3 if far else 0)) % FRAMES]
+        if design.motion in ("hew", "shamble", "carry"):
+            reach *= .76
+            lift *= .7
+        reach += side * 1.7
+    elif pose.action == "ready":
+        reach += side * 3.8
+    elif pose.action == "attack":
+        reach += side * 2.4
+        if not far:
+            reach += 3.2 * max(pose.thrust, 0.0)
+    y = -lift - (1.85 if far else 0)
+    if pose.fall == 0:
+        y -= canvas.dy
+        reach -= canvas.dx + y * canvas.lean
+    sole = (reach, y)
+    bend = (1.15 if far else 1.8) * width + lift * .6
+    knee = ((hip[0] + reach) * .5 + bend, (hip[1] + y - 3.3) * .5)
+    return hip, knee, sole, roll
+
+
+def painted_leg(canvas, design, pose, waist, far, skin):
+    hip, knee, sole, roll = foot_pose(canvas, design, pose, waist, far)
+    width = design.girth
+    pale = design.armor == "bones"
+    natural = pale or skin is not None
+    thigh = skin or (("#807663" if far else "#bcb19b") if pale else (
+        CLOTH_DARK if far else CLOTH
+    ))
+    plate = design.armor == "plate"
+    shin = ("#65716d" if far else "#85928a") if plate else ("#625545" if far else "#857055")
+    if natural:
+        shin = thigh
+    boots = "#403329" if far else "#715440"
+    x, y = sole
+    heel_lift = max(0.0, -roll * 7.1)
+    toe_lift = max(0.0, roll * 7.1)
+    ankle = (x - .55 * width, y - 3.9 - heel_lift * .64)
+    canvas.rounded_piece(hip, knee, (3.6 if pale else 5.4) * width, 3.2 * width, thigh, 0 if natural else 1)
+    canvas.rounded_piece(knee, ankle, (3.25 if far else 3.8) * width, 2.3 * width, shin)
+    if plate:
+        canvas.oval(*knee, 3.28 * width, 3.0, "#626c67" if far else METAL[1], edge=None)
+        canvas.line([(knee[0] + .4, knee[1] - 1.8), (ankle[0] + .55, ankle[1] - .7)],
+                    "#9da798" if far else "#c7cabb", 1.18)
+    elif not skin and not pale:
+        canvas.line([(ankle[0] - 2.0 * width, ankle[1] - 3.0),
+                     (ankle[0] + 2.0 * width, ankle[1] - 2.3)], LEATHER[1 if far else 2], 1.1)
+    foot = [(x - 3.45 * width, y - 5 - heel_lift), (x + 1.05 * width, y - 5.4 - heel_lift),
+            (x + 3.85 * width, y - 2.7 - toe_lift), (x + 6.9 * width, y - 1.8 - toe_lift),
+            (x + 7.25 * width, y - toe_lift), (x - 3.45 * width, y - heel_lift)]
+    canvas.poly(foot, thigh if natural else boots, width=0)
+    canvas.line([foot[5], foot[4]], LEATHER[0] if skin else INK, 1.0)
+    if not far:
+        canvas.line([foot[1], foot[2], foot[3]], "#ae9576" if not skin else thigh, .82)
+    if design.mount and not far:
+        canvas.line([(x - 2.9, y - 7.7), (x - 3.45, y + 1.25), (x + 5.5, y + 1.25)],
+                    METAL[1], 1.35)
 
 
 @lru_cache(maxsize=None)
@@ -223,12 +325,14 @@ def horse_leg(canvas, pose, index, palette):
     hip = HORSE_HIPS[index]
     fore = index % 2 == 1
     far = index < 2
-    x, lift = hip + (-2 if fore else -4), 0
+    x, lift = hip + (-2.2, -1.7, .8, 1.6)[index], 0
     if pose.action == "walk":
         reach, lift = WALK_HOOVES[(pose.step + WALK_PHASES[index]) % FRAMES]
         x = hip + reach
     elif pose.action == "gallop":
         x, lift = GALLOP_HOOVES[index][pose.step]
+    if pose.fall == 0:
+        x -= canvas.dx
     ground = -2 if far else 0
     hoof = (x, ground - lift - pose.bob)
     # Front knees fold inwards, while the hind hocks project backwards.
@@ -548,7 +652,7 @@ def new_melee_weapon(canvas, kind, at):
 
 
 
-def weapon(canvas, design, pose, grip):
+def weapon(canvas, design, pose, grip, angle_override=None):
     x, y = grip
     kind = design.weapon
     if kind in ("musket", "crossbow", "carbine", "pistol"):
@@ -573,6 +677,8 @@ def weapon(canvas, design, pose, grip):
         angle += pose.thrust * (.55 if kind == "banner" or kind.endswith("_staff") else 1.1)
     elif pose.action == "hit":
         angle -= pose.recoil * .24
+    if angle_override is not None:
+        angle = angle_override
 
     def at(u, v=0):
         return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
@@ -658,7 +764,8 @@ def weapon(canvas, design, pose, grip):
         canvas.poly([at(length - 1, -3), at(length + 4, -4), at(length + 7, -2),
                      at(length + 7, 2), at(length + 3, 4), at(length - 1, 2)], glow)
         canvas.line([at(length + 3, -1.5), at(length + 3, 1.5)], INK, 1.2)
-    if pose.action == "attack" and pose.thrust > .6:
+    flash = pose.step < 2 if design.motion == "cast" or design.kit == "ritual" else pose.thrust > .6
+    if pose.action == "attack" and flash:
         canvas.line([at(length + 6, -8), at(length + 10, -13)], glow, 1.2)
         canvas.line([at(length + 10, 3), at(length + 15, 5)], glow, 1.0)
 
@@ -778,7 +885,11 @@ def held(canvas, kind, grip, pose):
         canvas.poly([(x - 11, y - 6), (x - 5, y - 12), (x + 9, y - 10),
                      (x + 12, y - 7), (x + 1, y - 5), (x - 8, y)], "#baa896",
                     edge=None)
-        canvas.line([(x - 1, y - 5), (x + 2, y + 2), (x + 8, y + 5)], "#50484a", 1.3)
+        canvas.poly([(x - 13, y - 3), (x - 8, y), (x - 4, y + 7), (x + 3, y + 9),
+                     (x - 9, y + 9), (x - 13, y + 3)], "#655e54", edge=None)
+        canvas.line([(x - 1, y - 5), (x + 1, y + 1), (x + 6, y + 2), (x + 9, y + 6)],
+                    "#50484a", 1.2)
+        canvas.line([(x - 10, y - 5), (x - 4, y - 7), (x + 3, y - 8)], "#dbcaad", .86)
     elif kind == "bomb":
         canvas.oval(x + 5, y, 5.5, 5.3, "#454449")
         canvas.line([(x + 5, y - 5), (x + 7, y - 9), (x + 10, y - 9)], "#d6aa61", 1.2)
@@ -802,6 +913,10 @@ def painted_torso(kind):
     path = PAINTED / f"{kind}.png"
     if not path.exists():
         return None
+    return cloth_layer(path)
+
+
+def cloth_layer(path):
     art = Image.open(path).convert("RGBA")
     rgba, mask = [], []
     for r, g, b, alpha in art.getdata():
@@ -816,6 +931,259 @@ def painted_torso(kind):
     return art, coverage
 
 
+@lru_cache(maxsize=None)
+def painted_prop(name):
+    return cloth_layer(GEAR / f"{name}.png")
+
+
+def specialist_grip(design, pose, top):
+    motion = design.motion
+    x, y, angle = SPECIALIST_READY[motion]
+    if pose.action == "attack":
+        x, y, angle = SPECIALIST_ATTACK[motion][pose.step]
+    elif pose.action == "reload":
+        reset = (0, .09, .27, .51, .78, 1)[pose.step]
+        if motion == "throw":
+            x, y = 16 - reset * 14, 23 - reset * 25
+        elif motion == "sling":
+            x, y, angle = 17 - reset * 11, 17 - reset * 15, -1.20 - reset * 1.20
+        elif motion == "cast":
+            x, y, angle = 16 - reset * 6, 22 - reset * 14, -1.12 - reset * .32
+        else:
+            y += pose.reload * 2.8
+    elif pose.action in ("idle", "walk", "hit", "death"):
+        x += 4 * pose.stride - 5 * pose.recoil
+        y += 8 + 3 * pose.stride + 4 * pose.recoil
+        if motion == "thrust":
+            angle = -.88 if design.weapon in ("spear", "pike") else -1.22
+        elif motion == "hew":
+            angle = -.77
+        angle += pose.stride * .19 - pose.recoil * .27
+    reach_scale = min(1.0, design.stature + .12)
+    return (x * reach_scale, top + y * reach_scale), angle
+
+
+def specialist_lower_cloth(canvas, design, pose, waist, palette):
+    """Join the cutout's belt to a moving hem without obscuring the planted feet."""
+    dark, local, light = palette
+    width = design.girth
+    hem = 19 if design.armor in ("robe", "longcoat") else 10
+    if design.motion == "shamble":
+        hem = 15
+    drag = -pose.stride * 2.8 - max(0.0, pose.thrust) * 2.5
+    x = 10 * width
+    outline = [(-x, waist - 5), (x, waist - 4), (x + drag + 2, waist + hem - 3),
+               (x / 2 + drag, waist + hem), (-x + drag - 1, waist + hem - 2)]
+    canvas.poly(outline, dark)
+    canvas.poly([(-x + 2, waist - 1), (x - 3, waist - 1), (x - 1 + drag, waist + hem - 4),
+                 (-x + drag + 3, waist + hem - 4)], local, edge=None)
+    canvas.line([(-x + 4, waist + 1), (-x + drag + 3, waist + hem - 6)], light, .9)
+    canvas.line([(x - 4, waist + 1), (x - 7 + drag, waist + hem - 5)], dark, 1.4)
+
+
+def specialist_gear(canvas, design, pose, hand, angle):
+    motion = design.motion
+    x, y = hand
+    if motion == "sling":
+        length = 24 if pose.action in ("attack", "reload") else 18
+        end = (x + cos(angle) * length, y + sin(angle) * length)
+        middle = (x + cos(angle + .16) * (length * .49), y + sin(angle + .16) * length * .49)
+        canvas.line([hand, middle, end], "#483b30", 2.25)
+        canvas.line([hand, middle, end], "#ccad7f", 1.0)
+        if pose.action != "attack":
+            canvas.oval(*end, 3.1, 2.3, "#827f72")
+    elif motion != "throw" or pose.action != "attack":
+        weapon(canvas, design, pose, hand, angle)
+
+
+def painted_specialist(canvas, design, pose, top, palette):
+    dark, local, light = palette
+    hand, angle = specialist_grip(design, pose, top)
+    x, y = hand
+    width = design.girth
+    brown = design.armor in ("apron", "jerkin", "wrap", "hide")
+    monster = design.head in ("goblin", "troll", "giant", "tunneler")
+    bones = design.armor == "bones"
+    skin = light if monster or bones else "#bc9276"
+    arm = (local if brown or bones else "#908d83") if design.armor != "plate" else METAL[1]
+    front_shoulder = (-8.5 * width, top + 5)
+    elbow = (x * .45 - 4, top + 16 + (y - top - 15) * .53)
+    # Secondary hand gestures explain a prepared cast and support long or heavy implements.
+    support = None
+    if design.motion == "cast":
+        support = (x - 13, y + (3 if pose.action == "attack" else 12))
+    elif design.weapon == "boulder":
+        support = (x - 7.6, y + 8.6)
+    elif design.weapon in ("spear", "pike", "bundle"):
+        support = (x - 13 * cos(angle), y - 13 * sin(angle))
+    if support is not None:
+        canvas.rounded_piece((8 * width, top + 8), support, 3.7 * width, 2.65 * width, dark)
+        canvas.oval(*support, 2.25 * width, 2.35, skin)
+    canvas.rounded_piece(front_shoulder, elbow, 5.35 * width, 3.65 * width, arm)
+    canvas.rounded_piece(elbow, hand, 3.7 * width, 2.8 * width, arm if not monster else local)
+    # Keep the wrist cuff readable at game zoom, with material-specific edge light.
+    trim = METAL[2] if design.armor == "plate" else (light if monster or bones else "#c8ab7e")
+    canvas.line([(elbow[0] + 2.5, elbow[1] - 2.1), (x - 3.5, y - 2.35)], trim, 1.12)
+    canvas.line([(x - 3.7, y - 2.05), (x - 2.4, y + 2.2)], LEATHER[0], 1.65)
+    specialist_gear(canvas, design, pose, hand, angle)
+    canvas.oval(*hand, 2.75 * width, 3.0, skin if design.armor != "plate" else METAL[1])
+
+
+def kit_grip(design, pose, top):
+    """Grip follows the event, with the reload row handling weapon recovery separately."""
+    step = pose.step
+    if design.kit in ("gun", "crossbow"):
+        if pose.action == "attack":
+            x, height, angle = ((17, 7, -.08), (15, 7, -.21), (17, 8, -.12),
+                                (18, 9, -.06), (19, 11, .04), (18, 14, .14))[step]
+            if design.kit == "crossbow":
+                x += 1.7
+                angle *= .56
+        elif pose.action == "reload":
+            x, height, angle = ((16, 15, .23), (12, 22, .51), (13, 25, .45),
+                                (14, 21, .31), (15, 15, .17), (18, 9, -.06))[step]
+        elif pose.action == "ready":
+            x, height, angle = 18.0, 9.0, -.075
+        else:
+            x, height, angle = 17 + 2 * pose.stride, 18 + pose.stride * 2, -.25 + pose.stride * .10
+        if pose.action == "death":
+            angle -= .74 * pose.fall
+        if design.weapon == "pistol":
+            x += 4.4
+            if pose.action == "reload":
+                angle += .10
+        return (x - 3.5 * pose.recoil, top + height + 4 * pose.recoil), angle
+    if design.kit == "ritual":
+        if pose.action == "attack":
+            x, height, angle = SPECIALIST_ATTACK["cast"][step]
+        elif pose.action == "reload":
+            x, height, angle = 16.0, 17 - pose.reload * 4.2, -1.16 - pose.reload * .16
+        else:
+            x, height, angle = 15.0, 16.0, -1.21
+    elif pose.action == "attack":
+        x, height, angle = KIT_STRIKES[design.kit][step]
+    elif pose.action == "ready":
+        x, height, angle = (18.0, 14.0, -.22) if design.kit == "polearm" else (15., 12., -1.02)
+    else:
+        x, height, angle = 17 + 2.2 * pose.stride, 18 + pose.stride * 2, -.89
+        if design.kit == "flag":
+            angle = -1.25
+        elif design.kit == "polearm":
+            angle = -1.12
+    return (x - 3.6 * pose.recoil, top + height + 3 * pose.recoil), angle - .23 * pose.recoil
+
+
+def kit_arm(canvas, design, shoulder, grip, near):
+    """Taper and shade sleeve, elbow and hand so the gear has a visible point of support."""
+    width = design.girth
+    dark, local, light = PALETTES[design.palette]
+    natural = design.armor == "bones" or design.head == "orc"
+    plate = design.armor in ("plate", "scrap")
+    tone = (METAL[1] if near else METAL[0]) if plate else (local if near else dark)
+    elbow = (shoulder[0] * .49 + grip[0] * .51, max(shoulder[1], grip[1]) + (7 if near else 5))
+    canvas.rounded_piece(shoulder, elbow, 5.2 * width, 3.3 * width, tone)
+    canvas.rounded_piece(elbow, grip, 3.55 * width, 2.35 * width, tone)
+    highlight = METAL[2] if plate else light
+    canvas.line([(elbow[0] + 1.2, elbow[1] - 2.0), (grip[0] - 1.8, grip[1] - 1.4)],
+                highlight, 1.02 if near else .71)
+    return light if natural else (METAL[1] if plate else "#c3916d")
+
+
+def kit_launcher(canvas, design, pose, at):
+    """Silhouette and materials of the six individual firing profiles."""
+    kind = design.weapon
+    width = {"musket": 43 if design.id == "musketeer" else 35, "carbine": 27,
+             "pistol": 15, "crossbow": 28 if design.id == "witch_hunter" else 25}[kind]
+    stock = -3 if kind == "pistol" else -18
+    timber = "#56423b" if design.id in ("witch_hunter", "reiter") else "#805236"
+    canvas.poly([at(stock, -1), at(-1, -3), at(width - 2, -3), at(width - 2, 1),
+                 at(5, 2), at(stock, 5.6), at(stock - 1, 3)], timber)
+    canvas.line([at(stock + 3, .1), at(-2, .6), at(width - 7, -.8)], "#be8d5a", 1.40)
+    canvas.line([at(-1, -4.15), at(width, -4.15)], METAL[0], 3.45)
+    canvas.line([at(2, -5.28), at(width, -5.35)], METAL[2], 1.18)
+    for u in (5, width - 4):
+        canvas.line([at(u, -5.25), at(u, -.45)], "#aa8d58", 1.6)
+    if kind == "crossbow":
+        bow = width - 9
+        pull = 13.2 if pose.action == "ready" or (pose.action == "reload" and pose.step >= 4) else 5.5
+        curve = [at(bow - 4, -14), at(bow + 2, -8), at(bow + 4, -1),
+                 at(bow + 2, 6), at(bow - 3, 11)]
+        canvas.line(curve, METAL[0], 4.25)
+        canvas.line(curve, "#94a2a0" if design.id == "witch_hunter" else "#c29965", 1.72)
+        canvas.line([curve[0], at(bow - pull, -2), curve[-1]], "#ccba96", 1.02)
+        if pull > 10:
+            canvas.line([at(bow - pull, -3.4), at(width + 4, -3.4)], "#e6d3ad", 1.05)
+    elif kind == "pistol":
+        canvas.piece(at(-1, 0), at(-5, 10), 2.7, 2.1, timber)
+        canvas.oval(*at(0, 0), 2.3, 2.0, "#b69865")
+    else:
+        canvas.oval(*at(2, .1), 2.0, 1.7, "#b49361")
+        if pose.action == "reload" and pose.step in (2, 3):
+            canvas.line([at(width - 7, -8), at(width + 10, -8)], "#c1ae82", .9)
+
+
+def kit_hands(canvas, design, pose, top, waist):
+    hand, angle = kit_grip(design, pose, top)
+    x, y = hand
+    across = (cos(angle), sin(angle))
+    right = (x + 12.4 * across[0], y + 12.4 * across[1])
+    left = (x - 14.5 * across[0], y - 14.5 * across[1])
+    if design.kit == "shield":
+        push = 3.0 if pose.action == "ready" else max(0, pose.thrust) * 2.2
+        right = (9.0 + push, waist - 8.0 + 2.1 * pose.recoil)
+    elif design.kit == "ritual":
+        right = (x + (6 if pose.action == "attack" else -6), y + 9)
+    elif design.weapon == "pistol":
+        right = (4.5, waist + 10)
+    elif design.kit not in ("gun", "crossbow"):
+        right = left if design.kit in ("polearm", "flag") or design.weapon == "greatblade" else (
+            8.5 + 2.4 * pose.stride, waist + 1.8
+        )
+    if design.kit in ("gun", "crossbow") and pose.action == "reload" and pose.step in (2, 3):
+        right = (x + 17, y - 5.2)
+    far_skin = kit_arm(canvas, design, (8 * design.girth, top + 7.0), right, False)
+    near_skin = kit_arm(canvas, design, (-8 * design.girth, top + 5.0), hand, True)
+
+    def at(u, v=0):
+        return (x + u * across[0] - v * across[1], y + u * across[1] + v * across[0])
+
+    if design.kit in ("gun", "crossbow"):
+        kit_launcher(canvas, design, pose, at)
+    else:
+        weapon(canvas, design, pose, hand, angle)
+    canvas.oval(*right, 2.55 * design.girth, 2.65, far_skin)
+    canvas.oval(*hand, 2.8 * design.girth, 2.9, near_skin)
+    if design.kit == "shield":
+        name, width, height = SHIELD_KITS[design.id]
+        sx, sy = right
+        width += 1.2 if pose.action == "ready" else -1.6 * pose.recoil
+        canvas.paint_image(*painted_prop(name), sx - width * .52, sy - height * .51, width, height)
+
+
+def kit_support(canvas, design, pose, top, waist):
+    if design.kit == "medic":
+        canvas.paint_image(*painted_prop("field_satchel"), -20 + pose.stride * 1.2,
+                           waist - 4.0, 21, 18)
+        reach = 23 - 1.8 * pose.step if pose.action == "attack" else 14 + 1.6 * pose.stride
+        hand = (reach, top + 16.2 + pose.recoil * 4.1)
+        skin = kit_arm(canvas, design, (-7.2, top + 6.4), hand, True)
+        held(canvas, "salve", hand, pose)
+        canvas.oval(*hand, 2.9, 2.7, skin)
+        return
+    center = (12.0, waist - 1.5)
+    canvas.paint_image(*painted_prop("march_drum"), center[0] - 10.8, center[1] - 6.8, 22.8, 20)
+    for index, side in enumerate((-1, 1)):
+        lift = 3.0 + 3.2 * (1 + side * cos(pose.step * tau / FRAMES))
+        if pose.action == "attack":
+            lift *= .24 + .70 * ((pose.step + index) % 2)
+        hand = (center[0] + side * 5.6, center[1] - lift)
+        tip = (hand[0] + 8.3, center[1] - 3.0 - lift * .55)
+        skin = kit_arm(canvas, design, (side * 7.5, top + 6.6), hand, side > 0)
+        canvas.line([hand, tip], "#b99764", 1.55)
+        canvas.oval(*tip, 1.27, 1.12, "#d2b686", edge=None)
+        canvas.oval(*hand, 2.35, 2.4, skin)
+
+
 def paint(design: Design, pose: Pose):
     torso = painted_torso(design.id)
     palettes = PALETTES[design.palette]
@@ -827,8 +1195,10 @@ def paint(design: Design, pose: Pose):
     lean = .085 * pose.recoil - .07 * pose.thrust
     if pose.action == "gallop":
         lean -= .065
-    if design.id == "risen":
+    if design.motion == "shamble":
         lean -= .21 + .07 * pose.swing
+    if design.motion in ("hew", "thrust") and pose.action == "attack":
+        lean -= .065 * (1 - pose.step / (FRAMES - 1))
     fall_angle = pose.fall * (1.21 if mounted else 1.43)
     canvas = Canvas(dx=pose.thrust * 3.5 - pose.recoil * 3,
                     dy=pose.bob - pose.fall * 30.0, angle=fall_angle, lean=lean)
@@ -837,41 +1207,36 @@ def paint(design: Design, pose: Pose):
     height = design.stature
     waist = -32 * height - (20 if mounted else 0)
     top = waist - 21 * min(height, 1.3)
-    stride = pose.stride * (4.0 if mounted else 12.0)
     crouch = 2.0 if pose.action == "ready" else 0.0
     waist += crouch
     top += crouch
     if torso is not None and pose.action == "ready":
         top -= 1.0 + 0.9 * pose.swing
     width = design.girth
-    back_foot = (4 - stride, -23 if mounted else -max(0, stride) * .62)
-    front_foot = (10 + stride, -22 if mounted else -max(0, -stride) * .62)
-    if torso is not None and not mounted and pose.action == "walk":
-        # Opposite feet support the load while the other foot passes and lifts.
-        near_lift = (8.0, 5.0, 0.0, 0.0, 0.0, 0.0)[pose.step]
-        far_lift = (0.0, 0.0, 0.0, 8.0, 5.0, 0.0)[pose.step]
-        front_foot = (10 + stride, -near_lift - pose.bob)
-        back_foot = (4 - stride, -far_lift - pose.bob)
-    far_knee = (-1 - stride * .62, waist + 13)
-    near_knee = (4 + stride * .6, waist + 13)
-    if pose.action == "ready" and not mounted:
-        front_foot = (16, 0)
-        near_knee = (9, waist + 14)
-    if pose.action == "attack" and not mounted:
-        front_foot = (10 + max(0, pose.thrust) * 8, 0)
-        near_knee = (5 + max(0, pose.thrust) * 6, waist + 13)
     cloth = local if monster else CLOTH
-    leg(canvas, (2, waist), far_knee, back_foot, True, pale, monster, width, painted=torso is not None)
+    far_skin, near_skin = (dark, local) if monster else (None, None)
+    painted_leg(canvas, design, pose, waist, True, far_skin)
     cloak(canvas, design, pose, top, waist, dark, local, light)
     far_arm = (10.0, top + 6)
     canvas.piece(far_arm, (20, top + 14), 5.0 * width, 3.3 * width,
                  dark if monster else CLOTH_DARK, 0 if monster else 1)
-    leg(canvas, (-6, waist), near_knee, front_foot, False, pale, monster, width, painted=torso is not None)
+    painted_leg(canvas, design, pose, waist, False, near_skin)
+    if design.motion and design.armor in ("robe", "longcoat", "wrap", "apron", "hide"):
+        specialist_lower_cloth(canvas, design, pose, waist, palettes)
     if torso is None:
         body(canvas, design, top, waist, palettes)
         head(canvas, design, 3.0, top - 8.0 + pose.reload, palettes)
     else:
         canvas.painted_torso(*torso, top + pose.reload * .75, waist)
+    if design.motion:
+        painted_specialist(canvas, design, pose, top, palettes)
+        return canvas.finish()
+    if design.kit:
+        if design.kit in ("medic", "drum"):
+            kit_support(canvas, design, pose, top, waist)
+        else:
+            kit_hands(canvas, design, pose, top, waist)
+        return canvas.finish()
     if design.weapon == "bow":
         archer_pose(canvas, pose, top, width)
         return canvas.finish()
@@ -884,8 +1249,6 @@ def paint(design: Design, pose: Pose):
         hand = (hand[0] - 8.0 * max(pose.thrust, 0), top + 12.0)
     if design.weapon == "bundle":
         hand = (13.0 - 3 * pose.recoil, top + 20.0 + 3 * pose.reload)
-    if design.id == "risen":
-        hand = (20.0 + pose.thrust * 13, top + 14.0 + pose.swing * 5.0 + pose.reload * 3)
     if design.weapon == "drum":
         hand = (18.0, waist + pose.thrust)
     if design.weapon == "boulder":

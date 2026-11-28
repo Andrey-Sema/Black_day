@@ -11,6 +11,7 @@ uniform sampler2D scree : source_color, filter_linear, repeat_enable;
 uniform float battle_seconds;
 uniform sampler2D water : source_color, filter_linear, repeat_enable;
 uniform vec4 terrain_shape;
+uniform vec4 court_paving[8];
 varying vec2 field_position;
 
 // Smooth value noise in 0..1: breaks straight edges and mirror symmetry.
@@ -102,6 +103,36 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	return mix(ground, dirt, max(max(north, south) * .84, garden * .69));
 }
 
+float court_edge(vec2 local, int first, int last) {
+	float edge = 9999.0;
+	for (int i = first; i < last; i++) {
+		vec2 limit = abs(local - court_paving[i].xy) - court_paving[i].zw;
+		edge = min(edge, max(limit.x, limit.y));
+	}
+	return edge;
+}
+
+vec3 paint_court(vec3 ground, vec2 p, float roughness) {
+	vec2 local = p - vec2(landmarks.z, landmarks.y);
+	// Leave the rest of the battlefield on the cheaper meadow material.
+	if (local.x < -258.0 || local.x > 710.0 || local.y < -238.0 || local.y > 282.0) {
+		return ground;
+	}
+	float grit = noise(p * .041);
+	float yards = court_edge(local, 0, 2) + roughness * 1.7 + (grit - .5) * 14.0;
+	float lanes = court_edge(local, 2, 4) + roughness * .71;
+	float walks = court_edge(local, 4, 8) + roughness;
+	float apron = 1.0 - smoothstep(-8.0, 19.0, yards);
+	float paved = 1.0 - smoothstep(-5.0, 10.0, lanes);
+	float path = 1.0 - smoothstep(-3.0, 8.0, walks);
+	float exposed = smoothstep(.25, .69, noise(p * .027));
+	vec3 dust = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.09, 1.025, .91);
+	ground = mix(ground, dust, max(apron * (.43 + .18 * grit), path * .47));
+	vec3 laid = texture(paving, p / vec2(249.0, 111.0)).rgb * vec3(1.04, 1.025, .92);
+	float patches = apron * (1.0 - smoothstep(-21.0, 1.0, yards)) * (.23 + .35 * exposed);
+	return mix(ground, laid, max(patches, paved * (.84 - exposed * .21)));
+}
+
 void fragment() {
 	// The road passes through the gate. Only the outer woodland repeats on the eastern approach.
 	vec2 uv = (field_position - landmarks.xy) / (extent + vec2(380.0, 300.0)) + vec2(0.275, 0.50);
@@ -119,25 +150,38 @@ void fragment() {
 		+ 0.41 * sin(4.3 * battle_seconds + uv.y * 56.0);
 	sample_uv.x += 0.0008 * gust * max(headland, boughs);
 	vec3 ground = texture(valley, sample_uv).rgb;
-	// A worn service road links tower foundations to the gate and the inner court.
+	// Paving and packed earth meet inside the footprint of the gate's stone sill.
 	vec2 local = field_position - landmarks.xy;
-	float irregular = 3.0 * sin(field_position.y * .047) + 2.4 * sin(field_position.x * .071);
-	ground = paint_meadow(ground, field_position, local, irregular);
-	float lane = 1.0 - smoothstep(15.0, 31.0, abs(local.x + 98.0) + irregular);
-	float ragged = noise(field_position * 0.021) * 0.24 + noise(field_position * 0.067) * 0.09;
-	lane *= 0.55 + 0.45 * noise(field_position * 0.013);
-	// The keep stands on a small cobbled apron ringed by trodden earth, with a ragged edge
-	// (it was a rectangle of paving that read as a dark tile under the keep).
-	vec2 court = vec2((field_position.x - landmarks.z + 30.0) / 175.0, local.y / 96.0);
-	float worn = length(court) + ragged;
-	float trodden = 1.0 - smoothstep(0.62, 1.02, worn);
-	float cobbles = 1.0 - smoothstep(0.30, 0.55, worn + 0.6 * abs(court.y));
-	float margin = 1.0 - smoothstep(extent.y*.5-12.0, extent.y*.5+7.0, abs(local.y));
-	vec3 stones = texture(paving, field_position/vec2(100.0,70.0)).rgb;
-	vec3 earth = vec3(0.60, 0.50, 0.33) * (0.86 + 0.28 * noise(field_position * 0.09));
-	ground = mix(ground, mix(ground, earth, 0.75), trodden * 0.7);
-	ground = mix(ground, stones * vec3(.92,.86,.70), max(cobbles * .62, lane * margin * .5));
-	ground = paint_front(ground, field_position, landmarks.y, irregular);
+	float rough = 2.9 * sin(local.x * .052) + 2.15 * sin(local.x * .142 + local.y * .07);
+	ground = paint_meadow(ground, field_position, local, rough);
+	float inside = 1.0 - smoothstep(-145.0, -38.0, local.x);
+	float road_bend = 32.0 * smoothstep(22.0, 387.0, local.x)
+		+ 7.0 * (1.0 - smoothstep(-242.0, -38.0, local.x));
+	float road = abs(local.y - road_bend);
+	float wear = .62 + .23 * sin(local.x * .064 + local.y * .059)
+		+ .15 * sin(local.x * .116 - local.y * .139);
+	float road_reach = 1.0 - smoothstep(125.0 + 37.0 * wear, 432.0 + 43.0 * wear, abs(local.x));
+	float shoulder = (1.0 - smoothstep(21.0 + 8.0 * inside, 37.0 + 17.0 * inside, road + rough))
+		* road_reach;
+	float causeway = (1.0 - smoothstep(11.0 + 8.0 * inside, 25.0 + 18.0 * inside, road + rough))
+		* road_reach * (.71 + .29 * wear);
+	float lip = (1.0 - smoothstep(16.0, 29.0, road + .4 * rough))
+		* (1.0 - smoothstep(50.0, 109.0, abs(local.x)));
+	float lane_center = abs(local.x + 76.0 + 3.4 * sin(local.y * .069));
+	float lane = 1.0 - smoothstep(17.0, 46.0, lane_center);
+	float wall_limit = 1.0 - smoothstep(extent.y * .5 - 26.0, extent.y * .5 + 5.0, abs(local.y));
+	float keep_court = (1.0 - smoothstep(85.0, 157.0, abs(field_position.x - landmarks.z + 27.0)))
+		* (1.0 - smoothstep(25.0, 62.0, abs(local.y) + rough));
+	vec3 stones = texture(paving, local / vec2(246.0, 106.0)).rgb;
+	vec3 stone_tone = stones * vec3(1.12, 1.08, .96);
+	stones = mix(stone_tone, ground, .22 * (1.0 - lip));
+	ground = mix(ground, ground * vec3(.83, .82, .75),
+		max(shoulder * .44, lane * wall_limit * .45));
+	float stone_cover = max(max(max(causeway * .84, lip), keep_court * .58),
+		lane * wall_limit * (.46 + .10 * wear));
+	ground = mix(ground, stones, stone_cover);
+	ground = paint_court(ground, field_position, rough);
+	ground = paint_front(ground, field_position, landmarks.y, rough);
 	float outside = max(-uv.y, uv.y - 1.0);
 	float dusk = smoothstep(-0.015, 0.19, outside);
 	ground = mix(ground, vec3(0.105, 0.14, 0.12), dusk);

@@ -26,8 +26,9 @@ func _ready() -> void:
 	_surface.set_shader_parameter("grass", GRASS)
 	_surface.set_shader_parameter("scree", SCREE)
 	_surface.set_shader_parameter(
-		"paving", preload("res://assets/art/terrain/stonewatch/limestone.png")
+		"paving", preload("res://assets/art/terrain/march/fortress_paving.png")
 	)
+	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks())
 	material = _surface
 	add_child(_dressing)
 
