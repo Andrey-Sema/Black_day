@@ -11,8 +11,9 @@ extends RefCounted
 ## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
 ## previous scene, or a save written before the ledger existed.
 const OPENINGS: Array[String] = ["start", "carry", "legacy"]
-## Earnings that happen at most once per day.
-const DAILY: Array[String] = ["income", "assault", "raid", "ransom"]
+## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
+## granted when the next scene opens).
+const DAILY: Array[String] = ["income", "assault", "raid", "ransom", "stores"]
 const SPENDING: Array[String] = ["hire", "build", "stock", "fort", "gear", "upkeep"]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
@@ -39,7 +40,10 @@ func total() -> int:
 
 
 ## Problems with the ledger for a campaign holding [param gold] on [param day]; empty if sound.
-func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringArray:
+## [param progress] widens the bounds for story carry and boons (null: a bare test state).
+func audit(
+	economy: RulesCatalog.Economy, gold: int, day: int, progress: ProgressRules = null
+) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	if entries.is_empty() or str(entries[0]["reason"]) not in OPENINGS:
 		problems.append("ledger has no opening entry")
@@ -52,7 +56,7 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		var reason := str(entry["reason"])
 		var amount: int = entry["amount"]
 		var on_day: int = entry["day"]
-		var problem := _check(economy, reason, amount, index)
+		var problem := _check(economy, progress, reason, amount, index)
 		if problem.is_empty() and (on_day < 1 or on_day > day):
 			problem = "day %d outside 1..%d" % [on_day, day]
 		if problem.is_empty() and reason in DAILY:
@@ -86,7 +90,7 @@ static func _repeat(daily: Dictionary[String, int], reason: String, day: int) ->
 
 
 static func _check(
-	economy: RulesCatalog.Economy, reason: String, amount: int, index: int
+	economy: RulesCatalog.Economy, progress: ProgressRules, reason: String, amount: int, index: int
 ) -> String:
 	if (reason in OPENINGS) != (index == 0):
 		return "opening entries come first and only once"
@@ -95,18 +99,17 @@ static func _check(
 		"start":
 			limit = Vector2i(economy.start_gold, economy.start_gold)
 		"carry":
-			var most := (
-				economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
-			)
-			limit = Vector2i(0, mini(economy.gold_limit, most))
+			limit = Vector2i(0, mini(economy.gold_limit, _most_carried(economy, progress)))
 		"legacy":
 			limit = Vector2i(0, economy.gold_limit)
 		"income":
 			limit = Vector2i(0, economy.income + economy.market_income)
 		"assault":
-			limit = Vector2i(0, _best(economy, economy.assault_reward + economy.loot_cap))
+			limit = Vector2i(0, _best(economy, progress, economy.assault_reward))
 		"raid":
-			limit = Vector2i(0, _best(economy, economy.raid_reward + economy.loot_cap))
+			limit = Vector2i(0, _best(economy, progress, economy.raid_reward))
+		"stores":
+			limit = Vector2i(0, progress.story_warehouse_gold if progress != null else 0)
 		"ransom":
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":
@@ -120,9 +123,25 @@ static func _check(
 	return ""
 
 
-## Largest battle reward: [param amount] with the best rating multiplier.
-static func _best(economy: RulesCatalog.Economy, amount: int) -> int:
-	return amount * maxi(economy.flawless_reward_percent, economy.light_loss_reward_percent) / 100
+## Largest battle reward for base [param base]: full loot, the best rating multiplier and the
+## story reward boon.
+static func _best(economy: RulesCatalog.Economy, progress: ProgressRules, base: int) -> int:
+	var rating := maxi(economy.flawless_reward_percent, economy.light_loss_reward_percent)
+	var amount := (base + economy.loot_cap) * rating / 100
+	return amount * progress.boon_reward_percent / 100 if progress != null else amount
+
+
+## Largest opening balance of a story scene: base gold, the previous scene's last battle
+## reward carried whole (an assault and a raid at most) and a share of the gold limit.
+static func _most_carried(economy: RulesCatalog.Economy, progress: ProgressRules) -> int:
+	var most := economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
+	if progress != null:
+		var rewards := (
+			_best(economy, progress, economy.assault_reward)
+			+ _best(economy, progress, economy.raid_reward)
+		)
+		most += rewards * progress.story_reward_carry_percent / 100
+	return most
 
 
 func to_array() -> Array:

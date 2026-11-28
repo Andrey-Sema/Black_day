@@ -272,6 +272,7 @@ var traits: Traits = Traits.new()
 var director: Director = Director.new()
 var economy: Economy = Economy.new()
 var keep: KeepRules = KeepRules.new()
+var progress: ProgressRules = ProgressRules.new()
 var errors: PackedStringArray = []
 
 var _tick_rate: int = 20
@@ -305,6 +306,7 @@ static func parse(text: String, tick_rate: int) -> RulesCatalog:
 			continue
 		var section: RefCounted = result.get(name)
 		result._read_section(name, section, value as Dictionary)
+	result.errors.append_array(result.progress.problems())
 	return result
 
 

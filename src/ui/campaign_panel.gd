@@ -219,14 +219,14 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	for row: Dictionary in state.roster:
 		var kind := UiText.unit(StringName(str(row["kind"])))
 		if row.has("name"):
-			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
-			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
+			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
+			kind = "%s · %s · V%d" % [row["name"], kind, mini(3, grade - 1)]
 		var fit := DataConvert.to_int(row["fit"])
 		var wounded: Array = row["wounded"]
 		var label := tr("%s · %d fit, %d wounded") % [kind, fit, wounded.size()]
 		var def := db.get_unit(StringName(str(row["kind"])))
 		if def.has_tag(&"hero"):
-			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
 			label += (
 				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
 			)

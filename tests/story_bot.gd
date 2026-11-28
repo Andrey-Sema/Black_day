@@ -5,9 +5,40 @@ extends RefCounted
 ## tested bot. It prepares the keep the same way every day and gives only scripted orders:
 ## no micro and no hero abilities, so its hold rate is a lower bound for players.
 
+## Towers the bot adds with gold left after its basic preparation, nearest to the gate first.
+const SPARE_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arquebus", &"arquebus"]
+## Squads it hires after the towers and their upgrades, while gold and room allow.
+const SPARE_SQUADS: Array[StringName] = [&"arquebusier", &"archer"]
 
-## Morning preparation: smithy, repairs, cannon towers, archers up to 22 fit soldiers, powder.
-static func prepare(db: GameDB, state: CampaignState) -> void:
+
+## Morning preparation. The basic one (smithy, repairs, cannon towers, archers up to 22 fit
+## soldiers, powder) left about half the gold unspent; unless [param thrifty], the bot then
+## spends the rest the way a sensible player would: damage towers beside the gate, their
+## power upgrades, then shooters. difficulty_survey --bot=thrifty measures the old bot.
+static func prepare(db: GameDB, state: CampaignState, thrifty: bool = false) -> void:
+	_basic(db, state)
+	if not thrifty:
+		spend_rest(db, state)
+
+
+## Spends the gold left after the basic preparation: towers first, then troops.
+static func spend_rest(db: GameDB, state: CampaignState) -> void:
+	var gate := (state.fort["walls"] as Array).size() / 2
+	var sections: Array[int] = [gate - 1, gate + 1, gate - 2, gate + 2]
+	var built: Array[int] = []
+	for i in sections.size():
+		var section := sections[i]
+		var action := SiegeCommand.Action.BUILD_TOWER
+		if CampaignFort.change(state, db, action, section, SPARE_TOWERS[i]).is_empty():
+			built.append(section)
+	for section in built:
+		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
+	for kind in SPARE_SQUADS:
+		while state.hire(db, kind).is_empty():
+			pass
+
+
+static func _basic(db: GameDB, state: CampaignState) -> void:
 	if not state.buildings.has("smithy"):
 		state.build(db, "smithy")
 	var gate := (state.fort["walls"] as Array).size() / 2

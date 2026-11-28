@@ -250,7 +250,8 @@ func _process(delta: float) -> void:
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
 	var squads := FormationPlan.collect(world, ids)
-	_hud.panel.update_selection(squads, _orders, world.tick, world.db.rules.heroes)
+	var rules := world.db.rules
+	_hud.panel.update_selection(squads, _orders, world.tick, rules.heroes, rules.progress)
 	if _pending_hero:
 		_pending_hero = false
 		if squads.size() == 1:

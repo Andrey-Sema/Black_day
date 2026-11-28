@@ -2999,3 +2999,9 @@ msgstr "Починить стены, вернуть башни и ловушки
 
 msgid "Critical hits: ours %d · theirs %d"
 msgstr "Криты: наши %d · их %d"
+
+msgid "Tactician"
+msgstr "Тактик"
+
+msgid "Paragon"
+msgstr "Образец"

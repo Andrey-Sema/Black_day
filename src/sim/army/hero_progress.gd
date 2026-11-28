@@ -1,23 +1,59 @@
 class_name HeroProgress
 extends RefCounted
 ## Hero progression belongs to the roster. The battle receives a snapshot.
-## Level thresholds are part of the save format (CampaignCodec validates xp against MAX_XP);
-## everything a level or a piece of gear is worth lives in the "heroes" section of rules.json.
+## The level curve is the "progress" section of rules.json (ProgressRules.hero_level_xp, ten
+## levels over the whole story; the first four steps are the old 30 per level, so old saves
+## keep their levels). CampaignCodec bounds saved experience by MAX_XP. What a level or a
+## piece of gear is worth lives in the "heroes" section; the late perks in "progress".
 
 enum Gear { NONE, VEST, SWORD, SEAL }
 ## The veteran hero's path: STEADY keeps their own squad from wavering, INSPIRING steadies
 ## squads nearby from the veteran level on (the aura a legend gets anyway).
 enum Mastery { UNDECIDED, STEADY, INSPIRING }
 
+## Experience of the first level up (a squad with it is a veteran and earns a name).
 const LEVEL_XP: int = 30
-const MAX_LEVEL: int = 5
-const MAX_XP: int = (MAX_LEVEL - 1) * LEVEL_XP
+const MAX_LEVEL: int = ProgressRules.MAX_LEVEL
+const MAX_XP: int = ProgressRules.MAX_XP
 const GEAR_NAMES: Array[String] = ["None", "Steel vest", "Officer's sword", "Command seal"]
 const MASTERY_NAMES: Array[String] = ["", "steady", "inspiring"]
 
 
-static func level(xp: int) -> int:
-	return clampi(1 + xp / LEVEL_XP, 1, MAX_LEVEL)
+## Level of a squad with [param xp] experience on the curve of [param rules].
+static func level(xp: int, rules: ProgressRules) -> int:
+	var reached := 1
+	for need in rules.hero_level_xp:
+		if xp >= need:
+			reached += 1
+	return mini(reached, MAX_LEVEL)
+
+
+## Experience still missing for the next level (0 at the top level).
+static func to_next(xp: int, rules: ProgressRules) -> int:
+	var current := level(xp, rules)
+	if current >= MAX_LEVEL or current - 1 >= rules.hero_level_xp.size():
+		return 0
+	return rules.hero_level_xp[current - 1] - xp
+
+
+## Hero ability cooldown [param ticks] shortened by the tactician perk.
+static func cooldown(rules: ProgressRules, hero_level: int, ticks: int) -> int:
+	if hero_level >= rules.tactician_level:
+		return maxi(1, ticks * rules.tactician_cooldown_percent / 100)
+	return ticks
+
+
+## Reach of the aura of hero squad [param hero] (wider with the paragon perk).
+static func aura_range(db_rules: RulesCatalog, hero: SimSquad) -> float:
+	var reach := db_rules.heroes.legend_aura_range
+	if hero.hero_level >= db_rules.progress.paragon_level:
+		return reach * db_rules.progress.paragon_range_percent / 100.0
+	return reach
+
+
+## Resolve the paragon perk adds to the aura of a hero of [param hero_level].
+static func aura_bonus(rules: ProgressRules, hero_level: int) -> int:
+	return rules.paragon_resolve if hero_level >= rules.paragon_level else 0
 
 
 static func equip(state: CampaignState, id: int, choice: int, db: GameDB) -> String:
@@ -52,7 +88,10 @@ static func choose_mastery(state: CampaignState, id: int, choice: String, db: Ga
 			continue
 		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"hero"):
 			return "Only heroes choose a path."
-		if level(DataConvert.to_int(row.get("xp"))) < db.rules.heroes.veteran_level:
+		if (
+			level(DataConvert.to_int(row.get("xp")), db.rules.progress)
+			< db.rules.heroes.veteran_level
+		):
 			return "The hero chooses a path at level %d." % db.rules.heroes.veteran_level
 		if mastery(row) != Mastery.UNDECIDED:
 			return "This hero has already chosen a path."
@@ -69,9 +108,9 @@ static func experience(row: Dictionary, amount: int) -> void:
 	row["xp"] = mini(MAX_XP, DataConvert.to_int(row.get("xp")) + amount)
 
 
-static func configure(squad: SimSquad, row: Dictionary) -> void:
+static func configure(squad: SimSquad, row: Dictionary, rules: ProgressRules) -> void:
 	if squad.def.has_tag(&"hero"):
-		squad.hero_level = level(DataConvert.to_int(row.get("xp")))
+		squad.hero_level = level(DataConvert.to_int(row.get("xp")), rules)
 		squad.hero_gear = DataConvert.to_int(row.get("gear"))
 		squad.hero_mastery = mastery(row)
 

@@ -196,6 +196,24 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.relic_mana": Vector2(0, 10000),
 	"economy.relic_gold": Vector2(0, 10000),
 	"economy.relic_training_xp": Vector2(0, 1000),
+	# Campaign progression (ProgressRules).
+	"progress.hero_level_xp": Vector2(1, ProgressRules.MAX_XP),
+	"progress.battle_xp": Vector2(0, 500),
+	"progress.raid_xp": Vector2(0, 500),
+	"progress.tactician_level": Vector2(2, ProgressRules.MAX_LEVEL),
+	"progress.tactician_cooldown_percent": Vector2(20, 100),
+	"progress.paragon_level": Vector2(2, ProgressRules.MAX_LEVEL),
+	"progress.paragon_range_percent": Vector2(100, 300),
+	"progress.paragon_resolve": Vector2(0, 100),
+	"progress.story_reward_carry_percent": Vector2(0, 100),
+	"progress.story_warehouse_gold": Vector2(0, 1000),
+	"progress.warehouse_rebuild_percent": Vector2(0, 100),
+	"progress.infirmary_saved_percent": Vector2(0, 100),
+	"progress.boon_hire_percent": Vector2(25, 100),
+	"progress.boon_reward_percent": Vector2(100, 200),
+	"progress.boon_xp_percent": Vector2(100, 300),
+	"progress.boon_wall_guard_percent": Vector2(0, 45),
+	"progress.boon_saved_percent": Vector2(0, 100),
 }
 
 ## Exact length of every list, keyed "section.json_key": one value per difficulty
@@ -212,4 +230,5 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"director.challenge_waves": 3,
 	"director.challenge_extra_squads": 3,
 	"director.challenge_extra_ladders": 3,
+	"progress.hero_level_xp": ProgressRules.MAX_LEVEL - 1,
 }

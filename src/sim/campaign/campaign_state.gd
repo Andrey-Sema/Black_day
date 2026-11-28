@@ -54,6 +54,10 @@ var hires_yesterday: PackedStringArray = []
 ## Story keep upgrade ranks (KeepWorks), copied from the profile for each scene.
 var keep: Dictionary = {}
 var keep_rules: KeepRules
+## Campaign progression rules (set by start() and CampaignCodec; null in bare test states).
+var progress_rules: ProgressRules
+## Lasting story boons of this scene (StoryBoons): effect names of research, relic, specialty.
+var boons: PackedStringArray = []
 var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
@@ -103,7 +107,7 @@ func open_balance(reason: String, amount: int) -> void:
 
 ## Economy problems; empty when every gold change is one the rules allow.
 func audit() -> PackedStringArray:
-	return ledger.audit(economy, gold, day)
+	return ledger.audit(economy, gold, day, progress_rules)
 
 
 ## Marks the campaign unverified when its gold no longer matches its ledger (for example after
@@ -117,6 +121,7 @@ func check_integrity() -> bool:
 static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
+	state.progress_rules = db.rules.progress
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -163,16 +168,21 @@ func mana_cap() -> int:
 	return economy.guild_mana if buildings.has("guild") else economy.base_mana
 
 
-## Hiring price of [param def]; mages cost extra without a guild.
+## Hiring price of [param def]; mages cost extra without a guild, story boons cost less.
 func hire_price(def: UnitDef) -> int:
 	var fee := economy.guildless_mage_fee
-	return def.cost_gold + (fee if def.has_tag(&"mage") and not buildings.has("guild") else 0)
+	var extra := fee if def.has_tag(&"mage") and not buildings.has("guild") else 0
+	return StoryBoons.hire_price(self, def, def.cost_gold) + extra
 
 
+## Gold price of [param kind]. A warehouse is only ever missing after it blew up, and the
+## ruin is rebuilt for progress.warehouse_rebuild_percent of the price.
 func building_price(kind: String) -> int:
 	var base: int = economy.building_cost.get(kind, 0)
 	if kind == "barracks":
 		return base + economy.barracks_price_step * building_count(kind)
+	if kind == "warehouse" and progress_rules != null:
+		return base * progress_rules.warehouse_rebuild_percent / 100
 	return base
 
 
