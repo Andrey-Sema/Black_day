@@ -311,6 +311,9 @@ func _describe_tile(tile: Button) -> void:
 	if _state != null and not building.is_empty():
 		var limit := _state.building_limit(building)
 		rows = [[tr("Built"), "%d/%d" % [_state.building_count(building), limit]]]
+		if building == "tenement":
+			rows.append([tr("Per enemy killed"), tr("%d g") % _state.economy.tenement_kill_gold])
+			rows.append([tr("Per morning"), tr("%d g") % _state.economy.tenement_daily])
 	if _state != null and fixed in [0, 1]:
 		kind = &"supplies"
 		var resource := "powder" if fixed == 0 else "mana"
@@ -351,6 +354,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
+		if fighting and state.building_count("tenement") > 0:
+			var rent := CampaignBattle.rent(state, world.supplies.kills)
+			_preview.text += "\n" + tr("Projected rent: +%d gold") % rent
 	var lines: PackedStringArray = []
 	for line in (notice if not notice.is_empty() else state.summary).split("\n"):
 		lines.append(UiText.t(line))

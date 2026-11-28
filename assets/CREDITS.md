@@ -281,6 +281,7 @@
 | `assets/art/fortress/grounded/catapult_lever.png` | отдельный рычаг катапульты ImageGen для Black Day, подготовка слоёв Codex | ассет проекта | 2026-11-28 |
 | `assets/art/vfx/projectiles/ballista_bolt.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/vfx/projectiles/stone.png` | оригинальный спрайт Black Day, вырезан из атласа PR #39, собранного `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
+| `assets/art/fx/projectiles.png` | оригинальный общий атлас Black Day из PR #39, генератор `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/march/traps/ash.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/caltrops.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/crater.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |

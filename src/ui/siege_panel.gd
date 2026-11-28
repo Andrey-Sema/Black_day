@@ -43,6 +43,8 @@ var _sources: SiegeCatalog
 var _reasons: Dictionary[int, String] = {}
 var _costs: Dictionary[int, String] = {}
 var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
+var _gold: int = -1
+var _described_tower: SiegeProfile
 
 
 func _ready() -> void:
@@ -189,8 +191,13 @@ func _profile_buttons(
 
 ## Why [param action] is unavailable now ("" when it is available), for other views of the
 ## same actions such as the wall popup.
-func reason_for(action: SiegeCommand.Action) -> String:
-	return _reasons.get(action, "")
+func reason_for(action: SiegeCommand.Action, profile: StringName = &"") -> String:
+	var reason: String = _reasons.get(action, "")
+	if reason.is_empty() and action == ACTION.BUILD_TOWER and _gold >= 0:
+		var price := tower_cost(profile)
+		if price > _gold:
+			return tr("This work costs %d gold.") % price
+	return reason
 
 
 ## The tooltip the panel shows for [param action] (or for building tower [param profile]).
@@ -206,6 +213,12 @@ func request(action: SiegeCommand.Action, profile: StringName = &"") -> void:
 
 func tower_title(id: StringName) -> String:
 	return _sources.towers[id].title if _sources != null and _sources.towers.has(id) else ""
+
+
+func tower_cost(id: StringName) -> int:
+	if _economy == null or _sources == null or not _sources.towers.has(id):
+		return 0
+	return CampaignFort.cost_of(_economy, ACTION.BUILD_TOWER, _sources.towers[id])
 
 
 func tower_profiles() -> Array[StringName]:
@@ -248,7 +261,9 @@ func _mark_sections() -> void:
 		button.set_pressed_no_signal(index % count == _section_id)
 
 
-func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool = false) -> void:
+func update_scenario(
+	world: SimWorld, squads: Array[SimSquad], management: bool = false, gold: int = -1
+) -> void:
 	var siege := world.siege
 	if siege == null:
 		return
@@ -285,6 +300,7 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	_buttons[ACTION.LOWER_GRATE].visible = gate.hp > 0
 	_reasons.clear()
 	_costs.clear()
+	var previous_economy := _economy
 	_economy = null
 	for action: int in _buttons.keys() + [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
 		_block(action, phase != PHASE.ASSAULT, UiHints.NOT_NOW)
@@ -294,6 +310,9 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 		_availability(siege, gate, squads)
 	if world.supplies != null:
 		_campaign_availability(siege, world.db.rules.economy, management)
+	_gold = gold if _economy != null else -1
+	if previous_economy != _economy and _described_tower != null:
+		_show_tower(_described_tower)
 	for action: int in _buttons:
 		var reason: String = _reasons.get(action, "")
 		_buttons[action].disabled = not reason.is_empty()
@@ -317,8 +336,15 @@ func _profile_state(
 	for id: StringName in buttons:
 		var profile: SiegeProfile = profiles[id]
 		var hint: String = hints.get(profile.mode, UiHints.SIEGE[operation])
-		buttons[id].disabled = not reason.is_empty()
-		buttons[id].tooltip_text = UiHints.compose(hint, reason) + _price(operation, profile)
+		var blocked := reason_for(operation, id)
+		if operation == ACTION.BUILD_TOWER:
+			var price := tower_cost(id)
+			var label := tr(profile.title) + ("\n" + tr("%d g") % price if price > 0 else "")
+			if buttons[id].text != label:
+				buttons[id].text = label
+				UiTiles.fit(buttons[id])
+		buttons[id].disabled = not blocked.is_empty()
+		buttons[id].tooltip_text = UiHints.compose(hint, blocked) + _price(operation, profile)
 
 
 ## "\n<price> gold" of building [param profile] while fortification work is for sale, else "".
@@ -515,6 +541,7 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 
 ## The tower card for [param profile]: what a new tower of this kind does.
 func _show_tower(profile: SiegeProfile) -> void:
+	_described_tower = profile
 	var rows: Array = [
 		[tr("Damage"), str(profile.damage)],
 		[tr("Reach"), "%.0f" % profile.reach],

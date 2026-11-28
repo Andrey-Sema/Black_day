@@ -146,11 +146,12 @@ func _refresh_towers() -> void:
 			button.pressed.connect(func() -> void: siege_panel.request(ACTION.BUILD_TOWER, id))
 			_towers.add_child(button)
 			_tower_buttons[id] = button
-	var blocked := not siege_panel.reason_for(ACTION.BUILD_TOWER).is_empty()
 	for id: StringName in _tower_buttons:
 		var button := _tower_buttons[id]
-		button.text = tr(siege_panel.tower_title(id))
-		button.disabled = blocked
+		var price := siege_panel.tower_cost(id)
+		var label := tr(siege_panel.tower_title(id))
+		button.text = label + (" · " + tr("%d g") % price if price > 0 else "")
+		button.disabled = not siege_panel.reason_for(ACTION.BUILD_TOWER, id).is_empty()
 		button.tooltip_text = siege_panel.tip(ACTION.BUILD_TOWER, id)
 
 

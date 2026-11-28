@@ -97,6 +97,29 @@ func test_every_missile_has_a_look() -> void:
 			assert_false(ProjectileArt.siege_look(id).is_empty(), "%s has a shot look" % id)
 
 
+func test_all_looks_have_art_with_priority_for_the_two_tower_sprites() -> void:
+	for look in ProjectileArt.LENGTH:
+		var texture := ProjectileArt.sprite(look)
+		var tile := texture as AtlasTexture
+		if look in [&"ballista_bolt", &"stone"]:
+			assert_true(texture != null and tile == null, String(look))
+			if texture != null:
+				assert_eq(texture.resource_path, ProjectileArt.ROOT + String(look) + ".png")
+		else:
+			assert_true(tile != null, String(look))
+			if tile == null:
+				continue
+			var index: int = ProjectileArt.ATLAS_TILES[look]
+			var size := ProjectileArt.ATLAS_CELL
+			var columns := ProjectileArt.ATLAS_COLUMNS
+			var origin := Vector2i(index % columns, index / columns) * size
+			assert_eq(tile.atlas, ProjectileArt.ATLAS)
+			assert_true(tile.filter_clip and tile.region.has_area(), String(look))
+			assert_true(Rect2(origin, size).encloses(tile.region), String(look))
+			assert_true(tile.region.size.x < size.x, String(look))
+	assert_eq(ProjectileArt.sprite(&"unknown"), null)
+
+
 func _world(seed_value: int) -> SimWorld:
 	var world := SimWorld.new(db, seed_value, BattleSetup.FIELD)
 	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
