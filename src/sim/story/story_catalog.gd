@@ -5,6 +5,13 @@ const PATH: String = "res://data/story.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
+const ACT_COUNT: int = 5
+const OPPONENT_NAMES: Dictionary[String, String] = {
+	"local_lord": "Local Lord",
+	"imperial_king": "Imperial King",
+	"field_marshal": "Field Marshal",
+	"black_shafrano": "Black Shafrano",
+}
 ## Bounds of a mission's enemy gold and assault length (seconds). CampaignBattle clamps
 ## replayed values with the same constants.
 const MIN_BUDGET: int = 800
@@ -20,6 +27,7 @@ var nodes: Dictionary[String, Dictionary] = {}
 var research: Array[Array] = []
 var relics: Dictionary[String, Dictionary] = {}
 var specialties: Dictionary[String, Dictionary] = {}
+var act_opponents: PackedStringArray = []
 
 
 static func load_default(db: GameDB) -> StoryCatalog:
@@ -35,10 +43,26 @@ static func parse(text: String, db: GameDB) -> StoryCatalog:
 	var root: Dictionary = raw
 	result.start = str(root.get("start", ""))
 	result.finale = str(root.get("finale", ""))
+	result._read_opponents(root.get("act_opponents"))
 	result._options(root)
 	result._entries(root.get("entries"), db)
 	result._graph()
 	return result
+
+
+func _read_opponents(raw: Variant) -> void:
+	if not raw is Array or (raw as Array).size() != ACT_COUNT:
+		errors.append("story: expected an opponent for each act")
+		return
+	for value: Variant in raw as Array:
+		var id := str(value)
+		if not OPPONENT_NAMES.has(id):
+			errors.append("story: invalid opponent " + id)
+		act_opponents.append(id)
+
+
+func opponent(act: int) -> String:
+	return act_opponents[act - 1] if act >= 1 and act <= act_opponents.size() else ""
 
 
 func _options(root: Dictionary) -> void:
@@ -106,7 +130,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var seconds := DataConvert.to_int(row.get("seconds"))
 	var days := DataConvert.to_int(row.get("days"))
 	var palette := DataConvert.to_int(row.get("palette"))
-	if act not in range(1, 6) or str(row.get("name", "")).is_empty() or seed_id < 0:
+	if act not in range(1, ACT_COUNT + 1) or str(row.get("name", "")).is_empty() or seed_id < 0:
 		return false
 	if difficulty not in range(3) or oaths not in range(8) or palette not in [1, 2, 3]:
 		return false
@@ -121,7 +145,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var relic := str(row.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):
 		return false
-	return _front_valid(row, db) and _valid_scene(row, db)
+	return _front_valid(row, db) and _valid_scene(row, db, opponent(act))
 
 
 func _front_valid(row: Dictionary, db: GameDB) -> bool:
@@ -130,7 +154,7 @@ func _front_valid(row: Dictionary, db: GameDB) -> bool:
 	)
 
 
-func _valid_scene(row: Dictionary, db: GameDB) -> bool:
+func _valid_scene(row: Dictionary, db: GameDB, foe: String) -> bool:
 	var raw: Variant = row.get("scene")
 	var at: Variant = row.get("at")
 	if not raw is Array or not at is Array or (at as Array).size() != 2:
@@ -147,7 +171,8 @@ func _valid_scene(row: Dictionary, db: GameDB) -> bool:
 	for item: Variant in scene:
 		var line := _object(item)
 		var speaker := str(line.get("speaker", ""))
-		if speaker not in SPEAKERS or not db.has_unit(StringName(speaker)):
+		var ally := speaker in SPEAKERS and db.has_unit(StringName(speaker))
+		if not ally and (speaker != foe or not OPPONENT_NAMES.has(speaker)):
 			return false
 		if str(line.get("line", "")).strip_edges().is_empty():
 			return false

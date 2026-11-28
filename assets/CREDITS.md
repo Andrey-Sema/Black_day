@@ -77,9 +77,13 @@
 | `assets/audio/music_tension.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
 | `assets/audio/music_victory.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
 | `assets/audio/music_defeat.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/art/portraits/captain.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/portraits/marshal.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
-| `assets/art/portraits/warden.png` | оригинальный портрет Black Day | собственность проекта | 2026-11-24 |
+| `assets/art/portraits/captain.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/marshal.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/warden.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/local_lord.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/imperial_king.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/field_marshal.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/portraits/black_shafrano.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/unit_harpy_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/units/unit_wyvern_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
 | `assets/art/units/unit_dragon_ref.png` | оригинальная иллюстрация ImageGen по брифу Black Day, подготовка Codex | ассет проекта | 2026-11-26 |
