@@ -14,7 +14,7 @@ const TRAITS: Array[Array] = [
 	[&"sapper", "Repairs walls and digs countermines"],
 	[&"saboteur", "Sets enemy engines on fire"],
 	[&"gunpowder", "Spends gunpowder"],
-	[&"mage", "Spends mana"],
+	[&"mage", "Ultimate: every 37-49 s a triple volley"],
 	[&"hero", "Hero: gains levels and gear"],
 	[&"fear", "Frightens nearby enemies"],
 	[&"elite", "Elite: hard to crit"],

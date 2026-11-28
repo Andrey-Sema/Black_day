@@ -44,9 +44,7 @@ func pay_shot(unit: SimUnit) -> bool:
 		return true
 	if unit.def.has_tag(&"gunpowder"):
 		return spend_powder(costs.powder_per_shot)
-	if unit.def.has_tag(&"mage"):
-		return spend_mana(costs.mana_per_cast)
-	return true
+	return true  # mages cast freely: mana is gone from the game
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.

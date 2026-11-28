@@ -29,11 +29,12 @@ const START_ARMY: Array[StringName] = [
 	&"standard"
 ]
 ## Buildings in display order. Their prices are economy.building_cost.
+## "castle" is the castle's upgrade (SiegeKeep): rank 1 then 2.
 const BUILDINGS: Array[String] = [
-	"market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
+	"castle", "market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
 ]
 ## Buildings the keep can hold several of (stored as a count, not as true).
-const COUNTED: Array[String] = ["barracks", "tenement"]
+const COUNTED: Array[String] = ["barracks", "tenement", "castle"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -162,6 +163,8 @@ func building_limit(kind: String) -> int:
 			return economy.max_barracks
 		"tenement":
 			return economy.max_tenements
+		"castle":
+			return 2
 	return 1
 
 
@@ -190,6 +193,8 @@ func building_price(kind: String) -> int:
 	var base: int = economy.building_cost.get(kind, 0)
 	if kind == "barracks":
 		return base + economy.barracks_price_step * building_count(kind)
+	if kind == "castle":
+		return base + economy.castle_price_step * building_count(kind)
 	if kind == "warehouse" and progress_rules != null:
 		return base * progress_rules.warehouse_rebuild_percent / 100
 	return base

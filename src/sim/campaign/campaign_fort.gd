@@ -250,7 +250,7 @@ static func change(
 			if state.keep_rules != null:
 				amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
 			wall.repair(amount)
-			siege.repair_tower(wall, amount, 0)
+			siege.repair_tower(wall, 0, 0, economy.tower_repair_percent)
 		SiegeCommand.Action.BUILD_TOWER:
 			if not siege.catalog.towers.has(profile):
 				return "Choose a tower."

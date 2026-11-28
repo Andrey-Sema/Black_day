@@ -24,6 +24,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"infirmary": preload(ROOT + "infirmary.png"),
 	"barracks": preload(ROOT + "barracks.png"),
 	"tenement": TENEMENTS[0],
+	"castle": KEEP,  ## the castle's upgrades: the keep itself, painted at its own place
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -45,6 +46,7 @@ static func courtyard(
 		if buildings.has(key) and PLOTS[key].y < 0.0:
 			_building(canvas, key, court, tick, light)
 	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
+	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y > 0.0:
 			_building(canvas, key, court, tick, light)
@@ -58,6 +60,17 @@ static func courtyard(
 			plot_width("tenement"),
 			Color(light, 1.0)
 		)
+
+
+## A health bar over the castle once it is hurt (SiegeKeep), red while the enemy holds it.
+static func _keep_health(canvas: Node2D, keep: SiegeKeep, foot: Vector2) -> void:
+	if keep.hp >= keep.max_hp and keep.held_ticks == 0:
+		return
+	var bar := Rect2(foot + Vector2(-60.0, -190.0), Vector2(120.0, 7.0))
+	canvas.draw_rect(bar.grow(1.0), Color("1b1612"))
+	var share := float(keep.hp) / float(maxi(1, keep.max_hp))
+	var fill := Color("d9483b") if keep.held_ticks > 0 else SiegeView.DAMAGE_BAR
+	canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), fill)
 
 
 ## The keep's court: where the road from the gate meets the keep (projected).

@@ -50,6 +50,7 @@ func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_rai
 	oaths = active_oaths & 7
 	raid = is_raid
 	budget = rules.raid_budget if raid else _per_difficulty(rules.budget) + rules.assault_bonus_gold
+	budget += rules.enemy_bonus_gold
 	wave_count = 1 if raid else _per_difficulty(rules.waves)
 	extra_squads = 0 if raid else _per_difficulty(rules.extra_squads)
 	extra_ladders = 0 if raid else _per_difficulty(rules.extra_ladders)
@@ -428,6 +429,8 @@ func _prepare_endless_wave(world: SimWorld) -> void:
 	world.front.boss = waves % 5 == 4
 	budget = spent + mini(7200, 980 + difficulty * 250 + waves * 210)
 	budget += rules.endless_bonus(waves + 1)
+	if waves == 0:
+		budget += rules.enemy_bonus_gold
 	difficulty = mini(Difficulty.OATHBOUND, difficulty + int(waves > 0 and waves % 6 == 0))
 
 

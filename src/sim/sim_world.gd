@@ -236,6 +236,7 @@ func step() -> void:
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
+		Arcana.surge(self, squad)
 		Arcana.heal(self, squad)
 		FieldMedic.treat(self, squad)
 		SquadAI.update(self, squad)

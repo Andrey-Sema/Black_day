@@ -63,7 +63,7 @@ const ROLES: Dictionary[StringName, String] = {
 	&"infantry": "Why: holds the wall and the gate and fights up close. Your main line.",
 	&"ranged": "Why: shoots from the wall and thins the enemy out before he climbs.",
 	&"cavalry": "Why: rides out of the gate and runs down shooters and engine crews.",
-	&"mages": "Why: spells hit crowds or help your troops. Spends mana.",
+	&"mages": "Why: spells hit a small crowd or heal; every 37-49 s a triple volley.",
 	&"heroes":
 	(
 		"Why: a leader. Strong in a fight; squads near him fight harder and stand firmer,"
@@ -97,10 +97,16 @@ const TRAPS: Dictionary[StringName, String] = {
 	&"ward": "Ward: shields your soldiers nearby from enemy magic.",
 }
 const BUILDINGS: Dictionary[String, String] = {
+	"castle":
+	(
+		"Castle upgrade. 1: +350 health and two archers on each of its towers."
+		+ " 2: +600 health and a squad of swordsmen at the gate."
+		+ " The castle falls when destroyed or held by the enemy for 45 s."
+	),
 	"market": "Market: more gold every day.",
 	"smithy": "Smithy: better armour for all your soldiers.",
 	"warehouse": "Warehouse: stores more gunpowder and adds some every day.",
-	"guild": "Mages' guild: more mana, mana every day, and mages hire without the fee.",
+	"guild": "Mages' guild: mages hire without the fee.",
 	"infirmary": "Infirmary: the wounded return a day sooner.",
 	"barracks": "Barracks: room for more squads. Can be built several times, each one dearer.",
 	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",

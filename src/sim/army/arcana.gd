@@ -1,6 +1,8 @@
 class_name Arcana
 extends RefCounted
 ## Spells, wards and grenades. Numbers come from the "magic" section of data/rules.json.
+## Mages need no mana (it is gone from the game). Every mage squad surges now and then: for a
+## moment each of its shots flies several bolts and its life mage heals several soldiers.
 
 
 static func warded(world: SimWorld, unit: SimUnit) -> bool:
@@ -35,7 +37,7 @@ static func damage(world: SimWorld, shot: SimProjectile, victim: SimUnit, value:
 
 static func impact(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> void:
 	var def := shot.shooter_def
-	if def.has_tag(&"magic_fire") or def.has_tag(&"grenade"):
+	if def.has_tag(&"magic_fire") or def.has_tag(&"grenade") or def.has_tag(&"mage"):
 		_splash(world, shot, victim)
 	if victim == null or not victim.is_alive() or not def.has_tag(&"mage") or warded(world, victim):
 		return
@@ -52,7 +54,10 @@ static func impact(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> voi
 static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> void:
 	var rules := world.db.rules.magic
 	var grenade := shot.shooter_def.has_tag(&"grenade")
+	var fire := shot.shooter_def.has_tag(&"magic_fire")
 	var radius := rules.grenade_splash_radius if grenade else rules.fire_splash_radius
+	if not grenade and not fire:
+		radius = rules.mage_splash_radius
 	var nearby: Array[SimUnit] = []
 	world.grid.query_radius(shot.target, radius, nearby)
 	for other in nearby:
@@ -66,8 +71,10 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 		):
 			continue
 		var amount := rules.grenade_splash_damage
-		if not grenade:
+		if fire:
 			amount = rules.fire_splash_warded if warded(world, other) else rules.fire_splash_damage
+		elif not grenade:
+			amount = rules.mage_splash_warded if warded(world, other) else rules.mage_splash_damage
 		Combat.apply_damage(world, other, amount, shot.target)
 	if grenade:
 		var impact_event := SimEvent.new()
@@ -80,6 +87,23 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 static func heal(world: SimWorld, squad: SimSquad) -> void:
 	if not squad.def.has_tag(&"magic_heal") or squad.routed or squad.support_ready > world.tick:
 		return
+	var rules := world.db.rules.magic
+	var healed := 0
+	for patient in surge_count(world, squad):
+		var target := _most_wounded(world, squad)
+		if target == null:
+			break
+		target.hp = mini(target.def.max_hp, target.hp + rules.heal_amount)
+		target.cursed_until = 0
+		if target.hp * 2 >= target.def.max_hp:
+			target.withdrawing = false
+		healed += 1
+	if healed > 0:
+		squad.support_ready = world.tick + rules.heal_interval_ticks
+
+
+## The soldier of [param squad]'s side in its healing reach with the smallest share of health.
+static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
 	var rules := world.db.rules.magic
 	var target: SimUnit
 	for unit in world.units:
@@ -97,14 +121,31 @@ static func heal(world: SimWorld, squad: SimSquad) -> void:
 			continue
 		if target == null or unit.hp * target.def.max_hp < target.hp * unit.def.max_hp:
 			target = unit
-	if target == null or not spend(world, squad.team, rules.heal_mana):
+	return target
+
+
+## Keeps the surge clock of a mage squad: the first surge comes surge_min..surge_max after the
+## squad is first seen, then again as long after each surge (SimWorld.rng: replays agree).
+static func surge(world: SimWorld, squad: SimSquad) -> void:
+	if not squad.def.has_tag(&"mage") or squad.routed or squad.members.is_empty():
 		return
-	target.hp = mini(target.def.max_hp, target.hp + rules.heal_amount)
-	target.cursed_until = 0
-	if target.hp * 2 >= target.def.max_hp:
-		target.withdrawing = false
-	squad.support_ready = world.tick + rules.heal_interval_ticks
+	var rules := world.db.rules.magic
+	if squad.surge_at == 0 or world.tick >= squad.surge_at:
+		if squad.surge_at != 0:
+			squad.surge_until = world.tick + rules.surge_window_ticks
+			world.report("Magic: team %d %s surges" % [squad.team, squad.def.id])
+		var wait := world.rng.randi_range(rules.surge_min_ticks, rules.surge_max_ticks)
+		squad.surge_at = world.tick + maxi(1, wait)
 
 
-static func spend(world: SimWorld, team: int, amount: int) -> bool:
-	return team != 0 or world.supplies == null or world.supplies.spend_mana(amount)
+## How many bolts a shot of [param shooter] launches (several while its squad surges).
+static func shots(world: SimWorld, shooter: SimUnit) -> int:
+	if not shooter.def.has_tag(&"mage"):
+		return 1
+	return surge_count(world, world.get_squad(shooter.squad_id))
+
+
+static func surge_count(world: SimWorld, squad: SimSquad) -> int:
+	if squad != null and squad.surge_until > world.tick:
+		return world.db.rules.magic.surge_shots
+	return 1

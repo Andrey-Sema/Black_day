@@ -61,6 +61,10 @@ var engine_ready: int = 0
 ## A hero of its side stands near (Leadership.led, refreshed on every morale check): its
 ## soldiers strike harder in melee.
 var led: bool = false
+## Mage surge (Arcana.surge): tick of the next surge (0: not scheduled yet) and the tick the
+## current one ends.
+var surge_at: int = 0
+var surge_until: int = 0
 var tunnel_ready: int = 0
 var tunnel_open: bool = false
 var assault_lane: int = -1

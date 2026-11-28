@@ -453,10 +453,14 @@ func test_dusk_repairs_fortifications_and_finishes_the_battle() -> void:
 	assert_empty(_world.validate())
 
 
-func test_enemy_reaching_the_keep_ends_the_assault() -> void:
+## The castle no longer falls the moment an attacker reaches it: he must hold it 45 s
+## (SiegeKeep; test_siege_rules covers the timer and the blows).
+func test_enemy_holding_the_keep_ends_the_assault() -> void:
 	_spawn(&"militia", Vector2(610, 70))
 	_spawn(&"militia", Vector2(_siege.objective_x - 20.0, 370), 1)
 	_run(1)
+	assert_eq(_world.get_winner(), SimWorld.NO_WINNER, "not at once")
+	_run(_siege.keep.hold_ticks)
 	assert_eq(_world.get_winner(), 1)
 	assert_eq(_siege.phase, SiegeBattle.Phase.FINISHED)
 	assert_empty(_world.validate())

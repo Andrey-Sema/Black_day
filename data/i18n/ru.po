@@ -27,8 +27,8 @@ msgstr "% s"
 msgid "%d gold"
 msgstr "%d золота"
 
-msgid "%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads"
-msgstr "%d золота · %d пороха · %d маны · %d/%d отрядов"
+msgid "%d gold  ·  %d powder  ·  %d/%d squads"
+msgstr "%d золота · %d пороха · %d/%d отрядов"
 
 msgid "%s   ·   %ds   ·   %d threats"
 msgstr "%s · %d с · %d угроз"
@@ -2081,8 +2081,8 @@ msgstr "Кузница: лучшая броня для всех ваших бо�
 msgid "Warehouse: stores more gunpowder and adds some every day."
 msgstr "Склад: хранит больше пороха и каждый день добавляет немного."
 
-msgid "Mages' guild: more mana, mana every day, and mages hire without the fee."
-msgstr "Гильдия магов: больше маны, мана каждый день, маги нанимаются без надбавки."
+msgid "Mages' guild: mages hire without the fee."
+msgstr "Гильдия магов: маги нанимаются без надбавки."
 
 msgid "Infirmary: the wounded return a day sooner."
 msgstr "Лазарет: раненые возвращаются на день раньше."
@@ -2814,8 +2814,8 @@ msgstr "Поджигает осадные машины врага"
 msgid "Spends gunpowder"
 msgstr "Тратит порох"
 
-msgid "Spends mana"
-msgstr "Тратит ману"
+msgid "Ultimate: every 37-49 s a triple volley"
+msgstr "Ульта: каждые 37–49 с тройной залп"
 
 msgid "Hero: gains levels and gear"
 msgstr "Герой: растёт в уровнях и носит снаряжение"
@@ -2904,8 +2904,8 @@ msgstr "Укреплено как прежде за %d золота."
 msgid "Winning a day"
 msgstr "Как выиграть день"
 
-msgid "Hold the keep until the assault timer runs out. The enemy wins by taking the keep or breaking enough of the wall to pour in. Every day you hire in the morning, fight the assault, then repair and buy at night. A clean defence pays more: no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
-msgstr "Удержите крепость, пока не истечёт время штурма. Враг побеждает, если возьмёт донжон или проломит стену настолько, что хлынет внутрь. Каждый день утром нанимайте войска, днём отбивайте штурм, ночью чините и закупайтесь. Чистая оборона платит больше: без потерянных отрядов — Excellent (награда ×1,8), до двух потерянных — Good (×1,4)."
+msgid "Hold the keep until the assault timer runs out. The enemy wins by destroying the castle (1700 health, more with its upgrades) or by holding it for 45 s with none of your soldiers beside it: keep a reserve in the courtyard. Every day you hire in the morning, fight the assault, then repair and buy at night. The castle upgrade (keep page) adds health, archers on its towers and swordsmen at the gate. A clean defence pays more: no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
+msgstr "Удержите крепость, пока не истечёт время штурма. Враг побеждает, если разрушит замок (1700 прочности, больше с улучшениями) или удержит его 45 с, когда рядом нет ни одного вашего бойца: держите резерв во дворе. Каждый день утром нанимайте войска, днём отбивайте штурм, ночью чините и закупайтесь. Улучшение замка (страница «Крепость») даёт прочность, лучников на его башнях и мечников у ворот. Чистая оборона платит больше: без потерянных отрядов — Excellent (награда ×1,8), до двух потерянных — Good (×1,4)."
 
 msgid "Counters"
 msgstr "Кто кого бьёт"
@@ -2931,8 +2931,8 @@ msgstr "Стойкость отряда падает от потерь, ран, 
 msgid "Walls and gate"
 msgstr "Стены и ворота"
 
-msgid "Each wall section has its own health. A breached section lets the enemy through and its towers fall silent. Infantry can man the wall walk: right-click a section in the morning or use the walls page. Repair damaged sections with gold at night or with sappers during the fight."
-msgstr "У каждого участка стены своё здоровье. Через пролом проходит враг, а башни на участке замолкают. Пехота может стоять на боевом ходу: утром щёлкните ПКМ по участку или поднимите её со страницы стен. Повреждения чинят золотом в мирное время или сапёрами прямо в бою."
+msgid "Each wall section has its own health. A breached section lets the enemy through and its towers fall silent. Infantry can man the wall walk: right-click a section in the morning or use the walls page. Repair damaged sections with gold at night or with sappers during the fight. Attackers with nobody to fight hack at the wall with their own weapons (at 15% of their damage): a wall left unguarded still wears down. A paid repair also restores 30% of a tower's health."
+msgstr "У каждого участка стены своя прочность. Через пролом враг проходит внутрь, а башни участка замолкают. Пехоту можно поставить на стену: правый щелчок по участку утром или страница стен. Чините повреждённые участки золотом ночью или сапёрами во время боя. Враги, которым не с кем драться, рубят стену своим оружием (15% их урона): даже стена без защитников понемногу разрушается. Платная починка также восстанавливает 30% прочности башни."
 
 msgid "Towers and traps"
 msgstr "Башни и ловушки"
@@ -2949,8 +2949,8 @@ msgstr "Лестницы и осадные башни выводят врага 
 msgid "Gold and supplies"
 msgstr "Золото и припасы"
 
-msgid "Gold comes every morning, for every repelled assault and for kills (more with a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn gunpowder, mages spend one mana a spell: buy both in the keep. Buildings pay off over days: the market brings gold, barracks give squad slots."
-msgstr "Золото приходит каждое утро, за каждый отбитый штурм и за убитых (больше при хорошей оценке). Пленных выкупают на рассвете. Ружья и пушечные башни тратят порох, маги — по одной мане за заклинание: то и другое покупается в крепости. Постройки окупаются за несколько дней: рынок даёт золото, казармы — места для отрядов."
+msgid "Gold comes every morning, for every repelled assault and for kills (more with a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn gunpowder: buy it in the keep. Buildings pay off over days: the market brings gold, barracks give squad slots."
+msgstr "Золото приходит каждое утро, за каждый отбитый штурм и за убитых (больше при хорошей оценке). Пленных выкупают на рассвете. Ружья и пушечные башни тратят порох: покупайте его в крепости. Постройки окупаются за несколько дней: рынок приносит золото, казармы дают места для отрядов."
 
 msgid "Heroes lead: squads near them stand firmer. They gain levels from battles, wear gear bought on the army page and, as veterans, pick a path: Steady (their own squad never wavers) or Inspiring (nearby squads stand firmer)."
 msgstr "Герои ведут за собой: отряды рядом стоят крепче. Они растут в уровнях от боёв, носят снаряжение со страницы войска и, став ветеранами, выбирают путь: «Стойкость» (их отряд не дрогнет) или «Вдохновение» (соседние отряды стоят крепче)."
@@ -3222,8 +3222,8 @@ msgstr "Зачем: стреляет со стены и выкашивает в�
 msgid "Why: rides out of the gate and runs down shooters and engine crews."
 msgstr "Зачем: вылетает из ворот и топчет стрелков и расчёты осадных машин."
 
-msgid "Why: spells hit crowds or help your troops. Spends mana."
-msgstr "Зачем: заклинания бьют по толпе или усиливают ваших. Тратит ману."
+msgid "Why: spells hit a small crowd or heal; every 37-49 s a triple volley."
+msgstr "Зачем: заклинания бьют по небольшой толпе или лечат; раз в 37–49 с — тройной залп."
 
 msgid "Why: a leader. Strong in a fight; squads near him fight harder and stand firmer, and his ability brings fleeing squads back."
 msgstr "Зачем: лидер. Силён в бою; отряды рядом с ним бьют сильнее и держатся стойче, а его способность возвращает бегущих."
@@ -3261,8 +3261,8 @@ msgstr "Пики, копья и алебарды упираются против
 msgid "Your army"
 msgstr "Ваше войско"
 
-msgid "Infantry holds the gate and the wall walk: your main line. Shooters stand on the wall and kill before the enemy climbs. Cavalry rides out of the gate to kill shooters, engine crews and fleeing enemies, and should come back inside. Mages spend mana: big damage or help. Support squads heal (medics), repair walls and countermine (sappers), steady neighbours (banner, drums) or burn engines (saboteurs). Heroes lead: see The leader."
-msgstr "Пехота держит ворота и стену — это основа обороны. Стрелки стоят на стене и убивают до того, как враг залезет. Конница выезжает из ворот бить стрелков, расчёты машин и бегущих — и должна возвращаться внутрь. Маги тратят ману: большой урон или помощь. Поддержка лечит (лекари), чинит стены и роет контрподкопы (сапёры), ободряет соседей (знамя, барабаны) или жжёт машины (диверсанты). Герои — лидеры, см. «Лидер»."
+msgid "Infantry holds the gate and the wall walk: your main line. Shooters stand on the wall and kill before the enemy climbs. Cavalry rides out of the gate to kill shooters, engine crews and fleeing enemies, and should come back inside. Mages hit a small crowd or heal and unleash a triple volley every 37-49 s. Support squads heal (medics), repair walls and countermine (sappers), steady neighbours (banner, drums) or burn engines (saboteurs). Heroes lead: see The leader."
+msgstr "Пехота держит ворота и стену — это основа обороны. Стрелки стоят на стене и убивают до того, как враг залезет. Конница выезжает из ворот бить стрелков, расчёты машин и бегущих — и должна возвращаться внутрь. Маги бьют по небольшой толпе или лечат, а раз в 37–49 с дают тройной залп. Поддержка лечит (лекари), чинит стены и роет контрподкопы (сапёры), ободряет соседей (знамя, барабаны) или жжёт машины (диверсанты). Герои — лидеры, см. «Лидер»."
 
 msgid "The leader"
 msgstr "Лидер"
@@ -3293,3 +3293,27 @@ msgstr "Мануал"
 
 msgid "on the wall"
 msgstr "на стене"
+
+msgid "Castle"
+msgstr "Замок"
+
+msgid "Castle upgrade. 1: +350 health and two archers on each of its towers. 2: +600 health and a squad of swordsmen at the gate. The castle falls when destroyed or held by the enemy for 45 s."
+msgstr "Улучшение замка. 1: +350 прочности и по два лучника на каждой его башне. 2: +600 прочности и отряд мечников у ворот. Замок падёт, если его разрушат или враг удержит его 45 с."
+
+msgid "Castle %d/%d"
+msgstr "Замок %d/%d"
+
+msgid "enemy at the castle: %d s"
+msgstr "враг у замка: %d с"
+
+msgid "The castle is badly damaged"
+msgstr "Замок сильно повреждён"
+
+msgid "The enemy is at the castle: drive him off within %d s"
+msgstr "Враг у замка: отбросьте его за %d с"
+
+msgid "The castle is destroyed"
+msgstr "Замок разрушен"
+
+msgid "The enemy holds the castle"
+msgstr "Враг удержал замок"

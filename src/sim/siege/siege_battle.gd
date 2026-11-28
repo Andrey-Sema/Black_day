@@ -35,6 +35,8 @@ var tower_damage: int = 0
 var tower_reach: int = 0
 var night_end: int = 0
 var objective_x: float
+## The castle: its health, its hold timer and its upgrades (SiegeKeep).
+var keep: SiegeKeep
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
@@ -58,6 +60,8 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 		fortress.x - 82.0, fortress.segments[fortress.gate_index].center() - 26.0
 	)
 	powder_hp = roundi(catalog.number("powder_hp"))
+	var gate_road := fortress.segments[fortress.gate_index].center()
+	keep = SiegeKeep.new(catalog, Vector2(objective_x, gate_road))
 
 
 func add_machine(kind: StringName, section: int, position: Vector2) -> SiegeMachine:
@@ -137,12 +141,16 @@ func needs_repair(section: SiegeSegment) -> bool:
 	return false
 
 
-func repair_tower(section: SiegeSegment, amount: int, tick: int) -> void:
+## Mends the standing towers of [param section] by [param amount], or by [param percent] of
+## their full health when it is set (a paid repair: a big tower mends as fast as a small one).
+func repair_tower(section: SiegeSegment, amount: int, tick: int, percent: int = 0) -> void:
 	if section.captured:
 		return
 	for tower in towers_on(section.index):
+		var full := tower.max_hp(catalog)
+		var mend := maxi(1, full * percent / 100) if percent > 0 else amount
 		if tower.hp > 0 and tower.heat_until <= tick:
-			tower.hp = mini(tower.max_hp(catalog), tower.hp + amount)
+			tower.hp = mini(full, tower.hp + mend)
 
 
 func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) -> void:
@@ -428,10 +436,10 @@ func _check_outcome(world: SimWorld) -> void:
 			defenders += int(not unit.def.has_tag(&"civilian"))
 		elif unit.is_alive():
 			attackers += 1
-			var squad := world.get_squad(unit.squad_id)
-			if unit.z == 0.0 and unit.pos.x <= objective_x and not squad.routed:
-				_finish(world, 1)
-				return
+	if keep.update(world):  # destroyed, or held long enough
+		message("The castle is destroyed" if keep.destroyed else "The enemy holds the castle")
+		_finish(world, 1)
+		return
 	var waves_left := world.commander != null and world.commander.has_pending()
 	if defenders == 0:
 		_finish(world, 1)

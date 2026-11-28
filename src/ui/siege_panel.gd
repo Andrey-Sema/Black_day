@@ -318,6 +318,9 @@ func update_scenario(
 	)
 	if world.commander != null and world.commander.endless:
 		_status.text = UiText.wave(world.commander, endless_record)
+	_status.text += "\n" + tr("Castle %d/%d") % [siege.keep.hp, siege.keep.max_hp]
+	if siege.keep.hold_left() > 0:
+		_status.text += "   ·   " + tr("enemy at the castle: %d s") % siege.keep.hold_left()
 	_buttons[ACTION.OPEN_GATE].text = "Close gate" if gate.leaves_open else "Open gate"
 	_buttons[ACTION.LOWER_GRATE].text = "Lower grate" if gate.grate_raised else "Raise grate"
 	_buttons[ACTION.NIGHT_REPAIR].text = (

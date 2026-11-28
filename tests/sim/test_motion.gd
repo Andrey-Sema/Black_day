@@ -4,6 +4,10 @@ extends TestCase
 ## reversed 0.8% of its steps (jerk 0.007), the skirmish 22% with 59 walk/stand flips and 23
 ## stop-and-go stutters per soldier a minute.
 
+## See test_waiting_attackers_line_up_instead_of_shoving.
+## Before the fix this assault had 911 such ticks, after it none.
+const STACKED_LIMIT: int = 50
+
 
 func test_a_marching_column_moves_evenly() -> void:
 	var world := _march()
@@ -139,23 +143,38 @@ func test_a_soldier_is_drawn_facing_the_way_it_walks() -> void:
 
 
 ## Attackers waiting for a way onto the wall were sent to one spot: the later squad stood inside
-## the first, was shoved out at three times walking pace and danced there for minutes
-## (4983 such shoves in this assault before, 308 after).
+## the first, was shoved out at three times walking pace and danced there for minutes. Counts
+## the ticks two holding attacker squads stand on top of each other (front ranks within one
+## soldier of each other on the same line).
 func test_waiting_attackers_line_up_instead_of_shoving() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var world := BattleSetup.from_replay(
 		db, BattleSetup.commander_replay(1, AssaultDirector.Difficulty.VETERAN, 0)
 	)
 	var probe := MotionProbe.new()
-	var shoved := 0
+	var stacked := 0
 	while world.tick < SimWorld.TICK_RATE * 100 and world.get_winner() == SimWorld.NO_WINNER:
 		world.step()
 		probe.observe(world)
-		for unit in world.units:
-			var squad := world.get_squad(unit.squad_id)
-			var full := unit.def.speed / float(SimWorld.TICK_RATE)
-			if squad.team == 1 and squad.mode == SimSquad.Mode.HOLD and unit.shoved.length() > full:
-				shoved += 1
-	assert_true(shoved < 600, "holding attackers shoved harder than a step: %d" % shoved)
+		stacked += _stacked_holders(world)
+	assert_true(
+		stacked < STACKED_LIMIT, "holding attacker squads on top of each other: %d" % stacked
+	)
 	assert_true(probe.backstep_rate() < 0.05, probe.summary())
 	assert_empty(world.validate())
+
+
+static func _stacked_holders(world: SimWorld) -> int:
+	var holders: Array[SimSquad] = []
+	for squad in world.squads:
+		var idle := squad.anchor.distance_squared_to(squad.prev_anchor) < 0.01
+		if squad.team == 1 and squad.mode == SimSquad.Mode.HOLD and idle and squad.is_alive():
+			if not squad.routed and squad.wall_section < 0:
+				holders.append(squad)
+	var count := 0
+	for a in holders.size():
+		for b in range(a + 1, holders.size()):
+			var gap := holders[a].anchor - holders[b].anchor
+			if absf(gap.x) < holders[a].def.radius * 2.0 and absf(gap.y) < holders[a].width() * 0.5:
+				count += 1
+	return count

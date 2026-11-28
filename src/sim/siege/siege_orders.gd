@@ -90,7 +90,7 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 			siege.dismount(world, squad, 0)
 		return false
 	if wall.side(squad.anchor) < 0.0:
-		return false
+		return _storm_keep(world, squad)
 	var destination := Vector2(siege.objective_x, squad.anchor.y)
 	var machine := siege.entry_machine(squad, destination)
 	if machine == null or wall.segments[machine.target_section].hp == 0:
@@ -118,10 +118,10 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 	return true
 
 
-## Melee attackers with no way in (no ladder, breach or open gate) used to press against the
-## wall under fire. They now follow a ladder or siege tower that is still on its way (and
-## climb as soon as it lands), or else wait out of bow range on the lane of the nearest
-## working engine, and head in when entry_machine() or a passage offers a way. They still
+## Melee attackers with no way in (no ladder, breach or open gate) follow a ladder or siege
+## tower that is still on its way (and climb as soon as it lands), or wait out of bow range on
+## the lane of the nearest working engine; with no engine left they stand at the wall and hack
+## at it (WallAssault). They head in when entry_machine() or a passage offers a way. They still
 ## meet sorties, and a boss never waits: it leads the assault.
 static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2) -> bool:
 	var siege := world.siege
@@ -155,6 +155,11 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 				# The engine is about to land: stand ready at its foot, within climbing reach.
 				wait = landing
 				reach = SiegeBattle.MOUNT_DISTANCE * 0.5
+	if closest == INF and not squad.def.has_tag(&"cavalry") and siege.works.is_empty():
+		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works
+		# in the way: the old waiting spot, where the squad hacks through them first.
+		var face := wall.face(wall.section_at(squad.anchor.y), 1, squad.def.radius + 2.0)
+		wait = Vector2(face.x, squad.anchor.y)
 	wait = world.clamp_to_field(_behind_waiting(world, squad, wait))
 	if squad.anchor.distance_to(wait) <= reach:
 		squad.mode = SimSquad.Mode.HOLD
@@ -203,6 +208,30 @@ static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: V
 		if across and front < back:
 			return other
 	return null
+
+
+## Inside the walls an attacker squad with no defender near marches on the castle and stands
+## beside it (holding it; its soldiers strike it through WallAssault). Defenders near: the
+## ordinary fight goes on.
+static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
+	var keep := world.siege.keep
+	for other in world.squads:
+		if (
+			other.team != squad.team
+			and other.is_alive()
+			and not other.routed
+			and other.wall_section < 0
+			and other.anchor.distance_to(squad.anchor) < SORTIE_REACH
+		):
+			return false
+	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
+	var spot := keep.point + Vector2(keep.radius + squad.def.radius + 4.0, side)
+	if squad.anchor.distance_to(spot) <= WAIT_REACH:
+		squad.mode = SimSquad.Mode.HOLD
+		squad.facing = Vector2.LEFT
+		return true
+	SquadAI.move_for_siege(world, squad, spot, WAIT_REACH * 0.5)
+	return true
 
 
 ## A defender squad outside the wall close enough that waiting attackers turn to fight it.

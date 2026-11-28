@@ -107,6 +107,11 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 			return
 	if world.supplies != null and not world.supplies.pay_shot(shooter):
 		return
+	for shot in Arcana.shots(world, shooter):  # a mage's surge fires several bolts at once
+		_launch(world, shooter, target)
+
+
+static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
 	var distance := shooter.pos.distance_to(aim)

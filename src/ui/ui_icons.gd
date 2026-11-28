@@ -72,6 +72,8 @@ static func building(kind: String) -> Texture2D:
 	if not _cache.has(key):
 		var path: String = CITADEL + BUILDING_ART.get(kind, "")
 		_cache[key] = load(path) as Texture2D if BUILDING_ART.has(kind) else null
+		if kind == "castle":
+			_cache[key] = StonewatchStructures.KEEP
 	return _cache[key]
 
 

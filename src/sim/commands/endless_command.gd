@@ -100,7 +100,7 @@ func _repair(world: SimWorld, camp: EndlessCamp) -> void:
 			continue
 		var before := section.hp + _tower_health(siege, section.index)
 		siege.repair_wall(world, section, economy.repair_amount)
-		siege.repair_tower(section, economy.repair_amount, world.tick)
+		siege.repair_tower(section, 0, world.tick, economy.tower_repair_percent)
 		if section.hp + _tower_health(siege, section.index) > before:
 			camp.gold -= economy.repair_cost
 

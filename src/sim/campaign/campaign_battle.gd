@@ -39,6 +39,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
 		),
 		"fort": state.fort.duplicate(true),
+		"castle": state.building_count("castle"),
 		"roster": state.roster.duplicate(true),
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 	}
@@ -89,6 +90,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.siege.wall_guard = clampi(DataConvert.to_int(configuration.get("wall_guard")), 0, 90)
 	world.siege.tower_damage = clampi(DataConvert.to_int(configuration.get("tower_damage")), 0, 200)
 	world.siege.tower_reach = clampi(DataConvert.to_int(configuration.get("tower_reach")), 0, 100)
+	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
 	var roster: Array = configuration["roster"]
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
@@ -142,6 +144,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 					world.db.rules.director.max_pressure
 				)
 				+ world.db.rules.director.assault_bonus_gold
+				+ world.db.rules.director.enemy_bonus_gold
 			)
 			world.commander.wave_count = clampi(
 				DataConvert.to_int(configuration.get("waves"), STORY_WAVES), 1, MAX_WAVES

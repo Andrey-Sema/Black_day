@@ -86,7 +86,6 @@ class Magic:
 	var ward_damage_factor: float
 	var heal_range: float
 	var heal_amount: int
-	var heal_mana: int
 	var heal_interval_ticks: int
 	var curse_ticks: int
 	var curse_shock: int
@@ -98,6 +97,16 @@ class Magic:
 	var fire_splash_warded: int
 	var grenade_splash_radius: float
 	var grenade_splash_damage: int
+	## Small splash of frost and curse bolts (fire has its own).
+	var mage_splash_radius: float
+	var mage_splash_damage: int
+	var mage_splash_warded: int
+	## Surge: every surge_min..surge_max ticks (random) a mage squad fires surge_shots bolts a
+	## shot (a life mage heals surge_shots soldiers) for surge_window ticks.
+	var surge_min_ticks: int
+	var surge_max_ticks: int
+	var surge_window_ticks: int
+	var surge_shots: int
 
 
 ## Hero levels, equipment, active abilities and level perks.
@@ -202,6 +211,8 @@ class Director:
 	var wait_distance: float
 	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
 	var assault_bonus_gold: int
+	## Extra attacker gold in every mode: each assault and raid, the endless siege's first wave.
+	var enemy_bonus_gold: int
 	## Endless siege rounds: endless_round_waves waves in a row, then (once the field is clear,
 	## or after endless_clear_ticks at most) a truce of endless_truce_ticks to repair and hire.
 	var endless_round_waves: int
@@ -246,6 +257,8 @@ class Economy:
 	var tenement_kill_gold: int
 	var tenement_daily: int
 	var barracks_price_step: int
+	## The castle's second upgrade costs this much more than its first (building_cost.castle).
+	var castle_price_step: int
 	var base_powder: int
 	var warehouse_powder: int
 	var base_mana: int
@@ -267,6 +280,8 @@ class Economy:
 	## Fortification work between battles. Towers and traps have their own price ("cost" in
 	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
 	var repair_amount: int
+	## A paid repair restores this share (%) of a tower's full health.
+	var tower_repair_percent: int
 	var repair_cost: int
 	## A length of wall built anywhere on the field (FieldWorks).
 	var field_wall_cost: int

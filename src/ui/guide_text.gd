@@ -49,7 +49,8 @@ const TOPICS: Array[Array] = [
 			"Infantry holds the gate and the wall walk: your main line. Shooters stand on the"
 			+ " wall and kill before the enemy climbs. Cavalry rides out of the gate to kill"
 			+ " shooters, engine crews and fleeing enemies, and should come back inside."
-			+ " Mages spend mana: big damage or help. Support squads heal (medics), repair"
+			+ " Mages hit a small crowd or heal and unleash a triple volley every 37-49 s."
+			+ " Support squads heal (medics), repair"
 			+ " walls and countermine (sappers), steady neighbours (banner, drums) or burn"
 			+ " engines (saboteurs). Heroes lead: see The leader."
 		),
@@ -57,9 +58,12 @@ const TOPICS: Array[Array] = [
 	[
 		"Winning a day",
 		(
-			"Hold the keep until the assault timer runs out. The enemy wins by taking the keep"
-			+ " or breaking enough of the wall to pour in. Every day you hire in the morning,"
-			+ " fight the assault, then repair and buy at night. A clean defence pays more:"
+			"Hold the keep until the assault timer runs out. The enemy wins by destroying the"
+			+ " castle (1700 health, more with its upgrades) or by holding it for 45 s with none of"
+			+ " your soldiers beside it: keep a reserve in the courtyard. Every day you hire in the"
+			+ " morning, fight the assault, then repair and buy at night. The castle upgrade (keep"
+			+ " page) adds health, archers on its towers and swordsmen at the gate. A clean"
+			+ " defence pays more:"
 			+ " no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
 		),
 	],
@@ -99,7 +103,10 @@ const TOPICS: Array[Array] = [
 			"Each wall section has its own health. A breached section lets the enemy"
 			+ " through and its towers fall silent. Infantry can man the wall walk:"
 			+ " right-click a section in the morning or use the walls page. Repair damaged"
-			+ " sections with gold at night or with sappers during the fight."
+			+ " sections with gold at night or with sappers during the fight. Attackers with"
+			+ " nobody to fight hack at the wall with their own weapons (at 15% of their damage):"
+			+ " a wall left unguarded still wears down. A paid repair also restores 30% of a"
+			+ " tower's health."
 		),
 	],
 	[
@@ -127,7 +134,7 @@ const TOPICS: Array[Array] = [
 		(
 			"Gold comes every morning, for every repelled assault and for kills (more with"
 			+ " a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn"
-			+ " gunpowder, mages spend one mana a spell: buy both in the keep. Buildings pay"
+			+ " gunpowder: buy it in the keep. Buildings pay"
 			+ " off over days: the market brings gold, barracks give squad slots."
 		),
 	],

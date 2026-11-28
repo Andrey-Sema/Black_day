@@ -9,8 +9,17 @@ static func replay(seed_value: int) -> Replay:
 	result.setup["left"] = BattleSetup.army_to_json(
 		{&"pikeman": 2, &"archer": 2, &"arquebusier": 2, &"sapper": 1}
 	)
+	# The player's storming army; +1 rondashier, swordsman, pikeman and militia (800 gold) since
+	# towers became twice as sturdy and the player gets 800 more gold in every mode.
 	result.setup["right"] = BattleSetup.army_to_json(
-		{&"rondashier": 4, &"swordsman": 3, &"pikeman": 2, &"arquebusier": 3, &"gendarme": 2}
+		{
+			&"rondashier": 5,
+			&"swordsman": 4,
+			&"pikeman": 3,
+			&"militia": 1,
+			&"arquebusier": 3,
+			&"gendarme": 2
+		}
 	)
 	return result
 

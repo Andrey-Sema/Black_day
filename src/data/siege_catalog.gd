@@ -14,6 +14,11 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_hp": Vector2(100, 20000),
 	"gate_hp": Vector2(100, 20000),
 	"objective_x": Vector2(1, 10000),
+	"keep_hp": Vector2(1, 100000),
+	"keep_hp_rank_1": Vector2(0, 100000),
+	"keep_hp_rank_2": Vector2(0, 100000),
+	"keep_hold_seconds": Vector2(1, 600),
+	"keep_radius": Vector2(10, 400),
 	"assault_seconds": Vector2(10, 600),
 	"night_seconds": Vector2(1, 60),
 	"repair": Vector2(1, 1000),
@@ -43,6 +48,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"troop_engine_damage": Vector2(1, 3),
 	## Damage multiplier of melee blows and riders' shots on siege engines (0.6 = -40%).
 	"melee_engine_damage": Vector2(0.1, 1),
+	"wall_strike_damage": Vector2(0, 1),
 	## Ladder crews (LadderCrew): flat armor and extra health share while carrying.
 	"bearer_armor": Vector2(0, 20),
 	"bearer_health_percent": Vector2(0, 200),

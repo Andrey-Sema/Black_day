@@ -43,7 +43,8 @@ func test_the_formation_answers_the_defence() -> void:
 func test_waves_enter_at_the_far_edge_in_formation_with_extra_gold() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(21, 1, 0))
 	var director := world.commander
-	assert_eq(director.budget, db.rules.director.budget[1] + 500, "+500 gold for the assault")
+	var bonus := db.rules.director.assault_bonus_gold + db.rules.director.enemy_bonus_gold
+	assert_eq(director.budget, db.rules.director.budget[1] + bonus, "+500 and +1200 gold")
 	var guard := 0
 	while director.waves == 0 and guard < SimWorld.TICK_RATE * 10:
 		world.step()

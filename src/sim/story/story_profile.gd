@@ -185,8 +185,6 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	# keep's market and guild would yield nothing in the story: they yield here instead.
 	if state.buildings.has("market"):
 		state.earn("income", economy.market_income)
-	if state.buildings.has("guild"):
-		state.mana = mini(state.mana_cap(), state.mana + economy.guild_mana_daily)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():

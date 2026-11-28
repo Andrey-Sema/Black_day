@@ -14,6 +14,11 @@ const RATING_COLORS: Array[Color] = [Color("d8dde2"), Color("9fd36b"), Color("f0
 ## The army page's own "class": the roster with dismiss, gear and hero paths.
 const SQUADS: StringName = &"squads"
 const CLASS_SIZE := Vector2(100, 38)
+## The keep page's fixed tiles (_fixed_tiles), in order.
+const FIX_POWDER: int = 0
+const FIX_REPAIR: int = 1
+const FIX_TOWERS: int = 2
+const FIX_FORTIFY: int = 3
 const KEEP_GROUPS: Dictionary[StringName, String] = {
 	&"buildings": "Building in the keep",
 	&"supplies": "Supplies",
@@ -174,8 +179,6 @@ func _build_keep() -> void:
 	split.add_child(_building_row)
 	var powder := _tile(_building_row, "Buy powder", &"supplies", "stock", null, "powder")
 	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
-	var mana := _tile(_building_row, "Buy mana", &"supplies", "stock", null, "mana")
-	mana.tooltip_text = "Mana for battle mages."
 	var repair := _tile(_building_row, "Repair walls", &"repair", "repair_all")
 	repair.tooltip_text = "Repair every damaged wall section and tower, as gold allows."
 	var towers := UiTiles.tile("Towers", "on the wall", &"build")
@@ -184,11 +187,10 @@ func _build_keep() -> void:
 	_building_row.add_child(towers)
 	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
 	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
-	_manage_buttons.append_array([powder, mana, repair, fortify])
-	_fixed_tiles = [powder, mana, repair, towers, fortify]
+	_manage_buttons.append_array([powder, repair, fortify])
+	_fixed_tiles = [powder, repair, towers, fortify]
 	var pictures: Array[Texture2D] = [
 		UiIcons.building("powder"),
-		UiIcons.building("mana"),
 		UiIcons.section(&"wall_piece"),
 		UiIcons.section(&"towers"),
 		UiIcons.section(&"towers"),
@@ -297,13 +299,11 @@ func _bind_buildings(state: CampaignState) -> void:
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
 		_building_tiles.append(build)
-	for index in 2:
-		var resource := "powder" if index == 0 else "mana"
-		var title := "Buy powder" if index == 0 else "Buy mana"
-		_fixed_tiles[index].text = tr(title) + "\n" + tr("%d g") % state.stock_price(resource)
-		_fixed_tiles[index].set_meta("price", state.stock_price(resource))
-	_fixed_tiles[2].text = tr("Repair walls") + "\n" + tr("all sections")
-	_fixed_tiles[4].text = tr("Fortify as before") + "\n" + tr("last battle")
+	var powder_price := state.stock_price("powder")
+	_fixed_tiles[FIX_POWDER].text = tr("Buy powder") + "\n" + tr("%d g") % powder_price
+	_fixed_tiles[FIX_POWDER].set_meta("price", powder_price)
+	_fixed_tiles[FIX_REPAIR].text = tr("Repair walls") + "\n" + tr("all sections")
+	_fixed_tiles[FIX_FORTIFY].text = tr("Fortify as before") + "\n" + tr("last battle")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():
@@ -326,19 +326,15 @@ func _describe_tile(tile: Button) -> void:
 		if building == "tenement":
 			rows.append([tr("Per enemy killed"), tr("%d g") % _state.economy.tenement_kill_gold])
 			rows.append([tr("Per morning"), tr("%d g") % _state.economy.tenement_daily])
-	if _state != null and fixed in [0, 1]:
+	if _state != null and fixed == FIX_POWDER:
 		kind = &"supplies"
-		var resource := "powder" if fixed == 0 else "mana"
-		var powder := fixed == 0
-		price = _state.stock_price(resource)
-		var shipment := _state.economy.powder_shipment if powder else _state.economy.mana_shipment
-		var stored := _state.powder if powder else _state.mana
-		var cap := _state.powder_cap() if powder else _state.mana_cap()
-		rows = [[tr("Shipment"), str(shipment)], [tr("In store"), "%d/%d" % [stored, cap]]]
-	elif _state != null and fixed == 2:
+		price = _state.stock_price("powder")
+		var stored := "%d/%d" % [_state.powder, _state.powder_cap()]
+		rows = [[tr("Shipment"), str(_state.economy.powder_shipment)], [tr("In store"), stored]]
+	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
-	elif fixed in [3, 4]:
+	elif fixed in [FIX_TOWERS, FIX_FORTIFY]:
 		kind = &"build"
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")
@@ -355,10 +351,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
-	var mana := world.supplies.mana if fighting else state.mana
 	_stocks.text = (
-		tr("%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads")
-		% [state.gold, powder, mana, state.roster.size(), state.squad_cap()]
+		tr("%d gold  ·  %d powder  ·  %d/%d squads")
+		% [state.gold, powder, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
