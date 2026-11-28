@@ -14,6 +14,11 @@ func before_each() -> void:
 func test_standard_assault_deploys_ladders_climbs_batters_and_digs() -> void:
 	var world := _sandbox()
 	var siege := world.siege
+	# The garrison's own answer to engines (GarrisonWatch) is held back: this test follows the
+	# engines through their whole work, which pushing and countermining would cut short.
+	for squad in world.squads:
+		if squad.team == 0:
+			squad.engine_ready = 1 << 30
 	var climbing := false
 	var climbed := false
 	var mining := false

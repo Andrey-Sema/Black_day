@@ -204,6 +204,7 @@ func step() -> void:
 		unit.prev_pos = unit.pos
 	for squad in squads:
 		Arcana.heal(self, squad)
+		FieldMedic.treat(self, squad)
 		SquadAI.update(self, squad)
 	for squad in squads:
 		var marching := (
@@ -256,7 +257,12 @@ func checksum() -> int:
 					squad.hero_mastery,
 					squad.veteran_grade,
 					squad.ability_ready,
-					squad.enraged
+					squad.enraged,
+					squad.rally_calm,
+					squad.rallies,
+					squad.post_section,
+					squad.post_point,
+					squad.engine_ready
 				]
 			)
 		)

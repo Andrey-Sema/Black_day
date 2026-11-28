@@ -52,9 +52,26 @@
     "drum_support": 10,
     "flank_range": 125.0,
     "flank_pressure": 15,
-    "fear_pressure": 24,
-    "medic_range": 100.0,
-    "medic_heal": 7
+    "fear_pressure": 24
+  },
+  "troops": {
+    "_comment": "Routed squads rally after rally_seconds out of danger (no unbroken enemy within rally_distance; faster near a hero, banner or drum). Medics tend the most wounded soldier in reach. Garrison response: squads that are not aggressive push off landed ladders and towers and set wooden engines at work alight; sappers countermine.",
+    "rally_seconds": 4.0,
+    "rally_distance": 300.0,
+    "rally_support_pace": 2,
+    "rally_grace_seconds": 6.0,
+    "rally_limit": 2,
+    "rally_attackers": 0,
+    "loose_resolve_penalty": 8,
+    "medic_interval_seconds": 1.0,
+    "medic_range": 110.0,
+    "medic_heal": 10,
+    "response_seconds": 1.0,
+    "push_delay_seconds": 3.0,
+    "push_cooldown_seconds": 8.0,
+    "ignite_cooldown_seconds": 20.0,
+    "auto_ignite": 0,
+    "countermine_range": 400.0
   },
   "magic": {
     "ward_range": 132.0,

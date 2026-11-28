@@ -72,8 +72,6 @@ class Morale:
 	var flank_range: float
 	var flank_pressure: int
 	var fear_pressure: int
-	var medic_range: float
-	var medic_heal: int
 
 
 ## Spells, wards and grenades.
@@ -264,6 +262,7 @@ class Economy:
 var combat: Skirmish = Skirmish.new()
 var weather: Weather = Weather.new()
 var morale: Morale = Morale.new()
+var troops: TroopRules = TroopRules.new()
 var magic: Magic = Magic.new()
 var heroes: Heroes = Heroes.new()
 var front: FrontRules = FrontRules.new()
