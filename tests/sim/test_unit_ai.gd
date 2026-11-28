@@ -1,0 +1,119 @@
+extends TestCase
+## Squad and soldier behaviour that keeps the army responsive: no squad stuck at a shut gate,
+## no soldier walking on while he is cut down, wall shooters busy against engines.
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func _siege_world() -> SimWorld:
+	var world := SimWorld.new(db, 31, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	return world
+
+
+func test_a_squad_ordered_through_a_shut_wall_gives_up_and_says_why() -> void:
+	var world := _siege_world()
+	var wall := world.siege.fortress
+	var section := wall.segments[1]
+	world.spawn_squad(&"militia", 1, Vector2(2800, 600), Vector2.LEFT)
+	var squad := world.spawn_squad(&"swordsman", 0, wall.face(section, 0, 100), Vector2.RIGHT)
+	var outside := wall.face(section, 1, 300)
+	assert_true(world.queue_command(MoveCommand.create(1, PackedInt32Array([squad.id]), outside)))
+	for i in SimWorld.TICK_RATE * 8:
+		world.step()
+	assert_eq(squad.order, SimSquad.Order.NONE, "the squad no longer marches into the wall")
+	assert_eq(squad.mode, SimSquad.Mode.HOLD)
+	assert_true("open the gate" in " ".join(world.siege.warning_log), "the player is told why")
+
+
+func test_soldiers_on_the_march_strike_back_when_attacked() -> void:
+	var world := BattleSetup.open_field(db, 5, {}, {})
+	var marching := world.spawn_squad(&"swordsman", 0, Vector2(900, 320), Vector2.RIGHT)
+	var raiders := world.spawn_squad(&"militia", 1, Vector2(940, 320), Vector2.LEFT)
+	raiders.stance = SimSquad.Stance.AGGRESSIVE
+	var far := Vector2(200, 320)
+	assert_true(world.queue_command(MoveCommand.create(1, PackedInt32Array([marching.id]), far)))
+	var blows := 0
+	for i in SimWorld.TICK_RATE * 6:
+		world.step()
+		for event in world.events:
+			if event.type == SimEvent.Type.HIT and event.source_team == 0:
+				blows += 1
+	assert_true(blows > 0, "attacked marchers hit back")
+
+
+func test_wall_shooters_fire_on_engines_when_no_soldier_is_in_reach() -> void:
+	var world := _siege_world()
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	world.spawn_squad(&"militia", 1, Vector2(3000, 40), Vector2.LEFT)
+	var archers := world.spawn_squad(&"crossbowman", 0, wall.face(gate, 0, 60), Vector2.RIGHT)
+	archers.stance = SimSquad.Stance.HOLD_GROUND
+	world.siege.mount(world, archers, gate)
+	var ram := world.siege.add_machine(&"ram", gate.index, wall.face(gate, 1, 220))
+	for i in SimWorld.TICK_RATE * 8:
+		world.step()
+	assert_true(ram.hp < ram.profile.hp or not ram.active(), "the idle shooters hit the ram")
+	assert_empty(world.validate())
+
+
+func _route(world: SimWorld, squad: SimSquad, resolve: int) -> void:
+	squad.resolve = resolve
+	BattleMorale._route(world, squad)
+
+
+func test_fugitives_turn_their_backs_on_the_enemy() -> void:
+	var world := BattleSetup.open_field(db, 6, {}, {})
+	world.morale = BattleMorale.new()
+	var squad := world.spawn_squad(&"spearman", 1, Vector2(1400, 320), Vector2.LEFT)
+	world.spawn_squad(&"swordsman", 0, Vector2(300, 320), Vector2.RIGHT)
+	_route(world, squad, 20)
+	assert_true(squad.routed)
+	assert_eq(squad.facing, Vector2.RIGHT, "an attacker flees facing away from the defenders")
+	world.step()
+	assert_true(squad.members[0].pos.x > 1400.0 - 1.0, "and runs away")
+	assert_empty(world.validate())
+
+
+func test_a_routed_squad_rallies_unless_it_broke_for_good() -> void:
+	var world := BattleSetup.open_field(db, 7, {}, {})
+	world.morale = BattleMorale.new()
+	world.spawn_squad(&"swordsman", 0, Vector2(200, 320), Vector2.RIGHT)
+	var wavering := world.spawn_squad(&"spearman", 1, Vector2(1200, 200), Vector2.LEFT)
+	var broken := world.spawn_squad(&"spearman", 1, Vector2(1200, 450), Vector2.LEFT)
+	_route(world, wavering, 20)
+	_route(world, broken, db.rules.morale.broken_resolve)
+	assert_false(wavering.broken)
+	assert_true(broken.broken, "a squad that broke below the threshold is gone for good")
+	for i in db.rules.morale.rally_ticks + SimWorld.TICK_RATE * 2:
+		world.step()
+	assert_false(wavering.routed, "the wavering squad rallied")
+	assert_eq(wavering.rallies, 1)
+	assert_true(broken.routed, "the broken squad keeps running")
+	_route(world, wavering, 20)
+	assert_true(wavering.broken, "a second rout is the last")
+
+
+func test_the_defenders_win_five_seconds_after_every_attacker_flees() -> void:
+	var world := _siege_world()
+	world.morale = BattleMorale.new()
+	var wall := world.siege.fortress
+	world.spawn_squad(&"swordsman", 0, wall.face(wall.segments[1], 0, 100), Vector2.RIGHT)
+	var attackers: Array[SimSquad] = []
+	for y: float in [200.0, 400.0]:
+		attackers.append(world.spawn_squad(&"militia", 1, Vector2(1500, y), Vector2.LEFT))
+	for squad in attackers:
+		_route(world, squad, db.rules.morale.broken_resolve)
+	var ended := -1
+	for i in SimWorld.TICK_RATE * 8:
+		world.step()
+		if world.get_winner() != SimWorld.NO_WINNER:
+			ended = world.tick
+			break
+	assert_eq(world.get_winner(), 0, "the fleeing attackers lost")
+	assert_true(ended >= SimWorld.ROUT_VICTORY_TICKS, "after five seconds of flight")
+	assert_true(world.alive_count(1) > 0, "not after the last fugitive left the field")

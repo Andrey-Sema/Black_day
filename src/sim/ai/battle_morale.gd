@@ -13,15 +13,28 @@ var escaped: Dictionary[int, int] = {}
 func update(world: SimWorld) -> void:
 	var period := world.db.rules.morale.check_ticks
 	for squad in world.squads:
-		if squad.routed or squad.def.has_tag(&"undead"):
+		if squad.def.has_tag(&"undead") or (world.tick + squad.id) % period != 0:
 			continue
-		if (world.tick + squad.id) % period == 0:
+		if squad.routed:
+			_try_rally(world, squad)
+		else:
 			assess(world, squad)
 
 
 func assess(world: SimWorld, squad: SimSquad) -> void:
 	if squad.routed or squad.def.has_tag(&"undead"):
 		return
+	var rules := world.db.rules.morale
+	squad.resolve = _resolve(world, squad)
+	squad.shock = maxi(0, squad.shock - rules.shock_decay)
+	if squad.resolve <= rules.rout_resolve:
+		_route(world, squad)
+	elif squad.def.has_tag(&"healer"):
+		_heal(world, squad)
+
+
+## Resolve of [param squad] where it stands now; marks badly wounded soldiers as withdrawing.
+static func _resolve(world: SimWorld, squad: SimSquad) -> int:
 	var rules := world.db.rules.morale
 	var losses := (
 		(squad.initial_members - squad.members.size()) * rules.loss_weight / squad.initial_members
@@ -45,7 +58,7 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
-	squad.resolve = (
+	return (
 		rules.base
 		+ squad.def.morale
 		- losses
@@ -55,11 +68,42 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		+ mini(rules.support_cap, support)
 		+ bonus
 	)
+
+
+## A fleeing squad that did not break for good gathers again once it has run for a while and
+## its resolve, where it now stands, is back at rally_resolve; it then turns and fights.
+static func _try_rally(world: SimWorld, squad: SimSquad) -> void:
+	var rules := world.db.rules.morale
+	if squad.broken or squad.members.is_empty():
+		return
+	squad.anchor = _centre(squad)
+	squad.prev_anchor = squad.anchor
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
-	if squad.resolve <= rules.rout_resolve:
-		_route(world, squad)
-	elif squad.def.has_tag(&"healer"):
-		_heal(world, squad)
+	if world.tick - squad.routed_at < rules.rally_ticks:
+		return
+	squad.resolve = _resolve(world, squad)
+	if squad.resolve < rules.rally_resolve:
+		return
+	squad.routed = false
+	squad.rallies += 1
+	squad.facing = Vector2.LEFT if squad.team == 1 else Vector2.RIGHT
+	squad.turn_to = Vector2.ZERO
+	squad.has_hold_point = squad.team == 0
+	squad.mode = SimSquad.Mode.HOLD if squad.team == 0 else SimSquad.Mode.ADVANCE
+	for unit in squad.members:
+		if unit.state == SimUnit.State.ROUTING:
+			unit.state = SimUnit.State.IDLE
+	squad.refresh_formation()
+	world.report("Morale: team %d %s rallies" % [squad.team, squad.def.id])
+	if world.siege != null and squad.team == 1:
+		world.siege.message("Enemy troops rally and turn back")
+
+
+static func _centre(squad: SimSquad) -> Vector2:
+	var total := Vector2.ZERO
+	for unit in squad.members:
+		total += unit.pos
+	return total / float(squad.members.size())
 
 
 static func _support(rules: RulesCatalog.Morale, def: UnitDef) -> int:
@@ -96,7 +140,14 @@ static func _heal(world: SimWorld, healer: SimSquad) -> void:
 
 
 static func _route(world: SimWorld, squad: SimSquad) -> void:
+	var rules := world.db.rules.morale
 	squad.routed = true
+	squad.routed_at = world.tick
+	squad.broken = squad.resolve <= rules.broken_resolve or squad.rallies >= rules.max_rallies
+	# Fugitives turn their backs on the enemy and run, instead of backing away facing it.
+	squad.facing = Vector2.RIGHT if squad.team == 1 else Vector2.LEFT
+	squad.turn_to = Vector2.ZERO
+	squad.refresh_formation()
 	squad.finish_order()
 	squad.order_queue.clear()
 	if world.siege != null:

@@ -254,9 +254,36 @@ func test_ladder_crew_sets_the_ladder_down_and_climbs_first() -> void:
 	assert_true(climbed, "the crew climbs its own ladder")
 
 
+## Regression: squads inside the keep ordered against a ram at the closed gate walked to the
+## wall and stood there for good (and a squad with a siege task never fought back). Foot
+## shooters now climb the wall, swordsmen strike from the wall walk, riders are told to open
+## the gate and freed.
+func test_every_foot_squad_inside_the_keep_can_hit_a_ram_at_the_gate() -> void:
+	for kind: StringName in [&"musketeer", &"archer", &"swordsman", &"gendarme"]:
+		_reset()
+		_spawn(&"militia", Vector2(2800, 600), 1)
+		var gate := _wall.segments[_wall.gate_index]
+		var squad := _spawn(kind, _wall.face(gate, 0, 120))
+		var ram := _engine(&"ram", gate.index)
+		ram.state = SiegeMachine.State.WORK
+		ram.ready_at = 100000
+		_apply(ACTION.ATTACK_ENGINE, ram.id, [squad.id])
+		_run(SimWorld.TICK_RATE * 20)
+		if kind == &"gendarme":
+			assert_false(_siege.tasks.has(squad.id), "riders behind a shut gate are freed")
+			assert_true("No way out" in " ".join(_siege.warning_log), "and told why")
+		else:
+			assert_true(ram.hp < ram.profile.hp, "%s damaged the ram" % kind)
+
+
 func test_soldiers_hit_siege_engines_ten_percent_harder() -> void:
 	assert_near(_db.siege.number("troop_engine_damage"), 1.1)
-	assert_eq(SiegeOrders.troop_damage(_siege, 20), 22)
+	var musket := _db.get_unit(&"musketeer")
+	assert_eq(SiegeOrders.troop_damage(_siege, musket, 20, true), 22, "foot shots +10%")
+	var sword := _db.get_unit(&"swordsman")
+	assert_eq(SiegeOrders.troop_damage(_siege, sword, 20, false), 12, "blows -40%")
+	var dragoon := _db.get_unit(&"dragoon")
+	assert_eq(SiegeOrders.troop_damage(_siege, dragoon, 20, true), 12, "riders -40%")
 	var ram := _db.siege.machines[&"ram"]
 	assert_eq(ram.hp, 324, "ram health -10%")
 	assert_eq(ram.damage, 108, "ram damage -10%")

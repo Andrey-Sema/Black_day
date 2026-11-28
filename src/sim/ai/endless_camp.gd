@@ -55,7 +55,12 @@ func wave_sent(tick: int, waves: int) -> void:
 func update(world: SimWorld) -> bool:
 	match stage:
 		Stage.CLEARING:
-			var clear := world.alive_count(1) == 0 and world.siege.active_engine_count() == 0
+			var gone := world.alive_count(1) == 0
+			gone = gone or world.routed_for(1, SimWorld.ROUT_VICTORY_TICKS)
+			var clear := gone and world.siege.active_engine_count() == 0
+			if gone and not clear:
+				_abandon_engines(world)  # no one left to work them
+				clear = true
 			if clear or world.tick >= stage_end:
 				_open_truce(world)
 			return false
@@ -73,7 +78,14 @@ func end_truce(tick: int) -> void:
 		stage_end = tick
 
 
+static func _abandon_engines(world: SimWorld) -> void:
+	for machine in world.siege.machines:
+		if machine.active() and machine.profile.mode != &"camp":
+			machine.state = SiegeMachine.State.SPENT
+
+
 func _open_truce(world: SimWorld) -> void:
+	_abandon_engines(world)  # the truce holds: nothing keeps battering the walls
 	stage = Stage.TRUCE
 	stage_end = world.tick + rules.endless_truce_ticks
 	rounds += 1

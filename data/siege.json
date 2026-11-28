@@ -26,6 +26,7 @@
     "climb_seconds": 1.5,
     "access_spacing": 80,
     "troop_engine_damage": 1.1,
+    "melee_engine_damage": 0.6,
     "bearer_armor": 3,
     "bearer_health_percent": 20
   },

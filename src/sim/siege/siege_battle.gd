@@ -425,8 +425,12 @@ func _check_outcome(world: SimWorld) -> void:
 			if unit.z == 0.0 and unit.pos.x <= objective_x and not squad.routed:
 				_finish(world, 1)
 				return
+	var waves_left := world.commander != null and world.commander.has_pending()
 	if defenders == 0:
 		_finish(world, 1)
+	elif attackers > 0 and not waves_left and world.routed_for(1, SimWorld.ROUT_VICTORY_TICKS):
+		message("The enemy flees the field")
+		_finish(world, 0 if world.front == null or world.front.objective_met(world) else 1)
 	elif (
 		(world.tick >= assault_end and (world.commander == null or not world.commander.endless))
 		or (

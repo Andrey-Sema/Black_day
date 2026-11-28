@@ -79,6 +79,13 @@ class Morale:
 	var fear_pressure: int
 	var medic_range: float
 	var medic_heal: int
+	## A routed squad may rally after rally_ticks of flight once its resolve is back at
+	## rally_resolve, at most max_rallies times; one that broke at broken_resolve or below
+	## never comes back.
+	var rally_ticks: int
+	var rally_resolve: int
+	var broken_resolve: int
+	var max_rallies: int
 
 
 ## Spells, wards and grenades.
@@ -198,6 +205,8 @@ class Director:
 	var approach_ticks: int
 	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
+	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
+	var assault_bonus_gold: int
 	## Endless siege rounds: endless_round_waves waves in a row, then (once the field is clear,
 	## or after endless_clear_ticks at most) a truce of endless_truce_ticks to repair and hire.
 	var endless_round_waves: int

@@ -128,10 +128,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	if not world.commander.raid:
 		if configuration.has("pressure"):
-			world.commander.budget = clampi(
-				DataConvert.to_int(configuration["pressure"]),
-				MIN_PRESSURE,
-				world.db.rules.director.max_pressure
+			world.commander.budget = (
+				clampi(
+					DataConvert.to_int(configuration["pressure"]),
+					MIN_PRESSURE,
+					world.db.rules.director.max_pressure
+				)
+				+ world.db.rules.director.assault_bonus_gold
 			)
 			world.commander.wave_count = clampi(
 				DataConvert.to_int(configuration.get("waves"), STORY_WAVES), 1, MAX_WAVES

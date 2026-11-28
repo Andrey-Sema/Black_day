@@ -58,7 +58,12 @@
     "flank_pressure": 15,
     "fear_pressure": 24,
     "medic_range": 100.0,
-    "medic_heal": 7
+    "medic_heal": 7,
+    "_rally": "A routed squad that broke above broken_resolve may rally after rally_seconds of flight, once its resolve (computed where it now stands) is back at rally_resolve, at most max_rallies times. At or below broken_resolve it flees for good.",
+    "rally_seconds": 6.0,
+    "rally_resolve": 45,
+    "broken_resolve": 5,
+    "max_rallies": 1
   },
   "magic": {
     "ward_range": 132.0,
@@ -162,8 +167,9 @@
     "challenge_extra_ladders": [0, 3, 3],
     "approach_distance": 1350.0,
     "march_speed": 2.4,
-    "approach_seconds": 14.0,
+    "approach_seconds": 30.0,
     "wait_distance": 470.0,
+    "assault_bonus_gold": 500,
     "_endless": "Endless siege: endless_round_waves waves in a row, then a truce (after the field is clear, at most endless_clear_seconds later) of endless_truce_seconds to repair, hire and dismiss with the war chest. Attackers get endless_bonus_gold[i] more gold for waves up to endless_bonus_waves[i] (the last value beyond).",
     "endless_round_waves": 3,
     "endless_truce_seconds": 45.0,

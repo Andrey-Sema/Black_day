@@ -2948,3 +2948,36 @@ msgstr "Перемирие: %d с, чтобы починить стены и н�
 
 msgid "The truce is over: the next round begins"
 msgstr "Перемирие окончено: начинается следующий раунд"
+
+msgid "No way out to the %s: open the gate"
+msgstr "Нет выхода к цели «%s»: откройте ворота"
+
+msgid "A squad cannot get through the wall: open the gate"
+msgstr "Отряд не может пройти сквозь стену: откройте ворота"
+
+msgid "Enemy troops rally and turn back"
+msgstr "Враг собрался с духом и возвращается в бой"
+
+msgid "The enemy flees the field"
+msgstr "Враг бежит с поля боя"
+
+msgid "The enemy attacks in %s formation"
+msgstr "Враг атакует построением: %s"
+
+msgid "column"
+msgstr "колонна"
+
+msgid "wedge"
+msgstr "клин"
+
+msgid "echelon"
+msgstr "уступ"
+
+msgid "crescent"
+msgstr "полумесяц"
+
+msgid "pincer"
+msgstr "клещи"
+
+msgid "shield screen"
+msgstr "щитовой заслон"
