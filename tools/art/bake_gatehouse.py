@@ -348,8 +348,6 @@ DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
 TIMBERS = [(color, "wood") for color in ("9e6a3f", "8a5634", "805438", "a47648", "886440")]
 PLANKS = [(color, "oak") for color in ("805437", "885b3c", "94613d", "745137", "9c6c45")]
 BAND, EDGE = ("3f4645", "iron"), ("88928b", "iron")
-BRASS = ("b19761", "iron")
-SOOT = ("40372f", "stone")
 
 
 def stone_course(c, left, right, y, z, depth, height, phase):
@@ -363,104 +361,77 @@ def stone_course(c, left, right, y, z, depth, height, phase):
                  height + c.random.uniform(-.2, .2), shade, .55)
 
 
-def gate_jamb(c, x, y, width, depth, height):
-    c.box(x, y, .2, width - 1.4, depth - .8, height - .7, MORTAR)
-    for z in range(0, height, 6):
-        stone_course(c, x - width / 2, x + width / 2, y, z, depth,
-                     min(5.95, height - z), 11 if (z // 6) % 2 else 5)
-    for z in (1, 5, 14):
-        for end in (x - width / 2, x + width / 2):
-            c.ashlar(end, y, z, 5.8, depth + 1.2, 4.0,
-                     QUOINS[z % 3] if z > 1 else DIRT[1], .6)
+# These dimensions are local to the gate atlas. The surrounding curtain uses the same pivot.
+ROAD_HALF_WIDTH = 25.0
+WELL_LEFT, WELL_RIGHT = -3.0, 11.0
+GRILLE_LEFT, GRILLE_RIGHT = 16.8, 23.5
+
+
+def gate_jamb(c, side, height):
+    length = WALL_DEPTH / 2 - ROAD_HALF_WIDTH
+    y = side * (ROAD_HALF_WIDTH + length / 2)
+    c.ashlar(0, y, .05, 63.0, length - .12, min(3.8, height), DIRT[0], .72)
+    c.box(0, y, 2.5, 54.0, length - .2, height - 2.5, MORTAR)
+    for level in range(3, height, 6):
+        for row in range(4):
+            center = y + (row - 1.5) * length / 4
+            color = c.random.choice(LIMESTONE if level > 5 else LIMESTONE + DIRT)
+            c.ashlar(0, center, level, 56.7, length / 4 - .16, min(5.9, height - level),
+                     color, .49)
+        face = side * (WALL_DEPTH / 2 - 1.2)
+        stone_course(c, -27.0, 27.0, face, level, 1.25, min(5.8, height - level),
+                     11 if level % 12 > 3 else 5)
+
+
+def gate_paving(c, left, right, z):
+    # Keep the tiles inside both the road band and their X bounds.
+    c.ashlar((left + right) / 2, 0, z - .8, right - left, 50, .8, MORTAR, .22)
+    for row in range(7):
+        depth = 50.0 / 7
+        y = -25 + (row + .5) * depth
+        cuts = [left]
+        cuts.extend(left + phase for phase in range(4 if row % 2 else 8, 64, 9)
+                    if phase < right - left - 2)
+        cuts.append(right)
+        for a, b in zip(cuts, cuts[1:]):
+            color = c.random.choice(LIMESTONE[1:4])
+            c.ashlar((a + b) / 2, y, z, b - a - .24, depth - .23, .69, color, .34)
 
 
 def detailed_threshold(c, damage):
-    if damage < 3:
-        # The masonry floor fills the arcade's visible recess. The rampart
-        # behind the opening would otherwise show through the sprite.
-        c.ashlar(0, -4.7, -1.9, 68, 82, 1.7, ("877c64", "stone"), .79)
-    # Width matches the paved approach at the wall. The tread runs east-west under the vault.
-    for row in range(6):
-        y = (row - 2.5) * 9.8
-        for i in range(8):
-            x = -54.5 + i * 14.9 + (row % 2) * 4.8
-            edge = row in (0, 5) or i in (0, 7)
-            if row in (0, 5) and i in (0, 7):
-                continue
-            shade = c.random.choice(LIMESTONE[:3] if not edge else LIMESTONE + DIRT[:1])
-            width = c.random.uniform(12.9, 14.5) if not edge else c.random.uniform(10.2, 13.9)
-            c.ashlar(x + c.random.uniform(-.45, .45), y + c.random.uniform(-.55, .55), -.82,
-                     width, c.random.uniform(8.7, 9.75), c.random.uniform(1.5, 2.2), shade, 1.0)
-    for sign in (-1, 1):
-        for x in range(-44, 54, 13):
-            if damage >= 2 and x in (8, 21):
-                continue
-            c.ashlar(x, sign * 25.6, -.55, 12.75, 3.7, 1.95, QUOINS[1], .55)
-    for sign in (-1, 1):
-        for _ in range(10 + 6 * damage):
-            x, y = c.random.uniform(-45, 51), sign * c.random.uniform(25.8, 59)
-            radius = c.random.uniform(.7, 4.4 if damage else 2.6)
-            c.cone(x, y, 0, radius, radius * .47, radius * .74, 5,
-                   c.random.choice(DIRT + LIMESTONE), c.random.random() * math.tau)
+    gate_paving(c, -31.5, 31.5, -.57)
+    if damage < 2:
+        return
+    for _ in range(8 if damage == 2 else 24):
+        x = c.random.uniform(-28, 28)
+        y = c.random.choice((-1, 1)) * c.random.uniform(27, 58)
+        size = c.random.uniform(1.2, 3.35)
+        c.cone(x, y, 0, size, size * .46, size * .71, 6,
+               c.random.choice(LIMESTONE + DIRT), c.random.random() * math.tau)
 
 
-def gate_arch(c, damage):
-    # The barrel and its free-facing ring share the same opening; the arch is centred on the road.
-    for i in range(15):
-        a, b = math.pi * i / 15 + .010, math.pi * (i + 1) / 15 - .010
-        rim = 43.5 + (2 if i == 7 else 0)
-        section = [(math.cos(t) * r, 35.0 + math.sin(t) * (r - 2))
-                   for r, t in [(32, a), (32, b), (rim, b), (rim, a)]]
-        if damage == 2 and i in (1, 2, 3):
-            east = 22 + i
-        else:
-            east = 31 + (2.2 if i == 7 else 0)
-        # Cut the outer half of the springing away at the arcade. The shoulder
-        # beams remain continuous where the barrel can be seen up to the roof.
-        inset = 10 if i > 8 else 0
-        section = [(y + inset, z) for y, z in section]
-        c.solid([(x, y, z) for x in (-32, east) for y, z in section],
-                CUBE_FACES, LIMESTONE[i % len(LIMESTONE)])
-        for x in (-34, east):
-            c.solid([(x + dx, y, z) for dx in (-1.2, 2.4) for y, z in section],
-                    CUBE_FACES, QUOINS[i % 3])
-    for y in (-44, 44):
-        c.ashlar(0, y, 33, 69, 8.5, 4.4, QUOINS[0])
-
-
-def gate_gallery_face(c, damage):
-    # A shallow side arcade makes the near wall's shadow line and the crossing legible.
-    for z in range(40, 75, 6):
-        rim = math.sqrt(max(0, 28.5**2 - max(0, z - 41)**2))
-        width = max(0, rim - 1.8)
-        for left, right in [(-32.1, -width), (width + .28, 32.1)]:
-            if z >= 70:
-                left, right = (-32.1, 32.1) if left < 0 else (0, 0)
-            if right - left > 1:
-                stone_course(c, left, right, -49.2, z, 6.5, 5.85,
-                             7 if (z // 6) % 2 else 12)
-    for i in range(11):
-        a, b = math.pi * i / 11 + .014, math.pi * (i + 1) / 11 - .014
-        if damage == 2 and i in (1, 2):
-            continue
-        outer = 29.6 + (2 if i == 5 else 0)
-        section = [(math.cos(t) * r, 41 + math.sin(t) * r)
-                   for r, t in [(21, a), (21, b), (outer, b), (outer, a)]]
-        c.solid([(x, y, z) for y in (-47.7, -54.4) for x, z in section],
-                CUBE_FACES, QUOINS[i % 3] if i != 5 else QUOINS[0])
-    for x in (-26.5, 26.5):
-        height = 43
-        c.box(x, -50.5, 0, 11, 8, height, MORTAR)
-        for z in range(0, height, 6):
-            c.ashlar(x, -50.6, z, 11.8, 10.7, min(5.8, height - z),
-                     QUOINS[(z // 6) % 3] if z >= 6 else DIRT[1])
-        c.ashlar(x, -51.25, height - 4, 15.1, 11.8, 4.0, QUOINS[1])
+def gate_arch(c):
+    # The barrel vault runs along X. Its two faces are edge-on to the battle camera.
+    radius, rise, spring = 25.0, 21.0, 44.0
+    for i in range(12):
+        a, b = math.pi * i / 12 + .006, math.pi * (i + 1) / 12 - .006
+        section = [
+            (math.cos(angle) * (radius + rim), spring + math.sin(angle) * (rise + rim))
+            for angle, rim in ((a, 0), (a, 6), (b, 6), (b, 0))
+        ]
+        # Leave both the shaft and the outer slot uninterrupted.
+        for x0, x1 in ((-31.5, WELL_LEFT), (WELL_RIGHT, GRILLE_LEFT),
+                       (GRILLE_RIGHT, 31.5)):
+            c.solid([(x, y, z) for x in (x0, x1) for y, z in section],
+                    CUBE_FACES, LIMESTONE[i % len(LIMESTONE)])
 
 
 def rampart_walk(c, damage, gate=False):
     # The same footprint, side rails and deck cap connect both modules without an overlay.
     step = 8
     for y in range(-WALL_DEPTH // 2 + step // 2, WALL_DEPTH // 2, step):
+        if gate and abs(y) < 28:
+            continue
         fallen = not gate and damage == 2 and -13 < y < 26
         if fallen:
             continue
@@ -475,29 +446,34 @@ def rampart_walk(c, damage, gate=False):
         for x in (-28.9, 28.9):
             c.ashlar(x, y, WALK_HEIGHT - 1.8, 6.2, step, 4.4, LIMESTONE[0], .46)
             opening = damage and x > 0 and -3 < y <= 14 + 8 * (damage - 1)
+            if gate and x > 0:
+                opening = opening or (damage > 0 and y == 36) or (damage == 2 and y == -28)
             if y % 16 == 4 and not opening:
-                height = 5.15 if gate and x > 0 and y < -29 else 8.0
+                height = 8.0
                 c.ashlar(x, y, WALK_HEIGHT + 2.3, 7.4, 9.9, height,
                          c.random.choice(LIMESTONE), .60)
                 c.ashlar(x, y, WALK_HEIGHT + 2.1 + height, 8.03, 10.6, 1.7, QUOINS[1], .52)
 
 
 def gate_roof(c, damage):
-    # Keep the backing high on the arcade side so the lower aperture remains visible.
-    for y in range(-56, 57, 16):
-        arch_height = 35 + math.sqrt(max(0.0, 44**2 - (abs(y) - 8)**2))
-        z = min(73.6, max(69.0, arch_height) if y < -26 else arch_height)
-        c.box(0, y, z, 58, 16.08, WALK_HEIGHT - 2.2 - z, MORTAR)
-    for x in (-29.0, 29.0):
-        for y in range(-50, 54, 10):
-            if damage == 2 and x > 0 and -13 < y < 20:
-                continue
-            c.ashlar(x, y, 71.1, 5.7, 3.7, 4.2, LIMESTONE[0], .45)
-            c.ashlar(x, y, 74.0, 7.0, 5.1, 2.65, QUOINS[2], .47)
     rampart_walk(c, damage, gate=True)
-    c.ashlar(0, -53.8, 74.5, 62.6, 6.0, 3.1, QUOINS[2], .58)
-    for x in (-26.4, -14.5, 14.5, 26.4):
-        c.ashlar(x, -52.5, 70.6, 3.0, 9.2, 4.35, LIMESTONE[0], .52)
+    # Small coping stones form the west/east walks along the rectangular well.
+    for left, right in ((-31.5, WELL_LEFT), (WELL_RIGHT, GRILLE_LEFT),
+                        (GRILLE_RIGHT, 31.5)):
+        width = right - left
+        x = (left + right) / 2
+        c.ashlar(x, 0, WALK_HEIGHT - 4.4, width, 50, 3.75, LIMESTONE[3], .47)
+        for row in range(5):
+            y = (row - 2) * 10
+            tone = LIMESTONE[(row + (1 if x < 0 else 2)) % len(LIMESTONE)]
+            c.ashlar(x, y, WALK_HEIGHT - .85, width - .38, 9.8, .95, tone, .29)
+    for x in (WELL_LEFT - .85, WELL_RIGHT + .79):
+        for y in (-20, -10, 0, 10, 20):
+            c.ashlar(x, y, WALK_HEIGHT - .92, 1.58, 9.8, 1.18, QUOINS[2], .29)
+
+    # The shallow cutaway projects the true floor motif into the top opening.
+    # At this camera pitch the ground on the same Y band is 60 px below the opening.
+    gate_paving(c, WELL_LEFT + .2, WELL_RIGHT - .2, WALK_HEIGHT - 7.4)
 
 
 def empty_foundation(c):
@@ -520,120 +496,49 @@ def empty_foundation(c):
 
 
 def gate_doors(c, closed):
-    x = 17.0
+    x = (WELL_LEFT + WELL_RIGHT) / 2
     if closed:
-        for i in range(12):
-            y = (i - 5.5) * 4.7
-            high = 45 + math.sqrt(max(0.0, 29**2 - y * y)) * .29
-            c.ashlar(x, y, .5, 4.6, 4.49, high, PLANKS[i % len(PLANKS)], .42)
-        for z in (12, 31, 42):
-            for side in (-1, 1):
-                c.ashlar(x + 2.2, side * 14.35, z, 2.3, 27.8, 2.6, BAND, .37)
-                c.box(x + 3.3, side * 14.35, z + 2.28, .6, 27.6, .6, EDGE)
-                for y in (5, 15, 24.7):
-                    c.ashlar(x + 3.65, side * y, z + .83, 1.28, 1.7, 1.65, BRASS, .28)
-        c.box(x + 2.5, 0, 2, 1.8, 1.3, 50, BAND)
-        c.ashlar(x + 5, 1.75, 19, 4, 3.2, 5.9, BRASS, .7)
-    else:
-        # Fold the leaves into the two rebate pockets alongside the passage.
-        for side in (-1, 1):
-            for i in range(6):
-                y = side * 34.6
-                c.ashlar(24 + i * 2.4, y, 1, 2.3, 3.5, 47, PLANKS[i % len(PLANKS)], .42)
-            for z in (12, 31, 42):
-                c.ashlar(29.7, side * 33.2, z, 14.7, 2.4, 2.6, BAND, .4)
-    # The visible backing boards of the timber leaves sit in the arcade's
-    # shadow, with the iron running across the grain to the pivot.
-    if closed:
-        for i in range(8):
-            leaf = (i - 3.5) * 4.55
-            c.ashlar(leaf, -25.0, 2.0, 4.28, 2.8, 48,
-                     PLANKS[(i // 2) % len(PLANKS)], .45)
-        for z in (14.5, 32.5, 46):
-            c.ashlar(0, -26.3, z, 36.0, 1.6, 2.6, BAND, .38)
-            c.box(0, -26.95, z + 2.1, 35, .64, .52, EDGE)
-            for stud in (-14.5, -5.2, 5.2, 14.5):
-                c.ashlar(stud, -27.45, z + .45, 1.9, 1.45, 1.85, BRASS, .27)
-        c.ashlar(0, -27.0, 20.0, 3.8, 1.8, 5.6, BRASS, .62)
-        c.box(0, -28.05, 21.23, 1.0, .61, 1.8, SOOT)
+        c.ashlar(x, 0, WALK_HEIGHT - 8.0, 7.8, 49, 9.3, PLANKS[3], .48)
+        for i in range(6):
+            y = (i - 2.5) * 8.05
+            c.ashlar(x, y, WALK_HEIGHT + .65, 7.6, 7.9, 1.3, PLANKS[i % len(PLANKS)], .32)
+        for y in (-16, 0, 16):
+            c.ashlar(x, y, WALK_HEIGHT + 1.8, 8.25, 2.55, .74, BAND, .23)
+        return
+    # The hinges fold the leaves onto the north end of the opening.
+    c.ashlar(x, 22.4, WALK_HEIGHT - 8.0, 12.1, 3.45, 8.55, PLANKS[3], .45)
+    for i in range(4):
+        plank_x = x + (i - 1.5) * 2.81
+        c.ashlar(plank_x, 20.8, WALK_HEIGHT - 7.45, 2.75, .85, 7.5, PLANKS[i], .24)
+    c.ashlar(x, 20.15, WALK_HEIGHT - 2.9, 11.9, .66, 1.3, BAND, .16)
 
 
 def gate_grille(c, lowered):
-    x = 9.0
-    for y in (-30, 30):
-        c.ashlar(x - 1, y, 0, 4.3, 3.5, 56, BAND, .44)
-        c.box(x + .9, y, 0, .72, 1.6, 55, EDGE)
+    x = (GRILLE_LEFT + GRILLE_RIGHT) / 2
+    c.ashlar(x, 0, WALK_HEIGHT - 4, GRILLE_RIGHT - GRILLE_LEFT, 49.9, .9,
+             ("242723", "stone"), .28)
+    for y in (-23, 23):
+        c.ashlar(x, y, WALK_HEIGHT - 1.7, 7.45, 3.6, 3.5, BAND, .34)
     if lowered:
-        for y in range(-26, 27, 5):
-            c.ashlar(x, y, 4.8, 5.0, 3.0, 46, BAND, .35)
-            c.box(x + 2.1, y - .6, 5.5, 1.2, 1.0, 44.6, EDGE)
-            c.cone(x, y, .7, .35, 1.51, 4.4, 4, EDGE, math.pi / 4)
-        for z in (10.0, 25.0, 41.0):
-            c.ashlar(x, -.67, z, 5.4, 57, 2.0, EDGE, .4)
-    else:
-        c.ashlar(x, 0, 48.5, 3.5, 58, 3.5, BAND, .48)
-        for y in range(-26, 27, 5):
-            c.cone(x, y, 45.0, .35, 1.4, 3.9, 4, EDGE, math.pi / 4)
-    # Return of the forged lattice in the arcade, in front of the leaf.
-    base = 3.0 if lowered else 45.0
-    height = 46.5 if lowered else 8.0
-    return_y = -34.3
-    worn_edge = ("a0a59b", "iron")
-    for bar in range(-15, 16, 5):
-        c.ashlar(bar, return_y, base + 2.0, 2.8, 2.8, height, BAND, .39)
-        c.box(bar - .65, return_y - 1.47, base + 2.8, 1.12, .63, height - 1.4, worn_edge)
-        if lowered:
-            c.cone(bar, return_y, base - .96, .22, 1.2, 3.4, 4, worn_edge, .78)
-    for z in ((14.0, 38.0) if lowered else (50.3,)):
-        c.ashlar(0, return_y - .9, z, 34, 2.3, 1.95, worn_edge, .32)
-
-
-def gate_fittings(c, damage):
-    # Riveted impost plates and small warm lanterns frame the road at both ends of the gallery.
-    for x, y in [(-33, -53), (33, -53)]:
-        bracket = x + math.copysign(2.4, x)
-        c.ashlar(x, y, 21, 5.8, 4.4, 9.6, BAND, .5)
-        c.ashlar(bracket, y, 24, 4.3, 3.8, 4.8, BAND, .45)
-        if damage == 2 and x > 0:
-            continue
-        c.cone(bracket, y, 18.8, 2.7, 3.2, 1.8, 6, BRASS)
-        c.cone(bracket, y, 20.5, 2.65, 2.77, 5.2, 6, ("e4b264", "iron"))
-        c.cone(bracket, y, 25.65, 3.5, .96, 2.9, 6, BAND)
-        for dy in (-2.2, 2.2):
-            c.box(bracket + .9, y + dy, 20.2, .55, .71, 5.7, BAND)
-    # A single forged badge gives the gate a landmark on the near arcade.
-    vertices = [(x, y, z) for y in (-52.1, -55.3)
-                for x, z in [(-4.5, 76), (-4.2, 69.2), (0, 65.7),
-                             (4.2, 69.2), (4.5, 76)]]
-    faces = [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5)]
-    faces.extend((i, i + 5, (i + 1) % 5 + 5, (i + 1) % 5) for i in range(5))
-    c.solid(vertices, faces, BAND)
-    c.ashlar(0, -55.4, 69.4, 1.5, 1.0, 4.9, BRASS, .3)
-    c.ashlar(0, -55.8, 71.6, 4.4, .8, 1.3, BRASS, .24)
+        return
+    for y in range(-20, 21, 5):
+        c.ashlar(x, y, WALK_HEIGHT + .35, 2.2, 2.24, 9.3, BAND, .23)
+        c.ashlar(x + .83, y - .54, WALK_HEIGHT + 1.4, .55, .61, 7.2, EDGE, .13)
+        c.cone(x, y, WALK_HEIGHT - 1.5, .31, 1.2, 2.9, 4, EDGE, math.pi / 4)
+    c.ashlar(x, 0, WALK_HEIGHT + 9.0, 3.6, 47, 2.7, BAND, .41)
+    c.ashlar(x, 0, WALK_HEIGHT + 11.4, 3.46, 47, .91, EDGE, .22)
 
 
 def detailed_gatehouse(index, damage, leaves=False, grate=False):
     c = Cell(index)
     detailed_threshold(c, damage)
-    if damage == 3:
-        for y in (-49, 49):
-            gate_jamb(c, 0, y, 62, 20, 8)
-            for _ in range(20):
-                x = c.random.uniform(-39, 40)
-                r = c.random.uniform(1.1, 5.9)
-                c.cone(x, y + c.random.uniform(-11, 11), 3, r, r * .66, r, 6,
-                       c.random.choice(LIMESTONE + DIRT), c.random.random() * math.tau)
-        c.finish()
-        return
-    gate_jamb(c, 0, 46.5, 62, 28, 72)
-    gate_jamb(c, -29.5, -47.2, 10, 25, 46 - 3 * damage)
-    gate_jamb(c, 7.8, -49.5, 42, 17, 7)
-    gate_arch(c, damage)
-    gate_gallery_face(c, damage)
-    gate_roof(c, damage)
-    gate_fittings(c, damage)
-    gate_doors(c, leaves)
-    gate_grille(c, grate)
+    for side in (-1, 1):
+        gate_jamb(c, side, 8 if damage == 3 else 76)
+    if damage < 3:
+        gate_arch(c)
+        gate_roof(c, damage)
+        gate_doors(c, leaves)
+        gate_grille(c, grate)
     c.finish()
 
 

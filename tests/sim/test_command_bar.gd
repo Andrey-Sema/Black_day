@@ -68,6 +68,39 @@ func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
 	panel.free()
 
 
+func test_grate_control_lowers_and_raises_the_visible_barrier() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(2, 1, 0))
+	var siege := world.siege
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	panel.bind_scenario(siege)
+	panel.order_requested.connect(
+		func(operation: int, target: int, profile: StringName, _site: int) -> void:
+			var order := SiegeCommand.create(
+				world.tick + 1, operation as SiegeCommand.Action, target, [], profile
+			)
+			assert_true(world.queue_command(order))
+	)
+	var squads: Array[SimSquad] = []
+	siege.set_gate(world, SiegeCommand.Action.OPEN_GATE)
+	panel.update_scenario(world, squads)
+	var grate: Button = panel._buttons[SiegeCommand.Action.LOWER_GRATE]
+	assert_true(grate.visible and not grate.disabled)
+	assert_eq(grate.text, "Lower grate")
+	grate.pressed.emit()
+	world.step()
+	assert_false(gate.passable())
+	assert_eq(MarchFortress.gate_cell(gate), 2)
+	panel.update_scenario(world, squads)
+	assert_eq(grate.text, "Raise grate")
+	grate.pressed.emit()
+	world.step()
+	assert_true(gate.passable())
+	assert_eq(MarchFortress.gate_cell(gate), 0)
+	panel.free()
+
+
 func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 	var panel := CampaignPanel.new()
 	tree.root.add_child(panel)

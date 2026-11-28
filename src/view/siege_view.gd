@@ -22,13 +22,13 @@ static func terrain(
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
 	MarchFortress.galleries(canvas, wall, light)
+	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
-		if not section.gate:
-			_wall(canvas, siege, section, tick, palette, light)
-	# Neighbouring wall walks rise into the gate band in projection. Lay the sill over them.
+		_wall(canvas, siege, section, tick, palette, light)
 	for section in wall.segments:
 		if section.gate:
-			_wall(canvas, siege, section, tick, palette, light)
+			var center := BattleSpace.project(wall.center(section), wall.height)
+			_section_status(canvas, section, center)
 	_powder(canvas, siege, tick)
 
 	for machine in siege.machines:
@@ -71,14 +71,8 @@ static func _wall(
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
 	MarchFortress.section(canvas, wall, section, light)
-	var marker := center + Vector2(-16, 16)
-	if section.hp == 0:
-		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
-	else:
-		if section.hp < section.max_hp:
-			_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
-		if section.gate and section.passable():
-			_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
+	if not section.gate:
+		_section_status(canvas, section, center)
 	var towers := siege.towers_on(section.index)
 	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in towers:
@@ -92,6 +86,17 @@ static func _wall(
 			_flame(canvas, foot - Vector2(0, 74), tick)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
+
+
+static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vector2) -> void:
+	var marker := center + Vector2(-16, 16)
+	if section.hp == 0:
+		_label(canvas, marker, "BREACH", Color("f1dcac"), 14)
+		return
+	if section.hp < section.max_hp:
+		_bar(canvas, marker, 31, float(section.hp) / section.max_hp)
+	if section.gate and section.passable():
+		_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 
 
 static func _machine_position(machine: SiegeMachine) -> Vector2:
