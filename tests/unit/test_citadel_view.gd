@@ -10,7 +10,7 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			var sprite := texture.get_image()
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
-			assert_true(key == "warehouse" or CitadelBuildings.PLOTS.has(key), key)
+			assert_true(key in ["warehouse", "tenement"] or CitadelBuildings.PLOTS.has(key), key)
 
 
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:
@@ -97,3 +97,32 @@ func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_ho
 			assert_false(bounds.grow(3.0).intersects(other), "leave a gap between silhouettes")
 		building_bounds.append(bounds)
 		assert_true(CitadelCourt.SURFACES[0 if foot.y < 0 else 1].has_point(foot))
+
+
+func test_both_tenements_fit_west_of_the_keep_without_blocking_the_gate_road() -> void:
+	assert_eq(CitadelBuildings.TENEMENTS.size(), CitadelBuildings.TENEMENT_PLOTS.size())
+	var occupied: Array[Rect2] = [CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)]
+	for key: String in CitadelBuildings.PLOTS:
+		occupied.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
+	occupied.append(
+		CitadelCourt.footprint(CitadelCourt.WELL, CitadelCourt.WELL_FOOT, CitadelCourt.WELL_WIDTH)
+	)
+	occupied.append(
+		CitadelCourt.footprint(
+			CitadelCourt.BAKEHOUSE, CitadelCourt.BAKEHOUSE_FOOT, CitadelCourt.BAKEHOUSE_WIDTH
+		)
+	)
+	var road := Rect2(-330.0, -36.0, 1030.0, 72.0)
+	for i in CitadelBuildings.TENEMENTS.size():
+		var art := CitadelBuildings.TENEMENTS[i]
+		var image := art.get_image()
+		assert_true(image.get_used_rect().has_area())
+		assert_eq(image.get_pixel(0, 0).a, 0.0)
+		var plot := CitadelBuildings.TENEMENT_PLOTS[i]
+		var size := art.get_size() * (CitadelBuildings.plot_width("tenement") / art.get_width())
+		var bounds := Rect2(plot - size * Vector2(0.5, 0.96), size)
+		assert_true(bounds.position.x > -350.0 and bounds.end.x < 0.0)
+		assert_false(bounds.intersects(road))
+		for other in occupied:
+			assert_false(bounds.grow(2.0).intersects(other), "tenement %d" % i)
+		occupied.append(bounds)
