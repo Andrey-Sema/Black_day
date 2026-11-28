@@ -1874,8 +1874,8 @@ msgstr "Каре: строй, обращённый во все стороны."
 msgid "Tight ranks: soldiers close up to the usual spacing."
 msgstr "Сомкнутый строй: обычные интервалы между бойцами."
 
-msgid "Loose ranks: soldiers spread out, so a blast or volley catches fewer."
-msgstr "Рассыпной строй: бойцы расходятся, взрыв или залп задевает меньше людей."
+msgid "Loose ranks: soldiers spread out. Arrows and bullets wound a sixth less and a blast catches fewer, but resolve is lower."
+msgstr "Рассыпной строй: бойцы расходятся. Стрелы и пули ранят на шестую часть слабее, взрыв задевает меньше людей, но стойкость ниже."
 
 msgid "Turtle: shields up; about half the missile damage, a third slower."
 msgstr "Черепаха: щиты подняты; примерно вдвое меньше урона от стрел и пуль, на треть медленнее."

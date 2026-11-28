@@ -10,7 +10,11 @@ const ORDERS: Dictionary[StringName, String] = {
 	&"formation_wedge": "Wedge: a cavalry charge formation that drives into enemy lines.",
 	&"formation_square": "Square: a block that faces every side.",
 	&"formation_tight": "Tight ranks: soldiers close up to the usual spacing.",
-	&"formation_loose": "Loose ranks: soldiers spread out, so a blast or volley catches fewer.",
+	&"formation_loose":
+	(
+		"Loose ranks: soldiers spread out. Arrows and bullets wound a sixth less and a blast"
+		+ " catches fewer, but resolve is lower."
+	),
 	&"formation_turtle": "Turtle: shields up; about half the missile damage, a third slower.",
 	&"stance_aggressive": "Aggressive: chase and attack any enemy in sight.",
 	&"stance_defensive": "Defensive: fight enemies that come close, then hold position.",

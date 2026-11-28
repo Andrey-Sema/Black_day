@@ -47,6 +47,14 @@ var initial_members: int
 var resolve: int = 100
 var shock: int = 0
 var routed: bool = false
+## Rally bookkeeping (BattleMorale): calm ticks gathered while routed, rallies so far, and the
+## wall section the squad held when it broke (-1: none), where it returns after rallying.
+var rally_calm: int = 0
+var rallies: int = 0
+var post_section: int = -1
+var post_point: Vector2 = Vector2.ZERO
+## Garrison response (GarrisonWatch): tick from which the squad may act on an engine again.
+var engine_ready: int = 0
 var tunnel_ready: int = 0
 var tunnel_open: bool = false
 var assault_lane: int = -1
