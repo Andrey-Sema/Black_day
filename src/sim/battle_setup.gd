@@ -28,6 +28,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"right": army_to_json(ARMY_RED),
 		"left_holds": true,
 		"siege": has_fortress,
+		"talk": true,
 	}
 	return replay
 
@@ -132,7 +133,20 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				CampaignBattle.install(world, campaign as Dictionary)
 			# Waves march in from the field edge: the clock covers that walk.
 			world.siege.assault_end += db.rules.director.approach_ticks
+	install_talk(world, replay)
 	return world
+
+
+## Battle chatter (0.15.0) for replays that ask for it (setup "talk"; older replays do not,
+## so they replay as they were recorded). Setup "awareness" false keeps self-awareness lines
+## without their effects (a scenario rule, recorded in the replay).
+static func install_talk(world: SimWorld, replay: Replay) -> void:
+	if not DataConvert.to_bool(replay.setup.get("talk")) or world.db.talk == null:
+		return
+	if not world.db.talk.errors.is_empty():
+		return
+	world.talk = BattleTalk.new(world.db.talk, world.db.rules.talk, replay.rng_seed)
+	world.talk.awareness_effects = DataConvert.to_bool(replay.setup.get("awareness", true))
 
 
 ## Army as JSON-friendly data ({"pikeman": 4}), the inverse of _army_from_json().

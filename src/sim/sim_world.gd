@@ -22,6 +22,7 @@ var front: Battlefront
 var commander: AssaultDirector
 var morale: BattleMorale
 var supplies: BattleSupplies
+var talk: BattleTalk
 var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
 var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
@@ -223,9 +224,15 @@ func step() -> void:
 		siege.step(self)
 	if morale != null:
 		BattleMorale.leader_losses(self)
+	if talk != null:
+		talk.update(self)
 	_remove_dead()
 	if siege != null:
 		siege.finish_assault_tick(self)
+	if talk != null and not talk.finished and (siege != null or tick % TICK_RATE == 0):
+		var winner := get_winner()
+		if winner != NO_WINNER:
+			talk.finish(self, winner)
 
 
 ## Hash of everything that matters. Equal checksums == identical battles.
@@ -269,7 +276,10 @@ func checksum() -> int:
 					squad.engine_ready,
 					squad.melee_ticks,
 					squad.recharge_until,
-					squad.escort_id
+					squad.escort_id,
+					squad.heart,
+					squad.awareness,
+					squad.talk_ready
 				]
 			)
 		)
@@ -322,6 +332,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if talk != null:
+		data.append(talk.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:
@@ -380,9 +392,23 @@ func _apply_commands() -> void:
 	for cmd in _pending:
 		if cmd.tick == tick:
 			cmd.apply(self)
+			if talk != null:
+				_heard_order(cmd)
 		else:
 			later.append(cmd)
 	_pending = later
+
+
+## Chatter about an order just applied: dithering, falling back.
+func _heard_order(cmd: SimCommand) -> void:
+	var ids := PackedInt32Array()
+	if cmd is SquadCommand:
+		ids = (cmd as SquadCommand).squad_ids
+	elif cmd is SiegeCommand:
+		ids = (cmd as SiegeCommand).squad_ids
+	talk.on_orders(self, ids)
+	if cmd is RetreatCommand and not ids.is_empty():
+		talk.note(get_squad(ids[0]), &"retreat")
 
 
 ## Removes the dead; surviving members close ranks (slots re-assigned in order).

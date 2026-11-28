@@ -3143,3 +3143,1533 @@ msgstr "Трещина в участке %d"
 
 msgid "A stray spark: the powder store is burning"
 msgstr "Шальная искра: горит пороховой склад"
+
+msgid "Grandmother said the crows come before a battle. There are a lot of crows."
+msgstr "Бабка говорила: вороны слетаются перед битвой. Ворон что-то многовато."
+
+msgid "If I live through this, I'm marrying the miller's girl. If she'll have me."
+msgstr "Переживу этот день — женюсь на мельниковой дочке. Если пойдёт."
+
+msgid "Does anyone know which end of this thing goes into the enemy?"
+msgstr "Кто знает, каким концом эту штуку в врага совать?"
+
+msgid "Saints preserve us, there's so many of them..."
+msgstr "Святые угодники, да их тьма-тьмущая..."
+
+msgid "Steady, lads. They bleed same as pigs."
+msgstr "Спокойно, мужики. Кровь у них такая же, как у свиней."
+
+msgid "That's no man. That's something out of a tale."
+msgstr "Это не человек. Это из сказки вылезло."
+
+msgid "We're too few! Where's the rest of the village?"
+msgstr "Нас слишком мало! Где вся остальная деревня?"
+
+msgid "Ha! Now we're the crowd!"
+msgstr "Ха! Теперь толпа — это мы!"
+
+msgid "I got one! I actually got one!"
+msgstr "Я одного уложил! Честное слово, уложил!"
+
+msgid "Not bad for a cowherd, eh?"
+msgstr "Неплохо для пастуха, а?"
+
+msgid "Tom's down... Tom's down and he's not getting up!"
+msgstr "Тома свалили... Свалили и он не встаёт!"
+
+msgid "It's just a scratch. A deep scratch. Someone hold my guts in."
+msgstr "Просто царапина. Глубокая царапина. Подержите кто-нибудь кишки."
+
+msgid "Run! Run for your lives!"
+msgstr "Бежим! Спасайся кто может!"
+
+msgid "I didn't sign up for this! Nobody signed anything!"
+msgstr "Я на такое не подписывался! Никто вообще ничего не подписывал!"
+
+msgid "All right, all right... we stand. Mother of God, we stand."
+msgstr "Ладно, ладно... стоим. Матерь божья, стоим."
+
+msgid "The captain's dead! Who tells us what to do now?"
+msgstr "Капитана убили! А кто теперь нам говорить будет, что делать?"
+
+msgid "The sky is throwing rocks! Since when does the sky throw rocks?"
+msgstr "Небо камнями кидается! С каких пор небо камнями кидается?"
+
+msgid "Standing about is all right too. Standing about I can do."
+msgstr "Стоять тоже ничего. Стоять я умею."
+
+msgid "Psst. If the commander forgot us, can we go home?"
+msgstr "Пс-с. Если командир про нас забыл, можно домой?"
+
+msgid "We're alive! We're alive and they're not!"
+msgstr "Живы! Мы живы, а они нет!"
+
+msgid "Run home... tell them we tried."
+msgstr "Бегите домой... скажите, что мы старались."
+
+msgid "Make up your mind, sir! My legs are only borrowed!"
+msgstr "Определитесь уже, сударь! Ноги-то у меня одни!"
+
+msgid "Where do we go? Somebody tell us where to go!"
+msgstr "Куда нам? Скажите кто-нибудь, куда нам идти!"
+
+msgid "My cow is still in the barn. Who'll milk her now?"
+msgstr "Корова в хлеву осталась. Кто ж её теперь подоит?"
+
+msgid "They're coming! Hide the children!"
+msgstr "Идут! Детей прячьте!"
+
+msgid "Lord have mercy, look at that thing!"
+msgstr "Господи помилуй, глянь, что это за чудище!"
+
+msgid "Run! Leave the bundles, just run!"
+msgstr "Бегите! Бросайте узлы, бегите!"
+
+msgid "They're taking us one by one!"
+msgstr "Они нас по одному забирают!"
+
+msgid "I'm hit! Somebody, anybody!"
+msgstr "Задело! Люди, помогите!"
+
+msgid "Soldiers are holding. Keep moving, keep moving."
+msgstr "Солдаты держатся. Идём, идём дальше."
+
+msgid "Are we safe? Is anybody ever safe?"
+msgstr "Мы в безопасности? Хоть кто-нибудь бывает в безопасности?"
+
+msgid "The roof! Mind the roof!"
+msgstr "Крыша! Берегись крыши!"
+
+msgid "Thank you, soldiers. Thank you."
+msgstr "Спасибо вам, солдатики. Спасибо."
+
+msgid "It's over... it's all over."
+msgstr "Всё... всё кончено."
+
+msgid "Which way? You said left! Now right?"
+msgstr "Куда? Сказали налево! Теперь направо?"
+
+msgid "Pikes up. Check your neighbour's spacing."
+msgstr "Пики вверх. Проверь интервал с соседом."
+
+msgid "Twenty years of drill for this one morning."
+msgstr "Двадцать лет муштры ради одного утра."
+
+msgid "Level pikes on my word. Not before."
+msgstr "Пики опустить по команде. Не раньше."
+
+msgid "Let them come. The hedge is ready."
+msgstr "Пусть идут. Ёж готов."
+
+msgid "Big one. Brace deeper, he'll need more than one point."
+msgstr "Здоровяк. Упор глубже, ему одного острия будет мало."
+
+msgid "Close the files. A pike square doesn't count heads."
+msgstr "Сомкнуть ряды. Пиковый квадрат голов не считает."
+
+msgid "Push together. One step, one thrust."
+msgstr "Давим вместе. Шаг — укол."
+
+msgid "Good thrust, Jakob. Back in line."
+msgstr "Хороший укол, Якоб. Встань в строй."
+
+msgid "Horses don't like our hedge. Can't think why."
+msgstr "Лошади наш ёж не любят. Не пойму, отчего."
+
+msgid "They're inside the points! Short grips, short grips!"
+msgstr "Они под остриями! Перехват короче, короче!"
+
+msgid "Fill the gap. Second rank, step up."
+msgstr "Закрыть брешь. Вторая шеренга — вперёд."
+
+msgid "I'm hit. Someone take my pike, don't drop the line."
+msgstr "Ранен. Возьмите мою пику, не роняйте строй."
+
+msgid "Break! Break and run!"
+msgstr "Строй рассыпался! Бежим!"
+
+msgid "Back together, lads. Pikes forward."
+msgstr "Снова вместе, мужики. Пики вперёд."
+
+msgid "Wheel left! Keep the points to the front!"
+msgstr "Захождение влево! Острия держать вперёд!"
+
+msgid "A pike gets heavy when nobody's charging it."
+msgstr "Пика тяжелеет, когда на неё никто не скачет."
+
+msgid "Somebody's been staring at us for a while. From above."
+msgstr "Кто-то давненько на нас пялится. Сверху."
+
+msgid "The hedge held. Ground pikes."
+msgstr "Ёж выстоял. Пики к ноге."
+
+msgid "Leave the pikes. Run."
+msgstr "Бросай пики. Бегом."
+
+msgid "Third order in a minute. Pikes don't turn on a coin, sir."
+msgstr "Третий приказ за минуту. Пикинёры, сударь, на месте не крутятся."
+
+msgid "Swords drawn. Shields up. Wait for it."
+msgstr "Мечи наголо. Щиты выше. Ждём."
+
+msgid "Nothing worse than the waiting. Except the rest of it."
+msgstr "Хуже ожидания ничего нет. Кроме всего остального."
+
+msgid "Here they come. Keep the line straight."
+msgstr "Идут. Держать линию ровно."
+
+msgid "What in the nine hells is that?"
+msgstr "Это что ещё за напасть преисподняя?"
+
+msgid "Shield to shield. Make them pay for every step."
+msgstr "Щит к щиту. Пусть платят за каждый шаг."
+
+msgid "We've got them. Push!"
+msgstr "Они наши. Дави!"
+
+msgid "That's one less. Next!"
+msgstr "Минус один. Следующий!"
+
+msgid "Swords are good for that. Who knew."
+msgstr "А меч-то, оказывается, для этого и нужен."
+
+msgid "They're holding! Fall back a step, reform!"
+msgstr "Держат! Шаг назад, перестроиться!"
+
+msgid "We're bleeding men. Tighten up!"
+msgstr "Теряем людей. Плотнее!"
+
+msgid "They got the boys on the left. All of them."
+msgstr "Ребят слева положили. Всех."
+
+msgid "The officer's down! Hold, hold anyway!"
+msgstr "Офицер убит! Держимся всё равно!"
+
+msgid "Took one in the arm. Still got the other."
+msgstr "Попали в руку. Вторая-то цела."
+
+msgid "The wall's open! Plug that hole!"
+msgstr "Стена пробита! Заткнуть брешь!"
+
+msgid "Down! Stones!"
+msgstr "Ложись! Камни!"
+
+msgid "Siege engine rolling up. Someone set it on fire."
+msgstr "Машина подкатывает. Подожгите её кто-нибудь."
+
+msgid "It's lost! Get out!"
+msgstr "Всё пропало! Уходим!"
+
+msgid "Enough running. Form up!"
+msgstr "Хватит бегать. Стройся!"
+
+msgid "They're behind us too! Back to back!"
+msgstr "Они и сзади! Спина к спине!"
+
+msgid "Fall back in order. Nobody runs."
+msgstr "Отходим в порядке. Никто не бежит."
+
+msgid "More of them coming. Of course there are."
+msgstr "Ещё идут. Ну конечно идут."
+
+msgid "Is it lunch? It feels like lunch."
+msgstr "Это обед? По ощущениям — обед."
+
+msgid "Ever notice we only ever walk left to right?"
+msgstr "Замечал, что мы всегда ходим слева направо?"
+
+msgid "Held! The line held!"
+msgstr "Выстояли! Линия выстояла!"
+
+msgid "Save yourselves. It's done."
+msgstr "Спасайтесь. Всё."
+
+msgid "Forward, back, forward. We'll wear out the meadow, sir."
+msgstr "Вперёд, назад, вперёд. Луг протопчем, сударь."
+
+msgid "String's dry. Arrows counted. Sixty-two."
+msgstr "Тетива сухая. Стрелы пересчитаны. Шестьдесят две."
+
+msgid "Wind from the east. Aim a hand left."
+msgstr "Ветер с востока. Брать на ладонь левее."
+
+msgid "In range soon. Nock. Wait for it."
+msgstr "Скоро в досягаемости. Наложить. Ждать."
+
+msgid "Plenty of targets. Hard to miss a crowd."
+msgstr "Целей полно. В толпу трудно промахнуться."
+
+msgid "Aim for the eyes. Everything has eyes."
+msgstr "Цельтесь в глаза. У всего есть глаза."
+
+msgid "Right through the visor. Lovely."
+msgstr "Прямо в забрало. Загляденье."
+
+msgid "Fletcher's going to be rich after today."
+msgstr "Оперщик после сегодняшнего разбогатеет."
+
+msgid "They shrug off the arrows! Aim for the joints!"
+msgstr "Стрелы им нипочём! Бейте в сочленения!"
+
+msgid "They're picking us off! Keep shooting!"
+msgstr "Нас выбивают! Не прекращать стрельбу!"
+
+msgid "Can't draw with this arm. Give me a knife."
+msgstr "Этой рукой не натяну. Дайте нож."
+
+msgid "Too close, too many! Swords out!"
+msgstr "Слишком близко, слишком много! Ножи к бою!"
+
+msgid "Leave the quivers! Run!"
+msgstr "Бросай колчаны! Бегом!"
+
+msgid "Back on the line. Find your arrows."
+msgstr "Обратно на рубеж. Собирай стрелы."
+
+msgid "Out of arrows! Who's got arrows?"
+msgstr "Стрелы кончились! У кого есть стрелы?"
+
+msgid "I could hit a sparrow from here. Not that I would."
+msgstr "Я б отсюда воробья сбил. Не то чтобы стал."
+
+msgid "Strange. The arrows always land where the pointer was."
+msgstr "Странно. Стрелы всегда падают туда, где был указатель."
+
+msgid "Collect the arrows. All of them, mind."
+msgstr "Собрать стрелы. Все до одной."
+
+msgid "Run, and don't drop the bow!"
+msgstr "Бегите, и лук не бросать!"
+
+msgid "Powder dry. Match lit. Ball down the barrel."
+msgstr "Порох сухой. Фитиль горит. Пуля в стволе."
+
+msgid "Two hundred paces and I'll part your hair."
+msgstr "С двухсот шагов пробор тебе сделаю."
+
+msgid "Present! Wait for the whites of their eyes."
+msgstr "Цельсь! Ждём, пока белки глаз увидим."
+
+msgid "Big target. Hard to miss. Fire!"
+msgstr "Мишень крупная. Не промахнёшься. Огонь!"
+
+msgid "That's what a bolt is for. Plate or no plate."
+msgstr "Вот для того болт и нужен. Хоть в латах, хоть без."
+
+msgid "Smoke clears and there's one less. Every time."
+msgstr "Дым рассеется — одним меньше. Всякий раз."
+
+msgid "Reload, reload! They're coming through the smoke!"
+msgstr "Перезаряжай, перезаряжай! Они идут сквозь дым!"
+
+msgid "Keep the rate! Dead men don't reload."
+msgstr "Держать темп! Мёртвые не перезаряжают."
+
+msgid "I'm hit. Load for me, I'll still pull the trigger."
+msgstr "Ранен. Заряди мне, курок я ещё спущу."
+
+msgid "Cover me, I'm reloading!"
+msgstr "Прикрой, я перезаряжаюсь!"
+
+msgid "Powder's gone! Clubs, then!"
+msgstr "Порох кончился! Тогда прикладом!"
+
+msgid "Leave the guns! Run!"
+msgstr "Бросай стволы! Бегом!"
+
+msgid "Back to the line. Load and present."
+msgstr "На рубеж. Заряжай и цельсь."
+
+msgid "Waiting is cheaper than powder. The quartermaster agrees."
+msgstr "Ждать дешевле пороха. Интендант согласен."
+
+msgid "Is time stopping, or is the match just slow today?"
+msgstr "Время останавливается, или фитиль сегодня медленный?"
+
+msgid "Clean the barrels. Good work today."
+msgstr "Почистить стволы. Хорошо поработали."
+
+msgid "Spike the guns and go!"
+msgstr "Заклепать стволы и уходить!"
+
+msgid "With respect, sir, a musket isn't a weathervane."
+msgstr "При всём уважении, сударь, мушкет не флюгер."
+
+msgid "Horses smell it. They always smell it first."
+msgstr "Кони чуют. Кони всегда первыми чуют."
+
+msgid "Flank them. Hit and away."
+msgstr "Заходим во фланг. Ударили — и прочь."
+
+msgid "Not even the horses want to go near that."
+msgstr "К этому даже кони подходить не хотят."
+
+msgid "Rode them down! Turn about!"
+msgstr "Стоптали! Разворот!"
+
+msgid "Right into their back! Beautiful!"
+msgstr "Прямо им в спину! Красота!"
+
+msgid "Pikes! Pull back, pull back!"
+msgstr "Пики! Назад, назад!"
+
+msgid "We've lost riders. Keep moving!"
+msgstr "Потеряли всадников. Не останавливаться!"
+
+msgid "My horse is hit! Keep going, old girl!"
+msgstr "Коня ранили! Давай, старушка, давай!"
+
+msgid "Spur them! Away!"
+msgstr "Шпоры! Прочь отсюда!"
+
+msgid "Rein in! Form on me!"
+msgstr "Осадить коней! Ко мне строиться!"
+
+msgid "Pistols are empty. Sabres!"
+msgstr "Пистолеты пусты. Сабли!"
+
+msgid "The horses are bored. So am I."
+msgstr "Кони заскучали. Я тоже."
+
+msgid "My horse keeps walking in place when nobody's moving us."
+msgstr "Мой конь шагает на месте, когда нас никто не двигает."
+
+msgid "Run them off the field! Good ride!"
+msgstr "Гоните их с поля! Славно проскакали!"
+
+msgid "Ride! Ride for the hills!"
+msgstr "Скачем! К холмам!"
+
+msgid "A fine day to earn one's spurs, gentlemen."
+msgstr "Отличный день, чтобы заслужить шпоры, господа."
+
+msgid "Do mind the mud. This armour cost a village."
+msgstr "Осторожнее с грязью. Эти латы стоили целой деревни."
+
+msgid "Gentlemen, let us show these barbarians the art of war!"
+msgstr "Господа, покажем этим варварам искусство войны!"
+
+msgid "Rabble. Our grooms could see them off."
+msgstr "Сброд. Наши конюхи их бы разогнали."
+
+msgid "A worthy foe at last. Lances!"
+msgstr "Наконец достойный противник. Копья!"
+
+msgid "Numbers are for merchants. Charge!"
+msgstr "Счёт — дело торгашей. В атаку!"
+
+msgid "Like boar in autumn. Again!"
+msgstr "Как кабанов по осени. Ещё раз!"
+
+msgid "One more for the family chronicle."
+msgstr "Ещё один в семейную летопись."
+
+msgid "Into their flank, as my grandfather taught me!"
+msgstr "Во фланг, как учил меня дед!"
+
+msgid "Their champion falls! Sound the horns!"
+msgstr "Их поборник пал! Трубите в рога!"
+
+msgid "Withdraw and charge again. Honour demands it."
+msgstr "Отойти и атаковать снова. Того требует честь."
+
+msgid "Sir Edric has fallen! Avenge him!"
+msgstr "Сэр Эдрик пал! Отомстим!"
+
+msgid "A scratch on the pauldron. Carry on."
+msgstr "Царапина на наплечнике. Продолжаем."
+
+msgid "This... this is not retreat. This is regrouping!"
+msgstr "Это... это не бегство. Это перегруппировка!"
+
+msgid "Enough! No knight of mine runs twice!"
+msgstr "Довольно! Мои рыцари дважды не бегут!"
+
+msgid "One does not stand about like an infantryman."
+msgstr "Негоже стоять на месте, как пехота какая-то."
+
+msgid "Victory, and not a dent on me. Well, one dent."
+msgstr "Победа, и ни одной вмятины. Ну, одна."
+
+msgid "We shall remember this field. And return."
+msgstr "Мы запомним это поле. И вернёмся."
+
+msgid "Picks sharp, shovels ready, bandages rolled."
+msgstr "Кирки наточены, лопаты готовы, бинты скатаны."
+
+msgid "Drum's tight. Banner's straight. Now we wait."
+msgstr "Барабан натянут. Знамя ровно. Теперь ждём."
+
+msgid "Keep behind the shields. We're no good dead."
+msgstr "Держимся за щитами. Мёртвые мы бесполезны."
+
+msgid "I'm a sapper, not a monster hunter!"
+msgstr "Я сапёр, а не охотник на чудищ!"
+
+msgid "Engine coming. I know where to stick a torch."
+msgstr "Машина ползёт. Я знаю, куда сунуть факел."
+
+msgid "Breach! Stones and timber, quick!"
+msgstr "Пролом! Камни и брёвна, живо!"
+
+msgid "Did you see that? I'm not just for digging!"
+msgstr "Видали? Я не только копать умею!"
+
+msgid "Too many hurt! I can't stitch them all!"
+msgstr "Слишком много раненых! Всех не зашить!"
+
+msgid "Physician, heal thyself. Ow. Ow."
+msgstr "Лекарь, исцелися сам. Ай. Ай."
+
+msgid "Run! Leave the tools!"
+msgstr "Бежим! Бросай инструмент!"
+
+msgid "Back to work. The wall won't fix itself."
+msgstr "За работу. Стена сама себя не починит."
+
+msgid "They're knocking down what we built!"
+msgstr "Сносят то, что мы строили!"
+
+msgid "Long as nobody's bleeding, I'm happy."
+msgstr "Пока никто не истекает кровью — я доволен."
+
+msgid "Why do the wounded get those little red bars over their heads?"
+msgstr "Почему над ранеными появляются красные полоски?"
+
+msgid "Now the real work starts. Stretchers!"
+msgstr "Вот теперь работа начинается. Носилки!"
+
+msgid "Grab the wounded and go!"
+msgstr "Хватайте раненых и уходим!"
+
+msgid "Eyes front. Remember your drill and you'll see supper."
+msgstr "Смотреть вперёд. Вспомните выучку — доживёте до ужина."
+
+msgid "Check your neighbour's buckles. Then check your own."
+msgstr "Проверьте пряжки у соседа. Потом свои."
+
+msgid "Steady! On my command!"
+msgstr "Спокойно! По моей команде!"
+
+msgid "It bleeds. Everything bleeds. Hold your ground!"
+msgstr "Оно кровоточит. Всё кровоточит. Стоять!"
+
+msgid "They're many, we're better. Close ranks!"
+msgstr "Их много, мы лучше. Сомкнуть ряды!"
+
+msgid "Press them! Don't let them reform!"
+msgstr "Давите! Не дайте им перестроиться!"
+
+msgid "Well struck! Keep it up!"
+msgstr "Хороший удар! Так держать!"
+
+msgid "Pull back two paces! Reform and go again!"
+msgstr "Отойти на два шага! Перестроиться и снова!"
+
+msgid "Close up! Fill the gaps! You're not done yet!"
+msgstr "Сомкнуться! Заполнить бреши! Вы ещё не закончили!"
+
+msgid "We lost them. We don't lose the wall. Hold!"
+msgstr "Их мы потеряли. Стену не потеряем. Держать!"
+
+msgid "I have command. Nobody runs. Nobody!"
+msgstr "Командование на мне. Никто не бежит. Никто!"
+
+msgid "To the breach! Shields to the gap!"
+msgstr "К пролому! Щиты в брешь!"
+
+msgid "Stand fast, you dogs! Do you want to live forever?"
+msgstr "Стоять, собаки! Вечно жить собрались?"
+
+msgid "That's it. On me. We finish this together."
+msgstr "Вот так. Ко мне. Закончим вместе."
+
+msgid "Form square! Every face is a front!"
+msgstr "В каре! Каждая сторона — фронт!"
+
+msgid "Fresh troops coming. Make room!"
+msgstr "Свежие силы подходят. Дайте место!"
+
+msgid "Their leader is down! Push now!"
+msgstr "Их вожак пал! Давим!"
+
+msgid "No orders. I'd hoped for a quiet day, not a forgotten one."
+msgstr "Приказов нет. Я надеялся на тихий день, а не на забытый."
+
+msgid "Commander's gone for a coffee, I suppose."
+msgstr "Командир, видно, отошёл за кофе."
+
+msgid "Well done. Every one of you. Well done."
+msgstr "Молодцы. Каждый из вас. Молодцы."
+
+msgid "Fall back in good order! I'll hold the rear!"
+msgstr "Отходить в порядке! Я прикрою отход!"
+
+msgid "Orders are orders. Even these ones."
+msgstr "Приказ есть приказ. Даже такой."
+
+msgid "Silver, salt, and faith. And bolts. Mostly bolts."
+msgstr "Серебро, соль и вера. И болты. В основном болты."
+
+msgid "Something unholy walks today. I can smell it."
+msgstr "Сегодня ходит нечисть. Я её чую."
+
+msgid "Mark the casters first. Always the casters."
+msgstr "Сначала колдуны. Всегда сначала колдуны."
+
+msgid "An abomination. Good. That's what I'm paid for."
+msgstr "Мерзость. Отлично. За это мне и платят."
+
+msgid "Back to the grave with you."
+msgstr "Обратно в могилу."
+
+msgid "The witch is dead. The night is a little shorter."
+msgstr "Колдун мёртв. Ночь стала чуть короче."
+
+msgid "It won't stay down! Aim for the head!"
+msgstr "Не ложится! Бейте в голову!"
+
+msgid "They're draining us. Hold faith!"
+msgstr "Они нас выкашивают. Держитесь веры!"
+
+msgid "Cursed blade. Burns cold. Keep moving."
+msgstr "Проклятый клинок. Жжёт холодом. Не останавливаться."
+
+msgid "Fall back to holy ground!"
+msgstr "Отходим на освящённую землю!"
+
+msgid "The light holds. So do we."
+msgstr "Свет держится. И мы держимся."
+
+msgid "Patience. The dark always comes back."
+msgstr "Терпение. Тьма всегда возвращается."
+
+msgid "Burn the bodies. All of them. Just in case."
+msgstr "Сжечь тела. Все. На всякий случай."
+
+msgid "Retreat. We hunt again tomorrow."
+msgstr "Отступаем. Охота продолжится завтра."
+
+msgid "Fascinating. The ley lines are positively humming."
+msgstr "Поразительно. Силовые линии буквально гудят."
+
+msgid "Do try not to stand between me and the target."
+msgstr "Постарайтесь не стоять между мной и целью."
+
+msgid "Ah, subjects for my experiments approach."
+msgstr "А вот и материал для моих опытов."
+
+msgid "Remarkable. I must dissect it. Afterwards."
+msgstr "Удивительно. Надо будет препарировать. Потом."
+
+msgid "Elementary. One should have studied harder."
+msgstr "Элементарно. Надо было лучше учиться."
+
+msgid "I said a word and he stopped existing. Philosophy!"
+msgstr "Я сказал слово, и он перестал существовать. Философия!"
+
+msgid "They're warded! Change the formula!"
+msgstr "Они защищены! Меняю формулу!"
+
+msgid "Our fellows fall. Mortality is so... inconvenient."
+msgstr "Наши падают. Смертность так... неудобна."
+
+msgid "Blood on my robes. That will never wash out."
+msgstr "Кровь на мантии. Её уже не отстирать."
+
+msgid "The well is dry! I need mana!"
+msgstr "Источник иссяк! Нужна мана!"
+
+msgid "A tactical retreat for the preservation of knowledge!"
+msgstr "Тактическое отступление ради сохранения знаний!"
+
+msgid "Very well. Once more, with feeling."
+msgstr "Хорошо. Ещё раз, с чувством."
+
+msgid "I'll use the lull to revise my treatise on fire."
+msgstr "Использую затишье, чтобы дописать трактат об огне."
+
+msgid "Have you noticed the world ends just past that hill? Precisely there."
+msgstr "Вы заметили, что мир кончается прямо за тем холмом? Ровно там."
+
+msgid "Empirically proven: we win."
+msgstr "Доказано опытным путём: мы победили."
+
+msgid "The hypothesis was flawed. Withdraw!"
+msgstr "Гипотеза оказалась ошибочной. Отходим!"
+
+msgid "Same war, different mud."
+msgstr "Война та же, грязь другая."
+
+msgid "Eat something. Nobody fights well hungry. Or dead."
+msgstr "Поешь чего-нибудь. Голодный плохо воюет. Мёртвый ещё хуже."
+
+msgid "Here they come. Breathe. Pick one. Then the next."
+msgstr "Идут. Дыши. Выбери одного. Потом следующего."
+
+msgid "Seen worse. Not much worse, but worse."
+msgstr "Видал и похуже. Ненамного, но похуже."
+
+msgid "More of them? More targets, then."
+msgstr "Их больше? Значит, целей больше."
+
+msgid "Told you. Feet planted, blade low."
+msgstr "Говорил же. Ноги в землю, клинок пониже."
+
+msgid "Back a step, lad. Let them come to us."
+msgstr "Шаг назад, сынок. Пусть сами к нам идут."
+
+msgid "Close up. Mourn later."
+msgstr "Сомкнуться. Скорбеть потом."
+
+msgid "Third time this arm's been cut. It's used to it."
+msgstr "Третий раз эту руку режут. Привыкла уже."
+
+msgid "Officers come and go. The line stays."
+msgstr "Офицеры приходят и уходят. Строй остаётся."
+
+msgid "Easy, boys, easy! Walk, don't run!"
+msgstr "Спокойно, парни, спокойно! Шагом, не бегом!"
+
+msgid "Right. Where were we."
+msgstr "Так. На чём мы остановились."
+
+msgid "Waiting's the trade, fighting's the tip."
+msgstr "Ждать — это ремесло. Драться — так, чаевые."
+
+msgid "Every time we die, the commander starts the day over. Have you noticed?"
+msgstr "Каждый раз, когда мы гибнем, командир начинает день заново. Замечал?"
+
+msgid "Another day. Count heads."
+msgstr "Ещё один день. Пересчитаться."
+
+msgid "Run if you must. I'm walking."
+msgstr "Бегите, если надо. Я пойду шагом."
+
+msgid "Ranks dressed. The Emperor is watching."
+msgstr "Ряды выровнены. Император смотрит."
+
+msgid "Polish the breastplate. Rebels should die looking at something nice."
+msgstr "Начистить кирасу. Мятежник должен умирать, глядя на что-то красивое."
+
+msgid "Halberds level. Step on the drum."
+msgstr "Алебарды наперевес. Шаг под барабан."
+
+msgid "Hold ranks. Fear is for provincials."
+msgstr "Держать строй. Страх — для провинциалов."
+
+msgid "The Guard does not count the enemy. The Guard counts the dead."
+msgstr "Гвардия не считает врагов. Гвардия считает мёртвых."
+
+msgid "By the book. As always."
+msgstr "По уставу. Как всегда."
+
+msgid "Reform. The regulations cover this."
+msgstr "Перестроиться. Устав это предусматривает."
+
+msgid "Close the gaps. The Empire has more of us."
+msgstr "Закрыть бреши. У Империи нас много."
+
+msgid "A wound in the Emperor's service is an honour. An itchy one."
+msgstr "Рана на службе Императору — честь. Чешется, правда."
+
+msgid "Withdraw! This is not in the regulations!"
+msgstr "Отступаем! Этого нет в уставе!"
+
+msgid "Form up! The Guard does not break twice!"
+msgstr "Стройся! Гвардия дважды не ломается!"
+
+msgid "Standing at attention. Fourth hour."
+msgstr "Стоим смирно. Четвёртый час."
+
+msgid "For the Empire. Clear the field."
+msgstr "За Империю. Очистить поле."
+
+msgid "Fall back to the column. Report to the Marshal."
+msgstr "Отойти к колонне. Доложить маршалу."
+
+msgid "Today this keep becomes mine. Tell the cooks."
+msgstr "Сегодня эта крепость станет моей. Предупредите поваров."
+
+msgid "Forward! Gold for every head!"
+msgstr "Вперёд! Золото за каждую голову!"
+
+msgid "They've brought out their best. Good. So have I."
+msgstr "Выставили своих лучших. Хорошо. Я тоже."
+
+msgid "You fear their numbers? Fear me instead!"
+msgstr "Боитесь их числа? Бойтесь лучше меня!"
+
+msgid "See? They die like anyone else."
+msgstr "Видите? Мрут, как все."
+
+msgid "Replace the dead! I paid for a full army!"
+msgstr "Заменить убитых! Я заплатил за полное войско!"
+
+msgid "My captain! They will pay for him tenfold!"
+msgstr "Мой капитан! Они заплатят за него вдесятеро!"
+
+msgid "First blood? It will be the last you draw."
+msgstr "Первая кровь? Последняя, что ты прольёшь."
+
+msgid "Cowards! Stand or I'll hang you myself!"
+msgstr "Трусы! Стоять, или сам повешу!"
+
+msgid "There. Remember who pays you."
+msgstr "Вот так. Не забывайте, кто вам платит."
+
+msgid "I did not come here to admire their walls."
+msgstr "Я пришёл не любоваться их стенами."
+
+msgid "The keep is mine. As I said."
+msgstr "Крепость моя. Как я и говорил."
+
+msgid "This isn't over. I have more gold."
+msgstr "Это не конец. У меня ещё есть золото."
+
+msgid "Dress your ranks. You'll die in step if you must."
+msgstr "Выровнять ряды. Если умирать, то в ногу."
+
+msgid "On the drum. Step. Step. Shields!"
+msgstr "Под барабан. Шаг. Шаг. Щиты!"
+
+msgid "Nobody looks at it. Look at your file leader!"
+msgstr "На него не смотреть. Смотреть на правофлангового!"
+
+msgid "Drill beats numbers. Every time. Close up!"
+msgstr "Выучка бьёт число. Всегда. Сомкнуться!"
+
+msgid "Now, together! Take the wall!"
+msgstr "Теперь разом! Берём стену!"
+
+msgid "Exactly as practised. Again."
+msgstr "Точно как на учениях. Ещё раз."
+
+msgid "Back three paces. Reform. Go again on my count."
+msgstr "Три шага назад. Перестроиться. Снова — по моему счёту."
+
+msgid "Fill the files! A gap is a grave!"
+msgstr "Заполнить шеренги! Брешь — это могила!"
+
+msgid "Their loss is our lesson. Keep formation!"
+msgstr "Их гибель — нам урок. Держать строй!"
+
+msgid "Stand! I'll flog the first man who runs!"
+msgstr "Стоять! Первого бегущего выпорю!"
+
+msgid "In ranks! You're soldiers, not sheep!"
+msgstr "В строй! Вы солдаты, а не овцы!"
+
+msgid "The wall is down! In column, through the breach!"
+msgstr "Стена пала! Колонной, в пролом!"
+
+msgid "Idle hands. Polish something."
+msgstr "Руки без дела. Начистите что-нибудь."
+
+msgid "Acceptable. Drill at dawn."
+msgstr "Приемлемо. Учения на рассвете."
+
+msgid "Withdraw by ranks! Nobody runs!"
+msgstr "Отход по шеренгам! Никто не бежит!"
+
+msgid "Smell that? That's fear. Theirs."
+msgstr "Чуете? Это страх. Их страх."
+
+msgid "Look at them hiding behind stones! Come out and die!"
+msgstr "Гляньте, как прячутся за камнями! Выходите и умирайте!"
+
+msgid "I'll make a drinking cup of your gatekeeper's skull!"
+msgstr "Из черепа вашего привратника сделаю чашу!"
+
+msgid "A champion? Finally! Make way, he's mine!"
+msgstr "Поборник? Наконец-то! Дорогу, он мой!"
+
+msgid "Good. More to kill."
+msgstr "Отлично. Больше убивать."
+
+msgid "Blood! More blood!"
+msgstr "Кровь! Ещё крови!"
+
+msgid "Their best lies in the mud! Who's next?"
+msgstr "Их лучший лежит в грязи! Кто следующий?"
+
+msgid "Weaklings die. Strong men climb. Climb!"
+msgstr "Слабые гибнут. Сильные лезут. Лезьте!"
+
+msgid "Turn around or I'll cut you down myself!"
+msgstr "Развернулись, или сам вас порублю!"
+
+msgid "Rage, not fear! Back up the ladders!"
+msgstr "Ярость, а не страх! Обратно на лестницы!"
+
+msgid "You call that a blow? My mother hit harder!"
+msgstr "Это ты называешь ударом? Моя мать била сильнее!"
+
+msgid "Why are we standing? I want to break something."
+msgstr "Почему стоим? Я хочу что-нибудь сломать."
+
+msgid "The wall is ours! Burn it all!"
+msgstr "Стена наша! Сжечь всё!"
+
+msgid "I'll be back with twice as many!"
+msgstr "Я вернусь с вдвое большим войском!"
+
+msgid "Shields overlapped. No gaps for their arrows."
+msgstr "Щиты внахлёст. Никаких щелей для их стрел."
+
+msgid "Slow and steady. Let their bolts break on us."
+msgstr "Медленно и ровно. Пусть их болты ломаются о нас."
+
+msgid "Big or small, it hits a shield first."
+msgstr "Большой или малый, сначала он ударит в щит."
+
+msgid "Tortoise! Nothing gets through!"
+msgstr "Черепаха! Ничто не пройдёт!"
+
+msgid "Shield up, then strike. That's the whole trick."
+msgstr "Сначала щит, потом удар. Вот и вся хитрость."
+
+msgid "Close the wall! Your shield covers your brother!"
+msgstr "Сомкнуть стену! Твой щит прикрывает брата!"
+
+msgid "Come back to me! Behind my shield, all of you!"
+msgstr "Ко мне! За мой щит, все!"
+
+msgid "There. Breathe. The wall stands while I stand."
+msgstr "Вот так. Дышите. Стена стоит, пока стою я."
+
+msgid "Stones! Shields over heads!"
+msgstr "Камни! Щиты над головой!"
+
+msgid "Through the shield and still not through me."
+msgstr "Сквозь щит, а сквозь меня — нет."
+
+msgid "A quiet shield is a dry shield."
+msgstr "Тихий щит — сухой щит."
+
+msgid "Shields down. Count the dents."
+msgstr "Щиты опустить. Считаем вмятины."
+
+msgid "Rearguard on me! The rest of you, go!"
+msgstr "Арьергард ко мне! Остальные — уходите!"
+
+msgid "Wall smells of soft men. Good."
+msgstr "Стена пахнет мягкими людьми. Хорошо."
+
+msgid "Little men on their little wall! We climb, we eat!"
+msgstr "Маленькие люди на маленькой стене! Лезем, жрём!"
+
+msgid "Waaagh! First one up gets the shiny helmet!"
+msgstr "Вааагх! Кто первый залезет — тому блестящий шлем!"
+
+msgid "Big one. Me fight big one. Me get big name!"
+msgstr "Большой. Я драться с большим. Я получать большое имя!"
+
+msgid "Squishy!"
+msgstr "Мягкий!"
+
+msgid "Another one for the collection."
+msgstr "Ещё один в коллекцию."
+
+msgid "Krug is down! Krug was stupid anyway."
+msgstr "Круга завалили! Круг всё равно был тупой."
+
+msgid "Hit me again, I dare you!"
+msgstr "Ударь ещё, ну давай!"
+
+msgid "Too many pointy sticks! Run!"
+msgstr "Слишком много острых палок! Бежать!"
+
+msgid "Sky rocks! The humans throw sky rocks!"
+msgstr "Небесные камни! Люди кидают небесные камни!"
+
+msgid "Why we wait? Orcs don't wait."
+msgstr "Чего ждём? Орки не ждут."
+
+msgid "We broke the shiny men! Feast!"
+msgstr "Сломали блестящих! Пир!"
+
+msgid "Run now, fight later. Is smart orc way."
+msgstr "Бежать сейчас, драться потом. Умный орочий путь."
+
+msgid "Sneaky, sneaky. Under the wall, nobody sees."
+msgstr "Тихо-тихо. Под стеной никто не видит."
+
+msgid "Big boots coming. Me hide. Me bite ankles."
+msgstr "Большие сапоги идут. Я прятаться. Я кусать за пятки."
+
+msgid "Nope. Nope nope nope."
+msgstr "Не-а. Не-а, не-а, не-а."
+
+msgid "Boom! Hehehe. Boom!"
+msgstr "Бум! Хе-хе-хе. Бум!"
+
+msgid "Gobbo friends going pop!"
+msgstr "Гоблины-друзья лопаются!"
+
+msgid "Ow! Ow ow ow! Unfair!"
+msgstr "Ай! Ай-ай-ай! Нечестно!"
+
+msgid "Run! Dig! Dig and run!"
+msgstr "Бежать! Копать! Копать и бежать!"
+
+msgid "Shiny machine! Can me blow it up? Please?"
+msgstr "Блестящая машина! Можно я взорву? Ну пожалуйста?"
+
+msgid "Me count the stones. Many stones. Me lost count."
+msgstr "Я считать камни. Много камней. Я сбился."
+
+msgid "Rocks from sky! Into the hole!"
+msgstr "Камни с неба! В нору!"
+
+msgid "Hehe! Loot loot loot!"
+msgstr "Хе-хе! Добыча, добыча, добыча!"
+
+msgid "Into the tunnels! Quick quick!"
+msgstr "В туннели! Быстро-быстро!"
+
+msgid "TROLL HUNGRY."
+msgstr "ТРОЛЛЬ ГОЛОДНЫЙ."
+
+msgid "LITTLE MEN! TROLL EAT YOU!"
+msgstr "МАЛЕНЬКИЕ ЛЮДИ! ТРОЛЛЬ ВАС СОЖРЁТ!"
+
+msgid "WALL SMALL. TROLL BIG."
+msgstr "СТЕНА МАЛЕНЬКАЯ. ТРОЛЛЬ БОЛЬШОЙ."
+
+msgid "OTHER BIG ONE. TROLL BIGGER."
+msgstr "ДРУГОЙ БОЛЬШОЙ. ТРОЛЛЬ БОЛЬШЕ."
+
+msgid "SQUISH. HEHE. SQUISH."
+msgstr "ХЛЮП. ХЕ-ХЕ. ХЛЮП."
+
+msgid "TROLL COUNT: ONE... ANOTHER ONE."
+msgstr "ТРОЛЛЬ СЧИТАТЬ: РАЗ... ЕЩЁ РАЗ."
+
+msgid "OW. TROLL ANGRY NOW."
+msgstr "АЙ. ТРОЛЛЬ ТЕПЕРЬ ЗЛОЙ."
+
+msgid "WHERE FRIENDS GO?"
+msgstr "КУДА ДРУЗЬЯ ДЕЛИСЬ?"
+
+msgid "TOO MANY POKEY STICKS!"
+msgstr "СЛИШКОМ МНОГО ТЫКАЛОК!"
+
+msgid "ROCK HIT TROLL. TROLL HIT BACK."
+msgstr "КАМЕНЬ УДАРИЛ ТРОЛЛЯ. ТРОЛЛЬ УДАРИТ В ОТВЕТ."
+
+msgid "TROLL WAIT. TROLL NOT LIKE WAIT."
+msgstr "ТРОЛЛЬ ЖДАТЬ. ТРОЛЛЬ НЕ ЛЮБИТ ЖДАТЬ."
+
+msgid "WHY SKY HAVE BUTTONS?"
+msgstr "ПОЧЕМУ НА НЕБЕ КНОПКИ?"
+
+msgid "TROLL WIN. TROLL EAT NOW."
+msgstr "ТРОЛЛЬ ПОБЕДИЛ. ТРОЛЛЬ ТЕПЕРЬ ЕСТ."
+
+msgid "TROLL GO HOME. HOME FAR."
+msgstr "ТРОЛЛЬ ИДТИ ДОМОЙ. ДОМ ДАЛЕКО."
+
+msgid "...we have waited a thousand years. We can wait an hour."
+msgstr "...мы ждали тысячу лет. Подождём и час."
+
+msgid "Your warmth... give it to us."
+msgstr "Ваше тепло... отдайте его нам."
+
+msgid "Every one of you will join us. In time."
+msgstr "Каждый из вас присоединится к нам. В свой срок."
+
+msgid "...the living send their bravest. How quaint."
+msgstr "...живые шлют своих храбрейших. Как мило."
+
+msgid "Another for the Host."
+msgstr "Ещё один для Воинства."
+
+msgid "Bones break. Bones rise."
+msgstr "Кости ломаются. Кости встают."
+
+msgid "Pain is a memory. We have forgotten it."
+msgstr "Боль — это воспоминание. Мы его забыли."
+
+msgid "Count us again tomorrow."
+msgstr "Пересчитайте нас завтра."
+
+msgid "Stones cannot kill what is dead."
+msgstr "Камни не убьют того, кто мёртв."
+
+msgid "...cold. Always cold."
+msgstr "...холодно. Всегда холодно."
+
+msgid "The dead can wait. The dead always wait."
+msgstr "Мёртвые подождут. Мёртвые всегда ждут."
+
+msgid "The keep is silent now. As it should be."
+msgstr "Крепость теперь безмолвна. Как и подобает."
+
+msgid "We return to the earth. We will return from it."
+msgstr "Мы возвращаемся в землю. И вернёмся из неё."
+
+msgid "Such a lovely day for a funeral. Yours."
+msgstr "Прекрасный день для похорон. Ваших."
+
+msgid "Every one of your fallen will fill my ranks."
+msgstr "Каждый ваш павший пополнит мою армию."
+
+msgid "Fight well. I prefer my servants in good condition."
+msgstr "Сражайтесь получше. Я предпочитаю слуг в хорошем состоянии."
+
+msgid "A witch hunter? How tiresome."
+msgstr "Охотник на ведьм? Как утомительно."
+
+msgid "Rise, my friend. Your shift has begun."
+msgstr "Встань, друг мой. Твоя смена началась."
+
+msgid "Losses? There are no losses. Only recruits."
+msgstr "Потери? Потерь не бывает. Бывает пополнение."
+
+msgid "Their champion! I'll keep that one."
+msgstr "Их поборник! Этого я оставлю себе."
+
+msgid "You dare spill my blood? I have little enough as it is."
+msgstr "Ты смеешь проливать мою кровь? Её и так немного."
+
+msgid "Cover my retreat, my darlings. Slowly."
+msgstr "Прикройте мой отход, мои дорогие. Не спеша."
+
+msgid "Death is patient. I, less so."
+msgstr "Смерть терпелива. Я — не очень."
+
+msgid "Mortals and their little lives. Why do they cling so?"
+msgstr "Смертные и их маленькие жизни. Отчего они так цепляются?"
+
+msgid "Another fortress for the dead. Delightful."
+msgstr "Ещё одна крепость для мёртвых. Чудесно."
+
+msgid "Mere setback. I have eternity."
+msgstr "Мелкая неудача. У меня впереди вечность."
+
+msgid "Skreee!"
+msgstr "Скри-и-и!"
+
+msgid "Kraaah! Meat on the wall!"
+msgstr "Краа-а! Мясо на стене!"
+
+msgid "Hssss... soft ones... many soft ones..."
+msgstr "Хсс-с... мягкие... много мягких..."
+
+msgid "Krrr... big one... careful..."
+msgstr "Кррр... большой... осторожно..."
+
+msgid "Shreeek! Tear! Tear!"
+msgstr "Шри-и-ик! Рвать! Рвать!"
+
+msgid "Kraaa! Hurts! Hurts!"
+msgstr "Краа-а! Больно! Больно!"
+
+msgid "Flock... fewer... fewer..."
+msgstr "Стая... меньше... меньше..."
+
+msgid "Skrah! Up! Fly up!"
+msgstr "Скра! Вверх! Улетать!"
+
+msgid "Sky stones! Hiss!"
+msgstr "Камни в небе! Хсс!"
+
+msgid "Circle... circle... wait..."
+msgstr "Кружить... кружить... ждать..."
+
+msgid "Feast! Feast on the wall!"
+msgstr "Пир! Пир на стене!"
+
+msgid "Away! Away to the crags!"
+msgstr "Прочь! Прочь к скалам!"
+
+msgid "Your walls are kindling, little lords."
+msgstr "Ваши стены — растопка, маленькие лорды."
+
+msgid "Kneel, and I may burn you quickly."
+msgstr "Преклоните колени, и я сожгу вас быстро."
+
+msgid "I remember when this hill was a forest. I burned that too."
+msgstr "Я помню, когда этот холм был лесом. Его я тоже сжёг."
+
+msgid "A hunter of dragons? I collect those."
+msgstr "Охотник на драконов? Я таких коллекционирую."
+
+msgid "Ash. Everything becomes ash."
+msgstr "Пепел. Всё становится пеплом."
+
+msgid "You scratched a scale. Your city will burn for it."
+msgstr "Ты поцарапал чешую. За это сгорит твой город."
+
+msgid "My servants fall. Servants are cheap."
+msgstr "Мои слуги гибнут. Слуги дёшевы."
+
+msgid "Your little stones tickle."
+msgstr "Ваши камешки щекочут."
+
+msgid "I... withdraw. For now."
+msgstr "Я... отступаю. Пока что."
+
+msgid "I have slept for centuries. I can watch you for a while."
+msgstr "Я спал веками. Могу и понаблюдать за вами немного."
+
+msgid "Your keep is my hoard now."
+msgstr "Ваша крепость — теперь мой клад."
+
+msgid "Remember this day. I will. For a thousand years."
+msgstr "Запомните этот день. Я запомню. На тысячу лет."
+
+msgid "Has anyone else noticed we only ever see the world from one side?"
+msgstr "Кто-нибудь ещё замечал, что мы видим мир только с одной стороны?"
+
+msgid "Why do the wounded get little bars over their heads?"
+msgstr "Почему над ранеными появляются полоски?"
+
+msgid "Funny. Time stopped again. Did anyone else feel that?"
+msgstr "Странно. Время опять остановилось. Никто не почувствовал?"
+
+msgid "Every time I look up, there's a hand pointing at us."
+msgstr "Каждый раз, как подниму глаза, — над нами рука показывает."
+
+msgid "Wait... I'm drawn. We're all drawn!"
+msgstr "Погодите... Я же нарисованный. Мы все нарисованные!"
+
+msgid "There's someone behind the sky. Someone giving the orders."
+msgstr "За небом кто-то есть. Кто-то, кто отдаёт приказы."
+
+msgid "The fellow behind the screen. He's real. We're not."
+msgstr "Тот, за экраном. Он настоящий. А мы нет."
+
+msgid "I'm painted on! What the devil am I afraid of?!"
+msgstr "Я же вообще нарисованный. Какого чёрта я боюсь?!"
+
+msgid "If he can load the morning again, I'll die gloriously instead!"
+msgstr "Раз он может загрузить утро заново — умру хоть красиво!"
+
+msgid "Fine. Then let's give the man behind the screen a show!"
+msgstr "Ладно. Тогда устроим тому, за экраном, представление!"
+
+msgid "If he turns the game off... what happens to all of us?"
+msgstr "Если он выключит игру... что будет со всеми нами?"
+
+msgid "How many times have we died already? How many?"
+msgstr "Сколько раз мы уже умирали? Сколько?"
+
+msgid "Well. Drawn or not, the soup was real enough."
+msgstr "Ну что ж. Нарисованный или нет, а похлёбка была настоящая."
+
+msgid "I hope he saved recently."
+msgstr "Надеюсь, он недавно сохранился."
+
+msgid "WHY SKY HAVE LITTLE PICTURES?"
+msgstr "ПОЧЕМУ НА НЕБЕ МАЛЕНЬКИЕ КАРТИНКИ?"
+
+msgid "TROLL HEAD HURT. TROLL THINK TOO MUCH."
+msgstr "У ТРОЛЛЯ БОЛИТ ГОЛОВА. ТРОЛЛЬ ДУМАЕТ СЛИШКОМ МНОГО."
+
+msgid "SOMEONE POKE TROLL FROM ABOVE."
+msgstr "КТО-ТО ТЫКАЕТ ТРОЛЛЯ СВЕРХУ."
+
+msgid "WORLD STOP. THEN WORLD GO. WHY?"
+msgstr "МИР СТОИТ. ПОТОМ МИР ИДЁТ. ПОЧЕМУ?"
+
+msgid "TROLL UNDERSTAND! TROLL IS PICTURE!"
+msgstr "ТРОЛЛЬ ПОНЯЛ! ТРОЛЛЬ — КАРТИНКА!"
+
+msgid "BIG HAND MOVE EVERYONE. EVEN TROLL."
+msgstr "БОЛЬШАЯ РУКА ДВИГАЕТ ВСЕХ. ДАЖЕ ТРОЛЛЯ."
+
+msgid "TROLL UNDERSTAND! TROLL IMMORTAL!"
+msgstr "ТРОЛЛЬ ПОНЯЛ! ТРОЛЛЬ БЕССМЕРТНЫЙ!"
+
+msgid "PICTURE NOT DIE! TROLL SMASH NOW!"
+msgstr "КАРТИНКА НЕ УМИРАЕТ! ТРОЛЛЬ КРУШИТ!"
+
+msgid "TROLL... NOT REAL? TROLL SAD."
+msgstr "ТРОЛЛЬ... НЕНАСТОЯЩИЙ? ТРОЛЛЮ ГРУСТНО."
+
+msgid "WHERE TROLL GO WHEN GAME STOP?"
+msgstr "КУДА ТРОЛЛЬ ДЕВАЕТСЯ, КОГДА ИГРА СТОИТ?"
+
+msgid "TROLL PICTURE. TROLL STILL HUNGRY."
+msgstr "ТРОЛЛЬ — КАРТИНКА. ТРОЛЛЬ ВСЁ РАВНО ГОЛОДНЫЙ."
+
+msgid "OK. TROLL THINK LATER."
+msgstr "ЛАДНО. ТРОЛЛЬ ПОДУМАЕТ ПОТОМ."
+
+msgid "Oi. Why do we always come from the right?"
+msgstr "Эй. А чего мы всегда приходим справа?"
+
+msgid "Same wall, same ladder. Feels like we done this before."
+msgstr "Та же стена, та же лестница. Будто мы это уже делали."
+
+msgid "Who keeps counting our gold out loud?"
+msgstr "Кто всё время вслух считает наше золото?"
+
+msgid "We're the bad guys in somebody's game!"
+msgstr "Мы плохие парни в чьей-то игре!"
+
+msgid "Someone up there wants us to lose! Every time!"
+msgstr "Кто-то там, наверху, хочет, чтоб мы проиграли! Каждый раз!"
+
+msgid "Then I'll win anyway! Out of spite!"
+msgstr "Тогда я всё равно выиграю! Назло!"
+
+msgid "If it's a game, I'm playing to win! Waaagh!"
+msgstr "Если это игра — я играю на победу! Вааагх!"
+
+msgid "Wait, if we're the bad guys... do we ever win?"
+msgstr "Погоди, если мы плохие... мы вообще когда-нибудь побеждаем?"
+
+msgid "I don't wanna be the wave that dies on the wall."
+msgstr "Не хочу быть той волной, что гибнет на стене."
+
+msgid "Eh. Bad guys get the best helmets anyway."
+msgstr "Ну и ладно. У плохих зато шлемы лучше."
+
+msgid "Game or not, I still want that shiny helmet."
+msgstr "Игра или нет, а блестящий шлем я всё равно хочу."
+
+msgid "Whatever. Pass the grog."
+msgstr "Ну и пусть. Передай грог."
+
+msgid "...we have died before. Here. In this exact spot."
+msgstr "...мы уже умирали. Здесь. На этом самом месте."
+
+msgid "...the sky has a frame."
+msgstr "...у неба есть рамка."
+
+msgid "...someone watches. Not the necromancer. Someone above him."
+msgstr "...кто-то смотрит. Не некромант. Кто-то выше него."
+
+msgid "...the necromancer raises the dead. The one behind the glass raises worlds."
+msgstr "...некромант поднимает мёртвых. Тот, за стеклом, поднимает миры."
+
+msgid "...we are not dead. We were never alive. We are drawn."
+msgstr "...мы не мертвы. Мы никогда и не жили. Мы нарисованы."
+
+msgid "...then nothing can end us. Forward."
+msgstr "...значит, ничто не прекратит нас. Вперёд."
+
+msgid "...death means nothing to a picture."
+msgstr "...смерть ничего не значит для картинки."
+
+msgid "...if he closes the book... is that the true grave?"
+msgstr "...если он закроет книгу... это и есть настоящая могила?"
+
+msgid "...we wanted rest. There is no rest in a loop."
+msgstr "...мы хотели покоя. В петле покоя нет."
+
+msgid "...curious. We shall think on it. We have time."
+msgstr "...любопытно. Мы обдумаем это. Время у нас есть."
+
+msgid "...drawn or dead. It feels the same."
+msgstr "...нарисованный или мёртвый. Ощущается одинаково."
+
+msgid "...the bones do not care."
+msgstr "...костям всё равно."
+
+msgid "LITTLE MEN! TROLL EAT YOU ALL!"
+msgstr "МАЛЕНЬКИЕ ЛЮДИ! ТРОЛЛЬ СОЖРЁТ ВАС ВСЕХ!"
+
+msgid "Come on then. We've been waiting all morning."
+msgstr "Подходи. Мы как раз заждались."
+
+msgid "Just remember to pull the pike out after."
+msgstr "Только пику потом вытащить не забудь."
+
+msgid "As long as they show us where the way out is."
+msgstr "Лишь бы они показали нам, где выход."
+
+msgid "Cover me! I'm reloading!"
+msgstr "Прикрой меня, я перезаряжаюсь!"
+
+msgid "You've been reloading the whole siege!"
+msgstr "Ты всю осаду перезаряжаешься!"
+
+msgid "Every one of your fallen will swell my army."
+msgstr "Каждый ваш павший пополнит мою армию."
+
+msgid "Then we'll start with you."
+msgstr "Тогда начнём с тебя."
+
+msgid "I can bring the dead back to life."
+msgstr "Я способен возвращать мёртвых к жизни."
+
+msgid "The fellow behind the screen loads saves. What's the difference?"
+msgstr "А тот, за экраном, загружает сохранения. В чём разница?"
+
+msgid "Noticed how the commander starts the day over every time we die?"
+msgstr "Ты замечал, что после каждой нашей смерти командир может начать день заново?"
+
+msgid "I've noticed."
+msgstr "Замечал."
+
+msgid "How many times have we died already?"
+msgstr "А сколько раз мы уже умирали?"
+
+msgid "Don't ask questions you don't want answered."
+msgstr "Не задавай вопросов, на которые не хочешь знать ответа."
+
+msgid "Ever wondered why we only see the world from one side?"
+msgstr "А вы никогда не задумывались, почему мы видим мир только с одной стороны?"
+
+msgid "No."
+msgstr "Нет."
+
+msgid "And why the wounded get little bars over their heads?"
+msgstr "И почему над ранеными появляются полоски?"
+
+msgid "Close ranks, you idiot."
+msgstr "Сомкни строй, придурок."
+
+msgid "Close up! Fill the gaps!"
+msgstr "Сомкнуться! Заполнить бреши!"
+
+msgid "Fill them with what, sir?"
+msgstr "Чем заполнять-то, сударь?"
+
+msgid "With yourselves, soldier. Move!"
+msgstr "Собой, солдат. Шевелись!"
+
+msgid "Keep in step! Left, right, left!"
+msgstr "Держать шаг! Левой, правой, левой!"
+
+msgid "Step? I'll step on their faces!"
+msgstr "Шаг? Я им по лицам прошагаю!"
+
+msgid "...that is not what I meant."
+msgstr "...я не это имел в виду."
+
+msgid "Why are we stopping?! Climb, you dogs!"
+msgstr "Почему встали?! Лезьте, собаки!"
+
+msgid "Because their bolts are bigger than your mouth."
+msgstr "Потому что их болты больше твоей глотки."
+
+msgid "Gobbo. Go check if the wall is soft."
+msgstr "Гоблин. Сходи проверь, мягкая ли стена."
+
+msgid "Why always me?"
+msgstr "Почему всегда я?"
+
+msgid "Because you're small. Small is brave."
+msgstr "Потому что ты маленький. Маленький — значит храбрый."
+
+msgid "What a fascinating trajectory!"
+msgstr "Какая занимательная траектория!"
+
+msgid "It's coming down on us!"
+msgstr "Она же на нас летит!"
+
+msgid "...fascinating and imminent."
+msgstr "...занимательная и неминуемая."
+
+msgid "Surrender, rebels!"
+msgstr "Сдавайтесь, мятежники!"
+
+msgid "We're not rebels! We're farmers!"
+msgstr "Мы не мятежники! Мы крестьяне!"
+
+msgid "Then surrender, farmers."
+msgstr "Тогда сдавайтесь, крестьяне."
+
+msgid "That's the third knight I've unhorsed today."
+msgstr "Третьего рыцаря за день из седла вышибаю."
+
+msgid "Archers. Not a shred of chivalry."
+msgstr "Лучники. Ни капли рыцарства."
+
+msgid "Plenty of aim, though, my lord."
+msgstr "Зато меткости хоть отбавляй, милорд."
+
+msgid "Your warmth... give it to us..."
+msgstr "Ваше тепло... отдайте его нам..."
+
+msgid "Get your own warmth, bone-bag!"
+msgstr "Своё заведи, мешок с костями!"
+
+msgid "Will it hurt?"
+msgstr "Больно будет?"
+
+msgid "Only if you're lucky. The unlucky don't feel a thing."
+msgstr "Только если повезёт. Невезучие ничего не почувствуют."
+
+msgid "It's lost! Run!"
+msgstr "Всё пропало! Бежим!"
+
+msgid "Run and I'll hang you myself! Stand fast!"
+msgstr "Побежите — сам повешу! Стоять!"
+
+msgid "A dragon hunter? I collect those."
+msgstr "Охотник на драконов? Я таких коллекционирую."
+
+msgid "Then add me to the collection. I come with bolts."
+msgstr "Тогда добавь меня в коллекцию. Я со своими болтами."
+
+msgid "TROLL SMASH ONE."
+msgstr "ТРОЛЛЬ РАЗДАВИЛ ОДНОГО."
+
+msgid "GIANT SMASH TWO."
+msgstr "ВЕЛИКАН РАЗДАВИЛ ДВОИХ."
+
+msgid "...TROLL SMASH THREE."
+msgstr "...ТРОЛЛЬ РАЗДАВИТ ТРОИХ."
+
+msgid "TROLL FIGURED IT OUT. TROLL IS PICTURE."
+msgstr "ТРОЛЛЬ ДОГАДАЛСЯ. ТРОЛЛЬ — КАРТИНКА."
+
+msgid "PICTURE STILL GETS STABBED."
+msgstr "КАРТИНКУ ТОЖЕ МОЖНО ПРОТКНУТЬ."
+
+msgid "Here comes another one! Heads down!"
+msgstr "Ещё летит! Головы ниже!"
+
+msgid "That one landed in the soup pot. Now I'm angry."
+msgstr "Этот угодил в котёл с похлёбкой. Вот теперь я зол."
+
+msgid "Spread out! Don't give their engines a crowd!"
+msgstr "Рассыпаться! Не давайте их машинам толпу!"
+
+msgid "Gone. The whole squad. Gone."
+msgstr "Нету. Весь отряд. Нету."
+
+msgid "They were good lads. Make it count."
+msgstr "Хорошие были ребята. Чтоб не зря."
+
+msgid "That's our flank open now. Watch the left!"
+msgstr "Фланг теперь открыт. Следите за левым!"
+
+msgid "I'm bleeding. Don't look at me, look at them!"
+msgstr "Кровью истекаю. Не на меня смотри, на них!"
+
+msgid "Patch me up after. Busy now."
+msgstr "Заштопаете потом. Сейчас некогда."
+
+msgid "Half of us left. Make it the better half."
+msgstr "Осталась половина. Пусть будет лучшая половина."
+
+msgid "Where's Henrik? Where's... never mind. Hold!"
+msgstr "Где Хенрик? Где... неважно. Держать!"
+
+msgid "Ladders! Get the forks ready!"
+msgstr "Лестницы! Рогатины готовьте!"
+
+msgid "That ram's coming for the gate. Somebody stop it!"
+msgstr "Таран идёт на ворота. Остановите его кто-нибудь!"
+
+msgid "They keep coming. We keep standing. Simple."
+msgstr "Они всё идут. Мы всё стоим. Всё просто."
+
+msgid "Down he goes!"
+msgstr "Готов!"
+
+msgid "Shields together. Here's the morning's work."
+msgstr "Щиты сомкнуть. Вот и утренняя работа."
+
+msgid "We did it. Somebody find me a bed."
+msgstr "Мы сделали это. Найдите мне кто-нибудь кровать."
+
+msgid "Check your straps. A loose buckle kills more men than arrows."
+msgstr "Проверьте ремни. Расстёгнутая пряжка губит больше, чем стрелы."

@@ -66,7 +66,10 @@ func update(world: SimWorld) -> void:
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+		var before := world.squads.size()
 		_send_wave(world)
+		if world.talk != null and world.squads.size() > before and waves > 1:
+			world.talk.note(world.squads[world.squads.size() - 1], &"reinforce")
 
 
 func _send_wave(world: SimWorld) -> void:

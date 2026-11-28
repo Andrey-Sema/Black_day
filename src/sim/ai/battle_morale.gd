@@ -37,6 +37,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	var wounds := 0
 	for unit in squad.members:
 		if unit.hp * 100 <= unit.def.max_hp * rules.wound_percent:
+			if not unit.withdrawing and world.talk != null:
+				world.talk.note(squad, &"wounded")
 			unit.withdrawing = true
 		if unit.withdrawing:
 			wounds += 1
@@ -60,8 +62,10 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		- squad.shock
 		+ mini(rules.support_cap, support)
 		+ bonus
+		+ squad.heart
 	)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
+	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
 	if squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
 
@@ -78,12 +82,17 @@ static func leader_losses(world: SimWorld) -> void:
 		var fallen := world.get_unit(event.target_id)
 		if fallen == null or not is_leader(fallen.def):
 			continue
+		var mourned := false
 		for squad in world.squads:
 			if squad.routed or squad.def.has_tag(&"undead") or squad.id == fallen.squad_id:
 				continue
 			if squad.anchor.distance_squared_to(event.to) > reach_sq:
 				continue
+			squad.alarm_tick = world.tick
 			if squad.team == fallen.team:
+				if world.talk != null and not mourned:
+					mourned = true
+					world.talk.note(squad, &"leader_down")
 				var blow := leader_loss(rules, squad)
 				if EnemyCaptains.other_captain_near(world, squad, fallen):
 					blow = roundi(blow * world.db.rules.captains.chain_share)
@@ -138,6 +147,10 @@ static func _route(world: SimWorld, squad: SimSquad) -> void:
 		"Morale: team %d %s breaks (resolve %d)" % [squad.team, squad.def.id, squad.resolve]
 	)
 	EnemyCaptains.war_cry(world, squad)
+	squad.alarm_tick = world.tick
+	if world.talk != null:
+		world.talk.note(squad, &"panic")
+		TalkAwareness.strange(world.talk, world, squad)
 
 
 ## A routed squad out of danger gathers calm; with enough of it the squad rallies
@@ -207,6 +220,8 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	for unit in squad.members:
 		if unit.state == SimUnit.State.ROUTING:
 			unit.state = SimUnit.State.IDLE
+	if world.talk != null:
+		world.talk.note(squad, &"rally")
 	if world.siege != null and squad.team == 0:
 		_return_to_post(world, squad)
 		world.siege.message("A routed squad rallies")
@@ -225,6 +240,10 @@ static func _return_to_post(world: SimWorld, squad: SimSquad) -> void:
 
 
 ## An unbroken enemy squad within [param reach] of [param point].
+static func danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> bool:
+	return _danger_near(world, squad, point, reach)
+
+
 static func _danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> bool:
 	for other in world.squads:
 		if other.team == squad.team or other.routed or not other.is_alive():

@@ -117,6 +117,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
+		# Veterans keep what they understood about their world between battles.
+		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		if on_wall:
 			world.siege.mount(world, squad, section)
@@ -314,6 +316,8 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit
+		if squad != null and squad.awareness > 0 and entry.has("name"):
+			entry["aware"] = squad.awareness
 		if fit + unfit > 0:
 			HeroProgress.experience(entry, xp)
 	state.roster = state.roster.filter(_has_members)

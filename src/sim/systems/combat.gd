@@ -94,6 +94,11 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 		if not world.front.firearm_ready(world, shooter.team):
 			return
 	if world.supplies != null and not world.supplies.pay_shot(shooter):
+		if world.talk != null:
+			var squad := world.get_squad(shooter.squad_id)
+			if squad != null and squad.talk_flags & BattleTalk.SAID_NO_AMMO == 0:
+				squad.talk_flags |= BattleTalk.SAID_NO_AMMO
+				world.talk.note(squad, &"no_ammo")
 		return
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos

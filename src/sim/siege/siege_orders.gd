@@ -111,6 +111,24 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 	return true
 
 
+## Place of [param squad] among the melee squads of its side waiting on the same lane (by id).
+static func _queue_place(world: SimWorld, squad: SimSquad) -> int:
+	var place := 0
+	for other in world.squads:
+		if other.id >= squad.id:
+			break
+		if (
+			other.team == squad.team
+			and other.assault_lane == squad.assault_lane
+			and other.wall_section < 0
+			and not other.routed
+			and not other.def.is_ranged()
+			and not other.def.flyer
+		):
+			place += 1
+	return mini(place, 7)
+
+
 ## Melee attackers with no way in (no ladder, breach or open gate) used to press against the
 ## wall under fire. They now follow a ladder or siege tower that is still on its way (and
 ## climb as soon as it lands), or else wait out of bow range on the lane of the nearest
@@ -127,7 +145,12 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		or _sortie_near(world, squad)
 	):
 		return false
-	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y)
+	# With no engine left every squad of a lane used to wait on the same spot, one on top of
+	# the other, and their soldiers shoved each other round in circles (0.15.0, when cannons
+	# began to break engines). They now queue in depth, a step apart across the lane.
+	var place := _queue_place(world, squad)
+	var queue := Vector2((place / 2) * 72.0, (place % 2) * 64.0 - 32.0 * float(place > 0))
+	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y) + queue
 	var reach := WAIT_REACH
 	var closest := INF
 	for machine in siege.machines:
@@ -135,7 +158,7 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
 			continue
 		closest = gap
-		wait.y = wall.segments[machine.target_section].center()
+		wait.y = wall.segments[machine.target_section].center() + queue.y
 		reach = WAIT_REACH
 		if machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
 			var section := wall.segments[machine.target_section]

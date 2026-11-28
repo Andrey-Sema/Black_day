@@ -247,6 +247,8 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	var gear := _range(row.get("gear", 0), 0, HeroProgress.GEAR_NAMES.size() - 1)
 	if fit < 0 or xp < 0 or gear < 0 or not wounded is Array:
 		return false
+	if row.has("aware") and _range(row.get("aware"), 0, 3) < 0:
+		return false
 	if str(row.get("mastery", "")) not in HeroProgress.MASTERY_NAMES:
 		return false
 	var days: Array = wounded

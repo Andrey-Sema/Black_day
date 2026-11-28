@@ -28,6 +28,7 @@ var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _feedback := BattleFeedback.new()
 var _voice := OrderVoice.new()
+var _talk_view := TalkView.new()
 var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
@@ -75,6 +76,7 @@ func _ready() -> void:
 	add_child(_soldiers)
 	add_child(_feedback)
 	add_child(_voice)
+	add_child(_talk_view)
 	add_child(_hover)
 	_feedback.soldiers = _soldiers
 	add_child(_hud)
@@ -164,6 +166,8 @@ func _open_scenario() -> void:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	if _resume != null:
 		replay = _resume.replay
+	elif not _hud.options.awareness:
+		replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
 	world = BattleSetup.from_replay(db, replay)
 	if _resume != null and not _resume.fast_forward(world):
 		Log.warn("save", "the restored battle differs from the saved one")
@@ -202,6 +206,7 @@ func _open_scenario() -> void:
 	_hud.wall_popup.hide()
 	_feedback.reset()
 	_voice.reset()
+	_talk_view.reset()
 	_soldiers.reset()
 	_apply_preferences()
 	if _battle_active():
@@ -213,6 +218,7 @@ func _process(delta: float) -> void:
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera.position)
+	_talk_view.events(messages, world, _camera.visible_area())
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
 	var trusted := scenario != 0 or _campaign.state.verified
@@ -288,6 +294,7 @@ func _process(delta: float) -> void:
 	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
+	_talk_view.update(delta, world, _soldiers.drawn, _camera, ticker.paused)
 	var free_view := not (over_interface or dragging or _gesture.active or _story.open)
 	_hover.update(world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty())
 	_voice.paint(world, _soldiers.drawn)
@@ -317,6 +324,7 @@ func _apply_preferences() -> void:
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
+	_talk_view.configure(_hud.options)
 	_hud.sync_tutorial()
 	_story.dirty = true
 
