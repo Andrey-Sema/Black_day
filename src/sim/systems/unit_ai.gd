@@ -6,7 +6,22 @@ const LEASH: float = 50.0  ## how far a melee soldier may leave his slot to stri
 const RETARGET_PERIOD: int = 10
 const BACKUP_REACH: float = 22.0  ## shooters draw the backup weapon below this gap
 const BACKUP_INTERVAL_TICKS: int = SimWorld.TICK_RATE
-const CATCH_UP_SPEED: float = 1.2  ## soldiers jog a bit faster to regain their slot
+## Soldiers behind their slot jog faster, in proportion to the gap: up to CATCH_UP_SPEED
+## times the squad's pace once they are CATCH_UP_GAP body radii behind. A fixed 1.2 above one
+## radius switched the pace on and off as soldiers crossed it, a visible surge in every march.
+const CATCH_UP_SPEED: float = 1.25
+const CATCH_UP_GAP: float = 3.0
+## A soldier of a standing squad this close to his slot (in body radii) stays put: stepping
+## back in after every nudge from a neighbour made standing ranks shimmer.
+const SLOT_REST: float = 0.35
+## Within this many radii of the slot of a standing squad, a soldier who has settled, or whom
+## a neighbour pushes away from the slot, stays where he is instead of walking back into the
+## neighbour (an endless in-and-out otherwise, the shimmer of a packed crowd). Below half the
+## file spacing (2.4 radii), so ranks still close up when a slot moves after losses.
+const SLOT_YIELD: float = 1.2
+## A soldier already trading blows keeps striking while a shove moves his foe this far (px)
+## past his reach: stepping in after every push and being shoved back out made him shuffle.
+const STICKY_REACH: float = 6.0
 
 
 static func update(
@@ -24,7 +39,7 @@ static func update(
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
 		unit.state = SimUnit.State.MOVING
-		_go_to_slot(world, unit, slot, squad.pace())
+		_go_to_slot(world, unit, squad, slot)
 		return
 	var in_contact := squad.mode == SimSquad.Mode.ENGAGE or squad.mode == SimSquad.Mode.BRACE
 	var urgent := (
@@ -42,7 +57,10 @@ static func _melee(
 ) -> void:
 	if target != null and Combat.melee_possible(world, unit, target):
 		var gap := CombatRules.gap_between(unit.pos, unit.def.radius, target.pos, target.def.radius)
-		if gap <= unit.def.attack_range:
+		var reach := unit.def.attack_range
+		if unit.state == SimUnit.State.ATTACKING:
+			reach += STICKY_REACH
+		if gap <= reach:
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0:
 				Combat.melee_attack(world, unit, target)
@@ -63,7 +81,7 @@ static func _melee(
 			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.pace())
+	var arrived := _go_to_slot(world, unit, squad, slot)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING
 	else:
@@ -87,17 +105,24 @@ static func _shooter(
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
 				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
-			_go_to_slot(world, unit, slot, squad.pace())
+			_go_to_slot(world, unit, squad, slot)
 			return
-	var arrived := _go_to_slot(world, unit, slot, squad.pace())
+	var arrived := _go_to_slot(world, unit, squad, slot)
 	unit.state = SimUnit.State.IDLE if arrived else SimUnit.State.MOVING
 
 
-static func _go_to_slot(world: SimWorld, unit: SimUnit, slot: Vector2, speed_factor: float) -> bool:
-	var far := unit.pos.distance_to(slot) > unit.def.radius
-	return Movement.move_towards(
-		world, unit, slot, 0.0, speed_factor * (CATCH_UP_SPEED if far else 1.0)
-	)
+static func _go_to_slot(world: SimWorld, unit: SimUnit, squad: SimSquad, slot: Vector2) -> bool:
+	var gap := unit.pos.distance_to(slot)
+	var radius := unit.def.radius
+	if squad.anchor == squad.prev_anchor:
+		if gap <= radius * SLOT_REST:
+			return true
+		if gap <= radius * SLOT_YIELD:
+			var settled := unit.still_ticks >= Movement.SETTLED_TICKS
+			if settled or unit.shoved.dot(slot - unit.pos) < 0.0:
+				return true
+	var catch_up := 1.0 + (CATCH_UP_SPEED - 1.0) * minf(gap / (radius * CATCH_UP_GAP), 1.0)
+	return Movement.move_towards(world, unit, slot, 0.0, squad.pace() * catch_up)
 
 
 ## Nearest enemy within reach. Re-evaluated on a staggered schedule, when the target dies, or
@@ -154,17 +179,27 @@ static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> S
 static func _nearest_in_grid(
 	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
 ) -> SimUnit:
+	# [param reach] is a gap between bodies, so a centre can lie up to both radii further.
+	# Querying the bare reach missed such enemies whenever they stood in a cell just outside
+	# it (the pick then depended on where the grid lines fell).
+	var centres := reach + unit.def.radius + world.max_radius
 	query.clear()
-	world.grid.query_radius(unit.pos, reach, query)
+	world.grid.query_radius(unit.pos, centres, query)
 	var best: SimUnit = null
 	var best_gap := INF
+	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
+	# still decides every borderline case. Cell scans return many friends and far bodies.
+	var cut_sq := (centres + 1.0) * (centres + 1.0)
 	for other in query:
-		if other.team == unit.team or not other.is_alive():
+		if other.team == unit.team or unit.pos.distance_squared_to(other.pos) > cut_sq:
 			continue
-		if world.siege != null and not world.siege.melee_possible(unit, other):
+		if not other.is_alive():
 			continue
 		var gap := _gap(unit, other)
 		if gap > reach:
+			continue
+		# The wall line test is the costliest filter: run it only for bodies within reach.
+		if world.siege != null and not world.siege.melee_possible(unit, other):
 			continue
 		if world.morale != null and other.def.has_tag(&"saboteur"):
 			gap -= 45.0
@@ -210,3 +245,7 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 		var shooter := shooters[index]
 		Combat.fire(world, shooter, targets[index])
 		shooter.cooldown_ticks = BossTactics.attack_interval(world, shooter, squad)
+	# A volley is slower than fire at will; the crash of it is what shakes the enemy.
+	var rules := world.db.rules.combat
+	if shooters.size() >= 2 and world.morale != null and enemy.shock < rules.volley_shock_cap:
+		enemy.shock = mini(rules.volley_shock_cap, enemy.shock + rules.volley_shock)

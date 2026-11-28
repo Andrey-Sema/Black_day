@@ -7,7 +7,6 @@ const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
 const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
-const MAGAZINE := preload("res://assets/art/fortress/march/magazine.png")
 
 
 static func stamp(
@@ -58,26 +57,42 @@ static func tower(
 	light: Color
 ) -> void:
 	var block := siege.fortress.segments[entry.section]
-	var foot := site(siege.fortress, block)
+	var foot := site_at(siege.fortress, entry.site)
 	TowerArt.paint(canvas, foot, entry, siege, light)
 	if entry.hp > 0:
 		var heraldry := palette.y if block.captured else palette.x
-		pennon(canvas, TowerArt.banner_anchor(foot, entry), tick, heraldry, entry.section, light)
+		pennon(canvas, TowerArt.banner_anchor(foot, entry), tick, heraldry, entry.site, light)
+
+
+## Foot of a tower standing at [param y] (field y) on its platform inside the wall.
+static func site_at(wall: SiegeFortress, y: float) -> Vector2:
+	return BattleSpace.project(Vector2(wall.x, y)) + Vector2(-63, -6)
 
 
 static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
-	return BattleSpace.project(wall.center(block)) + Vector2(-63, -6)
+	return site_at(wall, block.center())
 
 
-static func pick_site(wall: SiegeFortress, point: Vector2) -> int:
-	var block := wall.section_at((point.y + 6) / BattleSpace.DEPTH)
-	return block.index if point.distance_to(site(wall, block)) <= 32.0 else -1
+## The standing or wrecked tower whose platform is under [param point] (canvas), or null.
+static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
+	var best: SiegeTower
+	var distance := 32.0
+	for entry: SiegeTower in siege.towers.values():
+		var gap := point.distance_to(site_at(siege.fortress, entry.site))
+		if gap <= distance:
+			best = entry
+			distance = gap
+	return best
 
 
-static func foundation(
-	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color
-) -> void:
-	stamp(canvas, 8, site(wall, block), stone_tint(light, block.captured))
+## Field y on the wall line for a click at [param point] on a tower platform (inside the
+## wall), or NAN when the click is elsewhere.
+static func platform_y(wall: SiegeFortress, point: Vector2) -> float:
+	var foot := point + Vector2(63, 6)
+	if absf(foot.x - BattleSpace.project(Vector2(wall.x, 0)).x) > 30.0:
+		return NAN
+	var y := foot.y / BattleSpace.DEPTH
+	return y if y >= wall.bounds.position.y and y <= wall.bounds.end.y else NAN
 
 
 static func pennon(
@@ -114,27 +129,21 @@ static func pennon(
 
 static func magazine(canvas: Node2D, foot: Vector2, intact: bool) -> void:
 	if intact:
-		canvas.draw_texture_rect(MAGAZINE, Rect2(foot - Vector2(34, 46), Vector2(66, 54)), false)
+		CitadelBuildings.paint(canvas, CitadelBuildings.STORE, foot, 76.0)
 	else:
 		stamp(canvas, 14, foot)
-
-
-static func ram_age(machine: SiegeMachine, tick: int) -> int:
-	if machine.state != SiegeMachine.State.WORK or machine.shots == 0:
-		return -1
-	return tick - (machine.ready_at - machine.profile.period)
 
 
 static func ram_shift(machine: SiegeMachine, tick: int) -> float:
 	if machine.state != SiegeMachine.State.WORK:
 		return 0.0
-	var left := clampf(float(machine.ready_at - tick) / machine.profile.period, 0.0, 1.0)
-	var pull := smoothstep(0.0, 0.65, 1.0 - left)
-	return (
-		lerpf(12.0 * pull, -17.0, 1.0 - smoothstep(0.0, 0.10, left))
-		if ram_age(machine, tick) != 0
-		else -17.0
-	)
+	var rebound := SiegeEngineArt.work_age(machine, tick)
+	if rebound >= 0 and rebound < 8:
+		var settle := 1.0 - pow(1.0 - rebound / 8.0, 3.0)
+		return lerpf(-17.0, 0.0, settle)
+	var phase := 1.0 - clampf(float(machine.ready_at - tick) / machine.profile.period, 0.0, 1.0)
+	var pull := smoothstep(0.18, 0.67, phase)
+	return lerpf(12.0 * pull, -17.0, smoothstep(0.86, 1.0, phase))
 
 
 static func stone_chips(canvas: Node2D, point: Vector2, age: int) -> void:

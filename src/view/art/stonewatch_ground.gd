@@ -4,17 +4,16 @@ extends Node2D
 
 const VALLEY := preload("res://assets/art/terrain/march/valley.png")
 const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
-const WEATHER := {
-	"winter": Color(0.81, 0.88, 0.93, 0.32),
-	"night": Color(0.09, 0.14, 0.30, 0.47),
-	"fog": Color(0.68, 0.72, 0.68, 0.26),
-	"rain": Color(0.27, 0.41, 0.48, 0.26),
-}
+const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
+const TRACK := preload("res://assets/art/terrain/stonewatch/track.png")
+const GRASS := preload("res://assets/art/terrain/stonewatch/grass.png")
+const WATER := preload("res://assets/art/terrain/stonewatch/water.png")
 
 var _surface := ShaderMaterial.new()
+var _dressing := BattlefieldDressing.new()
 var _area: Rect2
 var _siege: SiegeBattle
-var _weather := ""
+var _layout: Vector4
 
 
 func _ready() -> void:
@@ -22,23 +21,29 @@ func _ready() -> void:
 	hide()
 	_surface.shader = SURFACE
 	_surface.set_shader_parameter("valley", VALLEY)
+	_surface.set_shader_parameter("water", WATER)
+	_surface.set_shader_parameter("track", TRACK)
+	_surface.set_shader_parameter("grass", GRASS)
+	_surface.set_shader_parameter("scree", SCREE)
 	_surface.set_shader_parameter(
 		"paving", preload("res://assets/art/terrain/march/fortress_paving.png")
 	)
 	material = _surface
+	add_child(_dressing)
 
 
 func render_battle(camera: Rect2, world: SimWorld, alpha: float) -> void:
-	var weather := world.front.weather if world.front != null else ""
-	render(camera, world.siege, world.tick + alpha, weather)
+	var terrain := world.front.terrain if world.front != null else ""
+	render(camera, world.siege, world.tick + alpha, terrain)
 
 
-func render(camera: Rect2, siege: SiegeBattle, time: float, weather: String) -> void:
+func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> void:
 	visible = siege != null
 	if not visible:
 		_siege = null
 		return
-	if _siege != siege:
+	var rebuild := _siege != siege
+	if rebuild:
 		_siege = siege
 		var wall := siege.fortress
 		_surface.set_shader_parameter(
@@ -46,9 +51,11 @@ func render(camera: Rect2, siege: SiegeBattle, time: float, weather: String) -> 
 		)
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
-	if weather != _weather:
-		_weather = weather
-		_surface.set_shader_parameter("weather_tint", WEATHER.get(weather, Color.TRANSPARENT))
+	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
+	if rebuild or not _layout.is_equal_approx(layout):
+		_dressing.set_layout(siege.fortress, terrain)
+		_layout = layout
+		_surface.set_shader_parameter("terrain_shape", layout)
 	_surface.set_shader_parameter("battle_seconds", time / SimWorld.TICK_RATE)
 	var cover := camera.grow(32.0)
 	if not _area.is_equal_approx(cover):

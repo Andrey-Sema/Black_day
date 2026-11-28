@@ -7,10 +7,16 @@ enum Phase { ASSAULT, NIGHT, FINISHED }
 const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
+## Towers stand anywhere along the wall but at least this far apart (field px along y) ...
+const TOWER_SPACING: int = 80
+## ... and this far from the ends of the wall.
+const TOWER_MARGIN: int = 40
+const TOO_CLOSE: String = "too close to another tower"
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
 var machines: Array[SiegeMachine] = []
+## Towers by site (field y along the wall, px); several may share a wall section.
 var towers: Dictionary[int, SiegeTower] = {}
 var traps: Dictionary[int, SiegeTrap] = {}
 var shots: Array[SiegeShot] = []
@@ -33,6 +39,7 @@ var warning_log: PackedStringArray = []
 var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
+var scratch: Array[SimUnit] = []  ## reusable buffer for grid searches (TowerTargeting)
 var _next_engine_id: int = 1
 var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
@@ -100,8 +107,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 					Combat.apply_damage(
 						world, member, maxi(1, member.def.max_hp / 6), fortress.center(section)
 					)
-		var tower: SiegeTower = towers.get(section.index)
-		if tower != null:
+		for tower in towers_on(section.index):
 			tower.hp = 0
 
 
@@ -119,17 +125,20 @@ func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 func needs_repair(section: SiegeSegment) -> bool:
 	if section.captured:
 		return false
-	var tower: SiegeTower = towers.get(section.index)
-	return (
-		section.hp < section.max_hp
-		or (tower != null and tower.hp > 0 and tower.hp < tower.max_hp(catalog))
-	)
+	if section.hp < section.max_hp:
+		return true
+	for tower in towers_on(section.index):
+		if tower.hp > 0 and tower.hp < tower.max_hp(catalog):
+			return true
+	return false
 
 
 func repair_tower(section: SiegeSegment, amount: int, tick: int) -> void:
-	var tower: SiegeTower = towers.get(section.index)
-	if tower != null and tower.hp > 0 and not section.captured and tower.heat_until <= tick:
-		tower.hp = mini(tower.max_hp(catalog), tower.hp + amount)
+	if section.captured:
+		return
+	for tower in towers_on(section.index):
+		if tower.hp > 0 and tower.heat_until <= tick:
+			tower.hp = mini(tower.max_hp(catalog), tower.hp + amount)
 
 
 func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) -> void:
@@ -158,11 +167,73 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 			section.grate_raised = false
 
 
-func build_tower(section: int, kind: StringName) -> void:
-	var place := fortress.segments[section]
-	var current: SiegeTower = towers.get(section)
-	if place.hp > 0 and not place.captured and (current == null or current.hp == 0):
-		towers[section] = SiegeTower.new(section, catalog.towers[kind])
+## Builds a tower of [param kind] at [param site] (field y along the wall), or at the middle
+## of [param section] when [param site] is negative. Wreckage nearby is cleared away.
+func build_tower(section: int, kind: StringName, site: int = -1) -> void:
+	var spot := default_site(fortress.segments[section]) if site < 0 else site
+	if not tower_blocker(spot).is_empty():
+		return
+	for key: int in towers.keys():
+		if key != spot and absi(key - spot) < TOWER_SPACING:
+			towers.erase(key)  # a wreck (tower_blocker() refused standing towers)
+	towers[spot] = SiegeTower.new(fortress.section_at(spot).index, catalog.towers[kind], spot)
+
+
+## Why no tower can stand at [param site], or "" when one can.
+func tower_blocker(site: int) -> String:
+	var field := fortress.bounds
+	if site < field.position.y + TOWER_MARGIN or site > field.end.y - TOWER_MARGIN:
+		return "too close to the field edge"
+	var place := fortress.section_at(site)
+	if place.hp == 0:
+		return "section breached"
+	if place.captured:
+		return "section captured"
+	for tower: SiegeTower in towers.values():
+		if tower.hp > 0 and absi(tower.site - site) < TOWER_SPACING:
+			return TOO_CLOSE
+	return ""
+
+
+## The standing tower within TOWER_SPACING of [param site] closest to it, or null.
+func tower_near(site: int) -> SiegeTower:
+	var best: SiegeTower
+	for tower: SiegeTower in towers.values():
+		var gap := absi(tower.site - site)
+		if tower.hp > 0 and gap < TOWER_SPACING and (best == null or gap < absi(best.site - site)):
+			best = tower
+	return best
+
+
+## Site of a tower placed in the middle of [param section] (the old fixed slot).
+static func default_site(section: SiegeSegment) -> int:
+	return roundi(section.center())
+
+
+## Towers standing on wall section [param section], wrecks included, in build order.
+func towers_on(section: int) -> Array[SiegeTower]:
+	var found: Array[SiegeTower] = []
+	for tower: SiegeTower in towers.values():
+		if tower.section == section:
+			found.append(tower)
+	return found
+
+
+## The tower on [param section] closest to [param site] (the middle when negative); a
+## standing tower wins over a wreck. Null when the section has none.
+func tower_on(section: int, site: int = -1) -> SiegeTower:
+	var spot := default_site(fortress.segments[section]) if site < 0 else site
+	var best: SiegeTower
+	for tower in towers_on(section):
+		if (
+			best == null
+			or (tower.hp > 0 and best.hp == 0)
+			or (
+				(tower.hp > 0) == (best.hp > 0) and absi(tower.site - spot) < absi(best.site - spot)
+			)
+		):
+			best = tower
+	return best
 
 
 func build_trap(section: int, kind: StringName) -> void:
@@ -173,8 +244,8 @@ func build_trap(section: int, kind: StringName) -> void:
 		traps[section] = SiegeTrap.new(section, catalog.traps[kind], tower_position)
 
 
-func upgrade_tower(section: int, branch: SiegeTower.Branch) -> void:
-	var tower: SiegeTower = towers.get(section)
+func upgrade_tower(section: int, branch: SiegeTower.Branch, site: int = -1) -> void:
+	var tower := tower_on(section, site)
 	if tower != null and not fortress.segments[section].captured:
 		tower.upgrade(branch, catalog)
 
@@ -232,7 +303,7 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 
 func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 	var radius := squad.def.radius
-	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+	if squad.def.flyer or squad.tunnel_open:
 		return destination
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, destination, radius)
@@ -244,7 +315,7 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
-	if squad.def.has_tag(&"flyer") or squad.tunnel_open:
+	if squad.def.flyer or squad.tunnel_open:
 		return to
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, to, squad.def.radius)
@@ -252,7 +323,7 @@ func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
 
 
 func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> Vector2:
-	if unit.def.has_tag(&"flyer") or tunneling:
+	if unit.def.flyer or tunneling:
 		return destination
 	if unit.z > 0.0:
 		return fortress.walk_step(
@@ -263,7 +334,7 @@ func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> 
 
 
 func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
-	if unit.def.has_tag(&"flyer") or tunneling:
+	if unit.def.flyer or tunneling:
 		return to
 	if unit.z > 0.0:
 		return fortress.walk_step(fortress.section_at(unit.pos.y).index, to, unit.def.radius)

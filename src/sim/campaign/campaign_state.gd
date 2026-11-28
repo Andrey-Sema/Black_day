@@ -57,7 +57,13 @@ var keep_rules: KeepRules
 var buildings: Dictionary = {"warehouse": true}
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
+## Towers and traps the keep had when its last battle began ({"towers", "traps"} in the
+## format of [member fort]); CampaignFort.rebuild() buys them again ("Fortify as before").
+## A story scene inherits the plan of the previous scene.
+var fort_plan: Dictionary = {}
 var summary: String = ""
+## CampaignBattle.Rating of the last battle won, -1 before one (shown with the summary).
+var last_rating: int = -1
 var economy: RulesCatalog.Economy
 ## Every gold change (see CampaignLedger). Change gold only through earn() and pay().
 var ledger: CampaignLedger = CampaignLedger.new()
@@ -280,9 +286,12 @@ func stock_price(resource: String) -> int:
 	return economy.market_mana_price if market else economy.mana_price
 
 
+## Pays for the prisoners taken so far. advance() calls it at dawn, so prisoners are never
+## lost to a forgotten click; with no prisoners nothing is written to the ledger (a ransom is
+## once a day).
 func ransom() -> int:
-	if phase != Phase.NIGHT:
-		return 0
+	if phase != Phase.NIGHT or prisoners <= 0:
+		return 0  # nothing to release: no ledger entry (a second "ransom" fails the audit)
 	var reward := earn("ransom", prisoners * economy.ransom_per_prisoner)
 	prisoners = 0
 	return reward
@@ -291,12 +300,14 @@ func ransom() -> int:
 func advance() -> bool:
 	if phase != Phase.NIGHT:
 		return false
+	var ransomed := ransom()
 	check_integrity()
 	if day == duration:
 		phase = Phase.VICTORY
 		return true
 	day += 1
 	phase = Phase.MORNING
+	last_rating = -1
 	raided = false
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()
@@ -310,7 +321,10 @@ func advance() -> bool:
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
 	if buildings.has("guild"):
 		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
-	summary = "Income %d gold · upkeep %d gold" % [income, roster.size() * economy.upkeep]
+	var upkeep := roster.size() * economy.upkeep
+	summary = "Income %d gold · upkeep %d gold" % [income, upkeep]
+	if ransomed > 0:
+		summary = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
 	return true
 
 

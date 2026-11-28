@@ -2,7 +2,7 @@ extends SceneTree
 ## Graphical checks for atlas playback and renderer capacity at a 1920 × 1080 viewport.
 
 const Gallery := preload("res://scenes/dev/army_art_acceptance.gd")
-const VIEW := Rect2(0, 0, 1200, 820)
+const VIEW := Rect2(0, 0, 1200, 1080)
 
 var _output: String = "user://army-art-proof"
 var _failed: bool = false
@@ -56,6 +56,12 @@ func _verify_page(scene: ArmyArtAcceptance, layer: SoldierArt, page: int) -> voi
 	verify_tiles(empty, idle, count, "visible atlas count")
 	var walk := await _pose_image(scene, SliceRig.Pose.WALK, 4)
 	verify_tiles(idle, walk, count, "walk poses")
+	var mounted := 0
+	for kind in scene.page_kinds():
+		mounted += int(kind in ArmySpriteCatalog.CAVALRY)
+	scene.show_pose(SliceRig.Pose.WALK, 4, true)
+	var gallop := await _snapshot()
+	verify_tiles(walk, gallop, mounted, "mounted gallop poses")
 	var ready := await _pose_image(scene, SliceRig.Pose.READY, 0)
 	verify_tiles(idle, ready, count, "ready poses")
 	await _verify_reload(scene)

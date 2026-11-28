@@ -24,6 +24,7 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 		["banner", "2"],
 		["stock", "powder"],
 		["ransom", ""],
+		["fortify", ""],
 		["unknown", ""],
 	]
 	for request: Array in requests:

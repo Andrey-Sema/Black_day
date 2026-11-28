@@ -17,11 +17,11 @@ func test_all_outer_sites_can_be_built_and_recalled_from_a_checkpoint() -> void:
 	assert_true(restored != null)
 	var other := BattleSetup.from_replay(db, CampaignBattle.scenario(restored, db))
 	for flank: int in [0, 12]:
-		assert_true(other.siege.towers.has(flank))
+		var tower := other.siege.tower_on(flank)
+		assert_true(tower != null and tower.hp > 0, "the flank tower came back from the save")
 		var wall := other.siege.fortress
-		assert_eq(
-			MarchFortress.pick_site(wall, MarchFortress.site(wall, wall.segments[flank])), flank
-		)
+		var foot := MarchFortress.site(wall, wall.segments[flank])
+		assert_true(MarchFortress.pick_tower(other.siege, foot) == tower)
 
 
 func test_replays_and_checkpoints_from_the_five_section_map_keep_their_coordinates() -> void:

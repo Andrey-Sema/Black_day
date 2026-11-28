@@ -82,13 +82,14 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 		return false
 	var index := section_at(world.siege, point)
 	if index >= 0:
-		open(index, at, viewport_size)
+		open(index, at, viewport_size, site_at(world.siege, point))
 	return index >= 0
 
 
-## Opens the popup for wall section [param index] next to [param at] (viewport pixels).
-func open(index: int, at: Vector2, viewport_size: Vector2) -> void:
-	siege_panel.choose_section(index)
+## Opens the popup for wall section [param index] next to [param at] (viewport pixels), for
+## the spot [param site] on it (field y; -1: the middle of the section).
+func open(index: int, at: Vector2, viewport_size: Vector2, site: int = -1) -> void:
+	siege_panel.choose_site(index, site)
 	visible = true
 	reset_size()
 	var spot := at + Vector2(24.0, -40.0)
@@ -104,7 +105,7 @@ func refresh(world: SimWorld) -> void:
 		return
 	var siege := world.siege
 	var section := siege.fortress.segments[siege_panel.selected_section()]
-	var tower: SiegeTower = siege.towers.get(section.index)
+	var tower := siege_panel.chosen_tower(siege)
 	var has_tower := tower != null and tower.hp > 0
 	_title.text = (
 		tr("Gate %d") % (section.index + 1)
@@ -122,6 +123,9 @@ func refresh(world: SimWorld) -> void:
 		button.visible = has_tower or not upgrade
 		button.disabled = not siege_panel.reason_for(action).is_empty()
 		button.tooltip_text = siege_panel.tip(action)
+	_towers_caption.text = (
+		"Build a tower at this spot:" if siege_panel.selected_site() >= 0 else "Build a tower here:"
+	)
 	_towers_caption.visible = not has_tower
 	_towers.visible = not has_tower
 	if not has_tower:
@@ -183,14 +187,24 @@ func _refresh_squads(world: SimWorld, index: int) -> void:
 ## The wall section under [param point] (battlefield canvas coordinates), destroyed ones
 ## included, or -1 off the wall.
 static func section_at(siege: SiegeBattle, point: Vector2) -> int:
+	var site := site_at(siege, point)
+	return siege.fortress.section_at(site).index if site >= 0 else -1
+
+
+## The spot on the wall under [param point] (battlefield canvas) as a field y: a tower's own
+## site, a tower platform inside the wall, or the wall walk; -1 off the wall.
+static func site_at(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
-	var site := MarchFortress.pick_site(wall, point)
-	if site >= 0:
-		return site  # the tower plot inside the wall
+	var tower := MarchFortress.pick_tower(siege, point)
+	if tower != null:
+		return tower.site
+	var platform := MarchFortress.platform_y(wall, point)
+	if not is_nan(platform):
+		return roundi(platform)
 	if absf(point.x - wall.x) > wall.half_width + 10.0:
 		return -1
 	for elevation: float in [wall.height * BattleSpace.HEIGHT, 0.0]:
 		var world_y := (point.y + elevation) / BattleSpace.DEPTH
 		if world_y >= wall.bounds.position.y and world_y <= wall.bounds.end.y:
-			return wall.section_at(world_y).index
+			return roundi(world_y)
 	return -1

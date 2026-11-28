@@ -9,8 +9,8 @@ func test_formatted_notices_are_translated_through_their_templates() -> void:
 	assert_eq(UiText.t("Hired 2 squads, as yesterday."), "Нанято отрядов, как вчера: 2.")
 	assert_eq(UiText.t("Repairs done for 140 gold."), "Починка выполнена за 140 золота.")
 	assert_eq(
-		UiText.t("Day 3 survived · +120 gold · 4 prisoners"),
-		"День 3 пережит · +120 золота · пленных: 4",
+		UiText.t("Day 3 survived · Excellent · +120 gold · 4 prisoners"),
+		"День 3 пережит · Excellent · +120 золота · пленных: 4",
 		"a translated value inside a translated template"
 	)
 	assert_eq(UiText.t("Raid repelled"), "Набег отбит")

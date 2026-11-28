@@ -1931,8 +1931,8 @@ msgstr "Построить выбранную башню на выбранном
 msgid "Upgrade the section's tower: more damage."
 msgstr "Улучшить башню участка: больше урона."
 
-msgid "Upgrade the section's tower: longer reach."
-msgstr "Улучшить башню участка: больше дальность."
+msgid "Upgrade the section's tower: reach and some damage."
+msgstr "Улучшить башню участка: дальность и немного урона."
 
 msgid "Place the chosen trap in front of the chosen section."
 msgstr "Поставить выбранную ловушку перед выбранным участком."
@@ -1979,8 +1979,8 @@ msgstr "Этот участок стены разрушен."
 msgid "The enemy holds this section."
 msgstr "Этот участок захвачен врагом."
 
-msgid "This section already has a tower: choose another wall section above."
-msgstr "На этом участке уже есть башня: выберите другой участок стены выше."
+msgid "Too close to another tower: click a free spot on the wall."
+msgstr "Слишком близко к другой башне: щёлкните по свободному месту на стене."
 
 msgid "Build a tower on this section first (or the tower is at its last level)."
 msgstr "Сначала постройте здесь башню (или башня уже на последнем уровне)."
@@ -2105,8 +2105,8 @@ msgstr "Ловушки перед стеной."
 msgid "Enemy siege engines on the field and how to deal with them."
 msgstr "Осадные машины врага на поле и что с ними делать."
 
-msgid "Hire squads, dismiss them and equip heroes."
-msgstr "Найм и роспуск отрядов, снаряжение героев."
+msgid "Hire squads, dismiss them and equip heroes. Select squads and right-click the wall or the yard to post them there."
+msgstr "Найм и роспуск отрядов, снаряжение героев. Выберите отряды и щёлкните правой кнопкой по стене или двору, чтобы поставить их туда."
 
 msgid "Buildings of the keep, supplies and your banner."
 msgstr "Здания крепости, припасы и ваше знамя."
@@ -2390,6 +2390,9 @@ msgstr "Вдохновляющий"
 msgid "Squads near the hero stand firmer."
 msgstr "Отряды рядом с героем держатся крепче."
 
+msgid "Squads near the hero stand firmer, a legend twice as much."
+msgstr "Отряды рядом с героем держатся крепче, у легенды — вдвое."
+
 msgid "Hire like yesterday"
 msgstr "Нанять как вчера"
 
@@ -2589,6 +2592,9 @@ msgstr "Эта поставка стоит %d золота."
 msgid "Income %d gold · upkeep %d gold"
 msgstr "Доход %d золота · содержание %d золота"
 
+msgid "Income %d gold · upkeep %d gold · ransom %d gold"
+msgstr "Доход %d золота · содержание %d золота · выкуп пленных %d золота"
+
 msgid "This work costs %d gold."
 msgstr "Эта работа стоит %d золота."
 
@@ -2610,8 +2616,8 @@ msgstr "Набег отбит"
 msgid "Day %d survived"
 msgstr "День %d пережит"
 
-msgid "%s · +%d gold · %d prisoners"
-msgstr "%s · +%d золота · пленных: %d"
+msgid "%s · %s · +%d gold · %d prisoners"
+msgstr "%s · %s · +%d золота · пленных: %d"
 
 msgid "Could not save profile (%s)."
 msgstr "Не удалось сохранить профиль (%s)."
@@ -2654,3 +2660,246 @@ msgstr "Крепость у реки"
 
 msgid "Double wall"
 msgstr "Двойная стена"
+
+msgid "Squads take their posts in the morning and at night."
+msgstr "Расставлять отряды можно утром и ночью."
+
+msgid "Select your squads, then right-click where they should stand."
+msgstr "Выберите отряды и щёлкните правой кнопкой там, где им стоять."
+
+msgid "Post your squads behind the wall."
+msgstr "Ставьте отряды за стеной."
+
+msgid "Only foot soldiers can man the wall."
+msgstr "На стену поднимается только пехота."
+
+msgid "No free wall section is left."
+msgstr "Свободных участков стены не осталось."
+
+msgid "Right-click where the new squad should stand."
+msgstr "Щёлкните правой кнопкой там, где встанет новый отряд."
+
+msgid "Build a tower at this spot:"
+msgstr "Построить башню на этом месте:"
+
+msgid "Towers need room: this spot is too close to another tower."
+msgstr "Башням нужно место: эта точка слишком близко к другой башне."
+
+msgid "A tower needs a standing section of the wall."
+msgstr "Башню можно поставить только на целый участок стены."
+
+msgid "Choose a tower."
+msgstr "Выберите башню."
+
+msgid "Infantry"
+msgstr "Пехота"
+
+msgid "Ranged"
+msgstr "Стрелки"
+
+msgid "Heroes"
+msgstr "Герои"
+
+msgid "Support"
+msgstr "Поддержка"
+
+msgid "Your squads"
+msgstr "Отряды"
+
+msgid "Squad:"
+msgstr "Отряд:"
+
+msgid "Repair walls"
+msgstr "Починить стены"
+
+msgid "all sections"
+msgstr "все участки"
+
+msgid "on the wall"
+msgstr "на стене"
+
+msgid "Open the towers page: click a spot on the wall, then a tower."
+msgstr "Открыть страницу башен: щёлкните по месту на стене, затем выберите башню."
+
+msgid "Building in the keep"
+msgstr "Постройка в крепости"
+
+msgid "Supplies"
+msgstr "Припасы"
+
+msgid "Repairs"
+msgstr "Починка"
+
+msgid "Built"
+msgstr "Построено"
+
+msgid "Shipment"
+msgstr "Партия"
+
+msgid "In store"
+msgstr "На складе"
+
+msgid "Per section"
+msgstr "За участок"
+
+msgid "%d g"
+msgstr "%d з"
+
+msgid "%s · tier %d · %d soldiers"
+msgstr "%s · ранг %d · %d бойцов"
+
+msgid "none"
+msgstr "нет"
+
+msgid "Health"
+msgstr "Здоровье"
+
+msgid "Armor"
+msgstr "Броня"
+
+msgid "Damage"
+msgstr "Урон"
+
+msgid "Per second"
+msgstr "В секунду"
+
+msgid "Reach"
+msgstr "Дальность"
+
+msgid "Reload"
+msgstr "Перезарядка"
+
+msgid "%.1fs"
+msgstr "%.1f с"
+
+msgid "Crit"
+msgstr "Крит"
+
+msgid "Pierce"
+msgstr "Пробитие"
+
+msgid "Speed"
+msgstr "Скорость"
+
+msgid "Morale"
+msgstr "Боевой дух"
+
+msgid "Strong against: %s"
+msgstr "Сильны против: %s"
+
+msgid "Charge: damage ×%s"
+msgstr "Натиск: урон ×%s"
+
+msgid "Splash"
+msgstr "Разлёт"
+
+msgid "Sets pikes against charges"
+msgstr "Упирают пики против натиска"
+
+msgid "Shield: fewer arrow wounds, no crits from the front"
+msgstr "Щит: меньше ран от стрел, спереди не пропускает критов"
+
+msgid "Tends the wounded of nearby squads"
+msgstr "Лечит раненых в соседних отрядах"
+
+msgid "Banner: nearby squads stand firmer"
+msgstr "Знамя: соседние отряды стойче"
+
+msgid "Drums: nearby squads stand firmer"
+msgstr "Барабаны: соседние отряды стойче"
+
+msgid "Repairs walls and digs countermines"
+msgstr "Чинит стены и роет контрмины"
+
+msgid "Sets enemy engines on fire"
+msgstr "Поджигает осадные машины врага"
+
+msgid "Spends gunpowder"
+msgstr "Тратит порох"
+
+msgid "Spends mana"
+msgstr "Тратит ману"
+
+msgid "Hero: gains levels and gear"
+msgstr "Герой: растёт в уровнях и носит снаряжение"
+
+msgid "Frightens nearby enemies"
+msgstr "Пугает врагов рядом"
+
+msgid "Elite: hard to crit"
+msgstr "Элита: трудно пробить критом"
+
+msgid "Heavily armoured"
+msgstr "Тяжёлая броня"
+
+msgid "Fast"
+msgstr "Быстрые"
+
+msgid "blade"
+msgstr "рубящий"
+
+msgid "pierce"
+msgstr "колющий"
+
+msgid "blunt"
+msgstr "дробящий"
+
+msgid "shot"
+msgstr "пуля"
+
+msgid "fire"
+msgstr "огонь"
+
+msgid "magic"
+msgstr "магия"
+
+msgid "armored"
+msgstr "латники"
+
+msgid "cavalry"
+msgstr "конница"
+
+msgid "flyer"
+msgstr "летуны"
+
+msgid "infantry"
+msgstr "пехота"
+
+msgid "mage"
+msgstr "маги"
+
+msgid "polearm"
+msgstr "древковые"
+
+msgid "ranged"
+msgstr "стрелки"
+
+msgid "specialist"
+msgstr "специалисты"
+
+msgid "undead"
+msgstr "нежить"
+
+msgid "%s · %d fit, %d wounded"
+msgstr "%s · %d в строю, %d ранено"
+
+msgid "Fortify as before"
+msgstr "Укрепить как прежде"
+
+msgid "last battle"
+msgstr "как в прошлом бою"
+
+msgid "Build again the towers, upgrades and traps of the last battle."
+msgstr "Заново построить башни, улучшения и ловушки прошлого боя."
+
+msgid "There is nothing to fortify as before."
+msgstr "Прежних укреплений нет."
+
+msgid "The keep already stands as before."
+msgstr "Крепость уже укреплена как прежде."
+
+msgid "Not enough gold."
+msgstr "Не хватает золота."
+
+msgid "Fortified as before for %d gold."
+msgstr "Укреплено как прежде за %d золота."

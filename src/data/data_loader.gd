@@ -124,6 +124,9 @@ static func _parse_unit_row(ctx: RowContext, tick_rate: int) -> UnitDef:
 	def.spread = ctx.get_float("spread", 0.0, 1000.0)
 	def.melee_damage = ctx.get_int("melee_damage", 0, 100000)
 	def.charge_bonus = ctx.get_float("charge_bonus", 0.0, 10.0)
+	if ctx.row.has("crit_chance") or ctx.row.has("crit_mult"):  # optional: no column, no crits
+		def.crit_chance = ctx.get_int("crit_chance", 0, 50)
+		def.crit_mult = ctx.get_float("crit_mult", 1.0, 4.0)
 	def.squad_size = ctx.get_int("squad_size", 1, 4)
 	def.ranks = ctx.get_int("ranks", 1, 4)
 	if def.ranks > def.squad_size:

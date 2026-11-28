@@ -7,8 +7,8 @@ const KEEP_SHADOW := preload(TowerArt.ART + "keep_shadow.png")
 const SHADOW_FOOT := Vector2(312, 66)
 
 
-static func keep(canvas: Node2D, objective: Vector2, light: Color) -> void:
-	var foot := objective + Vector2(-30, 26)
+## The keep standing on [param foot] (projected ground point under its gate).
+static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
 	var size := KEEP.get_size()
 	var pivot := Vector2(size.x * 0.5, size.y - 12.0)
 	var scale := TowerArt.PIXEL_SCALE
@@ -22,6 +22,12 @@ static func keep(canvas: Node2D, objective: Vector2, light: Color) -> void:
 	canvas.draw_texture_rect(
 		KEEP, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
 	)
+
+
+## Where the keep's picture is drawn around [param foot].
+static func keep_footprint(foot: Vector2) -> Rect2:
+	var size := KEEP.get_size()
+	return TowerArt.rect(foot, size, Vector2(size.x * 0.5, size.y - 12.0), TowerArt.PIXEL_SCALE)
 
 
 static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:

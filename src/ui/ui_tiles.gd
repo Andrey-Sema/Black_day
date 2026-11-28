@@ -1,0 +1,166 @@
+class_name UiTiles
+extends RefCounted
+## Big colour-coded buttons ("tiles") for the command bar pages. The colour says what a
+## button does (build, repair, upgrade, hire a kind of soldier, buy supplies...), so the
+## player finds an action by its colour before reading a word.
+
+## Accent colour per function or troop class.
+const COLORS: Dictionary[StringName, Color] = {
+	&"infantry": Color("c0584a"),
+	&"ranged": Color("5f9e4c"),
+	&"cavalry": Color("c99a3a"),
+	&"mages": Color("8a62c4"),
+	&"heroes": Color("d4783a"),
+	&"support": Color("3e9e9a"),
+	&"squads": Color("5a7f9e"),
+	&"build": Color("4f9e5a"),
+	&"repair": Color("d08a34"),
+	&"upgrade": Color("4a7fc4"),
+	&"buildings": Color("9a64b0"),
+	&"supplies": Color("3e9e9a"),
+	&"gate": Color("7d8a96"),
+	&"traps": Color("a8603c"),
+	&"danger": Color("b8473f"),
+	&"neutral": Color("6c7a86"),
+}
+const TILE_SIZE := Vector2(128, 54)
+const SMALL_SIZE := Vector2(110, 46)
+const GAP: int = 8
+const MIN_FONT: int = 12
+const BACKGROUND := Color("1c252d")
+## Troop classes of a hireable unit, in the order the army page shows them.
+const TROOP_CLASSES: Array[StringName] = [
+	&"infantry", &"ranged", &"cavalry", &"mages", &"heroes", &"support"
+]
+const CLASS_TITLES: Dictionary[StringName, String] = {
+	&"infantry": "Infantry",
+	&"ranged": "Ranged",
+	&"cavalry": "Cavalry",
+	&"mages": "Mages",
+	&"heroes": "Heroes",
+	&"support": "Support",
+}
+
+
+static func color(kind: StringName) -> Color:
+	return COLORS.get(kind, COLORS[&"neutral"])
+
+
+## A big button titled [param title] with an optional second line [param detail].
+static func tile(
+	title: String, detail: String, kind: StringName, size: Vector2 = TILE_SIZE
+) -> Button:
+	var button := Button.new()
+	button.text = title
+	if not detail.is_empty():  # a joined text has no translation of its own: join translations
+		button.text = "%s\n%s" % [_translate(title), _translate(detail)]
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = size
+	if detail.is_empty():
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # long names take two lines
+	else:
+		button.clip_text = true
+	paint(button, kind)
+	fit(button)
+	return button
+
+
+## Shrinks the font of [param button] until its words (or, without wrapping, its lines) fit
+## the tile's width in the current language.
+static func fit(button: Button) -> void:
+	var font := button.get_theme_font(&"font")
+	var room := button.custom_minimum_size.x - 18.0
+	var pieces: PackedStringArray = []
+	for line in button.text.split("\n"):
+		line = _translate(line)
+		if button.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			pieces.append(line)
+		else:
+			pieces.append_array(line.split(" "))
+	var size := button.get_theme_font_size(&"font_size")
+	while size > MIN_FONT and _widest(font, pieces, size) > room:
+		size -= 1
+	button.add_theme_font_size_override("font_size", size)
+
+
+static func _translate(text: String) -> String:
+	return String(TranslationServer.translate(text))
+
+
+static func _widest(font: Font, pieces: PackedStringArray, size: int) -> float:
+	var widest := 0.0
+	for piece in pieces:
+		widest = maxf(widest, font.get_string_size(piece, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
+	return widest
+
+
+## Gives [param button] the colours of [param kind]: a tinted face with a coloured edge.
+static func paint(button: Button, kind: StringName, size: Vector2 = Vector2.ZERO) -> void:
+	var accent := color(kind)
+	if size != Vector2.ZERO:
+		button.custom_minimum_size = size
+	button.add_theme_stylebox_override("normal", _face(BACKGROUND.lerp(accent, 0.28), accent))
+	button.add_theme_stylebox_override("hover", _face(BACKGROUND.lerp(accent, 0.48), accent))
+	button.add_theme_stylebox_override(
+		"pressed", _face(accent.darkened(0.15), accent.lightened(0.3))
+	)
+	button.add_theme_stylebox_override("hover_pressed", _face(accent, accent.lightened(0.4)))
+	button.add_theme_stylebox_override(
+		"disabled", _face(Color("20262b"), Color("3a434b").lerp(accent, 0.35))
+	)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	button.add_theme_color_override("font_color", Color("eef2f4"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color.WHITE)
+	button.add_theme_color_override("font_disabled_color", Color("7b858d"))
+	var small := button.custom_minimum_size.y < TILE_SIZE.y
+	button.add_theme_font_size_override("font_size", 15 if small else 16)
+
+
+## A flow of tiles with even gaps.
+static func flow() -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", GAP)
+	row.add_theme_constant_override("v_separation", GAP)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return row
+
+
+## A small coloured caption that names a group of tiles.
+static func caption(text: String, kind: StringName) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", color(kind).lightened(0.35))
+	label.add_theme_font_size_override("font_size", 15)
+	return label
+
+
+static func _face(fill: Color, edge: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.border_width_left = 5
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 8.0
+	style.content_margin_right = 4.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	return style
+
+
+static func troop_class(def: UnitDef) -> StringName:
+	if def.has_tag(&"cavalry"):
+		return &"cavalry"
+	if def.has_tag(&"mage"):
+		return &"mages"
+	if def.has_tag(&"hero"):
+		return &"heroes"
+	if def.is_ranged():
+		return &"ranged"
+	for tag: StringName in [&"specialist", &"healer", &"banner", &"drum", &"saboteur"]:
+		if def.has_tag(tag):
+			return &"support"
+	return &"infantry"
