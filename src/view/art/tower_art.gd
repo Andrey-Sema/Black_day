@@ -99,15 +99,25 @@ static func artillery_model(kind: StringName) -> Texture2D:
 static func _artillery_rect(foot: Vector2, entry: SiegeTower, model: Texture2D) -> Rect2:
 	var size := model.get_size()
 	var catapult := entry.profile.id == &"catapult"
-	var anchor := Vector2(0.50 if catapult else 0.445, 0.989)
-	var scale := scale_for(entry) / PIXEL_SCALE * (0.237 if catapult else 0.219)
+	var anchor := Vector2(0.501, 0.989) if catapult else Vector2(0.490, 0.985)
+	var scale := scale_for(entry) / PIXEL_SCALE * 98.0 / size.x
 	return rect(foot, size, size * anchor, scale)
 
 
 static func launch_point(foot: Vector2, entry: SiegeTower, model: Texture2D) -> Vector2:
-	var body := _artillery_rect(foot, entry, model)
-	var exit := Vector2(0.92, 0.175) if entry.profile.id == &"catapult" else Vector2(0.98, 0.10)
-	return body.position + body.size * exit
+	return TowerWeaponArt.launch(entry.profile.id, _artillery_rect(foot, entry, model))
+
+
+static func paint_weapon(
+	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
+) -> void:
+	var model := artillery_model(entry.profile.id) if entry.hp > 0 else null
+	if model == null:
+		return
+	var worn := entry.hp * 2 < entry.max_hp(siege.catalog)
+	var tint := (Color("baa190") if worn else Color.WHITE) * Color(light, 1.0)
+	var operable := not siege.fortress.segments[entry.section].captured
+	TowerWeaponArt.paint(canvas, entry, _artillery_rect(foot, entry, model), time, operable, tint)
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:

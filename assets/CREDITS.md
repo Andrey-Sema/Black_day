@@ -327,3 +327,4 @@
 | `assets/art/fortress/grounded/catapult_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/grounded/ballista_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fx/projectiles.png` | оригинальные спрайты боеприпасов Black Day, `tools/art/build_projectile_atlas.py` | ассет проекта | 2026-11-28 |
+| `assets/art/fortress/grounded/catapult_lever.png` | отдельный рычаг катапульты ImageGen для Black Day, подготовка слоёв Codex | ассет проекта | 2026-11-28 |

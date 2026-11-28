@@ -72,3 +72,29 @@ func test_catapult_arm_and_bombard_recoil_follow_the_firing_tick() -> void:
 	assert_true(SiegeEngineArt.arm_angle(catapult, 48) > SiegeEngineArt.arm_angle(catapult, 42))
 	assert_eq(SiegeEngineArt.recoil(catapult, 42), 1.0)
 	assert_eq(SiegeEngineArt.recoil(catapult, 49), 0.0)
+
+
+func test_tower_weapon_rests_loaded_and_rearms_after_a_real_release() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for kind: StringName in [&"catapult", &"ballista"]:
+		var tower := SiegeTower.new(3, db.siege.towers[kind], 440)
+		var period := tower.profile.period
+		assert_eq(TowerWeaponArt.fire_age(tower, 0.0), float(period))
+		assert_eq(TowerWeaponArt.restock(TowerWeaponArt.fire_age(tower, 0.0), period), 1.0)
+		var fired := 62
+		tower.ready_at = fired + period
+		assert_eq(TowerWeaponArt.fire_age(tower, fired), 0.0)
+		assert_near(TowerWeaponArt.fire_age(tower, fired + 0.75), 0.75, 0.001)
+		assert_eq(TowerWeaponArt.restock(0, period), 0.0)
+		assert_eq(TowerWeaponArt.restock(period * 0.48, period), 0.0)
+		var feed := TowerWeaponArt.restock(period * 0.77, period)
+		assert_true(0.0 < feed and feed < 1.0)
+		assert_eq(
+			TowerWeaponArt.restock(TowerWeaponArt.fire_age(tower, fired + period + 10), period), 1.0
+		)
+		assert_eq(TowerWeaponArt.lever_angle(0, period), TowerWeaponArt.RELEASE_ANGLE)
+		assert_true(TowerWeaponArt.lever_angle(3, period) < TowerWeaponArt.RELEASE_ANGLE)
+		assert_eq(TowerWeaponArt.lever_angle(period, period), TowerWeaponArt.REST_ANGLE)
+	var lever := TowerWeaponArt.LEVER.get_image()
+	assert_true(lever.get_used_rect().has_area())
+	assert_eq(lever.get_pixel(0, 0).a, 0.0)

@@ -35,6 +35,16 @@ func test_defensive_catapult_lobs_rock_while_ballista_fires_a_heavy_bolt() -> vo
 	assert_eq(bolt.source_site, ballista.site)
 	assert_true(SiegeFlightArt.muzzle_offset(siege, rock).length() > 20.0)
 	assert_true(SiegeFlightArt.muzzle_offset(siege, bolt).length() > 15.0)
+	for shot: SiegeShot in [rock, bolt]:
+		var tower: SiegeTower = siege.towers[shot.source_site]
+		var foot := MarchFortress.site_at(siege.fortress, tower.site)
+		var model := TowerArt.artillery_model(tower.profile.id)
+		var muzzle := SiegeFlightArt.muzzle_offset(siege, shot)
+		assert_true(
+			SiegeFlightArt.flight(shot, shot.start_tick, muzzle).is_equal_approx(
+				TowerArt.launch_point(foot, tower, model)
+			)
+		)
 	assert_eq(
 		SiegeFlightArt.flight(rock, rock.hit_tick, Vector2(50, 90)), BattleSpace.project(rock.point)
 	)

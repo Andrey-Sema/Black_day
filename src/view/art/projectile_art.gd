@@ -31,13 +31,19 @@ static func source(kind: SiegeShot.Payload) -> Rect2:
 
 
 static func paint(
-	canvas: Node2D, kind: SiegeShot.Payload, point: Vector2, velocity: Vector2, age: float
+	canvas: Node2D,
+	kind: SiegeShot.Payload,
+	point: Vector2,
+	velocity: Vector2,
+	age: float,
+	scale: float = 1.0,
+	tint := Color.WHITE
 ) -> void:
-	var size := SIZES[kind]
+	var size := SIZES[kind] * scale
 	var anchor := Vector2(0.92 if kind in [AMMO.ARROW, AMMO.BOLT, AMMO.HEAVY_BOLT] else 0.53, 0.5)
 	var angle := velocity.angle()
 	if kind in TUMBLING:
 		angle += age * 0.47
 	canvas.draw_set_transform(point, angle)
-	canvas.draw_texture_rect_region(ATLAS, Rect2(-size * anchor, size), source(kind))
+	canvas.draw_texture_rect_region(ATLAS, Rect2(-size * anchor, size), source(kind), tint)
 	canvas.draw_set_transform(Vector2.ZERO)
