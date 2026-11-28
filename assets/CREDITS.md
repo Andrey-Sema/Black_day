@@ -218,6 +218,8 @@
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
+| `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/infirmary.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/market.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/smithy.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |

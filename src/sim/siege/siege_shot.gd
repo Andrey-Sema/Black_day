@@ -19,6 +19,12 @@ var lob: bool = false
 var arrow: bool = false
 var effect: StringName = &""
 var elevation: float = 0.0
+## A ballista bolt flies on through the target: everyone near the line from the aim point
+## ([member skewer_from]) to [member point] is hit.
+var skewer: bool = false
+var skewer_from: Vector2 = Vector2.ZERO
+## View only: which picture the flight uses (the tower or engine profile id).
+var look: StringName = &""
 
 
 func _init(

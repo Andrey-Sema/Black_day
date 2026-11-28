@@ -26,8 +26,12 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		if other.team != squad.team or other.routed or other.members.is_empty():
 			continue
 		var distance := other.anchor.distance_squared_to(squad.anchor)
-		if other.def.has_tag(&"hero") and distance <= heroes.legend_aura_range ** 2:
-			aura = maxi(aura, aura_of(heroes, other))
+		if (
+			other.def.has_tag(&"hero")
+			and distance <= HeroProgress.aura_range(world.db.rules, other) ** 2
+		):
+			var paragon := HeroProgress.aura_bonus(world.db.rules.progress, other.hero_level)
+			aura = maxi(aura, aura_of(heroes, other) + paragon)
 		if (
 			not commanded
 			and other != squad
@@ -48,13 +52,21 @@ static func aura_of(heroes: RulesCatalog.Heroes, hero: SimSquad) -> int:
 	return heroes.legend_aura_resolve if early or hero.hero_level >= heroes.legend_level else 0
 
 
-## Names of the passive perks a hero of [param level] has unlocked (English, translated by UI).
+## Names of the passive perks a hero of [param level] has unlocked (English, translated by UI);
+## with [param progress], also the late perks of the long story (tactician, paragon).
 static func perks(
-	rules: RulesCatalog.Heroes, level: int, mastery: int = HeroProgress.Mastery.STEADY
+	rules: RulesCatalog.Heroes,
+	level: int,
+	mastery: int = HeroProgress.Mastery.STEADY,
+	progress: ProgressRules = null
 ) -> PackedStringArray:
 	var names: PackedStringArray = []
 	if level >= rules.veteran_level:
 		names.append("Inspiring" if mastery == HeroProgress.Mastery.INSPIRING else "Steady")
 	if level >= rules.legend_level:
 		names.append("Legend")
+	if progress != null and level >= progress.tactician_level:
+		names.append("Tactician")
+	if progress != null and level >= progress.paragon_level:
+		names.append("Paragon")
 	return names

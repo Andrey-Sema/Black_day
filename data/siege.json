@@ -20,11 +20,20 @@
     "powder_damage": 105,
     "powder_reach": 140,
     "upgrade_power": 0.4,
-    "upgrade_range": 0.26,
-    "upgrade_range_power": 0.15,
+    "upgrade_range": 0.3,
+    "upgrade_range_power": 0.25,
     "upgrade_hp": 0.24,
     "climb_seconds": 1.5,
-    "access_spacing": 80
+    "access_spacing": 80,
+    "watch_aura": 420,
+    "watch_damage": 0.25,
+    "watch_reach": 0.15,
+    "countermine_factor": 3,
+    "mine_crowd": 3,
+    "skewer_length": 170,
+    "skewer_width": 15,
+    "skewer_engine_factor": 1.6,
+    "catapult_engine_factor": 1.8
   },
   "machines": {
     "ladder": {
@@ -155,6 +164,7 @@
     "arrow": {
       "name": "Bow tower",
       "mode": "rapid",
+      "cost": 150,
       "hp": 170,
       "reach": 365,
       "damage": 15,
@@ -165,6 +175,7 @@
     "crossbow": {
       "name": "Crossbow tower",
       "mode": "pierce",
+      "cost": 180,
       "hp": 185,
       "reach": 400,
       "damage": 30,
@@ -175,6 +186,7 @@
     "arquebus": {
       "name": "Arquebus bastion",
       "mode": "pierce",
+      "cost": 180,
       "hp": 220,
       "reach": 340,
       "damage": 46,
@@ -185,6 +197,7 @@
     "cannon": {
       "name": "Cannon tower",
       "mode": "ball",
+      "cost": 175,
       "hp": 235,
       "reach": 520,
       "damage": 65,
@@ -195,6 +208,7 @@
     "mortar": {
       "name": "Mortar tower",
       "mode": "splash",
+      "cost": 180,
       "hp": 190,
       "reach": 590,
       "damage": 26,
@@ -204,17 +218,30 @@
     },
     "ballista": {
       "name": "Ballista tower",
-      "mode": "pierce",
-      "hp": 200,
-      "reach": 470,
-      "damage": 50,
-      "period": 2.6,
+      "mode": "skewer",
+      "cost": 300,
+      "hp": 260,
+      "reach": 540,
+      "damage": 70,
+      "period": 2.7,
       "splash": 0,
+      "wood": true
+    },
+    "catapult": {
+      "name": "Catapult tower",
+      "mode": "catapult",
+      "cost": 500,
+      "hp": 320,
+      "reach": 700,
+      "damage": 80,
+      "period": 5.2,
+      "splash": 105,
       "wood": true
     },
     "tar": {
       "name": "Boiling tar",
       "mode": "tar",
+      "cost": 150,
       "hp": 180,
       "reach": 115,
       "damage": 12,
@@ -225,9 +252,10 @@
     "watch": {
       "name": "Watchtower",
       "mode": "watch",
+      "cost": 110,
       "hp": 150,
       "reach": 160,
-      "damage": 85,
+      "damage": 0,
       "period": 1.0,
       "splash": 0,
       "wood": true
@@ -235,6 +263,7 @@
     "arcane": {
       "name": "Arcane tower",
       "mode": "magic",
+      "cost": 190,
       "hp": 190,
       "reach": 385,
       "damage": 27,
@@ -245,6 +274,7 @@
     "frost": {
       "name": "Frost tower",
       "mode": "frost",
+      "cost": 175,
       "hp": 180,
       "reach": 300,
       "damage": 12,
@@ -255,6 +285,7 @@
     "flame": {
       "name": "Flame tower",
       "mode": "fire",
+      "cost": 160,
       "hp": 190,
       "reach": 225,
       "damage": 14,
@@ -265,9 +296,10 @@
     "healing": {
       "name": "Infirmary tower",
       "mode": "heal",
+      "cost": 120,
       "hp": 175,
       "reach": 220,
-      "damage": 16,
+      "damage": 6,
       "period": 1.6,
       "splash": 0,
       "wood": false
@@ -275,6 +307,7 @@
     "bombard": {
       "name": "Heavy bombard",
       "mode": "ball",
+      "cost": 190,
       "hp": 265,
       "reach": 650,
       "damage": 96,
@@ -285,8 +318,9 @@
     "trapper": {
       "name": "Sapper tower",
       "mode": "repair",
+      "cost": 115,
       "hp": 195,
-      "reach": 165,
+      "reach": 200,
       "damage": 14,
       "period": 1.15,
       "splash": 0,
@@ -297,43 +331,48 @@
     "stakes": {
       "name": "Stakes",
       "mode": "stakes",
-      "reach": 48,
-      "damage": 27,
+      "cost": 85,
+      "reach": 58,
+      "damage": 30,
       "speed": 0.78,
       "period": 2.0
     },
     "caltrops": {
       "name": "Caltrops",
       "mode": "caltrops",
-      "reach": 43,
-      "damage": 12,
+      "cost": 70,
+      "reach": 56,
+      "damage": 16,
       "speed": 0.72,
       "period": 1.2
     },
     "tar_pit": {
       "name": "Tar pit",
       "mode": "tar",
-      "reach": 52,
-      "damage": 4,
+      "cost": 75,
+      "reach": 64,
+      "damage": 6,
       "speed": 0.44,
       "period": 1.3
     },
     "mine": {
       "name": "Mine",
       "mode": "mine",
-      "reach": 53,
-      "damage": 65,
+      "cost": 90,
+      "reach": 70,
+      "damage": 140,
       "speed": 1.0,
       "period": 1.0
     },
     "moat": {
       "name": "Moat",
       "mode": "moat",
-      "reach": 62,
+      "cost": 60,
+      "reach": 80,
       "damage": 0,
-      "speed": 0.52,
+      "speed": 0.4,
       "period": 1.0
     },
-    "ward_rune": {"name": "Ward Rune", "mode": "ward", "reach": 160, "damage": 0, "period": 1, "speed": 1}
+    "ward_rune": {"name": "Ward Rune", "mode": "ward", "cost": 50, "reach": 160, "damage": 0, "period": 1, "speed": 1}
   }
 }

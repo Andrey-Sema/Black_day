@@ -54,6 +54,7 @@ class Effect:
 	var lifetime: float
 	var direction: float
 	var critical: bool = false  ## a crit: a bright star instead of the plain spark
+	var amount: int = 0  ## damage of a crit, shown rising above the star
 
 	func _init(kind: SimEvent.Type, at: Vector2, duration: float, facing: float = 1.0) -> void:
 		type = kind
@@ -108,6 +109,7 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 	for event in messages:
 		var point := BattleSpace.project(event.to, event.target_z)
 		var sound: AudioStreamWAV
+		var accent := false
 		match event.type:
 			SimEvent.Type.FIRE:
 				if event.projectile_kind == UnitDef.Projectile.BULLET:
@@ -124,7 +126,9 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 					event.type, point - Vector2(0, 18), 0.45 if event.critical else 0.24
 				)
 				spark.critical = event.critical
+				spark.amount = event.amount
 				_effects.append(spark)
+				accent = event.critical
 			SimEvent.Type.DIED:
 				sound = CRY
 			SimEvent.Type.IMPACT:
@@ -136,7 +140,7 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 				sound = IMPACT
 				_breath(event)
 		if sound != null and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
-			_play(sound, point)
+			_play(sound, point, accent)
 			if sound == SHOT or sound == IMPACT or sound == CRY:
 				_caption(sound)
 			played += 1
@@ -248,7 +252,8 @@ func _caption(sound: AudioStreamWAV) -> void:
 		subtitle = "A soldier cries out"
 
 
-func _play(sound: AudioStreamWAV, point: Vector2) -> void:
+## [param accent]: a critical hit rings higher and louder than an ordinary blow.
+func _play(sound: AudioStreamWAV, point: Vector2, accent: bool = false) -> void:
 	if not _audible:
 		return
 	var voice := _voices[_voice % VOICES]
@@ -257,6 +262,9 @@ func _play(sound: AudioStreamWAV, point: Vector2) -> void:
 	voice.position = point
 	voice.pitch_scale = 0.92 + float(_voice % 5) * 0.044
 	voice.volume_db = -11.0 if sound == CRY else -6.0
+	if accent:
+		voice.pitch_scale *= 1.3
+		voice.volume_db += 3.0
 	voice.play()
 	_voice = (_voice + 1) % 50
 
@@ -329,5 +337,11 @@ func _paint(effect: Effect) -> void:
 			for i in 4:
 				var ray := Vector2.from_angle(float(i) * TAU / 4.0 + PI / 4.0) * (9.0 + 15.0 * k)
 				draw_line(p - ray, p + ray, glow, 2.4)
+			if effect.amount > 0:
+				var at := p + Vector2(-10.0, -18.0 - 22.0 * k)
+				var font := ThemeDB.fallback_font
+				var text := str(effect.amount)
+				draw_string_outline(font, at, text, 0, -1, 18, 4, Color(0, 0, 0, glow.a))
+				draw_string(font, at, text, 0, -1, 18, glow)
 		_:
 			draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)

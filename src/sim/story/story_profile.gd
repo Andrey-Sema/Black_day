@@ -117,18 +117,49 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		_carry(state, db)
 		var previous := db.story.nodes[battle.story_id]
 		_effect(state, db, str(previous["reward"]))
-	for index in choices.size():
-		var pair: Array = db.story.research[index]
-		for item: Dictionary in pair:
-			if item["id"] == choices[index]:
-				_effect(state, db, str(item["effect"]))
-	if db.story.relics.has(equipped):
-		_effect(state, db, str(db.story.relics[equipped]["effect"]))
-	if db.story.specialties.has(specialty):
-		_effect(state, db, str(db.story.specialties[specialty]["effect"]))
+	for effect in boons(db.story):
+		_effect(state, db, effect)
+		if StoryBoons.LASTING.has(effect) and effect not in state.boons:
+			state.boons.append(effect)
 	state.verified = verified
 	battle = state
 	return state
+
+
+## Effects of the chosen research, the equipped relic and the specialty, in that order. Each
+## grants something when a scene starts and lasts the whole scene (StoryBoons).
+func boons(catalog: StoryCatalog) -> PackedStringArray:
+	var effects := PackedStringArray()
+	for index in choices.size():
+		var pair: Array = catalog.research[index]
+		for item: Dictionary in pair:
+			if item["id"] == choices[index]:
+				effects.append(str(item["effect"]))
+	if catalog.relics.has(equipped):
+		effects.append(str(catalog.relics[equipped]["effect"]))
+	if catalog.specialties.has(specialty):
+		effects.append(str(catalog.specialties[specialty]["effect"]))
+	return effects
+
+
+## Gold the next scene opens with: base gold, the last battle's reward whole (so its rating
+## counts) and a share of the rest. Before 0.14.0 only a third of everything carried.
+static func carried_gold(state: CampaignState, progress: ProgressRules) -> int:
+	var economy := state.economy
+	var reward := mini(state.gold, last_reward(state))
+	var whole := reward * progress.story_reward_carry_percent / 100
+	return (
+		economy.story_base_gold + whole + (state.gold - reward) / economy.story_gold_carry_divisor
+	)
+
+
+## The reward of the last battle [param state] won (0 before one).
+static func last_reward(state: CampaignState) -> int:
+	for index in range(state.ledger.entries.size() - 1, -1, -1):
+		var entry := state.ledger.entries[index]
+		if str(entry["reason"]) in ["assault", "raid"]:
+			return DataConvert.to_int(entry["amount"])
+	return 0
 
 
 func _carry(state: CampaignState, db: GameDB) -> void:
@@ -146,9 +177,10 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		if building != "warehouse":
 			state.buildings[building] = battle.buildings[building]
 	var economy := state.economy
-	state.open_balance(
-		"carry", economy.story_base_gold + battle.gold / economy.story_gold_carry_divisor
-	)
+	state.open_balance("carry", carried_gold(battle, db.rules.progress))
+	# A warehouse that stood to the end sends its stores on; a lost one only cost powder.
+	if battle.buildings.has("warehouse"):
+		state.earn("stores", db.rules.progress.story_warehouse_gold)
 	# A scene opens on a new dawn. Day-one scenes (39 of 42) never reach advance(), so the
 	# keep's market and guild would yield nothing in the story: they yield here instead.
 	if state.buildings.has("market"):

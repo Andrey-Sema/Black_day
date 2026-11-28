@@ -32,8 +32,12 @@ static func paint(canvas: Node2D, siege: SiegeBattle, time: float, team: int) ->
 		if opacity > 0.0:
 			_cue(canvas, shot, opacity)
 		var point := flight(shot, time)
+		var look := ProjectileArt.siege_look(shot.look)
 		if shot.lob or shot.bounces:
 			_trail(canvas, shot, time)
+		if not look.is_empty():
+			ProjectileArt.draw(canvas, look, point, point - flight(shot, time - 0.5))
+		elif shot.lob or shot.bounces:
 			canvas.draw_circle(point, 4.6, Color("342d26"), true, -1, true)
 			canvas.draw_circle(point + Vector2(-1, -1), 2.5, THREAT, true, -1, true)
 		else:

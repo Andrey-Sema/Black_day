@@ -42,6 +42,7 @@ var _sources: SiegeCatalog
 ## Why each disabled button is disabled, and the gold price shown in campaign tooltips.
 var _reasons: Dictionary[int, String] = {}
 var _costs: Dictionary[int, String] = {}
+var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
 
 
 func _ready() -> void:
@@ -284,6 +285,7 @@ func update_scenario(world: SimWorld, squads: Array[SimSquad], management: bool 
 	_buttons[ACTION.LOWER_GRATE].visible = gate.hp > 0
 	_reasons.clear()
 	_costs.clear()
+	_economy = null
 	for action: int in _buttons.keys() + [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
 		_block(action, phase != PHASE.ASSAULT, UiHints.NOT_NOW)
 	if phase != PHASE.FINISHED:
@@ -316,7 +318,14 @@ func _profile_state(
 		var profile: SiegeProfile = profiles[id]
 		var hint: String = hints.get(profile.mode, UiHints.SIEGE[operation])
 		buttons[id].disabled = not reason.is_empty()
-		buttons[id].tooltip_text = (UiHints.compose(hint, reason) + _costs.get(operation, ""))
+		buttons[id].tooltip_text = UiHints.compose(hint, reason) + _price(operation, profile)
+
+
+## "\n<price> gold" of building [param profile] while fortification work is for sale, else "".
+func _price(operation: SiegeCommand.Action, profile: SiegeProfile) -> String:
+	if _economy == null:
+		return ""
+	return "\n" + tr("%d gold") % CampaignFort.cost_of(_economy, operation, profile)
 
 
 func _refresh_engines(siege: SiegeBattle) -> void:
@@ -373,13 +382,8 @@ func _campaign_availability(
 	_block(ACTION.OPEN_GATE, true, UiHints.NOT_NOW)
 	_block(ACTION.LOWER_GRATE, true, UiHints.NOT_NOW)
 	_status.text = "Fortification work"
-	for action: SiegeCommand.Action in [
-		ACTION.REPAIR,
-		ACTION.BUILD_TOWER,
-		ACTION.BUILD_TRAP,
-		ACTION.UPGRADE_POWER,
-		ACTION.UPGRADE_RANGE
-	]:
+	_economy = economy  # towers and traps: each kind has its own price (_price)
+	for action: SiegeCommand.Action in [ACTION.REPAIR, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
 		_costs[action] = "\n" + tr("%d gold") % CampaignFort.cost_of(economy, action)
 
 
@@ -520,8 +524,7 @@ func _show_tower(profile: SiegeProfile) -> void:
 	if profile.splash > 0.0:
 		rows.append([tr("Splash"), "%.0f" % profile.splash])
 	var hint: String = UiHints.TOWERS.get(profile.mode, "")
-	var price: String = _costs.get(ACTION.BUILD_TOWER, "")
-	price = price.strip_edges()
+	var price := _price(ACTION.BUILD_TOWER, profile).strip_edges()
 	_tower_card.show_entry(tr(profile.title), price, &"build", tr("Tower"), rows, tr(hint))
 
 

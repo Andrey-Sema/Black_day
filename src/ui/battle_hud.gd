@@ -36,6 +36,7 @@ var stats_panel := StatsPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
+var field_guide := FieldGuide.new()
 var _overlay: Control
 
 
@@ -120,7 +121,7 @@ func build(input_config: InputConfig) -> void:
 	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -620
+	actions.offset_left = -700
 	actions.offset_right = -162
 	actions.offset_top = 12
 	actions.offset_bottom = 44
@@ -146,6 +147,11 @@ func build(input_config: InputConfig) -> void:
 	report.tooltip_text = "Save a bug report with a replay of this battle (also F9)."
 	report.pressed.connect(action_requested.emit.bind(&"bug_report"))
 	actions.add_child(report)
+	var guide_button := Button.new()
+	guide_button.text = "Guide"
+	guide_button.tooltip_text = "Troops, counters and how the game works (F1)."
+	guide_button.pressed.connect(field_guide.toggle)
+	actions.add_child(guide_button)
 	overlay.add_child(captions)
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	captions.offset_top = -414
@@ -170,6 +176,12 @@ func build(input_config: InputConfig) -> void:
 			options.save_local()
 	)
 	wall_popup.siege_panel = siege_panel
+	overlay.add_child(field_guide)
+	field_guide.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	field_guide.offset_left = -FieldGuide.SIZE.x * 0.5
+	field_guide.offset_right = FieldGuide.SIZE.x * 0.5
+	field_guide.offset_top = -FieldGuide.SIZE.y * 0.5
+	field_guide.offset_bottom = FieldGuide.SIZE.y * 0.5
 	overlay.add_child(wall_popup)
 	overlay.add_child(result)
 	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)

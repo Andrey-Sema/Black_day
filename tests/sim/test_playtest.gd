@@ -192,12 +192,16 @@ func test_every_battle_button_explains_itself_and_why_it_is_disabled() -> void:
 func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
 	var world := BattleSetup.open_field(db, 11, {&"archer": 3, &"swordsman": 2}, {&"militia": 4})
 	var stats := BattleStats.new()
+	var crits := 0
 	for i in SimWorld.TICK_RATE * 40:
 		world.step()
 		stats.feed(world, world.events, 0)
+		for event in world.events:
+			crits += int(event.type == SimEvent.Type.HIT and event.critical)
 		if world.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_true(stats.enemy_dead > 0, "enemies fell")
+	assert_eq(stats.crits_dealt + stats.crits_taken, crits, "every crit is counted once")
 	var credited := stats.tower_kills
 	for squad: int in stats.kills:
 		credited += stats.kills[squad]
