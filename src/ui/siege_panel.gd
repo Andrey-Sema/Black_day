@@ -7,6 +7,8 @@ extends PanelContainer
 ## [param site]: where on the wall a tower goes or which tower to upgrade (field y, -1: the
 ## middle of the section).
 signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName, site: int)
+## A wall, tower or trap to build on the open field: the battlefield waits for the click.
+signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 
 const ACTION := SiegeCommand.Action
 const PHASE := SiegeBattle.Phase
@@ -35,6 +37,7 @@ var _tower_reason := Label.new()
 var _tower_card := StatCard.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
+var _field := FieldModeToggles.new()  ## towers and traps placed by a click on the field
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
 var _engine_id: int = -1
 var _active_gate: int = -1
@@ -88,6 +91,12 @@ func _build_walls() -> void:
 	_button(gate, ACTION.MOUNT, "Wall walk", &"squads")
 	_button(gate, ACTION.REPAIR, "Repair", &"repair")
 	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs", &"repair")
+	var field := _flow(walls_page)
+	for entry: Array in [[SiegeCommand.WALL_ALONG, "Wall ↕"], [SiegeCommand.WALL_ACROSS, "Wall ↔"]]:
+		var piece := UiTiles.tile(str(entry[1]), "", &"build", UiTiles.SMALL_SIZE)
+		piece.tooltip_text = UiHints.FIELD_WALL
+		piece.pressed.connect(place_requested.emit.bind(ACTION.BUILD_WALL, entry[0]))
+		field.add_child(piece)
 	_info(walls_page)
 
 
@@ -100,6 +109,7 @@ func _build_towers() -> void:
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(column)
 	body.add_child(_tower_card)
+	column.add_child(_field.make())
 	column.add_child(_tower_row)
 	column.add_child(_tower_reason)
 	var upgrades := UiTiles.flow()
@@ -111,6 +121,7 @@ func _build_towers() -> void:
 
 func _build_traps() -> void:
 	_section_row(traps_page)
+	traps_page.add_child(_field.make())
 	traps_page.add_child(_trap_row)
 	traps_page.add_child(_trap_reason)
 	_button(_trap_row, ACTION.IGNITE_TRAP, "Light tar", &"danger")
@@ -443,9 +454,10 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	_block(ACTION.ATTACK_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
 	_block(ACTION.IGNITE_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
 	var blocker := siege.tower_blocker(_site if _site >= 0 else SiegeBattle.default_site(section))
-	_block(ACTION.BUILD_TOWER, not blocker.is_empty(), UiHints.SECTION_DOWN)
-	_block(ACTION.BUILD_TOWER, blocker == SiegeBattle.TOO_CLOSE, UiHints.HAS_TOWER)
-	_block(ACTION.BUILD_TOWER, section.captured, UiHints.SECTION_TAKEN)
+	var on_wall := not _field.on  # a spot on the field is checked when it is clicked
+	_block(ACTION.BUILD_TOWER, on_wall and not blocker.is_empty(), UiHints.SECTION_DOWN)
+	_block(ACTION.BUILD_TOWER, on_wall and blocker == SiegeBattle.TOO_CLOSE, UiHints.HAS_TOWER)
+	_block(ACTION.BUILD_TOWER, on_wall and section.captured, UiHints.SECTION_TAKEN)
 	_block(
 		ACTION.UPGRADE_POWER,
 		not _can_upgrade(tower, section, SiegeTower.Branch.POWER),
@@ -456,7 +468,7 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 		not _can_upgrade(tower, section, SiegeTower.Branch.RANGE),
 		UiHints.NO_TOWER
 	)
-	_block(ACTION.BUILD_TRAP, trap != null and not trap.spent, UiHints.HAS_TRAP)
+	_block(ACTION.BUILD_TRAP, on_wall and trap != null and not trap.spent, UiHints.HAS_TRAP)
 	_block(ACTION.BUILD_TRAP, section.captured, UiHints.SECTION_TAKEN)
 	_block(ACTION.IGNITE_TRAP, trap == null or trap.profile.mode != &"tar", UiHints.NO_TAR)
 	_block(ACTION.IGNITE_TRAP, squads.is_empty(), UiHints.NO_SQUAD)
@@ -580,5 +592,8 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 		operation = ACTION.CLOSE_GATE
 	elif operation == ACTION.LOWER_GRATE and _buttons[operation].text == "Raise grate":
 		operation = ACTION.RAISE_GRATE
+	if _field.on and operation in [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
+		place_requested.emit(operation, profile)
+		return
 	var towers := [ACTION.BUILD_TOWER, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]
 	order_requested.emit(operation, target, profile, _site if operation in towers else -1)

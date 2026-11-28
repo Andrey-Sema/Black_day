@@ -135,10 +135,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	if not world.commander.raid:
 		if configuration.has("pressure"):
-			world.commander.budget = clampi(
-				DataConvert.to_int(configuration["pressure"]),
-				MIN_PRESSURE,
-				world.db.rules.director.max_pressure
+			world.commander.budget = (
+				clampi(
+					DataConvert.to_int(configuration["pressure"]),
+					MIN_PRESSURE,
+					world.db.rules.director.max_pressure
+				)
+				+ world.db.rules.director.assault_bonus_gold
 			)
 			world.commander.wave_count = clampi(
 				DataConvert.to_int(configuration.get("waves"), STORY_WAVES), 1, MAX_WAVES
@@ -236,7 +239,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
 	var economy := state.economy
-	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
+	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	var squads_before := state.roster.size()

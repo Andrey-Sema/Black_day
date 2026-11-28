@@ -57,6 +57,8 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		)
 	if attacker.cursed_until > world.tick:
 		damage = maxi(1, damage * 3 / 4)
+	if CombatRules.mounted_guard(attacker.def, target.def):
+		damage = maxi(1, roundi(damage * world.db.rules.combat.mounted_guard_factor))
 	if charge >= CombatRules.MIN_CHARGE:
 		attacker.run_ticks = 0
 		if is_braced(target):
@@ -68,6 +70,7 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 			return
 		damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
 		world.events.append(SimEvent.between(SimEvent.Type.CHARGE, attacker, target, damage))
+		_charge_shock(world, target)
 	_engage(attacker, target)
 	var hit := SimEvent.between(SimEvent.Type.HIT, attacker, target, damage)
 	hit.critical = critical
@@ -75,6 +78,14 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 	if critical:
 		CriticalHits.shock(world, target)
 	apply_damage(world, target, damage, attacker.pos)
+
+
+## A charge that connects shakes the struck squad (rules.combat.charge_shock).
+static func _charge_shock(world: SimWorld, victim: SimUnit) -> void:
+	var squad := world.get_squad(victim.squad_id)
+	var rules := world.db.rules.combat
+	if squad != null and squad.shock < rules.charge_shock_cap:
+		squad.shock = mini(rules.charge_shock_cap, squad.shock + rules.charge_shock)
 
 
 ## Shooter's dagger/sword when the enemy is too close to shoot.
@@ -212,6 +223,8 @@ static func apply_damage(
 	if world.supplies != null and victim.team == 0:
 		damage = maxi(1, damage - world.supplies.armor)
 	var squad := world.get_squad(victim.squad_id)
+	if squad != null and squad.carried_engine >= 0 and world.siege != null:
+		damage = LadderCrew.damage(world.siege.catalog, damage)
 	if squad != null and squad.guard_until > world.tick:
 		damage = maxi(1, roundi(damage * world.db.rules.combat.guard_damage_factor))
 	if squad != null and squad.hero_gear == HeroProgress.Gear.VEST:
@@ -221,7 +234,9 @@ static func apply_damage(
 		return
 	victim.state = SimUnit.State.DEAD
 	if world.supplies != null and victim.team == 1:
-		world.supplies.kills += 1
+		world.supplies.record_kill(victim.def)
+	elif victim.team == 1 and world.commander != null and world.commander.camp != null:
+		world.commander.camp.record_kill(victim.def)
 	var died := SimEvent.new()
 	died.type = SimEvent.Type.DIED
 	died.target_id = victim.id

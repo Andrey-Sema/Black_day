@@ -105,6 +105,20 @@ func test_cavalry_charge_hits_hard() -> void:
 	assert_true(charges >= 1, "charge connected")
 
 
+func test_a_charge_shakes_the_struck_squad() -> void:
+	var world := SimWorld.new(db, 1, FIELD)
+	world.morale = BattleMorale.new()
+	world.spawn_squad(&"t_knight", 0, Vector2(400, 320), Vector2.RIGHT)
+	var line := world.spawn_squad(&"t_line", 1, Vector2(900, 320), Vector2.LEFT)
+	world.set_team_advance(0, 1.0)
+	for i in SimWorld.TICK_RATE * 10:
+		world.step()
+		if _count(world, SimEvent.Type.CHARGE, 0) > 0:
+			assert_true(line.shock > 0, "a connecting charge adds shock")
+			return
+	assert_true(false, "the charge never connected")
+
+
 func test_set_pikes_break_the_charge() -> void:
 	var world := SimWorld.new(db, 1, FIELD)
 	var knight := world.spawn_squad(&"t_knight", 0, Vector2(400, 320), Vector2.RIGHT)

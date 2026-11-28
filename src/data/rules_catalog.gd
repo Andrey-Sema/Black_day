@@ -7,7 +7,7 @@ const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
 const SECONDS_SUFFIX: String = "_seconds"
 ## Largest share of a story mission's assault length a challenge may ask for (percent).
-const MAX_DEADLINE_PERCENT: int = 300
+const MAX_DEADLINE_PERCENT: int = 450
 
 const LIMITS := RulesLimits.LIMITS
 const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
@@ -39,6 +39,11 @@ class Skirmish:
 	## targets, up to volley_shock_cap: the volley's trade for its slower rate of fire.
 	var volley_shock: int
 	var volley_shock_cap: int
+	## Cavalry: shock of a connecting charge on the struck squad, and the share of foot melee
+	## damage (no polearm) a rider takes.
+	var charge_shock: int
+	var charge_shock_cap: int
+	var mounted_guard_factor: float
 
 
 ## Weather and terrain of the battlefront.
@@ -191,6 +196,28 @@ class Director:
 	var approach_ticks: int
 	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
+	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
+	var assault_bonus_gold: int
+	## Endless siege rounds: endless_round_waves waves in a row, then (once the field is clear,
+	## or after endless_clear_ticks at most) a truce of endless_truce_ticks to repair and hire.
+	var endless_round_waves: int
+	var endless_truce_ticks: int
+	var endless_clear_ticks: int
+	## The garrison's endless war chest: gold at the start and for every round held (kills pay
+	## economy.loot_per_kill + economy.kill_bounty on top).
+	var endless_start_gold: int
+	var endless_round_gold: int
+	## Extra attacker gold per endless wave: endless_bonus_gold[i] for waves up to
+	## endless_bonus_waves[i], the last value beyond the last threshold.
+	var endless_bonus_waves: Array[int] = []
+	var endless_bonus_gold: Array[int] = []
+
+	## Extra attacker gold of endless wave [param wave] (1-based).
+	func endless_bonus(wave: int) -> int:
+		for i in endless_bonus_waves.size():
+			if wave <= endless_bonus_waves[i]:
+				return endless_bonus_gold[i]
+		return endless_bonus_gold[endless_bonus_gold.size() - 1]
 
 	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
 	func by_challenge(values: Array[int], challenge: int) -> int:
@@ -237,6 +264,8 @@ class Economy:
 	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
 	var repair_amount: int
 	var repair_cost: int
+	## A length of wall built anywhere on the field (FieldWorks).
+	var field_wall_cost: int
 	var upgrade_cost: int
 	var range_upgrade_cost: int
 	## Supplies spent during a battle.
@@ -244,11 +273,13 @@ class Economy:
 	var powder_per_cannon: int
 	var powder_per_mine: int
 	var mana_per_cast: int
-	## Gold after a repelled assault or raid, plus loot per enemy killed (capped).
+	## Gold after a repelled assault or raid, plus loot per enemy killed (no cap).
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
-	var loot_cap: int
+	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
+	## pays. Added on top of the loot; neither has a cap per battle.
+	var kill_bounty: Array[int] = []
 	## Battle reward percent with no squad wiped out / at most light_loss_squads (rating).
 	var flawless_reward_percent: int
 	var light_loss_reward_percent: int

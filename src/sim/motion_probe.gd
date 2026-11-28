@@ -7,7 +7,9 @@ extends RefCounted
 ##   sharp turns — turns over 60°;
 ##   speed jerk  — mean change of step length between ticks, as a share of a full step;
 ##   stop-go     — a soldier halts and starts again within a few ticks (stutter);
-##   gait flips  — the walk/stand animation switches (SoldierGait).
+##   gait flips  — the walk/stand animation switches (SoldierGait);
+##   backsteps   — a soldier walks sideways against the side it is drawn facing (SoldierFacing),
+##                 fleeing and wounded soldiers included, those striking a foe aside.
 
 ## A step shorter than this share of a full step does not count as moving.
 const MOVING_SHARE: float = 0.15
@@ -20,15 +22,19 @@ var sharp_turns: int = 0
 var stop_go: int = 0
 var gait_flips: int = 0
 var unit_ticks: int = 0
+var sideways_ticks: int = 0
+var backsteps: int = 0
 var _jerk_sum: float = 0.0
 var _jerk_pairs: int = 0
 var _last_step: Dictionary[int, Vector2] = {}
 var _still_for: Dictionary[int, int] = {}
 var _walking: Dictionary[int, int] = {}
+var _side: Dictionary[int, int] = {}
 
 
 func observe(world: SimWorld) -> void:
 	for unit in world.units:
+		_observe_facing(world, unit)
 		if unit.z != 0.0 or unit.withdrawing or unit.state == SimUnit.State.ROUTING:
 			_last_step.erase(unit.id)  # climbing and fleeing are not marching
 			continue
@@ -64,6 +70,27 @@ func observe(world: SimWorld) -> void:
 		_last_step[unit.id] = step
 
 
+func _observe_facing(world: SimWorld, unit: SimUnit) -> void:
+	var wanted := SoldierFacing.wanted(world, unit, world.get_squad(unit.squad_id))
+	var state := SoldierFacing.start(wanted)
+	if _side.has(unit.id):
+		state = SoldierFacing.next(_side[unit.id], wanted)
+	_side[unit.id] = state
+	if unit.z != 0.0 or unit.state == SimUnit.State.ATTACKING:
+		return  # stepping back while striking a foe is fencing, not walking backwards
+	var along := unit.pos.x - unit.prev_pos.x
+	if absf(along) < unit.def.speed / float(SimWorld.TICK_RATE) * SoldierFacing.WALK_SHARE:
+		return
+	sideways_ticks += 1
+	if (along > 0.0) != (SoldierFacing.side(state) > 0):
+		backsteps += 1
+
+
+## Share of sideways walking soldier-ticks drawn facing the other way.
+func backstep_rate() -> float:
+	return float(backsteps) / float(maxi(1, sideways_ticks))
+
+
 func speed_jerk() -> float:
 	return _jerk_sum / float(maxi(1, _jerk_pairs))
 
@@ -91,7 +118,7 @@ func summary() -> String:
 	return (
 		(
 			"moving %d | reversals %.2f%% | sharp turns %.2f%% | speed jerk %.3f"
-			+ " | stop-go %.2f/min | gait flips %.2f/min"
+			+ " | stop-go %.2f/min | gait flips %.2f/min | backsteps %.2f%%"
 		)
 		% [
 			moving_ticks,
@@ -99,6 +126,7 @@ func summary() -> String:
 			sharp_turn_rate() * 100.0,
 			speed_jerk(),
 			stop_go_per_minute(),
-			gait_flips_per_minute()
+			gait_flips_per_minute(),
+			backstep_rate() * 100.0
 		]
 	)

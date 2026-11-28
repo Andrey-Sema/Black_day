@@ -47,7 +47,7 @@ static func pick(
 	var choice := Choice.new()
 	var best := 0.0
 	for engine in siege.machines:
-		if engine.profile.mode == &"camp" or not engine.active():
+		if engine.profile.mode == &"camp" or not engine.active() or engine.carried():
 			continue
 		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
 		var distance := engine.pos.distance_to(point)

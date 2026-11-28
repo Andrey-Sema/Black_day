@@ -47,10 +47,13 @@ var initial_members: int
 var resolve: int = 100
 var shock: int = 0
 var routed: bool = false
-## Rally bookkeeping (BattleMorale): calm ticks gathered while routed, rallies so far, and the
-## wall section the squad held when it broke (-1: none), where it returns after rallying.
+## Rally bookkeeping (BattleMorale): calm ticks gathered while routed, rallies so far, the
+## tick it broke, whether it broke for good (it then never rallies), and the wall section the
+## squad held when it broke (-1: none), where it returns after rallying.
 var rally_calm: int = 0
 var rallies: int = 0
+var routed_at: int = 0
+var broken: bool = false
 var post_section: int = -1
 var post_point: Vector2 = Vector2.ZERO
 ## Garrison response (GarrisonWatch): tick from which the squad may act on an engine again.
@@ -58,9 +61,19 @@ var engine_ready: int = 0
 var tunnel_ready: int = 0
 var tunnel_open: bool = false
 var assault_lane: int = -1
+## Attackers: the squad's place in its wave's formation (AttackPlan): x how far behind the
+## front row, y how far across the field from the middle of its lane.
+var lane_offset: Vector2 = Vector2.ZERO
 var wall_section: int = -1
 var wall_since: int = 0
 var climb_machine: int = -1
+## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
+## carrying, the crew walks the ladder in and is harder to bring down (LadderCrew.damage).
+var carried_engine: int = -1
+## Travel progress (SquadAI): the closest the anchor came to its order point and the ticks
+## since it last got closer. A squad that makes no headway gives up the order.
+var stall_best: float = INF
+var stall_ticks: int = 0
 var climb_at: int = 0
 ## Forced march: an attacker coming in from the field edge moves [member march_speed] times
 ## faster until its anchor reaches [member march_x], its place in the wave.
@@ -150,6 +163,8 @@ func start_queued_order() -> void:
 
 
 func _start_order(next: SquadOrder) -> void:
+	stall_best = INF
+	stall_ticks = 0
 	order = next.kind
 	order_point = next.point
 	order_facing = next.facing

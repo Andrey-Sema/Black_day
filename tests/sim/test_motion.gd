@@ -107,10 +107,55 @@ func test_armies_that_passed_each_other_turn_back() -> void:
 	var ours := world.spawn_squad(&"militia", 0, Vector2(2400, 400), Vector2.RIGHT)
 	var theirs := world.spawn_squad(&"militia", 1, Vector2(700, 420), Vector2.LEFT)
 	var start := ours.anchor.distance_to(theirs.anchor)
-	for i in SimWorld.TICK_RATE * 12:
+	for i in SimWorld.TICK_RATE * 16:  # 12 s at the old pace; soldiers walk 25% slower now
 		world.step()
 	assert_true(
 		ours.anchor.distance_to(theirs.anchor) < start * 0.5,
 		"they march back at each other instead of off the field"
 	)
+	assert_empty(world.validate())
+
+
+## Sprites used to follow the squad's front only: wounded men leaving the line, fugitives and
+## squads shuffling back into their slots were drawn walking backwards (SoldierFacing).
+func test_a_soldier_is_drawn_facing_the_way_it_walks() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 2, BattleSetup.FIELD)
+	var squad := world.spawn_squad(&"swordsman", 0, Vector2(800, 300), Vector2.RIGHT)
+	var unit := squad.members[0]
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "standing: the squad's front")
+	unit.velocity = Vector2(-unit.def.speed, 0.0)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), -1, "walking left: faces left")
+	unit.velocity = Vector2(-unit.def.speed * 0.2, unit.def.speed)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "a nudge while walking down: keeps")
+	var state := SoldierFacing.start(1)
+	for tick in SoldierFacing.TURN_TICKS - 1:
+		state = SoldierFacing.next(state, -1)
+		assert_eq(SoldierFacing.side(state), 1, "a short push does not mirror the sprite")
+	state = SoldierFacing.next(state, 0)
+	state = SoldierFacing.next(state, -1)
+	assert_eq(SoldierFacing.side(state), -1, "a sustained walk turns it round")
+	state = SoldierFacing.next(state, 1)
+	assert_eq(SoldierFacing.side(state), -1, "and the way back needs as long")
+
+
+## Attackers waiting for a way onto the wall were sent to one spot: the later squad stood inside
+## the first, was shoved out at three times walking pace and danced there for minutes
+## (4983 such shoves in this assault before, 308 after).
+func test_waiting_attackers_line_up_instead_of_shoving() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(
+		db, BattleSetup.commander_replay(1, AssaultDirector.Difficulty.VETERAN, 0)
+	)
+	var probe := MotionProbe.new()
+	var shoved := 0
+	while world.tick < SimWorld.TICK_RATE * 100 and world.get_winner() == SimWorld.NO_WINNER:
+		world.step()
+		probe.observe(world)
+		for unit in world.units:
+			var squad := world.get_squad(unit.squad_id)
+			var full := unit.def.speed / float(SimWorld.TICK_RATE)
+			if squad.team == 1 and squad.mode == SimSquad.Mode.HOLD and unit.shoved.length() > full:
+				shoved += 1
+	assert_true(shoved < 600, "holding attackers shoved harder than a step: %d" % shoved)
+	assert_true(probe.backstep_rate() < 0.05, probe.summary())
 	assert_empty(world.validate())

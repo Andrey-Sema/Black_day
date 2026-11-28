@@ -10,6 +10,13 @@ enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 ## stand this far apart across the field.
 const REINFORCE_MARGIN: float = 60.0
 const REINFORCE_COLUMN_GAP: float = 70.0
+## Waves form up towards the far edge of the field: a squad this far from the wall (px)
+## enters at the very edge, closer ones as much nearer as they stand to the wall, so the
+## formation is kept on the march in (they used to appear in the middle of a wide field).
+const SPAWN_DEPTH: float = 900.0
+## Squads keep their place in the wave's formation (lane_offset) while farther than this from
+## the wall (px); closer in they gather on their ladder, breach or gate as before.
+const FORMATION_HOLD: float = 340.0
 
 var rules: RulesCatalog.Director
 var difficulty: int
@@ -31,6 +38,10 @@ var main_section: int = 0
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
+## Rounds, truces and the garrison's war chest of the endless siege (null otherwise).
+var camp: EndlessCamp
+## Attack formation of the current wave (null before the first wave).
+var plan: AttackPlan
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -38,7 +49,7 @@ func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_rai
 	difficulty = clampi(level, 0, Difficulty.OATHBOUND)
 	oaths = active_oaths & 7
 	raid = is_raid
-	budget = rules.raid_budget if raid else _per_difficulty(rules.budget)
+	budget = rules.raid_budget if raid else _per_difficulty(rules.budget) + rules.assault_bonus_gold
 	wave_count = 1 if raid else _per_difficulty(rules.waves)
 	extra_squads = 0 if raid else _per_difficulty(rules.extra_squads)
 	extra_ladders = 0 if raid else _per_difficulty(rules.extra_ladders)
@@ -52,8 +63,17 @@ func has_pending() -> bool:
 	return endless or waves < wave_count
 
 
+## Turns this director into the endless siege's: waves without end, in rounds with truces.
+func make_endless(economy: RulesCatalog.Economy) -> void:
+	endless = true
+	camp = EndlessCamp.new(rules, economy)
+
+
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
+	if camp != null and not camp.update(world):
+		next_wave = world.tick + 1  # the next round opens as soon as the truce ends
+		return
 	if has_pending() and world.tick >= next_wave:
 		if endless:
 			_prepare_endless_wave(world)
@@ -61,6 +81,8 @@ func update(world: SimWorld) -> void:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
 		_send_wave(world)
+		if camp != null:
+			camp.wave_sent(world.tick, waves)
 
 
 func _send_wave(world: SimWorld) -> void:
@@ -73,6 +95,8 @@ func _send_wave(world: SimWorld) -> void:
 	var alternate := weakest(world, main_section)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
 	var threat := _threat(world)
+	var two_fronts := difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0
+	_form_up(world, threat, two_fronts)
 	var front := &"swordsman"
 	var reason := "line infantry"
 	if difficulty >= Difficulty.VETERAN:
@@ -92,7 +116,6 @@ func _send_wave(world: SimWorld) -> void:
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
 	if difficulty >= Difficulty.VETERAN and not raid:
 		_squad(world, &"medic", main_section, limit, 290.0)
-	var two_fronts := difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0
 	if two_fronts and not raid:
 		_second_front(world, alternate, limit)
 	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
@@ -119,6 +142,7 @@ func _send_wave(world: SimWorld) -> void:
 			"Wave %d: weak section %d, %s; %d/%d gold",
 			[waves, main_section + 1, reason, spent, budget]
 		)
+	announce(world, "The enemy attacks in %s formation", [plan.title()])
 
 
 func weakest(world: SimWorld, excluded: int) -> int:
@@ -161,12 +185,37 @@ static func _threat(world: SimWorld) -> Vector2i:
 	return counts
 
 
-func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
-	var cost := world.db.get_unit(kind).cost_gold
-	if spent + cost > limit:
+func _squad(
+	world: SimWorld, kind: StringName, lane: int, limit: int, distance: float, formed: bool = true
+) -> SimSquad:
+	var def := world.db.get_unit(kind)
+	if spent + def.cost_gold > limit:
 		return null
 	var wall := world.siege.fortress
-	return _squad_at(world, kind, lane, wall.face(wall.segments[lane], 1, distance))
+	if plan == null or not formed or lane != main_section:
+		return _squad_at(world, kind, lane, wall.face(wall.segments[lane], 1, distance))
+	var offset := plan.place(def, distance)
+	var point := world.clamp_to_field(
+		wall.face(wall.segments[lane], 1, offset.x) + Vector2(0.0, offset.y)
+	)
+	# The squad keeps its lane (the engines' lane) and remembers its place across the field
+	# from the lane's middle: every attacker routine aims at lane middle + this offset.
+	var squad := _squad_at(world, kind, lane, point)
+	squad.lane_offset = Vector2(
+		maxf(0.0, offset.x - AttackPlan.FRONT), point.y - wall.segments[lane].center()
+	)
+	var shape := plan.formation_for(def)
+	if shape != FormationDef.Kind.TURTLE or def.has_tag(&"shield"):
+		squad.set_formation(shape, world.db.formations[shape])
+	return squad
+
+
+## Picks this wave's attack formation (AttackPlan.choose) from the defenders' threat.
+func _form_up(world: SimWorld, threat: Vector2i, two_fronts: bool) -> void:
+	var main := world.siege.fortress.segments[main_section]
+	var opening := main.passable() or main.hp * 3 <= main.max_hp
+	var kind := AttackPlan.choose(threat, opening, two_fronts and not raid, world.rng_seed + waves)
+	plan = AttackPlan.new(kind)
 
 
 ## Hires [param kind] at [param point] for [param lane]; the caller checked the budget.
@@ -183,7 +232,13 @@ func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> 
 ## by rules.approach_distance, so it marches in from beyond the view instead of appearing there.
 func _entry(world: SimWorld, point: Vector2) -> Vector2:
 	var edge := world.bounds.end.x - REINFORCE_MARGIN
-	return world.clamp_to_field(Vector2(minf(point.x + rules.approach_distance, edge), point.y))
+	return world.clamp_to_field(Vector2(minf(point.x + _entry_shift(world), edge), point.y))
+
+
+## How much further out than its battle position a wave member enters (px).
+func _entry_shift(world: SimWorld) -> float:
+	var edge := world.bounds.end.x - REINFORCE_MARGIN
+	return maxf(rules.approach_distance, edge - world.siege.fortress.x - SPAWN_DEPTH)
 
 
 ## Spends what is left of the wave's gold on up to [member extra_squads] more squads,
@@ -195,12 +250,15 @@ func _reinforce(
 ) -> void:
 	var wall := world.siege.fortress
 	var front := wall.face(wall.segments[lane], 1, distance)
-	var room := world.bounds.end.x - REINFORCE_MARGIN - rules.approach_distance - front.x
+	var room := world.bounds.end.x - REINFORCE_MARGIN - _entry_shift(world) - front.x
 	var rows := maxi(1, floori(room / rules.extra_squad_spacing) + 1)
 	for i in extra_squads:
 		var kind := _affordable(world, kinds, i, limit)
 		if kind == &"":
 			return
+		if plan != null and plan.kind != AttackPlan.Kind.COLUMN and lane == main_section:
+			_squad(world, kind, lane, limit, distance)  # its place in the wave's formation
+			continue
 		var column := i / rows
 		var side := 0.0 if column == 0 else (1.0 if column % 2 == 1 else -1.0)
 		var offset := Vector2(
@@ -238,10 +296,15 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 		var machine := world.siege.add_machine(kind, lane, _entry(world, point))
 		machine.march_x = point.x
 		machine.march_speed = rules.march_speed
+		if kind == &"ladder":
+			var crew := LadderCrew.attach(world, machine)
+			if crew != null:
+				crew.march_x = point.x
+				crew.march_speed = rules.march_speed
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
-	var squad := _squad(world, &"saboteur", lane, limit, 105.0)
+	var squad := _squad(world, &"saboteur", lane, limit, 105.0, false)
 	if squad != null:
 		smoke = squad.anchor + Vector2.LEFT * 35.0
 		smoke_until = world.tick + 7 * SimWorld.TICK_RATE
@@ -275,6 +338,13 @@ func obscures(world: SimWorld, point: Vector2) -> bool:
 	return world.tick < smoke_until and smoke.distance_squared_to(point) <= rules.smoke_radius ** 2
 
 
+## Where [param squad] keeps from its lane's waiting point right now: its place in the
+## formation on the approach (x further back, y across), nothing near the wall. Every
+## attacker routine uses this one rule, or they would pull a squad back and forth.
+static func formation_offset(wall: SiegeFortress, squad: SimSquad) -> Vector2:
+	return squad.lane_offset if squad.anchor.x - wall.x > FORMATION_HOLD else Vector2.ZERO
+
+
 ## Logs a decision and shows it to the player; [param template] is an English msgid.
 static func announce(world: SimWorld, template: String, args: Array = []) -> void:
 	world.report("Commander: " + (template % args if not args.is_empty() else template))
@@ -295,10 +365,12 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		if escort != null and escort.anchor.x > wall.x + 65.0:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
 			return true
-	elif not squad.def.flyer and absf(squad.anchor.y - lane.center()) > 38.0:
-		var rally := Vector2(squad.anchor.x, lane.center())
-		SquadAI.move_for_siege(world, squad, rally, 20.0)
-		return true
+	elif not squad.def.flyer:
+		var keep := formation_offset(wall, squad)
+		var rally := world.clamp_to_field(Vector2(squad.anchor.x, lane.center() + keep.y))
+		if absf(squad.anchor.y - rally.y) > 38.0:
+			SquadAI.move_for_siege(world, squad, rally, 20.0)
+			return true
 	return false
 
 
@@ -355,6 +427,7 @@ func _prepare_endless_wave(world: SimWorld) -> void:
 	world.front.boss_kind = StringName(str(world.front.faction["boss"]))
 	world.front.boss = waves % 5 == 4
 	budget = spent + mini(7200, 980 + difficulty * 250 + waves * 210)
+	budget += rules.endless_bonus(waves + 1)
 	difficulty = mini(Difficulty.OATHBOUND, difficulty + int(waves > 0 and waves % 6 == 0))
 
 
@@ -380,6 +453,7 @@ func _faction_wave(world: SimWorld) -> void:
 		_deploy_boss(world, front.boss_kind)
 		limit = maxi(spent, limit)
 	var threat := _threat(world)
+	_form_up(world, threat, difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0)
 	var role := "line"
 	if difficulty >= Difficulty.VETERAN:
 		role = "screen" if threat.x > threat.y else ("brace" if threat.y > 0 else "line")
@@ -406,12 +480,13 @@ func _faction_wave(world: SimWorld) -> void:
 		"%s · wave %d · section %d · %s",
 		[str(doctrine["name"]), waves, main_section + 1, role]
 	)
+	announce(world, "The enemy attacks in %s formation", [plan.title()])
 
 
 func _deploy_boss(world: SimWorld, kind: StringName) -> void:
 	var front := world.front
 	if kind == &"dragon":
-		var dragon := _squad(world, kind, main_section, budget, 85.0)
+		var dragon := _squad(world, kind, main_section, budget, 85.0, false)
 		front.boss_squad = dragon.id if dragon != null else -1
 	elif rules.engine_cost.has(String(kind)):
 		var count := world.siege.machines.size()
@@ -419,5 +494,5 @@ func _deploy_boss(world: SimWorld, kind: StringName) -> void:
 		if world.siege.machines.size() > count:
 			front.boss_engine = world.siege.machines[count].id
 	else:
-		var general := _squad(world, kind, main_section, budget, 104.0)
+		var general := _squad(world, kind, main_section, budget, 104.0, false)
 		front.boss_squad = general.id if general != null else -1

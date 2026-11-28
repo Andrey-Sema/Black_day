@@ -18,6 +18,9 @@ var marked_until: int = 0
 ## Forced march from the field edge, as for squads (SimSquad.march_x).
 var march_x: float = 0.0
 var march_speed: float = 1.0
+## Squad that carries this ladder (LadderCrew.attach), or -1 for an engine that moves on
+## its own. A carried ladder rides with its crew and falls once the whole crew is dead.
+var bearers: int = -1
 
 
 func _init(p_id: int, p_profile: SiegeProfile, target: int, position: Vector2) -> void:
@@ -32,8 +35,20 @@ func active() -> bool:
 	return state < State.SPENT
 
 
+## A ladder still on its crew's shoulders: only its bearers can be hit, not the ladder.
+func carried() -> bool:
+	return bearers >= 0 and state == State.APPROACH
+
+
+## Removes the engine at once (pushed off the wall, countermined, its crew killed).
+func destroy() -> void:
+	if active():
+		hp = 0
+		state = State.DESTROYED
+
+
 func damage(amount: int, arrows: bool = false) -> void:
-	if not active():
+	if not active() or carried():
 		return
 	var applied := maxi(1, roundi(amount * profile.cover)) if arrows else amount
 	hp = maxi(0, hp - maxi(0, applied))

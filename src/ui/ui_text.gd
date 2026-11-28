@@ -182,6 +182,8 @@ static func notice(siege: SiegeBattle) -> String:
 static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	if world.commander != null and world.commander.endless:
 		return t("Waves held: %d") % maxi(0, world.commander.waves - 1)
+	if campaign and result > 0:
+		return t("The keep held to the last day. Open the map to march on to the next battle.")
 	if campaign:
 		return t("The enemy broke into the keep. Retry the day from its morning or open the map.")
 	if world.siege == null:

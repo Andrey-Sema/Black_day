@@ -22,6 +22,9 @@ static func terrain(
 	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
+	for trap in siege.works.traps:
+		_trap(canvas, trap, tick, frozen, light)
+	FieldWorksArt.paint(canvas, siege, light)
 	MarchFortress.galleries(canvas, wall, light)
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
@@ -163,7 +166,11 @@ static func _ladder(
 ) -> void:
 	var top := point + Vector2(-20, -17)
 	var active := machine.state == SiegeMachine.State.ACCESS
-	if active:
+	if machine.carried():
+		# Shouldered by its crew: level, at shoulder height, from the front rank backwards.
+		point += Vector2(-22, -30)
+		top = point + Vector2(66, -6)
+	elif active:
 		var section := siege.fortress.segments[machine.target_section]
 		top = BattleSpace.project(siege.fortress.center(section), siege.fortress.height)
 	var direction := top - point

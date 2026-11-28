@@ -11,8 +11,13 @@ const WAIT_REACH: float = 40.0
 const ESCORT_GAP: float = 30.0
 ## Closer than this to its landing spot, escorts wait at the spot itself, ready to climb.
 const ESCORT_LANDING: float = 120.0
+## Foot soldiers on the wall walk strike an engine at the foot of the wall within this reach
+## (poles, stones and boiling water over the parapet), px from the wall walk.
+const WALL_STRIKE_REACH: float = 150.0
 ## Waiting attackers engage defender squads on the ground this close.
 const SORTIE_REACH: float = 220.0
+## A squad that finds its waiting spot taken lines up this far behind the squad there (px).
+const WAIT_GAP: float = 12.0
 
 
 static func assign(world: SimWorld, command: SiegeCommand) -> void:
@@ -48,6 +53,8 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 		task = siege.tasks.get(squad.id)
 	if task != null:
 		_player_task(world, squad, task)
+		return true
+	if squad.carried_engine >= 0 and LadderCrew.walk(world, squad):
 		return true
 	return _attacker_walk(world, squad)
 
@@ -135,22 +142,67 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
 			continue
 		closest = gap
-		wait.y = wall.segments[machine.target_section].center()
+		var keep := AssaultDirector.formation_offset(wall, squad)
+		var lane_y := wall.segments[machine.target_section].center() + keep.y
+		var line_x := wall.x + world.db.rules.director.wait_distance + keep.x
+		wait = world.clamp_to_field(Vector2(line_x, lane_y))
 		reach = WAIT_REACH
 		if machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
 			var section := wall.segments[machine.target_section]
 			var landing := wall.face(section, 1, squad.def.radius + 4.0)
-			wait = machine.pos + Vector2(ESCORT_GAP + squad.back_extent(), 0.0)
+			wait = machine.pos + Vector2(ESCORT_GAP + squad.back_extent(), 0.0) + keep
 			if wait.x - landing.x < ESCORT_LANDING:
 				# The engine is about to land: stand ready at its foot, within climbing reach.
 				wait = landing
 				reach = SiegeBattle.MOUNT_DISTANCE * 0.5
+	wait = world.clamp_to_field(_behind_waiting(world, squad, wait))
 	if squad.anchor.distance_to(wait) <= reach:
 		squad.mode = SimSquad.Mode.HOLD
 		squad.facing = Vector2.LEFT
 		return true
 	SquadAI.move_for_siege(world, squad, wait, reach * 0.5)
 	return true
+
+
+## Squads waiting on one lane used to be given one spot: the later squad stood inside the
+## first, whose settled soldiers shoved it out at several times walking pace every few ticks,
+## and its men danced back and forth for as long as they waited. A squad now lines up behind
+## every friendly squad holding where it would stand that is nearer the spot than it is (so the
+## squads keep their order in the line and never swap places).
+static func _behind_waiting(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vector2:
+	var spot := wait
+	for attempt in 8:
+		var blocker := _waiting_at(world, squad, spot, wait)
+		if blocker == null:
+			break
+		spot.x = blocker.anchor.x + blocker.back_extent() + squad.def.radius + WAIT_GAP
+	return spot
+
+
+## A friendly squad holding on the ground, nearer [param wait] than [param squad], whose ranks
+## would overlap [param squad] at [param spot] (both face the wall, to the left: their ranks
+## reach back to the right of the anchor).
+static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: Vector2) -> SimSquad:
+	var mine := squad.anchor.distance_squared_to(wait)
+	for other in world.squads:
+		if (
+			other == squad
+			or other.team != squad.team
+			or other.mode != SimSquad.Mode.HOLD
+			or other.routed
+			or other.wall_section >= 0
+			or not other.is_alive()
+		):
+			continue
+		var theirs := other.anchor.distance_squared_to(wait)
+		if theirs > mine or (theirs == mine and other.id > squad.id):
+			continue
+		var across := absf(other.anchor.y - spot.y) * 2.0 < other.width() + squad.width()
+		var front := maxf(spot.x - squad.def.radius, other.anchor.x - other.def.radius)
+		var back := minf(spot.x + squad.back_extent(), other.anchor.x + other.back_extent())
+		if across and front < back:
+			return other
+	return null
 
 
 ## A defender squad outside the wall close enough that waiting attackers turn to fight it.
@@ -241,13 +293,19 @@ static func _engine_task(
 				return false
 			SiegeHazards.ignite_engine(world, siege, machine)
 			return true
-	_hit_engine(world, squad, machine)
-	return not machine.active()
+	if machine.carried():
+		# The ladder is out of reach on its crew's shoulders: go for the crew instead.
+		var crew := world.get_squad(machine.bearers)
+		if crew != null and crew.is_alive():
+			var order := SquadOrder.new(SimSquad.Order.ATTACK, crew.anchor, squad.facing, crew.id)
+			squad.issue(order, false)
+		return true
+	return _hit_engine(world, squad, machine) or not machine.active()
 
 
 ## Throws a landed ladder or siege tower off [param section].
 static func push_off(siege: SiegeBattle, machine: SiegeMachine, section: SiegeSegment) -> void:
-	machine.damage(machine.hp)
+	machine.destroy()
 	siege.message("Access pushed away at section %d", [section.index + 1])
 
 
@@ -274,23 +332,92 @@ static func _countermine(
 		if task.ready_at == 0:
 			task.ready_at = world.tick + SimWorld.TICK_RATE * 2
 		elif world.tick >= task.ready_at:
-			machine.damage(machine.hp)
+			machine.destroy()
 			siege.message("Countermine cleared section %d", [section.index + 1])
 			return true
 	return false
 
 
-static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> void:
+## Attacks [param machine] with [param squad]. Shooters inside the keep climb the wall that
+## faces the engine; foot soldiers strike an engine at the foot of the wall from the wall walk
+## when no gate or breach leads out; riders need a way out. True when the order cannot be
+## carried out (the squad is told why and freed instead of waiting at the wall for ever).
+static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> bool:
 	var siege := world.siege
+	var wall := siege.fortress
 	var shoot := squad.def.is_ranged() and squad.fire_mode != SimSquad.FireMode.HOLD_FIRE
 	var weapon_range := squad.def.attack_range
 	if not shoot and squad.def.is_ranged():
 		weapon_range = UnitAI.BACKUP_REACH
 	var reach := weapon_range + squad.def.radius + 12.0
-	if not shoot and squad.wall_section >= 0:
+	var inside := squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0
+	var outside := wall.side(machine.pos) > 0.0 and inside
+	var way_out := wall.nearest_passage(squad.anchor, machine.pos, squad.def.radius) != null
+	var post := _post_against(siege, machine)
+	if outside and post != null and not squad.def.has_tag(&"cavalry"):
+		var at_foot := absf(machine.pos.x - wall.x) <= wall.half_width + WALL_STRIKE_REACH
+		if shoot or (at_foot and (squad.wall_section >= 0 or not way_out)):
+			if squad.wall_section != post.index:
+				_on_wall_task(world, squad, SiegeTask.new(SiegeCommand.Action.MOUNT, post.index))
+				return false
+			if not shoot:
+				reach = WALL_STRIKE_REACH + squad.def.radius
+			_strike_engine(world, squad, machine, reach, shoot)
+			return false
+	if outside and squad.wall_section < 0 and not way_out:
+		siege.message("No way out to the %s: open the gate", [machine.profile.title])
+		return true
+	if squad.wall_section >= 0 and not shoot:
 		siege.dismount(world, squad, 0)
-	if not _approach(world, squad, machine.pos, reach * 0.9):
-		return
+	if _approach(world, squad, machine.pos, reach * 0.9):
+		_strike_engine(world, squad, machine, reach, shoot)
+	return false
+
+
+## Defending shooters with no soldier to shoot at fire on the nearest engine in reach without
+## leaving their place (a ram at the gate or a ladder crew used to roll in unopposed while
+## the wall's bows waited for people). True when the squad has an engine to shoot.
+static func idle_engine_fire(world: SimWorld, squad: SimSquad) -> bool:
+	if (
+		squad.team != 0
+		or not squad.def.is_ranged()
+		or squad.fire_mode == SimSquad.FireMode.HOLD_FIRE
+		or squad.order != SimSquad.Order.NONE
+	):
+		return false
+	var siege := world.siege
+	var reach := squad.def.attack_range + squad.def.radius + 12.0
+	var best: SiegeMachine
+	var best_distance := reach
+	for machine in siege.machines:
+		if not machine.active() or machine.carried() or machine.profile.mode == &"camp":
+			continue
+		var distance := squad.anchor.distance_to(machine.pos)
+		if distance <= best_distance:
+			best = machine
+			best_distance = distance
+	if best == null:
+		return false
+	squad.mode = SimSquad.Mode.HOLD
+	_strike_engine(world, squad, best, reach, true)
+	return true
+
+
+## The standing wall section facing [param machine] (the one it works on once there), or
+## null when that section is breached or held by the enemy.
+static func _post_against(siege: SiegeBattle, machine: SiegeMachine) -> SiegeSegment:
+	var section := siege.fortress.section_at(machine.pos.y)
+	if machine.state != SiegeMachine.State.APPROACH:
+		section = siege.fortress.segments[machine.target_section]
+	if section.hp == 0 or section.captured:
+		return null
+	return section
+
+
+static func _strike_engine(
+	world: SimWorld, squad: SimSquad, machine: SiegeMachine, reach: float, shoot: bool
+) -> void:
+	var siege := world.siege
 	if shoot and squad.fire_mode == SimSquad.FireMode.VOLLEY:
 		for unit in squad.members:
 			if unit.is_alive() and not _engine_in_reach(siege, unit, machine, reach):
@@ -310,7 +437,16 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 				if unit.def.is_ranged()
 				else unit.def.attack_interval_ticks
 			)
-			machine.damage(damage)
+			machine.damage(troop_damage(siege, unit.def, damage, false))
+
+
+## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines
+## are exposed to foot shooters (siege.json troop_engine_damage, +10%) but shrug off swords,
+## hooves and riders' pistols (melee_engine_damage, -40%).
+static func troop_damage(siege: SiegeBattle, def: UnitDef, base: int, shot: bool) -> int:
+	var foot_shot := shot and not def.has_tag(&"cavalry")
+	var key := "troop_engine_damage" if foot_shot else "melee_engine_damage"
+	return maxi(1, roundi(base * siege.catalog.number(key)))
 
 
 static func _engine_in_reach(
@@ -328,8 +464,9 @@ static func _shoot_engine(
 	world: SimWorld, siege: SiegeBattle, unit: SimUnit, machine: SiegeMachine
 ) -> void:
 	var delay := ceili(unit.pos.distance_to(machine.pos) / ARROW_TRAVEL * SimWorld.TICK_RATE)
+	var damage := troop_damage(siege, unit.def, unit.def.damage, true)
 	var shot := SiegeShot.new(
-		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, unit.def.damage
+		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, damage
 	)
 	shot.target_id = machine.id
 	shot.arrow = unit.def.projectile == UnitDef.Projectile.ARROW

@@ -45,7 +45,10 @@ func test_story_mission_battle_takes_the_challenge_levers() -> void:
 		var commander := world.commander
 		assert_eq(
 			commander.budget,
-			clampi(expected_budget, CampaignBattle.MIN_PRESSURE, director.max_pressure)
+			(
+				clampi(expected_budget, CampaignBattle.MIN_PRESSURE, director.max_pressure)
+				+ director.assault_bonus_gold
+			)
 		)
 		assert_eq(commander.wave_count, director.by_challenge(director.challenge_waves, challenge))
 		assert_eq(

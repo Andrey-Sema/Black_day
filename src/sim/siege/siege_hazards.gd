@@ -8,6 +8,8 @@ const SLOW_TICKS: int = SimWorld.TICK_RATE * 2
 static func update(world: SimWorld, siege: SiegeBattle) -> void:
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(world, siege, trap)
+	for trap in siege.works.traps:
+		_trap(world, siege, trap)
 	if world.tick % SimWorld.TICK_RATE == 0:
 		_fire(world, siege)
 

@@ -3077,3 +3077,129 @@ msgstr "Каждое утро"
 
 msgid "Projected rent: +%d gold"
 msgstr "Ожидаемый доход домов +%d золота"
+
+msgid "The keep held to the last day. Open the map to march on to the next battle."
+msgstr "Крепость выстояла до последнего дня. Откройте карту, чтобы идти к следующей битве."
+
+msgid "New campaign"
+msgstr "Новая кампания"
+
+msgid "Ladder crew cut down at section %d"
+msgstr "Носильщики лестницы перебиты у участка %d"
+
+msgid "Truce"
+msgstr "Перемирие"
+
+msgid "Mend every damaged section and tower."
+msgstr "Починить все повреждённые участки и башни."
+
+msgid "Dismiss selected"
+msgstr "Распустить выбранные"
+
+msgid "Send the selected squads away."
+msgstr "Отпустить выбранные отряды (вернётся половина цены за уцелевших)."
+
+msgid "Next round now"
+msgstr "Следующий раунд сейчас"
+
+msgid "End the truce and call the next round."
+msgstr "Закончить перемирие и начать следующий раунд."
+
+msgid "Hire squads"
+msgstr "Нанять отряды"
+
+msgid "%d soldiers"
+msgstr "%d бойцов"
+
+msgid "Truce · round %d held"
+msgstr "Перемирие · выдержано раундов: %d"
+
+msgid "War chest: %d gold · next round in %d s · repairs %d gold per section"
+msgstr "Казна: %d золота · следующий раунд через %d с · починка %d золота за участок"
+
+msgid "Truce: %d s to repair the walls and hire troops · %d gold"
+msgstr "Перемирие: %d с, чтобы починить стены и нанять войска · %d золота"
+
+msgid "The truce is over: the next round begins"
+msgstr "Перемирие окончено: начинается следующий раунд"
+
+msgid "No way out to the %s: open the gate"
+msgstr "Нет выхода к цели «%s»: откройте ворота"
+
+msgid "A squad cannot get through the wall: open the gate"
+msgstr "Отряд не может пройти сквозь стену: откройте ворота"
+
+msgid "Enemy troops rally and turn back"
+msgstr "Враг собрался с духом и возвращается в бой"
+
+msgid "The enemy flees the field"
+msgstr "Враг бежит с поля боя"
+
+msgid "The enemy attacks in %s formation"
+msgstr "Враг атакует построением: %s"
+
+msgid "column"
+msgstr "колонна"
+
+msgid "wedge"
+msgstr "клин"
+
+msgid "echelon"
+msgstr "уступ"
+
+msgid "crescent"
+msgstr "полумесяц"
+
+msgid "pincer"
+msgstr "клещи"
+
+msgid "shield screen"
+msgstr "щитовой заслон"
+
+msgid "Battle speed ×%d."
+msgstr "Скорость боя ×%d."
+
+msgid "Too close to the field edge."
+msgstr "Слишком близко к краю поля."
+
+msgid "Too close to the keep's wall."
+msgstr "Слишком близко к стене крепости."
+
+msgid "Too close to another work."
+msgstr "Слишком близко к другой постройке."
+
+msgid "No field tower there."
+msgstr "Здесь нет башни."
+
+msgid "This order takes a wall section."
+msgstr "Этот приказ отдают участку стены."
+
+msgid "Choose a spot on the field."
+msgstr "Выберите место на поле."
+
+msgid "A field wall was torn down"
+msgstr "Враг разрушил стену на поле"
+
+msgid "A field tower fell"
+msgstr "Башня на поле пала"
+
+msgid "This upgrade is unavailable."
+msgstr "Это улучшение недоступно."
+
+msgid "Place on the field"
+msgstr "Ставить на поле"
+
+msgid "Wall ↕"
+msgstr "Стена ↕"
+
+msgid "Wall ↔"
+msgstr "Стена ↔"
+
+msgid "A length of stone wall anywhere on the field: click to build, again for the next piece (pieces join end to end), right-click to stop. Enemies walk round it or hack it down."
+msgstr "Отрезок каменной стены в любом месте поля: щелчок — построить, ещё щелчок — следующий отрезок (отрезки стыкуются), правый щелчок — закончить. Враг обходит стену или рубит её."
+
+msgid "Towers and traps go where you click on the field instead of on the chosen wall section. Right-click stops building."
+msgstr "Башни и ловушки ставятся там, где вы щёлкнете на поле, а не на выбранном участке стены. Правый щелчок — закончить строительство."
+
+msgid "Click the field to build · right-click to stop"
+msgstr "Щёлкните по полю, чтобы построить · правый щелчок — закончить"

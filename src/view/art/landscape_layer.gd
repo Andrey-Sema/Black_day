@@ -14,6 +14,7 @@ var _camera := Rect2()
 var _weather := ""
 var _buildings: Dictionary = {}
 var _masonry: int = 0
+var _works: int = -1
 
 
 func _ready() -> void:
@@ -25,7 +26,8 @@ func render(
 ) -> void:
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""
-	var built := buildings.hash() != _buildings.hash()
+	var works := world.siege.works.revision if world.siege != null else -1
+	var built := buildings.hash() != _buildings.hash() or works != _works
 	if (
 		world == _world
 		and world.tick == _tick
@@ -38,6 +40,7 @@ func render(
 		return
 	_buildings = buildings.duplicate()
 	_masonry = masonry
+	_works = works
 	_world = world
 	_tick = world.tick
 	_palette = palette

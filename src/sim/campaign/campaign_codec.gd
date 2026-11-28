@@ -169,7 +169,11 @@ static func _read_plan(raw: Variant, db: GameDB, fort: Dictionary) -> Dictionary
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
 	if not _valid_emplacements(towers as Dictionary, traps as Dictionary, siege):
 		return {}
-	return {"towers": towers, "traps": traps}
+	var works: Variant = (raw as Dictionary).get("works", {})
+	var probe := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+	if not CampaignFort.restore_works(probe, works):
+		works = {}
+	return {"towers": towers, "traps": traps, "works": works}
 
 
 ## Remembered hires: known hireable unit types only, at most MAX_REMEMBERED_HIRES.
@@ -275,6 +279,8 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	for section in segments:
 		if _range(values[section.index], 0, section.max_hp) < 0:
 			return false
+	if not CampaignFort.restore_works(siege, data.get("works")):
+		return false
 	return _valid_emplacements(towers as Dictionary, traps as Dictionary, siege)
 
 
