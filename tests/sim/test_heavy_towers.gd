@@ -35,6 +35,7 @@ func test_a_ballista_bolt_runs_through_the_line() -> void:
 	assert_true(shot != null, "the ballista fired")
 	assert_true(shot.skewer, "a bolt that flies on")
 	assert_eq(shot.look, &"ballista")
+	_check_painted_launch(siege, shot)
 	assert_near(
 		shot.skewer_from.distance_to(shot.point),
 		siege.catalog.number("skewer_length"),
@@ -62,6 +63,23 @@ func test_a_catapult_lobs_a_wide_stone_and_crushes_engines() -> void:
 	assert_eq(shot.radius, siege.catalog.towers[&"catapult"].splash)
 	assert_eq(ProjectileArt.siege_look(shot.look), &"stone")
 	assert_true(siege.catalog.number("catapult_engine_factor") > 1.0)
+	_check_painted_launch(siege, shot)
+
+
+func _check_painted_launch(siege: SiegeBattle, shot: SiegeShot) -> void:
+	var tower := siege.towers[roundi(shot.origin.y)]
+	var model := TowerArt.own_picture(shot.look)
+	assert_true(model != null)
+	var foot := MarchFortress.site_at(siege.fortress, tower.site)
+	var body := TowerArt.artillery_body(foot, shot.look, model)
+	var launch := TowerWeaponArt.launch(shot.look, body)
+	var offset := SiegeFlightArt.muzzle_offset(siege.fortress, shot)
+	assert_false(offset.is_zero_approx())
+	assert_true(SiegeFlightArt.flight(shot, shot.start_tick, offset).is_equal_approx(launch))
+	assert_eq(SiegeFlightArt.flight(shot, shot.hit_tick, offset), BattleSpace.project(shot.point))
+	assert_eq(TowerWeaponArt.fire_age(tower, shot.start_tick), 0.0)
+	assert_eq(TowerWeaponArt.fire_age(tower, tower.ready_at + 20.0), float(tower.profile.period))
+	assert_true(ProjectileArt.sprite(ProjectileArt.siege_look(shot.look)) != null)
 
 
 func test_every_missile_has_a_look() -> void:

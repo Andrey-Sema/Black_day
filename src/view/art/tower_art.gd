@@ -13,12 +13,13 @@ const SHADOW_CELL := Vector2(528, 192)
 const SHADOW_FOOT := Vector2(180, 48)
 const HEIGHTS: Array[float] = [138.0, 115.0, 144.0, 113.0, 145.0, 122.0, 137.0, 91.0]
 const PIXEL_SCALE: float = 1.0 / 3.0
+const ARTILLERY_WIDTH: float = 98.0
 
 ## Towers with their own painted elevation (docs/art/TOWERS_AND_PROJECTILES.md): drawn whole,
-## with the same foot pivot as an atlas cell. Until the file exists the atlas cell stands in.
+## with the same ground point as an atlas cell. The body and weapon use their painted landmarks.
 const OWN: Dictionary[StringName, String] = {
-	&"catapult": ART + "tower_catapult.png",
-	&"ballista": ART + "tower_ballista.png",
+	&"catapult": ART + "catapult_tower.png",
+	&"ballista": ART + "ballista_tower.png",
 }
 static var _own: Dictionary[StringName, Texture2D] = {}
 
@@ -67,9 +68,12 @@ static func rect(foot: Vector2, size: Vector2, anchor: Vector2, scale: float) ->
 
 static func cast(canvas: Node2D, foot: Vector2, entry: SiegeTower, light: Color) -> void:
 	var tone := BattleLight.SHADOW_INK * Color(light, 1.0)
+	var scale := scale_for(entry)
+	if entry.hp > 0 and own_picture(entry.profile.id) != null:
+		scale = ARTILLERY_WIDTH / CELL.x
 	canvas.draw_texture_rect_region(
 		SHADOWS,
-		rect(foot, SHADOW_CELL, SHADOW_FOOT, scale_for(entry)),
+		rect(foot, SHADOW_CELL, SHADOW_FOOT, scale),
 		region(variant(entry), SHADOW_CELL),
 		Color(tone, light.a)
 	)
@@ -84,11 +88,10 @@ static func paint(
 	var tint := Color("baa190") if worn else Color.WHITE
 	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if own != null:
-		canvas.draw_texture_rect(
-			own, rect(foot, CELL, FOOT, scale), false, tint * Color(light, 1.0)
-		)
+		var body := artillery_body(foot, entry.profile.id, own)
+		canvas.draw_texture_rect(own, body, false, tint * Color(light, 1.0))
 		if worn:
-			_crack(canvas, foot, scale * 3.0)
+			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
 		return
 	canvas.draw_texture_rect_region(
 		STRUCTURES, rect(foot, CELL, FOOT, scale), region(kind, CELL), tint * Color(light, 1.0)
@@ -98,8 +101,31 @@ static func paint(
 
 
 static func banner_anchor(foot: Vector2, entry: SiegeTower) -> Vector2:
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	if own != null:
+		var body := artillery_body(foot, entry.profile.id, own)
+		return body.position + body.size * Vector2(0.15, 0.22)
 	var rise := (HEIGHTS[variant(entry)] - 6.0) * scale_for(entry) * 3.0
 	return foot - Vector2(4.0, rise)
+
+
+## A fixed footprint reserves room between towers and keeps an in-flight launch anchor stable.
+static func artillery_body(foot: Vector2, kind: StringName, model: Texture2D) -> Rect2:
+	var size := model.get_size()
+	var anchor := Vector2(0.501, 0.989) if kind == &"catapult" else Vector2(0.490, 0.985)
+	return rect(foot, size, size * anchor, ARTILLERY_WIDTH / size.x)
+
+
+static func paint_weapon(
+	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
+) -> void:
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	if own == null:
+		return
+	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
+	var operable := not siege.fortress.segments[entry.section].captured
+	var body := artillery_body(foot, entry.profile.id, own)
+	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint * Color(light, 1.0))
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:
