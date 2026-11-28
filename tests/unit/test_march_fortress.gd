@@ -36,6 +36,34 @@ func test_foundations_and_ramparts_share_the_battle_light() -> void:
 	assert_true(MarchFortress.stone_tint(night, true).is_equal_approx(captured))
 
 
+func test_masonry_ranks_keep_the_walk_and_switch_to_the_same_breach() -> void:
+	var image := MarchFortress.ATLAS.get_image()
+	var size := Vector2i(MarchFortress.CELL * 2)
+	var baseline := image.get_region(Rect2i(Vector2i.ZERO, size))
+	var width := baseline.get_used_rect()
+	for rank in KeepWorks.MAX_RANK + 1:
+		var intact := MarchFortress.wall_cell(SiegeSegment.State.INTACT, rank)
+		var damaged := MarchFortress.wall_cell(SiegeSegment.State.DAMAGED, rank)
+		var critical := MarchFortress.wall_cell(SiegeSegment.State.CRITICAL, rank)
+		assert_eq(intact, rank * 4)
+		assert_eq(damaged, intact + 1)
+		assert_eq(critical, intact + 2)
+		assert_eq(MarchFortress.wall_cell(SiegeSegment.State.BREACHED, rank), 3)
+		for cell: int in [intact, damaged, critical]:
+			var origin := Vector2i(cell % 4, cell / 4) * size
+			var tile := image.get_region(Rect2i(origin, size))
+			var used := tile.get_used_rect()
+			assert_true(used.position.x >= width.position.x - 4, str(cell))
+			assert_true(used.end.x <= width.end.x + 4, str(cell))
+			for end_y: float in [-57.0, 57.0]:
+				var at := BattleSpace.project(Vector2(7, end_y), 80.0)
+				var wood := tile.get_pixelv(Vector2i((MarchFortress.FOOT + at) * 2.0))
+				assert_true(wood.a > 0.95 and wood.r > wood.b + 0.09, str(cell))
+		if rank > 0:
+			var upgraded := image.get_region(Rect2i(Vector2i(0, rank) * size, size))
+			assert_true(upgraded.get_data() != baseline.get_data(), str(rank))
+
+
 func test_ram_has_one_contact_at_each_real_blow_and_none_on_arrival() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ram := SiegeMachine.new(1, db.siege.machines[&"ram"], 2, Vector2.ZERO)

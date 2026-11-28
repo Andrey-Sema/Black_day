@@ -102,12 +102,12 @@ float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
 	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
 }
 
-vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
+vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) {
 	// Smaller layers break up the large illustration at troop zoom.
 	float relief = sin(p.x * .006 - p.y * .016) * .58 + sin(p.x * .019 + p.y * .014) * .42;
 	float edge = smoothstep(22.0, 78.0, abs(local.y));
 	float meadow = smoothstep(-.45, .72, relief) * edge;
-	float gust = .0028 * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
+	float gust = .0028 * wind * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0) + vec2(gust, 0.0)).rgb;
 	ground *= mix(vec3(.98, .995, .96), vec3(.83, .94, .89), meadow);
 	ground = mix(ground, blades * vec3(.92, .99, .84), .10 + meadow * .21);
@@ -176,16 +176,14 @@ void fragment() {
 	uv += warp * 0.16 * smoothstep(0.0, 0.3, beyond);
 	float across = 1.0 - abs(mod(uv.x, 2.0) - 1.0);
 	vec2 sample_uv = vec2(across, 1.0 - abs(mod(uv.y, 2.0) - 1.0));
-	float headland = smoothstep(0.67, 0.96, across) * (1.0 - smoothstep(0.05, 0.30, uv.y));
-	float boughs = smoothstep(0.69, 0.94, uv.y);
-	float gust = sin(2.8 * battle_seconds + across * 31.0 + uv.y * 23.0)
-		+ 0.41 * sin(4.3 * battle_seconds + uv.y * 56.0);
-	sample_uv.x += 0.0008 * gust * max(headland, boughs);
 	vec3 ground = texture(valley, sample_uv).rgb;
 	// Paving and packed earth meet inside the footprint of the gate's stone sill.
 	vec2 local = field_position - landmarks.xy;
+	// Wind animates the detail layer, while the painted terrain and the outskirts stay fixed.
+	float edge_y = extent.y * .5;
+	float wind = 1.0 - smoothstep(edge_y - 96.0, edge_y, abs(local.y));
 	float rough = 2.9 * sin(local.x * .052) + 2.15 * sin(local.x * .142 + local.y * .07);
-	ground = paint_meadow(ground, field_position, local, rough);
+	ground = paint_meadow(ground, field_position, local, rough, wind);
 	float inside = 1.0 - smoothstep(-145.0, -38.0, local.x);
 	float road_bend = 32.0 * smoothstep(22.0, 387.0, local.x)
 		+ 7.0 * (1.0 - smoothstep(-242.0, -38.0, local.x));
@@ -218,7 +216,8 @@ void fragment() {
 	float dusk = smoothstep(-0.015, 0.19, outside);
 	ground = mix(ground, vec3(0.105, 0.14, 0.12), dusk);
 	// A broad, slow-moving shadow crosses the meadow without changing the shapes of its details.
-	float shadow = sin(field_position.x * 0.004 + field_position.y * 0.009 - battle_seconds * 0.19);
-	ground *= 1.0 - 0.063 * smoothstep(0.24, 0.93, shadow);
+	float cloud = field_position.x * 0.004 + field_position.y * 0.009;
+	float shadow = smoothstep(0.24, 0.93, sin(cloud - battle_seconds * 0.19));
+	ground *= 1.0 - 0.063 * mix(smoothstep(0.24, 0.93, sin(cloud)), shadow, wind);
 	COLOR = vec4(ground, 1.0);
 }

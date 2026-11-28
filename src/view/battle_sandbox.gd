@@ -279,7 +279,8 @@ func _process(delta: float) -> void:
 		world,
 		_camera.visible_area(),
 		_soldiers.palette_pair,
-		_campaign.state.buildings if scenario == 0 else {}
+		_campaign.state.buildings if scenario == 0 else {},
+		KeepWorks.rank(_campaign.state.keep, "masonry") if scenario == 0 else 0
 	)
 	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)

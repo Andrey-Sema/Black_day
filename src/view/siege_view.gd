@@ -12,7 +12,8 @@ static func terrain(
 	palette: Vector2i,
 	frozen: bool,
 	light: Color,
-	buildings: Dictionary = {}
+	buildings: Dictionary = {},
+	masonry: int = 0
 ) -> void:
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
@@ -24,7 +25,7 @@ static func terrain(
 	MarchFortress.galleries(canvas, wall, light)
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette, light)
+		_wall(canvas, siege, section, tick, palette, light, masonry)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
@@ -66,11 +67,12 @@ static func _wall(
 	section: SiegeSegment,
 	tick: int,
 	palette: Vector2i,
-	light: Color
+	light: Color,
+	masonry: int
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section, light)
+	MarchFortress.section(canvas, wall, section, light, masonry)
 	if not section.gate:
 		_section_status(canvas, section, center)
 	var towers := siege.towers_on(section.index)
