@@ -29,7 +29,10 @@ const START_ARMY: Array[StringName] = [
 	&"standard"
 ]
 ## Buildings in display order. Their prices are economy.building_cost.
-const BUILDINGS: Array[String] = ["market", "smithy", "warehouse", "guild", "infirmary", "barracks"]
+const INCOME_HOUSE := "income_house"
+const BUILDINGS: Array[String] = [
+	"market", "smithy", "warehouse", "guild", "infirmary", "barracks", INCOME_HOUSE
+]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -137,8 +140,7 @@ func squad_cap() -> int:
 	return economy.squad_cap + economy.barracks_squads * building_count("barracks") + slots
 
 
-## How many of [param kind] stand in the keep. Barracks may be built several times (the
-## save stores their number); other buildings once (stored as true).
+## How many of [param kind] stand in the keep. Repeatable buildings store a count.
 func building_count(kind: String) -> int:
 	if not buildings.has(kind):
 		return 0
@@ -148,7 +150,24 @@ func building_count(kind: String) -> int:
 
 ## Most of [param kind] the keep can hold.
 func building_limit(kind: String) -> int:
-	return economy.max_barracks if kind == "barracks" else 1
+	match kind:
+		"barracks":
+			return economy.max_barracks
+		INCOME_HOUSE:
+			return economy.max_income_houses
+	return 1
+
+
+func counted_building(kind: String) -> bool:
+	return kind in ["barracks", INCOME_HOUSE]
+
+
+## The houses earn for every enemy killed, with an extra payment on a completed day.
+func house_income(kills: int, completed_day: bool) -> int:
+	var per_house := maxi(0, kills) * economy.income_house_kill_gold
+	if completed_day:
+		per_house += economy.income_house_day_gold
+	return building_count(INCOME_HOUSE) * per_house
 
 
 func can_build(kind: String) -> bool:
@@ -256,7 +275,7 @@ func build(db: GameDB, kind: String) -> String:
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	pay("build", cost)
-	buildings[kind] = building_count(kind) + 1 if kind == "barracks" else true
+	buildings[kind] = building_count(kind) + 1 if counted_building(kind) else true
 	if kind == "warehouse":
 		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
 	return ""

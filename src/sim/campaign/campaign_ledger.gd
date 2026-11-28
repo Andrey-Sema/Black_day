@@ -12,7 +12,9 @@ extends RefCounted
 ## previous scene, or a save written before the ledger existed.
 const OPENINGS: Array[String] = ["start", "carry", "legacy"]
 ## Earnings that happen at most once per day.
-const DAILY: Array[String] = ["income", "assault", "raid", "ransom"]
+const DAILY: Array[String] = [
+	"income", "assault", "raid", "ransom", "house_assault", "house_raid", "house_defeat"
+]
 const SPENDING: Array[String] = ["hire", "build", "stock", "fort", "gear", "upkeep"]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
@@ -56,7 +58,13 @@ func audit(economy: RulesCatalog.Economy, gold: int, day: int) -> PackedStringAr
 		if problem.is_empty() and (on_day < 1 or on_day > day):
 			problem = "day %d outside 1..%d" % [on_day, day]
 		if problem.is_empty() and reason in DAILY:
-			problem = _repeat(daily, reason, on_day)
+			if (
+				reason in ["house_assault", "house_raid"]
+				and not daily.has("%s/%d" % [reason.substr(6), on_day])
+			):
+				problem = "house income precedes the battle reward"
+			else:
+				problem = _repeat(daily, reason, on_day)
 		if reason == "relic":
 			grants += 1
 			if grants > MAX_GRANTS:
@@ -107,6 +115,8 @@ static func _check(
 			limit = Vector2i(0, _best(economy, economy.assault_reward + economy.loot_cap))
 		"raid":
 			limit = Vector2i(0, _best(economy, economy.raid_reward + economy.loot_cap))
+		"house_assault", "house_raid", "house_defeat":
+			limit = Vector2i(0, economy.gold_limit)
 		"ransom":
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":

@@ -73,6 +73,7 @@ const REQUIRED: Dictionary[String, Array] = {
 		"cannon",
 		"mortar",
 		"ballista",
+		"catapult",
 		"tar",
 		"watch",
 		"arcane",
@@ -178,6 +179,11 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 		profile.flight = roundi(_number(row, "flight", Vector2(0, 10), path) * tick_rate)
 	if section == "towers":
 		profile.splash = _number(row, "splash", Vector2(0, 300), path)
+		if row.has("gold_cost"):
+			var cost := _number(row, "gold_cost", Vector2(1, 10000), path)
+			if not is_equal_approx(cost, roundf(cost)):
+				errors.append("%s: %s.gold_cost must be a whole number" % [_source, path])
+			profile.gold_cost = roundi(cost)
 	return profile
 
 

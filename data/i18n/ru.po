@@ -2903,3 +2903,27 @@ msgstr "Не хватает золота."
 
 msgid "Fortified as before for %d gold."
 msgstr "Укреплено как прежде за %d золота."
+
+msgid "Income house"
+msgstr "Доходный дом"
+
+msgid "Income house: collect gold for enemy casualties and for a completed day."
+msgstr "Доходный дом приносит золото за убитых врагов и за пройденный день."
+
+msgid "Per enemy killed"
+msgstr "За убитого врага"
+
+msgid "Per completed day"
+msgstr "За пройденный день"
+
+msgid "Income houses this battle: +%d gold"
+msgstr "Доходные дома за этот бой: +%d золота"
+
+msgid "%s · Income houses +%d gold"
+msgstr "%s · Доходные дома +%d золота"
+
+msgid "%s · warehouse lost"
+msgstr "%s · пороховой склад потерян"
+
+msgid "Catapult tower"
+msgstr "Башня с катапультой"

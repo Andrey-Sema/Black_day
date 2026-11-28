@@ -195,12 +195,16 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 		if not key is String or str(key) not in CampaignState.BUILDINGS:
 			return false
 		var value: Variant = raw[key]
-		if str(key) == "barracks" and (value is int or value is float):
+		if state.counted_building(str(key)) and (value is int or value is float):
 			var count := DataConvert.to_int(value)
-			if count < 1 or count > state.building_limit("barracks"):
+			if (
+				count < 1
+				or count > state.building_limit(str(key))
+				or not is_equal_approx(DataConvert.to_float(value), float(count))
+			):
 				return false
 			read[key] = count
-		elif DataConvert.to_bool(value):
+		elif str(key) != CampaignState.INCOME_HOUSE and DataConvert.to_bool(value):
 			read[key] = true
 		else:
 			return false

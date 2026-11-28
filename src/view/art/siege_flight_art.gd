@@ -6,7 +6,7 @@ const THREAT := Color("e6a961")
 const DUST := Color("5d5040")
 
 
-static func flight(shot: SiegeShot, time: float) -> Vector2:
+static func flight(shot: SiegeShot, time: float, muzzle := Vector2.ZERO) -> Vector2:
 	var progress := shot.progress(time)
 	var ground := shot.origin.lerp(shot.point, progress)
 	var peak := 125.0 if shot.lob else 14.0
@@ -15,7 +15,18 @@ static func flight(shot: SiegeShot, time: float) -> Vector2:
 		height += (1.0 - progress) * shot.elevation
 	elif shot.team == 1 and shot.kind != SiegeShot.Target.RICOCHET and (shot.lob or shot.bounces):
 		height += (1.0 - progress) * (29.0 if shot.lob else 14.0)
-	return BattleSpace.project(ground, height)
+	return BattleSpace.project(ground, height) + muzzle * (1.0 - progress)
+
+
+static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
+	var tower: SiegeTower = siege.towers.get(shot.source_site)
+	if tower == null:
+		return Vector2.ZERO
+	var model := TowerArt.artillery_model(tower.profile.id)
+	if model == null:
+		return Vector2.ZERO
+	var foot := MarchFortress.site_at(siege.fortress, tower.site)
+	return TowerArt.launch_point(foot, tower, model) - flight(shot, shot.start_tick)
 
 
 static func cue_alpha(shot: SiegeShot, time: float, team: int) -> float:
@@ -31,15 +42,14 @@ static func paint(canvas: Node2D, siege: SiegeBattle, time: float, team: int) ->
 		var opacity := cue_alpha(shot, time, team)
 		if opacity > 0.0:
 			_cue(canvas, shot, opacity)
-		var point := flight(shot, time)
+		var muzzle := muzzle_offset(siege, shot)
+		var point := flight(shot, time, muzzle)
 		if shot.lob or shot.bounces:
-			_trail(canvas, shot, time)
-			canvas.draw_circle(point, 4.6, Color("342d26"), true, -1, true)
-			canvas.draw_circle(point + Vector2(-1, -1), 2.5, THREAT, true, -1, true)
-		else:
-			var before := flight(shot, time - 0.5)
-			canvas.draw_line(before, point, Color("c0a377"), 1.7, true)
-			canvas.draw_circle(point, 1.4, Color("efd69d"), true, -1, true)
+			_trail(canvas, shot, time, muzzle, Color("b9a88a") if shot.team == team else THREAT)
+		var direction := flight(shot, time + 0.5, muzzle) - flight(shot, time - 0.5, muzzle)
+		if direction.is_zero_approx():
+			direction = BattleSpace.project(shot.point - shot.origin)
+		ProjectileArt.paint(canvas, shot.payload, point, direction, time - shot.start_tick)
 
 
 static func _cue(canvas: Node2D, shot: SiegeShot, opacity: float) -> void:
@@ -60,14 +70,16 @@ static func _cue(canvas: Node2D, shot: SiegeShot, opacity: float) -> void:
 	canvas.draw_line(point + Vector2(0, -6), point + Vector2(0, 6), ink, 1.5, true)
 
 
-static func _trail(canvas: Node2D, shot: SiegeShot, time: float) -> void:
-	var point := flight(shot, time)
+static func _trail(
+	canvas: Node2D, shot: SiegeShot, time: float, muzzle: Vector2, tint: Color
+) -> void:
+	var point := flight(shot, time, muzzle)
 	for i in range(1, 6):
 		var sample := time - i * 0.67
 		if sample < shot.start_tick:
 			break
-		var next := flight(shot, sample)
-		canvas.draw_line(point, next, Color(THREAT, .40 - i * .055), 4.0 - i * .45, true)
+		var next := flight(shot, sample, muzzle)
+		canvas.draw_line(point, next, Color(tint, .32 - i * .043), 3.4 - i * .35, true)
 		point = next
 
 

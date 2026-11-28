@@ -115,3 +115,28 @@ func _order(
 	command.spot = spot
 	assert_eq(command.validate(world), "")
 	command.apply(world)
+
+
+func test_heavy_tower_prices_apply_to_build_save_and_repeat_fortifications() -> void:
+	var state := CampaignState.start(db, 28, 0, 0)
+	var start := state.gold
+	assert_eq(CampaignFort.change(state, db, ACTION.BUILD_TOWER, 2, &"ballista"), "")
+	assert_eq(state.gold, start - 300)
+	assert_eq(CampaignFort.change(state, db, ACTION.BUILD_TOWER, 3, &"catapult"), "")
+	assert_eq(state.gold, start - 800)
+	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(copy != null)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	CampaignFort.restore(siege, copy.fort)
+	assert_eq(siege.tower_on(2).profile.id, &"ballista")
+	assert_eq(siege.tower_on(3).profile.id, &"catapult")
+	copy.fort_plan = CampaignFort.plan_of(copy.fort)
+	var rebuilt := siege.tower_on(3)
+	siege.towers.erase(rebuilt.site)
+	copy.fort = CampaignFort.snapshot(siege)
+	assert_eq(CampaignFort.rebuild(copy, db), "Not enough gold.")
+	assert_eq(copy.gold, start - 800)
+	assert_eq(
+		CampaignFort.change(copy, db, ACTION.BUILD_TOWER, 3, &"catapult"),
+		"This work costs 500 gold."
+	)

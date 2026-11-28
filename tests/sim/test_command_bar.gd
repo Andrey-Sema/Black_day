@@ -188,3 +188,30 @@ func test_wall_popup_builds_repairs_and_selects_the_defenders_on_it() -> void:
 	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
 	popup.free()
 	siege_panel.free()
+
+
+func test_campaign_shows_each_heavy_tower_price_in_both_menus() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var popup := WallPopup.new()
+	popup.siege_panel = panel
+	tree.root.add_child(popup)
+	var state := CampaignState.start(db, 72, 0, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.bind_scenario(world.siege)
+	popup.open(2, Vector2(800, 400), Vector2(1600, 900))
+	var empty: Array[SimSquad] = []
+	panel.update_scenario(world, empty, true, 400)
+	popup.refresh(world)
+	assert_true(panel._tower_buttons[&"catapult"].disabled)
+	assert_false(panel._tower_buttons[&"ballista"].disabled)
+	assert_true(popup._tower_buttons[&"catapult"].disabled)
+	assert_false(popup._tower_buttons[&"ballista"].disabled)
+	assert_true(panel._tower_buttons[&"catapult"].text.contains("500"))
+	assert_true(popup._tower_buttons[&"ballista"].text.contains("300"))
+	panel._tower_buttons[&"catapult"].mouse_entered.emit()
+	assert_true(panel._tower_card._price.text.contains("500"))
+	panel.update_scenario(world, empty, true, 500)
+	assert_false(panel._tower_buttons[&"catapult"].disabled)
+	popup.free()
+	panel.free()

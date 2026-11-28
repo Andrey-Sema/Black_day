@@ -11,6 +11,10 @@ const ROOT := "res://assets/art/fortress/citadel/"
 const KEEP := StonewatchStructures.KEEP
 const CAMP := preload(ROOT + "camp.png")
 const STORE := preload(ROOT + "warehouse.png")
+const INCOME_HOUSES: Array[Texture2D] = [
+	preload(ROOT + "income_house.png"), preload(ROOT + "income_house_slate.png")
+]
+const INCOME_HOUSE_PLOTS: Array[Vector2] = [Vector2(-222, -90), Vector2(-223, 154)]
 const BUILDINGS: Dictionary[String, Texture2D] = {
 	"market": preload(ROOT + "market.png"),
 	"smithy": preload(ROOT + "smithy.png"),
@@ -18,6 +22,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"guild": preload(ROOT + "guild.png"),
 	"infirmary": preload(ROOT + "infirmary.png"),
 	"barracks": preload(ROOT + "barracks.png"),
+	CampaignState.INCOME_HOUSE: INCOME_HOUSES[0],
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -35,6 +40,12 @@ static func courtyard(
 	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
 ) -> void:
 	var court := court_point(siege)
+	var houses: Variant = buildings.get(CampaignState.INCOME_HOUSE, false)
+	var house_count := (
+		DataConvert.to_int(houses)
+		if houses is int or houses is float
+		else int(DataConvert.to_bool(houses))
+	)
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y < 0.0:
 			_building(canvas, key, court, tick, light)
@@ -42,6 +53,14 @@ static func courtyard(
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y > 0.0:
 			_building(canvas, key, court, tick, light)
+	for i in mini(house_count, INCOME_HOUSE_PLOTS.size()):
+		paint(
+			canvas,
+			INCOME_HOUSES[i],
+			court + INCOME_HOUSE_PLOTS[i],
+			plot_width(CampaignState.INCOME_HOUSE),
+			Color(light, 1.0)
+		)
 
 
 ## The keep's court: where the road from the gate meets the keep (projected).

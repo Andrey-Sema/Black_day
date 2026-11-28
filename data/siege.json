@@ -205,11 +205,23 @@
     "ballista": {
       "name": "Ballista tower",
       "mode": "pierce",
+      "gold_cost": 300,
       "hp": 200,
       "reach": 470,
       "damage": 50,
       "period": 2.6,
       "splash": 0,
+      "wood": true
+    },
+    "catapult": {
+      "name": "Catapult tower",
+      "mode": "splash",
+      "gold_cost": 500,
+      "hp": 225,
+      "reach": 520,
+      "damage": 52,
+      "period": 4.4,
+      "splash": 65,
       "wood": true
     },
     "tar": {

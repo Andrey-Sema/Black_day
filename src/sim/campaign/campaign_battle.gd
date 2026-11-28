@@ -221,6 +221,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = "The keep fell. Load a checkpoint to retry."
+		_credit_houses(state, world.supplies.kills, "house_defeat", false)
+		state.check_integrity()
 		return true
 	state.phase = CampaignState.Phase.NIGHT
 	state.fort = CampaignFort.snapshot(world.siege)
@@ -239,14 +241,26 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	var reward := state.earn("raid" if raid else "assault", amount)
 	state.last_rating = grade
-	state.check_integrity()
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
 	state.summary = (
 		"%s · %s · +%d gold · %d prisoners" % [heading, RATING_TITLES[grade], reward, prisoners]
 	)
+	_credit_houses(state, world.supplies.kills, "house_raid" if raid else "house_assault", not raid)
 	if world.supplies.warehouse_lost:
-		state.summary += " · warehouse lost"
+		state.summary = "%s · warehouse lost" % state.summary
+	state.check_integrity()
 	return true
+
+
+static func _credit_houses(
+	state: CampaignState, kills: int, reason: String, completed_day: bool
+) -> void:
+	var income := state.house_income(kills, completed_day)
+	if income <= 0:
+		return
+	var paid := state.earn(reason, income)
+	if paid > 0:
+		state.summary = "%s · Income houses +%d gold" % [state.summary, paid]
 
 
 ## How well a won battle went: no squad wiped out, at most light_loss_squads, or more.

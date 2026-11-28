@@ -220,6 +220,9 @@ class Economy:
 	var upkeep: int
 	var income: int
 	var market_income: int
+	var max_income_houses: int
+	var income_house_kill_gold: int
+	var income_house_day_gold: int
 	var guildless_mage_fee: int
 	var powder_price: int
 	var market_powder_price: int

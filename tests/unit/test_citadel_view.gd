@@ -10,7 +10,10 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			var sprite := texture.get_image()
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
-			assert_true(key == "warehouse" or CitadelBuildings.PLOTS.has(key), key)
+			assert_true(
+				key in ["warehouse", CampaignState.INCOME_HOUSE] or CitadelBuildings.PLOTS.has(key),
+				key
+			)
 
 
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:
@@ -97,3 +100,25 @@ func test_permanent_courtyard_uses_paved_plots_clear_of_the_road_and_campaign_ho
 			assert_false(bounds.grow(3.0).intersects(other), "leave a gap between silhouettes")
 		building_bounds.append(bounds)
 		assert_true(CitadelCourt.SURFACES[0 if foot.y < 0 else 1].has_point(foot))
+
+
+func test_income_house_facades_fit_both_plots_and_leave_the_gate_road_clear() -> void:
+	assert_eq(CitadelBuildings.INCOME_HOUSES.size(), CitadelBuildings.INCOME_HOUSE_PLOTS.size())
+	var main_road := Rect2(-330, -36, 1020, 72)
+	var donjon := CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)
+	for i in CitadelBuildings.INCOME_HOUSES.size():
+		var art := CitadelBuildings.INCOME_HOUSES[i]
+		var image := art.get_image()
+		assert_true(image.get_used_rect().has_area())
+		assert_eq(image.get_pixel(0, 0).a, 0.0)
+		var plot := CitadelBuildings.INCOME_HOUSE_PLOTS[i]
+		var size := art.get_size() * (108.0 / art.get_width())
+		var bounds := Rect2(plot - size * Vector2(0.5, 0.96), size)
+		assert_false(bounds.intersects(main_road))
+		assert_false(bounds.grow(2.0).intersects(donjon))
+		for key: String in CitadelBuildings.PLOTS:
+			assert_false(
+				bounds.grow(2.0).intersects(
+					CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key])
+				)
+			)

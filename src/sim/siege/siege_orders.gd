@@ -316,6 +316,7 @@ static func _shoot_engine(
 	)
 	shot.target_id = machine.id
 	shot.arrow = unit.def.projectile == UnitDef.Projectile.ARROW
+	shot.payload = SiegeShot.for_unit(unit.def)
 	shot.elevation = unit.z
 	siege.shots.append(shot)
 

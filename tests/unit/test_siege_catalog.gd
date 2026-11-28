@@ -6,7 +6,9 @@ func test_siege_catalog_contains_all_profiles() -> void:
 	var catalog := SiegeCatalog.load_default(SimWorld.TICK_RATE)
 	assert_empty(catalog.errors)
 	assert_eq(catalog.machines.size(), 13)
-	assert_eq(catalog.towers.size(), 14)
+	assert_eq(catalog.towers.size(), 15)
+	assert_eq(catalog.towers[&"catapult"].gold_cost, 500)
+	assert_eq(catalog.towers[&"ballista"].gold_cost, 300)
 	assert_eq(catalog.traps.size(), 6)
 
 

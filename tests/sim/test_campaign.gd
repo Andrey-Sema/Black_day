@@ -202,3 +202,67 @@ func test_up_to_five_barracks_each_adding_squads_and_costing_more() -> void:
 	assert_eq(legacy.building_count("barracks"), 1, "older saves had one barracks")
 	assert_false(CampaignCodec._read_buildings({"barracks": economy.max_barracks + 1}, legacy))
 	assert_false(CampaignCodec._read_buildings({"barracks": 0}, legacy))
+
+
+func test_income_houses_cost_250_each_and_pay_once_per_battle() -> void:
+	var house := CampaignState.INCOME_HOUSE
+	var state := CampaignState.start(db, 72, 0, 0)
+	var opening := state.gold
+	assert_eq(state.building_limit(house), 2)
+	assert_eq(state.house_income(6, true), 0)
+	assert_eq(state.build(db, house), "")
+	assert_eq(state.gold, opening - 250)
+	assert_eq(state.house_income(6, true), 72)
+	assert_eq(state.build(db, house), "")
+	assert_eq(state.build(db, house), "This building is unavailable.")
+	assert_eq(state.gold, opening - 500)
+	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(copy != null and copy.building_count(house) == 2)
+	assert_false(CampaignCodec._read_buildings({house: 3}, state))
+	assert_false(CampaignCodec._read_buildings({house: 1.4}, state))
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var squad := world.spawn_squad(&"militia", 1, Vector2(1500, 400), Vector2.LEFT, 3)
+	for unit in squad.members:
+		Combat.apply_damage(world, unit, 1000, Vector2.ZERO)
+		Combat.apply_damage(world, unit, 1000, Vector2.ZERO)
+	var defender := world.squads[0].members[0]
+	Combat.apply_damage(world, defender, 1000, Vector2.ZERO)
+	assert_eq(world.supplies.kills, 3)
+	world.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, world))
+	assert_eq(state.ledger.entries.back()["reason"], "house_assault")
+	assert_eq(state.ledger.entries.back()["amount"], 132)
+	assert_false(CampaignBattle.settle(state, world), "settlement is idempotent")
+	assert_true(CampaignBattle.begin(state, true))
+	var raid := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	raid.supplies.kills = 4
+	raid.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, raid))
+	assert_eq(state.ledger.entries.back()["reason"], "house_raid")
+	assert_eq(state.ledger.entries.back()["amount"], 16, "the raid adds kills, not a second day")
+	assert_empty(state.audit())
+	assert_true(state.advance())
+	assert_true(CampaignBattle.begin(state, false))
+	var defeat := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	defeat.supplies.kills = 20
+	defeat.siege.winner = 1
+	var before_defeat := state.gold
+	assert_true(CampaignBattle.settle(state, defeat))
+	assert_eq(state.gold, mini(before_defeat + 80, state.economy.gold_limit))
+	assert_eq(state.ledger.entries.back()["reason"], "house_defeat")
+	assert_empty(state.audit())
+
+
+func test_income_houses_pay_daily_bonus_on_the_final_assault() -> void:
+	var state := CampaignState.start(db, 73, 0, 0)
+	assert_eq(state.build(db, CampaignState.INCOME_HOUSE), "")
+	state.day = state.duration
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	world.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, world))
+	assert_eq(state.ledger.entries.back()["amount"], 60)
+	assert_true(state.advance())
+	assert_eq(state.phase, PHASE.VICTORY)
+	assert_empty(state.audit())

@@ -265,7 +265,9 @@ func _bind_buildings(state: CampaignState) -> void:
 	for building: String in CampaignState.BUILDINGS:
 		if not state.can_build(building):
 			continue
-		var title := tr(building.capitalize())
+		var title := tr(
+			"Income house" if building == CampaignState.INCOME_HOUSE else building.capitalize()
+		)
 		var limit := state.building_limit(building)
 		if limit > 1:
 			title += " %d/%d" % [state.building_count(building) + 1, limit]
@@ -304,6 +306,13 @@ func _describe_tile(tile: Button) -> void:
 	if _state != null and not building.is_empty():
 		var limit := _state.building_limit(building)
 		rows = [[tr("Built"), "%d/%d" % [_state.building_count(building), limit]]]
+		if building == CampaignState.INCOME_HOUSE:
+			rows.append(
+				[tr("Per enemy killed"), tr("%d g") % _state.economy.income_house_kill_gold]
+			)
+			rows.append(
+				[tr("Per completed day"), tr("%d g") % _state.economy.income_house_day_gold]
+			)
 	if _state != null and fixed in [0, 1]:
 		kind = &"supplies"
 		var resource := "powder" if fixed == 0 else "mana"
@@ -344,6 +353,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
+		if fighting and state.building_count(CampaignState.INCOME_HOUSE) > 0:
+			var pending := state.house_income(world.supplies.kills, false)
+			_preview.text += "\n" + tr("Income houses this battle: +%d gold") % pending
 	_notice.text = UiText.t(notice if not notice.is_empty() else state.summary)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
 	var tint: Color = RATING_COLORS[state.last_rating] if rated else Color.WHITE

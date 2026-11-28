@@ -113,7 +113,7 @@ static func change(
 	var tower := siege.tower_near(site) if site >= 0 else siege.tower_on(section)
 	var trap: SiegeTrap = siege.traps.get(section)
 	var economy := db.rules.economy
-	var cost := cost_of(economy, action)
+	var cost := cost_of(economy, action, siege.catalog.towers.get(profile) as SiegeProfile)
 	if cost <= 0:
 		return "This order needs an active battle."
 	if state.gold < cost:
@@ -225,9 +225,9 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 	var kind := StringName(str(row.get("kind")))
 	var built: Dictionary = (state.fort["towers"] as Dictionary).get(str(site), {})
 	if built.is_empty():
-		if state.gold < economy.tower_cost:
-			return false
 		var action := SiegeCommand.Action.BUILD_TOWER
+		if state.gold < cost_of(economy, action, db.siege.towers.get(kind) as SiegeProfile):
+			return false
 		if not change(state, db, action, section, kind, site).is_empty():
 			return true  # the spot is taken or the wall is down: skip this tower
 		built = (state.fort["towers"] as Dictionary).get(str(site), {})
@@ -247,12 +247,18 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 
 
 ## Gold price of fortification work between battles (0: not available outside a battle).
-static func cost_of(economy: RulesCatalog.Economy, action: SiegeCommand.Action) -> int:
+static func cost_of(
+	economy: RulesCatalog.Economy, action: SiegeCommand.Action, profile: SiegeProfile = null
+) -> int:
 	match action:
 		SiegeCommand.Action.REPAIR:
 			return economy.repair_cost
 		SiegeCommand.Action.BUILD_TOWER:
-			return economy.tower_cost
+			return (
+				profile.gold_cost
+				if profile != null and profile.gold_cost > 0
+				else economy.tower_cost
+			)
 		SiegeCommand.Action.BUILD_TRAP:
 			return economy.trap_cost
 		SiegeCommand.Action.UPGRADE_POWER, SiegeCommand.Action.UPGRADE_RANGE:

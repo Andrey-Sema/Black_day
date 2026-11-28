@@ -188,6 +188,9 @@
     "upkeep": 15,
     "income": 316,
     "market_income": 80,
+    "max_income_houses": 2,
+    "income_house_kill_gold": 2,
+    "income_house_day_gold": 60,
     "guildless_mage_fee": 70,
     "powder_price": 56,
     "market_powder_price": 42,
@@ -204,7 +207,8 @@
       "warehouse": 185,
       "guild": 260,
       "infirmary": 180,
-      "barracks": 255
+      "barracks": 255,
+      "income_house": 250
     },
     "repair_amount": 170,
     "repair_cost": 36,

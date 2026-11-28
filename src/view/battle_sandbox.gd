@@ -256,7 +256,8 @@ func _process(delta: float) -> void:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
 	if not world.attacker_controlled:
-		_hud.siege_panel.update_scenario(world, squads, management)
+		var gold := _campaign.state.gold if management else -1
+		_hud.siege_panel.update_scenario(world, squads, management, gold)
 		_hud.wall_popup.refresh(world)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
 	_hud.update_guide(

@@ -14,3 +14,4 @@ var cover: float = 1.0
 var wood: bool
 var splash: float
 var flight: int
+var gold_cost: int = 0  ## Optional campaign override of the standard tower price.

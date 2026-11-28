@@ -7,6 +7,8 @@ enum Kind { ARROW, GUN, WATCH, BOLT, ARCANE, VAT, INFIRMARY, RUIN }
 const ART := "res://assets/art/fortress/grounded/"
 const STRUCTURES := preload(ART + "towers.png")
 const SHADOWS := preload(ART + "tower_shadows.png")
+const CATAPULT := preload(ART + "catapult_tower.png")
+const BALLISTA := preload(ART + "ballista_tower.png")
 const CELL := Vector2(360, 492)
 const FOOT := Vector2(174, 435)
 const SHADOW_CELL := Vector2(528, 192)
@@ -66,16 +68,46 @@ static func paint(
 	var scale := scale_for(entry)
 	var worn := entry.hp > 0 and entry.hp * 2 < entry.max_hp(siege.catalog)
 	var tint := Color("baa190") if worn else Color.WHITE
-	canvas.draw_texture_rect_region(
-		STRUCTURES, rect(foot, CELL, FOOT, scale), region(kind, CELL), tint * Color(light, 1.0)
-	)
+	var model := artillery_model(entry.profile.id) if entry.hp > 0 else null
+	if model != null:
+		var body := _artillery_rect(foot, entry, model)
+		canvas.draw_texture_rect(model, body, false, tint * Color(light, 1.0))
+	else:
+		canvas.draw_texture_rect_region(
+			STRUCTURES, rect(foot, CELL, FOOT, scale), region(kind, CELL), tint * Color(light, 1.0)
+		)
 	if worn:
 		_crack(canvas, foot, scale * 3.0)
 
 
 static func banner_anchor(foot: Vector2, entry: SiegeTower) -> Vector2:
+	if artillery_model(entry.profile.id) != null:
+		return foot + Vector2(-42.0, -92.0) * scale_for(entry) / PIXEL_SCALE
 	var rise := (HEIGHTS[variant(entry)] - 6.0) * scale_for(entry) * 3.0
 	return foot - Vector2(4.0, rise)
+
+
+static func artillery_model(kind: StringName) -> Texture2D:
+	match kind:
+		&"catapult":
+			return CATAPULT
+		&"ballista":
+			return BALLISTA
+	return null
+
+
+static func _artillery_rect(foot: Vector2, entry: SiegeTower, model: Texture2D) -> Rect2:
+	var size := model.get_size()
+	var catapult := entry.profile.id == &"catapult"
+	var anchor := Vector2(0.50 if catapult else 0.445, 0.989)
+	var scale := scale_for(entry) / PIXEL_SCALE * (0.237 if catapult else 0.219)
+	return rect(foot, size, size * anchor, scale)
+
+
+static func launch_point(foot: Vector2, entry: SiegeTower, model: Texture2D) -> Vector2:
+	var body := _artillery_rect(foot, entry, model)
+	var exit := Vector2(0.92, 0.175) if entry.profile.id == &"catapult" else Vector2(0.98, 0.10)
+	return body.position + body.size * exit
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:
