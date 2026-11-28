@@ -52,4 +52,6 @@ static func from_dict(data: Dictionary) -> SimCommand:
 			command = HeroCommand.from_dict(data)
 		"siege":
 			command = SiegeCommand.from_dict(data)
+		"endless":
+			command = EndlessCommand.from_dict(data)
 	return command

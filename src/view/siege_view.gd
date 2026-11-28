@@ -156,7 +156,11 @@ static func _ladder(
 ) -> void:
 	var top := point + Vector2(-20, -17)
 	var active := machine.state == SiegeMachine.State.ACCESS
-	if active:
+	if machine.carried():
+		# Shouldered by its crew: level, at shoulder height, from the front rank backwards.
+		point += Vector2(-22, -30)
+		top = point + Vector2(66, -6)
+	elif active:
 		var section := siege.fortress.segments[machine.target_section]
 		top = BattleSpace.project(siege.fortress.center(section), siege.fortress.height)
 	var direction := top - point

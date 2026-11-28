@@ -96,6 +96,8 @@ func _ready() -> void:
 	_hud.result.restart_requested.connect(_request_action.bind(&"restart_battle"))
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
+	_hud.endless.requested.connect(_on_endless_request)
+	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -255,6 +257,7 @@ func _process(delta: float) -> void:
 		if squads.size() == 1:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
+	_hud.endless.refresh(world, ids.size())
 	if not world.attacker_controlled:
 		_hud.siege_panel.update_scenario(world, squads, management)
 		_hud.wall_popup.refresh(world)
@@ -457,7 +460,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"pause":
 			ticker.paused = not ticker.paused
 		&"restart_battle":
-			if scenario == 0 and not _campaign.retry.is_empty():
+			var retry := scenario == 0 and not _campaign.retry.is_empty()
+			if retry and _campaign.state.phase != CampaignState.Phase.VICTORY:  # a won one anew
 				_campaign.receive("retry", "")  # a story day restarts from its morning
 			else:
 				_new_battle()
@@ -551,6 +555,13 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		_submit(command)
 
 
+## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
+func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> void:
+	var dismiss := operation == EndlessCommand.Action.DISMISS
+	var ids := selection.ids() if dismiss else PackedInt32Array()
+	_submit(EndlessCommand.create(world.tick + 1, operation, kind, ids))
+
+
 func _submit(command: SimCommand) -> void:
 	if not _battle_active():
 		return
@@ -582,5 +593,7 @@ func _update_hud() -> void:
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
+	var won := scenario == 0 and _campaign.state.phase == CampaignState.Phase.VICTORY
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
-	_hud.show_outcome(world, scenario == 0, defeat, _story.open or _hud.menu.visible, can_retry)
+	var hidden := _story.open or _hud.menu.visible
+	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)

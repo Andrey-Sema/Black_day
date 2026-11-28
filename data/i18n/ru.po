@@ -2903,3 +2903,48 @@ msgstr "Не хватает золота."
 
 msgid "Fortified as before for %d gold."
 msgstr "Укреплено как прежде за %d золота."
+
+msgid "The keep held to the last day. Open the map to march on to the next battle."
+msgstr "Крепость выстояла до последнего дня. Откройте карту, чтобы идти к следующей битве."
+
+msgid "New campaign"
+msgstr "Новая кампания"
+
+msgid "Ladder crew cut down at section %d"
+msgstr "Носильщики лестницы перебиты у участка %d"
+
+msgid "Truce"
+msgstr "Перемирие"
+
+msgid "Mend every damaged section and tower."
+msgstr "Починить все повреждённые участки и башни."
+
+msgid "Dismiss selected"
+msgstr "Распустить выбранные"
+
+msgid "Send the selected squads away."
+msgstr "Отпустить выбранные отряды (вернётся половина цены за уцелевших)."
+
+msgid "Next round now"
+msgstr "Следующий раунд сейчас"
+
+msgid "End the truce and call the next round."
+msgstr "Закончить перемирие и начать следующий раунд."
+
+msgid "Hire squads"
+msgstr "Нанять отряды"
+
+msgid "%d soldiers"
+msgstr "%d бойцов"
+
+msgid "Truce · round %d held"
+msgstr "Перемирие · выдержано раундов: %d"
+
+msgid "War chest: %d gold · next round in %d s · repairs %d gold per section"
+msgstr "Казна: %d золота · следующий раунд через %d с · починка %d золота за участок"
+
+msgid "Truce: %d s to repair the walls and hire troops · %d gold"
+msgstr "Перемирие: %d с, чтобы починить стены и нанять войска · %d золота"
+
+msgid "The truce is over: the next round begins"
+msgstr "Перемирие окончено: начинается следующий раунд"

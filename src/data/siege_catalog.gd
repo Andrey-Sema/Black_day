@@ -29,6 +29,11 @@ const RULES: Dictionary[String, Vector2] = {
 	"upgrade_hp": Vector2(0.01, 1),
 	"climb_seconds": Vector2(0.1, 15),
 	"access_spacing": Vector2(10, 250),
+	## Damage multiplier of soldiers' shots and blows on siege engines (1.1 = +10%).
+	"troop_engine_damage": Vector2(1, 3),
+	## Ladder crews (LadderCrew): flat armor and extra health share while carrying.
+	"bearer_armor": Vector2(0, 20),
+	"bearer_health_percent": Vector2(0, 200),
 }
 const MODES: Dictionary[String, Array] = {
 	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],

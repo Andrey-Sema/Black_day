@@ -309,6 +309,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if commander != null and commander.camp != null:
+		data.append(commander.camp.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:

@@ -33,6 +33,7 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var stats_panel := StatsPanel.new()
+var endless := EndlessPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
@@ -87,6 +88,7 @@ func build(input_config: InputConfig) -> void:
 	siege_panel = SiegePanel.new()
 	right.add_child(siege_panel)
 	siege_panel.visible = false
+	right.add_child(endless)
 	right.add_child(stats_panel)
 	bar.add_page(&"walls", "Walls & gate", UiHints.TABS[&"walls"], siege_panel.walls_page)
 	bar.add_page(&"towers", "Towers", UiHints.TABS[&"towers"], siege_panel.towers_page)
@@ -228,17 +230,26 @@ func _on_menu(action: StringName) -> void:
 
 
 ## The result banner: a finished battle, or a campaign day lost ([param defeat]).
+## A campaign shows the banner when it ends: [param defeat] (the keep fell) or
+## [param won] (it held to its last day; the map then leads on to the next battle).
 func show_outcome(
-	world: SimWorld, campaign: bool, defeat: bool, story_open: bool, can_retry: bool = true
+	world: SimWorld,
+	campaign: bool,
+	defeat: bool,
+	story_open: bool,
+	can_retry: bool = true,
+	won: bool = false
 ) -> void:
 	var player := 1 if world.attacker_controlled else 0
 	var winner := world.get_winner()
 	var over := winner != SimWorld.NO_WINNER
 	var outcome := 0 if winner == SimWorld.DRAW else (1 if winner == player else -1)
 	if campaign:
-		over = defeat
-		outcome = -1
-	var detail := UiText.outcome(world, outcome, campaign) + "\n" + stats_panel.stats.summary()
+		over = defeat or won
+		outcome = 1 if won else -1
+	var detail := UiText.outcome(world, outcome, campaign)
+	if not (campaign and won):
+		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
 
 

@@ -31,6 +31,8 @@ var main_section: int = 0
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
+## Rounds, truces and the garrison's war chest of the endless siege (null otherwise).
+var camp: EndlessCamp
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -52,8 +54,17 @@ func has_pending() -> bool:
 	return endless or waves < wave_count
 
 
+## Turns this director into the endless siege's: waves without end, in rounds with truces.
+func make_endless(economy: RulesCatalog.Economy) -> void:
+	endless = true
+	camp = EndlessCamp.new(rules, economy)
+
+
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
+	if camp != null and not camp.update(world):
+		next_wave = world.tick + 1  # the next round opens as soon as the truce ends
+		return
 	if has_pending() and world.tick >= next_wave:
 		if endless:
 			_prepare_endless_wave(world)
@@ -61,6 +72,8 @@ func update(world: SimWorld) -> void:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
 		_send_wave(world)
+		if camp != null:
+			camp.wave_sent(world.tick, waves)
 
 
 func _send_wave(world: SimWorld) -> void:
@@ -238,6 +251,11 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 		var machine := world.siege.add_machine(kind, lane, _entry(world, point))
 		machine.march_x = point.x
 		machine.march_speed = rules.march_speed
+		if kind == &"ladder":
+			var crew := LadderCrew.attach(world, machine)
+			if crew != null:
+				crew.march_x = point.x
+				crew.march_speed = rules.march_speed
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
@@ -355,6 +373,7 @@ func _prepare_endless_wave(world: SimWorld) -> void:
 	world.front.boss_kind = StringName(str(world.front.faction["boss"]))
 	world.front.boss = waves % 5 == 4
 	budget = spent + mini(7200, 980 + difficulty * 250 + waves * 210)
+	budget += rules.endless_bonus(waves + 1)
 	difficulty = mini(Difficulty.OATHBOUND, difficulty + int(waves > 0 and waves % 6 == 0))
 
 

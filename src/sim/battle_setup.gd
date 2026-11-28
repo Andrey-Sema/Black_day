@@ -113,7 +113,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				raid
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
-				world.commander.endless = true
+				world.commander.make_endless(db.rules.economy)
 				world.front = Battlefront.new(
 					db,
 					{

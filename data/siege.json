@@ -24,7 +24,10 @@
     "upgrade_range_power": 0.15,
     "upgrade_hp": 0.24,
     "climb_seconds": 1.5,
-    "access_spacing": 80
+    "access_spacing": 80,
+    "troop_engine_damage": 1.1,
+    "bearer_armor": 3,
+    "bearer_health_percent": 20
   },
   "machines": {
     "ladder": {
@@ -54,10 +57,10 @@
     "ram": {
       "name": "Covered ram",
       "mode": "ram",
-      "hp": 360,
+      "hp": 324,
       "speed": 37,
       "reach": 50,
-      "damage": 120,
+      "damage": 108,
       "period": 2.25,
       "cover": 0.35,
       "wood": true,

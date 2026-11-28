@@ -47,6 +47,8 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 	if task != null:
 		_player_task(world, squad, task)
 		return true
+	if squad.carried_engine >= 0 and LadderCrew.walk(world, squad):
+		return true
 	return _attacker_walk(world, squad)
 
 
@@ -229,7 +231,7 @@ static func _engine_task(
 				_on_wall_task(world, squad, climb)
 				return section.hp == 0
 			if machine.state == SiegeMachine.State.ACCESS:
-				machine.damage(machine.hp)
+				machine.destroy()
 				siege.message("Access pushed away at section %d", [section.index + 1])
 				return true
 			return false
@@ -240,6 +242,13 @@ static func _engine_task(
 				return false
 			SiegeHazards.ignite_engine(world, siege, machine)
 			return true
+	if machine.carried():
+		# The ladder is out of reach on its crew's shoulders: go for the crew instead.
+		var crew := world.get_squad(machine.bearers)
+		if crew != null and crew.is_alive():
+			var order := SquadOrder.new(SimSquad.Order.ATTACK, crew.anchor, squad.facing, crew.id)
+			squad.issue(order, false)
+		return true
 	_hit_engine(world, squad, machine)
 	return not machine.active()
 
@@ -257,7 +266,7 @@ static func _countermine(
 		if task.ready_at == 0:
 			task.ready_at = world.tick + SimWorld.TICK_RATE * 2
 		elif world.tick >= task.ready_at:
-			machine.damage(machine.hp)
+			machine.destroy()
 			siege.message("Countermine cleared section %d", [section.index + 1])
 			return true
 	return false
@@ -287,13 +296,21 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 			unit.cooldown_ticks = unit.def.attack_interval_ticks
 			_shoot_engine(world, siege, unit, machine)
 		else:
-			var damage := unit.def.melee_damage if unit.def.is_ranged() else unit.def.damage
+			var damage := troop_damage(
+				siege, unit.def.melee_damage if unit.def.is_ranged() else unit.def.damage
+			)
 			unit.cooldown_ticks = (
 				UnitAI.BACKUP_INTERVAL_TICKS
 				if unit.def.is_ranged()
 				else unit.def.attack_interval_ticks
 			)
 			machine.damage(damage)
+
+
+## Damage of a soldier's shot or blow [param base] on a siege engine: engines are more
+## exposed to troops than to their own kind (siege.json troop_engine_damage).
+static func troop_damage(siege: SiegeBattle, base: int) -> int:
+	return maxi(1, roundi(base * siege.catalog.number("troop_engine_damage")))
 
 
 static func _engine_in_reach(
@@ -311,8 +328,9 @@ static func _shoot_engine(
 	world: SimWorld, siege: SiegeBattle, unit: SimUnit, machine: SiegeMachine
 ) -> void:
 	var delay := ceili(unit.pos.distance_to(machine.pos) / ARROW_TRAVEL * SimWorld.TICK_RATE)
+	var damage := troop_damage(siege, unit.def.damage)
 	var shot := SiegeShot.new(
-		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, unit.def.damage
+		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, damage
 	)
 	shot.target_id = machine.id
 	shot.arrow = unit.def.projectile == UnitDef.Projectile.ARROW

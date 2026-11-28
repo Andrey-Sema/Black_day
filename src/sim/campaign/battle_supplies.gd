@@ -13,6 +13,8 @@ var mana: int
 var armor: int
 var warehouse_lost: bool = false
 var kills: int = 0
+## Extra gold earned by kills, by the tier of the fallen (economy.kill_bounty).
+var bounty: int = 0
 var deployment: Dictionary[int, int] = {}
 
 
@@ -45,6 +47,14 @@ func pay_shot(unit: SimUnit) -> bool:
 	if unit.def.has_tag(&"mage"):
 		return spend_mana(costs.mana_per_cast)
 	return true
+
+
+## Counts an enemy [param def] killed: one more kill and its tier's bounty.
+func record_kill(def: UnitDef) -> void:
+	kills += 1
+	var table := costs.kill_bounty
+	if not table.is_empty():
+		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
 
 
 func lose_warehouse() -> void:

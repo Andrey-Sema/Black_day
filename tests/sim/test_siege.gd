@@ -64,7 +64,8 @@ func test_gate_and_grate_are_independent_and_protect_the_passage() -> void:
 	var squad := _spawn(&"gendarme", _wall.center(gate))
 	_apply(ACTION.CLOSE_GATE)
 	assert_eq(gate.gate_state(), SiegeSegment.GateState.OPEN, "cannot close through occupants")
-	Combat.apply_damage(_world, squad.members[0], squad.members[0].hp, from)
+	for rider in squad.members:
+		Combat.apply_damage(_world, rider, rider.hp, from)
 	_run(1)
 	_apply(ACTION.CLOSE_GATE)
 	assert_eq(gate.gate_state(), SiegeSegment.GateState.SHUT)
@@ -201,6 +202,64 @@ func test_ladder_climb_captures_wall_and_disables_tower_until_retake() -> void:
 	_apply(ACTION.PUSH, ladder.id, [blue.id])
 	_run(1)
 	assert_eq(ladder.state, SiegeMachine.State.DESTROYED)
+
+
+func test_enemy_ladder_is_carried_by_spearmen_and_falls_with_them() -> void:
+	_spawn(&"militia", Vector2(300, 40))
+	var section := _wall.segments[1]
+	var ladder := _siege.add_machine(&"ladder", section.index, _wall.face(section, 1, 420))
+	var crew := LadderCrew.attach(_world, ladder)
+	assert_eq(crew.def.id, &"spearman")
+	assert_eq(crew.members.size(), 4, "four spearmen carry the ladder")
+	assert_true(ladder.carried())
+	ladder.damage(60)
+	assert_eq(ladder.hp, ladder.profile.hp, "only the crew can be hit, not the ladder")
+	var bearer := crew.members[0]
+	var before := bearer.hp
+	Combat.apply_damage(_world, bearer, 20, bearer.pos + Vector2.LEFT * 50.0)
+	# +3 armor, then +20% health: (20 - 3) / 1.2 = 14.
+	assert_eq(before - bearer.hp, 14, "carrying: armor +3 and health +20%")
+	assert_eq(LadderCrew.damage(_db.siege, 20), 14)
+	_run(40)
+	assert_true(ladder.pos.distance_to(crew.anchor) < 1.0, "the ladder rides with its crew")
+	assert_true(ladder.pos.x < _wall.face(section, 1, 420).x, "and moves towards the wall")
+	for unit in crew.members:
+		Combat.apply_damage(_world, unit, 10000, unit.pos)
+	_run(2)
+	assert_eq(ladder.state, SiegeMachine.State.DESTROYED, "the ladder falls with its crew")
+	assert_empty(_world.validate())
+
+
+func test_ladder_crew_sets_the_ladder_down_and_climbs_first() -> void:
+	_spawn(&"militia", Vector2(300, 40))
+	var section := _wall.segments[1]
+	var ladder := _siege.add_machine(&"ladder", section.index, _wall.face(section, 1, 240))
+	var crew := LadderCrew.attach(_world, ladder)
+	var raised := false
+	for tick in SimWorld.TICK_RATE * 40:
+		_world.step()
+		if ladder.state == SiegeMachine.State.ACCESS:
+			raised = true
+			break
+	assert_true(raised, "the crew carried the ladder to the wall and raised it")
+	assert_eq(crew.carried_engine, -1, "the crew let go of the ladder")
+	var bearer := crew.members[0]
+	var before := bearer.hp
+	Combat.apply_damage(_world, bearer, 20, bearer.pos + Vector2.LEFT * 50.0)
+	assert_eq(before - bearer.hp, 20, "no carrying bonus once the ladder is set")
+	var climbed := false
+	for tick in SimWorld.TICK_RATE * 4:
+		_world.step()
+		climbed = climbed or crew.wall_section == section.index
+	assert_true(climbed, "the crew climbs its own ladder")
+
+
+func test_soldiers_hit_siege_engines_ten_percent_harder() -> void:
+	assert_near(_db.siege.number("troop_engine_damage"), 1.1)
+	assert_eq(SiegeOrders.troop_damage(_siege, 20), 22)
+	var ram := _db.siege.machines[&"ram"]
+	assert_eq(ram.hp, 324, "ram health -10%")
+	assert_eq(ram.damage, 108, "ram damage -10%")
 
 
 func test_sapper_countermine_and_repair() -> void:

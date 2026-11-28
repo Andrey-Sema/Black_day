@@ -22,6 +22,8 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
 	var section := wall.segments[engine.target_section]
+	if engine.bearers >= 0 and not LadderCrew.update(world, siege, engine, section):
+		return
 	if section.hp == 0:
 		if engine.profile.mode == &"access" or engine.profile.mode == &"gate_blast":
 			engine.state = SiegeMachine.State.SPENT

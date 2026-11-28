@@ -53,6 +53,9 @@ var assault_lane: int = -1
 var wall_section: int = -1
 var wall_since: int = 0
 var climb_machine: int = -1
+## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
+## carrying, the crew walks the ladder in and is harder to bring down (LadderCrew.damage).
+var carried_engine: int = -1
 var climb_at: int = 0
 ## Forced march: an attacker coming in from the field edge moves [member march_speed] times
 ## faster until its anchor reaches [member march_x], its place in the wave.
