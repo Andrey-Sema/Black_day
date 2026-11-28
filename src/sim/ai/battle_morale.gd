@@ -13,7 +13,10 @@ var escaped: Dictionary[int, int] = {}
 func update(world: SimWorld) -> void:
 	var period := world.db.rules.morale.check_ticks
 	for squad in world.squads:
-		if squad.def.has_tag(&"undead") or (world.tick + squad.id) % period != 0:
+		if (world.tick + squad.id) % period != 0:
+			continue
+		squad.led = Leadership.led(world, squad)
+		if squad.def.has_tag(&"undead"):
 			continue
 		if squad.routed:
 			recover(world, squad, period)

@@ -58,6 +58,9 @@ var post_section: int = -1
 var post_point: Vector2 = Vector2.ZERO
 ## Garrison response (GarrisonWatch): tick from which the squad may act on an engine again.
 var engine_ready: int = 0
+## A hero of its side stands near (Leadership.led, refreshed on every morale check): its
+## soldiers strike harder in melee.
+var led: bool = false
 var tunnel_ready: int = 0
 var tunnel_open: bool = false
 var assault_lane: int = -1

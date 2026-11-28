@@ -25,8 +25,8 @@ const STEPS: Array[Array] = [
 	],
 	[
 		"tab",
-		&"engines",
-		"Enemy engines: this tab lists rams and ladders and how to stop them.",
+		&"traps",
+		"Building → Traps: stakes, pits and mines in front of the wall stop rams and ladders.",
 		true
 	],
 	[

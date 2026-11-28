@@ -9,10 +9,13 @@ var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
 var replay: Replay
+var selection := Selection.new(0)  ## the player's squads (team 0)
 var _hud := BattleHud.new()
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
 var _resume: BattleSave
+## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
+var _pending_orders := PendingOrders.new()
 
 
 ## Builds the battle of [member scenario] (the scene implements it).
@@ -26,6 +29,17 @@ func _new_battle() -> void:
 
 func _request_action(_action: StringName) -> void:
 	pass
+
+
+## Sends a command to the battle in progress (the scene implements it).
+func _submit(_command: SimCommand) -> void:
+	pass
+
+
+## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
+func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> void:
+	var ids := selection.ids() if operation == EndlessCommand.Action.DISMISS else PackedInt32Array()
+	_submit(EndlessCommand.create(world.tick + 1, operation, kind, ids))
 
 
 ## A title or pause menu choice (the HUD handles the rest itself).

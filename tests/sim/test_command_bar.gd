@@ -60,11 +60,6 @@ func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
 	assert_true(cannon.disabled, "the section already has a tower")
 	assert_true(panel._tower_reason.visible, "and the page says so")
 	assert_true(panel._section_buttons[built].button_pressed, "the picked section is marked")
-	for i in SimWorld.TICK_RATE * 3:
-		world.step()
-	panel.update_scenario(world, empty)
-	assert_false(panel._engine_buttons.is_empty(), "the wave's engines are listed")
-	assert_true(panel._engine_id in panel._engine_buttons, "one is chosen")
 	panel.free()
 
 
@@ -250,3 +245,26 @@ func test_both_construction_menus_show_the_price_and_use_the_same_budget() -> vo
 	assert_false(popup._tower_buttons[&"catapult"].disabled)
 	popup.free()
 	panel.free()
+
+
+## The bar shows a few big sections (orders, army, building); the building section holds
+## several pages behind small tabs, and hides when none of them is available.
+func test_sections_hold_pages_behind_small_tabs() -> void:
+	var bar := CommandBar.new()
+	tree.root.add_child(bar)
+	bar.add_page(CommandBar.ORDERS, "Orders", "", Label.new())
+	bar.add_section(&"build", "Building", "")
+	bar.add_page(&"walls", "Walls & gate", "", Label.new(), &"build")
+	bar.add_page(&"traps", "Traps", "", Label.new(), &"build")
+	assert_eq(bar.section_of(&"traps"), &"build")
+	bar.show_page(&"traps")
+	assert_true(bar._tab_buttons[&"walls"].visible, "a shared section shows its small tabs")
+	bar.show_page(CommandBar.ORDERS)
+	assert_false(bar._tab_buttons[&"walls"].visible, "only for the open section")
+	bar._open_section(&"build")
+	assert_eq(bar.current, &"traps", "a section reopens on the page left last")
+	bar.set_available(&"walls", false)
+	bar.set_available(&"traps", false)
+	assert_eq(bar.current, CommandBar.ORDERS)
+	assert_false(bar._section_buttons[&"build"].visible, "an empty section hides")
+	bar.free()

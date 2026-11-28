@@ -8,7 +8,6 @@ const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
 var ticks_to_run: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
-var selection := Selection.new(PLAYER_TEAM)
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
 var show_debug: bool = OS.is_debug_build()
@@ -180,11 +179,12 @@ func _open_scenario() -> void:
 	_hud.update_tabs(defending, scenario == 0)
 	var preparing := scenario == 0 and _campaign.state.can_manage()
 	var tab := _hud.bar.current
-	if preparing and tab in [CommandBar.ORDERS, &"engines"]:
+	if preparing and tab == CommandBar.ORDERS:
 		_hud.bar.show_page(&"army")
 	elif not preparing and tab in [&"army", &"keep"]:
 		_hud.bar.show_page(CommandBar.ORDERS)
 	_siege_requests.pending.clear()
+	_pending_orders.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
 	if world.siege != null:
@@ -341,6 +341,7 @@ func _draw() -> void:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
 	_siege_requests.placing.draw(self, world, get_local_mouse_position())
+	_pending_orders.draw(self, world)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -556,17 +557,12 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		_submit(command)
 
 
-## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
-func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> void:
-	var ids := selection.ids() if operation == EndlessCommand.Action.DISMISS else PackedInt32Array()
-	_submit(EndlessCommand.create(world.tick + 1, operation, kind, ids))
-
-
 func _submit(command: SimCommand) -> void:
 	if not _battle_active():
 		return
 	if command != null and runner.queue_command(command):
 		replay.record(command)
+		_pending_orders.add(command)
 		_voice.acknowledge(command)
 		_orders_given += 1
 		if _scheduled_tick != command.tick:
@@ -586,7 +582,7 @@ func _center_map(point: Vector2) -> void:
 
 
 func _update_hud() -> void:
-	_hud.show_speed(ticker.time_scale)
+	_hud.show_speed(ticker.time_scale, ticker.paused and _in_battle())
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	_hud.status.text = BattleHud.heading(
 		BattleHud.TITLES[scenario], world, ticker, queued, last_tick_usec, show_debug

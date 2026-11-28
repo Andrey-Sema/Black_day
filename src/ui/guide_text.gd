@@ -5,21 +5,62 @@ extends RefCounted
 
 const TOPICS: Array[Array] = [
 	[
+		"First steps",
+		(
+			"A campaign day has three parts. Morning: hire squads (Army), build towers, traps"
+			+ " and keep buildings (Building) and post squads on the wall. Assault: the enemy"
+			+ " attacks in waves; hold until the timer runs out. Night: repair and buy. Start"
+			+ " with spearmen or halberdiers at the gate, archers on the wall next to it, an"
+			+ " arrow tower over the gate and stakes in front of it."
+		),
+	],
+	[
+		"Controls",
+		(
+			"Left-click a soldier to select his squad, drag a box for several. Right-click the"
+			+ " field to move there, right-click an enemy to attack it, drag with the right"
+			+ " button to draw the line the squads form. Space pauses: during the pause you"
+			+ " can still select squads and give orders (dashed arrows show them); they start"
+			+ " when you resume. ×1 and ×2 set the speed, F1 opens this guide."
+		),
+	],
+	[
+		"Who beats whom",
+		(
+			"Pikes, spears and halberds set against charges: cavalry dies on them (pikeman"
+			+ " ×2.5, guard pike ×2.9 against riders).\n"
+			+ "Cavalry runs down shooters, mages and engine crews; gendarmes also crush"
+			+ " light infantry (×1.4). Keep riders away from set pikes.\n"
+			+ "Shooters behind the wall shred slow infantry and pikes before they climb."
+			+ " Archers also hit flyers hard (×1.65).\n"
+			+ "Crossbows, guns, halberds and curse magic pierce armour: send them against"
+			+ " knights, armoured infantry and heavy horse.\n"
+			+ "Greatswords cut through pike blocks (×1.55); swords and shields beat pikes and"
+			+ " spears up close, and shields stop arrows.\n"
+			+ "Witch hunters and the Warden destroy mages (×2) and the undead.\n"
+			+ "Frost mages slow and punish cavalry; fire mages burn armoured crowds.\n"
+			+ "The card beside every hire button lists what a squad is strong and weak"
+			+ " against; the Troops tab of this guide shows it for every unit."
+		),
+	],
+	[
+		"Your army",
+		(
+			"Infantry holds the gate and the wall walk: your main line. Shooters stand on the"
+			+ " wall and kill before the enemy climbs. Cavalry rides out of the gate to kill"
+			+ " shooters, engine crews and fleeing enemies, and should come back inside."
+			+ " Mages spend mana: big damage or help. Support squads heal (medics), repair"
+			+ " walls and countermine (sappers), steady neighbours (banner, drums) or burn"
+			+ " engines (saboteurs). Heroes lead: see The leader."
+		),
+	],
+	[
 		"Winning a day",
 		(
 			"Hold the keep until the assault timer runs out. The enemy wins by taking the keep"
 			+ " or breaking enough of the wall to pour in. Every day you hire in the morning,"
 			+ " fight the assault, then repair and buy at night. A clean defence pays more:"
 			+ " no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
-		),
-	],
-	[
-		"Counters",
-		(
-			"Pikes and halberds set against charges and stop cavalry. Cavalry runs down"
-			+ " shooters and light foot. Shooters behind the wall shred slow infantry and"
-			+ " pikes. Swords and shields beat pikes up close. The unit card names what a"
-			+ " squad is strong and weak against: hire the answer to the coming wave."
 		),
 	],
 	[
@@ -75,9 +116,10 @@ const TOPICS: Array[Array] = [
 		"Siege engines",
 		(
 			"Ladders and siege towers put attackers on the wall, rams batter the gate,"
-			+ " miners dig under a section. Pick an engine on its page: attack it with"
-			+ " squads, push ladders off, burn wooden engines, countermine with sappers."
-			+ " Towers fire at the most dangerous engine first."
+			+ " miners dig under a section. Select squads and right-click an engine to attack"
+			+ " it. Your garrison pushes landed ladders and towers off by itself and sappers"
+			+ " countermine; towers fire at the most dangerous engine first. Stakes, moats and"
+			+ " a catapult tower stop engines before they reach the wall."
 		),
 	],
 	[
@@ -90,11 +132,47 @@ const TOPICS: Array[Array] = [
 		),
 	],
 	[
-		"Heroes",
+		"The leader",
 		(
-			"Heroes lead: squads near them stand firmer. They gain levels from battles, wear"
-			+ " gear bought on the army page and, as veterans, pick a path: Steady (their own"
-			+ " squad never wavers) or Inspiring (nearby squads stand firmer)."
+			"Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as"
+			+ " a swordsman and hits harder than a greatsword. Every squad close to him"
+			+ " (his own included) stands firmer (+12 resolve) and strikes 15% harder in"
+			+ " melee. His ability (the button on the orders page) rallies fleeing"
+			+ " squads at once (Captain), shields his men (Marshal) or smites mages and undead"
+			+ " (Warden). He gains levels from battles: more damage, then Steady (his squad"
+			+ " never wavers) or Inspiring (a stronger aura). Keep him behind the line he"
+			+ " leads, not in front: a dead hero leads no one."
+		),
+	],
+	[
+		"Fleeing and rallying",
+		(
+			"A squad whose resolve breaks turns its back and runs. Out of danger it gathers"
+			+ " and comes back (twice per battle at most), sooner near a hero, banner or drum;"
+			+ " a squad that broke very badly runs for good. When every squad of a side flees"
+			+ " for five seconds, that side has lost the battle."
+		),
+	],
+	[
+		"What to build first",
+		(
+			"Gold is short: put it where the enemy attacks. 1. Towers over the gate and the"
+			+ " sections next to it (arrow towers are cheap, cannons smash engines, a watchtower"
+			+ " makes towers around it hit harder). 2. Stakes or a moat in front of the gate:"
+			+ " they slow rams and ladders under your fire. 3. Keep buildings pay off over"
+			+ " days: the market first (gold every morning), tenements (gold per kill),"
+			+ " barracks when you run out of squad slots, the smithy for armour."
+		),
+	],
+	[
+		"What to upgrade",
+		(
+			"Towers: Range is cheaper and adds reach and some damage, Power adds more damage;"
+			+ " upgrade the towers that see the gate first. Heroes: buy the vest (armour) or"
+			+ " the sword (damage), and pick Inspiring if many squads fight near him. Keep"
+			+ " works (story map): Masonry for walls that break, Artillery for stronger towers,"
+			+ " Garrison for more squads and armour. Elite squads cost more but survive longer:"
+			+ " a squad that lives earns veterans."
 		),
 	],
 ]

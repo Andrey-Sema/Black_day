@@ -55,6 +55,7 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 			CriticalHits.damage(world, attacker.def, target.def)
 			+ HeroProgress.bonus(world, attacker)
 		)
+	damage = Leadership.command_damage(world, attacker, damage)
 	if attacker.cursed_until > world.tick:
 		damage = maxi(1, damage * 3 / 4)
 	if CombatRules.mounted_guard(attacker.def, target.def):

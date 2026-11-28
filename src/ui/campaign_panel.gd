@@ -92,6 +92,7 @@ func _build_army() -> void:
 		var title := "Your squads" if kind == SQUADS else UiTiles.CLASS_TITLES[kind]
 		var toggle := UiTiles.tile(title, "", kind, CLASS_SIZE)
 		toggle.add_theme_font_size_override("font_size", 15)
+		UiTiles.set_icon(toggle, UiIcons.section(kind))
 		toggle.toggle_mode = true
 		toggle.button_group = group
 		toggle.pressed.connect(show_class.bind(kind))
@@ -185,6 +186,15 @@ func _build_keep() -> void:
 	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
 	_manage_buttons.append_array([powder, mana, repair, fortify])
 	_fixed_tiles = [powder, mana, repair, towers, fortify]
+	var pictures: Array[Texture2D] = [
+		UiIcons.building("powder"),
+		UiIcons.building("mana"),
+		UiIcons.section(&"wall_piece"),
+		UiIcons.section(&"towers"),
+		UiIcons.section(&"towers"),
+	]
+	for index in _fixed_tiles.size():
+		UiTiles.set_icon(_fixed_tiles[index], pictures[index])
 	for tile: Button in _fixed_tiles:
 		tile.mouse_entered.connect(_describe_tile.bind(tile))
 	var banner := _row(split)
@@ -255,6 +265,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 		var page := _class_pages[kind]
 		var hire := _tile(page, UiText.unit(def.id), kind, "hire", null, String(def.id))
 		hire.text += "\n" + tr("%d g") % price
+		UiTiles.set_icon(hire, UiIcons.unit(def))
 		UiTiles.fit(hire)
 		hire.set_meta("hint", UiText.unit_summary(def))
 		hire.set_meta("price", price)
@@ -281,6 +292,7 @@ func _bind_buildings(state: CampaignState) -> void:
 		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
 		build.set_meta("price", state.building_price(building))
 		build.set_meta("building", building)
+		UiTiles.set_icon(build, UiIcons.building(building))
 		UiTiles.fit(build)
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
@@ -331,9 +343,8 @@ func _describe_tile(tile: Button) -> void:
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")
 	group = tr(group)
-	_keep_card.show_entry(
-		title, tr("%d g") % price if price > 0 else "", kind, group, rows, tr(hint)
-	)
+	var cost := tr("%d g") % price if price > 0 else ""
+	_keep_card.show_entry(title, cost, kind, group, rows, tr(hint), tile.icon)
 
 
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:

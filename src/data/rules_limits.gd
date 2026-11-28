@@ -101,6 +101,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"heroes.legend_aura_range": Vector2(0, 1000),
 	"heroes.legend_aura_resolve": Vector2(0, 100),
 	"heroes.inspiring_aura_resolve": Vector2(0, 100),
+	"heroes.command_resolve": Vector2(0, 100),
+	"heroes.command_damage_percent": Vector2(0, 200),
 	"front.tunnel_seconds": Vector2(0.05, 120),
 	"front.raise_limit": Vector2(0, 200),
 	"front.raise_range": Vector2(10, 1000),

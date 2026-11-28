@@ -125,6 +125,10 @@ class Heroes:
 	var legend_aura_resolve: int
 	## Aura of a legendary hero on the inspiring path (stronger than the plain legend aura).
 	var inspiring_aura_resolve: int
+	## Command aura from the first level: resolve and extra melee damage (%) for squads within
+	## legend_aura_range of a hero, his own included.
+	var command_resolve: int
+	var command_damage_percent: int
 
 
 ## Boss behaviour: enrage below a health threshold, command aura and the dragon's breath.

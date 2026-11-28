@@ -2715,9 +2715,6 @@ msgstr "Починить стены"
 msgid "all sections"
 msgstr "все участки"
 
-msgid "on the wall"
-msgstr "на стене"
-
 msgid "Open the towers page: click a spot on the wall, then a tower."
 msgstr "Открыть страницу башен: щёлкните по месту на стене, затем выберите башню."
 
@@ -2946,8 +2943,8 @@ msgstr "Щёлкните по месту на стене, чтобы поста�
 msgid "Siege engines"
 msgstr "Осадные машины"
 
-msgid "Ladders and siege towers put attackers on the wall, rams batter the gate, miners dig under a section. Pick an engine on its page: attack it with squads, push ladders off, burn wooden engines, countermine with sappers. Towers fire at the most dangerous engine first."
-msgstr "Лестницы и осадные башни выводят врага на стену, тараны бьют ворота, минёры копают под участок. Выберите машину на её странице: атакуйте отрядами, сталкивайте лестницы, поджигайте деревянные машины, ведите контрмину сапёрами. Башни сначала бьют самую опасную машину."
+msgid "Ladders and siege towers put attackers on the wall, rams batter the gate, miners dig under a section. Select squads and right-click an engine to attack it. Your garrison pushes landed ladders and towers off by itself and sappers countermine; towers fire at the most dangerous engine first. Stakes, moats and a catapult tower stop engines before they reach the wall."
+msgstr "Лестницы и осадные башни выводят врага на стену, тараны бьют ворота, минёры роют под участок. Выделите отряды и щёлкните правой кнопкой по машине, чтобы атаковать её. Гарнизон сам сталкивает приставленные лестницы и башни, а сапёры роют контрподкоп; башни сначала бьют самую опасную машину. Колья, ров и башня-катапульта останавливают машины ещё до стены."
 
 msgid "Gold and supplies"
 msgstr "Золото и припасы"
@@ -3203,3 +3200,96 @@ msgstr "Башни и ловушки ставятся там, где вы щёл
 
 msgid "Click the field to build · right-click to stop"
 msgstr "Щёлкните по полю, чтобы построить · правый щелчок — закончить"
+
+msgid "Orders"
+msgstr "Приказы"
+
+msgid "Building"
+msgstr "Строительство"
+
+msgid "Walls and gate, towers, traps and the keep's buildings."
+msgstr "Стены и ворота, башни, ловушки и постройки крепости."
+
+msgid "Building → Traps: stakes, pits and mines in front of the wall stop rams and ladders."
+msgstr "Строительство → Ловушки: колья, ямы и мины перед стеной останавливают тараны и лестницы."
+
+msgid "Why: holds the wall and the gate and fights up close. Your main line."
+msgstr "Зачем: держит стену и ворота, бьётся вплотную. Основа вашей обороны."
+
+msgid "Why: shoots from the wall and thins the enemy out before he climbs."
+msgstr "Зачем: стреляет со стены и выкашивает врага, пока тот не залез наверх."
+
+msgid "Why: rides out of the gate and runs down shooters and engine crews."
+msgstr "Зачем: вылетает из ворот и топчет стрелков и расчёты осадных машин."
+
+msgid "Why: spells hit crowds or help your troops. Spends mana."
+msgstr "Зачем: заклинания бьют по толпе или усиливают ваших. Тратит ману."
+
+msgid "Why: a leader. Strong in a fight; squads near him fight harder and stand firmer, and his ability brings fleeing squads back."
+msgstr "Зачем: лидер. Силён в бою; отряды рядом с ним бьют сильнее и держатся стойче, а его способность возвращает бегущих."
+
+msgid "Why: heals, repairs walls, steadies nearby squads or burns enemy engines."
+msgstr "Зачем: лечит, чинит стены, ободряет соседей или поджигает вражеские машины."
+
+msgid "Tactical pause (%s): the battle stands still, but you can select squads and give"
+msgstr "Тактическая пауза (%s): бой стоит, но можно выделять отряды и отдавать"
+
+msgid "orders. They start the moment you resume."
+msgstr "приказы. Они начнут выполняться, как только снимете паузу."
+
+msgid "PAUSE · give orders, they start when you resume"
+msgstr "ПАУЗА · отдавайте приказы — выполнят после снятия паузы"
+
+msgid "First steps"
+msgstr "Первые шаги"
+
+msgid "A campaign day has three parts. Morning: hire squads (Army), build towers, traps and keep buildings (Building) and post squads on the wall. Assault: the enemy attacks in waves; hold until the timer runs out. Night: repair and buy. Start with spearmen or halberdiers at the gate, archers on the wall next to it, an arrow tower over the gate and stakes in front of it."
+msgstr "День кампании состоит из трёх частей. Утро: наймите отряды (Войско), постройте башни, ловушки и здания крепости (Строительство) и расставьте отряды на стене. Штурм: враг идёт волнами; держитесь, пока не истечёт время. Ночь: чините и закупайтесь. Для начала поставьте копейщиков или алебардщиков у ворот, лучников на стену рядом, стрелковую башню над воротами и колья перед ними."
+
+msgid "Controls"
+msgstr "Управление"
+
+msgid "Left-click a soldier to select his squad, drag a box for several. Right-click the field to move there, right-click an enemy to attack it, drag with the right button to draw the line the squads form. Space pauses: during the pause you can still select squads and give orders (dashed arrows show them); they start when you resume. ×1 and ×2 set the speed, F1 opens this guide."
+msgstr "Левый щелчок по солдату выделяет его отряд, рамка — несколько. Правый щелчок по полю — идти туда, по врагу — атаковать, протяжка правой кнопкой рисует линию строя. Пробел — пауза: на паузе можно выделять отряды и отдавать приказы (их показывают пунктирные стрелки); они начнут выполняться, когда снимете паузу. ×1 и ×2 — скорость, F1 открывает этот справочник."
+
+msgid "Who beats whom"
+msgstr "Кто кого бьёт"
+
+msgid "Pikes, spears and halberds set against charges: cavalry dies on them (pikeman ×2.5, guard pike ×2.9 against riders).\nCavalry runs down shooters, mages and engine crews; gendarmes also crush light infantry (×1.4). Keep riders away from set pikes.\nShooters behind the wall shred slow infantry and pikes before they climb. Archers also hit flyers hard (×1.65).\nCrossbows, guns, halberds and curse magic pierce armour: send them against knights, armoured infantry and heavy horse.\nGreatswords cut through pike blocks (×1.55); swords and shields beat pikes and spears up close, and shields stop arrows.\nWitch hunters and the Warden destroy mages (×2) and the undead.\nFrost mages slow and punish cavalry; fire mages burn armoured crowds.\nThe card beside every hire button lists what a squad is strong and weak against; the Troops tab of this guide shows it for every unit."
+msgstr "Пики, копья и алебарды упираются против натиска: конница гибнет на них (пикинёр ×2,5, гвардейская пика ×2,9 против всадников).\nКонница топчет стрелков, магов и расчёты машин; жандармы ещё и давят лёгкую пехоту (×1,4). Не пускайте всадников на упёртые пики.\nСтрелки за стеной выкашивают медленную пехоту и пикинёров, пока те не залезли. Лучники к тому же сильно бьют летунов (×1,65).\nАрбалеты, ружья, алебарды и магия проклятий пробивают броню: шлите их на рыцарей, латную пехоту и тяжёлую конницу.\nДвуручники рубят строй пикинёров (×1,55); мечники и щитоносцы бьют пики и копья вплотную, а щиты держат стрелы.\nОхотники на ведьм и Хранитель уничтожают магов (×2) и нежить.\nМаги льда замедляют и наказывают конницу; маги огня жгут латные толпы.\nКарточка рядом с каждой кнопкой найма показывает, против кого отряд силён и кого боится; вкладка «Войска» этого справочника — для любого юнита."
+
+msgid "Your army"
+msgstr "Ваше войско"
+
+msgid "Infantry holds the gate and the wall walk: your main line. Shooters stand on the wall and kill before the enemy climbs. Cavalry rides out of the gate to kill shooters, engine crews and fleeing enemies, and should come back inside. Mages spend mana: big damage or help. Support squads heal (medics), repair walls and countermine (sappers), steady neighbours (banner, drums) or burn engines (saboteurs). Heroes lead: see The leader."
+msgstr "Пехота держит ворота и стену — это основа обороны. Стрелки стоят на стене и убивают до того, как враг залезет. Конница выезжает из ворот бить стрелков, расчёты машин и бегущих — и должна возвращаться внутрь. Маги тратят ману: большой урон или помощь. Поддержка лечит (лекари), чинит стены и роет контрподкопы (сапёры), ободряет соседей (знамя, барабаны) или жжёт машины (диверсанты). Герои — лидеры, см. «Лидер»."
+
+msgid "The leader"
+msgstr "Лидер"
+
+msgid "Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as a swordsman and hits harder than a greatsword. Every squad close to him (his own included) stands firmer (+12 resolve) and strikes 15% harder in melee. His ability (the button on the orders page) rallies fleeing squads at once (Captain), shields his men (Marshal) or smites mages and undead (Warden). He gains levels from battles: more damage, then Steady (his squad never wavers) or Inspiring (a stronger aura). Keep him behind the line he leads, not in front: a dead hero leads no one."
+msgstr "Герои (Капитан, Маршал, Хранитель) — лидеры. Герой втрое крепче мечника и бьёт сильнее двуручника. Каждый отряд рядом с ним (включая его собственный) держится стойче (+12 к стойкости) и бьёт в ближнем бою на 15% сильнее. Его способность (кнопка на странице приказов) сразу возвращает бегущих (Капитан), прикрывает своих (Маршал) или карает магов и нежить (Хранитель). Он растёт в уровнях от боёв: больше урона, затем «Стойкий» (его отряд не дрогнет) или «Вдохновляющий» (сильнее аура). Держите его позади строя, которым он командует, а не впереди: мёртвый герой никого не ведёт."
+
+msgid "Fleeing and rallying"
+msgstr "Бегство и сбор"
+
+msgid "A squad whose resolve breaks turns its back and runs. Out of danger it gathers and comes back (twice per battle at most), sooner near a hero, banner or drum; a squad that broke very badly runs for good. When every squad of a side flees for five seconds, that side has lost the battle."
+msgstr "Отряд, у которого сломалась стойкость, поворачивается спиной и бежит. Выйдя из опасности, он собирается и возвращается (не больше двух раз за бой), быстрее рядом с героем, знаменем или барабаном; отряд, сломленный слишком сильно, бежит насовсем. Если все отряды стороны бегут пять секунд, эта сторона проиграла бой."
+
+msgid "What to build first"
+msgstr "Что строить сначала"
+
+msgid "Gold is short: put it where the enemy attacks. 1. Towers over the gate and the sections next to it (arrow towers are cheap, cannons smash engines, a watchtower makes towers around it hit harder). 2. Stakes or a moat in front of the gate: they slow rams and ladders under your fire. 3. Keep buildings pay off over days: the market first (gold every morning), tenements (gold per kill), barracks when you run out of squad slots, the smithy for armour."
+msgstr "Золота мало: тратьте его там, куда бьёт враг. 1. Башни над воротами и соседними участками (стрелковые дешёвые, пушки крушат машины, дозорная башня усиливает башни вокруг). 2. Колья или ров перед воротами: они держат тараны и лестницы под вашим огнём. 3. Здания крепости окупаются за несколько дней: сначала рынок (золото каждое утро), доходные дома (золото за убитых), казармы — когда кончились места для отрядов, кузница — для брони."
+
+msgid "What to upgrade"
+msgstr "Что улучшать"
+
+msgid "Towers: Range is cheaper and adds reach and some damage, Power adds more damage; upgrade the towers that see the gate first. Heroes: buy the vest (armour) or the sword (damage), and pick Inspiring if many squads fight near him. Keep works (story map): Masonry for walls that break, Artillery for stronger towers, Garrison for more squads and armour. Elite squads cost more but survive longer: a squad that lives earns veterans."
+msgstr "Башни: «Дальность» дешевле и добавляет дальность и немного урона, «Мощь» — больше урона; сначала улучшайте башни, которые видят ворота. Герои: купите доспех (броня) или меч (урон), а «Вдохновляющий» выбирайте, если рядом с ним бьётся много отрядов. Работы в крепости (карта сюжета): Кладка — если ломаются стены, Артиллерия — для сильных башен, Гарнизон — больше отрядов и брони. Элитные отряды дороже, но живут дольше: выживший отряд становится ветеранами."
+
+msgid "Manual"
+msgstr "Мануал"
+
+msgid "on the wall"
+msgstr "на стене"

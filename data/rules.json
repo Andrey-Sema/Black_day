@@ -115,7 +115,10 @@
     "veteran_resolve": 20,
     "legend_aura_range": 160.0,
     "legend_aura_resolve": 10,
-    "inspiring_aura_resolve": 20
+    "inspiring_aura_resolve": 20,
+    "_command": "Command aura from the first level (src/sim/army/leadership.gd): squads within legend_aura_range of a hero (his own too) gain command_resolve and deal command_damage_percent more melee damage. A legend's aura replaces the resolve part when it is stronger.",
+    "command_resolve": 12,
+    "command_damage_percent": 15
   },
   "front": {
     "tunnel_seconds": 6.0,

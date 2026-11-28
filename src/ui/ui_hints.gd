@@ -58,6 +58,20 @@ const FIELD_MODE: String = (
 	+ " Right-click stops building."
 )
 
+## What a troop class is for, in plain words: the first line of a unit's card (StatCard).
+const ROLES: Dictionary[StringName, String] = {
+	&"infantry": "Why: holds the wall and the gate and fights up close. Your main line.",
+	&"ranged": "Why: shoots from the wall and thins the enemy out before he climbs.",
+	&"cavalry": "Why: rides out of the gate and runs down shooters and engine crews.",
+	&"mages": "Why: spells hit crowds or help your troops. Spends mana.",
+	&"heroes":
+	(
+		"Why: a leader. Strong in a fight; squads near him fight harder and stand firmer,"
+		+ " and his ability brings fleeing squads back."
+	),
+	&"support": "Why: heals, repairs walls, steadies nearby squads or burns enemy engines.",
+}
+
 ## Tower and trap kinds by their profile mode (data/siege.json).
 const TOWERS: Dictionary[StringName, String] = {
 	&"rapid": "Shoots arrows quickly at attackers and engines in reach.",
@@ -93,10 +107,10 @@ const BUILDINGS: Dictionary[String, String] = {
 }
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",
+	&"build": "Walls and gate, towers, traps and the keep's buildings.",
 	&"walls": "Gate, grate, wall walk and repairs.",
 	&"towers": "Build and upgrade towers on the wall.",
 	&"traps": "Set traps in front of the wall.",
-	&"engines": "Enemy siege engines on the field and how to deal with them.",
 	&"army":
 	(
 		"Hire squads, dismiss them and equip heroes."
@@ -127,7 +141,6 @@ const NEEDS_SHIELDS: String = "Only shield-bearers (pavises, rondashiers) can fo
 const NEEDS_SHOOTERS: String = "Only shooters have fire orders."
 const NEEDS_INFANTRY: String = "Select infantry first (cavalry cannot climb)."
 const NEEDS_SAPPERS: String = "Select sappers first."
-const NO_ENGINE: String = "Choose an active enemy engine in the list on the left."
 const SECTION_DOWN: String = "This wall section is destroyed."
 const SECTION_TAKEN: String = "The enemy holds this section."
 const HAS_TOWER: String = "Too close to another tower: click a free spot on the wall."

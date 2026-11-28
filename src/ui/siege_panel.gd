@@ -1,8 +1,10 @@
 class_name SiegePanel
 extends PanelContainer
 ## Siege status at the top right (gate, time, threats, the commander's notices), and the
-## siege actions sorted into four pages of the bottom command bar: walls and gate, towers,
-## traps, and enemy engines. Each page picks its wall section or engine with buttons.
+## siege actions sorted into three pages of the command bar's Building section: walls and
+## gate, towers, and traps. Each page picks its wall section with buttons. (Enemy engines
+## had a page of their own; squads attack one by a right click on it, and the garrison pushes
+## off ladders and countermines by itself.)
 
 ## [param site]: where on the wall a tower goes or which tower to upgrade (field y, -1: the
 ## middle of the section).
@@ -19,7 +21,6 @@ var endless_record: int = 0
 var walls_page := VBoxContainer.new()
 var towers_page := VBoxContainer.new()
 var traps_page := VBoxContainer.new()
-var engines_page := VBoxContainer.new()
 var _status: Label
 var _notice: Label
 var _buttons: Dictionary[int, Button] = {}
@@ -28,18 +29,16 @@ var _trap_buttons: Dictionary[StringName, Button] = {}
 var _section_rows: Array[HBoxContainer] = []
 var _section_buttons: Array[Button] = []
 var _section_info: Array[Label] = []
-var _engine_row := UiTiles.flow()
-var _engine_buttons: Dictionary[int, Button] = {}
-var _engine_info := Label.new()
 var _tower_row := UiTiles.flow()
 var _trap_row := UiTiles.flow()
 var _tower_reason := Label.new()
 var _tower_card := StatCard.new()
+var _walls_card := StatCard.new()
+var _trap_card := StatCard.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
 var _field := FieldModeToggles.new()  ## towers and traps placed by a click on the field
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
-var _engine_id: int = -1
 var _active_gate: int = -1
 var _sources: SiegeCatalog
 ## Why each disabled button is disabled, and the gold price shown in campaign tooltips.
@@ -65,14 +64,13 @@ func _ready() -> void:
 	_build_walls()
 	_build_towers()
 	_build_traps()
-	_build_engines()
 	_build_reasons()
 
 
 ## Pages never mounted in a command bar (tests, a panel without a HUD) go with the panel.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
-		for page: Variant in [walls_page, towers_page, traps_page, engines_page]:
+		for page: Variant in [walls_page, towers_page, traps_page]:
 			if is_instance_valid(page) and (page as Node).get_parent() == null:
 				(page as Node).free()
 
@@ -84,31 +82,62 @@ func _build_reasons() -> void:
 
 
 func _build_walls() -> void:
-	_section_row(walls_page)
-	var gate := _flow(walls_page)
-	_button(gate, ACTION.OPEN_GATE, "Open gate", &"gate")
-	_button(gate, ACTION.LOWER_GRATE, "Lower grate", &"gate")
-	_button(gate, ACTION.MOUNT, "Wall walk", &"squads")
-	_button(gate, ACTION.REPAIR, "Repair", &"repair")
-	_button(gate, ACTION.NIGHT_REPAIR, "Night repairs", &"repair")
-	var field := _flow(walls_page)
+	var column := _with_card(walls_page, _walls_card)
+	var gate := _flow(column)
+	var wall := UiIcons.section(&"walls")
+	for entry: Array in [
+		[ACTION.OPEN_GATE, "Open gate", &"gate", wall],
+		[ACTION.LOWER_GRATE, "Lower grate", &"gate", wall],
+		[ACTION.MOUNT, "Wall walk", &"squads", UiIcons.section(&"infantry")],
+		[ACTION.REPAIR, "Repair", &"repair", UiIcons.section(&"wall_piece")],
+		[ACTION.NIGHT_REPAIR, "Night repairs", &"repair", UiIcons.section(&"wall_piece")],
+	]:
+		var action: SiegeCommand.Action = entry[0]
+		var title: String = entry[1]
+		var kind: StringName = entry[2]
+		var picture: Texture2D = entry[3]
+		_button(gate, action, title, kind)
+		UiTiles.set_icon(_buttons[action], picture)
+		_buttons[action].mouse_entered.connect(
+			_explain.bind(_walls_card, title, kind, UiHints.SIEGE[action], picture)
+		)
+	var field := _flow(column)
 	for entry: Array in [[SiegeCommand.WALL_ALONG, "Wall ↕"], [SiegeCommand.WALL_ACROSS, "Wall ↔"]]:
 		var piece := UiTiles.tile(str(entry[1]), "", &"build", UiTiles.SMALL_SIZE)
 		piece.tooltip_text = UiHints.FIELD_WALL
+		UiTiles.set_icon(piece, UiIcons.section(&"wall_piece"))
 		piece.pressed.connect(place_requested.emit.bind(ACTION.BUILD_WALL, entry[0]))
+		piece.mouse_entered.connect(
+			_explain.bind(_walls_card, entry[1], &"build", UiHints.FIELD_WALL, piece.icon)
+		)
 		field.add_child(piece)
-	_info(walls_page)
+	_info(column)
+	_buttons[ACTION.OPEN_GATE].mouse_entered.emit()
 
 
-func _build_towers() -> void:
-	_section_row(towers_page)
+## The page's section picker, then a column of tiles with [param card] beside it.
+func _with_card(page: VBoxContainer, card: StatCard) -> VBoxContainer:
+	_section_row(page)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
-	towers_page.add_child(body)
+	page.add_child(body)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(column)
-	body.add_child(_tower_card)
+	body.add_child(card)
+	return column
+
+
+## Shows on [param card] what a plain action is for (the card sits beside the tiles, so the
+## player reads it at once instead of waiting for a tooltip).
+func _explain(
+	card: StatCard, title: String, kind: StringName, why: String, picture: Texture2D
+) -> void:
+	card.show_entry(tr(title), "", kind, tr("Walls & gate"), [], tr(why), picture)
+
+
+func _build_towers() -> void:
+	var column := _with_card(towers_page, _tower_card)
 	column.add_child(_field.make())
 	column.add_child(_tower_row)
 	column.add_child(_tower_reason)
@@ -120,26 +149,16 @@ func _build_towers() -> void:
 
 
 func _build_traps() -> void:
-	_section_row(traps_page)
-	traps_page.add_child(_field.make())
-	traps_page.add_child(_trap_row)
-	traps_page.add_child(_trap_reason)
+	var column := _with_card(traps_page, _trap_card)
+	column.add_child(_field.make())
+	column.add_child(_trap_row)
+	column.add_child(_trap_reason)
 	_button(_trap_row, ACTION.IGNITE_TRAP, "Light tar", &"danger")
-	_info(traps_page)
-
-
-func _build_engines() -> void:
-	var caption := Label.new()
-	caption.text = "Enemy engines on the field: choose one, then an action."
-	caption.add_theme_color_override("font_color", Color("9fb0bd"))
-	engines_page.add_child(caption)
-	engines_page.add_child(_engine_row)
-	var actions := _flow(engines_page)
-	_button(actions, ACTION.ATTACK_ENGINE, "Attack", &"danger")
-	_button(actions, ACTION.PUSH, "Push", &"danger")
-	_button(actions, ACTION.IGNITE_ENGINE, "Burn", &"danger")
-	_button(actions, ACTION.COUNTERMINE, "Countermine", &"repair")
-	engines_page.add_child(_engine_info)
+	var why := UiHints.SIEGE[ACTION.IGNITE_TRAP]
+	_buttons[ACTION.IGNITE_TRAP].mouse_entered.connect(
+		_explain.bind(_trap_card, "Light tar", &"danger", why, UiIcons.trap(&"tar"))
+	)
+	_info(column)
 
 
 func bind_scenario(siege: SiegeBattle) -> void:
@@ -171,8 +190,6 @@ func bind_scenario(siege: SiegeBattle) -> void:
 			_section_buttons.append(button)
 	if _section_id >= siege.fortress.segments.size():
 		_section_id = siege.fortress.gate_index
-	_engine_id = -1
-	_refresh_engines(siege)
 
 
 func _profile_buttons(
@@ -194,10 +211,11 @@ func _profile_buttons(
 		row.add_child(button)
 		row.move_child(button, buttons.size())
 		buttons[profile.id] = button
-		if tower:
-			button.mouse_entered.connect(_show_tower.bind(profile))
-	if tower and not profiles.is_empty():
-		_show_tower(profiles.values()[0] as SiegeProfile)
+		var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
+		UiTiles.set_icon(button, picture)
+		button.mouse_entered.connect(_show_profile.bind(profile, tower))
+	if not profiles.is_empty():
+		_show_profile(profiles.values()[0] as SiegeProfile, tower)
 
 
 ## Why [param action] is unavailable now ("" when it is available), for other views of the
@@ -278,7 +296,6 @@ func update_scenario(
 	var siege := world.siege
 	if siege == null:
 		return
-	_refresh_engines(siege)
 	_mark_sections()
 	var phase := siege.phase
 	var selected := siege.fortress.segments[_section_id]
@@ -323,7 +340,7 @@ func update_scenario(
 		_campaign_availability(siege, world.db.rules.economy, management)
 	_gold = gold if _economy != null else -1
 	if previous_economy != _economy and _described_tower != null:
-		_show_tower(_described_tower)
+		_show_profile(_described_tower, true)
 	for action: int in _buttons:
 		var reason: String = _reasons.get(action, "")
 		_buttons[action].disabled = not reason.is_empty()
@@ -365,43 +382,6 @@ func _price(operation: SiegeCommand.Action, profile: SiegeProfile) -> String:
 	return "\n" + tr("%d gold") % CampaignFort.cost_of(_economy, operation, profile)
 
 
-func _refresh_engines(siege: SiegeBattle) -> void:
-	var active := PackedInt32Array()
-	for engine in siege.machines:
-		if engine.active():
-			active.append(engine.id)
-	if PackedInt32Array(_engine_buttons.keys()) != active:
-		for button: Button in _engine_buttons.values():
-			_engine_row.remove_child(button)
-			button.queue_free()
-		_engine_buttons.clear()
-		for id in active:
-			var button := Button.new()
-			button.toggle_mode = true
-			UiTiles.paint(button, &"danger", Vector2(0, 40))
-			button.pressed.connect(func() -> void: _engine_id = id)
-			_engine_row.add_child(button)
-			_engine_buttons[id] = button
-	if not active.has(_engine_id):
-		_engine_id = active[0] if not active.is_empty() else -1
-	for id: int in _engine_buttons:
-		var engine := siege.get_machine(id)
-		var section := siege.fortress.segments[engine.target_section]
-		_engine_buttons[id].text = (
-			"%s · %s · %d HP"
-			% [
-				tr(engine.profile.title),
-				(
-					tr("Gate %d") % (section.index + 1)
-					if section.gate
-					else tr("Section %d") % (section.index + 1)
-				),
-				engine.hp
-			]
-		)
-		_engine_buttons[id].set_pressed_no_signal(id == _engine_id)
-
-
 func _campaign_availability(
 	siege: SiegeBattle, economy: RulesCatalog.Economy, management: bool
 ) -> void:
@@ -426,14 +406,12 @@ func _campaign_availability(
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:
 	var section := siege.fortress.segments[_section_id]
-	var device := siege.get_machine(_engine_id)
 	var tower := chosen_tower(siege)
 	var trap: SiegeTrap = siege.traps.get(section.index)
 	var has_sapper := squads.any(func(squad: SimSquad) -> bool: return squad.def.has_tag(&"sapper"))
 	var infantry := squads.any(
 		func(squad: SimSquad) -> bool: return not squad.def.has_tag(&"cavalry")
 	)
-	var engine_available := device != null and device.active()
 	var gate_lost := gate.hp == 0 or gate.captured
 	_block(ACTION.OPEN_GATE, gate_lost, UiHints.SECTION_TAKEN)
 	_block(ACTION.LOWER_GRATE, gate_lost, UiHints.SECTION_TAKEN)
@@ -441,18 +419,6 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	_block(ACTION.REPAIR, not has_sapper, UiHints.NEEDS_SAPPERS)
-	for action: SiegeCommand.Action in [
-		ACTION.COUNTERMINE, ACTION.ATTACK_ENGINE, ACTION.PUSH, ACTION.IGNITE_ENGINE
-	]:
-		_block(action, not engine_available, UiHints.NO_ENGINE)
-	if engine_available:
-		_block(ACTION.COUNTERMINE, device.profile.mode != &"dig", UiHints.NO_ENGINE)
-		_block(ACTION.PUSH, device.profile.mode != &"access", UiHints.NO_ENGINE)
-		_block(ACTION.IGNITE_ENGINE, not device.profile.wood, UiHints.NO_ENGINE)
-	_block(ACTION.COUNTERMINE, not has_sapper, UiHints.NEEDS_SAPPERS)
-	_block(ACTION.PUSH, not infantry, UiHints.NEEDS_INFANTRY)
-	_block(ACTION.ATTACK_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
-	_block(ACTION.IGNITE_ENGINE, squads.is_empty(), UiHints.NO_SQUAD)
 	var blocker := siege.tower_blocker(_site if _site >= 0 else SiegeBattle.default_site(section))
 	var on_wall := not _field.on  # a spot on the field is checked when it is clicked
 	_block(ACTION.BUILD_TOWER, on_wall and not blocker.is_empty(), UiHints.SECTION_DOWN)
@@ -512,11 +478,6 @@ func _describe(siege: SiegeBattle) -> void:
 	text += " · " + (tr(trap.profile.title) if trap != null and not trap.spent else tr("no trap"))
 	for label in _section_info:
 		label.text = text
-	var device := siege.get_machine(_engine_id)
-	_engine_info.text = tr("No enemy engines on the field.")
-	if device != null:
-		var state: String = SiegeMachine.State.keys()[device.state]
-		_engine_info.text = "%s · %s" % [tr(device.profile.title), tr(state.capitalize())]
 	_notice.text = UiText.notice(siege)
 
 
@@ -552,19 +513,24 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 
 
 ## The tower card for [param profile]: what a new tower of this kind does.
-func _show_tower(profile: SiegeProfile) -> void:
-	_described_tower = profile
-	var rows: Array = [
-		[tr("Damage"), str(profile.damage)],
-		[tr("Reach"), "%.0f" % profile.reach],
-		[tr("Reload"), tr("%.1fs") % (float(profile.period) / SimWorld.TICK_RATE)],
-		[tr("Health"), str(profile.hp)],
-	]
+## The card of a tower (on the towers page) or a trap (on the traps page).
+func _show_profile(profile: SiegeProfile, tower: bool) -> void:
+	var rows: Array = [[tr("Damage"), str(profile.damage)], [tr("Reach"), "%.0f" % profile.reach]]
+	if tower:
+		_described_tower = profile
+		rows.append([tr("Reload"), tr("%.1fs") % (float(profile.period) / SimWorld.TICK_RATE)])
+		rows.append([tr("Health"), str(profile.hp)])
 	if profile.splash > 0.0:
 		rows.append([tr("Splash"), "%.0f" % profile.splash])
-	var hint: String = UiHints.TOWERS.get(profile.mode, "")
-	var price := _price(ACTION.BUILD_TOWER, profile).strip_edges()
-	_tower_card.show_entry(tr(profile.title), price, &"build", tr("Tower"), rows, tr(hint))
+	var hints := UiHints.TOWERS if tower else UiHints.TRAPS
+	var hint: String = hints.get(profile.mode, "")
+	var action := ACTION.BUILD_TOWER if tower else ACTION.BUILD_TRAP
+	var price := _price(action, profile).strip_edges()
+	var card := _tower_card if tower else _trap_card
+	var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
+	var kind := &"build" if tower else &"traps"
+	var subtitle := tr("Tower") if tower else tr("Trap")
+	card.show_entry(tr(profile.title), price, kind, subtitle, rows, tr(hint), picture)
 
 
 func _section_name(segment: SiegeSegment) -> String:
@@ -586,8 +552,6 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 		target = _active_gate
 	elif operation in SiegeCommand.SECTION_ACTIONS:
 		target = _section_id
-	elif operation in SiegeCommand.ENGINE_ACTIONS:
-		target = _engine_id
 	if operation == ACTION.OPEN_GATE and _buttons[operation].text == "Close gate":
 		operation = ACTION.CLOSE_GATE
 	elif operation == ACTION.LOWER_GRATE and _buttons[operation].text == "Raise grate":
