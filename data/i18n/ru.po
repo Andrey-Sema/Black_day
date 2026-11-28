@@ -3068,3 +3068,12 @@ msgstr "Вы считали колёса моей башни. Лучше сос�
 
 msgid "I kept one ember for you, Captain. Let us see what your stone makes of it."
 msgstr "Я приберёг для вас один уголёк, капитан. Посмотрим, устоит ли перед ним ваш камень."
+
+msgid "Per enemy killed"
+msgstr "За убитого врага"
+
+msgid "Per morning"
+msgstr "Каждое утро"
+
+msgid "Projected rent: +%d gold"
+msgstr "Ожидаемый доход домов +%d золота"

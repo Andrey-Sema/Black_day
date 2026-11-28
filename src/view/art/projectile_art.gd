@@ -1,11 +1,31 @@
 class_name ProjectileArt
 extends RefCounted
-## Every missile in flight, ours and the enemy's: arrows, bolts, bullets, spells, grenades,
-## and the siege shots of towers and engines. A look names the picture; a painted sprite at
-## assets/art/vfx/projectiles/<look>.png (docs/art/TOWERS_AND_PROJECTILES.md) is drawn along
-## the flight, nose to the right in the file. Until a sprite exists the look is drawn here.
+## Both armies share these missile looks. A separate sprite overrides its atlas tile.
 
 const ROOT := "res://assets/art/vfx/projectiles/"
+const ATLAS := preload("res://assets/art/fx/projectiles.png")
+const ATLAS_CELL := Vector2i(128, 64)
+const ATLAS_COLUMNS: int = 4
+const ATLAS_TILES: Dictionary[StringName, int] = {
+	&"arrow": 0,
+	&"bolt": 1,
+	&"ballista_bolt": 2,
+	&"bullet": 3,
+	&"cannonball": 4,
+	&"stone": 5,
+	&"boulder": 5,
+	&"shell": 6,
+	&"tar_pot": 7,
+	&"curse_bolt": 8,
+	&"frost_shard": 9,
+	&"fire_orb": 10,
+	&"grenade": 11,
+	&"sling_stone": 12,
+	&"arcane_orb": 13,
+}
+const CENTERED: Array[StringName] = [
+	&"bullet", &"sling_stone", &"grenade", &"cannonball", &"shell", &"stone", &"boulder", &"tar_pot"
+]
 ## Drawn length of each look in projected px (a sprite is scaled to it, keeping its ratio).
 const LENGTH: Dictionary[StringName, float] = {
 	&"arrow": 15.0,
@@ -77,17 +97,35 @@ static func siege_look(profile: StringName) -> StringName:
 	return SIEGE_LOOKS.get(profile, &"")
 
 
-## The painted sprite of [param look], or null while the art does not exist.
+## The painted sprite of [param look]. Look up and trim its tile once.
 static func sprite(look: StringName) -> Texture2D:
 	if not _checked.has(look):
 		_checked[look] = true
 		var path := ROOT + String(look) + ".png"
 		if ResourceLoader.exists(path):
 			_sprites[look] = load(path)
+		elif ATLAS_TILES.has(look):
+			_sprites[look] = _atlas_sprite(ATLAS_TILES[look])
 	return _sprites.get(look)
 
 
-## Draws [param look] along [param direction]. A stone is centred on [param head].
+static func _atlas_sprite(index: int) -> Texture2D:
+	var origin := Vector2i(index % ATLAS_COLUMNS, index / ATLAS_COLUMNS) * ATLAS_CELL
+	var cell := Rect2i(origin, ATLAS_CELL)
+	var image := ATLAS.get_image().get_region(cell)
+	var used := image.get_used_rect()
+	if not used.has_area():
+		return null
+	# The projected length describes the art, excluding the unused padding of a full tile.
+	var bounds := used.grow(1).intersection(Rect2i(Vector2i.ZERO, ATLAS_CELL))
+	var texture := AtlasTexture.new()
+	texture.atlas = ATLAS
+	texture.region = Rect2(bounds.position + origin, bounds.size)
+	texture.filter_clip = true
+	return texture
+
+
+## Draws [param look] along [param direction]. Rounded missiles are centred on [param head].
 static func draw(
 	canvas: Node2D, look: StringName, head: Vector2, direction: Vector2, tint := Color.WHITE
 ) -> void:
@@ -96,7 +134,11 @@ static func draw(
 	var texture := sprite(look)
 	if texture != null:
 		var size := texture.get_size() * (length / texture.get_width())
-		var anchor := Vector2(0.5 if look == &"stone" else 1.0, 0.5)
+		var anchor := Vector2(0.5 if look in CENTERED else 1.0, 0.5)
+		if look == &"bullet":
+			_bullet_trace(canvas, head, along, length)
+		elif GLOW.has(look):
+			_orb(canvas, head, along, length, Color(GLOW[look], 0.38))
 		canvas.draw_set_transform(head, along.angle())
 		canvas.draw_texture_rect(texture, Rect2(-size * anchor, size), false, tint)
 		canvas.draw_set_transform(Vector2.ZERO)
@@ -119,8 +161,7 @@ static func _shaft(
 	var tail := head - along * length
 	var side := along.orthogonal()
 	if look == &"bullet":
-		canvas.draw_line(tail, head, Color(1.0, 0.92, 0.66, 0.55), 2.6, true)
-		canvas.draw_circle(head, 1.6, Color("fff0c2"), true, -1, true)
+		_bullet_trace(canvas, head, along, length)
 		return
 	var heavy := look in [&"bolt", &"ballista_bolt"]
 	var width := 3.6 if look == &"ballista_bolt" else (2.2 if heavy else 1.6)
@@ -134,10 +175,15 @@ static func _shaft(
 		canvas.draw_line(tail, tail + along * 3.5 + side * sign * 2.6, fletch, 1.4, true)
 
 
+static func _bullet_trace(canvas: Node2D, head: Vector2, along: Vector2, length: float) -> void:
+	canvas.draw_line(head - along * length, head, Color(1.0, 0.92, 0.66, 0.55), 2.6, true)
+	canvas.draw_circle(head, 1.6, Color("fff0c2"), true, -1, true)
+
+
 static func _orb(canvas: Node2D, head: Vector2, along: Vector2, length: float, glow: Color) -> void:
 	for i in 4:
 		var trail := head - along * length * (0.25 * i)
-		canvas.draw_circle(trail, 4.4 - i, Color(glow, 0.5 - i * 0.11), true, -1, true)
+		canvas.draw_circle(trail, 4.4 - i, Color(glow, glow.a * (0.5 - i * 0.11)), true, -1, true)
 	canvas.draw_circle(head, 3.4, glow.lightened(0.45), true, -1, true)
 
 
