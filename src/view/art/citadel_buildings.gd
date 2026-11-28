@@ -7,9 +7,8 @@ extends RefCounted
 ## the garrison forms up: soldiers stood inside the market.
 
 const ROOT := "res://assets/art/fortress/citadel/"
-const KEEP := preload(ROOT + "keep.png")
-const TOWER := preload(ROOT + "watch.png")
-const DAMAGED_TOWER := preload(ROOT + "watch_broken.png")
+## The painted keep is shared with the field (lit, with its own cast shadow).
+const KEEP := StonewatchStructures.KEEP
 const CAMP := preload(ROOT + "camp.png")
 const STORE := preload(ROOT + "warehouse.png")
 const BUILDINGS: Dictionary[String, Texture2D] = {
@@ -29,19 +28,20 @@ const PLOTS: Dictionary[String, Vector2] = {
 	"infirmary": Vector2(-120.0, FRONT_ROW),
 	"smithy": Vector2(45.0, FRONT_ROW),
 }
-const KEEP_FOOT := Vector2(-35.0, 15.0)
-const KEEP_WIDTH: float = 214.0
+const KEEP_FOOT := Vector2(-30.0, 26.0)
 
 
-static func courtyard(canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int) -> void:
+static func courtyard(
+	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
+) -> void:
 	var court := court_point(siege)
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y < 0.0:
-			_building(canvas, key, court, tick)
-	paint(canvas, KEEP, court + KEEP_FOOT, KEEP_WIDTH)
+			_building(canvas, key, court, tick, light)
+	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y > 0.0:
-			_building(canvas, key, court, tick)
+			_building(canvas, key, court, tick, light)
 
 
 ## The keep's court: where the road from the gate meets the keep (projected).
@@ -58,15 +58,16 @@ static func plot_width(key: String) -> float:
 
 ## Where [param key]'s picture is drawn around [param foot] (the keep for "keep").
 static func footprint(key: String, foot: Vector2) -> Rect2:
-	var texture := KEEP if key == "keep" else BUILDINGS[key]
-	var wide := KEEP_WIDTH if key == "keep" else plot_width(key)
-	var size := texture.get_size() * (wide / texture.get_width())
+	if key == "keep":
+		return StonewatchStructures.keep_footprint(foot)
+	var texture := BUILDINGS[key]
+	var size := texture.get_size() * (plot_width(key) / texture.get_width())
 	return Rect2(foot - size * Vector2(0.5, 0.96), size)
 
 
-static func _building(canvas: Node2D, key: String, court: Vector2, tick: int) -> void:
+static func _building(canvas: Node2D, key: String, court: Vector2, tick: int, light: Color) -> void:
 	var foot := court + PLOTS[key]
-	paint(canvas, BUILDINGS[key], foot, plot_width(key))
+	paint(canvas, BUILDINGS[key], foot, plot_width(key), Color(light, 1.0))
 	if key == "smithy":
 		_forge(canvas, foot, tick)
 

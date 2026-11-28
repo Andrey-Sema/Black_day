@@ -1,0 +1,87 @@
+class_name BattleAtmosphere
+extends Node2D
+## Grades the world under the HUD and telegraphs, with weather anchored to the battlefield.
+
+enum Mood { CLEAR, NIGHT, FOG, RAIN, WINTER, WIND }
+
+const SURFACE := preload("res://src/view/art/battle_atmosphere.gdshader")
+
+var _surface := ShaderMaterial.new()
+var _area: Rect2
+
+
+func _ready() -> void:
+	z_as_relative = false
+	z_index = 2
+	_surface.shader = SURFACE
+	material = _surface
+	hide()
+
+
+func render(camera: Rect2, world: SimWorld, time: float) -> void:
+	var mood := mood_for(world)
+	visible = mood != Mood.CLEAR
+	if not visible:
+		return
+	_surface.set_shader_parameter("mood", int(mood))
+	_surface.set_shader_parameter("battle_seconds", time / SimWorld.TICK_RATE)
+	var gate := BattleSpace.project(world.bounds.get_center())
+	var keep := gate - Vector2(300, 0)
+	if world.siege != null:
+		var wall := world.siege.fortress
+		gate = BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+		keep = Vector2(world.siege.objective_x - 29, gate.y + 18)
+	_surface.set_shader_parameter("gate", gate)
+	_surface.set_shader_parameter("keep", keep)
+	var cover := camera.grow(28)
+	if not _area.is_equal_approx(cover):
+		_area = cover
+		queue_redraw()
+
+
+static func mood_for(world: SimWorld) -> Mood:
+	if world.siege != null and world.siege.phase == SiegeBattle.Phase.NIGHT:
+		return Mood.NIGHT
+	if world.commander != null and world.commander.raid:
+		return Mood.NIGHT
+	if world.front == null:
+		return Mood.CLEAR
+	match world.front.weather:
+		"night":
+			return Mood.NIGHT
+		"fog":
+			return Mood.FOG
+		"rain":
+			return Mood.RAIN
+		"winter":
+			return Mood.WINTER
+		"wind":
+			return Mood.WIND
+	return Mood.CLEAR
+
+
+static func lamplight(canvas: Node2D, world: SimWorld, time: float) -> void:
+	if world.siege == null or mood_for(world) != Mood.NIGHT:
+		return
+	var wall := world.siege.fortress
+	var entrance := wall.segments[wall.gate_index]
+	var foot := BattleSpace.project(wall.center(entrance))
+	if entrance.hp > 0:
+		_lamp(canvas, foot + Vector2(32, -42), time)
+		_lamp(canvas, foot + Vector2(32, 23), time + 3.6)
+	var keep := Vector2(world.siege.objective_x - 35, foot.y)
+	_lamp(canvas, keep + Vector2(-37, -36), time + 8.4)
+	_lamp(canvas, keep + Vector2(38, -36), time + 2.2)
+
+
+static func _lamp(canvas: Node2D, at: Vector2, time: float) -> void:
+	var flicker := sin(time * .82) * sin(time * .39)
+	for shell in range(3, 0, -1):
+		canvas.draw_circle(at, 4.3 * shell + flicker, Color(1.0, 0.51, 0.20, 0.068), true, -1, true)
+	canvas.draw_line(at + Vector2(0, 7), at + Vector2(0, 2), Color("534236"), 2.5, true)
+	canvas.draw_circle(at, 2.3 + flicker * .5, Color("f4b859"), true, -1, true)
+	canvas.draw_circle(at + Vector2(0, -1.8), 1.2, Color("fff0bd"), true, -1, true)
+
+
+func _draw() -> void:
+	draw_rect(_area, Color.WHITE)

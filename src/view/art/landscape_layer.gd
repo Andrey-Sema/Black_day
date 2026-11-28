@@ -11,6 +11,7 @@ var _world: SimWorld
 var _tick: int = -1
 var _palette := Vector2i(-1, -1)
 var _camera := Rect2()
+var _weather := ""
 var _buildings: Dictionary = {}
 
 
@@ -20,14 +21,23 @@ func _ready() -> void:
 
 func render(world: SimWorld, camera: Rect2, palette: Vector2i, buildings: Dictionary = {}) -> void:
 	var moved := world.siege == null and camera != _camera
+	var weather := world.front.weather if world.front != null else ""
 	var built := buildings.hash() != _buildings.hash()
-	if world == _world and world.tick == _tick and palette == _palette and not moved and not built:
+	if (
+		world == _world
+		and world.tick == _tick
+		and palette == _palette
+		and weather == _weather
+		and not moved
+		and not built
+	):
 		return
 	_buildings = buildings.duplicate()
 	_world = world
 	_tick = world.tick
 	_palette = palette
 	_camera = camera
+	_weather = weather
 	queue_redraw()
 
 

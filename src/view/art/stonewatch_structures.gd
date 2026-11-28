@@ -1,18 +1,72 @@
 class_name StonewatchStructures
 extends RefCounted
-## Terrain shadows follow the intact rampart modules.
+## The landmark keep and the outer shadows of the modular rampart.
+
+const KEEP := preload(TowerArt.ART + "keep.png")
+const KEEP_SHADOW := preload(TowerArt.ART + "keep_shadow.png")
+const SHADOW_FOOT := Vector2(312, 66)
 
 
-static func rampart_shadows(canvas: Node2D, wall: SiegeFortress) -> void:
+## The keep standing on [param foot] (projected ground point under its gate).
+static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
+	var size := KEEP.get_size()
+	var pivot := Vector2(size.x * 0.5, size.y - 12.0)
+	var scale := TowerArt.PIXEL_SCALE
+	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
+	canvas.draw_texture_rect(
+		KEEP_SHADOW,
+		TowerArt.rect(foot, KEEP_SHADOW.get_size(), SHADOW_FOOT, scale),
+		false,
+		Color(ink, light.a)
+	)
+	canvas.draw_texture_rect(
+		KEEP, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
+	)
+
+
+## Where the keep's picture is drawn around [param foot].
+static func keep_footprint(foot: Vector2) -> Rect2:
+	var size := KEEP.get_size()
+	return TowerArt.rect(foot, size, Vector2(size.x * 0.5, size.y - 12.0), TowerArt.PIXEL_SCALE)
+
+
+static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
+	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
 	for block in wall.segments:
-		if block.passable():
+		if block.hp == 0:
 			continue
-		var start := BattleSpace.project(Vector2(wall.x + wall.half_width - 4.0, block.band.x))
-		var end := BattleSpace.project(Vector2(wall.x + wall.half_width - 4.0, block.band.y))
-		var drift := Vector2(81.0, 14.0)
-		var dark := Color(0.13, 0.16, 0.10, 0.44)
-		var clear := Color(0.13, 0.16, 0.10, 0.0)
-		canvas.draw_polygon(
-			PackedVector2Array([start, end, end + drift, start + drift]),
-			PackedColorArray([dark, dark, clear, clear])
-		)
+		var x := wall.x + wall.half_width - 4.0
+		if not block.gate:
+			_rampart_cast(canvas, x, block.band, wall.height, ink, light.a)
+			continue
+		# Leave daylight in the open passage while retaining ground contact under both piers.
+		var pier := (block.band.y - block.band.x) * 0.26
+		var north := Vector2(block.band.x, block.band.x + pier)
+		var south := Vector2(block.band.y - pier, block.band.y)
+		_rampart_cast(canvas, x, north, wall.height, ink, light.a)
+		_rampart_cast(canvas, x, south, wall.height * 0.52, ink, light.a)
+		if not block.passable():
+			_rampart_cast(canvas, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
+
+
+static func _rampart_cast(
+	canvas: Node2D, x: float, band: Vector2, height: float, ink: Color, strength: float
+) -> void:
+	var start := BattleSpace.project(Vector2(x, band.x))
+	var end := BattleSpace.project(Vector2(x, band.y))
+	var span := height * 0.94
+	var rim := Vector2(span * 0.27, span * 0.06)
+	var outer := Vector2(span, span * 0.24)
+	var contact := Color(ink, 0.46 * strength)
+	var penumbra := Color(ink, 0.23 * strength)
+	_shadow_strip(canvas, start, end, rim, contact, penumbra)
+	_shadow_strip(canvas, start + rim, end + rim, outer - rim, penumbra, Color(ink, 0.0))
+
+
+static func _shadow_strip(
+	canvas: Node2D, start: Vector2, end: Vector2, drift: Vector2, near: Color, far: Color
+) -> void:
+	canvas.draw_polygon(
+		PackedVector2Array([start, end, end + drift, start + drift]),
+		PackedColorArray([near, near, far, far])
+	)

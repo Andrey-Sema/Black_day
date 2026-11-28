@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dc00613tpf0lo"
-path="res://.godot/imported/keep.png-7a8eb3f05eb62faa805941560cb3c2ab.ctex"
+uid="uid://8u5vqlkwlcd5"
+path="res://.godot/imported/musketeer.png-744ced2ce6057da4c3045f83a7da7a23.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/fortress/citadel/keep.png"
-dest_files=["res://.godot/imported/keep.png-7a8eb3f05eb62faa805941560cb3c2ab.ctex"]
+source_file="res://assets/art/units/painted/musketeer.png"
+dest_files=["res://.godot/imported/musketeer.png-744ced2ce6057da4c3045f83a7da7a23.ctex"]
 
 [params]
 

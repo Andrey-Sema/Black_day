@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by5kj0lllfid8"
-path="res://.godot/imported/watch.png-1043482adc369cc1744d0e3fac971c15.ctex"
+uid="uid://qyha7j4txey3"
+path="res://.godot/imported/crater.png-e9edcf743a272e21bd2de8ded96a4a7a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/fortress/citadel/watch.png"
-dest_files=["res://.godot/imported/watch.png-1043482adc369cc1744d0e3fac971c15.ctex"]
+source_file="res://assets/art/fortress/march/traps/crater.png"
+dest_files=["res://.godot/imported/crater.png-e9edcf743a272e21bd2de8ded96a4a7a.ctex"]
 
 [params]
 
