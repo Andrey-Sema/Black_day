@@ -103,7 +103,11 @@ static func _check(
 		"legacy":
 			limit = Vector2i(0, economy.gold_limit)
 		"income":
-			limit = Vector2i(0, economy.income + economy.market_income)
+			var rent := economy.tenement_daily * economy.max_tenements
+			limit = Vector2i(0, economy.income + economy.market_income + rent)
+		"rent":
+			var most := CampaignBattle.MAX_RENT_KILLS * economy.tenement_kill_gold
+			limit = Vector2i(0, most * economy.max_tenements)
 		"assault":
 			limit = Vector2i(0, _best(economy, progress, economy.assault_reward))
 		"raid":

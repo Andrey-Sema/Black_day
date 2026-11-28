@@ -4,6 +4,8 @@ extends RefCounted
 enum Rating { NORMAL, GOOD, EXCELLENT }
 
 const RANSOM_LIMIT: int = 12
+## Kills that pay rent in one battle at most (keeps the ledger check bounded).
+const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
 ## Waves of a story mission recorded before replays stored their own count.
 const STORY_WAVES: int = 2
@@ -244,6 +246,9 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	var reward := state.earn("raid" if raid else "assault", amount)
+	var rent_gold := rent(state, world.supplies.kills)
+	if rent_gold > 0:
+		reward += state.earn("rent", rent_gold)
 	state.last_rating = grade
 	state.check_integrity()
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
@@ -253,6 +258,12 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.supplies.warehouse_lost:
 		state.summary += " · warehouse lost"
 	return true
+
+
+## Gold the tenements pay for [param kills] enemies slain in one battle.
+static func rent(state: CampaignState, kills: int) -> int:
+	var houses := state.building_count("tenement")
+	return mini(kills, MAX_RENT_KILLS) * state.economy.tenement_kill_gold * houses
 
 
 ## How well a won battle went: no squad wiped out, at most light_loss_squads, or more.

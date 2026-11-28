@@ -221,8 +221,12 @@
       "warehouse": 185,
       "guild": 260,
       "infirmary": 180,
-      "barracks": 255
+      "barracks": 255,
+      "tenement": 250
     },
+    "max_tenements": 2,
+    "tenement_kill_gold": 2,
+    "tenement_daily": 60,
     "repair_amount": 170,
     "repair_cost": 36,
     "upgrade_cost": 110,

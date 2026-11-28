@@ -29,7 +29,11 @@ const START_ARMY: Array[StringName] = [
 	&"standard"
 ]
 ## Buildings in display order. Their prices are economy.building_cost.
-const BUILDINGS: Array[String] = ["market", "smithy", "warehouse", "guild", "infirmary", "barracks"]
+const BUILDINGS: Array[String] = [
+	"market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
+]
+## Buildings the keep can hold several of (stored as a count, not as true).
+const COUNTED: Array[String] = ["barracks", "tenement"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -153,7 +157,12 @@ func building_count(kind: String) -> int:
 
 ## Most of [param kind] the keep can hold.
 func building_limit(kind: String) -> int:
-	return economy.max_barracks if kind == "barracks" else 1
+	match kind:
+		"barracks":
+			return economy.max_barracks
+		"tenement":
+			return economy.max_tenements
+	return 1
 
 
 func can_build(kind: String) -> bool:
@@ -266,7 +275,7 @@ func build(db: GameDB, kind: String) -> String:
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	pay("build", cost)
-	buildings[kind] = building_count(kind) + 1 if kind == "barracks" else true
+	buildings[kind] = building_count(kind) + 1 if kind in COUNTED else true
 	if kind == "warehouse":
 		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
 	return ""
@@ -323,6 +332,7 @@ func advance() -> bool:
 	hires_today = PackedStringArray()
 	recover_day()
 	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
+	income += economy.tenement_daily * building_count("tenement")
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)

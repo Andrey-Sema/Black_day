@@ -201,9 +201,9 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 		if not key is String or str(key) not in CampaignState.BUILDINGS:
 			return false
 		var value: Variant = raw[key]
-		if str(key) == "barracks" and (value is int or value is float):
+		if str(key) in CampaignState.COUNTED and (value is int or value is float):
 			var count := DataConvert.to_int(value)
-			if count < 1 or count > state.building_limit("barracks"):
+			if count < 1 or count > state.building_limit(str(key)):
 				return false
 			read[key] = count
 		elif DataConvert.to_bool(value):

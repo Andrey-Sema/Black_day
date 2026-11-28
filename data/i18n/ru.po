@@ -3008,3 +3008,9 @@ msgstr "Образец"
 
 msgid "Sappers collapsed the enemy mine"
 msgstr "Сапёры обрушили подкоп врага"
+
+msgid "Tenement"
+msgstr "Доходный дом"
+
+msgid "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two."
+msgstr "Доходный дом: +2 золота за каждого убитого врага и +60 золота каждое утро. Не больше двух."
