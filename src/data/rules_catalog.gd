@@ -231,12 +231,12 @@ class Economy:
 	var guild_mana_daily: int
 	var ransom_per_prisoner: int
 	var building_cost: Dictionary[String, int] = {}
-	## Fortification work between battles.
+	## Fortification work between battles. Towers and traps have their own price ("cost" in
+	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
 	var repair_amount: int
 	var repair_cost: int
-	var tower_cost: int
-	var trap_cost: int
 	var upgrade_cost: int
+	var range_upgrade_cost: int
 	## Supplies spent during a battle.
 	var powder_per_shot: int
 	var powder_per_cannon: int

@@ -1931,8 +1931,8 @@ msgstr "Построить выбранную башню на выбранном
 msgid "Upgrade the section's tower: more damage."
 msgstr "Улучшить башню участка: больше урона."
 
-msgid "Upgrade the section's tower: reach and some damage."
-msgstr "Улучшить башню участка: дальность и немного урона."
+msgid "Upgrade the section's tower: reach and damage, cheaper than power."
+msgstr "Улучшить башню участка: дальность и урон, дешевле силы."
 
 msgid "Place the chosen trap in front of the chosen section."
 msgstr "Поставить выбранную ловушку перед выбранным участком."
@@ -2036,8 +2036,8 @@ msgstr "Навесные выстрелы задевают всех вокруг
 msgid "Pours burning tar that slows and burns attackers below."
 msgstr "Льёт горящую смолу: замедляет и жжёт врагов внизу."
 
-msgid "Watchtower: spots and marks enemy engines from far away."
-msgstr "Дозорная башня: издалека замечает и помечает машины врага."
+msgid "Watchtower: towers nearby hit harder and reach further; marks enemy engines."
+msgstr "Дозорная башня: башни рядом бьют сильнее и дальше; помечает машины врага."
 
 msgid "Magic bolts at attackers in reach."
 msgstr "Магические снаряды по врагам в зоне досягаемости."
@@ -2048,11 +2048,11 @@ msgstr "Ледяные снаряды замедляют поражённых в
 msgid "Fire shots that set the impact area ablaze."
 msgstr "Огненные снаряды поджигают место попадания."
 
-msgid "Heals your wounded soldiers nearby."
-msgstr "Лечит ваших раненых бойцов рядом."
+msgid "Heals every wounded soldier nearby; the healed return to the fight."
+msgstr "Лечит всех раненых бойцов рядом; вылеченные возвращаются в бой."
 
-msgid "Slowly repairs damaged wall sections nearby."
-msgstr "Понемногу чинит повреждённые участки стены рядом."
+msgid "Repairs wall sections and towers nearby and collapses enemy mines."
+msgstr "Чинит участки стены и башни рядом и обрушивает подкопы врага."
 
 msgid "Stakes: wound and slow attackers; double damage to cavalry."
 msgstr "Колья: ранят и замедляют врагов; конница получает двойной урон."
@@ -2063,8 +2063,8 @@ msgstr "Чеснок: ранит и замедляет пеших врагов."
 msgid "Tar pit: slows attackers; light it to burn them."
 msgstr "Смоляная яма: замедляет врагов; подожгите, чтобы сжечь их."
 
-msgid "Mine: one big blast when the enemy steps on it. Uses gunpowder."
-msgstr "Мина: один мощный взрыв под ногами врага. Тратит порох."
+msgid "Mine: one big blast when a crowd steps on it. Uses gunpowder."
+msgstr "Мина: один мощный взрыв, когда на неё зайдёт толпа. Тратит порох."
 
 msgid "Moat: slows attackers and engines. Freezes over in winter."
 msgstr "Ров: замедляет врагов и машины. Зимой замерзает."
@@ -2999,3 +2999,6 @@ msgstr "Починить стены, вернуть башни и ловушки
 
 msgid "Critical hits: ours %d · theirs %d"
 msgstr "Криты: наши %d · их %d"
+
+msgid "Sappers collapsed the enemy mine"
+msgstr "Сапёры обрушили подкоп врага"

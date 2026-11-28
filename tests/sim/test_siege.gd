@@ -285,13 +285,34 @@ func test_mine_is_one_use_and_moat_slows() -> void:
 	var moat := _siege.traps[other.index]
 	var raiders := _spawn(&"swordsman", mine.position, 1)
 	var riders := _spawn(&"scout_rider", moat.position, 1)
+	var health := _health(raiders)
 	_world.step()
 	assert_true(mine.spent)
-	assert_true(raiders.members[0].hp < raiders.def.max_hp)
+	assert_true(_health(raiders) < health)
 	assert_near(riders.members[0].slow_factor, moat.profile.speed)
-	var hp := raiders.members[0].hp
+	health = _health(raiders)
 	_run(25)
-	assert_eq(raiders.members[0].hp, hp, "mine cannot fire twice")
+	assert_eq(_health(raiders), health, "mine cannot fire twice")
+
+
+## A mine waits for mine_crowd attackers: one blast on a lone scout wasted it (0.14.0).
+func test_mine_waits_for_a_crowd() -> void:
+	_spawn(&"militia", Vector2(450, 250))
+	_apply(ACTION.BUILD_TRAP, 1, [], &"mine")
+	var mine := _siege.traps[1]
+	var scout := _spawn(&"scout_rider", mine.position, 1)
+	for unit: SimUnit in scout.members.slice(1):
+		unit.pos = Vector2(2800, 600)  # one rider steps on the mine, the rest stay far away
+	_run(5)
+	assert_false(mine.spent, "a lone rider does not set it off")
+	assert_true(_siege.catalog.number("mine_crowd") > 1)
+
+
+func _health(squad: SimSquad) -> int:
+	var total := 0
+	for unit in squad.members:
+		total += unit.hp if unit.is_alive() else 0
+	return total
 
 
 func test_fire_spreads_through_wood_and_detonates_powder() -> void:
