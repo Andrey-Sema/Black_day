@@ -43,6 +43,7 @@ var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
 var _air := Node2D.new()
+var _tower_weapons: Node2D
 var _atmosphere := BattleAtmosphere.new()
 
 
@@ -70,6 +71,11 @@ func _ready() -> void:
 	_air.z_index = 1
 	_air.draw.connect(_paint_flyers)
 	add_child(_air)
+	_tower_weapons = Node2D.new()
+	_tower_weapons.z_as_relative = false
+	_tower_weapons.z_index = -1  # above the cached tower hulls, below troops and weather
+	_tower_weapons.draw.connect(_paint_tower_weapons)
+	add_child(_tower_weapons)
 	add_child(_atmosphere)
 	add_child(_music)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
@@ -182,6 +188,9 @@ func update(
 		subtitle = ""
 	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
 	_air.queue_redraw()
+	_tower_weapons.visible = world.siege != null
+	if _tower_weapons.visible:
+		_tower_weapons.queue_redraw()
 	queue_redraw()
 
 
@@ -317,6 +326,22 @@ func _paint_flyers() -> void:
 				squad.facing.x,
 				time,
 				unit.id
+			)
+
+
+func _paint_tower_weapons() -> void:
+	if _world == null or _world.siege == null:
+		return
+	var siege := _world.siege
+	var light := BattleLight.at(_world.front)
+	var area := _shown.grow(175.0)
+	var sites := siege.towers.keys()
+	sites.sort()
+	for site: int in sites:
+		var foot := MarchFortress.site_at(siege.fortress, site)
+		if area.has_point(foot):
+			TowerArt.paint_weapon(
+				_tower_weapons, foot, siege.towers[site], siege, _world.tick + _alpha, light
 			)
 
 

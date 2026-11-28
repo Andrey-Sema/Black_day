@@ -21,7 +21,7 @@ const LENGTH: Dictionary[StringName, float] = {
 	&"shell": 10.0,
 	&"stone": 15.0,
 	&"boulder": 21.0,
-	&"ballista_bolt": 26.0,
+	&"ballista_bolt": 34.0,
 	&"tar_pot": 12.0,
 }
 ## The look of each siege profile's shot (towers and enemy engines by profile id).
@@ -87,15 +87,18 @@ static func sprite(look: StringName) -> Texture2D:
 	return _sprites.get(look)
 
 
-## Draws [param look] with its nose at [param head], flying along [param direction].
-static func draw(canvas: Node2D, look: StringName, head: Vector2, direction: Vector2) -> void:
+## Draws [param look] along [param direction]. A stone is centred on [param head].
+static func draw(
+	canvas: Node2D, look: StringName, head: Vector2, direction: Vector2, tint := Color.WHITE
+) -> void:
 	var along := direction.normalized() if direction.length_squared() > 0.0001 else Vector2.RIGHT
 	var length: float = LENGTH.get(look, 12.0)
 	var texture := sprite(look)
 	if texture != null:
 		var size := texture.get_size() * (length / texture.get_width())
-		canvas.draw_set_transform(head - along * length * 0.5, along.angle())
-		canvas.draw_texture_rect(texture, Rect2(-size * 0.5, size), false)
+		var anchor := Vector2(0.5 if look == &"stone" else 1.0, 0.5)
+		canvas.draw_set_transform(head, along.angle())
+		canvas.draw_texture_rect(texture, Rect2(-size * anchor, size), false, tint)
 		canvas.draw_set_transform(Vector2.ZERO)
 		return
 	if look in GLOW:
