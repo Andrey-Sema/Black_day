@@ -54,10 +54,13 @@ func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> 
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
 	if rebuild or not _layout.is_equal_approx(layout):
-		_dressing.set_layout(siege.fortress, terrain)
+		var valley_yards := _dressing.set_layout(siege.fortress, terrain)
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
-	_surface.set_shader_parameter("battle_seconds", time / SimWorld.TICK_RATE)
+		_surface.set_shader_parameter("valley_yards", valley_yards)
+	var seconds := time / SimWorld.TICK_RATE
+	_surface.set_shader_parameter("battle_seconds", seconds)
+	_dressing.animate(seconds)
 	var cover := camera.grow(32.0)
 	if not _area.is_equal_approx(cover):
 		_area = cover

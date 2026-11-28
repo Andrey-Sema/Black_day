@@ -303,6 +303,9 @@
 | `assets/art/units/painted/refugees.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/fallen_wall.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/farmstead.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/terrain/landscape/mill_tower.png` | оригинальная иллюстрация ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/terrain/landscape/mill_sails.png` | оригинальный рисунок лопастей ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/terrain/landscape/cider_barn.png` | оригинальная иллюстрация ImageGen для долины Stonewatch, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/terrain/landscape/furrows.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/hedgerow.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/limestone.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
