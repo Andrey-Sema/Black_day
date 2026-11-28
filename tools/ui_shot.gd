@@ -7,6 +7,7 @@ extends SceneTree
 var _out := "/tmp/ui"
 var _tab := &"army"
 var _class := &"infantry"
+var _guide := ""  ## --guide=troops|rules opens the field guide on that tab
 var _frames := 0
 var _hud: CanvasLayer  ## a BattleHud, loaded once the autoloads exist
 
@@ -20,6 +21,8 @@ func _setup() -> void:
 			locale = arg.trim_prefix("--locale=")
 		elif arg.begins_with("--tab="):
 			_tab = StringName(arg.trim_prefix("--tab="))
+		elif arg.begins_with("--guide="):
+			_guide = arg.trim_prefix("--guide=")
 		elif arg.begins_with("--class="):
 			_class = StringName(arg.trim_prefix("--class="))
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
@@ -41,8 +44,15 @@ func _setup() -> void:
 	siege.call("bind_scenario", world.siege)
 	siege.call("update_scenario", world, [] as Array[SimSquad], true)
 	_hud.call("update_tabs", true, true)
-	(_hud.get("bar") as Node).call("show_page", _tab)
+	(_hud.get("bar") as Node).call("show_page", _tab)  # before --guide renames the shot
 	campaign.call("show_class", _class)
+	if not _guide.is_empty():
+		var guide: Node = _hud.get("field_guide")
+		guide.call("bind", db)
+		guide.call("toggle")
+		guide.call("show_class", _class)
+		(guide.get("_tabs") as TabContainer).current_tab = 1 if _guide == "rules" else 0
+		_tab = StringName("guide_" + _guide)
 
 
 func _process(_delta: float) -> bool:

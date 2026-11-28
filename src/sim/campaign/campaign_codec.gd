@@ -32,6 +32,7 @@ static func encode(state: CampaignState) -> String:
 		"ledger": state.ledger.to_array(),
 		"trials": state.trials,
 		"keep": state.keep,
+		"boons": state.boons,
 		"hires_today": state.hires_today,
 		"hires_yesterday": state.hires_yesterday,
 		"verified": state.verified,
@@ -92,6 +93,7 @@ static func _checksum(data: Dictionary) -> String:
 static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
+	state.progress_rules = db.rules.progress
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
@@ -124,6 +126,10 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	if keep == null:
 		return null
 	state.keep = keep
+	var boons: Variant = StoryBoons.read(data.get("boons"))  # none in saves before 0.14.0
+	if boons == null:
+		return null
+	state.boons = boons
 	state.hires_today = _read_hires(data.get("hires_today"), db)
 	state.hires_yesterday = _read_hires(data.get("hires_yesterday"), db)
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
@@ -195,9 +201,9 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 		if not key is String or str(key) not in CampaignState.BUILDINGS:
 			return false
 		var value: Variant = raw[key]
-		if str(key) == "barracks" and (value is int or value is float):
+		if str(key) in CampaignState.COUNTED and (value is int or value is float):
 			var count := DataConvert.to_int(value)
-			if count < 1 or count > state.building_limit("barracks"):
+			if count < 1 or count > state.building_limit(str(key)):
 				return false
 			read[key] = count
 		elif DataConvert.to_bool(value):
@@ -319,6 +325,7 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 		return false
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
+	state.progress_rules = db.rules.progress
 	state.buildings["barracks"] = db.rules.economy.max_barracks
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)

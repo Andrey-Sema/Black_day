@@ -10,7 +10,11 @@ const ORDERS: Dictionary[StringName, String] = {
 	&"formation_wedge": "Wedge: a cavalry charge formation that drives into enemy lines.",
 	&"formation_square": "Square: a block that faces every side.",
 	&"formation_tight": "Tight ranks: soldiers close up to the usual spacing.",
-	&"formation_loose": "Loose ranks: soldiers spread out, so a blast or volley catches fewer.",
+	&"formation_loose":
+	(
+		"Loose ranks: soldiers spread out. Arrows and bullets wound a sixth less and a blast"
+		+ " catches fewer, but resolve is lower."
+	),
 	&"formation_turtle": "Turtle: shields up; about half the missile damage, a third slower.",
 	&"stance_aggressive": "Aggressive: chase and attack any enemy in sight.",
 	&"stance_defensive": "Defensive: fight enemies that come close, then hold position.",
@@ -33,7 +37,8 @@ const SIEGE: Dictionary[int, String] = {
 	SiegeCommand.Action.REPAIR: "Selected sappers repair the chosen wall section.",
 	SiegeCommand.Action.BUILD_TOWER: "Build the chosen tower on the chosen wall section.",
 	SiegeCommand.Action.UPGRADE_POWER: "Upgrade the section's tower: more damage.",
-	SiegeCommand.Action.UPGRADE_RANGE: "Upgrade the section's tower: reach and some damage.",
+	SiegeCommand.Action.UPGRADE_RANGE:
+	"Upgrade the section's tower: reach and damage, cheaper than power.",
 	SiegeCommand.Action.BUILD_TRAP: "Place the chosen trap in front of the chosen section.",
 	SiegeCommand.Action.IGNITE_TRAP: "Selected squad sets the tar in front of the section on fire.",
 	SiegeCommand.Action.ATTACK_ENGINE: "Selected squads attack the chosen enemy engine.",
@@ -50,18 +55,20 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"ball": "Cannon: bouncing cannonballs. Uses gunpowder in the campaign.",
 	&"splash": "Lobs shots that hit everyone around the impact.",
 	&"tar": "Pours burning tar that slows and burns attackers below.",
-	&"watch": "Watchtower: spots and marks enemy engines from far away.",
+	&"watch": "Watchtower: towers nearby hit harder and reach further; marks enemy engines.",
 	&"magic": "Magic bolts at attackers in reach.",
 	&"frost": "Frost shots that slow the attackers they hit.",
 	&"fire": "Fire shots that set the impact area ablaze.",
-	&"heal": "Heals your wounded soldiers nearby.",
-	&"repair": "Slowly repairs damaged wall sections nearby.",
+	&"heal": "Heals every wounded soldier nearby; the healed return to the fight.",
+	&"skewer": "Ballista: a heavy bolt that runs through the whole line behind its target.",
+	&"catapult": "Catapult: hurls a great stone into the crowd; smashes siege engines.",
+	&"repair": "Repairs wall sections and towers nearby and collapses enemy mines.",
 }
 const TRAPS: Dictionary[StringName, String] = {
 	&"stakes": "Stakes: wound and slow attackers; double damage to cavalry.",
 	&"caltrops": "Caltrops: wound and slow attackers on foot.",
 	&"tar": "Tar pit: slows attackers; light it to burn them.",
-	&"mine": "Mine: one big blast when the enemy steps on it. Uses gunpowder.",
+	&"mine": "Mine: one big blast when a crowd steps on it. Uses gunpowder.",
 	&"moat": "Moat: slows attackers and engines. Freezes over in winter.",
 	&"ward": "Ward: shields your soldiers nearby from enemy magic.",
 }
@@ -72,6 +79,7 @@ const BUILDINGS: Dictionary[String, String] = {
 	"guild": "Mages' guild: more mana, mana every day, and mages hire without the fee.",
 	"infirmary": "Infirmary: the wounded return a day sooner.",
 	"barracks": "Barracks: room for more squads. Can be built several times, each one dearer.",
+	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",
 }
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",

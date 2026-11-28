@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Black Day"
-config/version="0.13.0"
+config/version="0.14.1"
 config/description="2D siege strategy: hold the fortress, day after day."
 run/main_scene="res://scenes/sandbox/battle_sandbox.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -264,6 +264,11 @@ set_rally_point={
 open_bindings={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194339)
+]
+}
+open_guide={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194332)
 ]
 }
 

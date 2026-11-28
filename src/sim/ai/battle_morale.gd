@@ -13,9 +13,11 @@ var escaped: Dictionary[int, int] = {}
 func update(world: SimWorld) -> void:
 	var period := world.db.rules.morale.check_ticks
 	for squad in world.squads:
-		if squad.routed or squad.def.has_tag(&"undead"):
+		if squad.def.has_tag(&"undead") or (world.tick + squad.id) % period != 0:
 			continue
-		if (world.tick + squad.id) % period == 0:
+		if squad.routed:
+			recover(world, squad, period)
+		else:
 			assess(world, squad)
 
 
@@ -45,6 +47,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
+	if squad.formation == FormationDef.Kind.LOOSE:
+		bonus -= world.db.rules.troops.loose_resolve_penalty
 	squad.resolve = (
 		rules.base
 		+ squad.def.morale
@@ -58,8 +62,6 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	if squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
-	elif squad.def.has_tag(&"healer"):
-		_heal(world, squad)
 
 
 static func _support(rules: RulesCatalog.Morale, def: UnitDef) -> int:
@@ -80,23 +82,11 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 	return (rules.flank_pressure if flank else 0) + fear
 
 
-static func _heal(world: SimWorld, healer: SimSquad) -> void:
-	var rules := world.db.rules.morale
-	for squad in world.squads:
-		if squad.team != healer.team or squad.routed or squad.wall_section != healer.wall_section:
-			continue
-		if squad.anchor.distance_squared_to(healer.anchor) > rules.medic_range * rules.medic_range:
-			continue
-		for unit in squad.members:
-			if unit.is_alive() and unit.hp < unit.def.max_hp:
-				unit.hp = mini(unit.def.max_hp, unit.hp + rules.medic_heal)
-				if unit.hp * 2 >= unit.def.max_hp:
-					unit.withdrawing = false
-				return
-
-
 static func _route(world: SimWorld, squad: SimSquad) -> void:
 	squad.routed = true
+	squad.rally_calm = 0
+	squad.post_section = squad.wall_section
+	squad.post_point = squad.anchor
 	squad.finish_order()
 	squad.order_queue.clear()
 	if world.siege != null:
@@ -106,6 +96,104 @@ static func _route(world: SimWorld, squad: SimSquad) -> void:
 	world.report(
 		"Morale: team %d %s breaks (resolve %d)" % [squad.team, squad.def.id, squad.resolve]
 	)
+
+
+## A routed squad out of danger gathers calm; with enough of it the squad rallies
+## (the "troops" section of rules.json). [param elapsed] ticks passed since the last call.
+static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
+	var troops := world.db.rules.troops
+	if not may_rally(world, squad):
+		return
+	var centre := gathering_point(squad)
+	if _danger_near(world, squad, centre, troops.rally_distance):
+		squad.rally_calm = 0
+		return
+	var supported := _rally_support_near(world, squad, centre)
+	squad.rally_calm += elapsed * (troops.rally_support_pace if supported else 1)
+	if squad.rally_calm >= troops.rally_ticks:
+		rally(world, squad)
+
+
+## Whether [param squad] is routed and may still rally (its side rallies, rallies left).
+static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
+	var troops := world.db.rules.troops
+	var side_rallies := squad.team == 0 or world.siege == null or troops.rally_attackers != 0
+	return (
+		squad.routed
+		and squad.is_alive()
+		and side_rallies
+		and squad.rallies < troops.rally_limit
+		and not squad.def.has_tag(&"undead")
+	)
+
+
+## Where the soldiers of a squad are (their average position): a routed squad's anchor stays
+## where it broke while the men run.
+static func gathering_point(squad: SimSquad) -> Vector2:
+	if squad.members.is_empty():
+		return squad.anchor
+	var total := Vector2.ZERO
+	for unit in squad.members:
+		total += unit.pos
+	return total / float(squad.members.size())
+
+
+## The routed [param squad] forms up where its soldiers are, steadied for a while, and heads
+## back: up to the wall section it held, or to the spot where it broke.
+static func rally(world: SimWorld, squad: SimSquad) -> void:
+	var troops := world.db.rules.troops
+	squad.routed = false
+	squad.rallies += 1
+	squad.rally_calm = 0
+	squad.shock = 0
+	squad.rally_until = maxi(squad.rally_until, world.tick + troops.rally_grace_ticks)
+	squad.anchor = world.clamp_to_field(gathering_point(squad))
+	squad.prev_anchor = squad.anchor
+	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
+	squad.turn_to = Vector2.ZERO
+	squad.mode = SimSquad.Mode.HOLD
+	squad.refresh_formation()
+	for unit in squad.members:
+		if unit.state == SimUnit.State.ROUTING:
+			unit.state = SimUnit.State.IDLE
+	if world.siege != null and squad.team == 0:
+		_return_to_post(world, squad)
+		world.siege.message("A routed squad rallies")
+	world.report("Morale: team %d %s rallies" % [squad.team, squad.def.id])
+
+
+static func _return_to_post(world: SimWorld, squad: SimSquad) -> void:
+	var wall := world.siege.fortress
+	var section := squad.post_section
+	if section >= 0 and section < wall.segments.size() and wall.segments[section].hp > 0:
+		if not squad.def.has_tag(&"cavalry"):
+			world.siege.tasks[squad.id] = SiegeTask.new(SiegeCommand.Action.MOUNT, section)
+			return
+	if squad.post_point.distance_to(squad.anchor) > squad.def.radius:
+		squad.issue(SquadOrder.new(SimSquad.Order.MOVE, squad.post_point, squad.facing), false)
+
+
+## An unbroken enemy squad within [param reach] of [param point].
+static func _danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> bool:
+	for other in world.squads:
+		if other.team == squad.team or other.routed or not other.is_alive():
+			continue
+		if other.anchor.distance_squared_to(point) <= reach * reach:
+			return true
+	return false
+
+
+## A friendly hero, banner or drum within morale support range of [param point].
+static func _rally_support_near(world: SimWorld, squad: SimSquad, point: Vector2) -> bool:
+	var reach := world.db.rules.morale.support_range
+	for other in world.squads:
+		if other.team != squad.team or other.routed or other == squad:
+			continue
+		if _support(world.db.rules.morale, other.def) <= 0:
+			continue
+		if other.anchor.distance_squared_to(point) <= reach * reach:
+			return true
+	return false
 
 
 func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:

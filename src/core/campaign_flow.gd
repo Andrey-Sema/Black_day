@@ -43,9 +43,8 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _restore(action)
 		"hire", "post", "repeat_hires":
 			return _deploy(action, argument)
-		"repair_all", "fortify":
-			var all := action == "repair_all"
-			notice = CampaignFort.repair_all(state, db) if all else CampaignFort.rebuild(state, db)
+		"repair_all", "fortify", "prepare":
+			notice = _work(action)
 			return state.can_manage()
 		"dismiss":
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
@@ -74,6 +73,16 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 		_:
 			return false
 	return state.can_manage() and notice.is_empty()
+
+
+## Keep work between battles: repair everything, fortify as before, or both and rehire.
+func _work(action: String) -> String:
+	match action:
+		"repair_all":
+			return CampaignFort.repair_all(state, db)
+		"fortify":
+			return CampaignFort.rebuild(state, db)
+	return "\n".join(CampaignPrep.morning(state, db))
 
 
 ## Hires squads (a single hire is then selected for placement) or posts squads

@@ -29,6 +29,8 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if profile.mode == &"mine" and world.supplies != null:
 		if world.supplies.powder < world.supplies.costs.powder_per_mine:
 			return
+	if profile.mode == &"mine" and _crowd(world, trap) < siege.catalog.number("mine_crowd"):
+		return  # waits for a crowd: one blast on a lone scout wasted the mine
 	var triggered := false
 	for unit in world.units:
 		if unit.team == 0 or unit.z > 0.0 or not unit.is_alive():
@@ -63,6 +65,17 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 		for engine in siege.machines:
 			if engine.active() and engine.pos.distance_to(trap.position) <= profile.reach:
 				engine.slow_until = world.tick + 2
+
+
+## Attackers on the ground within reach of [param trap].
+static func _crowd(world: SimWorld, trap: SiegeTrap) -> int:
+	var count := 0
+	var reach_sq := trap.profile.reach * trap.profile.reach
+	for unit in world.units:
+		if unit.team != 0 and unit.z <= 0.0 and unit.is_alive():
+			if unit.pos.distance_squared_to(trap.position) <= reach_sq:
+				count += 1
+	return count
 
 
 static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, radius: float) -> void:

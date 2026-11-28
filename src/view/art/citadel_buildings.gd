@@ -11,6 +11,9 @@ const ROOT := "res://assets/art/fortress/citadel/"
 const KEEP := StonewatchStructures.KEEP
 const CAMP := preload(ROOT + "camp.png")
 const STORE := preload(ROOT + "warehouse.png")
+## Painted by the art pipeline (docs/art/TOWERS_AND_PROJECTILES.md); until the file exists the
+## tenement borrows the market's picture.
+const TENEMENT_PATH := ROOT + "tenement.png"
 const BUILDINGS: Dictionary[String, Texture2D] = {
 	"market": preload(ROOT + "market.png"),
 	"smithy": preload(ROOT + "smithy.png"),
@@ -27,14 +30,23 @@ const PLOTS: Dictionary[String, Vector2] = {
 	"market": Vector2(90.0, BACK_ROW),
 	"infirmary": Vector2(-120.0, FRONT_ROW),
 	"smithy": Vector2(45.0, FRONT_ROW),
+	"tenement": Vector2(210.0, FRONT_ROW),
 }
+## The second tenement stands beside the first.
+const TENEMENT_STEP := Vector2(122.0, 0.0)
 const KEEP_FOOT := Vector2(-30.0, 26.0)
+
+static var _tenement: Texture2D
+## How many tenements the courtyard being drawn has (set by courtyard()).
+static var _count: int = 1
 
 
 static func courtyard(
 	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
 ) -> void:
 	var court := court_point(siege)
+	var houses: Variant = buildings.get("tenement", 1)
+	_count = DataConvert.to_int(houses) if houses is int or houses is float else 1
 	for key: String in PLOTS:
 		if buildings.has(key) and PLOTS[key].y < 0.0:
 			_building(canvas, key, court, tick, light)
@@ -60,13 +72,27 @@ static func plot_width(key: String) -> float:
 static func footprint(key: String, foot: Vector2) -> Rect2:
 	if key == "keep":
 		return StonewatchStructures.keep_footprint(foot)
-	var texture := BUILDINGS[key]
+	var texture := picture(key)
 	var size := texture.get_size() * (plot_width(key) / texture.get_width())
 	return Rect2(foot - size * Vector2(0.5, 0.96), size)
 
 
+## The picture of building [param key] (the tenement's own once painted).
+static func picture(key: String) -> Texture2D:
+	if key == "tenement":
+		if _tenement == null:
+			var own := ResourceLoader.exists(TENEMENT_PATH)
+			_tenement = load(TENEMENT_PATH) if own else BUILDINGS["market"]
+		return _tenement
+	return BUILDINGS[key]
+
+
 static func _building(canvas: Node2D, key: String, court: Vector2, tick: int, light: Color) -> void:
 	var foot := court + PLOTS[key]
+	if key == "tenement":
+		for house in _count:
+			paint(canvas, picture(key), foot + TENEMENT_STEP * house, 108.0, Color(light, 1.0))
+		return
 	paint(canvas, BUILDINGS[key], foot, plot_width(key), Color(light, 1.0))
 	if key == "smithy":
 		_forge(canvas, foot, tick)

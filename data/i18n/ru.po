@@ -1874,8 +1874,8 @@ msgstr "Каре: строй, обращённый во все стороны."
 msgid "Tight ranks: soldiers close up to the usual spacing."
 msgstr "Сомкнутый строй: обычные интервалы между бойцами."
 
-msgid "Loose ranks: soldiers spread out, so a blast or volley catches fewer."
-msgstr "Рассыпной строй: бойцы расходятся, взрыв или залп задевает меньше людей."
+msgid "Loose ranks: soldiers spread out. Arrows and bullets wound a sixth less and a blast catches fewer, but resolve is lower."
+msgstr "Рассыпной строй: бойцы расходятся. Стрелы и пули ранят на шестую часть слабее, взрыв задевает меньше людей, но стойкость ниже."
 
 msgid "Turtle: shields up; about half the missile damage, a third slower."
 msgstr "Черепаха: щиты подняты; примерно вдвое меньше урона от стрел и пуль, на треть медленнее."
@@ -1931,8 +1931,8 @@ msgstr "Построить выбранную башню на выбранном
 msgid "Upgrade the section's tower: more damage."
 msgstr "Улучшить башню участка: больше урона."
 
-msgid "Upgrade the section's tower: reach and some damage."
-msgstr "Улучшить башню участка: дальность и немного урона."
+msgid "Upgrade the section's tower: reach and damage, cheaper than power."
+msgstr "Улучшить башню участка: дальность и урон, дешевле силы."
 
 msgid "Place the chosen trap in front of the chosen section."
 msgstr "Поставить выбранную ловушку перед выбранным участком."
@@ -2036,8 +2036,8 @@ msgstr "Навесные выстрелы задевают всех вокруг
 msgid "Pours burning tar that slows and burns attackers below."
 msgstr "Льёт горящую смолу: замедляет и жжёт врагов внизу."
 
-msgid "Watchtower: spots and marks enemy engines from far away."
-msgstr "Дозорная башня: издалека замечает и помечает машины врага."
+msgid "Watchtower: towers nearby hit harder and reach further; marks enemy engines."
+msgstr "Дозорная башня: башни рядом бьют сильнее и дальше; помечает машины врага."
 
 msgid "Magic bolts at attackers in reach."
 msgstr "Магические снаряды по врагам в зоне досягаемости."
@@ -2048,11 +2048,11 @@ msgstr "Ледяные снаряды замедляют поражённых в
 msgid "Fire shots that set the impact area ablaze."
 msgstr "Огненные снаряды поджигают место попадания."
 
-msgid "Heals your wounded soldiers nearby."
-msgstr "Лечит ваших раненых бойцов рядом."
+msgid "Heals every wounded soldier nearby; the healed return to the fight."
+msgstr "Лечит всех раненых бойцов рядом; вылеченные возвращаются в бой."
 
-msgid "Slowly repairs damaged wall sections nearby."
-msgstr "Понемногу чинит повреждённые участки стены рядом."
+msgid "Repairs wall sections and towers nearby and collapses enemy mines."
+msgstr "Чинит участки стены и башни рядом и обрушивает подкопы врага."
 
 msgid "Stakes: wound and slow attackers; double damage to cavalry."
 msgstr "Колья: ранят и замедляют врагов; конница получает двойной урон."
@@ -2063,8 +2063,8 @@ msgstr "Чеснок: ранит и замедляет пеших врагов."
 msgid "Tar pit: slows attackers; light it to burn them."
 msgstr "Смоляная яма: замедляет врагов; подожгите, чтобы сжечь их."
 
-msgid "Mine: one big blast when the enemy steps on it. Uses gunpowder."
-msgstr "Мина: один мощный взрыв под ногами врага. Тратит порох."
+msgid "Mine: one big blast when a crowd steps on it. Uses gunpowder."
+msgstr "Мина: один мощный взрыв, когда на неё зайдёт толпа. Тратит порох."
 
 msgid "Moat: slows attackers and engines. Freezes over in winter."
 msgstr "Ров: замедляет врагов и машины. Зимой замерзает."
@@ -2903,3 +2903,123 @@ msgstr "Не хватает золота."
 
 msgid "Fortified as before for %d gold."
 msgstr "Укреплено как прежде за %d золота."
+
+msgid "Winning a day"
+msgstr "Как выиграть день"
+
+msgid "Hold the keep until the assault timer runs out. The enemy wins by taking the keep or breaking enough of the wall to pour in. Every day you hire in the morning, fight the assault, then repair and buy at night. A clean defence pays more: no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
+msgstr "Удержите крепость, пока не истечёт время штурма. Враг побеждает, если возьмёт донжон или проломит стену настолько, что хлынет внутрь. Каждый день утром нанимайте войска, днём отбивайте штурм, ночью чините и закупайтесь. Чистая оборона платит больше: без потерянных отрядов — Excellent (награда ×1,8), до двух потерянных — Good (×1,4)."
+
+msgid "Counters"
+msgstr "Кто кого бьёт"
+
+msgid "Pikes and halberds set against charges and stop cavalry. Cavalry runs down shooters and light foot. Shooters behind the wall shred slow infantry and pikes. Swords and shields beat pikes up close. The unit card names what a squad is strong and weak against: hire the answer to the coming wave."
+msgstr "Пики и алебарды упираются против натиска и останавливают конницу. Конница топчет стрелков и лёгкую пехоту. Стрелки за стеной выкашивают медленную пехоту и пикинёров. Мечи и щиты бьют пики вблизи. Карточка отряда пишет, против кого он силён и кого боится: нанимайте ответ на идущую волну."
+
+msgid "Armour and piercing"
+msgstr "Броня и пробитие"
+
+msgid "Armour takes a fixed amount off every hit, so it shrugs off many weak blows (arrows, militia) and barely slows heavy ones. Piercing ignores a share of the armour: crossbows, guns and halberds are made for armoured targets."
+msgstr "Броня снимает с каждого удара одно и то же число, поэтому почти не замечает слабых ударов (стрелы, ополчение) и едва сдерживает тяжёлые. Пробитие игнорирует часть брони: арбалеты, ружья и алебарды созданы против латников."
+
+msgid "Critical hits"
+msgstr "Криты"
+
+msgid "Every weapon has a crit chance and multiplier (see the unit card). The chance grows when the blow comes from the flank (+6) or the rear (+14), when the victim fights someone else (+5) or runs or limps away (+12), and for a shooter who stood still before the shot (+4). Far shots halve it, every armour point takes 0.5 off, elites and heroes take 4 off. A crit slips past half the armour and shakes the squad. Shields stop crits from the front; charges, spells and grenades never crit."
+msgstr "У каждого оружия есть шанс и множитель крита (см. карточку отряда). Шанс растёт при ударе во фланг (+6) или в тыл (+14), когда цель дерётся с кем-то другим (+5), бежит или отходит раненой (+12), и у стрелка, простоявшего на месте перед выстрелом (+4). Дальний выстрел делит шанс пополам, каждое очко брони снимает 0,5, элита и герои — ещё 4. Крит проходит половину брони и пугает отряд. Щит спереди не пропускает крит; натиск, заклинания и гранаты не критуют."
+
+msgid "A squad's resolve drops with losses, wounds, enemies on its flank, fear and shock (a volley of two or more shooters shocks its target), and rises near heroes, banners and drums. At the bottom it breaks and runs. Wounded soldiers leave the line and return the next day. Keep squads together and protect their flanks."
+msgstr "Стойкость отряда падает от потерь, ран, врагов на фланге, страха и шока (залп двух и более стрелков пугает цель) и растёт рядом с героями, знамёнами и барабанами. На дне отряд ломается и бежит. Раненые выходят из строя и возвращаются на следующий день. Держите отряды вместе и прикрывайте фланги."
+
+msgid "Walls and gate"
+msgstr "Стены и ворота"
+
+msgid "Each wall section has its own health. A breached section lets the enemy through and its towers fall silent. Infantry can man the wall walk: right-click a section in the morning or use the walls page. Repair damaged sections with gold at night or with sappers during the fight."
+msgstr "У каждого участка стены своё здоровье. Через пролом проходит враг, а башни на участке замолкают. Пехота может стоять на боевом ходу: утром щёлкните ПКМ по участку или поднимите её со страницы стен. Повреждения чинят золотом в мирное время или сапёрами прямо в бою."
+
+msgid "Towers and traps"
+msgstr "Башни и ловушки"
+
+msgid "Click a spot on the wall to build a tower there (towers need 80 px between them). Each tower grows to level 3 along Power or Range. Traps go in front of a section: stakes and caltrops wound, tar slows and burns when lit, mines blow up once, wards blunt enemy magic. Fortify as before (keep page) buys back the last battle's towers, upgrades and traps in one click."
+msgstr "Щёлкните по месту на стене, чтобы поставить там башню (между башнями нужно 80 px). Каждая башня растёт до 3-го уровня по ветке «Сила» или «Дальность». Ловушки ставятся перед участком: колья и «чеснок» ранят, смола замедляет и горит, если поджечь, мина взрывается один раз, руны ослабляют вражескую магию. «Укрепить как раньше» (страница крепости) одним щелчком выкупает башни, улучшения и ловушки прошлого боя."
+
+msgid "Siege engines"
+msgstr "Осадные машины"
+
+msgid "Ladders and siege towers put attackers on the wall, rams batter the gate, miners dig under a section. Pick an engine on its page: attack it with squads, push ladders off, burn wooden engines, countermine with sappers. Towers fire at the most dangerous engine first."
+msgstr "Лестницы и осадные башни выводят врага на стену, тараны бьют ворота, минёры копают под участок. Выберите машину на её странице: атакуйте отрядами, сталкивайте лестницы, поджигайте деревянные машины, ведите контрмину сапёрами. Башни сначала бьют самую опасную машину."
+
+msgid "Gold and supplies"
+msgstr "Золото и припасы"
+
+msgid "Gold comes every morning, for every repelled assault and for kills (more with a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn gunpowder, mages spend one mana a spell: buy both in the keep. Buildings pay off over days: the market brings gold, barracks give squad slots."
+msgstr "Золото приходит каждое утро, за каждый отбитый штурм и за убитых (больше при хорошей оценке). Пленных выкупают на рассвете. Ружья и пушечные башни тратят порох, маги — по одной мане за заклинание: то и другое покупается в крепости. Постройки окупаются за несколько дней: рынок даёт золото, казармы — места для отрядов."
+
+msgid "Heroes lead: squads near them stand firmer. They gain levels from battles, wear gear bought on the army page and, as veterans, pick a path: Steady (their own squad never wavers) or Inspiring (nearby squads stand firmer)."
+msgstr "Герои ведут за собой: отряды рядом стоят крепче. Они растут в уровнях от боёв, носят снаряжение со страницы войска и, став ветеранами, выбирают путь: «Стойкость» (их отряд не дрогнет) или «Вдохновение» (соседние отряды стоят крепче)."
+
+msgid "Field guide"
+msgstr "Справочник"
+
+msgid "Guide"
+msgstr "Справочник"
+
+msgid "Troops, counters and how the game works (F1)."
+msgstr "Войска, кто кого бьёт и как устроена игра (F1)."
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Enemies"
+msgstr "Враги"
+
+msgid "How it works"
+msgstr "Как устроено"
+
+msgid "Troops"
+msgstr "Войска"
+
+msgid "Weak against: %s"
+msgstr "Боится: %s"
+
+msgid "Beats: %s"
+msgstr "Бьёт: %s"
+
+msgid "Fears: %s"
+msgstr "Боится: %s"
+
+msgid "no one in particular"
+msgstr "никого особо"
+
+msgid "Prepare as yesterday"
+msgstr "Подготовка как вчера"
+
+msgid "Repair the walls, rebuild the last battle's towers and traps, then hire yesterday's squads, as gold allows."
+msgstr "Починить стены, вернуть башни и ловушки прошлого боя, затем нанять вчерашние отряды — насколько хватит золота."
+
+msgid "Critical hits: ours %d · theirs %d"
+msgstr "Криты: наши %d · их %d"
+
+msgid "Tactician"
+msgstr "Тактик"
+
+msgid "Paragon"
+msgstr "Образец"
+
+msgid "Sappers collapsed the enemy mine"
+msgstr "Сапёры обрушили подкоп врага"
+
+msgid "Tenement"
+msgstr "Доходный дом"
+
+msgid "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two."
+msgstr "Доходный дом: +2 золота за каждого убитого врага и +60 золота каждое утро. Не больше двух."
+
+msgid "Catapult tower"
+msgstr "Катапульта"
+
+msgid "Ballista: a heavy bolt that runs through the whole line behind its target."
+msgstr "Баллиста: тяжёлый болт пробивает насквозь весь строй за целью."
+
+msgid "Catapult: hurls a great stone into the crowd; smashes siege engines."
+msgstr "Катапульта: бросает огромный камень в гущу врагов и крушит осадные машины."

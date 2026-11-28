@@ -8,6 +8,7 @@ extends SceneTree
 ## --keep=auto: the bot buys keep works with the renown a player has at each scene
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
 ## --trials=MASK: play with challenges on (CampaignState.Trial flags, e.g. 4 = bare walls).
+## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent.
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
@@ -15,6 +16,7 @@ const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
 var db: GameDB
 var keep_mode: String = ""
 var trials: int = 0
+var thrifty: bool = false
 
 
 func _initialize() -> void:
@@ -36,6 +38,8 @@ func _initialize() -> void:
 			keep_mode = arg.trim_prefix("--keep=")
 		elif arg.begins_with("--trials="):
 			trials = arg.trim_prefix("--trials=").to_int() & CampaignState.ALL_TRIALS
+		elif arg == "--bot=thrifty":
+			thrifty = true
 		elif arg.begins_with("--standalone="):
 			standalone = maxi(1, arg.trim_prefix("--standalone=").to_int())
 	if standalone > 0:
@@ -112,7 +116,7 @@ func _keep(id: String) -> Dictionary:
 
 func _play(state: CampaignState) -> bool:
 	while state.phase != CampaignState.Phase.VICTORY:
-		StoryBot.prepare(db, state)
+		StoryBot.prepare(db, state, thrifty)
 		if not CampaignBattle.begin(state, false) or not _battle(state):
 			return false
 		if CampaignBattle.raid_due(state):

@@ -4,6 +4,8 @@ extends RefCounted
 enum Rating { NORMAL, GOOD, EXCELLENT }
 
 const RANSOM_LIMIT: int = 12
+## Kills that pay rent in one battle at most (keeps the ledger check bounded).
+const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
 ## Waves of a story mission recorded before replays stored their own count.
 const STORY_WAVES: int = 2
@@ -40,11 +42,14 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"roster": state.roster.duplicate(true),
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 	}
+	var works: Dictionary = replay.setup["campaign"]
 	if state.keep_rules != null and not state.keep.is_empty():
-		var works: Dictionary = replay.setup["campaign"]
 		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
 		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
 		works["tower_reach"] = KeepWorks.tower_reach(state.keep_rules, state.keep)
+	if state.progress_rules != null and "armor" in state.boons:
+		var guard := StoryBoons.wall_guard(state.progress_rules, state.boons)
+		works["wall_guard"] = DataConvert.to_int(works.get("wall_guard")) + guard
 	if db != null and not state.story_id.is_empty():
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
@@ -106,9 +111,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			anchor = wall.face(section, 0, 104.0 + pending[section.index] * 118.0)
 		var squad := world.spawn_squad(kind, 0, anchor, Vector2.RIGHT, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
-		HeroProgress.configure(squad, row)
+		var progress := world.db.rules.progress
+		HeroProgress.configure(squad, row, progress)
 		if row.has("name"):
-			squad.veteran_grade = mini(3, HeroProgress.level(DataConvert.to_int(row.get("xp"))) - 1)
+			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
+			squad.veteran_grade = mini(3, grade)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		if on_wall:
 			world.siege.mount(world, squad, section)
@@ -237,7 +244,11 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var grade := rating(economy, squads_before - state.roster.size())
 	var base := economy.raid_reward if raid else economy.assault_reward
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
+	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	var reward := state.earn("raid" if raid else "assault", amount)
+	var rent_gold := rent(state, world.supplies.kills)
+	if rent_gold > 0:
+		reward += state.earn("rent", rent_gold)
 	state.last_rating = grade
 	state.check_integrity()
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
@@ -247,6 +258,12 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.supplies.warehouse_lost:
 		state.summary += " · warehouse lost"
 	return true
+
+
+## Gold the tenements pay for [param kills] enemies slain in one battle.
+static func rent(state: CampaignState, kills: int) -> int:
+	var houses := state.building_count("tenement")
+	return mini(kills, MAX_RENT_KILLS) * state.economy.tenement_kill_gold * houses
 
 
 ## How well a won battle went: no squad wiped out, at most light_loss_squads, or more.
@@ -266,8 +283,14 @@ static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
 	return 100
 
 
+## Survivors stay fit, the hurt and the fled are wounded; with an infirmary part of the fallen
+## (every fallen hero) are carried off wounded too. Everyone who fought gains experience.
 static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 	var deployment := world.supplies.deployment
+	var progress := world.db.rules.progress
+	var infirmary := state.buildings.has("infirmary")
+	var xp := progress.raid_xp if state.raided else progress.battle_xp
+	xp = xp * StoryBoons.xp_percent(progress, state.boons) / 100
 	for entry in state.roster:
 		var id := DataConvert.to_int(entry["id"])
 		if not deployment.has(id):
@@ -284,13 +307,32 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 					unfit += 1
 				else:
 					fit += 1
-		var recovery := state.day + (1 if state.buildings.has("infirmary") else 2)
+		if infirmary:
+			unfit += _carried_off(entry, world, progress, state.boons)
+		var recovery := state.day + (1 if infirmary else 2)
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit
 		if fit + unfit > 0:
-			HeroProgress.experience(entry, 12 if state.raided else 24)
+			HeroProgress.experience(entry, xp)
 	state.roster = state.roster.filter(_has_members)
+
+
+## Fallen of roster row [param entry] (it still holds the strength it went into battle with)
+## that an infirmary carries off as wounded: all of a hero's, a share of the others'.
+static func _carried_off(
+	entry: Dictionary, world: SimWorld, progress: ProgressRules, boons: PackedStringArray
+) -> int:
+	var squad_id: int = world.supplies.deployment[DataConvert.to_int(entry["id"])]
+	var squad := world.get_squad(squad_id)
+	var standing: int = world.morale.escaped.get(squad_id, 0)
+	if squad != null:
+		standing += squad.members.size()
+	var fallen := maxi(0, DataConvert.to_int(entry["fit"]) - standing)
+	var kind := StringName(str(entry["kind"]))
+	if world.db.has_unit(kind) and world.db.get_unit(kind).has_tag(&"hero"):
+		return fallen
+	return fallen * StoryBoons.saved_percent(progress, boons) / 100
 
 
 static func _has_members(entry: Dictionary) -> bool:

@@ -33,6 +33,7 @@ func apply(world: SimWorld) -> void:
 	var rules := world.db.rules.heroes
 	var sealed := hero.hero_gear == HeroProgress.Gear.SEAL
 	var cooldown := rules.seal_cooldown_ticks if sealed else rules.ability_cooldown_ticks
+	cooldown = HeroProgress.cooldown(world.db.rules.progress, hero.hero_level, cooldown)
 	hero.support_ready = world.tick + cooldown
 	if hero.def.has_tag(&"hero_smite"):
 		_smite(world, caster, hero.hero_level)
@@ -43,8 +44,18 @@ func apply(world: SimWorld) -> void:
 
 static func _support(world: SimWorld, hero: SimSquad) -> void:
 	var rules := world.db.rules.heroes
+	var rallies := not hero.def.has_tag(&"hero_guard") and world.morale != null
 	for allied in world.squads:
-		if allied.team != hero.team or allied.wall_section != hero.wall_section:
+		if allied.team != hero.team:
+			continue
+		if allied.routed:
+			# Rally calls back fugitives in reach at once, whatever level they run on.
+			var point := BattleMorale.gathering_point(allied)
+			if rallies and point.distance_squared_to(hero.anchor) <= rules.reach ** 2:
+				if BattleMorale.may_rally(world, allied):
+					BattleMorale.rally(world, allied)
+			continue
+		if allied.wall_section != hero.wall_section:
 			continue
 		if allied.anchor.distance_squared_to(hero.anchor) > rules.reach ** 2:
 			continue

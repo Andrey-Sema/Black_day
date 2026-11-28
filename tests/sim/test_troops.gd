@@ -1,0 +1,216 @@
+extends TestCase
+## Troops (0.14.0): routed squads rally, medics tend the wounded, loose ranks blunt missiles,
+## and the garrison answers siege engines on its own (GarrisonWatch).
+
+const FIELD := BattleSetup.FIELD
+const ACTION := SiegeCommand.Action
+
+var _db: GameDB
+var _world: SimWorld
+var _siege: SiegeBattle
+var _wall: SiegeFortress
+
+
+func before_each() -> void:
+	_db = GameDB.load_default(SimWorld.TICK_RATE)
+	_world = SimWorld.new(_db, 41, FIELD)
+	_siege = SiegeBattle.new(_db.siege, FIELD)
+	_world.siege = _siege
+	_world.morale = BattleMorale.new()
+	_wall = _siege.fortress
+
+
+# Before 0.14.0 nothing ever cleared SimSquad.routed: a broken squad ran off the field.
+func test_routed_defender_rallies_and_returns_to_its_wall_section() -> void:
+	var section := _wall.segments[1]
+	var line := _spawn(&"swordsman", _wall.face(section, 0, 18))
+	_siege.mount(_world, line, section)
+	_spawn(&"militia", Vector2(2700, 590), 1)
+	line.shock = 300
+	_world.morale.assess(_world, line)
+	assert_true(line.routed)
+	assert_eq(line.wall_section, -1)
+	assert_eq(line.post_section, section.index)
+	var rallied_at := -1
+	for unused in SimWorld.TICK_RATE * 20:
+		_world.step()
+		if rallied_at < 0 and not line.routed:
+			rallied_at = _world.tick
+		if line.wall_section == section.index:
+			break
+	assert_true(rallied_at > 0, "the squad rallied")
+	assert_eq(line.rallies, 1)
+	assert_eq(line.members.size(), 4, "nobody left the field")
+	assert_eq(line.wall_section, section.index, "back on its wall section")
+	assert_true("A routed squad rallies" in _siege.warning_log)
+	assert_empty(_world.validate())
+
+
+func test_rally_needs_calm_and_comes_sooner_near_a_banner() -> void:
+	var troops := _db.rules.troops
+	var line := _spawn(&"swordsman", Vector2(700, 300))
+	var enemy := _spawn(&"militia", Vector2(800, 300), 1)
+	_rout(line)
+	BattleMorale.recover(_world, line, troops.rally_ticks * 3)
+	assert_true(line.routed, "an enemy within rally_distance keeps it running")
+	assert_eq(line.rally_calm, 0)
+	enemy.anchor = Vector2(2900, 300)
+	BattleMorale.recover(_world, line, troops.rally_ticks - 1)
+	assert_true(line.routed)
+	BattleMorale.recover(_world, line, 1)
+	assert_false(line.routed)
+	assert_true(line.rally_until > _world.tick, "steadied after rallying")
+	var other := _spawn(&"swordsman", Vector2(700, 450))
+	_spawn(&"standard", Vector2(700, 520))
+	_rout(other)
+	BattleMorale.recover(_world, other, ceili(troops.rally_ticks / 2.0))
+	assert_false(other.routed, "a banner nearby doubles the pace")
+
+
+func test_attackers_of_a_fortress_do_not_rally_and_rallies_are_limited() -> void:
+	var attacker := _spawn(&"militia", Vector2(2000, 300), 1)
+	_rout(attacker)
+	assert_false(BattleMorale.may_rally(_world, attacker))
+	var line := _spawn(&"swordsman", Vector2(700, 300))
+	_rout(line)
+	assert_true(BattleMorale.may_rally(_world, line))
+	line.rallies = _db.rules.troops.rally_limit
+	assert_false(BattleMorale.may_rally(_world, line))
+	_world.siege = null
+	attacker.rallies = 0
+	assert_true(BattleMorale.may_rally(_world, attacker), "field armies rally on both sides")
+
+
+func test_hero_rally_calls_back_routed_squads_in_reach() -> void:
+	var line := _spawn(&"swordsman", Vector2(700, 300))
+	var far := _spawn(&"swordsman", Vector2(700, 600))
+	var hero := _spawn(&"captain", Vector2(760, 300))
+	_spawn(&"militia", Vector2(800, 330), 1)
+	_rout(line)
+	_rout(far)
+	HeroCommand.create(_world.tick + 1, hero.id).apply(_world)
+	assert_false(line.routed, "rallied at once, enemy or not")
+	assert_true(far.routed, "out of the hero's reach")
+
+
+func test_each_medic_tends_the_most_wounded_soldier_in_field_battles() -> void:
+	var world := SimWorld.new(_db, 5, FIELD)
+	var line := world.spawn_squad(&"swordsman", 0, Vector2(800, 300), Vector2.RIGHT)
+	var medics := world.spawn_squad(&"medic", 0, Vector2(760, 300), Vector2.RIGHT)
+	var heal := _db.rules.troops.medic_heal
+	line.members[0].hp = 30
+	line.members[1].hp = 60
+	line.members[2].hp = 90
+	var hp: Array[int] = [30, 60, 90]
+	var ticks := 0
+	while ticks < _db.rules.troops.medic_interval_ticks:
+		world.step()
+		ticks += 1
+	assert_eq(medics.members.size(), 2)
+	assert_eq(line.members[0].hp, hp[0] + heal, "most wounded first")
+	assert_eq(line.members[1].hp, hp[1] + heal, "the second medic takes the next one")
+	assert_eq(line.members[2].hp, hp[2], "two medics, two patients a round")
+
+
+func test_medics_do_not_reach_soldiers_on_another_level() -> void:
+	var section := _wall.segments[1]
+	var line := _spawn(&"swordsman", _wall.face(section, 0, 18))
+	_siege.mount(_world, line, section)
+	var medics := _spawn(&"medic", _wall.face(section, 0, 30))
+	line.members[0].hp = 30
+	for unused in _db.rules.troops.medic_interval_ticks:
+		FieldMedic.treat(_world, medics)
+		_world.tick += 1
+	assert_eq(line.members[0].hp, 30)
+
+
+func test_loose_ranks_take_less_missile_damage_and_cost_resolve() -> void:
+	var loose: FormationDef = _db.formations[FormationDef.Kind.LOOSE]
+	assert_true(loose.projectile_damage < 1.0)
+	var tight := _spawn(&"swordsman", Vector2(700, 200))
+	var spread := _spawn(&"swordsman", Vector2(700, 400))
+	SetFormationCommand.create(1, [spread.id], FormationDef.Kind.LOOSE).apply(_world)
+	assert_near(spread.projectile_damage_factor, loose.projectile_damage)
+	_world.morale.assess(_world, tight)
+	_world.morale.assess(_world, spread)
+	assert_eq(tight.resolve - spread.resolve, _db.rules.troops.loose_resolve_penalty)
+
+
+func test_garrison_pushes_a_landed_ladder_after_a_delay() -> void:
+	var section := _wall.segments[1]
+	var line := _spawn(&"pikeman", _wall.face(section, 0, 18))
+	_siege.mount(_world, line, section)
+	_spawn(&"militia", Vector2(2700, 590), 1)
+	var ladder := _landed(&"ladder", section.index)
+	_run(_db.rules.troops.push_delay_ticks - 1)
+	assert_eq(ladder.state, SiegeMachine.State.ACCESS, "not before the delay")
+	assert_eq(ladder.heat_until, 0, "a ladder it will push is not set alight")
+	_run(_db.rules.troops.response_ticks + 1)
+	assert_eq(ladder.state, SiegeMachine.State.DESTROYED)
+	assert_true(line.engine_ready > _world.tick, "the squad rests after a push")
+
+
+func test_aggressive_or_busy_squads_leave_engines_to_the_player() -> void:
+	var section := _wall.segments[1]
+	var line := _spawn(&"pikeman", _wall.face(section, 0, 18))
+	_siege.mount(_world, line, section)
+	line.stance = SimSquad.Stance.AGGRESSIVE
+	var ladder := _landed(&"ladder", section.index)
+	ladder.ready_at -= _db.rules.troops.push_delay_ticks
+	assert_false(GarrisonWatch.watching(_world, line))
+	line.stance = SimSquad.Stance.HOLD_GROUND
+	assert_true(GarrisonWatch.watching(_world, line))
+	_siege.tasks[line.id] = SiegeTask.new(ACTION.MOUNT, section.index)
+	assert_false(GarrisonWatch.watching(_world, line), "a player's task comes first")
+
+
+func test_garrison_sets_a_working_ram_alight_and_sappers_countermine() -> void:
+	_db.rules.troops.auto_ignite = 1  # off in the data, see TroopRules.auto_ignite
+	var gate := _wall.segments[_wall.gate_index]
+	var archers := _spawn(&"archer", _wall.face(gate, 0, 18))
+	_siege.mount(_world, archers, gate)
+	_spawn(&"militia", Vector2(2700, 590), 1)
+	var ram := _engine(&"ram", gate.index)
+	ram.state = SiegeMachine.State.WORK
+	ram.ready_at = 100000
+	var section := _wall.segments[1]
+	var sapper := _spawn(&"sapper", _wall.face(section, 0, 120))
+	sapper.stance = SimSquad.Stance.DEFENSIVE
+	var miner := _engine(&"miner", section.index)
+	miner.state = SiegeMachine.State.WORK
+	miner.ready_at = 100000
+	_run(SimWorld.TICK_RATE * 6)
+	assert_true(ram.heat_until > 0, "the ram was set alight")
+	assert_eq(miner.state, SiegeMachine.State.DESTROYED, "the sappers dug against the mine")
+	assert_empty(_world.validate())
+
+
+func _spawn(kind: StringName, point: Vector2, team: int = 0) -> SimSquad:
+	var squad := _world.spawn_squad(kind, team, point, Vector2.RIGHT if team == 0 else Vector2.LEFT)
+	squad.stance = SimSquad.Stance.HOLD_GROUND
+	return squad
+
+
+func _rout(squad: SimSquad) -> void:
+	squad.shock = 300
+	_world.morale.assess(_world, squad)
+	assert_true(squad.routed)
+
+
+func _engine(kind: StringName, section: int) -> SiegeMachine:
+	var definition := _db.siege.machines[kind]
+	var point := _wall.face(_wall.segments[section], 1, definition.reach + 18)
+	return _siege.add_machine(kind, section, point)
+
+
+## An access engine that has just landed at [param section].
+func _landed(kind: StringName, section: int) -> SiegeMachine:
+	var machine := _engine(kind, section)
+	machine.state = SiegeMachine.State.ACCESS
+	machine.ready_at = _world.tick + machine.profile.period
+	return machine
+
+
+func _run(ticks: int) -> void:
+	for unused in ticks:
+		_world.step()

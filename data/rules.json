@@ -52,9 +52,26 @@
     "drum_support": 10,
     "flank_range": 125.0,
     "flank_pressure": 15,
-    "fear_pressure": 24,
-    "medic_range": 100.0,
-    "medic_heal": 7
+    "fear_pressure": 24
+  },
+  "troops": {
+    "_comment": "Routed squads rally after rally_seconds out of danger (no unbroken enemy within rally_distance; faster near a hero, banner or drum). Medics tend the most wounded soldier in reach. Garrison response: squads that are not aggressive push off landed ladders and towers and set wooden engines at work alight; sappers countermine.",
+    "rally_seconds": 4.0,
+    "rally_distance": 300.0,
+    "rally_support_pace": 2,
+    "rally_grace_seconds": 6.0,
+    "rally_limit": 2,
+    "rally_attackers": 0,
+    "loose_resolve_penalty": 8,
+    "medic_interval_seconds": 1.0,
+    "medic_range": 110.0,
+    "medic_heal": 10,
+    "response_seconds": 1.0,
+    "push_delay_seconds": 3.0,
+    "push_cooldown_seconds": 8.0,
+    "ignite_cooldown_seconds": 20.0,
+    "auto_ignite": 0,
+    "countermine_range": 400.0
   },
   "magic": {
     "ward_range": 132.0,
@@ -140,7 +157,7 @@
   },
   "director": {
     "_comment": "budget and waves per difficulty: recruit, veteran, oathbound. challenge_* apply to story missions per campaign challenge: story, standard, hard (budget and assault length in percent of the mission's own numbers). Tune with tools/difficulty_survey.gd.",
-    "budget": [2600, 4100, 4900],
+    "budget": [2600, 4100, 4500],
     "waves": [2, 3, 3],
     "raid_budget": 1250,
     "wave_interval_seconds": 24.0,
@@ -204,13 +221,16 @@
       "warehouse": 185,
       "guild": 260,
       "infirmary": 180,
-      "barracks": 255
+      "barracks": 255,
+      "tenement": 250
     },
+    "max_tenements": 2,
+    "tenement_kill_gold": 2,
+    "tenement_daily": 60,
     "repair_amount": 170,
     "repair_cost": 36,
-    "tower_cost": 175,
-    "trap_cost": 95,
     "upgrade_cost": 110,
+    "range_upgrade_cost": 70,
     "powder_per_shot": 1,
     "powder_per_cannon": 3,
     "powder_per_mine": 5,
@@ -239,5 +259,25 @@
     "squad_slots": 2,
     "recruit_xp": 30,
     "armor": 1
+  },
+  "progress": {
+    "_comment": "Campaign progression (src/data/progress_rules.gd). hero_level_xp: experience for levels 2..10; the first four match the old curve (30 per level up to 5), so old saves keep their levels. Perks: tactician_level shortens the hero ability cooldown, paragon_level widens and strengthens the aura. Story: the last battle's reward carries whole, the rest at 1/story_gold_carry_divisor; a warehouse standing at the end sends story_warehouse_gold to the next scene. Boons: what research, relics and specialties give for a whole scene (see src/sim/story/story_boons.gd).",
+    "hero_level_xp": [30, 60, 90, 120, 200, 310, 450, 620, 820],
+    "battle_xp": 24,
+    "raid_xp": 12,
+    "tactician_level": 7,
+    "tactician_cooldown_percent": 70,
+    "paragon_level": 10,
+    "paragon_range_percent": 130,
+    "paragon_resolve": 5,
+    "story_reward_carry_percent": 100,
+    "story_warehouse_gold": 60,
+    "warehouse_rebuild_percent": 50,
+    "infirmary_saved_percent": 30,
+    "boon_hire_percent": 80,
+    "boon_reward_percent": 115,
+    "boon_xp_percent": 150,
+    "boon_wall_guard_percent": 8,
+    "boon_saved_percent": 20
   }
 }

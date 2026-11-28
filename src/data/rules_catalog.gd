@@ -72,8 +72,6 @@ class Morale:
 	var flank_range: float
 	var flank_pressure: int
 	var fear_pressure: int
-	var medic_range: float
-	var medic_heal: int
 
 
 ## Spells, wards and grenades.
@@ -212,6 +210,10 @@ class Economy:
 	var barracks_squads: int
 	## Barracks to build; each adds barracks_squads, the next costs barracks_price_step more.
 	var max_barracks: int
+	## Tenements: how many the keep holds, gold per kill and per day from each one.
+	var max_tenements: int
+	var tenement_kill_gold: int
+	var tenement_daily: int
 	var barracks_price_step: int
 	var base_powder: int
 	var warehouse_powder: int
@@ -231,12 +233,12 @@ class Economy:
 	var guild_mana_daily: int
 	var ransom_per_prisoner: int
 	var building_cost: Dictionary[String, int] = {}
-	## Fortification work between battles.
+	## Fortification work between battles. Towers and traps have their own price ("cost" in
+	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
 	var repair_amount: int
 	var repair_cost: int
-	var tower_cost: int
-	var trap_cost: int
 	var upgrade_cost: int
+	var range_upgrade_cost: int
 	## Supplies spent during a battle.
 	var powder_per_shot: int
 	var powder_per_cannon: int
@@ -264,6 +266,7 @@ class Economy:
 var combat: Skirmish = Skirmish.new()
 var weather: Weather = Weather.new()
 var morale: Morale = Morale.new()
+var troops: TroopRules = TroopRules.new()
 var magic: Magic = Magic.new()
 var heroes: Heroes = Heroes.new()
 var front: FrontRules = FrontRules.new()
@@ -272,6 +275,7 @@ var traits: Traits = Traits.new()
 var director: Director = Director.new()
 var economy: Economy = Economy.new()
 var keep: KeepRules = KeepRules.new()
+var progress: ProgressRules = ProgressRules.new()
 var errors: PackedStringArray = []
 
 var _tick_rate: int = 20
@@ -305,6 +309,7 @@ static func parse(text: String, tick_rate: int) -> RulesCatalog:
 			continue
 		var section: RefCounted = result.get(name)
 		result._read_section(name, section, value as Dictionary)
+	result.errors.append_array(result.progress.problems())
 	return result
 
 

@@ -57,7 +57,7 @@ static func pick(
 		if score > best:
 			best = score
 			choice.machine = engine
-	var crowds := splash > 0.0 or mode in [&"splash", &"tar", &"frost", &"fire"]
+	var crowds := splash > 0.0 or mode in [&"splash", &"tar", &"frost", &"fire", &"skewer"]
 	var most_crowd := 1.0 + CROWD_SHARE * CROWD_CAP if crowds else 1.0
 	var reach_sq := reach * reach
 	for unit in world.units:

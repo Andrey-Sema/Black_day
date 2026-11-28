@@ -76,7 +76,9 @@ static func checksum(world: SimWorld) -> int:
 				shot.lob,
 				shot.arrow,
 				shot.effect,
-				shot.elevation
+				shot.elevation,
+				shot.skewer,
+				shot.skewer_from
 			]
 		)
 	for projectile in world.projectiles.active:

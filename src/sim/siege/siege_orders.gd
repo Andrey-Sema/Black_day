@@ -44,6 +44,8 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 		siege.tasks.erase(squad.id)
 		_resolve_walk_order(world, squad)
 	var task: SiegeTask = siege.tasks.get(squad.id)
+	if task == null and squad.team == 0 and GarrisonWatch.respond(world, squad):
+		task = siege.tasks.get(squad.id)
 	if task != null:
 		_player_task(world, squad, task)
 		return true
@@ -229,8 +231,7 @@ static func _engine_task(
 				_on_wall_task(world, squad, climb)
 				return section.hp == 0
 			if machine.state == SiegeMachine.State.ACCESS:
-				machine.damage(machine.hp)
-				siege.message("Access pushed away at section %d", [section.index + 1])
+				push_off(siege, machine, section)
 				return true
 			return false
 		SiegeCommand.Action.IGNITE_ENGINE:
@@ -242,6 +243,22 @@ static func _engine_task(
 			return true
 	_hit_engine(world, squad, machine)
 	return not machine.active()
+
+
+## Throws a landed ladder or siege tower off [param section].
+static func push_off(siege: SiegeBattle, machine: SiegeMachine, section: SiegeSegment) -> void:
+	machine.damage(machine.hp)
+	siege.message("Access pushed away at section %d", [section.index + 1])
+
+
+## Whether [param squad] reaches [param target] from where it stands (wall walk included).
+static func in_reach(world: SimWorld, squad: SimSquad, target: Vector2, reach: float) -> bool:
+	var wall := world.siege.fortress
+	var elevation := wall.height if squad.wall_section >= 0 else 0.0
+	return (
+		squad.anchor.distance_to(target) <= reach
+		and not wall.blocks_line(squad.anchor, target, elevation)
+	)
 
 
 static func _countermine(
@@ -333,12 +350,7 @@ static func _ignite_trap(world: SimWorld, squad: SimSquad, task: SiegeTask) -> b
 
 static func _approach(world: SimWorld, squad: SimSquad, target: Vector2, reach: float) -> bool:
 	var siege := world.siege
-	var wall := siege.fortress
-	var elevation := wall.height if squad.wall_section >= 0 else 0.0
-	if (
-		squad.anchor.distance_to(target) <= reach
-		and not wall.blocks_line(squad.anchor, target, elevation)
-	):
+	if in_reach(world, squad, target, reach):
 		return true
 	if squad.wall_section >= 0:
 		siege.dismount(world, squad, 0)

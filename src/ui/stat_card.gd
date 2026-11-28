@@ -83,8 +83,9 @@ func show_entry(
 	_note.visible = not note.is_empty()
 
 
-## The squad of [param def] for [param price] gold.
-func show_unit(def: UnitDef, price: int) -> void:
+## The squad of [param def] for [param price] gold; with [param db] it also names the
+## units that beat it.
+func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 	var kind := UiTiles.troop_class(def)
 	var reload := float(def.attack_interval_ticks) / SimWorld.TICK_RATE
 	var subtitle := (
@@ -106,16 +107,25 @@ func show_unit(def: UnitDef, price: int) -> void:
 		[tr("Speed"), "%.0f" % def.speed],
 		[tr("Morale"), str(def.morale)],
 	]
-	show_entry(UiText.unit(def.id), tr("%d g") % price, kind, subtitle, rows, _traits(def))
+	var note := _traits(def, db)
+	show_entry(
+		UiText.unit(def.id), tr("%d g") % price if price > 0 else "", kind, subtitle, rows, note
+	)
 
 
-func _traits(def: UnitDef) -> String:
+func _traits(def: UnitDef, db: GameDB) -> String:
 	var lines: PackedStringArray = []
 	var bonuses: PackedStringArray = []
 	for tag: StringName in def.bonus_vs:
 		bonuses.append("%s ×%s" % [tr(String(tag)), String.num(def.bonus_vs[tag], 2)])
 	if not bonuses.is_empty():
 		lines.append(tr("Strong against: %s") % ", ".join(bonuses))
+	if db != null:
+		var names: PackedStringArray = []
+		for id: StringName in UnitCounters.threats(db, def).slice(0, 3):
+			names.append(UiText.unit(id))
+		if not names.is_empty():
+			lines.append(tr("Weak against: %s") % ", ".join(names))
 	if def.charge_bonus > 0.0:
 		lines.append(tr("Charge: damage ×%s") % String.num(1.0 + def.charge_bonus, 2))
 	for entry: Array in TRAITS:

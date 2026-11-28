@@ -47,6 +47,7 @@ var _advance: Button
 var _load: Button
 var _retry: Button
 var _repeat: Button
+var _prepare: Button
 
 
 func _ready() -> void:
@@ -66,6 +67,12 @@ func _ready() -> void:
 	_retry = _button(actions, "Retry day", "retry")
 	_retry.tooltip_text = "Return to this day's morning preparations and try again."
 	_load = _button(actions, "Load checkpoint", "load")
+	_prepare = _button(actions, "Prepare as yesterday", "prepare")
+	_prepare.tooltip_text = (
+		"Repair the walls, rebuild the last battle's towers and traps, then hire"
+		+ " yesterday's squads, as gold allows."
+	)
+	_manage_buttons.append(_prepare)
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
@@ -158,7 +165,7 @@ func _show_roster_card() -> void:
 	for row: Dictionary in _state.roster:
 		if str(DataConvert.to_int(row["id"])) == id:
 			var def := _db.get_unit(StringName(str(row["kind"])))
-			_card.show_unit(def, _state.hire_price(def))
+			_card.show_unit(def, _state.hire_price(def), _db)
 
 
 func _build_keep() -> void:
@@ -212,14 +219,14 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	for row: Dictionary in state.roster:
 		var kind := UiText.unit(StringName(str(row["kind"])))
 		if row.has("name"):
-			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")))
-			kind = "%s · %s · V%d" % [row["name"], kind, grade - 1]
+			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
+			kind = "%s · %s · V%d" % [row["name"], kind, mini(3, grade - 1)]
 		var fit := DataConvert.to_int(row["fit"])
 		var wounded: Array = row["wounded"]
 		var label := tr("%s · %d fit, %d wounded") % [kind, fit, wounded.size()]
 		var def := db.get_unit(StringName(str(row["kind"])))
 		if def.has_tag(&"hero"):
-			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")))
+			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
 			label += (
 				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
 			)
@@ -252,7 +259,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 		hire.set_meta("hint", UiText.unit_summary(def))
 		hire.set_meta("price", price)
 		hire.set_meta("unit", String(def.id))
-		hire.mouse_entered.connect(_card.show_unit.bind(def, price))
+		hire.mouse_entered.connect(_card.show_unit.bind(def, price, db))
 		_hire_buttons.append(hire)
 	show_class(_class)
 
@@ -344,7 +351,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_preview.text = UiText.wave(world.commander)
 		if world.front != null:
 			_preview.text += "\n" + UiText.front_label(world.front)
-	_notice.text = UiText.t(notice if not notice.is_empty() else state.summary)
+	var lines: PackedStringArray = []
+	for line in (notice if not notice.is_empty() else state.summary).split("\n"):
+		lines.append(UiText.t(line))
+	_notice.text = "\n".join(lines)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
 	var tint: Color = RATING_COLORS[state.last_rating] if rated else Color.WHITE
 	_notice.add_theme_color_override("font_color", tint)

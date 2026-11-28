@@ -1,0 +1,93 @@
+extends TestCase
+## The 300-gold ballista (a bolt through the whole line) and the 500-gold catapult (a great
+## stone into the crowd), and the looks their shots carry for the art.
+
+const ACTION := SiegeCommand.Action
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func test_prices_and_profiles() -> void:
+	var towers := db.siege.towers
+	assert_eq(towers[&"ballista"].cost, 300)
+	assert_eq(towers[&"catapult"].cost, 500)
+	assert_eq(towers[&"ballista"].mode, &"skewer")
+	assert_eq(towers[&"catapult"].mode, &"catapult")
+	var economy := db.rules.economy
+	assert_eq(CampaignFort.cost_of(economy, ACTION.BUILD_TOWER, towers[&"catapult"]), 500)
+
+
+func test_a_ballista_bolt_runs_through_the_line() -> void:
+	var world := _world(31)
+	var siege := world.siege
+	var section := siege.fortress.segments[siege.fortress.gate_index + 1]
+	var site := roundi(section.center())
+	siege.build_tower(section.index, &"ballista", site)
+	var column := world.spawn_squad(
+		&"militia", 1, Vector2(siege.fortress.x + 260.0, site), Vector2.LEFT
+	)
+	world.spawn_squad(&"militia", 0, Vector2(300.0, 300.0), Vector2.RIGHT)
+	var shot := _first_shot(world)
+	assert_true(shot != null, "the ballista fired")
+	assert_true(shot.skewer, "a bolt that flies on")
+	assert_eq(shot.look, &"ballista")
+	assert_near(
+		shot.skewer_from.distance_to(shot.point),
+		siege.catalog.number("skewer_length"),
+		1.0,
+		"it carries on past the aim"
+	)
+	while not siege.shots.is_empty():
+		world.step()
+	var hurt := column.members.filter(func(unit: SimUnit) -> bool: return unit.hp < unit.def.max_hp)
+	assert_true(hurt.size() + (4 - column.members.size()) >= 2, "more than one soldier hit")
+
+
+func test_a_catapult_lobs_a_wide_stone_and_crushes_engines() -> void:
+	var world := _world(32)
+	var siege := world.siege
+	var section := siege.fortress.segments[siege.fortress.gate_index + 1]
+	siege.build_tower(section.index, &"catapult")
+	world.spawn_squad(
+		&"militia", 1, Vector2(siege.fortress.x + 400.0, section.center()), Vector2.LEFT
+	)
+	world.spawn_squad(&"militia", 0, Vector2(300.0, 300.0), Vector2.RIGHT)
+	var shot := _first_shot(world)
+	assert_true(shot != null, "the catapult threw")
+	assert_true(shot.lob, "a high throw")
+	assert_eq(shot.radius, siege.catalog.towers[&"catapult"].splash)
+	assert_eq(ProjectileArt.siege_look(shot.look), &"stone")
+	assert_true(siege.catalog.number("catapult_engine_factor") > 1.0)
+
+
+func test_every_missile_has_a_look() -> void:
+	for id: StringName in db.units:
+		var def := db.get_unit(id)
+		if def.is_ranged():
+			assert_true(ProjectileArt.LENGTH.has(ProjectileArt.unit_look(def)), String(id))
+	for id: StringName in db.siege.towers:
+		var mode := db.siege.towers[id].mode
+		if mode in [&"watch", &"heal", &"repair"]:
+			continue
+		assert_false(ProjectileArt.siege_look(id).is_empty(), "%s has a shot look" % id)
+	for id: StringName in db.siege.machines:
+		if db.siege.machines[id].mode in [&"lob", &"bolt", &"ball"]:
+			assert_false(ProjectileArt.siege_look(id).is_empty(), "%s has a shot look" % id)
+
+
+func _world(seed_value: int) -> SimWorld:
+	var world := SimWorld.new(db, seed_value, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	return world
+
+
+static func _first_shot(world: SimWorld) -> SiegeShot:
+	for i in SimWorld.TICK_RATE * 8:
+		world.step()
+		if not world.siege.shots.is_empty():
+			return world.siege.shots[0]
+	return null
