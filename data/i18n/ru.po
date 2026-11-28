@@ -2903,3 +2903,48 @@ msgstr "Не хватает золота."
 
 msgid "Fortified as before for %d gold."
 msgstr "Укреплено как прежде за %d золота."
+
+msgid "Local Lord"
+msgstr "Местный лорд"
+
+msgid "Imperial King"
+msgstr "Имперский король"
+
+msgid "Field Marshal"
+msgstr "Фельдмаршал"
+
+msgid "Black Shafrano"
+msgstr "Блек Шафрано"
+
+msgid "Opponent · %s"
+msgstr "Противник · %s"
+
+msgid "I own every stone from here to the ford. The rest is a matter of reminding you."
+msgstr "Отсюда до брода каждый камень мой. Осталось напомнить вам об этом."
+
+msgid "My crown has waited long enough for this valley. The citadel will answer to me by dusk."
+msgstr "Моя корона слишком долго ждала эту долину. К сумеркам цитадель будет моей."
+
+msgid "One road through the frost is enough for a king. Clear it, or my army will."
+msgstr "Королю и в мороз достаточно одной дороги. Освободите её, или это сделает моя армия."
+
+msgid "The ridge is our objective. Set the infantry in line and leave the sheep to their shepherds."
+msgstr "Наша цель — гребень. Разверните пехоту в линию, а овец оставьте пастухам."
+
+msgid "Send a screen to the first gate. The reserve marches for the second."
+msgstr "К первым воротам пошлите заслон. Резерв пойдёт ко вторым."
+
+msgid "They think the guns on the quay belong to men. Let them listen when the tide turns."
+msgstr "Они думают, что пушки на причале принадлежат людям. Пусть прислушаются, когда повернёт прилив."
+
+msgid "The ice will hold my ranks. I have no need to keep them warm."
+msgstr "Лёд выдержит мои ряды. Согревать их мне незачем."
+
+msgid "I remember every name the river has carried. Tonight they will remember mine."
+msgstr "Я помню каждое имя, которое унесла река. Сегодня ночью они вспомнят моё."
+
+msgid "You counted the wheels on my tower. Count the shadows it carries instead."
+msgstr "Вы считали колёса моей башни. Лучше сосчитайте тени, которые она везёт."
+
+msgid "I kept one ember for you, Captain. Let us see what your stone makes of it."
+msgstr "Я приберёг для вас один уголёк, капитан. Посмотрим, устоит ли перед ним ваш камень."

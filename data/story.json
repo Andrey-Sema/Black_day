@@ -1,6 +1,13 @@
 {
   "start": "raven_keep",
   "finale": "last_ember",
+  "act_opponents": [
+    "local_lord",
+    "imperial_king",
+    "field_marshal",
+    "black_shafrano",
+    "black_shafrano"
+  ],
   "entries": [
     {
       "id": "raven_keep",
@@ -31,6 +38,10 @@
         {
           "speaker": "marshal",
           "line": "Then every wagon we save will put powder in the next garrison."
+        },
+        {
+          "speaker": "local_lord",
+          "line": "I own every stone from here to the ford. The rest is a matter of reminding you."
         }
       ]
     },
@@ -408,6 +419,10 @@
         {
           "speaker": "captain",
           "line": "Then every wagon we save will put powder in the next garrison."
+        },
+        {
+          "speaker": "imperial_king",
+          "line": "My crown has waited long enough for this valley. The citadel will answer to me by dusk."
         }
       ]
     },
@@ -439,6 +454,10 @@
         {
           "speaker": "captain",
           "line": "Our mages will answer that debt when the fighting starts again."
+        },
+        {
+          "speaker": "imperial_king",
+          "line": "One road through the frost is enough for a king. Clear it, or my army will."
         }
       ]
     },
@@ -785,6 +804,10 @@
         {
           "speaker": "marshal",
           "line": "Guide the shepherds over the ridge before the rebel banners reach the gate."
+        },
+        {
+          "speaker": "field_marshal",
+          "line": "The ridge is our objective. Set the infantry in line and leave the sheep to their shepherds."
         }
       ]
     },
@@ -818,6 +841,10 @@
         {
           "speaker": "warden",
           "line": "Open one gate for the carts and reserve the other for the garrison."
+        },
+        {
+          "speaker": "field_marshal",
+          "line": "Send a screen to the first gate. The reserve marches for the second."
         }
       ]
     },
@@ -981,6 +1008,10 @@
         {
           "speaker": "marshal",
           "line": "Take the gun position above the quay while their powder boats are still moored."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "They think the guns on the quay belong to men. Let them listen when the tide turns."
         }
       ]
     },
@@ -1014,6 +1045,10 @@
         {
           "speaker": "warden",
           "line": "The moat has frozen. Trust the stone and keep the fallen out of their reach."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "The ice will hold my ranks. I have no need to keep them warm."
         }
       ]
     },
@@ -1176,6 +1211,10 @@
         {
           "speaker": "marshal",
           "line": "The river carries ash from the farms. Bring the last ferrymen inside the wall."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "I remember every name the river has carried. Tonight they will remember mine."
         }
       ]
     },
@@ -1209,6 +1248,10 @@
         {
           "speaker": "warden",
           "line": "A tower as tall as the bellhouse is crossing the ice. Save the powder for its wheels."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "You counted the wheels on my tower. Count the shadows it carries instead."
         }
       ],
       "boss_id": "great_tower"
@@ -1338,6 +1381,10 @@
         {
           "speaker": "captain",
           "line": "The dragon is here. Keep the guns loaded and give the archers room to spread."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "I kept one ember for you, Captain. Let us see what your stone makes of it."
         }
       ]
     }
