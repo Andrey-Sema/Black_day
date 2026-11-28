@@ -312,3 +312,9 @@
 | `assets/art/terrain/landscape/garden.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/scree.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/terrain/landscape/wet_grass.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/units/gear/field_satchel.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/grave_shield.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/hide_shield.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/march_drum.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/oak_pavise.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/steel_buckler.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |

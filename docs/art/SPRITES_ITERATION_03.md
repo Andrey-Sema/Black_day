@@ -56,3 +56,24 @@
 методу художников [Age of Empires II: Definitive Edition](https://www.ageofempires.com/news/from-concept-to-final-polish-the-art-of-the-last-chieftains/).
 Фазы касания, переноса ноги и отрыва сверены с
 [докладом GDC о циклах движения](https://media.gdcvault.com/gdc09/slides/Rune_Skovbo_Johansen.pdf).
+
+## Партия из 25 бойцов со снаряжением
+
+Доработаны силуэты оружия и позы рук у бойцов, которые шли после живописной
+партии из 20. У стрелков видны приклад, поддерживающая рука и наклон оружия
+при перезарядке. У копейщиков и двуручника кисти держат оружие в двух
+точках. У щитоносцев четыре различимых щита с тканевой маской команды.
+Сумка лекаря и барабан подготовлены отдельными живописными слоями. У
+знаменосца и некроманта оружие и жест соответствуют боевым событиям.
+
+| Группа | ID |
+|---|---|
+| Древковое оружие | `pikeman`, `halberdier`, `imperial_guard`, `spearman`, `billman` |
+| Стрелки и конные стрелки | `arquebusier`, `musketeer`, `crossbowman`, `witch_hunter`, `dragoon`, `reiter` |
+| Ближний бой | `militia`, `sapper`, `captain`, `wight`, `saboteur`, `greatsword` |
+| Щитоносцы | `rondashier`, `pavise`, `orc_raider`, `bone_guard` |
+| Поддержка | `medic`, `standard`, `drummer`, `necromancer` |
+
+`tools/art/build_army.py` запекает слои из `assets/art/units/gear/` вместе
+с существующей анимацией. Рендер в Godot использует ту же сетку атласа,
+маски геральдики и точку опоры ботинок.
