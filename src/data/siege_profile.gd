@@ -14,3 +14,5 @@ var cover: float = 1.0
 var wood: bool
 var splash: float
 var flight: int
+## Campaign gold price of a tower or trap (0 for engines).
+var cost: int

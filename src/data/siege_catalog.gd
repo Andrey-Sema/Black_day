@@ -29,6 +29,12 @@ const RULES: Dictionary[String, Vector2] = {
 	"upgrade_hp": Vector2(0.01, 1),
 	"climb_seconds": Vector2(0.1, 15),
 	"access_spacing": Vector2(10, 250),
+	# Support towers and traps (TowerSupport, SiegeHazards), 0.14.0.
+	"watch_aura": Vector2(0, 2000),
+	"watch_damage": Vector2(0, 2),
+	"watch_reach": Vector2(0, 2),
+	"countermine_factor": Vector2(0, 50),
+	"mine_crowd": Vector2(1, 30),
 }
 const MODES: Dictionary[String, Array] = {
 	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],
@@ -178,6 +184,8 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 		profile.flight = roundi(_number(row, "flight", Vector2(0, 10), path) * tick_rate)
 	if section == "towers":
 		profile.splash = _number(row, "splash", Vector2(0, 300), path)
+	if section != "machines":
+		profile.cost = roundi(_number(row, "cost", Vector2(1, 10000), path))
 	return profile
 
 

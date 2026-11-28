@@ -181,8 +181,8 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 	assert_eq((next.fort["towers"] as Dictionary).size(), stock, "a new scene, a new keep")
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(next), db)
 	assert_true(loaded != null and not loaded.fort_plan.is_empty(), "the plan is saved")
-	var economy := db.rules.economy
-	var price := economy.tower_cost + economy.upgrade_cost + economy.trap_cost
+	var price := db.siege.towers[&"mortar"].cost + db.rules.economy.range_upgrade_cost
+	price += db.siege.traps[&"caltrops"].cost
 	assert_eq(CampaignFort.rebuild(loaded, db), "Fortified as before for %d gold." % price)
 	var towers: Dictionary = loaded.fort["towers"]
 	assert_eq(towers.size(), stock + 1)

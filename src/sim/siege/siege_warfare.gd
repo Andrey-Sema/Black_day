@@ -106,11 +106,13 @@ static func _machine_work(
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
 	var point := tower.point(siege.fortress)
-	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0
+	var spotted := TowerSupport.spotting(siege, tower)
+	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0 * (1.0 + spotted.y)
 	var damage := tower.damage_value(siege.catalog) * (100 + siege.tower_damage) / 100
+	damage = roundi(damage * (1.0 + spotted.x))
 	var mode := tower.profile.mode
-	if mode in [&"watch", &"heal", &"repair"]:
-		if _support(world, siege, mode, point, reach, damage):
+	if mode in TowerSupport.MODES:
+		if TowerSupport.work(world, siege, tower, reach, damage):
 			tower.ready_at = world.tick + tower.profile.period
 		return
 	var choice := TowerTargeting.pick(
@@ -149,59 +151,6 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
 	tower.ready_at = world.tick + tower.profile.period
-
-
-static func _support(
-	world: SimWorld,
-	siege: SiegeBattle,
-	mode: StringName,
-	point: Vector2,
-	reach: float,
-	strength: int
-) -> bool:
-	if mode == &"watch":
-		var engine := _near_engine(siege, point, reach * 2.0, world.tick)
-		if engine != null:
-			engine.marked_until = world.tick + SimWorld.TICK_RATE * 3
-			return true
-	elif mode == &"heal":
-		for unit in world.units:
-			if (
-				unit.team == 0
-				and unit.is_alive()
-				and unit.hp < unit.def.max_hp
-				and unit.pos.distance_to(point) <= reach
-			):
-				unit.hp = mini(unit.def.max_hp, unit.hp + strength)
-				return true
-	else:
-		for section in siege.fortress.segments:
-			if (
-				section.hp > 0
-				and section.hp < section.max_hp
-				and siege.fortress.center(section).distance_to(point) <= reach
-			):
-				var before := section.hp
-				siege.repair_wall(world, section, strength)
-				if section.hp > before:
-					return true
-	return false
-
-
-static func _near_engine(
-	siege: SiegeBattle, point: Vector2, reach: float, tick: int
-) -> SiegeMachine:
-	var best: SiegeMachine
-	var best_distance := INF
-	for engine in siege.machines:
-		if engine.profile.mode == &"camp" or not engine.active():
-			continue
-		var cap := reach + 85.0 if engine.marked_until > tick else reach
-		var distance := engine.pos.distance_squared_to(point)
-		if distance <= cap * cap and distance < best_distance:
-			best = engine
-			best_distance = distance
-	return best
 
 
 static func _resolve_shots(world: SimWorld, siege: SiegeBattle) -> void:

@@ -33,7 +33,8 @@ const SIEGE: Dictionary[int, String] = {
 	SiegeCommand.Action.REPAIR: "Selected sappers repair the chosen wall section.",
 	SiegeCommand.Action.BUILD_TOWER: "Build the chosen tower on the chosen wall section.",
 	SiegeCommand.Action.UPGRADE_POWER: "Upgrade the section's tower: more damage.",
-	SiegeCommand.Action.UPGRADE_RANGE: "Upgrade the section's tower: reach and some damage.",
+	SiegeCommand.Action.UPGRADE_RANGE:
+	"Upgrade the section's tower: reach and damage, cheaper than power.",
 	SiegeCommand.Action.BUILD_TRAP: "Place the chosen trap in front of the chosen section.",
 	SiegeCommand.Action.IGNITE_TRAP: "Selected squad sets the tar in front of the section on fire.",
 	SiegeCommand.Action.ATTACK_ENGINE: "Selected squads attack the chosen enemy engine.",
@@ -50,18 +51,18 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"ball": "Cannon: bouncing cannonballs. Uses gunpowder in the campaign.",
 	&"splash": "Lobs shots that hit everyone around the impact.",
 	&"tar": "Pours burning tar that slows and burns attackers below.",
-	&"watch": "Watchtower: spots and marks enemy engines from far away.",
+	&"watch": "Watchtower: towers nearby hit harder and reach further; marks enemy engines.",
 	&"magic": "Magic bolts at attackers in reach.",
 	&"frost": "Frost shots that slow the attackers they hit.",
 	&"fire": "Fire shots that set the impact area ablaze.",
-	&"heal": "Heals your wounded soldiers nearby.",
-	&"repair": "Slowly repairs damaged wall sections nearby.",
+	&"heal": "Heals every wounded soldier nearby; the healed return to the fight.",
+	&"repair": "Repairs wall sections and towers nearby and collapses enemy mines.",
 }
 const TRAPS: Dictionary[StringName, String] = {
 	&"stakes": "Stakes: wound and slow attackers; double damage to cavalry.",
 	&"caltrops": "Caltrops: wound and slow attackers on foot.",
 	&"tar": "Tar pit: slows attackers; light it to burn them.",
-	&"mine": "Mine: one big blast when the enemy steps on it. Uses gunpowder.",
+	&"mine": "Mine: one big blast when a crowd steps on it. Uses gunpowder.",
 	&"moat": "Moat: slows attackers and engines. Freezes over in winter.",
 	&"ward": "Ward: shields your soldiers nearby from enemy magic.",
 }
