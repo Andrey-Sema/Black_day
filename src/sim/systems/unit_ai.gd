@@ -84,6 +84,9 @@ static func _melee(
 			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
+	if world.siege != null and not world.siege.works.is_empty():
+		if world.siege.works.strike(world, unit, squad):
+			return
 	var arrived := _go_to_slot(world, unit, squad, slot)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING

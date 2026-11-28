@@ -2981,3 +2981,51 @@ msgstr "клещи"
 
 msgid "shield screen"
 msgstr "щитовой заслон"
+
+msgid "Battle speed ×%d."
+msgstr "Скорость боя ×%d."
+
+msgid "Too close to the field edge."
+msgstr "Слишком близко к краю поля."
+
+msgid "Too close to the keep's wall."
+msgstr "Слишком близко к стене крепости."
+
+msgid "Too close to another work."
+msgstr "Слишком близко к другой постройке."
+
+msgid "No field tower there."
+msgstr "Здесь нет башни."
+
+msgid "This order takes a wall section."
+msgstr "Этот приказ отдают участку стены."
+
+msgid "Choose a spot on the field."
+msgstr "Выберите место на поле."
+
+msgid "A field wall was torn down"
+msgstr "Враг разрушил стену на поле"
+
+msgid "A field tower fell"
+msgstr "Башня на поле пала"
+
+msgid "This upgrade is unavailable."
+msgstr "Это улучшение недоступно."
+
+msgid "Place on the field"
+msgstr "Ставить на поле"
+
+msgid "Wall ↕"
+msgstr "Стена ↕"
+
+msgid "Wall ↔"
+msgstr "Стена ↔"
+
+msgid "A length of stone wall anywhere on the field: click to build, again for the next piece (pieces join end to end), right-click to stop. Enemies walk round it or hack it down."
+msgstr "Отрезок каменной стены в любом месте поля: щелчок — построить, ещё щелчок — следующий отрезок (отрезки стыкуются), правый щелчок — закончить. Враг обходит стену или рубит её."
+
+msgid "Towers and traps go where you click on the field instead of on the chosen wall section. Right-click stops building."
+msgstr "Башни и ловушки ставятся там, где вы щёлкнете на поле, а не на выбранном участке стены. Правый щелчок — закончить строительство."
+
+msgid "Click the field to build · right-click to stop"
+msgstr "Щёлкните по полю, чтобы построить · правый щелчок — закончить"

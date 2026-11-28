@@ -128,8 +128,7 @@ func test_the_battle_reward_grows_with_a_clean_defence() -> void:
 	world.siege.winner = 0
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
-	loot += mini(economy.bounty_cap, world.supplies.bounty)
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
 	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
 	assert_eq(state.last_rating, CampaignBattle.Rating.EXCELLENT)
 	assert_true(state.summary.contains("Excellent"), state.summary)
@@ -153,8 +152,7 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 	state.pay("hire", 600)  # room below gold_limit for the whole reward
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
-	loot += mini(economy.bounty_cap, expected)
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + expected
 	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
 	assert_empty(state.audit(), "the bounty passes the ledger audit")
 

@@ -2,8 +2,8 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (an assault reward is at most (assault_reward + loot_cap + bounty_cap) x the best
-## rating share, income comes once a day, spending never adds gold) and the running balance
+## produce (a battle reward pays for every kill without a cap, so it is bounded by gold_limit
+## only; income comes once a day, spending never adds gold) and the running balance
 ## must stay within 0..gold_limit.
 ## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
 ## forged ledger cannot claim more gold than honest play could earn.
@@ -104,11 +104,9 @@ static func _check(
 		"income":
 			limit = Vector2i(0, economy.income + economy.market_income)
 		"assault":
-			var assault := economy.assault_reward + economy.loot_cap + economy.bounty_cap
-			limit = Vector2i(0, _best(economy, assault))
+			limit = Vector2i(0, economy.gold_limit)
 		"raid":
-			var raid := economy.raid_reward + economy.loot_cap + economy.bounty_cap
-			limit = Vector2i(0, _best(economy, raid))
+			limit = Vector2i(0, economy.gold_limit)
 		"ransom":
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":

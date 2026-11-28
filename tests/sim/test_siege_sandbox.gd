@@ -18,7 +18,7 @@ func test_standard_assault_deploys_ladders_climbs_batters_and_digs() -> void:
 	var climbed := false
 	var mining := false
 	var breached := false
-	for unused in 3300:
+	for unused in 4700:  # assault_seconds (203 s) plus night repairs
 		world.step()
 		climbing = climbing or siege.get_machine(1).state == SiegeMachine.State.ACCESS
 		mining = mining or siege.get_machine(9).state == SiegeMachine.State.WORK

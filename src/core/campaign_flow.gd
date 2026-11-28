@@ -105,7 +105,13 @@ func _deploy(action: String, argument: String) -> bool:
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
 	if command.operation != SiegeCommand.Action.MOUNT:
 		notice = CampaignFort.change(
-			state, db, command.operation, command.target, command.profile, command.spot
+			state,
+			db,
+			command.operation,
+			command.target,
+			command.profile,
+			command.spot,
+			command.point
 		)
 	elif world.siege != null and command.target in range(world.siege.fortress.segments.size()):
 		var section := world.siege.fortress.segments[command.target]

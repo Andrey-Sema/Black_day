@@ -232,8 +232,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
 	var economy := state.economy
-	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
-	loot += mini(economy.bounty_cap, world.supplies.bounty)
+	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	var squads_before := state.roster.size()

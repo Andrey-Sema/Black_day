@@ -10,7 +10,7 @@
     "wall_hp": 850,
     "gate_hp": 690,
     "objective_x": 350,
-    "assault_seconds": 145,
+    "assault_seconds": 203,
     "night_seconds": 12,
     "repair": 34,
     "fire_damage": 20,
@@ -28,7 +28,12 @@
     "troop_engine_damage": 1.1,
     "melee_engine_damage": 0.6,
     "bearer_armor": 3,
-    "bearer_health_percent": 20
+    "bearer_health_percent": 20,
+    "field_wall_hp": 520,
+    "field_wall_length": 120,
+    "field_wall_thickness": 40,
+    "field_tower_size": 54,
+    "work_gap": 26
   },
   "machines": {
     "ladder": {

@@ -14,6 +14,8 @@ var branch: Branch = Branch.NONE
 var hp: int
 var heat_until: int = 0
 var ready_at: int = 0
+## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
+var ground: Vector2 = Vector2.INF
 
 
 func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
@@ -23,9 +25,13 @@ func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
 	hp = profile.hp
 
 
-## Where the tower stands and shoots from, on the wall line.
+## Where the tower stands and shoots from: on the wall line, or its spot on the field.
 func point(wall: SiegeFortress) -> Vector2:
-	return Vector2(wall.x, float(site))
+	return ground if ground.is_finite() else Vector2(wall.x, float(site))
+
+
+func on_field() -> bool:
+	return ground.is_finite()
 
 
 func max_hp(catalog: SiegeCatalog) -> int:

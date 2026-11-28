@@ -1,6 +1,9 @@
 class_name CampaignFort
 extends RefCounted
 
+## Most field walls, towers or traps (each) a save may hold.
+const MAX_WORKS: int = 200
+
 
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 	var walls: Variant = fort.get("walls")
@@ -31,12 +34,123 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		var trap: SiegeTrap = siege.traps.get(section.index)
 		if trap != null and not trap.spent:
 			traps[str(section.index)] = String(trap.profile.id)
-	return {"walls": walls, "towers": towers, "traps": traps, "warehouse": siege.powder_hp}
+	return {
+		"walls": walls,
+		"towers": towers,
+		"traps": traps,
+		"warehouse": siege.powder_hp,
+		"works": works_of(siege.works),
+	}
+
+
+## The field works of [param works] for a save: walls, towers and traps with their places.
+static func works_of(works: FieldWorks) -> Dictionary:
+	var walls: Array = []
+	var towers: Array = []
+	var traps: Array = []
+	for wall in works.walls:
+		walls.append({"x": wall.center.x, "y": wall.center.y, "across": wall.across, "hp": wall.hp})
+	for tower in works.towers:
+		(
+			towers
+			. append(
+				{
+					"kind": String(tower.profile.id),
+					"x": tower.ground.x,
+					"y": tower.ground.y,
+					"level": tower.level,
+					"branch": int(tower.branch),
+					"hp": tower.hp,
+				}
+			)
+		)
+	for trap in works.traps:
+		if not trap.spent:
+			traps.append(
+				{"kind": String(trap.profile.id), "x": trap.position.x, "y": trap.position.y}
+			)
+	return {"walls": walls, "towers": towers, "traps": traps}
+
+
+## Builds the field works saved in [param raw] on [param siege]. False when any entry is
+## malformed or names a place nothing can stand on (the save is then refused).
+static func restore_works(siege: SiegeBattle, raw: Variant) -> bool:
+	if raw == null:
+		return true
+	if not raw is Dictionary:
+		return false
+	var data: Dictionary = raw
+	var lists: Array = [data.get("walls", []), data.get("towers", []), data.get("traps", [])]
+	for list: Variant in lists:
+		if not list is Array or (list as Array).size() > MAX_WORKS:
+			return false
+	for row: Variant in data.get("walls", []) as Array:
+		if not row is Dictionary or not _restore_wall(siege, row as Dictionary):
+			return false
+	for row: Variant in data.get("towers", []) as Array:
+		if not row is Dictionary or not _restore_field_tower(siege, row as Dictionary):
+			return false
+	for row: Variant in data.get("traps", []) as Array:
+		if not row is Dictionary:
+			return false
+		var at := _place(row as Dictionary)
+		var kind := StringName(str((row as Dictionary).get("kind")))
+		if not at.is_finite() or siege.works.build_trap(at, kind) == null:
+			return false
+	return true
+
+
+static func _place(row: Dictionary) -> Vector2:
+	var x: Variant = row.get("x")
+	var y: Variant = row.get("y")
+	if not (x is int or x is float) or not (y is int or y is float):
+		return Vector2.INF
+	return Vector2(DataConvert.to_float(x), DataConvert.to_float(y))
+
+
+static func _restore_wall(siege: SiegeBattle, row: Dictionary) -> bool:
+	var at := _place(row)
+	var across: Variant = row.get("across")
+	if not at.is_finite() or not across is bool:
+		return false
+	var wall := siege.works.build_wall(at, across as bool)
+	if wall == null:
+		return false
+	var hp := DataConvert.to_int(row.get("hp"), -1)
+	if hp < 1 or hp > wall.max_hp:
+		return false
+	wall.hp = hp
+	return true
+
+
+static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
+	var at := _place(row)
+	var kind := StringName(str(row.get("kind")))
+	if not at.is_finite():
+		return false
+	var tower := siege.works.build_tower(at, kind)
+	if tower == null:
+		return false
+	var level := DataConvert.to_int(row.get("level"), -1)
+	var branch := DataConvert.to_int(row.get("branch"), -1)
+	if level < 1 or level > 3 or branch < 0 or branch > SiegeTower.Branch.RANGE:
+		return false
+	if (level == 1) != (branch == 0):
+		return false
+	tower.level = level
+	tower.branch = branch as SiegeTower.Branch
+	var hp := DataConvert.to_int(row.get("hp"), -1)
+	if hp < 1 or hp > tower.max_hp(siege.catalog):
+		return false
+	tower.hp = hp
+	return true
 
 
 static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	siege.towers.clear()
 	siege.traps.clear()
+	siege.works = FieldWorks.new(siege.catalog, siege.fortress)
+	restore_works(siege, data.get("works"))
 	siege.powder_hp = DataConvert.to_int(data["warehouse"])
 	var walls: Array = data["walls"]
 	var towers: Dictionary = data["towers"]
@@ -98,12 +212,15 @@ static func change(
 	action: SiegeCommand.Action,
 	section: int,
 	profile: StringName,
-	site: int = -1
+	site: int = -1,
+	at: Vector2 = Vector2.INF
 ) -> String:
 	if not state.can_manage():
 		return "Fortification work is available in the morning and at night."
 	var siege := SiegeBattle.new(db.siege, field_for(db, state.fort))
 	restore(siege, state.fort)
+	if at.is_finite() or action == SiegeCommand.Action.BUILD_WALL:
+		return _field_work(state, db, siege, action, profile, at)
 	if section < 0 or section >= siege.fortress.segments.size():
 		return "Choose a wall section."
 	var wall := siege.fortress.segments[section]
@@ -163,6 +280,35 @@ static func change(
 	return ""
 
 
+## Pays for work on the open field (FieldWorks) at [param at]. Returns a notice.
+static func _field_work(
+	state: CampaignState,
+	db: GameDB,
+	siege: SiegeBattle,
+	action: SiegeCommand.Action,
+	profile: StringName,
+	at: Vector2
+) -> String:
+	var economy := db.rules.economy
+	var cost := cost_of(economy, action)
+	if not at.is_finite() or cost <= 0:
+		return "Choose a spot on the field."
+	if state.gold < cost:
+		return "This work costs %d gold." % cost
+	var tower_work := action != SiegeCommand.Action.BUILD_TRAP
+	tower_work = tower_work and action != SiegeCommand.Action.BUILD_WALL
+	if state.has_trial(CampaignState.Trial.BARE_WALLS) and tower_work:
+		return "Challenge: no new towers or upgrades."
+	if profile == &"mine" and state.powder < economy.powder_per_mine:
+		return "Keep at least %d powder to detonate a mine." % economy.powder_per_mine
+	var reason := SiegeCommand.build_on_field(siege, action, profile, at)
+	if not reason.is_empty():
+		return reason
+	state.pay("fort", cost)
+	state.fort = snapshot(siege)
+	return ""
+
+
 ## Repairs every damaged wall section and tower as far as gold allows. Returns a notice.
 static func repair_all(state: CampaignState, db: GameDB) -> String:
 	var before := state.gold
@@ -182,6 +328,7 @@ static func plan_of(fort: Dictionary) -> Dictionary:
 	return {
 		"towers": (fort.get("towers", {}) as Dictionary).duplicate(true),
 		"traps": (fort.get("traps", {}) as Dictionary).duplicate(true),
+		"works": (fort.get("works", {}) as Dictionary).duplicate(true),
 	}
 
 
@@ -191,7 +338,8 @@ static func plan_of(fort: Dictionary) -> Dictionary:
 static func rebuild(state: CampaignState, db: GameDB) -> String:
 	var towers: Dictionary = state.fort_plan.get("towers", {})
 	var traps: Dictionary = state.fort_plan.get("traps", {})
-	if towers.is_empty() and traps.is_empty():
+	var works: Dictionary = state.fort_plan.get("works", {})
+	if towers.is_empty() and traps.is_empty() and _no_works(works):
 		return "There is nothing to fortify as before."
 	if not state.can_manage():
 		return "Fortification work is available in the morning and at night."
@@ -211,10 +359,42 @@ static func rebuild(state: CampaignState, db: GameDB) -> String:
 			break
 		var kind := StringName(str(traps[key]))
 		change(state, db, SiegeCommand.Action.BUILD_TRAP, key.to_int(), kind)
+	if not broke:
+		broke = not _rebuild_works(state, db, works)
 	var spent := before - state.gold
 	if spent == 0:
 		return "Not enough gold." if broke else "The keep already stands as before."
 	return "Fortified as before for %d gold." % spent
+
+
+static func _no_works(works: Dictionary) -> bool:
+	for key: String in ["walls", "towers", "traps"]:
+		var list: Variant = works.get(key, [])
+		if list is Array and not (list as Array).is_empty():
+			return false
+	return true
+
+
+## Builds again the planned field works the keep lacks (a spot already taken is skipped).
+## False when gold ran out.
+static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) -> bool:
+	var orders: Array[Array] = []
+	for row: Variant in works.get("walls", []) as Array:
+		var across := DataConvert.to_bool((row as Dictionary).get("across"))
+		var kind := SiegeCommand.WALL_ACROSS if across else SiegeCommand.WALL_ALONG
+		orders.append([SiegeCommand.Action.BUILD_WALL, kind, _place(row as Dictionary)])
+	for row: Variant in works.get("towers", []) as Array:
+		var kind := StringName(str((row as Dictionary).get("kind")))
+		orders.append([SiegeCommand.Action.BUILD_TOWER, kind, _place(row as Dictionary)])
+	for row: Variant in works.get("traps", []) as Array:
+		var kind := StringName(str((row as Dictionary).get("kind")))
+		orders.append([SiegeCommand.Action.BUILD_TRAP, kind, _place(row as Dictionary)])
+	for order in orders:
+		var action: SiegeCommand.Action = order[0]
+		if state.gold < cost_of(db.rules.economy, action):
+			return false
+		change(state, db, action, -1, order[1] as StringName, -1, order[2] as Vector2)
+	return true
 
 
 ## Builds and upgrades the planned tower [param row]. False when gold ran out.
@@ -257,4 +437,6 @@ static func cost_of(economy: RulesCatalog.Economy, action: SiegeCommand.Action) 
 			return economy.trap_cost
 		SiegeCommand.Action.UPGRADE_POWER, SiegeCommand.Action.UPGRADE_RANGE:
 			return economy.upgrade_cost
+		SiegeCommand.Action.BUILD_WALL:
+			return economy.field_wall_cost
 	return 0

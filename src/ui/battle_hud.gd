@@ -37,6 +37,8 @@ var endless := EndlessPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
+## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
+var speed_buttons: Array[Button] = []
 var _overlay: Control
 
 
@@ -122,10 +124,19 @@ func build(input_config: InputConfig) -> void:
 	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -620
+	actions.offset_left = -720
 	actions.offset_right = -162
 	actions.offset_top = 12
 	actions.offset_bottom = 44
+	for speed in 2:
+		var pace := Button.new()
+		pace.text = "×%d" % (speed + 1)
+		pace.toggle_mode = true
+		pace.focus_mode = Control.FOCUS_NONE
+		pace.tooltip_text = tr("Battle speed ×%d.") % (speed + 1)
+		pace.pressed.connect(action_requested.emit.bind(StringName("speed_%d" % (speed + 1))))
+		actions.add_child(pace)
+		speed_buttons.append(pace)
 	var menu_button := Button.new()
 	menu_button.text = "Menu"
 	menu_button.tooltip_text = "Pause and open the menu (Esc)."
@@ -251,6 +262,12 @@ func show_outcome(
 	if not (campaign and won):
 		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
+
+
+## Lights the speed button of the current [param time_scale].
+func show_speed(time_scale: float) -> void:
+	for index in speed_buttons.size():
+		speed_buttons[index].set_pressed_no_signal(is_equal_approx(time_scale, index + 1.0))
 
 
 ## Shows the siege and campaign tabs only where they apply.

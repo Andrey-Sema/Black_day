@@ -16,6 +16,9 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 		if tower.hp > 0 and not siege.fortress.segments[tower.section].captured:
 			if world.tick >= tower.ready_at:
 				_tower(world, siege, tower)
+	for tower in siege.works.towers:
+		if tower.hp > 0 and world.tick >= tower.ready_at:
+			_tower(world, siege, tower)
 	_resolve_shots(world, siege)
 
 

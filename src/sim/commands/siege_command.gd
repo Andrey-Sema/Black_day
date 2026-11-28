@@ -19,11 +19,19 @@ enum Action {
 	BUILD_TRAP,
 	IGNITE_TRAP,
 	NIGHT_REPAIR,
+	BUILD_WALL,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
-	Action.BUILD_TOWER, Action.UPGRADE_POWER, Action.UPGRADE_RANGE, Action.BUILD_TRAP
+	Action.BUILD_TOWER,
+	Action.UPGRADE_POWER,
+	Action.UPGRADE_RANGE,
+	Action.BUILD_TRAP,
+	Action.BUILD_WALL
 ]
+## Profiles of BUILD_WALL: which way the piece runs.
+const WALL_ALONG := &"along"
+const WALL_ACROSS := &"across"
 
 const GATE_ACTIONS: Array[Action] = [
 	Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE
@@ -58,6 +66,9 @@ var squad_ids: PackedInt32Array = []
 ## Towers: where on the wall (field y, px) to build or which tower to upgrade; -1 for the
 ## middle of section [member target] (replays from before towers stood anywhere).
 var spot: int = -1
+## Works on the open field (FieldWorks): where to build a wall, tower or trap, or which field
+## tower to upgrade. INF for work on the keep's wall.
+var point: Vector2 = Vector2.INF
 
 
 static func create(
@@ -80,19 +91,40 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.NIGHT_REPAIR:
+	if operation < Action.OPEN_GATE or operation > Action.BUILD_WALL:
 		return "unknown siege action"
+	if point.is_finite() or operation == Action.BUILD_WALL:
+		return _validate_field(world)
 	if operation in SECTION_ACTIONS and (target < 0 or target >= siege.fortress.segments.size()):
 		return "unknown wall section"
-	if operation == Action.BUILD_TOWER and not siege.catalog.towers.has(profile):
-		return "unknown tower"
-	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
-		return "unknown trap"
 	var place_error := _validate_place(siege)
 	return _validate_squads(world) if place_error.is_empty() else place_error
 
 
+## Field works: a build at [param point] (FieldWorks) or an upgrade of the tower there.
+func _validate_field(world: SimWorld) -> String:
+	var catalog := world.siege.catalog
+	var problem := ""
+	if not point.is_finite():
+		problem = "a wall needs a spot on the field"
+	elif world.supplies != null:
+		problem = "available only outside the campaign battle"
+	elif operation not in PREPARATION_ACTIONS:
+		problem = "this order takes a wall section"
+	elif operation == Action.BUILD_TOWER and not catalog.towers.has(profile):
+		problem = "unknown tower"
+	elif operation == Action.BUILD_TRAP and not catalog.traps.has(profile):
+		problem = "unknown trap"
+	elif operation == Action.BUILD_WALL and profile not in [WALL_ALONG, WALL_ACROSS]:
+		problem = "unknown wall"
+	return problem
+
+
 func _validate_place(siege: SiegeBattle) -> String:
+	if operation == Action.BUILD_TOWER and not siege.catalog.towers.has(profile):
+		return "unknown tower"
+	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
+		return "unknown trap"
 	if operation in GATE_ACTIONS and target >= 0:
 		if target >= siege.fortress.segments.size() or not siege.fortress.segments[target].gate:
 			return "unknown gate"
@@ -128,6 +160,9 @@ func apply(world: SimWorld) -> void:
 		return
 	if siege.phase != SiegeBattle.Phase.ASSAULT:
 		return
+	if point.is_finite():
+		build_on_field(siege, operation, profile, point)
+		return
 	if operation in SQUAD_ACTIONS:
 		SiegeOrders.assign(world, self)
 		return
@@ -144,6 +179,47 @@ func apply(world: SimWorld) -> void:
 			siege.upgrade_tower(target, SiegeTower.Branch.RANGE, spot)
 
 
+## Carries out field work [param action] of [param kind] at [param at]; "" when done,
+## otherwise why not (also used between campaign battles by CampaignFort).
+static func build_on_field(
+	siege: SiegeBattle, action: Action, kind: StringName, at: Vector2
+) -> String:
+	var works := siege.works
+	match action:
+		Action.BUILD_WALL:
+			var across := kind == WALL_ACROSS
+			var joined := works.snap(at, across)
+			var reason := works.blocker(FieldWorks.WALL, joined, across)
+			if reason.is_empty():
+				works.build_wall(joined, across)
+			return reason
+		Action.BUILD_TOWER:
+			var reason := works.blocker(FieldWorks.TOWER, at)
+			if reason.is_empty():
+				works.build_tower(at, kind)
+			return reason
+		Action.BUILD_TRAP:
+			var reason := works.blocker(FieldWorks.TRAP, at)
+			if reason.is_empty():
+				works.build_trap(at, kind)
+			return reason
+		Action.UPGRADE_POWER, Action.UPGRADE_RANGE:
+			var tower := works.tower_at(at)
+			if tower == null:
+				return "No field tower there."
+			var branch := (
+				SiegeTower.Branch.POWER
+				if action == Action.UPGRADE_POWER
+				else SiegeTower.Branch.RANGE
+			)
+			if tower.level >= 3 or tower.branch not in [SiegeTower.Branch.NONE, branch]:
+				return "This upgrade is unavailable."
+			tower.upgrade(branch, siege.catalog)
+			works.revision += 1
+			return ""
+	return "This order takes a wall section."
+
+
 func to_dict() -> Dictionary:
 	var data := {
 		"type": get_kind(),
@@ -155,6 +231,8 @@ func to_dict() -> Dictionary:
 	}
 	if spot >= 0:
 		data["spot"] = spot
+	if point.is_finite():
+		data["point"] = [point.x, point.y]
 	return data
 
 
@@ -173,4 +251,10 @@ static func from_dict(data: Dictionary) -> SiegeCommand:
 		StringName(str(data.get("profile", "")))
 	)
 	command.spot = maxi(-1, SquadCommand.read_int(data.get("spot", -1), -1))
+	var raw: Variant = data.get("point")
+	if raw is Array and (raw as Array).size() == 2:
+		var pair: Array = raw
+		var at := Vector2(DataConvert.to_float(pair[0]), DataConvert.to_float(pair[1]))
+		if at.is_finite():
+			command.point = at
 	return command

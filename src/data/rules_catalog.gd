@@ -7,7 +7,7 @@ const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
 const SECONDS_SUFFIX: String = "_seconds"
 ## Largest share of a story mission's assault length a challenge may ask for (percent).
-const MAX_DEADLINE_PERCENT: int = 300
+const MAX_DEADLINE_PERCENT: int = 450
 
 const LIMITS := RulesLimits.LIMITS
 const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
@@ -270,21 +270,21 @@ class Economy:
 	var repair_cost: int
 	var tower_cost: int
 	var trap_cost: int
+	## A length of wall built anywhere on the field (FieldWorks).
+	var field_wall_cost: int
 	var upgrade_cost: int
 	## Supplies spent during a battle.
 	var powder_per_shot: int
 	var powder_per_cannon: int
 	var powder_per_mine: int
 	var mana_per_cast: int
-	## Gold after a repelled assault or raid, plus loot per enemy killed (capped).
+	## Gold after a repelled assault or raid, plus loot per enemy killed (no cap).
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
-	var loot_cap: int
 	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
-	## pays. Added on top of the loot and capped at bounty_cap per battle.
+	## pays. Added on top of the loot; neither has a cap per battle.
 	var kill_bounty: Array[int] = []
-	var bounty_cap: int
 	## Battle reward percent with no squad wiped out / at most light_loss_squads (rating).
 	var flawless_reward_percent: int
 	var light_loss_reward_percent: int

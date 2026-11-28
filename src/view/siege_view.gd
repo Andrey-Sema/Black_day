@@ -21,6 +21,9 @@ static func terrain(
 	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
+	for trap in siege.works.traps:
+		_trap(canvas, trap, tick, frozen, light)
+	FieldWorksArt.paint(canvas, siege, light)
 	MarchFortress.galleries(canvas, wall, light)
 	for section in wall.segments:
 		if not section.gate:

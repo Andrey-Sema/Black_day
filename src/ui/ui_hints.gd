@@ -41,7 +41,17 @@ const SIEGE: Dictionary[int, String] = {
 	"Selected infantry push the chosen ladder or siege tower off the wall.",
 	SiegeCommand.Action.IGNITE_ENGINE: "Selected squad sets the chosen wooden engine on fire.",
 	SiegeCommand.Action.COUNTERMINE: "Selected sappers dig against the chosen enemy mine.",
+	SiegeCommand.Action.BUILD_WALL: FIELD_WALL,
 }
+## Building on the open field (FieldWorks).
+const FIELD_WALL: String = (
+	"A length of stone wall anywhere on the field: click to build, again for the next piece"
+	+ " (pieces join end to end), right-click to stop. Enemies walk round it or hack it down."
+)
+const FIELD_MODE: String = (
+	"Towers and traps go where you click on the field instead of on the chosen wall section."
+	+ " Right-click stops building."
+)
 
 ## Tower and trap kinds by their profile mode (data/siege.json).
 const TOWERS: Dictionary[StringName, String] = {
