@@ -91,7 +91,7 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 ## Launches a projectile at where the target will be (lead), plus random spread.
 static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
-		if not world.front.firearm_ready(world):
+		if not world.front.firearm_ready(world, shooter.team):
 			return
 	if world.supplies != null and not world.supplies.pay_shot(shooter):
 		return
@@ -188,9 +188,19 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		if critical
 		else CombatRules.compute_damage(projectile.shooter_def, victim.def)
 	)
-	if world.morale != null and victim.def.has_tag(&"shield"):
-		damage = maxi(1, roundi(damage * world.db.rules.combat.shield_projectile_factor))
 	var squad := world.get_squad(victim.squad_id)
+	var rules := world.db.rules.combat
+	var cover := 1.0
+	if (
+		world.morale != null
+		and victim.def.has_tag(&"shield")
+		and (squad == null or CombatRules.from_front(squad.facing, victim.pos, projectile.origin))
+	):
+		cover = rules.shield_projectile_factor
+	var arrow := projectile.shooter_def.projectile == UnitDef.Projectile.ARROW
+	var shielded := CombatRules.missile_factor(victim.def, arrow, cover, rules.arrow_ward_factor)
+	if shielded < 1.0:
+		damage = CombatRules.scale_damage(damage, shielded, world.rng.randf())
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
 	damage = Arcana.damage(world, projectile, victim, damage)

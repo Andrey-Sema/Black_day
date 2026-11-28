@@ -32,6 +32,9 @@ static func prepare(world: SimWorld) -> void:
 			member.prev_pos = member.pos
 			world.grid.move(member)
 	world.siege.add_machine(&"ram", gate, wall.face(wall.segments[gate], 1, 280.0))
+	# A second ram behind the first: since 0.15.0 the keep's cannon leads a rolling ram and
+	# breaks one on its way (its job), and one ram alone no longer reached the gate.
+	world.siege.add_machine(&"ram", gate, wall.face(wall.segments[gate], 1, 360.0))
 	world.siege.add_machine(&"ladder", flank, wall.face(wall.segments[flank], 1, 160.0))
 	world.siege.add_machine(&"bombard", gate, wall.face(wall.segments[gate], 1, 465.0))
 	world.siege.message("Command the attackers. Breach the wall and reach the keep.")

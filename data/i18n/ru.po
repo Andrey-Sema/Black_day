@@ -2078,17 +2078,17 @@ msgstr "Рынок: больше золота каждый день."
 msgid "Smithy: better armour for all your soldiers."
 msgstr "Кузница: лучшая броня для всех ваших бойцов."
 
-msgid "Warehouse: stores more gunpowder and adds some every day."
-msgstr "Склад: хранит больше пороха и каждый день добавляет немного."
+msgid "Warehouse: more gunpowder every day; stray sparks reach the powder store half as often."
+msgstr "Склад: больше пороха каждый день; шальные искры долетают до порохового склада вдвое реже."
 
-msgid "Mages' guild: more mana, mana every day, and mages hire without the fee."
-msgstr "Гильдия магов: больше маны, мана каждый день, маги нанимаются без надбавки."
+msgid "Mages' guild: more mana, mages hire without the fee; seers halve ill omens before battle."
+msgstr "Гильдия магов: больше маны, маги нанимаются без надбавки; провидцы вдвое снижают риск дурных знамений перед боем."
 
-msgid "Infirmary: the wounded return a day sooner."
-msgstr "Лазарет: раненые возвращаются на день раньше."
+msgid "Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return."
+msgstr "Лазарет: раненые возвращаются на день раньше; в бою раненых перевязывают, и они возвращаются в строй."
 
-msgid "Barracks: room for more squads. Can be built several times, each one dearer."
-msgstr "Казармы: место для новых отрядов. Можно строить несколько, каждая дороже предыдущей."
+msgid "Barracks: room for more squads, each one dearer. Drill yard: routed squads rally once more."
+msgstr "Казармы: больше мест под отряды, каждые следующие дороже. Плац: бежавшие отряды собираются ещё раз."
 
 msgid "Orders for the selected squads: formation, stance, fire and movement."
 msgstr "Приказы выбранным отрядам: строй, поведение, огонь и движение."
@@ -2796,8 +2796,8 @@ msgstr "Разлёт"
 msgid "Sets pikes against charges"
 msgstr "Упирают пики против натиска"
 
-msgid "Shield: fewer arrow wounds, no crits from the front"
-msgstr "Щит: меньше ран от стрел, спереди не пропускает критов"
+msgid "Shield: front cover, no crits from the front, arrows -10%"
+msgstr "Щит: прикрывает спереди, спереди нет критов, стрелы −10%"
 
 msgid "Tends the wounded of nearby squads"
 msgstr "Лечит раненых в соседних отрядах"
@@ -2829,8 +2829,8 @@ msgstr "Пугает врагов рядом"
 msgid "Elite: hard to crit"
 msgstr "Элита: трудно пробить критом"
 
-msgid "Heavily armoured"
-msgstr "Тяжёлая броня"
+msgid "Heavily armoured: arrows -10%"
+msgstr "Тяжёлая броня: стрелы −10%"
 
 msgid "Fast"
 msgstr "Быстрые"
@@ -3077,3 +3077,69 @@ msgstr "Каждое утро"
 
 msgid "Projected rent: +%d gold"
 msgstr "Ожидаемый доход домов +%d золота"
+
+msgid "unit.drill_captain"
+msgstr "Капитан-муштровщик"
+
+msgid "unit.war_captain"
+msgstr "Вожак"
+
+msgid "unit.shield_captain"
+msgstr "Щитоносный капитан"
+
+msgid "An enemy drill captain takes the field"
+msgstr "Вражеский капитан-муштровщик выходит на поле"
+
+msgid "An enemy war captain takes the field"
+msgstr "Вражеский вожак выходит на поле"
+
+msgid "An enemy shield captain takes the field"
+msgstr "Вражеский щитоносный капитан выходит на поле"
+
+msgid "An enemy captain takes the field"
+msgstr "Вражеский капитан выходит на поле"
+
+msgid "Bow tower: quick arrows, best on light infantry and flyers; weak on armour."
+msgstr "Лучная башня: частые стрелы, лучше всего против лёгкой пехоты и летунов; слаба против брони."
+
+msgid "Crossbow tower: long reach, bolts that pierce armour; hunts heavy infantry."
+msgstr "Арбалетная башня: большая дальность, болты пробивают броню; охотится на тяжёлую пехоту."
+
+msgid "Arquebus bastion: heavy shots that pierce armour and shake the squads they hit."
+msgstr "Аркебузный бастион: тяжёлые выстрелы пробивают броню и пугают отряды, по которым попадают."
+
+msgid "Cannon: smashes siege engines and leads them as they roll. Uses gunpowder."
+msgstr "Пушка: крушит осадные машины и бьёт с упреждением по движущимся. Тратит порох."
+
+msgid "Heavy bombard: the longest reach, breaks engines from afar. Uses gunpowder."
+msgstr "Тяжёлая бомбарда: самая большая дальность, разбивает машины издалека. Тратит порох."
+
+msgid "Mortar: shells burst among crowds; plate shrugs off the fragments."
+msgstr "Мортира: снаряды рвутся в толпе; латы держат осколки."
+
+msgid "Arcane tower: bolts that ignore armour, deadly to undead, mages and flyers. Ward: every misfortune of the keep (misfires, jams, ill omens, sparks, cracks) is 30% less likely. Several arcane towers do not add up."
+msgstr "Магическая башня: заряды не замечают брони, смертельны для нежити, магов и летунов. Оберег: любые несчастья крепости (осечки, заклинивания, дурные знамения, искры, трещины) случаются на 30% реже. Несколько магических башен не складываются."
+
+msgid "Frost tower: slows attackers; hits riders and fast troops hardest."
+msgstr "Морозная башня: замедляет врага; сильнее всего бьёт конницу и быстрые отряды."
+
+msgid "Flame tower: burns crowds and undead at short reach; sets engines alight."
+msgstr "Огненная башня: жжёт толпу и нежить вблизи; поджигает машины."
+
+msgid "Ballista: a bolt through the whole line, worst for monsters and giants."
+msgstr "Баллиста: болт пробивает весь ряд, страшнее всего для чудовищ и великанов."
+
+msgid "Armour pierce"
+msgstr "Пробитие брони"
+
+msgid "An ill omen: crows circle the keep"
+msgstr "Дурное знамение: над крепостью кружат вороны"
+
+msgid "A gun jammed at section %d"
+msgstr "Орудие заклинило на участке %d"
+
+msgid "A crack opens in section %d"
+msgstr "Трещина в участке %d"
+
+msgid "A stray spark: the powder store is burning"
+msgstr "Шальная искра: горит пороховой склад"

@@ -336,6 +336,8 @@ func _profile_state(
 	for id: StringName in buttons:
 		var profile: SiegeProfile = profiles[id]
 		var hint: String = hints.get(profile.mode, UiHints.SIEGE[operation])
+		if hints == UiHints.TOWERS:
+			hint = UiHints.TOWER_ROLES.get(profile.id, hint)
 		var blocked := reason_for(operation, id)
 		if operation == ACTION.BUILD_TOWER:
 			var price := tower_cost(id)
@@ -550,7 +552,9 @@ func _show_tower(profile: SiegeProfile) -> void:
 	]
 	if profile.splash > 0.0:
 		rows.append([tr("Splash"), "%.0f" % profile.splash])
-	var hint: String = UiHints.TOWERS.get(profile.mode, "")
+	if profile.damage > 0:
+		rows.append([tr("Armour pierce"), "%d%%" % roundi(profile.pierce * 100.0)])
+	var hint: String = UiHints.TOWER_ROLES.get(profile.id, UiHints.TOWERS.get(profile.mode, ""))
 	var price := _price(ACTION.BUILD_TOWER, profile).strip_edges()
 	_tower_card.show_entry(tr(profile.title), price, &"build", tr("Tower"), rows, tr(hint))
 

@@ -122,15 +122,20 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			tower.ready_at = world.tick + tower.profile.period
 		return
 	var choice := TowerTargeting.pick(
-		world, siege, point, reach, mode, tower.profile.splash, siege.scratch
+		world, siege, point, reach, mode, tower.profile.splash, siege.scratch, tower.profile.id
 	)
 	var machine := choice.machine
 	var unit := choice.unit
 	if machine == null and unit == null:
 		return
-	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world):
+	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world, 0):
 		tower.ready_at = world.tick + tower.profile.period
 		return  # a misfire in the rain: checked first, so it no longer burns the powder
+	if tower.profile.id in Misfortune.GUN_TOWERS:
+		if Misfortune.strikes(world, Misfortune.Kind.JAM, world.db.rules.misfortune.jam_chance):
+			tower.ready_at = world.tick + tower.profile.period
+			siege.message("A gun jammed at section %d", [tower.section + 1])
+			return
 	if (
 		tower.profile.mode == &"ball"
 		and world.supplies != null
@@ -140,6 +145,8 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)
 	var delay := maxi(2, ceili(distance * 0.03))
+	if machine != null:
+		aim = engine_lead(world, siege, machine, delay)
 	var kind := SiegeShot.Target.MACHINE if machine != null else SiegeShot.Target.AREA
 	var shot := SiegeShot.new(kind, 0, point, aim, world.tick, delay, damage)
 	shot.target_id = machine.id if machine != null else -1
@@ -150,8 +157,13 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	shot.lob = mode in [&"splash", &"tar", &"catapult"]
 	shot.effect = mode if mode in [&"tar", &"frost", &"fire"] else &""
 	shot.look = tower.profile.id
+	shot.pierce = tower.profile.pierce
+	shot.bonus_vs = tower.profile.bonus_vs
+	shot.shock = tower.profile.shock
 	if machine != null and mode in ENGINE_FACTORS:
 		shot.damage = roundi(damage * siege.catalog.number(ENGINE_FACTORS[mode]))
+	elif machine != null and tower.profile.bonus_vs.has(&"engine"):
+		shot.damage = roundi(damage * tower.profile.bonus_vs[&"engine"])
 	if unit != null and machine == null:
 		shot.point = world.clamp_to_field(
 			unit.pos + unit.velocity * (float(delay) / SimWorld.TICK_RATE)
@@ -162,6 +174,21 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
 	tower.ready_at = world.tick + tower.profile.period
+
+
+## Where [param engine] will be in [param ticks]: still rolling towards the wall, or where it
+## stands. Tower shots at engines used to aim at where the engine was, and a ball in flight for
+## two seconds fell 60 px behind a rolling tower (most bombard and cannon shots missed).
+static func engine_lead(
+	world: SimWorld, siege: SiegeBattle, engine: SiegeMachine, ticks: int
+) -> Vector2:
+	if engine.state != SiegeMachine.State.APPROACH:
+		return engine.pos
+	var section := siege.fortress.segments[engine.target_section]
+	var goal := siege.fortress.face(section, 1, engine.profile.reach)
+	var slow := 0.55 if engine.slow_until > world.tick else 1.0
+	var travel := engine.profile.speed * slow * engine.march_speed * ticks / SimWorld.TICK_RATE
+	return engine.pos.move_toward(goal, travel)
 
 
 ## Turns [param shot] into a ballista bolt that flies on past its aim from [param origin].
@@ -225,7 +252,12 @@ static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot)
 	if shot.kind == SiegeShot.Target.TOWER and tower != null and tower.hp > 0:
 		tower.hp = maxi(0, tower.hp - shot.damage)
 	else:
-		siege.damage_wall(world, section, shot.damage)
+		var damage := shot.damage
+		var rules := world.db.rules.misfortune
+		if shot.team == 1 and Misfortune.strikes(world, Misfortune.Kind.CRACK, rules.crack_chance):
+			damage = roundi(damage * (1.0 + rules.crack_share))
+			siege.message("A crack opens in section %d", [section.index + 1])
+		siege.damage_wall(world, section, damage)
 	if shot.bounces or shot.lob:
 		SiegeHazards.ignite_near(world, siege, shot.point, 50.0)
 
@@ -261,7 +293,16 @@ static func _hit_units(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> 
 		if world.morale != null and (shot.bounces or shot.lob or shot.radius > 30.0):
 			var squad := world.get_squad(unit.squad_id)
 			squad.shock = mini(55, squad.shock + 13)
-		Combat.apply_damage(world, unit, shot.damage, shot.origin)
+		elif world.morale != null and shot.shock > 0:
+			var shaken := world.get_squad(unit.squad_id)
+			shaken.shock = mini(55, shaken.shock + shot.shock)
+		var damage := CombatRules.siege_damage(shot.damage, shot.pierce, shot.bonus_vs, unit.def)
+		if shot.arrow:
+			var ward := world.db.rules.combat.arrow_ward_factor
+			var factor := CombatRules.missile_factor(unit.def, true, 1.0, ward)
+			if factor < 1.0:
+				damage = CombatRules.scale_damage(damage, factor, world.rng.randf())
+		Combat.apply_damage(world, unit, damage, shot.origin)
 		if shot.effect == &"frost" or shot.effect == &"tar":
 			SiegeHazards.slow(world, unit, 0.6, SimWorld.TICK_RATE * 2)
 
@@ -286,4 +327,6 @@ static func _bounce(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 		maxi(1, shot.damage / 2)
 	)
 	bounce.radius = DIRECT_HIT_RADIUS
+	bounce.pierce = shot.pierce
+	bounce.bonus_vs = shot.bonus_vs
 	siege.shots.append(bounce)

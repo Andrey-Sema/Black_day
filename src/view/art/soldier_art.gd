@@ -152,6 +152,9 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 	_queue_corpses(world, cull)
 	for unit in world.units:
 		var batch := _batch_for(unit.def)
+		if batch != null and unit.def.has_tag(&"captain"):
+			var look := world.get_squad(unit.squad_id).look
+			batch = _batch(ArmySpriteCatalog.captain_model(unit.def, look))
 		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
 			batch.units.append(unit)
 	var previous_facing := _facing_before
@@ -288,7 +291,7 @@ func _batch(kind: StringName) -> Batch:
 	var cell := ArmySpriteCatalog.CELL
 	var foot := ArmySpriteCatalog.FOOT
 	var scale := ArmySpriteCatalog.SCALE
-	if not ArmySpriteCatalog.KINDS.has(kind):
+	if not ArmySpriteCatalog.painted(kind):
 		var gun := kind == &"arquebusier"
 		cell = Vector2(320.0, 256.0 if gun else 384.0)
 		foot = Vector2(150.0, 237.0 if gun else 365.0)

@@ -41,6 +41,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"fort": state.fort.duplicate(true),
 		"roster": state.roster.duplicate(true),
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
+		"buildings": state.buildings.keys(),
 	}
 	var works: Dictionary = replay.setup["campaign"]
 	if state.keep_rules != null and not state.keep.is_empty():

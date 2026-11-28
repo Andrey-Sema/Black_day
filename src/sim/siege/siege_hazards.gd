@@ -146,8 +146,26 @@ static func _fire(world: SimWorld, siege: SiegeBattle) -> void:
 		siege.damage_wall(world, gate, damage)
 	_powder(world, siege, damage, sources)
 	var reach := siege.catalog.number("fire_reach")
+	_stray_spark(world, siege, sources, reach)
 	for point in sources:
 		ignite_near(world, siege, point, reach)
+
+
+## A fire beyond the reach where fire always spreads, but within misfortune.spark_reach of the
+## powder store, may still send a spark into it (a misfortune).
+static func _stray_spark(
+	world: SimWorld, siege: SiegeBattle, sources: Array[Vector2], reach: float
+) -> void:
+	if siege.powder_hp <= 0 or siege.powder_heat > world.tick:
+		return
+	var rules := world.db.rules.misfortune
+	for point in sources:
+		var distance := point.distance_to(siege.powder_position)
+		if distance > reach and distance <= rules.spark_reach:
+			if Misfortune.strikes(world, Misfortune.Kind.SPARK, rules.spark_chance):
+				siege.powder_heat = _ends(world, siege)
+				siege.message("A stray spark: the powder store is burning")
+			return
 
 
 static func _powder(

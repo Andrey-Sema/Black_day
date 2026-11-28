@@ -15,9 +15,11 @@ func test_standard_assault_deploys_ladders_climbs_batters_and_digs() -> void:
 	var world := _sandbox()
 	var siege := world.siege
 	# This test watches the attack: without the watchtower spotting for the cannon (0.14.0)
-	# the miner lives long enough to dig.
+	# the miner lives long enough to dig. Since 0.15.0 the cannon is the anti-engine tower
+	# (engine bonus, leads rolling engines) and breaks the miner and ladders on its own, so it
+	# stands down too.
 	for site: int in siege.towers.keys():
-		if siege.towers[site].profile.mode == &"watch":
+		if siege.towers[site].profile.mode in [&"watch", &"ball"]:
 			siege.towers.erase(site)
 	# The garrison's own answer to engines (GarrisonWatch) is held back: this test follows the
 	# engines through their whole work, which pushing and countermining would cut short.

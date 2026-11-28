@@ -320,8 +320,13 @@ func test_turtle_softens_projectiles_for_shield_squads_only() -> void:
 	_world.tick = 1
 	var query: Array[SimUnit] = []
 	Combat.resolve_impacts(_world, query)
-	var base := CombatRules.compute_damage(bow.def, shield.def)
-	assert_eq(unit.hp, unit.def.max_hp - maxi(1, roundi(base * 0.55)))
+	# The shield's arrow ward (0.15.0) first, then the turtle's cover.
+	var exact := (
+		CombatRules.compute_damage(bow.def, shield.def) * _db.rules.combat.arrow_ward_factor
+	)
+	var low := unit.def.max_hp - maxi(1, roundi(maxi(1, floori(exact)) * 0.55))
+	var high := unit.def.max_hp - maxi(1, roundi(ceili(exact) * 0.55))
+	assert_true(unit.hp == low or unit.hp == high, "hp %d" % unit.hp)
 
 
 func test_sortie_musters_before_the_attack_move() -> void:

@@ -16,6 +16,8 @@ class Design:
     girth: float = 1.0
     motion: str = ""
     kit: str = ""
+    # Command badge on the back (enemy captains): pennant (drill), trophy (war), banner (shield).
+    badge: str = ""
 
 
 DESIGNS = (
@@ -69,4 +71,21 @@ DESIGNS = (
     Design("grave_lord", "grave_mace", "skull_crown", "bones", "sepulcher", "mantle", stature=1.19, girth=1.25, motion="hew"),
     Design("risen", "unarmed", "risen", "wrap", "ashen", "rags", stature=.96, girth=.86, motion="shamble"),
     Design("refugees", "bundle", "coif", "robe", "homespun", "pack", stature=.88, motion="carry"),
+    # Enemy captains (0.15.0): three kinds, five faction looks each (barons, empire, horde,
+    # undead, beasts). The badge on the back tells a captain from his men at any zoom.
+    Design("drill_captain", "sabre", "feather_hat", "plate", "oxblood", "sash", stature=1.07, kit="close", badge="pennant"),
+    Design("drill_captain_empire", "estoc", "lobster", "plate", "gold", "gorget", stature=1.08, motion="thrust", badge="pennant"),
+    Design("drill_captain_horde", "cleaver", "orc", "scrap", "orc", "rags", stature=1.13, girth=1.24, kit="close", badge="pennant"),
+    Design("drill_captain_undead", "sword", "skull", "bones", "sepulcher", "half_cape", stature=1.06, kit="close", badge="pennant"),
+    Design("drill_captain_beasts", "club", "troll", "hide", "troll", "rocks", stature=1.27, girth=1.42, motion="hew", badge="pennant"),
+    Design("war_captain", "waraxe", "visor", "plate", "blackened", "mantle", stature=1.12, girth=1.18, motion="hew", badge="trophy"),
+    Design("war_captain_empire", "greatblade", "plumed", "plate", "silver", "sash", stature=1.11, kit="close", badge="trophy"),
+    Design("war_captain_horde", "waraxe", "orc", "scrap", "clay", "rags", stature=1.17, girth=1.32, motion="hew", badge="trophy"),
+    Design("war_captain_undead", "grave_mace", "wight", "scrap", "sepulcher", "rags", stature=1.14, girth=1.2, motion="hew", badge="trophy"),
+    Design("war_captain_beasts", "club", "giant", "hide", "stone", "rocks", stature=1.28, girth=1.5, motion="hew", badge="trophy"),
+    Design("shield_captain", "sword", "sallet", "brigandine", "ochre", "pavise", stature=1.06, girth=1.16, kit="shield", badge="banner"),
+    Design("shield_captain_empire", "sword", "lobster", "plate", "gold", "pavise", stature=1.09, girth=1.14, kit="shield", badge="banner"),
+    Design("shield_captain_horde", "cleaver", "orc", "scrap", "moss", "round", stature=1.14, girth=1.28, kit="shield", badge="banner"),
+    Design("shield_captain_undead", "sword", "skull_crown", "bones", "bone", "round", stature=1.08, kit="shield", badge="banner"),
+    Design("shield_captain_beasts", "club", "tunneler", "hide", "troll", "round", stature=1.2, girth=1.38, kit="shield", badge="banner"),
 )

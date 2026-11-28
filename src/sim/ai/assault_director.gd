@@ -31,6 +31,12 @@ var main_section: int = 0
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
+## Enemy captains of this assault (EnemyCaptains.plan, rolled once): the wave each one marches
+## with, by captain kind. [member captain_assault] is the assault they were planned for
+## (endless sieges plan again for every wave).
+var captain_kinds: Array[StringName] = []
+var captain_waves: PackedInt32Array = []
+var captain_assault: int = -1
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -72,6 +78,7 @@ func _send_wave(world: SimWorld) -> void:
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
 	var alternate := weakest(world, main_section)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
+	EnemyCaptains.deploy(world, self, main_section, limit)
 	var threat := _threat(world)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -159,6 +166,12 @@ static func _threat(world: SimWorld) -> Vector2i:
 		if squad.def.has_tag(&"cavalry"):
 			counts.y += squad.members.size()
 	return counts
+
+
+## Hires [param kind] for [param lane] at [param distance] from the wall if [param limit]
+## still covers it (null otherwise).
+func hire(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
+	return _squad(world, kind, lane, limit, distance)
 
 
 func _squad(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
@@ -282,11 +295,11 @@ static func announce(world: SimWorld, template: String, args: Array = []) -> voi
 
 
 func coordinate(world: SimWorld, squad: SimSquad) -> bool:
-	if squad.assault_lane < 0 or squad.wall_section >= 0:
-		return false
 	var wall := world.siege.fortress
-	if wall.side(squad.anchor) < 0.0:
+	if squad.assault_lane < 0 or squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0:
 		return false
+	if squad.def.has_tag(&"captain") and EnemyCaptains.escort(world, squad):
+		return true
 	var lane := wall.segments[squad.assault_lane]
 	if squad.def.has_tag(&"saboteur"):
 		return _sabotage(world, squad, lane)
@@ -379,6 +392,7 @@ func _faction_wave(world: SimWorld) -> void:
 	if front.boss and (waves == 0 or endless):
 		_deploy_boss(world, front.boss_kind)
 		limit = maxi(spent, limit)
+	EnemyCaptains.deploy(world, self, main_section, limit)
 	var threat := _threat(world)
 	var role := "line"
 	if difficulty >= Difficulty.VETERAN:

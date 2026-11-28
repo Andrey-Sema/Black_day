@@ -6,12 +6,17 @@ extends RefCounted
 ## keep.armor (at most 10 by RulesLimits). It used to be 2, which silently swallowed the
 ## garrison's third rank whenever the smithy stood.
 const MAX_ARMOR: int = 12
+## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
+## shave misfortunes, see Misfortune).
+const BATTLE_BUILDINGS: Array[String] = ["barracks", "infirmary", "warehouse", "guild"]
 
 var costs: RulesCatalog.Economy
 var powder: int
 var mana: int
 var armor: int
 var warehouse_lost: bool = false
+## Keep buildings standing for this battle (their small battle effects, rules "buildings").
+var buildings: PackedStringArray = []
 var kills: int = 0
 var deployment: Dictionary[int, int] = {}
 
@@ -21,6 +26,11 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
+	var built: Variant = stocks.get("buildings", [])
+	if built is Array:
+		for name: Variant in built as Array:
+			if str(name) in BATTLE_BUILDINGS and str(name) not in buildings:
+				buildings.append(str(name))
 
 
 func spend_powder(amount: int) -> bool:
@@ -53,4 +63,4 @@ func lose_warehouse() -> void:
 
 
 func checksum() -> int:
-	return hash([powder, mana, armor, warehouse_lost, kills, deployment])
+	return hash([powder, mana, armor, warehouse_lost, kills, deployment, buildings])

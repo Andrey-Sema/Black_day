@@ -70,6 +70,11 @@ SHIELD_KITS = {
     "pavise": ("oak_pavise", 23.0, 41.0),
     "orc_raider": ("hide_shield", 27.0, 31.0),
     "bone_guard": ("grave_shield", 24.5, 29.0),
+    "shield_captain": ("oak_pavise", 24.0, 42.0),
+    "shield_captain_empire": ("steel_buckler", 26.0, 30.0),
+    "shield_captain_horde": ("hide_shield", 28.0, 33.0),
+    "shield_captain_undead": ("grave_shield", 25.5, 31.0),
+    "shield_captain_beasts": ("hide_shield", 30.0, 35.0),
 }
 INK = "#272124"
 CLOTH = "#96918a"
@@ -361,7 +366,49 @@ def horse(canvas, design, pose):
                        102.0, 53.0)
 
 
+def badge(canvas, design, pose, top, dark, local, light):
+    """A captain's command badge on a pole behind the shoulders, in the team colours."""
+    sway = 1.4 * pose.swing if pose.action == "walk" else 0.6 * pose.bob
+    foot = (-7.0, top + 9.0)
+    # Tall monsters carry a shorter pole: the badge must stay inside the sprite cell.
+    tip = (-12.0 + sway * .3, max(top - 34.0, -FOOT[1] + 17.0))
+    # A falling captain drops his badge: the pole leans in with him instead of sweeping up.
+    drop = .55 * pose.fall
+    tip = (tip[0] + (foot[0] - tip[0]) * drop, tip[1] + (foot[1] - tip[1]) * drop)
+    canvas.line([foot, tip], LEATHER[0], 2.4)
+    canvas.line([foot, tip], LEATHER[2], 1.0)
+    x, y = tip
+    if design.badge == "pennant":
+        # A long swallow-tailed pennant: the drilled officer's mark.
+        canvas.poly([(x, y + 1), (x - 20 + sway, y + 3), (x - 15 + sway, y + 7),
+                     (x - 22 + sway, y + 11), (x, y + 10)], CLOTH, 1)
+        canvas.line([(x - 1, y + 5), (x - 15 + sway, y + 6)], TRIM, 1.2, 2)
+        canvas.oval(x, y - 1, 1.8, 1.8, "#d4b36d")
+    elif design.badge == "trophy":
+        # A war-trophy totem: a crossbar with hanging tails and a horned skull on top.
+        canvas.line([(x - 7, y + 4), (x + 5, y + 2)], LEATHER[1], 2.0)
+        for k, drop in enumerate((10, 14, 9)):
+            hang = x - 5 + k * 4.5
+            canvas.poly([(hang - 1.2, y + 4), (hang + 1.4, y + 4),
+                         (hang + sway * .4 + .4, y + 4 + drop), (hang + sway * .4 - 1.6, y + 3 + drop)],
+                        CLOTH if k != 1 else CLOTH_DARK, 1 if k != 1 else 2)
+        canvas.oval(x, y - 2, 3.4, 3.0, "#d8ccab")
+        canvas.poly([(x - 3, y - 4), (x - 8, y - 10), (x - 2, y - 6)], "#d8ccab")
+        canvas.poly([(x + 3, y - 4), (x + 7, y - 11), (x + 2, y - 6)], "#d8ccab")
+        canvas.oval(x + 1, y - 2, 0.9, 0.9, INK, edge=None)
+    else:
+        # A square standard with a bar: the shield captain's rallying point.
+        canvas.line([(x - 15 + sway * .3, y + 1), (x + 1, y)], LEATHER[1], 1.6)
+        canvas.poly([(x - 1, y + 1), (x - 15 + sway * .3, y + 1),
+                     (x - 15 + sway, y + 15), (x - 1, y + 14)], CLOTH, 1)
+        canvas.poly([(x - 4, y + 4), (x - 12 + sway * .6, y + 4),
+                     (x - 12 + sway * .8, y + 11), (x - 4, y + 11)], CLOTH_DARK, 2)
+        canvas.line([(x - 8 + sway * .7, y + 5), (x - 8 + sway * .7, y + 10)], TRIM, 1.2, 2)
+
+
 def cloak(canvas, design, pose, top, waist, dark, local, light):
+    if design.badge:
+        badge(canvas, design, pose, top, dark, local, light)
     if design.detail == "wings":
         trail = -4.5 + 1.5 * pose.swing if pose.action == "gallop" else 0.0
         for offset, color in ((-3, dark), (3, light)):

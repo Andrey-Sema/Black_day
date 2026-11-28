@@ -16,3 +16,10 @@ var splash: float
 var flight: int
 ## Campaign gold price of a tower or trap (0 for engines).
 var cost: int
+## Towers: share of a soldier's armour the shot ignores (1.0: armour does not matter).
+var pierce: float = 1.0
+## Towers: damage multiplier against soldiers carrying a tag, the strongest one applies
+## (like units' bonus_vs), e.g. {&"undead": 1.5}.
+var bonus_vs: Dictionary[StringName, float] = {}
+## Towers: shock a hit adds to the victim's squad (gunfire breaks nerves), 0 for most.
+var shock: int = 0

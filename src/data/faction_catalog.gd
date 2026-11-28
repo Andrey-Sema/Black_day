@@ -39,6 +39,16 @@ static func _valid(row: Dictionary, db: GameDB) -> bool:
 	for role: String in ["line", "screen", "brace", "special", "flank"]:
 		if not db.has_unit(StringName(str(row.get(role, "")))):
 			return false
+	# Captains (0.15.0): the faction's escort squad and the captain types it fields.
+	if not db.has_unit(StringName(str(row.get("retinue", "")))):
+		return false
+	var captains: Variant = row.get("captains")
+	if not captains is Array or (captains as Array).is_empty():
+		return false
+	for kind: Variant in captains as Array:
+		var id := StringName(str(kind))
+		if not db.has_unit(id) or not db.get_unit(id).has_tag(&"captain"):
+			return false
 	var boss := StringName(str(row.get("boss", "")))
 	var engine := StringName(str(row.get("engine", "")))
 	return (

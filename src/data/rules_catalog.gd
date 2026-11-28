@@ -17,6 +17,9 @@ const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
 class Skirmish:
 	extends RefCounted
 	var shield_projectile_factor: float
+	## Arrows (bows and bow towers) on a shield bearer or a heavily armoured soldier: one
+	## passive factor, never twice (CombatRules.missile_factor).
+	var arrow_ward_factor: float
 	var guard_damage_factor: float
 	var smoke_spread: float
 	var wind_drift_max: float
@@ -272,6 +275,10 @@ var heroes: Heroes = Heroes.new()
 var front: FrontRules = FrontRules.new()
 var bosses: Bosses = Bosses.new()
 var traits: Traits = Traits.new()
+var tactics: TacticsRules = TacticsRules.new()
+var captains: CaptainRules = CaptainRules.new()
+var misfortune: MisfortuneRules = MisfortuneRules.new()
+var buildings: BuildingRules = BuildingRules.new()
 var director: Director = Director.new()
 var economy: Economy = Economy.new()
 var keep: KeepRules = KeepRules.new()

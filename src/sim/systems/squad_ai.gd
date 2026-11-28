@@ -154,11 +154,49 @@ static func _melee(
 	if stance == SimSquad.Stance.HOLD_GROUND:
 		squad.mode = SimSquad.Mode.HOLD
 		return
+	if _cycle_charge(world, squad, target):
+		return
 	squad.mode = SimSquad.Mode.ENGAGE
 	var contact := squad.def.radius + target.def.radius + squad.def.attack_range * 0.8
 	_move_anchor(world, squad, contact_point(squad, target), contact, 1.0, false)
 	if stance == SimSquad.Stance.DEFENSIVE:
 		squad.mode = SimSquad.Mode.HOLD
+
+
+## Shock cavalry stuck in a melee rides clear and charges again (morale battles). True while
+## the squad is riding out; its soldiers then march (no blows) and the enemy gets a parting
+## cut, the price of the manoeuvre. Never against pikes, which would meet the next charge.
+static func _cycle_charge(world: SimWorld, squad: SimSquad, target: SimSquad) -> bool:
+	var rules := world.db.rules.tactics
+	if (
+		world.morale == null
+		or squad.def.charge_bonus < rules.recharge_min_bonus
+		or squad.def.is_ranged()
+	):
+		return false
+	if squad.recharge_until > world.tick:
+		squad.mode = SimSquad.Mode.RETREAT
+		if _move_anchor(world, squad, squad.recharge_point, squad.def.radius, 1.0, true):
+			squad.recharge_until = world.tick
+			_drop_targets(squad)  # pick whoever is nearest when the charge lands
+		return true
+	squad.melee_ticks = squad.melee_ticks + 1 if _any_fighting(squad) else 0
+	if squad.melee_ticks < rules.recharge_after_ticks or target.def.can_brace():
+		return false
+	squad.melee_ticks = 0
+	squad.recharge_until = world.tick + rules.recharge_ticks
+	var away := (squad.anchor - target.anchor).normalized()
+	if away.is_zero_approx():
+		away = -squad.facing
+	squad.recharge_point = world.clamp_to_field(squad.anchor + away * rules.recharge_distance)
+	squad.mode = SimSquad.Mode.RETREAT
+	_drop_targets(squad)
+	return true
+
+
+static func _drop_targets(squad: SimSquad) -> void:
+	for member in squad.members:
+		member.target_id = -1
 
 
 ## Where a melee squad closes in on [param target]. Cavalry rides at the formation (its
@@ -220,15 +258,19 @@ static func _move_anchor(
 	if distance <= stop:
 		return not routed
 	var factor := speed_factor
-	var scatter := squad.cohesion_error()
-	if scatter >= COHESION_STOP:
-		return false
-	# Waits for stragglers: half pace from COHESION_SLOW, a stop at COHESION_STOP. The pace
-	# eases into the half over COHESION_EASE instead of dropping at once, which made the
-	# whole squad surge and halt in turns. (Easing all the way to zero instead froze
-	# shooters falling back while they reload: frost mages lost 13 of their duels.)
-	var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
-	factor *= lerpf(1.0, 0.5, lag)
+	if squad.def.has_tag(&"wild") and world.morale != null:
+		# Wild troops do not wait for stragglers: the pack runs at its own pace.
+		factor *= world.db.rules.tactics.wild_pace
+	else:
+		var scatter := squad.cohesion_error()
+		if scatter >= COHESION_STOP:
+			return false
+		# Waits for stragglers: half pace from COHESION_SLOW, a stop at COHESION_STOP. The pace
+		# eases into the half over COHESION_EASE instead of dropping at once, which made the
+		# whole squad surge and halt in turns. (Easing all the way to zero instead froze
+		# shooters falling back while they reload: frost mages lost 13 of their duels.)
+		var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
+		factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.flyer:
@@ -250,17 +292,32 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	var reach := squad.def.sight_range + squad.width()
 	if world.front != null:
 		reach *= world.front.visibility()
+	var weighted := world.morale != null
+	var tactics := world.db.rules.tactics
+	# A holding line meets enemies close by, and (morale battles) enemies further out that
+	# fall on the shooters, mages or healers it stands beside.
+	var guarded: Array[Vector2] = []
+	var guard_sq := 0.0
 	if holding and not squad.def.is_ranged():
 		reach = HOLD_ENGAGE_RANGE
+		if weighted:
+			_guarded_allies(world, squad, guarded)
+			if not guarded.is_empty():
+				reach = maxf(reach, tactics.guard_reach)
+				guard_sq = tactics.guard_threat * tactics.guard_threat
+	var close_sq := HOLD_ENGAGE_RANGE * HOLD_ENGAGE_RANGE
 	var best: SimSquad = null
 	var reach_sq := reach * reach
-	var best_dist := reach_sq
+	# Weighted distances may exceed the reach: the reach filter below already ran on the bare
+	# distance, so with weights any enemy in reach may win.
+	var best_dist := INF if weighted else reach_sq
 	var melee := not squad.def.is_ranged()
 	# Hoisted out of the loop: every squad scans every other squad on its retarget tick.
 	var team := squad.team
 	var anchor := squad.anchor
 	var on_wall := squad.wall_section >= 0
-	var weighted := world.morale != null
+	var focus := EnemyCaptains.focus(world, squad) if weighted else -1
+	var captains := world.db.rules.captains
 	for other in world.squads:
 		if other.team == team:
 			continue
@@ -279,12 +336,17 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		# other way round): chasing them left squads standing at the wall foot.
 		if melee and (other.wall_section >= 0) != on_wall:
 			continue
+		if not guarded.is_empty() and dist > close_sq and not _threatens(other, guarded, guard_sq):
+			continue  # beyond the line's own reach and nobody it guards is in danger
 		if weighted:
 			if other.def.has_tag(&"saboteur"):
 				dist *= 0.45
-			if other.routed:
-				dist *= 2.0
-		if other == current and not lost:
+			dist *= TargetChoice.weight(tactics, squad, other)
+			if other.id == focus:
+				dist *= captains.focus_pull * captains.focus_pull
+			if other.def.has_tag(&"captain"):
+				dist *= captains.target_pull * captains.target_pull
+		if other == current and not lost and not (weighted and other.routed):
 			dist *= RETARGET_MARGIN_SQ  # the current enemy only loses to a clearly nearer one
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):
 			best = other
@@ -293,9 +355,34 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	return best
 
 
+## Anchors of the friendly shooters, mages and healers a holding line stands beside.
+static func _guarded_allies(world: SimWorld, squad: SimSquad, out: Array[Vector2]) -> void:
+	var near := world.db.rules.tactics.guard_reach
+	for other in world.squads:
+		if other.team != squad.team or other == squad or other.routed:
+			continue
+		if TargetChoice.vulnerable(other) and other.anchor.distance_to(squad.anchor) <= near:
+			out.append(other.anchor)
+
+
+static func _threatens(enemy: SimSquad, guarded: Array[Vector2], reach_sq: float) -> bool:
+	for point in guarded:
+		if enemy.anchor.distance_squared_to(point) <= reach_sq:
+			return true
+	return false
+
+
 static func _any_reloading(squad: SimSquad) -> bool:
 	for member in squad.members:
 		if member.cooldown_ticks > 0:
+			return true
+	return false
+
+
+## A soldier striking or struck (a blow every 1.4 s leaves gaps in is_engaged()).
+static func _any_fighting(squad: SimSquad) -> bool:
+	for member in squad.members:
+		if member.is_engaged() or member.state == SimUnit.State.ATTACKING:
 			return true
 	return false
 

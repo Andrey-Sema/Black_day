@@ -16,6 +16,23 @@ func test_ground_units_have_complete_imported_atlases() -> void:
 		assert_eq(atlas.get_size(), expected, str(kind))
 		assert_eq(mask.get_size(), expected, str(kind))
 		_check_tiles(kind, atlas, mask, cell)
+	for look: StringName in ArmySpriteCatalog.LOOKS:
+		var expected := cell * Vector2i(SliceRig.FRAMES, ArmySpriteCatalog.row_count(look))
+		var atlas := ArmySpriteCatalog.texture(look, false).get_image()
+		var mask := ArmySpriteCatalog.texture(look, true).get_image()
+		assert_eq(atlas.get_size(), expected, str(look))
+		assert_eq(mask.get_size(), expected, str(look))
+		_check_tiles(look, atlas, mask, cell)
+
+
+func test_each_enemy_captain_has_five_faction_looks() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for kind: StringName in [&"drill_captain", &"war_captain", &"shield_captain"]:
+		var def := db.get_unit(kind)
+		var looks: Dictionary[StringName, bool] = {}
+		for look in ArmySpriteCatalog.LOOK_SUFFIX.size():
+			looks[ArmySpriteCatalog.captain_model(def, look)] = true
+		assert_eq(looks.size(), 5, str(kind))
 
 
 func test_each_unit_definition_has_its_own_rendered_sprite() -> void:

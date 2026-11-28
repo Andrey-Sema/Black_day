@@ -23,6 +23,10 @@ const MARKED_THREAT: float = 1.0  ## spotted by a watchtower
 ## Splash towers count the attackers around a candidate; each adds this share, up to a cap.
 const CROWD_SHARE: float = 0.5
 const CROWD_CAP: int = 8
+## Bounds of suitability(): a tower still shoots a man it barely scratches when nobody else
+## is near, and a big bonus does not make it ignore a ladder party.
+const SUITABILITY_MIN: float = 0.25
+const SUITABILITY_MAX: float = 1.6
 const VITAL_TAGS: Array[StringName] = [
 	&"saboteur", &"burrower", &"sapper", &"healer", &"mage", &"necromancer"
 ]
@@ -42,10 +46,15 @@ static func pick(
 	reach: float,
 	mode: StringName,
 	splash: float,
-	query: Array[SimUnit]
+	query: Array[SimUnit],
+	kind: StringName = &""
 ) -> Choice:
 	var choice := Choice.new()
 	var best := 0.0
+	var profile: SiegeProfile = siege.catalog.towers.get(kind) if kind != &"" else null
+	var engine_bonus := 1.0
+	if profile != null and profile.bonus_vs.has(&"engine"):
+		engine_bonus = profile.bonus_vs[&"engine"]
 	for engine in siege.machines:
 		if engine.profile.mode == &"camp" or not engine.active():
 			continue
@@ -53,7 +62,9 @@ static func pick(
 		var distance := engine.pos.distance_to(point)
 		if distance > cap:
 			continue
-		var score := engine_threat(engine, mode, world.tick) / (1.0 + distance / reach)
+		var score := (
+			engine_threat(engine, mode, world.tick) * engine_bonus / (1.0 + distance / reach)
+		)
 		if score > best:
 			best = score
 			choice.machine = engine
@@ -67,6 +78,8 @@ static func pick(
 		if distance_sq > reach_sq:
 			continue
 		var score := unit_threat(world, siege, unit) / (1.0 + sqrt(distance_sq) / reach)
+		if profile != null:
+			score *= suitability(profile, unit.def)
 		if score * most_crowd <= best:
 			continue  # even the largest crowd could not lift it above the best so far
 		if crowds:
@@ -76,6 +89,16 @@ static func pick(
 			choice.unit = unit
 			choice.machine = null
 	return choice
+
+
+## How well a tower of [param profile] wounds a soldier of [param def]: its damage on him over
+## its listed damage (armour and bonuses), clamped. Towers choose the men they hurt most, so an
+## anti-armour tower turns to knights and a bow tower to the unarmoured crowd.
+static func suitability(profile: SiegeProfile, def: UnitDef) -> float:
+	if profile.damage <= 0:
+		return 1.0
+	var dealt := CombatRules.siege_damage(profile.damage, profile.pierce, profile.bonus_vs, def)
+	return clampf(float(dealt) / float(profile.damage), SUITABILITY_MIN, SUITABILITY_MAX)
 
 
 static func engine_threat(engine: SiegeMachine, mode: StringName, tick: int) -> float:
@@ -101,7 +124,7 @@ static func unit_threat(world: SimWorld, siege: SiegeBattle, unit: SimUnit) -> f
 		if unit.def.has_tag(tag):
 			threat += VITAL_THREAT
 			break
-	if unit.def.has_tag(&"hero") or unit.def.has_tag(&"boss"):
+	if unit.def.has_tag(&"hero") or unit.def.has_tag(&"boss") or unit.def.has_tag(&"captain"):
 		threat += LEADER_THREAT
 	var squad := world.get_squad(unit.squad_id)
 	if squad != null and squad.routed:

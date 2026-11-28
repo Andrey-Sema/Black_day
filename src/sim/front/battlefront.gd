@@ -291,8 +291,13 @@ func _terrain_speed(point: Vector2, width: float) -> float:
 	return 1.0
 
 
-func firearm_ready(world: SimWorld) -> bool:
-	return weather != "rain" or world.rng.randf() >= weather_rules.rain_misfire_chance
+## Whether a matchlock of [param team] fires: in the rain it may misfire (a misfortune, which
+## an arcane tower wards for the defenders).
+func firearm_ready(world: SimWorld, team: int = 1) -> bool:
+	if weather != "rain":
+		return true
+	var misfire := weather_rules.rain_misfire_chance
+	return not Misfortune.strikes(world, Misfortune.Kind.MISFIRE, misfire, team)
 
 
 func visibility() -> float:

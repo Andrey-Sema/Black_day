@@ -198,6 +198,8 @@ func step() -> void:
 	if front != null:
 		front.update(self)
 		BossTactics.update(self)
+	if siege != null:
+		Misfortune.update(self)
 	if morale != null:
 		morale.update(self)
 	for unit in units:
@@ -219,6 +221,8 @@ func step() -> void:
 	Movement.update_motion_counters(self)
 	if siege != null:
 		siege.step(self)
+	if morale != null:
+		BattleMorale.leader_losses(self)
 	_remove_dead()
 	if siege != null:
 		siege.finish_assault_tick(self)
@@ -262,7 +266,10 @@ func checksum() -> int:
 					squad.rallies,
 					squad.post_section,
 					squad.post_point,
-					squad.engine_ready
+					squad.engine_ready,
+					squad.melee_ticks,
+					squad.recharge_until,
+					squad.escort_id
 				]
 			)
 		)
