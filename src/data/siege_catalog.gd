@@ -35,6 +35,10 @@ const RULES: Dictionary[String, Vector2] = {
 	"watch_reach": Vector2(0, 2),
 	"countermine_factor": Vector2(0, 50),
 	"mine_crowd": Vector2(1, 30),
+	"skewer_length": Vector2(0, 600),
+	"skewer_width": Vector2(1, 80),
+	"skewer_engine_factor": Vector2(0.1, 5),
+	"catapult_engine_factor": Vector2(0.1, 5),
 }
 const MODES: Dictionary[String, Array] = {
 	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],
@@ -50,7 +54,9 @@ const MODES: Dictionary[String, Array] = {
 		"frost",
 		"fire",
 		"heal",
-		"repair"
+		"repair",
+		"skewer",
+		"catapult"
 	],
 	"traps": ["stakes", "caltrops", "tar", "mine", "moat", "ward"],
 }
@@ -79,6 +85,7 @@ const REQUIRED: Dictionary[String, Array] = {
 		"cannon",
 		"mortar",
 		"ballista",
+		"catapult",
 		"tar",
 		"watch",
 		"arcane",

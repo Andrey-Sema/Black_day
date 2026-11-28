@@ -3014,3 +3014,12 @@ msgstr "Доходный дом"
 
 msgid "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two."
 msgstr "Доходный дом: +2 золота за каждого убитого врага и +60 золота каждое утро. Не больше двух."
+
+msgid "Catapult tower"
+msgstr "Катапульта"
+
+msgid "Ballista: a heavy bolt that runs through the whole line behind its target."
+msgstr "Баллиста: тяжёлый болт пробивает насквозь весь строй за целью."
+
+msgid "Catapult: hurls a great stone into the crowd; smashes siege engines."
+msgstr "Катапульта: бросает огромный камень в гущу врагов и крушит осадные машины."

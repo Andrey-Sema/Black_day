@@ -6,6 +6,11 @@ const BOUNCE_DISTANCE: float = 115.0
 const BOUNCE_TICKS: int = 5
 const DIRECT_HIT_RADIUS: float = 19.0
 const ENGINE_IMPACT_RADIUS: float = 23.0
+## Tower modes that hit siege engines harder, and the siege rule with the factor.
+const ENGINE_FACTORS: Dictionary[StringName, String] = {
+	&"skewer": "skewer_engine_factor",
+	&"catapult": "catapult_engine_factor",
+}
 
 
 static func update(world: SimWorld, siege: SiegeBattle) -> void:
@@ -100,6 +105,7 @@ static func _machine_work(
 				shot.target_id = tower.site
 			shot.bounces = profile.mode == &"ball"
 			shot.lob = profile.mode == &"lob"
+			shot.look = profile.id
 			siege.shots.append(shot)
 			engine.shots += 1
 
@@ -141,16 +147,32 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	shot.radius = maxf(DIRECT_HIT_RADIUS, tower.profile.splash)
 	shot.bounces = mode == &"ball"
 	shot.arrow = mode == &"rapid"
-	shot.lob = mode in [&"splash", &"tar"]
+	shot.lob = mode in [&"splash", &"tar", &"catapult"]
 	shot.effect = mode if mode in [&"tar", &"frost", &"fire"] else &""
+	shot.look = tower.profile.id
+	if machine != null and mode in ENGINE_FACTORS:
+		shot.damage = roundi(damage * siege.catalog.number(ENGINE_FACTORS[mode]))
 	if unit != null and machine == null:
 		shot.point = world.clamp_to_field(
 			unit.pos + unit.velocity * (float(delay) / SimWorld.TICK_RATE)
 		)
+		if mode == &"skewer":
+			_skewer(world, siege, shot, point)
 	if tower.profile.splash > 0.0 and machine != null:
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
 	tower.ready_at = world.tick + tower.profile.period
+
+
+## Turns [param shot] into a ballista bolt that flies on past its aim from [param origin].
+static func _skewer(world: SimWorld, siege: SiegeBattle, shot: SiegeShot, origin: Vector2) -> void:
+	var direction := (shot.point - origin).normalized()
+	shot.skewer = true
+	shot.skewer_from = shot.point
+	shot.point = world.clamp_to_field(
+		shot.point + direction * siege.catalog.number("skewer_length")
+	)
+	shot.radius = siege.catalog.number("skewer_width")
 
 
 static func _resolve_shots(world: SimWorld, siege: SiegeBattle) -> void:
@@ -213,7 +235,11 @@ static func _hit_units(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> 
 		if unit.team == shot.team or not unit.is_alive():
 			continue
 		var distance := unit.pos.distance_to(shot.point)
-		if shot.kind == SiegeShot.Target.RICOCHET:
+		if shot.skewer:
+			distance = unit.pos.distance_to(
+				Geometry2D.get_closest_point_to_segment(unit.pos, shot.skewer_from, shot.point)
+			)
+		elif shot.kind == SiegeShot.Target.RICOCHET:
 			distance = unit.pos.distance_to(
 				Geometry2D.get_closest_point_to_segment(unit.pos, shot.origin, shot.point)
 			)

@@ -29,7 +29,11 @@
     "watch_damage": 0.25,
     "watch_reach": 0.15,
     "countermine_factor": 3,
-    "mine_crowd": 3
+    "mine_crowd": 3,
+    "skewer_length": 170,
+    "skewer_width": 15,
+    "skewer_engine_factor": 1.6,
+    "catapult_engine_factor": 1.8
   },
   "machines": {
     "ladder": {
@@ -214,13 +218,24 @@
     },
     "ballista": {
       "name": "Ballista tower",
-      "mode": "pierce",
-      "cost": 160,
-      "hp": 200,
-      "reach": 470,
-      "damage": 50,
-      "period": 2.6,
+      "mode": "skewer",
+      "cost": 300,
+      "hp": 260,
+      "reach": 540,
+      "damage": 70,
+      "period": 2.7,
       "splash": 0,
+      "wood": true
+    },
+    "catapult": {
+      "name": "Catapult tower",
+      "mode": "catapult",
+      "cost": 500,
+      "hp": 320,
+      "reach": 700,
+      "damage": 80,
+      "period": 5.2,
+      "splash": 105,
       "wood": true
     },
     "tar": {

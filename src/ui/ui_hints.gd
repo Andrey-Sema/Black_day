@@ -60,6 +60,8 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"frost": "Frost shots that slow the attackers they hit.",
 	&"fire": "Fire shots that set the impact area ablaze.",
 	&"heal": "Heals every wounded soldier nearby; the healed return to the fight.",
+	&"skewer": "Ballista: a heavy bolt that runs through the whole line behind its target.",
+	&"catapult": "Catapult: hurls a great stone into the crowd; smashes siege engines.",
 	&"repair": "Repairs wall sections and towers nearby and collapses enemy mines.",
 }
 const TRAPS: Dictionary[StringName, String] = {

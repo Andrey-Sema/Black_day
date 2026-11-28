@@ -14,10 +14,26 @@ const SHADOW_FOOT := Vector2(180, 48)
 const HEIGHTS: Array[float] = [138.0, 115.0, 144.0, 113.0, 145.0, 122.0, 137.0, 91.0]
 const PIXEL_SCALE: float = 1.0 / 3.0
 
+## Towers with their own painted elevation (docs/art/TOWERS_AND_PROJECTILES.md): drawn whole,
+## with the same foot pivot as an atlas cell. Until the file exists the atlas cell stands in.
+const OWN: Dictionary[StringName, String] = {
+	&"catapult": ART + "tower_catapult.png",
+	&"ballista": ART + "tower_ballista.png",
+}
+static var _own: Dictionary[StringName, Texture2D] = {}
+
+
+static func own_picture(profile: StringName) -> Texture2D:
+	if not OWN.has(profile):
+		return null
+	if not _own.has(profile):
+		_own[profile] = load(OWN[profile]) if ResourceLoader.exists(OWN[profile]) else null
+	return _own[profile]
+
 
 static func kind_for(profile: StringName) -> Kind:
 	match profile:
-		&"cannon", &"mortar", &"bombard", &"arquebus":
+		&"cannon", &"mortar", &"bombard", &"arquebus", &"catapult":
 			return Kind.GUN
 		&"ballista", &"crossbow":
 			return Kind.BOLT
@@ -66,6 +82,14 @@ static func paint(
 	var scale := scale_for(entry)
 	var worn := entry.hp > 0 and entry.hp * 2 < entry.max_hp(siege.catalog)
 	var tint := Color("baa190") if worn else Color.WHITE
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	if own != null:
+		canvas.draw_texture_rect(
+			own, rect(foot, CELL, FOOT, scale), false, tint * Color(light, 1.0)
+		)
+		if worn:
+			_crack(canvas, foot, scale * 3.0)
+		return
 	canvas.draw_texture_rect_region(
 		STRUCTURES, rect(foot, CELL, FOOT, scale), region(kind, CELL), tint * Color(light, 1.0)
 	)
