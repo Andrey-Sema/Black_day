@@ -35,11 +35,15 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"mana": state.mana,
 		"armor":
 		(
-			(2 if state.buildings.has("smithy") else 0)
+			(2 if state.working("smithy") else 0)
 			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
 		),
 		"fort": state.fort.duplicate(true),
 		"castle": state.building_count("castle"),
+		"hard": CampaignEvents.hard(state),
+		"gate_broken": state.gate_broken,
+		"traitor_bonus": state.traitor_bonus,
+		"sabotage": _sabotage_targets(state),
 		"roster": state.roster.duplicate(true),
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 	}
@@ -91,6 +95,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.siege.tower_damage = clampi(DataConvert.to_int(configuration.get("tower_damage")), 0, 200)
 	world.siege.tower_reach = clampi(DataConvert.to_int(configuration.get("tower_reach")), 0, 100)
 	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
+	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
+	world.siege.incidents.install(world)
 	var roster: Array = configuration["roster"]
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
@@ -163,6 +169,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			)
 		else:
 			world.commander.budget += (day - 1) * world.db.rules.director.day_budget_step
+	if DataConvert.to_bool(configuration.get("hard")):
+		world.commander.budget += world.db.rules.events.hard_enemy_gold
 
 
 ## Wall section -> roster id of the squad posted there by the player (CampaignDeployment):
@@ -237,6 +245,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		return true
 	state.phase = CampaignState.Phase.NIGHT
 	state.fort = CampaignFort.snapshot(world.siege)
+	_carry_incidents(state, world.siege.incidents)
 	state.powder = world.supplies.powder
 	state.mana = world.supplies.mana
 	if world.supplies.warehouse_lost:
@@ -267,9 +276,31 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	return true
 
 
+## Keep buildings saboteurs may strike: those whose function a day without them costs.
+static func _sabotage_targets(state: CampaignState) -> Array:
+	var targets: Array = []
+	for kind: String in ["market", "tenement", "smithy", "guild", "infirmary"]:
+		if state.buildings.has(kind):
+			targets.append(kind)
+	return targets
+
+
+## What a battle's events leave behind: a broken gate, the fallen's weight on the traitors'
+## chance, buildings out of action tomorrow.
+static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:
+	if incidents == null or state.event_rules == null:
+		return
+	var rules := state.event_rules
+	state.gate_broken = incidents.gate_broken
+	var weight := state.traitor_bonus + incidents.fallen * rules.traitor_death_bonus
+	state.traitor_bonus = mini(rules.traitor_chance_cap, weight)
+	for kind in incidents.sabotaged:
+		state.idle_buildings[kind] = state.day + 1
+
+
 ## Gold the tenements pay for [param kills] enemies slain in one battle.
 static func rent(state: CampaignState, kills: int) -> int:
-	var houses := state.building_count("tenement")
+	var houses := state.building_count("tenement") * int(state.working("tenement"))
 	return mini(kills, MAX_RENT_KILLS) * state.economy.tenement_kill_gold * houses
 
 
@@ -295,7 +326,7 @@ static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
 static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 	var deployment := world.supplies.deployment
 	var progress := world.db.rules.progress
-	var infirmary := state.buildings.has("infirmary")
+	var infirmary := state.working("infirmary")
 	var xp := progress.raid_xp if state.raided else progress.battle_xp
 	xp = xp * StoryBoons.xp_percent(progress, state.boons) / 100
 	for entry in state.roster:

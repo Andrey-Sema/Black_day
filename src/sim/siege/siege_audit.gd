@@ -18,6 +18,7 @@ static func checksum(world: SimWorld) -> int:
 		siege.tower_damage,
 		siege.tower_reach,
 		siege.keep.checksum(),
+		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
 	for section in siege.fortress.segments:
 		data.append(

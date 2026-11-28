@@ -58,6 +58,18 @@ var hires_today: PackedStringArray = []
 var hires_yesterday: PackedStringArray = []
 ## Story keep upgrade ranks (KeepWorks), copied from the profile for each scene.
 var keep: Dictionary = {}
+## Hard-mode limits and battle events (rules.json "events"); null in bare states.
+var event_rules: EventRules
+## Days fought before this campaign's first day (the story's earlier scenes): the hard
+## mode's reinforcements count every day of the act.
+var days_before: int = 0
+## Traitors broke the gate open (SiegeIncidents): it stays open until mended for gold or the
+## campaign (the act) ends.
+var gate_broken: bool = false
+## Traitor chance (hundredths of a percent) earned by our fallen; halved every morning.
+var traitor_bonus: int = 0
+## Keep building -> last day its function is out of action (saboteurs).
+var idle_buildings: Dictionary = {}
 var keep_rules: KeepRules
 ## Campaign progression rules (set by start() and CampaignCodec; null in bare test states).
 var progress_rules: ProgressRules
@@ -127,6 +139,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.event_rules = db.rules.events
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -142,9 +155,18 @@ func can_manage() -> bool:
 	return phase in [Phase.MORNING, Phase.NIGHT]
 
 
-func squad_cap() -> int:
+## Squads the keep holds. The hard mode's lower cap only stops new hires: squads carried into
+## a hard scene keep their places ([param for_hire] false: the cap a save may hold).
+func squad_cap(for_hire: bool = true) -> int:
 	var slots := KeepWorks.squad_slots(keep_rules, keep) if keep_rules != null else 0
-	return economy.squad_cap + economy.barracks_squads * building_count("barracks") + slots
+	var hard := for_hire and CampaignEvents.hard(self)
+	var base := event_rules.hard_squad_cap if hard else economy.squad_cap
+	return base + economy.barracks_squads * building_count("barracks") + slots
+
+
+## Whether the keep has [param kind] and saboteurs have not put it out of action today.
+func working(kind: String) -> bool:
+	return buildings.has(kind) and day > DataConvert.to_int(idle_buildings.get(kind, 0))
 
 
 ## How many of [param kind] stand in the keep. Barracks may be built several times (the
@@ -183,7 +205,7 @@ func mana_cap() -> int:
 ## Hiring price of [param def]; mages cost extra without a guild, story boons cost less.
 func hire_price(def: UnitDef) -> int:
 	var fee := economy.guildless_mage_fee
-	var extra := fee if def.has_tag(&"mage") and not buildings.has("guild") else 0
+	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
 	return StoryBoons.hire_price(self, def, def.cost_gold) + extra
 
 
@@ -215,8 +237,11 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
+	var refusal := CampaignEvents.tier_lock(self, def)
 	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():
-		return "Challenge: only shooters may be hired."
+		refusal = "Challenge: only shooters may be hired."
+	if not refusal.is_empty():
+		return refusal
 	var price := hire_price(def)
 	if gold < price:
 		return "This squad costs %d gold." % price
@@ -336,8 +361,10 @@ func advance() -> bool:
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()
 	recover_day()
-	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
-	income += economy.tenement_daily * building_count("tenement")
+	var income := economy.income + (economy.market_income if working("market") else 0)
+	income += economy.tenement_daily * building_count("tenement") * int(working("tenement"))
+	if event_rules != null:
+		traitor_bonus /= 2  # each morning half of the fallen's weight is forgiven
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)

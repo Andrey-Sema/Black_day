@@ -182,4 +182,26 @@ const TOPICS: Array[Array] = [
 			+ " a squad that lives earns veterans."
 		),
 	],
+	[
+		"Traitors and saboteurs",
+		(
+			"Every few seconds of an assault traitors may throw the gate open (1.1% every 7 s,"
+			+ " 2.5% every 6 s on Hard; every soldier of yours who falls adds 0.05%, at most 6%,"
+			+ " half forgiven each morning). The gate then stays open for the rest of the"
+			+ " campaign and its buttons are blocked: mend it between battles on the keep page"
+			+ " for 300 gold, and keep spears behind it. Saboteurs (1.5% every 9 s, 2% on Hard)"
+			+ " blow up a tower or the castle (400-490 damage), silence a tower for the day or"
+			+ " stop a keep building (market, tenements, smithy, guild, infirmary) the next day."
+		),
+	],
+	[
+		"Hard",
+		(
+			"The Hard challenge and the Oathbound difficulty: the enemy has 1200 more gold, the"
+			+ " keep holds 13 squads instead of 15 (before barracks), at most 6 towers stand on"
+			+ " the wall and the field, and soldiers of tier 3 and up are still on their way on"
+			+ " the first day: tier 3 arrives on day 2, the stronger ones on day 3 (in the story,"
+			+ " every scene of the act counts as a day). The banner on the left says when."
+		),
+	],
 ]

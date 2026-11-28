@@ -37,6 +37,8 @@ var night_end: int = 0
 var objective_x: float
 ## The castle: its health, its hold timer and its upgrades (SiegeKeep).
 var keep: SiegeKeep
+## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
+var incidents: SiegeIncidents
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
@@ -164,6 +166,9 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 	)
 	if gate_sealed and not closing:
 		message("The gate is sealed by the challenge")
+		return
+	if incidents != null and incidents.gate_broken:
+		message("The gate mechanism is broken: mend it between battles")
 		return
 	if closing and section.passable() and fortress.occupied(section, world.units):
 		message("Gate passage occupied")
@@ -397,6 +402,8 @@ func active_engine_count() -> int:
 func step(world: SimWorld) -> void:
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
+	if incidents != null:
+		incidents.update(world)
 
 
 func finish_assault_tick(world: SimWorld) -> void:

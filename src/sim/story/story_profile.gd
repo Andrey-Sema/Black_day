@@ -111,6 +111,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	)
 	state.story_id = id
 	state.duration = DataConvert.to_int(node["days"])
+	state.days_before = completed.size()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
 	if battle != null:
 		verified = verified and battle.verified
@@ -183,7 +184,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		state.earn("stores", db.rules.progress.story_warehouse_gold)
 	# A scene opens on a new dawn. Day-one scenes (39 of 42) never reach advance(), so the
 	# keep's market and guild would yield nothing in the story: they yield here instead.
-	if state.buildings.has("market"):
+	if state.working("market"):
 		state.earn("income", economy.market_income)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]

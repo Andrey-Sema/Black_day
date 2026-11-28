@@ -33,10 +33,14 @@ var _header := Label.new()
 var _stocks := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
+## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
+var _reinforcements := Label.new()
 var _building_row := UiTiles.flow()
 var _hire_buttons: Array[Button] = []
 var _building_tiles: Array[Button] = []
 var _fixed_tiles: Array[Button] = []
+## Shown while traitors' damage keeps the gate open (CampaignState.gate_broken).
+var _gate_tile: Button
 var _class_buttons: Dictionary[StringName, Button] = {}
 var _class_pages: Dictionary[StringName, Container] = {}
 var _class: StringName = &"infantry"
@@ -81,6 +85,11 @@ func _ready() -> void:
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
+	body.add_child(_reinforcements)
+	_reinforcements.add_theme_color_override("font_color", Color("f2c94c"))
+	_reinforcements.add_theme_font_size_override("font_size", 17)
+	_reinforcements.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reinforcements.custom_minimum_size.x = 390
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390
@@ -199,6 +208,12 @@ func _build_keep() -> void:
 		UiTiles.set_icon(_fixed_tiles[index], pictures[index])
 	for tile: Button in _fixed_tiles:
 		tile.mouse_entered.connect(_describe_tile.bind(tile))
+	_gate_tile = _tile(_building_row, "Repair the gate", &"repair", "repair_gate")
+	_gate_tile.tooltip_text = UiHints.GATE_BROKEN
+	UiTiles.set_icon(_gate_tile, UiIcons.section(&"walls"))
+	_gate_tile.mouse_entered.connect(_describe_tile.bind(_gate_tile))
+	_gate_tile.visible = false
+	_manage_buttons.append(_gate_tile)
 	var banner := _row(split)
 	_caption(banner, "Banner:")
 	banner.add_child(_banner)
@@ -299,6 +314,12 @@ func _bind_buildings(state: CampaignState) -> void:
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
 		_building_tiles.append(build)
+	_gate_tile.visible = state.gate_broken and state.event_rules != null
+	if _gate_tile.visible:
+		var mend := state.event_rules.gate_repair_cost
+		_gate_tile.text = tr("Repair the gate") + "\n" + tr("%d g") % mend
+		_gate_tile.set_meta("price", mend)
+		UiTiles.fit(_gate_tile)
 	var powder_price := state.stock_price("powder")
 	_fixed_tiles[FIX_POWDER].text = tr("Buy powder") + "\n" + tr("%d g") % powder_price
 	_fixed_tiles[FIX_POWDER].set_meta("price", powder_price)
@@ -372,8 +393,20 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_notice.add_theme_color_override("font_color", tint)
 	var manage := state.can_manage()
 	var morning := state.phase == PHASE.MORNING
+	var banner := CampaignEvents.reinforcement_banner(state)
+	_reinforcements.text = UiText.t(banner) if not banner.is_empty() else ""
+	_reinforcements.visible = not banner.is_empty()
 	for button in _hire_buttons:
-		_allow(button, morning, UiHints.HIRE_MORNING)
+		var lock := ""
+		if _db != null:
+			lock = CampaignEvents.tier_lock(
+				state, _db.get_unit(StringName(str(button.get_meta("unit", ""))))
+			)
+		_allow(
+			button,
+			morning and lock.is_empty(),
+			lock if not lock.is_empty() else UiHints.HIRE_MORNING
+		)
 		_afford(button, state.gold)
 	for button in _building_tiles:
 		_allow(button, manage, UiHints.MANAGE_ONLY)

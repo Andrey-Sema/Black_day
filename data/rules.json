@@ -58,6 +58,27 @@
     "flank_pressure": 15,
     "fear_pressure": 24
   },
+  "events": {
+    "_comment": "Hard mode (Hard challenge or Oathbound) limits and the campaign's battle events. Chances in hundredths of a percent (250 = 2.5%). Traitors: a roll every period opens the gate and breaks it until the act ends (gate_repair_cost mends it between battles); every soldier of ours fallen adds traitor_death_bonus, the whole capped at traitor_chance_cap, half of the fallen bonus forgiven each morning. Saboteurs: a roll every period blows up a tower or the castle (damage_min..damage_max) or puts a tower or a keep building out of action for the day.",
+    "hard_enemy_gold": 1200,
+    "hard_squad_cap": 13,
+    "hard_tower_limit": 6,
+    "locked_tier": 3,
+    "tier_day": 2,
+    "upper_tier_day": 3,
+    "traitor_hard_period_seconds": 6.0,
+    "traitor_hard_chance": 250,
+    "traitor_period_seconds": 7.0,
+    "traitor_chance": 110,
+    "traitor_death_bonus": 5,
+    "traitor_chance_cap": 600,
+    "gate_repair_cost": 300,
+    "saboteur_period_seconds": 9.0,
+    "saboteur_hard_chance": 200,
+    "saboteur_chance": 150,
+    "saboteur_damage_min": 400,
+    "saboteur_damage_max": 490
+  },
   "troops": {
     "_comment": "Routed squads rally after rally_seconds out of danger (no unbroken enemy within rally_distance; faster near a hero, banner or drum), up to rally_limit times; a squad that broke at broken_resolve or below flees for good. Medics tend the most wounded soldier in reach. Garrison response: squads that are not aggressive push off landed ladders and towers and set wooden engines at work alight; sappers countermine.",
     "rally_seconds": 4.0,

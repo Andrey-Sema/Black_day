@@ -36,6 +36,10 @@ static func encode(state: CampaignState) -> String:
 		"hires_today": state.hires_today,
 		"hires_yesterday": state.hires_yesterday,
 		"verified": state.verified,
+		"days_before": state.days_before,
+		"gate_broken": state.gate_broken,
+		"traitor_bonus": state.traitor_bonus,
+		"idle_buildings": state.idle_buildings,
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
@@ -94,7 +98,16 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.event_rules = db.rules.events
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
+	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
+	state.gate_broken = DataConvert.to_bool(data.get("gate_broken"))
+	state.traitor_bonus = maxi(0, _read_range(data, "traitor_bonus", 0, 10000))
+	var idle: Variant = data.get("idle_buildings", {})
+	if idle is Dictionary:
+		for kind: Variant in idle:
+			if str(kind) in CampaignState.BUILDINGS:
+				state.idle_buildings[str(kind)] = DataConvert.to_int((idle as Dictionary)[kind])
 	state.difficulty = _read_range(data, "difficulty", 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = _read_range(data, "oaths", 0, 7)
 	state.heraldry = _read_range(data, "heraldry", 0, 3)
@@ -222,7 +235,7 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 	if not raw is Array:
 		return false
 	var rows: Array = raw
-	if rows.size() > state.squad_cap():
+	if rows.size() > state.squad_cap(false):
 		return false
 	var ids: Dictionary[int, bool] = {}
 	for value: Variant in rows:

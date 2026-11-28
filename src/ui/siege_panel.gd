@@ -418,6 +418,9 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	var gate_lost := gate.hp == 0 or gate.captured
 	_block(ACTION.OPEN_GATE, gate_lost, UiHints.SECTION_TAKEN)
 	_block(ACTION.LOWER_GRATE, gate_lost, UiHints.SECTION_TAKEN)
+	var broken := siege.incidents != null and siege.incidents.gate_broken
+	_block(ACTION.OPEN_GATE, broken, UiHints.GATE_BROKEN)
+	_block(ACTION.LOWER_GRATE, broken, UiHints.GATE_BROKEN)
 	_block(ACTION.MOUNT, section.hp == 0, UiHints.SECTION_DOWN)
 	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)

@@ -219,6 +219,10 @@ static func change(
 		return "Fortification work is available in the morning and at night."
 	var siege := SiegeBattle.new(db.siege, field_for(db, state.fort))
 	restore(siege, state.fort)
+	if action == SiegeCommand.Action.BUILD_TOWER and CampaignEvents.hard(state):
+		var limit := state.event_rules.hard_tower_limit
+		if siege.towers.size() + siege.works.towers.size() >= limit:
+			return "Hard: at most %d towers on the wall and the field." % limit
 	if at.is_finite() or action == SiegeCommand.Action.BUILD_WALL:
 		return _field_work(state, db, siege, action, profile, at)
 	if section < 0 or section >= siege.fortress.segments.size():
