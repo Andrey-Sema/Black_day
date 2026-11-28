@@ -21,8 +21,6 @@ WALK_HEIGHT, WALL_DEPTH = 80, 128
 DEPTH = .66
 COS = math.sqrt(1 - DEPTH ** 2)
 STONE = ["afa990", "bcb497", "a29881", "cac1a2", "aca48c", "b8ab8c"]
-LIGHT, WOOD, OAK, IRON = "d6c7a1", "745037", "50392e", "43494a"
-SLATES = ["415868", "516777", "394b59", "5b7080"]
 CUBE_FACES = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5),
               (2, 3, 7, 6), (3, 0, 4, 7)]
 
@@ -185,37 +183,142 @@ def rubble(c, spread=49, count=42):
         c.cone(x, y, 0, r, r*.65, r*.8, 5, c.random.choice(STONE), c.random.random()*3)
 
 
-def wall(stage):
-    c = Cell(stage)
-    if stage == 3:
-        rubble(c, 57)
-        wall_footing(c, -47, 30)
-        wall_footing(c, 47, 29)
-        c.finish()
-        return
+def rampart_breach():
+    c = Cell(3)
+    for y, depth in ((-53, 21), (53, 21)):
+        wall_footing(c, y, depth)
+        for x in (-24, 24):
+            for offset in (-5, 6):
+                h = c.random.uniform(4, 12)
+                c.ashlar(x, y + offset, 3.6, 11, 10, h, c.random.choice(LIMESTONE), 1.0)
+    wall_debris(c, 28, 36, 4.8)
+    c.finish()
 
+
+def wall_debris(c, count, span, size):
+    for _ in range(count):
+        x, y = c.random.uniform(-28, 30), c.random.uniform(-span, span)
+        r = c.random.uniform(1.3, size)
+        c.cone(x, y, 0, r, r * .55, r * .91, 5,
+               c.random.choice(LIMESTONE + DIRT), c.random.uniform(0, math.tau))
+
+
+def curtain_body(c, stage, rank):
     for y in range(-56, 57, 16):
         wall_footing(c, y, 16)
-        opening = stage == 2 and -9 <= y <= 23
-        top = 47 + abs(y) * .8 if opening else 76.5
-        c.box(0, y, 3.5, 54, 15.9, top - 3.5, MORTAR)
-    for row in range(13):
-        z = 3 + row * 5.8
+        worn = stage == 2 and -20 < y < 20
+        top = 55 + abs(y) * .42 if worn else 75
+        end = math.copysign(.7, y) if abs(y) == 56 else 0.0
+        c.box(0, y - end, 4, 54.5, 16 - abs(end) * 2, top - 4, MORTAR)
+    for row in range(12):
+        z = 3.7 + row * 6.0
+        y = -62.7
+        while y < 62.3:
+            length = min(c.random.uniform(8.7, 18.6), 62.7 - y)
+            mid = y + length / 2
+            broken = stage == 2 and -20 < mid < 20 and z > 55 + abs(mid) * .42
+            if length > .7 and not broken:
+                shades = LIMESTONE + DIRT if row < 2 else LIMESTONE + QUOINS[2:]
+                c.ashlar(0, mid, z, 58.1 - min(row, 8) * .43, length - .21, 5.96,
+                         c.random.choice(shades), c.random.uniform(.44, .80))
+            y += length
+        for end in (-1, 1):
+            stone_course(c, -27.8, 27.8, end * 63.2, z, 2.14, 5.94,
+                         6.0 if row % 2 == 0 else 11.0)
+    # Low belt courses cast a small undercut shadow at the visible curtain ends.
+    for y in (-63.25, 63.25):
+        c.ashlar(0, y, 16, 55.9, 1.27, 1.85, LIMESTONE[3], .36)
+        c.ashlar(0, y, 65, 56.6, 1.27, 1.98, QUOINS[min(rank, 2)], .38)
+
+
+def curtain_deck(c, stage):
+    # Stagger the joints lengthwise so neighboring boards never share a full-width seam.
+    for column in range(4):
         y = -64.0
         while y < 63.7:
-            length = min(c.random.uniform(9, 17), 64 - y)
-            mid = y + length / 2
-            beyond_break = stage == 2 and -14 < mid < 31 and z >= 47 + abs(mid) * .8
-            if length > .6 and not beyond_break:
-                shade = c.random.choice(LIMESTONE if row > 1 else LIMESTONE + DIRT)
-                c.ashlar(0, mid, z, 57 - min(row, 8) * .46, length - .26, 5.72, shade, .56)
-            y += length
-    for row in range(12):
-        z = 5 + row * 5.8
-        stone_course(c, -26.5, 26.5, -63.3, z, 1.45, 5.62, 5 if row % 2 == 0 else 11)
-    rampart_walk(c, stage)
+            end = min(y + c.random.uniform(13.0, 25.0), 64.0)
+            spans = [(y, end)] if stage < 2 else [(y, min(end, -18)), (max(y, 19), end)]
+            x = (column - 1.5) * 6.55
+            for a, b in spans:
+                if b - a > .27:
+                    c.ashlar(x, (a + b) / 2, WALK_HEIGHT - 1.9, 6.46, b - a - .08, 1.9,
+                             c.random.choice(TIMBERS), .19)
+                    if b - a > 4:
+                        for offset in (-1.7, 1.7):
+                            c.cone(x + offset, b - 1.4, WALK_HEIGHT, .37, .23, .18, 6, BAND)
+            y = end
+
+
+def curtain_coping(c, stage, rank):
+    for y in range(-60, 64, 8):
+        if stage == 2 and -18 < y < 19:
+            continue
+        c.ashlar(0, y, WALK_HEIGHT - 5.4, 62.2, 8.02, 3.85, LIMESTONE[3], .40)
+        for x in (-22.5, 22.5):
+            outer = x > 0 and abs(y) < 46
+            stone = LIMESTONE
+            if rank == 1 and outer:
+                stone = QUOINS
+            if rank >= 2 and outer:
+                patched = y in (-44, -36, -20, -12, 20, 28, 36, 44)
+                stone = REPAIR_STONE if patched else QUOINS
+            c.ashlar(x, y, WALK_HEIGHT - 2, 17.65, 7.92, 1.95,
+                     c.random.choice(stone), .38)
+        for x in (-28.9, 28.9):
+            outer = x > 0 and -49 < y < 45
+            broken = outer and stage > 0 and y in (4, 12, 20)
+            rail = 2.1 if broken else 4.4
+            c.ashlar(x, y, WALK_HEIGHT - 1.8, 6.2, 7.99, rail,
+                     MORTAR if broken else LIMESTONE[0], .42)
+            if y % 16 != 4 or broken:
+                continue
+            guard = rank if outer else 0
+            h = 13.2 if guard == 3 else 8.0
+            c.ashlar(x, y, WALK_HEIGHT + 2.3, 7.4, 10.0, h,
+                     QUOINS[guard % len(QUOINS)] if guard else c.random.choice(LIMESTONE), .67)
+            c.ashlar(x, y, WALK_HEIGHT + 2.1 + h, 8.03, 10.85, 1.75,
+                     QUOINS[0 if guard else 1], .40)
+            if guard >= 2:
+                # An iron tie returns from the stone cap into the inner shoulder.
+                c.ashlar(24.0, y, WALK_HEIGHT - .18, 5.35, 2.6 if guard == 2 else 4.9,
+                         .70, BAND, .23)
+                for dy in (-.75, .75):
+                    c.cone(23.6, y + dy, WALK_HEIGHT + .45, .35, .26, .25, 6, EDGE)
+
+
+def wall(stage, rank):
+    c = Cell(rank * 4 + stage)
+    curtain_body(c, stage, rank)
+    curtain_coping(c, stage, rank)
+    curtain_deck(c, stage)
+    if stage == 2:
+        # The deck timbers end over a lowered patch of exposed stone in the damaged core.
+        for y in (-14, -4, 6, 16):
+            c.ashlar(0, y, 56, 51, 9.8, c.random.uniform(2.5, 5.5),
+                     c.random.choice(LIMESTONE), .85)
+        for x, y in ((-10.0, -18), (4.8, 18), (8.5, -17)):
+            c.ashlar(x, y, WALK_HEIGHT - 2.1, 3.1, 8, 1.9, TIMBERS[3], .56)
     if stage:
-        rubble(c, 37, stage * 13)
+        wall_debris(c, stage * 11, 35, 3.7)
+    c.finish()
+
+
+def gallery():
+    c = Cell(15)
+    # The low perimeter return runs along X. Its 108-unit module repeats end to end.
+    c.box(0, 0, 0, 108, 28, 44, MORTAR)
+    for row in range(8):
+        z = 1 + row * 5.6
+        for y in (-14.15, 14.15):
+            stone_course(c, -54, 54, y, z, 2.55, 5.55, 6 if row % 2 else 10)
+    for x in range(-45, 54, 18):
+        c.ashlar(x, 0, 0, 18, 33, 3.1, DIRT[0], .68)
+        c.ashlar(x, 0, 38.5, 18, 32, 3.05, LIMESTONE[2], .51)
+        c.ashlar(x, 0, 43.8, 17.95, 30, 3.2, c.random.choice(LIMESTONE), .40)
+        for y in (-13, 13):
+            c.ashlar(x, y, 46.5, 17.95, 5.2, 2.8, LIMESTONE[0], .35)
+            c.ashlar(x, y, 49, 9.7, 6.3, 6.4, c.random.choice(LIMESTONE), .65)
+            c.ashlar(x, y, 55.15, 10.1, 6.8, 1.55, QUOINS[1], .42)
     c.finish()
 
 
@@ -224,125 +327,9 @@ def wall_footing(c, y, depth):
     c.ashlar(0, y, 3.5, 60.1, depth - .12, 2.2, LIMESTONE[3], .55)
 
 
-def turret(c, x, y, radius, base, height, roof=True):
-    rot = math.pi/8
-    c.cone(x,y,base,radius*1.12,radius,height*.37,8,STONE[1],rot)
-    c.cone(x,y,base+height*.36,radius,radius,height*.64,8,STONE[0],rot)
-    for ratio in (.29,.67,.93):
-        c.cone(x,y,base+height*ratio,radius+1.9,radius+1.4,2.8,8,LIGHT,rot)
-    for dx in (-.44,.44):
-        c.box(x+radius*dx,y-radius*.89,base+height*.68,2.4,1.4,8,IRON)
-    if roof:
-        for i in range(4):
-            c.cone(x,y,base+height+i*radius*.37,radius*(1.21-i*.27),
-                   radius*(.88-i*.27),radius*.42,8,SLATES[(i+1)%4],rot)
-        c.cone(x,y,base+height+radius*1.56,1.9,.1,8,8,"bd9257")
-    else:
-        for i in range(8):
-            ang=i*math.tau/8
-            c.box(x+math.cos(ang)*radius*.84,y+math.sin(ang)*radius*.84,
-                  base+height,radius*.37,radius*.37,5,STONE[3])
-
-
-GATE_STONE = ["9a937d", "a39a82", "8b846f", "b2a68d", "9e957e"]
-
-
-def gate_pier(c, y, levels, stage):
-    for row in range(levels):
-        width = 62 - min(row, 4) * .85
-        # Stone courses step into the curtain rather than protruding as a separate tower base.
-        for i, x in enumerate((-20, 0, 20)):
-            length = width / 3 - .55
-            if stage and row == levels - 1 and i == 2:
-                continue
-            c.box(x + (row % 2 - .5) * 2, y, row * 8, length, 29.5, 7.82,
-                  c.random.choice(GATE_STONE))
-        for x in (-31, 31):
-            c.box(x, y, row * 8, 3.7, 25.8, 7.65, GATE_STONE[(row + 1) % 5])
-    cap = levels * 8
-    c.box(0, y, cap - .4, 66, 32, 3.8, GATE_STONE[2])
-    c.box(0, y, cap + 3.15, 63, 28.5, 2.1, GATE_STONE[3])
-    for x in (-25, -9, 9, 25):
-        c.box(x, y - 11, cap + 4.8, 8.4, 6.3, 7.6, c.random.choice(GATE_STONE))
-    for x in (-27, 27):
-        c.box(x, y + 10, cap + 4.8, 6.2, 9.5, 6.5, GATE_STONE[2])
-    # Recessed slit on the facade nearest the camera.
-    c.box(-9, y - 15.2, max(12, cap - 24), 2.6, 0.9, 10, "454235")
-
-
-def gate(stage):
-    c = Cell(4 + stage)
-    if stage == 3:
-        rubble(c, 48, 35)
-    else:
-        # The gate is centred on x=0. Piers fit into the same 128-unit band as a wall section.
-        # A low near-side parapet keeps the passage and both barriers legible in projection.
-        c.box(0, 0, -1.8, 88, 48, 1.4, "8e8064")
-        for column in range(8):
-            for row in range(3):
-                x = -48 + column * 14 + (row % 2) * 5
-                y = (row - 1) * 16
-                width = 13.8 if column not in (0, 7) else c.random.uniform(9, 13)
-                paving = ["aa9a78", "b1a082", "a8946f", "a59676"]
-                c.box(x, y, -1.2, width, 15.6, 1.8, c.random.choice(paving))
-        gate_pier(c, 47, 10 - stage * 2, stage)
-        gate_pier(c, -47, 4 - stage, stage)
-        # The edge of the rear gallery meets the wall walk on the same north-south axis.
-        if stage < 2:
-            c.box(-2, 46, 76 - stage * 16, 55, 25, 4, GATE_STONE[1])
-            for x in (-20, -10, 0, 10, 20):
-                c.box(x, 46, 80 - stage * 16, 9.8, 20.5, .7, WOOD)
-        if stage == 0:
-            # The narrow internal brattice follows the wall axis, leaving the road visible.
-            for y in (-26, 28):
-                c.box(-23, y, 0, 8, 7, 70, OAK)
-                c.box(-23, y, 0, 10, 9, 11, GATE_STONE[2])
-            for y in range(-30, 37, 7):
-                c.box(-21, y, 68, 16, 6.8, 2.4, c.random.choice([WOOD, OAK]))
-            for x in (-28, -14):
-                c.box(x, 3, 71, 2.3, 68, 2.6, OAK)
-                for y in (-26, -6, 16, 29):
-                    c.box(x, y, 70, 2.7, 2.7, 13, WOOD)
-                c.box(x, 3, 80, 2.5, 67, 2.9, OAK)
-        if stage:
-            for sign in (-1, 1):
-                for _ in range(stage * 7):
-                    x = c.random.uniform(-35, 36)
-                    y = sign * c.random.uniform(34, 58)
-                    r = c.random.uniform(2, 6)
-                    c.cone(x, y, 0, r, r * .65, r * .8, 5, c.random.choice(GATE_STONE))
-    c.finish()
-
-
-def barrier(c, grate, x=None):
-    if x is None:
-        x = -15 if grate else 20
-    for y in range(-30, 31, 5):
-        z = 35 + 7 * (1 - (y / 31)**2)
-        if grate:
-            c.box(x, y, 0, 6.6, 2.7, z + 9, "3d4544")
-            c.cone(x, y, z + 8, 1.8, 0, 4, 4, "7f8987", math.pi / 4)
-        else:
-            step = (1 - abs(y) / 31) * 5
-            c.box(x + step, y, 0, 12.2, 4.82, z, c.random.choice([WOOD, OAK, "8d6747"]))
-    for z in (11, 28, 40):
-        c.box(x + (0 if grate else 2.5), 0, z, 7.5 if grate else 12.5, 59, 2.4, IRON)
-        if grate:
-            c.box(x, 0, z + 2.25, 7.6, 59, .8, "7b837a")
-    if not grate:
-        c.box(x + 5.8, 0, 5, 4, 3.5, 34, "6d6350")
-        for y in (-26, 26):
-            c.box(x + .5, y, 0, 13, 3.5, 44, "554331")
-
-
-def door(index, grate):
-    c = Cell(index)
-    barrier(c, grate)
-    c.finish()
-
-
 LIMESTONE = [(color, "stone") for color in ("a19174", "b2a084", "aca084", "928667", "a38f72")]
 QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
+REPAIR_STONE = [(color, "stone") for color in ("bfc2b1", "a8aea0", "b3b8a4")]
 MORTAR = ("615949", "stone")
 DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
 TIMBERS = [(color, "wood") for color in ("9e6a3f", "8a5634", "805438", "a47648", "886440")]
@@ -542,53 +529,28 @@ def detailed_gatehouse(index, damage, leaves=False, grate=False):
     c.finish()
 
 
-def watchtower(stage):
-    c = Cell(8+stage, 0 if stage == 0 else -17)
-    if stage == 0:
-        empty_foundation(c)
-    elif stage == 2:
-        rubble(c,23)
-        turret(c,0,0,20,0,17,False)
-    else:
-        c.box(0,0,0,50,47,4,"8b8670")
-        c.box(0,0,4,53,48,3,LIGHT)
-        for y in (-16,14):
-            c.cone(-25,y,4,4,4.5,10,8,WOOD)
-        if stage == 1:
-            rubble(c,18,16)
-        if stage == 3:
-            turret(c,-24,14,10,5,25,False)
-    c.finish()
-
-
 if GATEHOUSE:
     for damage in range(3):
         for closure in range(4):
             detailed_gatehouse(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
     detailed_gatehouse(12, 3)
 else:
-    for n in range(4):
-        wall(n)
-        gate(n)
-        watchtower(n)
-    door(12,False)
-    door(13,True)
-    burnt = Cell(14,-15)
-    rubble(burnt,14,25)
-    for x,y,h in [(-15,-10,19),(17,-9,10),(-14,10,12),(15,11,6)]:
-        burnt.box(x,y,0,3,3,h,"43352c")
+    for rank in range(4):
+        for damage in range(3):
+            wall(damage, rank)
+    rampart_breach()
+
+    foundation = Cell(7)
+    empty_foundation(foundation)
+    foundation.finish()
+
+    burnt = Cell(11, -15)
+    rubble(burnt, 14, 25)
+    for x, y, h in [(-15, -10, 19), (17, -9, 10), (-14, 10, 12), (15, 11, 6)]:
+        burnt.box(x, y, 0, 3, 3, h, "43352c")
     burnt.finish()
 
-    gallery = Cell(15)
-    for bay in (-36,0,36):
-        for row in range(4):
-            for dx in (-9,9):
-                gallery.box(bay+dx,0,row*6,17.6,14,5.7,gallery.random.choice(STONE))
-        for dx in (-16,16):
-            gallery.box(bay+dx,0,24,3.5,12,13,OAK)
-        gallery.box(bay,0,35,36,16,4,WOOD)
-        gallery.box(bay,0,39,36,18,2,LIGHT)
-    gallery.finish()
+    gallery()
 
 camera_data = bpy.data.cameras.new("Oblique")
 cam = bpy.data.objects.new("Camera", camera_data)
@@ -617,7 +579,7 @@ scene.world.use_nodes = True
 scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.48,.58,.74,1)
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = .84
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 28 if GATEHOUSE else 12
+scene.cycles.samples = 28 if GATEHOUSE else 44
 scene.cycles.use_denoising = False
 scene.render.film_transparent = True
 scene.view_settings.view_transform = 'Standard'
