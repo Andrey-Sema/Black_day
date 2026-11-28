@@ -38,6 +38,9 @@ static func update(
 		return
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
+		var fleeing := squad.order == SimSquad.Order.RETREAT or squad.mode == SimSquad.Mode.RETREAT
+		if unit.engaged_ticks > 0 and not fleeing and _strike_back(world, unit, query):
+			return
 		unit.state = SimUnit.State.MOVING
 		_go_to_slot(world, unit, squad, slot)
 		return
@@ -81,6 +84,9 @@ static func _melee(
 			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
+	if world.siege != null and not world.siege.works.is_empty():
+		if world.siege.works.strike(world, unit, squad):
+			return
 	var arrived := _go_to_slot(world, unit, squad, slot)
 	if squad.mode == SimSquad.Mode.BRACE and arrived:
 		unit.state = SimUnit.State.BRACING
@@ -123,6 +129,25 @@ static func _go_to_slot(world: SimWorld, unit: SimUnit, squad: SimSquad, slot: V
 				return true
 	var catch_up := 1.0 + (CATCH_UP_SPEED - 1.0) * minf(gap / (radius * CATCH_UP_GAP), 1.0)
 	return Movement.move_towards(world, unit, slot, 0.0, squad.pace() * catch_up)
+
+
+## A soldier on the march (or busy with a siege task) who is trading blows hits back at
+## the nearest enemy in reach instead of walking on while he is cut down. True when he did.
+static func _strike_back(world: SimWorld, unit: SimUnit, query: Array[SimUnit]) -> bool:
+	var reach := BACKUP_REACH if unit.def.is_ranged() else unit.def.attack_range
+	var foe := _nearest_in_grid(world, unit, reach + STICKY_REACH, query)
+	if foe == null:
+		return false
+	unit.state = SimUnit.State.ATTACKING
+	unit.target_id = foe.id
+	if unit.cooldown_ticks == 0:
+		if unit.def.is_ranged():
+			Combat.backup_attack(world, unit, foe)
+			unit.cooldown_ticks = BACKUP_INTERVAL_TICKS
+		else:
+			Combat.melee_attack(world, unit, foe)
+			unit.cooldown_ticks = unit.def.attack_interval_ticks
+	return true
 
 
 ## Nearest enemy within reach. Re-evaluated on a staggered schedule, when the target dies, or

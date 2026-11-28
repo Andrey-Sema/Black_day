@@ -33,6 +33,26 @@ const LADDER := preload(PATH + "prop_siege_ladder.png")
 const WHEEL := preload(PATH + "siege_ram_wheel.png")
 const CREW := preload(PATH + "siege_ram_crew.png")
 const LOG_BEAM := preload(PATH + "siege_ram_log.png")
+## Soldiers drawn behind a ram, leaning into its frame: the ram is pushed, not self-driven.
+const PUSHER_ATLAS := preload("res://assets/art/units/army/unit_militia_atlas.png")
+const PUSHERS: Array[Vector2] = [Vector2(51, 6), Vector2(64, -4)]
+const PUSHER_SCALE: float = 0.47
+const PUSHER_LEAN: float = -0.32
+
+
+## The crew behind a ram: walking and leaning into it on the approach, braced while it swings.
+static func ram_pushers(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int) -> void:
+	var walking := machine.state == SiegeMachine.State.APPROACH
+	var pose: int = SliceRig.Pose.WALK if walking else SliceRig.Pose.READY
+	var cell := ArmySpriteCatalog.CELL
+	for i in PUSHERS.size():
+		var frame := ((tick + machine.id * 5) / 3 + i * 3) % SliceRig.FRAMES if walking else 0
+		var region := Rect2(Vector2(frame, pose) * cell, cell)
+		var lean := PUSHER_LEAN if walking else PUSHER_LEAN * 0.5
+		# Mirrored: the atlas faces right, the attackers push towards the wall on the left.
+		canvas.draw_set_transform(point + PUSHERS[i], lean, Vector2(-PUSHER_SCALE, PUSHER_SCALE))
+		canvas.draw_texture_rect_region(PUSHER_ATLAS, Rect2(-ArmySpriteCatalog.FOOT, cell), region)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int) -> void:
@@ -45,6 +65,7 @@ static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int
 		mode = 1
 	var shift := MarchFortress.ram_shift(machine, tick)
 	if mode != 3:
+		ram_pushers(canvas, machine, point, tick)
 		canvas.draw_texture_rect(
 			LOG_BEAM, Rect2(point + Vector2(-61 + shift, -5), Vector2(85, 14)), false
 		)

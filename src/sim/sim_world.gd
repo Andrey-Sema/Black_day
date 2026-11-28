@@ -11,6 +11,9 @@ const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
 const MAX_DIAGNOSTICS: int = 200
+## A side whose every fighting squad has been fleeing this long has lost the battle: the
+## winner no longer waits for the last fugitive to run off the field.
+const ROUT_VICTORY_TICKS: int = TICK_RATE * 5
 
 var tick: int = 0
 var rng_seed: int
@@ -42,6 +45,8 @@ var _next_squad_id: int = 1
 var _next_projectile_id: int = 1
 var _pending: Array[SimCommand] = []
 var _team_advance: Dictionary[int, float] = {}
+## Team -> tick since which all its fighting squads are routed (see routed_for()).
+var _routed_since: Dictionary[int, int] = {}
 var _query: Array[SimUnit] = []  ## scratch buffers, reused to avoid allocations every tick
 var _pushes: Array[Vector2] = []
 
@@ -183,7 +188,34 @@ func get_winner() -> int:
 		return DRAW
 	if teams.size() == 1:
 		return teams.keys()[0]
+	for team: int in teams:
+		if routed_for(team, ROUT_VICTORY_TICKS) and teams.size() == 2:
+			return 1 - team if team in [0, 1] else NO_WINNER
 	return NO_WINNER
+
+
+## True when every fighting squad of [param team] (civilians aside) has been routed for at
+## least [param ticks].
+func routed_for(team: int, ticks: int) -> bool:
+	return _routed_since.has(team) and tick - _routed_since[team] >= ticks
+
+
+func _track_routs() -> void:
+	for team: int in [0, 1]:
+		var fighting := false
+		var all_routed := true
+		for squad in squads:
+			if squad.team != team or squad.def.has_tag(&"civilian") or not squad.is_alive():
+				continue
+			fighting = true
+			if not squad.routed:
+				all_routed = false
+				break
+		if fighting and all_routed:
+			if not _routed_since.has(team):
+				_routed_since[team] = tick
+		else:
+			_routed_since.erase(team)
 
 
 func step() -> void:
@@ -200,6 +232,7 @@ func step() -> void:
 		BossTactics.update(self)
 	if morale != null:
 		morale.update(self)
+		_track_routs()
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
@@ -315,6 +348,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if commander != null and commander.camp != null:
+		data.append(commander.camp.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:

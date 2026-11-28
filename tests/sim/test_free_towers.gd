@@ -10,22 +10,23 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_two_towers_share_a_section_and_keep_their_distance() -> void:
+func test_towers_stand_anywhere_on_the_wall_but_keep_their_distance() -> void:
 	var world := SimWorld.new(db, 5, BattleSetup.FIELD)
 	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	var siege := world.siege
 	var section := siege.fortress.segments[1]
 	var low := roundi(section.band.x) + 10
-	var high := roundi(section.band.y) - 10
-	assert_true(high - low >= SiegeBattle.TOWER_SPACING)
+	var high := low + SiegeBattle.TOWER_SPACING
+	var upper := siege.fortress.section_at(high).index
 	_order(world, ACTION.BUILD_TOWER, section.index, &"arrow", low)
-	_order(world, ACTION.BUILD_TOWER, section.index, &"cannon", high)
-	assert_eq(siege.towers_on(section.index).size(), 2, "two towers on one section")
+	_order(world, ACTION.BUILD_TOWER, upper, &"cannon", high)
+	assert_eq(siege.towers.size(), 2, "two towers a spacing apart")
 	assert_eq(siege.towers[low].point(siege.fortress), Vector2(siege.fortress.x, low))
-	_order(world, ACTION.BUILD_TOWER, section.index, &"flame", high - 20)
+	_order(world, ACTION.BUILD_TOWER, upper, &"flame", high - 20)
 	assert_eq(siege.towers.size(), 2, "too close to the cannon tower")
 	assert_eq(siege.tower_blocker(high - 20), SiegeBattle.TOO_CLOSE)
-	_order(world, ACTION.UPGRADE_POWER, section.index, &"", high)
+	assert_true(SiegeBattle.TOWER_SPACING >= 110, "pictures of neighbours no longer run together")
+	_order(world, ACTION.UPGRADE_POWER, upper, &"", high)
 	assert_eq(siege.towers[high].level, 2, "the upgrade reaches the tower at the spot")
 	assert_eq(siege.towers[low].level, 1)
 	assert_empty(world.validate())

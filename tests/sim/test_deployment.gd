@@ -128,11 +128,33 @@ func test_the_battle_reward_grows_with_a_clean_defence() -> void:
 	world.siege.winner = 0
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	var loot := mini(economy.loot_cap, roundi(world.supplies.kills * economy.loot_per_kill))
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
 	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
 	assert_eq(state.last_rating, CampaignBattle.Rating.EXCELLENT)
 	assert_true(state.summary.contains("Excellent"), state.summary)
 	assert_empty(state.audit(), "the larger reward passes the ledger audit")
+
+
+func test_stronger_kills_pay_a_larger_bounty() -> void:
+	var economy := db.rules.economy
+	assert_eq(economy.kill_bounty, [1, 1, 2, 3, 3] as Array[int], "+1 / +2 / +3 gold by tier")
+	var state := CampaignState.start(db, 48, 0, 0)
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var tiers: Array[StringName] = [&"militia", &"pikeman", &"halberdier", &"gendarme"]
+	for kind in tiers:
+		var squad := world.spawn_squad(kind, 1, Vector2(1800.0, 600.0), Vector2.LEFT)
+		for unit in squad.members:
+			Combat.apply_damage(world, unit, unit.hp + 50, unit.pos)
+	var expected := 4 * 1 + 4 * 2 + 3 * 3 + world.db.get_unit(&"gendarme").squad_size * 3
+	assert_eq(world.supplies.bounty, expected, "tier 1: +1, tier 3: +2, tiers 4-5: +3")
+	world.siege.winner = 0
+	state.pay("hire", 600)  # room below gold_limit for the whole reward
+	var gold := state.gold
+	assert_true(CampaignBattle.settle(state, world))
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + expected
+	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
+	assert_empty(state.audit(), "the bounty passes the ledger audit")
 
 
 func test_losing_squads_lowers_the_rating() -> void:

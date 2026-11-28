@@ -1,0 +1,337 @@
+class_name FieldWorks
+extends RefCounted
+## Walls, towers and traps built anywhere on the field instead of on the keep's wall
+## (SiegeBattle.works). Walls and towers are solid: soldiers walk round them (detour()),
+## slide along them (step()), and attackers who cannot get past hack at them (strike()).
+## Sizes and health come from data/siege.json (field_wall_*, field_tower_size, work_gap).
+
+const WALL := &"wall"
+const TOWER := &"tower"
+const TRAP := &"trap"
+## Waypoints round a solid keep this far off its corners (px), past the body radius.
+const DETOUR_MARGIN: float = 12.0
+## Nothing is built this close to the keep's wall line: its towers and walk stand there.
+const WALL_CLEARANCE_INSIDE: float = 110.0
+const WALL_CLEARANCE_OUTSIDE: float = 60.0
+## Wall pieces placed this close to the end of a piece of the same direction join it.
+const SNAP: float = 34.0
+## An attacker hacks at a work only once it has stood blocked this long (ticks).
+const STRIKE_STILL: int = SimWorld.TICK_RATE / 2
+## A trap's footprint for spacing (px across).
+const TRAP_SIZE: float = 44.0
+
+var catalog: SiegeCatalog
+var fortress: SiegeFortress
+var walls: Array[FieldWall] = []
+var towers: Array[SiegeTower] = []
+var traps: Array[SiegeTrap] = []
+## Bumped on every build and loss, so views and caches know to refresh.
+var revision: int = 0
+var _next_id: int = 1
+var _solids: Array[Rect2] = []
+## Solids that touch merged into one box each: a line of wall pieces is planned round as a
+## whole, not through the joins between its pieces.
+var _blocks: Array[Rect2] = []
+var _solids_revision: int = -1
+
+
+func _init(p_catalog: SiegeCatalog, p_fortress: SiegeFortress) -> void:
+	catalog = p_catalog
+	fortress = p_fortress
+
+
+func is_empty() -> bool:
+	return walls.is_empty() and towers.is_empty() and traps.is_empty()
+
+
+func wall_rect(wall: FieldWall) -> Rect2:
+	return wall.rect(catalog.number("field_wall_length"), catalog.number("field_wall_thickness"))
+
+
+func tower_rect(tower: SiegeTower) -> Rect2:
+	var size := catalog.number("field_tower_size")
+	return Rect2(tower.ground - Vector2(size, size) * 0.5, Vector2(size, size))
+
+
+## Ground a new [param kind] at [param point] would cover ([param across] for walls).
+func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
+	match kind:
+		WALL:
+			var probe := FieldWall.new(0, point, across, 1)
+			return wall_rect(probe)
+		TOWER:
+			var size := catalog.number("field_tower_size")
+			return Rect2(point - Vector2(size, size) * 0.5, Vector2(size, size))
+	return Rect2(point - Vector2(TRAP_SIZE, TRAP_SIZE) * 0.5, Vector2(TRAP_SIZE, TRAP_SIZE))
+
+
+## Why nothing of [param kind] can be built at [param point], or "" when it can. Walls may
+## join other walls end to end; everything else keeps work_gap from its neighbours.
+func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
+	var area := footprint(kind, point, across)
+	if not fortress.bounds.encloses(area):  # flush with the edge, so a line can close it
+		return "Too close to the field edge."
+	var strip := Rect2(
+		fortress.x - fortress.half_width - WALL_CLEARANCE_INSIDE,
+		fortress.bounds.position.y,
+		fortress.half_width * 2.0 + WALL_CLEARANCE_INSIDE + WALL_CLEARANCE_OUTSIDE,
+		fortress.bounds.size.y
+	)
+	if strip.intersects(area):
+		return "Too close to the keep's wall."
+	var gap := catalog.number("work_gap")
+	for wall in walls:
+		var room := 0.0 if kind == WALL else gap
+		if wall_rect(wall).grow(room - 2.0).intersects(area):
+			return "Too close to another work."
+	for tower in towers:
+		if tower_rect(tower).grow(gap).intersects(area):
+			return "Too close to another work."
+	for trap in traps:
+		if footprint(TRAP, trap.position).grow(gap).intersects(area):
+			return "Too close to another work."
+	return ""
+
+
+## [param point] moved so a wall piece there joins the end of a nearby piece running the same
+## way; unchanged when none is near.
+func snap(point: Vector2, across: bool) -> Vector2:
+	var length := catalog.number("field_wall_length")
+	for wall in walls:
+		if wall.across != across:
+			continue
+		var offset := point - wall.center
+		var along := offset.x if across else offset.y
+		var side := offset.y if across else offset.x
+		if absf(side) > SNAP or absf(absf(along) - length) > SNAP:
+			continue
+		var shift := length * signf(along)
+		return wall.center + (Vector2(shift, 0.0) if across else Vector2(0.0, shift))
+	return point
+
+
+func build_wall(point: Vector2, across: bool) -> FieldWall:
+	if not blocker(WALL, point, across).is_empty():
+		return null
+	var wall := FieldWall.new(_next_id, point, across, roundi(catalog.number("field_wall_hp")))
+	_next_id += 1
+	walls.append(wall)
+	revision += 1
+	return wall
+
+
+func build_tower(point: Vector2, kind: StringName) -> SiegeTower:
+	if not catalog.towers.has(kind) or not blocker(TOWER, point).is_empty():
+		return null
+	var tower := SiegeTower.new(-1, catalog.towers[kind], -_next_id)
+	tower.ground = point
+	_next_id += 1
+	towers.append(tower)
+	revision += 1
+	return tower
+
+
+func build_trap(point: Vector2, kind: StringName) -> SiegeTrap:
+	if not catalog.traps.has(kind) or not blocker(TRAP, point).is_empty():
+		return null
+	var trap := SiegeTrap.new(fortress.section_at(point.y).index, catalog.traps[kind], point)
+	traps.append(trap)
+	revision += 1
+	return trap
+
+
+## The field tower whose footprint holds [param point] (or lies within reach of it), or null.
+func tower_at(point: Vector2, reach: float = 20.0) -> SiegeTower:
+	for tower in towers:
+		if tower.hp > 0 and tower_rect(tower).grow(reach).has_point(point):
+			return tower
+	return null
+
+
+## Ground of every standing wall and tower (cached until the next build or loss).
+func solids() -> Array[Rect2]:
+	if _solids_revision != revision:
+		_solids.clear()
+		for wall in walls:
+			_solids.append(wall_rect(wall))
+		for tower in towers:
+			_solids.append(tower_rect(tower))
+		_blocks = _merged(_solids)
+		_solids_revision = revision
+	return _solids
+
+
+func _merged(rects: Array[Rect2]) -> Array[Rect2]:
+	var merged: Array[Rect2] = rects.duplicate()
+	var joined := true
+	while joined:
+		joined = false
+		for i in merged.size():
+			for j in range(i + 1, merged.size()):
+				if merged[i].grow(2.0).intersects(merged[j]):
+					merged[i] = merged[i].merge(merged[j])
+					merged.remove_at(j)
+					joined = true
+					break
+			if joined:
+				break
+	return merged
+
+
+## [param requested] kept out of every solid for a body of [param radius] coming from
+## [param origin]: it stops at the face it walked into and slides along it.
+func step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
+	var result := requested
+	for solid in solids():
+		var area := solid.grow(radius)
+		if not area.has_point(result):
+			continue
+		if origin.x <= area.position.x:
+			result.x = area.position.x - 0.01
+		elif origin.x >= area.end.x:
+			result.x = area.end.x + 0.01
+		elif origin.y <= area.position.y:
+			result.y = area.position.y - 0.01
+		elif origin.y >= area.end.y:
+			result.y = area.end.y + 0.01
+		else:
+			result = _push_out(area, result)
+	return result
+
+
+## Where to head for [param destination] from [param origin]: straight there, round the
+## nearest solid in the way by its best free corner, or nowhere ([param origin]) when the
+## works close the way.
+func detour(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
+	var nearest := INF
+	var blocking := Rect2()
+	solids()  # refreshes the merged blocks
+	for block in _blocks:
+		var area := block.grow(radius + 1.0)
+		if area.has_point(origin):
+			continue
+		var entry := _entry(area, origin, destination)
+		if entry >= 0.0 and entry < nearest:
+			nearest = entry
+			blocking = area
+	if nearest == INF:
+		return destination
+	var best := origin  # walled in: stand (attackers then hack their way through)
+	var best_cost := INF
+	var ring := blocking.grow(DETOUR_MARGIN)
+	for corner: Vector2 in [
+		ring.position,
+		Vector2(ring.end.x, ring.position.y),
+		ring.end,
+		Vector2(ring.position.x, ring.end.y)
+	]:
+		if origin.distance_to(corner) < 6.0 or not fortress.bounds.has_point(corner):
+			continue  # already there, or no way round on that side
+		if _solid_at(corner, radius) or _entry(blocking, origin, corner) >= 0.0:
+			continue
+		var cost := origin.distance_to(corner) + corner.distance_to(destination)
+		if cost < best_cost:
+			best = corner
+			best_cost = cost
+	return best
+
+
+## An attacker on foot next to a wall or tower with nobody to fight hacks at it once its
+## squad is held up (the formation no longer moves, or the soldier stands still). True when it
+## did (or is getting ready for the next blow).
+func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
+	if unit.team != 1 or unit.def.is_ranged() or unit.def.flyer or unit.z > 0.0:
+		return false
+	var held := squad.anchor.distance_squared_to(squad.prev_anchor) < 0.25
+	if not held and unit.still_ticks < STRIKE_STILL and unit.state != SimUnit.State.ATTACKING:
+		return false  # still walking round it
+	var reach := unit.def.radius + unit.def.attack_range
+	for wall in walls:
+		if wall_rect(wall).grow(reach).has_point(unit.pos):
+			_hit(world, unit, wall, null)
+			return true
+	for tower in towers:
+		if tower.hp > 0 and tower_rect(tower).grow(reach).has_point(unit.pos):
+			_hit(world, unit, null, tower)
+			return true
+	return false
+
+
+func checksum() -> int:
+	var data := []
+	for wall in walls:
+		data.append([wall.id, wall.center, wall.across, wall.hp])
+	for tower in towers:
+		data.append([tower.site, tower.ground, tower.profile.id, tower.level, tower.hp])
+	for trap in traps:
+		data.append([trap.position, trap.profile.id, trap.spent, trap.ready_at])
+	return hash(data)
+
+
+func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) -> void:
+	unit.state = SimUnit.State.ATTACKING
+	if unit.cooldown_ticks > 0:
+		return
+	unit.cooldown_ticks = unit.def.attack_interval_ticks
+	var damage := SiegeOrders.troop_damage(world.siege, unit.def, unit.def.damage, false)
+	if wall != null:
+		wall.hp = maxi(0, wall.hp - damage)
+		if wall.hp == 0:
+			walls.erase(wall)
+			revision += 1
+			world.siege.message("A field wall was torn down")
+	else:
+		tower.hp = maxi(0, tower.hp - damage)
+		if tower.hp == 0:
+			towers.erase(tower)
+			revision += 1
+			world.siege.message("A field tower fell")
+
+
+func _solid_at(point: Vector2, radius: float) -> bool:
+	for solid in solids():
+		if solid.grow(radius).has_point(point):
+			return true
+	return false
+
+
+## Share of the way from [param a] to [param b] where it enters [param area], or -1 when it
+## misses it (Liang-Barsky clipping).
+static func _entry(area: Rect2, a: Vector2, b: Vector2) -> float:
+	var direction := b - a
+	var low := 0.0
+	var high := 1.0
+	var checks: Array[Vector2] = [
+		Vector2(-direction.x, a.x - area.position.x),
+		Vector2(direction.x, area.end.x - a.x),
+		Vector2(-direction.y, a.y - area.position.y),
+		Vector2(direction.y, area.end.y - a.y),
+	]
+	for check in checks:
+		if is_zero_approx(check.x):
+			if check.y < 0.0:
+				return -1.0
+			continue
+		var t := check.y / check.x
+		if check.x < 0.0:
+			low = maxf(low, t)
+		else:
+			high = minf(high, t)
+		if low > high:
+			return -1.0
+	return low
+
+
+static func _push_out(area: Rect2, point: Vector2) -> Vector2:
+	var left := point.x - area.position.x
+	var right := area.end.x - point.x
+	var top := point.y - area.position.y
+	var bottom := area.end.y - point.y
+	var least := minf(minf(left, right), minf(top, bottom))
+	if least == left:
+		return Vector2(area.position.x - 0.01, point.y)
+	if least == right:
+		return Vector2(area.end.x + 0.01, point.y)
+	if least == top:
+		return Vector2(point.x, area.position.y - 0.01)
+	return Vector2(point.x, area.end.y + 0.01)

@@ -33,10 +33,16 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var stats_panel := StatsPanel.new()
+var endless := EndlessPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
+<<<<<<< HEAD
 var field_guide := FieldGuide.new()
+=======
+## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
+var speed_buttons: Array[Button] = []
+>>>>>>> claude/game-balance-mechanics-gr5o5t
 var _overlay: Control
 
 
@@ -88,6 +94,7 @@ func build(input_config: InputConfig) -> void:
 	siege_panel = SiegePanel.new()
 	right.add_child(siege_panel)
 	siege_panel.visible = false
+	right.add_child(endless)
 	right.add_child(stats_panel)
 	bar.add_page(&"walls", "Walls & gate", UiHints.TABS[&"walls"], siege_panel.walls_page)
 	bar.add_page(&"towers", "Towers", UiHints.TABS[&"towers"], siege_panel.towers_page)
@@ -121,10 +128,23 @@ func build(input_config: InputConfig) -> void:
 	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+<<<<<<< HEAD
 	actions.offset_left = -700
+=======
+	actions.offset_left = -720
+>>>>>>> claude/game-balance-mechanics-gr5o5t
 	actions.offset_right = -162
 	actions.offset_top = 12
 	actions.offset_bottom = 44
+	for speed in 2:
+		var pace := Button.new()
+		pace.text = "×%d" % (speed + 1)
+		pace.toggle_mode = true
+		pace.focus_mode = Control.FOCUS_NONE
+		pace.tooltip_text = tr("Battle speed ×%d.") % (speed + 1)
+		pace.pressed.connect(action_requested.emit.bind(StringName("speed_%d" % (speed + 1))))
+		actions.add_child(pace)
+		speed_buttons.append(pace)
 	var menu_button := Button.new()
 	menu_button.text = "Menu"
 	menu_button.tooltip_text = "Pause and open the menu (Esc)."
@@ -240,18 +260,33 @@ func _on_menu(action: StringName) -> void:
 
 
 ## The result banner: a finished battle, or a campaign day lost ([param defeat]).
+## A campaign shows the banner when it ends: [param defeat] (the keep fell) or
+## [param won] (it held to its last day; the map then leads on to the next battle).
 func show_outcome(
-	world: SimWorld, campaign: bool, defeat: bool, story_open: bool, can_retry: bool = true
+	world: SimWorld,
+	campaign: bool,
+	defeat: bool,
+	story_open: bool,
+	can_retry: bool = true,
+	won: bool = false
 ) -> void:
 	var player := 1 if world.attacker_controlled else 0
 	var winner := world.get_winner()
 	var over := winner != SimWorld.NO_WINNER
 	var outcome := 0 if winner == SimWorld.DRAW else (1 if winner == player else -1)
 	if campaign:
-		over = defeat
-		outcome = -1
-	var detail := UiText.outcome(world, outcome, campaign) + "\n" + stats_panel.stats.summary()
+		over = defeat or won
+		outcome = 1 if won else -1
+	var detail := UiText.outcome(world, outcome, campaign)
+	if not (campaign and won):
+		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
+
+
+## Lights the speed button of the current [param time_scale].
+func show_speed(time_scale: float) -> void:
+	for index in speed_buttons.size():
+		speed_buttons[index].set_pressed_no_signal(is_equal_approx(time_scale, index + 1.0))
 
 
 ## Shows the siege and campaign tabs only where they apply.

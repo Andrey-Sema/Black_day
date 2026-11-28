@@ -55,7 +55,7 @@ func test_forged_signature_cannot_inflate_gold() -> void:
 	var huge_reward := func(data: Dictionary) -> void:
 		(data["ledger"] as Array).append([1, "assault", 1000])
 		data["gold"] = DataConvert.to_int(data["gold"]) + 1000
-	assert_eq(_forge(state, huge_reward), null, "reward above assault_reward + loot_cap")
+	assert_eq(_forge(state, huge_reward), null, "a reward past gold_limit")
 	var double_income := func(data: Dictionary) -> void:
 		(data["ledger"] as Array).append([1, "income", 100])
 		(data["ledger"] as Array).append([1, "income", 100])

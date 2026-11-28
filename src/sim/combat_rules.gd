@@ -34,6 +34,16 @@ static func armor_reduce(raw: float, armor_pierce: float, target: UnitDef) -> in
 	return maxi(1, roundi(raw - effective_armor))
 
 
+## True when a melee blow of [param attacker] lands on a rider who fights it from the saddle:
+## foot soldiers without a polearm (rules.combat.mounted_guard_factor of their damage).
+static func mounted_guard(attacker: UnitDef, target: UnitDef) -> bool:
+	return (
+		target.has_tag(&"cavalry")
+		and attacker.has_tag(&"infantry")
+		and not attacker.has_tag(&"polearm")
+	)
+
+
 ## Damage multiplier of a charge at [param charge] (0..1 of full speed build-up).
 static func charge_multiplier(attacker: UnitDef, charge: float) -> float:
 	if charge < MIN_CHARGE:

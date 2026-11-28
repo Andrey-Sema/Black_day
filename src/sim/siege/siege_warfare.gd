@@ -21,12 +21,17 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 		if tower.hp > 0 and not siege.fortress.segments[tower.section].captured:
 			if world.tick >= tower.ready_at:
 				_tower(world, siege, tower)
+	for tower in siege.works.towers:
+		if tower.hp > 0 and world.tick >= tower.ready_at:
+			_tower(world, siege, tower)
 	_resolve_shots(world, siege)
 
 
 static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
 	var section := wall.segments[engine.target_section]
+	if engine.bearers >= 0 and not LadderCrew.update(world, siege, engine, section):
+		return
 	if section.hp == 0:
 		if engine.profile.mode == &"access" or engine.profile.mode == &"gate_blast":
 			engine.state = SiegeMachine.State.SPENT

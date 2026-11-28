@@ -39,6 +39,19 @@ const RULES: Dictionary[String, Vector2] = {
 	"skewer_width": Vector2(1, 80),
 	"skewer_engine_factor": Vector2(0.1, 5),
 	"catapult_engine_factor": Vector2(0.1, 5),
+	## Damage multiplier of foot shooters' shots on siege engines (1.1 = +10%).
+	"troop_engine_damage": Vector2(1, 3),
+	## Damage multiplier of melee blows and riders' shots on siege engines (0.6 = -40%).
+	"melee_engine_damage": Vector2(0.1, 1),
+	## Ladder crews (LadderCrew): flat armor and extra health share while carrying.
+	"bearer_armor": Vector2(0, 20),
+	"bearer_health_percent": Vector2(0, 200),
+	## Works built anywhere on the field (FieldWorks): wall pieces, tower footprint, spacing.
+	"field_wall_hp": Vector2(10, 20000),
+	"field_wall_length": Vector2(40, 400),
+	"field_wall_thickness": Vector2(8, 80),
+	"field_tower_size": Vector2(20, 160),
+	"work_gap": Vector2(0, 200),
 }
 const MODES: Dictionary[String, Array] = {
 	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],

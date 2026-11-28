@@ -84,9 +84,15 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 
 static func _route(world: SimWorld, squad: SimSquad) -> void:
 	squad.routed = true
+	squad.routed_at = world.tick
+	squad.broken = squad.resolve <= world.db.rules.troops.broken_resolve
 	squad.rally_calm = 0
 	squad.post_section = squad.wall_section
 	squad.post_point = squad.anchor
+	# Fugitives turn their backs on the enemy and run, instead of backing away facing it.
+	squad.facing = Vector2.RIGHT if squad.team == 1 else Vector2.LEFT
+	squad.turn_to = Vector2.ZERO
+	squad.refresh_formation()
 	squad.finish_order()
 	squad.order_queue.clear()
 	if world.siege != null:
@@ -114,7 +120,8 @@ static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 		rally(world, squad)
 
 
-## Whether [param squad] is routed and may still rally (its side rallies, rallies left).
+## Whether [param squad] is routed and may still rally (its side rallies, rallies left, and it
+## did not break for good).
 static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
 	var troops := world.db.rules.troops
 	var side_rallies := squad.team == 0 or world.siege == null or troops.rally_attackers != 0
@@ -123,6 +130,7 @@ static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
 		and squad.is_alive()
 		and side_rallies
 		and squad.rallies < troops.rally_limit
+		and not squad.broken
 		and not squad.def.has_tag(&"undead")
 	)
 
@@ -151,7 +159,9 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
 	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
 	squad.turn_to = Vector2.ZERO
-	squad.mode = SimSquad.Mode.HOLD
+	# Defenders hold where they gather; attackers take up the assault again.
+	squad.has_hold_point = squad.team == 0
+	squad.mode = SimSquad.Mode.HOLD if squad.team == 0 else SimSquad.Mode.ADVANCE
 	squad.refresh_formation()
 	for unit in squad.members:
 		if unit.state == SimUnit.State.ROUTING:
@@ -159,6 +169,8 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	if world.siege != null and squad.team == 0:
 		_return_to_post(world, squad)
 		world.siege.message("A routed squad rallies")
+	elif world.siege != null:
+		world.siege.message("Enemy troops rally and turn back")
 	world.report("Morale: team %d %s rallies" % [squad.team, squad.def.id])
 
 

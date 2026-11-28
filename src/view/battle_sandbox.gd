@@ -37,7 +37,7 @@ var _screenshot_path: String = ""
 var _screenshot_view := Vector3.ZERO
 var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
-var _pending_siege: Array[SiegeCommand] = []
+var _siege_requests := SiegeRequests.new()
 var _double_click: bool = false
 var _orders_given: int = 0
 
@@ -83,6 +83,7 @@ func _ready() -> void:
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
+	_hud.siege_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.story.requested.connect(_story.request)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
@@ -96,6 +97,8 @@ func _ready() -> void:
 	_hud.result.restart_requested.connect(_request_action.bind(&"restart_battle"))
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
+	_hud.endless.requested.connect(_on_endless_request)
+	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -181,7 +184,7 @@ func _open_scenario() -> void:
 		_hud.bar.show_page(&"army")
 	elif not preparing and tab in [&"army", &"keep"]:
 		_hud.bar.show_page(CommandBar.ORDERS)
-	_pending_siege.clear()
+	_siege_requests.pending.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
 	if world.siege != null:
@@ -257,6 +260,7 @@ func _process(delta: float) -> void:
 		if squads.size() == 1:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
+	_hud.endless.refresh(world, ids.size())
 	if not world.attacker_controlled:
 		_hud.siege_panel.update_scenario(world, squads, management)
 		_hud.wall_popup.refresh(world)
@@ -334,6 +338,7 @@ func _draw() -> void:
 	if dragging:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
+	_siege_requests.placing.draw(self, world, get_local_mouse_position())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -372,25 +377,13 @@ func _request_action(action: StringName) -> void:
 func _request_siege(
 	operation: SiegeCommand.Action, target: int, profile: StringName, site: int
 ) -> void:
-	if operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR:
+	if _siege_requests.request(operation, target, profile, site, selection.ids()):
 		_hud.sounds.build()
-	var command := SiegeCommand.create(0, operation, target, selection.ids(), profile)
-	command.spot = site
-	_pending_siege.append(command)
 
 
 func _process_siege_requests() -> void:
-	for command in _pending_siege:
-		command.tick = world.tick + 1
-		if scenario == 0 and _campaign.state.can_manage():
-			_campaign.fortify(world, command)
-		else:
-			_submit(command)
-	var update_fort := (
-		scenario == 0 and _campaign.state.can_manage() and not _pending_siege.is_empty()
-	)
-	_pending_siege.clear()
-	if update_fort:
+	var preparing := scenario == 0 and _campaign.state.can_manage()
+	if _siege_requests.flush(world, _campaign, preparing, _submit):
 		_open_scenario()
 
 
@@ -459,7 +452,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"pause":
 			ticker.paused = not ticker.paused
 		&"restart_battle":
-			if scenario == 0 and not _campaign.retry.is_empty():
+			var retry := scenario == 0 and not _campaign.retry.is_empty()
+			if retry and _campaign.state.phase != CampaignState.Phase.VICTORY:  # a won one anew
 				_campaign.receive("retry", "")  # a story day restarts from its morning
 			else:
 				_new_battle()
@@ -509,6 +503,9 @@ func _handle_selection(
 ) -> void:
 	var viewport_to_battle := get_global_transform_with_canvas().affine_inverse()
 	var point := viewport_to_battle * viewport_point
+	if pressed and _siege_requests.place(world, point):
+		_hud.sounds.build()
+		return
 	if pressed:
 		dragging = true
 		drag_start = point
@@ -538,6 +535,9 @@ func _finish_lost_drag() -> void:
 
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
+	if _siege_requests.placing.active:
+		_siege_requests.placing.cancel()  # a right click stops building
+		return
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if scenario == 0 and _campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
@@ -553,6 +553,13 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	)
 	if command != null:
 		_submit(command)
+
+
+## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
+func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> void:
+	var dismiss := operation == EndlessCommand.Action.DISMISS
+	var ids := selection.ids() if dismiss else PackedInt32Array()
+	_submit(EndlessCommand.create(world.tick + 1, operation, kind, ids))
 
 
 func _submit(command: SimCommand) -> void:
@@ -579,6 +586,7 @@ func _center_map(point: Vector2) -> void:
 
 
 func _update_hud() -> void:
+	_hud.show_speed(ticker.time_scale)
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	_hud.status.text = BattleHud.heading(
 		BattleHud.TITLES[scenario], world, ticker, queued, last_tick_usec, show_debug
@@ -586,5 +594,7 @@ func _update_hud() -> void:
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
+	var won := scenario == 0 and _campaign.state.phase == CampaignState.Phase.VICTORY
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
-	_hud.show_outcome(world, scenario == 0, defeat, _story.open or _hud.menu.visible, can_retry)
+	var hidden := _story.open or _hud.menu.visible
+	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)

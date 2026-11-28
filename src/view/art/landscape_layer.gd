@@ -13,6 +13,7 @@ var _palette := Vector2i(-1, -1)
 var _camera := Rect2()
 var _weather := ""
 var _buildings: Dictionary = {}
+var _works: int = -1
 
 
 func _ready() -> void:
@@ -22,7 +23,8 @@ func _ready() -> void:
 func render(world: SimWorld, camera: Rect2, palette: Vector2i, buildings: Dictionary = {}) -> void:
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""
-	var built := buildings.hash() != _buildings.hash()
+	var works := world.siege.works.revision if world.siege != null else -1
+	var built := buildings.hash() != _buildings.hash() or works != _works
 	if (
 		world == _world
 		and world.tick == _tick
@@ -33,6 +35,7 @@ func render(world: SimWorld, camera: Rect2, palette: Vector2i, buildings: Dictio
 	):
 		return
 	_buildings = buildings.duplicate()
+	_works = works
 	_world = world
 	_tick = world.tick
 	_palette = palette
