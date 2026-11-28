@@ -3,6 +3,22 @@ extends RefCounted
 ## A deterministic artillery flight. Cannonballs may make one ground bounce.
 
 enum Target { AREA, WALL, TOWER, MACHINE, RICOCHET }
+## Shared ammunition identities for siege and troop rendering. They do not affect damage.
+enum Payload {
+	ARROW,
+	BOLT,
+	HEAVY_BOLT,
+	BULLET,
+	CANNONBALL,
+	STONE,
+	MORTAR_SHELL,
+	TAR_POT,
+	ARCANE,
+	FROST,
+	EMBER,
+	GRENADE,
+	SLING_STONE,
+}
 
 var kind: Target
 var team: int
@@ -23,8 +39,9 @@ var elevation: float = 0.0
 ## ([member skewer_from]) to [member point] is hit.
 var skewer: bool = false
 var skewer_from: Vector2 = Vector2.ZERO
-## View only: which picture the flight uses (the tower or engine profile id).
-var look: StringName = &""
+## View only: which ammunition model the flight draws, and the wall tower that fired it.
+var payload: Payload = Payload.BOLT
+var source_site: int = -1
 
 
 func _init(
@@ -41,3 +58,22 @@ func _init(
 
 func progress(tick: float) -> float:
 	return clampf(inverse_lerp(float(start_tick), float(hit_tick), tick), 0.0, 1.0)
+
+
+## Base projectiles serve several unit types. Use the ammunition or spell they carry.
+static func for_unit(def: UnitDef) -> Payload:
+	if def == null:
+		return Payload.BOLT
+	if def.projectile == UnitDef.Projectile.ARROW:
+		return Payload.ARROW
+	if def.projectile == UnitDef.Projectile.BULLET:
+		return Payload.BULLET
+	if def.has_tag(&"grenade"):
+		return Payload.GRENADE
+	if def.has_tag(&"magic_fire"):
+		return Payload.EMBER
+	if def.has_tag(&"magic_frost"):
+		return Payload.FROST
+	if def.has_tag(&"magic_curse") or def.has_tag(&"mage"):
+		return Payload.ARCANE
+	return Payload.SLING_STONE if def.id == &"slinger" else Payload.BOLT

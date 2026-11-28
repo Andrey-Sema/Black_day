@@ -105,7 +105,13 @@ static func _machine_work(
 				shot.target_id = tower.site
 			shot.bounces = profile.mode == &"ball"
 			shot.lob = profile.mode == &"lob"
-			shot.look = profile.id
+			shot.payload = (
+				SiegeShot.Payload.STONE
+				if shot.lob
+				else (
+					SiegeShot.Payload.CANNONBALL if shot.bounces else SiegeShot.Payload.HEAVY_BOLT
+				)
+			)
 			siege.shots.append(shot)
 			engine.shots += 1
 
@@ -149,7 +155,8 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	shot.arrow = mode == &"rapid"
 	shot.lob = mode in [&"splash", &"tar", &"catapult"]
 	shot.effect = mode if mode in [&"tar", &"frost", &"fire"] else &""
-	shot.look = tower.profile.id
+	shot.payload = _tower_payload(tower.profile)
+	shot.source_site = tower.site
 	if machine != null and mode in ENGINE_FACTORS:
 		shot.damage = roundi(damage * siege.catalog.number(ENGINE_FACTORS[mode]))
 	if unit != null and machine == null:
@@ -162,6 +169,32 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
 	tower.ready_at = world.tick + tower.profile.period
+
+
+static func _tower_payload(profile: SiegeProfile) -> SiegeShot.Payload:
+	match profile.id:
+		&"catapult":
+			return SiegeShot.Payload.STONE
+		&"ballista":
+			return SiegeShot.Payload.HEAVY_BOLT
+		&"arquebus":
+			return SiegeShot.Payload.BULLET
+	match profile.mode:
+		&"rapid":
+			return SiegeShot.Payload.ARROW
+		&"ball":
+			return SiegeShot.Payload.CANNONBALL
+		&"splash":
+			return SiegeShot.Payload.MORTAR_SHELL
+		&"tar":
+			return SiegeShot.Payload.TAR_POT
+		&"magic":
+			return SiegeShot.Payload.ARCANE
+		&"frost":
+			return SiegeShot.Payload.FROST
+		&"fire":
+			return SiegeShot.Payload.EMBER
+	return SiegeShot.Payload.BOLT
 
 
 ## Turns [param shot] into a ballista bolt that flies on past its aim from [param origin].
@@ -286,4 +319,5 @@ static func _bounce(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 		maxi(1, shot.damage / 2)
 	)
 	bounce.radius = DIRECT_HIT_RADIUS
+	bounce.payload = shot.payload
 	siege.shots.append(bounce)

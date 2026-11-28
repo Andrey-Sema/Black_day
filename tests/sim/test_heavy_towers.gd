@@ -34,7 +34,7 @@ func test_a_ballista_bolt_runs_through_the_line() -> void:
 	var shot := _first_shot(world)
 	assert_true(shot != null, "the ballista fired")
 	assert_true(shot.skewer, "a bolt that flies on")
-	assert_eq(shot.look, &"ballista")
+	assert_eq(shot.payload, SiegeShot.Payload.HEAVY_BOLT)
 	assert_near(
 		shot.skewer_from.distance_to(shot.point),
 		siege.catalog.number("skewer_length"),
@@ -60,23 +60,16 @@ func test_a_catapult_lobs_a_wide_stone_and_crushes_engines() -> void:
 	assert_true(shot != null, "the catapult threw")
 	assert_true(shot.lob, "a high throw")
 	assert_eq(shot.radius, siege.catalog.towers[&"catapult"].splash)
-	assert_eq(ProjectileArt.siege_look(shot.look), &"stone")
+	assert_eq(shot.payload, SiegeShot.Payload.STONE)
 	assert_true(siege.catalog.number("catapult_engine_factor") > 1.0)
 
 
-func test_every_missile_has_a_look() -> void:
+func test_every_missile_has_a_model() -> void:
+	assert_eq(ProjectileArt.SIZES.size(), SiegeShot.Payload.size())
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
 		if def.is_ranged():
-			assert_true(ProjectileArt.LENGTH.has(ProjectileArt.unit_look(def)), String(id))
-	for id: StringName in db.siege.towers:
-		var mode := db.siege.towers[id].mode
-		if mode in [&"watch", &"heal", &"repair"]:
-			continue
-		assert_false(ProjectileArt.siege_look(id).is_empty(), "%s has a shot look" % id)
-	for id: StringName in db.siege.machines:
-		if db.siege.machines[id].mode in [&"lob", &"bolt", &"ball"]:
-			assert_false(ProjectileArt.siege_look(id).is_empty(), "%s has a shot look" % id)
+			assert_true(SiegeShot.for_unit(def) in SiegeShot.Payload.values(), String(id))
 
 
 func _world(seed_value: int) -> SimWorld:

@@ -68,6 +68,11 @@ static func projectiles(canvas: Node2D, world: SimWorld, t: float) -> void:
 		var prev_ground := projectile.position_at(t - 0.6)
 		var prev_lift := Vector2(0, -projectile.height_at(t - 0.6) * BattleSpace.HEIGHT)
 		var tail := BattleSpace.project(prev_ground) + prev_lift
-		ProjectileArt.draw(
-			canvas, ProjectileArt.unit_look(projectile.shooter_def), head, head - tail
-		)
+		var velocity := head - tail
+		if velocity.is_zero_approx():
+			velocity = BattleSpace.project(projectile.target - projectile.origin)
+		var kind := SiegeShot.for_unit(projectile.shooter_def)
+		if kind == SiegeShot.Payload.BULLET:
+			var trace := Color(1, 0.91, 0.66, 0.51)
+			canvas.draw_line(head - velocity.limit_length(22.0), head, trace, 1.1, true)
+		ProjectileArt.paint(canvas, kind, head, velocity, t - projectile.launch_tick)
