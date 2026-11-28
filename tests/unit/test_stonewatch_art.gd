@@ -20,6 +20,7 @@ func test_ground_tracks_the_active_gate_and_hides_in_open_battle() -> void:
 	ground.render(camera, siege, 21.0, "ford")
 	assert_true(ground.visible)
 	var shader := ground.material as ShaderMaterial
+	assert_eq(shader.get_shader_parameter("court_paving"), CitadelCourt.paving_masks())
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
 	var landmarks: Vector3 = shader.get_shader_parameter("landmarks")
 	assert_true(
@@ -66,6 +67,48 @@ func test_farms_and_woodland_frame_the_playable_lanes() -> void:
 				pastures += int(patch.kind == BattlefieldDressing.Kind.FIELD)
 		assert_eq(pastures, 4)
 		assert_true(buildings >= 3)
+
+
+func test_valley_yards_stay_off_the_field_and_follow_the_battle_clock() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var field := BattleSpace.PROJECTION * siege.fortress.bounds
+	var ground := StonewatchGround.new()
+	ground._ready()
+	ground.render(field, siege, 0.0, "")
+	var dressing := ground._dressing
+	var mill := 0
+	var barn := 0
+	for patch in dressing._patches:
+		if patch.kind == BattlefieldDressing.Kind.MILL:
+			assert_true(patch.rect.end.y < field.position.y)
+			mill += 1
+		elif patch.kind == BattlefieldDressing.Kind.CIDER_BARN:
+			assert_true(patch.rect.position.y > field.end.y)
+			barn += 1
+	assert_eq(mill, 1)
+	assert_eq(barn, 1)
+	var shader := ground.material as ShaderMaterial
+	assert_eq(shader.get_shader_parameter("valley_yards"), true)
+	assert_true(dressing._mill_axis.visible)
+	var axle := dressing._mill_axis.position
+	var sails := dressing._mill_sails
+	var radius := sails.texture.get_size().length() * sails.scale.x * 0.5
+	assert_true(axle.y + radius * BattleSpace.HEIGHT < field.position.y)
+	var start := sails.rotation
+	var quarter_turn := 3.0 * SimWorld.TICK_RATE
+	ground.render(field, siege, quarter_turn, "plain")
+	assert_true(is_equal_approx(angle_difference(start, sails.rotation), PI * 0.5))
+	assert_eq(dressing._mill_axis.position, axle)
+	var paused := sails.rotation
+	ground.render(field, siege, quarter_turn, "plain")
+	assert_eq(sails.rotation, paused)
+	for terrain: String in ["ford", "port", "pass"]:
+		ground.render(field, siege, quarter_turn, terrain)
+		assert_eq(shader.get_shader_parameter("valley_yards"), false)
+		assert_true(not dressing._mill_axis.visible)
+	assert_true(not dressing.set_layout(SiegeFortress.new(db.siege, BattleSetup.FIELD), ""))
+	ground.free()
 
 
 func test_terrain_variants_keep_reeds_out_of_crossings_and_rocks_off_roads() -> void:

@@ -16,10 +16,16 @@ enum Kind {
 	OAKS,
 	POPLARS,
 	FARM,
-	SHED
+	SHED,
+	MILL,
+	CIDER_BARN,
 }
 
 const ART := "res://assets/art/terrain/landscape/"
+const MILL_SAILS := preload(ART + "mill_sails.png")
+const MILL_AXLE := Vector2(243.0 / 512.0, 389.0 / 800.0)
+const MILL_SPEED: float = TAU / 12.0
+const FARM_CHIMNEY := Vector2(0.43, 0.02)
 const TEXTURES: Array[Texture2D] = [
 	preload(ART + "wet_grass.png"),
 	preload(ART + "fallow.png"),
@@ -35,9 +41,11 @@ const TEXTURES: Array[Texture2D] = [
 	preload(ART + "poplars.png"),
 	preload(ART + "farmstead.png"),
 	preload(ART + "ruined_shed.png"),
+	preload(ART + "mill_tower.png"),
+	preload(ART + "cider_barn.png"),
 ]
 const DEPTH_SCALE: Array[float] = [
-	0.68, 0.61, 0.58, 0.66, 0.68, 0.66, 0.72, 0.71, 0.79, 0.74, 0.90, 0.93, 1.0, 1.0
+	0.68, 0.61, 0.58, 0.66, 0.68, 0.66, 0.72, 0.71, 0.79, 0.74, 0.90, 0.93, 1.0, 1.0, 1.0, 1.0
 ]
 const TINTS: Array[Color] = [
 	Color(0.88, 0.98, 0.90, 0.61),
@@ -54,6 +62,8 @@ const TINTS: Array[Color] = [
 	Color.WHITE,
 	Color.WHITE,
 	Color.WHITE,
+	Color(0.91, 0.90, 0.87),
+	Color(0.95, 0.93, 0.89),
 ]
 # Positions run east of the wall. Y is a share of the distance from the road to the edge.
 const PASTURES: Array[Vector3] = [
@@ -113,11 +123,55 @@ class Patch:
 
 
 var _patches: Array[Patch] = []
+var _mill_axis := Node2D.new()
+var _mill_sails := Sprite2D.new()
+var _farm_smoke := Node2D.new()
+var _seconds: float = -1.0
 
 
-func set_layout(wall: SiegeFortress, terrain: String) -> void:
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_mill_axis.scale.y = BattleSpace.HEIGHT
+	_mill_axis.hide()
+	_mill_sails.texture = MILL_SAILS
+	_mill_sails.modulate = Color(0.88, 0.86, 0.82)
+	_mill_axis.add_child(_mill_sails)
+	add_child(_mill_axis)
+	_farm_smoke.hide()
+	_farm_smoke.draw.connect(_draw_farm_smoke)
+	add_child(_farm_smoke)
+
+
+## Returns whether the mill yard is present, for the ground material's paths.
+func set_layout(wall: SiegeFortress, terrain: String) -> bool:
 	_patches = compose(wall, terrain)
+	_mill_axis.hide()
+	_farm_smoke.hide()
+	for patch in _patches:
+		if patch.kind == Kind.MILL:
+			_mill_axis.position = patch.rect.position + patch.rect.size * MILL_AXLE
+			_mill_sails.scale = Vector2.ONE * (patch.rect.size.x * 1.45 / MILL_SAILS.get_width())
+			_mill_axis.show()
+	if _mill_axis.visible:
+		for patch in _patches:
+			if patch.kind == Kind.FARM:
+				_farm_smoke.position = patch.rect.position + patch.rect.size * FARM_CHIMNEY
+				_farm_smoke.show()
+				break
 	queue_redraw()
+	return _mill_axis.visible
+
+
+func animate(seconds: float) -> void:
+	if not _mill_axis.visible or seconds == _seconds:
+		return
+	_seconds = seconds
+	_mill_sails.rotation = fposmod(0.35 + seconds * MILL_SPEED, TAU)
+	_farm_smoke.queue_redraw()
+
+
+func _draw_farm_smoke() -> void:
+	CitadelCourt.paint_chimney_smoke(_farm_smoke, Vector2.ZERO, _seconds * SimWorld.TICK_RATE, 0.72)
 
 
 func _draw() -> void:
@@ -131,6 +185,7 @@ static func compose(wall: SiegeFortress, terrain: String) -> Array[Patch]:
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	var half_depth := field.size.y * 0.5
+	var valley_yards := front == Vector4.ZERO and field.size.y >= 1000.0
 	_place(result, Kind.WET_GRASS, gate + Vector2(430, half_depth * 0.71), 335, field, front)
 	_place(result, Kind.WET_GRASS, gate - Vector2(373, half_depth * 0.71), 244, field, front)
 	_place(result, Kind.WET_GRASS, gate + Vector2(2040, -half_depth * 0.52), 360, field, front)
@@ -149,21 +204,45 @@ static func compose(wall: SiegeFortress, terrain: String) -> Array[Patch]:
 	_place(result, Kind.RUBBLE, gate + Vector2(1331, half_depth * 0.53), 118, field, front)
 	for index in VERGES.size():
 		var seed := VERGES[index]
+		if valley_yards and seed.x == 894.0:
+			seed.x = 1070.0
 		var kind := Kind.HEDGE if index % 3 == 2 else Kind.MEADOW
 		_place(result, kind, gate + Vector2(seed.x, seed.y * half_depth), seed.z, field, front)
 	_add_front(result, field, front, gate.y)
 	var borders: Array[Patch] = []
 	for index in BOUNDARY.size():
 		var seed := BOUNDARY[index]
+		if valley_yards and seed.x in [470.0, 655.0, 1141.0]:
+			continue
 		var kind := Kind.POPLARS if index % 4 == 0 else Kind.OAKS
 		_border(borders, kind, gate.x + seed.x, seed.y < 0, seed.z, field, front)
-	_border(borders, Kind.FARM, gate.x + 611, true, 171, field, front)
-	_border(borders, Kind.SHED, gate.x + 910, false, 129, field, front)
+	if valley_yards:
+		_add_valley_yards(result, borders, field, front, gate)
+	else:
+		_border(borders, Kind.FARM, gate.x + 611, true, 171, field, front)
+		_border(borders, Kind.SHED, gate.x + 910, false, 129, field, front)
 	_border(borders, Kind.SHED, field.position.x + 510, true, 154, field, front)
 	_border(borders, Kind.OAKS, field.position.x + 255, false, 151, field, front)
 	borders.sort_custom(func(a: Patch, b: Patch) -> bool: return a.rect.end.y < b.rect.end.y)
 	result.append_array(borders)
 	return result
+
+
+static func _add_valley_yards(
+	patches: Array[Patch], borders: Array[Patch], field: Rect2, front: Vector4, gate: Vector2
+) -> void:
+	# Northern mill yard and southern orchard edge. The fields and dirt lanes meet their thresholds.
+	_border(borders, Kind.OAKS, gate.x + 352, true, 151, field, front)
+	_border(borders, Kind.FARM, gate.x + 526, true, 157, field, front)
+	_border(borders, Kind.MILL, gate.x + 687, true, 81, field, front)
+	_border(borders, Kind.OAKS, gate.x + 750, false, 144, field, front)
+	_border(borders, Kind.CIDER_BARN, gate.x + 970, false, 151, field, front)
+	_border(borders, Kind.SHED, gate.x + 1147, false, 133, field, front)
+	_border(borders, Kind.POPLARS, gate.x + 1300, false, 107, field, front)
+	_place(patches, Kind.GARDEN, Vector2(gate.x + 542, field.position.y + 38), 114, field, front)
+	_place(patches, Kind.HEDGE, Vector2(gate.x + 841, field.position.y + 31), 112, field, front)
+	_place(patches, Kind.GARDEN, Vector2(gate.x + 839, field.end.y - 37), 116, field, front)
+	_place(patches, Kind.HEDGE, Vector2(gate.x + 1160, field.end.y - 37), 149, field, front)
 
 
 static func _add_front(patches: Array[Patch], field: Rect2, front: Vector4, road: float) -> void:

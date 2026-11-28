@@ -30,6 +30,48 @@ func test_each_unit_definition_has_its_own_rendered_sprite() -> void:
 			assert_true(ArmySpriteCatalog.texture(def.id, false) != null, str(def.id))
 
 
+func test_infantry_idle_has_two_grounded_feet_without_vertical_drift() -> void:
+	var tile_size := Vector2i(ArmySpriteCatalog.CELL)
+	var foot := Vector2i(ArmySpriteCatalog.FOOT)
+	for kind: StringName in ArmySpriteCatalog.KINDS:
+		if kind in ArmySpriteCatalog.CAVALRY:
+			continue
+		var image := ArmySpriteCatalog.texture(kind, false).get_image()
+		var bottom := 0
+		for frame in SliceRig.FRAMES:
+			var tile := image.get_region(Rect2i(Vector2i(frame * tile_size.x, 0), tile_size))
+			var runs := 0
+			var width := 0
+			for x in range(foot.x - 30, foot.x + 32):
+				var visible := false
+				for y in range(foot.y - 3, foot.y):
+					visible = visible or tile.get_pixel(x, y).a >= 0.63
+				if visible:
+					width += 1
+				else:
+					runs += int(width >= 3)
+					width = 0
+			assert_eq(runs, 2, "%s idle frame %d" % [kind, frame])
+			if frame == 0:
+				bottom = tile.get_used_rect().end.y
+			assert_eq(tile.get_used_rect().end.y, bottom, str(kind))
+
+
+func test_flight_tuck_moves_the_feet_inside_the_leg_region() -> void:
+	var profile := FlyerArt.Profile.new(
+		FlyerArt.HARPY, 68.0, Vector2(0.44, 0.63), Vector3(0.37, 0.68, 0.18), 36.0, 12.0
+	)
+	var open := FlyerArt._mesh(profile, 1.15 - PI * 0.5)
+	var tucked := FlyerArt._mesh(profile, 1.15 + PI * 0.5)
+	var open_vertices: PackedVector2Array = open.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var tucked_vertices: PackedVector2Array = tucked.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var feet := 7 * (FlyerArt.COLUMNS + 1) + 3
+	var outside := 7 * (FlyerArt.COLUMNS + 1) + 7
+	assert_true(tucked_vertices[feet].y < open_vertices[feet].y - 1.0)
+	assert_true(tucked_vertices[feet].x < open_vertices[feet].x - 1.0)
+	assert_true(tucked_vertices[outside].is_equal_approx(open_vertices[outside]))
+
+
 func test_events_play_attack_and_hit_from_first_to_last_frame() -> void:
 	var layer := SoldierArt.new()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)

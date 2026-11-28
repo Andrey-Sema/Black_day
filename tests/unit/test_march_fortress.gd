@@ -14,6 +14,56 @@ func test_all_sixteen_baked_cells_have_an_unclipped_silhouette() -> void:
 		)
 
 
+func test_gate_and_curtain_join_with_timber_at_the_playable_walk_height() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var height := db.siege.number("wall_height")
+	var half_span := db.siege.number("section_depth") * 0.5
+	for atlas: Texture2D in [MarchFortress.ATLAS, MarchFortress.GATEHOUSE]:
+		var image := atlas.get_image()
+		for offset: float in [-6.0, -10.0, 10.0, 6.0]:
+			var band_end := signf(offset) * half_span - offset
+			var pixel := Vector2i(
+				(MarchFortress.FOOT + BattleSpace.project(Vector2(7, band_end), height)) * 2
+			)
+			var wood := image.get_pixelv(pixel)
+			assert_true(wood.a > 0.95 and wood.r > wood.g + 0.05 and wood.g > wood.b + 0.04)
+
+
+func test_foundations_and_ramparts_share_the_battle_light() -> void:
+	var night := Color(0.64, 0.73, 0.90, 0.64)
+	assert_true(MarchFortress.stone_tint(night).is_equal_approx(Color(night, 1.0)))
+	var captured := Color("eab6aa") * Color(night, 1.0)
+	assert_true(MarchFortress.stone_tint(night, true).is_equal_approx(captured))
+
+
+func test_masonry_ranks_keep_the_walk_and_switch_to_the_same_breach() -> void:
+	var image := MarchFortress.ATLAS.get_image()
+	var size := Vector2i(MarchFortress.CELL * 2)
+	var baseline := image.get_region(Rect2i(Vector2i.ZERO, size))
+	var width := baseline.get_used_rect()
+	for rank in KeepWorks.MAX_RANK + 1:
+		var intact := MarchFortress.wall_cell(SiegeSegment.State.INTACT, rank)
+		var damaged := MarchFortress.wall_cell(SiegeSegment.State.DAMAGED, rank)
+		var critical := MarchFortress.wall_cell(SiegeSegment.State.CRITICAL, rank)
+		assert_eq(intact, rank * 4)
+		assert_eq(damaged, intact + 1)
+		assert_eq(critical, intact + 2)
+		assert_eq(MarchFortress.wall_cell(SiegeSegment.State.BREACHED, rank), 3)
+		for cell: int in [intact, damaged, critical]:
+			var origin := Vector2i(cell % 4, cell / 4) * size
+			var tile := image.get_region(Rect2i(origin, size))
+			var used := tile.get_used_rect()
+			assert_true(used.position.x >= width.position.x - 4, str(cell))
+			assert_true(used.end.x <= width.end.x + 4, str(cell))
+			for end_y: float in [-57.0, 57.0]:
+				var at := BattleSpace.project(Vector2(7, end_y), 80.0)
+				var wood := tile.get_pixelv(Vector2i((MarchFortress.FOOT + at) * 2.0))
+				assert_true(wood.a > 0.95 and wood.r > wood.b + 0.09, str(cell))
+		if rank > 0:
+			var upgraded := image.get_region(Rect2i(Vector2i(0, rank) * size, size))
+			assert_true(upgraded.get_data() != baseline.get_data(), str(rank))
+
+
 func test_ram_has_one_contact_at_each_real_blow_and_none_on_arrival() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var ram := SiegeMachine.new(1, db.siege.machines[&"ram"], 2, Vector2.ZERO)
@@ -88,16 +138,20 @@ func test_gate_frames_select_both_barriers_and_the_damage_state() -> void:
 	assert_eq(MarchFortress.gate_cell(gate), MarchFortress.GATE_BREACH)
 
 
-func test_gatehouse_frames_keep_the_same_roof_and_show_each_barrier() -> void:
+func test_gatehouse_matches_the_wall_width_and_shows_barriers_from_above() -> void:
 	var image := MarchFortress.GATEHOUSE.get_image()
 	var size := Vector2i(MarchFortress.CELL * 2.0)
 	var gutter := Rect2i(Vector2i.ONE, size - Vector2i(2, 2))
+	var wall := MarchFortress.ATLAS.get_image()
+	var wall_bounds := wall.get_region(Rect2i(Vector2i.ZERO, size)).get_used_rect()
 	var roof_high: int = 0
 	var frames: Array[Image] = []
 	for i in MarchFortress.GATE_BREACH + 1:
 		var tile := image.get_region(Rect2i(Vector2i(i % 4, i / 4) * size, size))
 		var used := tile.get_used_rect()
 		assert_true(used.has_area() and gutter.encloses(used), str(i))
+		assert_true(used.position.x >= wall_bounds.position.x - 4, str(i))
+		assert_true(used.end.x <= wall_bounds.end.x + 4, str(i))
 		if i == 0:
 			roof_high = used.position.y
 		if i > 0 and i < 4:
@@ -105,16 +159,23 @@ func test_gatehouse_frames_keep_the_same_roof_and_show_each_barrier() -> void:
 		frames.append(tile)
 	var ruin := frames[MarchFortress.GATE_BREACH]
 	assert_true(ruin.get_used_rect().position.y > roof_high + 80)
-	var throat := Rect2i(154, 250, 113, 124)
+	var well := Rect2i(186, 184, 29, 78)
+	var grate := Rect2i(225, 164, 15, 95)
 	for base in range(0, MarchFortress.GATE_BREACH, 4):
-		for i in range(base + 1, base + 4):
-			var changed := 0
-			for y in range(throat.position.y, throat.end.y):
-				for x in range(throat.position.x, throat.end.x):
-					var open := frames[base].get_pixel(x, y).get_luminance()
-					var closed := frames[i].get_pixel(x, y).get_luminance()
-					changed += int(absf(open - closed) > 0.16)
-			assert_true(changed >= 220, "closed frame %d changes %d visible pixels" % [i, changed])
+		assert_true(_changed_gate_pixels(frames[base], frames[base + 1], well) >= 200)
+		assert_true(_changed_gate_pixels(frames[base + 2], frames[base + 3], well) >= 200)
+		assert_true(_changed_gate_pixels(frames[base], frames[base + 2], grate) >= 200)
+		assert_true(_changed_gate_pixels(frames[base + 1], frames[base + 3], grate) >= 200)
+
+
+func _changed_gate_pixels(a: Image, b: Image, area: Rect2i) -> int:
+	var changed := 0
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var before := a.get_pixel(x, y).get_luminance()
+			var after := b.get_pixel(x, y).get_luminance()
+			changed += int(absf(before - after) > 0.16)
+	return changed
 
 
 func test_trap_art_covers_its_projected_footprint_and_uses_readable_states() -> void:

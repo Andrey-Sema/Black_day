@@ -10,15 +10,22 @@ const MASONRY := preload(PATH + "masonry.png")
 
 
 static func paint_scene(
-	canvas: Node2D, camera: Rect2, world: SimWorld, palette: Vector2i, buildings: Dictionary
+	canvas: Node2D,
+	camera: Rect2,
+	world: SimWorld,
+	palette: Vector2i,
+	buildings: Dictionary,
+	masonry: int
 ) -> void:
 	if world.siege == null:
 		paint(canvas, camera, world.bounds)
 	FrontArt.ground(canvas, world)
 	if world.siege != null:
 		var frozen := world.front != null and world.front.weather == "winter"
+		var light := BattleLight.at(world.front)
+		CitadelCourt.paint(canvas, world, palette.x, light)
 		SiegeView.terrain(
-			canvas, world.siege, world.tick, palette, frozen, BattleLight.at(world.front), buildings
+			canvas, world.siege, world.tick, palette, frozen, light, buildings, masonry
 		)
 
 

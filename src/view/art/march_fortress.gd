@@ -6,8 +6,10 @@ const GATEHOUSE := preload("res://assets/art/fortress/march/gatehouse.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
-const WALK := preload("res://assets/art/fortress/march/wall_walk.png")
-const CURTAIN := preload("res://assets/art/fortress/march/curtain.png")
+const WALL_BREACH: int = 3
+const BURNT_MAGAZINE: int = 11
+const GALLERY: int = 15
+const GALLERY_SPAN: int = 108
 
 
 static func stamp(
@@ -20,29 +22,30 @@ static func stamp(
 static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
 	for edge: float in [wall.bounds.position.y - 28.0, wall.bounds.end.y + 40.0]:
 		var corner := BattleSpace.project(Vector2(wall.x, edge))
-		for i in ceili((wall.x - wall.bounds.position.x) / 108):
-			var foot := corner - Vector2(42 + 108 * i, 0)
-			stamp(canvas, 15, foot, Color(light, 1.0))
-			canvas.draw_texture_rect(
-				CURTAIN, Rect2(foot - Vector2(55, 47), Vector2(112, 51)), false, Color(light, 1.0)
-			)
+		for i in ceili((wall.x - wall.bounds.position.x) / GALLERY_SPAN):
+			var foot := corner - Vector2(42 + GALLERY_SPAN * i, 0)
+			stamp(canvas, GALLERY, foot, Color(light, 1.0))
 
 
-static func section(canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color) -> void:
+static func section(
+	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color, masonry: int
+) -> void:
 	var foot := BattleSpace.project(wall.center(block))
-	var tint := (Color("eab6aa") if block.captured else Color.WHITE) * Color(light, 1.0)
+	var tint := stone_tint(light, block.captured)
 	if block.gate:
 		stamp(canvas, gate_cell(block), foot, tint, GATEHOUSE)
 		return
-	stamp(canvas, block.state(), foot, tint)
-	if block.state() == SiegeSegment.State.INTACT:
-		var start := BattleSpace.project(
-			Vector2(wall.x - wall.half_width, block.band.x), wall.height
-		)
-		var size := Vector2(wall.half_width * 2, (block.band.y - block.band.x) * BattleSpace.DEPTH)
-		var strip := floorf(WALK.get_height() / 4.0)
-		var uv := Rect2(0, (block.index % 4) * strip, WALK.get_width(), strip)
-		canvas.draw_texture_rect_region(WALK, Rect2(start, size), uv, tint)
+	stamp(canvas, wall_cell(block.state(), masonry), foot, tint)
+
+
+static func wall_cell(damage: SiegeSegment.State, masonry: int) -> int:
+	if damage == SiegeSegment.State.BREACHED:
+		return WALL_BREACH
+	return clampi(masonry, 0, KeepWorks.MAX_RANK) * 4 + damage
+
+
+static func stone_tint(light: Color, captured: bool = false) -> Color:
+	return Color(light, 1.0) * (Color("eab6aa") if captured else Color.WHITE)
 
 
 ## The two barriers are baked inside the masonry vault so its depth can occlude them.
@@ -136,7 +139,7 @@ static func magazine(canvas: Node2D, foot: Vector2, intact: bool) -> void:
 	if intact:
 		CitadelBuildings.paint(canvas, CitadelBuildings.STORE, foot, 76.0)
 	else:
-		stamp(canvas, 14, foot)
+		stamp(canvas, BURNT_MAGAZINE, foot)
 
 
 static func ram_shift(machine: SiegeMachine, tick: int) -> float:

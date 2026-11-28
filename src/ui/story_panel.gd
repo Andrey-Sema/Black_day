@@ -9,6 +9,10 @@ const PORTRAITS: Dictionary[String, Texture2D] = {
 	"captain": preload("res://assets/art/portraits/captain.png"),
 	"marshal": preload("res://assets/art/portraits/marshal.png"),
 	"warden": preload("res://assets/art/portraits/warden.png"),
+	"local_lord": preload("res://assets/art/portraits/local_lord.png"),
+	"imperial_king": preload("res://assets/art/portraits/imperial_king.png"),
+	"field_marshal": preload("res://assets/art/portraits/field_marshal.png"),
+	"black_shafrano": preload("res://assets/art/portraits/black_shafrano.png"),
 }
 
 ## Keep upgrade rules (renown costs and effects), set by the HUD.
@@ -25,6 +29,8 @@ var _act: int = 1
 var _mission := Label.new()
 var _speaker := Label.new()
 var _portrait := TextureRect.new()
+var _opponent_portrait := TextureRect.new()
+var _opponent_name := Label.new()
 var _line := Label.new()
 var _next := Button.new()
 var _deploy := Button.new()
@@ -63,7 +69,7 @@ func _ready() -> void:
 func _header(body: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	body.add_child(row)
-	for act in range(1, 6):
+	for act in range(1, StoryCatalog.ACT_COUNT + 1):
 		_button(row, tr("Act %d") % act, _choose_act.bind(act))
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -108,6 +114,15 @@ func _briefing(body: VBoxContainer) -> void:
 	_deploy.text = "Deploy"
 	_deploy.pressed.connect(func() -> void: requested.emit("deploy", _selected))
 	actions.add_child(_deploy)
+	var opponent := HBoxContainer.new()
+	opponent.add_theme_constant_override("separation", 12)
+	_opponent_portrait.custom_minimum_size = Vector2(64, 80)
+	_opponent_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_opponent_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	opponent.add_child(_opponent_portrait)
+	_opponent_name.add_theme_color_override("font_color", Color("e5c49e"))
+	opponent.add_child(_opponent_name)
+	body.add_child(opponent)
 	body.add_child(_upgrades)
 
 
@@ -176,15 +191,24 @@ func _show_scene() -> void:
 	_scene_index = clampi(_scene_index, 0, script.size() - 1)
 	var scene: Dictionary = script[_scene_index]
 	var speaker := str(scene["speaker"])
+	var foe := _catalog.opponent(DataConvert.to_int(entry["act"]))
 	_mission.text = UiText.mission(_selected, str(entry["name"]))
-	_speaker.text = UiText.unit(StringName(speaker))
+	_speaker.text = _speaker_title(speaker)
 	_line.text = tr(str(scene["line"]))
 	_portrait.texture = PORTRAITS[speaker]
+	_opponent_portrait.texture = PORTRAITS[foe]
+	_opponent_name.text = tr("Opponent · %s") % _speaker_title(foe)
 	var available := _selected in _profile.unlocked(_catalog)
 	var active := _active()
 	_next.disabled = _scene_index >= script.size() - 1
 	_deploy.text = "Resume" if active == _selected else "Deploy"
 	_deploy.disabled = not available or (not active.is_empty() and active != _selected)
+
+
+static func _speaker_title(speaker: String) -> String:
+	if StoryCatalog.OPPONENT_NAMES.has(speaker):
+		return UiText.t(StoryCatalog.OPPONENT_NAMES[speaker])
+	return UiText.unit(StringName(speaker))
 
 
 func _options() -> void:

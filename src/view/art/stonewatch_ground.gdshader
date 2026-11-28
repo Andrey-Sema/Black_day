@@ -11,6 +11,8 @@ uniform sampler2D scree : source_color, filter_linear, repeat_enable;
 uniform float battle_seconds;
 uniform sampler2D water : source_color, filter_linear, repeat_enable;
 uniform vec4 terrain_shape;
+uniform bool valley_yards = false;
+uniform vec4 court_paving[8];
 varying vec2 field_position;
 
 // Smooth value noise in 0..1: breaks straight edges and mirror symmetry.
@@ -83,12 +85,29 @@ float farm_track(vec2 p, float start, float span, float rise, float width, float
 	return (1.0 - smoothstep(width * .42, width, bank + roughness)) * fade;
 }
 
-vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
+float verge_lane(vec2 p, vec2 from, vec2 to, float bend, float roughness) {
+	float along = (p.y - from.y) / (to.y - from.y);
+	float t = clamp(along, 0.0, 1.0);
+	float center = mix(from.x, to.x, t) + bend * sin(t * 3.14159);
+	center += 4.0 * sin(p.y * .063);
+	float across = abs(p.x - center + roughness);
+	float shoulder = 1.0 - smoothstep(5.0, 18.0, across);
+	float ruts = 1.0 - smoothstep(1.8, 5.2, abs(across - 7.0));
+	float ends = smoothstep(-.07, .07, along) * (1.0 - smoothstep(.92, 1.04, along));
+	return (shoulder * .48 + ruts * .24) * ends;
+}
+
+float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
+	float edge = length((p - center + vec2(roughness * 2.0, roughness)) / span);
+	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
+}
+
+vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) {
 	// Smaller layers break up the large illustration at troop zoom.
 	float relief = sin(p.x * .006 - p.y * .016) * .58 + sin(p.x * .019 + p.y * .014) * .42;
 	float edge = smoothstep(22.0, 78.0, abs(local.y));
 	float meadow = smoothstep(-.45, .72, relief) * edge;
-	float gust = .0028 * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
+	float gust = .0028 * wind * sin(battle_seconds * 1.8 + p.x * .022 + p.y * .019);
 	vec3 blades = texture(grass, p / vec2(237.0, 184.0) + vec2(gust, 0.0)).rgb;
 	ground *= mix(vec3(.98, .995, .96), vec3(.83, .94, .89), meadow);
 	ground = mix(ground, blades * vec3(.92, .99, .84), .10 + meadow * .21);
@@ -97,9 +116,53 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	float north = farm_track(local, 280.0, 506.0, -flank * .61, 24.0, roughness);
 	float south = farm_track(local, 596.0, 820.0, flank * .66, 21.0, roughness);
 	float garden = farm_track(vec2(-local.x, local.y), 122.0, 346.0, flank * .64, 18.0, roughness);
+	float yards = 0.0;
+	if (valley_yards && local.x > 470.0 && local.x < 1235.0) {
+		if (local.y < -flank * .56) {
+			float approach = verge_lane(local, vec2(779.0, -flank * .60),
+				vec2(607.0, -flank - 19.0), 151.0, roughness);
+			float apron = yard_wear(local, vec2(603.0, -flank - 15.0), vec2(113.0, 45.0), roughness);
+			yards = max(approach, apron);
+		} else if (local.y > flank * .20) {
+			float approach = verge_lane(local, vec2(960.0, flank * .23),
+				vec2(1037.0, flank + 97.0), -110.0, roughness);
+			float apron = yard_wear(local, vec2(1037.0, flank + 94.0), vec2(126.0, 56.0), roughness);
+			yards = max(approach, apron);
+		}
+	}
 	// Rutted shortcuts join the gate road and fade into harvested ground.
 	vec3 dirt = texture(track, p / vec2(178.0, 124.0)).rgb * vec3(1.13, 1.05, .88);
-	return mix(ground, dirt, max(max(north, south) * .84, garden * .69));
+	return mix(ground, dirt, max(max(north, south) * .84, max(garden * .69, yards)));
+}
+
+float court_edge(vec2 local, int first, int last) {
+	float edge = 9999.0;
+	for (int i = first; i < last; i++) {
+		vec2 limit = abs(local - court_paving[i].xy) - court_paving[i].zw;
+		edge = min(edge, max(limit.x, limit.y));
+	}
+	return edge;
+}
+
+vec3 paint_court(vec3 ground, vec2 p, float roughness) {
+	vec2 local = p - vec2(landmarks.z, landmarks.y);
+	// Leave the rest of the battlefield on the cheaper meadow material.
+	if (local.x < -258.0 || local.x > 710.0 || local.y < -238.0 || local.y > 282.0) {
+		return ground;
+	}
+	float grit = noise(p * .041);
+	float yards = court_edge(local, 0, 2) + roughness * 1.7 + (grit - .5) * 14.0;
+	float lanes = court_edge(local, 2, 4) + roughness * .71;
+	float walks = court_edge(local, 4, 8) + roughness;
+	float apron = 1.0 - smoothstep(-8.0, 19.0, yards);
+	float paved = 1.0 - smoothstep(-5.0, 10.0, lanes);
+	float path = 1.0 - smoothstep(-3.0, 8.0, walks);
+	float exposed = smoothstep(.25, .69, noise(p * .027));
+	vec3 dust = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.09, 1.025, .91);
+	ground = mix(ground, dust, max(apron * (.43 + .18 * grit), path * .47));
+	vec3 laid = texture(paving, p / vec2(249.0, 111.0)).rgb * vec3(1.04, 1.025, .92);
+	float patches = apron * (1.0 - smoothstep(-21.0, 1.0, yards)) * (.23 + .35 * exposed);
+	return mix(ground, laid, max(patches, paved * (.84 - exposed * .21)));
 }
 
 void fragment() {
@@ -113,36 +176,48 @@ void fragment() {
 	uv += warp * 0.16 * smoothstep(0.0, 0.3, beyond);
 	float across = 1.0 - abs(mod(uv.x, 2.0) - 1.0);
 	vec2 sample_uv = vec2(across, 1.0 - abs(mod(uv.y, 2.0) - 1.0));
-	float headland = smoothstep(0.67, 0.96, across) * (1.0 - smoothstep(0.05, 0.30, uv.y));
-	float boughs = smoothstep(0.69, 0.94, uv.y);
-	float gust = sin(2.8 * battle_seconds + across * 31.0 + uv.y * 23.0)
-		+ 0.41 * sin(4.3 * battle_seconds + uv.y * 56.0);
-	sample_uv.x += 0.0008 * gust * max(headland, boughs);
 	vec3 ground = texture(valley, sample_uv).rgb;
-	// A worn service road links tower foundations to the gate and the inner court.
+	// Paving and packed earth meet inside the footprint of the gate's stone sill.
 	vec2 local = field_position - landmarks.xy;
-	float irregular = 3.0 * sin(field_position.y * .047) + 2.4 * sin(field_position.x * .071);
-	ground = paint_meadow(ground, field_position, local, irregular);
-	float lane = 1.0 - smoothstep(15.0, 31.0, abs(local.x + 98.0) + irregular);
-	float ragged = noise(field_position * 0.021) * 0.24 + noise(field_position * 0.067) * 0.09;
-	lane *= 0.55 + 0.45 * noise(field_position * 0.013);
-	// The keep stands on a small cobbled apron ringed by trodden earth, with a ragged edge
-	// (it was a rectangle of paving that read as a dark tile under the keep).
-	vec2 court = vec2((field_position.x - landmarks.z + 30.0) / 175.0, local.y / 96.0);
-	float worn = length(court) + ragged;
-	float trodden = 1.0 - smoothstep(0.62, 1.02, worn);
-	float cobbles = 1.0 - smoothstep(0.30, 0.55, worn + 0.6 * abs(court.y));
-	float margin = 1.0 - smoothstep(extent.y*.5-12.0, extent.y*.5+7.0, abs(local.y));
-	vec3 stones = texture(paving, field_position/vec2(100.0,70.0)).rgb;
-	vec3 earth = vec3(0.60, 0.50, 0.33) * (0.86 + 0.28 * noise(field_position * 0.09));
-	ground = mix(ground, mix(ground, earth, 0.75), trodden * 0.7);
-	ground = mix(ground, stones * vec3(.92,.86,.70), max(cobbles * .62, lane * margin * .5));
-	ground = paint_front(ground, field_position, landmarks.y, irregular);
+	// Wind animates the detail layer, while the painted terrain and the outskirts stay fixed.
+	float edge_y = extent.y * .5;
+	float wind = 1.0 - smoothstep(edge_y - 96.0, edge_y, abs(local.y));
+	float rough = 2.9 * sin(local.x * .052) + 2.15 * sin(local.x * .142 + local.y * .07);
+	ground = paint_meadow(ground, field_position, local, rough, wind);
+	float inside = 1.0 - smoothstep(-145.0, -38.0, local.x);
+	float road_bend = 32.0 * smoothstep(22.0, 387.0, local.x)
+		+ 7.0 * (1.0 - smoothstep(-242.0, -38.0, local.x));
+	float road = abs(local.y - road_bend);
+	float wear = .62 + .23 * sin(local.x * .064 + local.y * .059)
+		+ .15 * sin(local.x * .116 - local.y * .139);
+	float road_reach = 1.0 - smoothstep(125.0 + 37.0 * wear, 432.0 + 43.0 * wear, abs(local.x));
+	float shoulder = (1.0 - smoothstep(21.0 + 8.0 * inside, 37.0 + 17.0 * inside, road + rough))
+		* road_reach;
+	float causeway = (1.0 - smoothstep(11.0 + 8.0 * inside, 25.0 + 18.0 * inside, road + rough))
+		* road_reach * (.71 + .29 * wear);
+	float lip = (1.0 - smoothstep(16.0, 29.0, road + .4 * rough))
+		* (1.0 - smoothstep(50.0, 109.0, abs(local.x)));
+	float lane_center = abs(local.x + 76.0 + 3.4 * sin(local.y * .069));
+	float lane = 1.0 - smoothstep(17.0, 46.0, lane_center);
+	float wall_limit = 1.0 - smoothstep(extent.y * .5 - 26.0, extent.y * .5 + 5.0, abs(local.y));
+	float keep_court = (1.0 - smoothstep(85.0, 157.0, abs(field_position.x - landmarks.z + 27.0)))
+		* (1.0 - smoothstep(25.0, 62.0, abs(local.y) + rough));
+	vec3 stones = texture(paving, local / vec2(246.0, 106.0)).rgb;
+	vec3 stone_tone = stones * vec3(1.12, 1.08, .96);
+	stones = mix(stone_tone, ground, .22 * (1.0 - lip));
+	ground = mix(ground, ground * vec3(.83, .82, .75),
+		max(shoulder * .44, lane * wall_limit * .45));
+	float stone_cover = max(max(max(causeway * .84, lip), keep_court * .58),
+		lane * wall_limit * (.46 + .10 * wear));
+	ground = mix(ground, stones, stone_cover);
+	ground = paint_court(ground, field_position, rough);
+	ground = paint_front(ground, field_position, landmarks.y, rough);
 	float outside = max(-uv.y, uv.y - 1.0);
 	float dusk = smoothstep(-0.015, 0.19, outside);
 	ground = mix(ground, vec3(0.105, 0.14, 0.12), dusk);
 	// A broad, slow-moving shadow crosses the meadow without changing the shapes of its details.
-	float shadow = sin(field_position.x * 0.004 + field_position.y * 0.009 - battle_seconds * 0.19);
-	ground *= 1.0 - 0.063 * smoothstep(0.24, 0.93, shadow);
+	float cloud = field_position.x * 0.004 + field_position.y * 0.009;
+	float shadow = smoothstep(0.24, 0.93, sin(cloud - battle_seconds * 0.19));
+	ground *= 1.0 - 0.063 * mix(smoothstep(0.24, 0.93, sin(cloud)), shadow, wind);
 	COLOR = vec4(ground, 1.0);
 }
