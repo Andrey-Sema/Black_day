@@ -11,6 +11,7 @@ uniform sampler2D scree : source_color, filter_linear, repeat_enable;
 uniform float battle_seconds;
 uniform sampler2D water : source_color, filter_linear, repeat_enable;
 uniform vec4 terrain_shape;
+uniform bool valley_yards = false;
 uniform vec4 court_paving[8];
 varying vec2 field_position;
 
@@ -84,6 +85,23 @@ float farm_track(vec2 p, float start, float span, float rise, float width, float
 	return (1.0 - smoothstep(width * .42, width, bank + roughness)) * fade;
 }
 
+float verge_lane(vec2 p, vec2 from, vec2 to, float bend, float roughness) {
+	float along = (p.y - from.y) / (to.y - from.y);
+	float t = clamp(along, 0.0, 1.0);
+	float center = mix(from.x, to.x, t) + bend * sin(t * 3.14159);
+	center += 4.0 * sin(p.y * .063);
+	float across = abs(p.x - center + roughness);
+	float shoulder = 1.0 - smoothstep(5.0, 18.0, across);
+	float ruts = 1.0 - smoothstep(1.8, 5.2, abs(across - 7.0));
+	float ends = smoothstep(-.07, .07, along) * (1.0 - smoothstep(.92, 1.04, along));
+	return (shoulder * .48 + ruts * .24) * ends;
+}
+
+float yard_wear(vec2 p, vec2 center, vec2 span, float roughness) {
+	float edge = length((p - center + vec2(roughness * 2.0, roughness)) / span);
+	return (1.0 - smoothstep(.28, 1.0, edge)) * .55;
+}
+
 vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	// Smaller layers break up the large illustration at troop zoom.
 	float relief = sin(p.x * .006 - p.y * .016) * .58 + sin(p.x * .019 + p.y * .014) * .42;
@@ -98,9 +116,23 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	float north = farm_track(local, 280.0, 506.0, -flank * .61, 24.0, roughness);
 	float south = farm_track(local, 596.0, 820.0, flank * .66, 21.0, roughness);
 	float garden = farm_track(vec2(-local.x, local.y), 122.0, 346.0, flank * .64, 18.0, roughness);
+	float yards = 0.0;
+	if (valley_yards && local.x > 470.0 && local.x < 1235.0) {
+		if (local.y < -flank * .56) {
+			float approach = verge_lane(local, vec2(779.0, -flank * .60),
+				vec2(607.0, -flank - 19.0), 151.0, roughness);
+			float apron = yard_wear(local, vec2(603.0, -flank - 15.0), vec2(113.0, 45.0), roughness);
+			yards = max(approach, apron);
+		} else if (local.y > flank * .20) {
+			float approach = verge_lane(local, vec2(960.0, flank * .23),
+				vec2(1037.0, flank + 97.0), -110.0, roughness);
+			float apron = yard_wear(local, vec2(1037.0, flank + 94.0), vec2(126.0, 56.0), roughness);
+			yards = max(approach, apron);
+		}
+	}
 	// Rutted shortcuts join the gate road and fade into harvested ground.
 	vec3 dirt = texture(track, p / vec2(178.0, 124.0)).rgb * vec3(1.13, 1.05, .88);
-	return mix(ground, dirt, max(max(north, south) * .84, garden * .69));
+	return mix(ground, dirt, max(max(north, south) * .84, max(garden * .69, yards)));
 }
 
 float court_edge(vec2 local, int first, int last) {

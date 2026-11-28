@@ -65,7 +65,7 @@ static func paint(canvas: Node2D, world: SimWorld, heraldry: int, light: Color) 
 		well(canvas, water, world.tick, light)
 	var body := _stand(canvas, BAKEHOUSE, bakehouse, BAKEHOUSE_WIDTH, light)
 	var chimney := body.position + body.size * Vector2(0.77, 0.044)
-	_smoke_drift(canvas, chimney, world.tick)
+	paint_chimney_smoke(canvas, chimney, world.tick)
 
 
 static func well(canvas: Node2D, foot: Vector2, tick: int, light: Color, taint := 0.0) -> void:
@@ -105,12 +105,13 @@ static func _stand(
 	return body
 
 
-static func _smoke_drift(canvas: Node2D, chimney: Vector2, tick: int) -> void:
+static func paint_chimney_smoke(canvas: Node2D, chimney: Vector2, tick: float, size := 1.0) -> void:
 	for i in 6:
 		var age := fposmod(tick * 0.011 + float(i) / 6.0, 1.0)
-		var at := chimney + Vector2(32.0 * age * age + sin(age * 7.0 + i) * age * 9.0, -55.0 * age)
-		var span := Vector2(5.0 + 19.0 * age, 5.0 + 16.0 * age)
-		var alpha := smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.25) * 0.64
+		var drift := Vector2(32.0 * age * age + sin(age * 7.0 + i) * age * 9.0, -55.0 * age)
+		var at := chimney + drift * size
+		var span := Vector2(5.0 + 19.0 * age, 5.0 + 16.0 * age) * size
+		var alpha := smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.25) * 0.64 * size
 		canvas.draw_texture_rect(
 			_smoke, Rect2(at - span * 0.5, span), false, Color(0.77, 0.75, 0.69, alpha)
 		)
