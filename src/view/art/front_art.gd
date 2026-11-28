@@ -83,19 +83,7 @@ static func well(canvas: Node2D, world: SimWorld) -> void:
 	var ring := Color(0.55, 0.85, 0.95, 0.35).lerp(Color(0.55, 0.85, 0.2, 0.55), share)
 	canvas.draw_arc(Vector2.ZERO, front.front_rules.well_radius, 0.0, TAU, 48, ring, 3.0)
 	canvas.draw_set_transform(Vector2.ZERO)
-	var stone := Color("8d8676")
-	canvas.draw_rect(Rect2(foot + Vector2(-22, -20), Vector2(44, 22)), stone)
-	canvas.draw_rect(Rect2(foot + Vector2(-22, -20), Vector2(44, 22)), Color("4a4438"), false, 2.0)
-	var water := Color("3d7fa0").lerp(Color("6d8a2a"), share)
-	canvas.draw_rect(Rect2(foot + Vector2(-16, -24), Vector2(32, 6)), water)
-	for x: float in [-20.0, 18.0]:
-		canvas.draw_rect(Rect2(foot + Vector2(x, -54), Vector2(3, 34)), Color("5a3f28"))
-	canvas.draw_colored_polygon(
-		PackedVector2Array(
-			[foot + Vector2(-28, -52), foot + Vector2(28, -52), foot + Vector2(0, -68)]
-		),
-		Color("7a4a2c")
-	)
+	CitadelCourt.well(canvas, foot, world.tick, BattleLight.at(front), share)
 	if front.well_taint > 0:
 		var bar := Rect2(foot + Vector2(-25, 8), Vector2(50, 5))
 		canvas.draw_rect(bar, Color(0, 0, 0, 0.7))

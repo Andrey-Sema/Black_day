@@ -186,7 +186,7 @@ func _open_scenario() -> void:
 	if world.siege != null:
 		var wall := world.siege.fortress
 		_orders.rally = wall.face(wall.segments[wall.gate_index], 0, 165.0)
-		_camera.frame_gate(wall)
+		_camera.frame_gate(wall, defending)
 	else:
 		_camera.zoom = Vector2(0.6, 0.6)
 		_camera.center_on(_camera.field.get_center())

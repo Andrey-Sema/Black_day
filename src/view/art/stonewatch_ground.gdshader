@@ -11,6 +11,7 @@ uniform sampler2D scree : source_color, filter_linear, repeat_enable;
 uniform float battle_seconds;
 uniform sampler2D water : source_color, filter_linear, repeat_enable;
 uniform vec4 terrain_shape;
+uniform vec4 court_paving[8];
 varying vec2 field_position;
 
 // Smooth value noise in 0..1: breaks straight edges and mirror symmetry.
@@ -102,6 +103,36 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness) {
 	return mix(ground, dirt, max(max(north, south) * .84, garden * .69));
 }
 
+float court_edge(vec2 local, int first, int last) {
+	float edge = 9999.0;
+	for (int i = first; i < last; i++) {
+		vec2 limit = abs(local - court_paving[i].xy) - court_paving[i].zw;
+		edge = min(edge, max(limit.x, limit.y));
+	}
+	return edge;
+}
+
+vec3 paint_court(vec3 ground, vec2 p, float roughness) {
+	vec2 local = p - vec2(landmarks.z, landmarks.y);
+	// Leave the rest of the battlefield on the cheaper meadow material.
+	if (local.x < -258.0 || local.x > 710.0 || local.y < -238.0 || local.y > 282.0) {
+		return ground;
+	}
+	float grit = noise(p * .041);
+	float yards = court_edge(local, 0, 2) + roughness * 1.7 + (grit - .5) * 14.0;
+	float lanes = court_edge(local, 2, 4) + roughness * .71;
+	float walks = court_edge(local, 4, 8) + roughness;
+	float apron = 1.0 - smoothstep(-8.0, 19.0, yards);
+	float paved = 1.0 - smoothstep(-5.0, 10.0, lanes);
+	float path = 1.0 - smoothstep(-3.0, 8.0, walks);
+	float exposed = smoothstep(.25, .69, noise(p * .027));
+	vec3 dust = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.09, 1.025, .91);
+	ground = mix(ground, dust, max(apron * (.43 + .18 * grit), path * .47));
+	vec3 laid = texture(paving, p / vec2(249.0, 111.0)).rgb * vec3(1.04, 1.025, .92);
+	float patches = apron * (1.0 - smoothstep(-21.0, 1.0, yards)) * (.23 + .35 * exposed);
+	return mix(ground, laid, max(patches, paved * (.84 - exposed * .21)));
+}
+
 void fragment() {
 	// The road passes through the gate. Only the outer woodland repeats on the eastern approach.
 	vec2 uv = (field_position - landmarks.xy) / (extent + vec2(380.0, 300.0)) + vec2(0.275, 0.50);
@@ -149,6 +180,7 @@ void fragment() {
 	float stone_cover = max(max(max(causeway * .84, lip), keep_court * .58),
 		lane * wall_limit * (.46 + .10 * wear));
 	ground = mix(ground, stones, stone_cover);
+	ground = paint_court(ground, field_position, rough);
 	ground = paint_front(ground, field_position, landmarks.y, rough);
 	float outside = max(-uv.y, uv.y - 1.0);
 	float dusk = smoothstep(-0.015, 0.19, outside);

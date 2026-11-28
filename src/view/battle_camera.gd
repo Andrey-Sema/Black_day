@@ -10,9 +10,10 @@ const MAX_ZOOM: float = 3.0
 var field: Rect2
 
 
-func frame_gate(wall: SiegeFortress) -> void:
+func frame_gate(wall: SiegeFortress, defending: bool) -> void:
 	zoom = Vector2(1.05, 1.05)
-	center_on(BattleSpace.project(wall.center(wall.segments[wall.gate_index])) - Vector2(75, 0))
+	var inset := 126.0 if defending else 75.0
+	center_on(BattleSpace.project(wall.center(wall.segments[wall.gate_index])) - Vector2(inset, 0))
 
 
 func center_on(point: Vector2) -> void:

@@ -28,6 +28,7 @@ func _ready() -> void:
 	_surface.set_shader_parameter(
 		"paving", preload("res://assets/art/terrain/march/fortress_paving.png")
 	)
+	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks())
 	material = _surface
 	add_child(_dressing)
 
