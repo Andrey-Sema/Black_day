@@ -24,6 +24,8 @@ const COLORS: Dictionary[StringName, Color] = {
 	&"neutral": Color("6c7a86"),
 }
 const TILE_SIZE := Vector2(128, 54)
+## Width of the picture on a tile with an icon (set_icon); the tile grows by this much.
+const ICON_WIDTH: int = 38
 const SMALL_SIZE := Vector2(110, 46)
 const GAP: int = 8
 const MIN_FONT: int = 12
@@ -65,11 +67,27 @@ static func tile(
 	return button
 
 
+## Puts [param picture] (UiIcons) at the left of tile [param button]; the tile grows to keep
+## room for its words. No picture: the tile stays as it is.
+static func set_icon(button: Button, picture: Texture2D) -> void:
+	if picture == null:
+		return
+	if button.icon == null:
+		button.custom_minimum_size.x += ICON_WIDTH + 4.0
+	button.icon = picture
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.add_theme_constant_override("icon_max_width", ICON_WIDTH)
+	fit(button)
+
+
 ## Shrinks the font of [param button] until its words (or, without wrapping, its lines) fit
 ## the tile's width in the current language.
 static func fit(button: Button) -> void:
 	var font := button.get_theme_font(&"font")
 	var room := button.custom_minimum_size.x - 18.0
+	if button.icon != null:
+		room -= ICON_WIDTH + 4.0
 	var pieces: PackedStringArray = []
 	for line in button.text.split("\n"):
 		line = _translate(line)

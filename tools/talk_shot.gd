@@ -67,7 +67,7 @@ func _stage() -> void:
 	var camera: BattleCamera = _sandbox.get("_camera")
 	camera.zoom = Vector2.ONE * _zoom
 	camera.position = BattleSpace.project(Vector2(wall.x + 260.0, gate.center()))
-	var view: TalkView = _sandbox.get("_talk_view")
+	var view: TalkView = (_sandbox.get("_feedback") as BattleFeedback).talk
 	view.intensity = 3
 	var events: Array[SimEvent] = []
 	var index := 0

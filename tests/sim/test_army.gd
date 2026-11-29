@@ -27,7 +27,7 @@ func test_four_spells_and_hunters() -> void:
 	var ice := _squad(world, &"frost_mage", 0, 1010).members[0]
 	var curse := _squad(world, &"curse_mage", 0, 1010).members[0]
 	var healer := _squad(world, &"life_mage", 0, 1060)
-	world.supplies = BattleSupplies.new({"mana": 3}, db.rules.economy)
+	world.supplies = BattleSupplies.new({}, db.rules.economy)  # mages need no mana
 	Arcana.impact(world, _shot(fire, target), target)
 	assert_true(second.hp < second.def.max_hp)
 	Arcana.impact(world, _shot(ice, target), target)
@@ -37,7 +37,6 @@ func test_four_spells_and_hunters() -> void:
 	fire.hp -= 32
 	fire.cursed_until = 20
 	Arcana.heal(world, healer)
-	assert_eq(world.supplies.mana, 0)
 	assert_eq(fire.cursed_until, 0)
 	assert_true(fire.hp > fire.def.max_hp - 32)
 	_squad(world, &"witch_hunter", 1, 1210)

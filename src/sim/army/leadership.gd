@@ -7,7 +7,10 @@ extends RefCounted
 ##   inspiring path: the aura from the veteran level, a stronger one at the legend level
 ##   (heroes.inspiring_aura_resolve; before it a legend's aura was the same on both paths, so
 ##   "inspiring" only lost the steady bonus);
-##   living boss: allied squads within bosses.command_range gain resolve (does not stack).
+##   living boss: allied squads within bosses.command_range gain resolve (does not stack);
+##   command aura (any hero, from level 1): squads within the aura range, the hero's own too,
+##   gain heroes.command_resolve and deal heroes.command_damage_percent more melee damage.
+##   Before it a hero had no aura until his third level and players found him useless.
 
 
 static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
@@ -20,7 +23,7 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		and squad.hero_mastery != inspiring
 	):
 		bonus += heroes.veteran_resolve
-	var aura := 0
+	var aura := -1  # -1: no hero in reach; 0 or more: the strongest level aura in reach
 	var commanded := false
 	# Only heroes and bosses lend resolve: their short list, not every squad on the field.
 	for other in world.leader_squads:
@@ -41,16 +44,44 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		):
 			commanded = true
 			bonus += world.db.rules.bosses.command_resolve
-	return bonus + aura
+	return bonus + (aura + heroes.command_resolve if aura >= 0 else 0)
 
 
-## Resolve the aura of hero squad [param hero] lends to allies nearby (0: no aura yet).
+## Resolve the level aura of hero squad [param hero] lends to allies nearby (0: none yet);
+## the command aura comes on top of it (resolve_bonus).
 static func aura_of(heroes: RulesCatalog.Heroes, hero: SimSquad) -> int:
 	var inspiring := hero.hero_mastery == HeroProgress.Mastery.INSPIRING
 	if inspiring and hero.hero_level >= heroes.legend_level:
 		return heroes.inspiring_aura_resolve
 	var early := inspiring and hero.hero_level >= heroes.veteran_level
 	return heroes.legend_aura_resolve if early or hero.hero_level >= heroes.legend_level else 0
+
+
+## Whether a living hero of [param squad]'s side stands within his aura range of it (the hero's
+## own squad included). BattleMorale stores it in SimSquad.led on every morale check.
+static func led(world: SimWorld, squad: SimSquad) -> bool:
+	for other in world.squads:
+		if (
+			other.team == squad.team
+			and other.def.has_tag(&"hero")
+			and not other.routed
+			and not other.members.is_empty()
+			and (
+				other.anchor.distance_squared_to(squad.anchor)
+				<= HeroProgress.aura_range(world.db.rules, other) ** 2
+			)
+		):
+			return true
+	return false
+
+
+## [param damage] of a melee blow by [param attacker], raised by the command aura when its
+## squad is led (SimSquad.led).
+static func command_damage(world: SimWorld, attacker: SimUnit, damage: int) -> int:
+	var squad := world.get_squad(attacker.squad_id)
+	if squad == null or not squad.led:
+		return damage
+	return damage * (100 + world.db.rules.heroes.command_damage_percent) / 100
 
 
 ## Names of the passive perks a hero of [param level] has unlocked (English, translated by UI);

@@ -166,10 +166,11 @@ static func war_cry(world: SimWorld, broken: SimSquad) -> void:
 		return
 
 
-## Whether a routed squad of the attackers may still rally: a shield captain stands near it.
-static func bulwark_near(world: SimWorld, squad: SimSquad, point: Vector2) -> bool:
+## Whether a routed squad of the attackers that has used [param base] rallies may still rally:
+## a shield captain stands near it and lends it rules.captains.bulwark_rallies more.
+static func bulwark_near(world: SimWorld, squad: SimSquad, point: Vector2, base: int = 0) -> bool:
 	var rules := world.db.rules.captains
-	if squad.rallies >= rules.bulwark_rallies:
+	if squad.rallies >= base + rules.bulwark_rallies:
 		return false
 	var reach_sq := rules.command_range * rules.command_range
 	for other in world.squads:

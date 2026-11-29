@@ -7,8 +7,9 @@ enum Phase { ASSAULT, NIGHT, FINISHED }
 const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
-## Towers stand anywhere along the wall but at least this far apart (field px along y) ...
-const TOWER_SPACING: int = 80
+## Towers stand anywhere along the wall but at least this far apart (field px along y), so
+## their pictures do not run into each other ...
+const TOWER_SPACING: int = 110
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
 const TOO_CLOSE: String = "too close to another tower"
@@ -18,6 +19,8 @@ var fortress: SiegeFortress
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.
 var towers: Dictionary[int, SiegeTower] = {}
+## Walls, towers and traps built on the open field rather than on the keep's wall.
+var works: FieldWorks
 var traps: Dictionary[int, SiegeTrap] = {}
 var shots: Array[SiegeShot] = []
 var tasks: Dictionary[int, SiegeTask] = {}
@@ -32,6 +35,10 @@ var tower_damage: int = 0
 var tower_reach: int = 0
 var night_end: int = 0
 var objective_x: float
+## The castle: its health, its hold timer and its upgrades (SiegeKeep).
+var keep: SiegeKeep
+## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
+var incidents: SiegeIncidents
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
@@ -48,12 +55,15 @@ var _night_repair: bool = true
 func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	catalog = p_catalog
 	fortress = SiegeFortress.new(catalog, bounds)
+	works = FieldWorks.new(catalog, fortress)
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
 	powder_position = Vector2(
 		fortress.x - 82.0, fortress.segments[fortress.gate_index].center() - 26.0
 	)
 	powder_hp = roundi(catalog.number("powder_hp"))
+	var gate_road := fortress.segments[fortress.gate_index].center()
+	keep = SiegeKeep.new(catalog, Vector2(objective_x, gate_road))
 
 
 func add_machine(kind: StringName, section: int, position: Vector2) -> SiegeMachine:
@@ -144,12 +154,16 @@ func needs_repair(section: SiegeSegment) -> bool:
 	return false
 
 
-func repair_tower(section: SiegeSegment, amount: int, tick: int) -> void:
+## Mends the standing towers of [param section] by [param amount], or by [param percent] of
+## their full health when it is set (a paid repair: a big tower mends as fast as a small one).
+func repair_tower(section: SiegeSegment, amount: int, tick: int, percent: int = 0) -> void:
 	if section.captured:
 		return
 	for tower in towers_on(section.index):
+		var full := tower.max_hp(catalog)
+		var mend := maxi(1, full * percent / 100) if percent > 0 else amount
 		if tower.hp > 0 and tower.heat_until <= tick:
-			tower.hp = mini(tower.max_hp(catalog), tower.hp + amount)
+			tower.hp = mini(full, tower.hp + mend)
 
 
 func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) -> void:
@@ -163,6 +177,9 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 	)
 	if gate_sealed and not closing:
 		message("The gate is sealed by the challenge")
+		return
+	if incidents != null and incidents.gate_broken:
+		message("The gate mechanism is broken: mend it between battles")
 		return
 	if closing and section.passable() and fortress.occupied(section, world.units):
 		message("Gate passage occupied")
@@ -318,11 +335,12 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 		return destination
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, destination, radius)
+	var goal := fortress.ground_goal(squad.anchor, destination, radius)
 	if squad.team == 1 and fortress.side(squad.anchor) > 0.0 and fortress.side(destination) < 0.0:
 		var engine := entry_machine(squad, destination)
 		if engine != null:
-			return fortress.face(fortress.segments[engine.target_section], 1, radius + 4.0)
-	return fortress.ground_goal(squad.anchor, destination, radius)
+			goal = fortress.face(fortress.segments[engine.target_section], 1, radius + 4.0)
+	return goal if works.is_empty() else works.detour(squad.anchor, goal, radius)
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
@@ -330,7 +348,8 @@ func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
 		return to
 	if squad.wall_section >= 0:
 		return fortress.walk_step(squad.wall_section, to, squad.def.radius)
-	return fortress.ground_step(squad.anchor, to, squad.def.radius)
+	var moved := fortress.ground_step(squad.anchor, to, squad.def.radius)
+	return moved if works.is_empty() else works.step(squad.anchor, moved, squad.def.radius)
 
 
 func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> Vector2:
@@ -341,7 +360,7 @@ func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> 
 			fortress.section_at(unit.pos.y).index, destination, unit.def.radius
 		)
 	var goal := fortress.ground_goal(unit.pos, destination, unit.def.radius)
-	return goal
+	return goal if works.is_empty() else works.detour(unit.pos, goal, unit.def.radius)
 
 
 func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
@@ -349,7 +368,8 @@ func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
 		return to
 	if unit.z > 0.0:
 		return fortress.walk_step(fortress.section_at(unit.pos.y).index, to, unit.def.radius)
-	return fortress.ground_step(unit.pos, to, unit.def.radius)
+	var moved := fortress.ground_step(unit.pos, to, unit.def.radius)
+	return moved if works.is_empty() else works.step(unit.pos, moved, unit.def.radius)
 
 
 func entry_machine(squad: SimSquad, destination: Vector2) -> SiegeMachine:
@@ -368,11 +388,10 @@ func entry_machine(squad: SimSquad, destination: Vector2) -> SiegeMachine:
 		):
 			continue
 		var point := fortress.center(fortress.segments[machine.target_section])
-		var cost := (
-			squad.anchor.distance_to(point)
-			+ point.distance_to(destination)
-			+ catalog.number("access_spacing")
-		)
+		var spacing := catalog.number("access_spacing")
+		var cost := squad.anchor.distance_to(point) + point.distance_to(destination) + spacing
+		if squad.assault_lane == machine.target_section:
+			cost -= spacing * 0.5
 		if cost < best_cost:
 			best = machine
 			best_cost = cost
@@ -393,6 +412,8 @@ func active_engine_count() -> int:
 func step(world: SimWorld) -> void:
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
+	if incidents != null:
+		incidents.update(world)
 
 
 func finish_assault_tick(world: SimWorld) -> void:
@@ -401,17 +422,16 @@ func finish_assault_tick(world: SimWorld) -> void:
 
 
 func _capture(world: SimWorld) -> void:
+	var occupied := PackedByteArray()
+	occupied.resize(fortress.segments.size())
+	for squad in world.squads:
+		if squad.wall_section >= 0 and squad.team in [0, 1] and squad.is_alive():
+			occupied[squad.wall_section] |= 1 << squad.team
 	for section in fortress.segments:
-		if section.hp == 0:
+		var status := occupied[section.index]
+		if section.hp == 0 or status == 0 or status == 3:
 			continue
-		var blue := false
-		var red := false
-		for squad in world.squads:
-			if squad.is_alive() and squad.wall_section == section.index:
-				blue = blue or squad.team == 0
-				red = red or squad.team == 1
-		if blue == red:
-			continue
+		var red := status == 2
 		if section.captured != red:
 			section.captured = red
 			message("Section %d %s", [section.index + 1, "captured" if red else "retaken"])
@@ -432,12 +452,16 @@ func _check_outcome(world: SimWorld) -> void:
 			defenders += int(not unit.def.has_tag(&"civilian"))
 		elif unit.is_alive():
 			attackers += 1
-			var squad := world.get_squad(unit.squad_id)
-			if unit.z == 0.0 and unit.pos.x <= objective_x and not squad.routed:
-				_finish(world, 1)
-				return
+	if keep.update(world):  # destroyed, or held long enough
+		message("The castle is destroyed" if keep.destroyed else "The enemy holds the castle")
+		_finish(world, 1)
+		return
+	var waves_left := world.commander != null and world.commander.has_pending()
 	if defenders == 0:
 		_finish(world, 1)
+	elif attackers > 0 and not waves_left and world.routed_for(1, SimWorld.ROUT_VICTORY_TICKS):
+		message("The enemy flees the field")
+		_finish(world, 0 if world.front == null or world.front.objective_met(world) else 1)
 	elif (
 		(world.tick >= assault_end and (world.commander == null or not world.commander.endless))
 		or (

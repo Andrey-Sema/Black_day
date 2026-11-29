@@ -6,11 +6,22 @@ static func replay(seed_value: int) -> Replay:
 	var result := BattleSetup.sandbox_replay(seed_value, true)
 	result.setup_id = "assault_practice"
 	result.setup["player_assault"] = true
+	# One arquebusier fewer since 0.15.0: with the sturdier castle that must be held and the
+	# defenders' new target choice, the practice storm won only one battle in four.
 	result.setup["left"] = BattleSetup.army_to_json(
-		{&"pikeman": 2, &"archer": 2, &"arquebusier": 2, &"sapper": 1}
+		{&"pikeman": 2, &"archer": 2, &"arquebusier": 1, &"sapper": 1}
 	)
+	# The player's storming army; +1 rondashier, swordsman, pikeman and militia (800 gold) since
+	# towers became twice as sturdy and the player gets 800 more gold in every mode.
 	result.setup["right"] = BattleSetup.army_to_json(
-		{&"rondashier": 4, &"swordsman": 3, &"pikeman": 2, &"arquebusier": 3, &"gendarme": 2}
+		{
+			&"rondashier": 5,
+			&"swordsman": 4,
+			&"pikeman": 3,
+			&"militia": 1,
+			&"arquebusier": 3,
+			&"gendarme": 2
+		}
 	)
 	return result
 
@@ -20,6 +31,9 @@ static func prepare(world: SimWorld) -> void:
 	world.siege.assault_end = SimWorld.TICK_RATE * 190
 	var wall := world.siege.fortress
 	var gate := wall.gate_index
+	var enemy_gate := wall.segments[gate]
+	enemy_gate.max_hp = roundi(world.siege.catalog.number("enemy_gate_hp"))
+	enemy_gate.hp = enemy_gate.max_hp
 	var flank := maxi(0, gate - 1)
 	for squad in world.squads:
 		if squad.team != 1:

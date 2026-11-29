@@ -4,6 +4,10 @@ extends TestCase
 ## reversed 0.8% of its steps (jerk 0.007), the skirmish 22% with 59 walk/stand flips and 23
 ## stop-and-go stutters per soldier a minute.
 
+## See test_waiting_attackers_line_up_instead_of_shoving.
+## Before the fix this assault had 911 such ticks, after it none.
+const STACKED_LIMIT: int = 50
+
 
 func test_a_marching_column_moves_evenly() -> void:
 	var world := _march()
@@ -107,10 +111,70 @@ func test_armies_that_passed_each_other_turn_back() -> void:
 	var ours := world.spawn_squad(&"militia", 0, Vector2(2400, 400), Vector2.RIGHT)
 	var theirs := world.spawn_squad(&"militia", 1, Vector2(700, 420), Vector2.LEFT)
 	var start := ours.anchor.distance_to(theirs.anchor)
-	for i in SimWorld.TICK_RATE * 12:
+	for i in SimWorld.TICK_RATE * 16:  # 12 s at the old pace; soldiers walk 25% slower now
 		world.step()
 	assert_true(
 		ours.anchor.distance_to(theirs.anchor) < start * 0.5,
 		"they march back at each other instead of off the field"
 	)
 	assert_empty(world.validate())
+
+
+## Sprites used to follow the squad's front only: wounded men leaving the line, fugitives and
+## squads shuffling back into their slots were drawn walking backwards (SoldierFacing).
+func test_a_soldier_is_drawn_facing_the_way_it_walks() -> void:
+	var world := SimWorld.new(GameDB.load_default(SimWorld.TICK_RATE), 2, BattleSetup.FIELD)
+	var squad := world.spawn_squad(&"swordsman", 0, Vector2(800, 300), Vector2.RIGHT)
+	var unit := squad.members[0]
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "standing: the squad's front")
+	unit.velocity = Vector2(-unit.def.speed, 0.0)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), -1, "walking left: faces left")
+	unit.velocity = Vector2(-unit.def.speed * 0.2, unit.def.speed)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "a nudge while walking down: keeps")
+	var state := SoldierFacing.start(1)
+	for tick in SoldierFacing.TURN_TICKS - 1:
+		state = SoldierFacing.next(state, -1)
+		assert_eq(SoldierFacing.side(state), 1, "a short push does not mirror the sprite")
+	state = SoldierFacing.next(state, 0)
+	state = SoldierFacing.next(state, -1)
+	assert_eq(SoldierFacing.side(state), -1, "a sustained walk turns it round")
+	state = SoldierFacing.next(state, 1)
+	assert_eq(SoldierFacing.side(state), -1, "and the way back needs as long")
+
+
+## Attackers waiting for a way onto the wall were sent to one spot: the later squad stood inside
+## the first, was shoved out at three times walking pace and danced there for minutes. Counts
+## the ticks two holding attacker squads stand on top of each other (front ranks within one
+## soldier of each other on the same line).
+func test_waiting_attackers_line_up_instead_of_shoving() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(
+		db, BattleSetup.commander_replay(1, AssaultDirector.Difficulty.VETERAN, 0)
+	)
+	var probe := MotionProbe.new()
+	var stacked := 0
+	while world.tick < SimWorld.TICK_RATE * 100 and world.get_winner() == SimWorld.NO_WINNER:
+		world.step()
+		probe.observe(world)
+		stacked += _stacked_holders(world)
+	assert_true(
+		stacked < STACKED_LIMIT, "holding attacker squads on top of each other: %d" % stacked
+	)
+	assert_true(probe.backstep_rate() < 0.05, probe.summary())
+	assert_empty(world.validate())
+
+
+static func _stacked_holders(world: SimWorld) -> int:
+	var holders: Array[SimSquad] = []
+	for squad in world.squads:
+		var idle := squad.anchor.distance_squared_to(squad.prev_anchor) < 0.01
+		if squad.team == 1 and squad.mode == SimSquad.Mode.HOLD and idle and squad.is_alive():
+			if not squad.routed and squad.wall_section < 0:
+				holders.append(squad)
+	var count := 0
+	for a in holders.size():
+		for b in range(a + 1, holders.size()):
+			var gap := holders[a].anchor - holders[b].anchor
+			if absf(gap.x) < holders[a].def.radius * 2.0 and absf(gap.y) < holders[a].width() * 0.5:
+				count += 1
+	return count

@@ -20,17 +20,34 @@ const MAX_TURN: float = PI / SimWorld.TICK_RATE
 ## below this share of the current one (0.85² on squared distances). Re-picking the nearest
 ## every half second flipped between two enemies at similar range, and the formation with it.
 const RETARGET_MARGIN_SQ: float = 0.7225
+## A travelling squad that has not come STALL_PROGRESS px closer to its goal for STALL_TICKS
+## (and is not fighting) gives the order up and holds where it is: pressed against a shut
+## gate it used to march in place for good, deaf to the enemy beating on it.
+const STALL_TICKS: int = SimWorld.TICK_RATE * 4
+const STALL_PROGRESS: float = 6.0
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
-	if squad.march_speed != 1.0 and (squad.anchor.x <= squad.march_x or _any_engaged(squad)):
+	if (
+		not squad.king_destination.is_finite()
+		and not squad.assault_marker.is_finite()
+		and squad.march_speed != 1.0
+		and (squad.anchor.x <= squad.march_x or _any_engaged(squad))
+	):
 		squad.march_speed = 1.0
 	var previous_facing := squad.facing
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
-	if world.commander == null or not world.commander.coordinate(world, squad):
+	if squad.king_destination.is_finite():
+		squad.mode = SimSquad.Mode.ADVANCE
+		_move_anchor(world, squad, squad.king_destination, 0.0, 1.0, false)
+		if squad.anchor.x >= squad.king_destination.x:
+			squad.king_destination = Vector2.INF
+			squad.march_speed = 1.0
+			squad.finish_order()
+	elif world.commander == null or not world.commander.coordinate(world, squad):
 		if world.siege == null or not SiegeOrders.prepare(world, squad):
 			_decide(world, squad)
 	if squad.facing != previous_facing:
@@ -78,12 +95,17 @@ static func _decide(world: SimWorld, squad: SimSquad) -> void:
 	var holding := squad.stance != SimSquad.Stance.AGGRESSIVE
 	var target := _target_squad(world, squad, holding)
 	if target == null:
-		_no_target(world, squad, holding)
+		if world.siege == null or not SiegeOrders.idle_engine_fire(world, squad):
+			_no_target(world, squad, holding)
 	else:
 		_fight(world, squad, target, squad.stance)
 
 
 static func _travel(world: SimWorld, squad: SimSquad) -> void:
+	if _wait_for_allied_gate(world, squad):
+		squad.mode = SimSquad.Mode.HOLD
+		squad.stall_ticks = 0
+		return
 	squad.mode = (
 		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
 	)
@@ -92,6 +114,39 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 		squad.has_hold_point = true
 		squad.finish_order()
 		squad.mode = SimSquad.Mode.HOLD
+	elif _stalled(squad):
+		if world.siege != null and squad.team == 0:
+			var wall := world.siege.fortress
+			if wall.side(squad.anchor) != wall.side(squad.order_point):
+				world.siege.message("A squad cannot get through the wall: open the gate")
+		squad.has_hold_point = true
+		squad.finish_order()
+		squad.order_queue.clear()
+		squad.mode = SimSquad.Mode.HOLD
+
+
+## A sortie waits at the friendly wall for the player to open a route.
+static func _wait_for_allied_gate(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege == null or squad.team != 0 or squad.order != SimSquad.Order.ATTACK_MOVE:
+		return false
+	if world.siege.gate_sealed:
+		return false
+	var wall := world.siege.fortress
+	var face := wall.x - wall.half_width - squad.def.radius
+	if squad.anchor.x < face - 2.0 or squad.anchor.x >= wall.x or squad.order_point.x < wall.x:
+		return false
+	return wall.nearest_passage(squad.anchor, squad.order_point, squad.def.radius) == null
+
+
+## True once [param squad] has made no headway towards its order point for STALL_TICKS.
+static func _stalled(squad: SimSquad) -> bool:
+	var distance := squad.anchor.distance_to(squad.order_point)
+	if distance < squad.stall_best - STALL_PROGRESS or _any_engaged(squad):
+		squad.stall_best = minf(distance, squad.stall_best)
+		squad.stall_ticks = 0
+		return false
+	squad.stall_ticks += 1
+	return squad.stall_ticks >= STALL_TICKS
 
 
 static func _fight(
@@ -324,7 +379,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	# leaves a broken enemy for a fresh one.
 	var in_melee := melee and _any_engaged(squad)
 	var routed_push := tactics.routed_push * tactics.routed_push
-	for other in world.squads:
+	for other in world.opposing_squads(team):
 		if other.team == team:
 			continue
 		var dist := anchor.distance_squared_to(other.anchor)

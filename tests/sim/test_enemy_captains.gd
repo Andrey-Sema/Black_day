@@ -67,7 +67,12 @@ func test_a_wave_with_captains_is_no_larger_in_gold() -> void:
 	plain.commander.captain_assault = 0  # planned: nobody
 	with_captains.step()
 	plain.step()
-	assert_true(with_captains.commander.spent <= plain.commander.spent + 120)
+	# The first wave's gold is the budget's share for one wave; captains come out of it.
+	var share := with_captains.commander.budget / with_captains.commander.wave_count
+	assert_true(
+		with_captains.commander.spent <= share, "%d of %d" % [with_captains.commander.spent, share]
+	)
+	assert_true(plain.commander.spent <= share)
 	assert_true(with_captains.squads.size() <= plain.squads.size() + 2)
 
 
@@ -103,9 +108,12 @@ func test_a_shield_captain_lets_routed_attackers_rally() -> void:
 	world.siege = SiegeBattle.new(_db.siege, BattleSetup.FIELD)
 	var broken := world.spawn_squad(&"swordsman", 1, Vector2(1500, 400), Vector2.LEFT)
 	broken.routed = true
-	assert_false(BattleMorale.may_rally(world, broken), "attackers never rally alone")
+	broken.rallies = _db.rules.troops.rally_limit
+	assert_false(BattleMorale.may_rally(world, broken), "their own rallies are spent")
 	world.spawn_squad(&"shield_captain", 1, Vector2(1560, 420), Vector2.LEFT)
-	assert_true(BattleMorale.may_rally(world, broken), "beside a shield captain they may")
+	assert_true(BattleMorale.may_rally(world, broken), "beside a shield captain once more")
+	broken.rallies += _db.rules.captains.bulwark_rallies
+	assert_false(BattleMorale.may_rally(world, broken), "and only so many")
 
 
 func test_a_drill_captain_focuses_the_squads_around_him() -> void:

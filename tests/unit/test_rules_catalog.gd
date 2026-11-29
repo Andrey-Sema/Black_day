@@ -74,7 +74,7 @@ func test_missing_section_and_bad_json_fail_loudly() -> void:
 func test_game_database_loads_the_rules() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	assert_true(db.is_valid())
-	assert_eq(db.rules.economy.start_gold, 895)
+	assert_eq(db.rules.economy.start_gold, 895 + 800 + 600)
 	assert_eq(db.rules.director.engine_cost.get("ram"), 440)
 
 

@@ -29,11 +29,12 @@ const START_ARMY: Array[StringName] = [
 	&"standard"
 ]
 ## Buildings in display order. Their prices are economy.building_cost.
+## "castle" is the castle's upgrade (SiegeKeep): rank 1 then 2.
 const BUILDINGS: Array[String] = [
-	"market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
+	"castle", "market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
 ]
 ## Buildings the keep can hold several of (stored as a count, not as true).
-const COUNTED: Array[String] = ["barracks", "tenement"]
+const COUNTED: Array[String] = ["barracks", "tenement", "castle"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -57,6 +58,21 @@ var hires_today: PackedStringArray = []
 var hires_yesterday: PackedStringArray = []
 ## Story keep upgrade ranks (KeepWorks), copied from the profile for each scene.
 var keep: Dictionary = {}
+## Hard-mode limits and battle events (rules.json "events"); null in bare states.
+var event_rules: EventRules
+var siege_catalog: SiegeCatalog
+var masons_due: bool = false
+var assault_intel: Dictionary = {}
+## Days fought before this campaign's first day (the story's earlier scenes): the hard
+## mode's reinforcements count every day of the act.
+var days_before: int = 0
+## Traitors broke the gate open (SiegeIncidents): it stays open until mended for gold or the
+## campaign (the act) ends.
+var gate_broken: bool = false
+## Traitor chance (hundredths of a percent) earned by our fallen; halved every morning.
+var traitor_bonus: int = 0
+## Keep building -> last day its function is out of action (saboteurs).
+var idle_buildings: Dictionary = {}
 var keep_rules: KeepRules
 ## Campaign progression rules (set by start() and CampaignCodec; null in bare test states).
 var progress_rules: ProgressRules
@@ -126,6 +142,8 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.event_rules = db.rules.events
+	state.siege_catalog = db.siege
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -134,6 +152,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	var world := SimWorld.new(db, seed_id, db.siege.march_field())
 	SiegeSetup.install(world, false)
 	state.fort = CampaignFort.snapshot(world.siege)
+	state.fort.erase("buildings")
 	return state
 
 
@@ -141,9 +160,18 @@ func can_manage() -> bool:
 	return phase in [Phase.MORNING, Phase.NIGHT]
 
 
-func squad_cap() -> int:
+## Squads the keep holds. The hard mode's lower cap only stops new hires: squads carried into
+## a hard scene keep their places ([param for_hire] false: the cap a save may hold).
+func squad_cap(for_hire: bool = true) -> int:
 	var slots := KeepWorks.squad_slots(keep_rules, keep) if keep_rules != null else 0
-	return economy.squad_cap + economy.barracks_squads * building_count("barracks") + slots
+	var hard := for_hire and CampaignEvents.hard(self)
+	var base := event_rules.hard_squad_cap if hard else economy.squad_cap
+	return base + economy.barracks_squads * building_count("barracks") + slots
+
+
+## Whether the keep has [param kind] and saboteurs have not put it out of action today.
+func working(kind: String) -> bool:
+	return buildings.has(kind) and day > DataConvert.to_int(idle_buildings.get(kind, 0))
 
 
 ## How many of [param kind] stand in the keep. Barracks may be built several times (the
@@ -162,6 +190,8 @@ func building_limit(kind: String) -> int:
 			return economy.max_barracks
 		"tenement":
 			return economy.max_tenements
+		"castle":
+			return 2
 	return 1
 
 
@@ -180,7 +210,7 @@ func mana_cap() -> int:
 ## Hiring price of [param def]; mages cost extra without a guild, story boons cost less.
 func hire_price(def: UnitDef) -> int:
 	var fee := economy.guildless_mage_fee
-	var extra := fee if def.has_tag(&"mage") and not buildings.has("guild") else 0
+	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
 	return StoryBoons.hire_price(self, def, def.cost_gold) + extra
 
 
@@ -190,6 +220,8 @@ func building_price(kind: String) -> int:
 	var base: int = economy.building_cost.get(kind, 0)
 	if kind == "barracks":
 		return base + economy.barracks_price_step * building_count(kind)
+	if kind == "castle":
+		return base + economy.castle_price_step * building_count(kind)
 	if kind == "warehouse" and progress_rules != null:
 		return base * progress_rules.warehouse_rebuild_percent / 100
 	return base
@@ -210,8 +242,11 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
+	var refusal := CampaignEvents.tier_lock(self, def)
 	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():
-		return "Challenge: only shooters may be hired."
+		refusal = "Challenge: only shooters may be hired."
+	if not refusal.is_empty():
+		return refusal
 	var price := hire_price(def)
 	if gold < price:
 		return "This squad costs %d gold." % price
@@ -268,16 +303,21 @@ func dismiss(id: int) -> bool:
 	return false
 
 
-func build(db: GameDB, kind: String) -> String:
+func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	if not can_manage() or not can_build(kind):
 		return "This building is unavailable."
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
+	if kind != "castle":
+		var reason := CampaignBuildings.place(self, db, kind, at)
+		if not reason.is_empty():
+			return reason
+	elif fort.has("keep_hp"):
+		var extra := "keep_hp_rank_1" if building_count(kind) == 0 else "keep_hp_rank_2"
+		fort["keep_hp"] = DataConvert.to_int(fort["keep_hp"]) + roundi(db.siege.number(extra))
 	pay("build", cost)
 	buildings[kind] = building_count(kind) + 1 if kind in COUNTED else true
-	if kind == "warehouse":
-		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
 	return ""
 
 
@@ -325,14 +365,19 @@ func advance() -> bool:
 		phase = Phase.VICTORY
 		return true
 	day += 1
+	var masons := masons_due and siege_catalog != null and event_rules != null
+	masons_due = false
+	var repaired := MasonRepairs.at_dawn(self) if masons else 0
 	phase = Phase.MORNING
 	last_rating = -1
 	raided = false
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()
 	recover_day()
-	var income := economy.income + (economy.market_income if buildings.has("market") else 0)
-	income += economy.tenement_daily * building_count("tenement")
+	var income := economy.income + (economy.market_income if working("market") else 0)
+	income += economy.tenement_daily * building_count("tenement") * int(working("tenement"))
+	if event_rules != null:
+		traitor_bonus /= 2  # each morning half of the fallen's weight is forgiven
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)
@@ -343,6 +388,8 @@ func advance() -> bool:
 		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
 	var upkeep := roster.size() * economy.upkeep
 	summary = "Income %d gold · upkeep %d gold" % [income, upkeep]
+	if masons:
+		summary += "\nMasons' brigade: repairs worth %d gold" % repaired
 	if ransomed > 0:
 		summary = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
 	return true

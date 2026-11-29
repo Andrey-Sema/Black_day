@@ -52,10 +52,11 @@ func test_hand_edited_save_is_rejected() -> void:
 func test_forged_signature_cannot_inflate_gold() -> void:
 	var state := _campaign()
 	assert_eq(_forge(state, func(data: Dictionary) -> void: data["gold"] = 1250), null)
+	var limit := state.economy.gold_limit  # a reward that alone tops the treasury cap
 	var huge_reward := func(data: Dictionary) -> void:
-		(data["ledger"] as Array).append([1, "assault", 1000])
-		data["gold"] = DataConvert.to_int(data["gold"]) + 1000
-	assert_eq(_forge(state, huge_reward), null, "reward above assault_reward + loot_cap")
+		(data["ledger"] as Array).append([1, "assault", limit])
+		data["gold"] = DataConvert.to_int(data["gold"]) + limit
+	assert_eq(_forge(state, huge_reward), null, "a reward past gold_limit")
 	var double_income := func(data: Dictionary) -> void:
 		(data["ledger"] as Array).append([1, "income", 100])
 		(data["ledger"] as Array).append([1, "income", 100])

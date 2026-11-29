@@ -3,7 +3,7 @@ extends PanelContainer
 ## The field guide (F1 or the Guide button): every troop with its numbers and counters, and
 ## short pages on how the game works. Read-only; it never sends orders.
 
-const SIZE := Vector2(940, 560)
+const SIZE := Vector2(1060, 620)
 const UNIT_SIZE := Vector2(132, 40)
 ## The guide's own "class" next to the troop classes: the enemy's troops.
 const ENEMIES: StringName = &"enemies"
@@ -48,7 +48,7 @@ func _init() -> void:
 	_tabs.add_child(_troops_tab())
 	_tabs.add_child(_rules_tab())
 	_tabs.set_tab_title(0, "Troops")
-	_tabs.set_tab_title(1, "How it works")
+	_tabs.set_tab_title(1, "Manual")
 
 
 func bind(db: GameDB) -> void:
@@ -104,7 +104,10 @@ func _rules_tab() -> HBoxContainer:
 	tab.name = "Rules"
 	tab.add_theme_constant_override("separation", 12)
 	_topics.add_theme_constant_override("separation", 6)
-	tab.add_child(_topics)
+	var list := ScrollContainer.new()  # the manual has more topics than fit the window
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.add_child(_topics)
+	tab.add_child(list)
 	for index in GuideText.TOPICS.size():
 		var topic := UiTiles.tile(str(GuideText.TOPICS[index][0]), "", &"squads", Vector2(210, 36))
 		topic.toggle_mode = true
@@ -134,6 +137,7 @@ func show_class(kind: StringName) -> void:
 	var listed := troops(_db, kind)
 	for def in listed:
 		var tile := UiTiles.tile(UiText.unit(def.id), "", _tint(def), UNIT_SIZE)
+		UiTiles.set_icon(tile, UiIcons.unit(def))
 		tile.mouse_entered.connect(show_unit.bind(def))
 		tile.pressed.connect(show_unit.bind(def))
 		_units.add_child(tile)

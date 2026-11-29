@@ -19,9 +19,6 @@ const SHADER := preload("res://src/view/art/soldiers.gdshader")
 const SMOOTH_LAG: float = 8.0
 ## ...closing the gap at this rate (per second): steady marching lags ~3 px, jitter fades.
 const SMOOTH_RATE: float = 12.0
-## A squad moving almost straight up or down keeps the side its soldiers already face, so the
-## sprites do not mirror back and forth every tick.
-const FACING_DEADZONE: float = 0.3
 ## The culled area is snapped to this grid (px), so a slowly panning camera regroups the
 ## soldiers only when it crosses a cell, not every frame.
 const CULL_GRID: float = 128.0
@@ -32,10 +29,8 @@ var crossing := WallCrossing.new()
 var drawn: Dictionary[int, Vector2] = {}
 var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
-## Last frame's positions and facings: swapped with the current ones, never copied.
+## Last frame's positions: swapped with the current ones, never copied.
 var _drawn_before: Dictionary[int, Vector2] = {}
-var _facing_before: Dictionary[int, float] = {}
-var _facing: Dictionary[int, float] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 var _color_safe: bool = false
 var _light := Color.WHITE
@@ -46,6 +41,9 @@ var _grouped_world: SimWorld
 ## Walk-cycle hold per soldier (SoldierGait), advanced once per simulated tick.
 var _gait: Dictionary[int, int] = {}
 var _gait_before: Dictionary[int, int] = {}
+## Drawn side per soldier (SoldierFacing, packed with its turn streak), advanced with the gait.
+var _facing: Dictionary[int, int] = {}
+var _facing_before: Dictionary[int, int] = {}
 var _gait_tick: int = -1
 var _grouped_tick: int = -1
 var _grouped_cull := Rect2()
@@ -157,11 +155,6 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch = _batch(ArmySpriteCatalog.captain_model(unit.def, look))
 		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
 			batch.units.append(unit)
-	var previous_facing := _facing_before
-	_facing_before = _facing
-	_facing = previous_facing
-	_facing.clear()
-	previous_facing = _facing_before
 	for batch: Batch in _batches.values():
 		batch.units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.pos.y < b.pos.y)
 		if batch.units.size() > LIMIT:
@@ -171,12 +164,8 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 		batch.facings.resize(batch.units.size())
 		for i in batch.units.size():
 			var unit := batch.units[i]
-			var squad := world.get_squad(unit.squad_id)
-			var facing: float = previous_facing.get(unit.id, -1.0 if squad.facing.x < 0.0 else 1.0)
-			if absf(squad.facing.x) > FACING_DEADZONE:
-				facing = signf(squad.facing.x)
-			_facing[unit.id] = facing
-			batch.facings[i] = facing
+			var state: int = _facing.get(unit.id, 1)
+			batch.facings[i] = float(SoldierFacing.side(state))
 			batch.frames[i] = unit_frame(unit, world.tick)
 
 
@@ -187,9 +176,18 @@ func _advance_gait(world: SimWorld) -> void:
 	_gait_before = _gait
 	_gait = previous
 	_gait.clear()
+	var previous_facing := _facing_before
+	_facing_before = _facing
+	_facing = previous_facing
+	_facing.clear()
 	for unit in world.units:
 		var held: int = 0 if fresh else _gait_before.get(unit.id, 0)
 		_gait[unit.id] = SoldierGait.next_hold(held, unit.velocity)
+		var wanted := SoldierFacing.wanted(world, unit, world.get_squad(unit.squad_id))
+		if fresh or not _facing_before.has(unit.id):
+			_facing[unit.id] = SoldierFacing.start(wanted)
+		else:
+			_facing[unit.id] = SoldierFacing.next(_facing_before[unit.id], wanted)
 
 
 ## The batch drawing [param def] (null for flyers), with its sprite size, cached per type.

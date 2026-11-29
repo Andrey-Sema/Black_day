@@ -10,7 +10,8 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			var sprite := texture.get_image()
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
-			assert_true(key in ["warehouse", "tenement"] or CitadelBuildings.PLOTS.has(key), key)
+			var own_place := key in ["warehouse", "tenement", "castle"]
+			assert_true(own_place or CitadelBuildings.PLOTS.has(key), key)
 
 
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:

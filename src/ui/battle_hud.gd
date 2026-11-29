@@ -33,10 +33,16 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var stats_panel := StatsPanel.new()
+var endless := EndlessPanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
+## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
+var speed_buttons: Array[Button] = []
+## Tactical pause: the battle stands still, orders are given and wait for the resume.
+var pause_button := Button.new()
+var pause_banner := Label.new()
 var _overlay: Control
 
 
@@ -69,7 +75,8 @@ func build(input_config: InputConfig) -> void:
 	bar.offset_bottom = -12
 	panel = SelectionPanel.new()
 	panel.action_requested.connect(action_requested.emit)
-	bar.add_page(CommandBar.ORDERS, "Squad orders", UiHints.TABS[&"orders"], panel)
+	var orders_icon := UiIcons.section(&"orders")
+	bar.add_page(CommandBar.ORDERS, "Orders", UiHints.TABS[&"orders"], panel, &"", orders_icon)
 	minimap = Minimap.new()
 	minimap.centered.connect(map_centered.emit)
 	overlay.add_child(minimap)
@@ -88,13 +95,20 @@ func build(input_config: InputConfig) -> void:
 	siege_panel = SiegePanel.new()
 	right.add_child(siege_panel)
 	siege_panel.visible = false
+	right.add_child(endless)
 	right.add_child(stats_panel)
-	bar.add_page(&"walls", "Walls & gate", UiHints.TABS[&"walls"], siege_panel.walls_page)
-	bar.add_page(&"towers", "Towers", UiHints.TABS[&"towers"], siege_panel.towers_page)
-	bar.add_page(&"traps", "Traps", UiHints.TABS[&"traps"], siege_panel.traps_page)
-	bar.add_page(&"engines", "Enemy engines", UiHints.TABS[&"engines"], siege_panel.engines_page)
-	bar.add_page(&"army", "Army", UiHints.TABS[&"army"], campaign_panel.army_page)
-	bar.add_page(&"keep", "Keep", UiHints.TABS[&"keep"], campaign_panel.keep_page)
+	var army_icon := UiIcons.section(&"army")
+	bar.add_page(&"army", "Army", UiHints.TABS[&"army"], campaign_panel.army_page, &"", army_icon)
+	bar.add_section(&"build", "Building", UiHints.TABS[&"build"], UiIcons.section(&"build"))
+	for entry: Array in [
+		[&"walls", "Walls & gate", siege_panel.walls_page],
+		[&"towers", "Towers", siege_panel.towers_page],
+		[&"traps", "Traps", siege_panel.traps_page],
+		[&"keep", "Keep", campaign_panel.keep_page],
+	]:
+		var id: StringName = entry[0]
+		var page: Control = entry[2]
+		bar.add_page(id, str(entry[1]), UiHints.TABS[id], page, &"build", UiIcons.section(id))
 	campaign_panel.page_requested.connect(bar.show_page)
 	var settings := Button.new()
 	settings.text = "Key bindings"
@@ -121,10 +135,32 @@ func build(input_config: InputConfig) -> void:
 	var actions := HBoxContainer.new()
 	overlay.add_child(actions)
 	actions.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	actions.offset_left = -700
+	actions.offset_left = -880
 	actions.offset_right = -162
 	actions.offset_top = 12
 	actions.offset_bottom = 44
+	pause_button.text = "Pause"
+	pause_button.toggle_mode = true
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.tooltip_text = (
+		(
+			tr("Tactical pause (%s): the battle stands still, but you can select squads and give")
+			% InputConfig.shortcut(&"pause")
+		)
+		+ " "
+		+ tr("orders. They start the moment you resume.")
+	)
+	pause_button.pressed.connect(action_requested.emit.bind(&"pause"))
+	actions.add_child(pause_button)
+	for speed in 2:
+		var pace := Button.new()
+		pace.text = "×%d" % (speed + 1)
+		pace.toggle_mode = true
+		pace.focus_mode = Control.FOCUS_NONE
+		pace.tooltip_text = tr("Battle speed ×%d.") % (speed + 1)
+		pace.pressed.connect(action_requested.emit.bind(StringName("speed_%d" % (speed + 1))))
+		actions.add_child(pace)
+		speed_buttons.append(pace)
 	var menu_button := Button.new()
 	menu_button.text = "Menu"
 	menu_button.tooltip_text = "Pause and open the menu (Esc)."
@@ -152,6 +188,18 @@ func build(input_config: InputConfig) -> void:
 	guide_button.tooltip_text = "Troops, counters and how the game works (F1)."
 	guide_button.pressed.connect(field_guide.toggle)
 	actions.add_child(guide_button)
+	overlay.add_child(pause_banner)
+	pause_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	pause_banner.offset_top = 60
+	pause_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	pause_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_banner.add_theme_font_size_override("font_size", 24)
+	pause_banner.add_theme_color_override("font_color", Color("f2c94c"))
+	pause_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	pause_banner.add_theme_constant_override("outline_size", 6)
+	pause_banner.text = "PAUSE · give orders, they start when you resume"
+	pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_banner.visible = false
 	overlay.add_child(captions)
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	captions.offset_top = -414
@@ -240,23 +288,41 @@ func _on_menu(action: StringName) -> void:
 
 
 ## The result banner: a finished battle, or a campaign day lost ([param defeat]).
+## A campaign shows the banner when it ends: [param defeat] (the keep fell) or
+## [param won] (it held to its last day; the map then leads on to the next battle).
 func show_outcome(
-	world: SimWorld, campaign: bool, defeat: bool, story_open: bool, can_retry: bool = true
+	world: SimWorld,
+	campaign: bool,
+	defeat: bool,
+	story_open: bool,
+	can_retry: bool = true,
+	won: bool = false
 ) -> void:
 	var player := 1 if world.attacker_controlled else 0
 	var winner := world.get_winner()
 	var over := winner != SimWorld.NO_WINNER
 	var outcome := 0 if winner == SimWorld.DRAW else (1 if winner == player else -1)
 	if campaign:
-		over = defeat
-		outcome = -1
-	var detail := UiText.outcome(world, outcome, campaign) + "\n" + stats_panel.stats.summary()
+		over = defeat or won
+		outcome = 1 if won else -1
+	var detail := UiText.outcome(world, outcome, campaign)
+	if not (campaign and won):
+		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
+
+
+## Lights the speed button of the current [param time_scale] and the pause button and
+## banner while [param paused].
+func show_speed(time_scale: float, paused: bool = false) -> void:
+	for index in speed_buttons.size():
+		speed_buttons[index].set_pressed_no_signal(is_equal_approx(time_scale, index + 1.0))
+	pause_button.set_pressed_no_signal(paused)
+	pause_banner.visible = paused
 
 
 ## Shows the siege and campaign tabs only where they apply.
 func update_tabs(siege: bool, campaign: bool) -> void:
-	for id: StringName in [&"walls", &"towers", &"traps", &"engines"]:
+	for id: StringName in [&"walls", &"towers", &"traps"]:
 		bar.set_available(id, siege)
 	for id: StringName in [&"army", &"keep"]:
 		bar.set_available(id, campaign)

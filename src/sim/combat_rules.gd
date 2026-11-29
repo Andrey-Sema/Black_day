@@ -84,6 +84,16 @@ static func from_front(facing: Vector2, victim_pos: Vector2, origin: Vector2) ->
 	return facing.dot(origin - victim_pos) > 0.0
 
 
+## True when a melee blow of [param attacker] lands on a rider who fights it from the saddle:
+## foot soldiers without a polearm (rules.combat.mounted_guard_factor of their damage).
+static func mounted_guard(attacker: UnitDef, target: UnitDef) -> bool:
+	return (
+		target.has_tag(&"cavalry")
+		and attacker.has_tag(&"infantry")
+		and not attacker.has_tag(&"polearm")
+	)
+
+
 ## Damage multiplier of a charge at [param charge] (0..1 of full speed build-up).
 static func charge_multiplier(attacker: UnitDef, charge: float) -> float:
 	if charge < MIN_CHARGE:

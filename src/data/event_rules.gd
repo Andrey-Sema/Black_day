@@ -1,0 +1,53 @@
+class_name EventRules
+extends RefCounted
+## Hard-mode limits and the campaign's battle events (traitors at the gate, saboteurs). The
+## "events" section of rules.json, read by RulesCatalog. Chances are in hundredths of a
+## percent (250 = 2.5 %). "Hard" is the Hard challenge or the Oathbound difficulty
+## (CampaignState.hard()).
+
+## Hard: attackers get this much more gold on top of every other bonus.
+var hard_enemy_gold: int
+## Hard: squads the keep holds before barracks and keep works (normal: economy.squad_cap).
+var hard_squad_cap: int
+## Hard: towers on the wall and on the field together.
+var hard_tower_limit: int
+## Hard: soldiers of tier [member locked_tier] and up cannot be hired before day
+## [member tier_day] ([member locked_tier] itself from that day, the tiers above from
+## [member upper_tier_day]): the reinforcements are on their way.
+var locked_tier: int
+var tier_day: int
+var upper_tier_day: int
+## Traitors open the gate: a roll every period with this chance (hard and normal), plus
+## [member traitor_death_bonus] for every soldier of ours fallen, the whole at most
+## [member traitor_chance_cap]. Each morning half of the fallen bonus is forgiven.
+var traitor_hard_period_ticks: int
+var traitor_hard_chance: int
+var traitor_period_ticks: int
+var traitor_chance: int
+var traitor_death_bonus: int
+var traitor_chance_cap: int
+## Gold to mend the gate's broken mechanism (between battles).
+var gate_repair_cost: int
+## Saboteurs blow up a tower or the castle (damage_min..damage_max) or put a tower or a
+## keep building out of action for the day.
+var saboteur_period_ticks: int
+var saboteur_hard_chance: int
+var saboteur_chance: int
+var saboteur_damage_min: int
+var saboteur_damage_max: int
+
+## Relief, loot and repairs granted to the garrison.
+var king_loss_threshold: int
+var king_period_ticks: int
+var king_chance: int
+var king_loss_bonus: int
+var king_chance_cap: int
+var king_march_speed: float
+var king_resolve: int
+var king_grace_ticks: int
+var find_tier: int
+var find_chance: int
+var find_gold_min: int
+var find_gold_max: int
+var mason_chance: int
+var mason_budget: int

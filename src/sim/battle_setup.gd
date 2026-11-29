@@ -7,6 +7,8 @@ const FIELD: Rect2 = Rect2(0.0, 0.0, 3200.0, 640.0)
 const FRONT_OFFSET: float = 700.0
 const LINE_GAP: float = 12.0
 const ROW_GAP: float = 30.0
+## Length of a night raid (s): 60 before sieges were lengthened by 40%.
+const RAID_SECONDS: int = 84
 
 const ARMY_BLUE: Dictionary = {
 	&"pikeman": 6, &"swordsman": 4, &"rondashier": 2, &"arquebusier": 6, &"gendarme": 6
@@ -114,7 +116,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				raid
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
-				world.commander.endless = true
+				world.commander.make_endless(db.rules.economy)
+				world.siege.incidents = SiegeIncidents.new(db.rules.events, {"friendly_only": true})
 				world.front = Battlefront.new(
 					db,
 					{
@@ -127,7 +130,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				)
 				world.front.install(world)
 			if world.commander.raid:
-				world.siege.assault_end = 60 * SimWorld.TICK_RATE
+				world.siege.assault_end = RAID_SECONDS * SimWorld.TICK_RATE
 			var campaign: Variant = replay.setup.get("campaign")
 			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
 				CampaignBattle.install(world, campaign as Dictionary)

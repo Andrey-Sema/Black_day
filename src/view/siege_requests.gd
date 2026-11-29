@@ -1,0 +1,46 @@
+class_name SiegeRequests
+extends RefCounted
+## Siege orders from the panels and the field, held until the frame may touch the world:
+## between campaign battles they become paid fortification work (CampaignFlow.fortify),
+## during a battle replayable commands. Also holds the field building mode (BuildPlacement).
+
+var pending: Array[SiegeCommand] = []
+var placing := BuildPlacement.new()
+
+
+## Queues an order from the siege panel or the wall popup; true when it builds something.
+func request(
+	operation: SiegeCommand.Action,
+	target: int,
+	profile: StringName,
+	site: int,
+	squads: PackedInt32Array
+) -> bool:
+	placing.cancel()
+	var command := SiegeCommand.create(0, operation, target, squads, profile)
+	command.spot = site
+	pending.append(command)
+	return operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR
+
+
+## Queues the armed field work at [param canvas_point]; false when nothing is armed.
+func place(world: SimWorld, canvas_point: Vector2) -> bool:
+	if not placing.active or world.siege == null:
+		return false
+	pending.append(placing.command(world, canvas_point))
+	return true
+
+
+## Sends the queued orders. True when fortification work changed the keep between battles
+## (the preparation world must then be rebuilt).
+func flush(world: SimWorld, campaign: CampaignFlow, story: bool, submit: Callable) -> bool:
+	var preparing := story and campaign.state.can_manage()
+	var changed := preparing and not pending.is_empty()
+	for command in pending:
+		command.tick = world.tick + 1
+		if preparing:
+			campaign.fortify(world, command)
+		else:
+			submit.call(command)
+	pending.clear()
+	return changed

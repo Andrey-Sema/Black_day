@@ -1,0 +1,112 @@
+class_name UiIcons
+extends RefCounted
+## Small pictures for the command bar and the field guide, cut from the battle art: a soldier
+## of every unit, every tower, trap and keep building, and the bar's sections. The player sees
+## what a button hires or builds before reading a word. Cached; null where no art exists.
+
+## Section pictures of the command bar (CommandBar groups and pages).
+const SECTION_UNITS: Dictionary[StringName, StringName] = {
+	&"orders": &"standard",
+	&"army": &"pikeman",
+	&"infantry": &"swordsman",
+	&"ranged": &"archer",
+	&"cavalry": &"gendarme",
+	&"mages": &"fire_mage",
+	&"heroes": &"captain",
+	&"support": &"medic",
+	&"squads": &"militia",
+}
+const CITADEL := "res://assets/art/fortress/citadel/"
+const BUILDING_ART: Dictionary[String, String] = {
+	"market": "market.png",
+	"tenement": "income_house.png",
+	"smithy": "smithy.png",
+	"warehouse": "warehouse.png",
+	"guild": "guild.png",
+	"infirmary": "infirmary.png",
+	"barracks": "barracks.png",
+	"powder": "supply_cart.png",
+	"mana": "well.png",
+	"keep": "barracks.png",
+}
+const GATE_ART := "res://assets/art/fortress/bld_gate_0.png"
+const WALL_ART := "res://assets/art/fortress/bld_wall_segment_0.png"
+
+static var _cache: Dictionary[String, Texture2D] = {}
+
+
+## A standing soldier of [param def] (the first idle frame, cropped to the figure).
+static func unit(def: UnitDef) -> Texture2D:
+	if def == null:
+		return null
+	return model(ArmySpriteCatalog.model(def))
+
+
+## A standing soldier of sprite model [param kind] (ArmySpriteCatalog).
+static func model(kind: StringName) -> Texture2D:
+	var key := "unit:" + String(kind)
+	if not _cache.has(key):
+		var sheet := ArmySpriteCatalog.texture(kind, false)
+		_cache[key] = _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
+	return _cache[key]
+
+
+## A tower of kind [param profile] (its own painting, else its cell of the tower atlas).
+static func tower(profile: StringName) -> Texture2D:
+	var key := "tower:" + String(profile)
+	if not _cache.has(key):
+		var own := TowerArt.own_picture(profile)
+		var region := TowerArt.region(TowerArt.kind_for(profile), TowerArt.CELL)
+		_cache[key] = _crop(own, Rect2()) if own != null else _crop(TowerArt.STRUCTURES, region)
+	return _cache[key]
+
+
+## A trap of mode [param mode] (stakes, moat, tar, caltrops, mine, ward).
+static func trap(mode: StringName) -> Texture2D:
+	return MarchFieldworks.ART.get(mode)
+
+
+## A keep building (or supply) of [param kind], see BUILDING_ART.
+static func building(kind: String) -> Texture2D:
+	var key := "building:" + kind
+	if not _cache.has(key):
+		var path: String = CITADEL + BUILDING_ART.get(kind, "")
+		_cache[key] = load(path) as Texture2D if BUILDING_ART.has(kind) else null
+		if kind == "castle":
+			_cache[key] = StonewatchStructures.KEEP
+	return _cache[key]
+
+
+## The picture of a command bar section or page [param id].
+static func section(id: StringName) -> Texture2D:
+	match id:
+		&"build", &"towers":
+			return tower(&"arrow")
+		&"walls":
+			return load(GATE_ART) as Texture2D
+		&"traps":
+			return trap(&"stakes")
+		&"keep":
+			return building("keep")
+		&"wall_piece":
+			return load(WALL_ART) as Texture2D
+	return model(SECTION_UNITS[id]) if SECTION_UNITS.has(id) else null
+
+
+## [param region] of [param sheet] (the whole sheet for an empty region), trimmed to the
+## painted pixels when the image can be read (not under the headless dummy renderer).
+static func _crop(sheet: Texture2D, region: Rect2) -> Texture2D:
+	if sheet == null:
+		return null
+	var area := region if region.has_area() else Rect2(Vector2.ZERO, sheet.get_size())
+	var image := sheet.get_image()
+	if image != null and not image.is_empty():
+		if image.is_compressed():
+			image.decompress()
+		var used := image.get_region(Rect2i(area)).get_used_rect()
+		if used.has_area():
+			area = Rect2(area.position + Vector2(used.position), Vector2(used.size))
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet
+	atlas.region = area
+	return atlas

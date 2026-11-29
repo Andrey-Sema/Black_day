@@ -46,6 +46,35 @@ const SIEGE: Dictionary[int, String] = {
 	"Selected infantry push the chosen ladder or siege tower off the wall.",
 	SiegeCommand.Action.IGNITE_ENGINE: "Selected squad sets the chosen wooden engine on fire.",
 	SiegeCommand.Action.COUNTERMINE: "Selected sappers dig against the chosen enemy mine.",
+	SiegeCommand.Action.BUILD_WALL: FIELD_WALL,
+}
+## The traitors' broken gate (SiegeIncidents).
+const GATE_BROKEN: String = (
+	"Traitors broke the gate mechanism: it stays open until the end of the campaign."
+	+ " Mend it between battles on the keep page for 600 gold."
+)
+## Building on the open field (FieldWorks).
+const FIELD_WALL: String = (
+	"A length of stone wall anywhere on the field: click to build, again for the next piece"
+	+ " (pieces join end to end), right-click to stop. Enemies walk round it or hack it down."
+)
+const FIELD_MODE: String = (
+	"Towers and traps go where you click on the field instead of on the chosen wall section."
+	+ " Right-click stops building."
+)
+
+## What a troop class is for, in plain words: the first line of a unit's card (StatCard).
+const ROLES: Dictionary[StringName, String] = {
+	&"infantry": "Why: holds the wall and the gate and fights up close. Your main line.",
+	&"ranged": "Why: shoots from the wall and thins the enemy out before he climbs.",
+	&"cavalry": "Why: rides out of the gate and runs down shooters and engine crews.",
+	&"mages": "Why: spells hit a small crowd or heal; every 37-49 s a triple volley.",
+	&"heroes":
+	(
+		"Why: a leader. Strong in a fight; squads near him fight harder and stand firmer,"
+		+ " and his ability brings fleeing squads back."
+	),
+	&"support": "Why: heals, repairs walls, steadies nearby squads or burns enemy engines.",
 }
 
 ## Tower and trap kinds by their profile mode (data/siege.json).
@@ -91,12 +120,17 @@ const TRAPS: Dictionary[StringName, String] = {
 	&"ward": "Ward: shields your soldiers nearby from enemy magic.",
 }
 const BUILDINGS: Dictionary[String, String] = {
+	"castle":
+	(
+		"Castle upgrade. 1: +350 health and two archers on each of its towers."
+		+ " 2: +600 health and a squad of swordsmen at the gate."
+		+ " The castle falls when destroyed or held by the enemy for 45 s."
+	),
 	"market": "Market: more gold every day.",
 	"smithy": "Smithy: better armour for all your soldiers.",
 	"warehouse":
 	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
-	"guild":
-	"Mages' guild: more mana, mages hire without the fee; seers halve ill omens before battle.",
+	"guild": "Mages' guild: mages hire without the fee; seers halve ill omens before battle.",
 	"infirmary":
 	"Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return.",
 	"barracks":
@@ -108,10 +142,10 @@ const BUILDINGS: Dictionary[String, String] = {
 }
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",
+	&"build": "Walls and gate, towers, traps and the keep's buildings.",
 	&"walls": "Gate, grate, wall walk and repairs.",
 	&"towers": "Build and upgrade towers on the wall.",
 	&"traps": "Set traps in front of the wall.",
-	&"engines": "Enemy siege engines on the field and how to deal with them.",
 	&"army":
 	(
 		"Hire squads, dismiss them and equip heroes."
@@ -142,7 +176,6 @@ const NEEDS_SHIELDS: String = "Only shield-bearers (pavises, rondashiers) can fo
 const NEEDS_SHOOTERS: String = "Only shooters have fire orders."
 const NEEDS_INFANTRY: String = "Select infantry first (cavalry cannot climb)."
 const NEEDS_SAPPERS: String = "Select sappers first."
-const NO_ENGINE: String = "Choose an active enemy engine in the list on the left."
 const SECTION_DOWN: String = "This wall section is destroyed."
 const SECTION_TAKEN: String = "The enemy holds this section."
 const HAS_TOWER: String = "Too close to another tower: click a free spot on the wall."

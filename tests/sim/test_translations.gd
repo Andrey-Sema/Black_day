@@ -4,7 +4,7 @@ extends TestCase
 
 ## Words that stay English on purpose (the battle rating) or are not words (units, keys).
 const ALLOWED: PackedStringArray = [
-	"Excellent", "Good", "Normal", "HP", "Esc", "Ctrl", "Shift", "Alt", "LMB", "RMB", "MMB"
+	"Excellent", "Good", "Normal", "HP", "Esc", "Ctrl", "Shift", "Alt", "LMB", "RMB", "MMB", "Space"
 ]
 
 

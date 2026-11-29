@@ -8,21 +8,20 @@ var raid: bool = false
 var trials: int = 0
 var night := CheckButton.new()
 var challenges := MenuButton.new()
+var _oath_buttons: Dictionary[int, CheckButton] = {}
 
 
 func _ready() -> void:
 	var levels := OptionButton.new()
 	levels.tooltip_text = (
 		"Difficulty of the next battle (press Restart to apply): Recruit attacks the gate,"
-		+ " Veteran adapts to your army, Oathbound adds a second front."
+		+ " Veteran adapts to your army, Oathbound forces Two fronts and Dread."
 	)
 	levels.add_item("Recruit")
 	levels.add_item("Veteran")
 	levels.add_item("Oathbound")
 	levels.select(difficulty)
-	levels.item_selected.connect(
-		func(index: int) -> void: difficulty = index as AssaultDirector.Difficulty
-	)
+	levels.item_selected.connect(_select_difficulty)
 	add_child(levels)
 	_oath(
 		"Two fronts",
@@ -33,6 +32,7 @@ func _ready() -> void:
 		"Night raids", AssaultDirector.Oath.NIGHT_RAIDS, "Oath: the enemy raids during the night."
 	)
 	_oath("Dread", AssaultDirector.Oath.DREAD, "Oath: undead wights replace the enemy reserve.")
+	_select_difficulty(difficulty)
 	_challenges()
 	night.text = "Night scenario"
 	night.tooltip_text = "The next battle is a single night raid against the walls."
@@ -47,7 +47,20 @@ func _oath(label: String, flag: int, hint: String) -> void:
 	button.toggled.connect(
 		func(enabled: bool) -> void: oaths = (oaths | flag) if enabled else (oaths & ~flag)
 	)
+	_oath_buttons[flag] = button
 	add_child(button)
+
+
+func _select_difficulty(index: int) -> void:
+	difficulty = index as AssaultDirector.Difficulty
+	var active := AssaultDirector.effective_oaths(difficulty, oaths)
+	for flag in _oath_buttons:
+		var button := _oath_buttons[flag]
+		button.disabled = (
+			difficulty == AssaultDirector.Difficulty.OATHBOUND
+			and (AssaultDirector.HARD_OATHS & flag) != 0
+		)
+		button.set_pressed_no_signal((active & flag) != 0)
 
 
 func _challenges() -> void:

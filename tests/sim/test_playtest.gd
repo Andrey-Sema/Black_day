@@ -156,10 +156,33 @@ func test_result_banner_shows_once_per_battle_until_dismissed() -> void:
 	banner.reset()
 	banner.show_outcome(true, 1, "", false)
 	assert_eq(banner._title.text, "Victory")
+	banner.show_outcome(true, 1, "", true)
+	assert_true(banner.visible, "a campaign won on its last day ends on the banner")
+	assert_true(banner._map.visible and banner._restart.visible, "map or a new campaign")
+	assert_false(banner._retry.visible, "nothing to retry after a victory")
 	var world := BattleSetup.from_replay(db, BattleSetup.endless_replay(3, 1, 0))
 	assert_true(UiText.outcome(world, -1, false).begins_with("Waves held"))
 	var field := BattleSetup.open_field(db, 1, {&"pikeman": 1}, {&"archer": 1})
 	assert_false(UiText.outcome(field, 1, false).is_empty())
+	assert_true(UiText.outcome(field, 1, true).contains("map"), "a won campaign points to the map")
+	banner.free()
+
+
+## Regression: a campaign that held to its last night (VICTORY) hid every button, so the
+## player was stuck after the third night. It now ends on a banner that leads to the map.
+func test_a_campaign_won_on_its_last_night_offers_the_map() -> void:
+	var state := CampaignState.start(db, 4, 0, 0)
+	state.phase = CampaignState.Phase.NIGHT
+	state.day = state.duration
+	assert_true(state.advance())
+	assert_eq(state.phase, CampaignState.Phase.VICTORY)
+	assert_false(state.can_manage(), "no morning or night panel is left after the last night")
+	var banner := BattleResult.new()
+	tree.root.add_child(banner)
+	banner.show_outcome(true, 1, "", true)
+	assert_true(banner.visible, "the victory banner shows")
+	assert_true(banner._map.visible, "the world map leads on")
+	assert_eq(banner._restart.text, "New campaign")
 	banner.free()
 
 
@@ -215,7 +238,7 @@ func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
 	stats.reset()
 	var none: Array[SimEvent] = []
 	stats.feed(siege, none, 0)
-	siege.siege.machines[0].damage(100000)
+	siege.siege.machines[0].destroy()
 	stats.feed(siege, none, 0)
 	assert_eq(stats.engines_destroyed, 1, "a destroyed engine is counted once")
 	stats.feed(siege, none, 0)

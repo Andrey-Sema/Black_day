@@ -8,7 +8,6 @@ const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
 var ticks_to_run: int = 0
 var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
-var selection := Selection.new(PLAYER_TEAM)
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
 var show_debug: bool = OS.is_debug_build()
@@ -28,7 +27,6 @@ var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _feedback := BattleFeedback.new()
 var _voice := OrderVoice.new()
-var _talk_view := TalkView.new()
 var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
@@ -38,7 +36,7 @@ var _screenshot_path: String = ""
 var _screenshot_view := Vector3.ZERO
 var _pending_input: Array[BattleInput] = []
 var _pending_hero: bool = false
-var _pending_siege: Array[SiegeCommand] = []
+var _siege_requests := SiegeRequests.new()
 var _double_click: bool = false
 var _orders_given: int = 0
 
@@ -76,7 +74,6 @@ func _ready() -> void:
 	add_child(_soldiers)
 	add_child(_feedback)
 	add_child(_voice)
-	add_child(_talk_view)
 	add_child(_hover)
 	_feedback.soldiers = _soldiers
 	add_child(_hud)
@@ -85,7 +82,9 @@ func _ready() -> void:
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
+	_hud.siege_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
+	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.story.requested.connect(_story.request)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_preferences)
@@ -98,6 +97,8 @@ func _ready() -> void:
 	_hud.result.restart_requested.connect(_request_action.bind(&"restart_battle"))
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
+	_hud.endless.requested.connect(_on_endless_request)
+	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
 		set_process(false)
@@ -181,11 +182,12 @@ func _open_scenario() -> void:
 	_hud.update_tabs(defending, scenario == 0)
 	var preparing := scenario == 0 and _campaign.state.can_manage()
 	var tab := _hud.bar.current
-	if preparing and tab in [CommandBar.ORDERS, &"engines"]:
+	if preparing and tab == CommandBar.ORDERS:
 		_hud.bar.show_page(&"army")
 	elif not preparing and tab in [&"army", &"keep"]:
 		_hud.bar.show_page(CommandBar.ORDERS)
-	_pending_siege.clear()
+	_siege_requests.pending.clear()
+	_pending_orders.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
 	if world.siege != null:
@@ -206,7 +208,6 @@ func _open_scenario() -> void:
 	_hud.wall_popup.hide()
 	_feedback.reset()
 	_voice.reset()
-	_talk_view.reset()
 	_soldiers.reset()
 	_apply_preferences()
 	if _battle_active():
@@ -218,7 +219,6 @@ func _process(delta: float) -> void:
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera.position)
-	_talk_view.events(messages, world, _camera.visible_area())
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
 	var trusted := scenario != 0 or _campaign.state.verified
@@ -263,6 +263,7 @@ func _process(delta: float) -> void:
 		if squads.size() == 1:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
+	_hud.endless.refresh(world, ids.size())
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
@@ -294,7 +295,6 @@ func _process(delta: float) -> void:
 	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
-	_talk_view.update(delta, world, _soldiers.drawn, _camera, ticker.paused)
 	var free_view := not (over_interface or dragging or _gesture.active or _story.open)
 	_hover.update(world, ticker.drawn_alpha, _soldiers.drawn, free_view, not ids.is_empty())
 	_voice.paint(world, _soldiers.drawn)
@@ -324,7 +324,7 @@ func _apply_preferences() -> void:
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
-	_talk_view.configure(_hud.options)
+	_feedback.talk.configure(_hud.options)
 	_hud.sync_tutorial()
 	_story.dirty = true
 
@@ -344,6 +344,8 @@ func _draw() -> void:
 	if dragging:
 		var now := get_local_mouse_position()
 		draw_rect(Rect2(drag_start, now - drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0)
+	_siege_requests.placing.draw(self, world, get_local_mouse_position())
+	_pending_orders.draw(self, world)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -382,25 +384,12 @@ func _request_action(action: StringName) -> void:
 func _request_siege(
 	operation: SiegeCommand.Action, target: int, profile: StringName, site: int
 ) -> void:
-	if operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR:
+	if _siege_requests.request(operation, target, profile, site, selection.ids()):
 		_hud.sounds.build()
-	var command := SiegeCommand.create(0, operation, target, selection.ids(), profile)
-	command.spot = site
-	_pending_siege.append(command)
 
 
 func _process_siege_requests() -> void:
-	for command in _pending_siege:
-		command.tick = world.tick + 1
-		if scenario == 0 and _campaign.state.can_manage():
-			_campaign.fortify(world, command)
-		else:
-			_submit(command)
-	var update_fort := (
-		scenario == 0 and _campaign.state.can_manage() and not _pending_siege.is_empty()
-	)
-	_pending_siege.clear()
-	if update_fort:
+	if _siege_requests.flush(world, _campaign, scenario == 0, _submit):
 		_open_scenario()
 
 
@@ -469,7 +458,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"pause":
 			ticker.paused = not ticker.paused
 		&"restart_battle":
-			if scenario == 0 and not _campaign.retry.is_empty():
+			var retry := scenario == 0 and not _campaign.retry.is_empty()
+			if retry and _campaign.state.phase != CampaignState.Phase.VICTORY:  # a won one anew
 				_campaign.receive("retry", "")  # a story day restarts from its morning
 			else:
 				_new_battle()
@@ -519,6 +509,9 @@ func _handle_selection(
 ) -> void:
 	var viewport_to_battle := get_global_transform_with_canvas().affine_inverse()
 	var point := viewport_to_battle * viewport_point
+	if pressed and _siege_requests.place(world, point):
+		_hud.sounds.build()
+		return
 	if pressed:
 		dragging = true
 		drag_start = point
@@ -548,6 +541,9 @@ func _finish_lost_drag() -> void:
 
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
+	if _siege_requests.placing.active:
+		_siege_requests.placing.cancel()  # a right click stops building
+		return
 	var projected := get_global_transform_with_canvas().affine_inverse() * viewport_point
 	if scenario == 0 and _campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
@@ -570,6 +566,7 @@ func _submit(command: SimCommand) -> void:
 		return
 	if command != null and runner.queue_command(command):
 		replay.record(command)
+		_pending_orders.add(command)
 		_voice.acknowledge(command)
 		_orders_given += 1
 		if _scheduled_tick != command.tick:
@@ -589,6 +586,7 @@ func _center_map(point: Vector2) -> void:
 
 
 func _update_hud() -> void:
+	_hud.show_speed(ticker.time_scale, ticker.paused and _in_battle())
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	_hud.status.text = BattleHud.heading(
 		BattleHud.TITLES[scenario], world, ticker, queued, last_tick_usec, show_debug
@@ -596,5 +594,7 @@ func _update_hud() -> void:
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
+	var won := scenario == 0 and _campaign.state.phase == CampaignState.Phase.VICTORY
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
-	_hud.show_outcome(world, scenario == 0, defeat, _story.open or _hud.menu.visible, can_retry)
+	var hidden := _story.open or _hud.menu.visible
+	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)

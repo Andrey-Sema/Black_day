@@ -15,6 +15,7 @@ var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
 var _meta := CheckButton.new()
 var _aware := CheckButton.new()
+var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
 
 
@@ -52,11 +53,15 @@ func build(state: GameOptions) -> void:
 	_toggle(body, _meta, "Soldiers may wink at the player", state.talk_meta)
 	_toggle(body, _aware, "Self-aware soldiers affect morale", state.awareness)
 	_aware.tooltip_text = "A rule of new battles: rare soldiers notice that they are drawn."
+	_selected_oaths = state.oaths
 	for i in 3:
 		var toggle := CheckButton.new()
 		var labels: Array[String] = ["Two fronts", "Night raids", "Dread"]
 		_toggle(body, toggle, labels[i], (state.oaths & (1 << i)) != 0)
+		toggle.toggled.connect(_set_oath.bind(1 << i))
 		_oaths.append(toggle)
+	_difficulty.item_selected.connect(_lock_oaths)
+	_lock_oaths(_difficulty.selected)
 	_awards.exclusive = false
 	add_child(_awards)
 	var award_button := Button.new()
@@ -68,6 +73,18 @@ func build(state: GameOptions) -> void:
 	apply_button.pressed.connect(_save)
 	body.add_child(apply_button)
 	hide()
+
+
+func _set_oath(enabled: bool, flag: int) -> void:
+	_selected_oaths = (_selected_oaths | flag) if enabled else (_selected_oaths & ~flag)
+
+
+func _lock_oaths(index: int) -> void:
+	for i in _oaths.size():
+		var flag := 1 << i
+		var forced := index == 2 and (flag & AssaultDirector.HARD_OATHS) != 0
+		_oaths[i].disabled = forced
+		_oaths[i].set_pressed_no_signal(forced or (_selected_oaths & flag) != 0)
 
 
 func _show_awards() -> void:
@@ -87,10 +104,7 @@ func _save() -> void:
 	options.talk_intensity = _talk.selected
 	options.talk_meta = _meta.button_pressed
 	options.awareness = _aware.button_pressed
-	options.oaths = 0
-	for i in _oaths.size():
-		if _oaths[i].button_pressed:
-			options.oaths |= 1 << i
+	options.oaths = _selected_oaths
 	options.save_local()
 	TranslationServer.set_locale(options.language)
 	title = tr("Game options")

@@ -15,7 +15,10 @@ var escaped: Dictionary[int, int] = {}
 func update(world: SimWorld) -> void:
 	var period := world.db.rules.morale.check_ticks
 	for squad in world.squads:
-		if squad.def.has_tag(&"undead") or (world.tick + squad.id) % period != 0:
+		if (world.tick + squad.id) % period != 0:
+			continue
+		squad.led = Leadership.led(world, squad)
+		if squad.def.has_tag(&"undead"):
 			continue
 		if squad.routed:
 			recover(world, squad, period)
@@ -36,7 +39,10 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		support += rules.rally_support
 	var wounds := 0
 	for unit in squad.members:
-		if unit.hp * 100 <= unit.def.max_hp * rules.wound_percent:
+		if (
+			squad.king_rally_until <= world.tick
+			and unit.hp * 100 <= unit.def.max_hp * rules.wound_percent
+		):
 			if not unit.withdrawing and world.talk != null:
 				world.talk.note(squad, &"wounded")
 			unit.withdrawing = true
@@ -51,6 +57,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
+	if squad.king_rally_until > world.tick:
+		bonus += world.db.rules.events.king_resolve
 	if squad.formation == FormationDef.Kind.LOOSE:
 		bonus -= world.db.rules.troops.loose_resolve_penalty
 	squad.resolve = (
@@ -134,9 +142,15 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 
 static func _route(world: SimWorld, squad: SimSquad) -> void:
 	squad.routed = true
+	squad.routed_at = world.tick
+	squad.broken = squad.resolve <= world.db.rules.troops.broken_resolve
 	squad.rally_calm = 0
 	squad.post_section = squad.wall_section
 	squad.post_point = squad.anchor
+	# Fugitives turn their backs on the enemy and run, instead of backing away facing it.
+	squad.facing = Vector2.RIGHT if squad.team == 1 else Vector2.LEFT
+	squad.turn_to = Vector2.ZERO
+	squad.refresh_formation()
 	squad.finish_order()
 	squad.order_queue.clear()
 	if world.siege != null:
@@ -157,7 +171,7 @@ static func _route(world: SimWorld, squad: SimSquad) -> void:
 ## (the "troops" section of rules.json). [param elapsed] ticks passed since the last call.
 static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 	var troops := world.db.rules.troops
-	if not may_rally(world, squad):
+	if not may_rally(world, squad) or _side_lost_in_flight(world, squad.team):
 		return
 	var centre := gathering_point(squad)
 	if _danger_near(world, squad, centre, troops.rally_distance):
@@ -169,17 +183,30 @@ static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 		rally(world, squad)
 
 
-## Whether [param squad] is routed and may still rally (its side rallies, rallies left).
+## Whether [param squad] is routed and may still rally (its side rallies, rallies left, and it
+## did not break for good).
 static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
 	var troops := world.db.rules.troops
 	var side_rallies := squad.team == 0 or world.siege == null or troops.rally_attackers != 0
-	if not side_rallies and squad.routed and squad.is_alive():
-		side_rallies = EnemyCaptains.bulwark_near(world, squad, gathering_point(squad))
+	var limit := troops.rally_limit + _drill_yard(world, squad)
+	if (
+		squad.team == 1
+		and world.siege != null
+		and squad.routed
+		and squad.is_alive()
+		and (not side_rallies or squad.rallies >= limit)
+	):
+		# A shield captain near: attackers rally where they would not, or once more.
+		var base := limit if side_rallies else 0
+		if EnemyCaptains.bulwark_near(world, squad, gathering_point(squad), base):
+			side_rallies = true
+			limit = base + world.db.rules.captains.bulwark_rallies
 	return (
 		squad.routed
 		and squad.is_alive()
 		and side_rallies
-		and squad.rallies < troops.rally_limit + _drill_yard(world, squad)
+		and squad.rallies < limit
+		and not squad.broken
 		and not squad.def.has_tag(&"undead")
 	)
 
@@ -189,6 +216,15 @@ static func _drill_yard(world: SimWorld, squad: SimSquad) -> int:
 	if squad.team != 0 or not Misfortune.has_building(world, "barracks"):
 		return 0
 	return world.db.rules.buildings.barracks_rallies
+
+
+## Whether every fighting squad of [param team] flees and that rout ends the battle once it
+## lasts SimWorld.ROUT_VICTORY_TICKS (any side in the field, the attackers of a fortress).
+## Calm does not gather then: rally_seconds is shorter than that wait, so a fleeing army
+## used to turn round just before its defeat and the battle never ended. A hero's Rally
+## still calls fugitives back.
+static func _side_lost_in_flight(world: SimWorld, team: int) -> bool:
+	return world.routed_for(team, 0) and (world.siege == null or team == 1)
 
 
 ## Where the soldiers of a squad are (their average position): a routed squad's anchor stays
@@ -215,7 +251,9 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
 	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
 	squad.turn_to = Vector2.ZERO
-	squad.mode = SimSquad.Mode.HOLD
+	# Defenders hold where they gather; attackers take up the assault again.
+	squad.has_hold_point = squad.team == 0
+	squad.mode = SimSquad.Mode.HOLD if squad.team == 0 else SimSquad.Mode.ADVANCE
 	squad.refresh_formation()
 	for unit in squad.members:
 		if unit.state == SimUnit.State.ROUTING:
@@ -225,6 +263,8 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	if world.siege != null and squad.team == 0:
 		_return_to_post(world, squad)
 		world.siege.message("A routed squad rallies")
+	elif world.siege != null:
+		world.siege.message("Enemy troops rally and turn back")
 	world.report("Morale: team %d %s rallies" % [squad.team, squad.def.id])
 
 

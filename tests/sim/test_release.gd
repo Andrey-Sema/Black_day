@@ -44,7 +44,7 @@ func test_reverse_siege_can_be_won_with_attacker_orders() -> void:
 	assert_empty(world.validate())
 	var restored := Replay.from_json(replay.to_json())
 	assert_true(BattleSetup.from_replay(db, restored).attacker_controlled)
-	assert_eq(restored.commands.size(), 14)
+	assert_eq(restored.commands.size(), 18)  # one move order per storming squad
 
 
 func test_achievement_persists_and_rejects_unknown_or_duplicate_ids() -> void:

@@ -25,6 +25,8 @@ const VOICES: int = 10
 ## Draws the soldiers; selection rings and health bars follow where it drew them (climbing
 ## over the wall, smoothed in a crowd).
 var soldiers: SoldierArt
+## Speech bubbles over the soldiers (0.15.0): fed with the same messages, drawn above them.
+var talk := TalkView.new()
 var subtitle: String = ""
 var _subtitle_until: float = 0.0
 var _audible: bool = true
@@ -32,6 +34,7 @@ var _audible: bool = true
 var _voices: Array[AudioStreamPlayer2D] = []
 var _music := AudioStreamPlayer.new()
 var _voice: int = 0
+var _talk_queue: Array[SimEvent] = []
 var _shake: float = 0.0
 var _time: float = 0.0
 var _alarm_machine: int = -1
@@ -77,6 +80,8 @@ func _ready() -> void:
 	_tower_weapons.draw.connect(_paint_tower_weapons)
 	add_child(_tower_weapons)
 	add_child(_atmosphere)
+	talk.z_as_relative = false
+	add_child(talk)
 	add_child(_music)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
@@ -108,9 +113,12 @@ func reset() -> void:
 	_effects.clear()
 	_alarm_machine = -1
 	_shake = 0.0
+	_talk_queue.clear()
+	talk.reset()
 
 
 func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
+	_talk_queue.append_array(messages)
 	var played := 0
 	for event in messages:
 		var point := BattleSpace.project(event.to, event.target_z)
@@ -170,6 +178,10 @@ func update(
 	_selection = selection
 	_alpha = ticker.drawn_alpha
 	_shown = camera.visible_area()
+	talk.events(_talk_queue, world, _shown)
+	_talk_queue.clear()
+	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
+	talk.update(delta, world, drawn, camera, ticker.paused)
 	var music := pick_music(world)
 	if _audible and _music.stream != music:
 		_music.stream = music

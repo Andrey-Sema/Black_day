@@ -65,7 +65,7 @@ func test_late_hero_perks() -> void:
 	assert_true(HeroProgress.aura_range(db.rules, captain) > reach * 1.1)
 	assert_eq(
 		Leadership.resolve_bonus(world, other) - before,
-		Leadership.aura_of(heroes, captain) + progress.paragon_resolve,
+		Leadership.aura_of(heroes, captain) + progress.paragon_resolve + heroes.command_resolve,
 		"a paragon's aura reaches further and is stronger"
 	)
 

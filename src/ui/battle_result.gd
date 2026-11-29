@@ -80,5 +80,7 @@ func show_outcome(
 	)
 	_title.add_theme_color_override("font_color", color)
 	_detail.text = detail
-	_restart.visible = not campaign or not can_retry  # a lost ironman campaign starts anew
+	# A lost ironman campaign starts anew, and so does one that held to its last day.
+	_restart.visible = not campaign or not can_retry or outcome > 0
 	_retry.visible = campaign and outcome < 0 and can_retry
+	_restart.text = tr("New campaign") if campaign and outcome > 0 else tr("Play again")

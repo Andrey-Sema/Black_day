@@ -129,6 +129,7 @@ func _resolve(state: CampaignState) -> bool:
 
 ## Most scenes last one day and never see a dawn, so a market or guild bought earlier in the
 ## story paid nothing: a scene now opens with their daily yield.
+## The guild no longer yields mana (mana is gone from the game): only the market pays.
 func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	var profile := StoryProfile.new()
 	var first := profile.unlocked(db.story)[0]
@@ -138,10 +139,8 @@ func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	plain.buildings["market"] = true
 	plain.buildings["guild"] = true
 	var built := CampaignState.start(db, 5, 0, 0)
-	built.mana = 0
 	profile._carry(built, db)
 	assert_eq(built.gold - without.gold, built.economy.market_income)
-	assert_eq(built.mana, built.economy.guild_mana_daily)
 	assert_empty(built.audit(), "the yield is an honest ledger entry")
 
 

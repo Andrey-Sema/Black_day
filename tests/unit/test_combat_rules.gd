@@ -40,3 +40,25 @@ func test_backup_weapon_is_weak() -> void:
 		CombatRules.compute_backup_damage(arq, militia) < CombatRules.compute_damage(arq, militia),
 		"dagger weaker than gun"
 	)
+
+
+func test_riders_shrug_off_foot_swords_but_not_pikes() -> void:
+	var hussar := db.get_unit(&"winged_hussar")
+	assert_true(CombatRules.mounted_guard(db.get_unit(&"swordsman"), hussar), "sword vs rider")
+	assert_false(CombatRules.mounted_guard(db.get_unit(&"pikeman"), hussar), "pikes reach riders")
+	assert_false(CombatRules.mounted_guard(db.get_unit(&"gendarme"), hussar), "rider vs rider")
+	assert_false(CombatRules.mounted_guard(db.get_unit(&"swordsman"), db.get_unit(&"militia")))
+	assert_false(CombatRules.mounted_guard(db.get_unit(&"troll"), hussar), "monsters hit fully")
+
+
+func test_cavalry_squads_match_infantry_squads() -> void:
+	assert_eq(db.get_unit(&"gendarme").squad_size, 2, "gendarmes ride in pairs")
+	for id: StringName in [&"winged_hussar", &"dragoon", &"reiter"]:
+		assert_eq(db.get_unit(id).squad_size, 3, "%s rides in threes" % id)
+	assert_eq(db.get_unit(&"scout_rider").squad_size, 4, "scouts ride in fours")
+	var hussars := db.get_unit(&"winged_hussar")
+	var swords := db.get_unit(&"swordsman")
+	assert_true(
+		hussars.max_hp * hussars.squad_size >= swords.max_hp * swords.squad_size,
+		"a hussar squad has as much life as a squad of four swordsmen"
+	)

@@ -17,6 +17,8 @@ var rally_grace_ticks: int
 var rally_limit: int
 ## 1: attackers of a fortress rally too; 0: only its defenders (the player's side).
 var rally_attackers: int
+## A squad whose resolve fell to this or below when it broke flees for good (never rallies).
+var broken_resolve: int
 ## Loose ranks (formation "loose", which takes less missile damage) cost this much resolve.
 var loose_resolve_penalty: int
 ## Field medics: every medic tends the most wounded soldier within reach on its own level,
