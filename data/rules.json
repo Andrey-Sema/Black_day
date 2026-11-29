@@ -216,7 +216,7 @@
   "talk": {
     "_comment": "Battle chatter (src/sim/talk/battle_talk.gd), 0.15.0. Lines are in data/talk.json. A squad speaks at most once per cooldown; words of rank 3+ reach 1.3x further and weigh 1.3x more; words reach enemies weaker (enemy_factor); heart is capped and repeated words fade (heat).",
     "cooldown_seconds": 25.0,
-    "lines_per_second": 0.8,
+    "lines_per_second": 0.45,
     "burst": 3,
     "effect_range": 180.0,
     "reply_range": 260.0,
@@ -233,7 +233,7 @@
     "heat_seconds": 10.0,
     "max_recipients": 6,
     "humor_permille": 180,
-    "meta_permille": 15,
+    "meta_permille": 10,
     "idle_seconds": 45.0,
     "sweep_seconds": 2.0,
     "aware_permille": 40,

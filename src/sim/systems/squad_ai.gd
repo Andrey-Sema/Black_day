@@ -318,6 +318,12 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	var on_wall := squad.wall_section >= 0
 	var focus := EnemyCaptains.focus(world, squad) if weighted else -1
 	var captains := world.db.rules.captains
+	var pairs := TargetChoice.pairs_of(world, squad.def)
+	# A melee squad already trading blows keeps to whom its men fight (the nearest): picking a
+	# "better" enemy across the melee pulled the anchor away and stretched the ranks. It still
+	# leaves a broken enemy for a fresh one.
+	var in_melee := melee and _any_engaged(squad)
+	var routed_push := tactics.routed_push * tactics.routed_push
 	for other in world.squads:
 		if other.team == team:
 			continue
@@ -341,11 +347,12 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		if weighted:
 			if other.def.has_tag(&"saboteur"):
 				dist *= 0.45
-			dist *= TargetChoice.weight(tactics, squad, other)
+			if in_melee:
+				dist *= routed_push if other.routed else 1.0
+			else:
+				dist *= TargetChoice.weigh(world, tactics, pairs, squad.def, other)
 			if other.id == focus:
 				dist *= captains.focus_pull * captains.focus_pull
-			if other.def.has_tag(&"captain"):
-				dist *= captains.target_pull * captains.target_pull
 		if other == current and not lost and not (weighted and other.routed):
 			dist *= RETARGET_MARGIN_SQ  # the current enemy only loses to a clearly nearer one
 		if dist < best_dist or (dist == best_dist and best != null and other.id < best.id):

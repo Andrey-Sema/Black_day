@@ -36,6 +36,13 @@ var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests
 ## drains and logs them; the simulation itself never touches the logger.
 var diagnostics: PackedStringArray = []
 
+## Living enemy captain squads (EnemyCaptains looks only through these), and the weapon-fit
+## factors of unit type pairs (TargetChoice.fit_pair; derived data, not part of the state).
+var captain_squads: Array[SimSquad] = []
+## Living hero and boss squads in creation order (Leadership's auras look only through these).
+var leader_squads: Array[SimSquad] = []
+var fit_cache: Dictionary = {}
+
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
 var _next_unit_id: int = 1
@@ -90,6 +97,10 @@ func spawn_squad(
 		grid.insert(unit)
 	squads.append(squad)
 	_squads_by_id[squad.id] = squad
+	if def.has_tag(&"captain"):
+		captain_squads.append(squad)
+	if def.has_tag(&"hero") or def.has_tag(&"boss"):
+		leader_squads.append(squad)
 	return squad
 
 
@@ -441,6 +452,8 @@ func _compact_units(first: int) -> void:
 			kept += 1
 		else:
 			_squads_by_id.erase(squad.id)
+			captain_squads.erase(squad)
+			leader_squads.erase(squad)
 			if siege != null:
 				siege.tasks.erase(squad.id)
 	squads.resize(kept)

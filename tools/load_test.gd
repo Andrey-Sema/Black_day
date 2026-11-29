@@ -3,8 +3,11 @@ extends SceneTree
 ## static memory, simulation events per second and, when the world has battle chatter, lines
 ## spoken per minute. Headless numbers say nothing about rendering or FPS.
 ## Usage: godot --headless -s res://tools/load_test.gd -- --sizes=100,300,600,1200 --seconds=90
+## --talk adds battle chatter (0.15.0), as in the real battles.
 
 const DEFAULT_SIZES: PackedInt32Array = [100, 300, 600, 1200]
+
+var talk: bool = false
 
 
 func _initialize() -> void:
@@ -12,6 +15,8 @@ func _initialize() -> void:
 	var seconds := 90
 	var seed_value := 1
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--talk":
+			talk = true
 		if arg.begins_with("--sizes="):
 			sizes = PackedInt32Array()
 			for part in arg.trim_prefix("--sizes=").split(",", false):
@@ -43,6 +48,11 @@ func _measure(db: GameDB, fighters: int, seconds: int, seed_value: int) -> void:
 	army[&"gendarme"] = maxi(0, per_side - placed)
 	var world := BattleSetup.open_field(db, seed_value, army, army)
 	world.morale = BattleMorale.new()  # the real battles (sieges) run with morale
+	if talk and db.talk != null:
+		var replay := Replay.new()
+		replay.rng_seed = seed_value
+		replay.setup = {"talk": true}
+		BattleSetup.install_talk(world, replay)
 	var costs := PackedInt32Array()
 	var events := 0
 	var memory_peak := OS.get_static_memory_usage()
@@ -59,10 +69,7 @@ func _measure(db: GameDB, fighters: int, seconds: int, seed_value: int) -> void:
 	for cost in costs:
 		total += cost
 	costs.sort()
-	var spoken := DataConvert.to_int(world.get_meta(&"lines_spoken", -1))
-	var chatter: Variant = world.get("chatter")
-	if chatter is Object and (chatter as Object).get("spoken") != null:
-		spoken = DataConvert.to_int((chatter as Object).get("spoken"))
+	var spoken := world.talk.spoken if world.talk != null else -1
 	var minutes := float(ticks) / SimWorld.TICK_RATE / 60.0
 	print(
 		(

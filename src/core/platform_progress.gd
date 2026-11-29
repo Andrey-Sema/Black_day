@@ -16,6 +16,14 @@ const TRIALS: Dictionary[String, int] = {
 	"TRIAL_IRONMAN": CampaignState.Trial.IRONMAN,
 }
 
+## Hidden achievements of self-aware soldiers, by the battle chatter stat that earns them.
+const TALK_AWARDS: Dictionary[String, String] = {
+	"aware_first": "AWARE_FIRST",
+	"aware_rally": "AWARE_RALLY",
+	"immortal_fell": "AWARE_IMMORTAL",
+	"vets_question": "AWARE_VETERANS",
+}
+
 var definitions: Dictionary = {}
 var unlocked: PackedStringArray = []
 var _sent: PackedStringArray = []
@@ -99,6 +107,10 @@ func record_battle(world: SimWorld, replay: Replay, trusted: bool = true) -> voi
 		award("ENDLESS_10")
 	if winner == 0 and replay.setup.has("campaign"):
 		award("FIRST_DEFENSE")
+	if world.talk != null:
+		for stat: String in TALK_AWARDS:
+			if world.talk.stats.has(stat):
+				award(TALK_AWARDS[stat])
 
 
 func record_mission(profile: StoryProfile, catalog: StoryCatalog) -> void:
@@ -144,6 +156,9 @@ func listing() -> String:
 	var lines := PackedStringArray()
 	for key: String in definitions:
 		var item: Dictionary = definitions[key]
+		if DataConvert.to_bool(item.get("hidden")) and key not in unlocked:
+			lines.append("○  ???\n    %s" % tr("A hidden achievement."))
+			continue
 		lines.append(
 			(
 				"%s  %s\n    %s"

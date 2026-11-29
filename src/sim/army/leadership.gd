@@ -22,7 +22,8 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		bonus += heroes.veteran_resolve
 	var aura := 0
 	var commanded := false
-	for other in world.squads:
+	# Only heroes and bosses lend resolve: their short list, not every squad on the field.
+	for other in world.leader_squads:
 		if other.team != squad.team or other.routed or other.members.is_empty():
 			continue
 		var distance := other.anchor.distance_squared_to(squad.anchor)

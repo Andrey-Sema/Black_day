@@ -4,6 +4,7 @@ extends TestCase
 ## that what a line says never changes a battle.
 
 const FIELD := Rect2(0, 0, 2400, 900)
+const Progress = preload("res://src/core/platform_progress.gd")
 
 var _db: GameDB
 var _world: SimWorld
@@ -307,3 +308,21 @@ func _open_chat(opener: SimSquad, situation: StringName, id: StringName) -> bool
 			break
 	_db.talk.talks[situation] = keep
 	return opened
+
+
+func test_hidden_awareness_achievements_are_earned_from_the_battle_stats() -> void:
+	var path := "user://talk-achievements-test.json"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var progress := Progress.new(path)
+	progress._ready()
+	var listing := progress.listing()
+	assert_false(listing.contains("Beyond the screen"), "hidden until earned")
+	var world := BattleSetup.from_replay(_db, BattleSetup.commander_replay(8, 1, 0))
+	world.talk.stats["aware_first"] = true
+	world.talk.stats["vets_question"] = true
+	progress.record_battle(world, BattleSetup.commander_replay(8, 1, 0), true)
+	var unlocked := progress.unlocked
+	assert_true("AWARE_FIRST" in unlocked and "AWARE_VETERANS" in unlocked)
+	assert_false("AWARE_RALLY" in unlocked)
+	progress.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

@@ -8,26 +8,57 @@ extends RefCounted
 
 
 ## Multiplier on the squared distance to [param other] for [param squad]: below 1 = preferred.
-static func weight(rules: TacticsRules, squad: SimSquad, other: SimSquad) -> float:
-	var def := squad.def
+## The part that depends only on the two unit types is worked out once per pair (fit_pair):
+## the weapon math and tag checks for every candidate on every retarget doubled SquadAI's cost.
+static func weight(world: SimWorld, squad: SimSquad, other: SimSquad) -> float:
+	return weigh(world, world.db.rules.tactics, pairs_of(world, squad.def), squad.def, other)
+
+
+## weight() with the rules and the attacker's row of pairs (pairs_of) already at hand: the
+## form SquadAI calls in its loop over the enemy squads.
+static func weigh(
+	world: SimWorld, rules: TacticsRules, pairs: Dictionary, def: UnitDef, other: SimSquad
+) -> float:
+	var cached: Variant = pairs.get(other.def)
+	var pair: Vector3 = cached if cached != null else fit_pair(world, def, other.def)
+	var factor := pair.x
+	if pair.y > 0.0 and not in_melee(other):
+		factor *= rules.pike_avoid * rules.pike_avoid
+	if other.initial_members > 1 and other.members.size() * 2 <= other.initial_members:
+		factor *= rules.weakened_pull * rules.weakened_pull
+	if pair.z > 0.0 and other.members.size() >= 3:
+		factor *= rules.crowd_pull * rules.crowd_pull
+	if other.routed:
+		factor *= rules.routed_push * rules.routed_push
+	return factor
+
+
+## The cached pairs of attacker type [param def] (target type -> Vector3, see fit_pair).
+static func pairs_of(world: SimWorld, def: UnitDef) -> Dictionary:
+	if not world.fit_cache.has(def):
+		world.fit_cache[def] = {}
+	return world.fit_cache[def]
+
+
+## (squared weapon-fit factor, with the pull towards enemy captains; 1 when cavalry meets
+## pikes that could brace; 1 when an area weapon meets a crowd), cached per pair in the world.
+static func fit_pair(world: SimWorld, def: UnitDef, target: UnitDef) -> Vector3:
+	var row: Dictionary = world.fit_cache.get(def, {})
+	if row.has(target):
+		return row[target]
+	var rules := world.db.rules.tactics
 	var factor := 1.0
 	if def.damage > 0:
-		var fit := float(CombatRules.compute_damage(def, other.def)) / float(def.damage)
+		var fit := float(CombatRules.compute_damage(def, target)) / float(def.damage)
 		factor = 1.0 / clampf(fit, rules.fit_min, rules.fit_max)
-	if (
-		def.has_tag(&"cavalry")
-		and not def.is_ranged()
-		and other.def.can_brace()
-		and not in_melee(other)
-	):
-		factor *= rules.pike_avoid
-	if other.initial_members > 1 and other.members.size() * 2 <= other.initial_members:
-		factor *= rules.weakened_pull
-	if (def.has_tag(&"magic_fire") or def.has_tag(&"grenade")) and other.members.size() >= 3:
-		factor *= rules.crowd_pull
-	if other.routed:
-		factor *= rules.routed_push
-	return factor * factor
+	if target.has_tag(&"captain"):
+		factor *= world.db.rules.captains.target_pull
+	var cavalry := def.has_tag(&"cavalry") and not def.is_ranged() and target.can_brace()
+	var area := def.has_tag(&"magic_fire") or def.has_tag(&"grenade")
+	var pair := Vector3(factor * factor, float(cavalry), float(area))
+	row[target] = pair
+	world.fit_cache[def] = row
+	return pair
 
 
 ## Any soldier of [param squad] trading blows (set pikes in a melee cannot meet a charge).

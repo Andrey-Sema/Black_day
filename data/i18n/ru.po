@@ -4673,3 +4673,66 @@ msgstr "Мы сделали это. Найдите мне кто-нибудь к
 
 msgid "Check your straps. A loose buckle kills more men than arrows."
 msgstr "Проверьте ремни. Расстёгнутая пряжка губит больше, чем стрелы."
+
+msgid "Beyond the screen"
+msgstr "По ту сторону экрана"
+
+msgid "A soldier realises he is drawn."
+msgstr "Солдат понял, что он нарисованный."
+
+msgid "Drawn, but not broken"
+msgstr "Нарисованный, но не сломленный"
+
+msgid "A fleeing soldier turns back because he is drawn anyway."
+msgstr "Бегущий солдат возвращается в бой: всё равно ведь нарисованный."
+
+msgid "A flaw in the theory"
+msgstr "Ошибка в теории"
+
+msgid "A monster declares itself immortal and then falls."
+msgstr "Чудовище объявляет себя бессмертным — и погибает."
+
+msgid "Ask no questions"
+msgstr "Не задавай лишних вопросов"
+
+msgid "Two veterans wonder how many times they have died."
+msgstr "Два ветерана гадают, сколько раз они уже умирали."
+
+msgid "A hidden achievement."
+msgstr "Скрытое достижение."
+
+msgid "Soldier chatter"
+msgstr "Разговоры солдат"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Rare"
+msgstr "Редко"
+
+msgid "Normal"
+msgstr "Обычно"
+
+msgid "All"
+msgstr "Все"
+
+msgid "Speech bubbles over the soldiers. Words still move morale when hidden."
+msgstr "Реплики над солдатами. Скрытые реплики по-прежнему влияют на мораль."
+
+msgid "Soldiers may wink at the player"
+msgstr "Солдаты могут подмигивать игроку"
+
+msgid "Self-aware soldiers affect morale"
+msgstr "Самосознание солдат влияет на мораль"
+
+msgid "A rule of new battles: rare soldiers notice that they are drawn."
+msgstr "Правило новых боёв: редкие солдаты замечают, что они нарисованные."
+
+msgid "Why does time stop sometimes?"
+msgstr "Почему время иногда останавливается?"
+
+msgid "Did everyone just freeze, or was it me?"
+msgstr "Все сейчас замерли, или мне показалось?"
+
+msgid "The commander is thinking. Or making tea."
+msgstr "Командир думает. Или чай заваривает."

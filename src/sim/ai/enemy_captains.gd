@@ -128,10 +128,12 @@ static func support(world: SimWorld, def: UnitDef) -> int:
 static func focus(world: SimWorld, squad: SimSquad) -> int:
 	if squad.def.has_tag(&"captain"):
 		return -1
+	if world.captain_squads.is_empty():
+		return -1
 	var reach := world.db.rules.captains.command_range
 	var best := -1
 	var best_distance := reach * reach
-	for other in world.squads:
+	for other in world.captain_squads:
 		if other.team != squad.team or other.routed or not other.def.has_tag(&"drill"):
 			continue
 		var distance := other.anchor.distance_squared_to(squad.anchor)
