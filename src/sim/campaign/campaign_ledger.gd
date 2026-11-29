@@ -2,9 +2,9 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (an assault reward is at most (assault_reward + loot_cap) x the best rating share,
-## income comes once a day, spending never adds gold) and the running balance must stay
-## within 0..gold_limit.
+## produce (a battle reward pays for every kill without a cap, so it is bounded by gold_limit
+## only; income comes once a day, spending never adds gold) and the running balance
+## must stay within 0..gold_limit.
 ## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
 ## forged ledger cannot claim more gold than honest play could earn.
 
@@ -109,9 +109,9 @@ static func _check(
 			var most := CampaignBattle.MAX_RENT_KILLS * economy.tenement_kill_gold
 			limit = Vector2i(0, most * economy.max_tenements)
 		"assault":
-			limit = Vector2i(0, _best(economy, progress, economy.assault_reward))
+			limit = Vector2i(0, economy.gold_limit)
 		"raid":
-			limit = Vector2i(0, _best(economy, progress, economy.raid_reward))
+			limit = Vector2i(0, economy.gold_limit)
 		"stores":
 			limit = Vector2i(0, progress.story_warehouse_gold if progress != null else 0)
 		"ransom":
@@ -127,25 +127,13 @@ static func _check(
 	return ""
 
 
-## Largest battle reward for base [param base]: full loot, the best rating multiplier and the
-## story reward boon.
-static func _best(economy: RulesCatalog.Economy, progress: ProgressRules, base: int) -> int:
-	var rating := maxi(economy.flawless_reward_percent, economy.light_loss_reward_percent)
-	var amount := (base + economy.loot_cap) * rating / 100
-	return amount * progress.boon_reward_percent / 100 if progress != null else amount
-
-
-## Largest opening balance of a story scene: base gold, the previous scene's last battle
-## reward carried whole (an assault and a raid at most) and a share of the gold limit.
+## Largest opening balance of a story scene. Without story progress: base gold and a share of
+## the gold limit. With it the previous scene's last battle reward carries whole, and battle
+## loot has no cap, so only the gold limit bounds it.
 static func _most_carried(economy: RulesCatalog.Economy, progress: ProgressRules) -> int:
-	var most := economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
 	if progress != null:
-		var rewards := (
-			_best(economy, progress, economy.assault_reward)
-			+ _best(economy, progress, economy.raid_reward)
-		)
-		most += rewards * progress.story_reward_carry_percent / 100
-	return most
+		return economy.gold_limit
+	return economy.story_base_gold + economy.gold_limit / economy.story_gold_carry_divisor
 
 
 func to_array() -> Array:

@@ -61,7 +61,7 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 		var pos := unit.pos
 		var radius := unit.def.radius
 		query.clear()
-		world.grid.query_radius(pos, radius + world.max_radius, query)
+		world.grid.query_radius(pos, radius + world.max_body_radius - OVERLAP_TOLERANCE, query)
 		var pushes_done := 0
 		for other in query:
 			# Distance first: most bodies in the scanned cells do not touch this one.
@@ -99,14 +99,17 @@ static func update_motion_counters(world: SimWorld) -> void:
 		var moved := unit.pos - unit.prev_pos
 		unit.velocity = moved * float(SimWorld.TICK_RATE)
 		var full_step := unit.def.speed / float(SimWorld.TICK_RATE)
-		var moved_len := moved.length()
-		if moved_len >= full_step * STILL_THRESHOLD:
+		var distance_sq := moved.length_squared()
+		var still := full_step * STILL_THRESHOLD
+		var run := full_step * RUN_THRESHOLD
+		var moving := distance_sq >= still * still
+		if moving:
 			unit.still_ticks = 0
 		if unit.is_engaged():
 			unit.run_ticks = 0  # locked in melee: no room to build a charge
-		elif moved_len >= full_step * RUN_THRESHOLD:
+		elif distance_sq >= run * run:
 			unit.run_ticks = mini(unit.run_ticks + 1, SimWorld.TICK_RATE * 10)
 		else:
 			unit.run_ticks = maxi(0, unit.run_ticks - RUN_DECAY_PER_STILL_TICK)
-		if moved_len < full_step * STILL_THRESHOLD:
+		if not moving:
 			unit.still_ticks = mini(unit.still_ticks + 1, SimWorld.TICK_RATE * 10)

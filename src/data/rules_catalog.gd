@@ -7,7 +7,7 @@ const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
 const SECONDS_SUFFIX: String = "_seconds"
 ## Largest share of a story mission's assault length a challenge may ask for (percent).
-const MAX_DEADLINE_PERCENT: int = 300
+const MAX_DEADLINE_PERCENT: int = 450
 
 const LIMITS := RulesLimits.LIMITS
 const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
@@ -39,6 +39,11 @@ class Skirmish:
 	## targets, up to volley_shock_cap: the volley's trade for its slower rate of fire.
 	var volley_shock: int
 	var volley_shock_cap: int
+	## Cavalry: shock of a connecting charge on the struck squad, and the share of foot melee
+	## damage (no polearm) a rider takes.
+	var charge_shock: int
+	var charge_shock_cap: int
+	var mounted_guard_factor: float
 
 
 ## Weather and terrain of the battlefront.
@@ -81,7 +86,6 @@ class Magic:
 	var ward_damage_factor: float
 	var heal_range: float
 	var heal_amount: int
-	var heal_mana: int
 	var heal_interval_ticks: int
 	var curse_ticks: int
 	var curse_shock: int
@@ -93,6 +97,16 @@ class Magic:
 	var fire_splash_warded: int
 	var grenade_splash_radius: float
 	var grenade_splash_damage: int
+	## Small splash of frost and curse bolts (fire has its own).
+	var mage_splash_radius: float
+	var mage_splash_damage: int
+	var mage_splash_warded: int
+	## Surge: every surge_min..surge_max ticks (random) a mage squad fires surge_shots bolts a
+	## shot (a life mage heals surge_shots soldiers) for surge_window ticks.
+	var surge_min_ticks: int
+	var surge_max_ticks: int
+	var surge_window_ticks: int
+	var surge_shots: int
 
 
 ## Hero levels, equipment, active abilities and level perks.
@@ -120,6 +134,10 @@ class Heroes:
 	var legend_aura_resolve: int
 	## Aura of a legendary hero on the inspiring path (stronger than the plain legend aura).
 	var inspiring_aura_resolve: int
+	## Command aura from the first level: resolve and extra melee damage (%) for squads within
+	## legend_aura_range of a hero, his own included.
+	var command_resolve: int
+	var command_damage_percent: int
 
 
 ## Boss behaviour: enrage below a health threshold, command aura and the dragon's breath.
@@ -166,8 +184,8 @@ class Director:
 	var endless_unit_cap: int
 	var smoke_radius: float
 	var engine_cost: Dictionary[String, int] = {}
-	## Standalone campaign: extra enemy gold per day after the first.
-	var day_budget_step: int
+	## Campaign: compound percentage increase in enemy gold per day after the first.
+	var day_budget_growth: int
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
 	var challenge_deadline_percent: Array[int] = []
@@ -188,9 +206,34 @@ class Director:
 	## times their pace; the deadline grows by [member approach_ticks] to cover the walk.
 	var approach_distance: float
 	var march_speed: float
+	var formation_pace: float
 	var approach_ticks: int
 	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
+	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
+	var assault_bonus_gold: int
+	## Extra attacker gold in every mode: each assault and raid, the endless siege's first wave.
+	var enemy_bonus_gold: int
+	## Endless siege rounds: endless_round_waves waves in a row, then (once the field is clear,
+	## or after endless_clear_ticks at most) a truce of endless_truce_ticks to repair and hire.
+	var endless_round_waves: int
+	var endless_truce_ticks: int
+	var endless_clear_ticks: int
+	## The garrison's endless war chest: gold at the start and for every round held (kills pay
+	## economy.loot_per_kill + economy.kill_bounty on top).
+	var endless_start_gold: int
+	var endless_round_gold: int
+	## Extra attacker gold per endless wave: endless_bonus_gold[i] for waves up to
+	## endless_bonus_waves[i], the last value beyond the last threshold.
+	var endless_bonus_waves: Array[int] = []
+	var endless_bonus_gold: Array[int] = []
+
+	## Extra attacker gold of endless wave [param wave] (1-based).
+	func endless_bonus(wave: int) -> int:
+		for i in endless_bonus_waves.size():
+			if wave <= endless_bonus_waves[i]:
+				return endless_bonus_gold[i]
+		return endless_bonus_gold[endless_bonus_gold.size() - 1]
 
 	## Value of [param values] for campaign challenge -1 (story), 0 (standard) or 1 (hard).
 	func by_challenge(values: Array[int], challenge: int) -> int:
@@ -215,6 +258,8 @@ class Economy:
 	var tenement_kill_gold: int
 	var tenement_daily: int
 	var barracks_price_step: int
+	## The castle's second upgrade costs this much more than its first (building_cost.castle).
+	var castle_price_step: int
 	var base_powder: int
 	var warehouse_powder: int
 	var base_mana: int
@@ -236,7 +281,12 @@ class Economy:
 	## Fortification work between battles. Towers and traps have their own price ("cost" in
 	## data/siege.json); upgrade_cost is the "+Power" step, range_upgrade_cost "+Range".
 	var repair_amount: int
+	## A paid repair restores this share (%) of a tower's full health.
+	var tower_repair_percent: int
 	var repair_cost: int
+	var gate_repair_multiplier: int
+	## A length of wall built anywhere on the field (FieldWorks).
+	var field_wall_cost: int
 	var upgrade_cost: int
 	var range_upgrade_cost: int
 	## Supplies spent during a battle.
@@ -244,11 +294,13 @@ class Economy:
 	var powder_per_cannon: int
 	var powder_per_mine: int
 	var mana_per_cast: int
-	## Gold after a repelled assault or raid, plus loot per enemy killed (capped).
+	## Gold after a repelled assault or raid, plus loot per enemy killed (no cap).
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
-	var loot_cap: int
+	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
+	## pays. Added on top of the loot; neither has a cap per battle.
+	var kill_bounty: Array[int] = []
 	## Battle reward percent with no squad wiped out / at most light_loss_squads (rating).
 	var flawless_reward_percent: int
 	var light_loss_reward_percent: int
@@ -267,6 +319,7 @@ var combat: Skirmish = Skirmish.new()
 var weather: Weather = Weather.new()
 var morale: Morale = Morale.new()
 var troops: TroopRules = TroopRules.new()
+var events: EventRules = EventRules.new()
 var magic: Magic = Magic.new()
 var heroes: Heroes = Heroes.new()
 var front: FrontRules = FrontRules.new()

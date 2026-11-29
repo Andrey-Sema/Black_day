@@ -50,6 +50,8 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
 		"build":
 			notice = state.build(db, argument)
+		"repair_gate":
+			notice = CampaignEvents.repair_gate(state)
 		"gear":
 			var parts := argument.split(" ")
 			if parts.size() != 2:
@@ -112,9 +114,17 @@ func _deploy(action: String, argument: String) -> bool:
 
 ## Fortification work ordered between battles; "send up" posts the squads on the section.
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
-	if command.operation != SiegeCommand.Action.MOUNT:
+	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
+		notice = state.build(db, String(command.profile), command.point)
+	elif command.operation != SiegeCommand.Action.MOUNT:
 		notice = CampaignFort.change(
-			state, db, command.operation, command.target, command.profile, command.spot
+			state,
+			db,
+			command.operation,
+			command.target,
+			command.profile,
+			command.spot,
+			command.point
 		)
 	elif world.siege != null and command.target in range(world.siege.fortress.segments.size()):
 		var section := world.siege.fortress.segments[command.target]

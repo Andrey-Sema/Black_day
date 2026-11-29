@@ -5,6 +5,7 @@ extends PanelContainer
 ## and the keep (buildings, supplies, banner). Every choice is its own button with a price.
 
 signal requested(action: String, argument: String)
+signal place_requested(action: SiegeCommand.Action, kind: StringName)
 ## A tile on the keep page that leads to another command bar page (the towers).
 signal page_requested(id: StringName)
 
@@ -14,6 +15,11 @@ const RATING_COLORS: Array[Color] = [Color("d8dde2"), Color("9fd36b"), Color("f0
 ## The army page's own "class": the roster with dismiss, gear and hero paths.
 const SQUADS: StringName = &"squads"
 const CLASS_SIZE := Vector2(100, 38)
+## The keep page's fixed tiles (_fixed_tiles), in order.
+const FIX_POWDER: int = 0
+const FIX_REPAIR: int = 1
+const FIX_TOWERS: int = 2
+const FIX_FORTIFY: int = 3
 const KEEP_GROUPS: Dictionary[StringName, String] = {
 	&"buildings": "Building in the keep",
 	&"supplies": "Supplies",
@@ -28,10 +34,14 @@ var _header := Label.new()
 var _stocks := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
+## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
+var _reinforcements := Label.new()
 var _building_row := UiTiles.flow()
 var _hire_buttons: Array[Button] = []
 var _building_tiles: Array[Button] = []
 var _fixed_tiles: Array[Button] = []
+## Shown while traitors' damage keeps the gate open (CampaignState.gate_broken).
+var _gate_tile: Button
 var _class_buttons: Dictionary[StringName, Button] = {}
 var _class_pages: Dictionary[StringName, Container] = {}
 var _class: StringName = &"infantry"
@@ -76,6 +86,11 @@ func _ready() -> void:
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
+	body.add_child(_reinforcements)
+	_reinforcements.add_theme_color_override("font_color", Color("f2c94c"))
+	_reinforcements.add_theme_font_size_override("font_size", 17)
+	_reinforcements.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reinforcements.custom_minimum_size.x = 390
 	body.add_child(_notice)
 	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.custom_minimum_size.x = 390
@@ -92,6 +107,7 @@ func _build_army() -> void:
 		var title := "Your squads" if kind == SQUADS else UiTiles.CLASS_TITLES[kind]
 		var toggle := UiTiles.tile(title, "", kind, CLASS_SIZE)
 		toggle.add_theme_font_size_override("font_size", 15)
+		UiTiles.set_icon(toggle, UiIcons.section(kind))
 		toggle.toggle_mode = true
 		toggle.button_group = group
 		toggle.pressed.connect(show_class.bind(kind))
@@ -173,8 +189,6 @@ func _build_keep() -> void:
 	split.add_child(_building_row)
 	var powder := _tile(_building_row, "Buy powder", &"supplies", "stock", null, "powder")
 	powder.tooltip_text = "Gunpowder for arquebusiers, musketeers and cannon towers."
-	var mana := _tile(_building_row, "Buy mana", &"supplies", "stock", null, "mana")
-	mana.tooltip_text = "Mana for battle mages."
 	var repair := _tile(_building_row, "Repair walls", &"repair", "repair_all")
 	repair.tooltip_text = "Repair every damaged wall section and tower, as gold allows."
 	var towers := UiTiles.tile("Towers", "on the wall", &"build")
@@ -183,10 +197,24 @@ func _build_keep() -> void:
 	_building_row.add_child(towers)
 	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
 	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
-	_manage_buttons.append_array([powder, mana, repair, fortify])
-	_fixed_tiles = [powder, mana, repair, towers, fortify]
+	_manage_buttons.append_array([powder, repair, fortify])
+	_fixed_tiles = [powder, repair, towers, fortify]
+	var pictures: Array[Texture2D] = [
+		UiIcons.building("powder"),
+		UiIcons.section(&"wall_piece"),
+		UiIcons.section(&"towers"),
+		UiIcons.section(&"towers"),
+	]
+	for index in _fixed_tiles.size():
+		UiTiles.set_icon(_fixed_tiles[index], pictures[index])
 	for tile: Button in _fixed_tiles:
 		tile.mouse_entered.connect(_describe_tile.bind(tile))
+	_gate_tile = _tile(_building_row, "Repair the gate", &"repair", "repair_gate")
+	_gate_tile.tooltip_text = UiHints.GATE_BROKEN
+	UiTiles.set_icon(_gate_tile, UiIcons.section(&"walls"))
+	_gate_tile.mouse_entered.connect(_describe_tile.bind(_gate_tile))
+	_gate_tile.visible = false
+	_manage_buttons.append(_gate_tile)
 	var banner := _row(split)
 	_caption(banner, "Banner:")
 	banner.add_child(_banner)
@@ -255,6 +283,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 		var page := _class_pages[kind]
 		var hire := _tile(page, UiText.unit(def.id), kind, "hire", null, String(def.id))
 		hire.text += "\n" + tr("%d g") % price
+		UiTiles.set_icon(hire, UiIcons.unit(def))
 		UiTiles.fit(hire)
 		hire.set_meta("hint", UiText.unit_summary(def))
 		hire.set_meta("price", price)
@@ -281,17 +310,22 @@ func _bind_buildings(state: CampaignState) -> void:
 		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
 		build.set_meta("price", state.building_price(building))
 		build.set_meta("building", building)
+		UiTiles.set_icon(build, UiIcons.building(building))
 		UiTiles.fit(build)
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
 		_building_tiles.append(build)
-	for index in 2:
-		var resource := "powder" if index == 0 else "mana"
-		var title := "Buy powder" if index == 0 else "Buy mana"
-		_fixed_tiles[index].text = tr(title) + "\n" + tr("%d g") % state.stock_price(resource)
-		_fixed_tiles[index].set_meta("price", state.stock_price(resource))
-	_fixed_tiles[2].text = tr("Repair walls") + "\n" + tr("all sections")
-	_fixed_tiles[4].text = tr("Fortify as before") + "\n" + tr("last battle")
+	_gate_tile.visible = state.gate_broken and state.event_rules != null
+	if _gate_tile.visible:
+		var mend := state.event_rules.gate_repair_cost
+		_gate_tile.text = tr("Repair the gate") + "\n" + tr("%d g") % mend
+		_gate_tile.set_meta("price", mend)
+		UiTiles.fit(_gate_tile)
+	var powder_price := state.stock_price("powder")
+	_fixed_tiles[FIX_POWDER].text = tr("Buy powder") + "\n" + tr("%d g") % powder_price
+	_fixed_tiles[FIX_POWDER].set_meta("price", powder_price)
+	_fixed_tiles[FIX_REPAIR].text = tr("Repair walls") + "\n" + tr("all sections")
+	_fixed_tiles[FIX_FORTIFY].text = tr("Fortify as before") + "\n" + tr("last battle")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():
@@ -314,26 +348,21 @@ func _describe_tile(tile: Button) -> void:
 		if building == "tenement":
 			rows.append([tr("Per enemy killed"), tr("%d g") % _state.economy.tenement_kill_gold])
 			rows.append([tr("Per morning"), tr("%d g") % _state.economy.tenement_daily])
-	if _state != null and fixed in [0, 1]:
+	if _state != null and fixed == FIX_POWDER:
 		kind = &"supplies"
-		var resource := "powder" if fixed == 0 else "mana"
-		var powder := fixed == 0
-		price = _state.stock_price(resource)
-		var shipment := _state.economy.powder_shipment if powder else _state.economy.mana_shipment
-		var stored := _state.powder if powder else _state.mana
-		var cap := _state.powder_cap() if powder else _state.mana_cap()
-		rows = [[tr("Shipment"), str(shipment)], [tr("In store"), "%d/%d" % [stored, cap]]]
-	elif _state != null and fixed == 2:
+		price = _state.stock_price("powder")
+		var stored := "%d/%d" % [_state.powder, _state.powder_cap()]
+		rows = [[tr("Shipment"), str(_state.economy.powder_shipment)], [tr("In store"), stored]]
+	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
-	elif fixed in [3, 4]:
+	elif fixed in [FIX_TOWERS, FIX_FORTIFY]:
 		kind = &"build"
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")
 	group = tr(group)
-	_keep_card.show_entry(
-		title, tr("%d g") % price if price > 0 else "", kind, group, rows, tr(hint)
-	)
+	var cost := tr("%d g") % price if price > 0 else ""
+	_keep_card.show_entry(title, cost, kind, group, rows, tr(hint), tile.icon)
 
 
 func update_state(state: CampaignState, world: SimWorld, notice: String) -> void:
@@ -344,10 +373,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
-	var mana := world.supplies.mana if fighting else state.mana
+	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
 	_stocks.text = (
-		tr("%d gold  ·  %d powder  ·  %d mana  ·  %d/%d squads")
-		% [state.gold, powder, mana, state.roster.size(), state.squad_cap()]
+		tr("%d gold  ·  %d powder  ·  %d/%d squads")
+		% [gold, powder, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
@@ -357,8 +386,11 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if fighting and state.building_count("tenement") > 0:
 			var rent := CampaignBattle.rent(state, world.supplies.kills)
 			_preview.text += "\n" + tr("Projected rent: +%d gold") % rent
+	var shown := notice if not notice.is_empty() else state.summary
+	if notice == "Day saved." and not state.summary.is_empty():
+		shown += "\n" + state.summary
 	var lines: PackedStringArray = []
-	for line in (notice if not notice.is_empty() else state.summary).split("\n"):
+	for line in shown.split("\n"):
 		lines.append(UiText.t(line))
 	_notice.text = "\n".join(lines)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
@@ -366,8 +398,20 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_notice.add_theme_color_override("font_color", tint)
 	var manage := state.can_manage()
 	var morning := state.phase == PHASE.MORNING
+	var banner := CampaignEvents.reinforcement_banner(state)
+	_reinforcements.text = UiText.t(banner) if not banner.is_empty() else ""
+	_reinforcements.visible = not banner.is_empty()
 	for button in _hire_buttons:
-		_allow(button, morning, UiHints.HIRE_MORNING)
+		var lock := ""
+		if _db != null:
+			lock = CampaignEvents.tier_lock(
+				state, _db.get_unit(StringName(str(button.get_meta("unit", ""))))
+			)
+		_allow(
+			button,
+			morning and lock.is_empty(),
+			lock if not lock.is_empty() else UiHints.HIRE_MORNING
+		)
 		_afford(button, state.gold)
 	for button in _building_tiles:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
@@ -415,10 +459,17 @@ func _button(
 	button.text = label
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(
-		func() -> void: requested.emit(action, fallback if picker == null else _selected(picker))
+		func() -> void: _request(action, fallback if picker == null else _selected(picker))
 	)
 	parent.add_child(button)
 	return button
+
+
+func _request(action: String, argument: String) -> void:
+	if action == "build" and argument != "castle":
+		place_requested.emit(SiegeCommand.Action.BUILD_BUILDING, StringName(argument))
+	else:
+		requested.emit(action, argument)
 
 
 ## A tile that sends [param action] like [method _button].

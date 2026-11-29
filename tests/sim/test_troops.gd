@@ -29,6 +29,7 @@ func test_routed_defender_rallies_and_returns_to_its_wall_section() -> void:
 	line.shock = 300
 	_world.morale.assess(_world, line)
 	assert_true(line.routed)
+	line.broken = false  # the blow is only a way to rout it: not broken for good
 	assert_eq(line.wall_section, -1)
 	assert_eq(line.post_section, section.index)
 	var rallied_at := -1
@@ -67,10 +68,13 @@ func test_rally_needs_calm_and_comes_sooner_near_a_banner() -> void:
 	assert_false(other.routed, "a banner nearby doubles the pace")
 
 
-func test_attackers_of_a_fortress_do_not_rally_and_rallies_are_limited() -> void:
+func test_rally_attackers_switch_and_rallies_are_limited() -> void:
 	var attacker := _spawn(&"militia", Vector2(2000, 300), 1)
 	_rout(attacker)
-	assert_false(BattleMorale.may_rally(_world, attacker))
+	assert_eq(_db.rules.troops.rally_attackers, 1, "attackers of a fortress rally too (0.14.2)")
+	assert_true(BattleMorale.may_rally(_world, attacker))
+	_db.rules.troops.rally_attackers = 0
+	assert_false(BattleMorale.may_rally(_world, attacker), "switched off: only defenders rally")
 	var line := _spawn(&"swordsman", Vector2(700, 300))
 	_rout(line)
 	assert_true(BattleMorale.may_rally(_world, line))
@@ -195,6 +199,7 @@ func _rout(squad: SimSquad) -> void:
 	squad.shock = 300
 	_world.morale.assess(_world, squad)
 	assert_true(squad.routed)
+	squad.broken = false  # the blow is only a way to rout it: not broken for good
 
 
 func _engine(kind: StringName, section: int) -> SiegeMachine:

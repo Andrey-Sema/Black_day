@@ -104,14 +104,15 @@ func test_hero_perks_unlock_with_level() -> void:
 	var world := _battle("barons")
 	var captain := world.spawn_squad(&"captain", 0, Vector2(700, 300), Vector2.RIGHT)
 	var line := world.spawn_squad(&"swordsman", 0, Vector2(700, 360), Vector2.RIGHT)
+	var command := heroes.command_resolve  # from the first level, his own squad included
 	captain.hero_level = heroes.veteran_level - 1
-	assert_eq(Leadership.resolve_bonus(world, captain), 0)
-	assert_eq(Leadership.resolve_bonus(world, line), 0)
+	assert_eq(Leadership.resolve_bonus(world, captain), command)
+	assert_eq(Leadership.resolve_bonus(world, line), command)
 	captain.hero_level = heroes.veteran_level
-	assert_eq(Leadership.resolve_bonus(world, captain), heroes.veteran_resolve)
-	assert_eq(Leadership.resolve_bonus(world, line), 0)
+	assert_eq(Leadership.resolve_bonus(world, captain), heroes.veteran_resolve + command)
+	assert_eq(Leadership.resolve_bonus(world, line), command)
 	captain.hero_level = heroes.legend_level
-	assert_eq(Leadership.resolve_bonus(world, line), heroes.legend_aura_resolve)
+	assert_eq(Leadership.resolve_bonus(world, line), heroes.legend_aura_resolve + command)
 	assert_eq(
 		Leadership.perks(heroes, heroes.legend_level), PackedStringArray(["Steady", "Legend"])
 	)
@@ -122,7 +123,9 @@ func test_living_boss_commands_nearby_allies() -> void:
 	var guard := world.spawn_squad(&"imperial_guard", 1, Vector2(1500, 300), Vector2.LEFT)
 	assert_eq(Leadership.resolve_bonus(world, guard), 0)
 	world.spawn_squad(&"imperial_marshal", 1, Vector2(1520, 330), Vector2.LEFT)
-	assert_eq(Leadership.resolve_bonus(world, guard), db.rules.bosses.command_resolve)
+	# The boss is a hero too: his command aura comes with the boss's.
+	var expected := db.rules.bosses.command_resolve + db.rules.heroes.command_resolve
+	assert_eq(Leadership.resolve_bonus(world, guard), expected)
 
 
 func test_dragon_boss_battle_is_deterministic() -> void:

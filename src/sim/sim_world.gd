@@ -11,6 +11,9 @@ const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
 const MAX_DIAGNOSTICS: int = 200
+## A side whose every fighting squad has been fleeing this long has lost the battle: the
+## winner no longer waits for the last fugitive to run off the field.
+const ROUT_VICTORY_TICKS: int = TICK_RATE * 5
 
 var tick: int = 0
 var rng_seed: int
@@ -29,6 +32,7 @@ var corpses: Array[SimCorpse] = []
 var projectiles: ProjectilePool = ProjectilePool.new()
 var grid: SpatialHash = SpatialHash.new(GRID_CELL)
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY randomness source
+var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
 ## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
@@ -37,11 +41,16 @@ var diagnostics: PackedStringArray = []
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
+var _blue_squads: Array[SimSquad] = []
+var _red_squads: Array[SimSquad] = []
+var _other_squads: int = 0
 var _next_unit_id: int = 1
 var _next_squad_id: int = 1
 var _next_projectile_id: int = 1
 var _pending: Array[SimCommand] = []
 var _team_advance: Dictionary[int, float] = {}
+## Team -> tick since which all its fighting squads are routed (see routed_for()).
+var _routed_since: Dictionary[int, int] = {}
 var _query: Array[SimUnit] = []  ## scratch buffers, reused to avoid allocations every tick
 var _pushes: Array[Vector2] = []
 
@@ -64,6 +73,7 @@ func spawn_squad(
 		report("spawn: unknown unit id '%s'" % def_id)
 		return null
 	var def := db.get_unit(def_id)
+	max_body_radius = maxf(max_body_radius, def.radius)
 	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
 	_next_squad_id += 1
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
@@ -89,6 +99,12 @@ func spawn_squad(
 		grid.insert(unit)
 	squads.append(squad)
 	_squads_by_id[squad.id] = squad
+	if team == 0:
+		_blue_squads.append(squad)
+	elif team == 1:
+		_red_squads.append(squad)
+	else:
+		_other_squads += 1
 	return squad
 
 
@@ -102,6 +118,24 @@ func get_squad(id: int) -> SimSquad:
 	if _squads_by_id.has(id):
 		return _squads_by_id[id]
 	return null
+
+
+## Common targeting path keeps allied formations out of the scan.
+func opposing_squads(team: int) -> Array[SimSquad]:
+	if (
+		_other_squads > 0
+		or (_blue_squads.size() + _red_squads.size() != squads.size())
+		or (team != 0 and team != 1)
+	):
+		return squads
+	return _red_squads if team == 0 else _blue_squads
+
+
+## Same-team formations in creation order for local waiting queues.
+func allied_squads(team: int) -> Array[SimSquad]:
+	if _blue_squads.size() + _red_squads.size() != squads.size() or (team != 0 and team != 1):
+		return squads
+	return _blue_squads if team == 0 else _red_squads
 
 
 ## Direction along x in which squads of [param team] advance when idle: +1, -1 or 0 (hold).
@@ -183,7 +217,34 @@ func get_winner() -> int:
 		return DRAW
 	if teams.size() == 1:
 		return teams.keys()[0]
+	for team: int in teams:
+		if routed_for(team, ROUT_VICTORY_TICKS) and teams.size() == 2:
+			return 1 - team if team in [0, 1] else NO_WINNER
 	return NO_WINNER
+
+
+## True when every fighting squad of [param team] (civilians aside) has been routed for at
+## least [param ticks].
+func routed_for(team: int, ticks: int) -> bool:
+	return _routed_since.has(team) and tick - _routed_since[team] >= ticks
+
+
+func _track_routs() -> void:
+	for team: int in [0, 1]:
+		var fighting := false
+		var all_routed := true
+		for squad in squads:
+			if squad.team != team or squad.def.has_tag(&"civilian") or not squad.is_alive():
+				continue
+			fighting = true
+			if not squad.routed:
+				all_routed = false
+				break
+		if fighting and all_routed:
+			if not _routed_since.has(team):
+				_routed_since[team] = tick
+		else:
+			_routed_since.erase(team)
 
 
 func step() -> void:
@@ -200,15 +261,19 @@ func step() -> void:
 		BossTactics.update(self)
 	if morale != null:
 		morale.update(self)
+		_track_routs()
 	for unit in units:
 		unit.prev_pos = unit.pos
 	for squad in squads:
+		Arcana.surge(self, squad)
 		Arcana.heal(self, squad)
 		FieldMedic.treat(self, squad)
 		SquadAI.update(self, squad)
 	for squad in squads:
 		var marching := (
-			squad.marching_without_combat() or (siege != null and siege.tasks.has(squad.id))
+			squad.king_destination.is_finite()
+			or squad.marching_without_combat()
+			or (siege != null and siege.tasks.has(squad.id))
 		)
 		for member in squad.members:
 			UnitAI.update(self, member, squad, _query, marching)
@@ -262,7 +327,9 @@ func checksum() -> int:
 					squad.rallies,
 					squad.post_section,
 					squad.post_point,
-					squad.engine_ready
+					squad.engine_ready,
+					squad.king_destination,
+					squad.king_rally_until
 				]
 			)
 		)
@@ -277,6 +344,8 @@ func checksum() -> int:
 		data.append(squad.formation)
 		data.append(hash(squad.speed_factor))
 		data.append(hash(squad.march_speed))
+		if squad.assault_marker.is_finite():
+			data.append(hash(squad.assault_marker))
 		data.append(hash(squad.projectile_damage_factor))
 		data.append(hash(squad.facing))
 		data.append(squad.target_squad_id)
@@ -315,6 +384,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if commander != null and commander.camp != null:
+		data.append(commander.camp.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:
@@ -408,6 +479,12 @@ func _compact_units(first: int) -> void:
 			kept += 1
 		else:
 			_squads_by_id.erase(squad.id)
+			if squad.team == 0:
+				_blue_squads.erase(squad)
+			elif squad.team == 1:
+				_red_squads.erase(squad)
+			else:
+				_other_squads -= 1
 			if siege != null:
 				siege.tasks.erase(squad.id)
 	squads.resize(kept)

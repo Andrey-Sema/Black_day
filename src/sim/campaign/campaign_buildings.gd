@@ -1,0 +1,137 @@
+class_name CampaignBuildings
+extends RefCounted
+## Placement and campaign persistence for ordinary buildings and the powder store.
+
+const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
+	"guild": Vector2(-195.0, -326.0),
+	"barracks": Vector2(-52.0, -326.0),
+	"market": Vector2(90.0, -326.0),
+	"infirmary": Vector2(-120.0, 371.0),
+	"smithy": Vector2(45.0, 371.0),
+	"tenement": Vector2(-222.0, -136.0),
+}
+
+
+static func ready_fort(state: CampaignState, db: GameDB) -> Dictionary:
+	if state.fort.has("buildings"):
+		return state.fort
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.restore(siege, state.fort)
+	for kind: String in DEFAULT_PLOTS:
+		for index in state.building_count(kind):
+			var point := default_site(siege, kind, index)
+			var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
+			siege.works.buildings.append(building)
+	var fort := CampaignFort.snapshot(siege)
+	if state.fort.has("keep_hp"):
+		fort["keep_hp"] = state.fort["keep_hp"]
+	return fort
+
+
+static func capacity(catalog: SiegeCatalog, kind: String) -> int:
+	if kind == "warehouse":
+		return roundi(catalog.number("powder_hp"))
+	return roundi(catalog.number("building_hp"))
+
+
+static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector2:
+	if kind == "warehouse":
+		return siege.powder_position
+	var court := Vector2(
+		siege.keep.line_x, siege.fortress.segments[siege.fortress.gate_index].center()
+	)
+	var offset: Vector2 = DEFAULT_PLOTS.get(kind, Vector2.ZERO)
+	if kind == "tenement" and index > 0:
+		offset.y += 369.0
+	elif kind == "barracks" and index > 0:
+		offset.x += 124.0 * ((index + 1) / 2)
+		offset.y += 136.0 if index % 2 else -136.0
+	var bounds := siege.fortress.bounds.grow(-52.0)
+	return (court + offset).clamp(bounds.position, bounds.end)
+
+
+static func blocker(siege: SiegeBattle, at: Vector2) -> String:
+	var works := siege.works
+	var reason := works.blocker(FieldWorks.BUILDING, at)
+	if not reason.is_empty():
+		return reason
+	var area := SiegeBuilding.footprint(at)
+	if area.intersects(SiegeBuilding.footprint(siege.keep.point).grow(26.0)):
+		return "Too close to another work."
+	if siege.powder_hp > 0 and area.intersects(SiegeBuilding.footprint(siege.powder_position)):
+		return "Too close to another work."
+	return ""
+
+
+static func place(state: CampaignState, db: GameDB, kind: String, at: Vector2) -> String:
+	var fort := ready_fort(state, db)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+	CampaignFort.restore(siege, fort)
+	var point := at if at.is_finite() else default_site(siege, kind, state.building_count(kind))
+	if at.is_finite():
+		var reason := blocker(siege, point)
+		if not reason.is_empty():
+			return reason
+	if kind == "warehouse":
+		siege.powder_position = point
+		siege.powder_hp = capacity(siege.catalog, kind)
+	else:
+		siege.works.buildings.append(SiegeBuilding.new(kind, point, capacity(siege.catalog, kind)))
+	CampaignFort._store(state, siege)
+	return ""
+
+
+static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
+	for building in siege.works.buildings:
+		if building.hp > 0:
+			continue
+		var remaining := state.building_count(building.kind) - 1
+		if remaining > 0:
+			state.buildings[building.kind] = remaining
+		else:
+			state.buildings.erase(building.kind)
+			state.idle_buildings.erase(building.kind)
+
+
+static func restore(siege: SiegeBattle, data: Dictionary) -> bool:
+	siege.works.buildings.clear()
+	var rows: Variant = data.get("buildings", [])
+	if not rows is Array or (rows as Array).size() > CampaignState.BUILDINGS.size() + 12:
+		return false
+	for raw: Variant in rows:
+		if not raw is Dictionary:
+			return false
+		var row: Dictionary = raw
+		var kind := str(row.get("kind"))
+		var point := point_of(row)
+		var maximum := capacity(siege.catalog, kind)
+		var hp := DataConvert.to_float(row.get("hp"), -1)
+		if (
+			not DEFAULT_PLOTS.has(kind)
+			or not valid_site(siege, point)
+			or not is_finite(hp)
+			or hp != floorf(hp)
+			or hp < 1
+			or hp > maximum
+		):
+			return false
+		var building := SiegeBuilding.new(kind, point, maximum)
+		building.hp = int(hp)
+		siege.works.buildings.append(building)
+	if data.has("powder_site"):
+		var raw_site: Variant = data["powder_site"]
+		if not raw_site is Dictionary:
+			return false
+		var site := point_of(raw_site as Dictionary)
+		if not valid_site(siege, site):
+			return false
+		siege.powder_position = site
+	return true
+
+
+static func point_of(row: Dictionary) -> Vector2:
+	return Vector2(DataConvert.to_float(row.get("x"), INF), DataConvert.to_float(row.get("y"), INF))
+
+
+static func valid_site(siege: SiegeBattle, at: Vector2) -> bool:
+	return at.is_finite() and siege.fortress.bounds.encloses(SiegeBuilding.footprint(at))

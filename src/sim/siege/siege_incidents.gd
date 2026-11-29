@@ -1,0 +1,199 @@
+class_name SiegeIncidents
+extends RefCounted
+## Campaign battle events (rules.json "events"), rolled with SimWorld.rng so replays agree.
+##   Traitors: every period a roll may throw the gate open and break its mechanism: it stays
+##   open (the player cannot shut it) until mended for gold between battles or the campaign
+##   ends. Each of our soldiers fallen (in this battle and, at half weight a day, before) makes
+##   the next roll likelier, up to the cap.
+##   Saboteurs: every period a roll may blow up a tower or the castle (damage_min..damage_max)
+##   or put a tower (for the rest of the battle) or a keep building (for the next day) out of
+##   action.
+
+const SILENT: int = 1 << 30  ## a sabotaged tower's next shot (never, this battle)
+
+var rules: EventRules
+var hard: bool = false
+var gate_broken: bool = false
+## Chance earned by the fallen before this battle (hundredths of a percent).
+var traitor_bonus: int = 0
+## Our soldiers fallen in this battle.
+var fallen: int = 0
+## Keep buildings saboteurs may strike, and those they put out of action.
+var buildings: PackedStringArray = []
+var sabotaged: PackedStringArray = []
+var lost_squads: int = 0
+var king_at: int = 0
+var king_arrived: bool = false
+var friendly_only: bool = false
+
+
+func _init(p_rules: EventRules, configuration: Dictionary) -> void:
+	rules = p_rules
+	friendly_only = DataConvert.to_bool(configuration.get("friendly_only"))
+	hard = DataConvert.to_bool(configuration.get("hard"))
+	gate_broken = DataConvert.to_bool(configuration.get("gate_broken"))
+	traitor_bonus = clampi(DataConvert.to_int(configuration.get("traitor_bonus")), 0, 10000)
+	var targets: Variant = configuration.get("sabotage", [])
+	if targets is Array:
+		for kind: Variant in targets:
+			buildings.append(str(kind))
+
+
+## The gate a battle opens with when it was broken before: open, grate up.
+func install(world: SimWorld) -> void:
+	if gate_broken:
+		_break_gate(world, false)
+
+
+func update(world: SimWorld) -> void:
+	var siege := world.siege
+	if siege.phase != SiegeBattle.Phase.ASSAULT:
+		return
+	if friendly_only:
+		_king_roll(world)
+		return
+	var period := rules.traitor_hard_period_ticks if hard else rules.traitor_period_ticks
+	if not gate_broken and world.tick % period == 0 and roll(world, traitor_chance()):
+		_break_gate(world, true)
+	var sabotage := rules.saboteur_hard_chance if hard else rules.saboteur_chance
+	if world.tick % rules.saboteur_period_ticks == 0 and roll(world, sabotage):
+		_sabotage(world)
+	_king_roll(world)
+
+
+## The traitors' chance now (hundredths of a percent): base, the fallen's weight, the cap.
+func traitor_chance() -> int:
+	var base := rules.traitor_hard_chance if hard else rules.traitor_chance
+	var weight := traitor_bonus + fallen * rules.traitor_death_bonus
+	return mini(rules.traitor_chance_cap, base + weight)
+
+
+func checksum() -> int:
+	return hash([gate_broken, fallen, sabotaged, lost_squads, king_at, king_arrived])
+
+
+static func roll(world: SimWorld, chance: int) -> bool:
+	return chance > 0 and world.rng.randi_range(0, 9999) < chance
+
+
+## A squad whose last soldier was killed counts as lost; flight alone does not.
+func record_death(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
+	if unit.team != 0 or unit.def.has_tag(&"civilian"):
+		return
+	fallen += 1
+	if (
+		squad != null
+		and not squad.members.any(func(member: SimUnit) -> bool: return member.is_alive())
+	):
+		lost_squads += 1
+		if lost_squads == rules.king_loss_threshold + 1:
+			king_at = world.tick + rules.king_period_ticks
+
+
+func king_chance() -> int:
+	var extra := lost_squads - rules.king_loss_threshold - 1
+	return mini(rules.king_chance_cap, rules.king_chance + maxi(0, extra) * rules.king_loss_bonus)
+
+
+func _king_roll(world: SimWorld) -> void:
+	if king_arrived or king_at == 0 or world.tick < king_at:
+		return
+	king_at += rules.king_period_ticks
+	if not roll(world, king_chance()):
+		return
+	king_arrived = true
+	_king_relief(world)
+
+
+func _king_relief(world: SimWorld) -> void:
+	for squad in world.squads:
+		if squad.team != 0 or not squad.is_alive() or squad.def.has_tag(&"civilian"):
+			continue
+		squad.king_rally_until = world.tick + rules.king_grace_ticks
+		squad.resolve += rules.king_resolve
+		if squad.routed:
+			squad.broken = false
+			BattleMorale.rally(world, squad)
+		for unit in squad.members:
+			unit.withdrawing = false
+	var keep := world.siege.keep
+	var start := world.bounds.position.x + 42.0
+	for i in 3:
+		var y := clampf(
+			keep.point.y + (i - 1) * 85.0, world.bounds.position.y + 32.0, world.bounds.end.y - 32.0
+		)
+		var kind := &"guard_pike" if i < 2 else &"winged_hussar"
+		var squad := world.spawn_squad(kind, 0, Vector2(start, y), Vector2.RIGHT)
+		squad.king_destination = Vector2(keep.line_x, y)
+		squad.march_speed = rules.king_march_speed
+		squad.march_x = keep.line_x
+		squad.stance = SimSquad.Stance.HOLD_GROUND
+
+	world.siege.message("The King sends aid! Long live the King!")
+
+
+func lucky_find(world: SimWorld, def: UnitDef) -> void:
+	if def.tier < rules.find_tier or not roll(world, rules.find_chance):
+		return
+	var rolled := world.rng.randi_range(rules.find_gold_min, rules.find_gold_max)
+	var gold := 0
+	if world.supplies != null:
+		var supplies := world.supplies
+		gold = mini(
+			rolled, supplies.costs.gold_limit - supplies.starting_gold - supplies.found_gold
+		)
+		supplies.found_gold += gold
+	elif world.commander != null and world.commander.camp != null:
+		gold = world.commander.camp.earn(rolled)
+	if gold > 0:
+		world.siege.message("Lucky find! +%d gold", [gold])
+
+
+func _break_gate(world: SimWorld, announce: bool) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	if gate.hp == 0:
+		return
+	gate_broken = true
+	gate.leaves_open = true
+	gate.grate_raised = true
+	if announce:
+		world.siege.message("Traitors! They threw the gate open and broke its mechanism")
+
+
+func _sabotage(world: SimWorld) -> void:
+	var siege := world.siege
+	var towers: Array[SiegeTower] = []
+	for tower: SiegeTower in siege.towers.values():
+		if tower.hp > 0:
+			towers.append(tower)
+	for tower in siege.works.towers:
+		if tower.hp > 0:
+			towers.append(tower)
+	# Targets: a standing tower, the castle, or a keep building (by name).
+	var choices := towers.size() + 1 + buildings.size()
+	var pick := world.rng.randi_range(0, choices - 1)
+	var blast := world.rng.randi_range(0, 1) == 0
+	if pick < towers.size():
+		var tower := towers[pick]
+		if blast:
+			var damage := world.rng.randi_range(
+				rules.saboteur_damage_min, rules.saboteur_damage_max
+			)
+			if tower.on_field():
+				siege.works.damage_tower(tower, damage)
+			else:
+				tower.hp = maxi(0, tower.hp - damage)
+			siege.message("Saboteurs! A tower was blown up (%d damage)", [damage])
+		else:
+			tower.ready_at = SILENT
+			siege.message("Saboteurs! A tower is out of action for the day")
+	elif pick == towers.size():
+		var damage := world.rng.randi_range(rules.saboteur_damage_min, rules.saboteur_damage_max)
+		siege.keep.damage(world, damage)
+		siege.message("Saboteurs! A blast at the castle (%d damage)", [damage])
+	else:
+		var kind := buildings[pick - towers.size() - 1]
+		if kind not in sabotaged:
+			sabotaged.append(kind)
+		siege.message("Saboteurs! %s is out of action tomorrow", [kind.capitalize()])

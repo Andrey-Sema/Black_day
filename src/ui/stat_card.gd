@@ -14,7 +14,7 @@ const TRAITS: Array[Array] = [
 	[&"sapper", "Repairs walls and digs countermines"],
 	[&"saboteur", "Sets enemy engines on fire"],
 	[&"gunpowder", "Spends gunpowder"],
-	[&"mage", "Spends mana"],
+	[&"mage", "Ultimate: every 37-49 s a triple volley"],
 	[&"hero", "Hero: gains levels and gear"],
 	[&"fear", "Frightens nearby enemies"],
 	[&"elite", "Elite: hard to crit"],
@@ -22,6 +22,8 @@ const TRAITS: Array[Array] = [
 	[&"fast", "Fast"],
 ]
 
+## A picture of the described choice (UiIcons) beside its name; hidden when there is none.
+var _picture := TextureRect.new()
 var _title := Label.new()
 var _price := Label.new()
 var _kind := Label.new()
@@ -44,6 +46,11 @@ func _init() -> void:
 	add_child(body)
 	var head := HBoxContainer.new()
 	body.add_child(head)
+	_picture.custom_minimum_size = Vector2(52, 52)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_picture.visible = false
+	head.add_child(_picture)
 	_title.add_theme_font_size_override("font_size", 18)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.clip_text = true
@@ -53,6 +60,7 @@ func _init() -> void:
 	head.add_child(_price)
 	_kind.add_theme_font_size_override("font_size", 14)
 	body.add_child(_kind)
+	body.add_child(_note)  # what the choice is for comes first: the numbers below may scroll
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 0)
@@ -60,14 +68,22 @@ func _init() -> void:
 	_note.add_theme_font_size_override("font_size", 14)
 	_note.add_theme_color_override("font_color", Color("b9c4cc"))
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(_note)
 
 
-## Fills the card: [param rows] are [label, value] pairs shown two per line.
+## Fills the card: [param rows] are [label, value] pairs shown two per line; [param note]
+## says in plain words what the choice is for; [param picture] shows it (UiIcons).
 func show_entry(
-	title: String, price: String, kind: StringName, subtitle: String, rows: Array, note: String
+	title: String,
+	price: String,
+	kind: StringName,
+	subtitle: String,
+	rows: Array,
+	note: String,
+	picture: Texture2D = null
 ) -> void:
 	var accent := UiTiles.color(kind)
+	_picture.texture = picture
+	_picture.visible = picture != null
 	_style.border_color = accent
 	_title.text = title
 	_price.text = price
@@ -107,10 +123,13 @@ func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 		[tr("Speed"), "%.0f" % def.speed],
 		[tr("Morale"), str(def.morale)],
 	]
-	var note := _traits(def, db)
-	show_entry(
-		UiText.unit(def.id), tr("%d g") % price if price > 0 else "", kind, subtitle, rows, note
-	)
+	var note := tr(UiHints.ROLES[kind])
+	var traits := _traits(def, db)
+	if not traits.is_empty():
+		note += "\n" + traits
+	var title := UiText.unit(def.id)
+	var cost := tr("%d g") % price if price > 0 else ""
+	show_entry(title, cost, kind, subtitle, rows, note, UiIcons.unit(def))
 
 
 func _traits(def: UnitDef, db: GameDB) -> String:

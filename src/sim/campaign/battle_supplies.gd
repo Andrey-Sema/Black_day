@@ -13,11 +13,16 @@ var mana: int
 var armor: int
 var warehouse_lost: bool = false
 var kills: int = 0
+## Extra gold earned by kills, by the tier of the fallen (economy.kill_bounty).
+var bounty: int = 0
+var found_gold: int = 0
+var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
 
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	costs = p_costs
+	starting_gold = clampi(DataConvert.to_int(stocks.get("gold")), 0, costs.gold_limit)
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
@@ -42,9 +47,15 @@ func pay_shot(unit: SimUnit) -> bool:
 		return true
 	if unit.def.has_tag(&"gunpowder"):
 		return spend_powder(costs.powder_per_shot)
-	if unit.def.has_tag(&"mage"):
-		return spend_mana(costs.mana_per_cast)
-	return true
+	return true  # mages cast freely: mana is gone from the game
+
+
+## Counts an enemy [param def] killed: one more kill and its tier's bounty.
+func record_kill(def: UnitDef) -> void:
+	kills += 1
+	var table := costs.kill_bounty
+	if not table.is_empty():
+		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
 
 
 func lose_warehouse() -> void:
@@ -53,4 +64,4 @@ func lose_warehouse() -> void:
 
 
 func checksum() -> int:
-	return hash([powder, mana, armor, warehouse_lost, kills, deployment])
+	return hash([powder, mana, armor, warehouse_lost, kills, deployment, found_gold, bounty])

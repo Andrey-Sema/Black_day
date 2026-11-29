@@ -78,10 +78,11 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	assert_eq(state.mana, state.mana_cap())
 
 
-func test_powder_and_mana_spent_only_when_shots_launch() -> void:
+## Powder is spent only when a shot launches; mages cast without mana (removed from the game).
+func test_powder_spent_only_when_shots_launch_and_mages_cast_freely() -> void:
 	var state := CampaignState.start(db, 89, 1, 0)
 	state.powder = 1
-	state.mana = state.economy.mana_per_cast  # one cast
+	state.mana = 0
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
 	var rifle := world.spawn_squad(&"arquebusier", 0, Vector2(870, 50), Vector2.RIGHT)
 	var mage := world.spawn_squad(&"fire_mage", 0, Vector2(870, 500), Vector2.RIGHT)
@@ -90,8 +91,7 @@ func test_powder_and_mana_spent_only_when_shots_launch() -> void:
 		Combat.fire(world, rifle.members[0], target)
 		Combat.fire(world, mage.members[0], target)
 	assert_eq(world.supplies.powder, 0)
-	assert_eq(world.supplies.mana, 0)
-	assert_eq(world.projectiles.active.size(), 2)
+	assert_eq(world.projectiles.active.size(), 3, "one bullet, two spells")
 
 
 func test_wounded_miss_the_next_day_and_checkpoint_migrates() -> void:

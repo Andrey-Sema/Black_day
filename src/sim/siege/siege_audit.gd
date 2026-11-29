@@ -17,6 +17,8 @@ static func checksum(world: SimWorld) -> int:
 		siege.wall_guard,
 		siege.tower_damage,
 		siege.tower_reach,
+		siege.keep.checksum(),
+		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
 	for section in siege.fortress.segments:
 		data.append(
@@ -58,7 +60,13 @@ static func checksum(world: SimWorld) -> int:
 			]
 		)
 	for trap: SiegeTrap in siege.traps.values():
-		data.append([trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until])
+		data.append(
+			[trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until, trap.hp]
+		)
+	for building in siege.works.buildings:
+		data.append(building.to_row())
+	if not siege.works.is_empty():
+		data.append(siege.works.checksum())
 	for shot in siege.shots:
 		data.append(
 			[
@@ -129,6 +137,12 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			or wall.section_at(tower.site).index != tower.section
 		):
 			problems.append("invalid tower in section %d" % tower.section)
+	for piece in siege.works.walls:
+		if piece.hp <= 0 or piece.hp > piece.max_hp:
+			problems.append("invalid field wall %d" % piece.id)
+	for tower in siege.works.towers:
+		if tower.hp <= 0 or tower.hp > tower.max_hp(siege.catalog) or not tower.on_field():
+			problems.append("invalid field tower")
 	for squad in world.squads:
 		if squad.wall_section < -1 or squad.wall_section >= wall.segments.size():
 			problems.append("invalid wall assignment for squad %d" % squad.id)
