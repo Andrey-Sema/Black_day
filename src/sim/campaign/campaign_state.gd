@@ -31,10 +31,21 @@ const START_ARMY: Array[StringName] = [
 ## Buildings in display order. Their prices are economy.building_cost.
 ## "castle" is the castle's upgrade (SiegeKeep): rank 1 then 2.
 const BUILDINGS: Array[String] = [
-	"castle", "market", "tenement", "smithy", "warehouse", "guild", "infirmary", "barracks"
+	"castle",
+	"market",
+	"tenement",
+	"smithy",
+	"warehouse",
+	"guild",
+	"infirmary",
+	"barracks",
+	"house",
+	"quarry",
+	"tiltyard",
+	"school"
 ]
 ## Buildings the keep can hold several of (stored as a count, not as true).
-const COUNTED: Array[String] = ["barracks", "tenement", "castle"]
+const COUNTED: Array[String] = ["barracks", "tenement", "castle", "house"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -76,6 +87,12 @@ var idle_buildings: Dictionary = {}
 var keep_rules: KeepRules
 ## Campaign progression rules (set by start() and CampaignCodec; null in bare test states).
 var progress_rules: ProgressRules
+## The keep's townsfolk (Settlement): reservists at hand, the quarry's crew; null-safe rules.
+var settlement_rules: SettlementRules
+var reserve: int = 0
+var quarry_crew: int = 0
+## The attackers' field camp between days (EnemyCamp.write), empty before the first assault.
+var enemy_camp: Dictionary = {}
 ## Lasting story boons of this scene (StoryBoons): effect names of research, relic, specialty.
 var boons: PackedStringArray = []
 var buildings: Dictionary = {"warehouse": true}
@@ -142,6 +159,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.settlement_rules = db.rules.settlement
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
@@ -192,6 +210,8 @@ func building_limit(kind: String) -> int:
 			return economy.max_tenements
 		"castle":
 			return 2
+		"house":
+			return 3
 	return 1
 
 
@@ -222,6 +242,8 @@ func building_price(kind: String) -> int:
 		return base + economy.barracks_price_step * building_count(kind)
 	if kind == "castle":
 		return base + economy.castle_price_step * building_count(kind)
+	if kind == "house" and settlement_rules != null:
+		return base + settlement_rules.house_price_step * building_count(kind)
 	if kind == "warehouse" and progress_rules != null:
 		return base * progress_rules.warehouse_rebuild_percent / 100
 	return base
@@ -309,7 +331,7 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
-	if kind != "castle":
+	if kind != "castle" and not (kind == "house" and building_count(kind) > 0):
 		var reason := CampaignBuildings.place(self, db, kind, at)
 		if not reason.is_empty():
 			return reason
@@ -318,6 +340,7 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 		fort["keep_hp"] = DataConvert.to_int(fort["keep_hp"]) + roundi(db.siege.number(extra))
 	pay("build", cost)
 	buildings[kind] = building_count(kind) + 1 if kind in COUNTED else true
+	Settlement.on_built(self, kind)
 	return ""
 
 
@@ -381,6 +404,7 @@ func advance() -> bool:
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)
+	var reservists := Settlement.dawn(self)
 	pay("upkeep", mini(gold, roster.size() * economy.upkeep))
 	if buildings.has("warehouse"):
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
@@ -388,6 +412,8 @@ func advance() -> bool:
 		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
 	var upkeep := roster.size() * economy.upkeep
 	summary = "Income %d gold · upkeep %d gold" % [income, upkeep]
+	if reservists > 0:
+		summary += "\nIdle reservists: +%d gold" % reservists
 	if masons:
 		summary += "\nMasons' brigade: repairs worth %d gold" % repaired
 	if ransomed > 0:

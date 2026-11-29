@@ -25,6 +25,11 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"barracks": preload(ROOT + "barracks.png"),
 	"tenement": TENEMENTS[0],
 	"castle": KEEP,  ## the castle's upgrades: the keep itself, painted at its own place
+	## 0.16.0 stand-ins until their own pictures come (docs/art/SETTLEMENT_AND_CAMP.md).
+	"house": TENEMENTS[1],
+	"quarry": preload(ROOT + "smithy.png"),
+	"tiltyard": preload(ROOT + "barracks.png"),
+	"school": preload(ROOT + "guild.png"),
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -34,6 +39,16 @@ const PLOTS: Dictionary[String, Vector2] = {
 	"market": Vector2(90.0, BACK_ROW),
 	"infirmary": Vector2(-120.0, FRONT_ROW),
 	"smithy": Vector2(45.0, FRONT_ROW),
+}
+## The townsfolk's buildings (0.16.0): a row behind the back row and one before the front row,
+## in the same columns (projected; CampaignBuildings.DEFAULT_PLOTS holds them in field px).
+const SETTLEMENT_ROW_BACK: float = BACK_ROW - 130.0
+const SETTLEMENT_ROW_FRONT: float = FRONT_ROW + 130.0
+const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
+	"house": Vector2(-195.0, SETTLEMENT_ROW_BACK),
+	"quarry": Vector2(-52.0, SETTLEMENT_ROW_BACK),
+	"tiltyard": Vector2(90.0, SETTLEMENT_ROW_BACK),
+	"school": Vector2(-120.0, SETTLEMENT_ROW_FRONT),
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 

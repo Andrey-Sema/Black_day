@@ -33,6 +33,12 @@ var gate_sealed: bool = false
 var wall_guard: int = 0
 var tower_damage: int = 0
 var tower_reach: int = 0
+## Percent faster fire of the keep's towers (school of bow and powder) and of the attackers'
+## engines (their camp's warehouse).
+var tower_rate: int = 0
+var engine_rate: int = 0
+## Quarry workers mending in battle (SiegeQuarry), beyond the quarry's base crew.
+var quarry_workers: int = 0
 var night_end: int = 0
 var objective_x: float
 ## The castle: its health, its hold timer and its upgrades (SiegeKeep).
@@ -405,13 +411,14 @@ func melee_possible(a: SimUnit, b: SimUnit) -> bool:
 func active_engine_count() -> int:
 	var count := 0
 	for engine in machines:
-		count += int(engine.active())
+		count += int(engine.active() and engine.profile.mode != &"camp")
 	return count
 
 
 func step(world: SimWorld) -> void:
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
+	SiegeQuarry.update(world, self)
 	if incidents != null:
 		incidents.update(world)
 

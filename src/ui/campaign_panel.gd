@@ -58,6 +58,8 @@ var _load: Button
 var _retry: Button
 var _repeat: Button
 var _prepare: Button
+## Townsfolk (Settlement): reservists and quarry crew at hand.
+var _townsfolk := Label.new()
 
 
 func _ready() -> void:
@@ -157,6 +159,22 @@ func _squads_page() -> VBoxContainer:
 		)
 		paths.add_child(button)
 		_manage_buttons.append(button)
+	var town := _row(page)
+	_caption(town, "Townsfolk:")
+	town.add_child(_townsfolk)
+	for entry: Array in [
+		["refill", "Refill squad", "A reservist joins the chosen squad (morning, houses)."],
+		["tiltyard", "Tiltyard", "Drill the chosen foot or horse squad for good (tiltyard)."],
+		["school", "School", "Drill the chosen shooter squad for good (school of bow and powder)."],
+	]:
+		var drill := _tile(town, str(entry[1]), &"heroes", str(entry[0]), _roster)
+		drill.tooltip_text = str(entry[2])
+		_manage_buttons.append(drill)
+	var more := _tile(town, "Quarry +1", &"repair", "crew", null, "1")
+	more.tooltip_text = "Send a reservist to work the quarry."
+	var fewer := _tile(town, "Quarry -1", &"repair", "crew", null, "-1")
+	fewer.tooltip_text = "Bring a quarry worker back to the houses."
+	_manage_buttons.append_array([more, fewer])
 	return page
 
 
@@ -258,6 +276,8 @@ func bind(db: GameDB, state: CampaignState) -> void:
 			label += (
 				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
 			)
+		if row.has(Settlement.DRILL):
+			label += " · " + tr(str(row[Settlement.DRILL]).capitalize())
 		_item(_roster, label, str(DataConvert.to_int(row["id"])))
 	_select(_roster, selected_squad)
 
@@ -419,6 +439,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 	_banner.disabled = not manage
+	_townsfolk.text = tr("%d reservists · %d at the quarry") % [state.reserve, state.quarry_crew]
 	var ironman := state.has_trial(CampaignState.Trial.IRONMAN)
 	_load.visible = state.story_id.is_empty() and not ironman
 	_allow(_repeat, morning and not state.hires_yesterday.is_empty(), UiHints.NOTHING_YESTERDAY)
@@ -466,7 +487,8 @@ func _button(
 
 
 func _request(action: String, argument: String) -> void:
-	if action == "build" and argument != "castle":
+	var upgrade := argument == "house" and _state != null and _state.building_count("house") > 0
+	if action == "build" and argument != "castle" and not upgrade:
 		place_requested.emit(SiegeCommand.Action.BUILD_BUILDING, StringName(argument))
 	else:
 		requested.emit(action, argument)

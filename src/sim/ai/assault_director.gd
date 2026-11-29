@@ -54,6 +54,12 @@ var plan: AttackPlan
 var intel: AssaultIntel
 ## This wave's ruse (wheel, split, hidden reserve), 0.16.0.
 var ruses: AssaultRuses = AssaultRuses.new()
+## The campaign day and the keep's buildings the attackers' camp copies (EnemyCamp).
+var camp_day: int = 1
+var camp_keep: Array = []
+## Story challenge of this assault + 1 (story 0, standard 1, hard 2) for camp.vigor_*, -1 outside
+## story missions.
+var vigor_level: int = -1
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -90,7 +96,12 @@ func make_endless(economy: RulesCatalog.Economy) -> void:
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
 	ruses.update(world, self)
+	if world.camp == null and world.siege != null and not raid and not endless:
+		world.camp = EnemyCamp.new()
+	if world.camp != null:
+		CampWorks.update(world, world.camp)
 	EnemyMercenaries.update(world, self)
+	EnemyNecronomicon.update(world, self)
 	if camp != null and not camp.update(world):
 		next_wave = world.tick + 1  # the next round opens as soon as the truce ends
 		return
@@ -100,8 +111,12 @@ func update(world: SimWorld) -> void:
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+		if world.camp != null and not world.camp.opened and not raid and not endless:
+			world.camp.open(world, self, camp_day, camp_keep)
 		var before := world.squads.size()
 		_send_wave(world)
+		if world.camp != null and waves == 1 and not raid and not endless:
+			CampWorks.muster(world, world.camp, self)
 		if camp != null:
 			camp.wave_sent(world.tick, waves)
 		if world.talk != null and world.squads.size() > before and waves > 1:
@@ -123,6 +138,7 @@ func _send_wave(world: SimWorld) -> void:
 	var threat := _observed_threat(world)
 	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
+	EnemyBattery.deploy(world, self, limit)  # the towers first: before captains and foot
 	EnemyCaptains.deploy(world, self, main_section, limit)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -140,7 +156,6 @@ func _send_wave(world: SimWorld) -> void:
 		engine = &"petardier" if main.gate else &"miner"
 	_engine(world, engine, main_section, limit, 175.0)
 	_ladders(world, main_section, limit)
-	EnemyBattery.deploy(world, self, limit)
 	_squad(world, front, main_section, limit, 135.0)
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
 	if difficulty >= Difficulty.VETERAN and not raid:
@@ -287,6 +302,8 @@ func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) ->
 	squad.assault_lane = lane
 	squad.march_x = point.x
 	squad.march_speed = rules.march_speed
+	CampWorks.equip(world, squad)
+	CampWorks.harden(world, squad, vigor_level)
 	return squad
 
 

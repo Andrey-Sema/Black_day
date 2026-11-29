@@ -103,7 +103,9 @@ const REQUIRED: Dictionary[String, Array] = {
 		"barrel_raider",
 		"ogre_ram",
 		"great_tower",
-		"field_camp"
+		"field_camp",
+		"tent",
+		"camp_works"
 	],
 	"towers":
 	[

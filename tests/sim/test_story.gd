@@ -25,6 +25,7 @@ func test_validates_graph_links_and_reward_references() -> void:
 
 
 func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
+	_gentle_story()
 	var profile := StoryProfile.new()
 	profile.name = "story_test"
 	var initial_veteran_id := 1
@@ -63,6 +64,7 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 
 
 func test_all_forty_two_battle_definitions_are_playable() -> void:
+	_gentle_story()
 	for id in db.story.order:
 		var row := db.story.nodes[id]
 		var state := CampaignState.start(
@@ -91,7 +93,8 @@ func test_a_fallen_named_squad_stays_out_of_the_next_encounter() -> void:
 
 
 ## Plays [param state] to the end with the scripted garrison. Content checks run at the Story
-## challenge: the bot has no micro, so it is only expected to beat the gentlest setting
+## challenge made gentle again (_gentle_story): the bot has no micro, so it is only expected to
+## beat the gentlest setting
 ## (Standard and Hard are measured by tools/difficulty_survey.gd, see docs/BALANCE.md).
 func _finish(state: CampaignState) -> bool:
 	state.challenge = STORY_CHALLENGE
@@ -197,3 +200,18 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 	loaded.pay("hire", loaded.gold)
 	towers.erase(str(DataConvert.to_int(mortar["site"])))
 	assert_eq(CampaignFort.rebuild(loaded, db), "Not enough gold.")
+
+
+## This test checks progression, not balance (tools/difficulty_survey.gd measures that; since
+## 0.16.0 the bot is meant to lose some story scenes): the story challenge as it was before.
+func _gentle_story() -> void:
+	var director := db.rules.director
+	director.challenge_budget_percent[0] = 72
+	director.challenge_deadline_percent[0] = 140
+	director.challenge_waves[0] = 2
+	director.challenge_extra_ladders[0] = 0
+	director.challenge_extra_squads[0] = 6
+	db.rules.camp.vigor_damage_percent[0] = 0
+	db.rules.camp.vigor_guard_percent[0] = 0
+	db.rules.stratagems.mercenary_chance = 0.0
+	db.rules.stratagems.necronomicon_chance = 0.0

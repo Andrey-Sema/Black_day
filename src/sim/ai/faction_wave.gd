@@ -24,6 +24,8 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	var two_fronts := d.difficulty == AssaultDirector.Difficulty.OATHBOUND
 	two_fronts = two_fronts or (d.oaths & AssaultDirector.Oath.DOUBLE_FRONT) != 0
 	d._form_up(world, threat, two_fronts)
+	if front.objective != "sortie":
+		EnemyBattery.deploy(world, d, limit)
 	EnemyCaptains.deploy(world, d, d.main_section, limit)
 	var role := "line"
 	if d.difficulty >= AssaultDirector.Difficulty.VETERAN:
@@ -35,7 +37,6 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	if front.objective != "sortie":
 		d._engine(world, engine, d.main_section, limit, 180.0)
 		d._ladders(world, d.main_section, limit)
-		EnemyBattery.deploy(world, d, limit)
 	d._squad(world, StringName(str(doctrine[role])), d.main_section, limit, 146.0)
 	var special := StringName(str(doctrine["special"]))
 	d._squad(world, special, d.main_section, limit, 230.0)

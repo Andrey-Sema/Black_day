@@ -57,6 +57,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
+	if squad.drill != null:
+		bonus += squad.drill.resolve
 	if squad.king_rally_until > world.tick:
 		bonus += world.db.rules.events.king_resolve
 	if squad.formation == FormationDef.Kind.LOOSE:
@@ -135,8 +137,13 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 	var flank := offset.length_squared() < rules.flank_range * rules.flank_range
 	flank = flank and squad.facing.dot(offset.normalized()) < 0.25
 	var fear := 0
+	var undead := other.def.has_tag(&"undead")
+	if undead and squad.drill != null and squad.drill.fearless:
+		return rules.flank_pressure if flank else 0
 	if other.def.has_tag(&"fear"):
 		fear = FactionDoctrine.fear_pressure(world, other)
+	elif undead:
+		fear = rules.undead_fear_pressure  # the dead walking dismay the living
 	return (rules.flank_pressure if flank else 0) + fear
 
 
@@ -188,7 +195,7 @@ static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
 	var troops := world.db.rules.troops
 	var side_rallies := squad.team == 0 or world.siege == null or troops.rally_attackers != 0
-	var limit := troops.rally_limit + _drill_yard(world, squad)
+	var limit := troops.rally_limit + _drill_yard(world, squad) + CampWorks.rallies(world, squad)
 	if (
 		squad.team == 1
 		and world.siege != null

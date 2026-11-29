@@ -64,8 +64,13 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 				siege.message("Mining dust at section %d", [section.index + 1])
 		return
 	if world.tick >= engine.ready_at:
-		engine.ready_at = world.tick + engine.profile.period
+		engine.ready_at = world.tick + reload_ticks(siege.engine_rate, engine.profile.period)
 		_machine_work(world, siege, engine, section)
+
+
+## Ticks between shots of a [param period] weapon firing [param rate] percent faster.
+static func reload_ticks(rate: int, period: int) -> int:
+	return maxi(1, period * 100 / (100 + rate))
 
 
 static func _next_wall(siege: SiegeBattle, point: Vector2) -> SiegeSegment:
@@ -133,7 +138,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var mode := tower.profile.mode
 	if mode in TowerSupport.MODES:
 		if TowerSupport.work(world, siege, tower, reach, damage):
-			tower.ready_at = world.tick + tower.profile.period
+			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return
 	var choice := TowerTargeting.pick(
 		world, siege, point, reach, mode, tower.profile.splash, siege.scratch, tower.profile.id
@@ -143,11 +148,11 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	if machine == null and unit == null:
 		return
 	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world, 0):
-		tower.ready_at = world.tick + tower.profile.period
+		tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return  # a misfire in the rain: checked first, so it no longer burns the powder
 	if tower.profile.id in Misfortune.GUN_TOWERS:
 		if Misfortune.strikes(world, Misfortune.Kind.JAM, world.db.rules.misfortune.jam_chance):
-			tower.ready_at = world.tick + tower.profile.period
+			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 			siege.message("A gun jammed at section %d", [tower.section + 1])
 			return
 	if (
@@ -187,7 +192,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	if tower.profile.splash > 0.0 and machine != null:
 		shot.radius = tower.profile.splash
 	siege.shots.append(shot)
-	tower.ready_at = world.tick + tower.profile.period
+	tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 
 
 ## Where [param engine] will be in [param ticks]: still rolling towards the wall, or where it

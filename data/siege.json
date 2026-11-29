@@ -186,7 +186,9 @@
     },
     "ogre_ram": {"name": "Ogre ram", "mode": "ram", "hp": 920, "speed": 49, "reach": 50, "damage": 72, "period": 2.25, "cover": 0.35, "wood": true, "flight": 0},
     "great_tower": {"name": "Great siege tower", "mode": "access", "hp": 1180, "speed": 30, "reach": 49, "damage": 0, "period": 2.6, "cover": 0.85, "wood": true, "flight": 0},
-    "field_camp": {"name": "Siege camp", "mode": "camp", "hp": 225, "speed": 1, "reach": 75, "damage": 0, "period": 1.1, "cover": 1, "wood": true, "flight": 0}
+    "field_camp": {"name": "Siege camp", "mode": "camp", "hp": 225, "speed": 1, "reach": 75, "damage": 0, "period": 1.1, "cover": 1, "wood": true, "flight": 0},
+    "tent": {"name": "War tent", "mode": "camp", "hp": 400, "speed": 1, "reach": 75, "damage": 0, "period": 1.1, "cover": 1, "wood": true, "flight": 0},
+    "camp_works": {"name": "Camp works", "mode": "camp", "hp": 300, "speed": 1, "reach": 75, "damage": 0, "period": 1.1, "cover": 1, "wood": true, "flight": 0}
   },
   "towers": {
     "arrow": {

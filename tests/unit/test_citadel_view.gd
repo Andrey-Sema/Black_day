@@ -11,6 +11,7 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			assert_true(sprite.get_used_rect().has_area(), key)
 			assert_eq(sprite.get_pixel(0, 0).a, 0.0, key)
 			var own_place := key in ["warehouse", "tenement", "castle"]
+			own_place = own_place or CitadelBuildings.SETTLEMENT_PLOTS.has(key)
 			assert_true(own_place or CitadelBuildings.PLOTS.has(key), key)
 
 
@@ -127,3 +128,24 @@ func test_both_tenements_fit_west_of_the_keep_without_blocking_the_gate_road() -
 		for other in occupied:
 			assert_false(bounds.grow(2.0).intersects(other), "tenement %d" % i)
 		occupied.append(bounds)
+
+
+## The townsfolk's buildings (0.16.0) stand clear of every other building, the yard and the
+## road, where the simulation puts them too.
+func test_settlement_plots_stand_clear_of_the_rest() -> void:
+	var occupied: Array[Rect2] = [CitadelBuildings.footprint("keep", CitadelBuildings.KEEP_FOOT)]
+	for key: String in CitadelBuildings.PLOTS:
+		occupied.append(CitadelBuildings.footprint(key, CitadelBuildings.PLOTS[key]))
+	for plot in CitadelBuildings.TENEMENT_PLOTS:
+		occupied.append(CitadelBuildings.footprint("tenement", plot))
+	var road := Rect2(-400.0, -36.0, 1100.0, 72.0)
+	for key: String in CitadelBuildings.SETTLEMENT_PLOTS:
+		var plot := CitadelBuildings.SETTLEMENT_PLOTS[key]
+		var bounds := CitadelBuildings.footprint(key, plot)
+		assert_true(bounds.end.x < 200.0, "%s stays out of the yard" % key)
+		assert_false(bounds.intersects(road), key)
+		for other in occupied:
+			assert_false(bounds.grow(6.0).intersects(other), "%s overlaps" % key)
+		occupied.append(bounds)
+		var field: Vector2 = CampaignBuildings.DEFAULT_PLOTS[key]
+		assert_near(field.y * BattleSpace.DEPTH, plot.y, 1.0, "%s: same place in the battle" % key)

@@ -279,6 +279,7 @@ static func change(
 			var amount := economy.repair_amount
 			if state.keep_rules != null:
 				amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
+			amount = amount * (100 + Settlement.repair_bonus(state)) / 100
 			wall.repair(amount)
 			siege.repair_tower(wall, 0, 0, economy.tower_repair_percent)
 		SiegeCommand.Action.BUILD_TOWER:

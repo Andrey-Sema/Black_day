@@ -23,6 +23,8 @@ var siege: SiegeBattle
 var attacker_controlled: bool = false
 var front: Battlefront
 var commander: AssaultDirector
+## The attackers' field camp (EnemyCamp), null without one.
+var camp: EnemyCamp
 var morale: BattleMorale
 var supplies: BattleSupplies
 var talk: BattleTalk
@@ -374,6 +376,8 @@ func checksum() -> int:
 		data.append(hash(squad.march_speed))
 		if squad.assault_marker.is_finite():
 			data.append(hash(squad.assault_marker))
+		if squad.drill != null:
+			data.append(squad.drill.checksum())
 		data.append(hash(squad.projectile_damage_factor))
 		data.append(hash(squad.facing))
 		data.append(squad.target_squad_id)
@@ -418,6 +422,8 @@ func checksum() -> int:
 		data.append(commander.camp.checksum())
 	if commander != null:
 		data.append(commander.ruses.checksum())
+	if camp != null:
+		data.append(camp.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:

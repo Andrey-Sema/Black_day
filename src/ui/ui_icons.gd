@@ -20,6 +20,10 @@ const CITADEL := "res://assets/art/fortress/citadel/"
 const BUILDING_ART: Dictionary[String, String] = {
 	"market": "market.png",
 	"tenement": "income_house.png",
+	"house": "income_house_slate.png",
+	"quarry": "smithy.png",
+	"tiltyard": "barracks.png",
+	"school": "guild.png",
 	"smithy": "smithy.png",
 	"warehouse": "warehouse.png",
 	"guild": "guild.png",

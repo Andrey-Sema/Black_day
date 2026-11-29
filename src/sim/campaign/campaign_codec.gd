@@ -42,6 +42,9 @@ static func encode(state: CampaignState) -> String:
 		"idle_buildings": state.idle_buildings,
 		"masons_due": state.masons_due,
 		"assault_intel": state.assault_intel,
+		"reserve": state.reserve,
+		"quarry_crew": state.quarry_crew,
+		"enemy_camp": state.enemy_camp,
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
@@ -106,6 +109,7 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.settlement_rules = db.rules.settlement
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
 	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
@@ -182,7 +186,25 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 		if not intel.lanes.is_empty():
 			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
+	if not _read_settlement(data, state):
+		return null
 	return state
+
+
+## Reservists, the quarry's crew and the attackers' camp (0.16.0; absent in older saves).
+static func _read_settlement(data: Dictionary, state: CampaignState) -> bool:
+	state.reserve = maxi(0, _read_range(data, "reserve", 0, Settlement.MAX_RESERVE))
+	state.quarry_crew = maxi(0, _read_range(data, "quarry_crew", 0, Settlement.MAX_CREW))
+	if data.has("reserve") and _read_range(data, "reserve", 0, Settlement.MAX_RESERVE) < 0:
+		return false
+	if data.has("quarry_crew") and _read_range(data, "quarry_crew", 0, Settlement.MAX_CREW) < 0:
+		return false
+	var camp: Variant = data.get("enemy_camp", {})
+	if camp is Dictionary and not (camp as Dictionary).is_empty():
+		if not EnemyCamp.valid(camp):
+			return false
+		state.enemy_camp = camp
+	return true
 
 
 ## The "fortify as before" plan: towers and traps valid on this keep's wall, or none (saves
@@ -282,6 +304,11 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	if row.has("aware") and _range(row.get("aware"), 0, 3) < 0:
 		return false
 	if str(row.get("mastery", "")) not in HeroProgress.MASTERY_NAMES:
+		return false
+	if (
+		row.has(Settlement.DRILL)
+		and str(row[Settlement.DRILL]) not in [Settlement.TILTYARD, Settlement.SCHOOL]
+	):
 		return false
 	var days: Array = wounded
 	if fit + days.size() > def.squad_size or fit + days.size() == 0:

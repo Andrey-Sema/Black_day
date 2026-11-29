@@ -24,3 +24,9 @@ var ruse_reserve_ticks: int
 var mercenary_period_ticks: int
 var mercenary_chance: float
 var mercenary_squads: Dictionary[String, int] = {}
+## "Necronomicon" (EnemyNecronomicon): every [member necronomicon_period_ticks] the attackers
+## roll [member necronomicon_chance]; on success the squads of [member necronomicon_squads]
+## rise for free in the rearguard and march on the section with the most corpses.
+var necronomicon_period_ticks: int
+var necronomicon_chance: float
+var necronomicon_squads: Dictionary[String, int] = {}

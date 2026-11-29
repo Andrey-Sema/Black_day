@@ -139,6 +139,28 @@ const BUILDINGS: Dictionary[String, String] = {
 		+ " rally once more."
 	),
 	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",
+	"house":
+	(
+		"House: townsfolk in reserve (3, +2 a morning per level). A reservist refills a squad"
+		+ " (2 soldiers up to tier 2, 1 above; tiers up to level + 1), works the quarry, or"
+		+ " pays 4 gold each idle morning. Three levels."
+	),
+	"quarry":
+	(
+		"Quarry: needs 2 reservists. Repairs mend 30% more and keep buildings are mended"
+		+ " each morning; every further worker mends walls and towers in battle (40 hp a"
+		+ " minute) and puts out fires."
+	),
+	"tiltyard":
+	(
+		"Tiltyard: drill 2 foot or horse squads for good: +30% damage, +15% health and"
+		+ " morale, no fear of the undead."
+	),
+	"school":
+	(
+		"School of bow and powder: drill 2 shooter squads for good (+12% accuracy, +3% crit,"
+		+ " +2 damage, steadier); every tower shoots 7% faster."
+	),
 }
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",

@@ -184,6 +184,10 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 			gap = maxf(0.0, gap - siege.catalog.number("access_spacing") * 0.5)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
 			continue
+		if machine.profile.mode == &"camp" or EngineAim.shoots(machine):
+			# The attackers' own camp is no way onto the wall, and stone-throwers hunt the
+			# towers first (EngineAim): waiting for their breach left whole waves idle.
+			continue
 		closest = gap
 		var keep := AssaultDirector.formation_offset(wall, squad)
 		var lane_y := wall.segments[machine.target_section].center() + keep.y
@@ -526,7 +530,8 @@ static func _strike_engine(
 				if unit.def.is_ranged()
 				else unit.def.attack_interval_ticks
 			)
-			machine.damage(troop_damage(siege, unit.def, damage, false))
+			var blow := troop_damage(siege, unit.def, damage, false)
+			machine.damage(maxi(1, blow * machine.troop_percent / 100))
 
 
 ## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines
@@ -554,6 +559,7 @@ static func _shoot_engine(
 ) -> void:
 	var delay := ceili(unit.pos.distance_to(machine.pos) / ARROW_TRAVEL * SimWorld.TICK_RATE)
 	var damage := troop_damage(siege, unit.def, unit.def.damage, true)
+	damage = maxi(1, damage * machine.troop_percent / 100)
 	var shot := SiegeShot.new(
 		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, damage
 	)

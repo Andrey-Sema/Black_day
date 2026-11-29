@@ -50,6 +50,9 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"roster": state.roster.duplicate(true),
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 		"buildings": state.buildings.keys(),
+		"quarry_workers": Settlement.quarry_workers(state),
+		"school": state.working("school"),
+		"enemy_camp": state.enemy_camp.duplicate(true),
 	}
 	var works: Dictionary = replay.setup["campaign"]
 	if state.keep_rules != null and not state.keep.is_empty():
@@ -71,6 +74,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		)
 		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
 		settings["mission"] = state.story_id
+		settings["challenge"] = state.challenge
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
 		settings["extra_squads"] = director.by_challenge(
@@ -104,6 +108,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			DataConvert.to_int(fort["keep_hp"]), 1, world.siege.keep.max_hp
 		)
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
+	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
 	var roster: Array = configuration["roster"]
 	var wall := world.siege.fortress
@@ -129,6 +134,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
+		Settlement.equip(world, squad, row)
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
@@ -288,6 +294,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
+	reward += CampaignCamp.settle(state, world, raid)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)
