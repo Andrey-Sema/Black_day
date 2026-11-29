@@ -93,6 +93,24 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"catapult": "Catapult: hurls a great stone into the crowd; smashes siege engines.",
 	&"repair": "Repairs wall sections and towers nearby and collapses enemy mines.",
 }
+## Roles of single towers (0.15.0), over the hint of their mode.
+const TOWER_ROLES: Dictionary[StringName, String] = {
+	&"arrow": "Bow tower: quick arrows, best on light infantry and flyers; weak on armour.",
+	&"crossbow": "Crossbow tower: long reach, bolts that pierce armour; hunts heavy infantry.",
+	&"arquebus": "Arquebus bastion: heavy shots that pierce armour and shake the squads they hit.",
+	&"cannon": "Cannon: smashes siege engines and leads them as they roll. Uses gunpowder.",
+	&"bombard": "Heavy bombard: the longest reach, breaks engines from afar. Uses gunpowder.",
+	&"mortar": "Mortar: shells burst among crowds; plate shrugs off the fragments.",
+	&"arcane":
+	(
+		"Arcane tower: bolts that ignore armour, deadly to undead, mages and flyers."
+		+ " Ward: every misfortune of the keep (misfires, jams, ill omens, sparks, cracks)"
+		+ " is 30% less likely. Several arcane towers do not add up."
+	),
+	&"frost": "Frost tower: slows attackers; hits riders and fast troops hardest.",
+	&"flame": "Flame tower: burns crowds and undead at short reach; sets engines alight.",
+	&"ballista": "Ballista: a bolt through the whole line, worst for monsters and giants.",
+}
 const TRAPS: Dictionary[StringName, String] = {
 	&"stakes": "Stakes: wound and slow attackers; double damage to cavalry.",
 	&"caltrops": "Caltrops: wound and slow attackers on foot.",
@@ -110,10 +128,16 @@ const BUILDINGS: Dictionary[String, String] = {
 	),
 	"market": "Market: more gold every day.",
 	"smithy": "Smithy: better armour for all your soldiers.",
-	"warehouse": "Warehouse: stores more gunpowder and adds some every day.",
-	"guild": "Mages' guild: mages hire without the fee.",
-	"infirmary": "Infirmary: the wounded return a day sooner.",
-	"barracks": "Barracks: room for more squads. Can be built several times, each one dearer.",
+	"warehouse":
+	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
+	"guild": "Mages' guild: mages hire without the fee; seers halve ill omens before battle.",
+	"infirmary":
+	"Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return.",
+	"barracks":
+	(
+		"Barracks: room for more squads, each one dearer. Drill yard: routed squads"
+		+ " rally once more."
+	),
 	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",
 }
 const TABS: Dictionary[StringName, String] = {

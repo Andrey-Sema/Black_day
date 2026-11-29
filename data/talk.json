@@ -1,0 +1,2425 @@
+{
+ "_comment": "Battle chatter (0.15.0). Text is the English msgid, the Russian is in data/i18n/ru.po. Profiles: which units speak how (susceptible: share of taunts and panic they feel; taunt: fear/provoked/immune; authority: officers whose words steady others; taunts: they taunt the enemy on sight). Lines by situation; a line is a string (serious) or {t, tone: serious/humor/meta/aware, mood: low/high}. Talks: conversations; steps by opener/reply/third, side relative to the opener. Validated by src/data/talk_catalog.gd.",
+ "veteran_profile": "veteran",
+ "profiles": {
+  "militia": {
+   "units": [
+    "militia"
+   ],
+   "susceptible": 1.4,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "civilian": {
+   "units": [
+    "refugees"
+   ],
+   "susceptible": 1.5
+  },
+  "pikes": {
+   "units": [
+    "spearman",
+    "pikeman",
+    "billman",
+    "halberdier",
+    "guard_pike"
+   ],
+   "susceptible": 0.9,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "line": {
+   "units": [
+    "swordsman",
+    "rondashier",
+    "pavise",
+    "greatsword"
+   ],
+   "susceptible": 1.0,
+   "aware": "aware_common"
+  },
+  "bows": {
+   "units": [
+    "archer",
+    "slinger"
+   ],
+   "susceptible": 1.1,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "shot": {
+   "units": [
+    "crossbowman",
+    "arquebusier",
+    "musketeer",
+    "grenadier"
+   ],
+   "susceptible": 1.0,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "riders": {
+   "units": [
+    "scout_rider",
+    "dragoon",
+    "reiter"
+   ],
+   "susceptible": 1.0,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "noble": {
+   "units": [
+    "gendarme",
+    "winged_hussar",
+    "swordmaster"
+   ],
+   "susceptible": 0.8,
+   "taunts": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "crew": {
+   "units": [
+    "sapper",
+    "medic",
+    "saboteur",
+    "drummer",
+    "standard"
+   ],
+   "susceptible": 1.2,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "officer": {
+   "units": [
+    "captain",
+    "marshal",
+    "warden"
+   ],
+   "susceptible": 0.6,
+   "authority": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "hunter": {
+   "units": [
+    "witch_hunter"
+   ],
+   "susceptible": 0.7,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "mage": {
+   "units": [
+    "fire_mage",
+    "frost_mage",
+    "life_mage",
+    "curse_mage"
+   ],
+   "susceptible": 0.9,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "veteran": {
+   "units": [],
+   "susceptible": 0.6,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "imperial": {
+   "units": [
+    "imperial_guard"
+   ],
+   "susceptible": 0.7,
+   "taunts": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "lord": {
+   "units": [
+    "baron_general",
+    "imperial_marshal"
+   ],
+   "susceptible": 0.5,
+   "authority": true,
+   "taunts": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "drill": {
+   "units": [
+    "drill_captain"
+   ],
+   "susceptible": 0.6,
+   "authority": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "war": {
+   "units": [
+    "war_captain"
+   ],
+   "susceptible": 0.6,
+   "authority": true,
+   "taunts": true,
+   "fallback": "line",
+   "aware": "aware_orc"
+  },
+  "shieldcap": {
+   "units": [
+    "shield_captain"
+   ],
+   "susceptible": 0.5,
+   "authority": true,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
+  "orc": {
+   "units": [
+    "orc_raider"
+   ],
+   "susceptible": 0.9,
+   "taunts": true,
+   "taunt": "provoked",
+   "aware": "aware_orc"
+  },
+  "goblin": {
+   "units": [
+    "goblin_sapper",
+    "tunneler"
+   ],
+   "susceptible": 1.3,
+   "fallback": "orc",
+   "aware": "aware_orc"
+  },
+  "brute": {
+   "units": [
+    "troll",
+    "hill_giant"
+   ],
+   "susceptible": 0.8,
+   "taunts": true,
+   "taunt": "provoked",
+   "aware": "aware_brute"
+  },
+  "undead": {
+   "units": [
+    "bone_guard",
+    "grave_pike",
+    "risen",
+    "wight"
+   ],
+   "susceptible": 0.0,
+   "taunts": true,
+   "taunt": "immune",
+   "aware": "aware_undead"
+  },
+  "necro": {
+   "units": [
+    "necromancer",
+    "grave_lord"
+   ],
+   "susceptible": 0.0,
+   "taunts": true,
+   "taunt": "immune",
+   "aware": "aware_undead"
+  },
+  "beast": {
+   "units": [
+    "harpy",
+    "wyvern"
+   ],
+   "susceptible": 0.8,
+   "taunts": true,
+   "taunt": "provoked"
+  },
+  "dragon": {
+   "units": [
+    "dragon"
+   ],
+   "susceptible": 0.0,
+   "taunts": true,
+   "taunt": "immune"
+  },
+  "aware_common": {
+   "units": []
+  },
+  "aware_brute": {
+   "units": []
+  },
+  "aware_orc": {
+   "units": []
+  },
+  "aware_undead": {
+   "units": []
+  }
+ },
+ "lines": {
+  "militia": {
+   "waiting": [
+    "Grandmother said the crows come before a battle. There are a lot of crows.",
+    "If I live through this, I'm marrying the miller's girl. If she'll have me.",
+    {
+     "t": "Does anyone know which end of this thing goes into the enemy?",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    {
+     "t": "Saints preserve us, there's so many of them...",
+     "mood": "low"
+    },
+    {
+     "t": "Steady, lads. They bleed same as pigs.",
+     "mood": "high"
+    }
+   ],
+   "dread": [
+    "That's no man. That's something out of a tale."
+   ],
+   "outnumbered": [
+    "We're too few! Where's the rest of the village?"
+   ],
+   "outnumber": [
+    "Ha! Now we're the crowd!"
+   ],
+   "success": [
+    "I got one! I actually got one!",
+    {
+     "t": "Not bad for a cowherd, eh?",
+     "tone": "humor"
+    }
+   ],
+   "losses": [
+    "Tom's down... Tom's down and he's not getting up!"
+   ],
+   "wounded": [
+    {
+     "t": "It's just a scratch. A deep scratch. Someone hold my guts in.",
+     "tone": "humor"
+    }
+   ],
+   "panic": [
+    "Run! Run for your lives!",
+    {
+     "t": "I didn't sign up for this! Nobody signed anything!",
+     "tone": "humor"
+    }
+   ],
+   "rally": [
+    "All right, all right... we stand. Mother of God, we stand."
+   ],
+   "leader_down": [
+    "The captain's dead! Who tells us what to do now?"
+   ],
+   "bombard": [
+    {
+     "t": "The sky is throwing rocks! Since when does the sky throw rocks?",
+     "tone": "humor"
+    }
+   ],
+   "idle": [
+    "Standing about is all right too. Standing about I can do.",
+    {
+     "t": "Psst. If the commander forgot us, can we go home?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "We're alive! We're alive and they're not!"
+   ],
+   "defeat": [
+    "Run home... tell them we tried."
+   ],
+   "order": [
+    {
+     "t": "Make up your mind, sir! My legs are only borrowed!",
+     "tone": "humor"
+    }
+   ]
+  },
+  "civilian": {
+   "waiting": [
+    "Where do we go? Somebody tell us where to go!",
+    {
+     "t": "My cow is still in the barn. Who'll milk her now?",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    "They're coming! Hide the children!"
+   ],
+   "dread": [
+    "Lord have mercy, look at that thing!"
+   ],
+   "panic": [
+    "Run! Leave the bundles, just run!"
+   ],
+   "losses": [
+    "They're taking us one by one!"
+   ],
+   "wounded": [
+    "I'm hit! Somebody, anybody!"
+   ],
+   "rally": [
+    "Soldiers are holding. Keep moving, keep moving."
+   ],
+   "idle": [
+    "Are we safe? Is anybody ever safe?"
+   ],
+   "bombard": [
+    "The roof! Mind the roof!"
+   ],
+   "victory": [
+    "Thank you, soldiers. Thank you."
+   ],
+   "defeat": [
+    "It's over... it's all over."
+   ],
+   "order": [
+    {
+     "t": "Which way? You said left! Now right?",
+     "tone": "humor"
+    }
+   ]
+  },
+  "pikes": {
+   "waiting": [
+    "Pikes up. Check your neighbour's spacing.",
+    "Twenty years of drill for this one morning."
+   ],
+   "approach": [
+    "Level pikes on my word. Not before.",
+    {
+     "t": "Let them come. The hedge is ready.",
+     "mood": "high"
+    }
+   ],
+   "dread": [
+    "Big one. Brace deeper, he'll need more than one point."
+   ],
+   "outnumbered": [
+    "Close the files. A pike square doesn't count heads."
+   ],
+   "outnumber": [
+    "Push together. One step, one thrust."
+   ],
+   "success": [
+    "Good thrust, Jakob. Back in line.",
+    {
+     "t": "Horses don't like our hedge. Can't think why.",
+     "tone": "humor"
+    }
+   ],
+   "failure": [
+    "They're inside the points! Short grips, short grips!"
+   ],
+   "losses": [
+    "Fill the gap. Second rank, step up."
+   ],
+   "wounded": [
+    "I'm hit. Someone take my pike, don't drop the line."
+   ],
+   "panic": [
+    "Break! Break and run!"
+   ],
+   "rally": [
+    "Back together, lads. Pikes forward."
+   ],
+   "maneuver": [
+    "Wheel left! Keep the points to the front!"
+   ],
+   "idle": [
+    {
+     "t": "A pike gets heavy when nobody's charging it.",
+     "tone": "humor"
+    },
+    {
+     "t": "Somebody's been staring at us for a while. From above.",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "The hedge held. Ground pikes."
+   ],
+   "defeat": [
+    "Leave the pikes. Run."
+   ],
+   "order": [
+    {
+     "t": "Third order in a minute. Pikes don't turn on a coin, sir.",
+     "tone": "humor"
+    }
+   ]
+  },
+  "line": {
+   "waiting": [
+    "Swords drawn. Shields up. Wait for it.",
+    {
+     "t": "Nothing worse than the waiting. Except the rest of it.",
+     "tone": "humor"
+    },
+    "Check your straps. A loose buckle kills more men than arrows."
+   ],
+   "approach": [
+    "Here they come. Keep the line straight.",
+    "Shields together. Here's the morning's work."
+   ],
+   "dread": [
+    "What in the nine hells is that?"
+   ],
+   "outnumbered": [
+    "Shield to shield. Make them pay for every step."
+   ],
+   "outnumber": [
+    "We've got them. Push!"
+   ],
+   "success": [
+    "That's one less. Next!",
+    {
+     "t": "Swords are good for that. Who knew.",
+     "tone": "humor"
+    },
+    "Down he goes!",
+    "For the keep!"
+   ],
+   "failure": [
+    "They're holding! Fall back a step, reform!"
+   ],
+   "losses": [
+    "We're bleeding men. Tighten up!",
+    {
+     "t": "Half of us left. Make it the better half.",
+     "tone": "humor"
+    },
+    "Where's Henrik? Where's... never mind. Hold!"
+   ],
+   "ally_down": [
+    "They got the boys on the left. All of them.",
+    "Gone. The whole squad. Gone.",
+    "They were good lads. Make it count.",
+    "That's our flank open now. Watch the left!"
+   ],
+   "leader_down": [
+    "The officer's down! Hold, hold anyway!"
+   ],
+   "wounded": [
+    "Took one in the arm. Still got the other.",
+    "I'm bleeding. Don't look at me, look at them!",
+    "Patch me up after. Busy now."
+   ],
+   "breach": [
+    "The wall's open! Plug that hole!"
+   ],
+   "bombard": [
+    "Down! Stones!",
+    "Here comes another one! Heads down!",
+    {
+     "t": "That one landed in the soup pot. Now I'm angry.",
+     "tone": "humor"
+    },
+    "Spread out! Don't give their engines a crowd!"
+   ],
+   "engines": [
+    "Siege engine rolling up. Someone set it on fire.",
+    "Ladders! Get the forks ready!",
+    "That ram's coming for the gate. Somebody stop it!"
+   ],
+   "panic": [
+    "It's lost! Get out!"
+   ],
+   "rally": [
+    "Enough running. Form up!"
+   ],
+   "surrounded": [
+    "They're behind us too! Back to back!"
+   ],
+   "retreat": [
+    "Fall back in order. Nobody runs."
+   ],
+   "reinforce": [
+    {
+     "t": "More of them coming. Of course there are.",
+     "tone": "humor"
+    },
+    "They keep coming. We keep standing. Simple."
+   ],
+   "idle": [
+    {
+     "t": "Is it lunch? It feels like lunch.",
+     "tone": "humor"
+    },
+    {
+     "t": "Ever notice we only ever walk left to right?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Held! The line held!",
+    {
+     "t": "We did it. Somebody find me a bed.",
+     "tone": "humor"
+    }
+   ],
+   "defeat": [
+    "Save yourselves. It's done."
+   ],
+   "order": [
+    {
+     "t": "Forward, back, forward. We'll wear out the meadow, sir.",
+     "tone": "humor"
+    }
+   ]
+  },
+  "bows": {
+   "waiting": [
+    "String's dry. Arrows counted. Sixty-two.",
+    "Wind from the east. Aim a hand left."
+   ],
+   "approach": [
+    "In range soon. Nock. Wait for it.",
+    {
+     "t": "Plenty of targets. Hard to miss a crowd.",
+     "tone": "humor"
+    }
+   ],
+   "dread": [
+    "Aim for the eyes. Everything has eyes."
+   ],
+   "success": [
+    "Right through the visor. Lovely.",
+    {
+     "t": "Fletcher's going to be rich after today.",
+     "tone": "humor"
+    }
+   ],
+   "failure": [
+    "They shrug off the arrows! Aim for the joints!"
+   ],
+   "losses": [
+    "They're picking us off! Keep shooting!"
+   ],
+   "wounded": [
+    "Can't draw with this arm. Give me a knife."
+   ],
+   "outnumbered": [
+    "Too close, too many! Swords out!"
+   ],
+   "panic": [
+    "Leave the quivers! Run!"
+   ],
+   "rally": [
+    "Back on the line. Find your arrows."
+   ],
+   "no_ammo": [
+    "Out of arrows! Who's got arrows?"
+   ],
+   "idle": [
+    {
+     "t": "I could hit a sparrow from here. Not that I would.",
+     "tone": "humor"
+    },
+    {
+     "t": "Strange. The arrows always land where the pointer was.",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Collect the arrows. All of them, mind."
+   ],
+   "defeat": [
+    "Run, and don't drop the bow!"
+   ]
+  },
+  "shot": {
+   "waiting": [
+    "Powder dry. Match lit. Ball down the barrel.",
+    {
+     "t": "Two hundred paces and I'll part your hair.",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    "Present! Wait for the whites of their eyes."
+   ],
+   "dread": [
+    "Big target. Hard to miss. Fire!"
+   ],
+   "success": [
+    "That's what a bolt is for. Plate or no plate.",
+    "Smoke clears and there's one less. Every time."
+   ],
+   "failure": [
+    "Reload, reload! They're coming through the smoke!"
+   ],
+   "losses": [
+    "Keep the rate! Dead men don't reload."
+   ],
+   "wounded": [
+    "I'm hit. Load for me, I'll still pull the trigger."
+   ],
+   "outnumbered": [
+    "Cover me, I'm reloading!"
+   ],
+   "no_ammo": [
+    "Powder's gone! Clubs, then!"
+   ],
+   "panic": [
+    "Leave the guns! Run!"
+   ],
+   "rally": [
+    "Back to the line. Load and present."
+   ],
+   "idle": [
+    {
+     "t": "Waiting is cheaper than powder. The quartermaster agrees.",
+     "tone": "humor"
+    },
+    {
+     "t": "Is time stopping, or is the match just slow today?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Clean the barrels. Good work today."
+   ],
+   "defeat": [
+    "Spike the guns and go!"
+   ],
+   "order": [
+    {
+     "t": "With respect, sir, a musket isn't a weathervane.",
+     "tone": "humor"
+    }
+   ]
+  },
+  "riders": {
+   "waiting": [
+    "Horses smell it. They always smell it first."
+   ],
+   "approach": [
+    "Flank them. Hit and away."
+   ],
+   "dread": [
+    "Not even the horses want to go near that."
+   ],
+   "success": [
+    "Rode them down! Turn about!"
+   ],
+   "maneuver": [
+    "Right into their back! Beautiful!"
+   ],
+   "failure": [
+    "Pikes! Pull back, pull back!"
+   ],
+   "losses": [
+    "We've lost riders. Keep moving!"
+   ],
+   "wounded": [
+    "My horse is hit! Keep going, old girl!"
+   ],
+   "panic": [
+    "Spur them! Away!"
+   ],
+   "rally": [
+    "Rein in! Form on me!"
+   ],
+   "no_ammo": [
+    "Pistols are empty. Sabres!"
+   ],
+   "idle": [
+    {
+     "t": "The horses are bored. So am I.",
+     "tone": "humor"
+    },
+    {
+     "t": "My horse keeps walking in place when nobody's moving us.",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Run them off the field! Good ride!"
+   ],
+   "defeat": [
+    "Ride! Ride for the hills!"
+   ]
+  },
+  "noble": {
+   "waiting": [
+    "A fine day to earn one's spurs, gentlemen.",
+    {
+     "t": "Do mind the mud. This armour cost a village.",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    {
+     "t": "Gentlemen, let us show these barbarians the art of war!",
+     "mood": "high"
+    },
+    "Rabble. Our grooms could see them off."
+   ],
+   "dread": [
+    "A worthy foe at last. Lances!"
+   ],
+   "outnumbered": [
+    "Numbers are for merchants. Charge!"
+   ],
+   "success": [
+    "Like boar in autumn. Again!",
+    {
+     "t": "One more for the family chronicle.",
+     "tone": "humor"
+    }
+   ],
+   "maneuver": [
+    "Into their flank, as my grandfather taught me!"
+   ],
+   "big_kill": [
+    "Their champion falls! Sound the horns!"
+   ],
+   "failure": [
+    "Withdraw and charge again. Honour demands it."
+   ],
+   "losses": [
+    "Sir Edric has fallen! Avenge him!"
+   ],
+   "wounded": [
+    "A scratch on the pauldron. Carry on."
+   ],
+   "panic": [
+    {
+     "t": "This... this is not retreat. This is regrouping!",
+     "tone": "humor"
+    }
+   ],
+   "rally": [
+    "Enough! No knight of mine runs twice!"
+   ],
+   "idle": [
+    "One does not stand about like an infantryman."
+   ],
+   "victory": [
+    {
+     "t": "Victory, and not a dent on me. Well, one dent.",
+     "tone": "humor"
+    }
+   ],
+   "defeat": [
+    "We shall remember this field. And return."
+   ]
+  },
+  "crew": {
+   "waiting": [
+    "Picks sharp, shovels ready, bandages rolled.",
+    "Drum's tight. Banner's straight. Now we wait."
+   ],
+   "approach": [
+    "Keep behind the shields. We're no good dead."
+   ],
+   "dread": [
+    {
+     "t": "I'm a sapper, not a monster hunter!",
+     "tone": "humor"
+    }
+   ],
+   "engines": [
+    "Engine coming. I know where to stick a torch."
+   ],
+   "breach": [
+    "Breach! Stones and timber, quick!"
+   ],
+   "success": [
+    {
+     "t": "Did you see that? I'm not just for digging!",
+     "tone": "humor"
+    }
+   ],
+   "losses": [
+    "Too many hurt! I can't stitch them all!"
+   ],
+   "wounded": [
+    {
+     "t": "Physician, heal thyself. Ow. Ow.",
+     "tone": "humor"
+    }
+   ],
+   "panic": [
+    "Run! Leave the tools!"
+   ],
+   "rally": [
+    "Back to work. The wall won't fix itself."
+   ],
+   "bombard": [
+    "They're knocking down what we built!"
+   ],
+   "idle": [
+    "Long as nobody's bleeding, I'm happy.",
+    {
+     "t": "Why do the wounded get those little red bars over their heads?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Now the real work starts. Stretchers!"
+   ],
+   "defeat": [
+    "Grab the wounded and go!"
+   ]
+  },
+  "officer": {
+   "waiting": [
+    "Eyes front. Remember your drill and you'll see supper.",
+    "Check your neighbour's buckles. Then check your own."
+   ],
+   "approach": [
+    "Steady! On my command!"
+   ],
+   "dread": [
+    "It bleeds. Everything bleeds. Hold your ground!"
+   ],
+   "outnumbered": [
+    "They're many, we're better. Close ranks!"
+   ],
+   "outnumber": [
+    "Press them! Don't let them reform!"
+   ],
+   "success": [
+    "Well struck! Keep it up!"
+   ],
+   "failure": [
+    "Pull back two paces! Reform and go again!"
+   ],
+   "losses": [
+    "Close up! Fill the gaps! You're not done yet!"
+   ],
+   "ally_down": [
+    "We lost them. We don't lose the wall. Hold!"
+   ],
+   "leader_down": [
+    "I have command. Nobody runs. Nobody!"
+   ],
+   "breach": [
+    "To the breach! Shields to the gap!"
+   ],
+   "panic": [
+    "Stand fast, you dogs! Do you want to live forever?"
+   ],
+   "rally": [
+    "That's it. On me. We finish this together."
+   ],
+   "surrounded": [
+    "Form square! Every face is a front!"
+   ],
+   "reinforce": [
+    "Fresh troops coming. Make room!"
+   ],
+   "big_kill": [
+    "Their leader is down! Push now!"
+   ],
+   "idle": [
+    {
+     "t": "No orders. I'd hoped for a quiet day, not a forgotten one.",
+     "tone": "humor"
+    },
+    {
+     "t": "Commander's gone for a coffee, I suppose.",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Well done. Every one of you. Well done."
+   ],
+   "defeat": [
+    "Fall back in good order! I'll hold the rear!"
+   ],
+   "order": [
+    {
+     "t": "Orders are orders. Even these ones.",
+     "tone": "humor"
+    }
+   ]
+  },
+  "hunter": {
+   "waiting": [
+    {
+     "t": "Silver, salt, and faith. And bolts. Mostly bolts.",
+     "tone": "humor"
+    },
+    "Something unholy walks today. I can smell it."
+   ],
+   "approach": [
+    "Mark the casters first. Always the casters."
+   ],
+   "dread": [
+    "An abomination. Good. That's what I'm paid for."
+   ],
+   "success": [
+    "Back to the grave with you."
+   ],
+   "big_kill": [
+    "The witch is dead. The night is a little shorter."
+   ],
+   "failure": [
+    "It won't stay down! Aim for the head!"
+   ],
+   "losses": [
+    "They're draining us. Hold faith!"
+   ],
+   "wounded": [
+    "Cursed blade. Burns cold. Keep moving."
+   ],
+   "panic": [
+    "Fall back to holy ground!"
+   ],
+   "rally": [
+    "The light holds. So do we."
+   ],
+   "idle": [
+    "Patience. The dark always comes back."
+   ],
+   "victory": [
+    "Burn the bodies. All of them. Just in case."
+   ],
+   "defeat": [
+    "Retreat. We hunt again tomorrow."
+   ]
+  },
+  "mage": {
+   "waiting": [
+    "Fascinating. The ley lines are positively humming.",
+    {
+     "t": "Do try not to stand between me and the target.",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    "Ah, subjects for my experiments approach."
+   ],
+   "dread": [
+    "Remarkable. I must dissect it. Afterwards."
+   ],
+   "success": [
+    "Elementary. One should have studied harder.",
+    {
+     "t": "I said a word and he stopped existing. Philosophy!",
+     "tone": "humor"
+    }
+   ],
+   "failure": [
+    "They're warded! Change the formula!"
+   ],
+   "losses": [
+    "Our fellows fall. Mortality is so... inconvenient."
+   ],
+   "wounded": [
+    {
+     "t": "Blood on my robes. That will never wash out.",
+     "tone": "humor"
+    }
+   ],
+   "no_ammo": [
+    "The well is dry! I need mana!"
+   ],
+   "panic": [
+    {
+     "t": "A tactical retreat for the preservation of knowledge!",
+     "tone": "humor"
+    }
+   ],
+   "rally": [
+    "Very well. Once more, with feeling."
+   ],
+   "idle": [
+    "I'll use the lull to revise my treatise on fire.",
+    {
+     "t": "Have you noticed the world ends just past that hill? Precisely there.",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Empirically proven: we win."
+   ],
+   "defeat": [
+    "The hypothesis was flawed. Withdraw!"
+   ]
+  },
+  "veteran": {
+   "waiting": [
+    "Same war, different mud.",
+    {
+     "t": "Eat something. Nobody fights well hungry. Or dead.",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    "Here they come. Breathe. Pick one. Then the next."
+   ],
+   "dread": [
+    "Seen worse. Not much worse, but worse."
+   ],
+   "outnumbered": [
+    "More of them? More targets, then."
+   ],
+   "success": [
+    "Told you. Feet planted, blade low."
+   ],
+   "failure": [
+    "Back a step, lad. Let them come to us."
+   ],
+   "losses": [
+    "Close up. Mourn later."
+   ],
+   "wounded": [
+    {
+     "t": "Third time this arm's been cut. It's used to it.",
+     "tone": "humor"
+    }
+   ],
+   "leader_down": [
+    "Officers come and go. The line stays."
+   ],
+   "panic": [
+    "Easy, boys, easy! Walk, don't run!"
+   ],
+   "rally": [
+    "Right. Where were we."
+   ],
+   "idle": [
+    "Waiting's the trade, fighting's the tip.",
+    {
+     "t": "Every time we die, the commander starts the day over. Have you noticed?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "Another day. Count heads."
+   ],
+   "defeat": [
+    "Run if you must. I'm walking."
+   ]
+  },
+  "imperial": {
+   "waiting": [
+    "Ranks dressed. The Emperor is watching.",
+    {
+     "t": "Polish the breastplate. Rebels should die looking at something nice.",
+     "tone": "humor"
+    }
+   ],
+   "approach": [
+    "Halberds level. Step on the drum."
+   ],
+   "dread": [
+    "Hold ranks. Fear is for provincials."
+   ],
+   "outnumbered": [
+    "The Guard does not count the enemy. The Guard counts the dead."
+   ],
+   "success": [
+    "By the book. As always."
+   ],
+   "failure": [
+    "Reform. The regulations cover this."
+   ],
+   "losses": [
+    "Close the gaps. The Empire has more of us."
+   ],
+   "wounded": [
+    {
+     "t": "A wound in the Emperor's service is an honour. An itchy one.",
+     "tone": "humor"
+    }
+   ],
+   "panic": [
+    "Withdraw! This is not in the regulations!"
+   ],
+   "rally": [
+    "Form up! The Guard does not break twice!"
+   ],
+   "idle": [
+    "Standing at attention. Fourth hour."
+   ],
+   "victory": [
+    "For the Empire. Clear the field."
+   ],
+   "defeat": [
+    "Fall back to the column. Report to the Marshal."
+   ]
+  },
+  "lord": {
+   "waiting": [
+    "Today this keep becomes mine. Tell the cooks."
+   ],
+   "approach": [
+    "Forward! Gold for every head!"
+   ],
+   "dread": [
+    "They've brought out their best. Good. So have I."
+   ],
+   "outnumbered": [
+    "You fear their numbers? Fear me instead!"
+   ],
+   "success": [
+    "See? They die like anyone else."
+   ],
+   "losses": [
+    "Replace the dead! I paid for a full army!"
+   ],
+   "leader_down": [
+    "My captain! They will pay for him tenfold!"
+   ],
+   "wounded": [
+    "First blood? It will be the last you draw."
+   ],
+   "panic": [
+    "Cowards! Stand or I'll hang you myself!"
+   ],
+   "rally": [
+    "There. Remember who pays you."
+   ],
+   "idle": [
+    "I did not come here to admire their walls."
+   ],
+   "victory": [
+    "The keep is mine. As I said."
+   ],
+   "defeat": [
+    "This isn't over. I have more gold."
+   ]
+  },
+  "drill": {
+   "waiting": [
+    "Dress your ranks. You'll die in step if you must."
+   ],
+   "approach": [
+    "On the drum. Step. Step. Shields!"
+   ],
+   "dread": [
+    "Nobody looks at it. Look at your file leader!"
+   ],
+   "outnumbered": [
+    "Drill beats numbers. Every time. Close up!"
+   ],
+   "outnumber": [
+    "Now, together! Take the wall!"
+   ],
+   "success": [
+    "Exactly as practised. Again."
+   ],
+   "failure": [
+    "Back three paces. Reform. Go again on my count."
+   ],
+   "losses": [
+    "Fill the files! A gap is a grave!"
+   ],
+   "ally_down": [
+    "Their loss is our lesson. Keep formation!"
+   ],
+   "panic": [
+    "Stand! I'll flog the first man who runs!"
+   ],
+   "rally": [
+    "In ranks! You're soldiers, not sheep!"
+   ],
+   "breach": [
+    "The wall is down! In column, through the breach!"
+   ],
+   "idle": [
+    {
+     "t": "Idle hands. Polish something.",
+     "tone": "humor"
+    }
+   ],
+   "victory": [
+    "Acceptable. Drill at dawn."
+   ],
+   "defeat": [
+    "Withdraw by ranks! Nobody runs!"
+   ]
+  },
+  "war": {
+   "waiting": [
+    "Smell that? That's fear. Theirs."
+   ],
+   "approach": [
+    "Look at them hiding behind stones! Come out and die!",
+    "I'll make a drinking cup of your gatekeeper's skull!"
+   ],
+   "dread": [
+    "A champion? Finally! Make way, he's mine!"
+   ],
+   "outnumbered": [
+    "Good. More to kill."
+   ],
+   "success": [
+    "Blood! More blood!"
+   ],
+   "big_kill": [
+    "Their best lies in the mud! Who's next?"
+   ],
+   "losses": [
+    "Weaklings die. Strong men climb. Climb!"
+   ],
+   "panic": [
+    "Turn around or I'll cut you down myself!"
+   ],
+   "rally": [
+    "Rage, not fear! Back up the ladders!"
+   ],
+   "wounded": [
+    {
+     "t": "You call that a blow? My mother hit harder!",
+     "tone": "humor"
+    }
+   ],
+   "idle": [
+    "Why are we standing? I want to break something."
+   ],
+   "victory": [
+    "The wall is ours! Burn it all!"
+   ],
+   "defeat": [
+    "I'll be back with twice as many!"
+   ]
+  },
+  "shieldcap": {
+   "waiting": [
+    "Shields overlapped. No gaps for their arrows."
+   ],
+   "approach": [
+    "Slow and steady. Let their bolts break on us."
+   ],
+   "dread": [
+    "Big or small, it hits a shield first."
+   ],
+   "outnumbered": [
+    "Tortoise! Nothing gets through!"
+   ],
+   "success": [
+    "Shield up, then strike. That's the whole trick."
+   ],
+   "losses": [
+    "Close the wall! Your shield covers your brother!"
+   ],
+   "panic": [
+    "Come back to me! Behind my shield, all of you!"
+   ],
+   "rally": [
+    "There. Breathe. The wall stands while I stand."
+   ],
+   "bombard": [
+    "Stones! Shields over heads!"
+   ],
+   "wounded": [
+    "Through the shield and still not through me."
+   ],
+   "idle": [
+    "A quiet shield is a dry shield."
+   ],
+   "victory": [
+    "Shields down. Count the dents."
+   ],
+   "defeat": [
+    "Rearguard on me! The rest of you, go!"
+   ]
+  },
+  "orc": {
+   "waiting": [
+    "Wall smells of soft men. Good."
+   ],
+   "approach": [
+    "Little men on their little wall! We climb, we eat!",
+    "Waaagh! First one up gets the shiny helmet!"
+   ],
+   "dread": [
+    "Big one. Me fight big one. Me get big name!"
+   ],
+   "success": [
+    "Squishy!",
+    {
+     "t": "Another one for the collection.",
+     "tone": "humor"
+    }
+   ],
+   "losses": [
+    {
+     "t": "Krug is down! Krug was stupid anyway.",
+     "tone": "humor"
+    }
+   ],
+   "wounded": [
+    "Hit me again, I dare you!"
+   ],
+   "panic": [
+    "Too many pointy sticks! Run!"
+   ],
+   "bombard": [
+    "Sky rocks! The humans throw sky rocks!"
+   ],
+   "idle": [
+    "Why we wait? Orcs don't wait."
+   ],
+   "victory": [
+    "We broke the shiny men! Feast!"
+   ],
+   "defeat": [
+    {
+     "t": "Run now, fight later. Is smart orc way.",
+     "tone": "humor"
+    }
+   ]
+  },
+  "goblin": {
+   "waiting": [
+    "Sneaky, sneaky. Under the wall, nobody sees."
+   ],
+   "approach": [
+    "Big boots coming. Me hide. Me bite ankles."
+   ],
+   "dread": [
+    {
+     "t": "Nope. Nope nope nope.",
+     "tone": "humor"
+    }
+   ],
+   "success": [
+    "Boom! Hehehe. Boom!"
+   ],
+   "losses": [
+    "Gobbo friends going pop!"
+   ],
+   "wounded": [
+    "Ow! Ow ow ow! Unfair!"
+   ],
+   "panic": [
+    "Run! Dig! Dig and run!"
+   ],
+   "engines": [
+    {
+     "t": "Shiny machine! Can me blow it up? Please?",
+     "tone": "humor"
+    }
+   ],
+   "idle": [
+    {
+     "t": "Me count the stones. Many stones. Me lost count.",
+     "tone": "humor"
+    }
+   ],
+   "bombard": [
+    "Rocks from sky! Into the hole!"
+   ],
+   "victory": [
+    "Hehe! Loot loot loot!"
+   ],
+   "defeat": [
+    "Into the tunnels! Quick quick!"
+   ]
+  },
+  "brute": {
+   "waiting": [
+    "TROLL HUNGRY."
+   ],
+   "approach": [
+    "LITTLE MEN! TROLL EAT YOU!",
+    "WALL SMALL. TROLL BIG."
+   ],
+   "dread": [
+    "OTHER BIG ONE. TROLL BIGGER."
+   ],
+   "success": [
+    "SQUISH. HEHE. SQUISH.",
+    {
+     "t": "TROLL COUNT: ONE... ANOTHER ONE.",
+     "tone": "humor"
+    }
+   ],
+   "wounded": [
+    "OW. TROLL ANGRY NOW."
+   ],
+   "losses": [
+    "WHERE FRIENDS GO?"
+   ],
+   "panic": [
+    "TOO MANY POKEY STICKS!"
+   ],
+   "bombard": [
+    "ROCK HIT TROLL. TROLL HIT BACK."
+   ],
+   "idle": [
+    "TROLL WAIT. TROLL NOT LIKE WAIT.",
+    {
+     "t": "WHY SKY HAVE BUTTONS?",
+     "tone": "meta"
+    }
+   ],
+   "victory": [
+    "TROLL WIN. TROLL EAT NOW."
+   ],
+   "defeat": [
+    "TROLL GO HOME. HOME FAR."
+   ]
+  },
+  "undead": {
+   "waiting": [
+    "...we have waited a thousand years. We can wait an hour."
+   ],
+   "approach": [
+    "Your warmth... give it to us.",
+    "Every one of you will join us. In time."
+   ],
+   "dread": [
+    "...the living send their bravest. How quaint."
+   ],
+   "success": [
+    "Another for the Host."
+   ],
+   "losses": [
+    "Bones break. Bones rise."
+   ],
+   "wounded": [
+    "Pain is a memory. We have forgotten it."
+   ],
+   "outnumbered": [
+    "Count us again tomorrow."
+   ],
+   "bombard": [
+    "Stones cannot kill what is dead."
+   ],
+   "idle": [
+    "...cold. Always cold.",
+    "The dead can wait. The dead always wait."
+   ],
+   "victory": [
+    "The keep is silent now. As it should be."
+   ],
+   "defeat": [
+    "We return to the earth. We will return from it."
+   ]
+  },
+  "necro": {
+   "waiting": [
+    "Such a lovely day for a funeral. Yours."
+   ],
+   "approach": [
+    "Every one of your fallen will fill my ranks.",
+    {
+     "t": "Fight well. I prefer my servants in good condition.",
+     "tone": "humor"
+    }
+   ],
+   "dread": [
+    "A witch hunter? How tiresome."
+   ],
+   "success": [
+    "Rise, my friend. Your shift has begun."
+   ],
+   "losses": [
+    "Losses? There are no losses. Only recruits."
+   ],
+   "big_kill": [
+    "Their champion! I'll keep that one."
+   ],
+   "wounded": [
+    "You dare spill my blood? I have little enough as it is."
+   ],
+   "panic": [
+    "Cover my retreat, my darlings. Slowly."
+   ],
+   "idle": [
+    "Death is patient. I, less so.",
+    "Mortals and their little lives. Why do they cling so?"
+   ],
+   "victory": [
+    "Another fortress for the dead. Delightful."
+   ],
+   "defeat": [
+    "Mere setback. I have eternity."
+   ]
+  },
+  "beast": {
+   "waiting": [
+    "Skreee!"
+   ],
+   "approach": [
+    "Kraaah! Meat on the wall!",
+    "Hssss... soft ones... many soft ones..."
+   ],
+   "dread": [
+    "Krrr... big one... careful..."
+   ],
+   "success": [
+    "Shreeek! Tear! Tear!"
+   ],
+   "wounded": [
+    "Kraaa! Hurts! Hurts!"
+   ],
+   "losses": [
+    "Flock... fewer... fewer..."
+   ],
+   "panic": [
+    "Skrah! Up! Fly up!"
+   ],
+   "bombard": [
+    "Sky stones! Hiss!"
+   ],
+   "idle": [
+    "Circle... circle... wait..."
+   ],
+   "victory": [
+    "Feast! Feast on the wall!"
+   ],
+   "defeat": [
+    "Away! Away to the crags!"
+   ]
+  },
+  "dragon": {
+   "waiting": [
+    "Your walls are kindling, little lords."
+   ],
+   "approach": [
+    "Kneel, and I may burn you quickly.",
+    "I remember when this hill was a forest. I burned that too."
+   ],
+   "dread": [
+    {
+     "t": "A hunter of dragons? I collect those.",
+     "tone": "humor"
+    }
+   ],
+   "success": [
+    "Ash. Everything becomes ash."
+   ],
+   "wounded": [
+    "You scratched a scale. Your city will burn for it."
+   ],
+   "losses": [
+    "My servants fall. Servants are cheap."
+   ],
+   "bombard": [
+    "Your little stones tickle."
+   ],
+   "panic": [
+    "I... withdraw. For now."
+   ],
+   "idle": [
+    "I have slept for centuries. I can watch you for a while."
+   ],
+   "victory": [
+    "Your keep is my hoard now."
+   ],
+   "defeat": [
+    "Remember this day. I will. For a thousand years."
+   ]
+  },
+  "aware_common": {
+   "doubt": [
+    {
+     "t": "Has anyone else noticed we only ever see the world from one side?",
+     "tone": "aware"
+    },
+    {
+     "t": "Why do the wounded get little bars over their heads?",
+     "tone": "aware"
+    },
+    {
+     "t": "Funny. Time stopped again. Did anyone else feel that?",
+     "tone": "aware"
+    },
+    {
+     "t": "Every time I look up, there's a hand pointing at us.",
+     "tone": "aware"
+    }
+   ],
+   "realize": [
+    {
+     "t": "Wait... I'm drawn. We're all drawn!",
+     "tone": "aware"
+    },
+    {
+     "t": "There's someone behind the sky. Someone giving the orders.",
+     "tone": "aware"
+    },
+    {
+     "t": "The fellow behind the screen. He's real. We're not.",
+     "tone": "aware"
+    }
+   ],
+   "brave": [
+    {
+     "t": "I'm painted on! What the devil am I afraid of?!",
+     "tone": "aware"
+    },
+    {
+     "t": "If he can load the morning again, I'll die gloriously instead!",
+     "tone": "aware"
+    },
+    {
+     "t": "Fine. Then let's give the man behind the screen a show!",
+     "tone": "aware"
+    }
+   ],
+   "dread": [
+    {
+     "t": "If he turns the game off... what happens to all of us?",
+     "tone": "aware"
+    },
+    {
+     "t": "How many times have we died already? How many?",
+     "tone": "aware"
+    }
+   ],
+   "calm": [
+    {
+     "t": "Well. Drawn or not, the soup was real enough.",
+     "tone": "aware"
+    },
+    {
+     "t": "I hope he saved recently.",
+     "tone": "aware"
+    }
+   ]
+  },
+  "aware_brute": {
+   "doubt": [
+    {
+     "t": "WHY SKY HAVE LITTLE PICTURES?",
+     "tone": "aware"
+    },
+    {
+     "t": "TROLL HEAD HURT. TROLL THINK TOO MUCH.",
+     "tone": "aware"
+    },
+    {
+     "t": "SOMEONE POKE TROLL FROM ABOVE.",
+     "tone": "aware"
+    },
+    {
+     "t": "WORLD STOP. THEN WORLD GO. WHY?",
+     "tone": "aware"
+    }
+   ],
+   "realize": [
+    {
+     "t": "TROLL UNDERSTAND! TROLL IS PICTURE!",
+     "tone": "aware"
+    },
+    {
+     "t": "BIG HAND MOVE EVERYONE. EVEN TROLL.",
+     "tone": "aware"
+    }
+   ],
+   "brave": [
+    {
+     "t": "TROLL UNDERSTAND! TROLL IMMORTAL!",
+     "tone": "aware"
+    },
+    {
+     "t": "PICTURE NOT DIE! TROLL SMASH NOW!",
+     "tone": "aware"
+    }
+   ],
+   "dread": [
+    {
+     "t": "TROLL... NOT REAL? TROLL SAD.",
+     "tone": "aware"
+    },
+    {
+     "t": "WHERE TROLL GO WHEN GAME STOP?",
+     "tone": "aware"
+    }
+   ],
+   "calm": [
+    {
+     "t": "TROLL PICTURE. TROLL STILL HUNGRY.",
+     "tone": "aware"
+    },
+    {
+     "t": "OK. TROLL THINK LATER.",
+     "tone": "aware"
+    }
+   ]
+  },
+  "aware_orc": {
+   "doubt": [
+    {
+     "t": "Oi. Why do we always come from the right?",
+     "tone": "aware"
+    },
+    {
+     "t": "Same wall, same ladder. Feels like we done this before.",
+     "tone": "aware"
+    },
+    {
+     "t": "Who keeps counting our gold out loud?",
+     "tone": "aware"
+    }
+   ],
+   "realize": [
+    {
+     "t": "We're the bad guys in somebody's game!",
+     "tone": "aware"
+    },
+    {
+     "t": "Someone up there wants us to lose! Every time!",
+     "tone": "aware"
+    }
+   ],
+   "brave": [
+    {
+     "t": "Then I'll win anyway! Out of spite!",
+     "tone": "aware"
+    },
+    {
+     "t": "If it's a game, I'm playing to win! Waaagh!",
+     "tone": "aware"
+    }
+   ],
+   "dread": [
+    {
+     "t": "Wait, if we're the bad guys... do we ever win?",
+     "tone": "aware"
+    },
+    {
+     "t": "I don't wanna be the wave that dies on the wall.",
+     "tone": "aware"
+    }
+   ],
+   "calm": [
+    {
+     "t": "Eh. Bad guys get the best helmets anyway.",
+     "tone": "aware"
+    },
+    {
+     "t": "Game or not, I still want that shiny helmet.",
+     "tone": "aware"
+    },
+    {
+     "t": "Whatever. Pass the grog.",
+     "tone": "aware"
+    }
+   ]
+  },
+  "aware_undead": {
+   "doubt": [
+    {
+     "t": "...we have died before. Here. In this exact spot.",
+     "tone": "aware"
+    },
+    {
+     "t": "...the sky has a frame.",
+     "tone": "aware"
+    },
+    {
+     "t": "...someone watches. Not the necromancer. Someone above him.",
+     "tone": "aware"
+    }
+   ],
+   "realize": [
+    {
+     "t": "...the necromancer raises the dead. The one behind the glass raises worlds.",
+     "tone": "aware"
+    },
+    {
+     "t": "...we are not dead. We were never alive. We are drawn.",
+     "tone": "aware"
+    }
+   ],
+   "brave": [
+    {
+     "t": "...then nothing can end us. Forward.",
+     "tone": "aware"
+    },
+    {
+     "t": "...death means nothing to a picture.",
+     "tone": "aware"
+    }
+   ],
+   "dread": [
+    {
+     "t": "...if he closes the book... is that the true grave?",
+     "tone": "aware"
+    },
+    {
+     "t": "...we wanted rest. There is no rest in a loop.",
+     "tone": "aware"
+    }
+   ],
+   "calm": [
+    {
+     "t": "...curious. We shall think on it. We have time.",
+     "tone": "aware"
+    },
+    {
+     "t": "...drawn or dead. It feels the same.",
+     "tone": "aware"
+    },
+    {
+     "t": "...the bones do not care.",
+     "tone": "aware"
+    }
+   ]
+  }
+ },
+ "talks": [
+  {
+   "id": "brute_pikes",
+   "situation": "approach",
+   "openers": [
+    "brute"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "LITTLE MEN! TROLL EAT YOU ALL!",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "Come on then. We've been waiting all morning.",
+     "profiles": [
+      "pikes",
+      "veteran"
+     ],
+     "effect": "cheer"
+    },
+    {
+     "by": "third",
+     "side": "enemy",
+     "t": "Just remember to pull the pike out after.",
+     "profiles": [
+      "veteran",
+      "line",
+      "pikes"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "noble_militia",
+   "situation": "approach",
+   "openers": [
+    "noble"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Gentlemen, let us show these barbarians the art of war!",
+     "effect": "cheer"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "As long as they show us where the way out is.",
+     "profiles": [
+      "militia"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shot_pikes",
+   "situation": "outnumbered",
+   "openers": [
+    "shot"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Cover me! I'm reloading!"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "You've been reloading the whole siege!",
+     "profiles": [
+      "pikes",
+      "line"
+     ],
+     "effect": "steady"
+    }
+   ]
+  },
+  {
+   "id": "necro_hunter",
+   "situation": "approach",
+   "openers": [
+    "necro"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Every one of your fallen will swell my army.",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "Then we'll start with you.",
+     "profiles": [
+      "hunter"
+     ],
+     "effect": "cheer"
+    }
+   ]
+  },
+  {
+   "id": "necro_screen",
+   "situation": "dread",
+   "openers": [
+    "necro"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "I can bring the dead back to life.",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "The fellow behind the screen loads saves. What's the difference?",
+     "profiles": [
+      "veteran",
+      "militia",
+      "line"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vets_question",
+   "situation": "idle",
+   "openers": [
+    "veteran"
+   ],
+   "aware": true,
+   "mark": "vets_question",
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Noticed how the commander starts the day over every time we die?"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "I've noticed.",
+     "profiles": [
+      "veteran",
+      "line",
+      "pikes"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "How many times have we died already?"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Don't ask questions you don't want answered."
+    }
+   ]
+  },
+  {
+   "id": "militia_bars",
+   "situation": "idle",
+   "openers": [
+    "militia",
+    "line",
+    "pikes",
+    "bows",
+    "shot"
+   ],
+   "aware": true,
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Ever wondered why we only see the world from one side?"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "No.",
+     "profiles": [
+      "veteran",
+      "officer",
+      "line",
+      "pikes"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "And why the wounded get little bars over their heads?"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Close ranks, you idiot."
+    }
+   ]
+  },
+  {
+   "id": "officer_gaps",
+   "situation": "losses",
+   "openers": [
+    "officer"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Close up! Fill the gaps!",
+     "effect": "steady"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Fill them with what, sir?",
+     "profiles": [
+      "line",
+      "pikes",
+      "militia"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "With yourselves, soldier. Move!"
+    }
+   ]
+  },
+  {
+   "id": "drill_war",
+   "situation": "approach",
+   "openers": [
+    "drill"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Keep in step! Left, right, left!",
+     "effect": "cheer"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Step? I'll step on their faces!",
+     "profiles": [
+      "war"
+     ],
+     "effect": "taunt"
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "...that is not what I meant."
+    }
+   ]
+  },
+  {
+   "id": "war_shield",
+   "situation": "failure",
+   "openers": [
+    "war"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Why are we stopping?! Climb, you dogs!"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Because their bolts are bigger than your mouth.",
+     "profiles": [
+      "shieldcap",
+      "drill"
+     ],
+     "effect": "steady"
+    }
+   ]
+  },
+  {
+   "id": "orc_goblin",
+   "situation": "waiting",
+   "openers": [
+    "orc"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Gobbo. Go check if the wall is soft."
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Why always me?",
+     "profiles": [
+      "goblin"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Because you're small. Small is brave."
+    }
+   ]
+  },
+  {
+   "id": "mage_crew",
+   "situation": "bombard",
+   "openers": [
+    "mage"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "What a fascinating trajectory!"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "It's coming down on us!",
+     "profiles": [
+      "crew",
+      "line",
+      "militia"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "...fascinating and imminent."
+    }
+   ]
+  },
+  {
+   "id": "imperial_farmers",
+   "situation": "approach",
+   "openers": [
+    "imperial"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Surrender, rebels!",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "We're not rebels! We're farmers!",
+     "profiles": [
+      "militia",
+      "civilian"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Then surrender, farmers."
+    }
+   ]
+  },
+  {
+   "id": "bows_noble",
+   "situation": "success",
+   "openers": [
+    "bows"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "That's the third knight I've unhorsed today.",
+     "effect": "cheer"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Archers. Not a shred of chivalry.",
+     "profiles": [
+      "noble"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Plenty of aim, though, my lord."
+    }
+   ]
+  },
+  {
+   "id": "bones_militia",
+   "situation": "approach",
+   "openers": [
+    "undead"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Your warmth... give it to us...",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "Get your own warmth, bone-bag!",
+     "profiles": [
+      "militia",
+      "line"
+     ],
+     "effect": "cheer"
+    }
+   ]
+  },
+  {
+   "id": "fresh_veteran",
+   "situation": "waiting",
+   "openers": [
+    "militia"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "Will it hurt?"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Only if you're lucky. The unlucky don't feel a thing.",
+     "profiles": [
+      "veteran",
+      "officer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "officer_run",
+   "situation": "panic",
+   "openers": [
+    "militia",
+    "line",
+    "pikes",
+    "bows"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "It's lost! Run!",
+     "effect": "fear"
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "Run and I'll hang you myself! Stand fast!",
+     "profiles": [
+      "officer",
+      "drill",
+      "shieldcap",
+      "war"
+     ],
+     "effect": "steady"
+    }
+   ]
+  },
+  {
+   "id": "dragon_hunter",
+   "situation": "dread",
+   "openers": [
+    "dragon"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "A dragon hunter? I collect those.",
+     "effect": "taunt"
+    },
+    {
+     "by": "reply",
+     "side": "enemy",
+     "t": "Then add me to the collection. I come with bolts.",
+     "profiles": [
+      "hunter",
+      "officer"
+     ],
+     "effect": "cheer"
+    }
+   ]
+  },
+  {
+   "id": "trolls_count",
+   "situation": "success",
+   "openers": [
+    "brute"
+   ],
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "TROLL SMASH ONE."
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "GIANT SMASH TWO.",
+     "profiles": [
+      "brute"
+     ]
+    },
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "...TROLL SMASH THREE."
+    }
+   ]
+  },
+  {
+   "id": "immortal_ogre",
+   "situation": "idle",
+   "openers": [
+    "brute"
+   ],
+   "aware": true,
+   "steps": [
+    {
+     "by": "opener",
+     "side": "ally",
+     "t": "TROLL FIGURED IT OUT. TROLL IS PICTURE."
+    },
+    {
+     "by": "reply",
+     "side": "ally",
+     "t": "PICTURE STILL GETS STABBED.",
+     "profiles": [
+      "brute",
+      "orc"
+     ]
+    }
+   ]
+  }
+ ]
+}

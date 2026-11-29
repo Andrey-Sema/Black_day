@@ -7,7 +7,7 @@ extends PanelContainer
 const WIDTH: float = 280.0
 const TRAITS: Array[Array] = [
 	[&"brace", "Sets pikes against charges"],
-	[&"shield", "Shield: fewer arrow wounds, no crits from the front"],
+	[&"shield", "Shield: front cover, no crits from the front, arrows -10%"],
 	[&"healer", "Tends the wounded of nearby squads"],
 	[&"banner", "Banner: nearby squads stand firmer"],
 	[&"drum", "Drums: nearby squads stand firmer"],
@@ -18,7 +18,7 @@ const TRAITS: Array[Array] = [
 	[&"hero", "Hero: gains levels and gear"],
 	[&"fear", "Frightens nearby enemies"],
 	[&"elite", "Elite: hard to crit"],
-	[&"armored", "Heavily armoured"],
+	[&"armored", "Heavily armoured: arrows -10%"],
 	[&"fast", "Fast"],
 ]
 

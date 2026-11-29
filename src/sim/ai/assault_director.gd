@@ -41,6 +41,12 @@ var main_section: int = 0
 var extra_squads: int = 0
 ## Ladders each wave adds beside its main engine (rules.director.extra_ladders).
 var extra_ladders: int = 0
+## Enemy captains of this assault (EnemyCaptains.plan, rolled once): the wave each one marches
+## with, by captain kind. [member captain_assault] is the assault they were planned for
+## (endless sieges plan again for every wave).
+var captain_kinds: Array[StringName] = []
+var captain_waves: PackedInt32Array = []
+var captain_assault: int = -1
 ## Rounds, truces and the garrison's war chest of the endless siege (null otherwise).
 var camp: EndlessCamp
 ## Attack formation of the current wave (null before the first wave).
@@ -90,9 +96,12 @@ func update(world: SimWorld) -> void:
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+		var before := world.squads.size()
 		_send_wave(world)
 		if camp != null:
 			camp.wave_sent(world.tick, waves)
+		if world.talk != null and world.squads.size() > before and waves > 1:
+			world.talk.note(world.squads[world.squads.size() - 1], &"reinforce")
 
 
 func _send_wave(world: SimWorld) -> void:
@@ -107,6 +116,7 @@ func _send_wave(world: SimWorld) -> void:
 	var threat := _observed_threat(world)
 	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
+	EnemyCaptains.deploy(world, self, main_section, limit)
 	var front := &"swordsman"
 	var reason := "line infantry"
 	if difficulty >= Difficulty.VETERAN or intel != null:
@@ -203,6 +213,12 @@ static func _threat(world: SimWorld) -> Vector2i:
 		if squad.def.has_tag(&"cavalry"):
 			counts.y += squad.members.size()
 	return counts
+
+
+## Hires [param kind] for [param lane] at [param distance] from the wall if [param limit]
+## still covers it (null otherwise), outside the wave's formation (captains and escorts).
+func hire(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
+	return _squad(world, kind, lane, limit, distance, false)
 
 
 func _squad(
@@ -415,6 +431,8 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 	var wall := world.siege.fortress
 	if squad.assault_lane < 0 or squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0:
 		return false
+	if squad.def.has_tag(&"captain") and EnemyCaptains.escort(world, squad):
+		return true
 	var lane := wall.segments[squad.assault_lane]
 	if AttackPlan.march_to_marker(world, squad) or _clear_trap(world, squad):
 		return true
@@ -523,6 +541,7 @@ func _faction_wave(world: SimWorld) -> void:
 		limit = maxi(spent, limit)
 	var threat := _observed_threat(world)
 	_form_up(world, threat, difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0)
+	EnemyCaptains.deploy(world, self, main_section, limit)
 	var role := "line"
 	if difficulty >= Difficulty.VETERAN:
 		role = "screen" if threat.x > threat.y else ("brace" if threat.y > 0 else "line")

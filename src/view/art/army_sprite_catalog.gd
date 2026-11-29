@@ -61,13 +61,47 @@ const KINDS: Dictionary[StringName, bool] = {
 	&"refugees": true,
 	&"pikeman": true,
 	&"arquebusier": true,
+	&"drill_captain": true,
+	&"war_captain": true,
+	&"shield_captain": true,
 }
+## Faction looks of the enemy captains (atlases with no unit of their own).
+const LOOKS: Dictionary[StringName, bool] = {
+	&"drill_captain_empire": true,
+	&"drill_captain_horde": true,
+	&"drill_captain_undead": true,
+	&"drill_captain_beasts": true,
+	&"war_captain_empire": true,
+	&"war_captain_horde": true,
+	&"war_captain_undead": true,
+	&"war_captain_beasts": true,
+	&"shield_captain_empire": true,
+	&"shield_captain_horde": true,
+	&"shield_captain_undead": true,
+	&"shield_captain_beasts": true,
+}
+## Enemy captains wear the look of their faction (SimSquad.look, FactionCatalog.IDS order);
+## the barons' look is the captain's own atlas.
+const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts"]
 
 
 static func model(def: UnitDef) -> StringName:
 	if KINDS.has(def.id):
 		return def.id
 	return &"arquebusier" if def.is_ranged() else &"pikeman"
+
+
+## The atlas of a captain of [param def] in [param look] (other units: model(def)).
+static func captain_model(def: UnitDef, look: int) -> StringName:
+	if look <= 0 or look >= LOOK_SUFFIX.size():
+		return model(def)
+	var kind := StringName(String(def.id) + LOOK_SUFFIX[look])
+	return kind if LOOKS.has(kind) else model(def)
+
+
+## Whether [param kind] is one of the painted atlases of this catalog (units and looks).
+static func painted(kind: StringName) -> bool:
+	return KINDS.has(kind) or LOOKS.has(kind)
 
 
 static func row_count(kind: StringName) -> int:
@@ -77,7 +111,7 @@ static func row_count(kind: StringName) -> int:
 static func texture(kind: StringName, mask: bool) -> Texture2D:
 	var path := (
 		ROOT + kind + ("_mask.png" if mask else "_atlas.png")
-		if KINDS.has(kind)
+		if painted(kind)
 		else SliceRig.ROOT + kind + ("_atlas_mask.png" if mask else "_atlas.png")
 	)
 	return load(path) as Texture2D

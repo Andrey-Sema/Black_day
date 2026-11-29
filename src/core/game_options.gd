@@ -18,6 +18,13 @@ var challenge: int = 0
 var oaths: int = 0
 var frame_limit: int = 0
 var tutorial_done: bool = false
+## Battle chatter (0.15.0). Visual only: how many speech bubbles to show (0 none, 1 the
+## important ones, 2 normal, 3 all) and whether soldiers may wink at the player. The
+## scenario rule [member awareness] (self-aware soldiers change morale) goes into the battle's
+## replay, so a battle replays the same whatever the options are later.
+var talk_intensity: int = 2
+var talk_meta: bool = true
+var awareness: bool = true
 var _path: String = PATH
 
 
@@ -50,6 +57,9 @@ func apply(data: Dictionary) -> void:
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
 	tutorial_done = DataConvert.to_bool(data.get("tutorial_done"))
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
+	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
+	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
+	awareness = DataConvert.to_bool(data.get("awareness"), true)
 
 
 func snapshot() -> Dictionary:
@@ -62,6 +72,9 @@ func snapshot() -> Dictionary:
 		"oaths": oaths,
 		"frame_limit": frame_limit,
 		"tutorial_done": tutorial_done,
+		"talk_intensity": talk_intensity,
+		"talk_meta": talk_meta,
+		"awareness": awareness,
 	}
 
 

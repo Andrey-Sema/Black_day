@@ -337,3 +337,49 @@
 | `assets/art/units/gear/march_drum.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/oak_pavise.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/steel_buckler.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_empire_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_empire_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_drill_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_empire_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_empire_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_shield_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_empire_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_empire_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_war_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_anger.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_cheer.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_fear.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_joke.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_neutral.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_odd.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_order.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/bubble_threat.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_anger.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_cheer.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_fear.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_joke.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_neutral.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_odd.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_order.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/talk/tail_threat.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |

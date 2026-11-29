@@ -167,6 +167,8 @@ func _open_scenario() -> void:
 			replay = BattleSetup.sandbox_replay(battle_seed, scenario == 2)
 	if _resume != null:
 		replay = _resume.replay
+	elif not _hud.options.awareness:
+		replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
 	world = BattleSetup.from_replay(db, replay)
 	if _resume != null and not _resume.fast_forward(world):
 		Log.warn("save", "the restored battle differs from the saved one")
@@ -322,6 +324,7 @@ func _apply_preferences() -> void:
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
+	_feedback.talk.configure(_hud.options)
 	_hud.sync_tutorial()
 	_story.dirty = true
 

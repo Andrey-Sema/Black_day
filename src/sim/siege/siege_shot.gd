@@ -23,6 +23,11 @@ var elevation: float = 0.0
 ## ([member skewer_from]) to [member point] is hit.
 var skewer: bool = false
 var skewer_from: Vector2 = Vector2.ZERO
+## Soldiers' armour the shot ignores and its bonuses by target tag (from the tower profile;
+## engines' shots ignore armour as before).
+var pierce: float = 1.0
+var bonus_vs: Dictionary[StringName, float] = {}
+var shock: int = 0
 ## View only: which picture the flight uses (the tower or engine profile id).
 var look: StringName = &""
 

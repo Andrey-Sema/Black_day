@@ -84,6 +84,35 @@ var stall_ticks: int = 0
 var climb_at: int = 0
 ## Forced march: an attacker coming in from the field edge moves [member march_speed] times
 ## faster until its anchor reaches [member march_x], its place in the wave.
+## Cycle charge (SquadAI): ticks the squad has been locked in melee, and while
+## [member recharge_until] lies ahead it rides clear to [member recharge_point].
+var melee_ticks: int = 0
+var recharge_until: int = 0
+var recharge_point: Vector2 = Vector2.ZERO
+## Battle chatter (BattleTalk): when the squad may speak again, heart (temporary resolve from
+## words, capped), how many words reached it lately (heat) and until when, its stage of
+## self-awareness, what it already talked about, and the bookkeeping of strange moments.
+var talk_ready: int = 0
+var heart: int = 0
+var talk_heat: int = 0
+var heat_until: int = 0
+var awareness: int = 0
+var immortal: bool = false
+var talk_flags: int = 0
+var order_count: int = 0
+var order_since: int = 0
+var idle_since: int = 0
+var kills_recent: int = 0
+var kills_since: int = 0
+var losses_recent: int = 0
+var losses_since: int = 0
+var survivor_since: int = 0
+## Last tick the squad broke or lost a leader nearby (breaks off its conversations).
+var alarm_tick: int = 0
+## Enemy captains: the escort squad marching with this captain (-1: none), and which of the
+## captain looks (by faction) the view paints for the captain and his escort.
+var escort_id: int = -1
+var look: int = 0
 var march_x: float = 0.0
 var march_speed: float = 1.0
 var king_destination := Vector2.INF

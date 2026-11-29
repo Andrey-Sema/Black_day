@@ -9,7 +9,13 @@
     "engine": "ram",
     "flank": "scout_rider",
     "boss": "baron_general",
-    "tip": "Break their screens with flank attacks."
+    "tip": "Break their screens with flank attacks.",
+    "retinue": "swordsman",
+    "captains": [
+      "drill_captain",
+      "war_captain",
+      "shield_captain"
+    ]
   },
   "empire": {
     "name": "The Empire",
@@ -21,7 +27,13 @@
     "engine": "bombard",
     "flank": "reiter",
     "boss": "imperial_marshal",
-    "tip": "Raid artillery positions before the guns settle."
+    "tip": "Raid artillery positions before the guns settle.",
+    "retinue": "imperial_guard",
+    "captains": [
+      "drill_captain",
+      "drill_captain",
+      "shield_captain"
+    ]
   },
   "horde": {
     "name": "The Horde",
@@ -33,7 +45,13 @@
     "engine": "ogre_ram",
     "flank": "tunneler",
     "boss": "ogre_ram",
-    "tip": "Use sappers, stakes and archers to stop the rush."
+    "tip": "Use sappers, stakes and archers to stop the rush.",
+    "retinue": "orc_raider",
+    "captains": [
+      "war_captain",
+      "war_captain",
+      "shield_captain"
+    ]
   },
   "undead": {
     "name": "The Hollow Host",
@@ -45,7 +63,13 @@
     "engine": "great_tower",
     "flank": "wight",
     "boss": "grave_lord",
-    "tip": "Target necromancers and protect the line with ward runes."
+    "tip": "Target necromancers and protect the line with ward runes.",
+    "retinue": "bone_guard",
+    "captains": [
+      "shield_captain",
+      "drill_captain",
+      "war_captain"
+    ]
   },
   "beasts": {
     "name": "The Wild Host",
@@ -57,6 +81,10 @@
     "engine": "ladder",
     "flank": "harpy",
     "boss": "dragon",
-    "tip": "Spread shooters above the wall to cover flying approaches."
+    "tip": "Spread shooters above the wall to cover flying approaches.",
+    "retinue": "troll",
+    "captains": [
+      "war_captain"
+    ]
   }
 }

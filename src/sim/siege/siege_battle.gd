@@ -110,6 +110,17 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 	if not already_broken and section.hp == 0:
 		section.captured = false
 		message("Breach at section %d", [section.index + 1])
+		if world.talk != null:
+			var nearest: SimSquad = null
+			for squad in world.squads:
+				if squad.team == 0 and not squad.routed and squad.is_alive():
+					var close := fortress.center(section).distance_to(squad.anchor)
+					if (
+						nearest == null
+						or close < fortress.center(section).distance_to(nearest.anchor)
+					):
+						nearest = squad
+			world.talk.note(nearest, &"breach")
 		for squad in world.squads:
 			if squad.wall_section == section.index:
 				dismount(world, squad, squad.team)

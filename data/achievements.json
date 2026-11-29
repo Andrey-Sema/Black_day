@@ -12,5 +12,9 @@
   "TRIAL_WALLS": {"name": "Bare walls", "description": "Win a campaign without building towers."},
   "TRIAL_LEAN": {"name": "Lean years", "description": "Win a campaign on half income."},
   "TRIAL_IRONMAN": {"name": "No second chances", "description": "Win a campaign without reloading."},
-  "TRIAL_THREE": {"name": "Trial by fire", "description": "Win a campaign with three challenges at once."}
+  "TRIAL_THREE": {"name": "Trial by fire", "description": "Win a campaign with three challenges at once."},
+  "AWARE_FIRST": {"name": "Beyond the screen", "description": "A soldier realises he is drawn.", "hidden": true},
+  "AWARE_RALLY": {"name": "Drawn, but not broken", "description": "A fleeing soldier turns back because he is drawn anyway.", "hidden": true},
+  "AWARE_IMMORTAL": {"name": "A flaw in the theory", "description": "A monster declares itself immortal and then falls.", "hidden": true},
+  "AWARE_VETERANS": {"name": "Ask no questions", "description": "Two veterans wonder how many times they have died.", "hidden": true}
 }

@@ -25,6 +25,7 @@ var front: Battlefront
 var commander: AssaultDirector
 var morale: BattleMorale
 var supplies: BattleSupplies
+var talk: BattleTalk
 var squads: Array[SimSquad] = []  ## in creation order (deterministic iteration)
 var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
@@ -38,6 +39,13 @@ var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests
 ## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
 ## drains and logs them; the simulation itself never touches the logger.
 var diagnostics: PackedStringArray = []
+
+## Living enemy captain squads (EnemyCaptains looks only through these), and the weapon-fit
+## factors of unit type pairs (TargetChoice.fit_pair; derived data, not part of the state).
+var captain_squads: Array[SimSquad] = []
+## Living hero and boss squads in creation order (Leadership's auras look only through these).
+var leader_squads: Array[SimSquad] = []
+var fit_cache: Dictionary = {}
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
@@ -99,6 +107,10 @@ func spawn_squad(
 		grid.insert(unit)
 	squads.append(squad)
 	_squads_by_id[squad.id] = squad
+	if def.has_tag(&"captain"):
+		captain_squads.append(squad)
+	if def.has_tag(&"hero") or def.has_tag(&"boss"):
+		leader_squads.append(squad)
 	if team == 0:
 		_blue_squads.append(squad)
 	elif team == 1:
@@ -259,6 +271,8 @@ func step() -> void:
 	if front != null:
 		front.update(self)
 		BossTactics.update(self)
+	if siege != null:
+		Misfortune.update(self)
 	if morale != null:
 		morale.update(self)
 		_track_routs()
@@ -284,9 +298,17 @@ func step() -> void:
 	Movement.update_motion_counters(self)
 	if siege != null:
 		siege.step(self)
+	if morale != null:
+		BattleMorale.leader_losses(self)
+	if talk != null:
+		talk.update(self)
 	_remove_dead()
 	if siege != null:
 		siege.finish_assault_tick(self)
+	if talk != null and not talk.finished and (siege != null or tick % TICK_RATE == 0):
+		var winner := get_winner()
+		if winner != NO_WINNER:
+			talk.finish(self, winner)
 
 
 ## Hash of everything that matters. Equal checksums == identical battles.
@@ -328,6 +350,12 @@ func checksum() -> int:
 					squad.post_section,
 					squad.post_point,
 					squad.engine_ready,
+					squad.melee_ticks,
+					squad.recharge_until,
+					squad.escort_id,
+					squad.heart,
+					squad.awareness,
+					squad.talk_ready,
 					squad.king_destination,
 					squad.king_rally_until
 				]
@@ -384,6 +412,8 @@ func checksum() -> int:
 		data.append(hash(morale.escaped))
 	if supplies != null:
 		data.append(supplies.checksum())
+	if talk != null:
+		data.append(talk.checksum())
 	if commander != null and commander.camp != null:
 		data.append(commander.camp.checksum())
 	if front != null:
@@ -444,9 +474,23 @@ func _apply_commands() -> void:
 	for cmd in _pending:
 		if cmd.tick == tick:
 			cmd.apply(self)
+			if talk != null:
+				_heard_order(cmd)
 		else:
 			later.append(cmd)
 	_pending = later
+
+
+## Chatter about an order just applied: dithering, falling back.
+func _heard_order(cmd: SimCommand) -> void:
+	var ids := PackedInt32Array()
+	if cmd is SquadCommand:
+		ids = (cmd as SquadCommand).squad_ids
+	elif cmd is SiegeCommand:
+		ids = (cmd as SiegeCommand).squad_ids
+	talk.on_orders(self, ids)
+	if cmd is RetreatCommand and not ids.is_empty():
+		talk.note(get_squad(ids[0]), &"retreat")
 
 
 ## Removes the dead; surviving members close ranks (slots re-assigned in order).
@@ -479,6 +523,8 @@ func _compact_units(first: int) -> void:
 			kept += 1
 		else:
 			_squads_by_id.erase(squad.id)
+			captain_squads.erase(squad)
+			leader_squads.erase(squad)
 			if squad.team == 0:
 				_blue_squads.erase(squad)
 			elif squad.team == 1:

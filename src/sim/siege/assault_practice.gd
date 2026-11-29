@@ -6,8 +6,10 @@ static func replay(seed_value: int) -> Replay:
 	var result := BattleSetup.sandbox_replay(seed_value, true)
 	result.setup_id = "assault_practice"
 	result.setup["player_assault"] = true
+	# One arquebusier fewer since 0.15.0: with the sturdier castle that must be held and the
+	# defenders' new target choice, the practice storm won only one battle in four.
 	result.setup["left"] = BattleSetup.army_to_json(
-		{&"pikeman": 2, &"archer": 2, &"arquebusier": 2, &"sapper": 1}
+		{&"pikeman": 2, &"archer": 2, &"arquebusier": 1, &"sapper": 1}
 	)
 	# The player's storming army; +1 rondashier, swordsman, pikeman and militia (800 gold) since
 	# towers became twice as sturdy and the player gets 800 more gold in every mode.
@@ -44,6 +46,9 @@ static func prepare(world: SimWorld) -> void:
 			member.prev_pos = member.pos
 			world.grid.move(member)
 	world.siege.add_machine(&"ram", gate, wall.face(wall.segments[gate], 1, 280.0))
+	# A second ram behind the first: since 0.15.0 the keep's cannon leads a rolling ram and
+	# breaks one on its way (its job), and one ram alone no longer reached the gate.
+	world.siege.add_machine(&"ram", gate, wall.face(wall.segments[gate], 1, 360.0))
 	world.siege.add_machine(&"ladder", flank, wall.face(wall.segments[flank], 1, 160.0))
 	world.siege.add_machine(&"bombard", gate, wall.face(wall.segments[gate], 1, 465.0))
 	world.siege.message("Command the attackers. Breach the wall and reach the keep.")

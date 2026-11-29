@@ -6,6 +6,8 @@ extends RefCounted
 const EXIT_MARGIN: float = 10.0
 ## Withdrawing wounded fall back this far behind the squad's last rank (px).
 const REAR_GAP: float = 52.0
+## Ceiling of shock from a fallen leader (the same as heavy artillery's).
+const SHOCK_CAP: int = 55
 
 var escaped: Dictionary[int, int] = {}
 
@@ -41,6 +43,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 			squad.king_rally_until <= world.tick
 			and unit.hp * 100 <= unit.def.max_hp * rules.wound_percent
 		):
+			if not unit.withdrawing and world.talk != null:
+				world.talk.note(squad, &"wounded")
 			unit.withdrawing = true
 		if unit.withdrawing:
 			wounds += 1
@@ -49,7 +53,7 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		if other.routed or offset.length_squared() > rules.support_range * rules.support_range:
 			continue
 		if other.team == squad.team:
-			support += _support(rules, other.def)
+			support += _support(rules, other.def) + EnemyCaptains.support(world, other.def)
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
@@ -66,10 +70,56 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		- squad.shock
 		+ mini(rules.support_cap, support)
 		+ bonus
+		+ squad.heart
 	)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
+	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
 	if squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
+
+
+## Leaders who fell this tick (DIED events of heroes, captains and bosses, read before the dead
+## are removed): their side within tactics.leader_loss_range is shaken, veterans and elites
+## less, and the enemy around the spot takes heart. Undead neither grieve nor cheer.
+static func leader_losses(world: SimWorld) -> void:
+	var rules := world.db.rules.tactics
+	var reach_sq := rules.leader_loss_range * rules.leader_loss_range
+	for event in world.events:
+		if event.type != SimEvent.Type.DIED:
+			continue
+		var fallen := world.get_unit(event.target_id)
+		if fallen == null or not is_leader(fallen.def):
+			continue
+		var mourned := false
+		for squad in world.squads:
+			if squad.routed or squad.def.has_tag(&"undead") or squad.id == fallen.squad_id:
+				continue
+			if squad.anchor.distance_squared_to(event.to) > reach_sq:
+				continue
+			squad.alarm_tick = world.tick
+			if squad.team == fallen.team:
+				if world.talk != null and not mourned:
+					mourned = true
+					world.talk.note(squad, &"leader_down")
+				var blow := leader_loss(rules, squad)
+				if EnemyCaptains.other_captain_near(world, squad, fallen):
+					blow = roundi(blow * world.db.rules.captains.chain_share)
+				squad.shock = mini(SHOCK_CAP, squad.shock + blow)
+			else:
+				squad.shock = maxi(0, squad.shock - rules.leader_kill_relief)
+		world.report("Morale: team %d lost its %s" % [fallen.team, fallen.def.id])
+
+
+static func is_leader(def: UnitDef) -> bool:
+	return def.has_tag(&"hero") or def.has_tag(&"boss") or def.has_tag(&"captain")
+
+
+## Shock [param squad] takes when a leader falls nearby: steadier for veterans and elites.
+static func leader_loss(rules: TacticsRules, squad: SimSquad) -> int:
+	var share := 1.0 - 0.15 * float(squad.veteran_grade)
+	if squad.def.has_tag(&"elite"):
+		share *= 0.7
+	return roundi(rules.leader_loss_shock * maxf(0.25, share))
 
 
 static func _support(rules: RulesCatalog.Morale, def: UnitDef) -> int:
@@ -110,6 +160,11 @@ static func _route(world: SimWorld, squad: SimSquad) -> void:
 	world.report(
 		"Morale: team %d %s breaks (resolve %d)" % [squad.team, squad.def.id, squad.resolve]
 	)
+	EnemyCaptains.war_cry(world, squad)
+	squad.alarm_tick = world.tick
+	if world.talk != null:
+		world.talk.note(squad, &"panic")
+		TalkAwareness.strange(world.talk, world, squad)
 
 
 ## A routed squad out of danger gathers calm; with enough of it the squad rallies
@@ -133,14 +188,34 @@ static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 static func may_rally(world: SimWorld, squad: SimSquad) -> bool:
 	var troops := world.db.rules.troops
 	var side_rallies := squad.team == 0 or world.siege == null or troops.rally_attackers != 0
+	var limit := troops.rally_limit + _drill_yard(world, squad)
+	if (
+		squad.team == 1
+		and world.siege != null
+		and squad.routed
+		and squad.is_alive()
+		and (not side_rallies or squad.rallies >= limit)
+	):
+		# A shield captain near: attackers rally where they would not, or once more.
+		var base := limit if side_rallies else 0
+		if EnemyCaptains.bulwark_near(world, squad, gathering_point(squad), base):
+			side_rallies = true
+			limit = base + world.db.rules.captains.bulwark_rallies
 	return (
 		squad.routed
 		and squad.is_alive()
 		and side_rallies
-		and squad.rallies < troops.rally_limit
+		and squad.rallies < limit
 		and not squad.broken
 		and not squad.def.has_tag(&"undead")
 	)
+
+
+## Extra rallies the barracks' drill yard gives the garrison (0 for the attackers).
+static func _drill_yard(world: SimWorld, squad: SimSquad) -> int:
+	if squad.team != 0 or not Misfortune.has_building(world, "barracks"):
+		return 0
+	return world.db.rules.buildings.barracks_rallies
 
 
 ## Whether every fighting squad of [param team] flees and that rout ends the battle once it
@@ -183,6 +258,8 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	for unit in squad.members:
 		if unit.state == SimUnit.State.ROUTING:
 			unit.state = SimUnit.State.IDLE
+	if world.talk != null:
+		world.talk.note(squad, &"rally")
 	if world.siege != null and squad.team == 0:
 		_return_to_post(world, squad)
 		world.siege.message("A routed squad rallies")
@@ -203,6 +280,10 @@ static func _return_to_post(world: SimWorld, squad: SimSquad) -> void:
 
 
 ## An unbroken enemy squad within [param reach] of [param point].
+static func danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> bool:
+	return _danger_near(world, squad, point, reach)
+
+
 static func _danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> bool:
 	for other in world.squads:
 		if other.team == squad.team or other.routed or not other.is_alive():
@@ -225,6 +306,19 @@ static func _rally_support_near(world: SimWorld, squad: SimSquad, point: Vector2
 	return false
 
 
+## The infirmary's dressing station: a wounded defender falling back is bandaged once a
+## second and rejoins the line once patched up to buildings.infirmary_return_percent.
+static func _dressing_station(world: SimWorld, unit: SimUnit) -> void:
+	if unit.team != 0 or (world.tick + unit.id) % SimWorld.TICK_RATE != 0:
+		return
+	if not Misfortune.has_building(world, "infirmary"):
+		return
+	var rules := world.db.rules.buildings
+	unit.hp = mini(unit.def.max_hp, unit.hp + rules.infirmary_heal)
+	if unit.hp * 100 >= unit.def.max_hp * rules.infirmary_return_percent:
+		unit.withdrawing = false
+
+
 func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 	unit.target_id = -1
 	if squad.routed:
@@ -238,5 +332,6 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 			Movement.move_towards(world, unit, exit, 0.0, 1.2)
 	else:
 		unit.state = SimUnit.State.WITHDRAWING
+		_dressing_station(world, unit)
 		var rear := squad.anchor - squad.facing * (squad.back_extent() + REAR_GAP)
 		Movement.move_towards(world, unit, world.clamp_to_field(rear), 8.0, 0.9)

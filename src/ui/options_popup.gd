@@ -12,6 +12,9 @@ var _palette := CheckButton.new()
 var _frames := OptionButton.new()
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
+var _talk := OptionButton.new()
+var _meta := CheckButton.new()
+var _aware := CheckButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
 
@@ -19,7 +22,7 @@ var _awards := AcceptDialog.new()
 func build(state: GameOptions) -> void:
 	options = state
 	title = tr("Game options")
-	size = Vector2i(450, 480)
+	size = Vector2i(470, 590)
 	close_requested.connect(hide)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,6 +48,11 @@ func build(state: GameOptions) -> void:
 	_toggle(body, _captions, "Sound captions", state.captions)
 	_toggle(body, _tutorial, "Show the tutorial", not state.tutorial_done)
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
+	_picker(body, "Soldier chatter", _talk, ["Off", "Rare", "Normal", "All"], state.talk_intensity)
+	_talk.tooltip_text = "Speech bubbles over the soldiers. Words still move morale when hidden."
+	_toggle(body, _meta, "Soldiers may wink at the player", state.talk_meta)
+	_toggle(body, _aware, "Self-aware soldiers affect morale", state.awareness)
+	_aware.tooltip_text = "A rule of new battles: rare soldiers notice that they are drawn."
 	_selected_oaths = state.oaths
 	for i in 3:
 		var toggle := CheckButton.new()
@@ -93,6 +101,9 @@ func _save() -> void:
 	options.captions = _captions.button_pressed
 	options.tutorial_done = not _tutorial.button_pressed
 	options.color_safe = _palette.button_pressed
+	options.talk_intensity = _talk.selected
+	options.talk_meta = _meta.button_pressed
+	options.awareness = _aware.button_pressed
 	options.oaths = _selected_oaths
 	options.save_local()
 	TranslationServer.set_locale(options.language)

@@ -213,6 +213,17 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 		profile.flight = roundi(_number(row, "flight", Vector2(0, 10), path) * tick_rate)
 	if section == "towers":
 		profile.splash = _number(row, "splash", Vector2(0, 300), path)
+		profile.pierce = _number(row, "pierce", Vector2(0, 1), path)
+		if row.has("shock"):
+			profile.shock = roundi(_number(row, "shock", Vector2(0, 60), path))
+		var bonus: Variant = row.get("bonus", {})
+		if not bonus is Dictionary:
+			errors.append("%s: %s.bonus must be an object" % [_source, path])
+		else:
+			for tag: Variant in bonus as Dictionary:
+				profile.bonus_vs[StringName(str(tag))] = _number(
+					bonus as Dictionary, str(tag), Vector2(0.1, 5), path + ".bonus"
+				)
 	if section != "machines":
 		profile.cost = roundi(_number(row, "cost", Vector2(1, 10000), path))
 	return profile

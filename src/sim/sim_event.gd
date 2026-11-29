@@ -14,6 +14,7 @@ enum Type {
 	DIED,
 	IMPACT,
 	BREATH,  ## a dragon's fire line from [member from] to [member to]
+	TALK,  ## squad [member source_id] says [member line] (BattleTalk); amount = bubble style
 }
 
 var type: Type
@@ -28,6 +29,13 @@ var critical: bool = false  ## a HIT that was a critical hit
 var source_z: float = 0.0
 var target_z: float = 0.0
 var projectile_kind: UnitDef.Projectile
+## TALK: the line (English msgid), a serious alternative for players who switched the winks
+## off, and how important the moment was (bigger bubbles win when there is no room).
+var line: String = ""
+var plain: String = ""
+var priority: int = 0
+## TALK: the line winks at the player (meta humour; hidden when the player switched it off).
+var wink: bool = false
 
 
 static func between(p_type: Type, source: SimUnit, target: SimUnit, p_amount: int = 0) -> SimEvent:
