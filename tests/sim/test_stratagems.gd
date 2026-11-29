@@ -1,0 +1,188 @@
+extends TestCase
+## The attackers' stratagems (0.16.0): a counter-battery against the defenders' towers, ruses
+## (a wave that wheels onto another section, splits in two or holds a hidden reserve) and the
+## "Sulkhan's mercenaries!" event.
+
+var _db: GameDB
+
+
+func before_each() -> void:
+	_db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func test_the_battery_grows_with_the_towers_up_to_the_cap() -> void:
+	var world := _world(4, 1)
+	world.siege.towers.clear()  # the practice keep's own towers
+	var director := world.commander
+	assert_eq(EnemyBattery.wanted(world, director), 0, "no towers, no battery")
+	var wall := world.siege.fortress
+	world.siege.build_tower(0, &"crossbow")
+	world.siege.build_tower(1, &"crossbow")
+	assert_eq(EnemyBattery.wanted(world, director), 0, "one or two towers draw none")
+	for section in range(2, 5):
+		world.siege.build_tower(section, &"crossbow")
+	assert_eq(EnemyBattery.wanted(world, director), 1, "five towers: one engine")
+	for i in 4:
+		var spot := Vector2(wall.x + 320.0, 120.0 + 130.0 * i)
+		assert_true(world.siege.works.build_tower(spot, &"arrow") != null, "field tower %d" % i)
+	assert_eq(EnemyBattery.wanted(world, director), 2, "nine towers: three, veterans bring two")
+	var recruit := _world(4, 0)
+	recruit.siege.towers.clear()
+	for section in recruit.siege.fortress.segments:
+		recruit.siege.build_tower(section.index, &"arrow")
+	assert_eq(EnemyBattery.wanted(recruit, recruit.commander), 0, "recruits wait for wave 2")
+	recruit.commander.waves = 1
+	assert_eq(EnemyBattery.wanted(recruit, recruit.commander), 1)
+
+
+func test_a_wave_brings_its_battery_inside_the_budget() -> void:
+	var world := _world(8, 2)
+	for section in world.siege.fortress.segments:
+		world.siege.build_tower(section.index, &"cannon")
+	world.step()
+	var throwers := 0
+	for engine in world.siege.machines:
+		if EngineAim.shoots(engine):
+			throwers += 1
+	assert_true(throwers >= 1, "catapults or ballistas came")
+	assert_true(world.commander.spent <= world.commander.budget)
+
+
+func test_ruses_are_rolled_per_wave_without_touching_the_combat_dice() -> void:
+	var tried := 0
+	for seed_value in 300:
+		var world := _world(seed_value, 2)
+		var dice := world.rng.state
+		var director := world.commander
+		var limit := director.ruses.prepare(world, director, 1000)
+		assert_eq(world.rng.state, dice, "seed %d: combat dice untouched" % seed_value)
+		if director.ruses.kind != AssaultRuses.Kind.NONE:
+			tried += 1
+		if director.ruses.kind == AssaultRuses.Kind.RESERVE:
+			assert_eq(limit, 1000 - director.ruses.reserve_gold)
+	var share := tried / 300.0
+	assert_true(share > 0.45 and share < 0.65, "share %.2f, rules 55%%" % share)
+
+
+func test_a_wheeling_wave_marches_on_a_decoy_then_turns() -> void:
+	var world := _first_with(AssaultRuses.Kind.WHEEL)
+	var ruses := world.commander.ruses
+	assert_true(ruses.origin != ruses.target, "decoy and real target differ")
+	assert_eq(world.commander.main_section, ruses.origin, "the wave was announced at the decoy")
+	var marching := _lane_count(world, ruses.origin)
+	assert_true(marching >= 3, "the wave marches on the decoy")
+	_run_until_turned(world)
+	assert_true(_lane_count(world, ruses.target) >= marching - 1, "the whole wave wheeled")
+	assert_true(_said(world, "wheels"), "the player sees the turn")
+
+
+func test_a_splitting_wave_sends_half_to_the_flank() -> void:
+	var world := _first_with(AssaultRuses.Kind.SPLIT)
+	var ruses := world.commander.ruses
+	var marching := _lane_count(world, ruses.origin)
+	var flank := _lane_count(world, ruses.target)  # a second front may already go there
+	_run_until_turned(world)
+	var turned := _lane_count(world, ruses.target) - flank
+	assert_true(
+		turned >= marching / 2 - 1 and turned <= marching / 2 + 2, "%d of %d" % [turned, marching]
+	)
+	assert_true(_said(world, "splits"))
+
+
+func test_a_hidden_reserve_comes_later_on_the_weakest_section() -> void:
+	var world := _first_with(AssaultRuses.Kind.RESERVE)
+	var ruses := world.commander.ruses
+	var held := ruses.reserve_gold
+	assert_true(held > 0, "gold held back")
+	var spent := world.commander.spent
+	var squads := world.squads.size()
+	while world.tick < ruses.reserve_at:
+		world.step()
+	world.step()
+	assert_eq(ruses.reserve_gold, 0)
+	assert_true(world.squads.size() > squads, "the reserve came")
+	assert_true(world.commander.spent > spent and world.commander.spent <= spent + held)
+	assert_true(_said(world, "hidden reserve"))
+
+
+func test_mercenaries_come_free_with_four_swords_two_pikes_two_guns() -> void:
+	var world := _world(12, 1)
+	world.step()
+	var spent := world.commander.spent
+	var before := world.squads.size()
+	var came := EnemyMercenaries.arrive(world, world.commander)
+	assert_eq(came, 8)
+	var kinds: Dictionary[StringName, int] = {}
+	for index in range(before, world.squads.size()):
+		var squad := world.squads[index]
+		assert_eq(squad.team, 1)
+		assert_true(squad.anchor.x > world.siege.fortress.x + 600.0, "enter where the waves do")
+		kinds[squad.def.id] = kinds.get(squad.def.id, 0) + 1
+	assert_eq(kinds.get(&"swordsman", 0), 4)
+	assert_eq(kinds.get(&"pikeman", 0), 2)
+	assert_eq(kinds.get(&"arquebusier", 0), 2)
+	assert_eq(world.commander.spent, spent, "free of charge")
+	assert_true(_said(world, "Sulkhan"))
+
+
+func test_mercenaries_are_rolled_every_twelve_seconds_at_about_five_percent() -> void:
+	var rules := _db.rules.stratagems
+	assert_eq(rules.mercenary_period_ticks, 12 * SimWorld.TICK_RATE)
+	assert_near(rules.mercenary_chance, 0.053, 0.0001)
+	var world := _world(3, 1)
+	var hits := 0
+	var rolls := 6000
+	for i in rolls:
+		world.tick = (i + 1) * rules.mercenary_period_ticks
+		if EnemyMercenaries.roll(world) < rules.mercenary_chance:
+			hits += 1
+	var share := hits / float(rolls)
+	assert_true(share > 0.04 and share < 0.066, "share %.3f" % share)
+
+
+func test_no_mercenary_roll_between_periods() -> void:
+	var world := _world(3, 1)
+	world.step()
+	var before := world.squads.size()
+	world.tick = world.db.rules.stratagems.mercenary_period_ticks + 1
+	EnemyMercenaries.update(world, world.commander)
+	assert_eq(world.squads.size(), before)
+
+
+func _world(seed_value: int, difficulty: int) -> SimWorld:
+	return BattleSetup.from_replay(_db, BattleSetup.commander_replay(seed_value, difficulty, 0))
+
+
+## The first seed whose first wave (oathbound) tries [param kind], after that wave is sent.
+func _first_with(kind: AssaultRuses.Kind) -> SimWorld:
+	for seed_value in 200:
+		var world := _world(seed_value, 2)
+		world.step()
+		if world.commander.ruses.kind == kind:
+			return world
+	assert_true(false, "no seed tries %s" % AssaultRuses.NAMES[kind])
+	return _world(0, 2)
+
+
+func _run_until_turned(world: SimWorld) -> void:
+	for i in SimWorld.TICK_RATE * 90:
+		world.step()
+		if world.commander.ruses.turned:
+			return
+	assert_true(false, "the wave never turned")
+
+
+static func _lane_count(world: SimWorld, lane: int) -> int:
+	var count := 0
+	for id in world.commander.ruses.squads:
+		var squad := world.get_squad(id)
+		if squad != null and squad.is_alive() and squad.assault_lane == lane:
+			count += 1
+	return count
+
+
+static func _said(world: SimWorld, words: String) -> bool:
+	for line in world.siege.warning_log:
+		if line.contains(words):
+			return true
+	return false

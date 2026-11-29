@@ -43,7 +43,9 @@ static func checksum(world: SimWorld) -> int:
 				machine.shots,
 				machine.slow_until,
 				machine.marked_until,
-				machine.march_speed
+				machine.march_speed,
+				machine.aim_site,
+				machine.aim_moves
 			]
 		)
 	for tower: SiegeTower in siege.towers.values():
@@ -56,7 +58,8 @@ static func checksum(world: SimWorld) -> int:
 				tower.level,
 				tower.branch,
 				tower.ready_at,
-				tower.heat_until
+				tower.heat_until,
+				tower.struck_until
 			]
 		)
 	for trap: SiegeTrap in siege.traps.values():

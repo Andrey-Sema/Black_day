@@ -416,6 +416,8 @@ func checksum() -> int:
 		data.append(talk.checksum())
 	if commander != null and commander.camp != null:
 		data.append(commander.camp.checksum())
+	if commander != null:
+		data.append(commander.ruses.checksum())
 	if front != null:
 		data.append(front.checksum())
 	if attacker_controlled:

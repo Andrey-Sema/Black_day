@@ -243,6 +243,19 @@
     "target_pull": 0.85,
     "escort_gap": 70.0
   },
+  "stratagems": {
+    "_comment": "The attackers' stratagems (src/data/stratagem_rules.gd), 0.16.0. Lists per difficulty: recruit, veteran, oathbound. battery_*: catapults and ballistas a wave brings against the defenders' shooting towers (one per battery_towers towers). ruse_*: a wave wheels onto another section, splits in two or holds a hidden reserve. mercenary_*: 'Sulkhan's mercenaries!' - every mercenary_period_seconds the attackers roll mercenary_chance for free squads.",
+    "battery_engines": [1, 2, 3],
+    "battery_first_wave": [2, 1, 1],
+    "battery_towers": 3,
+    "ruse_chance_percent": [20, 40, 55],
+    "ruse_turn_distance": 620.0,
+    "ruse_reserve_percent": 30,
+    "ruse_reserve_seconds": 18.0,
+    "mercenary_period_seconds": 12.0,
+    "mercenary_chance": 0.053,
+    "mercenary_squads": {"swordsman": 4, "pikeman": 2, "arquebusier": 2}
+  },
   "misfortune": {
     "_comment": "Random misfortunes of the defenders (src/sim/front/misfortune.gd), 0.15.0. A standing arcane tower multiplies every chance by arcane_ward, once however many stand. Rain misfire stays weather.rain_misfire_chance and is warded too.",
     "arcane_ward": 0.7,
@@ -333,6 +346,7 @@
       "miner": 300,
       "petardier": 320,
       "catapult": 490,
+      "ballista": 300,
       "bombard": 480,
       "ogre_ram": 465,
       "great_tower": 495

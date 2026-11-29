@@ -5054,3 +5054,21 @@ msgstr "пика"
 
 msgid "clover"
 msgstr "трилистник"
+
+msgid "A tower fell at section %d"
+msgstr "Башня у участка %d разрушена"
+
+msgid "Enemy engines take aim at your towers (%d)"
+msgstr "Вражеские машины целятся в ваши башни (%d)"
+
+msgid "Ruse! The enemy wheels towards section %d"
+msgstr "Хитрость! Враг разворачивается к участку %d"
+
+msgid "Ruse! The enemy column splits: half turns to section %d"
+msgstr "Хитрость! Колонна врага разделилась: половина свернула к участку %d"
+
+msgid "Ruse! A hidden reserve strikes section %d (%d squads)"
+msgstr "Хитрость! Скрытый резерв бьёт по участку %d (отрядов: %d)"
+
+msgid "Sulkhan's mercenaries! %d squads join the enemy"
+msgstr "Наёмники Сульхана! К врагу бесплатно примкнули отряды: %d"

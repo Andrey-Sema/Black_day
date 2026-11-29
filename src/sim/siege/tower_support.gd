@@ -82,6 +82,8 @@ static func _repair(
 		var cap := tower.max_hp(siege.catalog)
 		if tower.hp <= 0 or tower.hp >= cap or tower.heat_until > world.tick:
 			continue
+		if tower.struck_until > world.tick:
+			continue
 		if tower.point(siege.fortress).distance_to(point) <= reach:
 			tower.hp = mini(cap, tower.hp + strength)
 			worked = true

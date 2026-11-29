@@ -45,6 +45,10 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 	if engine.state == SiegeMachine.State.ACCESS:
 		return
 	if engine.state == SiegeMachine.State.APPROACH:
+		if EngineAim.halts(siege, engine):
+			engine.ready_at = maxi(engine.ready_at, world.tick + engine.profile.period / 2)
+			engine.state = SiegeMachine.State.WORK
+			return
 		var point := wall.face(section, 1, engine.profile.reach)
 		var slow := 0.55 if engine.slow_until > world.tick else 1.0
 		if engine.pos.x <= engine.march_x:
@@ -96,17 +100,22 @@ static func _machine_work(
 				SiegeHazards.ignite_near(world, siege, center, 62.0)
 			siege.message("%s struck section %d", [profile.title, section.index + 1])
 		_:
+			# Stone- and bolt-throwers hunt towers first (EngineAim), the wall only after.
+			var tower := EngineAim.choose(siege, engine)
+			if tower == null and EngineAim.relocate(siege, engine):
+				return
 			var target := SiegeShot.Target.WALL
-			var tower := siege.tower_on(section.index)
 			var aim := siege.fortress.center(section)
-			if tower != null and tower.hp > 0 and engine.shots % 2 == 0:
+			var damage := profile.damage
+			if tower != null:
 				target = SiegeShot.Target.TOWER
 				aim = tower.point(siege.fortress)
+				damage = profile.tower_damage
 			var shot := SiegeShot.new(
-				target, 1, engine.pos, aim, world.tick, profile.flight, profile.damage
+				target, 1, engine.pos, aim, world.tick, profile.flight, damage
 			)
 			shot.section = section.index
-			if target == SiegeShot.Target.TOWER:
+			if tower != null:
 				shot.target_id = tower.site
 			shot.bounces = profile.mode == &"ball"
 			shot.lob = profile.mode == &"lob"
@@ -253,9 +262,11 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 
 static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> void:
 	var section := siege.fortress.segments[shot.section]
-	var tower: SiegeTower = siege.towers.get(shot.target_id)
-	if shot.kind == SiegeShot.Target.TOWER and tower != null and tower.hp > 0:
-		tower.hp = maxi(0, tower.hp - shot.damage)
+	var tower := EngineAim.tower_at(siege, shot.target_id)
+	if shot.kind == SiegeShot.Target.TOWER and EngineAim.standing(siege, tower):
+		EngineAim.strike(world, siege, tower, shot.damage)
+	elif shot.kind == SiegeShot.Target.TOWER and shot.target_id < 0:
+		pass  # the field tower fell before the shot landed: it falls on empty ground
 	else:
 		var damage := shot.damage
 		var rules := world.db.rules.misfortune

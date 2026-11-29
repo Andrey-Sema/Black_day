@@ -4,6 +4,8 @@ extends RefCounted
 
 enum State { APPROACH, WORK, ACCESS, SPENT, DESTROYED }
 
+const NO_AIM: int = 1 << 30
+
 var id: int
 var profile: SiegeProfile
 var target_section: int
@@ -21,6 +23,10 @@ var march_speed: float = 1.0
 ## Squad that carries this ladder (LadderCrew.attach), or -1 for an engine that moves on
 ## its own. A carried ladder rides with its crew and falls once the whole crew is dead.
 var bearers: int = -1
+## Stone- and bolt-throwers: site of the tower this engine shoots at (EngineAim; field towers
+## have negative sites), NO_AIM for none, and how often it moved to reach another tower.
+var aim_site: int = NO_AIM
+var aim_moves: int = 0
 
 
 func _init(p_id: int, p_profile: SiegeProfile, target: int, position: Vector2) -> void:

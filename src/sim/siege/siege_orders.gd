@@ -100,6 +100,8 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return _await_entry(world, squad, destination)
 	var section := wall.segments[machine.target_section]
 	var entry := wall.face(section, 1, squad.def.radius + 4.0)
+	if absf(squad.anchor.x - wall.x) < 320.0 and _climbing(world, squad, machine):
+		return _queue_for_ladder(world, squad, machine, entry)
 	if squad.anchor.distance_to(entry) > SiegeBattle.MOUNT_DISTANCE:
 		squad.climb_machine = -1
 		# Near the wall, approach the entrance even if an enemy on top is attracting the squad.
@@ -117,6 +119,44 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		squad.climb_machine = -1
 		return false
 	squad.mode = SimSquad.Mode.HOLD
+	return true
+
+
+## Another squad of [param squad]'s side is going up [param machine] right now.
+static func _climbing(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> bool:
+	for other in world.allied_squads(squad.team):
+		if (
+			other != squad
+			and other.climb_machine == machine.id
+			and other.wall_section < 0
+			and other.is_alive()
+		):
+			return true
+	return false
+
+
+## Squads that reach a ladder together line up at its foot, one behind the other, and climb
+## from their places in the line as fast as one alone (two squads used to stand in one
+## another there while both climbed).
+static func _queue_for_ladder(
+	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2
+) -> bool:
+	var spot := world.clamp_to_field(_behind_waiting(world, squad, entry))
+	if squad.anchor.distance_to(spot) > WAIT_SLOT_REACH:
+		squad.climb_machine = -1
+		SquadAI.move_for_siege(world, squad, spot, WAIT_SLOT_REACH * 0.5)
+		return true
+	squad.mode = SimSquad.Mode.HOLD
+	squad.facing = Vector2.LEFT
+	if squad.climb_machine != machine.id:
+		squad.climb_machine = machine.id
+		squad.climb_at = (
+			world.tick + roundi(world.siege.catalog.number("climb_seconds") * SimWorld.TICK_RATE)
+		)
+	elif world.tick >= squad.climb_at:
+		world.siege.mount(world, squad, world.siege.fortress.segments[machine.target_section])
+		squad.climb_machine = -1
+		return false
 	return true
 
 

@@ -162,7 +162,7 @@ func repair_tower(section: SiegeSegment, amount: int, tick: int, percent: int = 
 	for tower in towers_on(section.index):
 		var full := tower.max_hp(catalog)
 		var mend := maxi(1, full * percent / 100) if percent > 0 else amount
-		if tower.hp > 0 and tower.heat_until <= tick:
+		if tower.hp > 0 and tower.heat_until <= tick and tower.struck_until <= tick:
 			tower.hp = mini(full, tower.hp + mend)
 
 
