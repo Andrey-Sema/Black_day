@@ -51,7 +51,7 @@ const SIEGE: Dictionary[int, String] = {
 ## The traitors' broken gate (SiegeIncidents).
 const GATE_BROKEN: String = (
 	"Traitors broke the gate mechanism: it stays open until the end of the campaign."
-	+ " Mend it between battles on the keep page for 300 gold."
+	+ " Mend it between battles on the keep page for 600 gold."
 )
 ## Building on the open field (FieldWorks).
 const FIELD_WALL: String = (

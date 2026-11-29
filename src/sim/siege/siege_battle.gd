@@ -377,11 +377,10 @@ func entry_machine(squad: SimSquad, destination: Vector2) -> SiegeMachine:
 		):
 			continue
 		var point := fortress.center(fortress.segments[machine.target_section])
-		var cost := (
-			squad.anchor.distance_to(point)
-			+ point.distance_to(destination)
-			+ catalog.number("access_spacing")
-		)
+		var spacing := catalog.number("access_spacing")
+		var cost := squad.anchor.distance_to(point) + point.distance_to(destination) + spacing
+		if squad.assault_lane == machine.target_section:
+			cost -= spacing * 0.5
 		if cost < best_cost:
 			best = machine
 			best_cost = cost
@@ -412,17 +411,16 @@ func finish_assault_tick(world: SimWorld) -> void:
 
 
 func _capture(world: SimWorld) -> void:
+	var occupied := PackedByteArray()
+	occupied.resize(fortress.segments.size())
+	for squad in world.squads:
+		if squad.wall_section >= 0 and squad.team in [0, 1] and squad.is_alive():
+			occupied[squad.wall_section] |= 1 << squad.team
 	for section in fortress.segments:
-		if section.hp == 0:
+		var status := occupied[section.index]
+		if section.hp == 0 or status == 0 or status == 3:
 			continue
-		var blue := false
-		var red := false
-		for squad in world.squads:
-			if squad.is_alive() and squad.wall_section == section.index:
-				blue = blue or squad.team == 0
-				red = red or squad.team == 1
-		if blue == red:
-			continue
+		var red := status == 2
 		if section.captured != red:
 			section.captured = red
 			message("Section %d %s", [section.index + 1, "captured" if red else "retaken"])

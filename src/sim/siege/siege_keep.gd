@@ -42,11 +42,7 @@ func _init(catalog: SiegeCatalog, court: Vector2) -> void:
 func raise(world: SimWorld, rank: int) -> void:
 	var catalog := world.siege.catalog
 	level = clampi(rank, 0, 2)
-	max_hp = roundi(catalog.number("keep_hp"))
-	if level >= 1:
-		max_hp += roundi(catalog.number("keep_hp_rank_1"))
-	if level >= 2:
-		max_hp += roundi(catalog.number("keep_hp_rank_2"))
+	max_hp = capacity(catalog, level)
 	hp = max_hp
 	if level >= 1:
 		for side: float in [-1.0, 1.0]:
@@ -56,6 +52,15 @@ func raise(world: SimWorld, rank: int) -> void:
 		var wall := world.siege.fortress
 		var gate := wall.face(wall.segments[wall.gate_index], 0, 70.0)
 		_garrison(world, &"swordsman", gate, -1)
+
+
+static func capacity(catalog: SiegeCatalog, rank: int) -> int:
+	var full := roundi(catalog.number("keep_hp"))
+	if rank >= 1:
+		full += roundi(catalog.number("keep_hp_rank_1"))
+	if rank >= 2:
+		full += roundi(catalog.number("keep_hp_rank_2"))
+	return full
 
 
 func _garrison(world: SimWorld, kind: StringName, at: Vector2, size: int) -> void:

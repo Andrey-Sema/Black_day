@@ -7,6 +7,8 @@ const FIRE_REACH: float = 195.0
 const ARROW_TRAVEL: float = 420.0
 ## Attackers waiting for a way onto the wall stop within this distance of their waiting point.
 const WAIT_REACH: float = 40.0
+## Tight tolerance at reserved spots keeps waiting squads in distinct slots.
+const WAIT_SLOT_REACH: float = 5.0
 ## Infantry following a ladder or siege tower keeps this far behind it (px).
 const ESCORT_GAP: float = 30.0
 ## Closer than this to its landing spot, escorts wait at the spot itself, ready to climb.
@@ -135,10 +137,11 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 	):
 		return false
 	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y)
-	var reach := WAIT_REACH
 	var closest := INF
 	for machine in siege.machines:
 		var gap := absf(machine.pos.y - squad.anchor.y)
+		if squad.assault_lane == machine.target_section:
+			gap = maxf(0.0, gap - siege.catalog.number("access_spacing") * 0.5)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
 			continue
 		closest = gap
@@ -146,27 +149,40 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		var lane_y := wall.segments[machine.target_section].center() + keep.y
 		var line_x := wall.x + world.db.rules.director.wait_distance + keep.x
 		wait = world.clamp_to_field(Vector2(line_x, lane_y))
-		reach = WAIT_REACH
-		if machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
+		if _press_breach(world, squad, machine):
+			var section := wall.segments[machine.target_section]
+			wait = wall.face(section, 1, squad.def.radius + 8.0)
+		elif machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
 			var section := wall.segments[machine.target_section]
 			var landing := wall.face(section, 1, squad.def.radius + 4.0)
 			wait = machine.pos + Vector2(ESCORT_GAP + squad.back_extent(), 0.0) + keep
 			if wait.x - landing.x < ESCORT_LANDING:
 				# The engine is about to land: stand ready at its foot, within climbing reach.
 				wait = landing
-				reach = SiegeBattle.MOUNT_DISTANCE * 0.5
 	if closest == INF and not squad.def.has_tag(&"cavalry") and siege.works.is_empty():
 		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works
 		# in the way: the old waiting spot, where the squad hacks through them first.
 		var face := wall.face(wall.section_at(squad.anchor.y), 1, squad.def.radius + 2.0)
 		wait = Vector2(face.x, squad.anchor.y)
 	wait = world.clamp_to_field(_behind_waiting(world, squad, wait))
-	if squad.anchor.distance_to(wait) <= reach:
+	if squad.anchor.distance_to(wait) <= WAIT_SLOT_REACH:
 		squad.mode = SimSquad.Mode.HOLD
 		squad.facing = Vector2.LEFT
 		return true
-	SquadAI.move_for_siege(world, squad, wait, reach * 0.5)
+	SquadAI.move_for_siege(world, squad, wait, WAIT_SLOT_REACH * 0.5)
 	return true
+
+
+## A limited vanguard keeps pressure on the masonry once its support starts firing.
+static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine) -> bool:
+	return (
+		world.commander != null
+		and world.commander.hard
+		and not squad.def.has_tag(&"cavalry")
+		and squad.id % 3 == 0
+		and engine.state == SiegeMachine.State.WORK
+		and engine.profile.mode in [&"ram", &"lob", &"ball", &"bolt"]
+	)
 
 
 ## Squads waiting on one lane used to be given one spot: the later squad stood inside the
@@ -189,7 +205,10 @@ static func _behind_waiting(world: SimWorld, squad: SimSquad, wait: Vector2) -> 
 ## reach back to the right of the anchor).
 static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: Vector2) -> SimSquad:
 	var mine := squad.anchor.distance_squared_to(wait)
-	for other in world.squads:
+	var width := squad.width()
+	var front_edge := spot.x - squad.def.radius
+	var back_edge := spot.x + squad.back_extent()
+	for other in world.allied_squads(squad.team):
 		if (
 			other == squad
 			or other.team != squad.team
@@ -202,10 +221,11 @@ static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: V
 		var theirs := other.anchor.distance_squared_to(wait)
 		if theirs > mine or (theirs == mine and other.id > squad.id):
 			continue
-		var across := absf(other.anchor.y - spot.y) * 2.0 < other.width() + squad.width()
-		var front := maxf(spot.x - squad.def.radius, other.anchor.x - other.def.radius)
-		var back := minf(spot.x + squad.back_extent(), other.anchor.x + other.back_extent())
-		if across and front < back:
+		if absf(other.anchor.y - spot.y) * 2.0 >= other.width() + width:
+			continue
+		var front := maxf(front_edge, other.anchor.x - other.def.radius - WAIT_GAP * 0.5)
+		var back := minf(back_edge, other.anchor.x + other.back_extent() + WAIT_GAP * 0.5)
+		if front < back:
 			return other
 	return null
 
@@ -215,13 +235,13 @@ static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: V
 ## ordinary fight goes on.
 static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
 	var keep := world.siege.keep
-	for other in world.squads:
+	for other in world.opposing_squads(squad.team):
 		if (
 			other.team != squad.team
 			and other.is_alive()
 			and not other.routed
 			and other.wall_section < 0
-			and other.anchor.distance_to(squad.anchor) < SORTIE_REACH
+			and other.anchor.distance_squared_to(squad.anchor) < SORTIE_REACH * SORTIE_REACH
 		):
 			return false
 	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
@@ -236,13 +256,13 @@ static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
 
 ## A defender squad outside the wall close enough that waiting attackers turn to fight it.
 static func _sortie_near(world: SimWorld, squad: SimSquad) -> bool:
-	for other in world.squads:
+	for other in world.opposing_squads(squad.team):
 		if (
 			other.team != squad.team
 			and other.is_alive()
 			and other.wall_section < 0
 			and world.siege.fortress.side(other.anchor) > 0.0
-			and other.anchor.distance_to(squad.anchor) < SORTIE_REACH
+			and other.anchor.distance_squared_to(squad.anchor) < SORTIE_REACH * SORTIE_REACH
 		):
 			return true
 	return false

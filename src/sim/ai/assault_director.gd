@@ -6,6 +6,8 @@ extends RefCounted
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
 
+const HARD_OATHS: int = Oath.DOUBLE_FRONT | Oath.DREAD
+
 ## Reinforcement rows keep this far from the field's far edge (px), and wrapped columns
 ## stand this far apart across the field.
 const REINFORCE_MARGIN: float = 60.0
@@ -20,6 +22,7 @@ const FORMATION_HOLD: float = 340.0
 
 var rules: RulesCatalog.Director
 var difficulty: int
+var hard: bool = false
 var oaths: int
 var raid: bool
 var endless: bool = false
@@ -42,18 +45,24 @@ var extra_ladders: int = 0
 var camp: EndlessCamp
 ## Attack formation of the current wave (null before the first wave).
 var plan: AttackPlan
+var intel: AssaultIntel
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
 	rules = p_rules
 	difficulty = clampi(level, 0, Difficulty.OATHBOUND)
-	oaths = active_oaths & 7
+	hard = difficulty == Difficulty.OATHBOUND
+	oaths = effective_oaths(difficulty, active_oaths)
 	raid = is_raid
 	budget = rules.raid_budget if raid else _per_difficulty(rules.budget) + rules.assault_bonus_gold
 	budget += rules.enemy_bonus_gold
 	wave_count = 1 if raid else _per_difficulty(rules.waves)
 	extra_squads = 0 if raid else _per_difficulty(rules.extra_squads)
 	extra_ladders = 0 if raid else _per_difficulty(rules.extra_ladders)
+
+
+static func effective_oaths(level: int, active_oaths: int) -> int:
+	return (active_oaths & 7) | (HARD_OATHS if level == Difficulty.OATHBOUND else 0)
 
 
 func _per_difficulty(values: Array[int]) -> int:
@@ -95,18 +104,19 @@ func _send_wave(world: SimWorld) -> void:
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
 	var alternate := weakest(world, main_section)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
-	var threat := _threat(world)
-	var two_fronts := difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0
+	var threat := _observed_threat(world)
+	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
 	var front := &"swordsman"
 	var reason := "line infantry"
-	if difficulty >= Difficulty.VETERAN:
+	if difficulty >= Difficulty.VETERAN or intel != null:
 		if threat.x >= maxi(1, threat.y):
 			front = &"pavise"
 			reason = "pavises against ranged defenders"
 		elif threat.y > 0:
 			front = &"pikeman"
 			reason = "pikes against cavalry"
+	_hire_sapper(world, main_section, limit)
 	var main := siege.fortress.segments[main_section]
 	var engine := &"ram" if main.gate else &"ladder"
 	if raid:
@@ -153,6 +163,8 @@ func weakest(world: SimWorld, excluded: int) -> int:
 		if section.index == excluded:
 			continue
 		var weight := float(section.hp)
+		if intel != null:
+			weight -= intel.lane_weight(section.index)
 		# Reaching the keep from a distant flank costs marching time after the crossing.
 		if world.bounds != BattleSetup.FIELD:
 			weight += 105.0 * maxf(0.0, absf(section.index - world.siege.fortress.gate_index) - 1.0)
@@ -161,6 +173,8 @@ func weakest(world: SimWorld, excluded: int) -> int:
 		var tower := world.siege.tower_on(section.index)
 		if tower != null and tower.hp > 0:
 			weight += 150.0
+		if hard or intel != null:
+			weight += AttackPlan.crossfire(world.siege, section)
 		for squad in world.squads:
 			if (
 				squad.team == 0
@@ -172,6 +186,11 @@ func weakest(world: SimWorld, excluded: int) -> int:
 			score = weight
 			best = section.index
 	return best
+
+
+func _observed_threat(world: SimWorld) -> Vector2i:
+	var present := _threat(world)
+	return intel.threat(present) if intel != null else present
 
 
 static func _threat(world: SimWorld) -> Vector2i:
@@ -196,9 +215,10 @@ func _squad(
 	if plan == null or not formed or lane != main_section:
 		return _squad_at(world, kind, lane, wall.face(wall.segments[lane], 1, distance))
 	var offset := plan.place(def, distance)
-	var point := world.clamp_to_field(
-		wall.face(wall.segments[lane], 1, offset.x) + Vector2(0.0, offset.y)
-	)
+	var y := wall.segments[lane].center()
+	if world.bounds.size.y > AttackPlan.FILE_GAP * 8.0:
+		y = clampf(y, world.bounds.position.y + 410.0, world.bounds.end.y - 410.0)
+	var point := world.clamp_to_field(Vector2(wall.x + wall.half_width + offset.x, y + offset.y))
 	# The squad keeps its lane (the engines' lane) and remembers its place across the field
 	# from the lane's middle: every attacker routine aims at lane middle + this offset.
 	var squad := _squad_at(world, kind, lane, point)
@@ -208,6 +228,8 @@ func _squad(
 	var shape := plan.formation_for(def)
 	if shape != FormationDef.Kind.TURTLE or def.has_tag(&"shield"):
 		squad.set_formation(shape, world.db.formations[shape])
+	if plan.kind != AttackPlan.Kind.COLUMN and not squad.def.flyer:
+		plan.mark_march(world, squad, point, SPAWN_DEPTH, FORMATION_HOLD, rules.formation_pace)
 	return squad
 
 
@@ -216,7 +238,8 @@ func _form_up(world: SimWorld, threat: Vector2i, two_fronts: bool) -> void:
 	var main := world.siege.fortress.segments[main_section]
 	var opening := main.passable() or main.hp * 3 <= main.max_hp
 	var kind := AttackPlan.choose(threat, opening, two_fronts and not raid, world.rng_seed + waves)
-	plan = AttackPlan.new(kind)
+	var variants := AttackPlan.variants(world, kind)
+	plan = AttackPlan.new(variants[posmod(world.rng_seed + waves, variants.size())])
 
 
 ## Hires [param kind] at [param point] for [param lane]; the caller checked the budget.
@@ -287,6 +310,8 @@ func _ladders(world: SimWorld, lane: int, limit: int) -> void:
 
 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
+	if hard and world.siege.fortress.segments[lane].passable() and kind in [&"ladder", &"ram"]:
+		return
 	if endless and world.siege.active_engine_count() >= 32:
 		return
 	var cost: int = rules.engine_cost.get(String(kind), -1)
@@ -302,6 +327,29 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 			if crew != null:
 				crew.march_x = point.x
 				crew.march_speed = rules.march_speed
+
+
+func _hire_sapper(world: SimWorld, lane: int, limit: int) -> void:
+	var wall := world.siege.fortress
+	var start := wall.face(wall.segments[lane], 1, 130.0)
+	if _nearby_trap(world.siege, start, 310.0) != null:
+		_squad(world, &"sapper", lane, limit, 114.0, false)
+
+
+static func _nearby_trap(siege: SiegeBattle, at: Vector2, reach: float) -> SiegeTrap:
+	var best := reach * reach
+	var result: SiegeTrap
+	for trap: SiegeTrap in siege.traps.values():
+		var distance := at.distance_squared_to(trap.position)
+		if not trap.spent and distance < best:
+			best = distance
+			result = trap
+	for trap in siege.works.traps:
+		var distance := at.distance_squared_to(trap.position)
+		if not trap.spent and distance < best:
+			best = distance
+			result = trap
+	return result
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
@@ -321,8 +369,19 @@ func _second_front(world: SimWorld, lane: int, limit: int) -> void:
 		feint_until = world.tick + 4 * SimWorld.TICK_RATE
 		announce(world, "Feint at section %d", [lane + 1])
 	else:
-		_engine(world, &"ladder", lane, limit, 115.0)
-		announce(world, "Second front at section %d", [lane + 1])
+		_contest_flank(world, lane, limit, &"rondashier", &"crossbowman")
+
+
+## Enough troops to contest the other approach, paid out of the same wave budget.
+func _contest_flank(
+	world: SimWorld, lane: int, limit: int, screen: StringName, support: StringName
+) -> void:
+	var section := world.siege.fortress.segments[lane]
+	if not section.passable():
+		_engine(world, &"ram" if section.gate else &"ladder", lane, limit, 115.0)
+	_squad(world, screen, lane, limit, 145.0, false)
+	_squad(world, support, lane, limit, 330.0, false)
+	announce(world, "Second front at section %d", [lane + 1])
 
 
 func _resolve_feint(world: SimWorld) -> void:
@@ -353,12 +412,12 @@ static func announce(world: SimWorld, template: String, args: Array = []) -> voi
 
 
 func coordinate(world: SimWorld, squad: SimSquad) -> bool:
-	if squad.assault_lane < 0 or squad.wall_section >= 0:
-		return false
 	var wall := world.siege.fortress
-	if wall.side(squad.anchor) < 0.0:
+	if squad.assault_lane < 0 or squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0:
 		return false
 	var lane := wall.segments[squad.assault_lane]
+	if AttackPlan.march_to_marker(world, squad) or _clear_trap(world, squad):
+		return true
 	if squad.def.has_tag(&"saboteur"):
 		return _sabotage(world, squad, lane)
 	if squad.def.has_tag(&"healer"):
@@ -366,13 +425,18 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 		if escort != null and escort.anchor.x > wall.x + 65.0:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
 			return true
-	elif not squad.def.flyer:
-		var keep := formation_offset(wall, squad)
-		var rally := world.clamp_to_field(Vector2(squad.anchor.x, lane.center() + keep.y))
-		if absf(squad.anchor.y - rally.y) > 38.0:
-			SquadAI.move_for_siege(world, squad, rally, 20.0)
-			return true
 	return false
+
+
+func _clear_trap(world: SimWorld, squad: SimSquad) -> bool:
+	var wall := world.siege.fortress
+	if not squad.def.has_tag(&"sapper") or squad.anchor.x >= wall.x + rules.wait_distance + 240.0:
+		return false
+	var trap := _nearby_trap(world.siege, squad.anchor, 230.0)
+	if trap == null:
+		return false
+	SquadAI.move_for_siege(world, squad, trap.position, 8.0)
+	return true
 
 
 ## Saboteurs walk up to their section and blast it; once it is down they go in with the rest
@@ -432,6 +496,8 @@ func _prepare_endless_wave(world: SimWorld) -> void:
 	if waves == 0:
 		budget += rules.enemy_bonus_gold
 	difficulty = mini(Difficulty.OATHBOUND, difficulty + int(waves > 0 and waves % 6 == 0))
+	hard = difficulty == Difficulty.OATHBOUND
+	oaths = effective_oaths(difficulty, oaths)
 
 
 func preview() -> String:
@@ -455,7 +521,7 @@ func _faction_wave(world: SimWorld) -> void:
 	if front.boss and (waves == 0 or endless):
 		_deploy_boss(world, front.boss_kind)
 		limit = maxi(spent, limit)
-	var threat := _threat(world)
+	var threat := _observed_threat(world)
 	_form_up(world, threat, difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0)
 	var role := "line"
 	if difficulty >= Difficulty.VETERAN:
@@ -463,17 +529,23 @@ func _faction_wave(world: SimWorld) -> void:
 	var engine := StringName(str(doctrine["engine"]))
 	if front.boss and engine == front.boss_kind:
 		engine = &"ladder"
+	_hire_sapper(world, main_section, limit)
 	if front.objective != "sortie":
 		_engine(world, engine, main_section, limit, 180.0)
 		_ladders(world, main_section, limit)
 	_squad(world, StringName(str(doctrine[role])), main_section, limit, 146.0)
-	_squad(world, StringName(str(doctrine["special"])), main_section, limit, 230.0)
-	_squad(world, StringName(str(doctrine["flank"])), weakest(world, main_section), limit, 245.0)
+	var special := StringName(str(doctrine["special"]))
+	_squad(world, special, main_section, limit, 230.0)
+	var flank_lane := weakest(world, main_section)
+	_squad(world, StringName(str(doctrine["flank"])), flank_lane, limit, 245.0)
+	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else special
+	if (oaths & Oath.DOUBLE_FRONT) != 0 and not raid and front.objective != "sortie":
+		_contest_flank(world, flank_lane, limit, StringName(str(doctrine["screen"])), special)
+	if reserve != special:
+		_squad(world, reserve, main_section, limit, 360.0)
 	_squad(world, StringName(str(doctrine["line"])), main_section, limit, 310.0)
 	var kinds: Array[StringName] = [
-		StringName(str(doctrine["line"])),
-		StringName(str(doctrine[role])),
-		StringName(str(doctrine["special"]))
+		StringName(str(doctrine["line"])), StringName(str(doctrine[role])), reserve
 	]
 	_reinforce(world, kinds, main_section, limit, 370.0)
 	waves += 1

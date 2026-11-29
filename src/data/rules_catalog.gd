@@ -184,8 +184,8 @@ class Director:
 	var endless_unit_cap: int
 	var smoke_radius: float
 	var engine_cost: Dictionary[String, int] = {}
-	## Standalone campaign: extra enemy gold per day after the first.
-	var day_budget_step: int
+	## Campaign: compound percentage increase in enemy gold per day after the first.
+	var day_budget_growth: int
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
 	var challenge_deadline_percent: Array[int] = []
@@ -206,6 +206,7 @@ class Director:
 	## times their pace; the deadline grows by [member approach_ticks] to cover the walk.
 	var approach_distance: float
 	var march_speed: float
+	var formation_pace: float
 	var approach_ticks: int
 	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
@@ -283,6 +284,7 @@ class Economy:
 	## A paid repair restores this share (%) of a tower's full health.
 	var tower_repair_percent: int
 	var repair_cost: int
+	var gate_repair_multiplier: int
 	## A length of wall built anywhere on the field (FieldWorks).
 	var field_wall_cost: int
 	var upgrade_cost: int

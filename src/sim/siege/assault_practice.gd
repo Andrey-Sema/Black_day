@@ -29,6 +29,9 @@ static func prepare(world: SimWorld) -> void:
 	world.siege.assault_end = SimWorld.TICK_RATE * 190
 	var wall := world.siege.fortress
 	var gate := wall.gate_index
+	var enemy_gate := wall.segments[gate]
+	enemy_gate.max_hp = roundi(world.siege.catalog.number("enemy_gate_hp"))
+	enemy_gate.hp = enemy_gate.max_hp
 	var flank := maxi(0, gate - 1)
 	for squad in world.squads:
 		if squad.team != 1:

@@ -25,6 +25,8 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 	):
 		return false
 	var wall := siege.fortress
+	if _strike_building(world, siege, unit):
+		return true
 	if wall.side(unit.pos) < 0.0:
 		return _strike_keep(world, unit)  # inside: the castle is the goal, not the wall
 	var section := wall.section_at(unit.pos.y)
@@ -41,6 +43,37 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 	var amount := maxi(1, roundi(unit.def.damage * siege.catalog.number("wall_strike_damage")))
 	siege.damage_wall(world, section, amount)
 	_show_blow(world, unit, Vector2(wall.x + wall.half_width, unit.pos.y))
+	return true
+
+
+static func _strike_building(world: SimWorld, siege: SiegeBattle, unit: SimUnit) -> bool:
+	var side := siege.fortress.side(unit.pos)
+	var same_side := siege.powder_hp > 0 and side == siege.fortress.side(siege.powder_position)
+	if siege.works.buildings.is_empty() and not same_side:
+		return false
+	var reach := unit.def.attack_range + unit.def.radius + SiegeBuilding.SIZE.x * 0.5
+	var best := reach * reach
+	var target: SiegeBuilding
+	for building in siege.works.buildings:
+		var distance := unit.pos.distance_squared_to(building.point)
+		if building.hp > 0 and distance < best and siege.fortress.side(building.point) == side:
+			best = distance
+			target = building
+	var store := same_side and unit.pos.distance_squared_to(siege.powder_position) < best
+	if target == null and not store:
+		return false
+	unit.state = SimUnit.State.ATTACKING
+	if unit.cooldown_ticks > 0:
+		return true
+	unit.cooldown_ticks = unit.def.attack_interval_ticks
+	if store:
+		SiegeHazards.damage_powder(world, siege, unit.def.damage)
+		_show_blow(world, unit, siege.powder_position)
+	else:
+		target.hp = maxi(0, target.hp - unit.def.damage)
+		_show_blow(world, unit, target.point)
+		if target.hp == 0:
+			siege.message("%s was destroyed", [target.kind.capitalize()])
 	return true
 
 

@@ -404,7 +404,10 @@ func _campaign_availability(
 	_status.text = "Fortification work"
 	_economy = economy  # towers and traps: each kind has its own price (_price)
 	for action: SiegeCommand.Action in [ACTION.REPAIR, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
-		_costs[action] = "\n" + tr("%d gold") % CampaignFort.cost_of(economy, action)
+		var price := CampaignFort.cost_of(economy, action)
+		if action == ACTION.REPAIR:
+			price = CampaignFort.repair_price(economy, section)
+		_costs[action] = "\n" + tr("%d gold") % price
 
 
 func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad]) -> void:

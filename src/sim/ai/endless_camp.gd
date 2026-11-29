@@ -23,7 +23,7 @@ var hired: int = 0
 func _init(p_rules: RulesCatalog.Director, p_economy: RulesCatalog.Economy) -> void:
 	rules = p_rules
 	economy = p_economy
-	gold = rules.endless_start_gold
+	gold = mini(rules.endless_start_gold, economy.gold_limit)
 
 
 func in_truce() -> bool:
@@ -35,12 +35,19 @@ func truce_left(tick: int) -> int:
 	return maxi(0, stage_end - tick) if stage == Stage.TRUCE else 0
 
 
+func earn(amount: int) -> int:
+	var added := clampi(amount, 0, economy.gold_limit - gold)
+	gold += added
+	return added
+
+
 ## Gold for an enemy [param def] killed by the garrison.
 func record_kill(def: UnitDef) -> void:
 	var bounty := economy.kill_bounty
-	gold += roundi(economy.loot_per_kill)
+	var loot := roundi(economy.loot_per_kill)
 	if not bounty.is_empty():
-		gold += bounty[clampi(def.tier - 1, 0, bounty.size() - 1)]
+		loot += bounty[clampi(def.tier - 1, 0, bounty.size() - 1)]
+	earn(loot)
 
 
 ## Called by the director after it sends wave [param waves]: the last wave of a round starts
@@ -89,7 +96,7 @@ func _open_truce(world: SimWorld) -> void:
 	stage = Stage.TRUCE
 	stage_end = world.tick + rules.endless_truce_ticks
 	rounds += 1
-	gold += rules.endless_round_gold
+	earn(rules.endless_round_gold)
 	AssaultDirector.announce(
 		world,
 		"Truce: %d s to repair the walls and hire troops · %d gold",

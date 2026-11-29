@@ -49,8 +49,15 @@ func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 		at = works.snap(at, across)
 	elif operation == SiegeCommand.Action.BUILD_TRAP:
 		kind = FieldWorks.TRAP
+	elif operation == SiegeCommand.Action.BUILD_BUILDING:
+		kind = FieldWorks.BUILDING
 	var area := works.footprint(kind, at, across)
-	var color := FITS if works.blocker(kind, at, across).is_empty() else BLOCKED
+	var blocker := (
+		CampaignBuildings.blocker(world.siege, at)
+		if kind == FieldWorks.BUILDING
+		else works.blocker(kind, at, across)
+	)
+	var color := FITS if blocker.is_empty() else BLOCKED
 	var corners := PackedVector2Array(
 		[
 			BattleSpace.project(area.position),

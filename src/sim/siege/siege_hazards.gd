@@ -23,37 +23,42 @@ static func slow(world: SimWorld, unit: SimUnit, factor: float, duration: int) -
 
 
 static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
-	if trap.spent or trap.profile.mode == &"ward":
+	if trap.spent:
 		return
 	var profile := trap.profile
+	var nearby := siege.scratch
+	nearby.clear()
+	var reach_sq := profile.reach * profile.reach
+	world.grid.query_radius(trap.position, profile.reach, nearby)
+	var crowd := 0
+	for unit in nearby:
+		if unit.team != 1 or unit.z > 0.0 or not unit.is_alive():
+			continue
+		var distance := unit.pos.distance_squared_to(trap.position)
+		if distance > reach_sq:
+			continue
+		var sapper := unit.def.has_tag(&"sapper")
+		if _disarm(world, siege, trap, unit, sapper, distance):
+			return
+		crowd += int(not sapper)
+	if profile.mode == &"ward":
+		return
 	if world.front != null and world.front.weather == "winter" and profile.mode == &"moat":
 		return
-	if profile.mode == &"mine" and world.supplies != null:
-		if world.supplies.powder < world.supplies.costs.powder_per_mine:
-			return
-	if profile.mode == &"mine" and _crowd(world, trap) < siege.catalog.number("mine_crowd"):
-		return  # waits for a crowd: one blast on a lone scout wasted the mine
+	if profile.mode == &"mine":
+		if crowd >= siege.catalog.number("mine_crowd"):
+			_detonate(world, siege, trap)
+		return
 	var triggered := false
-	for unit in world.units:
-		if unit.team == 0 or unit.z > 0.0 or not unit.is_alive():
+	for unit in nearby:
+		if unit.team != 1 or unit.z > 0.0 or not unit.is_alive() or unit.def.has_tag(&"sapper"):
 			continue
-		if unit.pos.distance_squared_to(trap.position) > profile.reach * profile.reach:
+		if unit.pos.distance_squared_to(trap.position) > reach_sq:
 			continue
 		slow(world, unit, profile.speed, SLOW_TICKS)
 		if world.tick < trap.ready_at:
 			continue
 		triggered = true
-		if profile.mode == &"mine":
-			if (
-				world.supplies != null
-				and not world.supplies.spend_powder(world.supplies.costs.powder_per_mine)
-			):
-				return
-			trap.spent = true
-			blast(world, trap.position, profile.reach, profile.damage)
-			ignite_near(world, siege, trap.position, profile.reach)
-			siege.message("Mine detonated at section %d", [trap.section + 1])
-			return
 		var damage := profile.damage
 		if profile.mode == &"stakes" and unit.def.has_tag(&"cavalry"):
 			damage *= 2
@@ -65,19 +70,59 @@ static func _trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 		trap.ready_at = world.tick + profile.period
 	if profile.speed < 0.8:
 		for engine in siege.machines:
-			if engine.active() and engine.pos.distance_to(trap.position) <= profile.reach:
+			if engine.active() and engine.pos.distance_squared_to(trap.position) <= reach_sq:
 				engine.slow_until = world.tick + 2
 
 
-## Attackers on the ground within reach of [param trap].
-static func _crowd(world: SimWorld, trap: SiegeTrap) -> int:
-	var count := 0
-	var reach_sq := trap.profile.reach * trap.profile.reach
-	for unit in world.units:
-		if unit.team != 0 and unit.z <= 0.0 and unit.is_alive():
-			if unit.pos.distance_squared_to(trap.position) <= reach_sq:
-				count += 1
-	return count
+static func _disarm(
+	world: SimWorld,
+	siege: SiegeBattle,
+	trap: SiegeTrap,
+	unit: SimUnit,
+	sapper: bool,
+	distance: float
+) -> bool:
+	if unit.cooldown_ticks > 0 or unit.def.flyer or unit.withdrawing:
+		return false
+	var squad := world.get_squad(unit.squad_id)
+	if squad.routed or unit.engaged_ticks > 0:
+		return false
+	var mode := trap.profile.mode
+	if not sapper and (unit.def.is_ranged() or mode in [&"moat", &"mine", &"ward"]):
+		return false
+	var reach := unit.def.radius + unit.def.attack_range
+	if distance > reach * reach:
+		return false
+	var factor := siege.catalog.number("sapper_trap_damage") if sapper else 1.0
+	if sapper and trap.profile.wood:
+		ignite_trap(world, siege, trap)
+	unit.cooldown_ticks = unit.def.attack_interval_ticks
+	trap.damage(maxi(1, roundi(unit.def.damage * factor)))
+	if trap.spent:
+		if mode == &"moat":
+			siege.message("Sappers filled in a moat")
+		else:
+			siege.message("A trap was destroyed")
+	return trap.spent
+
+
+static func _detonate(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
+	if world.tick < trap.ready_at:
+		return
+	if (
+		world.supplies != null
+		and not world.supplies.spend_powder(world.supplies.costs.powder_per_mine)
+	):
+		return
+	trap.damage(trap.hp)
+	var reach := trap.profile.reach
+	for unit in siege.scratch:
+		if unit.def.has_tag(&"sapper") or not unit.is_alive():
+			continue
+		if unit.pos.distance_squared_to(trap.position) + unit.z * unit.z <= reach * reach:
+			Combat.apply_damage(world, unit, trap.profile.damage, trap.position)
+	ignite_near(world, siege, trap.position, reach)
+	siege.message("Mine detonated at section %d", [trap.section + 1])
 
 
 static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, radius: float) -> void:
@@ -86,6 +131,9 @@ static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, rad
 			ignite_engine(world, siege, machine)
 	for trap: SiegeTrap in siege.traps.values():
 		if trap.position.distance_to(point) <= radius:
+			ignite_trap(world, siege, trap)
+	for trap in siege.works.traps:
+		if trap.position.distance_squared_to(point) <= radius * radius:
 			ignite_trap(world, siege, trap)
 	for tower: SiegeTower in siege.towers.values():
 		var position := tower.point(siege.fortress)
@@ -119,9 +167,10 @@ static func ignite_engine(world: SimWorld, siege: SiegeBattle, machine: SiegeMac
 
 
 static func ignite_trap(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
-	if not trap.spent and trap.profile.mode == &"tar" and trap.heat_until <= world.tick:
+	if not trap.spent and trap.profile.wood and trap.heat_until <= world.tick:
 		trap.heat_until = _ends(world, siege)
-		siege.message("Tar burning at section %d", [trap.section + 1])
+		if trap.profile.mode == &"tar":
+			siege.message("Tar burning at section %d", [trap.section + 1])
 
 
 static func _ends(world: SimWorld, siege: SiegeBattle) -> int:
@@ -140,8 +189,13 @@ static func _fire(world: SimWorld, siege: SiegeBattle) -> void:
 			sources.append(tower.point(siege.fortress))
 			tower.hp = maxi(0, tower.hp - damage)
 	for trap: SiegeTrap in siege.traps.values():
-		if trap.heat_until > world.tick:
+		if not trap.spent and trap.heat_until > world.tick:
 			sources.append(trap.position)
+			trap.damage(damage)
+	for trap in siege.works.traps:
+		if not trap.spent and trap.heat_until > world.tick:
+			sources.append(trap.position)
+			trap.damage(damage)
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
 	if gate.hp > 0 and gate.heat_until > world.tick:
 		sources.append(siege.fortress.center(gate))
@@ -157,8 +211,14 @@ static func _powder(
 ) -> void:
 	if siege.powder_hp <= 0 or siege.powder_heat <= world.tick:
 		return
-	siege.powder_hp = maxi(0, siege.powder_hp - fire_damage * 2)
 	sources.append(siege.powder_position)
+	damage_powder(world, siege, fire_damage * 2)
+
+
+static func damage_powder(world: SimWorld, siege: SiegeBattle, amount: int) -> void:
+	if siege.powder_hp == 0:
+		return
+	siege.powder_hp = maxi(0, siege.powder_hp - amount)
 	if siege.powder_hp > 0:
 		return
 	if world.supplies != null:

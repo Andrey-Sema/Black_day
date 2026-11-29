@@ -100,7 +100,7 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 	var gold := state.gold
 	assert_eq(CampaignEvents.repair_gate(state), "")
 	assert_false(state.gate_broken)
-	assert_eq(gold - state.gold, 300, "300 gold to mend it")
+	assert_eq(gold - state.gold, 600, "600 gold to mend it")
 	assert_true(state.advance())
 	assert_eq(state.traitor_bonus, 300, "half forgiven each morning")
 	assert_empty(state.audit())

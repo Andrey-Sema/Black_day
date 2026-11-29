@@ -1,5 +1,5 @@
 extends TestCase
-## The enemy's seven attack formations, its far spawn and the assault's extra gold.
+## The enemy's attack formations, its far spawn and the assault's extra gold.
 
 var db: GameDB
 
@@ -8,7 +8,7 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_seven_formations_lay_out_different_shapes() -> void:
+func test_formations_lay_out_different_shapes() -> void:
 	var def := db.get_unit(&"swordsman")
 	var shapes: Dictionary[String, bool] = {}
 	for kind: int in AttackPlan.Kind.values():
@@ -18,12 +18,12 @@ func test_seven_formations_lay_out_different_shapes() -> void:
 			spots.append(plan.place(def, 135.0 + i * 70.0))
 		for spot in spots:
 			assert_true(
-				spot.x >= 80.0 and spot.x <= 700.0, "%s stays before the wall" % plan.title()
+				spot.x >= 80.0 and spot.x <= 780.0, "%s stays before the wall" % plan.title()
 			)
 			assert_true(absf(spot.y) <= 400.0, "%s stays near its lane" % plan.title())
 		shapes[str(spots)] = true
-	assert_eq(AttackPlan.NAMES.size(), 7)
-	assert_eq(shapes.size(), 7, "every formation has its own shape")
+	assert_eq(AttackPlan.NAMES.size(), 13)
+	assert_eq(shapes.size(), 13, "every formation has its own shape")
 
 
 func test_the_formation_answers_the_defence() -> void:
@@ -44,7 +44,7 @@ func test_waves_enter_at_the_far_edge_in_formation_with_extra_gold() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(21, 1, 0))
 	var director := world.commander
 	var bonus := db.rules.director.assault_bonus_gold + db.rules.director.enemy_bonus_gold
-	assert_eq(director.budget, db.rules.director.budget[1] + bonus, "+500 and +1200 gold")
+	assert_eq(director.budget, db.rules.director.budget[1] + bonus, "+500 and +3200 gold")
 	var guard := 0
 	while director.waves == 0 and guard < SimWorld.TICK_RATE * 10:
 		world.step()

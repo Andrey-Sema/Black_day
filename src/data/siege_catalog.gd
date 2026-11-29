@@ -13,6 +13,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"section_depth": Vector2(112, 192),
 	"wall_hp": Vector2(100, 20000),
 	"gate_hp": Vector2(100, 20000),
+	"enemy_gate_hp": Vector2(100, 20000),
 	"objective_x": Vector2(1, 10000),
 	"keep_hp": Vector2(1, 100000),
 	"keep_hp_rank_1": Vector2(0, 100000),
@@ -25,6 +26,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"fire_damage": Vector2(1, 1000),
 	"fire_reach": Vector2(1, 500),
 	"fire_seconds": Vector2(1, 120),
+	"building_hp": Vector2(1, 1000),
 	"powder_hp": Vector2(1, 10000),
 	"powder_damage": Vector2(1, 1000),
 	"powder_reach": Vector2(1, 500),
@@ -39,6 +41,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"watch_damage": Vector2(0, 2),
 	"watch_reach": Vector2(0, 2),
 	"countermine_factor": Vector2(0, 50),
+	"sapper_trap_damage": Vector2(1, 10),
 	"mine_crowd": Vector2(1, 30),
 	"skewer_length": Vector2(0, 600),
 	"skewer_width": Vector2(1, 80),
@@ -197,7 +200,7 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 	profile.reach = _number(row, "reach", Vector2(1, 2000), path)
 	profile.damage = roundi(_number(row, "damage", Vector2(0, 2000), path))
 	profile.period = maxi(1, roundi(_number(row, "period", Vector2(0.1, 60), path) * tick_rate))
-	if section != "traps":
+	if section in ["machines", "towers", "traps"]:
 		profile.hp = roundi(_number(row, "hp", Vector2(1, 5000), path))
 		if not row.get("wood") is bool:
 			errors.append("%s: %s.wood must be a boolean" % [_source, path])

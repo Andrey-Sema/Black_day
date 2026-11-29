@@ -1793,8 +1793,8 @@ msgstr "Вернуться к утренней подготовке этого �
 msgid "Load the last saved day."
 msgstr "Загрузить последний сохранённый день."
 
-msgid "Difficulty of the next battle (press Restart to apply): Recruit attacks the gate, Veteran adapts to your army, Oathbound adds a second front."
-msgstr "Сложность следующего боя (применяется при перезапуске): Новобранец бьёт в ворота, Ветеран подстраивается под ваше войско, Клятвенный добавляет второй фронт."
+msgid "Difficulty of the next battle (press Restart to apply): Recruit attacks the gate, Veteran adapts to your army, Oathbound forces Two fronts and Dread."
+msgstr "Сложность следующего боя (применяется при перезапуске). Новобранец атакует ворота, Ветеран подстраивается под армию. На «Клятве» действуют «Два фронта» и «Ужас»."
 
 msgid "Oath: every wave also climbs a second wall section."
 msgstr "Клятва: каждая волна лезет ещё и на второй участок стены."
@@ -3111,8 +3111,8 @@ msgstr "%d бойцов"
 msgid "Truce · round %d held"
 msgstr "Перемирие · выдержано раундов: %d"
 
-msgid "War chest: %d gold · next round in %d s · repairs %d gold per section"
-msgstr "Казна: %d золота · следующий раунд через %d с · починка %d золота за участок"
+msgid "War chest: %d gold · next round in %d s · repairs %d gold per section, %d for the gate"
+msgstr "Казна: %d золота · следующий раунд через %d с · починка %d золота за участок, %d за ворота"
 
 msgid "Truce: %d s to repair the walls and hire troops · %d gold"
 msgstr "Перемирие: %d с, чтобы починить стены и нанять войска · %d золота"
@@ -3354,8 +3354,8 @@ msgstr "Диверсанты! Взрыв у замка (%d урона)"
 msgid "Saboteurs! %s is out of action tomorrow"
 msgstr "Диверсанты! %s не будет работать завтра"
 
-msgid "Traitors broke the gate mechanism: it stays open until the end of the campaign. Mend it between battles on the keep page for 300 gold."
-msgstr "Предатели сломали механизм ворот: они открыты до конца кампании. Почините его между боями на странице «Крепость» за 300 золота."
+msgid "Traitors broke the gate mechanism: it stays open until the end of the campaign. Mend it between battles on the keep page for 600 gold."
+msgstr "Предатели сломали механизм ворот: они открыты до конца кампании. Почините его между боями на странице «Крепость» за 600 золота."
 
 msgid "Repair the gate"
 msgstr "Починить ворота"
@@ -3363,8 +3363,35 @@ msgstr "Починить ворота"
 msgid "Traitors and saboteurs"
 msgstr "Предатели и диверсанты"
 
-msgid "Every few seconds of an assault traitors may throw the gate open (1.1% every 7 s, 2.5% every 6 s on Hard; every soldier of yours who falls adds 0.05%, at most 6%, half forgiven each morning). The gate then stays open for the rest of the campaign and its buttons are blocked: mend it between battles on the keep page for 300 gold, and keep spears behind it. Saboteurs (1.5% every 9 s, 2% on Hard) blow up a tower or the castle (400-490 damage), silence a tower for the day or stop a keep building (market, tenements, smithy, guild, infirmary) the next day."
-msgstr "Во время штурма предатели могут распахнуть ворота (1,1% каждые 7 с, на «Тяжёлой» 2,5% каждые 6 с; каждый ваш павший боец добавляет 0,05%, всего не больше 6%, каждое утро половина прощается). Тогда ворота открыты до конца кампании, а их кнопки заблокированы: почините механизм между боями на странице «Крепость» за 300 золота и держите за воротами копья. Диверсанты (1,5% каждые 9 с, на «Тяжёлой» 2%) взрывают башню или замок (400–490 урона), выводят башню из строя до конца дня или останавливают на следующий день постройку крепости (рынок, доходные дома, кузницу, гильдию, лазарет)."
+msgid "Every few seconds of an assault traitors may throw the gate open (1.1% every 7 s, 2.5% every 6 s on Hard; every soldier of yours who falls adds 0.05%, at most 6%, half forgiven each morning). The gate then stays open for the rest of the campaign and its buttons are blocked: mend it between battles on the keep page for 600 gold, and keep spears behind it. Saboteurs (1.5% every 9 s, 2% on Hard) blow up a tower or the castle (400-490 damage), silence a tower for the day or stop a keep building (market, tenements, smithy, guild, infirmary) the next day."
+msgstr "Во время штурма предатели могут распахнуть ворота (1,1% каждые 7 с, на «Тяжёлой» 2,5% каждые 6 с; каждый ваш павший боец добавляет 0,05%, всего не больше 6%, каждое утро половина прощается). Тогда ворота открыты до конца кампании, а их кнопки заблокированы: почините механизм между боями на странице «Крепость» за 600 золота и держите за воротами копья. Диверсанты (1,5% каждые 9 с, на «Тяжёлой» 2%) взрывают башню или замок (400–490 урона), выводят башню из строя до конца дня или останавливают на следующий день постройку крепости (рынок, доходные дома, кузницу, гильдию, лазарет)."
 
-msgid "The Hard challenge and the Oathbound difficulty: the enemy has 1200 more gold, the keep holds 13 squads instead of 15 (before barracks), at most 6 towers stand on the wall and the field, and soldiers of tier 3 and up are still on their way on the first day: tier 3 arrives on day 2, the stronger ones on day 3 (in the story, every scene of the act counts as a day). The banner on the left says when."
-msgstr "Сложность «Тяжёлая» и «Клятва»: у врага на 1200 золота больше, в крепости 13 мест под отряды вместо 15 (без казарм), на стене и в поле не больше 6 башен, а бойцы 3 ранга и выше в первый день ещё в пути: 3 ранг прибывает на второй день, сильнее — на третий (в сюжете каждая сцена акта считается днём). Баннер слева показывает, когда."
+msgid "The Hard challenge and the Oathbound difficulty force Two fronts and Dread. The enemy has 1200 extra gold on top of its normal budget, the keep holds 13 squads instead of 15 (before barracks), at most 6 towers stand on the wall and the field, and soldiers of tier 3 and up are still on their way on the first day: tier 3 arrives on day 2, the stronger ones on day 3 (in the story, every scene of the act counts as a day). The banner on the left says when."
+msgstr "На «Тяжёлой» и «Клятве» всегда включены «Два фронта» и «Ужас». Враг получает ещё 1200 золота, в крепости 13 мест под отряды вместо 15 (без казарм), на стене и в поле не больше 6 башен, а бойцы 3 ранга и выше в первый день ещё в пути: 3 ранг прибывает на второй день, сильнее — на третий (в сюжете каждая сцена акта считается днём). Баннер слева показывает, когда."
+
+msgid "The King sends aid! Long live the King!"
+msgstr "Подмога Короля! Слава Королю!"
+
+msgid "Lucky find! +%d gold"
+msgstr "Удачная находка! +%d золота"
+
+msgid "Masons' brigade: repairs worth %d gold"
+msgstr "Бригада каменщиков! Бесплатный ремонт на %d золота"
+
+msgid "Sappers filled in a moat"
+msgstr "Сапёры засыпали ров"
+
+msgid "A trap was destroyed"
+msgstr "Ловушка уничтожена"
+
+msgid "%s was destroyed"
+msgstr "Постройка уничтожена: %s"
+
+msgid "diamond"
+msgstr "ромб"
+
+msgid "spade"
+msgstr "пика"
+
+msgid "clover"
+msgstr "трилистник"

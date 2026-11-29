@@ -39,27 +39,24 @@ const KEEP_FOOT := Vector2(-30.0, 26.0)
 
 
 static func courtyard(
-	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
+	canvas: Node2D, siege: SiegeBattle, _buildings: Dictionary, tick: int, light := Color.WHITE
 ) -> void:
 	var court := court_point(siege)
-	for key: String in PLOTS:
-		if buildings.has(key) and PLOTS[key].y < 0.0:
-			_building(canvas, key, court, tick, light)
+	var ordered: Array[SiegeBuilding] = siege.works.buildings.duplicate()
+	ordered.sort_custom(
+		func(a: SiegeBuilding, b: SiegeBuilding) -> bool: return a.point.y < b.point.y
+	)
+	var houses := 0
+	for building in ordered:
+		if building.point.y * BattleSpace.DEPTH < court.y:
+			_building(canvas, building, tick, light, houses)
+			houses += int(building.kind == "tenement")
 	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
 	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
-	for key: String in PLOTS:
-		if buildings.has(key) and PLOTS[key].y > 0.0:
-			_building(canvas, key, court, tick, light)
-	var houses: Variant = buildings.get("tenement", 0)
-	var count := DataConvert.to_int(houses) if houses is int or houses is float else 1
-	for index in clampi(count, 0, TENEMENTS.size()):
-		paint(
-			canvas,
-			TENEMENTS[index],
-			court + TENEMENT_PLOTS[index],
-			plot_width("tenement"),
-			Color(light, 1.0)
-		)
+	for building in ordered:
+		if building.point.y * BattleSpace.DEPTH >= court.y:
+			_building(canvas, building, tick, light, houses)
+			houses += int(building.kind == "tenement")
 
 
 ## A health bar over the castle once it is hurt (SiegeKeep), red while the enemy holds it.
@@ -94,11 +91,22 @@ static func footprint(key: String, foot: Vector2) -> Rect2:
 	return Rect2(foot - size * Vector2(0.5, 0.96), size)
 
 
-static func _building(canvas: Node2D, key: String, court: Vector2, tick: int, light: Color) -> void:
-	var foot := court + PLOTS[key]
-	paint(canvas, BUILDINGS[key], foot, plot_width(key), Color(light, 1.0))
+static func _building(
+	canvas: Node2D, building: SiegeBuilding, tick: int, light: Color, house: int
+) -> void:
+	if building.hp == 0:
+		return
+	var foot := BattleSpace.project(building.point)
+	var key := building.kind
+	var texture := TENEMENTS[house % TENEMENTS.size()] if key == "tenement" else BUILDINGS[key]
+	paint(canvas, texture, foot, plot_width(key), Color(light, 1.0))
 	if key == "smithy":
 		_forge(canvas, foot, tick)
+	if building.hp < building.max_hp:
+		var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
+		canvas.draw_rect(bar, Color("1b1612"))
+		bar.size.x *= float(building.hp) / building.max_hp
+		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
 
 
 static func paint(

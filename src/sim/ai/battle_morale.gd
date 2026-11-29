@@ -37,7 +37,10 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		support += rules.rally_support
 	var wounds := 0
 	for unit in squad.members:
-		if unit.hp * 100 <= unit.def.max_hp * rules.wound_percent:
+		if (
+			squad.king_rally_until <= world.tick
+			and unit.hp * 100 <= unit.def.max_hp * rules.wound_percent
+		):
 			unit.withdrawing = true
 		if unit.withdrawing:
 			wounds += 1
@@ -50,6 +53,8 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		else:
 			pressure += _pressure(world, squad, other, offset)
 	var bonus := Leadership.resolve_bonus(world, squad)
+	if squad.king_rally_until > world.tick:
+		bonus += world.db.rules.events.king_resolve
 	if squad.formation == FormationDef.Kind.LOOSE:
 		bonus -= world.db.rules.troops.loose_resolve_penalty
 	squad.resolve = (

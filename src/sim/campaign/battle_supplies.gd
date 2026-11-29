@@ -15,11 +15,14 @@ var warehouse_lost: bool = false
 var kills: int = 0
 ## Extra gold earned by kills, by the tier of the fallen (economy.kill_bounty).
 var bounty: int = 0
+var found_gold: int = 0
+var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
 
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	costs = p_costs
+	starting_gold = clampi(DataConvert.to_int(stocks.get("gold")), 0, costs.gold_limit)
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
@@ -61,4 +64,4 @@ func lose_warehouse() -> void:
 
 
 func checksum() -> int:
-	return hash([powder, mana, armor, warehouse_lost, kills, deployment])
+	return hash([powder, mana, armor, warehouse_lost, kills, deployment, found_gold, bounty])

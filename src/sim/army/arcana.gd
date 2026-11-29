@@ -16,6 +16,13 @@ static func warded(world: SimWorld, unit: SimUnit) -> bool:
 				and trap.position.distance_squared_to(unit.pos) <= trap.profile.reach ** 2
 			):
 				return true
+		for trap in world.siege.works.traps:
+			if (
+				trap.profile.mode == &"ward"
+				and not trap.spent
+				and trap.position.distance_squared_to(unit.pos) <= trap.profile.reach ** 2
+			):
+				return true
 	for squad in world.squads:
 		if (
 			squad.team == unit.team

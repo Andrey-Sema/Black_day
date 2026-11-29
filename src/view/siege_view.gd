@@ -34,6 +34,15 @@ static func terrain(
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
 	_powder(canvas, siege, tick)
+	if siege.incidents != null and siege.incidents.king_arrived:
+		var x := siege.keep.line_x
+		canvas.draw_dashed_line(
+			BattleSpace.project(Vector2(x, wall.bounds.position.y)),
+			BattleSpace.project(Vector2(x, wall.bounds.end.y)),
+			Color(0.95, 0.78, 0.36, 0.75),
+			2.0,
+			9.0
+		)
 
 	for machine in siege.machines:
 		_machine(canvas, siege, machine, tick)

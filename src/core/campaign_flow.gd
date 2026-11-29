@@ -114,7 +114,9 @@ func _deploy(action: String, argument: String) -> bool:
 
 ## Fortification work ordered between battles; "send up" posts the squads on the section.
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
-	if command.operation != SiegeCommand.Action.MOUNT:
+	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
+		notice = state.build(db, String(command.profile), command.point)
+	elif command.operation != SiegeCommand.Action.MOUNT:
 		notice = CampaignFort.change(
 			state,
 			db,

@@ -5,6 +5,7 @@ extends PanelContainer
 ## and the keep (buildings, supplies, banner). Every choice is its own button with a price.
 
 signal requested(action: String, argument: String)
+signal place_requested(action: SiegeCommand.Action, kind: StringName)
 ## A tile on the keep page that leads to another command bar page (the towers).
 signal page_requested(id: StringName)
 
@@ -372,9 +373,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
+	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
 	_stocks.text = (
 		tr("%d gold  ·  %d powder  ·  %d/%d squads")
-		% [state.gold, powder, state.roster.size(), state.squad_cap()]
+		% [gold, powder, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
@@ -384,8 +386,11 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		if fighting and state.building_count("tenement") > 0:
 			var rent := CampaignBattle.rent(state, world.supplies.kills)
 			_preview.text += "\n" + tr("Projected rent: +%d gold") % rent
+	var shown := notice if not notice.is_empty() else state.summary
+	if notice == "Day saved." and not state.summary.is_empty():
+		shown += "\n" + state.summary
 	var lines: PackedStringArray = []
-	for line in (notice if not notice.is_empty() else state.summary).split("\n"):
+	for line in shown.split("\n"):
 		lines.append(UiText.t(line))
 	_notice.text = "\n".join(lines)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
@@ -454,10 +459,17 @@ func _button(
 	button.text = label
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(
-		func() -> void: requested.emit(action, fallback if picker == null else _selected(picker))
+		func() -> void: _request(action, fallback if picker == null else _selected(picker))
 	)
 	parent.add_child(button)
 	return button
+
+
+func _request(action: String, argument: String) -> void:
+	if action == "build" and argument != "castle":
+		place_requested.emit(SiegeCommand.Action.BUILD_BUILDING, StringName(argument))
+	else:
+		requested.emit(action, argument)
 
 
 ## A tile that sends [param action] like [method _button].

@@ -135,9 +135,9 @@ func test_castle_upgrades_add_health_archers_and_swordsmen() -> void:
 
 
 func test_both_sides_get_more_gold() -> void:
-	assert_eq(CampaignState.start(db, 9, 0, 0).gold, 895 + 800)
+	assert_eq(CampaignState.start(db, 9, 0, 0).gold, 895 + 800 + 600)
 	var director := AssaultDirector.new(db.rules.director, 1, 0, false)
-	var expected := db.rules.director.budget[1] + db.rules.director.assault_bonus_gold + 1200
+	var expected := db.rules.director.budget[1] + db.rules.director.assault_bonus_gold + 3200
 	assert_eq(director.budget, expected)
 	var raid := AssaultDirector.new(db.rules.director, 1, 0, true)
-	assert_eq(raid.budget, db.rules.director.raid_budget + 1200)
+	assert_eq(raid.budget, db.rules.director.raid_budget + 3200)

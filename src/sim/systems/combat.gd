@@ -239,10 +239,15 @@ static func apply_damage(
 	if victim.hp > 0:
 		return
 	victim.state = SimUnit.State.DEAD
+	var incidents := world.siege.incidents if world.siege != null else null
+	if incidents != null:
+		incidents.record_death(world, victim, squad)
 	if world.supplies != null and victim.team == 1:
 		world.supplies.record_kill(victim.def)
 	elif victim.team == 1 and world.commander != null and world.commander.camp != null:
 		world.commander.camp.record_kill(victim.def)
+	if victim.team == 1 and incidents != null:
+		incidents.lucky_find(world, victim.def)
 	var died := SimEvent.new()
 	died.type = SimEvent.Type.DIED
 	died.target_id = victim.id

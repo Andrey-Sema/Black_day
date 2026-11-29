@@ -52,11 +52,10 @@ func test_riders_shrug_off_foot_swords_but_not_pikes() -> void:
 
 
 func test_cavalry_squads_match_infantry_squads() -> void:
-	# A single rider used to face four foot soldiers: horse now rides in pairs and threes.
-	for id: StringName in [&"winged_hussar", &"gendarme"]:
-		assert_eq(db.get_unit(id).squad_size, 2, "%s rides in pairs" % id)
-	for id: StringName in [&"scout_rider", &"dragoon", &"reiter"]:
+	assert_eq(db.get_unit(&"gendarme").squad_size, 2, "gendarmes ride in pairs")
+	for id: StringName in [&"winged_hussar", &"dragoon", &"reiter"]:
 		assert_eq(db.get_unit(id).squad_size, 3, "%s rides in threes" % id)
+	assert_eq(db.get_unit(&"scout_rider").squad_size, 4, "scouts ride in fours")
 	var hussars := db.get_unit(&"winged_hussar")
 	var swords := db.get_unit(&"swordsman")
 	assert_true(

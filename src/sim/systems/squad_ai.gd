@@ -29,13 +29,25 @@ const STALL_PROGRESS: float = 6.0
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
-	if squad.march_speed != 1.0 and (squad.anchor.x <= squad.march_x or _any_engaged(squad)):
+	if (
+		not squad.king_destination.is_finite()
+		and not squad.assault_marker.is_finite()
+		and squad.march_speed != 1.0
+		and (squad.anchor.x <= squad.march_x or _any_engaged(squad))
+	):
 		squad.march_speed = 1.0
 	var previous_facing := squad.facing
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
-	if world.commander == null or not world.commander.coordinate(world, squad):
+	if squad.king_destination.is_finite():
+		squad.mode = SimSquad.Mode.ADVANCE
+		_move_anchor(world, squad, squad.king_destination, 0.0, 1.0, false)
+		if squad.anchor.x >= squad.king_destination.x:
+			squad.king_destination = Vector2.INF
+			squad.march_speed = 1.0
+			squad.finish_order()
+	elif world.commander == null or not world.commander.coordinate(world, squad):
 		if world.siege == null or not SiegeOrders.prepare(world, squad):
 			_decide(world, squad)
 	if squad.facing != previous_facing:
@@ -90,6 +102,10 @@ static func _decide(world: SimWorld, squad: SimSquad) -> void:
 
 
 static func _travel(world: SimWorld, squad: SimSquad) -> void:
+	if _wait_for_allied_gate(world, squad):
+		squad.mode = SimSquad.Mode.HOLD
+		squad.stall_ticks = 0
+		return
 	squad.mode = (
 		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
 	)
@@ -107,6 +123,19 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 		squad.finish_order()
 		squad.order_queue.clear()
 		squad.mode = SimSquad.Mode.HOLD
+
+
+## A sortie waits at the friendly wall for the player to open a route.
+static func _wait_for_allied_gate(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege == null or squad.team != 0 or squad.order != SimSquad.Order.ATTACK_MOVE:
+		return false
+	if world.siege.gate_sealed:
+		return false
+	var wall := world.siege.fortress
+	var face := wall.x - wall.half_width - squad.def.radius
+	if squad.anchor.x < face - 2.0 or squad.anchor.x >= wall.x or squad.order_point.x < wall.x:
+		return false
+	return wall.nearest_passage(squad.anchor, squad.order_point, squad.def.radius) == null
 
 
 ## True once [param squad] has made no headway towards its order point for STALL_TICKS.
@@ -287,7 +316,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	var anchor := squad.anchor
 	var on_wall := squad.wall_section >= 0
 	var weighted := world.morale != null
-	for other in world.squads:
+	for other in world.opposing_squads(team):
 		if other.team == team:
 			continue
 		var dist := anchor.distance_squared_to(other.anchor)

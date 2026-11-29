@@ -211,30 +211,37 @@ static func _nearest_in_grid(
 	# [param reach] is a gap between bodies, so a centre can lie up to both radii further.
 	# Querying the bare reach missed such enemies whenever they stood in a cell just outside
 	# it (the pick then depended on where the grid lines fell).
-	var centres := reach + unit.def.radius + world.max_radius
+	var centres := reach + unit.def.radius + world.max_body_radius
 	query.clear()
-	world.grid.query_radius(unit.pos, centres, query)
+	world.grid.query_opponents(unit.pos, centres, unit.team, query)
 	var best: SimUnit = null
 	var best_gap := INF
 	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
 	# still decides every borderline case. Cell scans return many friends and far bodies.
+	var position := unit.pos
+	var radius := unit.def.radius
+	var team := unit.team
 	var cut_sq := (centres + 1.0) * (centres + 1.0)
 	for other in query:
-		if other.team == unit.team or unit.pos.distance_squared_to(other.pos) > cut_sq:
+		if other.team == team:
+			continue
+		var distance := position.distance_squared_to(other.pos)
+		if distance > cut_sq:
 			continue
 		if not other.is_alive():
 			continue
-		var gap := _gap(unit, other)
+		var gap := sqrt(distance) - radius - other.def.radius
 		if gap > reach:
-			continue
-		# The wall line test is the costliest filter: run it only for bodies within reach.
-		if world.siege != null and not world.siege.melee_possible(unit, other):
 			continue
 		if world.morale != null and other.def.has_tag(&"saboteur"):
 			gap -= 45.0
-		if gap < best_gap or (gap == best_gap and best != null and other.id < best.id):
-			best = other
-			best_gap = gap
+		if gap > best_gap or (gap == best_gap and best != null and other.id >= best.id):
+			continue
+		# Check the wall only when this candidate could win.
+		if world.siege != null and not world.siege.melee_possible(unit, other):
+			continue
+		best = other
+		best_gap = gap
 	return best
 
 

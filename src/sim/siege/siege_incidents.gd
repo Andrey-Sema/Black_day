@@ -21,11 +21,15 @@ var fallen: int = 0
 ## Keep buildings saboteurs may strike, and those they put out of action.
 var buildings: PackedStringArray = []
 var sabotaged: PackedStringArray = []
-var _ours: int = -1
+var lost_squads: int = 0
+var king_at: int = 0
+var king_arrived: bool = false
+var friendly_only: bool = false
 
 
 func _init(p_rules: EventRules, configuration: Dictionary) -> void:
 	rules = p_rules
+	friendly_only = DataConvert.to_bool(configuration.get("friendly_only"))
 	hard = DataConvert.to_bool(configuration.get("hard"))
 	gate_broken = DataConvert.to_bool(configuration.get("gate_broken"))
 	traitor_bonus = clampi(DataConvert.to_int(configuration.get("traitor_bonus")), 0, 10000)
@@ -42,16 +46,19 @@ func install(world: SimWorld) -> void:
 
 
 func update(world: SimWorld) -> void:
-	_count_fallen(world)
 	var siege := world.siege
 	if siege.phase != SiegeBattle.Phase.ASSAULT:
 		return
+	if friendly_only:
+		_king_roll(world)
+		return
 	var period := rules.traitor_hard_period_ticks if hard else rules.traitor_period_ticks
-	if not gate_broken and world.tick % period == 0 and _roll(world, traitor_chance()):
+	if not gate_broken and world.tick % period == 0 and roll(world, traitor_chance()):
 		_break_gate(world, true)
 	var sabotage := rules.saboteur_hard_chance if hard else rules.saboteur_chance
-	if world.tick % rules.saboteur_period_ticks == 0 and _roll(world, sabotage):
+	if world.tick % rules.saboteur_period_ticks == 0 and roll(world, sabotage):
 		_sabotage(world)
+	_king_roll(world)
 
 
 ## The traitors' chance now (hundredths of a percent): base, the fallen's weight, the cap.
@@ -62,20 +69,84 @@ func traitor_chance() -> int:
 
 
 func checksum() -> int:
-	return hash([gate_broken, fallen, sabotaged])
+	return hash([gate_broken, fallen, sabotaged, lost_squads, king_at, king_arrived])
 
 
-static func _roll(world: SimWorld, chance: int) -> bool:
+static func roll(world: SimWorld, chance: int) -> bool:
 	return chance > 0 and world.rng.randi_range(0, 9999) < chance
 
 
-func _count_fallen(world: SimWorld) -> void:
-	var ours := 0
-	for unit in world.units:
-		ours += int(unit.team == 0 and not unit.def.has_tag(&"civilian"))
-	if _ours >= 0 and ours < _ours:
-		fallen += _ours - ours
-	_ours = ours
+## A squad whose last soldier was killed counts as lost; flight alone does not.
+func record_death(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
+	if unit.team != 0 or unit.def.has_tag(&"civilian"):
+		return
+	fallen += 1
+	if (
+		squad != null
+		and not squad.members.any(func(member: SimUnit) -> bool: return member.is_alive())
+	):
+		lost_squads += 1
+		if lost_squads == rules.king_loss_threshold + 1:
+			king_at = world.tick + rules.king_period_ticks
+
+
+func king_chance() -> int:
+	var extra := lost_squads - rules.king_loss_threshold - 1
+	return mini(rules.king_chance_cap, rules.king_chance + maxi(0, extra) * rules.king_loss_bonus)
+
+
+func _king_roll(world: SimWorld) -> void:
+	if king_arrived or king_at == 0 or world.tick < king_at:
+		return
+	king_at += rules.king_period_ticks
+	if not roll(world, king_chance()):
+		return
+	king_arrived = true
+	_king_relief(world)
+
+
+func _king_relief(world: SimWorld) -> void:
+	for squad in world.squads:
+		if squad.team != 0 or not squad.is_alive() or squad.def.has_tag(&"civilian"):
+			continue
+		squad.king_rally_until = world.tick + rules.king_grace_ticks
+		squad.resolve += rules.king_resolve
+		if squad.routed:
+			squad.broken = false
+			BattleMorale.rally(world, squad)
+		for unit in squad.members:
+			unit.withdrawing = false
+	var keep := world.siege.keep
+	var start := world.bounds.position.x + 42.0
+	for i in 3:
+		var y := clampf(
+			keep.point.y + (i - 1) * 85.0, world.bounds.position.y + 32.0, world.bounds.end.y - 32.0
+		)
+		var kind := &"guard_pike" if i < 2 else &"winged_hussar"
+		var squad := world.spawn_squad(kind, 0, Vector2(start, y), Vector2.RIGHT)
+		squad.king_destination = Vector2(keep.line_x, y)
+		squad.march_speed = rules.king_march_speed
+		squad.march_x = keep.line_x
+		squad.stance = SimSquad.Stance.HOLD_GROUND
+
+	world.siege.message("The King sends aid! Long live the King!")
+
+
+func lucky_find(world: SimWorld, def: UnitDef) -> void:
+	if def.tier < rules.find_tier or not roll(world, rules.find_chance):
+		return
+	var rolled := world.rng.randi_range(rules.find_gold_min, rules.find_gold_max)
+	var gold := 0
+	if world.supplies != null:
+		var supplies := world.supplies
+		gold = mini(
+			rolled, supplies.costs.gold_limit - supplies.starting_gold - supplies.found_gold
+		)
+		supplies.found_gold += gold
+	elif world.commander != null and world.commander.camp != null:
+		gold = world.commander.camp.earn(rolled)
+	if gold > 0:
+		world.siege.message("Lucky find! +%d gold", [gold])
 
 
 func _break_gate(world: SimWorld, announce: bool) -> void:
@@ -109,7 +180,10 @@ func _sabotage(world: SimWorld) -> void:
 			var damage := world.rng.randi_range(
 				rules.saboteur_damage_min, rules.saboteur_damage_max
 			)
-			tower.hp = maxi(0, tower.hp - damage)
+			if tower.on_field():
+				siege.works.damage_tower(tower, damage)
+			else:
+				tower.hp = maxi(0, tower.hp - damage)
 			siege.message("Saboteurs! A tower was blown up (%d damage)", [damage])
 		else:
 			tower.ready_at = SILENT

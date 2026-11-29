@@ -8,7 +8,8 @@
     "march_sections": 13,
     "section_depth": 128,
     "wall_hp": 850,
-    "gate_hp": 690,
+    "gate_hp": 1190,
+    "enemy_gate_hp": 690,
     "objective_x": 350,
     "_keep": "The castle falls when its health (keep_hp, + keep_hp_rank_1 and keep_hp_rank_2 with the castle upgrades) is gone or attackers hold it, with no defender beside it, for keep_hold_seconds. keep_radius: its size for blows (px).",
     "keep_hp": 1700,
@@ -23,6 +24,7 @@
     "fire_reach": 87,
     "fire_seconds": 10,
     "powder_hp": 135,
+    "building_hp": 160,
     "powder_damage": 105,
     "powder_reach": 140,
     "upgrade_power": 0.4,
@@ -36,6 +38,7 @@
     "watch_reach": 0.15,
     "countermine_factor": 3,
     "mine_crowd": 3,
+    "sapper_trap_damage": 2.5,
     "skewer_length": 170,
     "skewer_width": 15,
     "skewer_engine_factor": 1.6,
@@ -348,7 +351,9 @@
     "stakes": {
       "name": "Stakes",
       "mode": "stakes",
-      "cost": 85,
+      "cost": 105,
+      "hp": 70,
+      "wood": true,
       "reach": 58,
       "damage": 30,
       "speed": 0.78,
@@ -357,7 +362,9 @@
     "caltrops": {
       "name": "Caltrops",
       "mode": "caltrops",
-      "cost": 70,
+      "cost": 100,
+      "hp": 55,
+      "wood": false,
       "reach": 56,
       "damage": 16,
       "speed": 0.72,
@@ -366,7 +373,9 @@
     "tar_pit": {
       "name": "Tar pit",
       "mode": "tar",
-      "cost": 75,
+      "cost": 115,
+      "hp": 65,
+      "wood": true,
       "reach": 64,
       "damage": 6,
       "speed": 0.44,
@@ -375,7 +384,9 @@
     "mine": {
       "name": "Mine",
       "mode": "mine",
-      "cost": 90,
+      "cost": 140,
+      "hp": 35,
+      "wood": false,
       "reach": 70,
       "damage": 140,
       "speed": 1.0,
@@ -384,12 +395,24 @@
     "moat": {
       "name": "Moat",
       "mode": "moat",
-      "cost": 60,
+      "cost": 105,
+      "hp": 95,
+      "wood": false,
       "reach": 80,
       "damage": 0,
       "speed": 0.4,
       "period": 1.0
     },
-    "ward_rune": {"name": "Ward Rune", "mode": "ward", "cost": 50, "reach": 160, "damage": 0, "period": 1, "speed": 1}
+    "ward_rune": {
+      "name": "Ward Rune",
+      "mode": "ward",
+      "cost": 80,
+      "hp": 55,
+      "wood": false,
+      "reach": 160,
+      "damage": 0,
+      "period": 1,
+      "speed": 1
+    }
   }
 }

@@ -35,3 +35,19 @@ var saboteur_hard_chance: int
 var saboteur_chance: int
 var saboteur_damage_min: int
 var saboteur_damage_max: int
+
+## Relief, loot and repairs granted to the garrison.
+var king_loss_threshold: int
+var king_period_ticks: int
+var king_chance: int
+var king_loss_bonus: int
+var king_chance_cap: int
+var king_march_speed: float
+var king_resolve: int
+var king_grace_ticks: int
+var find_tier: int
+var find_chance: int
+var find_gold_min: int
+var find_gold_max: int
+var mason_chance: int
+var mason_budget: int

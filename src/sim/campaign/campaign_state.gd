@@ -60,6 +60,9 @@ var hires_yesterday: PackedStringArray = []
 var keep: Dictionary = {}
 ## Hard-mode limits and battle events (rules.json "events"); null in bare states.
 var event_rules: EventRules
+var siege_catalog: SiegeCatalog
+var masons_due: bool = false
+var assault_intel: Dictionary = {}
 ## Days fought before this campaign's first day (the story's earlier scenes): the hard
 ## mode's reinforcements count every day of the act.
 var days_before: int = 0
@@ -140,6 +143,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
 	state.event_rules = db.rules.events
+	state.siege_catalog = db.siege
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -148,6 +152,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	var world := SimWorld.new(db, seed_id, db.siege.march_field())
 	SiegeSetup.install(world, false)
 	state.fort = CampaignFort.snapshot(world.siege)
+	state.fort.erase("buildings")
 	return state
 
 
@@ -298,16 +303,21 @@ func dismiss(id: int) -> bool:
 	return false
 
 
-func build(db: GameDB, kind: String) -> String:
+func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	if not can_manage() or not can_build(kind):
 		return "This building is unavailable."
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
+	if kind != "castle":
+		var reason := CampaignBuildings.place(self, db, kind, at)
+		if not reason.is_empty():
+			return reason
+	elif fort.has("keep_hp"):
+		var extra := "keep_hp_rank_1" if building_count(kind) == 0 else "keep_hp_rank_2"
+		fort["keep_hp"] = DataConvert.to_int(fort["keep_hp"]) + roundi(db.siege.number(extra))
 	pay("build", cost)
 	buildings[kind] = building_count(kind) + 1 if kind in COUNTED else true
-	if kind == "warehouse":
-		fort["warehouse"] = roundi(db.siege.number("powder_hp"))
 	return ""
 
 
@@ -355,6 +365,9 @@ func advance() -> bool:
 		phase = Phase.VICTORY
 		return true
 	day += 1
+	var masons := masons_due and siege_catalog != null and event_rules != null
+	masons_due = false
+	var repaired := MasonRepairs.at_dawn(self) if masons else 0
 	phase = Phase.MORNING
 	last_rating = -1
 	raided = false
@@ -375,6 +388,8 @@ func advance() -> bool:
 		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
 	var upkeep := roster.size() * economy.upkeep
 	summary = "Income %d gold · upkeep %d gold" % [income, upkeep]
+	if masons:
+		summary += "\nMasons' brigade: repairs worth %d gold" % repaired
 	if ransomed > 0:
 		summary = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
 	return true

@@ -94,11 +94,12 @@ func refresh(world: SimWorld, selected: int) -> void:
 	if not visible:
 		return
 	var seconds := ceili(float(camp.truce_left(world.tick)) / SimWorld.TICK_RATE)
-	var repair := world.db.rules.economy.repair_cost
+	var economy := world.db.rules.economy
+	var repair := economy.repair_cost
 	_title.text = tr("Truce · round %d held") % camp.rounds
 	_info.text = (
-		tr("War chest: %d gold · next round in %d s · repairs %d gold per section")
-		% [camp.gold, seconds, repair]
+		tr("War chest: %d gold · next round in %d s · repairs %d gold per section, %d for the gate")
+		% [camp.gold, seconds, repair, repair * economy.gate_repair_multiplier]
 	)
 	_repair.disabled = camp.gold < repair
 	_dismiss.disabled = selected == 0

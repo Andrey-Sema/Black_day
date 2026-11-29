@@ -60,7 +60,11 @@ static func checksum(world: SimWorld) -> int:
 			]
 		)
 	for trap: SiegeTrap in siege.traps.values():
-		data.append([trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until])
+		data.append(
+			[trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until, trap.hp]
+		)
+	for building in siege.works.buildings:
+		data.append(building.to_row())
 	if not siege.works.is_empty():
 		data.append(siege.works.checksum())
 	for shot in siege.shots:

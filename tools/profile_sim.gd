@@ -1,28 +1,25 @@
 extends SceneTree
-## Measures simulation cost per tick for a large battle.
-## Usage: godot --headless -s res://tools/profile_sim.gd -- --units=300
+## Measures simulation cost per tick for a large battle. --units is the count per side.
+## Usage: godot --headless -s res://tools/profile_sim.gd -- --units=500 [--siege|--defend]
 
 
 func _initialize() -> void:
 	var per_side := 300
 	var defend := false
+	var siege := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--units="):
-			per_side = arg.trim_prefix("--units=").to_int()
+			per_side = maxi(1, arg.trim_prefix("--units=").to_int())
 		elif arg == "--defend":
-			defend = true  # left army holds like defenders, right army attacks
+			defend = true
+		elif arg == "--siege":
+			siege = true
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	# squads: pikemen/swordsmen x4, arquebusiers x3, gendarmes x1
-	var army := {
-		&"pikeman": per_side * 3 / 10 / 4,
-		&"swordsman": per_side * 3 / 10 / 4,
-		&"arquebusier": per_side * 2 / 10 / 3,
-		&"gendarme": per_side - 8 * (per_side * 3 / 10 / 4) - 3 * (per_side * 2 / 10 / 3),
-	}
-	var world := BattleSetup.open_field(db, 1, army, army)
+	var army := _army(db, per_side)
+	var world := _siege(db, army) if siege else BattleSetup.open_field(db, 1, army, army)
 	if defend:
 		world.set_team_advance(0, 0.0)
-	var worst := 0
+	var initial := world.units.size()
 	var total := 0
 	var ticks := 0
 	var costs := PackedInt32Array()
@@ -32,20 +29,59 @@ func _initialize() -> void:
 		var cost := Time.get_ticks_usec() - started
 		total += cost
 		costs.append(cost)
-		worst = maxi(worst, cost)
 		ticks += 1
 	costs.sort()
 	print(
 		(
-			"units %d | ticks %d | avg %.2f ms | p95 %.2f ms | worst %.2f ms | checksum %d"
+			(
+				"%s | units %d | ticks %d | avg %.2f ms | p95 %.2f ms | p99 %.2f ms"
+				+ " | worst %.2f ms | checksum %d"
+			)
 			% [
-				per_side * 2,
+				"siege" if siege else "field",
+				initial,
 				ticks,
 				total / 1000.0 / ticks,
 				costs[floori((ticks - 1) * 0.95)] / 1000.0,
-				worst / 1000.0,
+				costs[floori((ticks - 1) * 0.99)] / 1000.0,
+				costs[-1] / 1000.0,
 				world.checksum()
 			]
 		)
 	)
 	quit()
+
+
+func _army(db: GameDB, count: int) -> Dictionary:
+	var army := {}
+	var remaining := count
+	var shares: Dictionary[StringName, int] = {
+		&"pikeman": 30, &"swordsman": 30, &"arquebusier": 20, &"gendarme": 20
+	}
+	for kind in shares:
+		var size := db.get_unit(kind).squad_size
+		var squads := count * shares[kind] / 100 / size
+		army[kind] = squads
+		remaining -= squads * size
+	army[&"captain"] = remaining  # a captain occupies one slot
+	return army
+
+
+func _siege(db: GameDB, army: Dictionary) -> SimWorld:
+	var field := db.siege.march_field()
+	var world := SimWorld.new(db, 1, field)
+	BattleSetup.deploy(world, 0, army, 770.0, Vector2.RIGHT)
+	BattleSetup.deploy(world, 1, army, 1620.0, Vector2.LEFT)
+	world.set_team_advance(0, 0.0)
+	world.set_team_advance(1, -1.0)
+	SiegeSetup.install(world, false)
+	world.morale = BattleMorale.new()
+	var siege := world.siege
+	for section in siege.fortress.segments:
+		if section.index % 4 == 0:
+			section.hp = 0
+		else:
+			siege.build_tower(section.index, &"arrow")
+		if section.index % 2 == 0:
+			siege.build_trap(section.index, &"caltrops")
+	return world

@@ -86,6 +86,9 @@ var climb_at: int = 0
 ## faster until its anchor reaches [member march_x], its place in the wave.
 var march_x: float = 0.0
 var march_speed: float = 1.0
+var king_destination := Vector2.INF
+var assault_marker := Vector2.INF
+var king_rally_until: int = 0
 var retarget_phase: int = 0
 
 # Formation cache, rebuilt by refresh_formation() whenever facing or membership changes.

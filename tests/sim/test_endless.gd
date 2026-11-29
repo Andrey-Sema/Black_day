@@ -24,7 +24,7 @@ func test_attackers_get_more_gold_the_longer_the_siege_lasts() -> void:
 	director._prepare_endless_wave(world)
 	var base := mini(7200, 980 + director.difficulty * 250)
 	var first := base + 300 + db.rules.director.enemy_bonus_gold
-	assert_eq(director.budget - director.spent, first, "first wave: +300 and +1200 gold")
+	assert_eq(director.budget - director.spent, first, "first wave: +300 and +3200 gold")
 
 
 func test_three_waves_then_a_truce_to_repair_and_hire() -> void:

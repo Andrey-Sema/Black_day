@@ -25,12 +25,14 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	var replay := BattleSetup.commander_replay(
 		state.seed_value + state.day * 137 + int(raid) * 71,
 		clampi(state.difficulty + state.challenge, 0, 2),
-		state.oaths,
+		state.oaths | (AssaultDirector.HARD_OATHS if CampaignEvents.hard(state) else 0),
 		raid
 	)
 	replay.setup["left"] = {}
 	replay.setup["campaign"] = {
 		"day": state.day,
+		"gold": state.gold,
+		"assault_intel": state.assault_intel.duplicate(true),
 		"powder": state.powder,
 		"mana": state.mana,
 		"armor":
@@ -38,7 +40,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			(2 if state.working("smithy") else 0)
 			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
 		),
-		"fort": state.fort.duplicate(true),
+		"fort":
+		(CampaignBuildings.ready_fort(state, db) if db != null else state.fort).duplicate(true),
 		"castle": state.building_count("castle"),
 		"hard": CampaignEvents.hard(state),
 		"gate_broken": state.gate_broken,
@@ -95,6 +98,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.siege.tower_damage = clampi(DataConvert.to_int(configuration.get("tower_damage")), 0, 200)
 	world.siege.tower_reach = clampi(DataConvert.to_int(configuration.get("tower_reach")), 0, 100)
 	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
+	if fort.has("keep_hp"):
+		world.siege.keep.hp = clampi(
+			DataConvert.to_int(fort["keep_hp"]), 1, world.siege.keep.max_hp
+		)
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
 	world.siege.incidents.install(world)
 	var roster: Array = configuration["roster"]
@@ -141,6 +148,12 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
 		world.front.install(world)
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
+	if day > 1:
+		var observations := AssaultIntel.read(
+			configuration.get("assault_intel"), wall.segments.size()
+		)
+		if not observations.lanes.is_empty():
+			world.commander.intel = observations
 	if not world.commander.raid:
 		if configuration.has("pressure"):
 			world.commander.budget = (
@@ -167,10 +180,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				)
 				* SimWorld.TICK_RATE
 			)
-		else:
-			world.commander.budget += (day - 1) * world.db.rules.director.day_budget_step
 	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.budget += world.db.rules.events.hard_enemy_gold
+		world.commander.hard = true
+		world.commander.oaths |= AssaultDirector.HARD_OATHS
+	var growth := world.db.rules.director.day_budget_growth
+	for previous_day in range(1, day):
+		world.commander.budget += roundi(world.commander.budget * growth / 100.0)
 
 
 ## Wall section -> roster id of the squad posted there by the player (CampaignDeployment):
@@ -244,12 +260,19 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.summary = "The keep fell. Load a checkpoint to retry."
 		return true
 	state.phase = CampaignState.Phase.NIGHT
+	if not raid and state.day < state.duration:
+		state.assault_intel = AssaultIntel.observe(world, state.fort).write()
 	state.fort = CampaignFort.snapshot(world.siege)
+	state.fort["keep_hp"] = world.siege.keep.hp
+	CampaignBuildings.carry_damage(state, world.siege)
 	_carry_incidents(state, world.siege.incidents)
+	if not raid and state.day < state.duration:
+		state.masons_due = SiegeIncidents.roll(world, world.db.rules.events.mason_chance)
 	state.powder = world.supplies.powder
 	state.mana = world.supplies.mana
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
+		state.powder = mini(state.powder, state.powder_cap())
 	var economy := state.economy
 	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
 	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
@@ -261,7 +284,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var base := economy.raid_reward if raid else economy.assault_reward
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
-	var reward := state.earn("raid" if raid else "assault", amount)
+	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)

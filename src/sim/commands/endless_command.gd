@@ -71,7 +71,7 @@ func apply(world: SimWorld) -> void:
 			for id in squad_ids:
 				var squad := world.get_squad(id)
 				if squad != null and squad.team == 0 and _defender_squads(world) > 1:
-					camp.gold += EndlessCamp.refund(squad)
+					camp.earn(EndlessCamp.refund(squad))
 					for unit in squad.members:
 						unit.state = SimUnit.State.FLED  # leaves without a death or a corpse
 		Action.REPAIR:
@@ -96,13 +96,14 @@ func _repair(world: SimWorld, camp: EndlessCamp) -> void:
 	var siege := world.siege
 	var economy := world.db.rules.economy
 	for section in siege.fortress.segments:
-		if camp.gold < economy.repair_cost or not siege.needs_repair(section):
+		var cost := CampaignFort.repair_price(economy, section)
+		if camp.gold < cost or not siege.needs_repair(section):
 			continue
 		var before := section.hp + _tower_health(siege, section.index)
 		siege.repair_wall(world, section, economy.repair_amount)
 		siege.repair_tower(section, 0, world.tick, economy.tower_repair_percent)
 		if section.hp + _tower_health(siege, section.index) > before:
-			camp.gold -= economy.repair_cost
+			camp.gold -= cost
 
 
 static func _tower_health(siege: SiegeBattle, section: int) -> int:

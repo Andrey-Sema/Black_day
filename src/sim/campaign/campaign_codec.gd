@@ -1,10 +1,10 @@
 class_name CampaignCodec
 extends RefCounted
-## Campaign checkpoints. Version 6 files are signed (Seal) and carry the gold ledger; a file
+## Campaign checkpoints. Files from version 6 are signed (Seal) and carry the gold ledger; a file
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 6
+const VERSION: int = 7
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -40,6 +40,8 @@ static func encode(state: CampaignState) -> String:
 		"gate_broken": state.gate_broken,
 		"traitor_bonus": state.traitor_bonus,
 		"idle_buildings": state.idle_buildings,
+		"masons_due": state.masons_due,
+		"assault_intel": state.assault_intel,
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
@@ -83,7 +85,13 @@ static func decode(content: String, db: GameDB, in_battle: bool = false) -> Camp
 		state.verified = false
 		state.ledger.reopen(state.day, "legacy", state.gold)
 		return state
-	if not state.ledger.read(data.get("ledger")) or not state.audit().is_empty():
+	if not state.ledger.read(data.get("ledger")):
+		return null
+	if version == FIRST_SIGNED and not state.ledger.entries.is_empty():
+		var opening := state.ledger.entries[0]
+		if opening["reason"] == "start" and DataConvert.to_int(opening["amount"]) in [895, 1695]:
+			opening["reason"] = "legacy"
+	if not state.audit().is_empty():
 		return null
 	state.verified = DataConvert.to_bool(data.get("verified"))
 	return state
@@ -99,6 +107,8 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
 	state.event_rules = db.rules.events
+	state.siege_catalog = db.siege
+	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
 	state.gate_broken = DataConvert.to_bool(data.get("gate_broken"))
@@ -166,6 +176,11 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	):
 		return null
 	state.fort = fort
+	var sections: Array = state.fort["walls"]
+	if data.has("assault_intel") and data["assault_intel"] is Dictionary:
+		var intel := AssaultIntel.read(data["assault_intel"], sections.size())
+		if not intel.lanes.is_empty():
+			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
 	return state
 
@@ -292,6 +307,17 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	for section in segments:
 		if _range(values[section.index], 0, section.max_hp) < 0:
 			return false
+	if not CampaignBuildings.restore(siege, data):
+		return false
+	if data.has("keep_hp"):
+		var full := (
+			db.siege.number("keep_hp")
+			+ db.siege.number("keep_hp_rank_1")
+			+ db.siege.number("keep_hp_rank_2")
+		)
+		if _read_range(data, "keep_hp", 1, roundi(full)) < 0:
+			return false
+	siege.works.buildings.clear()
 	if not CampaignFort.restore_works(siege, data.get("works")):
 		return false
 	return _valid_emplacements(towers as Dictionary, traps as Dictionary, siege)
@@ -308,7 +334,7 @@ static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: Si
 	for key: String in traps:
 		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
 			return false
-		if not siege.catalog.traps.has(StringName(str(traps[key]))):
+		if not CampaignFort.valid_trap(siege.catalog, traps[key]):
 			return false
 	return true
 

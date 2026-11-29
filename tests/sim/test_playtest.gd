@@ -238,7 +238,7 @@ func test_battle_statistics_credit_kills_to_squads_and_towers() -> void:
 	stats.reset()
 	var none: Array[SimEvent] = []
 	stats.feed(siege, none, 0)
-	siege.siege.machines[0].damage(100000)
+	siege.siege.machines[0].destroy()
 	stats.feed(siege, none, 0)
 	assert_eq(stats.engines_destroyed, 1, "a destroyed engine is counted once")
 	stats.feed(siege, none, 0)

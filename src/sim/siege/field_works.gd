@@ -8,6 +8,7 @@ extends RefCounted
 const WALL := &"wall"
 const TOWER := &"tower"
 const TRAP := &"trap"
+const BUILDING := &"building"
 ## Waypoints round a solid keep this far off its corners (px), past the body radius.
 const DETOUR_MARGIN: float = 12.0
 ## Nothing is built this close to the keep's wall line: its towers and walk stand there.
@@ -25,6 +26,7 @@ var fortress: SiegeFortress
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
 var traps: Array[SiegeTrap] = []
+var buildings: Array[SiegeBuilding] = []
 ## Bumped on every build and loss, so views and caches know to refresh.
 var revision: int = 0
 var _next_id: int = 1
@@ -56,6 +58,8 @@ func tower_rect(tower: SiegeTower) -> Rect2:
 ## Ground a new [param kind] at [param point] would cover ([param across] for walls).
 func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
 	match kind:
+		BUILDING:
+			return SiegeBuilding.footprint(point)
 		WALL:
 			var probe := FieldWall.new(0, point, across, 1)
 			return wall_rect(probe)
@@ -90,7 +94,14 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	for trap in traps:
 		if footprint(TRAP, trap.position).grow(gap).intersects(area):
 			return "Too close to another work."
-	return ""
+	var occupied := buildings.any(
+		func(building: SiegeBuilding) -> bool:
+			return (
+				building.hp > 0
+				and SiegeBuilding.footprint(building.point).grow(gap).intersects(area)
+			)
+	)
+	return "Too close to another work." if occupied else ""
 
 
 ## [param point] moved so a wall piece there joins the end of a nearby piece running the same
@@ -264,7 +275,9 @@ func checksum() -> int:
 	for tower in towers:
 		data.append([tower.site, tower.ground, tower.profile.id, tower.level, tower.hp])
 	for trap in traps:
-		data.append([trap.position, trap.profile.id, trap.spent, trap.ready_at])
+		data.append(
+			[trap.position, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until, trap.hp]
+		)
 	return hash(data)
 
 
@@ -280,12 +293,17 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 			walls.erase(wall)
 			revision += 1
 			world.siege.message("A field wall was torn down")
-	else:
-		tower.hp = maxi(0, tower.hp - damage)
-		if tower.hp == 0:
-			towers.erase(tower)
-			revision += 1
-			world.siege.message("A field tower fell")
+	elif damage_tower(tower, damage):
+		world.siege.message("A field tower fell")
+
+
+func damage_tower(tower: SiegeTower, amount: int) -> bool:
+	tower.hp = maxi(0, tower.hp - amount)
+	if tower.hp > 0:
+		return false
+	towers.erase(tower)
+	revision += 1
+	return true
 
 
 func _solid_at(point: Vector2, radius: float) -> bool:

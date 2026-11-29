@@ -16,7 +16,7 @@ func test_squad_sizes_follow_roles() -> void:
 	var db := load_db()
 	assert_eq(db.get_unit(&"militia").squad_size, 4, "line infantry in fours")
 	assert_eq(db.get_unit(&"gendarme").squad_size, 2, "heavy horse in pairs")
-	assert_eq(db.get_unit(&"scout_rider").squad_size, 3, "light horse in threes")
+	assert_eq(db.get_unit(&"scout_rider").squad_size, 4, "scouts in fours")
 
 
 func test_rejects_bad_rows() -> void:
