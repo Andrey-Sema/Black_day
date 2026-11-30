@@ -17,6 +17,9 @@ static func checksum(world: SimWorld) -> int:
 		siege.wall_guard,
 		siege.tower_damage,
 		siege.tower_reach,
+		siege.tower_rate,
+		siege.engine_rate,
+		siege.quarry_workers,
 		siege.keep.checksum(),
 		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
@@ -43,7 +46,9 @@ static func checksum(world: SimWorld) -> int:
 				machine.shots,
 				machine.slow_until,
 				machine.marked_until,
-				machine.march_speed
+				machine.march_speed,
+				machine.aim_site,
+				machine.aim_moves
 			]
 		)
 	for tower: SiegeTower in siege.towers.values():
@@ -56,7 +61,8 @@ static func checksum(world: SimWorld) -> int:
 				tower.level,
 				tower.branch,
 				tower.ready_at,
-				tower.heat_until
+				tower.heat_until,
+				tower.struck_until
 			]
 		)
 	for trap: SiegeTrap in siege.traps.values():
@@ -123,7 +129,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 		if section.hp < 0 or section.hp > section.max_hp or (section.hp == 0 and section.captured):
 			problems.append("invalid wall section %d" % section.index)
 	for machine in siege.machines:
-		if machine.hp < 0 or machine.hp > machine.profile.hp or not machine.pos.is_finite():
+		if machine.hp < 0 or machine.hp > machine.max_hp or not machine.pos.is_finite():
 			problems.append("invalid siege machine %d" % machine.id)
 		if machine.hp == 0 and machine.state != SiegeMachine.State.DESTROYED:
 			problems.append("engine %d has no hit points" % machine.id)

@@ -100,6 +100,8 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return _await_entry(world, squad, destination)
 	var section := wall.segments[machine.target_section]
 	var entry := wall.face(section, 1, squad.def.radius + 4.0)
+	if absf(squad.anchor.x - wall.x) < 320.0 and _climbing(world, squad, machine):
+		return _queue_for_ladder(world, squad, machine, entry)
 	if squad.anchor.distance_to(entry) > SiegeBattle.MOUNT_DISTANCE:
 		squad.climb_machine = -1
 		# Near the wall, approach the entrance even if an enemy on top is attracting the squad.
@@ -117,6 +119,44 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		squad.climb_machine = -1
 		return false
 	squad.mode = SimSquad.Mode.HOLD
+	return true
+
+
+## Another squad of [param squad]'s side is going up [param machine] right now.
+static func _climbing(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> bool:
+	for other in world.allied_squads(squad.team):
+		if (
+			other != squad
+			and other.climb_machine == machine.id
+			and other.wall_section < 0
+			and other.is_alive()
+		):
+			return true
+	return false
+
+
+## Squads that reach a ladder together line up at its foot, one behind the other, and climb
+## from their places in the line as fast as one alone (two squads used to stand in one
+## another there while both climbed).
+static func _queue_for_ladder(
+	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2
+) -> bool:
+	var spot := world.clamp_to_field(_behind_waiting(world, squad, entry))
+	if squad.anchor.distance_to(spot) > WAIT_SLOT_REACH:
+		squad.climb_machine = -1
+		SquadAI.move_for_siege(world, squad, spot, WAIT_SLOT_REACH * 0.5)
+		return true
+	squad.mode = SimSquad.Mode.HOLD
+	squad.facing = Vector2.LEFT
+	if squad.climb_machine != machine.id:
+		squad.climb_machine = machine.id
+		squad.climb_at = (
+			world.tick + roundi(world.siege.catalog.number("climb_seconds") * SimWorld.TICK_RATE)
+		)
+	elif world.tick >= squad.climb_at:
+		world.siege.mount(world, squad, world.siege.fortress.segments[machine.target_section])
+		squad.climb_machine = -1
+		return false
 	return true
 
 
@@ -143,6 +183,10 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		if squad.assault_lane == machine.target_section:
 			gap = maxf(0.0, gap - siege.catalog.number("access_spacing") * 0.5)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
+			continue
+		if machine.profile.mode == &"camp" or EngineAim.shoots(machine):
+			# The attackers' own camp is no way onto the wall, and stone-throwers hunt the
+			# towers first (EngineAim): waiting for their breach left whole waves idle.
 			continue
 		closest = gap
 		var keep := AssaultDirector.formation_offset(wall, squad)
@@ -486,7 +530,8 @@ static func _strike_engine(
 				if unit.def.is_ranged()
 				else unit.def.attack_interval_ticks
 			)
-			machine.damage(troop_damage(siege, unit.def, damage, false))
+			var blow := troop_damage(siege, unit.def, damage, false)
+			machine.damage(maxi(1, blow * machine.troop_percent / 100))
 
 
 ## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines
@@ -514,6 +559,7 @@ static func _shoot_engine(
 ) -> void:
 	var delay := ceili(unit.pos.distance_to(machine.pos) / ARROW_TRAVEL * SimWorld.TICK_RATE)
 	var damage := troop_damage(siege, unit.def, unit.def.damage, true)
+	damage = maxi(1, damage * machine.troop_percent / 100)
 	var shot := SiegeShot.new(
 		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, damage
 	)

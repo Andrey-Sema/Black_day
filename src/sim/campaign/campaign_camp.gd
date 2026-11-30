@@ -1,0 +1,37 @@
+class_name CampaignCamp
+extends RefCounted
+## Campaign side of the 0.16.0 additions around a battle: the keep's quarry workers and school
+## go into the battle, the attackers' camp comes from the campaign and goes back to it, with
+## the gold its destroyed tents pay.
+
+
+static func install(world: SimWorld, configuration: Dictionary) -> void:
+	var siege := world.siege
+	siege.quarry_workers = clampi(
+		DataConvert.to_int(configuration.get("quarry_workers")), 0, Settlement.MAX_CREW
+	)
+	if DataConvert.to_bool(configuration.get("school")):
+		siege.tower_rate += world.db.rules.settlement.school_tower_rate_percent
+	if world.commander == null or world.commander.raid:
+		return
+	world.camp = EnemyCamp.read(configuration.get("enemy_camp", {}))
+	if configuration.has("mission"):
+		var challenge := clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1)
+		world.commander.vigor_level = challenge + 1
+	world.commander.camp_day = clampi(
+		DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS
+	)
+	var keep: Variant = configuration.get("buildings", [])
+	world.commander.camp_keep = keep if keep is Array else []
+
+
+## After a won battle: the camp's standing structures for tomorrow and the gold of its
+## destroyed tents (returned, already earned).
+static func settle(state: CampaignState, world: SimWorld, raid: bool) -> int:
+	if raid or world.camp == null or not world.camp.opened:
+		return 0
+	state.enemy_camp = world.camp.write(world)
+	var spoils := world.camp.spoils(world)
+	if spoils <= 0:
+		return 0
+	return state.earn("spoils", spoils)

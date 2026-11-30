@@ -13,7 +13,7 @@ extends RefCounted
 const OPENINGS: Array[String] = ["start", "carry", "legacy"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
-const DAILY: Array[String] = ["income", "assault", "raid", "ransom", "stores"]
+const DAILY: Array[String] = ["income", "assault", "raid", "ransom", "stores", "reservists"]
 const SPENDING: Array[String] = ["hire", "build", "stock", "fort", "gear", "upkeep"]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
@@ -118,6 +118,10 @@ static func _check(
 			limit = Vector2i(0, CampaignBattle.RANSOM_LIMIT * economy.ransom_per_prisoner)
 		"relic":
 			limit = Vector2i(0, economy.relic_gold)
+		"reservists":
+			limit = Vector2i(0, Settlement.MAX_RESERVE * 100)
+		"spoils":
+			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
 		_:
 			if reason not in SPENDING:
 				return "unknown reason"

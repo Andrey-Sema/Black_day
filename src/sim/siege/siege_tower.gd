@@ -14,6 +14,8 @@ var branch: Branch = Branch.NONE
 var hp: int
 var heat_until: int = 0
 var ready_at: int = 0
+## Struck by an enemy engine: no repairs (sapper tower, sappers, paid) until this tick.
+var struck_until: int = 0
 ## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
 var ground: Vector2 = Vector2.INF
 

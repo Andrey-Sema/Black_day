@@ -50,6 +50,12 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = "" if state.dismiss(argument.to_int()) else "Choose a squad to dismiss."
 		"build":
 			notice = state.build(db, argument)
+		"refill":
+			notice = Settlement.refill(state, db, argument.to_int())
+		"crew":
+			notice = Settlement.crew(state, argument.to_int())
+		"tiltyard", "school":
+			notice = Settlement.drill(state, db, argument.to_int(), action)
 		"repair_gate":
 			notice = CampaignEvents.repair_gate(state)
 		"gear":

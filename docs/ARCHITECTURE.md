@@ -229,6 +229,49 @@ systems/ (без состояния): SquadAI, UnitAI, Combat, Movement
   `checksum()`. Повтор версии 9: ключи `talk` и `awareness` в `setup`; повтор без `talk`
   играется без диалогов, как был записан.
 
+## Хитрый враг (0.16.0)
+
+- **Машины против башен** — `EngineAim` (`src/sim/siege/engine_aim.gd`): выбор башни для
+  катапульты, требушета, баллисты и бомбарды (`aim_site` у `SiegeMachine`; у башен в поле
+  отрицательные `site`), остановка на марше у башни в поле, переезд к ближайшей башне,
+  попадание (`strike`) с запретом ремонта (`SiegeTower.struck_until`). Урон по башне —
+  `tower_damage` машины в `siege.json`. Замер — `tools/engine_duel.gd`.
+- **Батарея** — `EnemyBattery` (`src/sim/ai/enemy_battery.gd`): сколько машин против башен
+  берёт волна, перед какими участками они встают.
+- **Хитрости** — `AssaultRuses` (`src/sim/ai/assault_ruses.gd`, поле `ruses` директора):
+  бросок из своего генератора (сид боя + «ruse» + номер волны), ложный участок (меняет
+  `main_section` на время сборки волны), разворот и раздвоение (`steer` сдвигает
+  `assault_lane` и маркер строя), скрытый резерв.
+- **Наёмники Сульхана** — `EnemyMercenaries` (`src/sim/ai/enemy_mercenaries.gd`): бросок раз
+  в период из генератора «сид боя + тик», бесплатный найм через `AssaultDirector.free_squad`.
+- Волны фракций вынесены из директора в `FactionWave` (`src/sim/ai/faction_wave.gd`).
+- Все числа — `rules.json` → `stratagems` (`StratagemRules`) и `siege.json` (`engine_aim_*`,
+  `engine_hit_repair_lock`, `tower_damage`).
+
+## Лагерь врага и поселение (0.16.0)
+
+- **Усиления отряда** — `SquadDrill` (`src/sim/army/squad_drill.gd`, поле `SimSquad.drill`,
+  у большинства отрядов `null`): урон (процент и прибавка), стойкость, броня, мораль,
+  меткость, крит, бесстрашие перед нежитью. Учитывается в `Combat` (удар, выстрел, полученный
+  урон), `CriticalHits`, `BattleMorale`. Источники: ристалище и школа (`Settlement.equip`),
+  шатры, кузня и гильдия лагеря врага (`CampWorks.equip`).
+- **Страх нежити** — `BattleMorale._pressure`: нежить давит на мораль живых
+  (`morale.undead_fear_pressure`), кроме отрядов с `drill.fearless`.
+- **Лагерь врага** — `EnemyCamp` (`src/sim/ai/enemy_camp.gd`, `world.camp`): постройки,
+  шатры, частокол, покупки при первой волне, сохранение между днями (`write`/`read`), выплата
+  за разрушенные шатры (`spoils`). Действия в бою — `CampWorks`: машины режима `camp`
+  (`tent`, `camp_works` в `siege.json`), бесплатные отряды шатров, частокол, лазарет лагеря,
+  сборы бегущих у казарм лагеря. Кампания — `CampaignCamp` (в бой и обратно), числа —
+  `rules.json` → `camp` (`CampRules`).
+- **«Некрономикон»** — `EnemyNecronomicon`: как наёмники, но в тылу и к участку с наибольшим
+  числом трупов (`world.corpses`).
+- **Поселение** — `Settlement` (`src/sim/campaign/settlement.gd`): дома и резервисты
+  (`CampaignState.reserve`), пополнение отрядов, бригада каменоломни
+  (`CampaignState.quarry_crew`, в бою — `SiegeQuarry`), ристалище и школа (ключ `drill` в
+  строке состава). Школа ускоряет башни через `SiegeBattle.tower_rate`, склад лагеря врага —
+  машины через `engine_rate` (`SiegeWarfare.reload_ticks`). Числа — `rules.json` →
+  `settlement` (`SettlementRules`), цены — `economy.building_cost`.
+
 ## Целостность данных игрока
 
 `Seal` (`src/data/seal.gd`) подписывает локальные файлы. `CampaignLedger`

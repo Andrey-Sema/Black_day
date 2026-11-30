@@ -146,7 +146,7 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 	var name_pos := point + Vector2(-26, -lift)
 	_label(canvas, name_pos + Vector2(1, 2), machine.profile.title, Color("27231d"), 20)
 	_label(canvas, name_pos, machine.profile.title, Color("fff0d4"), 20)
-	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.profile.hp)
+	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
 	if machine.state == SiegeMachine.State.WORK and machine.profile.mode == &"dig":
 		_dust(canvas, point, tick, machine.id)
 	if machine.heat_until > tick:

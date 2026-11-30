@@ -91,7 +91,7 @@ static func describe(
 				if machine.id == id:
 					var line := (
 						UiText.t("%s · %d/%d HP")
-						% [UiText.t(machine.profile.title), machine.hp, machine.profile.hp]
+						% [UiText.t(machine.profile.title), machine.hp, machine.max_hp]
 					)
 					var help := (
 						"Right-click: attack it"

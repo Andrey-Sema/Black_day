@@ -47,6 +47,12 @@ const RULES: Dictionary[String, Vector2] = {
 	"skewer_width": Vector2(1, 80),
 	"skewer_engine_factor": Vector2(0.1, 5),
 	"catapult_engine_factor": Vector2(0.1, 5),
+	## Enemy stone- and bolt-throwers (EngineAim): they pick towers within their reach times
+	## engine_aim_reach, and move at most engine_aim_moves times to bring one into reach.
+	"engine_aim_reach": Vector2(1, 3),
+	"engine_aim_moves": Vector2(0, 10),
+	## A tower an engine hit cannot be repaired for this long (s): sappers cannot outpace fire.
+	"engine_hit_repair_lock": Vector2(0, 60),
 	## Damage multiplier of foot shooters' shots on siege engines (1.1 = +10%).
 	"troop_engine_damage": Vector2(1, 3),
 	## Damage multiplier of melee blows and riders' shots on siege engines (0.6 = -40%).
@@ -97,7 +103,9 @@ const REQUIRED: Dictionary[String, Array] = {
 		"barrel_raider",
 		"ogre_ram",
 		"great_tower",
-		"field_camp"
+		"field_camp",
+		"tent",
+		"camp_works"
 	],
 	"towers":
 	[
@@ -211,6 +219,9 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 	if section == "machines":
 		profile.cover = _number(row, "cover", Vector2(0.05, 1), path)
 		profile.flight = roundi(_number(row, "flight", Vector2(0, 10), path) * tick_rate)
+		profile.tower_damage = profile.damage
+		if row.has("tower_damage"):
+			profile.tower_damage = roundi(_number(row, "tower_damage", Vector2(0, 2000), path))
 	if section == "towers":
 		profile.splash = _number(row, "splash", Vector2(0, 300), path)
 		profile.pierce = _number(row, "pierce", Vector2(0, 1), path)

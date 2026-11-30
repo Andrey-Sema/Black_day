@@ -52,6 +52,14 @@ var camp: EndlessCamp
 ## Attack formation of the current wave (null before the first wave).
 var plan: AttackPlan
 var intel: AssaultIntel
+## This wave's ruse (wheel, split, hidden reserve), 0.16.0.
+var ruses: AssaultRuses = AssaultRuses.new()
+## The campaign day and the keep's buildings the attackers' camp copies (EnemyCamp).
+var camp_day: int = 1
+var camp_keep: Array = []
+## Story challenge of this assault + 1 (story 0, standard 1, hard 2) for camp.vigor_*, -1 outside
+## story missions.
+var vigor_level: int = -1
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -87,6 +95,13 @@ func make_endless(economy: RulesCatalog.Economy) -> void:
 
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
+	ruses.update(world, self)
+	if world.camp == null and world.siege != null and not raid and not endless:
+		world.camp = EnemyCamp.new()
+	if world.camp != null:
+		CampWorks.update(world, world.camp)
+	EnemyMercenaries.update(world, self)
+	EnemyNecronomicon.update(world, self)
 	if camp != null and not camp.update(world):
 		next_wave = world.tick + 1  # the next round opens as soon as the truce ends
 		return
@@ -96,8 +111,12 @@ func update(world: SimWorld) -> void:
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+		if world.camp != null and not world.camp.opened and not raid and not endless:
+			world.camp.open(world, self, camp_day, camp_keep)
 		var before := world.squads.size()
 		_send_wave(world)
+		if world.camp != null and waves == 1 and not raid and not endless:
+			CampWorks.muster(world, world.camp, self)
 		if camp != null:
 			camp.wave_sent(world.tick, waves)
 		if world.talk != null and world.squads.size() > before and waves > 1:
@@ -106,16 +125,20 @@ func update(world: SimWorld) -> void:
 
 func _send_wave(world: SimWorld) -> void:
 	if world.front != null:
-		_faction_wave(world)
+		FactionWave.send(world, self)
 		return
 	var siege := world.siege
 	var gate := siege.fortress.gate_index
 	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
-	var alternate := weakest(world, main_section)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
+	limit = ruses.prepare(world, self, limit)
+	var alternate := weakest(world, main_section)
+	var squads_from := world.squads.size()
+	var machines_from := siege.machines.size()
 	var threat := _observed_threat(world)
 	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
+	EnemyBattery.deploy(world, self, limit)  # the towers first: before captains and foot
 	EnemyCaptains.deploy(world, self, main_section, limit)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -141,12 +164,11 @@ func _send_wave(world: SimWorld) -> void:
 		_second_front(world, alternate, limit)
 	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
 		_smoke_attack(world, main_section, limit)
-	if not raid and waves == 1 and difficulty >= Difficulty.VETERAN:
-		_engine(world, &"catapult", main_section, limit, 380.0)
 	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
 	_squad(world, reserve, main_section, limit, 360.0)
 	_squad(world, &"militia", main_section, limit, 405.0)
 	_reinforce(world, [front, reserve, &"swordsman"], main_section, limit, 450.0)
+	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
 	next_wave = world.tick + rules.wave_interval_ticks
 	if raid:
@@ -215,10 +237,19 @@ static func _threat(world: SimWorld) -> Vector2i:
 	return counts
 
 
-## Hires [param kind] for [param lane] at [param distance] from the wall if [param limit]
-## still covers it (null otherwise), outside the wave's formation (captains and escorts).
-func hire(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> SimSquad:
-	return _squad(world, kind, lane, limit, distance, false)
+## Hires [param kind] for [param lane] at [param distance] from the wall, [param across] px
+## off the lane's middle, if [param limit] still covers it (null otherwise), outside the
+## wave's formation (captains and escorts, a hidden reserve).
+func hire(
+	world: SimWorld, kind: StringName, lane: int, limit: int, distance: float, across: float = 0.0
+) -> SimSquad:
+	if across == 0.0:
+		return _squad(world, kind, lane, limit, distance, false)
+	if spent + world.db.get_unit(kind).cost_gold > limit:
+		return null
+	var wall := world.siege.fortress
+	var point := wall.face(wall.segments[lane], 1, distance) + Vector2(0.0, across)
+	return _squad_at(world, kind, lane, world.clamp_to_field(point))
 
 
 func _squad(
@@ -261,10 +292,18 @@ func _form_up(world: SimWorld, threat: Vector2i, two_fronts: bool) -> void:
 ## Hires [param kind] at [param point] for [param lane]; the caller checked the budget.
 func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
 	spent += world.db.get_unit(kind).cost_gold
+	return free_squad(world, kind, lane, point)
+
+
+## Brings [param kind] in for [param lane] at [param point] without paying for it
+## (mercenaries); it enters the field like any wave member.
+func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
 	var squad := world.spawn_squad(kind, 1, _entry(world, point), Vector2.LEFT)
 	squad.assault_lane = lane
 	squad.march_x = point.x
 	squad.march_speed = rules.march_speed
+	CampWorks.equip(world, squad)
+	CampWorks.harden(world, squad, vigor_level)
 	return squad
 
 
@@ -293,7 +332,7 @@ func _reinforce(
 	var room := world.bounds.end.x - REINFORCE_MARGIN - _entry_shift(world) - front.x
 	var rows := maxi(1, floori(room / rules.extra_squad_spacing) + 1)
 	for i in extra_squads:
-		var kind := _affordable(world, kinds, i, limit)
+		var kind := affordable(world, kinds, i, limit)
 		if kind == &"":
 			return
 		if plan != null and plan.kind != AttackPlan.Kind.COLUMN and lane == main_section:
@@ -308,7 +347,7 @@ func _reinforce(
 
 
 ## The first kind from [param kinds], starting at [param start], that [param limit] still covers.
-func _affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: int) -> StringName:
+func affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: int) -> StringName:
 	for step in kinds.size():
 		var kind := kinds[(start + step) % kinds.size()]
 		if spent + world.db.get_unit(kind).cost_gold <= limit:
@@ -323,6 +362,13 @@ func _ladders(world: SimWorld, lane: int, limit: int) -> void:
 		var side := 1 if i % 2 == 0 else -1
 		var section := clampi(lane + side * ((i + 1) / 2), 0, sections - 1)
 		_engine(world, &"ladder", section, limit, 160.0 + i * 12.0)
+
+
+## Buys engine [param kind] for [param lane] out of [param limit] (EnemyBattery uses it too).
+func field_engine(
+	world: SimWorld, kind: StringName, lane: int, limit: int, distance: float
+) -> void:
+	_engine(world, kind, lane, limit, distance)
 
 
 func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance: float) -> void:
@@ -524,69 +570,3 @@ func preview() -> String:
 	if raid:
 		return "Raid • one wave · %d enemy gold" % budget
 	return "Waves %d/%d · %d enemy gold available" % [waves, wave_count, budget - spent]
-
-
-func _faction_wave(world: SimWorld) -> void:
-	var front := world.front
-	var doctrine := front.faction
-	var wall := world.siege.fortress
-	main_section = weakest(world, -1)
-	if raid:
-		main_section = wall.gate_index
-	elif front.objective == "sortie":
-		main_section = weakest(world, wall.gate_index)
-	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
-	if front.boss and (waves == 0 or endless):
-		_deploy_boss(world, front.boss_kind)
-		limit = maxi(spent, limit)
-	var threat := _observed_threat(world)
-	_form_up(world, threat, difficulty == Difficulty.OATHBOUND or (oaths & Oath.DOUBLE_FRONT) != 0)
-	EnemyCaptains.deploy(world, self, main_section, limit)
-	var role := "line"
-	if difficulty >= Difficulty.VETERAN:
-		role = "screen" if threat.x > threat.y else ("brace" if threat.y > 0 else "line")
-	var engine := StringName(str(doctrine["engine"]))
-	if front.boss and engine == front.boss_kind:
-		engine = &"ladder"
-	_hire_sapper(world, main_section, limit)
-	if front.objective != "sortie":
-		_engine(world, engine, main_section, limit, 180.0)
-		_ladders(world, main_section, limit)
-	_squad(world, StringName(str(doctrine[role])), main_section, limit, 146.0)
-	var special := StringName(str(doctrine["special"]))
-	_squad(world, special, main_section, limit, 230.0)
-	var flank_lane := weakest(world, main_section)
-	_squad(world, StringName(str(doctrine["flank"])), flank_lane, limit, 245.0)
-	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else special
-	if (oaths & Oath.DOUBLE_FRONT) != 0 and not raid and front.objective != "sortie":
-		_contest_flank(world, flank_lane, limit, StringName(str(doctrine["screen"])), special)
-	if reserve != special:
-		_squad(world, reserve, main_section, limit, 360.0)
-	_squad(world, StringName(str(doctrine["line"])), main_section, limit, 310.0)
-	var kinds: Array[StringName] = [
-		StringName(str(doctrine["line"])), StringName(str(doctrine[role])), reserve
-	]
-	_reinforce(world, kinds, main_section, limit, 370.0)
-	waves += 1
-	next_wave = world.tick + rules.wave_interval_ticks
-	announce(
-		world,
-		"%s · wave %d · section %d · %s",
-		[str(doctrine["name"]), waves, main_section + 1, role]
-	)
-	announce(world, "The enemy attacks in %s formation", [plan.title()])
-
-
-func _deploy_boss(world: SimWorld, kind: StringName) -> void:
-	var front := world.front
-	if kind == &"dragon":
-		var dragon := _squad(world, kind, main_section, budget, 85.0, false)
-		front.boss_squad = dragon.id if dragon != null else -1
-	elif rules.engine_cost.has(String(kind)):
-		var count := world.siege.machines.size()
-		_engine(world, kind, main_section, budget, 112.0)
-		if world.siege.machines.size() > count:
-			front.boss_engine = world.siege.machines[count].id
-	else:
-		var general := _squad(world, kind, main_section, budget, 104.0, false)
-		front.boss_squad = general.id if general != null else -1

@@ -53,6 +53,8 @@ var hero_gear: int = 0
 ## Path a veteran hero chose (HeroProgress.Mastery).
 var hero_mastery: int = 0
 var veteran_grade: int = 0
+## Lasting drill (tiltyard, school, the attackers' tents), null for most squads.
+var drill: SquadDrill = null
 var initial_members: int
 var resolve: int = 100
 var shock: int = 0

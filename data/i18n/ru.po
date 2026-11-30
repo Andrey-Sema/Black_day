@@ -5054,3 +5054,138 @@ msgstr "пика"
 
 msgid "clover"
 msgstr "трилистник"
+
+msgid "A tower fell at section %d"
+msgstr "Башня у участка %d разрушена"
+
+msgid "Enemy engines take aim at your towers (%d)"
+msgstr "Вражеские машины целятся в ваши башни (%d)"
+
+msgid "Ruse! The enemy wheels towards section %d"
+msgstr "Хитрость! Враг разворачивается к участку %d"
+
+msgid "Ruse! The enemy column splits: half turns to section %d"
+msgstr "Хитрость! Колонна врага разделилась: половина свернула к участку %d"
+
+msgid "Ruse! A hidden reserve strikes section %d (%d squads)"
+msgstr "Хитрость! Скрытый резерв бьёт по участку %d (отрядов: %d)"
+
+msgid "Sulkhan's mercenaries! %d squads join the enemy"
+msgstr "Наёмники Сульхана! К врагу бесплатно примкнули отряды: %d"
+
+msgid "House"
+msgstr "Дом"
+
+msgid "Quarry"
+msgstr "Каменоломня"
+
+msgid "Tiltyard"
+msgstr "Ристалище"
+
+msgid "School"
+msgstr "Школа лука и пороха"
+
+msgid "War tent"
+msgstr "Военный шатёр"
+
+msgid "Camp works"
+msgstr "Постройка лагеря"
+
+msgid "Quarry workers put out %d fires"
+msgstr "Рабочие каменоломни потушили пожары: %d"
+
+msgid "Necronomicon! %d squads of the dead rise behind the enemy, bound for section %d"
+msgstr "Некрономикон! В тылу врага восстали отряды мёртвых (%d), они идут на участок %d"
+
+msgid "The enemy camp: %d tents, %d buildings"
+msgstr "Лагерь врага: шатров %d, построек %d"
+
+msgid "Enemy tent destroyed: +%d gold after the battle"
+msgstr "Вражеский шатёр разрушен: +%d золота после боя"
+
+msgid "An enemy camp building burns"
+msgstr "Горит постройка вражеского лагеря"
+
+msgid "Reservists join squads in the morning."
+msgstr "Резервисты пополняют отряды утром."
+
+msgid "No reservists left: houses bring more every morning."
+msgstr "Резервистов нет: дома дают новых каждое утро."
+
+msgid "Houses of level %d refill squads up to tier %d."
+msgstr "Дома уровня %d пополняют отряды до ранга %d."
+
+msgid "Heroes cannot be replaced by reservists."
+msgstr "Героев резервистами не заменить."
+
+msgid "This squad is at full strength."
+msgstr "Отряд и так полон."
+
+msgid "Choose a squad."
+msgstr "Выберите отряд."
+
+msgid "The quarry needs workers from the houses."
+msgstr "Каменоломне нужны рабочие из домов."
+
+msgid "Drill squads in the morning or at night."
+msgstr "Обучать отряды можно утром или ночью."
+
+msgid "Build it first."
+msgstr "Сначала постройте её."
+
+msgid "It already drills %d squads."
+msgstr "Здесь уже обучаются отряды: %d."
+
+msgid "This squad is already drilled."
+msgstr "Этот отряд уже обучен."
+
+msgid "The tiltyard drills foot and horse who fight hand to hand."
+msgstr "Ристалище учит пехоту и конницу ближнего боя."
+
+msgid "The school drills shooters."
+msgstr "Школа учит стрелков."
+
+msgid "Idle reservists: +%d gold"
+msgstr "Свободные резервисты: +%d золота"
+
+msgid "Townsfolk:"
+msgstr "Поселенцы:"
+
+msgid "Refill squad"
+msgstr "Пополнить отряд"
+
+msgid "Quarry +1"
+msgstr "Каменоломня +1"
+
+msgid "Quarry -1"
+msgstr "Каменоломня −1"
+
+msgid "A reservist joins the chosen squad (morning, houses)."
+msgstr "Резервист вступает в выбранный отряд (утром, нужны дома)."
+
+msgid "Drill the chosen foot or horse squad for good (tiltyard)."
+msgstr "Обучить выбранный отряд пехоты или конницы навсегда (ристалище)."
+
+msgid "Drill the chosen shooter squad for good (school of bow and powder)."
+msgstr "Обучить выбранный отряд стрелков навсегда (школа лука и пороха)."
+
+msgid "Send a reservist to work the quarry."
+msgstr "Отправить резервиста на каменоломню."
+
+msgid "Bring a quarry worker back to the houses."
+msgstr "Вернуть рабочего с каменоломни домой."
+
+msgid "%d reservists · %d at the quarry"
+msgstr "Резервистов: %d · на каменоломне: %d"
+
+msgid "House: townsfolk in reserve (3, +2 a morning per level). A reservist refills a squad (2 soldiers up to tier 2, 1 above; tiers up to level + 1), works the quarry, or pays 4 gold each idle morning. Three levels."
+msgstr "Дом: поселенцы в резерве (3, +2 каждое утро за уровень). Резервист пополняет отряд (2 бойца до 2-го ранга, 1 выше; ранги до уровня + 1), работает на каменоломне или приносит 4 золота за свободное утро. Три уровня."
+
+msgid "Quarry: needs 2 reservists. Repairs mend 30% more and keep buildings are mended each morning; every further worker mends walls and towers in battle (40 hp a minute) and puts out fires."
+msgstr "Каменоломня: нужны 2 резервиста. Ремонт чинит на 30 % больше, постройки замка чинятся каждое утро; каждый следующий рабочий в бою чинит стены и башни (40 прочности в минуту) и тушит пожары."
+
+msgid "Tiltyard: drill 2 foot or horse squads for good: +30% damage, +15% health and morale, no fear of the undead."
+msgstr "Ристалище: навсегда обучает 2 отряда пехоты или конницы: +30 % урона, +15 % здоровья и морали, не боятся нежити."
+
+msgid "School of bow and powder: drill 2 shooter squads for good (+12% accuracy, +3% crit, +2 damage, steadier); every tower shoots 7% faster."
+msgstr "Школа лука и пороха: навсегда обучает 2 отряда стрелков (+12 % меткости, +3 % крита, +2 урона, крепче мораль); все башни стреляют на 7 % быстрее."

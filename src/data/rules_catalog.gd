@@ -80,6 +80,8 @@ class Morale:
 	var flank_range: float
 	var flank_pressure: int
 	var fear_pressure: int
+	## The undead dismay the living near them (squads drilled at a tiltyard excepted).
+	var undead_fear_pressure: int
 
 
 ## Spells, wards and grenades.
@@ -331,6 +333,9 @@ var traits: Traits = Traits.new()
 var tactics: TacticsRules = TacticsRules.new()
 var captains: CaptainRules = CaptainRules.new()
 var misfortune: MisfortuneRules = MisfortuneRules.new()
+var stratagems: StratagemRules = StratagemRules.new()
+var camp: CampRules = CampRules.new()
+var settlement: SettlementRules = SettlementRules.new()
 var buildings: BuildingRules = BuildingRules.new()
 var talk: TalkRules = TalkRules.new()
 var director: Director = Director.new()

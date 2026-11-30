@@ -1,0 +1,32 @@
+class_name StratagemRules
+extends RefCounted
+## The attackers' stratagems (0.16.0): the "stratagems" section of rules.json, read by
+## RulesCatalog. Per-difficulty lists are recruit, veteran, oathbound.
+
+## Counter-battery (EnemyBattery): from wave [member battery_first_wave] on, a wave brings one
+## catapult or ballista for every full [member battery_towers] shooting towers of the
+## defenders, at most [member battery_engines], paid from the wave's gold
+## (director.engine_cost).
+var battery_engines: Array[int] = []
+var battery_first_wave: Array[int] = []
+var battery_towers: int
+## Ruses (AssaultRuses): chance (percent) that a wave tries one, rolled per wave from the
+## battle seed apart from the combat dice. A wheeling or splitting wave turns once its head is
+## [member ruse_turn_distance] from the wall; a hidden reserve holds
+## [member ruse_reserve_percent] of the wave's gold back for [member ruse_reserve_ticks].
+var ruse_chance_percent: Array[int] = []
+var ruse_turn_distance: float
+var ruse_reserve_percent: int
+var ruse_reserve_ticks: int
+## "Sulkhan's mercenaries!" (EnemyMercenaries): every [member mercenary_period_ticks] of an
+## assault the attackers roll [member mercenary_chance]; on success the squads of
+## [member mercenary_squads] (unit id: count) join for free where the waves enter.
+var mercenary_period_ticks: int
+var mercenary_chance: float
+var mercenary_squads: Dictionary[String, int] = {}
+## "Necronomicon" (EnemyNecronomicon): every [member necronomicon_period_ticks] the attackers
+## roll [member necronomicon_chance]; on success the squads of [member necronomicon_squads]
+## rise for free in the rearguard and march on the section with the most corpses.
+var necronomicon_period_ticks: int
+var necronomicon_chance: float
+var necronomicon_squads: Dictionary[String, int] = {}

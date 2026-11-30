@@ -23,3 +23,5 @@ var pierce: float = 1.0
 var bonus_vs: Dictionary[StringName, float] = {}
 ## Towers: shock a hit adds to the victim's squad (gunfire breaks nerves), 0 for most.
 var shock: int = 0
+## Engines: damage of a shot that hits a tower (machines' "tower_damage", else damage).
+var tower_damage: int = 0

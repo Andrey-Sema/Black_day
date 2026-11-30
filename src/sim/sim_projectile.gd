@@ -21,6 +21,9 @@ var launch_tick: int = 0
 var arrive_tick: int = 0
 ## Crit chance (percent) the shot carries before the victim is known (CriticalHits.aim_chance).
 var crit_aim: int = 0
+## The shooter's drill (SquadDrill): damage percent and flat damage the shot carries.
+var drill_percent: int = 0
+var drill_flat: int = 0
 
 
 func setup(
@@ -31,6 +34,8 @@ func setup(
 	team = shooter.team
 	source_id = shooter.id
 	shooter_def = shooter.def
+	drill_percent = 0
+	drill_flat = 0
 	origin = shooter.pos
 	origin_height = shooter.z
 	target = p_target
@@ -46,6 +51,8 @@ func reset() -> void:
 	source_id = -1
 	shooter_def = null
 	crit_aim = 0
+	drill_percent = 0
+	drill_flat = 0
 	origin = Vector2.ZERO
 	target = Vector2.ZERO
 	arc_height = 0.0

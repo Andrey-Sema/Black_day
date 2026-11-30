@@ -56,6 +56,9 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 			+ HeroProgress.bonus(world, attacker)
 		)
 	damage = Leadership.command_damage(world, attacker, damage)
+	var drill := SquadDrill.of(world, attacker)
+	if drill != null:
+		damage = drill.strike(damage)
 	if attacker.cursed_until > world.tick:
 		damage = maxi(1, damage * 3 / 4)
 	if CombatRules.mounted_guard(attacker.def, target.def):
@@ -123,6 +126,9 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var rules := world.db.rules.combat
 	var share := clampf(distance / shooter.def.attack_range, MIN_SPREAD_SHARE, 1.2)
 	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
+	var drill := SquadDrill.of(world, shooter)
+	if drill != null:
+		spread = drill.spread(spread)
 	var error := spread * share * sqrt(world.rng.randf())
 	if world.commander != null and world.commander.obscures(world, target.pos):
 		error += rules.smoke_spread
@@ -139,6 +145,10 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)
 	projectile.target_height = target.z
 	projectile.crit_aim = CriticalHits.aim_chance(world, shooter, distance)
+	if drill != null:
+		projectile.drill_percent = drill.damage_percent
+		projectile.drill_flat = drill.flat_damage
+		projectile.crit_aim += drill.crit
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
@@ -225,6 +235,8 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		damage = CombatRules.scale_damage(damage, shielded, world.rng.randf())
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
+	if projectile.drill_percent != 0 or projectile.drill_flat != 0:
+		damage = maxi(1, damage * (100 + projectile.drill_percent) / 100 + projectile.drill_flat)
 	damage = Arcana.damage(world, projectile, victim, damage)
 	var hit := SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage)
 	hit.critical = critical
@@ -250,6 +262,8 @@ static func apply_damage(
 		damage = maxi(1, roundi(damage * world.db.rules.combat.guard_damage_factor))
 	if squad != null and squad.hero_gear == HeroProgress.Gear.VEST:
 		damage = maxi(1, damage - world.db.rules.heroes.vest_armor)
+	if squad != null and squad.drill != null:
+		damage = squad.drill.endure(damage)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return
