@@ -40,6 +40,7 @@ func apply(world: SimWorld) -> void:
 		return  # the second of two hires sent in the same tick
 	var supplies := world.supplies
 	var squad := world.spawn_squad(profile, 0, muster_point(world), Vector2.RIGHT)
+	BattleSupplies.drill_at_war_school(world, squad)
 	supplies.raid_squads.append(squad.id)
 	supplies.raid_kinds.append(String(profile))
 	supplies.raid_prices.append(price)

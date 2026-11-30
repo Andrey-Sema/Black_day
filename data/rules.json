@@ -93,6 +93,12 @@
     "find_chance": 600,
     "find_gold_min": 80,
     "find_gold_max": 175,
+    "_barn": "Lucky find at the old barn (0.16.0): each day assault, while the campaign has not found it yet, a purse lies by the barn at the field's south edge with barn_chance (hundredths of a percent); a squad of ours walking within barn_reach of it takes barn_gold_min..barn_gold_max gold. Found once, never again in the campaign. With barn_bandit_chance a squad of bandits (tier 3 infantry) waits there.",
+    "barn_chance": 4500,
+    "barn_gold_min": 848,
+    "barn_gold_max": 1532,
+    "barn_bandit_chance": 1200,
+    "barn_reach": 70.0,
     "mason_chance": 500,
     "mason_budget": 200
   },
@@ -336,7 +342,10 @@
     "infirmary_heal": 2,
     "infirmary_return_percent": 50,
     "warehouse_spark_factor": 0.5,
-    "guild_omen_factor": 0.5
+    "guild_omen_factor": 0.5,
+    "_war_school": "School of War (0.16.0): needed to hire tier 4 squads; every squad of the garrison deals war_school_damage_percent more damage and takes war_school_guard_percent less.",
+    "war_school_damage_percent": 5,
+    "war_school_guard_percent": 5
   },
   "talk": {
     "_comment": "Battle chatter (src/sim/talk/battle_talk.gd), 0.15.0. Lines are in data/talk.json. A squad speaks at most once per cooldown; words of rank 3+ reach 1.3x further and weigh 1.3x more; words reach enemies weaker (enemy_factor); heart is capped and repeated words fade (heat).",
@@ -456,7 +465,8 @@
       "house": 130,
       "quarry": 400,
       "tiltyard": 320,
-      "school": 290
+      "school": 290,
+      "war_school": 200
     },
     "max_tenements": 2,
     "tenement_kill_gold": 2,

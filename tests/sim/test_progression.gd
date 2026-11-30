@@ -188,6 +188,7 @@ func test_research_and_relics_last_the_whole_scene() -> void:
 	)
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_eq(loaded.boons, state.boons, "boons are saved")
+	state.buildings["war_school"] = true  # tier 4 needs it (0.16.0)
 	assert_eq(state.hire(db, &"arquebusier"), "")
 	assert_empty(state.audit())
 

@@ -79,7 +79,7 @@ func refresh(world: SimWorld, state: CampaignState) -> void:
 
 ## Why the campaign [param state] may not hire [param def] tonight; empty when it may.
 static func hire_refusal(state: CampaignState, def: UnitDef) -> String:
-	var lock := CampaignEvents.tier_lock(state, def)
+	var lock := CampaignEvents.hire_lock(state, def)
 	if not lock.is_empty():
 		return lock
 	if state.has_trial(CampaignState.Trial.ARCHERS_ONLY) and not def.is_ranged():

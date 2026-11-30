@@ -30,6 +30,7 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"quarry": preload(ROOT + "smithy.png"),
 	"tiltyard": preload(ROOT + "barracks.png"),
 	"school": preload(ROOT + "guild.png"),
+	"war_school": preload(ROOT + "barracks.png"),
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -49,6 +50,7 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 	"quarry": Vector2(-52.0, SETTLEMENT_ROW_BACK),
 	"tiltyard": Vector2(90.0, SETTLEMENT_ROW_BACK),
 	"school": Vector2(-120.0, SETTLEMENT_ROW_FRONT),
+	"war_school": Vector2(45.0, SETTLEMENT_ROW_FRONT),
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 

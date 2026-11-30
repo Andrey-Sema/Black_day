@@ -49,5 +49,11 @@ var find_tier: int
 var find_chance: int
 var find_gold_min: int
 var find_gold_max: int
+## The purse at the old barn (SiegeIncidents.barn_*): chances in hundredths of a percent.
+var barn_chance: int
+var barn_gold_min: int
+var barn_gold_max: int
+var barn_bandit_chance: int
+var barn_reach: float
 var mason_chance: int
 var mason_budget: int

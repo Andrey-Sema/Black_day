@@ -42,7 +42,8 @@ const BUILDINGS: Array[String] = [
 	"house",
 	"quarry",
 	"tiltyard",
-	"school"
+	"school",
+	"war_school"
 ]
 ## Buildings the keep can hold several of (stored as a count, not as true).
 const COUNTED: Array[String] = ["barracks", "tenement", "castle", "house"]
@@ -80,6 +81,8 @@ var days_before: int = 0
 ## Traitors broke the gate open (SiegeIncidents): it stays open until mended for gold or the
 ## campaign (the act) ends.
 var gate_broken: bool = false
+## The purse at the old barn was found (SiegeIncidents): it never lies there again.
+var barn_found: bool = false
 ## Traitor chance (hundredths of a percent) earned by our fallen; halved every morning.
 var traitor_bonus: int = 0
 ## Keep building -> last day its function is out of action (saboteurs).
@@ -264,7 +267,7 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
-	var refusal := CampaignEvents.tier_lock(self, def)
+	var refusal := CampaignEvents.hire_lock(self, def)
 	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():
 		refusal = "Challenge: only shooters may be hired."
 	if not refusal.is_empty():

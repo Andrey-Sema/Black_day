@@ -118,7 +118,9 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 			assert_true(price >= last_price, "sorted by price: %s" % button.text)
 			assert_true(button.text.contains(str(price)), "the tile shows its price")
 			last_price = price
-			assert_false(button.disabled, "hiring is open in the morning")
+			var def := db.get_unit(StringName(str(button.get_meta("unit"))))
+			var lock := CampaignEvents.hire_lock(state, def)
+			assert_eq(button.disabled, not lock.is_empty(), "open in the morning unless locked")
 	for button in panel._hire_buttons:
 		var def := db.get_unit(StringName(str(button.get_meta("unit"))))
 		assert_eq(button.get_parent(), panel._class_pages[UiTiles.troop_class(def)])

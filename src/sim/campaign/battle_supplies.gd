@@ -8,7 +8,9 @@ extends RefCounted
 const MAX_ARMOR: int = 12
 ## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
 ## shave misfortunes, see Misfortune).
-const BATTLE_BUILDINGS: Array[String] = ["barracks", "infirmary", "warehouse", "guild"]
+const BATTLE_BUILDINGS: Array[String] = [
+	"barracks", "infirmary", "warehouse", "guild", "war_school"
+]
 
 var costs: RulesCatalog.Economy
 var powder: int
@@ -73,6 +75,16 @@ func record_kill(def: UnitDef) -> void:
 	var table := costs.kill_bounty
 	if not table.is_empty():
 		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
+
+
+## The School of War's drill for a garrison [param squad] (rules buildings.war_school_*).
+static func drill_at_war_school(world: SimWorld, squad: SimSquad) -> void:
+	if squad.team != 0 or not Misfortune.has_building(world, "war_school"):
+		return
+	var rules := world.db.rules.buildings
+	var drill := SquadDrill.ensure(squad)
+	drill.damage_percent += rules.war_school_damage_percent
+	drill.guard_percent += rules.war_school_guard_percent
 
 
 ## Gold the raid's hires have taken from what the battle began with.

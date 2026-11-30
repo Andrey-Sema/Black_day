@@ -38,6 +38,7 @@ static func encode(state: CampaignState) -> String:
 		"verified": state.verified,
 		"days_before": state.days_before,
 		"gate_broken": state.gate_broken,
+		"barn_found": state.barn_found,
 		"traitor_bonus": state.traitor_bonus,
 		"idle_buildings": state.idle_buildings,
 		"masons_due": state.masons_due,
@@ -116,6 +117,7 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
 	state.gate_broken = DataConvert.to_bool(data.get("gate_broken"))
+	state.barn_found = DataConvert.to_bool(data.get("barn_found"))
 	state.traitor_bonus = maxi(0, _read_range(data, "traitor_bonus", 0, 10000))
 	var idle: Variant = data.get("idle_buildings", {})
 	if idle is Dictionary:

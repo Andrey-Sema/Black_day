@@ -13,3 +13,6 @@ var infirmary_return_percent: int
 var warehouse_spark_factor: float
 ## Mages' guild (seers): ill omens come this much less often.
 var guild_omen_factor: float
+## School of War: the garrison's damage and protection, percent (SquadDrill).
+var war_school_damage_percent: int
+var war_school_guard_percent: int

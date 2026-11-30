@@ -10,6 +10,11 @@ extends RefCounted
 ##   action.
 
 const SILENT: int = 1 << 30  ## a sabotaged tower's next shot (never, this battle)
+## The old barn: this far along the field from the gate (px, as BattlefieldDressing paints it).
+const BARN_OFFSET: float = 970.0
+## The bandits by the barn: a squad of tier 3 infantry.
+const BANDITS: StringName = &"rondashier"
+const BANDIT_LINE: String = "Thought it'd be easy pickings, did you?"
 
 var rules: EventRules
 var hard: bool = false
@@ -25,6 +30,12 @@ var lost_squads: int = 0
 var king_at: int = 0
 var king_arrived: bool = false
 var friendly_only: bool = false
+## The purse at the old barn (rules events.barn_*): its gold (0: none today), whether bandits
+## wait by it, where it lies, and whether a squad of ours took it.
+var barn_gold: int = 0
+var barn_bandits: bool = false
+var barn_spot := Vector2.INF
+var barn_taken: bool = false
 
 
 func _init(p_rules: EventRules, configuration: Dictionary) -> void:
@@ -33,6 +44,10 @@ func _init(p_rules: EventRules, configuration: Dictionary) -> void:
 	hard = DataConvert.to_bool(configuration.get("hard"))
 	gate_broken = DataConvert.to_bool(configuration.get("gate_broken"))
 	traitor_bonus = clampi(DataConvert.to_int(configuration.get("traitor_bonus")), 0, 10000)
+	var barn: Variant = configuration.get("barn", {})
+	if barn is Dictionary:
+		barn_gold = clampi(DataConvert.to_int((barn as Dictionary).get("gold")), 0, 10000)
+		barn_bandits = DataConvert.to_bool((barn as Dictionary).get("bandits"))
 	var targets: Variant = configuration.get("sabotage", [])
 	if targets is Array:
 		for kind: Variant in targets:
@@ -43,12 +58,24 @@ func _init(p_rules: EventRules, configuration: Dictionary) -> void:
 func install(world: SimWorld) -> void:
 	if gate_broken:
 		_break_gate(world, false)
+	if barn_gold > 0:
+		barn_spot = barn_point(world)
+
+
+## The old barn stands by the field's south edge, BARN_OFFSET past the gate (the valley
+## dressing paints it there: BattlefieldDressing, CIDER_BARN); the purse lies before it.
+static func barn_point(world: SimWorld) -> Vector2:
+	var wall := world.siege.fortress
+	var gate := wall.center(wall.segments[wall.gate_index])
+	return world.clamp_to_field(Vector2(gate.x + BARN_OFFSET, world.bounds.end.y - 46.0))
 
 
 func update(world: SimWorld) -> void:
 	var siege := world.siege
 	if siege.phase != SiegeBattle.Phase.ASSAULT:
 		return
+	if barn_gold > 0 and not barn_taken and world.tick % 5 == 0:
+		_visit_barn(world)
 	if friendly_only:
 		_king_roll(world)
 		return
@@ -147,6 +174,43 @@ func lucky_find(world: SimWorld, def: UnitDef) -> void:
 		gold = world.commander.camp.earn(rolled)
 	if gold > 0:
 		world.siege.message("Lucky find! +%d gold", [gold])
+
+
+## A squad of ours at the barn takes the purse (and meets the bandits, if they wait there).
+func _visit_barn(world: SimWorld) -> void:
+	var reach := rules.barn_reach
+	var finder: SimUnit = null
+	var near: Array[SimUnit] = world.siege.scratch
+	near.clear()
+	world.grid.query_radius(barn_spot, reach, near)
+	for unit in near:
+		if unit.team == 0 and unit.is_alive() and unit.pos.distance_to(barn_spot) <= reach:
+			finder = unit
+			break
+	near.clear()
+	if finder == null:
+		return
+	barn_taken = true
+	var gold := barn_gold
+	if world.supplies != null:
+		var supplies := world.supplies
+		var room := supplies.costs.gold_limit - supplies.starting_gold - supplies.found_gold
+		gold = clampi(gold, 0, maxi(0, room))
+		supplies.found_gold += gold
+	world.siege.message("A lucky find by the old barn: a purse of %d gold!", [gold])
+	if not barn_bandits:
+		return
+	var toward := (finder.pos - barn_spot).normalized()
+	var at := world.clamp_to_field(barn_spot - toward * 90.0 + Vector2(60.0, 0.0))
+	var bandits := world.spawn_squad(
+		BANDITS, 1, at, toward if toward != Vector2.ZERO else Vector2.LEFT
+	)
+	bandits.stance = SimSquad.Stance.AGGRESSIVE
+	bandits.target_squad_id = finder.squad_id
+	world.siege.message("Bandits were lying in wait by the barn!")
+	if world.talk != null:
+		var look := BattleTalk.style(BattleTalk.Effect.NONE, TalkCatalog.Tone.SERIOUS, 1)
+		world.talk.emit(world, bandits, BANDIT_LINE, BANDIT_LINE, look, &"approach")
 
 
 func _break_gate(world: SimWorld, announce: bool) -> void:

@@ -333,6 +333,21 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
 		draw_set_transform(Vector2.ZERO)
 	BattleAtmosphere.lamplight(self, _world, float(_world.tick) + _alpha)
+	var incidents := _world.siege.incidents if _world.siege != null else null
+	if incidents != null and incidents.barn_gold > 0 and not incidents.barn_taken:
+		_purse(BattleSpace.project(incidents.barn_spot))
+
+
+## The purse by the old barn (SiegeIncidents.barn_*), glinting so that it is noticed.
+func _purse(foot: Vector2) -> void:
+	draw_set_transform(foot, 0.0, Vector2(1.0, 0.4))
+	draw_circle(Vector2.ZERO, 10.0, Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(foot + Vector2(0, -8), 8.0, Color("7a5530"))
+	draw_rect(Rect2(foot + Vector2(-3, -19), Vector2(6, 5)), Color("6a4828"))
+	draw_line(foot + Vector2(-4, -15), foot + Vector2(4, -15), Color("d8b46a"), 1.6)
+	var glint := 0.5 + 0.5 * sin(_time * 4.0)
+	draw_circle(foot + Vector2(3, -11), 1.8, Color(1, 0.9, 0.5, glint))
 
 
 ## Reads only the snapshot and this node's own state: it also runs on held frames.

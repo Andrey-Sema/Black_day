@@ -15,6 +15,30 @@ static func hard(state: CampaignState) -> bool:
 
 ## Why [param def] cannot be hired yet in the hard mode (empty when it can): soldiers of the
 ## locked tier and up are still on their way. Days count over the whole act (days_before).
+## Why the keep cannot hire [param def] yet; empty when it can: the Hard mode's late tiers
+## (tier_lock) or the building its tier needs (rank_requirement).
+static func hire_lock(state: CampaignState, def: UnitDef) -> String:
+	var lock := tier_lock(state, def)
+	return lock if not lock.is_empty() else rank_requirement(state, def)
+
+
+## The keep building each tier needs (0.16.0): barracks for tier 3, a School of War for
+## tier 4, the castle at rank 2 for tier 5. Each tier asks only for its own: a castle at rank
+## 2 does not open tier 3 or 4.
+static func rank_requirement(state: CampaignState, def: UnitDef) -> String:
+	match def.tier:
+		3:
+			if state.building_count("barracks") == 0:
+				return "Tier 3 squads need barracks."
+		4:
+			if state.building_count("war_school") == 0:
+				return "Tier 4 squads need a School of War."
+		5:
+			if state.building_count("castle") < 2:
+				return "Tier 5 squads need the castle at rank 2."
+	return ""
+
+
 static func tier_lock(state: CampaignState, def: UnitDef) -> String:
 	var rules := state.event_rules
 	if not hard(state) or def.tier < rules.locked_tier:

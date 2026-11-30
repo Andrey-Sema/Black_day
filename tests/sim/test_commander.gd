@@ -55,8 +55,42 @@ func test_oath_and_raid_settings_round_trip() -> void:
 	assert_true(a.commander.waves == 1 and a.commander.smoke_until > 0)
 
 
-func test_one_hundred_seeded_ai_sieges_finish_with_invariants() -> void:
-	for seed_value in 100:
+## One hundred seeded AI sieges finish with their invariants, in eight parts so that parallel
+## test runs share them out (tools/run_tests.sh --jobs).
+func test_ai_sieges_seeds_00_to_11() -> void:
+	_sieges(0, 12)
+
+
+func test_ai_sieges_seeds_12_to_24() -> void:
+	_sieges(12, 25)
+
+
+func test_ai_sieges_seeds_25_to_36() -> void:
+	_sieges(25, 37)
+
+
+func test_ai_sieges_seeds_37_to_49() -> void:
+	_sieges(37, 50)
+
+
+func test_ai_sieges_seeds_50_to_61() -> void:
+	_sieges(50, 62)
+
+
+func test_ai_sieges_seeds_62_to_74() -> void:
+	_sieges(62, 75)
+
+
+func test_ai_sieges_seeds_75_to_86() -> void:
+	_sieges(75, 87)
+
+
+func test_ai_sieges_seeds_87_to_99() -> void:
+	_sieges(87, 100)
+
+
+func _sieges(first: int, end: int) -> void:
+	for seed_value in range(first, end):
 		var replay := BattleSetup.commander_replay(seed_value, seed_value % 3, seed_value % 8)
 		replay.setup["left"] = {"archer": 1, "pikeman": 1, "gendarme": 1}
 		var world := BattleSetup.from_replay(db, replay)

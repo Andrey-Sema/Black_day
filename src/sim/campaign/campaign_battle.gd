@@ -54,6 +54,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"school": state.working("school"),
 		"enemy_camp": state.enemy_camp.duplicate(true),
 		"raid_room": raid_room(state) if raid else 0,
+		"barn": {} if raid else barn_today(state),
 	}
 	var works: Dictionary = replay.setup["campaign"]
 	if state.keep_rules != null and not state.keep.is_empty():
@@ -136,6 +137,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
 		Settlement.equip(world, squad, row)
+		BattleSupplies.drill_at_war_school(world, squad)
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
@@ -259,6 +261,23 @@ static func raid_due(state: CampaignState) -> bool:
 	)
 
 
+## Today's purse at the old barn: {} (none today, already found, or no events) or
+## {"gold": amount, "bandits": bool}. Rolled from the campaign's seed and the day, so a
+## retried battle has the same luck; a day without it rolls again the next day.
+static func barn_today(state: CampaignState) -> Dictionary:
+	var rules := state.event_rules
+	if rules == null or state.barn_found:
+		return {}
+	if posmod(hash([state.seed_value, state.day, "barn"]), 10000) >= rules.barn_chance:
+		return {}
+	var spread := rules.barn_gold_max - rules.barn_gold_min + 1
+	return {
+		"gold": rules.barn_gold_min + posmod(hash([state.seed_value, state.day, "purse"]), spread),
+		"bandits":
+		posmod(hash([state.seed_value, state.day, "bandits"]), 10000) < rules.barn_bandit_chance,
+	}
+
+
 ## Squads the player may still hire during tonight's raid: economy.raid_hires, as far as the
 ## keep has room for them.
 static func raid_room(state: CampaignState) -> int:
@@ -346,6 +365,7 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 		return
 	var rules := state.event_rules
 	state.gate_broken = incidents.gate_broken
+	state.barn_found = state.barn_found or incidents.barn_taken
 	var weight := state.traitor_bonus + incidents.fallen * rules.traitor_death_bonus
 	state.traitor_bonus = mini(rules.traitor_chance_cap, weight)
 	for kind in incidents.sabotaged:

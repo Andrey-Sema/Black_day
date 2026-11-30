@@ -15,6 +15,7 @@ const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
 	"quarry": Vector2(-52.0, -523.0),
 	"tiltyard": Vector2(90.0, -523.0),
 	"school": Vector2(-120.0, 568.0),
+	"war_school": Vector2(45.0, 568.0),
 }
 
 

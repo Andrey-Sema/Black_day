@@ -33,6 +33,8 @@ static func spend_rest(db: GameDB, state: CampaignState) -> void:
 			built.append(section)
 	for section in built:
 		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
+	if state.building_count("war_school") == 0:
+		state.build(db, "war_school")  # arquebusiers are tier 4 (0.16.0)
 	for kind in SPARE_SQUADS:
 		while state.hire(db, kind).is_empty():
 			pass

@@ -2087,8 +2087,8 @@ msgstr "Гильдия магов: маги нанимаются без надб
 msgid "Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return."
 msgstr "Лазарет: раненые возвращаются на день раньше; в бою раненых перевязывают, и они возвращаются в строй."
 
-msgid "Barracks: room for more squads, each one dearer. Drill yard: routed squads rally once more."
-msgstr "Казармы: больше мест под отряды, каждые следующие дороже. Плац: бежавшие отряды собираются ещё раз."
+msgid "Barracks: needed to hire tier 3 squads; room for more squads, each one dearer. Drill yard: routed squads rally once more."
+msgstr "Казармы: без них не нанять отряды 3 ранга; больше мест под отряды, каждые следующие дороже. Плац: бежавшие отряды собираются ещё раз."
 
 msgid "Orders for the selected squads: formation, stance, fire and movement."
 msgstr "Приказы выбранным отрядам: строй, поведение, огонь и движение."
@@ -4920,8 +4920,8 @@ msgstr "на стене"
 msgid "Castle"
 msgstr "Замок"
 
-msgid "Castle upgrade. 1: +350 health and two archers on each of its towers. 2: +600 health and a squad of swordsmen at the gate. The castle falls when destroyed or held by the enemy for 45 s."
-msgstr "Улучшение замка. 1: +350 прочности и по два лучника на каждой его башне. 2: +600 прочности и отряд мечников у ворот. Замок падёт, если его разрушат или враг удержит его 45 с."
+msgid "Castle upgrade. 1: +350 health and two archers on each of its towers. 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired. The castle falls when destroyed or held by the enemy for 45 s."
+msgstr "Улучшение замка. 1: +350 прочности и по два лучника на каждой его башне. 2: +600 прочности, отряд мечников у ворот и найм отрядов 5 ранга. Замок падёт, если его разрушат или враг удержит его 45 с."
 
 msgid "Castle %d/%d"
 msgstr "Замок %d/%d"
@@ -5732,3 +5732,33 @@ msgstr "Ты называешь это жизнью? Мёртвые заслуж
 
 msgid "That was a fine shot, if I do say so myself."
 msgstr "Славный был выстрел, если позволите похвалить самого себя."
+
+msgid "War School"
+msgstr "Школа войны"
+
+msgid "School of War: needed to hire tier 4 squads; every squad of the garrison deals 5% more damage and takes 5% less."
+msgstr "Школа войны: без неё не нанять отряды 4 ранга; каждый отряд гарнизона наносит на 5% больше урона и получает на 5% меньше."
+
+msgid "Tier 3 squads need barracks."
+msgstr "Для отрядов 3 ранга нужны казармы."
+
+msgid "Tier 4 squads need a School of War."
+msgstr "Для отрядов 4 ранга нужна Школа войны."
+
+msgid "Tier 5 squads need the castle at rank 2."
+msgstr "Для отрядов 5 ранга нужен замок 2-го уровня."
+
+msgid "Reinforcements"
+msgstr "Подкрепление"
+
+msgid "Gold %d · squads you may still hire tonight: %d"
+msgstr "Золото %d · ещё можно нанять этой ночью: %d"
+
+msgid "A lucky find by the old barn: a purse of %d gold!"
+msgstr "Удачная находка у старого амбара: кошель на %d золота!"
+
+msgid "Bandits were lying in wait by the barn!"
+msgstr "У амбара поджидали разбойники!"
+
+msgid "Thought it'd be easy pickings, did you?"
+msgstr "Думал, лёгкая нажива, а?"

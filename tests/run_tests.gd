@@ -1,9 +1,19 @@
 extends SceneTree
-## Headless test runner. Usage: tools/run_tests.sh [--filter=name]
+## Headless test runner. Usage: tools/run_tests.sh [--filter=name] [--jobs=N]
 ## Tests run on the first frame, once autoloads are in the tree, so tests may add nodes to
 ## the tree and `await` frames (see TestCase.frames).
+##
+## Sharding (tools/run_tests.sh runs one process per core): --shard=K/N runs the K-th of N
+## shares of the tests. Tests are dealt out by their measured length (tests/durations.json,
+## longest first, each to the least loaded share), so the shares end at about the same time.
+## --durations=PATH writes this run's lengths (tools/run_tests.sh --record merges them).
 
 const TEST_ROOT: String = "res://tests"
+const DURATIONS: String = "res://tests/durations.json"
+## Length assumed for a test missing from durations.json (seconds).
+const UNKNOWN_SECONDS: float = 1.0
+## Tests at least this long show their length in the log.
+const SHOW_SECONDS: float = 1.0
 
 
 func _initialize() -> void:
@@ -12,44 +22,109 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var filter := ""
+	var shard := 0
+	var shards := 1
+	var record := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
 			filter = arg.trim_prefix("--filter=")
+		elif arg.begins_with("--shard="):
+			var parts := arg.trim_prefix("--shard=").split("/")
+			if parts.size() == 2:
+				shard = parts[0].to_int()
+				shards = maxi(1, parts[1].to_int())
+		elif arg.begins_with("--durations="):
+			record = arg.trim_prefix("--durations=")
 	var files := _collect(TEST_ROOT)
 	files.sort()
+	var tests: Array[PackedStringArray] = []  # [path, method]
+	var scripts: Dictionary[String, GDScript] = {}
 	var passed := 0
 	var failed := 0
-	var started := Time.get_ticks_msec()
 	for path in files:
 		if filter != "" and not path.contains(filter):
 			continue
 		var script := load(path) as GDScript
 		if script == null:
-			printerr("FAIL  %s: cannot load script" % path)
-			failed += 1
+			if shard == 0:
+				printerr("FAIL  %s: cannot load script" % path)
+				failed += 1
 			continue
+		scripts[path] = script
 		for method in script.get_script_method_list():
 			var name: String = method["name"]
-			if not name.begins_with("test_"):
-				continue
-			var instance := script.new() as TestCase
-			instance.tree = self
-			instance.before_each()
-			await instance.call(name)
-			if instance.failures.is_empty():
-				passed += 1
-				print("ok    %s :: %s" % [path.get_file(), name])
-			else:
-				failed += 1
-				printerr(
-					(
-						"FAIL  %s :: %s\n    %s"
-						% [path.get_file(), name, "\n    ".join(instance.failures)]
-					)
+			if name.begins_with("test_"):
+				tests.append(PackedStringArray([path, name]))
+	var mine := _deal(tests, shard, shards)
+	var lengths: Dictionary[String, float] = {}
+	var started := Time.get_ticks_msec()
+	for test in tests:
+		var key := _key(test)
+		if not mine.has(key):
+			continue
+		var instance := scripts[test[0]].new() as TestCase
+		instance.tree = self
+		var test_started := Time.get_ticks_usec()
+		instance.before_each()
+		await instance.call(test[1])
+		var seconds := (Time.get_ticks_usec() - test_started) / 1000000.0
+		lengths[key] = snappedf(seconds, 0.01)
+		var note := "  [%.1fs]" % seconds if seconds >= SHOW_SECONDS else ""
+		if instance.failures.is_empty():
+			passed += 1
+			print("ok    %s :: %s%s" % [test[0].get_file(), test[1], note])
+		else:
+			failed += 1
+			printerr(
+				(
+					"FAIL  %s :: %s%s\n    %s"
+					% [test[0].get_file(), test[1], note, "\n    ".join(instance.failures)]
 				)
+			)
+	if not record.is_empty():
+		var file := FileAccess.open(record, FileAccess.WRITE)
+		if file != null:
+			file.store_string(JSON.stringify(lengths, "\t", true))
 	var elapsed := (Time.get_ticks_msec() - started) / 1000.0
 	print("\n%d passed, %d failed in %.2fs" % [passed, failed, elapsed])
 	quit(1 if failed > 0 else 0)
+
+
+## Keys ("file :: test") of the tests share [param shard] of [param shards] runs.
+static func _deal(
+	tests: Array[PackedStringArray], shard: int, shards: int
+) -> Dictionary[String, bool]:
+	var known := _durations()
+	var order := tests.duplicate()
+	order.sort_custom(
+		func(a: PackedStringArray, b: PackedStringArray) -> bool:
+			var weight_a: float = known.get(_key(a), UNKNOWN_SECONDS)
+			var weight_b: float = known.get(_key(b), UNKNOWN_SECONDS)
+			return weight_a > weight_b or (weight_a == weight_b and _key(a) < _key(b))
+	)
+	var loads := PackedFloat64Array()
+	loads.resize(shards)
+	var mine: Dictionary[String, bool] = {}
+	for test: PackedStringArray in order:
+		var lightest := 0
+		for i in shards:
+			if loads[i] < loads[lightest]:
+				lightest = i
+		loads[lightest] += known.get(_key(test), UNKNOWN_SECONDS)
+		if lightest == shard:
+			mine[_key(test)] = true
+	return mine
+
+
+static func _key(test: PackedStringArray) -> String:
+	return "%s :: %s" % [test[0].get_file(), test[1]]
+
+
+static func _durations() -> Dictionary:
+	if not FileAccess.file_exists(DURATIONS):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DURATIONS))
+	return parsed if parsed is Dictionary else {}
 
 
 func _collect(dir_path: String) -> PackedStringArray:

@@ -123,7 +123,7 @@ const BUILDINGS: Dictionary[String, String] = {
 	"castle":
 	(
 		"Castle upgrade. 1: +350 health and two archers on each of its towers."
-		+ " 2: +600 health and a squad of swordsmen at the gate."
+		+ " 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired."
 		+ " The castle falls when destroyed or held by the enemy for 45 s."
 	),
 	"market": "Market: more gold every day.",
@@ -135,8 +135,8 @@ const BUILDINGS: Dictionary[String, String] = {
 	"Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return.",
 	"barracks":
 	(
-		"Barracks: room for more squads, each one dearer. Drill yard: routed squads"
-		+ " rally once more."
+		"Barracks: needed to hire tier 3 squads; room for more squads, each one dearer."
+		+ " Drill yard: routed squads rally once more."
 	),
 	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",
 	"house":
@@ -160,6 +160,11 @@ const BUILDINGS: Dictionary[String, String] = {
 	(
 		"School of bow and powder: drill 2 shooter squads for good (+12% accuracy, +3% crit,"
 		+ " +2 damage, steadier); every tower shoots 7% faster."
+	),
+	"war_school":
+	(
+		"School of War: needed to hire tier 4 squads; every squad of the garrison deals 5%"
+		+ " more damage and takes 5% less."
 	),
 }
 const TABS: Dictionary[StringName, String] = {

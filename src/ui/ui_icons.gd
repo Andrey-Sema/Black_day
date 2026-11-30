@@ -24,6 +24,7 @@ const BUILDING_ART: Dictionary[String, String] = {
 	"quarry": "smithy.png",
 	"tiltyard": "barracks.png",
 	"school": "guild.png",
+	"war_school": "barracks.png",
 	"smithy": "smithy.png",
 	"warehouse": "warehouse.png",
 	"guild": "guild.png",

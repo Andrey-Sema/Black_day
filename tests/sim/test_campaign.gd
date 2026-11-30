@@ -24,6 +24,11 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	assert_eq(
 		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"arrow"), ""
 	)
+	# A second bow tower: enemy tiers 3-5 got tougher in 0.16.0 and this test checks the
+	# campaign's flow, not its balance.
+	assert_eq(
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate + 1, &"arrow"), ""
+	)
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
 		assert_true(CampaignBattle.begin(state, false))
