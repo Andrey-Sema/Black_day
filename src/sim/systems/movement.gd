@@ -60,14 +60,20 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 			continue  # movers check overlaps every other tick (halves the cost; still smooth)
 		var pos := unit.pos
 		var radius := unit.def.radius
+		var widest := radius + world.max_body_radius - OVERLAP_TOLERANCE
+		var widest_sq := widest * widest
 		query.clear()
-		world.grid.query_radius(pos, radius + world.max_body_radius - OVERLAP_TOLERANCE, query)
+		world.grid.query_radius(pos, widest, query)
 		var pushes_done := 0
 		for other in query:
-			# Distance first: most bodies in the scanned cells do not touch this one.
+			# Distance first: most bodies in the scanned cells do not touch this one (about 25
+			# scanned for 3–4 touching in a melee). No body is wider than max_body_radius, so
+			# beyond `widest` none can touch: that cut skips reading the other's radius.
 			var offset := pos - other.pos
-			var reach := radius + other.def.radius - OVERLAP_TOLERANCE
 			var dist_sq := offset.length_squared()
+			if dist_sq >= widest_sq:
+				continue
+			var reach := radius + other.def.radius - OVERLAP_TOLERANCE
 			if dist_sq >= reach * reach:
 				continue
 			if other == unit or not other.is_alive() or unit.z != other.z:

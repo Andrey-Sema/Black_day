@@ -31,7 +31,8 @@ var units: Array[SimUnit] = []  ## alive soldiers in creation order
 var events: Array[SimEvent] = []  ## produced by the last step(), read by views
 var corpses: Array[SimCorpse] = []
 var projectiles: ProjectilePool = ProjectilePool.new()
-var grid: SpatialHash = SpatialHash.new(GRID_CELL)
+var grid: SpatialHash  ## built in _init over the field (dense cells there)
+var squad_grid: SquadGrid  ## squad anchors, for the squad target search
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY randomness source
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
@@ -67,6 +68,8 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 	db = p_db
 	rng_seed = p_seed
 	bounds = p_bounds
+	grid = SpatialHash.new(GRID_CELL, p_bounds)
+	squad_grid = SquadGrid.new(p_bounds)
 	rng.seed = p_seed
 	for def: UnitDef in db.units.values():
 		max_radius = maxf(max_radius, def.radius)
@@ -107,6 +110,7 @@ func spawn_squad(
 		grid.insert(unit)
 	squads.append(squad)
 	_squads_by_id[squad.id] = squad
+	squad_grid.insert(squad)
 	if def.has_tag(&"captain"):
 		captain_squads.append(squad)
 	if def.has_tag(&"hero") or def.has_tag(&"boss"):
@@ -428,6 +432,10 @@ func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
 	if grid.size() != units.size():
 		problems.append("grid has %d units, world has %d" % [grid.size(), units.size()])
+	if squad_grid.size() != squads.size():
+		problems.append(
+			"squad grid has %d squads, world has %d" % [squad_grid.size(), squads.size()]
+		)
 	var field := bounds.grow(0.5)
 	for unit in units:
 		if not unit.is_alive():
@@ -523,6 +531,7 @@ func _compact_units(first: int) -> void:
 			kept += 1
 		else:
 			_squads_by_id.erase(squad.id)
+			squad_grid.remove(squad)
 			captain_squads.erase(squad)
 			leader_squads.erase(squad)
 			if squad.team == 0:

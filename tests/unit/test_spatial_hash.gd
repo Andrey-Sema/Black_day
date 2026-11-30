@@ -53,3 +53,65 @@ func test_query_matches_brute_force() -> void:
 			if unit.pos.distance_to(center) <= radius and not found.has(unit):
 				fail("query %d missed unit %d" % [q, unit.id])
 				return
+
+
+## Cells over the field live in flat arrays, the rest in dictionaries. Either way a query must
+## list the same bodies in the same order as a grid of dictionaries only: separation sums its
+## pushes in that order and stops after MAX_PUSHES_PER_UNIT, so a reordering changes battles.
+func test_dense_cells_answer_like_dictionary_cells_in_the_same_order() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var field := Rect2(0, 0, 1600, 640)
+	var dense := SpatialHash.new(64.0, field)
+	var sparse := SpatialHash.new(64.0)
+	var all: Array[SimUnit] = []
+	for id in 400:
+		# A tenth of the bodies stand off the field, so both lookups are exercised.
+		var outside := id % 10 == 0
+		var pos := Vector2(rng.randf_range(0, 1600), rng.randf_range(0, 640))
+		if outside:
+			pos = Vector2(rng.randf_range(-300, 1900), rng.randf_range(-200, -1))
+		var unit := SimUnit.new(id, def, id % 2, pos)
+		all.append(unit)
+		dense.insert(unit)
+	var twins: Array[SimUnit] = []
+	for unit in all:
+		var twin := SimUnit.new(unit.id, def, unit.team, unit.pos)
+		twins.append(twin)
+		sparse.insert(twin)
+	for round in 6:
+		for q in 60:
+			var center := Vector2(rng.randf_range(-200, 1800), rng.randf_range(-150, 700))
+			var radius := rng.randf_range(5, 300)
+			var team := q % 3 - 1  # -1: any team
+			var a: Array[SimUnit] = []
+			var b: Array[SimUnit] = []
+			if team < 0:
+				dense.query_radius(center, radius, a)
+				sparse.query_radius(center, radius, b)
+			else:
+				dense.query_opponents(center, radius, team, a)
+				sparse.query_opponents(center, radius, team, b)
+			if _ids(a) != _ids(b):
+				fail("round %d query %d: %s vs %s" % [round, q, _ids(a), _ids(b)])
+				return
+		# Move everybody, some across the field edge both ways, and remove a few.
+		for i in all.size():
+			var step := Vector2(rng.randf_range(-150, 150), rng.randf_range(-150, 150))
+			all[i].pos += step
+			twins[i].pos += step
+			dense.move(all[i])
+			sparse.move(twins[i])
+		var gone := rng.randi_range(0, all.size() - 1)
+		dense.remove(all[gone])
+		sparse.remove(twins[gone])
+		all.remove_at(gone)
+		twins.remove_at(gone)
+	assert_eq(dense.size(), sparse.size())
+
+
+static func _ids(units: Array[SimUnit]) -> PackedInt32Array:
+	var ids := PackedInt32Array()
+	for unit in units:
+		ids.append(unit.id)
+	return ids

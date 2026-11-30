@@ -15,7 +15,14 @@ var id: int
 var team: int
 var def: UnitDef
 var members: Array[SimUnit] = []
-var anchor: Vector2
+var anchor: Vector2:
+	set(value):
+		anchor = value
+		if anchor_grid != null:
+			# The grid goes with its world; a squad kept after that just stops reporting.
+			var grid := anchor_grid.get_ref() as SquadGrid
+			if grid != null:
+				grid.move(self)
 var prev_anchor: Vector2
 var facing: Vector2  ## unit vector, the direction the front rank looks at
 ## Facing the squad is still wheeling towards (SquadAI.MAX_TURN a tick); zero when none.
@@ -33,6 +40,9 @@ var formation: FormationDef.Kind = FormationDef.Kind.TIGHT
 var speed_factor: float = 1.0
 var projectile_damage_factor: float = 1.0
 var target_squad_id: int = -1
+## Owned by SquadGrid: the world's grid of anchors, held weakly (the grid holds the squad).
+var anchor_grid: WeakRef = null
+var anchor_cell: int = -1  ## owned by SquadGrid
 var support_ready: int = 0
 var ability_ready: int = 0  ## boss ability cooldown (dragon breath)
 var enraged: bool = false  ## boss below its enrage threshold

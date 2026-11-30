@@ -176,13 +176,15 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 
 
 ## The nearest enemy squad when every enemy lies behind the advance (null otherwise, or with
-## no direction to advance in).
+## no direction to advance in). Runs every tick for every squad without a target, so it walks
+## the enemy list only: scanning all squads walked the whole own army first, an all-pairs cost
+## (8 µs a call on 200 squads). The enemy list keeps creation order, so the pick is the same.
 static func _nearest_enemy_behind(world: SimWorld, squad: SimSquad, direction: float) -> SimSquad:
 	if direction == 0.0:
 		return null
 	var nearest: SimSquad = null
 	var best := INF
-	for other in world.squads:
+	for other in world.opposing_squads(squad.team):
 		if other.team == squad.team or not other.is_alive() or other.routed:
 			continue
 		if (other.anchor.x - squad.anchor.x) * direction > 0.0:
@@ -367,7 +369,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	# distance, so with weights any enemy in reach may win.
 	var best_dist := INF if weighted else reach_sq
 	var melee := not squad.def.is_ranged()
-	# Hoisted out of the loop: every squad scans every other squad on its retarget tick.
+	# Hoisted out of the loop over the candidates, run on every retarget tick.
 	var team := squad.team
 	var anchor := squad.anchor
 	var on_wall := squad.wall_section >= 0
@@ -379,7 +381,14 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	# leaves a broken enemy for a fresh one.
 	var in_melee := melee and _any_engaged(squad)
 	var routed_push := tactics.routed_push * tactics.routed_push
-	for other in world.opposing_squads(team):
+	# Only squads around the reach can win, plus the current enemy (its margin below lets it
+	# win from a little beyond). The pick is the nearest, then the lowest id, so it does not
+	# depend on the order the grid lists them in. The pixel of padding covers rounding.
+	var candidates: Array[SimSquad] = []
+	world.squad_grid.query(anchor, reach + 1.0, candidates)
+	if current != null and not candidates.has(current):
+		candidates.append(current)
+	for other in candidates:
 		if other.team == team:
 			continue
 		var dist := anchor.distance_squared_to(other.anchor)
@@ -420,7 +429,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 ## Anchors of the friendly shooters, mages and healers a holding line stands beside.
 static func _guarded_allies(world: SimWorld, squad: SimSquad, out: Array[Vector2]) -> void:
 	var near := world.db.rules.tactics.guard_reach
-	for other in world.squads:
+	for other in world.allied_squads(squad.team):
 		if other.team != squad.team or other == squad or other.routed:
 			continue
 		if TargetChoice.vulnerable(other) and other.anchor.distance_to(squad.anchor) <= near:
