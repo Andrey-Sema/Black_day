@@ -39,6 +39,8 @@ var _reinforcements := Label.new()
 var _building_row := UiTiles.flow()
 var _hire_buttons: Array[Button] = []
 var _building_tiles: Array[Button] = []
+## The market stall's offers (TownLife), rebuilt with the building tiles.
+var _stall_tiles: Array[Button] = []
 var _fixed_tiles: Array[Button] = []
 ## Shown while traitors' damage keeps the gate open (CampaignState.gate_broken).
 var _gate_tile: Button
@@ -314,10 +316,11 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 
 
 func _bind_buildings(state: CampaignState) -> void:
-	for tile in _building_tiles:
+	for tile in _building_tiles + _stall_tiles:
 		_building_row.remove_child(tile)
 		tile.queue_free()
 	_building_tiles.clear()
+	_stall_tiles.clear()
 	for building: String in CampaignState.BUILDINGS:
 		if not state.can_build(building):
 			continue
@@ -335,6 +338,7 @@ func _bind_buildings(state: CampaignState) -> void:
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
 		_building_tiles.append(build)
+	_bind_stall(state)
 	_gate_tile.visible = state.gate_broken and state.event_rules != null
 	if _gate_tile.visible:
 		var mend := state.event_rules.gate_repair_cost
@@ -354,6 +358,24 @@ func _bind_buildings(state: CampaignState) -> void:
 		_describe_tile(_fixed_tiles[0])
 
 
+## One tile per offer of the market stall (a market of rank 2), after the buildings.
+func _bind_stall(state: CampaignState) -> void:
+	for index in state.stall.size():
+		var offer := state.stall[index]
+		var price := DataConvert.to_int(offer["price"])
+		var title := StallText.title(offer)
+		var tile := _tile(_building_row, title, &"supplies", "stall", null, str(index))
+		tile.text += "\n" + tr("%d g") % price
+		tile.set_meta("hint", UiHints.STALL.get(str(offer["kind"]), ""))
+		tile.set_meta("price", price)
+		tile.set_meta("offer", index)
+		UiTiles.set_icon(tile, UiIcons.building("market"))
+		UiTiles.fit(tile)
+		tile.mouse_entered.connect(_describe_tile.bind(tile))
+		_building_row.move_child(tile, _building_tiles.size() + _stall_tiles.size())
+		_stall_tiles.append(tile)
+
+
 ## The keep card for a building, supply, repair or towers tile.
 func _describe_tile(tile: Button) -> void:
 	var hint: String = tile.get_meta("hint", tile.tooltip_text)
@@ -365,6 +387,10 @@ func _describe_tile(tile: Button) -> void:
 	if _state != null and not building.is_empty():
 		var limit := _state.building_limit(building)
 		rows = [[tr("Built"), "%d/%d" % [_state.building_count(building), limit]]]
+		if building == "market" and _state.town_rules != null:
+			rows.append([tr("Food each morning"), tr("%d g") % TownLife.food_cost(_state)])
+		if building == "armory":
+			rows.append([tr("Weapon kits"), str(_state.kits)])
 		if building == "tenement":
 			rows.append([tr("Per enemy killed"), tr("%d g") % _state.economy.tenement_kill_gold])
 			rows.append([tr("Per morning"), tr("%d g") % _state.economy.tenement_daily])
@@ -378,6 +404,9 @@ func _describe_tile(tile: Button) -> void:
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
 	elif fixed in [FIX_TOWERS, FIX_FORTIFY]:
 		kind = &"build"
+	elif tile.has_meta("offer"):
+		kind = &"supplies"
+		rows = StallText.rows(_state, _db, DataConvert.to_int(tile.get_meta("offer")))
 	var title := tr(tile.text.get_slice("\n", 0))
 	var group: String = KEEP_GROUPS.get(kind, "")
 	group = tr(group)
@@ -433,13 +462,23 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			lock if not lock.is_empty() else UiHints.HIRE_MORNING
 		)
 		_afford(button, state.gold)
-	for button in _building_tiles:
+	for button in _building_tiles + _stall_tiles:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 		_afford(button, state.gold)
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 	_banner.disabled = not manage
-	_townsfolk.text = tr("%d reservists · %d at the quarry") % [state.reserve, state.quarry_crew]
+	_townsfolk.text = tr("%d townsfolk · %d at the quarry") % [state.reserve, state.quarry_crew]
+	if state.working("armory"):
+		_townsfolk.text += " · " + tr("%d weapon kits") % state.kits
+	if state.hungry and state.town_rules != null and state.phase != PHASE.NIGHT:
+		_stocks.text += (
+			"\n"
+			+ (
+				tr("Hungry today: -%d%% damage, health and resolve")
+				% (state.town_rules.hunger_percent)
+			)
+		)
 	var ironman := state.has_trial(CampaignState.Trial.IRONMAN)
 	_load.visible = state.story_id.is_empty() and not ironman
 	_allow(_repeat, morning and not state.hires_yesterday.is_empty(), UiHints.NOTHING_YESTERDAY)
@@ -487,7 +526,9 @@ func _button(
 
 
 func _request(action: String, argument: String) -> void:
-	var upgrade := argument == "house" and _state != null and _state.building_count("house") > 0
+	var upgrade := (
+		argument in CampaignState.LEVELED and _state != null and _state.building_count(argument) > 0
+	)
 	if action == "build" and argument != "castle" and not upgrade:
 		place_requested.emit(SiegeCommand.Action.BUILD_BUILDING, StringName(argument))
 	else:

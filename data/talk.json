@@ -68,6 +68,22 @@
    "fallback": "line",
    "aware": "aware_common"
   },
+  "sellsword": {
+   "units": [
+    "routier",
+    "hobelar",
+    "longbowman",
+    "gallowglass",
+    "arbalester",
+    "stradiot",
+    "landsknecht",
+    "janissary",
+    "cuirassier"
+   ],
+   "susceptible": 1.2,
+   "fallback": "line",
+   "aware": "aware_common"
+  },
   "noble": {
    "units": [
     "gendarme",
@@ -821,6 +837,57 @@
    ],
    "defeat": [
     "Ride! Ride for the hills!"
+   ]
+  },
+  "sellsword": {
+   "waiting": [
+    "Paid till sundown. After that we talk again.",
+    "Count the coins twice. Lords forget the second half."
+   ],
+   "approach": [
+    "Here they come. Earn your silver.",
+    "Steady. Dead men collect no wages."
+   ],
+   "dread": [
+    "Nobody said anything about this in the contract."
+   ],
+   "success": [
+    "That one's worth a bonus!",
+    {
+     "t": "Tell the paymaster to write that down.",
+     "tone": "humor"
+    }
+   ],
+   "failure": [
+    "This is not what we were hired for!"
+   ],
+   "losses": [
+    "Too many dead. The price just went up."
+   ],
+   "wounded": [
+    "Hurt. Put it on the surgeon's bill."
+   ],
+   "panic": [
+    "The contract's over! Every man for himself!"
+   ],
+   "rally": [
+    "Fine. One more push, then we talk terms."
+   ],
+   "idle": [
+    {
+     "t": "Three days' pay and not one fight. Best job I ever had.",
+     "tone": "humor"
+    },
+    {
+     "t": "Whose flag are we under today? Never mind, it pays.",
+     "tone": "humor"
+    }
+   ],
+   "victory": [
+    "We won. Now, about our wages..."
+   ],
+   "defeat": [
+    "No pay is worth this. Run!"
    ]
   },
   "noble": {

@@ -16,7 +16,7 @@ func test_two_tenements_pay_rent_for_kills_and_mornings() -> void:
 	world.siege.winner = 0
 	world.supplies.kills = 30
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(_entries(state, "rent"), [30 * 2 * 2], "2 gold a kill from each house")
+	assert_eq(_entries(state, "rent"), [30 * 1 * 2], "1 gold a kill from each house (0.17.0)")
 	state.pay("hire", state.gold - 100)  # far from the gold limit, so nothing is cut off
 	assert_true(state.advance())
 	var income: Array[int] = _entries(state, "income")
@@ -33,7 +33,7 @@ func test_tenements_survive_a_save() -> void:
 	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(copy != null, "the save loads")
 	assert_eq(copy.building_count("tenement"), 2)
-	assert_eq(CampaignBattle.rent(copy, 10), 40)
+	assert_eq(CampaignBattle.rent(copy, 10), 20)
 
 
 static func _entries(state: CampaignState, reason: String) -> Array[int]:

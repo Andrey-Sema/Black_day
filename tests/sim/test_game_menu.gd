@@ -72,7 +72,12 @@ func test_restart_in_the_pause_menu_starts_the_battle_again() -> void:
 	assert_true(before.tick > 0)
 	menu.open(GameMenu.Mode.PAUSE)
 	menu.choose(&"restart")
-	await play(3)
+	# The restart waits for the background ticks: with the bigger armies of 0.17.0 a loaded
+	# machine may hold a few frames first (BattleSandbox._hold_frame).
+	for i in 20:
+		await play(3)
+		if sandbox.get("world") != before:
+			break
 	var after: SimWorld = sandbox.get("world")
 	assert_true(after != before, "a new battle")
 	assert_false(menu.visible)

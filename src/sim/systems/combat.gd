@@ -63,6 +63,7 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		damage = maxi(1, damage * 3 / 4)
 	if CombatRules.mounted_guard(attacker.def, target.def):
 		damage = maxi(1, roundi(damage * world.db.rules.combat.mounted_guard_factor))
+	damage = SquadDrill.ward(attacker.def, world.get_squad(target.squad_id), damage)
 	if charge >= CombatRules.MIN_CHARGE:
 		attacker.run_ticks = 0
 		if is_braced(target):
@@ -238,6 +239,7 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 	if projectile.drill_percent != 0 or projectile.drill_flat != 0:
 		damage = maxi(1, damage * (100 + projectile.drill_percent) / 100 + projectile.drill_flat)
 	damage = Arcana.damage(world, projectile, victim, damage)
+	damage = SquadDrill.ward(projectile.shooter_def, squad, damage)
 	var hit := SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage)
 	hit.critical = critical
 	world.events.append(hit)

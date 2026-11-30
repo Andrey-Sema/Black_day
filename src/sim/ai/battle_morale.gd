@@ -63,20 +63,26 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 		bonus += world.db.rules.events.king_resolve
 	if squad.formation == FormationDef.Kind.LOOSE:
 		bonus -= world.db.rules.troops.loose_resolve_penalty
+	var blows := losses + wounds * rules.wound_penalty + mini(rules.pressure_cap, pressure)
+	blows += squad.shock
+	if squad.drill != null and squad.drill.steady > 0:
+		blows -= blows * squad.drill.steady / 100  # a book of the art of war
 	squad.resolve = (
 		rules.base
 		+ squad.def.morale
-		- losses
-		- wounds * rules.wound_penalty
-		- mini(rules.pressure_cap, pressure)
-		- squad.shock
+		- blows
 		+ mini(rules.support_cap, support)
 		+ bonus
 		+ squad.heart
 	)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
-	if squad.resolve <= rules.rout_resolve:
+	if TownDrill.mercenaries_quit(world, squad):
+		_route(world, squad)
+		squad.broken = true  # paid to fight, not to die: they leave for good
+		if world.siege != null and squad.team == 0:
+			world.siege.message("Mercenaries have had enough and leave the field")
+	elif squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
 
 
@@ -144,6 +150,8 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 		fear = FactionDoctrine.fear_pressure(world, other)
 	elif undead:
 		fear = rules.undead_fear_pressure  # the dead walking dismay the living
+	if undead and squad.drill != null and squad.drill.undead_ward > 0:
+		fear -= fear * squad.drill.undead_ward / 100  # the cathedral's blessing
 	return (rules.flank_pressure if flank else 0) + fear
 
 

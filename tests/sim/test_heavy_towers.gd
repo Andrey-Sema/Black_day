@@ -45,7 +45,8 @@ func test_a_ballista_bolt_runs_through_the_line() -> void:
 	while not siege.shots.is_empty():
 		world.step()
 	var hurt := column.members.filter(func(unit: SimUnit) -> bool: return unit.hp < unit.def.max_hp)
-	assert_true(hurt.size() + (4 - column.members.size()) >= 2, "more than one soldier hit")
+	var fallen := column.def.squad_size - column.members.size()
+	assert_true(hurt.size() + fallen >= 2, "more than one soldier hit")
 
 
 func test_a_catapult_lobs_a_wide_stone_and_crushes_engines() -> void:

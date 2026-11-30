@@ -17,6 +17,10 @@ var aim_percent: int = 0
 var crit: int = 0
 ## The undead do not frighten it.
 var fearless: bool = false
+## Town (0.17.0, TownDrill): blows and dread of the undead this many percent weaker (cathedral),
+## and this many percent of every blow to its resolve shrugged off (a book of the art of war).
+var undead_ward: int = 0
+var steady: int = 0
 
 
 static func of(world: SimWorld, unit: SimUnit) -> SquadDrill:
@@ -36,7 +40,17 @@ func strike(damage: int) -> int:
 
 
 func endure(damage: int) -> int:
-	return maxi(1, damage * 100 / (100 + guard_percent) - armor)
+	return maxi(1, damage * 100 / maxi(10, 100 + guard_percent) - armor)
+
+
+## [param damage] of a blow or shot by [param attacker] on a soldier of [param victim_squad]
+## after the cathedral's ward against the undead.
+static func ward(attacker: UnitDef, victim_squad: SimSquad, damage: int) -> int:
+	if victim_squad == null or victim_squad.drill == null or victim_squad.drill.undead_ward == 0:
+		return damage
+	if not attacker.has_tag(&"undead"):
+		return damage
+	return maxi(1, damage * (100 - victim_squad.drill.undead_ward) / 100)
 
 
 func spread(value: float) -> float:
@@ -44,6 +58,9 @@ func spread(value: float) -> float:
 
 
 func checksum() -> int:
-	return hash(
-		[damage_percent, flat_damage, guard_percent, armor, resolve, aim_percent, crit, fearless]
-	)
+	var data: Array = [
+		damage_percent, flat_damage, guard_percent, armor, resolve, aim_percent, crit, fearless
+	]
+	if undead_ward != 0 or steady != 0:  # older drills keep their checksums
+		data.append_array([undead_ward, steady])
+	return hash(data)

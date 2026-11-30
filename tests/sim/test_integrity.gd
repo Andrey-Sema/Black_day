@@ -32,7 +32,8 @@ func test_dawn_ransoms_the_prisoners_once() -> void:
 	assert_true(state.advance())
 	var paid := 4 * state.economy.ransom_per_prisoner
 	assert_eq(state.prisoners, 0)
-	assert_true(state.summary.ends_with("ransom %d gold" % paid), state.summary)
+	var first_line := state.summary.get_slice("\n", 0)
+	assert_true(first_line.ends_with("ransom %d gold" % paid), state.summary)
 	assert_eq(state.ledger.entries[1], {"day": 1, "reason": "ransom", "amount": paid})
 	assert_true(state.gold > gold)
 	state.phase = CampaignState.Phase.NIGHT

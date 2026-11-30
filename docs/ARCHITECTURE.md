@@ -293,6 +293,42 @@ systems/ (без состояния): SquadAI, UnitAI, Combat, Movement
   машины через `engine_rate` (`SiegeWarfare.reload_ticks`). Числа — `rules.json` →
   `settlement` (`SettlementRules`), цены — `economy.building_cost`.
 
+## Город, наёмники и большие отряды (0.17.0)
+
+- **Жизнь города** — `TownLife` (`src/sim/campaign/town_life.gd`), числа — `rules.json` →
+  `town` (`TownRules`). Утром (`CampaignState.advance`): налог каждого жителя
+  (`Settlement.dawn` → `TownLife.tax`, запись книги `reservists`), дома заселяются или пустеют
+  (`settle_houses`), рынок продаёт еду на жителей и солдат (`feed`, запись `food`); без рынка
+  или без золота на еду `state.hungry` — гарнизон сегодня голоден. Затем оружейная куёт
+  комплекты (`kits`), лавка рынка 2-го ранга получает предложения (`stall`), лагерь наёмников
+  открывается заново (`mercenaries_today`). Броски — хеш от сида кампании, дня и `days_before`,
+  а не общий генератор: переигранный день получает ту же удачу. Состояние города — ключ `town`
+  в сохранении (`TownLife.write`/`read`, старые сохранения без него читаются).
+- **Рынок 2-го ранга и дом** — одна постройка на все уровни: `CampaignState.LEVELED`
+  (улучшение без выбора места), счётчик в `buildings` — её уровень. Ваучер каменщиков
+  (`vouchers`) снимает процент с `building_price` один раз и стирается при постройке.
+- **В бою** — `TownDrill` (`src/sim/army/town_drill.gd`) через `BattleSupplies.drill_garrison`
+  (и при найме в рейде): собор (стойкость, `SquadDrill.undead_ward` — удары и страх нежити
+  слабее), книги боевого искусства (`supplies.books`: два качества ветви и `SquadDrill.steady` —
+  доля удара по стойкости гасится в `BattleMorale.assess`), голод (минус урон, защита,
+  стойкость). Новые поля `SquadDrill` входят в контрольную сумму, только когда не нулевые:
+  старые бои сохраняют свои суммы.
+- **Наёмники** — юниты с тегом `mercenary` (`units.csv`): нанимаются только в лагере
+  наёмников (`TownLife.mercenary_lock` вместо требований ранга в `CampaignEvents.hire_lock`),
+  не нанимаются в рейде; `TownDrill.mercenaries_quit` уводит отряд навсегда после потери
+  `town.mercenary_flee_percent` бойцов. Пока своих атласов нет, носят атлас «аналога»
+  (`ArmySpriteCatalog.STAND_INS`).
+- **Башни и толпа** — `siege.json` → `tower_crowd_percent` (40): прибавка к урону каждой
+  башни (`SiegeWarfare._tower`, вместе с `SiegeBattle.tower_damage` работ замка), потому что
+  отряды стали вдвое больше, а укрепления нет.
+- **Отряды на стене** — `SimSquad.file_cap`: при подъёме на стену (`SiegeBattle.mount`) отряд
+  строится в столько рядов, сколько нужно, чтобы шеренги поместились в длину участка
+  (`files_along`); на земле ограничения нет.
+- **Жители во дворе** — `TownsfolkLayer` (`src/view/art/`, дочерний слой `LandscapeLayer`):
+  только отображение, свой генератор и своё время; мир читается в `show_town` после
+  `collect()`, кадр рисуется из своих копий. Фигуры — `TownsfolkArt` (пока рисует код, лист
+  Кодекса подхватится сам, см. `docs/tasks/ART_TOWN_AND_MERCENARIES.md`).
+
 ## Целостность данных игрока
 
 `Seal` (`src/data/seal.gd`) подписывает локальные файлы. `CampaignLedger`

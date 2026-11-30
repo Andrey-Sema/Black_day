@@ -16,6 +16,8 @@
     "keep_hp_rank_1": 350,
     "keep_hp_rank_2": 600,
     "keep_hold_seconds": 45,
+    "_tower_crowd": "tower_crowd_percent (0.17.0): every tower hits this many percent harder, because squads grew (tier 1-2 +4 soldiers, 3 +3, 4-5 +2) and fixed defences would otherwise face twice the crowd.",
+    "tower_crowd_percent": 40,
     "keep_radius": 85,
     "assault_seconds": 203,
     "night_seconds": 12,

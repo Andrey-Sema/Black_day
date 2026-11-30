@@ -41,7 +41,8 @@ func test_four_wall_states_and_breach_changes_squad_navigation() -> void:
 	assert_eq(section.state(), SiegeSegment.State.BREACHED)
 	assert_true(section.passable())
 	_run(160)
-	assert_true(squad.anchor.is_equal_approx(destination))
+	# A squad of four riders at the field's edge stands a little inside it (0.17.0).
+	assert_true(squad.anchor.distance_to(destination) < 24.0, "anchor %s" % squad.anchor)
 	assert_true(squad.members[0].pos.x > _wall.x + _wall.half_width)
 	assert_empty(_world.validate())
 
@@ -210,7 +211,7 @@ func test_enemy_ladder_is_carried_by_spearmen_and_falls_with_them() -> void:
 	var ladder := _siege.add_machine(&"ladder", section.index, _wall.face(section, 1, 420))
 	var crew := LadderCrew.attach(_world, ladder)
 	assert_eq(crew.def.id, &"spearman")
-	assert_eq(crew.members.size(), 4, "four spearmen carry the ladder")
+	assert_eq(crew.members.size(), crew.def.squad_size, "a squad of spearmen carries the ladder")
 	assert_true(ladder.carried())
 	ladder.damage(60)
 	assert_eq(ladder.hp, ladder.profile.hp, "only the crew can be hit, not the ladder")
@@ -375,7 +376,10 @@ func test_mine_is_one_use_and_moat_slows() -> void:
 	_world.step()
 	assert_true(mine.spent)
 	assert_true(_health(raiders) < health)
-	assert_near(riders.members[0].slow_factor, moat.profile.speed)
+	var wading := riders.members.filter(
+		func(rider: SimUnit) -> bool: return is_equal_approx(rider.slow_factor, moat.profile.speed)
+	)
+	assert_false(wading.is_empty(), "riders in the moat wade slowly")
 	health = _health(raiders)
 	_run(25)
 	assert_eq(_health(raiders), health, "mine cannot fire twice")
@@ -421,6 +425,11 @@ func test_fire_spreads_through_wood_and_detonates_powder() -> void:
 func test_cannon_ball_bounces_once_and_hits_units_in_its_path() -> void:
 	_spawn(&"militia", Vector2(440, 70))
 	var outer := _spawn(&"gendarme", Vector2(1570, 230), 1)
+	var shift := 230.0 - outer.members[0].pos.y  # a squad of four (0.17.0): its first rider
+	for rider in outer.members:  # stands in the ball's path
+		rider.pos.y += shift
+		rider.prev_pos = rider.pos
+		_world.grid.move(rider)
 	var initial := outer.members[0].hp
 	var shot := SiegeShot.new(
 		SiegeShot.Target.AREA, 0, Vector2(1300, 230), Vector2(1500, 230), 0, 1, 80

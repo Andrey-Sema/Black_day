@@ -312,6 +312,7 @@ func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
 	squad.order_queue.clear()
 	squad.anchor = fortress.center(section)
 	squad.prev_anchor = squad.anchor
+	squad.file_cap = squad.files_along(section.band.y - section.band.x)
 	squad.refresh_formation()
 	for member in squad.members:
 		member.z = fortress.height
@@ -327,6 +328,8 @@ func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
 func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 	var section := fortress.segments[squad.wall_section]
 	squad.wall_section = -1
+	squad.file_cap = 0
+	squad.refresh_formation()
 	squad.anchor = fortress.face(section, side_team, squad.back_extent() + 18.0)
 	squad.prev_anchor = squad.anchor
 	squad.refresh_formation()

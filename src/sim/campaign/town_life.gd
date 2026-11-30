@@ -1,0 +1,366 @@
+class_name TownLife
+extends RefCounted
+## The townsfolk's mornings (0.17.0): taxes, food from the market, hunger, the houses filling
+## or emptying, the armory's weapon kits, the market's stall and the mercenaries' daily hires.
+## Rolls come from the campaign's seed and the day (not a shared generator), so a retried day
+## has the same luck. Numbers: the "town" section of rules.json (TownRules).
+
+## Bounds a save may hold.
+const MAX_KITS: int = 30
+const MAX_STALL: int = 6
+const MAX_MERCENARIES: int = 10
+## Qualities a book of the art of war may teach; "aim" only to shooters and mages.
+const STATS: Array[String] = ["damage", "health", "morale", "aim"]
+const AIMED_BRANCHES: Array[String] = ["shooters", "mages"]
+const BRANCHES: Array[String] = ["swords", "polearms", "shooters", "cavalry", "mages", "special"]
+const OFFERS: Array[String] = ["powder", "voucher", "book"]
+
+
+static func rules_of(state: CampaignState) -> TownRules:
+	return state.town_rules
+
+
+## Townsfolk of the keep: the reserve at hand and the quarry's crew.
+static func population(state: CampaignState) -> int:
+	return state.reserve + state.quarry_crew
+
+
+## Soldiers who eat: every man of the roster, fit or wounded.
+static func soldiers(state: CampaignState) -> int:
+	var count := 0
+	for row in state.roster:
+		var wounded: Array = row["wounded"]
+		count += DataConvert.to_int(row["fit"]) + wounded.size()
+	return count
+
+
+## Gold the day's food costs at the market (town.food_tenths a mouth, rounded up).
+static func food_cost(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	if rules == null:
+		return 0
+	return (rules.food_tenths * (population(state) + soldiers(state)) + 9) / 10
+
+
+## Dawn, before the upkeep: the market sells the day's food. Without a working market, or
+## without the gold for all of it, the garrison goes hungry today. Returns the gold paid.
+static func feed(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	state.hungry = false
+	if rules == null:
+		return 0
+	if not state.working("market"):
+		state.hungry = true
+		return 0
+	var cost := food_cost(state)
+	var paid := mini(state.gold, cost)
+	if paid > 0:
+		state.pay("food", paid)
+	state.hungry = paid < cost
+	return paid
+
+
+## The morning tax of every townsman: tax_low or tax_high gold, with a cathedral tax_top with
+## cathedral_top_tax_percent chance.
+static func tax(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	if rules == null:
+		return 0
+	var cathedral := state.working("cathedral")
+	var total := 0
+	for i in population(state):
+		if cathedral and roll(state, "tithe", i, 100) < rules.cathedral_top_tax_percent:
+			total += rules.tax_top
+		else:
+			total += rules.tax_high if roll(state, "tax", i, 2) == 1 else rules.tax_low
+	return total
+
+
+## Most tax a morning can bring (the ledger's bound).
+static func most_tax(rules: TownRules) -> int:
+	return Settlement.MAX_RESERVE * maxi(rules.tax_top, rules.tax_high) if rules != null else 0
+
+
+## The houses at dawn: settlement.house_daily_reserve newcomers (market_growth_percent more
+## with a working market); without one, hungry_loss_min..max townsfolk leave. The idle reserve
+## leaves first, then the quarry's crew. Returns the change.
+static func settle_houses(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	var houses := state.settlement_rules
+	if rules == null or houses == null or Settlement.house_level(state) == 0:
+		return 0
+	var before := population(state)
+	var growth := houses.house_daily_reserve
+	var market := state.working("market")
+	if market:
+		growth = growth * (100 + rules.market_growth_percent) / 100
+	var room := maxi(0, Settlement.reserve_cap(state) - population(state))
+	state.reserve += mini(growth, room)
+	if not market:
+		var spread := rules.hungry_loss_max - rules.hungry_loss_min + 1
+		var loss := rules.hungry_loss_min + roll(state, "exodus", 0, spread)
+		var from_reserve := mini(loss, state.reserve)
+		state.reserve -= from_reserve
+		state.quarry_crew = maxi(0, state.quarry_crew - (loss - from_reserve))
+	return population(state) - before
+
+
+## The morning's lines for the summary: food bought or hunger, townsfolk come or gone.
+static func morning_notes(state: CampaignState, food: int) -> PackedStringArray:
+	var rules := rules_of(state)
+	var notes: PackedStringArray = []
+	if rules == null:
+		return notes
+	if state.hungry and not state.working("market"):
+		notes.append(
+			"No market, no food: the garrison is hungry today (-%d%%)" % rules.hunger_percent
+		)
+	elif state.hungry:
+		notes.append(
+			"Not enough gold for food: the garrison is hungry today (-%d%%)" % rules.hunger_percent
+		)
+	elif food > 0:
+		notes.append("Food from the market: -%d gold" % food)
+	if state.town_change > 0:
+		notes.append("Townsfolk came: +%d" % state.town_change)
+	elif state.town_change < 0:
+		notes.append("Townsfolk left the keep: %d" % -state.town_change)
+	return notes
+
+
+## Dawn: the armory forges its kits, the mercenaries' camp opens anew, the stall is restocked.
+static func morning(state: CampaignState) -> void:
+	state.mercenaries_today = 0
+	forge(state)
+	open_stall(state)
+
+
+static func forge(state: CampaignState) -> void:
+	var rules := rules_of(state)
+	if rules != null and state.working("armory"):
+		state.kits = mini(rules.armory_kit_cap, state.kits + rules.armory_daily_kits)
+
+
+## A building just raised: the armory's first kits, the market's stall on its second rank.
+static func on_built(state: CampaignState, kind: String) -> void:
+	if kind == "armory":
+		forge(state)
+	elif kind == "market" and state.building_count("market") == 2:
+		open_stall(state)
+
+
+## Price of [param def] for this campaign: a regular squad takes one of the armory's kits and
+## costs armory_kit_percent less (mercenaries and heroes bring their own arms).
+static func kit_price(state: CampaignState, def: UnitDef, price: int) -> int:
+	var rules := rules_of(state)
+	if rules == null or not uses_kit(state, def):
+		return price
+	return price * (100 - rules.armory_kit_percent) / 100
+
+
+static func uses_kit(state: CampaignState, def: UnitDef) -> bool:
+	return (
+		state.kits > 0
+		and state.working("armory")
+		and not def.has_tag(&"mercenary")
+		and not def.has_tag(&"hero")
+	)
+
+
+## Why the camp cannot send [param def] today ("" when it can, or when it is no mercenary).
+static func mercenary_lock(state: CampaignState, def: UnitDef) -> String:
+	var rules := rules_of(state)
+	if not def.has_tag(&"mercenary") or rules == null:
+		return ""
+	if not state.working("mercenary_camp"):
+		return "Mercenaries are hired at a mercenary camp."
+	if state.mercenaries_today >= rules.mercenary_daily_hires:
+		return "The camp sends %d mercenary squads a day." % rules.mercenary_daily_hires
+	return ""
+
+
+## Restocks the market's stall (a market of rank 2): town.stall_offers offers, each once.
+static func open_stall(state: CampaignState) -> void:
+	state.stall.clear()
+	var rules := rules_of(state)
+	if rules == null or state.building_count("market") < 2 or not state.working("market"):
+		return
+	var attempt := 0
+	while state.stall.size() < rules.stall_offers and attempt < rules.stall_offers * 6:
+		var offer := _offer(state, rules, attempt)
+		attempt += 1
+		if not offer.is_empty() and not _offered(state, offer):
+			state.stall.append(offer)
+
+
+static func _offer(state: CampaignState, rules: TownRules, attempt: int) -> Dictionary:
+	match OFFERS[roll(state, "offer", attempt, OFFERS.size())]:
+		"powder":
+			return _deal("powder", "", 0, [], rules.stall_powder_price)
+		"voucher":
+			var sites: Array[String] = []
+			for kind in CampaignState.BUILDINGS:
+				if state.can_build(kind) and not state.vouchers.has(kind) and kind != "warehouse":
+					sites.append(kind)
+			if sites.is_empty():
+				return {}
+			var site := sites[roll(state, "site", attempt, sites.size())]
+			var spread := rules.voucher_max_percent - rules.voucher_min_percent + 1
+			var percent := rules.voucher_min_percent + roll(state, "cut", attempt, spread)
+			var saved := state.building_price(site) * percent / 100
+			return _deal(
+				"voucher", site, percent, [], maxi(1, saved * rules.voucher_price_percent / 100)
+			)
+		_:
+			var open: Array[String] = []
+			for branch in BRANCHES:
+				if not state.books.has(branch):
+					open.append(branch)
+			if open.is_empty():
+				return {}
+			var branch := open[roll(state, "branch", attempt, open.size())]
+			var stats := book_stats(state, branch, attempt)
+			return _deal("book", branch, rules.book_percent, stats, rules.book_price)
+
+
+static func _deal(
+	kind: String, target: String, percent: int, stats: Array, price: int
+) -> Dictionary:
+	return {"kind": kind, "target": target, "percent": percent, "stats": stats, "price": price}
+
+
+static func _offered(state: CampaignState, offer: Dictionary) -> bool:
+	for other in state.stall:
+		if other["kind"] == offer["kind"] and other["target"] == offer["target"]:
+			return true
+	return false
+
+
+## Two different qualities a book teaches [param branch] (aim only to shooters and mages).
+static func book_stats(state: CampaignState, branch: String, attempt: int) -> Array:
+	var pool: Array[String] = ["damage", "health", "morale"]
+	if branch in AIMED_BRANCHES:
+		pool.append("aim")
+	var first := pool[roll(state, "first", attempt, pool.size())]
+	pool.erase(first)
+	return [first, pool[roll(state, "second", attempt, pool.size())]]
+
+
+## Buys stall offer [param index]. Returns a notice ("" when done).
+static func buy(state: CampaignState, index: int) -> String:
+	if not state.can_manage():
+		return "The stall trades in the morning or at night."
+	if index < 0 or index >= state.stall.size():
+		return "Choose an offer."
+	var offer := state.stall[index]
+	var price := DataConvert.to_int(offer["price"])
+	if state.gold < price:
+		return "This costs %d gold." % price
+	var target := str(offer["target"])
+	match str(offer["kind"]):
+		"powder":
+			if state.powder >= state.powder_cap():
+				return "Storage is full."
+			var shipment := rules_of(state).stall_powder_shipment
+			state.powder = mini(state.powder_cap(), state.powder + shipment)
+			state.pay("stock", price)
+		"voucher":
+			state.vouchers[target] = DataConvert.to_int(offer["percent"])
+			state.pay("market", price)
+		"book":
+			state.books[target] = (offer["stats"] as Array).duplicate()
+			state.pay("market", price)
+	state.stall.remove_at(index)
+	return ""
+
+
+## A roll in 0..[param sides]-1 for [param what] (the [param index]th of the day).
+static func roll(state: CampaignState, what: String, index: int, sides: int) -> int:
+	if sides <= 1:
+		return 0
+	return posmod(hash([state.seed_value, state.days_before, state.day, what, index]), sides)
+
+
+## Whether stall offer [param raw] read from a save is one the game can make.
+static func valid_offer(raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	var offer: Dictionary = raw
+	var kind := str(offer.get("kind"))
+	var target := str(offer.get("target"))
+	var price := DataConvert.to_int(offer.get("price"), -1)
+	var stats: Variant = offer.get("stats")
+	if kind not in OFFERS or price < 1 or price > 20000 or not stats is Array:
+		return false
+	match kind:
+		"voucher":
+			return target in CampaignState.BUILDINGS and valid_percent(offer.get("percent"))
+		"book":
+			return target in BRANCHES and valid_stats(stats)
+	return target.is_empty()
+
+
+static func valid_percent(raw: Variant) -> bool:
+	var value := DataConvert.to_int(raw, -1)
+	return value >= 1 and value <= 90
+
+
+static func valid_stats(raw: Variant) -> bool:
+	if not raw is Array or (raw as Array).size() != 2:
+		return false
+	var stats: Array = raw
+	return str(stats[0]) in STATS and str(stats[1]) in STATS and str(stats[0]) != str(stats[1])
+
+
+## The town's state for a save (CampaignCodec).
+static func write(state: CampaignState) -> Dictionary:
+	return {
+		"hungry": state.hungry,
+		"kits": state.kits,
+		"stall": state.stall,
+		"vouchers": state.vouchers,
+		"books": state.books,
+		"mercenaries": state.mercenaries_today,
+	}
+
+
+## Reads [method write]'s dictionary into [param state]; false for anything the game could
+## not have written.
+static func read(state: CampaignState, raw: Variant) -> bool:
+	if not raw is Dictionary:
+		return false
+	var data: Dictionary = raw
+	var kits := DataConvert.to_int(data.get("kits"), -1)
+	var hired := DataConvert.to_int(data.get("mercenaries"), -1)
+	var stall: Variant = data.get("stall", [])
+	var vouchers: Variant = data.get("vouchers", {})
+	var books: Variant = data.get("books", {})
+	if kits < 0 or kits > MAX_KITS or hired < 0 or hired > MAX_MERCENARIES:
+		return false
+	if not stall is Array or (stall as Array).size() > MAX_STALL:
+		return false
+	if not vouchers is Dictionary or not books is Dictionary:
+		return false
+	for offer: Variant in stall as Array:
+		if not valid_offer(offer):
+			return false
+	for kind: Variant in vouchers as Dictionary:
+		if str(kind) not in CampaignState.BUILDINGS or not valid_percent(vouchers[kind]):
+			return false
+	for branch: Variant in books as Dictionary:
+		if str(branch) not in BRANCHES or not valid_stats(books[branch]):
+			return false
+	state.hungry = DataConvert.to_bool(data.get("hungry"))
+	state.kits = kits
+	state.mercenaries_today = hired
+	state.stall.clear()
+	for offer: Variant in stall as Array:
+		state.stall.append(offer as Dictionary)
+	state.vouchers.clear()
+	for kind: Variant in vouchers as Dictionary:
+		state.vouchers[str(kind)] = DataConvert.to_int(vouchers[kind])
+	state.books.clear()
+	for branch: Variant in books as Dictionary:
+		var stats: Array = books[branch]
+		state.books[str(branch)] = [str(stats[0]), str(stats[1])]
+	return true

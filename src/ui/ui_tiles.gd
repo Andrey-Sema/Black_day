@@ -12,6 +12,7 @@ const COLORS: Dictionary[StringName, Color] = {
 	&"mages": Color("8a62c4"),
 	&"heroes": Color("d4783a"),
 	&"support": Color("3e9e9a"),
+	&"mercenaries": Color("b5893f"),
 	&"squads": Color("5a7f9e"),
 	&"build": Color("4f9e5a"),
 	&"repair": Color("d08a34"),
@@ -32,7 +33,7 @@ const MIN_FONT: int = 12
 const BACKGROUND := Color("1c252d")
 ## Troop classes of a hireable unit, in the order the army page shows them.
 const TROOP_CLASSES: Array[StringName] = [
-	&"infantry", &"ranged", &"cavalry", &"mages", &"heroes", &"support"
+	&"infantry", &"ranged", &"cavalry", &"mages", &"heroes", &"support", &"mercenaries"
 ]
 const CLASS_TITLES: Dictionary[StringName, String] = {
 	&"infantry": "Infantry",
@@ -41,6 +42,7 @@ const CLASS_TITLES: Dictionary[StringName, String] = {
 	&"mages": "Mages",
 	&"heroes": "Heroes",
 	&"support": "Support",
+	&"mercenaries": "Mercenaries",
 }
 
 
@@ -170,6 +172,8 @@ static func _face(fill: Color, edge: Color) -> StyleBoxFlat:
 
 
 static func troop_class(def: UnitDef) -> StringName:
+	if def.has_tag(&"mercenary"):
+		return &"mercenaries"
 	if def.has_tag(&"cavalry"):
 		return &"cavalry"
 	if def.has_tag(&"mage"):

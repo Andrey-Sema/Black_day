@@ -12,26 +12,32 @@ func before_each() -> void:
 
 func test_a_house_brings_reservists_who_refill_and_earn() -> void:
 	var state := _state()
+	var first := _db.rules.settlement.house_first_reserve
 	assert_eq(state.build(_db, "house"), "")
-	assert_eq(state.reserve, 3)
+	assert_eq(state.reserve, first)
+	assert_eq(Settlement.reserve_cap(state), _db.rules.settlement.house_caps[0])
 	var row := _row(state, "swordsman")
 	row["fit"] = 1
 	assert_eq(Settlement.refill(state, _db, DataConvert.to_int(row["id"])), "")
 	assert_eq(DataConvert.to_int(row["fit"]), 3, "two soldiers for a tier-2 squad")
-	assert_eq(state.reserve, 2)
+	assert_eq(state.reserve, first - 1)
 	var arquebus := _row(state, "arquebusier")
 	arquebus["fit"] = 1
 	var refused := Settlement.refill(state, _db, DataConvert.to_int(arquebus["id"]))
 	assert_false(refused.is_empty(), "tier 4 needs level 3")
+	assert_eq(state.build(_db, "market"), "", "a market feeds the town")
 	state.phase = CampaignState.Phase.NIGHT
+	var taxpayers := state.reserve
 	assert_true(state.advance())
-	assert_eq(state.reserve, 4, "two idle reservists stayed, two came")
+	var newcomers := _db.rules.settlement.house_daily_reserve * 3 / 2
+	assert_eq(state.reserve, taxpayers + newcomers, "with a market half as many again come")
 	assert_true(state.audit().is_empty(), str(state.audit()))
 	var earned := 0
 	for entry in state.ledger.entries:
 		if entry["reason"] == "reservists":
 			earned += DataConvert.to_int(entry["amount"])
-	assert_eq(earned, 2 * 4, "4 gold for each idle reservist")
+	var town := _db.rules.town
+	assert_true(earned >= taxpayers * town.tax_low and earned <= taxpayers * town.tax_high)
 
 
 func test_house_levels_reach_higher_tiers() -> void:
@@ -54,7 +60,7 @@ func test_the_quarry_crew_comes_from_the_reserve_and_mends_in_battle() -> void:
 	assert_eq(Settlement.quarry_workers(state), 0, "one is not a crew")
 	assert_eq(Settlement.crew(state, 2), "")
 	assert_eq(state.quarry_crew, 3)
-	assert_eq(state.reserve, 0)
+	assert_eq(state.reserve, _db.rules.settlement.house_first_reserve - 3)
 	assert_eq(Settlement.quarry_workers(state), 1)
 	assert_eq(Settlement.repair_bonus(state), _db.rules.settlement.quarry_repair_bonus)
 	var world := SimWorld.new(_db, 3, BattleSetup.FIELD)

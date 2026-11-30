@@ -65,6 +65,19 @@ const KINDS: Dictionary[StringName, bool] = {
 	&"war_captain": true,
 	&"shield_captain": true,
 }
+## Mercenaries (0.17.0) wear the atlas of their counterpart of our own until their own are
+## painted (docs/tasks/ART_TOWN_AND_MERCENARIES.md): a painted one moves to KINDS.
+const STAND_INS: Dictionary[StringName, StringName] = {
+	&"routier": &"militia",
+	&"hobelar": &"scout_rider",
+	&"longbowman": &"archer",
+	&"gallowglass": &"billman",
+	&"arbalester": &"crossbowman",
+	&"stradiot": &"reiter",
+	&"landsknecht": &"greatsword",
+	&"janissary": &"arquebusier",
+	&"cuirassier": &"gendarme",
+}
 ## Faction looks of the enemy captains (atlases with no unit of their own).
 const LOOKS: Dictionary[StringName, bool] = {
 	&"drill_captain_empire": true,
@@ -88,6 +101,8 @@ const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts
 static func model(def: UnitDef) -> StringName:
 	if KINDS.has(def.id):
 		return def.id
+	if STAND_INS.has(def.id):
+		return STAND_INS[def.id]
 	return &"arquebusier" if def.is_ranged() else &"pikeman"
 
 

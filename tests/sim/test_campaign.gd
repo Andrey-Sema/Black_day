@@ -20,6 +20,7 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		full.reinforce(db.get_unit(&"archer"))
 	assert_eq(full.hire(db, &"archer"), "No space for this squad.")
 	assert_eq(state.build(db, "smithy"), "")
+	assert_eq(state.build(db, "market"), "", "the market feeds the garrison (0.17.0)")
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &""), "")
 	assert_eq(
 		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"arrow"), ""
@@ -58,6 +59,12 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate - 1, &"")
 			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
 			state.stock("powder")
+			# Fill the ranks again, as a player would: bigger armies (0.17.0) wear the
+			# garrison down faster than the starting army can last three days.
+			for kind: StringName in [&"swordsman", &"archer", &"swordsman"]:
+				state.hire(db, kind)
+			for side: int in [gate - 2, gate + 2]:
+				CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, side, &"arrow")
 	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(state.verified, "an honest campaign stays verified")
 	assert_empty(state.audit())
@@ -72,9 +79,11 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	assert_eq(state.roster.size(), 13)
 	state.phase = PHASE.NIGHT
 	state.gold = 0
+	var food := TownLife.food_cost(state)
 	assert_true(state.advance())
 	var income := state.economy.income + state.economy.market_income
-	assert_eq(state.gold, income - 13 * state.economy.upkeep)
+	assert_eq(state.gold, income - food - 13 * state.economy.upkeep, "food, then upkeep")
+	assert_false(state.hungry, "the market fed everyone")
 	state.gold = state.economy.gold_limit
 	for i in 10:
 		state.stock("powder")

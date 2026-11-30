@@ -143,7 +143,12 @@ func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	plain.buildings["guild"] = true
 	var built := CampaignState.start(db, 5, 0, 0)
 	profile._carry(built, db)
-	assert_eq(built.gold - without.gold, built.economy.market_income)
+	var food := 0  # the market also sells the new dawn's food (0.17.0)
+	for entry in built.ledger.entries:
+		if entry["reason"] == "food":
+			food -= DataConvert.to_int(entry["amount"])
+	assert_true(food > 0)
+	assert_eq(built.gold - without.gold, built.economy.market_income - food)
 	assert_empty(built.audit(), "the yield is an honest ledger entry")
 
 

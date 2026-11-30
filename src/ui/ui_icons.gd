@@ -14,6 +14,7 @@ const SECTION_UNITS: Dictionary[StringName, StringName] = {
 	&"mages": &"fire_mage",
 	&"heroes": &"captain",
 	&"support": &"medic",
+	&"mercenaries": &"routier",
 	&"squads": &"militia",
 }
 const CITADEL := "res://assets/art/fortress/citadel/"
@@ -30,6 +31,10 @@ const BUILDING_ART: Dictionary[String, String] = {
 	"guild": "guild.png",
 	"infirmary": "infirmary.png",
 	"barracks": "barracks.png",
+	## 0.17.0 stand-ins until their own pictures come (docs/tasks/ART_TOWN_AND_MERCENARIES.md).
+	"cathedral": "guild.png",
+	"armory": "smithy.png",
+	"mercenary_camp": "barracks.png",
 	"powder": "supply_cart.png",
 	"mana": "well.png",
 	"keep": "barracks.png",
@@ -51,7 +56,8 @@ static func unit(def: UnitDef) -> Texture2D:
 static func model(kind: StringName) -> Texture2D:
 	var key := "unit:" + String(kind)
 	if not _cache.has(key):
-		var sheet := ArmySpriteCatalog.texture(kind, false)
+		var painted: StringName = ArmySpriteCatalog.STAND_INS.get(kind, kind)
+		var sheet := ArmySpriteCatalog.texture(painted, false)
 		_cache[key] = _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
 	return _cache[key]
 

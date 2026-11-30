@@ -16,6 +16,10 @@ const DEFAULT_PLOTS: Dictionary[String, Vector2] = {
 	"tiltyard": Vector2(90.0, -523.0),
 	"school": Vector2(-120.0, 568.0),
 	"war_school": Vector2(45.0, 568.0),
+	# The town (0.17.0): a third row behind (CitadelBuildings.TOWN_ROW, projected).
+	"cathedral": Vector2(-195.0, -720.0),
+	"armory": Vector2(-52.0, -720.0),
+	"mercenary_camp": Vector2(90.0, -720.0),
 }
 
 
@@ -25,7 +29,8 @@ static func ready_fort(state: CampaignState, db: GameDB) -> Dictionary:
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
 	CampaignFort.restore(siege, state.fort)
 	for kind: String in DEFAULT_PLOTS:
-		for index in mini(state.building_count(kind), 1 if kind == "house" else 99):
+		var one := kind in ["house", "market"]  # one building for all its levels
+		for index in mini(state.building_count(kind), 1 if one else 99):
 			var point := default_site(siege, kind, index)
 			var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
 			siege.works.buildings.append(building)
@@ -93,8 +98,8 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 		if building.hp > 0:
 			continue
 		var remaining := state.building_count(building.kind) - 1
-		if building.kind == "house":
-			remaining = 0  # one house stands for all its levels: burnt, it is gone
+		if building.kind in ["house", "market"]:
+			remaining = 0  # one building stands for all its levels: burnt, it is gone
 		if remaining > 0:
 			state.buildings[building.kind] = remaining
 		else:

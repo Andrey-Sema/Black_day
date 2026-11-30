@@ -2072,8 +2072,6 @@ msgstr "Ров: замедляет врагов и машины. Зимой за
 msgid "Ward: shields your soldiers nearby from enemy magic."
 msgstr "Оберег: защищает ваших бойцов рядом от вражеской магии."
 
-msgid "Market: more gold every day."
-msgstr "Рынок: больше золота каждый день."
 
 msgid "Smithy: better armour for all your soldiers."
 msgstr "Кузница: лучшая броня для всех ваших бойцов."
@@ -3009,8 +3007,8 @@ msgstr "Сапёры обрушили подкоп врага"
 msgid "Tenement"
 msgstr "Доходный дом"
 
-msgid "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two."
-msgstr "Доходный дом: +2 золота за каждого убитого врага и +60 золота каждое утро. Не больше двух."
+msgid "Tenement: +1 gold for every enemy slain and +60 gold every morning. Up to two."
+msgstr "Доходный дом: +1 золото за каждого убитого врага и +60 золота каждое утро. Не больше двух."
 
 msgid "Catapult tower"
 msgstr "Катапульта"
@@ -5109,8 +5107,6 @@ msgstr "Ристалище учит пехоту и конницу ближне�
 msgid "The school drills shooters."
 msgstr "Школа учит стрелков."
 
-msgid "Idle reservists: +%d gold"
-msgstr "Свободные резервисты: +%d золота"
 
 msgid "Townsfolk:"
 msgstr "Поселенцы:"
@@ -5139,11 +5135,7 @@ msgstr "Отправить резервиста на каменоломню."
 msgid "Bring a quarry worker back to the houses."
 msgstr "Вернуть рабочего с каменоломни домой."
 
-msgid "%d reservists · %d at the quarry"
-msgstr "Резервистов: %d · на каменоломне: %d"
 
-msgid "House: townsfolk in reserve (3, +2 a morning per level). A reservist refills a squad (2 soldiers up to tier 2, 1 above; tiers up to level + 1), works the quarry, or pays 4 gold each idle morning. Three levels."
-msgstr "Дом: поселенцы в резерве (3, +2 каждое утро за уровень). Резервист пополняет отряд (2 бойца до 2-го ранга, 1 выше; ранги до уровня + 1), работает на каменоломне или приносит 4 золота за свободное утро. Три уровня."
 
 msgid "Quarry: needs 2 reservists. Repairs mend 30% more and keep buildings are mended each morning; every further worker mends walls and towers in battle (40 hp a minute) and puts out fires."
 msgstr "Каменоломня: нужны 2 резервиста. Ремонт чинит на 30 % больше, постройки замка чинятся каждое утро; каждый следующий рабочий в бою чинит стены и башни (40 прочности в минуту) и тушит пожары."
@@ -5762,3 +5754,189 @@ msgstr "У амбара поджидали разбойники!"
 
 msgid "Thought it'd be easy pickings, did you?"
 msgstr "Думал, лёгкая нажива, а?"
+
+msgid "Paid till sundown. After that we talk again."
+msgstr "Плачено до заката. Потом поговорим заново."
+
+msgid "Count the coins twice. Lords forget the second half."
+msgstr "Пересчитай монеты дважды. Лорды забывают про вторую половину."
+
+msgid "Here they come. Earn your silver."
+msgstr "Идут. Отрабатываем серебро."
+
+msgid "Steady. Dead men collect no wages."
+msgstr "Спокойно. Мёртвым жалованье не платят."
+
+msgid "Nobody said anything about this in the contract."
+msgstr "В договоре про такое ни слова не было."
+
+msgid "That one's worth a bonus!"
+msgstr "За этого полагается надбавка!"
+
+msgid "Tell the paymaster to write that down."
+msgstr "Скажите казначею, пусть запишет."
+
+msgid "This is not what we were hired for!"
+msgstr "Нас нанимали не для этого!"
+
+msgid "Too many dead. The price just went up."
+msgstr "Слишком много убитых. Цена только что выросла."
+
+msgid "Hurt. Put it on the surgeon's bill."
+msgstr "Ранен. Запишите на счёт лекаря."
+
+msgid "The contract's over! Every man for himself!"
+msgstr "Договор окончен! Каждый сам за себя!"
+
+msgid "Fine. One more push, then we talk terms."
+msgstr "Ладно. Ещё один натиск, а потом поговорим об условиях."
+
+msgid "Three days' pay and not one fight. Best job I ever had."
+msgstr "Три дня жалованья и ни одной драки. Лучшая работа в моей жизни."
+
+msgid "Whose flag are we under today? Never mind, it pays."
+msgstr "Под чьим мы сегодня флагом? Неважно, платят же."
+
+msgid "We won. Now, about our wages..."
+msgstr "Победили. Теперь насчёт жалованья..."
+
+msgid "No pay is worth this. Run!"
+msgstr "Никакое жалованье этого не стоит. Бежим!"
+
+msgid "Mercenaries"
+msgstr "Наёмники"
+
+msgid "Cathedral"
+msgstr "Собор"
+
+msgid "Armory"
+msgstr "Оружейная"
+
+msgid "Mercenary Camp"
+msgstr "Лагерь наёмников"
+
+msgid "Cheap powder"
+msgstr "Дешёвый порох"
+
+msgid "Voucher: %s"
+msgstr "Ваучер: %s"
+
+msgid "Book: %s"
+msgstr "Книга: %s"
+
+msgid "Cheaper"
+msgstr "Дешевле"
+
+msgid "Qualities"
+msgstr "Качества"
+
+msgid "Bonus"
+msgstr "Прибавка"
+
+msgid "Aim"
+msgstr "Меткость"
+
+msgid "Food each morning"
+msgstr "Еда каждое утро"
+
+msgid "Weapon kits"
+msgstr "Комплекты оружия"
+
+msgid "%d townsfolk · %d at the quarry"
+msgstr "%d жителей · %d в каменоломне"
+
+msgid "%d weapon kits"
+msgstr "%d комплектов оружия"
+
+msgid "Hungry today: -%d%% damage, health and resolve"
+msgstr "Сегодня голодны: -%d%% к урону, здоровью и стойкости"
+
+msgid "Townsfolk taxes: +%d gold"
+msgstr "Налоги жителей: +%d золота"
+
+msgid "No market, no food: the garrison is hungry today (-%d%%)"
+msgstr "Нет рынка — нет еды: гарнизон сегодня голоден (-%d%%)"
+
+msgid "Not enough gold for food: the garrison is hungry today (-%d%%)"
+msgstr "Не хватило золота на еду: гарнизон сегодня голоден (-%d%%)"
+
+msgid "Food from the market: -%d gold"
+msgstr "Еда с рынка: -%d золота"
+
+msgid "Townsfolk came: +%d"
+msgstr "Пришли жители: +%d"
+
+msgid "Townsfolk left the keep: %d"
+msgstr "Жители ушли из замка: %d"
+
+msgid "Mercenaries are hired at a mercenary camp."
+msgstr "Наёмников нанимают в лагере наёмников."
+
+msgid "The camp sends %d mercenary squads a day."
+msgstr "Лагерь даёт %d отряда наёмников в день."
+
+msgid "The stall trades in the morning or at night."
+msgstr "Лавка торгует утром и ночью."
+
+msgid "Choose an offer."
+msgstr "Выберите товар."
+
+msgid "This costs %d gold."
+msgstr "Это стоит %d золота."
+
+msgid "Mercenaries have had enough and leave the field"
+msgstr "С наёмников хватит: они уходят с поля боя"
+
+msgid "unit.routier"
+msgstr "Рутьер"
+
+msgid "unit.hobelar"
+msgstr "Хобелар"
+
+msgid "unit.longbowman"
+msgstr "Длиннолучник"
+
+msgid "unit.gallowglass"
+msgstr "Галлоглас"
+
+msgid "unit.arbalester"
+msgstr "Генуэзский арбалетчик"
+
+msgid "unit.stradiot"
+msgstr "Страдиот"
+
+msgid "unit.landsknecht"
+msgstr "Ландскнехт"
+
+msgid "unit.janissary"
+msgstr "Янычар"
+
+msgid "unit.cuirassier"
+msgstr "Кирасир"
+
+msgid "Market: more gold every day; feeds townsfolk and soldiers (0.4 gold a mouth each morning). Without it the houses lose 4-8 townsfolk a day and the garrison fights hungry (-20%); with it the houses fill 50% faster. Rank 2: a stall of rare goods."
+msgstr "Рынок: больше золота каждый день; кормит жителей и солдат (0,4 золота на едока каждое утро). Без него дома теряют 4–8 жителей в день, а гарнизон воюет голодным (-20%); с ним дома заселяются на 50% быстрее. 2-й ранг: лавка редких товаров."
+
+msgid "House: townsfolk (12, 20 and 24 by level; 6 come at once, +2 a morning, +3 with a market). Every townsman pays 2-3 gold each morning. A townsman refills a squad (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry. Three levels."
+msgstr "Дом: жители (12, 20 и 24 по уровню; 6 приходят сразу, +2 каждое утро, +3 с рынком). Каждый житель платит 2–3 золота каждое утро. Житель пополняет отряд (2 солдата до 2-го ранга, 1 выше; ранги до уровня + 1) или работает в каменоломне. Три уровня."
+
+msgid "Cathedral: the garrison's resolve +8%, blows and dread of the undead 15% weaker; a townsman pays 4 gold with 40% chance; the fallen weigh 40% less on traitors."
+msgstr "Собор: стойкость гарнизона +8%, удары и ужас нежити на 15% слабее; житель платит 4 золота с шансом 40%; павшие на 40% меньше толкают к предательству."
+
+msgid "Armory: forges 3 weapon kits every morning (up to 6). Each regular squad hired takes a kit and costs 20% less. Nothing to manage."
+msgstr "Оружейная: каждое утро куёт 3 комплекта оружия (до 6). Каждый нанятый обычный отряд берёт комплект и стоит на 20% дешевле. Управлять ничем не нужно."
+
+msgid "Mercenary camp: 2 mercenary squads a day, any tier, past barracks and schools. Dear, 14% stronger than our own, less steady; they leave after losing 70%."
+msgstr "Лагерь наёмников: 2 отряда наёмников в день любого ранга, без казарм и школ. Дорогие, на 14% сильнее наших, но менее стойкие; уходят, потеряв 70%."
+
+msgid "Cheap gunpowder: one shipment below the market's price."
+msgstr "Дешёвый порох: одна партия дешевле рыночной цены."
+
+msgid "Mason's voucher: the next building of this kind costs less, once."
+msgstr "Ваучер каменщиков: следующая такая постройка обойдётся дешевле, один раз."
+
+msgid "Book of the art of war: every squad of this branch gets +14% to two qualities and shrugs off 15% of every blow to its resolve, for the campaign."
+msgstr "Книга боевого искусства: каждый отряд этого рода войск получает +14% к двум качествам и на 15% легче переносит удары по стойкости — до конца кампании."
+
+msgid "Why: dear soldiers of any tier from the mercenary camp, past the barracks and schools; 14% stronger than ours but less steady, and they leave after losing 70%."
+msgstr "Зачем: дорогие солдаты любого ранга из лагеря наёмников, без казарм и школ; на 14% сильнее наших, но менее стойкие и уходят, потеряв 70%."

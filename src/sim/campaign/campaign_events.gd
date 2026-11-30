@@ -16,8 +16,11 @@ static func hard(state: CampaignState) -> bool:
 ## Why [param def] cannot be hired yet in the hard mode (empty when it can): soldiers of the
 ## locked tier and up are still on their way. Days count over the whole act (days_before).
 ## Why the keep cannot hire [param def] yet; empty when it can: the Hard mode's late tiers
-## (tier_lock) or the building its tier needs (rank_requirement).
+## (tier_lock) or the building its tier needs (rank_requirement). Mercenaries come past both,
+## from a mercenary camp, a few a day (TownLife.mercenary_lock).
 static func hire_lock(state: CampaignState, def: UnitDef) -> String:
+	if def.has_tag(&"mercenary"):
+		return TownLife.mercenary_lock(state, def)
 	var lock := tier_lock(state, def)
 	return lock if not lock.is_empty() else rank_requirement(state, def)
 

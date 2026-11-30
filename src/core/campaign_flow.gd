@@ -76,6 +76,8 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				notice = ""
 		"stock":
 			notice = state.stock(argument)
+		"stall":
+			notice = TownLife.buy(state, argument.to_int())
 		"ransom":
 			notice = "Ransom paid · +%d gold" % state.ransom()
 		_:

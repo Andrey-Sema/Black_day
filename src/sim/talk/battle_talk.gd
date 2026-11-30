@@ -239,17 +239,23 @@ func say(
 	if profile == null:
 		return false
 	profile = voice(squad, profile)
-	var choice := pick(world, squad, profile, situation, side)
-	if choice.is_empty():
+	if catalog.lines_for(profile, situation).is_empty():
 		return false
+	# Whether the moment is spoken never depends on the words: with lines for the situation
+	# but none that fits ("when"), it passes in silence with the same cost and effect (a line
+	# added to such a situation used to make the squad speak, and change the battle).
+	var choice := pick(world, squad, profile, situation, side)
 	if not free:
 		tokens -= 1.0
 	squad.talk_ready = world.tick + rules.cooldown_ticks
 	var effect := effect_of(situation, profile)
-	var line: TalkCatalog.Line = choice[0]
-	var plain: TalkCatalog.Line = choice[1]
-	emit(world, squad, line.text, plain.text, style(effect, line.tone, squad.team), situation)
-	world.events.back().wink = line.tone == TalkCatalog.Tone.META
+	if choice.is_empty():
+		spoken += 1
+	else:
+		var line: TalkCatalog.Line = choice[0]
+		var plain: TalkCatalog.Line = choice[1]
+		emit(world, squad, line.text, plain.text, style(effect, line.tone, squad.team), situation)
+		world.events.back().wink = line.tone == TalkCatalog.Tone.META
 	TalkMood.apply(self, world, squad, profile, effect)
 	return true
 

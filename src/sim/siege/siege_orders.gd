@@ -19,7 +19,10 @@ const WALL_STRIKE_REACH: float = 150.0
 ## Waiting attackers engage defender squads on the ground this close.
 const SORTIE_REACH: float = 220.0
 ## A squad that finds its waiting spot taken lines up this far behind the squad there (px).
-const WAIT_GAP: float = 12.0
+const WAIT_GAP: float = 30.0
+## Most squads one waiting line holds before a newcomer stands in the last one (0.17.0: bigger
+## squads thin out more slowly at the wall, and a dozen or more wait on one lane at once).
+const WAIT_LINE: int = 24
 
 
 static func assign(world: SimWorld, command: SiegeCommand) -> void:
@@ -236,7 +239,7 @@ static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine
 ## squads keep their order in the line and never swap places).
 static func _behind_waiting(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vector2:
 	var spot := wait
-	for attempt in 8:
+	for attempt in WAIT_LINE:
 		var blocker := _waiting_at(world, squad, spot, wait)
 		if blocker == null:
 			break
@@ -248,7 +251,10 @@ static func _behind_waiting(world: SimWorld, squad: SimSquad, wait: Vector2) -> 
 ## would overlap [param squad] at [param spot] (both face the wall, to the left: their ranks
 ## reach back to the right of the anchor).
 static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: Vector2) -> SimSquad:
-	var mine := squad.anchor.distance_squared_to(wait)
+	# Nearness along the line (across the field), not straight to the spot: squads side by
+	# side at different heights each measured their own way and each thought itself first, so
+	# three wide squads could stand in one another for good (0.17.0).
+	var mine := absf(squad.anchor.x - wait.x)
 	var width := squad.width()
 	var front_edge := spot.x - squad.def.radius
 	var back_edge := spot.x + squad.back_extent()
@@ -262,7 +268,7 @@ static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: V
 			or not other.is_alive()
 		):
 			continue
-		var theirs := other.anchor.distance_squared_to(wait)
+		var theirs := absf(other.anchor.x - wait.x)
 		if theirs > mine or (theirs == mine and other.id > squad.id):
 			continue
 		if absf(other.anchor.y - spot.y) * 2.0 >= other.width() + width:

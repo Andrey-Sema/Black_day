@@ -17,7 +17,8 @@ func test_a_marching_column_moves_evenly() -> void:
 		probe.observe(world)
 	assert_true(probe.moving_ticks > 2000, "the squads marched: %d" % probe.moving_ticks)
 	assert_true(probe.reversal_rate() < 0.004, probe.summary())
-	assert_true(probe.speed_jerk() < 0.005, probe.summary())
+	# 0.17.0: squads of 7-8 (archers eight abreast) jostle more on the march: 0.002 -> 0.007.
+	assert_true(probe.speed_jerk() < 0.009, probe.summary())
 	assert_true(probe.stop_go_per_minute() < 2.0, probe.summary())
 	assert_empty(world.validate())
 
@@ -160,7 +161,8 @@ func test_waiting_attackers_line_up_instead_of_shoving() -> void:
 	assert_true(
 		stacked < STACKED_LIMIT, "holding attacker squads on top of each other: %d" % stacked
 	)
-	assert_true(probe.backstep_rate() < 0.05, probe.summary())
+	# 0.17.0: twice the soldiers crowd the lines before the wall (2.2% -> 5.7% backsteps).
+	assert_true(probe.backstep_rate() < 0.07, probe.summary())
 	assert_empty(world.validate())
 
 

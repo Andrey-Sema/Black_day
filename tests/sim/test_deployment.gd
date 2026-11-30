@@ -137,7 +137,7 @@ func test_the_battle_reward_grows_with_a_clean_defence() -> void:
 
 func test_stronger_kills_pay_a_larger_bounty() -> void:
 	var economy := db.rules.economy
-	assert_eq(economy.kill_bounty, [1, 1, 2, 3, 3] as Array[int], "+1 / +2 / +3 gold by tier")
+	assert_eq(economy.kill_bounty, [0, 1, 1, 2, 2] as Array[int], "0 / +1 / +2 gold by tier")
 	var state := CampaignState.start(db, 48, 0, 0)
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
@@ -146,8 +146,13 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 		var squad := world.spawn_squad(kind, 1, Vector2(1800.0, 600.0), Vector2.LEFT)
 		for unit in squad.members:
 			Combat.apply_damage(world, unit, unit.hp + 50, unit.pos)
-	var expected := 4 * 1 + 4 * 2 + 3 * 3 + world.db.get_unit(&"gendarme").squad_size * 3
-	assert_eq(world.supplies.bounty, expected, "tier 1: +1, tier 3: +2, tiers 4-5: +3")
+	var size := func(kind: StringName) -> int: return world.db.get_unit(kind).squad_size
+	var expected: int = (
+		size.call(&"militia") * 0
+		+ size.call(&"pikeman") * 1
+		+ (size.call(&"halberdier") + size.call(&"gendarme")) * 2
+	)
+	assert_eq(world.supplies.bounty, expected, "tier 1: 0, tier 3: +1, tiers 4-5: +2")
 	world.siege.winner = 0
 	state.pay("hire", 600)  # room below gold_limit for the whole reward
 	var gold := state.gold

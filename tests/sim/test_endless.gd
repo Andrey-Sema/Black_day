@@ -101,7 +101,7 @@ func test_kills_fill_the_war_chest_by_tier() -> void:
 	var squad := world.spawn_squad(&"halberdier", 1, Vector2(2000.0, 500.0), Vector2.LEFT)
 	var victim := squad.members[0]
 	Combat.apply_damage(world, victim, victim.hp + 10, victim.pos)
-	var per_kill := roundi(db.rules.economy.loot_per_kill) + 3
+	var per_kill := roundi(db.rules.economy.loot_per_kill) + db.rules.economy.kill_bounty[3]
 	assert_eq(camp.gold - gold, per_kill, "loot plus the tier-4 bounty")
 
 

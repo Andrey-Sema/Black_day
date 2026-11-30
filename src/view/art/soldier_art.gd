@@ -261,7 +261,7 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 		index = one_shot(tick, strikes[unit.id], ATTACK_TICKS)
 	elif _gait.get(unit.id, 0) > 0 or unit.velocity.length_squared() > SoldierGait.WALK_SPEED_SQ:
 		action = SliceRig.Pose.WALK
-		if unit.def.id in ArmySpriteCatalog.CAVALRY:
+		if ArmySpriteCatalog.model(unit.def) in ArmySpriteCatalog.CAVALRY:
 			var speed := unit.def.speed * Movement.RUN_THRESHOLD
 			if unit.run_ticks >= 4 and unit.velocity.length_squared() >= speed * speed:
 				action = ArmySpriteCatalog.GALLOP_ROW
@@ -394,7 +394,7 @@ static func _place(batch: Batch, foot: Vector2, facing: float, data: Color, size
 
 
 static func _legacy_rider(def: UnitDef) -> bool:
-	return def.has_tag(&"cavalry") and not ArmySpriteCatalog.KINDS.has(def.id)
+	return def.has_tag(&"cavalry") and not ArmySpriteCatalog.KINDS.has(ArmySpriteCatalog.model(def))
 
 
 static func _expire(timers: Dictionary[int, int], tick: int) -> void:

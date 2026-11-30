@@ -1,9 +1,10 @@
 class_name Settlement
 extends RefCounted
 ## The keep's townsfolk (0.16.0), a people of their own beside the soldiers: houses keep a
-## reserve of reservists who refill squads in the morning, work the quarry or, left idle, pay
-## a little gold; the tiltyard and the school of bow and powder drill chosen squads for the
-## rest of the campaign. Numbers: the "settlement" section of rules.json.
+## reserve of townsfolk who refill squads in the morning or work the quarry, and every one of
+## them pays a little tax each morning (TownLife, 0.17.0: they also eat, and leave without a
+## market); the tiltyard and the school of bow and powder drill chosen squads for the rest of
+## the campaign. Numbers: the "settlement" section of rules.json.
 
 ## Roster row key and its values for a drilled squad.
 const DRILL: String = "drill"
@@ -22,38 +23,39 @@ static func house_level(state: CampaignState) -> int:
 	return state.building_count("house")
 
 
+## Townsfolk the houses hold (settlement.house_caps by house level; the quarry's crew counts).
 static func reserve_cap(state: CampaignState) -> int:
 	var rules := rules_of(state)
-	return rules.house_reserve_cap * house_level(state) if rules != null else 0
+	var level := house_level(state)
+	if rules == null or level == 0 or rules.house_caps.is_empty():
+		return 0
+	return rules.house_caps[mini(level, rules.house_caps.size()) - 1]
 
 
 ## A new house level: the first brings its reservists.
 static func on_built(state: CampaignState, kind: String) -> void:
 	var rules := rules_of(state)
 	if kind == "house" and rules != null and house_level(state) == 1:
-		state.reserve = mini(reserve_cap(state), state.reserve + rules.house_first_reserve)
+		var room := maxi(0, reserve_cap(state) - TownLife.population(state))
+		state.reserve += mini(rules.house_first_reserve, room)
 
 
-## Dawn: idle reservists pay their gold, the houses bring new ones, a working quarry mends
-## the keep buildings. Returns the gold earned.
+## Dawn: every townsman pays the tax (TownLife.tax), the houses fill or empty
+## (TownLife.settle_houses), a working quarry mends the keep buildings. Returns the gold earned
+## and stores the change of townsfolk in [member CampaignState.town_change].
 static func dawn(state: CampaignState) -> int:
 	var rules := rules_of(state)
+	state.town_change = 0
 	if rules == null or house_level(state) == 0:
 		return 0
 	var earned := 0
-	if state.reserve > 0:
-		earned = state.earn("reservists", state.reserve * rules.reserve_gold)
-	state.reserve = mini(
-		reserve_cap(state), state.reserve + rules.house_daily_reserve * house_level(state)
-	)
+	var tax := TownLife.tax(state)
+	if tax > 0:
+		earned = state.earn("reservists", tax)
+	state.town_change = TownLife.settle_houses(state)
 	if quarry_working(state):
 		_mend_buildings(state)
 	return earned
-
-
-## Most gold idle reservists can earn in a morning (the ledger's bound).
-static func most_reserve_gold(rules: SettlementRules) -> int:
-	return MAX_RESERVE * rules.reserve_gold if rules != null else 0
 
 
 ## Refills roster squad [param id] with one reservist: refill_low soldiers for tier 2 and

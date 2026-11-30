@@ -5,15 +5,14 @@ extends RefCounted
 ## the tiltyard and the school of bow and powder drill chosen squads for the whole campaign.
 
 ## Houses (the "house" building, built up to three times: its levels). Building the first
-## house brings [member house_first_reserve] reservists, every morning adds
-## [member house_daily_reserve] per level, at most [member house_reserve_cap] per level.
+## house brings [member house_first_reserve] townsfolk, every morning
+## [member house_daily_reserve] more come (TownLife: faster with a market, fewer leave), at most
+## [member house_caps] by house level 1..3.
 var house_first_reserve: int
 var house_daily_reserve: int
-var house_reserve_cap: int
+var house_caps: Array[int] = []
 ## Price of the next house level on top of economy.building_cost.house.
 var house_price_step: int
-## Each reservist left idle in the morning pays this much gold.
-var reserve_gold: int
 ## One reservist refills this many soldiers of a squad of tier 2 or lower, else
 ## [member refill_high]. Squads up to tier (house level + 1) can be refilled.
 var refill_low: int

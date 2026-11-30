@@ -75,6 +75,11 @@ const ROLES: Dictionary[StringName, String] = {
 		+ " and his ability brings fleeing squads back."
 	),
 	&"support": "Why: heals, repairs walls, steadies nearby squads or burns enemy engines.",
+	&"mercenaries":
+	(
+		"Why: dear soldiers of any tier from the mercenary camp, past the barracks and schools;"
+		+ " 14% stronger than ours but less steady, and they leave after losing 70%."
+	),
 }
 
 ## Tower and trap kinds by their profile mode (data/siege.json).
@@ -126,7 +131,12 @@ const BUILDINGS: Dictionary[String, String] = {
 		+ " 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired."
 		+ " The castle falls when destroyed or held by the enemy for 45 s."
 	),
-	"market": "Market: more gold every day.",
+	"market":
+	(
+		"Market: more gold every day; feeds townsfolk and soldiers (0.4 gold a mouth each"
+		+ " morning). Without it the houses lose 4-8 townsfolk a day and the garrison fights"
+		+ " hungry (-20%); with it the houses fill 50% faster. Rank 2: a stall of rare goods."
+	),
 	"smithy": "Smithy: better armour for all your soldiers.",
 	"warehouse":
 	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
@@ -138,12 +148,13 @@ const BUILDINGS: Dictionary[String, String] = {
 		"Barracks: needed to hire tier 3 squads; room for more squads, each one dearer."
 		+ " Drill yard: routed squads rally once more."
 	),
-	"tenement": "Tenement: +2 gold for every enemy slain and +60 gold every morning. Up to two.",
+	"tenement": "Tenement: +1 gold for every enemy slain and +60 gold every morning. Up to two.",
 	"house":
 	(
-		"House: townsfolk in reserve (3, +2 a morning per level). A reservist refills a squad"
-		+ " (2 soldiers up to tier 2, 1 above; tiers up to level + 1), works the quarry, or"
-		+ " pays 4 gold each idle morning. Three levels."
+		"House: townsfolk (12, 20 and 24 by level; 6 come at once, +2 a morning, +3 with a"
+		+ " market). Every townsman pays 2-3 gold each morning. A townsman refills a squad"
+		+ " (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry."
+		+ " Three levels."
 	),
 	"quarry":
 	(
@@ -165,6 +176,31 @@ const BUILDINGS: Dictionary[String, String] = {
 	(
 		"School of War: needed to hire tier 4 squads; every squad of the garrison deals 5%"
 		+ " more damage and takes 5% less."
+	),
+	"cathedral":
+	(
+		"Cathedral: the garrison's resolve +8%, blows and dread of the undead 15% weaker;"
+		+ " a townsman pays 4 gold with 40% chance; the fallen weigh 40% less on traitors."
+	),
+	"armory":
+	(
+		"Armory: forges 3 weapon kits every morning (up to 6). Each regular squad hired takes"
+		+ " a kit and costs 20% less. Nothing to manage."
+	),
+	"mercenary_camp":
+	(
+		"Mercenary camp: 2 mercenary squads a day, any tier, past barracks and schools."
+		+ " Dear, 14% stronger than our own, less steady; they leave after losing 70%."
+	),
+}
+## The market stall's offers (TownLife), by kind.
+const STALL: Dictionary[String, String] = {
+	"powder": "Cheap gunpowder: one shipment below the market's price.",
+	"voucher": "Mason's voucher: the next building of this kind costs less, once.",
+	"book":
+	(
+		"Book of the art of war: every squad of this branch gets +14% to two qualities"
+		+ " and shrugs off 15% of every blow to its resolve, for the campaign."
 	),
 }
 const TABS: Dictionary[StringName, String] = {

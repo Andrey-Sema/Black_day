@@ -31,6 +31,10 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"tiltyard": preload(ROOT + "barracks.png"),
 	"school": preload(ROOT + "guild.png"),
 	"war_school": preload(ROOT + "barracks.png"),
+	## 0.17.0 stand-ins (docs/tasks/ART_TOWN_AND_MERCENARIES.md).
+	"cathedral": preload(ROOT + "guild.png"),
+	"armory": preload(ROOT + "smithy.png"),
+	"mercenary_camp": preload(ROOT + "barracks.png"),
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -45,12 +49,17 @@ const PLOTS: Dictionary[String, Vector2] = {
 ## in the same columns (projected; CampaignBuildings.DEFAULT_PLOTS holds them in field px).
 const SETTLEMENT_ROW_BACK: float = BACK_ROW - 130.0
 const SETTLEMENT_ROW_FRONT: float = FRONT_ROW + 130.0
+## The town's buildings (0.17.0): a third row behind the townsfolk's.
+const TOWN_ROW: float = SETTLEMENT_ROW_BACK - 130.0
 const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 	"house": Vector2(-195.0, SETTLEMENT_ROW_BACK),
 	"quarry": Vector2(-52.0, SETTLEMENT_ROW_BACK),
 	"tiltyard": Vector2(90.0, SETTLEMENT_ROW_BACK),
 	"school": Vector2(-120.0, SETTLEMENT_ROW_FRONT),
 	"war_school": Vector2(45.0, SETTLEMENT_ROW_FRONT),
+	"cathedral": Vector2(-195.0, TOWN_ROW),
+	"armory": Vector2(-52.0, TOWN_ROW),
+	"mercenary_camp": Vector2(90.0, TOWN_ROW),
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 

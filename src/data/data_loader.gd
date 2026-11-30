@@ -127,7 +127,7 @@ static func _parse_unit_row(ctx: RowContext, tick_rate: int) -> UnitDef:
 	if ctx.row.has("crit_chance") or ctx.row.has("crit_mult"):  # optional: no column, no crits
 		def.crit_chance = ctx.get_int("crit_chance", 0, 50)
 		def.crit_mult = ctx.get_float("crit_mult", 1.0, 4.0)
-	def.squad_size = ctx.get_int("squad_size", 1, 4)
+	def.squad_size = ctx.get_int("squad_size", 1, 10)
 	def.ranks = ctx.get_int("ranks", 1, 4)
 	if def.ranks > def.squad_size:
 		ctx.fail("ranks", "more ranks (%d) than soldiers (%d)" % [def.ranks, def.squad_size])

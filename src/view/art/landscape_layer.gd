@@ -3,10 +3,13 @@ extends Node2D
 ## The field, walls, towers, traps and siege engines. They change only when the simulation
 ## ticks (20 times a second) but were redrawn every frame, about 0.4 ms each at hundreds of
 ## frames a second. This layer redraws on a new tick, a new battle or palette, and in an open
-## field (whose sky follows the camera) when the view moves.
+## field (whose sky follows the camera) when the view moves. The townsfolk walking the
+## courtyard are a child layer of their own (TownsfolkLayer), redrawn every frame.
 
 ## How many times the layer has been drawn (for tests and profiling).
 var redraws: int = 0
+## The townsfolk walking the courtyard (TownsfolkLayer).
+var town := TownsfolkLayer.new()
 var _world: SimWorld
 var _tick: int = -1
 var _palette := Vector2i(-1, -1)
@@ -19,11 +22,21 @@ var _works: int = -1
 
 func _ready() -> void:
 	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
+	add_child(town)
 
 
 func render(
-	world: SimWorld, camera: Rect2, palette: Vector2i, buildings: Dictionary = {}, masonry: int = 0
+	world: SimWorld,
+	camera: Rect2,
+	palette: Vector2i,
+	buildings: Dictionary = {},
+	masonry: int = 0,
+	campaign: CampaignState = null
 ) -> void:
+	var peaceful := campaign != null and campaign.can_manage()
+	var folk := campaign.reserve if campaign != null else 0
+	var crew := campaign.quarry_crew if campaign != null else 0
+	town.show_town(world, folk, crew, peaceful)
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""
 	var works := world.siege.works.revision if world.siege != null else -1

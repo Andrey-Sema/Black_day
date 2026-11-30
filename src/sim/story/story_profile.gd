@@ -20,6 +20,9 @@ const VETERAN_NAMES: Array[String] = [
 	"Pell",
 ]
 
+## A scene's garrison is topped up with fresh squads to this many fit soldiers (_carry).
+const RELIEF_SOLDIERS: int = 54
+
 var name: String = "default"
 var completed: PackedStringArray = []
 var choices: PackedStringArray = []
@@ -186,6 +189,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	# keep's market and guild would yield nothing in the story: they yield here instead.
 	if state.working("market"):
 		state.earn("income", economy.market_income)
+	_carry_town(state, battle)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
@@ -193,9 +197,23 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	state.recover_day()
 	var relief: Array[StringName] = [&"pikeman", &"archer", &"swordsman", &"arquebusier", &"sapper"]
 	for i in 15:
-		if state.fit_count() >= 27 or state.roster.size() >= state.squad_cap():
+		# 54 soldiers: the relief of 0.16.0 (27) in the twice bigger squads of 0.17.0.
+		if state.fit_count() >= RELIEF_SOLDIERS or state.roster.size() >= state.squad_cap():
 			break
 		state.reinforce(db.get_unit(relief[i % relief.size()]))
+
+
+## The town goes on into the next scene (0.17.0): its people, kits, books and vouchers, and the
+## new dawn's taxes, food (hunger without a market) and arrivals.
+static func _carry_town(state: CampaignState, previous: CampaignState) -> void:
+	state.reserve = previous.reserve
+	state.quarry_crew = previous.quarry_crew
+	state.kits = previous.kits
+	state.books = previous.books.duplicate(true)
+	state.vouchers = previous.vouchers.duplicate()
+	Settlement.dawn(state)
+	TownLife.feed(state)
+	TownLife.morning(state)
 
 
 func record_victory(db: GameDB) -> bool:

@@ -30,6 +30,8 @@ func validate(world: SimWorld) -> String:
 		return "no more squads tonight"
 	if not world.db.has_unit(profile) or not world.db.get_unit(profile).is_hireable():
 		return "unknown squad"
+	if world.db.get_unit(profile).has_tag(&"mercenary"):
+		return "mercenaries are hired at their camp in the morning"
 	if price < 0 or price > supplies.starting_gold - supplies.raid_spent():
 		return "not enough gold"
 	return ""
@@ -40,7 +42,7 @@ func apply(world: SimWorld) -> void:
 		return  # the second of two hires sent in the same tick
 	var supplies := world.supplies
 	var squad := world.spawn_squad(profile, 0, muster_point(world), Vector2.RIGHT)
-	BattleSupplies.drill_at_war_school(world, squad)
+	BattleSupplies.drill_garrison(world, squad)
 	supplies.raid_squads.append(squad.id)
 	supplies.raid_kinds.append(String(profile))
 	supplies.raid_prices.append(price)

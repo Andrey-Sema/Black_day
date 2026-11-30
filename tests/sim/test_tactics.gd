@@ -96,7 +96,8 @@ func test_wild_troops_do_not_wait_for_stragglers() -> void:
 	var orcs := _spawn(&"orc_raider", Vector2(600, 300), 0)
 	var line := _spawn(&"swordsman", Vector2(600, 600), 0)
 	for squad: SimSquad in [orcs, line]:
-		squad.members[0].pos += Vector2(-400, 0)  # far behind: the squad scatters
+		for straggler in 2:  # far behind: the squad (of seven or eight, 0.17.0) scatters
+			squad.members[straggler].pos += Vector2(-400, 0)
 		squad.issue(
 			SquadOrder.new(SimSquad.Order.MOVE, squad.anchor + Vector2(600, 0), Vector2.RIGHT),
 			false

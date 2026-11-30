@@ -41,6 +41,8 @@ static func spend_rest(db: GameDB, state: CampaignState) -> void:
 
 
 static func _basic(db: GameDB, state: CampaignState) -> void:
+	if not state.buildings.has("market"):
+		state.build(db, "market")  # food for the garrison (0.17.0): hungry, it fights at -20%
 	if not state.buildings.has("smithy"):
 		state.build(db, "smithy")
 	var gate := (state.fort["walls"] as Array).size() / 2

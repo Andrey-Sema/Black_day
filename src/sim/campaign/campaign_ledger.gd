@@ -14,7 +14,9 @@ const OPENINGS: Array[String] = ["start", "carry", "legacy"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
 const DAILY: Array[String] = ["income", "assault", "raid", "ransom", "stores", "reservists"]
-const SPENDING: Array[String] = ["hire", "build", "stock", "fort", "gear", "upkeep"]
+const SPENDING: Array[String] = [
+	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market"
+]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
 ## Entries a save may hold (a three-day campaign writes a few dozen).

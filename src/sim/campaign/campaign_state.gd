@@ -43,10 +43,16 @@ const BUILDINGS: Array[String] = [
 	"quarry",
 	"tiltyard",
 	"school",
-	"war_school"
+	"war_school",
+	"cathedral",
+	"armory",
+	"mercenary_camp"
 ]
-## Buildings the keep can hold several of (stored as a count, not as true).
-const COUNTED: Array[String] = ["barracks", "tenement", "castle", "house"]
+## Buildings the keep can hold several of (stored as a count, not as true). The house and the
+## market are one building each: their count is its level (rank).
+const COUNTED: Array[String] = ["barracks", "tenement", "castle", "house", "market"]
+## Buildings raised again where they stand (a new level, no placement).
+const LEVELED: Array[String] = ["castle", "house", "market"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -94,6 +100,18 @@ var progress_rules: ProgressRules
 var settlement_rules: SettlementRules
 var reserve: int = 0
 var quarry_crew: int = 0
+## Town life (TownLife, 0.17.0; null-safe rules): the garrison went without food this morning,
+## the armory's weapon kits, the market stall's offers, mason's vouchers (building -> percent
+## off once), books of the art of war (branch -> two qualities), mercenary squads hired today,
+## and how many townsfolk came (+) or left (-) this morning.
+var town_rules: TownRules
+var hungry: bool = false
+var kits: int = 0
+var stall: Array[Dictionary] = []
+var vouchers: Dictionary = {}
+var books: Dictionary = {}
+var mercenaries_today: int = 0
+var town_change: int = 0
 ## The attackers' field camp between days (EnemyCamp.write), empty before the first assault.
 var enemy_camp: Dictionary = {}
 ## Lasting story boons of this scene (StoryBoons): effect names of research, relic, specialty.
@@ -163,6 +181,7 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
 	state.settlement_rules = db.rules.settlement
+	state.town_rules = db.rules.town
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
@@ -215,6 +234,8 @@ func building_limit(kind: String) -> int:
 			return 2
 		"house":
 			return 3
+		"market":
+			return 2
 	return 1
 
 
@@ -230,17 +251,28 @@ func mana_cap() -> int:
 	return economy.guild_mana if buildings.has("guild") else economy.base_mana
 
 
-## Hiring price of [param def]; mages cost extra without a guild, story boons cost less.
+## Hiring price of [param def]; mages cost extra without a guild, story boons cost less, the
+## armory's kit takes a share off (TownLife.kit_price).
 func hire_price(def: UnitDef) -> int:
 	var fee := economy.guildless_mage_fee
 	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
-	return StoryBoons.hire_price(self, def, def.cost_gold) + extra
+	return TownLife.kit_price(self, def, StoryBoons.hire_price(self, def, def.cost_gold) + extra)
 
 
 ## Gold price of [param kind]. A warehouse is only ever missing after it blew up, and the
-## ruin is rebuilt for progress.warehouse_rebuild_percent of the price.
+## ruin is rebuilt for progress.warehouse_rebuild_percent of the price. A mason's voucher
+## takes its percent off once.
 func building_price(kind: String) -> int:
+	var price := _list_price(kind)
+	if vouchers.has(kind):
+		price -= price * DataConvert.to_int(vouchers[kind]) / 100
+	return price
+
+
+func _list_price(kind: String) -> int:
 	var base: int = economy.building_cost.get(kind, 0)
+	if kind == "market" and town_rules != null and building_count(kind) > 0:
+		return town_rules.market_upgrade_cost
 	if kind == "barracks":
 		return base + economy.barracks_price_step * building_count(kind)
 	if kind == "castle":
@@ -276,6 +308,10 @@ func hire(db: GameDB, kind: StringName) -> String:
 	if gold < price:
 		return "This squad costs %d gold." % price
 	pay("hire", price)
+	if TownLife.uses_kit(self, def):
+		kits -= 1
+	if def.has_tag(&"mercenary"):
+		mercenaries_today += 1
 	reinforce(def)
 	if hires_today.size() < MAX_REMEMBERED_HIRES:
 		hires_today.append(String(kind))
@@ -334,16 +370,18 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
-	if kind != "castle" and not (kind == "house" and building_count(kind) > 0):
+	if kind not in LEVELED or (kind != "castle" and building_count(kind) == 0):
 		var reason := CampaignBuildings.place(self, db, kind, at)
 		if not reason.is_empty():
 			return reason
-	elif fort.has("keep_hp"):
+	elif kind == "castle" and fort.has("keep_hp"):  # a house or market level adds no keep health
 		var extra := "keep_hp_rank_1" if building_count(kind) == 0 else "keep_hp_rank_2"
 		fort["keep_hp"] = DataConvert.to_int(fort["keep_hp"]) + roundi(db.siege.number(extra))
 	pay("build", cost)
+	vouchers.erase(kind)
 	buildings[kind] = building_count(kind) + 1 if kind in COUNTED else true
 	Settlement.on_built(self, kind)
+	TownLife.on_built(self, kind)
 	return ""
 
 
@@ -407,20 +445,24 @@ func advance() -> bool:
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)
-	var reservists := Settlement.dawn(self)
+	var taxes := Settlement.dawn(self)
+	var food := TownLife.feed(self)
+	TownLife.morning(self)
 	pay("upkeep", mini(gold, roster.size() * economy.upkeep))
 	if buildings.has("warehouse"):
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
 	if buildings.has("guild"):
 		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
 	var upkeep := roster.size() * economy.upkeep
-	summary = "Income %d gold · upkeep %d gold" % [income, upkeep]
-	if reservists > 0:
-		summary += "\nIdle reservists: +%d gold" % reservists
-	if masons:
-		summary += "\nMasons' brigade: repairs worth %d gold" % repaired
+	var lines := PackedStringArray(["Income %d gold · upkeep %d gold" % [income, upkeep]])
 	if ransomed > 0:
-		summary = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
+		lines[0] = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
+	if taxes > 0:
+		lines.append("Townsfolk taxes: +%d gold" % taxes)
+	lines.append_array(TownLife.morning_notes(self, food))
+	if masons:
+		lines.append("Masons' brigade: repairs worth %d gold" % repaired)
+	summary = "\n".join(lines)
 	return true
 
 

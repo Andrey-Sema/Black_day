@@ -42,6 +42,10 @@ func test_each_unit_definition_has_its_own_rendered_sprite() -> void:
 	for def: UnitDef in db.units.values():
 		if def.has_tag(&"flyer"):
 			assert_true(flyers.has_sprite(def.id), str(def.id))
+		elif ArmySpriteCatalog.STAND_INS.has(def.id):
+			# A mercenary waiting for its own atlas wears a painted one, never the fallback.
+			assert_false(ArmySpriteCatalog.KINDS.has(def.id), str(def.id))
+			assert_true(ArmySpriteCatalog.painted(ArmySpriteCatalog.model(def)), str(def.id))
 		else:
 			assert_eq(ArmySpriteCatalog.model(def), def.id, str(def.id))
 			assert_true(ArmySpriteCatalog.texture(def.id, false) != null, str(def.id))

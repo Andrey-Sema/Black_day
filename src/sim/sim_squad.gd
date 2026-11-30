@@ -85,6 +85,10 @@ var assault_lane: int = -1
 var lane_offset: Vector2 = Vector2.ZERO
 var wall_section: int = -1
 var wall_since: int = 0
+## Most files the squad may form (0: as many as its ranks need). On a wall walk it is the
+## files that fit the section's length (SiegeBattle.mount): bigger squads stand in more ranks
+## instead of spilling past the section's ends.
+var file_cap: int = 0
 var climb_machine: int = -1
 ## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
 ## carrying, the crew walks the ladder in and is harder to bring down (LadderCrew.damage).
@@ -163,7 +167,14 @@ func spacing() -> float:
 
 
 func files() -> int:
-	return maxi(1, ceili(float(members.size()) / float(maxi(1, def.ranks))))
+	var count := maxi(1, ceili(float(members.size()) / float(maxi(1, def.ranks))))
+	return mini(count, file_cap) if file_cap > 0 else count
+
+
+## Files of this squad that fit along [param length] px (bodies at both ends included).
+func files_along(length: float) -> int:
+	var gap := def.radius * SPACING_FACTOR * _spacing_factor
+	return maxi(1, floori(maxf(0.0, length - 2.0 * def.radius) / maxf(1.0, gap)) + 1)
 
 
 func width() -> float:

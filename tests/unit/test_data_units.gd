@@ -9,14 +9,19 @@ func test_real_data_is_valid() -> void:
 	for id: StringName in db.units:
 		var def := db.units[id]
 		assert_true(def.attack_interval_ticks >= 1, "%s interval" % id)
-		assert_true(def.squad_size >= 1 and def.squad_size <= 4, "%s squad size" % id)
+		assert_true(def.squad_size >= 1 and def.squad_size <= 10, "%s squad size" % id)
 
 
 func test_squad_sizes_follow_roles() -> void:
 	var db := load_db()
-	assert_eq(db.get_unit(&"militia").squad_size, 4, "line infantry in fours")
-	assert_eq(db.get_unit(&"gendarme").squad_size, 2, "heavy horse in pairs")
-	assert_eq(db.get_unit(&"scout_rider").squad_size, 4, "scouts in fours")
+	# 0.17.0: tier 1-2 +4, tier 3 +3, tier 4-5 +2; leaders and lone monsters stay alone.
+	assert_eq(db.get_unit(&"militia").squad_size, 8, "line infantry in eights")
+	assert_eq(db.get_unit(&"pikeman").squad_size, 7, "tier 3 pikes in sevens")
+	assert_eq(db.get_unit(&"halberdier").squad_size, 5, "tier 4 in fives")
+	assert_eq(db.get_unit(&"gendarme").squad_size, 4, "heavy horse in fours")
+	assert_eq(db.get_unit(&"scout_rider").squad_size, 8, "scouts in eights")
+	for id: StringName in [&"captain", &"necromancer", &"risen", &"troll", &"dragon"]:
+		assert_eq(db.get_unit(id).squad_size, 1, "%s stays alone" % id)
 
 
 func test_rejects_bad_rows() -> void:

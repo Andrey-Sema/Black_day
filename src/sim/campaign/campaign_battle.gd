@@ -52,6 +52,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"buildings": state.buildings.keys(),
 		"quarry_workers": Settlement.quarry_workers(state),
 		"school": state.working("school"),
+		"hungry": state.hungry,
+		"books": state.books.duplicate(true),
 		"enemy_camp": state.enemy_camp.duplicate(true),
 		"raid_room": raid_room(state) if raid else 0,
 		"barn": {} if raid else barn_today(state),
@@ -137,7 +139,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
 		Settlement.equip(world, squad, row)
-		BattleSupplies.drill_at_war_school(world, squad)
+		BattleSupplies.drill_garrison(world, squad)
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
@@ -366,7 +368,10 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 	var rules := state.event_rules
 	state.gate_broken = incidents.gate_broken
 	state.barn_found = state.barn_found or incidents.barn_taken
-	var weight := state.traitor_bonus + incidents.fallen * rules.traitor_death_bonus
+	var fallen_weight := incidents.fallen * rules.traitor_death_bonus
+	if state.town_rules != null and state.working("cathedral"):
+		fallen_weight -= fallen_weight * state.town_rules.cathedral_traitor_percent / 100
+	var weight := state.traitor_bonus + fallen_weight
 	state.traitor_bonus = mini(rules.traitor_chance_cap, weight)
 	for kind in incidents.sabotaged:
 		state.idle_buildings[kind] = state.day + 1

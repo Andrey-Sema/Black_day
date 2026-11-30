@@ -184,7 +184,7 @@ func test_volley_waits_for_every_shooter_and_hold_fire_stops_shots() -> void:
 		_world.step()
 		assert_eq(_fire_count(), 0)
 	_world.step()
-	assert_eq(_fire_count(), 3, "all shooters fire in one tick")
+	assert_eq(_fire_count(), shooters.members.size(), "all shooters fire in one tick")
 	_world.queue_command(SetFireModeCommand.create(15, [shooters.id], SimSquad.FireMode.HOLD_FIRE))
 	for tick in 100:
 		_world.step()
@@ -362,11 +362,11 @@ func _fire_count() -> int:
 
 func test_oversized_front_uses_a_second_row_without_overlapping_anchors() -> void:
 	var ids := PackedInt32Array()
-	for index in 20:
-		ids.append(_spawn(&"pikeman", Vector2(120, 40 + index * 35)).id)
+	for index in 10:  # ten squads of seven pikes (0.17.0) need about 1250 px abreast
+		ids.append(_spawn(&"pikeman", Vector2(120, 40 + index * 70)).id)
 	var plan := FormationPlan.drawn_line(_world, ids, Vector2(400, 0), Vector2(400, 800), false)
 	var rows: Dictionary[float, bool] = {}
-	assert_eq(plan.size(), 20)
+	assert_eq(plan.size(), 10)
 	for index in plan.size():
 		var current := plan[index]
 		rows[current.point.x] = true

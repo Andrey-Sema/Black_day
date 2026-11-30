@@ -41,7 +41,7 @@ func test_routed_defender_rallies_and_returns_to_its_wall_section() -> void:
 			break
 	assert_true(rallied_at > 0, "the squad rallied")
 	assert_eq(line.rallies, 1)
-	assert_eq(line.members.size(), 4, "nobody left the field")
+	assert_eq(line.members.size(), line.def.squad_size, "nobody left the field")
 	assert_eq(line.wall_section, section.index, "back on its wall section")
 	assert_true("A routed squad rallies" in _siege.warning_log)
 	assert_empty(_world.validate())
@@ -102,18 +102,17 @@ func test_each_medic_tends_the_most_wounded_soldier_in_field_battles() -> void:
 	var line := world.spawn_squad(&"swordsman", 0, Vector2(800, 300), Vector2.RIGHT)
 	var medics := world.spawn_squad(&"medic", 0, Vector2(760, 300), Vector2.RIGHT)
 	var heal := _db.rules.troops.medic_heal
-	line.members[0].hp = 30
-	line.members[1].hp = 60
-	line.members[2].hp = 90
-	var hp: Array[int] = [30, 60, 90]
+	var hp: Array[int] = [20, 35, 50, 65, 80]
+	for i in hp.size():
+		line.members[i].hp = hp[i]
 	var ticks := 0
 	while ticks < _db.rules.troops.medic_interval_ticks:
 		world.step()
 		ticks += 1
-	assert_eq(medics.members.size(), 2)
-	assert_eq(line.members[0].hp, hp[0] + heal, "most wounded first")
-	assert_eq(line.members[1].hp, hp[1] + heal, "the second medic takes the next one")
-	assert_eq(line.members[2].hp, hp[2], "two medics, two patients a round")
+	assert_eq(medics.members.size(), 4, "four medics (0.17.0)")
+	for i in 4:
+		assert_eq(line.members[i].hp, hp[i] + heal, "the most wounded first, one each")
+	assert_eq(line.members[4].hp, hp[4], "four medics, four patients a round")
 
 
 func test_medics_do_not_reach_soldiers_on_another_level() -> void:

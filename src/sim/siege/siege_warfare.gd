@@ -133,7 +133,9 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var point := tower.point(siege.fortress)
 	var spotted := TowerSupport.spotting(siege, tower)
 	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0 * (1.0 + spotted.y)
-	var damage := tower.damage_value(siege.catalog) * (100 + siege.tower_damage) / 100
+	# Towers keep pace with the bigger squads of 0.17.0 (siege.json tower_crowd_percent).
+	var boost := roundi(siege.catalog.number("tower_crowd_percent")) + siege.tower_damage
+	var damage := tower.damage_value(siege.catalog) * (100 + boost) / 100
 	damage = roundi(damage * (1.0 + spotted.x))
 	var mode := tower.profile.mode
 	if mode in TowerSupport.MODES:

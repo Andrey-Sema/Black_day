@@ -46,6 +46,7 @@ static func encode(state: CampaignState) -> String:
 		"reserve": state.reserve,
 		"quarry_crew": state.quarry_crew,
 		"enemy_camp": state.enemy_camp,
+		"town": TownLife.write(state),
 	}
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
@@ -111,6 +112,7 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
 	state.settlement_rules = db.rules.settlement
+	state.town_rules = db.rules.town
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
 	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
@@ -189,6 +191,8 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
 	if not _read_settlement(data, state):
+		return null
+	if data.has("town") and not TownLife.read(state, data["town"]):
 		return null
 	return state
 

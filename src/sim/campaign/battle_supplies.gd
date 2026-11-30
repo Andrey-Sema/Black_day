@@ -9,7 +9,7 @@ const MAX_ARMOR: int = 12
 ## Buildings with an effect in battle (rules.json "buildings"; the guild's and warehouse's
 ## shave misfortunes, see Misfortune).
 const BATTLE_BUILDINGS: Array[String] = [
-	"barracks", "infirmary", "warehouse", "guild", "war_school"
+	"barracks", "infirmary", "warehouse", "guild", "war_school", "cathedral"
 ]
 
 var costs: RulesCatalog.Economy
@@ -25,6 +25,10 @@ var bounty: int = 0
 var found_gold: int = 0
 var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
+## The town's part (TownDrill): the garrison went hungry this morning; books of the art of war
+## (branch -> two qualities).
+var hungry: bool = false
+var books: Dictionary = {}
 ## Night raid: squads the player may still hire (RaidHireCommand) and those hired, with their
 ## types and prices (the campaign pays and enlists them after the raid).
 var raid_room: int = 0
@@ -40,6 +44,12 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
 	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
+	hungry = DataConvert.to_bool(stocks.get("hungry"))
+	var taught: Variant = stocks.get("books", {})
+	if taught is Dictionary:
+		for branch: Variant in taught as Dictionary:
+			if str(branch) in TownLife.BRANCHES and TownLife.valid_stats(taught[branch]):
+				books[str(branch)] = (taught[branch] as Array).duplicate()
 	var built: Variant = stocks.get("buildings", [])
 	if built is Array:
 		for name: Variant in built as Array:
@@ -75,6 +85,13 @@ func record_kill(def: UnitDef) -> void:
 	var table := costs.kill_bounty
 	if not table.is_empty():
 		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
+
+
+## Everything the keep gives a garrison [param squad] that joins a battle: the School of War
+## and the town (TownDrill: cathedral, books, hunger).
+static func drill_garrison(world: SimWorld, squad: SimSquad) -> void:
+	drill_at_war_school(world, squad)
+	TownDrill.equip(world, squad)
 
 
 ## The School of War's drill for a garrison [param squad] (rules buildings.war_school_*).
