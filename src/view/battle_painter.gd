@@ -9,11 +9,12 @@ const BAR := Color("99c27a")
 const MARKER_REACH: float = 64.0
 
 
-## Selection marks, hero rings and health bars. With a non-empty [param shown] (the visible
-## part of the canvas) soldiers outside it are skipped: most of a big battle is off screen.
+## Selection marks, hero rings and health bars, from the marks of [param snapshot] (taken
+## once per tick). With a non-empty [param shown] (the visible part of the canvas) soldiers
+## outside it are skipped: most of a big battle is off screen.
 static func markers(
 	canvas: Node2D,
-	world: SimWorld,
+	snapshot: BattleSnapshot,
 	selection: Selection,
 	alpha: float,
 	drawn: Dictionary[int, Vector2] = {},
@@ -21,30 +22,31 @@ static func markers(
 ) -> void:
 	var cull := shown.has_area()
 	var area := shown.grow(MARKER_REACH)
-	for unit in world.units:
+	for i in snapshot.ids.size():
+		var id := snapshot.ids[i]
 		var pos: Vector2
-		if drawn.has(unit.id):
-			pos = drawn[unit.id]
+		if drawn.has(id):
+			pos = drawn[id]
 		else:
-			pos = BattleSpace.unit_position(unit, alpha)
+			pos = snapshot.mark_position(i, alpha)
 		if cull and not area.has_point(pos):
 			continue
-		if selection.has(unit.squad_id):
-			if unit.def.has_tag(&"flyer"):
+		var kind := snapshot.kinds[i]
+		if selection.has(snapshot.squads[i]):
+			if kind & BattleSnapshot.FLYER:
 				canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
-				canvas.draw_arc(Vector2.ZERO, unit.def.radius + 3.0, 0.0, TAU, 16, RING, 1.8)
+				canvas.draw_arc(Vector2.ZERO, snapshot.radii[i] + 3.0, 0.0, TAU, 16, RING, 1.8)
 				canvas.draw_set_transform(Vector2.ZERO)
 			else:
-				var squad := world.get_squad(unit.squad_id)
 				var footprint := TacticalGrid.footprint(
-					pos, unit.def.has_tag(&"cavalry"), squad.facing
+					pos, kind & BattleSnapshot.CAVALRY != 0, snapshot.facings[i]
 				)
 				TacticalGrid.highlight(canvas, footprint)
-		if unit.def.has_tag(&"hero"):
+		if kind & BattleSnapshot.HERO:
 			hero_mark(canvas, pos)
-		if unit.hp < unit.def.max_hp:
-			var ratio := float(unit.hp) / float(unit.def.max_hp)
-			var width := unit.def.radius * 1.6
+		var ratio := snapshot.health[i]
+		if ratio < 1.0:
+			var width := snapshot.radii[i] * 1.6
 			var top := pos + Vector2(-width * 0.5, -37.0)
 			canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)
 			canvas.draw_rect(Rect2(top, Vector2(width * ratio, 3.0)), BAR)
@@ -60,8 +62,10 @@ static func hero_mark(canvas: Node2D, foot: Vector2) -> void:
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func projectiles(canvas: Node2D, world: SimWorld, t: float) -> void:
-	for projectile in world.projectiles.active:
+## The first [param count] of [param arrows] (BattleSnapshot's copies) at time [param t].
+static func projectiles(canvas: Node2D, arrows: Array[SimProjectile], count: int, t: float) -> void:
+	for i in count:
+		var projectile := arrows[i]
 		var ground := projectile.position_at(t)
 		var lift := Vector2(0, -projectile.height_at(t) * BattleSpace.HEIGHT)
 		var head := BattleSpace.project(ground) + lift

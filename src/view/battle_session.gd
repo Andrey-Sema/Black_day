@@ -13,6 +13,11 @@ var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
 var _hud := BattleHud.new()
 var _camera: BattleCamera
+var _soldiers := SoldierArt.new()
+var _feedback := BattleFeedback.new()
+## Share of the current tick the soldiers were last drawn at: the frame's drawn_alpha, and on
+## held frames that share running on towards the end of the step.
+var _shown_alpha: float = 0.0
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
 var _resume: BattleSave
@@ -126,14 +131,27 @@ func _schedule_ticks(delta: float) -> void:
 
 
 ## A frame while the background job still runs (a heavy tick, or several at x3): the world is
-## being written, so nothing here reads it. Sprites, layers and the HUD keep what they last
-## drew, the camera still pans, input waits in _pending_input, and the ticks that come due
-## join the backlog. Waiting in collect() instead froze the whole frame, camera included.
+## being written, so nothing here reads it. Soldiers, marks, arrows, flights, sparks and
+## flyers go on from what was copied at the last tick (SoldierArt, BattleSnapshot): they move
+## on to the end of that tick's step and wait there. The field, the HUD and speech bubbles
+## keep what they last drew, the camera still pans, input waits in _pending_input, and the
+## ticks that come due join the backlog. Waiting in collect() instead froze the whole frame.
 func _hold_frame(delta: float) -> void:
 	runner.held_frames += 1
 	if not _hud.bindings.visible:
 		_camera.pan(delta, get_viewport().gui_get_hovered_control() == null)
+	_shown_alpha = held_alpha(_shown_alpha, ticker, delta)
+	_soldiers.glide(_shown_alpha, delta)
+	_feedback.hold(_shown_alpha, ticker, _camera, delta)
 	_schedule_ticks(delta)
+
+
+## The share of the step to draw on a held frame: it keeps time with the battle up to the
+## end of the last simulated step. The ticks after it are still being computed.
+static func held_alpha(shown: float, clock: FixedTicker, delta: float) -> float:
+	if clock.paused:
+		return shown
+	return minf(1.0, shown + delta * clock.time_scale * float(clock.tick_rate))
 
 
 ## Drawing for this frame is done: simulate the next ticks in the background.

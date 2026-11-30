@@ -21,6 +21,8 @@ const VICTORY := preload("res://assets/audio/music_victory.wav")
 const DEFEAT := preload("res://assets/audio/music_defeat.wav")
 const BREATH_FLAMES: int = 9
 const VOICES: int = 10
+## Marks are taken for soldiers this far around the visible area (px), on SoldierArt's grid.
+const SNAPSHOT_MARGIN: float = 160.0
 
 ## Draws the soldiers; selection rings and health bars follow where it drew them (climbing
 ## over the wall, smoothed in a crowd).
@@ -46,6 +48,12 @@ var _shown := Rect2()
 var _effects: Array[Effect] = []
 var _flyers := FlyerArt.new()
 var _air := Node2D.new()
+## What moves between ticks (marks, arrows, artillery flights, sparks, hero shields) is drawn
+## here from [member _snapshot], every frame, held frames included (see hold()). This node
+## itself draws only what needs the world: smoke and lamplight, on frames that have it.
+var _moving := Node2D.new()
+var _snapshot := BattleSnapshot.new()
+var _captured: SimWorld
 var _tower_weapons: Node2D
 var _atmosphere := BattleAtmosphere.new()
 
@@ -70,6 +78,8 @@ class Effect:
 
 func _ready() -> void:
 	z_index = 4
+	_moving.draw.connect(_paint_moving)
+	add_child(_moving)  # first child: drawn right over this node, under the weather
 	_air.z_as_relative = false
 	_air.z_index = 1
 	_air.draw.connect(_paint_flyers)
@@ -115,6 +125,8 @@ func reset() -> void:
 	_shake = 0.0
 	_talk_queue.clear()
 	talk.reset()
+	_snapshot.reset()
+	_captured = null
 
 
 func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
@@ -178,6 +190,10 @@ func update(
 	_selection = selection
 	_alpha = ticker.drawn_alpha
 	_shown = camera.visible_area()
+	var cull := SoldierArt._snapped(_shown.grow(SNAPSHOT_MARGIN))
+	if world != _captured or _snapshot.stale(world.tick, cull):
+		_snapshot.capture(world, cull)
+		_captured = world
 	talk.events(_talk_queue, world, _shown)
 	_talk_queue.clear()
 	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
@@ -188,6 +204,27 @@ func update(
 		_music.play()
 	if world.siege != null:
 		_warn(world.siege)
+	_animate(ticker, camera, delta)
+	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
+	_tower_weapons.visible = world.siege != null
+	if _tower_weapons.visible:
+		_tower_weapons.queue_redraw()
+	queue_redraw()
+
+
+## A frame without the world (BattleSession._hold_frame): marks, arrows, flights, sparks and
+## flyers go on from the last snapshot at [param alpha]; smoke, lamplight, tower weapons,
+## the weather and speech bubbles keep what they last drew.
+func hold(alpha: float, ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
+	if _world == null:
+		return
+	_alpha = alpha
+	_shown = camera.visible_area()
+	_animate(ticker, camera, delta)
+
+
+## Frame time for the sparks and the camera shake, and the redraw of the moving layers.
+func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	var elapsed := delta * ticker.time_scale
 	if not ticker.paused:
 		_time += delta
@@ -198,12 +235,8 @@ func update(
 	camera.offset = Vector2(sin(_time * 97.0), cos(_time * 73.0) * 0.55) * _shake
 	if _time > _subtitle_until:
 		subtitle = ""
-	_atmosphere.render(camera.visible_area(), world, world.tick + _alpha)
 	_air.queue_redraw()
-	_tower_weapons.visible = world.siege != null
-	if _tower_weapons.visible:
-		_tower_weapons.queue_redraw()
-	queue_redraw()
+	_moving.queue_redraw()
 
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
@@ -299,46 +332,50 @@ func _draw() -> void:
 		draw_set_transform(smoke, 0.0, BattleSpace.PROJECTION.get_scale())
 		draw_circle(Vector2.ZERO, commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
 		draw_set_transform(Vector2.ZERO)
-	var time := float(_world.tick) + _alpha
-	BattleAtmosphere.lamplight(self, _world, time)
-	BattlePainter.markers(
-		self, _world, _selection, _alpha, soldiers.drawn if soldiers != null else {}, _shown
-	)
-	BattlePainter.projectiles(self, _world, time)
-	if _world.siege != null:
-		SiegeFlightArt.paint(self, _world.siege, time, int(_world.attacker_controlled))
+	BattleAtmosphere.lamplight(self, _world, float(_world.tick) + _alpha)
+
+
+## Reads only the snapshot and this node's own state: it also runs on held frames.
+func _paint_moving() -> void:
+	if _world == null or _snapshot.tick < 0:
+		return
+	var canvas := _moving
+	var snapshot := _snapshot
+	var time := float(snapshot.tick) + _alpha
+	var drawn: Dictionary[int, Vector2] = soldiers.drawn if soldiers != null else {}
+	BattlePainter.markers(canvas, snapshot, _selection, _alpha, drawn, _shown)
+	BattlePainter.projectiles(canvas, snapshot.arrows, snapshot.arrow_count, time)
+	SiegeFlightArt.paint(canvas, snapshot.shots, snapshot.muzzles, time, snapshot.team)
 	for effect in _effects:
-		_paint(effect)
-	var team := int(_world.attacker_controlled)
+		_paint(canvas, effect)
 	var zoom := get_global_transform_with_canvas().get_scale().x
 	var size := clampf(12.5 / maxf(zoom, 0.1), 6.0, 34.0)
-	for unit in _world.units:
-		if HeroMarker.is_hero(unit, team):
-			var foot: Vector2 = (
-				soldiers.drawn.get(unit.id, BattleSpace.unit_position(unit, _alpha))
-				if soldiers != null
-				else BattleSpace.unit_position(unit, _alpha)
-			)
+	for i in snapshot.ids.size():
+		if snapshot.kinds[i] & BattleSnapshot.SHIELD:
+			var id := snapshot.ids[i]
+			var foot: Vector2 = drawn[id] if drawn.has(id) else snapshot.mark_position(i, _alpha)
 			var at := foot - Vector2(0, 56 + size)
-			draw_line(at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true)
-			HeroMarker.draw_on(self, at, size)
+			canvas.draw_line(
+				at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true
+			)
+			HeroMarker.draw_on(canvas, at, size)
 
 
 func _paint_flyers() -> void:
-	if _world == null:
+	if _world == null or _snapshot.tick < 0:
 		return
-	var time := float(_world.tick) + _alpha
-	for unit in _world.units:
-		if unit.def.has_tag(&"flyer"):
-			var squad := _world.get_squad(unit.squad_id)
-			_flyers.paint(
-				_air,
-				unit.def.id,
-				BattleSpace.unit_position(unit, _alpha),
-				squad.facing.x,
-				time,
-				unit.id
-			)
+	var snapshot := _snapshot
+	var time := float(snapshot.tick) + _alpha
+	for i in snapshot.flyer_ids.size():
+		var ground := snapshot.flyer_starts[i].lerp(snapshot.flyer_ends[i], _alpha)
+		_flyers.paint(
+			_air,
+			snapshot.flyer_kinds[i],
+			BattleSpace.project(ground, snapshot.flyer_heights[i]),
+			snapshot.flyer_sides[i],
+			time,
+			snapshot.flyer_ids[i]
+		)
 
 
 func _paint_tower_weapons() -> void:
@@ -357,28 +394,30 @@ func _paint_tower_weapons() -> void:
 			)
 
 
-func _paint(effect: Effect) -> void:
+func _paint(canvas: Node2D, effect: Effect) -> void:
 	var k := 1.0 - effect.time / effect.lifetime
 	var p := effect.point
 	match effect.type:
 		SimEvent.Type.FIRE:
-			SiegeEffects.muzzle(self, p, effect.direction, effect.lifetime - effect.time)
+			SiegeEffects.muzzle(canvas, p, effect.direction, effect.lifetime - effect.time)
 		SimEvent.Type.BREATH:
-			draw_circle(p, 7.0 + 16.0 * k, Color(1.0, 0.55 - 0.3 * k, 0.12, 0.85 * (1.0 - k)))
-			draw_circle(p - Vector2(0, 10.0 * k), 4.0 + 6.0 * k, Color(1, 0.9, 0.5, 1.0 - k))
+			canvas.draw_circle(
+				p, 7.0 + 16.0 * k, Color(1.0, 0.55 - 0.3 * k, 0.12, 0.85 * (1.0 - k))
+			)
+			canvas.draw_circle(p - Vector2(0, 10.0 * k), 4.0 + 6.0 * k, Color(1, 0.9, 0.5, 1.0 - k))
 		SimEvent.Type.IMPACT:
-			SiegeFlightArt.impact(self, p, k)
+			SiegeFlightArt.impact(canvas, p, k)
 		_ when effect.critical:
 			var glow := Color(1, 0.9, 0.35, 1.0 - k)
-			draw_arc(p, 7.0 + k * 20.0, 0.0, TAU, 20, glow, 3.0)
+			canvas.draw_arc(p, 7.0 + k * 20.0, 0.0, TAU, 20, glow, 3.0)
 			for i in 4:
 				var ray := Vector2.from_angle(float(i) * TAU / 4.0 + PI / 4.0) * (9.0 + 15.0 * k)
-				draw_line(p - ray, p + ray, glow, 2.4)
+				canvas.draw_line(p - ray, p + ray, glow, 2.4)
 			if effect.amount > 0:
 				var at := p + Vector2(-10.0, -18.0 - 22.0 * k)
 				var font := ThemeDB.fallback_font
 				var text := str(effect.amount)
-				draw_string_outline(font, at, text, 0, -1, 18, 4, Color(0, 0, 0, glow.a))
-				draw_string(font, at, text, 0, -1, 18, glow)
+				canvas.draw_string_outline(font, at, text, 0, -1, 18, 4, Color(0, 0, 0, glow.a))
+				canvas.draw_string(font, at, text, 0, -1, 18, glow)
 		_:
-			draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)
+			canvas.draw_arc(p, 5.0 + k * 13.0, 0.0, TAU, 16, Color(1, 0.78, 0.39, 1.0 - k), 2.2)

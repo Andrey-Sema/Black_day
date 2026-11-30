@@ -33,16 +33,16 @@ func reset() -> void:
 	_climbs.clear()
 
 
-## Where to draw [param unit] whose simulated screen position is [param target] at time
-## [param now] (ticks, with the interpolation fraction).
-func place(unit: SimUnit, target: Vector2, now: float) -> Vector2:
-	var last: Vector2 = _last.get(unit.id, target)
-	_last[unit.id] = target
+## Where to draw soldier [param id] (formation slot [param slot]) whose simulated screen
+## position is [param target] at time [param now] (ticks, with the interpolation fraction).
+func place(id: int, slot: int, target: Vector2, now: float) -> Vector2:
+	var last: Vector2 = _last.get(id, target)
+	_last[id] = target
 	if last.distance_to(target) > JUMP:
-		var from := position_of(unit.id, last, now)
-		var delay := float(unit.slot_index % MAX_STAGGER_SLOTS) * STAGGER_TICKS
-		_climbs[unit.id] = Climb.new(from, now + delay)
-	return position_of(unit.id, target, now)
+		var from := position_of(id, last, now)
+		var delay := float(slot % MAX_STAGGER_SLOTS) * STAGGER_TICKS
+		_climbs[id] = Climb.new(from, now + delay)
+	return position_of(id, target, now)
 
 
 ## The drawn position of soldier [param id] heading for [param target].

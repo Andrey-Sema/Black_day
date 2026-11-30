@@ -107,8 +107,8 @@ func test_soldiers_climb_over_the_wall_along_an_arc() -> void:
 	var crossing := WallCrossing.new()
 	var ground := Vector2(400.0, 300.0)
 	var top := Vector2(340.0, 220.0)
-	assert_eq(crossing.place(unit, ground, 10.0), ground)
-	var start := crossing.place(unit, top, 11.0)
+	assert_eq(crossing.place(unit.id, unit.slot_index, ground, 10.0), ground)
+	var start := crossing.place(unit.id, unit.slot_index, top, 11.0)
 	assert_true(start.distance_to(ground) < 1.0 or crossing.climbing(unit.id), "the jump is eased")
 	var slot := unit.slot_index % WallCrossing.MAX_STAGGER_SLOTS
 	var delay := float(slot) * WallCrossing.STAGGER_TICKS
@@ -126,7 +126,11 @@ func test_soldiers_climb_over_the_wall_along_an_arc() -> void:
 	assert_false(crossing.climbing(unit.id))
 	var drawn: Dictionary[int, Vector2] = {}
 	crossing.prune(drawn)
-	assert_eq(crossing.place(unit, ground, 30.0), ground, "a forgotten soldier starts fresh")
+	assert_eq(
+		crossing.place(unit.id, unit.slot_index, ground, 30.0),
+		ground,
+		"a forgotten soldier starts fresh"
+	)
 
 
 func test_crowd_jitter_is_smoothed_but_marching_keeps_up() -> void:

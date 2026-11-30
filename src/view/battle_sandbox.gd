@@ -18,11 +18,9 @@ var _review := BattleReview.new()
 var _records := RecordBook.load_local()
 var _touch := TouchGesture.new()
 var _pending_endless: bool = false
-var _soldiers := SoldierArt.new()
 var _hover := HoverHint.new()
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
-var _feedback := BattleFeedback.new()
 var _voice := OrderVoice.new()
 var _gesture := OrderGesture.new()
 var _scheduled_count: int = 0
@@ -283,6 +281,7 @@ func _process(delta: float) -> void:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
 	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(), ids)
 	_schedule_ticks(delta)
+	_shown_alpha = ticker.drawn_alpha
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)

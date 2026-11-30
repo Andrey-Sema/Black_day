@@ -38,12 +38,16 @@ static func cue_alpha(shot: SiegeShot, time: float, team: int) -> float:
 	return 0.24 + 0.62 * smoothstep(0.03, 0.94, shot.progress(time))
 
 
-static func paint(canvas: Node2D, siege: SiegeBattle, time: float, team: int) -> void:
-	for shot in siege.shots:
+## [param shots] and their [param muzzles] (muzzle_offset) as BattleSnapshot copied them.
+static func paint(
+	canvas: Node2D, shots: Array[SiegeShot], muzzles: PackedVector2Array, time: float, team: int
+) -> void:
+	for i in shots.size():
+		var shot := shots[i]
 		var opacity := cue_alpha(shot, time, team)
 		if opacity > 0.0:
 			_cue(canvas, shot, opacity)
-		var muzzle := muzzle_offset(siege.fortress, shot)
+		var muzzle := muzzles[i]
 		var point := flight(shot, time, muzzle)
 		var look := ProjectileArt.siege_look(shot.look)
 		if shot.lob or shot.bounces:

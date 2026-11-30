@@ -4,6 +4,10 @@ extends Node2D
 ## Work that depends only on the simulation (which soldiers are visible, their atlas, depth
 ## order, animation frame and facing) runs once per tick or when the view moves; every frame
 ## only interpolates positions and writes one MultiMesh buffer per atlas.
+##
+## That per-tick pass also copies what the frames need (both ends of each soldier's step, its
+## height, slot and team), so a frame never reads a SimUnit: [method glide] draws a frame
+## while the background job is still writing the world (BattleSession._hold_frame).
 
 const LEGACY_SCALE: float = 0.27
 const LIMIT: int = 1400
@@ -61,6 +65,15 @@ class Batch:
 	## Per visible unit, in depth order: animation frame and facing for the current tick.
 	var frames := PackedColorArray()
 	var facings := PackedFloat32Array()
+	## Per visible unit, copied from the world with the frames: id, where its step starts and
+	## ends (prev_pos, pos), height, formation slot, team and sprite size.
+	var ids := PackedInt32Array()
+	var starts := PackedVector2Array()
+	var ends := PackedVector2Array()
+	var heights := PackedFloat32Array()
+	var slots := PackedInt32Array()
+	var teams := PackedInt32Array()
+	var sizes := PackedFloat32Array()
 
 
 func palettes(blue: int, red: int, color_safe: bool = false) -> void:
@@ -105,7 +118,16 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	var cull := _snapped(shown.grow(104.0))
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
-	var now := float(world.tick) + alpha
+	glide(alpha, delta)
+
+
+## Draws the soldiers grouped at the last render() at [param alpha] of their step, without
+## the world. Soldiers the camera has panned to since then appear at the next render().
+func glide(alpha: float, delta: float = 0.0) -> void:
+	if _grouped_world == null:
+		return
+	var tick := _grouped_tick
+	var now := float(tick) + alpha
 	var previous := _drawn_before
 	_drawn_before = drawn
 	drawn = previous
@@ -114,22 +136,22 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
 	for batch: Batch in _batches.values():
 		batch.count = 0
-		_draw_corpses(batch, world.tick)
-		var units := batch.units
-		for i in units.size():
-			var unit := units[i]
+		_draw_corpses(batch, tick)
+		for i in batch.ids.size():
+			var id := batch.ids[i]
 			var frame := batch.frames[i]
-			var climbing := crossing.climbing(unit.id)
+			var climbing := crossing.climbing(id)
 			if climbing:
-				var walk := _frame(
-					SliceRig.Pose.WALK, (world.tick / 2) % SliceRig.FRAMES, unit.team
-				)
+				var walk := _frame(SliceRig.Pose.WALK, (tick / 2) % SliceRig.FRAMES, batch.teams[i])
 				frame = Color(walk.r, walk.g, frame.b, frame.a)
-			var foot := crossing.place(unit, BattleSpace.unit_position(unit, alpha), now)
-			if not climbing and previous.has(unit.id):
-				foot = _smooth(previous[unit.id], foot, follow)
-			drawn[unit.id] = foot
-			_place(batch, foot, batch.facings[i], frame, _def_size[unit.def])
+			var target := BattleSpace.project(
+				batch.starts[i].lerp(batch.ends[i], alpha), batch.heights[i]
+			)
+			var foot := crossing.place(id, batch.slots[i], target, now)
+			if not climbing and previous.has(id):
+				foot = _smooth(previous[id], foot, follow)
+			drawn[id] = foot
+			_place(batch, foot, batch.facings[i], frame, batch.sizes[i])
 		var mesh := batch.node.multimesh
 		RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
 		mesh.visible_instance_count = batch.count
@@ -160,13 +182,28 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 		if batch.units.size() > LIMIT:
 			batch.units.resize(LIMIT)
 		_reserve(batch, batch.bodies.size() + batch.units.size())
-		batch.frames.resize(batch.units.size())
-		batch.facings.resize(batch.units.size())
-		for i in batch.units.size():
+		var count := batch.units.size()
+		batch.frames.resize(count)
+		batch.facings.resize(count)
+		batch.ids.resize(count)
+		batch.starts.resize(count)
+		batch.ends.resize(count)
+		batch.heights.resize(count)
+		batch.slots.resize(count)
+		batch.teams.resize(count)
+		batch.sizes.resize(count)
+		for i in count:
 			var unit := batch.units[i]
 			var state: int = _facing.get(unit.id, 1)
 			batch.facings[i] = float(SoldierFacing.side(state))
 			batch.frames[i] = unit_frame(unit, world.tick)
+			batch.ids[i] = unit.id
+			batch.starts[i] = unit.prev_pos
+			batch.ends[i] = unit.pos
+			batch.heights[i] = unit.z
+			batch.slots[i] = unit.slot_index
+			batch.teams[i] = unit.team
+			batch.sizes[i] = _def_size[unit.def]
 
 
 func _advance_gait(world: SimWorld) -> void:
