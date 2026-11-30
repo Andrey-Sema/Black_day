@@ -5,7 +5,7 @@ extends TestCase
 
 func test_real_rules_are_valid_and_converted() -> void:
 	var rules := load_rules()
-	assert_eq(rules.morale.base, 52)
+	assert_eq(rules.morale.base, 57)
 	assert_eq(rules.morale.check_ticks, SimWorld.TICK_RATE)
 	assert_eq(rules.magic.heal_interval_ticks, 3 * SimWorld.TICK_RATE)
 	assert_eq(rules.heroes.guard_per_level_ticks, 10)

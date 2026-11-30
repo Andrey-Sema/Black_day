@@ -103,7 +103,11 @@ func test_the_infirmary_patches_up_the_wounded_who_fall_back() -> void:
 	var hurt := squad.members[0]
 	hurt.hp = 20
 	hurt.withdrawing = true
-	for i in SimWorld.TICK_RATE * 20:
+	# Bandaged once a second: long enough to get back to the return share, with a margin.
+	var rules := _db.rules.buildings
+	var needed := hurt.def.max_hp * rules.infirmary_return_percent / 100 - hurt.hp
+	var seconds := ceili(float(needed) / rules.infirmary_heal) + 5
+	for i in SimWorld.TICK_RATE * seconds:
 		world.tick += 1
 		world.morale.move_fugitive(world, hurt, squad)
 	assert_true(hurt.hp > 20, "bandaged")

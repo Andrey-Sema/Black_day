@@ -255,6 +255,8 @@ class Economy:
 	var start_powder: int
 	var start_mana: int
 	var squad_cap: int
+	## Squads the player may hire during a night raid (RaidHireCommand).
+	var raid_hires: int
 	var barracks_squads: int
 	## Barracks to build; each adds barracks_squads, the next costs barracks_price_step more.
 	var max_barracks: int

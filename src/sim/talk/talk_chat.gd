@@ -108,6 +108,8 @@ static func say_step(talk: BattleTalk, world: SimWorld, chat: BattleTalk.Chat, i
 	if first:
 		squad.talk_ready = world.tick + talk.rules.cooldown_ticks
 		effect = BattleTalk.EFFECT_NAMES.get(step.effect, BattleTalk.Effect.NONE)
+	if effect == BattleTalk.Effect.STEADY and not _authority(talk, squad):
+		effect = BattleTalk.Effect.NONE  # only officers' words steady the squads around them
 	talk.emit(
 		world,
 		squad,
@@ -118,5 +120,11 @@ static func say_step(talk: BattleTalk, world: SimWorld, chat: BattleTalk.Chat, i
 	)
 	if effect != BattleTalk.Effect.NONE:
 		TalkMood.apply(talk, world, squad, talk.catalog.profile_of(squad.def), effect)
+
+
+## Whether [param squad] speaks with authority (BattleTalk.voice, as for single lines).
+static func _authority(talk: BattleTalk, squad: SimSquad) -> bool:
+	var profile := talk.catalog.profile_of(squad.def)
+	return profile != null and talk.voice(squad, profile).authority
 
 # --- self-awareness -----------------------------------------------------------------------

@@ -10,7 +10,7 @@ const LINES: Array[String] = [
 	"Swords drawn. Shields up. Wait for it.",
 	"We got them! Push!",
 	"Saints preserve us, there's so many of them...",
-	"LITTLE MEN! TROLL EAT YOU!",
+	"LITTLE MEN! I SEE YOU BEHIND STONES!",
 	"Close up! Fill the gaps! You're not done yet!",
 	"Is it lunch? It feels like lunch.",
 	"Every one of your fallen will fill my ranks.",

@@ -30,6 +30,12 @@ var engaged_ticks: int = 0  ## > 0 while locked in melee
 ## tick, so a soldier in a crowd is nudged every tick instead of shoved every other tick.
 var push_carry: Vector2 = Vector2.ZERO
 var shoved: Vector2 = Vector2.ZERO  ## the push applied in the last separation pass
+## Going round the line (Flanking): ticks held up short of the foe, until when he goes round
+## and on which side of his squad (1 or -1).
+var blocked_ticks: int = 0
+var blocked_gap: float = 0.0
+var flank_until: int = -1000
+var flank_side: int = 1
 var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
 var in_grid: bool = false  ## owned by SpatialHash
 

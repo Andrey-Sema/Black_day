@@ -7,6 +7,10 @@ extends RefCounted
 
 enum Tone { SERIOUS, HUMOR, META, AWARE }
 enum Mood { ANY, LOW, HIGH }
+## When a line fits (its "when" in talk.json): always, only while the squad advances (not
+## holding a position, the wall or the keep), only while it holds, or only when what it
+## speaks of happened on its left or right (BattleTalk.Note.side).
+enum When { ANY, ADVANCING, HOLDING, LEFT, RIGHT }
 
 const PATH: String = "res://data/talk.json"
 ## Situations a line can answer (BattleTalk raises them from the battle).
@@ -47,6 +51,9 @@ const TONE_NAMES: Dictionary[String, Tone] = {
 	"serious": Tone.SERIOUS, "humor": Tone.HUMOR, "meta": Tone.META, "aware": Tone.AWARE
 }
 const MOOD_NAMES: Dictionary[String, Mood] = {"low": Mood.LOW, "high": Mood.HIGH}
+const WHEN_NAMES: Dictionary[String, When] = {
+	"advancing": When.ADVANCING, "holding": When.HOLDING, "left": When.LEFT, "right": When.RIGHT
+}
 ## How a profile takes an enemy's taunt: it frightens, it provokes (heart instead), or nothing.
 const TAUNT_TAKES: Array[StringName] = [&"fear", &"provoked", &"immune"]
 const EFFECTS: Array[StringName] = [&"", &"cheer", &"steady", &"fear", &"taunt"]
@@ -57,6 +64,7 @@ class Line:
 	var text: String
 	var tone: Tone = Tone.SERIOUS
 	var mood: Mood = Mood.ANY
+	var when: When = When.ANY
 
 
 class Profile:
@@ -231,11 +239,16 @@ func _line(entry: Variant, path: String) -> Line:
 		line.text = str(data.get("t", ""))
 		var tone := str(data.get("tone", "serious"))
 		var mood := str(data.get("mood", ""))
+		var when := str(data.get("when", ""))
 		if not TONE_NAMES.has(tone) or (mood != "" and not MOOD_NAMES.has(mood)):
 			errors.append("talk: %s has an unknown tone or mood" % path)
 			return null
+		if when != "" and not WHEN_NAMES.has(when):
+			errors.append("talk: %s has an unknown when" % path)
+			return null
 		line.tone = TONE_NAMES[tone]
 		line.mood = MOOD_NAMES.get(mood, Mood.ANY)
+		line.when = WHEN_NAMES.get(when, When.ANY)
 	if line.text.strip_edges().is_empty() or line.text.length() > MAX_TEXT:
 		errors.append("talk: %s has an empty or too long line" % path)
 		return null

@@ -43,6 +43,11 @@ func _submit(_command: SimCommand) -> void:
 	pass
 
 
+## A squad hired during a night raid (ReinforcePanel), at the campaign's price.
+func _on_raid_hire(kind: StringName, price: int) -> void:
+	_submit(RaidHireCommand.create(world.tick + 1, kind, price))
+
+
 ## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
 func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> void:
 	var ids := selection.ids() if operation == EndlessCommand.Action.DISMISS else PackedInt32Array()

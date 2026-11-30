@@ -91,7 +91,8 @@ static func nearest_ally_notes(
 		if distance < best_distance:
 			best = squad
 			best_distance = distance
-	talk.note(best, situation)
+	var side := BattleTalk.side_of(best, fallen.anchor) if best != null else 0
+	talk.note(best, situation, side)
 
 
 ## The slow look around: each tick the squads whose turn it is.

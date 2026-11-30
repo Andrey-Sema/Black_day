@@ -94,6 +94,9 @@ class Note:
 	var squad_id: int
 	var situation: StringName
 	var priority: int
+	## Where it happened, seen from the squad: -1 on its left, 1 on its right, 0 ahead,
+	## behind or nowhere in particular (lines marked "when": "left" or "right" need it).
+	var side: int = 0
 
 
 class Chat:
@@ -138,13 +141,14 @@ func _init(p_catalog: TalkCatalog, p_rules: TalkRules, seed_value: int) -> void:
 
 
 ## Something happened to [param squad] worth a word (called from the battle's systems).
-func note(squad: SimSquad, situation: StringName) -> void:
+func note(squad: SimSquad, situation: StringName, side: int = 0) -> void:
 	if squad == null or pending.size() >= MAX_PENDING:
 		return
 	var entry := Note.new()
 	entry.squad_id = squad.id
 	entry.situation = situation
 	entry.priority = PRIORITY.get(situation, 1)
+	entry.side = side
 	pending.append(entry)
 
 
@@ -222,18 +226,20 @@ func _speak_pending(world: SimWorld) -> void:
 		echoes[echo] = world.tick
 		if TalkChat.try_chat(self, world, squad, entry.situation):
 			continue
-		say(world, squad, entry.situation, false)
+		say(world, squad, entry.situation, false, entry.side)
 	pending.clear()
 
 
 ## [param squad] says a line for [param situation]. With [param free] the token budget and
 ## cooldown are not asked (the end of the battle).
-func say(world: SimWorld, squad: SimSquad, situation: StringName, free: bool) -> bool:
+func say(
+	world: SimWorld, squad: SimSquad, situation: StringName, free: bool, side: int = 0
+) -> bool:
 	var profile := catalog.profile_of(squad.def)
 	if profile == null:
 		return false
 	profile = voice(squad, profile)
-	var choice := pick(world, squad, profile, situation)
+	var choice := pick(world, squad, profile, situation, side)
 	if choice.is_empty():
 		return false
 	if not free:
@@ -259,9 +265,13 @@ func voice(squad: SimSquad, profile: TalkCatalog.Profile) -> TalkCatalog.Profile
 
 ## [line, plain]: the line said and a serious one for players who switched the winks off.
 func pick(
-	world: SimWorld, squad: SimSquad, profile: TalkCatalog.Profile, situation: StringName
+	world: SimWorld,
+	squad: SimSquad,
+	profile: TalkCatalog.Profile,
+	situation: StringName,
+	side: int = 0
 ) -> Array:
-	var lines := catalog.lines_for(profile, situation)
+	var lines := usable_lines(catalog.lines_for(profile, situation), holding(world, squad), side)
 	if lines.is_empty():
 		return []
 	var low := squad.routed or squad.resolve < 45
@@ -301,6 +311,49 @@ func _choose(
 		if line.text not in recent:
 			return line
 	return fitting[start]
+
+
+## The lines of [param lines] whose "when" fits: a call to push on is no line for a squad
+## holding the wall, and "watch the left" only for a loss on the left.
+static func usable_lines(lines: Array, holds: bool, side: int) -> Array:
+	var usable: Array = []
+	for line: TalkCatalog.Line in lines:
+		var fits := true
+		match line.when:
+			TalkCatalog.When.ADVANCING:
+				fits = not holds
+			TalkCatalog.When.HOLDING:
+				fits = holds
+			TalkCatalog.When.LEFT:
+				fits = side < 0
+			TalkCatalog.When.RIGHT:
+				fits = side > 0
+		if fits:
+			usable.append(line)
+	return usable
+
+
+## Whether [param squad] holds rather than advances: ordered to hold, standing or bracing,
+## on the wall, or a defender of a siege who is not in a fight.
+static func holding(world: SimWorld, squad: SimSquad) -> bool:
+	if squad.stance == SimSquad.Stance.HOLD_GROUND or squad.wall_section >= 0:
+		return true
+	if squad.mode == SimSquad.Mode.HOLD or squad.mode == SimSquad.Mode.BRACE:
+		return true
+	return world.siege != null and squad.team == 0 and squad.mode != SimSquad.Mode.ENGAGE
+
+
+## -1 when [param point] lies clearly to the left of [param squad]'s front, 1 to the right,
+## 0 ahead or behind (within 30 degrees of the facing line).
+static func side_of(squad: SimSquad, point: Vector2) -> int:
+	var offset := point - squad.anchor
+	var length := offset.length()
+	if length < 1.0:
+		return 0
+	var across := (squad.facing.x * offset.y - squad.facing.y * offset.x) / length
+	if absf(across) < 0.5:
+		return 0
+	return -1 if across < 0.0 else 1  # y grows down the screen: the left of +x is -y
 
 
 static func _first_plain(lines: Array) -> TalkCatalog.Line:

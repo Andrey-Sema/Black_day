@@ -351,6 +351,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.start_powder": Vector2(0, 10000),
 	"economy.start_mana": Vector2(0, 10000),
 	"economy.squad_cap": Vector2(1, 100),
+	"economy.raid_hires": Vector2(0, 10),
 	"keep.rank_cost": Vector2(0, 20),
 	"keep.wall_guard_percent": Vector2(0, 45),
 	"keep.repair_bonus_percent": Vector2(0, 300),

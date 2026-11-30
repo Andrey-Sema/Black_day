@@ -53,6 +53,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"quarry_workers": Settlement.quarry_workers(state),
 		"school": state.working("school"),
 		"enemy_camp": state.enemy_camp.duplicate(true),
+		"raid_room": raid_room(state) if raid else 0,
 	}
 	var works: Dictionary = replay.setup["campaign"]
 	if state.keep_rules != null and not state.keep.is_empty():
@@ -258,6 +259,25 @@ static func raid_due(state: CampaignState) -> bool:
 	)
 
 
+## Squads the player may still hire during tonight's raid: economy.raid_hires, as far as the
+## keep has room for them.
+static func raid_room(state: CampaignState) -> int:
+	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
+
+
+## Squads hired during the raid (RaidHireCommand) join the army: paid now, from the gold the
+## battle began with, and their survivors are counted like the rest of the roster.
+static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
+	var supplies := world.supplies
+	for i in supplies.raid_squads.size():
+		var kind := StringName(supplies.raid_kinds[i])
+		if not world.db.has_unit(kind):
+			continue
+		state.pay("hire", mini(supplies.raid_prices[i], state.gold))
+		supplies.deployment[state.next_id] = supplies.raid_squads[i]
+		state.reinforce(world.db.get_unit(kind))
+
+
 static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]:
 		return false
@@ -287,6 +307,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
+	_enlist_raid_hires(state, world)
 	var squads_before := state.roster.size()
 	_update_roster(state, world)
 	var grade := rating(economy, squads_before - state.roster.size())

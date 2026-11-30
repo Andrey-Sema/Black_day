@@ -318,13 +318,19 @@ static func _hit_units(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> 
 			var shaken := world.get_squad(unit.squad_id)
 			shaken.shock = mini(55, shaken.shock + shot.shock)
 		var damage := CombatRules.siege_damage(shot.damage, shot.pierce, shot.bonus_vs, unit.def)
+		var catalog := siege.catalog
+		if shot.effect == &"frost" and unit.slow_until > world.tick:
+			damage = roundi(damage * catalog.number("frost_shatter"))  # brittle with frost
 		if shot.arrow:
 			var ward := world.db.rules.combat.arrow_ward_factor
 			var factor := CombatRules.missile_factor(unit.def, true, 1.0, ward)
 			if factor < 1.0:
 				damage = CombatRules.scale_damage(damage, factor, world.rng.randf())
 		Combat.apply_damage(world, unit, damage, shot.origin)
-		if shot.effect == &"frost" or shot.effect == &"tar":
+		if shot.effect == &"frost":
+			var frost_ticks := roundi(catalog.number("frost_seconds") * SimWorld.TICK_RATE)
+			SiegeHazards.slow(world, unit, catalog.number("frost_slow"), frost_ticks)
+		elif shot.effect == &"tar":
 			SiegeHazards.slow(world, unit, 0.6, SimWorld.TICK_RATE * 2)
 
 

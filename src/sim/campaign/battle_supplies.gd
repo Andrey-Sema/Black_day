@@ -23,6 +23,12 @@ var bounty: int = 0
 var found_gold: int = 0
 var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
+## Night raid: squads the player may still hire (RaidHireCommand) and those hired, with their
+## types and prices (the campaign pays and enlists them after the raid).
+var raid_room: int = 0
+var raid_squads: PackedInt32Array = []
+var raid_kinds: PackedStringArray = []
+var raid_prices: PackedInt32Array = []
 
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
@@ -31,6 +37,7 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
+	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
 	var built: Variant = stocks.get("buildings", [])
 	if built is Array:
 		for name: Variant in built as Array:
@@ -68,6 +75,14 @@ func record_kill(def: UnitDef) -> void:
 		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
 
 
+## Gold the raid's hires have taken from what the battle began with.
+func raid_spent() -> int:
+	var total := 0
+	for price in raid_prices:
+		total += price
+	return total
+
+
 func lose_warehouse() -> void:
 	powder = 0
 	warehouse_lost = true
@@ -75,5 +90,16 @@ func lose_warehouse() -> void:
 
 func checksum() -> int:
 	return hash(
-		[powder, mana, armor, warehouse_lost, kills, deployment, buildings, found_gold, bounty]
+		[
+			powder,
+			mana,
+			armor,
+			warehouse_lost,
+			kills,
+			deployment,
+			buildings,
+			found_gold,
+			bounty,
+			raid_squads
+		]
 	)

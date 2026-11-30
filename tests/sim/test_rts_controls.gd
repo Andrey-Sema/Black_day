@@ -265,8 +265,11 @@ func test_attack_move_engages_on_the_way_and_resumes() -> void:
 	assert_true(engaged)
 	for member in enemy.members:
 		Combat.apply_damage(_world, member, member.hp, Vector2.ZERO)
-	for tick in 310:
+	# Walking pace comes from units.csv: wait for the arrival, with a generous bound.
+	for tick in 600:
 		_world.step()
+		if squad.anchor.is_equal_approx(destination):
+			break
 	assert_true(squad.anchor.is_equal_approx(destination), "continued to the destination")
 
 

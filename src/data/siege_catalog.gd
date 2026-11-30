@@ -67,6 +67,11 @@ const RULES: Dictionary[String, Vector2] = {
 	"field_wall_thickness": Vector2(8, 80),
 	"field_tower_size": Vector2(20, 160),
 	"work_gap": Vector2(0, 200),
+	## Frost tower (SiegeWarfare): the speed share a hit leaves for frost_seconds, and the damage
+	## factor against a soldier who is slowed already.
+	"frost_slow": Vector2(0.1, 1),
+	"frost_seconds": Vector2(0, 10),
+	"frost_shatter": Vector2(1, 3),
 }
 const MODES: Dictionary[String, Array] = {
 	"machines": ["access", "ram", "lob", "bolt", "ball", "gate_blast", "dig", "blast", "camp"],

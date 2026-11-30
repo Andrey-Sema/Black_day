@@ -65,6 +65,7 @@ static func _melee(
 			reach += STICKY_REACH
 		if gap <= reach:
 			unit.state = SimUnit.State.ATTACKING
+			unit.blocked_ticks = 0
 			if unit.cooldown_ticks == 0:
 				Combat.melee_attack(world, unit, target)
 				unit.cooldown_ticks = BossTactics.attack_interval(world, unit, squad)
@@ -75,12 +76,18 @@ static func _melee(
 			and not waits_for_horse
 			and (squad.stance != SimSquad.Stance.HOLD_GROUND or squad.order != SimSquad.Order.NONE)
 		):
-			# Step towards the enemy, but never further than LEASH from the slot.
+			# Step towards the enemy, but never further than LEASH from the slot (further when
+			# going round the line: Flanking).
 			var stop := unit.def.radius + target.def.radius + unit.def.attack_range * 0.9
 			var wanted := target.pos - (target.pos - unit.pos).normalized() * stop
+			var leash := LEASH
+			if Flanking.active(world, unit) and Flanking.allowed(unit, squad):
+				wanted = Flanking.waypoint(unit, squad, target, wanted)
+				leash = Flanking.LEASH
 			var from_slot := wanted - slot
-			if from_slot.length() > LEASH:
-				wanted = slot + from_slot.normalized() * LEASH
+			if from_slot.length() > leash:
+				wanted = slot + from_slot.normalized() * leash
+			Flanking.track(world, unit, squad, target)
 			var reached := Movement.move_towards(world, unit, wanted, 0.5, squad.pace())
 			unit.state = SimUnit.State.IDLE if reached else SimUnit.State.MOVING
 			return
@@ -184,6 +191,9 @@ static func _target(
 		var reach := unit.def.attack_range + unit.def.radius + world.max_radius
 		if squad.stance != SimSquad.Stance.HOLD_GROUND:
 			reach += LEASH
+		var going_round := Flanking.active(world, unit)
+		if Flanking.allowed(unit, squad) and (scheduled or going_round):
+			reach = maxf(reach, Flanking.SEARCH + (Flanking.LEASH if going_round else 0.0))
 		best = _nearest_in_grid(world, unit, reach, query)
 	unit.target_id = best.id if best != null else -1
 	return best

@@ -93,6 +93,7 @@ func _ready() -> void:
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
 	_hud.endless.requested.connect(_on_endless_request)
+	_hud.reinforce.requested.connect(_on_raid_hire)
 	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
@@ -263,6 +264,7 @@ func _process(delta: float) -> void:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
 	_hud.endless.refresh(world, ids.size())
+	_hud.reinforce.refresh(world, _campaign.state if scenario == 0 else null)
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)

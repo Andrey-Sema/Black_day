@@ -155,6 +155,29 @@ func test_officers_steady_their_men() -> void:
 	assert_eq(BattleTalk.effect_of(&"panic", _db.talk.profiles[&"militia"]), BattleTalk.Effect.FEAR)
 
 
+## In a conversation, as in a single line, only officers' words steady others: a pikeman's
+## joke with a "steady" step (shot_pikes used to have one) must not take shock away.
+func test_only_officers_steady_in_a_conversation() -> void:
+	for kind: StringName in [&"pikeman", &"captain"]:
+		before_each()
+		var speaker := _spawn(kind, Vector2(600, 400), 0)
+		var shaken := _spawn(&"militia", Vector2(680, 400), 0)
+		shaken.shock = 30
+		var step := TalkCatalog.Step.new()
+		step.by = &"opener"
+		step.text = "Steady."
+		step.effect = &"steady"
+		var chat := BattleTalk.Chat.new()
+		chat.talk = TalkCatalog.Talk.new()
+		chat.talk.steps.append(step)
+		chat.squads[&"opener"] = speaker.id
+		TalkChat.say_step(_talk, _world, chat, 0)
+		if kind == &"captain":
+			assert_true(shaken.shock < 30, "an officer steadies")
+		else:
+			assert_eq(shaken.shock, 30, "a pikeman does not")
+
+
 func test_a_conversation_runs_its_steps_and_breaks_off_when_someone_falls() -> void:
 	var troll := _spawn(&"troll", Vector2(800, 400), 1)
 	var pikes := _spawn(&"pikeman", Vector2(650, 400), 0)
