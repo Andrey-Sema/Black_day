@@ -5,12 +5,14 @@ extends Node2D
 ## and restore battles. The scene (battle_sandbox.gd) adds input, drawing and the HUD loop.
 
 var db: GameDB
+var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
 var _hud := BattleHud.new()
+var _camera: BattleCamera
 var _campaign := CampaignFlow.new()
 var _story := StoryFlow.new()
 var _resume: BattleSave
@@ -113,3 +115,33 @@ func _load_battle() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and runner != null:
 		_save_battle()
+
+
+## The ticks that came due this frame join the runner's backlog (dropped outside a battle).
+func _schedule_ticks(delta: float) -> void:
+	if _battle_active():
+		runner.schedule(ticker.advance(delta))
+	else:
+		runner.drop_backlog()
+
+
+## A frame while the background job still runs (a heavy tick, or several at x3): the world is
+## being written, so nothing here reads it. Sprites, layers and the HUD keep what they last
+## drew, the camera still pans, input waits in _pending_input, and the ticks that come due
+## join the backlog. Waiting in collect() instead froze the whole frame, camera included.
+func _hold_frame(delta: float) -> void:
+	runner.held_frames += 1
+	if not _hud.bindings.visible:
+		_camera.pan(delta, get_viewport().gui_get_hovered_control() == null)
+	_schedule_ticks(delta)
+
+
+## Drawing for this frame is done: simulate the next ticks in the background.
+func _on_frame_pre_draw() -> void:
+	if runner != null:
+		runner.start_due()
+
+
+## Debug heading suffix: how many frames skipped the world while a job overran.
+func _held_note(debug: bool) -> String:
+	return "  held %d" % runner.held_frames if debug and runner.held_frames > 0 else ""

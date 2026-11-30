@@ -7,10 +7,22 @@ extends RefCounted
 ##   2. queue_command() — any time; commands are handed to the world between jobs.
 ##   3. start(n)   — after drawing (RenderingServer.frame_pre_draw): runs n ticks in background.
 ## Determinism is preserved: ticks and commands happen in the same order as a plain loop.
+##
+## A job may outlast a frame (a heavy tick, or several at x3). Then the frame must not block
+## in collect(): it checks is_ready(), and while the job runs it leaves the world alone (the
+## picture on screen stays as last drawn, the camera still moves) and only schedule()s the
+## ticks that came due. start_due() runs them all, up to MAX_BACKLOG, once the job is joined.
+
+## Most ticks waiting for a slow job. Like FixedTicker.MAX_TICKS_PER_FRAME, the rest is
+## dropped: the battle slows down instead of falling ever further behind.
+const MAX_BACKLOG: int = FixedTicker.MAX_TICKS_PER_FRAME
 
 var world: SimWorld
 var last_job_usec: int = 0  ## wall time of the last background job
 var last_tick_count: int = 0
+var held_frames: int = 0  ## frames that skipped the world because a job was still running
+
+var _backlog: int = 0
 
 var _task_id: int = -1
 var _job_ticks: int = 0
@@ -27,6 +39,36 @@ func _init(p_world: SimWorld, threaded: bool = true) -> void:
 
 func is_running() -> bool:
 	return _task_id != -1
+
+
+## True when collect() will not wait: no job, or the job has finished its ticks.
+func is_ready() -> bool:
+	return _task_id == -1 or WorkerThreadPool.is_task_completed(_task_id)
+
+
+## Ticks that came due this frame; they run at the next start_due().
+func schedule(ticks: int) -> void:
+	_backlog = mini(_backlog + maxi(ticks, 0), MAX_BACKLOG)
+
+
+## Ticks scheduled and not started yet.
+func backlog() -> int:
+	return _backlog
+
+
+## After drawing: starts the scheduled ticks (and hands over queued commands) unless a job is
+## still running, in which case they wait for a later frame.
+func start_due() -> void:
+	if is_running():
+		return
+	var ticks := _backlog
+	_backlog = 0
+	start(ticks)
+
+
+## Forgets scheduled ticks (a new battle, or the battle stopped).
+func drop_backlog() -> void:
+	_backlog = 0
 
 
 ## Returns false if the world rejected it (reason is in the world's diagnostics).

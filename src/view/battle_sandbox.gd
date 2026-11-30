@@ -6,8 +6,6 @@ const PLAYER_TEAM: int = 0
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
-var ticks_to_run: int = 0
-var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var drag_start: Vector2 = Vector2.ZERO
 var dragging: bool = false
 var show_debug: bool = OS.is_debug_build()
@@ -15,7 +13,6 @@ var last_tick_usec: int = 0
 var battle_seed: int = 1
 var data_error: String = ""
 
-var _camera: BattleCamera
 var _orders := BattleOrders.new()
 var _review := BattleReview.new()
 var _records := RecordBook.load_local()
@@ -215,7 +212,11 @@ func _open_scenario() -> void:
 
 
 func _process(delta: float) -> void:
-	# The previous background job has had a whole frame to run; join it, then read the world.
+	# The previous background job has had a whole frame to run. If it is still running, this
+	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
+	if not runner.is_ready():
+		_hold_frame(delta)
+		return
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera.position)
@@ -281,7 +282,7 @@ func _process(delta: float) -> void:
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
 	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(), ids)
-	ticks_to_run = ticker.advance(delta) if _battle_active() else 0
+	_schedule_ticks(delta)
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)
@@ -302,13 +303,6 @@ func _process(delta: float) -> void:
 	_update_hud()
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
-
-
-## Drawing for this frame is done: simulate the next ticks in the background.
-func _on_frame_pre_draw() -> void:
-	if runner != null and not runner.is_running():
-		runner.start(ticks_to_run)
-		ticks_to_run = 0
 
 
 func _exit_tree() -> void:
@@ -591,6 +585,7 @@ func _update_hud() -> void:
 	_hud.status.text = BattleHud.heading(
 		BattleHud.TITLES[scenario], world, ticker, queued, last_tick_usec, show_debug
 	)
+	_hud.status.text += _held_note(show_debug)
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
