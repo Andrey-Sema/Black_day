@@ -6321,3 +6321,78 @@ msgstr "враг приносит на %d лестницу меньше"
 
 msgid "+%d mana crystals"
 msgstr "+%d кристаллов маны"
+
+msgid "Battering ram"
+msgstr "Таран"
+
+msgid "A ram breaks the gate. Stakes and pits in front of the gate slow it, cannon and mortar towers smash it, and a sortie can burn it."
+msgstr "Таран ломает ворота. Колья и ямы перед воротами задерживают его, пушки и мортиры разбивают, а вылазка может его сжечь."
+
+msgid "Ladders"
+msgstr "Лестницы"
+
+msgid "Ladders put soldiers straight onto the wall. Keep foot soldiers on the sections they lean on; towers shoot the climbers."
+msgstr "По лестницам враг лезет прямо на стену. Держите пехоту на участках, к которым их приставляют; башни бьют по тем, кто лезет."
+
+msgid "A siege tower rolls up to the wall and unloads a whole squad on top. Break it with cannons before it arrives."
+msgstr "Осадная башня подъезжает к стене и высаживает наверх целый отряд. Разбейте её пушками, пока она не подошла."
+
+msgid "Catapults, trebuchets and bombards hit your towers and walls from afar. Cavalry on a sortie or long-range towers stop them."
+msgstr "Катапульты, требушеты и бомбарды издалека бьют по башням и стенам. Их останавливают вылазка конницы или дальнобойные башни."
+
+msgid "Miners"
+msgstr "Подкопщики"
+
+msgid "Miners dig under the wall and bring a section down. Kill them before they reach it; mines and pits in front help."
+msgstr "Подкопщики роют под стену и обрушивают участок. Убейте их, пока они не дошли; помогают мины и ямы перед стеной."
+
+msgid "Flyers"
+msgstr "Летуны"
+
+msgid "Flying creatures cross the wall as if it were not there. Shooters and arrow towers bring them down; keep some inside the keep."
+msgstr "Летающие твари перелетают стену, будто её нет. Их сбивают стрелки и лучные башни; держите часть стрелков внутри крепости."
+
+msgid "Enemy mages"
+msgstr "Вражеские маги"
+
+msgid "Enemy mages hit hard from behind their lines. Every mage and flyer slain drops mana crystals for your doctrines."
+msgstr "Вражеские маги сильно бьют из-за спин своих. За каждого убитого мага и летуна вы получаете кристаллы маны для доктрин."
+
+msgid "Enemy captain"
+msgstr "Вражеский капитан"
+
+msgid "An enemy captain leads a retinue and steadies the squads around him. Killing him shakes his whole wing."
+msgstr "Вражеский капитан ведёт свиту и ободряет отряды вокруг. Его гибель потрясёт всё крыло."
+
+msgid "A boss"
+msgstr "Босс"
+
+msgid "A boss is worth a whole wave: strong, frightening and enraged when wounded. Meet him with your hero and your best squads."
+msgstr "Босс стоит целой волны: силён, страшен и звереет от ран. Встречайте его героем и лучшими отрядами."
+
+msgid "The undead"
+msgstr "Нежить"
+
+msgid "The undead frighten the living. Squads near a hero, a banner or the cathedral hold their nerve better."
+msgstr "Нежить пугает живых. Отряды рядом с героем, знаменем или под защитой собора держатся крепче."
+
+msgid "The enemy camp"
+msgstr "Лагерь врага"
+
+msgid "The attackers raised a camp: tents drill their squads and send free ones. Burning a tent weakens them and pays gold."
+msgstr "Враг разбил лагерь: шатры обучают его отряды и присылают бесплатные. Сожжённый шатёр ослабит врага и принесёт золото."
+
+msgid "Your hero"
+msgstr "Ваш герой"
+
+msgid "Your hero is a champion: he shrugs off most blows, sweeps the soldiers around him and stands up to cavalry. Use his ability when it is ready."
+msgstr "Ваш герой — чемпион: почти не замечает ударов, задевает солдат вокруг и выдерживает натиск конницы. Пускайте в ход его способность, когда она готова."
+
+msgid "Got it"
+msgstr "Понятно"
+
+msgid "Hints at first sight (pause the battle)"
+msgstr "Подсказки при первой встрече (пауза боя)"
+
+msgid "Switching them on again shows every hint once more."
+msgstr "Если включить их снова, все подсказки покажутся ещё раз."

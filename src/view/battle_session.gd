@@ -23,6 +23,22 @@ var _story := StoryFlow.new()
 var _resume: BattleSave
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
 var _pending_orders := PendingOrders.new()
+## The battle was paused for a hint at first sight (and resumes when it closes).
+var _hint_held: bool = false
+
+
+func _init() -> void:
+	_hud.first_sight.pause_requested.connect(_pause_for_hint)
+
+
+## A hint at first sight opens (pause, unless already paused) or closes (resume what it paused).
+func _pause_for_hint(paused: bool) -> void:
+	if paused:
+		_hint_held = not ticker.paused
+		ticker.paused = true
+	elif _hint_held:
+		_hint_held = false
+		ticker.paused = false
 
 
 ## Builds the battle of [member scenario] (the scene implements it).

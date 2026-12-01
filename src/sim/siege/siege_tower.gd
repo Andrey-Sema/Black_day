@@ -43,6 +43,12 @@ func max_hp(catalog: SiegeCatalog) -> int:
 	return whole + whole * health_percent / 100
 
 
+## Health without a doctrine's extra share: what a campaign stores between battles (the next
+## battle toughens the tower again).
+func plain_hp() -> int:
+	return maxi(1, hp * 100 / (100 + health_percent)) if hp > 0 else 0
+
+
 ## Sturdier by [param percent] (a doctrine, 0.18.0): its health grows in the same share.
 func toughen(percent: int, catalog: SiegeCatalog) -> void:
 	if percent <= 0 or health_percent == percent:

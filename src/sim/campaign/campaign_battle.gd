@@ -116,11 +116,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.siege.tower_reach = clampi(reach + Doctrine.amount(doctrine, "tower_reach"), 0, 100)
 	world.siege.tower_health = clampi(Doctrine.amount(doctrine, "tower_health"), 0, 200)
 	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
-	DoctrineDrill.fortify(world)
 	if fort.has("keep_hp"):
 		world.siege.keep.hp = clampi(
 			DataConvert.to_int(fort["keep_hp"]), 1, world.siege.keep.max_hp
 		)
+	DoctrineDrill.fortify(world)  # after the keep's health carried from the last battle
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
 	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
@@ -324,7 +324,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if not raid and state.day < state.duration:
 		state.assault_intel = AssaultIntel.observe(world, state.fort).write()
 	state.fort = CampaignFort.snapshot(world.siege)
-	state.fort["keep_hp"] = world.siege.keep.hp
+	state.fort["keep_hp"] = DoctrineDrill.plain_keep_hp(world)
 	CampaignBuildings.carry_damage(state, world.siege)
 	_carry_incidents(state, world.siege.incidents)
 	if not raid and state.day < state.duration:

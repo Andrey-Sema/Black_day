@@ -39,6 +39,7 @@ var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
+var first_sight := FirstSight.new()
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
 var speed_buttons: Array[Button] = []
 ## Tactical pause: the battle stands still, orders are given and wait for the resume.
@@ -227,6 +228,10 @@ func build(input_config: InputConfig) -> void:
 	)
 	wall_popup.siege_panel = siege_panel
 	overlay.add_child(field_guide)
+	overlay.add_child(first_sight)
+	first_sight.options = options
+	first_sight.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	first_sight.position.y = 120.0
 	field_guide.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	field_guide.offset_left = -FieldGuide.SIZE.x * 0.5
 	field_guide.offset_right = FieldGuide.SIZE.x * 0.5
@@ -340,6 +345,7 @@ func update_guide(
 	canvas: Transform2D,
 	delta: float
 ) -> void:
+	first_sight.watch(world, active)
 	guide.visible = active and not guide.done
 	if not guide.visible:
 		return

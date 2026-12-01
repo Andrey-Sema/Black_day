@@ -36,6 +36,9 @@ var awareness: bool = true
 ## Volume per bus of [constant VOLUME_BUSES], in percent.
 var volumes: Array[int] = [80, 70, 90, 90]
 var window_mode: WindowMode = WindowMode.WINDOWED
+## Hints at first sight (FirstSight, 0.18.0): shown at all, and the ones already seen.
+var battle_hints: bool = true
+var seen_hints: PackedStringArray = []
 var _path: String = PATH
 
 
@@ -76,6 +79,13 @@ func apply(data: Dictionary) -> void:
 		var list: Array = saved
 		for i in mini(list.size(), volumes.size()):
 			volumes[i] = clampi(DataConvert.to_int(list[i], volumes[i]), 0, 100)
+	battle_hints = DataConvert.to_bool(data.get("battle_hints"), true)
+	seen_hints.clear()
+	var seen: Variant = data.get("seen_hints")
+	if seen is Array:
+		for id: Variant in seen as Array:
+			if str(id) not in seen_hints and seen_hints.size() < 64:
+				seen_hints.append(str(id))
 	window_mode = (
 		clampi(DataConvert.to_int(data.get("window_mode")), 0, WindowMode.BORDERLESS) as WindowMode
 	)
@@ -96,6 +106,8 @@ func snapshot() -> Dictionary:
 		"awareness": awareness,
 		"volumes": volumes.duplicate(),
 		"window_mode": int(window_mode),
+		"battle_hints": battle_hints,
+		"seen_hints": Array(seen_hints),
 	}
 
 

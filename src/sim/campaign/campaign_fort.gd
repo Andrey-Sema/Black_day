@@ -26,7 +26,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 			"kind": String(tower.profile.id),
 			"level": tower.level,
 			"branch": int(tower.branch),
-			"hp": tower.hp,
+			"hp": tower.plain_hp(),
 			"site": tower.site,
 		}
 	for section in siege.fortress.segments:
@@ -70,7 +70,7 @@ static func works_of(works: FieldWorks) -> Dictionary:
 					"y": tower.ground.y,
 					"level": tower.level,
 					"branch": int(tower.branch),
-					"hp": tower.hp,
+					"hp": tower.plain_hp(),
 				}
 			)
 		)

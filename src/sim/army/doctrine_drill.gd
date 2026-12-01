@@ -77,6 +77,15 @@ static func fortify(world: SimWorld) -> void:
 		siege.keep.hp += extra
 
 
+## The castle's health without the doctrine's extra share (what the campaign stores).
+static func plain_keep_hp(world: SimWorld) -> int:
+	var keep := world.siege.keep
+	var base := SiegeKeep.capacity(world.siege.catalog, keep.level)
+	if keep.max_hp <= base or keep.hp <= 0:
+		return mini(keep.hp, base)
+	return clampi(keep.hp * base / keep.max_hp, 1, base)
+
+
 ## The Science of Lies before the assault: less gold for the attackers, fewer ladders.
 static func deceive(world: SimWorld) -> void:
 	if world.supplies == null or world.commander == null:

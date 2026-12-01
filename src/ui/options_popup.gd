@@ -17,6 +17,7 @@ var _meta := CheckButton.new()
 var _aware := CheckButton.new()
 var _volumes: Array[HSlider] = []
 var _window := OptionButton.new()
+var _hints := CheckButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
 
@@ -59,6 +60,8 @@ func build(state: GameOptions) -> void:
 		_volumes.append(_slider(body, names[i], state.volumes[i], i))
 	_toggle(body, _captions, "Sound captions", state.captions)
 	_toggle(body, _tutorial, "Show the tutorial", not state.tutorial_done)
+	_toggle(body, _hints, "Hints at first sight (pause the battle)", state.battle_hints)
+	_hints.tooltip_text = "Switching them on again shows every hint once more."
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
 	_picker(body, "Soldier chatter", _talk, ["Off", "Rare", "Normal", "All"], state.talk_intensity)
 	_talk.tooltip_text = "Speech bubbles over the soldiers. Words still move morale when hidden."
@@ -124,6 +127,9 @@ func _save() -> void:
 	for i in _volumes.size():
 		options.volumes[i] = roundi(_volumes[i].value)
 	options.window_mode = _window.selected as GameOptions.WindowMode
+	if _hints.button_pressed and not options.battle_hints:
+		options.seen_hints.clear()  # switched on again: every hint once more
+	options.battle_hints = _hints.button_pressed
 	options.language = "ru" if _language.selected == 1 else "en"
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1

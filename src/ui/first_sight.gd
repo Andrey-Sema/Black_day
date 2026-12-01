@@ -14,66 +14,105 @@ const HINTS: Array[Array] = [
 	[
 		"ram",
 		"Battering ram",
-		"A ram breaks the gate. Stakes and pits in front of the gate slow it, cannon and mortar towers smash it, and a sortie can burn it."
+		(
+			"A ram breaks the gate. Stakes and pits in front of the gate slow it, cannon and "
+			+ "mortar towers smash it, and a sortie can burn it."
+		)
 	],
 	[
 		"ladder",
 		"Ladders",
-		"Ladders put soldiers straight onto the wall. Keep foot soldiers on the sections they lean on; towers shoot the climbers."
+		(
+			"Ladders put soldiers straight onto the wall. Keep foot soldiers on the sections they"
+			+ " lean on; towers shoot the climbers."
+		)
 	],
 	[
 		"siege_tower",
 		"Siege tower",
-		"A siege tower rolls up to the wall and unloads a whole squad on top. Break it with cannons before it arrives."
+		(
+			"A siege tower rolls up to the wall and unloads a whole squad on top. Break it with "
+			+ "cannons before it arrives."
+		)
 	],
 	[
 		"engine",
 		"Siege engines",
-		"Catapults, trebuchets and bombards hit your towers and walls from afar. Cavalry on a sortie or long-range towers stop them."
+		(
+			"Catapults, trebuchets and bombards hit your towers and walls from afar. Cavalry on a"
+			+ " sortie or long-range towers stop them."
+		)
 	],
 	[
 		"miner",
 		"Miners",
-		"Miners dig under the wall and bring a section down. Kill them before they reach it; mines and pits in front help."
+		(
+			"Miners dig under the wall and bring a section down. Kill them before they reach it; "
+			+ "mines and pits in front help."
+		)
 	],
 	[
 		"flyer",
 		"Flyers",
-		"Flying creatures cross the wall as if it were not there. Shooters and arrow towers bring them down; keep some inside the keep."
+		(
+			"Flying creatures cross the wall as if it were not there. Shooters and arrow towers "
+			+ "bring them down; keep some inside the keep."
+		)
 	],
 	[
 		"mage",
 		"Enemy mages",
-		"Enemy mages hit hard from behind their lines. Every mage and flyer slain drops mana crystals for your doctrines."
+		(
+			"Enemy mages hit hard from behind their lines. Every mage and flyer slain drops mana "
+			+ "crystals for your doctrines."
+		)
 	],
 	[
 		"captain",
 		"Enemy captain",
-		"An enemy captain leads a retinue and steadies the squads around him. Killing him shakes his whole wing."
+		(
+			"An enemy captain leads a retinue and steadies the squads around him. Killing him "
+			+ "shakes his whole wing."
+		)
 	],
 	[
 		"boss",
 		"A boss",
-		"A boss is worth a whole wave: strong, frightening and enraged when wounded. Meet him with your hero and your best squads."
+		(
+			"A boss is worth a whole wave: strong, frightening and enraged when wounded. Meet him"
+			+ " with your hero and your best squads."
+		)
 	],
 	[
 		"undead",
 		"The undead",
-		"The undead frighten the living. Squads near a hero, a banner or the cathedral hold their nerve better."
+		(
+			"The undead frighten the living. Squads near a hero, a banner or the cathedral hold "
+			+ "their nerve better."
+		)
 	],
 	[
 		"camp",
 		"The enemy camp",
-		"The attackers raised a camp: tents drill their squads and send free ones. Burning a tent weakens them and pays gold."
+		(
+			"The attackers raised a camp: tents drill their squads and send free ones. Burning a "
+			+ "tent weakens them and pays gold."
+		)
 	],
 	[
 		"champion",
 		"Your hero",
-		"Your hero is a champion: he shrugs off most blows, sweeps the soldiers around him and stands up to cavalry. Use his ability (Q)."
+		(
+			"Your hero is a champion: he shrugs off most blows, sweeps the soldiers around him "
+			+ "and stands up to cavalry. Use his ability when it is ready."
+		)
 	],
 ]
 
 var options: GameOptions
+## Headless runs (tests, tools) drive whole battles and must not stall on a paused hint; a test
+## of the hints themselves switches this on.
+var headless: bool = DisplayServer.get_name() == "headless"
 ## Hints waiting while another is shown (ids).
 var queue: PackedStringArray = []
 var current: String = ""
@@ -81,6 +120,7 @@ var _title := Label.new()
 var _text := Label.new()
 var _close := Button.new()
 var _last_tick: int = -1
+var _world: SimWorld
 
 
 func _init() -> void:
@@ -110,7 +150,10 @@ func _init() -> void:
 ## Looks at [param world] once per tick while a battle is [param active] and queues the
 ## hints for what appears for the first time.
 func watch(world: SimWorld, active: bool) -> void:
-	if world == null or not active or options == null or not options.battle_hints:
+	if world != _world:
+		reset()  # a new battle: nothing of the last one waits
+		_world = world
+	if world == null or not active or options == null or not options.battle_hints or headless:
 		return
 	if world.attacker_controlled or world.tick == _last_tick:
 		return

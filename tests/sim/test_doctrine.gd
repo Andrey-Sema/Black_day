@@ -154,6 +154,28 @@ func test_garrison_and_heroes_grow_stronger_and_the_attackers_weaker() -> void:
 	assert_true(enemy.drill.resolve < 0, "rumours")
 
 
+## Regression: sturdier towers and castle came back from a battle with more health than a
+## save allows, and the story's checkpoint failed to load.
+func test_a_save_after_a_battle_with_sturdier_towers_and_castle_loads() -> void:
+	var state := CampaignState.start(db, 13, 1, 0)
+	state.mana = 1000
+	for i in 7:
+		Doctrine.buy(state, db, "castle")
+	var gate := (state.fort["walls"] as Array).size() / 2
+	for offset: int in [-3, 3, -5, 5]:
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate + offset, &"arrow")
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var tower: SiegeTower = world.siege.towers.values()[0]
+	assert_true(tower.hp > tower.profile.hp, "the tower stands sturdier")
+	assert_true(world.siege.keep.hp > SiegeKeep.capacity(world.siege.catalog, 0))
+	world.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, world))
+	assert_true(state.advance(), "a checkpoint is written in the morning")
+	var copy := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(copy != null, "the save after the battle loads")
+
+
 func test_hard_ranks_sleep_outside_hard_battles() -> void:
 	var state := CampaignState.start(db, 10, 1, 0)
 	state.mana = 1000
