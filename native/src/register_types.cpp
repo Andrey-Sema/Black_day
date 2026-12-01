@@ -1,4 +1,5 @@
 #include "native_kernels.h"
+#include "native_sprites.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -14,6 +15,7 @@ void initialize_black_day(ModuleInitializationLevel level) {
 		return;
 	}
 	GDREGISTER_CLASS(blackday::NativeKernels);
+	GDREGISTER_CLASS(blackday::NativeSprites);
 }
 
 void uninitialize_black_day(ModuleInitializationLevel level) {

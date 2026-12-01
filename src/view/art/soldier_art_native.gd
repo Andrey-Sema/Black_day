@@ -1,0 +1,279 @@
+class_name SoldierArtNative
+extends RefCounted
+## The C++ path of SoldierArt (NativeSprites, native/src/native_sprites.*): the per-frame glide
+## and the per-tick regroup. SoldierArt's own GDScript stays the reference and the fallback
+## without the library; tests/sim/test_native_sprites.gd checks that both draw the same
+## sprites, bit for bit. A part of SoldierArt split off (it reaches into its batches).
+
+const CLASS: StringName = &"NativeSprites"
+## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
+const VERSION: int = 3
+## Bits of the per-soldier kinds handed to NativeSprites.select.
+const CAVALRY: int = 1
+const RANGED: int = 2
+const ELITE: int = 4  ## tier 5: the shader's elite trim
+
+var _sprites: Object
+## Per world unit, gathered once per regroup (in the world's order).
+var _ids := PackedInt32Array()
+var _starts := PackedVector2Array()
+var _ends := PackedVector2Array()
+var _heights := PackedFloat64Array()
+var _velocities := PackedVector2Array()
+var _speeds := PackedFloat64Array()
+var _alongs := PackedFloat64Array()
+var _squad_x := PackedFloat64Array()
+var _batches := PackedInt32Array()
+var _slots := PackedInt32Array()
+var _teams := PackedInt32Array()
+var _sizes := PackedFloat32Array()
+var _states := PackedInt32Array()
+var _run_ticks := PackedInt32Array()
+var _cooldowns := PackedInt32Array()
+var _intervals := PackedInt32Array()
+## Per soldier: CAVALRY, RANGED and ELITE bits (NativeSprites.select).
+var _kinds := PackedByteArray()
+
+
+## The C++ path, or null without the library (or with NativeBridge.enabled off).
+static func create() -> SoldierArtNative:
+	if not NativeBridge.enabled or not ClassDB.class_exists(CLASS):
+		return null
+	var sprites := ClassDB.instantiate(CLASS) as Object
+	if sprites == null:
+		return null
+	var built: int = sprites.call(&"version")
+	if built != VERSION:
+		return null
+	sprites.call(
+		&"setup",
+		BattleSpace.PROJECTION,
+		BattleSpace.HEIGHT,
+		WallCrossing.JUMP,
+		WallCrossing.CLIMB_TICKS,
+		WallCrossing.STAGGER_TICKS,
+		WallCrossing.MAX_STAGGER_SLOTS,
+		WallCrossing.LIFT,
+		SoldierArt.SMOOTH_LAG,
+		SliceRig.Pose.WALK,
+		SliceRig.FRAMES
+	)
+	sprites.call(
+		&"setup_motion",
+		SoldierGait.WALK_SPEED_SQ,
+		SoldierGait.HOLD_TICKS,
+		SoldierFacing.TURN_TICKS,
+		SoldierFacing.WALK_SHARE,
+		SoldierFacing.SIDEWAYS,
+		SoldierFacing.SQUAD_DEADZONE,
+		SoldierFacing.TARGET_DEADZONE
+	)
+	sprites.call(
+		&"setup_frames",
+		SliceRig.Pose.IDLE,
+		SliceRig.Pose.WALK,
+		SliceRig.Pose.READY,
+		SliceRig.Pose.ATTACK,
+		SliceRig.Pose.RELOAD,
+		SliceRig.Pose.HIT,
+		ArmySpriteCatalog.GALLOP_ROW,
+		SoldierArt.HIT_TICKS,
+		SoldierArt.ATTACK_TICKS,
+		Movement.RUN_THRESHOLD,
+		SimUnit.State.BRACING,
+		SimUnit.State.ATTACKING
+	)
+	var path := SoldierArtNative.new()
+	path._sprites = sprites
+	return path
+
+
+func reset() -> void:
+	_sprites.call(&"reset")
+
+
+## SoldierArt.glide: the same feet, frames and buffers as its loop.
+func glide(art: SoldierArt, alpha: float, now: float, follow: float) -> void:
+	var tick := art._grouped_tick
+	_sprites.call(&"begin_frame")
+	for batch: SoldierArt.Batch in art._batches.values():
+		batch.count = 0
+		SoldierArt._draw_corpses(batch, tick)
+		batch.buffer = _sprites.call(
+			&"glide_batch",
+			batch.buffer,
+			batch.count,
+			batch.center,
+			batch.ids,
+			batch.frames,
+			batch.facings,
+			batch.starts,
+			batch.ends,
+			batch.heights,
+			batch.slots,
+			batch.teams,
+			batch.sizes,
+			alpha,
+			now,
+			follow,
+			tick,
+			art.drawn
+		)
+		batch.count = _sprites.call(&"placed_count")
+		var mesh := batch.node.multimesh
+		RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
+		mesh.visible_instance_count = batch.count
+	_sprites.call(&"end_frame")
+
+
+## SoldierArt._regroup: one pass here gathers what the kernel needs from the world; gait,
+## facing, culling, atlas lists, depth order and animation frames (_unit_frame) run in C++.
+func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> void:
+	var fresh := world != art._grouped_world
+	var advance := fresh or world.tick != art._gait_tick
+	art._gait_tick = world.tick
+	art._grouped_world = world
+	art._grouped_tick = world.tick
+	art._grouped_cull = cull
+	for batch: SoldierArt.Batch in art._batches.values():
+		batch.units.clear()
+		batch.bodies.clear()
+	art._queue_corpses(world, cull)
+	_gather(art, world)
+	var lists: Array = _sprites.call(
+		&"regroup",
+		_ids,
+		_ends,
+		_heights,
+		_velocities,
+		_speeds,
+		_alongs,
+		_squad_x,
+		_batches,
+		cull,
+		art._batch_list.size(),
+		SoldierArt.LIMIT,
+		advance,
+		fresh
+	)
+	var units := world.units
+	for b in art._batch_list.size():
+		var batch := art._batch_list[b]
+		var order: PackedInt32Array = lists[b]
+		var picked := order.size()
+		SoldierArt._reserve(batch, batch.bodies.size() + picked)
+		var columns: Array = _sprites.call(
+			&"select",
+			order,
+			_ids,
+			_starts,
+			_ends,
+			_heights,
+			_slots,
+			_teams,
+			_sizes,
+			_velocities,
+			_speeds,
+			_states,
+			_run_ticks,
+			_cooldowns,
+			_intervals,
+			_kinds,
+			art.flashes,
+			art.strikes,
+			world.tick
+		)
+		batch.ids = columns[0]
+		batch.starts = columns[1]
+		batch.ends = columns[2]
+		batch.heights = columns[3]
+		batch.slots = columns[4]
+		batch.teams = columns[5]
+		batch.sizes = columns[6]
+		batch.facings = columns[7]
+		batch.frames = columns[8]
+		for i in picked:
+			batch.units.append(units[order[i]])
+
+
+func _gather(art: SoldierArt, world: SimWorld) -> void:
+	var units := world.units
+	var count := units.size()
+	_ids.resize(count)
+	_starts.resize(count)
+	_ends.resize(count)
+	_heights.resize(count)
+	_velocities.resize(count)
+	_speeds.resize(count)
+	_alongs.resize(count)
+	_squad_x.resize(count)
+	_batches.resize(count)
+	_slots.resize(count)
+	_teams.resize(count)
+	_sizes.resize(count)
+	_states.resize(count)
+	_run_ticks.resize(count)
+	_cooldowns.resize(count)
+	_intervals.resize(count)
+	_kinds.resize(count)
+	var attacking := SimUnit.State.ATTACKING
+	# Soldiers come squad by squad: what depends only on the type or the squad is looked up
+	# when it changes, not for every soldier.
+	var last_def: UnitDef = null
+	var batch_index := -1
+	var captain := false
+	var size := 1.0
+	var speed := 0.0
+	var kind := 0
+	var interval := 0
+	var last_squad := -2
+	var squad: SimSquad = null
+	var squad_x := NAN
+	for k in count:
+		var unit := units[k]
+		var def := unit.def
+		if def != last_def:
+			last_def = def
+			var batch := art._batch_for(def)
+			batch_index = batch.index if batch != null else -1
+			captain = batch != null and def.has_tag(&"captain")
+			size = art._def_size[def]
+			speed = def.speed
+			interval = def.attack_interval_ticks
+			kind = 0
+			if ArmySpriteCatalog.model(def) in ArmySpriteCatalog.CAVALRY:
+				kind |= CAVALRY
+			if def.is_ranged():
+				kind |= RANGED
+			if def.tier == 5:
+				kind |= ELITE
+		if unit.squad_id != last_squad:
+			last_squad = unit.squad_id
+			squad = world.get_squad(last_squad)
+			squad_x = squad.facing.x if squad != null else NAN
+		_ids[k] = unit.id
+		_starts[k] = unit.prev_pos
+		_ends[k] = unit.pos
+		_heights[k] = unit.z
+		_velocities[k] = unit.velocity
+		_speeds[k] = speed
+		# SoldierFacing.wanted: the gap along the field to the target he is striking.
+		var along := NAN
+		if unit.state == attacking and unit.target_id >= 0:
+			var target := world.get_unit(unit.target_id)
+			if target != null:
+				along = target.pos.x - unit.pos.x
+		_alongs[k] = along
+		_squad_x[k] = squad_x
+		if captain:
+			_batches[k] = art._batch(ArmySpriteCatalog.captain_model(def, squad.look)).index
+		else:
+			_batches[k] = batch_index
+		_slots[k] = unit.slot_index
+		_teams[k] = unit.team
+		_sizes[k] = size
+		_states[k] = unit.state
+		_run_ticks[k] = unit.run_ticks
+		_cooldowns[k] = unit.cooldown_ticks
+		_intervals[k] = interval
+		_kinds[k] = kind

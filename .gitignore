@@ -14,3 +14,10 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Native build leftovers (Visual Studio, MinGW)
+/bin/*.lib
+/bin/*.exp
+/bin/*.pdb
+/bin/*.ilk
+/bin/*.dll.a

@@ -1,7 +1,7 @@
-; Native kernels (docs/CPP_MODULES.md). Built from native/ by `cd native && scons`. A platform
-; without its library runs the GDScript reference (NativeBridge), with the same battles.
-; Only Linux x86_64 is built so far; Windows and Android keys come with their CI builds and the
-; cross-platform check (criterion P2).
+; Native kernels (docs/CPP_MODULES.md). Built from native/ by tools/build_native.sh (Linux and,
+; with MinGW, Windows) or native/build_windows.bat (Windows with Visual Studio). A platform
+; without its library runs the GDScript reference (NativeBridge, SoldierArt), with the same
+; battles. Android keys come with its build and the cross-platform check (criterion P2).
 [configuration]
 entry_symbol = "black_day_library_init"
 compatibility_minimum = "4.7"
@@ -10,3 +10,5 @@ reloadable = false
 [libraries]
 linux.debug.x86_64 = "res://bin/libblackday.linux.template_debug.x86_64.so"
 linux.release.x86_64 = "res://bin/libblackday.linux.template_release.x86_64.so"
+windows.debug.x86_64 = "res://bin/libblackday.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://bin/libblackday.windows.template_release.x86_64.dll"

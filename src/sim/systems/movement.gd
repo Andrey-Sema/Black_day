@@ -74,7 +74,7 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 			continue
 		if (unit.id + world.tick) % 2 != 0:
 			continue  # movers check overlaps every other tick (halves the cost; still smooth)
-		if unit.def.has_tag(&"civilian"):
+		if unit.def.civilian:
 			continue  # refugees slip through the crowd (a packed yard held them for good)
 		var pos := unit.pos
 		var radius := unit.def.radius
@@ -97,7 +97,7 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 				continue
 			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
-			if other.def.has_tag(&"civilian"):
+			if other.def.civilian:
 				continue
 			var dist := sqrt(dist_sq)
 			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)

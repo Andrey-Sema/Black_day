@@ -41,10 +41,13 @@ var tags: Array[StringName] = []:
 		tags = value
 		flyer = value.has(&"flyer")
 		burrower = value.has(&"burrower")
-## Cached has_tag(&"flyer") / has_tag(&"burrower"), kept in step by the [member tags] setter:
-## movement asks for them on every step of every soldier (a has_tag() call costs ~0.25 us).
+		civilian = value.has(&"civilian")
+## Cached has_tag(&"flyer") / has_tag(&"burrower") / has_tag(&"civilian"), kept in step by the
+## [member tags] setter: movement asks for them on every step of every soldier (a has_tag()
+## call costs ~0.25 us).
 var flyer: bool = false
 var burrower: bool = false
+var civilian: bool = false
 ## Damage multiplier against targets carrying a tag, e.g. {&"cavalry": 2.5}.
 var bonus_vs: Dictionary[StringName, float] = {}
 

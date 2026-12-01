@@ -11,3 +11,6 @@
 *.ogg binary
 *.ttf binary
 *.otf binary
+*.bat text eol=crlf
+*.so binary
+*.dll binary

@@ -51,10 +51,16 @@ var _facing_before: Dictionary[int, int] = {}
 var _gait_tick: int = -1
 var _grouped_tick: int = -1
 var _grouped_cull := Rect2()
+## The C++ path of glide and regroup (SoldierArtNative), or null without the library: the
+## GDScript here stays the reference and the fallback (docs/CPP_MODULES.md).
+var _native: SoldierArtNative = null
+## Batches in the order they were made (their index in NativeSprites.regroup).
+var _batch_list: Array[Batch] = []
 
 
 class Batch:
 	var node: MultiMeshInstance2D
+	var index: int = 0
 	var center: Vector2
 	var count: int = 0
 	## Instance data for MultiMesh: 8 floats of 2D transform, 4 of custom data, per sprite.
@@ -76,6 +82,15 @@ class Batch:
 	var sizes := PackedFloat32Array()
 
 
+func _init() -> void:
+	_native = SoldierArtNative.create()
+
+
+## True when the C++ kernels draw the soldiers.
+func is_native() -> bool:
+	return _native != null
+
+
 func palettes(blue: int, red: int, color_safe: bool = false) -> void:
 	palette_pair = Vector2i(blue, red)
 	_color_safe = color_safe
@@ -88,6 +103,8 @@ func reset() -> void:
 	strikes.clear()
 	crossing.reset()
 	drawn.clear()
+	if _native != null:
+		_native.reset()
 	_def_batch.clear()
 	_def_size.clear()
 	_grouped_world = null
@@ -96,6 +113,7 @@ func reset() -> void:
 		batch.node.visible = false
 		batch.node.queue_free()
 	_batches.clear()
+	_batch_list.clear()
 
 
 func events(messages: Array[SimEvent], tick: int) -> void:
@@ -134,6 +152,9 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 	drawn.clear()
 	previous = _drawn_before
 	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
+	if _native != null:
+		_native.glide(self, alpha, now, follow)
+		return
 	for batch: Batch in _batches.values():
 		batch.count = 0
 		_draw_corpses(batch, tick)
@@ -161,6 +182,9 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 ## Once per tick (or when the view moves): which soldiers are visible, in which atlas, in
 ## what depth order, with which animation frame and facing.
 func _regroup(world: SimWorld, cull: Rect2) -> void:
+	if _native != null:
+		_native.regroup(self, world, cull)
+		return
 	if world != _grouped_world or world.tick != _gait_tick:
 		_advance_gait(world)
 	_grouped_world = world
@@ -178,7 +202,7 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 		if batch != null and cull.has_point(BattleSpace.project(unit.pos, unit.z)):
 			batch.units.append(unit)
 	for batch: Batch in _batches.values():
-		batch.units.sort_custom(func(a: SimUnit, b: SimUnit) -> bool: return a.pos.y < b.pos.y)
+		batch.units.sort_custom(_deeper)
 		if batch.units.size() > LIMIT:
 			batch.units.resize(LIMIT)
 		_reserve(batch, batch.bodies.size() + batch.units.size())
@@ -204,6 +228,11 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.slots[i] = unit.slot_index
 			batch.teams[i] = unit.team
 			batch.sizes[i] = _def_size[unit.def]
+
+
+## Back to front: by depth on the field, ties by id (NativeSprites.regroup sorts alike).
+static func _deeper(a: SimUnit, b: SimUnit) -> bool:
+	return a.pos.y < b.pos.y or (a.pos.y == b.pos.y and a.id < b.id)
 
 
 func _advance_gait(world: SimWorld) -> void:
@@ -250,6 +279,12 @@ static func _smooth(shown_at: Vector2, target: Vector2, follow: float) -> Vector
 
 
 func unit_frame(unit: SimUnit, tick: int) -> Color:
+	var hold: int = _gait.get(unit.id, 0)
+	return _unit_frame(unit, tick, hold)
+
+
+## [param hold]: the soldier's walk-cycle hold this tick (SoldierGait).
+func _unit_frame(unit: SimUnit, tick: int, hold: int) -> Color:
 	var action: int = SliceRig.Pose.IDLE
 	var index := ((tick + unit.id) / 4) % SliceRig.FRAMES
 	var flash := flashes.has(unit.id)
@@ -259,7 +294,7 @@ func unit_frame(unit: SimUnit, tick: int) -> Color:
 	elif strikes.has(unit.id):
 		action = SliceRig.Pose.ATTACK
 		index = one_shot(tick, strikes[unit.id], ATTACK_TICKS)
-	elif _gait.get(unit.id, 0) > 0 or unit.velocity.length_squared() > SoldierGait.WALK_SPEED_SQ:
+	elif hold > 0 or unit.velocity.length_squared() > SoldierGait.WALK_SPEED_SQ:
 		action = SliceRig.Pose.WALK
 		if ArmySpriteCatalog.model(unit.def) in ArmySpriteCatalog.CAVALRY:
 			var speed := unit.def.speed * Movement.RUN_THRESHOLD
@@ -347,6 +382,8 @@ func _batch(kind: StringName) -> Batch:
 	mesh.mesh = quad
 	node.multimesh = mesh
 	_batches[kind] = batch
+	batch.index = _batch_list.size()
+	_batch_list.append(batch)
 	add_child(node)
 	# The instance buffer is written in one call, which does not update the bounds the
 	# renderer culls a MultiMesh by: give each batch bounds covering any battlefield.

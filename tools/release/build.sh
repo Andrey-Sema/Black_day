@@ -11,6 +11,19 @@ output="$(realpath "$output")"
 export GODOT_SILENCE_ROOT_WARNING=1
 "$engine" --headless --path . --import --quiet
 
+# The native kernels (bin/, docs/CPP_MODULES.md) are exported next to the game as a separate
+# library: BlackDay.exe needs libblackday.windows.template_release.x86_64.dll beside it (the
+# game still runs without it, on the slower GDScript reference).
+native_library() {
+    local file="$1"
+    if [ ! -f "bin/$file" ]; then
+        printf 'warning: bin/%s is missing (tools/build_native.sh); the export runs the GDScript reference\n' "$file" >&2
+        return
+    fi
+    test -s "$output/$file"
+    (cd "$output" && sha256sum "$file" > "$file.sha256")
+}
+
 build() {
     local preset="$1"
     local mode="$2"
@@ -23,13 +36,17 @@ build() {
 case "$target" in
     linux)
         build Linux --export-release BlackDay.x86_64
+        native_library libblackday.linux.template_release.x86_64.so
         ;;
     windows)
         build Windows --export-release BlackDay.exe
+        native_library libblackday.windows.template_release.x86_64.dll
         ;;
     desktop)
         build Linux --export-release BlackDay.x86_64
+        native_library libblackday.linux.template_release.x86_64.so
         build Windows --export-release BlackDay.exe
+        native_library libblackday.windows.template_release.x86_64.dll
         ;;
     android-preview)
         build Android --export-debug BlackDay-preview.apk

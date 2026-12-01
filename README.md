@@ -84,7 +84,14 @@ godot --headless -s res://tools/profile_phases.gd -- --units=300  # по фаз�
 godot --headless -s res://tools/balance_matrix.gd -- --seeds=3    # матрица баланса
 godot --headless -s res://tools/motion_survey.gd -- --seeds=2     # плавность шага бойцов
 godot --headless -s res://tools/replay_run.gd -- --file=<report.json>  # воспроизвести баг
+godot --headless -s res://tools/profile_frame.gd -- --units=600   # отрисовка бойцов
+tools/build_native.sh   # C++-ядра (bin/): Linux и Windows (MinGW), debug и release
+tools/release/build.sh windows   # экспорт BlackDay.exe + DLL ядер рядом с ним
 ```
+
+C++-ядра (GDExtension) уже собраны в `bin/` для Linux и Windows x86_64; без них игра идёт
+на GDScript, медленнее. На Windows их можно пересобрать из Visual Studio:
+`native\build_windows.bat` (подробности — [docs/CPP_MODULES.md](docs/CPP_MODULES.md)).
 
 ## Документы
 - [Дорожная карта](docs/ROADMAP.md) — 12 этапов до релиза

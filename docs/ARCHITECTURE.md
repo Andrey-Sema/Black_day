@@ -336,6 +336,12 @@ systems/ (без состояния): SquadAI, UnitAI, Combat, Movement
 идёт на GDScript-эталоне. Первое ядро — поиск расталкивания (`Movement.find_pushes` ↔
 `NativeKernels.separation_pushes`), совпадает побитово (`tests/sim/test_native.gd`).
 
+Ядра отрисовки (0.17.1): `SoldierArt` при загруженной библиотеке рисует бойцов через
+`SoldierArtNative` → `NativeSprites` (покадровый `glide` и пересборка на тике: шаг, разворот,
+отсечение, атласы, порядок по глубине, кадры анимации). Прежний GDScript `SoldierArt` —
+эталон и запасной путь; совпадение побитовое (`tests/sim/test_native_sprites.gd`). Библиотеки
+собраны для Linux и Windows x86_64 (`tools/build_native.sh`, `native/build_windows.bat`).
+
 ## Целостность данных игрока
 
 `Seal` (`src/data/seal.gd`) подписывает локальные файлы. `CampaignLedger`

@@ -6,13 +6,19 @@
 
 | Команда | Файл |
 |---|---|
-| `tools/release/build.sh windows` | `BlackDay.exe`, Windows x86-64 |
-| `tools/release/build.sh linux` | `BlackDay.x86_64`, Linux x86-64 |
+| `tools/release/build.sh windows` | `BlackDay.exe` и `libblackday.windows.template_release.x86_64.dll`, Windows x86-64 |
+| `tools/release/build.sh linux` | `BlackDay.x86_64` и `libblackday.linux.template_release.x86_64.so`, Linux x86-64 |
 | `tools/release/build.sh android-preview` | `BlackDay-preview.apk`, Android ARM64 с отладочной подписью |
 | `tools/release/build.sh android-store` | `BlackDay.aab`, Android ARM64 для магазина |
 
 По умолчанию файлы и контрольные суммы пишутся в `export/0.12.0/`.
 `GODOT` задаёт путь к редактору, `BLACK_DAY_OUTPUT` задаёт каталог.
+Библиотека C++-ядер (`bin/`, `docs/CPP_MODULES.md`) лежит рядом с исполняемым файлом и
+входит в сборку и в депо Steam: без неё игра работает, но медленнее. Перед сборкой
+обновите библиотеки: `tools/build_native.sh` (Windows собирается из Linux через MinGW-w64)
+или `native\build_windows.bat` на Windows. Для Windows экспорт пишет в `BlackDay.exe`
+иконку проекта и сведения о программе (`application/modify_resources`), версия берётся из
+`application/config/version`.
 Для APK нужно настроить JDK, Android SDK и отладочный ключ в редакторе Godot.
 Для AAB дополнительно нужны установленный Android build template и закрытый
 ключ загрузки. Godot читает его путь, псевдоним и пароль из

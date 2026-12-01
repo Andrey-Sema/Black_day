@@ -80,10 +80,16 @@
   `spawn_squad` не найдётся как цель.
 - C++ (GDExtension) — только по `docs/CPP_MODULES.md`: флаги детерминизма, запасной путь на
   GDScript, критерии приёмки П1–П10.
-  Ядра — `native/` (сборка: `cd native && scons platform=linux target=template_debug`,
-  подмодуль `native/godot-cpp`), библиотеки — `bin/`. Меняете эталон на GDScript, который
-  повторяет ядро (`Movement.find_pushes`), — меняйте и ядро, пересоберите библиотеку и
-  прогоните `test_native.gd`; без компилятора — `tools/run_tests.sh --no-native`.
+  Ядра — `native/` (сборка: `tools/build_native.sh` — Linux и Windows через MinGW, debug и
+  release; на Windows — `native\build_windows.bat`; подмодуль `native/godot-cpp`),
+  библиотеки — `bin/` (и `.so`, и `.dll`: пересобрали одну — пересоберите все, иначе старая
+  сборка с другой `version()` молча уйдёт на GDScript). Меняете эталон на GDScript, который
+  повторяет ядро (`Movement.find_pushes`, `SoldierArt.glide`/`_regroup`, `SoldierGait`,
+  `SoldierFacing`, `WallCrossing`), — меняйте и ядро, поднимите `version()`, пересоберите
+  библиотеки и прогоните `test_native.gd` и `test_native_sprites.gd`. Без компилятора
+  поднимите только `VERSION` в GDScript (`NativeBridge.VERSION`, `SoldierArtNative.VERSION`):
+  старая библиотека перестанет использоваться, игра пойдёт на эталоне; тесты —
+  `tools/run_tests.sh --no-native`.
 - Не правьте `data/` и `src/` во время полного прогона тестов: раннер грузит файлы по ходу, и
   «полуготовые» правила валят половину тестов.
 

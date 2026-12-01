@@ -1,6 +1,9 @@
 #!/usr/bin/env python
 # Builds bin/libblackday.<platform>.<target>.<arch> from native/src (docs/CPP_MODULES.md).
 #   cd native && scons platform=linux target=template_debug
+#   cd native && scons platform=windows use_mingw=yes target=template_release   (from Linux)
+#   cd native && scons platform=windows target=template_release   (Windows, Visual Studio)
+# tools/build_native.sh and native/build_windows.bat build every variant of a platform.
 # godot-cpp lives in native/godot-cpp (git submodule, pinned). api_version and precision are
 # fixed here so every platform builds the same way.
 import os
@@ -12,12 +15,16 @@ env = SConscript("godot-cpp/SConstruct").Clone()  # our flags must not rebuild g
 # Determinism (docs/CPP_MODULES.md, section 4): no FMA contraction, no fast math; warnings are
 # errors.
 if env["platform"] == "windows" and env.get("is_msvc", False):
+    # godot-cpp's headers come in angle brackets: they are external, their warnings are not
+    # ours (/W4 would trip over them).
     env.Append(CCFLAGS=["/fp:precise", "/W4", "/WX"])
+    env.Append(CCFLAGS=["/external:anglebrackets", "/external:W0"])
 else:
     env.Append(CCFLAGS=["-ffp-contract=off", "-fno-fast-math", "-Wall", "-Wextra", "-Werror"])
     # godot-cpp's own headers (class macros) trip -Wunused-parameter.
     env.Append(CCFLAGS=["-Wno-unused-parameter"])
-for flag in ["-ffast-math", "-Ofast", "-funsafe-math-optimizations", "/fp:fast"]:
+for flag in ["-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-ffp-contract=fast",
+             "/fp:fast", "/fp:contract"]:
     if flag in env["CCFLAGS"]:
         raise RuntimeError("forbidden floating-point flag: " + flag)
 
