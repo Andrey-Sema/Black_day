@@ -267,7 +267,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.smoke_radius": Vector2(1, 1000),
 	"director.engine_cost": Vector2(1, 5000),
 	"director.day_budget_growth": Vector2(0, 100),
-	"director.challenge_budget_percent": Vector2(10, 500),
+	"director.challenge_budget_percent": Vector2(10, 1000),
 	"director.challenge_deadline_percent": Vector2(50, RulesCatalog.MAX_DEADLINE_PERCENT),
 	"director.challenge_waves": Vector2(1, 6),
 	"director.extra_squads": Vector2(0, 40),
