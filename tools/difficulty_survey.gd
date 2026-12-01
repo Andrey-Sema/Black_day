@@ -9,6 +9,8 @@ extends SceneTree
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
 ## --trials=MASK: play with challenges on (CampaignState.Trial flags, e.g. 4 = bare walls).
 ## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent.
+## --doctrine=off: no crystals before a scene (the bot still studies what it earns in it);
+## --champions=off: heroes fight as before 0.18.0 (no ward, sweep or charge sidestep).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
@@ -17,6 +19,7 @@ var db: GameDB
 var keep_mode: String = ""
 var trials: int = 0
 var thrifty: bool = false
+var doctrine: bool = true
 
 
 func _initialize() -> void:
@@ -34,6 +37,11 @@ func _initialize() -> void:
 				challenges.append(part.to_int())
 		elif arg.begins_with("--every="):
 			every = maxi(1, arg.trim_prefix("--every=").to_int())
+		elif arg == "--doctrine=off":
+			doctrine = false
+		elif arg == "--champions=off":
+			db.rules.heroes.champion_ward_percent = 100
+			db.rules.heroes.champion_cleave_targets = 0
 		elif arg.begins_with("--keep="):
 			keep_mode = arg.trim_prefix("--keep=")
 		elif arg.begins_with("--trials="):
@@ -100,7 +108,7 @@ func _campaign(id: String, challenge: int) -> bool:
 	state.challenge = challenge
 	state.trials = trials
 	state.keep = _keep(id)
-	state.mana = StoryBot.crystals_before(db, id)
+	state.mana = StoryBot.crystals_before(db, id) if doctrine else 0
 	StoryBot.study(db, state)
 	return _play(state)
 
