@@ -1,6 +1,8 @@
 class_name GameOptions
 extends RefCounted
 
+enum WindowMode { WINDOWED, FULLSCREEN, BORDERLESS }
+
 const PATH: String = "user://game-options.json"
 const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## Frame limit choices: 0 follows the monitor (V-Sync), -1 is unlimited. Without a limit a
@@ -13,7 +15,6 @@ const EFFECTS_BUS: StringName = &"Effects"
 const VOICE_BUS: StringName = &"Voice"
 ## The volume sliders (0..100 %), in this order: the whole game, then each bus.
 const VOLUME_BUSES: Array[StringName] = [&"Master", MUSIC_BUS, EFFECTS_BUS, VOICE_BUS]
-enum WindowMode { WINDOWED, FULLSCREEN, BORDERLESS }
 
 ## Until the player picks one, the language of the system (Russian, Ukrainian, Belarusian
 ## or Kazakh systems get Russian, the rest English).
