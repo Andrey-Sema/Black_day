@@ -109,8 +109,8 @@ static func harden(world: SimWorld, squad: SimSquad, level: int, scenes: int = 0
 	if level < 0:
 		return
 	level = mini(level, rules.vigor_damage_percent.size() - 1)
-	var damage := rules.vigor_damage_percent[level] + roundi(scenes * rules.escalation_damage)
-	var guard := rules.vigor_guard_percent[level] + roundi(scenes * rules.escalation_guard)
+	var damage := rules.vigor_damage_percent[level] + scenes * rules.escalation_damage[level] / 10
+	var guard := rules.vigor_guard_percent[level] + scenes * rules.escalation_guard[level] / 10
 	if squad.team != 1 or (damage == 0 and guard == 0):
 		return
 	var drill := SquadDrill.ensure(squad)

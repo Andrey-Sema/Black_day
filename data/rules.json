@@ -303,9 +303,9 @@
     "distance": 1250.0,
     "vigor_damage_percent": [40, 28, 10],
     "vigor_guard_percent": [24, 17, 6],
-    "_escalation": "Story only (0.18.0): every scene already won makes the attackers escalation_damage percent harder-hitting and escalation_guard percent tougher, on top of the vigor of the challenge. It answers the doctrines a player gathers over the story.",
-    "escalation_damage": 1.0,
-    "escalation_guard": 0.6
+    "_escalation": "Story only (0.18.0): every ten scenes already won make the attackers escalation_damage percent harder-hitting and escalation_guard percent tougher (story, standard, hard challenge), on top of the vigor of the challenge. It answers the doctrines a player gathers over the story.",
+    "escalation_damage": [16, 22, 10],
+    "escalation_guard": [10, 13, 6]
   },
   "settlement": {
     "_comment": "The keep's townsfolk and drill grounds (src/data/settlement_rules.gd, src/sim/campaign/settlement.gd), 0.16.0. house: levels 1-3 (built up to three times), holding house_caps townsfolk; the first house brings house_first_reserve, every morning house_daily_reserve more come (faster with a market, see town). Townsfolk refill squads (refill_low soldiers for tier <= 2, refill_high above, tiers up to house level + 1), work the quarry, and pay their tax every morning (town.tax_*). Quarry: quarry_base_crew keep it working, every further worker mends in battle. Tiltyard and school: drilled_squads squads each, for the whole campaign.",

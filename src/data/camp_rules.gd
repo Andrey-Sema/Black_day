@@ -51,9 +51,10 @@ var stake_slow: float
 ## only, per challenge (story, standard, hard).
 var vigor_damage_percent: Array[int] = []
 var vigor_guard_percent: Array[int] = []
-## The war hardens as the story goes on (0.18.0): every story scene already won adds this much
-## to the attackers' damage and guard percent (it answers the doctrines a player gathers).
-var escalation_damage: float
-var escalation_guard: float
+## The war hardens as the story goes on (0.18.0): every ten story scenes already won add this
+## much to the attackers' damage and guard percent, per challenge (story, standard, hard). It
+## answers the doctrines a player gathers.
+var escalation_damage: Array[int] = []
+var escalation_guard: Array[int] = []
 ## Where the camp stands: this far beyond the wall (px).
 var distance: float
