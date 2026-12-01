@@ -98,11 +98,13 @@ func _ready() -> void:
 	if not _audible:
 		return
 	_music.volume_db = -23.0
+	_music.bus = GameOptions.MUSIC_BUS
 	_music.finished.connect(_loop_music)
 	for i in VOICES:
 		var sound := AudioStreamPlayer2D.new()
 		sound.max_distance = 950.0
 		sound.attenuation = 1.35
+		sound.bus = GameOptions.EFFECTS_BUS
 		add_child(sound)
 		_voices.append(sound)
 

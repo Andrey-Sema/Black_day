@@ -169,7 +169,12 @@
     "inspiring_aura_resolve": 20,
     "_command": "Command aura from the first level (src/sim/army/leadership.gd): squads within legend_aura_range of a hero (his own too) gain command_resolve and deal command_damage_percent more melee damage. A legend's aura replaces the resolve part when it is stronger.",
     "command_resolve": 12,
-    "command_damage_percent": 15
+    "command_damage_percent": 15,
+    "_champion": "The player's heroes (tag champion, 0.18.0) fight like champions: they take champion_ward_percent of every blow and shot and a charge hits them as a plain blow, and every blow of theirs also strikes up to champion_cleave_targets other foes within champion_cleave_reach px of the struck one for champion_cleave_percent of its damage. Target: a level-1 hero beats a full tier-5 squad losing at most 40 % health (tools/hero_duel.gd).",
+    "champion_ward_percent": 12,
+    "champion_cleave_targets": 3,
+    "champion_cleave_percent": 70,
+    "champion_cleave_reach": 40.0
   },
   "front": {
     "tunnel_seconds": 6.0,

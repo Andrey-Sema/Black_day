@@ -65,6 +65,8 @@ func _ready() -> void:
 	audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	_call.volume_db = -13.0
 	_shout.volume_db = -9.0
+	_call.bus = GameOptions.VOICE_BUS
+	_shout.bus = GameOptions.VOICE_BUS
 	add_child(_call)
 	add_child(_shout)
 

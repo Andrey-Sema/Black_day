@@ -7,6 +7,13 @@ const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## light 2D scene renders hundreds of frames a second and keeps the CPU and GPU busy for
 ## nothing, so the default follows the monitor.
 const FRAME_LIMITS: Array[int] = [0, 60, 120, 144, 240, -1]
+## Audio buses (default_bus_layout.tres): every player sends to one of them.
+const MUSIC_BUS: StringName = &"Music"
+const EFFECTS_BUS: StringName = &"Effects"
+const VOICE_BUS: StringName = &"Voice"
+## The volume sliders (0..100 %), in this order: the whole game, then each bus.
+const VOLUME_BUSES: Array[StringName] = [&"Master", MUSIC_BUS, EFFECTS_BUS, VOICE_BUS]
+enum WindowMode { WINDOWED, FULLSCREEN, BORDERLESS }
 
 ## Until the player picks one, the language of the system (Russian, Ukrainian, Belarusian
 ## or Kazakh systems get Russian, the rest English).
@@ -25,6 +32,9 @@ var tutorial_done: bool = false
 var talk_intensity: int = 2
 var talk_meta: bool = true
 var awareness: bool = true
+## Volume per bus of [constant VOLUME_BUSES], in percent.
+var volumes: Array[int] = [80, 70, 90, 90]
+var window_mode: WindowMode = WindowMode.WINDOWED
 var _path: String = PATH
 
 
@@ -60,6 +70,14 @@ func apply(data: Dictionary) -> void:
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
 	awareness = DataConvert.to_bool(data.get("awareness"), true)
+	var saved: Variant = data.get("volumes")
+	if saved is Array:
+		var list: Array = saved
+		for i in mini(list.size(), volumes.size()):
+			volumes[i] = clampi(DataConvert.to_int(list[i], volumes[i]), 0, 100)
+	window_mode = (
+		clampi(DataConvert.to_int(data.get("window_mode")), 0, WindowMode.BORDERLESS) as WindowMode
+	)
 
 
 func snapshot() -> Dictionary:
@@ -75,6 +93,8 @@ func snapshot() -> Dictionary:
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
 		"awareness": awareness,
+		"volumes": volumes.duplicate(),
+		"window_mode": int(window_mode),
 	}
 
 
@@ -92,3 +112,31 @@ func apply_frame_limit() -> void:
 		DisplayServer.VSYNC_ENABLED if limit == 0 else DisplayServer.VSYNC_DISABLED
 	)
 	Engine.max_fps = maxi(0, limit)
+
+
+## Decibels for a slider at [param percent]: silent at 0, the bus's full level at 100.
+static func volume_db(percent: int) -> float:
+	return -80.0 if percent <= 0 else linear_to_db(float(percent) / 100.0)
+
+
+## Sets the bus volumes from [member volumes] (a missing bus is skipped).
+func apply_audio() -> void:
+	for i in VOLUME_BUSES.size():
+		var bus := AudioServer.get_bus_index(VOLUME_BUSES[i])
+		if bus < 0:
+			continue
+		AudioServer.set_bus_volume_db(bus, volume_db(volumes[i]))
+		AudioServer.set_bus_mute(bus, volumes[i] <= 0)
+
+
+## Applies [member window_mode] (desktop only: phones are always full screen).
+func apply_window() -> void:
+	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile"):
+		return
+	var mode := DisplayServer.WINDOW_MODE_WINDOWED
+	if window_mode == WindowMode.FULLSCREEN:
+		mode = DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	elif window_mode == WindowMode.BORDERLESS:
+		mode = DisplayServer.WINDOW_MODE_FULLSCREEN
+	if DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)

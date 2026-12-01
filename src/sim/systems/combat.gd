@@ -73,7 +73,8 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 			_engage(attacker, target)
 			apply_damage(world, attacker, counter, target.pos)
 			return
-		damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
+		if not target.def.champion:  # a champion sidesteps the lance: a plain blow
+			damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
 		world.events.append(SimEvent.between(SimEvent.Type.CHARGE, attacker, target, damage))
 		_charge_shock(world, target)
 	_engage(attacker, target)
@@ -83,6 +84,7 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 	if critical:
 		CriticalHits.shock(world, target)
 	apply_damage(world, target, damage, attacker.pos)
+	Champion.cleave(world, attacker, target, damage)
 
 
 ## A charge that connects shakes the struck squad (rules.combat.charge_shock).
@@ -266,6 +268,7 @@ static func apply_damage(
 		damage = maxi(1, damage - world.db.rules.heroes.vest_armor)
 	if squad != null and squad.drill != null:
 		damage = squad.drill.endure(damage)
+	damage = Champion.ward(world, victim, damage)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return

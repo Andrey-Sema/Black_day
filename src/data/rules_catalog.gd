@@ -143,6 +143,12 @@ class Heroes:
 	## legend_aura_range of a hero, his own included.
 	var command_resolve: int
 	var command_damage_percent: int
+	## Champions (tag "champion", the player's heroes, 0.18.0): share (%) of every blow and
+	## shot they take, and their sweeping blows (src/sim/army/champion.gd).
+	var champion_ward_percent: int
+	var champion_cleave_targets: int
+	var champion_cleave_percent: int
+	var champion_cleave_reach: float
 
 
 ## Boss behaviour: enrage below a health threshold, command aura and the dragon's breath.

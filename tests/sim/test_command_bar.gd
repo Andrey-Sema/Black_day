@@ -157,6 +157,38 @@ func test_frame_limit_option_round_trips_and_clamps() -> void:
 	options.apply_frame_limit()
 
 
+func test_volume_sliders_and_window_mode_round_trip_and_reach_the_buses() -> void:
+	for bus: StringName in GameOptions.VOLUME_BUSES:
+		assert_true(AudioServer.get_bus_index(bus) >= 0, "bus %s exists" % bus)
+	var options := GameOptions.new()
+	options.apply({"volumes": [50, 0, 140, "loud"], "window_mode": 1})
+	assert_eq(
+		options.volumes, [50, 0, 100, 90] as Array[int], "clamped, bad values keep the default"
+	)
+	assert_eq(options.window_mode, GameOptions.WindowMode.FULLSCREEN)
+	var copy := GameOptions.new()
+	copy.apply(options.snapshot())
+	assert_eq(copy.volumes, options.volumes)
+	assert_eq(copy.window_mode, options.window_mode)
+	options.apply({"window_mode": 9})
+	assert_eq(options.window_mode, GameOptions.WindowMode.BORDERLESS)
+	options.apply_audio()
+	var music := AudioServer.get_bus_index(GameOptions.MUSIC_BUS)
+	assert_true(AudioServer.is_bus_mute(music), "a slider at zero mutes its bus")
+	var master := AudioServer.get_bus_index(&"Master")
+	assert_near(AudioServer.get_bus_volume_db(master), linear_to_db(0.5), 0.01)
+	options.apply_window()
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(options)
+	popup._volumes[0].value = 20
+	assert_near(AudioServer.get_bus_volume_db(master), linear_to_db(0.2), 0.01, "live")
+	popup._cancel()
+	assert_near(AudioServer.get_bus_volume_db(master), linear_to_db(0.5), 0.01, "restored")
+	GameOptions.new().apply_audio()
+	popup.free()
+
+
 func test_tab_keys_cycle_through_visible_tabs() -> void:
 	var bar := CommandBar.new()
 	tree.root.add_child(bar)

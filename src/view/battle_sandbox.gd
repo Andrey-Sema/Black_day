@@ -313,6 +313,8 @@ func _exit_tree() -> void:
 
 
 func _apply_preferences() -> void:
+	_hud.options.apply_audio()
+	_hud.options.apply_window()
 	if replay == null:
 		return
 	var configuration: Dictionary = replay.setup.get("campaign", {})

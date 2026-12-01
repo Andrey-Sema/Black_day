@@ -5940,3 +5940,27 @@ msgstr "Книга боевого искусства: каждый отряд э
 
 msgid "Why: dear soldiers of any tier from the mercenary camp, past the barracks and schools; 14% stronger than ours but less steady, and they leave after losing 70%."
 msgstr "Зачем: дорогие солдаты любого ранга из лагеря наёмников, без казарм и школ; на 14% сильнее наших, но менее стойкие и уходят, потеряв 70%."
+
+msgid "Window"
+msgstr "Окно"
+
+msgid "Windowed"
+msgstr "В окне"
+
+msgid "Full screen"
+msgstr "Полный экран"
+
+msgid "Borderless"
+msgstr "Окно без рамки"
+
+msgid "Volume"
+msgstr "Громкость"
+
+msgid "Music"
+msgstr "Музыка"
+
+msgid "Effects"
+msgstr "Эффекты"
+
+msgid "Voices"
+msgstr "Голоса"

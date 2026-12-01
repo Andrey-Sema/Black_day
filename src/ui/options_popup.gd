@@ -15,6 +15,8 @@ var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
 var _meta := CheckButton.new()
 var _aware := CheckButton.new()
+var _volumes: Array[HSlider] = []
+var _window := OptionButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
 
@@ -22,13 +24,17 @@ var _awards := AcceptDialog.new()
 func build(state: GameOptions) -> void:
 	options = state
 	title = tr("Game options")
-	size = Vector2i(470, 590)
-	close_requested.connect(hide)
+	size = Vector2i(500, 640)
+	close_requested.connect(_cancel)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
 		margin.add_theme_constant_override(side, 18)
-	add_child(margin)
+	scroll.add_child(margin)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 7)
 	margin.add_child(body)
@@ -45,6 +51,12 @@ func build(state: GameOptions) -> void:
 		state.frame_limit
 	)
 	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
+	_picker(
+		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
+	)
+	var names: Array[String] = ["Volume", "Music", "Effects", "Voices"]
+	for i in names.size():
+		_volumes.append(_slider(body, names[i], state.volumes[i], i))
 	_toggle(body, _captions, "Sound captions", state.captions)
 	_toggle(body, _tutorial, "Show the tutorial", not state.tutorial_done)
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
@@ -93,7 +105,25 @@ func _show_awards() -> void:
 	_awards.popup_centered(Vector2i(530, 630))
 
 
+## Restores the saved volumes (the sliders play them live) and closes without saving.
+func _cancel() -> void:
+	for i in _volumes.size():
+		_volumes[i].set_value_no_signal(options.volumes[i])
+	options.apply_audio()
+	hide()
+
+
+func _preview_volume(value: float, index: int) -> void:
+	var bus := AudioServer.get_bus_index(GameOptions.VOLUME_BUSES[index])
+	if bus >= 0:
+		AudioServer.set_bus_volume_db(bus, GameOptions.volume_db(roundi(value)))
+		AudioServer.set_bus_mute(bus, roundi(value) <= 0)
+
+
 func _save() -> void:
+	for i in _volumes.size():
+		options.volumes[i] = roundi(_volumes[i].value)
+	options.window_mode = _window.selected as GameOptions.WindowMode
 	options.language = "ru" if _language.selected == 1 else "en"
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1
@@ -125,6 +155,30 @@ static func _picker(
 		picker.add_item(item)
 	picker.select(index)
 	row.add_child(picker)
+
+
+func _slider(body: VBoxContainer, title_text: String, value: int, index: int) -> HSlider:
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	var label := Label.new()
+	label.text = title_text
+	label.custom_minimum_size.x = 220.0
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = value
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var shown := Label.new()
+	shown.custom_minimum_size.x = 48.0
+	shown.text = "%d%%" % value
+	row.add_child(shown)
+	slider.value_changed.connect(func(v: float) -> void: shown.text = "%d%%" % roundi(v))
+	slider.value_changed.connect(_preview_volume.bind(index))
+	return slider
 
 
 static func _toggle(body: VBoxContainer, button: CheckButton, text: String, value: bool) -> void:

@@ -17,6 +17,8 @@ func _ready() -> void:
 	audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	_player.volume_db = -16.0
 	_work.volume_db = -10.0
+	_player.bus = GameOptions.EFFECTS_BUS
+	_work.bus = GameOptions.EFFECTS_BUS
 	add_child(_player)
 	add_child(_work)
 
