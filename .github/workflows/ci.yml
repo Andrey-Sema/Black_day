@@ -26,3 +26,34 @@ jobs:
 
       - name: Tests
         run: tools/run_tests.sh
+
+  # Native kernels (docs/CPP_MODULES.md): the library builds from native/ with the pinned
+  # godot-cpp and the determinism flags, and computes exactly what the GDScript reference
+  # does (P1, P3, P7, P8, P9). The committed bin/ libraries are what the game and the test
+  # job above load.
+  native:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Install SCons and Godot
+        run: |
+          pip install scons
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+
+      - name: Build
+        run: |
+          cd native
+          scons platform=linux target=template_debug verbose=yes -j4 2>&1 | tee build.log
+          if grep -Eq -- '-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=fast' build.log; then exit 1; fi
+
+      - name: Kernels match the reference
+        run: |
+          tools/run_tests.sh --filter=test_native
+          tools/run_tests.sh --no-native --filter=test_motion

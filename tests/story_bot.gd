@@ -9,6 +9,12 @@ extends RefCounted
 const SPARE_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arquebus", &"arquebus"]
 ## Squads it hires after the towers and their upgrades, while gold and room allow.
 const SPARE_SQUADS: Array[StringName] = [&"arquebusier", &"archer"]
+## Spending the surplus (spend_surplus): gold kept back, the buildings it adds in order (the
+## castle twice), and towers further from the gate (offsets from the gate's section).
+const SURPLUS_RESERVE: int = 400
+const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "cathedral", "castle", "armory"]
+const SURPLUS_SECTIONS: Array[int] = [-3, 3, -4, 4]
+const SURPLUS_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arrow", &"arrow"]
 
 
 ## Morning preparation. The basic one (smithy, repairs, cannon towers, archers up to 22 fit
@@ -35,9 +41,41 @@ static func spend_rest(db: GameDB, state: CampaignState) -> void:
 		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
 	if state.building_count("war_school") == 0:
 		state.build(db, "war_school")  # arquebusiers are tier 4 (0.16.0)
+	_hire_spares(db, state)
+	spend_surplus(db, state)
+
+
+## Gold still left once the keep is full (0.17.0): the bot used to sit on thousands with no
+## room for more squads. A sensible player raises barracks and hires into them, builds the
+## castle up and the buildings that help in battle, then towers further from the gate and
+## their upgrades, keeping SURPLUS_RESERVE for the next morning's food and repairs.
+static func spend_surplus(db: GameDB, state: CampaignState) -> void:
+	while state.roster.size() >= state.squad_cap() and _affords(state, "barracks"):
+		if not state.build(db, "barracks").is_empty():
+			break
+		_hire_spares(db, state)
+	for kind: String in SURPLUS_BUILDINGS:
+		if _affords(state, kind):
+			state.build(db, kind)
+	var gate := (state.fort["walls"] as Array).size() / 2
+	var walls := (state.fort["walls"] as Array).size()
+	for i in SURPLUS_SECTIONS.size():
+		var section := gate + SURPLUS_SECTIONS[i]
+		if section < 0 or section >= walls or state.gold < SURPLUS_RESERVE * 2:
+			continue
+		var action := SiegeCommand.Action.BUILD_TOWER
+		if CampaignFort.change(state, db, action, section, SURPLUS_TOWERS[i]).is_empty():
+			CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
+
+
+static func _hire_spares(db: GameDB, state: CampaignState) -> void:
 	for kind in SPARE_SQUADS:
 		while state.hire(db, kind).is_empty():
 			pass
+
+
+static func _affords(state: CampaignState, kind: String) -> bool:
+	return state.can_build(kind) and state.gold - state.building_price(kind) >= SURPLUS_RESERVE
 
 
 static func _basic(db: GameDB, state: CampaignState) -> void:

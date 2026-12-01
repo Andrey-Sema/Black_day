@@ -89,6 +89,8 @@ var wall_since: int = 0
 ## files that fit the section's length (SiegeBattle.mount): bigger squads stand in more ranks
 ## instead of spilling past the section's ends.
 var file_cap: int = 0
+## Ticks the squad has waited for its stragglers (SquadAI._move_anchor) since they last kept up.
+var straggler_wait: int = 0
 var climb_machine: int = -1
 ## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
 ## carrying, the crew walks the ladder in and is harder to bring down (LadderCrew.damage).

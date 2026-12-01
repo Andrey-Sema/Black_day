@@ -408,7 +408,7 @@
   },
   "director": {
     "_comment": "budget and waves per difficulty: recruit, veteran, oathbound. challenge_* apply to story missions per campaign challenge: story, standard, hard (budget and assault length in percent of the mission's own numbers). Tune with tools/difficulty_survey.gd.",
-    "budget": [2300, 4100, 4500],
+    "budget": [2300, 2500, 2900],
     "waves": [2, 3, 3],
     "raid_budget": 2250,
     "wave_interval_seconds": 24.0,

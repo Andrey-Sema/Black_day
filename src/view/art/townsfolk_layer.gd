@@ -142,9 +142,11 @@ func _process(delta: float) -> void:
 	_populate()
 	for walker in walkers:
 		_advance(walker, minf(delta, 0.1))
-	walkers = walkers.filter(func(walker: Walker) -> bool: return not walker.gone)
-	if not walkers.is_empty() or visible:
-		queue_redraw()
+	var before := walkers.size()
+	if walkers.any(func(walker: Walker) -> bool: return walker.gone):
+		walkers = walkers.filter(func(walker: Walker) -> bool: return not walker.gone)
+	if not walkers.is_empty() or before > 0:
+		queue_redraw()  # an empty courtyard is drawn once, then left alone
 
 
 ## Brings people out of the houses until there are as many as the town holds; in times of

@@ -24,9 +24,9 @@ const NAMES: Array[String] = [
 	"clover"
 ]
 ## Distance between squads standing abreast (px across the field) ...
-const FILE_GAP: float = 95.0
+const FILE_GAP: float = 150.0
 ## ... and between rows (px from the wall).
-const ROW_GAP: float = 85.0
+const ROW_GAP: float = 110.0
 ## The front row stands this far from the wall.
 const FRONT: float = 140.0
 ## Pincer jaws close on the sections on either side of the main one (px off its middle).

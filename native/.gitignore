@@ -1,0 +1,5 @@
+*.o
+*.os
+*.obj
+.sconsign*.dblite
+__pycache__/

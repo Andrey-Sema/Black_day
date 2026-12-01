@@ -329,6 +329,13 @@ systems/ (без состояния): SquadAI, UnitAI, Combat, Movement
   `collect()`, кадр рисуется из своих копий. Фигуры — `TownsfolkArt` (пока рисует код, лист
   Кодекса подхватится сам, см. `docs/tasks/ART_TOWN_AND_MERCENARIES.md`).
 
+## Нативные ядра (0.17.0)
+
+`native/` (C++, GDExtension, `docs/CPP_MODULES.md`) → `bin/libblackday.*`. Мир создаёт
+`NativeBridge` (`SimWorld.native`), если библиотека загружена; иначе `null`, и та же работа
+идёт на GDScript-эталоне. Первое ядро — поиск расталкивания (`Movement.find_pushes` ↔
+`NativeKernels.separation_pushes`), совпадает побитово (`tests/sim/test_native.gd`).
+
 ## Целостность данных игрока
 
 `Seal` (`src/data/seal.gd`) подписывает локальные файлы. `CampaignLedger`

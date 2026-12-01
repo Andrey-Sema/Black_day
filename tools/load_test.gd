@@ -15,7 +15,9 @@ func _initialize() -> void:
 	var seconds := 90
 	var seed_value := 1
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--talk":
+		if arg == "--no-native":
+			NativeBridge.enabled = false  # the GDScript reference (docs/CPP_MODULES.md)
+		elif arg == "--talk":
 			talk = true
 		if arg.begins_with("--sizes="):
 			sizes = PackedInt32Array()
@@ -35,17 +37,19 @@ func _initialize() -> void:
 
 func _measure(db: GameDB, fighters: int, seconds: int, seed_value: int) -> void:
 	var per_side := fighters / 2
-	var army := {
-		&"pikeman": per_side * 25 / 100 / 4,
-		&"swordsman": per_side * 25 / 100 / 4,
-		&"militia": per_side * 10 / 100 / 4,
-		&"archer": per_side * 15 / 100 / 4,
-		&"arquebusier": per_side * 15 / 100 / 3,
+	# Squads per kind from the share of soldiers and the kind's squad size (0.17.0: sizes
+	# grew; the old fixed divisors fielded twice the soldiers asked for, and the gendarmes
+	# made up the rest in squads, not soldiers).
+	var shares := {
+		&"pikeman": 25, &"swordsman": 25, &"militia": 10, &"archer": 15, &"arquebusier": 15
 	}
+	var army := {}
 	var placed := 0
-	for kind: StringName in army:
-		placed += DataConvert.to_int(army[kind]) * db.get_unit(kind).squad_size
-	army[&"gendarme"] = maxi(0, per_side - placed)
+	for kind: StringName in shares:
+		var size := db.get_unit(kind).squad_size
+		army[kind] = per_side * DataConvert.to_int(shares[kind]) / 100 / size
+		placed += DataConvert.to_int(army[kind]) * size
+	army[&"gendarme"] = maxi(0, per_side - placed) / db.get_unit(&"gendarme").squad_size
 	var world := BattleSetup.open_field(db, seed_value, army, army)
 	world.morale = BattleMorale.new()  # the real battles (sieges) run with morale
 	if talk and db.talk != null:

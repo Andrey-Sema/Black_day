@@ -29,6 +29,9 @@ var engaged_ticks: int = 0  ## > 0 while locked in melee
 ## Body separation: half of a push is applied at once, the other half (this) on the next
 ## tick, so a soldier in a crowd is nudged every tick instead of shoved every other tick.
 var push_carry: Vector2 = Vector2.ZERO
+## The rest of a push for two and three ticks later (Movement.PUSH_TICKS).
+var push_later: Vector2 = Vector2.ZERO
+var push_last: Vector2 = Vector2.ZERO
 var shoved: Vector2 = Vector2.ZERO  ## the push applied in the last separation pass
 ## Going round the line (Flanking): ticks held up short of the foe, until when he goes round
 ## and on which side of his squad (1 or -1).

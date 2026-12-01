@@ -1,0 +1,85 @@
+class_name NativeBridge
+extends RefCounted
+## The boundary to the C++ kernels of native/ (GDExtension "NativeKernels",
+## docs/CPP_MODULES.md). One call per phase and tick, data in packed arrays; the GDScript
+## versions stay the reference and the fallback: without the library (a platform it was not
+## built for, an agent without a compiler) the game runs the same battles on GDScript.
+
+const CLASS: StringName = &"NativeKernels"
+## What the GDScript references compute now (NativeKernels.version in native/src). A library
+## built from older sources would part from them: it is not used.
+const VERSION: int = 2
+## Bits of the per-body flags handed to the separation kernel.
+const ALIVE: int = 1
+const LOOKS: int = 2  ## looks for overlaps this tick (a mover on its tick)
+const SETTLED: int = 4
+const SLIPS: int = 8  ## a civilian: neither pushes nor is pushed
+
+## Switched off by tests to run the GDScript reference. Read when a world is created.
+static var enabled: bool = true
+
+var _kernels: Object
+## Buffers reused every tick (one bridge per world: two worlds never share them).
+var _positions := PackedVector2Array()
+var _radii := PackedFloat64Array()
+var _heights := PackedFloat64Array()
+var _ids := PackedInt64Array()
+var _flags := PackedByteArray()
+
+
+## The bridge of a new world, or null when the library is missing or switched off.
+static func create() -> NativeBridge:
+	if not enabled or not ClassDB.class_exists(CLASS):
+		return null
+	var bridge := NativeBridge.new()
+	bridge._kernels = ClassDB.instantiate(CLASS)
+	if bridge._kernels == null:
+		return null
+	var built: int = bridge._kernels.call(&"version")
+	return bridge if built == VERSION else null
+
+
+static func available() -> bool:
+	return ClassDB.class_exists(CLASS)
+
+
+## Movement.find_pushes in C++: the same pushes, bit for bit.
+func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
+	var units := world.units
+	var count := units.size()
+	_positions.resize(count)
+	_radii.resize(count)
+	_heights.resize(count)
+	_ids.resize(count)
+	_flags.resize(count)
+	var settled := Movement.SETTLED_TICKS
+	for i in count:
+		var unit := units[i]
+		_positions[i] = unit.pos
+		_radii[i] = unit.def.radius
+		_heights[i] = unit.z
+		_ids[i] = unit.id
+		var flags := 0
+		if unit.is_alive():
+			flags = ALIVE
+			if unit.still_ticks >= settled:
+				flags |= SETTLED
+			elif (unit.id + world.tick) % 2 == 0:
+				flags |= LOOKS
+			if unit.def.has_tag(&"civilian"):
+				flags |= SLIPS
+		_flags[i] = flags
+	var found: PackedVector2Array = _kernels.call(
+		&"separation_pushes",
+		_positions,
+		_radii,
+		_heights,
+		_ids,
+		_flags,
+		world.max_body_radius,
+		Movement.OVERLAP_TOLERANCE,
+		Movement.MAX_PUSHES_PER_UNIT
+	)
+	pushes.resize(count)
+	for i in count:
+		pushes[i] = found[i] if i < found.size() else Vector2.ZERO

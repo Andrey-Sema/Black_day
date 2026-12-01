@@ -14,8 +14,11 @@ const MAX_PUSHES_PER_UNIT: int = 8
 const SETTLED_TICKS: int = 2
 ## Overlaps smaller than this are tolerated: avoids endless sub-pixel jostling.
 const OVERLAP_TOLERANCE: float = 1.5
-## Share of a separation push applied on the tick it is found; the rest follows a tick later.
-const PUSH_NOW: float = 0.5
+## A separation push is spread evenly over this many ticks. Each mover looks for overlaps every
+## other tick, so a push spread over two ticks came in steps of two; spread over four, the
+## pushes of successive looks overlap and the shove a soldier feels changes gently. Halved
+## the reversals of a crowd (0.17.0).
+const PUSH_TICKS: int = 4
 
 
 ## Moves [param unit] one tick towards [param point]; true when within [param stop_distance].
@@ -47,24 +50,40 @@ static func move_towards(
 ## the whole push when the other body stands still, half when both move. The push is spread
 ## over two ticks (PUSH_NOW now, the rest carried to the next tick): applied whole on every
 ## other tick it made crowded soldiers step out and back in at 10 Hz. Pushes are computed
-## first and applied after, so the result does not depend on iteration order.
+## first and applied after, so the result does not depend on iteration order; the bodies a
+## soldier touches are taken in the order of their ids (0.17.0), not of the grid's cells, so
+## the native kernel (NativeKernels, docs/CPP_MODULES.md) finds exactly the same pushes.
 static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
+	if world.native != null:
+		world.native.separation_pushes(world, pushes)
+	else:
+		find_pushes(world, pushes, query)
+	_apply_pushes(world, pushes)
+
+
+## The GDScript reference of the separation's search (and its fallback without the library).
+static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
 	var units := world.units
 	pushes.resize(units.size())
 	pushes.fill(Vector2.ZERO)
+	var ids := PackedInt64Array()
+	var shoves := PackedVector2Array()
 	for i in units.size():
 		var unit := units[i]
 		if not unit.is_alive() or unit.still_ticks >= SETTLED_TICKS:
 			continue
 		if (unit.id + world.tick) % 2 != 0:
 			continue  # movers check overlaps every other tick (halves the cost; still smooth)
+		if unit.def.has_tag(&"civilian"):
+			continue  # refugees slip through the crowd (a packed yard held them for good)
 		var pos := unit.pos
 		var radius := unit.def.radius
 		var widest := radius + world.max_body_radius - OVERLAP_TOLERANCE
 		var widest_sq := widest * widest
 		query.clear()
 		world.grid.query_radius(pos, widest, query)
-		var pushes_done := 0
+		ids.clear()
+		shoves.clear()
 		for other in query:
 			# Distance first: most bodies in the scanned cells do not touch this one (about 25
 			# scanned for 3–4 touching in a melee). No body is wider than max_body_radius, so
@@ -78,17 +97,32 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 				continue
 			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
+			if other.def.has_tag(&"civilian"):
+				continue
 			var dist := sqrt(dist_sq)
 			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)
 			var share := 1.0 if other.still_ticks >= SETTLED_TICKS else 0.5
-			pushes[i] += away * (reach - dist) * share
-			pushes_done += 1
-			if pushes_done >= MAX_PUSHES_PER_UNIT:
-				break
+			# Kept in the order of the bodies' ids (a handful: insertion is cheapest), so the
+			# sum does not depend on the grid's order.
+			var at := ids.size()
+			while at > 0 and ids[at - 1] > other.id:
+				at -= 1
+			ids.insert(at, other.id)
+			shoves.insert(at, away * (reach - dist) * share)
+		for index in mini(shoves.size(), MAX_PUSHES_PER_UNIT):
+			pushes[i] += shoves[index]
+
+
+static func _apply_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
+	var units := world.units
 	for i in units.size():
 		var unit := units[i]
-		var push := pushes[i] * PUSH_NOW + unit.push_carry
-		unit.push_carry = pushes[i] * (1.0 - PUSH_NOW)
+		# Spread over PUSH_TICKS ticks: found every other tick, each push overlaps the next.
+		var share := pushes[i] / float(PUSH_TICKS)
+		var push := share + unit.push_carry
+		unit.push_carry = unit.push_later + share
+		unit.push_later = unit.push_last + share
+		unit.push_last = share
 		unit.shoved = push
 		if push != Vector2.ZERO:
 			var wanted := world.clamp_to_field(unit.pos + push)

@@ -161,8 +161,7 @@ func test_waiting_attackers_line_up_instead_of_shoving() -> void:
 	assert_true(
 		stacked < STACKED_LIMIT, "holding attacker squads on top of each other: %d" % stacked
 	)
-	# 0.17.0: twice the soldiers crowd the lines before the wall (2.2% -> 5.7% backsteps).
-	assert_true(probe.backstep_rate() < 0.07, probe.summary())
+	assert_true(probe.backstep_rate() < 0.05, probe.summary())
 	assert_empty(world.validate())
 
 

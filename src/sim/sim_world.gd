@@ -39,6 +39,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY random
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
+## Native kernels (NativeBridge, docs/CPP_MODULES.md); null without the library or when a test
+## asks for the GDScript reference. They compute exactly what the GDScript does.
+var native: NativeBridge = NativeBridge.create()
 ## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
 ## drains and logs them; the simulation itself never touches the logger.
 var diagnostics: PackedStringArray = []

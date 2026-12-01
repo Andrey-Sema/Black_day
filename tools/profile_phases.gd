@@ -6,15 +6,19 @@ extends SceneTree
 func _initialize() -> void:
 	var per_side := 300
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--units="):
+		if arg == "--no-native":
+			NativeBridge.enabled = false  # the GDScript reference (docs/CPP_MODULES.md)
+		elif arg.begins_with("--units="):
 			per_side = arg.trim_prefix("--units=").to_int()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	var army := {
-		&"pikeman": per_side * 3 / 10 / 4,
-		&"swordsman": per_side * 3 / 10 / 4,
-		&"arquebusier": per_side * 2 / 10 / 3,
-		&"gendarme": per_side * 2 / 10,
-	}
+	# Squads per kind from the share of soldiers and the kind's squad size (0.17.0: the fixed
+	# divisors of the old sizes fielded about twice the soldiers asked for).
+	var shares := {&"pikeman": 30, &"swordsman": 30, &"arquebusier": 20, &"gendarme": 20}
+	var army := {}
+	for kind: StringName in shares:
+		army[kind] = (
+			per_side * DataConvert.to_int(shares[kind]) / 100 / db.get_unit(kind).squad_size
+		)
 	var world := BattleSetup.open_field(db, 1, army, army)
 	var names: PackedStringArray = [
 		"squad_ai", "unit_ai", "impacts", "separate", "counters", "dead"

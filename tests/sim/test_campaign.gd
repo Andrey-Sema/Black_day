@@ -65,6 +65,7 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 				state.hire(db, kind)
 			for side: int in [gate - 2, gate + 2]:
 				CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, side, &"arrow")
+			StoryBot.spend_surplus(db, state)  # and the rest of the gold, as the survey's bot
 	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(state.verified, "an honest campaign stays verified")
 	assert_empty(state.audit())

@@ -8,7 +8,9 @@ func _initialize() -> void:
 	var defend := false
 	var siege := false
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--units="):
+		if arg == "--no-native":
+			NativeBridge.enabled = false  # the GDScript reference (docs/CPP_MODULES.md)
+		elif arg.begins_with("--units="):
 			per_side = maxi(1, arg.trim_prefix("--units=").to_int())
 		elif arg == "--defend":
 			defend = true

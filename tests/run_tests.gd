@@ -35,6 +35,8 @@ func _run() -> void:
 				shards = maxi(1, parts[1].to_int())
 		elif arg.begins_with("--durations="):
 			record = arg.trim_prefix("--durations=")
+		elif arg == "--no-native":
+			NativeBridge.enabled = false  # the GDScript reference only (criterion P8)
 	var files := _collect(TEST_ROOT)
 	files.sort()
 	var tests: Array[PackedStringArray] = []  # [path, method]

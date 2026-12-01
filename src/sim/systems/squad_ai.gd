@@ -10,6 +10,10 @@ const BRACE_TRIGGER: float = 260.0  ## pikes stop and set when cavalry charges f
 const COHESION_SLOW: float = 30.0
 const COHESION_STOP: float = 70.0
 const COHESION_EASE: float = 15.0  ## scatter where the pace starts easing towards half
+## A squad scattered past COHESION_STOP waits for its stragglers at most this long, then goes
+## on at half pace and they catch up. In a packed courtyard the squads of 0.17.0 (twice the
+## men) could stay scattered past the limit for good: refugees never reached the keep.
+const STRAGGLER_PATIENCE: int = SimWorld.TICK_RATE * 3
 const RETREAT_SPEED: float = 0.6
 const ENGAGED_SPEED: float = 0.4
 const RETARGET_PERIOD: int = 10
@@ -320,7 +324,10 @@ static func _move_anchor(
 		factor *= world.db.rules.tactics.wild_pace
 	else:
 		var scatter := squad.cohesion_error()
-		if scatter >= COHESION_STOP:
+		if scatter < COHESION_STOP:
+			squad.straggler_wait = 0
+		elif squad.straggler_wait < STRAGGLER_PATIENCE:
+			squad.straggler_wait += 1
 			return false
 		# Waits for stragglers: half pace from COHESION_SLOW, a stop at COHESION_STOP. The pace
 		# eases into the half over COHESION_EASE instead of dropping at once, which made the

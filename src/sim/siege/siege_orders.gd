@@ -19,7 +19,7 @@ const WALL_STRIKE_REACH: float = 150.0
 ## Waiting attackers engage defender squads on the ground this close.
 const SORTIE_REACH: float = 220.0
 ## A squad that finds its waiting spot taken lines up this far behind the squad there (px).
-const WAIT_GAP: float = 30.0
+const WAIT_GAP: float = 48.0
 ## Most squads one waiting line holds before a newcomer stands in the last one (0.17.0: bigger
 ## squads thin out more slowly at the wall, and a dozen or more wait on one lane at once).
 const WAIT_LINE: int = 24

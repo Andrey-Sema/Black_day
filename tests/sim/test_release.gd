@@ -32,7 +32,9 @@ func test_reverse_siege_can_be_won_with_attacker_orders() -> void:
 	var target := Vector2(world.bounds.position.x + 60.0, gate.center())
 	for squad in world.squads:
 		if squad.team == 1:
-			var command := MoveCommand.create(0, [squad.id], target)
+			# Attack-move: a plain move obeys to the letter and walks past a defender squad by
+			# the keep (it stood in the way of the storm in 0.17.0's bigger battles).
+			var command := AttackMoveCommand.create(0, [squad.id], target)
 			assert_eq(command.validate(world), "")
 			command.apply(world)
 			replay.record(command)
