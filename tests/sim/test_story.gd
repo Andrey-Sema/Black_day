@@ -218,5 +218,7 @@ func _gentle_story() -> void:
 	director.challenge_extra_squads[0] = 6
 	db.rules.camp.vigor_damage_percent[0] = 0
 	db.rules.camp.vigor_guard_percent[0] = 0
+	db.rules.camp.escalation_damage[0] = 0
+	db.rules.camp.escalation_guard[0] = 0
 	db.rules.stratagems.mercenary_chance = 0.0
 	db.rules.stratagems.necronomicon_chance = 0.0
