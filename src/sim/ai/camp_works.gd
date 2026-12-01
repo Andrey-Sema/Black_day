@@ -103,13 +103,14 @@ static func _stakes(world: SimWorld, camp: EnemyCamp, rules: CampRules) -> void:
 
 ## Veterans of the march: every attacking squad of a story mission, by its challenge
 ## ([param level] 0..2, -1: none; camp.vigor_*).
-static func harden(world: SimWorld, squad: SimSquad, level: int) -> void:
+## [param scenes]: story scenes won before (camp.escalation_*).
+static func harden(world: SimWorld, squad: SimSquad, level: int, scenes: int = 0) -> void:
 	var rules := world.db.rules.camp
 	if level < 0:
 		return
 	level = mini(level, rules.vigor_damage_percent.size() - 1)
-	var damage := rules.vigor_damage_percent[level]
-	var guard := rules.vigor_guard_percent[level]
+	var damage := rules.vigor_damage_percent[level] + roundi(scenes * rules.escalation_damage)
+	var guard := rules.vigor_guard_percent[level] + roundi(scenes * rules.escalation_guard)
 	if squad.team != 1 or (damage == 0 and guard == 0):
 		return
 	var drill := SquadDrill.ensure(squad)

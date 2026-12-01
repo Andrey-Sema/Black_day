@@ -60,6 +60,8 @@ var camp_keep: Array = []
 ## Story challenge of this assault + 1 (story 0, standard 1, hard 2) for camp.vigor_*, -1 outside
 ## story missions.
 var vigor_level: int = -1
+## Story scenes won before this one (CampWorks.harden: the war hardens as the story goes on).
+var escalation: int = 0
 
 
 func _init(p_rules: RulesCatalog.Director, level: int, active_oaths: int, is_raid: bool) -> void:
@@ -303,7 +305,7 @@ func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) ->
 	squad.march_x = point.x
 	squad.march_speed = rules.march_speed
 	CampWorks.equip(world, squad)
-	CampWorks.harden(world, squad, vigor_level)
+	CampWorks.harden(world, squad, vigor_level, escalation)
 	DoctrineDrill.equip(world, squad)
 	return squad
 

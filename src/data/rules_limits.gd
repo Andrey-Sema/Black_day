@@ -382,6 +382,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"camp.distance": Vector2(200, 3000),
 	"camp.vigor_damage_percent": Vector2(0, 100),
 	"camp.vigor_guard_percent": Vector2(0, 90),
+	"camp.escalation_damage": Vector2(0, 5),
+	"camp.escalation_guard": Vector2(0, 5),
 	"economy.days": Vector2(1, 3),
 	"economy.gold_limit": Vector2(1, 100000),
 	"economy.start_gold": Vector2(0, 100000),

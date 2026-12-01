@@ -18,6 +18,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	if configuration.has("mission"):
 		var challenge := clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1)
 		world.commander.vigor_level = challenge + 1
+		world.commander.escalation = clampi(
+			DataConvert.to_int(configuration.get("escalation")), 0, 100
+		)
 	world.commander.camp_day = clampi(
 		DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS
 	)

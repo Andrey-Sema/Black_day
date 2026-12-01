@@ -79,6 +79,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		)
 		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
 		settings["mission"] = state.story_id
+		settings["escalation"] = state.days_before
 		settings["challenge"] = state.challenge
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)

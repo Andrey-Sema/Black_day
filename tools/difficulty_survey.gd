@@ -111,6 +111,7 @@ func _campaign(id: String, challenge: int) -> bool:
 	state.challenge = challenge
 	state.trials = trials
 	state.keep = _keep(id)
+	state.days_before = db.story.order.find(id)  # as in play: the scenes won before
 	state.mana = StoryBot.crystals_before(db, id) if doctrine else 0
 	StoryBot.study(db, state)
 	return _play(state)
