@@ -100,9 +100,9 @@ static func heal(world: SimWorld, squad: SimSquad) -> void:
 		var target := _most_wounded(world, squad)
 		if target == null:
 			break
-		target.hp = mini(target.def.max_hp, target.hp + rules.heal_amount)
+		target.hp = mini(target.max_hp, target.hp + rules.heal_amount)
 		target.cursed_until = 0
-		if target.hp * 2 >= target.def.max_hp:
+		if target.hp * 2 >= target.max_hp:
 			target.withdrawing = false
 		healed += 1
 	if healed > 0:
@@ -117,7 +117,7 @@ static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
 		if (
 			not unit.is_alive()
 			or unit.team != squad.team
-			or unit.hp >= unit.def.max_hp
+			or unit.hp >= unit.max_hp
 			or unit.def.has_tag(&"undead")
 		):
 			continue
@@ -126,7 +126,7 @@ static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
 			or unit.pos.distance_squared_to(squad.anchor) > rules.heal_range ** 2
 		):
 			continue
-		if target == null or unit.hp * target.def.max_hp < target.hp * unit.def.max_hp:
+		if target == null or unit.hp * target.max_hp < target.hp * unit.max_hp:
 			target = unit
 	return target
 

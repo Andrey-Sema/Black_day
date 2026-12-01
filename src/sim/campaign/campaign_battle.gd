@@ -54,6 +54,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"school": state.working("school"),
 		"hungry": state.hungry,
 		"books": state.books.duplicate(true),
+		"doctrine": Doctrine.battle_effects(state),
 		"enemy_camp": state.enemy_camp.duplicate(true),
 		"raid_room": raid_room(state) if raid else 0,
 		"barn": {} if raid else barn_today(state),
@@ -103,10 +104,19 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
 	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
-	world.siege.wall_guard = clampi(DataConvert.to_int(configuration.get("wall_guard")), 0, 90)
-	world.siege.tower_damage = clampi(DataConvert.to_int(configuration.get("tower_damage")), 0, 200)
-	world.siege.tower_reach = clampi(DataConvert.to_int(configuration.get("tower_reach")), 0, 100)
+	var doctrine := world.supplies.doctrine
+	var guard := (
+		DataConvert.to_int(configuration.get("wall_guard"))
+		+ Doctrine.amount(doctrine, "wall_guard")
+	)
+	world.siege.wall_guard = clampi(guard, 0, 90)
+	var punch := DataConvert.to_int(configuration.get("tower_damage"))
+	world.siege.tower_damage = clampi(punch + Doctrine.amount(doctrine, "tower_damage"), 0, 200)
+	var reach := DataConvert.to_int(configuration.get("tower_reach"))
+	world.siege.tower_reach = clampi(reach + Doctrine.amount(doctrine, "tower_reach"), 0, 100)
+	world.siege.tower_health = clampi(Doctrine.amount(doctrine, "tower_health"), 0, 200)
 	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
+	DoctrineDrill.fortify(world)
 	if fort.has("keep_hp"):
 		world.siege.keep.hp = clampi(
 			DataConvert.to_int(fort["keep_hp"]), 1, world.siege.keep.max_hp
@@ -201,6 +211,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var growth := world.db.rules.director.day_budget_growth
 	for previous_day in range(1, day):
 		world.commander.budget += roundi(world.commander.budget * growth / 100.0)
+	DoctrineDrill.deceive(world)
 
 
 ## Wall section -> roster id of the squad posted there by the player (CampaignDeployment):
@@ -325,7 +336,9 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.powder = mini(state.powder, state.powder_cap())
 	var economy := state.economy
 	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
-	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
+	var bounty := world.supplies.bounty
+	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
+	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + bounty
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	_enlist_raid_hires(state, world)
@@ -335,11 +348,18 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var base := economy.raid_reward if raid else economy.assault_reward
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
+	amount += amount * Doctrine.value(state, "reward_percent") / 100
 	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
 	reward += CampaignCamp.settle(state, world, raid)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)
+	var treasury := Doctrine.value(state, "battle_gold")
+	if treasury > 0:
+		reward += state.earn("treasury", treasury)
+	var boss := _boss_scene(state, world.db) and state.day == state.duration and not raid
+	var crystals := Doctrine.victory(state, grade, boss, world.supplies.crystals)
+	DoctrineDrill.train_heroes(state, world.db)
 	state.last_rating = grade
 	state.check_integrity()
 	var heading := "Raid repelled" if raid else "Day %d survived" % state.day
@@ -348,7 +368,15 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	)
 	if world.supplies.warehouse_lost:
 		state.summary += " · warehouse lost"
+	if crystals > 0:
+		state.summary += "\n" + "+%d mana crystals" % crystals
 	return true
+
+
+static func _boss_scene(state: CampaignState, db: GameDB) -> bool:
+	if state.story_id.is_empty() or db.story == null or not db.story.nodes.has(state.story_id):
+		return false
+	return DataConvert.to_bool(db.story.nodes[state.story_id].get("boss"))
 
 
 ## Keep buildings saboteurs may strike: those whose function a day without them costs.
@@ -420,7 +448,7 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 		var unfit: int = escaped_list.get(squad_id, 0)
 		if squad != null:
 			for unit in squad.members:
-				if squad.routed or unit.hp * 100 < 55 * unit.def.max_hp:
+				if squad.routed or unit.hp * 100 < 55 * unit.max_hp:
 					unfit += 1
 				else:
 					fit += 1
@@ -464,6 +492,6 @@ static func _prisoners(world: SimWorld) -> int:
 	for squad in world.squads:
 		if squad.team == 1 and not squad.def.has_tag(&"undead"):
 			for unit in squad.members:
-				if unit.hp * 2 < unit.def.max_hp:
+				if unit.hp * 2 < unit.max_hp:
 					count += 1
 	return mini(6, count)

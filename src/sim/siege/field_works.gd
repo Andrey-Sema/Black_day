@@ -25,6 +25,8 @@ var catalog: SiegeCatalog
 var fortress: SiegeFortress
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
+## Field towers' extra health in percent (a doctrine, DoctrineDrill.fortify).
+var tower_health: int = 0
 var traps: Array[SiegeTrap] = []
 var buildings: Array[SiegeBuilding] = []
 ## Bumped on every build and loss, so views and caches know to refresh.
@@ -136,6 +138,7 @@ func build_tower(point: Vector2, kind: StringName) -> SiegeTower:
 		return null
 	var tower := SiegeTower.new(-1, catalog.towers[kind], -_next_id)
 	tower.ground = point
+	tower.toughen(tower_health, catalog)
 	_next_id += 1
 	towers.append(tower)
 	revision += 1

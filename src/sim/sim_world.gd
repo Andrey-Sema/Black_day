@@ -451,8 +451,8 @@ func validate() -> PackedStringArray:
 	for unit in units:
 		if not unit.is_alive():
 			problems.append("dead unit %d still in world" % unit.id)
-		if unit.hp <= 0 or unit.hp > unit.def.max_hp:
-			problems.append("unit %d hp %d outside 1..%d" % [unit.id, unit.hp, unit.def.max_hp])
+		if unit.hp <= 0 or unit.hp > unit.max_hp:
+			problems.append("unit %d hp %d outside 1..%d" % [unit.id, unit.hp, unit.max_hp])
 		if not unit.pos.is_finite() or not field.has_point(unit.pos):
 			problems.append("unit %d bad position %s" % [unit.id, unit.pos])
 		if unit.cooldown_ticks < 0 or unit.engaged_ticks < 0:

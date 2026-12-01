@@ -51,7 +51,7 @@ static func speed_factor(world: SimWorld, unit: SimUnit) -> float:
 	if unit.team != ATTACKERS or faction(world) != "horde":
 		return 1.0
 	var rules := world.db.rules.traits
-	if unit.hp * 100 <= unit.def.max_hp * rules.horde_frenzy_hp_percent:
+	if unit.hp * 100 <= unit.max_hp * rules.horde_frenzy_hp_percent:
 		return rules.horde_frenzy_speed
 	return 1.0
 

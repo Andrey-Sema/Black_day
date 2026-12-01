@@ -42,6 +42,6 @@ static func fight(db: GameDB, hero: StringName, foe: StringName, rng_seed: int) 
 	result.seconds = world.tick / SimWorld.TICK_RATE
 	result.won = world.get_winner() == 0
 	result.health_percent = (
-		champion.hp * 100 / champion.def.max_hp if champion != null and champion.is_alive() else 0
+		champion.hp * 100 / champion.max_hp if champion != null and champion.is_alive() else 0
 	)
 	return result

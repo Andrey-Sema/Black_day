@@ -33,6 +33,9 @@ var gate_sealed: bool = false
 var wall_guard: int = 0
 var tower_damage: int = 0
 var tower_reach: int = 0
+## Towers' extra health in percent (a doctrine, DoctrineDrill.fortify), also for towers built
+## during the battle.
+var tower_health: int = 0
 ## Percent faster fire of the keep's towers (school of bow and powder) and of the attackers'
 ## engines (their camp's warehouse).
 var tower_rate: int = 0
@@ -132,7 +135,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 				dismount(world, squad, squad.team)
 				for member in squad.members:
 					Combat.apply_damage(
-						world, member, maxi(1, member.def.max_hp / 6), fortress.center(section)
+						world, member, maxi(1, member.max_hp / 6), fortress.center(section)
 					)
 		for tower in towers_on(section.index):
 			tower.hp = 0
@@ -211,6 +214,7 @@ func build_tower(section: int, kind: StringName, site: int = -1) -> void:
 		if key != spot and absi(key - spot) < TOWER_SPACING:
 			towers.erase(key)  # a wreck (tower_blocker() refused standing towers)
 	towers[spot] = SiegeTower.new(fortress.section_at(spot).index, catalog.towers[kind], spot)
+	towers[spot].toughen(tower_health, catalog)
 
 
 ## Why no tower can stand at [param site], or "" when one can.

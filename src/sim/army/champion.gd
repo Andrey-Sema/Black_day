@@ -21,7 +21,8 @@ static func cleave(world: SimWorld, attacker: SimUnit, target: SimUnit, damage: 
 	if not attacker.def.champion:
 		return
 	var rules := world.db.rules.heroes
-	if rules.champion_cleave_targets <= 0 or rules.champion_cleave_percent <= 0:
+	var most := rules.champion_cleave_targets + DoctrineDrill.cleave(world, attacker.team)
+	if most <= 0 or rules.champion_cleave_percent <= 0:
 		return
 	var reach := rules.champion_cleave_reach + target.def.radius
 	_near.clear()
@@ -43,7 +44,7 @@ static func cleave(world: SimWorld, attacker: SimUnit, target: SimUnit, damage: 
 			at -= 1
 		picked.insert(at, other)
 		gaps.insert(at, gap)
-		if picked.size() > rules.champion_cleave_targets:
+		if picked.size() > most:
 			picked.pop_back()
 			gaps.pop_back()
 	var share := maxi(1, damage * rules.champion_cleave_percent / 100)

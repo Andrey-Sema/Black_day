@@ -1,0 +1,85 @@
+{
+  "_comment": "Doctrines (0.18.0): five branches of ten ranks bought one after another with mana crystals (costs: rules.json doctrine.rank_cost). Each rank adds its effects to the campaign for good; a rank with \"hard\": true works only in hard battles (Hard challenge or Oathbound). Effect keys and their bounds: src/data/doctrine_catalog.gd. Ranks 1-4 are small steps, rank 5 on brings new things.",
+  "branches": [
+    {
+      "id": "ledger",
+      "name": "Accounting and Audit",
+      "ranks": [
+        {"name": "Tally sticks", "effects": {"income": 15}},
+        {"name": "Honest scales", "effects": {"crystal_percent": 10}},
+        {"name": "Bounty rolls", "effects": {"bounty_percent": 10}},
+        {"name": "Thrifty quartermaster", "effects": {"upkeep_percent": 10}},
+        {"name": "Bulk contracts", "effects": {"hire_percent": 10, "upkeep_percent": 10}},
+        {"name": "Audit of the masons", "effects": {"building_percent": 10, "repair_percent": 15}},
+        {"name": "Tax farmers", "effects": {"reward_percent": 15, "income": 25}},
+        {"name": "Crystal bursar", "effects": {"crystal_percent": 15, "battle_crystals": 1}},
+        {"name": "War profiteers", "hard": true, "effects": {"reward_percent": 25, "bounty_percent": 25}},
+        {"name": "Royal treasury", "effects": {"battle_gold": 600}}
+      ]
+    },
+    {
+      "id": "war",
+      "name": "Art of War",
+      "ranks": [
+        {"name": "Weapon drill", "effects": {"damage": 1}},
+        {"name": "Full rations", "effects": {"health": 15}},
+        {"name": "Shield wall drill", "effects": {"armor": 2}},
+        {"name": "Regimental banners", "effects": {"morale": 5}},
+        {"name": "Killing blows", "effects": {"crit": 3, "morale": 10}},
+        {"name": "Marksmen", "effects": {"ranged_aim": 40, "ranged_damage_percent": 12}},
+        {"name": "Recruiting sergeants", "effects": {"squad_slots": 1, "free_squad": "swordsman"}},
+        {"name": "Veteran cadre", "effects": {"damage_percent": 8, "health": 25}},
+        {"name": "Iron discipline", "hard": true, "effects": {"damage_percent": 10, "armor": 2, "morale": 10}},
+        {"name": "Royal levy", "effects": {"squad_slots": 1, "free_squad": "gendarme", "cavalry_damage_percent": 15}}
+      ]
+    },
+    {
+      "id": "castle",
+      "name": "Castle Architecture",
+      "ranks": [
+        {"name": "Lime mortar", "effects": {"wall_guard": 5}},
+        {"name": "Greased gears", "effects": {"tower_reach": 5}},
+        {"name": "Seasoned timber", "effects": {"tower_health": 10}},
+        {"name": "Quarry deals", "effects": {"fort_percent": 8}},
+        {"name": "Siege engineers", "effects": {"tower_damage": 15, "repair_percent": 20}},
+        {"name": "Master builders", "effects": {"building_percent": 15, "free_building": "infirmary"}},
+        {"name": "Bastion design", "effects": {"tower_health": 20, "keep_health": 25}},
+        {"name": "Ballistics", "effects": {"tower_damage": 15, "tower_reach": 10}},
+        {"name": "Siege-proof walls", "hard": true, "effects": {"wall_guard": 15, "tower_damage": 15}},
+        {"name": "Grand architect", "effects": {"fort_percent": 20, "free_building": "smithy", "keep_health": 25}}
+      ]
+    },
+    {
+      "id": "lies",
+      "name": "Science of Lies",
+      "ranks": [
+        {"name": "Rumours", "effects": {"enemy_morale": 3}},
+        {"name": "Forged orders", "effects": {"enemy_budget": 4}},
+        {"name": "Damp powder", "effects": {"enemy_aim": 10}},
+        {"name": "Tainted wells", "effects": {"enemy_damage": 4}},
+        {"name": "Bribed carpenters", "effects": {"camp_tents": 1, "enemy_budget": 6}},
+        {"name": "Spoiled rations", "effects": {"enemy_health": 8, "enemy_morale": 7}},
+        {"name": "Traitor in the camp", "effects": {"camp_buildings": 1, "enemy_ladders": 1}},
+        {"name": "False maps", "effects": {"enemy_damage": 8, "enemy_aim": 15}},
+        {"name": "Agents in the war council", "hard": true, "effects": {"enemy_budget": 12, "camp_tents": 1}},
+        {"name": "Master of whispers", "effects": {"enemy_budget": 10, "enemy_morale": 10, "enemy_damage": 5}}
+      ]
+    },
+    {
+      "id": "house",
+      "name": "Noble House",
+      "ranks": [
+        {"name": "Heraldry", "effects": {"hero_morale": 10}},
+        {"name": "Family steel", "effects": {"hero_damage": 8}},
+        {"name": "Ancestral armour", "effects": {"hero_armor": 3}},
+        {"name": "Tutors", "effects": {"hero_xp": 10}},
+        {"name": "Sworn guard", "effects": {"hero_health": 20}},
+        {"name": "Duelist", "effects": {"hero_crit": 10, "hero_damage": 12}},
+        {"name": "Banner of the house", "effects": {"hero_aura": 10}},
+        {"name": "Second wind", "effects": {"hero_cooldown": 30}},
+        {"name": "Pride of the house", "hard": true, "effects": {"hero_damage": 20, "hero_health": 20}},
+        {"name": "Ancient lineage", "effects": {"free_squad": "captain", "hero_cleave": 1, "hero_damage": 10}}
+      ]
+    }
+  ]
+}

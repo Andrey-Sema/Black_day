@@ -64,6 +64,7 @@ var duration: int = 3
 var phase: Phase = Phase.MORNING
 var gold: int = 0
 var powder: int = 0
+## Mana crystals (0.18.0): the currency of doctrines (Doctrine), carried through the story.
 var mana: int = 0
 var heraldry: int = 0
 var prisoners: int = 0
@@ -76,6 +77,12 @@ var hires_today: PackedStringArray = []
 var hires_yesterday: PackedStringArray = []
 ## Story keep upgrade ranks (KeepWorks), copied from the profile for each scene.
 var keep: Dictionary = {}
+## Doctrine ranks bought (branch -> 1..10, Doctrine), market crystal packs bought today, and
+## the doctrine data (set by start() and CampaignCodec; null in bare test states).
+var doctrine: Dictionary = {}
+var crystal_buys: int = 0
+var doctrine_rules: DoctrineRules
+var doctrines: DoctrineCatalog
 ## Hard-mode limits and battle events (rules.json "events"); null in bare states.
 var event_rules: EventRules
 var siege_catalog: SiegeCatalog
@@ -139,7 +146,6 @@ func _init(p_economy: RulesCatalog.Economy) -> void:
 	duration = economy.days
 	gold = economy.start_gold
 	powder = economy.start_powder
-	mana = economy.start_mana
 	ledger.reopen(day, "start", gold)
 
 
@@ -184,6 +190,9 @@ static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> Ca
 	state.town_rules = db.rules.town
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
+	state.doctrine_rules = db.rules.doctrine
+	state.doctrines = db.doctrine
+	state.mana = db.rules.doctrine.start_crystals
 	state.seed_value = clampi(seed_id, 0, MAX_SEED)
 	state.difficulty = clampi(level, 0, AssaultDirector.Difficulty.OATHBOUND)
 	state.oaths = active_oaths & 7
@@ -206,6 +215,7 @@ func squad_cap(for_hire: bool = true) -> int:
 	var slots := KeepWorks.squad_slots(keep_rules, keep) if keep_rules != null else 0
 	var hard := for_hire and CampaignEvents.hard(self)
 	var base := event_rules.hard_squad_cap if hard else economy.squad_cap
+	slots += Doctrine.value(self, "squad_slots")
 	return base + economy.barracks_squads * building_count("barracks") + slots
 
 
@@ -247,8 +257,9 @@ func powder_cap() -> int:
 	return economy.warehouse_powder if buildings.has("warehouse") else economy.base_powder
 
 
+## Most mana crystals the keep holds.
 func mana_cap() -> int:
-	return economy.guild_mana if buildings.has("guild") else economy.base_mana
+	return doctrine_rules.crystal_cap if doctrine_rules != null else 999
 
 
 ## Hiring price of [param def]; mages cost extra without a guild, story boons cost less, the
@@ -256,7 +267,10 @@ func mana_cap() -> int:
 func hire_price(def: UnitDef) -> int:
 	var fee := economy.guildless_mage_fee
 	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
-	return TownLife.kit_price(self, def, StoryBoons.hire_price(self, def, def.cost_gold) + extra)
+	var price := TownLife.kit_price(
+		self, def, StoryBoons.hire_price(self, def, def.cost_gold) + extra
+	)
+	return Doctrine.discount(self, "hire_percent", price)
 
 
 ## Gold price of [param kind]. A warehouse is only ever missing after it blew up, and the
@@ -266,7 +280,7 @@ func building_price(kind: String) -> int:
 	var price := _list_price(kind)
 	if vouchers.has(kind):
 		price -= price * DataConvert.to_int(vouchers[kind]) / 100
-	return price
+	return Doctrine.discount(self, "building_percent", price)
 
 
 func _list_price(kind: String) -> int:
@@ -386,27 +400,25 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 
 
 func stock(resource: String) -> String:
-	if not can_manage() or resource not in ["powder", "mana"]:
+	if resource == "mana":
+		return Doctrine.buy_crystals(self)
+	if not can_manage() or resource != "powder":
 		return "Buy supplies in the morning or at night."
-	var is_powder := resource == "powder"
 	var price := stock_price(resource)
 	if gold < price:
 		return "This shipment costs %d gold." % price
-	if is_powder and powder < powder_cap():
-		powder = mini(powder_cap(), powder + economy.powder_shipment)
-	elif not is_powder and mana < mana_cap():
-		mana = mini(mana_cap(), mana + economy.mana_shipment)
-	else:
+	if powder >= powder_cap():
 		return "Storage is full."
+	powder = mini(powder_cap(), powder + economy.powder_shipment)
 	pay("stock", price)
 	return ""
 
 
 func stock_price(resource: String) -> int:
+	if resource == "mana":
+		return Doctrine.market_price(self)
 	var market := buildings.has("market")
-	if resource == "powder":
-		return economy.market_powder_price if market else economy.powder_price
-	return economy.market_mana_price if market else economy.mana_price
+	return economy.market_powder_price if market else economy.powder_price
 
 
 ## Pays for the prisoners taken so far. advance() calls it at dawn, so prisoners are never
@@ -438,6 +450,7 @@ func advance() -> bool:
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()
 	recover_day()
+	crystal_buys = 0
 	var income := economy.income + (economy.market_income if working("market") else 0)
 	income += economy.tenement_daily * building_count("tenement") * int(working("tenement"))
 	if event_rules != null:
@@ -445,20 +458,25 @@ func advance() -> bool:
 	if has_trial(Trial.LEAN_YEARS):
 		income /= 2
 	earn("income", income)
+	var treasury := Doctrine.value(self, "income")
+	if treasury > 0:
+		earn("treasury", treasury)
 	var taxes := Settlement.dawn(self)
 	var food := TownLife.feed(self)
 	TownLife.morning(self)
-	pay("upkeep", mini(gold, roster.size() * economy.upkeep))
+	var upkeep := Doctrine.discount(self, "upkeep_percent", roster.size() * economy.upkeep)
+	pay("upkeep", mini(gold, upkeep))
 	if buildings.has("warehouse"):
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)
-	if buildings.has("guild"):
-		mana = mini(mana_cap(), mana + economy.guild_mana_daily)
-	var upkeep := roster.size() * economy.upkeep
+	if working("guild") and doctrine_rules != null:
+		mana = mini(mana_cap(), mana + doctrine_rules.guild_crystals)
 	var lines := PackedStringArray(["Income %d gold · upkeep %d gold" % [income, upkeep]])
 	if ransomed > 0:
 		lines[0] = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
 	if taxes > 0:
 		lines.append("Townsfolk taxes: +%d gold" % taxes)
+	if treasury > 0:
+		lines.append("Doctrines: +%d gold" % treasury)
 	lines.append_array(TownLife.morning_notes(self, food))
 	if masons:
 		lines.append("Masons' brigade: repairs worth %d gold" % repaired)

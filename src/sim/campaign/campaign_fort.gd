@@ -260,7 +260,9 @@ static func change(
 	var economy := db.rules.economy
 	var cost := cost_of(economy, action, _profile(siege.catalog, action, profile))
 	if action == SiegeCommand.Action.REPAIR:
-		cost = repair_price(economy, wall)
+		cost = Doctrine.discount(state, "repair_percent", repair_price(economy, wall))
+	else:
+		cost = Doctrine.discount(state, "fort_percent", cost)
 	if cost <= 0:
 		if action == SiegeCommand.Action.BUILD_TOWER:
 			return "Choose a tower."
@@ -328,6 +330,7 @@ static func _field_work(
 	var cost := cost_of(economy, action, _profile(siege.catalog, action, profile))
 	if not at.is_finite() or cost <= 0:
 		return "Choose a spot on the field."
+	cost = Doctrine.discount(state, "fort_percent", cost)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
 	var tower_work := action != SiegeCommand.Action.BUILD_TRAP

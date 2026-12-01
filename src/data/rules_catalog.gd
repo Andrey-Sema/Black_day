@@ -259,7 +259,6 @@ class Economy:
 	var gold_limit: int
 	var start_gold: int
 	var start_powder: int
-	var start_mana: int
 	var squad_cap: int
 	## Squads the player may hire during a night raid (RaidHireCommand).
 	var raid_hires: int
@@ -275,20 +274,14 @@ class Economy:
 	var castle_price_step: int
 	var base_powder: int
 	var warehouse_powder: int
-	var base_mana: int
-	var guild_mana: int
 	var upkeep: int
 	var income: int
 	var market_income: int
 	var guildless_mage_fee: int
 	var powder_price: int
 	var market_powder_price: int
-	var mana_price: int
-	var market_mana_price: int
 	var powder_shipment: int
-	var mana_shipment: int
 	var warehouse_powder_daily: int
-	var guild_mana_daily: int
 	var ransom_per_prisoner: int
 	var building_cost: Dictionary[String, int] = {}
 	## Fortification work between battles. Towers and traps have their own price ("cost" in
@@ -306,7 +299,6 @@ class Economy:
 	var powder_per_shot: int
 	var powder_per_cannon: int
 	var powder_per_mine: int
-	var mana_per_cast: int
 	## Gold after a repelled assault or raid, plus loot per enemy killed (no cap).
 	var assault_reward: int
 	var raid_reward: int
@@ -323,7 +315,6 @@ class Economy:
 	var story_gold_carry_divisor: int
 	## Story rewards between scenes.
 	var relic_powder: int
-	var relic_mana: int
 	var relic_gold: int
 	var relic_training_xp: int
 
@@ -350,6 +341,7 @@ var talk: TalkRules = TalkRules.new()
 var director: Director = Director.new()
 var economy: Economy = Economy.new()
 var keep: KeepRules = KeepRules.new()
+var doctrine: DoctrineRules = DoctrineRules.new()
 var progress: ProgressRules = ProgressRules.new()
 var errors: PackedStringArray = []
 

@@ -304,6 +304,7 @@ func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) ->
 	squad.march_speed = rules.march_speed
 	CampWorks.equip(world, squad)
 	CampWorks.harden(world, squad, vigor_level)
+	DoctrineDrill.equip(world, squad)
 	return squad
 
 

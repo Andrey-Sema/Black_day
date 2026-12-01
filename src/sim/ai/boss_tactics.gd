@@ -29,7 +29,7 @@ static func attack_interval(world: SimWorld, unit: SimUnit, squad: SimSquad) -> 
 
 static func _wounded(world: SimWorld, squad: SimSquad) -> bool:
 	var leader := squad.members[0]
-	return leader.hp * 100 <= leader.def.max_hp * world.db.rules.bosses.enrage_hp_percent
+	return leader.hp * 100 <= leader.max_hp * world.db.rules.bosses.enrage_hp_percent
 
 
 static func enrage(world: SimWorld, squad: SimSquad) -> void:

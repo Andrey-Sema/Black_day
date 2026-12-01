@@ -21,6 +21,8 @@ const SPENDING: Array[String] = [
 const MAX_GRANTS: int = 8
 ## Entries a save may hold (a three-day campaign writes a few dozen).
 const MAX_ENTRIES: int = 400
+## Most gold one doctrine payment may bring (a morning's income or a battle's royal treasury).
+const MAX_TREASURY: int = 20000
 
 var entries: Array[Dictionary] = []
 
@@ -124,6 +126,8 @@ static func _check(
 			limit = Vector2i(0, Settlement.MAX_RESERVE * 100)
 		"spoils":
 			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
+		"treasury":
+			limit = Vector2i(0, MAX_TREASURY)
 		_:
 			if reason not in SPENDING:
 				return "unknown reason"

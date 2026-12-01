@@ -213,8 +213,9 @@ func _raise_buildings(world: SimWorld, rules: CampRules, keep: Array) -> void:
 		if kind not in order:
 			order.append(kind)
 	var raised := 0
+	var most := rules.max_buildings - DoctrineDrill.camp_cut(world, "camp_buildings")
 	for kind in order:
-		if raised >= rules.free_buildings or buildings.size() >= rules.max_buildings:
+		if raised >= rules.free_buildings or buildings.size() >= most:
 			return
 		if kind not in buildings:
 			buildings.append(kind)
@@ -229,7 +230,8 @@ func _buy(world: SimWorld, rules: CampRules, level: int, purse: int) -> void:
 	while guard < 40:
 		guard += 1
 		var left := purse - spent
-		if tents.size() < rules.tent_cap[level] and left >= rules.tent_cost:
+		var cap := rules.tent_cap[level] - DoctrineDrill.camp_cut(world, "camp_tents")
+		if tents.size() < cap and left >= rules.tent_cost:
 			var branch := _next_branch(start)
 			tents.append({"branch": String(branch), "level": 1, "spent": rules.tent_cost})
 			spent += rules.tent_cost

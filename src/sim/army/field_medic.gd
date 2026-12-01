@@ -22,8 +22,8 @@ static func treat(world: SimWorld, squad: SimSquad) -> void:
 		if patient == null:
 			continue
 		tended.append(patient)
-		patient.hp = mini(patient.def.max_hp, patient.hp + rules.medic_heal)
-		if patient.hp * 2 >= patient.def.max_hp:
+		patient.hp = mini(patient.max_hp, patient.hp + rules.medic_heal)
+		if patient.hp * 2 >= patient.max_hp:
 			patient.withdrawing = false
 
 
@@ -35,13 +35,13 @@ static func _patient(
 	var best: SimUnit = null
 	var best_share := 1.0
 	for unit in nearby:
-		if unit.team != medic.team or not unit.is_alive() or unit.hp >= unit.def.max_hp:
+		if unit.team != medic.team or not unit.is_alive() or unit.hp >= unit.max_hp:
 			continue
 		if unit.z != medic.z or unit.pos.distance_squared_to(medic.pos) > reach * reach:
 			continue
 		if tended.has(unit):
 			continue
-		var share := float(unit.hp) / float(unit.def.max_hp)
+		var share := float(unit.hp) / float(unit.max_hp)
 		if share < best_share or (share == best_share and best != null and unit.id < best.id):
 			best = unit
 			best_share = share

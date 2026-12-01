@@ -29,6 +29,10 @@ var deployment: Dictionary[int, int] = {}
 ## (branch -> two qualities).
 var hungry: bool = false
 var books: Dictionary = {}
+## Battle effects of the campaign's doctrines (Doctrine.battle_effects, DoctrineDrill) and the
+## mana crystals enemy mages and flyers dropped (rules doctrine.*_crystals, capped).
+var doctrine: Dictionary[String, int] = {}
+var crystals: int = 0
 ## Night raid: squads the player may still hire (RaidHireCommand) and those hired, with their
 ## types and prices (the campaign pays and enlists them after the raid).
 var raid_room: int = 0
@@ -45,6 +49,7 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
 	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
 	hungry = DataConvert.to_bool(stocks.get("hungry"))
+	doctrine = Doctrine.read_battle(stocks.get("doctrine"))
 	var taught: Variant = stocks.get("books", {})
 	if taught is Dictionary:
 		for branch: Variant in taught as Dictionary:
@@ -80,8 +85,12 @@ func pay_shot(unit: SimUnit) -> bool:
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.
-func record_kill(def: UnitDef) -> void:
+func record_kill(def: UnitDef, rules: DoctrineRules = null) -> void:
 	kills += 1
+	if rules != null:
+		var found := rules.mage_crystals if def.has_tag(&"mage") else 0
+		found = maxi(found, rules.flyer_crystals if def.flyer else 0)
+		crystals = mini(rules.kill_crystal_cap, crystals + found)
 	var table := costs.kill_bounty
 	if not table.is_empty():
 		bounty += table[clampi(def.tier - 1, 0, table.size() - 1)]
@@ -92,6 +101,7 @@ func record_kill(def: UnitDef) -> void:
 static func drill_garrison(world: SimWorld, squad: SimSquad) -> void:
 	drill_at_war_school(world, squad)
 	TownDrill.equip(world, squad)
+	DoctrineDrill.equip(world, squad)
 
 
 ## The School of War's drill for a garrison [param squad] (rules buildings.war_school_*).
@@ -119,16 +129,19 @@ func lose_warehouse() -> void:
 
 func checksum() -> int:
 	return hash(
-		[
-			powder,
-			mana,
-			armor,
-			warehouse_lost,
-			kills,
-			deployment,
-			buildings,
-			found_gold,
-			bounty,
-			raid_squads
-		]
+		(
+			[
+				powder,
+				mana,
+				armor,
+				warehouse_lost,
+				kills,
+				deployment,
+				buildings,
+				found_gold,
+				bounty,
+				raid_squads
+			]
+			+ ([crystals] if crystals > 0 else [])
+		)  # battles without crystals keep their sums
 	)

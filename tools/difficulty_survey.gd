@@ -100,6 +100,8 @@ func _campaign(id: String, challenge: int) -> bool:
 	state.challenge = challenge
 	state.trials = trials
 	state.keep = _keep(id)
+	state.mana = StoryBot.crystals_before(db, id)
+	StoryBot.study(db, state)
 	return _play(state)
 
 

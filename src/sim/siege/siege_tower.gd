@@ -12,6 +12,8 @@ var profile: SiegeProfile
 var level: int = 1
 var branch: Branch = Branch.NONE
 var hp: int
+## Extra health in percent of the type's (a doctrine of castle architecture, 0.18.0).
+var health_percent: int = 0
 var heat_until: int = 0
 var ready_at: int = 0
 ## Struck by an enemy engine: no repairs (sapper tower, sappers, paid) until this tick.
@@ -37,7 +39,18 @@ func on_field() -> bool:
 
 
 func max_hp(catalog: SiegeCatalog) -> int:
-	return roundi(profile.hp * (1.0 + float(level - 1) * catalog.number("upgrade_hp")))
+	var whole := roundi(profile.hp * (1.0 + float(level - 1) * catalog.number("upgrade_hp")))
+	return whole + whole * health_percent / 100
+
+
+## Sturdier by [param percent] (a doctrine, 0.18.0): its health grows in the same share.
+func toughen(percent: int, catalog: SiegeCatalog) -> void:
+	if percent <= 0 or health_percent == percent:
+		return
+	var before := max_hp(catalog)
+	health_percent = percent
+	if hp > 0:
+		hp = maxi(1, hp * max_hp(catalog) / maxi(1, before))
 
 
 func upgrade(choice: Branch, catalog: SiegeCatalog) -> void:

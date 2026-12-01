@@ -277,7 +277,7 @@ static func apply_damage(
 	if incidents != null:
 		incidents.record_death(world, victim, squad)
 	if world.supplies != null and victim.team == 1:
-		world.supplies.record_kill(victim.def)
+		world.supplies.record_kill(victim.def, world.db.rules.doctrine)
 	elif victim.team == 1 and world.commander != null and world.commander.camp != null:
 		world.commander.camp.record_kill(victim.def)
 	if victim.team == 1 and incidents != null:

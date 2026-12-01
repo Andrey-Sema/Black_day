@@ -193,3 +193,25 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	if result > 0:
 		return t("The assault is repelled.")
 	return t("The enemy reached the keep.") if result < 0 else ""
+
+
+## The campaign panel's wave line: the wave, the front's goal, the tenements' rent so far.
+static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+	var text := wave(world.commander)
+	if world.front != null:
+		text += "\n" + front_label(world.front)
+	if fighting and state.building_count("tenement") > 0:
+		var rent := CampaignBattle.rent(state, world.supplies.kills)
+		text += "\n" + t("Projected rent: +%d gold") % rent
+	return text
+
+
+## The campaign panel's notice: [param said], or the day's summary, line by line translated.
+static func campaign_notice(state: CampaignState, said: String) -> String:
+	var shown := said if not said.is_empty() else state.summary
+	if said == "Day saved." and not state.summary.is_empty():
+		shown += "\n" + state.summary
+	var lines: PackedStringArray = []
+	for line in shown.split("\n"):
+		lines.append(t(line))
+	return "\n".join(lines)

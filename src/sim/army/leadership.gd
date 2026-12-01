@@ -44,7 +44,9 @@ static func resolve_bonus(world: SimWorld, squad: SimSquad) -> int:
 		):
 			commanded = true
 			bonus += world.db.rules.bosses.command_resolve
-	return bonus + (aura + heroes.command_resolve if aura >= 0 else 0)
+	if aura < 0:
+		return bonus
+	return bonus + aura + heroes.command_resolve + DoctrineDrill.aura(world, squad)
 
 
 ## Resolve the level aura of hero squad [param hero] lends to allies nearby (0: none yet);

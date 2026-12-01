@@ -55,12 +55,12 @@ static func _heal(world: SimWorld, point: Vector2, reach: float, strength: int) 
 	var healed := false
 	var reach_sq := reach * reach
 	for unit in world.units:
-		if unit.team != 0 or not unit.is_alive() or unit.hp >= unit.def.max_hp:
+		if unit.team != 0 or not unit.is_alive() or unit.hp >= unit.max_hp:
 			continue
 		if unit.pos.distance_squared_to(point) > reach_sq:
 			continue
-		unit.hp = mini(unit.def.max_hp, unit.hp + strength)
-		if unit.hp * 2 >= unit.def.max_hp:
+		unit.hp = mini(unit.max_hp, unit.hp + strength)
+		if unit.hp * 2 >= unit.max_hp:
 			unit.withdrawing = false
 		healed = true
 	return healed

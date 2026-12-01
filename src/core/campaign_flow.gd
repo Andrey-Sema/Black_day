@@ -76,6 +76,8 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				notice = ""
 		"stock":
 			notice = state.stock(argument)
+		"doctrine":
+			notice = Doctrine.buy(state, db, argument)
 		"stall":
 			notice = TownLife.buy(state, argument.to_int())
 		"ransom":
@@ -194,6 +196,8 @@ func _advance(menu: CommanderMenu) -> bool:
 	if CampaignBattle.raid_due(state):
 		return CampaignBattle.begin(state, true)
 	state.advance()
+	if state.phase == PHASE.MORNING:
+		Doctrine.grant(state, db)
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():

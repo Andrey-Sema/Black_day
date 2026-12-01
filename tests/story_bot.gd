@@ -66,6 +66,9 @@ static func spend_surplus(db: GameDB, state: CampaignState) -> void:
 		var action := SiegeCommand.Action.BUILD_TOWER
 		if CampaignFort.change(state, db, action, section, SURPLUS_TOWERS[i]).is_empty():
 			CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
+	while state.gold >= SURPLUS_RESERVE * 2 and state.stock("mana").is_empty():
+		pass  # the market's crystal packs, a few a day
+	study(db, state)
 
 
 static func _hire_spares(db: GameDB, state: CampaignState) -> void:
@@ -112,6 +115,34 @@ static func buy_keep(rules: KeepRules, renown: int) -> Dictionary:
 				left -= cost
 				bought = true
 	return ranks
+
+
+## Doctrine ranks the bot studies with the crystals it holds (0.18.0): one rank at a time in
+## turn, the army first, then the Science of Lies, the castle, the house and the ledger.
+static func study(db: GameDB, state: CampaignState) -> void:
+	var bought := true
+	while bought:
+		bought = false
+		for branch: String in ["war", "lies", "castle", "house", "ledger"]:
+			if Doctrine.buy(state, db, branch).is_empty():
+				bought = true
+
+
+## Crystals a player holds before scene [param id] after winning every scene before it in
+## the story order with a good rating: the start, the victories, bosses, the story's mana
+## rewards and one crystal a day from enemy mages and flyers (no market purchases).
+static func crystals_before(db: GameDB, id: String) -> int:
+	var rules := db.rules.doctrine
+	var crystals := rules.start_crystals
+	for earlier in db.story.order:
+		if earlier == id:
+			break
+		var row: Dictionary = db.story.nodes[earlier]
+		var days := DataConvert.to_int(row["days"])
+		crystals += days * (rules.victory_crystals[1] + 1)
+		crystals += rules.boss_crystals if DataConvert.to_bool(row.get("boss")) else 0
+		crystals += rules.relic_crystals if str(row.get("reward")) == "mana" else 0
+	return crystals
 
 
 ## Renown a player has before scene [param id] after winning every scene before it in the

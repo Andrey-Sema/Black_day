@@ -41,7 +41,7 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	for unit in squad.members:
 		if (
 			squad.king_rally_until <= world.tick
-			and unit.hp * 100 <= unit.def.max_hp * rules.wound_percent
+			and unit.hp * 100 <= unit.max_hp * rules.wound_percent
 		):
 			if not unit.withdrawing and world.talk != null:
 				world.talk.note(squad, &"wounded")
@@ -329,8 +329,8 @@ static func _dressing_station(world: SimWorld, unit: SimUnit) -> void:
 	if not Misfortune.has_building(world, "infirmary"):
 		return
 	var rules := world.db.rules.buildings
-	unit.hp = mini(unit.def.max_hp, unit.hp + rules.infirmary_heal)
-	if unit.hp * 100 >= unit.def.max_hp * rules.infirmary_return_percent:
+	unit.hp = mini(unit.max_hp, unit.hp + rules.infirmary_heal)
+	if unit.hp * 100 >= unit.max_hp * rules.infirmary_return_percent:
 		unit.withdrawing = false
 
 

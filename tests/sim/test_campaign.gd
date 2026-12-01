@@ -90,7 +90,13 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 		state.stock("powder")
 		state.stock("mana")
 	assert_eq(state.powder, state.powder_cap())
-	assert_eq(state.mana, state.mana_cap())
+	var crystals := db.rules.doctrine
+	assert_eq(
+		state.mana,
+		crystals.start_crystals + crystals.market_daily[0] * crystals.market_pack,
+		"the market sells a few packs of crystals a day"
+	)
+	assert_eq(state.stock("mana"), "The market has no more crystals today.")
 
 
 ## Powder is spent only when a shot launches; mages cast without mana (removed from the game).

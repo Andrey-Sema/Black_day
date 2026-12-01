@@ -5964,3 +5964,360 @@ msgstr "Эффекты"
 
 msgid "Voices"
 msgstr "Голоса"
+
+msgid "%d gold  ·  %d powder  ·  %d crystals  ·  %d/%d squads"
+msgstr "%d золота  ·  %d пороха  ·  %d кристаллов  ·  %d/%d отрядов"
+
+msgid "Doctrines"
+msgstr "Доктрины"
+
+msgid "Spend mana crystals on lasting upgrades of the army, keep and house."
+msgstr "Кристаллы маны — на постоянные улучшения армии, замка и рода."
+
+msgid "Only the market sells mana crystals, a few packs a day."
+msgstr "Кристаллы маны продаёт только рынок, по нескольку партий в день."
+
+msgid "Crystals come from battles won, bosses, enemy mages and flyers slain, the guild and the market. Ranks are bought one after another and last the whole campaign. Ranks marked HARD work only in hard battles."
+msgstr "Кристаллы дают победы, боссы, убитые вражеские маги и летуны, гильдия и рынок. Ступени покупаются по порядку и действуют всю кампанию. Ступени с пометкой ТЯЖ. работают только в боях тяжёлой сложности."
+
+msgid "Mana crystals: %d"
+msgstr "Кристаллы маны: %d"
+
+msgid "Buy %d crystals (%d gold)"
+msgstr "Купить %d кристалла (%d золота)"
+
+msgid "No crystals at the market"
+msgstr "На рынке нет кристаллов"
+
+msgid "HARD"
+msgstr "ТЯЖ."
+
+msgid "Study rank %d · %d crystals"
+msgstr "Изучить ступень %d · %d кристаллов"
+
+msgid "Complete"
+msgstr "Изучено"
+
+msgid "a free squad: %s"
+msgstr "бесплатный отряд: %s"
+
+msgid "a free building: %s"
+msgstr "бесплатная постройка: %s"
+
+msgid "Study doctrines in the morning or at night."
+msgstr "Доктрины изучают утром или ночью."
+
+msgid "Unknown doctrine."
+msgstr "Неизвестная доктрина."
+
+msgid "This doctrine is complete."
+msgstr "Эта доктрина изучена полностью."
+
+msgid "This rank costs %d crystals."
+msgstr "Эта ступень стоит %d кристаллов."
+
+msgid "Only the market sells mana crystals."
+msgstr "Кристаллы маны продаёт только рынок."
+
+msgid "The market has no more crystals today."
+msgstr "Сегодня на рынке кристаллов больше нет."
+
+msgid "Doctrines: +%d gold"
+msgstr "Доктрины: +%d золота"
+
+msgid "Accounting and Audit"
+msgstr "Учёт и аудит"
+
+msgid "Art of War"
+msgstr "Военное дело"
+
+msgid "Castle Architecture"
+msgstr "Архитектура замка"
+
+msgid "Science of Lies"
+msgstr "Наука о лжи"
+
+msgid "Noble House"
+msgstr "Знатный дом"
+
+msgid "Tally sticks"
+msgstr "Бирки учёта"
+
+msgid "Honest scales"
+msgstr "Честные весы"
+
+msgid "Bounty rolls"
+msgstr "Списки наград"
+
+msgid "Thrifty quartermaster"
+msgstr "Бережливый интендант"
+
+msgid "Bulk contracts"
+msgstr "Оптовые подряды"
+
+msgid "Audit of the masons"
+msgstr "Ревизия каменщиков"
+
+msgid "Tax farmers"
+msgstr "Откупщики"
+
+msgid "Crystal bursar"
+msgstr "Казначей кристаллов"
+
+msgid "War profiteers"
+msgstr "Военные барыши"
+
+msgid "Royal treasury"
+msgstr "Королевская казна"
+
+msgid "Weapon drill"
+msgstr "Учения с оружием"
+
+msgid "Full rations"
+msgstr "Полный паёк"
+
+msgid "Shield wall drill"
+msgstr "Учения стены щитов"
+
+msgid "Regimental banners"
+msgstr "Полковые знамёна"
+
+msgid "Killing blows"
+msgstr "Добивающие удары"
+
+msgid "Marksmen"
+msgstr "Меткие стрелки"
+
+msgid "Recruiting sergeants"
+msgstr "Вербовщики"
+
+msgid "Veteran cadre"
+msgstr "Ветеранский костяк"
+
+msgid "Iron discipline"
+msgstr "Железная дисциплина"
+
+msgid "Royal levy"
+msgstr "Королевский набор"
+
+msgid "Lime mortar"
+msgstr "Известковый раствор"
+
+msgid "Greased gears"
+msgstr "Смазанные шестерни"
+
+msgid "Seasoned timber"
+msgstr "Выдержанный лес"
+
+msgid "Quarry deals"
+msgstr "Сделки с каменоломней"
+
+msgid "Siege engineers"
+msgstr "Осадные инженеры"
+
+msgid "Master builders"
+msgstr "Мастера-строители"
+
+msgid "Bastion design"
+msgstr "Бастионная система"
+
+msgid "Ballistics"
+msgstr "Баллистика"
+
+msgid "Siege-proof walls"
+msgstr "Неприступные стены"
+
+msgid "Grand architect"
+msgstr "Великий зодчий"
+
+msgid "Rumours"
+msgstr "Слухи"
+
+msgid "Forged orders"
+msgstr "Подложные приказы"
+
+msgid "Damp powder"
+msgstr "Сырой порох"
+
+msgid "Tainted wells"
+msgstr "Отравленные колодцы"
+
+msgid "Bribed carpenters"
+msgstr "Подкупленные плотники"
+
+msgid "Spoiled rations"
+msgstr "Испорченный провиант"
+
+msgid "Traitor in the camp"
+msgstr "Предатель в лагере"
+
+msgid "False maps"
+msgstr "Ложные карты"
+
+msgid "Agents in the war council"
+msgstr "Агенты в военном совете"
+
+msgid "Master of whispers"
+msgstr "Мастер шёпота"
+
+msgid "Heraldry"
+msgstr "Геральдика"
+
+msgid "Family steel"
+msgstr "Родовая сталь"
+
+msgid "Ancestral armour"
+msgstr "Доспех предков"
+
+msgid "Tutors"
+msgstr "Наставники"
+
+msgid "Sworn guard"
+msgstr "Присяжная стража"
+
+msgid "Duelist"
+msgstr "Дуэлянт"
+
+msgid "Banner of the house"
+msgstr "Знамя рода"
+
+msgid "Second wind"
+msgstr "Второе дыхание"
+
+msgid "Pride of the house"
+msgstr "Гордость рода"
+
+msgid "Ancient lineage"
+msgstr "Древний род"
+
+msgid "+%d gold every morning"
+msgstr "+%d золота каждое утро"
+
+msgid "market crystals %d%% cheaper"
+msgstr "кристаллы на рынке дешевле на %d%%"
+
+msgid "+%d%% kill bounty"
+msgstr "+%d%% награды за убитых"
+
+msgid "upkeep %d%% cheaper"
+msgstr "содержание дешевле на %d%%"
+
+msgid "hiring %d%% cheaper"
+msgstr "найм дешевле на %d%%"
+
+msgid "buildings %d%% cheaper"
+msgstr "постройки дешевле на %d%%"
+
+msgid "repairs %d%% cheaper"
+msgstr "ремонт дешевле на %d%%"
+
+msgid "towers and traps %d%% cheaper"
+msgstr "башни и ловушки дешевле на %d%%"
+
+msgid "+%d%% battle reward"
+msgstr "+%d%% награды за бой"
+
+msgid "+%d gold after every battle won"
+msgstr "+%d золота после каждой победы"
+
+msgid "+%d crystals after every battle won"
+msgstr "+%d кристаллов после каждой победы"
+
+msgid "+%d squad slots"
+msgstr "+%d мест для отрядов"
+
+msgid "+%d experience for heroes after a battle"
+msgstr "+%d опыта героям после боя"
+
+msgid "+%d damage"
+msgstr "+%d урона"
+
+msgid "+%d%% damage"
+msgstr "+%d%% урона"
+
+msgid "+%d health"
+msgstr "+%d здоровья"
+
+msgid "+%d armour"
+msgstr "+%d брони"
+
+msgid "+%d morale"
+msgstr "+%d морали"
+
+msgid "+%d%% critical chance"
+msgstr "+%d%% к шансу крита"
+
+msgid "shooters %d%% more accurate"
+msgstr "стрелки метче на %d%%"
+
+msgid "shooters +%d%% damage"
+msgstr "стрелки +%d%% урона"
+
+msgid "cavalry +%d%% damage"
+msgstr "конница +%d%% урона"
+
+msgid "heroes +%d%% damage"
+msgstr "герои +%d%% урона"
+
+msgid "heroes +%d%% health"
+msgstr "герои +%d%% здоровья"
+
+msgid "heroes +%d armour"
+msgstr "герои +%d брони"
+
+msgid "heroes +%d morale"
+msgstr "герои +%d морали"
+
+msgid "heroes +%d%% critical chance"
+msgstr "герои +%d%% к шансу крита"
+
+msgid "hero aura +%d morale"
+msgstr "аура героя +%d морали"
+
+msgid "hero abilities %d%% faster"
+msgstr "способности героя быстрее на %d%%"
+
+msgid "heroes sweep %d more foes"
+msgstr "герои задевают ещё %d врагов"
+
+msgid "walls take %d%% less damage"
+msgstr "стены получают на %d%% меньше урона"
+
+msgid "towers +%d%% damage"
+msgstr "башни +%d%% урона"
+
+msgid "towers +%d%% range"
+msgstr "башни +%d%% дальности"
+
+msgid "towers +%d%% health"
+msgstr "башни +%d%% прочности"
+
+msgid "castle +%d%% health"
+msgstr "замок +%d%% прочности"
+
+msgid "the enemy has %d%% less gold"
+msgstr "у врага на %d%% меньше золота"
+
+msgid "the enemy deals %d%% less damage"
+msgstr "враг наносит на %d%% меньше урона"
+
+msgid "the enemy is %d%% frailer"
+msgstr "враг на %d%% уязвимее"
+
+msgid "enemy shooters %d%% less accurate"
+msgstr "стрелки врага хуже на %d%%"
+
+msgid "enemy morale -%d"
+msgstr "мораль врага -%d"
+
+msgid "the enemy camp has %d tents fewer"
+msgstr "в лагере врага на %d шатёр меньше"
+
+msgid "the enemy camp has %d buildings fewer"
+msgstr "в лагере врага на %d постройку меньше"
+
+msgid "the enemy brings %d ladders fewer"
+msgstr "враг приносит на %d лестницу меньше"
+
+msgid "+%d mana crystals"
+msgstr "+%d кристаллов маны"

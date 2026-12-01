@@ -85,7 +85,7 @@ static func update(world: SimWorld, camp: EnemyCamp) -> void:
 	if world.tick % rules.infirmary_ticks == 0 and camp.has_building(world, "infirmary"):
 		for unit in world.units:
 			if unit.team == 1 and unit.is_alive() and unit.engaged_ticks == 0:
-				unit.hp = mini(unit.def.max_hp, unit.hp + 1)
+				unit.hp = mini(unit.max_hp, unit.hp + 1)
 
 
 ## Defenders by a palisade stake are hurt and slowed (half as hard as the keep's own stakes).

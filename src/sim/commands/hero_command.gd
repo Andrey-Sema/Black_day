@@ -34,6 +34,7 @@ func apply(world: SimWorld) -> void:
 	var sealed := hero.hero_gear == HeroProgress.Gear.SEAL
 	var cooldown := rules.seal_cooldown_ticks if sealed else rules.ability_cooldown_ticks
 	cooldown = HeroProgress.cooldown(world.db.rules.progress, hero.hero_level, cooldown)
+	cooldown = DoctrineDrill.cooldown(world, hero, cooldown)
 	hero.support_ready = world.tick + cooldown
 	if hero.def.has_tag(&"hero_smite"):
 		_smite(world, caster, hero.hero_level)

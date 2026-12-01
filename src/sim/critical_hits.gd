@@ -27,6 +27,9 @@ static func melee_chance(world: SimWorld, attacker: SimUnit, victim: SimUnit) ->
 	var chance := attacker.def.crit_chance
 	if victim.engaged_ticks > 0 and victim.target_id >= 0 and victim.target_id != attacker.id:
 		chance += rules.crit_busy
+	var drill := SquadDrill.of(world, attacker)
+	if drill != null:
+		chance += drill.crit  # a doctrine's killing blows (0 for every other drill)
 	return _situation(world, chance, attacker.pos, victim)
 
 

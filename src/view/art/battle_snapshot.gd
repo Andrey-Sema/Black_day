@@ -112,7 +112,7 @@ func _capture_marks(world: SimWorld, cull: Rect2) -> void:
 		squads[count] = unit.squad_id
 		kinds[count] = kind
 		radii[count] = unit.def.radius
-		var whole := unit.def.max_hp
+		var whole := unit.max_hp
 		health[count] = float(unit.hp) / float(whole) if unit.hp < whole else 1.0
 		facings[count] = world.get_squad(unit.squad_id).facing
 		starts[count] = unit.prev_pos

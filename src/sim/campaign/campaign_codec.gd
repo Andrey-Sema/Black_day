@@ -4,7 +4,7 @@ extends RefCounted
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 7
+const VERSION: int = 8
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -32,6 +32,8 @@ static func encode(state: CampaignState) -> String:
 		"ledger": state.ledger.to_array(),
 		"trials": state.trials,
 		"keep": state.keep,
+		"doctrine": state.doctrine,
+		"crystal_buys": state.crystal_buys,
 		"boons": state.boons,
 		"hires_today": state.hires_today,
 		"hires_yesterday": state.hires_yesterday,
@@ -115,6 +117,8 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.town_rules = db.rules.town
 	state.event_rules = db.rules.events
 	state.siege_catalog = db.siege
+	state.doctrine_rules = db.rules.doctrine
+	state.doctrines = db.doctrine
 	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
@@ -157,6 +161,10 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	if keep == null:
 		return null
 	state.keep = keep
+	var doctrine: Variant = Doctrine.read(data.get("doctrine"))
+	if doctrine == null:
+		return null
+	state.doctrine = doctrine
 	var boons: Variant = StoryBoons.read(data.get("boons"))  # none in saves before 0.14.0
 	if boons == null:
 		return null
@@ -173,6 +181,7 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 		return null
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())
 	state.mana = _read_range(data, "mana", 0, state.mana_cap())
+	state.crystal_buys = clampi(DataConvert.to_int(data.get("crystal_buys")), 0, 10)
 	if state.powder < 0 or state.mana < 0:
 		return null
 	if not _read_roster(data.get("roster"), state, db):
@@ -406,6 +415,10 @@ static func valid_battle(configuration: Dictionary, db: GameDB) -> bool:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
+	state.doctrine_rules = db.rules.doctrine
+	state.doctrines = db.doctrine
+	for branch in DoctrineCatalog.BRANCHES:  # the most slots and free squads a doctrine gives
+		state.doctrine[branch] = DoctrineCatalog.RANKS
 	state.buildings["barracks"] = db.rules.economy.max_barracks
 	state.keep = {"garrison": KeepWorks.MAX_RANK}  # the largest roster a keep can field
 	state.day = clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)

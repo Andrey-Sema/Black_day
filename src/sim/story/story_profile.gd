@@ -125,6 +125,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		_effect(state, db, effect)
 		if StoryBoons.LASTING.has(effect) and effect not in state.boons:
 			state.boons.append(effect)
+	Doctrine.grant(state, db)
 	state.verified = verified
 	battle = state
 	return state
@@ -170,6 +171,8 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	state.roster = battle.roster.duplicate(true)
 	state.next_id = battle.next_id
 	state.heraldry = battle.heraldry
+	state.mana = battle.mana  # crystals and doctrines travel through the whole story
+	state.doctrine = battle.doctrine.duplicate()
 	# "Hire like yesterday" repeats the previous scene's hires: 39 of 42 scenes last one day,
 	# and without this the button stayed disabled for the whole story.
 	var last_hires := (
@@ -240,7 +243,7 @@ static func _effect(state: CampaignState, db: GameDB, which: String) -> void:
 			state.powder = mini(state.powder_cap(), state.powder + state.economy.relic_powder)
 		"mana":
 			state.buildings["guild"] = true
-			state.mana = mini(state.mana_cap(), state.mana + state.economy.relic_mana)
+			state.mana = mini(state.mana_cap(), state.mana + db.rules.doctrine.relic_crystals)
 		"gold":
 			state.earn("relic", state.economy.relic_gold)
 		"troops", "horses":

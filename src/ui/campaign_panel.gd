@@ -28,6 +28,8 @@ const KEEP_GROUPS: Dictionary[StringName, String] = {
 }
 
 ## Command bar pages, filled in _ready() and mounted by BattleHud.
+## Doctrines bought with mana crystals (0.18.0): opened by the "Doctrines" button.
+var doctrines := DoctrineWindow.new()
 var army_page := VBoxContainer.new()
 var keep_page := VBoxContainer.new()
 var _header := Label.new()
@@ -90,6 +92,11 @@ func _ready() -> void:
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
+	var study := _button(actions, "Doctrines", "doctrines")
+	study.tooltip_text = "Spend mana crystals on lasting upgrades of the army, keep and house."
+	add_child(doctrines)
+	requested.connect(doctrines.listen)
+	doctrines.requested.connect(requested.emit)
 	body.add_child(_reinforcements)
 	_reinforcements.add_theme_color_override("font_color", Color("f2c94c"))
 	_reinforcements.add_theme_font_size_override("font_size", 17)
@@ -424,24 +431,14 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	var powder := world.supplies.powder if fighting else state.powder
 	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
 	_stocks.text = (
-		tr("%d gold  ·  %d powder  ·  %d/%d squads")
-		% [gold, powder, state.roster.size(), state.squad_cap()]
+		tr("%d gold  ·  %d powder  ·  %d crystals  ·  %d/%d squads")
+		% [gold, powder, state.mana, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:
-		_preview.text = UiText.wave(world.commander)
-		if world.front != null:
-			_preview.text += "\n" + UiText.front_label(world.front)
-		if fighting and state.building_count("tenement") > 0:
-			var rent := CampaignBattle.rent(state, world.supplies.kills)
-			_preview.text += "\n" + tr("Projected rent: +%d gold") % rent
-	var shown := notice if not notice.is_empty() else state.summary
-	if notice == "Day saved." and not state.summary.is_empty():
-		shown += "\n" + state.summary
-	var lines: PackedStringArray = []
-	for line in shown.split("\n"):
-		lines.append(UiText.t(line))
-	_notice.text = "\n".join(lines)
+		_preview.text = UiText.campaign_preview(state, world, fighting)
+	_notice.text = UiText.campaign_notice(state, notice)
+	doctrines.refresh(state, world.db)
 	var rated := notice.is_empty() and state.phase == PHASE.NIGHT and state.last_rating >= 0
 	var tint: Color = RATING_COLORS[state.last_rating] if rated else Color.WHITE
 	_notice.add_theme_color_override("font_color", tint)
