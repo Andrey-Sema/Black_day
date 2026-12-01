@@ -11,6 +11,7 @@ extends SceneTree
 ## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent.
 ## --doctrine=off: no crystals before a scene (the bot still studies what it earns in it);
 ## --champions=off: heroes fight as before 0.18.0 (no ward, sweep or charge sidestep).
+## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
@@ -37,6 +38,8 @@ func _initialize() -> void:
 				challenges.append(part.to_int())
 		elif arg.begins_with("--every="):
 			every = maxi(1, arg.trim_prefix("--every=").to_int())
+		elif arg.begins_with("--rule="):
+			_override(arg.trim_prefix("--rule="))
 		elif arg == "--doctrine=off":
 			doctrine = false
 		elif arg == "--champions=off":
@@ -143,3 +146,24 @@ func _battle(state: CampaignState) -> bool:
 	if world.get_winner() != 0:
 		return false
 	return CampaignBattle.settle(state, world)
+
+
+## Sets "section.field=a,b,c" in the loaded rules: a list when the field is one, else a number.
+func _override(spec: String) -> void:
+	var pair := spec.split("=")
+	var path := pair[0].split(".")
+	if pair.size() != 2 or path.size() != 2:
+		push_error("--rule=section.field=value")
+		return
+	var section: RefCounted = db.rules.get(path[0])
+	var current: Variant = section.get(path[1])
+	if current is Array:
+		var list: Array = current
+		var values := pair[1].split(",")
+		for i in mini(list.size(), values.size()):
+			list[i] = values[i].to_float() if list[i] is float else values[i].to_int()
+	elif current is float:
+		section.set(path[1], pair[1].to_float())
+	else:
+		section.set(path[1], pair[1].to_int())
+	print("rule %s = %s" % [pair[0], section.get(path[1])])
