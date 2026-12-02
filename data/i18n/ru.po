@@ -6399,3 +6399,24 @@ msgstr "Подсказки при первой встрече (пауза боя
 
 msgid "Switching them on again shows every hint once more."
 msgstr "Если включить их снова, все подсказки покажутся ещё раз."
+
+msgid "Credits"
+msgstr "Авторы"
+
+msgid "The authors of the music and sounds, and their licenses."
+msgstr "Авторы музыки и звуков и их лицензии."
+
+msgid "Music and sounds of Black Day are the work of:"
+msgstr "Музыку и звуки Black Day создали:"
+
+msgid "Sound effects"
+msgstr "Звуковые эффекты"
+
+msgid "\"%s\" by %s"
+msgstr "«%s», автор — %s"
+
+msgid "The recordings were trimmed, evened in loudness and converted to Ogg Vorbis for the game; nothing else was changed."
+msgstr "Для игры записи обрезаны по краям, выровнены по громкости и переведены в Ogg Vorbis; больше ничего не изменено."
+
+msgid "Thank you to every author who shares their work."
+msgstr "Спасибо каждому автору, который делится своей работой."

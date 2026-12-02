@@ -11,7 +11,6 @@ const MUSKET: Array[AudioStream] = [
 const BOW: Array[AudioStream] = [
 	preload("res://assets/audio/bow_1.ogg"),
 	preload("res://assets/audio/bow_2.ogg"),
-	preload("res://assets/audio/bow_3.ogg"),
 ]
 const ARROW_HIT: Array[AudioStream] = [
 	preload("res://assets/audio/arrow_hit_1.ogg"),

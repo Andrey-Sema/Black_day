@@ -28,6 +28,8 @@ var tutorial := SiegeTutorial.new()
 var campaign_panel := CampaignPanel.new()
 var commander_menu := CommanderMenu.new()
 var bindings: InputBindingsWindow
+## Authors and licenses of the music and sounds (the title menu's "Credits").
+var credits := CreditsWindow.new()
 var touch := TouchBar.new()
 var result := BattleResult.new()
 var bar := CommandBar.new()
@@ -129,6 +131,7 @@ func build(input_config: InputConfig) -> void:
 	bindings.config = input_config
 	bindings.visibility_changed.connect(panel.refresh_shortcuts)
 	add_child(bindings)
+	add_child(credits)
 	add_child(options_popup)
 	options_popup.build(options)
 	options_popup.changed.connect(_scale_overlay)
@@ -278,6 +281,8 @@ func _on_menu(action: StringName) -> void:
 			options_popup.popup_centered(Vector2i(450, 480))
 		&"bindings":
 			bindings.open()
+		&"credits":
+			credits.open()
 		&"story":
 			story.requested.emit("open", "")
 		&"endless":

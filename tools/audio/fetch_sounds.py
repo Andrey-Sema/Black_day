@@ -25,7 +25,6 @@ OGA = "https://opengameart.org/sites/default/files/"
 FILES = {
     "bangs": "25-CC0-bang-sfx.zip",
     "jc": "fantasy_sfx_pack_vol_1.7z",
-    "archers": "Archers-shooting.ogg",
     "clash": "sword_clash_-_starninjas_0.zip",
     "deaths": "exewinDeathSoundsPack.zip",
     "cannon_fire": "cannon_fire.ogg",
@@ -61,7 +60,6 @@ EFFECTS = {
     "musket_3": ("bangs", "shot_03.ogg", {}),
     "bow_1": ("jc", JC + "Bow_Arrow_Shoot_01.wav", {}),
     "bow_2": ("jc", JC + "Bow_Arrow_Shoot_02.wav", {}),
-    "bow_3": ("archers", "", {}),
     "arrow_hit_1": ("jc", JC + "Bow_Arrow_Hit_01.wav", {}),
     "arrow_hit_2": ("jc", JC + "Bow_Arrow_Hit_02.wav", {}),
     "clash_1": ("jc", JC + "Sword_Hit_Metal_01.wav", {}),

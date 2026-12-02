@@ -1,0 +1,274 @@
+{
+	"sections": [
+		{
+			"title": "Music",
+			"entries": [
+				{
+					"work": "Band of Thieves",
+					"author": "DJ K-ManZ",
+					"source": "https://opengameart.org/content/band-of-thieves",
+					"license": "CC BY 3.0",
+					"license_url": "https://creativecommons.org/licenses/by/3.0/",
+					"files": [
+						"music_combat.ogg"
+					]
+				},
+				{
+					"work": "Dragon Tail Tavern",
+					"author": "jan125",
+					"source": "https://opengameart.org/content/dragon-tail-tavern",
+					"license": "CC BY 4.0",
+					"license_url": "https://creativecommons.org/licenses/by/4.0/",
+					"files": [
+						"music_barons.ogg"
+					]
+				},
+				{
+					"work": "Quirky Goblins",
+					"author": "Eric Matyas, www.soundimage.org",
+					"source": "https://opengameart.org/content/quirky-goblins-looping",
+					"license": "CC BY 3.0",
+					"license_url": "https://creativecommons.org/licenses/by/3.0/",
+					"files": [
+						"music_undead.ogg"
+					]
+				},
+				{
+					"work": "Medieval: The Old Tower Inn",
+					"author": "RandomMind",
+					"source": "https://opengameart.org/content/medieval-the-old-tower-inn",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_quiet.ogg"
+					]
+				},
+				{
+					"work": "Medieval: King's Feast",
+					"author": "RandomMind",
+					"source": "https://opengameart.org/content/medieval-kings-feast",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_empire.ogg"
+					]
+				},
+				{
+					"work": "Orcs Victorious",
+					"author": "bobjt",
+					"source": "https://opengameart.org/content/orcs-victorious",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_horde.ogg"
+					]
+				},
+				{
+					"work": "Bagpipes With Drums",
+					"author": "tozan",
+					"source": "https://opengameart.org/content/bagpipes-with-drums",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_beasts.ogg"
+					]
+				},
+				{
+					"work": "Raiders March",
+					"author": "bobjt",
+					"source": "https://opengameart.org/content/raiders-march",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_tension.ogg"
+					]
+				},
+				{
+					"work": "Medieval: Rejoicing",
+					"author": "RandomMind",
+					"source": "https://opengameart.org/content/medieval-rejoicing",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_victory.ogg"
+					]
+				},
+				{
+					"work": "Medieval: Defeat Theme",
+					"author": "RandomMind",
+					"source": "https://opengameart.org/content/medieval-defeat-theme",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"music_defeat.ogg"
+					]
+				}
+			]
+		},
+		{
+			"title": "Sound effects",
+			"entries": [
+				{
+					"work": "Fantasy SFX Pack Vol 1",
+					"author": "JC Sounds",
+					"source": "https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1",
+					"license": "CC BY 4.0",
+					"license_url": "https://creativecommons.org/licenses/by/4.0/",
+					"files": [
+						"bow_1.ogg",
+						"bow_2.ogg",
+						"arrow_hit_1.ogg",
+						"arrow_hit_2.ogg",
+						"clash_1.ogg",
+						"clash_2.ogg",
+						"clash_3.ogg",
+						"heavy_hit_1.ogg",
+						"heavy_hit_2.ogg",
+						"heavy_hit_3.ogg",
+						"dragon_fire.ogg"
+					]
+				},
+				{
+					"work": "25 CC0 bang / firework SFX",
+					"author": "rubberduck",
+					"source": "https://opengameart.org/content/25-cc0-bang-firework-sfx",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"musket_1.ogg",
+						"musket_2.ogg",
+						"musket_3.ogg",
+						"cannon_2.ogg",
+						"impact_2.ogg"
+					]
+				},
+				{
+					"work": "100 CC0 metal and wood SFX",
+					"author": "rubberduck",
+					"source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"splinter_1.ogg",
+						"splinter_2.ogg",
+						"catapult_1.ogg",
+						"catapult_2.ogg",
+						"ui_build.ogg"
+					]
+				},
+				{
+					"work": "80 CC0 creature SFX",
+					"author": "rubberduck",
+					"source": "https://opengameart.org/content/80-cc0-creature-sfx",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"dragon_fire.ogg"
+					]
+				},
+				{
+					"work": "20 Sword Sound Effects (Attacks and Clashes)",
+					"author": "StarNinjas",
+					"source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"clash_4.ogg",
+						"clash_5.ogg",
+						"clash_6.ogg"
+					]
+				},
+				{
+					"work": "Death sounds",
+					"author": "exewin",
+					"source": "https://opengameart.org/content/death-sounds-0",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"death_1.ogg",
+						"death_2.ogg",
+						"death_3.ogg",
+						"death_4.ogg",
+						"death_5.ogg",
+						"death_6.ogg"
+					]
+				},
+				{
+					"work": "Cannon fire",
+					"author": "thimras",
+					"source": "https://opengameart.org/content/cannon-fire",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"cannon_1.ogg"
+					]
+				},
+				{
+					"work": "Battle at sea",
+					"author": "thimras",
+					"source": "https://opengameart.org/content/battle-at-sea",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"impact_1.ogg"
+					]
+				},
+				{
+					"work": "Muffled Distant Explosion",
+					"author": "Nenad Simic",
+					"source": "https://opengameart.org/content/muffled-distant-explosion",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"impact_3.ogg"
+					]
+				},
+				{
+					"work": "Their Coming (generic horn sound)",
+					"author": "StumpyStrust",
+					"source": "https://opengameart.org/content/their-coming-generic-horn-sound",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"war_horn.ogg"
+					]
+				},
+				{
+					"work": "Mild Wind Background Noise",
+					"author": "bashar3a",
+					"source": "https://opengameart.org/content/mild-wind-background-noise",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ambience_wind.ogg"
+					]
+				},
+				{
+					"work": "UI Sound Effects",
+					"author": "Robin Lamb",
+					"source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"ui_click.ogg"
+					]
+				},
+				{
+					"work": "Male Grunt/Yelling sounds",
+					"author": "haeldb",
+					"source": "https://opengameart.org/content/male-gruntyelling-sounds",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"shout_1.ogg",
+						"shout_2.ogg",
+						"shout_3.ogg",
+						"shout_4.ogg",
+						"shout_5.ogg",
+						"shout_6.ogg"
+					]
+				}
+			]
+		}
+	]
+}

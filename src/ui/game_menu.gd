@@ -18,6 +18,7 @@ const MAIN_ITEMS: Array[Array] = [
 	[&"endless", "Endless siege", "Wave after wave until the keep falls. Beat your record."],
 	[&"assault", "Attack the keep", "Play the attacker: take the fortress by storm."],
 	[&"options", "Options", "Language, interface size, sound, captions and colors."],
+	[&"credits", "Credits", "The authors of the music and sounds, and their licenses."],
 	[&"quit", "Quit", "Close the game. Campaign progress is saved every morning."],
 ]
 const PAUSE_ITEMS: Array[Array] = [

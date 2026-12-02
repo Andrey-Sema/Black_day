@@ -2,6 +2,8 @@
 
 Формат: `путь | автор/источник | лицензия | дата`.
 Каждый файл в `assets/` должен быть здесь указан до коммита.
+Чужие записи (CC0 и CC BY) ещё и показываются игроку на экране «Авторы» — список в
+`data/credits.json` (тест `test_credits.gd` сверяет его с этим файлом).
 
 | Файл | Источник | Лицензия | Дата |
 |---|---|---|---|
@@ -62,7 +64,6 @@
 | `assets/audio/musket_3.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/audio/bow_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
 | `assets/audio/bow_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
-| `assets/audio/bow_3.ogg` | copyc4t, «Archers shooting», https://opengameart.org/content/archers-shooting; обработка `tools/audio/fetch_sounds.py` | CC-BY 3.0 | 2026-12-02 |
 | `assets/audio/arrow_hit_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
 | `assets/audio/arrow_hit_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
 | `assets/audio/clash_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
