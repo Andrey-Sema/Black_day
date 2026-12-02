@@ -18,15 +18,20 @@ var scenario: int = 0
 var campaign: String = ""
 ## The morning preparations a campaign battle can be restarted from (CampaignFlow.retry).
 var retry: String = ""
+## False for a save the journal does not know as the last one written (SaveJournal): a copy
+## put back after it was used. Its campaign loads unverified.
+var latest: bool = true
 
 
 static func exists(path: String = PATH) -> bool:
 	return FileAccess.file_exists(path)
 
 
+## The save is used up: a copy of it put back later is not the latest any more.
 static func remove(path: String = PATH) -> void:
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	SaveJournal.forget(path)
 
 
 ## Saves the battle of [param world] (built from [param source]) at its current tick.
@@ -49,7 +54,7 @@ static func write(
 	}
 	var payload := JSON.stringify(data)
 	var text := JSON.stringify({"payload": payload, "seal": Seal.signature_of(payload)})
-	return CampaignFile.write_checkpoint(text, path)
+	return SaveJournal.write(path, text)
 
 
 ## The saved battle, or null for a missing, edited, foreign-build or broken file.
@@ -57,7 +62,8 @@ static func read(path: String = PATH) -> BattleSave:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > MAX_BYTES:
 		return null
-	var outer: Variant = DataConvert.parse_json(file.get_as_text())
+	var text := file.get_as_text()
+	var outer: Variant = DataConvert.parse_json(text)
 	if not outer is Dictionary:
 		return null
 	var payload := str((outer as Dictionary).get("payload", ""))
@@ -79,14 +85,20 @@ static func read(path: String = PATH) -> BattleSave:
 	save.scenario = clampi(DataConvert.to_int(fields.get("scenario")), 0, 5)
 	save.campaign = str(fields.get("campaign", ""))
 	save.retry = str(fields.get("retry", ""))
+	save.latest = SaveJournal.is_latest(path, text)
 	return save if save.replay != null else null
 
 
 ## Plays the saved orders on [param world] (fresh from the same replay) up to the saved tick.
 ## True when the world matches the one saved.
+## Each order goes in at the tick the battle took it (BattleWitness.feed): truce hires of the
+## endless siege pass their checks only during a truce.
 func fast_forward(world: SimWorld) -> bool:
-	for command in replay.commands:
-		world.queue_command(command)
-	while world.tick < tick and world.get_winner() == SimWorld.NO_WINNER:
+	var orders := BattleWitness.taken_orders(replay)
+	var next := 0
+	while true:
+		next = BattleWitness.feed(world, orders, next)
+		if world.tick >= tick or world.get_winner() != SimWorld.NO_WINNER:
+			break
 		world.step()
 	return world.tick == tick and str(world.checksum()) == checksum

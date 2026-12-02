@@ -9,6 +9,19 @@ var notice: String = ""
 var validated_tick: int = 0
 var logged: bool = false
 var reported: bool = false
+## Re-play finished battles on a worker thread (false: at once, for tests and tools).
+var background: bool = true
+## Campaign battles whose re-play disagreed since the owner last looked (it then marks the
+## campaign unverified and sets this back to 0).
+var forged: int = 0
+## Finished battles being re-played (BattleWitness) before they earn achievements and records.
+var witnesses: Array[BattleWitness] = []
+var _db: GameDB
+var _records: RecordBook
+
+
+func _init(db: GameDB = null) -> void:
+	_db = db
 
 
 func reset() -> void:
@@ -28,6 +41,9 @@ func update(
 	records: RecordBook = null
 ) -> void:
 	var world := runner.world
+	if records != null:
+		_records = records
+	settle()
 	for message in runner.drain_diagnostics():
 		Log.info("sim", message)
 	if OS.is_debug_build() and not reported and world.tick - validated_tick >= SimWorld.TICK_RATE:
@@ -41,9 +57,54 @@ func update(
 		return
 	logged = true
 	_record(world, replay)
-	PlatformProgress.record_battle(world, replay, trusted)
-	if trusted and records != null and world.commander != null and world.commander.endless:
-		records.submit_endless(world.commander.waves, replay)
+	if not trusted:
+		return  # an unverified campaign earns nothing: nothing to check
+	if _db == null:
+		_db = GameDB.load_default(SimWorld.TICK_RATE)
+	var witness := BattleWitness.new(_db, replay, world)
+	witness.campaign = replay.setup.has("campaign")
+	if witness.verdict == BattleWitness.Verdict.UNCHECKED:
+		Log.info("integrity", "battle too long to re-play (%d ticks): taken as is" % world.tick)
+		_award(world, replay)
+		return
+	witness.start(background)
+	witnesses.append(witness)
+	settle()
+
+
+## Hands out what the battles whose re-play is done have earned: achievements and records
+## for the honest ones, nothing for the forged ones (and their campaign turns unverified).
+func settle() -> void:
+	var waiting: Array[BattleWitness] = []
+	for witness in witnesses:
+		if not witness.done():
+			waiting.append(witness)
+		elif witness.verdict == BattleWitness.Verdict.HONEST:
+			_award(witness.world, witness.replay)
+		elif witness.verdict == BattleWitness.Verdict.FORGED:
+			Log.warn(
+				"integrity",
+				(
+					"battle re-play disagrees at tick %d (checksum %s, winner %d): no awards"
+					% [witness.tick, witness.checksum, witness.winner]
+				)
+			)
+			if witness.campaign:
+				forged += 1
+	witnesses = waiting
+
+
+## Stops the re-plays still running (the battle scene is closing).
+func cancel() -> void:
+	for witness in witnesses:
+		witness.cancel()
+	witnesses.clear()
+
+
+func _award(world: SimWorld, replay: Replay) -> void:
+	PlatformProgress.record_battle(world, replay, true)
+	if _records != null and world.commander != null and world.commander.endless:
+		_records.submit_endless(world.commander.waves, replay)
 
 
 func report(

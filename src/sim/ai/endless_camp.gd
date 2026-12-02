@@ -11,13 +11,21 @@ enum Stage { WAVES, CLEARING, TRUCE }
 var rules: RulesCatalog.Director
 var economy: RulesCatalog.Economy
 var stage: Stage = Stage.WAVES
-var gold: int = 0
+## The war chest, masked in memory (GuardedInt): a forged chest also fails the battle's
+## re-play (BattleWitness).
+var gold: int:
+	get:
+		return _gold.value()
+	set(amount):
+		_gold.store(amount)
 ## Rounds held so far (each one pays endless_round_gold at its truce).
 var rounds: int = 0
 ## CLEARING: tick the truce starts even with attackers left; TRUCE: tick it ends.
 var stage_end: int = 0
 ## Squads hired so far: spreads the newcomers over the courtyard.
 var hired: int = 0
+
+var _gold := GuardedInt.new()
 
 
 func _init(p_rules: RulesCatalog.Director, p_economy: RulesCatalog.Economy) -> void:

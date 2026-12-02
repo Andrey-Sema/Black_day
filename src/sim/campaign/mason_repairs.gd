@@ -14,7 +14,6 @@ func _init(budget: int, repair_amount: int, repair_price: int) -> void:
 
 
 static func at_dawn(state: CampaignState) -> int:
-	var catalog := state.siege_catalog
 	var budget := state.event_rules.mason_budget
 	var repair_size := state.economy.repair_amount
 	if state.keep_rules != null:
@@ -22,6 +21,18 @@ static func at_dawn(state: CampaignState) -> int:
 			repair_size * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
 		)
 	var repairs := MasonRepairs.new(budget, repair_size, state.economy.repair_cost)
+	repairs._mend(state)
+	return budget - repairs.remaining
+
+
+## Mends everything damaged at once, free ("Reset all limits!", LimitsReset).
+static func everything(state: CampaignState) -> void:
+	var unlimited := 1 << 40
+	MasonRepairs.new(unlimited, 1 << 30, 1)._mend(state)
+
+
+func _mend(state: CampaignState) -> void:
+	var catalog := state.siege_catalog
 	var walls: Array = state.fort["walls"]
 	var bounds := (
 		catalog.march_field()
@@ -30,14 +41,13 @@ static func at_dawn(state: CampaignState) -> int:
 	)
 	var siege := SiegeBattle.new(catalog, bounds)
 	CampaignFort.restore(siege, state.fort)
-	repairs._walls(siege, state.economy.gate_repair_multiplier)
-	repairs._towers(siege, state.economy.tower_repair_percent)
-	repairs._buildings(siege, state)
+	_walls(siege, state.economy.gate_repair_multiplier)
+	_towers(siege, state.economy.tower_repair_percent)
+	_buildings(siege, state)
 	var keep_hp: Variant = state.fort.get("keep_hp")
 	state.fort = CampaignFort.snapshot(siege)
 	if keep_hp != null:
 		state.fort["keep_hp"] = keep_hp
-	return budget - repairs.remaining
 
 
 func _walls(siege: SiegeBattle, gate_multiplier: int) -> void:

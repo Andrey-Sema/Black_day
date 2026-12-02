@@ -136,7 +136,8 @@ func test_story_flow_profiles_routes_upgrades_and_victory() -> void:
 
 
 func test_battle_review_records_history_awards_and_endless_records() -> void:
-	var review := BattleReview.new()
+	var review := BattleReview.new(db)
+	review.background = false
 	var options := GameOptions.new()
 	var records := RecordBook.load_local("user://review-records.json")
 	var replay := BattleSetup.endless_replay(31, 1, 0)
@@ -148,7 +149,9 @@ func test_battle_review_records_history_awards_and_endless_records() -> void:
 	review.update(runner, replay, options, true, true, records)
 	assert_true(review.logged)
 	assert_true(FileAccess.file_exists(BattleReview.PATH))
-	assert_eq(records.endless_waves, world.commander.waves)
+	# The defeat was written into the world by hand: its re-play does not reach it, so the
+	# battle earns no record (test_anticheat.gd checks an honest one).
+	assert_eq(records.endless_waves, 0)
 	review.update(runner, replay, options, true)
 	review.reset()
 	assert_false(review.logged)

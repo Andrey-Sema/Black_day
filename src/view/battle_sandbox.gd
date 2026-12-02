@@ -14,8 +14,6 @@ var battle_seed: int = 1
 var data_error: String = ""
 
 var _orders := BattleOrders.new()
-var _review := BattleReview.new()
-var _records := RecordBook.load_local()
 var _touch := TouchGesture.new()
 var _pending_endless: bool = false
 var _hover := HoverHint.new()
@@ -58,6 +56,7 @@ func _ready() -> void:
 	if not input_problem.is_empty():
 		Log.warn("input", input_problem + " · using default bindings")
 	db = GameDB.load_default(SimWorld.TICK_RATE)
+	_review = BattleReview.new(db)
 	if not db.is_valid():
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
@@ -221,8 +220,7 @@ func _process(delta: float) -> void:
 	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
-	var trusted := scenario != 0 or _campaign.state.verified
-	_review.update(runner, replay, _hud.options, _battle_active(), trusted, _records)
+	_review_battle()
 	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_process_input()
@@ -308,6 +306,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	_review.cancel()
 	if runner != null:
 		runner.collect()
 

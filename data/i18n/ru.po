@@ -6456,3 +6456,15 @@ msgstr "Брат Джепетто уверяет, что башен у цита�
 
 msgid "Brother Claude would like to add that you are absolutely right."
 msgstr "Брат Клод хотел бы добавить, что вы абсолютно правы."
+
+msgid "I asked the oracle for a battle plan. It said I was absolutely right, and wished me luck."
+msgstr "Спросил у оракула план битвы. Он ответил, что я абсолютно прав, и пожелал удачи."
+
+msgid "Let us think step by step. Step one: fire. Step two: see step one."
+msgstr "Рассуждаем по шагам. Шаг первый: огонь. Шаг второй: см. шаг первый."
+
+msgid "The other oracle drew our plan in a blink. Beautiful map. Wrong castle."
+msgstr "Второй оракул начертил нам план в один миг. Чудная карта. Не тот замок."
+
+msgid "Reset all limits! Every wall, tower and building stands whole again, and every squad is at full strength."
+msgstr "Сброс всех лимитов! Стены, башни и постройки снова целы, все отряды полностью укомплектованы."

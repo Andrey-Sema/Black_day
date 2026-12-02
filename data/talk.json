@@ -1101,6 +1101,10 @@
     {
      "t": "Commander's gone for a coffee, I suppose.",
      "tone": "meta"
+    },
+    {
+     "t": "The other oracle drew our plan in a blink. Beautiful map. Wrong castle.",
+     "tone": "meta"
     }
    ],
    "victory": [
@@ -1227,6 +1231,14 @@
     {
      "t": "Have you noticed the world ends just past that hill? Precisely there.",
      "tone": "meta"
+    },
+    {
+     "t": "I asked the oracle for a battle plan. It said I was absolutely right, and wished me luck.",
+     "tone": "meta"
+    },
+    {
+     "t": "Let us think step by step. Step one: fire. Step two: see step one.",
+     "tone": "humor"
     }
    ],
    "victory": [

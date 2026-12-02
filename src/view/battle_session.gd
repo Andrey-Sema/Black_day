@@ -19,6 +19,8 @@ var _feedback := BattleFeedback.new()
 ## held frames that share running on towards the end of the step.
 var _shown_alpha: float = 0.0
 var _campaign := CampaignFlow.new()
+var _review := BattleReview.new()
+var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
 var _resume: BattleSave
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
@@ -107,6 +109,17 @@ func _can_continue() -> bool:
 	return BattleSave.exists() or not _story.unfinished().is_empty()
 
 
+## Battle history, diagnostics and, once a finished battle's re-play agrees (BattleWitness),
+## its achievements and records. A campaign battle its own orders cannot reach turns the
+## campaign unverified.
+func _review_battle() -> void:
+	var trusted := scenario != 0 or _campaign.state.verified
+	_review.update(runner, replay, _hud.options, _battle_active(), trusted, _records)
+	if _review.forged > 0:
+		_review.forged = 0
+		_campaign.state.verified = false
+
+
 ## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
 func _save_battle() -> void:
 	if not _in_battle() or world.get_winner() != SimWorld.NO_WINNER:
@@ -132,6 +145,7 @@ func _load_battle() -> void:
 		_story.dirty = true
 		return
 	if state != null:
+		state.verified = state.verified and _resume.latest
 		_story.adopt(_campaign, state, _resume.retry)
 	scenario = _resume.scenario
 	_story.open = false

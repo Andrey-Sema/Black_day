@@ -57,3 +57,9 @@ var barn_bandit_chance: int
 var barn_reach: float
 var mason_chance: int
 var mason_budget: int
+## "Reset all limits!" (LimitsReset): the chance each new day, in hundredths of a percent, in
+## the normal and the hard mode; doubled once the campaign went more than drought_days days
+## without it.
+var limits_reset_chance: int
+var limits_reset_hard_chance: int
+var limits_reset_drought_days: int

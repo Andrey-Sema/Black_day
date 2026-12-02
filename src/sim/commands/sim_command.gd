@@ -5,6 +5,11 @@ extends RefCounted
 ## SimWorld.queue_command() calls validate() and rejects bad commands with a diagnostic.
 
 var tick: int = 0
+## The tick the world took the order in and its place among all orders taken (-1: not
+## taken). An order is checked when it is queued, so a re-play (BattleWitness) queues each
+## one at the same tick, in the same order, to have it pass the same checks.
+var queued_at: int = -1
+var queued_order: int = -1
 
 
 func get_kind() -> String:

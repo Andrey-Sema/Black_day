@@ -23,7 +23,11 @@ func record(cmd: SimCommand) -> void:
 func to_dict() -> Dictionary:
 	var raw_commands: Array[Dictionary] = []
 	for cmd in commands:
-		raw_commands.append(cmd.to_dict())
+		var raw := cmd.to_dict()
+		if cmd.queued_at >= 0:
+			raw["at"] = cmd.queued_at
+			raw["order"] = cmd.queued_order
+		raw_commands.append(raw)
 	return {
 		"version": VERSION,
 		"build": build,
@@ -56,6 +60,9 @@ static func from_dict(data: Dictionary) -> Replay:
 		if cmd == null:
 			push_error("replay: skipped malformed command %s" % str(raw))
 			continue
+		var fields: Dictionary = raw
+		cmd.queued_at = DataConvert.to_int(fields.get("at", -1), -1)
+		cmd.queued_order = DataConvert.to_int(fields.get("order", -1), -1)
 		replay.commands.append(cmd)
 	return replay
 

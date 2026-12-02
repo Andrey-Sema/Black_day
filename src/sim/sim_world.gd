@@ -62,6 +62,8 @@ var _next_unit_id: int = 1
 var _next_squad_id: int = 1
 var _next_projectile_id: int = 1
 var _pending: Array[SimCommand] = []
+## Orders taken so far (SimCommand.queued_order).
+var _taken: int = 0
 var _team_advance: Dictionary[int, float] = {}
 ## Team -> tick since which all its fighting squads are routed (see routed_for()).
 var _routed_since: Dictionary[int, int] = {}
@@ -188,6 +190,9 @@ func queue_command(cmd: SimCommand) -> bool:
 	if cmd.tick <= tick:
 		report("late %s command for tick %d moved to %d" % [cmd.get_kind(), cmd.tick, tick + 1])
 		cmd.tick = tick + 1
+	cmd.queued_at = tick
+	cmd.queued_order = _taken
+	_taken += 1
 	_pending.append(cmd)
 	return true
 

@@ -44,6 +44,7 @@ static func encode(state: CampaignState) -> String:
 		"traitor_bonus": state.traitor_bonus,
 		"idle_buildings": state.idle_buildings,
 		"masons_due": state.masons_due,
+		"limits_quiet": state.limits_quiet,
 		"assault_intel": state.assault_intel,
 		"reserve": state.reserve,
 		"quarry_crew": state.quarry_crew,
@@ -120,6 +121,7 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.doctrine_rules = db.rules.doctrine
 	state.doctrines = db.doctrine
 	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
+	state.limits_quiet = _read_range(data, "limits_quiet", 0, 1000)
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
 	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
 	state.gate_broken = DataConvert.to_bool(data.get("gate_broken"))

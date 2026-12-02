@@ -62,10 +62,24 @@ var challenge: int = 0
 var story_id: String = ""
 var duration: int = 3
 var phase: Phase = Phase.MORNING
-var gold: int = 0
-var powder: int = 0
+## Gold, powder and mana crystals are kept masked in memory (GuardedInt): a memory editor's
+## search for the number on screen finds nothing, and an edit is noticed (check_integrity).
+var gold: int:
+	get:
+		return _gold.value()
+	set(amount):
+		_gold.store(amount)
+var powder: int:
+	get:
+		return _powder.value()
+	set(amount):
+		_powder.store(amount)
 ## Mana crystals (0.18.0): the currency of doctrines (Doctrine), carried through the story.
-var mana: int = 0
+var mana: int:
+	get:
+		return _mana.value()
+	set(amount):
+		_mana.store(amount)
 var heraldry: int = 0
 var prisoners: int = 0
 var next_id: int = 1
@@ -87,6 +101,10 @@ var doctrines: DoctrineCatalog
 var event_rules: EventRules
 var siege_catalog: SiegeCatalog
 var masons_due: bool = false
+## Days in a row without "Reset all limits!" (LimitsReset), carried through the story.
+var limits_quiet: int = 0
+## True on the morning "Reset all limits!" came (the morning report shows its banner).
+var limits_reset: bool = false
 var assault_intel: Dictionary = {}
 ## Days fought before this campaign's first day (the story's earlier scenes): the hard
 ## mode's reinforcements count every day of the act.
@@ -140,6 +158,10 @@ var ledger: CampaignLedger = CampaignLedger.new()
 ## campaign stays playable but earns no achievements and no records.
 var verified: bool = true
 
+var _gold := GuardedInt.new()
+var _powder := GuardedInt.new()
+var _mana := GuardedInt.new()
+
 
 func _init(p_economy: RulesCatalog.Economy) -> void:
 	economy = p_economy
@@ -174,12 +196,21 @@ func audit() -> PackedStringArray:
 	return ledger.audit(economy, gold, day, progress_rules)
 
 
-## Marks the campaign unverified when its gold no longer matches its ledger (for example after
-## a memory editor changed it). Called at every day and battle boundary.
+## Marks the campaign unverified when its gold no longer matches its ledger or a guarded
+## currency was edited in memory. Called at every day and battle boundary.
 func check_integrity() -> bool:
-	if verified and not audit().is_empty():
+	if verified and (tampered() or not audit().is_empty()):
 		verified = false
 	return verified
+
+
+## True once gold, powder or mana was changed in memory past the game (GuardedInt).
+func tampered() -> bool:
+	for guard: GuardedInt in [_gold, _powder, _mana]:
+		guard.value()
+		if guard.tampered:
+			return true
+	return false
 
 
 static func start(db: GameDB, seed_id: int, level: int, active_oaths: int) -> CampaignState:

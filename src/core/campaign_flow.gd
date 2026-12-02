@@ -197,6 +197,7 @@ func _advance(menu: CommanderMenu) -> bool:
 		return CampaignBattle.begin(state, true)
 	state.advance()
 	if state.phase == PHASE.MORNING:
+		LimitsReset.dawn(state, db)
 		Doctrine.grant(state, db)
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)

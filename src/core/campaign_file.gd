@@ -1,12 +1,14 @@
 class_name CampaignFile
 extends RefCounted
 ## App-side checkpoint storage. The completed day's previous checkpoint survives failed writes.
+## Checkpoints go through the save journal (SaveJournal): one put back from a copy loads
+## unverified.
 
 const PATH: String = "user://siege-checkpoint.json"
 
 
 static func save(state: CampaignState, path: String = PATH) -> Error:
-	return write_checkpoint(CampaignCodec.encode(state), path)
+	return SaveJournal.write(path, CampaignCodec.encode(state))
 
 
 static func write_checkpoint(text: String, path: String) -> Error:
@@ -30,4 +32,8 @@ static func load_checkpoint(db: GameDB, path: String = PATH) -> CampaignState:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > 128 * 1024:
 		return null
-	return CampaignCodec.decode(file.get_as_text(), db)
+	var text := file.get_as_text()
+	var state := CampaignCodec.decode(text, db)
+	if state != null and not SaveJournal.is_latest(path, text):
+		state.verified = false  # an older checkpoint put back, or one the game did not write
+	return state

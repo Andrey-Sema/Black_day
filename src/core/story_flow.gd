@@ -151,10 +151,13 @@ func _open_profile(raw_name: String) -> void:
 		if file == null or file.get_length() > 512 * 1024:
 			notice = "Checkpoint cannot be read."
 			return
-		var restored := StoryCodec.decode(file.get_as_text(), _db)
+		var text := file.get_as_text()
+		var restored := StoryCodec.decode(text, _db)
 		if restored == null or restored.name != label:
 			notice = "Checkpoint is invalid."
 			return
+		if not SaveJournal.is_latest(path, text):
+			restored.verified = false  # an older profile put back (SaveJournal)
 		profile = restored
 		notice = "Profile loaded."
 	else:
@@ -164,5 +167,5 @@ func _open_profile(raw_name: String) -> void:
 
 
 func _save(message: String) -> void:
-	var error := CampaignFile.write_checkpoint(StoryCodec.encode(profile), DIRECTORY % profile.name)
+	var error := SaveJournal.write(DIRECTORY % profile.name, StoryCodec.encode(profile))
 	notice = message if error == OK else "Could not save profile (%s)." % error_string(error)

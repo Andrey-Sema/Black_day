@@ -100,7 +100,11 @@
     "barn_bandit_chance": 1200,
     "barn_reach": 70.0,
     "mason_chance": 500,
-    "mason_budget": 200
+    "mason_budget": 200,
+    "_limits_reset": "Reset all limits! (0.18.0): each new day (a dawn, or the next scene of the story) rolls limits_reset_chance, limits_reset_hard_chance in the hard mode (hundredths of a percent); after more than limits_reset_drought_days days in a row without it the chance is doubled (once). It mends every damaged wall, tower and building, mends a broken gate and brings every squad to full strength.",
+    "limits_reset_chance": 700,
+    "limits_reset_hard_chance": 300,
+    "limits_reset_drought_days": 12
   },
   "troops": {
     "_comment": "Routed squads rally after rally_seconds out of danger (no unbroken enemy within rally_distance; faster near a hero, banner or drum), up to rally_limit times; a squad that broke at broken_resolve or below flees for good. Medics tend the most wounded soldier in reach. Garrison response: squads that are not aggressive push off landed ladders and towers and set wooden engines at work alight; sappers countermine.",
