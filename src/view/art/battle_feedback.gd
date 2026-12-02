@@ -1,76 +1,6 @@
 class_name BattleFeedback
 extends Node2D
 
-## Battle sounds (tools/audio/fetch_sounds.py, sources in assets/CREDITS.md). A bank holds
-## takes of one sound: the voices take them in turn, so a volley does not repeat one take.
-const MUSKET: Array[AudioStream] = [
-	preload("res://assets/audio/musket_1.ogg"),
-	preload("res://assets/audio/musket_2.ogg"),
-	preload("res://assets/audio/musket_3.ogg"),
-]
-const BOW: Array[AudioStream] = [
-	preload("res://assets/audio/bow_1.ogg"),
-	preload("res://assets/audio/bow_2.ogg"),
-]
-const ARROW_HIT: Array[AudioStream] = [
-	preload("res://assets/audio/arrow_hit_1.ogg"),
-	preload("res://assets/audio/arrow_hit_2.ogg"),
-]
-const CLASH: Array[AudioStream] = [
-	preload("res://assets/audio/clash_1.ogg"),
-	preload("res://assets/audio/clash_2.ogg"),
-	preload("res://assets/audio/clash_3.ogg"),
-	preload("res://assets/audio/clash_4.ogg"),
-	preload("res://assets/audio/clash_5.ogg"),
-	preload("res://assets/audio/clash_6.ogg"),
-]
-const HEAVY_HIT: Array[AudioStream] = [
-	preload("res://assets/audio/heavy_hit_1.ogg"),
-	preload("res://assets/audio/heavy_hit_2.ogg"),
-	preload("res://assets/audio/heavy_hit_3.ogg"),
-]
-const SPLINTER: Array[AudioStream] = [
-	preload("res://assets/audio/splinter_1.ogg"),
-	preload("res://assets/audio/splinter_2.ogg"),
-]
-const DEATH: Array[AudioStream] = [
-	preload("res://assets/audio/death_1.ogg"),
-	preload("res://assets/audio/death_2.ogg"),
-	preload("res://assets/audio/death_3.ogg"),
-	preload("res://assets/audio/death_4.ogg"),
-	preload("res://assets/audio/death_5.ogg"),
-	preload("res://assets/audio/death_6.ogg"),
-]
-const CANNON: Array[AudioStream] = [
-	preload("res://assets/audio/cannon_1.ogg"),
-	preload("res://assets/audio/cannon_2.ogg"),
-]
-const CATAPULT: Array[AudioStream] = [
-	preload("res://assets/audio/catapult_1.ogg"),
-	preload("res://assets/audio/catapult_2.ogg"),
-]
-const IMPACT: Array[AudioStream] = [
-	preload("res://assets/audio/impact_1.ogg"),
-	preload("res://assets/audio/impact_2.ogg"),
-	preload("res://assets/audio/impact_3.ogg"),
-]
-const DRAGON_FIRE: Array[AudioStream] = [preload("res://assets/audio/dragon_fire.ogg")]
-const ALARM: Array[AudioStream] = [preload("res://assets/audio/war_horn.ogg")]
-## Loudness of each bank (dB), set against the others by ear.
-const LOUDNESS: Dictionary[String, float] = {
-	"musket": -4.0,
-	"bow": -10.0,
-	"arrow_hit": -9.0,
-	"clash": -5.0,
-	"heavy_hit": -4.0,
-	"splinter": -5.0,
-	"death": -8.0,
-	"cannon": -3.0,
-	"catapult": -5.0,
-	"impact": -5.0,
-	"dragon_fire": -4.0,
-	"alarm": -6.0,
-}
 ## The wind over the field, under the music while a battle lasts.
 const WIND := preload("res://assets/audio/ambience_wind.ogg")
 const QUIET := preload("res://assets/audio/music_quiet.ogg")
@@ -103,6 +33,10 @@ var _audible: bool = true
 var _voices: Array[AudioStreamPlayer2D] = []
 var _music := AudioStreamPlayer.new()
 var _wind := AudioStreamPlayer.new()
+var _din := AudioStreamPlayer.new()
+## How fierce the fighting is (0..1): each blow or death adds, it fades in seconds.
+var _heat: float = 0.0
+var _zoom: float = 1.0
 var _voice: int = 0
 ## The last tick whose artillery launches were heard (siege shots carry their start tick).
 var _launch_tick: int = -1
@@ -164,6 +98,7 @@ func _ready() -> void:
 	add_child(talk)
 	add_child(_music)
 	add_child(_wind)
+	add_child(_din)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
@@ -175,6 +110,9 @@ func _ready() -> void:
 	_wind.volume_db = -12.0
 	_wind.bus = GameOptions.EFFECTS_BUS
 	_wind.finished.connect(_wind.play)
+	_din.stream = BattleSounds.DIN
+	_din.volume_db = -80.0
+	_din.bus = GameOptions.EFFECTS_BUS
 	for i in VOICES:
 		var sound := AudioStreamPlayer2D.new()
 		sound.max_distance = 950.0
@@ -195,6 +133,8 @@ func _exit_tree() -> void:
 		_wind.finished.disconnect(_wind.play)
 	_wind.stop()
 	_wind.stream = null
+	_din.stop()
+	_din.stream = null
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
@@ -204,6 +144,7 @@ func reset() -> void:
 	_effects.clear()
 	_alarm_machine = -1
 	_launch_tick = -1
+	_heat = 0.0
 	_shake = 0.0
 	_talk_queue.clear()
 	talk.reset()
@@ -211,8 +152,11 @@ func reset() -> void:
 	_captured = null
 
 
-func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
+func events(messages: Array[SimEvent], camera: BattleCamera) -> void:
 	_talk_queue.append_array(messages)
+	var camera_position := camera.position
+	_zoom = camera.zoom.x
+	var shown := camera.visible_area()
 	var played := 0
 	for event in messages:
 		var point := BattleSpace.project(event.to, event.target_z)
@@ -232,7 +176,7 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 					point = BattleSpace.project(event.from, event.source_z)
 					sound = "bow"
 			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
-				sound = sound_of_blow(event)
+				sound = BattleSounds.sound_of_blow(event)
 				var spark := Effect.new(
 					event.type, point - Vector2(0, 18), 0.45 if event.critical else 0.24
 				)
@@ -240,8 +184,10 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 				spark.amount = event.amount
 				_effects.append(spark)
 				accent = event.critical
+				_heat += 0.02
 			SimEvent.Type.DIED:
 				sound = "death"
+				_heat += 0.05
 			SimEvent.Type.IMPACT:
 				sound = "impact"
 				_effects.append(Effect.new(event.type, point, 0.57))
@@ -250,55 +196,18 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 			SimEvent.Type.BREATH:
 				sound = "dragon_fire"
 				_breath(event)
-		if sound != "" and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
+		if sound != "" and played < 6 and BattleSounds.heard(sound, point, shown, _zoom):
 			_play(sound, point, accent)
 			_caption(sound)
 			played += 1
+	_heat = minf(_heat, 1.0)
 	while _effects.size() > 220:
 		_effects.pop_front()
 
 
-## The bank a blow sounds with: an arrow striking, steel on steel, a heavy crash for a
-## critical hit or a charge, pike shafts splintering when a charge breaks on them.
-static func sound_of_blow(event: SimEvent) -> String:
-	if event.type == SimEvent.Type.BRACED:
-		return "splinter"
-	if event.type == SimEvent.Type.CHARGE or event.critical:
-		return "heavy_hit"
-	return "arrow_hit" if event.ranged else "clash"
-
-
-## The bank of [param sound] (a key of LOUDNESS).
-static func bank(sound: String) -> Array[AudioStream]:
-	match sound:
-		"musket":
-			return MUSKET
-		"bow":
-			return BOW
-		"arrow_hit":
-			return ARROW_HIT
-		"clash":
-			return CLASH
-		"heavy_hit":
-			return HEAVY_HIT
-		"splinter":
-			return SPLINTER
-		"death":
-			return DEATH
-		"cannon":
-			return CANNON
-		"catapult":
-			return CATAPULT
-		"impact":
-			return IMPACT
-		"dragon_fire":
-			return DRAGON_FIRE
-	return ALARM
-
-
 ## Engines and towers firing (view only: siege shots carry the tick they left at). Cannons
 ## boom, catapults and trebuchets thump, ballistas and arrow towers twang.
-func _launches(world: SimWorld, camera_position: Vector2) -> void:
+func _launches(world: SimWorld, camera: BattleCamera) -> void:
 	if world.tick < _launch_tick:  # another battle or a rewound replay: hear from now on
 		_launch_tick = world.tick - 1
 	if world.siege == null or world.tick <= _launch_tick:
@@ -308,18 +217,11 @@ func _launches(world: SimWorld, camera_position: Vector2) -> void:
 		if shot.start_tick <= _launch_tick or shot.start_tick > world.tick or played >= 3:
 			continue
 		var point := BattleSpace.project(shot.origin)
-		if point.distance_squared_to(camera_position) < 950.0 ** 2:
-			_play(sound_of_launch(shot), point)
+		var sound := BattleSounds.sound_of_launch(shot)
+		if BattleSounds.heard(sound, point, camera.visible_area(), camera.zoom.x):
+			_play(sound, point)
 			played += 1
 	_launch_tick = world.tick
-
-
-static func sound_of_launch(shot: SiegeShot) -> String:
-	if shot.bounces:
-		return "cannon"
-	if shot.lob:
-		return "catapult"
-	return "bow"
 
 
 ## A dragon's fire line: a chain of short-lived flames from the beast to the end of reach.
@@ -353,7 +255,9 @@ func update(
 	if _audible and not _wind.playing:
 		_wind.play()
 	if _audible:
-		_launches(world, camera.position)
+		_launches(world, camera)
+		if not _din.playing:
+			_din.play()
 	if world.siege != null:
 		_warn(world.siege)
 	_animate(ticker, camera, delta)
@@ -381,12 +285,16 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	if not ticker.paused:
 		_time += delta
 		_shake = move_toward(_shake, 0.0, delta * 25.0)
+		_heat = move_toward(_heat, 0.0, delta * 0.12)
 		for effect in _effects:
 			effect.time -= elapsed
 		_effects = _effects.filter(func(effect: Effect) -> bool: return effect.time > 0.0)
 	camera.offset = Vector2(sin(_time * 97.0), cos(_time * 73.0) * 0.55) * _shake
 	if _time > _subtitle_until:
 		subtitle = ""
+	_zoom = camera.zoom.x
+	if _audible:
+		_din.volume_db = BattleSounds.din_volume(_heat, _zoom)
 	_air.queue_redraw()
 	_moving.queue_redraw()
 
@@ -468,13 +376,17 @@ func _caption(sound: String) -> void:
 func _play(sound: String, point: Vector2, accent: bool = false) -> void:
 	if not _audible:
 		return
-	var takes := bank(sound)
+	var takes := BattleSounds.bank(sound)
 	var voice := _voices[_voice % VOICES]
 	voice.stop()
 	voice.stream = takes[_voice % takes.size()]
 	voice.position = point
 	voice.pitch_scale = 0.92 + float(_voice % 5) * 0.044
-	voice.volume_db = LOUDNESS[sound]
+	voice.volume_db = BattleSounds.LOUDNESS[sound] + linear_to_db(BattleSounds.level(sound, _zoom))
+	# Fades towards the screen's edge: half its width is about the distance heard.
+	voice.max_distance = maxf(400.0, 900.0 / maxf(_zoom, 0.1))
+	if sound == "alarm":  # a warning: heard wherever the camera is
+		voice.max_distance = 100000.0
 	if accent:
 		voice.pitch_scale *= 1.15
 		voice.volume_db += 3.0

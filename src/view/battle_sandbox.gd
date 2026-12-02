@@ -218,7 +218,7 @@ func _process(delta: float) -> void:
 		return
 	var messages := runner.collect()
 	_soldiers.events(messages, world.tick)
-	_feedback.events(messages, _camera.position)
+	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
 	var trusted := scenario != 0 or _campaign.state.verified

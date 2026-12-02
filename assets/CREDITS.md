@@ -93,6 +93,7 @@
 | `assets/audio/dragon_fire.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; rubberduck, «80 CC0 creature SFX», https://opengameart.org/content/80-cc0-creature-sfx; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 + CC0 | 2026-12-02 |
 | `assets/audio/war_horn.ogg` | StumpyStrust, «Their Coming (generic horn sound)», https://opengameart.org/content/their-coming-generic-horn-sound; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/audio/ambience_wind.ogg` | bashar3a, «Mild Wind Background Noise», https://opengameart.org/content/mild-wind-background-noise; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/battle_din.ogg` | StarNinjas, «Crowd Shouting/Speaking Ambience», https://opengameart.org/content/crowd-shoutingspeaking-ambience; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/audio/ui_click.ogg` | Robin Lamb, «UI Sound Effects», https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/audio/ui_build.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/audio/shout_1.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |

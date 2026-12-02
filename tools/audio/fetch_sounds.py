@@ -33,6 +33,7 @@ FILES = {
     "wood": "100-CC0-wood-metal-SFX.zip",
     "creatures": "80-CC0-creature-SFX_0.zip",
     "horn": "theircoming3.ogg",
+    "crowd": "crowd_shouting.ogg",
     "wind": "wind%20background%20noise%202.wav",
     "ui": "ui_wav.zip",
     "yells": "yelling%20sounds.zip",
@@ -53,7 +54,8 @@ JC = "Fantasy SFX Pack Vol 1/Single_Fantasy SFX Pack Vol 1_"
 ## Effects: output -> (file key, member of the archive or "", options).
 ## Options: "mean" — target mean volume in dB (peaks stay under -1 dB); "cut" — longest
 ## length in seconds (faded out); "mix" — (key, member, delay in seconds) laid over it;
-## "stereo" — keep both channels (non-positional loops).
+## "stereo" — keep both channels (non-positional loops); "loop" — soft ends, no click
+## where the loop starts again.
 EFFECTS = {
     "musket_1": ("bangs", "shot_01.ogg", {}),
     "musket_2": ("bangs", "shot_02.ogg", {}),
@@ -93,6 +95,7 @@ EFFECTS = {
     ),
     "war_horn": ("horn", "", {"mean": -16.0}),
     "ambience_wind": ("wind", "", {"stereo": True, "mean": -30.0}),
+    "battle_din": ("crowd", "", {"stereo": True, "mean": -24.0, "loop": True}),
     "ui_click": ("ui", "ui_wav/click_3.wav", {"mean": -18.0}),
     "ui_build": (
         "wood",
@@ -203,6 +206,8 @@ def effect(cache, work, name, key, member, options):
     else:
         graph += "[a0]"
     chain = [TRIM]
+    if options.get("loop"):
+        chain.append("afade=t=in:d=0.25,areverse,afade=t=in:d=0.25,areverse")
     if "cut" in options:
         cut = options["cut"]
         chain.append("atrim=0:%g,afade=t=out:st=%g:d=%g" % (cut, cut * 0.7, cut * 0.3))

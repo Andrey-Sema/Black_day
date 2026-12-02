@@ -179,6 +179,16 @@
 					]
 				},
 				{
+					"work": "Crowd Shouting/Speaking Ambience",
+					"author": "StarNinjas",
+					"source": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+					"license": "CC0 1.0",
+					"license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+					"files": [
+						"battle_din.ogg"
+					]
+				},
+				{
 					"work": "Death sounds",
 					"author": "exewin",
 					"source": "https://opengameart.org/content/death-sounds-0",

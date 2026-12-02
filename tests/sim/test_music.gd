@@ -35,25 +35,23 @@ func test_battles_without_a_faction_keep_the_old_loop() -> void:
 func test_every_blow_and_launch_has_a_sound_bank() -> void:
 	var blow := SimEvent.new()
 	blow.type = SimEvent.Type.HIT
-	assert_eq(BattleFeedback.sound_of_blow(blow), "clash", "steel on steel")
+	assert_eq(BattleSounds.sound_of_blow(blow), "clash", "steel on steel")
 	blow.ranged = true
-	assert_eq(BattleFeedback.sound_of_blow(blow), "arrow_hit", "an arrow striking")
+	assert_eq(BattleSounds.sound_of_blow(blow), "arrow_hit", "an arrow striking")
 	blow.critical = true
-	assert_eq(BattleFeedback.sound_of_blow(blow), "heavy_hit", "a critical hit crashes")
+	assert_eq(BattleSounds.sound_of_blow(blow), "heavy_hit", "a critical hit crashes")
 	blow.type = SimEvent.Type.BRACED
-	assert_eq(BattleFeedback.sound_of_blow(blow), "splinter", "pikes break the charge")
+	assert_eq(BattleSounds.sound_of_blow(blow), "splinter", "pikes break the charge")
 	var shot := SiegeShot.new(SiegeShot.Target.AREA, 1, Vector2.ZERO, Vector2(300, 0), 0, 20, 10)
-	assert_eq(BattleFeedback.sound_of_launch(shot), "bow", "a ballista twangs")
+	assert_eq(BattleSounds.sound_of_launch(shot), "bow", "a ballista twangs")
 	shot.lob = true
-	assert_eq(BattleFeedback.sound_of_launch(shot), "catapult")
+	assert_eq(BattleSounds.sound_of_launch(shot), "catapult")
 	shot.bounces = true
-	assert_eq(BattleFeedback.sound_of_launch(shot), "cannon")
-	for sound: String in BattleFeedback.LOUDNESS:
-		var takes := BattleFeedback.bank(sound)
+	assert_eq(BattleSounds.sound_of_launch(shot), "cannon")
+	for sound: String in BattleSounds.LOUDNESS:
+		var takes := BattleSounds.bank(sound)
 		assert_false(takes.is_empty(), sound)
-		assert_true(
-			sound == "alarm" or takes != BattleFeedback.ALARM, "%s has its own bank" % sound
-		)
+		assert_true(sound == "alarm" or takes != BattleSounds.ALARM, "%s has its own bank" % sound)
 		for take in takes:
 			assert_true(take != null and take.get_length() > 0.05, "%s: a real take" % sound)
 
@@ -63,3 +61,24 @@ func test_every_sound_file_names_its_source_and_license() -> void:
 	for file in DirAccess.get_files_at("res://assets/audio"):
 		if file.get_extension() in ["ogg", "wav"]:
 			assert_true(credits.contains("`assets/audio/%s`" % file), file + " in CREDITS.md")
+
+
+func test_single_soldiers_are_heard_only_zoomed_in_on_them() -> void:
+	var view := Rect2(-400, -300, 800, 600)
+	var near := 2.2
+	var battle_view := 1.05
+	assert_eq(BattleSounds.level("clash", battle_view), 0.0, "no blows at the battle view")
+	assert_false(BattleSounds.heard("death", Vector2.ZERO, view, battle_view))
+	assert_true(BattleSounds.heard("clash", Vector2.ZERO, view, near), "zoomed in: heard")
+	assert_false(BattleSounds.heard("clash", Vector2(900, 0), view, near), "off the screen")
+	assert_true(BattleSounds.heard("cannon", Vector2.ZERO, view, BattleCamera.MIN_ZOOM))
+	assert_true(BattleSounds.heard("impact", Vector2(700, 0), view, near), "a blast nearby")
+	assert_true(
+		BattleSounds.level("cannon", BattleCamera.MIN_ZOOM) < BattleSounds.level("cannon", 1.0),
+		"engines are quieter from afar"
+	)
+	assert_true(
+		BattleSounds.din_volume(1.0, battle_view) > BattleSounds.din_volume(1.0, near) + 6.0,
+		"the din of the fighting is heard from afar, single blows up close"
+	)
+	assert_true(BattleSounds.din_volume(0.0, battle_view) < -60.0, "no fighting, no din")
