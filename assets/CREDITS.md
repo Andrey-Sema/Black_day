@@ -54,29 +54,62 @@
 | `assets/art/units/unit_pikeman_parts_mask.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/units/unit_pikeman_ref.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
 | `assets/art/units/unit_pikeman_teammask.png` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/alarm.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/combat.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/cry.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/hit.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/impact.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/quiet.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/shot.wav` | оригинальный ассет Black Day | собственность проекта | 2026-11-24 |
-| `assets/audio/ui_click.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
-| `assets/audio/ui_build.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/audio/ack_move.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/audio/ack_attack.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
 | `assets/audio/ack_hold.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
-| `assets/audio/ack_voice_1.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
-| `assets/audio/ack_voice_2.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
-| `assets/audio/ack_voice_3.wav` | синтез Black Day, `tools/audio/build_sfx.py` | собственность проекта | 2026-11-26 |
-| `assets/audio/music_barons.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_empire.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_horde.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_undead.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_beasts.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_tension.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_victory.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
-| `assets/audio/music_defeat.wav` | синтез Black Day, `tools/audio/build_music.py` | собственность проекта | 2026-11-27 |
+| `assets/audio/musket_1.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/musket_2.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/musket_3.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/bow_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/bow_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/bow_3.ogg` | copyc4t, «Archers shooting», https://opengameart.org/content/archers-shooting; обработка `tools/audio/fetch_sounds.py` | CC-BY 3.0 | 2026-12-02 |
+| `assets/audio/arrow_hit_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/arrow_hit_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/clash_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/clash_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/clash_3.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/clash_4.ogg` | StarNinjas, «20 Sword Sound Effects», https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/clash_5.ogg` | StarNinjas, «20 Sword Sound Effects», https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/clash_6.ogg` | StarNinjas, «20 Sword Sound Effects», https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/heavy_hit_1.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/heavy_hit_2.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/heavy_hit_3.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/splinter_1.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/splinter_2.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_1.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_2.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_3.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_4.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_5.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/death_6.ogg` | exewin, «Death sounds», https://opengameart.org/content/death-sounds-0; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/cannon_1.ogg` | thimras, «Cannon fire», https://opengameart.org/content/cannon-fire; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/cannon_2.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/catapult_1.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/catapult_2.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/impact_1.ogg` | thimras, «Battle at sea», https://opengameart.org/content/battle-at-sea; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/impact_2.ogg` | rubberduck, «25 CC0 bang / firework SFX», https://opengameart.org/content/25-cc0-bang-firework-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/impact_3.ogg` | Nenad Simic, «Muffled Distant Explosion», https://opengameart.org/content/muffled-distant-explosion; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/dragon_fire.ogg` | JC Sounds, «Fantasy SFX Pack Vol 1», https://opengameart.org/content/jc-sounds-fantasy-sfx-pack-vol-1; rubberduck, «80 CC0 creature SFX», https://opengameart.org/content/80-cc0-creature-sfx; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 + CC0 | 2026-12-02 |
+| `assets/audio/war_horn.ogg` | StumpyStrust, «Their Coming (generic horn sound)», https://opengameart.org/content/their-coming-generic-horn-sound; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/ambience_wind.ogg` | bashar3a, «Mild Wind Background Noise», https://opengameart.org/content/mild-wind-background-noise; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/ui_click.ogg` | Robin Lamb, «UI Sound Effects», https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/ui_build.ogg` | rubberduck, «100 CC0 metal and wood SFX», https://opengameart.org/content/100-cc0-metal-and-wood-sfx; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_1.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_2.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_3.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_4.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_5.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/shout_6.ogg` | haeldb, «Male Grunt/Yelling sounds», https://opengameart.org/content/male-gruntyelling-sounds; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_combat.ogg` | wakiantech (DJ K-ManZ), «Band of Thieves», https://opengameart.org/content/band-of-thieves; обработка `tools/audio/fetch_sounds.py` | CC-BY 3.0 | 2026-12-02 |
+| `assets/audio/music_barons.ogg` | jan125, «Dragon Tail Tavern», https://opengameart.org/content/dragon-tail-tavern; обработка `tools/audio/fetch_sounds.py` | CC-BY 4.0 | 2026-12-02 |
+| `assets/audio/music_empire.ogg` | RandomMind, «Medieval: King's Feast», https://opengameart.org/content/medieval-kings-feast; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_horde.ogg` | bobjt, «Orcs Victorious», https://opengameart.org/content/orcs-victorious; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_undead.ogg` | Eric Matyas (soundimage.org), «Quirky Goblins», https://opengameart.org/content/quirky-goblins-looping; обработка `tools/audio/fetch_sounds.py` | CC-BY 3.0 | 2026-12-02 |
+| `assets/audio/music_beasts.ogg` | tozan, «Bagpipes With Drums», https://opengameart.org/content/bagpipes-with-drums; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_tension.ogg` | bobjt, «Raiders March», https://opengameart.org/content/raiders-march; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_quiet.ogg` | RandomMind, «Medieval: The Old Tower Inn», https://opengameart.org/content/medieval-the-old-tower-inn; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_victory.ogg` | RandomMind, «Medieval: Rejoicing», https://opengameart.org/content/medieval-rejoicing; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
+| `assets/audio/music_defeat.ogg` | RandomMind, «Medieval: Defeat Theme», https://opengameart.org/content/medieval-defeat-theme; обработка `tools/audio/fetch_sounds.py` | CC0 | 2026-12-02 |
 | `assets/art/portraits/captain.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/portraits/marshal.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/portraits/warden.png` | оригинальный портрет кампании Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-11-28 |

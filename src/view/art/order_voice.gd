@@ -1,8 +1,8 @@
 class_name OrderVoice
 extends Node2D
 ## Squads answer an order: a short horn or drum call and a spoken line in a bubble over the
-## squad ("For the keep!"). The lines are text until voice acting arrives; the shout under
-## them is a synthesized vowel (tools/audio/build_sfx.py).
+## squad ("For the keep!"). The call is synthesized (tools/audio/build_sfx.py); the shout
+## under the line is a recorded soldier's yell (tools/audio/fetch_sounds.py).
 
 enum Kind { MOVE, ATTACK, HOLD, WALL, RETREAT, FORM }
 
@@ -17,10 +17,13 @@ const CALLS: Dictionary[int, AudioStreamWAV] = {
 	Kind.RETREAT: HOLD_CALL,
 	Kind.FORM: MOVE_CALL,
 }
-const SHOUTS: Array[AudioStreamWAV] = [
-	preload("res://assets/audio/ack_voice_1.wav"),
-	preload("res://assets/audio/ack_voice_2.wav"),
-	preload("res://assets/audio/ack_voice_3.wav"),
+const SHOUTS: Array[AudioStream] = [
+	preload("res://assets/audio/shout_1.ogg"),
+	preload("res://assets/audio/shout_2.ogg"),
+	preload("res://assets/audio/shout_3.ogg"),
+	preload("res://assets/audio/shout_4.ogg"),
+	preload("res://assets/audio/shout_5.ogg"),
+	preload("res://assets/audio/shout_6.ogg"),
 ]
 const LINES: Dictionary[int, Array] = {
 	Kind.MOVE: ["Moving!", "On our way!", "At once!"],
@@ -64,7 +67,7 @@ func _ready() -> void:
 	z_index = 6
 	audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	_call.volume_db = -13.0
-	_shout.volume_db = -9.0
+	_shout.volume_db = -8.0
 	_call.bus = GameOptions.VOICE_BUS
 	_shout.bus = GameOptions.VOICE_BUS
 	add_child(_call)
@@ -134,7 +137,7 @@ func acknowledge(command: SimCommand) -> void:
 		_call.stream = CALLS[kind]
 		_call.play()
 		_shout.stream = SHOUTS[_turn % SHOUTS.size()]
-		_shout.pitch_scale = 0.9 + 0.07 * float(_turn % 4)
+		_shout.pitch_scale = 0.94 + 0.04 * float(_turn % 4)
 		_shout.play()
 
 

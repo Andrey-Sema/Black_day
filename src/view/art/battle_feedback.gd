@@ -1,24 +1,92 @@
 class_name BattleFeedback
 extends Node2D
 
-const SHOT := preload("res://assets/audio/shot.wav")
-const HIT := preload("res://assets/audio/hit.wav")
-const CRY := preload("res://assets/audio/cry.wav")
-const ALARM := preload("res://assets/audio/alarm.wav")
-const IMPACT := preload("res://assets/audio/impact.wav")
-const QUIET := preload("res://assets/audio/quiet.wav")
-const COMBAT := preload("res://assets/audio/combat.wav")
-## Battle music for each enemy faction (tools/audio/build_music.py); other battles use COMBAT.
-const THEMES: Dictionary[String, AudioStreamWAV] = {
-	"barons": preload("res://assets/audio/music_barons.wav"),
-	"empire": preload("res://assets/audio/music_empire.wav"),
-	"horde": preload("res://assets/audio/music_horde.wav"),
-	"undead": preload("res://assets/audio/music_undead.wav"),
-	"beasts": preload("res://assets/audio/music_beasts.wav"),
+## Battle sounds (tools/audio/fetch_sounds.py, sources in assets/CREDITS.md). A bank holds
+## takes of one sound: the voices take them in turn, so a volley does not repeat one take.
+const MUSKET: Array[AudioStream] = [
+	preload("res://assets/audio/musket_1.ogg"),
+	preload("res://assets/audio/musket_2.ogg"),
+	preload("res://assets/audio/musket_3.ogg"),
+]
+const BOW: Array[AudioStream] = [
+	preload("res://assets/audio/bow_1.ogg"),
+	preload("res://assets/audio/bow_2.ogg"),
+	preload("res://assets/audio/bow_3.ogg"),
+]
+const ARROW_HIT: Array[AudioStream] = [
+	preload("res://assets/audio/arrow_hit_1.ogg"),
+	preload("res://assets/audio/arrow_hit_2.ogg"),
+]
+const CLASH: Array[AudioStream] = [
+	preload("res://assets/audio/clash_1.ogg"),
+	preload("res://assets/audio/clash_2.ogg"),
+	preload("res://assets/audio/clash_3.ogg"),
+	preload("res://assets/audio/clash_4.ogg"),
+	preload("res://assets/audio/clash_5.ogg"),
+	preload("res://assets/audio/clash_6.ogg"),
+]
+const HEAVY_HIT: Array[AudioStream] = [
+	preload("res://assets/audio/heavy_hit_1.ogg"),
+	preload("res://assets/audio/heavy_hit_2.ogg"),
+	preload("res://assets/audio/heavy_hit_3.ogg"),
+]
+const SPLINTER: Array[AudioStream] = [
+	preload("res://assets/audio/splinter_1.ogg"),
+	preload("res://assets/audio/splinter_2.ogg"),
+]
+const DEATH: Array[AudioStream] = [
+	preload("res://assets/audio/death_1.ogg"),
+	preload("res://assets/audio/death_2.ogg"),
+	preload("res://assets/audio/death_3.ogg"),
+	preload("res://assets/audio/death_4.ogg"),
+	preload("res://assets/audio/death_5.ogg"),
+	preload("res://assets/audio/death_6.ogg"),
+]
+const CANNON: Array[AudioStream] = [
+	preload("res://assets/audio/cannon_1.ogg"),
+	preload("res://assets/audio/cannon_2.ogg"),
+]
+const CATAPULT: Array[AudioStream] = [
+	preload("res://assets/audio/catapult_1.ogg"),
+	preload("res://assets/audio/catapult_2.ogg"),
+]
+const IMPACT: Array[AudioStream] = [
+	preload("res://assets/audio/impact_1.ogg"),
+	preload("res://assets/audio/impact_2.ogg"),
+	preload("res://assets/audio/impact_3.ogg"),
+]
+const DRAGON_FIRE: Array[AudioStream] = [preload("res://assets/audio/dragon_fire.ogg")]
+const ALARM: Array[AudioStream] = [preload("res://assets/audio/war_horn.ogg")]
+## Loudness of each bank (dB), set against the others by ear.
+const LOUDNESS: Dictionary[String, float] = {
+	"musket": -4.0,
+	"bow": -10.0,
+	"arrow_hit": -9.0,
+	"clash": -5.0,
+	"heavy_hit": -4.0,
+	"splinter": -5.0,
+	"death": -8.0,
+	"cannon": -3.0,
+	"catapult": -5.0,
+	"impact": -5.0,
+	"dragon_fire": -4.0,
+	"alarm": -6.0,
 }
-const TENSION := preload("res://assets/audio/music_tension.wav")
-const VICTORY := preload("res://assets/audio/music_victory.wav")
-const DEFEAT := preload("res://assets/audio/music_defeat.wav")
+## The wind over the field, under the music while a battle lasts.
+const WIND := preload("res://assets/audio/ambience_wind.ogg")
+const QUIET := preload("res://assets/audio/music_quiet.ogg")
+const COMBAT := preload("res://assets/audio/music_combat.ogg")
+## Battle music for each enemy faction; other battles use COMBAT.
+const THEMES: Dictionary[String, AudioStream] = {
+	"barons": preload("res://assets/audio/music_barons.ogg"),
+	"empire": preload("res://assets/audio/music_empire.ogg"),
+	"horde": preload("res://assets/audio/music_horde.ogg"),
+	"undead": preload("res://assets/audio/music_undead.ogg"),
+	"beasts": preload("res://assets/audio/music_beasts.ogg"),
+}
+const TENSION := preload("res://assets/audio/music_tension.ogg")
+const VICTORY := preload("res://assets/audio/music_victory.ogg")
+const DEFEAT := preload("res://assets/audio/music_defeat.ogg")
 const BREATH_FLAMES: int = 9
 const VOICES: int = 10
 ## Marks are taken for soldiers this far around the visible area (px), on SoldierArt's grid.
@@ -35,7 +103,10 @@ var _audible: bool = true
 
 var _voices: Array[AudioStreamPlayer2D] = []
 var _music := AudioStreamPlayer.new()
+var _wind := AudioStreamPlayer.new()
 var _voice: int = 0
+## The last tick whose artillery launches were heard (siege shots carry their start tick).
+var _launch_tick: int = -1
 var _talk_queue: Array[SimEvent] = []
 var _shake: float = 0.0
 var _time: float = 0.0
@@ -93,13 +164,18 @@ func _ready() -> void:
 	talk.z_as_relative = false
 	add_child(talk)
 	add_child(_music)
+	add_child(_wind)
 	# The dummy driver never mixes, so stopped playbacks are never released: stay silent.
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
 		return
-	_music.volume_db = -23.0
+	_music.volume_db = -21.0
 	_music.bus = GameOptions.MUSIC_BUS
 	_music.finished.connect(_loop_music)
+	_wind.stream = WIND
+	_wind.volume_db = -12.0
+	_wind.bus = GameOptions.EFFECTS_BUS
+	_wind.finished.connect(_wind.play)
 	for i in VOICES:
 		var sound := AudioStreamPlayer2D.new()
 		sound.max_distance = 950.0
@@ -116,6 +192,10 @@ func _exit_tree() -> void:
 		_music.finished.disconnect(_loop_music)
 	_music.stop()
 	_music.stream = null
+	if _wind.finished.is_connected(_wind.play):
+		_wind.finished.disconnect(_wind.play)
+	_wind.stop()
+	_wind.stream = null
 	for voice in _voices:
 		voice.stop()
 		voice.stream = null
@@ -124,6 +204,7 @@ func _exit_tree() -> void:
 func reset() -> void:
 	_effects.clear()
 	_alarm_machine = -1
+	_launch_tick = -1
 	_shake = 0.0
 	_talk_queue.clear()
 	talk.reset()
@@ -136,7 +217,7 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 	var played := 0
 	for event in messages:
 		var point := BattleSpace.project(event.to, event.target_z)
-		var sound: AudioStreamWAV
+		var sound := ""
 		var accent := false
 		match event.type:
 			SimEvent.Type.FIRE:
@@ -144,12 +225,15 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 					point = BattleSpace.project(event.from, event.source_z)
 					var direction := -1.0 if event.to.x < event.from.x else 1.0
 					point += Vector2(direction * 28.0, -19.0)
-					sound = SHOT
+					sound = "musket"
 					_effects.append(
 						Effect.new(event.type, point, SiegeEffects.MUZZLE_LIFETIME, direction)
 					)
+				elif event.projectile_kind != UnitDef.Projectile.NONE:
+					point = BattleSpace.project(event.from, event.source_z)
+					sound = "bow"
 			SimEvent.Type.HIT, SimEvent.Type.BRACED, SimEvent.Type.CHARGE:
-				sound = HIT
+				sound = sound_of_blow(event)
 				var spark := Effect.new(
 					event.type, point - Vector2(0, 18), 0.45 if event.critical else 0.24
 				)
@@ -158,22 +242,85 @@ func events(messages: Array[SimEvent], camera_position: Vector2) -> void:
 				_effects.append(spark)
 				accent = event.critical
 			SimEvent.Type.DIED:
-				sound = CRY
+				sound = "death"
 			SimEvent.Type.IMPACT:
-				sound = IMPACT
+				sound = "impact"
 				_effects.append(Effect.new(event.type, point, 0.57))
 				var distance := point.distance_to(camera_position)
 				_shake = maxf(_shake, 6.5 * (1.0 - clampf(distance / 700.0, 0.0, 1.0)))
 			SimEvent.Type.BREATH:
-				sound = IMPACT
+				sound = "dragon_fire"
 				_breath(event)
-		if sound != null and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
+		if sound != "" and played < 6 and point.distance_squared_to(camera_position) < 950.0 ** 2:
 			_play(sound, point, accent)
-			if sound == SHOT or sound == IMPACT or sound == CRY:
-				_caption(sound)
+			_caption(sound)
 			played += 1
 	while _effects.size() > 220:
 		_effects.pop_front()
+
+
+## The bank a blow sounds with: an arrow striking, steel on steel, a heavy crash for a
+## critical hit or a charge, pike shafts splintering when a charge breaks on them.
+static func sound_of_blow(event: SimEvent) -> String:
+	if event.type == SimEvent.Type.BRACED:
+		return "splinter"
+	if event.type == SimEvent.Type.CHARGE or event.critical:
+		return "heavy_hit"
+	return "arrow_hit" if event.ranged else "clash"
+
+
+## The bank of [param sound] (a key of LOUDNESS).
+static func bank(sound: String) -> Array[AudioStream]:
+	match sound:
+		"musket":
+			return MUSKET
+		"bow":
+			return BOW
+		"arrow_hit":
+			return ARROW_HIT
+		"clash":
+			return CLASH
+		"heavy_hit":
+			return HEAVY_HIT
+		"splinter":
+			return SPLINTER
+		"death":
+			return DEATH
+		"cannon":
+			return CANNON
+		"catapult":
+			return CATAPULT
+		"impact":
+			return IMPACT
+		"dragon_fire":
+			return DRAGON_FIRE
+	return ALARM
+
+
+## Engines and towers firing (view only: siege shots carry the tick they left at). Cannons
+## boom, catapults and trebuchets thump, ballistas and arrow towers twang.
+func _launches(world: SimWorld, camera_position: Vector2) -> void:
+	if world.tick < _launch_tick:  # another battle or a rewound replay: hear from now on
+		_launch_tick = world.tick - 1
+	if world.siege == null or world.tick <= _launch_tick:
+		return
+	var played := 0
+	for shot in world.siege.shots:
+		if shot.start_tick <= _launch_tick or shot.start_tick > world.tick or played >= 3:
+			continue
+		var point := BattleSpace.project(shot.origin)
+		if point.distance_squared_to(camera_position) < 950.0 ** 2:
+			_play(sound_of_launch(shot), point)
+			played += 1
+	_launch_tick = world.tick
+
+
+static func sound_of_launch(shot: SiegeShot) -> String:
+	if shot.bounces:
+		return "cannon"
+	if shot.lob:
+		return "catapult"
+	return "bow"
 
 
 ## A dragon's fire line: a chain of short-lived flames from the beast to the end of reach.
@@ -204,6 +351,10 @@ func update(
 	if _audible and _music.stream != music:
 		_music.stream = music
 		_music.play()
+	if _audible and not _wind.playing:
+		_wind.play()
+	if _audible:
+		_launches(world, camera.position)
 	if world.siege != null:
 		_warn(world.siege)
 	_animate(ticker, camera, delta)
@@ -243,7 +394,7 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
 ## lasts, a tense loop while the gate is about to break, then a fanfare or a lament.
-static func pick_music(world: SimWorld) -> AudioStreamWAV:
+static func pick_music(world: SimWorld) -> AudioStream:
 	var winner := world.get_winner()
 	if winner != SimWorld.NO_WINNER:
 		if winner == SimWorld.DRAW:
@@ -292,37 +443,44 @@ func _warn(siege: SiegeBattle) -> void:
 			and absf(machine.pos.x - siege.fortress.x) < 147.0
 		):
 			_alarm_machine = machine.id
-			_play(ALARM, BattleSpace.project(machine.pos))
-			_caption(ALARM)
+			_play("alarm", BattleSpace.project(machine.pos))
+			_caption("alarm")
 
 
-func _caption(sound: AudioStreamWAV) -> void:
-	_subtitle_until = _time + 2.5
-	if sound == ALARM:
-		subtitle = "Alarm: ram at the gate"
-	elif sound == IMPACT:
-		subtitle = "Artillery impact"
-	elif sound == SHOT:
-		subtitle = "Gunfire"
-	else:
-		subtitle = "A soldier cries out"
+func _caption(sound: String) -> void:
+	var text := ""
+	match sound:
+		"alarm":
+			text = "Alarm: ram at the gate"
+		"impact":
+			text = "Artillery impact"
+		"musket":
+			text = "Gunfire"
+		"death":
+			text = "A soldier cries out"
+		"dragon_fire":
+			text = "Dragon fire"
+	if text != "":
+		subtitle = text
+		_subtitle_until = _time + 2.5
 
 
 ## [param accent]: a critical hit rings higher and louder than an ordinary blow.
-func _play(sound: AudioStreamWAV, point: Vector2, accent: bool = false) -> void:
+func _play(sound: String, point: Vector2, accent: bool = false) -> void:
 	if not _audible:
 		return
+	var takes := bank(sound)
 	var voice := _voices[_voice % VOICES]
 	voice.stop()
-	voice.stream = sound
+	voice.stream = takes[_voice % takes.size()]
 	voice.position = point
 	voice.pitch_scale = 0.92 + float(_voice % 5) * 0.044
-	voice.volume_db = -11.0 if sound == CRY else -6.0
+	voice.volume_db = LOUDNESS[sound]
 	if accent:
-		voice.pitch_scale *= 1.3
+		voice.pitch_scale *= 1.15
 		voice.volume_db += 3.0
 	voice.play()
-	_voice = (_voice + 1) % 50
+	_voice = (_voice + 1) % 60
 
 
 func _draw() -> void:

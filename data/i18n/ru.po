@@ -303,6 +303,9 @@ msgstr "Двойная скорость"
 msgid "Dragon"
 msgstr "Дракон"
 
+msgid "Dragon fire"
+msgstr "Драконье пламя"
+
 msgid "Dragoon"
 msgstr "Драгун"
 

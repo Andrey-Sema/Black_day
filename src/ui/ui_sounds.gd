@@ -3,8 +3,8 @@ extends Node
 ## Interface sounds: a soft click for every button of the HUD (buttons added later included)
 ## and hammer knocks when fortifications are ordered. Silent in headless runs.
 
-const CLICK := preload("res://assets/audio/ui_click.wav")
-const BUILD := preload("res://assets/audio/ui_build.wav")
+const CLICK := preload("res://assets/audio/ui_click.ogg")
+const BUILD := preload("res://assets/audio/ui_build.ogg")
 
 var audible: bool = true
 var clicks: int = 0
@@ -15,8 +15,8 @@ var _work := AudioStreamPlayer.new()
 
 func _ready() -> void:
 	audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
-	_player.volume_db = -16.0
-	_work.volume_db = -10.0
+	_player.volume_db = -20.0
+	_work.volume_db = -8.0
 	_player.bus = GameOptions.EFFECTS_BUS
 	_work.bus = GameOptions.EFFECTS_BUS
 	add_child(_player)
@@ -59,7 +59,7 @@ func _hook(node: Node) -> void:
 		button.pressed.connect(click)
 
 
-func _play(player: AudioStreamPlayer, sound: AudioStreamWAV) -> void:
+func _play(player: AudioStreamPlayer, sound: AudioStream) -> void:
 	if not audible:
 		return
 	player.stream = sound
