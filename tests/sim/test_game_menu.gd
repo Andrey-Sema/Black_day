@@ -60,6 +60,58 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	await frames(3)
 
 
+func test_menu_pages_open_deeper_and_esc_comes_back() -> void:
+	var menu := GameMenu.new()
+	menu.allow_quit = false
+	tree.root.add_child(menu)
+	await frames(1)
+	var said: Array[StringName] = []
+	menu.chosen.connect(func(action: StringName) -> void: said.append(action))
+	menu.open(GameMenu.Mode.MAIN, false)
+	assert_eq(menu.page, GameMenu.FIRST_PAGE)
+	assert_false(menu.has_item(&"continue"), "nothing to continue")
+	assert_true(menu.has_item(&"story") and menu.has_item(&"bindings"), "items of deeper pages")
+	menu.choose(&"play")
+	assert_eq(menu.page, &"play")
+	assert_true(said.is_empty(), "opening a page is the menu's own business")
+	menu.back()
+	assert_eq(menu.page, GameMenu.FIRST_PAGE)
+	assert_true(menu.visible, "Esc on the first page keeps the title menu")
+	menu.show_page(&"settings")
+	menu.choose(&"back")
+	assert_eq(menu.page, GameMenu.FIRST_PAGE)
+	menu.choose(&"story")
+	assert_eq(said, [&"story"] as Array[StringName])
+	assert_false(menu.visible)
+	menu.open(GameMenu.Mode.PAUSE)
+	menu.show_page(&"play")
+	assert_eq(menu.page, GameMenu.FIRST_PAGE, "the pause menu has no Play page")
+	menu.show_page(&"settings")
+	menu.back()
+	assert_true(menu.visible and menu.page == GameMenu.FIRST_PAGE)
+	menu.back()
+	assert_false(menu.visible, "Esc on the pause menu's first page resumes")
+	menu.queue_free()
+	await frames(2)
+
+
+func test_the_scribes_speak_after_five_clicks_on_the_title() -> void:
+	var menu := GameMenu.new()
+	tree.root.add_child(menu)
+	await frames(1)
+	var subtitle: Label = menu.get("_subtitle")
+	var plain := subtitle.text
+	for i in GameMenu.SCRIBE_CLICKS - 1:
+		menu.click_title()
+	assert_eq(subtitle.text, plain, "four clicks: nothing yet")
+	menu.click_title()
+	assert_true(subtitle.text.contains("Claude"), subtitle.text)
+	menu.click_title()
+	assert_true(subtitle.text != plain and subtitle.text.contains("Brother"), subtitle.text)
+	menu.queue_free()
+	await frames(2)
+
+
 func test_restart_in_the_pause_menu_starts_the_battle_again() -> void:
 	sandbox = (load(SCENE) as PackedScene).instantiate()
 	(sandbox.get("_hud") as BattleHud).menu.allow_quit = false

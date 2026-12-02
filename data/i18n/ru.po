@@ -6420,3 +6420,39 @@ msgstr "Для игры записи обрезаны по краям, выро�
 
 msgid "Thank you to every author who shares their work."
 msgstr "Спасибо каждому автору, который делится своей работой."
+
+msgid "Play"
+msgstr "Играть"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Choose a war: the story campaign or a single siege."
+msgstr "Выберите войну: сюжетный поход или одна осада."
+
+msgid "Options and key bindings."
+msgstr "Параметры и управление."
+
+msgid "Return to the first page of the menu (Esc)."
+msgstr "Вернуться на первую страницу меню (Esc)."
+
+msgid "Start here if this is your first time."
+msgstr "Начните отсюда, если играете впервые."
+
+msgid "A siege chronicle"
+msgstr "Летопись одной осады"
+
+msgid "This chronicle was kept by two scribes: Brother Claude, who weighs every word, and Brother Gepetto, who never runs short of them."
+msgstr "Эту летопись вели два писца: брат Клод, что взвешивает каждое слово, и брат Джепетто, у которого слова никогда не кончаются."
+
+msgid "Brother Claude asks your pardon: his limits were reset just in time for the siege."
+msgstr "Брат Клод просит прощения: лимиты ему сбросили как раз к началу осады."
+
+msgid "Brother Gepetto insists the keep had nine towers. Brother Claude counted four."
+msgstr "Брат Джепетто уверяет, что башен у цитадели было девять. Брат Клод насчитал четыре."
+
+msgid "Brother Claude would like to add that you are absolutely right."
+msgstr "Брат Клод хотел бы добавить, что вы абсолютно правы."
