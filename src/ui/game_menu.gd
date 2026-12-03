@@ -110,6 +110,7 @@ var page: StringName = FIRST_PAGE
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
 var _title := Label.new()
+var _logo := TextureRect.new()
 var _subtitle := Label.new()
 var _heading := Label.new()
 var _list := VBoxContainer.new()
@@ -150,9 +151,25 @@ func _init() -> void:
 	_title.mouse_filter = Control.MOUSE_FILTER_STOP
 	_title.gui_input.connect(_on_title_input)
 	_column.add_child(_title)
+	_logo.texture = TitleMenuArt.texture("title_logo")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	_logo.custom_minimum_size.y = 96.0
+	_logo.tooltip_text = "Black Day"
+	_logo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_logo.gui_input.connect(_on_title_input)
+	_column.add_child(_logo)
 	_subtitle.add_theme_font_size_override("font_size", 20)
 	_subtitle.add_theme_color_override("font_color", MUTED)
 	_column.add_child(_subtitle)
+	var divider := TextureRect.new()
+	divider.texture = TitleMenuArt.texture("divider")
+	divider.visible = divider.texture != null
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	divider.custom_minimum_size.y = 8.0
+	_column.add_child(divider)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 36
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -175,6 +192,11 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	open(mode, _can_continue)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_show_items.call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -266,6 +288,8 @@ func _show_items() -> void:
 	_backdrop.scenery = mode == Mode.MAIN
 	_backdrop.queue_redraw()
 	_title.text = "BLACK DAY" if mode == Mode.MAIN else tr("Paused")
+	_logo.visible = mode == Mode.MAIN and _logo.texture != null
+	_title.visible = not _logo.visible
 	if _report.is_empty():
 		_subtitle.text = (
 			tr("A siege chronicle")
@@ -295,10 +319,16 @@ func _show_items() -> void:
 
 func _make_button(item: Array, action: StringName) -> Button:
 	var button := Button.new()
-	button.text = str(item[1])
+	button.text = tr(str(item[1]))
 	if _opens_page(action):
 		button.text += "  ›"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var icon := _target(action)
+	if icon == &"story" and mode == Mode.PAUSE:
+		icon = &"map"
+	button.icon = TitleMenuArt.texture("icon_" + String(icon))
+	button.add_theme_constant_override("icon_max_width", 34)
+	button.add_theme_constant_override("h_separation", 9)
 	button.custom_minimum_size.y = 50
 	button.add_theme_font_size_override("font_size", 24)
 	button.pressed.connect(choose.bind(_target(action)))
@@ -391,12 +421,15 @@ func _build_card() -> void:
 	_card.offset_top = -210
 	_card.offset_bottom = -76
 	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.06, 0.08, 0.86)
-	style.border_color = Color(GOLD, 0.55)
-	style.border_width_left = 3
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(18)
+	var style: StyleBox = TitleMenuArt.card()
+	if style == null:
+		var plain := StyleBoxFlat.new()
+		plain.bg_color = Color(0.05, 0.06, 0.08, 0.86)
+		plain.border_color = Color(GOLD, 0.55)
+		plain.border_width_left = 3
+		plain.set_corner_radius_all(4)
+		plain.set_content_margin_all(18)
+		style = plain
 	_card.add_theme_stylebox_override("panel", style)
 	add_child(_card)
 	var body := VBoxContainer.new()
@@ -414,8 +447,23 @@ func _build_card() -> void:
 	_card_note.add_theme_color_override("font_color", Color("c8a45a"))
 
 
-## Plain words that light up and step right under the pointer; the main way on is a gold bar.
+## A gold lead action and a shared focus, hover and pressed treatment.
 func _style(button: Button, lead: bool) -> void:
+	if not TitleMenuArt.buttons(button, lead):
+		_plain_buttons(button, lead)
+	var ink := Color("1c140a") if lead else PALE
+	var lit := Color("1c140a") if lead else GOLD
+	button.add_theme_color_override("font_color", ink)
+	button.add_theme_color_override("font_focus_color", lit)
+	button.add_theme_color_override("font_hover_color", lit)
+	button.add_theme_color_override("font_pressed_color", lit)
+	button.add_theme_color_override("font_hover_pressed_color", lit)
+	var icon_tint := Color(0.56, 0.49, 0.40) if lead else Color.WHITE
+	for state: String in ["normal", "focus", "hover", "pressed", "hover_pressed"]:
+		button.add_theme_color_override("icon_%s_color" % state, icon_tint)
+
+
+func _plain_buttons(button: Button, lead: bool) -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color(GOLD, 0.92) if lead else Color(0, 0, 0, 0)
 	normal.set_content_margin_all(10)
@@ -433,10 +481,3 @@ func _style(button: Button, lead: bool) -> void:
 	for state: String in ["hover", "focus", "hover_pressed"]:
 		button.add_theme_stylebox_override(state, hover)
 	button.add_theme_stylebox_override("pressed", pressed)
-	var ink := Color("1c140a") if lead else PALE
-	var lit := Color("1c140a") if lead else GOLD
-	button.add_theme_color_override("font_color", ink)
-	button.add_theme_color_override("font_focus_color", lit)
-	button.add_theme_color_override("font_hover_color", lit)
-	button.add_theme_color_override("font_pressed_color", lit)
-	button.add_theme_color_override("font_hover_pressed_color", lit)

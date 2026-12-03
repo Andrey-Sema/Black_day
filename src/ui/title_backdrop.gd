@@ -2,9 +2,12 @@ class_name TitleBackdrop
 extends Control
 ## The picture behind the title menu: the keep against a sky red with fires, smoke rising
 ## from behind it and embers drifting up. Behind the pause menu it only darkens the battle
-## and the side the menu stands on. Drawn by hand each frame, nothing to load but the keep.
+## and the side the menu stands on. The painted view falls back to the original drawn landscape.
 
 const KEEP := preload("res://assets/art/fortress/stonewatch/keep.png")
+const TITLE_ROOT := "res://assets/art/ui/title/"
+const DESKTOP_ART := TITLE_ROOT + "title_backdrop.png"
+const WIDE_ART := TITLE_ROOT + "title_backdrop_mobile.png"
 const SKY_TOP := Color("07080d")
 const SKY_MID := Color("2a1418")
 const HORIZON := Color("b4461c")
@@ -17,12 +20,30 @@ const EMBERS: int = 70
 const SMOKE: int = 9
 
 ## True behind the title menu; false behind the pause menu (the battle shows through).
-var scenery: bool = true
+var scenery: bool = true:
+	set(value):
+		scenery = value
+		if not scenery:
+			_release_landscape()
 var _time: float = 0.0
+var _landscape_path := ""
+var _landscape: Texture2D
+var _smoke_sprite := _art_at(TITLE_ROOT + "smoke_puff.png")
+var _ember_sprite := _art_at(TITLE_ROOT + "ember.png")
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_release_landscape()
+
+
+func _release_landscape() -> void:
+	_landscape = null
+	_landscape_path = ""
 
 
 func _process(delta: float) -> void:
@@ -38,15 +59,39 @@ func _draw() -> void:
 	if area.size.x < 1.0 or area.size.y < 1.0:
 		return
 	if scenery:
-		_sky(area)
-		_hills(area)
-		_smoke(area)
-		_keep(area)
-		_ground(area)
+		if _paint_landscape(area):
+			_smoke(area, true)
+		else:
+			_sky(area)
+			_hills(area)
+			_smoke(area, false)
+			_keep(area)
+			_ground(area)
 		_embers(area)
 	else:
 		draw_rect(area, Color(0.02, 0.03, 0.05, 0.62))
 	_menu_side(area)
+
+
+func _paint_landscape(area: Rect2) -> bool:
+	var path := WIDE_ART if area.size.aspect() > 2.0 else DESKTOP_ART
+	if path != _landscape_path:
+		_landscape_path = path
+		_landscape = _art_at(path)
+		if _landscape == null and path == WIDE_ART:
+			_landscape = _art_at(DESKTOP_ART)
+	if _landscape == null:
+		return false
+	var art := _landscape.get_size()
+	var scale := maxf(area.size.x / art.x, area.size.y / art.y)
+	var extent := art * scale
+	var offset := Vector2(area.size.x - extent.x, (area.size.y - extent.y) * 0.18)
+	draw_texture_rect(_landscape, Rect2(area.position + offset, extent), false)
+	return true
+
+
+static func _art_at(path: String) -> Texture2D:
+	return ResourceLoader.load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 func _sky(area: Rect2) -> void:
@@ -91,7 +136,7 @@ func _hills(area: Rect2) -> void:
 
 
 ## Columns of smoke from behind the keep: soft discs that rise, swell and fade.
-func _smoke(area: Rect2) -> void:
+func _smoke(area: Rect2, painted: bool) -> void:
 	var base := _keep_rect(area)
 	for i in SMOKE:
 		var phase := fposmod(_time * 0.035 + i / float(SMOKE), 1.0)
@@ -100,9 +145,14 @@ func _smoke(area: Rect2) -> void:
 		var y := base.position.y + base.size.y * 0.2 - phase * area.size.y * 0.55
 		var radius := area.size.y * (0.04 + 0.11 * phase)
 		var alpha := 0.5 * sin(phase * PI)
-		# A soft edge: a wide faint disc around a denser core.
-		draw_circle(Vector2(x, y), radius, Color(SMOKE_TINT, alpha * 0.3))
-		draw_circle(Vector2(x, y), radius * 0.7, Color(SMOKE_TINT, alpha * 0.35))
+		if _smoke_sprite != null:
+			var extent := Vector2(radius * 2.8, radius * 2.35)
+			var at := Vector2(x, y) - extent * 0.5
+			var opacity := alpha * (0.22 if painted else 0.78)
+			draw_texture_rect(_smoke_sprite, Rect2(at, extent), false, Color(SMOKE_TINT, opacity))
+		else:
+			draw_circle(Vector2(x, y), radius, Color(SMOKE_TINT, alpha * 0.3))
+			draw_circle(Vector2(x, y), radius * 0.7, Color(SMOKE_TINT, alpha * 0.35))
 
 
 func _keep(area: Rect2) -> void:
@@ -139,8 +189,19 @@ func _embers(area: Rect2) -> void:
 		var x := area.size.x * (0.3 + 0.7 * _hash(i, 4)) + sin(_time * 1.3 + i) * 18.0
 		var y := area.size.y * (1.0 - phase * 1.1)
 		var bright := sin(phase * PI) * (0.6 + 0.4 * sin(_time * 9.0 + i * 1.7))
-		var spark := Color(1.0, 0.55 + 0.3 * _hash(i, 5), 0.2, clampf(bright, 0.0, 1.0))
-		draw_circle(Vector2(x, y), 1.2 + 1.6 * _hash(i, 6), spark)
+		var radius := 1.2 + 1.6 * _hash(i, 6)
+		var opacity := clampf(bright, 0.0, 1.0)
+		if _ember_sprite != null:
+			var extent := Vector2.ONE * radius * 4.0
+			draw_texture_rect(
+				_ember_sprite,
+				Rect2(Vector2(x, y) - extent * 0.5, extent),
+				false,
+				Color(1.0, 1.0, 1.0, opacity)
+			)
+		else:
+			var spark := Color(1.0, 0.55 + 0.3 * _hash(i, 5), 0.2, opacity)
+			draw_circle(Vector2(x, y), radius, spark)
 
 
 ## The menu's side of the screen is darker so its words read over any picture.

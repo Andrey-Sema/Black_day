@@ -205,3 +205,54 @@ func _escape() -> void:
 	var release := InputEventAction.new()
 	release.action = &"ui_cancel"
 	tree.root.push_input(release)
+
+
+func test_the_painted_title_keeps_the_pause_label_and_title_click() -> void:
+	var language := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var menu := GameMenu.new()
+	tree.root.add_child(menu)
+	menu.open(GameMenu.Mode.MAIN, false)
+	var title: Label = menu.get("_title")
+	var logo: TextureRect = menu.get("_logo")
+	var backdrop: TitleBackdrop = menu.get("_backdrop")
+	assert_true(logo.visible and logo.texture != null)
+	assert_false(title.visible)
+	assert_true(backdrop.scenery)
+	var buttons: Dictionary = menu.get("_buttons")
+	var play_button := buttons[&"first:play"] as Button
+	var settings_button := buttons[&"first:settings"] as Button
+	assert_eq(play_button.text, "Играть  ›")
+	assert_eq(settings_button.text, "Настройки  ›")
+	assert_eq(play_button.icon, TitleMenuArt.texture("icon_play"))
+	assert_true(play_button.get_theme_stylebox("focus") is StyleBoxTexture)
+	assert_true(
+		(
+			play_button.get_theme_stylebox("focus").get_margin(SIDE_LEFT)
+			> play_button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
+		)
+	)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	logo.gui_input.emit(click)
+	assert_eq(menu.get("_title_clicks"), 1)
+	backdrop._landscape = logo.texture
+	menu.hide()
+	assert_true(backdrop._landscape == null)
+	backdrop._landscape = logo.texture
+	menu.open(GameMenu.Mode.PAUSE)
+	assert_true(backdrop._landscape == null)
+	assert_true(title.visible)
+	assert_false(logo.visible)
+	assert_false(backdrop.scenery)
+	var resume_button := buttons[&"resume"] as Button
+	assert_eq(resume_button.icon, TitleMenuArt.texture("icon_resume"))
+	var map_button := buttons[&"story"] as Button
+	assert_eq(map_button.icon, TitleMenuArt.texture("icon_map"))
+	TranslationServer.set_locale("en")
+	await tree.process_frame
+	settings_button = buttons[&"first:settings"] as Button
+	assert_eq(settings_button.text, "Settings  ›")
+	menu.free()
+	TranslationServer.set_locale(language)
