@@ -159,6 +159,11 @@ func _load_battle() -> void:
 		_story.notice = "The saved battle cannot be loaded on this version."
 		_story.dirty = true
 		return
+	if state != null and not _story.can_resume(state):
+		_resume = null
+		if not _story.unfinished().is_empty():
+			_story.request("deploy", _story.unfinished())
+		return
 	if state != null:
 		state.verified = state.verified and _resume.latest
 		_story.adopt(_campaign, state, _resume.retry)

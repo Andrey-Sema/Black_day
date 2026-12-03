@@ -105,7 +105,7 @@ static func describe(
 				(UiText.t("Gate %d") if section.gate else UiText.t("Section %d")) % (id + 1)
 			)
 			var line := title + " · " + (UiText.t("%d/%d HP") % [section.hp, section.max_hp])
-			line += "\n" + UiText.t("Click: repair, towers, defenders")
+			line += "\n" + UiText.t("Click: wall condition and defenders")
 			if has_selection:
 				line += "\n" + UiText.t("Right-click: send selected up")
 			return line

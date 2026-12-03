@@ -419,3 +419,27 @@
 | `assets/art/ui/talk/tail_order.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/talk/tail_threat.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/map/act_1.png` | оригинальная иллюстрация ImageGen для карты первого акта Black Day, композиция и подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/barons_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/barons_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/beasts.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/beasts_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/beasts_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/camp_works.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/horde.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/horde_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/horde_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/undead.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/undead_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/undead_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/ui/event_seal.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/house.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/quarry.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/war_school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/cathedral.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/armory.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/mercenary_camp.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |

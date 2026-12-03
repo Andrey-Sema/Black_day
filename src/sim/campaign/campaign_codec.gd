@@ -350,8 +350,26 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	var store := _read_range(data, "warehouse", 0, roundi(db.siege.number("powder_hp")))
 	if store < 0 or (store > 0) != warehouse:
 		return false
+	var raw_levels: Variant = data.get("wall_levels", {})
+	if not raw_levels is Dictionary:
+		return false
+	var levels: Dictionary = raw_levels
+	for key: Variant in levels:
+		if not key is String or not str(key).is_valid_int():
+			return false
+		var index := str(key).to_int()
+		if (
+			str(index) != str(key)
+			or index not in range(segments.size())
+			or segments[index].gate
+			or _range(levels[key], 2, 2) < 0
+		):
+			return false
 	for section in segments:
-		if _range(values[section.index], 0, section.max_hp) < 0:
+		var full := section.max_hp
+		if levels.has(str(section.index)):
+			full += roundi(db.siege.number("wall_upgrade_hp"))
+		if _range(values[section.index], 0, full) < 0:
 			return false
 	if not CampaignBuildings.restore(siege, data):
 		return false

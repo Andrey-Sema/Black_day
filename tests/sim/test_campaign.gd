@@ -76,7 +76,7 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	assert_eq(state.build(db, "barracks"), "")
 	assert_eq(state.hire(db, &"archer"), "")
 	assert_eq(state.build(db, "market"), "")
-	assert_eq(state.squad_cap(), 18)
+	assert_eq(state.squad_cap(), 19)
 	assert_eq(state.roster.size(), 13)
 	state.phase = PHASE.NIGHT
 	state.gold = 0

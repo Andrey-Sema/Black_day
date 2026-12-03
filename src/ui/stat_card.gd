@@ -67,6 +67,7 @@ func _init() -> void:
 	_price.add_theme_color_override("font_color", Color("f0c95a"))
 	head.add_child(_price)
 	_kind.add_theme_font_size_override("font_size", 14)
+	_kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_kind)
 	body.add_child(_note)  # what the choice is for comes first: the numbers below may scroll
 	_grid.columns = 4
@@ -164,6 +165,8 @@ func _traits(def: UnitDef, db: GameDB) -> String:
 static func _cell(text: String, tint: Color) -> Label:
 	var label := Label.new()
 	label.text = text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", tint)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED

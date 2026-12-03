@@ -347,12 +347,14 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 		return true
 	if squad.wall_section >= 0:
 		siege.dismount(world, squad, 0)
-	var point := siege.fortress.face(section, 0, squad.def.radius + 4.0)
+	var depth := (siege.works.rampart_rows(section) - 1) * siege.fortress.half_width * 2.0
+	var point := siege.fortress.face(section, 0, depth + squad.def.radius + 4.0)
 	if squad.anchor.distance_to(point) > WORK_REACH:
 		SquadAI.move_for_siege(world, squad, point, WORK_REACH * 0.6)
 		return false
 	if task.operation == SiegeCommand.Action.MOUNT:
-		siege.mount(world, squad, section)
+		if not siege.mount(world, squad, section):
+			siege.message("No free wall positions for this squad.")
 		return true
 	if world.tick >= task.ready_at:
 		var amount := roundi(siege.catalog.number("repair"))

@@ -33,7 +33,7 @@ const STEPS: Array[Dictionary] = [
 		"text":
 		(
 			"Open Building → Towers. A tower shoots on its own: pick one, then click a place "
-			+ "behind the wall. Towers of the second row reach 10% further forward."
+			+ "on the field. Right-click to exit placement."
 		),
 		"need": "siege",
 		"stage": Stage.ANY,
@@ -41,7 +41,7 @@ const STEPS: Array[Dictionary] = [
 	{
 		"fact": "popup",
 		"goal": true,
-		"text": "Click a wall section: repair it, build a tower or select who stands on it.",
+		"text": "Click a wall section to repair it, reinforce it or select its defenders.",
 		"need": "siege",
 		"stage": Stage.ANY,
 	},

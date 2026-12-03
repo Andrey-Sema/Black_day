@@ -13,6 +13,7 @@ var team: int
 var pos: Vector2  ## x = along the battlefield, y = depth
 var prev_pos: Vector2  ## position at the previous tick, for render interpolation
 var velocity: Vector2 = Vector2.ZERO  ## px/s measured over the last tick (used for aim lead)
+var rampart_slot: Vector2 = Vector2.INF
 var z: float = 0.0  ## height above ground
 var slow_until: int = 0
 var slow_factor: float = 1.0

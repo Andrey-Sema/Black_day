@@ -25,16 +25,14 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"barracks": preload(ROOT + "barracks.png"),
 	"tenement": TENEMENTS[0],
 	"castle": KEEP,  ## the castle's upgrades: the keep itself, painted at its own place
-	## 0.16.0 stand-ins until their own pictures come (docs/art/SETTLEMENT_AND_CAMP.md).
-	"house": TENEMENTS[1],
-	"quarry": preload(ROOT + "smithy.png"),
-	"tiltyard": preload(ROOT + "barracks.png"),
-	"school": preload(ROOT + "guild.png"),
-	"war_school": preload(ROOT + "barracks.png"),
-	## 0.17.0 stand-ins (docs/tasks/ART_TOWN_AND_MERCENARIES.md).
-	"cathedral": preload(ROOT + "guild.png"),
-	"armory": preload(ROOT + "smithy.png"),
-	"mercenary_camp": preload(ROOT + "barracks.png"),
+	"house": preload(ROOT + "house.png"),
+	"quarry": preload(ROOT + "quarry.png"),
+	"tiltyard": preload(ROOT + "tiltyard.png"),
+	"school": preload(ROOT + "school.png"),
+	"war_school": preload(ROOT + "war_school.png"),
+	"cathedral": preload(ROOT + "cathedral.png"),
+	"armory": preload(ROOT + "armory.png"),
+	"mercenary_camp": preload(ROOT + "mercenary_camp.png"),
 }
 const BACK_ROW: float = -215.0
 const FRONT_ROW: float = 245.0
@@ -105,7 +103,12 @@ static func court_point(siege: SiegeBattle) -> Vector2:
 
 
 static func plot_width(key: String) -> float:
-	return 136.0 if key == "barracks" else 108.0
+	match key:
+		"barracks":
+			return 136.0
+		"house":
+			return 76.0
+	return 108.0
 
 
 ## Where [param key]'s picture is drawn around [param foot] (the keep for "keep").

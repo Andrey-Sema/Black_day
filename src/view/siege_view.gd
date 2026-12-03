@@ -3,6 +3,40 @@ extends RefCounted
 ## Read-only silhouettes and threat markers for the siege sandbox.
 
 const DAMAGE_BAR := Color("edba66")
+const CAMP_ROOT := "res://assets/art/fortress/camp/"
+const CAMP_WORKS := preload(CAMP_ROOT + "camp_works.png")
+const CAMPS: Dictionary[String, Array] = {
+	"barons":
+	[
+		CitadelBuildings.CAMP,
+		preload(CAMP_ROOT + "barons_damaged.png"),
+		preload(CAMP_ROOT + "barons_ruins.png"),
+	],
+	"empire":
+	[
+		preload(CAMP_ROOT + "empire.png"),
+		preload(CAMP_ROOT + "empire_damaged.png"),
+		preload(CAMP_ROOT + "empire_ruins.png"),
+	],
+	"horde":
+	[
+		preload(CAMP_ROOT + "horde.png"),
+		preload(CAMP_ROOT + "horde_damaged.png"),
+		preload(CAMP_ROOT + "horde_ruins.png"),
+	],
+	"undead":
+	[
+		preload(CAMP_ROOT + "undead.png"),
+		preload(CAMP_ROOT + "undead_damaged.png"),
+		preload(CAMP_ROOT + "undead_ruins.png"),
+	],
+	"beasts":
+	[
+		preload(CAMP_ROOT + "beasts.png"),
+		preload(CAMP_ROOT + "beasts_damaged.png"),
+		preload(CAMP_ROOT + "beasts_ruins.png"),
+	],
+}
 
 
 static func terrain(
@@ -13,7 +47,8 @@ static func terrain(
 	frozen: bool,
 	light: Color,
 	buildings: Dictionary = {},
-	masonry: int = 0
+	masonry: int = 0,
+	faction: String = ""
 ) -> void:
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
@@ -45,7 +80,7 @@ static func terrain(
 		)
 
 	for machine in siege.machines:
-		_machine(canvas, siege, machine, tick)
+		_machine(canvas, siege, machine, tick, faction, light)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
@@ -63,10 +98,16 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 
 static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
+	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+	var ground := BuildPlacement.field_point(projected)
+	var field_wall := siege.works.wall_at(ground)
+	if field_wall != null:
+		var attached := siege.works.attached_section(field_wall.center, field_wall.across)
+		if attached != null and attached.hp > 0:
+			return attached.index
 	if absf(point.x - wall.x) > wall.half_width + 8.0:
 		return -1
-	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
-	var world_y := projected.y / BattleSpace.DEPTH
+	var world_y := ground.y
 	if world_y < wall.bounds.position.y or world_y > wall.bounds.end.y:
 		return -1
 	var section := wall.section_at(world_y)
@@ -84,7 +125,7 @@ static func _wall(
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section, light, masonry)
+	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1))
 	if not section.gate:
 		_section_status(canvas, section, center)
 	var towers := siege.towers_on(section.index)
@@ -117,8 +158,16 @@ static func _machine_position(machine: SiegeMachine) -> Vector2:
 	return BattleSpace.project(machine.pos) - Vector2(0, 10)
 
 
-static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, tick: int) -> void:
+static func _machine(
+	canvas: Node2D,
+	siege: SiegeBattle,
+	machine: SiegeMachine,
+	tick: int,
+	faction: String,
+	light: Color
+) -> void:
 	var point := _machine_position(machine)
+	var camp_lift := 0.0
 	if machine.profile.mode == &"ram":
 		FortressArt.ram(canvas, machine, point, tick)
 		var contact := siege.fortress.face(siege.fortress.segments[machine.target_section], 1, 0)
@@ -127,10 +176,10 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 			BattleSpace.project(contact) - Vector2(0, 17),
 			SiegeEngineArt.work_age(machine, tick)
 		)
+	elif machine.profile.mode == &"camp":
+		camp_lift = _camp(canvas, machine, point + Vector2(0, 12), faction, light)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
-	elif machine.profile.mode == &"camp":
-		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
 			_ladder(canvas, siege, machine, point)
@@ -143,7 +192,7 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 	if not machine.active():
 		return
 	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
-	var name_pos := point + Vector2(-26, -lift)
+	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
 	_label(canvas, name_pos + Vector2(1, 2), machine.profile.title, Color("27231d"), 20)
 	_label(canvas, name_pos, machine.profile.title, Color("fff0d4"), 20)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
@@ -168,6 +217,19 @@ static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -
 			canvas.draw_circle(point, 10, Color("ab6645"))
 			canvas.draw_arc(point, 10, 0, TAU, 16, shade, 2)
 			canvas.draw_circle(point + Vector2(5, -8), 3, Color("ffcf77"))
+
+
+static func _camp(
+	canvas: Node2D, machine: SiegeMachine, foot: Vector2, faction: String, light: Color
+) -> float:
+	var states: Array = CAMPS.get(faction, CAMPS["barons"])
+	var index := 2 if not machine.active() else (1 if machine.hp * 2 <= machine.max_hp else 0)
+	var texture := states[index] as Texture2D
+	if machine.profile.id == &"camp_works" and machine.active():
+		texture = CAMP_WORKS
+	var width := 112.0
+	CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
+	return 4.0 + 0.96 * width * texture.get_height() / texture.get_width()
 
 
 static func _ladder(

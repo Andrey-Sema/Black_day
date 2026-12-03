@@ -292,6 +292,7 @@ class Economy:
 	var repair_cost: int
 	var gate_repair_multiplier: int
 	## A length of wall built anywhere on the field (FieldWorks).
+	var wall_upgrade_cost: int
 	var field_wall_cost: int
 	var upgrade_cost: int
 	var range_upgrade_cost: int

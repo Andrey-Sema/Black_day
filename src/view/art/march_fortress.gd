@@ -91,7 +91,21 @@ static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
 ## Foot of the tower at [param spot] of [param siege], in its line (TowerLines).
 static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
 	var row := TowerLines.row(siege.towers.keys(), spot)
-	return site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
+	var foot := site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
+	# A tower behind a neighbouring section can also cover the walk in this projection.
+	var area := Rect2(foot - Vector2(55.0, 150.0), Vector2(110.0, 156.0))
+	var depth := 0.0
+	var elevation := siege.fortress.height * BattleSpace.HEIGHT
+	for piece in siege.works.walls:
+		if siege.works.attached_section(piece.center, piece.across) == null:
+			continue
+		var ground := siege.works.wall_rect(piece)
+		var masonry: Rect2 = BattleSpace.PROJECTION * ground
+		masonry.position.y -= elevation
+		masonry.size.y += elevation
+		if area.intersects(masonry):
+			depth = maxf(depth, siege.fortress.x - siege.fortress.half_width - ground.position.x)
+	return foot - Vector2(depth, 0.0)
 
 
 ## The standing or wrecked tower whose platform is under [param point] (canvas), or null.

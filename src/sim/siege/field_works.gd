@@ -16,6 +16,8 @@ const WALL_CLEARANCE_INSIDE: float = 110.0
 const WALL_CLEARANCE_OUTSIDE: float = 60.0
 ## Wall pieces placed this close to the end of a piece of the same direction join it.
 const SNAP: float = 34.0
+const RAMPART_ROWS: int = 2
+const SOLDIERS_PER_ROW: int = 8
 ## An attacker hacks at a work only once it has stood blocked this long (ticks).
 const STRIKE_STILL: int = SimWorld.TICK_RATE / 2
 ## A trap's footprint for spacing (px across).
@@ -49,7 +51,70 @@ func is_empty() -> bool:
 
 
 func wall_rect(wall: FieldWall) -> Rect2:
-	return wall.rect(catalog.number("field_wall_length"), catalog.number("field_wall_thickness"))
+	return _wall_area(wall.center, wall.across)
+
+
+func _wall_area(point: Vector2, across: bool) -> Rect2:
+	var attached := attached_section(point, across)
+	if attached != null:
+		var size := Vector2(fortress.half_width * 2.0, attached.band.y - attached.band.x)
+		return Rect2(point - size * 0.5, size)
+	var length := catalog.number("field_wall_length")
+	var width := catalog.number("field_wall_thickness")
+	var size := Vector2(length, width) if across else Vector2(width, length)
+	return Rect2(point - size * 0.5, size)
+
+
+func attached_center(section: SiegeSegment, row: int) -> Vector2:
+	return fortress.center(section) - Vector2(row * fortress.half_width * 2.0, 0.0)
+
+
+func attached_section(point: Vector2, across: bool) -> SiegeSegment:
+	var section := fortress.section_at(point.y)
+	if across or section.gate:
+		return null
+	for row in range(1, RAMPART_ROWS + 1):
+		if point.is_equal_approx(attached_center(section, row)):
+			return section
+	return null
+
+
+func wall_at(point: Vector2) -> FieldWall:
+	for wall in walls:
+		if wall_rect(wall).has_point(point):
+			return wall
+	return null
+
+
+func rampart_rows(section: SiegeSegment) -> int:
+	for row in range(1, RAMPART_ROWS + 1):
+		var at := attached_center(section, row)
+		var wall := wall_at(at)
+		if wall == null or attached_section(wall.center, wall.across) != section:
+			return row
+	return RAMPART_ROWS + 1
+
+
+func rampart_capacity(section: SiegeSegment) -> int:
+	return SOLDIERS_PER_ROW * rampart_rows(section)
+
+
+## Number of positions the defenders already occupy on [param section].
+func defenders_on(world: SimWorld, section: int) -> int:
+	var soldiers := 0
+	for squad in world.squads:
+		if squad.team == 0 and squad.wall_section == section:
+			soldiers += squad.members.size()
+	return soldiers
+
+
+## Two files of four positions on each band of masonry.
+func rampart_slot(section: SiegeSegment, index: int) -> Vector2:
+	var column := index / 4
+	var span := (section.band.y - section.band.x) / 4.0
+	return Vector2(
+		fortress.x + fortress.half_width * (0.5 - column), section.band.x + span * (0.5 + index % 4)
+	)
 
 
 func tower_rect(tower: SiegeTower) -> Rect2:
@@ -63,8 +128,7 @@ func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
 		BUILDING:
 			return SiegeBuilding.footprint(point)
 		WALL:
-			var probe := FieldWall.new(0, point, across, 1)
-			return wall_rect(probe)
+			return _wall_area(point, across)
 		TOWER:
 			var size := catalog.number("field_tower_size")
 			return Rect2(point - Vector2(size, size) * 0.5, Vector2(size, size))
@@ -83,7 +147,7 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 		fortress.half_width * 2.0 + WALL_CLEARANCE_INSIDE + WALL_CLEARANCE_OUTSIDE,
 		fortress.bounds.size.y
 	)
-	if strip.intersects(area):
+	if strip.intersects(area) and (kind != WALL or attached_section(point, across) == null):
 		return "Too close to the keep's wall."
 	var gap := catalog.number("work_gap")
 	for wall in walls:
@@ -91,7 +155,9 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 		if wall_rect(wall).grow(room - 2.0).intersects(area):
 			return "Too close to another work."
 	for tower in towers:
-		if tower_rect(tower).grow(gap).intersects(area):
+		# Keep the tower footprint and reduce the old 80 px centre spacing to 64 px.
+		var room := catalog.number("tower_gap") if kind == TOWER else gap
+		if tower_rect(tower).grow(room).intersects(area):
 			return "Too close to another work."
 	for trap in traps:
 		if footprint(TRAP, trap.position).grow(gap).intersects(area):
@@ -109,9 +175,20 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 ## [param point] moved so a wall piece there joins the end of a nearby piece running the same
 ## way; unchanged when none is near.
 func snap(point: Vector2, across: bool) -> Vector2:
+	if not across and fortress.bounds.has_point(point):
+		var section := fortress.section_at(point.y)
+		if not section.gate and section.hp > 0:
+			var row := rampart_rows(section)
+			if row <= RAMPART_ROWS:
+				var at := attached_center(section, row)
+				if (
+					absf(point.x - at.x) <= SNAP
+					or (row == 1 and point.x >= at.x and point.x <= fortress.x)
+				):
+					return at
 	var length := catalog.number("field_wall_length")
 	for wall in walls:
-		if wall.across != across:
+		if wall.across != across or attached_section(wall.center, wall.across) != null:
 			continue
 		var offset := point - wall.center
 		var along := offset.x if across else offset.y
@@ -274,7 +351,7 @@ func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 func checksum() -> int:
 	var data := []
 	for wall in walls:
-		data.append([wall.id, wall.center, wall.across, wall.hp])
+		data.append([wall.id, wall.center, wall.across, wall.hp, wall.level])
 	for tower in towers:
 		data.append([tower.site, tower.ground, tower.profile.id, tower.level, tower.hp])
 	for trap in traps:
@@ -291,13 +368,27 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
 	var damage := SiegeOrders.troop_damage(world.siege, unit.def, unit.def.damage, false)
 	if wall != null:
+		damage = maxi(1, roundi(unit.def.damage * catalog.number("field_wall_strike_damage")))
 		wall.hp = maxi(0, wall.hp - damage)
 		if wall.hp == 0:
+			var section := attached_section(wall.center, wall.across)
 			walls.erase(wall)
 			revision += 1
+			if section != null:
+				_evict_wall_slots(world, section)
 			world.siege.message("A field wall was torn down")
 	elif damage_tower(tower, damage):
 		world.siege.message("A field tower fell")
+
+
+## A destroyed attached piece invalidates its positions and every row behind it.
+func _evict_wall_slots(world: SimWorld, section: SiegeSegment) -> void:
+	var limit := rampart_slot(section, rampart_capacity(section) - 1).x
+	for squad in world.squads:
+		if squad.team != 0 or squad.wall_section != section.index:
+			continue
+		if squad.members.any(func(unit: SimUnit) -> bool: return unit.rampart_slot.x < limit):
+			world.siege.dismount(world, squad, 0)
 
 
 func damage_tower(tower: SiegeTower, amount: int) -> bool:

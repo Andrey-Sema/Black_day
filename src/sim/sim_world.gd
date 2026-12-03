@@ -49,6 +49,7 @@ var diagnostics: PackedStringArray = []
 ## Living enemy captain squads (EnemyCaptains looks only through these), and the weapon-fit
 ## factors of unit type pairs (TargetChoice.fit_pair; derived data, not part of the state).
 var captain_squads: Array[SimSquad] = []
+var player_captain_fell: bool = false
 ## Living hero and boss squads in creation order (Leadership's auras look only through these).
 var leader_squads: Array[SimSquad] = []
 var fit_cache: Dictionary = {}
@@ -236,6 +237,8 @@ func alive_count(team: int) -> int:
 func get_winner() -> int:
 	if siege != null:
 		return siege.winner
+	if player_captain_fell:
+		return 1
 	var teams: Dictionary[int, bool] = {}
 	for unit in units:
 		teams[unit.team] = true
@@ -537,6 +540,13 @@ func _compact_units(first: int) -> void:
 			affected[unit.squad_id] = true
 			grid.remove(unit)
 			_units_by_id.erase(unit.id)
+			if (
+				not attacker_controlled
+				and unit.team == 0
+				and unit.state == SimUnit.State.DEAD
+				and unit.def.id == &"captain"
+			):
+				player_captain_fell = true
 	units.resize(write)
 	var kept := 0
 	for squad in squads:

@@ -43,8 +43,10 @@ func test_the_card_names_who_beats_a_unit() -> void:
 
 
 ## Hovering a tile with a longer description (the catapult tower) grew the card, the tiles
-## moved under the cursor and the page shook: the card keeps one height whatever it shows.
-func test_the_card_keeps_its_height_whatever_it_shows() -> void:
+## moved under the cursor and the page shook: the card keeps one size whatever it shows.
+func test_the_card_keeps_its_size_in_russian() -> void:
+	var original_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var card := StatCard.new()
 	tree.root.add_child(card)
@@ -62,3 +64,4 @@ func test_the_card_keeps_its_height_whatever_it_shows() -> void:
 	await tree.process_frame
 	assert_eq(card.get_combined_minimum_size(), small)
 	card.free()
+	TranslationServer.set_locale(original_locale)

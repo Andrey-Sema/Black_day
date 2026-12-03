@@ -34,6 +34,7 @@ var _opponent_name := Label.new()
 var _line := Label.new()
 var _next := Button.new()
 var _deploy := Button.new()
+var _return_to_battle: Button
 var _upgrades := VBoxContainer.new()
 
 
@@ -82,6 +83,11 @@ func _header(body: VBoxContainer) -> void:
 	_button(row, "Attack the keep", func() -> void: requested.emit("assault", ""))
 	_button(row, "Options", options_requested.emit)
 	_button(row, "Return to battlefield", func() -> void: requested.emit("close", ""))
+	_return_to_battle = row.get_child(row.get_child_count() - 1) as Button
+
+
+func show_return(available: bool) -> void:
+	_return_to_battle.visible = available
 
 
 func _briefing(body: VBoxContainer) -> void:

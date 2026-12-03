@@ -27,6 +27,7 @@ static func checksum(world: SimWorld) -> int:
 		data.append(
 			[
 				section.hp,
+				section.level,
 				section.leaves_open,
 				section.grate_raised,
 				section.captured,
@@ -117,7 +118,7 @@ static func checksum(world: SimWorld) -> int:
 		if task != null:
 			data.append([squad.id, task.operation, task.target, task.ready_at])
 	for unit in world.units:
-		data.append([unit.z, unit.slow_until, unit.slow_factor])
+		data.append([unit.z, unit.slow_until, unit.slow_factor, unit.rampart_slot])
 	return hash(data)
 
 
@@ -149,6 +150,7 @@ static func validate(world: SimWorld) -> PackedStringArray:
 	for tower in siege.works.towers:
 		if tower.hp <= 0 or tower.hp > tower.max_hp(siege.catalog) or not tower.on_field():
 			problems.append("invalid field tower")
+	var positions: Dictionary[Vector2, bool] = {}
 	for squad in world.squads:
 		if squad.wall_section < -1 or squad.wall_section >= wall.segments.size():
 			problems.append("invalid wall assignment for squad %d" % squad.id)
@@ -157,6 +159,10 @@ static func validate(world: SimWorld) -> PackedStringArray:
 			problems.append("squad %d on a breached wall" % squad.id)
 		var height := wall.height if squad.wall_section >= 0 else 0.0
 		for unit in squad.members:
+			if unit.rampart_slot.is_finite():
+				if unit.pos != unit.rampart_slot or positions.has(unit.rampart_slot):
+					problems.append("invalid rampart position for unit %d" % unit.id)
+				positions[unit.rampart_slot] = true
 			if unit.z != height or unit.slow_factor <= 0.0 or unit.slow_factor > 1.0:
 				problems.append("invalid elevation or speed status for unit %d" % unit.id)
 	for shot in siege.shots:

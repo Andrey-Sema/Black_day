@@ -6525,3 +6525,123 @@ msgstr "Эту постройку нельзя снести."
 
 msgid "Demolish in the morning or at night."
 msgstr "Сносить можно утром или ночью."
+
+msgid "The captain has fallen"
+msgstr "Капитан пал"
+
+msgid "The captain fell. Load a checkpoint to retry."
+msgstr "Капитан пал. Загрузите сохранение, чтобы повторить бой."
+
+msgid "The loss of your captain has ended the battle in defeat."
+msgstr "После гибели капитана гарнизон проиграл бой."
+
+msgid "No free wall positions for this squad."
+msgstr "На стене не хватает мест для этого отряда."
+
+msgid "The field wall limit is reached."
+msgstr "Достигнут предел числа полевых стен."
+
+msgid "This wall cannot be reinforced."
+msgstr "Этот участок стены нельзя усилить."
+
+msgid "Choose a field wall."
+msgstr "Выберите построенную стену."
+
+msgid "Level %d"
+msgstr "Уровень %d"
+
+msgid "%d/%d defenders"
+msgstr "Бойцы %d/%d"
+
+msgid "%d/%d HP · Level %d"
+msgstr "%d/%d HP · Уровень %d"
+
+msgid "Reinforce · +%d HP · %d g"
+msgstr "Усилить · +%d HP · %d зол."
+
+msgid "Repair · %d g"
+msgstr "Починить · %d зол."
+
+msgid "Field wall"
+msgstr "Полевая стена"
+
+msgid "Read the battle chronicle"
+msgstr "Читать летопись боя"
+
+msgid "Battle chronicle"
+msgstr "Летопись боя"
+
+msgid "The king's reinforcements have marched onto the field. Rally your garrison behind their line."
+msgstr "Королевское подкрепление вышло на поле. Соберите гарнизон за его строем."
+
+msgid "The purse was bait. Bandits have appeared near the old barn."
+msgstr "Кошель был приманкой. У старого амбара появились разбойники."
+
+msgid "The gate is stuck open. Hold the passage with infantry and repair the mechanism between battles."
+msgstr "Ворота заклинило в открытом положении. Удерживайте проход пехотой и почините механизм между боями."
+
+msgid "Saboteurs have damaged a defensive tower. Check the wall and prepare another firing position."
+msgstr "Диверсанты повредили башню. Осмотрите стену и подготовьте запасную огневую позицию."
+
+msgid "A defensive tower cannot fire for the rest of this assault."
+msgstr "Башня не сможет стрелять до конца штурма."
+
+msgid "The blast damaged the castle directly. Keep attackers away from the courtyard."
+msgstr "Взрыв повредил сам замок. Не подпускайте противника ко двору."
+
+msgid "The building's services and bonuses will be unavailable the following day."
+msgstr "Завтра здание не будет работать и давать бонусы."
+
+msgid "The explosion destroyed the store and its powder and damaged nearby troops and buildings."
+msgstr "Взрыв уничтожил склад и порох и повредил соседние здания и отряды."
+
+msgid "Attackers contaminated the well. The garrison has lost the objective."
+msgstr "Враг отравил колодец. Гарнизон провалил задачу по его защите."
+
+msgid "The enemy has raised fallen soldiers. Prepare for fresh attackers on the battlefield."
+msgstr "Враг поднял павших бойцов. Готовьтесь встретить их на поле боя."
+
+msgid "Attackers can walk through this gap. Move troops to the breach to protect the castle."
+msgstr "Враг может пройти через этот пролом. Подведите отряды к бреши, чтобы защитить замок."
+
+msgid "The gold has been added to the spoils of this battle."
+msgstr "Золото вошло в добычу этой битвы."
+
+msgid "The purse has been recovered. Its gold will be added to the treasury after the battle."
+msgstr "Кошель найден. Золото поступит в казну после боя."
+
+msgid "The omen shakes the morale of the garrison."
+msgstr "Дурное знамение подрывает боевой дух гарнизона."
+
+msgid "Barracks: unlock tier 3 troops and add four squad slots. Click the building to open recruitment. Drill yard: routed squads rally once more."
+msgstr "Казарма открывает бойцов 3-го ранга и даёт четыре места для отрядов. Нажмите на здание, чтобы открыть найм. На плацу бегущие отряды снова собираются."
+
+msgid "Tenement: +2 gold for every enemy slain and +120 gold every morning. Up to six."
+msgstr "Доходный дом даёт +2 золота за каждого убитого врага и +120 золота каждое утро. Максимум шесть."
+
+msgid "House: townsfolk (12 to 42 by level; 6 come at once, +2 a morning, +3 with a market). Every townsman pays 4–6 gold each morning. A townsman refills a squad (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry. Six levels."
+msgstr "Дом вмещает от 12 до 42 жителей в зависимости от уровня. Сразу приходят 6 жителей, затем по 2 каждое утро или по 3 с рынком. Житель платит 4–6 золота за утро, пополняет отряды или работает в каменоломне. Всего шесть уровней."
+
+msgid "Choose a tower and click a free spot on the field."
+msgstr "Выберите башню и нажмите на свободное место на поле."
+
+msgid "Choose a trap and click a free spot in the path of the attackers."
+msgstr "Выберите ловушку и нажмите на свободное место на пути противника."
+
+msgid "Choose an existing tower with an upgrade available."
+msgstr "Выберите башню, для которой доступно улучшение."
+
+msgid "Open Building → Towers. A tower shoots on its own: pick one, then click a place on the field. Right-click to exit placement."
+msgstr "Откройте «Строительство → Башни». Башня стреляет сама. Выберите башню и нажмите на свободное место на поле. ПКМ завершает размещение."
+
+msgid "Click a wall section to repair it, reinforce it or select its defenders."
+msgstr "Нажмите на участок стены, чтобы починить или усилить его либо выбрать защитников."
+
+msgid "Click the field to lay a wall. Place a parallel piece against the inner face of the fortress wall to add eight defenders, up to two extra layers. Right-click to stop."
+msgstr "Нажмите на поле, чтобы поставить стену. Каждый примыкающий ряд с внутренней стороны крепости вмещает ещё восемь бойцов. Можно добавить два ряда. ПКМ завершает стройку."
+
+msgid "Open the towers page, choose a tower, then click a spot on the field."
+msgstr "Откройте вкладку башен, выберите башню и нажмите на место на поле."
+
+msgid "Click: wall condition and defenders"
+msgstr "Щелчок: прочность стены и защитники"

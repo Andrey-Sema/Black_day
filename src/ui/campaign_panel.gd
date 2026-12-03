@@ -226,7 +226,7 @@ func _build_keep() -> void:
 	var repair := _tile(_building_row, "Repair walls", &"repair", "repair_all")
 	repair.tooltip_text = "Repair every damaged wall section and tower, as gold allows."
 	var towers := UiTiles.tile("Towers", "on the wall", &"build")
-	towers.tooltip_text = "Open the towers page: click a spot on the wall, then a tower."
+	towers.tooltip_text = "Open the towers page, choose a tower, then click a spot on the field."
 	towers.pressed.connect(func() -> void: page_requested.emit(&"towers"))
 	_building_row.add_child(towers)
 	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")

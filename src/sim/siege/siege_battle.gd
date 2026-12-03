@@ -57,6 +57,7 @@ var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
 var warning_log: PackedStringArray = []
+var notice_count: int = 0
 var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
@@ -111,6 +112,7 @@ func prune_spent_engines() -> void:
 ## Records a notice for the player. [param template] is an English msgid with "%" slots and
 ## [param args] its values; the UI translates both (see UiText.notice), logs keep English.
 func message(template: String, args: Array = []) -> void:
+	notice_count += 1
 	warning_log.append(template % args if not args.is_empty() else template)
 	notices.append([template, args])
 	if warning_log.size() > RECENT_EVENTS:
@@ -316,17 +318,44 @@ func advance_night(world: SimWorld) -> void:
 		message("Night repairs complete")
 
 
-func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
+func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> bool:
+	if squad.wall_section == section.index:
+		return true
+	if section.hp <= 0:
+		return false
+	var slots := PackedVector2Array()
+	if squad.team == 0:
+		var taken: Dictionary[Vector2, bool] = {}
+		for other in world.squads:
+			if other.team == 0 and other.wall_section == section.index:
+				for member in other.members:
+					if member.is_alive():
+						taken[member.rampart_slot] = true
+		for index in works.rampart_capacity(section):
+			var position := works.rampart_slot(section, index)
+			if not taken.has(position):
+				slots.append(position)
+		if slots.size() < squad.members.size():
+			return false
 	squad.wall_section = section.index
 	squad.wall_since = world.tick
 	squad.finish_order()
 	squad.order_queue.clear()
 	squad.anchor = fortress.center(section)
+	if not slots.is_empty():
+		var center := Vector2.ZERO
+		for index in squad.members.size():
+			center += slots[index]
+		squad.anchor = center / squad.members.size()
 	squad.prev_anchor = squad.anchor
 	squad.file_cap = squad.files_along(section.band.y - section.band.x)
 	squad.refresh_formation()
 	for member in squad.members:
 		member.z = fortress.height
+		if not slots.is_empty():
+			member.rampart_slot = slots[member.slot_index]
+			_relocate(world, member, member.rampart_slot)
+			continue
 		_relocate(
 			world,
 			member,
@@ -335,17 +364,26 @@ func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
 			)
 		)
 
+	return true
+
 
 func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 	var section := fortress.segments[squad.wall_section]
 	squad.wall_section = -1
 	squad.file_cap = 0
 	squad.refresh_formation()
-	squad.anchor = fortress.face(section, side_team, squad.back_extent() + 18.0)
+	var padding := squad.back_extent() + 18.0
+	if side_team == 0:
+		# Surviving rear layers still occupy the ground when a front layer was destroyed.
+		for row in range(1, FieldWorks.RAMPART_ROWS + 1):
+			if works.wall_at(works.attached_center(section, row)) != null:
+				padding = squad.back_extent() + 18.0 + row * fortress.half_width * 2.0
+	squad.anchor = fortress.face(section, side_team, padding)
 	squad.prev_anchor = squad.anchor
 	squad.refresh_formation()
 	for member in squad.members:
 		member.z = 0.0
+		member.rampart_slot = Vector2.INF
 		_relocate(world, member, world.clamp_to_field(squad.slot_position(member.slot_index)))
 
 
@@ -354,7 +392,11 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 	if squad.def.flyer or squad.tunnel_open:
 		return destination
 	if squad.wall_section >= 0:
-		return fortress.walk_step(squad.wall_section, destination, radius)
+		return (
+			squad.anchor
+			if squad.team == 0
+			else fortress.walk_step(squad.wall_section, destination, radius)
+		)
 	var goal := fortress.ground_goal(squad.anchor, destination, radius)
 	if squad.team == 1 and fortress.side(squad.anchor) > 0.0 and fortress.side(destination) < 0.0:
 		var engine := entry_machine(squad, destination)
@@ -367,12 +409,18 @@ func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
 	if squad.def.flyer or squad.tunnel_open:
 		return to
 	if squad.wall_section >= 0:
-		return fortress.walk_step(squad.wall_section, to, squad.def.radius)
+		return (
+			squad.anchor
+			if squad.team == 0
+			else fortress.walk_step(squad.wall_section, to, squad.def.radius)
+		)
 	var moved := fortress.ground_step(squad.anchor, to, squad.def.radius)
 	return moved if works.is_empty() else works.step(squad.anchor, moved, squad.def.radius)
 
 
 func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> Vector2:
+	if unit.rampart_slot.is_finite():
+		return unit.rampart_slot
 	if unit.def.flyer or tunneling:
 		return destination
 	if unit.z > 0.0:
@@ -384,6 +432,8 @@ func unit_goal(unit: SimUnit, destination: Vector2, tunneling: bool = false) -> 
 
 
 func unit_step(unit: SimUnit, to: Vector2, tunneling: bool = false) -> Vector2:
+	if unit.rampart_slot.is_finite():
+		return unit.rampart_slot
 	if unit.def.flyer or tunneling:
 		return to
 	if unit.z > 0.0:
@@ -459,6 +509,9 @@ func _capture(world: SimWorld) -> void:
 
 
 func _check_outcome(world: SimWorld) -> void:
+	if world.player_captain_fell:
+		_finish(world, 1)
+		return
 	if world.front != null:
 		if world.front.objective_failed(world):
 			_finish(world, 1)
@@ -505,7 +558,7 @@ func _finish(world: SimWorld, won: int) -> void:
 			"Assault repelled" if world.supplies != null else "Assault repelled · night repairs"
 		)
 	else:
-		message("The keep has fallen")
+		message("The captain has fallen" if world.player_captain_fell else "The keep has fallen")
 
 
 func _relocate(world: SimWorld, unit: SimUnit, point: Vector2) -> void:

@@ -274,7 +274,7 @@ func building_limit(kind: String) -> int:
 		"castle":
 			return 2
 		"house":
-			return 3
+			return settlement_rules.house_caps.size() if settlement_rules != null else 1
 		"market":
 			return 2
 	return 1

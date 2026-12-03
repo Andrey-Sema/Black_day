@@ -36,10 +36,42 @@ static func paint(canvas: Node2D, siege: SiegeBattle, light: Color) -> void:
 			_tower(canvas, siege, entry[1] as SiegeTower, light)
 
 
+static func pick_wall(siege: SiegeBattle, point: Vector2) -> FieldWall:
+	var works := siege.works
+	for wall in works.walls:
+		var area: Rect2 = BattleSpace.PROJECTION * works.wall_rect(wall)
+		var attached := works.attached_section(wall.center, wall.across)
+		var height := WALL_HEIGHT if attached == null else siege.fortress.height
+		var rise := height * BattleSpace.HEIGHT
+		area.position.y -= rise
+		area.size.y += rise
+		if area.has_point(point):
+			return wall
+	return null
+
+
+static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
+	var picked: SiegeTower
+	var nearest_foot := -INF
+	for tower in siege.works.towers:
+		var area := siege.works.tower_rect(tower)
+		var foot := BattleSpace.project(Vector2(area.get_center().x, area.end.y))
+		var body := TowerArt.rect(foot, TowerArt.CELL, TowerArt.FOOT, TowerArt.scale_for(tower))
+		var art := TowerArt.own_picture(tower.profile.id)
+		if art != null:
+			body = TowerArt.artillery_body(foot, tower.profile.id, art)
+		if foot.y > nearest_foot and body.grow(-7.0).has_point(point):
+			picked = tower
+			nearest_foot = foot.y
+	return picked
+
+
 static func _wall(canvas: Node2D, works: FieldWorks, wall: FieldWall, light: Color) -> void:
 	var area := works.wall_rect(wall)
 	var worn := 0 if wall.hp * 3 > wall.max_hp * 2 else (1 if wall.hp * 3 > wall.max_hp else 2)
 	var tint := Color(light, 1.0) * (Color("d9c3b0") if worn > 0 else Color.WHITE)
+	if wall.level == 2:
+		tint *= Color("e2d3a9")
 	if wall.across:
 		# The curtain the field's edge galleries use: a stretch of wall seen from the front.
 		var foot := BattleSpace.project(Vector2(area.get_center().x, area.end.y))

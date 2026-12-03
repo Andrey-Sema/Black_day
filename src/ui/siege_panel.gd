@@ -22,7 +22,6 @@ var walls_page := VBoxContainer.new()
 var towers_page := VBoxContainer.new()
 var traps_page := VBoxContainer.new()
 var _status: Label
-var _notice: Label
 var _buttons: Dictionary[int, Button] = {}
 var _tower_buttons: Dictionary[StringName, Button] = {}
 var _trap_buttons: Dictionary[StringName, Button] = {}
@@ -37,7 +36,6 @@ var _walls_card := StatCard.new()
 var _trap_card := StatCard.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
-var _field := FieldModeToggles.new()  ## towers and traps placed by a click on the field
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
 var _active_gate: int = -1
 var _sources: SiegeCatalog
@@ -59,8 +57,6 @@ func _ready() -> void:
 	var body := VBoxContainer.new()
 	add_child(body)
 	_status = _label(body, 20)
-	_notice = _label(body, 17)
-	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_walls()
 	_build_towers()
 	_build_traps()
@@ -116,8 +112,9 @@ func _build_walls() -> void:
 
 
 ## The page's section picker, then a column of tiles with [param card] beside it.
-func _with_card(page: VBoxContainer, card: StatCard) -> VBoxContainer:
-	_section_row(page)
+func _with_card(page: VBoxContainer, card: StatCard, sections: bool = true) -> VBoxContainer:
+	if sections:
+		_section_row(page)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	page.add_child(body)
@@ -137,20 +134,13 @@ func _explain(
 
 
 func _build_towers() -> void:
-	var column := _with_card(towers_page, _tower_card)
-	column.add_child(_field.make())
+	var column := _with_card(towers_page, _tower_card, false)
 	column.add_child(_tower_row)
 	column.add_child(_tower_reason)
-	var upgrades := UiTiles.flow()
-	column.add_child(upgrades)
-	_button(upgrades, ACTION.UPGRADE_POWER, "+ Power", &"upgrade")
-	_button(upgrades, ACTION.UPGRADE_RANGE, "+ Range", &"upgrade")
-	_info(upgrades)
 
 
 func _build_traps() -> void:
 	var column := _with_card(traps_page, _trap_card)
-	column.add_child(_field.make())
 	column.add_child(_trap_row)
 	column.add_child(_trap_reason)
 	_button(_trap_row, ACTION.IGNITE_TRAP, "Light tar", &"danger")
@@ -229,29 +219,20 @@ func reason_for(action: SiegeCommand.Action, profile: StringName = &"") -> Strin
 	return reason
 
 
-## The tooltip the panel shows for [param action] (or for building tower [param profile]).
-func tip(action: SiegeCommand.Action, profile: StringName = &"") -> String:
-	if not profile.is_empty() and _tower_buttons.has(profile):
-		return _tower_buttons[profile].tooltip_text
-	return _buttons[action].tooltip_text if _buttons.has(action) else ""
+## The selected section's action tooltip, also used by its popup.
+func tip(action: SiegeCommand.Action) -> String:
+	var hint: String = UiHints.SIEGE.get(action, "")
+	return UiHints.compose(hint, reason_for(action)) + _costs.get(action, "")
 
 
 func request(action: SiegeCommand.Action, profile: StringName = &"") -> void:
 	_emit(action, profile)
 
 
-func tower_title(id: StringName) -> String:
-	return _sources.towers[id].title if _sources != null and _sources.towers.has(id) else ""
-
-
 func tower_cost(id: StringName) -> int:
 	if _economy == null or _sources == null or not _sources.towers.has(id):
 		return 0
 	return CampaignFort.cost_of(_economy, ACTION.BUILD_TOWER, _sources.towers[id])
-
-
-func tower_profiles() -> Array[StringName]:
-	return _tower_buttons.keys()
 
 
 func selected_section() -> int:
@@ -430,11 +411,6 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	_block(ACTION.REPAIR, not has_sapper, UiHints.NEEDS_SAPPERS)
-	var blocker := siege.tower_blocker(_site if _site >= 0 else SiegeBattle.default_site(section))
-	var on_wall := not _field.on  # a spot on the field is checked when it is clicked
-	_block(ACTION.BUILD_TOWER, on_wall and not blocker.is_empty(), UiHints.SECTION_DOWN)
-	_block(ACTION.BUILD_TOWER, on_wall and blocker == SiegeBattle.TOO_CLOSE, UiHints.HAS_TOWER)
-	_block(ACTION.BUILD_TOWER, on_wall and section.captured, UiHints.SECTION_TAKEN)
 	_block(
 		ACTION.UPGRADE_POWER,
 		not _can_upgrade(tower, section, SiegeTower.Branch.POWER),
@@ -445,8 +421,6 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 		not _can_upgrade(tower, section, SiegeTower.Branch.RANGE),
 		UiHints.NO_TOWER
 	)
-	_block(ACTION.BUILD_TRAP, on_wall and trap != null and not trap.spent, UiHints.HAS_TRAP)
-	_block(ACTION.BUILD_TRAP, section.captured, UiHints.SECTION_TAKEN)
 	_block(ACTION.IGNITE_TRAP, trap == null or trap.profile.mode != &"tar", UiHints.NO_TAR)
 	_block(ACTION.IGNITE_TRAP, squads.is_empty(), UiHints.NO_SQUAD)
 
@@ -489,7 +463,6 @@ func _describe(siege: SiegeBattle) -> void:
 	text += " · " + (tr(trap.profile.title) if trap != null and not trap.spent else tr("no trap"))
 	for label in _section_info:
 		label.text = text
-	_notice.text = UiText.notice(siege)
 
 
 func _section_row(page: VBoxContainer) -> void:
@@ -565,13 +538,16 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	var target := -1
 	if operation in SiegeCommand.GATE_ACTIONS:
 		target = _active_gate
-	elif operation in SiegeCommand.SECTION_ACTIONS or operation == ACTION.DEMOLISH:
+	elif (
+		operation in SiegeCommand.SECTION_ACTIONS
+		or operation in [ACTION.DEMOLISH, ACTION.UPGRADE_WALL]
+	):
 		target = _section_id
 	if operation == ACTION.OPEN_GATE and _buttons[operation].text == "Close gate":
 		operation = ACTION.CLOSE_GATE
 	elif operation == ACTION.LOWER_GRATE and _buttons[operation].text == "Raise grate":
 		operation = ACTION.RAISE_GRATE
-	if _field.on and operation in [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
+	if operation in [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
 		place_requested.emit(operation, profile)
 		return
 	var towers := [ACTION.BUILD_TOWER, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE, ACTION.DEMOLISH]
