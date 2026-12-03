@@ -256,10 +256,13 @@ static func order_sortie(world: SimWorld) -> void:
 	)
 
 
+## The shooters on the wall the most dangerous engine works against shoot at it: the boss's
+## engine when there is one (world.front), else the first engine at work.
 static func focus_threat(world: SimWorld) -> void:
+	var boss := world.front.boss_engine if world.front != null else -1
 	var threat: SiegeMachine
 	for machine in world.siege.machines:
-		if machine.active() and (threat == null or machine.id == world.front.boss_engine):
+		if machine.active() and (threat == null or machine.id == boss):
 			threat = machine
 	if threat == null:
 		return

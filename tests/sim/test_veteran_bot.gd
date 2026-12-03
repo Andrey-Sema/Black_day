@@ -71,6 +71,30 @@ func test_the_veteran_sends_its_reserve_at_intruders() -> void:
 	assert_eq(reserve.order_target_id, intruder.id)
 
 
+## A raid or any battle without a front (no boss engine) used to stop focus_threat with an
+## error, so the veteran never turned its shooters on engines there.
+func test_the_shooters_focus_an_engine_without_a_front() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(11, 1, 0))
+	world.front = null
+	var engine: SiegeMachine = null
+	while world.tick < SimWorld.TICK_RATE * 120 and engine == null:
+		world.step()
+		for machine in world.siege.machines:
+			if machine.active() and engine == null:
+				engine = machine  # the first at work: focus_threat's pick without a boss
+	assert_true(engine != null, "an engine came")
+	var section := engine.target_section
+	var shooters: Array[SimSquad] = []
+	for squad in world.squads:
+		if squad.team == 0 and squad.def.is_ranged() and squad.wall_section >= 0:
+			squad.wall_section = section  # stand where the engine works
+			shooters.append(squad)
+	assert_false(shooters.is_empty())
+	StoryBot.focus_threat(world)
+	world.step()
+	assert_true(world.siege.tasks.has(shooters[0].id), "the shooters go for the engine")
+
+
 func _first_scene() -> CampaignState:
 	var id := db.story.order[0]
 	var row := db.story.nodes[id]
