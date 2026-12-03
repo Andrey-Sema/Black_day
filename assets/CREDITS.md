@@ -418,3 +418,4 @@
 | `assets/art/ui/talk/tail_odd.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/talk/tail_order.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/talk/tail_threat.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/ui/map/act_1.png` | оригинальная иллюстрация ImageGen для карты первого акта Black Day, композиция и подготовка Codex | ассет проекта | 2026-12-03 |
