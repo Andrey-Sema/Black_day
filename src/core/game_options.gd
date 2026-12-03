@@ -32,6 +32,8 @@ var tutorial_done: bool = false
 ## replay, so a battle replays the same whatever the options are later.
 var talk_intensity: int = 2
 var talk_meta: bool = true
+## Speech bubbles mumbled aloud (Babble).
+var talk_voices: bool = true
 var awareness: bool = true
 ## Volume per bus of [constant VOLUME_BUSES], in percent.
 var volumes: Array[int] = [80, 70, 90, 90]
@@ -73,6 +75,7 @@ func apply(data: Dictionary) -> void:
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
+	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
 	awareness = DataConvert.to_bool(data.get("awareness"), true)
 	var saved: Variant = data.get("volumes")
 	if saved is Array:
@@ -103,6 +106,7 @@ func snapshot() -> Dictionary:
 		"tutorial_done": tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
+		"talk_voices": talk_voices,
 		"awareness": awareness,
 		"volumes": volumes.duplicate(),
 		"window_mode": int(window_mode),

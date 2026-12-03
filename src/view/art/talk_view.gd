@@ -40,6 +40,8 @@ var meta: bool = true
 var bubbles: Array[Bubble] = []
 ## Bubbles shown since the start (for tests and the load report).
 var shown: int = 0
+## Bubbles mumbled aloud.
+var babble := Babble.new()
 var _pool: Array[Bubble] = []
 var _bodies: Array[StyleBoxTexture] = []
 var _tails: Array[Texture2D] = []
@@ -49,6 +51,7 @@ var _screen: Rect2 = Rect2()
 var _world: SimWorld
 var _drawn: Dictionary[int, Vector2] = {}
 var _dice := RandomNumberGenerator.new()
+var _voiced: Dictionary[int, bool] = {}
 var _wink_ready: float = 0.0
 var _paused_for: float = 0.0
 
@@ -74,18 +77,24 @@ func _init() -> void:
 		_bodies.append(box)
 		_tails.append(load(ROOT + "tail_%s.png" % name) as Texture2D)
 	_dice.seed = 1
+	add_child(babble)
 
 
 ## The player's chatter options (visual only).
 func configure(options: GameOptions) -> void:
 	intensity = options.talk_intensity
 	meta = options.talk_meta
+	babble.enabled = options.talk_voices
+	if not babble.enabled:
+		babble.reset()
 
 
 func reset() -> void:
 	for bubble in bubbles:
 		_pool.append(bubble)
 	bubbles.clear()
+	babble.reset()
+	_voiced.clear()
 	queue_redraw()
 
 
@@ -95,7 +104,12 @@ func events(messages: Array[SimEvent], world: SimWorld, visible: Rect2) -> void:
 	if intensity <= 0:
 		return
 	for event in messages:
-		if event.type != SimEvent.Type.TALK or event.priority < MIN_PRIORITY[intensity]:
+		if event.type != SimEvent.Type.TALK:
+			continue
+		if not _voiced.has(event.source_id):  # a voice heard in this battle: bake it early
+			_voiced[event.source_id] = true
+			babble.prepare(voice_of(event.source_id))
+		if event.priority < MIN_PRIORITY[intensity]:
 			continue
 		var unit := world.get_unit(event.target_id)
 		var foot := (
@@ -132,6 +146,10 @@ func update(
 			_pool.append(bubbles[i])
 			bubbles.remove_at(i)
 			expired = true
+	babble.update(delta, _zoom)
+	for bubble in bubbles:
+		var speaker: Vector2 = _drawn.get(bubble.unit_id, bubble.foot)
+		babble.place(bubble.squad_id, speaker)
 	if not bubbles.is_empty() or expired:
 		queue_redraw()
 
@@ -157,6 +175,7 @@ func after_pause(seconds: float, world: SimWorld, visible: Rect2) -> void:
 func _add(squad: int, unit: int, text: String, style: int, priority: int, foot: Vector2) -> void:
 	for bubble in bubbles:
 		if bubble.squad_id == squad:
+			babble.hush(squad)
 			bubbles.erase(bubble)
 			_pool.append(bubble)
 			break
@@ -167,6 +186,7 @@ func _add(squad: int, unit: int, text: String, style: int, priority: int, foot: 
 				weakest = i
 		if bubbles[weakest].priority > priority:
 			return  # no room, and the moments on screen matter more
+		babble.hush(bubbles[weakest].squad_id)
 		_pool.append(bubbles[weakest])
 		bubbles.remove_at(weakest)
 	var bubble: Bubble = _pool.pop_back() if not _pool.is_empty() else Bubble.new()
@@ -180,7 +200,26 @@ func _add(squad: int, unit: int, text: String, style: int, priority: int, foot: 
 	bubble.foot = foot
 	bubbles.append(bubble)
 	shown += 1
+	babble.zoom = _zoom
+	babble.say(squad, voice_of(squad), text, style, priority, foot, bubble.until - _time - FADE_OUT)
 	queue_redraw()
+
+
+## The voice squad [param squad_id] mumbles with: its talk profile's (a veteran of the line
+## speaks as a veteran), the default voice for a squad without one.
+func voice_of(squad_id: int) -> VoiceCatalog.Voice:
+	if _world == null or _world.db == null or _world.db.voices == null:
+		return null
+	var voices := _world.db.voices
+	var squad := _world.get_squad(squad_id)
+	if squad == null or squad.def == null or _world.db.talk == null:
+		return voices.voice_for(&"")
+	var profile := _world.db.talk.profile_of(squad.def)
+	if profile == null:
+		return voices.voice_for(&"")
+	if _world.talk != null:
+		profile = _world.talk.voice(squad, profile)
+	return voices.voice_for(profile.id)
 
 
 func _draw() -> void:
