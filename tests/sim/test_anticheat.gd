@@ -73,9 +73,10 @@ func test_the_witness_runs_in_the_background_and_can_be_stopped() -> void:
 	var battle := _battle(BattleSetup.commander_replay(29, 1, 0), 600, -1)
 	var witness := BattleWitness.new(db, battle[1] as Replay, battle[0] as SimWorld)
 	witness.start()
-	for i in 600:
-		if witness.done():
-			break
+	# Wait on the clock, not a frame count: a slow CI runner needs more frames (it once ran
+	# out of 600 with the check still pending).
+	var deadline := Time.get_ticks_msec() + 120000
+	while not witness.done() and Time.get_ticks_msec() < deadline:
 		await frames(1)
 	assert_eq(witness.verdict, BattleWitness.Verdict.HONEST)
 	var stopped := BattleWitness.new(db, battle[1] as Replay, battle[0] as SimWorld)
