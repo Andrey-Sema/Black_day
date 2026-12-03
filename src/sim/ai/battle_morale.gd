@@ -67,14 +67,10 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	blows += squad.shock
 	if squad.drill != null and squad.drill.steady > 0:
 		blows -= blows * squad.drill.steady / 100  # a book of the art of war
-	squad.resolve = (
-		rules.base
-		+ squad.def.morale
-		- blows
-		+ mini(rules.support_cap, support)
-		+ bonus
-		+ squad.heart
-	)
+	var steady := rules.base + squad.def.morale
+	if squad.team == 1 and world.siege != null:
+		steady = steady * rules.attacker_resolve_percent / 100  # 0.19.0: they hold on longer
+	squad.resolve = (steady - blows + mini(rules.support_cap, support) + bonus + squad.heart)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
 	if TownDrill.mercenaries_quit(world, squad):
@@ -193,7 +189,10 @@ static func recover(world: SimWorld, squad: SimSquad, elapsed: int) -> void:
 		squad.rally_calm = 0
 		return
 	var supported := _rally_support_near(world, squad, centre)
-	squad.rally_calm += elapsed * (troops.rally_support_pace if supported else 1)
+	var pace := elapsed * (troops.rally_support_pace if supported else 1)
+	if squad.team == 1 and world.siege != null:
+		pace = pace * troops.attacker_rally_percent / 100
+	squad.rally_calm += pace
 	if squad.rally_calm >= troops.rally_ticks:
 		rally(world, squad)
 

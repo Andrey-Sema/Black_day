@@ -208,6 +208,9 @@ func _advance(menu: CommanderMenu) -> bool:
 	if state.phase == PHASE.MORNING:
 		LimitsReset.dawn(state, db)
 		Doctrine.grant(state, db)
+		var arrived := CampaignEvents.arrive(state, db)
+		if not arrived.is_empty():
+			state.summary += "\n" + arrived
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():

@@ -307,6 +307,9 @@ func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) ->
 	CampWorks.equip(world, squad)
 	CampWorks.harden(world, squad, vigor_level, escalation)
 	DoctrineDrill.equip(world, squad)
+	for unit in squad.members:  # 0.19.0: tougher attackers (director.attacker_health_percent)
+		unit.max_hp = unit.max_hp * rules.attacker_health_percent / 100
+		unit.hp = unit.max_hp
 	return squad
 
 

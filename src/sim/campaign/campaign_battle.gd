@@ -273,13 +273,9 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 static func raid_due(state: CampaignState) -> bool:
 	if state.raided or state.day >= state.duration:
 		return false
-	return (
-		(state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0
-		or (
-			state.difficulty >= AssaultDirector.Difficulty.VETERAN
-			and (state.seed_value + state.day) % 3 == 0
-		)
-	)
+	# 0.19.0: every even night brings a raid, whatever the difficulty (a playtest: long scenes
+	# needed the nights to matter); the oath of night raids brings one every night.
+	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
 ## Today's purse at the old barn: {} (none today, already found, or no events) or

@@ -13,6 +13,8 @@ const BRACE_TICKS: int = SimWorld.TICK_RATE * 3 / 4
 const IMPACT_RADIUS: float = 4.0
 ## Spread never shrinks below this share even at point-blank range.
 const MIN_SPREAD_SHARE: float = 0.2
+## A target faster than this (px/s) counts as moving for a miss (miss_offset).
+const MOVING_SPEED: float = 8.0
 
 
 static func charge_of(unit: SimUnit) -> float:
@@ -136,6 +138,8 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	if world.commander != null and world.commander.obscures(world, target.pos):
 		error += rules.smoke_spread
 	aim += Vector2.from_angle(world.rng.randf() * TAU) * error
+	if world.siege != null and shooter.team == 0:
+		aim += miss_offset(world, rules.miss_percent, target)
 	if (
 		world.front != null
 		and world.front.weather == "wind"
@@ -155,6 +159,19 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
+
+
+## Where a defender's shot strays when it misses (0.19.0): Vector2.ZERO on a hit. It misses
+## with [param percent] (combat.moving_miss_percent of that against a moving target) and then
+## lands combat.miss_scatter px off its aim, where it may still find someone else.
+static func miss_offset(world: SimWorld, percent: int, target: SimUnit) -> Vector2:
+	var rules := world.db.rules.combat
+	var chance := percent * 100
+	if target.velocity.length_squared() > MOVING_SPEED * MOVING_SPEED:
+		chance = chance * rules.moving_miss_percent / 100
+	if world.rng.randi_range(0, 9999) >= chance:
+		return Vector2.ZERO
+	return Vector2.from_angle(world.rng.randf() * TAU) * rules.miss_scatter
 
 
 ## Where to aim so a projectile flying at [param speed] meets a target moving straight on.
@@ -236,6 +253,8 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 	var shielded := CombatRules.missile_factor(victim.def, arrow, cover, rules.arrow_ward_factor)
 	if shielded < 1.0:
 		damage = CombatRules.scale_damage(damage, shielded, world.rng.randf())
+	if victim.def.has_tag(&"cavalry"):
+		damage = maxi(1, roundi(damage * rules.cavalry_missile_factor))
 	if squad != null and squad.projectile_damage_factor < 1.0:
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
 	if projectile.drill_percent != 0 or projectile.drill_flat != 0:

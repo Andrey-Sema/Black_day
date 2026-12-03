@@ -11,10 +11,12 @@ var hard_enemy_gold: int
 var hard_squad_cap: int
 ## Hard: towers on the wall and on the field together.
 var hard_tower_limit: int
-## Hard: soldiers of tier [member locked_tier] and up cannot be hired before day
-## [member tier_day] ([member locked_tier] itself from that day, the tiers above from
-## [member upper_tier_day]): the reinforcements are on their way.
-var locked_tier: int
+## Hard: "Reinforcements are near" (0.19.0). On day [member tier_day] of a campaign (the first
+## scene of the story) the squads of [member reinforcements] join the keep for free, on day
+## [member upper_tier_day] those of [member upper_reinforcements] (kind -> squads). Before,
+## the event barred tiers 3 and up for days, which the buildings each tier needs replaced.
+var reinforcements: Dictionary[String, int] = {}
+var upper_reinforcements: Dictionary[String, int] = {}
 var tier_day: int
 var upper_tier_day: int
 ## Traitors open the gate: a roll every period with this chance (hard and normal), plus

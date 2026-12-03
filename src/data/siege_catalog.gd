@@ -22,6 +22,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"keep_hp_rank_2": Vector2(0, 100000),
 	"keep_hold_seconds": Vector2(1, 600),
 	"tower_crowd_percent": Vector2(0, 300),
+	"tower_miss_percent": Vector2(0, 90),
 	"second_line_reach_percent": Vector2(0, 100),
 	"keep_radius": Vector2(10, 400),
 	"assault_seconds": Vector2(10, 600),

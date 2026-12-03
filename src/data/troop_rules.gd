@@ -17,6 +17,8 @@ var rally_grace_ticks: int
 var rally_limit: int
 ## 1: attackers of a fortress rally too; 0: only its defenders (the player's side).
 var rally_attackers: int
+## Routed attackers of a fortress calm down this much faster (percent) and so rally sooner.
+var attacker_rally_percent: int
 ## A squad whose resolve fell to this or below when it broke flees for good (never rallies).
 var broken_resolve: int
 ## Loose ranks (formation "loose", which takes less missile damage) cost this much resolve.

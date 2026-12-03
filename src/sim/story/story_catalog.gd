@@ -18,6 +18,8 @@ const MIN_BUDGET: int = 800
 const MAX_BUDGET: int = 6500
 const MIN_SECONDS: int = 49
 const MAX_SECONDS: int = 190
+## Longest scene in days (0.19.0: an act's last scene is a ten-day siege).
+const MAX_DAYS: int = 10
 
 var errors: PackedStringArray = []
 var start: String
@@ -137,7 +139,7 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	if (
 		budget not in range(MIN_BUDGET, MAX_BUDGET + 1)
 		or seconds not in range(MIN_SECONDS, MAX_SECONDS + 1)
-		or days not in range(1, 4)
+		or days not in range(1, MAX_DAYS + 1)
 	):
 		return false
 	if str(row.get("reward", "")) not in REWARDS:

@@ -222,3 +222,5 @@ func _gentle_story() -> void:
 	db.rules.camp.escalation_guard[0] = 0
 	db.rules.stratagems.mercenary_chance = 0.0
 	db.rules.stratagems.necronomicon_chance = 0.0
+	for id: String in db.story.nodes:  # one day a scene: the walk through the story stays short
+		db.story.nodes[id]["days"] = 1

@@ -47,6 +47,13 @@ class Skirmish:
 	var charge_shock: int
 	var charge_shock_cap: int
 	var mounted_guard_factor: float
+	## Defenders' shooters miss with miss_percent; against a moving target with
+	## moving_miss_percent of that (130 = ×1.3). A miss lands miss_scatter px off its aim.
+	var miss_percent: int
+	var moving_miss_percent: int
+	var miss_scatter: float
+	## Riders take this share of the damage of arrows, bolts, bullets and tower shots.
+	var cavalry_missile_factor: float
 
 
 ## Weather and terrain of the battlefront.
@@ -82,6 +89,8 @@ class Morale:
 	var fear_pressure: int
 	## The undead dismay the living near them (squads drilled at a tiltyard excepted).
 	var undead_fear_pressure: int
+	## The attackers of a fortress hold on longer: their resolve before blows, in percent.
+	var attacker_resolve_percent: int
 
 
 ## Spells, wards and grenades.
@@ -221,6 +230,8 @@ class Director:
 	var approach_ticks: int
 	## Attackers with no way onto the wall wait this far from it, out of bow range.
 	var wait_distance: float
+	## Health of every attacking soldier the director brings in, in percent of its type's.
+	var attacker_health_percent: int
 	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
 	var assault_bonus_gold: int
 	## Extra attacker gold in every mode: each assault and raid, the endless siege's first wave.

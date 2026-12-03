@@ -13,16 +13,13 @@ static func hard(state: CampaignState) -> bool:
 	)
 
 
-## Why [param def] cannot be hired yet in the hard mode (empty when it can): soldiers of the
-## locked tier and up are still on their way. Days count over the whole act (days_before).
-## Why the keep cannot hire [param def] yet; empty when it can: the Hard mode's late tiers
-## (tier_lock) or the building its tier needs (rank_requirement). Mercenaries come past both,
-## from a mercenary camp, a few a day (TownLife.mercenary_lock).
+## Why the keep cannot hire [param def] yet; empty when it can: the building its tier needs
+## (rank_requirement). Mercenaries come past it, from a mercenary camp, a few a day
+## (TownLife.mercenary_lock).
 static func hire_lock(state: CampaignState, def: UnitDef) -> String:
 	if def.has_tag(&"mercenary"):
 		return TownLife.mercenary_lock(state, def)
-	var lock := tier_lock(state, def)
-	return lock if not lock.is_empty() else rank_requirement(state, def)
+	return rank_requirement(state, def)
 
 
 ## The keep building each tier needs (0.16.0): barracks for tier 3, a School of War for
@@ -42,36 +39,64 @@ static func rank_requirement(state: CampaignState, def: UnitDef) -> String:
 	return ""
 
 
-static func tier_lock(state: CampaignState, def: UnitDef) -> String:
-	var rules := state.event_rules
-	if not hard(state) or def.tier < rules.locked_tier:
+## The squads that join the keep for free this morning in the hard mode (kind -> squads):
+## empty on other days, in later scenes of the story and outside the hard mode.
+static func arrivals(state: CampaignState) -> Dictionary[String, int]:
+	var none: Dictionary[String, int] = {}
+	if not hard(state) or state.days_before > 0:
+		return none
+	if state.day == state.event_rules.tier_day:
+		return state.event_rules.reinforcements
+	if state.day == state.event_rules.upper_tier_day:
+		return state.event_rules.upper_reinforcements
+	return none
+
+
+## Brings this morning's reinforcements into the roster: a gift, so even past the squad limit
+## (a hard keep starts 12 squads strong with room for 13).
+## Returns a notice for the morning summary ("" when none came).
+static func arrive(state: CampaignState, db: GameDB) -> String:
+	var came := 0
+	var arriving := arrivals(state)
+	for kind: String in arriving:
+		for squad in arriving[kind]:
+			if not db.has_unit(StringName(kind)):
+				break
+			state.reinforce(db.get_unit(StringName(kind)))
+			came += 1
+	if came == 0:
 		return ""
-	var today := state.day + state.days_before
-	var arrives := rules.tier_day if def.tier == rules.locked_tier else rules.upper_tier_day
-	if today >= arrives:
-		return ""
-	return (
-		"Reinforcements are near: tier %d soldiers arrive in %d days." % [def.tier, arrives - today]
-	)
+	return "Reinforcements have arrived: %d squads join the keep for free." % came
 
 
 ## The hard mode's banner while reinforcements are still on their way ("" otherwise).
 static func reinforcement_banner(state: CampaignState) -> String:
-	if not hard(state):
+	if not hard(state) or state.days_before > 0:
 		return ""
-	var today := state.day + state.days_before
 	var rules := state.event_rules
-	if today < rules.tier_day:
+	if state.day < rules.tier_day:
 		return (
-			"Reinforcements are near! Tier %d soldiers arrive in %d days, stronger ones in %d."
-			% [rules.locked_tier, rules.tier_day - today, rules.upper_tier_day - today]
+			"Reinforcements are near! %d squads arrive on day %d, %d riders on day %d."
+			% [
+				_count(rules.reinforcements),
+				rules.tier_day,
+				_count(rules.upper_reinforcements),
+				rules.upper_tier_day
+			]
 		)
-	if today < rules.upper_tier_day:
+	if state.day < rules.upper_tier_day:
 		return (
-			"Reinforcements are near! Soldiers above tier %d arrive in %d days."
-			% [rules.locked_tier, rules.upper_tier_day - today]
+			"Reinforcements are near! %d riders arrive on day %d."
+			% [_count(rules.upper_reinforcements), rules.upper_tier_day]
 		)
 	return ""
+
+
+static func _count(squads: Dictionary[String, int]) -> int:
+	var total := 0
+	for kind: String in squads:
+		total += squads[kind]
+	return total
 
 
 ## Mends the gate's mechanism broken by traitors. Returns a notice ("" when done).

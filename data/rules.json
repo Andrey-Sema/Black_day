@@ -29,7 +29,12 @@
     "_cavalry": "A charge that connects adds charge_shock to the struck squad's shock (up to charge_shock_cap). A rider takes mounted_guard_factor of the damage of melee blows from foot soldiers without a polearm.",
     "charge_shock": 10,
     "charge_shock_cap": 40,
-    "mounted_guard_factor": 0.8
+    "mounted_guard_factor": 0.8,
+    "_miss": "0.19.0: the defenders' shooters miss with miss_percent, against a moving target moving_miss_percent of that (130 = x1.3); a miss lands miss_scatter px off its aim and may still hit someone else. Towers: siege.json tower_miss_percent. Riders take cavalry_missile_factor of the damage of arrows, bolts, bullets and tower shots.",
+    "miss_percent": 12,
+    "moving_miss_percent": 130,
+    "miss_scatter": 46.0,
+    "cavalry_missile_factor": 0.85
   },
   "weather": {
     "_comment": "Battlefront conditions: misfire chance of matchlocks in rain, sight in fog and at night, movement on difficult ground.",
@@ -59,14 +64,18 @@
     "flank_range": 125.0,
     "flank_pressure": 15,
     "fear_pressure": 24,
-    "undead_fear_pressure": 10
+    "undead_fear_pressure": 10,
+    "_attackers": "0.19.0: the attackers of a fortress start from attacker_resolve_percent of base + unit morale (a playtest: they fled at the first losses).",
+    "attacker_resolve_percent": 160
   },
   "events": {
     "_comment": "Hard mode (Hard challenge or Oathbound) limits and the campaign's battle events. Chances in hundredths of a percent (250 = 2.5%). Traitors: a roll every period opens the gate and breaks it until the act ends (gate_repair_cost mends it between battles); every soldier of ours fallen adds traitor_death_bonus, the whole capped at traitor_chance_cap, half of the fallen bonus forgiven each morning. Saboteurs: a roll every period blows up a tower or the castle (damage_min..damage_max) or puts a tower or a keep building out of action for the day.",
     "hard_enemy_gold": 1200,
     "hard_squad_cap": 13,
-    "hard_tower_limit": 6,
-    "locked_tier": 3,
+    "hard_tower_limit": 8,
+    "_reinforcements": "Reinforcements are near (hard mode, 0.19.0): on day tier_day of a campaign (the story's first scene) the squads of reinforcements join for free, on day upper_tier_day those of upper_reinforcements (kind: squads), even past the squad limit.",
+    "reinforcements": {"pikeman": 1, "crossbowman": 1},
+    "upper_reinforcements": {"winged_hussar": 2},
     "tier_day": 2,
     "upper_tier_day": 3,
     "traitor_hard_period_seconds": 6.0,
@@ -114,6 +123,7 @@
     "rally_grace_seconds": 6.0,
     "rally_limit": 2,
     "rally_attackers": 1,
+    "attacker_rally_percent": 120,
     "broken_resolve": 5,
     "loose_resolve_penalty": 8,
     "medic_interval_seconds": 1.0,
@@ -441,6 +451,7 @@
     "formation_pace": 86.0,
     "approach_seconds": 30.0,
     "wait_distance": 470.0,
+    "attacker_health_percent": 110,
     "assault_bonus_gold": 900,
     "_enemy_bonus": "enemy_bonus_gold: more gold for the attackers in every mode (each assault and raid, a story battle, the first wave of the endless siege). The campaign budget compounds by day_budget_growth percent each day.",
     "enemy_bonus_gold": 3200,
@@ -469,7 +480,7 @@
   },
   "economy": {
     "days": 3,
-    "gold_limit": 20000,
+    "gold_limit": 30000,
     "start_gold": 2295,
     "start_powder": 235,
     "squad_cap": 15,

@@ -4969,14 +4969,14 @@ msgstr "Враг удержал замок"
 msgid "Hard: at most %d towers on the wall and the field."
 msgstr "Тяжёлая: не больше %d башен на стене и в поле."
 
-msgid "Reinforcements are near: tier %d soldiers arrive in %d days."
-msgstr "Подмога близко: бойцы %d ранга прибудут через %d дн."
+msgid "Reinforcements are near! %d squads arrive on day %d, %d riders on day %d."
+msgstr "Подмога близко! Отрядов: %d — придут в день %d, всадников: %d — в день %d."
 
-msgid "Reinforcements are near! Tier %d soldiers arrive in %d days, stronger ones in %d."
-msgstr "Подмога близко! Бойцы %d ранга прибудут через %d дн., сильнее — через %d."
+msgid "Reinforcements are near! %d riders arrive on day %d."
+msgstr "Подмога близко! Всадников: %d — придут в день %d."
 
-msgid "Reinforcements are near! Soldiers above tier %d arrive in %d days."
-msgstr "Подмога близко! Бойцы выше %d ранга прибудут через %d дн."
+msgid "Reinforcements have arrived: %d squads join the keep for free."
+msgstr "Подмога пришла: %d отряда(ов) бесплатно встали в строй."
 
 msgid "The gate needs no repair."
 msgstr "Ворота не нуждаются в починке."

@@ -188,8 +188,11 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	elif machine != null and tower.profile.bonus_vs.has(&"engine"):
 		shot.damage = roundi(damage * tower.profile.bonus_vs[&"engine"])
 	if unit != null and machine == null:
+		var miss := Combat.miss_offset(
+			world, roundi(siege.catalog.number("tower_miss_percent")), unit
+		)
 		shot.point = world.clamp_to_field(
-			unit.pos + unit.velocity * (float(delay) / SimWorld.TICK_RATE)
+			unit.pos + unit.velocity * (float(delay) / SimWorld.TICK_RATE) + miss
 		)
 		if mode == &"skewer":
 			_skewer(world, siege, shot, point)
@@ -330,6 +333,8 @@ static func _hit_units(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> 
 			var factor := CombatRules.missile_factor(unit.def, true, 1.0, ward)
 			if factor < 1.0:
 				damage = CombatRules.scale_damage(damage, factor, world.rng.randf())
+		if shot.team == 0 and unit.def.has_tag(&"cavalry"):
+			damage = maxi(1, roundi(damage * world.db.rules.combat.cavalry_missile_factor))
 		Combat.apply_damage(world, unit, damage, shot.origin)
 		if shot.effect == &"frost":
 			var frost_ticks := roundi(catalog.number("frost_seconds") * SimWorld.TICK_RATE)
