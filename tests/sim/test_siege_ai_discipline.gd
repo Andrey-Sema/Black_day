@@ -1,0 +1,102 @@
+extends TestCase
+## The siege AI of 0.19.0 (docs/AI_AUDIT.md): the attackers weigh a way round the player's
+## field walls by where they died and where traps wait, and break through instead of filing
+## into a killing ground; an engine that makes no headway no longer holds the foot; the waves
+## answer the keep (rams for field walls, crossbows and pavises for many shooters); riders
+## draw the wall's fire.
+
+const FIELD := BattleSetup.FIELD
+
+var _db: GameDB
+var _world: SimWorld
+var _siege: SiegeBattle
+
+
+func before_each() -> void:
+	_db = GameDB.load_default(SimWorld.TICK_RATE)
+	_world = SimWorld.new(_db, 23, FIELD)
+	_siege = SiegeBattle.new(_db.siege, FIELD)
+	_world.siege = _siege
+
+
+func test_attackers_break_through_rather_than_file_into_a_graveyard() -> void:
+	var wall := _siege.fortress
+	var middle := wall.segments[wall.gate_index].center()
+	var x := wall.x + 420.0
+	var top := _siege.fortress.bounds.position.y
+	for i in 4:  # a second wall across the approach with a gap at its lower end
+		_siege.works.build_wall(Vector2(x, top + 64.0 + i * 128.0), false)
+	assert_eq(_siege.works.walls.size(), 4)
+	var origin := Vector2(x + 300.0, middle)
+	var goal := Vector2(wall.x + 60.0, middle)
+	var calm := _siege.works.detour(origin, goal, 12.0, _siege.danger)
+	assert_true(calm.y > top + 4.0 * 128.0, "with no dead yet the wave goes round: %s" % calm)
+	for i in 40:  # the gap turned into a graveyard
+		_world.corpses.append(SimCorpse.new(calm + Vector2(i % 5, i / 5) * 6.0, null, 1, 0))
+	_world.tick = DangerMap.REFRESH
+	_siege.danger.refresh(_world, _siege)
+	var wary := _siege.works.detour(origin, goal, 12.0, _siege.danger)
+	assert_true(absf(wary.y - middle) < 1.0, "straight at the wall: %s" % wary)
+	assert_true(wary.x > x and wary.x < origin.x, "it stops at the wall's face: %s" % wary)
+	assert_eq(_siege.works.detour(origin, goal, 12.0), calm, "the defenders still go round")
+
+
+func test_an_engine_whose_crew_fled_holds_nobody() -> void:
+	var ladder := _siege.add_machine(&"ladder", 1, Vector2(2600, 500))
+	var crew := LadderCrew.attach(_world, ladder)
+	assert_true(crew != null and ladder.carried())
+	assert_false(SiegeOrders._stalled(_world, ladder))
+	crew.routed = true
+	assert_true(SiegeOrders._stalled(_world, ladder), "the crew fled with it")
+	var ram := _siege.add_machine(&"ram", 2, Vector2(2600, 700))
+	ram.moved_at = 0
+	_world.tick = SiegeOrders.STALL_TICKS + 1
+	assert_true(SiegeOrders._stalled(_world, ram), "stuck for longer than the patience")
+
+
+func test_waves_answer_the_keep_harder_on_harder_settings() -> void:
+	var threat := Vector2i(40, 0)
+	var recruit := AssaultDirector.new(_db.rules.director, 0, 0, false)
+	var veteran := AssaultDirector.new(_db.rules.director, 1, 0, false)
+	var oathbound := AssaultDirector.new(_db.rules.director, 2, 0, false)
+	assert_true(EnemyAdaptation.counters(_world, recruit, threat).is_empty())
+	var mild := EnemyAdaptation.counters(_world, veteran, threat)
+	var hard := EnemyAdaptation.counters(_world, oathbound, threat)
+	assert_true(mild.has(&"crossbowman") and mild.has(&"pavise"))
+	assert_true(hard.size() > mild.size())
+	var wall := _siege.fortress
+	for i in 6:  # two short walls of three pieces before the keep
+		_siege.works.build_wall(
+			Vector2(
+				wall.x + 400.0 + 200.0 * (i / 3), wall.bounds.position.y + 64.0 + 128.0 * (i % 3)
+			),
+			false
+		)
+	assert_eq(_siege.works.walls.size(), 6)
+	oathbound.budget = 99999
+	var rams := EnemyAdaptation.breakers(_world, oathbound, 99999)
+	var expected := mini(
+		_db.rules.stratagems.breaker_engines[2], 6 / _db.rules.stratagems.breaker_walls
+	)
+	assert_eq(rams, expected)
+	assert_eq(EnemyAdaptation.breakers(_world, recruit, 99999), 0)
+
+
+func test_riders_with_no_way_in_ride_back_and_forth_in_bow_range() -> void:
+	var wall := _siege.fortress
+	_world.spawn_squad(&"archer", 0, Vector2(wall.x - 150.0, 600), Vector2.RIGHT)
+	var riders := _world.spawn_squad(&"gendarme", 1, Vector2(wall.x + 700.0, 600), Vector2.LEFT)
+	riders.assault_lane = wall.gate_index
+	var rules := _db.rules.director
+	var ys: Array[float] = []
+	for second in 16:
+		for tick in SimWorld.TICK_RATE:
+			_world.step()
+		ys.append(riders.anchor.y)
+	var low := ys.min() as float
+	var high := ys.max() as float
+	assert_true(
+		high - low > rules.decoy_sweep, "they sweep across the lane: %.0f..%.0f" % [low, high]
+	)
+	assert_true(absf(riders.anchor.x - (wall.x + rules.decoy_distance)) < 80.0, "in bow range")
+	assert_empty(_world.validate())

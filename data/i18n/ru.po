@@ -5047,6 +5047,9 @@ msgstr "трилистник"
 msgid "A tower fell at section %d"
 msgstr "Башня у участка %d разрушена"
 
+msgid "Enemy rams roll against your field walls (%d)"
+msgstr "Вражеские тараны идут на ваши стены в поле (%d)"
+
 msgid "Enemy engines take aim at your towers (%d)"
 msgstr "Вражеские машины целятся в ваши башни (%d)"
 

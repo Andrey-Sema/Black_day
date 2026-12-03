@@ -232,6 +232,11 @@ class Director:
 	var wait_distance: float
 	## Health of every attacking soldier the director brings in, in percent of its type's.
 	var attacker_health_percent: int
+	## Riders with no way in ride back and forth this far from the wall (px), this far either
+	## side of their lane (px), turning every decoy_seconds (CavalryDecoy).
+	var decoy_distance: float
+	var decoy_sweep: float
+	var decoy_ticks: int
 	## Extra enemy gold for every assault (not raids), on top of the budget or the mission's.
 	var assault_bonus_gold: int
 	## Extra attacker gold in every mode: each assault and raid, the endless siege's first wave.

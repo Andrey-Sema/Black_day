@@ -25,7 +25,7 @@ static func roll(
 		engine.waypoint = Vector2.INF
 	var way := engine.waypoint
 	if not way.is_finite():
-		way = works.detour(engine.pos, goal, RADIUS)
+		way = works.detour(engine.pos, goal, RADIUS, siege.danger)
 		if way.is_equal_approx(engine.pos):
 			way = goal  # walled in: straight at the works, to batter them
 		elif not way.is_equal_approx(goal):
@@ -44,6 +44,7 @@ static func batter(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) ->
 	if world.tick < engine.ready_at:
 		return
 	engine.ready_at = world.tick + maxi(1, engine.profile.period)
+	engine.moved_at = world.tick  # battering is progress: the infantry keeps waiting for it
 	var works := siege.works
 	var blow := maxi(MIN_BLOW, engine.profile.damage)
 	for wall in works.walls:

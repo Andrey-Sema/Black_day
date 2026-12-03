@@ -26,6 +26,9 @@ var march_speed: float = 1.0
 ## Squad that carries this ladder (LadderCrew.attach), or -1 for an engine that moves on
 ## its own. A carried ladder rides with its crew and falls once the whole crew is dead.
 var bearers: int = -1
+## Last tick it moved, worked or changed state (SiegeWarfare): an engine stuck longer than
+## SiegeOrders.STALL_TICKS no longer holds waiting infantry.
+var moved_at: int = 0
 ## Stone- and bolt-throwers: site of the tower this engine shoots at (EngineAim; field towers
 ## have negative sites), NO_AIM for none, and how often it moved to reach another tower.
 var aim_site: int = NO_AIM

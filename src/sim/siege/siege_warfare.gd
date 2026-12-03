@@ -28,6 +28,18 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 
 
 static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
+	var before := engine.pos
+	var state := engine.state
+	_machine_cycle(world, siege, engine)
+	if (
+		engine.state != state
+		or engine.state != SiegeMachine.State.APPROACH
+		or engine.pos.distance_squared_to(before) > 0.01
+	):
+		engine.moved_at = world.tick
+
+
+static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
 	var section := wall.segments[engine.target_section]
 	if engine.bearers >= 0 and not LadderCrew.update(world, siege, engine, section):

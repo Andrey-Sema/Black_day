@@ -16,6 +16,12 @@ const WALL_CLEARANCE_INSIDE: float = 110.0
 const WALL_CLEARANCE_OUTSIDE: float = 60.0
 ## Wall pieces placed this close to the end of a piece of the same direction join it.
 const SNAP: float = 34.0
+## Attackers break through a work instead of going round it once the way round costs this
+## many px more than the straight way (its length plus DangerMap danger).
+const BREAK_THROUGH: float = 420.0
+## Works closer than this (px) are one block to go round: no soldier (radius 9 and up) fits
+## through, and the snapped pieces of a wall stand 8 px apart.
+const SEALED_GAP: float = 16.0
 ## An attacker hacks at a work only once it has stood blocked this long (ticks).
 const STRIKE_STILL: int = SimWorld.TICK_RATE / 2
 ## A trap's footprint for spacing (px across).
@@ -196,7 +202,7 @@ func _merged(rects: Array[Rect2]) -> Array[Rect2]:
 		joined = false
 		for i in merged.size():
 			for j in range(i + 1, merged.size()):
-				if merged[i].grow(2.0).intersects(merged[j]):
+				if merged[i].grow(SEALED_GAP).intersects(merged[j]):
 					merged[i] = merged[i].merge(merged[j])
 					merged.remove_at(j)
 					joined = true
@@ -229,8 +235,13 @@ func step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 
 ## Where to head for [param destination] from [param origin]: straight there, round the
 ## nearest solid in the way by its best free corner, or nowhere ([param origin]) when the
-## works close the way.
-func detour(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
+## works close the way. With [param danger] (attackers) a corner costs its way's danger too,
+## and when every way round costs BREAK_THROUGH px more than the straight way the attackers
+## walk up to the work and break through it (0.19.0: a whole wave filed through one gap
+## lined with traps and towers and died there).
+func detour(
+	origin: Vector2, destination: Vector2, radius: float, danger: DangerMap = null
+) -> Vector2:
 	var nearest := INF
 	var blocking := Rect2()
 	solids()  # refreshes the merged blocks
@@ -258,9 +269,15 @@ func detour(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
 		if _solid_at(corner, radius) or _entry(blocking, origin, corner) >= 0.0:
 			continue
 		var cost := origin.distance_to(corner) + corner.distance_to(destination)
+		if danger != null:
+			cost = danger.cost(origin, corner, destination)
 		if cost < best_cost:
 			best = corner
 			best_cost = cost
+	var straight := origin.distance_to(destination)
+	if danger != null and best_cost - straight > BREAK_THROUGH and straight > 1.0:
+		# Up to the work's face, then FieldWorks.strike hacks at it (rams batter it).
+		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))
 	return best
 
 

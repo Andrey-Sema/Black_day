@@ -27,6 +27,8 @@ var machines: Array[SiegeMachine] = []
 var towers: Dictionary[int, SiegeTower] = {}
 ## Walls, towers and traps built on the open field rather than on the keep's wall.
 var works: FieldWorks
+## Where the attackers have died and traps wait (their routing round field works).
+var danger: DangerMap = DangerMap.new()
 var traps: Dictionary[int, SiegeTrap] = {}
 var shots: Array[SiegeShot] = []
 var tasks: Dictionary[int, SiegeTask] = {}
@@ -370,7 +372,9 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 		var engine := entry_machine(squad, destination)
 		if engine != null:
 			goal = fortress.face(fortress.segments[engine.target_section], 1, radius + 4.0)
-	return goal if works.is_empty() else works.detour(squad.anchor, goal, radius)
+	if works.is_empty():
+		return goal
+	return works.detour(squad.anchor, goal, radius, danger if squad.team == 1 else null)
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:
@@ -440,6 +444,8 @@ func active_engine_count() -> int:
 
 
 func step(world: SimWorld) -> void:
+	if not works.is_empty():
+		danger.refresh(world, self)
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
 	SiegeQuarry.update(world, self)

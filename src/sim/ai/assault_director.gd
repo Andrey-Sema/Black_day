@@ -19,6 +19,8 @@ const SPAWN_DEPTH: float = 900.0
 ## Squads keep their place in the wave's formation (lane_offset) while farther than this from
 ## the wall (px); closer in they gather on their ladder, breach or gate as before.
 const FORMATION_HOLD: float = 340.0
+## Against this many towers a wave comes on behind a shield screen (0.19.0).
+const SCREEN_TOWERS: int = 5
 
 var rules: RulesCatalog.Director
 var difficulty: int
@@ -141,6 +143,7 @@ func _send_wave(world: SimWorld) -> void:
 	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
 	EnemyBattery.deploy(world, self, limit)  # the towers first: before captains and foot
+	EnemyAdaptation.breakers(world, self, limit)  # rams for the player's field walls
 	EnemyCaptains.deploy(world, self, main_section, limit)
 	var front := &"swordsman"
 	var reason := "line infantry"
@@ -164,12 +167,17 @@ func _send_wave(world: SimWorld) -> void:
 		_squad(world, &"medic", main_section, limit, 290.0)
 	if two_fronts and not raid:
 		_second_front(world, alternate, limit)
+	elif _splits(world) and alternate >= 0:
+		# Two breaches at once (0.19.0): the wave no longer piles into one killing ground.
+		_contest_flank(world, alternate, limit, &"rondashier", &"crossbowman")
 	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
 		_smoke_attack(world, main_section, limit)
 	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
 	_squad(world, reserve, main_section, limit, 360.0)
 	_squad(world, &"militia", main_section, limit, 405.0)
-	_reinforce(world, [front, reserve, &"swordsman"], main_section, limit, 450.0)
+	var mix: Array[StringName] = [front, reserve, &"swordsman"]
+	mix.append_array(EnemyAdaptation.counters(world, self, threat))
+	_reinforce(world, mix, main_section, limit, 450.0)
 	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
 	next_wave = world.tick + rules.wave_interval_ticks
@@ -188,6 +196,16 @@ func _send_wave(world: SimWorld) -> void:
 			[waves, main_section + 1, reason, spent, budget]
 		)
 	announce(world, "The enemy attacks in %s formation", [plan.title()])
+
+
+## Whether this wave opens a second breach (stratagems.second_front_percent per difficulty,
+## rolled per wave from the battle seed apart from the combat dice).
+func _splits(world: SimWorld) -> bool:
+	if raid or endless:
+		return false
+	var chances := world.db.rules.stratagems.second_front_percent
+	var chance := chances[clampi(difficulty, 0, chances.size() - 1)]
+	return posmod(hash([world.rng_seed, waves, "split"]), 100) < chance
 
 
 func weakest(world: SimWorld, excluded: int) -> int:
@@ -287,6 +305,10 @@ func _form_up(world: SimWorld, threat: Vector2i, two_fronts: bool) -> void:
 	var main := world.siege.fortress.segments[main_section]
 	var opening := main.passable() or main.hp * 3 <= main.max_hp
 	var kind := AttackPlan.choose(threat, opening, two_fronts and not raid, world.rng_seed + waves)
+	if kind == AttackPlan.Kind.COLUMN and difficulty >= Difficulty.VETERAN:
+		kind = AttackPlan.Kind.LINE  # 0.19.0: a column walks into the towers' fire whole
+	if kind != AttackPlan.Kind.SCREEN and EngineAim.towers(world.siege).size() >= SCREEN_TOWERS:
+		kind = AttackPlan.Kind.SCREEN  # shields up front under many towers
 	var variants := AttackPlan.variants(world, kind)
 	plan = AttackPlan.new(variants[posmod(world.rng_seed + waves, variants.size())])
 

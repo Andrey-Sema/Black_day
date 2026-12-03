@@ -18,6 +18,10 @@ const ESCORT_LANDING: float = 120.0
 ## Foot soldiers on the wall walk strike an engine at the foot of the wall within this reach
 ## (poles, stones and boiling water over the parapet), px from the wall walk.
 const WALL_STRIKE_REACH: float = 150.0
+## An engine that has not moved or worked this long (ticks) no longer holds waiting infantry:
+## a ladder whose crew fled, a ram stuck at the player's works (0.19.0, a playtest: a rallied
+## wave stood in a long line in the middle of the field and never came on).
+const STALL_TICKS: int = SimWorld.TICK_RATE * 6
 ## Waiting attackers engage defender squads on the ground this close.
 const SORTIE_REACH: float = 220.0
 
@@ -176,6 +180,8 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		or _sortie_near(world, squad)
 	):
 		return false
+	if CavalryDecoy.ride(world, squad):
+		return true  # riders draw the wall's fire instead of waiting
 	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y)
 	var closest := INF
 	var at_wall := false
@@ -184,6 +190,8 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		if squad.assault_lane == machine.target_section:
 			gap = maxf(0.0, gap - siege.catalog.number("access_spacing") * 0.5)
 		if not machine.active() or wall.segments[machine.target_section].hp == 0 or gap >= closest:
+			continue
+		if _stalled(world, machine):
 			continue
 		if machine.profile.mode == &"camp" or EngineAim.shoots(machine):
 			# The attackers' own camp is no way onto the wall, and stone-throwers hunt the
@@ -225,6 +233,17 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		return true
 	SquadAI.move_for_siege(world, squad, wait, WAIT_SLOT_REACH * 0.5)
 	return true
+
+
+## [param machine] makes no headway: carried by a crew that fled, or stuck for STALL_TICKS.
+static func _stalled(world: SimWorld, machine: SiegeMachine) -> bool:
+	if machine.carried():
+		var crew := world.get_squad(machine.bearers)
+		if crew == null or crew.routed:
+			return true
+	return (
+		machine.state == SiegeMachine.State.APPROACH and world.tick - machine.moved_at > STALL_TICKS
+	)
 
 
 ## Infantry storms the section once its engine is at work: it hacks at the masonry beside

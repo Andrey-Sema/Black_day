@@ -10,6 +10,17 @@ extends RefCounted
 var battery_engines: Array[int] = []
 var battery_first_wave: Array[int] = []
 var battery_towers: int
+## 0.19.0, EnemyAdaptation: extra picks of each counter in a wave's reinforcement mix per
+## difficulty, and the defenders' ranged soldiers / riders that call for them.
+var adapt_counters: Array[int] = []
+var adapt_ranged: int
+var adapt_riders: int
+## Rams against the defenders' field walls: at most breaker_engines per difficulty, one for
+## every breaker_walls pieces of wall.
+var breaker_engines: Array[int] = []
+var breaker_walls: int
+## Chance (percent, per difficulty) that a wave opens a second breach on another section.
+var second_front_percent: Array[int] = []
 ## Ruses (AssaultRuses): chance (percent) that a wave tries one, rolled per wave from the
 ## battle seed apart from the combat dice. A wheeling or splitting wave turns once its head is
 ## [member ruse_turn_distance] from the wall; a hidden reserve holds
