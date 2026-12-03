@@ -101,7 +101,12 @@ func show_entry(
 		_grid.remove_child(child)
 		child.free()  # plain labels: no deferred work (the card may sit outside the tree)
 	for row: Array in rows:
-		_grid.add_child(_cell(str(row[0]), Color("8fa0ad")))
+		# Names wrap instead of widening the card: Russian names ("Пробитие брони") made the
+		# card 57 px wider than its frame and the tiles beside it shifted.
+		var label := _cell(str(row[0]), Color("8fa0ad"))
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_grid.add_child(label)
 		_grid.add_child(_cell(str(row[1]), Color("eef2f4")))
 	_note.text = note
 	_note.visible = not note.is_empty()

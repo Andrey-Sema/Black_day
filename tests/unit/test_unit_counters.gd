@@ -45,6 +45,15 @@ func test_the_card_names_who_beats_a_unit() -> void:
 ## Hovering a tile with a longer description (the catapult tower) grew the card, the tiles
 ## moved under the cursor and the page shook: the card keeps one height whatever it shows.
 func test_the_card_keeps_its_height_whatever_it_shows() -> void:
+	var before := TranslationServer.get_locale()
+	for locale: String in ["en", "ru"]:
+		TranslationServer.set_locale(locale)
+		await _card_keeps_its_size()
+	TranslationServer.set_locale(before)
+
+
+## The card's size with a short entry, a long one and a unit (Russian names are longer).
+func _card_keeps_its_size() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var card := StatCard.new()
 	tree.root.add_child(card)
