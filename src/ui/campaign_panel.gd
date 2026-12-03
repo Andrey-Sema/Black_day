@@ -86,7 +86,7 @@ func _ready() -> void:
 	body.add_child(_stocks)
 	_preview.add_theme_color_override("font_color", SiegeView.ENEMY_RED)
 	body.add_child(_preview)
-	var actions := _row(body)
+	var actions := UiTiles.add_row(body)
 	_advance = _button(actions, "Start assault", "advance")
 	_advance.tooltip_text = "Finish preparations and move on to the next part of the day."
 	_retry = _button(actions, "Retry day", "retry")
@@ -147,14 +147,14 @@ func _build_army() -> void:
 func _squads_page() -> VBoxContainer:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", UiTiles.GAP)
-	var roster_row := _row(page)
-	_caption(roster_row, "Squad:")
+	var roster_row := UiTiles.add_row(page)
+	UiTiles.add_caption(roster_row, "Squad:")
 	roster_row.add_child(_roster)
 	var dismiss := _tile(roster_row, "Dismiss", &"danger", "dismiss", _roster)
 	dismiss.tooltip_text = "Send the chosen squad home (frees a squad slot)."
 	_manage_buttons.append(dismiss)
-	var heroes := _row(page)
-	_caption(heroes, "Hero gear:")
+	var heroes := UiTiles.add_row(page)
+	UiTiles.add_caption(heroes, "Hero gear:")
 	heroes.add_child(_gear)
 	var equip := UiTiles.tile("Equip hero", "", &"upgrade", UiTiles.SMALL_SIZE)
 	equip.tooltip_text = "Buy the chosen gear for the hero chosen in your squads."
@@ -166,8 +166,8 @@ func _squads_page() -> VBoxContainer:
 	)
 	heroes.add_child(equip)
 	_manage_buttons.append(equip)
-	var paths := _row(page)
-	_caption(paths, "Veteran hero's path:")
+	var paths := UiTiles.add_row(page)
+	UiTiles.add_caption(paths, "Veteran hero's path:")
 	for entry: Array in [
 		["steady", "Steady", "The hero's own squad never wavers."],
 		["inspiring", "Inspiring", "Squads near the hero stand firmer, a legend twice as much."],
@@ -181,8 +181,8 @@ func _squads_page() -> VBoxContainer:
 		)
 		paths.add_child(button)
 		_manage_buttons.append(button)
-	var town := _row(page)
-	_caption(town, "Townsfolk:")
+	var town := UiTiles.add_row(page)
+	UiTiles.add_caption(town, "Townsfolk:")
 	town.add_child(_townsfolk)
 	for entry: Array in [
 		["refill", "Refill squad", "A reservist joins the chosen squad (morning, houses)."],
@@ -260,8 +260,8 @@ func _build_keep() -> void:
 	_gate_tile.mouse_entered.connect(_describe_tile.bind(_gate_tile))
 	_gate_tile.visible = false
 	_manage_buttons.append(_gate_tile)
-	var banner := _row(split)
-	_caption(banner, "Banner:")
+	var banner := UiTiles.add_row(split)
+	UiTiles.add_caption(banner, "Banner:")
 	banner.add_child(_banner)
 	for palette in Heraldry.NAMES.size():
 		_banner.add_item(tr(Heraldry.NAMES[palette]))
@@ -314,7 +314,7 @@ func bind(db: GameDB, state: CampaignState) -> void:
 ## One tile per hireable unit on the page of its class, cheapest first.
 func _bind_hires(db: GameDB, state: CampaignState) -> void:
 	for kind: StringName in UiTiles.TROOP_CLASSES:
-		_clear(_class_pages[kind])
+		UiTiles.clear(_class_pages[kind])
 	_hire_buttons.clear()
 	var hireable: Array[UnitDef] = []
 	for id: StringName in db.units:
@@ -584,22 +584,3 @@ static func _split(page: VBoxContainer, card: StatCard) -> VBoxContainer:
 	body.add_child(column)
 	body.add_child(card)
 	return column
-
-
-static func _caption(parent: Control, text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_color_override("font_color", Color("9fb0bd"))
-	parent.add_child(label)
-
-
-static func _clear(row: Control) -> void:
-	for child in row.get_children():
-		row.remove_child(child)
-		child.queue_free()
-
-
-static func _row(parent: Control) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
-	return row

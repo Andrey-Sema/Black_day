@@ -205,3 +205,25 @@ static func picker_select(picker: OptionButton, value: String) -> void:
 		if str(picker.get_item_metadata(index)) == value:
 			picker.select(index)
 			return
+
+
+## A grey caption label in [param parent].
+static func add_caption(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color("9fb0bd"))
+	parent.add_child(label)
+
+
+## Frees every child of [param parent].
+static func clear(parent: Control) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+
+## A new row in [param parent].
+static func add_row(parent: Control) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	parent.add_child(line)
+	return line
