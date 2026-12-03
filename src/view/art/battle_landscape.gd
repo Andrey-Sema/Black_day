@@ -25,7 +25,15 @@ static func paint_scene(
 		var light := BattleLight.at(world.front)
 		CitadelCourt.paint(canvas, world, palette.x, light)
 		SiegeView.terrain(
-			canvas, world.siege, world.tick, palette, frozen, light, buildings, masonry
+			canvas,
+			world.siege,
+			world.tick,
+			palette,
+			frozen,
+			light,
+			buildings,
+			masonry,
+			CampArt.faction_for(world)
 		)
 
 
