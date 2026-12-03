@@ -25,28 +25,22 @@ func test_hard_means_the_hard_challenge_or_oathbound() -> void:
 	assert_eq(hard.squad_cap(), 13)
 
 
-func test_hard_reinforcements_arrive_by_day() -> void:
+## 0.19.0: the reinforcements no longer bar tier 3 and up (the buildings each tier needs do
+## that); they bring free squads instead (test_reinforcements.gd).
+func test_hard_mode_no_longer_bars_the_higher_tiers() -> void:
 	var state := _hard_state()
-	var tier_two := db.get_unit(&"swordsman")
 	var tier_three := db.get_unit(&"pikeman")
 	var tier_four := db.get_unit(&"halberdier")
-	assert_eq(CampaignEvents.tier_lock(state, tier_two), "")
-	assert_false(CampaignEvents.tier_lock(state, tier_three).is_empty(), "day 1: no tier 3")
-	assert_false(state.hire(db, &"pikeman").is_empty())
+	assert_eq(CampaignEvents.hire_lock(state, tier_three), "Tier 3 squads need barracks.")
+	assert_eq(CampaignEvents.hire_lock(state, tier_four), "Tier 4 squads need a School of War.")
 	assert_false(CampaignEvents.reinforcement_banner(state).is_empty(), "the banner says so")
-	state.day = 2
-	assert_eq(CampaignEvents.tier_lock(state, tier_three), "", "day 2: tier 3")
-	assert_false(CampaignEvents.tier_lock(state, tier_four).is_empty(), "but not tier 4 yet")
-	state.day = 3
-	assert_eq(CampaignEvents.tier_lock(state, tier_four), "", "day 3: tier 4 and up")
+	state.day = db.rules.events.upper_tier_day
 	assert_eq(CampaignEvents.reinforcement_banner(state), "")
-	state.day = 1
-	state.days_before = 2  # a later story scene: the act's days count
-	assert_eq(CampaignEvents.tier_lock(state, tier_four), "")
 
 
-func test_hard_allows_six_towers() -> void:
-	var state := _hard_state()  # 1695 gold: room for more than six arrow towers
+func test_hard_allows_eight_towers() -> void:
+	var state := _hard_state()
+	state.earn("assault", 3000)  # room for more than eight arrow towers (230 gold each)
 	var built := 0
 	var walls: Array = state.fort.get("walls", [])
 	for section in walls.size():
@@ -57,7 +51,8 @@ func test_hard_allows_six_towers() -> void:
 			built += 1
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
 	CampaignFort.restore(siege, state.fort)
-	assert_eq(siege.towers.size(), 6, "built %d" % built)
+	assert_eq(siege.towers.size(), db.rules.events.hard_tower_limit, "built %d" % built)
+	assert_eq(db.rules.events.hard_tower_limit, 8)
 	assert_empty(state.audit())
 
 

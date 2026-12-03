@@ -444,7 +444,9 @@ func test_cannon_ball_bounces_once_and_hits_units_in_its_path() -> void:
 	assert_eq(_siege.shots[0].kind, SiegeShot.Target.RICOCHET)
 	assert_eq(outer.members[0].hp, initial)
 	_run(6)
-	assert_eq(outer.members[0].hp, initial - 40)
+	# A rider takes combat.cavalry_missile_factor of a ball (0.19.0).
+	var blow := maxi(1, roundi(40 * _world.db.rules.combat.cavalry_missile_factor))
+	assert_eq(outer.members[0].hp, initial - blow)
 	assert_true(_siege.shots.is_empty())
 
 

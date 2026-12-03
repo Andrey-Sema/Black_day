@@ -1,5 +1,5 @@
 extends TestCase
-## The 300-gold ballista (a bolt through the whole line) and the 500-gold catapult (a great
+## The 400-gold ballista (a bolt through the whole line) and the 600-gold catapult (a great
 ## stone into the crowd), and the looks their shots carry for the art.
 
 const ACTION := SiegeCommand.Action
@@ -13,12 +13,12 @@ func before_each() -> void:
 
 func test_prices_and_profiles() -> void:
 	var towers := db.siege.towers
-	assert_eq(towers[&"ballista"].cost, 300)
-	assert_eq(towers[&"catapult"].cost, 500)
+	assert_eq(towers[&"ballista"].cost, 400)
+	assert_eq(towers[&"catapult"].cost, 600)
 	assert_eq(towers[&"ballista"].mode, &"skewer")
 	assert_eq(towers[&"catapult"].mode, &"catapult")
 	var economy := db.rules.economy
-	assert_eq(CampaignFort.cost_of(economy, ACTION.BUILD_TOWER, towers[&"catapult"]), 500)
+	assert_eq(CampaignFort.cost_of(economy, ACTION.BUILD_TOWER, towers[&"catapult"]), 600)
 
 
 func test_a_ballista_bolt_runs_through_the_line() -> void:

@@ -28,7 +28,7 @@ func test_hard_flags_and_compound_budget() -> void:
 	assert_eq(_battle(state).commander.budget, roundi(second.budget * 1.07))
 	state.day = 1
 	assert_eq(_battle(state).commander.budget, first.budget)
-	assert_eq(state.economy.gold_limit, 20000)
+	assert_eq(state.economy.gold_limit, 30000)
 	var normal := AssaultDirector.new(db.rules.director, 1, AssaultDirector.Oath.NIGHT_RAIDS, false)
 	assert_eq(normal.oaths, AssaultDirector.Oath.NIGHT_RAIDS)
 
