@@ -71,10 +71,10 @@ func _check_painted_launch(siege: SiegeBattle, shot: SiegeShot) -> void:
 	var tower := siege.towers[roundi(shot.origin.y)]
 	var model := TowerArt.own_picture(shot.look)
 	assert_true(model != null)
-	var foot := MarchFortress.site_at(siege.fortress, tower.site)
+	var foot := MarchFortress.tower_foot(siege, tower.site)
 	var body := TowerArt.artillery_body(foot, shot.look, model)
 	var launch := TowerWeaponArt.launch(shot.look, body)
-	var offset := SiegeFlightArt.muzzle_offset(siege.fortress, shot)
+	var offset := SiegeFlightArt.muzzle_offset(siege, shot)
 	assert_false(offset.is_zero_approx())
 	assert_true(SiegeFlightArt.flight(shot, shot.start_tick, offset).is_equal_approx(launch))
 	assert_eq(SiegeFlightArt.flight(shot, shot.hit_tick, offset), BattleSpace.project(shot.point))

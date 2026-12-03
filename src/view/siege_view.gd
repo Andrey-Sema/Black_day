@@ -18,7 +18,7 @@ static func terrain(
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
-		TowerArt.cast(canvas, MarchFortress.site_at(wall, tower.site), tower, light)
+		TowerArt.cast(canvas, MarchFortress.tower_foot(siege, tower.site), tower, light)
 	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
@@ -90,7 +90,7 @@ static func _wall(
 	var towers := siege.towers_on(section.index)
 	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in towers:
-		var foot := MarchFortress.site_at(wall, tower.site)
+		var foot := MarchFortress.tower_foot(siege, tower.site)
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(

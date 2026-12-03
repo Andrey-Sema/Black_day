@@ -7,9 +7,10 @@ enum Phase { ASSAULT, NIGHT, FINISHED }
 const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
-## Towers stand anywhere along the wall but at least this far apart (field px along y), so
-## their pictures do not run into each other ...
-const TOWER_SPACING: int = 110
+## Towers stand anywhere along the wall but at least this far apart (field px along y: one
+## wall section, so at most one tower per section; MarchFortress.tower_row sets neighbours
+## in two rows so their pictures do not run into each other) ...
+const TOWER_SPACING: int = 128
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
 const TOO_CLOSE: String = "too close to another tower"

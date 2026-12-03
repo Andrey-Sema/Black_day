@@ -487,7 +487,7 @@ func _paint_tower_weapons() -> void:
 	var sites := siege.towers.keys()
 	sites.sort()
 	for site: int in sites:
-		var foot := MarchFortress.site_at(siege.fortress, site)
+		var foot := MarchFortress.tower_foot(siege, site)
 		if area.has_point(foot):
 			TowerArt.paint_weapon(
 				_tower_weapons, foot, siege.towers[site], siege, _world.tick + _alpha, light
