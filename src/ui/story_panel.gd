@@ -54,7 +54,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 36)
 	body.add_child(row)
-	_map.custom_minimum_size = Vector2(1045, 550)
+	_map.custom_minimum_size = RouteBoard.MAP_SIZE
 	row.add_child(_map)
 	_map.selected.connect(_select)
 	var briefing := VBoxContainer.new()
@@ -275,17 +275,28 @@ static func _button(row: Control, text: String, handler: Callable) -> void:
 	row.add_child(button)
 
 
+## Fixed map coordinates keep the painted landmarks aligned with their scene buttons.
 class RouteBoard:
 	extends Control
 	signal selected(id: String)
 
+	const MAP_SIZE := Vector2(1045, 550)
+
 	var _points: Dictionary[String, Vector2] = {}
 	var _catalog: StoryCatalog
+	var _map_act: int = 0
+	var _map_texture: Texture2D
 
 	func bind(
 		catalog: StoryCatalog, profile: StoryProfile, act: int, current: String, active: String
 	) -> void:
 		_catalog = catalog
+		if act != _map_act:
+			_map_act = act
+			var path := "res://assets/art/ui/map/act_%d.png" % act
+			_map_texture = (
+				load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
+			)
 		_points.clear()
 		for child in get_children():
 			child.free()
@@ -319,6 +330,9 @@ class RouteBoard:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("24303a"))
+		var painted := _map_texture != null
+		if painted:
+			draw_texture_rect(_map_texture, Rect2(Vector2.ZERO, MAP_SIZE), false)
 		for id in _points:
 			for exit: String in _catalog.next_after(id):
 				if _points.has(exit):
@@ -328,10 +342,10 @@ class RouteBoard:
 					var padding := minf(
 						71.0 / maxf(absf(direction.x), 0.001), 23.0 / maxf(absf(direction.y), 0.001)
 					)
-					draw_line(
-						start + direction * padding,
-						end - direction * padding,
-						Color("798c8b"),
-						3.0,
-						true
-					)
+					var from := start + direction * padding
+					var to := end - direction * padding
+					if painted:
+						draw_line(from, to, Color("29251e"), 5.5, true)
+						draw_line(from, to, Color("d0bb92"), 2.5, true)
+					else:
+						draw_line(from, to, Color("798c8b"), 3.0, true)
