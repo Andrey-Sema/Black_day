@@ -128,6 +128,8 @@ static func _check(
 			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
 		"treasury":
 			limit = Vector2i(0, MAX_TREASURY)
+		"demolish":  # CampaignDemolition: part of a tower's or building's price
+			limit = Vector2i(0, economy.gold_limit)
 		_:
 			if reason not in SPENDING:
 				return "unknown reason"

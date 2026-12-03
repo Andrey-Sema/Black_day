@@ -295,6 +295,11 @@ class Economy:
 	var field_wall_cost: int
 	var upgrade_cost: int
 	var range_upgrade_cost: int
+	## Demolishing a tower or building between battles (CampaignDemolition) gives back this
+	## share (%) of its price, less demolish_damage_percent hundredths of a point for every
+	## percent of health it lost.
+	var demolish_refund_percent: int
+	var demolish_damage_percent: int
 	## Supplies spent during a battle.
 	var powder_per_shot: int
 	var powder_per_cannon: int

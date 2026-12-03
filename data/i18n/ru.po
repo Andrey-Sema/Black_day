@@ -6492,3 +6492,36 @@ msgstr "Второй оракул начертил нам план в один �
 
 msgid "Reset all limits! Every wall, tower and building stands whole again, and every squad is at full strength."
 msgstr "Сброс всех лимитов! Стены, башни и постройки снова целы, все отряды полностью укомплектованы."
+
+msgid "Demolish"
+msgstr "Снести"
+
+msgid "tower or building"
+msgstr "башню или постройку"
+
+msgid "Demolish · +%d g"
+msgstr "Снести · +%d з"
+
+msgid "Demolished: %d gold came back."
+msgstr "Снесено: вернулось %d золота."
+
+msgid "Click one of your field towers or courtyard buildings to tear it down: 70% of its price comes back, less for a damaged one. Wall towers: click the wall section. Right-click to stop."
+msgstr "Щёлкните свою полевую башню или постройку во дворе, чтобы снести её: вернётся 70% цены, меньше — за повреждённую. Башни на стене: щёлкните участок стены. Правая кнопка — отмена."
+
+msgid "Tear the tower down: 70% of its price comes back, less if damaged."
+msgstr "Снести башню: вернётся 70% цены, меньше — если она повреждена."
+
+msgid "Click a tower or building to demolish · right-click to stop"
+msgstr "Щёлкните башню или постройку, чтобы снести · правая кнопка — отмена"
+
+msgid "There is no tower here."
+msgstr "Здесь нет башни."
+
+msgid "Click one of your towers or courtyard buildings."
+msgstr "Щёлкните одну из своих башен или построек во дворе."
+
+msgid "This building cannot be demolished."
+msgstr "Эту постройку нельзя снести."
+
+msgid "Demolish in the morning or at night."
+msgstr "Сносить можно утром или ночью."

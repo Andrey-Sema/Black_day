@@ -256,7 +256,7 @@ func _process(delta: float) -> void:
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
-		_hud.wall_popup.refresh(world)
+		_hud.wall_popup.refresh(world, _campaign.state if management else null)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
 	_hud.update_guide(
 		world,

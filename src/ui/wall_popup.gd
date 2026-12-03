@@ -22,6 +22,8 @@ var _squads := HFlowContainer.new()
 var _buttons: Dictionary[int, Button] = {}
 var _tower_buttons: Dictionary[StringName, Button] = {}
 var _squad_ids: Array[PackedInt32Array] = []
+## Tears the section's tower down for part of its price (between campaign battles).
+var _demolish := Button.new()
 
 
 func _ready() -> void:
@@ -63,6 +65,10 @@ func _ready() -> void:
 		button.pressed.connect(func() -> void: siege_panel.request(action))
 		_actions.add_child(button)
 		_buttons[action] = button
+	_demolish.focus_mode = Control.FOCUS_NONE
+	_demolish.tooltip_text = "Tear the tower down: 70% of its price comes back, less if damaged."
+	_demolish.pressed.connect(func() -> void: siege_panel.request(ACTION.DEMOLISH))
+	_actions.add_child(_demolish)
 	_towers_caption.text = "Build a tower here:"
 	_towers_caption.add_theme_color_override("font_color", Color("9fb0bd"))
 	body.add_child(_towers_caption)
@@ -98,8 +104,9 @@ func open(index: int, at: Vector2, viewport_size: Vector2, site: int = -1) -> vo
 	position = spot
 
 
-## Refreshes the section's state and which actions are available.
-func refresh(world: SimWorld) -> void:
+## Refreshes the section's state and which actions are available. [param campaign]: the
+## campaign between battles (towers can be demolished), or null.
+func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 	if not visible or world.siege == null:
 		visible = false
 		return
@@ -123,6 +130,15 @@ func refresh(world: SimWorld) -> void:
 		button.visible = has_tower or not upgrade
 		button.disabled = not siege_panel.reason_for(action).is_empty()
 		button.tooltip_text = siege_panel.tip(action)
+	var tower_kept := tower != null and campaign != null
+	_demolish.visible = tower_kept
+	if tower_kept:
+		var economy := campaign.economy
+		var percent := CampaignDemolition.refund_percent(
+			economy, tower.hp, tower.max_hp(siege.catalog)
+		)
+		var refund := CampaignDemolition.tower_price(campaign, economy, tower) * percent / 100
+		_demolish.text = tr("Demolish · +%d g") % refund
 	_towers_caption.text = (
 		"Build a tower at this spot:" if siege_panel.selected_site() >= 0 else "Build a tower here:"
 	)

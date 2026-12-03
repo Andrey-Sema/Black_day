@@ -565,7 +565,7 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	var target := -1
 	if operation in SiegeCommand.GATE_ACTIONS:
 		target = _active_gate
-	elif operation in SiegeCommand.SECTION_ACTIONS:
+	elif operation in SiegeCommand.SECTION_ACTIONS or operation == ACTION.DEMOLISH:
 		target = _section_id
 	if operation == ACTION.OPEN_GATE and _buttons[operation].text == "Close gate":
 		operation = ACTION.CLOSE_GATE
@@ -574,5 +574,5 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	if _field.on and operation in [ACTION.BUILD_TOWER, ACTION.BUILD_TRAP]:
 		place_requested.emit(operation, profile)
 		return
-	var towers := [ACTION.BUILD_TOWER, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]
+	var towers := [ACTION.BUILD_TOWER, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE, ACTION.DEMOLISH]
 	order_requested.emit(operation, target, profile, _site if operation in towers else -1)

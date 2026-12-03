@@ -20,6 +20,7 @@ const FIX_POWDER: int = 0
 const FIX_REPAIR: int = 1
 const FIX_TOWERS: int = 2
 const FIX_FORTIFY: int = 3
+const FIX_DEMOLISH: int = 4
 const KEEP_GROUPS: Dictionary[StringName, String] = {
 	&"buildings": "Building in the keep",
 	&"supplies": "Supplies",
@@ -152,7 +153,10 @@ func _squads_page() -> VBoxContainer:
 	var equip := UiTiles.tile("Equip hero", "", &"upgrade", UiTiles.SMALL_SIZE)
 	equip.tooltip_text = "Buy the chosen gear for the hero chosen in your squads."
 	equip.pressed.connect(
-		func() -> void: requested.emit("gear", "%s %s" % [_selected(_roster), _selected(_gear)])
+		func() -> void:
+			requested.emit(
+				"gear", "%s %s" % [UiTiles.picker_value(_roster), UiTiles.picker_value(_gear)]
+			)
 	)
 	heroes.add_child(equip)
 	_manage_buttons.append(equip)
@@ -166,7 +170,8 @@ func _squads_page() -> VBoxContainer:
 		var button := UiTiles.tile(str(entry[1]), "", &"heroes", UiTiles.TILE_SIZE)
 		button.tooltip_text = str(entry[2])
 		button.pressed.connect(
-			func() -> void: requested.emit("mastery", "%s %s" % [_selected(_roster), path])
+			func() -> void:
+				requested.emit("mastery", "%s %s" % [UiTiles.picker_value(_roster), path])
 		)
 		paths.add_child(button)
 		_manage_buttons.append(button)
@@ -206,7 +211,7 @@ func show_class(kind: StringName) -> void:
 func _show_roster_card() -> void:
 	if _state == null or _db == null:
 		return
-	var id := _selected(_roster)
+	var id := UiTiles.picker_value(_roster)
 	for row: Dictionary in _state.roster:
 		if str(DataConvert.to_int(row["id"])) == id:
 			var def := _db.get_unit(StringName(str(row["kind"])))
@@ -226,13 +231,18 @@ func _build_keep() -> void:
 	_building_row.add_child(towers)
 	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
 	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
-	_manage_buttons.append_array([powder, repair, fortify])
-	_fixed_tiles = [powder, repair, towers, fortify]
+	var demolish := UiTiles.tile("Demolish", "tower or building", &"build")
+	demolish.tooltip_text = UiHints.DEMOLISH
+	demolish.pressed.connect(place_requested.emit.bind(SiegeCommand.Action.DEMOLISH, &""))
+	_building_row.add_child(demolish)
+	_manage_buttons.append_array([powder, repair, fortify, demolish])
+	_fixed_tiles = [powder, repair, towers, fortify, demolish]
 	var pictures: Array[Texture2D] = [
 		UiIcons.building("powder"),
 		UiIcons.section(&"wall_piece"),
 		UiIcons.section(&"towers"),
 		UiIcons.section(&"towers"),
+		UiIcons.section(&"wall_piece"),
 	]
 	for index in _fixed_tiles.size():
 		UiTiles.set_icon(_fixed_tiles[index], pictures[index])
@@ -266,12 +276,14 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	if _gear.item_count == 0:
 		for item in range(1, HeroProgress.GEAR_NAMES.size()):
 			var label := tr(HeroProgress.GEAR_NAMES[item])
-			_item(_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item))
+			UiTiles.picker_item(
+				_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item)
+			)
 	_state = state
 	_db = db
 	_bind_hires(db, state)
 	_bind_buildings(state)
-	var selected_squad := _selected(_roster)
+	var selected_squad := UiTiles.picker_value(_roster)
 	_roster.clear()
 	for row: Dictionary in state.roster:
 		var kind := UiText.unit(StringName(str(row["kind"])))
@@ -289,8 +301,8 @@ func bind(db: GameDB, state: CampaignState) -> void:
 			)
 		if row.has(Settlement.DRILL):
 			label += " · " + tr(str(row[Settlement.DRILL]).capitalize())
-		_item(_roster, label, str(DataConvert.to_int(row["id"])))
-	_select(_roster, selected_squad)
+		UiTiles.picker_item(_roster, label, str(DataConvert.to_int(row["id"])))
+	UiTiles.picker_select(_roster, selected_squad)
 
 
 ## One tile per hireable unit on the page of its class, cheapest first.
@@ -360,6 +372,7 @@ func _bind_buildings(state: CampaignState) -> void:
 	_fixed_tiles[FIX_POWDER].set_meta("price", powder_price)
 	_fixed_tiles[FIX_REPAIR].text = tr("Repair walls") + "\n" + tr("all sections")
 	_fixed_tiles[FIX_FORTIFY].text = tr("Fortify as before") + "\n" + tr("last battle")
+	_fixed_tiles[FIX_DEMOLISH].text = tr("Demolish") + "\n" + tr("tower or building")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():
@@ -412,7 +425,7 @@ func _describe_tile(tile: Button) -> void:
 	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
-	elif fixed in [FIX_TOWERS, FIX_FORTIFY]:
+	elif fixed in [FIX_TOWERS, FIX_FORTIFY, FIX_DEMOLISH]:
 		kind = &"build"
 	elif tile.has_meta("offer"):
 		kind = &"supplies"
@@ -519,7 +532,8 @@ func _button(
 	button.text = label
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(
-		func() -> void: _request(action, fallback if picker == null else _selected(picker))
+		func() -> void:
+			_request(action, fallback if picker == null else UiTiles.picker_value(picker))
 	)
 	parent.add_child(button)
 	action_buttons[action] = button
@@ -582,19 +596,3 @@ static func _row(parent: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	return row
-
-
-static func _item(picker: OptionButton, label: String, value: String) -> void:
-	picker.add_item(label)
-	picker.set_item_metadata(picker.item_count - 1, value)
-
-
-static func _selected(picker: OptionButton) -> String:
-	return str(picker.get_selected_metadata()) if picker.selected >= 0 else ""
-
-
-static func _select(picker: OptionButton, value: String) -> void:
-	for index in picker.item_count:
-		if str(picker.get_item_metadata(index)) == value:
-			picker.select(index)
-			return

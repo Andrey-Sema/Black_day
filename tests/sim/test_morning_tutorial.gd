@@ -64,3 +64,34 @@ func play_until(done: Callable, limit: int = 120) -> void:
 		if done.call():
 			return
 		await play(1)
+
+
+func test_the_wall_popup_demolishes_a_tower_in_the_morning() -> void:
+	sandbox = (load(SCENE) as PackedScene).instantiate()
+	var hud: BattleHud = sandbox.get("_hud")
+	hud.menu.allow_quit = false
+	tree.root.add_child(sandbox)
+	await play(3)
+	hud.menu.visible = false
+	(sandbox.get("_story") as StoryFlow).open = false
+	sandbox.set("scenario", 0)
+	sandbox.call("_new_battle")
+	await play(3)
+	var campaign: CampaignFlow = sandbox.get("_campaign")
+	var world: SimWorld = sandbox.get("world")
+	var tower: SiegeTower = world.siege.towers.values()[0]
+	var count := world.siege.towers.size()
+	hud.wall_popup.open(tower.section, Vector2(400, 300), Vector2(1600, 900), tower.site)
+	await play(2)
+	var button: Button = hud.wall_popup.get("_demolish")
+	assert_true(button.visible, "a tower between battles can be demolished")
+	assert_true(button.text.contains("+"), "the button says how much comes back")
+	var before := campaign.state.gold
+	button.pressed.emit()
+	await play_until(func() -> bool: return campaign.state.gold > before)
+	await play(2)
+	world = sandbox.get("world")
+	assert_true(campaign.state.gold > before, "gold came back")
+	assert_eq(world.siege.towers.size(), count - 1, "the tower is gone")
+	sandbox.queue_free()
+	await play(2)

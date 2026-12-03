@@ -441,6 +441,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.field_wall_cost": Vector2(1, 10000),
 	"economy.upgrade_cost": Vector2(1, 10000),
 	"economy.range_upgrade_cost": Vector2(1, 10000),
+	"economy.demolish_refund_percent": Vector2(0, 100),
+	"economy.demolish_damage_percent": Vector2(0, 1000),
 	"economy.powder_per_shot": Vector2(0, 100),
 	"economy.powder_per_cannon": Vector2(0, 100),
 	"economy.powder_per_mine": Vector2(0, 100),

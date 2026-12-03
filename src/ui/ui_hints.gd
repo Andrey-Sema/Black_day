@@ -53,6 +53,12 @@ const GATE_BROKEN: String = (
 	"Traitors broke the gate mechanism: it stays open until the end of the campaign."
 	+ " Mend it between battles on the keep page for 600 gold."
 )
+## The keep page's demolish tile (CampaignDemolition).
+const DEMOLISH: String = (
+	"Click one of your field towers or courtyard buildings to tear it down: 70% of its price"
+	+ " comes back, less for a damaged one. Wall towers: click the wall section. Right-click"
+	+ " to stop."
+)
 ## Building on the open field (FieldWorks).
 const FIELD_WALL: String = (
 	"A length of stone wall anywhere on the field: click to build, again for the next piece"
