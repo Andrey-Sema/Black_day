@@ -225,6 +225,11 @@ class Director:
 	var assault_bonus_gold: int
 	## Extra attacker gold in every mode: each assault and raid, the endless siege's first wave.
 	var enemy_bonus_gold: int
+	## The story's first scene teaches the game (0.18.0, a playtest: a newcomer was crushed
+	## there): its attackers get this share (%) of their gold and at most opening_extra_squads
+	## extra squads a wave.
+	var opening_percent: int
+	var opening_extra_squads: int
 	## Endless siege rounds: endless_round_waves waves in a row, then (once the field is clear,
 	## or after endless_clear_ticks at most) a truce of endless_truce_ticks to repair and hire.
 	var endless_round_waves: int

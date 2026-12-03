@@ -290,6 +290,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.endless_clear_seconds": Vector2(5, 600),
 	"director.endless_start_gold": Vector2(0, 100000),
 	"director.enemy_bonus_gold": Vector2(0, 100000),
+	"director.opening_percent": Vector2(20, 100),
+	"director.opening_extra_squads": Vector2(0, 40),
 	"director.endless_round_gold": Vector2(0, 100000),
 	"director.endless_bonus_waves": Vector2(1, 10000),
 	"director.endless_bonus_gold": Vector2(0, 100000),

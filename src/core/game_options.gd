@@ -24,6 +24,8 @@ const VOLUME_BUSES: Array[StringName] = [&"Master", MUSIC_BUS, EFFECTS_BUS, VOIC
 var language: String = system_language(OS.get_locale())
 var captions: bool = true
 var color_safe: bool = false
+## Frames per second in the corner (0.18.0).
+var show_fps: bool = false
 var interface_scale: int = 1
 var challenge: int = 0
 var oaths: int = 0
@@ -76,6 +78,7 @@ func apply(data: Dictionary) -> void:
 	captions = DataConvert.to_bool(data.get("captions"), true)
 	confine_cursor = DataConvert.to_bool(data.get("confine_cursor"), true)
 	color_safe = DataConvert.to_bool(data.get("color_safe"))
+	show_fps = DataConvert.to_bool(data.get("show_fps"))
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
@@ -113,6 +116,7 @@ func snapshot() -> Dictionary:
 		"captions": captions,
 		"confine_cursor": confine_cursor,
 		"color_safe": color_safe,
+		"show_fps": show_fps,
 		"scale": interface_scale,
 		"challenge": challenge,
 		"oaths": oaths,

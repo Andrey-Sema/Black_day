@@ -14,7 +14,9 @@ enum Stage { NONE, MORNING, BATTLE, ANY }
 
 ## Each step: the fact it waits for, the value that completes it, the instruction, what the
 ## battle must have for it ("siege": walls and towers, "hero_present": the player's champion)
-## and its stage. A morning step left undone when the assault starts is skipped.
+## and its stage. A morning step left undone when the assault starts is skipped. Every
+## mechanic is shown in the morning, before the first fight (0.18.0); the battle only practises
+## giving orders. A step waiting for "commands" is read and closed with "Next".
 const STEPS: Array[Dictionary] = [
 	{
 		"fact": "hired",
@@ -76,6 +78,52 @@ const STEPS: Array[Dictionary] = [
 		"stage": Stage.MORNING,
 	},
 	{
+		"fact": "selected",
+		"goal": true,
+		"text":
+		(
+			"Select a squad: left-click a soldier, or drag a box around several. Shooters "
+			+ "show how far they reach with a blue ring; towers show theirs under the pointer."
+		),
+		"need": "",
+		"stage": Stage.ANY,
+	},
+	{
+		"fact": "formation",
+		"goal": 1,
+		"text":
+		(
+			"Formations: with a squad selected, pick one in the panel at the bottom. Line lets "
+			+ "every shooter fire, Column marches fast, Wedge breaks a line, Square stops "
+			+ "cavalry, Turtle (shields) shrugs off arrows; tight or loose ranks change the gaps."
+		),
+		"need": "",
+		"stage": Stage.ANY,
+	},
+	{
+		"fact": "commands",
+		"goal": true,
+		"text":
+		(
+			"In battle, right-click the field to send the selected squads there, or an enemy "
+			+ "to attack it. The side menu on the right holds the main orders and shows their "
+			+ "keys: retreat, sortie, hold ground, attack move. Squads on the wall hold it."
+		),
+		"need": "",
+		"stage": Stage.MORNING,
+	},
+	{
+		"fact": "hero",
+		"goal": true,
+		"text":
+		(
+			"This is your hero, a champion. Select him: his ability button appears in the "
+			+ "selection panel at the bottom."
+		),
+		"need": "hero_present",
+		"stage": Stage.ANY,
+	},
+	{
 		"fact": "assault",
 		"goal": true,
 		"text":
@@ -87,28 +135,10 @@ const STEPS: Array[Dictionary] = [
 		"stage": Stage.MORNING,
 	},
 	{
-		"fact": "selected",
-		"goal": true,
-		"text": "Select a squad: left-click a soldier, or drag a box around several.",
-		"need": "",
-		"stage": Stage.BATTLE,
-	},
-	{
 		"fact": "orders",
 		"goal": 1,
 		"text": "Give an order: right-click the field to send the selected squads there.",
 		"need": "",
-		"stage": Stage.BATTLE,
-	},
-	{
-		"fact": "hero",
-		"goal": true,
-		"text":
-		(
-			"This is your hero, a champion. Select him: his ability button appears in the "
-			+ "selection panel at the bottom."
-		),
-		"need": "hero_present",
 		"stage": Stage.BATTLE,
 	},
 	{

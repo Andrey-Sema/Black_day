@@ -156,6 +156,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		_battle.ticker.time_scale = float(speed + 1)
 		return
 	var label := String(action)
+	if label.begins_with("formation_"):
+		_battle._hud.formations += 1  # the tutorial's formation step
 	var group := label.trim_prefix("group_").to_int() if label.begins_with("group_") else 0
 	if group > 0:
 		if input.assign_group:

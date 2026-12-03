@@ -131,7 +131,13 @@ func test_a_soldier_is_drawn_facing_the_way_it_walks() -> void:
 	unit.velocity = Vector2(-unit.def.speed, 0.0)
 	assert_eq(SoldierFacing.wanted(world, unit, squad), -1, "walking left: faces left")
 	unit.velocity = Vector2(-unit.def.speed * 0.2, unit.def.speed)
-	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "a nudge while walking down: keeps")
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 0, "a nudge while walking down: keeps")
+	# 0.18.0: falling back at a slant away from the squad's front used to fall back to the
+	# front itself, and the soldier walked backwards (a player: "the enemy moonwalks away").
+	unit.velocity = Vector2(-unit.def.speed * 0.35, unit.def.speed * 0.6)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), -1, "falling back at a slant: turns")
+	unit.velocity = Vector2(-unit.def.speed * 0.3, 0.0)
+	assert_eq(SoldierFacing.wanted(world, unit, squad), 1, "a shuffle in place: the front")
 	var state := SoldierFacing.start(1)
 	for tick in SoldierFacing.TURN_TICKS - 1:
 		state = SoldierFacing.next(state, -1)

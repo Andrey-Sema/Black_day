@@ -29,7 +29,14 @@ func test_the_tutorial_teaches_the_morning_before_the_assault() -> void:
 	await play(3)
 	assert_eq(hud.guide.waiting_for(), "tab", "a hire completes the step")
 	assert_eq(hud.guide.wanted(), &"towers")
-	hud.guide.step = Tutorial.STEPS.size() - 4  # the battle's first step
+	# Formations are taught in the morning too (0.18.0): a formation order completes the step.
+	hud.guide.step = _step_of("formation")
+	await play(2)
+	assert_true(hud.guide.visible, "formations are shown before the assault")
+	hud.action_requested.emit(&"formation_square")
+	await play(3)
+	assert_eq(hud.guide.waiting_for(), "commands", "a formation order completes the step")
+	hud.guide.step = _step_of("orders")  # the battle's first step
 	await play(2)
 	assert_false(hud.guide.visible, "battle steps wait for the battle")
 	# The hint about the hero points at the hero, not at the first squad of the army.
@@ -50,6 +57,13 @@ func test_the_tutorial_teaches_the_morning_before_the_assault() -> void:
 	hud.first_sight.visible = false
 	sandbox.queue_free()
 	await play(2)
+
+
+static func _step_of(fact: String) -> int:
+	for index in Tutorial.STEPS.size():
+		if str(Tutorial.STEPS[index]["fact"]) == fact:
+			return index
+	return -1
 
 
 func play(count: int) -> void:

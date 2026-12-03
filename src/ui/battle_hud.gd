@@ -19,6 +19,7 @@ const TITLES: Array[String] = [
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
 var captions := Label.new()
+var fps := FpsLabel.new()
 var status: Label
 var panel: SelectionPanel
 var minimap: Minimap
@@ -45,6 +46,8 @@ var first_sight := FirstSight.new()
 var side_menu := SideMenu.new()
 ## Hires asked for on the army page (the tutorial's first step).
 var hires: int = 0
+## Formation orders the player gave (buttons or keys), for the tutorial.
+var formations: int = 0
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
 var speed_buttons: Array[Button] = []
 ## Tactical pause: the battle stands still, orders are given and wait for the resume.
@@ -209,6 +212,12 @@ func build(input_config: InputConfig) -> void:
 	pause_banner.text = "PAUSE · give orders, they start when you resume"
 	pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pause_banner.visible = false
+	overlay.add_child(fps)
+	fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fps.offset_left = -110
+	fps.offset_top = 6
+	fps.offset_right = -10
+	fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	overlay.add_child(captions)
 	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	captions.offset_top = -414
@@ -380,6 +389,8 @@ func update_guide(
 		"assault": stage == Tutorial.Stage.BATTLE,
 		"selected": not squads.is_empty(),
 		"orders": orders,
+		"formation": formations,
+		"commands": false,
 		"hero": squads.any(GuidePointer.has_champion),
 		"seen": false,
 		"siege": world.siege != null and defending,

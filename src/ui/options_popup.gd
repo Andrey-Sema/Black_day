@@ -9,6 +9,7 @@ var _scale := OptionButton.new()
 var _difficulty := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
+var _fps := CheckButton.new()
 var _frames := OptionButton.new()
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
@@ -54,6 +55,8 @@ func build(state: GameOptions) -> void:
 		state.frame_limit
 	)
 	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
+	_toggle(body, _fps, "Show frames per second", state.show_fps)
+	_fps.tooltip_text = "A counter in the top right corner: how smoothly the game runs here."
 	_picker(
 		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
 	)
@@ -140,6 +143,7 @@ func _save() -> void:
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1
 	options.frame_limit = _frames.selected
+	options.show_fps = _fps.button_pressed
 	options.captions = _captions.button_pressed
 	options.tutorial_done = not _tutorial.button_pressed
 	options.color_safe = _palette.button_pressed

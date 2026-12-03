@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 4
+const VERSION: int = 5
 ## Bits of the per-soldier kinds handed to NativeSprites.select.
 const CAVALRY: int = 1
 const RANGED: int = 2

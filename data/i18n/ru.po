@@ -6532,6 +6532,12 @@ msgstr "Враг: %s"
 msgid "Your gold: %d"
 msgstr "Ваше золото: %d"
 
+msgid "Dawn: +%d income · −%d upkeep · −%d food"
+msgstr "Утром: +%d доход · −%d содержание · −%d еда"
+
+msgid "What the next dawn brings: income, then the garrison's upkeep and food."
+msgstr "Что принесёт утро: доход, затем содержание гарнизона и еда."
+
 msgid "%d powder  ·  %d crystals  ·  %d/%d squads"
 msgstr "%d пороха  ·  %d кристаллов  ·  %d/%d отрядов"
 
@@ -6555,3 +6561,24 @@ msgstr "Свернуть или развернуть боковое меню."
 
 msgid "The selected hero's ability."
 msgstr "Способность выделенного героя."
+
+msgid "Show frames per second"
+msgstr "Показывать кадры в секунду (FPS)"
+
+msgid "A counter in the top right corner: how smoothly the game runs here."
+msgstr "Счётчик в правом верхнем углу: насколько плавно игра идёт на этом компьютере."
+
+msgid "Select a squad: left-click a soldier, or drag a box around several. Shooters show how far they reach with a blue ring; towers show theirs under the pointer."
+msgstr "Выберите отряд: щёлкните по бойцу левой кнопкой или обведите рамкой несколько. У стрелков голубой круг показывает, докуда они бьют; у башен — жёлтый, при наведении курсора."
+
+msgid "Formations: with a squad selected, pick one in the panel at the bottom. Line lets every shooter fire, Column marches fast, Wedge breaks a line, Square stops cavalry, Turtle (shields) shrugs off arrows; tight or loose ranks change the gaps."
+msgstr "Построения: выберите отряд и нажмите построение на панели внизу. Линия даёт стрелять всем стрелкам, колонна быстро идёт, клин прорывает строй, каре останавливает конницу, черепаха (щиты) держит стрелы; плотные или редкие ряды меняют промежутки."
+
+msgid "In battle, right-click the field to send the selected squads there, or an enemy to attack it. The side menu on the right holds the main orders and shows their keys: retreat, sortie, hold ground, attack move. Squads on the wall hold it."
+msgstr "В бою щёлкните правой кнопкой по полю, чтобы отправить туда выбранные отряды, или по врагу — чтобы атаковать. Боковое меню справа — главные приказы с их клавишами: отступить, вылазка, держать позицию, атака с ходу. Отряды на стене держат её."
+
+msgid "Fortification work is available in the morning and at night."
+msgstr "Укрепления строятся утром и ночью."
+
+msgid "This building is unavailable."
+msgstr "Эту постройку сейчас не поставить."

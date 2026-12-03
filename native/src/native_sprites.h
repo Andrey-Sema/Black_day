@@ -92,7 +92,7 @@ public:
 			const godot::PackedByteArray &kinds, const godot::Dictionary &flashes,
 			const godot::Dictionary &strikes, int64_t tick);
 
-	int64_t version() const { return 4; }
+	int64_t version() const { return 5; }
 
 protected:
 	static void _bind_methods();

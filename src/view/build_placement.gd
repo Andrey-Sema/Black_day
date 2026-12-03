@@ -10,6 +10,9 @@ const BLOCKED := Color(1.0, 0.35, 0.3, 0.85)
 var active: bool = false
 var operation: SiegeCommand.Action = SiegeCommand.Action.BUILD_TOWER
 var profile: StringName = &""
+## Why the armed work cannot be ordered now, whatever the spot (WorkPermit; set by the battle
+## each frame): the outline turns red and says so.
+var refusal: String = ""
 
 
 func arm(action: SiegeCommand.Action, kind: StringName) -> void:
@@ -69,6 +72,8 @@ func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 		if kind == FieldWorks.BUILDING
 		else works.blocker(kind, at, across)
 	)
+	if blocker.is_empty():
+		blocker = refusal
 	var color := FITS if blocker.is_empty() else BLOCKED
 	var corners := PackedVector2Array(
 		[
@@ -81,7 +86,11 @@ func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 	canvas.draw_colored_polygon(corners, Color(color, 0.25))
 	corners.append(corners[0])
 	canvas.draw_polyline(corners, color, 2.0, true)
-	_caption(canvas, canvas_point, "Click the field to build · right-click to stop")
+	_caption(
+		canvas,
+		canvas_point,
+		"Click the field to build · right-click to stop" if blocker.is_empty() else blocker
+	)
 
 
 ## The work under the pointer that a click would demolish, outlined in red.
@@ -114,7 +123,7 @@ static func _draw_demolish(
 
 
 static func _caption(canvas: Node2D, canvas_point: Vector2, text: String) -> void:
-	var hint := TranslationServer.translate(text)
+	var hint := UiText.t(text)
 	var font := ThemeDB.fallback_font
 	canvas.draw_string_outline(
 		font, canvas_point + Vector2(18, -18), hint, 0, -1, 15, 4, Color.BLACK

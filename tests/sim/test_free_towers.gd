@@ -26,7 +26,7 @@ func test_towers_stand_anywhere_on_the_wall_but_keep_their_distance() -> void:
 	_order(world, ACTION.BUILD_TOWER, near, &"flame", high - 20)
 	assert_eq(siege.towers.size(), 2, "too close to the cannon tower")
 	assert_eq(siege.tower_blocker(high - 20), SiegeBattle.TOO_CLOSE)
-	assert_true(SiegeBattle.TOWER_SPACING >= 128, "at most one tower per wall section")
+	assert_true(SiegeBattle.TOWER_SPACING < 128, "closer than a wall section (0.18.0)")
 	_order(world, ACTION.UPGRADE_POWER, upper, &"", high)
 	assert_eq(siege.towers[high].level, 2, "the upgrade reaches the tower at the spot")
 	assert_eq(siege.towers[low].level, 1)

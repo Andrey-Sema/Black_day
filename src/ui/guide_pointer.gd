@@ -71,6 +71,12 @@ func step(guide: Tutorial, hud: BattleHud) -> Vector2:
 		"seen":
 			var rect := hud.stats_panel.get_global_rect()
 			point = Vector2(rect.position.x, rect.get_center().y)
+		"formation":
+			point = hud.panel.button_center(&"formation_line")
+		"commands":
+			if hud.side_menu.is_visible_in_tree():
+				var menu := hud.side_menu.get_global_rect()
+				point = Vector2(menu.position.x, menu.get_center().y)
 	return point
 
 

@@ -317,6 +317,7 @@ func _apply_preferences() -> void:
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
 	_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
+	_hud.fps.visible = _hud.options.show_fps
 	_feedback.talk.configure(_hud.options)
 	_hud.sync_tutorial()
 	_story.dirty = true
@@ -326,7 +327,23 @@ func _draw() -> void:
 	if world == null:
 		return
 	_battle_input.draw_preview()
-	_siege_requests.placing.draw(self, world, get_local_mouse_position())
+	var placing := _siege_requests.placing
+	var pointer := get_local_mouse_position()
+	placing.refusal = (
+		WorkPermit.refusal(_campaign.state, db, world.siege, placing.operation, placing.profile)
+		if placing.active and scenario == 0
+		else ""
+	)
+	var building_towers := placing.active and placing.operation == SiegeCommand.Action.BUILD_TOWER
+	RangeRings.draw(
+		self,
+		world,
+		selection,
+		BuildPlacement.field_point(pointer),
+		building_towers or _hud.bar.current == &"towers",
+		placing.profile if building_towers else &""
+	)
+	placing.draw(self, world, pointer)
 	_pending_orders.draw(self, world)
 
 

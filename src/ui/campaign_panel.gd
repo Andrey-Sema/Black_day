@@ -39,6 +39,7 @@ var _header := Label.new()
 var _stocks := Label.new()
 ## The player's gold, large and in gold; the enemy's war chest (_preview) is red (0.18.0).
 var _gold := Label.new()
+var _dawn := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
 ## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
@@ -83,6 +84,10 @@ func _ready() -> void:
 	_gold.add_theme_font_size_override("font_size", 24)
 	_gold.add_theme_color_override("font_color", Color("f2c94c"))
 	body.add_child(_gold)
+	_dawn.add_theme_color_override("font_color", Color("d8c79a"))
+	_dawn.tooltip_text = "What the next dawn brings: income, then the garrison's upkeep and food."
+	_dawn.mouse_filter = Control.MOUSE_FILTER_PASS
+	body.add_child(_dawn)
 	body.add_child(_stocks)
 	_preview.add_theme_color_override("font_color", SiegeView.ENEMY_RED)
 	body.add_child(_preview)
@@ -354,8 +359,8 @@ func _bind_buildings(state: CampaignState) -> void:
 			continue
 		var title := tr(building.capitalize())
 		var limit := state.building_limit(building)
-		if limit > 1:
-			title += " %d/%d" % [state.building_count(building) + 1, limit]
+		if limit > 1:  # built of allowed (0.18.0: it showed the next one's number, 1/2 with none)
+			title += " %d/%d" % [state.building_count(building), limit]
 		var build := _tile(_building_row, title, &"buildings", "build", null, building)
 		build.text += "\n" + tr("%d g") % state.building_price(building)
 		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
@@ -453,6 +458,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	var powder := world.supplies.powder if fighting else state.powder
 	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
 	_gold.text = tr("Your gold: %d") % gold
+	var dawn := DawnForecast.line(state)
+	_dawn.text = tr(str(dawn[0])) % dawn[1]
+	_dawn.visible = state.day < state.duration and state.phase != PHASE.VICTORY
 	_stocks.text = (
 		tr("%d powder  ·  %d crystals  ·  %d/%d squads")
 		% [powder, state.mana, state.roster.size(), state.squad_cap()]

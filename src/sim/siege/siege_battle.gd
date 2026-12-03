@@ -7,10 +7,11 @@ enum Phase { ASSAULT, NIGHT, FINISHED }
 const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
-## Towers stand anywhere along the wall but at least this far apart (field px along y: one
-## wall section, so at most one tower per section; TowerLines sets neighbours in two lines so
-## their pictures do not run into each other) ...
-const TOWER_SPACING: int = 128
+## Towers stand anywhere along the wall but at least this far apart (field px along y;
+## TowerLines sets neighbours in two lines so their pictures do not run into each other).
+## 0.18.0: three quarters of a wall section (was one section: players found the towers too
+## far apart) ...
+const TOWER_SPACING: int = 96
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
 const TOO_CLOSE: String = "too close to another tower"
@@ -70,6 +71,7 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	catalog = p_catalog
 	fortress = SiegeFortress.new(catalog, bounds)
 	works = FieldWorks.new(catalog, fortress)
+	works.wall_traps = traps
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
 	# The powder store stands in the courtyard south of the gate road, well back from the

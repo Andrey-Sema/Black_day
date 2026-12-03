@@ -364,9 +364,9 @@ Array NativeSprites::regroup(const PackedInt32Array &ids, const PackedVector2Arr
 			}
 			if (!decided) {
 				const double vx = static_cast<double>(velocity[k].x);
-				const double sideways = std::fabs(vx);
-				if (sideways > speed[k] * walk_share_) {
-					wanted = sideways >= static_cast<double>(velocity[k].length()) * sideways_ ? sign_of(vx) : 0;
+				const double pace = static_cast<double>(velocity[k].length());
+				if (pace > speed[k] * walk_share_) {
+					wanted = std::fabs(vx) >= pace * sideways_ ? sign_of(vx) : 0;
 					decided = true;
 				}
 			}

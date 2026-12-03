@@ -387,7 +387,10 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	assert_eq(guide.waiting_for(), "selected", "the keep, doctrines and assault steps are skipped")
 	facts["selected"] = true
 	guide.update_facts(facts, battle, 0.016)
-	assert_eq(guide.waiting_for(), "orders", "selecting a squad completes the step")
+	assert_eq(guide.waiting_for(), "formation", "selecting a squad completes the step")
+	facts["formation"] = 1
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "orders", "the morning's orders talk and no hero: skipped")
 	facts["orders"] = 1
 	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "seen", "no hero: his step is skipped")
@@ -398,7 +401,15 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	guide.finish()
 	assert_eq(ended.size(), 1)
 	guide.restart()
-	facts = {"selected": true, "orders": 1, "tab": &"orders", "siege": false, "hero_present": true}
+	facts = {
+		"selected": true,
+		"formation": 1,
+		"orders": 1,
+		"tab": &"orders",
+		"siege": false,
+		"hero_present": true,
+	}
+	guide.update_facts(facts, battle, 0.016)
 	guide.update_facts(facts, battle, 0.016)
 	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "hero", "an open field skips the wall and tower steps")
