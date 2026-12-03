@@ -17,6 +17,9 @@ const TENSION := preload("res://assets/audio/music_tension.ogg")
 const VICTORY := preload("res://assets/audio/music_victory.ogg")
 const DEFEAT := preload("res://assets/audio/music_defeat.ogg")
 const BREATH_FLAMES: int = 9
+## Music loudness (dB), and how far it steps back while a mumbled line is heard (Babble).
+const MUSIC_DB: float = -21.0
+const MUSIC_DUCK_DB: float = -7.0
 const VOICES: int = 10
 ## Marks are taken for soldiers this far around the visible area (px), on SoldierArt's grid.
 const SNAPSHOT_MARGIN: float = 160.0
@@ -36,6 +39,8 @@ var _wind := AudioStreamPlayer.new()
 var _din := AudioStreamPlayer.new()
 ## How fierce the fighting is (0..1): each blow or death adds, it fades in seconds.
 var _heat: float = 0.0
+## How far the music has stepped back for a line (0..1, eased).
+var _duck: float = 0.0
 var _zoom: float = 1.0
 var _voice: int = 0
 ## The last tick whose artillery launches were heard (siege shots carry their start tick).
@@ -103,7 +108,7 @@ func _ready() -> void:
 	_audible = DisplayServer.get_name() != "headless" and AudioServer.get_driver_name() != "Dummy"
 	if not _audible:
 		return
-	_music.volume_db = -21.0
+	_music.volume_db = MUSIC_DB
 	_music.bus = GameOptions.MUSIC_BUS
 	_music.finished.connect(_loop_music)
 	_wind.stream = WIND
@@ -140,8 +145,14 @@ func _exit_tree() -> void:
 		voice.stream = null
 
 
+## The music (dB) while lines are heard [param duck] (0..1): a voice is not drowned by it.
+static func music_volume(duck: float) -> float:
+	return MUSIC_DB + MUSIC_DUCK_DB * clampf(duck, 0.0, 1.0)
+
+
 func reset() -> void:
 	_effects.clear()
+	_duck = 0.0
 	_alarm_machine = -1
 	_launch_tick = -1
 	_heat = 0.0
@@ -295,6 +306,9 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 	_zoom = camera.zoom.x
 	if _audible:
 		_din.volume_db = BattleSounds.din_volume(_heat, _zoom)
+	_duck = move_toward(_duck, talk.babble.heard_share(), delta * 4.0)
+	if _audible:
+		_music.volume_db = music_volume(_duck)
 	_air.queue_redraw()
 	_moving.queue_redraw()
 

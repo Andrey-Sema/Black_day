@@ -12,6 +12,8 @@ const MIX_RATE: int = 22050
 const VOWELS: int = 5
 const ONSETS: int = 4
 const LEVELS: int = 3
+## Lengths of a syllable (share of a beat): normal, short (a laugh's "ha"), long ("aah").
+const LENGTHS: Array[float] = [1.0, 0.55, 2.2]
 ## A pause between words in the plan (an utterance code).
 const GAP: int = -1
 ## Vowel resonances (Hz) of a, e, i, o, u for a grown man's throat (VoiceCatalog formant 1).
@@ -35,9 +37,10 @@ func _init(p_voice: VoiceCatalog.Voice) -> void:
 	voice = p_voice
 
 
-## The plan code of a syllable: vowel 0..4 (a e i o u), onset (Onset), level 0 low .. 2 high.
-static func code(vowel: int, onset: int, level: int) -> int:
-	return vowel + onset * VOWELS + level * VOWELS * ONSETS
+## The plan code of a syllable: vowel 0..4 (a e i o u), onset (Onset), level 0 low .. 2 high,
+## length (LENGTHS).
+static func code(vowel: int, onset: int, level: int, length: int = 0) -> int:
+	return vowel + onset * VOWELS + level * VOWELS * ONSETS + length * VOWELS * ONSETS * LEVELS
 
 
 static func vowel_of(syllable: int) -> int:
@@ -49,18 +52,22 @@ static func onset_of(syllable: int) -> int:
 
 
 static func level_of(syllable: int) -> int:
-	return floori(float(syllable) / (VOWELS * ONSETS))
+	return floori(float(syllable % (VOWELS * ONSETS * LEVELS)) / (VOWELS * ONSETS))
+
+
+static func length_of(syllable: int) -> int:
+	return floori(float(syllable) / (VOWELS * ONSETS * LEVELS))
 
 
 static func with_level(syllable: int, level: int) -> int:
-	return code(vowel_of(syllable), onset_of(syllable), level)
+	return code(vowel_of(syllable), onset_of(syllable), level, length_of(syllable))
 
 
 ## Seconds [param plan] lasts in [param p_voice] at pitch scale 1.
 static func seconds_of(plan: PackedInt32Array, p_voice: VoiceCatalog.Voice) -> float:
 	var beats := 0.0
 	for syllable in plan:
-		beats += WORD_GAP if syllable == GAP else 1.0
+		beats += WORD_GAP if syllable == GAP else LENGTHS[length_of(syllable)]
 	return beats / p_voice.rate
 
 
@@ -93,13 +100,20 @@ func want_all() -> void:
 					_wanted.append(syllable)
 
 
+## Wants [param syllables] baked (exclamations: few, but heard at once).
+func want(syllables: PackedInt32Array) -> void:
+	for syllable in syllables:
+		if syllable != GAP and not _cache.has(syllable) and syllable not in _wanted:
+			_wanted.append(syllable)
+
+
 ## Bakes wanted syllables until [param deadline] (Time.get_ticks_usec); true when all are.
 func warm(deadline: int) -> bool:
 	while not _wanted.is_empty():
 		if Time.get_ticks_usec() >= deadline:
 			return false
-		var syllable := _wanted[_wanted.size() - 1]
-		_wanted.remove_at(_wanted.size() - 1)
+		var syllable := _wanted[0]  # in the order wanted
+		_wanted.remove_at(0)
 		bake(syllable)
 	return true
 
@@ -132,6 +146,8 @@ func _stand_in(syllable: int) -> int:
 	var best_score := -1
 	for known: int in _cache:
 		var score := 0
+		if length_of(known) == length_of(syllable):
+			score += 4
 		if level_of(known) == level_of(syllable):
 			score += 2
 		if vowel_of(known) == vowel_of(syllable):
@@ -147,7 +163,9 @@ func bake(syllable: int) -> PackedByteArray:
 	var known: PackedByteArray = _cache.get(syllable, PackedByteArray())
 	if not known.is_empty():
 		return known
-	var samples := _synthesize(vowel_of(syllable), onset_of(syllable), level_of(syllable))
+	var samples := _synthesize(
+		vowel_of(syllable), onset_of(syllable), level_of(syllable), length_of(syllable)
+	)
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
 	for i in samples.size():
@@ -158,9 +176,9 @@ func bake(syllable: int) -> PackedByteArray:
 
 
 ## Samples (-1..1) of a syllable.
-func _synthesize(vowel: int, onset: int, level: int) -> PackedFloat32Array:
+func _synthesize(vowel: int, onset: int, level: int, length: int) -> PackedFloat32Array:
 	var rate := float(MIX_RATE)
-	var total := int(rate / voice.rate)
+	var total := int(rate / voice.rate * LENGTHS[length])
 	var onset_end := mini(int(ONSET_SECONDS[onset] * rate), int(total * 0.4))
 	var release_from := onset_end + int((total - onset_end) * 0.6)
 	var attack := maxi(1, int(0.012 * rate))
@@ -189,7 +207,9 @@ func _synthesize(vowel: int, onset: int, level: int) -> PackedFloat32Array:
 	# octave, as a real voice does, instead of rasping up to the treble.
 	var soften := 1.0 - exp(-TAU * 900.0 * voice.formant / rate)
 	var soft := 0.0
-	var noise_state := 1 + vowel * 977 + onset * 131 + level * 7 + int(voice.pitch * 13.0)
+	var noise_state := (
+		1 + vowel * 977 + onset * 131 + level * 7 + length * 3 + int(voice.pitch * 13.0)
+	)
 	var phase := 0.0
 	var cycle := 0
 	var out := PackedFloat32Array()

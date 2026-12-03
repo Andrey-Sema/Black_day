@@ -21,6 +21,23 @@ const WARM_USEC: int = 1500
 ## By BattleTalk.Style: pitch scale (also the pace) and loudness (dB) of the delivery.
 const STYLE_SCALE: Array[float] = [1.0, 1.06, 1.12, 1.04, 0.97, 1.05, 0.95, 0.92]
 const STYLE_DB: Array[float] = [0.0, 2.0, -1.0, 2.0, 2.0, 0.0, 2.0, -1.0]
+## Exclamations by BattleTalk.Style, said before a line (or after it, for laughs) in
+## EXCLAIM_PERCENT of the lines of that style (picked by the text, so a line always sounds the
+## same). Syllables: [vowel, onset, level, length] (BabbleSynth.code). Cheer: "hu-ra-aah";
+## fear: a gasp; anger: a growl; order: "hey!"; joke: a laugh; threat: a low "ho-ho-hoo";
+## odd: a long "hmm".
+const EXCLAIMS: Array[Array] = [
+	[],
+	[[4, 2, 1, 0], [0, 3, 2, 0], [0, 0, 2, 2]],
+	[[0, 2, 2, 1]],
+	[[4, 3, 0, 2]],
+	[[1, 2, 2, 1]],
+	[[0, 2, 2, 1], [0, 2, 1, 1], [0, 2, 1, 1], [0, 2, 0, 1]],
+	[[3, 2, 0, 1], [3, 2, 0, 1], [3, 2, 0, 0]],
+	[[4, 3, 1, 2]],
+]
+const EXCLAIM_AFTER: Array[int] = [BattleTalk.Style.JOKE, BattleTalk.Style.THREAT]
+const EXCLAIM_PERCENT: int = 55
 ## Letters to vowels (a e i o u) and to onsets (BabbleSynth.Onset), Latin and Cyrillic.
 const VOWEL_OF: Dictionary[String, int] = {
 	"a": 0,
@@ -171,7 +188,9 @@ func say(
 ## Starts baking [param voice] a little each frame: a voice heard in this battle.
 func prepare(voice: VoiceCatalog.Voice) -> void:
 	if audible and enabled and voice != null:
-		synth(voice).want_all()
+		var voice_synth := synth(voice)
+		voice_synth.want(all_exclaims())
+		voice_synth.want_all()
 
 
 ## Bakes wanted syllables for at most WARM_USEC.
@@ -189,6 +208,14 @@ func hush(squad_id: int) -> void:
 	for slot in PLAYERS:
 		if _squads[slot] == squad_id:
 			_free(slot)
+
+
+## How loud the lines are heard now (0 silence .. 1 zoomed in fully): the music steps back.
+func heard_share() -> float:
+	for slot in PLAYERS:
+		if _squads[slot] >= 0:
+			return BattleSounds.level("voice", zoom)
+	return 0.0
 
 
 ## Whether [param squad_id] is mumbling now.
@@ -239,8 +266,15 @@ static func personal_pitch(voice: VoiceCatalog.Voice, squad_id: int) -> float:
 ## The syllables of [param text]: one per vowel, its onset from the consonant before, words
 ## apart; cut to MAX_SYLLABLES and to [param seconds], then given its intonation.
 static func plan_of(
-	text: String, style: int, voice: VoiceCatalog.Voice, seconds: float
+	text: String, style: int, voice: VoiceCatalog.Voice, seconds: float, exclaims: bool = true
 ) -> PackedInt32Array:
+	var cry := exclaim_of(text, style) if exclaims else PackedInt32Array()
+	if not cry.is_empty():
+		var room := seconds - BabbleSynth.seconds_of(cry, voice)
+		if room < 1.0 / voice.rate:
+			cry.clear()  # no room for both: the words matter more
+		else:
+			seconds = room
 	var plan := PackedInt32Array()
 	var onset := 0
 	var hum := false  # a word of consonants only so far ("Hmm", "Pst"): hummed at its end
@@ -273,7 +307,51 @@ static func plan_of(
 		cut.append(syllable)
 	while not cut.is_empty() and cut[cut.size() - 1] == BabbleSynth.GAP:
 		cut.remove_at(cut.size() - 1)
-	return intone(cut, text, style)
+	var line := intone(cut, text, style)
+	if cry.is_empty() or line.is_empty():
+		return line
+	if style in EXCLAIM_AFTER:
+		return line + cry
+	return cry + line
+
+
+## The exclamation said with [param text] in [param style] (with its pause), or nothing.
+static func exclaim_of(text: String, style: int) -> PackedInt32Array:
+	var cry := PackedInt32Array()
+	if style < 0 or style >= EXCLAIMS.size() or EXCLAIMS[style].is_empty():
+		return cry
+	if posmod(hash(text), 100) >= EXCLAIM_PERCENT:
+		return cry
+	for row: Array in EXCLAIMS[style]:
+		cry.append(
+			BabbleSynth.code(
+				DataConvert.to_int(row[0]),
+				DataConvert.to_int(row[1]),
+				DataConvert.to_int(row[2]),
+				DataConvert.to_int(row[3])
+			)
+		)
+	if style in EXCLAIM_AFTER:
+		cry.insert(0, BabbleSynth.GAP)
+	else:
+		cry.append(BabbleSynth.GAP)
+	return cry
+
+
+## Every exclamation's syllables (baked early with a voice: heard at once).
+static func all_exclaims() -> PackedInt32Array:
+	var all := PackedInt32Array()
+	for style in EXCLAIMS.size():
+		for row: Array in EXCLAIMS[style]:
+			all.append(
+				BabbleSynth.code(
+					DataConvert.to_int(row[0]),
+					DataConvert.to_int(row[1]),
+					DataConvert.to_int(row[2]),
+					DataConvert.to_int(row[3])
+				)
+			)
+	return all
 
 
 ## Pitch levels of [param plan]: a statement falls at its end, a question rises, a cry starts

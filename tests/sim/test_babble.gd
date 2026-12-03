@@ -72,9 +72,9 @@ func test_intonation_follows_the_line() -> void:
 	assert_eq(BabbleSynth.level_of(question[last]), 2, "a question rises")
 	assert_eq(BabbleSynth.level_of(cry[0]), 2, "a cry starts high")
 	assert_eq(BabbleSynth.level_of(cry[last]), 1, "and stays up")
-	var cheer := Babble.plan_of("We hold the gate", BattleTalk.Style.CHEER, _soldier, 9.0)
+	var cheer := Babble.plan_of("We hold the gate", BattleTalk.Style.CHEER, _soldier, 9.0, false)
 	assert_eq(BabbleSynth.level_of(cheer[0]), 2, "a cheer is a cry")
-	var fear := Babble.plan_of("Oh no no no no", BattleTalk.Style.FEAR, _soldier, 9.0)
+	var fear := Babble.plan_of("Oh no no no no", BattleTalk.Style.FEAR, _soldier, 9.0, false)
 	assert_eq(BabbleSynth.level_of(fear[0]), 2)
 	assert_eq(BabbleSynth.level_of(fear[2]), 1, "fear trembles")
 
@@ -89,6 +89,58 @@ func test_a_line_fits_its_bubble() -> void:
 	assert_true(BabbleSynth.seconds_of(short, _soldier) <= 1.0, "within its seconds")
 	assert_true(short.size() > 3)
 	assert_true(Babble.plan_of(text, 0, _soldier, 0.05).is_empty(), "no time, no words")
+
+
+func test_cries_laughs_and_gasps_come_with_their_lines() -> void:
+	var cheer := _with_exclaim(BattleTalk.Style.CHEER)
+	var line := Babble.plan_of(cheer, BattleTalk.Style.CHEER, _soldier, 9.0, false)
+	var plan := Babble.plan_of(cheer, BattleTalk.Style.CHEER, _soldier, 9.0)
+	assert_eq(plan.size(), line.size() + 4, "hu-ra-aah and a pause before the words")
+	assert_eq(BabbleSynth.length_of(plan[2]), 2, "the aah is long")
+	assert_eq(plan[3], BabbleSynth.GAP)
+	assert_eq(plan.slice(4), line, "then the line as before")
+	var joke := _with_exclaim(BattleTalk.Style.JOKE)
+	var laugh := Babble.plan_of(joke, BattleTalk.Style.JOKE, _soldier, 9.0)
+	var last := laugh[laugh.size() - 1]
+	assert_eq(BabbleSynth.length_of(last), 1, "a joke ends in short ha-ha")
+	assert_eq(BabbleSynth.onset_of(last), BabbleSynth.Onset.FRICATIVE)
+	assert_eq(BabbleSynth.level_of(last), 0, "the laugh falls")
+	var quiet := 0
+	for i in 40:
+		quiet += 1 if Babble.exclaim_of("Line %d" % i, BattleTalk.Style.CHEER).is_empty() else 0
+	assert_true(quiet > 8 and quiet < 32, "only some lines cry out: %d of 40 quiet" % quiet)
+	assert_true(Babble.exclaim_of(cheer, BattleTalk.Style.NEUTRAL).is_empty(), "plain talk")
+	var tight := Babble.plan_of(cheer, BattleTalk.Style.CHEER, _soldier, 0.5)
+	assert_true(BabbleSynth.seconds_of(tight, _soldier) <= 0.5, "a cry still fits its bubble")
+	assert_false(tight.is_empty(), "the words before the cry")
+
+
+func test_short_and_long_syllables() -> void:
+	var synth := BabbleSynth.new(_soldier)
+	var normal := synth.bake(BabbleSynth.code(0, 2, 1, 0)).size()
+	var short := synth.bake(BabbleSynth.code(0, 2, 1, 1)).size()
+	var long := synth.bake(BabbleSynth.code(0, 2, 1, 2)).size()
+	assert_true(short < normal and normal < long, "%d %d %d" % [short, normal, long])
+	var code := BabbleSynth.code(3, 1, 2, 2)
+	assert_eq(BabbleSynth.vowel_of(code), 3)
+	assert_eq(BabbleSynth.onset_of(code), 1)
+	assert_eq(BabbleSynth.level_of(code), 2)
+	assert_eq(BabbleSynth.length_of(code), 2)
+	assert_eq(BabbleSynth.length_of(BabbleSynth.with_level(code, 0)), 2, "a long one stays long")
+	assert_eq(BabbleSynth.length_of(synth.ready(PackedInt32Array([code]), 0)[0]), 2, "stand-in")
+
+
+func test_the_music_steps_back_while_a_line_is_heard() -> void:
+	var babble := Babble.new()
+	assert_eq(babble.heard_share(), 0.0, "nobody speaks")
+	babble.zoom = 2.0
+	babble.say(1, _soldier, "Hold!", 0, 5, Vector2.ZERO, 3.0)
+	assert_near(babble.heard_share(), 1.0, 0.001, "zoomed in")
+	babble.zoom = 1.5
+	assert_true(babble.heard_share() > 0.0 and babble.heard_share() < 1.0, "fades zooming out")
+	assert_eq(BattleFeedback.music_volume(0.0), BattleFeedback.MUSIC_DB)
+	assert_true(BattleFeedback.music_volume(1.0) < BattleFeedback.MUSIC_DB - 5.0)
+	babble.free()
 
 
 func test_each_squad_keeps_its_own_pitch() -> void:
@@ -197,3 +249,13 @@ func _talk(squad: SimSquad, text: String, priority: int) -> SimEvent:
 	event.plain = text
 	event.priority = priority
 	return event
+
+
+## A line of [param style] that comes with its exclamation.
+func _with_exclaim(style: int) -> String:
+	for i in 100:
+		var text := "Line number %d" % i
+		if not Babble.exclaim_of(text, style).is_empty():
+			return text
+	fail("no line cries out")
+	return ""
