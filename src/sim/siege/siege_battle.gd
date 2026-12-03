@@ -316,14 +316,21 @@ func advance_night(world: SimWorld) -> void:
 		message("Night repairs complete")
 
 
-func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
+## Mounts [param squad] on [param section], at its place [param place] (-1: the free place
+## nearest the squad, WallPlaces.pick()).
+func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int = -1) -> void:
+	if place < 0:
+		place = WallPlaces.pick(world, squad, section.index).y
 	squad.wall_section = section.index
+	squad.wall_place = place
 	squad.wall_since = world.tick
 	squad.finish_order()
 	squad.order_queue.clear()
-	squad.anchor = fortress.center(section)
+	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
+	squad.spacing_cap = squad.def.radius * catalog.number("wall_spacing")
+	squad.file_cap = squad.files_along(WallPlaces.length(self, section))
+	squad.anchor = WallPlaces.stand(self, squad, section, place)
 	squad.prev_anchor = squad.anchor
-	squad.file_cap = squad.files_along(section.band.y - section.band.x)
 	squad.refresh_formation()
 	for member in squad.members:
 		member.z = fortress.height
@@ -340,6 +347,7 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 	var section := fortress.segments[squad.wall_section]
 	squad.wall_section = -1
 	squad.file_cap = 0
+	squad.spacing_cap = 0.0
 	squad.refresh_formation()
 	squad.anchor = fortress.face(section, side_team, squad.back_extent() + 18.0)
 	squad.prev_anchor = squad.anchor

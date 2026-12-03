@@ -85,10 +85,15 @@ var assault_lane: int = -1
 var lane_offset: Vector2 = Vector2.ZERO
 var wall_section: int = -1
 var wall_since: int = 0
+## Which of its section's places (SiegeBattle.wall_place) the squad holds on the wall walk.
+var wall_place: int = 0
 ## Most files the squad may form (0: as many as its ranks need). On a wall walk it is the
 ## files that fit the section's length (SiegeBattle.mount): bigger squads stand in more ranks
 ## instead of spilling past the section's ends.
 var file_cap: int = 0
+## Closest spacing of files and ranks (px; 0: the formation's own). A squad on the wall stands
+## in close order so its ranks fit between the parapets (0.18.0).
+var spacing_cap: float = 0.0
 ## Ticks the squad has waited for its stragglers (SquadAI._move_anchor) since they last kept up.
 var straggler_wait: int = 0
 var climb_machine: int = -1
@@ -175,7 +180,7 @@ func files() -> int:
 
 ## Files of this squad that fit along [param length] px (bodies at both ends included).
 func files_along(length: float) -> int:
-	var gap := def.radius * SPACING_FACTOR * _spacing_factor
+	var gap := _wanted_spacing()
 	return maxi(1, floori(maxf(0.0, length - 2.0 * def.radius) / maxf(1.0, gap)) + 1)
 
 
@@ -200,15 +205,20 @@ func set_formation(kind: FormationDef.Kind, settings: FormationDef) -> void:
 func refresh_formation() -> void:
 	_files = files()
 	_right = Vector2(-facing.y, facing.x)
-	_spacing = def.radius * SPACING_FACTOR * _spacing_factor
+	_spacing = _wanted_spacing()
 
 
 func formation_cache_valid() -> bool:
 	return (
 		_files == files()
 		and _right.is_equal_approx(Vector2(-facing.y, facing.x))
-		and is_equal_approx(_spacing, def.radius * SPACING_FACTOR * _spacing_factor)
+		and is_equal_approx(_spacing, _wanted_spacing())
 	)
+
+
+func _wanted_spacing() -> float:
+	var own := def.radius * SPACING_FACTOR * _spacing_factor
+	return minf(own, spacing_cap) if spacing_cap > 0.0 else own
 
 
 func issue(next: SquadOrder, queued: bool) -> void:

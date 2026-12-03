@@ -3,6 +3,8 @@ extends RefCounted
 ## Engineering and access tasks are evaluated on fixed ticks alongside ordinary squad orders.
 
 const WORK_REACH: float = 45.0
+## A squad walking the wall walk stands at its new place this close (px).
+const WALL_WALK_REACH: float = 8.0
 const FIRE_REACH: float = 195.0
 const ARROW_TRAVEL: float = 420.0
 ## Attackers waiting for a way onto the wall stop within this distance of their waiting point.
@@ -297,11 +299,19 @@ static func _player_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> v
 static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> bool:
 	var siege := world.siege
 	var section := siege.fortress.segments[task.target]
+	var place := Vector2i(task.target, 0)
 	if task.operation == SiegeCommand.Action.REPAIR:
 		if not siege.needs_repair(section):
 			return true
-	elif squad.wall_section == task.target or section.hp == 0:
+	elif section.hp == 0:
 		return true
+	else:
+		place = WallPlaces.pick(world, squad, task.target)
+		if squad.wall_section == place.x and squad.wall_place == place.y:
+			return true
+		section = siege.fortress.segments[place.x]
+		if squad.wall_section >= 0 and siege.fortress.walk_joins(squad.wall_section, place.x):
+			return _walk_the_wall(world, squad, section, place.y)
 	if squad.wall_section >= 0:
 		siege.dismount(world, squad, 0)
 	var point := siege.fortress.face(section, 0, squad.def.radius + 4.0)
@@ -309,7 +319,7 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 		SquadAI.move_for_siege(world, squad, point, WORK_REACH * 0.6)
 		return false
 	if task.operation == SiegeCommand.Action.MOUNT:
-		siege.mount(world, squad, section)
+		siege.mount(world, squad, section, place.y)
 		return true
 	if world.tick >= task.ready_at:
 		var amount := roundi(siege.catalog.number("repair"))
@@ -319,6 +329,21 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 			siege.repair_tower(section, amount, world.tick)
 		task.ready_at = world.tick + SimWorld.TICK_RATE
 	return not siege.needs_repair(section)
+
+
+## A squad on the wall walks along the wall walk to its new place (0.18.0: it used to climb
+## down, walk round inside the keep and climb up again). True once it stands there.
+static func _walk_the_wall(
+	world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int
+) -> bool:
+	var siege := world.siege
+	var point := WallPlaces.stand(siege, squad, section, place)
+	if squad.anchor.distance_to(point) > WALL_WALK_REACH:
+		SquadAI.move_for_siege(world, squad, point, WALL_WALK_REACH * 0.5)
+		squad.wall_section = siege.fortress.section_at(squad.anchor.y).index
+		return false
+	siege.mount(world, squad, section, place)
+	return true
 
 
 static func _engine_task(

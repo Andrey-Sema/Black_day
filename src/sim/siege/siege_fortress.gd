@@ -114,12 +114,30 @@ func ground_step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 
 
 func walk_step(index: int, requested: Vector2, radius: float) -> Vector2:
-	var band := segments[index].band
+	var band := walk_run(index)
 	var width := maxf(0.0, half_width - radius)
 	return Vector2(
 		clampf(requested.x, x - width, x + width),
 		clampf(requested.y, band.x + radius, band.y - radius)
 	)
+
+
+## The stretch of wall walk (field y from..to) that section [param index] joins: it and every
+## standing neighbour in a row, so soldiers walk along the wall from section to section instead
+## of climbing down and up again (0.18.0). A breach cuts the walk.
+func walk_run(index: int) -> Vector2:
+	var first := index
+	var last := index
+	while first > 0 and segments[first - 1].hp > 0:
+		first -= 1
+	while last < segments.size() - 1 and segments[last + 1].hp > 0:
+		last += 1
+	return Vector2(segments[first].band.x, segments[last].band.y)
+
+
+## True when the wall walk leads from section [param from] to section [param to].
+func walk_joins(from: int, to: int) -> bool:
+	return segments[from].hp > 0 and walk_run(from) == walk_run(to)
 
 
 func crossing_y(origin: Vector2, destination: Vector2) -> float:

@@ -7,6 +7,8 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_x": Vector2(1, 10000),
 	"wall_half_width": Vector2(10, 100),
 	"wall_height": Vector2(20, 250),
+	"wall_places": Vector2(1, 4),
+	"wall_spacing": Vector2(2, 3),
 	"segments": Vector2(3, 15),
 	"march_width": Vector2(3200, 6400),
 	"march_sections": Vector2(7, 15),
