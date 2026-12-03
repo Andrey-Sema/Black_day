@@ -5,6 +5,10 @@ extends PanelContainer
 ## building's effect). Shows the last hovered tile until another one is hovered.
 
 const WIDTH: float = 280.0
+## The card keeps this height whatever it shows (a longer text scrolls inside): a card that
+## grew under the cursor moved the tiles, the cursor fell on the next tile, the card changed
+## back, and the page shook (hovering the catapult tower, a player's report, 0.18.0).
+const HEIGHT: float = 150.0
 const TRAITS: Array[Array] = [
 	[&"brace", "Sets pikes against charges"],
 	[&"shield", "Shield: front cover, no crits from the front, arrows -10%"],
@@ -34,16 +38,20 @@ var _style := StyleBoxFlat.new()
 
 ## Built in _init: a card on a page that never enters the tree still owns (and frees) its parts.
 func _init() -> void:
-	custom_minimum_size.x = WIDTH
+	custom_minimum_size = Vector2(WIDTH, HEIGHT)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_style.bg_color = Color("141b21")
 	_style.border_width_left = 4
 	_style.set_corner_radius_all(5)
 	_style.set_content_margin_all(8)
 	add_theme_stylebox_override("panel", _style)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 2)
-	add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
 	var head := HBoxContainer.new()
 	body.add_child(head)
 	_picture.custom_minimum_size = Vector2(52, 52)

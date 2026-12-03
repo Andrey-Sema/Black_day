@@ -40,3 +40,25 @@ func test_the_card_names_who_beats_a_unit() -> void:
 	card.show_unit(gendarme, 240)
 	assert_false(card._note.text.contains(first), "only with the table at hand")
 	card.free()
+
+
+## Hovering a tile with a longer description (the catapult tower) grew the card, the tiles
+## moved under the cursor and the page shook: the card keeps one height whatever it shows.
+func test_the_card_keeps_its_height_whatever_it_shows() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var card := StatCard.new()
+	tree.root.add_child(card)
+	card.show_entry("Arrow tower", "130 g", &"build", "Tower", [["Damage", "17"]], "Short.")
+	await tree.process_frame
+	var small := card.get_combined_minimum_size()
+	var rows: Array = []
+	for i in 12:
+		rows.append(["Row %d" % i, str(i)])
+	var long := "A long description that wraps over many lines of the card. ".repeat(8)
+	card.show_entry("Catapult tower", "500 g", &"build", "Tower", rows, long)
+	await tree.process_frame
+	assert_eq(card.get_combined_minimum_size(), small, "the card did not grow")
+	card.show_unit(db.get_unit(&"gendarme"), 240, db)
+	await tree.process_frame
+	assert_eq(card.get_combined_minimum_size(), small)
+	card.free()
