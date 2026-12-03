@@ -91,7 +91,11 @@ static func describe(
 				if machine.id == id:
 					var line := (
 						UiText.t("%s · %d/%d HP")
-						% [UiText.t(machine.profile.title), machine.hp, machine.max_hp]
+						% [
+							UiText.t(EnemyCampArt.machine_title(world.camp, machine)),
+							machine.hp,
+							machine.max_hp
+						]
 					)
 					var help := (
 						"Right-click: attack it"

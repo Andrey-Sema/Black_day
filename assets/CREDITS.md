@@ -434,6 +434,17 @@
 | `assets/art/fortress/camp/undead.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/undead_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/undead_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/stakes_barons.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/stakes_beasts.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/stakes_empire.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/stakes_horde.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/stakes_undead.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/works_barracks.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/works_guild.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/works_infirmary.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/works_market.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/works_warehouse.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/workshop_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/ui/event_seal.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/house.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/quarry.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
