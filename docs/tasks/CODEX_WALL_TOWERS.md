@@ -1,4 +1,4 @@
-Files: src/sim/commands/siege_command.gd, src/sim/siege/siege_segment.gd, src/sim/siege/siege_battle.gd, src/sim/siege/wall_places.gd, src/sim/siege/siege_fortress.gd, src/sim/campaign/campaign_fort.gd, src/sim/siege/work_permit.gd, src/view/art/march_fortress.gd, src/view/siege_view.gd, src/ui/siege_panel.gd, src/ui/build_placement.gd, src/ui/ui_hints.gd, data/siege.json, src/data/siege_catalog.gd, data/i18n/ru.po, tests/sim/test_wall_towers.gd
+Files: src/sim/commands/siege_command.gd, src/sim/siege/siege_segment.gd, src/sim/siege/siege_battle.gd, src/sim/siege/wall_places.gd, src/sim/siege/siege_fortress.gd, src/sim/campaign/campaign_fort.gd, src/sim/campaign/work_permit.gd, src/view/art/march_fortress.gd, src/view/siege_view.gd, src/ui/siege_panel.gd, src/view/build_placement.gd, src/ui/ui_hints.gd, data/siege.json, src/data/siege_catalog.gd, data/i18n/ru.po, tests/sim/test_wall_towers.gd
 
 # Башня вместо участка стены (0.19.0, просьба игрока)
 
