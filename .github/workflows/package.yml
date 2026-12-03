@@ -30,10 +30,13 @@ jobs:
           tools/lint.sh
           tools/run_tests.sh
       - name: Build PC packages
-        run: tools/release/build.sh desktop
+        run: |
+          tools/release/build.sh desktop
+          version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
+          echo "RELEASE_DIR=export/$version" >> "$GITHUB_ENV"
       - name: Boot the exported Linux package
         run: |
-          release="$PWD/export/0.12.3/BlackDay.x86_64"
+          release="$PWD/$RELEASE_DIR/BlackDay.x86_64"
           scratch="$(mktemp -d)"
           cd "$scratch"
           "$release" --headless --quit-after 60 2>&1 | tee boot.log
@@ -41,5 +44,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: black-day-pc
-          path: export/0.12.3/
+          path: ${{ env.RELEASE_DIR }}/
           if-no-files-found: error
+
+  # The exported Windows package starts on Windows: the release template, the PCK and the
+  # native DLL beside it, with no script or engine error in 600 frames of the title screen.
+  boot-windows:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: black-day-pc
+          path: release
+      - name: Boot the exported Windows package
+        run: |
+          ls -la release
+          ./release/BlackDay.exe --headless --quit-after 600 --log-file "$PWD/boot.log" || true
+          cat boot.log
+          grep -q "Black Day" boot.log
+          if grep -Eq 'SCRIPT ERROR|ERROR:' boot.log; then exit 1; fi
