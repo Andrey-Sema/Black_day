@@ -15,6 +15,20 @@ func test_campaign_building_art_has_a_transparent_sprite_for_each_building() -> 
 			assert_true(own_place or CitadelBuildings.PLOTS.has(key), key)
 
 
+func test_training_buildings_have_their_own_world_and_ui_sprites_at_the_same_foot() -> void:
+	var stand_ins: Dictionary[String, String] = {"school": "guild", "tiltyard": "barracks"}
+	for key: String in stand_ins:
+		var sprite := CitadelBuildings.BUILDINGS[key]
+		var former := CitadelBuildings.BUILDINGS[stand_ins[key]]
+		assert_eq(sprite.resource_path, CitadelBuildings.ROOT + key + ".png", key)
+		assert_eq(UiIcons.building(key), sprite, key)
+		# Keep the original canvas aspect ratio used for courtyard occlusion.
+		assert_eq(sprite.get_size(), former.get_size(), key)
+		var body := sprite.get_image()
+		var foot_y := roundi(sprite.get_height() * 0.96)
+		assert_near(float(body.get_used_rect().end.y), float(foot_y), 3.0, key)
+
+
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:
 	var point := Vector2(131, 101)
 	assert_eq(TacticalGrid.footprint(point, false, Vector2.LEFT), Rect2(115, 85, 32, 32))
