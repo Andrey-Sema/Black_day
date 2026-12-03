@@ -1,4 +1,4 @@
-Files: tools/art/bake_gatehouse.py, assets/art/fortress/march/ramparts.png, assets/art/fortress/march/gatehouse.png, docs/art/WIDE_RAMPARTS.md, assets/CREDITS.md
+Files: tools/art/bake_gatehouse.py, assets/art/fortress/march/ramparts.png, assets/art/fortress/march/gatehouse.png, docs/art/WIDE_RAMPARTS.md, assets/CREDITS.md, tools/art/verify_gatehouse.py
 
 # Широкий боевой ход (0.18.0)
 
@@ -24,19 +24,28 @@ Files: tools/art/bake_gatehouse.py, assets/art/fortress/march/ramparts.png, asse
 2. Если ячейка 192 не вмещает более широкую стену в проекции — сообщите в отчёте, не
    меняйте размер ячейки сами.
 3. Запечь заново `ramparts.png` и `gatehouse.png`:
-   `blender -b -t 3 -P tools/art/bake_gatehouse.py` и
-   `blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse`.
-   Blender 4.3+ скачайте с download.blender.org (Linux x64, tar.xz) в `/tmp` — в контейнере
-   его нет; в репозиторий не кладите.
+   `/tmp/blender/blender -b -t 3 -P tools/art/bake_gatehouse.py` и
+   `/tmp/blender/blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse`.
+   Blender 4.3.2 уже лежит в `/tmp/blender/blender` (сети у вас нет — ничего не
+   скачивайте); в репозиторий его не кладите.
 4. Проверка: `python tools/art/verify_gatehouse.py --output /tmp/gatehouse-check` и
    `tools/run_tests.sh --filter=test_march_fortress`.
 5. Строка в `assets/CREDITS.md`: ассет запечён процедурно скриптом репозитория (как раньше).
+
+6. **Боковая галерея (ячейка 15, функция `gallery()`).** Игрок: «боковая стенка выбивается
+   из дизайна». Галереи по верхнему и нижнему краю поля (`MarchFortress.galleries`) сейчас —
+   плоская серая лента без глубины и настила. Перепеките её как ту же куртину, только
+   повёрнутую вдоль: тот же камень (`curtain_body`), настил из досок, зубцы с обеих сторон,
+   та же высота хода. Отрезок — `GALLERY_SPAN` = 108 проекционных px по горизонтали, соседние
+   штампы стыкуются без щелей. Эту же ячейку игра будет рисовать на месте поперечных стен
+   игрока (вместо `curtain.png`), так что она должна выглядеть цельно и одиночным отрезком.
+   Толщина галереи — та же, что у новой стены.
 
 Ранги каменщиков (0–3), стадии повреждения (целая, повреждённая, критическая), общий пролом,
 ворота (створки, решётка) — всё как сейчас, только шире. Стиль, свет, материалы, цвета — те
 же: это та же стена, только толще.
 
-## Критерии приёмки (Claude, по 10 баллов, проход — 70 и ни одного ниже 5)
+## Критерии приёмки (Claude, по 10 баллов, проход — 77 и ни одного ниже 5)
 
 | # | Критерий |
 |---|---|
@@ -49,7 +58,8 @@ Files: tools/art/bake_gatehouse.py, assets/art/fortress/march/ramparts.png, asse
 | 7 | Якорь и высота настила совпадают со старым атласом (бойцы на стене стоят на досках) |
 | 8 | Стиль, свет и цвет камня — как у соседних ассетов (башни, галереи) |
 | 9 | Альфа чистая, без ореолов; размер файлов в пределах ×1,5 от старых |
-| 10 | Тесты `test_march_fortress` и `verify_gatehouse.py` зелёные |
+| 10 | Галерея (ячейка 15): камень, настил и зубцы как у куртины, стыки на шаге 108 без щелей |
+| 11 | Тесты `test_march_fortress` и `verify_gatehouse.py` зелёные |
 
 ## Вердикт
 
