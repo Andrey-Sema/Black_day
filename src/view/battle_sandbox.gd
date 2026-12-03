@@ -9,6 +9,9 @@ var battle_seed: int = 1
 var data_error: String = ""
 
 var _orders := BattleOrders.new()
+## The next _open_scenario rebuilds the same battle after a campaign change (a hire, a
+## building, a tower): the camera stays where the player left it.
+var _keep_view: bool = false
 var _pending_endless: bool = false
 var _hover := HoverHint.new()
 var _ground := StonewatchGround.new()
@@ -59,7 +62,7 @@ func _ready() -> void:
 	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.story.requested.connect(_story.request)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
-	_hud.options_popup.changed.connect(_apply_preferences)
+	_hud.options_popup.changed.connect(_apply_options)
 	_story.options = _hud.options
 	_hud.story.keep_rules = db.rules.keep
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
@@ -91,6 +94,7 @@ func _ready() -> void:
 	_story.bind(db)
 	_hud.field_guide.bind(db)
 	_story.open = _screenshot_path.is_empty()
+	_hud.options.apply_window()
 	_new_battle()
 	if _screenshot_view.z > 0.0:
 		_camera.zoom = Vector2.ONE * _screenshot_view.z
@@ -109,6 +113,9 @@ func _new_battle() -> void:
 func _open_scenario() -> void:
 	if runner != null:
 		runner.collect()
+	var keep_view := _keep_view and _camera.field.has_area()
+	_keep_view = false
+	var view := Vector3(_camera.position.x, _camera.position.y, _camera.zoom.x)
 	var menu := _hud.commander_menu
 	menu.visible = (
 		scenario == 1
@@ -163,7 +170,13 @@ func _open_scenario() -> void:
 	_pending_orders.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
-	if world.siege != null:
+	if keep_view:
+		_camera.zoom = Vector2.ONE * view.z
+		_camera.center_on(Vector2(view.x, view.y))
+		if world.siege != null:
+			var keep_wall := world.siege.fortress
+			_orders.rally = keep_wall.face(keep_wall.segments[keep_wall.gate_index], 0, 165.0)
+	elif world.siege != null:
 		var wall := world.siege.fortress
 		_orders.rally = wall.face(wall.segments[wall.gate_index], 0, 165.0)
 		_camera.frame_gate(wall, defending)
@@ -219,6 +232,7 @@ func _process(delta: float) -> void:
 		var changed := _campaign.process(world, _hud.commander_menu)
 		if changed:
 			_story.sync(_campaign.state, changed)
+			_keep_view = true
 			_open_scenario()
 	_hud.story.visible = _story.open
 	if _story.open and _story.dirty:
@@ -287,9 +301,15 @@ func _exit_tree() -> void:
 		runner.collect()
 
 
+## Settings changed in the options window: the window mode too (a new battle keeps the window
+## as the player left it, so a hire no longer leaves full screen).
+func _apply_options() -> void:
+	_hud.options.apply_window()
+	_apply_preferences()
+
+
 func _apply_preferences() -> void:
 	_hud.options.apply_audio()
-	_hud.options.apply_window()
 	if replay == null:
 		return
 	var configuration: Dictionary = replay.setup.get("campaign", {})
@@ -327,6 +347,7 @@ func _request_siege(
 
 func _process_siege_requests() -> void:
 	if _siege_requests.flush(world, _campaign, scenario == 0, _submit):
+		_keep_view = true
 		_open_scenario()
 
 

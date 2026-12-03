@@ -945,6 +945,9 @@ msgstr "Вылазка"
 msgid "Sound captions"
 msgstr "Субтитры звуков"
 
+msgid "Keep the cursor in the window (edge scrolling)"
+msgstr "Курсор не уходит за окно (прокрутка у края)"
+
 msgid "Spearman"
 msgstr "Копейщик"
 

@@ -18,6 +18,7 @@ var _mumble := CheckButton.new()
 var _aware := CheckButton.new()
 var _volumes: Array[HSlider] = []
 var _window := OptionButton.new()
+var _confine := CheckButton.new()
 var _hints := CheckButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
@@ -56,6 +57,7 @@ func build(state: GameOptions) -> void:
 	_picker(
 		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
 	)
+	_toggle(body, _confine, "Keep the cursor in the window (edge scrolling)", state.confine_cursor)
 	var names: Array[String] = ["Volume", "Music", "Effects", "Voices"]
 	for i in names.size():
 		_volumes.append(_slider(body, names[i], state.volumes[i], i))
@@ -130,6 +132,7 @@ func _save() -> void:
 	for i in _volumes.size():
 		options.volumes[i] = roundi(_volumes[i].value)
 	options.window_mode = _window.selected as GameOptions.WindowMode
+	options.confine_cursor = _confine.button_pressed
 	if _hints.button_pressed and not options.battle_hints:
 		options.seen_hints.clear()  # switched on again: every hint once more
 	options.battle_hints = _hints.button_pressed
