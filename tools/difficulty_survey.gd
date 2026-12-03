@@ -14,6 +14,9 @@ extends SceneTree
 ## kept back). Story difficulty is tuned to the plain bot, Hard to the veteran.
 ## --doctrine=off: no crystals before a scene (the bot still studies what it earns in it);
 ## --champions=off: heroes fight as before 0.18.0 (no ward, sweep or charge sidestep).
+## --plan=double_wall: before every battle the bot first builds the playtest's winning layout
+## (0.19.0) as far as its gold goes: a second wall of field pieces before the keep with one gap
+## at the lower edge, traps in the gap and bow towers behind it.
 ## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
@@ -25,6 +28,7 @@ var trials: int = 0
 var thrifty: bool = false
 var veteran: bool = false
 var doctrine: bool = true
+var double_wall: bool = false
 
 
 func _initialize() -> void:
@@ -57,6 +61,8 @@ func _initialize() -> void:
 			thrifty = true
 		elif arg == "--bot=veteran":
 			veteran = true
+		elif arg == "--plan=double_wall":
+			double_wall = true
 		elif arg.begins_with("--standalone="):
 			standalone = maxi(1, arg.trim_prefix("--standalone=").to_int())
 	if standalone > 0:
@@ -136,6 +142,8 @@ func _keep(id: String) -> Dictionary:
 
 func _play(state: CampaignState) -> bool:
 	while state.phase != CampaignState.Phase.VICTORY:
+		if double_wall:
+			_double_wall(state)
 		StoryBot.prepare(db, state, thrifty, veteran)
 		if not CampaignBattle.begin(state, false) or not _battle(state):
 			return false
@@ -146,6 +154,32 @@ func _play(state: CampaignState) -> bool:
 		if not state.advance():
 			return false
 	return true
+
+
+## The playtest's layout: field wall pieces a little before the keep from the top of the
+## field down to one gap at the bottom, stakes and a moat in the gap, bow towers behind it.
+## Pieces already standing are skipped; what the gold does not cover waits for the next day.
+func _double_wall(state: CampaignState) -> void:
+	var saved := CampaignBuildings.ready_fort(state, db)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
+	CampaignFort.restore(siege, saved)
+	var wall := siege.fortress
+	var area := wall.bounds
+	var step := 128.0
+	var x := wall.x + 320.0
+	var orders: Array[Array] = []
+	var y := area.position.y + step * 0.5
+	while y < area.end.y - step * 1.5:
+		orders.append([SiegeCommand.Action.BUILD_WALL, SiegeCommand.WALL_ALONG, Vector2(x, y)])
+		y += step
+	var gap := Vector2(x, area.end.y - step * 0.6)
+	orders.append([SiegeCommand.Action.BUILD_TRAP, &"stakes", gap + Vector2(90.0, 0.0)])
+	orders.append([SiegeCommand.Action.BUILD_TRAP, &"moat", gap])
+	orders.append([SiegeCommand.Action.BUILD_TOWER, &"arrow", gap + Vector2(-170.0, -150.0)])
+	orders.append([SiegeCommand.Action.BUILD_TOWER, &"arrow", gap + Vector2(-170.0, 10.0)])
+	for order in orders:
+		var action: SiegeCommand.Action = order[0]
+		CampaignFort.change(state, db, action, -1, order[1] as StringName, -1, order[2] as Vector2)
 
 
 func _battle(state: CampaignState) -> bool:

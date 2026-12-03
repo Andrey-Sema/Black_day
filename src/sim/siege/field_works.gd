@@ -281,6 +281,19 @@ func detour(
 	return best
 
 
+## True when the player's works stand across the straight way from [param origin] to
+## [param destination] for a body of [param radius].
+func blocks(origin: Vector2, destination: Vector2, radius: float) -> bool:
+	solids()  # refreshes the merged blocks
+	for block in _blocks:
+		var area := block.grow(radius + 1.0)
+		if area.has_point(origin):
+			area = block.grow(1.0)  # against its face: is the work itself across the way
+		if not area.has_point(origin) and _entry(area, origin, destination) >= 0.0:
+			return true
+	return false
+
+
 ## An attacker on foot next to a wall or tower with nobody to fight hacks at it once its
 ## squad is held up (the formation no longer moves, or the soldier stands still). True when it
 ## did (or is getting ready for the next blow).

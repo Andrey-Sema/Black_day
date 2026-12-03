@@ -39,6 +39,28 @@ static func roll(
 	return true
 
 
+## [param machine] is a ram on its way to the keep with the player's field works across it
+## (its foot shields it and waits for the breach: SiegeOrders._await_entry).
+static func breaking_works(siege: SiegeBattle, machine: SiegeMachine) -> bool:
+	if machine.state != SiegeMachine.State.APPROACH or machine.profile.mode != &"ram":
+		return false
+	if siege.works.walls.is_empty():
+		return false
+	var goal := Vector2(siege.fortress.x, machine.pos.y)
+	return siege.works.blocks(machine.pos, goal, RADIUS)
+
+
+## Where the foot of [param squad] stands while [param machine] breaks the player's works
+## (breaking_works): just ahead of it, between it and the works' shooters, [param shift] px
+## aside, and no further until the way is open (0.19.0, a playtest: waves filed into the
+## killing ground instead).
+static func shield_spot(
+	siege: SiegeBattle, machine: SiegeMachine, squad: SimSquad, shift: float
+) -> Vector2:
+	var spot := machine.pos + Vector2(-SiegeOrders.ESCORT_GAP - squad.def.radius, shift)
+	return siege.works.step(machine.pos, spot, squad.def.radius)
+
+
 ## [param engine] strikes the field wall or tower against it, once per its period.
 static func batter(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	if world.tick < engine.ready_at:

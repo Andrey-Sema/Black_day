@@ -54,6 +54,39 @@ func test_an_engine_whose_crew_fled_holds_nobody() -> void:
 	assert_true(SiegeOrders._stalled(_world, ram), "stuck for longer than the patience")
 
 
+func test_the_foot_shields_a_ram_breaking_a_wall_and_waits_for_the_breach() -> void:
+	var wall := _siege.fortress
+	var top := wall.bounds.position.y
+	var x := wall.x + 500.0
+	for i in 5:  # the player's wall closes the whole field
+		_siege.works.build_wall(Vector2(x, top + 64.0 + i * 128.0), false)
+	assert_eq(_siege.works.walls.size(), 5)
+	var lane := wall.gate_index
+	var y := wall.segments[lane].center()
+	_world.spawn_squad(&"swordsman", 0, Vector2(wall.x - 200.0, y), Vector2.RIGHT)  # the garrison
+	var ram := _siege.add_machine(&"ram", lane, Vector2(x + 260.0, y))
+	var foot := _world.spawn_squad(&"swordsman", 1, Vector2(x + 380.0, y), Vector2.LEFT)
+	foot.assault_lane = lane
+	var face := x + _db.siege.number("field_wall_thickness") * 0.5
+	var shielded := false
+	var second := 0
+	while _siege.works.walls.size() == 5 and second < 40:
+		for tick in SimWorld.TICK_RATE:
+			_world.step()
+		second += 1
+		if _siege.works.walls.size() < 5:
+			break  # the breach is open
+		assert_true(foot.anchor.x > face, "the foot waits outside the works at %d s" % second)
+		if ram.pos.x - face < 40.0:  # battering: the foot stands just ahead of it
+			shielded = foot.anchor.x < ram.pos.x and foot.anchor.distance_to(ram.pos) < 140.0
+	assert_true(shielded, "the foot shielded the ram: %s %s" % [foot.anchor, ram.pos])
+	assert_true(_siege.works.walls.size() < 5, "the ram broke a piece of the wall")
+	for i in 6 * SimWorld.TICK_RATE:
+		_world.step()
+	assert_true(foot.anchor.x < face, "through the breach: %s" % foot.anchor)
+	assert_empty(_world.validate())
+
+
 func test_waves_answer_the_keep_harder_on_harder_settings() -> void:
 	var threat := Vector2i(40, 0)
 	var recruit := AssaultDirector.new(_db.rules.director, 0, 0, false)

@@ -17,15 +17,16 @@ func test_the_battery_grows_with_the_towers_up_to_the_cap() -> void:
 	assert_eq(EnemyBattery.wanted(world, director), 0, "no towers, no battery")
 	var wall := world.siege.fortress
 	world.siege.build_tower(0, &"crossbow")
+	assert_eq(EnemyBattery.wanted(world, director), 0, "one tower draws none")
 	world.siege.build_tower(1, &"crossbow")
-	assert_eq(EnemyBattery.wanted(world, director), 0, "one or two towers draw none")
+	assert_eq(EnemyBattery.wanted(world, director), 1, "two towers: one engine (0.19.0)")
 	for section in range(2, 5):
 		world.siege.build_tower(section, &"crossbow")
-	assert_eq(EnemyBattery.wanted(world, director), 1, "five towers: one engine")
+	assert_eq(EnemyBattery.wanted(world, director), 2, "five towers: two engines")
 	for i in 4:
 		var spot := Vector2(wall.x + 320.0, 120.0 + 130.0 * i)
 		assert_true(world.siege.works.build_tower(spot, &"arrow") != null, "field tower %d" % i)
-	assert_eq(EnemyBattery.wanted(world, director), 2, "nine towers: three, veterans bring two")
+	assert_eq(EnemyBattery.wanted(world, director), 2, "nine towers: four, veterans bring two")
 	var recruit := _world(4, 0)
 	recruit.siege.towers.clear()
 	for section in recruit.siege.fortress.segments:
