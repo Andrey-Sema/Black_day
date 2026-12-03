@@ -1,40 +1,123 @@
 class_name Tutorial
 extends Control
-## The first-battle tutorial: one instruction at a time, an arrow to what to use, and the
-## step completes when the player does it (selects a squad, gives an order, opens the
-## towers, clicks the wall...). "Next" skips a step, "Skip tutorial" ends it for good; the
-## options can switch it on again. The battle reports facts, the tutorial only reads them.
+## The tutorial: one instruction at a time, an arrow to what to use, and the step completes
+## when the player does it (hires a squad, opens the towers, clicks the wall, selects a
+## squad...). It starts on the first campaign morning, before the enemy comes (0.18.0: a
+## player's friend could not tell what to do until the fighting began), and goes on in the
+## battle. "Next" skips a step, "Skip tutorial" ends it for good; the options can switch it
+## on again. The battle reports facts, the tutorial only reads them.
 
 signal finished
 
-## [fact the step waits for, value that completes it, instruction, needs a siege].
-const STEPS: Array[Array] = [
-	[
-		"selected",
-		true,
-		"Select a squad: left-click a soldier, or drag a box around several.",
-		false
-	],
-	["orders", 1, "Give an order: right-click the field to send the selected squads there.", false],
-	["tab", &"towers", "Open the Towers tab below (or press E) to build and upgrade towers.", true],
-	[
-		"popup",
-		true,
-		"Click a wall section: repair it, build a tower or select who stands on it.",
-		true
-	],
-	[
-		"tab",
-		&"traps",
+## When a step is shown: the morning's preparations, the battle, or either.
+enum Stage { NONE, MORNING, BATTLE, ANY }
+
+## Each step: the fact it waits for, the value that completes it, the instruction, what the
+## battle must have for it ("siege": walls and towers, "hero_present": the player's champion)
+## and its stage. A morning step left undone when the assault starts is skipped.
+const STEPS: Array[Dictionary] = [
+	{
+		"fact": "hired",
+		"goal": 1,
+		"text":
+		(
+			"Morning: the enemy is not here yet, so prepare. Your gold is at the top left. "
+			+ "Hire a squad: pick a tile on the Army page."
+		),
+		"need": "",
+		"stage": Stage.MORNING,
+	},
+	{
+		"fact": "tab",
+		"goal": &"towers",
+		"text":
+		(
+			"Open Building → Towers. A tower shoots on its own: pick one, then click a place "
+			+ "behind the wall. Towers of the second row reach 10% further forward."
+		),
+		"need": "siege",
+		"stage": Stage.ANY,
+	},
+	{
+		"fact": "popup",
+		"goal": true,
+		"text": "Click a wall section: repair it, build a tower or select who stands on it.",
+		"need": "siege",
+		"stage": Stage.ANY,
+	},
+	{
+		"fact": "tab",
+		"goal": &"traps",
+		"text":
 		"Building → Traps: stakes, pits and mines in front of the wall stop rams and ladders.",
-		true
-	],
-	[
-		"seen",
-		true,
-		"Statistics on the right show losses and your best squads. Hold the keep!",
-		false
-	],
+		"need": "siege",
+		"stage": Stage.ANY,
+	},
+	{
+		"fact": "tab",
+		"goal": &"keep",
+		"text":
+		(
+			"Building → Keep: buildings in the courtyard give lasting bonuses, powder feeds "
+			+ "cannons and mines. Select a building to demolish it for part of its price."
+		),
+		"need": "",
+		"stage": Stage.MORNING,
+	},
+	{
+		"fact": "doctrines",
+		"goal": true,
+		"text":
+		(
+			"Doctrines: mana crystals dropped by slain mages and flyers buy lasting upgrades of "
+			+ "the army, the keep and your house."
+		),
+		"need": "",
+		"stage": Stage.MORNING,
+	},
+	{
+		"fact": "assault",
+		"goal": true,
+		"text":
+		(
+			"Ready? Press Start assault. The enemy gold (top left) pays for its waves; enemy "
+			+ "tents are marked red. Hold the keep until the last wave breaks."
+		),
+		"need": "",
+		"stage": Stage.MORNING,
+	},
+	{
+		"fact": "selected",
+		"goal": true,
+		"text": "Select a squad: left-click a soldier, or drag a box around several.",
+		"need": "",
+		"stage": Stage.BATTLE,
+	},
+	{
+		"fact": "orders",
+		"goal": 1,
+		"text": "Give an order: right-click the field to send the selected squads there.",
+		"need": "",
+		"stage": Stage.BATTLE,
+	},
+	{
+		"fact": "hero",
+		"goal": true,
+		"text":
+		(
+			"This is your hero, a champion. Select him: his ability button appears in the "
+			+ "selection panel at the bottom."
+		),
+		"need": "hero_present",
+		"stage": Stage.BATTLE,
+	},
+	{
+		"fact": "seen",
+		"goal": true,
+		"text": "Statistics on the right show losses and your best squads. Hold the keep!",
+		"need": "",
+		"stage": Stage.BATTLE,
+	},
 ]
 
 var step: int = 0
@@ -46,12 +129,12 @@ var _text := Label.new()
 var _count := Label.new()
 var _panel := PanelContainer.new()
 var _pulse: float = 0.0
-var _siege: bool = true
+var _facts: Dictionary = {}
+var _stage: Stage = Stage.NONE
 
 
-func _ready() -> void:
+func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("1d2a35")
 	style.border_color = Color("f2c94c")
@@ -60,9 +143,6 @@ func _ready() -> void:
 	style.set_content_margin_all(12)
 	_panel.add_theme_stylebox_override("panel", style)
 	add_child(_panel)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_panel.offset_top = 70
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	var body := VBoxContainer.new()
 	_panel.add_child(body)
 	_count.add_theme_color_override("font_color", Color("f2c94c"))
@@ -86,22 +166,34 @@ func _ready() -> void:
 	skip.focus_mode = Control.FOCUS_NONE
 	skip.pressed.connect(finish)
 	row.add_child(skip)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_panel.offset_top = 70
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_show()
 
 
-## Advances when [param facts] (from the battle) satisfy the current step. [param siege]:
-## steps about walls and towers are skipped in an open field.
-func update_facts(facts: Dictionary, siege: bool, delta: float) -> void:
+## Advances when [param facts] (from the battle) satisfy the current step, in [param stage]
+## (Stage.NONE hides the tutorial: a menu, the map, the night). The facts also say what the
+## battle has: "siege" (walls and towers) and "hero_present" (the player's champion).
+func update_facts(facts: Dictionary, stage: Stage, delta: float) -> void:
+	_facts = facts
+	_stage = stage
 	if done:
 		return
 	_pulse += delta
-	_siege = siege
 	_skip_unused()
 	if done:
 		return
-	var entry: Array = STEPS[step]
-	var fact: Variant = facts.get(str(entry[0]))
-	var goal: Variant = entry[1]
+	visible = stage != Stage.NONE and showing(stage)
+	if not visible:
+		return
+	var entry := STEPS[step]
+	var fact: Variant = facts.get(str(entry["fact"]))
+	var goal: Variant = entry["goal"]
 	var reached := false
 	if goal is int and fact is int:
 		reached = DataConvert.to_int(fact) >= DataConvert.to_int(goal)
@@ -114,14 +206,22 @@ func update_facts(facts: Dictionary, siege: bool, delta: float) -> void:
 	queue_redraw()
 
 
+## True when the current step belongs to [param stage] (a battle step waits for the battle).
+func showing(stage: Stage) -> bool:
+	if done or step >= STEPS.size():
+		return false
+	var own: Stage = STEPS[step]["stage"]
+	return own == Stage.ANY or own == stage
+
+
 ## The fact the current step waits for ("" when finished).
 func waiting_for() -> String:
-	return str(STEPS[step][0]) if not done and step < STEPS.size() else ""
+	return str(STEPS[step]["fact"]) if not done and step < STEPS.size() else ""
 
 
 ## The value the current step waits for (the tab to open, for example).
 func wanted() -> Variant:
-	return STEPS[step][1] if not done and step < STEPS.size() else null
+	return STEPS[step]["goal"] if not done and step < STEPS.size() else null
 
 
 func finish() -> void:
@@ -137,6 +237,22 @@ func restart() -> void:
 	_show()
 
 
+## Draws the tutorial's arrow from [param start] to [param point] on [param canvas] (also used
+## by FirstSight to show what its hint is about).
+static func draw_pointer(canvas: CanvasItem, start: Vector2, point: Vector2, pulse: float) -> void:
+	var gold := Color("f2c94c")
+	var direction := (point - start).normalized()
+	var tip := point - direction * 22.0
+	canvas.draw_line(start, tip, Color(0, 0, 0, 0.5), 6.0)
+	canvas.draw_line(start, tip, gold, 3.0)
+	var side := direction.orthogonal() * 9.0
+	canvas.draw_colored_polygon(
+		PackedVector2Array([tip + direction * 14.0, tip + side, tip - side]), gold
+	)
+	var radius := 18.0 + 5.0 * sin(pulse * 5.0)
+	canvas.draw_arc(point, radius, 0.0, TAU, 32, gold, 3.0)
+
+
 func _next() -> void:
 	step += 1
 	_skip_unused()
@@ -144,18 +260,26 @@ func _next() -> void:
 		_show()
 
 
-## Steps about walls and towers do not apply in an open field.
+## Skips the steps this battle has nothing for (walls in an open field, a hero nobody has) and
+## the morning's steps once the battle runs.
 func _skip_unused() -> void:
-	while step < STEPS.size() and STEPS[step][3] and not _siege:
+	while step < STEPS.size() and not _applies(STEPS[step]):
 		step += 1
 	if step >= STEPS.size():
 		finish()
 
 
+func _applies(entry: Dictionary) -> bool:
+	var need := str(entry["need"])
+	if not need.is_empty() and not DataConvert.to_bool(_facts.get(need), true):
+		return false
+	return not (entry["stage"] == Stage.MORNING and _stage == Stage.BATTLE)
+
+
 func _show() -> void:
 	if step < STEPS.size():
 		_count.text = tr("Tutorial %d/%d") % [step + 1, STEPS.size()]
-		_text.text = tr(str(STEPS[step][2]))
+		_text.text = tr(str(STEPS[step]["text"]))
 
 
 func _draw() -> void:
@@ -163,12 +287,4 @@ func _draw() -> void:
 		return
 	var point := get_global_transform_with_canvas().affine_inverse() * target
 	var start := _panel.position + Vector2(_panel.size.x * 0.5, _panel.size.y)
-	var gold := Color("f2c94c")
-	var direction := (point - start).normalized()
-	var tip := point - direction * 22.0
-	draw_line(start, tip, Color(0, 0, 0, 0.5), 6.0)
-	draw_line(start, tip, gold, 3.0)
-	var side := direction.orthogonal() * 9.0
-	draw_colored_polygon(PackedVector2Array([tip + direction * 14.0, tip + side, tip - side]), gold)
-	var radius := 18.0 + 5.0 * sin(_pulse * 5.0)
-	draw_arc(point, radius, 0.0, TAU, 32, gold, 3.0)
+	draw_pointer(self, start, point, _pulse)

@@ -2280,8 +2280,23 @@ msgstr "Выделите отряд: щёлкните бойца левой кн
 msgid "Give an order: right-click the field to send the selected squads there."
 msgstr "Отдайте приказ: щёлкните правой кнопкой по полю, чтобы отправить туда выбранные отряды."
 
-msgid "Open the Towers tab below (or press E) to build and upgrade towers."
-msgstr "Откройте вкладку «Башни» внизу (или нажмите E), чтобы строить и улучшать башни."
+msgid "Morning: the enemy is not here yet, so prepare. Your gold is at the top left. Hire a squad: pick a tile on the Army page."
+msgstr "Утро: врага ещё нет, готовьтесь. Ваше золото — слева вверху. Наймите отряд: выберите плитку на странице «Войско»."
+
+msgid "Open Building → Towers. A tower shoots on its own: pick one, then click a place behind the wall. Towers of the second row reach 10% further forward."
+msgstr "Откройте «Строительство → Башни». Башня стреляет сама: выберите её и щёлкните место за стеной. Башни второго ряда бьют вперёд на 10% дальше."
+
+msgid "Building → Keep: buildings in the courtyard give lasting bonuses, powder feeds cannons and mines. Select a building to demolish it for part of its price."
+msgstr "«Строительство → Крепость»: постройки во дворе дают постоянные бонусы, порох питает пушки и мины. Выберите постройку, чтобы снести её и вернуть часть цены."
+
+msgid "Doctrines: mana crystals dropped by slain mages and flyers buy lasting upgrades of the army, the keep and your house."
+msgstr "Доктрины: кристаллы маны с убитых магов и летунов покупают постоянные улучшения армии, крепости и вашего дома."
+
+msgid "Ready? Press Start assault. The enemy gold (top left) pays for its waves; enemy tents are marked red. Hold the keep until the last wave breaks."
+msgstr "Готовы? Нажмите «Начать штурм». Золото врага (слева вверху) оплачивает его волны; шатры врага отмечены красным. Удержите крепость до последней волны."
+
+msgid "This is your hero, a champion. Select him: his ability button appears in the selection panel at the bottom."
+msgstr "Это ваш герой, чемпион. Выделите его: кнопка его способности появится на панели выделения внизу."
 
 msgid "Click a wall section: repair it, build a tower or select who stands on it."
 msgstr "Щёлкните по участку стены: почините его, постройте башню или выберите тех, кто на нём стоит."

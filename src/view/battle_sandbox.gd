@@ -260,9 +260,9 @@ func _process(delta: float) -> void:
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
 	_hud.update_guide(
 		world,
-		not ids.is_empty(),
+		squads,
 		_orders_given,
-		_battle_active(),
+		_teaching_stage(),
 		_soldiers.drawn,
 		get_viewport().get_canvas_transform(),
 		delta

@@ -121,6 +121,9 @@ var _text := Label.new()
 var _close := Button.new()
 var _last_tick: int = -1
 var _world: SimWorld
+## Screen point of what the hint on screen is about, or (-1, -1) (BattleHud sets it).
+var _target := Vector2(-1, -1)
+var _pulse: float = 0.0
 
 
 func _init() -> void:
@@ -169,6 +172,20 @@ func watch(world: SimWorld, active: bool) -> void:
 		queue.remove_at(0)
 
 
+## Points the hint's arrow at [param target] (a screen point; x < 0 hides the arrow).
+func point_at(target: Vector2, delta: float) -> void:
+	_pulse += delta
+	_target = target if visible else -Vector2.ONE
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _target.x < 0.0:
+		return
+	var point := get_global_transform_with_canvas().affine_inverse() * _target
+	Tutorial.draw_pointer(self, Vector2(size.x * 0.5, size.y), point, _pulse)
+
+
 ## Closes the hint on screen (it is remembered as seen) and shows the next or resumes.
 func dismiss() -> void:
 	if current.is_empty():
@@ -215,44 +232,57 @@ func _show(id: String) -> void:
 
 
 static func _present(world: SimWorld, id: String) -> bool:
+	if id == "camp":
+		return world.camp != null and world.camp.opened and not world.camp.tents.is_empty()
+	return subject(world, id) != null
+
+
+## What the hint [param id] is about in [param world] (its arrow points there): a SimUnit,
+## a SiegeMachine (rams, engines, the camp's tents), a SimSquad (a captain) or null.
+static func subject(world: SimWorld, id: String) -> Object:
 	match id:
 		"ram", "ladder", "siege_tower", "engine", "miner":
 			return _machine(world, id)
 		"camp":
-			return world.camp != null and world.camp.opened and not world.camp.tents.is_empty()
+			if world.camp == null or world.siege == null:
+				return null
+			for machine in world.siege.machines:
+				if machine.id in world.camp.tent_ids and machine.hp > 0:
+					return machine
+			return null
 		"captain":
 			for squad in world.captain_squads:
 				if squad.team == 1 and not squad.members.is_empty():
-					return true
-			return false
+					return squad
+			return null
 	for unit in world.units:
 		if not unit.is_alive():
 			continue
 		if id == "champion":
 			if unit.team == 0 and unit.def.champion:
-				return true
+				return unit
 			continue
 		if unit.team != 1:
 			continue
 		match id:
 			"flyer":
 				if unit.def.flyer:
-					return true
+					return unit
 			"mage":
 				if unit.def.has_tag(&"mage"):
-					return true
+					return unit
 			"boss":
 				if unit.def.has_tag(&"boss"):
-					return true
+					return unit
 			"undead":
 				if unit.def.has_tag(&"undead"):
-					return true
-	return false
+					return unit
+	return null
 
 
-static func _machine(world: SimWorld, id: String) -> bool:
+static func _machine(world: SimWorld, id: String) -> SiegeMachine:
 	if world.siege == null:
-		return false
+		return null
 	var kinds: Array[StringName] = []
 	match id:
 		"ram":
@@ -267,5 +297,5 @@ static func _machine(world: SimWorld, id: String) -> bool:
 			kinds = [&"miner"]
 	for machine in world.siege.machines:
 		if machine.active() and machine.profile.id in kinds:
-			return true
-	return false
+			return machine
+	return null

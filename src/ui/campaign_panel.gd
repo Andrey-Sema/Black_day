@@ -31,6 +31,8 @@ const KEEP_GROUPS: Dictionary[StringName, String] = {
 ## Doctrines bought with mana crystals (0.18.0): opened by the "Doctrines" button.
 var doctrines := DoctrineWindow.new()
 var army_page := VBoxContainer.new()
+## Buttons by action ("advance", "doctrines", "hire": the first hire tile) for the tutorial.
+var action_buttons: Dictionary[String, Button] = {}
 var keep_page := VBoxContainer.new()
 var _header := Label.new()
 var _stocks := Label.new()
@@ -319,6 +321,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 		hire.set_meta("unit", String(def.id))
 		hire.mouse_entered.connect(_card.show_unit.bind(def, price, db))
 		_hire_buttons.append(hire)
+	action_buttons["hire"] = _hire_buttons[0] if not _hire_buttons.is_empty() else null
 	show_class(_class)
 
 
@@ -519,6 +522,7 @@ func _button(
 		func() -> void: _request(action, fallback if picker == null else _selected(picker))
 	)
 	parent.add_child(button)
+	action_buttons[action] = button
 	return button
 
 

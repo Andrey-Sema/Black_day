@@ -42,6 +42,8 @@ var guide := Tutorial.new()
 var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
 var first_sight := FirstSight.new()
+## Hires asked for on the army page (the tutorial's first step).
+var hires: int = 0
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
 var speed_buttons: Array[Button] = []
 ## Tactical pause: the battle stands still, orders are given and wait for the resume.
@@ -230,6 +232,9 @@ func build(input_config: InputConfig) -> void:
 			options.save_local()
 	)
 	wall_popup.siege_panel = siege_panel
+	campaign_panel.requested.connect(
+		func(action: String, _argument: String) -> void: hires += int(action == "hire")
+	)
 	overlay.add_child(field_guide)
 	overlay.add_child(first_sight)
 	first_sight.options = options
@@ -341,49 +346,40 @@ func update_tabs(siege: bool, campaign: bool) -> void:
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.
+## [param squads]: the selection; [param stage]: the campaign morning, a battle, or NONE (a
+## menu, the map, the night).
 func update_guide(
 	world: SimWorld,
-	selected: bool,
+	squads: Array[SimSquad],
 	orders: int,
-	active: bool,
+	stage: Tutorial.Stage,
 	drawn: Dictionary[int, Vector2],
 	canvas: Transform2D,
 	delta: float
 ) -> void:
-	first_sight.watch(world, active)
-	guide.visible = active and not guide.done
-	if not guide.visible:
+	first_sight.watch(world, stage != Tutorial.Stage.NONE)
+	var pointer := GuidePointer.new(world, drawn, canvas)
+	first_sight.point_at(pointer.hint(first_sight.current), delta)
+	if guide.done:
 		return
+	var defending := not world.attacker_controlled
 	var facts := {
-		"selected": selected,
-		"orders": orders,
+		"hired": hires,
 		"tab": bar.current,
 		"popup": wall_popup.visible,
+		"doctrines": campaign_panel.doctrines.visible,
+		"assault": stage == Tutorial.Stage.BATTLE,
+		"selected": not squads.is_empty(),
+		"orders": orders,
+		"hero": squads.any(GuidePointer.has_champion),
 		"seen": false,
+		"siege": world.siege != null and defending,
+		"hero_present": defending and GuidePointer.hero(world) != null,
 	}
-	guide.update_facts(facts, world.siege != null and not world.attacker_controlled, delta)
-	guide.target = _guide_target(world, drawn, canvas)
-
-
-func _guide_target(
-	world: SimWorld, drawn: Dictionary[int, Vector2], canvas: Transform2D
-) -> Vector2:
-	var player := 1 if world.attacker_controlled else 0
-	match guide.waiting_for():
-		"selected":
-			for unit in world.units:
-				if unit.team == player and drawn.has(unit.id):
-					return canvas * (drawn[unit.id] + Vector2(0.0, -24.0))
-		"tab":
-			return bar.tab_center(StringName(str(guide.wanted())))
-		"popup":
-			var wall := world.siege.fortress
-			var gate := wall.segments[wall.gate_index]
-			return canvas * BattleSpace.project(wall.center(gate), wall.height)
-		"seen":
-			var rect := stats_panel.get_global_rect()
-			return Vector2(rect.position.x, rect.get_center().y)
-	return -Vector2.ONE
+	guide.update_facts(facts, stage, delta)
+	if not first_sight.current.is_empty():
+		guide.visible = false  # one card at a time: the hint is about what is on screen
+	guide.target = pointer.step(guide, self)
 
 
 ## Restarts the tutorial when the options switched it back on.

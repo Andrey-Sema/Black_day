@@ -336,18 +336,33 @@ func test_squads_answer_orders_with_a_call_and_a_line() -> void:
 func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	var guide := Tutorial.new()
 	tree.root.add_child(guide)
-	var facts := {"selected": false, "orders": 0, "tab": &"orders", "popup": false, "seen": false}
-	guide.update_facts(facts, true, 0.016)
-	assert_eq(guide.waiting_for(), "selected")
-	facts["selected"] = true
-	guide.update_facts(facts, true, 0.016)
-	assert_eq(guide.waiting_for(), "orders", "selecting a squad completes the first step")
-	facts["orders"] = 1
-	guide.update_facts(facts, true, 0.016)
+	var battle := Tutorial.Stage.BATTLE
+	var facts := {
+		"selected": false,
+		"orders": 0,
+		"tab": &"orders",
+		"popup": false,
+		"seen": false,
+		"siege": true,
+		"hero_present": false,
+	}
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "tab", "a battle skips the morning's hiring step")
 	assert_eq(guide.wanted(), &"towers")
 	facts["tab"] = &"towers"
-	guide.update_facts(facts, true, 0.016)
+	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "popup")
+	facts["popup"] = true
+	guide.update_facts(facts, battle, 0.016)
+	facts["tab"] = &"traps"
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "selected", "the keep, doctrines and assault steps are skipped")
+	facts["selected"] = true
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "orders", "selecting a squad completes the step")
+	facts["orders"] = 1
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "seen", "no hero: his step is skipped")
 	var ended: Array = []
 	guide.finished.connect(func() -> void: ended.append(true))
 	guide.finish()
@@ -355,13 +370,13 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	guide.finish()
 	assert_eq(ended.size(), 1)
 	guide.restart()
-	assert_eq(guide.waiting_for(), "selected", "the options can start it again")
-	facts = {"selected": true, "orders": 1, "tab": &"orders", "popup": false, "seen": false}
-	guide.update_facts(facts, false, 0.016)
-	guide.update_facts(facts, false, 0.016)
-	assert_eq(guide.waiting_for(), "seen", "an open field skips the wall and tower steps")
+	facts = {"selected": true, "orders": 1, "tab": &"orders", "siege": false, "hero_present": true}
+	guide.update_facts(facts, battle, 0.016)
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "hero", "an open field skips the wall and tower steps")
 	var options := GameOptions.new()
-	options.apply({"tutorial_done": true})
-	assert_eq(options.snapshot()["tutorial_done"], true)
+	options.apply({GameOptions.TUTORIAL_KEY: true})
+	assert_eq(options.snapshot()[GameOptions.TUTORIAL_KEY], true)
+	assert_false(GameOptions.new().tutorial_done, "the new tutorial shows to everyone once")
 	guide.queue_free()
 	await frames(1)

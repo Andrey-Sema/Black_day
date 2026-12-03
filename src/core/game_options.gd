@@ -4,6 +4,9 @@ extends RefCounted
 enum WindowMode { WINDOWED, FULLSCREEN, BORDERLESS }
 
 const PATH: String = "user://game-options.json"
+## The tutorial grew a morning part (0.18.0): a new key shows it again to those who finished
+## the old one.
+const TUTORIAL_KEY: String = "tutorial_morning_done"
 const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## Frame limit choices: 0 follows the monitor (V-Sync), -1 is unlimited. Without a limit a
 ## light 2D scene renders hundreds of frames a second and keeps the CPU and GPU busy for
@@ -76,7 +79,7 @@ func apply(data: Dictionary) -> void:
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
-	tutorial_done = DataConvert.to_bool(data.get("tutorial_done"))
+	tutorial_done = DataConvert.to_bool(data.get(TUTORIAL_KEY))
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
@@ -114,7 +117,7 @@ func snapshot() -> Dictionary:
 		"challenge": challenge,
 		"oaths": oaths,
 		"frame_limit": frame_limit,
-		"tutorial_done": tutorial_done,
+		TUTORIAL_KEY: tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
 		"talk_voices": talk_voices,
