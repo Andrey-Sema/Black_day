@@ -52,15 +52,41 @@ func test_waves_march_in_from_beyond_the_view_and_the_clock_covers_the_walk() ->
 			assert_eq(squad.march_speed, 1.0, "the march ends at the wave's position")
 
 
-func test_attackers_without_a_way_in_wait_out_of_range_instead_of_at_the_wall() -> void:
+## With no engine left the infantry storms the wall side by side and hacks at it. It used to
+## queue in one column on its lane, up to a field's width long, and stand there (a player's
+## report, 0.18.0: "the enemy infantry does not storm the walls, it just stands and stares").
+func test_attackers_without_a_way_in_storm_the_wall_side_by_side() -> void:
+	_assert_storm(BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0)))
+
+
+func test_field_works_do_not_keep_the_infantry_away() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0))
 	world.step()
+	var wall := world.siege.fortress
+	var behind := Vector2(wall.x - 200.0, wall.segments[0].center())
+	assert_true(world.siege.works.build_tower(behind, &"arrow") != null)
 	for machine in world.siege.machines:
 		machine.state = SiegeMachine.State.DESTROYED
-	for i in SimWorld.TICK_RATE * 40:
+	var lane := wall.segments[1]
+	var squad := world.spawn_squad(&"swordsman", 1, wall.face(lane, 1, 400.0), Vector2.LEFT)
+	squad.assault_lane = lane.index
+	var start := squad.anchor.x
+	for i in 10:
+		SiegeOrders._await_entry(world, squad, world.siege.keep.point)
 		world.step()
+	assert_true(squad.anchor.x < start - 5.0, "heads for the wall, not back to the waiting line")
+
+
+## Runs [param world] two minutes with every engine gone: no melee squad stands back
+## waiting, several hack at the wall.
+func _assert_storm(world: SimWorld) -> void:
+	world.step()
 	var wall := world.siege.fortress
-	var waiting := 0
+	for machine in world.siege.machines:
+		machine.state = SiegeMachine.State.DESTROYED
+	for i in SimWorld.TICK_RATE * 120:
+		world.step()
+	var storming := 0
 	for squad in world.squads:
 		if (
 			squad.team != 1
@@ -69,13 +95,15 @@ func test_attackers_without_a_way_in_wait_out_of_range_instead_of_at_the_wall() 
 			or squad.def.is_ranged()
 			or squad.wall_section >= 0
 			or squad.def.has_tag(&"flyer")
+			or squad.def.has_tag(&"healer")
+			or squad.mode != SimSquad.Mode.HOLD
 			or wall.side(squad.anchor) < 0.0
 		):
 			continue
 		var gap := squad.anchor.x - wall.x
-		assert_true(gap > 300.0, "%s waits out of bow range, %.0f px out" % [squad.def.id, gap])
-		waiting += 1
-	assert_true(waiting > 0, "some infantry had no way in")
+		assert_true(gap < 600.0, "%s stands %.0f px out instead of storming" % [squad.def.id, gap])
+		storming += int(gap < 120.0)
+	assert_true(storming >= 4, "several squads hack at the wall at once (%d)" % storming)
 
 
 func test_saboteurs_go_in_once_their_section_is_down() -> void:

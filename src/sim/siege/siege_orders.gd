@@ -23,6 +23,8 @@ const WAIT_GAP: float = 48.0
 ## Most squads one waiting line holds before a newcomer stands in the last one (0.17.0: bigger
 ## squads thin out more slowly at the wall, and a dozen or more wait on one lane at once).
 const WAIT_LINE: int = 24
+## Spots along the wall a storming squad tries, alternating sides (_along_wall).
+const WALL_SLOTS: int = 9
 
 
 static func assign(world: SimWorld, command: SiegeCommand) -> void:
@@ -181,6 +183,7 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		return false
 	var wait := Vector2(wall.x + world.db.rules.director.wait_distance, squad.anchor.y)
 	var closest := INF
+	var at_wall := false
 	for machine in siege.machines:
 		var gap := absf(machine.pos.y - squad.anchor.y)
 		if squad.assault_lane == machine.target_section:
@@ -196,7 +199,8 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		var lane_y := wall.segments[machine.target_section].center() + keep.y
 		var line_x := wall.x + world.db.rules.director.wait_distance + keep.x
 		wait = world.clamp_to_field(Vector2(line_x, lane_y))
-		if _press_breach(world, squad, machine):
+		at_wall = _press_breach(world, squad, machine)
+		if at_wall:
 			var section := wall.segments[machine.target_section]
 			wait = wall.face(section, 1, squad.def.radius + 8.0)
 		elif machine.profile.mode == &"access" and not squad.def.has_tag(&"cavalry"):
@@ -206,12 +210,16 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 			if wait.x - landing.x < ESCORT_LANDING:
 				# The engine is about to land: stand ready at its foot, within climbing reach.
 				wait = landing
-	if closest == INF and not squad.def.has_tag(&"cavalry") and siege.works.is_empty():
-		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works
-		# in the way: the old waiting spot, where the squad hacks through them first.
+	if closest == INF and not squad.def.has_tag(&"cavalry"):
+		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works in
+		# the way are walked round or hacked through (FieldWorks). They used to keep the
+		# squad at the waiting spot whenever the player had built anything on the field, and
+		# whole waves stood and stared (a player's report, 0.18.0).
 		var face := wall.face(wall.section_at(squad.anchor.y), 1, squad.def.radius + 2.0)
 		wait = Vector2(face.x, squad.anchor.y)
-	wait = world.clamp_to_field(_behind_waiting(world, squad, wait))
+		at_wall = true
+	wait = _along_wall(world, squad, wait) if at_wall else _behind_waiting(world, squad, wait)
+	wait = world.clamp_to_field(wait)
 	if squad.anchor.distance_to(wait) <= WAIT_SLOT_REACH:
 		squad.mode = SimSquad.Mode.HOLD
 		squad.facing = Vector2.LEFT
@@ -220,16 +228,34 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 	return true
 
 
-## A limited vanguard keeps pressure on the masonry once its support starts firing.
+## Infantry storms the section once its engine is at work: it hacks at the masonry beside
+## the ram instead of watching from out of range (0.18.0; before, only every third squad on
+## the hard setting did).
 static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine) -> bool:
 	return (
 		world.commander != null
-		and world.commander.hard
 		and not squad.def.has_tag(&"cavalry")
-		and squad.id % 3 == 0
 		and engine.state == SiegeMachine.State.WORK
 		and engine.profile.mode in [&"ram", &"lob", &"ball", &"bolt"]
 	)
+
+
+## A spot at the wall for [param squad] beside the squads already hacking at it, as near
+## [param wait] as there is room; behind them only when the wall is full. Squads storming the
+## wall used to queue in one column on their lane, up to a field's width long, and only the
+## head of it fought (a player's report, 0.18.0).
+static func _along_wall(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vector2:
+	var bounds := world.siege.fortress.bounds
+	var step := squad.width() + WAIT_GAP
+	var margin := squad.width() * 0.5
+	for k in WALL_SLOTS:
+		var side := float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0)
+		var spot := wait + Vector2(0.0, side * step)
+		if spot.y - margin < bounds.position.y or spot.y + margin > bounds.end.y:
+			continue
+		if _waiting_at(world, squad, spot, wait) == null:
+			return spot
+	return _behind_waiting(world, squad, wait)
 
 
 ## Squads waiting on one lane used to be given one spot: the later squad stood inside the
