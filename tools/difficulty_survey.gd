@@ -8,7 +8,10 @@ extends SceneTree
 ## --keep=auto: the bot buys keep works with the renown a player has at each scene
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
 ## --trials=MASK: play with challenges on (CampaignState.Trial flags, e.g. 4 = bare walls).
-## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent.
+## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent;
+## --bot=veteran: the bot that plays like a player who knows the game (StoryBot: a hero and
+## his ability, the reserve sent at breaches, the shooters on the worst engine, little gold
+## kept back). Story difficulty is tuned to the plain bot, Hard to the veteran.
 ## --doctrine=off: no crystals before a scene (the bot still studies what it earns in it);
 ## --champions=off: heroes fight as before 0.18.0 (no ward, sweep or charge sidestep).
 ## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
@@ -20,6 +23,7 @@ var db: GameDB
 var keep_mode: String = ""
 var trials: int = 0
 var thrifty: bool = false
+var veteran: bool = false
 var doctrine: bool = true
 
 
@@ -51,6 +55,8 @@ func _initialize() -> void:
 			trials = arg.trim_prefix("--trials=").to_int() & CampaignState.ALL_TRIALS
 		elif arg == "--bot=thrifty":
 			thrifty = true
+		elif arg == "--bot=veteran":
+			veteran = true
 		elif arg.begins_with("--standalone="):
 			standalone = maxi(1, arg.trim_prefix("--standalone=").to_int())
 	if standalone > 0:
@@ -130,7 +136,7 @@ func _keep(id: String) -> Dictionary:
 
 func _play(state: CampaignState) -> bool:
 	while state.phase != CampaignState.Phase.VICTORY:
-		StoryBot.prepare(db, state, thrifty)
+		StoryBot.prepare(db, state, thrifty, veteran)
 		if not CampaignBattle.begin(state, false) or not _battle(state):
 			return false
 		if CampaignBattle.raid_due(state):
@@ -143,7 +149,7 @@ func _play(state: CampaignState) -> bool:
 
 
 func _battle(state: CampaignState) -> bool:
-	var world := StoryBot.fight(db, state)
+	var world := StoryBot.fight(db, state, veteran)
 	if world.get_winner() != 0:
 		return false
 	return CampaignBattle.settle(state, world)

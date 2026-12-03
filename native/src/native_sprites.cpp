@@ -60,11 +60,14 @@ void NativeSprites::_bind_methods() {
 								 "stagger_ticks", "max_stagger_slots", "lift", "smooth_lag",
 								 "walk_pose", "frames"),
 			&NativeSprites::setup);
+	ClassDB::bind_method(D_METHOD("setup_smoothing", "rate", "speed_gain", "speed_floor"),
+			&NativeSprites::setup_smoothing);
 	ClassDB::bind_method(D_METHOD("reset"), &NativeSprites::reset);
 	ClassDB::bind_method(D_METHOD("begin_frame"), &NativeSprites::begin_frame);
 	ClassDB::bind_method(D_METHOD("glide_batch", "buffer", "count", "center", "ids", "frames",
 								 "facings", "starts", "ends", "heights", "slots", "teams",
-								 "sizes", "alpha", "now", "follow", "tick", "drawn"),
+								 "sizes", "alpha", "now", "delta", "follow", "settle", "tick",
+								 "drawn"),
 			&NativeSprites::glide_batch);
 	ClassDB::bind_method(D_METHOD("placed_count"), &NativeSprites::placed_count);
 	ClassDB::bind_method(D_METHOD("end_frame"), &NativeSprites::end_frame);
@@ -86,6 +89,12 @@ void NativeSprites::setup(const Transform2D &projection, double height, double j
 	smooth_lag_ = smooth_lag;
 	walk_pose_ = walk_pose;
 	frames_ = frames;
+}
+
+void NativeSprites::setup_smoothing(double rate, double speed_gain, double speed_floor) {
+	smooth_rate_ = rate;
+	speed_gain_ = speed_gain;
+	speed_floor_ = speed_floor;
 }
 
 void NativeSprites::setup_motion(double walk_speed_sq, int64_t hold_ticks, int64_t turn_ticks,
@@ -126,12 +135,54 @@ void NativeSprites::reset() {
 	climbs_.clear();
 	drawn_before_.clear();
 	drawn_now_.clear();
+	aims_before_.clear();
+	aims_now_.clear();
+	speeds_before_.clear();
+	speeds_now_.clear();
 	placed_ = 0;
 }
 
 void NativeSprites::begin_frame() {
 	std::swap(drawn_before_, drawn_now_);
 	drawn_now_.clear();
+	std::swap(aims_before_, aims_now_);
+	aims_now_.clear();
+	std::swap(speeds_before_, speeds_now_);
+	speeds_now_.clear();
+}
+
+// SoldierArt._smooth.
+Vector2 NativeSprites::smooth(const Vector2 &shown_at, const Vector2 &target, double follow) const {
+	const Vector2 gap = target - shown_at;
+	const Vector2 at = shown_at + gap * static_cast<float>(follow);
+	Vector2 lag = at - target;
+	const float length = lag.length();
+	if (length > 0.0f && static_cast<float>(smooth_lag_) < length) {
+		lag /= length;
+		lag *= static_cast<float>(smooth_lag_);
+	}
+	return target + lag;
+}
+
+// SoldierArt._follow.
+Vector2 NativeSprites::follow_step(const Vector2 &shown_at, const Vector2 &target, const Vector2 &speed,
+		double delta, double resting) const {
+	const Vector2 gap = target - shown_at;
+	const double pace = static_cast<double>(speed.length()) - speed_floor_;
+	if (pace <= 0.0) {
+		return smooth(shown_at, target, resting);
+	}
+	const Vector2 heading = speed.normalized();
+	const Vector2 ahead = heading * static_cast<float>(std::max(static_cast<double>(gap.dot(heading)), 0.0));
+	const double fast = 1.0 - std::exp(-delta * (smooth_rate_ + speed_gain_ * pace));
+	const Vector2 at = shown_at + ahead * static_cast<float>(fast) + (gap - ahead) * static_cast<float>(resting);
+	Vector2 lag = at - target;
+	const float length = lag.length();
+	if (length > 0.0f && static_cast<float>(smooth_lag_) < length) {
+		lag /= length;
+		lag *= static_cast<float>(smooth_lag_);
+	}
+	return target + lag;
 }
 
 // WallCrossing.position_of.
@@ -173,8 +224,8 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		const PackedFloat32Array &facings, const PackedVector2Array &starts,
 		const PackedVector2Array &ends, const PackedFloat32Array &heights,
 		const PackedInt32Array &slots, const PackedInt32Array &teams,
-		const PackedFloat32Array &sizes, double alpha, double now, double follow, int64_t tick,
-		Dictionary drawn) {
+		const PackedFloat32Array &sizes, double alpha, double now, double delta, double follow,
+		double settle, int64_t tick, Dictionary drawn) {
 	PackedFloat32Array out = buffer; // shared until written: one copy of the buffer per frame
 	placed_ = count;
 	const int64_t n = ids.size();
@@ -207,23 +258,24 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		const Vector2 point = lerp(start[i], end[i], alpha);
 		Vector2 target = projection_.xform(point);
 		target.y -= static_cast<float>(static_cast<double>(height[i]) * height_);
-		Vector2 foot = place(uid, slot[i], target, now);
-		if (!climbing_now) {
+		const Vector2 aim = place(uid, slot[i], target, now);
+		Vector2 foot = aim;
+		if (!climbing_now && delta > 0.0) {
 			const auto before = drawn_before_.find(uid);
 			if (before != drawn_before_.end()) {
-				// SoldierArt._smooth.
-				const Vector2 shown_at = before->second;
-				const Vector2 gap = foot - shown_at;
-				const Vector2 at = shown_at + gap * static_cast<float>(follow);
-				Vector2 lag = at - foot;
-				const float length = lag.length();
-				if (length > 0.0f && static_cast<float>(smooth_lag_) < length) {
-					lag /= length;
-					lag *= static_cast<float>(smooth_lag_);
+				Vector2 speed;
+				const auto aimed = aims_before_.find(uid);
+				if (aimed != aims_before_.end()) {
+					const Vector2 moving = (aim - aimed->second) / static_cast<float>(delta);
+					const auto steady = speeds_before_.find(uid);
+					const Vector2 last = steady != speeds_before_.end() ? steady->second : Vector2();
+					speed = last.lerp(moving, static_cast<float>(settle));
 				}
-				foot = foot + lag;
+				speeds_now_[uid] = speed;
+				foot = follow_step(before->second, aim, speed, delta, follow);
 			}
 		}
+		aims_now_[uid] = aim;
 		drawn_now_[uid] = foot;
 		drawn[uid] = foot;
 		// SoldierArt._place.

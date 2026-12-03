@@ -7,7 +7,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
-const VERSION: int = 3
+const VERSION: int = 4
 ## Bits of the per-soldier kinds handed to NativeSprites.select.
 const CAVALRY: int = 1
 const RANGED: int = 2
@@ -59,6 +59,12 @@ static func create() -> SoldierArtNative:
 		SliceRig.FRAMES
 	)
 	sprites.call(
+		&"setup_smoothing",
+		SoldierArt.SMOOTH_RATE,
+		SoldierArt.SMOOTH_SPEED_GAIN,
+		SoldierArt.SPEED_FLOOR
+	)
+	sprites.call(
 		&"setup_motion",
 		SoldierGait.WALK_SPEED_SQ,
 		SoldierGait.HOLD_TICKS,
@@ -93,7 +99,9 @@ func reset() -> void:
 
 
 ## SoldierArt.glide: the same feet, frames and buffers as its loop.
-func glide(art: SoldierArt, alpha: float, now: float, follow: float) -> void:
+func glide(
+	art: SoldierArt, alpha: float, now: float, delta: float, follow: float, settle: float
+) -> void:
 	var tick := art._grouped_tick
 	_sprites.call(&"begin_frame")
 	for batch: SoldierArt.Batch in art._batches.values():
@@ -115,7 +123,9 @@ func glide(art: SoldierArt, alpha: float, now: float, follow: float) -> void:
 			batch.sizes,
 			alpha,
 			now,
+			delta,
 			follow,
+			settle,
 			tick,
 			art.drawn
 		)

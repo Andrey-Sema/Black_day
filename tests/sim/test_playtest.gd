@@ -143,6 +143,54 @@ func test_crowd_jitter_is_smoothed_but_marching_keeps_up() -> void:
 	assert_near(far.x, 100.0 - SoldierArt.SMOOTH_LAG, 0.01, "lag is bounded")
 
 
+func test_a_walker_closes_the_gap_ahead_fast_and_a_shove_aside_slowly() -> void:
+	var delta := 1.0 / 60.0
+	var resting := 1.0 - exp(-delta * SoldierArt.SMOOTH_RATE)
+	var walking := Vector2(40.0, 0.0)  # px/s, a steady march to the right
+	var ahead := SoldierArt._follow(Vector2.ZERO, Vector2(2.0, 0.0), walking, delta, resting)
+	var plain := SoldierArt._smooth(Vector2.ZERO, Vector2(2.0, 0.0), resting)
+	assert_true(ahead.x > plain.x * 1.5, "ahead: %s, plain low-pass: %s" % [ahead, plain])
+	var aside := SoldierArt._follow(Vector2.ZERO, Vector2(0.0, 2.0), walking, delta, resting)
+	assert_near(aside.y, plain.x, 0.0001, "a shove to the side is smoothed as at rest")
+	var back := SoldierArt._follow(Vector2.ZERO, Vector2(-2.0, 0.0), walking, delta, resting)
+	assert_near(back.x, -plain.x, 0.0001, "and so is one against the march")
+	var slow := Vector2(SoldierArt.SPEED_FLOOR * 0.5, 0.0)
+	var drift := SoldierArt._follow(Vector2.ZERO, Vector2(2.0, 0.0), slow, delta, resting)
+	assert_eq(drift, plain, "a crowd's slow drift is no march")
+
+
+## Input lag (docs/OPTIMIZATION.md): a marching soldier used to be drawn ~2 px (80 ms) behind
+## his place by the crowd low-pass; the steady-speed term keeps him close.
+func test_marching_soldiers_are_drawn_close_to_their_place() -> void:
+	var world := BattleSetup.open_field(db, 4, {&"swordsman": 1}, {&"swordsman": 1}, 1600.0)
+	var squad := world.squads[0]
+	var ids := PackedInt32Array([squad.id])
+	world.queue_command(MoveCommand.create(1, ids, squad.anchor + Vector2(600.0, 0.0)))
+	var art := SoldierArt.new()
+	tree.root.add_child(art)
+	var view := Rect2(-100000, -100000, 200000, 200000)
+	var lag := 0.0
+	var samples := 0
+	for i in SimWorld.TICK_RATE * 4:
+		world.step()
+		for f in 3:
+			var alpha := f / 3.0
+			if f == 0:
+				art.render(world, alpha, view, 1.0 / 60.0)
+			else:
+				art.glide(alpha, 1.0 / 60.0)
+			if i < SimWorld.TICK_RATE * 2:
+				continue  # under way first
+			for unit in squad.members:
+				if unit.state == SimUnit.State.MOVING and art.drawn.has(unit.id):
+					var place := BattleSpace.project(unit.prev_pos.lerp(unit.pos, alpha), unit.z)
+					lag += art.drawn[unit.id].distance_to(place)
+					samples += 1
+	assert_true(samples > 100, "soldiers marched: %d" % samples)
+	assert_true(lag / samples < 1.0, "mean drawn lag %.2f px" % (lag / maxi(samples, 1)))
+	art.free()
+
+
 func test_result_banner_shows_once_per_battle_until_dismissed() -> void:
 	var banner := BattleResult.new()
 	tree.root.add_child(banner)
