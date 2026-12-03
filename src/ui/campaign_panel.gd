@@ -37,6 +37,8 @@ var action_buttons: Dictionary[String, Button] = {}
 var keep_page := VBoxContainer.new()
 var _header := Label.new()
 var _stocks := Label.new()
+## The player's gold, large and in gold; the enemy's war chest (_preview) is red (0.18.0).
+var _gold := Label.new()
 var _preview := Label.new()
 var _notice := Label.new()
 ## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
@@ -78,7 +80,11 @@ func _ready() -> void:
 	add_child(body)
 	_header.add_theme_font_size_override("font_size", 20)
 	body.add_child(_header)
+	_gold.add_theme_font_size_override("font_size", 24)
+	_gold.add_theme_color_override("font_color", Color("f2c94c"))
+	body.add_child(_gold)
 	body.add_child(_stocks)
+	_preview.add_theme_color_override("font_color", SiegeView.ENEMY_RED)
 	body.add_child(_preview)
 	var actions := _row(body)
 	_advance = _button(actions, "Start assault", "advance")
@@ -446,9 +452,10 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
 	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
+	_gold.text = tr("Your gold: %d") % gold
 	_stocks.text = (
-		tr("%d gold  ·  %d powder  ·  %d crystals  ·  %d/%d squads")
-		% [gold, powder, state.mana, state.roster.size(), state.squad_cap()]
+		tr("%d powder  ·  %d crystals  ·  %d/%d squads")
+		% [powder, state.mana, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.commander != null:

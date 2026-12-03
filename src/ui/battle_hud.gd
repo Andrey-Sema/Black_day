@@ -42,6 +42,7 @@ var guide := Tutorial.new()
 var menu := GameMenu.new()
 var field_guide := FieldGuide.new()
 var first_sight := FirstSight.new()
+var side_menu := SideMenu.new()
 ## Hires asked for on the army page (the tutorial's first step).
 var hires: int = 0
 ## Battle speed buttons ×1 and ×2 (the keys still offer ×3).
@@ -236,6 +237,14 @@ func build(input_config: InputConfig) -> void:
 		func(action: String, _argument: String) -> void: hires += int(action == "hire")
 	)
 	overlay.add_child(field_guide)
+	overlay.add_child(side_menu)
+	side_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	side_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	side_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+	side_menu.offset_right = -8.0
+	side_menu.set_folded(false)
+	side_menu.action.connect(action_requested.emit)
+	side_menu.hero.connect(panel.hero_requested.emit)
 	overlay.add_child(first_sight)
 	first_sight.options = options
 	first_sight.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

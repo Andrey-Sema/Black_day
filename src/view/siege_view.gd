@@ -3,6 +3,8 @@ extends RefCounted
 ## Read-only silhouettes and threat markers for the siege sandbox.
 
 const DAMAGE_BAR := Color("edba66")
+## The attackers' colour on works and labels (the enemy camp).
+const ENEMY_RED := Color("ff6a55")
 
 
 static func terrain(
@@ -130,6 +132,7 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
 	elif machine.profile.mode == &"camp":
+		_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
 		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
@@ -144,8 +147,12 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 		return
 	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
 	var name_pos := point + Vector2(-26, -lift)
-	_label(canvas, name_pos + Vector2(1, 2), machine.profile.title, Color("27231d"), 20)
-	_label(canvas, name_pos, machine.profile.title, Color("fff0d4"), 20)
+	var camp := machine.profile.mode == &"camp"
+	var title := machine.profile.title
+	if camp:
+		title = tr_enemy(title)
+	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), 20)
+	_label(canvas, name_pos, title, ENEMY_RED if camp else Color("fff0d4"), 20)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
 	if machine.state == SiegeMachine.State.WORK and machine.profile.mode == &"dig":
 		_dust(canvas, point, tick, machine.id)
@@ -153,6 +160,20 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 		_flame(canvas, point, tick)
 	if machine.marked_until > tick:
 		canvas.draw_arc(point, 19, 0, TAU, 20, Color("ffd773"), 2.0)
+
+
+## A red ring on the ground under an enemy work (the camp's tents): the attackers' side at a
+## glance (a player's report, 0.18.0: the tents looked like the keep's own buildings).
+## "Enemy: <title>", translated.
+static func tr_enemy(title: String) -> String:
+	return TranslationServer.translate("Enemy: %s") % TranslationServer.translate(title)
+
+
+static func _enemy_ground(canvas: Node2D, foot: Vector2, radius: float) -> void:
+	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, 0.34))
+	canvas.draw_circle(Vector2.ZERO, radius, Color(ENEMY_RED, 0.16), true, -1.0, true)
+	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(ENEMY_RED, 0.85), 4.0, true)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -> void:

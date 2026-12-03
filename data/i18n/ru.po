@@ -6525,3 +6525,33 @@ msgstr "Эту постройку нельзя снести."
 
 msgid "Demolish in the morning or at night."
 msgstr "Сносить можно утром или ночью."
+
+msgid "Enemy: %s"
+msgstr "Враг: %s"
+
+msgid "Your gold: %d"
+msgstr "Ваше золото: %d"
+
+msgid "%d powder  ·  %d crystals  ·  %d/%d squads"
+msgstr "%d пороха  ·  %d кристаллов  ·  %d/%d отрядов"
+
+msgid "Squads"
+msgstr "Отряды"
+
+msgid "Show selected"
+msgstr "К выделенным"
+
+msgid "Rally point"
+msgstr "Точка сбора"
+
+msgid "Battle"
+msgstr "Бой"
+
+msgid "Hero ability"
+msgstr "Способность героя"
+
+msgid "Fold or unfold the side menu."
+msgstr "Свернуть или развернуть боковое меню."
+
+msgid "The selected hero's ability."
+msgstr "Способность выделенного героя."
