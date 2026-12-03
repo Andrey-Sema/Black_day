@@ -65,9 +65,13 @@ func test_routes_lead_to_the_nearest_way_in() -> void:
 
 func test_wall_walk_and_crossing_points() -> void:
 	var section := _wall.segments[1]
-	var walk := _wall.walk_step(1, Vector2(_wall.x + 500.0, section.band.x - 80.0), RADIUS)
+	var walk := _wall.walk_step(1, Vector2(_wall.x + 500.0, -500.0), RADIUS)
 	assert_eq(walk.x, _wall.x + maxf(0.0, _wall.half_width - RADIUS), "kept on the walk")
-	assert_eq(walk.y, section.band.x + RADIUS, "kept on its own section")
+	# The walk runs on over standing neighbours (0.18.0); a breach cuts it.
+	assert_eq(walk.y, _wall.walk_run(1).x + RADIUS, "kept on the standing wall walk")
+	_wall.segments[0].hp = 0
+	walk = _wall.walk_step(1, Vector2(_wall.x, section.band.x - 80.0), RADIUS)
+	assert_eq(walk.y, section.band.x + RADIUS, "a breach next door ends the walk")
 	var a := Vector2(_wall.x - 100.0, 100.0)
 	var b := Vector2(_wall.x + 100.0, 300.0)
 	assert_near(_wall.crossing_y(a, b), 200.0, 0.001, "the line meets the wall halfway")
