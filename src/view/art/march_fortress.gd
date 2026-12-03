@@ -13,11 +13,10 @@ const GALLERY_SPAN: int = 108
 ## Where a wall tower's foot stands from the wall line (projected px): back in the courtyard,
 ## clear of the rampart, so the picture does not lean on the wall.
 const TOWER_SETBACK := Vector2(-92, -6)
-## Towers closer than this along the wall (field px) stand in two rows: every other one a
-## TOWER_ROW_STEP deeper in the courtyard, so neighbours stand side by side instead of one
-## picture over the next (a tower is about 140 px tall, a section only 85 px once projected).
-const TOWER_ROW_GAP: int = 220
-const TOWER_ROW_STEP := Vector2(-96, 0)
+## How much deeper in the courtyard the second line of towers stands (TowerLines),
+## so neighbours only touch instead of one picture standing over the next (a tower is about
+## 140 px tall, a wall section only 85 px once projected).
+const TOWER_ROW_STEP := Vector2(-56, 0)
 
 
 static func stamp(
@@ -89,31 +88,10 @@ static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
 	return site_at(wall, block.center())
 
 
-## Foot of the tower at [param spot] of [param siege], in its row (tower_row).
+## Foot of the tower at [param spot] of [param siege], in its line (TowerLines).
 static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
-	return site_at(siege.fortress, spot) + TOWER_ROW_STEP * tower_row(siege.towers.keys(), spot)
-
-
-## Row of a tower at [param spot] among towers at [param sites] (wrecks included; [param spot]
-## counts even when not built yet): 0 by the wall, 1 deeper in the courtyard. Going along the
-## wall, a tower takes the row by the wall unless the last tower there is closer than
-## TOWER_ROW_GAP and the deeper row has room.
-static func tower_row(sites: Array, spot: int) -> int:
-	var ordered: Array[int] = []
-	for other: int in sites:
-		ordered.append(other)
-	if not ordered.has(spot):
-		ordered.append(spot)
-	ordered.sort()
-	var last: Array[int] = [-TOWER_ROW_GAP * 2, -TOWER_ROW_GAP * 2]
-	for other in ordered:
-		var row := 0
-		if other - last[0] < TOWER_ROW_GAP and other - last[1] >= TOWER_ROW_GAP:
-			row = 1
-		last[row] = other
-		if other == spot:
-			return row
-	return 0
+	var row := TowerLines.row(siege.towers.keys(), spot)
+	return site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
 
 
 ## The standing or wrecked tower whose platform is under [param point] (canvas), or null.

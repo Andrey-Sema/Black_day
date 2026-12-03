@@ -36,7 +36,7 @@ func test_towers_stand_anywhere_on_the_wall_but_keep_their_distance() -> void:
 	assert_false(siege.tower_blocker(low).is_empty(), "nothing is built on a breach")
 
 
-func test_neighbouring_towers_stand_in_two_rows_clear_of_the_wall_and_each_other() -> void:
+func test_neighbouring_towers_stand_in_two_lines_clear_of_the_wall() -> void:
 	var world := SimWorld.new(db, 5, BattleSetup.FIELD)
 	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	var siege := world.siege
@@ -52,16 +52,32 @@ func test_neighbouring_towers_stand_in_two_rows_clear_of_the_wall_and_each_other
 		var foot := MarchFortress.tower_foot(siege, site)
 		var line := BattleSpace.project(Vector2(wall.x, site)).x
 		assert_true(line - foot.x >= wall.half_width + widest * 0.5, "clear of the rampart")
-		assert_eq(MarchFortress.tower_row(sites, site), i % 2, "neighbours alternate rows")
-		if i > 0:
-			var before := MarchFortress.tower_foot(siege, DataConvert.to_int(sites[i - 1]))
-			assert_true(absf(before.x - foot.x) >= widest * 0.9, "side by side, not stacked")
+		assert_eq(TowerLines.row(sites, site), i % 2, "neighbours alternate lines")
+		assert_eq(TowerLines.of(siege, siege.towers[site]), i % 2)
 		assert_true(MarchFortress.pick_tower(siege, foot) == siege.towers[site])
 	var lone := SiegeBattle.new(db.siege, BattleSetup.FIELD)
 	lone.build_tower(0, &"arrow")
 	lone.build_tower(wall.segments.size() - 1, &"arrow")
 	for site: int in lone.towers.keys():
-		assert_eq(MarchFortress.tower_row(lone.towers.keys(), site), 0, "far apart: by the wall")
+		assert_eq(TowerLines.row(lone.towers.keys(), site), 0, "far apart: both in the first")
+
+
+func test_the_second_line_reaches_ten_percent_further() -> void:
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	siege.build_tower(1, &"arrow")
+	siege.build_tower(2, &"arrow")
+	var first := siege.tower_on(1)
+	var second := siege.tower_on(2)
+	var bonus := siege.catalog.number("second_line_reach_percent")
+	assert_eq(bonus, 10.0)
+	assert_eq(TowerLines.of(siege, second), 1)
+	assert_near(TowerLines.reach(siege, first), first.profile.reach, 0.01)
+	assert_near(TowerLines.reach(siege, second), second.profile.reach * 1.1, 0.01)
+	siege.tower_reach = 20  # the keep's and the doctrines' bonus adds up with it
+	assert_near(TowerLines.reach(siege, second), second.profile.reach * 1.3, 0.01)
+	var field := siege.works.build_tower(Vector2(400.0, 300.0), &"arrow")
+	assert_true(field != null)
+	assert_eq(TowerLines.of(siege, field), 0, "a field tower has no second line")
 
 
 func test_a_tower_shoots_from_where_it_stands() -> void:

@@ -8,12 +8,16 @@ const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
 ## Towers stand anywhere along the wall but at least this far apart (field px along y: one
-## wall section, so at most one tower per section; MarchFortress.tower_row sets neighbours
-## in two rows so their pictures do not run into each other) ...
+## wall section, so at most one tower per section; TowerLines sets neighbours in two lines so
+## their pictures do not run into each other) ...
 const TOWER_SPACING: int = 128
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
 const TOO_CLOSE: String = "too close to another tower"
+## Where the powder store stands: this far behind the wall line and this far south of the gate
+## road (field px).
+const POWDER_SETBACK: float = 300.0
+const POWDER_SIDE: float = 170.0
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
@@ -68,8 +72,10 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	works = FieldWorks.new(catalog, fortress)
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
+	# The powder store stands in the courtyard south of the gate road, well back from the
+	# wall (it used to lean on the gatehouse, among the towers).
 	powder_position = Vector2(
-		fortress.x - 82.0, fortress.segments[fortress.gate_index].center() - 26.0
+		fortress.x - POWDER_SETBACK, fortress.segments[fortress.gate_index].center() + POWDER_SIDE
 	)
 	powder_hp = roundi(catalog.number("powder_hp"))
 	var gate_road := fortress.segments[fortress.gate_index].center()

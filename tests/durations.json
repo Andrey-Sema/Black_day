@@ -201,7 +201,7 @@
 	"test_engine_aim.gd :: test_a_struck_tower_is_not_repaired_for_a_while": 0.02,
 	"test_engine_aim.gd :: test_an_engine_halts_for_a_tower_on_the_field_then_goes_on": 0.14,
 	"test_engine_aim.gd :: test_it_answers_a_tower_that_hits_back_before_a_closer_watchtower": 0.03,
-	"test_engine_aim.gd :: test_no_tower_falls_to_one_or_two_hits_nor_holds_fifteen": 0.03,
+	"test_engine_aim.gd :: test_no_tower_falls_to_one_or_two_hits_nor_holds_sixteen": 0.03,
 	"test_engine_aim.gd :: test_the_last_stone_tells_the_player": 0.02,
 	"test_engine_aim.gd :: test_with_no_tower_in_reach_it_moves_to_one": 0.02,
 	"test_factions.gd :: test_a_cannon_misfire_in_the_rain_keeps_the_powder": 0.03,

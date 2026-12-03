@@ -135,6 +135,6 @@ static func _score(siege: SiegeBattle, tower: SiegeTower, distance: float) -> fl
 	var score := distance + share * HEALTH_PUSH
 	if tower.profile.damage <= 0:
 		score += SUPPORT_PUSH
-	elif tower.reach(catalog) * (100 + siege.tower_reach) / 100.0 >= distance:
+	elif TowerLines.reach(siege, tower) >= distance:
 		score -= THREAT_PULL
 	return score
