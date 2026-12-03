@@ -68,7 +68,12 @@ tokens_today() {
 		echo 0
 		return
 	}
-	awk -F'\t' '{s += $4} END {print s + 0}' "$ledger"
+	awk -F'\t' '{s += $4 + $6} END {print s + 0}' "$ledger"
+}
+
+# Sum of one usage field over the turns of a `codex exec --json` log.
+count_tokens() {
+	grep -o "\"$1\":[0-9]*" "$2" | awk -F: '{s += $2} END {print s + 0}'
 }
 
 rules() {
@@ -100,15 +105,18 @@ run_codex() {
 	echo "codex_task: $id attempt $attempt/$MAX_ATTEMPTS in $tree (timeout ${TIMEOUT}s)"
 	local status=0
 	timeout "$TIMEOUT" codex "${args[@]}" - <"$prompt" >"$log" 2>"$dir/attempt-$attempt.err" || status=$?
-	local used
-	used="$(grep -o '"output_tokens":[0-9]*\|"input_tokens":[0-9]*' "$log" |
-		awk -F: '{s += $2} END {print s + 0}')"
-	printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%T)" "$id" "$attempt" "$used" \
-		"$(($(date +%s) - start))s" >>"$STATE/ledger-$TODAY.tsv"
+	# Ledger: time, task, attempt, fresh input, cached input, output tokens, seconds.
+	local fresh cached output used
+	cached="$(count_tokens cached_input_tokens "$log")"
+	fresh=$(($(count_tokens input_tokens "$log") - cached))
+	output="$(count_tokens output_tokens "$log")"
+	used=$((fresh + output))
+	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%T)" "$id" "$attempt" "$fresh" \
+		"$cached" "$output" "$(($(date +%s) - start))" >>"$STATE/ledger-$TODAY.tsv"
 	echo "$attempt" >"$dir/attempts"
 	[ "$status" = 124 ] && die "$id: Codex ran out of time (${TIMEOUT}s); see $dir"
 	[ "$status" = 0 ] || die "$id: Codex exited with $status; see $dir/attempt-$attempt.err"
-	echo "--- Codex report ($used tokens) ---"
+	echo "--- Codex report ($used fresh tokens, $cached cached) ---"
 	cat "$out"
 	echo "---"
 	check "$id"
@@ -204,7 +212,7 @@ list)
 			"files: $(tr '\n' ' ' <"$STATE/tasks/$id/files")"
 	done
 	echo "today: $(cat "$STATE/started-$TODAY" 2>/dev/null || echo 0)/$DAILY_TASKS tasks," \
-		"$(tokens_today) tokens"
+		"$(tokens_today) fresh tokens"
 	;;
 drop)
 	[ $# = 2 ] || die "usage: drop <id>"
