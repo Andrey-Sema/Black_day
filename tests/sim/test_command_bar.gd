@@ -214,6 +214,19 @@ func test_volume_sliders_and_window_mode_round_trip_and_reach_the_buses() -> voi
 	popup.free()
 
 
+func test_a_campaign_difficulty_is_not_translated_as_a_unit_name() -> void:
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(GameOptions.new())
+	var standard := popup._difficulty.get_item_text(1)
+	assert_eq(popup.tr(standard), "Стандартная")
+	assert_eq(popup.tr("Standard"), "Знаменосец", "the unit name keeps its own translation")
+	popup.free()
+	TranslationServer.set_locale(previous)
+
+
 func test_tab_keys_cycle_through_visible_tabs() -> void:
 	var bar := CommandBar.new()
 	tree.root.add_child(bar)
