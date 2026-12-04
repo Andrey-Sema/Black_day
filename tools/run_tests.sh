@@ -6,7 +6,7 @@
 #              (tests/durations.json), so the processes end at about the same time.
 #   --record   write this run's lengths to tests/durations.json (the whole suite rewrites
 #              it; a run with --filter or --quick updates its own tests only).
-#   --quick    skip the long simulations (5 s or more): a minute instead of several, for work
+#   --quick    skip the long simulations (5 s or more): half a minute instead of five, for work
 #              in progress. Before a merge, run the whole suite.
 #   --filter=  only test files whose path contains this text, e.g. --filter=sim/test_siege
 set -uo pipefail
