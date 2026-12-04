@@ -2,6 +2,8 @@
   "rules": {
     "wall_x": 1100,
     "wall_half_width": 32,
+    "_gate_half_opening": "Walkable ground half-width of the baked gate arch (tools/art/bake_gatehouse.py), not the masonry section.",
+    "gate_half_opening": 25,
     "wall_height": 80,
     "_wall_places": "wall_places (0.18.0): squads that stand side by side on one wall section, each on its share of the section (WallPlaces.pick); wall_spacing: files and ranks of a squad on the wall stand this many body radii apart (close order, so four ranks fit between the parapets).",
     "wall_places": 2,

@@ -8,6 +8,7 @@ var x: float
 var half_width: float
 var height: float
 var gate_index: int
+var gate_half_opening: float
 
 
 func _init(catalog: SiegeCatalog, field: Rect2) -> void:
@@ -15,6 +16,7 @@ func _init(catalog: SiegeCatalog, field: Rect2) -> void:
 	x = catalog.number("wall_x")
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
+	gate_half_opening = catalog.number("gate_half_opening")
 	var count := roundi(
 		catalog.number("march_sections" if field == catalog.march_field() else "segments")
 	)
@@ -56,6 +58,22 @@ func occupied(section: SiegeSegment, units: Array[SimUnit]) -> bool:
 	return false
 
 
+## The arch is narrower than the masonry section. Destroyed walls and gates open the full band.
+func passage_band(section: SiegeSegment) -> Vector2:
+	if section.gate and section.hp > 0:
+		var middle := section.center()
+		var width := minf(gate_half_opening, (section.band.y - section.band.x) * 0.5)
+		return Vector2(middle - width, middle + width)
+	return section.band
+
+
+func passage_contains(section: SiegeSegment, y: float, radius: float = 0.0) -> bool:
+	if not section.passable():
+		return false
+	var opening := passage_band(section)
+	return y >= opening.x + radius and y <= opening.y - radius
+
+
 ## A ground move aimed inside closed masonry ends clear of it on the mover's side.
 ## Valid waypoints through an open gate and moves beyond the wall keep their exact target.
 func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
@@ -63,24 +81,35 @@ func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> V
 	if absf(requested.x - x) > extent:
 		return requested
 	var section := section_at(requested.y)
-	if section.passable() and section.contains(requested.y, radius):
+	if passage_contains(section, requested.y, radius):
 		return requested
 	return Vector2(x + side(origin) * (extent + 2.0), requested.y)
 
 
 ## Return a route around blocked masonry. An open segment always has priority over climbing.
 func ground_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
+	var edge := half_width + radius + 4.0
+	if absf(origin.x - x) < half_width + radius:
+		var current := section_at(origin.y)
+		if current.gate and current.hp > 0 and passage_contains(current, origin.y, radius):
+			return Vector2(x + side(destination) * edge, current.center())
 	if side(origin) == side(destination):
 		return destination
-	var direct := section_at(crossing_y(origin, destination))
-	if direct.passable() and direct.contains(crossing_y(origin, destination), radius):
-		return destination
+	var crossing := crossing_y(origin, destination)
+	var direct := section_at(crossing)
+	if passage_contains(direct, crossing, radius):
+		if not direct.gate or direct.hp == 0:
+			return destination
+		var offset := side(origin) * (half_width + radius)
+		var near_y := _y_at_x(origin, destination, x + offset)
+		var far_y := _y_at_x(origin, destination, x - offset)
+		if passage_contains(direct, near_y, radius) and passage_contains(direct, far_y, radius):
+			return destination
 	var nearest := nearest_passage(origin, destination, radius)
 	if nearest == null:
 		return Vector2(x + side(origin) * (half_width + radius), destination.y)
-	var edge := half_width + radius + 4.0
 	var entry := Vector2(x + side(origin) * edge, nearest.center())
-	if absf(origin.x - x) > edge + 6.0 or not nearest.contains(origin.y, radius + 4.0):
+	if absf(origin.x - x) > edge + 6.0 or not passage_contains(nearest, origin.y, radius + 4.0):
 		return entry
 	return Vector2(x - side(origin) * edge, nearest.center())
 
@@ -89,7 +118,10 @@ func nearest_passage(origin: Vector2, destination: Vector2, radius: float) -> Si
 	var best: SiegeSegment
 	var best_cost := INF
 	for section in segments:
-		if not section.passable() or section.band.y - section.band.x <= radius * 2.0:
+		if not section.passable():
+			continue
+		var opening := passage_band(section)
+		if opening.y - opening.x <= radius * 2.0:
 			continue
 		var point := center(section)
 		var cost := origin.distance_to(point) + point.distance_to(destination)
@@ -110,19 +142,19 @@ func ground_step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 		return requested
 	if not from_inner and not from_outer:
 		var current := section_at(origin.y)
-		if not current.passable():
+		if not passage_contains(current, origin.y, radius):
 			return Vector2(x + side(origin) * extent, origin.y)
-		var y := clampf(requested.y, current.band.x + radius, current.band.y - radius)
+		var opening := passage_band(current)
+		var y := clampf(requested.y, opening.x + radius, opening.y - radius)
 		return Vector2(requested.x, y)
 	var edge := inner if from_inner else outer
 	var entered := inverse_lerp(origin.x, requested.x, edge)
 	var y_at_face := lerpf(origin.y, requested.y, entered)
 	var section := section_at(y_at_face)
-	if not section.passable() or not section.contains(y_at_face, radius):
+	if not passage_contains(section, y_at_face, radius):
 		return Vector2(edge, requested.y)
-	return Vector2(
-		requested.x, clampf(requested.y, section.band.x + radius, section.band.y - radius)
-	)
+	var opening := passage_band(section)
+	return Vector2(requested.x, clampf(requested.y, opening.x + radius, opening.y - radius))
 
 
 func walk_step(index: int, requested: Vector2, radius: float) -> Vector2:
@@ -153,15 +185,19 @@ func walk_joins(from: int, to: int) -> bool:
 
 
 func crossing_y(origin: Vector2, destination: Vector2) -> float:
+	return _y_at_x(origin, destination, x)
+
+
+static func _y_at_x(origin: Vector2, destination: Vector2, at_x: float) -> float:
 	if is_equal_approx(destination.x, origin.x):
 		return origin.y
 	return lerpf(
-		origin.y, destination.y, clampf(inverse_lerp(origin.x, destination.x, x), 0.0, 1.0)
+		origin.y, destination.y, clampf(inverse_lerp(origin.x, destination.x, at_x), 0.0, 1.0)
 	)
 
 
 func blocks_line(origin: Vector2, destination: Vector2, elevation: float) -> bool:
 	if side(origin) == side(destination):
 		return false
-	var section := section_at(crossing_y(origin, destination))
-	return elevation < height and not section.passable()
+	var crossing := crossing_y(origin, destination)
+	return elevation < height and not passage_contains(section_at(crossing), crossing)

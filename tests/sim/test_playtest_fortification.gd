@@ -133,6 +133,30 @@ func test_packed_posts_on_twelve_and_thirteen_do_not_stack_at_map_edge() -> void
 			used.append(destination)
 
 
+func test_gate_opening_matches_the_arch_but_a_destroyed_gate_opens_the_section() -> void:
+	_march_world()
+	var gate := _wall.segments[_wall.gate_index]
+	var radius := _db.get_unit(&"gendarme").radius
+	var extent := _wall.half_width + radius
+	assert_true(_world.queue_command(SiegeCommand.create(1, ACTION.OPEN_GATE)))
+	_run(1)
+	for side: float in [-1.0, 1.0]:
+		for flank: float in [-1.0, 1.0]:
+			var start := _wall.center(gate) + Vector2(side * 140.0, flank * 36.0)
+			var finish := start - Vector2(side * 280.0, 0.0)
+			assert_eq(_wall.ground_step(start, finish, radius).x, _wall.x + side * extent)
+			assert_true(_wall.blocks_line(start, finish, 0.0))
+			var straight := Vector2(0.0, flank * 36.0)
+			assert_eq(
+				_wall.ground_step(start - straight, finish - straight, radius), finish - straight
+			)
+			assert_false(_wall.blocks_line(start - straight, finish - straight, 0.0))
+	_siege.damage_wall(_world, gate, gate.hp)
+	var flank_start := _wall.center(gate) + Vector2(-140.0, 36.0)
+	var flank_finish := flank_start + Vector2(280.0, 0.0)
+	assert_eq(_wall.ground_step(flank_start, flank_finish, radius), flank_finish)
+
+
 func test_cavalry_orders_respect_the_bands_next_to_section_eight() -> void:
 	_march_world()
 	var sections := _wall.segments
@@ -172,13 +196,15 @@ func _ride_across_frontage(
 	var rider := _spawn(kind, start, team)
 	assert_true(_world.queue_command(MoveCommand.create(1, [rider.id], goal)))
 	var route := "%s from %s to %s, opening %d" % [kind, start, goal, open_label]
-	for tick in 220:
+	# Eight horses fit only one abreast in the intact arch. Breaches keep the original limit.
+	var time_limit := 360 if open_label == _wall.gate_index + 1 else 220
+	for tick in time_limit:
 		_world.step()
-		if not _legal_crossing(rider.prev_anchor, rider.anchor, open_label):
+		if not _legal_crossing(rider.prev_anchor, rider.anchor, rider.def.radius, open_label):
 			fail("anchor crossed closed masonry: " + route)
 			return
 		for member in rider.members:
-			if not _legal_crossing(member.prev_pos, member.pos, open_label):
+			if not _legal_crossing(member.prev_pos, member.pos, member.def.radius, open_label):
 				fail("member crossed closed masonry: " + route)
 				return
 	assert_true(rider.anchor.distance_to(start) > 100.0, "order moved the squad: " + route)
@@ -188,11 +214,12 @@ func _ride_across_frontage(
 			assert_true(_wall.side(member.pos) == -side, "all riders got through: " + route)
 
 
-func _legal_crossing(before: Vector2, after: Vector2, open_label: int) -> bool:
+func _legal_crossing(before: Vector2, after: Vector2, radius: float, open_label: int) -> bool:
 	if _wall.side(before) == _wall.side(after):
 		return true
-	var section := _wall.section_at(_wall.crossing_y(before, after))
-	return section.index + 1 == open_label and section.passable()
+	var crossing := _wall.crossing_y(before, after)
+	var section := _wall.section_at(crossing)
+	return section.index + 1 == open_label and _wall.passage_contains(section, crossing, radius)
 
 
 func test_cavalry_goes_around_both_pieces_of_the_joint_at_section_eight() -> void:

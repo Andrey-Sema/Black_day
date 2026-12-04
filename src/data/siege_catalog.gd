@@ -6,6 +6,7 @@ const PATH: String = "res://data/siege.json"
 const RULES: Dictionary[String, Vector2] = {
 	"wall_x": Vector2(1, 10000),
 	"wall_half_width": Vector2(10, 100),
+	"gate_half_opening": Vector2(20, 60),
 	"wall_height": Vector2(20, 250),
 	"wall_places": Vector2(1, 4),
 	"wall_spacing": Vector2(2, 3),

@@ -81,7 +81,7 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 	if world_y < wall.bounds.position.y or world_y > wall.bounds.end.y:
 		return -1
 	var section := wall.section_at(world_y)
-	return section.index if section.hp > 0 and not (section.gate and section.passable()) else -1
+	return section.index if section.hp > 0 and not wall.passage_contains(section, world_y) else -1
 
 
 static func _wall(
