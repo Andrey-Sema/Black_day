@@ -37,6 +37,8 @@ var waves: int = 0
 var next_wave: int = 1
 var smoke: Vector2
 var smoke_until: int = 0
+## A raid smoke charge is carried in, not spent while still at the field edge.
+var raid_smoke_squad: int = -1
 var feint_squad: int = -1
 var feint_until: int = 0
 var main_section: int = 0
@@ -101,6 +103,8 @@ func make_endless(economy: RulesCatalog.Economy) -> void:
 
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
+	if raid_smoke_squad >= 0:
+		NightRaid.update_smoke(world, self)
 	ruses.update(world, self)
 	if world.camp == null and world.siege != null and not raid and not endless:
 		world.camp = EnemyCamp.new()
@@ -131,12 +135,15 @@ func update(world: SimWorld) -> void:
 
 func _send_wave(world: SimWorld) -> void:
 	observe_wave_losses(world)
+	if raid:
+		NightRaid.send(world, self)
+		return
 	if world.front != null:
 		FactionWave.send(world, self)
 		return
 	var siege := world.siege
 	var gate := siege.fortress.gate_index
-	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
+	main_section = gate if difficulty == Difficulty.RECRUIT else weakest(world, -1)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
 	limit = ruses.prepare(world, self, limit)
 	var alternate := weakest(world, main_section)
@@ -160,20 +167,18 @@ func _send_wave(world: SimWorld) -> void:
 	_hire_sapper(world, main_section, limit)
 	var main := siege.fortress.segments[main_section]
 	var engine := &"ram" if main.gate else &"ladder"
-	if raid:
-		engine = &"petardier" if main.gate else &"miner"
 	_engine(world, engine, main_section, limit, 175.0)
 	_ladders(world, main_section, limit)
 	_squad(world, front, main_section, limit, 135.0)
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
-	if difficulty >= Difficulty.VETERAN and not raid:
+	if difficulty >= Difficulty.VETERAN:
 		_squad(world, &"medic", main_section, limit, 290.0)
-	if two_fronts and not raid:
+	if two_fronts:
 		_second_front(world, alternate, limit)
 	elif _splits(world) and alternate >= 0:
 		# Two breaches at once (0.19.0): the wave no longer piles into one killing ground.
 		_contest_flank(world, alternate, limit, &"rondashier", &"crossbowman")
-	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
+	if difficulty >= Difficulty.VETERAN and waves > 0:
 		_smoke_attack(world, main_section, limit)
 	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
 	_squad(world, reserve, main_section, limit, 360.0)
@@ -184,13 +189,7 @@ func _send_wave(world: SimWorld) -> void:
 	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
 	next_wave = world.tick + SideStats.slow_clock(world, rules.wave_interval_ticks)
-	if raid:
-		announce(
-			world,
-			"Night raid: weak section %d, %s; %d/%d gold",
-			[main_section + 1, reason, spent, budget]
-		)
-	elif difficulty == Difficulty.RECRUIT:
+	if difficulty == Difficulty.RECRUIT:
 		announce(world, "Wave %d: gate assault, %s; %d/%d gold", [waves, reason, spent, budget])
 	else:
 		announce(

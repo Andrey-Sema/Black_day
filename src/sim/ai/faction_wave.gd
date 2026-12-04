@@ -9,7 +9,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	var doctrine := front.faction
 	var wall := world.siege.fortress
 	d.main_section = d.weakest(world, -1)
-	if not d.raid and front.objective == "sortie":
+	if front.objective == "sortie":
 		d.main_section = d.weakest(world, wall.gate_index)
 	var limit := d.spent + (d.budget - d.spent) / (1 if d.endless else d.wave_count - d.waves)
 	var squads_from := world.squads.size()
@@ -35,13 +35,9 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d._hire_sapper(world, d.main_section, limit)
 	if front.objective != "sortie":
 		var main := wall.segments[d.main_section]
-		if d.raid:
-			engine = &"petardier" if main.gate else &"miner"
 		if not main.passable():
 			d._engine(world, engine, d.main_section, limit, 180.0)
 		d._ladders(world, d.main_section, limit)
-	if d.raid:
-		d._smoke_attack(world, d.main_section, limit)
 	d._squad(world, StringName(str(doctrine[role])), d.main_section, limit, 146.0)
 	var special := StringName(str(doctrine["special"]))
 	d._squad(world, special, d.main_section, limit, 230.0)
@@ -55,7 +51,6 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 			AssaultIntel.pressure(d.recent_lane_losses, d.main_section)
 			>= AssaultIntel.LOSS_THREAT_CAP / 2
 		)
-		or (d.raid and d.difficulty >= AssaultDirector.Difficulty.VETERAN)
 	)
 	if second_front and front.objective != "sortie":
 		d._contest_flank(world, flank_lane, limit, StringName(str(doctrine["screen"])), special)

@@ -54,7 +54,8 @@ func test_oath_and_raid_settings_round_trip() -> void:
 	assert_eq(a.checksum(), b.checksum())
 	assert_true(a.commander.raid)
 	assert_eq(a.commander.oaths, 7)
-	assert_true(a.commander.waves == 1 and a.commander.smoke_until > 0)
+	assert_eq(a.commander.waves, 1)
+	assert_true(a.commander.raid_smoke_squad >= 0 or a.commander.smoke_until > 0)
 
 
 ## Seeded AI sieges finish with their invariants (SiegeSweep.play). Seeds 0..23 meet every

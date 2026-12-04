@@ -447,6 +447,8 @@ func checksum() -> int:
 		data.append(commander.camp.checksum())
 	if commander != null:
 		data.append(commander.ruses.checksum())
+		if commander.raid_smoke_squad >= 0:
+			data.append(commander.raid_smoke_squad)
 		if (
 			not commander.recent_lane_losses.is_empty()
 			and commander.recent_lane_losses.count(0) < commander.recent_lane_losses.size()
