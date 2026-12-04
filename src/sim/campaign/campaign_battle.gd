@@ -225,6 +225,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var growth := world.db.rules.director.day_budget_growth
 	for previous_day in range(1, day):
 		world.commander.budget += roundi(world.commander.budget * growth / 100.0)
+	if world.commander.raid:
+		var shares := world.db.rules.director.raid_percent
+		var share := shares[clampi(world.commander.difficulty, 0, shares.size() - 1)]
+		world.commander.budget = world.commander.budget * share / 100
 	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
 		var director := world.db.rules.director
 		world.commander.budget = world.commander.budget * director.opening_percent / 100

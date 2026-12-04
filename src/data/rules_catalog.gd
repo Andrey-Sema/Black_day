@@ -208,6 +208,9 @@ class Director:
 	var day_budget_growth: int
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
+	## A campaign night raid's gold, percent per difficulty (recruit, veteran, oathbound): raids
+	## come every even night since 0.19.0, so they are lighter than the oath's used to be.
+	var raid_percent: Array[int] = []
 	var challenge_deadline_percent: Array[int] = []
 	var challenge_waves: Array[int] = []
 	## Ceiling of a story mission's enemy gold after the challenge share is applied.
