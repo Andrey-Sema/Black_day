@@ -7,6 +7,9 @@ var db: GameDB
 
 func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
+	# These levers are the scene's climax: no build-up over the days (test_long_scenes).
+	db.rules.director.scene_first_day_percent = 100
+	db.rules.director.scene_last_day_percent = 100
 
 
 func test_challenges_grow_harder_in_order() -> void:
