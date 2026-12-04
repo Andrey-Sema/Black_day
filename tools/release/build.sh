@@ -51,9 +51,11 @@ case "$target" in
         native_library libblackday.windows.template_release.x86_64.dll
         ;;
     android-preview)
+        tools/check_android_native.sh bin/libblackday.android.template_debug.arm64.so
         build Android --export-debug BlackDay-preview.apk
         ;;
     android-store)
+        tools/check_android_native.sh bin/libblackday.android.template_release.arm64.so
         build "Android Store" --export-release BlackDay.aab
         ;;
     *)

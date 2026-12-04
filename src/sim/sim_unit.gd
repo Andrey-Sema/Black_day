@@ -8,13 +8,22 @@ enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD, WITHDRAWING, ROUTING, FLED 
 var id: int
 var squad_id: int = -1
 var slot_index: int = 0
-var def: UnitDef
-var team: int
+var def: UnitDef:
+	set(value):
+		def = value
+		_mark_target_dirty()
+var team: int:
+	set(value):
+		team = value
+		_mark_target_dirty()
 var pos: Vector2  ## x = along the battlefield, y = depth
 var prev_pos: Vector2  ## position at the previous tick, for render interpolation
 var velocity: Vector2 = Vector2.ZERO  ## px/s measured over the last tick (used for aim lead)
 var rampart_slot: Vector2 = Vector2.INF
-var z: float = 0.0  ## height above ground
+var z: float = 0.0:  ## height above ground
+	set(value):
+		z = value
+		_mark_target_dirty()
 var slow_until: int = 0
 var slow_factor: float = 1.0
 var hp: int
@@ -22,7 +31,15 @@ var hp: int
 var max_hp: int
 var cursed_until: int = 0
 var withdrawing: bool = false
-var state: State = State.IDLE
+var state: State = State.IDLE:
+	set(value):
+		if target_mirror == null:
+			state = value
+			return
+		var was_alive := is_alive()
+		state = value
+		if was_alive != is_alive():
+			_mark_target_dirty()
 var target_id: int = -1
 var cooldown_ticks: int = 0
 var retarget_phase: int = 0
@@ -44,6 +61,7 @@ var flank_until: int = -1000
 var flank_side: int = 1
 var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
 var in_grid: bool = false  ## owned by SpatialHash
+var target_mirror: WeakRef  ## owned by SpatialHash
 
 
 func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
@@ -54,6 +72,14 @@ func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
 	prev_pos = p_pos
 	hp = p_def.max_hp
 	max_hp = p_def.max_hp
+
+
+func _mark_target_dirty() -> void:
+	if target_mirror == null:
+		return
+	var mirror := target_mirror.get_ref() as TargetMirror
+	if mirror != null:
+		mirror.mark(self)
 
 
 func is_alive() -> bool:

@@ -55,14 +55,18 @@ jobs:
           diff checksums-linux.txt checksums-reference.txt
 
       - name: Build
+        shell: bash
         run: |
+          set -euo pipefail
+          rm -f bin/libblackday.linux.template_debug.x86_64.so
           cd native
           scons platform=linux target=template_debug verbose=yes -j4 2>&1 | tee build.log
           if grep -Eq -- '-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=fast' build.log; then exit 1; fi
+          test -s ../bin/libblackday.linux.template_debug.x86_64.so
 
       - name: Kernels match the reference
         run: |
-          tools/run_tests.sh --filter=test_native
+          tools/run_tests.sh --require-native --filter=test_native
           tools/run_tests.sh --no-native --filter=test_motion
 
       - name: Check native kernels with AddressSanitizer and UndefinedBehaviorSanitizer
@@ -93,14 +97,14 @@ jobs:
           exec godot "$@"
           EOF
           chmod +x "$sanitized_godot"
-          GODOT="$sanitized_godot" tools/run_tests.sh --jobs=1 --filter=test_native
+          GODOT="$sanitized_godot" tools/run_tests.sh --jobs=1 --require-native --filter=test_native
 
       - uses: actions/upload-artifact@v4
         with:
           name: checksums-linux
           path: checksums-linux.txt
 
-  # Windows (criterion P2): the committed DLLs (MinGW, tools/build_native.sh) load in the
+  # Windows (criterion P2): the committed DLLs (LLVM-MinGW, tools/build_native.sh) load in the
   # official Windows Godot, their kernels match the GDScript reference, and the battles give
   # the Linux checksums. Then the same sources must build with Visual Studio (/W4 /WX,
   # /fp:precise) and pass again.
@@ -124,9 +128,10 @@ jobs:
 
       - name: Kernels of the committed DLL match the reference
         run: |
+          set -euo pipefail
           "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
-          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --filter=test_native 2>&1 | tee tests.log
-          grep -q "^[0-9]* passed, 0 failed" tests.log
+          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=test_native 2>&1 | tee tests.log
+          grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
 
       - name: Checksums of the committed DLL
@@ -141,15 +146,20 @@ jobs:
 
       - name: Build with Visual Studio
         run: |
+          set -euo pipefail
           pip install scons
+          rm -f bin/libblackday.windows.template_debug.x86_64.dll
           cd native
           scons platform=windows target=template_debug verbose=yes -j4 2>&1 | tee build.log
           if grep -Eq -- '/fp:fast|/fp:contract' build.log; then exit 1; fi
+          test -s ../bin/libblackday.windows.template_debug.x86_64.dll
 
-      - name: Kernels of the Visual Studio DLL match the reference
+      - name: Kernels of the freshly built Visual Studio DLL match the reference
         run: |
-          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --filter=test_native 2>&1 | tee tests.log
-          grep -q "^[0-9]* passed, 0 failed" tests.log
+          set -euo pipefail
+          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=test_native 2>&1 | tee tests.log
+          grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
 
   # The whole suite on Windows, in four parts side by side: saves and file paths, audio
   # streams, the committed DLL in every battle, not only the kernel tests above.
@@ -176,9 +186,10 @@ jobs:
 
       - name: Tests (part ${{ matrix.shard }} of 4)
         run: |
+          set -euo pipefail
           "$GODOT" --headless --path . --import > /dev/null 2>&1 || true
-          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --shard=${{ matrix.shard }}/4 2>&1 | tee tests.log
-          grep -q "^[0-9]* passed, 0 failed" tests.log
+          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native --shard=${{ matrix.shard }}/4 2>&1 | tee tests.log
+          grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:|Assertion failed" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
 
   # The same battles on Linux and Windows (P2).
@@ -188,6 +199,28 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: checksums-*
           merge-multiple: true
       - name: Linux and Windows agree
         run: diff checksums-linux.txt checksums-windows.txt
+
+  android-arm64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install pinned NDK and SCons
+        run: |
+          sdkmanager "ndk;28.1.13356709"
+          python -m pip install scons
+      - name: Build and validate Android libraries
+        run: |
+          JOBS=4 tools/build_native.sh android
+          tools/check_android_native.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: black-day-android-native-arm64
+          path: bin/libblackday.android.*.arm64.so
+          if-no-files-found: error

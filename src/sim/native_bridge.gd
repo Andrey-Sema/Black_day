@@ -17,6 +17,8 @@ const SLIPS: int = 8  ## a civilian: neither pushes nor is pushed
 
 ## Switched off by tests to run the GDScript reference. Read when a world is created.
 static var enabled: bool = true
+## 0: serial, 1: force helper for comparisons, 2: adapt to dense workloads.
+static var separation_execution: int = 0
 
 var _kernels: Object
 ## Buffers reused every tick (one bridge per world: two worlds never share them).
@@ -36,7 +38,11 @@ static func create() -> NativeBridge:
 	if bridge._kernels == null:
 		return null
 	var built: int = bridge._kernels.call(&"version")
-	return bridge if built == VERSION else null
+	if built != VERSION:
+		return null
+	if separation_execution != 0 and bridge._kernels.has_method(&"set_execution"):
+		bridge._kernels.call(&"set_execution", separation_execution)
+	return bridge
 
 
 static func available() -> bool:
@@ -44,7 +50,7 @@ static func available() -> bool:
 
 
 ## Movement.find_pushes in C++: the same pushes, bit for bit.
-func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
+func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
 	var units := world.units
 	var count := units.size()
 	_positions.resize(count)
@@ -80,6 +86,12 @@ func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
 		Movement.OVERLAP_TOLERANCE,
 		Movement.MAX_PUSHES_PER_UNIT
 	)
+	if found.size() != count:
+		world.report(
+			"Native separation returned %d/%d bodies; using reference" % [found.size(), count]
+		)
+		return false
 	pushes.resize(count)
 	for i in count:
-		pushes[i] = found[i] if i < found.size() else Vector2.ZERO
+		pushes[i] = found[i]
+	return true

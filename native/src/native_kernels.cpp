@@ -40,12 +40,19 @@ void NativeKernels::_bind_methods() {
 								 "flags", "max_body_radius", "overlap_tolerance", "max_pushes"),
 			&NativeKernels::separation_pushes);
 	ClassDB::bind_method(D_METHOD("version"), &NativeKernels::version);
+	ClassDB::bind_method(D_METHOD("set_execution", "mode"), &NativeKernels::set_execution);
+	ClassDB::bind_method(D_METHOD("worker_count"), &NativeKernels::worker_count);
+}
+
+void NativeKernels::set_execution(int64_t mode) {
+	execution_ = mode >= 0 && mode <= 2 ? mode : 0;
 }
 
 PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &positions,
 		const PackedFloat64Array &radii, const PackedFloat64Array &heights,
 		const PackedInt64Array &ids, const PackedByteArray &flags, double max_body_radius,
 		double overlap_tolerance, int64_t max_pushes) {
+	used_two_ = false;
 	const int64_t count = positions.size();
 	PackedVector2Array result;
 	ERR_FAIL_COND_V_MSG(radii.size() != count || heights.size() != count ||
@@ -139,73 +146,97 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 
 	const size_t limit = static_cast<size_t>(std::min(max_pushes, count));
 	const auto by_id = [id](int32_t a, int32_t b) { return id[a] < id[b]; };
-	for (int64_t i = 0; i < count; ++i) {
-		if ((flag[i] & kAlive) == 0 || (flag[i] & kLooks) == 0 || (flag[i] & kSlips) != 0) {
-			continue;
-		}
-		// The GDScript reference, step by step (Movement.find_pushes): Vector2 math in
-		// single precision, scalars in double, the touching bodies in the order of their ids.
-		const Vector2 p = pos[i];
-		const double r = radius[i];
-		const double z = height[i];
-		const double widest = r + max_body_radius - overlap_tolerance;
-		const double widest_sq = widest * widest;
-		const int64_t x0 = std::max(cell_coord(static_cast<double>(p.x) - widest), min_x);
-		const int64_t x1 = std::min(cell_coord(static_cast<double>(p.x) + widest), max_x);
-		const int64_t y0 = std::max(cell_coord(static_cast<double>(p.y) - widest), min_y);
-		const int64_t y1 = std::min(cell_coord(static_cast<double>(p.y) + widest), max_y);
-		touching_.clear();
-		for (int64_t cy = y0; cy <= y1; ++cy) {
-			for (int64_t cx = x0; cx <= x1; ++cx) {
-				const size_t cell = static_cast<size_t>((cy - min_y) * columns + (cx - min_x));
-				for (int32_t k = cell_start_[cell]; k < cell_start_[cell + 1]; ++k) {
-					const int32_t j = cell_items_[static_cast<size_t>(k)];
-					if (j == i || (multiple_heights && z != height[j])) {
-						continue;
+	const auto solve = [&](int64_t begin, int64_t end, std::vector<int32_t> &touching) {
+		for (int64_t i = begin; i < end; ++i) {
+			if ((flag[i] & kAlive) == 0 || (flag[i] & kLooks) == 0 || (flag[i] & kSlips) != 0) {
+				continue;
+			}
+			// The GDScript reference, step by step (Movement.find_pushes): Vector2 math in
+			// single precision, scalars in double, the touching bodies in the order of their ids.
+			const Vector2 p = pos[i];
+			const double r = radius[i];
+			const double z = height[i];
+			const double widest = r + max_body_radius - overlap_tolerance;
+			const double widest_sq = widest * widest;
+			const int64_t x0 = std::max(cell_coord(static_cast<double>(p.x) - widest), min_x);
+			const int64_t x1 = std::min(cell_coord(static_cast<double>(p.x) + widest), max_x);
+			const int64_t y0 = std::max(cell_coord(static_cast<double>(p.y) - widest), min_y);
+			const int64_t y1 = std::min(cell_coord(static_cast<double>(p.y) + widest), max_y);
+			touching.clear();
+			for (int64_t cy = y0; cy <= y1; ++cy) {
+				for (int64_t cx = x0; cx <= x1; ++cx) {
+					const size_t cell = static_cast<size_t>((cy - min_y) * columns + (cx - min_x));
+					for (int32_t k = cell_start_[cell]; k < cell_start_[cell + 1]; ++k) {
+						const int32_t j = cell_items_[static_cast<size_t>(k)];
+						if (j == i || (multiple_heights && z != height[j])) {
+							continue;
+						}
+						// Higher ids can no longer affect the sum once the heap is full.
+						if (touching.size() == limit && !by_id(j, touching.front())) {
+							continue;
+						}
+						const Vector2 offset = p - pos[j];
+						const double dist_sq = static_cast<double>(offset.length_squared());
+						if (dist_sq >= widest_sq) {
+							continue;
+						}
+						const double reach = r + radius[j] - overlap_tolerance;
+						if (dist_sq >= reach * reach) {
+							continue;
+						}
+						if (touching.size() == limit) {
+							std::pop_heap(touching.begin(), touching.end(), by_id);
+							touching.back() = j;
+						} else {
+							touching.push_back(j);
+						}
+						std::push_heap(touching.begin(), touching.end(), by_id);
 					}
-					// Higher ids can no longer affect the sum once the heap is full.
-					if (touching_.size() == limit && !by_id(j, touching_.front())) {
-						continue;
-					}
-					const Vector2 offset = p - pos[j];
-					const double dist_sq = static_cast<double>(offset.length_squared());
-					if (dist_sq >= widest_sq) {
-						continue;
-					}
-					const double reach = r + radius[j] - overlap_tolerance;
-					if (dist_sq >= reach * reach) {
-						continue;
-					}
-					if (touching_.size() == limit) {
-						std::pop_heap(touching_.begin(), touching_.end(), by_id);
-						touching_.back() = j;
-					} else {
-						touching_.push_back(j);
-					}
-					std::push_heap(touching_.begin(), touching_.end(), by_id);
 				}
 			}
-		}
-		// The world assigns unique ids. Sum exactly the retained neighbors in id order.
-		std::sort_heap(touching_.begin(), touching_.end(), by_id);
-		Vector2 push = out[i];
-		for (const int32_t j : touching_) {
-			const Vector2 offset = p - pos[j];
-			const double reach = r + radius[j] - overlap_tolerance;
-			const double dist = std::sqrt(static_cast<double>(offset.length_squared()));
-			Vector2 away;
-			if (dist > 0.001) {
-				away = offset / static_cast<real_t>(dist);
-			} else {
-				// Compare the ids directly: subtracting opposite signed extremes can overflow.
-				const int direction = static_cast<int>(id[i] > id[j]) - static_cast<int>(id[i] < id[j]);
-				away = Vector2(static_cast<real_t>(direction), 0.0f);
+			// The world assigns unique ids. Sum exactly the retained neighbors in id order.
+			std::sort_heap(touching.begin(), touching.end(), by_id);
+			Vector2 push = out[i];
+			for (const int32_t j : touching) {
+				const Vector2 offset = p - pos[j];
+				const double reach = r + radius[j] - overlap_tolerance;
+				const double dist = std::sqrt(static_cast<double>(offset.length_squared()));
+				Vector2 away;
+				if (dist > 0.001) {
+					away = offset / static_cast<real_t>(dist);
+				} else {
+					// Compare the ids directly: subtracting opposite signed extremes can overflow.
+					const int direction = static_cast<int>(id[i] > id[j]) - static_cast<int>(id[i] < id[j]);
+					away = Vector2(static_cast<real_t>(direction), 0.0f);
+				}
+				const double share = (flag[j] & kSettled) != 0 ? 1.0 : 0.5;
+				push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);
 			}
-			const double share = (flag[j] & kSettled) != 0 ? 1.0 : 0.5;
-			push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);
+			out[i] = push;
 		}
-		out[i] = push;
+	};
+	// Low-population and dispersed fights do not justify waking a second worker.
+	// This mode is opt-in until end-to-end device measurements justify it.
+	bool parallel = execution_ == 1 && count >= 2;
+	if (execution_ == 2 && count >= 512 && std::thread::hardware_concurrency() > 2) {
+		int64_t rough_work = 0;
+		for (size_t c = 0; c < cells && rough_work < 14000; ++c) {
+			const int64_t n = cell_start_[c + 1] - cell_start_[c];
+			rough_work += n * n;
+		}
+		parallel = rough_work >= 14000;
 	}
+	if (parallel) {
+		const int64_t split = count / 2;
+		auto second = [&] { solve(split, count, worker_touching_); };
+		if (worker_.submit(second)) {
+			used_two_ = true;
+			solve(0, split, touching_);
+			worker_.wait();
+			return result;
+		}
+	}
+	solve(0, count, touching_);
 	return result;
 }
 

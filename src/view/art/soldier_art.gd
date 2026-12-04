@@ -174,8 +174,11 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 	var settle := 1.0 - exp(-delta * SPEED_RATE)
 	var follow := 1.0 - exp(-delta * SMOOTH_RATE)
 	if _native != null:
-		_native.glide(self, alpha, now, delta, follow, settle)
-		return
+		if _native.glide(self, alpha, now, delta, follow, settle):
+			return
+		_native = null
+		drawn.clear()
+		push_warning("NativeSprites glide rejected; continuing on the GDScript path")
 	var aims_before := _aims
 	_aims = _aims_before
 	_aims_before = aims_before
@@ -220,8 +223,10 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 ## what depth order, with which animation frame and facing.
 func _regroup(world: SimWorld, cull: Rect2) -> void:
 	if _native != null:
-		_native.regroup(self, world, cull)
-		return
+		if _native.regroup(self, world, cull):
+			return
+		_native = null
+		push_warning("NativeSprites regroup rejected; continuing on the GDScript path")
 	if world != _grouped_world or world.tick != _gait_tick:
 		_advance_gait(world)
 	_grouped_world = world

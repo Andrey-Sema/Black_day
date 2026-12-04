@@ -30,6 +30,7 @@ func _run() -> void:
 	var shards := 1
 	var record := ""
 	var quick := false
+	var require_native := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
 			filter = arg.trim_prefix("--filter=")
@@ -44,6 +45,25 @@ func _run() -> void:
 			quick = true
 		elif arg == "--no-native":
 			NativeBridge.enabled = false  # the GDScript reference only (criterion P8)
+		elif arg == "--require-native":
+			require_native = true
+	if require_native:
+		var previous := TargetMirror.enabled
+		TargetMirror.enabled = true
+		var mirror := TargetMirror.create(64.0)
+		TargetMirror.enabled = previous
+		var bridge := NativeBridge.create()
+		if (
+			bridge == null
+			or not bridge._kernels.has_method(&"set_execution")
+			or mirror == null
+			or SoldierArtNative.create() == null
+		):
+			printerr(
+				"FAIL: --require-native needs current NativeKernels, NativeSprites and NativeTargets"
+			)
+			quit(1)
+			return
 	var files := _collect(TEST_ROOT)
 	files.sort()
 	var tests: Array[PackedStringArray] = []  # [path, method]
