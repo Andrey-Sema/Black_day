@@ -15,7 +15,8 @@ static func terrain(
 	frozen: bool,
 	light: Color,
 	buildings: Dictionary = {},
-	masonry: int = 0
+	masonry: int = 0,
+	camp_faction: String = ""
 ) -> void:
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
@@ -47,7 +48,7 @@ static func terrain(
 		)
 
 	for machine in siege.machines:
-		_machine(canvas, siege, machine, tick)
+		_machine(canvas, siege, machine, tick, camp_faction)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
@@ -119,7 +120,9 @@ static func _machine_position(machine: SiegeMachine) -> Vector2:
 	return BattleSpace.project(machine.pos) - Vector2(0, 10)
 
 
-static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, tick: int) -> void:
+static func _machine(
+	canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, tick: int, camp_faction: String
+) -> void:
 	var point := _machine_position(machine)
 	if machine.profile.mode == &"ram":
 		FortressArt.ram(canvas, machine, point, tick)
@@ -129,11 +132,12 @@ static func _machine(canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, 
 			BattleSpace.project(contact) - Vector2(0, 17),
 			SiegeEngineArt.work_age(machine, tick)
 		)
+	elif machine.profile.mode == &"camp":
+		if machine.active():
+			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
+		CampArt.paint(canvas, machine, point, camp_faction)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
-	elif machine.profile.mode == &"camp":
-		_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
-		CitadelBuildings.paint(canvas, CitadelBuildings.CAMP, point + Vector2(0, 12), 112)
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
 			_ladder(canvas, siege, machine, point)
