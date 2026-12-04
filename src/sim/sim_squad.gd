@@ -224,10 +224,15 @@ func formation_cache_valid() -> bool:
 	)
 
 
+## Ground spacing of a custom frontage, including when the squad is still on a wall.
+func ground_front_spacing() -> float:
+	return maxf(def.radius * SPACING_FACTOR * _spacing_factor, def.radius * 2.0)
+
+
 func _wanted_spacing() -> float:
 	var own := def.radius * SPACING_FACTOR * _spacing_factor
 	if front_files > 0 and wall_section < 0:
-		own = maxf(own, def.radius * 2.0)
+		own = ground_front_spacing()
 	return minf(own, spacing_cap) if spacing_cap > 0.0 else own
 
 

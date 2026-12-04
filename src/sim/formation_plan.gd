@@ -21,10 +21,10 @@ class Placement:
 		files = p_files
 
 	func spacing() -> float:
-		return maxf(squad.spacing(), squad.def.radius * 2.0)
+		return squad.ground_front_spacing() if files > 0 else squad.spacing()
 
 	func width() -> float:
-		return spacing() * files if files > 0 else squad.width()
+		return spacing() * (files - 1) + squad.def.radius * 2.0 if files > 0 else squad.width()
 
 	func depth() -> float:
 		if files <= 0:
@@ -113,11 +113,12 @@ static func drawn_line(
 	if facing.dot(direction) < -0.001:
 		facing = -facing
 	var span := start.distance_to(end)
-	var plan := (
-		_resized_line(squads, center, facing, queued, span, world.bounds.size)
-		if resize
-		else _battlefield_line(squads, center, facing, queued, span, world.bounds.size)
-	)
+	if resize:
+		var resized := _resized_line(squads, center, facing, queued, span, world.bounds.size)
+		if _fit_resized_to_field(resized, world.bounds):
+			return resized
+		return []
+	var plan := _battlefield_line(squads, center, facing, queued, span, world.bounds.size)
 	_fit_to_field(plan, world.bounds)
 	return plan
 
@@ -141,10 +142,12 @@ static func _resized_line(
 		bodies += squad.members.size()
 	var rows: Array[Array] = [[]]
 	var used := 0.0
+	var usable := maxf(0.0, span - GAP * (squads.size() - 1))
 	for squad in squads:
-		var spacing := maxf(squad.def.radius * 2.0, squad.spacing())
-		var share := span * squad.members.size() / maxi(1, bodies)
-		var files := clampi(floori(share / spacing), 1, squad.members.size())
+		var spacing := squad.ground_front_spacing()
+		var share := usable * squad.members.size() / maxi(1, bodies)
+		var intervals := floori(maxf(0.0, share - 2.0 * squad.def.radius) / spacing)
+		var files := mini(1 + intervals, squad.members.size())
 		var place := Placement.new(squad, center, facing, files)
 		if used > 0.0 and used + place.width() > span:
 			rows.append([])
@@ -337,6 +340,39 @@ static func _sort_along(squads: Array[SimSquad], axis: Vector2, queued: bool) ->
 			var db := b.planning_position(queued).dot(axis)
 			return da < db if da != db else a.id < b.id
 	)
+
+
+## A resized frontage is atomic: translate the whole footprint or reject it rather
+## than clamping several squad anchors onto the same edge. Check the first and last
+## slots of the populated ranks; an incomplete rear rank has a shorter extent.
+static func _fit_resized_to_field(plan: Array[Placement], field: Rect2) -> bool:
+	var minimum := Vector2.INF
+	var maximum := -Vector2.INF
+	for place in plan:
+		var last := place.squad.members.size() - 1
+		var first_rear := last - last % place.files
+		var radius := Vector2.ONE * place.squad.def.radius
+		for index: int in [
+			0,
+			place.files - 1,
+			maxi(0, first_rear - place.files),
+			maxi(0, first_rear - 1),
+			first_rear,
+			last
+		]:
+			var point := place.slot(index)
+			minimum = minimum.min(point - radius)
+			maximum = maximum.max(point + radius)
+	var size := maximum - minimum
+	if size.x > field.size.x or size.y > field.size.y:
+		return false
+	var shift := Vector2(
+		_fit_axis(minimum.x, maximum.x, field.position.x, field.end.x),
+		_fit_axis(minimum.y, maximum.y, field.position.y, field.end.y)
+	)
+	for place in plan:
+		place.point += shift
+	return true
 
 
 ## Keep the layout intact at field edges whenever the whole group can fit.
