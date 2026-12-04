@@ -108,10 +108,10 @@ func ground_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector
 	var nearest := nearest_passage(origin, destination, radius)
 	if nearest == null:
 		return Vector2(x + side(origin) * (half_width + radius), destination.y)
-	var entry := Vector2(x + side(origin) * edge, nearest.center())
-	if absf(origin.x - x) > edge + 6.0 or not passage_contains(nearest, origin.y, radius + 4.0):
-		return entry
-	return Vector2(x - side(origin) * edge, nearest.center())
+	var approach := absf(origin.x - x) > edge + 6.0
+	approach = approach or not passage_contains(nearest, origin.y, radius + 4.0)
+	var direction := side(origin) if approach else -side(origin)
+	return Vector2(x + direction * edge, nearest.center())
 
 
 func nearest_passage(origin: Vector2, destination: Vector2, radius: float) -> SiegeSegment:
