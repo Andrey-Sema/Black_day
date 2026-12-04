@@ -236,9 +236,11 @@ class Director:
 	## Health of every attacking soldier the director brings in, in percent of its type's.
 	var attacker_health_percent: int
 	## A story scene of several days builds up to its climax: its first day's assault brings
-	## this share (percent) of the mission's gold and extra squads, the last day all of it
-	## (CampaignBattle.scene_share; 0.19.0, when scenes grew from one day to 3-10).
+	## scene_first_day_percent of the mission's gold and extra squads, its last day
+	## scene_last_day_percent, slowly at first (a square curve; CampaignBattle.scene_share;
+	## 0.19.0, when scenes grew from one day to 3-10 and the garrison wore down between them).
 	var scene_first_day_percent: int
+	var scene_last_day_percent: int
 	## Riders with no way in ride back and forth this far from the wall (px), this far either
 	## side of their lane (px), turning every decoy_seconds (CavalryDecoy).
 	var decoy_distance: float

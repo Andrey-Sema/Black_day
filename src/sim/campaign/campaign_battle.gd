@@ -104,13 +104,15 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 
 
 ## Share (percent) of a story mission's force on [param state]'s day: the scene builds up from
-## Director.scene_first_day_percent on its first day to all of it on its last.
+## Director.scene_first_day_percent on its first day to scene_last_day_percent on its last,
+## slowly at first.
 static func scene_share(director: RulesCatalog.Director, state: CampaignState) -> int:
 	if state.duration <= 1:
 		return 100
 	var first := director.scene_first_day_percent
-	var day := clampi(state.day, 1, state.duration)
-	return first + (100 - first) * (day - 1) / (state.duration - 1)
+	var last := director.scene_last_day_percent
+	var way := float(clampi(state.day, 1, state.duration) - 1) / (state.duration - 1)
+	return first + roundi((last - first) * way * way)
 
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:

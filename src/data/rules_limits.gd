@@ -293,6 +293,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.wait_distance": Vector2(0, 1500),
 	"director.attacker_health_percent": Vector2(10, 500),
 	"director.scene_first_day_percent": Vector2(10, 100),
+	"director.scene_last_day_percent": Vector2(10, 200),
 	"director.decoy_distance": Vector2(60, 1500),
 	"director.decoy_sweep": Vector2(0, 1000),
 	"director.decoy_seconds": Vector2(0.5, 30),
