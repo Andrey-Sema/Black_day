@@ -8,8 +8,9 @@ enum Phase { MORNING, ASSAULT, NIGHT, RAID, VICTORY, DEFEAT }
 ## Optional challenge rules, chosen before the first day and kept for the whole campaign.
 enum Trial { ARCHERS_ONLY = 1, IRON_GATE = 2, BARE_WALLS = 4, LEAN_YEARS = 8, IRONMAN = 16 }
 
-## Longest campaign a save may describe (story scenes last 1..MAX_DAYS days).
-const MAX_DAYS: int = 3
+## Longest campaign a save may describe (story scenes last 1..MAX_DAYS days; 0.19.0: up to 10,
+## and a save or a battle past day 3 used to be refused, so the garrison never came to it).
+const MAX_DAYS: int = StoryCatalog.MAX_DAYS
 const ALL_TRIALS: int = 31
 ## Squads remembered for "hire like yesterday".
 const MAX_REMEMBERED_HIRES: int = 40
