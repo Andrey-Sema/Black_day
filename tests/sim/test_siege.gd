@@ -577,3 +577,16 @@ func test_order_moves_grounded_swordsmen_clear_after_coming_off_the_wall() -> vo
 		assert_eq(member.z, 0.0)
 		assert_false(member.rampart_slot.is_finite())
 		assert_true(member.pos.x < _wall.x - _wall.half_width)
+
+
+func test_packed_posts_on_twelve_and_thirteen_do_not_stack_at_map_edge() -> void:
+	var wall := SiegeFortress.new(_db.siege, _db.siege.march_field())
+	for label: int in [12, 13]:
+		var point := wall.face(wall.segments[label - 1], 0, 170.0)
+		var used := PackedVector2Array()
+		for i in 25:
+			var destination := CampaignDeployment.field_post(wall, point, i, 25)
+			assert_false(used.has(destination), "duplicate muster post on section %d" % label)
+			assert_true(wall.bounds.has_point(destination))
+			assert_true(destination.x < wall.x - wall.half_width)
+			used.append(destination)

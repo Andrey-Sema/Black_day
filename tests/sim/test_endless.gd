@@ -203,6 +203,7 @@ func test_night_begins_at_truce_and_only_authorized_automatic_repairs_charge() -
 	var gate := siege.fortress.segments[siege.fortress.gate_index]
 	gate.damage(100)
 	var damaged := gate.hp
+	var quote := CampaignFort.repair_price(db.rules.economy, gate)
 	var gold := camp.gold
 	world.tick = SimWorld.TICK_RATE
 	camp.update(world)
@@ -211,7 +212,7 @@ func test_night_begins_at_truce_and_only_authorized_automatic_repairs_charge() -
 	world.tick += SimWorld.TICK_RATE
 	camp.update(world)
 	assert_true(gate.hp > damaged)
-	assert_eq(gold - camp.gold, CampaignFort.repair_price(db.rules.economy, gate))
+	assert_eq(gold - camp.gold, quote)
 	assert_true(siege.night_repair_enabled(), "repair does not leave the mode")
 
 
