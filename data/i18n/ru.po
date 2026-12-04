@@ -2950,14 +2950,14 @@ msgstr "Стойкость отряда падает от потерь, ран, 
 msgid "Walls and gate"
 msgstr "Стены и ворота"
 
-msgid "Each wall section has its own health. A breached section lets the enemy through and its towers fall silent. Infantry can man the wall walk: right-click a section in the morning or use the walls page. Repair damaged sections with gold at night or with sappers during the fight. Attackers with nobody to fight hack at the wall with their own weapons (at 15% of their damage): a wall left unguarded still wears down. A paid repair also restores 30% of a tower's health."
-msgstr "У каждого участка стены своя прочность. Через пролом враг проходит внутрь, а башни участка замолкают. Пехоту можно поставить на стену: правый щелчок по участку утром или страница стен. Чините повреждённые участки золотом ночью или сапёрами во время боя. Враги, которым не с кем драться, рубят стену своим оружием (15% их урона): даже стена без защитников понемногу разрушается. Платная починка также восстанавливает 30% прочности башни."
+msgid "Each wall section holds eight soldiers. Build up to two rows directly behind it for 16 or 24 places. Right-click a section to post infantry. Click a wall between battles to repair it or reinforce it for 100 gold. Reinforcement gives 300 extra health and is available once per section. Sappers repair the castle wall in battle. Unguarded castle walls take 32% of ordinary weapon damage."
+msgstr "На участке стены помещаются восемь бойцов. Пристройте к нему изнутри один или два ряда, чтобы разместить 16 или 24 бойца. Правый щелчок по участку отправляет пехоту на стену. Между боями щёлкните по стене, чтобы починить её или усилить за 100 золота. Усиление добавляет 300 прочности и доступно один раз на участок. В бою стены замка чинят сапёры. Стена замка без защитников получает 32% обычного урона оружия."
 
 msgid "Towers and traps"
 msgstr "Башни и ловушки"
 
-msgid "Click a spot on the wall to build a tower there (towers need 80 px between them). Each tower grows to level 3 along Power or Range. Traps go in front of a section: stakes and caltrops wound, tar slows and burns when lit, mines blow up once, wards blunt enemy magic. Fortify as before (keep page) buys back the last battle's towers, upgrades and traps in one click."
-msgstr "Щёлкните по месту на стене, чтобы поставить там башню (между башнями нужно 80 px). Каждая башня растёт до 3-го уровня по ветке «Сила» или «Дальность». Ловушки ставятся перед участком: колья и «чеснок» ранят, смола замедляет и горит, если поджечь, мина взрывается один раз, руны ослабляют вражескую магию. «Укрепить как раньше» (страница крепости) одним щелчком выкупает башни, улучшения и ловушки прошлого боя."
+msgid "Select a tower or trap in the construction menu, then place it on the field. Leave at least 64 px between towers and clear space at the wall. Each tower grows to level 3 along Power or Range. Stakes and caltrops wound, tar slows and burns when lit, mines blow up once, and wards blunt enemy magic. Fortify as before on the keep page buys back the last battle's works and upgrades."
+msgstr "Выберите башню или ловушку в меню строительства, затем укажите место на поле. Между башнями оставляйте не менее 64 пикселей и держите их в стороне от кладки. Каждая башня растёт до 3-го уровня по ветке «Сила» или «Дальность». Колья и «чеснок» ранят, смола замедляет и горит при поджоге, мина взрывается один раз, а руны ослабляют вражескую магию. Кнопка «Укрепить как раньше» на странице крепости выкупает укрепления и улучшения прошлого боя."
 
 msgid "Siege engines"
 msgstr "Осадные машины"
@@ -2968,8 +2968,8 @@ msgstr "Лестницы и осадные башни выводят врага 
 msgid "Gold and supplies"
 msgstr "Золото и припасы"
 
-msgid "Gold comes every morning, for every repelled assault and for kills (more with a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn gunpowder: buy it in the keep. Buildings pay off over days: the market brings gold, barracks give squad slots."
-msgstr "Золото приходит каждое утро, за каждый отбитый штурм и за убитых (больше при хорошей оценке). Пленных выкупают на рассвете. Ружья и пушечные башни тратят порох: покупайте его в крепости. Постройки окупаются за несколько дней: рынок приносит золото, казармы дают места для отрядов."
+msgid "Gold comes every morning, for every repelled assault and for kills. Prisoners are ransomed at dawn. Guns and cannon towers use gunpowder, which you can buy in the keep. Markets and up to six tenements bring gold. Each barracks gives four squad slots. Click its building to open recruitment."
+msgstr "Золото приходит каждое утро, за отбитые штурмы и за убитых врагов. Пленных выкупают на рассвете. Ружья и пушечные башни тратят порох, который можно купить в крепости. Рынок и до шести доходных домов приносят золото. Каждая казарма даёт четыре места для отрядов. Щёлкните по казарме, чтобы открыть найм."
 
 msgid "Heroes lead: squads near them stand firmer. They gain levels from battles, wear gear bought on the army page and, as veterans, pick a path: Steady (their own squad never wavers) or Inspiring (nearby squads stand firmer)."
 msgstr "Герои ведут за собой: отряды рядом стоят крепче. Они растут в уровнях от боёв, носят снаряжение со страницы войска и, став ветеранами, выбирают путь: «Стойкость» (их отряд не дрогнет) или «Вдохновение» (соседние отряды стоят крепче)."
@@ -4915,8 +4915,8 @@ msgstr "Пехота держит ворота и стену — это осно
 msgid "The leader"
 msgstr "Лидер"
 
-msgid "Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as a swordsman and hits harder than a greatsword. Every squad close to him (his own included) stands firmer (+12 resolve) and strikes 15% harder in melee. His ability (the button on the orders page) rallies fleeing squads at once (Captain), shields his men (Marshal) or smites mages and undead (Warden). He gains levels from battles: more damage, then Steady (his squad never wavers) or Inspiring (a stronger aura). Keep him behind the line he leads, not in front: a dead hero leads no one."
-msgstr "Герои (Капитан, Маршал, Хранитель) — лидеры. Герой втрое крепче мечника и бьёт сильнее двуручника. Каждый отряд рядом с ним (включая его собственный) держится стойче (+12 к стойкости) и бьёт в ближнем бою на 15% сильнее. Его способность (кнопка на странице приказов) сразу возвращает бегущих (Капитан), прикрывает своих (Маршал) или карает магов и нежить (Хранитель). Он растёт в уровнях от боёв: больше урона, затем «Стойкий» (его отряд не дрогнет) или «Вдохновляющий» (сильнее аура). Держите его позади строя, которым он командует, а не впереди: мёртвый герой никого не ведёт."
+msgid "Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as a swordsman and hits harder than a greatsword. Every squad close to him (his own included) stands firmer (+12 resolve) and strikes 15% harder in melee. His ability (the button on the orders page) rallies fleeing squads at once (Captain), shields his men (Marshal) or smites mages and undead (Warden). He gains levels from battles: more damage, then Steady (his squad never wavers) or Inspiring (a stronger aura). Keep your captain behind the line. His death ends the battle in defeat."
+msgstr "Герои (Капитан, Маршал, Хранитель) — лидеры. Герой втрое крепче мечника и бьёт сильнее двуручника. Каждый отряд рядом с ним (включая его собственный) держится стойче (+12 к стойкости) и бьёт в ближнем бою на 15% сильнее. Его способность (кнопка на странице приказов) сразу возвращает бегущих (Капитан), прикрывает своих (Маршал) или карает магов и нежить (Хранитель). Он растёт в уровнях от боёв: больше урона, затем «Стойкий» (его отряд не дрогнет) или «Вдохновляющий» (сильнее аура). Держите капитана позади строя. Его гибель сразу приводит к поражению."
 
 msgid "Fleeing and rallying"
 msgstr "Бегство и сбор"
