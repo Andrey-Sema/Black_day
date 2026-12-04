@@ -131,3 +131,119 @@ func test_packed_posts_on_twelve_and_thirteen_do_not_stack_at_map_edge() -> void
 			assert_true(wall.bounds.has_point(destination))
 			assert_true(destination.x < wall.x - wall.half_width)
 			used.append(destination)
+
+
+func test_cavalry_orders_respect_the_bands_next_to_section_eight() -> void:
+	_march_world()
+	var sections := _wall.segments
+	# Section labels are one-based. Section 7 is the gate and Section 8 has index 7.
+	for kind: StringName in [&"scout_rider", &"gendarme"]:
+		for side: float in [-1.0, 1.0]:
+			for label in range(7, 10):
+				var center := sections[label - 1].center()
+				_ride_across_frontage(kind, side, center, 0.0, 0)
+			for seam: float in [sections[7].band.x, sections[7].band.y]:
+				_ride_across_frontage(kind, side, seam, -35.0, 0)
+				_ride_across_frontage(kind, side, seam, 35.0, 0)
+
+
+func test_cavalry_orders_cross_only_the_open_neighbour_of_section_eight() -> void:
+	# The same order aimed across Section 8 succeeds via an actual opening on either side.
+	_march_world()
+	var center := _wall.segments[7].center()
+	for label: int in [7, 9]:
+		for side: float in [-1.0, 1.0]:
+			_ride_across_frontage(&"scout_rider", side, center, 35.0, label)
+
+
+func _ride_across_frontage(
+	kind: StringName, side: float, line: float, diagonal: float, open_label: int
+) -> void:
+	_march_world()
+	if open_label == _wall.gate_index + 1:
+		assert_true(_world.queue_command(SiegeCommand.create(1, ACTION.OPEN_GATE)))
+	elif open_label > 0:
+		var breach := _wall.segments[open_label - 1]
+		_siege.damage_wall(_world, breach, breach.hp)
+	var start := Vector2(_wall.x + side * 180.0, line - diagonal)
+	var goal := Vector2(_wall.x - side * 180.0, line + diagonal)
+	var team := int(side > 0.0 and open_label == 0)
+	_world.attacker_controlled = team == 1
+	var rider := _spawn(kind, start, team)
+	assert_true(_world.queue_command(MoveCommand.create(1, [rider.id], goal)))
+	var route := "%s from %s to %s, opening %d" % [kind, start, goal, open_label]
+	for tick in 220:
+		_world.step()
+		if not _legal_crossing(rider.prev_anchor, rider.anchor, open_label):
+			fail("anchor crossed closed masonry: " + route)
+			return
+		for member in rider.members:
+			if not _legal_crossing(member.prev_pos, member.pos, open_label):
+				fail("member crossed closed masonry: " + route)
+				return
+	assert_true(rider.anchor.distance_to(start) > 100.0, "order moved the squad: " + route)
+	if open_label > 0:
+		assert_true(rider.anchor.distance_to(goal) < 10.0, "ride via the opening: " + route)
+		for member in rider.members:
+			assert_true(_wall.side(member.pos) == -side, "all riders got through: " + route)
+
+
+func _legal_crossing(before: Vector2, after: Vector2, open_label: int) -> bool:
+	if _wall.side(before) == _wall.side(after):
+		return true
+	var section := _wall.section_at(_wall.crossing_y(before, after))
+	return section.index + 1 == open_label and section.passable()
+
+
+func test_cavalry_goes_around_both_pieces_of_the_joint_at_section_eight() -> void:
+	for side: float in [-1.0, 1.0]:
+		_ride_around_joint(side)
+
+
+func _ride_around_joint(side: float) -> void:
+	_march_world()
+	var section := _wall.segments[7]
+	var depth := _siege.catalog.number("field_wall_length")
+	var outward := Vector2(side, 0.0)
+	var face := _wall.center(section) + outward * _wall.half_width
+	var joint := face + outward * depth * 0.5
+	for offset: float in [4.0, depth - 4.0]:
+		var command := SiegeCommand.create(
+			_world.tick + 1, ACTION.BUILD_WALL, -1, [], SiegeCommand.WALL_ACROSS
+		)
+		command.point = joint + outward * offset
+		assert_true(_world.queue_command(command))
+		_run(1)
+	var works := _siege.works
+	assert_eq(works.walls.size(), 2)
+	if works.walls.size() != 2:
+		return
+	var first := works.wall_rect(works.walls[0])
+	var second := works.wall_rect(works.walls[1])
+	assert_near(first.get_center().x, joint.x, 0.01)
+	assert_near(second.get_center().x, joint.x + side * depth, 0.01)
+	var start := face + outward * 44.0 + Vector2.UP * 80.0
+	var goal := start + outward * 42.0 + Vector2.DOWN * 160.0
+	var squad := _spawn(&"scout_rider", start)
+	assert_true(_world.queue_command(MoveCommand.create(_world.tick + 1, [squad.id], goal)))
+	for tick in 360:
+		_world.step()
+		for unit in squad.members:
+			if (
+				first.has_point(unit.pos)
+				or second.has_point(unit.pos)
+				or _wall.side(unit.pos) != side
+			):
+				fail("rider entered masonry at the joint: %s" % unit.pos)
+				return
+	assert_true(squad.anchor.distance_to(goal) < 10.0, "the squad rode around the far end")
+
+
+func _march_world() -> void:
+	var bounds := _db.siege.march_field()
+	_world = SimWorld.new(_db, 77, bounds)
+	_siege = SiegeBattle.new(_db.siege, bounds)
+	_world.siege = _siege
+	_wall = _siege.fortress
+	_spawn(&"militia", Vector2(150.0, 40.0)).stance = SimSquad.Stance.HOLD_GROUND
+	_spawn(&"militia", Vector2(3300.0, 1500.0), 1).stance = SimSquad.Stance.HOLD_GROUND
