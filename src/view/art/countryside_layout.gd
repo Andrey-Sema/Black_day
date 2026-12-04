@@ -1,0 +1,363 @@
+class_name CountrysideLayout
+extends RefCounted
+## Lays out the countryside around a siege field for one CountryScene: crop parcels for the
+## ground shader, a tree line on the edge of the woods, hedges round the outer fields and the
+## scene's set pieces (CountrysideSets). Nothing tall stands inside the field, so the scenery
+## never hides troops or promises cover the battle does not have. Deterministic: the same
+## scene and fortress always give the same countryside.
+
+## Crop tiles in the ground shader's atlas (tools/art/bake_ground_tiles.py), in atlas order.
+const CROPS: Array[String] = [
+	"furrows", "wheat", "stubble", "greens", "pasture", "fallow", "ash", "marsh", "snow"
+]
+## The ground shader's parcel arrays hold this many.
+const MAX_PARCELS: int = 40
+## Where the woods begin past each edge (projected px): north, south, west, east.
+const FOREST_DEPTH := Vector4(430.0, 400.0, 560.0, 640.0)
+const FOREST_WAVE: float = 70.0
+## East of here (field px) the woods close in on the road: the farms stay near the keep.
+const WILD_FROM: float = 2500.0
+const WILD_TO: float = 3700.0
+const WILD_DEPTH: float = 0.45
+## A gap left between the field's edge and the first fields (projected px).
+const VERGE: float = 34.0
+## Half the width of the clearing the road cuts through the western and eastern woods.
+const ROAD_CLEARING: float = 90.0
+## Half the width a set piece keeps clear of fields (field px).
+const SET_CLEARANCE: float = 190.0
+const SEASON_TINT: Dictionary[String, Color] = {
+	"summer": Color(1.0, 1.0, 1.0),
+	"autumn": Color(1.08, 0.97, 0.78),
+	"winter": Color(0.92, 0.97, 1.04),
+	"ash": Color(0.80, 0.78, 0.72),
+}
+
+
+class Item:
+	var sheet: String
+	var cell: int
+	## Ground point under the prop (projected px).
+	var foot: Vector2
+	var size: float = 1.0
+	var tint := Color.WHITE
+	## A moving part drawn by CountryLife: "" none, smoke, sails, fire, glow.
+	var life: String = ""
+	## Where the moving part sits from the foot (projected px).
+	var anchor := Vector2.ZERO
+
+	func _init(p_sheet: String, p_cell: int, p_foot: Vector2, p_size: float = 1.0) -> void:
+		sheet = p_sheet
+		cell = p_cell
+		foot = p_foot
+		size = p_size
+
+
+class Plan:
+	## Ground parcels: centre and half size (field px, before projection).
+	var parcels: Array[Vector4] = []
+	## Per parcel: angle, crop index, ragged edge (0..1), cover (0..1).
+	var kinds: Array[Vector4] = []
+	var items: Array[Item] = []
+	## Animals grazing (CountryLife walks them): projected point, x = 0 sheep / 1 cow in z.
+	var herds: Array[Vector3] = []
+	## Where flocks of birds circle (projected px).
+	var roosts: PackedVector2Array = []
+	var forest_depth := FOREST_DEPTH
+	var tint := Color.WHITE
+	## Crop index of a ground cover (-1 none) and its share.
+	var cover := Vector2(-1.0, 0.0)
+	## Brook: on, x (projected), pond depth past the north edge, width.
+	var brook := Vector4.ZERO
+	var forest: String = "forest"
+	## The fortress layout's river or hill (FrontArt.moat_for): nothing stands in its water.
+	var moat := Vector4.ZERO
+	## The siege field (projected px).
+	var field: Rect2
+
+	func add(item: Item) -> Item:
+		items.append(item)
+		return item
+
+
+## Projected depth of the woods past an edge at [param along] (x for north and south, y for
+## west and east): the same wave as the ground shader's forest_edge().
+static func forest_edge(plan: Plan, along: float, side: int) -> float:
+	var depth: float = [plan.forest_depth.x, plan.forest_depth.y, plan.forest_depth.z][mini(
+		side, 2
+	)]
+	if side == 3:
+		depth = plan.forest_depth.w
+	var wave := 0.6 * sin(along * 0.0031 + side * 1.7) + 0.4 * sin(along * 0.0089 + side * 4.1)
+	return depth + FOREST_WAVE * wave
+
+
+static func compose(
+	wall: SiegeFortress, terrain: String, scene: CountryScene, moat := Vector4.ZERO
+) -> Plan:
+	var plan := Plan.new()
+	plan.moat = moat
+	var field := BattleSpace.PROJECTION * wall.bounds
+	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+	var front := FrontArt.layout_for(terrain, wall.bounds)
+	plan.field = field
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(scene.id + terrain)
+	plan.forest = scene.forest
+	plan.tint = SEASON_TINT.get(scene.season, Color.WHITE)
+	if not scene.cover.is_empty():
+		plan.cover = Vector2(CROPS.find(scene.cover), scene.cover_share)
+	if scene.brook and front.x != 1:
+		plan.brook = Vector4(1.0, gate.x + 960.0, 150.0, 15.0)
+	var taken: Array[Vector2] = []
+	for piece in scene.sets:
+		taken.append(Vector2(piece.x, 1.0 if piece.north else -1.0))
+	for north: bool in [true, false]:
+		_farm_band(plan, rng, field, gate, front, scene, north, taken)
+	_west_farms(plan, rng, field, scene)
+	_tree_lines(plan, rng, field, gate, front, scene)
+	for piece in scene.sets:
+		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
+	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
+	return plan
+
+
+## A patchwork of parcels along one long edge, from the verge to the woods: a near row
+## hedged on its far side and, where the woods stand back, a second row behind it.
+static func _farm_band(
+	plan: Plan,
+	rng: RandomNumberGenerator,
+	field: Rect2,
+	gate: Vector2,
+	front: Vector4,
+	scene: CountryScene,
+	north: bool,
+	taken: Array[Vector2]
+) -> void:
+	var sign := -1.0 if north else 1.0
+	var edge := field.position.y if north else field.end.y
+	var x := field.position.x - 560.0
+	while x < WILD_FROM + 300.0 and plan.parcels.size() < MAX_PARCELS - 8:
+		var width := rng.randf_range(300.0, 440.0)
+		var center_x := x + width * 0.5
+		x += width + rng.randf_range(16.0, 26.0)
+		if _near_set(center_x - gate.x, north, taken) or not _open_ground(center_x, front, north):
+			continue
+		if plan.moat.x == 1 and absf(center_x - (plan.moat.y + plan.moat.z) * 0.5) < width:
+			continue  # the river of a river keep runs on through the farmland
+		var reach := (
+			forest_edge(plan, center_x, 0 if north else 1) * _wildness(center_x) - VERGE - 50.0
+		)
+		var depth := minf(rng.randf_range(150.0, 210.0) * BattleSpace.DEPTH, reach * 0.55)
+		if depth < 60.0:
+			continue
+		var crop := scene.farms[rng.randi() % scene.farms.size()]
+		var near := edge + sign * (VERGE + depth * 0.5)
+		_parcel(plan, rng, Vector2(center_x, near), Vector2(width, depth), crop, 0.25)
+		_hedge_round(plan, rng, Vector2(center_x, near), Vector2(width, depth), north, scene)
+		var room := reach - depth - 22.0
+		if room > 70.0 and rng.randf() < 0.8:
+			var far_depth := minf(room - 10.0, rng.randf_range(100.0, 170.0))
+			var far := near + sign * (depth * 0.5 + 22.0 + far_depth * 0.5)
+			var second := scene.farms[rng.randi() % scene.farms.size()]
+			var far_size := Vector2(width * rng.randf_range(0.8, 0.97), far_depth)
+			_parcel(plan, rng, Vector2(center_x, far), far_size, second, 0.3)
+
+
+static func _west_farms(
+	plan: Plan, rng: RandomNumberGenerator, field: Rect2, scene: CountryScene
+) -> void:
+	var y := field.position.y + 40.0
+	while y < field.end.y - 80.0 and plan.parcels.size() < MAX_PARCELS:
+		var depth := rng.randf_range(200.0, 300.0)
+		var width := rng.randf_range(280.0, 380.0)
+		var center := Vector2(field.position.x - VERGE - width * 0.5, y + depth * 0.5)
+		var crop := scene.farms[rng.randi() % scene.farms.size()]
+		_parcel(plan, rng, center, Vector2(width, depth), crop, 0.25)
+		y += depth + rng.randf_range(20.0, 34.0)
+
+
+## One parcel in projected px; the shader takes it in field px (depth unprojected). It gets
+## sheaves, a scarecrow or a haystack to suit its crop.
+static func _parcel(
+	plan: Plan,
+	rng: RandomNumberGenerator,
+	center: Vector2,
+	size: Vector2,
+	crop: String,
+	ragged: float
+) -> bool:
+	if plan.parcels.size() >= MAX_PARCELS or crop == "pasture":
+		return false
+	var ground := Vector2(center.x, center.y / BattleSpace.DEPTH)
+	var half := Vector2(size.x, size.y / BattleSpace.DEPTH) * 0.5
+	plan.parcels.append(Vector4(ground.x, ground.y, half.x, half.y))
+	var angle := 0.0 if rng.randf() < 0.6 else PI * 0.5
+	angle += rng.randf_range(-0.04, 0.04)
+	plan.kinds.append(Vector4(angle, maxi(0, CROPS.find(crop)), ragged, 0.93))
+	if crop == "stubble" and rng.randf() < 0.8:
+		for i in rng.randi_range(2, 4):
+			var spot := center + Vector2(rng.randf_range(-0.4, 0.4) * size.x, 0.0)
+			spot.y += rng.randf_range(-0.3, 0.3) * size.y
+			_small(plan, rng, "stooks", spot)
+	elif crop in ["furrows", "greens"] and rng.randf() < 0.3:
+		_small(plan, rng, "scarecrow", center + Vector2(rng.randf_range(-40, 40), 0))
+	elif crop == "wheat" and rng.randf() < 0.35:
+		_small(plan, rng, "haystack", center + Vector2(size.x * 0.32, size.y * 0.25))
+	return true
+
+
+static func _hedge_round(
+	plan: Plan,
+	rng: RandomNumberGenerator,
+	center: Vector2,
+	size: Vector2,
+	north: bool,
+	scene: CountryScene
+) -> void:
+	var kind := "hedge"
+	if scene.forest == "crags" or scene.season == "winter":
+		kind = "drystone"
+	elif rng.randf() < 0.3:
+		kind = "wattle"
+	var outer := center.y + (-1.0 if north else 1.0) * (size.y * 0.5 + 6.0)
+	_fence_run(plan, rng, kind + "_x", center.x - size.x * 0.5, center.x + size.x * 0.5, outer)
+	for side: float in [-1.0, 1.0]:
+		if rng.randf() < 0.6:
+			var x := center.x + side * (size.x * 0.5 + 10.0)
+			var y0 := center.y - size.y * 0.5
+			for step in int(size.y / 30.0):
+				var at := Vector2(x, y0 + 15.0 + step * 30.0)
+				var cells := EnvironmentKit.cells("fences", kind + "_y")
+				if not cells.is_empty() and rng.randf() > 0.12:
+					plan.add(Item.new("fences", cells[0], at, rng.randf_range(0.92, 1.05)))
+	if rng.randf() < 0.45:
+		var corner := Vector2(center.x + size.x * 0.5 * (1.0 if rng.randf() < 0.5 else -1.0), outer)
+		tree(plan, rng, corner, scene, 0.9)
+
+
+static func _fence_run(
+	plan: Plan, rng: RandomNumberGenerator, prop: String, from: float, to: float, y: float
+) -> void:
+	var cells := EnvironmentKit.cells("fences", prop)
+	if cells.is_empty():
+		return
+	var x := from + 22.0
+	while x < to - 18.0:
+		if rng.randf() > 0.1:
+			var at := Vector2(x, y + rng.randf_range(-2.0, 2.0))
+			plan.add(Item.new("fences", cells[0], at, rng.randf_range(0.95, 1.08)))
+		x += 36.0
+
+
+## Two ragged rows of trees where the woods begin, in front of the painted forest.
+static func _tree_lines(
+	plan: Plan,
+	rng: RandomNumberGenerator,
+	field: Rect2,
+	gate: Vector2,
+	front: Vector4,
+	scene: CountryScene
+) -> void:
+	for side in 4:
+		var horizontal := side < 2
+		var from := (field.position.x - 1400.0) if horizontal else (field.position.y - 600.0)
+		var to := (field.end.x + 1400.0) if horizontal else (field.end.y + 600.0)
+		var along := from
+		while along < to:
+			along += rng.randf_range(34.0, 62.0)
+			var depth := forest_edge(plan, along, side)
+			if horizontal:
+				depth *= _wildness(along)
+			elif absf(along - gate.y) < ROAD_CLEARING:
+				continue  # the road leaves the field through the woods
+			for row in 2:
+				var inset := rng.randf_range(4.0, 26.0) + row * 22.0
+				var spot := _edge_point(field, side, along, depth - inset)
+				if in_water(plan, spot, front) or (row == 1 and rng.randf() < 0.4):
+					continue
+				tree(plan, rng, spot + Vector2(rng.randf_range(-10, 10), 0), scene, 1.0)
+
+
+## A tree that suits the scene's woods and season.
+static func tree(
+	plan: Plan, rng: RandomNumberGenerator, foot: Vector2, scene: CountryScene, size: float
+) -> void:
+	var kinds: Array[String] = ["oak", "oak", "beech", "poplar", "birch"]
+	match scene.forest:
+		"forest_pine":
+			kinds = ["pine", "pine", "pine", "birch", "oak"]
+		"forest_autumn":
+			kinds = ["oak_autumn", "beech_autumn", "birch_autumn", "oak", "dead"]
+		"crags":
+			kinds = ["pine", "pine", "oak", "dead"]
+	if scene.season == "winter":
+		kinds = ["pine_snow", "pine_snow", "pine", "dead"]
+	elif scene.season == "ash":
+		kinds = ["charred", "dead", "charred", "oak_autumn"]
+	var cells := EnvironmentKit.cells("trees", kinds[rng.randi() % kinds.size()])
+	if cells.is_empty():
+		return
+	var cell := cells[rng.randi() % cells.size()]
+	plan.add(Item.new("trees", cell, foot, size * rng.randf_range(0.88, 1.16)))
+
+
+static func _small(plan: Plan, rng: RandomNumberGenerator, prop: String, foot: Vector2) -> Item:
+	var cells := EnvironmentKit.cells("small", prop)
+	if cells.is_empty():
+		return null
+	var cell := cells[rng.randi() % cells.size()]
+	return plan.add(Item.new("small", cell, foot, rng.randf_range(0.9, 1.1)))
+
+
+static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> Vector2:
+	match side:
+		0:
+			return Vector2(along, field.position.y - depth)
+		1:
+			return Vector2(along, field.end.y + depth)
+		2:
+			return Vector2(field.position.x - depth, along)
+	return Vector2(field.end.x + depth, along)
+
+
+## 1 near the keep, less where the woods close in on the eastern approach.
+static func _wildness(x: float) -> float:
+	return 1.0 - (1.0 - WILD_DEPTH) * smoothstep(WILD_FROM, WILD_TO, x)
+
+
+static func _near_set(x: float, north: bool, taken: Array[Vector2]) -> bool:
+	for spot in taken:
+		if (spot.y > 0.0) == north and absf(spot.x - x) < SET_CLEARANCE:
+			return true
+	return false
+
+
+## Fields stay off the river of a ford, the sea of a port and the slopes of a pass.
+static func _open_ground(x: float, front: Vector4, north: bool) -> bool:
+	match int(front.x):
+		1:
+			return absf(x - front.y) > front.z + 150.0
+		2:
+			return north or x < front.y - 720.0
+		3:
+			return x < front.y - 160.0
+	return true
+
+
+static func in_water(plan: Plan, point: Vector2, front: Vector4) -> bool:
+	# The moat river meanders up to 55 px past the field (stonewatch_ground paint_moat).
+	if plan.moat.x == 1 and point.x > plan.moat.y - 90.0 and point.x < plan.moat.z + 90.0:
+		return true
+	match int(front.x):
+		1:
+			return absf(point.x - front.y) < front.z + 30.0
+		2:
+			return point.x > coast_x(plan, front, point.y) - 20.0 and point.y > front.z - 20.0
+	return false
+
+
+## Where the sea of a port begins at [param y]: the wall's line in the field, then a bay
+## swinging west past its southern edge (stonewatch_ground paint_front).
+static func coast_x(plan: Plan, front: Vector4, y: float) -> float:
+	var bay := maxf(y - plan.field.end.y, 0.0)
+	return front.y - bay * 0.9 - 40.0 * sin(y * 0.007) * smoothstep(0.0, 200.0, bay)

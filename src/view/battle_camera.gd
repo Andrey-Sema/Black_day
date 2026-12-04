@@ -4,7 +4,9 @@ extends Camera2D
 
 const EDGE_ZONE: float = 24.0
 const PAN_SPEED: float = 900.0
-const MIN_ZOOM: float = 0.2
+## Far enough to see the whole field and its countryside; further out the view showed past the
+## woods into the empty map.
+const MIN_ZOOM: float = 0.4
 const MAX_ZOOM: float = 3.0
 
 var field: Rect2

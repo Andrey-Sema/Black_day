@@ -1,0 +1,106 @@
+{
+ "buildings": {
+  "cell": [
+   256,
+   256
+  ],
+  "columns": 4,
+  "foot": 64,
+  "props": [
+   "cottage",
+   "cottage_slate",
+   "barn",
+   "chapel",
+   "watchtower",
+   "foundry",
+   "windmill",
+   "ruin",
+   "tent_round",
+   "tent_ridge",
+   "beacon",
+   "pier",
+   "rowboats",
+   "cog",
+   "bridge",
+   "standing_stones"
+  ]
+ },
+ "fences": {
+  "cell": [
+   96,
+   80
+  ],
+  "columns": 4,
+  "foot": 26,
+  "props": [
+   "hedge_x",
+   "hedge_y",
+   "wattle_x",
+   "wattle_y",
+   "drystone_x",
+   "drystone_y",
+   "palisade_x",
+   "palisade_y"
+  ]
+ },
+ "small": {
+  "cell": [
+   96,
+   96
+  ],
+  "columns": 6,
+  "foot": 26,
+  "props": [
+   "bush",
+   "bush",
+   "bush_flowering",
+   "bush_autumn",
+   "haystack",
+   "haystack",
+   "stooks",
+   "stooks",
+   "scarecrow",
+   "boulder",
+   "boulder",
+   "boulder",
+   "reeds",
+   "reeds",
+   "stump",
+   "log_pile",
+   "cart",
+   "barrels",
+   "graves",
+   "campfire",
+   "sheep",
+   "cow",
+   "beehives",
+   "well"
+  ]
+ },
+ "trees": {
+  "cell": [
+   160,
+   200
+  ],
+  "columns": 4,
+  "foot": 30,
+  "props": [
+   "oak",
+   "oak",
+   "oak",
+   "oak_autumn",
+   "beech",
+   "beech_autumn",
+   "poplar",
+   "poplar",
+   "pine",
+   "pine",
+   "pine_snow",
+   "birch",
+   "birch_autumn",
+   "willow",
+   "dead",
+   "charred"
+  ]
+ }
+}

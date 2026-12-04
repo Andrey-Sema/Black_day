@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D valley : source_color, filter_linear, repeat_disable;
+uniform sampler2D valley : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 landmarks;
 uniform vec2 extent;
 uniform sampler2D paving : source_color, filter_linear, repeat_enable;
@@ -11,8 +11,33 @@ uniform sampler2D scree : source_color, filter_linear, repeat_enable;
 uniform float battle_seconds;
 uniform sampler2D water : source_color, filter_linear, repeat_enable;
 uniform vec4 terrain_shape;
+// The fortress layout's ground: (1 river / 2 hill, near x, far x, causeway half) projected.
+uniform vec4 moat = vec4(0.0);
+// Crags past the field on a mountain pass (the crags woods tile).
+uniform sampler2D rocks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool valley_yards = false;
 uniform vec4 court_paving[8];
+// The countryside around the field (Countryside): seamless crop tiles in a 3 x 3 atlas
+// (CountrysideLayout.CROPS order), mapped by ground coordinates so rows recede with the camera.
+uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
+// A seamless tile of woodland (or crags) seen from the battle camera, 384 x 256 screen px.
+uniform sampler2D forest : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 field_rect = vec4(0.0, 0.0, 4096.0, 1098.0);
+// Crop parcels: ground centre and half size; angle, crop, edge wear and cover.
+uniform vec4 parcels[40];
+uniform vec4 parcel_kinds[40];
+uniform int parcel_count = 0;
+// Where the woods begin past each edge (projected px): north, south, west, east depth.
+uniform vec4 forest_depth = vec4(380.0, 340.0, 520.0, 700.0);
+uniform float forest_wave = 70.0;
+// Tint of the pasture outside the field (season) and a ground cover over everything (ash,
+// marsh, snow): crop index (-1 none) and share.
+uniform vec3 outskirts_tint = vec3(1.0);
+uniform vec2 ground_cover = vec2(-1.0, 0.0);
+// A brook north of the field ending in a pond: (on, x, pond depth past the edge, width).
+uniform vec4 brook = vec4(0.0);
+const float DEPTH = 0.66;
+const vec3 PASTURE_MEAN = vec3(0.39, 0.47, 0.22);
 varying vec2 field_position;
 
 // Smooth value noise in 0..1: breaks straight edges and mirror symmetry.
@@ -31,43 +56,38 @@ float noise(vec2 p) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+vec3 crop(int kind, vec2 uv) {
+	vec2 cell = vec2(float(kind % 3), float(kind / 3));
+	// Keep the filter's footprint inside the cell: at a coarse mip it would reach the next crop.
+	float margin = 0.6 * max(length(dFdx(uv)), length(dFdy(uv))) + 0.003;
+	vec2 inside = clamp(fract(uv), margin, 1.0 - margin);
+	return textureGrad(crops, (cell + inside) / 3.0, dFdx(uv) / 3.0, dFdy(uv) / 3.0).rgb;
+}
+
 void vertex() {
 	field_position = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 }
 
-vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness) {
-	int kind = int(terrain_shape.x);
-	float edge = -100.0;
-	float shallows = 0.0;
-	if (kind == 1) {
-		edge = terrain_shape.z - abs(p.x - terrain_shape.y);
-		shallows = 1.0 - smoothstep(terrain_shape.w - 7.0, terrain_shape.w + 5.0, abs(p.y - gate_y));
-	} else if (kind == 2) {
-		edge = min(p.x - terrain_shape.y, p.y - terrain_shape.z);
-	} else if (kind == 3) {
-		float slope = min(p.x - terrain_shape.y, abs(p.y - terrain_shape.z) - terrain_shape.w);
-		vec2 stone_uv = p / vec2(479.0, 358.0);
-		vec3 dominant = texture(scree, stone_uv).rgb;
-		vec3 speckle = texture(scree, stone_uv * 1.76 + vec2(.34, .62)).rgb;
-		vec3 shelves = mix(dominant, speckle, .26) * vec3(.81, .80, .73);
-		float shoulder = slope + roughness * 2.4 + 9.0 * sin(p.x * .013 + p.y * .009);
-		return mix(ground, shelves, smoothstep(-21.0, 34.0, shoulder) * .89);
-	} else {
-		return ground;
-	}
+// How far past the field's edge a point lies (projected px; negative inside).
+float beyond_field(vec2 p) {
+	vec2 low = field_rect.xy - p;
+	vec2 high = p - field_rect.xy - field_rect.zw;
+	return max(max(low.x, high.x), max(low.y, high.y));
+}
 
-	float bankside = kind == 1 ? p.y : p.x;
-	float wander = sin(bankside * .018) * 8.0 + sin(bankside * .048) * 4.0;
-	float bank = edge + roughness + wander;
-	// Weathered shoals soften the painted edge while the ford stays aligned to the route.
-	bank = mix(bank, edge, shallows * .75);
+// Water with a gravel bank: [param bank] is how far inside the water a point lies.
+vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow) {
+	float past = smoothstep(0.0, 160.0, beyond_field(p));
 	vec3 gravel = texture(paving, p / vec2(112.0, 78.0)).rgb;
-	ground = mix(ground, gravel * vec3(.68, .61, .43), smoothstep(-17.0, 0.0, bank) * .66);
-	vec2 flow = kind == 1 ? vec2(.018, -.085) : vec2(-.041, .031);
+	// Past the field the shore widens into a beach of sand and shingle.
+	float shore = smoothstep(-17.0 - 30.0 * past, 0.0, bank);
+	ground = mix(ground, gravel * mix(vec3(.68, .61, .43), vec3(.86, .78, .58), past), shore * .66);
 	vec2 uv = p / vec2(252.0, 166.0);
 	vec3 current = texture(water, uv + battle_seconds * flow).rgb;
 	current = mix(current, texture(water, uv * .74 - battle_seconds * flow * .39).rgb, .29);
 	vec3 channel = current * vec3(.59, .86, .91) + vec3(.015, .075, .064);
+	// Deep water darkens away from the bank.
+	channel *= 1.0 - 0.32 * smoothstep(60.0, 520.0, bank);
 	float shoreline = 1.0 - smoothstep(3.0, 29.0, bank);
 	channel = mix(channel, gravel * vec3(.57, .75, .68), shoreline * .35);
 	vec3 ford = gravel * vec3(.55, .60, .53) + vec3(.07, .09, .077);
@@ -75,6 +95,95 @@ vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness) {
 	float foam = smoothstep(.74, .98, crest) * (1.0 - smoothstep(2.0, 17.0, abs(bank - 4.0)));
 	channel = mix(channel, vec3(.69, .79, .68), foam * .37);
 	return mix(ground, mix(channel, ford, shallows), smoothstep(-2.0, 5.0, bank));
+}
+
+// The mountainside of a pass: scree shelves in the field, crags and snow further out.
+vec3 paint_pass(vec3 ground, vec2 p, float roughness) {
+	float slope = min(p.x - terrain_shape.y, abs(p.y - terrain_shape.z) - terrain_shape.w);
+	vec2 stone_uv = p / vec2(479.0, 358.0);
+	vec3 dominant = texture(scree, stone_uv).rgb;
+	vec3 speckle = texture(scree, stone_uv * 1.76 + vec2(.34, .62)).rgb;
+	vec3 shelves = mix(dominant, speckle, .26) * vec3(.81, .80, .73);
+	// The slopes climb away from the road: terraces of rock, lit from the north-west.
+	float rise = clamp(slope / 360.0, 0.0, 1.0);
+	float strata = sin(slope * 0.09 + noise(p * 0.012) * 3.0);
+	float facing = p.y < terrain_shape.z ? 0.93 : 1.08;
+	shelves *= (0.9 + 0.18 * rise) * facing * (1.0 - 0.1 * smoothstep(0.75, 1.0, strata));
+	vec3 crag = texture(rocks, p / vec2(384.0, 256.0)).rgb * outskirts_tint;
+	// Higher up the scree gives way to crags and stunted pines, and past the field to bare rock.
+	float high = max(smoothstep(50.0, 300.0, slope) * 0.6, smoothstep(40.0, 240.0, beyond_field(p)));
+	shelves = mix(shelves, crag, high * 0.85);
+	if (ground_cover.x >= 0.0) {
+		// Snow (or ash) lies on the ledges, thicker higher up.
+		float lie = noise(p * 0.0065) * 0.55 + noise(p * 0.031) * 0.25 + rise * 0.35;
+		float ledge = smoothstep(0.62, 0.9, lie);
+		vec3 cover = crop(int(ground_cover.x), vec2(p.x, p.y / DEPTH) / 256.0);
+		shelves = mix(shelves, cover, ledge * ground_cover.y);
+	}
+	float shoulder = slope + roughness * 2.4 + 9.0 * sin(p.x * .013 + p.y * .009);
+	return mix(ground, shelves, smoothstep(-21.0, 34.0, shoulder) * .89);
+}
+
+vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness) {
+	int kind = int(terrain_shape.x);
+	float past = max(beyond_field(p), 0.0);
+	if (kind == 3) {
+		return paint_pass(ground, p, roughness);
+	}
+	float edge;
+	float shallows = 0.0;
+	if (kind == 1) {
+		// Past the field the river meanders off into the woods.
+		float bend = (sin(p.y * 0.0047) * 60.0 + sin(p.y * 0.013) * 18.0)
+			* smoothstep(0.0, 260.0, past);
+		edge = terrain_shape.z - abs(p.x - terrain_shape.y - bend);
+		shallows = 1.0 - smoothstep(terrain_shape.w - 7.0, terrain_shape.w + 5.0, abs(p.y - gate_y));
+	} else if (kind == 2) {
+		// South of the field the coast swings west round a bay.
+		float bay = max(p.y - field_rect.y - field_rect.w, 0.0);
+		float coast = bay * 0.9 + 40.0 * sin(p.y * 0.007) * smoothstep(0.0, 200.0, bay);
+		edge = min(p.x - terrain_shape.y + coast, p.y - terrain_shape.z);
+	} else {
+		return ground;
+	}
+	float bankside = kind == 1 ? p.y : p.x;
+	float wander = sin(bankside * .018) * 8.0 + sin(bankside * .048) * 4.0;
+	float bank = edge + roughness + wander;
+	// Weathered shoals soften the painted edge while the ford stays aligned to the route.
+	bank = mix(bank, edge, shallows * .75);
+	vec2 flow = kind == 1 ? vec2(.018, -.085) : vec2(-.041, .031);
+	return paint_water(ground, p, bank, shallows, flow);
+}
+
+// The fortress's own ground (FrontArt.moat_for): the river before a river keep with its
+// causeway, or the slope below a hill keep.
+vec3 paint_moat(vec3 ground, vec2 p, float gate_y, float roughness) {
+	if (moat.x < 0.5) {
+		return ground;
+	}
+	float mid = (moat.y + moat.z) * 0.5;
+	float half_width = (moat.z - moat.y) * 0.5;
+	if (moat.x < 1.5) {
+		float past = max(beyond_field(p), 0.0);
+		float bend = (sin(p.y * 0.0053 + 1.3) * 55.0) * smoothstep(0.0, 260.0, past);
+		float edge = half_width - abs(p.x - mid - bend);
+		float bank = edge + roughness + sin(p.y * .021) * 6.0 + sin(p.y * .057) * 3.0;
+		float causeway = 1.0 - smoothstep(moat.w - 6.0, moat.w + 4.0, abs(p.y - gate_y));
+		bank = mix(bank, edge, causeway);
+		return paint_water(ground, p, bank, causeway, vec2(.012, -.07));
+	}
+	// Hill: earth banks falling away east of the wall, with terraces and loose stone.
+	float t = clamp((p.x - moat.y) / (moat.z - moat.y), 0.0, 1.0);
+	// The hill is the keep's own: its slope fades out past the field's edges.
+	float band = smoothstep(moat.y - 30.0, moat.y + 10.0, p.x)
+		* (1.0 - smoothstep(moat.z - 20.0, moat.z + 50.0, p.x + roughness * 3.0))
+		* (1.0 - smoothstep(0.0, 140.0, beyond_field(p) + roughness * 4.0));
+	float terrace = smoothstep(0.72, 0.98, sin((p.x - moat.y) * 0.11 + noise(p * 0.018) * 2.4));
+	vec3 earth = mix(ground, texture(scree, p / vec2(479.0, 358.0)).rgb * vec3(.84, .8, .68), .3);
+	// Lit at the brow under the wall, in shade further down where the slope turns from the sun.
+	earth *= vec3(.9, .87, .78) * (1.08 - 0.22 * t);
+	ground = mix(ground, earth, band * (0.75 - 0.35 * t));
+	return ground * (1.0 - terrace * band * 0.16);
 }
 
 float farm_track(vec2 p, float start, float span, float rise, float width, float roughness) {
@@ -165,18 +274,141 @@ vec3 paint_court(vec3 ground, vec2 p, float roughness) {
 	return mix(ground, laid, max(patches, paved * (.84 - exposed * .21)));
 }
 
+// Grass outside the painted valley: the pasture tile, drawn halfway toward the
+// valley's colour beside it so the two meet without a seam or a yellow cast.
+vec3 pasture_of(vec2 w, vec3 valley_tone) {
+	vec3 turf = crop(4, w / 256.0);
+	vec3 toned = valley_tone * turf / PASTURE_MEAN;
+	float grey = dot(toned, vec3(0.3, 0.55, 0.15));
+	toned = mix(vec3(grey), toned, 0.85) * vec3(0.96, 1.0, 0.96);
+	return mix(turf, toned, 0.55) * 0.96;
+}
+
+// The edge of the woods past one side of the field: the same wave as
+// CountrysideLayout.forest_edge(), so the trees standing on it follow the painted line.
+float forest_edge(float along, float depth, float side) {
+	return depth + forest_wave * (0.6 * sin(along * 0.0031 + side * 1.7)
+		+ 0.4 * sin(along * 0.0089 + side * 4.1));
+}
+
+vec3 paint_parcels(vec3 ground, vec2 p) {
+	vec2 w = vec2(p.x, p.y / DEPTH);
+	for (int i = 0; i < 40; i++) {
+		if (i >= parcel_count) {
+			break;
+		}
+		vec4 box = parcels[i];
+		vec2 d = w - box.xy;
+		float reach = box.z + box.w + 30.0;
+		if (dot(d, d) > reach * reach) {
+			continue;
+		}
+		vec4 info = parcel_kinds[i];
+		float c = cos(info.x);
+		float s = sin(info.x);
+		vec2 local = vec2(c * d.x + s * d.y, -s * d.x + c * d.y);
+		vec2 q = abs(local) - box.zw;
+		float ragged = (noise(w * 0.045 + float(i) * 7.3) - 0.5) * 22.0 * info.z;
+		float edge = max(q.x, q.y) + ragged;
+		float cover = 1.0 - smoothstep(-4.0 - 14.0 * info.z, 1.5, edge);
+		if (cover <= 0.0) {
+			continue;
+		}
+		vec3 tile = crop(int(info.y), local / 256.0);
+		// A trodden headland runs round the crop.
+		float headland = smoothstep(-16.0, -6.0, edge) * 0.35;
+		tile = mix(tile, ground * 0.92, headland);
+		ground = mix(ground, tile, cover * info.w);
+	}
+	return ground;
+}
+
+vec3 paint_brook(vec3 ground, vec2 p) {
+	if (brook.x < 0.5) {
+		return ground;
+	}
+	float top = field_rect.y;
+	float pond_y = top - brook.z;
+	float north = forest_edge(p.x, forest_depth.x, 0.0);
+	vec2 to_pond = (p - vec2(brook.y, pond_y)) / vec2(92.0, 40.0);
+	float pond = 1.0 - length(to_pond);
+	float course = brook.y + 26.0 * sin(p.y * 0.013) + 12.0 * sin(p.y * 0.041);
+	float stream = brook.w - abs(p.x - course);
+	stream = p.y < pond_y && p.y > top - north - 40.0 ? stream : -99.0;
+	float wet = max(stream / brook.w, pond);
+	if (wet < -0.4) {
+		return ground;
+	}
+	vec3 gravel = texture(paving, p / vec2(112.0, 78.0)).rgb * vec3(.7, .64, .5);
+	ground = mix(ground, gravel, smoothstep(-0.4, 0.0, wet) * 0.7);
+	vec2 uv = p / vec2(190.0, 124.0);
+	vec3 current = texture(water, uv + vec2(0.0, battle_seconds * 0.05)).rgb;
+	vec3 shade = current * vec3(.55, .80, .84) + vec3(.02, .06, .055);
+	return mix(ground, shade, smoothstep(0.0, 0.25, wet));
+}
+
+// Outside the field: pasture the colour of the painted valley beside it, crop parcels, a brook,
+// the woods and a haze that closes the map.
+vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
+	vec2 field_end = field_rect.xy + field_rect.zw;
+	float north = field_rect.y - p.y;
+	float south = p.y - field_end.y;
+	float west = field_rect.x - p.x;
+	float east = p.x - field_end.x;
+	float outside = max(max(north, south), max(west, east));
+	vec2 w = vec2(p.x, p.y / DEPTH);
+	float patchy = noise(p * 0.0042) * 0.5 + noise(p * 0.011) * 0.5;
+	vec3 meadow = pasture_of(w, valley_tone) * outskirts_tint * (0.88 + 0.2 * patchy);
+	if (outside > 0.0) {
+		ground = mix(ground, meadow, smoothstep(0.0, 26.0, outside));
+	}
+	ground = paint_parcels(ground, p);
+	ground = paint_brook(ground, p);
+	float wood = -1.0e5;
+	// East of the keep's farmland the woods close in on the approach (CountrysideLayout).
+	float wild = 1.0 - 0.55 * smoothstep(2500.0, 3700.0, p.x);
+	wood = max(wood, north - forest_edge(p.x, forest_depth.x, 0.0) * wild);
+	wood = max(wood, south - forest_edge(p.x, forest_depth.y, 1.0) * wild);
+	// The road leaves the field west and east through a clearing in the woods.
+	float clearing = (1.0 - smoothstep(60.0, 110.0, abs(p.y - landmarks.y))) * 900.0;
+	wood = max(wood, west - forest_edge(p.y, forest_depth.z, 2.0) - clearing);
+	wood = max(wood, east - forest_edge(p.y, forest_depth.w, 3.0) - clearing);
+	if (wood > -40.0) {
+		// Two offset samples of the one tile, blended by slow noise, so its period never shows.
+		vec2 tile_uv = p / vec2(384.0, 256.0);
+		vec3 trees = texture(forest, tile_uv).rgb;
+		vec3 other = texture(forest, tile_uv * 0.83 + vec2(0.37, 0.61)).rgb;
+		float blend = smoothstep(0.35, 0.65, noise(p * 0.0021));
+		trees = mix(trees, other, blend) * (0.86 + 0.26 * noise(p * 0.0057));
+		trees *= mix(vec3(1.0), outskirts_tint, 0.5);
+		// The edge of the wood stands in sun; deeper in, the canopy closes and darkens.
+		float deep = smoothstep(60.0, 520.0, wood);
+		trees *= 1.0 - 0.28 * deep;
+		ground = mix(ground, trees, smoothstep(-30.0, 14.0, wood));
+	}
+	woods = smoothstep(-30.0, 14.0, wood);
+	float far = smoothstep(260.0, 1100.0, wood);
+	ground = mix(ground, vec3(0.10, 0.13, 0.11), far * 0.85);
+	return ground;
+}
+
 void fragment() {
-	// The road passes through the gate. Only the outer woodland repeats on the eastern approach.
+	// The road passes through the gate. The painted valley covers the field; outside it the
+	// countryside (paint_outskirts) takes over, with no mirrored copy of the painting.
 	vec2 uv = (field_position - landmarks.xy) / (extent + vec2(380.0, 300.0)) + vec2(0.275, 0.50);
-	// Past the painted valley the picture is mirrored. A plain mirror doubled every copse at
-	// the seam into symmetric blots; a warp that grows from the seam outwards keeps the seam
-	// continuous and makes the reflected woodland a different wood.
-	float beyond = max(max(-uv.x, uv.x - 1.0), max(-uv.y, uv.y - 1.0));
-	vec2 warp = vec2(noise(field_position * 0.0019), noise(field_position * 0.0019 + 41.7)) - 0.5;
-	uv += warp * 0.16 * smoothstep(0.0, 0.3, beyond);
-	float across = 1.0 - abs(mod(uv.x, 2.0) - 1.0);
-	vec2 sample_uv = vec2(across, 1.0 - abs(mod(uv.y, 2.0) - 1.0));
+	vec2 sample_uv = clamp(uv, vec2(0.0), vec2(1.0));
 	vec3 ground = texture(valley, sample_uv).rgb;
+	// The painting's own woodland rows along the edges were stretched across the field: near
+	// the edges the pasture tile takes their place, in the valley's colour.
+	vec2 tone_uv = vec2(sample_uv.x, mix(0.3, 0.7, step(0.5, sample_uv.y)));
+	vec3 valley_tone = textureLod(valley, tone_uv, 5.0).rgb;
+	vec2 ground_w = vec2(field_position.x, field_position.y / DEPTH);
+	vec3 pasture = pasture_of(ground_w, valley_tone);
+	float rim = min(field_position.y - field_rect.y, field_rect.y + field_rect.w - field_position.y);
+	// Past the painting's own edges (west of it the field runs on) the pasture takes over too.
+	vec2 past = max(-uv, uv - vec2(1.0));
+	float beyond = smoothstep(-0.02, 0.01, max(past.x, past.y));
+	ground = mix(ground, pasture, max((1.0 - smoothstep(36.0, 170.0, rim)) * 0.9, beyond));
 	// Paving and packed earth meet inside the footprint of the gate's stone sill.
 	vec2 local = field_position - landmarks.xy;
 	// Wind animates the detail layer, while the painted terrain and the outskirts stay fixed.
@@ -211,10 +443,20 @@ void fragment() {
 		lane * wall_limit * (.46 + .10 * wear));
 	ground = mix(ground, stones, stone_cover);
 	ground = paint_court(ground, field_position, rough);
+	float woods = 0.0;
+	ground = paint_outskirts(ground, field_position, valley_tone, woods);
+	if (ground_cover.x >= 0.0) {
+		float drift = smoothstep(0.35, 0.75, noise(field_position * 0.006) * 0.7
+			+ noise(field_position * 0.021) * 0.3);
+		// Past the field the cover lies thicker (no troops trample it) but only dusts the trees.
+		float out_there = smoothstep(0.0, 160.0, beyond_field(field_position));
+		float share = mix(ground_cover.y, min(1.0, ground_cover.y * 1.5 + 0.2), out_there);
+		drift = mix(drift, smoothstep(0.1, 0.6, drift + 0.25), out_there);
+		vec3 cover = crop(int(ground_cover.x), ground_w / 256.0);
+		ground = mix(ground, cover, drift * share * (1.0 - 0.75 * woods));
+	}
+	ground = paint_moat(ground, field_position, landmarks.y, rough);
 	ground = paint_front(ground, field_position, landmarks.y, rough);
-	float outside = max(-uv.y, uv.y - 1.0);
-	float dusk = smoothstep(-0.015, 0.19, outside);
-	ground = mix(ground, vec3(0.105, 0.14, 0.12), dusk);
 	// A broad, slow-moving shadow crosses the meadow without changing the shapes of its details.
 	float cloud = field_position.x * 0.004 + field_position.y * 0.009;
 	float shadow = smoothstep(0.24, 0.93, sin(cloud - battle_seconds * 0.19));

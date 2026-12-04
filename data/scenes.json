@@ -1,0 +1,409 @@
+{
+ "_doc": "The countryside around each story battle (view only, see CountrysideLayout). season: summer, autumn, winter, ash. forest: forest, forest_pine, forest_autumn, crags. farms: crop tiles for the parcels. cover: ash, marsh or snow over the ground with cover_share. brook: a stream and pond north of the field. sets: set pieces placed in the countryside; side north/south, x from the gate in world px.",
+ "default": {
+  "season": "summer",
+  "forest": "forest",
+  "farms": ["wheat", "furrows", "stubble", "greens", "pasture"],
+  "sets": [
+   {"kind": "mill_yard", "side": "north", "x": 620},
+   {"kind": "farmstead", "side": "south", "x": 980},
+   {"kind": "orchard", "side": "north", "x": -560},
+   {"kind": "grazing", "side": "south", "x": 1900}
+  ]
+ },
+ "scenes": {
+  "raven_keep": {
+   "farms": ["wheat", "stubble", "furrows", "pasture"],
+   "sets": [
+    {"kind": "farmstead", "side": "north", "x": 640},
+    {"kind": "gallows", "side": "south", "x": 760},
+    {"kind": "grazing", "side": "north", "x": 1600},
+    {"kind": "orchard", "side": "south", "x": -520}
+   ]
+  },
+  "salt_road": {
+   "season": "autumn",
+   "farms": ["stubble", "fallow", "pasture"],
+   "sets": [
+    {"kind": "caravan", "side": "north", "x": 900},
+    {"kind": "farmstead", "side": "south", "x": 1300},
+    {"kind": "stones", "side": "north", "x": 2200}
+   ]
+  },
+  "ridge_pass": {
+   "forest": "forest_pine",
+   "farms": ["pasture", "fallow"],
+   "sets": [
+    {"kind": "watchtower", "side": "north", "x": 700},
+    {"kind": "crags", "side": "south", "x": 900},
+    {"kind": "grazing", "side": "north", "x": 1800}
+   ]
+  },
+  "white_mill": {
+   "farms": ["wheat", "wheat", "stubble", "furrows"],
+   "brook": true,
+   "sets": [
+    {"kind": "mill_yard", "side": "north", "x": 640},
+    {"kind": "mill_yard", "side": "south", "x": 1600},
+    {"kind": "farmstead", "side": "south", "x": 520}
+   ]
+  },
+  "iron_chapel": {
+   "season": "autumn",
+   "farms": ["stubble", "furrows", "pasture"],
+   "sets": [
+    {"kind": "chapel", "side": "north", "x": 660},
+    {"kind": "graves", "side": "south", "x": 820},
+    {"kind": "farmstead", "side": "north", "x": 1700}
+   ]
+  },
+  "linden_gate": {
+   "farms": ["greens", "wheat", "pasture"],
+   "sets": [
+    {"kind": "orchard", "side": "north", "x": 620},
+    {"kind": "orchard", "side": "south", "x": 900},
+    {"kind": "apiary", "side": "north", "x": 1400},
+    {"kind": "farmstead", "side": "south", "x": 1800}
+   ]
+  },
+  "watch_ford": {
+   "brook": true,
+   "farms": ["pasture", "wheat", "furrows"],
+   "sets": [
+    {"kind": "watchtower", "side": "north", "x": 650},
+    {"kind": "bridge", "side": "north", "x": 1000},
+    {"kind": "grazing", "side": "south", "x": 900}
+   ]
+  },
+  "cinder_yard": {
+   "season": "ash",
+   "forest": "forest_autumn",
+   "cover": "ash",
+   "cover_share": 0.45,
+   "farms": ["ash", "stubble", "fallow"],
+   "sets": [
+    {"kind": "ruins", "side": "north", "x": 640},
+    {"kind": "ruins", "side": "south", "x": 1100},
+    {"kind": "charred", "side": "north", "x": 1500}
+   ]
+  },
+  "reed_tower": {
+   "cover": "marsh",
+   "cover_share": 0.4,
+   "farms": ["marsh", "pasture"],
+   "brook": true,
+   "sets": [
+    {"kind": "watchtower", "side": "north", "x": 650},
+    {"kind": "reeds", "side": "south", "x": 900},
+    {"kind": "reeds", "side": "north", "x": 1500}
+   ]
+  },
+  "pale_bridge": {
+   "brook": true,
+   "farms": ["wheat", "furrows", "greens"],
+   "sets": [
+    {"kind": "bridge", "side": "north", "x": 900},
+    {"kind": "farmstead", "side": "south", "x": 800},
+    {"kind": "mill_yard", "side": "north", "x": 1600}
+   ]
+  },
+  "bellfoundry": {
+   "season": "autumn",
+   "farms": ["stubble", "fallow"],
+   "sets": [
+    {"kind": "foundry", "side": "north", "x": 680},
+    {"kind": "caravan", "side": "south", "x": 900},
+    {"kind": "farmstead", "side": "north", "x": 1650}
+   ]
+  },
+  "oak_barrier": {
+   "farms": ["pasture", "fallow"],
+   "sets": [
+    {"kind": "abatis", "side": "north", "x": 700},
+    {"kind": "abatis", "side": "south", "x": 1100},
+    {"kind": "grove", "side": "north", "x": 1500},
+    {"kind": "grove", "side": "south", "x": 400}
+   ]
+  },
+  "ash_citadel": {
+   "season": "ash",
+   "forest": "forest_autumn",
+   "cover": "ash",
+   "cover_share": 0.55,
+   "farms": ["ash", "fallow"],
+   "sets": [
+    {"kind": "ruins", "side": "north", "x": 600},
+    {"kind": "charred", "side": "south", "x": 800},
+    {"kind": "ruins", "side": "south", "x": 1600}
+   ]
+  },
+  "silver_march": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": ["stubble", "furrows"],
+   "sets": [
+    {"kind": "birches", "side": "north", "x": 700},
+    {"kind": "farmstead", "side": "south", "x": 900},
+    {"kind": "birches", "side": "south", "x": 1700}
+   ]
+  },
+  "torch_vale": {
+   "farms": ["wheat", "pasture", "furrows"],
+   "sets": [
+    {"kind": "beacons", "side": "north", "x": 700},
+    {"kind": "farmstead", "side": "south", "x": 800},
+    {"kind": "beacons", "side": "south", "x": 1900}
+   ]
+  },
+  "glass_marsh": {
+   "cover": "marsh",
+   "cover_share": 0.55,
+   "forest": "forest_pine",
+   "farms": ["marsh"],
+   "brook": true,
+   "sets": [
+    {"kind": "reeds", "side": "north", "x": 700},
+    {"kind": "reeds", "side": "south", "x": 800},
+    {"kind": "stones", "side": "south", "x": 1600}
+   ]
+  },
+  "marrow_gate": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": ["fallow", "stubble"],
+   "sets": [
+    {"kind": "graves", "side": "north", "x": 640},
+    {"kind": "stones", "side": "south", "x": 900},
+    {"kind": "charred", "side": "north", "x": 1500}
+   ]
+  },
+  "ivory_redoubt": {
+   "forest": "crags",
+   "farms": ["pasture", "stubble"],
+   "sets": [
+    {"kind": "crags", "side": "north", "x": 700},
+    {"kind": "watchtower", "side": "south", "x": 900},
+    {"kind": "crags", "side": "south", "x": 1700}
+   ]
+  },
+  "drum_keep": {
+   "farms": ["stubble", "pasture"],
+   "sets": [
+    {"kind": "camp", "side": "north", "x": 1100},
+    {"kind": "camp", "side": "south", "x": 1600},
+    {"kind": "farmstead", "side": "north", "x": 500}
+   ]
+  },
+  "sunken_road": {
+   "farms": ["wheat", "greens", "furrows", "pasture"],
+   "sets": [
+    {"kind": "farmstead", "side": "north", "x": 800},
+    {"kind": "orchard", "side": "south", "x": 900},
+    {"kind": "apiary", "side": "south", "x": 1500}
+   ]
+  },
+  "needle_fort": {
+   "forest": "forest_pine",
+   "farms": ["pasture", "fallow"],
+   "sets": [
+    {"kind": "pines", "side": "north", "x": 700},
+    {"kind": "watchtower", "side": "south", "x": 900},
+    {"kind": "pines", "side": "south", "x": 1600}
+   ]
+  },
+  "brass_gate": {
+   "farms": ["stubble", "wheat"],
+   "sets": [
+    {"kind": "foundry", "side": "south", "x": 900},
+    {"kind": "caravan", "side": "north", "x": 800},
+    {"kind": "farmstead", "side": "north", "x": 1700}
+   ]
+  },
+  "storm_hall": {
+   "season": "autumn",
+   "forest": "forest_pine",
+   "farms": ["fallow"],
+   "sets": [
+    {"kind": "charred", "side": "north", "x": 700},
+    {"kind": "stones", "side": "south", "x": 900},
+    {"kind": "ruins", "side": "north", "x": 1600}
+   ]
+  },
+  "daybreak": {
+   "farms": ["wheat", "greens", "wheat", "furrows"],
+   "sets": [
+    {"kind": "orchard", "side": "north", "x": 640},
+    {"kind": "mill_yard", "side": "south", "x": 900},
+    {"kind": "beacons", "side": "north", "x": 1700}
+   ]
+  },
+  "bracken_rise": {
+   "forest": "forest_pine",
+   "farms": ["fallow", "pasture"],
+   "sets": [
+    {"kind": "farmstead", "side": "north", "x": 500},
+    {"kind": "pines", "side": "south", "x": 600}
+   ]
+  },
+  "sable_ford": {
+   "brook": false,
+   "farms": ["pasture", "furrows"],
+   "sets": [
+    {"kind": "watchtower", "side": "north", "x": 520},
+    {"kind": "boats", "side": "south", "x": 200},
+    {"kind": "willows", "side": "north", "x": 1500},
+    {"kind": "farmstead", "side": "south", "x": 900}
+   ]
+  },
+  "iron_pass": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "cover": "snow",
+   "cover_share": 0.6,
+   "farms": ["furrows", "stubble", "fallow"],
+   "sets": [
+    {"kind": "watchtower", "side": "north", "x": 500},
+    {"kind": "camp", "side": "south", "x": 500}
+   ]
+  },
+  "twin_mills": {
+   "farms": ["wheat", "stubble", "furrows"],
+   "sets": [
+    {"kind": "mill_yard", "side": "north", "x": 480},
+    {"kind": "mill_yard", "side": "south", "x": 1500},
+    {"kind": "willows", "side": "north", "x": 1500}
+   ]
+  },
+  "orchard_camp": {
+   "farms": ["greens", "wheat", "stubble", "pasture"],
+   "sets": [
+    {"kind": "orchard", "side": "north", "x": 600},
+    {"kind": "orchard", "side": "south", "x": 700},
+    {"kind": "camp", "side": "north", "x": 1800}
+   ]
+  },
+  "hollow_bank": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": ["stubble", "fallow"],
+   "sets": [
+    {"kind": "willows", "side": "north", "x": 400},
+    {"kind": "graves", "side": "south", "x": 600},
+    {"kind": "willows", "side": "south", "x": 1500}
+   ]
+  },
+  "chalk_port": {
+   "forest": "crags",
+   "farms": ["pasture", "stubble"],
+   "sets": [
+    {"kind": "harbor", "side": "south", "x": 800},
+    {"kind": "farmstead", "side": "north", "x": 600},
+    {"kind": "crags", "side": "north", "x": 1500}
+   ]
+  },
+  "winter_road": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "cover": "snow",
+   "cover_share": 0.7,
+   "farms": ["furrows", "stubble", "fallow"],
+   "sets": [
+    {"kind": "caravan", "side": "north", "x": 600},
+    {"kind": "pines", "side": "south", "x": 500}
+   ]
+  },
+  "silver_quay": {
+   "farms": ["pasture", "greens"],
+   "sets": [
+    {"kind": "harbor", "side": "south", "x": 700},
+    {"kind": "farmstead", "side": "north", "x": 700},
+    {"kind": "birches", "side": "north", "x": 1600}
+   ]
+  },
+  "pale_bastion": {
+   "farms": ["wheat", "furrows"],
+   "sets": [
+    {"kind": "chapel", "side": "north", "x": 700},
+    {"kind": "graves", "side": "south", "x": 900},
+    {"kind": "beacons", "side": "north", "x": 1800}
+   ]
+  },
+  "hushed_gates": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": ["fallow", "stubble"],
+   "sets": [
+    {"kind": "ruins", "side": "north", "x": 500},
+    {"kind": "willows", "side": "south", "x": 600}
+   ]
+  },
+  "broken_belfry": {
+   "forest": "forest_pine",
+   "farms": ["fallow"],
+   "sets": [
+    {"kind": "ruins", "side": "north", "x": 520},
+    {"kind": "graves", "side": "south", "x": 500}
+   ]
+  },
+  "river_ash": {
+   "season": "ash",
+   "forest": "forest_autumn",
+   "cover": "ash",
+   "cover_share": 0.5,
+   "farms": ["ash", "fallow"],
+   "sets": [
+    {"kind": "ruins", "side": "north", "x": 500},
+    {"kind": "charred", "side": "south", "x": 600}
+   ]
+  },
+  "black_rampart": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "cover": "snow",
+   "cover_share": 0.55,
+   "farms": ["furrows", "stubble", "fallow"],
+   "sets": [
+    {"kind": "charred", "side": "north", "x": 500},
+    {"kind": "camp", "side": "south", "x": 500}
+   ]
+  },
+  "troll_causeway": {
+   "cover": "marsh",
+   "cover_share": 0.35,
+   "farms": ["marsh", "pasture"],
+   "sets": [
+    {"kind": "stones", "side": "north", "x": 500},
+    {"kind": "reeds", "side": "south", "x": 600},
+    {"kind": "willows", "side": "north", "x": 1700}
+   ]
+  },
+  "white_harbor": {
+   "forest": "crags",
+   "farms": ["pasture"],
+   "sets": [
+    {"kind": "harbor", "side": "south", "x": 700},
+    {"kind": "watchtower", "side": "north", "x": 600},
+    {"kind": "farmstead", "side": "north", "x": 1500}
+   ]
+  },
+  "crown_gate": {
+   "farms": ["wheat", "furrows", "greens"],
+   "sets": [
+    {"kind": "camp", "side": "north", "x": 1300},
+    {"kind": "beacons", "side": "south", "x": 700},
+    {"kind": "chapel", "side": "south", "x": 1700}
+   ]
+  },
+  "last_ember": {
+   "season": "ash",
+   "forest": "crags",
+   "cover": "ash",
+   "cover_share": 0.4,
+   "farms": ["ash"],
+   "sets": [
+    {"kind": "beacons", "side": "north", "x": 500},
+    {"kind": "ruins", "side": "south", "x": 500}
+   ]
+  }
+ }
+}
