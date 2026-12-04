@@ -493,6 +493,7 @@
 | `assets/art/environment/fences.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/buildings.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/details.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/props.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |

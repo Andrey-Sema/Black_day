@@ -13,6 +13,10 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	hud.menu.allow_quit = false
 	tree.root.add_child(sandbox)
 	await play(3)
+	# An earlier test in this process may have left a campaign under way in the profile; then
+	# "continue" would rightly open its map. This test is about the commander's battle.
+	var flow: StoryFlow = sandbox.get("_story")
+	flow.profile.battle = null
 	var menu := hud.menu
 	assert_true(menu.visible, "the game opens on the title menu")
 	assert_eq(menu.mode, GameMenu.Mode.MAIN)
@@ -48,7 +52,7 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	menu.choose(&"continue")
 	await play(2)
 	assert_false(menu.visible)
-	assert_true(DataConvert.to_bool(sandbox.call("_battle_active")))
+	assert_true(DataConvert.to_bool(sandbox.call("_battle_active")), "continued")
 	menu.open(GameMenu.Mode.PAUSE)
 	menu.choose(&"story")
 	var story: StoryFlow = sandbox.get("_story")

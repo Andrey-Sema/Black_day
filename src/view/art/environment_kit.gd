@@ -5,7 +5,7 @@ extends RefCounted
 ## per field px. kit.json names every cell; a cell's origin is the ground point under its prop.
 
 const PATH: String = "res://assets/art/environment/"
-const SHEETS: Array[String] = ["trees", "small", "fences", "buildings", "details"]
+const SHEETS: Array[String] = ["trees", "small", "fences", "buildings", "details", "props"]
 
 
 class Sheet:

@@ -76,6 +76,40 @@
    "palisade_y"
   ]
  },
+ "props": {
+  "cell": [
+   96,
+   96
+  ],
+  "columns": 6,
+  "foot": 26,
+  "props": [
+   "signpost",
+   "wayside_cross",
+   "milestone",
+   "plough",
+   "wheelbarrow",
+   "woodpile",
+   "trough",
+   "fallen_log",
+   "broken_cart",
+   "crates_sacks",
+   "laundry_line",
+   "chicken_coop",
+   "pigsty",
+   "horse",
+   "goat",
+   "pig",
+   "market_stall",
+   "charcoal_mound",
+   "pumpkins",
+   "dovecote",
+   "battle_debris",
+   "tree_stumps",
+   "cairn",
+   "hens"
+  ]
+ },
  "small": {
   "cell": [
    96,

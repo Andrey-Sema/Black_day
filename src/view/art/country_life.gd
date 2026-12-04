@@ -13,6 +13,10 @@ const SAIL_SPEED: float = TAU / 12.0
 const FRIGHT_RADIUS: float = 170.0
 const FRIGHT_SECONDS: float = 3.2
 const BIRDS_PER_FLOCK: int = 9
+## Herd animals by kind (Plan.herds z): kit sheet, prop and the size it is drawn at.
+const HERD_KINDS: Array[Array] = [
+	["small", "sheep", 1.0], ["small", "cow", 1.0], ["props", "horse", 1.5], ["props", "goat", 1.5]
+]
 const FLAMES: Array[Color] = [
 	Color(1.0, 0.42, 0.12, 0.85), Color(1.0, 0.7, 0.25, 0.8), Color(1.0, 0.92, 0.6)
 ]
@@ -142,15 +146,16 @@ func _herds() -> void:
 		order.append(i)
 	order.sort_custom(func(a: int, b: int) -> bool: return _animal_at(a).y < _animal_at(b).y)
 	for i in order:
-		var kind := "cow" if _plan.herds[i].z > 0.5 else "sheep"
-		var cells := EnvironmentKit.cells("small", kind)
-		var entry := EnvironmentKit.sheet("small")
+		var kind: Array = HERD_KINDS[clampi(roundi(_plan.herds[i].z), 0, HERD_KINDS.size() - 1)]
+		var cells := EnvironmentKit.cells(str(kind[0]), str(kind[1]))
+		var entry := EnvironmentKit.sheet(str(kind[0]))
 		if cells.is_empty() or entry == null:
 			continue
 		var hop := 0.0
 		if seconds < _calm_at[i]:
 			hop = absf(sin(seconds * 14.0 + i)) * 3.0
-		EnvironmentKit.stamp(self, entry, cells[0], _animal_at(i) - Vector2(0, hop), 1.0)
+		var size := DataConvert.to_float(kind[2])
+		EnvironmentKit.stamp(self, entry, cells[0], _animal_at(i) - Vector2(0, hop), size)
 
 
 ## Where animal [param i] stands now: it ambles round its grazing spot and, after a fright,

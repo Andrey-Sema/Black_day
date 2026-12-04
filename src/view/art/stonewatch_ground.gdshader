@@ -433,6 +433,14 @@ vec3 paint_brook(vec3 ground, vec2 p) {
 
 // Outside the field: pasture the colour of the painted valley beside it, crop parcels, a brook,
 // the woods and a haze that closes the map.
+// Where the road runs past the field (projected y at [param x]): straight out of the field's
+// edge, then wandering through the clearing in the woods.
+float road_line(float x, float off_field) {
+	float lean = x < landmarks.x ? 7.0 : 32.0;
+	float wander = 22.0 * sin(x * 0.0041 + 1.3) + 9.0 * sin(x * 0.0113);
+	return landmarks.y + lean + wander * smoothstep(0.0, 260.0, off_field);
+}
+
 vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	vec2 field_end = field_rect.xy + field_rect.zw;
 	float north = field_rect.y - p.y;
@@ -448,13 +456,26 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	}
 	ground = paint_parcels(ground, p);
 	ground = paint_brook(ground, p);
+	// The road runs on past the field, west and east, a rutted track that wanders a little.
+	float off_field = max(west, east);
+	float road_y = road_line(p.x, off_field);
+	if (off_field > -40.0) {
+		float track_edge = abs(p.y - road_y) - 15.0 + (noise(p * 0.09) - 0.5) * 6.0;
+		float ruts = abs(abs(p.y - road_y) - 6.0);
+		vec3 dirt = texture(track, p / vec2(178.0, 124.0)).rgb * vec3(1.08, 1.0, .86);
+		dirt *= 0.92 + 0.1 * smoothstep(0.5, 2.5, ruts);
+		float on_road = (1.0 - smoothstep(-3.0, 5.0, track_edge)) * smoothstep(-40.0, 10.0, off_field);
+		on_road *= 1.0 - smoothstep(80.0, 300.0, max(north, south));
+		ground = mix(ground, dirt, on_road * 0.88);
+	}
 	float wood = -1.0e5;
 	// East of the keep's farmland the woods close in on the approach (CountrysideLayout).
 	float wild = 1.0 - 0.55 * smoothstep(2500.0, 3700.0, p.x);
 	wood = max(wood, north - forest_edge(p.x, forest_depth.x, 0.0) * wild);
 	wood = max(wood, south - forest_edge(p.x, forest_depth.y, 1.0) * wild);
 	// The road leaves the field west and east through a clearing in the woods.
-	float clearing = (1.0 - smoothstep(60.0, 110.0, abs(p.y - landmarks.y))) * 900.0;
+	float clearing_reach = abs(p.y - road_y) + (noise(p * 0.017) - 0.5) * 50.0;
+	float clearing = (1.0 - smoothstep(55.0, 120.0, clearing_reach)) * 900.0;
 	wood = max(wood, west - forest_edge(p.y, forest_depth.z, 2.0) - clearing);
 	wood = max(wood, east - forest_edge(p.y, forest_depth.w, 3.0) - clearing);
 	if (wood > -40.0) {

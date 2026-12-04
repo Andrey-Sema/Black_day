@@ -58,7 +58,8 @@ class Plan:
 	## Per parcel: angle, crop index, ragged edge (0..1), cover (0..1).
 	var kinds: Array[Vector4] = []
 	var items: Array[Item] = []
-	## Animals grazing (CountryLife walks them): projected point, x = 0 sheep / 1 cow in z.
+	## Animals grazing (CountryLife walks them): projected point and kind in z (0 sheep, 1 cow,
+	## 2 horse, 3 goat; CountryLife.HERD_KINDS).
 	var herds: Array[Vector3] = []
 	## Where flocks of birds circle (projected px).
 	var roosts: PackedVector2Array = []
@@ -120,6 +121,7 @@ static func compose(
 	_tree_lines(plan, rng, field, gate, front, scene)
 	for piece in scene.sets:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
+	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
 	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)

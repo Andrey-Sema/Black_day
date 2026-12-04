@@ -865,6 +865,347 @@ BUILDINGS = [
 ]
 
 
+# --------------------------------------------------------------------------------- props ---
+# Everyday life round the farms, the roads and the woods' edge: what the countryside's folk
+# use and leave lying about. One cell is 96 x 96 screen px, like the small sheet.
+
+def signpost(sheet, rng):
+    wood = mat(OAK, .3, grain=(.23, .23, 1.9))
+    sheet.place(K.cylinder("post", (0, 0, 0), (0, 0, K.up(40)), 1.3, 1.1, wood))
+    board = mat("9a7a52", .3, grain=(1.9, .23, .23))
+    for z, turn, length in ((34, .25, 16), (28, -.35, 14), (22, .1, 12)):
+        sheet.place(K.box("arm", (math.cos(turn) * length / 2, math.sin(turn) * length / 2,
+                                  K.up(z)), (length, 1.0, K.up(4)), board))
+    sheet.place(K.blob("stones", (0, 0, K.up(1.5)), (5, 4, K.up(2)), stone(rng), rng, lumps=.3,
+                       subdiv=1))
+
+
+def wayside_cross(sheet, rng):
+    wood = mat(DARK_OAK, .3, grain=(.23, .23, 1.9))
+    sheet.place(K.box("base", (0, 0, K.up(3)), (14, 10, K.up(6)), stone(rng), bevel=.8))
+    sheet.place(K.box("post", (0, 0, K.up(26)), (2.4, 2.4, K.up(40)), wood))
+    sheet.place(K.box("bar", (0, 0, K.up(36)), (16, 2.4, K.up(2.4)), wood))
+    roof(sheet, 0, 0, K.up(43), 9, 7, K.up(5), mat(SLATE[0], .2))
+    for x in (-4, 4):
+        sheet.place(K.blob("flowers", (x, -6, K.up(2)), (2.5, 2, K.up(2)),
+                           mat(rng.choice(["c9b04a", "b84a3a", "e0dccb"]), .3), rng, subdiv=1))
+
+
+def milestone(sheet, rng):
+    rock = stone(rng)
+    sheet.place(K.box("stone", (0, 0, K.up(9)), (8, 5, K.up(18)), rock, bevel=1.6))
+    sheet.place(K.blob("cap", (0, 0, K.up(18)), (4, 2.5, K.up(2)), rock, rng, subdiv=1))
+    bush(sheet, rng, "6e7a3a", 8)
+
+
+def plough(sheet, rng):
+    wood = mat(OAK, .3, grain=(1.9, .23, .23))
+    sheet.place(K.cylinder("beam", (-20, 0, K.up(8)), (18, 0, K.up(14)), 1.6, 1.4, wood))
+    for y in (-4, 4):
+        sheet.place(K.cylinder("handle", (-14, 0, K.up(8)), (-26, y, K.up(20)), 1.0, .9, wood))
+    sheet.place(K.box("share", (-10, 0, K.up(3)), (12, 3, K.up(5)), mat(IRON, .5)))
+    sheet.place(K.cylinder("wheel", (18, -2, K.up(7)), (18, 2, K.up(7)), 7, 7, mat(DARK_OAK),
+                           sides=10))
+
+
+def wheelbarrow(sheet, rng):
+    wood = mat(OAK, .3, grain=(1.9, .23, .23))
+    sheet.place(K.box("tray", (0, 0, K.up(9)), (18, 12, K.up(6)), wood, bevel=.5))
+    sheet.place(K.cylinder("wheel", (12, -1.5, K.up(5)), (12, 1.5, K.up(5)), 5, 5,
+                           mat(DARK_OAK), sides=10))
+    for y in (-4, 4):
+        sheet.place(K.cylinder("handle", (-8, y, K.up(9)), (-20, y, K.up(6)), .9, .8, wood))
+    sheet.place(K.blob("load", (0, 0, K.up(13)), (8, 5, K.up(3)), mat(SOIL, .3), rng,
+                       subdiv=1))
+
+
+def woodpile(sheet, rng):
+    split = mat("8a6a46", .3, grain=(.5, 2.5, .5), bump=.6)
+    for row, count in enumerate((5, 5, 4, 3)):
+        for i in range(count):
+            x = -20 + (i - (count - 1) / 2) * 7 + rng.uniform(-.4, .4)
+            z = K.up(3.3 + row * 5.6)
+            sheet.place(K.cylinder("billet", (x, -8, z), (x, 8, z), 3, 3, split, sides=5))
+    sheet.place(K.cylinder("block", (14, 2, 0), (14, 2, K.up(8)), 6, 6, mat(BARK, .3)))
+    sheet.place(K.cylinder("ring", (14, 2, K.up(8)), (14, 2, K.up(8.3)), 5.6, 5.6,
+                           mat("b08d5e", .5)))
+    sheet.place(K.cylinder("haft", (14, 2, K.up(9)), (22, -2, K.up(13)), .7, .7, mat(OAK)))
+    sheet.place(K.box("head", (14, 2, K.up(9)), (4, 1, K.up(3)), mat(IRON, .5)))
+    for _ in range(6):
+        x, y = 14 + rng.uniform(-10, 10), rng.uniform(-8, 10)
+        sheet.place(K.box("chip", (x, y, .4), (2.5, 1.2, .8), mat("b08d5e", .5)))
+
+
+def trough(sheet, rng):
+    wood = mat(OAK, .3, grain=(1.9, .23, .23))
+    sheet.place(K.box("trough", (0, 0, K.up(6)), (30, 10, K.up(10)), wood, bevel=.5))
+    sheet.place(K.box("water", (0, 0, K.up(10.2)), (27, 7, .3), mat("4a6a72", .2)))
+    for x in (-12, 12):
+        sheet.place(K.box("leg", (x, 0, K.up(2)), (3, 12, K.up(4)), mat(DARK_OAK)))
+    sheet.place(K.blob("mud", (0, -6, .3), (20, 7, .5), mat("5a4a36", .3), rng, subdiv=1))
+
+
+def fallen_log(sheet, rng):
+    bark = mat(BARK, .3, grain=(2.5, .5, .5), bump=1.0)
+    sheet.place(K.cylinder("log", (-30, -4, K.up(5)), (28, 6, K.up(4)), 5.5, 4.2, bark,
+                           sides=10))
+    sheet.place(K.cylinder("end", (28, 6, K.up(4)), (28.3, 6.05, K.up(4)), 4.0, 4.0,
+                           mat("a88458", .4)))
+    sheet.place(K.cylinder("branch", (-6, 0, K.up(8)), (-14, -12, K.up(16)), 1.3, .5, bark))
+    for x in (-18, 4, 18):
+        sheet.place(K.blob("moss", (x, 0, K.up(9)), (5, 3, K.up(1.5)), mat("5f7a32", .3), rng,
+                           subdiv=1))
+    fern_patch = mat("4f6a2c", .3, bump=.8)
+    sheet.place(K.blob("fern", (-24, 9, K.up(3)), (7, 5, K.up(4)), fern_patch, rng, lumps=.4))
+
+
+def broken_cart(sheet, rng):
+    wood = mat("6a5038", .3, grain=(1.9, .23, .23))
+    bed = sheet.place(K.box("bed", (0, 0, K.up(8)), (40, 22, K.up(4)), wood))
+    bed.rotation_euler = (math.radians(12), math.radians(-8), math.radians(10))
+    sheet.place(K.cylinder("wheel", (4, -14, K.up(10)), (4, -12.2, K.up(10)), 10, 10,
+                           mat(DARK_OAK, .4), sides=12))
+    fallen = sheet.place(K.cylinder("wheel", (22, 10, K.up(1)), (22, 10, K.up(2.8)), 10, 10,
+                                    mat(DARK_OAK, .4), sides=12))
+    fallen.rotation_euler = (0, 0, .4)
+    for _ in range(3):
+        x, y = rng.uniform(-24, 24), rng.uniform(-10, 14)
+        sheet.place(K.box("plank", (x, y, .6), (12, 2.4, 1.2), wood))
+    sheet.place(K.blob("sack", (-22, 8, K.up(3)), (5, 4, K.up(4)), mat(CANVAS, .3), rng,
+                       subdiv=1))
+
+
+def crates_sacks(sheet, rng):
+    wood = mat(OAK, .3, grain=(1.9, .23, .23))
+    for x, y, h in ((-12, 2, 12), (2, 4, 12), (-5, 0, 24)):
+        sheet.place(K.box("crate", (x, y, K.up(h - 6)), (12, 11, K.up(12)), wood, bevel=.4))
+    sack = mat(CANVAS, .3, bump=.8, occlusion=.4)
+    for x, y in ((14, -2), (20, 6), (12, 8)):
+        sheet.place(K.blob("sack", (x, y, K.up(5)), (5, 4.5, K.up(6)), sack, rng, lumps=.12,
+                           subdiv=2))
+
+
+def laundry_line(sheet, rng):
+    wood = mat(OAK, .3)
+    for x in (-30, 30):
+        sheet.place(K.cylinder("pole", (x, 0, 0), (x, 0, K.up(30)), 1.0, .9, wood))
+    sheet.place(K.cylinder("line", (-30, 0, K.up(28)), (30, 0, K.up(28)), .25, .25,
+                           mat("3a332c")))
+    cloths = ["e8e0cc", "b8a888", "7a8aa0", "a04a3a", "d8d0bc"]
+    x = -25
+    while x < 24:
+        w = rng.uniform(6, 11)
+        h = rng.uniform(9, 16)
+        sheet.place(K.box("cloth", (x + w / 2, 0, K.up(28 - h / 2)), (w, .6, K.up(h)),
+                          mat(rng.choice(cloths), .2)))
+        x += w + rng.uniform(1, 3)
+    sheet.place(K.box("basket", (14, -8, K.up(3)), (10, 7, K.up(6)),
+                      mat("a08a58", .2, grain=(.6, .6, 2.6))))
+
+
+def hen(sheet, rng, x, y):
+    feathers = mat(rng.choice(["c4a070", "8a5a3a", "e8e0d0", "3a3030"]), .3, bump=.5)
+    sheet.place(K.blob("hen", (x, y, K.up(4)), (3.2, 2.2, K.up(3)), feathers, rng, lumps=.1,
+                       subdiv=1))
+    sheet.place(K.blob("comb", (x + 2.6, y, K.up(6.5)), 1.0, mat("b8382a"), rng, subdiv=1))
+
+
+def chicken_coop(sheet, rng):
+    wood = mat("7a5a3c", .3, grain=(.23, .23, 1.9))
+    sheet.place(K.box("coop", (-8, 4, K.up(10)), (22, 14, K.up(12)), wood, bevel=.4))
+    roof(sheet, -8, 4, K.up(16), 26, 18, K.up(8), mat(THATCH, .15, grain=(.6, .6, 2.6)))
+    sheet.place(K.cylinder("ramp", (-2, -3, K.up(5)), (4, -12, 0), 1.4, 1.4, wood, sides=4))
+    for x in range(-30, 32, 7):
+        sheet.place(K.cylinder("stake", (x, -18, 0), (x, -18, K.up(9)), .6, .5, wood, sides=4))
+    for _ in range(7):
+        hen(sheet, rng, rng.uniform(-24, 26), rng.uniform(-16, -4))
+
+
+def pig(sheet, rng, x=0.0, y=0.0):
+    hide = mat("d8a890", .3, bump=.5, occlusion=.4)
+    sheet.place(K.blob("body", (x, y, K.up(7)), (10, 6, K.up(5.5)), hide, rng, lumps=.06))
+    sheet.place(K.blob("snout", (x + 10, y, K.up(6)), (3, 2.6, K.up(2.6)), hide, rng,
+                       lumps=.04, subdiv=1))
+    for lx in (-5, 5):
+        for ly in (-3, 3):
+            sheet.place(K.cylinder("leg", (x + lx, y + ly, 0), (x + lx, y + ly, K.up(3)),
+                                   1.1, 1.0, hide))
+
+
+def pigsty(sheet, rng):
+    wood = mat("6a5038", .3, grain=(1.9, .23, .23))
+    for y in (-14, 12):
+        sheet.place(K.box("rail", (0, y, K.up(7)), (52, 1.6, K.up(1.6)), wood))
+        sheet.place(K.box("rail", (0, y, K.up(3.5)), (52, 1.6, K.up(1.6)), wood))
+    for x in (-26, 26):
+        sheet.place(K.box("rail", (x, -1, K.up(7)), (1.6, 26, K.up(1.6)), wood))
+        sheet.place(K.box("rail", (x, -1, K.up(3.5)), (1.6, 26, K.up(1.6)), wood))
+    for x in (-26, -9, 9, 26):
+        for y in (-14, 12):
+            sheet.place(K.box("post", (x, y, K.up(5)), (2, 2, K.up(10)), wood))
+    sheet.place(K.blob("mud", (0, -1, .3), (24, 12, .5), mat("5a4632", .3), rng, subdiv=1))
+    sheet.place(K.box("shelter", (14, 6, K.up(7)), (18, 10, K.up(14)), wood))
+    roof(sheet, 14, 6, K.up(14), 22, 14, K.up(6), mat(THATCH, .15, grain=(.6, .6, 2.6)))
+    pig(sheet, rng, -10, -4)
+    pig(sheet, rng, 2, -8)
+
+
+def horse(sheet, rng):
+    coat = mat(rng.choice(["6a4a32", "8a6a4a"]), .25, bump=.5, occlusion=.4)
+    dark = mat("2e2620", .3)
+    sheet.place(K.blob("body", (0, 0, K.up(19)), (16, 6.5, K.up(7.5)), coat, rng, lumps=.05))
+    sheet.place(K.cylinder("neck", (12, 0, K.up(22)), (19, 0, K.up(32)), 4.2, 3.0, coat))
+    sheet.place(K.blob("head", (22, 0, K.up(31)), (5.5, 2.8, K.up(3)), coat, rng, lumps=.04))
+    sheet.place(K.blob("mane", (15, 0, K.up(30)), (5, 1.6, K.up(4)), dark, rng, subdiv=1))
+    sheet.place(K.cylinder("tail", (-16, 0, K.up(22)), (-20, 0, K.up(10)), 1.8, .8, dark))
+    for x in (-11, 10):
+        for y in (-3.5, 3.5):
+            sheet.place(K.cylinder("leg", (x, y, 0), (x, y, K.up(14)), 1.5, 1.3, coat))
+
+
+def goat(sheet, rng):
+    for x, y, tone in ((-10, -2, "e0d8c4"), (12, 6, "7a6a58")):
+        hide = mat(tone, .3, bump=.8)
+        sheet.place(K.blob("body", (x, y, K.up(8)), (7, 3.6, K.up(4)), hide, rng, lumps=.1))
+        sheet.place(K.blob("head", (x + 7, y, K.up(11)), (2.6, 1.8, K.up(2.4)), hide, rng,
+                           subdiv=1))
+        sheet.place(K.cylinder("horn", (x + 7, y, K.up(13)), (x + 5, y, K.up(16)), .6, .2,
+                               mat("4a4036")))
+        for lx in (-4, 4):
+            sheet.place(K.cylinder("leg", (x + lx, y, 0), (x + lx, y, K.up(5)), .8, .7, hide))
+
+
+def market_stall(sheet, rng):
+    wood = mat(OAK, .3, grain=(.23, .23, 1.9))
+    for x in (-20, 20):
+        for y in (-8, 8):
+            sheet.place(K.box("post", (x, y, K.up(14)), (2, 2, K.up(28)), wood))
+    sheet.place(K.box("counter", (0, -6, K.up(10)), (42, 8, K.up(3)), wood))
+    awning = mat(rng.choice(["a04a3a", "c8a24a", "5a6a8a"]), .2)
+    roof(sheet, 0, 0, K.up(28), 48, 22, K.up(6), awning)
+    goods = ["b84a3a", "c9b04a", "7a8a3a", "d8c8a8"]
+    for i in range(6):
+        sheet.place(K.blob("goods", (-16 + i * 6.5, -6, K.up(13)), (2.8, 2.6, K.up(2)),
+                           mat(rng.choice(goods), .3), rng, subdiv=1))
+    sheet.place(K.box("crate", (24, -10, K.up(5)), (8, 8, K.up(10)), wood))
+    sheet.place(K.blob("sack", (-25, -10, K.up(4)), (4, 4, K.up(5)), mat(CANVAS, .3), rng,
+                       subdiv=1))
+
+
+def charcoal_mound(sheet, rng):
+    earth = mat("3e3a32", .2, bump=1.4, occlusion=.6)
+    mound = sheet.place(K.blob("mound", (0, 0, K.up(7)), (20, 16, K.up(12)), earth, rng,
+                               lumps=.08, subdiv=3))
+    K.leafy(mound, size=1.5, strength=.06)
+    sheet.place(K.cylinder("vent", (0, 0, K.up(17)), (0, 0, K.up(19)), 2.2, 1.6,
+                           mat("1e1a18")))
+    log_pile_small(sheet, rng, 26, 4)
+    sheet.place(K.cylinder("rake", (-22, -10, K.up(1)), (-6, -14, K.up(1)), .6, .6, mat(OAK)))
+
+
+def pumpkins(sheet, rng):
+    vine = mat("4f6a2c", .3, bump=.8)
+    for _ in range(9):
+        x, y = rng.uniform(-24, 24), rng.uniform(-12, 12)
+        sheet.place(K.blob("leaf", (x, y, K.up(2)), (6, 4, K.up(2)), vine, rng, lumps=.3,
+                           subdiv=1))
+    for _ in range(6):
+        x, y = rng.uniform(-22, 22), rng.uniform(-10, 10)
+        r = rng.uniform(3.2, 5)
+        sheet.place(K.blob("pumpkin", (x, y, K.up(r * .7)), (r, r, K.up(r * .75)),
+                           mat(rng.choice(["c87a2a", "d89038", "b8a050"]), .2, bump=.6), rng,
+                           lumps=.05, subdiv=2))
+
+
+def dovecote(sheet, rng):
+    wood = mat(OAK, .3)
+    sheet.place(K.cylinder("pole", (0, 0, 0), (0, 0, K.up(36)), 1.6, 1.3, wood))
+    sheet.place(K.box("house", (0, 0, K.up(40)), (14, 12, K.up(10)),
+                      mat(PLASTER, .15, spread=(.75, 1.12)), bevel=.4))
+    roof(sheet, 0, 0, K.up(45), 18, 16, K.up(7), mat(TERRACOTTA, .2))
+    for x in (-3.5, 3.5):
+        sheet.place(K.box("hole", (x, -6.2, K.up(41)), (2.4, .6, K.up(2.4)), mat("1e1a18")))
+    for _ in range(3):
+        sheet.place(K.blob("dove", (rng.uniform(-8, 8), rng.uniform(-8, -4), K.up(0.8)),
+                           (1.6, 1.1, K.up(1)), mat("c8c4bc"), rng, subdiv=1))
+
+
+def battle_debris(sheet, rng):
+    wood = mat("7a5a3a", .3, grain=(1.9, .23, .23))
+    for _ in range(5):
+        x, y = rng.uniform(-26, 26), rng.uniform(-12, 12)
+        a = rng.uniform(0, math.tau)
+        l = rng.uniform(22, 32)
+        sheet.place(K.cylinder("spear", (x, y, K.up(.6)),
+                               (x + math.cos(a) * l, y + math.sin(a) * l * .6, K.up(.8)),
+                               .6, .5, wood, sides=5))
+    for x, y, tone in ((-12, 2, "6a2a24"), (10, -4, "3a4a6a")):
+        sheet.place(K.cylinder("shield", (x, y, K.up(.4)), (x, y, K.up(1.6)), 6, 6,
+                               mat(tone, .3), sides=12))
+        sheet.place(K.cylinder("boss", (x, y, K.up(1.6)), (x, y, K.up(2.4)), 1.6, 1.4,
+                               mat(IRON, .5)))
+    for x in (-4, 18, 24):
+        sheet.place(K.cylinder("arrow", (x, 8, 0), (x + 1.5, 7, K.up(10)), .3, .3, wood,
+                               sides=4))
+    sheet.place(K.blob("helm", (2, 10, K.up(2)), (3, 3, K.up(2.6)), mat("6a6a6a", .3, bump=.4),
+                       rng, subdiv=1))
+
+
+def tree_stumps(sheet, rng):
+    for _ in range(4):
+        x, y = rng.uniform(-26, 26), rng.uniform(-12, 12)
+        r = rng.uniform(4.5, 7.5)
+        h = rng.uniform(4, 8)
+        sheet.place(K.cylinder("stump", (x, y, 0), (x, y, K.up(h)), r, r * .9,
+                               mat(BARK, .3, bump=.7)))
+        sheet.place(K.cylinder("ring", (x, y, K.up(h)), (x, y, K.up(h + .3)), r * .85, r * .85,
+                               mat("b08d5e", .5)))
+    sheet.place(K.cylinder("trunk", (-30, 14, K.up(4)), (10, 18, K.up(4)), 4, 3.5,
+                           mat(BARK, .3, grain=(2.5, .5, .5))))
+    for _ in range(8):
+        x, y = rng.uniform(-26, 26), rng.uniform(-14, 14)
+        sheet.place(K.box("chip", (x, y, .4), (2.5, 1.2, .8), mat("b08d5e", .5)))
+
+
+def cairn(sheet, rng):
+    rock = mat(rng.choice(LIMESTONE), .12, spread=(.5, 1.2), bump=1.0, occlusion=.5)
+    for level, (count, radius) in enumerate(((7, 10), (5, 6.5), (3, 3.5), (1, 0))):
+        for i in range(count):
+            a = i / max(count, 1) * math.tau + level
+            size = 4.2 - level * .6
+            sheet.place(K.blob("stone", (math.cos(a) * radius, math.sin(a) * radius * .8,
+                                         K.up(2.5 + level * 4.5)), size, rock, rng, lumps=.3,
+                               subdiv=1))
+
+
+PROPS = [
+    ("signpost", signpost),
+    ("wayside_cross", wayside_cross),
+    ("milestone", milestone),
+    ("plough", plough),
+    ("wheelbarrow", wheelbarrow),
+    ("woodpile", woodpile),
+    ("trough", trough),
+    ("fallen_log", fallen_log),
+    ("broken_cart", broken_cart),
+    ("crates_sacks", crates_sacks),
+    ("laundry_line", laundry_line),
+    ("chicken_coop", chicken_coop),
+    ("pigsty", pigsty),
+    ("horse", horse),
+    ("goat", goat),
+    ("pig", pig),
+    ("market_stall", market_stall),
+    ("charcoal_mound", charcoal_mound),
+    ("pumpkins", pumpkins),
+    ("dovecote", dovecote),
+    ("battle_debris", battle_debris),
+    ("tree_stumps", tree_stumps),
+    ("cairn", cairn),
+    ("hens", lambda s, r: [hen(s, r, r.uniform(-14, 14), r.uniform(-8, 8)) for _ in range(5)]),
+]
+
+
 SHEETS = {
     # name: (props, columns, cell width, cell height, foot)
     "trees": (TREES, 4, 160, 200, 30),
@@ -872,6 +1213,7 @@ SHEETS = {
     "fences": (FENCES, 4, 96, 80, 26),
     "buildings": (BUILDINGS, 4, 256, 256, 64),
     "details": (DETAILS, 8, 40, 40, 12),
+    "props": (PROPS, 6, 96, 96, 26),
 }
 
 
