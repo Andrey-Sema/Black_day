@@ -56,6 +56,12 @@ func test_grenades_and_ward_runes() -> void:
 	Arcana.impact(world, _shot(grenadier, defender), null)
 	assert_true(defender.hp < defender.def.max_hp)
 	assert_eq(world.events.back().type, SimEvent.Type.IMPACT)
+	# 0.20.0, a playtest: the rune's circle grew by 30% (160 -> 208 px).
+	assert_eq(rune.profile.reach, 208.0)
+	defender.pos = rune.position + Vector2(0.0, 200.0)
+	assert_true(Arcana.warded(world, defender), "warded 200 px off")
+	defender.pos = rune.position + Vector2(0.0, 215.0)
+	assert_false(Arcana.warded(world, defender), "not 215 px off")
 
 
 func test_three_hero_powers_and_progress_round_trip() -> void:
