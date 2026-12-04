@@ -245,7 +245,8 @@
 | `assets/art/fortress/march/magazine.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/ram_roof.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
-| `assets/art/fortress/march/ramparts.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py` | ассет проекта | 2026-11-28 |
+| `assets/art/fortress/march/ramparts.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py` (каменный ход стены) | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/march/field_walls.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py --field` | ассет проекта | 2026-12-04 |
 | `assets/art/fortress/march/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
@@ -333,7 +334,7 @@
 | `assets/art/fortress/march/traps/pitch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/ward.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/march/gatehouse.png` | авторская геометрия свода и колодца, кладка, дерево и железо, запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-11-28 |
+| `assets/art/fortress/march/gatehouse.png` | авторская геометрия свода и колодца, кладка, мощёный ход, дерево ворот и железо, запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-12-04 |
 | `assets/art/terrain/march/fortress_paving.png` | плитка вымостки Black Day из `tools/art/build_fortress_paving.py` | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/fire_mage.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/frost_mage.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |

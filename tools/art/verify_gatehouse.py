@@ -42,8 +42,10 @@ def check_walk_joins(gates):
         for offset in (-58, -54, 54, 58):
             y = round(FOOT + (offset * DEPTH - WALK_HEIGHT * HEIGHT) * PRECISION)
             red, green, blue, alpha = gate.getpixel((x, y))
-            if not (alpha >= 242 and red - green >= 12 and green - blue >= 10):
-                raise ValueError(f"Gate cell {index} interrupts the timber join at y={offset}")
+            # The walk is paved with warm limestone (0.20.0), not timber: opaque, lit, grey-buff.
+            stone = red >= 95 and 0 <= red - green <= 14 and 6 <= green - blue <= 26
+            if not (alpha >= 242 and stone):
+                raise ValueError(f"Gate cell {index} interrupts the paving join at y={offset}")
 
 
 def pixels_at_zoom(image):

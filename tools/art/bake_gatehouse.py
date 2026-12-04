@@ -2,6 +2,10 @@
 
 blender -b -t 3 -P tools/art/bake_gatehouse.py
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --field
+python tools/art/bake_gatehouse.py [--gatehouse|--field] [--out=PATH]   (with the bpy module)
+--field bakes field_walls.png: the rampart turned to run across the field and thinned to a
+field wall (FIELD_SQUEEZE), one row per masonry rank (decor), columns are the damage stages.
 The origin of each 192 x 224 world-unit cell is the centre of its footprint.
 """
 import math
@@ -14,11 +18,18 @@ from mathutils import Vector
 
 ART = Path(__file__).resolve().parents[2] / "assets/art/fortress/march"
 GATEHOUSE = "--gatehouse" in sys.argv
-OUT = ART / ("gatehouse.png" if GATEHOUSE else "ramparts.png")
+FIELD = "--field" in sys.argv
+OUT = ART / ("gatehouse.png" if GATEHOUSE else "field_walls.png" if FIELD else "ramparts.png")
+for arg in sys.argv:
+    if arg.startswith("--out="):
+        OUT = Path(arg[len("--out="):])
 CELL_W, CELL_H, FOOT = 192, 224, 173
 # The timber surface meets the tactical wall height in data/siege.json.
 WALK_HEIGHT, WALL_DEPTH = 80, 128
 DEPTH = .66
+# A field wall is 40 world px thick (data/siege.json) where the keep's rampart is 64; the game
+# draws the field atlas at 120/128 scale, so the bake thins the wall by 40 / 64 / (120 / 128).
+FIELD_SQUEEZE = 2.0 / 3.0
 COS = math.sqrt(1 - DEPTH ** 2)
 STONE = ["afa990", "bcb497", "a29881", "cac1a2", "aca48c", "b8ab8c"]
 CUBE_FACES = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5),
@@ -111,9 +122,10 @@ def stonework_material(hex_color, finish):
 
 
 class Cell:
-    def __init__(self, index, turn=0):
+    def __init__(self, index, turn=0, squeeze=1.0):
         self.index = index
         self.turn = math.radians(turn)
+        self.squeeze = squeeze
         self.vertices, self.faces, self.colors = [], [], []
         self.local = []
         self.random = random.Random(412)
@@ -124,6 +136,7 @@ class Cell:
         up = (1.5 - self.index // 4) * CELL_H + CELL_H / 2 - FOOT
         offset = len(self.vertices)
         for x, y, z in verts:
+            x *= self.squeeze
             a = x * math.cos(self.turn) - y * math.sin(self.turn)
             b = x * math.sin(self.turn) + y * math.cos(self.turn)
             self.vertices.append((ox + a, b + up * DEPTH, z * (.75 / COS) + up * COS))
@@ -183,8 +196,8 @@ def rubble(c, spread=49, count=42):
         c.cone(x, y, 0, r, r*.65, r*.8, 5, c.random.choice(STONE), c.random.random()*3)
 
 
-def rampart_breach():
-    c = Cell(3)
+def rampart_breach(field=False):
+    c = Cell(3, -90 if field else 0, FIELD_SQUEEZE if field else 1.0)
     for y, depth in ((-53, 21), (53, 21)):
         wall_footing(c, y, depth)
         for x in (-24, 24):
@@ -232,21 +245,27 @@ def curtain_body(c, stage, rank):
 
 
 def curtain_deck(c, stage):
-    # Stagger the joints lengthwise so neighboring boards never share a full-width seam.
-    for column in range(4):
-        y = -64.0
+    # Flagstones pave the wall walk (0.20.0: one stone style for every wall, no timber deck).
+    # Two staggered columns of slabs, so neighbouring rows never share a full-width seam.
+    c.ashlar(0, 0, WALK_HEIGHT - 2.3, 26.4, 127.6, .6, MORTAR, .18)
+    for column in range(2):
+        y = -64.0 + (0.0 if column == 0 else 5.5)
+        if column == 1:
+            flagstone(c, column, -64.0, y, stage)
         while y < 63.7:
-            end = min(y + c.random.uniform(13.0, 25.0), 64.0)
-            spans = [(y, end)] if stage < 2 else [(y, min(end, -18)), (max(y, 19), end)]
-            x = (column - 1.5) * 6.55
-            for a, b in spans:
-                if b - a > .27:
-                    c.ashlar(x, (a + b) / 2, WALK_HEIGHT - 1.9, 6.46, b - a - .08, 1.9,
-                             c.random.choice(TIMBERS), .19)
-                    if b - a > 4:
-                        for offset in (-1.7, 1.7):
-                            c.cone(x + offset, b - 1.4, WALK_HEIGHT, .37, .23, .18, 6, BAND)
+            end = min(y + c.random.uniform(9.0, 15.0), 64.0)
+            flagstone(c, column, y, end, stage)
             y = end
+
+
+def flagstone(c, column, a, b, stage):
+    spans = [(a, b)] if stage < 2 else [(a, min(b, -18)), (max(a, 19), b)]
+    x = (column - .5) * 13.1
+    for start, end in spans:
+        if end - start > .5:
+            c.ashlar(x + c.random.uniform(-.12, .12), (start + end) / 2,
+                     WALK_HEIGHT - 1.9 + c.random.uniform(-.08, .1), 12.8, end - start - .3,
+                     1.9, c.random.choice(PAVING), .34)
 
 
 def curtain_coping(c, stage, rank):
@@ -286,18 +305,19 @@ def curtain_coping(c, stage, rank):
                     c.cone(23.6, y + dy, WALK_HEIGHT + .45, .35, .26, .25, 6, EDGE)
 
 
-def wall(stage, rank):
-    c = Cell(rank * 4 + stage)
+def wall(stage, rank, field=False):
+    # A field wall turns to run across the field, its outer (decorated) face to the camera.
+    c = Cell(rank * 4 + stage, -90 if field else 0, FIELD_SQUEEZE if field else 1.0)
     curtain_body(c, stage, rank)
     curtain_coping(c, stage, rank)
     curtain_deck(c, stage)
     if stage == 2:
-        # The deck timbers end over a lowered patch of exposed stone in the damaged core.
+        # The paving ends over a lowered patch of exposed stone in the damaged core.
         for y in (-14, -4, 6, 16):
             c.ashlar(0, y, 56, 51, 9.8, c.random.uniform(2.5, 5.5),
                      c.random.choice(LIMESTONE), .85)
         for x, y in ((-10.0, -18), (4.8, 18), (8.5, -17)):
-            c.ashlar(x, y, WALK_HEIGHT - 2.1, 3.1, 8, 1.9, TIMBERS[3], .56)
+            c.ashlar(x, y, WALK_HEIGHT - 2.1, 5.2, 6.4, 1.9, PAVING[1], .56)
     if stage:
         wall_debris(c, stage * 11, 35, 3.7)
     c.finish()
@@ -332,7 +352,8 @@ QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
 REPAIR_STONE = [(color, "stone") for color in ("bfc2b1", "a8aea0", "b3b8a4")]
 MORTAR = ("615949", "stone")
 DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
-TIMBERS = [(color, "wood") for color in ("9e6a3f", "8a5634", "805438", "a47648", "886440")]
+# The wall walk's paving: the coping's limestone, a shade cooler and more worn.
+PAVING = [(color, "stone") for color in ("9d9078", "a89a80", "958a73", "b1a488", "a09379")]
 PLANKS = [(color, "oak") for color in ("805437", "885b3c", "94613d", "745137", "9c6c45")]
 BAND, EDGE = ("3f4645", "iron"), ("88928b", "iron")
 
@@ -427,9 +448,8 @@ def rampart_walk(c, damage, gate=False):
             c.ashlar(x, y, WALK_HEIGHT - 2, 17.7, step - .13, 1.95,
                      c.random.choice(LIMESTONE), .41)
         for x in (-6.6, 6.6):
-            tone = c.random.choice(TIMBERS)
+            tone = c.random.choice(PAVING)
             c.ashlar(x, y, WALK_HEIGHT - 1.95, 12.95, step - .12, 1.95, tone, .31)
-            c.cone(x + math.copysign(4.4, x), y - 2.4, WALK_HEIGHT, .48, .34, .18, 5, BAND)
         for x in (-28.9, 28.9):
             c.ashlar(x, y, WALK_HEIGHT - 1.8, 6.2, step, 4.4, LIMESTONE[0], .46)
             opening = damage and x > 0 and -3 < y <= 14 + 8 * (damage - 1)
@@ -534,6 +554,11 @@ if GATEHOUSE:
         for closure in range(4):
             detailed_gatehouse(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
     detailed_gatehouse(12, 3)
+elif FIELD:
+    for rank in range(4):
+        for damage in range(3):
+            wall(damage, rank, True)
+    rampart_breach(True)
 else:
     for rank in range(4):
         for damage in range(3):
