@@ -239,6 +239,22 @@ func restart() -> void:
 
 ## Draws the tutorial's arrow from [param start] to [param point] on [param canvas] (also used
 ## by FirstSight to show what its hint is about).
+## The visible pointer and pulsing target in viewport pixels. Short boxes follow the line
+## so a diagonal pointer leaves space on both sides.
+static func pointer_areas(transform: Transform2D, start: Vector2, to: Vector2) -> Array[Rect2]:
+	var from := transform * start
+	var scale := transform.get_scale().abs().length() / sqrt(2.0)
+	var steps := maxi(1, ceili(from.distance_to(to) / 32.0))
+	var areas: Array[Rect2] = []
+	for index in steps:
+		var a := from.lerp(to, index / float(steps))
+		var b := from.lerp(to, (index + 1) / float(steps))
+		areas.append(Rect2(a.min(b), (a - b).abs()).grow(4.0 * scale))
+	var radius := Vector2.ONE * 27.0 * scale
+	areas.append(Rect2(to - radius, radius * 2.0))
+	return areas
+
+
 static func draw_pointer(canvas: CanvasItem, start: Vector2, point: Vector2, pulse: float) -> void:
 	var gold := Color("f2c94c")
 	var direction := (point - start).normalized()
@@ -280,6 +296,13 @@ func _show() -> void:
 	if step < STEPS.size():
 		_count.text = tr("Tutorial %d/%d") % [step + 1, STEPS.size()]
 		_text.text = tr(str(STEPS[step]["text"]))
+
+
+func pointer_reservations() -> Array[Rect2]:
+	if target.x < 0.0 or not _panel.is_visible_in_tree():
+		return []
+	var start := _panel.position + Vector2(_panel.size.x * 0.5, _panel.size.y)
+	return pointer_areas(get_global_transform_with_canvas(), start, target)
 
 
 func _draw() -> void:

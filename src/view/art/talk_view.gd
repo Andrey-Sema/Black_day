@@ -3,9 +3,8 @@ extends Node2D
 ## Speech bubbles of battle chatter (0.15.0). Reads TALK events after runner.collect(); never
 ## writes to the simulation, so hiding bubbles changes nothing in a battle. A speaker off the
 ## screen gets no bubble (the line's effect was already applied by the simulation). Text keeps
-## its size on the screen at any camera zoom; bubbles never cover the top bar or the command
-## panel, push each other up instead of overlapping, fade in and out, and when there is no room
-## the more important moment wins.
+## its size on the screen at any camera zoom. Important lines get the first clear positions
+## near their speakers, outside the HUD.
 
 const STYLES: Array[String] = [
 	"neutral", "cheer", "fear", "anger", "order", "joke", "threat", "odd"
@@ -21,8 +20,8 @@ const MARGIN := Vector2(9.0, 6.0)
 const HEAD: float = 74.0  ## from the feet to above the head (world px)
 const FADE_IN: float = 0.15
 const FADE_OUT: float = 0.45
-const SCREEN_TOP: float = 70.0  ## screen px kept free for the top bar
-const SCREEN_BOTTOM: float = 230.0  ## and for the command panel
+const EDGE: float = 10.0
+const TAIL: float = 12.0
 const TEXT_DARK := Color(0.15, 0.1, 0.07)
 const TEXT_LIGHT := Color(0.95, 0.9, 0.82)
 ## Winks at a pause (view only, its own dice): after a pause this long, rarely, a soldier on
@@ -48,6 +47,7 @@ var _tails: Array[Texture2D] = []
 var _time: float = 0.0
 var _zoom: float = 1.0
 var _screen: Rect2 = Rect2()
+var _hud_areas: Array[Rect2] = []
 var _world: SimWorld
 var _drawn: Dictionary[int, Vector2] = {}
 var _dice := RandomNumberGenerator.new()
@@ -60,7 +60,8 @@ class Bubble:
 	extends RefCounted
 	var squad_id: int
 	var unit_id: int
-	var text: String
+	var lines: PackedStringArray
+	var size: Vector2
 	var style: int
 	var priority: int
 	var born: float
@@ -87,6 +88,10 @@ func configure(options: GameOptions) -> void:
 	babble.enabled = options.talk_voices
 	if not babble.enabled:
 		babble.reset()
+
+
+func reserve_hud(areas: Array[Rect2]) -> void:
+	_hud_areas = areas
 
 
 func reset() -> void:
@@ -192,7 +197,12 @@ func _add(squad: int, unit: int, text: String, style: int, priority: int, foot: 
 	var bubble: Bubble = _pool.pop_back() if not _pool.is_empty() else Bubble.new()
 	bubble.squad_id = squad
 	bubble.unit_id = unit
-	bubble.text = text
+	var font := ThemeDB.fallback_font
+	bubble.lines = _wrap(font, text, FONT_SIZE)
+	var width := 0.0
+	for line in bubble.lines:
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	bubble.size = Vector2(width, font.get_height(FONT_SIZE) * bubble.lines.size()) + MARGIN * 2.0
 	bubble.style = clampi(style, 0, STYLES.size() - 1)
 	bubble.priority = priority
 	bubble.born = _time
@@ -225,61 +235,94 @@ func voice_of(squad_id: int) -> VoiceCatalog.Voice:
 func _draw() -> void:
 	if bubbles.is_empty():
 		return
-	var font := ThemeDB.fallback_font
-	var scale := 1.0 / _zoom
-	var size_px := roundi(FONT_SIZE * 1.0)
-	var keep := _screen
-	keep.position.y += SCREEN_TOP * scale
-	keep.size.y -= (SCREEN_TOP + SCREEN_BOTTOM) * scale
-	var placed: Array[Rect2] = []
+	var canvas := get_global_transform_with_canvas()
+	var bounds := get_viewport_rect().grow(-EDGE)
+	var occupied := _hud_areas.duplicate()
+	var crowd: Dictionary[Vector2i, bool] = {}
+	var head_height := HEAD * canvas.y.length()
+	for foot: Vector2 in _drawn.values():
+		var screen_foot := canvas * foot
+		if bounds.has_point(screen_foot):
+			crowd[TalkLayout.cell_of(screen_foot - Vector2(0.0, head_height * 0.35))] = true
+			crowd[TalkLayout.cell_of(screen_foot - Vector2(0.0, head_height * 0.7))] = true
 	var order := bubbles.duplicate()
-	order.sort_custom(func(a: Bubble, b: Bubble) -> bool: return a.foot.y > b.foot.y)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	order.sort_custom(_before)
 	for bubble: Bubble in order:
-		if _drawn.has(bubble.unit_id):
-			bubble.foot = _drawn[bubble.unit_id]
-		var alpha := _alpha(bubble)
-		var lines := _wrap(font, bubble.text, size_px)
-		var width := 0.0
-		for line in lines:
-			width = maxf(
-				width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-			)
-		var line_height := font.get_height(size_px)
-		var box_size := (Vector2(width, line_height * lines.size()) + MARGIN * 2.0) * scale
-		var anchor := bubble.foot + Vector2(0.0, -HEAD)
-		var rect := Rect2(anchor - Vector2(box_size.x * 0.5, box_size.y + 10.0 * scale), box_size)
-		for other in placed:
-			if rect.intersects(other):
-				rect.position.y = other.position.y - rect.size.y - 3.0 * scale
-		rect.position = rect.position.clamp(keep.position, keep.end - rect.size)
-		placed.append(rect)
-		var tint := Color(1, 1, 1, alpha)
-		_bodies[bubble.style].modulate_color = tint
-		# The whole bubble is drawn at screen scale: its nine-slice margins keep their size.
-		draw_set_transform(rect.position, 0.0, Vector2(scale, scale))
-		var local := Rect2(Vector2.ZERO, rect.size / scale)
-		draw_style_box(_bodies[bubble.style], local)
-		var tail_x := clampf((anchor.x - rect.position.x) / scale, 14.0, local.size.x - 14.0)
+		bubble.foot = _drawn.get(bubble.unit_id, bubble.foot)
+		var at := canvas * (bubble.foot - Vector2(0.0, HEAD))
+		var half_width := clampf(canvas.x.length() * 14.0, 9.0, 30.0)
+		occupied.append(Rect2(at - Vector2(half_width, 0.0), Vector2(half_width * 2, head_height)))
+	for bubble: Bubble in order:
+		var anchor := canvas * (bubble.foot - Vector2(0.0, HEAD))
+		if not bounds.has_point(anchor):
+			continue
+		var reserved := TalkLayout.place(
+			anchor, bubble.size + Vector2(0.0, TAIL), bounds, occupied, crowd
+		)
+		if not reserved.has_area():
+			continue
+		_paint_bubble(bubble, reserved.position, anchor, canvas.affine_inverse(), occupied)
+		occupied.append(reserved)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+static func _before(a: Bubble, b: Bubble) -> bool:
+	if a.priority != b.priority:
+		return a.priority > b.priority
+	if a.born != b.born:
+		return a.born > b.born
+	return a.squad_id < b.squad_id
+
+
+func _paint_bubble(
+	bubble: Bubble, at: Vector2, anchor: Vector2, inverse: Transform2D, occupied: Array[Rect2]
+) -> void:
+	var font := ThemeDB.fallback_font
+	var line_height := font.get_height(FONT_SIZE)
+	var alpha := _alpha(bubble)
+	var tint := Color(1, 1, 1, alpha)
+	var box := Rect2(Vector2.ZERO, bubble.size)
+	var body_end := at + bubble.size
+	var tail_x := clampf(anchor.x - at.x, 13.0, bubble.size.x - 13.0)
+	var edge := at + Vector2(tail_x, bubble.size.y)
+	draw_set_transform_matrix(inverse * Transform2D(0.0, at))
+	if (
+		anchor.y >= body_end.y
+		and anchor.y - body_end.y <= TAIL + 10.0
+		and absf(anchor.x - edge.x) <= 12.0
+	):
 		draw_texture_rect(
 			_tails[bubble.style],
-			Rect2(Vector2(tail_x - 10.0, local.size.y - 2.0), Vector2(20, 14)),
+			Rect2(Vector2(tail_x - 10.0, bubble.size.y - 2.0), Vector2(20, 14)),
 			false,
 			tint
 		)
-		var color := TEXT_LIGHT if STYLES[bubble.style] == "threat" else TEXT_DARK
-		color.a = alpha
-		for i in lines.size():
-			draw_string(
-				font,
-				MARGIN + Vector2(0.0, line_height * i + font.get_ascent(size_px)),
-				lines[i],
-				HORIZONTAL_ALIGNMENT_LEFT,
-				-1,
-				size_px,
-				color
-			)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		_draw_pointer(at, body_end, anchor, occupied, alpha)
+	_bodies[bubble.style].modulate_color = tint
+	draw_style_box(_bodies[bubble.style], box)
+	var color := TEXT_LIGHT if STYLES[bubble.style] == "threat" else TEXT_DARK
+	color.a = alpha
+	for i in bubble.lines.size():
+		draw_string(
+			font,
+			MARGIN + Vector2(0.0, line_height * i + font.get_ascent(FONT_SIZE)),
+			bubble.lines[i],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			FONT_SIZE,
+			color
+		)
+
+
+func _draw_pointer(
+	at: Vector2, body_end: Vector2, anchor: Vector2, occupied: Array[Rect2], alpha: float
+) -> void:
+	var from := anchor.clamp(at + Vector2.ONE * 4.0, body_end - Vector2.ONE * 4.0)
+	var to := anchor - Vector2(0.0, 2.0)
+	if TalkLayout.pointer_clear(from, to, occupied):
+		draw_line(from - at, to - at, Color(0.15, 0.10, 0.06, alpha * 0.8), 2.5, true)
+		draw_line(from - at, to - at, Color(0.89, 0.75, 0.47, alpha), 1.0, true)
 
 
 func _alpha(bubble: Bubble) -> float:

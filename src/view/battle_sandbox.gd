@@ -13,7 +13,6 @@ var _orders := BattleOrders.new()
 ## building, a tower): the camera stays where the player left it.
 var _keep_view: bool = false
 var _pending_endless: bool = false
-var _hover := HoverHint.new()
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _voice := OrderVoice.new()
@@ -304,6 +303,7 @@ func _process(delta: float) -> void:
 	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
+	_fit_chatter()
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
 
