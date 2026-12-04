@@ -77,6 +77,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		var time_share := director.by_challenge(
 			director.challenge_deadline_percent, state.challenge
 		)
+		var share := scene_share(director, state)
+		budget_share = budget_share * share / 100
 		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
 		settings["mission"] = state.story_id
 		settings["opening"] = state.story_id == db.story.start
@@ -84,8 +86,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		settings["challenge"] = state.challenge
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
-		settings["extra_squads"] = director.by_challenge(
-			director.challenge_extra_squads, state.challenge
+		settings["extra_squads"] = (
+			director.by_challenge(director.challenge_extra_squads, state.challenge) * share / 100
 		)
 		settings["extra_ladders"] = director.by_challenge(
 			director.challenge_extra_ladders, state.challenge
@@ -99,6 +101,16 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 			if mission.has("layout"):
 				settings["layout"] = mission["layout"]
 	return replay
+
+
+## Share (percent) of a story mission's force on [param state]'s day: the scene builds up from
+## Director.scene_first_day_percent on its first day to all of it on its last.
+static func scene_share(director: RulesCatalog.Director, state: CampaignState) -> int:
+	if state.duration <= 1:
+		return 100
+	var first := director.scene_first_day_percent
+	var day := clampi(state.day, 1, state.duration)
+	return first + (100 - first) * (day - 1) / (state.duration - 1)
 
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:
