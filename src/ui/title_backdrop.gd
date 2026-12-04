@@ -29,11 +29,21 @@ var _time: float = 0.0
 var _landscape_path := ""
 var _landscape: Texture2D
 var _smoke_sprite := _art_at(TITLE_ROOT + "smoke_puff.png")
+## Where the painting is drawn (screen px), and whether it is the desktop picture TitleLife
+## knows the windows and pennant of.
+var _art := Rect2()
+var _desktop_art := false
+var _flag := TitleFlag.new()
+var _lights := TitleLife.new()
 var _ember_sprite := _art_at(TITLE_ROOT + "ember.png")
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flag.visible = false
+	add_child(_flag)
+	_lights.visible = false
+	add_child(_lights)
 
 
 func _notification(what: int) -> void:
@@ -44,6 +54,8 @@ func _notification(what: int) -> void:
 func _release_landscape() -> void:
 	_landscape = null
 	_landscape_path = ""
+	_desktop_art = false
+	_flag.texture = null
 
 
 func _process(delta: float) -> void:
@@ -52,6 +64,11 @@ func _process(delta: float) -> void:
 	_time += delta
 	if scenery:
 		queue_redraw()
+	_flag.visible = scenery and _desktop_art
+	_lights.visible = _flag.visible
+	if _flag.visible:
+		_flag.show_over(_landscape, _art, _time)
+		_lights.show_over(_art, _time)
 
 
 func _draw() -> void:
@@ -61,6 +78,7 @@ func _draw() -> void:
 	if scenery:
 		if _paint_landscape(area):
 			_smoke(area, true)
+			TitleLife.crows(self, area, _time)
 		else:
 			_sky(area)
 			_hills(area)
@@ -74,6 +92,15 @@ func _draw() -> void:
 
 
 func _paint_landscape(area: Rect2) -> bool:
+	if not _place_landscape(area):
+		return false
+	draw_texture_rect(_landscape, _art, false)
+	return true
+
+
+## Loads the painting that suits [param area] and works out where it is drawn (covering the
+## area, its right side kept); returns whether there is one.
+func _place_landscape(area: Rect2) -> bool:
 	var path := WIDE_ART if area.size.aspect() > 2.0 else DESKTOP_ART
 	if path != _landscape_path:
 		_landscape_path = path
@@ -81,12 +108,14 @@ func _paint_landscape(area: Rect2) -> bool:
 		if _landscape == null and path == WIDE_ART:
 			_landscape = _art_at(DESKTOP_ART)
 	if _landscape == null:
+		_desktop_art = false
 		return false
 	var art := _landscape.get_size()
 	var scale := maxf(area.size.x / art.x, area.size.y / art.y)
 	var extent := art * scale
 	var offset := Vector2(area.size.x - extent.x, (area.size.y - extent.y) * 0.18)
-	draw_texture_rect(_landscape, Rect2(area.position + offset, extent), false)
+	_art = Rect2(area.position + offset, extent)
+	_desktop_art = _landscape.resource_path == DESKTOP_ART
 	return true
 
 
