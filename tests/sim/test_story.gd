@@ -172,7 +172,6 @@ func _resolve(state: CampaignState) -> bool:
 
 ## Most scenes last one day and never see a dawn, so a market or guild bought earlier in the
 ## story paid nothing: a scene now opens with their daily yield.
-## The guild no longer yields mana (mana is gone from the game): only the market pays.
 func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	var profile := StoryProfile.new()
 	var first := profile.unlocked(db.story)[0]
@@ -190,6 +189,31 @@ func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
 	assert_true(food > 0)
 	assert_eq(built.gold - without.gold, built.economy.market_income - food)
 	assert_empty(built.audit(), "the yield is an honest ledger entry")
+	# The guild's crystal of the dawn (0.20.0: in the story it never came).
+	assert_eq(built.mana - without.mana, db.rules.doctrine.guild_crystals, "the guild's crystal")
+
+
+## A player: "mana crystals do not pile up from day to day". Crystals won in a battle stay
+## through the night, the dawn, a saved checkpoint and the next scene of the story.
+func test_crystals_pile_up_from_day_to_day_and_scene_to_scene() -> void:
+	var state := CampaignState.start(db, 5, 0, 0)
+	var start := state.mana
+	state.phase = PHASE.NIGHT
+	assert_true(Doctrine.victory(state, 1, false, 4) > 0)
+	var won := state.mana
+	assert_true(won > start)
+	assert_true(state.advance())
+	assert_eq(state.mana, won, "the dawn keeps them")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_eq(loaded.mana, won, "the checkpoint keeps them")
+	var profile := StoryProfile.new()
+	var scene := profile.prepare(db, profile.unlocked(db.story)[0])
+	scene.mana = won
+	scene.phase = PHASE.VICTORY
+	scene.day = scene.duration
+	assert_true(profile.record_victory(db))
+	var next := profile.prepare(db, profile.unlocked(db.story)[0])
+	assert_true(next.mana >= won, "the next scene opens with them: %d" % next.mana)
 
 
 ## Bug: one-day scenes never reached a second morning, so "Hire like yesterday" stayed

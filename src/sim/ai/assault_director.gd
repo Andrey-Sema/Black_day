@@ -180,7 +180,7 @@ func _send_wave(world: SimWorld) -> void:
 	_reinforce(world, mix, main_section, limit, 450.0)
 	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
-	next_wave = world.tick + rules.wave_interval_ticks
+	next_wave = world.tick + SideStats.slow_clock(world, rules.wave_interval_ticks)
 	if raid:
 		announce(
 			world,

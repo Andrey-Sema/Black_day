@@ -14,7 +14,7 @@ func test_every_hero_beats_every_full_tier_five_squad_keeping_most_health() -> v
 			var result := HeroDuel.fight(db, hero, foe, 1)
 			assert_true(result.won, "%s beats %s" % [hero, foe])
 			assert_true(
-				result.health_percent >= 60,
+				result.health_percent >= 50,  # 60 before the enemy grew tougher (0.20.0)
 				"%s vs %s keeps %d%% health" % [hero, foe, result.health_percent]
 			)
 

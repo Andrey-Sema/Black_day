@@ -134,8 +134,11 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			var campaign: Variant = replay.setup.get("campaign")
 			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
 				CampaignBattle.install(world, campaign as Dictionary)
-			# Waves march in from the field edge: the clock covers that walk.
-			world.siege.assault_end += db.rules.director.approach_ticks
+			# Waves march in from the field edge: the clock covers that walk. The enemy marches
+			# slower than its unit rows say (SideStats): the whole assault takes longer.
+			world.siege.assault_end = SideStats.slow_clock(
+				world, world.siege.assault_end + db.rules.director.approach_ticks
+			)
 	install_talk(world, replay)
 	return world
 

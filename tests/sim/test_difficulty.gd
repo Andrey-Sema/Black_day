@@ -66,7 +66,11 @@ func test_story_mission_battle_takes_the_challenge_levers() -> void:
 		)
 		var share := director.by_challenge(director.challenge_deadline_percent, challenge)
 		var deadline := seconds * share / 100 * SimWorld.TICK_RATE
-		assert_eq(world.siege.assault_end, deadline + director.approach_ticks, "march included")
+		assert_eq(
+			world.siege.assault_end,
+			SideStats.slow_clock(world, deadline + director.approach_ticks),
+			"march included, stretched by the enemy's slower march"
+		)
 
 
 func test_hard_waves_spend_their_gold_on_ladders_and_extra_squads() -> void:

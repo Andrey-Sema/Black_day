@@ -195,6 +195,10 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	# keep's market and guild would yield nothing in the story: they yield here instead.
 	if state.working("market"):
 		state.earn("income", economy.market_income)
+	# 0.20.0, a player: "the crystals never pile up". The guild's crystal of the new dawn was
+	# left out here, so in the story it never paid one.
+	if state.working("guild") and state.doctrine_rules != null:
+		state.mana = mini(state.mana_cap(), state.mana + state.doctrine_rules.guild_crystals)
 	_carry_town(state, battle)
 	for entry in state.roster:
 		var wounded: Array = entry["wounded"]

@@ -65,7 +65,7 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 		var slow := 0.55 if engine.slow_until > world.tick else 1.0
 		if engine.pos.x <= engine.march_x:
 			engine.march_speed = 1.0
-		slow *= engine.march_speed
+		slow *= engine.march_speed * SideStats.engine_pace(world)
 		var travel := engine.profile.speed * slow / float(SimWorld.TICK_RATE)
 		if not siege.works.is_empty() and not EngineRoute.roll(world, siege, engine, point, travel):
 			return  # battering a field work in its way
@@ -225,7 +225,8 @@ static func engine_lead(
 	var section := siege.fortress.segments[engine.target_section]
 	var goal := siege.fortress.face(section, 1, engine.profile.reach)
 	var slow := 0.55 if engine.slow_until > world.tick else 1.0
-	var travel := engine.profile.speed * slow * engine.march_speed * ticks / SimWorld.TICK_RATE
+	slow *= engine.march_speed * SideStats.engine_pace(world)
+	var travel := engine.profile.speed * slow * ticks / SimWorld.TICK_RATE
 	return engine.pos.move_toward(goal, travel)
 
 

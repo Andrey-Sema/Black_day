@@ -54,6 +54,14 @@ class Skirmish:
 	var miss_scatter: float
 	## Riders take this share of the damage of arrows, bolts, bullets and tower shots.
 	var cavalry_missile_factor: float
+	## The two sides (SideStats, 0.20.0): the player's soldiers march at player_speed_percent
+	## of their speed; the enemy's at enemy_speed_percent, with enemy_health_percent of their
+	## health, enemy_armor_percent of their armor and enemy_damage_percent of their damage.
+	var player_speed_percent: int
+	var enemy_speed_percent: int
+	var enemy_health_percent: int
+	var enemy_armor_percent: int
+	var enemy_damage_percent: int
 
 
 ## Weather and terrain of the battlefront.

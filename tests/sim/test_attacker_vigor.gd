@@ -41,8 +41,10 @@ func test_the_director_brings_tougher_soldiers() -> void:
 	var director := AssaultDirector.new(_db.rules.director, 1, 0, false)
 	var squad := director.free_squad(_world, &"swordsman", 0, Vector2(2400, 600))
 	var def := _db.get_unit(&"swordsman")
-	var expected := def.max_hp * _db.rules.director.attacker_health_percent / 100
-	assert_true(expected > def.max_hp)
+	var side := squad.def.max_hp  # the enemy's own type (SideStats, 0.20.0)
+	assert_eq(side, roundi(def.max_hp * _db.rules.combat.enemy_health_percent / 100.0))
+	var expected := side * _db.rules.director.attacker_health_percent / 100
+	assert_true(expected > side)
 	for unit in squad.members:
 		assert_eq(unit.max_hp, expected)
 		assert_eq(unit.hp, expected)

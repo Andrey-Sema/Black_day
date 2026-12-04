@@ -70,7 +70,7 @@ func test_arrow_flies_then_hits() -> void:
 	)
 	var expected := ceili(300.0 / 300.0 * SimWorld.TICK_RATE)
 	assert_true(absi(hit_at - fired_at - expected) <= 2, "flight ~1s, got %d" % (hit_at - fired_at))
-	assert_true(dummy.members[0].hp < 100000, "dummy hurt")
+	assert_true(dummy.members[0].hp < dummy.members[0].max_hp, "dummy hurt")
 
 
 func test_lead_beats_no_lead_on_moving_target() -> void:

@@ -69,3 +69,23 @@ func can_brace() -> bool:
 
 func is_hireable() -> bool:
 	return cost_gold > 0 and not has_tag(&"enemy_only")
+
+
+## A copy of this type with its speed, health, armor and damage scaled by these percents
+## (SideStats: the two sides of a battle march and fight differently since 0.20.0).
+func scaled(
+	speed_percent: int, health_percent: int, armor_percent: int, damage_percent: int
+) -> UnitDef:
+	var copy := UnitDef.new()
+	for property in get_property_list():
+		if DataConvert.to_int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var name: String = property["name"]
+			copy.set(name, get(name))
+	copy.speed = speed * speed_percent / 100.0
+	copy.max_hp = maxi(1, roundi(max_hp * health_percent / 100.0))
+	copy.armor = roundi(armor * armor_percent / 100.0)
+	copy.damage = maxi(1, roundi(damage * damage_percent / 100.0)) if damage > 0 else 0
+	copy.melee_damage = (
+		maxi(1, roundi(melee_damage * damage_percent / 100.0)) if melee_damage > 0 else 0
+	)
+	return copy

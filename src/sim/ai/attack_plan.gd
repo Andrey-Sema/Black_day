@@ -218,7 +218,7 @@ func mark_march(
 		unit.pos = world.clamp_to_field(squad.slot_position(unit.slot_index))
 		unit.prev_pos = unit.pos
 		world.grid.move(unit)
-	squad.march_speed = pace / (squad.def.speed * squad.speed_factor)
+	squad.march_speed = pace * SideStats.enemy_pace(world) / (squad.def.speed * squad.speed_factor)
 
 
 static func march_to_marker(world: SimWorld, squad: SimSquad) -> bool:

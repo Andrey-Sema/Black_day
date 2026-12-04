@@ -28,6 +28,7 @@ static func replay(seed_value: int) -> Replay:
 
 static func prepare(world: SimWorld) -> void:
 	world.attacker_controlled = true
+	SideStats.restyle(world)
 	world.siege.assault_end = SimWorld.TICK_RATE * 190
 	var wall := world.siege.fortress
 	var gate := wall.gate_index

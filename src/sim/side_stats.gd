@@ -1,0 +1,71 @@
+class_name SideStats
+extends RefCounted
+## The two sides of a battle march and fight differently (0.20.0, a playtest: the enemy
+## overran the walls before the towers could thin it). The player's soldiers march at
+## combat.player_speed_percent of their speed; the enemy's march at enemy_speed_percent, and
+## in return have enemy_health_percent of their health, enemy_armor_percent of their armor
+## and enemy_damage_percent of their damage (data/rules.json). Every soldier gets its side's
+## copy of its type (UnitDef.scaled) when it is spawned.
+
+
+## The player's team in [param world]: the attackers in the assault practice, else team 0.
+static func player_team(world: SimWorld) -> int:
+	return 1 if world.attacker_controlled else 0
+
+
+## Share of their pace the enemy's soldiers march at (combat.enemy_speed_percent / 100): the
+## pace of the attackers' formations (AttackPlan.mark_march) is scaled by it.
+static func enemy_pace(world: SimWorld) -> float:
+	return world.db.rules.combat.enemy_speed_percent / 100.0
+
+
+## Share of their speed the attackers' engines roll at: their soldiers push them, so they are
+## as slow as those soldiers (the player's in the assault practice).
+static func engine_pace(world: SimWorld) -> float:
+	if world.attacker_controlled:
+		return world.db.rules.combat.player_speed_percent / 100.0
+	return enemy_pace(world)
+
+
+## [param ticks] of the enemy's assault (the gap between waves, the assault's deadline)
+## stretched as its march is slowed: waves still meet the wall about when the next one sets
+## out, and a wave's ruse still turns it before the next wave comes.
+static func slow_clock(world: SimWorld, ticks: int) -> int:
+	return ticks * 100 / world.db.rules.combat.enemy_speed_percent
+
+
+## [param def] as the soldiers of [param team] have it (one copy per type and side).
+static func def_for(world: SimWorld, def: UnitDef, team: int) -> UnitDef:
+	var key := "%s/%d" % [def.id, 1 if team == player_team(world) else 0]
+	var cached: UnitDef = world.side_defs.get(key)
+	if cached != null:
+		return cached
+	var rules := world.db.rules.combat
+	var copy: UnitDef
+	if team == player_team(world):
+		copy = def.scaled(rules.player_speed_percent, 100, 100, 100)
+	else:
+		copy = def.scaled(
+			rules.enemy_speed_percent,
+			rules.enemy_health_percent,
+			rules.enemy_armor_percent,
+			rules.enemy_damage_percent
+		)
+	world.side_defs[key] = copy
+	return copy
+
+
+## Gives every soldier its side's type again after the sides were swapped (the assault
+## practice hands the attackers to the player once the battle is set up). Health keeps its
+## share of the new maximum.
+static func restyle(world: SimWorld) -> void:
+	for squad in world.squads:
+		var def := def_for(world, world.db.get_unit(squad.def.id), squad.team)
+		if def == squad.def:
+			continue
+		squad.def = def
+		for unit in squad.members:
+			var share := float(unit.hp) / maxf(1.0, float(unit.max_hp))
+			unit.max_hp = unit.max_hp * def.max_hp / maxi(1, unit.def.max_hp)
+			unit.def = def
+			unit.hp = clampi(roundi(unit.max_hp * share), 1, unit.max_hp)

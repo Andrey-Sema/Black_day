@@ -58,7 +58,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d._reinforce(world, kinds, d.main_section, limit, 370.0)
 	d.ruses.launch(world, squads_from, machines_from, kinds)
 	d.waves += 1
-	d.next_wave = world.tick + d.rules.wave_interval_ticks
+	d.next_wave = world.tick + SideStats.slow_clock(world, d.rules.wave_interval_ticks)
 	AssaultDirector.announce(
 		world,
 		"%s · wave %d · section %d · %s",

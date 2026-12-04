@@ -21,6 +21,8 @@ var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
 var siege: SiegeBattle
 var attacker_controlled: bool = false
+## Unit types as each side has them (SideStats.def_for), by "id/side".
+var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
 var commander: AssaultDirector
 ## The attackers' field camp (EnemyCamp), null without one.
@@ -90,7 +92,7 @@ func spawn_squad(
 	if not db.has_unit(def_id):
 		report("spawn: unknown unit id '%s'" % def_id)
 		return null
-	var def := db.get_unit(def_id)
+	var def := SideStats.def_for(self, db.get_unit(def_id), team)
 	max_body_radius = maxf(max_body_radius, def.radius)
 	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
 	_next_squad_id += 1

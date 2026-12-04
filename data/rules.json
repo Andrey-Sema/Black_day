@@ -34,7 +34,13 @@
     "miss_percent": 12,
     "moving_miss_percent": 130,
     "miss_scatter": 46.0,
-    "cavalry_missile_factor": 0.85
+    "cavalry_missile_factor": 0.85,
+    "_sides": "0.20.0, a playtest (SideStats): the player's soldiers march at player_speed_percent of their speed (units.csv); the enemy's at enemy_speed_percent, and in return with enemy_health_percent of their health, enemy_armor_percent of their armor and enemy_damage_percent of their damage. The player is team 0 (team 1 in the assault practice).",
+    "player_speed_percent": 90,
+    "enemy_speed_percent": 70,
+    "enemy_health_percent": 130,
+    "enemy_armor_percent": 130,
+    "enemy_damage_percent": 95
   },
   "weather": {
     "_comment": "Battlefront conditions: misfire chance of matchlocks in rain, sight in fog and at night, movement on difficult ground.",

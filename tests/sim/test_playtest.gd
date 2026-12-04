@@ -28,10 +28,8 @@ func test_a_click_on_the_drawn_body_selects_the_soldier() -> void:
 func test_waves_march_in_from_beyond_the_view_and_the_clock_covers_the_walk() -> void:
 	var rules := db.rules.director
 	var plain := BattleSetup.from_replay(db, BattleSetup.commander_replay(5, 1, 0))
-	assert_eq(
-		plain.siege.assault_end,
-		roundi(db.siege.number("assault_seconds") * SimWorld.TICK_RATE) + rules.approach_ticks
-	)
+	var clock := roundi(db.siege.number("assault_seconds") * SimWorld.TICK_RATE)
+	assert_eq(plain.siege.assault_end, SideStats.slow_clock(plain, clock + rules.approach_ticks))
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(5, 1, 0))
 	world.step()
 	var wall := world.siege.fortress

@@ -40,7 +40,7 @@ func test_endless_replay_keeps_reinforcements_after_normal_deadline() -> void:
 	var replay := BattleSetup.endless_replay(700, 1, 3)
 	var world := BattleSetup.from_replay(db, Replay.from_json(replay.to_json()))
 	world.siege.assault_end = 1
-	for i in 520:
+	for i in SideStats.slow_clock(world, 520):
 		world.step()
 		if world.get_winner() != SimWorld.NO_WINNER:
 			break

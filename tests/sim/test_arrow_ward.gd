@@ -72,9 +72,9 @@ func test_in_battle_a_shield_takes_cover_from_the_front_and_the_ward_from_behind
 	_world.morale = BattleMorale.new()
 	var archer := _db.get_unit(&"archer")
 	var cover := _db.rules.combat.shield_projectile_factor
-	var full := CombatRules.compute_damage(archer, _db.get_unit(&"pavise"))
 	# The pavise squad faces left (team 1): an archer on its left shoots its front.
 	var front := _hit(&"archer", &"pavise", Vector2(1200, 300), Vector2(400, 300))
+	var full := CombatRules.compute_damage(archer, front.def)  # the enemy's armor (SideStats)
 	_assert_scaled(front.def.max_hp - front.hp, full * cover)
 	before_each()
 	_world.morale = BattleMorale.new()

@@ -32,7 +32,7 @@ func test_the_foot_waits_out_of_the_towers_reach_then_shields_its_engine() -> vo
 	foot.assault_lane = lane
 	var waited := false
 	var shielded := false
-	for second in 50:
+	for second in 80:  # 50 s before the enemy and its engines went 30% slower (0.20.0)
 		for tick in SimWorld.TICK_RATE:
 			_world.step()
 		if ram.state != SiegeMachine.State.APPROACH:
