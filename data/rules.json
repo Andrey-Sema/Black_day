@@ -444,7 +444,7 @@
     "endless_unit_cap": 160,
     "smoke_radius": 105.0,
     "day_budget_growth": 7,
-    "challenge_budget_percent": [320, 520, 560],
+    "challenge_budget_percent": [320, 420, 720],
     "_raid_percent": "raid_percent: a campaign night raid brings this share of raid_budget + enemy_bonus_gold (after the daily growth), per difficulty: raids come every even night since 0.19.0.",
     "raid_percent": [50, 70, 90],
     "challenge_deadline_percent": [220, 308, 420],
