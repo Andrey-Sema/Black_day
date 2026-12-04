@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test runner. Usage: tools/run_tests.sh [--filter=name] [--jobs=N]
+## Headless test runner. Usage: tools/run_tests.sh [--filter=name] [--jobs=N] [--quick]
 ## Tests run on the first frame, once autoloads are in the tree, so tests may add nodes to
 ## the tree and `await` frames (see TestCase.frames).
 ##
@@ -7,6 +7,8 @@ extends SceneTree
 ## shares of the tests. Tests are dealt out by their measured length (tests/durations.json,
 ## longest first, each to the least loaded share), so the shares end at about the same time.
 ## --durations=PATH writes this run's lengths (tools/run_tests.sh --record merges them).
+## --quick skips the tests that took QUICK_LIMIT seconds or more (tests/durations.json): the
+## long simulations. For work in progress; the whole suite still runs before a merge.
 
 const TEST_ROOT: String = "res://tests"
 const DURATIONS: String = "res://tests/durations.json"
@@ -14,6 +16,8 @@ const DURATIONS: String = "res://tests/durations.json"
 const UNKNOWN_SECONDS: float = 1.0
 ## Tests at least this long show their length in the log.
 const SHOW_SECONDS: float = 1.0
+## --quick skips the tests measured at least this long (seconds).
+const QUICK_LIMIT: float = 5.0
 
 
 func _initialize() -> void:
@@ -25,6 +29,7 @@ func _run() -> void:
 	var shard := 0
 	var shards := 1
 	var record := ""
+	var quick := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
 			filter = arg.trim_prefix("--filter=")
@@ -35,6 +40,8 @@ func _run() -> void:
 				shards = maxi(1, parts[1].to_int())
 		elif arg.begins_with("--durations="):
 			record = arg.trim_prefix("--durations=")
+		elif arg == "--quick":
+			quick = true
 		elif arg == "--no-native":
 			NativeBridge.enabled = false  # the GDScript reference only (criterion P8)
 	var files := _collect(TEST_ROOT)
@@ -57,6 +64,15 @@ func _run() -> void:
 			var name: String = method["name"]
 			if name.begins_with("test_"):
 				tests.append(PackedStringArray([path, name]))
+	if quick:
+		var known := _durations()
+		var short: Array[PackedStringArray] = []
+		for test in tests:
+			if DataConvert.to_float(known.get(_key(test), UNKNOWN_SECONDS)) < QUICK_LIMIT:
+				short.append(test)
+		if shard == 0:
+			print("--quick: %d long tests skipped" % (tests.size() - short.size()))
+		tests = short
 	var mine := _deal(tests, shard, shards)
 	var lengths: Dictionary[String, float] = {}
 	var started := Time.get_ticks_msec()

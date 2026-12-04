@@ -1,26 +1,39 @@
 #!/usr/bin/env bash
 # Runs the headless test suite. Fails on any test failure OR any engine/script error in a log.
-# Usage: tools/run_tests.sh [--jobs=N] [--record] [--filter=name]
-#   --jobs=N   test processes side by side (default: one per core, at most 4; 1 = one process,
+# Usage: tools/run_tests.sh [--jobs=N] [--record] [--filter=name] [--quick]
+#   --jobs=N   test processes side by side (default: one per core, at most 8; 1 = one process,
 #              its log streamed as it runs). Tests are dealt out by their measured length
 #              (tests/durations.json), so the processes end at about the same time.
-#   --record   rewrite tests/durations.json from this run (run the whole suite for it).
+#   --record   write this run's lengths to tests/durations.json (the whole suite rewrites
+#              it; a run with --filter or --quick updates its own tests only).
+#   --quick    skip the long simulations (5 s or more): a minute instead of several, for work
+#              in progress. Before a merge, run the whole suite.
+#   --filter=  only test files whose path contains this text, e.g. --filter=sim/test_siege
 set -uo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 JOBS="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)"
-JOBS=$((JOBS > 4 ? 4 : JOBS))
+JOBS=$((JOBS > 8 ? 8 : JOBS))
 RECORD=0
+PARTIAL=0
 ARGS=()
 for arg in "$@"; do
 	case "$arg" in
 		--jobs=*) JOBS="${arg#--jobs=}" ;;
 		--record) RECORD=1 ;;
+		--filter=* | --quick) PARTIAL=1; ARGS+=("$arg") ;;
 		*) ARGS+=("$arg") ;;
 	esac
 done
 JOBS=$((JOBS < 1 ? 1 : JOBS))
-"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+# Import new or changed files (and new class_name scripts); skipped when nothing changed since
+# the last import of a test run.
+STAMP=.godot/run_tests_import.stamp
+if [ ! -f "$STAMP" ] || [ -n "$(find src tests tools scenes assets data bin project.godot \
+	-newer "$STAMP" -print -quit 2>/dev/null)" ]; then
+	"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+	mkdir -p .godot && touch "$STAMP"
+fi
 # Tests write saves, profiles, options and achievements to user://. Each process gets a
 # throwaway user directory (Linux keeps user:// under XDG_DATA_HOME): a developer's real data
 # is safe and the processes do not write over each other's files.
@@ -59,9 +72,11 @@ if cat "$WORK"/log* | grep -E "SCRIPT ERROR|Parse Error|ERROR:|Assertion failed"
 	STATUS=1
 fi
 if [ "$RECORD" -eq 1 ]; then
-	python3 - "$WORK" <<'PY'
+	python3 - "$WORK" "$PARTIAL" <<'PY'
 import glob, json, sys
 merged = {}
+if sys.argv[2] == "1":  # a partial run keeps the lengths of the tests it skipped
+    merged = json.load(open("tests/durations.json"))
 for path in sorted(glob.glob(sys.argv[1] + "/durations*.json")):
     merged.update(json.load(open(path)))
 json.dump(dict(sorted(merged.items())), open("tests/durations.json", "w"), indent="\t")

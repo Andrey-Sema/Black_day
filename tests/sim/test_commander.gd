@@ -1,5 +1,7 @@
 extends TestCase
 
+const SiegeSweep := preload("res://tools/siege_sweep.gd")
+
 var db: GameDB
 
 
@@ -55,54 +57,28 @@ func test_oath_and_raid_settings_round_trip() -> void:
 	assert_true(a.commander.waves == 1 and a.commander.smoke_until > 0)
 
 
-## One hundred seeded AI sieges finish with their invariants, in eight parts so that parallel
-## test runs share them out (tools/run_tests.sh --jobs).
-func test_ai_sieges_seeds_00_to_11() -> void:
-	_sieges(0, 12)
+## Seeded AI sieges finish with their invariants (SiegeSweep.play). Seeds 0..23 meet every
+## difficulty (seed % 3) and oath set (seed % 8) once; tools/siege_sweep.gd plays a hundred.
+## In four parts so that parallel test runs share them out (tools/run_tests.sh --jobs).
+func test_ai_sieges_seeds_00_to_05() -> void:
+	_sieges(0, 6)
 
 
-func test_ai_sieges_seeds_12_to_24() -> void:
-	_sieges(12, 25)
+func test_ai_sieges_seeds_06_to_11() -> void:
+	_sieges(6, 12)
 
 
-func test_ai_sieges_seeds_25_to_36() -> void:
-	_sieges(25, 37)
+func test_ai_sieges_seeds_12_to_17() -> void:
+	_sieges(12, 18)
 
 
-func test_ai_sieges_seeds_37_to_49() -> void:
-	_sieges(37, 50)
-
-
-func test_ai_sieges_seeds_50_to_61() -> void:
-	_sieges(50, 62)
-
-
-func test_ai_sieges_seeds_62_to_74() -> void:
-	_sieges(62, 75)
-
-
-func test_ai_sieges_seeds_75_to_86() -> void:
-	_sieges(75, 87)
-
-
-func test_ai_sieges_seeds_87_to_99() -> void:
-	_sieges(87, 100)
+func test_ai_sieges_seeds_18_to_23() -> void:
+	_sieges(18, 24)
 
 
 func _sieges(first: int, end: int) -> void:
 	for seed_value in range(first, end):
-		var replay := BattleSetup.commander_replay(seed_value, seed_value % 3, seed_value % 8)
-		replay.setup["left"] = {"archer": 1, "pikeman": 1, "gendarme": 1}
-		var world := BattleSetup.from_replay(db, replay)
-		for i in world.siege.assault_end:
-			world.step()
-			if i % 100 == 0:
-				assert_empty(world.validate(), "seed %d tick %d" % [seed_value, i])
-			if world.get_winner() != SimWorld.NO_WINNER:
-				break
-		assert_true(world.get_winner() != SimWorld.NO_WINNER, "seed %d stalled" % seed_value)
-		assert_true(world.commander.spent <= world.commander.budget, "seed %d budget" % seed_value)
-		assert_true(world.commander.waves >= 2 or world.get_winner() == 1)
+		assert_empty(SiegeSweep.play(db, seed_value))
 
 
 func _setup(left: Dictionary) -> SimWorld:

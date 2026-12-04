@@ -3,6 +3,8 @@ extends TestCase
 const PHASE := CampaignState.Phase
 
 const STORY_CHALLENGE: int = -1
+## The bot of the five acts plays every this many scenes to the end (and the finale).
+const FIGHT_EVERY: int = 4
 
 var db: GameDB
 
@@ -24,19 +26,29 @@ func test_validates_graph_links_and_reward_references() -> void:
 	assert_true("invalid forward route" in " ".join(broken.errors))
 
 
+## The bot plays every FIGHT_EVERY-th scene and the finale to the end; the scenes between are
+## prepared and then won outright (each battle on its own is test_all_forty_two_..., this test
+## is about what a story carries from scene to scene).
 func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 	_gentle_story()
 	var profile := StoryProfile.new()
 	profile.name = "story_test"
 	var initial_veteran_id := 1
+	var fought := 0
 	while not profile.unlocked(db.story).is_empty():
 		var id := profile.unlocked(db.story)[0]
 		var state := profile.prepare(db, id)
 		if state == null:
 			fail("unavailable stage " + id)
 			return
-		if not _finish(state):
-			return
+		if profile.completed.size() % FIGHT_EVERY == 0 or id == db.story.finale:
+			fought += 1
+			if not _finish(state):
+				return
+		else:
+			_prepare(state)
+			state.phase = PHASE.VICTORY
+			state.day = state.duration
 		assert_true(profile.record_victory(db), id)
 		var options := profile.research_options(db.story)
 		if not options.is_empty():
@@ -61,11 +73,39 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 	assert_true(profile.choices.size() == db.story.research.size())
 	assert_true(profile.specialty == "artillery")
 	assert_true(profile.verified, "an honest playthrough stays verified")
+	assert_true(fought >= 4, "fought %d scenes" % fought)
 
 
-func test_all_forty_two_battle_definitions_are_playable() -> void:
+## All forty-two scene definitions are playable, in six parts of seven so that parallel test
+## runs share them out (tools/run_tests.sh --jobs).
+func test_story_scenes_01_to_07_are_playable() -> void:
+	_scenes(0)
+
+
+func test_story_scenes_08_to_14_are_playable() -> void:
+	_scenes(7)
+
+
+func test_story_scenes_15_to_21_are_playable() -> void:
+	_scenes(14)
+
+
+func test_story_scenes_22_to_28_are_playable() -> void:
+	_scenes(21)
+
+
+func test_story_scenes_29_to_35_are_playable() -> void:
+	_scenes(28)
+
+
+func test_story_scenes_36_to_42_are_playable() -> void:
+	_scenes(35)
+
+
+func _scenes(first: int) -> void:
+	assert_eq(db.story.order.size(), 42, "six parts of seven")
 	_gentle_story()
-	for id in db.story.order:
+	for id: String in db.story.order.slice(first, first + 7):
 		var row := db.story.nodes[id]
 		var state := CampaignState.start(
 			db,
