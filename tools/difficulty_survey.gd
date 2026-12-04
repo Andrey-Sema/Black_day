@@ -19,10 +19,15 @@ extends SceneTree
 ## at the lower edge, traps in the gap and bow towers behind it.
 ## A lost scene is listed with the day it fell on: "salt_road@d4" (day 4), "@d4r" (its raid).
 ## --max-days=N: scenes last at most N days (to weigh the long scenes of 0.19.0).
+## The Graveyard column: in the day assaults with at least GRAVE_MIN attackers fallen before the
+## wall, the share of them lying within GRAVE_RADIUS px of the deadliest spot (mean / highest).
+## A high share means the waves file into one killing ground (0.19.0, a playtest).
 ## --raids=off: the bot skips the night raids (to weigh what the raids of 0.19.0 cost).
 ## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
+const GRAVE_RADIUS: float = 120.0
+const GRAVE_MIN: int = 20
 const DIFFICULTY_NAMES: Array[String] = ["Recruit", "Veteran", "Oathbound"]
 
 var db: GameDB
@@ -34,6 +39,9 @@ var doctrine: bool = true
 var double_wall: bool = false
 var raids: bool = true
 var max_days: int = 0
+## Graveyard shares (percent) of this challenge's day assaults.
+var graves: Array[int] = []
+
 ## The day (and raid) the last lost scene fell on, for the report.
 var fell_on: String = ""
 
@@ -80,12 +88,13 @@ func _initialize() -> void:
 		_standalone(standalone)
 		quit()
 		return
-	print("| Challenge | Keep held | Lost scenarios |")
-	print("|---|---:|---|")
+	print("| Challenge | Keep held | Graveyard | Lost scenarios |")
+	print("|---|---:|---:|---|")
 	for challenge in challenges:
 		var held := 0
 		var played := 0
 		var lost: PackedStringArray = []
+		graves.clear()
 		for index in range(0, db.story.order.size(), every):
 			var id := db.story.order[index]
 			played += 1
@@ -95,12 +104,13 @@ func _initialize() -> void:
 				lost.append("%s@%s" % [id, fell_on])
 		print(
 			(
-				"| %s | %d/%d (%d%%) | %s |"
+				"| %s | %d/%d (%d%%) | %s | %s |"
 				% [
 					CHALLENGE_NAMES.get(challenge, str(challenge)),
 					held,
 					played,
 					held * 100 / played,
+					_graveyard(),
 					", ".join(lost)
 				]
 			)
@@ -199,9 +209,38 @@ func _double_wall(state: CampaignState) -> void:
 
 func _battle(state: CampaignState) -> bool:
 	var world := StoryBot.fight(db, state, veteran)
+	if not world.commander.raid:
+		_dig(world)
 	if world.get_winner() != 0:
 		return false
 	return CampaignBattle.settle(state, world)
+
+
+## Counts the battle's graveyard share (see the Graveyard column).
+func _dig(world: SimWorld) -> void:
+	var dead: Array[Vector2] = []
+	for corpse in world.corpses:
+		if corpse.team == 1 and world.siege.fortress.side(corpse.pos) > 0.0:
+			dead.append(corpse.pos)
+	if dead.size() < GRAVE_MIN:
+		return
+	var most := 0
+	for here in dead:
+		var near := 0
+		for there in dead:
+			if here.distance_squared_to(there) <= GRAVE_RADIUS * GRAVE_RADIUS:
+				near += 1
+		most = maxi(most, near)
+	graves.append(most * 100 / dead.size())
+
+
+func _graveyard() -> String:
+	if graves.is_empty():
+		return "—"
+	var total := 0
+	for share in graves:
+		total += share
+	return "%d%% / %d%%" % [total / graves.size(), graves.max()]
 
 
 ## Sets "section.field=a,b,c" in the loaded rules: a list when the field is one, else a number.

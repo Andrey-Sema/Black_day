@@ -19,6 +19,10 @@ var adapt_riders: int
 ## every breaker_walls pieces of wall.
 var breaker_engines: Array[int] = []
 var breaker_walls: int
+## Sappers ahead of the wave against the defenders' traps: at most sapper_squads per
+## difficulty, one for every sapper_traps armed traps (on the wall's foot and the field).
+var sapper_squads: Array[int] = []
+var sapper_traps: int
 ## Chance (percent, per difficulty) that a wave opens a second breach on another section.
 var second_front_percent: Array[int] = []
 ## Ruses (AssaultRuses): chance (percent) that a wave tries one, rolled per wave from the

@@ -5,6 +5,8 @@ extends RefCounted
 ## - many shooters: long-range crossbows and pavises join the wave's reinforcements;
 ## - many riders: pikes;
 ## - field walls: rams come to break them (breakers(), one per stratagems.breaker_walls pieces);
+## - traps: sappers walk ahead of the wave to clear them (sappers(), one squad per
+##   stratagems.sapper_traps armed traps);
 ## - towers: the counter-battery (EnemyBattery) brings more catapults.
 ## How strongly per difficulty: stratagems.adapt_counters extra picks of each counter in the
 ## reinforcement mix (0 = none) and stratagems.breaker_engines rams at most. Mild on the
@@ -12,6 +14,8 @@ extends RefCounted
 
 ## Rams against field walls stand this far from the keep's wall when hired (px).
 const BREAKER_DISTANCE: float = 300.0
+## Sappers set out this far ahead of the wave's line (px, as AssaultDirector._squad takes it).
+const SAPPER_LEAD: float = 114.0
 
 
 ## Kinds to add to the wave's reinforcement mix against what the defenders field
@@ -33,6 +37,35 @@ static func counters(
 		if threat.y >= rules.adapt_riders:
 			picks.append(&"pikeman")
 	return picks
+
+
+## The wave's answer to the defenders' works: rams for field walls, sappers for traps.
+static func answer_works(world: SimWorld, director: AssaultDirector, limit: int) -> void:
+	breakers(world, director, limit)
+	sappers(world, director, limit)
+
+
+## Sapper squads the wave brings ahead of it against the defenders' armed traps, on the lanes
+## with the most traps; returns how many came. They clear the traps on their way
+## (AssaultDirector._clear_trap, SiegeHazards: a sapper is not hurt by a trap).
+static func sappers(world: SimWorld, director: AssaultDirector, limit: int) -> int:
+	var rules := world.db.rules.stratagems
+	if director.raid:
+		return 0
+	var level := clampi(director.difficulty, 0, rules.sapper_squads.size() - 1)
+	var counts := _trap_counts(world)
+	var armed := 0
+	for count in counts:
+		armed += count
+	var wanted := mini(rules.sapper_squads[level], armed / rules.sapper_traps)
+	var lanes := _busiest(world, counts)
+	var came := 0
+	for i in wanted:
+		if director._squad(world, &"sapper", lanes[i % lanes.size()], limit, SAPPER_LEAD) != null:
+			came += 1
+	if came > 0:
+		AssaultDirector.announce(world, "Enemy sappers come for your traps (%d)", [came])
+	return came
 
 
 ## Rams the wave brings against the defenders' field walls; returns how many were fielded.
@@ -64,6 +97,26 @@ static func _wall_lanes(world: SimWorld) -> Array[int]:
 	counts.resize(wall.segments.size())
 	for piece in world.siege.works.walls:
 		counts[wall.section_at(piece.center.y).index] += 1
+	return _busiest(world, counts)
+
+
+## Armed traps before each section of the keep's wall (its own and the field's).
+static func _trap_counts(world: SimWorld) -> Array[int]:
+	var siege := world.siege
+	var counts: Array[int] = []
+	counts.resize(siege.fortress.segments.size())
+	for trap: SiegeTrap in siege.traps.values():
+		if not trap.spent:
+			counts[siege.fortress.section_at(trap.position.y).index] += 1
+	for trap in siege.works.traps:
+		if not trap.spent:
+			counts[siege.fortress.section_at(trap.position.y).index] += 1
+	return counts
+
+
+## Standing sections with a count above nought, the highest first (the gate when none).
+static func _busiest(world: SimWorld, counts: Array[int]) -> Array[int]:
+	var wall := world.siege.fortress
 	var lanes: Array[int] = []
 	for index in counts.size():
 		if counts[index] > 0 and wall.segments[index].hp > 0:

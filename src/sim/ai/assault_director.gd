@@ -143,7 +143,7 @@ func _send_wave(world: SimWorld) -> void:
 	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
 	EnemyBattery.deploy(world, self, limit)  # the towers first: before captains and foot
-	EnemyAdaptation.breakers(world, self, limit)  # rams for the player's field walls
+	EnemyAdaptation.answer_works(world, self, limit)  # rams and sappers for the field works
 	EnemyCaptains.deploy(world, self, main_section, limit)
 	var front := &"swordsman"
 	var reason := "line infantry"

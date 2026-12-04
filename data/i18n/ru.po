@@ -5050,6 +5050,9 @@ msgstr "Башня у участка %d разрушена"
 msgid "Enemy rams roll against your field walls (%d)"
 msgstr "Вражеские тараны идут на ваши стены в поле (%d)"
 
+msgid "Enemy sappers come for your traps (%d)"
+msgstr "Вражеские сапёры идут снимать ваши ловушки (%d)"
+
 msgid "Enemy engines take aim at your towers (%d)"
 msgstr "Вражеские машины целятся в ваши башни (%d)"
 

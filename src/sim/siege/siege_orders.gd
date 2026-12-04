@@ -213,8 +213,8 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 			if wait.x - landing.x < ESCORT_LANDING:
 				# The engine is about to land: stand ready at its foot, within climbing reach.
 				wait = landing
-		elif EngineRoute.breaking_works(siege, machine) and not squad.def.has_tag(&"cavalry"):
-			wait = EngineRoute.shield_spot(siege, machine, squad, keep.y)
+		elif machine.state == SiegeMachine.State.APPROACH and not squad.def.has_tag(&"cavalry"):
+			wait = EngineRoute.shield_spot(siege, machine, squad, keep.y, line_x)
 	if closest == INF and not squad.def.has_tag(&"cavalry"):
 		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works in
 		# the way are walked round or hacked through (FieldWorks). They used to keep the

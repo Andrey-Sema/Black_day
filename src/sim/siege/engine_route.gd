@@ -13,6 +13,10 @@ const CONTACT: float = 12.0
 const REACHED: float = 6.0
 ## Damage of one blow at a field work: the engine's own damage, at least this much.
 const MIN_BLOW: int = 40
+## The foot waiting for an engine stands this far beyond the towers' reach (px), and never
+## further than MAX_HOLD px from the keep's wall.
+const OUT_OF_REACH_MARGIN: float = 30.0
+const MAX_HOLD: float = 1000.0
 
 
 ## Moves [param engine] up to [param travel] px towards [param goal] round the field works.
@@ -39,26 +43,34 @@ static func roll(
 	return true
 
 
-## [param machine] is a ram on its way to the keep with the player's field works across it
-## (its foot shields it and waits for the breach: SiegeOrders._await_entry).
-static func breaking_works(siege: SiegeBattle, machine: SiegeMachine) -> bool:
-	if machine.state != SiegeMachine.State.APPROACH or machine.profile.mode != &"ram":
-		return false
-	if siege.works.walls.is_empty():
-		return false
-	var goal := Vector2(siege.fortress.x, machine.pos.y)
-	return siege.works.blocks(machine.pos, goal, RADIUS)
-
-
-## Where the foot of [param squad] stands while [param machine] breaks the player's works
-## (breaking_works): just ahead of it, between it and the works' shooters, [param shift] px
-## aside, and no further until the way is open (0.19.0, a playtest: waves filed into the
-## killing ground instead).
+## Where the foot of [param squad] waits for [param machine] on its way to the keep: out of
+## the reach of the towers over its lane while the engine is still behind ([param line_x] at
+## the nearest), then just ahead of it as it rolls in, between it and the shooters, and at the
+## face of the player's works while it breaks them ([param shift] px aside). 0.19.0, a
+## playtest: the foot stood in the towers' fire waiting for engines, or filed into the
+## killing ground ahead of them.
 static func shield_spot(
-	siege: SiegeBattle, machine: SiegeMachine, squad: SimSquad, shift: float
+	siege: SiegeBattle, machine: SiegeMachine, squad: SimSquad, shift: float, line_x: float
 ) -> Vector2:
-	var spot := machine.pos + Vector2(-SiegeOrders.ESCORT_GAP - squad.def.radius, shift)
+	var ahead := machine.pos + Vector2(-SiegeOrders.ESCORT_GAP - squad.def.radius, shift)
+	var spot := Vector2(minf(ahead.x, out_of_reach(siege, ahead.y, line_x)), ahead.y)
 	return siege.works.step(machine.pos, spot, squad.def.radius)
+
+
+## The nearest x before the keep at height [param y] that no standing tower (on the wall or
+## the field) reaches, OUT_OF_REACH_MARGIN px clear; never nearer than [param line_x], never
+## further than MAX_HOLD px from the wall.
+static func out_of_reach(siege: SiegeBattle, y: float, line_x: float) -> float:
+	var x := line_x
+	for tower in EngineAim.towers(siege):
+		if tower.profile.damage <= 0:
+			continue
+		var reach := TowerLines.reach(siege, tower) + OUT_OF_REACH_MARGIN
+		var point := tower.point(siege.fortress)
+		var rise := absf(point.y - y)
+		if rise < reach:
+			x = maxf(x, point.x + sqrt(reach * reach - rise * rise))
+	return minf(x, siege.fortress.x + MAX_HOLD)
 
 
 ## [param engine] strikes the field wall or tower against it, once per its period.
