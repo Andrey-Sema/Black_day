@@ -41,8 +41,23 @@ static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point:
 
 ## Position for one of several squads posted together behind the wall.
 static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: int) -> Vector2:
-	var offset := (float(index) - float(count - 1) * 0.5) * SPACING
-	return clamp_spot(wall, Vector2(point.x, point.y + offset))
+	var height := wall.bounds.size.y - EDGE_MARGIN * 2.0
+	var rows := maxi(1, floori(height / SPACING) + 1)
+	var columns := ceili(float(count) / rows)
+	var lane := index / rows
+	var row_size := mini(rows, count - lane * rows)
+	var column_start := clampf(
+		point.x,
+		wall.bounds.position.x + EDGE_MARGIN + SPACING * (columns - 1),
+		wall.x - wall.half_width - WALL_CLEARANCE
+	)
+	var half_span := (row_size - 1) * SPACING * 0.5
+	var y := clampf(
+		point.y,
+		wall.bounds.position.y + EDGE_MARGIN + half_span,
+		wall.bounds.end.y - EDGE_MARGIN - half_span
+	)
+	return Vector2(column_start - lane * SPACING, y - half_span + (index % rows) * SPACING)
 
 
 ## [param point] moved onto the defenders' ground: inside the field, clear of the wall.

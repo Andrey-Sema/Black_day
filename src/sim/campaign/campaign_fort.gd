@@ -316,9 +316,7 @@ static func change(
 		SiegeCommand.Action.REPAIR:
 			if not siege.needs_repair(wall):
 				return "This section is already repaired."
-			var amount := repair_amount(state)
-			wall.repair(amount)
-			siege.repair_tower(wall, 0, 0, economy.tower_repair_percent)
+			CampaignTowerRepair.mend_section(state, siege, wall)
 		SiegeCommand.Action.BUILD_TOWER:
 			if not siege.catalog.towers.has(profile):
 				return "Choose a tower."

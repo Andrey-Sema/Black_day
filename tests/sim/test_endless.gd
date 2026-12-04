@@ -129,3 +129,104 @@ func _first_defender(world: SimWorld) -> SimSquad:
 		if squad.team == 0:
 			return squad
 	return null
+
+
+func test_endless_field_works_are_not_free_and_failed_work_does_not_charge() -> void:
+	var world := _endless(19)
+	var camp := world.commander.camp
+	var build := SiegeCommand.create(1, SiegeCommand.Action.BUILD_WALL, -1, [], &"along")
+	build.point = Vector2(1540.0, 260.0)
+	assert_false(build.validate(world).is_empty(), "cannot build during the assault")
+	camp.stage = EndlessCamp.Stage.TRUCE
+	var gold := camp.gold
+	assert_eq(build.validate(world), "")
+	build.apply(world)
+	assert_eq(world.siege.works.walls.size(), 1)
+	assert_eq(camp.gold, gold - db.rules.economy.field_wall_cost)
+	build.apply(world)
+	assert_eq(world.siege.works.walls.size(), 1)
+	assert_eq(camp.gold, gold - db.rules.economy.field_wall_cost, "invalid repeat is free")
+
+
+func test_powder_is_shared_between_endless_towers_and_refilled_at_night() -> void:
+	var world := _endless(21)
+	var camp := world.commander.camp
+	var wall := world.siege.fortress
+	var section := wall.segments[wall.gate_index]
+	var tower := SiegeTower.new(
+		section.index, db.siege.towers[&"arquebus"], roundi(section.center())
+	)
+	var enemy := world.spawn_squad(&"militia", 1, wall.face(section, 1, 90.0), Vector2.LEFT)
+	assert_true(enemy != null)
+	camp.powder = 0
+	SiegeWarfare._tower(world, world.siege, tower)
+	assert_eq(world.siege.shots.size(), 0)
+	assert_eq(camp.powder, 0)
+	var buy := EndlessCommand.create(1, ACTION.BUY_POWDER)
+	assert_false(buy.validate(world).is_empty(), "no shopping during a wave")
+	camp.stage = EndlessCamp.Stage.TRUCE
+	assert_eq(buy.validate(world), "")
+	var gold := camp.gold
+	buy.apply(world)
+	assert_eq(camp.gold, gold - camp.economy.powder_price)
+	var stock := camp.powder
+	SiegeWarfare._tower(world, world.siege, tower)
+	assert_eq(world.siege.shots.size(), 1)
+	assert_eq(camp.powder, stock - camp.economy.powder_per_shot)
+
+
+func test_spoils_share_a_finite_budget_even_when_more_enemies_keep_dying() -> void:
+	var world := _endless(23)
+	var camp := world.commander.camp
+	var gold := camp.gold
+	for i in 2000:
+		camp.record_kill(db.get_unit(&"halberdier"))
+	assert_eq(camp.gold - gold, db.rules.director.endless_spoils_cap)
+	assert_eq(camp.earn_spoils(9999), 0, "another lucky find cannot bypass the allowance")
+	camp.stage = EndlessCamp.Stage.TRUCE
+	camp.stage_end = world.tick
+	assert_true(camp.update(world))
+	assert_eq(camp.earn_spoils(1), 1, "new round, new allowance")
+
+
+func test_night_begins_at_truce_and_only_authorized_automatic_repairs_charge() -> void:
+	var world := _endless(25)
+	var camp := world.commander.camp
+	camp.stage = EndlessCamp.Stage.TRUCE
+	camp.stage_end = world.tick + 100
+	assert_eq(BattleAtmosphere.mood_for(world), BattleAtmosphere.Mood.NIGHT)
+	var siege := world.siege
+	for section in siege.fortress.segments:
+		section.hp = section.max_hp
+	for tower: SiegeTower in siege.towers.values():
+		tower.hp = tower.max_hp(siege.catalog)
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	gate.damage(100)
+	var damaged := gate.hp
+	var gold := camp.gold
+	world.tick = SimWorld.TICK_RATE
+	camp.update(world)
+	assert_eq(gate.hp, damaged, "paid automatic repair is initially off")
+	siege.toggle_night_repair()
+	world.tick += SimWorld.TICK_RATE
+	camp.update(world)
+	assert_true(gate.hp > damaged)
+	assert_eq(gold - camp.gold, CampaignFort.repair_price(db.rules.economy, gate))
+	assert_true(siege.night_repair_enabled(), "repair does not leave the mode")
+
+
+func test_dismissing_the_same_squad_twice_before_cleanup_pays_only_once() -> void:
+	var world := _endless(29)
+	var camp := world.commander.camp
+	camp.stage = EndlessCamp.Stage.TRUCE
+	var squad := _first_defender(world)
+	var dupe := EndlessCommand.create(
+		1, ACTION.DISMISS, &"", PackedInt32Array([squad.id, squad.id])
+	)
+	assert_false(dupe.validate(world).is_empty(), "reject repeated ids in a selection")
+	var order := EndlessCommand.create(1, ACTION.DISMISS, &"", PackedInt32Array([squad.id]))
+	var gold := camp.gold
+	var refund := EndlessCamp.refund(squad)
+	order.apply(world)
+	order.apply(world)
+	assert_eq(camp.gold, gold + refund)

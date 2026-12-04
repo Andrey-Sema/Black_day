@@ -99,6 +99,8 @@ func validate(world: SimWorld) -> String:
 		return "requires a fortress"
 	if operation < Action.OPEN_GATE or operation > Action.REPAIR_TOWER:
 		return "unknown siege action"
+	if operation == Action.REPAIR_TOWER:
+		return _validate_tower_repair(world)
 	if (
 		operation
 		in [
@@ -106,16 +108,33 @@ func validate(world: SimWorld) -> String:
 			Action.DEMOLISH,
 			Action.UPGRADE_WALL,
 			Action.REPAIR_FIELD_WALL,
-			Action.REPAIR_TOWER,
 		]
 	):
 		return "available only during campaign preparation"
+	return _validate_location(world)
+
+
+func _validate_location(world: SimWorld) -> String:
+	var siege := world.siege
+	if operation in PREPARATION_ACTIONS and world.commander != null:
+		var camp := world.commander.camp
+		if camp != null and not camp.in_truce():
+			return "available during the night truce"
 	if point.is_finite() or operation == Action.BUILD_WALL:
 		return _validate_field(world)
 	if operation in SECTION_ACTIONS and (target < 0 or target >= siege.fortress.segments.size()):
 		return "unknown wall section"
 	var place_error := _validate_place(siege)
 	return _validate_squads(world) if place_error.is_empty() else place_error
+
+
+func _validate_tower_repair(world: SimWorld) -> String:
+	var camp := world.commander.camp if world.commander != null else null
+	if camp == null:
+		return "available only during campaign preparation"
+	return (
+		"" if camp.in_truce() and _target_tower(world.siege) != null else "select a tower at night"
+	)
 
 
 ## Field works: a build at [param point] (FieldWorks) or an upgrade of the tower there.
@@ -172,13 +191,13 @@ func _validate_squads(world: SimWorld) -> String:
 
 func apply(world: SimWorld) -> void:
 	var siege := world.siege
-	if operation == Action.NIGHT_REPAIR:
-		siege.toggle_night_repair()
+	if operation in [Action.NIGHT_REPAIR, Action.REPAIR_TOWER]:
+		_upkeep(world)
 		return
 	if siege.phase != SiegeBattle.Phase.ASSAULT:
 		return
-	if point.is_finite():
-		build_on_field(siege, operation, profile, point)
+	if operation in PREPARATION_ACTIONS:
+		_prepare_work(world)
 		return
 	if operation in SQUAD_ACTIONS:
 		SiegeOrders.assign(world, self)
@@ -186,14 +205,77 @@ func apply(world: SimWorld) -> void:
 	match operation:
 		Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE:
 			siege.set_gate(world, operation, target)
+
+
+func _upkeep(world: SimWorld) -> void:
+	var siege := world.siege
+	if operation == Action.NIGHT_REPAIR:
+		siege.toggle_night_repair()
+		return
+	var camp := world.commander.camp if world.commander != null else null
+	var tower := _target_tower(siege)
+	if tower != null and camp != null:
+		EndlessCommand.repair_tower(world, tower, camp)
+
+
+func _prepare_work(world: SimWorld) -> void:
+	var siege := world.siege
+	var camp := world.commander.camp if world.commander != null else null
+	if camp != null:
+		if not camp.in_truce():
+			return
+		var cost := fortification_cost(siege.catalog, camp.economy)
+		if cost <= 0 or cost > camp.gold:
+			siege.message("This work costs %d gold.", [cost])
+		elif _fortify(siege):
+			camp.gold -= cost
+	elif point.is_finite():
+		build_on_field(siege, operation, profile, point)
+	else:
+		_fortify(siege)
+
+
+func fortification_cost(catalog: SiegeCatalog, economy: RulesCatalog.Economy) -> int:
+	var def: SiegeProfile = null
+	if operation == Action.BUILD_TOWER:
+		def = catalog.towers.get(profile)
+	elif operation == Action.BUILD_TRAP:
+		def = catalog.traps.get(profile)
+	return CampaignFort.cost_of(economy, operation, def)
+
+
+func _fortify(siege: SiegeBattle) -> bool:
+	if point.is_finite():
+		var reason := build_on_field(siege, operation, profile, point)
+		if not reason.is_empty():
+			siege.message(reason)
+		return reason.is_empty()
+	match operation:
 		Action.BUILD_TOWER:
+			var previous := siege.tower_on(target, spot)
 			siege.build_tower(target, profile, spot)
+			return siege.tower_on(target, spot) != previous
 		Action.BUILD_TRAP:
+			var previous: SiegeTrap = siege.traps.get(target)
 			siege.build_trap(target, profile)
-		Action.UPGRADE_POWER:
-			siege.upgrade_tower(target, SiegeTower.Branch.POWER, spot)
-		Action.UPGRADE_RANGE:
-			siege.upgrade_tower(target, SiegeTower.Branch.RANGE, spot)
+			return siege.traps.get(target) != previous
+		Action.UPGRADE_POWER, Action.UPGRADE_RANGE:
+			var tower := siege.tower_on(target, spot)
+			if tower == null:
+				return false
+			var level := tower.level
+			var branch := (
+				SiegeTower.Branch.POWER
+				if operation == Action.UPGRADE_POWER
+				else SiegeTower.Branch.RANGE
+			)
+			siege.upgrade_tower(target, branch, spot)
+			return tower.level > level
+	return false
+
+
+func _target_tower(siege: SiegeBattle) -> SiegeTower:
+	return siege.works.tower_at(point, 0.0) if point.is_finite() else siege.towers.get(spot)
 
 
 ## Carries out field work [param action] of [param kind] at [param at]; "" when done,

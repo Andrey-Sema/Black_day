@@ -257,8 +257,7 @@ func _process(delta: float) -> void:
 		_hud.story.bind(db.story, _story.profile, _story.notice)
 		_story.dirty = false
 	var over_interface := get_viewport().gui_get_hovered_control() != null
-	if not _hud.bindings.visible:
-		_camera.pan(delta, not over_interface)
+	_pan_camera(delta)
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
 	var squads := FormationPlan.collect(world, ids)

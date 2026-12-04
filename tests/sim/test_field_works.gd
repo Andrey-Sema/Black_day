@@ -281,3 +281,19 @@ func test_three_squads_can_post_to_the_same_reinforced_rampart_section() -> void
 		assert_eq(squad.wall_section, section.index)
 	assert_eq(world.siege.works.defenders_on(world, section.index), 24)
 	assert_empty(world.validate())
+
+
+func test_perpendicular_wall_joins_the_keep_without_blocking_the_gate() -> void:
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var wall := siege.fortress
+	var segment := wall.segments[wall.gate_index + 1]
+	var requested := wall.face(segment, 1, 75.0)
+	var joined := siege.works.snap(requested, true)
+	assert_eq(siege.works.blocker(FieldWorks.WALL, joined, true), "")
+	var piece := siege.works.build_wall(joined, true)
+	assert_true(piece != null)
+	assert_near(siege.works.wall_rect(piece).position.x, wall.x + wall.half_width, 0.001)
+	var gate := wall.face(wall.segments[wall.gate_index], 1, 75.0)
+	assert_false(
+		siege.works.blocker(FieldWorks.WALL, siege.works.snap(gate, true), true).is_empty()
+	)

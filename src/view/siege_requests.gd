@@ -18,7 +18,8 @@ func request(
 	site: int,
 	squads: PackedInt32Array
 ) -> bool:
-	placing.cancel()
+	if operation not in [ACTION.REPAIR, ACTION.REPAIR_TOWER, ACTION.REPAIR_FIELD_WALL]:
+		placing.cancel()
 	var command := SiegeCommand.create(0, operation, target, squads, profile)
 	command.spot = site
 	pending.append(command)

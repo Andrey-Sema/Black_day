@@ -76,12 +76,29 @@ func spend_mana(amount: int) -> bool:
 	return true
 
 
-func pay_shot(unit: SimUnit) -> bool:
-	if unit.team != 0:
-		return true
-	if unit.def.has_tag(&"gunpowder"):
-		return spend_powder(costs.powder_per_shot)
-	return true  # mages cast freely: mana is gone from the game
+## -1 means a practice mode without stock accounting, not an empty magazine.
+static func powder_stock(world: SimWorld) -> int:
+	if world.supplies != null:
+		return world.supplies.powder
+	if world.commander != null and world.commander.camp != null:
+		return world.commander.camp.powder
+	return -1
+
+
+static func charge_powder(world: SimWorld, amount: int) -> bool:
+	if world.supplies != null:
+		return world.supplies.spend_powder(amount)
+	if world.commander != null and world.commander.camp != null:
+		return world.commander.camp.spend_powder(amount)
+	return true
+
+
+static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
+	return (
+		unit.team != 0
+		or not unit.def.has_tag(&"gunpowder")
+		or charge_powder(world, world.db.rules.economy.powder_per_shot)
+	)
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.

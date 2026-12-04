@@ -489,6 +489,7 @@
     "endless_clear_seconds": 90.0,
     "endless_start_gold": 2000,
     "endless_round_gold": 350,
+    "endless_spoils_cap": 350,
     "endless_bonus_waves": [12, 30, 50],
     "endless_bonus_gold": [300, 550, 800, 1000],
     "engine_cost": {
@@ -565,7 +566,9 @@
     "assault_reward": 121,
     "raid_reward": 58,
     "loot_per_kill": 2.9,
-    "_bounty": "kill_bounty: extra gold per enemy killed by its tier 1..5 (on top of loot_per_kill). No cap per battle. 0.17.0: loot, bounty and tenement rent per kill halved, since the armies doubled.",
+    "assault_salvage_cap": 450,
+    "raid_salvage_cap": 180,
+    "_bounty": "kill_bounty: extra gold per enemy killed by its tier 1..5 (on top of loot_per_kill); both share the per-battle salvage cap. 0.17.0: loot, bounty and tenement rent per kill halved, since the armies doubled.",
     "kill_bounty": [0, 1, 1, 2, 2],
     "flawless_reward_percent": 180,
     "light_loss_reward_percent": 140,

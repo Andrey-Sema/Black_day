@@ -42,8 +42,11 @@ func render(camera: Rect2, world: SimWorld, time: float) -> void:
 static func mood_for(world: SimWorld) -> Mood:
 	if world.siege != null and world.siege.phase == SiegeBattle.Phase.NIGHT:
 		return Mood.NIGHT
-	if world.commander != null and world.commander.raid:
-		return Mood.NIGHT
+	if world.commander != null:
+		if world.commander.raid:
+			return Mood.NIGHT
+		if world.commander.camp != null and world.commander.camp.in_truce():
+			return Mood.NIGHT
 	if world.front == null:
 		return Mood.CLEAR
 	match world.front.weather:

@@ -175,6 +175,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		if on_wall and world.siege.mount(world, squad, section):
 			continue
+		DefenderGround.place(world, squad, anchor)
 		if spot.is_finite():
 			continue
 		pending[next_section] += 1
@@ -362,10 +363,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.buildings.erase("warehouse")
 		state.powder = mini(state.powder, state.powder_cap())
 	var economy := state.economy
-	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
-	var bounty := world.supplies.bounty
-	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
-	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + bounty
+	var loot := salvage(world.supplies, state, raid)
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	_enlist_raid_hires(state, world)
@@ -417,6 +415,15 @@ static func _sabotage_targets(state: CampaignState) -> Array:
 
 ## What a battle's events leave behind: a broken gate, the fallen's weight on the traitors'
 ## chance, buildings out of action tomorrow.
+## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
+static func salvage(supplies: BattleSupplies, state: CampaignState, raid: bool) -> int:
+	var economy := state.economy
+	var bounty := supplies.bounty
+	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
+	var raw := roundi(supplies.kills * economy.loot_per_kill) + bounty
+	return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+
+
 static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:
 	if incidents == null or state.event_rules == null:
 		return

@@ -270,13 +270,21 @@ func _schedule_ticks(delta: float) -> void:
 ## ticks that come due join the backlog. Waiting in collect() instead froze the whole frame.
 func _hold_frame(delta: float) -> void:
 	runner.held_frames += 1
-	if not _hud.bindings.visible:
-		_camera.pan(delta, get_viewport().gui_get_hovered_control() == null)
+	_pan_camera(delta)
 	_shown_alpha = held_alpha(_shown_alpha, ticker, delta)
 	_soldiers.glide(_shown_alpha, delta)
 	_feedback.hold(_shown_alpha, ticker, _camera, delta)
 	_fit_chatter()
 	_schedule_ticks(delta)
+
+
+## A passive raid panel may fill the right edge; it must not eat edge scrolling.
+func _pan_camera(delta: float) -> void:
+	if _hud.bindings.visible or _hud.menu.visible or _story.open:
+		return
+	var hovered := get_viewport().gui_get_hovered_control()
+	var blocks_edge := hovered is BaseButton or hovered is ScrollBar or hovered is LineEdit
+	_camera.pan(delta, not blocks_edge)
 
 
 func _fit_chatter() -> void:

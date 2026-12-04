@@ -1,0 +1,101 @@
+class_name DefenderGround
+extends RefCounted
+## Deterministic ground mustering and descent. A slot is checked with the soldier's body
+## radius, not just the formation anchor, before the whole squad is moved together.
+
+const STEP: float = 44.0
+const LOCAL_RINGS: int = 5
+
+
+## Quote a full-strength new squad without inserting it into the world or allocating ids.
+static func muster(world: SimWorld, def: UnitDef, desired: Vector2) -> Vector2:
+	var shape := SimSquad.new(-1, 0, def, desired, Vector2.RIGHT)
+	for i in def.squad_size:
+		var member := SimUnit.new(-1, def, 0, desired)
+		member.slot_index = i
+		shape.members.append(member)
+	shape.set_formation(FormationDef.Kind.TIGHT, world.db.formations[FormationDef.Kind.TIGHT])
+	return find(world, shape, desired)
+
+
+static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
+	var wall := world.siege.fortress
+	var near: Array[SimUnit] = []
+	var origin := desired.clamp(
+		wall.bounds.position + Vector2.ONE * squad.def.radius,
+		Vector2(wall.x - wall.half_width - STEP, wall.bounds.end.y - squad.def.radius)
+	)
+	if _fits(world, squad, origin, near):
+		return origin
+	for ring in range(1, LOCAL_RINGS + 1):
+		for dy in range(-ring, ring + 1):
+			for dx in range(-ring, ring + 1):
+				if maxi(absi(dx), absi(dy)) != ring:
+					continue
+				var at := origin + Vector2(dx, dy) * STEP
+				if _fits(world, squad, at, near):
+					return at
+	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
+	var inner := wall.x - wall.half_width - STEP
+	var rows := floori(wall.bounds.size.y / STEP)
+	var columns := floori((inner - wall.bounds.position.x) / STEP)
+	for x in columns:
+		for y in rows:
+			var at := Vector2(inner - x * STEP, wall.bounds.position.y + (y + 0.5) * STEP)
+			if _fits(world, squad, at, near):
+				return at
+	return Vector2.INF
+
+
+static func _fits(world: SimWorld, squad: SimSquad, at: Vector2, near: Array[SimUnit]) -> bool:
+	var siege := world.siege
+	var wall := siege.fortress
+	var radius := squad.def.radius
+	var safe := wall.bounds.grow(-radius)
+	safe.end.x = wall.x - wall.half_width - radius
+	for member in squad.members:
+		var point := at + squad.slot_position(member.slot_index) - squad.anchor
+		if not safe.has_point(point) or not _clear(siege, point, radius):
+			return false
+		near.clear()
+		world.grid.query_radius(point, radius + world.max_body_radius, near)
+		for other in near:
+			if other.squad_id == squad.id or other.z > 0.0 or not other.is_alive():
+				continue
+			var gap := radius + other.def.radius
+			if other.pos.distance_squared_to(point) < gap * gap:
+				return false
+	return true
+
+
+static func _clear(siege: SiegeBattle, point: Vector2, radius: float) -> bool:
+	for solid in siege.works.solids():
+		if solid.grow(radius).has_point(point):
+			return false
+	for building in siege.works.buildings:
+		if (
+			building.hp > 0
+			and SiegeBuilding.footprint(building.point).grow(radius).has_point(point)
+		):
+			return false
+	return true
+
+
+static func place(world: SimWorld, squad: SimSquad, preferred: Vector2) -> bool:
+	var anchor := find(world, squad, preferred)
+	if not anchor.is_finite():
+		return false
+	land(world, squad, anchor)
+	return true
+
+
+static func land(world: SimWorld, squad: SimSquad, at: Vector2) -> void:
+	squad.anchor = at
+	squad.prev_anchor = at
+	squad.refresh_formation()
+	for member in squad.members:
+		member.z = 0.0
+		member.rampart_slot = Vector2.INF
+		world.siege._relocate(
+			world, member, world.clamp_to_field(squad.slot_position(member.slot_index))
+		)

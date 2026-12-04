@@ -24,6 +24,9 @@ var rounds: int = 0
 var stage_end: int = 0
 ## Squads hired so far: spreads the newcomers over the courtyard.
 var hired: int = 0
+var powder: int = 0
+## Battle spoils share one allowance per round: kills and lucky finds never print unlimited gold.
+var round_spoils: int = 0
 
 var _gold := GuardedInt.new()
 
@@ -32,6 +35,7 @@ func _init(p_rules: RulesCatalog.Director, p_economy: RulesCatalog.Economy) -> v
 	rules = p_rules
 	economy = p_economy
 	gold = mini(rules.endless_start_gold, economy.gold_limit)
+	powder = mini(economy.start_powder, economy.base_powder)
 
 
 func in_truce() -> bool:
@@ -49,13 +53,36 @@ func earn(amount: int) -> int:
 	return added
 
 
+func spend_powder(amount: int) -> bool:
+	if powder < amount:
+		return false
+	powder -= amount
+	return true
+
+
+func can_buy_powder() -> bool:
+	return gold >= economy.powder_price and powder < economy.base_powder
+
+
+func buy_powder() -> void:
+	if can_buy_powder():
+		gold -= economy.powder_price
+		powder = mini(economy.base_powder, powder + economy.powder_shipment)
+
+
+func earn_spoils(amount: int) -> int:
+	var added := earn(mini(amount, rules.endless_spoils_cap - round_spoils))
+	round_spoils += added
+	return added
+
+
 ## Gold for an enemy [param def] killed by the garrison.
 func record_kill(def: UnitDef) -> void:
 	var bounty := economy.kill_bounty
 	var loot := roundi(economy.loot_per_kill)
 	if not bounty.is_empty():
 		loot += bounty[clampi(def.tier - 1, 0, bounty.size() - 1)]
-	earn(loot)
+	earn_spoils(loot)
 
 
 ## Called by the director after it sends wave [param waves]: the last wave of a round starts
@@ -81,8 +108,11 @@ func update(world: SimWorld) -> bool:
 			return false
 		Stage.TRUCE:
 			if world.tick < stage_end:
+				if world.siege.night_repair_enabled() and world.tick % SimWorld.TICK_RATE == 0:
+					EndlessCommand.repair_all(world, self)
 				return false
 			stage = Stage.WAVES
+			round_spoils = 0
 			AssaultDirector.announce(world, "The truce is over: the next round begins")
 	return true
 
@@ -119,7 +149,9 @@ func squad_limit() -> int:
 
 ## Refund for dismissing [param squad]: half its price for the soldiers still standing.
 static func refund(squad: SimSquad) -> int:
-	var standing := squad.members.size()
+	var standing := 0
+	for unit in squad.members:
+		standing += int(unit.is_alive())
 	return squad.def.cost_gold * standing / maxi(1, squad.def.squad_size) / 2
 
 
@@ -133,4 +165,4 @@ func muster_point(world: SimWorld) -> Vector2:
 
 
 func checksum() -> int:
-	return hash([stage, gold, rounds, stage_end, hired])
+	return hash([stage, gold, rounds, stage_end, hired, powder, round_spoils])

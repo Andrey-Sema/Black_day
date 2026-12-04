@@ -6786,3 +6786,21 @@ msgstr "Откройте вкладку башен, выберите башню 
 
 msgid "Click: wall condition and defenders"
 msgstr "Щелчок: прочность стены и защитники"
+
+msgid "Not enough gunpowder"
+msgstr "Не хватает пороха"
+
+msgid "Powder · %d/%d"
+msgstr "Порох · %d/%d"
+
+msgid "No affordable repair is available."
+msgstr "Сейчас нет доступных по средствам работ."
+
+msgid "Available during the night truce."
+msgstr "Доступно во время ночной передышки."
+
+msgid "This tower cannot be repaired yet."
+msgstr "Эту башню пока нельзя отремонтировать."
+
+msgid "No free ground for another squad."
+msgstr "Нет безопасного места для ещё одного отряда."

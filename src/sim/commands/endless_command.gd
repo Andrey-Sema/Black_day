@@ -3,7 +3,7 @@ extends SimCommand
 ## Truce orders of the endless siege, paid from the war chest (EndlessCamp): hire a squad,
 ## dismiss squads, repair the walls and towers, or end the truce early.
 
-enum Action { HIRE, DISMISS, REPAIR, NEXT_WAVE }
+enum Action { HIRE, DISMISS, REPAIR, NEXT_WAVE, BUY_POWDER }
 
 var operation: Action
 var profile: StringName
@@ -28,7 +28,7 @@ func get_kind() -> String:
 func validate(world: SimWorld) -> String:
 	if world.commander == null or world.commander.camp == null or world.siege == null:
 		return "requires the endless siege"
-	if operation < Action.HIRE or operation > Action.NEXT_WAVE:
+	if operation < Action.HIRE or operation > Action.BUY_POWDER:
 		return "unknown truce action"
 	if not world.commander.camp.in_truce():
 		return "available during a truce"
@@ -50,13 +50,18 @@ func _validate_order(world: SimWorld, camp: EndlessCamp) -> String:
 				problem = "select defending squads"
 			elif _defender_squads(world) <= squad_ids.size():
 				problem = "keep at least one squad"
+			var seen: Dictionary[int, bool] = {}
 			for id in squad_ids:
 				var squad := world.get_squad(id)
-				if squad == null or squad.team != 0:
+				if seen.has(id) or not _present_defender(squad):
 					problem = "invalid defending squad"
+				seen[id] = true
 		Action.REPAIR:
 			if camp.gold < world.db.rules.economy.repair_cost:
 				problem = "not enough gold"
+		Action.BUY_POWDER:
+			if not camp.can_buy_powder():
+				problem = "powder stock full or not enough gold"
 	return problem
 
 
@@ -70,31 +75,38 @@ func apply(world: SimWorld) -> void:
 		Action.DISMISS:
 			for id in squad_ids:
 				var squad := world.get_squad(id)
-				if squad != null and squad.team == 0 and _defender_squads(world) > 1:
+				if _present_defender(squad) and _defender_squads(world) > 1:
 					camp.earn(EndlessCamp.refund(squad))
 					for unit in squad.members:
 						unit.state = SimUnit.State.FLED  # leaves without a death or a corpse
 		Action.REPAIR:
-			_repair(world, camp)
+			if not repair_all(world, camp):
+				world.siege.message("No affordable repair is available.")
 		Action.NEXT_WAVE:
 			camp.end_truce(world.tick)
+		Action.BUY_POWDER:
+			camp.buy_powder()
 
 
 func _hire(world: SimWorld, camp: EndlessCamp) -> void:
 	var def := world.db.get_unit(profile)
 	if def.cost_gold > camp.gold or _defender_squads(world) >= camp.squad_limit():
 		return
+	var muster := DefenderGround.muster(world, def, camp.muster_point(world))
+	if not muster.is_finite():
+		world.siege.message("No free ground for another squad.")
+		return
+	var squad := world.spawn_squad(profile, 0, muster, Vector2.RIGHT)
 	camp.gold -= def.cost_gold
-	var squad := world.spawn_squad(profile, 0, camp.muster_point(world), Vector2.RIGHT)
 	squad.stance = SimSquad.Stance.HOLD_GROUND
 	camp.hired += 1
 
 
-## Repairs every damaged wall section and tower, economy.repair_cost for each section
-## mended by economy.repair_amount, as long as the chest pays.
-func _repair(world: SimWorld, camp: EndlessCamp) -> void:
+## Paid night repairs. A blocked work never charges the chest.
+static func repair_all(world: SimWorld, camp: EndlessCamp) -> bool:
 	var siege := world.siege
 	var economy := world.db.rules.economy
+	var paid := camp.gold
 	for section in siege.fortress.segments:
 		var cost := CampaignFort.repair_price(economy, section)
 		if camp.gold < cost or not siege.needs_repair(section):
@@ -104,6 +116,36 @@ func _repair(world: SimWorld, camp: EndlessCamp) -> void:
 		siege.repair_tower(section, 0, world.tick, economy.tower_repair_percent)
 		if section.hp + _tower_health(siege, section.index) > before:
 			camp.gold -= cost
+	for wall in siege.works.walls:
+		if camp.gold < economy.repair_cost:
+			break
+		if wall.hp > 0 and wall.hp < wall.max_hp:
+			wall.hp = mini(wall.max_hp, wall.hp + economy.repair_amount)
+			camp.gold -= economy.repair_cost
+	for tower in siege.works.towers:
+		if camp.gold < economy.repair_cost:
+			break
+		repair_tower(world, tower, camp)
+	return camp.gold < paid
+
+
+static func repair_tower(world: SimWorld, tower: SiegeTower, camp: EndlessCamp) -> bool:
+	var economy := world.db.rules.economy
+	var full := tower.max_hp(world.siege.catalog)
+	if (
+		not camp.in_truce()
+		or camp.gold < economy.repair_cost
+		or tower.hp <= 0
+		or tower.hp >= full
+		or tower.heat_until > world.tick
+		or tower.struck_until > world.tick
+	):
+		return false
+	if not tower.on_field() and world.siege.fortress.segments[tower.section].captured:
+		return false
+	tower.hp = mini(full, tower.hp + maxi(1, full * economy.tower_repair_percent / 100))
+	camp.gold -= economy.repair_cost
+	return true
 
 
 static func _tower_health(siege: SiegeBattle, section: int) -> int:
@@ -116,8 +158,16 @@ static func _tower_health(siege: SiegeBattle, section: int) -> int:
 static func _defender_squads(world: SimWorld) -> int:
 	var count := 0
 	for squad in world.squads:
-		count += int(squad.team == 0 and squad.is_alive())
+		count += int(_present_defender(squad))
 	return count
+
+
+static func _present_defender(squad: SimSquad) -> bool:
+	return (
+		squad != null
+		and squad.team == 0
+		and squad.members.any(func(unit: SimUnit) -> bool: return unit.is_alive())
+	)
 
 
 func to_dict() -> Dictionary:

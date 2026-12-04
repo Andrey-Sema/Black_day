@@ -16,6 +16,9 @@ const BARN_OFFSET: float = 970.0
 const BANDITS: StringName = &"rondashier"
 const BANDIT_LINE: String = "Thought it'd be easy pickings, did you?"
 
+## World ticks; a mass kill cannot roll a string of purses in one salvo.
+const FIND_COOLDOWN: int = 60 * SimWorld.TICK_RATE
+
 var rules: EventRules
 var hard: bool = false
 var gate_broken: bool = false
@@ -36,6 +39,7 @@ var barn_gold: int = 0
 var barn_bandits: bool = false
 var barn_spot := Vector2.INF
 var barn_taken: bool = false
+var find_ready_at: int = 0
 
 
 func _init(p_rules: EventRules, configuration: Dictionary) -> void:
@@ -96,7 +100,10 @@ func traitor_chance() -> int:
 
 
 func checksum() -> int:
-	return hash([gate_broken, fallen, sabotaged, lost_squads, king_at, king_arrived])
+	var state := [gate_broken, fallen, sabotaged, lost_squads, king_at, king_arrived]
+	if find_ready_at > 0:
+		state.append(find_ready_at)
+	return hash(state)
 
 
 static func roll(world: SimWorld, chance: int) -> bool:
@@ -160,7 +167,11 @@ func _king_relief(world: SimWorld) -> void:
 
 
 func lucky_find(world: SimWorld, def: UnitDef) -> void:
-	if def.tier < rules.find_tier or not roll(world, rules.find_chance):
+	if (
+		world.tick < find_ready_at
+		or def.tier < rules.find_tier
+		or not roll(world, rules.find_chance)
+	):
 		return
 	var rolled := world.rng.randi_range(rules.find_gold_min, rules.find_gold_max)
 	var gold := 0
@@ -171,8 +182,9 @@ func lucky_find(world: SimWorld, def: UnitDef) -> void:
 		)
 		supplies.found_gold += gold
 	elif world.commander != null and world.commander.camp != null:
-		gold = world.commander.camp.earn(rolled)
+		gold = world.commander.camp.earn_spoils(rolled)
 	if gold > 0:
+		find_ready_at = world.tick + FIND_COOLDOWN
 		world.siege.message("Lucky find! +%d gold", [gold])
 
 

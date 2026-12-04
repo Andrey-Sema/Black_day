@@ -84,3 +84,10 @@ func damage_value(catalog: SiegeCatalog) -> int:
 	elif branch == Branch.RANGE:
 		share = catalog.number("upgrade_range_power")
 	return roundi(profile.damage * (1.0 + float(level - 1) * share))
+
+
+## Arquebus bastions use the infantry round; cannon and bombard use the artillery charge.
+func powder_cost(economy: RulesCatalog.Economy) -> int:
+	if profile.mode == &"ball" or profile.id == &"mortar":
+		return economy.powder_per_cannon
+	return economy.powder_per_shot if profile.id == &"arquebus" else 0

@@ -376,3 +376,23 @@ func test_oversized_front_uses_a_second_row_without_overlapping_anchors() -> voi
 			if other.point.x == current.point.x:
 				assert_true(other.point.distance_to(current.point) >= current.squad.width())
 	assert_eq(rows.size(), 2)
+
+
+func test_drag_changes_actual_files_and_preview_slots_keep_their_distances() -> void:
+	var squad := _world.spawn_squad(&"archer", 0, Vector2(450.0, 320.0), Vector2.RIGHT)
+	var ids := PackedInt32Array([squad.id])
+	var start := Vector2(750.0, 295.0)
+	var end := Vector2(750.0, 345.0)
+	var narrow := FormationPlan.drawn_line(_world, ids, start, end, false, true)[0]
+	assert_true(narrow.files < squad.members.size())
+	var spread := (
+		FormationPlan.drawn_line(_world, ids, start, end + Vector2.DOWN * 260.0, false, true)[0]
+	)
+	assert_eq(spread.files, squad.members.size())
+	for a in squad.members.size():
+		for b in range(a):
+			assert_true(narrow.slot(a).distance_to(narrow.slot(b)) >= squad.def.radius * 2.0)
+	var first := FormLineCommand.create(1, ids, start, end, false, true)
+	var copy := SimCommand.from_dict(first.to_dict()) as FormLineCommand
+	copy.apply(_world)
+	assert_eq(squad.files(), narrow.files)

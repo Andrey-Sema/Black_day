@@ -42,7 +42,7 @@ func release(
 	var ids := selection.ids()
 	var free_hand := orders.armed_action == &"" and not ids.is_empty()
 	if free_hand and start_viewport.distance_to(viewport_point) >= DRAW_LINE_DISTANCE:
-		return FormLineCommand.create(world.tick + 1, ids, start, point, queued)
+		return FormLineCommand.create(world.tick + 1, ids, start, point, queued, true)
 	if free_hand and world.siege != null and not world.attacker_controlled:
 		var siege_order := siege_order_at(world, projected, ids)
 		if siege_order != null:
@@ -90,13 +90,13 @@ func draw_preview(
 	if ids.is_empty():
 		return
 	var endpoint := PROJECTION.affine_inverse() * mouse_projected
-	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued)
+	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued, true)
 	canvas.draw_line(PROJECTION * start, PROJECTION * endpoint, LINE_TINT, 2.0)
 	for placement in plan:
 		RangeRings.preview(canvas, placement.squad, placement.point)
-		var lateral := (
-			Vector2(-placement.facing.y, placement.facing.x) * placement.squad.width() * 0.5
-		)
+		var lateral := Vector2(-placement.facing.y, placement.facing.x) * placement.width() * 0.5
+		for i in placement.squad.members.size():
+			canvas.draw_circle(PROJECTION * placement.slot(i), 4.0, LINE_TINT)
 		var pos := PROJECTION * placement.point
 		canvas.draw_line(
 			PROJECTION * (placement.point - lateral),

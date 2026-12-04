@@ -25,3 +25,13 @@ static func pay_for(
 	tower.hp = mini(full, tower.hp + mend)
 	state.pay("fort", cost)
 	return ""
+
+
+static func mend_section(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> void:
+	var rebuilding := wall.hp == 0
+	wall.repair(CampaignFort.repair_amount(state))
+	siege.repair_tower(wall, 0, 0, state.economy.tower_repair_percent)
+	if rebuilding and wall.hp > 0 and wall.gate:
+		wall.reset_gate()
+		if wall.index == siege.fortress.gate_index:
+			state.gate_broken = false

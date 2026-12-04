@@ -180,7 +180,10 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 		fortress.half_width * 2.0 + WALL_CLEARANCE_INSIDE + WALL_CLEARANCE_OUTSIDE,
 		fortress.bounds.size.y
 	)
-	if strip.intersects(area) and (kind != WALL or attached_section(point, across) == null):
+	var joined := (
+		kind == WALL and (attached_section(point, across) != null or _butt_joint(point, across))
+	)
+	if strip.intersects(area) and not joined:
 		return "Too close to the keep's wall."
 	return "Too close to another work." if _crowded(kind, area) else ""
 
@@ -215,9 +218,26 @@ func _crowded(kind: StringName, area: Rect2) -> bool:
 	)
 
 
+## A perpendicular wall ends exactly at standing masonry, away from gates and section seams.
+func _butt_joint(point: Vector2, across: bool) -> bool:
+	if not across:
+		return false
+	var section := fortress.section_at(point.y)
+	var trim := catalog.number("field_wall_thickness") * 0.5
+	if section.gate or section.hp <= 0 or not section.contains(point.y, trim):
+		return false
+	var depth := fortress.half_width + catalog.number("field_wall_length") * 0.5
+	return absf(absf(point.x - fortress.x) - depth) <= 0.1
+
+
 ## [param point] moved so a wall piece there joins the end of a nearby piece running the same
 ## way; unchanged when none is near.
 func snap(point: Vector2, across: bool) -> Vector2:
+	if across:
+		var depth := fortress.half_width + catalog.number("field_wall_length") * 0.5
+		var at := Vector2(fortress.x + fortress.side(point) * depth, point.y)
+		if absf(point.x - at.x) <= SNAP and _butt_joint(at, true):
+			return at
 	if not across and fortress.bounds.has_point(point):
 		var section := fortress.section_at(point.y)
 		if not section.gate and section.hp > 0:

@@ -518,3 +518,62 @@ func _resolve_arrows(ticks: int) -> void:
 	for tick in ticks:
 		_world.tick += 1
 		Combat.resolve_impacts(_world, query)
+
+
+func test_reconstructed_gate_clears_mechanism_failure_and_can_break_again() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	_siege.incidents = SiegeIncidents.new(_db.rules.events, {"gate_broken": true})
+	_siege.incidents.install(_world)
+	assert_true(gate.passable(), "traitors open it")
+	_siege.damage_wall(_world, gate, gate.hp)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.BROKEN)
+	_siege.repair_wall(_world, gate, 100)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.SHUT)
+	assert_false(_siege.incidents.gate_broken)
+	_siege.set_gate(_world, ACTION.OPEN_GATE)
+	assert_true(gate.passable())
+	_siege.set_gate(_world, ACTION.CLOSE_GATE)
+	assert_false(gate.passable())
+	_siege.damage_wall(_world, gate, gate.hp)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.BROKEN)
+
+
+func test_all_closed_sections_block_cavalry_including_section_eight() -> void:
+	var wall := SiegeFortress.new(_db.siege, _db.siege.march_field())
+	for section in wall.segments:
+		for kind: StringName in [&"pikeman", &"scout_rider", &"gendarme"]:
+			var radius := _db.get_unit(kind).radius
+			var inside := wall.face(section, 0, 80.0)
+			var outside := wall.face(section, 1, 80.0)
+			assert_true(wall.ground_step(inside, outside, radius).x < wall.x)
+			assert_true(wall.ground_step(outside, inside, radius).x > wall.x)
+
+
+func test_dismount_lands_inside_and_avoids_occupied_formation() -> void:
+	var section := _wall.segments[1]
+	var point := _wall.face(section, 0, 55.0)
+	var left := _world.spawn_squad(&"archer", 0, point, Vector2.RIGHT, 4)
+	var right := _world.spawn_squad(&"archer", 0, point + Vector2(-200.0, 0.0), Vector2.RIGHT, 4)
+	assert_true(_siege.mount(_world, left, section))
+	assert_true(_siege.mount(_world, right, section))
+	_siege.dismount(_world, left, 0)
+	_siege.dismount(_world, right, 0)
+	for a in left.members:
+		assert_true(a.pos.x + a.def.radius < _wall.x - _wall.half_width)
+		for b in right.members:
+			assert_true(a.pos.distance_to(b.pos) >= a.def.radius + b.def.radius)
+
+
+func test_order_moves_grounded_swordsmen_clear_after_coming_off_the_wall() -> void:
+	var section := _wall.segments[1]
+	var sword := _spawn(&"swordsman", _wall.face(section, 0, 110.0))
+	assert_true(_siege.mount(_world, sword, section))
+	var at := _wall.face(section, 0, 185.0)
+	assert_true(_world.queue_command(MoveCommand.create(1, [sword.id], at)))
+	_run(220)
+	assert_eq(sword.wall_section, -1)
+	assert_true(sword.anchor.distance_to(at) < 10.0, str(sword.anchor))
+	for member in sword.members:
+		assert_eq(member.z, 0.0)
+		assert_false(member.rampart_slot.is_finite())
+		assert_true(member.pos.x < _wall.x - _wall.half_width)
