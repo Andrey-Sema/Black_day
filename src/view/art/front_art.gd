@@ -110,8 +110,8 @@ static func moat_for(world: SimWorld) -> Vector4:
 	return Vector4.ZERO
 
 
-## The marks of the fortress layout over the shader's ground: hachures down a hill's slope,
-## ripples on a river, or the outer palisade of a double wall.
+## The marks of the fortress layout over the shader's ground: ripples on a river or the outer
+## palisade of a double wall (a hill's slope is all relief, painted by the ground shader).
 static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 	var front := world.front
 	var rules := front.front_rules
@@ -120,17 +120,6 @@ static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 	var bottom := wall.bounds.end.y
 	var gate := wall.segments[wall.gate_index].center()
 	match front.layout:
-		"hill":
-			var steps := 6
-			var depth := (rules.hill_slope - 40.0) / steps
-			for k in steps:
-				var x := wall.x + 40.0 + k * depth
-				var line := Color(0.24, 0.16, 0.06, 0.5 * (1.0 - float(k) / steps) + 0.1)
-				var y := top
-				while y < bottom:  # hachures: short strokes down the slope
-					var p := BattleSpace.project(Vector2(x + depth * 0.15, y))
-					canvas.draw_line(p, p + Vector2(depth * 0.7, 0), line, 3.0)
-					y += 16.0
 		"river":
 			var near := wall.x + rules.river_near
 			var far := wall.x + rules.river_far

@@ -209,6 +209,30 @@ def blob(name, center, radius, mat, rng, lumps=.28, subdiv=2, squash=1.0):
     return obj
 
 
+def crag(name, center, size, mat, rng, flat_top=.55):
+    """An angular rock: a faceted icosphere jittered hard, sat flat on the ground with a
+    tabular top (bedded stone, not a pebble), shaded flat so its facets catch the sun."""
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.0)
+    obj = bpy.context.active_object
+    obj.name = name
+    mesh = obj.data
+    for v in mesh.vertices:
+        n = v.co.normalized()
+        co = n * (1 + rng.uniform(-.22, .22))
+        if co.z > flat_top:
+            co.z = flat_top + (co.z - flat_top) * .25
+        co.z = max(co.z, -.15)
+        v.co = co
+    obj.scale = size
+    obj.rotation_euler = (rng.uniform(-.12, .12), rng.uniform(-.12, .12),
+                          rng.uniform(0, math.tau))
+    obj.location = Vector(center)
+    for poly in mesh.polygons:
+        poly.use_smooth = False
+    mesh.materials.append(mat)
+    return obj
+
+
 def cylinder(name, a, b, r0, r1, mat, sides=7):
     a, b = Vector(a), Vector(b)
     axis = b - a

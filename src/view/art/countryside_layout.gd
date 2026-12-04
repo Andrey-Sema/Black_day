@@ -73,6 +73,9 @@ class Plan:
 	var moat := Vector4.ZERO
 	## The siege field (projected px).
 	var field: Rect2
+	## Ankle-high ground detail (CountrysideDetails), drawn under the props; it may lie on the
+	## field.
+	var details: Array[Item] = []
 
 	func add(item: Item) -> Item:
 		items.append(item)
@@ -117,6 +120,8 @@ static func compose(
 	_tree_lines(plan, rng, field, gate, front, scene)
 	for piece in scene.sets:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
+	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
+	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	return plan
 
@@ -145,7 +150,7 @@ static func _farm_band(
 		if plan.moat.x == 1 and absf(center_x - (plan.moat.y + plan.moat.z) * 0.5) < width:
 			continue  # the river of a river keep runs on through the farmland
 		var reach := (
-			forest_edge(plan, center_x, 0 if north else 1) * _wildness(center_x) - VERGE - 50.0
+			forest_edge(plan, center_x, 0 if north else 1) * wildness(center_x) - VERGE - 50.0
 		)
 		var depth := minf(rng.randf_range(150.0, 210.0) * BattleSpace.DEPTH, reach * 0.55)
 		if depth < 60.0:
@@ -267,7 +272,7 @@ static func _tree_lines(
 			along += rng.randf_range(34.0, 62.0)
 			var depth := forest_edge(plan, along, side)
 			if horizontal:
-				depth *= _wildness(along)
+				depth *= wildness(along)
 			elif absf(along - gate.y) < ROAD_CLEARING:
 				continue  # the road leaves the field through the woods
 			for row in 2:
@@ -321,7 +326,7 @@ static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> 
 
 
 ## 1 near the keep, less where the woods close in on the eastern approach.
-static func _wildness(x: float) -> float:
+static func wildness(x: float) -> float:
 	return 1.0 - (1.0 - WILD_DEPTH) * smoothstep(WILD_FROM, WILD_TO, x)
 
 

@@ -40,6 +40,10 @@ func clear() -> void:
 func _draw() -> void:
 	if plan == null:
 		return
+	for item in plan.details:
+		var sheet := EnvironmentKit.sheet(item.sheet)
+		if sheet != null:
+			EnvironmentKit.stamp(self, sheet, item.cell, item.foot, item.size, item.tint)
 	for item in plan.items:
 		if item.life == "bob" or item.size <= 0.0:
 			continue  # boats rock on the water in CountryLife

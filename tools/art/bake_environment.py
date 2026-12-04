@@ -1,6 +1,6 @@
 """Bake the environment kit: trees, field props, fences and landmark buildings.
 
-blender -b -t 4 -P tools/art/bake_environment.py -- [--only=trees,small,fences,buildings]
+blender -b -t 4 -P tools/art/bake_environment.py -- [--only=trees,small,fences,buildings,details]
 
 Same oblique camera, afternoon sun and matte stonework recipe as the siege bakes
 (bake_gatehouse.py), so the countryside and the walls read as one world. Every cell's origin
@@ -355,6 +355,119 @@ SMALL = [
     ("cow", cow),
     ("beehives", beehives),
     ("well", well),
+]
+
+
+# ------------------------------------------------------------------------------- details ---
+# Ground detail scattered over the field and the countryside: knee-high at most, so it never
+# reads as cover. One cell is 40 x 40 screen px.
+
+def blades(sheet, rng, tones, count, height, spread, lean=.35, dry=False):
+    """A tuft of grass: thin tapering blades fanning out from one clump."""
+    paints = [mat(t, .3, spread=(.6, 1.3), bump=.3, rough=.9) for t in tones]
+    for _ in range(count):
+        x, y = rng.gauss(0, spread), rng.gauss(0, spread * .6)
+        h = height * rng.uniform(.55, 1.0)
+        u = rng.uniform(0, math.tau)
+        bend = h * lean * rng.uniform(.3, 1.0)
+        top = (x + math.cos(u) * bend, y + math.sin(u) * bend * .6, K.up(h))
+        sheet.place(K.cylinder("blade", (x, y, 0), top, .55 if not dry else .45, .08,
+                               rng.choice(paints), sides=3))
+
+
+def flowers(sheet, rng, petal, count=7):
+    blades(sheet, rng, ["5e7a32", "6b8438"], 14, 9, 4)
+    bloom = mat(petal, .4, bump=.2, rough=.7)
+    eye = mat("d9b23a", .4)
+    for _ in range(count):
+        x, y = rng.gauss(0, 4.5), rng.gauss(0, 3)
+        h = rng.uniform(7, 12)
+        sheet.place(K.cylinder("stem", (x, y, 0), (x, y, K.up(h)), .35, .3, mat("587236"), sides=3))
+        sheet.place(K.blob("bloom", (x, y, K.up(h + .6)), (1.7, 1.7, K.up(.8)), bloom, rng,
+                           lumps=.2, subdiv=1))
+        if petal not in ("d9b23a", "c23a2a"):
+            sheet.place(K.blob("eye", (x, y, K.up(h + 1.2)), .6, eye, rng, lumps=.1, subdiv=1))
+
+
+def pebbles(sheet, rng, count, size):
+    for _ in range(count):
+        s = rng.uniform(.5, 1.0) * size
+        pos = (rng.gauss(0, 6), rng.gauss(0, 4), K.up(s * .25))
+        rock = mat(rng.choice(LIMESTONE + ["8c8676", "77705f"]), .3, spread=(.6, 1.2), bump=.9)
+        sheet.place(K.blob("pebble", pos, (s, s * .8, K.up(s * .5)), rock, rng, lumps=.45))
+
+
+def fern(sheet, rng, tone):
+    leaf = mat(tone, .25, spread=(.6, 1.3), bump=.5)
+    for i in range(7):
+        u = i / 7 * math.tau + rng.uniform(-.2, .2)
+        reach = rng.uniform(9, 13)
+        tip = (math.cos(u) * reach, math.sin(u) * reach * .7, K.up(rng.uniform(4, 8)))
+        mid = (tip[0] * .5, tip[1] * .5, K.up(7))
+        sheet.place(K.cylinder("frond", (0, 0, 0), mid, 1.6, 1.4, leaf, sides=3))
+        sheet.place(K.cylinder("frond", mid, tip, 1.4, .2, leaf, sides=3))
+
+
+def thistle(sheet, rng):
+    blades(sheet, rng, ["6b7a4a", "7a8a55"], 10, 10, 3, lean=.5)
+    head = mat("8a4a8a", .4)
+    for _ in range(3):
+        x, y = rng.gauss(0, 2.5), rng.gauss(0, 1.5)
+        h = rng.uniform(13, 17)
+        sheet.place(K.cylinder("stalk", (x, y, 0), (x, y, K.up(h)), .5, .4, mat("6b7a4a"), sides=3))
+        sheet.place(K.blob("head", (x, y, K.up(h + 1)), 1.6, head, rng, lumps=.3, subdiv=1))
+
+
+def molehill(sheet, rng):
+    sheet.place(K.blob("earth", (0, 0, 0), (7, 6, K.up(3.5)), mat(SOIL, .2, bump=1.4), rng,
+                       lumps=.35, subdiv=2))
+
+
+def mushrooms(sheet, rng):
+    for _ in range(4):
+        x, y = rng.gauss(0, 4), rng.gauss(0, 3)
+        h = rng.uniform(2.5, 4.5)
+        sheet.place(K.cylinder("stem", (x, y, 0), (x, y, K.up(h)), .7, .6, mat("ddd2b8"), sides=6))
+        cap = mat(rng.choice(["b33a2a", "9a6a3c"]), .4, bump=.3)
+        sheet.place(K.blob("cap", (x, y, K.up(h + .5)), (2.2, 2.2, K.up(1.2)), cap, rng,
+                           lumps=.1, subdiv=1))
+
+
+def twigs(sheet, rng):
+    wood = mat(BARK, .3)
+    for _ in range(5):
+        a = (rng.gauss(0, 6), rng.gauss(0, 4), K.up(.6))
+        u = rng.uniform(0, math.tau)
+        b = (a[0] + math.cos(u) * 9, a[1] + math.sin(u) * 6, K.up(.8))
+        sheet.place(K.cylinder("twig", a, b, .7, .4, wood, sides=4))
+
+
+GREEN = ["5e7a32", "6b8438", "4f6a2c", "758c3e"]
+DRY = ["a08a4c", "b39c58", "8c7a44"]
+DETAILS = [
+    ("grass", lambda s, r: blades(s, r, GREEN, 26, 11, 3.5)),
+    ("grass", lambda s, r: blades(s, r, GREEN, 18, 8, 3)),
+    ("grass", lambda s, r: blades(s, r, GREEN[1:] + ["8a9a4a"], 30, 13, 5)),
+    ("grass", lambda s, r: blades(s, r, GREEN, 12, 7, 2)),
+    ("dry_grass", lambda s, r: blades(s, r, DRY, 24, 12, 4, dry=True)),
+    ("dry_grass", lambda s, r: blades(s, r, DRY + ["7a8a44"], 16, 9, 3, dry=True)),
+    ("flowers", lambda s, r: flowers(s, r, "eeeadc")),
+    ("flowers", lambda s, r: flowers(s, r, "d9b23a")),
+    ("flowers", lambda s, r: flowers(s, r, "8a6ac0")),
+    ("flowers", lambda s, r: flowers(s, r, "c23a2a", 5)),
+    ("pebbles", lambda s, r: pebbles(s, r, 5, 2.4)),
+    ("pebbles", lambda s, r: pebbles(s, r, 3, 4.0)),
+    ("pebbles", lambda s, r: pebbles(s, r, 8, 1.6)),
+    ("fern", lambda s, r: fern(s, r, "4f6a2c")),
+    ("fern", lambda s, r: fern(s, r, "8a6a30")),
+    ("thistle", thistle),
+    ("molehill", molehill),
+    ("mushrooms", mushrooms),
+    ("twigs", twigs),
+    ("snowy_grass", lambda s, r: blades(s, r, ["c8ccd0", "8a9a7a", "e0e4e8"], 18, 9, 3.5)),
+    ("ash_grass", lambda s, r: blades(s, r, ["3a3530", "5a5048", "2a2622"], 16, 8, 3.5, dry=True)),
+    ("reed_tuft", lambda s, r: blades(s, r, ["8a8a4a", "a09a5a", "6e7a3e"], 16, 22, 3, lean=.2)),
+    ("rocks", lambda s, r: pebbles(s, r, 4, 5.5)),
 ]
 
 
@@ -758,6 +871,7 @@ SHEETS = {
     "small": (SMALL, 6, 96, 96, 26),
     "fences": (FENCES, 4, 96, 80, 26),
     "buildings": (BUILDINGS, 4, 256, 256, 64),
+    "details": (DETAILS, 8, 40, 40, 12),
 }
 
 

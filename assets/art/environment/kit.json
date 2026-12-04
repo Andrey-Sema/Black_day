@@ -25,6 +25,39 @@
    "standing_stones"
   ]
  },
+ "details": {
+  "cell": [
+   40,
+   40
+  ],
+  "columns": 8,
+  "foot": 12,
+  "props": [
+   "grass",
+   "grass",
+   "grass",
+   "grass",
+   "dry_grass",
+   "dry_grass",
+   "flowers",
+   "flowers",
+   "flowers",
+   "flowers",
+   "pebbles",
+   "pebbles",
+   "pebbles",
+   "fern",
+   "fern",
+   "thistle",
+   "molehill",
+   "mushrooms",
+   "twigs",
+   "snowy_grass",
+   "ash_grass",
+   "reed_tuft",
+   "rocks"
+  ]
+ },
  "fences": {
   "cell": [
    96,

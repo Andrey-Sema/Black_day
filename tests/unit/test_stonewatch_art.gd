@@ -87,6 +87,30 @@ func test_countryside_is_the_same_every_time() -> void:
 	assert_true(other.parcels != first.parcels)
 
 
+func test_ground_details_are_ankle_high_repeatable_and_off_the_road() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+	var scene := CountryScene.named("white_mill")
+	var first := CountrysideLayout.compose(wall, "plain", scene)
+	var again := CountrysideLayout.compose(wall, "plain", scene)
+	assert_true(first.details.size() > 500, "the ground is dressed")
+	assert_eq(first.details.size(), again.details.size())
+	var inside := 0
+	for i in first.details.size():
+		var detail := first.details[i]
+		assert_eq(detail.sheet, "details")
+		assert_eq(detail.foot, again.details[i].foot)
+		if first.field.has_point(detail.foot):
+			inside += 1
+			var local := detail.foot.x - gate.x
+			var road := gate.y + 32.0 * smoothstep(22.0, 387.0, local)
+			assert_true(
+				absf(detail.foot.y - road) >= CountrysideDetails.ROAD_CLEAR, str(detail.foot)
+			)
+	assert_true(inside > 100, "the field has its own grass and flowers")
+
+
 func test_every_story_battle_has_a_scene_the_layout_knows() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var story := StoryCatalog.load_default(db)

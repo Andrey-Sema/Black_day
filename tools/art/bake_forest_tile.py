@@ -1,6 +1,6 @@
 """Bake seamless tiles of woodland and rock seen from the battle camera.
 
-blender -b -t 4 -P tools/art/bake_forest_tile.py
+blender -b -t 4 -P tools/art/bake_forest_tile.py [-- --only=forest,forest_pine,forest_autumn,crags]
 
 The far countryside past the farms is a forest (or a mountainside on a pass). One tile repeats
 across it without a seam: the trees are scattered over one period of the tile and every tree
@@ -76,20 +76,58 @@ def forest(name, tones, floor, kind, count):
 
 
 def crags(name):
+    """A mountainside: bedded outcrops stepped in two or three ledges, broken blocks and scree
+    round them, tufts of dry grass and lichen in the cracks. No trees: the countryside plants
+    those, so they cast their own shadows and are not printed into the tile."""
     scene = K.reset()
     rng = random.Random(name)
-    ground_plane("6d6556")
-    rocks = [(rng.uniform(0, WIDTH), rng.uniform(0, PERIOD_Y), rng.uniform(18, 46))
-             for _ in range(26)]
-    for i, (x, y, s) in enumerate(rocks):
+    ground_plane("5f5a4c")
+    tones = ["8a8373", "7d7768", "958d7b", "6f6a5d", "a19884", "857c6a"]
+    outcrops = [(rng.uniform(0, WIDTH), rng.uniform(0, PERIOD_Y), rng.uniform(18, 38))
+                for _ in range(30)]
+    for i, (x, y, s) in enumerate(outcrops):
         for cx, cy in copies(x, y):
             local = random.Random(i * 104729)
-            rock = K.mottled(local.choice(["7a7466", "8a8373", "6a655a"]), .05,
-                             spread=(.45, 1.3), bump=1.3, occlusion=.7, local=True)
-            K.blob("crag", (cx, cy, K.up(s * .3)), (s, s * .8, K.up(s * .9)), rock, local,
-                   lumps=.55, subdiv=2)
-            if i % 3 == 0:
-                tree(random.Random(i * 31), cx + 30, cy - 20, ["3d5a3a", "466343"], "pine")
+            rock = K.mottled(local.choice(tones), .07, spread=(.55, 1.3), bump=2.2,
+                             grain=(1.0, 1.0, 6.0), occlusion=1.0, local=True)
+            # Bedded stone: each ledge a little smaller and set back up the slope (north).
+            tiers = local.randint(2, 3)
+            for t in range(tiers):
+                k = 1.0 - .28 * t
+                K.crag("ledge", (cx + local.uniform(-3, 3), cy - t * s * .22, K.up(t * s * .2)),
+                       (s * k, s * .7 * k, K.up(s * .32)), rock, local, flat_top=.35)
+            for _ in range(local.randint(3, 6)):
+                u = local.uniform(0, math.tau)
+                r = s * local.uniform(.9, 1.6)
+                b = s * local.uniform(.18, .42)
+                K.crag("block", (cx + math.cos(u) * r, cy + math.sin(u) * r * .8, 0),
+                       (b, b * .8, K.up(b * .6)), rock, local)
+            lichen = K.mottled(local.choice(["8e8f5e", "a39d68", "77804e"]), .3, bump=.6,
+                               local=True)
+            for _ in range(2):
+                u = local.uniform(0, math.tau)
+                K.blob("lichen", (cx + math.cos(u) * s * .4, cy + math.sin(u) * s * .3,
+                                  K.up(s * .5)), (s * .12, s * .09, K.up(1.0)), lichen, local,
+                       lumps=.5, subdiv=1)
+    # Scree fans and loose stones between the outcrops.
+    for i in range(320):
+        x, y = rng.uniform(0, WIDTH), rng.uniform(0, PERIOD_Y)
+        for cx, cy in copies(x, y):
+            local = random.Random(i * 7727)
+            b = local.uniform(1.5, 5.5)
+            stone = K.mottled(local.choice(tones), .2, spread=(.6, 1.25), bump=1.0, local=True)
+            K.crag("scree", (cx, cy, 0), (b, b * .8, K.up(b * .45)), stone, local)
+    # Dry grass in tufts, not flat mats.
+    grass = [K.mottled(c, .15, spread=(.6, 1.3), bump=1.5, local=True)
+             for c in ["6f7444", "7f7a4a", "5f6a3c"]]
+    for i in range(90):
+        x, y = rng.uniform(0, WIDTH), rng.uniform(0, PERIOD_Y)
+        for cx, cy in copies(x, y):
+            local = random.Random(i * 911)
+            for _ in range(local.randint(3, 7)):
+                K.blob("tuft", (cx + local.uniform(-9, 9), cy + local.uniform(-6, 6), 0),
+                       (local.uniform(2.5, 5), local.uniform(2, 4), K.up(local.uniform(2, 4))),
+                       local.choice(grass), local, lumps=.6, subdiv=1)
     render(scene, name)
 
 
@@ -101,7 +139,13 @@ def render(scene, name):
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-forest("forest", ["4a6429", "56702f", "3f5826", "60763a", "6b7c36"], "232c1a", "oak", 58)
-forest("forest_pine", ["2f4834", "35503a", "3d5a3a"], "1f281a", "pine", 70)
-forest("forest_autumn", ["8a7a34", "9a6a32", "5b6a30", "a8843c", "7a5a2c"], "30291c", "oak", 58)
-crags("crags")
+ONLY = next((a[len("--only="):].split(",") for a in sys.argv if a.startswith("--only=")), None)
+if ONLY is None or "forest" in ONLY:
+    forest("forest", ["4a6429", "56702f", "3f5826", "60763a", "6b7c36"], "232c1a", "oak", 58)
+if ONLY is None or "forest_pine" in ONLY:
+    forest("forest_pine", ["2f4834", "35503a", "3d5a3a"], "1f281a", "pine", 70)
+if ONLY is None or "forest_autumn" in ONLY:
+    forest("forest_autumn", ["8a7a34", "9a6a32", "5b6a30", "a8843c", "7a5a2c"], "30291c", "oak",
+           58)
+if ONLY is None or "crags" in ONLY:
+    crags("crags")
