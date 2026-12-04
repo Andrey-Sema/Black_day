@@ -56,6 +56,18 @@ func occupied(section: SiegeSegment, units: Array[SimUnit]) -> bool:
 	return false
 
 
+## A ground move aimed inside closed masonry ends clear of it on the mover's side.
+## Valid waypoints through an open gate and moves beyond the wall keep their exact target.
+func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
+	var extent := half_width + radius
+	if absf(requested.x - x) > extent:
+		return requested
+	var section := section_at(requested.y)
+	if section.passable() and section.contains(requested.y, radius):
+		return requested
+	return Vector2(x + side(origin) * (extent + 2.0), requested.y)
+
+
 ## Return a route around blocked masonry. An open segment always has priority over climbing.
 func ground_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
 	if side(origin) == side(destination):

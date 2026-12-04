@@ -54,6 +54,11 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 		if _resolve_walk_order(world, squad):
 			squad.mode = SimSquad.Mode.HOLD
 			return true
+		if squad.team == 0 and not squad.def.flyer and not squad.tunnel_open:
+			if squad.order == SimSquad.Order.MOVE or squad.order == SimSquad.Order.RETREAT:
+				squad.order_point = siege.fortress.ground_order_point(
+					squad.anchor, squad.order_point, squad.def.radius
+				)
 	var task: SiegeTask = siege.tasks.get(squad.id)
 	if task == null and squad.team == 0 and GarrisonWatch.respond(world, squad):
 		task = siege.tasks.get(squad.id)
@@ -78,14 +83,7 @@ static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> bool:
 		if target != null and (squad.def.is_ranged() or target.wall_section == squad.wall_section):
 			return false
 	siege.dismount(world, squad, squad.team)
-	if squad.wall_section >= 0:
-		return true
-	if squad.team == 0 and squad.order in [SimSquad.Order.MOVE, SimSquad.Order.RETREAT]:
-		# An order projected on a parapet's lip must not target the masonry interior.
-		var extent := wall.half_width + squad.def.radius
-		if absf(squad.order_point.x - wall.x) <= extent:
-			squad.order_point.x = wall.x - extent - 2.0
-	return false
+	return squad.wall_section >= 0
 
 
 static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:

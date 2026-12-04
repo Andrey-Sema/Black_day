@@ -29,6 +29,8 @@ const RETARGET_MARGIN_SQ: float = 0.7225
 ## gate it used to march in place for good, deaf to the enemy beating on it.
 const STALL_TICKS: int = SimWorld.TICK_RATE * 4
 const STALL_PROGRESS: float = 6.0
+## Do not let repeatedly switching corners keep an unreachable order alive forever.
+const STALL_ROUTE_LIMIT: int = 8
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
@@ -115,12 +117,14 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 	squad.mode = (
 		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
 	)
-	if _move_anchor(world, squad, squad.order_point, 0.0, 1.0, true):
+	var point := squad.order_point
+	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	if _move_anchor(world, squad, point, 0.0, 1.0, true, waypoint):
 		squad.facing = squad.order_facing
 		squad.has_hold_point = true
 		squad.finish_order()
 		squad.mode = SimSquad.Mode.HOLD
-	elif _stalled(squad):
+	elif _stalled(squad, waypoint):
 		if world.siege != null and squad.team == 0:
 			var wall := world.siege.fortress
 			if wall.side(squad.anchor) != wall.side(squad.order_point):
@@ -145,14 +149,34 @@ static func _wait_for_allied_gate(world: SimWorld, squad: SimSquad) -> bool:
 
 
 ## True once [param squad] has made no headway towards its order point for STALL_TICKS.
-static func _stalled(squad: SimSquad) -> bool:
+static func _stalled(squad: SimSquad, waypoint: Vector2) -> bool:
 	var distance := squad.anchor.distance_to(squad.order_point)
 	if distance < squad.stall_best - STALL_PROGRESS or _any_engaged(squad):
 		squad.stall_best = minf(distance, squad.stall_best)
 		squad.stall_ticks = 0
+		squad.stall_route.clear()
+		return false
+	if not waypoint.is_equal_approx(squad.order_point) and _route_progress(squad, waypoint):
+		squad.stall_ticks = 0
 		return false
 	squad.stall_ticks += 1
 	return squad.stall_ticks >= STALL_TICKS
+
+
+## A legal corner may lead away from the order at first. Measure progress along that leg
+## as well, without crediting oscillation back along a previously visited leg.
+static func _route_progress(squad: SimSquad, waypoint: Vector2) -> bool:
+	if waypoint.is_equal_approx(squad.prev_anchor):
+		return false
+	if not squad.stall_route.has(waypoint):
+		if squad.stall_route.size() >= STALL_ROUTE_LIMIT:
+			return false
+		squad.stall_route[waypoint] = squad.prev_anchor.distance_to(waypoint)
+	var distance := squad.anchor.distance_to(waypoint)
+	if distance > squad.stall_route[waypoint] - STALL_PROGRESS:
+		return false
+	squad.stall_route[waypoint] = distance
+	return true
 
 
 static func _fight(
@@ -311,9 +335,11 @@ static func _move_anchor(
 	point: Vector2,
 	stop_distance: float,
 	speed_factor: float,
-	face_travel: bool
+	face_travel: bool,
+	waypoint: Vector2 = Vector2.INF
 ) -> bool:
-	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	if not waypoint.is_finite():
+		waypoint = point if world.siege == null else world.siege.anchor_goal(squad, point)
 	var routed := not waypoint.is_equal_approx(point)
 	var stop := 0.0 if routed else stop_distance
 	var offset := waypoint - squad.anchor

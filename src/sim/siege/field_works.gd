@@ -378,19 +378,27 @@ func detour(
 	var best := origin  # walled in: stand (attackers then hack their way through)
 	var best_cost := INF
 	var ring := blocking.grow(DETOUR_MARGIN)
-	for corner: Vector2 in [
+	var corners: Array[Vector2] = [
 		ring.position,
 		Vector2(ring.end.x, ring.position.y),
 		ring.end,
 		Vector2(ring.position.x, ring.end.y)
-	]:
+	]
+	for corner in corners:
 		if origin.distance_to(corner) < 6.0 or not fortress.bounds.has_point(corner):
 			continue  # already there, or no way round on that side
 		if _solid_at(corner, radius) or _entry(blocking, origin, corner) >= 0.0:
 			continue
-		var cost := origin.distance_to(corner) + corner.distance_to(destination)
-		if danger != null:
-			cost = danger.cost(origin, corner, destination)
+		if not fortress.ground_step(origin, corner, radius).is_equal_approx(corner):
+			continue  # an attached piece's corner can lie in the keep's own masonry
+		var cost := (
+			(
+				origin.distance_to(corner)
+				+ _remaining_detour(corner, destination, radius, blocking, corners)
+			)
+			if danger == null
+			else danger.cost(origin, corner, destination)
+		)
 		if cost < best_cost:
 			best = corner
 			best_cost = cost
@@ -398,6 +406,25 @@ func detour(
 	if danger != null and best_cost - straight > BREAK_THROUGH and straight > 1.0:
 		# Up to the work's face, then FieldWorks.strike hacks at it (rams batter it).
 		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))
+	return best
+
+
+## A route around a rectangle may need a second corner. Cost the legal continuation,
+## not a diagonal that cuts through the obstacle and pulls the squad back to the first corner.
+func _remaining_detour(
+	corner: Vector2, destination: Vector2, radius: float, blocking: Rect2, corners: Array[Vector2]
+) -> float:
+	if _entry(blocking, corner, destination) < 0.0:
+		return corner.distance_to(destination)
+	var best := INF
+	for exit in corners:
+		if exit == corner or not fortress.bounds.has_point(exit) or _solid_at(exit, radius):
+			continue
+		if _entry(blocking, corner, exit) >= 0.0 or _entry(blocking, exit, destination) >= 0.0:
+			continue
+		if not fortress.ground_step(corner, exit, radius).is_equal_approx(exit):
+			continue
+		best = minf(best, corner.distance_to(exit) + exit.distance_to(destination))
 	return best
 
 

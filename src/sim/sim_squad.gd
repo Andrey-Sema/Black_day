@@ -106,6 +106,8 @@ var carried_engine: int = -1
 ## since it last got closer. A squad that makes no headway gives up the order.
 var stall_best: float = INF
 var stall_ticks: int = 0
+## Best remaining distance to each route corner since making progress on the actual order.
+var stall_route: Dictionary[Vector2, float] = {}
 var siege_detour_lane: int = -1
 var siege_detour_until: int = 0
 var climb_at: int = 0
@@ -250,6 +252,7 @@ func _start_order(next: SquadOrder) -> void:
 		refresh_formation()
 	stall_best = INF
 	stall_ticks = 0
+	stall_route.clear()
 	order = next.kind
 	order_point = next.point
 	order_facing = next.facing
