@@ -19,10 +19,19 @@ const ATTACK_TICKS: int = 10
 const HIT_TICKS: int = 6
 const SHADER := preload("res://src/view/art/soldiers.gdshader")
 ## Soldiers pushed about in a crowd shake by a pixel or two at the tick rate. Drawn positions
-## follow the simulation through a short low-pass, at most this far behind (px)...
+## follow the simulation through a low-pass, at most this far behind (px)...
 const SMOOTH_LAG: float = 8.0
-## ...closing the gap at this rate (per second): steady marching lags ~3 px, jitter fades.
+## ...closing the gap at this rate (per second) for a soldier at rest, so jitter fades...
 const SMOOTH_RATE: float = 12.0
+## ...and faster by this much per px/s of his steady speed (a "one euro" filter): a walking
+## soldier is drawn close to his place, not 80 ms behind it, and a new order shows at once.
+## A shoved one goes back and forth, so his steady speed, below, stays near zero.
+const SMOOTH_SPEED_GAIN: float = 1.5
+## The steady speed is the drawn target's speed through a low-pass of this rate (per second):
+## slow enough to average out the tick-rate shoving of a crowd.
+const SPEED_RATE: float = 8.0
+## Steady speeds below this (px/s) do not count: the drift of a crowd that leans one way.
+const SPEED_FLOOR: float = 10.0
 ## The culled area is snapped to this grid (px), so a slowly panning camera regroups the
 ## soldiers only when it crosses a cell, not every frame.
 const CULL_GRID: float = 128.0
@@ -35,6 +44,12 @@ var flashes: Dictionary[int, int] = {}
 var strikes: Dictionary[int, int] = {}
 ## Last frame's positions: swapped with the current ones, never copied.
 var _drawn_before: Dictionary[int, Vector2] = {}
+## Where each soldier was meant to be drawn (before smoothing) and his steady speed there
+## (SMOOTH_SPEED_GAIN), this frame and the last: swapped like drawn.
+var _aims: Dictionary[int, Vector2] = {}
+var _aims_before: Dictionary[int, Vector2] = {}
+var _speeds: Dictionary[int, Vector2] = {}
+var _speeds_before: Dictionary[int, Vector2] = {}
 var _batches: Dictionary[StringName, Batch] = {}
 var _color_safe: bool = false
 var _light := Color.WHITE
@@ -103,6 +118,11 @@ func reset() -> void:
 	strikes.clear()
 	crossing.reset()
 	drawn.clear()
+	_drawn_before.clear()
+	_aims.clear()
+	_aims_before.clear()
+	_speeds.clear()
+	_speeds_before.clear()
 	if _native != null:
 		_native.reset()
 	_def_batch.clear()
@@ -151,10 +171,19 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 	drawn = previous
 	drawn.clear()
 	previous = _drawn_before
-	var follow := 1.0 - exp(-delta * SMOOTH_RATE) if delta > 0.0 else 1.0
+	var settle := 1.0 - exp(-delta * SPEED_RATE)
+	var follow := 1.0 - exp(-delta * SMOOTH_RATE)
 	if _native != null:
-		_native.glide(self, alpha, now, follow)
+		_native.glide(self, alpha, now, delta, follow, settle)
 		return
+	var aims_before := _aims
+	_aims = _aims_before
+	_aims_before = aims_before
+	_aims.clear()
+	var speeds_before := _speeds
+	_speeds = _speeds_before
+	_speeds_before = speeds_before
+	_speeds.clear()
 	for batch: Batch in _batches.values():
 		batch.count = 0
 		_draw_corpses(batch, tick)
@@ -168,9 +197,17 @@ func glide(alpha: float, delta: float = 0.0) -> void:
 			var target := BattleSpace.project(
 				batch.starts[i].lerp(batch.ends[i], alpha), batch.heights[i]
 			)
-			var foot := crossing.place(id, batch.slots[i], target, now)
-			if not climbing and previous.has(id):
-				foot = _smooth(previous[id], foot, follow)
+			var aim := crossing.place(id, batch.slots[i], target, now)
+			var foot := aim
+			if not climbing and previous.has(id) and delta > 0.0:
+				var speed := Vector2.ZERO
+				if aims_before.has(id):
+					var moving := (aim - aims_before[id]) / delta
+					var steady: Vector2 = speeds_before.get(id, Vector2.ZERO)
+					speed = steady.lerp(moving, settle)
+				_speeds[id] = speed
+				foot = _follow(previous[id], aim, speed, delta, follow)
+			_aims[id] = aim
 			drawn[id] = foot
 			_place(batch, foot, batch.facings[i], frame, batch.sizes[i])
 		var mesh := batch.node.multimesh
@@ -275,6 +312,23 @@ static func _snapped(area: Rect2) -> Rect2:
 static func _smooth(shown_at: Vector2, target: Vector2, follow: float) -> Vector2:
 	var gap := target - shown_at
 	var at := shown_at + gap * follow
+	return target + (at - target).limit_length(SMOOTH_LAG)
+
+
+## One frame of the low-pass for a soldier drawn at [param shown_at] and meant to be at
+## [param target]: the part of the gap ahead along his steady [param speed] closes faster
+## (SMOOTH_SPEED_GAIN), the rest (shoves to the side or back) at the resting [param follow].
+static func _follow(
+	shown_at: Vector2, target: Vector2, speed: Vector2, delta: float, follow: float
+) -> Vector2:
+	var gap := target - shown_at
+	var pace := speed.length() - SPEED_FLOOR
+	if pace <= 0.0:
+		return _smooth(shown_at, target, follow)
+	var heading := speed.normalized()
+	var ahead := heading * maxf(gap.dot(heading), 0.0)
+	var fast := 1.0 - exp(-delta * (SMOOTH_RATE + SMOOTH_SPEED_GAIN * pace))
+	var at := shown_at + ahead * fast + (gap - ahead) * follow
 	return target + (at - target).limit_length(SMOOTH_LAG)
 
 

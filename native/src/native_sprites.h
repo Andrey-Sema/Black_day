@@ -39,20 +39,25 @@ public:
 	void setup_frames(int64_t idle, int64_t walk, int64_t ready, int64_t attack, int64_t reload,
 			int64_t hit, int64_t gallop_row, int64_t hit_ticks, int64_t attack_ticks,
 			double run_threshold, int64_t bracing_state, int64_t attacking_state);
+	// The low-pass of SoldierArt.glide (SMOOTH_RATE, SMOOTH_SPEED_GAIN, SPEED_FLOOR).
+	void setup_smoothing(double rate, double speed_gain, double speed_floor);
 	// Forgets every soldier (WallCrossing.reset and a new battle).
 	void reset();
 	// One frame: begin_frame, glide_batch per atlas, end_frame.
 	void begin_frame();
 	// SoldierArt.glide for one atlas: places the batch's soldiers after the first [count]
 	// sprites already in [buffer] (the corpses) and returns the new buffer; the number of
-	// sprites in it is placed_count(). Every soldier's drawn foot goes into [drawn].
+	// sprites in it is placed_count(). Every soldier's drawn foot goes into [drawn]. [delta]
+	// is the frame time (0: no smoothing), [follow] and [settle] the resting low-pass and the
+	// steady-speed low-pass of this frame, as SoldierArt.glide works them out.
 	godot::PackedFloat32Array glide_batch(const godot::PackedFloat32Array &buffer, int64_t count,
 			const godot::Vector2 &center, const godot::PackedInt32Array &ids,
 			const godot::PackedColorArray &frames, const godot::PackedFloat32Array &facings,
 			const godot::PackedVector2Array &starts, const godot::PackedVector2Array &ends,
 			const godot::PackedFloat32Array &heights, const godot::PackedInt32Array &slots,
 			const godot::PackedInt32Array &teams, const godot::PackedFloat32Array &sizes,
-			double alpha, double now, double follow, int64_t tick, godot::Dictionary drawn);
+			double alpha, double now, double delta, double follow, double settle, int64_t tick,
+			godot::Dictionary drawn);
 	int64_t placed_count() const { return placed_; }
 	// WallCrossing.prune: forgets the soldiers not drawn this frame.
 	void end_frame();
@@ -87,7 +92,7 @@ public:
 			const godot::PackedByteArray &kinds, const godot::Dictionary &flashes,
 			const godot::Dictionary &strikes, int64_t tick);
 
-	int64_t version() const { return 3; }
+	int64_t version() const { return 5; }
 
 protected:
 	static void _bind_methods();
@@ -100,6 +105,10 @@ private:
 
 	godot::Vector2 position_of(int64_t id, const godot::Vector2 &target, double now);
 	godot::Vector2 place(int64_t id, int64_t slot, const godot::Vector2 &target, double now);
+	godot::Vector2 smooth(const godot::Vector2 &shown_at, const godot::Vector2 &target,
+			double follow) const;
+	godot::Vector2 follow_step(const godot::Vector2 &shown_at, const godot::Vector2 &target,
+			const godot::Vector2 &speed, double delta, double resting) const;
 
 	godot::Transform2D projection_;
 	double height_ = 0.75;
@@ -117,6 +126,15 @@ private:
 	// Feet drawn in the previous and the current frame (swapped, never copied).
 	std::unordered_map<int64_t, godot::Vector2> drawn_before_;
 	std::unordered_map<int64_t, godot::Vector2> drawn_now_;
+	// Where each soldier was meant to be drawn and his steady speed (SoldierArt._aims and
+	// _speeds), previous and current frame.
+	std::unordered_map<int64_t, godot::Vector2> aims_before_;
+	std::unordered_map<int64_t, godot::Vector2> aims_now_;
+	std::unordered_map<int64_t, godot::Vector2> speeds_before_;
+	std::unordered_map<int64_t, godot::Vector2> speeds_now_;
+	double smooth_rate_ = 12.0;
+	double speed_gain_ = 1.5;
+	double speed_floor_ = 10.0;
 	int64_t placed_ = 0;
 
 	double walk_speed_sq_ = 28.0;

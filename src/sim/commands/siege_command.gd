@@ -21,6 +21,8 @@ enum Action {
 	NIGHT_REPAIR,
 	BUILD_WALL,
 	BUILD_BUILDING,
+	## Between campaign battles only (CampaignDemolition): never a battle command.
+	DEMOLISH,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -92,10 +94,10 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.BUILD_BUILDING:
+	if operation < Action.OPEN_GATE or operation > Action.DEMOLISH:
 		return "unknown siege action"
-	if operation == Action.BUILD_BUILDING:
-		return "buildings are placed during campaign preparation"
+	if operation in [Action.BUILD_BUILDING, Action.DEMOLISH]:
+		return "buildings are placed and works demolished during campaign preparation"
 	if point.is_finite() or operation == Action.BUILD_WALL:
 		return _validate_field(world)
 	if operation in SECTION_ACTIONS and (target < 0 or target >= siege.fortress.segments.size()):

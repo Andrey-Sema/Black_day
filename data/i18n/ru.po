@@ -945,6 +945,9 @@ msgstr "Вылазка"
 msgid "Sound captions"
 msgstr "Субтитры звуков"
 
+msgid "Keep the cursor in the window (edge scrolling)"
+msgstr "Курсор не уходит за окно (прокрутка у края)"
+
 msgid "Spearman"
 msgstr "Копейщик"
 
@@ -2277,8 +2280,23 @@ msgstr "Выделите отряд: щёлкните бойца левой кн
 msgid "Give an order: right-click the field to send the selected squads there."
 msgstr "Отдайте приказ: щёлкните правой кнопкой по полю, чтобы отправить туда выбранные отряды."
 
-msgid "Open the Towers tab below (or press E) to build and upgrade towers."
-msgstr "Откройте вкладку «Башни» внизу (или нажмите E), чтобы строить и улучшать башни."
+msgid "Morning: the enemy is not here yet, so prepare. Your gold is at the top left. Hire a squad: pick a tile on the Army page."
+msgstr "Утро: врага ещё нет, готовьтесь. Ваше золото — слева вверху. Наймите отряд: выберите плитку на странице «Войско»."
+
+msgid "Open Building → Towers. A tower shoots on its own: pick one, then click a place behind the wall. Towers of the second row reach 10% further forward."
+msgstr "Откройте «Строительство → Башни». Башня стреляет сама: выберите её и щёлкните место за стеной. Башни второго ряда бьют вперёд на 10% дальше."
+
+msgid "Building → Keep: buildings in the courtyard give lasting bonuses, powder feeds cannons and mines. Select a building to demolish it for part of its price."
+msgstr "«Строительство → Крепость»: постройки во дворе дают постоянные бонусы, порох питает пушки и мины. Выберите постройку, чтобы снести её и вернуть часть цены."
+
+msgid "Doctrines: mana crystals dropped by slain mages and flyers buy lasting upgrades of the army, the keep and your house."
+msgstr "Доктрины: кристаллы маны с убитых магов и летунов покупают постоянные улучшения армии, крепости и вашего дома."
+
+msgid "Ready? Press Start assault. The enemy gold (top left) pays for its waves; enemy tents are marked red. Hold the keep until the last wave breaks."
+msgstr "Готовы? Нажмите «Начать штурм». Золото врага (слева вверху) оплачивает его волны; шатры врага отмечены красным. Удержите крепость до последней волны."
+
+msgid "This is your hero, a champion. Select him: his ability button appears in the selection panel at the bottom."
+msgstr "Это ваш герой, чемпион. Выделите его: кнопка его способности появится на панели выделения внизу."
 
 msgid "Click a wall section: repair it, build a tower or select who stands on it."
 msgstr "Щёлкните по участку стены: почините его, постройте башню или выберите тех, кто на нём стоит."
@@ -4684,6 +4702,12 @@ msgstr "Реплики над солдатами. Скрытые реплики 
 msgid "Soldiers may wink at the player"
 msgstr "Солдаты могут подмигивать игроку"
 
+msgid "Soldiers mumble their lines"
+msgstr "Бойцы бормочут реплики"
+
+msgid "Bubbles are spoken in made-up words, heard when zoomed in."
+msgstr "Облачка звучат выдуманными словами — слышно, когда камера приближена."
+
 msgid "Self-aware soldiers affect morale"
 msgstr "Самосознание солдат влияет на мораль"
 
@@ -6468,3 +6492,93 @@ msgstr "Второй оракул начертил нам план в один �
 
 msgid "Reset all limits! Every wall, tower and building stands whole again, and every squad is at full strength."
 msgstr "Сброс всех лимитов! Стены, башни и постройки снова целы, все отряды полностью укомплектованы."
+
+msgid "Demolish"
+msgstr "Снести"
+
+msgid "tower or building"
+msgstr "башню или постройку"
+
+msgid "Demolish · +%d g"
+msgstr "Снести · +%d з"
+
+msgid "Demolished: %d gold came back."
+msgstr "Снесено: вернулось %d золота."
+
+msgid "Click one of your field towers or courtyard buildings to tear it down: 70% of its price comes back, less for a damaged one. Wall towers: click the wall section. Right-click to stop."
+msgstr "Щёлкните свою полевую башню или постройку во дворе, чтобы снести её: вернётся 70% цены, меньше — за повреждённую. Башни на стене: щёлкните участок стены. Правая кнопка — отмена."
+
+msgid "Tear the tower down: 70% of its price comes back, less if damaged."
+msgstr "Снести башню: вернётся 70% цены, меньше — если она повреждена."
+
+msgid "Click a tower or building to demolish · right-click to stop"
+msgstr "Щёлкните башню или постройку, чтобы снести · правая кнопка — отмена"
+
+msgid "There is no tower here."
+msgstr "Здесь нет башни."
+
+msgid "Click one of your towers or courtyard buildings."
+msgstr "Щёлкните одну из своих башен или построек во дворе."
+
+msgid "This building cannot be demolished."
+msgstr "Эту постройку нельзя снести."
+
+msgid "Demolish in the morning or at night."
+msgstr "Сносить можно утром или ночью."
+
+msgid "Enemy: %s"
+msgstr "Враг: %s"
+
+msgid "Your gold: %d"
+msgstr "Ваше золото: %d"
+
+msgid "Dawn: +%d income · −%d upkeep · −%d food"
+msgstr "Утром: +%d доход · −%d содержание · −%d еда"
+
+msgid "What the next dawn brings: income, then the garrison's upkeep and food."
+msgstr "Что принесёт утро: доход, затем содержание гарнизона и еда."
+
+msgid "%d powder  ·  %d crystals  ·  %d/%d squads"
+msgstr "%d пороха  ·  %d кристаллов  ·  %d/%d отрядов"
+
+msgid "Squads"
+msgstr "Отряды"
+
+msgid "Show selected"
+msgstr "К выделенным"
+
+msgid "Rally point"
+msgstr "Точка сбора"
+
+msgid "Battle"
+msgstr "Бой"
+
+msgid "Hero ability"
+msgstr "Способность героя"
+
+msgid "Fold or unfold the side menu."
+msgstr "Свернуть или развернуть боковое меню."
+
+msgid "The selected hero's ability."
+msgstr "Способность выделенного героя."
+
+msgid "Show frames per second"
+msgstr "Показывать кадры в секунду (FPS)"
+
+msgid "A counter in the top right corner: how smoothly the game runs here."
+msgstr "Счётчик в правом верхнем углу: насколько плавно игра идёт на этом компьютере."
+
+msgid "Select a squad: left-click a soldier, or drag a box around several. Shooters show how far they reach with a blue ring; towers show theirs under the pointer."
+msgstr "Выберите отряд: щёлкните по бойцу левой кнопкой или обведите рамкой несколько. У стрелков голубой круг показывает, докуда они бьют; у башен — жёлтый, при наведении курсора."
+
+msgid "Formations: with a squad selected, pick one in the panel at the bottom. Line lets every shooter fire, Column marches fast, Wedge breaks a line, Square stops cavalry, Turtle (shields) shrugs off arrows; tight or loose ranks change the gaps."
+msgstr "Построения: выберите отряд и нажмите построение на панели внизу. Линия даёт стрелять всем стрелкам, колонна быстро идёт, клин прорывает строй, каре останавливает конницу, черепаха (щиты) держит стрелы; плотные или редкие ряды меняют промежутки."
+
+msgid "In battle, right-click the field to send the selected squads there, or an enemy to attack it. The side menu on the right holds the main orders and shows their keys: retreat, sortie, hold ground, attack move. Squads on the wall hold it."
+msgstr "В бою щёлкните правой кнопкой по полю, чтобы отправить туда выбранные отряды, или по врагу — чтобы атаковать. Боковое меню справа — главные приказы с их клавишами: отступить, вылазка, держать позицию, атака с ходу. Отряды на стене держат её."
+
+msgid "Fortification work is available in the morning and at night."
+msgstr "Укрепления строятся утром и ночью."
+
+msgid "This building is unavailable."
+msgstr "Эту постройку сейчас не поставить."

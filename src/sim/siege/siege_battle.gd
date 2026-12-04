@@ -7,12 +7,18 @@ enum Phase { ASSAULT, NIGHT, FINISHED }
 const MOUNT_DISTANCE: float = 30.0
 const EXIT_DELAY: int = SimWorld.TICK_RATE * 2
 const RECENT_EVENTS: int = 6
-## Towers stand anywhere along the wall but at least this far apart (field px along y), so
-## their pictures do not run into each other ...
-const TOWER_SPACING: int = 110
+## Towers stand anywhere along the wall but at least this far apart (field px along y;
+## TowerLines sets neighbours in two lines so their pictures do not run into each other).
+## 0.18.0: three quarters of a wall section (was one section: players found the towers too
+## far apart) ...
+const TOWER_SPACING: int = 96
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
 const TOO_CLOSE: String = "too close to another tower"
+## Where the powder store stands: this far behind the wall line and this far south of the gate
+## road (field px).
+const POWDER_SETBACK: float = 300.0
+const POWDER_SIDE: float = 170.0
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
@@ -65,10 +71,13 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
 	catalog = p_catalog
 	fortress = SiegeFortress.new(catalog, bounds)
 	works = FieldWorks.new(catalog, fortress)
+	works.wall_traps = traps
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
+	# The powder store stands in the courtyard south of the gate road, well back from the
+	# wall (it used to lean on the gatehouse, among the towers).
 	powder_position = Vector2(
-		fortress.x - 82.0, fortress.segments[fortress.gate_index].center() - 26.0
+		fortress.x - POWDER_SETBACK, fortress.segments[fortress.gate_index].center() + POWDER_SIDE
 	)
 	powder_hp = roundi(catalog.number("powder_hp"))
 	var gate_road := fortress.segments[fortress.gate_index].center()
@@ -309,14 +318,21 @@ func advance_night(world: SimWorld) -> void:
 		message("Night repairs complete")
 
 
-func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> void:
+## Mounts [param squad] on [param section], at its place [param place] (-1: the free place
+## nearest the squad, WallPlaces.pick()).
+func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int = -1) -> void:
+	if place < 0:
+		place = WallPlaces.pick(world, squad, section.index).y
 	squad.wall_section = section.index
+	squad.wall_place = place
 	squad.wall_since = world.tick
 	squad.finish_order()
 	squad.order_queue.clear()
-	squad.anchor = fortress.center(section)
+	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
+	squad.spacing_cap = squad.def.radius * catalog.number("wall_spacing")
+	squad.file_cap = squad.files_along(WallPlaces.length(self, section))
+	squad.anchor = WallPlaces.stand(self, squad, section, place)
 	squad.prev_anchor = squad.anchor
-	squad.file_cap = squad.files_along(section.band.y - section.band.x)
 	squad.refresh_formation()
 	for member in squad.members:
 		member.z = fortress.height
@@ -333,6 +349,7 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 	var section := fortress.segments[squad.wall_section]
 	squad.wall_section = -1
 	squad.file_cap = 0
+	squad.spacing_cap = 0.0
 	squad.refresh_formation()
 	squad.anchor = fortress.face(section, side_team, squad.back_extent() + 18.0)
 	squad.prev_anchor = squad.anchor

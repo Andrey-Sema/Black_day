@@ -1,0 +1,110 @@
+extends TestCase
+## Demolishing towers and courtyard buildings between battles gives back part of the price,
+## less for damaged works (0.18.0, a player's request).
+
+var db: GameDB
+
+
+func before_each() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+
+
+func _campaign() -> CampaignState:
+	return CampaignState.start(db, 19, AssaultDirector.Difficulty.VETERAN, 0)
+
+
+func _battle(state: CampaignState) -> SimWorld:
+	return BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+
+
+func test_the_refund_shrinks_with_lost_health() -> void:
+	var economy := db.rules.economy
+	assert_eq(CampaignDemolition.refund_percent(economy, 100, 100), 70)
+	assert_eq(CampaignDemolition.refund_percent(economy, 80, 100), 50, "1 point per % lost")
+	assert_eq(CampaignDemolition.refund_percent(economy, 20, 100), 0, "never below nothing")
+
+
+func test_a_wall_tower_comes_down_for_most_of_its_price() -> void:
+	var state := _campaign()
+	var towers := _battle(state).siege.towers.size()
+	var before := state.gold
+	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
+	var price := before - state.gold
+	var world := _battle(state)
+	assert_eq(world.siege.towers.size(), towers + 1)
+	var built := world.siege.tower_on(1)
+	assert_eq(CampaignDemolition.quote_tower(state, db, 1, built.site), price * 70 / 100)
+	assert_eq(CampaignDemolition.wall_tower(state, db, 1, built.site), "")
+	assert_eq(state.gold, before - price + price * 70 / 100, "70% of the price came back")
+	assert_eq(_battle(state).siege.towers.size(), towers, "the tower is gone")
+	assert_empty(state.audit(), "the refund passes the ledger audit")
+
+
+func test_a_damaged_tower_gives_back_less() -> void:
+	var state := _campaign()
+	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
+	var world := _battle(state)
+	var tower := world.siege.tower_on(1)
+	var price := CampaignDemolition.tower_price(state, db.rules.economy, tower)
+	tower.hp = tower.max_hp(db.siege) * 80 / 100
+	state.fort = CampaignFort.snapshot(world.siege)
+	var before := state.gold
+	assert_eq(CampaignDemolition.wall_tower(state, db, 1, tower.site), "")
+	var percent := CampaignDemolition.refund_percent(
+		db.rules.economy, tower.hp, tower.max_hp(db.siege)
+	)
+	assert_true(percent <= 51 and percent >= 49, "about 50%% at 80%% health (%d)" % percent)
+	assert_eq(state.gold - before, price * percent / 100)
+
+
+func test_a_courtyard_building_comes_down_but_the_house_stays() -> void:
+	var state := _campaign()
+	var point := Vector2(690.0, 810.0)
+	var before := state.gold
+	assert_eq(state.build(db, "smithy", point), "")
+	var price := before - state.gold
+	assert_true(state.buildings.has("smithy"))
+	var refund := CampaignDemolition.quote_work(state, db, point)
+	assert_eq(refund, price * 70 / 100)
+	assert_eq(CampaignDemolition.work(state, db, point), "")
+	assert_false(state.buildings.has("smithy"), "the smithy is gone")
+	assert_eq(_battle(state).siege.works.buildings.size(), 0)
+	assert_eq(state.gold, before - price + refund)
+	assert_empty(state.audit())
+	if state.can_build("house"):
+		assert_eq(state.build(db, "house", point), "")
+		assert_eq(
+			CampaignDemolition.work(state, db, point),
+			"This building cannot be demolished.",
+			"tearing the house down and raising it again would grant its townsfolk twice"
+		)
+
+
+func test_demolition_is_no_battle_order() -> void:
+	var state := _campaign()
+	var world := _battle(state)
+	var order := SiegeCommand.create(1, SiegeCommand.Action.DEMOLISH, 1, PackedInt32Array(), &"")
+	assert_false(order.validate(world).is_empty())
+	state.phase = CampaignState.Phase.ASSAULT
+	assert_eq(
+		CampaignDemolition.wall_tower(state, db, 1, -1), "Demolish in the morning or at night."
+	)
+
+
+func test_a_click_on_a_wall_tower_names_it_by_its_site() -> void:
+	var state := _campaign()
+	var world := _battle(state)
+	var tower: SiegeTower = world.siege.towers.values()[0]
+	var placing := BuildPlacement.new()
+	placing.arm(SiegeCommand.Action.DEMOLISH, &"")
+	var order := placing.command(world, MarchFortress.tower_foot(world.siege, tower.site))
+	assert_eq(order.spot, tower.site)
+	assert_eq(order.target, tower.section)
+	assert_false(order.point.is_finite(), "a wall tower, not a point on the field")
+	var flow := CampaignFlow.new()
+	flow.state = state
+	flow.db = db
+	var before := state.gold
+	flow.fortify(world, order)
+	assert_true(state.gold > before, flow.notice)
+	assert_true(flow.notice.begins_with("Demolished"))

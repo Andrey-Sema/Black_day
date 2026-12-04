@@ -102,6 +102,32 @@ func test_melee_squads_close_on_soldiers_not_on_the_enemy_anchor() -> void:
 	assert_eq(SquadAI.contact_point(attacker, target), target.anchor, "wall targets keep anchor")
 
 
+## 0.18.0 playtest: the first story scene crushed a newcomer. It is a lesson now: a share of
+## the attackers' gold and few extra squads, at every challenge.
+func test_the_first_story_scene_is_a_gentle_lesson() -> void:
+	var director := db.rules.director
+	var id := db.story.start
+	var mission := db.story.nodes[id]
+	for challenge: int in [-1, 0, 1]:
+		var world := BattleSetup.from_replay(
+			db, CampaignBattle.scenario(_mission(id, challenge), db)
+		)
+		var share := (
+			DataConvert.to_int(mission["budget"])
+			* director.by_challenge(director.challenge_budget_percent, challenge)
+			/ 100
+		)
+		var full := (
+			clampi(share, CampaignBattle.MIN_PRESSURE, director.max_pressure)
+			+ director.assault_bonus_gold
+			+ director.enemy_bonus_gold
+			+ (db.rules.events.hard_enemy_gold if challenge >= 1 else 0)
+		)
+		assert_eq(world.commander.budget, full * director.opening_percent / 100)
+		assert_true(world.commander.extra_squads <= director.opening_extra_squads)
+	assert_true(director.opening_percent < 100, "the lesson is lighter than the scene after it")
+
+
 func _mission(id: String, challenge: int) -> CampaignState:
 	var row := db.story.nodes[id]
 	var state := CampaignState.start(

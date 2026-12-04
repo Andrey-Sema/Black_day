@@ -14,6 +14,7 @@ var rules: RulesCatalog = RulesCatalog.new()
 var factions: FactionCatalog
 var story: StoryCatalog
 var talk: TalkCatalog
+var voices: VoiceCatalog
 var doctrine: DoctrineCatalog
 var load_errors: PackedStringArray = []
 
@@ -36,6 +37,8 @@ static func load_default(tick_rate: int) -> GameDB:
 	db.load_errors.append_array(db.story.errors)
 	db.talk = TalkCatalog.load_default(db)
 	db.load_errors.append_array(db.talk.errors)
+	db.voices = VoiceCatalog.load_default(db.talk)
+	db.load_errors.append_array(db.voices.errors)
 	db.doctrine = DoctrineCatalog.load_default(db)
 	db.load_errors.append_array(db.doctrine.errors)
 	if db.units.is_empty() and db.load_errors.is_empty():

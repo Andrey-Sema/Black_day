@@ -70,7 +70,7 @@ func capture(world: SimWorld, cull: Rect2) -> void:
 		shots.assign(world.siege.shots)
 		muzzles.resize(shots.size())
 		for i in shots.size():
-			muzzles[i] = SiegeFlightArt.muzzle_offset(world.siege.fortress, shots[i])
+			muzzles[i] = SiegeFlightArt.muzzle_offset(world.siege, shots[i])
 
 
 ## Where soldier [param index] of the marks stands at [param alpha] (on screen, no smoothing).

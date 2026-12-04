@@ -94,6 +94,21 @@ func _battle_active() -> bool:
 	return not _hud.menu.visible and _in_battle()
 
 
+## Where the tutorial stands: a battle, the first campaign mornings (preparations, before
+## the enemy comes) or nothing (a menu, the map, the night).
+func _teaching_stage() -> Tutorial.Stage:
+	if _battle_active():
+		return Tutorial.Stage.BATTLE
+	if (
+		not _hud.menu.visible
+		and not _story.open
+		and scenario == 0
+		and _campaign.state.phase == CampaignState.Phase.MORNING
+	):
+		return Tutorial.Stage.MORNING
+	return Tutorial.Stage.NONE
+
+
 ## A battle is open (paused or not): not the map, not a campaign morning or night.
 func _in_battle() -> bool:
 	return (

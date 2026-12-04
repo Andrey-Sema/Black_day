@@ -4,6 +4,9 @@ extends RefCounted
 enum WindowMode { WINDOWED, FULLSCREEN, BORDERLESS }
 
 const PATH: String = "user://game-options.json"
+## The tutorial grew a morning part (0.18.0): a new key shows it again to those who finished
+## the old one.
+const TUTORIAL_KEY: String = "tutorial_morning_done"
 const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## Frame limit choices: 0 follows the monitor (V-Sync), -1 is unlimited. Without a limit a
 ## light 2D scene renders hundreds of frames a second and keeps the CPU and GPU busy for
@@ -21,6 +24,8 @@ const VOLUME_BUSES: Array[StringName] = [&"Master", MUSIC_BUS, EFFECTS_BUS, VOIC
 var language: String = system_language(OS.get_locale())
 var captions: bool = true
 var color_safe: bool = false
+## Frames per second in the corner (0.18.0).
+var show_fps: bool = false
 var interface_scale: int = 1
 var challenge: int = 0
 var oaths: int = 0
@@ -32,10 +37,16 @@ var tutorial_done: bool = false
 ## replay, so a battle replays the same whatever the options are later.
 var talk_intensity: int = 2
 var talk_meta: bool = true
+## Speech bubbles mumbled aloud (Babble).
+var talk_voices: bool = true
 var awareness: bool = true
 ## Volume per bus of [constant VOLUME_BUSES], in percent.
 var volumes: Array[int] = [80, 70, 90, 90]
-var window_mode: WindowMode = WindowMode.WINDOWED
+## Borderless full screen by default: in a window the cursor slips off the edge and the
+## camera stops scrolling (a player's report, 0.18.0).
+var window_mode: WindowMode = WindowMode.BORDERLESS
+## The cursor stays inside the game window (edge scrolling works in a window too).
+var confine_cursor: bool = true
 ## Hints at first sight (FirstSight, 0.18.0): shown at all, and the ones already seen.
 var battle_hints: bool = true
 var seen_hints: PackedStringArray = []
@@ -65,14 +76,17 @@ func apply(data: Dictionary) -> void:
 	var chosen := str(data.get("language", ""))
 	language = chosen if chosen in ["ru", "en"] else system_language(OS.get_locale())
 	captions = DataConvert.to_bool(data.get("captions"), true)
+	confine_cursor = DataConvert.to_bool(data.get("confine_cursor"), true)
 	color_safe = DataConvert.to_bool(data.get("color_safe"))
+	show_fps = DataConvert.to_bool(data.get("show_fps"))
 	interface_scale = clampi(DataConvert.to_int(data.get("scale"), 1), 0, SCALES.size() - 1)
 	challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
-	tutorial_done = DataConvert.to_bool(data.get("tutorial_done"))
+	tutorial_done = DataConvert.to_bool(data.get(TUTORIAL_KEY))
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
+	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
 	awareness = DataConvert.to_bool(data.get("awareness"), true)
 	var saved: Variant = data.get("volumes")
 	if saved is Array:
@@ -87,7 +101,12 @@ func apply(data: Dictionary) -> void:
 			if str(id) not in seen_hints and seen_hints.size() < 64:
 				seen_hints.append(str(id))
 	window_mode = (
-		clampi(DataConvert.to_int(data.get("window_mode")), 0, WindowMode.BORDERLESS) as WindowMode
+		clampi(
+			DataConvert.to_int(data.get("window_mode"), WindowMode.BORDERLESS),
+			0,
+			WindowMode.BORDERLESS
+		)
+		as WindowMode
 	)
 
 
@@ -95,14 +114,17 @@ func snapshot() -> Dictionary:
 	return {
 		"language": language,
 		"captions": captions,
+		"confine_cursor": confine_cursor,
 		"color_safe": color_safe,
+		"show_fps": show_fps,
 		"scale": interface_scale,
 		"challenge": challenge,
 		"oaths": oaths,
 		"frame_limit": frame_limit,
-		"tutorial_done": tutorial_done,
+		TUTORIAL_KEY: tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
+		"talk_voices": talk_voices,
 		"awareness": awareness,
 		"volumes": volumes.duplicate(),
 		"window_mode": int(window_mode),
@@ -151,5 +173,12 @@ func apply_window() -> void:
 		mode = DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
 	elif window_mode == WindowMode.BORDERLESS:
 		mode = DisplayServer.WINDOW_MODE_FULLSCREEN
-	if DisplayServer.window_get_mode() != mode:
+	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if confine_cursor else Input.MOUSE_MODE_VISIBLE
+	var current := DisplayServer.window_get_mode()
+	if (
+		mode == DisplayServer.WINDOW_MODE_WINDOWED
+		and current == DisplayServer.WINDOW_MODE_MAXIMIZED
+	):
+		return  # a maximised window is still a window: leave it as the player made it
+	if current != mode:
 		DisplayServer.window_set_mode(mode)

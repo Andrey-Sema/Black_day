@@ -9,14 +9,17 @@ var _scale := OptionButton.new()
 var _difficulty := OptionButton.new()
 var _captions := CheckButton.new()
 var _palette := CheckButton.new()
+var _fps := CheckButton.new()
 var _frames := OptionButton.new()
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
 var _meta := CheckButton.new()
+var _mumble := CheckButton.new()
 var _aware := CheckButton.new()
 var _volumes: Array[HSlider] = []
 var _window := OptionButton.new()
+var _confine := CheckButton.new()
 var _hints := CheckButton.new()
 var _selected_oaths: int = 0
 var _awards := AcceptDialog.new()
@@ -52,9 +55,12 @@ func build(state: GameOptions) -> void:
 		state.frame_limit
 	)
 	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
+	_toggle(body, _fps, "Show frames per second", state.show_fps)
+	_fps.tooltip_text = "A counter in the top right corner: how smoothly the game runs here."
 	_picker(
 		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
 	)
+	_toggle(body, _confine, "Keep the cursor in the window (edge scrolling)", state.confine_cursor)
 	var names: Array[String] = ["Volume", "Music", "Effects", "Voices"]
 	for i in names.size():
 		_volumes.append(_slider(body, names[i], state.volumes[i], i))
@@ -66,6 +72,8 @@ func build(state: GameOptions) -> void:
 	_picker(body, "Soldier chatter", _talk, ["Off", "Rare", "Normal", "All"], state.talk_intensity)
 	_talk.tooltip_text = "Speech bubbles over the soldiers. Words still move morale when hidden."
 	_toggle(body, _meta, "Soldiers may wink at the player", state.talk_meta)
+	_toggle(body, _mumble, "Soldiers mumble their lines", state.talk_voices)
+	_mumble.tooltip_text = "Bubbles are spoken in made-up words, heard when zoomed in."
 	_toggle(body, _aware, "Self-aware soldiers affect morale", state.awareness)
 	_aware.tooltip_text = "A rule of new battles: rare soldiers notice that they are drawn."
 	_selected_oaths = state.oaths
@@ -127,6 +135,7 @@ func _save() -> void:
 	for i in _volumes.size():
 		options.volumes[i] = roundi(_volumes[i].value)
 	options.window_mode = _window.selected as GameOptions.WindowMode
+	options.confine_cursor = _confine.button_pressed
 	if _hints.button_pressed and not options.battle_hints:
 		options.seen_hints.clear()  # switched on again: every hint once more
 	options.battle_hints = _hints.button_pressed
@@ -134,11 +143,13 @@ func _save() -> void:
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1
 	options.frame_limit = _frames.selected
+	options.show_fps = _fps.button_pressed
 	options.captions = _captions.button_pressed
 	options.tutorial_done = not _tutorial.button_pressed
 	options.color_safe = _palette.button_pressed
 	options.talk_intensity = _talk.selected
 	options.talk_meta = _meta.button_pressed
+	options.talk_voices = _mumble.button_pressed
 	options.awareness = _aware.button_pressed
 	options.oaths = _selected_oaths
 	options.save_local()

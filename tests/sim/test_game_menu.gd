@@ -51,10 +51,12 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	assert_true(DataConvert.to_bool(sandbox.call("_battle_active")))
 	menu.open(GameMenu.Mode.PAUSE)
 	menu.choose(&"story")
-	await play(3)
-	assert_true((sandbox.get("_story") as StoryFlow).open, "the pause menu leads to the map")
+	var story: StoryFlow = sandbox.get("_story")
+	# The request waits for a frame with the world in hand (a slow machine holds a few).
+	await play_until(func() -> bool: return story.open)
+	assert_true(story.open, "the pause menu leads to the map")
 	_escape()
-	await play(2)
+	await play_until(func() -> bool: return menu.visible and menu.mode == GameMenu.Mode.MAIN)
 	assert_true(menu.visible and menu.mode == GameMenu.Mode.MAIN, "Esc on the map: title menu")
 	sandbox.queue_free()
 	await frames(3)
@@ -185,6 +187,14 @@ func play(count: int) -> void:
 		await tree.process_frame
 		if is_instance_valid(sandbox):
 			sandbox.call("_on_frame_pre_draw")
+
+
+## Plays frames until [param done] holds, at most [param limit] of them.
+func play_until(done: Callable, limit: int = 120) -> void:
+	for i in limit:
+		if done.call():
+			return
+		await play(1)
 
 
 func _escape() -> void:

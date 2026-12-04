@@ -142,6 +142,13 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 	var market := panel._building_tiles[0]
 	market.mouse_entered.emit()
 	assert_true(panel._keep_card._price.text.contains(str(market.get_meta("price"))))
+	# A building nobody has built yet reads 0/N (0.18.0: it read 1/2, as if one stood already).
+	for tile in panel._building_tiles:
+		var kind := str(tile.get_meta("building"))
+		var limit := state.building_limit(kind)
+		if limit > 1:
+			var count := "%d/%d" % [state.building_count(kind), limit]
+			assert_true(tile.text.contains(count), "%s shows %s: %s" % [kind, count, tile.text])
 	panel.free()
 
 
@@ -155,6 +162,24 @@ func test_frame_limit_option_round_trips_and_clamps() -> void:
 	options.apply({"frame_limit": "fast"})
 	assert_eq(options.frame_limit, 0)
 	options.apply_frame_limit()
+
+
+## The frames-per-second counter (0.18.0): off by default, kept in the options, coloured.
+func test_the_fps_counter_is_an_option() -> void:
+	var options := GameOptions.new()
+	assert_false(options.show_fps, "off by default")
+	options.apply({"show_fps": true})
+	assert_eq(options.snapshot()["show_fps"], true)
+	var copy := GameOptions.new()
+	copy.apply(options.snapshot())
+	assert_true(copy.show_fps, "round trip")
+	var label := FpsLabel.new()
+	label.show_rate(24)
+	assert_eq(label.text, "FPS 24")
+	assert_eq(label.get_theme_color("font_color"), FpsLabel.SLOW)
+	label.show_rate(60)
+	assert_eq(label.get_theme_color("font_color"), FpsLabel.SMOOTH)
+	label.free()
 
 
 func test_volume_sliders_and_window_mode_round_trip_and_reach_the_buses() -> void:

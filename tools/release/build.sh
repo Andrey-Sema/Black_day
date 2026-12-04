@@ -4,7 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 engine="${GODOT:-godot}"
-output="${BLACK_DAY_OUTPUT:-$PWD/export/0.12.3}"
+# The game's version (project.godot application/config/version) names the output folder.
+version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
+output="${BLACK_DAY_OUTPUT:-$PWD/export/$version}"
 target="${1:-desktop}"
 mkdir -p "$output"
 output="$(realpath "$output")"

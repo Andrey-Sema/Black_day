@@ -29,6 +29,9 @@ var bearers: int = -1
 ## Stone- and bolt-throwers: site of the tower this engine shoots at (EngineAim; field towers
 ## have negative sites), NO_AIM for none, and how often it moved to reach another tower.
 var aim_site: int = NO_AIM
+## The corner of a field work the engine rolls to on its way round it (EngineRoute); INF:
+## none. Kept until reached, so the engine does not swing between two corners.
+var waypoint: Vector2 = Vector2.INF
 var aim_moves: int = 0
 
 

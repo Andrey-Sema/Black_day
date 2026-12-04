@@ -19,13 +19,14 @@ static func flight(shot: SiegeShot, time: float, muzzle := Vector2.ZERO) -> Vect
 
 
 ## A tower shot keeps its original site even if the emplacement changes during its flight.
-static func muzzle_offset(wall: SiegeFortress, shot: SiegeShot) -> Vector2:
+static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
+	var wall := siege.fortress
 	if shot.team != 0 or shot.kind == SiegeShot.Target.RICOCHET or shot.origin.x != wall.x:
 		return Vector2.ZERO
 	var model := TowerArt.own_picture(shot.look)
 	if model == null:
 		return Vector2.ZERO
-	var foot := MarchFortress.site_at(wall, shot.origin.y)
+	var foot := MarchFortress.tower_foot(siege, roundi(shot.origin.y))
 	var body := TowerArt.artillery_body(foot, shot.look, model)
 	return TowerWeaponArt.launch(shot.look, body) - flight(shot, shot.start_tick)
 

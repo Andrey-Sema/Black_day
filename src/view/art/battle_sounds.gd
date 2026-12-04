@@ -75,9 +75,10 @@ const LOUDNESS: Dictionary[String, float] = {
 	"alarm": -6.0,
 }
 ## Sounds of single soldiers: heard only from what the camera is zoomed in on. From afar the
-## fighting is a distant din (DIN) instead of a rattle of every blow on the field.
+## fighting is a distant din (DIN) instead of a rattle of every blow on the field. "voice" is
+## the mumbled chatter (Babble): it has no bank, its voices are synthesized.
 const LOCAL_SOUNDS: Array[String] = [
-	"musket", "bow", "arrow_hit", "clash", "heavy_hit", "splinter", "death"
+	"musket", "bow", "arrow_hit", "clash", "heavy_hit", "splinter", "death", "voice"
 ]
 ## Zoom where single soldiers start to be heard, and where they are heard in full.
 const NEAR_FROM: float = 1.15

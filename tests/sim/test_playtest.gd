@@ -52,15 +52,41 @@ func test_waves_march_in_from_beyond_the_view_and_the_clock_covers_the_walk() ->
 			assert_eq(squad.march_speed, 1.0, "the march ends at the wave's position")
 
 
-func test_attackers_without_a_way_in_wait_out_of_range_instead_of_at_the_wall() -> void:
+## With no engine left the infantry storms the wall side by side and hacks at it. It used to
+## queue in one column on its lane, up to a field's width long, and stand there (a player's
+## report, 0.18.0: "the enemy infantry does not storm the walls, it just stands and stares").
+func test_attackers_without_a_way_in_storm_the_wall_side_by_side() -> void:
+	_assert_storm(BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0)))
+
+
+func test_field_works_do_not_keep_the_infantry_away() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0))
 	world.step()
+	var wall := world.siege.fortress
+	var behind := Vector2(wall.x - 200.0, wall.segments[0].center())
+	assert_true(world.siege.works.build_tower(behind, &"arrow") != null)
 	for machine in world.siege.machines:
 		machine.state = SiegeMachine.State.DESTROYED
-	for i in SimWorld.TICK_RATE * 40:
+	var lane := wall.segments[1]
+	var squad := world.spawn_squad(&"swordsman", 1, wall.face(lane, 1, 400.0), Vector2.LEFT)
+	squad.assault_lane = lane.index
+	var start := squad.anchor.x
+	for i in 10:
+		SiegeOrders._await_entry(world, squad, world.siege.keep.point)
 		world.step()
+	assert_true(squad.anchor.x < start - 5.0, "heads for the wall, not back to the waiting line")
+
+
+## Runs [param world] two minutes with every engine gone: no melee squad stands back
+## waiting, several hack at the wall.
+func _assert_storm(world: SimWorld) -> void:
+	world.step()
 	var wall := world.siege.fortress
-	var waiting := 0
+	for machine in world.siege.machines:
+		machine.state = SiegeMachine.State.DESTROYED
+	for i in SimWorld.TICK_RATE * 120:
+		world.step()
+	var storming := 0
 	for squad in world.squads:
 		if (
 			squad.team != 1
@@ -69,13 +95,15 @@ func test_attackers_without_a_way_in_wait_out_of_range_instead_of_at_the_wall() 
 			or squad.def.is_ranged()
 			or squad.wall_section >= 0
 			or squad.def.has_tag(&"flyer")
+			or squad.def.has_tag(&"healer")
+			or squad.mode != SimSquad.Mode.HOLD
 			or wall.side(squad.anchor) < 0.0
 		):
 			continue
 		var gap := squad.anchor.x - wall.x
-		assert_true(gap > 300.0, "%s waits out of bow range, %.0f px out" % [squad.def.id, gap])
-		waiting += 1
-	assert_true(waiting > 0, "some infantry had no way in")
+		assert_true(gap < 600.0, "%s stands %.0f px out instead of storming" % [squad.def.id, gap])
+		storming += int(gap < 120.0)
+	assert_true(storming >= 4, "several squads hack at the wall at once (%d)" % storming)
 
 
 func test_saboteurs_go_in_once_their_section_is_down() -> void:
@@ -141,6 +169,54 @@ func test_crowd_jitter_is_smoothed_but_marching_keeps_up() -> void:
 	assert_true(absf(shaken.x) < 1.0, "a 2 px shake is drawn below 1 px: %s" % shaken)
 	var far := SoldierArt._smooth(Vector2.ZERO, Vector2(100.0, 0.0), 0.1)
 	assert_near(far.x, 100.0 - SoldierArt.SMOOTH_LAG, 0.01, "lag is bounded")
+
+
+func test_a_walker_closes_the_gap_ahead_fast_and_a_shove_aside_slowly() -> void:
+	var delta := 1.0 / 60.0
+	var resting := 1.0 - exp(-delta * SoldierArt.SMOOTH_RATE)
+	var walking := Vector2(40.0, 0.0)  # px/s, a steady march to the right
+	var ahead := SoldierArt._follow(Vector2.ZERO, Vector2(2.0, 0.0), walking, delta, resting)
+	var plain := SoldierArt._smooth(Vector2.ZERO, Vector2(2.0, 0.0), resting)
+	assert_true(ahead.x > plain.x * 1.5, "ahead: %s, plain low-pass: %s" % [ahead, plain])
+	var aside := SoldierArt._follow(Vector2.ZERO, Vector2(0.0, 2.0), walking, delta, resting)
+	assert_near(aside.y, plain.x, 0.0001, "a shove to the side is smoothed as at rest")
+	var back := SoldierArt._follow(Vector2.ZERO, Vector2(-2.0, 0.0), walking, delta, resting)
+	assert_near(back.x, -plain.x, 0.0001, "and so is one against the march")
+	var slow := Vector2(SoldierArt.SPEED_FLOOR * 0.5, 0.0)
+	var drift := SoldierArt._follow(Vector2.ZERO, Vector2(2.0, 0.0), slow, delta, resting)
+	assert_eq(drift, plain, "a crowd's slow drift is no march")
+
+
+## Input lag (docs/OPTIMIZATION.md): a marching soldier used to be drawn ~2 px (80 ms) behind
+## his place by the crowd low-pass; the steady-speed term keeps him close.
+func test_marching_soldiers_are_drawn_close_to_their_place() -> void:
+	var world := BattleSetup.open_field(db, 4, {&"swordsman": 1}, {&"swordsman": 1}, 1600.0)
+	var squad := world.squads[0]
+	var ids := PackedInt32Array([squad.id])
+	world.queue_command(MoveCommand.create(1, ids, squad.anchor + Vector2(600.0, 0.0)))
+	var art := SoldierArt.new()
+	tree.root.add_child(art)
+	var view := Rect2(-100000, -100000, 200000, 200000)
+	var lag := 0.0
+	var samples := 0
+	for i in SimWorld.TICK_RATE * 4:
+		world.step()
+		for f in 3:
+			var alpha := f / 3.0
+			if f == 0:
+				art.render(world, alpha, view, 1.0 / 60.0)
+			else:
+				art.glide(alpha, 1.0 / 60.0)
+			if i < SimWorld.TICK_RATE * 2:
+				continue  # under way first
+			for unit in squad.members:
+				if unit.state == SimUnit.State.MOVING and art.drawn.has(unit.id):
+					var place := BattleSpace.project(unit.prev_pos.lerp(unit.pos, alpha), unit.z)
+					lag += art.drawn[unit.id].distance_to(place)
+					samples += 1
+	assert_true(samples > 100, "soldiers marched: %d" % samples)
+	assert_true(lag / samples < 1.0, "mean drawn lag %.2f px" % (lag / maxi(samples, 1)))
+	art.free()
 
 
 func test_result_banner_shows_once_per_battle_until_dismissed() -> void:
@@ -288,18 +364,36 @@ func test_squads_answer_orders_with_a_call_and_a_line() -> void:
 func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	var guide := Tutorial.new()
 	tree.root.add_child(guide)
-	var facts := {"selected": false, "orders": 0, "tab": &"orders", "popup": false, "seen": false}
-	guide.update_facts(facts, true, 0.016)
-	assert_eq(guide.waiting_for(), "selected")
-	facts["selected"] = true
-	guide.update_facts(facts, true, 0.016)
-	assert_eq(guide.waiting_for(), "orders", "selecting a squad completes the first step")
-	facts["orders"] = 1
-	guide.update_facts(facts, true, 0.016)
+	var battle := Tutorial.Stage.BATTLE
+	var facts := {
+		"selected": false,
+		"orders": 0,
+		"tab": &"orders",
+		"popup": false,
+		"seen": false,
+		"siege": true,
+		"hero_present": false,
+	}
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "tab", "a battle skips the morning's hiring step")
 	assert_eq(guide.wanted(), &"towers")
 	facts["tab"] = &"towers"
-	guide.update_facts(facts, true, 0.016)
+	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "popup")
+	facts["popup"] = true
+	guide.update_facts(facts, battle, 0.016)
+	facts["tab"] = &"traps"
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "selected", "the keep, doctrines and assault steps are skipped")
+	facts["selected"] = true
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "formation", "selecting a squad completes the step")
+	facts["formation"] = 1
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "orders", "the morning's orders talk and no hero: skipped")
+	facts["orders"] = 1
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "seen", "no hero: his step is skipped")
 	var ended: Array = []
 	guide.finished.connect(func() -> void: ended.append(true))
 	guide.finish()
@@ -307,13 +401,21 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	guide.finish()
 	assert_eq(ended.size(), 1)
 	guide.restart()
-	assert_eq(guide.waiting_for(), "selected", "the options can start it again")
-	facts = {"selected": true, "orders": 1, "tab": &"orders", "popup": false, "seen": false}
-	guide.update_facts(facts, false, 0.016)
-	guide.update_facts(facts, false, 0.016)
-	assert_eq(guide.waiting_for(), "seen", "an open field skips the wall and tower steps")
+	facts = {
+		"selected": true,
+		"formation": 1,
+		"orders": 1,
+		"tab": &"orders",
+		"siege": false,
+		"hero_present": true,
+	}
+	guide.update_facts(facts, battle, 0.016)
+	guide.update_facts(facts, battle, 0.016)
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "hero", "an open field skips the wall and tower steps")
 	var options := GameOptions.new()
-	options.apply({"tutorial_done": true})
-	assert_eq(options.snapshot()["tutorial_done"], true)
+	options.apply({GameOptions.TUTORIAL_KEY: true})
+	assert_eq(options.snapshot()[GameOptions.TUTORIAL_KEY], true)
+	assert_false(GameOptions.new().tutorial_done, "the new tutorial shows to everyone once")
 	guide.queue_free()
 	await frames(1)

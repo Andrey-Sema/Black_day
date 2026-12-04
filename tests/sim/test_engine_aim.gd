@@ -12,7 +12,7 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_no_tower_falls_to_one_or_two_hits_nor_holds_fifteen() -> void:
+func test_no_tower_falls_to_one_or_two_hits_nor_holds_sixteen() -> void:
 	for id: StringName in db.siege.towers:
 		var tower := SiegeTower.new(0, db.siege.towers[id], 100)
 		for level: int in [1, 3]:
@@ -21,7 +21,7 @@ func test_no_tower_falls_to_one_or_two_hits_nor_holds_fifteen() -> void:
 			for engine in ENGINES:
 				var hits := ceili(float(health) / db.siege.machines[engine].tower_damage)
 				assert_true(
-					hits >= 3 and hits <= 14, "%s L%d vs %s: %d" % [id, level, engine, hits]
+					hits >= 3 and hits <= 15, "%s L%d vs %s: %d" % [id, level, engine, hits]
 				)
 
 

@@ -10,6 +10,13 @@ const WALL_BREACH: int = 3
 const BURNT_MAGAZINE: int = 11
 const GALLERY: int = 15
 const GALLERY_SPAN: int = 108
+## Where a wall tower's foot stands from the wall line (projected px): back in the courtyard,
+## clear of the rampart, so the picture does not lean on the wall.
+const TOWER_SETBACK := Vector2(-92, -6)
+## How much deeper in the courtyard the second line of towers stands (TowerLines),
+## so neighbours only touch instead of one picture standing over the next (a tower is about
+## 140 px tall, a wall section only 85 px once projected).
+const TOWER_ROW_STEP := Vector2(-56, 0)
 
 
 static func stamp(
@@ -65,7 +72,7 @@ static func tower(
 	light: Color
 ) -> void:
 	var block := siege.fortress.segments[entry.section]
-	var foot := site_at(siege.fortress, entry.site)
+	var foot := tower_foot(siege, entry.site)
 	TowerArt.paint(canvas, foot, entry, siege, light)
 	if entry.hp > 0:
 		var heraldry := palette.y if block.captured else palette.x
@@ -74,11 +81,17 @@ static func tower(
 
 ## Foot of a tower standing at [param y] (field y) on its platform inside the wall.
 static func site_at(wall: SiegeFortress, y: float) -> Vector2:
-	return BattleSpace.project(Vector2(wall.x, y)) + Vector2(-63, -6)
+	return BattleSpace.project(Vector2(wall.x, y)) + TOWER_SETBACK
 
 
 static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
 	return site_at(wall, block.center())
+
+
+## Foot of the tower at [param spot] of [param siege], in its line (TowerLines).
+static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
+	var row := TowerLines.row(siege.towers.keys(), spot)
+	return site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
 
 
 ## The standing or wrecked tower whose platform is under [param point] (canvas), or null.
@@ -86,7 +99,7 @@ static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	var best: SiegeTower
 	var distance := 32.0
 	for entry: SiegeTower in siege.towers.values():
-		var gap := point.distance_to(site_at(siege.fortress, entry.site))
+		var gap := point.distance_to(tower_foot(siege, entry.site))
 		if gap <= distance:
 			best = entry
 			distance = gap
@@ -96,7 +109,7 @@ static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 ## Field y on the wall line for a click at [param point] on a tower platform (inside the
 ## wall), or NAN when the click is elsewhere.
 static func platform_y(wall: SiegeFortress, point: Vector2) -> float:
-	var foot := point + Vector2(63, 6)
+	var foot := point - TOWER_SETBACK
 	if absf(foot.x - BattleSpace.project(Vector2(wall.x, 0)).x) > 30.0:
 		return NAN
 	var y := foot.y / BattleSpace.DEPTH

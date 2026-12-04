@@ -32,19 +32,22 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	)
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
-		assert_true(CampaignBattle.begin(state, false))
+		assert_true(CampaignBattle.begin(state, false), "day %d begins" % day)
 		if not _defend(state):
 			return
 		if day < state.economy.days:
-			assert_true(CampaignBattle.raid_due(state))
-			assert_true(CampaignBattle.begin(state, true))
+			assert_true(CampaignBattle.raid_due(state), "raid due on day %d" % day)
+			assert_true(CampaignBattle.begin(state, true), "raid begins on day %d" % day)
 			if not _defend(state):
 				return
 		state.ransom()
-		assert_true(state.advance())
-		assert_true(state.roster.size() <= 15)
-		assert_true(state.gold <= state.economy.gold_limit)
-		assert_true(state.powder <= state.powder_cap())
+		assert_true(state.advance(), "day %d ends" % day)
+		assert_true(
+			state.roster.size() <= state.squad_cap(),
+			"roster %d of %d" % [state.roster.size(), state.squad_cap()]
+		)
+		assert_true(state.gold <= state.economy.gold_limit, "gold %d" % state.gold)
+		assert_true(state.powder <= state.powder_cap(), "powder %d" % state.powder)
 		assert_eq(CampaignFile.save(state, SAVE_TEST), OK)
 		var loaded := CampaignFile.load_checkpoint(db, SAVE_TEST)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_TEST))

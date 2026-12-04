@@ -186,3 +186,44 @@ static func troop_class(def: UnitDef) -> StringName:
 		if def.has_tag(tag):
 			return &"support"
 	return &"infantry"
+
+
+## Adds [param label] to [param picker], carrying [param value].
+static func picker_item(picker: OptionButton, label: String, value: String) -> void:
+	picker.add_item(label)
+	picker.set_item_metadata(picker.item_count - 1, value)
+
+
+## The value of the item chosen in [param picker] ("" for none).
+static func picker_value(picker: OptionButton) -> String:
+	return str(picker.get_selected_metadata()) if picker.selected >= 0 else ""
+
+
+## Chooses the item of [param picker] carrying [param value].
+static func picker_select(picker: OptionButton, value: String) -> void:
+	for index in picker.item_count:
+		if str(picker.get_item_metadata(index)) == value:
+			picker.select(index)
+			return
+
+
+## A grey caption label in [param parent].
+static func add_caption(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color("9fb0bd"))
+	parent.add_child(label)
+
+
+## Frees every child of [param parent].
+static func clear(parent: Control) -> void:
+	for child in parent.get_children():
+		parent.remove_child(child)
+		child.queue_free()
+
+
+## A new row in [param parent].
+static func add_row(parent: Control) -> HBoxContainer:
+	var line := HBoxContainer.new()
+	parent.add_child(line)
+	return line

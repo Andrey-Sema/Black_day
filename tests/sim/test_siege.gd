@@ -407,6 +407,8 @@ func _health(squad: SimSquad) -> int:
 
 func test_fire_spreads_through_wood_and_detonates_powder() -> void:
 	var gate := _wall.segments[_wall.gate_index]
+	# The store stands back in the courtyard now; bring it to the gate to test the spread.
+	_siege.powder_position = Vector2(_wall.x - 82.0, gate.center() - 26.0)
 	_spawn(&"militia", Vector2(440, 330))
 	_spawn(&"militia", Vector2(2800, 610), 1)
 	var barrel_guard := _spawn(&"gendarme", _siege.powder_position)

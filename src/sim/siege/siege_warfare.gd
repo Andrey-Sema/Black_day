@@ -54,9 +54,11 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 		if engine.pos.x <= engine.march_x:
 			engine.march_speed = 1.0
 		slow *= engine.march_speed
-		engine.pos = engine.pos.move_toward(
-			point, engine.profile.speed * slow / float(SimWorld.TICK_RATE)
-		)
+		var travel := engine.profile.speed * slow / float(SimWorld.TICK_RATE)
+		if not siege.works.is_empty() and not EngineRoute.roll(world, siege, engine, point, travel):
+			return  # battering a field work in its way
+		if siege.works.is_empty():
+			engine.pos = engine.pos.move_toward(point, travel)
 		if engine.pos.is_equal_approx(point):
 			engine.ready_at = world.tick + engine.profile.period
 			engine.state = SiegeMachine.State.WORK
@@ -132,7 +134,7 @@ static func _machine_work(
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
 	var point := tower.point(siege.fortress)
 	var spotted := TowerSupport.spotting(siege, tower)
-	var reach := tower.reach(siege.catalog) * (100 + siege.tower_reach) / 100.0 * (1.0 + spotted.y)
+	var reach := TowerLines.reach(siege, tower) * (1.0 + spotted.y)
 	# Towers keep pace with the bigger squads of 0.17.0 (siege.json tower_crowd_percent).
 	var boost := roundi(siege.catalog.number("tower_crowd_percent")) + siege.tower_damage
 	var damage := tower.damage_value(siege.catalog) * (100 + boost) / 100

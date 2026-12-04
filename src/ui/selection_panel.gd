@@ -122,6 +122,14 @@ func update_selection(
 			button.set_pressed_no_signal(_active(action, squads, orders))
 
 
+## Screen centre of the order button [param action], or (-1, -1) while it is not shown.
+func button_center(action: StringName) -> Vector2:
+	var button: Button = _buttons.get(action)
+	if button == null or not button.is_visible_in_tree():
+		return Vector2(-1, -1)
+	return button.get_global_rect().get_center()
+
+
 static func _reason(action: StringName, disabled: bool, has_selection: bool) -> String:
 	if not disabled:
 		return ""

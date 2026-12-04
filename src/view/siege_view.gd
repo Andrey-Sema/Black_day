@@ -3,6 +3,8 @@ extends RefCounted
 ## Read-only silhouettes and threat markers for the siege sandbox.
 
 const DAMAGE_BAR := Color("edba66")
+## The attackers' colour on works and labels (the enemy camp).
+const ENEMY_RED := Color("ff6a55")
 
 
 static func terrain(
@@ -19,7 +21,7 @@ static func terrain(
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
-		TowerArt.cast(canvas, MarchFortress.site_at(wall, tower.site), tower, light)
+		TowerArt.cast(canvas, MarchFortress.tower_foot(siege, tower.site), tower, light)
 	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
@@ -91,7 +93,7 @@ static func _wall(
 	var towers := siege.towers_on(section.index)
 	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in towers:
-		var foot := MarchFortress.site_at(wall, tower.site)
+		var foot := MarchFortress.tower_foot(siege, tower.site)
 		MarchFortress.tower(canvas, siege, tower, tick, palette, light)
 		if tower.hp > 0 and tower.hp < tower.max_hp(siege.catalog):
 			_bar(
@@ -131,6 +133,8 @@ static func _machine(
 			SiegeEngineArt.work_age(machine, tick)
 		)
 	elif machine.profile.mode == &"camp":
+		if machine.active():
+			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
 		CampArt.paint(canvas, machine, point, camp_faction)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
@@ -147,8 +151,12 @@ static func _machine(
 		return
 	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
 	var name_pos := point + Vector2(-26, -lift)
-	_label(canvas, name_pos + Vector2(1, 2), machine.profile.title, Color("27231d"), 20)
-	_label(canvas, name_pos, machine.profile.title, Color("fff0d4"), 20)
+	var camp := machine.profile.mode == &"camp"
+	var title := machine.profile.title
+	if camp:
+		title = tr_enemy(title)
+	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), 20)
+	_label(canvas, name_pos, title, ENEMY_RED if camp else Color("fff0d4"), 20)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
 	if machine.state == SiegeMachine.State.WORK and machine.profile.mode == &"dig":
 		_dust(canvas, point, tick, machine.id)
@@ -156,6 +164,20 @@ static func _machine(
 		_flame(canvas, point, tick)
 	if machine.marked_until > tick:
 		canvas.draw_arc(point, 19, 0, TAU, 20, Color("ffd773"), 2.0)
+
+
+## A red ring on the ground under an enemy work (the camp's tents): the attackers' side at a
+## glance (a player's report, 0.18.0: the tents looked like the keep's own buildings).
+## "Enemy: <title>", translated.
+static func tr_enemy(title: String) -> String:
+	return TranslationServer.translate("Enemy: %s") % TranslationServer.translate(title)
+
+
+static func _enemy_ground(canvas: Node2D, foot: Vector2, radius: float) -> void:
+	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, 0.34))
+	canvas.draw_circle(Vector2.ZERO, radius, Color(ENEMY_RED, 0.16), true, -1.0, true)
+	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, Color(ENEMY_RED, 0.85), 4.0, true)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -> void:

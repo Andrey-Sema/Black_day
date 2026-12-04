@@ -22,10 +22,11 @@ func test_towers_stand_anywhere_on_the_wall_but_keep_their_distance() -> void:
 	_order(world, ACTION.BUILD_TOWER, upper, &"cannon", high)
 	assert_eq(siege.towers.size(), 2, "two towers a spacing apart")
 	assert_eq(siege.towers[low].point(siege.fortress), Vector2(siege.fortress.x, low))
-	_order(world, ACTION.BUILD_TOWER, upper, &"flame", high - 20)
+	var near := siege.fortress.section_at(high - 20).index
+	_order(world, ACTION.BUILD_TOWER, near, &"flame", high - 20)
 	assert_eq(siege.towers.size(), 2, "too close to the cannon tower")
 	assert_eq(siege.tower_blocker(high - 20), SiegeBattle.TOO_CLOSE)
-	assert_true(SiegeBattle.TOWER_SPACING >= 110, "pictures of neighbours no longer run together")
+	assert_true(SiegeBattle.TOWER_SPACING < 128, "closer than a wall section (0.18.0)")
 	_order(world, ACTION.UPGRADE_POWER, upper, &"", high)
 	assert_eq(siege.towers[high].level, 2, "the upgrade reaches the tower at the spot")
 	assert_eq(siege.towers[low].level, 1)
@@ -33,6 +34,50 @@ func test_towers_stand_anywhere_on_the_wall_but_keep_their_distance() -> void:
 	siege.damage_wall(world, section, section.hp)
 	assert_true(siege.towers_on(section.index).all(func(t: SiegeTower) -> bool: return t.hp == 0))
 	assert_false(siege.tower_blocker(low).is_empty(), "nothing is built on a breach")
+
+
+func test_neighbouring_towers_stand_in_two_lines_clear_of_the_wall() -> void:
+	var world := SimWorld.new(db, 5, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var siege := world.siege
+	var wall := siege.fortress
+	for section in wall.segments:
+		siege.build_tower(section.index, &"cannon")
+	assert_eq(siege.towers.size(), wall.segments.size(), "a tower on every section")
+	var sites: Array = siege.towers.keys()
+	sites.sort()
+	var widest := 104.0  # the broadest tower picture (TowerArt, the gun tower)
+	for i in sites.size():
+		var site: int = sites[i]
+		var foot := MarchFortress.tower_foot(siege, site)
+		var line := BattleSpace.project(Vector2(wall.x, site)).x
+		assert_true(line - foot.x >= wall.half_width + widest * 0.5, "clear of the rampart")
+		assert_eq(TowerLines.row(sites, site), i % 2, "neighbours alternate lines")
+		assert_eq(TowerLines.of(siege, siege.towers[site]), i % 2)
+		assert_true(MarchFortress.pick_tower(siege, foot) == siege.towers[site])
+	var lone := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	lone.build_tower(0, &"arrow")
+	lone.build_tower(wall.segments.size() - 1, &"arrow")
+	for site: int in lone.towers.keys():
+		assert_eq(TowerLines.row(lone.towers.keys(), site), 0, "far apart: both in the first")
+
+
+func test_the_second_line_reaches_ten_percent_further() -> void:
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	siege.build_tower(1, &"arrow")
+	siege.build_tower(2, &"arrow")
+	var first := siege.tower_on(1)
+	var second := siege.tower_on(2)
+	var bonus := siege.catalog.number("second_line_reach_percent")
+	assert_eq(bonus, 10.0)
+	assert_eq(TowerLines.of(siege, second), 1)
+	assert_near(TowerLines.reach(siege, first), first.profile.reach, 0.01)
+	assert_near(TowerLines.reach(siege, second), second.profile.reach * 1.1, 0.01)
+	siege.tower_reach = 20  # the keep's and the doctrines' bonus adds up with it
+	assert_near(TowerLines.reach(siege, second), second.profile.reach * 1.3, 0.01)
+	var field := siege.works.build_tower(Vector2(400.0, 300.0), &"arrow")
+	assert_true(field != null)
+	assert_eq(TowerLines.of(siege, field), 0, "a field tower has no second line")
 
 
 func test_a_tower_shoots_from_where_it_stands() -> void:

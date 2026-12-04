@@ -24,3 +24,6 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+# Codex CLI (codex cloud writes its log into the working directory; it holds account ids)
+error.log

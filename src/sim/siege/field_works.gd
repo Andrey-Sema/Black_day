@@ -29,6 +29,9 @@ var towers: Array[SiegeTower] = []
 var tower_health: int = 0
 var traps: Array[SiegeTrap] = []
 var buildings: Array[SiegeBuilding] = []
+## The traps in front of the keep's wall (SiegeBattle.traps, shared): a field work may not stand
+## on them (0.18.0: a tower showed green over a pit and was built into it).
+var wall_traps: Dictionary[int, SiegeTrap] = {}
 ## Bumped on every build and loss, so views and caches know to refresh.
 var revision: int = 0
 var _next_id: int = 1
@@ -85,25 +88,36 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	)
 	if strip.intersects(area):
 		return "Too close to the keep's wall."
+	return "Too close to another work." if _crowded(kind, area) else ""
+
+
+## True when [param area] (a work of [param kind]) comes within work_gap of another work: a
+## field wall, tower or trap, a trap in front of the keep's wall, or a courtyard building.
+func _crowded(kind: StringName, area: Rect2) -> bool:
 	var gap := catalog.number("work_gap")
+	var room := 0.0 if kind == WALL else gap
 	for wall in walls:
-		var room := 0.0 if kind == WALL else gap
 		if wall_rect(wall).grow(room - 2.0).intersects(area):
-			return "Too close to another work."
+			return true
 	for tower in towers:
 		if tower_rect(tower).grow(gap).intersects(area):
-			return "Too close to another work."
+			return true
+	var trap_points: Array[Vector2] = []
 	for trap in traps:
-		if footprint(TRAP, trap.position).grow(gap).intersects(area):
-			return "Too close to another work."
-	var occupied := buildings.any(
+		trap_points.append(trap.position)
+	for trap: SiegeTrap in wall_traps.values():
+		if not trap.spent:
+			trap_points.append(trap.position)
+	for point in trap_points:
+		if footprint(TRAP, point).grow(gap).intersects(area):
+			return true
+	return buildings.any(
 		func(building: SiegeBuilding) -> bool:
 			return (
 				building.hp > 0
 				and SiegeBuilding.footprint(building.point).grow(gap).intersects(area)
 			)
 	)
-	return "Too close to another work." if occupied else ""
 
 
 ## [param point] moved so a wall piece there joins the end of a nearby piece running the same
@@ -291,13 +305,18 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
 	var damage := SiegeOrders.troop_damage(world.siege, unit.def, unit.def.damage, false)
 	if wall != null:
-		wall.hp = maxi(0, wall.hp - damage)
-		if wall.hp == 0:
-			walls.erase(wall)
-			revision += 1
-			world.siege.message("A field wall was torn down")
+		damage_wall(world, wall, damage)
 	elif damage_tower(tower, damage):
 		world.siege.message("A field tower fell")
+
+
+## Takes [param amount] health off field wall [param wall]; at nothing it is torn down.
+func damage_wall(world: SimWorld, wall: FieldWall, amount: int) -> void:
+	wall.hp = maxi(0, wall.hp - amount)
+	if wall.hp == 0:
+		walls.erase(wall)
+		revision += 1
+		world.siege.message("A field wall was torn down")
 
 
 func damage_tower(tower: SiegeTower, amount: int) -> bool:

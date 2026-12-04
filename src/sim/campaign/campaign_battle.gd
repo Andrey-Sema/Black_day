@@ -79,6 +79,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		)
 		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
 		settings["mission"] = state.story_id
+		settings["opening"] = state.story_id == db.story.start
 		settings["escalation"] = state.days_before
 		settings["challenge"] = state.challenge
 		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
@@ -212,6 +213,12 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var growth := world.db.rules.director.day_budget_growth
 	for previous_day in range(1, day):
 		world.commander.budget += roundi(world.commander.budget * growth / 100.0)
+	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
+		var director := world.db.rules.director
+		world.commander.budget = world.commander.budget * director.opening_percent / 100
+		world.commander.extra_squads = mini(
+			world.commander.extra_squads, director.opening_extra_squads
+		)
 	DoctrineDrill.deceive(world)
 
 

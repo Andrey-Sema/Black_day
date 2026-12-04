@@ -53,7 +53,7 @@ func test_frost_and_curse_bolts_splash_a_little() -> void:
 
 
 func test_towers_are_twice_as_sturdy_and_a_paid_repair_mends_a_share() -> void:
-	assert_eq(db.siege.towers[&"arrow"].hp, 340)
+	assert_eq(db.siege.towers[&"arrow"].hp, 374)  # 340 + 10 % (0.18.0)
 	var state := CampaignState.start(db, 9, 0, 0)
 	var section := 2
 	assert_eq(

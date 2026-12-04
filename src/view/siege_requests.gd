@@ -4,6 +4,8 @@ extends RefCounted
 ## between campaign battles they become paid fortification work (CampaignFlow.fortify),
 ## during a battle replayable commands. Also holds the field building mode (BuildPlacement).
 
+const ACTION := SiegeCommand.Action
+
 var pending: Array[SiegeCommand] = []
 var placing := BuildPlacement.new()
 
@@ -20,7 +22,10 @@ func request(
 	var command := SiegeCommand.create(0, operation, target, squads, profile)
 	command.spot = site
 	pending.append(command)
-	return operation in SiegeCommand.PREPARATION_ACTIONS or operation == SiegeCommand.Action.REPAIR
+	return (
+		operation in SiegeCommand.PREPARATION_ACTIONS
+		or operation in [ACTION.REPAIR, ACTION.DEMOLISH]
+	)
 
 
 ## Queues the armed field work at [param canvas_point]; false when nothing is armed.

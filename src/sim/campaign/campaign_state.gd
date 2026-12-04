@@ -482,12 +482,9 @@ func advance() -> bool:
 	hires_today = PackedStringArray()
 	recover_day()
 	crystal_buys = 0
-	var income := economy.income + (economy.market_income if working("market") else 0)
-	income += economy.tenement_daily * building_count("tenement") * int(working("tenement"))
+	var income := DawnForecast.income(self)
 	if event_rules != null:
 		traitor_bonus /= 2  # each morning half of the fallen's weight is forgiven
-	if has_trial(Trial.LEAN_YEARS):
-		income /= 2
 	earn("income", income)
 	var treasury := Doctrine.value(self, "income")
 	if treasury > 0:
@@ -495,7 +492,7 @@ func advance() -> bool:
 	var taxes := Settlement.dawn(self)
 	var food := TownLife.feed(self)
 	TownLife.morning(self)
-	var upkeep := Doctrine.discount(self, "upkeep_percent", roster.size() * economy.upkeep)
+	var upkeep := DawnForecast.upkeep(self)
 	pay("upkeep", mini(gold, upkeep))
 	if buildings.has("warehouse"):
 		powder = mini(powder_cap(), powder + economy.warehouse_powder_daily)

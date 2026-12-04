@@ -120,3 +120,71 @@ func _command(at: Vector2) -> SiegeCommand:
 	var command := SiegeCommand.create(3, ACTION.BUILD_TOWER, -1, PackedInt32Array(), &"arrow")
 	command.point = at
 	return command
+
+
+## 0.18.0 playtest: a field tower showed green over a pit in front of the wall and was built
+## into it; and during the campaign's assault the outline was green though nothing could be
+## built. The preview now asks the same questions as the order.
+func test_the_preview_refuses_traps_and_the_assault_like_the_order() -> void:
+	var world := _world()
+	var siege := world.siege
+	siege.build_trap(1, &"stakes")
+	var pit := siege.traps[1].position
+	assert_false(siege.works.blocker(FieldWorks.TOWER, pit).is_empty(), "not on a wall trap")
+	assert_true(
+		siege.works.blocker(FieldWorks.TOWER, pit + Vector2(400, 0)).is_empty(), "the field"
+	)
+	var state := CampaignState.start(db, 7, 1, 0)
+	var permit := WorkPermit.refusal(state, db, siege, ACTION.BUILD_TOWER, &"arrow")
+	assert_eq(permit, "", "the morning: build")
+	state.pay("fort", state.gold)
+	permit = WorkPermit.refusal(state, db, siege, ACTION.BUILD_TOWER, &"arrow")
+	assert_true(permit.begins_with("This work costs"), permit)
+	state.earn("loot", 5000)
+	state.phase = CampaignState.Phase.ASSAULT
+	permit = WorkPermit.refusal(state, db, siege, ACTION.BUILD_TOWER, &"arrow")
+	assert_eq(permit, "Fortification work is available in the morning and at night.")
+
+
+## 0.18.0 playtest: the ram rolled straight through the player's field walls. It goes round a
+## wall piece, and batters a line that closes its way until a piece falls.
+func test_a_ram_goes_round_field_walls_or_batters_them() -> void:
+	var world := _world()
+	var siege := world.siege
+	var works := siege.works
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	var line_x := siege.fortress.x + 260.0
+	works.build_wall(Vector2(line_x, gate.center()), false)
+	var ram := siege.add_machine(&"ram", gate.index, Vector2(line_x + 300.0, gate.center()))
+	for tick in SimWorld.TICK_RATE * 30:
+		world.step()
+		for wall in works.walls:
+			var inside := works.wall_rect(wall).grow(EngineRoute.RADIUS - 1.0)
+			assert_false(inside.has_point(ram.pos), "the ram is in a wall at %s" % ram.pos)
+		if ram.state != SiegeMachine.State.APPROACH:
+			break
+	assert_eq(ram.state, SiegeMachine.State.WORK, "round the piece to the gate: %s" % ram.pos)
+	# A line across the whole field: the ram must break through.
+	world = _world()
+	siege = world.siege
+	works = siege.works
+	for y: float in [60.0, 180.0, 300.0, 420.0, 540.0]:
+		works.build_wall(Vector2(line_x, y), false)
+	# The last 40 px: a piece the blocker refuses (it overlaps), laid down by hand.
+	var hp := roundi(siege.catalog.number("field_wall_hp"))
+	works.walls.append(FieldWall.new(99, Vector2(line_x, 580.0), false, hp))
+	works.revision += 1
+	ram = siege.add_machine(&"ram", gate.index, Vector2(line_x + 300.0, gate.center()))
+	var pieces := works.walls.size()
+	var hurt := false
+	for tick in SimWorld.TICK_RATE * 120:
+		world.step()
+		hurt = hurt or works.walls.size() < pieces
+		for wall in works.walls:
+			hurt = hurt or wall.hp < wall.max_hp
+			var inside := works.wall_rect(wall).grow(EngineRoute.RADIUS - 1.0)
+			assert_false(inside.has_point(ram.pos), "through a standing wall at %s" % ram.pos)
+		if works.walls.size() < pieces:
+			break
+	assert_true(hurt, "the ram batters the line")
+	assert_true(works.walls.size() < pieces, "and breaks a piece")
