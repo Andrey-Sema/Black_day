@@ -47,6 +47,16 @@ static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -
 		_rampart_cast(canvas, x, south, wall.height * 0.52, ink, light.a)
 		if not block.passable():
 			_rampart_cast(canvas, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
+		# The twin towers before the gate (MarchFortress.GATE_TOWER_*) cast their own shadow
+		# onto the field; a breach leaves only their stumps.
+		var reach := wall.x + MarchFortress.GATE_TOWER_REACH - 3.0
+		var tall := wall.height * (2.0 if block.state() < SiegeSegment.State.CRITICAL else 1.45)
+		for side: float in [-1.0, 1.0]:
+			var middle := (
+				(block.band.x + block.band.y) * 0.5 + side * MarchFortress.GATE_TOWER_SPREAD
+			)
+			var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
+			_rampart_cast(canvas, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
 
 
 static func _rampart_cast(

@@ -65,7 +65,8 @@ func test_an_engine_halts_for_a_tower_on_the_field_then_goes_on() -> void:
 	assert_true(halted, "it stopped within reach of the field tower")
 	assert_eq(tower.hp, 0, "and broke it")
 	assert_false(siege.works.towers.has(tower), "the field tower is gone")
-	for i in SimWorld.TICK_RATE * 30:
+	# The enemy's engines roll at SideStats.engine_pace (0.20.0): give them the same road.
+	for i in ceili(SimWorld.TICK_RATE * 30 / SideStats.engine_pace(world)):
 		world.step()
 	var stand := siege.fortress.face(section, 1, engine.profile.reach)
 	assert_near(engine.pos.x, stand.x, 2.0, "then it rolled on to its firing point")

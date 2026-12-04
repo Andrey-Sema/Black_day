@@ -14,7 +14,8 @@ func test_all_sixteen_baked_cells_have_an_unclipped_silhouette() -> void:
 		)
 
 
-func test_gate_and_curtain_join_with_timber_at_the_playable_walk_height() -> void:
+func test_gate_and_curtain_join_with_paving_at_the_playable_walk_height() -> void:
+	# The walk is limestone flagstones (0.20.0), not timber: opaque, warm grey-buff stone.
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var height := db.siege.number("wall_height")
 	var half_span := db.siege.number("section_depth") * 0.5
@@ -25,8 +26,9 @@ func test_gate_and_curtain_join_with_timber_at_the_playable_walk_height() -> voi
 			var pixel := Vector2i(
 				(MarchFortress.FOOT + BattleSpace.project(Vector2(7, band_end), height)) * 2
 			)
-			var wood := image.get_pixelv(pixel)
-			assert_true(wood.a > 0.95 and wood.r > wood.g + 0.05 and wood.g > wood.b + 0.04)
+			var stone := image.get_pixelv(pixel)
+			assert_true(stone.a > 0.95 and stone.r >= stone.g and stone.g > stone.b + 0.02)
+			assert_true(stone.r - stone.g < 0.09, "paving, not timber: %s" % stone)
 
 
 func test_foundations_and_ramparts_share_the_battle_light() -> void:
@@ -151,7 +153,9 @@ func test_gatehouse_matches_the_wall_width_and_shows_barriers_from_above() -> vo
 		var used := tile.get_used_rect()
 		assert_true(used.has_area() and gutter.encloses(used), str(i))
 		assert_true(used.position.x >= wall_bounds.position.x - 4, str(i))
-		assert_true(used.end.x <= wall_bounds.end.x + 4, str(i))
+		# The twin towers stand out before the gate (MarchFortress.GATE_TOWER_REACH).
+		var reach := roundi((MarchFortress.GATE_TOWER_REACH - 31.5) * 2.0)
+		assert_true(used.end.x <= wall_bounds.end.x + reach + 4, str(i))
 		if i == 0:
 			roof_high = used.position.y
 		if i > 0 and i < 4:

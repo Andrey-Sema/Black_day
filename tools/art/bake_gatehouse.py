@@ -348,9 +348,26 @@ def gallery():
 def wall_footing(c, y, depth):
     c.ashlar(0, y, .05, 63.0, depth - .14, 3.8, DIRT[0], .84)
     c.ashlar(0, y, 3.5, 60.1, depth - .12, 2.2, LIMESTONE[3], .55)
+    for x in (-31.9, 31.9):
+        moss(c, x, y - depth / 2, y + depth / 2)
 
 
-LIMESTONE = [(color, "stone") for color in ("a19174", "b2a084", "aca084", "928667", "a38f72")]
+def moss(c, x, a, b):
+    # Damp and moss creep up the foot of the masonry in clumps, never as an even band.
+    for _ in range(int((b - a) / 5)):
+        if c.random.random() < .45:
+            continue
+        y = c.random.uniform(a + 1, b - 1)
+        r = c.random.uniform(1.2, 3.1)
+        c.cone(x + c.random.uniform(-.5, .5), y, 0, r, r * .55, c.random.uniform(.9, 2.6), 6,
+               c.random.choice(MOSS), c.random.uniform(0, math.tau))
+
+
+# The keep's warm limestone (docs/art/ENVIRONMENT_PRODUCTION.md, material 01): blocks of
+# different tone; the last two widen the spread so no course reads as an even grid.
+LIMESTONE = [(color, "stone") for color in ("a19174", "b2a084", "aca084", "928667", "a38f72",
+                                            "bba585", "8c7b5f")]
+MOSS = [("5d6635", "stone"), ("6b7340", "stone"), ("4d5531", "stone"), ("75704a", "stone")]
 QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
 REPAIR_STONE = [(color, "stone") for color in ("bfc2b1", "a8aea0", "b3b8a4")]
 MORTAR = ("615949", "stone")
@@ -541,7 +558,7 @@ def gate_grille(c, lowered):
 
 TOWER_PALETTE = {
     "lime": LIMESTONE, "quoins": QUOINS, "dirt": DIRT, "mortar": MORTAR,
-    "lead": ("5a6068", "iron"), "iron": BAND, "edge": EDGE,
+    "lead": ("5a6068", "iron"), "iron": BAND, "edge": EDGE, "moss": MOSS,
 }
 
 
@@ -607,13 +624,14 @@ scene.collection.objects.link(light)
 light.rotation_euler = Vector((.6,.48,-1)).to_track_quat('-Z','Y').to_euler()
 fill = bpy.data.lights.new("Reflected courtyard light", 'SUN')
 fill.energy, fill.angle = .69, .4
-fill.color = (.90, .93, 1)
+fill.color = (.95, .94, .97)
 reflected = bpy.data.objects.new("Courtyard light", fill)
 scene.collection.objects.link(reflected)
 reflected.rotation_euler = Vector((-.72, .75, -.44)).to_track_quat('-Z', 'Y').to_euler()
 scene.world = bpy.data.worlds.new("Sky")
 scene.world.use_nodes = True
-scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.48,.58,.74,1)
+# A warm grey sky: a blue one cooled the limestone below the keep's (material 01).
+scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.58,.58,.6,1)
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = .84
 scene.render.engine = 'CYCLES'
 scene.cycles.samples = 28 if GATEHOUSE else 44

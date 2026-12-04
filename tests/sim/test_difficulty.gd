@@ -204,4 +204,4 @@ func test_replays_carry_the_build_that_recorded_them() -> void:
 	var old := replay.to_dict()
 	old.erase("build")
 	assert_eq(Replay.from_dict(old).build, "", "older replays have no build")
-	assert_eq(BugReport.build_version(), "0.19.0")
+	assert_eq(BugReport.build_version(), "0.20.0")

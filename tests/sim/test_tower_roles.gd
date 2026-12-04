@@ -96,7 +96,8 @@ func test_an_engine_is_led_along_its_path_until_it_stops() -> void:
 	var section := wall.segments[wall.gate_index]
 	var ram := siege.add_machine(&"ram", section.index, Vector2(wall.x + 400, section.center()))
 	var ahead := SiegeWarfare.engine_lead(world, siege, ram, SimWorld.TICK_RATE)
-	assert_near(ram.pos.x - ahead.x, ram.profile.speed, 0.01, "one second of rolling")
+	var pace := SideStats.engine_pace(world)  # the enemy's engines roll slower (0.20.0)
+	assert_near(ram.pos.x - ahead.x, ram.profile.speed * pace, 0.01, "one second of rolling")
 	ram.state = SiegeMachine.State.WORK
 	assert_eq(SiegeWarfare.engine_lead(world, siege, ram, SimWorld.TICK_RATE), ram.pos)
 

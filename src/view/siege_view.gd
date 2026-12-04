@@ -88,7 +88,10 @@ static func _wall(
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
 	MarchFortress.section(canvas, wall, section, light, masonry)
-	if not section.gate:
+	if section.gate:
+		var heraldry := palette.y if section.captured else palette.x
+		MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
+	else:
 		_section_status(canvas, section, center)
 	var towers := siege.towers_on(section.index)
 	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)

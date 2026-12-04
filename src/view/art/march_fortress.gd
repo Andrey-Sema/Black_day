@@ -17,6 +17,13 @@ const TOWER_SETBACK := Vector2(-92, -6)
 ## so neighbours only touch instead of one picture standing over the next (a tower is about
 ## 140 px tall, a wall section only 85 px once projected).
 const TOWER_ROW_STEP := Vector2(-56, 0)
+## The gate's twin towers (tools/art/gate_towers.py): their outer face from the wall line, how
+## far either stands along the wall from the gate's centre, how deep each is, and the height of
+## the finial their pennons fly from (field px).
+const GATE_TOWER_REACH: float = 74.0
+const GATE_TOWER_SPREAD: float = 47.0
+const GATE_TOWER_DEPTH: float = 32.0
+const GATE_FINIAL: float = 167.0
 
 
 static func stamp(
@@ -53,6 +60,19 @@ static func wall_cell(damage: SiegeSegment.State, masonry: int) -> int:
 
 static func stone_tint(light: Color, captured: bool = false) -> Color:
 	return Color(light, 1.0) * (Color("eab6aa") if captured else Color.WHITE)
+
+
+## Pennons on the gate towers' finials while their roofs stand (damage below critical).
+static func gate_pennons(
+	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, tick: int, heraldry: int, light: Color
+) -> void:
+	if block.hp == 0 or block.state() >= SiegeSegment.State.CRITICAL:
+		return
+	var middle := wall.center(block)
+	var x := wall.x + (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
+	for side: float in [-1.0, 1.0]:
+		var tip := BattleSpace.project(Vector2(x, middle.y + side * GATE_TOWER_SPREAD), GATE_FINIAL)
+		pennon(canvas, tip, tick, heraldry, block.index * 2 + int(side > 0), light)
 
 
 ## The two barriers are baked inside the masonry vault so its depth can occlude them.

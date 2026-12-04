@@ -19,7 +19,8 @@ BODY_TOP = 118.0
 # The arch over the road between the towers: its deck height and outer edge.
 ARCH_TOP = 84.0
 COURSE = 6.0
-SLATE = [("4d5866", "stone"), ("566273", "stone"), ("47505c", "stone"), ("5d6a78", "stone")]
+# Grey-blue slate (material 03) in three broad tone groups, not a blue wash or a checkerboard.
+SLATE = [("58606c", "stone"), ("4f5762", "stone"), ("626a74", "stone")]
 OAK = ("6e4a31", "wood")
 
 
@@ -56,6 +57,12 @@ def tower(c, palette, cy, damage, side):
              lime[3], .8)
     c.box((LEFT_X + RIGHT_X) / 2, cy, 8.5, RIGHT_X - LEFT_X - 1.0, DEPTH_Y - 1.0,
           BODY_TOP - 8.5, mortar)
+    for y in (north - 2.6, south + 2.6):
+        for _ in range(7):
+            x = c.random.uniform(LEFT_X, RIGHT_X)
+            r = c.random.uniform(1.3, 3.2)
+            c.cone(x, y + c.random.uniform(-.6, .6), 0, r, r * .5, c.random.uniform(1.4, 3.4), 6,
+                   c.random.choice(palette["moss"]), c.random.uniform(0, math.tau))
     row = 0
     z = 9.0
     while z < BODY_TOP - .5:
@@ -171,7 +178,7 @@ def roof(c, cy, damage, palette):
                 (cx + hw1, cy + hd1, z1), (cx - hw1, cy + hd1, z1)]
         faces = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6),
                  (3, 0, 4, 7)]
-        c.solid(ring, faces, SLATE[(i + int(cy)) % len(SLATE)])
+        c.solid(ring, faces, SLATE[(i * 3 // steps + (1 if cy > 0 else 0)) % len(SLATE)])
     # Hip ridges and the finial.
     top = base + rise
     for sx in (-1, 1):
