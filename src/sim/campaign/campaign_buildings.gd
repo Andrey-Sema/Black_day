@@ -54,7 +54,8 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 	)
 	var offset: Vector2 = DEFAULT_PLOTS.get(kind, Vector2.ZERO)
 	if kind == "tenement" and index > 0:
-		offset.y += 369.0
+		var side := 1.0 if index % 2 == 1 else -1.0
+		offset.y += side * (369.0 * int(index % 2 == 1) + 123.0 * (index / 2))
 	elif kind == "barracks" and index > 0:
 		offset.x += 124.0 * ((index + 1) / 2)
 		offset.y += 136.0 if index % 2 else -136.0

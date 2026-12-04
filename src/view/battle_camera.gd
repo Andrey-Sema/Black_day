@@ -25,7 +25,7 @@ func pan(delta: float, at_edges: bool) -> void:
 	var direction := Vector2(
 		Input.get_axis(&"pan_left", &"pan_right"), Input.get_axis(&"pan_up", &"pan_down")
 	)
-	if at_edges and get_window().has_focus():
+	if at_edges and get_window().has_focus() and DisplayServer.get_name() != "headless":
 		var mouse := get_viewport().get_mouse_position()
 		var viewport := get_viewport_rect()
 		if viewport.has_point(mouse):

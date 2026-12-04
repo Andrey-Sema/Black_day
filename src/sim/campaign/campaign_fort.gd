@@ -14,6 +14,7 @@ static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 
 static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var walls: Array[int] = []
+	var wall_levels := {}
 	var towers := {}
 	var traps := {}
 	var standing: Array[SiegeTower] = []
@@ -31,6 +32,8 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		}
 	for section in siege.fortress.segments:
 		walls.append(section.hp)
+		if section.level == 2:
+			wall_levels[str(section.index)] = 2
 		var trap: SiegeTrap = siege.traps.get(section.index)
 		if trap != null and not trap.spent:
 			traps[str(section.index)] = (
@@ -46,6 +49,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		"buildings": buildings,
 		"powder_site": {"x": siege.powder_position.x, "y": siege.powder_position.y},
 		"walls": walls,
+		"wall_levels": wall_levels,
 		"towers": towers,
 		"traps": traps,
 		"warehouse": siege.powder_hp,
@@ -59,7 +63,18 @@ static func works_of(works: FieldWorks) -> Dictionary:
 	var towers: Array = []
 	var traps: Array = []
 	for wall in works.walls:
-		walls.append({"x": wall.center.x, "y": wall.center.y, "across": wall.across, "hp": wall.hp})
+		(
+			walls
+			. append(
+				{
+					"x": wall.center.x,
+					"y": wall.center.y,
+					"across": wall.across,
+					"hp": wall.hp,
+					"level": wall.level,
+				}
+			)
+		)
 	for tower in works.towers:
 		(
 			towers
@@ -135,6 +150,11 @@ static func _restore_wall(siege: SiegeBattle, row: Dictionary) -> bool:
 	var wall := siege.works.build_wall(at, across as bool)
 	if wall == null:
 		return false
+	var level := DataConvert.to_int(row.get("level"), 1)
+	if level not in [1, 2]:
+		return false
+	if level == 2:
+		wall.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
 	var hp := DataConvert.to_int(row.get("hp"), -1)
 	if hp < 1 or hp > wall.max_hp:
 		return false
@@ -175,7 +195,10 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var walls: Array = data["walls"]
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]
+	var levels: Dictionary = data.get("wall_levels", {})
 	for section in siege.fortress.segments:
+		if levels.has(str(section.index)):
+			section.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
 		section.hp = DataConvert.to_int(walls[section.index])
 	# Build in wall order: JSON sorts keys as text ("1088" before "576").
 	var sites: Dictionary[int, String] = {}
@@ -261,7 +284,7 @@ static func change(
 	var cost := cost_of(economy, action, _profile(siege.catalog, action, profile))
 	if action == SiegeCommand.Action.REPAIR:
 		cost = Doctrine.discount(state, "repair_percent", repair_price(economy, wall))
-	else:
+	elif action != SiegeCommand.Action.UPGRADE_WALL:
 		cost = Doctrine.discount(state, "fort_percent", cost)
 	if cost <= 0:
 		if action == SiegeCommand.Action.BUILD_TOWER:
@@ -271,17 +294,25 @@ static func change(
 		return "This order needs an active battle."
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
-	if state.has_trial(CampaignState.Trial.BARE_WALLS) and action != SiegeCommand.Action.REPAIR:
-		if action != SiegeCommand.Action.BUILD_TRAP:
+	if state.has_trial(CampaignState.Trial.BARE_WALLS):
+		if (
+			action
+			in [
+				SiegeCommand.Action.BUILD_TOWER,
+				SiegeCommand.Action.UPGRADE_POWER,
+				SiegeCommand.Action.UPGRADE_RANGE
+			]
+		):
 			return "Challenge: no new towers or upgrades."
 	match action:
+		SiegeCommand.Action.UPGRADE_WALL:
+			if wall.gate or wall.hp <= 0 or wall.level >= 2:
+				return "This wall cannot be reinforced."
+			wall.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
 		SiegeCommand.Action.REPAIR:
 			if not siege.needs_repair(wall):
 				return "This section is already repaired."
-			var amount := economy.repair_amount
-			if state.keep_rules != null:
-				amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
-			amount = amount * (100 + Settlement.repair_bonus(state)) / 100
+			var amount := repair_amount(state)
 			wall.repair(amount)
 			siege.repair_tower(wall, 0, 0, economy.tower_repair_percent)
 		SiegeCommand.Action.BUILD_TOWER:
@@ -330,18 +361,40 @@ static func _field_work(
 	var cost := cost_of(economy, action, _profile(siege.catalog, action, profile))
 	if not at.is_finite() or cost <= 0:
 		return "Choose a spot on the field."
-	cost = Doctrine.discount(state, "fort_percent", cost)
+	if action == SiegeCommand.Action.REPAIR_FIELD_WALL:
+		cost = Doctrine.discount(state, "repair_percent", cost)
+	elif action != SiegeCommand.Action.UPGRADE_WALL:
+		cost = Doctrine.discount(state, "fort_percent", cost)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
-	var tower_work := action != SiegeCommand.Action.BUILD_TRAP
-	tower_work = tower_work and action != SiegeCommand.Action.BUILD_WALL
+	var tower_work := (
+		action
+		in [
+			SiegeCommand.Action.BUILD_TOWER,
+			SiegeCommand.Action.UPGRADE_POWER,
+			SiegeCommand.Action.UPGRADE_RANGE,
+		]
+	)
 	if state.has_trial(CampaignState.Trial.BARE_WALLS) and tower_work:
 		return "Challenge: no new towers or upgrades."
 	if profile == &"mine" and state.powder < economy.powder_per_mine:
 		return "Keep at least %d powder to detonate a mine." % economy.powder_per_mine
-	var reason := SiegeCommand.build_on_field(siege, action, profile, at)
-	if not reason.is_empty():
-		return reason
+	if action in [SiegeCommand.Action.UPGRADE_WALL, SiegeCommand.Action.REPAIR_FIELD_WALL]:
+		var wall := siege.works.wall_at(at)
+		if wall == null:
+			return "Choose a field wall."
+		if action == SiegeCommand.Action.UPGRADE_WALL:
+			if wall.level == 2:
+				return "This wall cannot be reinforced."
+			wall.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
+		else:
+			if wall.hp >= wall.max_hp:
+				return "This section is already repaired."
+			wall.hp = mini(wall.max_hp, wall.hp + repair_amount(state))
+	else:
+		var reason := SiegeCommand.build_on_field(siege, action, profile, at)
+		if not reason.is_empty():
+			return reason
 	state.pay("fort", cost)
 	_store(state, siege)
 	return ""
@@ -363,6 +416,11 @@ static func repair_all(state: CampaignState, db: GameDB) -> String:
 		progress = false
 		for section in sections:
 			if change(state, db, SiegeCommand.Action.REPAIR, section, &"").is_empty():
+				progress = true
+		var works: Dictionary = state.fort.get("works", {})
+		for row: Dictionary in works.get("walls", []):
+			var at := _place(row)
+			if change(state, db, SiegeCommand.Action.REPAIR_FIELD_WALL, -1, &"", -1, at).is_empty():
 				progress = true
 	var spent := before - state.gold
 	return "Repairs done for %d gold." % spent if spent > 0 else "Nothing needs repair."
@@ -428,7 +486,10 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 	for row: Variant in works.get("walls", []) as Array:
 		var across := DataConvert.to_bool((row as Dictionary).get("across"))
 		var kind := SiegeCommand.WALL_ACROSS if across else SiegeCommand.WALL_ALONG
-		orders.append([SiegeCommand.Action.BUILD_WALL, kind, _place(row as Dictionary)])
+		var at := _place(row as Dictionary)
+		orders.append([SiegeCommand.Action.BUILD_WALL, kind, at])
+		if DataConvert.to_int((row as Dictionary).get("level")) == 2:
+			orders.append([SiegeCommand.Action.UPGRADE_WALL, &"", at])
 	for row: Variant in works.get("towers", []) as Array:
 		var kind := StringName(str((row as Dictionary).get("kind")))
 		orders.append([SiegeCommand.Action.BUILD_TOWER, kind, _place(row as Dictionary)])
@@ -475,6 +536,13 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 	return true
 
 
+static func repair_amount(state: CampaignState) -> int:
+	var amount := state.economy.repair_amount
+	if state.keep_rules != null:
+		amount = amount * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
+	return amount * (100 + Settlement.repair_bonus(state)) / 100
+
+
 static func repair_price(economy: RulesCatalog.Economy, wall: SiegeSegment) -> int:
 	var multiplier := economy.gate_repair_multiplier if wall.gate and wall.hp < wall.max_hp else 1
 	return economy.repair_cost * multiplier
@@ -486,8 +554,10 @@ static func cost_of(
 	economy: RulesCatalog.Economy, action: SiegeCommand.Action, profile: SiegeProfile = null
 ) -> int:
 	match action:
-		SiegeCommand.Action.REPAIR:
+		SiegeCommand.Action.REPAIR, SiegeCommand.Action.REPAIR_FIELD_WALL:
 			return economy.repair_cost
+		SiegeCommand.Action.UPGRADE_WALL:
+			return economy.wall_upgrade_cost
 		SiegeCommand.Action.BUILD_TOWER, SiegeCommand.Action.BUILD_TRAP:
 			return profile.cost if profile != null else 0
 		SiegeCommand.Action.UPGRADE_POWER:

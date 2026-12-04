@@ -15,6 +15,8 @@ var kind: Kind = Kind.NONE
 var target: int = -1
 ## The label shown next to the mouse (already translated).
 var text: String = ""
+var _label_box := Rect2()
+var _label_lines := PackedStringArray()
 var _world: SimWorld
 var _alpha: float = 0.0
 var _point := Vector2.ZERO
@@ -62,7 +64,10 @@ func update(
 		found = pick(world, _point, alpha, team)
 	kind = found[0] as Kind
 	target = found[1]
-	text = describe(world, kind, target, team, has_selection)
+	var next := describe(world, kind, target, team, has_selection)
+	if next != text:
+		text = next
+		_measure_label()
 	var shape := Input.CURSOR_ARROW if kind == Kind.NONE else Input.CURSOR_POINTING_HAND
 	if Input.get_current_cursor_shape() != shape and DisplayServer.get_name() != "headless":
 		Input.set_default_cursor_shape(shape)
@@ -91,7 +96,11 @@ static func describe(
 				if machine.id == id:
 					var line := (
 						UiText.t("%s · %d/%d HP")
-						% [UiText.t(machine.profile.title), machine.hp, machine.max_hp]
+						% [
+							UiText.t(EnemyCampArt.machine_title(world.camp, machine)),
+							machine.hp,
+							machine.max_hp
+						]
 					)
 					var help := (
 						"Right-click: attack it"
@@ -105,7 +114,7 @@ static func describe(
 				(UiText.t("Gate %d") if section.gate else UiText.t("Section %d")) % (id + 1)
 			)
 			var line := title + " · " + (UiText.t("%d/%d HP") % [section.hp, section.max_hp])
-			line += "\n" + UiText.t("Click: repair, towers, defenders")
+			line += "\n" + UiText.t("Click: wall condition and defenders")
 			if has_selection:
 				line += "\n" + UiText.t("Right-click: send selected up")
 			return line
@@ -164,27 +173,38 @@ func _section() -> void:
 	draw_line(top.end + drop, Vector2(top.position.x, top.end.y) + drop, WALL, 2.0)
 
 
+## Viewport rectangle of the mouse hint so nearby speech can avoid it.
+func label_area() -> Rect2:
+	if text.is_empty() or not is_visible_in_tree():
+		return Rect2()
+	return Rect2(get_global_transform_with_canvas() * _point + _label_box.position, _label_box.size)
+
+
+func _measure_label() -> void:
+	_label_lines = text.split("\n")
+	var font := ThemeDB.fallback_font
+	var width := 0.0
+	for line in _label_lines:
+		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	_label_box = Rect2(Vector2(18, 14), Vector2(width + 14, _label_lines.size() * 18.0 + 8))
+
+
 ## The label next to the mouse, the same size on screen at every zoom.
 func _label() -> void:
 	if text.is_empty():
 		return
-	var zoom := get_viewport().get_canvas_transform().get_scale()
-	var factor := Vector2.ONE / zoom
+	var factor := Vector2.ONE / get_viewport().get_canvas_transform().get_scale()
 	var font := ThemeDB.fallback_font
-	var lines := text.split("\n")
-	var width := 0.0
-	for line in lines:
-		width = maxf(width, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
-	var box := Rect2(Vector2(18, 14), Vector2(width + 14, lines.size() * 18.0 + 8))
+	var box := _label_box
 	draw_set_transform(_point, 0.0, factor)
 	draw_rect(box, Color(0.06, 0.08, 0.1, 0.86))
 	draw_rect(box, Color("c8a45a"), false, 1.0)
-	for i in lines.size():
+	for i in _label_lines.size():
 		var color := Color("f6f0dc") if i == 0 else Color("c9d3da")
 		draw_string(
 			font,
 			box.position + Vector2(7, 18 + i * 18),
-			lines[i],
+			_label_lines[i],
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
 			15,

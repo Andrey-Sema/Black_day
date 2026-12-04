@@ -155,7 +155,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var kind := StringName(str(row["kind"]))
 		var post := CampaignDeployment.wall_of(row, wall)
 		var spot := CampaignDeployment.spot_of(row, wall)
-		var on_wall: bool = posted.get(post, -1) == DataConvert.to_int(row["id"])
+		var assigned: PackedInt32Array = posted.get(post, PackedInt32Array())
+		var on_wall := DataConvert.to_int(row["id"]) in assigned
 		var section := wall.segments[post if on_wall else next_section]
 		var anchor := spot
 		if not spot.is_finite():
@@ -172,8 +173,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		# Veterans keep what they understood about their world between battles.
 		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
-		if on_wall:
-			world.siege.mount(world, squad, section)
+		if on_wall and world.siege.mount(world, squad, section):
 			continue
 		if spot.is_finite():
 			continue
@@ -240,25 +240,30 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	DoctrineDrill.deceive(world)
 
 
-## Wall section -> roster id of the squad posted there by the player (CampaignDeployment):
-## standing sections only, the first claim wins, foot soldiers only.
-static func _wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, int]:
-	var posts: Dictionary[int, int] = {}
+## Wall section -> roster ids that fit on its standing rampart (foot soldiers only).
+static func _wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, PackedInt32Array]:
+	var posts: Dictionary[int, PackedInt32Array] = {}
+	var taken: Dictionary[int, int] = {}
 	var wall := world.siege.fortress
 	for row: Dictionary in roster:
 		var index := CampaignDeployment.wall_of(row, wall)
-		if index < 0 or posts.has(index) or wall.segments[index].hp == 0:
+		if index < 0 or wall.segments[index].hp == 0:
 			continue
-		if DataConvert.to_int(row["fit"]) <= 0:
+		var fit := DataConvert.to_int(row["fit"])
+		var count: int = taken.get(index, 0)
+		if fit <= 0 or fit + count > world.siege.works.rampart_capacity(wall.segments[index]):
 			continue
 		var kind := StringName(str(row["kind"]))
 		if world.db.has_unit(kind) and world.db.get_unit(kind).has_tag(&"infantry"):
-			posts[index] = DataConvert.to_int(row["id"])
+			var ids: PackedInt32Array = posts.get(index, PackedInt32Array())
+			ids.append(DataConvert.to_int(row["id"]))
+			posts[index] = ids
+			taken[index] = count + fit
 	return posts
 
 
 static func _place_shooter(
-	world: SimWorld, squad: SimSquad, preferred: int, posted: Dictionary[int, int]
+	world: SimWorld, squad: SimSquad, preferred: int, posted: Dictionary[int, PackedInt32Array]
 ) -> void:
 	var siege := world.siege
 	for offset in siege.fortress.segments.size():
@@ -266,11 +271,7 @@ static func _place_shooter(
 		var section := siege.fortress.segments[index]
 		if section.hp == 0 or posted.has(index):
 			continue
-		var occupied := world.squads.any(
-			func(other: SimSquad) -> bool: return other.wall_section == index
-		)
-		if not occupied:
-			siege.mount(world, squad, section)
+		if siege.mount(world, squad, section):
 			return
 
 
@@ -340,7 +341,11 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var raid := state.phase == CampaignState.Phase.RAID
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
-		state.summary = "The keep fell. Load a checkpoint to retry."
+		state.summary = (
+			"The captain fell. Load a checkpoint to retry."
+			if world.player_captain_fell
+			else "The keep fell. Load a checkpoint to retry."
+		)
 		return true
 	state.phase = CampaignState.Phase.NIGHT
 	if not raid and state.day < state.duration:

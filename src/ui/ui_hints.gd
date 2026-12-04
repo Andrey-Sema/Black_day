@@ -35,11 +35,12 @@ const SIEGE: Dictionary[int, String] = {
 	SiegeCommand.Action.NIGHT_REPAIR: "Repair walls and towers during the night after the assault.",
 	SiegeCommand.Action.MOUNT: "Send the selected infantry up onto the chosen wall section.",
 	SiegeCommand.Action.REPAIR: "Selected sappers repair the chosen wall section.",
-	SiegeCommand.Action.BUILD_TOWER: "Build the chosen tower on the chosen wall section.",
+	SiegeCommand.Action.BUILD_TOWER: "Choose a tower and click a free spot on the field.",
 	SiegeCommand.Action.UPGRADE_POWER: "Upgrade the section's tower: more damage.",
 	SiegeCommand.Action.UPGRADE_RANGE:
 	"Upgrade the section's tower: reach and damage, cheaper than power.",
-	SiegeCommand.Action.BUILD_TRAP: "Place the chosen trap in front of the chosen section.",
+	SiegeCommand.Action.BUILD_TRAP:
+	"Choose a trap and click a free spot in the path of the attackers.",
 	SiegeCommand.Action.IGNITE_TRAP: "Selected squad sets the tar in front of the section on fire.",
 	SiegeCommand.Action.ATTACK_ENGINE: "Selected squads attack the chosen enemy engine.",
 	SiegeCommand.Action.PUSH:
@@ -61,12 +62,8 @@ const DEMOLISH: String = (
 )
 ## Building on the open field (FieldWorks).
 const FIELD_WALL: String = (
-	"A length of stone wall anywhere on the field: click to build, again for the next piece"
-	+ " (pieces join end to end), right-click to stop. Enemies walk round it or hack it down."
-)
-const FIELD_MODE: String = (
-	"Towers and traps go where you click on the field instead of on the chosen wall section."
-	+ " Right-click stops building."
+	"Click the field to lay a wall. Place a parallel piece against the inner face of the"
+	+ " fortress wall to add eight defenders, up to two extra layers. Right-click to stop."
 )
 
 ## What a troop class is for, in plain words: the first line of a unit's card (StatCard).
@@ -151,16 +148,16 @@ const BUILDINGS: Dictionary[String, String] = {
 	"Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return.",
 	"barracks":
 	(
-		"Barracks: needed to hire tier 3 squads; room for more squads, each one dearer."
+		"Barracks: unlock tier 3 troops and add four squad slots. Click the building to open recruitment."
 		+ " Drill yard: routed squads rally once more."
 	),
-	"tenement": "Tenement: +1 gold for every enemy slain and +60 gold every morning. Up to two.",
+	"tenement": "Tenement: +2 gold for every enemy slain and +120 gold every morning. Up to six.",
 	"house":
 	(
-		"House: townsfolk (12, 20 and 24 by level; 6 come at once, +2 a morning, +3 with a"
-		+ " market). Every townsman pays 2-3 gold each morning. A townsman refills a squad"
+		"House: townsfolk (12 to 42 by level; 6 come at once, +2 a morning, +3 with a"
+		+ " market). Every townsman pays 4–6 gold each morning. A townsman refills a squad"
 		+ " (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry."
-		+ " Three levels."
+		+ " Six levels."
 	),
 	"quarry":
 	(
@@ -248,7 +245,7 @@ const NEEDS_SAPPERS: String = "Select sappers first."
 const SECTION_DOWN: String = "This wall section is destroyed."
 const SECTION_TAKEN: String = "The enemy holds this section."
 const HAS_TOWER: String = "Too close to another tower: click a free spot on the wall."
-const NO_TOWER: String = "Build a tower on this section first (or the tower is at its last level)."
+const NO_TOWER: String = "Choose an existing tower with an upgrade available."
 const HAS_TRAP: String = "A trap is already set here."
 const NO_TAR: String = "There is no tar trap in front of this section."
 const NO_DAMAGE: String = "The section and its tower are undamaged."

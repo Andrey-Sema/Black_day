@@ -163,3 +163,22 @@ func test_settlement_plots_stand_clear_of_the_rest() -> void:
 		occupied.append(bounds)
 		var field: Vector2 = CampaignBuildings.DEFAULT_PLOTS[key]
 		assert_near(field.y * BattleSpace.DEPTH, plot.y, 1.0, "%s: same place in the battle" % key)
+
+
+func test_courtyard_rank_art_and_building_icons_match_their_roles() -> void:
+	var house := CitadelBuildings.BUILDINGS["house"]
+	var extended := CitadelBuildings.plot_texture("house", 3)
+	var tall := CitadelBuildings.plot_texture("house", 5)
+	assert_eq(CitadelBuildings.plot_texture("house", 2), house)
+	assert_eq(CitadelBuildings.plot_texture("house", 4), extended)
+	assert_eq(CitadelBuildings.plot_texture("house", 6), tall)
+	assert_true(house != extended and extended != tall and house != tall)
+	var market := CitadelBuildings.plot_texture("market", 2)
+	assert_true(market != CitadelBuildings.plot_texture("market", 1))
+	for texture: Texture2D in [extended, tall, market]:
+		assert_eq(texture.get_image().get_pixel(0, 0).a, 0.0)
+	assert_eq(UiIcons.section(&"keep"), StonewatchStructures.KEEP)
+	var gate := UiIcons.section(&"walls") as AtlasTexture
+	var wall := UiIcons.section(&"wall_piece") as AtlasTexture
+	assert_eq(gate.atlas, MarchFortress.GATEHOUSE)
+	assert_eq(wall.atlas, MarchFortress.ATLAS)

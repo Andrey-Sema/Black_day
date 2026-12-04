@@ -9,25 +9,25 @@ func before_each() -> void:
 	_db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_houses_hold_twelve_twenty_and_twenty_four() -> void:
+func test_housing_capacity_increases_through_six_levels() -> void:
 	var state := _state()
 	var caps: Array[int] = []
-	for level in 3:
+	for level in 6:
 		assert_eq(state.build(_db, "house"), "")
 		caps.append(Settlement.reserve_cap(state))
-	assert_eq(caps, [12, 20, 24] as Array[int])
+	assert_eq(caps, [12, 20, 24, 30, 36, 42] as Array[int])
 
 
-func test_every_townsman_pays_two_or_three_gold_and_more_with_a_cathedral() -> void:
+func test_every_townsman_pays_four_or_six_gold_and_more_with_a_cathedral() -> void:
 	var state := _state()
 	state.reserve = 24
 	var tax := TownLife.tax(state)
-	assert_true(tax >= 24 * 2 and tax <= 24 * 3, "2-3 gold each: %d" % tax)
-	assert_true(tax > 24 * 2 and tax < 24 * 3, "both rates turn up among 24: %d" % tax)
+	assert_true(tax >= 24 * 4 and tax <= 24 * 6, "4–6 gold each: %d" % tax)
+	assert_true(tax > 24 * 4 and tax < 24 * 6, "both rates turn up among 24: %d" % tax)
 	assert_eq(state.build(_db, "cathedral"), "")
 	var blessed := TownLife.tax(state)
 	assert_true(blessed > tax, "the cathedral's tithe: %d > %d" % [blessed, tax])
-	assert_true(blessed <= 24 * 4)
+	assert_true(blessed <= 24 * 8)
 
 
 func test_without_a_market_the_houses_empty_and_the_garrison_goes_hungry() -> void:

@@ -29,15 +29,14 @@ func test_tabs_switch_pages_and_hidden_tabs_fall_back_to_orders() -> void:
 	bar.free()
 
 
-func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
+func test_tower_and_trap_pages_always_arm_free_placement() -> void:
 	var panel := SiegePanel.new()
 	tree.root.add_child(panel)
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(2, 1, 0))
 	panel.bind_scenario(world.siege)
 	var orders: Array = []
-	panel.order_requested.connect(
-		func(operation: int, target: int, profile: StringName, _site: int) -> void:
-			orders.append([operation, target, profile])
+	panel.place_requested.connect(
+		func(operation: int, profile: StringName) -> void: orders.append([operation, profile])
 	)
 	var empty: Array[SimSquad] = []
 	var free_section := -1
@@ -53,12 +52,13 @@ func test_siege_pages_build_the_chosen_tower_on_the_chosen_section() -> void:
 	assert_false(cannon.disabled, "a free section takes a tower")
 	assert_false(cannon.tooltip_text.is_empty())
 	cannon.pressed.emit()
-	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
+	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, &"cannon"])
 	var built := (world.siege.towers.values()[0] as SiegeTower).section
 	panel._choose_section(built)
 	panel.update_scenario(world, empty)
-	assert_true(cannon.disabled, "the section already has a tower")
-	assert_true(panel._tower_reason.visible, "and the page says so")
+	assert_false(cannon.disabled, "the selected wall section does not restrict placement")
+	panel._trap_buttons[&"stakes"].pressed.emit()
+	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TRAP, &"stakes"])
 	assert_true(panel._section_buttons[built].button_pressed, "the picked section is marked")
 	panel.free()
 
@@ -230,7 +230,7 @@ func test_tab_keys_cycle_through_visible_tabs() -> void:
 	bar.free()
 
 
-func test_wall_popup_builds_repairs_and_selects_the_defenders_on_it() -> void:
+func test_wall_popup_selects_defenders_and_keeps_construction_on_the_field() -> void:
 	var siege_panel := SiegePanel.new()
 	tree.root.add_child(siege_panel)
 	var popup := WallPopup.new()
@@ -263,21 +263,20 @@ func test_wall_popup_builds_repairs_and_selects_the_defenders_on_it() -> void:
 		if world.siege.tower_on(section.index) == null and section.hp > 0:
 			free_section = section.index
 	var orders: Array = []
-	siege_panel.order_requested.connect(
-		func(operation: int, target: int, profile: StringName, _site: int) -> void:
-			orders.append([operation, target, profile])
+	siege_panel.place_requested.connect(
+		func(operation: int, profile: StringName) -> void: orders.append([operation, profile])
 	)
 	popup.open(free_section, Vector2(800, 400), Vector2(1600, 900))
 	siege_panel.update_scenario(world, empty)
 	popup.refresh(world)
-	assert_true(popup._towers.visible, "no tower yet: building is offered")
-	popup._tower_buttons[&"cannon"].pressed.emit()
-	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, free_section, &"cannon"])
+	assert_false(popup._buttons[SiegeCommand.Action.UPGRADE_POWER].visible)
+	siege_panel._tower_buttons[&"cannon"].pressed.emit()
+	assert_eq(orders.back(), [SiegeCommand.Action.BUILD_TOWER, &"cannon"])
 	popup.free()
 	siege_panel.free()
 
 
-func test_both_construction_menus_show_the_price_and_use_the_same_budget() -> void:
+func test_free_construction_shows_the_price_and_checks_the_budget() -> void:
 	var panel := SiegePanel.new()
 	tree.root.add_child(panel)
 	var popup := WallPopup.new()
@@ -292,16 +291,12 @@ func test_both_construction_menus_show_the_price_and_use_the_same_budget() -> vo
 	popup.refresh(world)
 	assert_true(panel._tower_buttons[&"catapult"].disabled)
 	assert_false(panel._tower_buttons[&"ballista"].disabled)
-	assert_true(popup._tower_buttons[&"catapult"].disabled)
-	assert_false(popup._tower_buttons[&"ballista"].disabled)
 	assert_true(panel._tower_buttons[&"catapult"].text.contains("600"))
-	assert_true(popup._tower_buttons[&"ballista"].text.contains("400"))
 	panel._tower_buttons[&"catapult"].mouse_entered.emit()
 	assert_true(panel._tower_card._price.text.contains("600"))
 	panel.update_scenario(world, empty, true, 600)
 	popup.refresh(world)
 	assert_false(panel._tower_buttons[&"catapult"].disabled)
-	assert_false(popup._tower_buttons[&"catapult"].disabled)
 	popup.free()
 	panel.free()
 

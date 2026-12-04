@@ -462,6 +462,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.tower_repair_percent": Vector2(1, 100),
 	"economy.gate_repair_multiplier": Vector2(1, 10),
 	"economy.repair_cost": Vector2(1, 10000),
+	"economy.wall_upgrade_cost": Vector2(1, 10000),
 	"economy.field_wall_cost": Vector2(1, 10000),
 	"economy.upgrade_cost": Vector2(1, 10000),
 	"economy.range_upgrade_cost": Vector2(1, 10000),
@@ -538,5 +539,5 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"camp.vigor_guard_percent": 3,
 	"camp.escalation_damage": 3,
 	"camp.escalation_guard": 3,
-	"settlement.house_caps": 3,
+	"settlement.house_caps": 6,
 }

@@ -4,6 +4,9 @@ extends RefCounted
 ## its half, several ranks deep (data/siege.json wall_places). Before, every squad took the
 ## whole section and a second one stood inside the first.
 
+## A squad walking the wall walk stands at its new place this close (px).
+const WALK_REACH: float = 8.0
+
 
 ## How many squads stand side by side on one wall section.
 static func count(siege: SiegeBattle) -> int:
@@ -32,18 +35,30 @@ static func stand(
 	return point(siege, section, place) + Vector2(outward * reach, 0.0)
 
 
+## Walk along the standing masonry, releasing the old positions in transit.
+static func walk(world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int) -> bool:
+	var siege := world.siege
+	var destination := stand(siege, squad, section, place)
+	if squad.anchor.distance_to(destination) > WALK_REACH:
+		for member in squad.members:
+			member.rampart_slot = Vector2.INF
+		SquadAI.move_for_siege(world, squad, destination, WALK_REACH * 0.5)
+		squad.wall_section = siege.fortress.section_at(squad.anchor.y).index
+		return false
+	return siege.mount(world, squad, section, place)
+
+
 ## Where [param squad] sent to wall section [param wanted] stands: (section, place). The free
 ## place on that section nearest the squad; for a defender, when that section is full, a free
 ## place on the nearest standing section beside it (several squads sent to one section fill it
-## and its neighbours instead of standing inside one another); all full: the wanted section's
-## less crowded place.
-static func pick(world: SimWorld, squad: SimSquad, wanted: int) -> Vector2i:
+## and its neighbours instead of standing inside one another). No room returns (-1, -1).
+static func pick(world: SimWorld, squad: SimSquad, wanted: int, nearby: bool = true) -> Vector2i:
 	var siege := world.siege
 	var sections := siege.fortress.segments.size()
 	var places := count(siege)
 	var taken := _taken(world, squad, places)
 	# An attacker climbs where its ladder stands; only defenders spread along the wall.
-	var turns := sections * 2 if squad.team == 0 else 1
+	var turns := sections * 2 if squad.team == 0 and nearby else 1
 	for turn in turns:
 		var index := wanted + (turn + 1) / 2 * (1 if turn % 2 == 1 else -1)
 		if index < 0 or index >= sections:
@@ -51,22 +66,29 @@ static func pick(world: SimWorld, squad: SimSquad, wanted: int) -> Vector2i:
 		var section := siege.fortress.segments[index]
 		if section.hp == 0 or (section.captured and index != wanted):
 			continue
+		if squad.team == 0 and not _fits(world, squad, section):
+			continue
 		var best := -1
 		var best_gap := INF
+		var fewest := world.squads.size() + 1
 		for place in places:
-			if taken.has(index * places + place):
-				continue
+			var occupants: int = taken.get(index * places + place, 0)
 			var gap := absf(point(siege, section, place).y - squad.anchor.y)
-			if gap < best_gap:
+			if occupants < fewest or (occupants == fewest and gap < best_gap):
 				best = place
 				best_gap = gap
+				fewest = occupants
 		if best >= 0:
 			return Vector2i(index, best)
-	var least := 0
-	for place in places:
-		if taken.get(wanted * places + place, 0) < taken.get(wanted * places + least, 0):
-			least = place
-	return Vector2i(wanted, least)
+	return Vector2i(-1, -1)
+
+
+static func _fits(world: SimWorld, squad: SimSquad, section: SiegeSegment) -> bool:
+	var free := world.siege.works.rampart_capacity(section)
+	for other in world.squads:
+		if other != squad and other.wall_section == section.index and other.has_rampart_positions():
+			free -= other.members.size()
+	return free >= squad.members.size()
 
 
 ## Squads standing at each place (section * places + place), [param squad] left out.

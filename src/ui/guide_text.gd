@@ -100,23 +100,21 @@ const TOPICS: Array[Array] = [
 	[
 		"Walls and gate",
 		(
-			"Each wall section has its own health. A breached section lets the enemy"
-			+ " through and its towers fall silent. Infantry can man the wall walk:"
-			+ " right-click a section in the morning or use the walls page. Repair damaged"
-			+ " sections with gold at night or with sappers during the fight. Attackers with"
-			+ " nobody to fight hack at the wall with their own weapons (at 15% of their damage):"
-			+ " a wall left unguarded still wears down. A paid repair also restores 30% of a"
-			+ " tower's health."
+			"Each wall section holds eight soldiers. Build up to two rows directly behind it for 16"
+			+ " or 24 places. Right-click a section to post infantry. Click a wall between battles to"
+			+ " repair it or reinforce it for 100 gold. Reinforcement gives 300 extra health and is"
+			+ " available once per section. Sappers repair the castle wall in battle. Unguarded castle"
+			+ " walls take 32% of ordinary weapon damage."
 		),
 	],
 	[
 		"Towers and traps",
 		(
-			"Click a spot on the wall to build a tower there (towers need 80 px between"
-			+ " them). Each tower grows to level 3 along Power or Range. Traps go in front"
-			+ " of a section: stakes and caltrops wound, tar slows and burns when lit, mines"
-			+ " blow up once, wards blunt enemy magic. Fortify as before (keep page) buys"
-			+ " back the last battle's towers, upgrades and traps in one click."
+			"Select a tower or trap in the construction menu, then place it on the field. Leave at"
+			+ " least 64 px between towers and clear space at the wall. Each tower grows to level 3"
+			+ " along Power or Range. Stakes and caltrops wound, tar slows and burns when lit, mines"
+			+ " blow up once, and wards blunt enemy magic. Fortify as before on the keep page buys back"
+			+ " the last battle's works and upgrades."
 		),
 	],
 	[
@@ -132,10 +130,10 @@ const TOPICS: Array[Array] = [
 	[
 		"Gold and supplies",
 		(
-			"Gold comes every morning, for every repelled assault and for kills (more with"
-			+ " a good rating). Prisoners are ransomed at dawn. Guns and cannon towers burn"
-			+ " gunpowder: buy it in the keep. Buildings pay"
-			+ " off over days: the market brings gold, barracks give squad slots."
+			"Gold comes every morning, for every repelled assault and for kills. Prisoners are"
+			+ " ransomed at dawn. Guns and cannon towers use gunpowder, which you can buy in the keep."
+			+ " Markets and up to six tenements bring gold. Each barracks gives four squad slots."
+			+ " Click its building to open recruitment."
 		),
 	],
 	[
@@ -147,8 +145,8 @@ const TOPICS: Array[Array] = [
 			+ " melee. His ability (the button on the orders page) rallies fleeing"
 			+ " squads at once (Captain), shields his men (Marshal) or smites mages and undead"
 			+ " (Warden). He gains levels from battles: more damage, then Steady (his squad"
-			+ " never wavers) or Inspiring (a stronger aura). Keep him behind the line he"
-			+ " leads, not in front: a dead hero leads no one."
+			+ " never wavers) or Inspiring (a stronger aura). Keep your captain behind the line."
+			+ " His death ends the battle in defeat."
 		),
 	],
 	[

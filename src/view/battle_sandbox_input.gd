@@ -253,6 +253,21 @@ func _handle_selection(
 			):
 				return
 			popup.hide()
+			if (
+				not _battle._story.open
+				and _battle.scenario == 0
+				and _battle._campaign.state.can_manage()
+			):
+				var siege := _battle.world.siege
+				for building in siege.works.buildings:
+					if building.kind == "barracks" and building.hp > 0:
+						var art := CitadelBuildings.footprint(
+							"barracks", BattleSpace.project(building.point)
+						)
+						if art.has_point(point):
+							_battle._hud.bar.show_page(&"army")
+							_battle._hud.campaign_panel.show_class(&"infantry")
+							return
 			var visible := viewport_to_battle * _battle.get_viewport_rect()
 			_battle.selection.select_at(
 				units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click
@@ -276,6 +291,10 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
 			var point := BATTLE_PROJECTION.affine_inverse() * projected
+			var siege := _battle.world.siege
+			var index := SiegeView.pick_wall(siege, projected)
+			if index >= 0:
+				point = siege.fortress.center(siege.fortress.segments[index])
 			_battle._campaign.post(_battle.world, _battle.selection.ids(), point)
 		return
 	if pressed:
