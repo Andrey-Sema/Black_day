@@ -70,12 +70,18 @@ jobs:
           scons -C native platform=linux target=template_debug blackday_sanitize=yes -j4
           # Release Godot uses RTLD_DEEPBIND to load GDExtensions. Let ASan intercept
           # allocations from the extension by clearing that flag in this test process.
+          # Keep the test extension mapped for LeakSanitizer's exit scan. Unmapping it
+          # first discards the root of libstdc++'s process-wide emergency allocation pool.
           gcc -Wall -Wextra -Werror -fPIC -shared -o "$RUNNER_TEMP/asan-dlopen.so" -x c - -ldl <<'EOF'
           #define _GNU_SOURCE
           #include <dlfcn.h>
+          #include <string.h>
           void *dlopen(const char *path, int flags) {
               void *(*load)(const char *, int) = dlsym(RTLD_NEXT, "dlopen");
-              return load(path, flags & ~RTLD_DEEPBIND);
+              flags &= ~RTLD_DEEPBIND;
+              if (path && strstr(path, "/libblackday.linux."))
+                  flags |= RTLD_NODELETE;
+              return load(path, flags);
           }
           EOF
           sanitized_godot="$RUNNER_TEMP/godot-sanitized"
