@@ -211,9 +211,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
-      - name: Install pinned NDK and SCons
+      - name: Install pinned NDK r28b and SCons
         run: |
-          sdkmanager "ndk;28.1.13356709"
+          set -euo pipefail
+          archive="$RUNNER_TEMP/android-ndk-r28b-linux.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/android-ndk-r28b-linux.zip -o "$archive"
+          echo "e9f2759862cecfd48c20bbb7d8cfedbb020f4d91b5f78d9a2fc106f7db3c27ed  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/android-ndk-r28b" >> "$GITHUB_ENV"
           python -m pip install scons
       - name: Build and validate Android libraries
         run: |
