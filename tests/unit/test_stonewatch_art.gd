@@ -111,6 +111,25 @@ func test_ground_details_are_ankle_high_repeatable_and_off_the_road() -> void:
 	assert_true(inside > 100, "the field has its own grass and flowers")
 
 
+func test_the_yard_grows_grass_off_the_paving_and_the_road() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var wall := siege.fortress
+	var court := CitadelBuildings.court_point(siege)
+	var scene := CountryScene.named("default")
+	var plan := CountrysideLayout.compose(wall, "plain", scene)
+	var outside := plan.details.size()
+	CountrysideDetails.courtyard(plan, scene, court, wall.x)
+	assert_true(plan.details.size() > outside + 50, "the yard is dressed")
+	for detail in plan.details:
+		if detail.foot.x >= wall.x or not plan.field.has_point(detail.foot):
+			continue
+		var local := detail.foot - court
+		assert_true(absf(local.y) >= CountrysideDetails.ROAD_CLEAR, str(detail.foot))
+		for rect in CitadelCourt.SURFACES:
+			assert_true(not rect.has_point(local), "on the paving: %s" % detail.foot)
+
+
 func test_every_story_battle_has_a_scene_the_layout_knows() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var story := StoryCatalog.load_default(db)

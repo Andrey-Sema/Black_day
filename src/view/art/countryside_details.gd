@@ -59,6 +59,18 @@ const STONY: Dictionary[String, Array] = {
 	"winter": [["snowy_grass", 3.0], ["pebbles", 2.0], ["rocks", 2.5], ["twigs", 0.8]],
 	"ash": [["ash_grass", 2.0], ["pebbles", 3.0], ["rocks", 3.0]],
 }
+## The yard is trodden: thinner and plainer than the open field.
+const COURT_CLUMP: float = 1.7
+const COURT_MIX: Dictionary[String, Array] = {
+	"summer": [["grass", 8.0], ["flowers", 1.2], ["pebbles", 1.5], ["dry_grass", 2.5]],
+	"autumn": [["grass", 3.0], ["twigs", 1.5], ["pebbles", 1.5], ["dry_grass", 5.0]],
+	"winter": [["snowy_grass", 6.0], ["twigs", 1.0], ["pebbles", 1.0]],
+	"ash": [["ash_grass", 5.0], ["twigs", 2.0], ["pebbles", 2.0]],
+}
+## The yard keeps clear of the wall's foot, and of the lane behind it (its distance from the
+## wall and its half width, as stonewatch_ground.gdshader paints it).
+const COURT_WALL_CLEAR: float = 36.0
+const COURT_LANE := Vector2(76.0, 46.0)
 ## A slope holds this many times the detail of the open field.
 const SLOPE_CLUMP: float = 1.4
 ## The painted valley's own tracks wander (they are not the shader's road): a pixel this sandy
@@ -325,3 +337,68 @@ static func _on_parcel(plan: CountrysideLayout.Plan, spot: Vector2, inset: float
 		if absf(spot.x - centre.x) < half.x and absf(spot.y - centre.y) < half.y:
 			return true
 	return false
+
+
+## The fortress's own yard, west of the wall: grass and a few flowers where the garrison
+## does not tread. The gate road, the lane behind the wall, the paved yards and the ground
+## under the keep and its building rows stay clear ([param court]: the keep's court point,
+## CitadelBuildings.court_point). Its own generator, so the countryside does not move.
+static func courtyard(
+	plan: CountrysideLayout.Plan, scene: CountryScene, court: Vector2, wall_x: float
+) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(scene.id + "|court")
+	var clumps := FastNoiseLite.new()
+	clumps.seed = rng.randi()
+	clumps.frequency = 0.011
+	var drifts := FastNoiseLite.new()
+	drifts.seed = rng.randi()
+	drifts.frequency = 0.004
+	var mix: Array = COURT_MIX.get(scene.season, COURT_MIX["summer"])
+	var tint: Color = SEASON_TINT.get(scene.season, Color.WHITE)
+	var field := plan.field
+	var y := field.position.y + 14.0
+	while y < field.end.y - 6.0:
+		var x := field.position.x + 10.0
+		while x < wall_x - COURT_WALL_CLEAR:
+			var spot := Vector2(x, y) + _jitter(rng, FIELD_CELL)
+			for i in _clump(rng, clumps, spot, COURT_CLUMP):
+				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
+				if _court_open(at, court, wall_x, field):
+					_detail(plan, rng, at, _pick(rng, mix, drifts.get_noise_2dv(at)), tint)
+			x += FIELD_CELL.x
+		y += FIELD_CELL.y
+	plan.details.sort_custom(
+		func(a: CountrysideLayout.Item, b: CountrysideLayout.Item) -> bool:
+			return a.foot.y < b.foot.y
+	)
+
+
+## Whether a yard [param spot] is open grass (see [method courtyard]).
+static func _court_open(spot: Vector2, court: Vector2, wall_x: float, field: Rect2) -> bool:
+	if spot.x > wall_x - COURT_WALL_CLEAR or absf(spot.y - court.y) < ROAD_CLEAR:
+		return false
+	if absf(spot.x - (wall_x - COURT_LANE.x)) < COURT_LANE.y:
+		return false
+	var local := spot - court
+	for rect in CitadelCourt.SURFACES:
+		if rect.grow(14.0).has_point(local):
+			return false
+	if Rect2(CitadelBuildings.KEEP_FOOT + Vector2(-130.0, -160.0), Vector2(260.0, 176.0)).has_point(
+		local
+	):
+		return false
+	for plots: Dictionary in [CitadelBuildings.PLOTS, CitadelBuildings.SETTLEMENT_PLOTS]:
+		for key: String in plots:
+			var foot: Vector2 = plots[key]
+			var half := CitadelBuildings.plot_width(key) * 0.5 + 8.0
+			if (
+				absf(local.x - foot.x) < half
+				and local.y > foot.y - 70.0
+				and local.y < foot.y + 10.0
+			):
+				return false
+	for foot in CitadelBuildings.TENEMENT_PLOTS:
+		if absf(local.x - foot.x) < 80.0 and local.y > foot.y - 70.0 and local.y < foot.y + 10.0:
+			return false
+	return not _on_track(spot, court, wall_x, field)

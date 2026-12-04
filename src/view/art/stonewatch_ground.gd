@@ -84,7 +84,8 @@ func render(
 		_dressing.set_layout(siege.fortress, terrain)
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
-	if _country.set_scene(siege.fortress, terrain, scene_id, _moat) or rebuild:
+	var court := CitadelBuildings.court_point(siege)
+	if _country.set_scene(siege.fortress, terrain, scene_id, _moat, court) or rebuild:
 		_scene = scene_id
 		_take_countryside(siege.fortress, layout)
 	var seconds := time / SimWorld.TICK_RATE

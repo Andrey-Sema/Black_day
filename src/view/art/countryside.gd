@@ -18,13 +18,20 @@ func _init() -> void:
 ## changed (the ground shader then takes the new parcels). [param moat] is the river or hill
 ## of the fortress layout (FrontArt.moat_for).
 func set_scene(
-	wall: SiegeFortress, terrain: String, scene_id: String, moat := Vector4.ZERO
+	wall: SiegeFortress,
+	terrain: String,
+	scene_id: String,
+	moat := Vector4.ZERO,
+	court := Vector2.INF
 ) -> bool:
-	var key := "%s|%s|%s|%s|%s" % [scene_id, terrain, wall.bounds, wall.gate_index, moat]
+	var key := "%s|%s|%s|%s|%s|%s" % [scene_id, terrain, wall.bounds, wall.gate_index, moat, court]
 	if key == _key and plan != null:
 		return false
 	_key = key
-	plan = CountrysideLayout.compose(wall, terrain, CountryScene.named(scene_id), moat)
+	var scene := CountryScene.named(scene_id)
+	plan = CountrysideLayout.compose(wall, terrain, scene, moat)
+	if court.is_finite():
+		CountrysideDetails.courtyard(plan, scene, court, wall.x)
 	life.take(plan)
 	queue_redraw()
 	return true
