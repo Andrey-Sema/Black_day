@@ -25,6 +25,7 @@ enum Action {
 	DEMOLISH,
 	UPGRADE_WALL,
 	REPAIR_FIELD_WALL,
+	REPAIR_TOWER,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -96,11 +97,17 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.REPAIR_FIELD_WALL:
+	if operation < Action.OPEN_GATE or operation > Action.REPAIR_TOWER:
 		return "unknown siege action"
 	if (
 		operation
-		in [Action.BUILD_BUILDING, Action.DEMOLISH, Action.UPGRADE_WALL, Action.REPAIR_FIELD_WALL]
+		in [
+			Action.BUILD_BUILDING,
+			Action.DEMOLISH,
+			Action.UPGRADE_WALL,
+			Action.REPAIR_FIELD_WALL,
+			Action.REPAIR_TOWER,
+		]
 	):
 		return "available only during campaign preparation"
 	if point.is_finite() or operation == Action.BUILD_WALL:

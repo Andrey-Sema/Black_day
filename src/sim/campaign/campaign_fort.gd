@@ -250,8 +250,7 @@ static func site_of(wall: SiegeFortress, key: String, row: Dictionary) -> int:
 	return SiegeBattle.default_site(wall.segments[index])
 
 
-## Pays for fortification [param action] on wall [param section]; a tower is built at
-## [param site] (field y along the wall, -1: the middle of the section). Returns a notice.
+## Paid fortification at a wall site (-1 for mid-section) or field point. Returns a notice.
 static func change(
 	state: CampaignState,
 	db: GameDB,
@@ -266,6 +265,11 @@ static func change(
 	var saved := CampaignBuildings.ready_fort(state, db)
 	var siege := SiegeBattle.new(db.siege, field_for(db, saved))
 	restore(siege, saved)
+	if action == SiegeCommand.Action.REPAIR_TOWER:
+		var notice := CampaignTowerRepair.pay_for(state, siege, section, site, at)
+		if notice.is_empty():
+			_store(state, siege)
+		return notice
 	if action == SiegeCommand.Action.BUILD_TOWER and CampaignEvents.hard(state):
 		var limit := state.event_rules.hard_tower_limit
 		if siege.towers.size() + siege.works.towers.size() >= limit:

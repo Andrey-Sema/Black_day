@@ -87,9 +87,8 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 		return false
 	var siege := world.siege
 	var field_wall := FieldWorksArt.pick_wall(siege, point)
-	var field_tower := FieldWorksArt.pick_tower(siege, point)
-	if field_wall != null or field_tower != null:
-		_work_point = field_tower.ground if field_tower != null else field_wall.center
+	if field_wall != null:
+		_work_point = field_wall.center
 		_position(at, viewport_size)
 		return true
 	var index := section_at(siege, point)
@@ -184,46 +183,23 @@ func _reinforce_label(siege: SiegeBattle, campaign: CampaignState) -> void:
 
 func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 	var wall := siege.works.wall_at(_work_point)
-	var tower := siege.works.tower_at(_work_point, 0.0)
 	_squads_caption.hide()
 	_squads.hide()
-	_buttons[ACTION.MOUNT].hide()
-	_buttons[ACTION.REPAIR].hide()
+	for button: Button in _buttons.values():
+		button.hide()
 	_demolish.hide()
-	if wall == null and tower == null:
+	if wall == null:
 		hide()
 		return
-	_reinforce.visible = wall != null and wall.level == 1 and campaign != null
-	_field_repair.visible = wall != null and campaign != null
+	_reinforce.visible = wall.level == 1 and campaign != null
+	_field_repair.visible = campaign != null
 	_reinforce_label(siege, campaign)
-	for action: SiegeCommand.Action in [ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
-		var button := _buttons[action]
-		var branch := (
-			SiegeTower.Branch.POWER if action == ACTION.UPGRADE_POWER else SiegeTower.Branch.RANGE
-		)
-		button.visible = tower != null
-		button.disabled = (
-			tower == null
-			or tower.level >= 3
-			or tower.branch not in [SiegeTower.Branch.NONE, branch]
-		)
-		if tower != null and campaign != null:
-			var cost := CampaignFort.cost_of(campaign.economy, action)
-			button.disabled = button.disabled or campaign.gold < cost
-	if wall != null:
-		_title.text = tr("Field wall")
-		_state.text = (
-			tr("Wall %d/%d HP") % [wall.hp, wall.max_hp] + " · " + tr("Level %d") % wall.level
-		)
-		if campaign != null:
-			var price := Doctrine.discount(campaign, "repair_percent", campaign.economy.repair_cost)
-			_field_repair.text = tr("Repair · %d g") % price
-			_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
-	else:
-		_title.text = tr(tower.profile.title)
-		_state.text = (
-			tr("%d/%d HP · Level %d") % [tower.hp, tower.max_hp(siege.catalog), tower.level]
-		)
+	_title.text = tr("Field wall")
+	_state.text = tr("Wall %d/%d HP") % [wall.hp, wall.max_hp] + " · " + tr("Level %d") % wall.level
+	if campaign != null:
+		var price := Doctrine.discount(campaign, "repair_percent", campaign.economy.repair_cost)
+		_field_repair.text = tr("Repair · %d g") % price
+		_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
 
 
 func _refresh_squads(world: SimWorld, index: int) -> void:

@@ -36,6 +36,7 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var building_popup := BuildingPopup.new()
+var tower_popup := TowerPopup.new()
 var journal := SiegeJournal.new()
 var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
@@ -270,6 +271,7 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(wall_popup)
 	overlay.add_child(building_popup)
 	building_popup.page_requested.connect(func(_id: StringName) -> void: show_recruitment())
+	overlay.add_child(tower_popup)
 	overlay.add_child(result)
 	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -295,7 +297,9 @@ func show_recruitment() -> void:
 func cancel(in_battle: bool, story_battle: bool) -> void:
 	if journal.dismiss():
 		return
-	if wall_popup.visible or building_popup.visible:
+	if tower_popup.visible:
+		tower_popup.hide()
+	elif wall_popup.visible or building_popup.visible:
 		wall_popup.hide()
 		building_popup.hide()
 	elif menu.visible:

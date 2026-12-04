@@ -56,16 +56,16 @@ static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	var picked: SiegeTower
 	var nearest_foot := -INF
 	for tower in siege.works.towers:
-		var area := siege.works.tower_rect(tower)
-		var foot := BattleSpace.project(Vector2(area.get_center().x, area.end.y))
-		var body := TowerArt.rect(foot, TowerArt.CELL, TowerArt.FOOT, TowerArt.scale_for(tower))
-		var art := TowerArt.own_picture(tower.profile.id)
-		if art != null:
-			body = TowerArt.artillery_body(foot, tower.profile.id, art)
-		if foot.y > nearest_foot and body.grow(-7.0).has_point(point):
+		var foot := tower_foot(siege, tower)
+		if foot.y > nearest_foot and TowerArt.pick_bounds(foot, tower).has_point(point):
 			picked = tower
 			nearest_foot = foot.y
 	return picked
+
+
+static func tower_foot(siege: SiegeBattle, tower: SiegeTower) -> Vector2:
+	var area := siege.works.tower_rect(tower)
+	return BattleSpace.project(Vector2(area.get_center().x, area.end.y))
 
 
 static func _wall(canvas: Node2D, works: FieldWorks, wall: FieldWall, light: Color) -> void:
@@ -102,8 +102,7 @@ static func decor(wall: FieldWall) -> int:
 
 
 static func _tower(canvas: Node2D, siege: SiegeBattle, tower: SiegeTower, light: Color) -> void:
-	var area := siege.works.tower_rect(tower)
-	var foot := BattleSpace.project(Vector2(area.get_center().x, area.end.y))
+	var foot := tower_foot(siege, tower)
 	TowerArt.cast(canvas, foot, tower, light)
 	TowerArt.paint(canvas, foot, tower, siege, light)
 	if tower.hp < tower.max_hp(siege.catalog):

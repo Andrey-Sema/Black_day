@@ -33,11 +33,16 @@ static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point:
 	if point.x > wall.x:
 		return "Post your squads behind the wall."
 	for index in rows.size():
-		var offset := (float(index) - float(rows.size() - 1) * 0.5) * SPACING
-		var spot := clamp_spot(wall, Vector2(point.x, point.y + offset))
+		var spot := field_post(wall, point, index, rows.size())
 		rows[index].erase(WALL)
 		rows[index][SPOT] = [spot.x, spot.y]
 	return ""
+
+
+## Position for one of several squads posted together behind the wall.
+static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: int) -> Vector2:
+	var offset := (float(index) - float(count - 1) * 0.5) * SPACING
+	return clamp_spot(wall, Vector2(point.x, point.y + offset))
 
 
 ## [param point] moved onto the defenders' ground: inside the field, clear of the wall.

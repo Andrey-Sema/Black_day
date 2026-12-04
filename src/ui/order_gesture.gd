@@ -93,6 +93,7 @@ func draw_preview(
 	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued)
 	canvas.draw_line(PROJECTION * start, PROJECTION * endpoint, LINE_TINT, 2.0)
 	for placement in plan:
+		RangeRings.preview(canvas, placement.squad, placement.point)
 		var lateral := (
 			Vector2(-placement.facing.y, placement.facing.x) * placement.squad.width() * 0.5
 		)

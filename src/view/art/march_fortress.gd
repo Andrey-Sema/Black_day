@@ -143,6 +143,19 @@ static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	return best
 
 
+static func pick_tower_body(siege: SiegeBattle, point: Vector2) -> SiegeTower:
+	var picked: SiegeTower
+	var nearest_foot := -INF
+	for entry: SiegeTower in siege.towers.values():
+		if entry.hp <= 0:
+			continue
+		var foot := tower_foot(siege, entry.site)
+		if foot.y > nearest_foot and TowerArt.pick_bounds(foot, entry).has_point(point):
+			picked = entry
+			nearest_foot = foot.y
+	return picked if picked != null else pick_tower(siege, point)
+
+
 ## Field y on the wall line for a click at [param point] on a tower platform (inside the
 ## wall), or NAN when the click is elsewhere.
 static func platform_y(wall: SiegeFortress, point: Vector2) -> float:

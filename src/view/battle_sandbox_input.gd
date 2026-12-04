@@ -132,6 +132,12 @@ func _handle_touch(event: InputEvent) -> void:
 		var own := Selection.unit_at(
 			_battle.world.units, point, BATTLE_PROJECTION, _battle.ticker.drawn_alpha, team
 		)
+		if (
+			kind == TouchGesture.Kind.TAP
+			and not _siege_requests.placing.active
+			and _open_tower(point)
+		):
+			return
 		if kind == TouchGesture.Kind.TAP and own == null and not _battle.selection.ids().is_empty():
 			_handle_order(_touch.end, true, false)
 			_handle_order(_touch.end, false, false)
@@ -233,6 +239,7 @@ func _handle_selection(
 	var viewport_to_battle := _battle.get_global_transform_with_canvas().affine_inverse()
 	var point := viewport_to_battle * viewport_point
 	if pressed and _siege_requests.place(_battle.world, point):
+		_battle._hud.tower_popup.hide()
 		_battle._hud.sounds.build()
 		return
 	if pressed:
@@ -247,17 +254,20 @@ func _handle_selection(
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			var size := _battle.get_viewport_rect().size
 			var popup := _battle._hud.wall_popup
-			var building := _battle._hud.building_popup
+			if _open_tower(point):
+				return
+			_battle._hud.tower_popup.hide()
+			var building_popup := _battle._hud.building_popup
 			if (
 				not _battle._story.open
 				and _battle.scenario == 0
-				and building.try_open(_battle.world, point, viewport_point, size)
+				and building_popup.try_open(_battle.world, point, viewport_point, size)
 			):
 				popup.hide()
-				if building.kind == "barracks" and _battle._campaign.state.can_manage():
-					_battle._hud.show_recruitment()  # the barracks also opens recruitment
+				if building_popup.kind == "barracks" and _battle._campaign.state.can_manage():
+					_battle._hud.show_recruitment()
 				return
-			building.hide()
+			building_popup.hide()
 			if (
 				not _battle._story.open
 				and popup.try_open(_battle.world, point, viewport_point, size)
@@ -269,8 +279,19 @@ func _handle_selection(
 				units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click
 			)
 		else:
+			_battle._hud.tower_popup.hide()
+			_battle._hud.building_popup.hide()
 			var rect := Rect2(_drag_start, point - _drag_start).abs()
 			_battle.selection.select_rect(units, rect, BATTLE_PROJECTION, alpha, toggle)
+
+
+func _open_tower(point: Vector2) -> bool:
+	var hud := _battle._hud
+	if not hud.tower_popup.try_open(_battle.world, point, _battle.ticker.drawn_alpha):
+		return false
+	hud.wall_popup.hide()
+	hud.building_popup.hide()
+	return true
 
 
 ## A box whose release never reached the field (over a panel or the window edge) ends here.
@@ -280,6 +301,8 @@ func _finish_lost_drag() -> void:
 
 
 func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void:
+	if pressed:
+		_battle._hud.tower_popup.hide()
 	if _siege_requests.placing.active:
 		_siege_requests.placing.cancel()  # a right click stops building
 		return

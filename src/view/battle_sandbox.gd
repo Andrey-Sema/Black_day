@@ -75,6 +75,9 @@ func _ready() -> void:
 	_hud.wall_popup.squads_selected.connect(
 		func(ids: PackedInt32Array) -> void: selection.select_ids(ids)
 	)
+	_hud.tower_popup.work_requested.connect(
+		func(command: SiegeCommand) -> void: _siege_requests.pending.append(command)
+	)
 	_hud.result.restart_requested.connect(_request_action.bind(&"restart_battle"))
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
@@ -198,6 +201,8 @@ func _open_scenario() -> void:
 	if _battle_active():
 		_hud.stats_panel.stats.reset()  # a lost campaign day keeps its numbers for the banner
 	_hud.wall_popup.hide()
+	if not keep_view:
+		_hud.tower_popup.hide()
 	_hud.journal.new_scene()
 	_feedback.reset()
 	_voice.reset()
@@ -271,6 +276,9 @@ func _process(delta: float) -> void:
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
 		_hud.wall_popup.refresh(world, _campaign.state if management else null)
 		_hud.building_popup.refresh(_campaign.state if scenario == 0 else null, world)
+	_hud.tower_popup.refresh(
+		world, _campaign.state if scenario == 0 else null, get_global_transform_with_canvas()
+	)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
 	_hud.update_guide(
 		world,
@@ -350,14 +358,25 @@ func _draw() -> void:
 		else ""
 	)
 	var building_towers := placing.active and placing.operation == SiegeCommand.Action.BUILD_TOWER
+	var selected_tower := _hud.tower_popup.selected_tower(world.siege)
 	RangeRings.draw(
 		self,
 		world,
 		selection,
 		BuildPlacement.field_point(pointer),
-		building_towers or _hud.bar.current == &"towers",
-		placing.profile if building_towers else &""
+		building_towers or (selected_tower == null and _hud.bar.current == &"towers"),
+		placing.profile if building_towers else &"",
+		selected_tower
 	)
+	if (
+		not placing.active
+		and scenario == 0
+		and _campaign.state.can_manage()
+		and not _story.open
+		and not _hud.menu.visible
+		and get_viewport().gui_get_hovered_control() == null
+	):
+		RangeRings.draw_posts(self, world, selection, BuildPlacement.field_point(pointer))
 	placing.draw(self, world, pointer)
 	_pending_orders.draw(self, world)
 

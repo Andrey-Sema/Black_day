@@ -66,6 +66,16 @@ static func rect(foot: Vector2, size: Vector2, anchor: Vector2, scale: float) ->
 	return Rect2(foot - anchor * scale, size * scale)
 
 
+static func pick_bounds(foot: Vector2, tower: SiegeTower) -> Rect2:
+	var picture := own_picture(tower.profile.id)
+	var body := (
+		artillery_body(foot, tower.profile.id, picture)
+		if picture != null
+		else rect(foot, CELL, FOOT, scale_for(tower))
+	)
+	return body.grow(-7.0)
+
+
 static func cast(canvas: Node2D, foot: Vector2, entry: SiegeTower, light: Color) -> void:
 	var tone := BattleLight.SHADOW_INK * Color(light, 1.0)
 	var scale := scale_for(entry)
