@@ -171,6 +171,18 @@ func test_waiting_attackers_line_up_instead_of_shoving() -> void:
 	assert_empty(world.validate())
 
 
+func test_a_facing_turned_tick_after_tick_stays_unit_length() -> void:
+	# siege_sweep seed 17 (0.20.0): a sapper squad wheeling for minutes drifted off unit
+	# length and validate() flagged it.
+	var facing := Vector2(0.6, 0.8)
+	var worst := 0.0
+	for i in 20000:
+		var wanted := Vector2(-facing.y, facing.x) if i % 400 < 200 else Vector2(facing.y, -facing.x)
+		facing = SquadAI.turned(facing, wanted)
+		worst = maxf(worst, absf(facing.length() - 1.0))
+	assert_true(worst < 1e-6, "drift %f" % worst)
+
+
 static func _stacked_holders(world: SimWorld) -> int:
 	var holders: Array[SimSquad] = []
 	for squad in world.squads:
