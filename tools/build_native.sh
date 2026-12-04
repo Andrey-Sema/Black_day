@@ -1,22 +1,35 @@
 #!/usr/bin/env bash
 # Builds the native kernels (docs/CPP_MODULES.md) into bin/: debug and release libraries of the
 # given platforms. Windows builds here with MinGW-w64 (cross-compiling from Linux); on Windows
-# itself use native/build_windows.bat (Visual Studio).
-# Usage: tools/build_native.sh [linux] [windows]     (default: linux windows)
+# itself use native/build_windows.bat (Visual Studio). Set LLVM_MINGW_ROOT to use
+# standalone LLVM-MinGW (UCRT) instead of GNU MinGW-w64 from Linux.
+# Usage: tools/build_native.sh [linux] [windows] [android]     (default: linux windows)
 #   needs: scons (pip install scons), g++; for windows: g++-mingw-w64-x86-64-posix
 set -euo pipefail
 cd "$(dirname "$0")/../native"
 platforms=("$@")
 [ ${#platforms[@]} -eq 0 ] && platforms=(linux windows)
 [ -f godot-cpp/SConstruct ] || git submodule update --init godot-cpp
-JOBS="$(nproc 2>/dev/null || echo 4)"
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 for platform in "${platforms[@]}"; do
 	extra=()
 	case "$platform" in
 		linux) ;;
-		windows) extra=(use_mingw=yes) ;;
+		windows)
+			extra=(use_mingw=yes)
+			if [ -n "${LLVM_MINGW_ROOT:-}" ]; then
+				extra+=(use_llvm=yes use_static_cpp=no blackday_llvm_mingw=yes
+					"mingw_prefix=$LLVM_MINGW_ROOT")
+			fi
+			;;
+		android)
+			extra=(arch=arm64 ndk_version=28.1.13356709)
+			if [ -n "${ANDROID_NDK_ROOT:-}" ]; then
+				extra+=(ANDROID_HOME=)
+			fi
+			;;
 		*)
-			echo "unknown platform: $platform (linux, windows)" >&2
+			echo "unknown platform: $platform (linux, windows, android)" >&2
 			exit 2
 			;;
 	esac

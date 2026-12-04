@@ -226,15 +226,16 @@ PackedFloat32Array NativeSprites::glide_batch(const PackedFloat32Array &buffer, 
 		const PackedInt32Array &slots, const PackedInt32Array &teams,
 		const PackedFloat32Array &sizes, double alpha, double now, double delta, double follow,
 		double settle, int64_t tick, Dictionary drawn) {
-	PackedFloat32Array out = buffer; // shared until written: one copy of the buffer per frame
-	placed_ = count;
 	const int64_t n = ids.size();
 	ERR_FAIL_COND_V_MSG(frames.size() != n || facings.size() != n || starts.size() != n ||
 					ends.size() != n || heights.size() != n || slots.size() != n ||
 					teams.size() != n || sizes.size() != n,
-			out, "glide_batch: arrays of different lengths");
-	ERR_FAIL_COND_V(count < 0, out);
-	const int64_t capacity = out.size() / kStride;
+			PackedFloat32Array(), "glide_batch: arrays of different lengths");
+	const int64_t capacity = buffer.size() / kStride;
+	ERR_FAIL_COND_V_MSG(buffer.size() % kStride != 0 || count < 0 || count > capacity,
+			PackedFloat32Array(), "glide_batch: invalid stride or instance count");
+	PackedFloat32Array out = buffer; // shared until written: one copy of the buffer per frame
+	placed_ = count;
 	float *data = out.ptrw();
 	const int32_t *id = ids.ptr();
 	const Color *frame_of = frames.ptr();

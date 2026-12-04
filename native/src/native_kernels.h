@@ -3,6 +3,8 @@
 // reference bit for bit (same float widths, same order of operations, FMA contraction off).
 #pragma once
 
+#include "range_worker.h"
+
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
@@ -32,6 +34,8 @@ public:
 
 	// Bump this when a kernel changes what it computes (NativeBridge checks it).
 	int64_t version() const { return 2; }
+	void set_execution(int64_t mode);
+	int64_t worker_count() const { return used_two_ ? 2 : 1; }
 
 protected:
 	static void _bind_methods();
@@ -42,6 +46,10 @@ private:
 	std::vector<int32_t> cell_items_;
 	std::vector<int32_t> cell_of_;
 	std::vector<int32_t> touching_;
+	std::vector<int32_t> worker_touching_;
+	int64_t execution_ = 0;
+	bool used_two_ = false;
+	RangeWorker worker_;
 };
 
 } // namespace blackday

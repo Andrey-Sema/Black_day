@@ -218,6 +218,23 @@ static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> S
 static func _nearest_in_grid(
 	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
 ) -> SimUnit:
+	var mirror := world.grid.target_mirror
+	if mirror != null:
+		var chosen := mirror.find(world, unit, reach)
+		if chosen != TargetMirror.FALLBACK:
+			var target := world.get_unit(chosen) if chosen >= 0 else null
+			if not TargetMirror.verify:
+				return target
+			var reference := _nearest_in_grid_reference(world, unit, reach, query)
+			if target != reference:
+				world.report("Native target mismatch for unit %d" % unit.id)
+			return reference
+	return _nearest_in_grid_reference(world, unit, reach, query)
+
+
+static func _nearest_in_grid_reference(
+	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
+) -> SimUnit:
 	# [param reach] is a gap between bodies, so a centre can lie up to both radii further.
 	# Querying the bare reach missed such enemies whenever they stood in a cell just outside
 	# it (the pick then depended on where the grid lines fell).

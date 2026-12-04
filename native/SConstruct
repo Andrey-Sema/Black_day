@@ -10,7 +10,14 @@ import os
 
 ARGUMENTS.setdefault("api_version", "4.7")
 ARGUMENTS.setdefault("precision", "single")
+ARGUMENTS.setdefault("build_profile", os.path.abspath("bindings-profile.json"))
+# The private worker handles thread-creation failure locally. Enable exceptions
+# consistently in the extension and bindings (including the MSVC standard library).
+if ARGUMENTS.get("disable_exceptions", "no").lower() not in ("no", "false", "0"):
+    raise RuntimeError("Native worker requires exceptions for local failure handling")
+ARGUMENTS["disable_exceptions"] = "no"
 sanitize = ARGUMENTS.pop("blackday_sanitize", "no") == "yes"
+llvm_mingw = ARGUMENTS.pop("blackday_llvm_mingw", "no") == "yes"
 bindings_env = {}
 if sanitize:
     if ARGUMENTS.get("platform", "linux") != "linux":
@@ -38,6 +45,21 @@ for flag in ["-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-ffp-contr
              "/fp:fast", "/fp:contract"]:
     if flag in env["CCFLAGS"]:
         raise RuntimeError("forbidden floating-point flag: " + flag)
+
+if env["platform"] in ("linux", "android"):
+    env.Append(CCFLAGS=["-pthread"], LINKFLAGS=["-pthread"])
+
+if llvm_mingw:
+    if env["platform"] != "windows" or not env.get("use_llvm") or not env.get("use_mingw"):
+        raise RuntimeError("blackday_llvm_mingw requires LLVM-MinGW for Windows")
+    # The standalone LLVM-MinGW uses libc++, not the GNU runtime selected by godot-cpp.
+    env["LINK"] = env["CXX"]
+    env["LINKFLAGS"] = [f for f in env["LINKFLAGS"] if f not in
+                        ("-lstdc++", "-static-libgcc", "-static-libstdc++", "-static")]
+    env.Append(LINKFLAGS=["-static"])
+
+if env["platform"] == "android":
+    env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384", "-static-libstdc++"])
 
 env.Append(CPPPATH=["src/"])
 sources = Glob("src/*.cpp")

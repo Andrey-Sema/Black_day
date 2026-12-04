@@ -8,6 +8,17 @@ extends RefCounted
 const CLASS: StringName = &"NativeSprites"
 ## What the GDScript reference does now (NativeSprites.version). Older builds are not used.
 const VERSION: int = 5
+const SELECT_TYPES: Array[int] = [
+	TYPE_PACKED_INT32_ARRAY,
+	TYPE_PACKED_VECTOR2_ARRAY,
+	TYPE_PACKED_VECTOR2_ARRAY,
+	TYPE_PACKED_FLOAT32_ARRAY,
+	TYPE_PACKED_INT32_ARRAY,
+	TYPE_PACKED_INT32_ARRAY,
+	TYPE_PACKED_FLOAT32_ARRAY,
+	TYPE_PACKED_FLOAT32_ARRAY,
+	TYPE_PACKED_COLOR_ARRAY,
+]
 ## Bits of the per-soldier kinds handed to NativeSprites.select.
 const CAVALRY: int = 1
 const RANGED: int = 2
@@ -101,13 +112,13 @@ func reset() -> void:
 ## SoldierArt.glide: the same feet, frames and buffers as its loop.
 func glide(
 	art: SoldierArt, alpha: float, now: float, delta: float, follow: float, settle: float
-) -> void:
+) -> bool:
 	var tick := art._grouped_tick
 	_sprites.call(&"begin_frame")
 	for batch: SoldierArt.Batch in art._batches.values():
 		batch.count = 0
 		SoldierArt._draw_corpses(batch, tick)
-		batch.buffer = _sprites.call(
+		var output: PackedFloat32Array = _sprites.call(
 			&"glide_batch",
 			batch.buffer,
 			batch.count,
@@ -129,22 +140,27 @@ func glide(
 			tick,
 			art.drawn
 		)
-		batch.count = _sprites.call(&"placed_count")
+		var placed: int = _sprites.call(&"placed_count")
 		var mesh := batch.node.multimesh
+		if (
+			output.size() != batch.buffer.size()
+			or placed < batch.count
+			or placed > mesh.instance_count
+		):
+			return false
+		batch.count = placed
+		batch.buffer = output
 		RenderingServer.multimesh_set_buffer(mesh.get_rid(), batch.buffer)
 		mesh.visible_instance_count = batch.count
 	_sprites.call(&"end_frame")
+	return true
 
 
 ## SoldierArt._regroup: one pass here gathers what the kernel needs from the world; gait,
 ## facing, culling, atlas lists, depth order and animation frames (_unit_frame) run in C++.
-func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> void:
+func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	var fresh := world != art._grouped_world
 	var advance := fresh or world.tick != art._gait_tick
-	art._gait_tick = world.tick
-	art._grouped_world = world
-	art._grouped_tick = world.tick
-	art._grouped_cull = cull
 	for batch: SoldierArt.Batch in art._batches.values():
 		batch.units.clear()
 		batch.bodies.clear()
@@ -166,11 +182,18 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> void:
 		advance,
 		fresh
 	)
+	if lists.size() != art._batch_list.size():
+		return false
 	var units := world.units
 	for b in art._batch_list.size():
+		if typeof(lists[b]) != TYPE_PACKED_INT32_ARRAY:
+			return false
 		var batch := art._batch_list[b]
 		var order: PackedInt32Array = lists[b]
 		var picked := order.size()
+		for unit_index in order:
+			if unit_index < 0 or unit_index >= units.size():
+				return false
 		SoldierArt._reserve(batch, batch.bodies.size() + picked)
 		var columns: Array = _sprites.call(
 			&"select",
@@ -193,6 +216,8 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> void:
 			art.strikes,
 			world.tick
 		)
+		if not valid_columns(columns, picked):
+			return false
 		batch.ids = columns[0]
 		batch.starts = columns[1]
 		batch.ends = columns[2]
@@ -204,6 +229,25 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> void:
 		batch.frames = columns[8]
 		for i in picked:
 			batch.units.append(units[order[i]])
+	art._gait_tick = world.tick
+	art._grouped_world = world
+	art._grouped_tick = world.tick
+	art._grouped_cull = cull
+	return true
+
+
+static func valid_columns(columns: Array, expected: int) -> bool:
+	if columns.size() != SELECT_TYPES.size():
+		return false
+	for i in SELECT_TYPES.size():
+		# All types in this ABI are packed arrays and share size(); guard before the call.
+		if typeof(columns[i]) != SELECT_TYPES[i]:
+			return false
+		@warning_ignore("unsafe_method_access")
+		var count: int = columns[i].size()
+		if count != expected:
+			return false
+	return true
 
 
 func _gather(art: SoldierArt, world: SimWorld) -> void:

@@ -54,9 +54,7 @@ static func move_towards(
 ## soldier touches are taken in the order of their ids (0.17.0), not of the grid's cells, so
 ## the native kernel (NativeKernels, docs/CPP_MODULES.md) finds exactly the same pushes.
 static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
-	if world.native != null:
-		world.native.separation_pushes(world, pushes)
-	else:
+	if world.native == null or not world.native.separation_pushes(world, pushes):
 		find_pushes(world, pushes, query)
 	_apply_pushes(world, pushes)
 

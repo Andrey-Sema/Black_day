@@ -29,6 +29,7 @@ var _orders_given: int = 0
 
 
 func _ready() -> void:
+	_configure_native_experiments()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 30
 	var input_config := InputConfig.new()
@@ -434,3 +435,16 @@ func _update_hud() -> void:
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	var hidden := _story.open or _hud.menu.visible
 	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)
+
+
+## Deliberately opt-in while mobile performance and replay parity are being measured.
+static func _configure_native_experiments() -> void:
+	for arg in OS.get_cmdline_user_args():
+		match arg:
+			"--native-targets":
+				TargetMirror.enabled = true
+			"--native-target-simd":
+				TargetMirror.enabled = true
+				TargetMirror.simd = true
+			"--native-workers=auto":
+				NativeBridge.separation_execution = 2

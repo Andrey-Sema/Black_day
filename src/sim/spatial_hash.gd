@@ -18,6 +18,7 @@ const _EMPTY: Array[SimUnit] = []
 const MAX_DENSE_CELLS: int = 65536
 
 var cell_size: float
+var target_mirror: TargetMirror
 
 var _count: int = 0
 var _other_teams: int = 0
@@ -76,6 +77,9 @@ func insert(unit: SimUnit) -> void:
 	assert(not unit.in_grid, "unit %d already in grid" % unit.id)
 	unit.grid_cell = cell_for(unit.pos)
 	unit.in_grid = true
+	if target_mirror != null:
+		unit.target_mirror = weakref(target_mirror)
+		target_mirror.mark(unit)
 	_add(unit, unit.grid_cell)
 	if unit.team != 0 and unit.team != 1:
 		_other_teams += 1
@@ -84,6 +88,8 @@ func insert(unit: SimUnit) -> void:
 
 ## Call after changing unit.pos; only touches buckets when the cell actually changes.
 func move(unit: SimUnit) -> void:
+	if target_mirror != null:
+		target_mirror.move(unit)
 	var new_cell := cell_for(unit.pos)
 	if new_cell == unit.grid_cell:
 		return
@@ -99,6 +105,9 @@ func remove(unit: SimUnit) -> void:
 	if unit.team != 0 and unit.team != 1:
 		_other_teams -= 1
 	unit.in_grid = false
+	if target_mirror != null:
+		target_mirror.mark(unit)
+		unit.target_mirror = null
 	_count -= 1
 
 
