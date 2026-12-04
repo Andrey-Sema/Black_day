@@ -46,6 +46,15 @@ func test_an_open_gate_and_a_breach_let_bodies_through_their_band() -> void:
 	assert_eq(through.x, _wall.x - 200.0, "a breach lets through")
 
 
+func test_a_waypoint_inside_the_arch_does_not_force_a_squad_through_it() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	gate.leaves_open = true
+	var inside := _wall.center(gate) + Vector2(-12.0, 4.0)
+	var waypoint := _wall.center(gate) + Vector2(-9.0, -8.0)
+	assert_eq(_wall.ground_goal(inside, waypoint, RADIUS), waypoint)
+	assert_eq(_wall.ground_step(inside, waypoint, RADIUS), waypoint)
+
+
 func test_routes_lead_to_the_nearest_way_in() -> void:
 	var section := _wall.segments[0]
 	var origin := Vector2(_wall.x + 300.0, section.center())

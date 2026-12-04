@@ -92,7 +92,15 @@ func ground_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector
 	if absf(origin.x - x) < half_width + radius:
 		var current := section_at(origin.y)
 		if current.gate and current.hp > 0 and passage_contains(current, origin.y, radius):
-			return Vector2(x + side(destination) * edge, current.center())
+			var stays_inside := (
+				absf(destination.x - x) <= half_width + radius
+				and passage_contains(current, destination.y, radius)
+			)
+			return (
+				destination
+				if stays_inside
+				else Vector2(x + side(destination) * edge, current.center())
+			)
 	if side(origin) == side(destination):
 		return destination
 	var crossing := crossing_y(origin, destination)
