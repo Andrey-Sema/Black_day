@@ -61,7 +61,7 @@ func _ready() -> void:
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.building_popup.requested.connect(_campaign.receive)
 	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
-	_hud.story.requested.connect(_story.request)
+	_hud.story.requested.connect(_request_story)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_options)
 	_story.options = _hud.options
@@ -160,10 +160,9 @@ func _open_scenario() -> void:
 		replay = _resume.replay
 	elif not _hud.options.awareness:
 		replay.setup["awareness"] = false  # a rule of the battle: its replay keeps it
-	world = BattleSetup.from_replay(db, replay)
-	if _resume != null and not _resume.fast_forward(world):
-		Log.warn("save", "the restored battle differs from the saved one")
+	world = _restored_world if _resume != null else BattleSetup.from_replay(db, replay)
 	_resume = null
+	_restored_world = null
 	_camera.field = BATTLE_PROJECTION * world.bounds
 	selection = Selection.new(1 if world.attacker_controlled else PLAYER_TEAM)
 	if scenario == 0:
@@ -399,6 +398,7 @@ func _request_siege(
 
 func _process_siege_requests() -> void:
 	if _siege_requests.flush(world, _campaign, scenario == 0, _submit):
+		_story.sync(_campaign.state, true)
 		_keep_view = true
 		_open_scenario()
 

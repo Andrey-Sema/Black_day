@@ -605,7 +605,7 @@
     "guild_crystals": 1
   },
   "progress": {
-    "_comment": "Campaign progression (src/data/progress_rules.gd). hero_level_xp: experience for levels 2..10; the first four match the old curve (30 per level up to 5), so old saves keep their levels. Perks: tactician_level shortens the hero ability cooldown, paragon_level widens and strengthens the aura. Story: the last battle's reward carries whole, the rest at 1/story_gold_carry_divisor; a warehouse standing at the end sends story_warehouse_gold to the next scene. Boons: what research, relics and specialties give for a whole scene (see src/sim/story/story_boons.gd).",
+    "_comment": "Campaign progression (src/data/progress_rules.gd). hero_level_xp: experience for levels 2..10; the first four match the old curve (30 per level up to 5), so old saves keep their levels. Perks: tactician_level shortens the hero ability cooldown, paragon_level widens and strengthens the aura. Story: story_reward_carry_percent of the last battle's reward, 1/story_gold_carry_divisor of other savings and the surviving warehouse's stores contribute up to story_gold_carry_cap above the new site's starting gold. Boons: what research, relics and specialties give for a whole scene (see src/sim/story/story_boons.gd).",
     "hero_level_xp": [30, 60, 90, 120, 200, 310, 450, 620, 820],
     "battle_xp": 24,
     "raid_xp": 12,
@@ -614,7 +614,8 @@
     "paragon_level": 10,
     "paragon_range_percent": 130,
     "paragon_resolve": 5,
-    "story_reward_carry_percent": 100,
+    "story_reward_carry_percent": 50,
+    "story_gold_carry_cap": 400,
     "story_warehouse_gold": 60,
     "warehouse_rebuild_percent": 50,
     "infirmary_saved_percent": 30,

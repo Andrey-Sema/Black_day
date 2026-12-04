@@ -2496,6 +2496,12 @@ msgstr "Выиграть кампанию с тремя испытаниями �
 msgid "Continue"
 msgstr "Продолжить"
 
+msgid "Continue standalone battle"
+msgstr "Продолжить отдельный бой"
+
+msgid "Return to the single battle saved separately from the campaign."
+msgstr "Загрузить бой, сохранённый отдельно от кампании."
+
 
 msgid "Story campaign"
 msgstr "Сюжетная кампания"

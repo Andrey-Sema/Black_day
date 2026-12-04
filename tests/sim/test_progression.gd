@@ -105,19 +105,18 @@ func test_saves_from_before_boons_still_load() -> void:
 	assert_eq(CampaignCodec.decode(JSON.stringify(root), db), null, "an unknown boon")
 
 
-## Only a third of the gold used to carry into the next scene, so the rating (x1.8 for no
-## squad lost) changed the next scene by a few dozen coins. The last reward now carries whole.
-func test_the_last_battle_reward_carries_whole() -> void:
+## A better rating still matters below the carry cap.
+func test_only_a_share_of_the_last_battle_reward_carries() -> void:
 	var economy := db.rules.economy
 	var excellent := _scene_end(496, 120)
 	var normal := _scene_end(276, 120)
 	var carry_excellent := StoryProfile.carried_gold(excellent, progress)
 	var carry_normal := StoryProfile.carried_gold(normal, progress)
-	assert_eq(carry_excellent, economy.story_base_gold + 496 + 120 / 3)
-	assert_eq(carry_excellent - carry_normal, 496 - 276, "the whole rating difference")
+	assert_eq(carry_excellent, economy.story_base_gold + 496 / 2 + 120 / 3)
+	assert_eq(carry_excellent - carry_normal, (496 - 276) / 2, "the rating still matters")
 	var spent := _scene_end(400, 0)
 	spent.pay("fort", 300)  # gold spent at night after the battle: only what is left carries
-	assert_eq(StoryProfile.carried_gold(spent, progress), economy.story_base_gold + 100)
+	assert_eq(StoryProfile.carried_gold(spent, progress), economy.story_base_gold + 50)
 	var profile := StoryProfile.new()
 	profile.battle = excellent
 	var next := CampaignState.start(db, 5, 0, 0)
@@ -125,6 +124,17 @@ func test_the_last_battle_reward_carries_whole() -> void:
 	var stores := progress.story_warehouse_gold
 	assert_eq(next.gold, mini(economy.gold_limit, carry_excellent + stores))
 	assert_empty(next.audit(), "the carry passes the ledger audit")
+
+
+func test_hoarded_gold_cannot_bypass_the_cap_even_with_a_warehouse() -> void:
+	var economy := db.rules.economy
+	var profile := StoryProfile.new()
+	profile.battle = _scene_end(9000, 9000)
+	var next := CampaignState.start(db, 5, 0, 0)
+	profile._carry(next, db)
+	assert_eq(next.gold, economy.story_base_gold + progress.story_gold_carry_cap)
+	assert_empty(next.audit(), "the capped carry passes the ledger audit")
+	assert_eq(next.ledger.entries.size(), 1, "the warehouse cannot add gold beyond the cap")
 
 
 ## The warehouse used to come back free in every scene and only punished when it blew up.

@@ -149,15 +149,14 @@ func boons(catalog: StoryCatalog) -> PackedStringArray:
 	return effects
 
 
-## Gold the next scene opens with: base gold, the last battle's reward whole (so its rating
-## counts) and a share of the rest. Before 0.14.0 only a third of everything carried.
+## A local treasury plus a bounded contribution from the last reward and other savings.
+## Leave room for an earned warehouse bonus inside the same cap (see _carry).
 static func carried_gold(state: CampaignState, progress: ProgressRules) -> int:
 	var economy := state.economy
 	var reward := mini(state.gold, last_reward(state))
-	var whole := reward * progress.story_reward_carry_percent / 100
-	return (
-		economy.story_base_gold + whole + (state.gold - reward) / economy.story_gold_carry_divisor
-	)
+	var rated := reward * progress.story_reward_carry_percent / 100
+	var savings := (state.gold - reward) / economy.story_gold_carry_divisor
+	return economy.story_base_gold + mini(progress.story_gold_carry_cap, rated + savings)
 
 
 ## The reward of the last battle [param state] won (0 before one).
@@ -182,25 +181,22 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		battle.hires_today if not battle.hires_today.is_empty() else battle.hires_yesterday
 	)
 	state.hires_yesterday = last_hires.duplicate()
+	# Plans and orders to repeat hires are recipes, not free physical works or troops.
 	state.fort_plan = battle.fort_plan.duplicate(true)
-	for building: String in battle.buildings:
-		if building != "warehouse":
-			state.buildings[building] = battle.buildings[building]
-	var economy := state.economy
-	state.open_balance("carry", carried_gold(battle, db.rules.progress))
-	# A warehouse that stood to the end sends its stores on; a lost one only cost powder.
+	state.books = battle.books.duplicate(true)
+	var progress := db.rules.progress
+	var opening := carried_gold(battle, progress)
+	state.open_balance("carry", opening)
 	if battle.buildings.has("warehouse"):
-		state.earn("stores", db.rules.progress.story_warehouse_gold)
-	# A scene opens on a new dawn. Day-one scenes (39 of 42) never reach advance(), so the
-	# keep's market and guild would yield nothing in the story: they yield here instead.
-	if state.working("market"):
-		state.earn("income", economy.market_income)
-	# 0.20.0, a player: "the crystals never pile up". The guild's crystal of the new dawn was
-	# left out here, so in the story it never paid one.
-	if state.working("guild") and state.doctrine_rules != null:
-		state.mana = mini(state.mana_cap(), state.mana + state.doctrine_rules.guild_crystals)
-	_carry_town(state, battle)
+		var room := state.economy.story_base_gold + progress.story_gold_carry_cap - opening
+		var stores := mini(progress.story_warehouse_gold, room)
+		if stores > 0:
+			state.earn("stores", stores)
+	# The new site's first day is provisioned, just like the opening mission. Feeding and
+	# upkeep begin at its second dawn, after the player has had time to build a market.
 	for entry in state.roster:
+		entry.erase(CampaignDeployment.SPOT)
+		entry.erase(CampaignDeployment.WALL)
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
 			wounded[i] = maxi(1, DataConvert.to_int(wounded[i]) - battle.duration)
@@ -211,19 +207,6 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 		if state.fit_count() >= RELIEF_SOLDIERS or state.roster.size() >= state.squad_cap():
 			break
 		state.reinforce(db.get_unit(relief[i % relief.size()]))
-
-
-## The town goes on into the next scene (0.17.0): its people, kits, books and vouchers, and the
-## new dawn's taxes, food (hunger without a market) and arrivals.
-static func _carry_town(state: CampaignState, previous: CampaignState) -> void:
-	state.reserve = previous.reserve
-	state.quarry_crew = previous.quarry_crew
-	state.kits = previous.kits
-	state.books = previous.books.duplicate(true)
-	state.vouchers = previous.vouchers.duplicate()
-	Settlement.dawn(state)
-	TownLife.feed(state)
-	TownLife.morning(state)
 
 
 func record_victory(db: GameDB) -> bool:

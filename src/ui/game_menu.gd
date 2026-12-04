@@ -29,6 +29,12 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 	&"play":
 	[
 		[
+			&"continue_standalone",
+			"Continue standalone battle",
+			"Return to the single battle saved separately from the campaign.",
+			""
+		],
+		[
 			&"story",
 			"Story campaign",
 			"The world map: routes between battles, profiles and upgrades.",
@@ -83,7 +89,14 @@ const PAUSE_PAGES: Dictionary[StringName, Array] = {
 const PAGE_TITLES: Dictionary[StringName, String] = {&"play": "Play", &"settings": "Settings"}
 ## Actions that leave the menu for a battle or the map.
 const CLOSING: Array[StringName] = [
-	&"resume", &"continue", &"restart", &"commander", &"endless", &"assault", &"story"
+	&"resume",
+	&"continue",
+	&"continue_standalone",
+	&"restart",
+	&"commander",
+	&"endless",
+	&"assault",
+	&"story",
 ]
 ## What the chronicle's scribes say when the title is clicked again and again (the fifth
 ## click on): the game's own two scribes, with a nod to the assistants that helped write it.
@@ -107,6 +120,8 @@ var mode: Mode = Mode.MAIN
 var allow_quit: bool = true
 ## The page shown (a key of the mode's pages).
 var page: StringName = FIRST_PAGE
+## The session exposes standalone availability separately when the campaign owns Continue.
+var standalone_available: Callable
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
 var _title := Label.new()
@@ -379,6 +394,8 @@ func _focus_lead() -> void:
 func _offered(action: StringName) -> bool:
 	if action == &"continue":
 		return _can_continue
+	if action == &"continue_standalone":
+		return standalone_available.is_valid() and DataConvert.to_bool(standalone_available.call())
 	if action == &"quit":
 		return not OS.has_feature("web")
 	return true

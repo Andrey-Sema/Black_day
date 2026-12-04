@@ -277,20 +277,6 @@ func test_town_state_survives_a_save() -> void:
 	assert_true(loaded.hungry)
 
 
-func test_a_story_scene_opens_on_a_new_dawn_for_the_town() -> void:
-	var previous := _state()
-	previous.build(_db, "house")
-	previous.reserve = 10
-	previous.books["swords"] = ["damage", "health"]
-	var scene := CampaignState.start(_db, 78, 1, 0)
-	scene.buildings["house"] = 1  # carried, without a market
-	StoryProfile._carry_town(scene, previous)
-	assert_eq(scene.books, previous.books)
-	assert_true(scene.reserve < 10, "no market: townsfolk leave")
-	assert_true(scene.hungry, "and the garrison goes hungry")
-	assert_empty(scene.audit())
-
-
 func _state() -> CampaignState:
 	var state := CampaignState.start(_db, 77, 1, 0)
 	state.earn("assault", 8000)  # room for every building in one morning

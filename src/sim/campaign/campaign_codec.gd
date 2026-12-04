@@ -65,7 +65,10 @@ static func encode(state: CampaignState) -> String:
 
 ## [param in_battle]: a mid-battle save (BattleSave) may also hold a day or raid battle in
 ## progress; checkpoints only hold mornings and the won campaign.
-static func decode(content: String, db: GameDB, in_battle: bool = false) -> CampaignState:
+## A story profile also saves preparations made after an assault, before a possible raid.
+static func decode(
+	content: String, db: GameDB, in_battle: bool = false, story_checkpoint: bool = false
+) -> CampaignState:
 	var parsed: Variant = DataConvert.parse_json(content)
 	if not parsed is Dictionary:
 		return null
@@ -86,7 +89,7 @@ static func decode(content: String, db: GameDB, in_battle: bool = false) -> Camp
 		data["phase"] = CampaignState.Phase.MORNING
 	if version < 3:
 		data["heraldry"] = 0
-	var state := _decode_state(data, db, in_battle)
+	var state := _decode_state(data, db, in_battle, story_checkpoint)
 	if state == null:
 		return null
 	if version < FIRST_SIGNED:
@@ -110,7 +113,9 @@ static func _checksum(data: Dictionary) -> String:
 	return JSON.stringify(data).sha256_text()
 
 
-static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> CampaignState:
+static func _decode_state(
+	data: Dictionary, db: GameDB, in_battle: bool, story_checkpoint: bool
+) -> CampaignState:
 	var state := CampaignState.new(db.rules.economy)
 	state.keep_rules = db.rules.keep
 	state.progress_rules = db.rules.progress
@@ -137,6 +142,10 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 	state.heraldry = _read_range(data, "heraldry", 0, 3)
 	state.day = _read_range(data, "day", 1, CampaignState.MAX_DAYS)
 	var phase := _read_range(data, "phase", 0, CampaignState.Phase.VICTORY)
+	state.story_id = str(data.get("story", ""))
+	var night := (
+		story_checkpoint and not state.story_id.is_empty() and phase == CampaignState.Phase.NIGHT
+	)
 	state.gold = _read_range(data, "gold", 0, state.economy.gold_limit)
 	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
 	state.next_id = _read_range(data, "next_id", 1, 10000)
@@ -154,10 +163,11 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 				state.next_id
 			]
 		)
-		or not (phase in [0, CampaignState.Phase.VICTORY] or (in_battle and phase in BATTLES))
+		or not (
+			phase in [0, CampaignState.Phase.VICTORY] or night or (in_battle and phase in BATTLES)
+		)
 	):
 		return null
-	state.story_id = str(data.get("story", ""))
 	state.trials = DataConvert.to_int(data.get("trials")) & CampaignState.ALL_TRIALS
 	var keep: Variant = KeepWorks.read(data.get("keep"))
 	if keep == null:
@@ -205,6 +215,8 @@ static func _decode_state(data: Dictionary, db: GameDB, in_battle: bool) -> Camp
 		return null
 	if data.has("town") and not TownLife.read(state, data["town"]):
 		return null
+	if state.day == 1 and not state.story_id.is_empty():
+		state.hungry = false  # applies to already-started story stages saved before rations
 	return state
 
 
@@ -289,7 +301,13 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 	if not raw is Array:
 		return false
 	var rows: Array = raw
-	if rows.size() > state.squad_cap(false):
+	var limit := state.squad_cap(false)
+	# A fresh story fort has no purchased barracks, but its returning veterans are not
+	# disbanded. Allow up to full historical barracks capacity on disk, not for new hires.
+	if not state.story_id.is_empty():
+		var lost_barracks := state.economy.max_barracks - state.building_count("barracks")
+		limit += lost_barracks * state.economy.barracks_squads
+	if rows.size() > limit:
 		return false
 	var ids: Dictionary[int, bool] = {}
 	for value: Variant in rows:

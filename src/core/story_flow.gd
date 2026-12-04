@@ -17,7 +17,7 @@ var _requests: Array[PackedStringArray] = []
 
 func bind(db: GameDB) -> void:
 	_db = db
-	_open_profile("default")
+	_open_profile(options.story_profile if options != null else "default")
 
 
 func request(action: String, value: String) -> void:
@@ -62,7 +62,7 @@ func sync(state: CampaignState, changed: bool) -> void:
 			PlatformProgress.record_mission(profile, _db.story)
 			_save("Stage completed and saved.")
 			open = true
-	elif state.phase == PHASE.MORNING:
+	elif state.can_manage():
 		_save("Profile checkpoint saved.")
 	dirty = true
 
@@ -75,11 +75,7 @@ func adopt(campaign: CampaignFlow, state: CampaignState, retry: String) -> void:
 	campaign.state = state
 	campaign.retry = retry
 	campaign.notice = ""
-	if (
-		not state.story_id.is_empty()
-		and profile.battle != null
-		and profile.battle.story_id == state.story_id
-	):
+	if not state.story_id.is_empty() and _belongs(state):
 		profile.battle = state
 		_active_profile = profile
 
@@ -92,14 +88,28 @@ func unfinished() -> String:
 
 
 func can_return(state: CampaignState) -> bool:
-	return _active_profile == profile and not state.story_id.is_empty() and _belongs(state)
+	return _active_profile == profile and profile.battle == state and not unfinished().is_empty()
 
 
-func can_resume(state: CampaignState) -> bool:
-	return (
-		state.story_id.is_empty()
-		or (_belongs(state) and unfinished() == state.story_id and state.day >= profile.battle.day)
-	)
+## Owner of the live battle (which might still be behind the map of another profile).
+func battle_owner(state: CampaignState) -> String:
+	if _active_profile != null and _active_profile.battle == state:
+		return _active_profile.name
+	return ""
+
+
+## A legacy global save did not record its owner; only fall back to it when the saved
+## morning matches this profile's signed checkpoint. New saves name their owner explicitly.
+func can_resume(state: CampaignState, save: BattleSave) -> bool:
+	if not _belongs(state) or unfinished() != state.story_id or state.day < profile.battle.day:
+		return false
+	if state.day == profile.battle.day and profile.battle.phase == PHASE.NIGHT:
+		if state.phase != PHASE.RAID or profile.battle.raided:
+			return false  # the profile has already finished this assault or raid
+	if not save.profile_name.is_empty():
+		return save.profile_name == profile.name
+	var morning := CampaignCodec.decode(save.retry, _db)
+	return morning != null and CampaignCodec.encode(morning) == CampaignCodec.encode(profile.battle)
 
 
 func _belongs(state: CampaignState) -> bool:
@@ -175,6 +185,9 @@ func _open_profile(raw_name: String) -> void:
 		profile = StoryProfile.new()
 		profile.name = label
 		_save("Profile created.")
+	if options != null and options.story_profile != profile.name:
+		options.story_profile = profile.name
+		options.save_local()
 
 
 func _save(message: String) -> void:
