@@ -1,5 +1,6 @@
 extends SceneTree
-## GL Compatibility regression check for wind moving the painted map outside the field.
+## GL Compatibility regression check for wind moving the painted map outside the field. The
+## countryside's props and life (herds, smoke) move on purpose and are hidden here.
 ## godot --path . --rendering-method gl_compatibility -s tools/art/verify_valley_edges.gd
 
 const FRAME := Vector2i(672, 576)
@@ -28,6 +29,7 @@ func _verify() -> void:
 		viewport.canvas_transform = Transform2D(0.0, -origin)
 		ground.render(view, siege, 520.0, "")
 		ground._dressing.hide()
+		ground._country.hide()
 		var first := await _frame(viewport)
 		ground.render(view, siege, 557.0, "")
 		var second := await _frame(viewport)
