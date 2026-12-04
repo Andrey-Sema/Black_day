@@ -28,6 +28,8 @@ var hard: bool = false
 var oaths: int
 var raid: bool
 var endless: bool = false
+## Observed dead in recent attacks, aggregated once per wave rather than per soldier.
+var recent_lane_losses := PackedInt32Array()
 var budget: int
 var wave_count: int
 var spent: int = 0
@@ -111,10 +113,10 @@ func update(world: SimWorld) -> void:
 		return
 	if has_pending() and world.tick >= next_wave:
 		if endless:
-			_prepare_endless_wave(world)
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+			_prepare_endless_wave(world)
 		if world.camp != null and not world.camp.opened and not raid and not endless:
 			world.camp.open(world, self, camp_day, camp_keep)
 		var before := world.squads.size()
@@ -128,6 +130,7 @@ func update(world: SimWorld) -> void:
 
 
 func _send_wave(world: SimWorld) -> void:
+	observe_wave_losses(world)
 	if world.front != null:
 		FactionWave.send(world, self)
 		return
@@ -208,6 +211,10 @@ func _splits(world: SimWorld) -> bool:
 	return posmod(hash([world.rng_seed, waves, "split"]), 100) < chance
 
 
+func observe_wave_losses(world: SimWorld) -> void:
+	recent_lane_losses = AssaultIntel.recent_losses(world, rules.wait_distance * 2.0)
+
+
 func weakest(world: SimWorld, excluded: int) -> int:
 	var best := -1
 	var score := INF
@@ -225,8 +232,9 @@ func weakest(world: SimWorld, excluded: int) -> int:
 		var tower := world.siege.tower_on(section.index)
 		if tower != null and tower.hp > 0:
 			weight += 150.0
-		if hard or intel != null:
+		if difficulty >= Difficulty.VETERAN or intel != null:
 			weight += AttackPlan.crossfire(world.siege, section)
+		weight += AssaultIntel.pressure(recent_lane_losses, section.index)
 		for squad in world.squads:
 			if (
 				squad.team == 0
@@ -422,24 +430,8 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 func _hire_sapper(world: SimWorld, lane: int, limit: int) -> void:
 	var wall := world.siege.fortress
 	var start := wall.face(wall.segments[lane], 1, 130.0)
-	if _nearby_trap(world.siege, start, 310.0) != null:
+	if EnemyAdaptation.nearby_trap(world.siege, start, 310.0) != null:
 		_squad(world, &"sapper", lane, limit, 114.0, false)
-
-
-static func _nearby_trap(siege: SiegeBattle, at: Vector2, reach: float) -> SiegeTrap:
-	var best := reach * reach
-	var result: SiegeTrap
-	for trap: SiegeTrap in siege.traps.values():
-		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
-			best = distance
-			result = trap
-	for trap in siege.works.traps:
-		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
-			best = distance
-			result = trap
-	return result
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
@@ -524,7 +516,7 @@ func _clear_trap(world: SimWorld, squad: SimSquad) -> bool:
 	var wall := world.siege.fortress
 	if not squad.def.has_tag(&"sapper") or squad.anchor.x >= wall.x + rules.wait_distance + 240.0:
 		return false
-	var trap := _nearby_trap(world.siege, squad.anchor, 230.0)
+	var trap := EnemyAdaptation.nearby_trap(world.siege, squad.anchor, 230.0)
 	if trap == null:
 		return false
 	SquadAI.move_for_siege(world, squad, trap.position, 8.0)

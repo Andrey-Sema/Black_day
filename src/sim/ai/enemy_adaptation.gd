@@ -128,3 +128,19 @@ static func _busiest(world: SimWorld, counts: Array[int]) -> Array[int]:
 			return counts[a] > counts[b] or (counts[a] == counts[b] and a < b)
 	)
 	return lanes
+
+
+static func nearby_trap(siege: SiegeBattle, at: Vector2, reach: float) -> SiegeTrap:
+	var best := reach * reach
+	var result: SiegeTrap
+	for trap: SiegeTrap in siege.traps.values():
+		var distance := at.distance_squared_to(trap.position)
+		if not trap.spent and distance < best:
+			best = distance
+			result = trap
+	for trap in siege.works.traps:
+		var distance := at.distance_squared_to(trap.position)
+		if not trap.spent and distance < best:
+			best = distance
+			result = trap
+	return result

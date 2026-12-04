@@ -134,3 +134,18 @@ func test_riders_with_no_way_in_ride_back_and_forth_in_bow_range() -> void:
 	)
 	assert_true(absf(riders.anchor.x - (wall.x + rules.decoy_distance)) < 80.0, "in bow range")
 	assert_empty(_world.validate())
+
+
+func test_recent_observed_losses_move_the_next_wave_to_another_lane() -> void:
+	var director := AssaultDirector.new(_db.rules.director, 1, 0, false)
+	var before := director.weakest(_world, -1)
+	var wall := _siege.fortress
+	var point := wall.face(wall.segments[before], 1, 160.0)
+	for i in 40:
+		_world.corpses.append(SimCorpse.new(point, null, 1, _world.tick))
+	director.observe_wave_losses(_world)
+	assert_true(AssaultIntel.pressure(director.recent_lane_losses, before) > 0)
+	assert_true(director.weakest(_world, -1) != before)
+	_world.tick += AssaultIntel.LOSS_WINDOW + 1
+	director.observe_wave_losses(_world)
+	assert_eq(director.weakest(_world, -1), before, "old casualties do not poison a lane forever")

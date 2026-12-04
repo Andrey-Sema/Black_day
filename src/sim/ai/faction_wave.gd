@@ -9,9 +9,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	var doctrine := front.faction
 	var wall := world.siege.fortress
 	d.main_section = d.weakest(world, -1)
-	if d.raid:
-		d.main_section = wall.gate_index
-	elif front.objective == "sortie":
+	if not d.raid and front.objective == "sortie":
 		d.main_section = d.weakest(world, wall.gate_index)
 	var limit := d.spent + (d.budget - d.spent) / (1 if d.endless else d.wave_count - d.waves)
 	var squads_from := world.squads.size()
@@ -26,6 +24,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d._form_up(world, threat, two_fronts)
 	if front.objective != "sortie":
 		EnemyBattery.deploy(world, d, limit)
+		EnemyAdaptation.answer_works(world, d, limit)
 	EnemyCaptains.deploy(world, d, d.main_section, limit)
 	var role := "line"
 	if d.difficulty >= AssaultDirector.Difficulty.VETERAN:
@@ -35,19 +34,30 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 		engine = &"ladder"
 	d._hire_sapper(world, d.main_section, limit)
 	if front.objective != "sortie":
-		d._engine(world, engine, d.main_section, limit, 180.0)
+		var main := wall.segments[d.main_section]
+		if d.raid:
+			engine = &"petardier" if main.gate else &"miner"
+		if not main.passable():
+			d._engine(world, engine, d.main_section, limit, 180.0)
 		d._ladders(world, d.main_section, limit)
+	if d.raid:
+		d._smoke_attack(world, d.main_section, limit)
 	d._squad(world, StringName(str(doctrine[role])), d.main_section, limit, 146.0)
 	var special := StringName(str(doctrine["special"]))
 	d._squad(world, special, d.main_section, limit, 230.0)
 	var flank_lane := d.weakest(world, d.main_section)
 	d._squad(world, StringName(str(doctrine["flank"])), flank_lane, limit, 245.0)
 	var reserve := &"wight" if (d.oaths & AssaultDirector.Oath.DREAD) != 0 else special
-	if (
+	var second_front := (
 		(d.oaths & AssaultDirector.Oath.DOUBLE_FRONT) != 0
-		and not d.raid
-		and front.objective != "sortie"
-	):
+		or d._splits(world)
+		or (
+			AssaultIntel.pressure(d.recent_lane_losses, d.main_section)
+			>= AssaultIntel.LOSS_THREAT_CAP / 2
+		)
+		or (d.raid and d.difficulty >= AssaultDirector.Difficulty.VETERAN)
+	)
+	if second_front and front.objective != "sortie":
 		d._contest_flank(world, flank_lane, limit, StringName(str(doctrine["screen"])), special)
 	if reserve != special:
 		d._squad(world, reserve, d.main_section, limit, 360.0)
@@ -55,6 +65,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	var kinds: Array[StringName] = [
 		StringName(str(doctrine["line"])), StringName(str(doctrine[role])), reserve
 	]
+	kinds.append_array(EnemyAdaptation.counters(world, d, threat))
 	d._reinforce(world, kinds, d.main_section, limit, 370.0)
 	d.ruses.launch(world, squads_from, machines_from, kinds)
 	d.waves += 1
