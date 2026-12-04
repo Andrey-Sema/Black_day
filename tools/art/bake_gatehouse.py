@@ -16,6 +16,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gate_towers  # noqa: E402  (beside this script, run outside a package by Blender)
+
 ART = Path(__file__).resolve().parents[2] / "assets/art/fortress/march"
 GATEHOUSE = "--gatehouse" in sys.argv
 FIELD = "--field" in sys.argv
@@ -536,6 +539,12 @@ def gate_grille(c, lowered):
     c.ashlar(x, 0, WALK_HEIGHT + 11.4, 3.46, 47, .91, EDGE, .22)
 
 
+TOWER_PALETTE = {
+    "lime": LIMESTONE, "quoins": QUOINS, "dirt": DIRT, "mortar": MORTAR,
+    "lead": ("5a6068", "iron"), "iron": BAND, "edge": EDGE,
+}
+
+
 def detailed_gatehouse(index, damage, leaves=False, grate=False):
     c = Cell(index)
     detailed_threshold(c, damage)
@@ -546,6 +555,9 @@ def detailed_gatehouse(index, damage, leaves=False, grate=False):
         gate_roof(c, damage)
         gate_doors(c, leaves)
         gate_grille(c, grate)
+        gate_towers.towers(c, TOWER_PALETTE, damage)
+    else:
+        gate_towers.stumps(c, TOWER_PALETTE)
     c.finish()
 
 

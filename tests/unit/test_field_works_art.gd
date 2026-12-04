@@ -6,7 +6,9 @@ extends TestCase
 func test_decor_is_a_masonry_rank_fixed_by_the_spot() -> void:
 	var seen: Dictionary[int, bool] = {}
 	for i in 12:
-		var wall := FieldWall.new(i, Vector2(1200.0 + 120.0 * i, 400.0 + 120.0 * (i % 2)), true, 520)
+		var wall := FieldWall.new(
+			i, Vector2(1200.0 + 120.0 * i, 400.0 + 120.0 * (i % 2)), true, 520
+		)
 		var rank := FieldWorksArt.decor(wall)
 		assert_true(rank >= 0 and rank < FieldWorksArt.DECOR_RANKS, "rank %d" % rank)
 		assert_eq(FieldWorksArt.decor(wall), rank, "the same wall keeps its look")

@@ -27,11 +27,16 @@ def sprite(atlas, index):
     return atlas.crop((x, y, x + CELL[0], y + CELL[1]))
 
 
+# The gate's twin towers stand out in front of the wall (tools/art/gate_towers.py): world
+# units from the wall's outer face to the towers' outer face, in atlas px.
+TOWER_REACH = round((74 - 31.5) * PRECISION)
+
+
 def check_bounds(wall, gates):
     left, _, right, _ = wall.getchannel("A").getbbox()
     for index, gate in enumerate(gates):
         bounds = gate.getchannel("A").getbbox()
-        if bounds is None or bounds[0] < left - PAD or bounds[2] > right + PAD:
+        if bounds is None or bounds[0] < left - PAD or bounds[2] > right + TOWER_REACH + PAD:
             raise ValueError(f"Gate cell {index} extends outside wall bounds {left}–{right}: {bounds}")
         print(f"Gate cell {index:02}: x={bounds[0]}–{bounds[2]}, wall {left}–{right}")
 
