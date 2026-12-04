@@ -401,6 +401,33 @@ func sync_tutorial() -> void:
 		guide.finish()
 
 
+## Actual viewport rectangles, including the player's chosen HUD scale.
+func chatter_obstacles() -> Array[Rect2]:
+	var areas: Array[Rect2] = []
+	for widget in _overlay.get_children():
+		if widget == guide or widget == journal:
+			continue  # Their roots span the viewport. Only the panels inside them obscure it.
+		_add_chatter_area(areas, widget as Control)
+	_add_chatter_area(areas, guide._panel)
+	areas.append_array(guide.pointer_reservations())
+	areas.append_array(first_sight.pointer_reservations())
+	for plaque in journal.chatter_panels():
+		_add_chatter_area(areas, plaque)
+	return areas
+
+
+static func _add_chatter_area(areas: Array[Rect2], control: Control) -> void:
+	if (
+		control == null
+		or not control.is_visible_in_tree()
+		or not Rect2(Vector2.ZERO, control.size).has_area()
+	):
+		return
+	if control is Label and (control as Label).text.is_empty():
+		return
+	areas.append(control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size))
+
+
 func _scale_overlay() -> void:
 	var ratio: float = GameOptions.SCALES[options.interface_scale]
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)

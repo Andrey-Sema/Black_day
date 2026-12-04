@@ -115,6 +115,10 @@ func reset() -> void:
 	_details.hide()
 
 
+func chatter_panels() -> Array[Control]:
+	return [_card, _banner, _details]
+
+
 func place_banner(top: float) -> void:
 	_banner.offset_top = top
 

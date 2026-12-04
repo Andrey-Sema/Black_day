@@ -15,6 +15,7 @@ var _hud := BattleHud.new()
 var _camera: BattleCamera
 var _soldiers := SoldierArt.new()
 var _feedback := BattleFeedback.new()
+var _hover := HoverHint.new()
 ## Share of the current tick the soldiers were last drawn at: the frame's drawn_alpha, and on
 ## held frames that share running on towards the end of the step.
 var _shown_alpha: float = 0.0
@@ -198,7 +199,20 @@ func _hold_frame(delta: float) -> void:
 	_shown_alpha = held_alpha(_shown_alpha, ticker, delta)
 	_soldiers.glide(_shown_alpha, delta)
 	_feedback.hold(_shown_alpha, ticker, _camera, delta)
+	_fit_chatter()
 	_schedule_ticks(delta)
+
+
+func _fit_chatter() -> void:
+	var speech := _feedback.talk
+	if speech.bubbles.is_empty():
+		return
+	var areas := _hud.chatter_obstacles()
+	var hint := _hover.label_area()
+	if hint.has_area():
+		areas.append(hint)
+	speech.reserve_hud(areas)
+	speech.queue_redraw()
 
 
 ## The share of the step to draw on a held frame: it keeps time with the battle up to the

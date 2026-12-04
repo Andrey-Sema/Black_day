@@ -179,6 +179,13 @@ func point_at(target: Vector2, delta: float) -> void:
 	queue_redraw()
 
 
+func pointer_reservations() -> Array[Rect2]:
+	if _target.x < 0.0 or not is_visible_in_tree():
+		return []
+	var start := Vector2(size.x * 0.5, size.y)
+	return Tutorial.pointer_areas(get_global_transform_with_canvas(), start, _target)
+
+
 func _draw() -> void:
 	if _target.x < 0.0:
 		return
