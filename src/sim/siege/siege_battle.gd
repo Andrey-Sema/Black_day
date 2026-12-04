@@ -159,10 +159,12 @@ func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 		return
 	if section.hp == 0 and fortress.occupied(section, world.units):
 		return
-	if section.hp == 0:
-		section.leaves_open = false
-		section.grate_raised = true
+	var rebuilding := section.hp == 0
 	section.repair(amount)
+	if rebuilding and section.hp > 0 and section.gate:
+		section.reset_gate()
+		if incidents != null and section.index == fortress.gate_index:
+			incidents.gate_broken = false
 
 
 func needs_repair(section: SiegeSegment) -> bool:
@@ -200,7 +202,7 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 	if gate_sealed and not closing:
 		message("The gate is sealed by the challenge")
 		return
-	if incidents != null and incidents.gate_broken:
+	if incidents != null and incidents.gate_broken and section.index == fortress.gate_index:
 		message("The gate mechanism is broken: mend it between battles")
 		return
 	if closing and section.passable() and fortress.occupied(section, world.units):
@@ -370,7 +372,10 @@ func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int =
 
 
 func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
-	var section := fortress.segments[squad.wall_section]
+	var index := squad.wall_section
+	var section := fortress.segments[index]
+	var old_files := squad.file_cap
+	var old_spacing := squad.spacing_cap
 	squad.wall_section = -1
 	squad.file_cap = 0
 	squad.spacing_cap = 0.0
@@ -381,13 +386,17 @@ func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
 		for row in range(1, FieldWorks.RAMPART_ROWS + 1):
 			if works.wall_at(works.attached_center(section, row)) != null:
 				padding = squad.back_extent() + 18.0 + row * fortress.half_width * 2.0
-	squad.anchor = fortress.face(section, side_team, padding)
-	squad.prev_anchor = squad.anchor
-	squad.refresh_formation()
-	for member in squad.members:
-		member.z = 0.0
-		member.rampart_slot = Vector2.INF
-		_relocate(world, member, world.clamp_to_field(squad.slot_position(member.slot_index)))
+	var preferred := fortress.face(section, side_team, padding)
+	if side_team == 0 and DefenderGround.place(world, squad, preferred):
+		return
+	if side_team == 0 and section.hp > 0:
+		# Keep an occupied rampart rather than dropping through a blocked landing.
+		squad.wall_section = index
+		squad.file_cap = old_files
+		squad.spacing_cap = old_spacing
+		squad.refresh_formation()
+		return
+	DefenderGround.land(world, squad, preferred)
 
 
 func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:

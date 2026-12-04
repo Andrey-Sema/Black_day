@@ -12,11 +12,30 @@ class Placement:
 	var squad: SimSquad
 	var point: Vector2
 	var facing: Vector2
+	var files: int
 
-	func _init(p_squad: SimSquad, p_point: Vector2, p_facing: Vector2) -> void:
+	func _init(p_squad: SimSquad, p_point: Vector2, p_facing: Vector2, p_files: int = 0) -> void:
 		squad = p_squad
 		point = p_point
 		facing = p_facing
+		files = p_files
+
+	func spacing() -> float:
+		return squad.ground_front_spacing() if files > 0 else squad.spacing()
+
+	func width() -> float:
+		return spacing() * (files - 1) + squad.def.radius * 2.0 if files > 0 else squad.width()
+
+	func depth() -> float:
+		if files <= 0:
+			return squad.back_extent()
+		return ((squad.members.size() - 1) / files) * spacing() + squad.def.radius
+
+	func slot(index: int) -> Vector2:
+		var count := files if files > 0 else squad.files()
+		var across := float(index % count) - float(count - 1) * 0.5
+		var right := Vector2(-facing.y, facing.x)
+		return point + (right * across - facing * (index / count)) * spacing()
 
 
 static func collect(world: SimWorld, ids: PackedInt32Array) -> Array[SimSquad]:
@@ -75,7 +94,12 @@ static func move(
 
 
 static func drawn_line(
-	world: SimWorld, ids: PackedInt32Array, start: Vector2, end: Vector2, queued: bool
+	world: SimWorld,
+	ids: PackedInt32Array,
+	start: Vector2,
+	end: Vector2,
+	queued: bool,
+	resize: bool = false
 ) -> Array[Placement]:
 	var squads := collect(world, ids)
 	if squads.is_empty():
@@ -88,10 +112,72 @@ static func drawn_line(
 	var direction := center - center_of(squads, queued)
 	if facing.dot(direction) < -0.001:
 		facing = -facing
-	var plan := _battlefield_line(
-		squads, center, facing, queued, start.distance_to(end), world.bounds.size
-	)
+	var span := start.distance_to(end)
+	if resize:
+		var resized := _resized_line(squads, center, facing, queued, span, world.bounds.size)
+		if _fit_resized_to_field(resized, world.bounds):
+			return resized
+		return []
+	var plan := _battlefield_line(squads, center, facing, queued, span, world.bounds.size)
 	_fit_to_field(plan, world.bounds)
+	return plan
+
+
+static func _resized_line(
+	squads: Array[SimSquad],
+	center: Vector2,
+	facing: Vector2,
+	queued: bool,
+	span: float,
+	field_size: Vector2
+) -> Array[Placement]:
+	var right := Vector2(-facing.y, facing.x)
+	_sort_along(squads, right, queued)
+	var capacity := minf(
+		field_size.x / maxf(absf(right.x), 0.001), field_size.y / maxf(absf(right.y), 0.001)
+	)
+	span = clampf(span, 1.0, capacity * 0.85)
+	var bodies := 0
+	for squad in squads:
+		bodies += squad.members.size()
+	var rows: Array[Array] = [[]]
+	var used := 0.0
+	var usable := maxf(0.0, span - GAP * (squads.size() - 1))
+	for squad in squads:
+		var spacing := squad.ground_front_spacing()
+		var share := usable * squad.members.size() / maxi(1, bodies)
+		var intervals := floori(maxf(0.0, share - 2.0 * squad.def.radius) / spacing)
+		var files := mini(1 + intervals, squad.members.size())
+		var place := Placement.new(squad, center, facing, files)
+		if used > 0.0 and used + place.width() > span:
+			rows.append([])
+			used = 0.0
+		var row: Array = rows.back()
+		row.append(place)
+		used += place.width() + GAP
+	return _position_rows(rows, center, facing, right)
+
+
+static func _position_rows(
+	rows: Array[Array], center: Vector2, facing: Vector2, right: Vector2
+) -> Array[Placement]:
+	var plan: Array[Placement] = []
+	var rear := 0.0
+	for row in rows:
+		var width := GAP * float(row.size() - 1)
+		var front := 0.0
+		var depth := 0.0
+		for place: Placement in row:
+			width += place.width()
+			front = maxf(front, place.squad.def.radius)
+			depth = maxf(depth, place.depth())
+		var left := -width * 0.5
+		var line := center - facing * (rear + front)
+		for place: Placement in row:
+			place.point = line + right * (left + place.width() * 0.5)
+			left += place.width() + GAP
+			plan.append(place)
+		rear += front + depth + GAP
 	return plan
 
 
@@ -256,6 +342,39 @@ static func _sort_along(squads: Array[SimSquad], axis: Vector2, queued: bool) ->
 	)
 
 
+## A resized frontage is atomic: translate the whole footprint or reject it rather
+## than clamping several squad anchors onto the same edge. Check the first and last
+## slots of the populated ranks; an incomplete rear rank has a shorter extent.
+static func _fit_resized_to_field(plan: Array[Placement], field: Rect2) -> bool:
+	var minimum := Vector2.INF
+	var maximum := -Vector2.INF
+	for place in plan:
+		var last := place.squad.members.size() - 1
+		var first_rear := last - last % place.files
+		var radius := Vector2.ONE * place.squad.def.radius
+		for index: int in [
+			0,
+			place.files - 1,
+			maxi(0, first_rear - place.files),
+			maxi(0, first_rear - 1),
+			first_rear,
+			last
+		]:
+			var point := place.slot(index)
+			minimum = minimum.min(point - radius)
+			maximum = maximum.max(point + radius)
+	var size := maximum - minimum
+	if size.x > field.size.x or size.y > field.size.y:
+		return false
+	var shift := Vector2(
+		_fit_axis(minimum.x, maximum.x, field.position.x, field.end.x),
+		_fit_axis(minimum.y, maximum.y, field.position.y, field.end.y)
+	)
+	for place in plan:
+		place.point += shift
+	return true
+
+
 ## Keep the layout intact at field edges whenever the whole group can fit.
 static func _fit_to_field(plan: Array[Placement], field: Rect2) -> void:
 	var minimum := Vector2.INF
@@ -264,9 +383,9 @@ static func _fit_to_field(plan: Array[Placement], field: Rect2) -> void:
 		var squad := placement.squad
 		var facing := placement.facing
 		var right := Vector2(-facing.y, facing.x)
-		var side := right.abs() * squad.width() * 0.5
+		var side := right.abs() * placement.width() * 0.5
 		var front := placement.point + facing * squad.def.radius
-		var back := placement.point - facing * squad.back_extent()
+		var back := placement.point - facing * placement.depth()
 		minimum = minimum.min(front.min(back) - side)
 		maximum = maximum.max(front.max(back) + side)
 	var offset := Vector2(

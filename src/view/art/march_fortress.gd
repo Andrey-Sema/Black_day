@@ -156,16 +156,6 @@ static func pick_tower_body(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	return picked if picked != null else pick_tower(siege, point)
 
 
-## Field y on the wall line for a click at [param point] on a tower platform (inside the
-## wall), or NAN when the click is elsewhere.
-static func platform_y(wall: SiegeFortress, point: Vector2) -> float:
-	var foot := point - TOWER_SETBACK
-	if absf(foot.x - BattleSpace.project(Vector2(wall.x, 0)).x) > 30.0:
-		return NAN
-	var y := foot.y / BattleSpace.DEPTH
-	return y if y >= wall.bounds.position.y and y <= wall.bounds.end.y else NAN
-
-
 static func pennon(
 	canvas: Node2D, tip: Vector2, tick: int, heraldry: int, phase: int, light: Color
 ) -> void:

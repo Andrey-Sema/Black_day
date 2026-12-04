@@ -45,7 +45,11 @@ func build(state: GameOptions) -> void:
 	_picker(body, "Language", _language, ["English", "Русский"], int(state.language == "ru"))
 	_picker(body, "Interface scale", _scale, ["85%", "100%", "115%", "130%"], state.interface_scale)
 	_picker(
-		body, "Campaign challenge", _difficulty, ["Story", "Standard", "Hard"], state.challenge + 1
+		body,
+		"Campaign challenge",
+		_difficulty,
+		["Story", "Standard difficulty", "Hard"],
+		state.challenge + 1
 	)
 	_picker(
 		body,

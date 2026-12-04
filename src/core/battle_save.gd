@@ -14,6 +14,8 @@ var replay: Replay
 var tick: int = 0
 var checksum: String = ""
 var scenario: int = 0
+## The profile that owns a campaign battle; empty in standalone and legacy saves.
+var profile_name: String = ""
 ## Encoded CampaignState (CampaignCodec) for campaign battles, else "".
 var campaign: String = ""
 ## The morning preparations a campaign battle can be restarted from (CampaignFlow.retry).
@@ -21,6 +23,11 @@ var retry: String = ""
 ## False for a save the journal does not know as the last one written (SaveJournal): a copy
 ## put back after it was used. Its campaign loads unverified.
 var latest: bool = true
+
+
+## Campaign slots cannot be overwritten by playing another mode or opening another profile.
+static func story_path(profile: String) -> String:
+	return "user://battle-save-story-%s.json" % profile
 
 
 static func exists(path: String = PATH) -> bool:
@@ -41,7 +48,8 @@ static func write(
 	battle_scenario: int,
 	state_text: String,
 	retry_text: String,
-	path: String = PATH
+	path: String = PATH,
+	profile: String = ""
 ) -> Error:
 	var data := {
 		"build": BugReport.build_version(),
@@ -49,6 +57,7 @@ static func write(
 		"tick": world.tick,
 		"checksum": str(world.checksum()),
 		"scenario": battle_scenario,
+		"profile": profile,
 		"campaign": state_text,
 		"retry": retry_text,
 	}
@@ -83,6 +92,7 @@ static func read(path: String = PATH) -> BattleSave:
 	save.tick = maxi(0, DataConvert.to_int(fields.get("tick")))
 	save.checksum = str(fields.get("checksum", ""))
 	save.scenario = clampi(DataConvert.to_int(fields.get("scenario")), 0, 5)
+	save.profile_name = str(fields.get("profile", ""))
 	save.campaign = str(fields.get("campaign", ""))
 	save.retry = str(fields.get("retry", ""))
 	save.latest = SaveJournal.is_latest(path, text)

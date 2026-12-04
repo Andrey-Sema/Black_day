@@ -376,3 +376,74 @@ func test_oversized_front_uses_a_second_row_without_overlapping_anchors() -> voi
 			if other.point.x == current.point.x:
 				assert_true(other.point.distance_to(current.point) >= current.squad.width())
 	assert_eq(rows.size(), 2)
+
+
+func test_drag_changes_actual_files_and_preview_slots_keep_their_distances() -> void:
+	var squad := _world.spawn_squad(&"archer", 0, Vector2(450.0, 320.0), Vector2.RIGHT)
+	var ids := PackedInt32Array([squad.id])
+	var start := Vector2(750.0, 295.0)
+	var end := Vector2(750.0, 345.0)
+	var narrow := FormationPlan.drawn_line(_world, ids, start, end, false, true)[0]
+	assert_true(narrow.files < squad.members.size())
+	var spread := (
+		FormationPlan.drawn_line(_world, ids, start, end + Vector2.DOWN * 260.0, false, true)[0]
+	)
+	assert_eq(spread.files, squad.members.size())
+	for a in squad.members.size():
+		for b in range(a):
+			assert_true(narrow.slot(a).distance_to(narrow.slot(b)) >= squad.def.radius * 2.0)
+	var first := FormLineCommand.create(1, ids, start, end, false, true)
+	var copy := SimCommand.from_dict(first.to_dict()) as FormLineCommand
+	copy.apply(_world)
+	assert_eq(squad.files(), narrow.files)
+
+
+func test_resized_line_budgets_gaps_before_wrapping_mixed_squads() -> void:
+	var archers := _spawn(&"archer", Vector2(350, 320))
+	var infantry := _spawn(&"swordsman", Vector2(350, 480))
+	var ids := PackedInt32Array([archers.id, infantry.id])
+	var plan := FormationPlan.drawn_line(
+		_world, ids, Vector2(650, 342), Vector2(650, 458), false, true
+	)
+	assert_eq(plan.size(), 2)
+	if plan.size() != 2:
+		return
+	assert_near(plan[0].point.x, plan[1].point.x, 0.01, "both squads fit on the front")
+	for a in archers.members.size():
+		for b in infantry.members.size():
+			var gap := plan[0].slot(a).distance_to(plan[1].slot(b))
+			assert_true(gap >= archers.def.radius + infantry.def.radius)
+
+
+func test_resized_line_preserves_footprint_at_edges_or_refuses_it_atomically() -> void:
+	var squad := _spawn(&"archer", Vector2(150, 130))
+	var ids := PackedInt32Array([squad.id])
+	var edge := _world.bounds.end
+	var plan := FormationPlan.drawn_line(
+		_world, ids, edge - Vector2(94, 94), edge + Vector2(16, 16), false, true
+	)
+	assert_eq(plan.size(), 1)
+	if plan.size() == 1:
+		var inner := _world.bounds.grow(-squad.def.radius - 0.01)
+		for member in squad.members:
+			var slot := plan[0].slot(member.slot_index)
+			assert_true(inner.grow(0.02).has_point(slot), "body fits the world edge")
+	var small := SimWorld.new(_db, 8, Rect2(0, 0, 120, 100))
+	var packed: PackedInt32Array = []
+	for i in 8:
+		var group := small.spawn_squad(&"swordsman", 0, Vector2(50, 50), Vector2.RIGHT)
+		packed.append(group.id)
+	var impossible := FormLineCommand.create(
+		1, packed, Vector2(60, 40), Vector2(60, 62), false, true
+	)
+	assert_true(
+		(
+			FormationPlan
+			. drawn_line(small, packed, impossible.start, impossible.end, false, true)
+			. is_empty()
+		),
+		"do not compress a formation that cannot fit"
+	)
+	impossible.apply(small)
+	for id in packed:
+		assert_eq(small.get_squad(id).order, SimSquad.Order.NONE)

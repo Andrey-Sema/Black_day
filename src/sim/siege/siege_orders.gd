@@ -51,7 +51,14 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 	var siege := world.siege
 	if squad.order != SimSquad.Order.NONE:
 		siege.tasks.erase(squad.id)
-		_resolve_walk_order(world, squad)
+		if _resolve_walk_order(world, squad):
+			squad.mode = SimSquad.Mode.HOLD
+			return true
+		if squad.team == 0 and not squad.def.flyer and not squad.tunnel_open:
+			if squad.order == SimSquad.Order.MOVE or squad.order == SimSquad.Order.RETREAT:
+				squad.order_point = siege.fortress.ground_order_point(
+					squad.anchor, squad.order_point, squad.def.radius
+				)
 	var task: SiegeTask = siege.tasks.get(squad.id)
 	if task == null and squad.team == 0 and GarrisonWatch.respond(world, squad):
 		task = siege.tasks.get(squad.id)
@@ -63,20 +70,20 @@ static func prepare(world: SimWorld, squad: SimSquad) -> bool:
 	return _attacker_walk(world, squad)
 
 
-static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> void:
+## Keeps a pending exit order intact while the safe landing is occupied.
+static func _resolve_walk_order(world: SimWorld, squad: SimSquad) -> bool:
 	if squad.wall_section < 0:
-		return
-	if (
-		world.attacker_controlled
-		and squad.team == 1
-		and squad.order_point.x < world.siege.fortress.x
-	):
-		return
+		return false
+	var siege := world.siege
+	var wall := siege.fortress
+	if world.attacker_controlled and squad.team == 1 and squad.order_point.x < wall.x:
+		return false
 	if squad.order == SimSquad.Order.ATTACK and (squad.team != 0 or squad.has_rampart_positions()):
 		var target := world.get_squad(squad.order_target_id)
 		if target != null and (squad.def.is_ranged() or target.wall_section == squad.wall_section):
-			return
-	world.siege.dismount(world, squad, squad.team)
+			return false
+	siege.dismount(world, squad, squad.team)
+	return squad.wall_section >= 0
 
 
 static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
@@ -218,8 +225,12 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		# the way are walked round or hacked through (FieldWorks). They used to keep the
 		# squad at the waiting spot whenever the player had built anything on the field, and
 		# whole waves stood and stared (a player's report, 0.18.0).
-		var face := wall.face(wall.section_at(squad.anchor.y), 1, squad.def.radius + 2.0)
-		wait = Vector2(face.x, squad.anchor.y)
+		var section := SiegeThreats.recover_foot_lane(world, squad)
+		var face := wall.face(section, 1, squad.def.radius + 2.0)
+		var margin := squad.def.radius
+		wait = Vector2(
+			face.x, clampf(squad.anchor.y, section.band.x + margin, section.band.y - margin)
+		)
 		at_wall = true
 	wait = (
 		WaitingLine.along_wall(world, squad, wait)
@@ -392,6 +403,8 @@ static func _engine_task(
 			var order := SquadOrder.new(SimSquad.Order.ATTACK, crew.anchor, squad.facing, crew.id)
 			squad.issue(order, false)
 		return true
+	if SiegeThreats.intercept_camp_guard(world, squad, machine):
+		return false
 	return _hit_engine(world, squad, machine) or not machine.active()
 
 
@@ -445,7 +458,7 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 	var inside := squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0
 	var outside := wall.side(machine.pos) > 0.0 and inside
 	var way_out := wall.nearest_passage(squad.anchor, machine.pos, squad.def.radius) != null
-	var post := _post_against(siege, machine)
+	var post := EngineAim.wall_post(siege, machine)
 	if outside and post != null and not squad.def.has_tag(&"cavalry"):
 		var at_foot := absf(machine.pos.x - wall.x) <= wall.half_width + WALL_STRIKE_REACH
 		if shoot or (at_foot and (squad.wall_section >= 0 or not way_out)):
@@ -495,17 +508,6 @@ static func idle_engine_fire(world: SimWorld, squad: SimSquad) -> bool:
 	return true
 
 
-## The standing wall section facing [param machine] (the one it works on once there), or
-## null when that section is breached or held by the enemy.
-static func _post_against(siege: SiegeBattle, machine: SiegeMachine) -> SiegeSegment:
-	var section := siege.fortress.section_at(machine.pos.y)
-	if machine.state != SiegeMachine.State.APPROACH:
-		section = siege.fortress.segments[machine.target_section]
-	if section.hp == 0 or section.captured:
-		return null
-	return section
-
-
 static func _strike_engine(
 	world: SimWorld, squad: SimSquad, machine: SiegeMachine, reach: float, shoot: bool
 ) -> void:
@@ -518,7 +520,7 @@ static func _strike_engine(
 		if not unit.is_alive() or not _engine_in_reach(siege, unit, machine, reach):
 			continue
 		if shoot:
-			if world.supplies != null and not world.supplies.pay_shot(unit):
+			if not BattleSupplies.pay_shot(world, unit):
 				continue
 			unit.cooldown_ticks = unit.def.attack_interval_ticks
 			_shoot_engine(world, siege, unit, machine)

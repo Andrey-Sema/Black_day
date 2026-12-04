@@ -138,3 +138,14 @@ static func _score(siege: SiegeBattle, tower: SiegeTower, distance: float) -> fl
 	elif TowerLines.reach(siege, tower) >= distance:
 		score -= THREAT_PULL
 	return score
+
+
+## The standing wall section facing [param machine] (the one it works on once there), or
+## null when that section is breached or held by the enemy.
+static func wall_post(siege: SiegeBattle, machine: SiegeMachine) -> SiegeSegment:
+	var section := siege.fortress.section_at(machine.pos.y)
+	if machine.state != SiegeMachine.State.APPROACH:
+		section = siege.fortress.segments[machine.target_section]
+	if section.hp == 0 or section.captured:
+		return null
+	return section

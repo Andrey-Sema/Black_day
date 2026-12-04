@@ -109,10 +109,7 @@ static func _disarm(
 static func _detonate(world: SimWorld, siege: SiegeBattle, trap: SiegeTrap) -> void:
 	if world.tick < trap.ready_at:
 		return
-	if (
-		world.supplies != null
-		and not world.supplies.spend_powder(world.supplies.costs.powder_per_mine)
-	):
+	if not BattleSupplies.charge_powder(world, world.db.rules.economy.powder_per_mine):
 		return
 	trap.damage(trap.hp)
 	var reach := trap.profile.reach
@@ -241,6 +238,8 @@ static func damage_powder(world: SimWorld, siege: SiegeBattle, amount: int) -> v
 		return
 	if world.supplies != null:
 		world.supplies.lose_warehouse()
+	elif world.commander != null and world.commander.camp != null:
+		world.commander.camp.powder = 0
 	var radius := siege.catalog.number("powder_reach")
 	var damage := roundi(siege.catalog.number("powder_damage"))
 	blast(world, siege.powder_position, radius, damage)

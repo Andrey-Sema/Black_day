@@ -98,12 +98,15 @@ func build(input_config: InputConfig) -> void:
 	minimap.offset_right = -12
 	minimap.offset_top = -174
 	minimap.offset_bottom = -12
+	# Keep interactive HUD controls outside the camera edge zone even at the smallest scale.
+	var edge_inset := ceilf(BattleCamera.EDGE_ZONE / GameOptions.SCALES[0])
 	var right := VBoxContainer.new()
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	right.offset_left = -470
-	right.offset_right = -12
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_left = -edge_inset - 458.0
+	right.offset_right = -edge_inset
 	right.offset_top = 52
 	siege_panel = SiegePanel.new()
 	right.add_child(siege_panel)
@@ -131,8 +134,9 @@ func build(input_config: InputConfig) -> void:
 	settings.pressed.connect(action_requested.emit.bind(&"open_bindings"))
 	overlay.add_child(settings)
 	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	settings.offset_left = -150
-	settings.offset_right = -12
+	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	settings.offset_left = -edge_inset - 138.0
+	settings.offset_right = -edge_inset
 	settings.offset_top = 12
 	settings.offset_bottom = 44
 	bindings = InputBindingsWindow.new()
@@ -250,11 +254,12 @@ func build(input_config: InputConfig) -> void:
 	)
 	overlay.add_child(field_guide)
 	overlay.add_child(side_menu)
-	side_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	side_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	side_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
-	side_menu.offset_right = -8.0
 	side_menu.set_folded(false)
+	side_menu.set_anchors_and_offsets_preset(
+		Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, roundi(edge_inset)
+	)
 	side_menu.action.connect(action_requested.emit)
 	side_menu.hero.connect(panel.hero_requested.emit)
 	overlay.add_child(first_sight)

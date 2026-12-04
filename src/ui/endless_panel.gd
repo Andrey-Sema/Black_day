@@ -11,6 +11,7 @@ const ACTION := EndlessCommand.Action
 var _title := Label.new()
 var _info := Label.new()
 var _repair := Button.new()
+var _powder := Button.new()
 var _dismiss := Button.new()
 var _next := Button.new()
 var _hires := GridContainer.new()
@@ -39,6 +40,7 @@ func _init() -> void:
 	body.add_child(row)
 	for entry: Array in [
 		[_repair, "Repair walls", ACTION.REPAIR, "Mend every damaged section and tower."],
+		[_powder, "Buy powder", ACTION.BUY_POWDER, "Buy a shipment of gunpowder."],
 		[_dismiss, "Dismiss selected", ACTION.DISMISS, "Send the selected squads away."],
 		[_next, "Next round now", ACTION.NEXT_WAVE, "End the truce and call the next round."],
 	]:
@@ -101,6 +103,9 @@ func refresh(world: SimWorld, selected: int) -> void:
 		tr("War chest: %d gold · next round in %d s · repairs %d gold per section, %d for the gate")
 		% [camp.gold, seconds, repair, repair * economy.gate_repair_multiplier]
 	)
+	_info.text += "\n" + tr("Powder · %d/%d") % [camp.powder, economy.base_powder]
+	_powder.text = tr("Powder · %d g") % economy.powder_price
+	_powder.disabled = not camp.can_buy_powder()
 	_repair.disabled = camp.gold < repair
 	_dismiss.disabled = selected == 0
 	for id: StringName in _hire_buttons:

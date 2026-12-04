@@ -15,6 +15,11 @@ const LOSS_WEIGHT: int = 150
 const MIN_DEAD: int = 12
 const MIN_WEIGHT: int = -MAX_STATION_WEIGHT - LOSS_WEIGHT
 
+## Recent losses make a lane temporarily unattractive while this assault is in progress.
+const LOSS_WINDOW: int = 90 * SimWorld.TICK_RATE
+const LOSS_THREAT: int = 18
+const LOSS_THREAT_CAP: int = 270
+
 var lanes := PackedInt32Array()
 var troops := Vector2i.ZERO
 
@@ -89,3 +94,24 @@ func lane_weight(index: int) -> int:
 
 func threat(present: Vector2i) -> Vector2i:
 	return (present * 3 + troops) / 4
+
+
+static func recent_losses(world: SimWorld, scouting_depth: float) -> PackedInt32Array:
+	var wall := world.siege.fortress
+	var result := PackedInt32Array()
+	result.resize(wall.segments.size())
+	for corpse in world.corpses:
+		if (
+			corpse.team == 1
+			and corpse.tick >= world.tick - LOSS_WINDOW
+			and corpse.pos.x > wall.x
+			and corpse.pos.x < wall.x + scouting_depth
+		):
+			result[wall.section_at(corpse.pos.y).index] += 1
+	return result
+
+
+static func pressure(observed: PackedInt32Array, lane: int) -> int:
+	if lane < 0 or lane >= observed.size():
+		return 0
+	return mini(LOSS_THREAT_CAP, observed[lane] * LOSS_THREAT)

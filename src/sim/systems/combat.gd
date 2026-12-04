@@ -113,7 +113,7 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
 		if not world.front.firearm_ready(world, shooter.team):
 			return
-	if world.supplies != null and not world.supplies.pay_shot(shooter):
+	if not BattleSupplies.pay_shot(world, shooter):
 		if world.talk != null:
 			var squad := world.get_squad(shooter.squad_id)
 			if squad != null and squad.talk_flags & BattleTalk.SAID_NO_AMMO == 0:

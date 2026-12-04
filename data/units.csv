@@ -17,9 +17,9 @@ militia,swords,1,melee,86,0,28.8,11,8,blade,0,26,1.0,300,none,0,0,0,0,3,1.5,8,2,
 swordsman,swords,2,melee,144,3,27.5,12,12,blade,0,26,0.9,300,none,0,0,0,0,8,1.6,8,2,220,66,infantry,
 pikeman,polearms,3,melee,185,4,23.2,12,13,pierce,0,46,1.2,300,none,0,0,0,0,5,1.5,7,2,210,72,infantry|polearm|brace,cavalry:2.5
 halberdier,polearms,4,melee,235,6,22.4,12,20,blade,0.2,40,1.3,300,none,0,0,0,0,8,1.8,5,1,275,83,infantry|polearm|armored|brace,cavalry:1.8|armored:1.4
-archer,shooters,2,ranged,79,1,30.7,11,10,pierce,0.1,420,1.4,460,arrow,520,38,4,0,8,1.6,8,1,180,50,infantry|ranged,flyer:1.65
-crossbowman,shooters,3,ranged,92,3,27.9,11,26,pierce,0.5,372,3.2,440,bolt,700,26,6,0,8,1.7,6,1,210,61,infantry|ranged,armored:1.3|flyer:1.35
-arquebusier,shooters,4,ranged,125,2,27.9,11,53,shot,0.7,340,3.8,400,bullet,1800,24,7,0,6,2,5,1,200,61,infantry|ranged|gunpowder,armored:1.2
+archer,shooters,2,ranged,79,1,30.7,11,13,pierce,0.1,420,1.4,460,arrow,520,38,4,0,8,1.6,8,1,180,50,infantry|ranged,flyer:1.65
+crossbowman,shooters,3,ranged,92,3,27.9,11,34,pierce,0.5,372,3.2,440,bolt,700,26,6,0,8,1.7,6,1,210,61,infantry|ranged,armored:1.3|flyer:1.35
+arquebusier,shooters,4,ranged,125,2,27.9,11,69,shot,0.7,340,3.8,400,bullet,1800,24,7,0,6,2,5,1,200,61,infantry|ranged|gunpowder,armored:1.2
 scout_rider,cavalry,1,melee,167,1,84.6,16,11,blade,0,30,0.9,500,none,0,0,0,0.8,6,1.5,8,1,180,55,cavalry|fast,ranged:1.6
 gendarme,cavalry,5,melee,483,10,73.6,17,39,pierce,0.3,34,1.4,400,none,0,0,0,1.5,6,1.6,4,1,260,99,cavalry|armored,infantry:1.4
 rondashier,swords,3,melee,185,4,25.8,12,14,blade,0,27,1.0,300,none,0,0,0,0,11,1.5,7,2,210,72,infantry|shield,
@@ -37,8 +37,8 @@ swordmaster,swords,5,melee,280,8,26.6,13,29,blade,0.18,30,1.04,350,none,0,0,0,0,
 spearman,polearms,1,melee,101,1,28.8,11,9,pierce,0,38,1.05,300,none,0,0,0,0,4,1.5,8,2,135,52,infantry|polearm|brace,cavalry:1.85
 billman,polearms,2,melee,134,3,25.8,11,14,blade,0.11,39,1.21,310,none,0,0,0,0,6,1.7,8,2,220,63,infantry|polearm,armored:1.35|cavalry:1.35
 guard_pike,polearms,5,melee,250,7,22.4,12,20,pierce,0.22,55,1.36,340,none,0,0,0,0,9,1.7,5,1,300,90,infantry|polearm|armored|brace|elite,cavalry:2.9
-slinger,shooters,1,ranged,74,0,31.6,10,8,blunt,0.05,330,1.48,380,bolt,515,39,3,0,5,1.8,8,1,130,45,infantry|ranged,specialist:1.45
-musketeer,shooters,5,ranged,136,3,26,11,81,shot,0.78,437,4.1,490,bullet,2050,20,7,0,9,1.7,5,1,325,76,infantry|ranged|gunpowder|elite,armored:1.5
+slinger,shooters,1,ranged,74,0,31.6,10,10,blunt,0.05,330,1.48,380,bolt,515,39,3,0,5,1.8,8,1,130,45,infantry|ranged,specialist:1.45
+musketeer,shooters,5,ranged,136,3,26,11,105,shot,0.78,437,4.1,490,bullet,2050,20,7,0,9,1.7,5,1,325,76,infantry|ranged|gunpowder|elite,armored:1.5
 dragoon,cavalry,2,ranged,191,2,54.3,16,32,shot,0.4,370,2.95,475,bullet,1500,36,9,0,5,1.8,7,1,325,64,cavalry|ranged|gunpowder,ranged:1.25
 reiter,cavalry,3,ranged,246,5,57,16,49,shot,0.48,238,2.5,395,bullet,1590,23,14,0,7,1.8,6,1,320,73,cavalry|ranged|gunpowder,armored:1.4
 winged_hussar,cavalry,4,melee,371,6,76.4,17,28,pierce,0.16,39,1.21,460,none,0,0,0,1.65,9,1.6,5,1,235,87,cavalry|armored|fast,ranged:1.72
@@ -71,10 +71,10 @@ war_captain,special,4,melee,361,5,30.1,14,31,blade,0.22,34,1.15,380,none,0,0,0,0
 shield_captain,special,4,melee,377,9,23.2,14,19,blunt,0.15,30,1.15,360,none,0,0,0,0,8,1.6,1,1,270,106,infantry|captain|armored|shield|bulwark|enemy_only,
 routier,swords,1,melee,98,0,28.8,11,9,blade,0,26,1.0,300,none,0,0,0,0,3,1.5,8,2,150,36,infantry|mercenary,
 hobelar,cavalry,1,melee,190,1,84.6,16,13,blade,0,30,0.9,500,none,0,0,0,0.8,6,1.5,8,1,270,45,cavalry|fast|mercenary,ranged:1.6
-longbowman,shooters,2,ranged,90,1,30.7,11,11,pierce,0.1,420,1.4,460,arrow,520,38,5,0,8,1.6,8,1,270,41,infantry|ranged|mercenary,flyer:1.65
+longbowman,shooters,2,ranged,90,1,30.7,11,15,pierce,0.1,420,1.4,460,arrow,520,38,5,0,8,1.6,8,1,270,41,infantry|ranged|mercenary,flyer:1.65
 gallowglass,polearms,2,melee,153,3,25.8,11,16,blade,0.11,39,1.21,310,none,0,0,0,0,6,1.7,8,2,330,52,infantry|polearm|mercenary,armored:1.35|cavalry:1.35
-arbalester,shooters,3,ranged,105,3,27.9,11,30,pierce,0.5,372,3.2,440,bolt,700,26,7,0,8,1.7,6,1,315,50,infantry|ranged|mercenary,armored:1.3|flyer:1.35
+arbalester,shooters,3,ranged,105,3,27.9,11,39,pierce,0.5,372,3.2,440,bolt,700,26,7,0,8,1.7,6,1,315,50,infantry|ranged|mercenary,armored:1.3|flyer:1.35
 stradiot,cavalry,3,ranged,280,5,57,16,56,pierce,0.48,238,2.5,395,bolt,900,23,16,0,7,1.8,6,1,480,60,cavalry|ranged|mercenary,armored:1.4
 landsknecht,swords,4,melee,261,5,24.1,13,27,blade,0.22,33,1.28,340,none,0,0,0,0,8,2,5,1,400,66,infantry|armored|mercenary,polearm:1.55
-janissary,shooters,4,ranged,142,2,27.9,11,60,shot,0.7,340,3.35,400,bullet,1800,24,8,0,6,2,5,1,300,50,infantry|ranged|gunpowder|mercenary,armored:1.2
+janissary,shooters,4,ranged,142,2,27.9,11,78,shot,0.7,340,3.35,400,bullet,1800,24,8,0,6,2,5,1,300,50,infantry|ranged|gunpowder|mercenary,armored:1.2
 cuirassier,cavalry,5,melee,551,10,73.6,17,44,pierce,0.3,34,1.4,400,none,0,0,0,1.5,6,1.6,4,1,390,81,cavalry|armored|mercenary,infantry:1.4

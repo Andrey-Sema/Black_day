@@ -170,27 +170,69 @@ func _resolve(state: CampaignState) -> bool:
 	return CampaignBattle.settle(state, world)
 
 
-## Most scenes last one day and never see a dawn, so a market or guild bought earlier in the
-## story paid nothing: a scene now opens with their daily yield.
-func test_a_scene_opens_with_the_market_and_guild_yield() -> void:
+func test_next_mission_has_its_own_keep_and_preserves_the_veteran_roster() -> void:
 	var profile := StoryProfile.new()
-	var first := profile.unlocked(db.story)[0]
-	var plain := profile.prepare(db, first)
-	var without := CampaignState.start(db, 5, 0, 0)
-	profile._carry(without, db)
-	plain.buildings["market"] = true
-	plain.buildings["guild"] = true
-	var built := CampaignState.start(db, 5, 0, 0)
-	profile._carry(built, db)
-	var food := 0  # the market also sells the new dawn's food (0.17.0)
-	for entry in built.ledger.entries:
-		if entry["reason"] == "food":
-			food -= DataConvert.to_int(entry["amount"])
-	assert_true(food > 0)
-	assert_eq(built.gold - without.gold, built.economy.market_income - food)
-	assert_empty(built.audit(), "the yield is an honest ledger entry")
-	# The guild's crystal of the dawn (0.20.0: in the story it never came).
-	assert_eq(built.mana - without.mana, db.rules.doctrine.guild_crystals, "the guild's crystal")
+	var previous := profile.prepare(db, db.story.start)
+	previous.earn("assault", 12000)
+	for kind: String in ["market", "guild", "house", "castle", "quarry", "armory", "barracks"]:
+		assert_eq(previous.build(db, kind), "", kind)
+	while previous.roster.size() < previous.squad_cap():
+		assert_eq(previous.hire(db, &"archer"), "")
+	previous.roster[0]["name"] = "Ada"
+	previous.roster[0]["xp"] = 36
+	previous.roster[0][CampaignDeployment.WALL] = 3
+	previous.roster[1][CampaignDeployment.SPOT] = [10.0, 50.0]
+	previous.books["swords"] = ["damage", "health"]
+	previous.vouchers["market"] = 45
+	previous.quarry_crew = 2
+	previous.kits = 2
+	previous.hungry = true
+	previous.phase = PHASE.VICTORY
+	previous.day = previous.duration
+	assert_true(profile.record_victory(db))
+	var next := profile.prepare(db, profile.unlocked(db.story)[0])
+	assert_eq(next.buildings, {"warehouse": true}, "only the fresh scenario buildings")
+	assert_true((next.fort.get("buildings", []) as Array).is_empty(), "no old physical works")
+	assert_eq(next.roster.size(), previous.roster.size(), "no veteran squads are discarded")
+	assert_eq(next.roster[0]["name"], "Ada")
+	assert_eq(next.roster[0]["xp"], 36)
+	assert_false(next.roster[0].has(CampaignDeployment.WALL), "wall posts are site-local")
+	assert_false(next.roster[1].has(CampaignDeployment.SPOT), "field posts are site-local")
+	assert_eq(next.books, previous.books)
+	assert_true(next.vouchers.is_empty())
+	assert_eq(next.quarry_crew + next.reserve + next.kits, 0, "local stock is not portable")
+	assert_true(next.roster.size() > next.squad_cap(), "over-cap veterans do not create barracks")
+	assert_false(next.hire(db, &"archer").is_empty())
+	assert_eq(next.mana, previous.mana, "the former guild cannot pay from a different fortress")
+	assert_true(StoryCodec.decode(StoryCodec.encode(profile), db) != null)
+
+
+func test_the_second_mission_starts_with_rations_but_needs_a_market_on_day_two() -> void:
+	var profile := StoryProfile.new()
+	var first := profile.prepare(db, db.story.start)
+	first.phase = PHASE.VICTORY
+	first.day = first.duration
+	assert_true(profile.record_victory(db))
+	var next := profile.prepare(db, profile.unlocked(db.story)[0])
+	assert_eq(next.day, 1)
+	assert_false(next.hungry, "the garrison has rations on arrival before the market is built")
+	assert_false(next.buildings.has("market"), "the test does not bypass the new food rules")
+	var loaded := StoryCodec.decode(StoryCodec.encode(profile), db)
+	assert_true(loaded != null)
+	assert_false(loaded.battle.hungry, "rations survive checkpoint reloads")
+	assert_true(CampaignBattle.begin(next, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(next, db))
+	assert_false(world.supplies.hungry, "the first battle does not reduce combat strength")
+	next.phase = PHASE.NIGHT
+	var night := StoryCodec.decode(StoryCodec.encode(profile), db)
+	assert_true(night != null, "story checkpoints preserve completed assaults before a raid")
+	assert_eq(night.battle.phase, PHASE.NIGHT)
+	assert_eq(night.battle.build(db, "market"), "")
+	assert_true(night.battle.advance())
+	assert_false(night.battle.hungry, "a market built during preparations feeds day two")
+	assert_true(next.advance())
+	assert_eq(next.day, 2)
+	assert_true(next.hungry, "without a market the next dawn still has normal hunger")
 
 
 ## A player: "mana crystals do not pile up from day to day". Crystals won in a battle stay

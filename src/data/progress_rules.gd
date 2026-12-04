@@ -21,9 +21,11 @@ var tactician_cooldown_percent: int
 var paragon_level: int
 var paragon_range_percent: int
 var paragon_resolve: int
-## Story: share of the last battle's reward carried whole into the next scene (percent); the
-## rest of the gold still carries at 1 / economy.story_gold_carry_divisor.
+## Share of the last battle's reward carried into the next scene (percent); other savings
+## carry at 1 / economy.story_gold_carry_divisor, subject to the same contribution cap.
 var story_reward_carry_percent: int
+## Maximum total contribution from the previous scene, including warehouse stores.
+var story_gold_carry_cap: int
 ## Story: gold the next scene gets from the stores of a warehouse that stood to the end.
 var story_warehouse_gold: int
 ## A blown-up warehouse is rebuilt for this share of its price (percent).

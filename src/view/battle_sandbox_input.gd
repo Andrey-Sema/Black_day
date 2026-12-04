@@ -72,6 +72,7 @@ func receive(event: InputEvent) -> void:
 	if _battle.runner == null or event.is_echo() or hud.bindings.visible:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
+		reset_gestures()
 		# Menus handle cancel immediately without accessing the simulation.
 		hud.cancel(not _battle._story.open, _battle._can_continue())
 		_battle.get_viewport().set_input_as_handled()
@@ -304,6 +305,8 @@ func _open_tower(point: Vector2) -> bool:
 
 ## A box whose release never reached the field (over a panel or the window edge) ends here.
 func _finish_lost_drag() -> void:
+	if _gesture.active and not Input.is_action_pressed(&"order"):
+		_gesture.cancel()
 	if _dragging and not _touch.active() and not Input.is_action_pressed(&"select"):
 		_handle_selection(_battle.get_viewport().get_mouse_position(), false, false, false)
 

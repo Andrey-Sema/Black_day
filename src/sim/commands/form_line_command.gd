@@ -5,10 +5,16 @@ extends SquadCommand
 var start: Vector2
 var end: Vector2
 var queued: bool
+var resize: bool = false
 
 
 static func create(
-	p_tick: int, ids: PackedInt32Array, p_start: Vector2, p_end: Vector2, append_order: bool = false
+	p_tick: int,
+	ids: PackedInt32Array,
+	p_start: Vector2,
+	p_end: Vector2,
+	append_order: bool = false,
+	p_resize: bool = false
 ) -> FormLineCommand:
 	var cmd := FormLineCommand.new()
 	cmd.tick = p_tick
@@ -16,6 +22,7 @@ static func create(
 	cmd.start = p_start
 	cmd.end = p_end
 	cmd.queued = append_order
+	cmd.resize = p_resize
 	return cmd
 
 
@@ -35,9 +42,12 @@ func validate(world: SimWorld) -> String:
 
 
 func apply(world: SimWorld) -> void:
-	for placement in FormationPlan.drawn_line(world, squad_ids, start, end, queued):
+	for placement in FormationPlan.drawn_line(world, squad_ids, start, end, queued, resize):
 		placement.squad.issue(
-			SquadOrder.new(SimSquad.Order.MOVE, placement.point, placement.facing), queued
+			SquadOrder.new(
+				SimSquad.Order.MOVE, placement.point, placement.facing, -1, placement.files
+			),
+			queued
 		)
 
 
@@ -46,6 +56,8 @@ func to_dict() -> Dictionary:
 	data["start"] = [start.x, start.y]
 	data["end"] = [end.x, end.y]
 	data["queued"] = queued
+	if resize:
+		data["resize"] = true
 	return data
 
 
@@ -55,4 +67,5 @@ static func from_dict(data: Dictionary) -> FormLineCommand:
 	cmd.start = read_point(data.get("start"))
 	cmd.end = read_point(data.get("end"))
 	cmd.queued = DataConvert.to_bool(data.get("queued"))
+	cmd.resize = DataConvert.to_bool(data.get("resize"))
 	return cmd

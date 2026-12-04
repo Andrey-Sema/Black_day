@@ -60,6 +60,9 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"barn": {} if raid else barn_today(state),
 	}
 	var works: Dictionary = replay.setup["campaign"]
+	if raid and db != null:
+		works["raid_offers"] = _raid_offers(state, db)
+		works["raid_kits"] = state.kits
 	if state.keep_rules != null and not state.keep.is_empty():
 		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
 		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
@@ -175,6 +178,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		if on_wall and world.siege.mount(world, squad, section):
 			continue
+		DefenderGround.place(world, squad, anchor)
 		if spot.is_finite():
 			continue
 		pending[next_section] += 1
@@ -320,6 +324,33 @@ static func raid_room(state: CampaignState) -> int:
 	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
 
 
+## A live raid carries the campaign's eligible hires and both prices into deterministic replays.
+static func _raid_offers(state: CampaignState, db: GameDB) -> Dictionary:
+	var offers: Dictionary = {}
+	for id: StringName in db.units:
+		var def := db.get_unit(id)
+		if (
+			not def.is_hireable()
+			or def.has_tag(&"mercenary")
+			or not raid_refusal(state, def).is_empty()
+		):
+			continue
+		offers[String(id)] = [
+			state.hire_price(def, false),
+			state.hire_price(def) if TownLife.uses_kit(state, def) else -1
+		]
+	return offers
+
+
+static func raid_refusal(state: CampaignState, def: UnitDef) -> String:
+	var lock := CampaignEvents.hire_lock(state, def)
+	if not lock.is_empty():
+		return lock
+	if state.has_trial(CampaignState.Trial.ARCHERS_ONLY) and not def.is_ranged():
+		return "Challenge: only shooters may be hired."
+	return ""
+
+
 ## Squads hired during the raid (RaidHireCommand) join the army: paid now, from the gold the
 ## battle began with, and their survivors are counted like the rest of the roster.
 static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
@@ -328,9 +359,13 @@ static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
 		var kind := StringName(supplies.raid_kinds[i])
 		if not world.db.has_unit(kind):
 			continue
-		state.pay("hire", mini(supplies.raid_prices[i], state.gold))
+		var price := supplies.raid_prices[i]
+		if price > state.gold:
+			continue
+		state.pay("hire", price)
 		supplies.deployment[state.next_id] = supplies.raid_squads[i]
 		state.reinforce(world.db.get_unit(kind))
+	state.kits = maxi(0, state.kits - supplies.raid_kits_used)
 
 
 static func settle(state: CampaignState, world: SimWorld) -> bool:
@@ -362,10 +397,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.buildings.erase("warehouse")
 		state.powder = mini(state.powder, state.powder_cap())
 	var economy := state.economy
-	# Every kill pays, with no cap per battle (only the campaign's gold_limit holds).
-	var bounty := world.supplies.bounty
-	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
-	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + bounty
+	var loot := salvage(world.supplies, state, raid)
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	_enlist_raid_hires(state, world)
@@ -417,6 +449,15 @@ static func _sabotage_targets(state: CampaignState) -> Array:
 
 ## What a battle's events leave behind: a broken gate, the fallen's weight on the traitors'
 ## chance, buildings out of action tomorrow.
+## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
+static func salvage(supplies: BattleSupplies, state: CampaignState, raid: bool) -> int:
+	var economy := state.economy
+	var bounty := supplies.bounty
+	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
+	var raw := roundi(supplies.kills * economy.loot_per_kill) + bounty
+	return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+
+
 static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:
 	if incidents == null or state.event_rules == null:
 		return

@@ -144,6 +144,11 @@ static func _machine_work(
 
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
+	var powder := tower.powder_cost(world.db.rules.economy)
+	if powder > 0:
+		var stock := BattleSupplies.powder_stock(world)
+		if stock >= 0 and stock < powder:
+			return
 	var point := tower.point(siege.fortress)
 	var spotted := TowerSupport.spotting(siege, tower)
 	var reach := TowerLines.reach(siege, tower) * (1.0 + spotted.y)
@@ -163,7 +168,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	var unit := choice.unit
 	if machine == null and unit == null:
 		return
-	if world.front != null and mode == &"ball" and not world.front.firearm_ready(world, 0):
+	if world.front != null and powder > 0 and not world.front.firearm_ready(world, 0):
 		tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return  # a misfire in the rain: checked first, so it no longer burns the powder
 	if tower.profile.id in Misfortune.GUN_TOWERS:
@@ -171,11 +176,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 			siege.message("A gun jammed at section %d", [tower.section + 1])
 			return
-	if (
-		tower.profile.mode == &"ball"
-		and world.supplies != null
-		and not world.supplies.spend_powder(world.supplies.costs.powder_per_cannon)
-	):
+	if powder > 0 and not BattleSupplies.charge_powder(world, powder):
 		return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)

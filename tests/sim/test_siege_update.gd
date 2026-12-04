@@ -98,6 +98,27 @@ func test_lucky_find_applies_to_tier_three_and_is_credited_once() -> void:
 	assert_empty(state.audit())
 
 
+func test_lucky_find_has_a_cooldown_even_when_tier_three_kills_bunch_up() -> void:
+	var state := _campaign()
+	db.rules.events.find_chance = 10000
+	assert_true(CampaignBattle.begin(state, false))
+	var world := _battle(state)
+	var incidents := world.siege.incidents
+	var def := db.get_unit(&"pikeman")
+	incidents.lucky_find(world, def)
+	var first := world.supplies.found_gold
+	assert_true(first >= db.rules.events.find_gold_min)
+	for i in 30:
+		incidents.lucky_find(world, def)
+	assert_eq(world.supplies.found_gold, first)
+	world.tick = SiegeIncidents.FIND_COOLDOWN - 1
+	incidents.lucky_find(world, def)
+	assert_eq(world.supplies.found_gold, first)
+	world.tick += 1
+	incidents.lucky_find(world, def)
+	assert_true(world.supplies.found_gold >= first + db.rules.events.find_gold_min)
+
+
 func test_masons_spend_in_wall_tower_building_order_at_dawn() -> void:
 	var state := _campaign()
 	var point := Vector2(690.0, 810.0)

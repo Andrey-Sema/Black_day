@@ -296,12 +296,12 @@ func mana_cap() -> int:
 
 ## Hiring price of [param def]; mages cost extra without a guild, story boons cost less, the
 ## armory's kit takes a share off (TownLife.kit_price).
-func hire_price(def: UnitDef) -> int:
+func hire_price(def: UnitDef, include_kit: bool = true) -> int:
 	var fee := economy.guildless_mage_fee
 	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
-	var price := TownLife.kit_price(
-		self, def, StoryBoons.hire_price(self, def, def.cost_gold) + extra
-	)
+	var price := StoryBoons.hire_price(self, def, def.cost_gold) + extra
+	if include_kit:
+		price = TownLife.kit_price(self, def, price)
 	return Doctrine.discount(self, "hire_percent", price)
 
 

@@ -272,6 +272,7 @@ class Director:
 	## economy.loot_per_kill + economy.kill_bounty on top).
 	var endless_start_gold: int
 	var endless_round_gold: int
+	var endless_spoils_cap: int
 	## Extra attacker gold per endless wave: endless_bonus_gold[i] for waves up to
 	## endless_bonus_waves[i], the last value beyond the last threshold.
 	var endless_bonus_waves: Array[int] = []
@@ -347,6 +348,8 @@ class Economy:
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
+	var assault_salvage_cap: int
+	var raid_salvage_cap: int
 	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
 	## pays. Added on top of the loot; neither has a cap per battle.
 	var kill_bounty: Array[int] = []

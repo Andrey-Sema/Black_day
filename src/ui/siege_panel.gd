@@ -322,7 +322,12 @@ func update_scenario(
 		_availability(siege, gate, squads)
 	if world.supplies != null:
 		_campaign_availability(siege, world.db.rules.economy, management)
-	_gold = gold if _economy != null else -1
+	var camp := world.commander.camp if world.commander != null else null
+	if camp != null:
+		_economy = camp.economy
+		for action in SiegeCommand.PREPARATION_ACTIONS:
+			_block(action, not camp.in_truce(), "Available during the night truce.")
+	_gold = (camp.gold if camp != null else gold) if _economy != null else -1
 	if previous_economy != _economy and _described_tower != null:
 		_show_profile(_described_tower, true)
 	for action: int in _buttons:
@@ -404,7 +409,11 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	var gate_lost := gate.hp == 0 or gate.captured
 	_block(ACTION.OPEN_GATE, gate_lost, UiHints.SECTION_TAKEN)
 	_block(ACTION.LOWER_GRATE, gate_lost, UiHints.SECTION_TAKEN)
-	var broken := siege.incidents != null and siege.incidents.gate_broken
+	var broken := (
+		siege.incidents != null
+		and siege.incidents.gate_broken
+		and gate.index == siege.fortress.gate_index
+	)
 	_block(ACTION.OPEN_GATE, broken, UiHints.GATE_BROKEN)
 	_block(ACTION.LOWER_GRATE, broken, UiHints.GATE_BROKEN)
 	_block(ACTION.MOUNT, section.hp == 0, UiHints.SECTION_DOWN)

@@ -4,6 +4,8 @@ extends SceneTree
 ## challenge and reports how often the keep holds.
 ## The garrison plays worse than a person, so its hold rate is a lower bound for players.
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
+## --offset=N: start at chapter index N (paired with --every for nonoverlapping shards).
+## --progress: print each completed chapter so interrupted runs can be resumed.
 ## The standalone three-day campaign (difficulty = commander level): add --standalone=SEEDS.
 ## --keep=auto: the bot buys keep works with the renown a player has at each scene
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
@@ -53,12 +55,18 @@ func _initialize() -> void:
 		return
 	var challenges: Array[int] = [-1, 0, 1]
 	var every := 1
+	var offset := 0
+	var progress := false
 	var standalone := 0
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--challenges="):
 			challenges.clear()
 			for part in arg.trim_prefix("--challenges=").split(","):
 				challenges.append(part.to_int())
+		elif arg == "--progress":
+			progress = true
+		elif arg.begins_with("--offset="):
+			offset = maxi(0, arg.trim_prefix("--offset=").to_int())
 		elif arg.begins_with("--every="):
 			every = maxi(1, arg.trim_prefix("--every=").to_int())
 		elif arg.begins_with("--rule="):
@@ -95,13 +103,18 @@ func _initialize() -> void:
 		var played := 0
 		var lost: PackedStringArray = []
 		graves.clear()
-		for index in range(0, db.story.order.size(), every):
+		for index in range(offset, db.story.order.size(), every):
 			var id := db.story.order[index]
 			played += 1
-			if _campaign(id, challenge):
+			var won := _campaign(id, challenge)
+			if progress:
+				print("case %d %d %s %s" % [challenge, index, id, "won" if won else fell_on])
+			if won:
 				held += 1
 			else:
 				lost.append("%s@%s" % [id, fell_on])
+		if played == 0:
+			continue
 		print(
 			(
 				"| %s | %d/%d (%d%%) | %s | %s |"

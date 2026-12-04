@@ -68,23 +68,16 @@ func refresh(world: SimWorld, state: CampaignState) -> void:
 	_info.text = tr("Gold %d · squads you may still hire tonight: %d") % [gold, left]
 	for kind: StringName in _buttons:
 		var button := _buttons[kind]
-		var refusal := hire_refusal(state, world.db.get_unit(kind))
-		button.disabled = not refusal.is_empty() or _prices[kind] > gold
+		var refusal := CampaignBattle.raid_refusal(state, world.db.get_unit(kind))
+		var quoted := supplies.raid_price(kind)
+		_prices[kind] = quoted if quoted >= 0 else state.hire_price(world.db.get_unit(kind))
+		button.text = "%s · %d g" % [UiText.unit(kind), _prices[kind]]
+		button.disabled = not refusal.is_empty() or quoted < 0 or quoted > gold
 		button.tooltip_text = (
 			tr(refusal)
 			if not refusal.is_empty()
 			else tr("%d soldiers") % world.db.get_unit(kind).squad_size
 		)
-
-
-## Why the campaign [param state] may not hire [param def] tonight; empty when it may.
-static func hire_refusal(state: CampaignState, def: UnitDef) -> String:
-	var lock := CampaignEvents.hire_lock(state, def)
-	if not lock.is_empty():
-		return lock
-	if state.has_trial(CampaignState.Trial.ARCHERS_ONLY) and not def.is_ranged():
-		return "Challenge: only shooters may be hired."
-	return ""
 
 
 ## One button per hireable squad, cheapest first, at the campaign's price.

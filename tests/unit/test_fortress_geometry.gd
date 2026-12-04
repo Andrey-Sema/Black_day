@@ -34,13 +34,25 @@ func test_an_open_gate_and_a_breach_let_bodies_through_their_band() -> void:
 	gate.leaves_open = true
 	assert_eq(_wall.ground_step(origin, goal, RADIUS), goal, "an open gate lets through")
 	var squeezed := _wall.ground_step(origin, Vector2(goal.x, gate.band.y + 50.0), RADIUS)
-	assert_eq(squeezed.y, gate.band.y - RADIUS, "kept inside the gate opening")
+	assert_eq(squeezed.y, gate.center() + 25.0 - RADIUS, "kept inside the baked arch")
+	var shoulder := Vector2(0.0, 26.0)
+	assert_eq(_wall.ground_step(origin + shoulder, goal + shoulder, RADIUS).x, outer)
+	assert_true(_wall.blocks_line(origin + shoulder, goal + shoulder, 0.0))
 	var section := _wall.segments[0]
 	var wide := Vector2(outer + 20.0, section.center())
 	section.damage(section.max_hp)
 	assert_true(section.passable(), "a breach")
 	var through := _wall.ground_step(wide, Vector2(_wall.x - 200.0, section.center()), RADIUS)
 	assert_eq(through.x, _wall.x - 200.0, "a breach lets through")
+
+
+func test_a_waypoint_inside_the_arch_does_not_force_a_squad_through_it() -> void:
+	var gate := _wall.segments[_wall.gate_index]
+	gate.leaves_open = true
+	var inside := _wall.center(gate) + Vector2(-12.0, 4.0)
+	var waypoint := _wall.center(gate) + Vector2(-9.0, -8.0)
+	assert_eq(_wall.ground_goal(inside, waypoint, RADIUS), waypoint)
+	assert_eq(_wall.ground_step(inside, waypoint, RADIUS), waypoint)
 
 
 func test_routes_lead_to_the_nearest_way_in() -> void:

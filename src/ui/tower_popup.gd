@@ -95,11 +95,21 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 	_title.text = tr(tower.profile.title)
 	var full := tower.max_hp(siege.catalog)
 	_condition.text = tr("%d/%d HP · Level %d") % [tower.hp, full, tower.level]
+	var powder := BattleSupplies.powder_stock(world)
+	var shot := tower.powder_cost(world.db.rules.economy)
+	if powder >= 0 and shot > powder:
+		_condition.text += "\n" + tr("Not enough gunpowder")
 	var preparing := state != null and state.can_manage()
+	var camp := world.commander.camp if world.commander != null else null
 	var at_battle := (
-		state == null and world.supplies == null and siege.phase == SiegeBattle.Phase.ASSAULT
+		state == null
+		and world.supplies == null
+		and siege.phase == SiegeBattle.Phase.ASSAULT
+		and (camp == null or camp.in_truce())
 	)
 	_refresh_upkeep(tower, full, state, preparing)
+	if world.commander != null and world.commander.camp != null:
+		_refresh_truce(world, tower, full)
 	_refresh_upgrade(_power, tower, SiegeTower.Branch.POWER, state, preparing, at_battle)
 	_refresh_upgrade(_range, tower, SiegeTower.Branch.RANGE, state, preparing, at_battle)
 	var foot := (
@@ -118,12 +128,36 @@ func _refresh_upkeep(tower: SiegeTower, full: int, state: CampaignState, prepari
 	_demolish.disabled = not preparing
 	var limit := tr("Fortification work is available in the morning and at night.")
 	_repair.tooltip_text = limit if not preparing else ""
+	if preparing and _repair.disabled:
+		var reason := (
+			"This section is already repaired." if tower.hp >= full else "Not enough gold."
+		)
+		_repair.tooltip_text = tr(reason)
 	_demolish.tooltip_text = limit
 	if preparing:
 		var share := CampaignDemolition.refund_percent(state.economy, tower.hp, full)
 		var refund := CampaignDemolition.tower_price(state, state.economy, tower) * share / 100
 		_demolish.text = tr("Demolish · +%d g") % refund
 		_demolish.tooltip_text = "Tear the tower down: 70% of its price comes back, less if damaged."
+
+
+func _refresh_truce(world: SimWorld, tower: SiegeTower, full: int) -> void:
+	var camp := world.commander.camp
+	var price := camp.economy.repair_cost
+	_repair.text = tr("Repair · %d g") % price
+	var reason := ""
+	if not camp.in_truce():
+		reason = "Available during the night truce."
+	elif tower.hp >= full:
+		reason = "This section is already repaired."
+	elif camp.gold < price:
+		reason = "Not enough gold."
+	elif tower.heat_until > world.tick or tower.struck_until > world.tick:
+		reason = "This tower cannot be repaired yet."
+	elif not tower.on_field() and world.siege.fortress.segments[tower.section].captured:
+		reason = "This section is captured."
+	_repair.disabled = not reason.is_empty()
+	_repair.tooltip_text = tr(reason) if _repair.disabled else ""
 
 
 func _refresh_upgrade(

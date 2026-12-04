@@ -30,9 +30,18 @@ func validate(world: SimWorld) -> String:
 		return "no more squads tonight"
 	if not world.db.has_unit(profile) or not world.db.get_unit(profile).is_hireable():
 		return "unknown squad"
-	if world.db.get_unit(profile).has_tag(&"mercenary"):
+	return _validate_offer(world.db.get_unit(profile), supplies)
+
+
+func _validate_offer(def: UnitDef, supplies: BattleSupplies) -> String:
+	if def.has_tag(&"mercenary"):
 		return "mercenaries are hired at their camp in the morning"
-	if price < 0 or price > supplies.starting_gold - supplies.raid_spent():
+	var quoted := supplies.raid_price(profile)
+	if quoted < 0:
+		return "This squad is unavailable."
+	if price != quoted:
+		return "invalid raid hire price"
+	if quoted > supplies.starting_gold - supplies.raid_spent():
 		return "not enough gold"
 	return ""
 
@@ -41,11 +50,13 @@ func apply(world: SimWorld) -> void:
 	if not validate(world).is_empty():
 		return  # the second of two hires sent in the same tick
 	var supplies := world.supplies
-	var squad := world.spawn_squad(profile, 0, muster_point(world), Vector2.RIGHT)
+	var muster := DefenderGround.muster(world, world.db.get_unit(profile), muster_point(world))
+	if not muster.is_finite():
+		world.siege.message("No free ground for another squad.")
+		return
+	var squad := world.spawn_squad(profile, 0, muster, Vector2.RIGHT)
 	BattleSupplies.drill_garrison(world, squad)
-	supplies.raid_squads.append(squad.id)
-	supplies.raid_kinds.append(String(profile))
-	supplies.raid_prices.append(price)
+	supplies.record_raid_hire(squad, price)
 	world.report("Raid: hired %s for %d gold" % [profile, price])
 
 

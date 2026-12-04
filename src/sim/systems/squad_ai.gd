@@ -29,6 +29,8 @@ const RETARGET_MARGIN_SQ: float = 0.7225
 ## gate it used to march in place for good, deaf to the enemy beating on it.
 const STALL_TICKS: int = SimWorld.TICK_RATE * 4
 const STALL_PROGRESS: float = 6.0
+## Do not let repeatedly switching corners keep an unreachable order alive forever.
+const STALL_ROUTE_LIMIT: int = 8
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
@@ -115,12 +117,14 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 	squad.mode = (
 		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
 	)
-	if _move_anchor(world, squad, squad.order_point, 0.0, 1.0, true):
+	var point := squad.order_point
+	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	if _move_anchor(world, squad, point, 0.0, 1.0, true, waypoint):
 		squad.facing = squad.order_facing
 		squad.has_hold_point = true
 		squad.finish_order()
 		squad.mode = SimSquad.Mode.HOLD
-	elif _stalled(squad):
+	elif _stalled(squad, waypoint):
 		if world.siege != null and squad.team == 0:
 			var wall := world.siege.fortress
 			if wall.side(squad.anchor) != wall.side(squad.order_point):
@@ -145,14 +149,34 @@ static func _wait_for_allied_gate(world: SimWorld, squad: SimSquad) -> bool:
 
 
 ## True once [param squad] has made no headway towards its order point for STALL_TICKS.
-static func _stalled(squad: SimSquad) -> bool:
+static func _stalled(squad: SimSquad, waypoint: Vector2) -> bool:
 	var distance := squad.anchor.distance_to(squad.order_point)
 	if distance < squad.stall_best - STALL_PROGRESS or _any_engaged(squad):
 		squad.stall_best = minf(distance, squad.stall_best)
 		squad.stall_ticks = 0
+		squad.stall_route.clear()
+		return false
+	if not waypoint.is_equal_approx(squad.order_point) and _route_progress(squad, waypoint):
+		squad.stall_ticks = 0
 		return false
 	squad.stall_ticks += 1
 	return squad.stall_ticks >= STALL_TICKS
+
+
+## A legal corner may lead away from the order at first. Measure progress along that leg
+## as well, without crediting oscillation back along a previously visited leg.
+static func _route_progress(squad: SimSquad, waypoint: Vector2) -> bool:
+	if waypoint.is_equal_approx(squad.prev_anchor):
+		return false
+	if not squad.stall_route.has(waypoint):
+		if squad.stall_route.size() >= STALL_ROUTE_LIMIT:
+			return false
+		squad.stall_route[waypoint] = squad.prev_anchor.distance_to(waypoint)
+	var distance := squad.anchor.distance_to(waypoint)
+	if distance > squad.stall_route[waypoint] - STALL_PROGRESS:
+		return false
+	squad.stall_route[waypoint] = distance
+	return true
 
 
 static func _fight(
@@ -311,9 +335,11 @@ static func _move_anchor(
 	point: Vector2,
 	stop_distance: float,
 	speed_factor: float,
-	face_travel: bool
+	face_travel: bool,
+	waypoint: Vector2 = Vector2.INF
 ) -> bool:
-	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	if not waypoint.is_finite():
+		waypoint = point if world.siege == null else world.siege.anchor_goal(squad, point)
 	var routed := not waypoint.is_equal_approx(point)
 	var stop := 0.0 if routed else stop_distance
 	var offset := waypoint - squad.anchor
@@ -326,7 +352,8 @@ static func _move_anchor(
 		factor *= world.db.rules.tactics.wild_pace
 	else:
 		var scatter := squad.cohesion_error()
-		if scatter < COHESION_STOP:
+		var gate_transit := scatter >= COHESION_EASE and _uses_narrow_gate(world, squad, waypoint)
+		if scatter < COHESION_STOP or gate_transit:
 			squad.straggler_wait = 0
 		elif squad.straggler_wait < STRAGGLER_PATIENCE:
 			squad.straggler_wait += 1
@@ -336,7 +363,8 @@ static func _move_anchor(
 		# whole squad surge and halt in turns. (Easing all the way to zero instead froze
 		# shooters falling back while they reload: frost mages lost 13 of their duels.)
 		var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
-		factor *= lerpf(1.0, 0.5, lag)
+		if not gate_transit:
+			factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.flyer:
@@ -348,6 +376,32 @@ static func _move_anchor(
 	if face_travel and distance > 1.0:
 		squad.facing = offset / distance
 	return not routed and travel >= distance - stop and squad.anchor.is_equal_approx(requested)
+
+
+## Riders and infantry have to bunch up to pass a standing arch. The anchor must clear the
+## opening, rather than asking the rear files to re-form their line against solid shoulders.
+## Each member still follows the same swept collision and rejoins its own slot afterward.
+static func _uses_narrow_gate(world: SimWorld, squad: SimSquad, waypoint: Vector2) -> bool:
+	if world.siege == null or squad.def.flyer or squad.tunnel_open or squad.wall_section >= 0:
+		return false
+	var wall := world.siege.fortress
+	var clearance := wall.half_width + squad.def.radius + 10.0
+	if absf(squad.anchor.x - wall.x) > clearance * 3.0:
+		return false
+	var anchor_side := wall.side(squad.anchor)
+	var crossing := anchor_side != wall.side(waypoint)
+	var line := waypoint.y if absf(waypoint.x - wall.x) <= clearance else squad.anchor.y
+	if crossing:
+		line = wall.crossing_y(squad.anchor, waypoint)
+	var gate := wall.section_at(line)
+	if not gate.gate or gate.hp == 0 or not wall.passage_contains(gate, line, squad.def.radius):
+		return false
+	if crossing or absf(waypoint.x - wall.x) <= clearance:
+		return true
+	for member in squad.members:
+		if not member.withdrawing and wall.side(member.pos) != anchor_side:
+			return true
+	return false
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:

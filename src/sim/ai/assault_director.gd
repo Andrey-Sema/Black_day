@@ -28,6 +28,8 @@ var hard: bool = false
 var oaths: int
 var raid: bool
 var endless: bool = false
+## Observed dead in recent attacks, aggregated once per wave rather than per soldier.
+var recent_lane_losses := PackedInt32Array()
 var budget: int
 var wave_count: int
 var spent: int = 0
@@ -35,6 +37,8 @@ var waves: int = 0
 var next_wave: int = 1
 var smoke: Vector2
 var smoke_until: int = 0
+## A raid smoke charge is carried in, not spent while still at the field edge.
+var raid_smoke_squad: int = -1
 var feint_squad: int = -1
 var feint_until: int = 0
 var main_section: int = 0
@@ -99,6 +103,8 @@ func make_endless(economy: RulesCatalog.Economy) -> void:
 
 func update(world: SimWorld) -> void:
 	_resolve_feint(world)
+	if raid_smoke_squad >= 0:
+		NightRaid.update_smoke(world, self)
 	ruses.update(world, self)
 	if world.camp == null and world.siege != null and not raid and not endless:
 		world.camp = EnemyCamp.new()
@@ -111,10 +117,10 @@ func update(world: SimWorld) -> void:
 		return
 	if has_pending() and world.tick >= next_wave:
 		if endless:
-			_prepare_endless_wave(world)
 			if world.alive_count(1) >= rules.endless_unit_cap:
 				next_wave = world.tick + SimWorld.TICK_RATE * 3
 				return
+			_prepare_endless_wave(world)
 		if world.camp != null and not world.camp.opened and not raid and not endless:
 			world.camp.open(world, self, camp_day, camp_keep)
 		var before := world.squads.size()
@@ -128,12 +134,16 @@ func update(world: SimWorld) -> void:
 
 
 func _send_wave(world: SimWorld) -> void:
+	observe_wave_losses(world)
+	if raid:
+		NightRaid.send(world, self)
+		return
 	if world.front != null:
 		FactionWave.send(world, self)
 		return
 	var siege := world.siege
 	var gate := siege.fortress.gate_index
-	main_section = gate if difficulty == Difficulty.RECRUIT and not raid else weakest(world, -1)
+	main_section = gate if difficulty == Difficulty.RECRUIT else weakest(world, -1)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
 	limit = ruses.prepare(world, self, limit)
 	var alternate := weakest(world, main_section)
@@ -157,20 +167,18 @@ func _send_wave(world: SimWorld) -> void:
 	_hire_sapper(world, main_section, limit)
 	var main := siege.fortress.segments[main_section]
 	var engine := &"ram" if main.gate else &"ladder"
-	if raid:
-		engine = &"petardier" if main.gate else &"miner"
 	_engine(world, engine, main_section, limit, 175.0)
 	_ladders(world, main_section, limit)
 	_squad(world, front, main_section, limit, 135.0)
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
-	if difficulty >= Difficulty.VETERAN and not raid:
+	if difficulty >= Difficulty.VETERAN:
 		_squad(world, &"medic", main_section, limit, 290.0)
-	if two_fronts and not raid:
+	if two_fronts:
 		_second_front(world, alternate, limit)
 	elif _splits(world) and alternate >= 0:
 		# Two breaches at once (0.19.0): the wave no longer piles into one killing ground.
 		_contest_flank(world, alternate, limit, &"rondashier", &"crossbowman")
-	if raid or (difficulty >= Difficulty.VETERAN and waves > 0):
+	if difficulty >= Difficulty.VETERAN and waves > 0:
 		_smoke_attack(world, main_section, limit)
 	var reserve := &"wight" if (oaths & Oath.DREAD) != 0 else &"crossbowman"
 	_squad(world, reserve, main_section, limit, 360.0)
@@ -181,13 +189,7 @@ func _send_wave(world: SimWorld) -> void:
 	ruses.launch(world, squads_from, machines_from, [front, reserve, &"swordsman"])
 	waves += 1
 	next_wave = world.tick + SideStats.slow_clock(world, rules.wave_interval_ticks)
-	if raid:
-		announce(
-			world,
-			"Night raid: weak section %d, %s; %d/%d gold",
-			[main_section + 1, reason, spent, budget]
-		)
-	elif difficulty == Difficulty.RECRUIT:
+	if difficulty == Difficulty.RECRUIT:
 		announce(world, "Wave %d: gate assault, %s; %d/%d gold", [waves, reason, spent, budget])
 	else:
 		announce(
@@ -208,6 +210,10 @@ func _splits(world: SimWorld) -> bool:
 	return posmod(hash([world.rng_seed, waves, "split"]), 100) < chance
 
 
+func observe_wave_losses(world: SimWorld) -> void:
+	recent_lane_losses = AssaultIntel.recent_losses(world, rules.wait_distance * 2.0)
+
+
 func weakest(world: SimWorld, excluded: int) -> int:
 	var best := -1
 	var score := INF
@@ -225,8 +231,9 @@ func weakest(world: SimWorld, excluded: int) -> int:
 		var tower := world.siege.tower_on(section.index)
 		if tower != null and tower.hp > 0:
 			weight += 150.0
-		if hard or intel != null:
+		if difficulty >= Difficulty.VETERAN or intel != null:
 			weight += AttackPlan.crossfire(world.siege, section)
+		weight += AssaultIntel.pressure(recent_lane_losses, section.index)
 		for squad in world.squads:
 			if (
 				squad.team == 0
@@ -422,24 +429,8 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 func _hire_sapper(world: SimWorld, lane: int, limit: int) -> void:
 	var wall := world.siege.fortress
 	var start := wall.face(wall.segments[lane], 1, 130.0)
-	if _nearby_trap(world.siege, start, 310.0) != null:
+	if EnemyAdaptation.nearby_trap(world.siege, start, 310.0) != null:
 		_squad(world, &"sapper", lane, limit, 114.0, false)
-
-
-static func _nearby_trap(siege: SiegeBattle, at: Vector2, reach: float) -> SiegeTrap:
-	var best := reach * reach
-	var result: SiegeTrap
-	for trap: SiegeTrap in siege.traps.values():
-		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
-			best = distance
-			result = trap
-	for trap in siege.works.traps:
-		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
-			best = distance
-			result = trap
-	return result
 
 
 func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
@@ -524,7 +515,7 @@ func _clear_trap(world: SimWorld, squad: SimSquad) -> bool:
 	var wall := world.siege.fortress
 	if not squad.def.has_tag(&"sapper") or squad.anchor.x >= wall.x + rules.wait_distance + 240.0:
 		return false
-	var trap := _nearby_trap(world.siege, squad.anchor, 230.0)
+	var trap := EnemyAdaptation.nearby_trap(world.siege, squad.anchor, 230.0)
 	if trap == null:
 		return false
 	SquadAI.move_for_siege(world, squad, trap.position, 8.0)

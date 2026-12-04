@@ -390,6 +390,11 @@ func checksum() -> int:
 		data.append(squad.stance)
 		data.append(squad.fire_mode)
 		data.append(squad.formation)
+		if squad.siege_detour_lane >= 0:
+			data.append(squad.siege_detour_lane)
+			data.append(squad.siege_detour_until)
+		if squad.front_files > 0:
+			data.append(squad.front_files)
 		data.append(hash(squad.speed_factor))
 		data.append(hash(squad.march_speed))
 		if squad.assault_marker.is_finite():
@@ -410,6 +415,8 @@ func checksum() -> int:
 			data.append(queued.target_id)
 			data.append(hash(queued.point))
 			data.append(hash(queued.facing))
+			if queued.front_files > 0:
+				data.append(queued.front_files)
 	for projectile in projectiles.active:
 		data.append(projectile.id)
 		data.append(projectile.arrive_tick)
@@ -440,6 +447,13 @@ func checksum() -> int:
 		data.append(commander.camp.checksum())
 	if commander != null:
 		data.append(commander.ruses.checksum())
+		if commander.raid_smoke_squad >= 0:
+			data.append(commander.raid_smoke_squad)
+		if (
+			not commander.recent_lane_losses.is_empty()
+			and commander.recent_lane_losses.count(0) < commander.recent_lane_losses.size()
+		):
+			data.append(hash(commander.recent_lane_losses))
 	if camp != null:
 		data.append(camp.checksum())
 	if front != null:

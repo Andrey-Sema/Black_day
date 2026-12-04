@@ -365,6 +365,8 @@
 	"test_native.gd :: test_the_bridge_falls_back_without_the_library": 0.03,
 	"test_native.gd :: test_the_separation_kernel_matches_the_reference_push_for_push": 5.67,
 	"test_native_sprites.gd :: test_native_soldiers_are_drawn_exactly_like_the_reference": 10.62,
+	"test_night_raid_camera.gd :: test_panning_survives_raid_pause_menu_drag_release_and_phase_change": 5.97,
+	"test_night_raid_camera.gd :: test_the_raid_controls_leave_room_for_edge_panning": 1.61,
 	"test_objectives.gd :: test_a_clean_well_recovers": 0.03,
 	"test_objectives.gd :: test_enemies_at_the_well_poison_it_and_lose_the_battle": 0.05,
 	"test_objectives.gd :: test_slaying_the_commander_wins_at_once": 0.04,

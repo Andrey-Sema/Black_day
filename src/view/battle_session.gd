@@ -24,6 +24,7 @@ var _review := BattleReview.new()
 var _records := RecordBook.load_local()
 var _story := StoryFlow.new()
 var _resume: BattleSave
+var _restored_world: SimWorld
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
 var _pending_orders := PendingOrders.new()
 ## The battle was paused for a hint at first sight (and resumes when it closes).
@@ -32,6 +33,7 @@ var _hint_held: bool = false
 
 func _init() -> void:
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
+	_hud.menu.standalone_available = _has_standalone_save
 
 
 ## A hint at first sight opens (pause, unless already paused) or closes (resume what it paused).
@@ -83,10 +85,12 @@ func _on_endless_request(operation: EndlessCommand.Action, kind: StringName) -> 
 func _menu_action(action: StringName) -> void:
 	match action:
 		&"continue":
-			if _story.open and BattleSave.exists():
-				_load_battle()
-			elif _story.open and not _story.unfinished().is_empty():
-				_story.request("deploy", _story.unfinished())
+			if not _story.unfinished().is_empty():
+				_continue_story()
+			else:
+				_continue_standalone()
+		&"continue_standalone":
+			_continue_standalone()
 		&"save", &"main", &"quit":
 			_save_battle()
 		&"commander":
@@ -128,7 +132,52 @@ func _in_battle() -> bool:
 
 
 func _can_continue() -> bool:
-	return BattleSave.exists() or not _story.unfinished().is_empty()
+	return not _story.unfinished().is_empty() or _has_standalone_save()
+
+
+func _has_standalone_save() -> bool:
+	var save := BattleSave.read()
+	if save == null:
+		return false
+	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
+	return _valid_save(save, state, false)
+
+
+func _continue_standalone() -> void:
+	if not _load_battle(BattleSave.PATH, false):
+		_story.open = true
+		_failed_save()
+
+
+## The map and title both resume the active story. Starting a fresh mission remains a deploy.
+func _request_story(action: String, value: String) -> void:
+	if action == "menu":
+		_hud.menu.open(GameMenu.Mode.MAIN, _can_continue())
+	elif action == "deploy" and value == _story.unfinished() and not value.is_empty():
+		_continue_story()
+	else:
+		if action == "open" and not _story.open:
+			_save_battle()
+		_story.request(action, value)
+
+
+func _continue_story() -> void:
+	var path := BattleSave.story_path(_story.profile.name)
+	if _load_battle(path, true):
+		return
+	# Older builds wrote story and standalone battles to the same slot. Inspect it without
+	# consuming it unless it is demonstrably the active story's valid save.
+	if not BattleSave.exists(path) and _load_battle(BattleSave.PATH, true):
+		return
+	if BattleSave.exists(path):
+		_failed_save()
+	if _story.can_return(_campaign.state):
+		_story.open = false
+		if scenario != 0:
+			scenario = 0
+			_open_scenario()  # this profile was active before we opened a different mode
+	else:
+		_story.request("deploy", _story.unfinished())
 
 
 ## Battle history, diagnostics and, once a finished battle's re-play agrees (BattleWitness),
@@ -144,39 +193,66 @@ func _review_battle() -> void:
 
 ## Saves the battle in progress (pause menu, leaving for the menu, closing the window).
 func _save_battle() -> void:
-	if not _in_battle() or world.get_winner() != SimWorld.NO_WINNER:
+	if not _in_battle():
 		return
 	runner.collect()
+	if world.get_winner() != SimWorld.NO_WINNER:
+		return
+	var owner := _story.battle_owner(_campaign.state) if scenario == 0 else ""
+	if scenario == 0 and not _campaign.state.story_id.is_empty() and owner.is_empty():
+		return  # never place an ownerless story battle in the standalone slot
 	var state := CampaignCodec.encode(_campaign.state) if scenario == 0 else ""
-	var error := BattleSave.write(world, replay, scenario, state, _campaign.retry)
+	var path := BattleSave.story_path(owner) if not owner.is_empty() else BattleSave.PATH
+	var error := BattleSave.write(world, replay, scenario, state, _campaign.retry, path, owner)
 	_hud.menu.say("Battle saved." if error == OK else "Could not save the battle.")
 
 
-## Opens the saved battle; the save is used up (saving again writes a new one).
-func _load_battle() -> void:
-	_resume = BattleSave.read()
-	BattleSave.remove()
-	var state := (
-		CampaignCodec.decode(_resume.campaign, db, true)
-		if _resume != null and _resume.scenario == 0
-		else null
-	)
-	if _resume == null or (_resume.scenario == 0 and state == null):
-		_resume = null
-		_story.notice = "The saved battle cannot be loaded on this version."
-		_story.dirty = true
-		return
-	if state != null and not _story.can_resume(state):
-		_resume = null
-		if not _story.unfinished().is_empty():
-			_story.request("deploy", _story.unfinished())
-		return
+## Verify routing and replay before changing the active world or consuming the file.
+func _load_battle(path: String, story: bool) -> bool:
+	var save := BattleSave.read(path)
+	if save == null:
+		return false
+	var state := CampaignCodec.decode(save.campaign, db, true) if save.scenario == 0 else null
+	if not _valid_save(save, state, story):
+		return false
+	var restored := BattleSetup.from_replay(db, save.replay)
+	if not save.fast_forward(restored):
+		return false
 	if state != null:
-		state.verified = state.verified and _resume.latest
-		_story.adopt(_campaign, state, _resume.retry)
-	scenario = _resume.scenario
+		state.verified = state.verified and save.latest
+		_story.adopt(_campaign, state, save.retry)
+	_resume = save
+	_restored_world = restored
+	scenario = save.scenario
 	_story.open = false
 	_open_scenario()
+	BattleSave.remove(path)
+	return true
+
+
+func _valid_save(save: BattleSave, state: CampaignState, story: bool) -> bool:
+	if save.scenario != 0:
+		return not story and save.profile_name.is_empty()
+	if state == null or state.phase not in CampaignCodec.BATTLES:
+		return false
+	if not story:
+		return state.story_id.is_empty() and save.profile_name.is_empty()
+	var config: Variant = save.replay.setup.get("campaign")
+	if not config is Dictionary:
+		return false
+	var setup: Dictionary = config
+	var raid := state.phase == CampaignState.Phase.RAID
+	return (
+		_story.can_resume(state, save)
+		and str(setup.get("mission", "")) == state.story_id
+		and DataConvert.to_int(setup.get("day")) == state.day
+		and DataConvert.to_bool(save.replay.setup.get("raid")) == raid
+	)
+
+
+func _failed_save() -> void:
+	_story.notice = "The saved battle cannot be loaded on this version."
+	_story.dirty = true
 
 
 func _notification(what: int) -> void:
@@ -200,13 +276,21 @@ func _schedule_ticks(delta: float) -> void:
 ## ticks that come due join the backlog. Waiting in collect() instead froze the whole frame.
 func _hold_frame(delta: float) -> void:
 	runner.held_frames += 1
-	if not _hud.bindings.visible:
-		_camera.pan(delta, get_viewport().gui_get_hovered_control() == null)
+	_pan_camera(delta)
 	_shown_alpha = held_alpha(_shown_alpha, ticker, delta)
 	_soldiers.glide(_shown_alpha, delta)
 	_feedback.hold(_shown_alpha, ticker, _camera, delta)
 	_fit_chatter()
 	_schedule_ticks(delta)
+
+
+## A passive raid panel may fill the right edge; it must not eat edge scrolling.
+func _pan_camera(delta: float) -> void:
+	if _hud.bindings.visible or _hud.menu.visible or _story.open:
+		return
+	var hovered := get_viewport().gui_get_hovered_control()
+	var blocks_edge := hovered is BaseButton or hovered is ScrollBar or hovered is LineEdit
+	_camera.pan(delta, not blocks_edge)
 
 
 func _fit_chatter() -> void:

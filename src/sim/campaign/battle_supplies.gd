@@ -39,6 +39,9 @@ var raid_room: int = 0
 var raid_squads: PackedInt32Array = []
 var raid_kinds: PackedStringArray = []
 var raid_prices: PackedInt32Array = []
+var raid_kits_used: int = 0
+var _raid_kits: int = 0
+var _raid_offers: Dictionary = {}
 
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
@@ -48,6 +51,11 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
 	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
+	if raid_room > 0:
+		var offers: Variant = stocks.get("raid_offers")
+		if offers is Dictionary:
+			_raid_offers = offers as Dictionary
+		_raid_kits = clampi(DataConvert.to_int(stocks.get("raid_kits")), 0, TownLife.MAX_KITS)
 	hungry = DataConvert.to_bool(stocks.get("hungry"))
 	doctrine = Doctrine.read_battle(stocks.get("doctrine"))
 	var taught: Variant = stocks.get("books", {})
@@ -76,12 +84,29 @@ func spend_mana(amount: int) -> bool:
 	return true
 
 
-func pay_shot(unit: SimUnit) -> bool:
-	if unit.team != 0:
-		return true
-	if unit.def.has_tag(&"gunpowder"):
-		return spend_powder(costs.powder_per_shot)
-	return true  # mages cast freely: mana is gone from the game
+## -1 means a practice mode without stock accounting, not an empty magazine.
+static func powder_stock(world: SimWorld) -> int:
+	if world.supplies != null:
+		return world.supplies.powder
+	if world.commander != null and world.commander.camp != null:
+		return world.commander.camp.powder
+	return -1
+
+
+static func charge_powder(world: SimWorld, amount: int) -> bool:
+	if world.supplies != null:
+		return world.supplies.spend_powder(amount)
+	if world.commander != null and world.commander.camp != null:
+		return world.commander.camp.spend_powder(amount)
+	return true
+
+
+static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
+	return (
+		unit.team != 0
+		or not unit.def.has_tag(&"gunpowder")
+		or charge_powder(world, world.db.rules.economy.powder_per_shot)
+	)
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.
@@ -114,6 +139,32 @@ static func drill_at_war_school(world: SimWorld, squad: SimSquad) -> void:
 	drill.guard_percent += rules.war_school_guard_percent
 
 
+## A missing quote is not an offer. A kit is spent in the sim before another order can use it.
+func raid_price(kind: StringName) -> int:
+	var raw: Variant = _raid_offers.get(String(kind))
+	if not raw is Array or (raw as Array).size() != 2:
+		return -1
+	var prices := raw as Array
+	var full := DataConvert.to_int(prices[0], -1)
+	if full < 1:
+		return -1
+	var discounted := DataConvert.to_int(prices[1], -1)
+	return (
+		discounted
+		if _raid_kits > raid_kits_used and discounted > 0 and discounted <= full
+		else full
+	)
+
+
+func record_raid_hire(squad: SimSquad, price: int) -> void:
+	var prices: Array = _raid_offers[String(squad.def.id)]
+	if _raid_kits > raid_kits_used and price == DataConvert.to_int(prices[1], -1):
+		raid_kits_used += 1
+	raid_squads.append(squad.id)
+	raid_kinds.append(String(squad.def.id))
+	raid_prices.append(price)
+
+
 ## Gold the raid's hires have taken from what the battle began with.
 func raid_spent() -> int:
 	var total := 0
@@ -143,5 +194,6 @@ func checksum() -> int:
 				raid_squads
 			]
 			+ ([crystals] if crystals > 0 else [])
+			+ ([raid_prices, raid_kits_used] if not raid_prices.is_empty() else [])
 		)  # battles without crystals keep their sums
 	)

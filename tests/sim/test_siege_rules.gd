@@ -21,7 +21,7 @@ func test_mages_cast_without_mana_and_surge_now_and_then() -> void:
 	world.supplies = BattleSupplies.new({}, db.rules.economy)  # no mana at all
 	var mages := world.spawn_squad(&"frost_mage", 0, Vector2(700, 300), Vector2.RIGHT)
 	var target := world.spawn_squad(&"militia", 1, Vector2(1000, 300), Vector2.LEFT).members[0]
-	assert_true(world.supplies.pay_shot(mages.members[0]), "a mage needs no mana")
+	assert_true(BattleSupplies.pay_shot(world, mages.members[0]), "a mage needs no mana")
 	var magic := db.rules.magic
 	Arcana.surge(world, mages)
 	var first := mages.surge_at - world.tick
@@ -141,3 +141,15 @@ func test_both_sides_get_more_gold() -> void:
 	assert_eq(director.budget, expected)
 	var raid := AssaultDirector.new(db.rules.director, 1, 0, true)
 	assert_eq(raid.budget, db.rules.director.raid_budget + 3200)
+
+
+func test_campaign_salvage_is_capped_but_each_small_win_still_pays() -> void:
+	var state := CampaignState.start(db, 219, 0, 0)
+	var supplies := BattleSupplies.new({}, db.rules.economy)
+	for i in 5:
+		supplies.record_kill(db.get_unit(&"militia"))
+	assert_eq(CampaignBattle.salvage(supplies, state, false), 15)
+	for i in 500:
+		supplies.record_kill(db.get_unit(&"halberdier"))
+	assert_eq(CampaignBattle.salvage(supplies, state, false), state.economy.assault_salvage_cap)
+	assert_eq(CampaignBattle.salvage(supplies, state, true), state.economy.raid_salvage_cap)

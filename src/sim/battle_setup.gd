@@ -117,6 +117,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
 				world.commander.make_endless(db.rules.economy)
+				world.siege.toggle_night_repair()  # paid automatic repairs are opt-in
 				world.siege.incidents = SiegeIncidents.new(db.rules.events, {"friendly_only": true})
 				world.front = Battlefront.new(
 					db,

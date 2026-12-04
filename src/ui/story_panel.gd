@@ -86,6 +86,7 @@ func _ready() -> void:
 func _header(body: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	body.add_child(row)
+	_button(row, "Main menu", func() -> void: requested.emit("menu", ""))
 	for act in range(1, StoryCatalog.ACT_COUNT + 1):
 		_button(row, tr("Act %d") % act, _choose_act.bind(act))
 	var space := Control.new()

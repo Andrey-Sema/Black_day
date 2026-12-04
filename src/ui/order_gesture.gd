@@ -7,6 +7,7 @@ extends RefCounted
 const DRAW_LINE_DISTANCE: float = 20.0  ## viewport pixels a drag needs to become a drawn line
 const PROJECTION := BattleSpace.PROJECTION
 const LINE_TINT := Color(0.95, 0.86, 0.46, 0.9)
+const INVALID_TINT := Color(0.95, 0.34, 0.29, 0.9)
 const RALLY_TINT := Color("90b8e4")
 
 var active: bool = false
@@ -42,7 +43,9 @@ func release(
 	var ids := selection.ids()
 	var free_hand := orders.armed_action == &"" and not ids.is_empty()
 	if free_hand and start_viewport.distance_to(viewport_point) >= DRAW_LINE_DISTANCE:
-		return FormLineCommand.create(world.tick + 1, ids, start, point, queued)
+		if FormationPlan.drawn_line(world, ids, start, point, queued, true).is_empty():
+			return null
+		return FormLineCommand.create(world.tick + 1, ids, start, point, queued, true)
 	if free_hand and world.siege != null and not world.attacker_controlled:
 		var siege_order := siege_order_at(world, projected, ids)
 		if siege_order != null:
@@ -90,13 +93,14 @@ func draw_preview(
 	if ids.is_empty():
 		return
 	var endpoint := PROJECTION.affine_inverse() * mouse_projected
-	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued)
-	canvas.draw_line(PROJECTION * start, PROJECTION * endpoint, LINE_TINT, 2.0)
+	var plan := FormationPlan.drawn_line(world, ids, start, endpoint, queued, true)
+	var tint := INVALID_TINT if plan.is_empty() else LINE_TINT
+	canvas.draw_line(PROJECTION * start, PROJECTION * endpoint, tint, 2.0)
 	for placement in plan:
 		RangeRings.preview(canvas, placement.squad, placement.point)
-		var lateral := (
-			Vector2(-placement.facing.y, placement.facing.x) * placement.squad.width() * 0.5
-		)
+		var lateral := Vector2(-placement.facing.y, placement.facing.x) * placement.width() * 0.5
+		for i in placement.squad.members.size():
+			canvas.draw_circle(PROJECTION * placement.slot(i), 4.0, LINE_TINT)
 		var pos := PROJECTION * placement.point
 		canvas.draw_line(
 			PROJECTION * (placement.point - lateral),

@@ -36,6 +36,9 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		if not _defend(state):
 			return
 		if day < state.economy.days:
+			# Guns draw from one purse and one powder store; prepare before the raid.
+			_resupply_powder(state)
+			_repair_frontage(state)
 			assert_true(CampaignBattle.raid_due(state), "raid due on day %d" % day)
 			assert_true(CampaignBattle.begin(state, true), "raid begins on day %d" % day)
 			if not _defend(state):
@@ -57,11 +60,9 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		assert_eq(CampaignCodec.encode(loaded), CampaignCodec.encode(state))
 		state = loaded
 		if state.can_manage():
-			for i in 3:
-				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate, &"")
-				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate - 1, &"")
+			_repair_frontage(state)
 			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
-			state.stock("powder")
+			_resupply_powder(state)
 			# Fill the ranks again, as a player would: bigger armies (0.17.0) wear the
 			# garrison down faster than the starting army can last three days.
 			for kind: StringName in [&"swordsman", &"archer", &"swordsman"]:
@@ -72,6 +73,29 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(state.verified, "an honest campaign stays verified")
 	assert_empty(state.audit())
+
+
+func _resupply_powder(state: CampaignState) -> void:
+	var missing := maxi(0, state.powder_cap() - state.powder)
+	var shipments := ceili(float(missing) / maxi(1, state.economy.powder_shipment))
+	for i in shipments:
+		var powder := state.powder
+		var gold := state.gold
+		var price := state.stock_price("powder")
+		if not state.stock("powder").is_empty():
+			return
+		assert_eq(state.gold, gold - price, "one payment per powder shipment")
+		assert_eq(state.powder, mini(state.powder_cap(), powder + state.economy.powder_shipment))
+
+
+func _repair_frontage(state: CampaignState) -> void:
+	var walls: Array = state.fort["walls"]
+	for section in walls.size():
+		for i in 3:
+			if not (
+				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"").is_empty()
+			):
+				break
 
 
 func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:

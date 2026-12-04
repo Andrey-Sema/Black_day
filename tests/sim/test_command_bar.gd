@@ -214,6 +214,19 @@ func test_volume_sliders_and_window_mode_round_trip_and_reach_the_buses() -> voi
 	popup.free()
 
 
+func test_a_campaign_difficulty_is_not_translated_as_a_unit_name() -> void:
+	var previous := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(GameOptions.new())
+	var standard := popup._difficulty.get_item_text(1)
+	assert_eq(popup.tr(standard), "Стандартная")
+	assert_eq(popup.tr("Standard"), "Знаменосец", "the unit name keeps its own translation")
+	popup.free()
+	TranslationServer.set_locale(previous)
+
+
 func test_tab_keys_cycle_through_visible_tabs() -> void:
 	var bar := CommandBar.new()
 	tree.root.add_child(bar)
@@ -276,7 +289,7 @@ func test_wall_popup_selects_defenders_and_keeps_construction_on_the_field() -> 
 	siege_panel.free()
 
 
-func test_free_construction_shows_the_price_and_checks_the_budget() -> void:
+func test_fortification_shows_the_price_and_checks_the_budget() -> void:
 	var panel := SiegePanel.new()
 	tree.root.add_child(panel)
 	var popup := WallPopup.new()
@@ -287,14 +300,14 @@ func test_free_construction_shows_the_price_and_checks_the_budget() -> void:
 	panel.bind_scenario(world.siege)
 	popup.open(2, Vector2(800, 400), Vector2(1600, 900))
 	var empty: Array[SimSquad] = []
-	panel.update_scenario(world, empty, true, 500)
+	panel.update_scenario(world, empty, true, 450)
 	popup.refresh(world)
 	assert_true(panel._tower_buttons[&"catapult"].disabled)
 	assert_false(panel._tower_buttons[&"ballista"].disabled)
-	assert_true(panel._tower_buttons[&"catapult"].text.contains("600"))
+	assert_true(panel._tower_buttons[&"catapult"].text.contains("480"))
 	panel._tower_buttons[&"catapult"].mouse_entered.emit()
-	assert_true(panel._tower_card._price.text.contains("600"))
-	panel.update_scenario(world, empty, true, 600)
+	assert_true(panel._tower_card._price.text.contains("480"))
+	panel.update_scenario(world, empty, true, 480)
 	popup.refresh(world)
 	assert_false(panel._tower_buttons[&"catapult"].disabled)
 	popup.free()

@@ -29,7 +29,9 @@ func test_raven_keep_opens_both_routes_when_the_last_assault_is_won() -> void:
 	reopened.request("profile", "route_regression")
 	reopened.process(flow)
 	assert_eq(reopened.profile.unlocked(db.story), PackedStringArray(["salt_road", "ridge_pass"]))
-	assert_false(reopened.can_resume(state))
+	var old := BattleSave.new()
+	old.profile_name = "route_regression"
+	assert_false(reopened.can_resume(state, old), "a finished mission may not resume")
 	reopened.request("deploy", "salt_road")
 	assert_true(reopened.process(flow))
 	assert_eq(flow.state.story_id, "salt_road")

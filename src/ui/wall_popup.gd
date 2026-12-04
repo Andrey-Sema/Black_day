@@ -241,15 +241,12 @@ static func section_at(siege: SiegeBattle, point: Vector2) -> int:
 
 
 ## The spot on the wall under [param point] (battlefield canvas) as a field y: a tower's own
-## site, a tower platform inside the wall, or the wall walk; -1 off the wall.
+## site or the wall walk; empty courtyard ground is not an invisible tower platform.
 static func site_at(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
 	var tower := MarchFortress.pick_tower(siege, point)
 	if tower != null:
 		return tower.site
-	var platform := MarchFortress.platform_y(wall, point)
-	if not is_nan(platform):
-		return roundi(platform)
 	if absf(point.x - wall.x) > wall.half_width + 10.0:
 		return -1
 	for elevation: float in [wall.height * BattleSpace.HEIGHT, 0.0]:

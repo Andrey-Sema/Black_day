@@ -91,6 +91,8 @@ var wall_place: int = 0
 ## files that fit the section's length (SiegeBattle.mount): bigger squads stand in more ranks
 ## instead of spilling past the section's ends.
 var file_cap: int = 0
+## Interactively ordered files on the ground. Wall assignment temporarily overrides this.
+var front_files: int = 0
 ## Closest spacing of files and ranks (px; 0: the formation's own). A squad on the wall stands
 ## in close order so its ranks fit between the parapets (0.18.0).
 var spacing_cap: float = 0.0
@@ -104,6 +106,10 @@ var carried_engine: int = -1
 ## since it last got closer. A squad that makes no headway gives up the order.
 var stall_best: float = INF
 var stall_ticks: int = 0
+## Best remaining distance to each route corner since making progress on the actual order.
+var stall_route: Dictionary[Vector2, float] = {}
+var siege_detour_lane: int = -1
+var siege_detour_until: int = 0
 var climb_at: int = 0
 ## Forced march: an attacker coming in from the field edge moves [member march_speed] times
 ## faster until its anchor reaches [member march_x], its place in the wave.
@@ -175,7 +181,9 @@ func spacing() -> float:
 
 func files() -> int:
 	var count := maxi(1, ceili(float(members.size()) / float(maxi(1, def.ranks))))
-	return mini(count, file_cap) if file_cap > 0 else count
+	if file_cap > 0:
+		return mini(count, file_cap)
+	return mini(front_files, maxi(1, members.size())) if front_files > 0 else count
 
 
 ## Files of this squad that fit along [param length] px (bodies at both ends included).
@@ -216,8 +224,15 @@ func formation_cache_valid() -> bool:
 	)
 
 
+## Ground spacing of a custom frontage, including when the squad is still on a wall.
+func ground_front_spacing() -> float:
+	return maxf(def.radius * SPACING_FACTOR * _spacing_factor, def.radius * 2.0)
+
+
 func _wanted_spacing() -> float:
 	var own := def.radius * SPACING_FACTOR * _spacing_factor
+	if front_files > 0 and wall_section < 0:
+		own = ground_front_spacing()
 	return minf(own, spacing_cap) if spacing_cap > 0.0 else own
 
 
@@ -237,8 +252,12 @@ func start_queued_order() -> void:
 
 
 func _start_order(next: SquadOrder) -> void:
+	if next.front_files > 0:
+		front_files = next.front_files
+		refresh_formation()
 	stall_best = INF
 	stall_ticks = 0
+	stall_route.clear()
 	order = next.kind
 	order_point = next.point
 	order_facing = next.facing

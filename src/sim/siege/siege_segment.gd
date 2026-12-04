@@ -65,3 +65,9 @@ func damage(amount: int) -> void:
 
 func repair(amount: int) -> void:
 	hp = mini(max_hp, hp + maxi(0, amount))
+
+
+## Rebuilt gates start closed and operable, with the portcullis raised.
+func reset_gate() -> void:
+	leaves_open = false
+	grate_raised = true
