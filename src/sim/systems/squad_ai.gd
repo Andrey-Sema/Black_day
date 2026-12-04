@@ -352,7 +352,8 @@ static func _move_anchor(
 		factor *= world.db.rules.tactics.wild_pace
 	else:
 		var scatter := squad.cohesion_error()
-		if scatter < COHESION_STOP:
+		var gate_transit := scatter >= COHESION_EASE and _uses_narrow_gate(world, squad, waypoint)
+		if scatter < COHESION_STOP or gate_transit:
 			squad.straggler_wait = 0
 		elif squad.straggler_wait < STRAGGLER_PATIENCE:
 			squad.straggler_wait += 1
@@ -362,7 +363,8 @@ static func _move_anchor(
 		# whole squad surge and halt in turns. (Easing all the way to zero instead froze
 		# shooters falling back while they reload: frost mages lost 13 of their duels.)
 		var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
-		factor *= lerpf(1.0, 0.5, lag)
+		if not gate_transit:
+			factor *= lerpf(1.0, 0.5, lag)
 	if _any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.flyer:
@@ -374,6 +376,32 @@ static func _move_anchor(
 	if face_travel and distance > 1.0:
 		squad.facing = offset / distance
 	return not routed and travel >= distance - stop and squad.anchor.is_equal_approx(requested)
+
+
+## Riders and infantry have to bunch up to pass a standing arch. The anchor must clear the
+## opening, rather than asking the rear files to re-form their line against solid shoulders.
+## Each member still follows the same swept collision and rejoins its own slot afterward.
+static func _uses_narrow_gate(world: SimWorld, squad: SimSquad, waypoint: Vector2) -> bool:
+	if world.siege == null or squad.def.flyer or squad.tunnel_open or squad.wall_section >= 0:
+		return false
+	var wall := world.siege.fortress
+	var clearance := wall.half_width + squad.def.radius + 10.0
+	if absf(squad.anchor.x - wall.x) > clearance * 3.0:
+		return false
+	var anchor_side := wall.side(squad.anchor)
+	var crossing := anchor_side != wall.side(waypoint)
+	var line := waypoint.y if absf(waypoint.x - wall.x) <= clearance else squad.anchor.y
+	if crossing:
+		line = wall.crossing_y(squad.anchor, waypoint)
+	var gate := wall.section_at(line)
+	if not gate.gate or gate.hp == 0 or not wall.passage_contains(gate, line, squad.def.radius):
+		return false
+	if crossing or absf(waypoint.x - wall.x) <= clearance:
+		return true
+	for member in squad.members:
+		if not member.withdrawing and wall.side(member.pos) != anchor_side:
+			return true
+	return false
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:
