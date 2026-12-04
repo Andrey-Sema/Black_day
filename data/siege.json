@@ -214,7 +214,7 @@
       "hp": 374,
       "reach": 365,
       "damage": 17,
-      "period": 1.04,
+      "period": 0.88,
       "splash": 0,
       "pierce": 0.15,
       "bonus": {"flyer": 1.3},
