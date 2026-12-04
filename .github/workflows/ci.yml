@@ -65,6 +65,30 @@ jobs:
           tools/run_tests.sh --filter=test_native
           tools/run_tests.sh --no-native --filter=test_motion
 
+      - name: Check native kernels with AddressSanitizer and UndefinedBehaviorSanitizer
+        run: |
+          scons -C native platform=linux target=template_debug blackday_sanitize=yes -j4
+          # Release Godot uses RTLD_DEEPBIND to load GDExtensions. Let ASan intercept
+          # allocations from the extension by clearing that flag in this test process.
+          gcc -Wall -Wextra -Werror -fPIC -shared -o "$RUNNER_TEMP/asan-dlopen.so" -x c - -ldl <<'EOF'
+          #define _GNU_SOURCE
+          #include <dlfcn.h>
+          void *dlopen(const char *path, int flags) {
+              void *(*load)(const char *, int) = dlsym(RTLD_NEXT, "dlopen");
+              return load(path, flags & ~RTLD_DEEPBIND);
+          }
+          EOF
+          sanitized_godot="$RUNNER_TEMP/godot-sanitized"
+          cat > "$sanitized_godot" <<'EOF'
+          #!/usr/bin/env bash
+          export LD_PRELOAD="$RUNNER_TEMP/asan-dlopen.so:$(gcc -print-file-name=libasan.so)"
+          export ASAN_OPTIONS=abort_on_error=1:verify_asan_link_order=0
+          export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+          exec godot "$@"
+          EOF
+          chmod +x "$sanitized_godot"
+          GODOT="$sanitized_godot" tools/run_tests.sh --jobs=1 --filter=test_native
+
       - uses: actions/upload-artifact@v4
         with:
           name: checksums-linux
