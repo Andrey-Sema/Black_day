@@ -483,3 +483,6 @@
 | `assets/art/ui/title/icon_save.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/ui/title/icon_settings.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/ui/title/icon_story.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/house_2.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/citadel/house_3.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/citadel/market_2.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-04 |

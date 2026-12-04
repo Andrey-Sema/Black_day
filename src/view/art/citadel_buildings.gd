@@ -11,6 +11,9 @@ const ROOT := "res://assets/art/fortress/citadel/"
 const KEEP := StonewatchStructures.KEEP
 const CAMP := preload(ROOT + "camp.png")
 const STORE := preload(ROOT + "warehouse.png")
+const MARKET_UPGRADED := preload(ROOT + "market_2.png")
+const HOUSE_EXTENDED := preload(ROOT + "house_2.png")
+const HOUSE_TALL := preload(ROOT + "house_3.png")
 const TENEMENTS: Array[Texture2D] = [
 	preload(ROOT + "income_house.png"), preload(ROOT + "income_house_slate.png")
 ]
@@ -63,7 +66,7 @@ const KEEP_FOOT := Vector2(-30.0, 26.0)
 
 
 static func courtyard(
-	canvas: Node2D, siege: SiegeBattle, _buildings: Dictionary, tick: int, light := Color.WHITE
+	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
 ) -> void:
 	var court := court_point(siege)
 	var ordered: Array[SiegeBuilding] = siege.works.buildings.duplicate()
@@ -73,13 +76,13 @@ static func courtyard(
 	var houses := 0
 	for building in ordered:
 		if building.point.y * BattleSpace.DEPTH < court.y:
-			_building(canvas, building, tick, light, houses)
+			_building(canvas, building, tick, light, houses, buildings)
 			houses += int(building.kind == "tenement")
 	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
 	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
 	for building in ordered:
 		if building.point.y * BattleSpace.DEPTH >= court.y:
-			_building(canvas, building, tick, light, houses)
+			_building(canvas, building, tick, light, houses, buildings)
 			houses += int(building.kind == "tenement")
 
 
@@ -121,14 +124,30 @@ static func footprint(key: String, foot: Vector2) -> Rect2:
 
 
 static func _building(
-	canvas: Node2D, building: SiegeBuilding, tick: int, light: Color, house: int
+	canvas: Node2D,
+	building: SiegeBuilding,
+	tick: int,
+	light: Color,
+	house: int,
+	buildings: Dictionary
 ) -> void:
 	if building.hp == 0:
 		return
 	var foot := BattleSpace.project(building.point)
 	var key := building.kind
-	var texture := TENEMENTS[house % TENEMENTS.size()] if key == "tenement" else BUILDINGS[key]
-	paint(canvas, texture, foot, plot_width(key), Color(light, 1.0))
+	var rank := DataConvert.to_int(buildings.get(key), 1)
+	var texture := plot_texture(key, rank, house)
+	var width := plot_width(key)
+	var pivot := 0.5
+	if texture == MARKET_UPGRADED:
+		width = 148.0
+		pivot = 0.36
+	elif texture == HOUSE_EXTENDED:
+		width = 112.0
+		pivot = 0.43
+	elif texture == HOUSE_TALL:
+		width = 83.0
+	paint(canvas, texture, foot, width, Color(light, 1.0), pivot)
 	if key == "smithy":
 		_forge(canvas, foot, tick)
 	if building.hp < building.max_hp:
@@ -138,15 +157,37 @@ static func _building(
 		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
 
 
+## Upgrades keep their plot and ground anchor. Housing changes appearance twice across six ranks.
+static func plot_texture(key: String, rank: int, house: int = 0) -> Texture2D:
+	match key:
+		"tenement":
+			return TENEMENTS[house % TENEMENTS.size()]
+		"market":
+			if rank >= 2:
+				return MARKET_UPGRADED
+		"house":
+			if rank >= 5:
+				return HOUSE_TALL
+			if rank >= 3:
+				return HOUSE_EXTENDED
+	return BUILDINGS[key]
+
+
 static func paint(
-	canvas: Node2D, texture: Texture2D, foot: Vector2, width: float, tint := Color.WHITE
+	canvas: Node2D,
+	texture: Texture2D,
+	foot: Vector2,
+	width: float,
+	tint := Color.WHITE,
+	pivot: float = 0.5
 ) -> void:
 	var size := texture.get_size() * (width / texture.get_width())
-	canvas.draw_set_transform(foot + Vector2(width * 0.09, -3), 0, Vector2(1, 0.26))
+	var center := foot + Vector2(width * (0.5 - pivot), 0.0)
+	canvas.draw_set_transform(center + Vector2(width * 0.09, -3), 0, Vector2(1, 0.26))
 	canvas.draw_circle(Vector2.ZERO, width * 0.59, Color(0.14, 0.16, 0.12, 0.18), true, -1, true)
 	canvas.draw_circle(Vector2.ZERO, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), true, -1, true)
 	canvas.draw_set_transform(Vector2.ZERO)
-	canvas.draw_texture_rect(texture, Rect2(foot - size * Vector2(0.5, 0.96), size), false, tint)
+	canvas.draw_texture_rect(texture, Rect2(foot - size * Vector2(pivot, 0.96), size), false, tint)
 
 
 static func _forge(canvas: Node2D, foot: Vector2, tick: int) -> void:

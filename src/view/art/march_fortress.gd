@@ -22,8 +22,11 @@ const TOWER_ROW_STEP := Vector2(-56, 0)
 static func stamp(
 	canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE, texture: Texture2D = ATLAS
 ) -> void:
-	var source := Rect2(Vector2(cell % 4, cell / 4) * CELL * 2.0, CELL * 2.0)
-	canvas.draw_texture_rect_region(texture, Rect2(foot - FOOT, CELL), source, color)
+	canvas.draw_texture_rect_region(texture, Rect2(foot - FOOT, CELL), cell_region(cell), color)
+
+
+static func cell_region(cell: int) -> Rect2:
+	return Rect2(Vector2(cell % 4, cell / 4) * CELL * 2.0, CELL * 2.0)
 
 
 static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void:
