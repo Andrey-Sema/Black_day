@@ -3,7 +3,7 @@ extends RefCounted
 ## Every attacker can strike the wall with the weapon it has: a foot soldier hacks at the wall
 ## section in front of him, a shooter shoots at it. Only when there is nobody to fight
 ## (UnitAI calls this where the soldier would otherwise stand idle), and for
-## siege.json wall_strike_damage (0.15) of his damage, so walls fall to engines, not to swords.
+## siege.json wall_strike_damage of his damage, so walls fall to engines, not to swords.
 ## Riders and flyers do not strike walls; nor does anyone on the wall walk.
 
 ## A soldier strikes from this close to the wall's face, on top of his weapon's reach (px).

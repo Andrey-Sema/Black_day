@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 using namespace godot;
 
@@ -19,6 +20,14 @@ constexpr uint8_t kSettled = 4;
 constexpr uint8_t kSlips = 8; // civilians: neither push nor are pushed
 // Broad-phase cells (px). Any size gives the same answer: the candidates are sorted by id.
 constexpr double kCell = 64.0;
+constexpr int64_t kMaxCells = int64_t{1} << 24;
+// Far outside any battlefield. Keeps the coordinate, search bounds and Vector2 length
+// calculations representable even when several input lengths are added together.
+constexpr double kMaxLength = static_cast<double>(int64_t{1} << 40);
+
+bool valid_length(double value) {
+	return std::abs(value) <= kMaxLength;
+}
 
 int64_t cell_coord(double value) {
 	return static_cast<int64_t>(std::floor(value / kCell));
@@ -42,13 +51,19 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 	ERR_FAIL_COND_V_MSG(radii.size() != count || heights.size() != count ||
 					ids.size() != count || flags.size() != count,
 			result, "separation_pushes: arrays of different lengths");
+	ERR_FAIL_COND_V_MSG(count > std::numeric_limits<int32_t>::max(), result,
+			"separation_pushes: too many bodies for the grid indices");
 	ERR_FAIL_COND_V(max_pushes < 0, result);
-	result.resize(count);
+	ERR_FAIL_COND_V_MSG(!valid_length(max_body_radius) || max_body_radius < 0.0 ||
+					!valid_length(overlap_tolerance),
+			result, "separation_pushes: invalid search lengths");
+	ERR_FAIL_COND_V_MSG(result.resize(count) != 0, PackedVector2Array(),
+			"separation_pushes: could not allocate the result");
 	Vector2 *out = result.ptrw();
 	for (int64_t i = 0; i < count; ++i) {
 		out[i] = Vector2();
 	}
-	if (count == 0) {
+	if (count == 0 || max_pushes == 0) {
 		return result;
 	}
 	const Vector2 *pos = positions.ptr();
@@ -57,27 +72,34 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 	const int64_t *id = ids.ptr();
 	const uint8_t *flag = flags.ptr();
 
-	// Broad phase: bucket the living bodies by cell (counting sort over a bounding block).
+	// Broad phase: bucket living, solid bodies by cell (counting sort over a bounding block).
 	int64_t min_x = 0;
 	int64_t min_y = 0;
 	int64_t max_x = 0;
 	int64_t max_y = 0;
+	double first_height = 0.0;
+	bool multiple_heights = false;
 	bool first = true;
 	for (int64_t i = 0; i < count; ++i) {
-		if ((flag[i] & kAlive) == 0) {
+		if ((flag[i] & (kAlive | kSlips)) != kAlive) {
 			continue;
 		}
+		ERR_FAIL_COND_V_MSG(!valid_length(pos[i].x) || !valid_length(pos[i].y) ||
+						!valid_length(radius[i]) || radius[i] < 0.0 || !std::isfinite(height[i]),
+				PackedVector2Array(), "separation_pushes: invalid body geometry");
 		const int64_t cx = cell_coord(pos[i].x);
 		const int64_t cy = cell_coord(pos[i].y);
 		if (first) {
 			min_x = max_x = cx;
 			min_y = max_y = cy;
+			first_height = height[i];
 			first = false;
 		} else {
 			min_x = std::min(min_x, cx);
 			max_x = std::max(max_x, cx);
 			min_y = std::min(min_y, cy);
 			max_y = std::max(max_y, cy);
+			multiple_heights = multiple_heights || height[i] != first_height;
 		}
 	}
 	if (first) {
@@ -86,32 +108,37 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 	const int64_t columns = max_x - min_x + 1;
 	const int64_t rows = max_y - min_y + 1;
 	// Bodies are clamped to the field: the block stays small. Guard against nonsense input.
-	ERR_FAIL_COND_V_MSG(columns * rows > (int64_t(1) << 24), result,
+	ERR_FAIL_COND_V_MSG(columns > kMaxCells / rows, PackedVector2Array(),
 			"separation_pushes: bodies spread over too many cells");
 	const size_t cells = static_cast<size_t>(columns * rows);
 	cell_start_.assign(cells + 1, 0);
-	cell_of_.assign(static_cast<size_t>(count), -1);
+	cell_of_.resize(static_cast<size_t>(count));
 	for (int64_t i = 0; i < count; ++i) {
-		if ((flag[i] & kAlive) == 0) {
+		if ((flag[i] & (kAlive | kSlips)) != kAlive) {
+			cell_of_[static_cast<size_t>(i)] = -1;
 			continue;
 		}
 		const int64_t cell = (cell_coord(pos[i].y) - min_y) * columns + (cell_coord(pos[i].x) - min_x);
 		cell_of_[static_cast<size_t>(i)] = static_cast<int32_t>(cell);
-		cell_start_[static_cast<size_t>(cell) + 1] += 1;
+		cell_start_[static_cast<size_t>(cell)] += 1;
 	}
-	for (size_t c = 0; c < cells; ++c) {
-		cell_start_[c + 1] += cell_start_[c];
+	for (size_t c = 1; c < cells; ++c) {
+		cell_start_[c] += cell_start_[c - 1];
 	}
-	cell_items_.assign(static_cast<size_t>(cell_start_[cells]), 0);
-	std::vector<int32_t> fill(cell_start_.begin(), cell_start_.end() - 1);
-	for (int64_t i = 0; i < count; ++i) {
+	cell_start_[cells] = cell_start_[cells - 1];
+	cell_items_.resize(static_cast<size_t>(cell_start_[cells]));
+	// Each prefix sum is the cell's exclusive end. Fill backwards so it becomes the
+	// start of the cell without a second cursor array or a change to insertion order.
+	for (int64_t i = count; i-- > 0;) {
 		const int32_t cell = cell_of_[static_cast<size_t>(i)];
 		if (cell >= 0) {
-			cell_items_[static_cast<size_t>(fill[static_cast<size_t>(cell)]++)] =
+			cell_items_[static_cast<size_t>(--cell_start_[static_cast<size_t>(cell)])] =
 					static_cast<int32_t>(i);
 		}
 	}
 
+	const size_t limit = static_cast<size_t>(std::min(max_pushes, count));
+	const auto by_id = [id](int32_t a, int32_t b) { return id[a] < id[b]; };
 	for (int64_t i = 0; i < count; ++i) {
 		if ((flag[i] & kAlive) == 0 || (flag[i] & kLooks) == 0 || (flag[i] & kSlips) != 0) {
 			continue;
@@ -120,6 +147,7 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 		// single precision, scalars in double, the touching bodies in the order of their ids.
 		const Vector2 p = pos[i];
 		const double r = radius[i];
+		const double z = height[i];
 		const double widest = r + max_body_radius - overlap_tolerance;
 		const double widest_sq = widest * widest;
 		const int64_t x0 = std::max(cell_coord(static_cast<double>(p.x) - widest), min_x);
@@ -132,7 +160,11 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 				const size_t cell = static_cast<size_t>((cy - min_y) * columns + (cx - min_x));
 				for (int32_t k = cell_start_[cell]; k < cell_start_[cell + 1]; ++k) {
 					const int32_t j = cell_items_[static_cast<size_t>(k)];
-					if (j == i) {
+					if (j == i || (multiple_heights && z != height[j])) {
+						continue;
+					}
+					// Higher ids can no longer affect the sum once the heap is full.
+					if (touching_.size() == limit && !by_id(j, touching_.front())) {
 						continue;
 					}
 					const Vector2 offset = p - pos[j];
@@ -144,19 +176,20 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 					if (dist_sq >= reach * reach) {
 						continue;
 					}
-					if (height[i] != height[j] || (flag[j] & kSlips) != 0) {
-						continue;
+					if (touching_.size() == limit) {
+						std::pop_heap(touching_.begin(), touching_.end(), by_id);
+						touching_.back() = j;
+					} else {
+						touching_.push_back(j);
 					}
-					touching_.push_back(j);
+					std::push_heap(touching_.begin(), touching_.end(), by_id);
 				}
 			}
 		}
-		std::sort(touching_.begin(), touching_.end(),
-				[id](int32_t a, int32_t b) { return id[a] < id[b]; });
-		const size_t used = std::min(touching_.size(), static_cast<size_t>(max_pushes));
+		// The world assigns unique ids. Sum exactly the retained neighbors in id order.
+		std::sort_heap(touching_.begin(), touching_.end(), by_id);
 		Vector2 push = out[i];
-		for (size_t t = 0; t < used; ++t) {
-			const int32_t j = touching_[t];
+		for (const int32_t j : touching_) {
 			const Vector2 offset = p - pos[j];
 			const double reach = r + radius[j] - overlap_tolerance;
 			const double dist = std::sqrt(static_cast<double>(offset.length_squared()));
@@ -164,8 +197,9 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
 			if (dist > 0.001) {
 				away = offset / static_cast<real_t>(dist);
 			} else {
-				const int64_t gap = id[i] - id[j];
-				away = Vector2(static_cast<real_t>(gap > 0 ? 1.0 : (gap < 0 ? -1.0 : 0.0)), 0.0f);
+				// Compare the ids directly: subtracting opposite signed extremes can overflow.
+				const int direction = static_cast<int>(id[i] > id[j]) - static_cast<int>(id[i] < id[j]);
+				away = Vector2(static_cast<real_t>(direction), 0.0f);
 			}
 			const double share = (flag[j] & kSettled) != 0 ? 1.0 : 0.5;
 			push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);

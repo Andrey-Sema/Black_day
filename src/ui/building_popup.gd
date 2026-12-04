@@ -93,6 +93,12 @@ static func building_at(world: SimWorld, canvas_point: Vector2) -> SiegeBuilding
 		if building.kind in KINDS and building.hp > 0:
 			if SiegeBuilding.footprint(building.point).grow(PICK_MARGIN).has_point(point):
 				return building
+			# Or anywhere on its picture, which rises above the footprint.
+			var art := CitadelBuildings.footprint(
+				building.kind, BattleSpace.project(building.point)
+			)
+			if art.has_point(canvas_point):
+				return building
 	return null
 
 

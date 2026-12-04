@@ -36,6 +36,7 @@ var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
 var building_popup := BuildingPopup.new()
+var journal := SiegeJournal.new()
 var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
 var reinforce := ReinforcePanel.new()
@@ -264,9 +265,11 @@ func build(input_config: InputConfig) -> void:
 	field_guide.offset_right = FieldGuide.SIZE.x * 0.5
 	field_guide.offset_top = -FieldGuide.SIZE.y * 0.5
 	field_guide.offset_bottom = FieldGuide.SIZE.y * 0.5
+	overlay.add_child(journal)
+	journal.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(wall_popup)
 	overlay.add_child(building_popup)
-	building_popup.page_requested.connect(bar.show_page)
+	building_popup.page_requested.connect(func(_id: StringName) -> void: show_recruitment())
 	overlay.add_child(result)
 	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -281,9 +284,17 @@ func build(input_config: InputConfig) -> void:
 	sounds.watch(self)
 
 
+## Opens the army page on its infantry: a click on the barracks, or its popup's button.
+func show_recruitment() -> void:
+	bar.show_page(&"army")
+	campaign_panel.show_class(&"infantry")
+
+
 ## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
 ## ([param in_battle]) or the title menu over the world map.
 func cancel(in_battle: bool, story_battle: bool) -> void:
+	if journal.dismiss():
+		return
 	if wall_popup.visible or building_popup.visible:
 		wall_popup.hide()
 		building_popup.hide()
@@ -382,6 +393,12 @@ func update_guide(
 	first_sight.watch(world, stage != Tutorial.Stage.NONE)
 	var pointer := GuidePointer.new(world, drawn, canvas)
 	first_sight.point_at(pointer.hint(first_sight.current), delta)
+	var banner_top := 42.0
+	if first_sight.visible:
+		banner_top = maxf(banner_top, first_sight.get_rect().end.y + 8.0)
+	if guide.visible:
+		banner_top = maxf(banner_top, guide._panel.get_rect().end.y + 8.0)
+	journal.place_banner(banner_top)
 	if guide.done:
 		return
 	var defending := not world.attacker_controlled
@@ -412,6 +429,33 @@ func sync_tutorial() -> void:
 		guide.restart()
 	elif not guide.done and options.tutorial_done:
 		guide.finish()
+
+
+## Actual viewport rectangles, including the player's chosen HUD scale.
+func chatter_obstacles() -> Array[Rect2]:
+	var areas: Array[Rect2] = []
+	for widget in _overlay.get_children():
+		if widget == guide or widget == journal:
+			continue  # Their roots span the viewport. Only the panels inside them obscure it.
+		_add_chatter_area(areas, widget as Control)
+	_add_chatter_area(areas, guide._panel)
+	areas.append_array(guide.pointer_reservations())
+	areas.append_array(first_sight.pointer_reservations())
+	for plaque in journal.chatter_panels():
+		_add_chatter_area(areas, plaque)
+	return areas
+
+
+static func _add_chatter_area(areas: Array[Rect2], control: Control) -> void:
+	if (
+		control == null
+		or not control.is_visible_in_tree()
+		or not Rect2(Vector2.ZERO, control.size).has_area()
+	):
+		return
+	if control is Label and (control as Label).text.is_empty():
+		return
+	areas.append(control.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, control.size))
 
 
 func _scale_overlay() -> void:

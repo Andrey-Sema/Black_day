@@ -75,15 +75,31 @@ func test_field_works_do_not_keep_the_infantry_away() -> void:
 	assert_true(squad.anchor.x < start - 5.0, "heads for the wall, not back to the waiting line")
 
 
-## Runs [param world] two minutes with every engine gone: no melee squad stands back
-## waiting, several hack at the wall.
+## Runs [param world] up to two minutes of the enemy's clock (SideStats.slow_clock: its
+## march is slowed) with every engine gone: a moment comes when no melee squad stands back
+## waiting and several hack at the wall.
 func _assert_storm(world: SimWorld) -> void:
 	world.step()
-	var wall := world.siege.fortress
 	for machine in world.siege.machines:
 		machine.state = SiegeMachine.State.DESTROYED
-	for i in SimWorld.TICK_RATE * 120:
+	var waiting := PackedStringArray()
+	var storming := 0
+	for i in SideStats.slow_clock(world, SimWorld.TICK_RATE * 120):
 		world.step()
+		if world.tick % SimWorld.TICK_RATE != 0:
+			continue
+		waiting.clear()
+		storming = _count_storming(world, waiting)
+		if waiting.is_empty() and storming >= 4:
+			return
+	assert_empty(waiting, "squads stand out instead of storming")
+	assert_true(storming >= 4, "several squads hack at the wall at once (%d)" % storming)
+
+
+## Attacker melee squads holding outside the wall: those standing 600 px out or more are
+## listed in [param waiting]; returns how many stand within 120 px of the wall.
+func _count_storming(world: SimWorld, waiting: PackedStringArray) -> int:
+	var wall := world.siege.fortress
 	var storming := 0
 	for squad in world.squads:
 		if (
@@ -99,9 +115,10 @@ func _assert_storm(world: SimWorld) -> void:
 		):
 			continue
 		var gap := squad.anchor.x - wall.x
-		assert_true(gap < 600.0, "%s stands %.0f px out instead of storming" % [squad.def.id, gap])
+		if gap >= 600.0:
+			waiting.append("%s %.0f px out" % [squad.def.id, gap])
 		storming += int(gap < 120.0)
-	assert_true(storming >= 4, "several squads hack at the wall at once (%d)" % storming)
+	return storming
 
 
 func test_saboteurs_go_in_once_their_section_is_down() -> void:

@@ -91,6 +91,17 @@ func unfinished() -> String:
 	return profile.battle.story_id
 
 
+func can_return(state: CampaignState) -> bool:
+	return _active_profile == profile and not state.story_id.is_empty() and _belongs(state)
+
+
+func can_resume(state: CampaignState) -> bool:
+	return (
+		state.story_id.is_empty()
+		or (_belongs(state) and unfinished() == state.story_id and state.day >= profile.battle.day)
+	)
+
+
 func _belongs(state: CampaignState) -> bool:
 	return profile.battle != null and profile.battle.story_id == state.story_id
 

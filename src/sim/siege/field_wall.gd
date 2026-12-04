@@ -9,6 +9,7 @@ var center: Vector2
 var across: bool
 var hp: int
 var max_hp: int
+var level: int = 1
 
 
 func _init(p_id: int, p_center: Vector2, p_across: bool, health: int) -> void:
@@ -17,6 +18,12 @@ func _init(p_id: int, p_center: Vector2, p_across: bool, health: int) -> void:
 	across = p_across
 	hp = health
 	max_hp = health
+
+
+func reinforce(amount: int) -> void:
+	level = 2
+	max_hp += amount
+	hp += amount
 
 
 ## Ground the wall covers, for [param length] by [param thickness] px.

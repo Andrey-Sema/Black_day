@@ -9,15 +9,16 @@ const ENEMY_RED := Color("ff6a55")
 
 static func terrain(
 	canvas: Node2D,
-	siege: SiegeBattle,
-	tick: int,
+	world: SimWorld,
 	palette: Vector2i,
 	frozen: bool,
 	light: Color,
 	buildings: Dictionary = {},
-	masonry: int = 0,
-	camp_faction: String = ""
+	masonry: int = 0
 ) -> void:
+	var siege := world.siege
+	var tick := world.tick
+	var faction := CampArt.faction_for(world)
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
@@ -47,8 +48,9 @@ static func terrain(
 			9.0
 		)
 
+	EnemyCampArt.paint_stakes(canvas, world.camp, faction, light)
 	for machine in siege.machines:
-		_machine(canvas, siege, machine, tick, camp_faction)
+		_machine(canvas, world, machine, faction, light)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
@@ -66,10 +68,16 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 
 static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
+	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+	var ground := BuildPlacement.field_point(projected)
+	var field_wall := siege.works.wall_at(ground)
+	if field_wall != null:
+		var attached := siege.works.attached_section(field_wall.center, field_wall.across)
+		if attached != null and attached.hp > 0:
+			return attached.index
 	if absf(point.x - wall.x) > wall.half_width + 8.0:
 		return -1
-	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
-	var world_y := projected.y / BattleSpace.DEPTH
+	var world_y := ground.y
 	if world_y < wall.bounds.position.y or world_y > wall.bounds.end.y:
 		return -1
 	var section := wall.section_at(world_y)
@@ -87,7 +95,7 @@ static func _wall(
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section, light, masonry)
+	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1))
 	if section.gate:
 		var heraldry := palette.y if section.captured else palette.x
 		MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
@@ -124,9 +132,12 @@ static func _machine_position(machine: SiegeMachine) -> Vector2:
 
 
 static func _machine(
-	canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, tick: int, camp_faction: String
+	canvas: Node2D, world: SimWorld, machine: SiegeMachine, faction: String, light: Color
 ) -> void:
+	var siege := world.siege
+	var tick := world.tick
 	var point := _machine_position(machine)
+	var camp_lift := 0.0
 	if machine.profile.mode == &"ram":
 		FortressArt.ram(canvas, machine, point, tick)
 		var contact := siege.fortress.face(siege.fortress.segments[machine.target_section], 1, 0)
@@ -138,7 +149,9 @@ static func _machine(
 	elif machine.profile.mode == &"camp":
 		if machine.active():
 			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
-		CampArt.paint(canvas, machine, point, camp_faction)
+		camp_lift = EnemyCampArt.paint_machine(
+			canvas, machine, point + Vector2(0, 12), world.camp, faction, light
+		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
 	elif machine.profile.mode == &"access":
@@ -153,11 +166,18 @@ static func _machine(
 	if not machine.active():
 		return
 	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
-	var name_pos := point + Vector2(-26, -lift)
+	var title := EnemyCampArt.machine_title(world.camp, machine)
+	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
 	var camp := machine.profile.mode == &"camp"
-	var title := machine.profile.title
 	if camp:
 		title = tr_enemy(title)
+		var label_width := (
+			ThemeDB
+			. fallback_font
+			. get_string_size(UiText.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+			. x
+		)
+		name_pos.x = point.x - label_width * 0.5
 	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), 20)
 	_label(canvas, name_pos, title, ENEMY_RED if camp else Color("fff0d4"), 20)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
@@ -169,13 +189,12 @@ static func _machine(
 		canvas.draw_arc(point, 19, 0, TAU, 20, Color("ffd773"), 2.0)
 
 
-## A red ring on the ground under an enemy work (the camp's tents): the attackers' side at a
-## glance (a player's report, 0.18.0: the tents looked like the keep's own buildings).
 ## "Enemy: <title>", translated.
 static func tr_enemy(title: String) -> String:
 	return TranslationServer.translate("Enemy: %s") % TranslationServer.translate(title)
 
 
+## The attackers' ground marker distinguishes their works from courtyard buildings.
 static func _enemy_ground(canvas: Node2D, foot: Vector2, radius: float) -> void:
 	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, 0.34))
 	canvas.draw_circle(Vector2.ZERO, radius, Color(ENEMY_RED, 0.16), true, -1.0, true)

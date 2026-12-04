@@ -70,7 +70,7 @@ func test_towers_are_twice_as_sturdy_and_a_paid_repair_mends_a_share() -> void:
 	assert_eq(tower.hp, full / 2 + full * 30 / 100)
 
 
-func test_attackers_with_nobody_to_fight_hack_at_the_wall_for_fifteen_percent() -> void:
+func test_attackers_with_nobody_to_fight_hack_at_the_wall_at_the_reduced_penalty() -> void:
 	var world := _siege_world()
 	var wall := world.siege.fortress
 	var section := wall.segments[1]
@@ -79,7 +79,7 @@ func test_attackers_with_nobody_to_fight_hack_at_the_wall_for_fifteen_percent() 
 	unit.pos = wall.face(section, 1, unit.def.radius + 2.0)
 	var hp := section.hp
 	assert_true(WallAssault.strike(world, unit, squad))
-	var blow := maxi(1, roundi(unit.def.damage * 0.15))
+	var blow := maxi(1, roundi(unit.def.damage * 0.32))
 	assert_eq(hp - section.hp, blow)
 	assert_true(WallAssault.strike(world, unit, squad), "readying the next blow")
 	assert_eq(hp - section.hp, blow, "one blow per swing")
@@ -126,7 +126,7 @@ func test_castle_upgrades_add_health_archers_and_swordsmen() -> void:
 	var state := CampaignState.start(db, 9, 0, 0)
 	assert_eq(state.building_price("castle"), 300)
 	assert_eq(state.build(db, "castle"), "")
-	assert_eq(state.building_price("castle"), 400)
+	assert_eq(state.building_price("castle"), 370)
 	assert_eq(state.build(db, "castle"), "")
 	assert_false(state.can_build("castle"), "two upgrades")
 	var battle := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))

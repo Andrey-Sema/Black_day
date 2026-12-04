@@ -8,6 +8,7 @@ enum GateState { SHUT, OPEN, BROKEN }
 var index: int
 var band: Vector2
 var max_hp: int
+var level: int = 1
 var hp: int
 var gate: bool
 var leaves_open: bool = false
@@ -50,6 +51,12 @@ func center() -> float:
 
 func contains(y: float, margin: float = 0.0) -> bool:
 	return y >= band.x + margin and y <= band.y - margin
+
+
+func reinforce(amount: int) -> void:
+	level = 2
+	max_hp += amount
+	hp += amount
 
 
 func damage(amount: int) -> void:

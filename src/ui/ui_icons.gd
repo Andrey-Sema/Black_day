@@ -21,27 +21,24 @@ const CITADEL := "res://assets/art/fortress/citadel/"
 const BUILDING_ART: Dictionary[String, String] = {
 	"market": "market.png",
 	"tenement": "income_house.png",
-	"house": "income_house_slate.png",
-	"quarry": "smithy.png",
+	"house": "house.png",
+	"quarry": "quarry.png",
 	"tiltyard": "tiltyard.png",
 	"school": "school.png",
-	"war_school": "barracks.png",
+	"war_school": "war_school.png",
 	"smithy": "smithy.png",
 	"warehouse": "warehouse.png",
 	"guild": "guild.png",
 	"infirmary": "infirmary.png",
 	"barracks": "barracks.png",
-	## 0.17.0 stand-ins until their own pictures come (docs/tasks/ART_TOWN_AND_MERCENARIES.md).
-	"cathedral": "guild.png",
-	"armory": "smithy.png",
-	"mercenary_camp": "barracks.png",
+	"cathedral": "cathedral.png",
+	"armory": "armory.png",
+	"mercenary_camp": "mercenary_camp.png",
 	"powder": "supply_cart.png",
 	"mana": "well.png",
-	"keep": "barracks.png",
 }
-const GATE_ART := "res://assets/art/fortress/bld_gate_0.png"
-const WALL_ART := "res://assets/art/fortress/bld_wall_segment_0.png"
-
+## The intact wall and the gate with both barriers shut, from the battlefield atlases.
+const CLOSED_GATE_CELL: int = 3
 static var _cache: Dictionary[String, Texture2D] = {}
 
 
@@ -94,14 +91,21 @@ static func section(id: StringName) -> Texture2D:
 		&"build", &"towers":
 			return tower(&"arrow")
 		&"walls":
-			return load(GATE_ART) as Texture2D
+			return _fortification(id, MarchFortress.GATEHOUSE, CLOSED_GATE_CELL)
 		&"traps":
 			return trap(&"stakes")
 		&"keep":
-			return building("keep")
+			return building("castle")
 		&"wall_piece":
-			return load(WALL_ART) as Texture2D
+			return _fortification(id, MarchFortress.ATLAS, 0)
 	return model(SECTION_UNITS[id]) if SECTION_UNITS.has(id) else null
+
+
+static func _fortification(id: StringName, atlas: Texture2D, cell: int) -> Texture2D:
+	var key := "fortification:" + String(id)
+	if not _cache.has(key):
+		_cache[key] = _crop(atlas, MarchFortress.cell_region(cell))
+	return _cache[key]
 
 
 ## [param region] of [param sheet] (the whole sheet for an empty region), trimmed to the

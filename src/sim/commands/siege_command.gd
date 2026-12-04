@@ -23,6 +23,8 @@ enum Action {
 	BUILD_BUILDING,
 	## Between campaign battles only (CampaignDemolition): never a battle command.
 	DEMOLISH,
+	UPGRADE_WALL,
+	REPAIR_FIELD_WALL,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -94,10 +96,13 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.DEMOLISH:
+	if operation < Action.OPEN_GATE or operation > Action.REPAIR_FIELD_WALL:
 		return "unknown siege action"
-	if operation in [Action.BUILD_BUILDING, Action.DEMOLISH]:
-		return "buildings are placed and works demolished during campaign preparation"
+	if (
+		operation
+		in [Action.BUILD_BUILDING, Action.DEMOLISH, Action.UPGRADE_WALL, Action.REPAIR_FIELD_WALL]
+	):
+		return "available only during campaign preparation"
 	if point.is_finite() or operation == Action.BUILD_WALL:
 		return _validate_field(world)
 	if operation in SECTION_ACTIONS and (target < 0 or target >= siege.fortress.segments.size()):
@@ -195,6 +200,8 @@ static func build_on_field(
 			var across := kind == WALL_ACROSS
 			var joined := works.snap(at, across)
 			var reason := works.blocker(FieldWorks.WALL, joined, across)
+			if reason.is_empty() and works.walls.size() >= CampaignFort.MAX_WORKS:
+				return "The field wall limit is reached."
 			if reason.is_empty():
 				works.build_wall(joined, across)
 			return reason

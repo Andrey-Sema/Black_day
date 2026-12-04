@@ -169,7 +169,10 @@ static func front_label(front: Battlefront) -> String:
 static func notice(siege: SiegeBattle) -> String:
 	if siege.notices.is_empty():
 		return ""
-	var entry: Array = siege.notices.back()
+	return format_notice(siege.notices.back() as Array)
+
+
+static func format_notice(entry: Array) -> String:
 	var template := str(entry[0])
 	var args: Array = entry[1]
 	var shown: Array = []
@@ -180,6 +183,8 @@ static func notice(siege: SiegeBattle) -> String:
 
 ## Why a battle ended, for the result banner ([param outcome] as in BattleResult).
 static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
+	if result < 0 and world.player_captain_fell:
+		return t("The captain has fallen")
 	if world.commander != null and world.commander.endless:
 		return t("Waves held: %d") % maxi(0, world.commander.waves - 1)
 	if campaign and result > 0:

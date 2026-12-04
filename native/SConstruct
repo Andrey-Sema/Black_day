@@ -10,7 +10,18 @@ import os
 
 ARGUMENTS.setdefault("api_version", "4.7")
 ARGUMENTS.setdefault("precision", "single")
-env = SConscript("godot-cpp/SConstruct").Clone()  # our flags must not rebuild godot-cpp
+sanitize = ARGUMENTS.pop("blackday_sanitize", "no") == "yes"
+bindings_env = {}
+if sanitize:
+    if ARGUMENTS.get("platform", "linux") != "linux":
+        raise RuntimeError("blackday_sanitize is supported on Linux only")
+    ARGUMENTS.setdefault("debug_symbols", "yes")
+    env = Environment(tools=["default"], PLATFORM="")
+    env.Append(CPPDEFINES=["ASAN_ENABLED", "UBSAN_ENABLED"])
+    env.Append(CCFLAGS=["-fsanitize=address,undefined", "-fno-omit-frame-pointer"])
+    env.Append(LINKFLAGS=["-fsanitize=address,undefined"])
+    bindings_env["env"] = env
+env = SConscript("godot-cpp/SConstruct", exports=bindings_env).Clone()
 
 # Determinism (docs/CPP_MODULES.md, section 4): no FMA contraction, no fast math; warnings are
 # errors.

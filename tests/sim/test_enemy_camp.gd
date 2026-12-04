@@ -150,3 +150,33 @@ func test_story_challenges_bring_hardened_attackers() -> void:
 	for squad in plain.squads:
 		if squad.team == 1 and squad.def.id == &"militia":
 			assert_true(squad.drill == null, "no story challenge: no hardening")
+
+
+func test_the_camp_shows_each_building_and_faction_stakes() -> void:
+	var world := _world(23, 2)
+	var camp := EnemyCamp.new()
+	world.camp = camp
+	camp.buildings.append_array(EnemyCamp.BUILDINGS)
+	camp.stakes = 3
+	CampWorks.pitch(world, camp, _db.rules.camp)
+	var buildings: Array[Texture2D] = []
+	for i in camp.building_ids.size():
+		var machine := world.siege.get_machine(camp.building_ids[i])
+		var texture := EnemyCampArt.machine_texture(camp, machine, "barons")
+		assert_false(buildings.has(texture), camp.buildings[i])
+		buildings.append(texture)
+		assert_eq(EnemyCampArt.machine_title(camp, machine), camp.buildings[i].capitalize())
+		assert_eq(EnemyCampArt.machine_title(null, machine), machine.profile.title)
+		machine.destroy()
+		var ruins := EnemyCampArt.machine_texture(camp, machine, "barons")
+		assert_true(
+			ruins.get_height() * texture.get_width() < texture.get_height() * ruins.get_width()
+		)
+	assert_eq(buildings.size(), EnemyCamp.BUILDINGS.size())
+	var stakes: Array[Texture2D] = []
+	for faction: String in ["barons", "empire", "horde", "undead", "beasts"]:
+		var texture := EnemyCampArt.stake_texture(faction)
+		assert_false(stakes.has(texture), faction)
+		stakes.append(texture)
+	assert_eq(EnemyCampArt.stake_texture(""), stakes[0])
+	assert_eq(camp.stake_points.size(), camp.stakes)

@@ -56,7 +56,7 @@ func test_camp_uses_the_current_faction_and_leaves_camp_works_on_the_common_art(
 	world.front.faction = db.factions.factions["empire"]
 	assert_eq(CampArt.faction_for(world), "empire")
 	world.front.faction = db.factions.factions["undead"]
-	assert_eq(CampArt.faction_for(world), "")
+	assert_eq(CampArt.faction_for(world), "undead")
 	var works := world.siege.add_machine(&"camp_works", 0, Vector2.ZERO)
 	assert_eq(CampArt.texture_for(works, "empire"), CitadelBuildings.CAMP)
 	works.destroy()

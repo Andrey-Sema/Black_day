@@ -30,8 +30,7 @@ func test_a_hire_keeps_the_camera_where_the_player_left_it() -> void:
 	await play(3)
 	assert_eq(campaign.state.roster.size(), before + 1, "the squad was hired")
 	assert_near(camera.zoom.x, 0.8, 0.001, "the zoom stayed")
-	# The headless mouse sits in a corner, so edge scrolling drifts the view a little.
-	assert_true(camera.position.distance_to(spot) < 120.0, "the camera did not jump")
+	assert_true(camera.position.is_equal_approx(spot), "the camera stayed at the chosen point")
 	assert_true(camera.position.distance_to(gate_view) > 200.0, "not back at the gate")
 	sandbox.queue_free()
 	await play(2)

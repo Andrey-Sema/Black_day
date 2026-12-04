@@ -1,7 +1,8 @@
 class_name CampaignDeployment
 extends RefCounted
 ## Where the player posts squads before a campaign battle. A roster row may carry a wall post
-## ("wall": section index, infantry only, one squad per section) or a field post ("spot":
+## ("wall": section index, infantry only, within the standing rampart capacity) or a field
+## post ("spot":
 ## [x, y] behind the wall). CampaignBattle.install() honours both; rows without a post are
 ## placed as before (a few ranks behind the gate, shooters on free sections). Battles only
 ## start in the morning, so a post is all the player needs to arrange the keep: the world
@@ -88,36 +89,42 @@ static func _post_on_wall(
 	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], y: float
 ) -> String:
 	var standing: Array = state.fort.get("walls", [])
-	var taken: Dictionary[int, bool] = {}
+	var siege := SiegeBattle.new(db.siege, wall.bounds)
+	CampaignFort.restore_works(siege, state.fort.get("works"))
+	var taken: Dictionary[int, int] = {}
 	for row in state.roster:
 		if row not in rows and wall_of(row, wall) >= 0:
-			taken[wall_of(row, wall)] = true
+			var index := wall_of(row, wall)
+			taken[index] = taken.get(index, 0) + DataConvert.to_int(row.get("fit"))
 	var start := wall.section_at(y).index
 	var notice := ""
 	for row in rows:
 		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
 			notice = "Only foot soldiers can man the wall."
 			continue
-		var section := _free_section(wall, standing, taken, start)
+		var fit := DataConvert.to_int(row.get("fit"))
+		var section := _free_section(siege.works, standing, taken, start, fit)
 		if section < 0:
 			return "No free wall section is left."
-		taken[section] = true
+		taken[section] = taken.get(section, 0) + fit
 		row.erase(SPOT)
 		row[WALL] = section
 	return notice
 
 
-## Standing section nearest to [param start] that no other squad holds, or -1.
+## Standing section nearest to [param start] with enough available positions, or -1.
 static func _free_section(
-	wall: SiegeFortress, standing: Array, taken: Dictionary[int, bool], start: int
+	works: FieldWorks, standing: Array, taken: Dictionary[int, int], start: int, fit: int
 ) -> int:
+	var wall := works.fortress
 	for distance in wall.segments.size():
 		for index: int in [start - distance, start + distance]:
-			if index < 0 or index >= wall.segments.size() or taken.has(index):
+			if index < 0 or index >= wall.segments.size():
 				continue
 			if index < standing.size() and DataConvert.to_int(standing[index]) <= 0:
 				continue
-			return index
+			if works.rampart_capacity(wall.segments[index]) >= fit + taken.get(index, 0):
+				return index
 	return -1
 
 

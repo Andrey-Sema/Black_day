@@ -13,7 +13,6 @@ var _orders := BattleOrders.new()
 ## building, a tower): the camera stays where the player left it.
 var _keep_view: bool = false
 var _pending_endless: bool = false
-var _hover := HoverHint.new()
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
 var _voice := OrderVoice.new()
@@ -67,6 +66,12 @@ func _ready() -> void:
 	_story.options = _hud.options
 	_hud.story.keep_rules = db.rules.keep
 	_hud.panel.hero_requested.connect(func() -> void: _pending_hero = true)
+	_hud.wall_popup.work_requested.connect(
+		func(action: SiegeCommand.Action, point: Vector2) -> void:
+			var command := SiegeCommand.create(0, action)
+			command.point = point
+			_siege_requests.pending.append(command)
+	)
 	_hud.wall_popup.squads_selected.connect(
 		func(ids: PackedInt32Array) -> void: selection.select_ids(ids)
 	)
@@ -105,6 +110,7 @@ func _ready() -> void:
 
 
 func _new_battle() -> void:
+	_hud.journal.reset()
 	battle_seed += 1
 	if scenario == 0:
 		_campaign.reset(db, battle_seed, _hud.commander_menu)
@@ -192,6 +198,7 @@ func _open_scenario() -> void:
 	if _battle_active():
 		_hud.stats_panel.stats.reset()  # a lost campaign day keeps its numbers for the banner
 	_hud.wall_popup.hide()
+	_hud.journal.new_scene()
 	_feedback.reset()
 	_voice.reset()
 	_soldiers.reset()
@@ -207,6 +214,7 @@ func _process(delta: float) -> void:
 		_hold_frame(delta)
 		return
 	var messages := runner.collect()
+	_hud.journal.collect(world.siege)
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera)
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
@@ -233,9 +241,13 @@ func _process(delta: float) -> void:
 		var changed := _campaign.process(world, _hud.commander_menu)
 		if changed:
 			_story.sync(_campaign.state, changed)
-			_keep_view = true
-			_open_scenario()
+			if _campaign.state.phase != CampaignState.Phase.DEFEAT:
+				_keep_view = true
+				_open_scenario()
+	_hud.journal.visible = not _story.open and not _hud.menu.visible
 	_hud.story.visible = _story.open
+	if _story.open:
+		_hud.story.show_return(scenario != 0 or _story.can_return(_campaign.state))
 	if _story.open and _story.dirty:
 		_hud.story.bind(db.story, _story.profile, _story.notice)
 		_story.dirty = false
@@ -293,6 +305,7 @@ func _process(delta: float) -> void:
 	_voice.paint(world, _soldiers.drawn)
 	_hud.captions.text = tr(_feedback.subtitle) if _hud.options.captions and not _story.open else ""
 	_update_hud()
+	_fit_chatter()
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
 

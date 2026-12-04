@@ -254,6 +254,8 @@ func _handle_selection(
 				and building.try_open(_battle.world, point, viewport_point, size)
 			):
 				popup.hide()
+				if building.kind == "barracks" and _battle._campaign.state.can_manage():
+					_battle._hud.show_recruitment()  # the barracks also opens recruitment
 				return
 			building.hide()
 			if (
@@ -285,6 +287,10 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
 			var point := BATTLE_PROJECTION.affine_inverse() * projected
+			var siege := _battle.world.siege
+			var index := SiegeView.pick_wall(siege, projected)
+			if index >= 0:
+				point = siege.fortress.center(siege.fortress.segments[index])
 			_battle._campaign.post(_battle.world, _battle.selection.ids(), point)
 		return
 	if pressed:

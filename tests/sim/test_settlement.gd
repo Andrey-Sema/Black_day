@@ -42,10 +42,10 @@ func test_a_house_brings_reservists_who_refill_and_earn() -> void:
 
 func test_house_levels_reach_higher_tiers() -> void:
 	var state := _state()
-	for i in 3:
+	for i in 6:
 		assert_eq(state.build(_db, "house"), "")
-	assert_eq(state.building_count("house"), 3)
-	assert_false(state.build(_db, "house").is_empty(), "three levels at most")
+	assert_eq(state.building_count("house"), 6)
+	assert_false(state.build(_db, "house").is_empty(), "six levels at most")
 	var arquebus := _row(state, "arquebusier")
 	arquebus["fit"] = 1
 	assert_eq(Settlement.refill(state, _db, DataConvert.to_int(arquebus["id"])), "")

@@ -12,6 +12,9 @@ func before_each() -> void:
 
 
 func test_standard_assault_deploys_ladders_climbs_batters_and_digs() -> void:
+	# The engines' work is watched at their full pace: slowed (0.20.0) the ladder, set out
+	# 130 px from the wall, is still in reach when the garrison's first volley lands.
+	_db.rules.combat.enemy_speed_percent = 100
 	var world := _sandbox()
 	var siege := world.siege
 	# This test watches the attack: without the watchtower spotting for the cannon (0.14.0)

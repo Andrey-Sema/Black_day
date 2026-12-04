@@ -22,9 +22,14 @@ func before_each() -> void:
 	_world.spawn_squad(&"militia", 1, Vector2(3000, 600), Vector2.LEFT)
 
 
-func test_four_squads_sent_to_one_section_fill_two_sections_side_by_side() -> void:
+func test_four_squads_fill_two_widened_sections_side_by_side() -> void:
 	var wanted := _section_away_from_gate()
 	var section := _wall.segments[wanted]
+	var adjacent := _wall.segments[wanted + 1]
+	for widened: SiegeSegment in [section, adjacent]:
+		assert_true(
+			_siege.works.build_wall(_siege.works.attached_center(widened, 1), false) != null
+		)
 	var squads: Array[SimSquad] = []
 	for index in 4:
 		var point := Vector2(_wall.x - 260.0, section.center() + (index - 1.5) * 60.0)

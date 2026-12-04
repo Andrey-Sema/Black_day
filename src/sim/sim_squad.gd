@@ -250,6 +250,10 @@ func marching_without_combat() -> bool:
 	return order == Order.MOVE or order == Order.RETREAT or mode == Mode.RETREAT
 
 
+func has_rampart_positions() -> bool:
+	return not members.is_empty() and members[0].rampart_slot.is_finite()
+
+
 func finish_order() -> void:
 	order = Order.NONE
 	order_target_id = -1
@@ -292,6 +296,10 @@ func planning_position(queued: bool) -> Vector2:
 
 ## World position of the slot with [param index] in the current (possibly thinned) formation.
 func slot_position(index: int) -> Vector2:
+	if wall_section >= 0 and index >= 0 and index < members.size():
+		var position := members[index].rampart_slot
+		if position.is_finite():
+			return position
 	var rank := index / _files
 	var file := index % _files
 	var lateral := (float(file) - float(_files - 1) * 0.5) * _spacing

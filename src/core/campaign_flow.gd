@@ -28,6 +28,12 @@ func process(world: SimWorld, menu: CommanderMenu) -> bool:
 	var changed := CampaignBattle.settle(state, world)
 	if changed:
 		notice = ""
+		if (
+			state.phase == PHASE.NIGHT
+			and state.day == state.duration
+			and not state.story_id.is_empty()
+		):
+			state.advance()
 	var queue := requests
 	requests = []
 	for request in queue:
