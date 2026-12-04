@@ -276,7 +276,7 @@ func test_wall_popup_selects_defenders_and_keeps_construction_on_the_field() -> 
 	siege_panel.free()
 
 
-func test_free_construction_shows_the_price_and_checks_the_budget() -> void:
+func test_fortification_shows_the_price_and_checks_the_budget() -> void:
 	var panel := SiegePanel.new()
 	tree.root.add_child(panel)
 	var popup := WallPopup.new()
@@ -287,14 +287,14 @@ func test_free_construction_shows_the_price_and_checks_the_budget() -> void:
 	panel.bind_scenario(world.siege)
 	popup.open(2, Vector2(800, 400), Vector2(1600, 900))
 	var empty: Array[SimSquad] = []
-	panel.update_scenario(world, empty, true, 500)
+	panel.update_scenario(world, empty, true, 450)
 	popup.refresh(world)
 	assert_true(panel._tower_buttons[&"catapult"].disabled)
 	assert_false(panel._tower_buttons[&"ballista"].disabled)
-	assert_true(panel._tower_buttons[&"catapult"].text.contains("600"))
+	assert_true(panel._tower_buttons[&"catapult"].text.contains("480"))
 	panel._tower_buttons[&"catapult"].mouse_entered.emit()
-	assert_true(panel._tower_card._price.text.contains("600"))
-	panel.update_scenario(world, empty, true, 600)
+	assert_true(panel._tower_card._price.text.contains("480"))
+	panel.update_scenario(world, empty, true, 480)
 	popup.refresh(world)
 	assert_false(panel._tower_buttons[&"catapult"].disabled)
 	popup.free()
