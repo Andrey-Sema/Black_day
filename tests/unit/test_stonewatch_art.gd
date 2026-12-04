@@ -48,66 +48,98 @@ func _check_family(prefix: String, textures: Array[Texture2D]) -> void:
 		assert_eq(actual.get_pixel(0, 0).a, 0.0, path)
 
 
-func test_farms_and_woodland_frame_the_playable_lanes() -> void:
+func test_countryside_stays_off_the_field_in_every_scene() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var scenes := CountryScene.ids()
+	scenes.append("default")
 	for bounds: Rect2 in [BattleSetup.FIELD, db.siege.march_field()]:
 		var wall := SiegeFortress.new(db.siege, bounds)
 		var field := BattleSpace.PROJECTION * bounds
-		var gate := wall.segments[wall.gate_index]
-		var road := Rect2(wall.x, gate.center() * BattleSpace.DEPTH - 38, field.size.x - wall.x, 76)
-		var pastures := 0
-		var buildings := 0
-		for patch in BattlefieldDressing.compose(wall, "plain"):
-			if patch.kind >= BattlefieldDressing.Kind.OAKS:
-				assert_true(not patch.rect.intersects(field))
-				buildings += int(patch.kind >= BattlefieldDressing.Kind.FARM)
-			else:
-				assert_true(field.encloses(patch.rect))
-				assert_true(not patch.rect.intersects(road), str(patch.kind))
-				pastures += int(patch.kind == BattlefieldDressing.Kind.FIELD)
-		assert_eq(pastures, 4)
-		assert_true(buildings >= 3)
+		# Props stand clear of the field: nothing tall hides troops or promises cover.
+		var clear := field.grow_individual(0, 12, 0, 0)
+		for scene_id in scenes:
+			var scene := CountryScene.named(scene_id)
+			for terrain: String in ["plain", "ford", "port", "pass"]:
+				var plan := CountrysideLayout.compose(wall, terrain, scene)
+				var label := "%s %s" % [scene_id, terrain]
+				assert_true(plan.parcels.size() <= CountrysideLayout.MAX_PARCELS, label)
+				assert_eq(plan.parcels.size(), plan.kinds.size(), label)
+				for item in plan.items:
+					assert_true(not clear.has_point(item.foot), "%s %s" % [label, item.foot])
+				for parcel in plan.parcels:
+					var centre := Vector2(parcel.x, parcel.y * BattleSpace.DEPTH)
+					assert_true(not field.has_point(centre), label)
+				for herd in plan.herds:
+					assert_true(not field.has_point(Vector2(herd.x, herd.y)), label)
 
 
-func test_valley_yards_stay_off_the_field_and_follow_the_battle_clock() -> void:
+func test_countryside_is_the_same_every_time() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+	var first := CountrysideLayout.compose(wall, "plain", CountryScene.named("white_mill"))
+	var again := CountrysideLayout.compose(wall, "plain", CountryScene.named("white_mill"))
+	assert_eq(first.items.size(), again.items.size())
+	assert_eq(first.parcels, again.parcels)
+	for i in first.items.size():
+		assert_eq(first.items[i].foot, again.items[i].foot)
+		assert_eq(first.items[i].cell, again.items[i].cell)
+	var other := CountrysideLayout.compose(wall, "plain", CountryScene.named("cinder_yard"))
+	assert_true(other.parcels != first.parcels)
+
+
+func test_every_story_battle_has_a_scene_the_layout_knows() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var story := StoryCatalog.load_default(db)
+	var scenes := CountryScene.ids()
+	for id in story.order:
+		assert_true(id in scenes, "no scene for " + id)
+	for id in scenes:
+		assert_true(id in story.order, "scene for no battle: " + id)
+		var scene := CountryScene.named(id)
+		assert_true(scene.season in CountryScene.SEASONS, id)
+		assert_true(scene.forest in CountryScene.FORESTS, id)
+		assert_true(scene.cover.is_empty() or scene.cover in CountrysideLayout.CROPS, id)
+		assert_true(not scene.farms.is_empty(), id)
+		for crop in scene.farms:
+			assert_true(crop in CountrysideLayout.CROPS, "%s: %s" % [id, crop])
+		for piece in scene.sets:
+			assert_true(piece.kind in CountrysideSets.KINDS, "%s: %s" % [id, piece.kind])
+	for sheet: String in ["trees", "small", "fences", "buildings"]:
+		assert_true(EnvironmentKit.sheet(sheet) != null, sheet)
+
+
+func test_countryside_follows_the_battle_clock_and_startles() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
 	var field := BattleSpace.PROJECTION * siege.fortress.bounds
 	var ground := StonewatchGround.new()
 	ground._ready()
 	ground.render(field, siege, 0.0, "")
-	var dressing := ground._dressing
-	var mill := 0
-	var barn := 0
-	for patch in dressing._patches:
-		if patch.kind == BattlefieldDressing.Kind.MILL:
-			assert_true(patch.rect.end.y < field.position.y)
-			mill += 1
-		elif patch.kind == BattlefieldDressing.Kind.CIDER_BARN:
-			assert_true(patch.rect.position.y > field.end.y)
-			barn += 1
-	assert_eq(mill, 1)
-	assert_eq(barn, 1)
 	var shader := ground.material as ShaderMaterial
 	assert_eq(shader.get_shader_parameter("valley_yards"), true)
-	assert_true(dressing._mill_axis.visible)
-	var axle := dressing._mill_axis.position
-	var sails := dressing._mill_sails
-	var radius := sails.texture.get_size().length() * sails.scale.x * 0.5
-	assert_true(axle.y + radius * BattleSpace.HEIGHT < field.position.y)
-	var start := sails.rotation
-	var quarter_turn := 3.0 * SimWorld.TICK_RATE
-	ground.render(field, siege, quarter_turn, "plain")
-	assert_true(is_equal_approx(angle_difference(start, sails.rotation), PI * 0.5))
-	assert_eq(dressing._mill_axis.position, axle)
-	var paused := sails.rotation
-	ground.render(field, siege, quarter_turn, "plain")
-	assert_eq(sails.rotation, paused)
+	var life := ground._country.life
+	var plan := ground._country.plan
+	assert_true(plan.parcels.size() > 10)
+	assert_eq(shader.get_shader_parameter("parcel_count"), plan.parcels.size())
+	var sails := 0
+	for item in plan.items:
+		sails += int(item.life == "sails")
+	assert_eq(sails, 1)
+	ground.render(field, siege, 3.0 * SimWorld.TICK_RATE, "plain")
+	assert_true(is_equal_approx(life.seconds, 3.0))
+	ground.render(field, siege, 3.0 * SimWorld.TICK_RATE, "plain")
+	assert_true(is_equal_approx(life.seconds, 3.0))
+	# A click among the sheep scares them off; a click on empty woods does not.
+	assert_true(not plan.herds.is_empty())
+	var herd := Vector2(plan.herds[0].x, plan.herds[0].y)
+	assert_true(life.poke(herd))
+	var home := life._animal_at(0)
+	ground.render(field, siege, 4.0 * SimWorld.TICK_RATE, "plain")
+	assert_true(life._animal_at(0).distance_to(herd) > home.distance_to(herd) + 20.0)
+	assert_true(not ground.poke(Vector2(field.get_center().x, field.position.y - 3000.0)))
 	for terrain: String in ["ford", "port", "pass"]:
-		ground.render(field, siege, quarter_turn, terrain)
+		ground.render(field, siege, 0.0, terrain)
 		assert_eq(shader.get_shader_parameter("valley_yards"), false)
-		assert_true(not dressing._mill_axis.visible)
-	assert_true(not dressing.set_layout(SiegeFortress.new(db.siege, BattleSetup.FIELD), ""))
 	ground.free()
 
 

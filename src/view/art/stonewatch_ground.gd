@@ -1,6 +1,8 @@
 class_name StonewatchGround
 extends Node2D
-## Gate-centred illustrated valley. Wind follows the same clock as the troops.
+## Gate-centred illustrated valley, and the countryside round it (Countryside): crop parcels,
+## woods and a haze closing the map, all at 1:1 scale. Wind follows the same clock as the
+## troops.
 
 const VALLEY := preload("res://assets/art/terrain/march/valley.png")
 const SURFACE := preload("res://src/view/art/stonewatch_ground.gdshader")
@@ -8,12 +10,23 @@ const SCREE := preload("res://assets/art/terrain/landscape/scree.png")
 const TRACK := preload("res://assets/art/terrain/stonewatch/track.png")
 const GRASS := preload("res://assets/art/terrain/stonewatch/grass.png")
 const WATER := preload("res://assets/art/terrain/stonewatch/water.png")
+const CROPS := preload("res://assets/art/environment/ground/crops.png")
+const WOODS: Dictionary[String, Texture2D] = {
+	"forest": preload("res://assets/art/environment/ground/forest.png"),
+	"forest_pine": preload("res://assets/art/environment/ground/forest_pine.png"),
+	"forest_autumn": preload("res://assets/art/environment/ground/forest_autumn.png"),
+	"crags": preload("res://assets/art/environment/ground/crags.png"),
+}
 
 var _surface := ShaderMaterial.new()
 var _dressing := BattlefieldDressing.new()
+var _country := Countryside.new()
 var _area: Rect2
 var _siege: SiegeBattle
 var _layout: Vector4
+var _scene: String = ""
+## The fortress layout's river or hill for the shader and the countryside (FrontArt.moat_for).
+var _moat := Vector4.ZERO
 
 
 func _ready() -> void:
@@ -29,19 +42,33 @@ func _ready() -> void:
 		"paving", preload("res://assets/art/terrain/march/fortress_paving.png")
 	)
 	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks())
+	_surface.set_shader_parameter("crops", CROPS)
+	_surface.set_shader_parameter("rocks", WOODS["crags"])
 	material = _surface
 	add_child(_dressing)
+	add_child(_country)
 
 
-func render_battle(camera: Rect2, world: SimWorld, alpha: float) -> void:
+## [param scene_id] names the story battle whose countryside to lay out ("" for any other).
+func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: String = "") -> void:
 	var terrain := world.front.terrain if world.front != null else ""
-	render(camera, world.siege, world.tick + alpha, terrain)
+	_moat = FrontArt.moat_for(world)
+	_surface.set_shader_parameter("moat", _moat)
+	render(camera, world.siege, world.tick + alpha, terrain, scene_id)
 
 
-func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> void:
+## A click on the countryside: animals bolt and birds take wing. Returns whether any did.
+func poke(point: Vector2) -> bool:
+	return visible and _country.life.poke(point)
+
+
+func render(
+	camera: Rect2, siege: SiegeBattle, time: float, terrain: String, scene_id: String = ""
+) -> void:
 	visible = siege != null
 	if not visible:
 		_siege = null
+		_country.clear()
 		return
 	var rebuild := _siege != siege
 	if rebuild:
@@ -54,17 +81,49 @@ func render(camera: Rect2, siege: SiegeBattle, time: float, terrain: String) -> 
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
 	if rebuild or not _layout.is_equal_approx(layout):
-		var valley_yards := _dressing.set_layout(siege.fortress, terrain)
+		_dressing.set_layout(siege.fortress, terrain)
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
-		_surface.set_shader_parameter("valley_yards", valley_yards)
+	if _country.set_scene(siege.fortress, terrain, scene_id, _moat) or rebuild:
+		_scene = scene_id
+		_take_countryside(siege.fortress, layout)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
-	_dressing.animate(seconds)
+	_country.life.set_clock(seconds)
 	var cover := camera.grow(32.0)
 	if not _area.is_equal_approx(cover):
 		_area = cover
 		queue_redraw()
+
+
+## Hands the countryside plan to the ground shader: parcels, woods, season and cover.
+func _take_countryside(wall: SiegeFortress, layout: Vector4) -> void:
+	var plan := _country.plan
+	var field := BattleSpace.PROJECTION * wall.bounds
+	var parcels := plan.parcels.duplicate()
+	var kinds := plan.kinds.duplicate()
+	parcels.resize(CountrysideLayout.MAX_PARCELS)
+	kinds.resize(CountrysideLayout.MAX_PARCELS)
+	_surface.set_shader_parameter("parcels", parcels)
+	_surface.set_shader_parameter("parcel_kinds", kinds)
+	_surface.set_shader_parameter("parcel_count", plan.parcels.size())
+	_surface.set_shader_parameter(
+		"field_rect", Vector4(field.position.x, field.position.y, field.size.x, field.size.y)
+	)
+	_surface.set_shader_parameter("forest_depth", plan.forest_depth)
+	_surface.set_shader_parameter("forest_wave", CountrysideLayout.FOREST_WAVE)
+	_surface.set_shader_parameter("forest", WOODS.get(plan.forest, WOODS["forest"]))
+	var tint := plan.tint
+	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
+	_surface.set_shader_parameter("ground_cover", plan.cover)
+	_surface.set_shader_parameter("brook", plan.brook)
+	# The default valley's lanes lead to its mill and farm (CountrysideSets).
+	var yards := (
+		CountryScene.named(_scene).id == "default"
+		and layout == Vector4.ZERO
+		and field.size.y >= 1000.0
+	)
+	_surface.set_shader_parameter("valley_yards", yards)
 
 
 func _draw() -> void:

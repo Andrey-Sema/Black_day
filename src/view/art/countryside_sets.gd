@@ -1,0 +1,420 @@
+class_name CountrysideSets
+extends RefCounted
+## The set pieces that give each story battle its own scene (data/scenes.json): a mill yard,
+## a chapel with its graves, a foundry under smoke, a harbour... Each recipe arranges kit props
+## round an anchor in the countryside beyond the field's long edge, with the moving parts
+## (smoke, sails, fire) CountryLife animates and the herds and birds that live there.
+
+## Every kind of set piece data/scenes.json may name.
+const KINDS: Array[String] = [
+	"farmstead",
+	"mill_yard",
+	"orchard",
+	"grazing",
+	"gallows",
+	"graves",
+	"caravan",
+	"stones",
+	"watchtower",
+	"crags",
+	"chapel",
+	"apiary",
+	"bridge",
+	"ruins",
+	"charred",
+	"reeds",
+	"foundry",
+	"abatis",
+	"grove",
+	"birches",
+	"pines",
+	"willows",
+	"beacons",
+	"camp",
+	"harbor",
+	"boats",
+]
+## How far past the field's edge a set piece stands (projected px).
+const NORTH_DEPTH: float = 165.0
+const SOUTH_DEPTH: float = 150.0
+## Buildings are drawn a little larger than baked: they read better at the battle zoom.
+const BUILDING_SIZE: float = 1.3
+## Moving parts from a prop's foot at size 1 (projected px; see bake_environment.py).
+const CHIMNEY := Vector2(18.0, -46.0)
+const MILL_AXLE := Vector2(0.0, -43.0)
+const FOUNDRY_STACK := Vector2(34.0, -86.0)
+const FOUNDRY_FIRE := Vector2(-14.0, 10.0)
+const BEACON_FIRE := Vector2(0.0, -62.0)
+
+
+static func place(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	piece: CountryScene.SetPiece,
+	field: Rect2,
+	gate: Vector2,
+	front: Vector4,
+	scene: CountryScene
+) -> void:
+	var y := field.position.y - NORTH_DEPTH if piece.north else field.end.y + SOUTH_DEPTH
+	var at := Vector2(gate.x + piece.x, y)
+	var afloat := piece.kind in ["harbor", "boats"]
+	if not afloat and CountrysideLayout.in_water(plan, at, front):
+		return
+	var away := -1.0 if piece.north else 1.0
+	match piece.kind:
+		"farmstead":
+			_farmstead(plan, rng, at, away, scene)
+		"mill_yard":
+			_mill_yard(plan, rng, at, away, scene)
+		"orchard":
+			_orchard(plan, rng, at, scene)
+		"grazing":
+			_grazing(plan, rng, at)
+		"gallows", "graves":
+			_graves(plan, rng, at, scene)
+		"caravan":
+			_caravan(plan, rng, at)
+		"stones":
+			_stones(plan, rng, at)
+		"watchtower":
+			_watchtower(plan, rng, at, scene)
+		"crags":
+			_crags(plan, rng, at)
+		"chapel":
+			_chapel(plan, rng, at, away)
+		"apiary":
+			_apiary(plan, rng, at)
+		"bridge":
+			_bridge(plan, rng, field)
+		"ruins":
+			_ruins(plan, rng, at)
+		"charred":
+			_cluster(plan, rng, at, ["charred", "dead", "charred"], 5, 90.0)
+			_building(plan, "ruin", at + Vector2(70, 0), 1.0)
+		"reeds":
+			_reeds(plan, rng, at, scene)
+		"foundry":
+			_foundry(plan, rng, at)
+		"abatis":
+			_abatis(plan, rng, at)
+		"grove":
+			_cluster(plan, rng, at, ["oak", "oak", "beech"], 7, 120.0)
+		"birches":
+			_cluster(plan, rng, at, ["birch", "birch_autumn", "birch"], 8, 120.0)
+		"pines":
+			_cluster(plan, rng, at, ["pine", "pine"], 8, 120.0)
+		"willows":
+			_cluster(plan, rng, at, ["willow", "willow", "poplar"], 4, 110.0)
+			_scatter(plan, rng, at, "reeds", 4, 90.0)
+		"beacons":
+			_beacons(plan, at, away)
+		"camp":
+			_camp(plan, rng, at)
+		"harbor":
+			_harbor(plan, rng, field, front)
+		"boats":
+			_boats(plan, rng, field, front)
+
+
+static func _farmstead(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	away: float,
+	scene: CountryScene
+) -> void:
+	var house := "cottage_slate" if scene.season == "winter" else "cottage"
+	var home := _building(plan, house, at, BUILDING_SIZE)
+	_life(home, "smoke", CHIMNEY)
+	_building(plan, "barn", at + Vector2(118, away * 34), BUILDING_SIZE)
+	_small(plan, rng, "haystack", at + Vector2(-80, away * 30))
+	_small(plan, rng, "haystack", at + Vector2(-58, away * 46))
+	_small(plan, rng, "cart", at + Vector2(52, -away * 30))
+	_small(plan, rng, "log_pile", at + Vector2(-52, -away * 10))
+	_fence(plan, "wattle_x", at.x - 110.0, at.x + 190.0, at.y - away * 62.0)
+	for i in 4:
+		plan.herds.append(Vector3(at.x + 220 + i * 18, at.y + away * rng.randf_range(-20, 40), 0))
+
+
+static func _mill_yard(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	away: float,
+	scene: CountryScene
+) -> void:
+	var mill := _building(plan, "windmill", at, BUILDING_SIZE * 1.15)
+	_life(mill, "sails", MILL_AXLE)
+	var house := _building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE)
+	_life(house, "smoke", CHIMNEY)
+	_small(plan, rng, "cart", at + Vector2(60, -away * 36))
+	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
+	_small(plan, rng, "barrels", at + Vector2(-60, -away * 40))
+	CountrysideLayout.tree(plan, rng, at + Vector2(-210, away * 10), scene, 1.1)
+
+
+static func _orchard(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2, scene: CountryScene
+) -> void:
+	var kinds: Array[String] = ["beech", "oak", "beech"]
+	if scene.season == "autumn":
+		kinds = ["beech_autumn", "oak_autumn", "beech"]
+	for row in 4:
+		for column in 7:
+			var spot := at + Vector2((column - 3) * 58.0 + row * 16.0, (row - 1.5) * 38.0)
+			spot += Vector2(rng.randf_range(-5, 5), rng.randf_range(-3, 3))
+			if rng.randf() > 0.08:  # an old tree fallen here and there
+				_tree(plan, rng, spot, kinds, 0.74)
+	_small(plan, rng, "beehives", at + Vector2(150, 20))
+	_fence(plan, "wattle_x", at.x - 140.0, at.x + 140.0, at.y + 70.0)
+
+
+static func _grazing(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	for i in 7:
+		var spot := at + Vector2(rng.randf_range(-130, 130), rng.randf_range(-50, 50))
+		plan.herds.append(Vector3(spot.x, spot.y, 0 if i < 5 else 1))
+	_scatter(plan, rng, at, "bush", 3, 150.0)
+	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y + 78.0)
+	_fence(plan, "wattle_x", at.x - 170.0, at.x + 170.0, at.y - 78.0)
+
+
+static func _graves(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2, scene: CountryScene
+) -> void:
+	_small(plan, rng, "graves", at)
+	_small(plan, rng, "graves", at + Vector2(56, 18))
+	_small(plan, rng, "graves", at + Vector2(-50, 22))
+	_tree(plan, rng, at + Vector2(-90, -10), ["dead"], 1.0)
+	_tree(plan, rng, at + Vector2(100, -16), ["pine" if scene.season != "ash" else "charred"], 0.9)
+	_fence(plan, "drystone_x", at.x - 110.0, at.x + 110.0, at.y + 52.0)
+	plan.roosts.append(at + Vector2(0, -80))
+
+
+static func _caravan(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	for i in 3:
+		_small(plan, rng, "cart", at + Vector2(i * 64.0 - 64.0, (i % 2) * 8.0))
+	_small(plan, rng, "barrels", at + Vector2(-120, 12))
+	_small(plan, rng, "barrels", at + Vector2(120, -8))
+	var fire := _small(plan, rng, "campfire", at + Vector2(10, 44))
+	_life(fire, "fire", Vector2(0, -4))
+	_building(plan, "tent_ridge", at + Vector2(-60, 60), 1.0)
+
+
+static func _stones(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	_building(plan, "standing_stones", at, 1.5)
+	_scatter(plan, rng, at, "boulder", 4, 140.0)
+	plan.roosts.append(at + Vector2(0, -90))
+
+
+static func _watchtower(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2, scene: CountryScene
+) -> void:
+	_building(plan, "watchtower", at, BUILDING_SIZE)
+	var fire := _small(plan, rng, "campfire", at + Vector2(58, 26))
+	_life(fire, "fire", Vector2(0, -4))
+	_small(plan, rng, "barrels", at + Vector2(-56, 20))
+	_fence(plan, "palisade_x", at.x - 90.0, at.x + 110.0, at.y + 60.0)
+	_tree(plan, rng, at + Vector2(-140, -20), ["pine" if scene.forest != "forest" else "oak"], 1.0)
+
+
+static func _crags(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	for i in 6:
+		var spot := at + Vector2(rng.randf_range(-150, 150), rng.randf_range(-50, 50))
+		_small(plan, rng, "boulder", spot).size = rng.randf_range(1.3, 2.1)
+	_cluster(plan, rng, at + Vector2(0, -40), ["pine"], 4, 150.0)
+
+
+static func _chapel(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2, away: float
+) -> void:
+	_building(plan, "chapel", at, BUILDING_SIZE * 1.1)
+	_small(plan, rng, "graves", at + Vector2(-130, -away * 20))
+	_small(plan, rng, "graves", at + Vector2(-80, -away * 40))
+	_tree(plan, rng, at + Vector2(-190, away * 10), ["pine"], 1.0)
+	_tree(plan, rng, at + Vector2(150, away * 6), ["pine"], 0.9)
+	_fence(plan, "drystone_x", at.x - 200.0, at.x + 160.0, at.y - away * 70.0)
+	plan.roosts.append(at + Vector2(-40, -120))
+
+
+static func _apiary(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	var house := _building(plan, "cottage_slate", at, BUILDING_SIZE)
+	_life(house, "smoke", CHIMNEY)
+	_small(plan, rng, "beehives", at + Vector2(90, 26))
+	_small(plan, rng, "beehives", at + Vector2(140, 10))
+	_scatter(plan, rng, at + Vector2(110, 20), "bush_flowering", 4, 80.0)
+	_small(plan, rng, "well", at + Vector2(-80, 30))
+
+
+static func _bridge(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, field: Rect2) -> void:
+	if plan.brook.x < 0.5:
+		return
+	var at := Vector2(plan.brook.y, field.position.y - plan.brook.z - 120.0)
+	_building(plan, "bridge", at, 0.9)
+	_cluster(plan, rng, at + Vector2(-120, -10), ["willow", "poplar"], 2, 60.0)
+	_scatter(plan, rng, at + Vector2(0, 40), "reeds", 3, 60.0)
+
+
+static func _ruins(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	var ruin := _building(plan, "ruin", at, 1.6)
+	_life(ruin, "smoke", Vector2(0, -12))
+	_building(plan, "ruin", at + Vector2(120, 30), 1.3)
+	_tree(plan, rng, at + Vector2(-100, 10), ["charred", "dead"], 1.0)
+	_scatter(plan, rng, at, "boulder", 3, 120.0)
+	_small(plan, rng, "cart", at + Vector2(60, -40))
+	plan.roosts.append(at + Vector2(40, -100))
+
+
+static func _reeds(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2, scene: CountryScene
+) -> void:
+	_scatter(plan, rng, at, "reeds", 7, 150.0)
+	_tree(plan, rng, at + Vector2(-120, -20), ["willow"], 1.0)
+	_tree(plan, rng, at + Vector2(140, -10), ["willow" if scene.season != "ash" else "dead"], 0.9)
+	plan.roosts.append(at + Vector2(0, -60))
+
+
+static func _foundry(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	var works := _building(plan, "foundry", at, BUILDING_SIZE)
+	_life(works, "smoke", FOUNDRY_STACK)
+	var glow := _building(plan, "foundry", at, 0.0)
+	_life(glow, "glow", FOUNDRY_FIRE)
+	_small(plan, rng, "log_pile", at + Vector2(-140, 20))
+	_small(plan, rng, "log_pile", at + Vector2(-150, -10))
+	_small(plan, rng, "cart", at + Vector2(140, 30))
+	_small(plan, rng, "barrels", at + Vector2(120, -20))
+
+
+static func _abatis(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	_scatter(plan, rng, at, "stump", 7, 160.0)
+	_small(plan, rng, "log_pile", at + Vector2(-60, 10))
+	_small(plan, rng, "log_pile", at + Vector2(70, -16))
+	_cluster(plan, rng, at + Vector2(0, -60), ["oak", "dead"], 4, 160.0)
+
+
+static func _beacons(plan: CountrysideLayout.Plan, at: Vector2, away: float) -> void:
+	for i in 2:
+		var beacon := _building(
+			plan, "beacon", at + Vector2(i * 260.0 - 130.0, away * i * 30.0), 1.2
+		)
+		_life(beacon, "fire", BEACON_FIRE * 1.2)
+
+
+static func _camp(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
+	var tents: Array[String] = ["tent_round", "tent_ridge", "tent_round", "tent_ridge"]
+	for i in tents.size():
+		var spot := at + Vector2((i - 1.5) * 78.0, (i % 2) * 34.0 - 17.0)
+		_building(plan, tents[i], spot, 1.1)
+	var fire := _small(plan, rng, "campfire", at + Vector2(0, 50))
+	_life(fire, "fire", Vector2(0, -4))
+	_small(plan, rng, "barrels", at + Vector2(170, 30))
+	_fence(plan, "palisade_x", at.x - 200.0, at.x + 200.0, at.y + 92.0)
+
+
+## A fishing quay on the shore of the bay south of a port keep: a pier into the water with
+## boats tied up, a cog riding at anchor and a cottage with its nets and barrels ashore.
+static func _harbor(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, field: Rect2, front: Vector4
+) -> void:
+	if front.x != 2:
+		return
+	var root := field.end.y + 50.0
+	var shore := CountrysideLayout.coast_x(plan, front, root)
+	_building(plan, "pier", Vector2(shore + 40.0, root + 190.0), 1.9)
+	_building(plan, "rowboats", Vector2(shore + 105.0, root + 70.0), 1.6).life = "bob"
+	_building(plan, "rowboats", Vector2(shore + 112.0, root + 150.0), 1.5).life = "bob"
+	_building(plan, "rowboats", Vector2(shore - 20.0, root + 230.0), 1.5).life = "bob"
+	_building(plan, "cog", Vector2(shore + 380.0, root + 260.0), 1.9).life = "bob"
+	var land := CountrysideLayout.coast_x(plan, front, root + 40.0)
+	var home := _building(plan, "cottage", Vector2(land - 170.0, root + 50.0), BUILDING_SIZE)
+	_life(home, "smoke", CHIMNEY)
+	_building(plan, "cottage_slate", Vector2(land - 330.0, root + 20.0), BUILDING_SIZE)
+	_small(plan, rng, "barrels", Vector2(land - 50.0, root + 20.0))
+	_small(plan, rng, "barrels", Vector2(land - 80.0, root + 45.0))
+	_small(plan, rng, "log_pile", Vector2(land - 90.0, root + 95.0))
+	_small(plan, rng, "cart", Vector2(land - 250.0, root + 95.0))
+	plan.roosts.append(Vector2(shore + 200.0, root + 120.0))
+
+
+static func _boats(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, field: Rect2, front: Vector4
+) -> void:
+	if front.x != 1:
+		return
+	for i in 2:
+		var spot := Vector2(front.y + rng.randf_range(-20, 20), field.end.y + 90.0 + i * 70.0)
+		_building(plan, "rowboats", spot, 1.1).life = "bob"
+
+
+static func _cluster(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	kinds: Array[String],
+	count: int,
+	span: float
+) -> void:
+	for i in count:
+		var spot := at + Vector2(rng.randf_range(-span, span), rng.randf_range(-span, span) * 0.35)
+		_tree(plan, rng, spot, kinds, 1.0)
+
+
+static func _scatter(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	prop: String,
+	count: int,
+	span: float
+) -> void:
+	for i in count:
+		var spot := at + Vector2(rng.randf_range(-span, span), rng.randf_range(-span, span) * 0.4)
+		_small(plan, rng, prop, spot)
+
+
+static func _tree(
+	plan: CountrysideLayout.Plan,
+	rng: RandomNumberGenerator,
+	at: Vector2,
+	kinds: Array[String],
+	size: float
+) -> void:
+	var cells := EnvironmentKit.cells("trees", kinds[rng.randi() % kinds.size()])
+	if not cells.is_empty():
+		var cell := cells[rng.randi() % cells.size()]
+		plan.add(CountrysideLayout.Item.new("trees", cell, at, size * rng.randf_range(0.9, 1.12)))
+
+
+static func _small(
+	plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, prop: String, at: Vector2
+) -> CountrysideLayout.Item:
+	var cells := EnvironmentKit.cells("small", prop)
+	var cell := cells[rng.randi() % cells.size()] if not cells.is_empty() else 0
+	return plan.add(CountrysideLayout.Item.new("small", cell, at, rng.randf_range(0.95, 1.1)))
+
+
+static func _building(
+	plan: CountrysideLayout.Plan, prop: String, at: Vector2, size: float
+) -> CountrysideLayout.Item:
+	var cells := EnvironmentKit.cells("buildings", prop)
+	return plan.add(
+		CountrysideLayout.Item.new("buildings", cells[0] if not cells.is_empty() else 0, at, size)
+	)
+
+
+static func _fence(
+	plan: CountrysideLayout.Plan, prop: String, from: float, to: float, y: float
+) -> void:
+	var cells := EnvironmentKit.cells("fences", prop)
+	if cells.is_empty():
+		return
+	var x := from
+	while x < to:
+		plan.add(CountrysideLayout.Item.new("fences", cells[0], Vector2(x, y), 1.0))
+		x += 44.0
+
+
+static func _life(item: CountrysideLayout.Item, kind: String, anchor: Vector2) -> void:
+	if item != null:
+		item.life = kind
+		item.anchor = anchor * item.size

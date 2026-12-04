@@ -275,6 +275,7 @@ func _handle_selection(
 			):
 				return
 			popup.hide()
+			_startle(point)
 			var visible := viewport_to_battle * _battle.get_viewport_rect()
 			_battle.selection.select_at(
 				units, point, visible, BATTLE_PROJECTION, alpha, toggle, _double_click
@@ -284,6 +285,13 @@ func _handle_selection(
 			_battle._hud.building_popup.hide()
 			var rect := Rect2(_drag_start, point - _drag_start).abs()
 			_battle.selection.select_rect(units, rect, BATTLE_PROJECTION, alpha, toggle)
+
+
+## A click past the edge of the field scares the herds and birds of the countryside there.
+func _startle(point: Vector2) -> void:
+	var field := BATTLE_PROJECTION * _battle.world.bounds
+	if not field.has_point(point) and _battle._poke_countryside(point):
+		_battle._hud.sounds.flutter()
 
 
 func _open_tower(point: Vector2) -> bool:

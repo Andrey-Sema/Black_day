@@ -59,6 +59,12 @@ func _request_action(_action: StringName) -> void:
 	pass
 
 
+## A click on the countryside past the field: returns whether anything took fright there (the
+## scene implements it).
+func _poke_countryside(_point: Vector2) -> bool:
+	return false
+
+
 ## Sends a command to the battle in progress (the scene implements it).
 func _submit(_command: SimCommand) -> void:
 	pass

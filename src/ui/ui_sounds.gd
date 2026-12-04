@@ -1,10 +1,12 @@
 class_name UiSounds
 extends Node
 ## Interface sounds: a soft click for every button of the HUD (buttons added later included)
-## and hammer knocks when fortifications are ordered. Silent in headless runs.
+## hammer knocks when fortifications are ordered and wings when a click startles the birds of
+## the countryside. Silent in headless runs.
 
 const CLICK := preload("res://assets/audio/ui_click.ogg")
 const BUILD := preload("res://assets/audio/ui_build.ogg")
+const FLUTTER := preload("res://assets/audio/flutter.ogg")
 
 var audible: bool = true
 var clicks: int = 0
@@ -46,6 +48,10 @@ func click() -> void:
 
 func build() -> void:
 	_play(_work, BUILD)
+
+
+func flutter() -> void:
+	_play(_work, FLUTTER)
 
 
 func _on_node_added(node: Node) -> void:

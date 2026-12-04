@@ -90,8 +90,28 @@ static func well(canvas: Node2D, world: SimWorld) -> void:
 		canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, 5)), Color("9fc03a"))
 
 
-## The ground of the fortress layout: the slope of a hill, a river with its causeway, or the
-## outer palisade of a double wall.
+## The ground shader's view of the fortress layout (StonewatchGround paints it): x 1 river or
+## 2 hill, then its near and far x and the causeway's half height, in projected px.
+static func moat_for(world: SimWorld) -> Vector4:
+	if world.front == null or world.siege == null:
+		return Vector4.ZERO
+	var rules := world.front.front_rules
+	var wall := world.siege.fortress
+	match world.front.layout:
+		"river":
+			return Vector4(
+				1,
+				wall.x + rules.river_near,
+				wall.x + rules.river_far,
+				rules.causeway_half * BattleSpace.DEPTH
+			)
+		"hill":
+			return Vector4(2, wall.x + 40.0, wall.x + rules.hill_slope, 0)
+	return Vector4.ZERO
+
+
+## The marks of the fortress layout over the shader's ground: hachures down a hill's slope,
+## ripples on a river, or the outer palisade of a double wall.
 static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 	var front := world.front
 	var rules := front.front_rules
@@ -105,28 +125,15 @@ static func fortress_layout(canvas: Node2D, world: SimWorld) -> void:
 			var depth := (rules.hill_slope - 40.0) / steps
 			for k in steps:
 				var x := wall.x + 40.0 + k * depth
-				var shade := Color(0.36, 0.27, 0.12, 0.6 * (1.0 - float(k) / steps))
-				_strip(canvas, x, x + depth, top, bottom, shade)
-				var line := Color(0.24, 0.16, 0.06, 0.8 * (1.0 - float(k) / steps) + 0.15)
+				var line := Color(0.24, 0.16, 0.06, 0.5 * (1.0 - float(k) / steps) + 0.1)
 				var y := top
 				while y < bottom:  # hachures: short strokes down the slope
 					var p := BattleSpace.project(Vector2(x + depth * 0.15, y))
 					canvas.draw_line(p, p + Vector2(depth * 0.7, 0), line, 3.0)
 					y += 16.0
 		"river":
-			var water := Color(0.15, 0.38, 0.52, 0.72)
 			var near := wall.x + rules.river_near
 			var far := wall.x + rules.river_far
-			_strip(canvas, near, far, top, gate - rules.causeway_half, water)
-			_strip(canvas, near, far, gate + rules.causeway_half, bottom, water)
-			_strip(
-				canvas,
-				near,
-				far,
-				gate - rules.causeway_half,
-				gate + rules.causeway_half,
-				Color("8a8070")
-			)
 			for i in 40:
 				var y := lerpf(top, bottom, fposmod(i * 0.137 + world.tick * 0.0011, 1.0))
 				if absf(y - gate) < rules.causeway_half:

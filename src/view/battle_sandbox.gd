@@ -295,7 +295,8 @@ func _process(delta: float) -> void:
 	_shown_alpha = ticker.drawn_alpha
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
-	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha)
+	var scene_id := _campaign.state.story_id if scenario == 0 else ""
+	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha, scene_id)
 	_landscape.render(
 		world,
 		_camera.visible_area(),
@@ -382,6 +383,10 @@ func _draw() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	_battle_input.receive(event)
+
+
+func _poke_countryside(point: Vector2) -> bool:
+	return _ground.poke(point)
 
 
 func _request_action(action: StringName) -> void:

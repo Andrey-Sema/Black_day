@@ -37,3 +37,38 @@ func test_an_opponent_cannot_speak_in_another_acts_scene() -> void:
 	line["speaker"] = "black_shafrano"
 	var broken := StoryCatalog.parse(JSON.stringify(raw), db)
 	assert_true("invalid content for raven_keep" in " ".join(broken.errors))
+
+
+func test_route_board_runs_ink_only_on_open_roads() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var profile := StoryProfile.new()
+	var board := RouteBoard.new()
+	board.bind(db.story, profile, 1, db.story.start, "")
+	var open := profile.unlocked(db.story)
+	assert_true(not open.is_empty())
+	for id: String in board._open:
+		assert_eq(board._open[id], id in open, id)
+	assert_eq(board.get_child_count(), board._points.size())
+	var plaque := board.get_child(0) as Button
+	assert_true(plaque.get_theme_stylebox("normal") is StyleBoxFlat)
+	board.free()
+
+
+func test_the_title_painting_lights_windows_and_flies_its_pennant() -> void:
+	var backdrop := TitleBackdrop.new()
+	backdrop.size = Vector2(1600, 900)
+	var flag: TitleFlag = backdrop._flag
+	var lights: TitleLife = backdrop._lights
+	assert_true(lights.material is CanvasItemMaterial)
+	backdrop._landscape_path = ""
+	var painted := backdrop._place_landscape(Rect2(Vector2.ZERO, backdrop.size))
+	if painted:
+		assert_true(backdrop._desktop_art)
+		assert_true(backdrop._art.is_equal_approx(Rect2(0, 0, 1600, 900)))
+		flag.show_over(backdrop._landscape, backdrop._art, 2.0)
+		assert_true(flag.position.is_equal_approx(TitleLife.PENNANT.position * Vector2(1600, 900)))
+	for pane in TitleLife.WINDOWS:
+		assert_true(Rect2(0, 0, 1, 1).has_point(pane.position))
+	backdrop.scenery = false
+	assert_true(not backdrop._desktop_art)
+	backdrop.free()

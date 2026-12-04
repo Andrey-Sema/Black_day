@@ -40,16 +40,26 @@ var _upgrades := VBoxContainer.new()
 
 func _ready() -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("18212b")
-	style.set_content_margin_all(30.0)
+	style.bg_color = Color("120f0d")
 	add_theme_stylebox_override("panel", style)
+	# The keep against its burning sky stands behind the chronicle, as on the title screen.
+	var backdrop := TitleBackdrop.new()
+	backdrop.modulate = Color(0.62, 0.6, 0.6)
+	add_child(backdrop)
+	var margin := MarginContainer.new()
+	for side: String in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 30)
+	add_child(margin)
 	var scroll := ScrollContainer.new()
-	add_child(scroll)
+	margin.add_child(scroll)
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 14)
 	scroll.add_child(body)
 	_title.add_theme_font_size_override("font_size", 37)
+	_title.add_theme_color_override("font_color", Color("e9c47c"))
+	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_title.add_theme_constant_override("shadow_offset_y", 3)
 	body.add_child(_title)
 	_header(body)
 	var row := HBoxContainer.new()
@@ -58,10 +68,16 @@ func _ready() -> void:
 	_map.custom_minimum_size = RouteBoard.MAP_SIZE
 	row.add_child(_map)
 	_map.selected.connect(_select)
+	var card := PanelContainer.new()
+	var paper := TitleMenuArt.card()
+	if paper != null:
+		card.add_theme_stylebox_override("panel", paper)
+	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(card)
 	var briefing := VBoxContainer.new()
-	briefing.custom_minimum_size.x = 595.0
+	briefing.custom_minimum_size.x = 560.0
 	briefing.add_theme_constant_override("separation", 12)
-	row.add_child(briefing)
+	card.add_child(briefing)
 	_briefing(briefing)
 	_notice.add_theme_color_override("font_color", Color("f0c789"))
 	body.add_child(_notice)
@@ -112,6 +128,7 @@ func _briefing(body: VBoxContainer) -> void:
 	var actions := HBoxContainer.new()
 	body.add_child(actions)
 	_next.text = "Next line"
+	TitleMenuArt.buttons(_next, false)
 	_next.pressed.connect(
 		func() -> void:
 			_scene_index += 1
@@ -119,6 +136,7 @@ func _briefing(body: VBoxContainer) -> void:
 	)
 	actions.add_child(_next)
 	_deploy.text = "Deploy"
+	TitleMenuArt.buttons(_deploy, true)
 	_deploy.pressed.connect(func() -> void: requested.emit("deploy", _selected))
 	actions.add_child(_deploy)
 	var opponent := HBoxContainer.new()
@@ -278,81 +296,6 @@ static func _button(row: Control, text: String, handler: Callable) -> void:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
+	TitleMenuArt.buttons(button, false)
 	button.pressed.connect(handler)
 	row.add_child(button)
-
-
-## Fixed map coordinates keep the painted landmarks aligned with their scene buttons.
-class RouteBoard:
-	extends Control
-	signal selected(id: String)
-
-	const MAP_SIZE := Vector2(1045, 550)
-
-	var _points: Dictionary[String, Vector2] = {}
-	var _catalog: StoryCatalog
-	var _map_act: int = 0
-	var _map_texture: Texture2D
-
-	func bind(
-		catalog: StoryCatalog, profile: StoryProfile, act: int, current: String, active: String
-	) -> void:
-		_catalog = catalog
-		if act != _map_act:
-			_map_act = act
-			var path := "res://assets/art/ui/map/act_%d.png" % act
-			_map_texture = (
-				load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
-			)
-		_points.clear()
-		for child in get_children():
-			child.free()
-		var unlocked := profile.unlocked(catalog)
-		for id in catalog.order:
-			var entry := catalog.nodes[id]
-			if DataConvert.to_int(entry["act"]) != act:
-				continue
-			var at: Array = entry["at"]
-			var point := Vector2(
-				81.0 + DataConvert.to_float(at[0]) * 147.0,
-				91.0 + DataConvert.to_float(at[1]) * 163.0
-			)
-			_points[id] = point
-			var pin := Button.new()
-			pin.text = UiText.mission(id, str(entry["name"]))
-			pin.custom_minimum_size = Vector2(140, 45)
-			pin.size = pin.custom_minimum_size
-			pin.position = point - pin.size * 0.5
-			pin.modulate = Color("e8b877") if id == current else Color.WHITE
-			if id == active or id in unlocked:
-				pin.add_theme_color_override("font_color", Color("ffdfab"))
-			elif id in profile.completed:
-				pin.add_theme_color_override("font_color", Color("a8ca9a"))
-			else:
-				pin.modulate = Color(0.76, 0.80, 0.85, 1.0)
-				pin.add_theme_color_override("font_color", Color("a1a9ae"))
-			pin.pressed.connect(selected.emit.bind(id))
-			add_child(pin)
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("24303a"))
-		var painted := _map_texture != null
-		if painted:
-			draw_texture_rect(_map_texture, Rect2(Vector2.ZERO, MAP_SIZE), false)
-		for id in _points:
-			for exit: String in _catalog.next_after(id):
-				if _points.has(exit):
-					var start := _points[id]
-					var end := _points[exit]
-					var direction := (end - start).normalized()
-					var padding := minf(
-						71.0 / maxf(absf(direction.x), 0.001), 23.0 / maxf(absf(direction.y), 0.001)
-					)
-					var from := start + direction * padding
-					var to := end - direction * padding
-					if painted:
-						draw_line(from, to, Color("29251e"), 5.5, true)
-						draw_line(from, to, Color("d0bb92"), 2.5, true)
-					else:
-						draw_line(from, to, Color("798c8b"), 3.0, true)
