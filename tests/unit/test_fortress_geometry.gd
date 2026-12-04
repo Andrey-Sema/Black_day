@@ -34,7 +34,10 @@ func test_an_open_gate_and_a_breach_let_bodies_through_their_band() -> void:
 	gate.leaves_open = true
 	assert_eq(_wall.ground_step(origin, goal, RADIUS), goal, "an open gate lets through")
 	var squeezed := _wall.ground_step(origin, Vector2(goal.x, gate.band.y + 50.0), RADIUS)
-	assert_eq(squeezed.y, gate.band.y - RADIUS, "kept inside the gate opening")
+	assert_eq(squeezed.y, gate.center() + 25.0 - RADIUS, "kept inside the baked arch")
+	var shoulder := Vector2(0.0, 26.0)
+	assert_eq(_wall.ground_step(origin + shoulder, goal + shoulder, RADIUS).x, outer)
+	assert_true(_wall.blocks_line(origin + shoulder, goal + shoulder, 0.0))
 	var section := _wall.segments[0]
 	var wide := Vector2(outer + 20.0, section.center())
 	section.damage(section.max_hp)
