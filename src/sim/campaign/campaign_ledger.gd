@@ -2,11 +2,11 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (a battle reward pays for every kill without a cap, so it is bounded by gold_limit
-## only; income comes once a day, spending never adds gold) and the running balance
+## produce (salvage is capped in CampaignBattle; the ledger also bounds modified rewards by
+## gold_limit; income comes once a day, spending never adds gold) and the running balance
 ## must stay within 0..gold_limit.
 ## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
-## forged ledger cannot claim more gold than honest play could earn.
+## amounts above the broad limits and duplicate daily payouts are rejected.
 
 ## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
 ## previous scene, or a save written before the ledger existed.

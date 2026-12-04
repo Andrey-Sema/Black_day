@@ -60,6 +60,9 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"barn": {} if raid else barn_today(state),
 	}
 	var works: Dictionary = replay.setup["campaign"]
+	if raid and db != null:
+		works["raid_offers"] = _raid_offers(state, db)
+		works["raid_kits"] = state.kits
 	if state.keep_rules != null and not state.keep.is_empty():
 		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
 		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
@@ -321,6 +324,33 @@ static func raid_room(state: CampaignState) -> int:
 	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
 
 
+## A live raid carries the campaign's eligible hires and both prices into deterministic replays.
+static func _raid_offers(state: CampaignState, db: GameDB) -> Dictionary:
+	var offers: Dictionary = {}
+	for id: StringName in db.units:
+		var def := db.get_unit(id)
+		if (
+			not def.is_hireable()
+			or def.has_tag(&"mercenary")
+			or not raid_refusal(state, def).is_empty()
+		):
+			continue
+		offers[String(id)] = [
+			state.hire_price(def, false),
+			state.hire_price(def) if TownLife.uses_kit(state, def) else -1
+		]
+	return offers
+
+
+static func raid_refusal(state: CampaignState, def: UnitDef) -> String:
+	var lock := CampaignEvents.hire_lock(state, def)
+	if not lock.is_empty():
+		return lock
+	if state.has_trial(CampaignState.Trial.ARCHERS_ONLY) and not def.is_ranged():
+		return "Challenge: only shooters may be hired."
+	return ""
+
+
 ## Squads hired during the raid (RaidHireCommand) join the army: paid now, from the gold the
 ## battle began with, and their survivors are counted like the rest of the roster.
 static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
@@ -329,9 +359,13 @@ static func _enlist_raid_hires(state: CampaignState, world: SimWorld) -> void:
 		var kind := StringName(supplies.raid_kinds[i])
 		if not world.db.has_unit(kind):
 			continue
-		state.pay("hire", mini(supplies.raid_prices[i], state.gold))
+		var price := supplies.raid_prices[i]
+		if price > state.gold:
+			continue
+		state.pay("hire", price)
 		supplies.deployment[state.next_id] = supplies.raid_squads[i]
 		state.reinforce(world.db.get_unit(kind))
+	state.kits = maxi(0, state.kits - supplies.raid_kits_used)
 
 
 static func settle(state: CampaignState, world: SimWorld) -> bool:
