@@ -25,11 +25,11 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"barracks": preload(ROOT + "barracks.png"),
 	"tenement": TENEMENTS[0],
 	"castle": KEEP,  ## the castle's upgrades: the keep itself, painted at its own place
+	"tiltyard": preload(ROOT + "tiltyard.png"),
+	"school": preload(ROOT + "school.png"),
 	## 0.16.0 stand-ins until their own pictures come (docs/art/SETTLEMENT_AND_CAMP.md).
 	"house": TENEMENTS[1],
 	"quarry": preload(ROOT + "smithy.png"),
-	"tiltyard": preload(ROOT + "barracks.png"),
-	"school": preload(ROOT + "guild.png"),
 	"war_school": preload(ROOT + "barracks.png"),
 	## 0.17.0 stand-ins (docs/tasks/ART_TOWN_AND_MERCENARIES.md).
 	"cathedral": preload(ROOT + "guild.png"),

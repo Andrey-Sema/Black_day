@@ -253,6 +253,8 @@
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/citadel/school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/infirmary.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
@@ -277,6 +279,11 @@
 | `assets/art/units/painted/swordsman.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/warhorse.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/camp.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/camp/barons_damaged.png` | вариант палатки `citadel/camp.png` для Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/barons_ruined.png` | вариант палатки `citadel/camp.png` для Black Day, ImageGen и подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire_intact.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire_damaged.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/empire_ruined.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/units/army/unit_arquebusier_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_arquebusier_mask.png` | RGB-маска геральдики, запечена вместе с анимационным атласом Black Day | ассет проекта | 2026-11-27 |
 | `assets/art/units/army/unit_pikeman_atlas.png` | авторский анимационный риг Black Day и иллюстрация ImageGen, запекание Codex | ассет проекта | 2026-11-27 |
