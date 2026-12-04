@@ -107,11 +107,17 @@ static func quarry_working(state: CampaignState) -> bool:
 	return rules != null and state.working("quarry") and state.quarry_crew >= rules.quarry_base_crew
 
 
-## Workers who mend in battle: the crew beyond the quarry's base crew.
+## Workers who mend in battle: the whole crew of a working quarry (0.20.0, a playtest: the
+## player assigns townsfolk to the quarry and every one of them mends; before, only those
+## beyond the base crew did).
 static func quarry_workers(state: CampaignState) -> int:
-	if not quarry_working(state):
-		return 0
-	return state.quarry_crew - rules_of(state).quarry_base_crew
+	return state.quarry_crew if quarry_working(state) else 0
+
+
+## Most townsfolk the quarry takes (settlement.quarry_crew_cap).
+static func crew_cap(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	return rules.quarry_crew_cap if rules != null else 0
 
 
 ## Percent more a paid repair mends while the quarry works.

@@ -19,9 +19,10 @@ var refill_low: int
 var refill_high: int
 ## Quarry: [member quarry_base_crew] reservists keep it working (repairs between battles mend
 ## [member quarry_repair_bonus] percent more, keep buildings are mended whole every morning);
-## every further worker mends in battle
+## every worker of its crew (at most [member quarry_crew_cap]) mends in battle
 ## [member quarry_wall_per_minute] hp of walls and towers, [member quarry_building_per_minute]
-## of keep buildings, and puts out a fire every [member quarry_fire_ticks].
+## of keep buildings, and puts out a fire every [member quarry_fire_ticks]. Before 0.20.0 only
+## the workers beyond the base crew mended.
 var quarry_base_crew: int
 var quarry_crew_cap: int
 var quarry_repair_bonus: int

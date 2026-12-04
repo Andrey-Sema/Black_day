@@ -164,9 +164,9 @@ const BUILDINGS: Dictionary[String, String] = {
 	),
 	"quarry":
 	(
-		"Quarry: needs 2 reservists. Repairs mend 30% more and keep buildings are mended"
-		+ " each morning; every further worker mends walls and towers in battle (40 hp a"
-		+ " minute) and puts out fires."
+		"Quarry: click it to send up to 6 townsfolk to work there. With a worker, repairs"
+		+ " mend 30% more and keep buildings are mended each morning; every worker mends"
+		+ " walls and towers in battle (40 hp a minute) and puts out fires."
 	),
 	"tiltyard":
 	(

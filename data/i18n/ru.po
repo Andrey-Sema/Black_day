@@ -5170,8 +5170,8 @@ msgstr "Вернуть рабочего с каменоломни домой."
 
 
 
-msgid "Quarry: needs 2 reservists. Repairs mend 30% more and keep buildings are mended each morning; every further worker mends walls and towers in battle (40 hp a minute) and puts out fires."
-msgstr "Каменоломня: нужны 2 резервиста. Ремонт чинит на 30 % больше, постройки замка чинятся каждое утро; каждый следующий рабочий в бою чинит стены и башни (40 прочности в минуту) и тушит пожары."
+msgid "Quarry: click it to send up to 6 townsfolk to work there. With a worker, repairs mend 30% more and keep buildings are mended each morning; every worker mends walls and towers in battle (40 hp a minute) and puts out fires."
+msgstr "Каменоломня: щёлкните по ней, чтобы отправить туда до 6 жителей. С рабочими ремонт чинит на 30 % больше, постройки замка чинятся каждое утро; в бою каждый рабочий чинит стены и башни (40 прочности в минуту) и тушит пожары."
 
 msgid "Tiltyard: drill 2 foot or horse squads for good: +30% damage, +15% health and morale, no fear of the undead."
 msgstr "Ристалище: навсегда обучает 2 отряда пехоты или конницы: +30 % урона, +15 % здоровья и морали, не боятся нежити."
@@ -6588,3 +6588,75 @@ msgstr "Укрепления строятся утром и ночью."
 
 msgid "This building is unavailable."
 msgstr "Эту постройку сейчас не поставить."
+
+msgid "− Worker"
+msgstr "− Рабочий"
+
+msgid "+ Worker"
+msgstr "+ Рабочий"
+
+msgid "Send a townsman to work the quarry."
+msgstr "Отправить жителя работать на каменоломню."
+
+msgid "Crystals"
+msgstr "Кристаллы"
+
+msgid "Upgrade"
+msgstr "Улучшить"
+
+msgid "Buy a shipment of gunpowder."
+msgstr "Купить партию пороха."
+
+msgid "Buy a pack of mana crystals."
+msgstr "Купить связку кристаллов маны."
+
+msgid "Raise the market a level."
+msgstr "Поднять уровень рынка."
+
+msgid "Hire yesterday's squads again."
+msgstr "Снова нанять вчерашние отряды."
+
+msgid "Hire troops"
+msgstr "Нанять войска"
+
+msgid "Open the army page."
+msgstr "Открыть страницу армии."
+
+msgid "Orders here are given in the morning or at night."
+msgstr "Распоряжения здесь отдаются утром или ночью."
+
+msgid "Workers %d/%d · free townsfolk %d"
+msgstr "Рабочие %d/%d · свободных жителей %d"
+
+msgid "Every worker mends walls and towers in battle (%d hp a minute) and puts out fires."
+msgstr "В бою каждый рабочий чинит стены и башни (%d прочности в минуту) и тушит пожары."
+
+msgid "At work now: %d"
+msgstr "Сейчас работают: %d"
+
+msgid "Build a house: townsfolk come from the houses."
+msgstr "Постройте дом: жители приходят из домов."
+
+msgid "Level %d · +%d gold at dawn"
+msgstr "Уровень %d · +%d золота на рассвете"
+
+msgid "The market feeds the town and sells powder and mana crystals."
+msgstr "Рынок кормит город и продаёт порох и кристаллы маны."
+
+msgid "Powder · %d g"
+msgstr "Порох · %d з"
+
+msgid "Crystals · %d g"
+msgstr "Кристаллы · %d з"
+
+msgid "No crystals left today"
+msgstr "Кристаллов сегодня больше нет"
+
+msgid "Upgrade · %d g"
+msgstr "Улучшить · %d з"
+
+msgid "Squads %d/%d · barracks %d"
+msgstr "Отряды %d/%d · казарм %d"
+
+msgid "Every barracks houses more squads. Hire them on the army page."
+msgstr "Каждая казарма вмещает больше отрядов. Нанимайте их на странице армии."

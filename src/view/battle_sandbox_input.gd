@@ -247,6 +247,15 @@ func _handle_selection(
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			var size := _battle.get_viewport_rect().size
 			var popup := _battle._hud.wall_popup
+			var building := _battle._hud.building_popup
+			if (
+				not _battle._story.open
+				and _battle.scenario == 0
+				and building.try_open(_battle.world, point, viewport_point, size)
+			):
+				popup.hide()
+				return
+			building.hide()
 			if (
 				not _battle._story.open
 				and popup.try_open(_battle.world, point, viewport_point, size)

@@ -1,7 +1,7 @@
 class_name SiegeQuarry
 extends RefCounted
-## Quarry workers in battle (0.16.0, the "quarry" keep building): every worker beyond the
-## quarry's base crew (settlement.quarry_base_crew) puts out one fire every
+## Quarry workers in battle (0.16.0, the "quarry" keep building): every worker of its crew
+## (Settlement.quarry_workers, at most settlement.quarry_crew_cap) puts out one fire every
 ## settlement.quarry_fire_ticks and otherwise mends the most damaged wall section or tower
 ## (settlement.quarry_wall_per_minute) or keep building (quarry_building_per_minute). Repairs
 ## come every PERIOD (3 s), so a worker's minute of work is spread evenly.

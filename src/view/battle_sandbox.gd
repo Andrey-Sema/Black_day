@@ -59,6 +59,7 @@ func _ready() -> void:
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.siege_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
+	_hud.building_popup.requested.connect(_campaign.receive)
 	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.story.requested.connect(_story.request)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
@@ -257,6 +258,7 @@ func _process(delta: float) -> void:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
 		_hud.wall_popup.refresh(world, _campaign.state if management else null)
+		_hud.building_popup.refresh(_campaign.state if scenario == 0 else null, world)
 	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
 	_hud.update_guide(
 		world,

@@ -338,15 +338,15 @@
     "escalation_guard": [10, 13, 4]
   },
   "settlement": {
-    "_comment": "The keep's townsfolk and drill grounds (src/data/settlement_rules.gd, src/sim/campaign/settlement.gd), 0.16.0. house: levels 1-3 (built up to three times), holding house_caps townsfolk; the first house brings house_first_reserve, every morning house_daily_reserve more come (faster with a market, see town). Townsfolk refill squads (refill_low soldiers for tier <= 2, refill_high above, tiers up to house level + 1), work the quarry, and pay their tax every morning (town.tax_*). Quarry: quarry_base_crew keep it working, every further worker mends in battle. Tiltyard and school: drilled_squads squads each, for the whole campaign.",
+    "_comment": "The keep's townsfolk and drill grounds (src/data/settlement_rules.gd, src/sim/campaign/settlement.gd), 0.16.0. house: levels 1-3 (built up to three times), holding house_caps townsfolk; the first house brings house_first_reserve, every morning house_daily_reserve more come (faster with a market, see town). Townsfolk refill squads (refill_low soldiers for tier <= 2, refill_high above, tiers up to house level + 1), work the quarry, and pay their tax every morning (town.tax_*). Quarry: quarry_base_crew keep it working; every worker of its crew (at most quarry_crew_cap, 0.20.0: before, only those beyond the base crew) mends walls and towers in battle. Tiltyard and school: drilled_squads squads each, for the whole campaign.",
     "house_first_reserve": 6,
     "house_daily_reserve": 2,
     "house_caps": [12, 20, 24],
     "house_price_step": 70,
     "refill_low": 2,
     "refill_high": 1,
-    "quarry_base_crew": 2,
-    "quarry_crew_cap": 8,
+    "quarry_base_crew": 1,
+    "quarry_crew_cap": 6,
     "quarry_repair_bonus": 30,
     "quarry_wall_per_minute": 40,
     "quarry_building_per_minute": 50,

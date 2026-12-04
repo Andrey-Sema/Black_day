@@ -35,6 +35,7 @@ var touch := TouchBar.new()
 var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
+var building_popup := BuildingPopup.new()
 var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
 var reinforce := ReinforcePanel.new()
@@ -264,6 +265,8 @@ func build(input_config: InputConfig) -> void:
 	field_guide.offset_top = -FieldGuide.SIZE.y * 0.5
 	field_guide.offset_bottom = FieldGuide.SIZE.y * 0.5
 	overlay.add_child(wall_popup)
+	overlay.add_child(building_popup)
+	building_popup.page_requested.connect(bar.show_page)
 	overlay.add_child(result)
 	result.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	result.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -281,8 +284,9 @@ func build(input_config: InputConfig) -> void:
 ## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
 ## ([param in_battle]) or the title menu over the world map.
 func cancel(in_battle: bool, story_battle: bool) -> void:
-	if wall_popup.visible:
+	if wall_popup.visible or building_popup.visible:
 		wall_popup.hide()
+		building_popup.hide()
 	elif menu.visible:
 		menu.back()
 	elif in_battle:
