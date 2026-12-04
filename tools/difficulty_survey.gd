@@ -17,6 +17,9 @@ extends SceneTree
 ## --plan=double_wall: before every battle the bot first builds the playtest's winning layout
 ## (0.19.0) as far as its gold goes: a second wall of field pieces before the keep with one gap
 ## at the lower edge, traps in the gap and bow towers behind it.
+## A lost scene is listed with the day it fell on: "salt_road@d4" (day 4), "@d4r" (its raid).
+## --max-days=N: scenes last at most N days (to weigh the long scenes of 0.19.0).
+## --raids=off: the bot skips the night raids (to weigh what the raids of 0.19.0 cost).
 ## --rule=section.field=1,2,3 overrides a rules.json number or list for this run (tuning).
 
 const CHALLENGE_NAMES: Dictionary[int, String] = {-1: "Story", 0: "Standard", 1: "Hard"}
@@ -29,6 +32,10 @@ var thrifty: bool = false
 var veteran: bool = false
 var doctrine: bool = true
 var double_wall: bool = false
+var raids: bool = true
+var max_days: int = 0
+## The day (and raid) the last lost scene fell on, for the report.
+var fell_on: String = ""
 
 
 func _initialize() -> void:
@@ -63,6 +70,10 @@ func _initialize() -> void:
 			veteran = true
 		elif arg == "--plan=double_wall":
 			double_wall = true
+		elif arg == "--raids=off":
+			raids = false
+		elif arg.begins_with("--max-days="):
+			max_days = maxi(1, arg.trim_prefix("--max-days=").to_int())
 		elif arg.begins_with("--standalone="):
 			standalone = maxi(1, arg.trim_prefix("--standalone=").to_int())
 	if standalone > 0:
@@ -81,7 +92,7 @@ func _initialize() -> void:
 			if _campaign(id, challenge):
 				held += 1
 			else:
-				lost.append(id)
+				lost.append("%s@%s" % [id, fell_on])
 		print(
 			(
 				"| %s | %d/%d (%d%%) | %s |"
@@ -120,6 +131,8 @@ func _campaign(id: String, challenge: int) -> bool:
 	)
 	state.story_id = id
 	state.duration = DataConvert.to_int(row["days"])
+	if max_days > 0:
+		state.duration = mini(state.duration, max_days)
 	state.challenge = challenge
 	state.trials = trials
 	state.keep = _keep(id)
@@ -145,9 +158,11 @@ func _play(state: CampaignState) -> bool:
 		if double_wall:
 			_double_wall(state)
 		StoryBot.prepare(db, state, thrifty, veteran)
+		fell_on = "d%d" % state.day
 		if not CampaignBattle.begin(state, false) or not _battle(state):
 			return false
-		if CampaignBattle.raid_due(state):
+		if raids and CampaignBattle.raid_due(state):
+			fell_on = "d%dr" % state.day
 			if not CampaignBattle.begin(state, true) or not _battle(state):
 				return false
 		state.ransom()
