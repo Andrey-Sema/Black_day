@@ -214,6 +214,14 @@ func _graph() -> void:
 				stages[next] = maxi(DataConvert.to_int(stages.get(next)), stages[id] + 1)
 
 
+## Upper and center nodes retain their defense rules; the authored lower lane is an attack.
+func is_assault(id: String) -> bool:
+	if not nodes.has(id):
+		return false
+	var at: Array = nodes[id]["at"]
+	return DataConvert.to_int(at[1]) == 2
+
+
 func next_after(id: String) -> PackedStringArray:
 	if id.is_empty():
 		return PackedStringArray([start])

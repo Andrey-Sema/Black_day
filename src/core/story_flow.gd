@@ -132,6 +132,8 @@ func _deploy(campaign: CampaignFlow, id: String) -> bool:
 		if options != null:
 			profile.battle.challenge = options.challenge
 			profile.battle.oaths |= options.oaths
+			if profile.battle.story_assault:
+				StoryAssault.fund(profile.battle, _db)
 		_save("Route selected and saved.")
 	_active_profile = profile
 	campaign.state = profile.battle

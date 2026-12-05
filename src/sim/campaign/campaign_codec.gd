@@ -14,6 +14,7 @@ static func encode(state: CampaignState) -> String:
 	var data := {
 		"seed": state.seed_value,
 		"story": state.story_id,
+		"expedition": state.story_assault,
 		"challenge": state.challenge,
 		"difficulty": state.difficulty,
 		"heraldry": state.heraldry,
@@ -146,7 +147,8 @@ static func _decode_state(
 	var night := (
 		story_checkpoint and not state.story_id.is_empty() and phase == CampaignState.Phase.NIGHT
 	)
-	state.gold = _read_range(data, "gold", 0, state.economy.gold_limit)
+	StoryAssault.bind_state(state, db)
+	state.gold = _read_range(data, "gold", 0, state.gold_limit())
 	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
 	state.next_id = _read_range(data, "next_id", 1, 10000)
 	if (
@@ -219,6 +221,9 @@ static func _decode_state(
 		return null
 	if state.day == 1 and not state.story_id.is_empty():
 		state.hungry = false  # applies to already-started story stages saved before rations
+	if state.story_assault and not DataConvert.to_bool(data.get("expedition")):
+		if state.phase == CampaignState.Phase.MORNING:
+			StoryAssault.fund(state, db)
 	return state
 
 
@@ -329,7 +334,7 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 	var limit := state.squad_cap(false)
 	# A fresh story fort has no purchased barracks, but its returning veterans are not
 	# disbanded. Allow up to full historical barracks capacity on disk, not for new hires.
-	if not state.story_id.is_empty():
+	if not state.story_id.is_empty() and not state.story_assault:
 		var lost_barracks := state.economy.max_barracks - state.building_count("barracks")
 		limit += lost_barracks * state.economy.barracks_squads
 	if rows.size() > limit:

@@ -21,6 +21,7 @@ var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
 var siege: SiegeBattle
 var attacker_controlled: bool = false
+var assault_player: StoryAssault
 ## Unit types as each side has them (SideStats.def_for), by "id/side".
 var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
@@ -187,6 +188,11 @@ func queue_command(cmd: SimCommand) -> bool:
 	if cmd == null:
 		report("rejected null command")
 		return false
+	if assault_player != null and cmd is SquadCommand:
+		for id in (cmd as SquadCommand).squad_ids:
+			var squad := get_squad(id)
+			if squad != null and squad.team != 1:
+				return false
 	var problem := cmd.validate(self)
 	if problem != "":
 		report("rejected %s command: %s" % [cmd.get_kind(), problem])
@@ -487,6 +493,8 @@ func checksum() -> int:
 		data.append(front.checksum())
 	if attacker_controlled:
 		data.append(1)
+	if assault_player != null:
+		data.append(assault_player.checksum(self))
 	return hash(data)
 
 
