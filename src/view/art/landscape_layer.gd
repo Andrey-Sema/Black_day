@@ -10,6 +10,8 @@ extends Node2D
 var redraws: int = 0
 ## The townsfolk walking the courtyard (TownsfolkLayer).
 var town := TownsfolkLayer.new()
+## Shared fitted art for drawing, courtyard cover and input.
+var plots: Array[CitadelBuildings.Plot] = []
 var _world: SimWorld
 var _tick: int = -1
 var _palette := Vector2i(-1, -1)
@@ -36,18 +38,29 @@ func render(
 	var peaceful := campaign != null and campaign.can_manage()
 	var folk := campaign.reserve if campaign != null else 0
 	var crew := campaign.quarry_crew if campaign != null else 0
-	town.show_town(world, folk, crew, peaceful)
 	var moved := world.siege == null and camera != _camera
 	var weather := world.front.weather if world.front != null else ""
 	var works := world.siege.works.revision if world.siege != null else -1
 	var built := buildings.hash() != _buildings.hash() or works != _works
+	var replotted := world != _world or built
+	if not replotted and world.siege != null and world.tick != _tick:
+		# A raid can destroy a building without changing the field works revision.
+		replotted = plots.any(
+			func(plot: CitadelBuildings.Plot) -> bool: return plot.building.hp <= 0
+		)
+	if replotted:
+		if world.siege != null:
+			plots = CitadelBuildings.fit_plots(world.siege, buildings)
+		else:
+			plots.clear()
+	town.show_town(world, folk, crew, peaceful, plots, replotted)
 	if (
 		world == _world
 		and world.tick == _tick
 		and palette == _palette
 		and weather == _weather
 		and not moved
-		and not built
+		and not replotted
 		and masonry == _masonry
 	):
 		return
@@ -65,4 +78,4 @@ func render(
 func _draw() -> void:
 	if _world != null:
 		redraws += 1
-		BattleLandscape.paint_scene(self, _camera, _world, _palette, _buildings, _masonry)
+		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry)
