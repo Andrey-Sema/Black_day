@@ -60,7 +60,14 @@ func prepare(world: SimWorld, director: AssaultDirector, limit: int) -> int:
 		reserve_gold = (limit - director.spent) * rules.ruse_reserve_percent / 100
 		reserve_at = world.tick + rules.ruse_reserve_ticks
 		return limit - reserve_gold
-	var other := director.alternate_front(world)
+	# A wheel is a single group showing a decoy approach before turning. It must
+	# not make the heavy equipment cross an entire second front. A simultaneous
+	# split, in contrast, really needs distinct frontage.
+	var other := (
+		director.weakest(world, director.main_section)
+		if choice == Kind.WHEEL
+		else director.alternate_front(world)
+	)
 	if other < 0:
 		return limit
 	kind = choice

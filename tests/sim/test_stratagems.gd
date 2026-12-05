@@ -188,3 +188,20 @@ static func _said(world: SimWorld, words: String) -> bool:
 		if line.contains(words):
 			return true
 	return false
+
+
+func test_wheeling_battery_can_decoy_nearby_without_collapsing_a_separate_front() -> void:
+	var world := BattleSetup.from_replay(_db, BattleSetup.endless_replay(47, 1, 0))
+	var director := world.commander
+	var wall := world.siege.fortress
+	director.main_section = wall.gate_index
+	var next := wall.segments[wall.gate_index + 1]
+	next.hp = 0
+	assert_eq(director.weakest(world, director.main_section), next.index)
+	assert_true(director.alternate_front(world) != next.index, "only a split needs distant lanes")
+	director.ruses.prepare(world, director, 1500)
+	assert_eq(director.ruses.kind, AssaultRuses.Kind.WHEEL)
+	assert_eq(
+		director.ruses.origin, next.index, "a decoy does not drag the engines across the front"
+	)
+	assert_eq(director.ruses.target, wall.gate_index)
