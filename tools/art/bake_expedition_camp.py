@@ -33,8 +33,8 @@ class Camp:
     def __init__(self, sheet, seed):
         self.sheet = sheet
         self.rng = random.Random(seed)
-        self.oak_x = K.mottled("71533c", .20, (.54, 1.32), .58, .92, (.22, 2.1, 2.6))
-        self.oak_z = K.mottled("70503a", .20, (.55, 1.34), .54, .92, (2.7, 1.9, .22))
+        self.oak_x = K.mottled("6d4b34", .16, (.41, 1.47), .34, .93, (.16, 2.4, 2.5))
+        self.oak_z = K.mottled("6d4d36", .16, (.42, 1.45), .34, .94, (2.6, 2.1, .16))
         self.oak_y = K.mottled("614a35", .20, (.55, 1.3), .5, .93, (2.2, .23, 2.4))
         self.end_grain = K.mottled("a37c51", .23, (.58, 1.15), .42, .94, (1.0, 1.8, 1.8))
         self.wear = K.mottled("9c7950", .20, (.56, 1.19), .43, .91, (.22, 2.4, 2.6))
@@ -51,12 +51,20 @@ class Camp:
         self.madder_shadow = self.cloth("754b40")
         self.blue = self.cloth("5e7480")
         self.blue_dark = self.cloth("4c5f62")
-        self.soot = self.cloth("84745c")
+        self.soot = self.cloth("74685a")
+        self.shop_cloth = self.cloth("59615e")
+        self.shop_patch = self.cloth("8d7f63")
+        self.wagon_cloth = self.cloth("b49a68")
+        self.wagon_faded = self.cloth("ccaf79")
+        self.wagon_fold = self.cloth("8c754c")
         self.stone = K.mottled("a49b79", .23, (.59, 1.15), .62, .95)
 
     @staticmethod
     def cloth(tone):
-        return K.mottled(tone, .28, (.67, 1.22), .37, .99, (1.3, .8, 1.25))
+        mat = K.mottled(tone, .115, (.61, 1.31), .17, .99, (1.7, .8, 1.08))
+        broad = mat.node_tree.nodes.get("Noise Texture")
+        broad.inputs["Detail"].default_value = 1.35
+        return mat
 
     @staticmethod
     def v(p):
@@ -119,9 +127,14 @@ class Camp:
         for i in range(count):
             height = h1 - h0 + self.rng.uniform(-1.6, 1.3)
             x = x0 + (i + .5) * step
-            shade = self.oak_z if i % 4 else self.dark
-            self.box(name, (x, y + self.rng.uniform(-.3, .3), h0 + height / 2),
-                     (step - .34, 1.5, height), shade)
+            shade = (self.oak_z, self.oak_z, self.dark, self.oak_z, self.wear)[i % 5]
+            face = y + self.rng.uniform(-.3, .3)
+            self.box(name, (x, face, h0 + height / 2), (step - .42, 1.5, height), shade)
+            if i % 5 in (1, 3):
+                split = x + step * (.13 if i % 2 else -.17)
+                self.beam("weather split", (split, face - .79, h0 + height * .21),
+                          (split + .35, face - .77, h0 + height * .69), .25,
+                          material=self.dark)
 
     def frame(self, name, x0, x1, y0, y1, front_h, back_h, *, middle=False):
         for i, x in enumerate((x0, x1)):
@@ -341,10 +354,17 @@ class Camp:
         self.rod("hub pin", (x, y - 1.6, z), (x, y - 2, z), radius * .10, self.iron, sides=6)
 
     def workshop(self):
-        self.frame("low field workshop", -41, 25, 1, 37, 24, 34)
-        self.canopy("patchwork low shed", -48, 29, -1.1, 43, 25.5, 47, 36,
-                    material=self.soot, tint=self.blue_dark, tilt=3, patch=True)
-        self.plank_wall("tool peg board", -41, 27, 15, .15, 29)
+        self.frame("low field workshop", -41, 12, 1, 35, 24, 28)
+        roof = self.canopy("low blackened lean-to", -48, 16, -1.7, 40, 24.5, 32, 29,
+                           material=self.shop_cloth, tint=self.blue_dark, tilt=8, drop=2.0)
+        def repair(u, v):
+            x, y, z = roof(.13 + u * (.30 + .035 * v), .20 + v * .31)
+            return x, y - .10, z + .49 + .10 * math.sin(u * math.tau)
+        self.surface("angular hand-sewn workshop repair", repair, 9, 6, self.shop_patch)
+        self.rope_line("rough repair seam", [repair(i / 7, 0) for i in range(8)], .22)
+        self.plank_wall("tool peg board", -41, 12, 15, .15, 25)
+        self.beam("peg-board crossbar", (-40, 13.8, 6), (11, 13.8, 7), 2.1)
+        self.beam("visible oak diagonal brace", (-41, 1, 1), (-24, 1, 23), 2.3)
         self.bench(-28, 5.2, 22, 8, 11.3)
         self.beam("spare axle at bench", (-35, 3, 12.1), (-24, 7, 12.5), 1.9)
         self.rod("round repair stump", (4, 7, .1), (4, 7, 11.5), 4.9, self.oak_z, sides=10)
@@ -354,19 +374,24 @@ class Camp:
                   [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5),
                    (2, 3, 7, 6), (3, 0, 4, 7)], self.iron)
         self.crate(-39, 2.7, w=9, d=7.2, h=7)
-        self.wheel(40, 8, 11.4, 11.4, .12)
-        self.beam("repair gantry post", (39, 24, .2), (39, 23.5, 56), 4.1)
-        self.beam("repair gantry arm", (21.5, 23.5, 49), (47.7, 23.4, 52.7), 3.4, material=self.wear)
-        self.beam("repair gantry brace", (39, 24, 37), (28, 23.7, 49.4), 2.2)
-        self.rod("pulley rope", (31, 23.8, 48.6), (31, 22.6, 29.5), .72)
-        self.rod("hanging pulley", (31, 23.5, 31), (31, 22.2, 31), 2.4, self.iron_deep)
-        self.bench(18, 8.5, 9, 6, 6.3)
+        self.wheel(37, 5, 10.7, 10.7, .12)
+        # The lifting frame is the landmark; leave air under it instead of roofing the bay.
+        self.beam("repair gantry post", (38, 12, .4), (38, 12, 60), 5.4)
+        self.beam("repair gantry post foot", (44, 14, .25), (37, 12, 16), 3.0)
+        self.beam("repair gantry arm", (11, 12, 56.5), (49, 12, 61), 4.4, material=self.wear)
+        self.beam("triangular gantry brace", (38, 12, 34), (20, 12, 57), 3.0)
+        self.rod("hawser", (19, 11, 56), (19, 10.5, 31), .72)
+        self.rod("hanging pulley", (19, 11, 31), (19, 9.8, 31), 2.4, self.iron_deep)
+        self.beam("low carriage trestle", (9, 7, 8), (26, 7, 8), 2.5, material=self.wear)
+        self.beam("under the trestle", (11, 7, 0), (15, 7, 8.5), 2.0)
+        self.beam("under the trestle", (26, 7, 0), (21, 7, 8.5), 2.0)
 
     def warehouse(self):
         body_x = -1.6
-        for x in (-27, 24):
-            self.beam("wagon axle", (x, 4.6, 9.8), (x, 30, 9.8), 2.25, material=self.dark)
-            self.wheel(x, 4.2, 10.7, 10.7)
+        for x, radius in ((-28, 11.9), (23, 10.2)):
+            self.beam("wagon axle", (x, 4.6, radius - .8), (x, 30, radius - .8),
+                      2.35, material=self.dark)
+            self.wheel(x, 4.2, radius, radius)
         self.beam("drawbar", (33, 12, 14.0), (50.5, -.7, 3), 2.3)
         self.beam("chassis rail", (-37, 9, 11), (34, 9, 11.2), 3)
         self.box("covered wagon bed", (body_x, 19, 12), (66, 25, 2), self.oak_x)
@@ -377,13 +402,29 @@ class Camp:
                 self.beam("wagon hoop support", (x, y, 15), (x, y, 28.2), 1.8)
         for x in (-19, -8, 16, 27):
             self.barrel(x, 17, 12.4, r=4.2, h=11.8)
-        self.canopy("arched carriage hood", -38.4, 36.1, 7, 34.2, 25.7, 50, 25.7,
-                    tint=self.canvas_worn, material=self.canvas, bow=True, drop=1.5)
-        self.beam("blue dyed load identification", (-4, 7.6, 16), (12, 7.6, 16), 3.0,
-                  material=self.blue_dark)
-        for x in (-28, -10, 11, 29):
+        def hood(u, v):
+            # Dome across the visible span; no rectangular tent edge over the wheels.
+            arch = math.sin(math.pi * u) ** .62
+            ripple = .72 * math.sin(math.pi * 8 * u) * math.sin(math.pi * v)
+            return (-38 + 73 * u, 5.6 + 28 * v - 1.6 * arch * (1-v),
+                    22.5 + 33.2 * arch + ripple + 1.5 * v)
+        self.surface("warm weathered wagon hood", hood, 28, 12, self.wagon_cloth,
+                     patches=((self.wagon_faded, lambda u, v: 12 <= u <= 15 and v < 8),))
+        self.rope_line("arched front welt", [hood(i / 24, 0) for i in range(25)], .42,
+                       self.wagon_fold)
+        def front(u, v):
+            x, y, z = hood(u, 0)
+            return (x * (1 - .028 * v), y + .27 * math.sin(u * 33) * v,
+                    z - (2.1 + 3.7 * math.sin(math.pi * u) ** 2) * v)
+        self.surface("folded wagon apron", front, 28, 5, self.wagon_fold)
+        for x in (-30, -17, 16, 28):
+            u = (x + 38) / 73
+            hx, hy, hz = front(u, 1)
             self.rope_line("lash tied to wagon rail",
-                           [(x, 7.6, 32), (x+.33, 6.3, 24), (x-.6, 8.1, 16.8)], .48)
+                           [(hx, hy - .25, hz), (x + .65, 5.9, hz - 8),
+                            (x - .5, 7.9, 15.8)], .52)
+        self.beam("scuffed wagon sill", (-33, 7.6, 17), (32, 7.6, 17), 2.5,
+                  material=self.wear)
         self.crate(-41.5, 3.8, w=12.3, d=8.7, h=9.2)
         self.barrel(41.9, 6.5, r=4.1, h=9.97)
         self.crate(16, 1.5, w=9.8, h=5.2)
@@ -402,7 +443,7 @@ class Camp:
             y = 3 + i * 4.1
             self.beam("snapped upright", (x, y, 0), (x + 3.1, y + 1, 4 + i * 3), 2.35)
         color, sprout = {"barracks": (self.madder, .22), "infirmary": (self.linen, .77),
-                         "workshop": (self.soot, .10), "warehouse": (self.canvas_worn, .56)}[kind]
+                         "workshop": (self.shop_cloth, .10), "warehouse": (self.wagon_cloth, .56)}[kind]
         peak_x = -32 + sprout * 55.7
         self.beam("leaning damaged frame", (peak_x - 9, 6, 0),
                   (peak_x, 13, 21.5), 2.8, material=self.wear)

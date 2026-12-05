@@ -6,7 +6,7 @@ extends RefCounted
 const WIDTH: float = 112.0
 ## First nontransparent body pixel in each 2x standing bake, so titles stay over the roof.
 const BODY_TOP: Dictionary[StringName, float] = {
-	&"barracks": 51.0, &"infirmary": 60.0, &"workshop": 55.0, &"warehouse": 68.0
+	&"barracks": 51.0, &"infirmary": 60.0, &"workshop": 59.0, &"warehouse": 41.0
 }
 const ROOT := "res://assets/art/fortress/camp/expedition_"
 const BUILDINGS: Dictionary[StringName, Texture2D] = {
