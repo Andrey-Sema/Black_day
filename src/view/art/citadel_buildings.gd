@@ -64,26 +64,99 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 
+## Leave visual space for both sprite silhouettes and their cast shadows.
+const PLOT_GAP: float = 5.0
 
-static func courtyard(
-	canvas: Node2D, siege: SiegeBattle, buildings: Dictionary, tick: int, light := Color.WHITE
-) -> void:
-	var court := court_point(siege)
+
+## A fitted sprite stays pinned to its simulation foot, including files with an uneven pivot.
+class Plot:
+	var building: SiegeBuilding
+	var texture: Texture2D
+	var foot: Vector2
+	var width: float
+	var pivot: float
+	var scale: float = 1.0
+
+	func body() -> Rect2:
+		return CitadelBuildings.sprite_bounds(texture, foot, width * scale, pivot)
+
+	func extent() -> Rect2:
+		var cast := width * scale
+		var center := foot + Vector2(cast * (0.59 - pivot), -3.0)
+		var radius := cast * Vector2(0.59, 0.59 * 0.26)
+		return body().merge(Rect2(center - radius, radius * 2.0))
+
+
+## Fit without changing foundations, collision, damage or serialized coordinates.
+static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[Plot]:
 	var ordered: Array[SiegeBuilding] = siege.works.buildings.duplicate()
 	ordered.sort_custom(
 		func(a: SiegeBuilding, b: SiegeBuilding) -> bool: return a.point.y < b.point.y
 	)
+	var plots: Array[Plot] = []
+	var extents: Array[Rect2] = []
 	var houses := 0
 	for building in ordered:
-		if building.point.y * BattleSpace.DEPTH < court.y:
-			_building(canvas, building, tick, light, houses, buildings)
-			houses += int(building.kind == "tenement")
+		if building.hp <= 0:
+			continue
+		var plot := Plot.new()
+		plot.building = building
+		plot.foot = BattleSpace.project(building.point)
+		plot.texture = plot_texture(
+			building.kind, DataConvert.to_int(buildings.get(building.kind), 1), houses
+		)
+		plot.width = plot_width(building.kind)
+		plot.pivot = 0.5
+		if plot.texture == MARKET_UPGRADED:
+			plot.width = 148.0
+			plot.pivot = 0.36
+		elif plot.texture == HOUSE_EXTENDED:
+			plot.width = 112.0
+			plot.pivot = 0.43
+		elif plot.texture == HOUSE_TALL:
+			plot.width = 83.0
+		houses += int(building.kind == "tenement")
+		extents.append(plot.extent().grow(0.5))
+		plots.append(plot)
+	for i in plots.size():
+		for j in range(i + 1, plots.size()):
+			if not extents[i].grow(PLOT_GAP).intersects(extents[j]):
+				continue
+			var a := plots[i]
+			var b := plots[j]
+			var ratio := _pair_fit(a.foot, extents[i], b.foot, extents[j])
+			a.scale = minf(a.scale, ratio)
+			b.scale = minf(b.scale, ratio)
+	return plots
+
+
+static func _pair_fit(a: Vector2, area_a: Rect2, b: Vector2, area_b: Rect2) -> float:
+	var delta := b - a
+	var width := area_a.end.x - a.x + b.x - area_b.position.x
+	if delta.x < 0.0:
+		width = area_b.end.x - b.x + a.x - area_a.position.x
+	var height := area_a.end.y - a.y + b.y - area_b.position.y
+	if delta.y < 0.0:
+		height = area_b.end.y - b.y + a.y - area_a.position.y
+	var x_fit := (absf(delta.x) - PLOT_GAP) / maxf(1.0, width)
+	var y_fit := (absf(delta.y) - PLOT_GAP - 3.0) / maxf(1.0, height)
+	# Below this only corrupt or physically stacked legacy footprints remain. Keep those
+	# selectable instead of making either building disappear.
+	return clampf(maxf(x_fit, y_fit), 0.2, 1.0)
+
+
+static func courtyard(
+	canvas: Node2D, siege: SiegeBattle, plots: Array[Plot], tick: int, light := Color.WHITE
+) -> void:
+	var court := court_point(siege)
+	for plot in plots:
+		if plot.foot.y < court.y:
+			_building(canvas, plot, tick, light)
 	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
 	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
-	for building in ordered:
-		if building.point.y * BattleSpace.DEPTH >= court.y:
-			_building(canvas, building, tick, light, houses, buildings)
-			houses += int(building.kind == "tenement")
+	for plot in plots:
+		if plot.foot.y >= court.y:
+			_building(canvas, plot, tick, light)
 
 
 ## A health bar over the castle once it is hurt (SiegeKeep), red while the enemy holds it.
@@ -123,35 +196,21 @@ static func footprint(key: String, foot: Vector2) -> Rect2:
 	return Rect2(foot - size * Vector2(0.5, 0.96), size)
 
 
-static func _building(
-	canvas: Node2D,
-	building: SiegeBuilding,
-	tick: int,
-	light: Color,
-	house: int,
-	buildings: Dictionary
-) -> void:
+static func sprite_bounds(texture: Texture2D, foot: Vector2, width: float, pivot: float) -> Rect2:
+	var size := texture.get_size() * (width / texture.get_width())
+	return Rect2(foot - size * Vector2(pivot, 0.96), size)
+
+
+static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> void:
+	var building := plot.building
 	if building.hp == 0:
 		return
-	var foot := BattleSpace.project(building.point)
-	var key := building.kind
-	var rank := DataConvert.to_int(buildings.get(key), 1)
-	var texture := plot_texture(key, rank, house)
-	var width := plot_width(key)
-	var pivot := 0.5
-	if texture == MARKET_UPGRADED:
-		width = 148.0
-		pivot = 0.36
-	elif texture == HOUSE_EXTENDED:
-		width = 112.0
-		pivot = 0.43
-	elif texture == HOUSE_TALL:
-		width = 83.0
-	paint(canvas, texture, foot, width, Color(light, 1.0), pivot)
-	if key == "smithy":
-		_forge(canvas, foot, tick)
+	var foot := plot.foot
+	paint(canvas, plot.texture, foot, plot.width * plot.scale, Color(light, 1.0), plot.pivot)
+	if building.kind == "smithy":
+		_forge(canvas, foot, tick, plot.scale)
 	if building.hp < building.max_hp:
-		var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
+		var bar := Rect2(foot + Vector2(-21.0, -78.0) * plot.scale, Vector2(42.0, 4.0))
 		canvas.draw_rect(bar, Color("1b1612"))
 		bar.size.x *= float(building.hp) / building.max_hp
 		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
@@ -181,19 +240,18 @@ static func paint(
 	tint := Color.WHITE,
 	pivot: float = 0.5
 ) -> void:
-	var size := texture.get_size() * (width / texture.get_width())
 	var center := foot + Vector2(width * (0.5 - pivot), 0.0)
 	canvas.draw_set_transform(center + Vector2(width * 0.09, -3), 0, Vector2(1, 0.26))
 	canvas.draw_circle(Vector2.ZERO, width * 0.59, Color(0.14, 0.16, 0.12, 0.18), true, -1, true)
 	canvas.draw_circle(Vector2.ZERO, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), true, -1, true)
 	canvas.draw_set_transform(Vector2.ZERO)
-	canvas.draw_texture_rect(texture, Rect2(foot - size * Vector2(pivot, 0.96), size), false, tint)
+	canvas.draw_texture_rect(texture, sprite_bounds(texture, foot, width, pivot), false, tint)
 
 
-static func _forge(canvas: Node2D, foot: Vector2, tick: int) -> void:
-	var hearth := foot + Vector2(19, -27)
+static func _forge(canvas: Node2D, foot: Vector2, tick: int, scale: float) -> void:
+	var hearth := foot + Vector2(19, -27) * scale
 	for i in 5:
 		var time := fposmod(tick / 38.0 + i * 0.43, 1.0)
-		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0)
+		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0) * scale
 		var spark := Color(1.0, 0.68, 0.29, 0.67 * sin(time * PI))
 		canvas.draw_line(at, at + Vector2(-1.0, 2.0), spark, 1.25, true)

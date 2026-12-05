@@ -8,7 +8,7 @@ extends RefCounted
 
 const PATH: String = "res://assets/art/environment/"
 const SHEETS: Array[String] = [
-	"trees", "small", "fences", "buildings", "details", "props", "village"
+	"trees", "small", "fences", "buildings", "landmarks", "details", "props", "village"
 ]
 
 

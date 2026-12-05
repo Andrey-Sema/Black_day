@@ -57,7 +57,12 @@ static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void
 ## The side curtain is baked along X in the same world projection, not turned on screen.
 ## Keep each return's sprite length tied to its actual module footprint.
 static func return_section(
-	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color, masonry: int
+	canvas: Node2D,
+	wall: SiegeFortress,
+	block: SiegeSegment,
+	light: Color,
+	masonry: int,
+	look: int = 0
 ) -> void:
 	var tint := stone_tint(light, block.captured)
 	var cell := wall_cell(block.state(), maxi(masonry, block.level - 1))
@@ -68,8 +73,15 @@ static func return_section(
 				RING_REAR_GATE_64 if _is_half_module(wall, block) else RING_REAR_GATEHOUSE
 			)
 			stamp(canvas, gate_cell(block), foot, tint, gate_art)
+			_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
 		else:
-			stamp(canvas, cell, foot, tint, _curtain_atlas(wall, block))
+			var atlas := _curtain_atlas(wall, block)
+			stamp(canvas, cell, foot, tint, atlas)
+			# A side run goes down the screen: its modules meet on their copings (moss only),
+			# so the strip just changes piece by place along the run.
+			var along := Vector2(wall.center(block).y, 0.0)
+			var piece := WallGrowth.dress(look, along, block.band.y - block.band.x)
+			_grow(canvas, cell, foot, tint, atlas, look, piece)
 			_draw_joint(canvas, wall, block, tint, true)
 		return
 	var area := wall.ring.rect(block)
@@ -82,9 +94,12 @@ static func return_section(
 	for tile in tiles:
 		var x := area.position.x + (tile + 0.5) * span
 		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
-		canvas.draw_texture_rect_region(
-			atlas, Rect2(foot - FOOT * scale, CELL * scale), cell_region(cell), tint
-		)
+		var rect := Rect2(foot - FOOT * scale, CELL * scale)
+		canvas.draw_texture_rect_region(atlas, rect, cell_region(cell), tint)
+		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y), span)
+		var growth := WallGrowth.sheet(atlas, look, dress) if dress >= 0 else null
+		if growth != null:
+			canvas.draw_texture_rect_region(growth, rect, cell_region(cell), tint)
 
 	_draw_joint(canvas, wall, block, tint, false)
 
@@ -111,7 +126,7 @@ static func _draw_joint(
 
 
 static func ring_corners(
-	canvas: Node2D, wall: SiegeFortress, near: bool, light: Color, masonry: int
+	canvas: Node2D, wall: SiegeFortress, near: bool, light: Color, masonry: int, look: int = 0
 ) -> void:
 	var middle_y := wall.bounds.get_center().y
 	for index in wall.ring.corners.size():
@@ -119,6 +134,7 @@ static func ring_corners(
 		if (corner.y >= middle_y) == near and _corner_stands(wall, corner):
 			var foot := BattleSpace.project(corner)
 			stamp(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS)
+			_grow(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS, look)
 
 
 static func corner_cell(corner: int, masonry: int) -> int:
@@ -139,16 +155,43 @@ static func _corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
 
 
 static func section(
-	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color, masonry: int
+	canvas: Node2D,
+	wall: SiegeFortress,
+	block: SiegeSegment,
+	light: Color,
+	masonry: int,
+	look: int = 0
 ) -> void:
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := stone_tint(light, block.captured)
 	if block.gate:
 		var gate_art := RING_FRONT_GATE_64 if _is_half_module(wall, block) else GATEHOUSE
 		stamp(canvas, gate_cell(block), foot, tint, gate_art)
+		_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
 		return
-	stamp(canvas, wall_cell(block.state(), masonry), foot, tint, _curtain_atlas(wall, block))
+	var atlas := _curtain_atlas(wall, block)
+	var cell := wall_cell(block.state(), masonry)
+	stamp(canvas, cell, foot, tint, atlas)
+	var piece := WallGrowth.dress(look, wall.center(block), block.band.y - block.band.x)
+	_grow(canvas, cell, foot, tint, atlas, look, piece)
 	_draw_joint(canvas, wall, block, tint, true)
+
+
+## The [param look]'s ivy, vines and moss over a stamped cell (WallGrowth), if it has any.
+## [param dress] -1 leaves the stone bare, else picks the module of the run's strip
+## (WallGrowth.dress); gates and corners stand alone and always wear the first.
+static func _grow(
+	canvas: Node2D,
+	cell: int,
+	foot: Vector2,
+	tint: Color,
+	atlas: Texture2D,
+	look: int,
+	dress: int = 0
+) -> void:
+	var growth := WallGrowth.sheet(atlas, look, dress) if dress >= 0 else null
+	if growth != null:
+		stamp(canvas, cell, foot, tint, growth)
 
 
 static func _curtain_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:

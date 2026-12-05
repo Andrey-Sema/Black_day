@@ -70,10 +70,9 @@ void fragment() {
 	vec2 ground = (local_uv - foot_uv) * quad_size * vec2(facing, 1.0);
 	float upper = smoothstep(0.0, 32.0, -ground.y);
 	painted *= mix(vec3(0.85, 0.90, 0.85), vec3(1.045, 1.035, 1.01), upper);
-	// A struck soldier flares warm, brightest along his outline, and keeps his painted detail
-	// (a flat fill turned the whole figure into a pale ghost).
-	vec3 struck = painted * 1.16 + vec3(0.2, 0.11, 0.03) + vec3(1.0, 0.72, 0.38) * max(rim, edge) * 0.5;
-	painted = mix(painted, struck, soldier.z) * battle_light.rgb;
+	// A hit still switches to the recoil sprite. Do not flash the entire body:
+	// the atlas colours and lighting must stay stable under repeated hits.
+	painted *= battle_light.rgb;
 	float shadow = foot_shadow(ground, tile.y) * (1.0 - body.a);
 	float opacity = body.a + shadow;
 	vec3 olive = vec3(0.12, 0.16, 0.12) * battle_light.rgb;

@@ -54,9 +54,8 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 		var max_bonus := 0
 		for bonus in director.story_assault_bonus:
 			max_bonus = maxi(max_bonus, bonus)
-		state.expedition_limit = (
-			director.story_daily_enemy_cap * (100 + max_bonus) / 100
-			+ db.rules.economy.story_expedition_opening_bonus
+		state.expedition_limit = _funded_budget(
+			db.rules.economy, director.story_daily_enemy_cap, max_bonus
 		)
 	else:
 		state.expedition_limit = 0
@@ -65,7 +64,11 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 static func budget(db: GameDB, state: CampaignState, enemy_gold: int) -> int:
 	var act := DataConvert.to_int(db.story.nodes[state.story_id]["act"], 1)
 	var bonus := db.rules.director.story_assault_bonus[act - 1]
-	return enemy_gold * (100 + bonus) / 100 + db.rules.economy.story_expedition_opening_bonus
+	return _funded_budget(db.rules.economy, enemy_gold, bonus)
+
+
+static func _funded_budget(economy: RulesCatalog.Economy, enemy_gold: int, bonus: int) -> int:
+	return enemy_gold * (100 + bonus) / 100 + economy.story_expedition_opening_bonus
 
 
 static func fund(state: CampaignState, db: GameDB) -> void:
@@ -121,7 +124,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		DataConvert.to_int(configuration.get("story_budget")), 0, rules.story_daily_enemy_cap
 	)
 	var act := DataConvert.to_int(row["act"], 1)
-	var limit := assault.enemy_budget * (100 + rules.story_assault_bonus[act - 1]) / 100
+	var limit := _funded_budget(
+		db.rules.economy, assault.enemy_budget, rules.story_assault_bonus[act - 1]
+	)
 	assault.starting_gold = clampi(DataConvert.to_int(configuration.get("gold")), 0, limit)
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1

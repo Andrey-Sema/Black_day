@@ -28,6 +28,10 @@ func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
 		assert_eq(state.gold, enemy * percents[act - 1] / 100 + 220, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
+		var world := BattleSetup.from_replay(db, replay)
+		assert_true(world.assault_player != null, id)
+		if world.assault_player != null:
+			assert_eq(world.assault_player.starting_gold, state.gold, "live purse: " + id)
 		assert_empty(state.audit())
 	assert_eq(seen, [1, 2, 3, 4, 5, 6, 7, 8, 9])
 	var late := _state("white_harbor")
