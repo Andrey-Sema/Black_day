@@ -84,6 +84,8 @@ static func open_field(
 
 ## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
+	if DataConvert.to_bool(replay.setup.get("story_assault")) and db.siege != null:
+		return StoryAssault.from_replay(db, replay)
 	var left := _army_from_json(replay.setup.get("left", {}))
 	var right := _army_from_json(replay.setup.get("right", {}))
 	var field := FIELD

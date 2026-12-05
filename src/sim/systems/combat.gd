@@ -295,7 +295,7 @@ static func apply_damage(
 ) -> void:
 	if not victim.is_alive():
 		return
-	if world.supplies != null and victim.team == 0:
+	if world.supplies != null and victim.team == (1 if world.assault_player != null else 0):
 		damage = maxi(1, damage - world.supplies.armor)
 	var squad := world.get_squad(victim.squad_id)
 	if squad != null and squad.carried_engine >= 0 and world.siege != null:
@@ -327,7 +327,7 @@ static func apply_damage(
 	var incidents := world.siege.incidents if world.siege != null else null
 	if incidents != null:
 		incidents.record_death(world, victim, squad)
-	if world.supplies != null and victim.team == 1:
+	if world.supplies != null and victim.team == (0 if world.assault_player != null else 1):
 		world.supplies.record_kill(victim.def, world.db.rules.doctrine)
 	elif victim.team == 1 and world.commander != null and world.commander.camp != null:
 		world.commander.camp.record_kill(victim.def)

@@ -3,9 +3,11 @@ extends PanelContainer
 ## Night raid reinforcements (RaidHireCommand): up to economy.raid_hires squads hired during
 ## the raid with the campaign's gold, paid when the raid is over. Shown only while a raid runs
 ## and the keep may still take a squad tonight; the sandbox turns a choice into the command.
+## Expedition recruitment uses the same panel with a compact role filter and collapsible list.
 
 signal requested(kind: StringName, price: int)
 
+var _title := Label.new()
 var _info := Label.new()
 var _hires := GridContainer.new()
 var _buttons: Dictionary[StringName, Button] = {}
@@ -14,6 +16,14 @@ var _prices: Dictionary[StringName, int] = {}
 var _shown := Vector2i(-1, -1)
 ## The raid the buttons were priced for: a new battle prices them again (boons change prices).
 var _priced: SimWorld
+var _requested_open: bool = false
+var _toggle := Button.new()
+var _scroll := ScrollContainer.new()
+var _actions := HBoxContainer.new()
+var _filter := OptionButton.new()
+var _roles: Dictionary[StringName, StringName] = {}
+var _role: StringName = &""
+var _expedition: bool = false
 
 
 func _init() -> void:
@@ -27,24 +37,44 @@ func _init() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	add_child(body)
-	var title := Label.new()
-	title.text = "Reinforcements"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color("c9dcf2"))
-	body.add_child(title)
+	_title.text = "Reinforcements"
+	_title.add_theme_font_size_override("font_size", 20)
+	_title.add_theme_color_override("font_color", Color("c9dcf2"))
+	body.add_child(_title)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_info)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(440, 150)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	_toggle.pressed.connect(_toggle_roster)
+	body.add_child(_actions)
+	_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_child(_toggle)
+	_filter.accessibility_name = tr("Troop role")
+	_filter.tooltip_text = tr("Filter troops by role")
+	_filter.item_selected.connect(_select_role)
+	_filter.hide()
+	_actions.add_child(_filter)
+	_scroll.resized.connect(_resize_grid)
+	_scroll.custom_minimum_size = Vector2(0, 127)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(_scroll)
 	_hires.columns = 2
 	_hires.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_hires)
+	_scroll.add_child(_hires)
 
 
 ## Shows the raid of [param world] for the campaign [param state] (null outside the campaign).
-func refresh(world: SimWorld, state: CampaignState) -> void:
+func refresh(world: SimWorld, state: CampaignState, show: bool = true) -> void:
+	if not show:
+		hide()
+		return
+	if state != null and world.assault_player != null:
+		_refresh_assault(world)
+		return
+	_expedition = false
+	_title.text = "Reinforcements"
+	_scroll.custom_minimum_size = Vector2(440, 150)
+	_actions.hide()
+	_scroll.show()
+	_hires.columns = 2
 	var supplies := world.supplies
 	var raid := (
 		state != null
@@ -80,6 +110,78 @@ func refresh(world: SimWorld, state: CampaignState) -> void:
 		)
 
 
+## Expedition hires use only their sim-issued quotes, not keep prices or raid limits.
+func _refresh_assault(world: SimWorld) -> void:
+	_expedition = true
+	var force := world.assault_player
+	var left := force.room_left()
+	visible = world.get_winner() == SimWorld.NO_WINNER
+	if not visible:
+		return
+	if world != _priced:
+		_clear()
+		_priced = world
+		_requested_open = false
+		var ids := force.offers.keys()
+		ids.sort()
+		for kind: StringName in ids:
+			_prices[kind] = force.offers[kind]
+			_roles[kind] = UiTiles.troop_class(world.db.get_unit(kind))
+			_add_button(kind)
+		_build_filter()
+	_title.text = "Expedition reinforcements"
+	_scroll.custom_minimum_size = Vector2(0, 127)
+	_actions.show()
+	_update_roster_visibility()
+	var gold := force.gold_left()
+	if _shown == Vector2i(gold, left):
+		return
+	_shown = Vector2i(gold, left)
+	_info.text = tr("Gold %d · deployment slots %d") % [gold, left]
+	for kind: StringName in _buttons:
+		var button := _buttons[kind]
+		var name := UiText.unit(kind)
+		var price: int = _prices[kind]
+		var size := world.db.get_unit(kind).squad_size
+		button.text = "%s\n%s" % [name, tr("%d g") % price]
+		button.tooltip_text = "%s · %s · %s" % [name, tr("%d soldiers") % size, tr("%d g") % price]
+		button.disabled = left <= 0 or price > gold
+
+
+func _toggle_roster() -> void:
+	if _expedition:
+		_requested_open = not _requested_open
+		_update_roster_visibility()
+
+
+func _update_roster_visibility() -> void:
+	_toggle.text = "Close recruitment" if _requested_open else "Open recruitment"
+	_scroll.visible = _requested_open
+	_filter.visible = _requested_open and _filter.item_count > 1
+
+
+func _build_filter() -> void:
+	_filter.clear()
+	UiTiles.picker_item(_filter, tr("All"), "")
+	for role in UiTiles.TROOP_CLASSES:
+		if role in _roles.values():
+			UiTiles.picker_item(_filter, tr(UiTiles.CLASS_TITLES[role]), String(role))
+	UiTiles.picker_select(_filter, String(_role))
+	_select_role(_filter.selected)
+
+
+func _select_role(_index: int) -> void:
+	_role = StringName(UiTiles.picker_value(_filter))
+	for kind: StringName in _buttons:
+		_buttons[kind].visible = _role == &"" or _roles.get(kind) == _role
+	_scroll.set_deferred("scroll_vertical", 0)
+
+
+func _resize_grid() -> void:
+	# Night raids retain their original 440-pixel two-column panel.
+	_hires.columns = 1 if _expedition and _scroll.size.x < 332.0 else 2
+
+
 ## One button per hireable squad, cheapest first, at the campaign's price.
 func _bind(db: GameDB, state: CampaignState) -> void:
 	if not _buttons.is_empty():
@@ -95,18 +197,28 @@ func _bind(db: GameDB, state: CampaignState) -> void:
 			return _prices[a] < _prices[b] or (_prices[a] == _prices[b] and String(a) < String(b))
 	)
 	for id in kinds:
-		var button := Button.new()
-		button.text = "%s · %d g" % [UiText.unit(id), _prices[id]]
-		button.focus_mode = Control.FOCUS_NONE
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(func() -> void: requested.emit(id, _prices[id]))
-		_hires.add_child(button)
-		_buttons[id] = button
+		_add_button(id)
+
+
+func _add_button(id: StringName) -> void:
+	var button := Button.new()
+	button.text = "%s · %d g" % [UiText.unit(id), _prices[id]]
+	button.focus_mode = Control.FOCUS_NONE
+	if _expedition:
+		button.custom_minimum_size.y = 44.0
+		button.clip_text = true
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(func() -> void: requested.emit(id, _prices[id]))
+	_hires.add_child(button)
+	_buttons[id] = button
 
 
 func _clear() -> void:
 	for button: Button in _buttons.values():
+		_hires.remove_child(button)
 		button.queue_free()
 	_buttons.clear()
 	_prices.clear()
+	_roles.clear()
 	_shown = Vector2i(-1, -1)

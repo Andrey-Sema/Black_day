@@ -103,7 +103,7 @@ static func charge_powder(world: SimWorld, amount: int) -> bool:
 
 static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
 	return (
-		unit.team != 0
+		unit.team != (1 if world.assault_player != null else 0)
 		or not unit.def.has_tag(&"gunpowder")
 		or charge_powder(world, world.db.rules.economy.powder_per_shot)
 	)

@@ -106,8 +106,8 @@ func get_kind() -> String:
 
 func validate(world: SimWorld) -> String:
 	var siege := world.siege
-	if siege == null:
-		return "requires a fortress"
+	if siege == null or world.assault_player != null:
+		return "requires a fortress" if siege == null else "requires a friendly fortress"
 	if operation < Action.OPEN_GATE or operation > Action.AIM_TOWER:
 		return "unknown siege action"
 	if operation == Action.REPAIR_TOWER:

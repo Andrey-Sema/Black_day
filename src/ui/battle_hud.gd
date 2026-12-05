@@ -16,6 +16,9 @@ const TITLES: Array[String] = [
 	"assault practice",
 ]
 
+const SIDEBAR_WIDTH: float = 458.0
+const SHORTCUT_GAP: float = 36.0
+
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
 var captions := Label.new()
@@ -41,6 +44,7 @@ var journal := SiegeJournal.new()
 var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
 var reinforce := ReinforcePanel.new()
+var engines := AssaultEnginePanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
@@ -57,6 +61,8 @@ var speed_buttons: Array[Button] = []
 var pause_button := Button.new()
 var pause_banner := Label.new()
 var _overlay: Control
+var _expedition_tabs: bool = false
+var _folded_before_expedition: bool = false
 
 
 func build(input_config: InputConfig) -> void:
@@ -105,13 +111,14 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.offset_left = -edge_inset - 458.0
+	right.offset_left = -edge_inset - SIDEBAR_WIDTH
 	right.offset_right = -edge_inset
 	right.offset_top = 52
 	siege_panel = SiegePanel.new()
 	right.add_child(siege_panel)
 	siege_panel.visible = false
 	right.add_child(endless)
+	right.add_child(engines)
 	right.add_child(reinforce)
 	right.add_child(stats_panel)
 	var army_icon := UiIcons.section(&"army")
@@ -367,6 +374,12 @@ func show_outcome(
 		over = defeat or won
 		outcome = 1 if won else -1
 	var detail := UiText.outcome(world, outcome, campaign)
+	if world.assault_player != null and campaign:
+		detail = (
+			tr("Enemy keep taken. Open the map to march on.")
+			if won
+			else tr("The assault failed. Retry from the morning or open the map.")
+		)
 	if not (campaign and won):
 		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
@@ -382,11 +395,20 @@ func show_speed(time_scale: float, paused: bool = false) -> void:
 
 
 ## Shows the siege and campaign tabs only where they apply.
-func update_tabs(siege: bool, campaign: bool) -> void:
+func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 	for id: StringName in [&"walls", &"towers", &"traps"]:
 		bar.set_available(id, siege)
-	for id: StringName in [&"army", &"keep"]:
-		bar.set_available(id, campaign)
+	bar.set_available(&"army", campaign)
+	bar.set_available(&"keep", campaign and not attacking)
+	if attacking != _expedition_tabs:
+		if attacking:
+			_folded_before_expedition = side_menu.is_folded()
+		side_menu.set_folded(attacking or _folded_before_expedition)
+		# The old center-right anchor overlaps the expedition roster in live combat.
+		var shift := (SIDEBAR_WIDTH + SHORTCUT_GAP) * (-1.0 if attacking else 1.0)
+		side_menu.offset_left += shift
+		side_menu.offset_right += shift
+		_expedition_tabs = attacking
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.

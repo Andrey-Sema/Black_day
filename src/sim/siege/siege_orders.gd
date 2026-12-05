@@ -95,9 +95,14 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		):
 			siege.dismount(world, squad, 0)
 		return false
-	if wall.side(squad.anchor) < 0.0:
-		return _storm_keep(world, squad)
 	var destination := Vector2(siege.objective_x, squad.anchor.y)
+	if world.assault_player != null:
+		destination = StoryAssault.access_goal(world, squad)
+		if not destination.is_finite():
+			squad.climb_machine = -1
+			return false
+	elif wall.side(squad.anchor) < 0.0:
+		return _storm_keep(world, squad)
 	var machine := siege.entry_machine(squad, destination)
 	if machine == null or wall.segments[machine.target_section].hp == 0:
 		squad.climb_machine = -1

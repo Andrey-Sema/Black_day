@@ -237,7 +237,9 @@ static func damage_powder(world: SimWorld, siege: SiegeBattle, amount: int) -> v
 	siege.powder_hp = maxi(0, siege.powder_hp - amount)
 	if siege.powder_hp > 0:
 		return
-	if world.supplies != null:
+	if world.assault_player != null:
+		world.assault_player.defender_powder = 0
+	elif world.supplies != null:
 		world.supplies.lose_warehouse()
 	elif world.commander != null and world.commander.camp != null:
 		world.commander.camp.powder = 0

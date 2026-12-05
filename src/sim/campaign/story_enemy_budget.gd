@@ -10,7 +10,9 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 	# The raid flag is already set when a night replay is created, so raid_due() alone would
 	# no longer report it. Both phases must reserve exactly the same amount from the daily cap.
 	var reserve := (
-		mini(_raid_gold(state, db), cap / 2) if raid or CampaignBattle.raid_due(state) else 0
+		mini(_raid_gold(state, db), cap / 2)
+		if raid or CampaignBattle.defense_raid_due(state)
+		else 0
 	)
 	var limit := reserve if raid else cap - reserve
 	settings["story_budget_limit"] = limit
