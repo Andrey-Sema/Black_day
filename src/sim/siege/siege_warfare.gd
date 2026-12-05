@@ -46,8 +46,12 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 	var section := wall.segment(engine.target_section)
 	if world.assault_player != null and section.hp == 0:
 		engine.player_ordered = false
-		if engine.state != SiegeMachine.State.ACCESS:
-			engine.state = SiegeMachine.State.APPROACH
+		# A deployed ladder lost its wall; an undeployed engine can be ordered elsewhere.
+		engine.state = (
+			SiegeMachine.State.SPENT
+			if engine.state == SiegeMachine.State.ACCESS
+			else SiegeMachine.State.APPROACH
+		)
 		return
 	if engine.profile.mode == &"access" and section.tower_profile != &"":
 		section = WallTowerWorks.retarget_access(world, siege, engine, section)
