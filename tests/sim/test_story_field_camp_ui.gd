@@ -13,6 +13,8 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	tree.root.add_child(_battle)
 	await _frames(3)
 	hud.menu.hide()
+	# Boot can restore an unrelated active profile from preceding tests.
+	_battle._story.profile = StoryProfile.new()
 	_battle._story.profile.name = "field_camp_ui_test"
 	_battle._story.profile.completed = PackedStringArray([_battle.db.story.start])
 	_battle._story.request("deploy", "ridge_pass")

@@ -15,6 +15,8 @@ func test_lower_route_launches_expedition_and_support_orders_join_replay() -> vo
 	hud.menu.hide()
 	var story := _sandbox._story
 	story.open = true
+	# Boot can restore an unrelated active profile from preceding tests.
+	story.profile = StoryProfile.new()
 	story.profile.name = "assault_ui_test"
 	story.profile.completed = PackedStringArray([_sandbox.db.story.start])
 	story.dirty = true

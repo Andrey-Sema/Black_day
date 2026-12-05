@@ -140,11 +140,15 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	state.duration = DataConvert.to_int(node["days"])
 	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
+	var act := DataConvert.to_int(node["act"], 1)
+	var grant := 0 if state.story_assault else db.rules.director.story_defense_grant[act - 1]
 	if battle != null:
 		verified = verified and battle.verified
-		_carry(state, db)
+		_carry(state, db, grant)
 		var previous := db.story.nodes[battle.story_id]
 		_effect(state, db, str(previous["reward"]))
+	elif grant > 0:
+		state.open_balance("carry", state.economy.story_base_gold + grant)
 	for effect in boons(db.story):
 		_effect(state, db, effect)
 		if StoryBoons.LASTING.has(effect) and effect not in state.boons:
@@ -202,7 +206,7 @@ static func last_reward(state: CampaignState) -> int:
 	return 0
 
 
-func _carry(state: CampaignState, db: GameDB) -> void:
+func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 	state.roster = battle.roster.duplicate(true)
 	state.next_id = battle.next_id
 	state.heraldry = battle.heraldry
@@ -223,7 +227,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	var opening := (
 		state.economy.story_base_gold if battle.story_assault else carried_gold(battle, progress)
 	)
-	state.open_balance("carry", opening)
+	state.open_balance("carry", opening + grant)
 	if not battle.story_assault and battle.buildings.has("warehouse"):
 		var room := state.economy.story_base_gold + progress.story_gold_carry_cap - opening
 		var stores := mini(progress.story_warehouse_gold, room)

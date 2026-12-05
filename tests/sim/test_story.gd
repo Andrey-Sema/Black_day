@@ -15,7 +15,7 @@ func before_each() -> void:
 
 func test_validates_graph_links_and_reward_references() -> void:
 	assert_empty(db.story.errors)
-	assert_eq(db.story.order.size(), 42)
+	assert_eq(db.story.order.size(), StoryCatalog.MISSION_COUNT)
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(StoryCatalog.PATH))
 	var entries: Array = raw["entries"]
 	var first: Dictionary = entries[0]
@@ -35,13 +35,13 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 	profile.name = "story_test"
 	var initial_veteran_id := 1
 	var fought := 0
-	while not profile.unlocked(db.story).is_empty():
+	while not profile.unlocked(db.story).is_empty() and not profile.completed.has("last_ember"):
 		var id := profile.unlocked(db.story)[0]
 		var state := profile.prepare(db, id)
 		if state == null:
 			fail("unavailable stage " + id)
 			return
-		if profile.completed.size() % FIGHT_EVERY == 0 or id == db.story.finale:
+		if profile.completed.size() % FIGHT_EVERY == 0 or id == "last_ember":
 			fought += 1
 			if not _finish(state):
 				return
@@ -68,7 +68,7 @@ func test_bot_reaches_end_of_five_acts_with_persistent_upgrades() -> void:
 		assert_eq(StoryCodec.encode(loaded), encoded)
 		assert_true(loaded.battle.next_id > initial_veteran_id)
 		profile = loaded
-	assert_eq(profile.completed[-1], db.story.finale)
+	assert_eq(profile.completed[-1], "last_ember")
 	assert_true(profile.completed.size() >= 12)
 	assert_true(profile.choices.size() == db.story.research.size())
 	assert_true(profile.specialty == "artillery")
@@ -103,7 +103,7 @@ func test_story_scenes_36_to_42_are_playable() -> void:
 
 
 func _scenes(first: int) -> void:
-	assert_eq(db.story.order.size(), 42, "six parts of seven")
+	assert_eq(db.story.order[41], "last_ember", "legacy six groups remain playable")
 	_gentle_story()
 	for id: String in db.story.order.slice(first, first + 7):
 		var row := db.story.nodes[id]

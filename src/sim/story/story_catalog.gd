@@ -5,7 +5,9 @@ const PATH: String = "res://data/story.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
-const ACT_COUNT: int = 5
+const ACT_COUNT: int = 9
+const MISSION_COUNT: int = 80
+const ROUTE_DEPTH_COUNT: int = 52
 const OPPONENT_NAMES: Dictionary[String, String] = {
 	"local_lord": "Local Lord",
 	"imperial_king": "Imperial King",

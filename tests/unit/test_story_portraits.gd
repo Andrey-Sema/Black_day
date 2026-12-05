@@ -7,7 +7,17 @@ func test_every_campaign_mission_has_portraits_for_its_cast_and_opponent() -> vo
 	assert_eq(
 		db.story.act_opponents,
 		PackedStringArray(
-			["local_lord", "imperial_king", "field_marshal", "black_shafrano", "black_shafrano"]
+			[
+				"local_lord",
+				"imperial_king",
+				"field_marshal",
+				"black_shafrano",
+				"black_shafrano",
+				"field_marshal",
+				"black_shafrano",
+				"imperial_king",
+				"black_shafrano"
+			]
 		)
 	)
 	var appearances: Dictionary[int, bool] = {}
