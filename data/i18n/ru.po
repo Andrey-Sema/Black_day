@@ -6876,3 +6876,81 @@ msgstr "Одна оборона с выбранными клятвами."
 
 msgid "Lead the attackers and seize the keep."
 msgstr "Возглавьте штурм и захватите крепость."
+
+msgid "Back to main menu"
+msgstr "В главное меню"
+
+msgid "Campaign profile"
+msgstr "Профиль кампании"
+
+msgid "Campaign profile: %s"
+msgstr "Профиль: %s"
+
+msgid "Default profile"
+msgstr "Основной"
+
+msgid "A profile is a separate campaign save. It does not change the difficulty."
+msgstr "У каждого профиля свой прогресс кампании. Сложность задаётся отдельно."
+
+msgid "Load or create profile"
+msgstr "Открыть или создать профиль"
+
+msgid "Open default profile"
+msgstr "Открыть основной профиль"
+
+msgid "Use Latin letters, digits or underscores (up to 28 characters)."
+msgstr "Подойдут латинские буквы, цифры или подчёркивания. До 28 знаков."
+
+msgid "Sieges completed: %d / %d"
+msgstr "Пройдено осад: %d / %d"
+
+msgid "Previous act"
+msgstr "Предыдущий акт"
+
+msgid "Next act"
+msgstr "Следующий акт"
+
+msgid "Act %d (current)"
+msgstr "Акт %d (открыт на экране)"
+
+msgid "Act %d of %d"
+msgstr "Акт %d из %d"
+
+msgid "Previous line"
+msgstr "Предыдущая реплика"
+
+msgid "Briefing %d / %d"
+msgstr "Диалог %d / %d"
+
+msgid "Start siege"
+msgstr "Начать осаду"
+
+msgid "Continue siege"
+msgstr "Продолжить осаду"
+
+msgid "Continue active siege"
+msgstr "Вернуться к текущей осаде"
+
+msgid "Siege in progress"
+msgstr "Осада уже начата"
+
+msgid "Siege completed"
+msgstr "Осада пройдена"
+
+msgid "Available to play"
+msgstr "Доступно для игры"
+
+msgid "Finish the active siege before starting another."
+msgstr "Чтобы начать другую осаду, сначала завершите текущую."
+
+msgid "Complete the previous sieges to unlock this route."
+msgstr "Чтобы открыть этот маршрут, пройдите предыдущие осады."
+
+msgid "Siege locked"
+msgstr "Осада пока закрыта"
+
+msgid "Keep upgrades · Renown: %d"
+msgstr "Улучшения крепости · Слава: %d"
+
+msgid "Gain 1 renown per siege won, plus 1 for defeating a boss."
+msgstr "За победу в осаде даётся 1 слава, за победу над боссом ещё 1."
