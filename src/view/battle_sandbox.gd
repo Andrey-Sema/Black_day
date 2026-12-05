@@ -180,6 +180,10 @@ func _open_scenario() -> void:
 	var defending := world.siege != null and not world.attacker_controlled
 	var attacking := world.assault_player != null
 	_hud.update_tabs(defending, scenario == 0, attacking)
+	# The field camp owns this space during preparations; zero combat stats distract.
+	_hud.stats_panel.visible = not (
+		attacking and _campaign.state.phase == CampaignState.Phase.MORNING
+	)
 	_hud.engines.reset(attacking and keep_view)
 	_pending_reinforcements.clear()
 	_pending_engine_orders.clear()
