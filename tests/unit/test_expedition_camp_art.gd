@@ -25,3 +25,24 @@ func test_expedition_draws_original_camp_textures_and_preserves_label_anchors() 
 		assert_false(ruin_ids.has(ruin.resource_path), "ruins for each work remain distinct")
 		ruin_ids[ruin.resource_path] = true
 	assert_eq(ExpeditionCampArt.WIDTH, 112.0)
+
+
+func test_footing_atlas_covers_each_building_with_soft_isolated_cells() -> void:
+	var cell := Vector2i(ExpeditionCampArt.FOOTING_CELL)
+	var image := ExpeditionCampArt.FOOTING.get_image()
+	assert_eq(image.get_size(), Vector2i(cell.x * StoryFieldCamp.BUILDINGS.size(), cell.y))
+	var seen: Dictionary[int, bool] = {}
+	for kind in StoryFieldCamp.BUILDINGS:
+		var column: int = ExpeditionCampArt.FOOTING_COLUMNS.get(kind, -1)
+		assert_true(column >= 0 and column < StoryFieldCamp.BUILDINGS.size(), str(kind))
+		if column < 0 or column >= StoryFieldCamp.BUILDINGS.size():
+			continue
+		assert_false(seen.has(column), str(kind))
+		seen[column] = true
+		var region := image.get_region(Rect2i(Vector2i(column * cell.x, 0), cell))
+		var used := region.get_used_rect()
+		assert_true(used.size.x > 0 and used.size.y > 0, str(kind))
+		assert_true(used.position.x > 0 and used.end.x < cell.x, str(kind))
+		assert_true(used.position.y > 0 and used.end.y < cell.y, str(kind))
+		var contact := region.get_pixelv(cell / 2)
+		assert_true(contact.a > 0.6 and contact.a < 1.0, str(kind))

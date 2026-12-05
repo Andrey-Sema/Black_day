@@ -5,6 +5,7 @@ extends RefCounted
 const DAMAGE_BAR := Color("edba66")
 ## The attackers' colour on works and labels (the enemy camp).
 const ENEMY_RED := Color("ff6a55")
+const CAMP_FOOT_OFFSET := Vector2(0.0, 12.0)
 
 
 static func terrain(
@@ -58,6 +59,14 @@ static func terrain(
 		)
 
 	EnemyCampArt.paint_stakes(canvas, world.camp, faction, light)
+	for machine in siege.machines:
+		if machine.expedition_work != &"":
+			ExpeditionCampArt.paint_footing(
+				canvas,
+				machine.expedition_work,
+				_machine_position(machine) + CAMP_FOOT_OFFSET,
+				light
+			)
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
 
@@ -181,7 +190,7 @@ static func _machine(
 		if machine.active() and machine.expedition_work == &"":
 			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
 		camp_lift = EnemyCampArt.paint_machine(
-			canvas, machine, point + Vector2(0, 12), world.camp, faction, light
+			canvas, machine, point + CAMP_FOOT_OFFSET, world.camp, faction, light
 		)
 	elif not machine.active():
 		canvas.draw_circle(point, 7, Color("4f4739"))
@@ -200,23 +209,26 @@ static func _machine(
 	var title := machine_label(world.camp, machine)
 	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
 	var camp := machine.profile.mode == &"camp"
+	var expedition := camp and machine.expedition_work != &""
+	var label_size := 17 if expedition else 20
 	if camp:
 		var label_width := (
 			ThemeDB
 			. fallback_font
-			. get_string_size(UiText.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+			. get_string_size(UiText.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, label_size)
 			. x
 		)
 		name_pos.x = point.x - label_width * 0.5
-	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), 20)
+	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), label_size)
 	_label(
 		canvas,
 		name_pos,
 		title,
 		ENEMY_RED if camp and machine.expedition_work == &"" else Color("fff0d4"),
-		20
+		label_size
 	)
-	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
+	if not expedition or machine.hp < machine.max_hp:
+		_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
 	if machine.state == SiegeMachine.State.WORK and machine.profile.mode == &"dig":
 		_dust(canvas, point, tick, machine.id)
 	if machine.heat_until > tick:
