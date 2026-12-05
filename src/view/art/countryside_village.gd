@@ -329,7 +329,7 @@ static func _garden(
 	part: int
 ) -> void:
 	var away := -1.0 if north else 1.0
-	var reach := 60.0 if north else 30.0
+	var reach := 76.0 if north else 30.0
 	var centre := foot + Vector2(rng.randf_range(-10.0, 14.0), away * (reach + GARDEN.y * 0.5))
 	var crop := "greens" if rng.randf() < 0.65 else "furrows"
 	match scene.season:
@@ -387,7 +387,7 @@ static func _yard(
 	var east := cover(house).end.x
 	var foot := house.foot
 	var spots: Array[Vector2] = [
-		Vector2(east + rng.randf_range(14.0, 22.0), foot.y + rng.randf_range(-4.0, 10.0)),
+		Vector2(east + rng.randf_range(30.0, 38.0), foot.y + rng.randf_range(-4.0, 10.0)),
 		Vector2(east + rng.randf_range(6.0, 18.0), foot.y + rng.randf_range(-70.0, -50.0)),
 	]
 	for spot in spots:
