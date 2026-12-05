@@ -29,24 +29,51 @@ float foot_shadow(vec2 position, float row) {
 	return max(contact * 0.43, cast * 0.30) * battle_light.a * (1.0 - fallen * 0.4);
 }
 
+// Team cloth keeps the painted folds: the value is stretched around the cloth's middle tone
+// (deeper folds, no flat clipped patches), and what lies above full strength turns into a
+// pale sheen instead of clipping to one flat colour.
+vec3 dyed(vec3 color, float luma) {
+	float value = max(0.82 + (luma - 0.56) * 1.6, 0.18);
+	vec3 lit = color * min(value, 1.0);
+	return lit + vec3(1.0, 0.97, 0.9) * max(value - 1.0, 0.0) * 0.45;
+}
+
+vec2 tile_uv(vec2 local_uv, vec2 tile, vec2 margin) {
+	return (clamp(local_uv, margin, vec2(1.0) - margin) + tile) / atlas_grid;
+}
+
 void fragment() {
 	float frame = floor(soldier.x * 255.0 + 0.5);
 	vec2 tile = vec2(mod(frame, atlas_grid.x), floor(frame / atlas_grid.x));
 	vec2 margin = TEXTURE_PIXEL_SIZE * atlas_grid * 0.5;
 	// QuadMesh uses a bottom-up V axis when drawn through MultiMeshInstance2D.
 	vec2 local_uv = vec2(UV.x, 1.0 - UV.y);
-	vec2 uv = (clamp(local_uv, margin, vec2(1.0) - margin) + tile) / atlas_grid;
+	vec2 uv = tile_uv(local_uv, tile, margin);
 	vec4 body = texture(TEXTURE, uv);
 	vec2 mask = texture(team_mask, uv).rg;
 	vec3 cloth = mix(cloth_blue.rgb, cloth_red.rgb, soldier.y);
 	vec3 trim = mix(trim_blue.rgb, trim_red.rgb, soldier.y);
 	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
-	vec3 painted = mix(body.rgb, cloth * shade, mask.r * 0.88);
+	float luma = dot(body.rgb, vec3(0.3, 0.6, 0.1));
+	vec3 painted = mix(body.rgb, dyed(cloth, luma), mask.r * 0.88);
 	painted = mix(painted, mix(trim, vec3(0.99, 0.83, 0.39), soldier.w * 0.55) * shade, mask.g);
+	// The sun stands in the north-west (upper left on screen) as for the walls and houses: the
+	// silhouette's edge towards it catches the light, the edge away from it darkens, so
+	// figures in a crowd separate and read as round. 2.5 atlas px is about one screen px at
+	// zoom 1 (ArmySpriteCatalog.SCALE).
+	vec2 toward_sun = vec2(-facing, -0.8) * TEXTURE_PIXEL_SIZE * atlas_grid * 2.5;
+	float sunward = texture(TEXTURE, tile_uv(local_uv + toward_sun, tile, margin)).a;
+	float shaded = texture(TEXTURE, tile_uv(local_uv - toward_sun, tile, margin)).a;
+	float rim = (1.0 - sunward) * body.a;
+	float edge = (1.0 - shaded) * body.a;
+	painted = painted * (1.0 - edge * 0.2) + vec3(1.0, 0.9, 0.72) * rim * 0.16;
 	vec2 ground = (local_uv - foot_uv) * quad_size * vec2(facing, 1.0);
 	float upper = smoothstep(0.0, 32.0, -ground.y);
 	painted *= mix(vec3(0.85, 0.90, 0.85), vec3(1.045, 1.035, 1.01), upper);
-	painted = mix(painted, vec3(1.0, 0.78, 0.46), soldier.z * 0.55) * battle_light.rgb;
+	// A struck soldier flares warm, brightest along his outline, and keeps his painted detail
+	// (a flat fill turned the whole figure into a pale ghost).
+	vec3 struck = painted * 1.16 + vec3(0.2, 0.11, 0.03) + vec3(1.0, 0.72, 0.38) * max(rim, edge) * 0.5;
+	painted = mix(painted, struck, soldier.z) * battle_light.rgb;
 	float shadow = foot_shadow(ground, tile.y) * (1.0 - body.a);
 	float opacity = body.a + shadow;
 	vec3 olive = vec3(0.12, 0.16, 0.12) * battle_light.rgb;
