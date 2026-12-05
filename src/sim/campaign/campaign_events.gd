@@ -17,6 +17,8 @@ static func hard(state: CampaignState) -> bool:
 ## (rank_requirement). Mercenaries come past it, from a mercenary camp, a few a day
 ## (TownLife.mercenary_lock).
 static func hire_lock(state: CampaignState, def: UnitDef) -> String:
+	if state.story_assault:
+		return "" if StoryAssault.eligible(def) else "This squad is unavailable."
 	if def.has_tag(&"mercenary"):
 		return TownLife.mercenary_lock(state, def)
 	return rank_requirement(state, def)

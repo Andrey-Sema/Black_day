@@ -200,8 +200,47 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	return t("The enemy reached the keep.") if result < 0 else ""
 
 
+static func campaign_gold(state: CampaignState, world: SimWorld, fighting: bool) -> int:
+	if fighting and world.assault_player != null:
+		return world.assault_player.gold_left()
+	return state.gold + (world.supplies.found_gold if fighting else 0)
+
+
+static func campaign_dawn_visible(state: CampaignState) -> bool:
+	return (
+		not state.story_assault
+		and state.day < state.duration
+		and state.phase != CampaignState.Phase.VICTORY
+	)
+
+
+static func campaign_dawn(state: CampaignState) -> String:
+	var forecast := DawnForecast.line(state)
+	return t(str(forecast[0])) % forecast[1]
+
+
 ## The campaign panel's wave line: the wave, the front's goal, the tenements' rent so far.
 static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+	var preview := _campaign_preview(state, world, fighting)
+	return preview if world.opening == null else preview + "\n" + opening_operation(world)
+
+
+static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+	if world.assault_player != null:
+		var objective := t("Objective: take the enemy keep")
+		if not fighting:
+			return objective + "\n" + t("Hire your army and set up the camp before starting.")
+		var remaining := world.siege.assault_end - world.tick
+		var seconds := maxi(0, ceili(float(remaining) / SimWorld.TICK_RATE))
+		var keep := world.siege.keep
+		return (
+			objective
+			+ "\n"
+			+ (
+				t("Enemy keep: %d/%d HP · %d:%02d left")
+				% [keep.hp, keep.max_hp, seconds / 60, seconds % 60]
+			)
+		)
 	var text := wave(world.commander)
 	if world.front != null:
 		text += "\n" + front_label(world.front)
@@ -220,3 +259,24 @@ static func campaign_notice(state: CampaignState, said: String) -> String:
 	for line in shown.split("\n"):
 		lines.append(t(line))
 	return "\n".join(lines)
+
+
+static func opening_operation(world: SimWorld) -> String:
+	var task := world.opening
+	match task.kind:
+		"reserve":
+			if task.complete:
+				return UiText.t("Reserve secured")
+			return UiText.t("Keep a squad in the reserve circle")
+		"escort":
+			if task.complete:
+				return UiText.t("Convoy safe")
+			if task.blocked:
+				return UiText.t("Optional: clear enemies around the convoy")
+			return UiText.t("Optional: escort the convoy through the open gate")
+		"relief":
+			if task.complete:
+				return UiText.t("Enemy relief has arrived")
+			var seconds := ceili(float(maxi(0, task.deadline - world.tick)) / SimWorld.TICK_RATE)
+			return UiText.t("Enemy relief in %d s") % seconds
+	return ""

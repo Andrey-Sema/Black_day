@@ -29,6 +29,11 @@ var _restored_world: SimWorld
 var _pending_orders := PendingOrders.new()
 ## The battle was paused for a hint at first sight (and resumes when it closes).
 var _hint_held: bool = false
+## UI callbacks run while the sim may own the world. Queue ids/quotes, not world reads.
+var _pending_reinforcements: Array[Array] = []
+var _pending_engine_orders: Array[Vector2i] = []
+var _pending_engine_purchases: Array[StringName] = []
+var _pending_camp_builds: Array[Array] = []
 
 
 func _init() -> void:
@@ -72,8 +77,73 @@ func _submit(_command: SimCommand) -> void:
 
 
 ## A squad hired during a night raid (ReinforcePanel), at the campaign's price.
-func _on_raid_hire(kind: StringName, price: int) -> void:
-	_submit(RaidHireCommand.create(world.tick + 1, kind, price))
+func _on_reinforcement(kind: StringName, price: int) -> void:
+	_pending_reinforcements.append([kind, price])
+
+
+func _on_engine_order(engine: int, section: int) -> void:
+	_pending_engine_orders.append(Vector2i(engine, section))
+
+
+func _on_engine_purchase(kind: StringName) -> void:
+	_pending_engine_purchases.append(kind)
+
+
+func _on_camp_refund(kind: StringName) -> void:
+	_campaign.receive("refund_expedition", String(kind))
+
+
+func _on_camp_build(kind: StringName, point: Vector2) -> void:
+	_pending_camp_builds.append([kind, point])
+
+
+## Called only after the previous simulation job has been collected.
+func _flush_support_orders() -> void:
+	for data in _pending_reinforcements:
+		var kind: StringName = data[0]
+		var price: int = data[1]
+		var command: SimCommand
+		if world.assault_player != null:
+			command = AssaultPlayerCommand.hire(world.tick + 1, kind)
+		else:
+			command = RaidHireCommand.create(world.tick + 1, kind, price)
+		_submit(command)
+	_pending_reinforcements.clear()
+	for order in _pending_engine_orders:
+		if world.assault_player == null:
+			break
+		var command := (
+			AssaultPlayerCommand.hold_engine(world.tick + 1, order.x)
+			if order.y < 0
+			else AssaultPlayerCommand.order_engine(world.tick + 1, order.x, order.y)
+		)
+		_submit(command)
+	_pending_engine_orders.clear()
+	for kind in _pending_engine_purchases:
+		if world.assault_player == null:
+			break
+		_submit(AssaultPlayerCommand.hire_engine(world.tick + 1, kind))
+	_pending_engine_purchases.clear()
+	for data in _pending_camp_builds:
+		if world.assault_player == null:
+			break
+		var kind: StringName = data[0]
+		var point: Vector2 = data[1]
+		if _preparing_expedition():
+			_campaign.receive("build_expedition", "%s %.4f %.4f" % [kind, point.x, point.y])
+		else:
+			_submit(AssaultPlayerCommand.build_camp(world.tick + 1, kind, point))
+	_pending_camp_builds.clear()
+
+
+func _preparing_expedition() -> bool:
+	return (
+		scenario == 0
+		and world.assault_player != null
+		and _campaign.state.phase == CampaignState.Phase.MORNING
+		and not _story.open
+		and not _hud.menu.visible
+	)
 
 
 ## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.
@@ -109,6 +179,8 @@ func _battle_active() -> bool:
 ## Where the tutorial stands: a battle, the first campaign mornings (preparations, before
 ## the enemy comes) or nothing (a menu, the map, the night).
 func _teaching_stage() -> Tutorial.Stage:
+	if world.assault_player != null:
+		return Tutorial.Stage.NONE
 	if _battle_active():
 		return Tutorial.Stage.BATTLE
 	if (
@@ -248,6 +320,7 @@ func _valid_save(save: BattleSave, state: CampaignState, story: bool) -> bool:
 		and str(setup.get("mission", "")) == state.story_id
 		and DataConvert.to_int(setup.get("day")) == state.day
 		and DataConvert.to_bool(save.replay.setup.get("raid")) == raid
+		and DataConvert.to_bool(save.replay.setup.get("story_assault")) == state.story_assault
 	)
 
 

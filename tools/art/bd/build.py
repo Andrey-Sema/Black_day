@@ -25,8 +25,10 @@ Z = HEIGHT / COS  # world height to Blender z
 class Builder:
     """Collects pieces per material; `finish()` makes one object per material."""
 
-    def __init__(self, seed=7, offset=(0.0, 0.0, 0.0), bevel=.22):
+    def __init__(self, seed=7, offset=(0.0, 0.0, 0.0), bevel=.22, scale_z=True):
+        """scale_z False: the pieces are given in Blender space already (bd.overgrowth)."""
         self.rng = random.Random(seed)
+        self.scale_z = scale_z
         self.offset = Vector(offset)
         self.bevel = bevel
         self._meshes = {}
@@ -92,7 +94,8 @@ class Builder:
         for name, (bm, _, mat) in self._meshes.items():
             for v in bm.verts:
                 v.co += self.offset
-                v.co.z *= Z
+                if self.scale_z:
+                    v.co.z *= Z
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
             mesh = bpy.data.meshes.new(name)
             bm.to_mesh(mesh)

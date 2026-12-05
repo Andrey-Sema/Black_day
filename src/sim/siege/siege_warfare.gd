@@ -28,6 +28,8 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 
 
 static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
+	if world.assault_player != null and not engine.player_ordered:
+		return
 	var before := engine.pos
 	var state := engine.state
 	_machine_cycle(world, siege, engine)
@@ -42,6 +44,11 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
 	var section := wall.segments[engine.target_section]
+	if world.assault_player != null and section.hp == 0:
+		engine.player_ordered = false
+		if engine.state != SiegeMachine.State.ACCESS:
+			engine.state = SiegeMachine.State.APPROACH
+		return
 	if engine.profile.mode == &"access" and section.tower_profile != &"":
 		section = WallTowerWorks.retarget_access(world, siege, engine, section)
 		if section == null:
@@ -61,7 +68,7 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 	if engine.state == SiegeMachine.State.ACCESS:
 		return
 	if engine.state == SiegeMachine.State.APPROACH:
-		if EngineAim.halts(siege, engine):
+		if world.assault_player == null and EngineAim.halts(siege, engine):
 			engine.ready_at = maxi(engine.ready_at, world.tick + engine.profile.period / 2)
 			engine.state = SiegeMachine.State.WORK
 			return
@@ -124,8 +131,15 @@ static func _machine_work(
 			siege.message("%s struck section %d", [profile.title, section.index + 1])
 		_:
 			# Stone- and bolt-throwers hunt towers first (EngineAim), the wall only after.
-			var tower := EngineAim.choose(siege, engine)
-			if tower == null and EngineAim.relocate(siege, engine):
+			var tower: SiegeTower
+			if world.assault_player != null:
+				for candidate in siege.towers_on(section.index):
+					if EngineAim.standing(siege, candidate):
+						tower = candidate
+						break
+			else:
+				tower = EngineAim.choose(siege, engine)
+			if world.assault_player == null and tower == null and EngineAim.relocate(siege, engine):
 				return
 			var target := SiegeShot.Target.WALL
 			var aim := siege.fortress.center(section)
@@ -148,9 +162,14 @@ static func _machine_work(
 
 
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
+	# Enemy fortifications never draw from the expedition's powder wagon.
 	var powder := tower.powder_cost(world.db.rules.economy)
 	if powder > 0:
-		var stock := BattleSupplies.powder_stock(world)
+		var stock := (
+			world.assault_player.defender_powder
+			if world.assault_player != null
+			else BattleSupplies.powder_stock(world)
+		)
 		if stock >= 0 and stock < powder:
 			return
 	var point := tower.point(siege.fortress)
@@ -188,8 +207,11 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 			siege.message("A gun jammed at section %d", [tower.section + 1])
 			return
-	if powder > 0 and not BattleSupplies.charge_powder(world, powder):
-		return
+	if powder > 0:
+		if world.assault_player != null:
+			world.assault_player.defender_powder -= powder
+		elif not BattleSupplies.charge_powder(world, powder):
+			return
 	var aim := machine.pos if machine != null else unit.pos
 	var distance := point.distance_to(aim)
 	var delay := maxi(2, ceili(distance * 0.03))

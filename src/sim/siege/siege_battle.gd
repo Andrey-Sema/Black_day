@@ -446,6 +446,8 @@ func step(world: SimWorld) -> void:
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
 	SiegeQuarry.update(world, self)
+	if world.assault_player != null:
+		world.assault_player.field_camp.update(world)
 	if incidents != null:
 		incidents.update(world)
 
@@ -478,11 +480,12 @@ func _check_outcome(world: SimWorld) -> void:
 		elif unit.is_alive():
 			attackers += 1
 	if keep.update(world):  # destroyed, or held long enough
-		message("The castle is destroyed" if keep.destroyed else "The enemy holds the castle")
+		if world.assault_player == null:
+			message("The castle is destroyed" if keep.destroyed else "The enemy holds the castle")
 		_finish(world, 1)
 		return
 	var waves_left := world.commander != null and world.commander.has_pending()
-	if defenders == 0:
+	if defenders == 0 and world.assault_player == null:
 		_finish(world, 1)
 	elif attackers > 0 and not waves_left and world.routed_for(1, SimWorld.ROUT_VICTORY_TICKS):
 		message("The enemy flees the field")
@@ -504,7 +507,9 @@ func _finish(world: SimWorld, won: int) -> void:
 	night_end = world.tick + roundi(catalog.number("night_seconds") * SimWorld.TICK_RATE)
 	shots.clear()
 	world.projectiles.retain(func(_projectile: SimProjectile) -> bool: return false)
-	if won == 0:
+	if world.assault_player != null:
+		message("You have taken the keep" if won == 1 else "The garrison repelled your assault")
+	elif won == 0:
 		message(
 			"Assault repelled" if world.supplies != null else "Assault repelled · night repairs"
 		)

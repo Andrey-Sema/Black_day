@@ -247,6 +247,7 @@
 | `assets/art/fortress/march/ram_roof.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/ramparts.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py` (каменный ход стены) | ассет проекта | 2026-12-04 |
 | `assets/art/fortress/march/field_walls.png` | оригинальные модели и процедурные материалы Black Day, запекание в `tools/art/bake_gatehouse.py --field` | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/march/overgrowth/*.png` (26 слоёв: 9 атласов кольца × облики 1 и 2, вторые рисунки `*b.png` для 4 атласов) | оригинальные модели Black Day: плющ, лоза и мох из `tools/art/bd/overgrowth.py`, запекание `tools/art/bake_gatehouse.py --overgrowth=N` | ассет проекта | 2026-12-05 |
 | `assets/art/fortress/march/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/march/watch_broken.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка игрового ассета Codex | ассет проекта | 2026-11-26 |
@@ -510,3 +511,6 @@
 | `assets/art/ui/map/act_3.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
 | `assets/art/ui/map/act_4.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
 | `assets/art/ui/map/act_5.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_footing.png` | грунт из `assets/art/terrain/stonewatch/track.png`, оригинальная фактура проекта; `tools/art/bake_expedition_footing.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_infirmary_ruined.png` | монтаж из `barons_ruined.png` и `works_infirmary.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_warehouse_ruined.png` | монтаж из `workshop_ruins.png` и `works_warehouse.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |

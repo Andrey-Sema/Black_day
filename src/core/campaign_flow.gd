@@ -37,11 +37,56 @@ func process(world: SimWorld, menu: CommanderMenu) -> bool:
 	var queue := requests
 	requests = []
 	for request in queue:
-		changed = _apply(request[0], request[1], menu) or changed
+		var applied := false
+		match request[0]:
+			"build_expedition":
+				applied = _expedition_build(world, request[1])
+			"refund_expedition":
+				notice = ExpeditionPlan.refund(state, world, StringName(request[1]))
+				applied = notice.is_empty()
+			_:
+				applied = _apply(request[0], request[1], menu)
+		changed = applied or changed
 	return changed
 
 
+func _expedition_build(world: SimWorld, argument: String) -> bool:
+	var cells := argument.split(" ", false)
+	if cells.size() != 3 or not cells[1].is_valid_float() or not cells[2].is_valid_float():
+		notice = "Build inside your expedition camp."
+		return false
+	var kind := StringName(cells[0])
+	var point := Vector2(cells[1].to_float(), cells[2].to_float())
+	notice = ExpeditionPlan.buy(state, world, kind, point)
+	return notice.is_empty()
+
+
 func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
+	if (
+		state.story_assault
+		and (
+			action
+			in [
+				"repair_all",
+				"fortify",
+				"prepare",
+				"build",
+				"refill",
+				"crew",
+				"tiltyard",
+				"school",
+				"repair_gate",
+				"stall",
+				"ransom",
+				"load"
+			]
+		)
+	):
+		return false
+	return _dispatch(action, argument, menu)
+
+
+func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 	match action:
 		"advance":
 			return _advance(menu)
@@ -130,6 +175,8 @@ func _deploy(action: String, argument: String) -> bool:
 
 ## Fortification work ordered between battles; "send up" posts the squads on the section.
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
+	if state.story_assault:
+		return
 	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
 		notice = state.build(db, String(command.profile), command.point)
 	elif command.operation == SiegeCommand.Action.AIM_TOWER:
@@ -223,11 +270,14 @@ func _advance(menu: CommanderMenu) -> bool:
 		return CampaignBattle.begin(state, true)
 	state.advance()
 	if state.phase == PHASE.MORNING:
-		LimitsReset.dawn(state, db)
-		Doctrine.grant(state, db)
-		var arrived := CampaignEvents.arrive(state, db)
-		if not arrived.is_empty():
-			state.summary += "\n" + arrived
+		if state.story_assault:
+			StoryAssault.fund(state, db)
+		else:
+			LimitsReset.dawn(state, db)
+			Doctrine.grant(state, db)
+			var arrived := CampaignEvents.arrive(state, db)
+			if not arrived.is_empty():
+				state.summary += "\n" + arrived
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():

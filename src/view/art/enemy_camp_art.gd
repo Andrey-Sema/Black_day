@@ -70,13 +70,21 @@ static func paint_machine(
 	):
 		light *= Color("c2a898")
 	var width := CampArt.WIDTH
-	if CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
-		width = CampArt.width_for(texture)
-	CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
-	return 4.0 + 0.96 * width * texture.get_height() / texture.get_width()
+	if ExpeditionCampArt.BUILDINGS.has(machine.expedition_work):
+		width = ExpeditionCampArt.WIDTH
+		ExpeditionCampArt.paint_body(canvas, texture, foot, light)
+	else:
+		if CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
+			width = CampArt.width_for(texture)
+		CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
+	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
+	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
 
 
 static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: String) -> Texture2D:
+	var expedition := ExpeditionCampArt.texture(machine.expedition_work, machine.active())
+	if expedition != null:
+		return expedition
 	if machine.profile.id == &"camp_works":
 		if not machine.active():
 			return WORKS_RUINS
@@ -90,6 +98,8 @@ static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: Str
 
 
 static func machine_title(camp: EnemyCamp, machine: SiegeMachine) -> String:
+	if machine.expedition_work != &"":
+		return StoryFieldCamp.title(machine.expedition_work)
 	if machine.profile.id == &"camp_works":
 		var kind := _building_kind(camp, machine)
 		if not kind.is_empty():
@@ -98,6 +108,10 @@ static func machine_title(camp: EnemyCamp, machine: SiegeMachine) -> String:
 
 
 static func _building_kind(camp: EnemyCamp, machine: SiegeMachine) -> String:
+	if machine.expedition_work != &"":
+		return (
+			"smithy" if machine.expedition_work == &"workshop" else String(machine.expedition_work)
+		)
 	if camp == null:
 		return ""
 	var index := camp.building_ids.find(machine.id)

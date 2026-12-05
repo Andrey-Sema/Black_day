@@ -61,6 +61,13 @@ var oaths: int = 0
 var day: int = 1
 var challenge: int = 0
 var story_id: String = ""
+var opening_support: int
+var opening_convoy_saved: bool
+## Derived from the authored mission on new preparations and on decoding.
+var story_assault: bool = false
+var expedition_limit: int = 0
+## Paid camp sites for this expedition day only; combat hires/works remain in the replay.
+var expedition_works: Dictionary[StringName, Vector2] = {}
 var duration: int = 3
 var phase: Phase = Phase.MORNING
 ## Gold, powder and mana crystals are kept masked in memory (GuardedInt): a memory editor's
@@ -174,7 +181,7 @@ func _init(p_economy: RulesCatalog.Economy) -> void:
 
 ## Adds [param amount] gold (capped at gold_limit) and returns what was actually added.
 func earn(reason: String, amount: int) -> int:
-	var added := clampi(amount, 0, economy.gold_limit - gold)
+	var added := clampi(amount, 0, gold_limit() - gold)
 	gold += added
 	ledger.record(day, reason, added)
 	return added
@@ -188,13 +195,17 @@ func pay(reason: String, amount: int) -> void:
 
 ## Replaces the balance with an opening entry (a story scene carrying gold forward).
 func open_balance(reason: String, amount: int) -> void:
-	gold = clampi(amount, 0, economy.gold_limit)
+	gold = clampi(amount, 0, gold_limit())
 	ledger.reopen(day, reason, gold)
 
 
 ## Economy problems; empty when every gold change is one the rules allow.
 func audit() -> PackedStringArray:
-	return ledger.audit(economy, gold, day, progress_rules)
+	return ledger.audit(economy, gold, day, progress_rules, expedition_limit)
+
+
+func gold_limit() -> int:
+	return maxi(economy.gold_limit, expedition_limit)
 
 
 ## Marks the campaign unverified when its gold no longer matches its ledger or a guarded
@@ -248,6 +259,9 @@ func squad_cap(for_hire: bool = true) -> int:
 	var hard := for_hire and CampaignEvents.hard(self)
 	var base := event_rules.hard_squad_cap if hard else economy.squad_cap
 	slots += Doctrine.value(self, "squad_slots")
+	if story_assault:
+		# Field companies bring the same slots as a fully staffed keep, not its buildings.
+		return economy.squad_cap + economy.barracks_squads * economy.max_barracks + slots
 	return base + economy.barracks_squads * building_count("barracks") + slots
 
 
@@ -282,7 +296,7 @@ func building_limit(kind: String) -> int:
 
 
 func can_build(kind: String) -> bool:
-	return kind in BUILDINGS and building_count(kind) < building_limit(kind)
+	return not story_assault and kind in BUILDINGS and building_count(kind) < building_limit(kind)
 
 
 func powder_cap() -> int:
@@ -467,6 +481,20 @@ func ransom() -> int:
 func advance() -> bool:
 	if phase != Phase.NIGHT:
 		return false
+	if story_assault:
+		check_integrity()
+		expedition_works.clear()
+		if day == duration:
+			phase = Phase.VICTORY
+			return true
+		day += 1
+		phase = Phase.MORNING
+		last_rating = -1
+		hires_yesterday = hires_today
+		hires_today = PackedStringArray()
+		recover_day()
+		powder = mini(powder_cap(), maxi(powder, economy.start_powder))
+		return true
 	var ransomed := ransom()
 	check_integrity()
 	if day == duration:
