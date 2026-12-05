@@ -198,7 +198,7 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 	if _first_contact(a, b, radius) >= 1.0:
 		return b
 	if (a.x < rear_x) == (b.x < rear_x):
-		return b
+		return _out_of_run(a, b, radius)
 	var best := INF
 	var waypoint := b
 	var side := -1.0 if a.x < rear_x else 1.0
@@ -217,6 +217,22 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 			best = score
 			waypoint = entry
 	return waypoint
+
+
+## A way from inside the band of the north or south run that runs into it (a breach in the
+## corner section of the front wall opens onto the run's masonry) first steps out of the band,
+## along the front wall, towards [param b]. 0.21.0, the double-wall audit: attackers stood in
+## that breach for minutes, the straight way to the keep blocked at every step.
+func _out_of_run(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	var margin := half_width + radius + CLEARANCE + 2.0
+	var out := b
+	if a.y < north_y + margin and b.y > a.y:
+		out = Vector2(a.x, north_y + margin)
+	elif a.y > south_y - margin and b.y < a.y:
+		out = Vector2(a.x, south_y - margin)
+	if a.distance_to(out) <= 1.0 or _first_contact(a, out, radius) < 1.0:
+		return b
+	return out
 
 
 func _first_contact(a: Vector2, b: Vector2, radius: float) -> float:

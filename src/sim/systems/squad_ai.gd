@@ -206,6 +206,13 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 	squad.mode = SimSquad.Mode.ADVANCE
 	var direction := world.get_team_advance(squad.team)
 	var goal := squad.anchor + Vector2(direction * ADVANCE_STEP, 0.0)
+	if world.siege != null and squad.team == 1 and not squad.def.flyer:
+		# Outside the wall with nobody to fight: make for the keep, so the way runs through a
+		# breach. A short step left ran into the ring's corner by the field edge and whole
+		# squads stood in an open breach (0.21.0, the double-wall audit).
+		var keep := world.siege.keep.point
+		if world.siege.fortress.side(squad.anchor) > 0.0 and keep.is_finite():
+			goal = keep
 	var behind := _nearest_enemy_behind(world, squad, direction)
 	if behind != null:
 		goal = behind.anchor  # the armies passed each other (flyers): turn back, not off the map
