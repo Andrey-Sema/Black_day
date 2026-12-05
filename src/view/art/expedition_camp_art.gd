@@ -1,25 +1,25 @@
 class_name ExpeditionCampArt
 extends RefCounted
-## Player-only Blender sprites. Width matches the prior field kit; the ground pivot is
-## the renderer's existing centered 0.96H anchor. Unknown kinds still use old assets.
+## The original painted field kit. Reuse its files for both sides: no duplicate bakes or
+## runtime recolour. The two extra ruin poses are assembled from the same stock paintings.
 
 const WIDTH: float = 112.0
-## First nontransparent body pixel in each 2x standing bake, so titles stay over the roof.
+const ROOT := "res://assets/art/fortress/camp/"
+## First used pixel row of each original PNG, for the name's height over the cloth.
 const BODY_TOP: Dictionary[StringName, float] = {
-	&"barracks": 51.0, &"infirmary": 60.0, &"workshop": 55.0, &"warehouse": 68.0
+	&"barracks": 1.0, &"infirmary": 1.0, &"workshop": 0.0, &"warehouse": 1.0
 }
-const ROOT := "res://assets/art/fortress/camp/expedition_"
 const BUILDINGS: Dictionary[StringName, Texture2D] = {
-	&"barracks": preload(ROOT + "barracks.png"),
-	&"infirmary": preload(ROOT + "infirmary.png"),
-	&"workshop": preload(ROOT + "workshop.png"),
-	&"warehouse": preload(ROOT + "warehouse.png"),
+	&"barracks": preload(ROOT + "works_barracks.png"),
+	&"infirmary": preload(ROOT + "works_infirmary.png"),
+	&"workshop": preload(ROOT + "camp_works.png"),
+	&"warehouse": preload(ROOT + "works_warehouse.png"),
 }
 const RUINS: Dictionary[StringName, Texture2D] = {
-	&"barracks": preload(ROOT + "barracks_ruined.png"),
-	&"infirmary": preload(ROOT + "infirmary_ruined.png"),
-	&"workshop": preload(ROOT + "workshop_ruined.png"),
-	&"warehouse": preload(ROOT + "warehouse_ruined.png"),
+	&"barracks": preload(ROOT + "barons_ruined.png"),
+	&"infirmary": preload(ROOT + "expedition_infirmary_ruined.png"),
+	&"workshop": preload(ROOT + "workshop_ruins.png"),
+	&"warehouse": preload(ROOT + "expedition_warehouse_ruined.png"),
 }
 
 
