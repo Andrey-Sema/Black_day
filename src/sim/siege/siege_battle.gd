@@ -446,6 +446,8 @@ func step(world: SimWorld) -> void:
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
 	SiegeQuarry.update(world, self)
+	if world.assault_player != null:
+		world.assault_player.field_camp.update(world)
 	if incidents != null:
 		incidents.update(world)
 

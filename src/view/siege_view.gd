@@ -178,7 +178,7 @@ static func _machine(
 			SiegeEngineArt.work_age(machine, tick)
 		)
 	elif machine.profile.mode == &"camp":
-		if machine.active():
+		if machine.active() and machine.expedition_work == &"":
 			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
 		camp_lift = EnemyCampArt.paint_machine(
 			canvas, machine, point + Vector2(0, 12), world.camp, faction, light
@@ -210,7 +210,13 @@ static func _machine(
 		)
 		name_pos.x = point.x - label_width * 0.5
 	_label(canvas, name_pos + Vector2(1, 2), title, Color("27231d"), 20)
-	_label(canvas, name_pos, title, ENEMY_RED if camp else Color("fff0d4"), 20)
+	_label(
+		canvas,
+		name_pos,
+		title,
+		ENEMY_RED if camp and machine.expedition_work == &"" else Color("fff0d4"),
+		20
+	)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
 	if machine.state == SiegeMachine.State.WORK and machine.profile.mode == &"dig":
 		_dust(canvas, point, tick, machine.id)

@@ -301,6 +301,8 @@ func step(probe: Callable = Callable()) -> void:
 		return
 	if commander != null:
 		commander.update(self)
+	if assault_player != null and assault_player.garrison_response != null:
+		assault_player.garrison_response.update(self)
 	if front != null:
 		front.update(self)
 		BossTactics.update(self)
@@ -495,6 +497,8 @@ func checksum() -> int:
 		data.append(1)
 	if assault_player != null:
 		data.append(assault_player.checksum(self))
+		if not assault_player.field_camp.entries.is_empty():
+			data.append(assault_player.field_camp.checksum())
 	return hash(data)
 
 

@@ -16,6 +16,8 @@ var offers: Dictionary[StringName, int] = {}
 var engine_offers: Dictionary[StringName, int] = {}
 var engine_purchases: int
 var defender_powder: int
+var field_camp: StoryFieldCamp
+var garrison_response: StoryGarrisonResponse
 var hired: Array[SimSquad] = []
 var room: int
 var spent: int
@@ -74,6 +76,7 @@ static func fund(state: CampaignState, db: GameDB) -> void:
 static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	replay.setup_id = "story_assault"
 	replay.setup["story_assault"] = true
+	replay.setup["expedition_field_v1"] = true
 	replay.setup.erase("commander")
 	replay.setup["raid"] = false
 	var configuration: Dictionary = replay.setup["campaign"]
@@ -101,6 +104,10 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var row := db.story.nodes[mission]
 	var assault := StoryAssault.new()
 	world.assault_player = assault
+	var field_support := DataConvert.to_bool(replay.setup.get("expedition_field_v1"))
+	assault.field_camp = StoryFieldCamp.new(db, field_support)
+	if field_support:
+		assault.garrison_response = StoryGarrisonResponse.new()
 	world.morale = BattleMorale.new()
 	var rules := db.rules.director
 	assault.enemy_budget = clampi(
@@ -189,7 +196,7 @@ func _garrison(world: SimWorld, row: Dictionary) -> void:
 
 func _army(world: SimWorld, configuration: Dictionary) -> void:
 	var roster: Array = configuration["roster"]
-	var camp := _camp(world.siege.fortress)
+	var camp := camp_area(world.siege.fortress)
 	for entry: Dictionary in roster:
 		var fit := DataConvert.to_int(entry["fit"])
 		if fit <= 0:
@@ -236,8 +243,10 @@ func room_left() -> int:
 
 
 func buy(world: SimWorld, kind: StringName) -> void:
-	var camp := _camp(world.siege.fortress)
-	var at := _muster(world, world.db.get_unit(kind), camp.get_center())
+	var camp := camp_area(world.siege.fortress)
+	var rally := field_camp.at(&"barracks")
+	var spawn_at := rally + Vector2.RIGHT * STEP if rally.is_finite() else camp.get_center()
+	var at := _muster(world, world.db.get_unit(kind), spawn_at)
 	if not at.is_finite():
 		world.siege.message("No free ground for another squad.")
 		return
@@ -277,7 +286,7 @@ func buy_engine(world: SimWorld, kind: StringName) -> void:
 	siege.message("No room for another siege engine.")
 
 
-static func _camp(wall: SiegeFortress) -> Rect2:
+static func camp_area(wall: SiegeFortress) -> Rect2:
 	var edge := wall.bounds.end - Vector2.ONE * REACH_MARGIN
 	var start := Vector2(
 		minf(wall.x + CAMP_X, edge.x - STEP), wall.bounds.position.y + REACH_MARGIN
@@ -291,7 +300,7 @@ static func _post(entry: Dictionary, camp: Rect2) -> Vector2:
 
 
 static func post(wall: SiegeFortress, rows: Array[Dictionary], point: Vector2) -> String:
-	var camp := _camp(wall)
+	var camp := camp_area(wall)
 	if not camp.grow(REACH_MARGIN * 0.5).has_point(point):
 		return "Post your squads in the assault camp."
 	var files := maxi(1, floori(camp.size.y / STEP))
@@ -310,7 +319,7 @@ static func post(wall: SiegeFortress, rows: Array[Dictionary], point: Vector2) -
 
 
 static func _muster(world: SimWorld, def: UnitDef, origin: Vector2, fit: int = -1) -> Vector2:
-	var camp := _camp(world.siege.fortress)
+	var camp := camp_area(world.siege.fortress)
 	var center := origin if origin.is_finite() else camp.get_center()
 	var shape := SimSquad.new(-1, 1, def, center, Vector2.LEFT)
 	for i in def.squad_size if fit < 0 else fit:
@@ -321,6 +330,13 @@ static func _muster(world: SimWorld, def: UnitDef, origin: Vector2, fit: int = -
 	var near: Array[SimUnit] = []
 	if origin.is_finite() and _fits(world, shape, center, near):
 		return center
+	if origin.is_finite() and world.assault_player.field_camp.at(&"barracks").is_finite():
+		for offset: Vector2 in [
+			Vector2(0, -STEP), Vector2(0, STEP), Vector2(STEP, 0), Vector2(-STEP, 0)
+		]:
+			var at := (center + offset).clamp(camp.position, camp.end)
+			if _fits(world, shape, at, near):
+				return at
 	var rows := maxi(1, ceili(camp.size.y / STEP))
 	var columns := maxi(1, ceili(camp.size.x / STEP))
 	for x in columns:
@@ -336,7 +352,7 @@ static func _fits(world: SimWorld, shape: SimSquad, at: Vector2, near: Array[Sim
 	var safe := world.bounds.grow(-radius)
 	for unit in shape.members:
 		var point := at + shape.slot_position(unit.slot_index) - shape.anchor
-		if not safe.has_point(point):
+		if not safe.has_point(point) or world.assault_player.field_camp.covers(point, radius):
 			return false
 		near.clear()
 		world.grid.query_radius(point, radius + world.max_body_radius, near)
@@ -378,14 +394,16 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		troop_spent += price
 		world.supplies.deployment[state.next_id] = squad.id
 		state.reinforce(world.db.get_unit(kind))
-	if assault.spent > troop_spent:
-		state.pay("engines", mini(state.gold, assault.spent - troop_spent))
+	if assault.field_camp.spent > 0:
+		state.pay("build", assault.field_camp.spent)
+	if assault.spent > troop_spent + assault.field_camp.spent:
+		state.pay("engines", assault.spent - troop_spent - assault.field_camp.spent)
 	if world.get_winner() != 1:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = "The assault failed. Load a checkpoint to retry."
 		return true
 	state.phase = CampaignState.Phase.NIGHT
-	state.powder = world.supplies.powder
+	state.powder = mini(state.powder_cap(), world.supplies.powder)
 	state.mana = world.supplies.mana
 	var before := state.roster.size()
 	CampaignBattle._update_roster(state, world)
