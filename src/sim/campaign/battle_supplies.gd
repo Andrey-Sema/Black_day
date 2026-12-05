@@ -109,6 +109,23 @@ static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
 	)
 
 
+## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
+func salvage(state: CampaignState, raid: bool, story: StoryCatalog) -> int:
+	var economy := state.economy
+	var payout := bounty
+	payout += payout * Doctrine.value(state, "bounty_percent") / 100
+	var raw := roundi(kills * economy.loot_per_kill) + payout
+	if state.story_id.is_empty():
+		return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+	var mission: Dictionary = story.nodes.get(state.story_id, {}) if story != null else {}
+	var act := clampi(DataConvert.to_int(mission.get("act"), 1), 1, StoryCatalog.ACT_COUNT)
+	var base_cap := economy.story_raid_salvage_cap if raid else economy.story_assault_salvage_cap
+	var step := (
+		economy.story_raid_salvage_per_act if raid else economy.story_assault_salvage_per_act
+	)
+	return mini(raw * economy.story_salvage_percent / 100, base_cap + (act - 1) * step)
+
+
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.
 func record_kill(def: UnitDef, rules: DoctrineRules = null) -> void:
 	kills += 1

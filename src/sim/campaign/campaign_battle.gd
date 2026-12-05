@@ -428,7 +428,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.buildings.erase("warehouse")
 		state.powder = mini(state.powder, state.powder_cap())
 	var economy := state.economy
-	var loot := salvage(world.supplies, state, raid)
+	var loot := world.supplies.salvage(state, raid, world.db.story)
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
 	_enlist_raid_hires(state, world)
@@ -480,18 +480,6 @@ static func _sabotage_targets(state: CampaignState) -> Array:
 
 ## What a battle's events leave behind: a broken gate, the fallen's weight on the traitors'
 ## chance, buildings out of action tomorrow.
-## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
-static func salvage(supplies: BattleSupplies, state: CampaignState, raid: bool) -> int:
-	var economy := state.economy
-	var bounty := supplies.bounty
-	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
-	var raw := roundi(supplies.kills * economy.loot_per_kill) + bounty
-	if state.story_id.is_empty():
-		return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
-	var story_cap := economy.story_raid_salvage_cap if raid else economy.story_assault_salvage_cap
-	return mini(raw * economy.story_salvage_percent / 100, story_cap)
-
-
 static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:
 	if incidents == null or state.event_rules == null:
 		return

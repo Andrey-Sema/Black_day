@@ -148,11 +148,11 @@ func test_campaign_salvage_is_capped_but_each_small_win_still_pays() -> void:
 	var supplies := BattleSupplies.new({}, db.rules.economy)
 	for i in 5:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 15)
+	assert_eq(supplies.salvage(state, false, db.story), 15)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), state.economy.assault_salvage_cap)
-	assert_eq(CampaignBattle.salvage(supplies, state, true), state.economy.raid_salvage_cap)
+	assert_eq(supplies.salvage(state, false, db.story), state.economy.assault_salvage_cap)
+	assert_eq(supplies.salvage(state, true, db.story), state.economy.raid_salvage_cap)
 
 
 func test_units_outside_a_closed_rear_wall_do_not_hold_or_contest_the_keep() -> void:

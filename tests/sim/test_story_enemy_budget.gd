@@ -58,18 +58,18 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 	var supplies := BattleSupplies.new({}, db.rules.economy)
 	for i in 5:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 12)
+	assert_eq(supplies.salvage(state, false, db.story), 12)
 	for i in 300:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 708, "80% of 885, above the old cap")
-	assert_eq(CampaignBattle.salvage(supplies, state, true), 300)
+	assert_eq(supplies.salvage(state, false, db.story), 708, "80% of 885, above the old cap")
+	assert_eq(supplies.salvage(state, true, db.story), 300)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 850)
-	assert_eq(CampaignBattle.salvage(supplies, state, true), 300)
+	assert_eq(supplies.salvage(state, false, db.story), 850)
+	assert_eq(supplies.salvage(state, true, db.story), 300)
 	state.story_id = ""
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 700)
-	assert_eq(CampaignBattle.salvage(supplies, state, true), 280)
+	assert_eq(supplies.salvage(state, false, db.story), 700)
+	assert_eq(supplies.salvage(state, true, db.story), 280)
 
 
 func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void:
@@ -81,3 +81,17 @@ func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void
 	var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
 	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 80000)
 	assert_eq(DataConvert.to_int(settings["story_budget"]), 29000)
+
+
+func test_loot_caps_follow_the_act_on_every_campaign_branch() -> void:
+	var assault: Array[int] = [850, 1070, 1290, 1510, 1730]
+	var raid: Array[int] = [300, 350, 400, 450, 500]
+	var state := CampaignState.start(db, 3, 0, 0)
+	var supplies := BattleSupplies.new({}, db.rules.economy)
+	for i in 1000:
+		supplies.record_kill(db.get_unit(&"militia"))
+	for id: String in db.story.order:
+		state.story_id = id
+		var act := DataConvert.to_int(db.story.nodes[id]["act"])
+		assert_eq(supplies.salvage(state, false, db.story), assault[act - 1], id)
+		assert_eq(supplies.salvage(state, true, db.story), raid[act - 1], id)
