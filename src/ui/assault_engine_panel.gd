@@ -87,6 +87,8 @@ func _init() -> void:
 	_camp_summary.add_theme_color_override("font_color", Color("c5dbc2"))
 	body.add_child(_camp_row)
 	_camp_offers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_camp_offers.add_theme_constant_override("icon_max_width", 26)
+	_camp_offers.get_popup().add_theme_constant_override("icon_max_width", 30)
 	_camp_offers.accessibility_name = tr("Expedition camp buildings")
 	_camp_offers.item_selected.connect(func(_index: int) -> void: cancel_camp())
 	_camp_row.add_child(_camp_offers)
@@ -179,7 +181,8 @@ func _refresh_camp(world: SimWorld) -> void:
 			var quote: int = camp.offers.get(kind, -1)
 			if quote > 0:
 				var title := tr(StoryFieldCamp.title(kind))
-				_camp_offers.add_item(tr("%s · %d g") % [title, quote])
+				var icon := ExpeditionCampArt.texture(kind)
+				_camp_offers.add_icon_item(icon, tr("%s · %d g") % [title, quote])
 				var index := _camp_offers.item_count - 1
 				_camp_offers.set_item_metadata(index, kind)
 				_camp_offers.set_item_tooltip(index, tr(CAMP_HINTS[kind]))
