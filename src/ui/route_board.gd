@@ -18,6 +18,8 @@ var _points: Dictionary[String, Vector2] = {}
 ## Roads that lead to a scene the player can fight now: their ink runs.
 var _open: Dictionary[String, bool] = {}
 var _current: String = ""
+var _pins: Dictionary[String, Button] = {}
+var _states: Dictionary[String, String] = {}
 var _catalog: StoryCatalog
 var _map_act: int = 0
 var _map_texture: Texture2D
@@ -42,8 +44,15 @@ func bind(
 		_map_texture = (
 			load(path) as Texture2D if ResourceLoader.exists(path, "Texture2D") else null
 		)
+	var focused := ""
+	for id in _pins:
+		if _pins[id].has_focus():
+			focused = id
+			break
 	_points.clear()
 	_open.clear()
+	_pins.clear()
+	_states.clear()
 	for child in get_children():
 		child.free()
 	var unlocked := profile.unlocked(catalog)
@@ -60,15 +69,49 @@ func bind(
 		_open[id] = open
 		var pin := Button.new()
 		pin.text = UiText.mission(id, str(entry["name"]))
-		pin.custom_minimum_size = Vector2(140, 45)
+		pin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pin.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		pin.add_theme_font_size_override("font_size", 15)
+		pin.custom_minimum_size = Vector2(140, 49)
 		pin.size = pin.custom_minimum_size
 		pin.position = point - pin.size * 0.5
-		pin.focus_mode = Control.FOCUS_NONE
-		var state := "open" if open else ("won" if id in profile.completed else "closed")
+		var state := (
+			"active"
+			if id == active
+			else ("open" if open else ("won" if id in profile.completed else "closed"))
+		)
+		_pins[id] = pin
+		_states[id] = state
+		pin.accessibility_name = "%s: %s" % [pin.text, tr(_state_label(state))]
+		pin.tooltip_text = pin.accessibility_name
 		_plaque(pin, state, id == current)
 		pin.pressed.connect(selected.emit.bind(id))
 		add_child(pin)
+		if id == focused:
+			pin.grab_focus.call_deferred()
 	queue_redraw()
+
+
+func highlight(id: String) -> void:
+	if _current == id:
+		return
+	if _pins.has(_current):
+		_plaque(_pins[_current], _states[_current], false)
+	_current = id
+	if _pins.has(id):
+		_plaque(_pins[id], _states[id], true)
+	queue_redraw()
+
+
+static func _state_label(state: String) -> String:
+	match state:
+		"active":
+			return "Siege in progress"
+		"open":
+			return "Available to play"
+		"won":
+			return "Siege completed"
+	return "Siege locked"
 
 
 func _draw() -> void:
@@ -78,6 +121,8 @@ func _draw() -> void:
 	if painted:
 		draw_texture_rect(_map_texture, map, false)
 		_clouds(map)
+	else:
+		_atlas(map)
 	for id in _points:
 		for exit: String in _catalog.next_after(id):
 			if _points.has(exit):
@@ -95,7 +140,7 @@ func _draw() -> void:
 func _road(start: Vector2, end: Vector2, painted: bool, open: bool) -> void:
 	var direction := (end - start).normalized()
 	var padding := minf(
-		71.0 / maxf(absf(direction.x), 0.001), 23.0 / maxf(absf(direction.y), 0.001)
+		71.0 / maxf(absf(direction.x), 0.001), 25.0 / maxf(absf(direction.y), 0.001)
 	)
 	var from := start + direction * padding
 	var to := end - direction * padding
@@ -104,11 +149,8 @@ func _road(start: Vector2, end: Vector2, painted: bool, open: bool) -> void:
 	for i in 17:
 		var t := i / 16.0
 		points.append(from.lerp(to, t) + bow * sin(t * PI))
-	if not painted:
-		draw_polyline(points, Color("798c8b"), 3.0, true)
-		return
 	draw_polyline(points, INK, 5.5, true)
-	draw_polyline(points, ROAD, 2.5, true)
+	draw_polyline(points, ROAD if painted else Color("ab895f"), 2.5, true)
 	if open:
 		_dashes(points, fposmod(_time * 26.0, 18.0))
 
@@ -147,6 +189,36 @@ func _clouds(map: Rect2) -> void:
 			draw_texture_rect_region(_shade, cloud, region, Color(0.05, 0.06, 0.1, 0.16))
 
 
+## A schematic atlas for acts not yet supplied with a painting. No gameplay geometry here.
+func _atlas(map: Rect2) -> void:
+	draw_rect(map, Color("322c28"))
+	for x in range(36, int(map.size.x), 58):
+		draw_line(Vector2(x, 6), Vector2(x, map.size.y - 6), Color(0.85, 0.65, 0.4, 0.075))
+	for y in range(36, int(map.size.y), 58):
+		draw_line(Vector2(6, y), Vector2(map.size.x - 6, y), Color(0.85, 0.65, 0.4, 0.075))
+	for band in 9:
+		var contour := PackedVector2Array()
+		for step in 21:
+			var x := 9.0 + float(step) * 51.0
+			var y := 41.0 + float(band) * 55.0
+			y += sin(step * 0.48 + _map_act) * 16.0 + sin(step * 0.8 + band) * 8.0
+			contour.append(Vector2(x, y))
+		draw_polyline(contour, Color(0.85, 0.65, 0.4, 0.17), 1.0, true)
+	var compass := Vector2(map.end.x - 66.0, 64.0)
+	draw_arc(compass, 28, 0, TAU, 32, Color("826a50"), 1.5, true)
+	draw_colored_polygon(
+		PackedVector2Array(
+			[
+				compass + Vector2(0, -29),
+				compass + Vector2(8, 3),
+				compass + Vector2(0, 22),
+				compass + Vector2(-8, 3),
+			]
+		),
+		Color("ba9a71")
+	)
+
+
 ## A gilt frame round the map with corner studs.
 func _frame(map: Rect2) -> void:
 	draw_rect(map.grow(5.0), INK, false, 6.0)
@@ -165,6 +237,9 @@ func _frame(map: Rect2) -> void:
 
 ## A scene's plaque: dark wood with a gilt edge, brighter for the scene to fight next.
 static func _plaque(pin: Button, state: String, current: bool) -> void:
+	var active := state == "active"
+	if active:
+		state = "open"
 	var face := (
 		{
 			"open": Color(0.12, 0.09, 0.06, 0.86),
@@ -180,6 +255,8 @@ static func _plaque(pin: Button, state: String, current: bool) -> void:
 	var text := (
 		{"open": Color("ffdfab"), "won": Color("b8d6a8"), "closed": Color("a1a9ae")}[state] as Color
 	)
+	if active:
+		edge = Color("f1cc87")
 	if current:
 		edge = Color("ffd27a")
 		face = Color(0.2, 0.13, 0.06, 0.92)
@@ -194,6 +271,12 @@ static func _plaque(pin: Button, state: String, current: bool) -> void:
 		style.shadow_offset = Vector2(1, 2)
 		style.set_content_margin_all(6.0)
 		pin.add_theme_stylebox_override(name, style)
+	var focus := StyleBoxFlat.new()
+	focus.draw_center = false
+	focus.border_color = Color("fff0c9")
+	focus.set_border_width_all(3)
+	focus.set_corner_radius_all(4)
+	pin.add_theme_stylebox_override("focus", focus)
 	for name: String in ["font_color", "font_hover_color", "font_pressed_color"]:
 		pin.add_theme_color_override(name, text)
 

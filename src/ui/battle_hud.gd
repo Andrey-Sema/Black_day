@@ -309,6 +309,8 @@ func cancel(in_battle: bool, story_battle: bool) -> void:
 		building_popup.hide()
 	elif menu.visible:
 		menu.back()
+	elif story.visible and story.close_profile_editor():
+		return
 	elif in_battle:
 		menu.open(GameMenu.Mode.PAUSE)
 	else:
