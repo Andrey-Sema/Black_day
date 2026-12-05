@@ -74,15 +74,11 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
 		var director := db.rules.director
-		var budget_share := director.by_challenge(
-			director.challenge_budget_percent, state.challenge
-		)
 		var time_share := director.by_challenge(
 			director.challenge_deadline_percent, state.challenge
 		)
 		var share := scene_share(director, state)
-		budget_share = budget_share * share / 100
-		settings["pressure"] = DataConvert.to_int(mission["budget"]) * budget_share / 100
+		StoryEnemyBudget.configure(state, db, raid, settings)
 		settings["mission"] = state.story_id
 		settings["opening"] = state.story_id == db.story.start
 		settings["escalation"] = state.days_before
@@ -223,16 +219,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if not observations.lanes.is_empty():
 			world.commander.intel = observations
 	if not world.commander.raid:
-		if configuration.has("pressure"):
-			world.commander.budget = (
-				clampi(
-					DataConvert.to_int(configuration["pressure"]),
-					MIN_PRESSURE,
-					world.db.rules.director.max_pressure
-				)
-				+ world.db.rules.director.assault_bonus_gold
-				+ world.db.rules.director.enemy_bonus_gold
-			)
+		if configuration.has("story_budget") or configuration.has("pressure"):
 			world.commander.wave_count = clampi(
 				DataConvert.to_int(configuration.get("waves"), STORY_WAVES), 1, MAX_WAVES
 			)
@@ -249,10 +236,37 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				* SimWorld.TICK_RATE
 			)
 	if DataConvert.to_bool(configuration.get("hard")):
-		world.commander.budget += world.db.rules.events.hard_enemy_gold
 		world.commander.hard = true
 		world.commander.oaths |= AssaultDirector.HARD_OATHS
-	var growth := world.db.rules.director.day_budget_growth
+	if configuration.has("story_budget") and not str(configuration.get("mission", "")).is_empty():
+		var ceiling := world.db.rules.director.story_daily_enemy_cap
+		world.commander.budget_ceiling = clampi(
+			DataConvert.to_int(configuration.get("story_budget_limit"), ceiling), 0, ceiling
+		)
+		world.commander.budget = clampi(
+			DataConvert.to_int(configuration["story_budget"]), 0, world.commander.budget_ceiling
+		)
+	else:
+		_legacy_enemy_budget(world, configuration, day)
+	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
+		world.commander.extra_squads = mini(
+			world.commander.extra_squads, world.db.rules.director.opening_extra_squads
+		)
+	DoctrineDrill.deceive(world)
+
+
+static func _legacy_enemy_budget(world: SimWorld, configuration: Dictionary, day: int) -> void:
+	var director := world.db.rules.director
+	if not world.commander.raid and configuration.has("pressure"):
+		var pressure := DataConvert.to_int(configuration["pressure"])
+		world.commander.budget = (
+			clampi(pressure, MIN_PRESSURE, director.max_pressure)
+			+ director.assault_bonus_gold
+			+ director.enemy_bonus_gold
+		)
+	if world.commander.hard:
+		world.commander.budget += world.db.rules.events.hard_enemy_gold
+	var growth := director.day_budget_growth
 	for previous_day in range(1, day):
 		world.commander.budget += roundi(world.commander.budget * growth / 100.0)
 	if world.commander.raid:
@@ -260,12 +274,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var share := shares[clampi(world.commander.difficulty, 0, shares.size() - 1)]
 		world.commander.budget = world.commander.budget * share / 100
 	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
-		var director := world.db.rules.director
 		world.commander.budget = world.commander.budget * director.opening_percent / 100
-		world.commander.extra_squads = mini(
-			world.commander.extra_squads, director.opening_extra_squads
-		)
-	DoctrineDrill.deceive(world)
 
 
 ## Wall section -> roster ids that fit on its standing rampart (foot soldiers only).
@@ -477,7 +486,8 @@ static func salvage(supplies: BattleSupplies, state: CampaignState, raid: bool) 
 	var bounty := supplies.bounty
 	bounty += bounty * Doctrine.value(state, "bounty_percent") / 100
 	var raw := roundi(supplies.kills * economy.loot_per_kill) + bounty
-	return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+	var capped := mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+	return capped if state.story_id.is_empty() else capped * economy.story_salvage_percent / 100
 
 
 static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:

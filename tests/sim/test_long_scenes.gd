@@ -11,30 +11,25 @@ func before_each() -> void:
 
 func test_a_long_scene_builds_up_to_its_climax() -> void:
 	var id := db.story.order[3]
-	var row := db.story.nodes[id]
 	var state := CampaignState.start(db, 5, 0, 0)
 	state.story_id = id
 	state.duration = 6
 	var director := db.rules.director
-	var pressures: Array[int] = []
+	var budgets: Array[int] = []
 	for day in range(1, 7):
 		state.day = day
 		var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
-		pressures.append(DataConvert.to_int(settings["pressure"]))
-	var full := (
-		DataConvert.to_int(row["budget"])
-		* director.by_challenge(director.challenge_budget_percent, state.challenge)
-		/ 100
-	)
-	assert_eq(pressures[5], full, "the last day brings the whole mission")
-	assert_true(pressures[0] <= full * director.scene_first_day_percent / 100 + 1)
+		budgets.append(DataConvert.to_int(settings["story_budget"]))
+	var stage := db.story.stages[id]
+	assert_eq(budgets[0], director.story_first_day_gold[stage])
+	assert_eq(budgets[5], director.story_last_day_gold[stage])
 	for day in range(1, 6):
-		assert_true(
-			pressures[day] > pressures[day - 1], "day %d is harder: %s" % [day + 1, pressures]
-		)
+		assert_true(budgets[day] > budgets[day - 1], "day %d is harder: %s" % [day + 1, budgets])
 	state.duration = 1
 	state.day = 1
-	assert_eq(CampaignBattle.scene_share(director, state), 100, "a one-day scene is all climax")
+	var climax: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
+	assert_eq(DataConvert.to_int(climax["story_budget"]), budgets[5], "one-day scene is all climax")
+	assert_eq(CampaignBattle.scene_share(director, state), 100, "extra squads are at the climax")
 
 
 func test_a_long_scene_fields_its_garrison_after_day_three() -> void:
