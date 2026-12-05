@@ -43,6 +43,7 @@ static func storm_keep(world: SimWorld, squad: SimSquad, west: bool = false) -> 
 	SquadAI.move_for_siege(world, squad, spot, tolerance * 0.5)
 	return true
 
+
 ## A stationary squad with nobody striking and no engine to follow may switch lanes. Stagger
 ## the checks by id, so a congested rank does not turn as one and block the new lane again.
 static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
