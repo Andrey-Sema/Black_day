@@ -25,6 +25,7 @@ var scenery: bool = true:
 		scenery = value
 		if not scenery:
 			_release_landscape()
+var centered: bool = false
 var _time: float = 0.0
 var _landscape_path := ""
 var _landscape: Texture2D
@@ -88,7 +89,10 @@ func _draw() -> void:
 		_embers(area)
 	else:
 		draw_rect(area, Color(0.02, 0.03, 0.05, 0.62))
-	_menu_side(area)
+	if centered:
+		draw_rect(area, Color(0.03, 0.021, 0.024, 0.53))
+	else:
+		_menu_side(area)
 
 
 func _paint_landscape(area: Rect2) -> bool:

@@ -6846,3 +6846,33 @@ msgstr "Нажмите, чтобы заменить участок стены б
 
 msgid "Replace this section with a tower · %d gold"
 msgstr "Заменить этот участок башней · %d зол."
+
+msgid "Choose a mode"
+msgstr "Выберите режим"
+
+msgid "Continue campaign"
+msgstr "Продолжить кампанию"
+
+msgid "Chronicle"
+msgstr "Хроника"
+
+msgid "Survival"
+msgstr "Выживание"
+
+msgid "Custom defense"
+msgstr "Оборона на выбор"
+
+msgid "Play as attacker"
+msgstr "На стороне штурма"
+
+msgid "Unlock chapters and upgrade your keep."
+msgstr "Открывайте главы и развивайте крепость."
+
+msgid "Hold off waves and beat your record."
+msgstr "Отбивайте волны и побейте свой рекорд."
+
+msgid "Defend once with your chosen oaths."
+msgstr "Одна оборона с выбранными клятвами."
+
+msgid "Lead the attackers and seize the keep."
+msgstr "Возглавьте штурм и захватите крепость."

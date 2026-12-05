@@ -34,6 +34,7 @@ var _hint_held: bool = false
 func _init() -> void:
 	_hud.first_sight.pause_requested.connect(_pause_for_hint)
 	_hud.menu.standalone_available = _has_standalone_save
+	_hud.menu.campaign_available = func() -> bool: return not _story.unfinished().is_empty()
 
 
 ## A hint at first sight opens (pause, unless already paused) or closes (resume what it paused).

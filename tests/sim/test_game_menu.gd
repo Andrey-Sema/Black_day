@@ -77,16 +77,23 @@ func test_menu_pages_open_deeper_and_esc_comes_back() -> void:
 	assert_eq(menu.page, GameMenu.FIRST_PAGE)
 	assert_false(menu.has_item(&"continue"), "nothing to continue")
 	assert_true(menu.has_item(&"story") and menu.has_item(&"bindings"), "items of deeper pages")
-	menu.choose(&"play")
-	assert_eq(menu.page, &"play")
+	var buttons: Dictionary = menu.get("_buttons")
+	for action: StringName in [&"story", &"commander", &"endless", &"assault"]:
+		var card := buttons[action] as ModeMenuCard
+		assert_true(card.is_visible_in_tree(), "%s is directly on the title screen" % action)
+	var settings := buttons[&"first:settings"] as Button
+	settings.pressed.emit()
+	assert_eq(menu.page, &"settings")
 	assert_true(said.is_empty(), "opening a page is the menu's own business")
+	var back := buttons[&"settings:back"] as Button
+	assert_true(back.is_visible_in_tree())
+	back.pressed.emit()
+	await frames(2)
+	assert_eq(menu.page, GameMenu.FIRST_PAGE)
+	assert_true(settings.has_focus(), "Back restores focus to the entry point")
 	menu.back()
-	assert_eq(menu.page, GameMenu.FIRST_PAGE)
 	assert_true(menu.visible, "Esc on the first page keeps the title menu")
-	menu.show_page(&"settings")
-	menu.choose(&"back")
-	assert_eq(menu.page, GameMenu.FIRST_PAGE)
-	menu.choose(&"story")
+	(buttons[&"story"] as Button).pressed.emit()
 	assert_eq(said, [&"story"] as Array[StringName])
 	assert_false(menu.visible)
 	menu.open(GameMenu.Mode.PAUSE)
@@ -224,18 +231,13 @@ func test_the_painted_title_keeps_the_pause_label_and_title_click() -> void:
 	assert_false(title.visible)
 	assert_true(backdrop.scenery)
 	var buttons: Dictionary = menu.get("_buttons")
-	var play_button := buttons[&"first:play"] as Button
+	var story_card := buttons[&"story"] as ModeMenuCard
 	var settings_button := buttons[&"first:settings"] as Button
-	assert_eq(play_button.text, "Играть  ›")
+	assert_eq(story_card.accessibility_name, "Сюжетная кампания")
 	assert_eq(settings_button.text, "Настройки  ›")
-	assert_eq(play_button.icon, TitleMenuArt.texture("icon_play"))
-	assert_true(play_button.get_theme_stylebox("focus") is StyleBoxTexture)
-	assert_true(
-		(
-			play_button.get_theme_stylebox("focus").get_margin(SIDE_LEFT)
-			> play_button.get_theme_stylebox("normal").get_margin(SIDE_LEFT)
-		)
-	)
+	assert_true(story_card.get_theme_stylebox("focus") is StyleBoxFlat)
+	assert_true(story_card.get_theme_stylebox("normal") != story_card.get_theme_stylebox("hover"))
+	assert_eq(settings_button.icon, TitleMenuArt.texture("icon_settings"))
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -260,3 +262,40 @@ func test_the_painted_title_keeps_the_pause_label_and_title_click() -> void:
 	assert_eq(settings_button.text, "Settings  ›")
 	menu.free()
 	TranslationServer.set_locale(language)
+
+
+func test_mode_grid_reflows_and_keeps_real_click_targets() -> void:
+	var menu := GameMenu.new()
+	tree.root.add_child(menu)
+	await frames(2)
+	menu.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var layout: ModeMenuLayout = menu.get("_front")
+	var buttons: Dictionary = menu.get("_buttons")
+	for width: int in [1920, 940, 540]:
+		menu.size = Vector2(width, 1080)
+		await frames(4)
+		var expected := 4 if width == 1920 else (2 if width == 940 else 1)
+		assert_eq(layout.modes.columns, expected)
+		var previous := Rect2()
+		for child: Node in layout.modes.get_children():
+			var card := child as Button
+			var bounds := card.get_global_rect()
+			assert_true(bounds.size.x >= 200.0 and bounds.size.y >= 200.0)
+			assert_true(bounds.position.x >= 0.0 and bounds.end.x <= float(width))
+			assert_false(bounds.intersects(previous), "cards do not overlap")
+			previous = bounds
+	menu.size = Vector2(1920, 1080)
+	await frames(4)
+	var heard: Array[StringName] = []
+	menu.chosen.connect(func(action: StringName) -> void: heard.append(action))
+	var center := (buttons[&"endless"] as Button).get_global_rect().get_center()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = center
+	click.pressed = true
+	tree.root.push_input(click, true)
+	var release := click.duplicate() as InputEventMouseButton
+	release.pressed = false
+	tree.root.push_input(release, true)
+	assert_eq(heard, [&"endless"] as Array[StringName], "card art does not eat pointer input")
+	menu.free()

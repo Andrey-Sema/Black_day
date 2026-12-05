@@ -84,20 +84,21 @@ func _ready() -> void:
 
 
 func _header(body: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
 	body.add_child(row)
-	_button(row, "Main menu", func() -> void: requested.emit("menu", ""))
+	var back := _button(row, tr("Main menu"), func() -> void: requested.emit("menu", ""))
+	back.icon = TitleMenuArt.texture("icon_back")
+	back.add_theme_constant_override("icon_max_width", 24)
+	back.custom_minimum_size.y = 48
+	back.focus_mode = Control.FOCUS_ALL
 	for act in range(1, StoryCatalog.ACT_COUNT + 1):
 		_button(row, tr("Act %d") % act, _choose_act.bind(act))
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(space)
 	_profile_name.placeholder_text = "Profile name"
 	_profile_name.custom_minimum_size.x = 240
 	row.add_child(_profile_name)
 	_button(row, "Open profile", func() -> void: requested.emit("profile", _profile_name.text))
-	_button(row, "Endless siege", endless_requested.emit)
-	_button(row, "Attack the keep", func() -> void: requested.emit("assault", ""))
 	_button(row, "Options", options_requested.emit)
 	_button(row, "Return to battlefield", func() -> void: requested.emit("close", ""))
 	_return_to_battle = row.get_child(row.get_child_count() - 1) as Button
@@ -292,10 +293,11 @@ func _option(item: Dictionary, kind: String) -> void:
 	_button(_upgrades, label, func() -> void: requested.emit(kind, id))
 
 
-static func _button(row: Control, text: String, handler: Callable) -> void:
+static func _button(row: Control, text: String, handler: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	TitleMenuArt.buttons(button, false)
 	button.pressed.connect(handler)
 	row.add_child(button)
+	return button
