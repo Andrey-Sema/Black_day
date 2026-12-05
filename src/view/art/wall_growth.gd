@@ -32,7 +32,8 @@ static func sheet(atlas: Texture2D, look: int, variant: int = 0) -> Texture2D:
 	if look <= 0 or atlas == null:
 		return null
 	var key := (
-		"%s_%d%s" % [atlas.resource_path.get_file().get_basename(), look, "b" if variant > 0 else ""]
+		"%s_%d%s"
+		% [atlas.resource_path.get_file().get_basename(), look, "b" if variant > 0 else ""]
 	)
 	if not _sheets.has(key):
 		var path := DIR + key + ".png"
