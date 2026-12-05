@@ -295,23 +295,24 @@ func _process(delta: float) -> void:
 	)
 	if scenario == 0:
 		_hud.campaign_panel.update_state(_campaign.state, world, _campaign.notice)
-	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * _camera.visible_area(), ids)
+	var view := _camera.visible_area()
+	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * view, ids)
 	_schedule_ticks(delta)
 	_shown_alpha = ticker.drawn_alpha
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	var scene_id := _campaign.state.story_id if scenario == 0 else ""
 	_show_village()
-	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha, scene_id)
+	_ground.render_battle(view, world, ticker.drawn_alpha, scene_id)
 	_landscape.render(
 		world,
-		_camera.visible_area(),
+		view,
 		_soldiers.palette_pair,
 		_campaign.state.buildings if scenario == 0 else {},
 		KeepWorks.rank(_campaign.state.keep, "masonry") if scenario == 0 else 0,
 		_campaign.state if scenario == 0 else null
 	)
-	_soldiers.render(world, ticker.drawn_alpha, _camera.visible_area(), delta)
+	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)

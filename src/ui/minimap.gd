@@ -18,18 +18,44 @@ var _teams: PackedInt32Array = []
 var _selected: PackedInt32Array = []
 var _wall_lines: Array[Vector2] = []
 var _engines: Array[Vector2] = []
+var _world_id: int = 0
+var _world_tick: int = -1
+var _squad_ids: PackedInt32Array = []
+var _selection_ids: PackedInt32Array = []
+
+
+func _ready() -> void:
+	resized.connect(queue_redraw)
 
 
 func update_map(world: SimWorld, visible_world: Rect2, ids: PackedInt32Array) -> void:
+	update_view(visible_world)
+	var world_id := world.get_instance_id()
+	if _world_id != world_id or _world_tick != world.tick:
+		_world_id = world_id
+		_world_tick = world.tick
+		_capture_world(world)
+		_update_selection(ids)
+	elif ids != _selection_ids:
+		_update_selection(ids)
+
+
+## Also used while the simulation worker owns the world; only the copied camera rectangle changes.
+func update_view(visible_world: Rect2) -> void:
+	if _visible != visible_world:
+		_visible = visible_world
+		queue_redraw()
+
+
+func _capture_world(world: SimWorld) -> void:
 	var bounds := world.bounds
 	var siege := world.siege
 	var team := int(world.attacker_controlled)
 	_bounds = bounds
 	_terrain = world.front.terrain if world.front != null else ""
-	_visible = visible_world
 	_points.clear()
 	_teams.clear()
-	_selected.clear()
+	_squad_ids.clear()
 	_wall_lines.clear()
 	_engines.clear()
 	_towers.clear()
@@ -56,12 +82,19 @@ func update_map(world: SimWorld, visible_world: Rect2, ids: PackedInt32Array) ->
 	for squad in world.squads:
 		_points.append(squad.anchor)
 		_teams.append(squad.team)
-		_selected.append(int(ids.has(squad.id)))
+		_squad_ids.append(squad.id)
 		if squad.team == team and squad.def.has_tag(&"hero"):
 			for unit in squad.members:
 				if unit.is_alive():
 					_heroes.append(unit.pos)
 					break
+
+
+func _update_selection(ids: PackedInt32Array) -> void:
+	_selection_ids = ids
+	_selected.resize(_squad_ids.size())
+	for i in _squad_ids.size():
+		_selected[i] = int(ids.has(_squad_ids[i]))
 	queue_redraw()
 
 
