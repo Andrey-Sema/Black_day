@@ -12,8 +12,9 @@ func before_each() -> void:
 
 func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	var state := CampaignState.start(db, 87, 0, AssaultDirector.Oath.NIGHT_RAIDS)
-	var walls: Array = state.fort["walls"]
-	var gate := walls.size() / 2
+	var fort := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	var center := fort.segments.size() / 2
+	var spacing := fort.lane_stride
 	var full := CampaignState.start(db, 87, 0, 0)
 	assert_eq(full.squad_cap(), 15, "fifteen squads without barracks")
 	while full.roster.size() < full.squad_cap():
@@ -21,14 +22,16 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	assert_eq(full.hire(db, &"archer"), "No space for this squad.")
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(state.build(db, "market"), "", "the market feeds the garrison (0.17.0)")
-	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &""), "")
+	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, center, &""), "")
 	assert_eq(
-		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"arrow"), ""
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center - spacing, &"arrow"),
+		""
 	)
 	# A second bow tower: enemy tiers 3-5 got tougher in 0.16.0 and this test checks the
 	# campaign's flow, not its balance.
 	assert_eq(
-		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate + 1, &"arrow"), ""
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center + spacing, &"arrow"),
+		""
 	)
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
@@ -61,13 +64,13 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		state = loaded
 		if state.can_manage():
 			_repair_frontage(state)
-			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
+			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center, &"cannon")
 			_resupply_powder(state)
 			# Fill the ranks again, as a player would: bigger armies (0.17.0) wear the
 			# garrison down faster than the starting army can last three days.
 			for kind: StringName in [&"swordsman", &"archer", &"swordsman"]:
 				state.hire(db, kind)
-			for side: int in [gate - 2, gate + 2]:
+			for side: int in [center - spacing * 2, center + spacing * 2]:
 				CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, side, &"arrow")
 			StoryBot.spend_surplus(db, state)  # and the rest of the gold, as the survey's bot
 	assert_eq(state.phase, PHASE.VICTORY)
@@ -89,13 +92,28 @@ func _resupply_powder(state: CampaignState) -> void:
 
 
 func _repair_frontage(state: CampaignState) -> void:
-	var walls: Array = state.fort["walls"]
-	for section in walls.size():
+	for section in CampaignWideWalls.count_sections(state.fort):
 		for i in 3:
 			if not (
 				CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"").is_empty()
 			):
 				break
+
+
+func test_default_ground_deployment_spans_both_front_gates() -> void:
+	var state := CampaignState.start(db, 87, 0, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var wall := world.siege.fortress
+	var first := world.squads[0]
+	var second := world.squads[1]
+	var fourth := world.squads[3]
+	var distance := second.anchor.y - first.anchor.y
+	assert_eq(wall.lane_stride, SiegeFortress.FRONT_MODULES_PER_LANE)
+	assert_eq(distance, world.db.siege.number("section_depth"))
+	assert_true(first.anchor.y <= wall.segments[wall.gate_index].center())
+	var other_gate := wall.segments[wall.segments.size() - 1 - wall.gate_index]
+	assert_true(fourth.anchor.y >= other_gate.center() - distance / 2.0)
+	assert_empty(world.validate())
 
 
 func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:

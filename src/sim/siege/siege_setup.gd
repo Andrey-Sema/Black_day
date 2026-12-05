@@ -8,17 +8,19 @@ static func install(world: SimWorld, scripted: bool = true) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
 	var near := wall.gate_index
-	var stride := 1
-	if wall.ring != null and wall.segments.size() > roundi(world.db.siege.number("march_sections")):
-		stride = SiegeFortress.FRONT_MODULES_PER_LANE
+	var stride := wall.lane_stride
 	var upper := maxi(0, near - stride)
 	var lower := mini(wall.segments.size() - 1, near + stride)
 	if scripted:
 		_install_scripted(world, upper, lower, near)
-	var wing := maxi(0, near - 2 * stride)
+	# The original platform pattern covers the whole frontage, not a single gate.
+	# Keep traps and scripted engines gate-relative, but do not leave the second
+	# entrance undefended when the old central gate becomes two entrances.
+	var center := wall.segments.size() / 2
+	var wing := maxi(0, center - 2 * stride)
 	siege.build_tower(wing, &"arrow")
-	siege.build_tower(near, &"cannon")
-	siege.build_tower(wall.segments.size() - 1 - wing, &"watch")
+	siege.build_tower(center, &"cannon")
+	siege.build_tower(mini(wall.segments.size() - 1, center + 2 * stride), &"watch")
 	siege.build_trap(upper if wing > 0 else 0, &"stakes")
 	var tar := mini(wall.segments.size() - 1, lower + stride)
 	siege.build_trap(tar if wing > 0 else wall.segments.size() - 1, &"tar_pit")

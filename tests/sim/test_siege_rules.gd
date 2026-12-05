@@ -153,3 +153,21 @@ func test_campaign_salvage_is_capped_but_each_small_win_still_pays() -> void:
 		supplies.record_kill(db.get_unit(&"halberdier"))
 	assert_eq(CampaignBattle.salvage(supplies, state, false), state.economy.assault_salvage_cap)
 	assert_eq(CampaignBattle.salvage(supplies, state, true), state.economy.raid_salvage_cap)
+
+
+func test_units_outside_a_closed_rear_wall_do_not_hold_or_contest_the_keep() -> void:
+	var world := SimWorld.new(db, 17, db.siege.march_field())
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var keep := world.siege.keep
+	var ring := world.siege.fortress.ring
+	var outside := Vector2(ring.rear_x - 68.0, keep.point.y)
+	assert_true(keep.around(outside), "the legacy line includes the exterior")
+	world.spawn_squad(&"swordsman", 1, outside, Vector2.RIGHT)
+	for i in keep.hold_ticks:
+		assert_false(keep.update(world), "closed masonry blocks a capture from outside")
+	assert_eq(keep.held_ticks, 0)
+	world.spawn_squad(&"swordsman", 0, outside + Vector2(0.0, 120.0), Vector2.RIGHT)
+	world.spawn_squad(&"swordsman", 1, keep.point + Vector2(110.0, 0.0), Vector2.LEFT)
+	for i in keep.hold_ticks - 1:
+		assert_false(keep.update(world))
+	assert_true(keep.update(world), "an attacker inside takes the keep if the defender is outside")

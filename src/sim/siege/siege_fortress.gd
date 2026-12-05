@@ -10,6 +10,8 @@ var x: float
 var half_width: float
 var height: float
 var gate_index: int
+## Modules no longer define the width of an authored deployment or construction lane.
+var lane_stride: int = 1
 var gate_half_opening: float
 var ring: SiegeRing
 
@@ -23,7 +25,8 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 	var enclosed := field == catalog.march_field()
 	var authored := roundi(catalog.number("march_sections" if enclosed else "segments"))
 	var short_modules := enclosed and not legacy_march
-	var count := authored * FRONT_MODULES_PER_LANE if short_modules else authored
+	lane_stride = FRONT_MODULES_PER_LANE if short_modules else 1
+	var count := authored * lane_stride
 	gate_index = authored / 2
 	if enclosed:
 		gate_index = front_gate_for_wide_count(authored) if short_modules else authored / 2 - 2

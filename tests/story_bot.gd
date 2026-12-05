@@ -44,8 +44,10 @@ static func prepare(
 ## Spends the gold left after the basic preparation: towers first, then troops, keeping
 ## [param reserve] gold for the next morning.
 static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_RESERVE) -> void:
-	var gate := (state.fort["walls"] as Array).size() / 2
-	var sections: Array[int] = [gate - 1, gate + 1, gate - 2, gate + 2]
+	var wall := _fortress(db, state)
+	var gate := wall.segments.size() / 2
+	var stride := wall.lane_stride
+	var sections: Array[int] = [gate - stride, gate + stride, gate - 2 * stride, gate + 2 * stride]
 	var built: Array[int] = []
 	for i in sections.size():
 		var section := sections[i]
@@ -72,10 +74,12 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 	for kind: String in SURPLUS_BUILDINGS:
 		if _affords(state, kind, reserve):
 			state.build(db, kind)
-	var gate := (state.fort["walls"] as Array).size() / 2
-	var walls := (state.fort["walls"] as Array).size()
+	var wall := _fortress(db, state)
+	var gate := wall.segments.size() / 2
+	var stride := wall.lane_stride
+	var walls := wall.segments.size()
 	for i in SURPLUS_SECTIONS.size():
-		var section := gate + SURPLUS_SECTIONS[i]
+		var section := gate + SURPLUS_SECTIONS[i] * stride
 		if section < 0 or section >= walls or state.gold < reserve * 2:
 			continue
 		var action := SiegeCommand.Action.BUILD_TOWER
@@ -84,6 +88,10 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 	while state.gold >= reserve * 2 and state.stock("mana").is_empty():
 		pass  # the market's crystal packs, a few a day
 	study(db, state)
+
+
+static func _fortress(db: GameDB, state: CampaignState) -> SiegeFortress:
+	return SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
 
 
 static func _hire_spares(db: GameDB, state: CampaignState) -> void:
@@ -101,13 +109,17 @@ static func _basic(db: GameDB, state: CampaignState) -> void:
 		state.build(db, "market")  # food for the garrison (0.17.0): hungry, it fights at -20%
 	if not state.buildings.has("smithy"):
 		state.build(db, "smithy")
-	var gate := (state.fort["walls"] as Array).size() / 2
-	for section: int in [gate, gate - 1, gate + 1, gate - 2, gate + 2]:
+	var wall := _fortress(db, state)
+	var gate := wall.segments.size() / 2
+	var stride := wall.lane_stride
+	for section: int in [gate, gate - stride, gate + stride, gate - 2 * stride, gate + 2 * stride]:
 		for i in 3:
 			CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"")
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
 	if node.get("objective") == "gates":
-		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate - 1, &"cannon")
+		CampaignFort.change(
+			state, db, SiegeCommand.Action.BUILD_TOWER, wall.gate_index - stride, &"cannon"
+		)
 	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
 	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &"")
 	while state.fit_count() < 22 and state.hire(db, &"archer").is_empty():
@@ -217,11 +229,14 @@ static func stop_breaches(world: SimWorld) -> void:
 static func order_sortie(world: SimWorld) -> void:
 	var ids := PackedInt32Array()
 	for squad in world.squads:
-		if squad.team == 0 and not squad.def.is_ranged():
+		# This objective does not require risking the captain: his death loses the
+		# battle immediately, even after demolishing the camp.
+		if squad.team == 0 and not squad.def.is_ranged() and squad.def.id != &"captain":
 			ids.append(squad.id)
-	world.queue_command(
-		SiegeCommand.create(1, SiegeCommand.Action.ATTACK_ENGINE, world.front.camp_id, ids)
-	)
+	if not ids.is_empty():
+		world.queue_command(
+			SiegeCommand.create(1, SiegeCommand.Action.ATTACK_ENGINE, world.front.camp_id, ids)
+		)
 
 
 ## The shooters on the wall the most dangerous engine works against shoot at it: the boss's
