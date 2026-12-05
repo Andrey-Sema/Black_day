@@ -105,9 +105,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	return replay
 
 
-## Share (percent) of a story mission's force on [param state]'s day: the scene builds up from
-## Director.scene_first_day_percent on its first day to scene_last_day_percent on its last,
-## slowly at first.
+## The director ramps the mission's daily share from first to last day.
 static func scene_share(director: RulesCatalog.Director, state: CampaignState) -> int:
 	if state.duration <= 1:
 		return 100
@@ -341,9 +339,7 @@ static func defense_raid_due(state: CampaignState) -> bool:
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
-## Today's purse at the old barn: {} (none today, already found, or no events) or
-## {"gold": amount, "bandits": bool}. Rolled from the campaign's seed and the day, so a
-## retried battle has the same luck; a day without it rolls again the next day.
+## Seeded barn purse: retries preserve the roll, the next day rolls again.
 static func barn_today(state: CampaignState) -> Dictionary:
 	var rules := state.event_rules
 	if rules == null or state.barn_found:
@@ -531,8 +527,7 @@ static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
 	return 100
 
 
-## Survivors stay fit, the hurt and the fled are wounded; with an infirmary part of the fallen
-## (every fallen hero) are carried off wounded too. Everyone who fought gains experience.
+## Record wounds and XP. The General recovers independently of the infirmary.
 static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 	var deployment := world.supplies.deployment
 	var progress := world.db.rules.progress
