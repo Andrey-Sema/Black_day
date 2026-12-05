@@ -97,3 +97,30 @@ static func intercept_camp_guard(world: SimWorld, squad: SimSquad, camp: SiegeMa
 	squad.target_squad_id = guard.id
 	SquadAI._fight(world, squad, guard, SimSquad.Stance.AGGRESSIVE)
 	return true
+
+
+static func can_attack_engine(squad: SimSquad) -> bool:
+	for member: SimUnit in squad.members:
+		if member.is_alive() and not member.withdrawing:
+			return true
+	return false
+
+
+static func warn_no_engine_attack(siege: SiegeBattle, squad: SimSquad) -> void:
+	siege.message(
+		(
+			"The General is wounded and cannot attack"
+			if squad.def.id == &"captain"
+			else "No fit soldiers in the squad to attack the engine"
+		)
+	)
+
+
+static func eligible_defender(squad: SimSquad, operation: SiegeCommand.Action) -> bool:
+	if squad.team != 0 or squad.routed:
+		return false
+	if operation == SiegeCommand.Action.REPAIR or operation == SiegeCommand.Action.COUNTERMINE:
+		return squad.def.has_tag(&"sapper")
+	if operation == SiegeCommand.Action.MOUNT or operation == SiegeCommand.Action.PUSH:
+		return not squad.def.has_tag(&"cavalry")
+	return true

@@ -307,6 +307,28 @@ func test_captain_swings_at_engine_and_keeps_control_after_destroying_it() -> vo
 	assert_true(captain.anchor.y > spot.y + 80)
 
 
+func test_engine_attack_stops_when_every_attacker_withdraws() -> void:
+	var spot := Vector2(1700, 400)
+	var general := _spawn(&"captain", spot)
+	_spawn(&"militia", Vector2(3020, 570), 1)
+	var engine := _engine(&"catapult", _wall.gate_index)
+	engine.pos = spot + Vector2(100, 0)
+	engine.state = SiegeMachine.State.WORK
+	engine.ready_at = 100000
+	_apply(ACTION.ATTACK_ENGINE, engine.id, [general.id])
+	assert_true(_siege.tasks.has(general.id))
+	general.members[0].withdrawing = true
+	_run(1)
+	assert_false(_siege.tasks.has(general.id), "withdrawal cancels the active engine attack")
+	var origin := general.anchor
+	_apply(ACTION.ATTACK_ENGINE, engine.id, [general.id])
+	_run(20)
+	assert_eq(general.anchor, origin, "new clicks must not chase a machine while withdrawing")
+	assert_false(_siege.tasks.has(general.id))
+	assert_true("The General is wounded" in " ".join(_siege.warning_log))
+	assert_eq(engine.hp, engine.max_hp)
+
+
 func test_soldiers_hit_siege_engines_ten_percent_harder() -> void:
 	assert_near(_db.siege.number("troop_engine_damage"), 1.1)
 	var musket := _db.get_unit(&"musketeer")

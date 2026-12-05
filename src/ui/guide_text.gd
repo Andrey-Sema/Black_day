@@ -139,14 +139,14 @@ const TOPICS: Array[Array] = [
 	[
 		"The leader",
 		(
-			"Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as"
+			"Heroes (General, Marshal, Warden) are leaders. A hero is three times as tough as"
 			+ " a swordsman and hits harder than a greatsword. Every squad close to him"
 			+ " (his own included) stands firmer (+12 resolve) and strikes 15% harder in"
 			+ " melee. His ability (the button on the orders page) rallies fleeing"
-			+ " squads at once (Captain), shields his men (Marshal) or smites mages and undead"
+			+ " squads at once (General), shields his men (Marshal) or smites mages and undead"
 			+ " (Warden). He gains levels from battles: more damage, then Steady (his squad"
-			+ " never wavers) or Inspiring (a stronger aura). Keep your captain behind the line."
-			+ " His death ends the battle in defeat."
+			+ " never wavers) or Inspiring (a stronger aura). Keep your General behind the line."
+			+ " His death ends the battle in defeat. If wounded, he recovers at dawn without an infirmary."
 		),
 	],
 	[

@@ -183,8 +183,8 @@ msgstr "Кампания пройдена. "
 msgid "Cannon tower"
 msgstr "Пушка"
 
-msgid "Captain"
-msgstr "Капитан"
+msgid "General"
+msgstr "Генерал"
 
 msgid "Cast iron takes time to cool. Hold the foundry until the last wagon leaves."
 msgstr "Чугун должен остыть. Удерживайте литейную до ухода последней телеги."
@@ -1402,7 +1402,7 @@ msgid "unit.bone_guard"
 msgstr "Костяной страж"
 
 msgid "unit.captain"
-msgstr "Капитан"
+msgstr "Генерал"
 
 msgid "unit.crossbowman"
 msgstr "Арбалетчик"
@@ -3091,8 +3091,8 @@ msgstr "Я помню каждое имя, которое унесла река.
 msgid "You counted the wheels on my tower. Count the shadows it carries instead."
 msgstr "Вы считали колёса моей башни. Лучше сосчитайте тени, которые она везёт."
 
-msgid "I kept one ember for you, Captain. Let us see what your stone makes of it."
-msgstr "Я приберёг для вас один уголёк, капитан. Посмотрим, устоит ли перед ним ваш камень."
+msgid "I kept one ember for you, General. Let us see what your stone makes of it."
+msgstr "Я приберёг для вас один уголёк, генерал. Посмотрим, устоит ли перед ним ваш камень."
 
 msgid "Per enemy killed"
 msgstr "За убитого врага"
@@ -3208,8 +3208,8 @@ msgstr "Я на такое не подписывался! Никто вообщ�
 msgid "All right, all right... we stand. Mother of God, we stand."
 msgstr "Ладно, ладно... стоим. Матерь божья, стоим."
 
-msgid "The captain's dead! Who tells us what to do now?"
-msgstr "Капитана убили! А кто теперь нам говорить будет, что делать?"
+msgid "The commander is dead! Who tells us what to do now?"
+msgstr "Командира убили! А кто теперь нам говорить будет, что делать?"
 
 msgid "The sky is throwing rocks! Since when does the sky throw rocks?"
 msgstr "Небо камнями кидается! С каких пор небо камнями кидается?"
@@ -3908,8 +3908,8 @@ msgstr "Видите? Мрут, как все."
 msgid "Replace the dead! I paid for a full army!"
 msgstr "Заменить убитых! Я заплатил за полное войско!"
 
-msgid "My captain! They will pay for him tenfold!"
-msgstr "Мой капитан! Они заплатят за него вдесятеро!"
+msgid "My commander! They will pay for him tenfold!"
+msgstr "Мой командир! Они заплатят за него вдесятеро!"
 
 msgid "First blood? It will be the last you draw."
 msgstr "Первая кровь? Последняя, что ты прольёшь."
@@ -4777,6 +4777,12 @@ msgstr "Перемирие: %d с, чтобы починить стены и н�
 msgid "The truce is over: the next round begins"
 msgstr "Перемирие окончено: начинается следующий раунд"
 
+msgid "The General is wounded and cannot attack"
+msgstr "Генерал ранен и не может атаковать"
+
+msgid "No fit soldiers in the squad to attack the engine"
+msgstr "В отряде нет бойцов, способных атаковать орудие"
+
 msgid "No way out to the %s: open the gate"
 msgstr "Нет выхода к цели «%s»: откройте ворота"
 
@@ -4924,8 +4930,8 @@ msgstr "Пехота держит ворота и стену — это осно
 msgid "The leader"
 msgstr "Лидер"
 
-msgid "Heroes (Captain, Marshal, Warden) are leaders. A hero is three times as tough as a swordsman and hits harder than a greatsword. Every squad close to him (his own included) stands firmer (+12 resolve) and strikes 15% harder in melee. His ability (the button on the orders page) rallies fleeing squads at once (Captain), shields his men (Marshal) or smites mages and undead (Warden). He gains levels from battles: more damage, then Steady (his squad never wavers) or Inspiring (a stronger aura). Keep your captain behind the line. His death ends the battle in defeat."
-msgstr "Герои (Капитан, Маршал, Хранитель) — лидеры. Герой втрое крепче мечника и бьёт сильнее двуручника. Каждый отряд рядом с ним (включая его собственный) держится стойче (+12 к стойкости) и бьёт в ближнем бою на 15% сильнее. Его способность (кнопка на странице приказов) сразу возвращает бегущих (Капитан), прикрывает своих (Маршал) или карает магов и нежить (Хранитель). Он растёт в уровнях от боёв: больше урона, затем «Стойкий» (его отряд не дрогнет) или «Вдохновляющий» (сильнее аура). Держите капитана позади строя. Его гибель сразу приводит к поражению."
+msgid "Heroes (General, Marshal, Warden) are leaders. A hero is three times as tough as a swordsman and hits harder than a greatsword. Every squad close to him (his own included) stands firmer (+12 resolve) and strikes 15% harder in melee. His ability (the button on the orders page) rallies fleeing squads at once (General), shields his men (Marshal) or smites mages and undead (Warden). He gains levels from battles: more damage, then Steady (his squad never wavers) or Inspiring (a stronger aura). Keep your General behind the line. His death ends the battle in defeat. If wounded, he recovers at dawn without an infirmary."
+msgstr "Герои (Генерал, Маршал, Хранитель) — лидеры. Герой втрое крепче мечника и бьёт сильнее двуручника. Каждый отряд рядом с ним (включая его собственный) держится стойче (+12 к стойкости) и бьёт в ближнем бою на 15% сильнее. Его способность (кнопка на странице приказов) сразу возвращает бегущих (Генерал), прикрывает своих (Маршал) или карает магов и нежить (Хранитель). Он растёт в уровнях от боёв: больше урона, затем «Стойкий» (его отряд не дрогнет) или «Вдохновляющий» (сильнее аура). Держите Генерала позади строя. Его гибель сразу приводит к поражению. После ранения он возвращается в строй на рассвете без лазарета."
 
 msgid "Fleeing and rallying"
 msgstr "Бегство и сбор"
@@ -6676,14 +6682,14 @@ msgstr "Отряды %d/%d · казарм %d"
 msgid "Every barracks houses more squads. Hire them on the army page."
 msgstr "Каждая казарма вмещает больше отрядов. Нанимайте их на странице армии."
 
-msgid "The captain has fallen"
-msgstr "Капитан пал"
+msgid "The General has fallen"
+msgstr "Генерал пал"
 
-msgid "The captain fell. Load a checkpoint to retry."
-msgstr "Капитан пал. Загрузите сохранение, чтобы повторить бой."
+msgid "The General fell. Load a checkpoint to retry."
+msgstr "Генерал пал. Загрузите сохранение, чтобы повторить бой."
 
-msgid "The loss of your captain has ended the battle in defeat."
-msgstr "После гибели капитана гарнизон проиграл бой."
+msgid "The loss of your General has ended the battle in defeat."
+msgstr "После гибели Генерала гарнизон проиграл бой."
 
 msgid "No free wall positions for this squad."
 msgstr "На стене не хватает мест для этого отряда."
@@ -7182,3 +7188,6 @@ msgstr "Вернуть золото за постройку можно толь�
 
 msgid "There is no prepared work to refund."
 msgstr "Этой постройки нет в плане лагеря."
+
+msgid "%s · resting until dawn"
+msgstr "%s · отдыхает до утра"

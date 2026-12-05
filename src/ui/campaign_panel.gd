@@ -299,21 +299,7 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	var selected_squad := UiTiles.picker_value(_roster)
 	_roster.clear()
 	for row: Dictionary in state.roster:
-		var kind := UiText.unit(StringName(str(row["kind"])))
-		if row.has("name"):
-			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
-			kind = "%s · %s · V%d" % [row["name"], kind, mini(3, grade - 1)]
-		var fit := DataConvert.to_int(row["fit"])
-		var wounded: Array = row["wounded"]
-		var label := tr("%s · %d fit, %d wounded") % [kind, fit, wounded.size()]
-		var def := db.get_unit(StringName(str(row["kind"])))
-		if def.has_tag(&"hero"):
-			var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
-			label += (
-				" · L%d %s" % [rank, HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))]]
-			)
-		if row.has(Settlement.DRILL):
-			label += " · " + tr(str(row[Settlement.DRILL]).capitalize())
+		var label := UiText.roster_row(db, row)
 		UiTiles.picker_item(_roster, label, str(DataConvert.to_int(row["id"])))
 	UiTiles.picker_select(_roster, selected_squad)
 

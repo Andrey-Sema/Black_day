@@ -555,9 +555,10 @@ func recover_day() -> void:
 		var fit := DataConvert.to_int(squad["fit"])
 		var wounded: Array = squad["wounded"]
 		var recovering: Array[int] = []
+		var general := str(squad["kind"]) == "captain"
 		for raw: Variant in wounded:
 			var recovery := DataConvert.to_int(raw)
-			if recovery <= day:
+			if general or recovery <= day:
 				fit += 1
 			else:
 				recovering.append(recovery)

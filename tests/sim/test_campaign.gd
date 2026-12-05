@@ -194,6 +194,38 @@ func test_wounded_miss_the_next_day_and_checkpoint_migrates() -> void:
 	assert_eq(state.roster[0]["fit"], expected)
 
 
+func test_general_recovers_at_dawn_without_an_infirmary() -> void:
+	var state := CampaignState.start(db, 123, 1, 0)
+	assert_false(state.working("infirmary"))
+	var row: Dictionary
+	for candidate: Dictionary in state.roster:
+		if candidate["kind"] == "captain":
+			row = candidate
+			break
+	if row.is_empty():
+		state.reinforce(db.get_unit(&"captain"))
+		row = state.roster.back()
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
+	var id := DataConvert.to_int(row["id"])
+	var hero_id: int = world.supplies.deployment[id]
+	var general := world.get_squad(hero_id).members[0]
+	general.hp = 296
+	general.withdrawing = true
+	world.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, world))
+	assert_eq(row["fit"], 0, "the General is resting during the night")
+	assert_eq(row["wounded"], [state.day + 1], "save format stores a dawn timer")
+	assert_true(state.advance())
+	assert_eq(row["fit"], 1)
+	assert_eq(row["wounded"], [])
+	assert_true(CampaignBattle.begin(state, false))
+	var next := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
+	var fresh_id: int = next.supplies.deployment[id]
+	var fresh := next.get_squad(fresh_id).members[0]
+	assert_eq(fresh.hp, fresh.max_hp, "dawn restores all health, not just recruitment eligibility")
+
+
 func test_mines_and_warehouse_draw_from_the_campaign_supply() -> void:
 	var state := CampaignState.start(db, 91, 1, 0)
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TRAP, 2, &"mine"), "")

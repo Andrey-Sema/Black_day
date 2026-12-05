@@ -417,7 +417,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = (
-			"The captain fell. Load a checkpoint to retry."
+			"The General fell. Load a checkpoint to retry."
 			if world.player_captain_fell
 			else "The keep fell. Load a checkpoint to retry."
 		)
@@ -543,6 +543,7 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 		var squad := world.get_squad(squad_id)
 		var fit := 0
 		var wounded: Array = entry["wounded"]
+		var general := str(entry["kind"]) == "captain"
 		var escaped_list := world.morale.escaped
 		var unfit: int = escaped_list.get(squad_id, 0)
 		if squad != null:
@@ -551,9 +552,12 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 					unfit += 1
 				else:
 					fit += 1
-		if infirmary:
+		if general:
+			unfit = 1 if fit == 0 else 0
+			wounded.clear()
+		elif infirmary:
 			unfit += _carried_off(entry, world, progress, state.boons)
-		var recovery := state.day + (1 if infirmary else 2)
+		var recovery := state.day + (1 if general or infirmary else 2)
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit
