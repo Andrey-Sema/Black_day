@@ -39,11 +39,8 @@ const NORTH_DEPTH: float = 165.0
 const SOUTH_DEPTH: float = 150.0
 ## Buildings are drawn a little larger than baked: they read better at the battle zoom.
 const BUILDING_SIZE: float = 1.3
-## Moving parts from a prop's foot at size 1 (projected px; see bake_environment.py).
-const CHIMNEY := Vector2(18.0, -46.0)
-const MILL_AXLE := Vector2(0.0, -43.0)
-const FOUNDRY_STACK := Vector2(34.0, -86.0)
-const FOUNDRY_FIRE := Vector2(-14.0, 10.0)
+## The beacon's fire from its foot at size 1 (projected px; bake_environment.py). The
+## buildings baked by tools/art/bake_buildings.py carry their moving parts in kit.json.
 const BEACON_FIRE := Vector2(0.0, -62.0)
 
 
@@ -125,8 +122,7 @@ static func _farmstead(
 	scene: CountryScene
 ) -> void:
 	var house := "cottage_slate" if scene.season == "winter" else "cottage"
-	var home := _building(plan, house, at, BUILDING_SIZE)
-	_life(home, "smoke", CHIMNEY)
+	_baked(_building(plan, house, at, BUILDING_SIZE), "smoke", "smoke")
 	_building(plan, "barn", at + Vector2(118, away * 34), BUILDING_SIZE)
 	_small(plan, rng, "haystack", at + Vector2(-80, away * 30))
 	_small(plan, rng, "haystack", at + Vector2(-58, away * 46))
@@ -144,10 +140,10 @@ static func _mill_yard(
 	away: float,
 	scene: CountryScene
 ) -> void:
-	var mill := _building(plan, "windmill", at, BUILDING_SIZE * 1.15)
-	_life(mill, "sails", MILL_AXLE)
-	var house := _building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE)
-	_life(house, "smoke", CHIMNEY)
+	_baked(_building(plan, "windmill", at, BUILDING_SIZE * 1.15), "sails", "axle")
+	_baked(
+		_building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE), "smoke", "smoke"
+	)
 	_small(plan, rng, "cart", at + Vector2(60, -away * 36))
 	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
 	_small(plan, rng, "barrels", at + Vector2(-60, -away * 40))
@@ -238,8 +234,7 @@ static func _chapel(
 
 
 static func _apiary(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
-	var house := _building(plan, "cottage_slate", at, BUILDING_SIZE)
-	_life(house, "smoke", CHIMNEY)
+	_baked(_building(plan, "cottage_slate", at, BUILDING_SIZE), "smoke", "smoke")
 	_small(plan, rng, "beehives", at + Vector2(90, 26))
 	_small(plan, rng, "beehives", at + Vector2(140, 10))
 	_scatter(plan, rng, at + Vector2(110, 20), "bush_flowering", 4, 80.0)
@@ -276,9 +271,9 @@ static func _reeds(
 
 static func _foundry(plan: CountrysideLayout.Plan, rng: RandomNumberGenerator, at: Vector2) -> void:
 	var works := _building(plan, "foundry", at, BUILDING_SIZE)
-	_life(works, "smoke", FOUNDRY_STACK)
-	var glow := _building(plan, "foundry", at, 0.0)
-	_life(glow, "glow", FOUNDRY_FIRE)
+	_baked(works, "smoke", "smoke")
+	# The forge's light rides on an unseen twin (size 0): one item has one moving part.
+	_baked(_building(plan, "foundry", at, 0.0), "glow", "glow", BUILDING_SIZE)
 	_small(plan, rng, "log_pile", at + Vector2(-140, 20))
 	_small(plan, rng, "log_pile", at + Vector2(-150, -10))
 	_small(plan, rng, "cart", at + Vector2(140, 30))
@@ -327,7 +322,7 @@ static func _harbor(
 	_building(plan, "cog", Vector2(shore + 380.0, root + 260.0), 1.9).life = "bob"
 	var land := CountrysideLayout.coast_x(plan, front, root + 40.0)
 	var home := _building(plan, "cottage", Vector2(land - 170.0, root + 50.0), BUILDING_SIZE)
-	_life(home, "smoke", CHIMNEY)
+	_baked(home, "smoke", "smoke")
 	_building(plan, "cottage_slate", Vector2(land - 330.0, root + 20.0), BUILDING_SIZE)
 	_small(plan, rng, "barrels", Vector2(land - 50.0, root + 20.0))
 	_small(plan, rng, "barrels", Vector2(land - 80.0, root + 45.0))
@@ -396,9 +391,14 @@ static func _small(
 static func _building(
 	plan: CountrysideLayout.Plan, prop: String, at: Vector2, size: float
 ) -> CountrysideLayout.Item:
-	var cells := EnvironmentKit.cells("buildings", prop)
+	# Houses are on the framework's sheet (bake_buildings.py), the rest on the kit's landmarks.
+	var sheet := "buildings"
+	var cells := EnvironmentKit.cells(sheet, prop)
+	if cells.is_empty():
+		sheet = "landmarks"
+		cells = EnvironmentKit.cells(sheet, prop)
 	return plan.add(
-		CountrysideLayout.Item.new("buildings", cells[0] if not cells.is_empty() else 0, at, size)
+		CountrysideLayout.Item.new(sheet, cells[0] if not cells.is_empty() else 0, at, size)
 	)
 
 
@@ -412,6 +412,20 @@ static func _fence(
 	while x < to:
 		plan.add(CountrysideLayout.Item.new("fences", cells[0], Vector2(x, y), 1.0))
 		x += 44.0
+
+
+## Gives [param item] the moving part [param part] its bake put in kit.json (none: still).
+## [param size] scales the anchor when the item itself is an unseen twin of size 0.
+static func _baked(
+	item: CountrysideLayout.Item, kind: String, part: String, size: float = -1.0
+) -> void:
+	if item == null:
+		return
+	var at := EnvironmentKit.anchor(EnvironmentKit.sheet(item.sheet), item.cell, part)
+	if not at.is_finite():
+		return
+	item.life = kind
+	item.anchor = at * (item.size if size < 0.0 else size)
 
 
 static func _life(item: CountrysideLayout.Item, kind: String, anchor: Vector2) -> void:

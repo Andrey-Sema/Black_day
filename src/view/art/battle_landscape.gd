@@ -14,7 +14,7 @@ static func paint_scene(
 	camera: Rect2,
 	world: SimWorld,
 	palette: Vector2i,
-	buildings: Dictionary,
+	plots: Array[CitadelBuildings.Plot],
 	masonry: int
 ) -> void:
 	if world.siege == null:
@@ -24,7 +24,7 @@ static func paint_scene(
 		var frozen := world.front != null and world.front.weather == "winter"
 		var light := BattleLight.at(world.front)
 		CitadelCourt.paint(canvas, world, palette.x, light)
-		SiegeView.terrain(canvas, world, palette, frozen, light, buildings, masonry)
+		SiegeView.terrain(canvas, world, palette, frozen, light, plots, masonry)
 
 
 static func paint(canvas: Node2D, camera: Rect2, bounds: Rect2) -> void:

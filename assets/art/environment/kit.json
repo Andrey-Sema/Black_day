@@ -1,11 +1,73 @@
 {
  "buildings": {
-  "cell": [
-   256,
-   256
+  "anchors": [
+   {
+    "smoke": [
+     15,
+     -49.59
+    ]
+   },
+   {
+    "smoke": [
+     -17,
+     -49.59
+    ]
+   },
+   {},
+   {},
+   {},
+   {
+    "glow": [
+     -15.0,
+     10.0
+    ],
+    "smoke": [
+     32.0,
+     -71.22
+    ]
+   },
+   {
+    "axle": [
+     0.0,
+     -56.82
+    ]
+   },
+   {}
   ],
-  "columns": 4,
-  "foot": 64,
+  "feet": [
+   [
+    40.75,
+    51.75
+   ],
+   [
+    31.5,
+    51.75
+   ],
+   [
+    51.0,
+    45.75
+   ],
+   [
+    39.5,
+    81.0
+   ],
+   [
+    20.75,
+    96.25
+   ],
+   [
+    63.0,
+    83.75
+   ],
+   [
+    28.75,
+    74.0
+   ],
+   [
+    29.0,
+    32.0
+   ]
+  ],
   "props": [
    "cottage",
    "cottage_slate",
@@ -14,16 +76,59 @@
    "watchtower",
    "foundry",
    "windmill",
-   "ruin",
-   "tent_round",
-   "tent_ridge",
-   "beacon",
-   "pier",
-   "rowboats",
-   "cog",
-   "bridge",
-   "standing_stones"
-  ]
+   "ruin"
+  ],
+  "rects": [
+   [
+    393,
+    456,
+    412,
+    260
+   ],
+   [
+    8,
+    456,
+    377,
+    261
+   ],
+   [
+    813,
+    456,
+    520,
+    248
+   ],
+   [
+    1063,
+    8,
+    450,
+    418
+   ],
+   [
+    8,
+    8,
+    392,
+    440
+   ],
+   [
+    408,
+    8,
+    647,
+    427
+   ],
+   [
+    1521,
+    8,
+    354,
+    353
+   ],
+   [
+    1341,
+    456,
+    254,
+    184
+   ]
+  ],
+  "scale": 4
  },
  "details": {
   "cell": [
@@ -74,6 +179,24 @@
    "drystone_y",
    "palisade_x",
    "palisade_y"
+  ]
+ },
+ "landmarks": {
+  "cell": [
+   256,
+   256
+  ],
+  "columns": 4,
+  "foot": 64,
+  "props": [
+   "tent_round",
+   "tent_ridge",
+   "beacon",
+   "pier",
+   "rowboats",
+   "cog",
+   "bridge",
+   "standing_stones"
   ]
  },
  "props": {
