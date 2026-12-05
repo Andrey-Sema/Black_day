@@ -106,3 +106,67 @@ func _building(kind: String) -> SiegeBuilding:
 
 func _button(key: String) -> Button:
 	return _popup._buttons[key]
+
+
+func test_adjacent_upgraded_courtyard_fits_art_shadows_and_clicks_without_moving_feet() -> void:
+	var market := _building("market")
+	var barracks := _building("barracks")
+	var quarry := _building("quarry")
+	var gap := _world.siege.catalog.number("work_gap") + 1.0
+	var center := market.point
+	for step: Vector2 in [
+		Vector2(SiegeBuilding.SIZE.x + gap, 0.0), Vector2(0.0, SiegeBuilding.SIZE.y + gap)
+	]:
+		barracks.point = center + step
+		quarry.point = center + Vector2(-300.0, 0.0)
+		assert_false(
+			SiegeBuilding.footprint(center).grow(gap - 1.0).intersects(
+				SiegeBuilding.footprint(barracks.point)
+			),
+			"the construction rules allow these foundations to sit side by side"
+		)
+		var ranks := {"market": 2}
+		var plots := CitadelBuildings.fit_plots(_world.siege, ranks)
+		var market_plot := _plot_for(plots, market)
+		var barracks_plot := _plot_for(plots, barracks)
+		assert_eq(market_plot.texture, CitadelBuildings.MARKET_UPGRADED)
+		assert_true(market_plot.scale < 1.0, "full artwork didn't fit legal foundations")
+		assert_true(barracks_plot.scale < 1.0)
+		assert_eq(_plot_for(plots, quarry).scale, 1.0, "distant structures stay full-size")
+		assert_false(
+			market_plot.extent().grow(CitadelBuildings.PLOT_GAP - 0.5).intersects(
+				barracks_plot.extent()
+			),
+			"artwork and shadows remain apart"
+		)
+		assert_eq(market.point, center)
+		assert_eq(barracks.point, center + step)
+		var visible_facade := market_plot.body().get_center()
+		assert_eq(BuildingPopup.building_at(_world, visible_facade, plots), market)
+		assert_eq(
+			BuildingPopup.building_at(_world, barracks_plot.body().get_center(), plots), barracks
+		)
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	layer.render(_world, Rect2(), Vector2i.ZERO, {"market": 2})
+	assert_true(_plot_for(layer.plots, barracks).scale < 1.0)
+	market.hp = 0
+	_world.tick += 1
+	layer.render(_world, Rect2(), Vector2i.ZERO, {"market": 2})
+	assert_eq(_plot_for(layer.plots, market), null, "destroyed buildings release visual space")
+	var remaining := _plot_for(layer.plots, barracks)
+	assert_eq(remaining.scale, 1.0)
+	assert_eq(
+		BuildingPopup.building_at(_world, remaining.body().get_center(), layer.plots), barracks
+	)
+	layer.free()
+	_popup.free()
+
+
+func _plot_for(
+	plots: Array[CitadelBuildings.Plot], building: SiegeBuilding
+) -> CitadelBuildings.Plot:
+	for plot in plots:
+		if plot.building == building:
+			return plot
+	return null

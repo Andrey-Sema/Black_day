@@ -71,6 +71,10 @@ func _poke_countryside(_point: Vector2) -> bool:
 	return false
 
 
+func _courtyard_plots() -> Array[CitadelBuildings.Plot]:
+	return []
+
+
 ## Sends a command to the battle in progress (the scene implements it).
 func _submit(_command: SimCommand) -> void:
 	pass

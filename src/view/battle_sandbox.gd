@@ -473,6 +473,10 @@ func _poke_countryside(point: Vector2) -> bool:
 	return _ground.poke(point)
 
 
+func _courtyard_plots() -> Array[CitadelBuildings.Plot]:
+	return _landscape.plots
+
+
 func _request_action(action: StringName) -> void:
 	_battle_input.request_action(action)
 

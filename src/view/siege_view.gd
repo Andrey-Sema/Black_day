@@ -14,7 +14,7 @@ static func terrain(
 	palette: Vector2i,
 	frozen: bool,
 	light: Color,
-	buildings: Dictionary = {},
+	plots: Array[CitadelBuildings.Plot] = [],
 	masonry: int = 0
 ) -> void:
 	var siege := world.siege
@@ -27,7 +27,7 @@ static func terrain(
 		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
 	if wall.ring != null:
 		_ring_sections(canvas, wall, false, tick, palette, light, masonry)
-	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
+	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
 	for trap in siege.works.traps:

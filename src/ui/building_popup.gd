@@ -85,30 +85,48 @@ func _add(key: String, text: String, action: String, argument: String, tip: Stri
 
 
 ## The interactive keep building under [param canvas_point] (battlefield canvas), or null.
-static func building_at(world: SimWorld, canvas_point: Vector2) -> SiegeBuilding:
+static func building_at(
+	world: SimWorld, canvas_point: Vector2, plots: Array[CitadelBuildings.Plot] = []
+) -> SiegeBuilding:
 	if world.siege == null:
 		return null
+	var drawn := plots if not plots.is_empty() else CitadelBuildings.fit_plots(world.siege)
+	for i in range(drawn.size() - 1, -1, -1):
+		var plot := drawn[i]
+		if (
+			plot.building.kind in KINDS
+			and plot.building.hp > 0
+			and plot.body().has_point(canvas_point)
+		):
+			return plot.building
 	var point := BattleSpace.PROJECTION.affine_inverse() * canvas_point
-	for building in world.siege.works.buildings:
-		if building.kind in KINDS and building.hp > 0:
-			if SiegeBuilding.footprint(building.point).grow(PICK_MARGIN).has_point(point):
-				return building
-			# Or anywhere on its picture, which rises above the footprint.
-			var art := CitadelBuildings.footprint(
-				building.kind, BattleSpace.project(building.point)
-			)
-			if art.has_point(canvas_point):
-				return building
-	return null
+	var closest: SiegeBuilding
+	var distance := INF
+	for plot in drawn:
+		var building := plot.building
+		if building.kind not in KINDS or building.hp <= 0:
+			continue
+		if SiegeBuilding.footprint(building.point).grow(PICK_MARGIN).has_point(point):
+			var next := building.point.distance_squared_to(point)
+			if next < distance:
+				distance = next
+				closest = building
+	return closest
 
 
 ## A click on a keep building (not on a soldier) opens its popup. True when opened.
-func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vector2) -> bool:
+func try_open(
+	world: SimWorld,
+	point: Vector2,
+	at: Vector2,
+	viewport_size: Vector2,
+	plots: Array[CitadelBuildings.Plot] = []
+) -> bool:
 	if world.siege == null or world.attacker_controlled:
 		return false
 	if Selection.unit_at(world.units, point, BattleSpace.PROJECTION, 1.0, 0) != null:
 		return false
-	var building := building_at(world, point)
+	var building := building_at(world, point, plots)
 	if building == null:
 		return false
 	open(building.kind, at, viewport_size)
