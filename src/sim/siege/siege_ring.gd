@@ -4,7 +4,9 @@ extends RefCounted
 
 const LEGACY_SIDE_PIECES: int = 4
 const WIDE_SIDE_PIECES: int = 8
-const MAX_SIDE_PIECES: int = WIDE_SIDE_PIECES * 2
+## Short modules along each side wall: 16 until 0.21.0, then two more (the keep's court was
+## too small for the town's buildings); the rear wall moved west by two modules.
+const MAX_SIDE_PIECES: int = WIDE_SIDE_PIECES * 2 + 2
 const TOP: int = 0
 const REAR: int = 1
 const BOTTOM: int = 2

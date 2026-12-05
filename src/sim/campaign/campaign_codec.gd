@@ -4,7 +4,7 @@ extends RefCounted
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 8
+const VERSION: int = 9
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]

@@ -6,7 +6,7 @@ func test_all_outer_sites_can_be_built_and_recalled_from_a_checkpoint() -> void:
 	var state := CampaignState.start(db, 22, 0, 0)
 	var replay := CampaignBattle.scenario(state, db)
 	var world := BattleSetup.from_replay(db, replay)
-	assert_eq(world.bounds, Rect2(0, 0, 4096, 1664))
+	assert_eq(world.bounds, Rect2(-128, 0, 4224, 1664))
 	var segments := world.siege.fortress.segments.size()
 	assert_eq(segments, 26)
 	assert_eq(world.siege.towers.size(), 3)

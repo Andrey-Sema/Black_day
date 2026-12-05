@@ -143,8 +143,8 @@ func test_wide_ring_snapshot_migrates_gates_and_roster_to_short_modules() -> voi
 	var walls: Array = loaded.fort["walls"]
 	var perimeter: Array = loaded.fort["perimeter"]
 	assert_eq(walls.size(), 26)
-	assert_eq(perimeter.size(), 58)
-	assert_eq(perimeter[16 + 9], 0)
+	assert_eq(perimeter.size(), SiegeRing.MAX_SIDE_PIECES * 2 + 26)
+	assert_eq(perimeter[SiegeRing.MAX_SIDE_PIECES + 9], 0)
 	assert_eq(CampaignDeployment.modules_of(loaded.roster[posted]).size(), 2)
 	var world := _world()
 	CampaignFort.restore(world.siege, loaded.fort)

@@ -311,7 +311,8 @@ func test_perpendicular_wall_joins_the_keep_without_blocking_the_gate() -> void:
 func test_building_behind_the_keep_is_allowed_but_no_overlap_with_keep() -> void:
 	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
 	var back := siege.fortress.ring
-	var behind := Vector2((back.rear_x - back.half_width) * 0.5, siege.keep.point.y)
+	var west := siege.fortress.bounds.position.x
+	var behind := Vector2((west + back.rear_x - back.half_width) * 0.5, siege.keep.point.y)
 	assert_eq(CampaignBuildings.blocker(siege, behind), "")
 	assert_false(CampaignBuildings.blocker(siege, Vector2(back.rear_x, behind.y)).is_empty())
 	assert_false(CampaignBuildings.blocker(siege, siege.keep.point).is_empty())

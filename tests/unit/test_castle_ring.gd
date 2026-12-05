@@ -35,7 +35,7 @@ func test_keep_inside_four_uniform_corners_and_four_distinct_gates() -> void:
 				count += 1
 				assert_near(ring.rect(piece).size.y, _wall.half_width * 2.0, 0.01)
 				assert_near(ring.rect(piece).size.x, ring.module_span, 0.01)
-		assert_eq(count, 16)
+		assert_eq(count, SiegeRing.MAX_SIDE_PIECES)
 	for front in _wall.segments:
 		assert_near(front.band.y - front.band.x, ring.module_span, 0.01)
 	for piece in ring.pieces:
@@ -143,9 +143,12 @@ func test_the_old_wide_walls_save_preserves_damage_after_cutting() -> void:
 		fail("old wide-return checkpoint failed to load")
 		return
 	CampaignFort.restore(_siege, decoded.fort)
+	# Each old wide piece hands its damage to the short modules that replace it.
+	for i in 4:
+		var old := ring.old_index(i, SiegeRing.WIDE_SIDE_PIECES)
+		assert_true(old <= 1, "the first short modules come from the first wide pieces")
+		assert_eq(ring.pieces[i].hp, 0 if old == 0 else 317)
 	assert_eq(ring.pieces[0].hp, 0)
-	assert_eq(ring.pieces[1].hp, 0)
-	assert_eq(ring.pieces[2].hp, 317)
 	assert_eq(ring.pieces[3].hp, 317)
 	assert_eq((CampaignFort.snapshot(_siege)["perimeter"] as Array).size(), ring.pieces.size())
 

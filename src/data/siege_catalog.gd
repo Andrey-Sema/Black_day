@@ -12,6 +12,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_spacing": Vector2(2, 3),
 	"segments": Vector2(3, 15),
 	"march_width": Vector2(3200, 6400),
+	"march_rear": Vector2(0, 512),
 	"march_sections": Vector2(7, 15),
 	"section_depth": Vector2(112, 192),
 	"wall_hp": Vector2(100, 20000),
@@ -179,7 +180,12 @@ func number(name: String) -> float:
 
 
 func march_field() -> Rect2:
-	return Rect2(0, 0, number("march_width"), number("march_sections") * number("section_depth"))
+	# The castle's field runs on west of x = 0 by march_rear (room behind a deeper keep), so the
+	# wall, the keep and every authored x keep their places.
+	var rear := number("march_rear")
+	return Rect2(
+		-rear, 0, number("march_width") + rear, number("march_sections") * number("section_depth")
+	)
 
 
 func _read_rules(root: Dictionary) -> void:

@@ -10,6 +10,8 @@
     "wall_spacing": 2.05,
     "segments": 5,
     "march_width": 4096,
+    "_march_rear": "The castle (march field) runs on this far west of x = 0: room behind its rear wall once the side walls grew to 18 sections (0.21.0); x coordinates east of it are unchanged.",
+    "march_rear": 128,
     "march_sections": 13,
     "section_depth": 128,
     "wall_hp": 850,
