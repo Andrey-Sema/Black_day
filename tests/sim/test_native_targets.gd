@@ -145,3 +145,17 @@ func test_separation_worker_modes_are_exact_and_adapt_to_density() -> void:
 	var dispersed: PackedVector2Array = kernel.callv(&"separation_pushes", input)
 	assert_eq(dispersed.size(), positions.size())
 	assert_eq(kernel.call(&"worker_count"), 1, "dispersed scene needs no helper")
+
+
+func test_reference_cut_preserves_target_ties_and_saboteur_bonus() -> void:
+	var world := _world(GameDB.load_default(SimWorld.TICK_RATE), false)
+	var seeker := world.spawn_squad(&"militia", 0, Vector2(416, 300), Vector2.RIGHT, 1).members[0]
+	# The lower id is in the later grid cell, rather than the first candidate visited.
+	var lower := world.spawn_squad(&"militia", 1, Vector2(480, 300), Vector2.LEFT, 1).members[0]
+	world.spawn_squad(&"militia", 1, Vector2(352, 300), Vector2.RIGHT, 1)
+	var query: Array[SimUnit] = []
+	assert_eq(UnitAI._nearest_in_grid_reference(world, seeker, 120.0, query), lower)
+	var saboteur := world.spawn_squad(&"saboteur", 1, Vector2(511, 300), Vector2.LEFT, 1).members[0]
+	assert_eq(UnitAI._nearest_in_grid_reference(world, seeker, 120.0, query), lower)
+	world.morale = BattleMorale.new()
+	assert_eq(UnitAI._nearest_in_grid_reference(world, seeker, 120.0, query), saboteur)

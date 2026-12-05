@@ -143,3 +143,14 @@ func _pick(squad: SimSquad) -> int:
 	_retarget_tick(squad)
 	SquadAI.update(_world, squad)
 	return squad.target_squad_id
+
+
+func test_guard_range_remains_exact_across_squad_grid_cells() -> void:
+	var line := _spawn(&"swordsman", Vector2(600, 450), 0)
+	line.stance = SimSquad.Stance.DEFENSIVE
+	var reach := _world.db.rules.tactics.guard_reach
+	var archer := _spawn(&"archer", line.anchor + Vector2(reach, 0), 0)
+	var enemy := _spawn(&"scout_rider", line.anchor + Vector2(reach - 10, 0), 1)
+	assert_eq(_pick(line), enemy.id, "ally exactly on the guard boundary is protected")
+	archer.anchor.x += 2.0
+	assert_eq(_pick(line), -1, "an ally just outside guard reach does not extend targeting")
