@@ -118,7 +118,7 @@ func build(input_config: InputConfig) -> void:
 	bar.add_page(&"army", "Army", UiHints.TABS[&"army"], campaign_panel.army_page, &"", army_icon)
 	bar.add_section(&"build", "Building", UiHints.TABS[&"build"], UiIcons.section(&"build"))
 	for entry: Array in [
-		[&"walls", "Walls & gate", siege_panel.walls_page],
+		[&"walls", "Gates", siege_panel.walls_page],
 		[&"towers", "Towers", siege_panel.towers_page],
 		[&"traps", "Traps", siege_panel.traps_page],
 		[&"keep", "Keep", campaign_panel.keep_page],
