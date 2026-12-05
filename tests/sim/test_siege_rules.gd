@@ -135,7 +135,9 @@ func test_castle_upgrades_add_health_archers_and_swordsmen() -> void:
 
 
 func test_both_sides_get_more_gold() -> void:
-	assert_eq(CampaignState.start(db, 9, 0, 0).gold, 895 + 800 + 600)
+	var opening := CampaignState.start(db, 9, 0, 0)
+	assert_eq(opening.gold, 895 + 800 + 600 + 220, "the revised opening grant is exactly 220")
+	assert_empty(opening.audit())
 	var director := AssaultDirector.new(db.rules.director, 1, 0, false)
 	var expected := db.rules.director.budget[1] + db.rules.director.assault_bonus_gold + 3200
 	assert_eq(director.budget, expected)
