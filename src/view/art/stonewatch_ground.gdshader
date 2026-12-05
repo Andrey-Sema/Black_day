@@ -454,8 +454,11 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	vec2 w = vec2(p.x, p.y / DEPTH);
 	float patchy = noise(p * 0.0042) * 0.5 + noise(p * 0.011) * 0.5;
 	vec3 meadow = pasture_of(w, valley_tone) * outskirts_tint * (0.88 + 0.2 * patchy);
-	if (outside > 0.0) {
-		ground = mix(ground, meadow, smoothstep(0.0, 26.0, outside));
+	// The painted valley and the pasture meet in a broad, ragged band (a straight 26 px seam
+	// showed as a ruled line down the map); only colour crosses the field's edge.
+	float seam = outside + (noise(p * 0.011) - 0.5) * 110.0 + (noise(p * 0.043) - 0.5) * 30.0;
+	if (seam > -150.0) {
+		ground = mix(ground, meadow, smoothstep(-110.0, 90.0, seam));
 	}
 	ground = paint_parcels(ground, p);
 	ground = paint_brook(ground, p);
