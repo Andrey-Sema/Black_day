@@ -23,6 +23,7 @@ var siege: SiegeBattle
 var attacker_controlled: bool = false
 var assault_player: StoryAssault
 var opening: StoryOpening
+var allied_walkaround: bool = true
 ## Unit types as each side has them (SideStats.def_for), by "id/side".
 var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
@@ -43,15 +44,12 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY random
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
-## Native kernels (NativeBridge, docs/CPP_MODULES.md); null without the library or when a test
-## asks for the GDScript reference. They compute exactly what the GDScript does.
+## Native kernels or null for the identical GDScript reference (docs/CPP_MODULES.md).
 var native: NativeBridge = NativeBridge.create()
-## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
-## drains and logs them; the simulation itself never touches the logger.
+## Recoverable simulation problems drained and logged by the view.
 var diagnostics: PackedStringArray = []
 
-## Living enemy captain squads (EnemyCaptains looks only through these), and the weapon-fit
-## factors of unit type pairs (TargetChoice.fit_pair; derived data, not part of the state).
+## Living enemy captain squads (EnemyCaptains).
 var captain_squads: Array[SimSquad] = []
 var player_captain_fell: bool = false
 ## Living hero and boss squads in creation order (Leadership's auras look only through these).
@@ -423,6 +421,8 @@ func checksum() -> int:
 		data.append(squad.stance)
 		data.append(squad.fire_mode)
 		data.append(squad.formation)
+		if squad.ally_exit.is_finite():
+			data.append(hash([squad.ally_side, squad.ally_exit]))
 		if squad.siege_detour_lane >= 0:
 			data.append(squad.siege_detour_lane)
 			data.append(squad.siege_detour_until)
