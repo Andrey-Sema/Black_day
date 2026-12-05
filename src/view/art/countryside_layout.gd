@@ -385,7 +385,11 @@ static func in_water(plan: Plan, point: Vector2, front: Vector4) -> bool:
 
 
 ## Where the sea of a port begins at [param y]: the wall's line in the field, then a bay
-## swinging west past its southern edge (stonewatch_ground paint_front).
+## swinging west past its southern edge, with headlands and coves (stonewatch_ground
+## paint_front).
 static func coast_x(plan: Plan, front: Vector4, y: float) -> float:
 	var bay := maxf(y - plan.field.end.y, 0.0)
-	return front.y - bay * 0.9 - 40.0 * sin(y * 0.007) * smoothstep(0.0, 200.0, bay)
+	var coves := (
+		(58.0 * sin(y * 0.0105 + 1.3) + 26.0 * sin(y * 0.029 + 0.4)) * smoothstep(40.0, 220.0, bay)
+	)
+	return front.y - bay * 0.9 - 40.0 * sin(y * 0.007) * smoothstep(0.0, 200.0, bay) - coves

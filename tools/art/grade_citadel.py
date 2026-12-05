@@ -28,11 +28,11 @@ from PIL import Image, ImageEnhance
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DIR = "assets/art/fortress/citadel"
 SOURCE_COMMIT = "a192fe1"  # last commit with the ungraded elevations
-TARGET_SAT = 0.41  # mean saturation the hottest sprites come down to
-MIN_FACTOR = 0.68  # never take more colour than this
-CEIL = 0.93  # brightest value after the grade
+TARGET_SAT = 0.48  # mean saturation the hottest sprites come down to
+MIN_FACTOR = 0.82  # never take more colour than this
+CEIL = 0.965  # brightest value after the grade
 AIR = (122, 116, 76)  # meadow bounce light, as in paint_kit.GRADE_AIR
-AIR_SHARE = 0.05
+AIR_SHARE = 0.025
 
 
 def _original(name):

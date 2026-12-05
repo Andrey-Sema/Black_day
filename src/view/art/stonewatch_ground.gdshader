@@ -39,6 +39,10 @@ uniform vec3 outskirts_tint = vec3(1.0);
 uniform vec2 ground_cover = vec2(-1.0, 0.0);
 // A brook north of the field ending in a pond: (on, x, pond depth past the edge, width).
 uniform vec4 brook = vec4(0.0);
+// Colour of the coast's bluffs (CountryScene.cliffs): grey rock or white chalk.
+uniform vec3 cliff_tone = vec3(0.56, 0.53, 0.47);
+// The woods past the field are crags (the river cuts a gorge through them).
+uniform bool rocky_woods = false;
 const float DEPTH = 0.66;
 const vec3 PASTURE_MEAN = vec3(0.39, 0.47, 0.22);
 varying vec2 field_position;
@@ -114,26 +118,100 @@ float beyond_field(vec2 p) {
 	return max(max(low.x, high.x), max(low.y, high.y));
 }
 
-// Water with a gravel bank: [param bank] is how far inside the water a point lies.
-vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow) {
+// Water with a gravel bank: [param bank] is how far inside the water a point lies. [param
+// cliff] (0..1) raises the land's last px into a bluff that drops into the water (past the
+// field only: the waterline itself never moves, it is where the troops stop).
+vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow, float cliff) {
 	float past = smoothstep(0.0, 160.0, beyond_field(p));
 	vec3 gravel = texture(paving, p / vec2(112.0, 78.0)).rgb;
-	// Past the field the shore widens into a beach of sand and shingle.
-	float shore = smoothstep(-17.0 - 30.0 * past, 0.0, bank);
-	ground = mix(ground, gravel * mix(vec3(.68, .61, .43), vec3(.86, .78, .58), past), shore * .66);
+	float lace = noise(p * 0.035) - 0.5;
+	// Past the field the shore widens into a beach of sand and shingle; at the waterline the
+	// sand is wet and dark.
+	float beach = (1.0 - cliff) * smoothstep(-20.0 - 46.0 * past + lace * 16.0, 0.0, bank);
+	// Sand from the dirt track's grain (the paving tile showed its courses through the water).
+	vec3 grain = texture(track, p / vec2(150.0, 104.0)).rgb;
+	vec3 sand = mix(gravel, grain * vec3(1.05, 1.0, .86), .7)
+		* mix(vec3(.74, .68, .52), vec3(.9, .84, .68), past);
+	ground = mix(ground, sand, beach * .7);
+	float wet = smoothstep(-11.0 - 12.0 * past, -1.0, bank + lace * 8.0);
+	ground = mix(ground, sand * vec3(.58, .58, .56), wet * .65 * (1.0 - cliff));
+	if (cliff > 0.01) {
+		// The bluff's face: its top wanders, the rock is streaked by rain and broken by
+		// ledges, shaded (the light comes from the north-west, the face looks out to sea),
+		// darker and wet towards the foot with a band of weed at the waterline.
+		float height = 110.0 * cliff * (0.7 + 0.6 * noise(p * 0.009));
+		float top = -height + lace * 12.0;
+		float face = smoothstep(top - 2.0, top + 3.0, bank);
+		float down = clamp((bank - top) / max(-top, 1.0), 0.0, 1.0);
+		vec3 rock = texture(scree, vec2(p.x / 210.0, bank / 74.0) + vec2(.31, .13)).rgb;
+		float streak = noise(vec2(p.x * 0.11, bank * 0.018));
+		float ledge = smoothstep(0.58, 0.82, noise(vec2(p.x * 0.023, bank * 0.21)));
+		vec3 wall = cliff_tone * (0.6 + 0.6 * dot(rock, vec3(.33)));
+		// Rain streaks run down the face; ledges cast short shadows; the sea-washed foot is
+		// darker, with a thin band of weed.
+		float rill = noise(vec2(p.x * 0.19, bank * 0.012 + p.x * 0.004));
+		wall *= (0.72 + 0.16 * streak + 0.24 * rill) * (1.0 - 0.16 * ledge) * mix(1.0, 0.72, down);
+		// Bedding: thin darker courses across the face (flint in chalk), bent by the rock.
+		float bed = sin(bank * 0.34 + noise(p * vec2(0.02, 0.05)) * 4.0);
+		wall *= 1.0 - 0.1 * smoothstep(0.86, 1.0, bed);
+		wall = mix(wall, vec3(.2, .22, .16), smoothstep(.88, 1.0, down) * .55);
+		// The lip catches the light and throws a thin shadow on the grass behind it.
+		wall = mix(wall, cliff_tone * 1.1, (1.0 - smoothstep(0.0, 0.14, down)) * .45);
+		ground *= 1.0 - 0.18 * cliff * smoothstep(top - 14.0, top, bank) * (1.0 - face);
+		// The turf hangs over the lip as a dark fringe.
+		float fringe = (1.0 - smoothstep(0.0, 4.0, abs(bank - top - 1.0 + lace * 4.0))) * face;
+		ground = mix(ground, wall, face);
+		ground = mix(ground, vec3(.2, .24, .13), fringe * .55 * cliff);
+	}
 	vec2 uv = p / vec2(252.0, 166.0);
 	vec3 current = texture(water, uv + battle_seconds * flow).rgb;
 	current = mix(current, texture(water, uv * .74 - battle_seconds * flow * .39).rgb, .29);
 	vec3 channel = current * vec3(.59, .86, .91) + vec3(.015, .075, .064);
-	// Deep water darkens away from the bank.
-	channel *= 1.0 - 0.32 * smoothstep(60.0, 520.0, bank);
-	float shoreline = 1.0 - smoothstep(3.0, 29.0, bank);
-	channel = mix(channel, gravel * vec3(.57, .75, .68), shoreline * .35);
+	// Depth: the sandy bottom shows through the shallows; away from the bank the water goes
+	// darker and greyer, and far out it fades into the haze over the sea.
+	vec3 bed = textureLod(track, p / vec2(150.0, 104.0), 3.0).rgb * vec3(.82, .8, .66);
+	vec3 bottom = mix(bed * vec3(.74, .9, .84), channel, .22) + vec3(.0, .03, .03);
+	float reach = (52.0 + 70.0 * past) * (1.0 - 0.35 * cliff) + lace * 30.0;
+	// Sandbars run out under the water here and there, so even a straight waterline has an
+	// uneven shore in front of it.
+	float bar = smoothstep(.5, .78, noise(p * vec2(.0055, .011) + vec2(7.3, 2.1)))
+		* (1.0 - cliff) * (1.0 - smoothstep(0.0, 150.0, bank));
+	reach += 90.0 * bar;
+	vec3 sea = mix(bottom, channel, smoothstep(0.0, reach, bank));
+	vec3 deep = channel * vec3(.6, .7, .76);
+	deep = mix(vec3(dot(deep, vec3(.3, .55, .15))), deep, .72);
+	sea = mix(sea, deep, smoothstep(50.0, 620.0, bank));
+	sea = mix(sea, vec3(.25, .32, .33), smoothstep(520.0, 1500.0, bank) * .4);
+	// The sea keeps to the meadow's quieter colour: a deep teal, not a poster blue.
+	sea = mix(vec3(dot(sea, vec3(.3, .55, .15))), sea, .72) * vec3(1.04, 1.02, 1.0);
+	// Long swells roll in towards the shore.
+	float swell = sin(bank * .065 + battle_seconds * 1.1 + noise(p * 0.008) * 5.0);
+	sea *= 1.0 + 0.05 * swell * smoothstep(18.0, 160.0, bank) * (1.0 - smoothstep(500.0, 900.0, bank));
+	// The bluff shades the water at its foot, and rocks stand in the surf there.
+	sea *= 1.0 - 0.32 * cliff * (1.0 - smoothstep(0.0, 22.0 + 30.0 * cliff, bank));
+	float stones = noise(p * vec2(.05, .08)) * cliff * (1.0 - smoothstep(4.0, 44.0, bank));
+	float stone = smoothstep(.5, .56, stones);
+	sea = mix(sea, cliff_tone * .42 + lace * .05, stone);
+	// Breakers: crests run in and break up near the shore, higher against the rocks; a broken
+	// lace of foam always lies along the waterline.
+	float crest = sin(bank * .21 + battle_seconds * 1.9 + noise(p * 0.04) * 3.0);
+	float broken = smoothstep(.3, .75, noise(p * vec2(.06, .09) + battle_seconds * .15));
+	float surf_zone = 1.0 - smoothstep(8.0, 36.0 + 50.0 * cliff, bank);
+	float foam = smoothstep(.78, .98, crest) * broken * surf_zone;
+	float line = abs(bank - 1.5 - 2.0 * sin(battle_seconds * 1.3 + p.x * .03 + p.y * .02));
+	float edge_lace = (1.0 - smoothstep(0.0, 6.0 + 9.0 * cliff, line))
+		* (.4 + .6 * noise(p * .12 + battle_seconds * .3));
+	float spray = smoothstep(.42, .5, stones) * (1.0 - stone) * (.6 + .4 * sin(battle_seconds * 2.3 + p.x));
+	// The surf band: broken water churning white where the waves meet the land.
+	float churn = smoothstep(.35, .8, noise(p * vec2(.09, .14) + vec2(battle_seconds * .5, 0.0)));
+	float surf = (1.0 - smoothstep(0.0, 10.0 + 18.0 * cliff, bank)) * churn * (.35 + .4 * cliff);
+	foam = clamp(max(max(max(foam, edge_lace * (.55 + .45 * cliff)), spray), surf), 0.0, 1.0);
+	sea = mix(sea, vec3(.8, .84, .8), foam * .62);
+	// Glints of sun on the open water.
+	float glint = pow(noise(p * vec2(.21, .33) + vec2(battle_seconds * .4, 0.0)), 14.0);
+	sea += vec3(.5, .48, .4) * glint * .5 * smoothstep(60.0, 300.0, bank);
 	vec3 ford = gravel * vec3(.55, .60, .53) + vec3(.07, .09, .077);
-	float crest = sin(bank * .54 - battle_seconds * 2.6 + sin(p.x * .091 + p.y * .076));
-	float foam = smoothstep(.74, .98, crest) * (1.0 - smoothstep(2.0, 17.0, abs(bank - 4.0)));
-	channel = mix(channel, vec3(.69, .79, .68), foam * .37);
-	return mix(ground, mix(channel, ford, shallows), smoothstep(-2.0, 5.0, bank));
+	return mix(ground, mix(sea, ford, shallows), smoothstep(-2.0, 5.0, bank));
 }
 
 // The mountainside of a pass: scree shelves in the field, crags and snow further out.
@@ -189,6 +267,7 @@ vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness, float woods
 	}
 	float edge;
 	float shallows = 0.0;
+	float cliff = 0.0;
 	if (kind == 1) {
 		// Past the field the river meanders off into the woods.
 		float bend = (sin(p.y * 0.0047) * 60.0 + sin(p.y * 0.013) * 18.0)
@@ -198,8 +277,21 @@ vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness, float woods
 	} else if (kind == 2) {
 		// South of the field the coast swings west round a bay.
 		float bay = max(p.y - field_rect.y - field_rect.w, 0.0);
-		float coast = bay * 0.9 + 40.0 * sin(p.y * 0.007) * smoothstep(0.0, 200.0, bay);
-		edge = min(p.x - terrain_shape.y + coast, p.y - terrain_shape.z);
+		// Headlands and coves along the bay (CountrysideLayout.coast_x keeps the same line).
+		float coves_x = (58.0 * sin(p.y * 0.0105 + 1.3) + 26.0 * sin(p.y * 0.029 + 0.4))
+			* smoothstep(40.0, 220.0, bay);
+		float coast = bay * 0.9 + 40.0 * sin(p.y * 0.007) * smoothstep(0.0, 200.0, bay) + coves_x;
+		float east_of = p.x - terrain_shape.y + coast;
+		float south_of = p.y - terrain_shape.z;
+		edge = min(east_of, south_of);
+		// Past the field the coast rises into bluffs, broken by coves of beach; the face is
+		// seen square on where the sea lies south, foreshortened where it lies east.
+		float coves = 0.4 + 0.6 * smoothstep(0.3, 0.6, noise(p * 0.0027 + vec2(3.7, 1.9)));
+		float facing = south_of < east_of ? 1.0 : 0.8;
+		cliff = clamp(max(woods, smoothstep(40.0, 240.0, past)) * coves, 0.0, 1.0) * facing;
+		// Past the field the coastline breaks into headlands and coves.
+		// A ragged edge, within the margin the countryside keeps from the water.
+		edge += (noise(p * 0.013) - 0.5) * 26.0 * smoothstep(60.0, 260.0, past);
 	} else {
 		return ground;
 	}
@@ -209,7 +301,7 @@ vec3 paint_front(vec3 ground, vec2 p, float gate_y, float roughness, float woods
 	// Weathered shoals soften the painted edge while the ford stays aligned to the route.
 	bank = mix(bank, edge, shallows * .75);
 	vec2 flow = kind == 1 ? vec2(.018, -.085) : vec2(-.041, .031);
-	return paint_water(ground, p, bank, shallows, flow);
+	return paint_water(ground, p, bank, shallows, flow, cliff);
 }
 
 // Height of a hill keep's slope (projected px): highest at the brow, falling to a foot that
@@ -227,7 +319,7 @@ float hill_height(vec2 p) {
 
 // The fortress's own ground (FrontArt.moat_for): the river before a river keep with its
 // causeway, or the slope below a hill keep.
-vec3 paint_moat(vec3 ground, vec2 p, float gate_y, float roughness) {
+vec3 paint_moat(vec3 ground, vec2 p, float gate_y, float roughness, float woods) {
 	if (moat.x < 0.5) {
 		return ground;
 	}
@@ -240,7 +332,9 @@ vec3 paint_moat(vec3 ground, vec2 p, float gate_y, float roughness) {
 		float bank = edge + roughness + sin(p.y * .021) * 6.0 + sin(p.y * .057) * 3.0;
 		float causeway = 1.0 - smoothstep(moat.w - 6.0, moat.w + 4.0, abs(p.y - gate_y));
 		bank = mix(bank, edge, causeway);
-		return paint_water(ground, p, bank, causeway, vec2(.012, -.07));
+		// Where the river cuts through crags or woods past the field, its banks are rock.
+		float steep = rocky_woods ? woods * smoothstep(40.0, 200.0, past) * 0.5 : 0.0;
+		return paint_water(ground, p, bank, causeway, vec2(.012, -.07), steep);
 	}
 	// Hill: the ground falls in terraces from the brow under the wall to the foot, lit from the
 	// north-west like every bake, so the slope reads as relief.
@@ -454,8 +548,11 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	vec2 w = vec2(p.x, p.y / DEPTH);
 	float patchy = noise(p * 0.0042) * 0.5 + noise(p * 0.011) * 0.5;
 	vec3 meadow = pasture_of(w, valley_tone) * outskirts_tint * (0.88 + 0.2 * patchy);
-	if (outside > 0.0) {
-		ground = mix(ground, meadow, smoothstep(0.0, 26.0, outside));
+	// The painted valley and the pasture meet in a broad, ragged band (a straight 26 px seam
+	// showed as a ruled line down the map); only colour crosses the field's edge.
+	float seam = outside + (noise(p * 0.011) - 0.5) * 110.0 + (noise(p * 0.043) - 0.5) * 30.0;
+	if (seam > -150.0) {
+		ground = mix(ground, meadow, smoothstep(-110.0, 90.0, seam));
 	}
 	ground = paint_parcels(ground, p);
 	ground = paint_brook(ground, p);
@@ -591,7 +688,7 @@ void fragment() {
 		vec3 cover = crop(int(ground_cover.x), ground_w / 256.0);
 		ground = mix(ground, cover, lie);
 	}
-	ground = paint_moat(ground, field_position, landmarks.y, rough);
+	ground = paint_moat(ground, field_position, landmarks.y, rough, woods);
 	ground = paint_front(ground, field_position, landmarks.y, rough, woods);
 	// A broad, slow-moving shadow crosses the meadow without changing the shapes of its details.
 	float cloud = field_position.x * 0.004 + field_position.y * 0.009;

@@ -150,6 +150,10 @@ func _take_countryside(wall: SiegeFortress, layout: Vector4) -> void:
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
 	_surface.set_shader_parameter("ground_cover", plan.cover)
 	_surface.set_shader_parameter("brook", plan.brook)
+	var cliffs := CountryScene.named(_scene).cliffs
+	var tone: Color = CountryScene.CLIFFS.get(cliffs, CountryScene.CLIFFS["rock"])
+	_surface.set_shader_parameter("cliff_tone", Vector3(tone.r, tone.g, tone.b))
+	_surface.set_shader_parameter("rocky_woods", plan.forest == "crags")
 	# The default valley's lanes lead to its mill and farm (CountrysideSets).
 	var yards := (
 		CountryScene.named(_scene).id == "default"

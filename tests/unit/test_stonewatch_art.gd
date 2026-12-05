@@ -186,6 +186,7 @@ func test_every_story_battle_has_a_scene_the_layout_knows() -> void:
 		var scene := CountryScene.named(id)
 		assert_true(scene.season in CountryScene.SEASONS, id)
 		assert_true(scene.forest in CountryScene.FORESTS, id)
+		assert_true(scene.cliffs in CountryScene.CLIFFS, id)
 		assert_true(scene.cover.is_empty() or scene.cover in CountrysideLayout.CROPS, id)
 		assert_true(not scene.farms.is_empty(), id)
 		for crop in scene.farms:
@@ -264,3 +265,29 @@ func test_terrain_variants_keep_reeds_out_of_crossings_and_rocks_off_roads() -> 
 	assert_true(river_plants >= 8)
 	assert_true(coast_plants >= 8)
 	assert_true(shelf_rocks >= 8)
+
+
+func test_chalk_coasts_paint_white_bluffs_and_crags_a_gorge() -> void:
+	var ground := StonewatchGround.new()
+	ground._ready()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var camera := Rect2(0, -250, 1920, 1080)
+	var shader := ground.material as ShaderMaterial
+	ground.render(camera, siege, 0.0, "port", "chalk_port")
+	var chalk: Vector3 = shader.get_shader_parameter("cliff_tone")
+	var white := CountryScene.CLIFFS["chalk"]
+	assert_true(chalk.is_equal_approx(Vector3(white.r, white.g, white.b)))
+	assert_true(
+		DataConvert.to_bool(shader.get_shader_parameter("rocky_woods")),
+		"chalk_port's woods are crags"
+	)
+	ground.render(camera, SiegeBattle.new(db.siege, BattleSetup.FIELD), 0.0, "port", "silver_quay")
+	var rock: Vector3 = shader.get_shader_parameter("cliff_tone")
+	var grey := CountryScene.CLIFFS["rock"]
+	assert_true(rock.is_equal_approx(Vector3(grey.r, grey.g, grey.b)))
+	assert_false(
+		DataConvert.to_bool(shader.get_shader_parameter("rocky_woods")),
+		"silver_quay stands in woods"
+	)
+	ground.free()

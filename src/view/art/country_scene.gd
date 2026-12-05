@@ -7,6 +7,11 @@ extends RefCounted
 const PATH: String = "res://data/scenes.json"
 const SEASONS: Array[String] = ["summer", "autumn", "winter", "ash"]
 const FORESTS: Array[String] = ["forest", "forest_pine", "forest_autumn", "crags"]
+## Colour of a coast's bluffs (the ground shader's cliff_tone).
+const CLIFFS: Dictionary[String, Color] = {
+	"rock": Color(0.56, 0.53, 0.47),
+	"chalk": Color(0.86, 0.85, 0.79),
+}
 
 static var _data: Dictionary = {}
 
@@ -25,6 +30,7 @@ var farms: PackedStringArray = ["wheat", "furrows", "pasture"]
 var cover: String = ""
 var cover_share: float = 0.0
 var brook: bool = false
+var cliffs: String = "rock"
 var sets: Array[SetPiece] = []
 
 
@@ -57,6 +63,7 @@ func _read(entry: Dictionary) -> void:
 	cover = str(entry.get("cover", cover))
 	cover_share = DataConvert.to_float(entry.get("cover_share", cover_share))
 	brook = DataConvert.to_bool(entry.get("brook", brook))
+	cliffs = str(entry.get("cliffs", cliffs))
 	if entry.has("farms"):
 		farms = PackedStringArray()
 		for crop: Variant in entry["farms"]:

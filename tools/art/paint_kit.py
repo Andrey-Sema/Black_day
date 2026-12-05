@@ -987,12 +987,12 @@ class Canvas:
 # (slate stays blue-grey, clay stays red) but takes the colour down, lifts the darkest ink
 # into warm brown, softens the plaster's white and lets a little of the meadow's olive light
 # bounce into every surface, so roofs and walls sit in the same air as the ground.
-GRADE_COLOR = 0.68  # saturation kept
-GRADE_FLOOR = 0.085  # darkest value after the grade (0..1)
-GRADE_CEIL = 0.86  # brightest value after the grade
+GRADE_COLOR = 0.9  # saturation kept
+GRADE_FLOOR = 0.045  # darkest value after the grade (0..1)
+GRADE_CEIL = 0.93  # brightest value after the grade
 GRADE_AIR = (122, 116, 76)  # meadow bounce light
-GRADE_AIR_SHARE = 0.10
-RIM = (54, 42, 32, 170)  # silhouette outline: warm and part transparent, not a black cut-out
+GRADE_AIR_SHARE = 0.05
+RIM = (50, 37, 28, 215)  # silhouette outline: warm and part transparent, not a black cut-out
 
 
 def grade(img):
