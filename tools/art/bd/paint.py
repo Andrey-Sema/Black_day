@@ -13,6 +13,11 @@ TEXTURES = Path(__file__).resolve().parent / "textures"
 _cache = {}
 
 
+def reset_cache():
+    """Drop material handles after a new Blender stage clears the previous data blocks."""
+    _cache.clear()
+
+
 def linear(hex_color):
     rgb = [int(hex_color[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return [((x + .055) / 1.055) ** 2.4 if x > .04045 else x / 12.92 for x in rgb]
