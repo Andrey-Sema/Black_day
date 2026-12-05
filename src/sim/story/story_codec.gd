@@ -3,7 +3,7 @@ extends RefCounted
 ## Story profiles. Version 2 files are signed (Seal); version 1 files (plain SHA-256) still
 ## load as unverified profiles, which earn no achievements and no records.
 
-const VERSION: int = 2
+const VERSION: int = 3
 const FIRST_SIGNED: int = 2
 
 
@@ -11,6 +11,7 @@ static func encode(profile: StoryProfile) -> String:
 	var data := {
 		"name": profile.name,
 		"completed": Array(profile.completed),
+		"opening_pending": profile.opening_pending,
 		"choices": Array(profile.choices),
 		"relics": Array(profile.relics),
 		"equipped": profile.equipped,
@@ -51,6 +52,19 @@ static func decode(text: String, db: GameDB) -> StoryProfile:
 	if not StoryCatalog.valid_id(profile.name):
 		return null
 	if not _route(profile, data, db.story) or not _unlocks(profile, data, db.story):
+		return null
+	profile.opening_pending = DataConvert.to_int(data.get("opening_pending"), 0)
+	if (profile.opening_pending & ~StoryOpening.ALL) != 0:
+		return null
+	if (
+		(profile.opening_pending & StoryOpening.SUPPLY) != 0
+		and StoryOpening.SALT not in profile.completed
+	):
+		return null
+	if (
+		(profile.opening_pending & StoryOpening.PASS) != 0
+		and StoryOpening.RIDGE not in profile.completed
+	):
 		return null
 	var keep: Variant = KeepWorks.read(data.get("keep"))
 	if keep == null:

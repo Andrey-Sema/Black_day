@@ -1,16 +1,26 @@
 {
   "start": "raven_keep",
-  "finale": "last_ember",
+  "finale": "dawn_citadel",
   "act_opponents": [
     "local_lord",
     "imperial_king",
     "field_marshal",
     "black_shafrano",
+    "black_shafrano",
+    "field_marshal",
+    "black_shafrano",
+    "imperial_king",
     "black_shafrano"
   ],
   "entries": [
     {
       "id": "raven_keep",
+      "opening": {
+        "kind": "reserve",
+        "radius": 100,
+        "seconds": 6,
+        "reward": 24
+      },
       "name": "Raven Keep",
       "act": 1,
       "at": [
@@ -47,6 +57,12 @@
     },
     {
       "id": "salt_road",
+      "opening": {
+        "kind": "escort",
+        "radius": 136,
+        "speed": 72,
+        "reward": 90
+      },
       "name": "The Salt Road",
       "act": 1,
       "at": [
@@ -78,6 +94,12 @@
     },
     {
       "id": "ridge_pass",
+      "opening": {
+        "kind": "relief",
+        "seconds": 90,
+        "squads": 2,
+        "reward": 18
+      },
       "name": "Ridge Pass",
       "act": 1,
       "at": [
@@ -1093,7 +1115,7 @@
         2
       ],
       "next": [
-        "hushed_gates"
+        "saltbreak_pier"
       ],
       "seed": 14330,
       "difficulty": 1,
@@ -1362,7 +1384,9 @@
         4,
         1
       ],
-      "next": [],
+      "next": [
+        "tarn_bridge"
+      ],
       "seed": 18946,
       "difficulty": 2,
       "oaths": 0,
@@ -1385,6 +1409,1288 @@
         {
           "speaker": "black_shafrano",
           "line": "I kept one ember for you, Captain. Let us see what your stone makes of it."
+        }
+      ]
+    },
+    {
+      "id": "tarn_bridge",
+      "name": "Tarn Bridge",
+      "act": 6,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "ferrymen_bank",
+        "iron_toll"
+      ],
+      "seed": 40000,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4600,
+      "seconds": 65,
+      "days": 1,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "gates",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of Tarn Bridge standing. A breached gate gives the enemy a straight road."
+        },
+        {
+          "speaker": "field_marshal",
+          "line": "Your wagons will not cross the Tarn while my banners still stand."
+        }
+      ]
+    },
+    {
+      "id": "ferrymen_bank",
+      "name": "Ferrymen's Bank",
+      "act": 6,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "tarn_mill"
+      ],
+      "seed": 40197,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4695,
+      "seconds": 67,
+      "days": 2,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "empire",
+      "weather": "fog",
+      "terrain": "ford",
+      "objective": "evacuate",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Cover the people leaving Ferrymen's Bank. Do not abandon the road."
+        }
+      ]
+    },
+    {
+      "id": "iron_toll",
+      "name": "Iron Tollhouse",
+      "act": 6,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "tarn_mill"
+      ],
+      "seed": 40394,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4790,
+      "seconds": 69,
+      "days": 2,
+      "palette": 2,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Iron Tollhouse. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "tarn_mill",
+      "name": "Tarn Mill",
+      "act": 6,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "floodgate_watch",
+        "reed_quay"
+      ],
+      "seed": 40591,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4885,
+      "seconds": 71,
+      "days": 2,
+      "palette": 2,
+      "reward": "powder",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "plain",
+      "objective": "well",
+      "layout": "plain",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Protect the well at Tarn Mill. The garrison cannot hold here without water."
+        }
+      ]
+    },
+    {
+      "id": "floodgate_watch",
+      "name": "Floodgate Watch",
+      "act": 6,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "tarn_orchards"
+      ],
+      "seed": 40788,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4980,
+      "seconds": 73,
+      "days": 2,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "night",
+      "terrain": "ford",
+      "objective": "gates",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of Floodgate Watch standing. A breached gate gives the enemy a straight road."
+        }
+      ]
+    },
+    {
+      "id": "reed_quay",
+      "name": "Reed Quay",
+      "act": 6,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "tarn_orchards"
+      ],
+      "seed": 40985,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5075,
+      "seconds": 75,
+      "days": 2,
+      "palette": 2,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "fog",
+      "terrain": "port",
+      "objective": "hold",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Reed Quay. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "tarn_orchards",
+      "name": "Tarn Orchards",
+      "act": 6,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "tarn_crossroads",
+        "east_causeway"
+      ],
+      "seed": 41182,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5170,
+      "seconds": 77,
+      "days": 2,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "clear",
+      "terrain": "plain",
+      "objective": "hold",
+      "layout": "plain",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at Tarn Orchards and keep a reserve ready."
+        }
+      ]
+    },
+    {
+      "id": "tarn_crossroads",
+      "name": "Tarn Crossroads",
+      "act": 6,
+      "at": [
+        5,
+        0
+      ],
+      "next": [
+        "last_lock"
+      ],
+      "seed": 41379,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5265,
+      "seconds": 79,
+      "days": 2,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "plain",
+      "objective": "sortie",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Break the siege works outside Tarn Crossroads before the enemy can close the road."
+        }
+      ]
+    },
+    {
+      "id": "east_causeway",
+      "name": "East Causeway",
+      "act": 6,
+      "at": [
+        5,
+        2
+      ],
+      "next": [
+        "last_lock"
+      ],
+      "seed": 41576,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5360,
+      "seconds": 81,
+      "days": 2,
+      "palette": 2,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "hold",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at East Causeway. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "last_lock",
+      "name": "Last Lock",
+      "act": 6,
+      "at": [
+        6,
+        1
+      ],
+      "next": [
+        "fen_lantern"
+      ],
+      "seed": 41773,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5455,
+      "seconds": 83,
+      "days": 3,
+      "palette": 2,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "clear",
+      "terrain": "ford",
+      "objective": "commander",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The enemy commander leads the assault on Last Lock. Break the command group."
+        }
+      ]
+    },
+    {
+      "id": "fen_lantern",
+      "name": "The Fen Lantern",
+      "act": 7,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "reed_refuge",
+        "chalk_convent"
+      ],
+      "seed": 43000,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4850,
+      "seconds": 73,
+      "days": 1,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "fog",
+      "terrain": "ford",
+      "objective": "hold",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at The Fen Lantern and keep a reserve ready."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "The bells still ring in the fens. Do not assume that anyone living rings them."
+        }
+      ]
+    },
+    {
+      "id": "reed_refuge",
+      "name": "Reed Refuge",
+      "act": 7,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "silt_well"
+      ],
+      "seed": 43197,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 4945,
+      "seconds": 75,
+      "days": 2,
+      "palette": 3,
+      "reward": "powder",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "ford",
+      "objective": "evacuate",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Cover the people leaving Reed Refuge. Do not abandon the road."
+        }
+      ]
+    },
+    {
+      "id": "chalk_convent",
+      "name": "Chalk Convent",
+      "act": 7,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "silt_well"
+      ],
+      "seed": 43394,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5040,
+      "seconds": 77,
+      "days": 2,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "undead",
+      "weather": "fog",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Chalk Convent. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "silt_well",
+      "name": "The Silt Well",
+      "act": 7,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "fen_bell",
+        "grave_causeway"
+      ],
+      "seed": 43591,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5135,
+      "seconds": 79,
+      "days": 2,
+      "palette": 3,
+      "reward": "powder",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "plain",
+      "objective": "well",
+      "layout": "plain",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Protect the well at The Silt Well. The garrison cannot hold here without water."
+        }
+      ]
+    },
+    {
+      "id": "fen_bell",
+      "name": "The Fen Bell",
+      "act": 7,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "black_sluice"
+      ],
+      "seed": 43788,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5230,
+      "seconds": 81,
+      "days": 2,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "gates",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of The Fen Bell standing. A breached gate gives the enemy a straight road."
+        }
+      ]
+    },
+    {
+      "id": "grave_causeway",
+      "name": "Grave Causeway",
+      "act": 7,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "black_sluice"
+      ],
+      "seed": 43985,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5325,
+      "seconds": 83,
+      "days": 2,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "undead",
+      "weather": "fog",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Grave Causeway. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "black_sluice",
+      "name": "Black Sluice",
+      "act": 7,
+      "at": [
+        4,
+        1
+      ],
+      "next": [
+        "fen_sunken_road",
+        "hollow_chapel"
+      ],
+      "seed": 44182,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5420,
+      "seconds": 85,
+      "days": 2,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "rain",
+      "terrain": "ford",
+      "objective": "hold",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at Black Sluice and keep a reserve ready."
+        }
+      ]
+    },
+    {
+      "id": "fen_sunken_road",
+      "name": "The Drowned Road",
+      "act": 7,
+      "at": [
+        5,
+        0
+      ],
+      "next": [
+        "fen_pale_bastion"
+      ],
+      "seed": 44379,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5515,
+      "seconds": 87,
+      "days": 2,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "fog",
+      "terrain": "ford",
+      "objective": "sortie",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Break the siege works outside The Drowned Road before the enemy can close the road."
+        }
+      ]
+    },
+    {
+      "id": "hollow_chapel",
+      "name": "Hollow Chapel",
+      "act": 7,
+      "at": [
+        5,
+        2
+      ],
+      "next": [
+        "fen_pale_bastion"
+      ],
+      "seed": 44576,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5610,
+      "seconds": 89,
+      "days": 2,
+      "palette": 3,
+      "reward": "mana",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Hollow Chapel. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "fen_pale_bastion",
+      "name": "Pale Lantern Bastion",
+      "act": 7,
+      "at": [
+        6,
+        1
+      ],
+      "next": [
+        "saltbreak_pier"
+      ],
+      "seed": 44773,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5705,
+      "seconds": 91,
+      "days": 3,
+      "palette": 3,
+      "reward": "gold",
+      "relic": "",
+      "faction": "undead",
+      "weather": "night",
+      "terrain": "plain",
+      "objective": "boss",
+      "layout": "double",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The enemy brings its champion to Pale Lantern Bastion. Do not let it reach the keep."
+        }
+      ]
+    },
+    {
+      "id": "saltbreak_pier",
+      "name": "Saltbreak Pier",
+      "act": 8,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "harbor_refuge",
+        "watch_of_brine"
+      ],
+      "seed": 46000,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5100,
+      "seconds": 81,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "gates",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of Saltbreak Pier standing. A breached gate gives the enemy a straight road."
+        },
+        {
+          "speaker": "imperial_king",
+          "line": "You held the inland road. The coast is mine until you take it."
+        }
+      ]
+    },
+    {
+      "id": "harbor_refuge",
+      "name": "Harbor Refuge",
+      "act": 8,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "tidevault"
+      ],
+      "seed": 46197,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5195,
+      "seconds": 83,
+      "days": 2,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "faction": "empire",
+      "weather": "fog",
+      "terrain": "port",
+      "objective": "evacuate",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Cover the people leaving Harbor Refuge. Do not abandon the road."
+        }
+      ]
+    },
+    {
+      "id": "watch_of_brine",
+      "name": "Watch of Brine",
+      "act": 8,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "tidevault"
+      ],
+      "seed": 46394,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5290,
+      "seconds": 85,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "port",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Watch of Brine. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "tidevault",
+      "name": "Tidevault",
+      "act": 8,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "shale_beacon",
+        "red_quay"
+      ],
+      "seed": 46591,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5385,
+      "seconds": 87,
+      "days": 2,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "port",
+      "objective": "well",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Protect the well at Tidevault. The garrison cannot hold here without water."
+        }
+      ]
+    },
+    {
+      "id": "shale_beacon",
+      "name": "Shale Beacon",
+      "act": 8,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "cargo_wall",
+        "anchor_fort"
+      ],
+      "seed": 46788,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5480,
+      "seconds": 89,
+      "days": 2,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at Shale Beacon and keep a reserve ready."
+        }
+      ]
+    },
+    {
+      "id": "red_quay",
+      "name": "Red Quay",
+      "act": 8,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "cargo_wall",
+        "anchor_fort"
+      ],
+      "seed": 46985,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5575,
+      "seconds": 91,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "night",
+      "terrain": "port",
+      "objective": "hold",
+      "layout": "river",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Red Quay. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "cargo_wall",
+      "name": "Cargo Wall",
+      "act": 8,
+      "at": [
+        4,
+        0
+      ],
+      "next": [
+        "storm_breakwater"
+      ],
+      "seed": 47182,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5670,
+      "seconds": 93,
+      "days": 2,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "gates",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of Cargo Wall standing. A breached gate gives the enemy a straight road."
+        }
+      ]
+    },
+    {
+      "id": "anchor_fort",
+      "name": "Anchor Fort",
+      "act": 8,
+      "at": [
+        4,
+        2
+      ],
+      "next": [
+        "storm_breakwater"
+      ],
+      "seed": 47379,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5765,
+      "seconds": 95,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "empire",
+      "weather": "rain",
+      "terrain": "port",
+      "objective": "hold",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Anchor Fort. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "storm_breakwater",
+      "name": "Storm Breakwater",
+      "act": 8,
+      "at": [
+        5,
+        1
+      ],
+      "next": [
+        "dawn_outwork"
+      ],
+      "seed": 47576,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5860,
+      "seconds": 97,
+      "days": 3,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "empire",
+      "weather": "wind",
+      "terrain": "port",
+      "objective": "commander",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "The enemy commander leads the assault on Storm Breakwater. Break the command group."
+        }
+      ]
+    },
+    {
+      "id": "dawn_outwork",
+      "name": "Dawn Outwork",
+      "act": 9,
+      "at": [
+        0,
+        1
+      ],
+      "next": [
+        "snowbound_road",
+        "silent_forge"
+      ],
+      "seed": 49000,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5350,
+      "seconds": 89,
+      "days": 1,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "horde",
+      "weather": "clear",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at Dawn Outwork and keep a reserve ready."
+        },
+        {
+          "speaker": "black_shafrano",
+          "line": "You put out the last ember. Now try to keep the hearth."
+        }
+      ]
+    },
+    {
+      "id": "snowbound_road",
+      "name": "Snowbound Road",
+      "act": 9,
+      "at": [
+        1,
+        0
+      ],
+      "next": [
+        "burnt_gatehouse"
+      ],
+      "seed": 49197,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5445,
+      "seconds": 91,
+      "days": 2,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "winter",
+      "terrain": "pass",
+      "objective": "evacuate",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Cover the people leaving Snowbound Road. Do not abandon the road."
+        }
+      ]
+    },
+    {
+      "id": "silent_forge",
+      "name": "Silent Forge",
+      "act": 9,
+      "at": [
+        1,
+        2
+      ],
+      "next": [
+        "burnt_gatehouse"
+      ],
+      "seed": 49394,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5540,
+      "seconds": 93,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "horde",
+      "weather": "winter",
+      "terrain": "plain",
+      "objective": "hold",
+      "layout": "plain",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Silent Forge. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "burnt_gatehouse",
+      "name": "Burnt Gatehouse",
+      "act": 9,
+      "at": [
+        2,
+        1
+      ],
+      "next": [
+        "ashwatch_pass",
+        "broken_ridge"
+      ],
+      "seed": 49591,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5635,
+      "seconds": 95,
+      "days": 2,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "horde",
+      "weather": "wind",
+      "terrain": "plain",
+      "objective": "gates",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Keep the gates of Burnt Gatehouse standing. A breached gate gives the enemy a straight road."
+        }
+      ]
+    },
+    {
+      "id": "ashwatch_pass",
+      "name": "Ashwatch Pass",
+      "act": 9,
+      "at": [
+        3,
+        0
+      ],
+      "next": [
+        "hearthward",
+        "eastern_keep"
+      ],
+      "seed": 49788,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5730,
+      "seconds": 97,
+      "days": 2,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "horde",
+      "weather": "fog",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Hold the walls at Ashwatch Pass and keep a reserve ready."
+        }
+      ]
+    },
+    {
+      "id": "broken_ridge",
+      "name": "Broken Ridge",
+      "act": 9,
+      "at": [
+        3,
+        2
+      ],
+      "next": [
+        "hearthward",
+        "eastern_keep"
+      ],
+      "seed": 49985,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5825,
+      "seconds": 99,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "horde",
+      "weather": "winter",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Broken Ridge. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "hearthward",
+      "name": "Hearthward",
+      "act": 9,
+      "at": [
+        4,
+        0
+      ],
+      "next": [
+        "dawn_citadel"
+      ],
+      "seed": 50182,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 5920,
+      "seconds": 101,
+      "days": 2,
+      "palette": 1,
+      "reward": "powder",
+      "relic": "",
+      "faction": "horde",
+      "weather": "winter",
+      "terrain": "plain",
+      "objective": "well",
+      "layout": "double",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "Protect the well at Hearthward. The garrison cannot hold here without water."
+        }
+      ]
+    },
+    {
+      "id": "eastern_keep",
+      "name": "Eastern Keep",
+      "act": 9,
+      "at": [
+        4,
+        2
+      ],
+      "next": [
+        "dawn_citadel"
+      ],
+      "seed": 50379,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 6015,
+      "seconds": 103,
+      "days": 2,
+      "palette": 1,
+      "reward": "mana",
+      "relic": "",
+      "faction": "horde",
+      "weather": "clear",
+      "terrain": "pass",
+      "objective": "hold",
+      "layout": "hill",
+      "boss": false,
+      "scene": [
+        {
+          "speaker": "marshal",
+          "line": "Take the keep at Eastern Keep. Break in before the defenders can settle."
+        }
+      ]
+    },
+    {
+      "id": "dawn_citadel",
+      "name": "The Dawn Citadel",
+      "act": 9,
+      "at": [
+        5,
+        1
+      ],
+      "next": [],
+      "seed": 50576,
+      "difficulty": 2,
+      "oaths": 0,
+      "budget": 6110,
+      "seconds": 105,
+      "days": 10,
+      "palette": 1,
+      "reward": "gold",
+      "relic": "",
+      "faction": "horde",
+      "weather": "clear",
+      "terrain": "pass",
+      "objective": "boss",
+      "layout": "double",
+      "boss": true,
+      "scene": [
+        {
+          "speaker": "captain",
+          "line": "The enemy brings its champion to The Dawn Citadel. Do not let it reach the keep."
         }
       ]
     }

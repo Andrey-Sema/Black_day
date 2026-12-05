@@ -4,7 +4,8 @@ extends SceneTree
 ##       -s tools/field_shot.gd -- --story=sable_ford --zoom=0.35 --view=600,0 --out=/tmp/f.png
 ## --story= picks the scene (empty: the first campaign siege), --view=dx,dy moves the camera
 ## from the gate in projected px, --zoom= sets the camera zoom, --ticks= lets the battle run
-## before the shot (townsfolk, wind and smoke move).
+## before the shot (townsfolk, wind and smoke move), --wall-look=N dresses the castle ring in
+## look N (WallGrowth: 0 bare, 1 ivy, 2 overgrown) whatever the battle's seed.
 
 var _out := "/tmp/field.png"
 var _story := ""
@@ -36,6 +37,9 @@ func _initialize() -> void:
 			_raided = true
 		elif arg.begins_with("--wait="):
 			_wait = arg.trim_prefix("--wait=").to_int()
+		elif arg.begins_with("--wall-look="):
+			var growth := load("res://src/view/art/wall_growth.gd") as GDScript
+			growth.set("forced", arg.trim_prefix("--wall-look=").to_int())
 		elif arg.begins_with("--view="):
 			var parts := arg.trim_prefix("--view=").split_floats(",")
 			if parts.size() == 2:

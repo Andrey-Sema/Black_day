@@ -21,12 +21,13 @@ static func terrain(
 	var tick := world.tick
 	var faction := CampArt.faction_for(world)
 	var wall := siege.fortress
+	var look := WallGrowth.look_of(world)
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
 		var foot := MarchFortress.tower_foot(siege, tower.site)
 		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
 	if wall.ring != null:
-		_ring_sections(canvas, wall, false, tick, palette, light, masonry)
+		_ring_sections(canvas, wall, false, tick, palette, light, masonry, look)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
@@ -37,16 +38,17 @@ static func terrain(
 		MarchFortress.galleries(canvas, wall, light)
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
-		_wall(canvas, siege, section, tick, palette, light, masonry)
+		_wall(canvas, siege, section, tick, palette, light, masonry, look)
 	if wall.ring != null:
-		_ring_sections(canvas, wall, true, tick, palette, light, masonry)
+		_ring_sections(canvas, wall, true, tick, palette, light, masonry, look)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
-		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry)
-		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry)
+		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
+		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
+	_paint_opening(canvas, world, light)
 	_powder(canvas, siege, tick)
 	if siege.incidents != null and siege.incidents.king_arrived:
 		var x := siege.keep.line_x
@@ -71,6 +73,21 @@ static func terrain(
 		_machine(canvas, world, machine, faction, light)
 
 
+static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> void:
+	var task := world.opening
+	if task == null or task.complete or task.kind == "relief":
+		return
+	var foot := BattleSpace.project(task.point)
+	var color := Color("d8b96a") if task.escorted and not task.blocked else Color("947d5a")
+	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, BattleSpace.DEPTH))
+	canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
+	canvas.draw_set_transform(Vector2.ZERO)
+	if task.kind == "escort":
+		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 66.0, light)
+	else:
+		_label(canvas, foot - Vector2(28.0, 0.0), "Reserve", color, 16)
+
+
 static func _ring_sections(
 	canvas: Node2D,
 	wall: SiegeFortress,
@@ -78,12 +95,13 @@ static func _ring_sections(
 	tick: int,
 	palette: Vector2i,
 	light: Color,
-	masonry: int
+	masonry: int,
+	look: int = 0
 ) -> void:
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
-		MarchFortress.return_section(canvas, wall, section, light, masonry)
+		MarchFortress.return_section(canvas, wall, section, light, masonry, look)
 		var center := BattleSpace.project(wall.center(section), wall.height)
 		if section.gate:
 			var heraldry := palette.y if section.captured else palette.x
@@ -131,11 +149,12 @@ static func _wall(
 	tick: int,
 	palette: Vector2i,
 	light: Color,
-	masonry: int
+	masonry: int,
+	look: int = 0
 ) -> void:
 	var wall := siege.fortress
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1))
+	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
 	if section.gate:
 		var heraldry := palette.y if section.captured else palette.x
 		MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)

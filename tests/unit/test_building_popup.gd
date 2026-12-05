@@ -60,6 +60,37 @@ func test_the_quarry_takes_up_to_six_workers_from_the_townsfolk() -> void:
 	_popup.free()
 
 
+func test_quarry_mouse_release_survives_a_ui_refresh() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = _state
+	_popup.requested.connect(flow.receive)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(900, 650)
+	tree.root.add_child(viewport)
+	viewport.add_child(_popup)
+	_popup.open("quarry", Vector2(120, 140), viewport.size)
+	_popup.refresh(_state, _world)
+	await frames(3)
+	var center := _button("crew_more").get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	viewport.push_input(motion, true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = center
+	click.pressed = true
+	viewport.push_input(click, true)
+	_popup.refresh(_state, _world)
+	await frames(1)
+	var release := click.duplicate() as InputEventMouseButton
+	release.pressed = false
+	viewport.push_input(release, true)
+	flow.process(_world, null)
+	assert_eq(_state.quarry_crew, 1, "the mouse click hires one worker across a refresh")
+	viewport.free()
+
+
 func test_market_and_barracks_offer_their_actions() -> void:
 	_popup.open("market", Vector2.ZERO, Vector2(1600, 900))
 	_popup.refresh(_state, _world)

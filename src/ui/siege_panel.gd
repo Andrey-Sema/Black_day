@@ -1,10 +1,8 @@
 class_name SiegePanel
 extends PanelContainer
 ## Siege status at the top right (gate, time, threats, the commander's notices), and the
-## siege actions sorted into three pages of the command bar's Building section: walls and
-## gate, towers, and traps. Each page picks its wall section with buttons. (Enemy engines
-## had a page of their own; squads attack one by a right click on it, and the garrison pushes
-## off ladders and countermines by itself.)
+## siege actions sorted into three pages of the command bar's Building section: gates,
+## towers and field walls, and traps. Right-click an enemy engine to attack it.
 
 ## [param site]: where on the wall a tower goes or which tower to upgrade (field y, -1: the
 ## middle of the section).
@@ -30,7 +28,6 @@ var _tower_row := UiTiles.flow()
 var _trap_row := UiTiles.flow()
 var _tower_reason := Label.new()
 var _tower_card := StatCard.new()
-var _walls_card := StatCard.new()
 var _trap_card := StatCard.new()
 var _trap_reason := Label.new()
 var _section_id: int = 0
@@ -39,6 +36,8 @@ var _active_gate: int = -1
 var _gate_choice: int = -1
 var _repair_choice: int = -1
 var _gates := SiegeGatePicker.new()
+var _gate_repair: Button
+var _gate_info: Label
 var _sources: SiegeCatalog
 var _reasons: Dictionary[int, String] = {}
 var _costs: Dictionary[int, String] = {}
@@ -57,7 +56,7 @@ func _ready() -> void:
 	var body := VBoxContainer.new()
 	add_child(body)
 	_status = _label(body, 20)
-	_build_walls()
+	_build_gates()
 	_build_towers()
 	_build_traps()
 	_build_reasons()
@@ -76,45 +75,22 @@ func _build_reasons() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
-func _build_walls() -> void:
-	var column := _with_card(walls_page, _walls_card)
+func _build_gates() -> void:
+	var column := walls_page
 	column.add_child(_gates)
 	_gates.chosen.connect(choose_gate)
 	var gate := _flow(column)
 	var wall := UiIcons.section(&"walls")
-	for entry: Array in [
-		[ACTION.OPEN_GATE, "Open gate", &"gate", wall],
-		[ACTION.LOWER_GRATE, "Lower grate", &"gate", wall],
-		[ACTION.MOUNT, "Wall walk", &"squads", UiIcons.section(&"infantry")],
-		[ACTION.REPAIR, "Repair", &"repair", UiIcons.section(&"wall_piece")],
-		[ACTION.NIGHT_REPAIR, "Night repairs", &"repair", UiIcons.section(&"wall_piece")],
-	]:
-		var action: SiegeCommand.Action = entry[0]
-		var title: String = entry[1]
-		var kind: StringName = entry[2]
-		var picture: Texture2D = entry[3]
-		_button(gate, action, title, kind)
-		UiTiles.set_icon(_buttons[action], picture)
-		_buttons[action].mouse_entered.connect(
-			_explain.bind(_walls_card, title, kind, UiHints.SIEGE[action], picture)
-		)
-	var field := _flow(column)
-	for entry: Array in [[SiegeCommand.WALL_ALONG, "Wall ↕"], [SiegeCommand.WALL_ACROSS, "Wall ↔"]]:
-		var piece := UiTiles.tile(str(entry[1]), "", &"build", UiTiles.SMALL_SIZE)
-		piece.tooltip_text = UiHints.FIELD_WALL
-		UiTiles.set_icon(piece, UiIcons.section(&"wall_piece"))
-		piece.pressed.connect(place_requested.emit.bind(ACTION.BUILD_WALL, entry[0]))
-		piece.mouse_entered.connect(
-			_explain.bind(_walls_card, entry[1], &"build", UiHints.FIELD_WALL, piece.icon)
-		)
-		field.add_child(piece)
-	_info(column)
-	_buttons[ACTION.OPEN_GATE].mouse_entered.emit()
+	_button(gate, ACTION.OPEN_GATE, "Open gate", &"gate")
+	_button(gate, ACTION.LOWER_GRATE, "Lower grate", &"gate")
+	_gate_repair = UiTiles.tile("Repair", "", &"repair", UiTiles.SMALL_SIZE)
+	UiTiles.set_icon(_gate_repair, wall)
+	_gate_repair.pressed.connect(_repair_gate)
+	gate.add_child(_gate_repair)
+	_gate_info = _label(column, 14)
 
 
-func _with_card(page: VBoxContainer, card: StatCard, sections: bool = true) -> VBoxContainer:
-	if sections:
-		_section_row(page)
+func _with_card(page: VBoxContainer, card: StatCard) -> VBoxContainer:
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	page.add_child(body)
@@ -128,16 +104,28 @@ func _with_card(page: VBoxContainer, card: StatCard, sections: bool = true) -> V
 func _explain(
 	card: StatCard, title: String, kind: StringName, why: String, picture: Texture2D
 ) -> void:
-	card.show_entry(tr(title), "", kind, tr("Walls & gate"), [], tr(why), picture)
+	card.show_entry(tr(title), "", kind, "", [], tr(why), picture)
 
 
 func _build_towers() -> void:
-	var column := _with_card(towers_page, _tower_card, false)
+	var column := _with_card(towers_page, _tower_card)
 	column.add_child(_tower_row)
 	column.add_child(_tower_reason)
+	var field := _flow(column)
+	for entry: Array in [[SiegeCommand.WALL_ALONG, "Wall ↕"], [SiegeCommand.WALL_ACROSS, "Wall ↔"]]:
+		var piece := UiTiles.tile(str(entry[1]), "", &"build", UiTiles.SMALL_SIZE)
+		piece.tooltip_text = UiHints.FIELD_WALL
+		UiTiles.set_icon(piece, UiIcons.section(&"wall_piece"))
+		piece.pressed.connect(place_requested.emit.bind(ACTION.BUILD_WALL, entry[0]))
+		piece.mouse_entered.connect(
+			_explain.bind(_tower_card, entry[1], &"build", UiHints.FIELD_WALL, piece.icon)
+		)
+		field.add_child(piece)
+	_button(field, ACTION.NIGHT_REPAIR, "Night repairs", &"repair")
 
 
 func _build_traps() -> void:
+	_section_row(traps_page)
 	var column := _with_card(traps_page, _trap_card)
 	column.add_child(_trap_row)
 	column.add_child(_trap_reason)
@@ -255,14 +243,11 @@ func choose_gate(index: int) -> void:
 	if _gates.has_gate(index):
 		_gate_choice = index
 		_active_gate = index
-		_repair_choice = index
 
 
 func choose_perimeter(index: int, is_gate: bool) -> void:
 	if is_gate:
 		choose_gate(index)
-	else:
-		_gate_choice = -1
 	_repair_choice = index
 
 
@@ -277,16 +262,14 @@ func chosen_tower(siege: SiegeBattle) -> SiegeTower:
 func _choose_section(index: int) -> void:
 	_section_id = index
 	_site = -1
-	_gate_choice = -1
+	choose_gate(index)
 	_repair_choice = -1
 	_mark_sections()
 
 
 func _mark_sections() -> void:
-	for button in _section_buttons:
-		var index := _section_buttons.find(button)
-		var count := maxi(1, _section_buttons.size() / maxi(1, _section_rows.size()))
-		button.set_pressed_no_signal(index % count == _section_id)
+	for index in _section_buttons.size():
+		_section_buttons[index].set_pressed_no_signal(index == _section_id)
 
 
 func update_scenario(
@@ -300,9 +283,7 @@ func update_scenario(
 	var wall := siege.fortress
 	var gate := wall.segment(_gate_choice)
 	if gate == null or not gate.gate:
-		gate = wall.segments[_section_id]
-		if not gate.gate:
-			gate = wall.segments[wall.gate_index]
+		gate = wall.segments[wall.gate_index]
 	_active_gate = gate.index
 	_gates.mark(wall, _active_gate)
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
@@ -361,6 +342,27 @@ func update_scenario(
 	_profile_state(_tower_buttons, ACTION.BUILD_TOWER, _sources.towers, UiHints.TOWERS)
 	_profile_state(_trap_buttons, ACTION.BUILD_TRAP, _sources.traps, UiHints.TRAPS)
 	_describe(siege)
+	_update_gate_repair(world, gate, squads, management)
+
+
+func _update_gate_repair(
+	world: SimWorld, gate: SiegeSegment, squads: Array[SimSquad], management: bool
+) -> void:
+	var reason := SiegeGatePicker.repair_reason(world.siege, gate, squads, management)
+	var price := (
+		CampaignFort.repair_price(_economy, gate) if management and _economy != null else -1
+	)
+	if reason.is_empty() and _gold >= 0 and price > _gold:
+		reason = tr("Not enough gold.")
+	_gate_repair.disabled = not reason.is_empty()
+	var cost := "\n" + tr("%d gold") % price if price >= 0 else ""
+	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], reason) + cost
+	_gate_info.text = _gates.describe(gate)
+
+
+func _repair_gate() -> void:
+	if _active_gate >= 0 and not _gate_repair.disabled:
+		order_requested.emit(ACTION.REPAIR, _active_gate, &"", -1)
 
 
 func _profile_state(

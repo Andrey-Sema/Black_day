@@ -136,6 +136,10 @@ func try_open(
 ## Opens the popup of building [param which] next to [param at] (viewport pixels).
 func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	kind = which
+	# Changing buildings switches the action set. Never hide active buttons during
+	# refresh(), since a refresh can fall between mouse down and mouse up.
+	for key: String in _buttons:
+		_buttons[key].hide()
 	visible = true
 	reset_size()
 	var spot := at + Vector2(24.0, -40.0)
@@ -153,8 +157,6 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 		visible = false
 		return
 	var managing := state.can_manage()
-	for key: String in _buttons:
-		_buttons[key].visible = false
 	_title.text = tr(TITLES[kind])
 	match kind:
 		"quarry":
