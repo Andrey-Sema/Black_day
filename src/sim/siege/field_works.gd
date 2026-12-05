@@ -386,7 +386,11 @@ func step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 ## walk up to the work and break through it (0.19.0: a whole wave filed through one gap
 ## lined with traps and towers and died there).
 func detour(
-	origin: Vector2, destination: Vector2, radius: float, danger: DangerMap = null
+	origin: Vector2,
+	destination: Vector2,
+	radius: float,
+	danger: DangerMap = null,
+	cut_through: bool = false
 ) -> Vector2:
 	var nearest := INF
 	var blocking := Rect2()
@@ -401,6 +405,9 @@ func detour(
 			blocking = area
 	if nearest == INF:
 		return destination
+	var straight := origin.distance_to(destination)
+	if cut_through and straight > 1.0:
+		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))  # hack through
 	var best := origin  # walled in: stand (attackers then hack their way through)
 	var best_cost := INF
 	var ring := blocking.grow(DETOUR_MARGIN)
@@ -422,7 +429,6 @@ func detour(
 		if cost < best_cost:
 			best = corner
 			best_cost = cost
-	var straight := origin.distance_to(destination)
 	if danger != null and best_cost - straight > BREAK_THROUGH and straight > 1.0:
 		# Up to the work's face, then FieldWorks.strike hacks at it (rams batter it).
 		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))
@@ -489,6 +495,8 @@ func checksum() -> int:
 		data.append([wall.id, wall.center, wall.across, wall.hp, wall.level])
 	for tower in towers:
 		data.append([tower.site, tower.ground, tower.profile.id, tower.level, tower.hp])
+		if tower.aim != 0:
+			data.append(tower.aim)
 	for trap in traps:
 		data.append(
 			[trap.position, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until, trap.hp]

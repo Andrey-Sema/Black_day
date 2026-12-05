@@ -262,7 +262,10 @@ static func _faction_formations(world: SimWorld) -> Array[Kind]:
 	return choices
 
 
-## Nearby towers can hit this approach even when the section itself has an empty slot.
+## Nearby towers can hit this approach even when the section itself has an empty slot. Only
+## towers the attackers can see count (0.21.0): those on the wall and those out on the field
+## before it, not one hidden in the courtyard; and a sector tower only when the approach lies in
+## its field of fire (its blind side is a way in).
 static func crossfire(siege: SiegeBattle, section: SiegeSegment) -> float:
 	var cost := 0.0
 	var center := siege.fortress.face(section, 1, FORMATION_SCOUT_DEPTH)
@@ -270,13 +273,23 @@ static func crossfire(siege: SiegeBattle, section: SiegeSegment) -> float:
 		if tower.section != section.index:
 			cost += _tower_pressure(siege, tower, center)
 	for tower in siege.works.towers:
-		cost += _tower_pressure(siege, tower, center)
+		if seen(siege.fortress, tower):
+			cost += _tower_pressure(siege, tower, center)
 	return minf(220.0, cost)
+
+
+## Whether the attackers outside can see [param tower]: every tower on the wall, a field tower
+## only before the keep's wall (one in the courtyard shows only by its shots, DangerMap).
+static func seen(wall: SiegeFortress, tower: SiegeTower) -> bool:
+	return not tower.on_field() or tower.ground.x >= wall.x
 
 
 static func _tower_pressure(siege: SiegeBattle, tower: SiegeTower, at: Vector2) -> float:
 	if tower.hp <= 0 or tower.profile.damage <= 0:
 		return 0.0
-	var distance := tower.point(siege.fortress).distance_to(at)
+	var point := tower.point(siege.fortress)
+	if not tower.covers(point, at):
+		return 0.0
+	var distance := point.distance_to(at)
 	var reach := tower.reach(siege.catalog) * 0.8
 	return clampf(1.0 - distance / reach, 0.0, 1.0) * 100.0

@@ -43,6 +43,8 @@ func test_selected_shooters_and_towers_near_the_pointer_show_their_reach() -> vo
 	var placing := RangeRings.rings(world, Selection.new(0), far, false, &"cannon")
 	assert_eq(placing.size(), 1, "the tower about to be placed")
 	assert_eq(placing[0][0], far)
+	assert_eq(placing[0].size(), 5, "a cannon shows its sector, not a ring (0.21.0)")
+	assert_eq(near[0].size(), 3, "a bow tower shoots all round")
 
 
 func test_clicking_a_tower_only_fortifies_the_selected_tower() -> void:

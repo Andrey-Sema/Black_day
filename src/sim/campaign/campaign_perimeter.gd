@@ -75,5 +75,5 @@ static func repair(
 		return "This work costs %d gold." % cost
 	state.pay("fort", cost)
 	CampaignTowerRepair.mend_section(state, siege, piece)
-	CampaignFort._store(state, siege)
+	CampaignFort.store(state, siege)
 	return ""

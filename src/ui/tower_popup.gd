@@ -15,6 +15,10 @@ var _repair := Button.new()
 var _power := Button.new()
 var _range := Button.new()
 var _demolish := Button.new()
+## Sector towers (ballista, catapult, cannon, bombard): turn the field of fire.
+var _aim_row := HBoxContainer.new()
+var _aim_left := Button.new()
+var _aim_right := Button.new()
 
 
 func _init() -> void:
@@ -48,6 +52,17 @@ func _init() -> void:
 	_add_action(upgrades, _power, ACTION.UPGRADE_POWER)
 	_add_action(upgrades, _range, ACTION.UPGRADE_RANGE)
 	_add_action(body, _demolish, ACTION.DEMOLISH)
+	body.add_child(_aim_row)
+	for entry: Array in [
+		[_aim_left, "⟲", SiegeCommand.AIM_LEFT], [_aim_right, "⟳", SiegeCommand.AIM_RIGHT]
+	]:
+		var button: Button = entry[0]
+		button.text = entry[1]
+		button.tooltip_text = "Turn the field of fire"
+		button.focus_mode = Control.FOCUS_NONE
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(_request_aim.bind(entry[2] as StringName))
+		_aim_row.add_child(button)
 
 
 func _add_action(row: Container, button: Button, action: SiegeCommand.Action) -> void:
@@ -112,6 +127,14 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		_refresh_truce(world, tower, full)
 	_refresh_upgrade(_power, tower, SiegeTower.Branch.POWER, state, preparing, at_battle)
 	_refresh_upgrade(_range, tower, SiegeTower.Branch.RANGE, state, preparing, at_battle)
+	_aim_row.visible = tower.sector()
+	if tower.sector():
+		_condition.text += (
+			"\n" + tr("Field of fire %d°, turned %+d°") % [roundi(tower.profile.arc), tower.aim]
+		)
+		var can_turn := preparing or siege.phase == SiegeBattle.Phase.ASSAULT
+		_aim_left.disabled = not can_turn
+		_aim_right.disabled = not can_turn
 	var foot := (
 		FieldWorksArt.tower_foot(siege, tower)
 		if tower.on_field()
@@ -193,6 +216,13 @@ func _place_below(foot: Vector2) -> void:
 	var desired := at + Vector2(-size.x * 0.5, 12.0)
 	var minimum := area.position + margin
 	position = desired.clamp(minimum, (area.end - size - margin).max(minimum))
+
+
+func _request_aim(side: StringName) -> void:
+	var command := SiegeCommand.create(0, ACTION.AIM_TOWER, _section, [], side)
+	command.spot = _site if not _point.is_finite() else -1
+	command.point = _point
+	work_requested.emit(command)
 
 
 func _request(action: SiegeCommand.Action) -> void:

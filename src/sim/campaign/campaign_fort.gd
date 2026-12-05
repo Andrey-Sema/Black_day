@@ -29,6 +29,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 			"hp": tower.plain_hp(),
 			"site": tower.site,
 		}
+		CampaignTowerAim.save(tower, towers[str(tower.site)] as Dictionary)
 		CampaignWallTower.mark_saved_tower(siege, tower, towers[str(tower.site)] as Dictionary)
 	for section in siege.fortress.segments:
 		walls.append(section.hp)
@@ -77,19 +78,9 @@ static func works_of(works: FieldWorks) -> Dictionary:
 			)
 		)
 	for tower in works.towers:
-		(
-			towers
-			. append(
-				{
-					"kind": String(tower.profile.id),
-					"x": tower.ground.x,
-					"y": tower.ground.y,
-					"level": tower.level,
-					"branch": int(tower.branch),
-					"hp": tower.plain_hp(),
-				}
-			)
-		)
+		var row := {"kind": String(tower.profile.id), "x": tower.ground.x, "y": tower.ground.y}
+		row.merge({"level": tower.level, "branch": int(tower.branch), "hp": tower.plain_hp()})
+		towers.append(CampaignTowerAim.save(tower, row))
 	for trap in works.traps:
 		if not trap.spent:
 			traps.append(
@@ -189,6 +180,7 @@ static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
 	if hp < 1 or hp > tower.max_hp(siege.catalog):
 		return false
 	tower.hp = hp
+	CampaignTowerAim.restore(siege, tower, row)
 	return true
 
 
@@ -231,6 +223,7 @@ static func _restore_tower(siege: SiegeBattle, site: int, row: Dictionary, walls
 	tower.level = DataConvert.to_int(row["level"], 1)
 	tower.branch = DataConvert.to_int(row["branch"]) as SiegeTower.Branch
 	tower.hp = clampi(DataConvert.to_int(row["hp"]), 1, tower.max_hp(siege.catalog))
+	CampaignTowerAim.restore(siege, tower, row)
 
 
 ## Tower site from a save row, or the section center for legacy saves.
@@ -269,7 +262,7 @@ static func change(
 	if action == SiegeCommand.Action.REPAIR_TOWER:
 		var notice := CampaignTowerRepair.pay_for(state, siege, section, site, at)
 		if notice.is_empty():
-			_store(state, siege)
+			store(state, siege)
 		return notice
 	if action == SiegeCommand.Action.BUILD_WALL_TOWER:
 		return CampaignWallTower.buy(state, siege, section, profile)
@@ -351,7 +344,7 @@ static func change(
 				return "This upgrade is unavailable."
 			tower.upgrade(branch, siege.catalog)
 	state.pay("fort", cost)
-	_store(state, siege)
+	store(state, siege)
 	return ""
 
 
@@ -403,11 +396,11 @@ static func _field_work(
 		if not reason.is_empty():
 			return reason
 	state.pay("fort", cost)
-	_store(state, siege)
+	store(state, siege)
 	return ""
 
 
-static func _store(state: CampaignState, siege: SiegeBattle) -> void:
+static func store(state: CampaignState, siege: SiegeBattle) -> void:
 	var keep_hp: Variant = state.fort.get("keep_hp")
 	state.fort = snapshot(siege)
 	if keep_hp != null:
@@ -505,6 +498,7 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 		if state.gold < cost_of(db.rules.economy, action):
 			return false
 		change(state, db, action, -1, order[1] as StringName, -1, order[2] as Vector2)
+	CampaignTowerAim.rebuild_field(state, db, works)
 	return true
 
 
@@ -537,6 +531,7 @@ static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) ->
 		if not change(state, db, upgrade, section, &"", site).is_empty():
 			return true
 		level += 1
+	CampaignTowerAim.rebuild(state, db, row, site)
 	return true
 
 

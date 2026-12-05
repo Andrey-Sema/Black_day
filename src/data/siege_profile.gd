@@ -25,3 +25,10 @@ var bonus_vs: Dictionary[StringName, float] = {}
 var shock: int = 0
 ## Engines: damage of a shot that hits a tower (machines' "tower_damage", else damage).
 var tower_damage: int = 0
+## Towers: width of the field of fire in degrees (0.21.0, a playtest: ballista, catapult and
+## cannon towers covered the whole field around them). 0 shoots all round; a sector tower hits
+## only what lies within arc / 2 of where it points (SiegeTower.aim), the rest is blind.
+var arc: float = 0.0
+## Cosine of half the arc: a target is in the sector when the cosine of its angle off the aim
+## is at least this.
+var arc_cos: float = -1.0

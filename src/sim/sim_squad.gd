@@ -80,6 +80,9 @@ var surge_until: int = 0
 var tunnel_ready: int = 0
 var tunnel_open: bool = false
 var assault_lane: int = -1
+## Attackers: this squad cuts its own way through the player's field works instead of going
+## round them (0.21.0): a second front whose way round would file through the main front's gap.
+var cut_through: bool = false
 ## Attackers: the squad's place in its wave's formation (AttackPlan): x how far behind the
 ## front row, y how far across the field from the middle of its lane.
 var lane_offset: Vector2 = Vector2.ZERO

@@ -26,7 +26,7 @@ static func buy(
 	if not WallTowerWorks.build(siege, section, profile):
 		return "A wall tower needs an intact section without a gate."
 	state.pay("fort", cost)
-	CampaignFort._store(state, siege)
+	CampaignFort.store(state, siege)
 	return ""
 
 

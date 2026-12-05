@@ -76,6 +76,8 @@ static func checksum(world: SimWorld) -> int:
 				tower.struck_until
 			]
 		)
+		if tower.aim != 0:
+			data.append(tower.aim)
 	for trap: SiegeTrap in siege.traps.values():
 		data.append(
 			[trap.section, trap.profile.id, trap.spent, trap.ready_at, trap.heat_until, trap.hp]

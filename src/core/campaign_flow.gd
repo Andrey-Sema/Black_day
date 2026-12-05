@@ -132,6 +132,9 @@ func _deploy(action: String, argument: String) -> bool:
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
 	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
 		notice = state.build(db, String(command.profile), command.point)
+	elif command.operation == SiegeCommand.Action.AIM_TOWER:
+		var site := command.spot
+		notice = CampaignTowerAim.turn(state, db, command.profile, site, command.point)
 	elif command.operation == SiegeCommand.Action.DEMOLISH:
 		var before := state.gold
 		if command.profile == SiegeCommand.DEMOLISH_FIELD_WALL:

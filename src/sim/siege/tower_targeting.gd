@@ -38,7 +38,8 @@ class Choice:
 
 
 ## Best target of a tower at [param point] with [param reach] and firing [param mode], or a
-## Choice with neither set. [param query] is a scratch buffer for crowd searches.
+## Choice with neither set. [param query] is a scratch buffer for crowd searches. A sector
+## tower ([param tower] with an arc) sees only what lies in its field of fire.
 static func pick(
 	world: SimWorld,
 	siege: SiegeBattle,
@@ -47,7 +48,8 @@ static func pick(
 	mode: StringName,
 	splash: float,
 	query: Array[SimUnit],
-	kind: StringName = &""
+	kind: StringName = &"",
+	tower: SiegeTower = null
 ) -> Choice:
 	var choice := Choice.new()
 	var best := 0.0
@@ -60,7 +62,7 @@ static func pick(
 			continue
 		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
 		var distance := engine.pos.distance_to(point)
-		if distance > cap:
+		if distance > cap or (tower != null and not tower.covers(point, engine.pos)):
 			continue
 		var score := (
 			engine_threat(engine, mode, world.tick) * engine_bonus / (1.0 + distance / reach)
@@ -75,7 +77,7 @@ static func pick(
 		if unit.team == 0 or not unit.is_alive():
 			continue
 		var distance_sq := unit.pos.distance_squared_to(point)
-		if distance_sq > reach_sq:
+		if distance_sq > reach_sq or (tower != null and not tower.covers(point, unit.pos)):
 			continue
 		var score := unit_threat(world, siege, unit) / (1.0 + sqrt(distance_sq) / reach)
 		if profile != null:

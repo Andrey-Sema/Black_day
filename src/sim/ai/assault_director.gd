@@ -339,6 +339,7 @@ func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> 
 func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
 	var squad := world.spawn_squad(kind, 1, _entry(world, point), Vector2.LEFT)
 	squad.assault_lane = lane
+	squad.cut_through = AssaultGaps.shared(world, main_section, lane)
 	squad.march_x = point.x
 	squad.march_speed = rules.march_speed
 	CampWorks.equip(world, squad)

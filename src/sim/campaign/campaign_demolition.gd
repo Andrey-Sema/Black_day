@@ -168,7 +168,7 @@ static func _building_refund(state: CampaignState, building: SiegeBuilding) -> i
 
 
 static func _done(state: CampaignState, siege: SiegeBattle, refund: int) -> String:
-	CampaignFort._store(state, siege)
+	CampaignFort.store(state, siege)
 	if refund > 0:
 		state.earn("demolish", refund)
 	return ""

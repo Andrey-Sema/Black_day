@@ -28,12 +28,16 @@ static func draw(
 		var point: Vector2 = entry[0]
 		var radius: float = entry[1]
 		var color: Color = entry[2]
-		ring(canvas, point, radius, color)
+		if entry.size() > 4:
+			sector(canvas, point, radius, color, entry[3] as float, entry[4] as float)
+		else:
+			ring(canvas, point, radius, color)
 
 
-## The rings to draw: [center on the field, radius, color]. [param pointer] is the pointer on
-## the field; [param building] shows every tower; [param placing] (a tower profile, or &"") the
-## ring of the tower to be placed at the pointer.
+## The rings to draw: [center on the field, radius, color], and for a sector tower also the
+## angle it points at and half its arc (radians). [param pointer] is the pointer on the field;
+## [param building] shows every tower; [param placing] (a tower profile, or &"") the ring of the
+## tower to be placed at the pointer.
 static func rings(
 	world: SimWorld,
 	selection: Selection,
@@ -63,10 +67,16 @@ static func rings(
 			or building
 			or (selected == null and point.distance_to(pointer) <= HOVER_REACH)
 		):
-			found.append([point, TowerLines.reach(siege, tower), TOWERS])
+			var entry: Array = [point, TowerLines.reach(siege, tower), TOWERS]
+			if tower.sector():
+				entry.append_array([tower.facing().angle(), deg_to_rad(tower.profile.arc * 0.5)])
+			found.append(entry)
 	if placing != &"" and siege.catalog.towers.has(placing):
 		var profile := siege.catalog.towers[placing]
-		found.append([pointer, profile.reach * (100 + siege.tower_reach) / 100.0, TOWERS])
+		var entry: Array = [pointer, profile.reach * (100 + siege.tower_reach) / 100.0, TOWERS]
+		if profile.arc > 0.0:
+			entry.append_array([0.0, deg_to_rad(profile.arc * 0.5)])
+		found.append(entry)
 	return found
 
 
@@ -120,4 +130,21 @@ static func ring(canvas: CanvasItem, point: Vector2, radius: float, color: Color
 	canvas.draw_set_transform(BattleSpace.project(point), 0.0, Vector2(1.0, BattleSpace.DEPTH))
 	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, SHADOW, 4.0, true)
 	canvas.draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, Color(color, 0.8), 2.0, true)
+	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## The field of fire of a sector tower: a wedge of [param radius] around [param point] pointing
+## at [param angle], [param half] either side (radians); the rest of the circle is its blind zone.
+static func sector(
+	canvas: CanvasItem, point: Vector2, radius: float, color: Color, angle: float, half: float
+) -> void:
+	canvas.draw_set_transform(BattleSpace.project(point), 0.0, Vector2(1.0, BattleSpace.DEPTH))
+	var steps := maxi(8, ceili(half * 2.0 / TAU * 96.0))
+	var outline := PackedVector2Array([Vector2.ZERO])
+	for i in steps + 1:
+		outline.append(Vector2.from_angle(angle - half + half * 2.0 * i / steps) * radius)
+	outline.append(Vector2.ZERO)
+	canvas.draw_colored_polygon(outline.slice(0, outline.size() - 1), Color(color, 0.09))
+	canvas.draw_polyline(outline, SHADOW, 4.0, true)
+	canvas.draw_polyline(outline, Color(color, 0.8), 2.0, true)
 	canvas.draw_set_transform(Vector2.ZERO)

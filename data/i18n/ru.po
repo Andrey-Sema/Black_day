@@ -6846,3 +6846,21 @@ msgstr "Нажмите, чтобы заменить участок стены б
 
 msgid "Replace this section with a tower · %d gold"
 msgstr "Заменить этот участок башней · %d зол."
+
+msgid "Turn the field of fire"
+msgstr "Повернуть сектор обстрела"
+
+msgid "Field of fire %d°, turned %+d°"
+msgstr "Сектор обстрела %d°, поворот %+d°"
+
+msgid "This tower shoots all round."
+msgstr "Эта башня стреляет во все стороны."
+
+msgid "The tower cannot turn further."
+msgstr "Дальше башню не повернуть."
+
+msgid "Field of fire"
+msgstr "Сектор обстрела"
+
+msgid "Fires only into its sector: turn it in the tower's menu, the rest is blind."
+msgstr "Стреляет только в своём секторе: поверните его в меню башни, остальное — слепая зона."

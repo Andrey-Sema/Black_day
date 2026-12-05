@@ -417,6 +417,8 @@ func checksum() -> int:
 			data.append(squad.siege_detour_until)
 		if squad.front_files > 0:
 			data.append(squad.front_files)
+		if squad.cut_through:
+			data.append(-7)
 		data.append(hash(squad.speed_factor))
 		data.append(hash(squad.march_speed))
 		if squad.assault_marker.is_finite():

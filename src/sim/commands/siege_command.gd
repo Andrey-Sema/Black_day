@@ -27,6 +27,9 @@ enum Action {
 	REPAIR_FIELD_WALL,
 	REPAIR_TOWER,
 	BUILD_WALL_TOWER,
+	## Turns a sector tower's field of fire (profile AIM_LEFT or AIM_RIGHT), in battle or
+	## between campaign battles (0.21.0). Free; in battle the turn holds the next shot.
+	AIM_TOWER,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -42,6 +45,9 @@ const WALL_ALONG := &"along"
 const WALL_ACROSS := &"across"
 ## Profile of DEMOLISH for a player-built wall, not a tower or building.
 const DEMOLISH_FIELD_WALL := &"field_wall"
+## Profiles of AIM_TOWER: the sector turns counter-clockwise (up the screen) or clockwise.
+const AIM_LEFT := &"left"
+const AIM_RIGHT := &"right"
 
 const GATE_ACTIONS: Array[Action] = [
 	Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE
@@ -102,10 +108,12 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.BUILD_WALL_TOWER:
+	if operation < Action.OPEN_GATE or operation > Action.AIM_TOWER:
 		return "unknown siege action"
 	if operation == Action.REPAIR_TOWER:
 		return _validate_tower_repair(world)
+	if operation == Action.AIM_TOWER:
+		return _validate_aim(world.siege)
 	if (
 		operation
 		in [
@@ -146,6 +154,26 @@ func _validate_section_work(world: SimWorld) -> String:
 	if squad_error.is_empty() and operation == Action.BUILD_WALL_TOWER:
 		return WallTowerWorks.blocker(world.siege, target, profile, world)
 	return squad_error
+
+
+func _validate_aim(siege: SiegeBattle) -> String:
+	if profile not in [AIM_LEFT, AIM_RIGHT]:
+		return "unknown turn"
+	var tower := _target_tower(siege)
+	if tower == null or tower.hp <= 0:
+		return "select a tower"
+	return "" if tower.sector() else "this tower shoots all round"
+
+
+## Degrees AIM_TOWER turns a sector by.
+func aim_degrees(catalog: SiegeCatalog) -> int:
+	var step := roundi(catalog.number("tower_aim_step"))
+	return -step if profile == AIM_LEFT else step
+
+
+## Turns [param tower]'s sector as this AIM_TOWER command asks; true when it turned.
+func turn_tower(catalog: SiegeCatalog, tower: SiegeTower) -> bool:
+	return tower.turn(aim_degrees(catalog), roundi(catalog.number("tower_aim_limit")))
 
 
 func _validate_tower_repair(world: SimWorld) -> String:
@@ -215,6 +243,9 @@ func apply(world: SimWorld) -> void:
 	if operation in [Action.NIGHT_REPAIR, Action.REPAIR_TOWER]:
 		_upkeep(world)
 		return
+	if operation == Action.AIM_TOWER:
+		_aim(world)
+		return
 	if siege.phase != SiegeBattle.Phase.ASSAULT:
 		return
 	if operation in PREPARATION_ACTIONS:
@@ -226,6 +257,18 @@ func apply(world: SimWorld) -> void:
 	match operation:
 		Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE:
 			siege.set_gate(world, operation, target)
+
+
+func _aim(world: SimWorld) -> void:
+	var siege := world.siege
+	var tower := _target_tower(siege)
+	if tower == null or tower.hp <= 0 or not turn_tower(siege.catalog, tower):
+		return
+	if tower.on_field():
+		siege.works.revision += 1
+	if siege.phase == SiegeBattle.Phase.ASSAULT:
+		var hold := roundi(siege.catalog.number("tower_aim_seconds") * SimWorld.TICK_RATE)
+		tower.ready_at = maxi(tower.ready_at, world.tick + hold)
 
 
 func _upkeep(world: SimWorld) -> void:

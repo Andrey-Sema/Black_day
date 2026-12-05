@@ -20,6 +20,13 @@ var ready_at: int = 0
 var struck_until: int = 0
 ## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
 var ground: Vector2 = Vector2.INF
+## Where a sector tower (profile.arc) points: degrees from straight out to the field (+x),
+## turned by the player (SiegeCommand.Action.AIM_TOWER). Towers that shoot all round ignore it.
+var aim: int = 0:
+	set(value):
+		aim = value
+		_facing = Vector2.RIGHT.rotated(deg_to_rad(float(value)))
+var _facing := Vector2.RIGHT
 
 
 func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
@@ -36,6 +43,41 @@ func point(wall: SiegeFortress) -> Vector2:
 
 func on_field() -> bool:
 	return ground.is_finite()
+
+
+## True for a tower that fires only into a sector (ballista, catapult, cannon, bombard).
+func sector() -> bool:
+	return profile.arc > 0.0
+
+
+## Unit vector of where the tower points.
+func facing() -> Vector2:
+	return _facing
+
+
+## Whether [param target] lies in the field of fire of the tower standing at [param from]:
+## always for a tower that shoots all round. The tower's own spot counts as inside.
+func covers(from: Vector2, target: Vector2) -> bool:
+	if not sector():
+		return true
+	var offset := target - from
+	if offset.length_squared() < 1.0:
+		return true
+	return offset.normalized().dot(_facing) >= profile.arc_cos
+
+
+## Turns the sector by [param degrees]: a wall tower at most [param limit] either way from
+## straight out (it cannot shoot into its own courtyard), a field tower all round. True when
+## the aim changed.
+func turn(degrees: int, limit: int) -> bool:
+	if not sector() or degrees == 0:
+		return false
+	var before := aim
+	if on_field():
+		aim = posmod(aim + degrees + 180, 360) - 180
+	else:
+		aim = clampi(aim + degrees, -limit, limit)
+	return aim != before
 
 
 func max_hp(catalog: SiegeCatalog) -> int:

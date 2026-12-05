@@ -357,7 +357,9 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 			goal = fortress.face(fortress.segments[engine.target_section], 1, radius + 4.0)
 	if works.is_empty():
 		return goal
-	return works.detour(squad.anchor, goal, radius, danger if squad.team == 1 else null)
+	if squad.team != 1:
+		return works.detour(squad.anchor, goal, radius)
+	return works.detour(squad.anchor, goal, radius, danger, squad.cut_through)
 
 
 func anchor_step(squad: SimSquad, to: Vector2) -> Vector2:

@@ -101,6 +101,8 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"catapult": "Catapult: hurls a great stone into the crowd; smashes siege engines.",
 	&"repair": "Repairs wall sections and towers nearby and collapses enemy mines.",
 }
+## Added to the hint of a tower that fires only into a sector (0.21.0).
+const SECTOR: String = "Fires only into its sector: turn it in the tower's menu, the rest is blind."
 ## Roles of single towers (0.15.0), over the hint of their mode.
 const TOWER_ROLES: Dictionary[StringName, String] = {
 	&"arrow": "Bow tower: quick arrows, best on light infantry and flyers; weak on armour.",

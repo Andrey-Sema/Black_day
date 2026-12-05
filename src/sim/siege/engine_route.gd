@@ -17,6 +17,8 @@ const MIN_BLOW: int = 40
 ## further than MAX_HOLD px from the keep's wall.
 const OUT_OF_REACH_MARGIN: float = 30.0
 const MAX_HOLD: float = 1000.0
+## Step (px) of the search for the edge of a sector tower's field of fire.
+const SECTOR_PROBE: float = 16.0
 
 
 ## Moves [param engine] up to [param travel] px towards [param goal] round the field works.
@@ -69,8 +71,23 @@ static func out_of_reach(siege: SiegeBattle, y: float, line_x: float) -> float:
 		var point := tower.point(siege.fortress)
 		var rise := absf(point.y - y)
 		if rise < reach:
-			x = maxf(x, point.x + sqrt(reach * reach - rise * rise))
+			x = maxf(x, _reach_end(tower, point, y, sqrt(reach * reach - rise * rise)))
 	return minf(x, siege.fortress.x + MAX_HOLD)
+
+
+## The furthest x at height [param y] that [param tower] at [param point] still hits, its circle
+## being [param half] px either side there: the circle's edge for a tower that shoots all round;
+## for a sector tower the last spot inside its sector (0.21.0: the foot waits in its blind
+## zone), or -INF when the sector misses the line.
+static func _reach_end(tower: SiegeTower, point: Vector2, y: float, half: float) -> float:
+	if not tower.sector():
+		return point.x + half
+	var x := point.x + half
+	while x >= point.x - half:
+		if tower.covers(point, Vector2(x, y)):
+			return x + OUT_OF_REACH_MARGIN * 0.5
+		x -= SECTOR_PROBE
+	return -INF
 
 
 ## [param engine] strikes the field wall or tower against it, once per its period.

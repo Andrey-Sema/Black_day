@@ -166,7 +166,15 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return
 	var choice := TowerTargeting.pick(
-		world, siege, point, reach, mode, tower.profile.splash, siege.scratch, tower.profile.id
+		world,
+		siege,
+		point,
+		reach,
+		mode,
+		tower.profile.splash,
+		siege.scratch,
+		tower.profile.id,
+		tower
 	)
 	var machine := choice.machine
 	var unit := choice.unit

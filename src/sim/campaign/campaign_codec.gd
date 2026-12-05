@@ -511,6 +511,9 @@ static func _valid_tower(row: Dictionary, catalog: SiegeCatalog) -> bool:
 	var branch := _read_range(row, "branch", 0, SiegeTower.Branch.RANGE)
 	if not catalog.towers.has(kind) or level < 0 or branch < 0 or (level == 1) != (branch == 0):
 		return false
+	var aim := DataConvert.to_float(row.get("aim", 0), INF)
+	if not is_finite(aim) or aim != floorf(aim) or absf(aim) > 180.0:
+		return false
 	var tower := SiegeTower.new(0, catalog.towers[kind])
 	tower.level = level
 	return _read_range(row, "hp", 1, tower.max_hp(catalog)) > 0

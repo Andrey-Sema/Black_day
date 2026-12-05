@@ -25,6 +25,9 @@ const RULES: Dictionary[String, Vector2] = {
 	"tower_crowd_percent": Vector2(0, 300),
 	"tower_miss_percent": Vector2(0, 90),
 	"second_line_reach_percent": Vector2(0, 100),
+	"tower_aim_step": Vector2(5, 90),
+	"tower_aim_limit": Vector2(0, 90),
+	"tower_aim_seconds": Vector2(0, 10),
 	"keep_radius": Vector2(10, 400),
 	"assault_seconds": Vector2(10, 600),
 	"night_seconds": Vector2(1, 60),
@@ -242,6 +245,11 @@ func _profile(section: String, id: String, row: Dictionary, tick_rate: int) -> S
 		profile.pierce = _number(row, "pierce", Vector2(0, 1), path)
 		if row.has("shock"):
 			profile.shock = roundi(_number(row, "shock", Vector2(0, 60), path))
+		if row.has("arc"):
+			profile.arc = _number(row, "arc", Vector2(10, 360), path)
+			if profile.arc >= 360.0:
+				profile.arc = 0.0
+			profile.arc_cos = cos(deg_to_rad(profile.arc * 0.5)) if profile.arc > 0.0 else -1.0
 		var bonus: Variant = row.get("bonus", {})
 		if not bonus is Dictionary:
 			errors.append("%s: %s.bonus must be an object" % [_source, path])

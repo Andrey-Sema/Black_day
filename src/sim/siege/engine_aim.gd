@@ -66,7 +66,7 @@ static func choose(siege: SiegeBattle, engine: SiegeMachine) -> SiegeTower:
 		var distance := _distance(siege, engine, tower)
 		if distance > reach:
 			continue
-		var score := _score(siege, tower, distance)
+		var score := _score(siege, tower, distance, engine.pos)
 		if score < best_score:
 			best_score = score
 			best = tower
@@ -130,14 +130,17 @@ static func _distance(siege: SiegeBattle, engine: SiegeMachine, tower: SiegeTowe
 	return engine.pos.distance_to(tower.point(siege.fortress))
 
 
-static func _score(siege: SiegeBattle, tower: SiegeTower, distance: float) -> float:
+static func _score(siege: SiegeBattle, tower: SiegeTower, distance: float, from: Vector2) -> float:
 	var catalog := siege.catalog
 	var share := float(tower.hp) / float(maxi(1, tower.max_hp(catalog)))
 	var score := distance + share * HEALTH_PUSH
 	if tower.profile.damage <= 0:
 		score += SUPPORT_PUSH
-	elif TowerLines.reach(siege, tower) >= distance:
-		score -= THREAT_PULL
+	elif (
+		TowerLines.reach(siege, tower) >= distance
+		and tower.covers(tower.point(siege.fortress), from)
+	):
+		score -= THREAT_PULL  # a sector tower facing away cannot hit back (0.21.0)
 	return score
 
 

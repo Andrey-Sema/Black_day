@@ -98,7 +98,7 @@ static func place(state: CampaignState, db: GameDB, kind: String, at: Vector2) -
 		siege.powder_hp = capacity(siege.catalog, kind)
 	else:
 		siege.works.buildings.append(SiegeBuilding.new(kind, point, capacity(siege.catalog, kind)))
-	CampaignFort._store(state, siege)
+	CampaignFort.store(state, siege)
 	return ""
 
 
