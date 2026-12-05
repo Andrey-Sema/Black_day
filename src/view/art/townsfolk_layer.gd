@@ -75,21 +75,28 @@ func _init() -> void:
 
 ## Takes what the town looks like this frame: [param folk] townsfolk and [param crew] quarry
 ## workers, out in [param peaceful] times (morning, night) and hiding otherwise.
-func show_town(world: SimWorld, folk: int, crew: int, peaceful: bool) -> void:
+func show_town(
+	world: SimWorld,
+	folk: int,
+	crew: int,
+	peaceful: bool,
+	plots: Array[CitadelBuildings.Plot] = [],
+	replotted: bool = false
+) -> void:
 	if world == null or world.siege == null:
 		_wanted = 0
 		_crew = 0
 		walkers.clear()
 		return
-	if world.siege.works.revision != _revision or _doors.is_empty():
+	if world.siege.works.revision != _revision or _doors.is_empty() or replotted:
 		_revision = world.siege.works.revision
-		_read_places(world.siege)
+		_read_places(world.siege, plots)
 	_peaceful = peaceful
 	_wanted = clampi(folk, 0, MAX_FOLK) if not _homes.is_empty() else 0
 	_crew = clampi(crew, 0, MAX_FOLK - _wanted) if _doors.has("quarry") else 0
 
 
-func _read_places(siege: SiegeBattle) -> void:
+func _read_places(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> void:
 	_court = CitadelBuildings.court_point(siege)
 	_doors.clear()
 	_homes.clear()
@@ -106,13 +113,14 @@ func _read_places(siege: SiegeBattle) -> void:
 		var foot: Vector2 = _court + (prop[1] as Vector2)
 		var width: float = prop[2]
 		_cover(CitadelCourt.footprint(prop[0] as Texture2D, foot, width), foot.y)
-	for building in siege.works.buildings:
+	var placed := plots if not plots.is_empty() else CitadelBuildings.fit_plots(siege)
+	for plot in placed:
+		var building := plot.building
 		if building.hp <= 0:
 			continue
 		var base := BattleSpace.project(building.point)
 		var door := base + Vector2(0.0, 6.0)
-		if CitadelBuildings.BUILDINGS.has(building.kind):
-			_cover(CitadelBuildings.footprint(building.kind, base), base.y)
+		_cover(plot.body(), base.y)
 		if not _doors.has(building.kind):
 			_doors[building.kind] = door
 		if building.kind in ["house", "tenement"]:

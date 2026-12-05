@@ -5,7 +5,7 @@ use the same), the painter's ink line and the sheet render with baked ground sha
     for i, build in enumerate(builds):
         b = bd.build.Builder(seed=i, offset=stage.cell(i))
         build(b, materials)
-        b.finish(stage.inked)
+        b.finish(stage.inked, soft=stage.soft)
     stage.bake(path)                                       # PNG, 4 px per world px
 """
 import math
@@ -29,6 +29,8 @@ class Stage:
         self.catchers = []
         self.inked = bpy.data.collections.new("inked")
         self.scene.collection.children.link(self.inked)
+        self.soft = bpy.data.collections.new("soft")
+        self.scene.collection.children.link(self.soft)
 
     def cell(self, index):
         """Moves to cell `index`, lays its ground shadow catcher, returns the builder offset."""
@@ -48,7 +50,8 @@ class Stage:
     def ink(self, thickness=1.7, color=(.11, .07, .04), alpha=.85):
         """Freestyle lines on the outline and where materials meet (beam on plaster, frame on
         an opening, roof on wall): the painter's dark accent. Not on every stone or slate: the
-        joints are shaded by the materials' cavity term. Only objects in `inked` get lines."""
+        joints are shaded by the materials' cavity term. Only objects in `inked` get lines; straw
+        and hay (`soft`) none: a line on every bundle makes thatch read as boards."""
         scene = self.scene
         scene.render.use_freestyle = True
         scene.render.line_thickness_mode = 'ABSOLUTE'
@@ -56,6 +59,12 @@ class Stage:
         layer.use_freestyle = True
         settings = layer.freestyle_settings
         settings.crease_angle = math.radians(120)
+        style = bpy.data.linestyles.new("ink")
+        style.color = color
+        style.alpha = alpha
+        style.thickness = thickness * self.sheet_density() / DENSITY
+        style.chaining = 'PLAIN'
+        # A new view layer already holds one lineset (without a style): reuse it.
         lineset = settings.linesets[0] if settings.linesets else settings.linesets.new("ink")
         lineset.select_by_collection = True
         lineset.collection = self.inked
@@ -64,12 +73,7 @@ class Stage:
         lineset.select_crease = False
         lineset.select_material_boundary = True
         lineset.select_external_contour = True
-        style = lineset.linestyle or bpy.data.linestyles.new("ink")
         lineset.linestyle = style
-        style.color = color
-        style.alpha = alpha
-        style.thickness = thickness * self.sheet_density() / DENSITY
-        style.chaining = 'PLAIN'
 
     def sheet_density(self):
         return K.SCALE
