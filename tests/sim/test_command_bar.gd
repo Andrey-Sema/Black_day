@@ -63,6 +63,45 @@ func test_tower_and_trap_pages_always_arm_free_placement() -> void:
 	panel.free()
 
 
+func test_gate_tab_lists_one_ordinary_gate_without_wall_actions() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var world := SimWorld.new(db, 2, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var wall := world.siege.fortress
+	assert_true(wall.ring == null)
+	panel.bind_scenario(world.siege)
+	panel.update_scenario(world, [])
+	assert_eq(panel._gates._buttons.keys(), [wall.gate_index])
+	assert_eq(panel.walls_page.get_child_count(), 3, "gate picker, commands and status only")
+	assert_eq(panel.walls_page.get_child(0), panel._gates)
+	assert_eq(panel.walls_page.get_child(1).get_child_count(), 3, "door, grate and repair")
+	assert_eq(panel.walls_page.get_child(2), panel._gate_info)
+	assert_true(panel._gate_repair.disabled, "an intact gate does not need repair")
+	var gate := wall.segments[wall.gate_index]
+	panel.order_requested.connect(
+		func(action: SiegeCommand.Action, target: int, _profile: StringName, _site: int) -> void:
+			assert_eq(target, gate.index)
+			world.siege.set_gate(world, action, target)
+	)
+	var door := panel._buttons[SiegeCommand.Action.OPEN_GATE]
+	door.pressed.emit()
+	assert_true(gate.passable())
+	panel.update_scenario(world, [])
+	door.pressed.emit()
+	assert_false(gate.passable())
+	var builds: Array = []
+	panel.place_requested.connect(
+		func(action: SiegeCommand.Action, profile: StringName) -> void:
+			builds.append([action, profile])
+	)
+	var column := panel._tower_row.get_parent()
+	var field := column.get_child(column.get_child_count() - 1)
+	(field.get_child(0) as Button).pressed.emit()
+	assert_eq(builds, [[SiegeCommand.Action.BUILD_WALL, SiegeCommand.WALL_ALONG]])
+	panel.free()
+
+
 func test_grate_control_lowers_and_raises_the_visible_barrier() -> void:
 	var panel := SiegePanel.new()
 	tree.root.add_child(panel)

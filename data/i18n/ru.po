@@ -2169,6 +2169,15 @@ msgstr "Цвета вашего войска."
 msgid "Squad orders"
 msgstr "Приказы"
 
+msgid "Gates"
+msgstr "Ворота"
+
+msgid "Open, close or repair the selected gate."
+msgstr "Откройте, закройте или отремонтируйте выбранные ворота."
+
+msgid "Build towers and field walls."
+msgstr "Стройте башни и полевые стены."
+
 msgid "Walls & gate"
 msgstr "Стены и ворота"
 
