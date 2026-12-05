@@ -5,6 +5,7 @@ blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --field
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --ring-curtain [--ring-front] [--half-module]
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse [--ring-rear] [--half-module]
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --ring-corners
 python tools/art/bake_gatehouse.py [--gatehouse|--field] [--out=PATH]   (with the bpy module)
 --field bakes field_walls.png: the rampart turned to run across the field and thinned to a
 field wall (FIELD_SQUEEZE), one row per masonry rank (decor), columns are the damage stages.
@@ -29,8 +30,11 @@ FIELD = "--field" in sys.argv
 RING_CURTAIN = "--ring-curtain" in sys.argv
 RING_REAR = "--ring-rear" in sys.argv
 RING_FRONT = "--ring-front" in sys.argv
+RING_CORNERS = "--ring-corners" in sys.argv
 HALF_MODULE = "--half-module" in sys.argv
-if RING_CURTAIN:
+if RING_CORNERS:
+    name = "ring_corners.png"
+elif RING_CURTAIN:
     name = "ring_front_64.png" if RING_FRONT else "ring_curtain_64.png" if HALF_MODULE else "ring_curtain.png"
 elif GATEHOUSE:
     name = "ring_rear_gatehouse" if RING_REAR else "ring_front_gatehouse" if HALF_MODULE else "gatehouse"
@@ -343,32 +347,177 @@ def wall(stage, rank, field=False, turn=0, span=1.0):
     c.finish()
 
 
-def ring_corner():
-    # A square knuckle over the union of the returns and main curtain. Full 64 x 64 thickness.
-    c = Cell(7)
-    c.box(0, 0, 0, 62.0, 62.0, WALK_HEIGHT - 4, MORTAR)
-    c.ashlar(0, 0, 0, 64, 64, 3.8, DIRT[0])
-    for row in range(12):
-        z = 3.8 + row * 6.0
-        pieces = 4 if row % 2 else 3
-        span = 63.2 / pieces
-        for j in range(pieces):
-            a = -31.6 + (j + .5) * span
-            for side in (-1, 1):
-                shade = c.random.choice(LIMESTONE)
-                c.ashlar(a, side * 30.1, z, span - .1, 3.0, 5.97, shade, .48)
-                c.ashlar(side * 30.1, a, z, 3.0, span - .1, 5.97, shade, .48)
-    for y in (-21, 0, 21):
-        for x in (-21, 0, 21):
-            c.ashlar(x, y, WALK_HEIGHT - 4, 20.85, 20.85, 2.1, c.random.choice(PAVING), .45)
-    for side in (-1, 1):
-        for a in (-24, 0, 24):
-            c.ashlar(a, side * 26, WALK_HEIGHT - 2, 16, 10, 6.0, LIMESTONE[0], .47)
-            c.ashlar(side * 26, a, WALK_HEIGHT - 2, 10, 16, 6.0, LIMESTONE[0], .47)
-            if a == 0:
-                c.ashlar(a, side * 26, WALK_HEIGHT + 4, 9, 10, 10, QUOINS[0], .6)
-                c.ashlar(side * 26, a, WALK_HEIGHT + 4, 10, 9, 10, QUOINS[0], .6)
+# The four corners of the ring, one cell each (columns: SiegeRing.corners order NE, NW, SW,
+# SE), one row per masonry rank. A corner continues the 64-unit modules it joins: the same
+# coping rows, flagstones, rails and merlon rhythm (ring_curtain_64 / ring_front_64), with the
+# walk turning inside an L of parapet on the two outer sides. Only a south corner shows its
+# face: north of the courtyard the rear and front walls run on south over the corner's face.
+# Coordinates below are field offsets from the corner (x east, y south); the curtains carry
+# their rank decoration on their east and south parapets, so the corners do too.
+CORNER_OUTWARD = ((1, -1), (-1, -1), (-1, 1), (1, 1))
+MODULE_HALF = 32.0
+RAIL_IN = 25.8
+
+
+def corner_box(c, x0, x1, y0, y1, z, h, color, bevel=.4):
+    c.ashlar((x0 + x1) / 2, -(y0 + y1) / 2, z, abs(x1 - x0), abs(y1 - y0), h, color, bevel)
+
+
+def grid_pieces(lo, hi, step=4.0, phase=-30.0):
+    """Cuts [lo, hi] at the module's joints (every step, centred on phase)."""
+    cuts = [lo]
+    edge = phase - step / 2
+    while edge < hi:
+        if edge > lo + .3:
+            cuts.append(edge)
+        edge += step
+    cuts.append(hi)
+    return [(a, b) for a, b in zip(cuts, cuts[1:]) if b - a > .3]
+
+
+def corner_band(sign, near, far):
+    """The span from `near` to `far` units out on the side `sign` points to."""
+    a, b = sign * near, sign * far
+    return min(a, b), max(a, b)
+
+
+def ring_corner(corner, rank):
+    c = Cell(rank * 4 + corner)
+    ex, ey = CORNER_OUTWARD[corner]
+    south = ey > 0
+    if south:
+        corner_face(c, ex)
+    # Coping: rows across the corner as on the side runs, flush with the joints inside.
+    x0, x1 = corner_band(ex, -MODULE_HALF, 31.1)
+    for a, b in grid_pieces(*corner_band(ey, -MODULE_HALF, 31.1)):
+        corner_box(c, x0, x1, a, b, WALK_HEIGHT - 5.4, 3.85, LIMESTONE[3], .40)
+    corner_walk(c, ex, ey, rank)
+    corner_parapets(c, ex, ey, rank)
     c.finish()
+
+
+def corner_face(c, ex):
+    # The south face continues the bottom run's coursed face; its west or east end is the
+    # outer corner, battered like the curtain.
+    x0, x1 = corner_band(ex, -MODULE_HALF, 31.5)
+    corner_box(c, x0, x1, -31.5, 31.5, .05, 3.8, DIRT[0], .84)
+    corner_box(c, x0, x1, -30.05, 30.05, 3.5, 2.2, LIMESTONE[3], .55)
+    x0, x1 = corner_band(ex, -MODULE_HALF, 27.25)
+    c.box((x0 + x1) / 2, 0, 4, x1 - x0, 54.5, WALK_HEIGHT - 8, MORTAR)
+    for row in range(12):
+        z = 3.7 + row * 6.0
+        face = 29.05 - min(row, 8) * .215
+        lo, hi = corner_band(ex, -MODULE_HALF, face)
+        x = lo
+        while x < hi - .3:
+            length = min(c.random.uniform(4.35, 9.3), hi - x)
+            shades = LIMESTONE + DIRT if row < 2 else LIMESTONE + QUOINS[2:]
+            c.ashlar(x + length / 2, 0, z, length - .21, face * 2, 5.96,
+                     c.random.choice(shades), c.random.uniform(.44, .80))
+            x += length
+    for _ in range(12):
+        if c.random.random() < .45:
+            continue
+        r = c.random.uniform(1.2, 3.1)
+        x = c.random.uniform(*corner_band(ex, -MODULE_HALF + 1, 30.5))
+        c.cone(x, -31.9 + c.random.uniform(-.5, .5), 0, r, r * .55,
+               c.random.uniform(.9, 2.6), 6, c.random.choice(MOSS), c.random.uniform(0, math.tau))
+
+
+def corner_walk(c, ex, ey, rank):
+    # Flagstones: the side run's two columns come through the corner to the outer shoulder;
+    # the rear or front wall's columns stop at them.
+    x0, x1 = corner_band(ex, -MODULE_HALF, 13.2)
+    corner_box(c, x0, x1, -13.2, 13.2, WALK_HEIGHT - 2.3, .6, MORTAR, .18)
+    y0, y1 = corner_band(ey, -MODULE_HALF, -13.2)
+    corner_box(c, -13.2, 13.2, y0, y1, WALK_HEIGHT - 2.3, .6, MORTAR, .18)
+    for column in range(2):
+        across = (column - .5) * 13.1
+        for a, b in flag_runs(c, MODULE_HALF + 13.2, column):
+            x0, x1 = sorted((ex * (a - MODULE_HALF), ex * (b - MODULE_HALF)))
+            corner_flag(c, x0, x1, across - 6.4, across + 6.4)
+        for a, b in flag_runs(c, MODULE_HALF - 13.2, column):
+            y0, y1 = sorted((ey * (a - MODULE_HALF), ey * (b - MODULE_HALF)))
+            corner_flag(c, across - 6.4, across + 6.4, y0, y1)
+    # Shoulders: an L along the outer parapets, a square at the inner corner. The curtains
+    # dress the shoulder of their east and south parapets by rank.
+    outer = corner_band(ey, 13.675, 31.325)
+    for a, b in grid_pieces(*corner_band(ex, -MODULE_HALF, 31.325)):
+        corner_box(c, a, b, *outer, WALK_HEIGHT - 2, 1.95, shoulder(c, rank, ey > 0), .38)
+    side = corner_band(ex, 13.675, 31.325)
+    for a, b in grid_pieces(*corner_band(ey, -MODULE_HALF, 13.675)):
+        corner_box(c, *side, a, b, WALK_HEIGHT - 2, 1.95, shoulder(c, rank, ex > 0), .38)
+    inner = corner_band(ey, -MODULE_HALF, -13.675)
+    for a, b in grid_pieces(*corner_band(ex, -MODULE_HALF, -13.675)):
+        corner_box(c, a, b, *inner, WALK_HEIGHT - 2, 1.95, shoulder(c, rank, ey < 0), .38)
+
+
+def shoulder(c, rank, dressed):
+    if not dressed or rank == 0:
+        return c.random.choice(LIMESTONE)
+    if rank >= 2 and c.random.random() < .45:
+        return c.random.choice(REPAIR_STONE)
+    return c.random.choice(QUOINS)
+
+
+def flag_runs(c, length, column):
+    """Slabs from the joint inward: the second column starts half a slab late, as on the
+    curtains, so neighbouring rows never share a seam."""
+    runs = [(0.0, 2.75)] if column else []
+    t = runs[-1][1] if runs else 0.0
+    while t < length - .3:
+        end = min(t + c.random.uniform(4.5, 7.5), length)
+        runs.append((t, end))
+        t = end
+    return [(a, b) for a, b in runs if b - a > .5]
+
+
+def corner_flag(c, x0, x1, y0, y1):
+    corner_box(c, x0 + .15, x1 - .15, y0 + .1, y1 - .1,
+               WALK_HEIGHT - 1.9 + c.random.uniform(-.08, .1), 1.9,
+               c.random.choice(PAVING), .34)
+
+
+def corner_parapets(c, ex, ey, rank):
+    # Rails: the side run's outer rail spans the corner, the end wall's stops at it; the two
+    # inner rails meet in one post. Merlons keep each run's rhythm (every 8 units, 5 long), a
+    # square merlon caps the outer corner and the nearest merlons give way to it.
+    rail_y = corner_band(ey, RAIL_IN, MODULE_HALF)
+    for a, b in grid_pieces(*corner_band(ex, -MODULE_HALF, MODULE_HALF)):
+        corner_box(c, a, b, *rail_y, WALK_HEIGHT - 1.8, 4.4, LIMESTONE[0], .42)
+    rail_x = corner_band(ex, RAIL_IN, MODULE_HALF)
+    for a, b in grid_pieces(*corner_band(ey, -MODULE_HALF, RAIL_IN)):
+        corner_box(c, *rail_x, a, b, WALK_HEIGHT - 1.8, 4.4, LIMESTONE[0], .42)
+    post_x = corner_band(ex, -MODULE_HALF, -RAIL_IN)
+    post_y = corner_band(ey, -MODULE_HALF, -RAIL_IN)
+    corner_box(c, *post_x, *post_y, WALK_HEIGHT - 1.8, 4.4, LIMESTONE[0], .42)
+    cap = (*corner_band(ex, RAIL_IN, 32.6), *corner_band(ey, RAIL_IN, 32.6))
+    merlons = [(cap, 0)]
+    for along in range(-30, 27, 8):
+        dressed = ey > 0 and -22 <= along <= 18
+        box = (along - 2.5, along + 2.5, *corner_band(ey, 25.2, 32.6))
+        merlons.append((box, rank if dressed else 0))
+    for along in range(-26, 31, 8):
+        dressed = ex > 0 and -18 <= along <= 22
+        merlons.append(((*corner_band(ex, 25.2, 32.6), along - 2.5, along + 2.5),
+                        rank if dressed else 0))
+    for box, guard in merlons[1:]:
+        if apart(box, cap):
+            merlon(c, box, guard)
+    merlon(c, cap, 0)
+
+
+def apart(a, b, gap=1.2):
+    return a[1] + gap <= b[0] or b[1] + gap <= a[0] or a[3] + gap <= b[2] or b[3] + gap <= a[2]
+
+
+def merlon(c, box, guard):
+    x0, x1, y0, y1 = box
+    h = 13.2 if guard == 3 else 8.0
+    color = QUOINS[guard % len(QUOINS)] if guard else c.random.choice(LIMESTONE)
+    corner_box(c, x0, x1, y0, y1, WALK_HEIGHT + 2.3, h, color, .67)
+    corner_box(c, x0 - .3, x1 + .3, y0 - .4, y1 + .4, WALK_HEIGHT + 2.1 + h, 1.75,
+               QUOINS[0 if guard else 1], .40)
 
 
 def gallery():
@@ -638,8 +787,10 @@ elif RING_CURTAIN:
         for damage in range(3):
             wall(damage, rank, turn=turn, span=span)
     rampart_breach(turn=turn, span=span)
-    if not RING_FRONT:
-        ring_corner()
+elif RING_CORNERS:
+    for rank in range(4):
+        for corner in range(4):
+            ring_corner(corner, rank)
 elif FIELD:
     for rank in range(4):
         for damage in range(3):

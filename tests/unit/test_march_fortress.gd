@@ -25,16 +25,37 @@ func test_ring_tiles_use_the_wall_walk_height_without_clipping() -> void:
 		var cell := Rect2i(Vector2i(index % 4, index / 4) * tile_size, tile_size)
 		var area := gates.get_region(cell).get_used_rect()
 		assert_true(area.has_area() and inset.encloses(area), "rear gate state %d" % index)
-	for index: int in [0, MarchFortress.CORNER_CELL]:
-		var cell := Rect2i(Vector2i(index % 4, index / 4) * tile_size, tile_size)
-		var tile := curtain.get_region(cell)
+	var corners := MarchFortress.RING_CORNERS.get_image()
+	assert_eq(corners.get_size(), tile_size * 4)
+	for index in 17:
+		var atlas := curtain if index == 16 else corners
+		var cell := Rect2i(Vector2i(index % 4, index / 4 % 4) * tile_size, tile_size)
+		var tile := atlas.get_region(cell)
 		var area := tile.get_used_rect()
-		assert_true(area.has_area() and inset.encloses(area))
+		assert_true(area.has_area() and inset.encloses(area), "clipped tile %d" % index)
 		# Both sides of the full-width walk remain solid at 80 world-unit height.
 		for side: float in [-1.0, 1.0]:
 			var at := BattleSpace.project(Vector2(0.0, side * 21.0), 80.0)
 			var paving := tile.get_pixelv(Vector2i((MarchFortress.FOOT + at) * 2.0))
-			assert_true(paving.a > 0.90, "ring walk too narrow: module %d" % index)
+			assert_true(paving.a > 0.90, "ring walk too narrow: tile %d" % index)
+
+
+func test_each_ring_corner_shows_its_face_only_south_of_the_courtyard() -> void:
+	# North of the courtyard the rear and front walls run on south over the corner's face:
+	# the corner shows only its walk. A south corner carries the bottom run's coursed face.
+	var tile_size := Vector2i(MarchFortress.CELL * 2.0)
+	var corners := MarchFortress.RING_CORNERS.get_image()
+	var below := Vector2i((MarchFortress.FOOT + BattleSpace.project(Vector2(0, 32), 30.0)) * 2.0)
+	for rank in 4:
+		for corner in 4:
+			var cell := MarchFortress.corner_cell(corner, rank)
+			assert_eq(cell, rank * 4 + corner)
+			var origin := Vector2i(cell % 4, cell / 4) * tile_size
+			var face := corners.get_pixelv(origin + below).a
+			if corner < 2:
+				assert_true(face < 0.1, "north corner %d shows a face" % cell)
+			else:
+				assert_true(face > 0.9, "south corner %d has no face" % cell)
 
 
 func test_gate_and_curtain_join_with_paving_at_the_playable_walk_height() -> void:

@@ -9,6 +9,8 @@ const RING_FRONT_64 := preload("res://assets/art/fortress/march/ring_front_64.pn
 const RING_REAR_GATEHOUSE := preload("res://assets/art/fortress/march/ring_rear_gatehouse.png")
 const RING_FRONT_GATE_64 := preload("res://assets/art/fortress/march/ring_front_gatehouse_64.png")
 const RING_REAR_GATE_64 := preload("res://assets/art/fortress/march/ring_rear_gatehouse_64.png")
+## One cell per ring corner (columns in SiegeRing.corners order), one row per masonry rank.
+const RING_CORNERS := preload("res://assets/art/fortress/march/ring_corners.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
@@ -16,7 +18,6 @@ const WALL_BREACH: int = 3
 const BURNT_MAGAZINE: int = 11
 const GALLERY: int = 15
 const GALLERY_SPAN: int = 108
-const CORNER_CELL: int = 7
 const CURTAIN_MODULE_SPAN: float = 128.0
 const HALF_MODULE_SPAN: float = 64.0
 ## Where a wall tower's foot stands from the wall line (projected px): back in the courtyard,
@@ -109,11 +110,19 @@ static func _draw_joint(
 	)
 
 
-static func ring_corners(canvas: Node2D, wall: SiegeFortress, near: bool, light: Color) -> void:
+static func ring_corners(
+	canvas: Node2D, wall: SiegeFortress, near: bool, light: Color, masonry: int
+) -> void:
 	var middle_y := wall.bounds.get_center().y
-	for corner in wall.ring.corners:
+	for index in wall.ring.corners.size():
+		var corner := wall.ring.corners[index]
 		if (corner.y >= middle_y) == near and _corner_stands(wall, corner):
-			stamp(canvas, CORNER_CELL, BattleSpace.project(corner), light, RING_CURTAIN)
+			var foot := BattleSpace.project(corner)
+			stamp(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS)
+
+
+static func corner_cell(corner: int, masonry: int) -> int:
+	return clampi(masonry, 0, KeepWorks.MAX_RANK) * 4 + corner
 
 
 static func _corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
