@@ -56,9 +56,8 @@ func test_hard_allows_eight_towers() -> void:
 	assert_empty(state.audit())
 
 
-func test_standalone_hard_campaign_still_gives_the_enemy_1200_more() -> void:
+func test_hard_gives_the_enemy_1200_more() -> void:
 	var state := _hard_state()
-	state.story_id = ""
 	var replay := CampaignBattle.scenario(state, db)
 	var hard := BattleSetup.from_replay(db, replay).commander.budget
 	(replay.setup["campaign"] as Dictionary)["hard"] = false

@@ -264,7 +264,7 @@ static func _legacy_enemy_budget(world: SimWorld, configuration: Dictionary, day
 			+ director.assault_bonus_gold
 			+ director.enemy_bonus_gold
 		)
-	if world.commander.hard:
+	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.budget += world.db.rules.events.hard_enemy_gold
 	var growth := director.day_budget_growth
 	for previous_day in range(1, day):
