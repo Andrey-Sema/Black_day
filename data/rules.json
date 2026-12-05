@@ -338,11 +338,14 @@
     "escalation_guard": [10, 13, 4]
   },
   "settlement": {
-    "_comment": "The keep's townsfolk and drill grounds (src/data/settlement_rules.gd, src/sim/campaign/settlement.gd), 0.16.0. house: levels 1-6, holding house_caps townsfolk; the first house brings house_first_reserve, every morning house_daily_reserve more come (faster with a market, see town). Townsfolk refill squads (refill_low soldiers for tier <= 2, refill_high above, tiers up to house level + 1), work the quarry, and pay their tax every morning (town.tax_*). Quarry: quarry_base_crew keep it working; every worker of its crew (at most quarry_crew_cap, 0.20.0: before, only those beyond the base crew) mends walls and towers in battle. Tiltyard and school: drilled_squads squads each, for the whole campaign.",
+    "_comment": "The keep's townsfolk and drill grounds (src/data/settlement_rules.gd, src/sim/campaign/settlement.gd), 0.16.0. house: levels 1-6, holding house_caps townsfolk; the first house brings house_first_reserve, every morning house_daily_reserve more come (faster with a market, see town). Townsfolk refill squads (refill_low soldiers for tier <= 2, refill_high above, tiers up to house level + 1), work the quarry, and pay their tax every morning (town.tax_*). Quarry: quarry_base_crew keep it working; every worker of its crew (at most quarry_crew_cap, 0.20.0: before, only those beyond the base crew) mends walls and towers in battle. Tiltyard and school: drilled_squads squads each, for the whole campaign. Village (0.20.0): village_folk villagers by house level 0-6 live outside the walls and pay village_tax gold each every morning, village_raid_percent less after a night raid.",
     "house_first_reserve": 6,
     "house_daily_reserve": 2,
     "house_caps": [12, 20, 24, 30, 36, 42],
     "house_price_step": 49,
+    "village_folk": [6, 8, 10, 12, 14, 16, 18],
+    "village_tax": 2,
+    "village_raid_percent": 50,
     "refill_low": 2,
     "refill_high": 1,
     "quarry_base_crew": 1,

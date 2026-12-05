@@ -11,6 +11,13 @@ extends RefCounted
 var house_first_reserve: int
 var house_daily_reserve: int
 var house_caps: Array[int] = []
+## The village outside the walls (0.20.0): [member village_folk] villagers by house level
+## 0..6 (the village grows with the keep's houses), each paying [member village_tax] gold every
+## morning; a morning after a night raid the plundered village pays
+## [member village_raid_percent] percent less.
+var village_folk: Array[int] = []
+var village_tax: int
+var village_raid_percent: int
 ## Price of the next house level on top of economy.building_cost.house.
 var house_price_step: int
 ## One reservist refills this many soldiers of a squad of tier 2 or lower, else

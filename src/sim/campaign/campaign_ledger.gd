@@ -13,7 +13,9 @@ extends RefCounted
 const OPENINGS: Array[String] = ["start", "carry", "legacy"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
-const DAILY: Array[String] = ["income", "assault", "raid", "ransom", "stores", "reservists"]
+const DAILY: Array[String] = [
+	"income", "assault", "raid", "ransom", "stores", "reservists", "village"
+]
 const SPENDING: Array[String] = [
 	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market"
 ]
@@ -124,6 +126,8 @@ static func _check(
 			limit = Vector2i(0, economy.relic_gold)
 		"reservists":
 			limit = Vector2i(0, Settlement.MAX_RESERVE * 100)
+		"village":
+			limit = Vector2i(0, Settlement.MAX_VILLAGE_TAX)
 		"spoils":
 			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
 		"treasury":

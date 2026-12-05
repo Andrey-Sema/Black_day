@@ -3,6 +3,9 @@ extends BattleSession
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
+## The villagers outside the walls run indoors once an enemy squad is this close to the wall
+## (field px east of it).
+const VILLAGE_ALARM: float = 1300.0
 
 var last_tick_usec: int = 0
 var battle_seed: int = 1
@@ -296,6 +299,7 @@ func _process(delta: float) -> void:
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	var scene_id := _campaign.state.story_id if scenario == 0 else ""
+	_show_village()
 	_ground.render_battle(_camera.visible_area(), world, ticker.drawn_alpha, scene_id)
 	_landscape.render(
 		world,
@@ -316,6 +320,29 @@ func _process(delta: float) -> void:
 	_fit_chatter()
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
+
+
+## The keep's village outside the walls (CountrysideVillage): as big as the keep's houses, its
+## villagers out of doors between battles and indoors while the enemy is near the walls.
+func _show_village() -> void:
+	var rules := world.db.rules.settlement
+	var level := 1
+	var folk := rules.village_folk[1] if rules.village_folk.size() > 1 else 0
+	var peaceful := true
+	var plundered := false
+	if scenario == 0:
+		var state := _campaign.state
+		level = Settlement.house_level(state)
+		folk = Settlement.villagers(state)
+		peaceful = state.can_manage()
+		plundered = state.raided and state.phase == CampaignState.Phase.NIGHT
+	if peaceful and world.siege != null:
+		var alarm := world.siege.fortress.x + VILLAGE_ALARM
+		for squad in world.squads:
+			if squad.team == 1 and squad.anchor.x < alarm and squad.is_alive() and not squad.routed:
+				peaceful = false
+				break
+	_ground.set_village(level, folk, peaceful, plundered)
 
 
 func _exit_tree() -> void:

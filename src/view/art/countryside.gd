@@ -6,33 +6,42 @@ extends Node2D
 
 var plan: CountrysideLayout.Plan
 var life := CountryLife.new()
+## The villagers of the keep's village (CountrysideVillage), drawn before the smoke.
+var villagers := VillageLife.new()
 var _key: String = ""
 
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(villagers)
 	add_child(life)
 
 
 ## Lays out the countryside of [param scene_id] round [param wall] once; returns whether it
 ## changed (the ground shader then takes the new parcels). [param moat] is the river or hill
-## of the fortress layout (FrontArt.moat_for).
+## of the fortress layout (FrontArt.moat_for), [param court] the courtyard's point and
+## [param village] the keep's house level (x) and whether a raid plundered the village (y 1).
 func set_scene(
 	wall: SiegeFortress,
 	terrain: String,
 	scene_id: String,
 	moat := Vector4.ZERO,
-	court := Vector2.INF
+	court := Vector2.INF,
+	village := Vector2i(1, 0)
 ) -> bool:
-	var key := "%s|%s|%s|%s|%s|%s" % [scene_id, terrain, wall.bounds, wall.gate_index, moat, court]
+	var key := (
+		"%s|%s|%s|%s|%s|%s|%s"
+		% [scene_id, terrain, wall.bounds, wall.gate_index, moat, court, village]
+	)
 	if key == _key and plan != null:
 		return false
 	_key = key
 	var scene := CountryScene.named(scene_id)
-	plan = CountrysideLayout.compose(wall, terrain, scene, moat)
+	plan = CountrysideLayout.compose(wall, terrain, scene, moat, village.x, village.y != 0)
 	if court.is_finite():
 		CountrysideDetails.courtyard(plan, scene, court, wall.x)
 	life.take(plan)
+	villagers.take(plan.village)
 	queue_redraw()
 	return true
 
@@ -41,6 +50,7 @@ func clear() -> void:
 	_key = ""
 	plan = null
 	life.take(null)
+	villagers.take(null)
 	queue_redraw()
 
 

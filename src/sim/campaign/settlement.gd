@@ -13,6 +13,9 @@ const SCHOOL: String = "school"
 ## Bounds a save may hold.
 const MAX_RESERVE: int = 60
 const MAX_CREW: int = 30
+## Most a morning's village tax can be (the ledger's bound): the largest village_folk times the
+## largest village_tax RulesLimits allows.
+const MAX_VILLAGE_TAX: int = 40 * 20
 
 
 static func rules_of(state: CampaignState) -> SettlementRules:
@@ -30,6 +33,26 @@ static func reserve_cap(state: CampaignState) -> int:
 	if rules == null or level == 0 or rules.house_caps.is_empty():
 		return 0
 	return rules.house_caps[mini(level, rules.house_caps.size()) - 1]
+
+
+## Villagers of the village outside the walls (settlement.village_folk by house level).
+static func villagers(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	if rules == null or rules.village_folk.is_empty():
+		return 0
+	return rules.village_folk[mini(house_level(state), rules.village_folk.size() - 1)]
+
+
+## The village's tax this morning: settlement.village_tax a villager, village_raid_percent
+## less when the night's raid [param plundered] it.
+static func village_tax(state: CampaignState, plundered: bool) -> int:
+	var rules := rules_of(state)
+	if rules == null:
+		return 0
+	var tax := villagers(state) * rules.village_tax
+	if plundered:
+		tax -= tax * rules.village_raid_percent / 100
+	return tax
 
 
 ## A new house level: the first brings its reservists.

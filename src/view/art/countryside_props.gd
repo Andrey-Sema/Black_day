@@ -186,7 +186,7 @@ static func _aftermath(
 static func _free(
 	plan: CountrysideLayout.Plan, spot: Vector2, front: Vector4, room: float = 1.0
 ) -> bool:
-	if plan.field.grow(CountrysideDetails.TALL_CLEAR).has_point(spot):
+	if plan.field.grow(CountrysideDetails.TALL_CLEAR).has_point(spot) or plan.is_reserved(spot):
 		return false
 	if not CountrysideDetails._in_open_country(plan, spot, front):
 		return false

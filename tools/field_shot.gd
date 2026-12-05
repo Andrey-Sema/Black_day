@@ -12,6 +12,11 @@ var _zoom := 0.35
 var _view := Vector2(600.0, 0.0)
 var _ticks := 0
 var _frames := 0
+## --houses=N: the keep's house level (the village outside grows with it); --raided: the
+## village plundered by last night's raid; --wait=N: frames more for the villagers to come out.
+var _houses := -1
+var _raided := false
+var _wait := 0
 var _sandbox: Node2D
 
 
@@ -25,6 +30,12 @@ func _initialize() -> void:
 			_zoom = arg.trim_prefix("--zoom=").to_float()
 		elif arg.begins_with("--ticks="):
 			_ticks = arg.trim_prefix("--ticks=").to_int()
+		elif arg.begins_with("--houses="):
+			_houses = arg.trim_prefix("--houses=").to_int()
+		elif arg == "--raided":
+			_raided = true
+		elif arg.begins_with("--wait="):
+			_wait = arg.trim_prefix("--wait=").to_int()
 		elif arg.begins_with("--view="):
 			var parts := arg.trim_prefix("--view=").split_floats(",")
 			if parts.size() == 2:
@@ -45,14 +56,25 @@ func _process(_delta: float) -> bool:
 	if _frames == 40:
 		(_sandbox.get("_story") as Object).set("open", false)
 		(_sandbox.get("_hud") as CanvasLayer).visible = false
+		_village()
 	if _frames == 40 + _ticks / 4 + 10:
 		(_sandbox.get("ticker") as FixedTicker).paused = true
 		_aim()
-	if _frames == 40 + _ticks / 4 + 30:
+	if _frames == 40 + _ticks / 4 + 30 + _wait:
 		root.get_texture().get_image().save_png(_out)
 		print("saved ", _out)
 		return true
 	return false
+
+
+func _village() -> void:
+	var campaign: Object = _sandbox.get("_campaign")
+	var state: CampaignState = campaign.get("state")
+	if _houses >= 0:
+		state.buildings["house"] = _houses
+	if _raided:
+		state.raided = true
+		state.phase = CampaignState.Phase.NIGHT
 
 
 ## The shot needs no earned route: a fresh profile that has just finished a scene before it.

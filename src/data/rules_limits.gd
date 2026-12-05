@@ -341,6 +341,9 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"settlement.house_daily_reserve": Vector2(0, 20),
 	"settlement.house_caps": Vector2(1, 50),
 	"settlement.house_price_step": Vector2(0, 2000),
+	"settlement.village_folk": Vector2(0, 40),
+	"settlement.village_tax": Vector2(0, 20),
+	"settlement.village_raid_percent": Vector2(0, 100),
 	"town.tax_low": Vector2(0, 50),
 	"town.tax_high": Vector2(0, 50),
 	"town.tax_top": Vector2(0, 50),
@@ -549,4 +552,5 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"camp.escalation_damage": 3,
 	"camp.escalation_guard": 3,
 	"settlement.house_caps": 6,
+	"settlement.village_folk": 7,
 }

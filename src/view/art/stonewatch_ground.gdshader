@@ -24,8 +24,8 @@ uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 field_rect = vec4(0.0, 0.0, 4096.0, 1098.0);
 // Crop parcels: ground centre and half size; angle, crop, edge wear and cover.
-uniform vec4 parcels[40];
-uniform vec4 parcel_kinds[40];
+uniform vec4 parcels[56];
+uniform vec4 parcel_kinds[56];
 uniform int parcel_count = 0;
 // Where the woods begin past each edge (projected px): north, south, west, east depth.
 uniform vec4 forest_depth = vec4(380.0, 340.0, 520.0, 700.0);

@@ -40,6 +40,30 @@ func test_a_house_brings_reservists_who_refill_and_earn() -> void:
 	assert_true(earned >= taxpayers * town.tax_low and earned <= taxpayers * town.tax_high)
 
 
+func test_the_village_pays_every_morning_and_less_after_a_raid() -> void:
+	var state := _state()
+	var rules := _db.rules.settlement
+	assert_eq(Settlement.villagers(state), rules.village_folk[0], "a hamlet before any house")
+	var calm := Settlement.village_tax(state, false)
+	assert_eq(calm, rules.village_folk[0] * rules.village_tax)
+	assert_eq(Settlement.village_tax(state, true), calm - calm * rules.village_raid_percent / 100)
+	state.build(_db, "house")
+	assert_eq(Settlement.villagers(state), rules.village_folk[1], "the village grows with houses")
+	state.phase = CampaignState.Phase.NIGHT
+	assert_true(CampaignBattle.begin(state, true), "a night raid")
+	state.phase = CampaignState.Phase.NIGHT
+	assert_true(state.advance())
+	assert_eq(_earned(state, "village"), Settlement.village_tax(state, true))
+	assert_true(state.summary.contains("plundered"), state.summary)
+	state.phase = CampaignState.Phase.NIGHT
+	assert_true(state.advance())
+	assert_eq(
+		_earned(state, "village"),
+		Settlement.village_tax(state, true) + Settlement.village_tax(state, false)
+	)
+	assert_true(state.audit().is_empty(), str(state.audit()))
+
+
 func test_house_levels_reach_higher_tiers() -> void:
 	var state := _state()
 	for i in 6:
@@ -211,3 +235,11 @@ func _rows(state: CampaignState, kind: String) -> Array[Dictionary]:
 		if str(row["kind"]) == kind:
 			found.append(row)
 	return found
+
+
+func _earned(state: CampaignState, reason: String) -> int:
+	var sum := 0
+	for entry in state.ledger.entries:
+		if entry["reason"] == reason:
+			sum += DataConvert.to_int(entry["amount"])
+	return sum

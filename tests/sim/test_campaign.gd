@@ -110,7 +110,8 @@ func test_buildings_upkeep_stockpiles_and_hiring_cap() -> void:
 	var food := TownLife.food_cost(state)
 	assert_true(state.advance())
 	var income := state.economy.income + state.economy.market_income
-	assert_eq(state.gold, income - food - 13 * state.economy.upkeep, "food, then upkeep")
+	var village := Settlement.village_tax(state, false)
+	assert_eq(state.gold, income + village - food - 13 * state.economy.upkeep, "food, then upkeep")
 	assert_false(state.hungry, "the market fed everyone")
 	state.gold = state.economy.gold_limit
 	for i in 10:

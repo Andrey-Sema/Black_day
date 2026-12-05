@@ -5896,6 +5896,12 @@ msgstr "Сегодня голодны: -%d%% к урону, здоровью и 
 msgid "Townsfolk taxes: +%d gold"
 msgstr "Налоги жителей: +%d золота"
 
+msgid "Village taxes: +%d gold"
+msgstr "Подать деревни: +%d золота"
+
+msgid "Village taxes: +%d gold (plundered in the raid)"
+msgstr "Подать деревни: +%d золота (деревню разорил набег)"
+
 msgid "No market, no food: the garrison is hungry today (-%d%%)"
 msgstr "Нет рынка — нет еды: гарнизон сегодня голоден (-%d%%)"
 

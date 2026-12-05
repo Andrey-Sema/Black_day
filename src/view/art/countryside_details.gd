@@ -149,10 +149,10 @@ static func _outside(
 			var drift := noises[0].get_noise_2dv(spot)
 			for i in _clump(rng, noises[1], spot, OUTSIDE_CLUMP):
 				var at := spot + Vector2(rng.randf_range(-18, 18), rng.randf_range(-9, 9))
-				if not _on_parcel(plan, at, 6.0):
+				if not _on_parcel(plan, at, 6.0) and not field.has_point(at):
 					_detail(plan, rng, at, _pick(rng, mix, drift), tint)
 			if drift > 0.35 and rng.randf() < 0.012 and not _on_parcel(plan, spot, -30.0):
-				if not field.grow(TALL_CLEAR).has_point(spot):
+				if not field.grow(TALL_CLEAR).has_point(spot) and not plan.is_reserved(spot):
 					_pasture_tree(plan, rng, spot, scene)
 		y += OUTSIDE_CELL.y
 	_undergrowth(plan, rng, front, scene)

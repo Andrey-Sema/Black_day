@@ -85,6 +85,11 @@ func _draw() -> void:
 				_sails(item)
 			"fire":
 				_fire(item.foot + item.anchor, item.size, hash(item.foot))
+			"blaze":  # a plundered cottage (CountrysideVillage): flames in the roof, black smoke
+				var roof := item.foot + item.anchor
+				CitadelCourt.paint_chimney_smoke(self, roof + Vector2(0.0, -10.0), tick, 2.2)
+				_fire(roof, item.size * 2.0, hash(item.foot))
+				_fire(roof + Vector2(-22.0, 6.0) * item.size, item.size * 1.4, hash(item.foot) + 7)
 			"glow":
 				var pulse := 0.55 + 0.25 * sin(seconds * 3.1) + 0.12 * sin(seconds * 7.7)
 				var spot := item.foot + item.anchor * CountrysideSets.BUILDING_SIZE

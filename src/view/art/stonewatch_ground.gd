@@ -27,6 +27,8 @@ var _layout: Vector4
 var _scene: String = ""
 ## The fortress layout's river or hill for the shader and the countryside (FrontArt.moat_for).
 var _moat := Vector4.ZERO
+## The village: house level (x), plundered (y 1); see set_village.
+var _village := Vector2i(1, 0)
 
 
 func _ready() -> void:
@@ -57,6 +59,14 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 	render(camera, world.siege, world.tick + alpha, terrain, scene_id)
 
 
+## The keep's village this frame: house [param level] (CountrysideVillage), [param folk]
+## villagers out and about in [param peaceful] times (indoors otherwise), and whether last
+## night's raid [param plundered] it.
+func set_village(level: int, folk: int, peaceful: bool, plundered: bool) -> void:
+	_village = Vector2i(level, 1 if plundered else 0)
+	_country.villagers.show_folk(folk, peaceful)
+
+
 ## A click on the countryside: animals bolt and birds take wing. Returns whether any did.
 func poke(point: Vector2) -> bool:
 	return visible and _country.life.poke(point)
@@ -85,7 +95,7 @@ func render(
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
 	var court := CitadelBuildings.court_point(siege)
-	if _country.set_scene(siege.fortress, terrain, scene_id, _moat, court) or rebuild:
+	if _country.set_scene(siege.fortress, terrain, scene_id, _moat, court, _village) or rebuild:
 		_scene = scene_id
 		_take_countryside(siege.fortress, layout)
 	var seconds := time / SimWorld.TICK_RATE

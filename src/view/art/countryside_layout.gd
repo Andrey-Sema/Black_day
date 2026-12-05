@@ -11,7 +11,7 @@ const CROPS: Array[String] = [
 	"furrows", "wheat", "stubble", "greens", "pasture", "fallow", "ash", "marsh", "snow"
 ]
 ## The ground shader's parcel arrays hold this many.
-const MAX_PARCELS: int = 40
+const MAX_PARCELS: int = 56
 ## Where the woods begin past each edge (projected px): north, south, west, east.
 const FOREST_DEPTH := Vector4(430.0, 400.0, 560.0, 640.0)
 const FOREST_WAVE: float = 70.0
@@ -40,7 +40,7 @@ class Item:
 	var foot: Vector2
 	var size: float = 1.0
 	var tint := Color.WHITE
-	## A moving part drawn by CountryLife: "" none, smoke, sails, fire, glow.
+	## A moving part drawn by CountryLife: "" none, smoke, sails, fire, glow, blaze.
 	var life: String = ""
 	## Where the moving part sits from the foot (projected px).
 	var anchor := Vector2.ZERO
@@ -77,6 +77,16 @@ class Plan:
 	## Ankle-high ground detail (CountrysideDetails), drawn under the props; it may lie on the
 	## field.
 	var details: Array[Item] = []
+	## Ground kept for the village (CountrysideVillage.reserve): nothing else stands there.
+	var reserved: Array[Rect2] = []
+	## The village laid out on it (null before CountrysideVillage.build).
+	var village: CountrysideVillage.Places
+
+	func is_reserved(spot: Vector2) -> bool:
+		for area in reserved:
+			if area.has_point(spot):
+				return true
+		return false
 
 	func add(item: Item) -> Item:
 		items.append(item)
@@ -95,8 +105,15 @@ static func forest_edge(plan: Plan, along: float, side: int) -> float:
 	return depth + FOREST_WAVE * wave
 
 
+## [param village] is the keep's house level (CountrysideVillage), [param plundered] whether
+## last night's raid went through the village.
 static func compose(
-	wall: SiegeFortress, terrain: String, scene: CountryScene, moat := Vector4.ZERO
+	wall: SiegeFortress,
+	terrain: String,
+	scene: CountryScene,
+	moat := Vector4.ZERO,
+	village: int = 1,
+	plundered: bool = false
 ) -> Plan:
 	var plan := Plan.new()
 	plan.moat = moat
@@ -115,6 +132,7 @@ static func compose(
 	var taken: Array[Vector2] = []
 	for piece in scene.sets:
 		taken.append(Vector2(piece.x, 1.0 if piece.north else -1.0))
+	CountrysideVillage.reserve(plan, gate, taken)
 	for north: bool in [true, false]:
 		_farm_band(plan, rng, field, gate, front, scene, north, taken)
 	_west_farms(plan, rng, field, scene)
@@ -123,6 +141,7 @@ static func compose(
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
+	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
 	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	return plan
@@ -179,7 +198,9 @@ static func _west_farms(
 		var width := rng.randf_range(280.0, 380.0)
 		var center := Vector2(field.position.x - VERGE - width * 0.5, y + depth * 0.5)
 		var crop := scene.farms[rng.randi() % scene.farms.size()]
-		_parcel(plan, rng, center, Vector2(width, depth), crop, 0.25)
+		var area := Rect2(center - Vector2(width, depth) * 0.5, Vector2(width, depth))
+		if not plan.reserved.any(func(kept: Rect2) -> bool: return kept.intersects(area)):
+			_parcel(plan, rng, center, Vector2(width, depth), crop, 0.25)
 		y += depth + rng.randf_range(20.0, 34.0)
 
 
