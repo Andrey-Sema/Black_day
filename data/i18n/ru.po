@@ -6978,3 +6978,108 @@ msgstr "Баллисты, катапульты, пушки и бомбарды �
 
 msgid "Keep the gate road clear."
 msgstr "Не загораживайте дорогу от ворот."
+
+msgid "%s · Assault"
+msgstr "%s · Штурм"
+
+msgid "Assault in progress"
+msgstr "Идёт штурм"
+
+msgid "Continue assault"
+msgstr "Продолжить штурм"
+
+msgid "Attack the enemy keep."
+msgstr "Захватите вражескую крепость."
+
+msgid "Prepare assault"
+msgstr "Подготовить штурм"
+
+msgid "Launch the assault"
+msgstr "Начать штурм"
+
+msgid "Objective: take the enemy keep"
+msgstr "Цель: захватить вражескую крепость"
+
+msgid "Time left: %d:%02d"
+msgstr "До конца штурма: %d:%02d"
+
+msgid "expedition"
+msgstr "поход"
+
+msgid "Enemy keep taken. Open the map to march on."
+msgstr "Вражеская крепость взята. Откройте карту, чтобы продолжить поход."
+
+msgid "The assault failed. Retry from the morning or open the map."
+msgstr "Штурм провалился. Повторите день с утра или откройте карту."
+
+msgid "Choose target"
+msgstr "Выбрать цель"
+
+msgid "Hold position"
+msgstr "Стоять"
+
+msgid "No siege engines remain."
+msgstr "Осадных орудий не осталось."
+
+msgid "Click or tap a front wall section to attack."
+msgstr "Выберите секцию передней стены для атаки."
+
+msgid "Deployed at section %d."
+msgstr "Установлено у секции %d."
+
+msgid "Attacking section %d."
+msgstr "Атакует секцию %d."
+
+msgid "Holding position. Choose a section to attack."
+msgstr "Ожидает приказа. Выберите секцию для атаки."
+
+msgid "Expedition reinforcements"
+msgstr "Подкрепления похода"
+
+msgid "Close recruitment"
+msgstr "Закрыть найм"
+
+msgid "Open recruitment"
+msgstr "Нанять отряд"
+
+msgid "Gold %d · deployment slots %d"
+msgstr "Золото: %d · мест для отрядов: %d"
+
+msgid "%s · %d g"
+msgstr "%s · %d зол."
+
+msgid "Replacement siege engine"
+msgstr "Осадное орудие на замену"
+
+msgid "Buy siege engine"
+msgstr "Купить орудие"
+
+msgid "No room for another engine."
+msgstr "Нет свободных мест для осадных орудий."
+
+msgid "Not enough gold for this engine."
+msgstr "Не хватает золота на это орудие."
+
+msgid "Buy a replacement at the army camp."
+msgstr "Новое орудие появится в лагере армии."
+
+msgid "Your troops are holding the keep"
+msgstr "Ваши войска удерживают крепость."
+
+msgid "You have taken the keep"
+msgstr "Вы захватили крепость."
+
+msgid "The garrison repelled your assault"
+msgstr "Гарнизон отбил ваш штурм."
+
+msgid "The assault failed. Load a checkpoint to retry."
+msgstr "Штурм провалился. Загрузите контрольную точку, чтобы повторить попытку."
+
+msgid "Post your squads in the assault camp."
+msgstr "Размещайте отряды в штурмовом лагере."
+
+msgid "No room for another siege engine."
+msgstr "Больше осадных орудий разместить нельзя."
+
+msgid "Order your siege engines, then breach the wall and take the keep."
+msgstr "Отдайте приказы осадным орудиям, пробейте стену и возьмите крепость."

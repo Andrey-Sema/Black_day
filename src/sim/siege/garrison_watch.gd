@@ -31,7 +31,7 @@ static func respond(world: SimWorld, squad: SimSquad) -> bool:
 ## Whether [param squad] answers engines on its own right now.
 static func watching(world: SimWorld, squad: SimSquad) -> bool:
 	return (
-		not world.attacker_controlled
+		(not world.attacker_controlled or world.assault_player != null)
 		and squad.team == 0
 		and not squad.routed
 		and squad.stance != SimSquad.Stance.AGGRESSIVE

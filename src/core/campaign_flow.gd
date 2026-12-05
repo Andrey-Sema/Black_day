@@ -42,6 +42,31 @@ func process(world: SimWorld, menu: CommanderMenu) -> bool:
 
 
 func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
+	if (
+		state.story_assault
+		and (
+			action
+			in [
+				"repair_all",
+				"fortify",
+				"prepare",
+				"build",
+				"refill",
+				"crew",
+				"tiltyard",
+				"school",
+				"repair_gate",
+				"stall",
+				"ransom",
+				"load"
+			]
+		)
+	):
+		return false
+	return _dispatch(action, argument, menu)
+
+
+func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 	match action:
 		"advance":
 			return _advance(menu)
@@ -130,6 +155,8 @@ func _deploy(action: String, argument: String) -> bool:
 
 ## Fortification work ordered between battles; "send up" posts the squads on the section.
 func fortify(world: SimWorld, command: SiegeCommand) -> void:
+	if state.story_assault:
+		return
 	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
 		notice = state.build(db, String(command.profile), command.point)
 	elif command.operation == SiegeCommand.Action.AIM_TOWER:
@@ -223,11 +250,14 @@ func _advance(menu: CommanderMenu) -> bool:
 		return CampaignBattle.begin(state, true)
 	state.advance()
 	if state.phase == PHASE.MORNING:
-		LimitsReset.dawn(state, db)
-		Doctrine.grant(state, db)
-		var arrived := CampaignEvents.arrive(state, db)
-		if not arrived.is_empty():
-			state.summary += "\n" + arrived
+		if state.story_assault:
+			StoryAssault.fund(state, db)
+		else:
+			LimitsReset.dawn(state, db)
+			Doctrine.grant(state, db)
+			var arrived := CampaignEvents.arrive(state, db)
+			if not arrived.is_empty():
+				state.summary += "\n" + arrived
 	if state.phase == PHASE.VICTORY and state.story_id.is_empty():
 		PlatformProgress.record_campaign(state)
 	if not state.story_id.is_empty():

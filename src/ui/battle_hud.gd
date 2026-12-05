@@ -41,6 +41,7 @@ var journal := SiegeJournal.new()
 var stats_panel := StatsPanel.new()
 var endless := EndlessPanel.new()
 var reinforce := ReinforcePanel.new()
+var engines := AssaultEnginePanel.new()
 var sounds := UiSounds.new()
 var guide := Tutorial.new()
 var menu := GameMenu.new()
@@ -112,6 +113,7 @@ func build(input_config: InputConfig) -> void:
 	right.add_child(siege_panel)
 	siege_panel.visible = false
 	right.add_child(endless)
+	right.add_child(engines)
 	right.add_child(reinforce)
 	right.add_child(stats_panel)
 	var army_icon := UiIcons.section(&"army")
@@ -367,6 +369,12 @@ func show_outcome(
 		over = defeat or won
 		outcome = 1 if won else -1
 	var detail := UiText.outcome(world, outcome, campaign)
+	if world.assault_player != null and campaign:
+		detail = (
+			tr("Enemy keep taken. Open the map to march on.")
+			if won
+			else tr("The assault failed. Retry from the morning or open the map.")
+		)
 	if not (campaign and won):
 		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
@@ -382,11 +390,11 @@ func show_speed(time_scale: float, paused: bool = false) -> void:
 
 
 ## Shows the siege and campaign tabs only where they apply.
-func update_tabs(siege: bool, campaign: bool) -> void:
+func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 	for id: StringName in [&"walls", &"towers", &"traps"]:
 		bar.set_available(id, siege)
-	for id: StringName in [&"army", &"keep"]:
-		bar.set_available(id, campaign)
+	bar.set_available(&"army", campaign)
+	bar.set_available(&"keep", campaign and not attacking)
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.

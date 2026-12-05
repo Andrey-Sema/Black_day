@@ -29,6 +29,8 @@ static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point:
 	if rows.is_empty():
 		return "Select your squads, then right-click where they should stand."
 	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
+	if state.story_assault:
+		return StoryAssault.post(wall, rows, point)
 	var section := _post_section(wall, point)
 	if section >= 0:
 		return _post_on_wall(state, db, wall, rows, section)

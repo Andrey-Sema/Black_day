@@ -99,6 +99,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 				settings["boss_id"] = mission["boss_id"]
 			if mission.has("layout"):
 				settings["layout"] = mission["layout"]
+	if db != null and state.story_assault:
+		StoryAssault.configure(state, db, replay)
 	return replay
 
 
@@ -312,7 +314,7 @@ static func _place_shooter(
 
 static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 	if enemy_raid:
-		if state.phase != CampaignState.Phase.NIGHT or state.raided:
+		if state.story_assault or state.phase != CampaignState.Phase.NIGHT or state.raided:
 			return false
 		state.raided = true
 		state.phase = CampaignState.Phase.RAID
@@ -320,11 +322,16 @@ static func begin(state: CampaignState, enemy_raid: bool) -> bool:
 		if state.phase != CampaignState.Phase.MORNING or state.fit_count() == 0:
 			return false
 		state.phase = CampaignState.Phase.ASSAULT
-		state.fort_plan = CampaignFort.plan_of(state.fort)
+		if not state.story_assault:
+			state.fort_plan = CampaignFort.plan_of(state.fort)
 	return true
 
 
 static func raid_due(state: CampaignState) -> bool:
+	return not state.story_assault and defense_raid_due(state)
+
+
+static func defense_raid_due(state: CampaignState) -> bool:
 	if state.raided or state.day >= state.duration:
 		return false
 	# 0.19.0: every even night brings a raid, whatever the difficulty (a playtest: long scenes
@@ -404,6 +411,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		return false
 	if world.get_winner() == SimWorld.NO_WINNER:
 		return false
+	if state.story_assault:
+		return StoryAssault.settle(state, world)
 	var raid := state.phase == CampaignState.Phase.RAID
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT

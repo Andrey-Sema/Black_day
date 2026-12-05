@@ -68,6 +68,7 @@ var _load: Button
 var _retry: Button
 var _repeat: Button
 var _prepare: Button
+var _study: Button
 ## Townsfolk (Settlement): reservists and quarry crew at hand.
 var _townsfolk := Label.new()
 
@@ -106,8 +107,8 @@ func _ready() -> void:
 	_repeat = _button(actions, "Hire like yesterday", "repeat_hires")
 	_repeat.tooltip_text = "Hire the same squads as on the previous morning, as gold allows."
 	_load.tooltip_text = "Load the last saved day."
-	var study := _button(actions, "Doctrines", "doctrines")
-	study.tooltip_text = "Spend mana crystals on lasting upgrades of the army, keep and house."
+	_study = _button(actions, "Doctrines", "doctrines")
+	_study.tooltip_text = "Spend mana crystals on lasting upgrades of the army, keep and house."
 	add_child(doctrines)
 	requested.connect(doctrines.listen)
 	doctrines.requested.connect(requested.emit)
@@ -323,8 +324,9 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 	_hire_buttons.clear()
 	var hireable: Array[UnitDef] = []
 	for id: StringName in db.units:
-		if db.get_unit(id).is_hireable():
-			hireable.append(db.get_unit(id))
+		var def := db.get_unit(id)
+		if def.is_hireable() and (not state.story_assault or StoryAssault.eligible(def)):
+			hireable.append(def)
 	hireable.sort_custom(
 		func(a: UnitDef, b: UnitDef) -> bool:
 			var price_a := state.hire_price(a)
@@ -456,17 +458,16 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_header.text += " · " + tr(str(entry[1]))
 	var fighting := state.phase in [PHASE.ASSAULT, PHASE.RAID]
 	var powder := world.supplies.powder if fighting else state.powder
-	var gold := state.gold + (world.supplies.found_gold if fighting else 0)
-	_gold.text = tr("Your gold: %d") % gold
-	var dawn := DawnForecast.line(state)
-	_dawn.text = tr(str(dawn[0])) % dawn[1]
-	_dawn.visible = state.day < state.duration and state.phase != PHASE.VICTORY
+	_gold.text = tr("Your gold: %d") % UiText.campaign_gold(state, world, fighting)
+	_dawn.visible = UiText.campaign_dawn_visible(state)
+	if _dawn.visible:
+		_dawn.text = UiText.campaign_dawn(state)
 	_stocks.text = (
 		tr("%d powder  ·  %d crystals  ·  %d/%d squads")
 		% [powder, state.mana, state.roster.size(), state.squad_cap()]
 	)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
-	if world.commander != null:
+	if world.assault_player != null or world.commander != null:
 		_preview.text = UiText.campaign_preview(state, world, fighting)
 	_notice.text = UiText.campaign_notice(state, notice)
 	doctrines.refresh(state, world.db)
@@ -477,7 +478,11 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	var morning := state.phase == PHASE.MORNING
 	var banner := CampaignEvents.reinforcement_banner(state)
 	_reinforcements.text = UiText.t(banner) if not banner.is_empty() else ""
-	_reinforcements.visible = not banner.is_empty()
+	_reinforcements.visible = not state.story_assault and not banner.is_empty()
+	for widget: Control in [_townsfolk, _prepare, _study]:
+		widget.visible = not state.story_assault
+	if state.story_assault:
+		doctrines.hide()
 	for button in _hire_buttons:
 		var lock := ""
 		if _db != null:
@@ -514,7 +519,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_advance.visible = state.can_manage()
 	_retry.visible = state.phase == PHASE.DEFEAT and not ironman
 	if state.phase == PHASE.MORNING:
-		_advance.text = "Start assault"
+		_advance.text = "Launch the assault" if state.story_assault else "Start assault"
 	elif state.phase == PHASE.NIGHT:
 		if CampaignBattle.raid_due(state):
 			_advance.text = "Defend against raid"

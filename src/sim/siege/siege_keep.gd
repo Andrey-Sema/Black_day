@@ -106,7 +106,9 @@ func update(world: SimWorld) -> bool:
 		attackers = attackers or unit.team == 1
 		defenders = defenders or unit.team == 0
 	if attackers and not defenders:
-		if held_ticks == 0:
+		if held_ticks == 0 and world.assault_player != null:
+			world.siege.message("Your troops are holding the keep")
+		elif held_ticks == 0:
 			world.siege.message(
 				"The enemy is at the castle: drive him off within %d s",
 				[hold_ticks / SimWorld.TICK_RATE]
