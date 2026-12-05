@@ -221,7 +221,14 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		var margin := squad.def.radius
 		wait = face
 		if squad.siege_detour_lane != section.index:
-			wait.y = clampf(squad.anchor.y, section.band.x + margin, section.band.y - margin)
+			# A short masonry seam is not a manoeuvre target. Preserve an attacker's
+			# frontage until an observed threat explicitly selects another lane.
+			var band := (
+				section.band
+				if wall.ring == null
+				else Vector2(wall.bounds.position.y, wall.bounds.end.y)
+			)
+			wait.y = clampf(squad.anchor.y, band.x + margin, band.y - margin)
 		at_wall = true
 	wait = (
 		WaitingLine.along_wall(world, squad, wait)

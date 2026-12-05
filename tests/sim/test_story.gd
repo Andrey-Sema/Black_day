@@ -333,3 +333,21 @@ func _gentle_story() -> void:
 	db.rules.stratagems.necronomicon_chance = 0.0
 	for id: String in db.story.nodes:  # one day a scene: the walk through the story stays short
 		db.story.nodes[id]["days"] = 1
+
+
+func test_a_sortie_does_not_send_the_required_captain_after_the_camp() -> void:
+	var state := CampaignState.start(db, 10291, 1, 0)
+	state.story_id = "iron_pass"
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	StoryBot.order_sortie(world)
+	world.step()
+	var hitters := 0
+	for squad in world.squads:
+		if squad.team != 0:
+			continue
+		if squad.def.id == &"captain":
+			assert_false(world.siege.tasks.has(squad.id), "the captain stays with the keep")
+		elif world.siege.tasks.has(squad.id):
+			hitters += 1
+	assert_true(hitters > 0, "the other infantry still attack the camp")

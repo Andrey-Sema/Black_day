@@ -93,8 +93,12 @@ func damage(world: SimWorld, amount: int) -> bool:
 func update(world: SimWorld) -> bool:
 	var attackers := false
 	var defenders := false
+	var ring := world.siege.fortress.ring
 	for unit in world.units:
 		if unit.z != 0.0 or not around(unit.pos) or unit.def.has_tag(&"civilian"):
+			continue
+		# The legacy "behind the keep" line also covers the outside of a closed ring.
+		if ring != null and ring.outside(unit.pos):
 			continue
 		var squad := world.get_squad(unit.squad_id)
 		if squad == null or squad.routed:

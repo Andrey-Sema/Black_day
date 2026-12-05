@@ -10,10 +10,8 @@ func test_the_village_grows_with_the_houses_and_leaves_the_rest_in_place() -> vo
 	var scene := CountryScene.named("white_mill")
 	var small := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 0)
 	var large := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 6)
-	var street := CountrysideVillage.HOUSES
-	var hamlets := CountrysideVillage.HAMLET
-	assert_eq(small.village.homes.size(), street[0] + hamlets[0] * 2)
-	assert_eq(large.village.homes.size(), street[6] + hamlets[6] * 2)
+	assert_eq(small.village.homes.size(), _homes(0))
+	assert_eq(large.village.homes.size(), _homes(6))
 	assert_true(large.village.chapel.is_finite(), "a large village has its chapel")
 	assert_false(small.village.chapel.is_finite())
 	assert_true(large.village.stall.is_finite() and large.village.well.is_finite())
@@ -35,6 +33,54 @@ func test_the_village_grows_with_the_houses_and_leaves_the_rest_in_place() -> vo
 	var a := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 3)
 	var b := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 3)
 	assert_eq(a.village.homes, b.village.homes, "the same village every time")
+
+
+## Doors at [param level]: every street house, and the hamlets' houses that are not stores.
+func _homes(level: int) -> int:
+	var doors := CountrysideVillage.HOUSES[level]
+	for roles: Array in CountrysideVillage.HAMLETS:
+		for i in CountrysideVillage.HAMLET[level]:
+			doors += int(str(roles[i]) not in CountrysideVillage.STORES)
+	return doors
+
+
+func test_every_trade_has_its_painted_house_and_workplace() -> void:
+	var kit := EnvironmentKit.sheet("village")
+	assert_true(kit != null and not kit.rects.is_empty(), "the village sheet is packed")
+	assert_eq(kit.rects.size(), kit.props.size())
+	assert_eq(kit.feet.size(), kit.props.size())
+	var trades: Array[String] = []
+	trades.append_array(CountrysideVillage.STREET)
+	for roles: Array in CountrysideVillage.HAMLETS:
+		for role: Variant in roles:
+			trades.append(str(role))
+	trades.append("post_mill")
+	for trade in trades:
+		var cells := EnvironmentKit.cells("village", trade)
+		assert_eq(cells.size(), 1, trade)
+		var box := EnvironmentKit.bounds_of(kit, cells[0])
+		assert_true(box.size.x > 30.0 and box.end.y > -4.0, "%s stands on its foot" % trade)
+		if CountrysideVillage.DOORS.has(trade):
+			var door := CountrysideVillage.DOORS[trade]
+			assert_true(door > box.position.x and door < box.end.x, "%s's door" % trade)
+	for trade: String in ["cottage_thatch", "smithy", "bakery", "tavern"]:
+		assert_true(
+			(
+				EnvironmentKit
+				. anchor(kit, EnvironmentKit.cells("village", trade)[0], "smoke")
+				. is_finite()
+			)
+		)
+	assert_true(
+		EnvironmentKit.anchor(kit, EnvironmentKit.cells("village", "smithy")[0], "glow").is_finite()
+	)
+	assert_true(
+		(
+			EnvironmentKit
+			. anchor(kit, EnvironmentKit.cells("village", "post_mill")[0], "axle")
+			. is_finite()
+		)
+	)
 
 
 func test_a_raid_leaves_two_cottages_burning() -> void:
@@ -70,6 +116,7 @@ func test_villagers_go_about_their_day_carry_the_tax_and_hide() -> void:
 	var out := life.walkers.size()
 	assert_true(out >= 6 and out <= VillageLife.MAX_OUT, "villagers out: %d" % out)
 	var taxed := false
+	var worked := false
 	var moved := 0
 	var start: Array[Vector2] = []
 	for walker in life.walkers:
@@ -78,11 +125,13 @@ func test_villagers_go_about_their_day_carry_the_tax_and_hide() -> void:
 		life._process(0.1)
 		for walker in life.walkers:
 			taxed = taxed or walker.doing == VillageLife.Chore.TAX
+			worked = worked or (walker.doing == VillageLife.Chore.WORK and walker.path.is_empty())
 	for i in mini(start.size(), life.walkers.size()):
 		assert_true(life.walkers[i].pos.is_finite())
 		moved += int(life.walkers[i].pos.distance_to(start[i]) > 4.0)
 	assert_true(moved >= 3, "villagers go about their errands: %d moved" % moved)
 	assert_true(taxed, "someone carries the tax up to the keep")
+	assert_true(worked, "someone works at the anvil, the oven or the vats")
 	life.show_folk(14, false)
 	for i in 400:
 		life._process(0.1)

@@ -147,8 +147,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
-	var span := mini(5, wall.segments.size())
-	var first := wall.gate_index - span / 2
+	# Automatic deployment spans authored lanes, not individual 64-unit modules.
+	var stride := wall.lane_stride
+	var span := mini(5, wall.segments.size() / stride)
+	var center := wall.segments.size() / 2 if wall.ring != null else wall.gate_index
+	var first := center - (span / 2) * stride
 	var next_section := first
 	var auto_posts: Dictionary[int, int] = {}
 	var legacy_posts: Dictionary[int, PackedInt32Array] = {}
@@ -195,7 +198,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if spot.is_finite():
 			continue
 		pending[next_section] += 1
-		next_section = first + (next_section - first + 1) % span
+		next_section = first + (next_section - first + stride) % (span * stride)
 		if squad.def.is_ranged():
 			if wall.ring == null:
 				_place_shooter(world, squad, section.index, legacy_posts)

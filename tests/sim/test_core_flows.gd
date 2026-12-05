@@ -35,6 +35,8 @@ func test_campaign_flow_handles_every_request_and_a_full_day() -> void:
 	assert_true(flow.state.buildings.has("barracks"))
 	flow.receive("dismiss", str(_roster_id(flow.state, "archer")))
 	flow.process(world, menu)
+	# This checkpoint test needs a defended keep, not a win with no preparation.
+	StoryBot.prepare(db, flow.state)
 	flow.receive("advance", "")
 	assert_true(flow.process(world, menu), "the morning advance starts the battle")
 	assert_eq(flow.state.phase, CampaignState.Phase.ASSAULT)

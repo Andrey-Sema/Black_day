@@ -1,14 +1,15 @@
 class_name VillageLife
 extends Node2D
 ## The villagers of the keep's village (0.20.0, CountrysideVillage) about their day: hoeing the
-## gardens, drawing water at the well, haggling at the stall, chatting on the green, carrying
+## gardens, working at the anvil, the oven, the vats and the sawhorse, drawing water at the
+## well, haggling at the stall and the baker's window, chatting on the green, carrying
 ## sacks and firewood from cottage to cottage, praying at the chapel, and now and then one of
 ## them carrying the village's tax up the road to the keep. When the enemy comes everyone runs
 ## home and shuts the door: the street stays empty until the danger is over.
 ## Pure decoration: own dice, own clock; the battle scene only says how many are out and
 ## whether it is safe ([method show_folk]). Figures are TownsfolkArt's.
 
-enum Chore { STROLL, GARDEN, WATER, TRADE, CHAT, CARRY, PRAY, TAX, HIDE }
+enum Chore { STROLL, GARDEN, WATER, TRADE, CHAT, CARRY, PRAY, TAX, HIDE, WORK }
 
 ## Most villagers out of doors at once, and the share of them out on an ordinary day.
 const MAX_OUT: int = 16
@@ -187,15 +188,23 @@ func _next_errand(walker: Villager) -> void:
 	var doing := Chore.STROLL
 	var gardens := _in_part(_places.gardens, _places.garden_parts, part)
 	var on_street := part == 0
-	if roll < 0.3 and not gardens.is_empty():
+	var works := _in_part(_places.works, _places.work_parts, part)
+	var shops := _places.shops.duplicate()
+	if _places.stall.is_finite():
+		shops.append(_places.stall)
+	if roll < 0.26 and not gardens.is_empty():
 		doing = Chore.GARDEN
 		goal = gardens[_dice.randi() % gardens.size()] + Vector2(_dice.randf_range(-30, 30), 0)
-	elif roll < 0.44 and on_street and _places.well.is_finite():
+	elif roll < 0.38 and not works.is_empty():
+		doing = Chore.WORK
+		goal = works[_dice.randi() % works.size()] + Vector2(_dice.randf_range(-3, 3), 0)
+	elif roll < 0.46 and on_street and _places.well.is_finite():
 		doing = Chore.WATER
 		goal = _places.well
-	elif roll < 0.54 and on_street and _places.stall.is_finite():
+	elif roll < 0.55 and on_street and not shops.is_empty():
 		doing = Chore.TRADE
-		goal = _places.stall + Vector2(_dice.randf_range(-14.0, 14.0), _dice.randf_range(2, 8))
+		goal = shops[_dice.randi() % shops.size()]
+		goal += Vector2(_dice.randf_range(-10.0, 10.0), _dice.randf_range(2, 6))
 	elif roll < 0.6 and on_street and _places.chapel.is_finite():
 		doing = Chore.PRAY
 		goal = _places.chapel
@@ -290,10 +299,10 @@ func _draw() -> void:
 				order.append(house)
 				break
 	order.sort_custom(func(a: Variant, b: Variant) -> bool: return _depth(a) < _depth(b))
-	var kit := EnvironmentKit.sheet("buildings")
 	for thing: Variant in order:
 		if thing is CountrysideLayout.Item:
 			var house: CountrysideLayout.Item = thing
+			var kit := EnvironmentKit.sheet(house.sheet)
 			if kit != null:
 				EnvironmentKit.stamp(self, kit, house.cell, house.foot, house.size, house.tint)
 		else:
@@ -311,7 +320,7 @@ func _pose(walker: Villager) -> int:
 	if not walker.path.is_empty():
 		return TownsfolkArt.Pose.RUN if walker.speed > WALK * 1.6 else TownsfolkArt.Pose.WALK
 	match walker.doing:
-		Chore.GARDEN:
+		Chore.GARDEN, Chore.WORK:
 			return TownsfolkArt.Pose.WORK
 		Chore.TRADE, Chore.CHAT:
 			return TownsfolkArt.Pose.TALK
