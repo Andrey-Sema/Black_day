@@ -34,14 +34,16 @@ RING_CORNERS = "--ring-corners" in sys.argv
 HALF_MODULE = "--half-module" in sys.argv
 # --overgrowth=1|2 bakes the look's ivy, vines and moss for the same cells instead of the
 # masonry (an overlay drawn over the stone sprite, assets/art/fortress/march/overgrowth).
-# --variant=1 bakes the look's second layout (suffix "b"), for the atlases of long runs.
+# The curtain atlases are modules of long runs: --module=0|1|2 bakes module 0, 1 or 2 (suffix
+# "", "b", "c") of the look's strip, which continues from one module into the next
+# (bd/overgrowth.py Layout, WallGrowth.dress).
 GROWTH = 0
 VARIANT = 0
 for arg in sys.argv:
     if arg.startswith("--overgrowth="):
         GROWTH = int(arg[len("--overgrowth="):])
-    if arg.startswith("--variant="):
-        VARIANT = int(arg[len("--variant="):])
+    if arg.startswith("--module="):
+        VARIANT = int(arg[len("--module="):])
 if RING_CORNERS:
     name = "ring_corners.png"
 elif RING_CURTAIN:
@@ -53,7 +55,7 @@ else:
     name = "field_walls.png" if FIELD else "ramparts.png"
 OUT = ART / name
 if GROWTH:
-    OUT = ART / "overgrowth" / f"{Path(name).stem}_{GROWTH}{'b' if VARIANT else ''}.png"
+    OUT = ART / "overgrowth" / f"{Path(name).stem}_{GROWTH}{['', 'b', 'c'][VARIANT]}.png"
 for arg in sys.argv:
     if arg.startswith("--out="):
         OUT = Path(arg[len("--out="):])
@@ -843,7 +845,9 @@ if GROWTH:
     bare = {7, 11} if not (GATEHOUSE or RING_CURTAIN or RING_CORNERS or FIELD) else set()
     cells = [int(o.name.split()[-1]) for o in masonry]
     overgrowth.grow(masonry, GROWTH, [i for i in cells if i not in bare], cell_origin,
-                    cell_frame, .75 / COS, variant=VARIANT)
+                    cell_frame, .75 / COS, index=VARIANT,
+                    run_span=None if GATEHOUSE or RING_CORNERS or FIELD else
+                    (64.0 if HALF_MODULE else 128.0))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(OUT)
 
