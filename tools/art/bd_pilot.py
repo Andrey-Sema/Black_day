@@ -62,23 +62,29 @@ def cottage(b, M):
 
 
 def barn(b, M):
-    """Boarded walls on a stone plinth, double doors, a thick thatch with a ragged eave."""
+    """A tall boarded barn on a stone plinth: a narrow plan and a loft, so at the battle camera
+    the wall is as tall as the thatch band; double doors, a loft door under a hoist beam."""
     rng = b.rng
-    w, d, wall, rise = 84.0, 44.0, 30.0, 28.0
+    w, d, wall, rise = 80.0, 28.0, 38.0, 20.0
     x0, x1, y0, y1 = -w / 2, w / 2, -d / 2, d / 2
     B.stone_block(b, M["stone"], M["mortar"], x0 - 1, x1 + 1, y0 - 1, y1 + 1, 0, 5.0, course=2.5)
     b.box(M["planks"], (0, 0, (5 + wall) / 2), (w - 1, d - 1, wall - 5))
     B.boards(b, M["planks"], x0, x1, y0, 5, wall)
-    for px in (x0 + .9, -24, 24, x1 - .9):
+    for px in (x0 + .9, -22, 22, x1 - .9):
         b.box(M["dark"], (px, y0 - .8, (5 + wall) / 2), (2.2, 1.6, wall - 5))
     b.box(M["beam"], (0, y0 - .9, wall - .9), (w + 2, 1.8, 1.8))
     b.box(M["beam"], (0, y0 - .9, 5.9), (w, 1.4, 1.6))
-    B.door(b, M, 6.0, y0 - 1.3, w=24.0, h=23.0, z0=5.0, leaves=2)
+    b.box(M["beam"], (0, y0 - .9, 25.5), (w, 1.4, 1.6))
+    B.door(b, M, 2.0, y0 - 1.3, w=22.0, h=19.0, z0=5.0, leaves=2)
+    B.door(b, M, 2.0, y0 - 1.3, w=8.0, h=8.0, z0=27.0)
+    b.beam(M["beam"], (2.0, y0 - 1.0, wall - 1.5), (2.0, y0 - 9.0, wall - 1.5), 1.8, 1.8)
+    b.box(M["iron"], (2.0, y0 - 8.4, wall - 4.5), (.3, .3, 5.0))
     B.gable_roof(b, M["underlay"], M["straw"], x0, x1, y0, y1, wall, wall + rise, overhang=4.0,
                  kind="thatch", ridge=M["straw"])
-    for _ in range(4):
-        b.box(M["hay"], (rng.uniform(-36, -24), y0 - rng.uniform(4, 10), .5),
+    for i in range(3):
+        b.box(M["hay"], (rng.uniform(-30, -20), y0 - rng.uniform(4, 9), .5),
               (rng.uniform(2, 4), rng.uniform(1, 3), .6), (0, 0, rng.uniform(0, 3)))
+    B.log_stack(b, M["log"], x1 + 5.0, -2, rows=(2, 1), r=2.4)
 
 
 def kit_recipe(stage, kind, rng):
@@ -106,7 +112,8 @@ def main():
                 continue
             b = B.Builder(seed=100 + row, offset=offset)
             make(b, paint.library(scans=variant in "DE"))
-            b.finish(stage.inked if variant == "E" else None)
+            b.finish(stage.inked if variant == "E" else None,
+                     soft=stage.soft if variant == "E" else None)
     stage.bake(OUT, ink="E" in variants)
     density = stage.sheet_density()
     look.finish(OUT, OUT.with_name(OUT.stem + "_graded.png"),

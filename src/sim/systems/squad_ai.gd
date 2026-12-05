@@ -132,6 +132,7 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 	)
 	var point := squad.order_point
 	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	waypoint = AlliedWalkaround.waypoint(world, squad, point, waypoint)
 	if _move_anchor(world, squad, point, 0.0, 1.0, true, waypoint):
 		squad.facing = squad.order_facing
 		squad.has_hold_point = true

@@ -7550,3 +7550,15 @@ msgstr "Утонувшая дорога"
 
 msgid "mission.fen_pale_bastion"
 msgstr "Бастион бледного фонаря"
+
+msgid "East · north"
+msgstr "Восток · север"
+
+msgid "East · south"
+msgstr "Восток · юг"
+
+msgid "West · north"
+msgstr "Запад · север"
+
+msgid "West · south"
+msgstr "Запад · юг"

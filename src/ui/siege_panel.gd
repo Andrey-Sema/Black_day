@@ -357,7 +357,7 @@ func _update_gate_repair(
 	_gate_repair.disabled = not reason.is_empty()
 	var cost := "\n" + tr("%d gold") % price if price >= 0 else ""
 	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], reason) + cost
-	_gate_info.text = _gates.describe(gate)
+	_gate_info.text = _gates.describe(world.siege.fortress, gate)
 
 
 func _repair_gate() -> void:

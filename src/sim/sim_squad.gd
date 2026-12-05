@@ -117,6 +117,8 @@ var stall_best: float = INF
 var stall_ticks: int = 0
 ## Best remaining distance to each route corner since making progress on the actual order.
 var stall_route: Dictionary[Vector2, float] = {}
+var ally_side := Vector2.INF
+var ally_exit := Vector2.INF
 var siege_detour_lane: int = -1
 var siege_detour_until: int = 0
 var climb_at: int = 0
@@ -267,6 +269,7 @@ func _start_order(next: SquadOrder) -> void:
 	stall_best = INF
 	stall_ticks = 0
 	stall_route.clear()
+	AlliedWalkaround.clear(self)
 	order = next.kind
 	order_point = next.point
 	order_facing = next.facing
@@ -287,6 +290,7 @@ func has_rampart_positions() -> bool:
 
 
 func finish_order() -> void:
+	AlliedWalkaround.clear(self)
 	order = Order.NONE
 	order_target_id = -1
 	target_squad_id = -1

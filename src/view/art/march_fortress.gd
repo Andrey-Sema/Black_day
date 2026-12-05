@@ -77,7 +77,11 @@ static func return_section(
 		else:
 			var atlas := _curtain_atlas(wall, block)
 			stamp(canvas, cell, foot, tint, atlas)
-			_grow(canvas, cell, foot, tint, atlas, look, WallGrowth.dress(look, wall.center(block)))
+			# A side run goes down the screen: its modules meet on their copings (moss only),
+			# so the strip just changes piece by place along the run.
+			var along := Vector2(wall.center(block).y, 0.0)
+			var piece := WallGrowth.dress(look, along, block.band.y - block.band.x)
+			_grow(canvas, cell, foot, tint, atlas, look, piece)
 			_draw_joint(canvas, wall, block, tint, true)
 		return
 	var area := wall.ring.rect(block)
@@ -92,7 +96,7 @@ static func return_section(
 		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
 		var rect := Rect2(foot - FOOT * scale, CELL * scale)
 		canvas.draw_texture_rect_region(atlas, rect, cell_region(cell), tint)
-		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y))
+		var dress := WallGrowth.dress(look, Vector2(x, area.get_center().y), span)
 		var growth := WallGrowth.sheet(atlas, look, dress) if dress >= 0 else null
 		if growth != null:
 			canvas.draw_texture_rect_region(growth, rect, cell_region(cell), tint)
@@ -168,13 +172,14 @@ static func section(
 	var atlas := _curtain_atlas(wall, block)
 	var cell := wall_cell(block.state(), masonry)
 	stamp(canvas, cell, foot, tint, atlas)
-	_grow(canvas, cell, foot, tint, atlas, look, WallGrowth.dress(look, wall.center(block)))
+	var piece := WallGrowth.dress(look, wall.center(block), block.band.y - block.band.x)
+	_grow(canvas, cell, foot, tint, atlas, look, piece)
 	_draw_joint(canvas, wall, block, tint, true)
 
 
 ## The [param look]'s ivy, vines and moss over a stamped cell (WallGrowth), if it has any.
-## [param dress] -1 leaves the stone bare, else picks the layout (WallGrowth.dress); gates
-## and corners stand alone and always wear the first.
+## [param dress] -1 leaves the stone bare, else picks the module of the run's strip
+## (WallGrowth.dress); gates and corners stand alone and always wear the first.
 static func _grow(
 	canvas: Node2D,
 	cell: int,
