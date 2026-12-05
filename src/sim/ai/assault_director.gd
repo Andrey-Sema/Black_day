@@ -1,7 +1,6 @@
 class_name AssaultDirector
 extends RefCounted
-## Fixed budgets and timings keep the planner deterministic and bound reinforcement count.
-## Budgets, wave pacing and engine prices come from the "director" section of rules.json.
+## Fixed budgets and timings (rules.json "director") keep the planner deterministic.
 
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
