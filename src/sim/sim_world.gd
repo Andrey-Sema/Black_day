@@ -22,6 +22,7 @@ var db: GameDB
 var siege: SiegeBattle
 var attacker_controlled: bool = false
 var assault_player: StoryAssault
+var allied_walkaround: bool = true
 ## Unit types as each side has them (SideStats.def_for), by "id/side".
 var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
@@ -420,6 +421,8 @@ func checksum() -> int:
 		data.append(squad.stance)
 		data.append(squad.fire_mode)
 		data.append(squad.formation)
+		if squad.ally_exit.is_finite():
+			data.append(hash([squad.ally_side, squad.ally_exit]))
 		if squad.siege_detour_lane >= 0:
 			data.append(squad.siege_detour_lane)
 			data.append(squad.siege_detour_until)

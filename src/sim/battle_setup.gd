@@ -31,6 +31,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"left_holds": true,
 		"siege": has_fortress,
 		"talk": true,
+		"allied_walkaround_v1": true,
 	}
 	return replay
 
@@ -85,7 +86,9 @@ static func open_field(
 ## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	if DataConvert.to_bool(replay.setup.get("story_assault")) and db.siege != null:
-		return StoryAssault.from_replay(db, replay)
+		var expedition := StoryAssault.from_replay(db, replay)
+		expedition.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))
+		return expedition
 	var left := _army_from_json(replay.setup.get("left", {}))
 	var right := _army_from_json(replay.setup.get("right", {}))
 	var field := FIELD
@@ -142,6 +145,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			world.siege.assault_end = SideStats.slow_clock(
 				world, world.siege.assault_end + db.rules.director.approach_ticks
 			)
+	world.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))
 	install_talk(world, replay)
 	return world
 
