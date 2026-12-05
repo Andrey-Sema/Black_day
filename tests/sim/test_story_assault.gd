@@ -9,7 +9,7 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_lower_lane_dispatch_and_five_budget_multipliers() -> void:
+func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
 	assert_false(db.story.is_assault(db.story.start))
 	assert_false(db.story.is_assault("salt_road"))
 	var seen: Array[int] = []
@@ -24,12 +24,12 @@ func test_lower_lane_dispatch_and_five_budget_multipliers() -> void:
 		var replay := CampaignBattle.scenario(state, db)
 		var config: Dictionary = replay.setup["campaign"]
 		var enemy := DataConvert.to_int(config["story_budget"])
-		var percents: Array[int] = [115, 120, 130, 138, 145]
+		var percents: Array[int] = [115, 120, 130, 138, 145, 148, 152, 156, 160]
 		assert_eq(state.gold, enemy * percents[act - 1] / 100, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
 		assert_empty(state.audit())
-	assert_eq(seen, [1, 2, 3, 4, 5])
+	assert_eq(seen, [1, 2, 3, 4, 5, 6, 7, 8, 9])
 	var late := _state("white_harbor")
 	late.day = late.duration
 	late.challenge = 1

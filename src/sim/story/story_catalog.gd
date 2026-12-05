@@ -5,7 +5,9 @@ const PATH: String = "res://data/story.json"
 const REWARDS: Array[String] = ["powder", "mana", "gold", "troops"]
 const EFFECTS: Array[String] = ["powder", "mana", "gold", "medicine", "training", "armor", "horses"]
 const SPEAKERS: Array[String] = ["captain", "marshal", "warden"]
-const ACT_COUNT: int = 5
+const ACT_COUNT: int = 9
+const MISSION_COUNT: int = 80
+const ROUTE_DEPTH_COUNT: int = 52
 const OPPONENT_NAMES: Dictionary[String, String] = {
 	"local_lord": "Local Lord",
 	"imperial_king": "Imperial King",
@@ -149,7 +151,11 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var relic := str(row.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):
 		return false
-	return _front_valid(row, db) and _valid_scene(row, db, opponent(act))
+	return (
+		(not row.has("opening") or StoryOpening.entry_valid(str(row.get("id")), row["opening"]))
+		and _front_valid(row, db)
+		and _valid_scene(row, db, opponent(act))
+	)
 
 
 func _front_valid(row: Dictionary, db: GameDB) -> bool:
