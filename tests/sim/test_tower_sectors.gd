@@ -27,6 +27,10 @@ func test_only_engine_towers_have_a_sector_and_artillery_hits_softer_and_slower(
 	for kind: StringName in [&"ballista", &"catapult", &"cannon", &"bombard"]:
 		var profile: SiegeProfile = _db.siege.towers[kind]
 		assert_true(profile.arc > 0.0 and profile.arc < 180.0, "%s fires into a sector" % kind)
+	# 0.21.0 playtest follow-up: every artillery sector 15% narrower than first drafted.
+	var arcs := {&"ballista": 51.0, &"catapult": 85.0, &"cannon": 68.0, &"bombard": 59.5}
+	for kind: StringName in arcs:
+		assert_eq(_db.siege.towers[kind].arc, DataConvert.to_float(arcs[kind]), "%s arc" % kind)
 	for kind: StringName in [&"arrow", &"crossbow", &"arquebus", &"arcane", &"mortar", &"tar"]:
 		assert_eq(_db.siege.towers[kind].arc, 0.0, "%s shoots all round" % kind)
 	# 0.21.0: artillery towers lost a tenth of their damage and reload 1.2 s slower.
