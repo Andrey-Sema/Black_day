@@ -243,6 +243,11 @@ static func campaign_dawn(state: CampaignState) -> String:
 
 ## The campaign panel's wave line: the wave, the front's goal, the tenements' rent so far.
 static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+	var preview := _campaign_preview(state, world, fighting)
+	return preview if world.opening == null else preview + "\n" + opening_operation(world)
+
+
+static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
 	if world.assault_player != null:
 		var objective := t("Objective: take the enemy keep")
 		if not fighting:
@@ -276,3 +281,24 @@ static func campaign_notice(state: CampaignState, said: String) -> String:
 	for line in shown.split("\n"):
 		lines.append(t(line))
 	return "\n".join(lines)
+
+
+static func opening_operation(world: SimWorld) -> String:
+	var task := world.opening
+	match task.kind:
+		"reserve":
+			if task.complete:
+				return UiText.t("Reserve secured")
+			return UiText.t("Keep a squad in the reserve circle")
+		"escort":
+			if task.complete:
+				return UiText.t("Convoy safe")
+			if task.blocked:
+				return UiText.t("Optional: clear enemies around the convoy")
+			return UiText.t("Optional: escort the convoy through the open gate")
+		"relief":
+			if task.complete:
+				return UiText.t("Enemy relief has arrived")
+			var seconds := ceili(float(maxi(0, task.deadline - world.tick)) / SimWorld.TICK_RATE)
+			return UiText.t("Enemy relief in %d s") % seconds
+	return ""

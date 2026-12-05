@@ -61,6 +61,8 @@ var oaths: int = 0
 var day: int = 1
 var challenge: int = 0
 var story_id: String = ""
+var opening_support: int
+var opening_convoy_saved: bool
 ## Derived from the authored mission on new preparations and on decoding.
 var story_assault: bool = false
 var expedition_limit: int = 0

@@ -12,7 +12,8 @@ func test_parallel_routes_share_a_non_decreasing_budget_curve() -> void:
 	var first := db.rules.director.story_first_day_gold
 	var last := db.rules.director.story_last_day_gold
 	assert_eq(db.story.stages["salt_road"], db.story.stages["ridge_pass"])
-	assert_eq(db.story.stages[db.story.finale], 25)
+	assert_eq(db.story.stages["last_ember"], 25)
+	assert_eq(db.story.stages[db.story.finale], StoryCatalog.ROUTE_DEPTH_COUNT - 1)
 	for id: String in db.story.order:
 		var stage := db.story.stages[id]
 		assert_true(last[stage] >= first[stage], id)
@@ -30,8 +31,8 @@ func test_raid_and_market_cannot_break_the_shared_daily_cap() -> void:
 	state.day = 8
 	state.duration = 10
 	var rules := db.rules.director
-	rules.story_first_day_gold.fill(80000)
-	rules.story_last_day_gold.fill(80000)
+	rules.story_first_day_gold.fill(rules.story_daily_enemy_cap)
+	rules.story_last_day_gold.fill(rules.story_daily_enemy_cap)
 	state.phase = CampaignState.Phase.ASSAULT
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var camp := EnemyCamp.new()
@@ -46,7 +47,7 @@ func test_raid_and_market_cannot_break_the_shared_daily_cap() -> void:
 	var replay := CampaignBattle.scenario(state, db)
 	var night := BattleSetup.from_replay(db, replay)
 	assert_true(night.commander.budget > 0, "the raid keeps its reserved gold")
-	assert_eq(night.commander.budget + world.commander.budget + camp.spent, 80000)
+	assert_eq(night.commander.budget + world.commander.budget + camp.spent, 140000)
 	var copy := BattleSetup.from_replay(db, Replay.from_dict(replay.to_dict()))
 	assert_eq(copy.commander.budget, night.commander.budget)
 	assert_eq(copy.checksum(), night.checksum())
@@ -74,21 +75,22 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 
 func test_no_raid_means_no_reserved_gold_even_with_the_night_raid_oath() -> void:
 	var state := CampaignState.start(db, 9, 2, AssaultDirector.Oath.NIGHT_RAIDS)
-	state.story_id = db.story.finale
+	state.story_id = "last_ember"
 	state.day = 10
 	state.duration = 10
 	state.phase = CampaignState.Phase.ASSAULT
 	var settings: Dictionary = CampaignBattle.scenario(state, db).setup["campaign"]
-	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 80000)
+	assert_eq(DataConvert.to_int(settings["story_budget_limit"]), 140000)
 	assert_eq(DataConvert.to_int(settings["story_budget"]), 29000)
 
 
 func test_loot_caps_follow_the_act_on_every_campaign_branch() -> void:
-	var assault: Array[int] = [850, 1070, 1290, 1510, 1730]
-	var raid: Array[int] = [300, 350, 400, 450, 500]
+	var assault: Array[int] = [850, 1070, 1290, 1510, 1730, 1950, 2170, 2390, 2610]
+	var raid: Array[int] = [300, 350, 400, 450, 500, 550, 600, 650, 700]
 	var state := CampaignState.start(db, 3, 0, 0)
 	var supplies := BattleSupplies.new({}, db.rules.economy)
-	for i in 1000:
+	for i in 2000:
+		# Drive the synthetic bounty above the Act IX cap, rather than testing an unsaturated value.
 		supplies.record_kill(db.get_unit(&"militia"))
 	for id: String in db.story.order:
 		state.story_id = id

@@ -2169,6 +2169,15 @@ msgstr "Цвета вашего войска."
 msgid "Squad orders"
 msgstr "Приказы"
 
+msgid "Gates"
+msgstr "Ворота"
+
+msgid "Open, close or repair the selected gate."
+msgstr "Откройте, закройте или отремонтируйте выбранные ворота."
+
+msgid "Build towers and field walls."
+msgstr "Стройте башни и полевые стены."
+
 msgid "Walls & gate"
 msgstr "Стены и ворота"
 
@@ -7191,3 +7200,358 @@ msgstr "Этой постройки нет в плане лагеря."
 
 msgid "%s · resting until dawn"
 msgstr "%s · отдыхает до утра"
+
+msgid "Reserve"
+msgstr "Резерв"
+
+
+msgid "Reserve secured"
+msgstr "Резерв сохранён"
+
+
+msgid "Keep a squad in the reserve circle"
+msgstr "Оставьте отряд в зоне резерва"
+
+
+msgid "Convoy safe"
+msgstr "Обоз спасён"
+
+
+msgid "Optional: clear enemies around the convoy"
+msgstr "Доп. цель: отгоните врагов от обоза"
+
+
+msgid "Optional: escort the convoy through the open gate"
+msgstr "Доп. цель: проведите обоз через открытые ворота"
+
+
+msgid "Enemy relief has arrived"
+msgstr "К врагу подошло подкрепление"
+
+
+msgid "Enemy relief in %d s"
+msgstr "Подкрепление врага через %d с"
+
+
+msgid "mission.tarn_bridge"
+msgstr "Тарнский мост"
+
+
+msgid "Keep the gates of Tarn Bridge standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Тарнский мост. Пролом откроет врагу прямой путь."
+
+
+msgid "Your wagons will not cross the Tarn while my banners still stand."
+msgstr "Вашим обозам не перейти Тарн, пока стоят мои знамёна."
+
+
+msgid "mission.ferrymen_bank"
+msgstr "Берег паромщиков"
+
+
+msgid "Cover the people leaving Ferrymen's Bank. Do not abandon the road."
+msgstr "Прикройте отход жителей: Берег паромщиков. Не оставляйте дорогу без защиты."
+
+
+msgid "mission.iron_toll"
+msgstr "Железная застава"
+
+
+msgid "Take the keep at Iron Tollhouse. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Железная застава. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.tarn_mill"
+msgstr "Тарнская мельница"
+
+
+msgid "Protect the well at Tarn Mill. The garrison cannot hold here without water."
+msgstr "Защитите колодец: Тарнская мельница. Без воды гарнизон не удержится."
+
+
+msgid "mission.floodgate_watch"
+msgstr "Застава шлюза"
+
+
+msgid "Keep the gates of Floodgate Watch standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Застава шлюза. Пролом откроет врагу прямой путь."
+
+
+msgid "mission.reed_quay"
+msgstr "Камышовая пристань"
+
+
+msgid "Take the keep at Reed Quay. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Камышовая пристань. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.tarn_orchards"
+msgstr "Тарнские сады"
+
+
+msgid "Hold the walls at Tarn Orchards and keep a reserve ready."
+msgstr "Удержите стены: Тарнские сады. Оставьте отряд в резерве."
+
+
+msgid "mission.tarn_crossroads"
+msgstr "Тарнский перекрёсток"
+
+
+msgid "Break the siege works outside Tarn Crossroads before the enemy can close the road."
+msgstr "Разбейте осадные сооружения: Тарнский перекрёсток. Иначе дорогу перекроют."
+
+
+msgid "mission.east_causeway"
+msgstr "Восточная дамба"
+
+
+msgid "Take the keep at East Causeway. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Восточная дамба. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.last_lock"
+msgstr "Последний шлюз"
+
+
+msgid "The enemy commander leads the assault on Last Lock. Break the command group."
+msgstr "Враг ведёт штурм: Последний шлюз. Разбейте отряд командующего."
+
+
+msgid "mission.fen_lantern"
+msgstr "Фонарь в топи"
+
+
+msgid "Hold the walls at The Fen Lantern and keep a reserve ready."
+msgstr "Удержите стены: Фонарь в топи. Оставьте отряд в резерве."
+
+
+msgid "The bells still ring in the fens. Do not assume that anyone living rings them."
+msgstr "В топях всё ещё звонят колокола. Не думайте, что звонят живые."
+
+
+msgid "mission.reed_refuge"
+msgstr "Камышовое убежище"
+
+
+msgid "Cover the people leaving Reed Refuge. Do not abandon the road."
+msgstr "Прикройте отход жителей: Камышовое убежище. Не оставляйте дорогу без защиты."
+
+
+msgid "mission.chalk_convent"
+msgstr "Меловой монастырь"
+
+
+msgid "Take the keep at Chalk Convent. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Меловой монастырь. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.silt_well"
+msgstr "Заиленный колодец"
+
+
+msgid "Protect the well at The Silt Well. The garrison cannot hold here without water."
+msgstr "Защитите колодец: Заиленный колодец. Без воды гарнизон не удержится."
+
+
+msgid "mission.fen_bell"
+msgstr "Колокол в топи"
+
+
+msgid "Keep the gates of The Fen Bell standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Колокол в топи. Пролом откроет врагу прямой путь."
+
+
+msgid "mission.grave_causeway"
+msgstr "Могильная дамба"
+
+
+msgid "Take the keep at Grave Causeway. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Могильная дамба. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.black_sluice"
+msgstr "Чёрный шлюз"
+
+
+msgid "Hold the walls at Black Sluice and keep a reserve ready."
+msgstr "Удержите стены: Чёрный шлюз. Оставьте отряд в резерве."
+
+
+msgid "Break the siege works outside The Drowned Road before the enemy can close the road."
+msgstr "Разбейте осадные сооружения: Затонувший тракт. Иначе дорогу перекроют."
+
+
+msgid "mission.hollow_chapel"
+msgstr "Пустая часовня"
+
+
+msgid "Take the keep at Hollow Chapel. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Пустая часовня. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "The enemy brings its champion to Pale Lantern Bastion. Do not let it reach the keep."
+msgstr "К укреплениям идёт вражеский чемпион: Бледный бастион. Не дайте ему дойти до донжона."
+
+
+msgid "mission.saltbreak_pier"
+msgstr "Солёный причал"
+
+
+msgid "Keep the gates of Saltbreak Pier standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Солёный причал. Пролом откроет врагу прямой путь."
+
+
+msgid "You held the inland road. The coast is mine until you take it."
+msgstr "Вы удержали тракт. Побережье останется моим, пока сами его не возьмёте."
+
+
+msgid "mission.harbor_refuge"
+msgstr "Убежище в гавани"
+
+
+msgid "Cover the people leaving Harbor Refuge. Do not abandon the road."
+msgstr "Прикройте отход жителей: Убежище в гавани. Не оставляйте дорогу без защиты."
+
+
+msgid "mission.watch_of_brine"
+msgstr "Соляной дозор"
+
+
+msgid "Take the keep at Watch of Brine. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Соляной дозор. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.tidevault"
+msgstr "Приливное хранилище"
+
+
+msgid "Protect the well at Tidevault. The garrison cannot hold here without water."
+msgstr "Защитите колодец: Приливное хранилище. Без воды гарнизон не удержится."
+
+
+msgid "mission.shale_beacon"
+msgstr "Сланцевый маяк"
+
+
+msgid "Hold the walls at Shale Beacon and keep a reserve ready."
+msgstr "Удержите стены: Сланцевый маяк. Оставьте отряд в резерве."
+
+
+msgid "mission.red_quay"
+msgstr "Красная пристань"
+
+
+msgid "Take the keep at Red Quay. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Красная пристань. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.cargo_wall"
+msgstr "Грузовая стена"
+
+
+msgid "Keep the gates of Cargo Wall standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Грузовая стена. Пролом откроет врагу прямой путь."
+
+
+msgid "mission.anchor_fort"
+msgstr "Якорный форт"
+
+
+msgid "Take the keep at Anchor Fort. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Якорный форт. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.storm_breakwater"
+msgstr "Грозовой волнорез"
+
+
+msgid "The enemy commander leads the assault on Storm Breakwater. Break the command group."
+msgstr "Враг ведёт штурм: Грозовой волнорез. Разбейте отряд командующего."
+
+
+msgid "mission.dawn_outwork"
+msgstr "Укрепление Рассвета"
+
+
+msgid "Hold the walls at Dawn Outwork and keep a reserve ready."
+msgstr "Удержите стены: Укрепление Рассвета. Оставьте отряд в резерве."
+
+
+msgid "You put out the last ember. Now try to keep the hearth."
+msgstr "Вы погасили последний уголёк. Теперь попробуйте сохранить очаг."
+
+
+msgid "mission.snowbound_road"
+msgstr "Заснеженный тракт"
+
+
+msgid "Cover the people leaving Snowbound Road. Do not abandon the road."
+msgstr "Прикройте отход жителей: Заснеженный тракт. Не оставляйте дорогу без защиты."
+
+
+msgid "mission.silent_forge"
+msgstr "Тихая кузня"
+
+
+msgid "Take the keep at Silent Forge. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Тихая кузня. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.burnt_gatehouse"
+msgstr "Сгоревшая надвратная"
+
+
+msgid "Keep the gates of Burnt Gatehouse standing. A breached gate gives the enemy a straight road."
+msgstr "Сохраните ворота: Сгоревшая надвратная. Пролом откроет врагу прямой путь."
+
+
+msgid "mission.ashwatch_pass"
+msgstr "Перевал Пепельного дозора"
+
+
+msgid "Hold the walls at Ashwatch Pass and keep a reserve ready."
+msgstr "Удержите стены: Перевал Пепельного дозора. Оставьте отряд в резерве."
+
+
+msgid "mission.broken_ridge"
+msgstr "Разломанный кряж"
+
+
+msgid "Take the keep at Broken Ridge. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Разломанный кряж. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.hearthward"
+msgstr "Форпост очага"
+
+
+msgid "Protect the well at Hearthward. The garrison cannot hold here without water."
+msgstr "Защитите колодец: Форпост очага. Без воды гарнизон не удержится."
+
+
+msgid "mission.eastern_keep"
+msgstr "Восточный донжон"
+
+
+msgid "Take the keep at Eastern Keep. Break in before the defenders can settle."
+msgstr "Штурмуйте донжон: Восточный донжон. Не дайте защитникам спокойно занять позиции."
+
+
+msgid "mission.dawn_citadel"
+msgstr "Цитадель Рассвета"
+
+
+msgid "The enemy brings its champion to The Dawn Citadel. Do not let it reach the keep."
+msgstr "К укреплениям идёт вражеский чемпион: Цитадель Рассвета. Не дайте ему дойти до донжона."
+
+
+msgid "Campaign stages completed: %d / %d"
+msgstr "Пройдено этапов: %d / %d"
+
+
+msgid "mission.fen_sunken_road"
+msgstr "Утонувшая дорога"
+
+
+msgid "mission.fen_pale_bastion"
+msgstr "Бастион бледного фонаря"

@@ -406,6 +406,1050 @@
     {"kind": "beacons", "side": "north", "x": 500},
     {"kind": "ruins", "side": "south", "x": 500}
    ]
+  },
+  "tarn_bridge": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "stubble",
+    "pasture",
+    "furrows"
+   ],
+   "brook": true,
+   "sets": [
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "ferrymen_bank": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "pasture",
+    "furrows",
+    "stubble"
+   ],
+   "brook": false,
+   "sets": [
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "iron_toll": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "furrows",
+    "stubble",
+    "pasture"
+   ],
+   "sets": [
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "tarn_mill": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "stubble",
+    "pasture",
+    "furrows"
+   ],
+   "sets": [
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "floodgate_watch": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "pasture",
+    "furrows",
+    "stubble"
+   ],
+   "brook": true,
+   "sets": [
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "reed_quay": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "furrows",
+    "stubble",
+    "pasture"
+   ],
+   "sets": [
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "tarn_orchards": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "stubble",
+    "pasture",
+    "furrows"
+   ],
+   "sets": [
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "tarn_crossroads": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "pasture",
+    "furrows",
+    "stubble"
+   ],
+   "sets": [
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "east_causeway": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "furrows",
+    "stubble",
+    "pasture"
+   ],
+   "brook": true,
+   "sets": [
+    {
+     "kind": "bridge",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "last_lock": {
+   "season": "autumn",
+   "forest": "forest_autumn",
+   "farms": [
+    "stubble",
+    "pasture",
+    "furrows"
+   ],
+   "brook": false,
+   "sets": [
+    {
+     "kind": "mill_yard",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "reeds",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "orchard",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "fen_lantern": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "pasture",
+    "marsh"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.4,
+   "brook": true,
+   "sets": [
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "reed_refuge": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "marsh",
+    "fallow"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.48,
+   "brook": false,
+   "sets": [
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "chalk_convent": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "marsh",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.32,
+   "sets": [
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "silt_well": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "pasture",
+    "marsh"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.4,
+   "sets": [
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "fen_bell": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "marsh",
+    "fallow"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.48,
+   "brook": true,
+   "sets": [
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "grave_causeway": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "marsh",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.32,
+   "sets": [
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "black_sluice": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "pasture",
+    "marsh"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.4,
+   "brook": true,
+   "sets": [
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "fen_sunken_road": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "marsh",
+    "fallow"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.48,
+   "brook": false,
+   "sets": [
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "hollow_chapel": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "marsh",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.32,
+   "sets": [
+    {
+     "kind": "chapel",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "fen_pale_bastion": {
+   "season": "autumn",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "pasture",
+    "marsh"
+   ],
+   "cover": "marsh",
+   "cover_share": 0.4,
+   "sets": [
+    {
+     "kind": "ruins",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "willows",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "graves",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "saltbreak_pier": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "greens",
+    "pasture",
+    "fallow"
+   ],
+   "cliffs": "rock",
+   "sets": [
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "harbor_refuge": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "fallow",
+    "greens"
+   ],
+   "cliffs": "chalk",
+   "sets": [
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "watch_of_brine": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "greens",
+    "pasture"
+   ],
+   "cliffs": "rock",
+   "sets": [
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "tidevault": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "greens",
+    "pasture",
+    "fallow"
+   ],
+   "cliffs": "chalk",
+   "sets": [
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "shale_beacon": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "fallow",
+    "greens"
+   ],
+   "sets": [
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "red_quay": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "greens",
+    "pasture"
+   ],
+   "cliffs": "chalk",
+   "sets": [
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "cargo_wall": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "greens",
+    "pasture",
+    "fallow"
+   ],
+   "cliffs": "rock",
+   "sets": [
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "anchor_fort": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "pasture",
+    "fallow",
+    "greens"
+   ],
+   "cliffs": "chalk",
+   "sets": [
+    {
+     "kind": "farmstead",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "storm_breakwater": {
+   "season": "summer",
+   "forest": "crags",
+   "farms": [
+    "fallow",
+    "greens",
+    "pasture"
+   ],
+   "cliffs": "rock",
+   "sets": [
+    {
+     "kind": "harbor",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "boats",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "watchtower",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "dawn_outwork": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "stubble",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "snow",
+   "cover_share": 0.47,
+   "sets": [
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "snowbound_road": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "fallow",
+    "pasture",
+    "stubble"
+   ],
+   "cover": "snow",
+   "cover_share": 0.31,
+   "sets": [
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "silent_forge": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "pasture",
+    "stubble",
+    "fallow"
+   ],
+   "cover": "snow",
+   "cover_share": 0.39,
+   "sets": [
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 1816
+    }
+   ]
+  },
+  "burnt_gatehouse": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "stubble",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "snow",
+   "cover_share": 0.47,
+   "sets": [
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 702
+    },
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 1162
+    },
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 1852
+    }
+   ]
+  },
+  "ashwatch_pass": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "fallow",
+    "pasture",
+    "stubble"
+   ],
+   "cover": "snow",
+   "cover_share": 0.31,
+   "sets": [
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 630
+    },
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 1090
+    },
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 1780
+    }
+   ]
+  },
+  "broken_ridge": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "pasture",
+    "stubble",
+    "fallow"
+   ],
+   "cover": "snow",
+   "cover_share": 0.39,
+   "sets": [
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 666
+    },
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 1126
+    },
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 1816
+    }
+   ]
+  },
+  "hearthward": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "stubble",
+    "fallow",
+    "pasture"
+   ],
+   "cover": "snow",
+   "cover_share": 0.47,
+   "sets": [
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 702
+    },
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 1162
+    },
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 1852
+    }
+   ]
+  },
+  "eastern_keep": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "fallow",
+    "pasture",
+    "stubble"
+   ],
+   "cover": "snow",
+   "cover_share": 0.31,
+   "sets": [
+    {
+     "kind": "beacons",
+     "side": "north",
+     "x": 630
+    },
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 1090
+    },
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 1780
+    }
+   ]
+  },
+  "dawn_citadel": {
+   "season": "winter",
+   "forest": "forest_pine",
+   "farms": [
+    "pasture",
+    "stubble",
+    "fallow"
+   ],
+   "cover": "snow",
+   "cover_share": 0.39,
+   "sets": [
+    {
+     "kind": "camp",
+     "side": "south",
+     "x": 666
+    },
+    {
+     "kind": "charred",
+     "side": "north",
+     "x": 1126
+    },
+    {
+     "kind": "pines",
+     "side": "south",
+     "x": 1816
+    }
+   ]
   }
  }
 }
