@@ -427,6 +427,8 @@ func update_guide(
 		"seen": false,
 		"siege": world.siege != null and defending,
 		"hero_present": defending and GuidePointer.hero(world) != null,
+		"aimed": tower_popup.turns,
+		"sector": defending and GuidePointer.sector_tower(world) != null,
 	}
 	guide.update_facts(facts, stage, delta)
 	if not first_sight.current.is_empty():

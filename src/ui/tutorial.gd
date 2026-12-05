@@ -48,6 +48,19 @@ const STEPS: Array[Dictionary] = [
 		"stage": Stage.ANY,
 	},
 	{
+		"fact": "aimed",
+		"goal": 1,
+		"text":
+		(
+			"Ballistas, catapults, cannons and bombards fire only into their sector, the wedge "
+			+ "under the pointer; the rest is blind, and rams at the wall foot beside them are "
+			+ "safe. Click such a tower and turn its field of fire with ⟲ ⟳: free in the "
+			+ "morning, in battle it holds the next shot."
+		),
+		"need": "sector",
+		"stage": Stage.ANY,
+	},
+	{
 		"fact": "tab",
 		"goal": &"traps",
 		"text":

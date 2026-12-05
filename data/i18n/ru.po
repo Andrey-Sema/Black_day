@@ -6972,3 +6972,6 @@ msgstr "Улучшения крепости · Слава: %d"
 
 msgid "Gain 1 renown per siege won, plus 1 for defeating a boss."
 msgstr "За победу в осаде даётся 1 слава, за победу над боссом ещё 1."
+
+msgid "Ballistas, catapults, cannons and bombards fire only into their sector, the wedge under the pointer; the rest is blind, and rams at the wall foot beside them are safe. Click such a tower and turn its field of fire with ⟲ ⟳: free in the morning, in battle it holds the next shot."
+msgstr "Баллисты, катапульты, пушки и бомбарды стреляют только в своём секторе — клин под указателем; остальное — слепая зона, и тараны у подножия стены рядом с башней в безопасности. Нажмите на такую башню и поверните сектор кнопками ⟲ ⟳: утром бесплатно, в бою поворот задерживает следующий выстрел."

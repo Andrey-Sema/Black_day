@@ -6,6 +6,8 @@ extends RefCounted
 const NONE := Vector2(-1, -1)
 ## Above a soldier's head.
 const HEAD := Vector2(0.0, -24.0)
+## Up from a tower's foot to its body.
+const TOWER_TOP := Vector2(0.0, -40.0)
 
 var _world: SimWorld
 var _drawn: Dictionary[int, Vector2]
@@ -34,6 +36,23 @@ static func has_champion(squad: SimSquad) -> bool:
 		if unit.def.champion and unit.is_alive():
 			return true
 	return false
+
+
+## The player's first standing tower that fires into a sector (wall towers by site, then field
+## towers), or null.
+static func sector_tower(world: SimWorld) -> SiegeTower:
+	if world.siege == null:
+		return null
+	var sites: Array = world.siege.towers.keys()
+	sites.sort()
+	for site: int in sites:
+		var tower: SiegeTower = world.siege.towers[site]
+		if tower.sector() and tower.hp > 0:
+			return tower
+	for tower in world.siege.works.towers:
+		if tower.sector() and tower.hp > 0:
+			return tower
+	return null
 
 
 ## The point for the tutorial's current step ([param guide]) on [param hud].
@@ -68,6 +87,17 @@ func step(guide: Tutorial, hud: BattleHud) -> Vector2:
 			var wall := _world.siege.fortress
 			var gate := wall.segments[wall.gate_index]
 			point = _canvas * BattleSpace.project(wall.center(gate), wall.height)
+		"aimed":
+			point = hud.tower_popup.aim_center()
+			var tower := sector_tower(_world)
+			if point.x < 0.0 and tower != null:
+				var siege := _world.siege
+				var foot := (
+					FieldWorksArt.tower_foot(siege, tower)
+					if tower.on_field()
+					else MarchFortress.tower_foot(siege, tower.site)
+				)
+				point = _canvas * (foot + TOWER_TOP)
 		"seen":
 			var rect := hud.stats_panel.get_global_rect()
 			point = Vector2(rect.position.x, rect.get_center().y)

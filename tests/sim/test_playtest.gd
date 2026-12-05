@@ -391,6 +391,8 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 		"seen": false,
 		"siege": true,
 		"hero_present": false,
+		"sector": true,
+		"aimed": 0,
 	}
 	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "tab", "a battle skips the morning's hiring step")
@@ -399,6 +401,9 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 	guide.update_facts(facts, battle, 0.016)
 	assert_eq(guide.waiting_for(), "popup")
 	facts["popup"] = true
+	guide.update_facts(facts, battle, 0.016)
+	assert_eq(guide.waiting_for(), "aimed", "a gun tower: turning its sector is taught (0.21.0)")
+	facts["aimed"] = 1
 	guide.update_facts(facts, battle, 0.016)
 	facts["tab"] = &"traps"
 	guide.update_facts(facts, battle, 0.016)
@@ -426,6 +431,7 @@ func test_tutorial_follows_the_player_and_can_be_skipped() -> void:
 		"tab": &"orders",
 		"siege": false,
 		"hero_present": true,
+		"sector": false,
 	}
 	guide.update_facts(facts, battle, 0.016)
 	guide.update_facts(facts, battle, 0.016)

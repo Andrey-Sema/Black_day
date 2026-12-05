@@ -315,3 +315,22 @@ func test_building_behind_the_keep_is_allowed_but_no_overlap_with_keep() -> void
 	assert_eq(CampaignBuildings.blocker(siege, behind), "")
 	assert_false(CampaignBuildings.blocker(siege, Vector2(back.rear_x, behind.y)).is_empty())
 	assert_false(CampaignBuildings.blocker(siege, siege.keep.point).is_empty())
+
+
+func test_a_free_tower_stays_off_the_strip_under_the_keeps_wall() -> void:
+	# The strip along the keep's wall belongs to its own towers (bastions in the masonry, the
+	# tower rows behind it): a field tower is refused there on either side, and fits past it.
+	var state := CampaignState.start(db, 87, 0, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var works := world.siege.works
+	var wall := world.siege.fortress
+	var y := wall.segments[5].center()
+	for dx: float in [-140.0, -90.0, 0.0, 60.0, 100.0]:
+		var reason := works.blocker(FieldWorks.TOWER, Vector2(wall.x + dx, y))
+		assert_eq(reason, "Too close to the keep's wall.", "refused %+.0f px from the wall" % dx)
+	assert_eq(works.blocker(FieldWorks.TOWER, Vector2(wall.x - 200.0, y)), "", "fits inside")
+	assert_eq(works.blocker(FieldWorks.TOWER, Vector2(wall.x + 140.0, y)), "", "fits outside")
+	var order := SiegeCommand.build_on_field(
+		world.siege, ACTION.BUILD_TOWER, &"ballista", Vector2(wall.x - 90.0, y)
+	)
+	assert_eq(order, "Too close to the keep's wall.", "the order refuses it like the preview")

@@ -6,6 +6,9 @@ signal work_requested(command: SiegeCommand)
 
 const ACTION := SiegeCommand.Action
 
+## Turns the player asked for (the tutorial waits for one).
+var turns: int = 0
+
 var _site: int = -1
 var _point := Vector2.INF
 var _section: int = -1
@@ -218,7 +221,15 @@ func _place_below(foot: Vector2) -> void:
 	position = desired.clamp(minimum, (area.end - size - margin).max(minimum))
 
 
+## Centre of the turn button on screen, or (-1, -1) when the menu shows none.
+func aim_center() -> Vector2:
+	if not visible or not _aim_row.visible:
+		return Vector2(-1, -1)
+	return _aim_right.get_global_rect().get_center()
+
+
 func _request_aim(side: StringName) -> void:
+	turns += 1
 	var command := SiegeCommand.create(0, ACTION.AIM_TOWER, _section, [], side)
 	command.spot = _site if not _point.is_finite() else -1
 	command.point = _point

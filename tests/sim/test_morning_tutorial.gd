@@ -29,6 +29,15 @@ func test_the_tutorial_teaches_the_morning_before_the_assault() -> void:
 	await play(3)
 	assert_eq(hud.guide.waiting_for(), "tab", "a hire completes the step")
 	assert_eq(hud.guide.wanted(), &"towers")
+	# The keep's cannon fires into a sector (0.21.0): the arrow shows it, a turn completes it.
+	hud.guide.step = _step_of("aimed")
+	await play(2)
+	assert_true(hud.guide.visible, "turning a gun is taught in the morning")
+	assert_true(hud.guide.target.x >= 0.0, "the arrow shows the cannon")
+	hud.tower_popup.call("_request_aim", SiegeCommand.AIM_RIGHT)
+	await play(3)
+	assert_eq(hud.guide.waiting_for(), "tab", "a turn completes the step")
+	assert_eq(hud.guide.wanted(), &"traps")
 	# Formations are taught in the morning too (0.18.0): a formation order completes the step.
 	hud.guide.step = _step_of("formation")
 	await play(2)
