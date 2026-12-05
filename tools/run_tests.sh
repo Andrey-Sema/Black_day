@@ -35,13 +35,18 @@ if [ ! -f "$STAMP" ] || [ -n "$(find src tests tools scenes assets data bin proj
 	mkdir -p .godot && touch "$STAMP"
 fi
 # Tests write saves, profiles, options and achievements to user://. Each process gets a
-# throwaway user directory (Linux keeps user:// under XDG_DATA_HOME): a developer's real data
-# is safe and the processes do not write over each other's files.
+# throwaway user directory (Linux keeps user:// under XDG_DATA_HOME, Windows under APPDATA):
+# a developer's real data is safe and the processes do not write over each other's files.
 WORK="$(mktemp -d)"
+user_dir() {
+	# Git Bash / MSYS: Godot reads APPDATA, and needs it as a Windows path.
+	if command -v cygpath >/dev/null 2>&1; then cygpath -w "$1"; else echo "$1"; fi
+}
 run_shard() {
 	local k="$1"
 	mkdir -p "$WORK/user$k"
-	XDG_DATA_HOME="$WORK/user$k" "$GODOT" --headless --path . -s res://tests/run_tests.gd -- \
+	XDG_DATA_HOME="$WORK/user$k" APPDATA="$(user_dir "$WORK/user$k")" \
+		"$GODOT" --headless --path . -s res://tests/run_tests.gd -- \
 		--shard="$k/$JOBS" --durations="$WORK/durations$k.json" ${ARGS[@]+"${ARGS[@]}"}
 }
 STATUS=0
