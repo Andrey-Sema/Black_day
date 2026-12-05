@@ -4,7 +4,7 @@ extends RefCounted
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 9
+const VERSION: int = 10
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -52,6 +52,10 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	if state.opening_support != 0:
+		data["opening_support"] = state.opening_support
+	if state.opening_convoy_saved:
+		data["opening_convoy_saved"] = true
 	if not state.expedition_works.is_empty():
 		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
@@ -193,6 +197,18 @@ static func _decode_state(
 	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
 		return null
 	state.phase = phase as CampaignState.Phase
+	state.opening_support = DataConvert.to_int(data.get("opening_support"), 0)
+	state.opening_convoy_saved = DataConvert.to_bool(data.get("opening_convoy_saved"))
+	if state.opening_support not in [0, StoryOpening.SUPPLY, StoryOpening.PASS]:
+		return null
+	if state.story_id.is_empty() and state.opening_support != 0:
+		return null
+	if state.opening_support == StoryOpening.SUPPLY and not state.story_assault:
+		return null
+	if state.opening_support == StoryOpening.PASS and state.story_assault:
+		return null
+	if state.opening_convoy_saved and state.story_id != StoryOpening.SALT:
+		return null
 	if data.has("expedition_works"):
 		if not state.story_assault or db.siege == null:
 			return null

@@ -148,6 +148,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		)
 		* SimWorld.TICK_RATE
 	)
+	StoryOpening.install(world, configuration)
 	assault._garrison(world, row)
 	assault._engines(world)
 	ExpeditionPlan.install(world, configuration.get("expedition_works"))
@@ -170,13 +171,10 @@ func _read_offers(db: GameDB, raw: Variant) -> void:
 
 
 func _garrison(world: SimWorld, row: Dictionary) -> void:
-	var wall := world.siege.fortress
-	var gate := wall.gate_index
 	var faction: Dictionary = world.db.factions.factions.get(str(row.get("faction")), {})
 	var purse := enemy_budget * world.db.rules.director.story_garrison_percent / 100
 	var act := DataConvert.to_int(row["act"], 1)
 	var cap := world.db.rules.director.story_garrison_squads[act - 1]
-	var stride := maxi(2, wall.lane_stride)
 	for i in cap:
 		var fallback := "archer" if i % 4 == 1 else "swordsman"
 		var kind := StringName(str(faction.get(GARRISON_TEMPLATES[i % 4], fallback)))
@@ -185,19 +183,28 @@ func _garrison(world: SimWorld, row: Dictionary) -> void:
 		if price > purse:
 			continue
 		purse -= price
-		var sign_y := -1 if i % 2 == 0 else 1
-		var lane := posmod(gate + sign_y * (1 + (i / 2) % 5) * stride, wall.segments.size())
-		var section := wall.segments[lane]
-		var at := wall.face(section, 0, 132.0 + (i / 10) * STEP)
-		if i == 0:
-			at = world.siege.keep.point + Vector2.RIGHT * 95.0
-		var squad := world.spawn_squad(kind, 0, at, Vector2.RIGHT)
-		squad.stance = SimSquad.Stance.HOLD_GROUND
-		var plan := WallPlaces.plan(world, squad, lane)
-		if def.is_ranged() and not plan.is_empty():
-			if world.siege.mount(world, squad, wall.segments[plan[0]], 0, plan):
-				continue
-		DefenderGround.place(world, squad, at)
+		if world.opening == null or not world.opening.defer_garrison(i, cap, kind):
+			deploy_garrison(world, i, kind)
+
+
+func deploy_garrison(world: SimWorld, i: int, kind: StringName) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.gate_index
+	var stride := maxi(2, wall.lane_stride)
+	var def := world.db.get_unit(kind)
+	var sign_y := -1 if i % 2 == 0 else 1
+	var lane := posmod(gate + sign_y * (1 + (i / 2) % 5) * stride, wall.segments.size())
+	var section := wall.segments[lane]
+	var at := wall.face(section, 0, 132.0 + (i / 10) * STEP)
+	if i == 0:
+		at = world.siege.keep.point + Vector2.RIGHT * 95.0
+	var squad := world.spawn_squad(kind, 0, at, Vector2.RIGHT)
+	squad.stance = SimSquad.Stance.HOLD_GROUND
+	var plan := WallPlaces.plan(world, squad, lane)
+	if def.is_ranged() and not plan.is_empty():
+		if world.siege.mount(world, squad, wall.segments[plan[0]], 0, plan):
+			return
+	DefenderGround.place(world, squad, at)
 
 
 func _army(world: SimWorld, configuration: Dictionary) -> void:

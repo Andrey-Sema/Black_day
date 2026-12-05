@@ -149,7 +149,11 @@ func _valid_entry(row: Dictionary, db: GameDB) -> bool:
 	var relic := str(row.get("relic", ""))
 	if not relic.is_empty() and not relics.has(relic):
 		return false
-	return _front_valid(row, db) and _valid_scene(row, db, opponent(act))
+	return (
+		(not row.has("opening") or StoryOpening.entry_valid(str(row.get("id")), row["opening"]))
+		and _front_valid(row, db)
+		and _valid_scene(row, db, opponent(act))
+	)
 
 
 func _front_valid(row: Dictionary, db: GameDB) -> bool:

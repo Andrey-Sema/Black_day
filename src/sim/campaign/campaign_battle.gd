@@ -99,6 +99,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 				settings["boss_id"] = mission["boss_id"]
 			if mission.has("layout"):
 				settings["layout"] = mission["layout"]
+		StoryOpening.configure(state, db, replay)
 	if db != null and state.story_assault:
 		StoryAssault.configure(state, db, replay)
 	return replay
@@ -118,6 +119,7 @@ static func scene_share(director: RulesCatalog.Director, state: CampaignState) -
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy)
+	StoryOpening.install(world, configuration)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
 	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
@@ -433,6 +435,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.masons_due = SiegeIncidents.roll(world, world.db.rules.events.mason_chance)
 	state.powder = world.supplies.powder
 	state.mana = world.supplies.mana
+	if not raid:
+		StoryOpening.finish(state, world)
 	if world.supplies.warehouse_lost:
 		state.buildings.erase("warehouse")
 		state.powder = mini(state.powder, state.powder_cap())

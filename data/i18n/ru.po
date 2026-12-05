@@ -7182,3 +7182,35 @@ msgstr "Вернуть золото за постройку можно толь�
 
 msgid "There is no prepared work to refund."
 msgstr "Этой постройки нет в плане лагеря."
+
+
+msgid "Reserve"
+msgstr "Резерв"
+
+
+msgid "Reserve secured"
+msgstr "Резерв сохранён"
+
+
+msgid "Keep a squad in the reserve circle"
+msgstr "Оставьте отряд в зоне резерва"
+
+
+msgid "Convoy safe"
+msgstr "Обоз спасён"
+
+
+msgid "Optional: clear enemies around the convoy"
+msgstr "Доп. цель: отгоните врагов от обоза"
+
+
+msgid "Optional: escort the convoy through the open gate"
+msgstr "Доп. цель: проведите обоз через открытые ворота"
+
+
+msgid "Enemy relief has arrived"
+msgstr "К врагу подошло подкрепление"
+
+
+msgid "Enemy relief in %d s"
+msgstr "Подкрепление врага через %d с"

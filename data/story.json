@@ -11,6 +11,7 @@
   "entries": [
     {
       "id": "raven_keep",
+      "opening": {"kind": "reserve", "radius": 100, "seconds": 6, "reward": 24},
       "name": "Raven Keep",
       "act": 1,
       "at": [
@@ -47,6 +48,7 @@
     },
     {
       "id": "salt_road",
+      "opening": {"kind": "escort", "radius": 136, "speed": 72, "reward": 90},
       "name": "The Salt Road",
       "act": 1,
       "at": [
@@ -78,6 +80,7 @@
     },
     {
       "id": "ridge_pass",
+      "opening": {"kind": "relief", "seconds": 90, "squads": 2, "reward": 18},
       "name": "Ridge Pass",
       "act": 1,
       "at": [
