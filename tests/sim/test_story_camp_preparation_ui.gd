@@ -25,6 +25,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	assert_false(panel._combat.is_visible_in_tree(), "no active engine controls in preparations")
 	assert_true(hud.bar.has_tab(&"army"), "army recruitment is available separately")
 	assert_eq(panel._title.text, "Expedition camp")
+	assert_true(hud.side_menu.is_folded(), "quick key panel leaves room for the camp")
 
 	for index in panel._camp_offers.item_count:
 		if StringName(str(panel._camp_offers.get_item_metadata(index))) == &"infirmary":
@@ -61,6 +62,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 		await _play(3)
 		assert_eq(state.gold, opening - price)
 
+		hud.side_menu.set_folded(false)
 		_battle.ticker.paused = true
 		hud.campaign_panel._advance.pressed.emit()
 		await _play(3)
@@ -72,6 +74,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 			panel._combat.is_visible_in_tree(), "engine orders unlock when the assault starts"
 		)
 		assert_false(panel._camp_refund.is_visible_in_tree())
+		assert_false(hud.side_menu.is_folded(), "a player can reopen shortcut help")
 		assert_true(hud.reinforce.visible)
 
 	_battle.queue_free()

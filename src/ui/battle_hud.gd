@@ -58,6 +58,8 @@ var speed_buttons: Array[Button] = []
 var pause_button := Button.new()
 var pause_banner := Label.new()
 var _overlay: Control
+var _expedition_tabs: bool = false
+var _folded_before_expedition: bool = false
 
 
 func build(input_config: InputConfig) -> void:
@@ -395,6 +397,11 @@ func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 		bar.set_available(id, siege)
 	bar.set_available(&"army", campaign)
 	bar.set_available(&"keep", campaign and not attacking)
+	if attacking != _expedition_tabs:
+		if attacking:
+			_folded_before_expedition = side_menu.is_folded()
+		side_menu.set_folded(attacking or _folded_before_expedition)
+		_expedition_tabs = attacking
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.
