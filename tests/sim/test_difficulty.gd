@@ -38,23 +38,14 @@ func test_story_mission_battle_takes_the_challenge_levers() -> void:
 		var state := _mission(id, challenge)
 		var replay := CampaignBattle.scenario(state, db)
 		var settings: Dictionary = replay.setup["campaign"]
-		var budget := DataConvert.to_int(mission["budget"])
 		var seconds := DataConvert.to_int(mission["seconds"])
-		var expected_budget := (
-			budget * director.by_challenge(director.challenge_budget_percent, challenge) / 100
-		)
-		assert_eq(DataConvert.to_int(settings["pressure"]), expected_budget)
+		var standard := director.story_first_day_gold[db.story.stages[id]]
+		var share := director.by_challenge(director.challenge_budget_percent, challenge)
+		var expected_budget := standard * share / 100
+		assert_eq(DataConvert.to_int(settings["story_budget"]), expected_budget)
 		var world := BattleSetup.from_replay(db, replay)
 		var commander := world.commander
-		assert_eq(
-			commander.budget,
-			(
-				clampi(expected_budget, CampaignBattle.MIN_PRESSURE, director.max_pressure)
-				+ director.assault_bonus_gold
-				+ director.enemy_bonus_gold
-				+ (db.rules.events.hard_enemy_gold if challenge >= 1 else 0)
-			)
-		)
+		assert_eq(commander.budget, expected_budget)
 		assert_eq(commander.wave_count, director.by_challenge(director.challenge_waves, challenge))
 		assert_eq(
 			commander.extra_squads,
@@ -64,8 +55,8 @@ func test_story_mission_battle_takes_the_challenge_levers() -> void:
 			commander.extra_ladders,
 			director.by_challenge(director.challenge_extra_ladders, challenge)
 		)
-		var share := director.by_challenge(director.challenge_deadline_percent, challenge)
-		var deadline := seconds * share / 100 * SimWorld.TICK_RATE
+		var time_share := director.by_challenge(director.challenge_deadline_percent, challenge)
+		var deadline := seconds * time_share / 100 * SimWorld.TICK_RATE
 		assert_eq(
 			world.siege.assault_end,
 			SideStats.slow_clock(world, deadline + director.approach_ticks),
@@ -87,10 +78,15 @@ func test_hard_waves_spend_their_gold_on_ladders_and_extra_squads() -> void:
 func test_old_story_replays_keep_two_waves_and_no_extras() -> void:
 	var replay := CampaignBattle.scenario(_mission(db.story.order[3], 1), db)
 	var settings: Dictionary = replay.setup["campaign"]
-	for key: String in ["waves", "extra_squads", "extra_ladders"]:
+	for key: String in [
+		"waves", "extra_squads", "extra_ladders", "story_budget", "story_budget_limit"
+	]:
 		settings.erase(key)
+	settings["pressure"] = 5000
 	var world := BattleSetup.from_replay(db, replay)
 	assert_eq(world.commander.wave_count, CampaignBattle.STORY_WAVES)
+	assert_eq(world.commander.budget, 5000 + 900 + 3200 + 1200)
+	assert_eq(world.commander.budget_ceiling, -1)
 	assert_eq(world.commander.extra_squads, 0)
 	assert_eq(world.commander.extra_ladders, 0)
 
@@ -109,30 +105,20 @@ func test_melee_squads_close_on_soldiers_not_on_the_enemy_anchor() -> void:
 	assert_eq(SquadAI.contact_point(attacker, target), target.anchor, "wall targets keep anchor")
 
 
-## 0.18.0 playtest: the first story scene crushed a newcomer. It is a lesson now: a share of
-## the attackers' gold and few extra squads, at every challenge.
-func test_the_first_story_scene_is_a_gentle_lesson() -> void:
+## The opening no longer applies a second budget discount, but keeps its squad ceiling.
+func test_opening_is_harder_but_still_easier_than_the_second_scene() -> void:
 	var director := db.rules.director
-	var id := db.story.start
-	var mission := db.story.nodes[id]
 	for challenge: int in [-1, 0, 1]:
 		var world := BattleSetup.from_replay(
-			db, CampaignBattle.scenario(_mission(id, challenge), db)
+			db, CampaignBattle.scenario(_mission(db.story.start, challenge), db)
 		)
-		var share := (
-			DataConvert.to_int(mission["budget"])
-			* director.by_challenge(director.challenge_budget_percent, challenge)
-			/ 100
+		var next := BattleSetup.from_replay(
+			db, CampaignBattle.scenario(_mission("salt_road", challenge), db)
 		)
-		var full := (
-			clampi(share, CampaignBattle.MIN_PRESSURE, director.max_pressure)
-			+ director.assault_bonus_gold
-			+ director.enemy_bonus_gold
-			+ (db.rules.events.hard_enemy_gold if challenge >= 1 else 0)
-		)
-		assert_eq(world.commander.budget, full * director.opening_percent / 100)
+		assert_true(world.commander.budget < next.commander.budget)
 		assert_true(world.commander.extra_squads <= director.opening_extra_squads)
-	assert_true(director.opening_percent < 100, "the lesson is lighter than the scene after it")
+		if challenge == 0:
+			assert_eq(world.commander.budget, 5500)
 
 
 func _mission(id: String, challenge: int) -> CampaignState:

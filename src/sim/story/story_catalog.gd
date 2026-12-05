@@ -26,6 +26,8 @@ var start: String
 var finale: String
 var order: Array[String] = []
 var nodes: Dictionary[String, Dictionary] = {}
+## Zero-based depth on the campaign route; parallel paths at the same depth share a budget.
+var stages: Dictionary[String, int] = {}
 var research: Array[Array] = []
 var relics: Dictionary[String, Dictionary] = {}
 var specialties: Dictionary[String, Dictionary] = {}
@@ -190,12 +192,12 @@ func _graph() -> void:
 		or DataConvert.to_int(nodes[finale].get("act")) < 2
 	):
 		errors.append("story: campaign acts must be reachable")
-	var reached: Dictionary[String, bool] = {start: true}
+	stages = {start: 0}
 	for index in order.size():
 		var id := order[index]
 		var row := nodes[id]
 		var links: Variant = row.get("next")
-		if not links is Array or not reached.has(id):
+		if not links is Array or not stages.has(id):
 			errors.append("story: missing or unreachable route at " + id)
 			continue
 		var exits: Array = links
@@ -209,7 +211,7 @@ func _graph() -> void:
 			elif DataConvert.to_int(nodes[next].get("act")) < from_act:
 				errors.append("story: route reverses an act at " + id)
 			else:
-				reached[next] = true
+				stages[next] = maxi(DataConvert.to_int(stages.get(next)), stages[id] + 1)
 
 
 func next_after(id: String) -> PackedStringArray:

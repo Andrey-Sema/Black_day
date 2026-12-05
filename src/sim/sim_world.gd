@@ -461,6 +461,9 @@ func checksum() -> int:
 				]
 			)
 		)
+		if commander.budget_ceiling >= 0:
+			data.append(commander.budget)
+			data.append(commander.budget_ceiling)
 	if morale != null:
 		data.append(hash(morale.escaped))
 	if supplies != null:

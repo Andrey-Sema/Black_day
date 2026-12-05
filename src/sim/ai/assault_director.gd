@@ -33,6 +33,7 @@ var endless: bool = false
 ## Observed dead in recent attacks, aggregated once per wave rather than per soldier.
 var recent_lane_losses := PackedInt32Array()
 var budget: int
+var budget_ceiling: int = -1  ## Story envelope; negative for other modes and legacy replays.
 var wave_count: int
 var spent: int = 0
 var waves: int = 0

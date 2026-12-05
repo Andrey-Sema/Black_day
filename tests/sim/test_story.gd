@@ -138,6 +138,16 @@ func test_a_fallen_named_squad_stays_out_of_the_next_encounter() -> void:
 ## (Standard and Hard are measured by tools/difficulty_survey.gd, see docs/BALANCE.md).
 func _finish(state: CampaignState) -> bool:
 	state.challenge = STORY_CHALLENGE
+	# Keep the old test-only purse on the one-day fixture; this is not a balance test.
+	var director := db.rules.director
+	var pressure := DataConvert.to_int(db.story.nodes[state.story_id]["budget"]) * 72 / 100
+	var gold := clampi(pressure, CampaignBattle.MIN_PRESSURE, director.max_pressure)
+	gold += director.assault_bonus_gold + director.enemy_bonus_gold
+	if CampaignEvents.hard(state):
+		gold += db.rules.events.hard_enemy_gold
+	if state.story_id == db.story.start:
+		gold = gold * director.opening_percent / 100
+	director.story_last_day_gold[db.story.stages[state.story_id]] = gold
 	while state.phase != PHASE.VICTORY:
 		_prepare(state)
 		if not CampaignBattle.begin(state, false) or not _resolve(state):
@@ -320,7 +330,7 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 ## 0.16.0 the bot is meant to lose some story scenes): the story challenge as it was before.
 func _gentle_story() -> void:
 	var director := db.rules.director
-	director.challenge_budget_percent[0] = 72
+	director.challenge_budget_percent[0] = 100
 	director.challenge_deadline_percent[0] = 140
 	director.challenge_waves[0] = 2
 	director.challenge_extra_ladders[0] = 0

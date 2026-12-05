@@ -216,6 +216,9 @@ class Director:
 	var day_budget_growth: int
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
+	var story_daily_enemy_cap: int
+	var story_first_day_gold: Array[int] = []
+	var story_last_day_gold: Array[int] = []
 	## A campaign night raid's gold, percent per difficulty (recruit, veteran, oathbound): raids
 	## come every even night since 0.19.0, so they are lighter than the oath's used to be.
 	var raid_percent: Array[int] = []
@@ -350,6 +353,12 @@ class Economy:
 	var loot_per_kill: float
 	var assault_salvage_cap: int
 	var raid_salvage_cap: int
+	## Story-only payout rate and final salvage ceilings, before victory bonuses.
+	var story_salvage_percent: int
+	var story_assault_salvage_cap: int
+	var story_raid_salvage_cap: int
+	var story_assault_salvage_per_act: int
+	var story_raid_salvage_per_act: int
 	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
 	## pays. Added on top of the loot; neither has a cap per battle.
 	var kill_bounty: Array[int] = []
