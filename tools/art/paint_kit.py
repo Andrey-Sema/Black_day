@@ -936,10 +936,7 @@ class Canvas:
         field px from the foot."""
         if self.burnt:
             self.soot()
-        # The courtyard's painted buildings are warm and full: lift the colour a little.
-        alpha = self.img.getchannel("A")
-        self.img = ImageEnhance.Color(self.img.convert("RGB")).enhance(1.12).convert("RGBA")
-        self.img.putalpha(alpha)
+        self.img = grade(self.img)
         body = self.img
         a = np.asarray(body.getchannel("A"), dtype=np.float32) / 255.0
         by = self.p(0, base_y)[1]
@@ -966,8 +963,8 @@ class Canvas:
         solid = Image.fromarray(((a > 0.4) * 255).astype(np.uint8), "L")
         ring = np.asarray(solid.filter(ImageFilter.MaxFilter(5)), dtype=np.float32) / 255.0
         ring = np.clip(ring - a, 0, 1)
-        rim = Image.new("RGBA", body.size, INK)
-        rim.putalpha(Image.fromarray((ring * 255).astype(np.uint8), "L"))
+        rim = Image.new("RGBA", body.size, RIM)
+        rim.putalpha(Image.fromarray((ring * RIM[3]).astype(np.uint8), "L"))
         body = body.copy()
         body.alpha_composite(rim)
         out = Image.new("RGBA", body.size, (0, 0, 0, 0))
@@ -982,6 +979,33 @@ class Canvas:
             box = [cols.min() / R + self.x0, rows.min() / R + self.y0,
                    (cols.max() - cols.min()) / R, (rows.max() - rows.min()) / R]
         return small, box
+
+
+# Field grade: the houses stand in the meadow, not on a poster. Measured against the battle
+# frame (meadow mean sat ~0.55, lum ~0.45, std ~0.05; the keep sat ~0.39, std ~0.14), the
+# painted houses read as stickers at sat ~0.50 and blacks near 0.05. The grade keeps hue
+# (slate stays blue-grey, clay stays red) but takes the colour down, lifts the darkest ink
+# into warm brown, softens the plaster's white and lets a little of the meadow's olive light
+# bounce into every surface, so roofs and walls sit in the same air as the ground.
+GRADE_COLOR = 0.68  # saturation kept
+GRADE_FLOOR = 0.085  # darkest value after the grade (0..1)
+GRADE_CEIL = 0.86  # brightest value after the grade
+GRADE_AIR = (122, 116, 76)  # meadow bounce light
+GRADE_AIR_SHARE = 0.10
+RIM = (54, 42, 32, 170)  # silhouette outline: warm and part transparent, not a black cut-out
+
+
+def grade(img):
+    """Tones a painted RGBA elevation into the battle frame (see GRADE_*)."""
+    alpha = img.getchannel("A")
+    rgb = ImageEnhance.Color(img.convert("RGB")).enhance(GRADE_COLOR)
+    arr = np.asarray(rgb, dtype=np.float32) / 255.0
+    arr = GRADE_FLOOR + arr * (GRADE_CEIL - GRADE_FLOOR)
+    air = np.array(GRADE_AIR, dtype=np.float32) / 255.0
+    arr = arr * (1.0 - GRADE_AIR_SHARE) + air * GRADE_AIR_SHARE
+    out = Image.fromarray(np.clip(arr * 255.0 + 0.5, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+    out.putalpha(alpha)
+    return out
 
 
 def shimp(mask, strength):

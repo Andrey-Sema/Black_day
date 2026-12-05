@@ -405,7 +405,7 @@ def dyer(c):
     for x in (fx0, (fx0 + fx1) / 2, fx1):
         c.post(x, -21, 1.0, 1.4, WOOD_DARK)
     c.beam((fx0 - 1, -20.4), (fx1 + 1, -20.4), 1.2, WOOD_DARK)
-    for k, col in enumerate([(160, 44, 42), (52, 74, 140), (206, 168, 56), (120, 50, 90)]):
+    for k, col in enumerate([(140, 64, 52), (66, 82, 120), (186, 156, 84), (112, 66, 90)]):
         cx0 = fx0 + 1 + k * 9.2
         lay = c.layer()
         pts = [(cx0, -19.8), (cx0 + 8.4, -19.8), (cx0 + 8.6, -6 + k % 2), (cx0 + 4.2, -5.0 + k % 2),
