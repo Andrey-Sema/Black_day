@@ -128,7 +128,10 @@ vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow, flo
 	// Past the field the shore widens into a beach of sand and shingle; at the waterline the
 	// sand is wet and dark.
 	float beach = (1.0 - cliff) * smoothstep(-20.0 - 46.0 * past + lace * 16.0, 0.0, bank);
-	vec3 sand = gravel * mix(vec3(.68, .61, .43), vec3(.84, .77, .58), past);
+	// Sand from the dirt track's grain (the paving tile showed its courses through the water).
+	vec3 grain = texture(track, p / vec2(150.0, 104.0)).rgb;
+	vec3 sand = mix(gravel, grain * vec3(1.05, 1.0, .86), .7)
+		* mix(vec3(.74, .68, .52), vec3(.9, .84, .68), past);
 	ground = mix(ground, sand, beach * .7);
 	float wet = smoothstep(-11.0 - 12.0 * past, -1.0, bank + lace * 8.0);
 	ground = mix(ground, sand * vec3(.58, .58, .56), wet * .65 * (1.0 - cliff));
@@ -166,7 +169,8 @@ vec3 paint_water(vec3 ground, vec2 p, float bank, float shallows, vec2 flow, flo
 	vec3 channel = current * vec3(.59, .86, .91) + vec3(.015, .075, .064);
 	// Depth: the sandy bottom shows through the shallows; away from the bank the water goes
 	// darker and greyer, and far out it fades into the haze over the sea.
-	vec3 bottom = mix(sand * vec3(.74, .9, .84), channel, .22) + vec3(.0, .03, .03);
+	vec3 bed = textureLod(track, p / vec2(150.0, 104.0), 3.0).rgb * vec3(.82, .8, .66);
+	vec3 bottom = mix(bed * vec3(.74, .9, .84), channel, .22) + vec3(.0, .03, .03);
 	float reach = (52.0 + 70.0 * past) * (1.0 - 0.35 * cliff) + lace * 30.0;
 	// Sandbars run out under the water here and there, so even a straight waterline has an
 	// uneven shore in front of it.
