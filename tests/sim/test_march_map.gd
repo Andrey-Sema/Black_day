@@ -7,20 +7,23 @@ func test_all_outer_sites_can_be_built_and_recalled_from_a_checkpoint() -> void:
 	var replay := CampaignBattle.scenario(state, db)
 	var world := BattleSetup.from_replay(db, replay)
 	assert_eq(world.bounds, Rect2(0, 0, 4096, 1664))
-	assert_eq(world.siege.fortress.segments.size(), 13)
+	var segments := world.siege.fortress.segments.size()
+	assert_eq(segments, 26)
 	assert_eq(world.siege.towers.size(), 3)
-	for flank: int in [0, 12]:
+	for flank: int in [0, segments - 1]:
 		assert_eq(
 			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, flank, &"arrow"), ""
 		)
 	var restored := CampaignCodec.decode(CampaignCodec.encode(state), db)
 	assert_true(restored != null)
 	var other := BattleSetup.from_replay(db, CampaignBattle.scenario(restored, db))
-	for flank: int in [0, 12]:
+	for flank: int in [0, segments - 1]:
 		var tower := other.siege.tower_on(flank)
 		assert_true(tower != null and tower.hp > 0, "the flank tower came back from the save")
-		var wall := other.siege.fortress
-		var foot := MarchFortress.site(wall, wall.segments[flank])
+		if tower == null:
+			continue
+		assert_eq(tower.site, WallTowerWorks.platform_site(other.siege.fortress, flank))
+		var foot := MarchFortress.tower_foot(other.siege, tower.site)
 		assert_true(MarchFortress.pick_tower(other.siege, foot) == tower)
 
 

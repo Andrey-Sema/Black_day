@@ -5,6 +5,10 @@ extends RefCounted
 ## The local fallback evaluates stopped infantry only, not every attacking soldier.
 const FOOT_STALL: int = SimWorld.TICK_RATE * 6
 const CAMP_REACH: float = 220.0
+## Do not wheel the formation for a trivial difference in walking cost.
+const FOOT_TURN_COST: float = 3.0 * DangerMap.POINT_COST
+## Evaluate at most two neighboring sections per side, even on the large modular castle.
+const FOOT_LATERAL_SECTIONS: int = 2
 
 
 ## A stationary squad with nobody striking and no engine to follow may switch lanes. Stagger
@@ -14,7 +18,12 @@ static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
 	var wall := siege.fortress
 	var here := wall.section_at(squad.anchor.y)
 	var held := squad.siege_detour_lane
-	if held >= 0 and world.tick < squad.siege_detour_until:
+	if (
+		held >= 0
+		and world.tick < squad.siege_detour_until
+		and not wall.segments[held].passable()
+		and not wall.segments[held].captured
+	):
 		return wall.segments[held]
 	squad.siege_detour_lane = -1
 	if (world.tick + squad.id) % SimWorld.TICK_RATE != 0:
@@ -28,19 +37,28 @@ static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
 	):
 		return here
 	var best := here
-	var best_cost := siege.danger.along(squad.anchor, wall.face(here, 1, 25.0)) + 3
-	for index: int in [here.index - 1, here.index + 1]:
-		if index < 0 or index >= wall.segments.size():
+	var best_cost := _approach_cost(siege, squad, here) + FOOT_TURN_COST
+	for offset in range(-FOOT_LATERAL_SECTIONS, FOOT_LATERAL_SECTIONS + 1):
+		var index := here.index + offset
+		if offset == 0 or index < 0 or index >= wall.segments.size():
 			continue
 		var candidate := wall.segments[index]
-		var trail := siege.danger.along(squad.anchor, wall.face(candidate, 1, 25.0))
-		if trail < best_cost:
+		if candidate.captured or candidate.passable():
+			continue
+		var cost := _approach_cost(siege, squad, candidate)
+		if cost < best_cost:
 			best = candidate
-			best_cost = trail
+			best_cost = cost
 	if best != here:
 		squad.siege_detour_lane = best.index
 		squad.siege_detour_until = world.tick + FOOT_STALL
 	return best
+
+
+static func _approach_cost(siege: SiegeBattle, squad: SimSquad, section: SiegeSegment) -> float:
+	var point := siege.fortress.face(section, 1, squad.def.radius + 2.0)
+	var trail := siege.danger.observed_along(squad.anchor, point)
+	return squad.anchor.distance_to(point) + trail * DangerMap.POINT_COST
 
 
 static func camp_guard(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> SimSquad:

@@ -70,20 +70,22 @@ var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
 
 
-func _init(p_catalog: SiegeCatalog, bounds: Rect2) -> void:
+func _init(p_catalog: SiegeCatalog, bounds: Rect2, legacy_march: bool = false) -> void:
 	catalog = p_catalog
-	fortress = SiegeFortress.new(catalog, bounds)
+	fortress = SiegeFortress.new(catalog, bounds, legacy_march)
 	works = FieldWorks.new(catalog, fortress)
 	works.wall_traps = traps
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
 	# The powder store stands in the courtyard south of the gate road, well back from the
 	# wall (it used to lean on the gatehouse, among the towers).
-	powder_position = Vector2(
-		fortress.x - POWDER_SETBACK, fortress.segments[fortress.gate_index].center() + POWDER_SIDE
+	var gate_road := (
+		bounds.get_center().y
+		if fortress.ring != null
+		else fortress.segments[fortress.gate_index].center()
 	)
+	powder_position = Vector2(fortress.x - POWDER_SETBACK, gate_road + POWDER_SIDE)
 	powder_hp = roundi(catalog.number("powder_hp"))
-	var gate_road := fortress.segments[fortress.gate_index].center()
 	keep = SiegeKeep.new(catalog, Vector2(objective_x, gate_road))
 
 
@@ -143,15 +145,11 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 					):
 						nearest = squad
 			world.talk.note(nearest, &"breach")
-		for squad in world.squads:
-			if squad.wall_section == section.index:
-				dismount(world, squad, squad.team)
-				for member in squad.members:
-					Combat.apply_damage(
-						world, member, maxi(1, member.max_hp / 6), fortress.center(section)
-					)
-		for tower in towers_on(section.index):
-			tower.hp = 0
+		WallGarrison.drop_at_breach(world, self, section)
+		if section.index < fortress.segments.size():
+			for tower in towers_on(section.index):
+				tower.hp = 0
+			WallTowerWorks.clear(self, section)
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
@@ -191,8 +189,8 @@ func repair_tower(section: SiegeSegment, amount: int, tick: int, percent: int = 
 
 
 func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) -> void:
-	var section := fortress.segments[fortress.gate_index if index < 0 else index]
-	if not section.gate:
+	var section := fortress.segment(fortress.gate_index if index < 0 else index)
+	if section == null or not section.gate:
 		return
 	if section.hp == 0 or section.captured:
 		return
@@ -222,7 +220,7 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 ## Builds a tower of [param kind] at [param site] (field y along the wall), or at the middle
 ## of [param section] when [param site] is negative. Wreckage nearby is cleared away.
 func build_tower(section: int, kind: StringName, site: int = -1) -> void:
-	var spot := default_site(fortress.segments[section]) if site < 0 else site
+	var spot := WallTowerWorks.platform_site(fortress, section) if site < 0 else site
 	if not tower_blocker(spot).is_empty():
 		return
 	for key: int in towers.keys():
@@ -275,7 +273,7 @@ func towers_on(section: int) -> Array[SiegeTower]:
 ## The tower on [param section] closest to [param site] (the middle when negative); a
 ## standing tower wins over a wreck. Null when the section has none.
 func tower_on(section: int, site: int = -1) -> SiegeTower:
-	var spot := default_site(fortress.segments[section]) if site < 0 else site
+	var spot := WallTowerWorks.platform_site(fortress, section) if site < 0 else site
 	var best: SiegeTower
 	for tower in towers_on(section):
 		if (
@@ -319,84 +317,27 @@ func advance_night(world: SimWorld) -> void:
 		for section in fortress.segments:
 			repair_wall(world, section, amount)
 			repair_tower(section, amount, world.tick)
+		if fortress.ring != null:
+			for section in fortress.ring.pieces:
+				repair_wall(world, section, amount)
 	if world.tick >= night_end:
 		phase = Phase.FINISHED
 		message("Night repairs complete")
 
 
-## Mounts at the requested place or the nearest place on this section. Defenders reserve
-## individual positions and can only finish the climb when the whole squad fits.
-func mount(world: SimWorld, squad: SimSquad, section: SiegeSegment, place: int = -1) -> bool:
-	if section.hp <= 0:
-		return false
-	if place < 0:
-		place = WallPlaces.pick(world, squad, section.index, false).y
-	if place < 0:
-		return false
-	var slots := PackedVector2Array()
-	if squad.team == 0:
-		slots = works.free_rampart_slots(world, squad, section, place)
-		if slots.size() < squad.members.size():
-			return false
-	squad.wall_section = section.index
-	squad.wall_place = place
-	squad.wall_since = world.tick
-	squad.finish_order()
-	squad.order_queue.clear()
-	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
-	squad.spacing_cap = squad.def.radius * catalog.number("wall_spacing")
-	squad.file_cap = squad.files_along(WallPlaces.length(self, section))
-	squad.anchor = WallPlaces.stand(self, squad, section, place)
-	if not slots.is_empty():
-		var center := Vector2.ZERO
-		for index in squad.members.size():
-			center += slots[index]
-		squad.anchor = center / squad.members.size()
-	squad.prev_anchor = squad.anchor
-	squad.refresh_formation()
-	for member in squad.members:
-		member.z = fortress.height
-		if not slots.is_empty():
-			member.rampart_slot = slots[member.slot_index]
-			_relocate(world, member, member.rampart_slot)
-			continue
-		_relocate(
-			world,
-			member,
-			fortress.walk_step(
-				section.index, squad.slot_position(member.slot_index), member.def.radius
-			)
-		)
-
-	return true
+## Mounts on a revalidated reservation; [param modules_hint] never bypasses occupancy.
+func mount(
+	world: SimWorld,
+	squad: SimSquad,
+	section: SiegeSegment,
+	place: int = -1,
+	modules_hint: PackedInt32Array = []
+) -> bool:
+	return WallGarrison.mount(world, self, squad, section, place, modules_hint)
 
 
 func dismount(world: SimWorld, squad: SimSquad, side_team: int) -> void:
-	var index := squad.wall_section
-	var section := fortress.segments[index]
-	var old_files := squad.file_cap
-	var old_spacing := squad.spacing_cap
-	squad.wall_section = -1
-	squad.file_cap = 0
-	squad.spacing_cap = 0.0
-	squad.refresh_formation()
-	var padding := squad.back_extent() + 18.0
-	if side_team == 0:
-		# Surviving rear layers still occupy the ground when a front layer was destroyed.
-		for row in range(1, FieldWorks.RAMPART_ROWS + 1):
-			if works.wall_at(works.attached_center(section, row)) != null:
-				padding = squad.back_extent() + 18.0 + row * fortress.half_width * 2.0
-	var preferred := fortress.face(section, side_team, padding)
-	if side_team == 0 and DefenderGround.place(world, squad, preferred):
-		return
-	if side_team == 0 and section.hp > 0:
-		# Keep an occupied rampart rather than dropping through a blocked landing.
-		squad.wall_section = index
-		squad.file_cap = old_files
-		squad.spacing_cap = old_spacing
-		squad.refresh_formation()
-		return
-	DefenderGround.land(world, squad, preferred)
+	WallGarrison.dismount(world, self, squad, side_team)
 
 
 func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
@@ -494,8 +435,7 @@ func active_engine_count() -> int:
 
 
 func step(world: SimWorld) -> void:
-	if not works.is_empty():
-		danger.refresh(world, self)
+	danger.refresh(world, self)
 	SiegeWarfare.update(world, self)
 	SiegeHazards.update(world, self)
 	SiegeQuarry.update(world, self)
@@ -509,19 +449,7 @@ func finish_assault_tick(world: SimWorld) -> void:
 
 
 func _capture(world: SimWorld) -> void:
-	var occupied := PackedByteArray()
-	occupied.resize(fortress.segments.size())
-	for squad in world.squads:
-		if squad.wall_section >= 0 and squad.team in [0, 1] and squad.is_alive():
-			occupied[squad.wall_section] |= 1 << squad.team
-	for section in fortress.segments:
-		var status := occupied[section.index]
-		if section.hp == 0 or status == 0 or status == 3:
-			continue
-		var red := status == 2
-		if section.captured != red:
-			section.captured = red
-			message("Section %d %s", [section.index + 1, "captured" if red else "retaken"])
+	WallGarrison.capture(world, self)
 
 
 func _check_outcome(world: SimWorld) -> void:

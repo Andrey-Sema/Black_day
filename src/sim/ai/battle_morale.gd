@@ -285,7 +285,8 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 static func _return_to_post(world: SimWorld, squad: SimSquad) -> void:
 	var wall := world.siege.fortress
 	var section := squad.post_section
-	if section >= 0 and section < wall.segments.size() and wall.segments[section].hp > 0:
+	var module := wall.segment(section)
+	if module != null and module.hp > 0:
 		if not squad.def.has_tag(&"cavalry"):
 			world.siege.tasks[squad.id] = SiegeTask.new(SiegeCommand.Action.MOUNT, section)
 			return

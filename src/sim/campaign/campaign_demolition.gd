@@ -26,7 +26,13 @@ static func tower_price(
 		if tower.branch == SiegeTower.Branch.RANGE
 		else economy.upgrade_cost
 	)
-	return Doctrine.discount(state, "fort_percent", tower.profile.cost + (tower.level - 1) * step)
+	var price := tower.profile.cost + (tower.level - 1) * step
+	if not tower.on_field() and state.siege_catalog != null:
+		var saved: Dictionary = state.fort.get("towers", {})
+		var row: Variant = saved.get(str(tower.site))
+		if row is Dictionary and DataConvert.to_bool((row as Dictionary).get("in_wall")):
+			price += roundi(state.siege_catalog.number("wall_tower_extra_cost"))
+	return Doctrine.discount(state, "fort_percent", price)
 
 
 ## Gold the building [param kind] cost at its list price, after doctrines.
@@ -57,7 +63,31 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	if found == null:
 		return "There is no tower here."
 	var refund := _tower_refund(state, siege, found)
+	var segment := siege.fortress.segments[found.section]
+	if found.site == SiegeBattle.default_site(segment):
+		WallTowerWorks.clear(siege, segment)
 	siege.towers.erase(found.site)
+	return _done(state, siege, refund)
+
+
+## Quote for a player-built wall only; reinforcement and repair do not increase its refund.
+static func field_wall_refund(state: CampaignState, wall: FieldWall) -> int:
+	var economy := state.economy
+	var price := Doctrine.discount(state, "fort_percent", economy.field_wall_cost)
+	return price * refund_percent(economy, wall.hp, wall.max_hp) / 100
+
+
+## Select exactly a built segment, never the original rampart or a nearby tower.
+static func field_wall(state: CampaignState, db: GameDB, point: Vector2) -> String:
+	if not state.can_manage():
+		return "Demolish in the morning or at night."
+	var siege := _fort(state, db)
+	var wall := siege.works.wall_at(point)
+	if wall == null:
+		return "Choose a field wall."
+	var refund := field_wall_refund(state, wall)
+	siege.works.walls.erase(wall)
+	siege.works.revision += 1
 	return _done(state, siege, refund)
 
 

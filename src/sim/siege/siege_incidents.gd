@@ -260,6 +260,7 @@ func _sabotage(world: SimWorld) -> void:
 				siege.works.damage_tower(tower, damage)
 			else:
 				tower.hp = maxi(0, tower.hp - damage)
+				WallTowerWorks.clear_for(siege, tower)
 			siege.message("Saboteurs! A tower was blown up (%d damage)", [damage])
 		else:
 			tower.ready_at = SILENT

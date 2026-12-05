@@ -21,9 +21,10 @@ static func muster(world: SimWorld, def: UnitDef, desired: Vector2) -> Vector2:
 static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
+	var courtyard := wall.courtyard_bounds()
 	var origin := desired.clamp(
-		wall.bounds.position + Vector2.ONE * squad.def.radius,
-		Vector2(wall.x - wall.half_width - STEP, wall.bounds.end.y - squad.def.radius)
+		courtyard.position + Vector2.ONE * squad.def.radius,
+		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
 	)
 	if _fits(world, squad, origin, near):
 		return origin
@@ -36,12 +37,12 @@ static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
 				if _fits(world, squad, at, near):
 					return at
 	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
-	var inner := wall.x - wall.half_width - STEP
-	var rows := floori(wall.bounds.size.y / STEP)
-	var columns := floori((inner - wall.bounds.position.x) / STEP)
+	var inner := courtyard.end.x - STEP
+	var rows := floori(courtyard.size.y / STEP)
+	var columns := floori((inner - courtyard.position.x) / STEP)
 	for x in columns:
 		for y in rows:
-			var at := Vector2(inner - x * STEP, wall.bounds.position.y + (y + 0.5) * STEP)
+			var at := Vector2(inner - x * STEP, courtyard.position.y + (y + 0.5) * STEP)
 			if _fits(world, squad, at, near):
 				return at
 	return Vector2.INF
@@ -51,8 +52,7 @@ static func _fits(world: SimWorld, squad: SimSquad, at: Vector2, near: Array[Sim
 	var siege := world.siege
 	var wall := siege.fortress
 	var radius := squad.def.radius
-	var safe := wall.bounds.grow(-radius)
-	safe.end.x = wall.x - wall.half_width - radius
+	var safe := wall.courtyard_bounds().grow(-radius)
 	for member in squad.members:
 		var point := at + squad.slot_position(member.slot_index) - squad.anchor
 		if not safe.has_point(point) or not _clear(siege, point, radius):

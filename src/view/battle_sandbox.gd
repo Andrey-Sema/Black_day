@@ -73,6 +73,8 @@ func _ready() -> void:
 	_hud.wall_popup.work_requested.connect(
 		func(action: SiegeCommand.Action, point: Vector2) -> void:
 			var command := SiegeCommand.create(0, action)
+			if action == SiegeCommand.Action.DEMOLISH:
+				command.profile = SiegeCommand.DEMOLISH_FIELD_WALL
 			command.point = point
 			_siege_requests.pending.append(command)
 	)
@@ -379,10 +381,17 @@ func _draw() -> void:
 	_battle_input.draw_preview()
 	var placing := _siege_requests.placing
 	var pointer := get_local_mouse_position()
+	var action := placing.preview_operation(world.siege, pointer)
+	var campaign_build := placing.active and scenario == 0
 	placing.refusal = (
-		WorkPermit.refusal(_campaign.state, db, world.siege, placing.operation, placing.profile)
-		if placing.active and scenario == 0
+		WorkPermit.refusal(_campaign.state, db, world.siege, action, placing.profile)
+		if campaign_build
 		else ""
+	)
+	placing.quoted_cost = (
+		WorkPermit.fortification_cost(_campaign.state, db.siege, action, placing.profile)
+		if campaign_build and action == SiegeCommand.Action.BUILD_WALL_TOWER
+		else -1
 	)
 	var building_towers := placing.active and placing.operation == SiegeCommand.Action.BUILD_TOWER
 	var selected_tower := _hud.tower_popup.selected_tower(world.siege)

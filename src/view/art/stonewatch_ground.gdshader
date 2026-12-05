@@ -17,6 +17,9 @@ uniform vec4 moat = vec4(0.0);
 uniform sampler2D rocks : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool valley_yards = false;
 uniform vec4 court_paving[8];
+// Actual rear/front gate centerlines in projected ground px. Equal x values disable them.
+uniform vec2 ring_road_x = vec2(0.0);
+uniform vec4 ring_road_y = vec4(0.0);
 // The countryside around the field (Countryside): seamless crop tiles in a 3 x 3 atlas
 // (CountrysideLayout.CROPS order), mapped by ground coordinates so rows recede with the camera.
 uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
@@ -499,6 +502,31 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	return ground;
 }
 
+
+vec3 paint_ring_roads(vec3 ground, vec2 p) {
+	if (ring_road_x.x >= ring_road_x.y || p.x < ring_road_x.x - 140.0
+		|| p.x > ring_road_x.y + 190.0) {
+		return ground;
+	}
+	float along = clamp((p.x - ring_road_x.x) / (ring_road_x.y - ring_road_x.x), 0.0, 1.0);
+	vec2 lanes = mix(ring_road_y.xy, ring_road_y.zw, along);
+	float to_lane = min(abs(p.y - lanes.x), abs(p.y - lanes.y));
+	float to_end = max(ring_road_x.x - p.x, p.x - ring_road_x.y);
+	float taper = 1.0 - smoothstep(65.0, 140.0, to_end);
+	float across = abs(p.x - mix(ring_road_x.x, ring_road_x.y, 0.72));
+	float ends = max(lanes.x - p.y, p.y - lanes.y);
+	float link = (1.0 - smoothstep(12.0, 20.0, across))
+		* (1.0 - smoothstep(-7.0, 10.0, ends));
+	float edge = noise(p * 0.053) * 4.0;
+	float main = (1.0 - smoothstep(12.0, 23.0, to_lane + edge)) * taper;
+	float cover = max(main, link * 0.86);
+	if (cover <= 0.0) {
+		return ground;
+	}
+	vec3 laid = texture(paving, p / vec2(246.0, 106.0)).rgb * vec3(1.06, 1.04, 0.96);
+	return mix(ground, laid, cover * 0.72);
+}
+
 void fragment() {
 	// The road passes through the gate. The painted valley covers the field; outside it the
 	// countryside (paint_outskirts) takes over, with no mirrored copy of the painting.
@@ -550,6 +578,7 @@ void fragment() {
 		lane * wall_limit * (.46 + .10 * wear));
 	ground = mix(ground, stones, stone_cover);
 	ground = paint_court(ground, field_position, rough);
+	ground = paint_ring_roads(ground, field_position);
 	float woods = 0.0;
 	ground = paint_outskirts(ground, field_position, valley_tone, woods);
 	if (ground_cover.x >= 0.0) {

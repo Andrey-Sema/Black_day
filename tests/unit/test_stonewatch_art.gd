@@ -37,6 +37,36 @@ func test_ground_tracks_the_active_gate_and_hides_in_open_battle() -> void:
 	ground.free()
 
 
+func test_perimeter_roads_take_the_exact_centers_of_all_four_gates() -> void:
+	var ground := StonewatchGround.new()
+	ground._ready()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var wall := siege.fortress
+	var camera := Rect2(0, -250, 1920, 1080)
+	ground.render(camera, siege, 0.0, "")
+	var surface := ground.material as ShaderMaterial
+	assert_eq(surface.get_shader_parameter("ring_road_x"), Vector2(wall.ring.rear_x, wall.x))
+	var front := PackedFloat32Array()
+	var rear := PackedFloat32Array()
+	for piece: SiegeSegment in wall.segments:
+		if piece.gate:
+			front.append(wall.center(piece).y * BattleSpace.DEPTH)
+	for piece: SiegeSegment in wall.ring.pieces:
+		if piece.gate:
+			rear.append(wall.center(piece).y * BattleSpace.DEPTH)
+	assert_eq(front.size(), 2)
+	assert_eq(rear.size(), 2)
+	var y: Vector4 = surface.get_shader_parameter("ring_road_y")
+	assert_true(y.is_equal_approx(Vector4(rear[0], rear[1], front[0], front[1])))
+	assert_eq(surface.get_shader_parameter("court_paving"), CitadelCourt.paving_masks(true))
+	var small_siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	ground.render(camera, small_siege, 0.0, "")
+	assert_eq(surface.get_shader_parameter("ring_road_x"), Vector2.ZERO)
+	assert_eq(surface.get_shader_parameter("court_paving"), CitadelCourt.paving_masks())
+	ground.free()
+
+
 func _check_family(prefix: String, textures: Array[Texture2D]) -> void:
 	for state in textures.size():
 		var path := FortressArt.PATH + "%s_%d.png" % [prefix, state]

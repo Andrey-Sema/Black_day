@@ -149,3 +149,52 @@ func test_recent_observed_losses_move_the_next_wave_to_another_lane() -> void:
 	_world.tick += AssaultIntel.LOSS_WINDOW + 1
 	director.observe_wave_losses(_world)
 	assert_eq(director.weakest(_world, -1), before, "old casualties do not poison a lane forever")
+
+
+func test_ladder_queue_does_not_reserve_another_climb_and_releases_routed_climber() -> void:
+	var wall := _siege.fortress
+	var section := wall.segments[0]
+	var ladder := _siege.add_machine(&"ladder", section.index, wall.face(section, 1, 4.0))
+	ladder.state = SiegeMachine.State.ACCESS
+	var first := _world.spawn_squad(&"swordsman", 1, ladder.pos, Vector2.LEFT)
+	var second := _world.spawn_squad(&"swordsman", 1, ladder.pos, Vector2.LEFT)
+	var entry := wall.face(section, 1, first.def.radius + 4.0)
+	first.anchor = entry
+	second.anchor = entry
+	first.mode = SimSquad.Mode.ADVANCE
+	first.climb_machine = ladder.id
+	first.climb_at = SimWorld.TICK_RATE
+	SiegeOrders.prepare(_world, second)
+	assert_eq(second.climb_machine, -1, "arriving in the queue is not climbing")
+	assert_eq(second.wall_section, -1)
+	first.routed = true
+	_world.tick = SimWorld.TICK_RATE
+	SiegeOrders.prepare(_world, second)
+	assert_eq(second.climb_machine, ladder.id, "a routed squad cannot block the ladder")
+	assert_true(second.climb_at > _world.tick, "the new climber needs the full climb time")
+	_world.tick = second.climb_at
+	SiegeOrders.prepare(_world, second)
+	assert_eq(second.wall_section, section.index)
+
+
+func test_stalled_foot_avoids_recent_losses_without_player_field_works() -> void:
+	var wall := _siege.fortress
+	var section := wall.segments[wall.gate_index]
+	var face := wall.face(section, 1, 25.0)
+	var stalled := _world.spawn_squad(&"swordsman", 1, face + Vector2.RIGHT * 50.0, Vector2.LEFT)
+	for unit: SimUnit in stalled.members:
+		unit.still_ticks = SiegeThreats.FOOT_STALL
+	assert_true(_siege.works.is_empty())
+	_world.tick = 2 * SimWorld.TICK_RATE - stalled.id % SimWorld.TICK_RATE
+	assert_eq(SiegeThreats.recover_foot_lane(_world, stalled), section)
+	var position := wall.face(section, 1, stalled.def.radius + 2.0)
+	for i in 20:
+		_world.corpses.append(SimCorpse.new(position, null, 1, _world.tick))
+	_siege.step(_world)
+	var response := SiegeThreats.recover_foot_lane(_world, stalled)
+	assert_true(response != section, "do not feed the nearby lane that killed the first wave")
+	_world.tick += 1
+	assert_eq(SiegeThreats.recover_foot_lane(_world, stalled), response, "keep a chosen detour")
+	_world.tick += AssaultIntel.LOSS_WINDOW + SimWorld.TICK_RATE - 1
+	_siege.step(_world)
+	assert_eq(SiegeThreats.recover_foot_lane(_world, stalled), section, "let stale losses expire")

@@ -335,6 +335,8 @@
 | `assets/art/fortress/march/traps/stakes.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/traps/ward.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/march/gatehouse.png` | авторская геометрия свода и колодца, две надвратные башни с аркой (`tools/art/gate_towers.py`), кладка, мощёный ход, дерево ворот и железо, запекание Codex в Blender из `tools/art/bake_gatehouse.py` | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/march/ring_curtain.png` | авторская кладка Black Day, полноразмерная боковая стена и угловой стык, `tools/art/bake_gatehouse.py --ring-curtain` | ассет проекта | 2026-12-04 |
+| `assets/art/fortress/march/ring_rear_gatehouse.png` | тыльные ворота Black Day, геометрия повёрнута в Blender с исходными материалами и камерой, `tools/art/bake_gatehouse.py --gatehouse --ring-rear` | ассет проекта | 2026-12-04 |
 | `assets/art/terrain/march/fortress_paving.png` | плитка вымостки Black Day из `tools/art/build_fortress_paving.py` | ассет проекта | 2026-11-27 |
 | `assets/art/units/painted/fire_mage.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/frost_mage.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
@@ -500,3 +502,5 @@
 | `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/forest_autumn.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/crags.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
+| `assets/art/fortress/march/ring_front_64.png`, `ring_curtain_64.png` | короткая кладка 64×64 из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-curtain --half-module` (для фронта добавить `--ring-front`) | ассеты проекта | 2026-12-04 |
+| `assets/art/fortress/march/ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` | короткие ворота Black Day, проём исходной ширины, `tools/art/bake_gatehouse.py --gatehouse --half-module` (для тыла добавить `--ring-rear`) | ассеты проекта | 2026-12-04 |

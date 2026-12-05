@@ -122,6 +122,7 @@ static func strike(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, damag
 		return
 	tower.hp = maxi(0, tower.hp - damage)
 	if tower.hp == 0:
+		WallTowerWorks.clear_for(siege, tower)
 		siege.message("A tower fell at section %d", [tower.section + 1])
 
 

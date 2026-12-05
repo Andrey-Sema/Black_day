@@ -197,6 +197,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	for entry in state.roster:
 		entry.erase(CampaignDeployment.SPOT)
 		entry.erase(CampaignDeployment.WALL)
+		entry.erase(CampaignDeployment.MODULES)
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
 			wounded[i] = maxi(1, DataConvert.to_int(wounded[i]) - battle.duration)

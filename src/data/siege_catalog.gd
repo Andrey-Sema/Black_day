@@ -69,6 +69,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"bearer_health_percent": Vector2(0, 200),
 	## Works built anywhere on the field (FieldWorks): wall pieces, tower footprint, spacing.
 	"wall_upgrade_hp": Vector2(1, 2000),
+	"wall_tower_extra_cost": Vector2(0, 500),
 	"field_wall_strike_damage": Vector2(0, 1),
 	"tower_gap": Vector2(0, 100),
 	"field_wall_hp": Vector2(10, 20000),

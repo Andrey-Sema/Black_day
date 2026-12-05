@@ -217,7 +217,10 @@ func observe_wave_losses(world: SimWorld) -> void:
 func weakest(world: SimWorld, excluded: int) -> int:
 	var best := -1
 	var score := INF
-	for section in world.siege.fortress.segments:
+	var wall := world.siege.fortress
+	var gate_y := wall.segments[wall.gate_index].center()
+	var lane_span := maxf(1.0, world.siege.catalog.number("section_depth"))
+	for section in wall.segments:
 		if section.index == excluded:
 			continue
 		var weight := float(section.hp)
@@ -225,7 +228,8 @@ func weakest(world: SimWorld, excluded: int) -> int:
 			weight -= intel.lane_weight(section.index)
 		# Reaching the keep from a distant flank costs marching time after the crossing.
 		if world.bounds != BattleSetup.FIELD:
-			weight += 105.0 * maxf(0.0, absf(section.index - world.siege.fortress.gate_index) - 1.0)
+			var lanes_away := absf(section.center() - gate_y) / lane_span
+			weight += 105.0 * maxf(0.0, lanes_away - 1.0)
 		if section.passable():
 			weight *= 0.35
 		var tower := world.siege.tower_on(section.index)

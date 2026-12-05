@@ -123,7 +123,8 @@ func test_swordsmen_walk_around_the_inner_end_of_a_joined_wall() -> void:
 func test_packed_posts_on_twelve_and_thirteen_do_not_stack_at_map_edge() -> void:
 	var wall := SiegeFortress.new(_db.siege, _db.siege.march_field())
 	for label: int in [12, 13]:
-		var point := wall.face(wall.segments[label - 1], 0, 170.0)
+		var index := label * SiegeFortress.FRONT_MODULES_PER_LANE - 1
+		var point := wall.face(wall.segments[index], 0, 170.0)
 		var used := PackedVector2Array()
 		for i in 25:
 			var destination := CampaignDeployment.field_post(wall, point, i, 25)
@@ -151,22 +152,27 @@ func test_gate_opening_matches_the_arch_but_a_destroyed_gate_opens_the_section()
 				_wall.ground_step(start - straight, finish - straight, radius), finish - straight
 			)
 			assert_false(_wall.blocks_line(start - straight, finish - straight, 0.0))
-	_siege.damage_wall(_world, gate, gate.hp)
-	var flank_start := _wall.center(gate) + Vector2(-140.0, 36.0)
+	# The 64 px gate module no longer contains y=36. Test a cavalry-sized
+	# body that fits the broken module, but not the intact arch's narrower opening.
+	var clearance := ((gate.band.y - gate.band.x) * 0.5 + _wall.gate_half_opening) * 0.5
+	var flank_start := _wall.center(gate) + Vector2(-140.0, clearance - radius)
 	var flank_finish := flank_start + Vector2(280.0, 0.0)
+	assert_eq(_wall.ground_step(flank_start, flank_finish, radius).x, _wall.x - extent)
+	_siege.damage_wall(_world, gate, gate.hp)
 	assert_eq(_wall.ground_step(flank_start, flank_finish, radius), flank_finish)
 
 
 func test_cavalry_orders_respect_the_bands_next_to_section_eight() -> void:
 	_march_world()
 	var sections := _wall.segments
-	# Section labels are one-based. Section 7 is the gate and Section 8 has index 7.
+	# Probe the same physical place as the original section 8 report, not its retired ID.
+	var legacy_side := 7 * SiegeFortress.FRONT_MODULES_PER_LANE
 	for kind: StringName in [&"scout_rider", &"gendarme"]:
 		for side: float in [-1.0, 1.0]:
-			for label in range(7, 10):
-				var center := sections[label - 1].center()
+			for index in range(legacy_side - 1, legacy_side + 3):
+				var center := sections[index].center()
 				_ride_across_frontage(kind, side, center, 0.0, 0)
-			for seam: float in [sections[7].band.x, sections[7].band.y]:
+			for seam: float in [sections[legacy_side].band.x, sections[legacy_side + 1].band.y]:
 				_ride_across_frontage(kind, side, seam, -35.0, 0)
 				_ride_across_frontage(kind, side, seam, 35.0, 0)
 
@@ -174,8 +180,10 @@ func test_cavalry_orders_respect_the_bands_next_to_section_eight() -> void:
 func test_cavalry_orders_cross_only_the_open_neighbour_of_section_eight() -> void:
 	# The same order aimed across Section 8 succeeds via an actual opening on either side.
 	_march_world()
-	var center := _wall.segments[7].center()
-	for label: int in [7, 9]:
+	var legacy_side := 7 * SiegeFortress.FRONT_MODULES_PER_LANE
+	var center := _wall.segments[legacy_side + 1].center()
+	var right_gate := _wall.segments.size() - _wall.gate_index
+	for label: int in [legacy_side + 1, right_gate]:
 		for side: float in [-1.0, 1.0]:
 			_ride_across_frontage(&"scout_rider", side, center, 35.0, label)
 
@@ -184,11 +192,12 @@ func _ride_across_frontage(
 	kind: StringName, side: float, line: float, diagonal: float, open_label: int
 ) -> void:
 	_march_world()
-	if open_label == _wall.gate_index + 1:
-		assert_true(_world.queue_command(SiegeCommand.create(1, ACTION.OPEN_GATE)))
-	elif open_label > 0:
-		var breach := _wall.segments[open_label - 1]
-		_siege.damage_wall(_world, breach, breach.hp)
+	var opening := _wall.segment(open_label - 1)
+	var through_gate := opening != null and opening.gate
+	if through_gate:
+		assert_true(_world.queue_command(SiegeCommand.create(1, ACTION.OPEN_GATE, opening.index)))
+	elif opening != null:
+		_siege.damage_wall(_world, opening, opening.hp)
 	var start := Vector2(_wall.x + side * 180.0, line - diagonal)
 	var goal := Vector2(_wall.x - side * 180.0, line + diagonal)
 	var team := int(side > 0.0 and open_label == 0)
@@ -197,7 +206,7 @@ func _ride_across_frontage(
 	assert_true(_world.queue_command(MoveCommand.create(1, [rider.id], goal)))
 	var route := "%s from %s to %s, opening %d" % [kind, start, goal, open_label]
 	# Eight horses fit only one abreast in the intact arch. Breaches keep the original limit.
-	var time_limit := 360 if open_label == _wall.gate_index + 1 else 220
+	var time_limit := 360 if through_gate else 220
 	for tick in time_limit:
 		_world.step()
 		if not _legal_crossing(rider.prev_anchor, rider.anchor, rider.def.radius, open_label):
@@ -229,7 +238,7 @@ func test_cavalry_goes_around_both_pieces_of_the_joint_at_section_eight() -> voi
 
 func _ride_around_joint(side: float) -> void:
 	_march_world()
-	var section := _wall.segments[7]
+	var section := _wall.segments[7 * SiegeFortress.FRONT_MODULES_PER_LANE]
 	var depth := _siege.catalog.number("field_wall_length")
 	var outward := Vector2(side, 0.0)
 	var face := _wall.center(section) + outward * _wall.half_width

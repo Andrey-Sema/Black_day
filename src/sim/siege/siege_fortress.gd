@@ -1,6 +1,8 @@
 class_name SiegeFortress
 extends RefCounted
-## Wall geometry, entrances and ground collision. The field has a single continuous frontage.
+## Wall geometry, entrances and ground collision. Two short modules share one authored map span.
+
+const FRONT_MODULES_PER_LANE: int = 2
 
 var bounds: Rect2
 var segments: Array[SiegeSegment] = []
@@ -9,24 +11,48 @@ var half_width: float
 var height: float
 var gate_index: int
 var gate_half_opening: float
+var ring: SiegeRing
 
 
-func _init(catalog: SiegeCatalog, field: Rect2) -> void:
+func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> void:
 	bounds = field
 	x = catalog.number("wall_x")
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
 	gate_half_opening = catalog.number("gate_half_opening")
-	var count := roundi(
-		catalog.number("march_sections" if field == catalog.march_field() else "segments")
-	)
-	gate_index = count / 2
+	var enclosed := field == catalog.march_field()
+	var authored := roundi(catalog.number("march_sections" if enclosed else "segments"))
+	var short_modules := enclosed and not legacy_march
+	var count := authored * FRONT_MODULES_PER_LANE if short_modules else authored
+	gate_index = authored / 2
+	if enclosed:
+		gate_index = front_gate_for_wide_count(authored) if short_modules else authored / 2 - 2
 	var span := field.size.y / float(count)
 	for index in count:
-		var gate := index == gate_index
+		var gate := index == gate_index or (enclosed and index == count - 1 - gate_index)
 		var start := field.position.y + float(index) * span
 		var hp := roundi(catalog.number("gate_hp" if gate else "wall_hp"))
 		segments.append(SiegeSegment.new(index, Vector2(start, start + span), hp, gate))
+	if enclosed:
+		ring = SiegeRing.new(self, catalog, short_modules)
+
+
+static func front_gate_for_wide_count(authored: int) -> int:
+	return (authored / 2 - 2) * FRONT_MODULES_PER_LANE + 1
+
+
+func segment(index: int) -> SiegeSegment:
+	if index < 0:
+		return null
+	if index < segments.size():
+		return segments[index]
+	return ring.segment(index) if ring != null else null
+
+
+func courtyard_bounds() -> Rect2:
+	if ring != null:
+		return ring.courtyard
+	return Rect2(bounds.position, Vector2(x - half_width - bounds.position.x, bounds.size.y))
 
 
 func section_at(y: float) -> SiegeSegment:
@@ -35,7 +61,36 @@ func section_at(y: float) -> SiegeSegment:
 
 
 func center(section: SiegeSegment) -> Vector2:
+	if ring != null and section.index >= segments.size():
+		return ring.center(section)
 	return Vector2(x, section.center())
+
+
+## Along is the field coordinate in the section's band. Positive offset is outward.
+func position_on(section: SiegeSegment, along: float, offset: float = 0.0) -> Vector2:
+	if ring != null and section.index >= segments.size():
+		return ring.position_on(section, along, offset)
+	return Vector2(x + offset, along)
+
+
+func outward(section: SiegeSegment) -> Vector2:
+	if ring != null and section.index >= segments.size():
+		return ring.outward(section)
+	return Vector2.RIGHT
+
+
+func same_run(a: SiegeSegment, b: SiegeSegment) -> bool:
+	if a == null or b == null:
+		return false
+	var a_front := a.index < segments.size()
+	var b_front := b.index < segments.size()
+	if a_front or b_front:
+		return a_front and b_front
+	return ring != null and ring.run_of(a) == ring.run_of(b)
+
+
+func adjacent(a: SiegeSegment, b: SiegeSegment) -> bool:
+	return same_run(a, b) and absi(a.index - b.index) == 1
 
 
 func side(point: Vector2) -> float:
@@ -44,10 +99,19 @@ func side(point: Vector2) -> float:
 
 func face(section: SiegeSegment, team: int, padding: float) -> Vector2:
 	var direction := -1.0 if team == 0 else 1.0
+	if ring != null and section.index >= segments.size():
+		var offsets: Array[Vector2] = [Vector2.UP, Vector2.LEFT, Vector2.DOWN]
+		return center(section) + offsets[ring.run_of(section)] * direction * (half_width + padding)
 	return center(section) + Vector2(direction * (half_width + padding), 0.0)
 
 
 func occupied(section: SiegeSegment, units: Array[SimUnit]) -> bool:
+	if ring != null and section.index >= segments.size():
+		var area := ring.rect(section)
+		for unit in units:
+			if unit.z == 0.0 and area.grow(unit.def.radius).has_point(unit.pos):
+				return true
+		return false
 	for unit in units:
 		if unit.z == 0.0 and absf(unit.pos.x - x) < half_width + unit.def.radius:
 			if (
@@ -88,6 +152,11 @@ func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> V
 
 ## Return a route around blocked masonry. An open segment always has priority over climbing.
 func ground_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
+	var front_goal := _front_goal(origin, destination, radius)
+	return front_goal if ring == null else ring.ground_goal(origin, front_goal, radius)
+
+
+func _front_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector2:
 	var edge := half_width + radius + 4.0
 	if absf(origin.x - x) < half_width + radius:
 		var current := section_at(origin.y)
@@ -141,6 +210,11 @@ func nearest_passage(origin: Vector2, destination: Vector2, radius: float) -> Si
 
 ## Swept collision against the wall strip, also used for overlap pushes.
 func ground_step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
+	var front_step := _front_step(origin, requested, radius)
+	return front_step if ring == null else ring.ground_step(origin, front_step, radius)
+
+
+func _front_step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 	var extent := half_width + radius
 	var inner := x - extent
 	var outer := x + extent
@@ -205,7 +279,15 @@ static func _y_at_x(origin: Vector2, destination: Vector2, at_x: float) -> float
 
 
 func blocks_line(origin: Vector2, destination: Vector2, elevation: float) -> bool:
-	if side(origin) == side(destination):
+	if elevation >= height:
+		return false
+	if ring != null and ring.blocks_line(origin, destination):
+		return true
+	return blocks_front_line(origin, destination, elevation)
+
+
+func blocks_front_line(origin: Vector2, destination: Vector2, elevation: float) -> bool:
+	if elevation >= height or side(origin) == side(destination):
 		return false
 	var crossing := crossing_y(origin, destination)
-	return elevation < height and not passage_contains(section_at(crossing), crossing)
+	return not passage_contains(section_at(crossing), crossing)

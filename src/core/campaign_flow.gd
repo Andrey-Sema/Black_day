@@ -134,14 +134,21 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 		notice = state.build(db, String(command.profile), command.point)
 	elif command.operation == SiegeCommand.Action.DEMOLISH:
 		var before := state.gold
-		notice = (
-			CampaignDemolition.work(state, db, command.point)
-			if command.point.is_finite()
-			else CampaignDemolition.wall_tower(state, db, command.target, command.spot)
-		)
+		if command.profile == SiegeCommand.DEMOLISH_FIELD_WALL:
+			notice = CampaignDemolition.field_wall(state, db, command.point)
+		else:
+			notice = (
+				CampaignDemolition.work(state, db, command.point)
+				if command.point.is_finite()
+				else CampaignDemolition.wall_tower(state, db, command.target, command.spot)
+			)
 		if notice.is_empty():
 			notice = "Demolished: %d gold came back." % (state.gold - before)
 	elif command.operation != SiegeCommand.Action.MOUNT:
+		if command.operation == SiegeCommand.Action.BUILD_WALL_TOWER:
+			notice = WallTowerWorks.blocker(world.siege, command.target, command.profile, world)
+			if not notice.is_empty():
+				return
 		notice = CampaignFort.change(
 			state,
 			db,
@@ -151,9 +158,10 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 			command.spot,
 			command.point
 		)
-	elif world.siege != null and command.target in range(world.siege.fortress.segments.size()):
-		var section := world.siege.fortress.segments[command.target]
-		post(world, command.squad_ids, world.siege.fortress.center(section))
+	elif world.siege != null:
+		var section := world.siege.fortress.segment(command.target)
+		if section != null:
+			post(world, command.squad_ids, world.siege.fortress.center(section))
 
 
 ## Asks to post the squads [param squad_ids] of the preparation [param world] at [param point].

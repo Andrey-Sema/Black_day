@@ -108,3 +108,40 @@ func test_a_click_on_a_wall_tower_names_it_by_its_site() -> void:
 	flow.fortify(world, order)
 	assert_true(state.gold > before, flow.notice)
 	assert_true(flow.notice.begins_with("Demolished"))
+
+
+func test_a_player_can_dismantle_a_built_wall_but_not_the_original_rampart() -> void:
+	var state := _campaign()
+	var at := Vector2(720.0, 1130.0)
+	var before := state.gold
+	var action := SiegeCommand.Action.BUILD_WALL
+	assert_eq(CampaignFort.change(state, db, action, -1, &"along", -1, at), "")
+	var price := before - state.gold
+	var world := _battle(state)
+	var wall := world.siege.works.wall_at(at)
+	if wall == null:
+		fail("built wall is missing")
+		return
+	var placing := BuildPlacement.new()
+	placing.arm(SiegeCommand.Action.DEMOLISH, &"")
+	var order := placing.command(world, BattleSpace.project(wall.center, 10.0))
+	assert_eq(order.profile, SiegeCommand.DEMOLISH_FIELD_WALL)
+	assert_eq(order.point, wall.center, "the visible wall, not the ground behind it")
+	assert_false(order.validate(world).is_empty(), "no demolition during an assault")
+	var flow := CampaignFlow.new()
+	flow.state = state
+	flow.db = db
+	flow.fortify(world, order)
+	assert_eq(state.gold, before - price + price * 70 / 100)
+	var rebuilt := _battle(state)
+	assert_eq(rebuilt.siege.works.wall_at(at), null)
+	var original := rebuilt.siege.fortress.segments[0]
+	assert_true(original.hp > 0)
+	assert_eq(
+		CampaignDemolition.field_wall(state, db, rebuilt.siege.fortress.center(original)),
+		"Choose a field wall."
+	)
+	var after := state.gold
+	flow.fortify(rebuilt, order)
+	assert_eq(state.gold, after, "a second click cannot refund a missing wall")
+	assert_empty(state.audit())

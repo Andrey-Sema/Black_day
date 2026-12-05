@@ -5,9 +5,8 @@ extends RefCounted
 ## tested bot. It prepares the keep the same way every day and gives only scripted orders:
 ## no micro and no hero abilities, so its hold rate is a lower bound for players.
 ## The veteran (prepare and fight with veteran = true; difficulty_survey --bot=veteran) plays
-## like a player who knows the game: it keeps little gold back, hires a hero and uses his
-## ability whenever enemies crowd him, sends its reserve at whatever broke into the keep and
-## turns the shooters on the most dangerous engine in every battle, not only boss fights.
+## like a player who knows the game: it pays for food and repairs, keeps a melee reserve,
+## uses heroes, intercepts breaches and fights engines without stripping the ramparts.
 
 ## Towers the bot adds with gold left after its basic preparation, nearest to the gate first.
 const SPARE_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arquebus", &"arquebus"]
@@ -19,9 +18,6 @@ const SURPLUS_RESERVE: int = 400
 const SURPLUS_BUILDINGS: Array[String] = ["castle", "infirmary", "cathedral", "castle", "armory"]
 const SURPLUS_SECTIONS: Array[int] = [-3, 3, -4, 4]
 const SURPLUS_TOWERS: Array[StringName] = [&"crossbow", &"crossbow", &"arrow", &"arrow"]
-## The veteran keeps only this much gold back, and hires the first hero it can afford.
-const VETERAN_RESERVE: int = 150
-const HEROES: Array[StringName] = [&"warden", &"marshal", &"captain"]
 ## The veteran's battle orders: how often it looks (ticks), how many enemies within a hero's
 ## reach are worth his ability, and how often the shooters retarget the worst engine.
 const VETERAN_PERIOD: int = SimWorld.TICK_RATE
@@ -36,11 +32,13 @@ const FOCUS_PERIOD: int = 5 * SimWorld.TICK_RATE
 static func prepare(
 	db: GameDB, state: CampaignState, thrifty: bool = false, veteran: bool = false
 ) -> void:
+	if veteran and not thrifty:
+		VeteranCampaignBot.prepare(db, state)
+		study(db, state)
+		return
 	_basic(db, state)
-	if veteran:
-		_hire_hero(db, state)
 	if not thrifty:
-		spend_rest(db, state, VETERAN_RESERVE if veteran else SURPLUS_RESERVE)
+		spend_rest(db, state)
 
 
 ## Spends the gold left after the basic preparation: towers first, then troops, keeping
@@ -96,17 +94,6 @@ static func _hire_spares(db: GameDB, state: CampaignState) -> void:
 
 static func _affords(state: CampaignState, kind: String, reserve: int) -> bool:
 	return state.can_build(kind) and state.gold - state.building_price(kind) >= reserve
-
-
-## One hero in the garrison: the first of HEROES the keep may hire and afford.
-static func _hire_hero(db: GameDB, state: CampaignState) -> void:
-	for squad in state.roster:
-		var kind := StringName(str(squad["kind"]))
-		if db.has_unit(kind) and db.get_unit(kind).has_tag(&"hero"):
-			return
-	for kind in HEROES:
-		if state.hire(db, kind).is_empty():
-			return
 
 
 static func _basic(db: GameDB, state: CampaignState) -> void:
@@ -193,12 +180,14 @@ static func fight(db: GameDB, state: CampaignState, veteran: bool = false) -> Si
 		order_sortie(world)
 	while world.get_winner() == SimWorld.NO_WINNER and world.tick < world.siege.assault_end:
 		world.step()
-		var focus := veteran or (world.front != null and world.front.objective in ["boss", "gates"])
-		if focus and world.tick % FOCUS_PERIOD == 1:
-			focus_threat(world)
 		if veteran and world.tick % VETERAN_PERIOD == 2:
 			use_heroes(world)
-			stop_breaches(world)
+			if world.siege.phase == SiegeBattle.Phase.ASSAULT:
+				VeteranCampaignBot.intercept(world)
+				VeteranCampaignBot.engines(world)
+		elif not veteran and world.tick % FOCUS_PERIOD == 1:
+			if world.front != null and world.front.objective in ["boss", "gates"]:
+				focus_threat(world)
 	return world
 
 
@@ -220,30 +209,9 @@ static func use_heroes(world: SimWorld) -> void:
 			world.queue_command(HeroCommand.create(world.tick + 1, squad.id))
 
 
-## The veteran sends every idle melee squad off the wall at the nearest enemy squad inside
-## the walls (a breach, a climbed ladder, an open gate).
+## Kept as the shared entry point for the focused veteran tests.
 static func stop_breaches(world: SimWorld) -> void:
-	var fortress := world.siege.fortress
-	var intruders: Array[SimSquad] = []
-	for squad in world.squads:
-		if squad.team != 0 and not squad.routed and squad.is_alive():
-			if squad.wall_section < 0 and fortress.side(squad.anchor) < 0.0:
-				intruders.append(squad)
-	if intruders.is_empty():
-		return
-	for squad in world.squads:
-		var idle := squad.order == SimSquad.Order.NONE and squad.order_queue.is_empty()
-		if squad.team != 0 or squad.routed or not idle or squad.def.is_ranged():
-			continue
-		if squad.wall_section >= 0 or world.siege.tasks.has(squad.id):
-			continue
-		var nearest: SimSquad = null
-		for enemy in intruders:
-			var gap := enemy.anchor.distance_squared_to(squad.anchor)
-			if nearest == null or gap < nearest.anchor.distance_squared_to(squad.anchor):
-				nearest = enemy
-		var ids := PackedInt32Array([squad.id])
-		world.queue_command(AttackCommand.create(world.tick + 1, ids, nearest.id))
+	VeteranCampaignBot.intercept(world)
 
 
 static func order_sortie(world: SimWorld) -> void:

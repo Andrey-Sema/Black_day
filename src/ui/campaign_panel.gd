@@ -242,7 +242,7 @@ func _build_keep() -> void:
 	_building_row.add_child(towers)
 	var fortify := _tile(_building_row, "Fortify as before", &"build", "fortify")
 	fortify.tooltip_text = "Build again the towers, upgrades and traps of the last battle."
-	var demolish := UiTiles.tile("Demolish", "tower or building", &"build")
+	var demolish := UiTiles.tile("Demolish", "wall, tower or building", &"build")
 	demolish.tooltip_text = UiHints.DEMOLISH
 	demolish.pressed.connect(place_requested.emit.bind(SiegeCommand.Action.DEMOLISH, &""))
 	_building_row.add_child(demolish)
@@ -383,7 +383,7 @@ func _bind_buildings(state: CampaignState) -> void:
 	_fixed_tiles[FIX_POWDER].set_meta("price", powder_price)
 	_fixed_tiles[FIX_REPAIR].text = tr("Repair walls") + "\n" + tr("all sections")
 	_fixed_tiles[FIX_FORTIFY].text = tr("Fortify as before") + "\n" + tr("last battle")
-	_fixed_tiles[FIX_DEMOLISH].text = tr("Demolish") + "\n" + tr("tower or building")
+	_fixed_tiles[FIX_DEMOLISH].text = tr("Demolish") + "\n" + tr("wall, tower or building")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
 	if not _building_tiles.is_empty():

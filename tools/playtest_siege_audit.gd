@@ -1,27 +1,41 @@
 extends SceneTree
 ## Reproducible double-wall playtest. The same inputs must be used for comparisons.
+## A quick matched sample: -- --seed=47 --seconds=90. The default checks three seeds.
 
 
 func _initialize() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	for seed_value: int in [23, 47, 107]:
-		_run(db, seed_value)
+	var seeds: Array[int] = [23, 47, 107]
+	var seconds := 210
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seed="):
+			seeds = [arg.trim_prefix("--seed=").to_int()]
+		elif arg.begins_with("--seconds="):
+			seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 1, 210)
+		elif arg == "--no-native":
+			NativeBridge.enabled = false
+	for seed_value in seeds:
+		if not _run(db, seed_value, seconds):
+			quit(1)
+			return
 	quit()
 
 
-func _run(db: GameDB, seed_value: int) -> void:
+func _run(db: GameDB, seed_value: int, seconds: int) -> bool:
 	var replay := BattleSetup.endless_replay(seed_value, 1, 0)
 	var world := BattleSetup.from_replay(db, replay)
 	var siege := world.siege
 	var director := world.commander
 	var wall := siege.fortress
-	var y := wall.bounds.position.y + 64.0
-	for i in range(wall.segments.size() - 2):
-		siege.works.build_wall(Vector2(wall.x + 505.0, y + i * 128.0), false)
-	for index: int in [wall.gate_index - 1, wall.gate_index + 1, wall.gate_index + 2]:
-		siege.build_tower(index, &"ballista")
-	siege.works.build_tower(Vector2(wall.x + 400.0, wall.bounds.end.y - 210.0), &"mortar")
-	siege.works.build_tower(Vector2(wall.x + 397.0, wall.bounds.end.y - 104.0), &"catapult")
+	var notice := PlaytestDoubleWall.stage(siege)
+	if not notice.is_empty():
+		push_error("Double-wall fixture failed: " + notice)
+		return false
+	var line_x := siege.works.walls[0].center.x
+	var lip := siege.works.wall_rect(siege.works.walls[-1]).end.y
+	var initial_outer_count := siege.works.walls.size()
+	var entered: Dictionary[int, bool] = {}
+	var broke_tick := -1
 	var decisions := PackedInt32Array()
 	var spread := PackedInt32Array()
 	var engines := PackedStringArray()
@@ -30,7 +44,7 @@ func _run(db: GameDB, seed_value: int) -> void:
 	var samples_per_lane := PackedInt32Array()
 	samples_per_lane.resize(wall.segments.size())
 	var costs := PackedInt32Array()
-	for tick in 210 * SimWorld.TICK_RATE:
+	for tick in seconds * SimWorld.TICK_RATE:
 		if world.get_winner() != SimWorld.NO_WINNER:
 			break
 		var before := world.squads[-1].id if not world.squads.is_empty() else 0
@@ -38,6 +52,8 @@ func _run(db: GameDB, seed_value: int) -> void:
 		var started := Time.get_ticks_usec()
 		world.step()
 		costs.append(Time.get_ticks_usec() - started)
+		if broke_tick < 0 and siege.works.walls.size() < initial_outer_count:
+			broke_tick = world.tick
 		if director.waves != wave:
 			decisions.append(director.main_section + 1)
 			var lanes := {}
@@ -57,6 +73,8 @@ func _run(db: GameDB, seed_value: int) -> void:
 			if squad.anchor.x > wall.x + 680.0 or not squad.is_alive():
 				continue
 			samples += 1
+			if squad.anchor.x < line_x - 35.0 and not entered.has(squad.id):
+				entered[squad.id] = squad.anchor.y < lip
 			if (
 				squad.members[0].still_ticks >= 5 * SimWorld.TICK_RATE
 				and squad.members[0].state == SimUnit.State.IDLE
@@ -71,6 +89,11 @@ func _run(db: GameDB, seed_value: int) -> void:
 		falls += n
 		peak = maxi(peak, n)
 	costs.sort()
+	if costs.is_empty():
+		return false
+	var front_entries := 0
+	for ahead: bool in entered.values():
+		front_entries += int(ahead)
 	var micros := Vector3(
 		float(costs[floori((costs.size() - 1) * 0.5)]),
 		float(costs[floori((costs.size() - 1) * 0.95)]),
@@ -85,6 +108,10 @@ func _run(db: GameDB, seed_value: int) -> void:
 				"spread": Array(spread),
 				"engines": Array(engines),
 				"keep_hp": siege.keep.hp,
+				"wall_modules": initial_outer_count,
+				"first_outer_breach_tick": broke_tick,
+				"squads_inside_outer_sampled": entered.size(),
+				"squads_inside_above_return_sampled": front_entries,
 				"dead_peak": peak,
 				"fallen": falls,
 				"idle": idle,
@@ -94,3 +121,4 @@ func _run(db: GameDB, seed_value: int) -> void:
 			}
 		)
 	)
+	return true

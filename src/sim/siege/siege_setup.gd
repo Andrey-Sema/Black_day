@@ -8,21 +8,31 @@ static func install(world: SimWorld, scripted: bool = true) -> void:
 	var siege := world.siege
 	var wall := siege.fortress
 	var near := wall.gate_index
-	var upper := maxi(0, near - 1)
-	var lower := mini(wall.segments.size() - 1, near + 1)
+	var stride := 1
+	if wall.ring != null and wall.segments.size() > roundi(world.db.siege.number("march_sections")):
+		stride = SiegeFortress.FRONT_MODULES_PER_LANE
+	var upper := maxi(0, near - stride)
+	var lower := mini(wall.segments.size() - 1, near + stride)
 	if scripted:
 		_install_scripted(world, upper, lower, near)
-	var wing := near - 2
+	var wing := maxi(0, near - 2 * stride)
 	siege.build_tower(wing, &"arrow")
 	siege.build_tower(near, &"cannon")
 	siege.build_tower(wall.segments.size() - 1 - wing, &"watch")
 	siege.build_trap(upper if wing > 0 else 0, &"stakes")
-	siege.build_trap(lower + 1 if wing > 0 else wall.segments.size() - 1, &"tar_pit")
+	var tar := mini(wall.segments.size() - 1, lower + stride)
+	siege.build_trap(tar if wing > 0 else wall.segments.size() - 1, &"tar_pit")
 	siege.build_trap(lower, &"moat")
 	var bow_count := 0
 	for squad in world.squads:
 		if squad.team == 0 and squad.def.is_ranged() and bow_count < 3:
-			siege.mount(world, squad, wall.segments[near - 2 + bow_count])
+			var preferred := mini(wall.segments.size() - 1, wing + bow_count * stride)
+			if wall.ring == null:
+				siege.mount(world, squad, wall.segments[preferred])
+			else:
+				var pair := WallPlaces.plan(world, squad, preferred)
+				if pair.is_empty() or not siege.mount(world, squad, wall.segment(pair[0]), 0, pair):
+					continue
 			squad.stance = SimSquad.Stance.HOLD_GROUND
 			bow_count += 1
 	siege.message("Hold the keep. Watch the ladders, ram and mining dust.")

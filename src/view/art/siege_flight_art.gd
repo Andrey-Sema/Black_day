@@ -26,8 +26,11 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 	var model := TowerArt.own_picture(shot.look)
 	if model == null:
 		return Vector2.ZERO
-	var foot := MarchFortress.tower_foot(siege, roundi(shot.origin.y))
-	var body := TowerArt.artillery_body(foot, shot.look, model)
+	var spot := roundi(shot.origin.y)
+	var foot := MarchFortress.tower_foot(siege, spot)
+	var entry: SiegeTower = siege.towers.get(spot)
+	var width := TowerArt.module_width(siege, entry) if entry != null else INF
+	var body := TowerArt.artillery_body(foot, shot.look, model, width)
 	return TowerWeaponArt.launch(shot.look, body) - flight(shot, shot.start_tick)
 
 

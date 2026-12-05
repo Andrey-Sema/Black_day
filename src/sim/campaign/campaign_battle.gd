@@ -150,7 +150,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var span := mini(5, wall.segments.size())
 	var first := wall.gate_index - span / 2
 	var next_section := first
-	var posted := _wall_posts(world, roster)
+	var auto_posts: Dictionary[int, int] = {}
+	var legacy_posts: Dictionary[int, PackedInt32Array] = {}
+	if wall.ring == null:
+		legacy_posts = _legacy_wall_posts(world, roster)
+	var posts_short := false
 	for row: Dictionary in roster:
 		var fit := DataConvert.to_int(row["fit"])
 		if fit <= 0:
@@ -158,12 +162,15 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		var kind := StringName(str(row["kind"]))
 		var post := CampaignDeployment.wall_of(row, wall)
 		var spot := CampaignDeployment.spot_of(row, wall)
-		var assigned: PackedInt32Array = posted.get(post, PackedInt32Array())
-		var on_wall := DataConvert.to_int(row["id"]) in assigned
-		var section := wall.segments[post if on_wall else next_section]
+		var on_wall := post >= 0 and world.db.get_unit(kind).has_tag(&"infantry")
+		if wall.ring == null and on_wall:
+			var assigned: PackedInt32Array = legacy_posts.get(post, PackedInt32Array())
+			on_wall = DataConvert.to_int(row["id"]) in assigned
+		var section := wall.segment(post) if on_wall else wall.segments[next_section]
 		var anchor := spot
 		if not spot.is_finite():
-			anchor = wall.face(section, 0, 104.0 + pending[section.index] * 118.0)
+			var pending_lane := section.index if wall.ring == null else next_section
+			anchor = wall.face(section, 0, 104.0 + pending[pending_lane] * 118.0)
 		var squad := world.spawn_squad(kind, 0, anchor, Vector2.RIGHT, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
@@ -176,15 +183,29 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		# Veterans keep what they understood about their world between battles.
 		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
-		if on_wall and world.siege.mount(world, squad, section):
-			continue
+		if on_wall:
+			var hint := CampaignDeployment.modules_of(row)
+			if not hint.is_empty() and world.siege.mount(world, squad, section, 0, hint):
+				continue
+			if world.siege.mount(world, squad, section):
+				continue
+		if post >= 0 and wall.ring != null:
+			posts_short = true
 		DefenderGround.place(world, squad, anchor)
 		if spot.is_finite():
 			continue
 		pending[next_section] += 1
 		next_section = first + (next_section - first + 1) % span
 		if squad.def.is_ranged():
-			_place_shooter(world, squad, section.index, posted)
+			if wall.ring == null:
+				_place_shooter(world, squad, section.index, legacy_posts)
+			elif post < 0:
+				auto_posts[squad.id] = section.index
+	# Explicit assignments have first choice, including their neighbouring modules.
+	for id in auto_posts:
+		_place_shooter(world, world.get_squad(id), auto_posts[id])
+	if posts_short:
+		world.siege.message("No free wall positions for this squad.")
 	if (
 		world.db.factions != null
 		and world.db.factions.mission_valid(configuration, world.siege.catalog)
@@ -245,7 +266,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 
 
 ## Wall section -> roster ids that fit on its standing rampart (foot soldiers only).
-static func _wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, PackedInt32Array]:
+static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, PackedInt32Array]:
 	var posts: Dictionary[int, PackedInt32Array] = {}
 	var taken: Dictionary[int, int] = {}
 	var wall := world.siege.fortress
@@ -267,15 +288,13 @@ static func _wall_posts(world: SimWorld, roster: Array) -> Dictionary[int, Packe
 
 
 static func _place_shooter(
-	world: SimWorld, squad: SimSquad, preferred: int, posted: Dictionary[int, PackedInt32Array]
+	world: SimWorld, squad: SimSquad, preferred: int, reserved: Dictionary = {}
 ) -> void:
 	var siege := world.siege
 	for offset in siege.fortress.segments.size():
 		var index := (preferred + offset) % siege.fortress.segments.size()
 		var section := siege.fortress.segments[index]
-		if section.hp == 0 or posted.has(index):
-			continue
-		if siege.mount(world, squad, section):
+		if section.hp > 0 and not reserved.has(index) and siege.mount(world, squad, section):
 			return
 
 

@@ -6,14 +6,15 @@ extends SceneTree
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
 ## --offset=N: start at chapter index N (paired with --every for nonoverlapping shards).
 ## --progress: print each completed chapter so interrupted runs can be resumed.
+## --limit=N: cap the number of attempted chapters per difficulty (0 = all).
 ## The standalone three-day campaign (difficulty = commander level): add --standalone=SEEDS.
 ## --keep=auto: the bot buys keep works with the renown a player has at each scene
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
 ## --trials=MASK: play with challenges on (CampaignState.Trial flags, e.g. 4 = bare walls).
 ## --bot=thrifty: the bot before 0.14.0, which left about half its gold unspent;
 ## --bot=veteran: the bot that plays like a player who knows the game (StoryBot: a hero and
-## his ability, the reserve sent at breaches, the shooters on the worst engine, little gold
-## kept back). Story difficulty is tuned to the plain bot, Hard to the veteran.
+## his ability, a reserve for food and repairs, local melee relief and reachable siege
+## targets). The plain bot remains the reference; record which policy was used.
 ## --doctrine=off: no crystals before a scene (the bot still studies what it earns in it);
 ## --champions=off: heroes fight as before 0.18.0 (no ward, sweep or charge sidestep).
 ## --plan=double_wall: before every battle the bot first builds the playtest's winning layout
@@ -39,6 +40,7 @@ var thrifty: bool = false
 var veteran: bool = false
 var doctrine: bool = true
 var double_wall: bool = false
+var case_limit: int = 0
 var raids: bool = true
 var max_days: int = 0
 ## Graveyard shares (percent) of this challenge's day assaults.
@@ -65,6 +67,8 @@ func _initialize() -> void:
 				challenges.append(part.to_int())
 		elif arg == "--progress":
 			progress = true
+		elif arg.begins_with("--limit="):
+			case_limit = maxi(0, arg.trim_prefix("--limit=").to_int())
 		elif arg.begins_with("--offset="):
 			offset = maxi(0, arg.trim_prefix("--offset=").to_int())
 		elif arg.begins_with("--every="):
@@ -104,6 +108,8 @@ func _initialize() -> void:
 		var lost: PackedStringArray = []
 		graves.clear()
 		for index in range(offset, db.story.order.size(), every):
+			if case_limit > 0 and played >= case_limit:
+				break
 			var id := db.story.order[index]
 			played += 1
 			var won := _campaign(id, challenge)
@@ -179,7 +185,7 @@ func _keep(id: String) -> Dictionary:
 func _play(state: CampaignState) -> bool:
 	while state.phase != CampaignState.Phase.VICTORY:
 		if double_wall:
-			_double_wall(state)
+			PlaytestDoubleWall.buy(db, state)
 		StoryBot.prepare(db, state, thrifty, veteran)
 		fell_on = "d%d" % state.day
 		if not CampaignBattle.begin(state, false) or not _battle(state):
@@ -192,32 +198,6 @@ func _play(state: CampaignState) -> bool:
 		if not state.advance():
 			return false
 	return true
-
-
-## The playtest's layout: field wall pieces a little before the keep from the top of the
-## field down to one gap at the bottom, stakes and a moat in the gap, bow towers behind it.
-## Pieces already standing are skipped; what the gold does not cover waits for the next day.
-func _double_wall(state: CampaignState) -> void:
-	var saved := CampaignBuildings.ready_fort(state, db)
-	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
-	CampaignFort.restore(siege, saved)
-	var wall := siege.fortress
-	var area := wall.bounds
-	var step := 128.0
-	var x := wall.x + 320.0
-	var orders: Array[Array] = []
-	var y := area.position.y + step * 0.5
-	while y < area.end.y - step * 1.5:
-		orders.append([SiegeCommand.Action.BUILD_WALL, SiegeCommand.WALL_ALONG, Vector2(x, y)])
-		y += step
-	var gap := Vector2(x, area.end.y - step * 0.6)
-	orders.append([SiegeCommand.Action.BUILD_TRAP, &"stakes", gap + Vector2(90.0, 0.0)])
-	orders.append([SiegeCommand.Action.BUILD_TRAP, &"moat", gap])
-	orders.append([SiegeCommand.Action.BUILD_TOWER, &"arrow", gap + Vector2(-170.0, -150.0)])
-	orders.append([SiegeCommand.Action.BUILD_TOWER, &"arrow", gap + Vector2(-170.0, 10.0)])
-	for order in orders:
-		var action: SiegeCommand.Action = order[0]
-		CampaignFort.change(state, db, action, -1, order[1] as StringName, -1, order[2] as Vector2)
 
 
 func _battle(state: CampaignState) -> bool:

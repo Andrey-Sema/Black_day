@@ -66,6 +66,7 @@
     "bearer_health_percent": 25,
     "field_wall_hp": 520,
     "wall_upgrade_hp": 300,
+    "wall_tower_extra_cost": 60,
     "field_wall_strike_damage": 0.68,
     "tower_gap": 10,
     "field_wall_length": 120,

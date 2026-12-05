@@ -185,6 +185,7 @@ static func _fire(world: SimWorld, siege: SiegeBattle) -> void:
 		if tower.hp > 0 and tower.heat_until > world.tick:
 			sources.append(tower.point(siege.fortress))
 			tower.hp = maxi(0, tower.hp - damage)
+			WallTowerWorks.clear_for(siege, tower)
 	for trap: SiegeTrap in siege.traps.values():
 		if not trap.spent and trap.heat_until > world.tick:
 			sources.append(trap.position)

@@ -25,24 +25,41 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 	):
 		return false
 	var wall := siege.fortress
+	var reach := unit.def.attack_range + unit.def.radius
+	reach += MELEE_SLACK if not unit.def.is_ranged() else 0.0
+	if wall.ring != null and wall.ring.outside(unit.pos):
+		return _strike_ring(world, siege, unit, reach)
 	if _strike_building(world, siege, unit):
 		return true
 	if wall.side(unit.pos) < 0.0:
 		return _strike_keep(world, unit)  # inside: the castle is the goal, not the wall
 	var section := wall.section_at(unit.pos.y)
-	if section.hp == 0 or section.captured:
+	if section.hp == 0 or section.captured or unit.pos.x - (wall.x + wall.half_width) > reach:
 		return false
-	var reach := unit.def.attack_range + unit.def.radius
-	reach += MELEE_SLACK if not unit.def.is_ranged() else 0.0
-	if unit.pos.x - (wall.x + wall.half_width) > reach:
-		return false
+	return _strike_masonry(
+		world, siege, unit, section, Vector2(wall.x + wall.half_width, unit.pos.y)
+	)
+
+
+static func _strike_ring(world: SimWorld, siege: SiegeBattle, unit: SimUnit, reach: float) -> bool:
+	var ring := siege.fortress.ring
+	var section := ring.nearby_wall(unit.pos, reach)
+	return (
+		section != null
+		and _strike_masonry(world, siege, unit, section, ring.closest_face(section, unit.pos))
+	)
+
+
+static func _strike_masonry(
+	world: SimWorld, siege: SiegeBattle, unit: SimUnit, section: SiegeSegment, face: Vector2
+) -> bool:
 	unit.state = SimUnit.State.ATTACKING
 	if unit.cooldown_ticks > 0:
 		return true
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
 	var amount := maxi(1, roundi(unit.def.damage * siege.catalog.number("wall_strike_damage")))
 	siege.damage_wall(world, section, amount)
-	_show_blow(world, unit, Vector2(wall.x + wall.half_width, unit.pos.y))
+	_show_blow(world, unit, face)
 	return true
 
 

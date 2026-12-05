@@ -283,6 +283,9 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 	var profile := StoryProfile.new()
 	var first := profile.prepare(db, profile.unlocked(db.story)[0])
 	var gate := (first.fort["walls"] as Array).size() / 2
+	var traps: Dictionary = first.fort["traps"]
+	while traps.has(str(gate)):
+		gate += 1
 	var stock := (first.fort["towers"] as Dictionary).size()
 	assert_eq(CampaignFort.rebuild(first, db), "There is nothing to fortify as before.")
 	assert_eq(CampaignFort.change(first, db, action.BUILD_TOWER, gate + 1, &"mortar"), "")

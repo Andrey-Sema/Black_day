@@ -16,10 +16,13 @@ var _squads_caption := Label.new()
 var _squads := HFlowContainer.new()
 var _buttons: Dictionary[int, Button] = {}
 var _work_point := Vector2.INF
+var _ring_section: int = -1
+var _ring_door := Button.new()
+var _ring_grate := Button.new()
 var _reinforce := Button.new()
 var _field_repair := Button.new()
 var _squad_ids: Array[PackedInt32Array] = []
-## Tears the section's tower down for part of its price (between campaign battles).
+## Tears down the chosen tower or field wall between campaign battles.
 var _demolish := Button.new()
 
 
@@ -72,6 +75,12 @@ func _ready() -> void:
 	_field_repair.focus_mode = Control.FOCUS_NONE
 	_field_repair.pressed.connect(_request.bind(ACTION.REPAIR_FIELD_WALL))
 	_actions.add_child(_field_repair)
+	for button: Button in [_ring_door, _ring_grate]:
+		button.focus_mode = Control.FOCUS_NONE
+		button.hide()
+		_actions.add_child(button)
+	_ring_door.pressed.connect(_request.bind(ACTION.OPEN_GATE))
+	_ring_grate.pressed.connect(_request.bind(ACTION.LOWER_GRATE))
 	_squads_caption.text = "Defenders on this section:"
 	_squads_caption.add_theme_color_override("font_color", Color("9fb0bd"))
 	body.add_child(_squads_caption)
@@ -89,6 +98,14 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 	var field_wall := FieldWorksArt.pick_wall(siege, point)
 	if field_wall != null:
 		_work_point = field_wall.center
+		_ring_section = -1
+		_position(at, viewport_size)
+		return true
+	var piece := _pick_perimeter(siege.fortress, point)
+	if piece != null:
+		_work_point = Vector2.INF
+		_ring_section = piece.index
+		siege_panel.choose_perimeter(piece.index, piece.gate)
 		_position(at, viewport_size)
 		return true
 	var index := section_at(siege, point)
@@ -101,6 +118,7 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 ## the spot [param site] on it (field y; -1: the middle of the section).
 func open(index: int, at: Vector2, viewport_size: Vector2, site: int = -1) -> void:
 	_work_point = Vector2.INF
+	_ring_section = -1
 	siege_panel.choose_site(index, site)
 	_position(at, viewport_size)
 
@@ -121,6 +139,15 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		visible = false
 		return
 	var siege := world.siege
+	_ring_door.hide()
+	_ring_grate.hide()
+	if _ring_section >= 0:
+		var section := siege.fortress.segment(_ring_section)
+		if section != null:
+			_refresh_perimeter(world, section, campaign)
+		else:
+			hide()
+		return
 	if _work_point.is_finite():
 		_refresh_field(siege, campaign)
 		return
@@ -151,6 +178,8 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		var button := _buttons[action]
 		var upgrade := action in [ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]
 		button.visible = has_tower or not upgrade
+		if action == ACTION.REPAIR:
+			button.text = "Repair"
 		button.disabled = not siege_panel.reason_for(action).is_empty()
 		button.tooltip_text = siege_panel.tip(action)
 	var tower_kept := tower != null and campaign != null
@@ -162,6 +191,9 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		)
 		var refund := CampaignDemolition.tower_price(campaign, economy, tower) * percent / 100
 		_demolish.text = tr("Demolish · +%d g") % refund
+		_demolish.tooltip_text = tr(
+			"Tear the tower down: 70% of its price comes back, less if damaged."
+		)
 	_refresh_squads(world, section.index)
 
 
@@ -169,6 +201,8 @@ func _request(action: SiegeCommand.Action) -> void:
 	if _work_point.is_finite():
 		work_requested.emit(action, _work_point)
 	else:
+		if _ring_section >= 0:
+			siege_panel.choose_perimeter(_ring_section, action in SiegeCommand.GATE_ACTIONS)
 		siege_panel.request(action)
 
 
@@ -187,7 +221,7 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 	_squads.hide()
 	for button: Button in _buttons.values():
 		button.hide()
-	_demolish.hide()
+	_demolish.visible = wall != null and campaign != null
 	if wall == null:
 		hide()
 		return
@@ -197,9 +231,81 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 	_title.text = tr("Field wall")
 	_state.text = tr("Wall %d/%d HP") % [wall.hp, wall.max_hp] + " · " + tr("Level %d") % wall.level
 	if campaign != null:
+		_demolish.text = (
+			tr("Remove wall · +%d g") % CampaignDemolition.field_wall_refund(campaign, wall)
+		)
+		_demolish.tooltip_text = tr("Remove this built wall segment. The original rampart stays.")
 		var price := Doctrine.discount(campaign, "repair_percent", campaign.economy.repair_cost)
 		_field_repair.text = tr("Repair · %d g") % price
 		_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
+
+
+func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: CampaignState) -> void:
+	for button: Button in _buttons.values():
+		button.hide()
+	_reinforce.hide()
+	_demolish.hide()
+	_field_repair.hide()
+	_squads_caption.hide()
+	_squads.hide()
+	var label := "Gate %d" if section.gate else "Section %d"
+	_title.text = tr(label) % (section.index + 1)
+	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
+	if not section.gate and section.tower_profile == &"":
+		var works := world.siege.works
+		_state.text += (
+			" · "
+			+ (
+				tr("%d/%d defenders")
+				% [works.defenders_on(world, section.index), works.rampart_capacity(section)]
+			)
+		)
+		var mount := _buttons[ACTION.MOUNT]
+		mount.disabled = not siege_panel.reason_for(ACTION.MOUNT).is_empty()
+		mount.tooltip_text = siege_panel.tip(ACTION.MOUNT)
+		mount.show()
+		_refresh_squads(world, section.index)
+	if campaign != null:
+		var repair := _buttons[ACTION.REPAIR]
+		var price := CampaignFort.repair_price(campaign.economy, section)
+		price = Doctrine.discount(campaign, "repair_percent", price)
+		repair.text = tr("Repair · %d g") % price
+		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
+		repair.show()
+	elif section.gate:
+		_ring_door.text = "Close gate" if section.leaves_open else "Open gate"
+		_ring_grate.text = "Lower grate" if section.grate_raised else "Raise grate"
+		_ring_door.disabled = not siege_panel.reason_for(ACTION.OPEN_GATE).is_empty()
+		_ring_grate.disabled = not siege_panel.reason_for(ACTION.LOWER_GRATE).is_empty()
+		_ring_door.show()
+		_ring_grate.show()
+
+	if campaign == null and not section.gate:
+		var repair := _buttons[ACTION.REPAIR]
+		repair.text = "Repair"
+		repair.disabled = not siege_panel.reason_for(ACTION.REPAIR).is_empty()
+		repair.tooltip_text = siege_panel.tip(ACTION.REPAIR)
+		repair.show()
+
+
+static func _pick_perimeter(wall: SiegeFortress, point: Vector2) -> SiegeSegment:
+	if wall.ring == null:
+		return null
+	# Adjacent short modules overlap vertically in screen space. The closest drawn
+	# center wins, so clicking a gate center cannot select its neighbouring curtain.
+	var closest: SiegeSegment
+	var best := INF
+	for piece in wall.ring.pieces:
+		var area: Rect2 = BattleSpace.PROJECTION * wall.ring.rect(piece)
+		var rise := wall.height * BattleSpace.HEIGHT if piece.hp > 0 else 0.0
+		area.position.y -= rise
+		area.size.y += rise
+		if area.has_point(point):
+			var distance := point.distance_squared_to(area.get_center())
+			if distance < best:
+				closest = piece
+				best = distance
+	return closest
 
 
 func _refresh_squads(world: SimWorld, index: int) -> void:
@@ -207,7 +313,11 @@ func _refresh_squads(world: SimWorld, index: int) -> void:
 	var groups: Dictionary[StringName, PackedInt32Array] = {}
 	var soldiers: Dictionary[StringName, int] = {}
 	for squad in world.squads:
-		if squad.team == 0 and squad.is_alive() and squad.wall_section == index:
+		if (
+			squad.team == 0
+			and squad.is_alive()
+			and (squad.wall_section == index or index in squad.wall_modules)
+		):
 			var ids: PackedInt32Array = groups.get(squad.def.id, PackedInt32Array())
 			ids.append(squad.id)
 			groups[squad.def.id] = ids

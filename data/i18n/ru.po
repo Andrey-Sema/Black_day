@@ -6813,3 +6813,36 @@ msgstr "Эту башню пока нельзя отремонтировать."
 
 msgid "No free ground for another squad."
 msgstr "Нет безопасного места для ещё одного отряда."
+
+
+msgid "Remove wall · +%d g"
+msgstr "Снести стену · +%d зол."
+
+msgid "Remove this built wall segment. The original rampart stays."
+msgstr "Снести этот построенный участок. Изначальная стена останется."
+
+msgid "wall, tower or building"
+msgstr "стена, башня или здание"
+
+msgid "Click a wall, tower or building to remove · right-click to stop"
+msgstr "Выберите стену, башню или здание для сноса · ПКМ для выхода"
+
+
+msgid "This tower cannot be built into the wall."
+msgstr "Эту башню нельзя встроить в стену."
+
+
+msgid "A wall tower needs an intact section without a gate."
+msgstr "Для башни нужен целый участок без ворот."
+
+
+msgid "Move the defenders off this wall section first."
+msgstr "Сначала уберите защитников с этого участка."
+
+
+msgid "Click to replace the section with a tower"
+msgstr "Нажмите, чтобы заменить участок стены башней"
+
+
+msgid "Replace this section with a tower · %d gold"
+msgstr "Заменить этот участок башней · %d зол."

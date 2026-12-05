@@ -57,10 +57,13 @@ func install(world: SimWorld) -> void:
 	var wall := siege.fortress
 	_wall_x = wall.x
 	_gate_y = wall.segments[wall.gate_index].center()
-	if layout == "river":
-		wall.segments[water_gate(wall)].gate = true
-	if objective == "gates":
-		wall.segments[wall.gate_index - 1].gate = true
+	# The march fortress already has two front and two rear gates. Scenario-specific
+	# openings still apply to legacy fields, not to the fixed four-gate perimeter.
+	if wall.ring == null:
+		if layout == "river":
+			wall.segments[water_gate(wall)].gate = true
+		if objective == "gates":
+			wall.segments[wall.gate_index - 1].gate = true
 	if objective == "sortie":
 		var gate := wall.segments[wall.gate_index]
 		gate.leaves_open = true
@@ -252,6 +255,8 @@ func description() -> String:
 
 ## The section that becomes the water gate in the "river" layout (near the river's end).
 static func water_gate(wall: SiegeFortress) -> int:
+	if wall.ring != null:
+		return wall.segments.size() - 1 - wall.gate_index
 	return mini(1, wall.segments.size() - 1)
 
 

@@ -55,7 +55,7 @@ static func can_push(squad: SimSquad, machine: SiegeMachine) -> bool:
 		and squad.wall_section >= 0
 		and machine.profile.mode == &"access"
 		and machine.state == SiegeMachine.State.ACCESS
-		and machine.target_section == squad.wall_section
+		and squad.occupies_wall(machine.target_section)
 	)
 
 

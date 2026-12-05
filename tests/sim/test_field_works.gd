@@ -256,7 +256,7 @@ func test_wall_upgrades_and_paid_repairs_survive_a_campaign_save() -> void:
 	assert_empty(saved.audit())
 
 
-func test_three_squads_can_post_to_the_same_reinforced_rampart_section() -> void:
+func test_reinforcing_the_rampart_does_not_let_three_squads_stack_in_one_module() -> void:
 	var state := CampaignState.start(db, 61, 0, 0)
 	var field := SiegeBattle.new(db.siege, db.siege.march_field()).works
 	var section := field.fortress.segments[4]
@@ -276,10 +276,19 @@ func test_three_squads_can_post_to_the_same_reinforced_rampart_section() -> void
 	assert_eq(ids.size(), 3)
 	assert_eq(CampaignDeployment.post(state, db, ids, top), "")
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var used := PackedInt32Array()
+	var fortress := world.siege.fortress
 	for id in ids:
 		var squad := world.get_squad(world.supplies.deployment[id])
-		assert_eq(squad.wall_section, section.index)
-	assert_eq(world.siege.works.defenders_on(world, section.index), 24)
+		assert_eq(squad.wall_modules.size(), 2)
+		assert_eq(squad.members.size(), 8)
+		for module in squad.wall_modules:
+			assert_false(used.has(module), "no two squads claim the same module")
+			assert_true(fortress.same_run(section, fortress.segment(module)))
+			assert_eq(world.siege.works.defenders_on(world, module), 4)
+			used.append(module)
+	assert_eq(used.size(), 6)
+	assert_true(used.has(section.index), "at least one squad keeps the clicked post")
 	assert_empty(world.validate())
 
 
@@ -301,5 +310,8 @@ func test_perpendicular_wall_joins_the_keep_without_blocking_the_gate() -> void:
 
 func test_building_behind_the_keep_is_allowed_but_no_overlap_with_keep() -> void:
 	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
-	assert_eq(CampaignBuildings.blocker(siege, Vector2(105.0, siege.keep.point.y)), "")
+	var back := siege.fortress.ring
+	var behind := Vector2((back.rear_x - back.half_width) * 0.5, siege.keep.point.y)
+	assert_eq(CampaignBuildings.blocker(siege, behind), "")
+	assert_false(CampaignBuildings.blocker(siege, Vector2(back.rear_x, behind.y)).is_empty())
 	assert_false(CampaignBuildings.blocker(siege, siege.keep.point).is_empty())

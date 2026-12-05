@@ -197,6 +197,8 @@ static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> b
 	if projectile.shooter_def.flyer:
 		return false
 	var wall := world.siege.fortress
+	if wall.ring != null and _blocked_by_ring(world, projectile, wall):
+		return true
 	if wall.side(projectile.origin) == wall.side(projectile.target):
 		return false
 	var ratio := inverse_lerp(projectile.origin.x, projectile.target.x, wall.x)
@@ -204,10 +206,27 @@ static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> b
 	if crossing <= float(world.tick - 1) or crossing > float(world.tick):
 		return false
 	var height := projectile.height_at(crossing)
-	if not wall.blocks_line(projectile.origin, projectile.target, height):
+	if not wall.blocks_front_line(projectile.origin, projectile.target, height):
 		return false
 	var event := SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null)
 	event.to = projectile.position_at(crossing)
+	world.events.append(event)
+	return true
+
+
+static func _blocked_by_ring(world: SimWorld, shot: SimProjectile, wall: SiegeFortress) -> bool:
+	if world.tick <= shot.launch_tick:
+		return false
+	var begin := float(world.tick - 1)
+	var end := float(world.tick)
+	var impact := wall.ring.crossing(shot.position_at(begin), shot.position_at(end))
+	if impact >= 1.0:
+		return false
+	var time := lerpf(begin, end, impact)
+	if shot.height_at(time) >= wall.height:
+		return false
+	var event := SimEvent.from_projectile(SimEvent.Type.MISS, shot, null)
+	event.to = shot.position_at(time)
 	world.events.append(event)
 	return true
 

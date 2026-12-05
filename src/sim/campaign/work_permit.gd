@@ -25,23 +25,25 @@ static func refusal(
 			return "This building is unavailable."
 		var price := state.building_price(kind)
 		return "This building costs %d gold." % price if state.gold < price else ""
-	var economy := db.rules.economy
-	var definition: SiegeProfile = (
-		db.siege.towers.get(profile)
-		if action == SiegeCommand.Action.BUILD_TOWER
-		else db.siege.traps.get(profile)
-	)
-	var cost := CampaignFort.cost_of(economy, action, definition)
-	cost = Doctrine.discount(state, "fort_percent", cost)
+	var cost := fortification_cost(state, db.siege, action, profile)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
-	if action == SiegeCommand.Action.BUILD_TOWER:
+	if action in [SiegeCommand.Action.BUILD_TOWER, SiegeCommand.Action.BUILD_WALL_TOWER]:
 		if state.has_trial(CampaignState.Trial.BARE_WALLS):
 			return "Challenge: no new towers or upgrades."
 		if CampaignEvents.hard(state) and siege != null:
 			var limit := state.event_rules.hard_tower_limit
 			if siege.towers.size() + siege.works.towers.size() >= limit:
 				return "Hard: at most %d towers on the wall and the field." % limit
-	if profile == &"mine" and state.powder < economy.powder_per_mine:
-		return "Keep at least %d powder to detonate a mine." % economy.powder_per_mine
+	if profile == &"mine" and state.powder < state.economy.powder_per_mine:
+		return "Keep at least %d powder to detonate a mine." % state.economy.powder_per_mine
 	return ""
+
+
+static func fortification_cost(
+	state: CampaignState, catalog: SiegeCatalog, action: SiegeCommand.Action, profile: StringName
+) -> int:
+	var order := SiegeCommand.create(0, action, -1, [], profile)
+	return Doctrine.discount(
+		state, "fort_percent", order.fortification_cost(catalog, state.economy)
+	)

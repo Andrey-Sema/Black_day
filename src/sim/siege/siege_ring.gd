@@ -1,0 +1,292 @@
+class_name SiegeRing
+extends RefCounted
+## Return and rear runs with the same module length as the front.
+
+const LEGACY_SIDE_PIECES: int = 4
+const WIDE_SIDE_PIECES: int = 8
+const MAX_SIDE_PIECES: int = WIDE_SIDE_PIECES * 2
+const TOP: int = 0
+const REAR: int = 1
+const BOTTOM: int = 2
+const CLEARANCE: float = 0.02
+
+var pieces: Array[SiegeSegment] = []
+var corners := PackedVector2Array()
+var courtyard: Rect2
+var rear_x: float
+var north_y: float
+var south_y: float
+var half_width: float
+var opening: float
+var side_pieces: int
+var module_span: float
+
+var _front_x: float
+var _first: int
+var _rear_count: int
+var _first_gate: int
+var _authored_rear_count: int
+
+
+func _init(wall: SiegeFortress, catalog: SiegeCatalog, short_modules: bool = true) -> void:
+	_first = wall.segments.size()
+	_rear_count = _first
+	_authored_rear_count = roundi(catalog.number("march_sections"))
+	_first_gate = wall.gate_index
+	_front_x = wall.x
+	half_width = wall.half_width
+	opening = wall.gate_half_opening
+	module_span = wall.bounds.size.y / float(_first)
+	var cap := MAX_SIDE_PIECES if short_modules else WIDE_SIDE_PIECES
+	side_pieces = clampi(floori((_front_x - wall.bounds.position.x) / module_span), 4, cap)
+	rear_x = _front_x + 2.0 * half_width - float(side_pieces) * module_span
+	north_y = wall.bounds.position.y + half_width
+	south_y = wall.bounds.end.y - half_width
+	courtyard = Rect2(
+		Vector2(rear_x + half_width, north_y + half_width),
+		Vector2(_front_x - rear_x - half_width * 2.0, south_y - north_y - half_width * 2.0)
+	)
+	corners = PackedVector2Array(
+		[
+			Vector2(_front_x, north_y),
+			Vector2(rear_x, north_y),
+			Vector2(rear_x, south_y),
+			Vector2(_front_x, south_y),
+		]
+	)
+	var side_band := Vector2(rear_x - half_width, _front_x + half_width)
+	_add_run(side_band, side_pieces, catalog)
+	_add_run(Vector2(wall.bounds.position.y, wall.bounds.end.y), _rear_count, catalog, true)
+	_add_run(side_band, side_pieces, catalog)
+
+
+func _add_run(span: Vector2, count: int, catalog: SiegeCatalog, has_gates: bool = false) -> void:
+	var stride := (span.y - span.x) / float(count)
+	for i in count:
+		var gate := has_gates and i in [_first_gate, count - 1 - _first_gate]
+		var band := Vector2(span.x + float(i) * stride, span.x + float(i + 1) * stride)
+		var hp := roundi(catalog.number("gate_hp" if gate else "wall_hp"))
+		pieces.append(SiegeSegment.new(_first + pieces.size(), band, hp, gate))
+
+
+func segment(index: int) -> SiegeSegment:
+	var local := index - _first
+	return pieces[local] if local >= 0 and local < pieces.size() else null
+
+
+func run_of(section: SiegeSegment) -> int:
+	var local := section.index - _first
+	if local < side_pieces:
+		return TOP
+	return REAR if local < side_pieces + _rear_count else BOTTOM
+
+
+func center(section: SiegeSegment) -> Vector2:
+	var run := run_of(section)
+	if run == REAR:
+		return Vector2(rear_x, section.center())
+	return Vector2(section.center(), north_y if run == TOP else south_y)
+
+
+## Geometry and migration share the ordering: top, rear, bottom.
+func legacy_size() -> int:
+	return LEGACY_SIDE_PIECES * 2 + _authored_rear_count
+
+
+func wide_size() -> int:
+	return WIDE_SIDE_PIECES * 2 + _authored_rear_count
+
+
+func old_index(local: int, old_side_count: int = LEGACY_SIDE_PIECES) -> int:
+	if local < side_pieces:
+		return local * old_side_count / side_pieces
+	if local < side_pieces + _rear_count:
+		return old_side_count + (local - side_pieces) * _authored_rear_count / _rear_count
+	var offset := local - side_pieces - _rear_count
+	return old_side_count + _authored_rear_count + offset * old_side_count / side_pieces
+
+
+func outward(section: SiegeSegment) -> Vector2:
+	match run_of(section):
+		TOP:
+			return Vector2.UP
+		REAR:
+			return Vector2.LEFT
+	return Vector2.DOWN
+
+
+func position_on(section: SiegeSegment, along: float, offset: float = 0.0) -> Vector2:
+	var delta := along - section.center()
+	var tangent := Vector2.DOWN if run_of(section) == REAR else Vector2.RIGHT
+	return center(section) + tangent * delta + outward(section) * offset
+
+
+func rect(section: SiegeSegment) -> Rect2:
+	return _rect_for(section, section.band)
+
+
+func _rect_for(section: SiegeSegment, band: Vector2) -> Rect2:
+	var run := run_of(section)
+	var size := band.y - band.x
+	if run == REAR:
+		return Rect2(rear_x - half_width, band.x, half_width * 2.0, size)
+	var y := north_y if run == TOP else south_y
+	return Rect2(band.x, y - half_width, size, half_width * 2.0)
+
+
+## Original masonry is not a free build footprint, even if damaged.
+func overlaps_foundation(area: Rect2) -> bool:
+	var margin := half_width
+	if (
+		area.position.x > rear_x + margin
+		and area.position.y > north_y + margin
+		and area.end.y < south_y - margin
+	):
+		return false
+	for piece in pieces:
+		if rect(piece).intersects(area):
+			return true
+	return false
+
+
+func blocks_line(a: Vector2, b: Vector2) -> bool:
+	return crossing(a, b) < 1.0
+
+
+func crossing(a: Vector2, b: Vector2) -> float:
+	return _first_contact(a, b, 0.0)
+
+
+## Held buildings/keep must not attract melee strikes through a closed rear wall.
+func outside(point: Vector2) -> bool:
+	return point.x < rear_x or point.y < north_y or point.y > south_y
+
+
+func nearby_wall(point: Vector2, reach: float) -> SiegeSegment:
+	var best := reach * reach
+	var chosen: SiegeSegment
+	if point.x > rear_x + reach and point.y > north_y + reach and point.y < south_y - reach:
+		return null
+	for piece in pieces:
+		if piece.hp <= 0 or piece.captured:
+			continue
+		var face := closest_face(piece, point)
+		if piece.gate and piece.passable():
+			continue
+		var distance := face.distance_squared_to(point)
+		if distance <= best:
+			best = distance
+			chosen = piece
+	return chosen
+
+
+func closest_face(piece: SiegeSegment, point: Vector2) -> Vector2:
+	var area := rect(piece)
+	return point.clamp(area.position, area.end)
+
+
+func ground_step(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	var time := _first_contact(a, b, radius)
+	if time >= 1.0:
+		return b
+	return a.lerp(b, maxf(0.0, time - CLEARANCE / maxf(CLEARANCE, a.distance_to(b))))
+
+
+## Rear traffic uses whichever of the two available gates is actually reachable. The front
+## controller still owns the attack lanes, so adding a ring does not renumber siege objectives.
+func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	if _first_contact(a, b, radius) >= 1.0:
+		return b
+	if (a.x < rear_x) == (b.x < rear_x):
+		return b
+	var best := INF
+	var waypoint := b
+	var side := -1.0 if a.x < rear_x else 1.0
+	var clearance := half_width + radius + 4.0
+	for gate in pieces:
+		if not gate.gate or not gate.passable() or opening <= radius:
+			continue
+		var entry := center(gate) + Vector2(side * clearance, 0.0)
+		var exit := entry - Vector2(side * clearance * 2.0, 0.0)
+		if absf(a.x - rear_x) <= clearance + 6.0 and absf(a.y - gate.center()) < opening - radius:
+			entry = exit
+		if _first_contact(a, entry, radius) < 1.0:
+			continue
+		var score := a.distance_to(entry) + exit.distance_to(b)
+		if score < best:
+			best = score
+			waypoint = entry
+	return waypoint
+
+
+func _first_contact(a: Vector2, b: Vector2, radius: float) -> float:
+	var margin := half_width + radius
+	if (
+		minf(a.x, b.x) > rear_x + margin
+		and minf(a.y, b.y) > north_y + margin
+		and maxf(a.y, b.y) < south_y - margin
+	):
+		return 1.0
+	var min_x := minf(a.x, b.x)
+	var max_x := maxf(a.x, b.x)
+	var min_y := minf(a.y, b.y)
+	var max_y := maxf(a.y, b.y)
+	var best := 1.0
+	if min_y <= north_y + margin and max_y >= north_y - margin:
+		best = minf(best, _run_contact(a, b, radius, 0, side_pieces, min_x, max_x))
+	if min_x <= rear_x + margin and max_x >= rear_x - margin:
+		best = minf(best, _run_contact(a, b, radius, side_pieces, _rear_count, min_y, max_y))
+	if min_y <= south_y + margin and max_y >= south_y - margin:
+		best = minf(
+			best, _run_contact(a, b, radius, side_pieces + _rear_count, side_pieces, min_x, max_x)
+		)
+	return best
+
+
+## Broad phase: only check pieces whose expanded band overlaps the swept bounds. Keep a
+## conservative neighbour at both edges for round-off and shared seams.
+func _run_contact(
+	a: Vector2, b: Vector2, radius: float, offset: int, count: int, low: float, high: float
+) -> float:
+	var start := pieces[offset].band.x
+	var end := pieces[offset + count - 1].band.y
+	if high < start - radius or low > end + radius:
+		return 1.0
+	var span := (end - start) / float(count)
+	var first := maxi(0, floori((low - radius - start) / span) - 1)
+	var last := mini(count - 1, floori((high + radius - start) / span) + 1)
+	var best := 1.0
+	for local in range(first, last + 1):
+		var piece := pieces[offset + local]
+		if piece.hp <= 0:
+			continue
+		if piece.gate and piece.passable():
+			var gap := minf(opening, (piece.band.y - piece.band.x) * 0.5)
+			var left := Vector2(piece.band.x, piece.center() - gap)
+			var right := Vector2(piece.center() + gap, piece.band.y)
+			best = minf(best, _contact(a, b, _rect_for(piece, left).grow(radius)))
+			best = minf(best, _contact(a, b, _rect_for(piece, right).grow(radius)))
+		else:
+			best = minf(best, _contact(a, b, rect(piece).grow(radius)))
+	return best
+
+
+static func _contact(a: Vector2, b: Vector2, area: Rect2) -> float:
+	# An already occupied band must not pin a soldier when the route exits it.
+	if area.has_point(a):
+		return 0.0 if area.grow(-CLEARANCE).has_point(b) else 1.0
+	var near := 0.0
+	var far := 1.0
+	var delta := b - a
+	for axis in 2:
+		if is_zero_approx(delta[axis]):
+			if a[axis] <= area.position[axis] or a[axis] >= area.end[axis]:
+				return 1.0
+			continue
+		var first := (area.position[axis] - a[axis]) / delta[axis]
+		var last := (area.end[axis] - a[axis]) / delta[axis]
+		near = maxf(near, minf(first, last))
+		far = minf(far, maxf(first, last))
+		if near >= far:
+			return 1.0
+	return near

@@ -211,6 +211,8 @@ static func _decode_state(
 		if not intel.lanes.is_empty():
 			state.assault_intel = intel.write()
 	state.fort_plan = _read_plan(data.get("plan"), db, state.fort)
+	if CampaignWideWalls.wide_march(db.siege, state.fort):
+		_migrate_wide(state, db)
 	if not _read_settlement(data, state):
 		return null
 	if data.has("town") and not TownLife.read(state, data["town"]):
@@ -218,6 +220,25 @@ static func _decode_state(
 	if state.day == 1 and not state.story_id.is_empty():
 		state.hungry = false  # applies to already-started story stages saved before rations
 	return state
+
+
+static func _migrate_wide(state: CampaignState, db: GameDB) -> void:
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var old_perimeter: Array = state.fort.get("perimeter", [])
+	var old_count := (state.fort["walls"] as Array).size()
+	var old_side := (old_perimeter.size() - old_count) / 2 if not old_perimeter.is_empty() else 0
+	state.fort = CampaignWideWalls.upgrade(siege, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	CampaignWideWalls.roster(state, siege, old_side)
+	if not state.fort_plan.is_empty():
+		state.fort_plan = CampaignWideWalls.plan(siege, state.fort_plan)
+	var lanes: Array = state.assault_intel.get("lanes", [])
+	if not lanes.is_empty():
+		var expanded: Array = []
+		for weight: Variant in lanes:
+			expanded.append(weight)
+			expanded.append(weight)
+		state.assault_intel["lanes"] = expanded
 
 
 ## Reservists, the quarry's crew and the attackers' camp (0.16.0; absent in older saves).
@@ -245,11 +266,15 @@ static func _read_plan(raw: Variant, db: GameDB, fort: Dictionary) -> Dictionary
 	var traps: Variant = (raw as Dictionary).get("traps")
 	if not towers is Dictionary or not traps is Dictionary:
 		return {}
-	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+	var siege := SiegeBattle.new(
+		db.siege, CampaignFort.field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
+	)
 	if not _valid_emplacements(towers as Dictionary, traps as Dictionary, siege):
 		return {}
 	var works: Variant = (raw as Dictionary).get("works", {})
-	var probe := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
+	var probe := SiegeBattle.new(
+		db.siege, CampaignFort.field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
+	)
 	if not CampaignFort.restore_works(probe, works):
 		works = {}
 	return {"towers": towers, "traps": traps, "works": works}
@@ -360,7 +385,9 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	var traps: Variant = data.get("traps")
 	if not walls is Array or not towers is Dictionary or not traps is Dictionary:
 		return false
-	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, data))
+	var siege := SiegeBattle.new(
+		db.siege, CampaignFort.field_for(db, data), CampaignWideWalls.wide_march(db.siege, data)
+	)
 	var segments := siege.fortress.segments
 	var values: Array = walls
 	if values.size() != segments.size():
@@ -372,6 +399,7 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	if not raw_levels is Dictionary:
 		return false
 	var levels: Dictionary = raw_levels
+	var legacy_gate := CampaignPerimeter.legacy_gate_index(siege, data)
 	for key: Variant in levels:
 		if not key is String or not str(key).is_valid_int():
 			return false
@@ -379,16 +407,22 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 		if (
 			str(index) != str(key)
 			or index not in range(segments.size())
-			or segments[index].gate
+			or (index == legacy_gate if legacy_gate >= 0 else segments[index].gate)
 			or _range(levels[key], 2, 2) < 0
 		):
 			return false
 	for section in segments:
 		var full := section.max_hp
+		if legacy_gate >= 0:
+			full = roundi(db.siege.number("gate_hp" if section.index == legacy_gate else "wall_hp"))
+		else:
+			full += _wall_tower_bonus(db.siege, section, towers as Dictionary)
 		if levels.has(str(section.index)):
 			full += roundi(db.siege.number("wall_upgrade_hp"))
 		if _range(values[section.index], 0, full) < 0:
 			return false
+	if not _valid_perimeter(siege, data):
+		return false
 	if not CampaignBuildings.restore(siege, data):
 		return false
 	if data.has("keep_hp"):
@@ -405,13 +439,48 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	return _valid_emplacements(towers as Dictionary, traps as Dictionary, siege)
 
 
+static func _valid_perimeter(siege: SiegeBattle, fort: Dictionary) -> bool:
+	if not fort.has("perimeter"):
+		return true
+	var raw: Variant = fort["perimeter"]
+	if siege.fortress.ring == null or not raw is Array:
+		return false
+	var hp: Array = raw
+	var ring := siege.fortress.ring
+	var legacy := (
+		CampaignWideWalls.wide_march(siege.catalog, fort) and hp.size() == ring.legacy_size()
+	)
+	if hp.size() != ring.pieces.size() and not legacy:
+		return false
+	for i in ring.pieces.size():
+		var index := ring.old_index(i) if legacy else i
+		if _range(hp[index], 0, ring.pieces[i].max_hp) < 0:
+			return false
+	return true
+
+
+static func _wall_tower_bonus(
+	catalog: SiegeCatalog, section: SiegeSegment, towers: Dictionary
+) -> int:
+	var site := SiegeBattle.default_site(section)
+	var raw: Variant = towers.get(str(site))
+	if raw is Dictionary:
+		var row: Dictionary = raw
+		var kind := StringName(str(row.get("kind")))
+		if DataConvert.to_bool(row.get("in_wall")) and WallTowerWorks.allows(catalog, kind):
+			return catalog.towers[kind].hp
+	return 0
+
+
 static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: SiegeBattle) -> bool:
 	var count := siege.fortress.segments.size()
 	for key: String in towers:
 		var raw: Variant = towers[key]
 		if not raw is Dictionary or not _valid_tower(raw as Dictionary, siege.catalog):
 			return false
-		if CampaignFort.site_of(siege.fortress, key, raw as Dictionary) < 0:
+		var row: Dictionary = raw
+		var site := CampaignFort.site_of(siege.fortress, key, row)
+		if site < 0 or not _valid_wall_tower(row, siege, site):
 			return false
 	for key: String in traps:
 		if not key.is_valid_int() or key != str(key.to_int()) or key.to_int() not in range(count):
@@ -419,6 +488,21 @@ static func _valid_emplacements(towers: Dictionary, traps: Dictionary, siege: Si
 		if not CampaignFort.valid_trap(siege.catalog, traps[key]):
 			return false
 	return true
+
+
+static func _valid_wall_tower(row: Dictionary, siege: SiegeBattle, site: int) -> bool:
+	if not row.has("in_wall"):
+		return true
+	var marker: Variant = row["in_wall"]
+	var section := siege.fortress.section_at(site)
+	var kind := StringName(str(row.get("kind")))
+	return (
+		marker is bool
+		and DataConvert.to_bool(marker)
+		and not section.gate
+		and site == SiegeBattle.default_site(section)
+		and WallTowerWorks.allows(siege.catalog, kind)
+	)
 
 
 static func _valid_tower(row: Dictionary, catalog: SiegeCatalog) -> bool:

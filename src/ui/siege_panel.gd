@@ -15,9 +15,7 @@ signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 const ACTION := SiegeCommand.Action
 const PHASE := SiegeBattle.Phase
 
-## Best endless wave of the signed local record book (0 = none yet).
 var endless_record: int = 0
-## Command bar pages, filled in _ready() and mounted by BattleHud.
 var walls_page := VBoxContainer.new()
 var towers_page := VBoxContainer.new()
 var traps_page := VBoxContainer.new()
@@ -38,8 +36,10 @@ var _trap_reason := Label.new()
 var _section_id: int = 0
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
 var _active_gate: int = -1
+var _gate_choice: int = -1
+var _repair_choice: int = -1
+var _gates := SiegeGatePicker.new()
 var _sources: SiegeCatalog
-## Why each disabled button is disabled, and the gold price shown in campaign tooltips.
 var _reasons: Dictionary[int, String] = {}
 var _costs: Dictionary[int, String] = {}
 var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
@@ -63,7 +63,6 @@ func _ready() -> void:
 	_build_reasons()
 
 
-## Pages never mounted in a command bar (tests, a panel without a HUD) go with the panel.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		for page: Variant in [walls_page, towers_page, traps_page]:
@@ -79,6 +78,8 @@ func _build_reasons() -> void:
 
 func _build_walls() -> void:
 	var column := _with_card(walls_page, _walls_card)
+	column.add_child(_gates)
+	_gates.chosen.connect(choose_gate)
 	var gate := _flow(column)
 	var wall := UiIcons.section(&"walls")
 	for entry: Array in [
@@ -111,7 +112,6 @@ func _build_walls() -> void:
 	_buttons[ACTION.OPEN_GATE].mouse_entered.emit()
 
 
-## The page's section picker, then a column of tiles with [param card] beside it.
 func _with_card(page: VBoxContainer, card: StatCard, sections: bool = true) -> VBoxContainer:
 	if sections:
 		_section_row(page)
@@ -125,8 +125,6 @@ func _with_card(page: VBoxContainer, card: StatCard, sections: bool = true) -> V
 	return column
 
 
-## Shows on [param card] what a plain action is for (the card sits beside the tiles, so the
-## player reads it at once instead of waiting for a tooltip).
 func _explain(
 	card: StatCard, title: String, kind: StringName, why: String, picture: Texture2D
 ) -> void:
@@ -180,6 +178,11 @@ func bind_scenario(siege: SiegeBattle) -> void:
 			_section_buttons.append(button)
 	if _section_id >= siege.fortress.segments.size():
 		_section_id = siege.fortress.gate_index
+	_gates.bind_wall(siege.fortress)
+	if not _gates.has_gate(_gate_choice):
+		_gate_choice = -1
+	if siege.fortress.segment(_repair_choice) == null:
+		_repair_choice = -1
 
 
 func _profile_buttons(
@@ -243,17 +246,30 @@ func choose_section(index: int) -> void:
 	_choose_section(index)
 
 
-## Chooses wall section [param index] and the spot [param site] on it (field y).
 func choose_site(index: int, site: int) -> void:
 	_choose_section(index)
 	_site = site
+
+
+func choose_gate(index: int) -> void:
+	if _gates.has_gate(index):
+		_gate_choice = index
+		_active_gate = index
+		_repair_choice = index
+
+
+func choose_perimeter(index: int, is_gate: bool) -> void:
+	if is_gate:
+		choose_gate(index)
+	else:
+		_gate_choice = -1
+	_repair_choice = index
 
 
 func selected_site() -> int:
 	return _site
 
 
-## The tower the chosen spot refers to: the one near the clicked spot, else on the section.
 func chosen_tower(siege: SiegeBattle) -> SiegeTower:
 	return siege.tower_near(_site) if _site >= 0 else siege.tower_on(_section_id)
 
@@ -261,6 +277,8 @@ func chosen_tower(siege: SiegeBattle) -> SiegeTower:
 func _choose_section(index: int) -> void:
 	_section_id = index
 	_site = -1
+	_gate_choice = -1
+	_repair_choice = -1
 	_mark_sections()
 
 
@@ -279,9 +297,14 @@ func update_scenario(
 		return
 	_mark_sections()
 	var phase := siege.phase
-	var selected := siege.fortress.segments[_section_id]
-	var gate := selected if selected.gate else siege.fortress.segments[siege.fortress.gate_index]
+	var wall := siege.fortress
+	var gate := wall.segment(_gate_choice)
+	if gate == null or not gate.gate:
+		gate = wall.segments[_section_id]
+		if not gate.gate:
+			gate = wall.segments[wall.gate_index]
 	_active_gate = gate.index
+	_gates.mark(wall, _active_gate)
 	var gate_state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
 	var heading := gate_state.capitalize()
 	if phase == PHASE.NIGHT:
@@ -382,6 +405,10 @@ func _campaign_availability(
 	if not management:
 		return
 	var section := siege.fortress.segments[_section_id]
+	if _repair_choice >= 0:
+		var picked := siege.fortress.segment(_repair_choice)
+		if picked != null:
+			section = picked
 	_reasons.erase(ACTION.REPAIR)  # paid with gold in the morning: no sappers needed
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
 	for action in SiegeCommand.SQUAD_ACTIONS:
@@ -416,9 +443,11 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	)
 	_block(ACTION.OPEN_GATE, broken, UiHints.GATE_BROKEN)
 	_block(ACTION.LOWER_GRATE, broken, UiHints.GATE_BROKEN)
-	_block(ACTION.MOUNT, section.hp == 0, UiHints.SECTION_DOWN)
+	var post := siege.fortress.segment(_repair_choice) if _repair_choice >= 0 else section
+	_block(ACTION.MOUNT, post.hp == 0, UiHints.SECTION_DOWN)
 	_block(ACTION.MOUNT, not infantry, UiHints.NEEDS_INFANTRY)
-	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
+	_block(ACTION.MOUNT, post.tower_profile != &"", "No free wall positions for this squad.")
+	_block(ACTION.REPAIR, not siege.needs_repair(post), UiHints.NO_DAMAGE)
 	_block(ACTION.REPAIR, not has_sapper, UiHints.NEEDS_SAPPERS)
 	_block(
 		ACTION.UPGRADE_POWER,
@@ -547,6 +576,8 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	var target := -1
 	if operation in SiegeCommand.GATE_ACTIONS:
 		target = _active_gate
+	elif _repair_choice >= 0 and operation in [ACTION.MOUNT, ACTION.REPAIR]:
+		target = _repair_choice
 	elif (
 		operation in SiegeCommand.SECTION_ACTIONS
 		or operation in [ACTION.DEMOLISH, ACTION.UPGRADE_WALL]

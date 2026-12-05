@@ -26,6 +26,7 @@ enum Action {
 	UPGRADE_WALL,
 	REPAIR_FIELD_WALL,
 	REPAIR_TOWER,
+	BUILD_WALL_TOWER,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -33,11 +34,14 @@ const PREPARATION_ACTIONS: Array[Action] = [
 	Action.UPGRADE_POWER,
 	Action.UPGRADE_RANGE,
 	Action.BUILD_TRAP,
-	Action.BUILD_WALL
+	Action.BUILD_WALL,
+	Action.BUILD_WALL_TOWER,
 ]
 ## Profiles of BUILD_WALL: which way the piece runs.
 const WALL_ALONG := &"along"
 const WALL_ACROSS := &"across"
+## Profile of DEMOLISH for a player-built wall, not a tower or building.
+const DEMOLISH_FIELD_WALL := &"field_wall"
 
 const GATE_ACTIONS: Array[Action] = [
 	Action.OPEN_GATE, Action.CLOSE_GATE, Action.RAISE_GRATE, Action.LOWER_GRATE
@@ -56,6 +60,7 @@ const ENGINE_ACTIONS: Array[Action] = [
 	Action.ATTACK_ENGINE, Action.PUSH, Action.IGNITE_ENGINE, Action.COUNTERMINE
 ]
 const SECTION_ACTIONS: Array[Action] = [
+	Action.BUILD_WALL_TOWER,
 	Action.MOUNT,
 	Action.REPAIR,
 	Action.BUILD_TOWER,
@@ -97,7 +102,7 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null:
 		return "requires a fortress"
-	if operation < Action.OPEN_GATE or operation > Action.REPAIR_TOWER:
+	if operation < Action.OPEN_GATE or operation > Action.BUILD_WALL_TOWER:
 		return "unknown siege action"
 	if operation == Action.REPAIR_TOWER:
 		return _validate_tower_repair(world)
@@ -120,12 +125,27 @@ func _validate_location(world: SimWorld) -> String:
 		var camp := world.commander.camp
 		if camp != null and not camp.in_truce():
 			return "available during the night truce"
+	if operation == Action.BUILD_WALL_TOWER and point.is_finite():
+		return "Choose a wall section."
 	if point.is_finite() or operation == Action.BUILD_WALL:
 		return _validate_field(world)
-	if operation in SECTION_ACTIONS and (target < 0 or target >= siege.fortress.segments.size()):
-		return "unknown wall section"
-	var place_error := _validate_place(siege)
-	return _validate_squads(world) if place_error.is_empty() else place_error
+	if operation in SECTION_ACTIONS:
+		var wall := siege.fortress
+		if wall.segment(target) == null:
+			return "unknown wall section"
+		if target >= wall.segments.size() and operation not in [Action.MOUNT, Action.REPAIR]:
+			return "unknown wall section"
+	return _validate_section_work(world)
+
+
+func _validate_section_work(world: SimWorld) -> String:
+	var place_error := _validate_place(world.siege)
+	if not place_error.is_empty():
+		return place_error
+	var squad_error := _validate_squads(world)
+	if squad_error.is_empty() and operation == Action.BUILD_WALL_TOWER:
+		return WallTowerWorks.blocker(world.siege, target, profile, world)
+	return squad_error
 
 
 func _validate_tower_repair(world: SimWorld) -> String:
@@ -162,7 +182,8 @@ func _validate_place(siege: SiegeBattle) -> String:
 	if operation == Action.BUILD_TRAP and not siege.catalog.traps.has(profile):
 		return "unknown trap"
 	if operation in GATE_ACTIONS and target >= 0:
-		if target >= siege.fortress.segments.size() or not siege.fortress.segments[target].gate:
+		var gate := siege.fortress.segment(target)
+		if gate == null or not gate.gate:
 			return "unknown gate"
 	var wall := siege.fortress
 	if spot >= 0 and (spot > roundi(wall.bounds.end.y) or wall.section_at(spot).index != target):
@@ -227,16 +248,20 @@ func _prepare_work(world: SimWorld) -> void:
 		var cost := fortification_cost(siege.catalog, camp.economy)
 		if cost <= 0 or cost > camp.gold:
 			siege.message("This work costs %d gold.", [cost])
-		elif _fortify(siege):
+		elif _fortify(world):
 			camp.gold -= cost
 	elif point.is_finite():
 		build_on_field(siege, operation, profile, point)
 	else:
-		_fortify(siege)
+		_fortify(world)
 
 
 func fortification_cost(catalog: SiegeCatalog, economy: RulesCatalog.Economy) -> int:
 	var def: SiegeProfile = null
+	if operation == Action.BUILD_WALL_TOWER:
+		if not WallTowerWorks.allows(catalog, profile):
+			return 0
+		return catalog.towers[profile].cost + roundi(catalog.number("wall_tower_extra_cost"))
 	if operation == Action.BUILD_TOWER:
 		def = catalog.towers.get(profile)
 	elif operation == Action.BUILD_TRAP:
@@ -244,7 +269,18 @@ func fortification_cost(catalog: SiegeCatalog, economy: RulesCatalog.Economy) ->
 	return CampaignFort.cost_of(economy, operation, def)
 
 
-func _fortify(siege: SiegeBattle) -> bool:
+func _fortify(world: SimWorld) -> bool:
+	var siege := world.siege
+	if operation == Action.BUILD_WALL_TOWER:
+		var reason := WallTowerWorks.blocker(siege, target, profile, world)
+		if not reason.is_empty():
+			siege.message(reason)
+			return false
+		return WallTowerWorks.build(siege, target, profile)
+	return _fortify_existing(siege)
+
+
+func _fortify_existing(siege: SiegeBattle) -> bool:
 	if point.is_finite():
 		var reason := build_on_field(siege, operation, profile, point)
 		if not reason.is_empty():

@@ -13,6 +13,7 @@ var profile: StringName = &""
 ## Why the armed work cannot be ordered now, whatever the spot (WorkPermit; set by the battle
 ## each frame): the outline turns red and says so.
 var refusal: String = ""
+var quoted_cost: int = -1
 
 
 func arm(action: SiegeCommand.Action, kind: StringName) -> void:
@@ -33,6 +34,11 @@ static func field_point(canvas_point: Vector2) -> Vector2:
 ## The order to build the armed work at [param canvas_point].
 func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 	var at := field_point(canvas_point)
+	var rampart := _tower_wall(world.siege, canvas_point)
+	if rampart != null:
+		return SiegeCommand.create(
+			0, SiegeCommand.Action.BUILD_WALL_TOWER, rampart.index, [], profile
+		)
 	var section := world.siege.fortress.section_at(at.y).index if world.siege != null else -1
 	var order := SiegeCommand.create(0, operation, section, PackedInt32Array(), profile)
 	order.point = at
@@ -41,16 +47,55 @@ func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 		if operation == SiegeCommand.Action.DEMOLISH and world.siege != null
 		else null
 	)
-	if tower != null and not tower.on_field():  # a wall tower: demolished by its site
-		order.target = tower.section
-		order.spot = tower.site
-		order.point = Vector2.INF
+	if tower != null:
+		if tower.on_field():
+			order.point = tower.ground
+		else:  # A wall tower is demolished by its site.
+			order.target = tower.section
+			order.spot = tower.site
+			order.point = Vector2.INF
+	elif operation == SiegeCommand.Action.DEMOLISH and world.siege != null:
+		var wall := FieldWorksArt.pick_wall(world.siege, canvas_point)
+		if wall != null:
+			order.profile = SiegeCommand.DEMOLISH_FIELD_WALL
+			order.point = wall.center
 	return order
+
+
+## The action quoted in the current preview; the placement click uses the same pick.
+func preview_operation(siege: SiegeBattle, canvas_point: Vector2) -> SiegeCommand.Action:
+	return (
+		SiegeCommand.Action.BUILD_WALL_TOWER
+		if _tower_wall(siege, canvas_point) != null
+		else operation
+	)
+
+
+func _tower_wall(siege: SiegeBattle, canvas_point: Vector2) -> SiegeSegment:
+	if siege == null or operation != SiegeCommand.Action.BUILD_TOWER:
+		return null
+	var wall := siege.fortress
+	var addition := FieldWorksArt.pick_wall(siege, canvas_point)
+	if addition != null:
+		return siege.works.attached_section(addition.center, addition.across)
+	if absf(canvas_point.x - wall.x) > wall.half_width:
+		return null
+	var elevated := canvas_point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+	var at := field_point(elevated)
+	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
+		at = field_point(canvas_point)
+	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
+		return null
+	return wall.section_at(at.y)
 
 
 ## Outline of the armed work at [param canvas_point] on [param canvas].
 func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 	if not active or world.siege == null:
+		return
+	var rampart := _tower_wall(world.siege, canvas_point)
+	if rampart != null:
+		_draw_wall_tower(canvas, world, rampart, canvas_point)
 		return
 	var works := world.siege.works
 	var at := field_point(canvas_point)
@@ -93,14 +138,45 @@ func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 	)
 
 
+func _draw_wall_tower(
+	canvas: Node2D, world: SimWorld, section: SiegeSegment, pointer: Vector2
+) -> void:
+	var wall := world.siege.fortress
+	var problem := WallTowerWorks.blocker(world.siege, section.index, profile, world)
+	if problem.is_empty():
+		problem = refusal
+	var color := FITS if problem.is_empty() else BLOCKED
+	var left := wall.x - wall.half_width
+	var right := wall.x + wall.half_width
+	var corners := PackedVector2Array(
+		[
+			BattleSpace.project(Vector2(left, section.band.x), wall.height),
+			BattleSpace.project(Vector2(right, section.band.x), wall.height),
+			BattleSpace.project(Vector2(right, section.band.y), wall.height),
+			BattleSpace.project(Vector2(left, section.band.y), wall.height),
+		]
+	)
+	canvas.draw_colored_polygon(corners, Color(color, 0.25))
+	corners.append(corners[0])
+	canvas.draw_polyline(corners, color, 2.0, true)
+	var prompt := "Click to replace the section with a tower"
+	if quoted_cost >= 0:
+		prompt = UiText.t("Replace this section with a tower · %d gold") % quoted_cost
+	_caption(canvas, pointer, prompt if problem.is_empty() else problem)
+
+
 ## The work under the pointer that a click would demolish, outlined in red.
 static func _draw_demolish(
 	canvas: Node2D, siege: SiegeBattle, at: Vector2, canvas_point: Vector2
 ) -> void:
 	var area := Rect2()
-	var tower := siege.works.tower_at(at, 0.0)
-	if tower != null:
+	var tower := MarchFortress.pick_tower(siege, canvas_point)
+	if tower != null and tower.on_field():
 		area = siege.works.tower_rect(tower)
+	elif tower == null:
+		var wall := FieldWorksArt.pick_wall(siege, canvas_point)
+		if wall != null:
+			area = siege.works.wall_rect(wall)
 	for building in siege.works.buildings:
 		if area.has_area():
 			break
@@ -119,7 +195,9 @@ static func _draw_demolish(
 		canvas.draw_colored_polygon(corners, Color(BLOCKED, 0.3))
 		corners.append(corners[0])
 		canvas.draw_polyline(corners, BLOCKED, 3.0, true)
-	_caption(canvas, canvas_point, "Click a tower or building to demolish · right-click to stop")
+	_caption(
+		canvas, canvas_point, "Click a wall, tower or building to remove · right-click to stop"
+	)
 
 
 static func _caption(canvas: Node2D, canvas_point: Vector2, text: String) -> void:

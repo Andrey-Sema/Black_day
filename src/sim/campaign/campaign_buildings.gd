@@ -49,9 +49,17 @@ static func capacity(catalog: SiegeCatalog, kind: String) -> int:
 static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector2:
 	if kind == "warehouse":
 		return siege.powder_position
-	var court := Vector2(
-		siege.keep.line_x, siege.fortress.segments[siege.fortress.gate_index].center()
-	)
+	var wall := siege.fortress
+	var plot_y := wall.segments[wall.gate_index].center()
+	var authored := roundi(siege.catalog.number("march_sections"))
+	if (
+		wall.ring != null
+		and wall.segments.size() == authored * SiegeFortress.FRONT_MODULES_PER_LANE
+	):
+		# The short gate moved within its old long section; existing courtyard plots stay put.
+		var wide_gate := wall.gate_index / SiegeFortress.FRONT_MODULES_PER_LANE
+		plot_y = wall.bounds.position.y + (float(wide_gate) + 0.5) * wall.bounds.size.y / authored
+	var court := Vector2(siege.keep.line_x, plot_y)
 	var offset: Vector2 = DEFAULT_PLOTS.get(kind, Vector2.ZERO)
 	if kind == "tenement" and index > 0:
 		var side := 1.0 if index % 2 == 1 else -1.0

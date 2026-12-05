@@ -3,6 +3,12 @@ extends RefCounted
 ## Orthographic Blender bakes share a ground pivot across all states.
 const ATLAS := preload("res://assets/art/fortress/march/ramparts.png")
 const GATEHOUSE := preload("res://assets/art/fortress/march/gatehouse.png")
+const RING_CURTAIN := preload("res://assets/art/fortress/march/ring_curtain.png")
+const RING_SIDE_64 := preload("res://assets/art/fortress/march/ring_curtain_64.png")
+const RING_FRONT_64 := preload("res://assets/art/fortress/march/ring_front_64.png")
+const RING_REAR_GATEHOUSE := preload("res://assets/art/fortress/march/ring_rear_gatehouse.png")
+const RING_FRONT_GATE_64 := preload("res://assets/art/fortress/march/ring_front_gatehouse_64.png")
+const RING_REAR_GATE_64 := preload("res://assets/art/fortress/march/ring_rear_gatehouse_64.png")
 const CELL := Vector2(192, 224)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
@@ -10,6 +16,9 @@ const WALL_BREACH: int = 3
 const BURNT_MAGAZINE: int = 11
 const GALLERY: int = 15
 const GALLERY_SPAN: int = 108
+const CORNER_CELL: int = 7
+const CURTAIN_MODULE_SPAN: float = 128.0
+const HALF_MODULE_SPAN: float = 64.0
 ## Where a wall tower's foot stands from the wall line (projected px): back in the courtyard,
 ## clear of the rampart, so the picture does not lean on the wall.
 const TOWER_SETBACK := Vector2(-92, -6)
@@ -44,15 +53,101 @@ static func galleries(canvas: Node2D, wall: SiegeFortress, light: Color) -> void
 			stamp(canvas, GALLERY, foot, Color(light, 1.0))
 
 
+## The side curtain is baked along X in the same world projection, not turned on screen.
+## Keep each return's sprite length tied to its actual module footprint.
+static func return_section(
+	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color, masonry: int
+) -> void:
+	var tint := stone_tint(light, block.captured)
+	var cell := wall_cell(block.state(), maxi(masonry, block.level - 1))
+	if wall.ring.run_of(block) == 1:
+		var foot := BattleSpace.project(wall.center(block))
+		if block.gate:
+			var gate_art := (
+				RING_REAR_GATE_64 if _is_half_module(wall, block) else RING_REAR_GATEHOUSE
+			)
+			stamp(canvas, gate_cell(block), foot, tint, gate_art)
+		else:
+			stamp(canvas, cell, foot, tint, _curtain_atlas(wall, block))
+			_draw_joint(canvas, wall, block, tint, true)
+		return
+	var area := wall.ring.rect(block)
+	var short := _is_half_module(wall, block)
+	var atlas := RING_SIDE_64 if short else RING_CURTAIN
+	var atlas_span := HALF_MODULE_SPAN if short else CURTAIN_MODULE_SPAN
+	var tiles := maxi(1, roundi(area.size.x / atlas_span))
+	var span := area.size.x / float(tiles)
+	var scale := Vector2(span / atlas_span, 1.0)
+	for tile in tiles:
+		var x := area.position.x + (tile + 0.5) * span
+		var foot := BattleSpace.project(Vector2(x, area.get_center().y))
+		canvas.draw_texture_rect_region(
+			atlas, Rect2(foot - FOOT * scale, CELL * scale), cell_region(cell), tint
+		)
+
+	_draw_joint(canvas, wall, block, tint, false)
+
+
+## A restrained seam through the walk at each gameplay module, set just inside the end
+## so the next sprite cannot erase it. Copings keep their original authored shape.
+static func _draw_joint(
+	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, tint: Color, vertical: bool
+) -> void:
+	if wall.ring == null or block.gate or block.hp <= 0:
+		return
+	var center := wall.center(block)
+	var end := block.band.y - 5.0
+	var half := wall.half_width * 0.40
+	var a := Vector2(center.x - half, end) if vertical else Vector2(end, center.y - half)
+	var b := Vector2(center.x + half, end) if vertical else Vector2(end, center.y + half)
+	canvas.draw_line(
+		BattleSpace.project(a, wall.height),
+		BattleSpace.project(b, wall.height),
+		Color("45392c", 0.34) * tint,
+		1.3,
+		true
+	)
+
+
+static func ring_corners(canvas: Node2D, wall: SiegeFortress, near: bool, light: Color) -> void:
+	var middle_y := wall.bounds.get_center().y
+	for corner in wall.ring.corners:
+		if (corner.y >= middle_y) == near and _corner_stands(wall, corner):
+			stamp(canvas, CORNER_CELL, BattleSpace.project(corner), light, RING_CURTAIN)
+
+
+static func _corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
+	if is_equal_approx(corner.x, wall.x) and wall.section_at(corner.y).hp > 0:
+		return true
+	# At the boundary of a vertical band, Rect2 excludes its far endpoint. Sample slightly
+	# toward the attached rear section so a standing return is not mistaken for a breach.
+	var inward := signf(wall.bounds.get_center().y - corner.y)
+	var joint := corner + Vector2(0.0, inward)
+	for piece: SiegeSegment in wall.ring.pieces:
+		if piece.hp > 0 and wall.ring.rect(piece).has_point(joint):
+			return true
+	return false
+
+
 static func section(
 	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, light: Color, masonry: int
 ) -> void:
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := stone_tint(light, block.captured)
 	if block.gate:
-		stamp(canvas, gate_cell(block), foot, tint, GATEHOUSE)
+		var gate_art := RING_FRONT_GATE_64 if _is_half_module(wall, block) else GATEHOUSE
+		stamp(canvas, gate_cell(block), foot, tint, gate_art)
 		return
-	stamp(canvas, wall_cell(block.state(), masonry), foot, tint)
+	stamp(canvas, wall_cell(block.state(), masonry), foot, tint, _curtain_atlas(wall, block))
+	_draw_joint(canvas, wall, block, tint, true)
+
+
+static func _curtain_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:
+	return RING_FRONT_64 if _is_half_module(wall, block) else ATLAS
+
+
+static func _is_half_module(wall: SiegeFortress, block: SiegeSegment) -> bool:
+	return wall.ring != null and is_equal_approx(block.band.y - block.band.x, HALF_MODULE_SPAN)
 
 
 static func wall_cell(damage: SiegeSegment.State, masonry: int) -> int:
@@ -72,7 +167,8 @@ static func gate_pennons(
 	if block.hp == 0 or block.state() >= SiegeSegment.State.CRITICAL:
 		return
 	var middle := wall.center(block)
-	var x := wall.x + (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
+	var outward := -1.0 if wall.ring != null and wall.ring.run_of(block) == 1 else 1.0
+	var x := middle.x + outward * (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
 	for side: float in [-1.0, 1.0]:
 		var tip := BattleSpace.project(Vector2(x, middle.y + side * GATE_TOWER_SPREAD), GATE_FINIAL)
 		pennon(canvas, tip, tick, heraldry, block.index * 2 + int(side > 0), light)
@@ -99,7 +195,8 @@ static func tower(
 	TowerArt.paint(canvas, foot, entry, siege, light)
 	if entry.hp > 0:
 		var heraldry := palette.y if block.captured else palette.x
-		pennon(canvas, TowerArt.banner_anchor(foot, entry), tick, heraldry, entry.site, light)
+		var anchor := TowerArt.banner_anchor(foot, entry, TowerArt.module_width(siege, entry))
+		pennon(canvas, anchor, tick, heraldry, entry.site, light)
 
 
 ## Foot of a tower standing at [param y] (field y) on its platform inside the wall.
@@ -113,6 +210,10 @@ static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
 
 ## Foot of the tower at [param spot] of [param siege], in its line (TowerLines).
 static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
+	var wall := siege.fortress
+	var block := wall.section_at(float(spot))
+	if block.tower_profile != &"" and spot == SiegeBattle.default_site(block):
+		return BattleSpace.project(wall.center(block))
 	var row := TowerLines.row(siege.towers.keys(), spot)
 	var foot := site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
 	# A tower behind a neighbouring section can also cover the walk in this projection.
@@ -150,7 +251,8 @@ static func pick_tower_body(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 		if entry.hp <= 0:
 			continue
 		var foot := tower_foot(siege, entry.site)
-		if foot.y > nearest_foot and TowerArt.pick_bounds(foot, entry).has_point(point):
+		var bounds := TowerArt.pick_bounds(foot, entry, TowerArt.module_width(siege, entry))
+		if foot.y > nearest_foot and bounds.has_point(point):
 			picked = entry
 			nearest_foot = foot.y
 	return picked if picked != null else pick_tower(siege, point)

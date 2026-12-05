@@ -34,9 +34,13 @@ const SURFACES: Array[Rect2] = [
 static var _smoke := _smoke_stamp()
 
 
-static func paving_masks() -> PackedVector4Array:
+static func paving_masks(ring := false) -> PackedVector4Array:
 	var result := PackedVector4Array()
-	for rect in SURFACES:
+	for i in SURFACES.size():
+		var rect := SURFACES[i]
+		if ring and i == 3:
+			# The apron ends at the court. The gate passages have their own aligned roads.
+			rect.size.x -= 100.0
 		var center := rect.get_center()
 		result.append(Vector4(center.x, center.y, rect.size.x * 0.5, rect.size.y * 0.5))
 	return result

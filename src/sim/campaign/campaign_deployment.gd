@@ -9,6 +9,7 @@ extends RefCounted
 ## shown during preparations is rebuilt from the roster after every change.
 
 const WALL := "wall"
+const MODULES := "wall_modules"
 const SPOT := "spot"
 ## A click this close to the wall's outer edge (px) still picks the wall walk.
 const WALL_PICK: float = 30.0
@@ -28,45 +29,56 @@ static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point:
 	if rows.is_empty():
 		return "Select your squads, then right-click where they should stand."
 	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
-	if absf(point.x - wall.x) <= wall.half_width + WALL_PICK:
-		return _post_on_wall(state, db, wall, rows, point.y)
+	var section := _post_section(wall, point)
+	if section >= 0:
+		return _post_on_wall(state, db, wall, rows, section)
 	if point.x > wall.x:
 		return "Post your squads behind the wall."
 	for index in rows.size():
 		var spot := field_post(wall, point, index, rows.size())
 		rows[index].erase(WALL)
+		rows[index].erase(MODULES)
 		rows[index][SPOT] = [spot.x, spot.y]
 	return ""
 
 
 ## Position for one of several squads posted together behind the wall.
 static func field_post(wall: SiegeFortress, point: Vector2, index: int, count: int) -> Vector2:
-	var height := wall.bounds.size.y - EDGE_MARGIN * 2.0
+	var field := _deployment_space(wall)
+	var height := field.size.y
 	var rows := maxi(1, floori(height / SPACING) + 1)
 	var columns := ceili(float(count) / rows)
 	var lane := index / rows
 	var row_size := mini(rows, count - lane * rows)
 	var column_start := clampf(
-		point.x,
-		wall.bounds.position.x + EDGE_MARGIN + SPACING * (columns - 1),
-		wall.x - wall.half_width - WALL_CLEARANCE
+		point.x, minf(field.position.x + SPACING * (columns - 1), field.end.x), field.end.x
 	)
 	var half_span := (row_size - 1) * SPACING * 0.5
-	var y := clampf(
-		point.y,
-		wall.bounds.position.y + EDGE_MARGIN + half_span,
-		wall.bounds.end.y - EDGE_MARGIN - half_span
-	)
+	var y := clampf(point.y, field.position.y + half_span, field.end.y - half_span)
 	return Vector2(column_start - lane * SPACING, y - half_span + (index % rows) * SPACING)
 
 
 ## [param point] moved onto the defenders' ground: inside the field, clear of the wall.
 static func clamp_spot(wall: SiegeFortress, point: Vector2) -> Vector2:
-	var field := wall.bounds
-	return Vector2(
-		clampf(point.x, field.position.x + EDGE_MARGIN, wall.x - wall.half_width - WALL_CLEARANCE),
-		clampf(point.y, field.position.y + EDGE_MARGIN, field.end.y - EDGE_MARGIN)
-	)
+	var field := _deployment_space(wall)
+	return point.clamp(field.position, field.end)
+
+
+static func _deployment_space(wall: SiegeFortress) -> Rect2:
+	var inside := wall.courtyard_bounds()
+	var minimum := inside.position + Vector2(EDGE_MARGIN, EDGE_MARGIN)
+	var maximum := inside.end - Vector2(WALL_CLEARANCE, EDGE_MARGIN)
+	return Rect2(minimum, maximum - minimum)
+
+
+static func _post_section(wall: SiegeFortress, point: Vector2) -> int:
+	if absf(point.x - wall.x) <= wall.half_width + WALL_PICK:
+		return wall.section_at(point.y).index
+	if wall.ring != null:
+		for piece in wall.ring.pieces:
+			if wall.ring.rect(piece).has_point(point):
+				return piece.index
+	return -1
 
 
 ## Field post of [param row] on [param wall], or Vector2.INF without one.
@@ -86,7 +98,17 @@ static func wall_of(row: Dictionary, wall: SiegeFortress) -> int:
 	if not row.has(WALL):
 		return -1
 	var index := DataConvert.to_int(row[WALL], -1)
-	return index if index >= 0 and index < wall.segments.size() else -1
+	return index if wall.segment(index) != null else -1
+
+
+## Exact player-chosen run; legacy rows contain only the primary section.
+static func modules_of(row: Dictionary) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	var raw: Variant = row.get(MODULES)
+	if raw is Array:
+		for item: Variant in raw:
+			result.append(DataConvert.to_int(item, -1))
+	return result
 
 
 ## A roster row read from a save: posts must be well formed (ranges are clamped on use).
@@ -95,6 +117,8 @@ static func valid(row: Dictionary) -> bool:
 		var value: Variant = row[WALL]
 		if not (value is int or value is float) or DataConvert.to_int(value) < 0:
 			return false
+	if row.has(MODULES) and not _valid_modules_in_row(row):
+		return false
 	if row.has(SPOT):
 		var raw: Variant = row[SPOT]
 		if not raw is Array or (raw as Array).size() != 2:
@@ -105,18 +129,37 @@ static func valid(row: Dictionary) -> bool:
 	return true
 
 
+static func _valid_modules_in_row(row: Dictionary) -> bool:
+	var raw: Variant = row[MODULES]
+	if not raw is Array or not row.has(WALL) or row.has(SPOT):
+		return false
+	var ids := modules_of(row)
+	if ids.size() < 2 or ids.size() > 16 or ids[0] != DataConvert.to_int(row[WALL], -1):
+		return false
+	var used: Dictionary[int, bool] = {}
+	for i in ids.size():
+		var value: Variant = (raw as Array)[i]
+		if not (value is int or value is float) or DataConvert.to_float(value) != ids[i]:
+			return false
+		if ids[i] < 0 or used.has(ids[i]):
+			return false
+		used[ids[i]] = true
+	return true
+
+
 static func _post_on_wall(
-	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], y: float
+	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], start: int
 ) -> String:
 	var standing: Array = state.fort.get("walls", [])
 	var siege := SiegeBattle.new(db.siege, wall.bounds)
-	CampaignFort.restore_works(siege, state.fort.get("works"))
+	CampaignFort.restore(siege, CampaignBuildings.ready_fort(state, db))
+	if siege.fortress.ring != null:
+		return _post_modules(state, db, siege.fortress, rows, start)
 	var taken: Dictionary[int, int] = {}
 	for row in state.roster:
 		if row not in rows and wall_of(row, wall) >= 0:
 			var index := wall_of(row, wall)
 			taken[index] = taken.get(index, 0) + DataConvert.to_int(row.get("fit"))
-	var start := wall.section_at(y).index
 	var notice := ""
 	for row in rows:
 		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
@@ -130,6 +173,72 @@ static func _post_on_wall(
 		row.erase(SPOT)
 		row[WALL] = section
 	return notice
+
+
+## Orders are validated as a batch against the same roster order used by CampaignBattle.
+## Rejected posts leave the old assignments alone, including the ones behind a destroyed wall.
+static func _post_modules(
+	state: CampaignState, db: GameDB, wall: SiegeFortress, rows: Array[Dictionary], start: int
+) -> String:
+	var taken: Dictionary[int, bool] = {}
+	var planned: Dictionary[int, PackedInt32Array] = {}
+	var baseline := assigned_modules(state, db, wall)
+	for row in state.roster:
+		var selected := row in rows
+		var id := DataConvert.to_int(row["id"])
+		var preferred := start if selected else wall_of(row, wall)
+		if preferred < 0:
+			continue
+		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
+			if selected:
+				return "Only foot soldiers can man the wall."
+			continue
+		var fit := DataConvert.to_int(row.get("fit"))
+		if fit <= 0:
+			if selected:
+				return "No free wall positions for this squad."
+			continue
+		var plan := modules_of(row) if not selected else PackedInt32Array()
+		if not WallPlaces.valid_modules(wall, plan, fit, taken):
+			plan = WallPlaces.plan_modules(wall, preferred, fit, taken, selected)
+		if plan.is_empty():
+			if selected or baseline.has(id):
+				return "No free wall positions for this squad."
+			continue
+		for index in plan:
+			taken[index] = true
+		if selected:
+			planned[id] = plan
+	for row in rows:
+		var id := DataConvert.to_int(row["id"])
+		var plan := planned[id]
+		row.erase(SPOT)
+		row[WALL] = plan[0]
+		row[MODULES] = Array(plan)
+	return ""
+
+
+static func assigned_modules(
+	state: CampaignState, db: GameDB, wall: SiegeFortress
+) -> Dictionary[int, PackedInt32Array]:
+	var taken: Dictionary[int, bool] = {}
+	var posted: Dictionary[int, PackedInt32Array] = {}
+	for row in state.roster:
+		var slot := wall_of(row, wall)
+		var fit := DataConvert.to_int(row.get("fit"))
+		if slot < 0 or fit <= 0:
+			continue
+		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
+			continue
+		var plan := modules_of(row)
+		if not WallPlaces.valid_modules(wall, plan, fit, taken):
+			plan = WallPlaces.plan_modules(wall, slot, fit, taken, false)
+		if plan.is_empty():
+			continue
+		for index in plan:
+			taken[index] = true
+		posted[DataConvert.to_int(row["id"])] = plan
+	return posted
 
 
 ## Standing section nearest to [param start] with enough available positions, or -1.

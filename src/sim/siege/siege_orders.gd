@@ -5,22 +5,13 @@ extends RefCounted
 const WORK_REACH: float = 45.0
 const FIRE_REACH: float = 195.0
 const ARROW_TRAVEL: float = 420.0
-## Attackers waiting for a way onto the wall stop within this distance of their waiting point.
 const WAIT_REACH: float = 40.0
-## Tight tolerance at reserved spots keeps waiting squads in distinct slots.
 const WAIT_SLOT_REACH: float = 5.0
-## Infantry following a ladder or siege tower keeps this far behind it (px).
 const ESCORT_GAP: float = 30.0
-## Closer than this to its landing spot, escorts wait at the spot itself, ready to climb.
 const ESCORT_LANDING: float = 120.0
-## Foot soldiers on the wall walk strike an engine at the foot of the wall within this reach
-## (poles, stones and boiling water over the parapet), px from the wall walk.
 const WALL_STRIKE_REACH: float = 150.0
-## An engine that has not moved or worked this long (ticks) no longer holds waiting infantry:
-## a ladder whose crew fled, a ram stuck at the player's works (0.19.0, a playtest: a rallied
-## wave stood in a long line in the middle of the field and never came on).
+## Waiting infantry releases a stalled engine after this many ticks.
 const STALL_TICKS: int = SimWorld.TICK_RATE * 6
-## Waiting attackers engage defender squads on the ground this close.
 const SORTIE_REACH: float = 220.0
 
 
@@ -96,8 +87,12 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 	var siege := world.siege
 	var wall := siege.fortress
 	if squad.wall_section >= 0:
-		var section := wall.segments[squad.wall_section]
-		if section.captured and world.tick >= squad.wall_since + SiegeBattle.EXIT_DELAY:
+		var section := wall.segment(squad.wall_section)
+		if (
+			section != null
+			and section.captured
+			and world.tick >= squad.wall_since + SiegeBattle.EXIT_DELAY
+		):
 			siege.dismount(world, squad, 0)
 		return false
 	if wall.side(squad.anchor) < 0.0:
@@ -109,12 +104,19 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return _await_entry(world, squad, destination)
 	var section := wall.segments[machine.target_section]
 	var entry := wall.face(section, 1, squad.def.radius + 4.0)
-	if absf(squad.anchor.x - wall.x) < 320.0 and _climbing(world, squad, machine):
-		return _queue_for_ladder(world, squad, machine, entry)
+	var nearby := absf(squad.anchor.x - wall.x) < 320.0
+	var modules := PackedInt32Array()
+	if nearby and wall.ring != null:
+		modules = WallPlaces.plan(world, squad, section.index, false)
+		if modules.is_empty():
+			squad.climb_machine = -1
+			return false
+	if nearby and _climbing(world, squad, machine, entry):
+		return _queue_for_ladder(world, squad, entry)
 	if squad.anchor.distance_to(entry) > SiegeBattle.MOUNT_DISTANCE:
 		squad.climb_machine = -1
 		# Near the wall, approach the entrance even if an enemy on top is attracting the squad.
-		if absf(squad.anchor.x - wall.x) < 320.0:
+		if nearby:
 			SquadAI.move_for_siege(world, squad, entry, 12.0)
 			return true
 		return false
@@ -124,7 +126,7 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 			world.tick + roundi(siege.catalog.number("climb_seconds") * SimWorld.TICK_RATE)
 		)
 	if world.tick >= squad.climb_at:
-		siege.mount(world, squad, section)
+		siege.mount(world, squad, section, -1, modules)
 		squad.climb_machine = -1
 		return false
 	squad.mode = SimSquad.Mode.HOLD
@@ -132,48 +134,37 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 
 
 ## Another squad of [param squad]'s side is going up [param machine] right now.
-static func _climbing(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> bool:
+static func _climbing(
+	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2
+) -> bool:
 	for other in world.allied_squads(squad.team):
 		if (
 			other != squad
 			and other.climb_machine == machine.id
 			and other.wall_section < 0
+			and not other.routed
 			and other.is_alive()
 		):
-			return true
+			var own_entry := entry + Vector2.RIGHT * (other.def.radius - squad.def.radius)
+			if other.anchor.distance_squared_to(own_entry) <= SiegeBattle.MOUNT_DISTANCE ** 2:
+				return true
 	return false
 
 
-## Squads that reach a ladder together line up at its foot, one behind the other, and climb
-## from their places in the line as fast as one alone (two squads used to stand in one
-## another there while both climbed).
-static func _queue_for_ladder(
-	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2
-) -> bool:
+## A queue spot is not a climb reservation. Only the squad actually at the ladder can
+## start its timer, and a routed or displaced climber no longer owns the ladder.
+static func _queue_for_ladder(world: SimWorld, squad: SimSquad, entry: Vector2) -> bool:
+	squad.climb_machine = -1
 	var spot := world.clamp_to_field(WaitingLine.behind(world, squad, entry))
 	if squad.anchor.distance_to(spot) > WAIT_SLOT_REACH:
-		squad.climb_machine = -1
 		SquadAI.move_for_siege(world, squad, spot, WAIT_SLOT_REACH * 0.5)
 		return true
 	squad.mode = SimSquad.Mode.HOLD
 	squad.facing = Vector2.LEFT
-	if squad.climb_machine != machine.id:
-		squad.climb_machine = machine.id
-		squad.climb_at = (
-			world.tick + roundi(world.siege.catalog.number("climb_seconds") * SimWorld.TICK_RATE)
-		)
-	elif world.tick >= squad.climb_at:
-		world.siege.mount(world, squad, world.siege.fortress.segments[machine.target_section])
-		squad.climb_machine = -1
-		return false
 	return true
 
 
-## Melee attackers with no way in (no ladder, breach or open gate) follow a ladder or siege
-## tower that is still on its way (and climb as soon as it lands), or wait out of bow range on
-## the lane of the nearest working engine; with no engine left they stand at the wall and hack
-## at it (WallAssault). They head in when entry_machine() or a passage offers a way. They still
-## meet sorties, and a boss never waits: it leads the assault.
+## With no way in, follow the nearest working engine or hack the wall; never ignore a sortie.
 static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2) -> bool:
 	var siege := world.siege
 	var wall := siege.fortress
@@ -228,9 +219,9 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		var section := SiegeThreats.recover_foot_lane(world, squad)
 		var face := wall.face(section, 1, squad.def.radius + 2.0)
 		var margin := squad.def.radius
-		wait = Vector2(
-			face.x, clampf(squad.anchor.y, section.band.x + margin, section.band.y - margin)
-		)
+		wait = face
+		if squad.siege_detour_lane != section.index:
+			wait.y = clampf(squad.anchor.y, section.band.x + margin, section.band.y - margin)
 		at_wall = true
 	wait = (
 		WaitingLine.along_wall(world, squad, wait)
@@ -257,9 +248,7 @@ static func _stalled(world: SimWorld, machine: SiegeMachine) -> bool:
 	)
 
 
-## Infantry storms the section once its engine is at work: it hacks at the masonry beside
-## the ram instead of watching from out of range (0.18.0; before, only every third squad on
-## the hard setting did).
+## Infantry hacks the masonry beside a working ram instead of waiting behind it.
 static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine) -> bool:
 	return (
 		world.commander != null
@@ -269,9 +258,7 @@ static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine
 	)
 
 
-## Inside the walls an attacker squad with no defender near marches on the castle and stands
-## beside it (holding it; its soldiers strike it through WallAssault). Defenders near: the
-## ordinary fight goes on.
+## With no nearby defenders, an attacker inside the walls moves to hold the keep.
 static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
 	var keep := world.siege.keep
 	for other in world.opposing_squads(squad.team):
@@ -328,7 +315,10 @@ static func _player_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> v
 
 static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> bool:
 	var siege := world.siege
-	var section := siege.fortress.segments[task.target]
+	var wall := siege.fortress
+	var section := wall.segment(task.target)
+	if section == null:
+		return true
 	var place := Vector2i(task.target, 0)
 	if task.operation == SiegeCommand.Action.REPAIR:
 		if not siege.needs_repair(section):
@@ -336,7 +326,10 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 	elif section.hp == 0:
 		return true
 	else:
-		if squad.wall_section == task.target and squad.has_rampart_positions():
+		if (
+			squad.has_rampart_positions()
+			and (squad.wall_section == task.target or task.target in squad.wall_modules)
+		):
 			return true
 		place = WallPlaces.pick(world, squad, task.target)
 		if place.x < 0:
@@ -344,13 +337,19 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 				siege.dismount(world, squad, 0)
 			siege.message("No free wall positions for this squad.")
 			return true
-		section = siege.fortress.segments[place.x]
-		if squad.wall_section >= 0 and siege.fortress.walk_joins(squad.wall_section, place.x):
+		section = wall.segment(place.x)
+		if (
+			squad.wall_section >= 0
+			and (wall.ring != null or wall.walk_joins(squad.wall_section, place.x))
+		):
 			return WallPlaces.walk(world, squad, section, place.y)
 	if squad.wall_section >= 0:
 		siege.dismount(world, squad, 0)
-	var depth := (siege.works.rampart_rows(section) - 1) * siege.fortress.half_width * 2.0
-	var point := siege.fortress.face(section, 0, depth + squad.def.radius + 4.0)
+		if squad.wall_section >= 0:
+			return false
+	var rows := 1 if wall.ring != null else siege.works.rampart_rows(section)
+	var depth := (rows - 1) * wall.half_width * 2.0
+	var point := wall.face(section, 0, depth + squad.def.radius + 4.0)
 	if squad.anchor.distance_to(point) > WORK_REACH:
 		SquadAI.move_for_siege(world, squad, point, WORK_REACH * 0.6)
 		return false
@@ -381,7 +380,7 @@ static func _engine_task(
 		SiegeCommand.Action.PUSH:
 			if machine.profile.mode != &"access":
 				return true
-			if squad.wall_section != section.index:
+			if not squad.occupies_wall(section.index):
 				var climb := SiegeTask.new(SiegeCommand.Action.MOUNT, section.index)
 				_on_wall_task(world, squad, climb)
 				return section.hp == 0
@@ -462,7 +461,7 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 	if outside and post != null and not squad.def.has_tag(&"cavalry"):
 		var at_foot := absf(machine.pos.x - wall.x) <= wall.half_width + WALL_STRIKE_REACH
 		if shoot or (at_foot and (squad.wall_section >= 0 or not way_out)):
-			if squad.wall_section != post.index:
+			if not squad.occupies_wall(post.index):
 				_on_wall_task(world, squad, SiegeTask.new(SiegeCommand.Action.MOUNT, post.index))
 				return false
 			if not shoot:

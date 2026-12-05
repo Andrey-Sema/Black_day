@@ -84,6 +84,12 @@ var assault_lane: int = -1
 ## front row, y how far across the field from the middle of its lane.
 var lane_offset: Vector2 = Vector2.ZERO
 var wall_section: int = -1
+## Original keep only. Complete set of masonry modules reserved by this formation.
+var wall_modules := PackedInt32Array()
+## Exclusive corridor and translation in progress; empty when the formation stands still.
+var wall_walk_path := PackedInt32Array()
+var wall_walk_target := -1
+var wall_walk_end := Vector2.ZERO
 var wall_since: int = 0
 ## Which of its section's places (SiegeBattle.wall_place) the squad holds on the wall walk.
 var wall_place: int = 0
@@ -267,6 +273,10 @@ func _start_order(next: SquadOrder) -> void:
 
 func marching_without_combat() -> bool:
 	return order == Order.MOVE or order == Order.RETREAT or mode == Mode.RETREAT
+
+
+func occupies_wall(index: int) -> bool:
+	return index >= 0 and (wall_section == index or wall_modules.has(index))
 
 
 func has_rampart_positions() -> bool:

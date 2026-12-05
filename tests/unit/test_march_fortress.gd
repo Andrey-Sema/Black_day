@@ -14,6 +14,29 @@ func test_all_sixteen_baked_cells_have_an_unclipped_silhouette() -> void:
 		)
 
 
+func test_ring_tiles_use_the_wall_walk_height_without_clipping() -> void:
+	var tile_size := Vector2i(MarchFortress.CELL * 2.0)
+	var curtain := MarchFortress.RING_CURTAIN.get_image()
+	var gates := MarchFortress.RING_REAR_GATEHOUSE.get_image()
+	assert_eq(curtain.get_size(), tile_size * 4)
+	assert_eq(gates.get_size(), tile_size * 4)
+	var inset := Rect2i(Vector2i.ONE, tile_size - 2 * Vector2i.ONE)
+	for index in 13:
+		var cell := Rect2i(Vector2i(index % 4, index / 4) * tile_size, tile_size)
+		var area := gates.get_region(cell).get_used_rect()
+		assert_true(area.has_area() and inset.encloses(area), "rear gate state %d" % index)
+	for index: int in [0, MarchFortress.CORNER_CELL]:
+		var cell := Rect2i(Vector2i(index % 4, index / 4) * tile_size, tile_size)
+		var tile := curtain.get_region(cell)
+		var area := tile.get_used_rect()
+		assert_true(area.has_area() and inset.encloses(area))
+		# Both sides of the full-width walk remain solid at 80 world-unit height.
+		for side: float in [-1.0, 1.0]:
+			var at := BattleSpace.project(Vector2(0.0, side * 21.0), 80.0)
+			var paving := tile.get_pixelv(Vector2i((MarchFortress.FOOT + at) * 2.0))
+			assert_true(paving.a > 0.90, "ring walk too narrow: module %d" % index)
+
+
 func test_gate_and_curtain_join_with_paving_at_the_playable_walk_height() -> void:
 	# The walk is limestone flagstones (0.20.0), not timber: opaque, warm grey-buff stone.
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
@@ -205,3 +228,23 @@ func test_trap_art_covers_its_projected_footprint_and_uses_readable_states() -> 
 		elif profile.mode == &"tar":
 			trap.spent = true
 			assert_eq(MarchFieldworks.texture_for(trap, false), MarchFieldworks.ASH)
+
+
+func test_bastion_masonry_matches_the_curtain_depth_without_losing_height() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var section := siege.fortress.segments[1]
+	assert_true(WallTowerWorks.build(siege, section.index, &"arrow"))
+	var tower := siege.tower_on(section.index)
+	if tower == null:
+		fail("no integrated tower")
+		return
+	var foot := MarchFortress.tower_foot(siege, tower.site)
+	var width := TowerArt.module_width(siege, tower)
+	var fit := TowerArt.tower_body(foot, tower, width)
+	var normal := TowerArt.tower_body(foot, tower)
+	var alpha := TowerArt.CELL_SILHOUETTES[TowerArt.variant(tower)]
+	var scale := fit.size.x / TowerArt.CELL.x
+	assert_near(fit.position.x + alpha.x * scale, foot.x - siege.fortress.half_width, 0.01)
+	assert_near(fit.position.x + alpha.y * scale, foot.x + siege.fortress.half_width, 0.01)
+	assert_near(fit.size.y, normal.size.y, 0.01)

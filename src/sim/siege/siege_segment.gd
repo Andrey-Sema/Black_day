@@ -9,6 +9,8 @@ var index: int
 var band: Vector2
 var max_hp: int
 var level: int = 1
+## Emplacement replacing an empty section of masonry; empty after the tower falls.
+var tower_profile: StringName = &""
 var hp: int
 var gate: bool
 var leaves_open: bool = false

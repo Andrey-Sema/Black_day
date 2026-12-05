@@ -22,17 +22,26 @@ static func terrain(
 	var wall := siege.fortress
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
-		TowerArt.cast(canvas, MarchFortress.tower_foot(siege, tower.site), tower, light)
+		var foot := MarchFortress.tower_foot(siege, tower.site)
+		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
+	if wall.ring != null:
+		_ring_sections(canvas, wall, false, tick, palette, light, masonry)
 	CitadelBuildings.courtyard(canvas, siege, buildings, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
 	for trap in siege.works.traps:
 		_trap(canvas, trap, tick, frozen, light)
 	FieldWorksArt.paint(canvas, siege, light)
-	MarchFortress.galleries(canvas, wall, light)
+	if wall.ring == null:
+		MarchFortress.galleries(canvas, wall, light)
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry)
+	if wall.ring != null:
+		_ring_sections(canvas, wall, true, tick, palette, light, masonry)
+		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
+		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0))
+		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0))
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
@@ -51,6 +60,28 @@ static func terrain(
 	EnemyCampArt.paint_stakes(canvas, world.camp, faction, light)
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
+
+
+static func _ring_sections(
+	canvas: Node2D,
+	wall: SiegeFortress,
+	near: bool,
+	tick: int,
+	palette: Vector2i,
+	light: Color,
+	masonry: int
+) -> void:
+	for section in wall.ring.pieces:
+		if (wall.ring.run_of(section) == 2) != near:
+			continue
+		MarchFortress.return_section(canvas, wall, section, light, masonry)
+		var center := BattleSpace.project(wall.center(section), wall.height)
+		if section.gate:
+			var heraldry := palette.y if section.captured else palette.x
+			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
+		_section_status(canvas, section, center)
+		if section.heat_until > tick:
+			_flame(canvas, center + Vector2(0, 23), tick)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:

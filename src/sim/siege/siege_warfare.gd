@@ -42,6 +42,10 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
 	var section := wall.segments[engine.target_section]
+	if engine.profile.mode == &"access" and section.tower_profile != &"":
+		section = WallTowerWorks.retarget_access(world, siege, engine, section)
+		if section == null:
+			return
 	if engine.bearers >= 0 and not LadderCrew.update(world, siege, engine, section):
 		return
 	if section.hp == 0:
@@ -287,7 +291,9 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 
 
 static func _hit_structure(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> void:
-	var section := siege.fortress.segments[shot.section]
+	var section := siege.fortress.segment(shot.section)
+	if section == null:
+		return
 	var tower := EngineAim.tower_at(siege, shot.target_id)
 	if shot.kind == SiegeShot.Target.TOWER and EngineAim.standing(siege, tower):
 		EngineAim.strike(world, siege, tower, shot.damage)
@@ -363,8 +369,8 @@ static func _bounce(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 		return
 	var start := shot.point
 	if shot.section >= 0:
-		var section := siege.fortress.segments[shot.section]
-		if not section.passable():
+		var section := siege.fortress.segment(shot.section)
+		if section == null or not section.passable():
 			return
 	var end := world.clamp_to_field(start + direction * BOUNCE_DISTANCE)
 	var bounce := SiegeShot.new(

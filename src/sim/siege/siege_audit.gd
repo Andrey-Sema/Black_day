@@ -34,6 +34,13 @@ static func checksum(world: SimWorld) -> int:
 				section.heat_until
 			]
 		)
+		if section.tower_profile != &"":
+			data.append(section.tower_profile)
+	if siege.fortress.ring != null:
+		for piece in siege.fortress.ring.pieces:
+			data.append(
+				[piece.hp, piece.leaves_open, piece.grate_raised, piece.captured, piece.heat_until]
+			)
 	for machine in siege.machines:
 		data.append(
 			[
@@ -122,6 +129,10 @@ static func checksum(world: SimWorld) -> int:
 				squad.climb_at
 			]
 		)
+		if not squad.wall_modules.is_empty():
+			data.append(squad.wall_modules)
+		if not squad.wall_walk_path.is_empty():
+			data.append([squad.wall_walk_path, squad.wall_walk_target, squad.wall_walk_end])
 		var task: SiegeTask = siege.tasks.get(squad.id)
 		if task != null:
 			data.append([squad.id, task.operation, task.target, task.ready_at])
@@ -159,12 +170,16 @@ static func validate(world: SimWorld) -> PackedStringArray:
 		if tower.hp <= 0 or tower.hp > tower.max_hp(siege.catalog) or not tower.on_field():
 			problems.append("invalid field tower")
 	var positions: Dictionary[Vector2, bool] = {}
+	var reserved: Dictionary[int, bool] = {}
 	for squad in world.squads:
-		if squad.wall_section < -1 or squad.wall_section >= wall.segments.size():
+		var primary := wall.segment(squad.wall_section)
+		if squad.wall_section < -1 or (squad.wall_section >= 0 and primary == null):
 			problems.append("invalid wall assignment for squad %d" % squad.id)
 			continue
-		if squad.wall_section >= 0 and wall.segments[squad.wall_section].hp == 0:
+		if primary != null and primary.hp == 0:
 			problems.append("squad %d on a breached wall" % squad.id)
+		if not _valid_reservation(wall, squad, reserved):
+			problems.append("invalid wall modules for squad %d" % squad.id)
 		var height := wall.height if squad.wall_section >= 0 else 0.0
 		for unit in squad.members:
 			if unit.rampart_slot.is_finite():
@@ -177,3 +192,50 @@ static func validate(world: SimWorld) -> PackedStringArray:
 		if shot.hit_tick <= world.tick or not shot.point.is_finite():
 			problems.append("invalid siege shot")
 	return problems
+
+
+static func _valid_reservation(
+	wall: SiegeFortress, squad: SimSquad, taken: Dictionary[int, bool]
+) -> bool:
+	var modules := squad.wall_modules
+	if wall.ring == null or squad.wall_section < 0:
+		return modules.is_empty()
+	if (
+		modules.size() < 2
+		or modules[0] != squad.wall_section
+		or modules.size() * WallPlaces.MODULE_POSITIONS < squad.members.size()
+	):
+		return false
+	var ordered := Array(modules)
+	ordered.sort()
+	var primary := wall.segment(squad.wall_section)
+	for i in ordered.size():
+		var id: int = ordered[i]
+		var section := wall.segment(id)
+		if (
+			not wall.same_run(primary, section)
+			or section.hp <= 0
+			or section.gate
+			or section.tower_profile != &""
+			or taken.has(id)
+			or (i > 0 and DataConvert.to_int(ordered[i - 1]) != id - 1)
+		):
+			return false
+	if squad.wall_walk_path.is_empty():
+		for id in modules:
+			taken[id] = true
+		return true
+	if not squad.wall_walk_path.has(squad.wall_walk_target) or not squad.wall_walk_end.is_finite():
+		return false
+	for i in squad.wall_walk_path.size():
+		var id := squad.wall_walk_path[i]
+		var section := wall.segment(id)
+		if (
+			not wall.same_run(primary, section)
+			or not WallPlaces.eligible(section)
+			or taken.has(id)
+			or (i > 0 and squad.wall_walk_path[i - 1] != id - 1)
+		):
+			return false
+		taken[id] = true
+	return true

@@ -18,10 +18,11 @@ func test_the_battery_grows_with_the_towers_up_to_the_cap() -> void:
 	var wall := world.siege.fortress
 	world.siege.build_tower(0, &"crossbow")
 	assert_eq(EnemyBattery.wanted(world, director), 0, "one tower draws none")
-	world.siege.build_tower(1, &"crossbow")
+	world.siege.build_tower(2, &"crossbow")
 	assert_eq(EnemyBattery.wanted(world, director), 1, "two towers: one engine (0.19.0)")
-	for section in range(2, 5):
+	for section in range(4, 9, 2):
 		world.siege.build_tower(section, &"crossbow")
+	assert_eq(world.siege.towers.size(), 5)
 	assert_eq(EnemyBattery.wanted(world, director), 2, "five towers: two engines")
 	for i in 4:
 		var spot := Vector2(wall.x + 320.0, 120.0 + 130.0 * i)

@@ -89,6 +89,7 @@ func render(
 		)
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
+		_take_gate_roads(wall)
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
 	if rebuild or not _layout.is_equal_approx(layout):
 		_dressing.set_layout(siege.fortress, terrain)
@@ -105,6 +106,27 @@ func render(
 	if not _area.is_equal_approx(cover):
 		_area = cover
 		queue_redraw()
+
+
+## Four entrance centerlines are driven by the real gates, not the shadow or marker sprites.
+func _take_gate_roads(wall: SiegeFortress) -> void:
+	_surface.set_shader_parameter("court_paving", CitadelCourt.paving_masks(wall.ring != null))
+	if wall.ring == null:
+		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
+		return
+	var front := PackedFloat32Array()
+	var rear := PackedFloat32Array()
+	for section: SiegeSegment in wall.segments:
+		if section.gate:
+			front.append(BattleSpace.project(wall.center(section)).y)
+	for section: SiegeSegment in wall.ring.pieces:
+		if section.gate:
+			rear.append(BattleSpace.project(wall.center(section)).y)
+	if front.size() != 2 or rear.size() != 2:
+		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
+		return
+	_surface.set_shader_parameter("ring_road_x", Vector2(wall.ring.rear_x, wall.x))
+	_surface.set_shader_parameter("ring_road_y", Vector4(rear[0], rear[1], front[0], front[1]))
 
 
 ## Hands the countryside plan to the ground shader: parcels, woods, season and cover.

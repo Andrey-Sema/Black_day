@@ -16,6 +16,7 @@ const TRAP: int = 12
 const POINT_COST: float = 9.0
 
 var _cells: Dictionary[Vector2i, int] = {}
+var _observed_losses: Dictionary[Vector2i, int] = {}
 var _built_at: int = -REFRESH
 
 
@@ -25,9 +26,14 @@ func refresh(world: SimWorld, siege: SiegeBattle) -> void:
 		return
 	_built_at = world.tick
 	_cells.clear()
+	_observed_losses.clear()
 	for corpse in world.corpses:
-		if corpse.team == 1:
-			_add(corpse.pos, DEATH)
+		if corpse.team != 1:
+			continue
+		_add(corpse.pos, DEATH)
+		if corpse.tick >= world.tick - AssaultIntel.LOSS_WINDOW:
+			var cell := _cell(corpse.pos)
+			_observed_losses[cell] = _observed_losses.get(cell, 0) + DEATH
 	for trap: SiegeTrap in siege.traps.values():
 		if not trap.spent:
 			_add(trap.position, TRAP)
@@ -43,10 +49,21 @@ func at(point: Vector2) -> int:
 
 ## Danger points along the straight way from [param from] to [param to], one look a cell.
 func along(from: Vector2, to: Vector2) -> int:
+	return _along(from, to, _cells)
+
+
+## Local infantry observes its own recent casualties, not hidden traps or ancient corpses.
+func observed_along(from: Vector2, to: Vector2) -> int:
+	return _along(from, to, _observed_losses)
+
+
+static func _along(from: Vector2, to: Vector2, cells: Dictionary[Vector2i, int]) -> int:
+	if cells.is_empty():
+		return 0
 	var steps := maxi(1, ceili(from.distance_to(to) / CELL))
 	var total := 0
 	for step in range(1, steps + 1):
-		total += at(from.lerp(to, float(step) / steps))
+		total += cells.get(_cell(from.lerp(to, float(step) / steps)), 0)
 	return total
 
 

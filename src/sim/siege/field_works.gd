@@ -32,6 +32,8 @@ const TRAP_SIZE: float = 44.0
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
+## Existing paid works may precede the ring foundations; new placement is still checked.
+var restoring_saved: bool = false
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
 ## Field towers' extra health in percent (a doctrine, DoctrineDrill.fortify).
@@ -106,20 +108,37 @@ func rampart_rows(section: SiegeSegment) -> int:
 
 
 func rampart_capacity(section: SiegeSegment) -> int:
-	return SOLDIERS_PER_ROW * rampart_rows(section)
+	if fortress.ring != null:
+		return WallPlaces.MODULE_POSITIONS if WallPlaces.eligible(section) else 0
+	return 0 if section.tower_profile != &"" else SOLDIERS_PER_ROW * rampart_rows(section)
 
 
 ## Number of positions the defenders already occupy on [param section].
 func defenders_on(world: SimWorld, section: int) -> int:
 	var soldiers := 0
 	for squad in world.squads:
-		if squad.team == 0 and squad.wall_section == section:
+		var walking := squad.wall_walk_path.has(section)
+		if squad.team != 0 or (not squad.occupies_wall(section) and not walking):
+			continue
+		if squad.wall_modules.is_empty():
 			soldiers += squad.members.size()
+			continue
+		var module := fortress.segment(section)
+		for member in squad.members:
+			if walking:
+				soldiers += int(WallPlaces.within_module(fortress, module, member.pos))
+				continue
+			for slot in WallPlaces.MODULE_POSITIONS:
+				if member.rampart_slot == WallPlaces.module_slot(fortress, module, slot):
+					soldiers += 1
+					break
 	return soldiers
 
 
 ## Two files of four positions on each band of masonry.
 func rampart_slot(section: SiegeSegment, index: int) -> Vector2:
+	if fortress.ring != null:
+		return WallPlaces.module_slot(fortress, section, index)
 	var column := index / 4
 	var span := (section.band.y - section.band.x) / 4.0
 	return Vector2(
@@ -183,7 +202,14 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	var joined := (
 		kind == WALL and (attached_section(point, across) != null or _butt_joint(point, across))
 	)
-	if strip.intersects(area) and not joined:
+	if (
+		(strip.intersects(area) and not joined)
+		or (
+			not restoring_saved
+			and fortress.ring != null
+			and fortress.ring.overlaps_foundation(area)
+		)
+	):
 		return "Too close to the keep's wall."
 	return "Too close to another work." if _crowded(kind, area) else ""
 
@@ -391,14 +417,8 @@ func detour(
 			continue
 		if not fortress.ground_step(origin, corner, radius).is_equal_approx(corner):
 			continue  # an attached piece's corner can lie in the keep's own masonry
-		var cost := (
-			(
-				origin.distance_to(corner)
-				+ _remaining_detour(corner, destination, radius, blocking, corners)
-			)
-			if danger == null
-			else danger.cost(origin, corner, destination)
-		)
+		var cost := _leg_cost(origin, corner, danger)
+		cost += _remaining_detour(corner, destination, radius, blocking, corners, danger)
 		if cost < best_cost:
 			best = corner
 			best_cost = cost
@@ -412,10 +432,15 @@ func detour(
 ## A route around a rectangle may need a second corner. Cost the legal continuation,
 ## not a diagonal that cuts through the obstacle and pulls the squad back to the first corner.
 func _remaining_detour(
-	corner: Vector2, destination: Vector2, radius: float, blocking: Rect2, corners: Array[Vector2]
+	corner: Vector2,
+	destination: Vector2,
+	radius: float,
+	blocking: Rect2,
+	corners: Array[Vector2],
+	danger: DangerMap
 ) -> float:
 	if _entry(blocking, corner, destination) < 0.0:
-		return corner.distance_to(destination)
+		return _leg_cost(corner, destination, danger)
 	var best := INF
 	for exit in corners:
 		if exit == corner or not fortress.bounds.has_point(exit) or _solid_at(exit, radius):
@@ -424,8 +449,17 @@ func _remaining_detour(
 			continue
 		if not fortress.ground_step(corner, exit, radius).is_equal_approx(exit):
 			continue
-		best = minf(best, corner.distance_to(exit) + exit.distance_to(destination))
+		best = minf(best, _leg_cost(corner, exit, danger) + _leg_cost(exit, destination, danger))
 	return best
+
+
+## Travel distance and observed danger on the legal legs, never along a diagonal
+## through the very wall the squad is walking around.
+static func _leg_cost(from: Vector2, to: Vector2, danger: DangerMap) -> float:
+	var length := from.distance_to(to)
+	if danger != null:
+		length += danger.along(from, to) * DangerMap.POINT_COST
+	return length
 
 
 ## An attacker on foot next to a wall or tower with nobody to fight hacks at it once its
@@ -484,7 +518,7 @@ func damage_wall(world: SimWorld, wall: FieldWall, amount: int) -> void:
 		var section := attached_section(wall.center, wall.across)
 		walls.erase(wall)
 		revision += 1
-		if section != null:
+		if section != null and fortress.ring == null:
 			_evict_wall_slots(world, section)
 		world.siege.message("A field wall was torn down")
 

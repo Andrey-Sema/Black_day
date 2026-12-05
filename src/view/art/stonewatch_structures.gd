@@ -58,12 +58,43 @@ static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -
 			var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
 			_rampart_cast(canvas, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
 
+	if wall.ring != null:
+		_ring_shadows(canvas, wall, ink, light.a)
+
+
+static func _ring_shadows(canvas: Node2D, wall: SiegeFortress, ink: Color, strength: float) -> void:
+	for section in wall.ring.pieces:
+		if section.hp == 0:
+			continue
+		var area := wall.ring.rect(section)
+		if wall.ring.run_of(section) != 1:
+			var start := BattleSpace.project(Vector2(area.position.x, area.end.y))
+			var end := BattleSpace.project(area.end)
+			_cast_screen(canvas, start, end, wall.height, ink, strength)
+		elif section.gate and section.passable():
+			var gap := wall.passage_band(section)
+			_rampart_cast(
+				canvas, area.end.x, Vector2(area.position.y, gap.x), wall.height, ink, strength
+			)
+			_rampart_cast(
+				canvas, area.end.x, Vector2(gap.y, area.end.y), wall.height, ink, strength
+			)
+		else:
+			var band := Vector2(area.position.y, area.end.y)
+			_rampart_cast(canvas, area.end.x, band, wall.height, ink, strength)
+
 
 static func _rampart_cast(
 	canvas: Node2D, x: float, band: Vector2, height: float, ink: Color, strength: float
 ) -> void:
 	var start := BattleSpace.project(Vector2(x, band.x))
 	var end := BattleSpace.project(Vector2(x, band.y))
+	_cast_screen(canvas, start, end, height, ink, strength)
+
+
+static func _cast_screen(
+	canvas: Node2D, start: Vector2, end: Vector2, height: float, ink: Color, strength: float
+) -> void:
 	var span := height * 0.94
 	var rim := Vector2(span * 0.27, span * 0.06)
 	var outer := Vector2(span, span * 0.24)

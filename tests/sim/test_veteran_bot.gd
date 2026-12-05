@@ -1,7 +1,7 @@
 extends TestCase
 ## The veteran survey bot (tests/story_bot.gd, difficulty_survey --bot=veteran): it hires a
-## hero, uses his ability in a crowd, sends its reserve at enemies inside the walls and keeps
-## less gold back than the plain bot.
+## hero, uses his ability in a crowd, sends its reserve at enemies inside the walls and
+## keeps a food-and-repair reserve instead of buying everything it can.
 
 var db: GameDB
 
@@ -10,13 +10,13 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_the_veteran_hires_a_hero_and_keeps_less_gold() -> void:
-	var plain := _first_scene()
+func test_the_veteran_hires_a_hero_and_reserves_food() -> void:
 	var veteran := _first_scene()
-	StoryBot.prepare(db, plain)
+	var start_gold := veteran.gold
 	StoryBot.prepare(db, veteran, false, true)
 	assert_true(_has_hero(veteran), "the veteran leads with a hero")
-	assert_true(veteran.gold <= plain.gold, "%d against %d" % [veteran.gold, plain.gold])
+	assert_true(veteran.gold >= TownLife.food_cost(veteran), "food is not a luxury")
+	assert_true(veteran.gold < start_gold, "the bot still spends on defence")
 	var again := veteran.roster.size()
 	StoryBot.prepare(db, veteran, false, true)
 	var heroes := 0
@@ -95,6 +95,58 @@ func test_the_shooters_focus_an_engine_without_a_front() -> void:
 	assert_true(world.siege.tasks.has(shooters[0].id), "the shooters go for the engine")
 
 
+func test_the_veteran_sends_only_the_nearest_reserve() -> void:
+	var world := _fixture_world()
+	var wall := world.siege.fortress
+	var origin := Vector2(wall.x - 140.0, wall.segments[wall.gate_index].center())
+	var distant := world.spawn_squad(&"spearman", 0, origin + Vector2(0.0, -130.0), Vector2.RIGHT)
+	var nearby := world.spawn_squad(&"spearman", 0, origin, Vector2.RIGHT)
+	var intruder := world.spawn_squad(&"militia", 1, origin + Vector2(40.0, 0.0), Vector2.LEFT)
+	world.spawn_squad(&"militia", 1, origin + Vector2(150.0, 0.0), Vector2.LEFT)
+	VeteranCampaignBot.intercept(world)
+	world.step()
+	assert_eq(nearby.order_target_id, intruder.id)
+	assert_eq(distant.order, SimSquad.Order.NONE)
+
+
+func test_the_veteran_pushes_a_landed_ladder_instead_of_shooting_it() -> void:
+	var world := _fixture_world()
+	var siege := world.siege
+	var wall := siege.fortress
+	var section := wall.segments[wall.gate_index - 1]
+	var at := wall.center(section)
+	var archer := world.spawn_squad(&"archer", 0, at, Vector2.RIGHT, 4)
+	assert_true(siege.mount(world, archer, section))
+	var crossbow := siege.add_machine(&"trebuchet", section.index, at + Vector2(700.0, 0.0))
+	crossbow.state = SiegeMachine.State.WORK
+	var ladder := siege.add_machine(&"ladder", section.index, wall.face(section, 1, 1.0))
+	ladder.state = SiegeMachine.State.ACCESS
+	VeteranCampaignBot.engines(world)
+	world.step()
+	assert_true(crossbow.active(), "out-of-range artillery is not chosen")
+	assert_false(ladder.active(), "the rampart defenders pushed the ladder off")
+
+
+func test_the_veteran_repairs_breaches_before_buying_works() -> void:
+	var state := _first_scene()
+	var walls: Array = state.fort["walls"]
+	var edge := walls.size() - 1
+	walls[edge] = 0
+	var initial_powder := state.powder
+	StoryBot.prepare(db, state, false, true)
+	var repaired: Array = state.fort["walls"]
+	assert_true(
+		DataConvert.to_int(repaired[edge]) > 0, "even a breach away from the gate is closed"
+	)
+	assert_eq(state.powder, initial_powder, "a bow garrison saves the powder shipment")
+
+
+func _fixture_world() -> SimWorld:
+	var world := SimWorld.new(db, 71, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	return world
+
+
 func _first_scene() -> CampaignState:
 	var id := db.story.order[0]
 	var row := db.story.nodes[id]
@@ -121,3 +173,31 @@ func _has_hero(state: CampaignState) -> bool:
 		if db.get_unit(StringName(str(squad["kind"]))).has_tag(&"hero"):
 			return true
 	return false
+
+
+func test_the_veteran_repairs_a_rear_gate_and_ignores_enemies_outside_it() -> void:
+	var state := _first_scene()
+	var bounds := db.siege.march_field()
+	var world := SimWorld.new(db, 21, bounds)
+	world.siege = SiegeBattle.new(db.siege, bounds)
+	var wall := world.siege.fortress
+	var gate: SiegeSegment
+	for section in wall.ring.pieces:
+		if section.gate:
+			gate = section
+			break
+	assert_true(gate != null)
+	if gate == null:
+		return
+	var perimeter: Array = state.fort["perimeter"]
+	var local := gate.index - wall.segments.size()
+	perimeter[local] = 0
+	VeteranCampaignBot.prepare(db, state)
+	assert_true(DataConvert.to_int((state.fort["perimeter"] as Array)[local]) > 0)
+	var inside := wall.face(gate, 0, 105.0)
+	var outside := wall.face(gate, 1, 65.0)
+	var reserve := world.spawn_squad(&"spearman", 0, inside, Vector2.LEFT)
+	world.spawn_squad(&"militia", 1, outside, Vector2.RIGHT)
+	VeteranCampaignBot.intercept(world)
+	world.step()
+	assert_eq(reserve.order_target_id, -1, "the reserve does not charge through the rear wall")

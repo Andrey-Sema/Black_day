@@ -1,13 +1,12 @@
 class_name CampaignFort
 extends RefCounted
 
-## Most field walls, towers or traps (each) a save may hold.
 const MAX_WORKS: int = 200
 
 
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 	var walls: Variant = fort.get("walls")
-	if walls is Array and (walls as Array).size() == roundi(db.siege.number("march_sections")):
+	if walls is Array and CampaignWideWalls.is_march(db.siege, (walls as Array).size()):
 		return db.siege.march_field()
 	return BattleSetup.FIELD
 
@@ -30,6 +29,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 			"hp": tower.plain_hp(),
 			"site": tower.site,
 		}
+		CampaignWallTower.mark_saved_tower(siege, tower, towers[str(tower.site)] as Dictionary)
 	for section in siege.fortress.segments:
 		walls.append(section.hp)
 		if section.level == 2:
@@ -45,7 +45,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	for building in siege.works.buildings:
 		if building.hp > 0:
 			buildings.append(building.to_row())
-	return {
+	var data := {
 		"buildings": buildings,
 		"powder_site": {"x": siege.powder_position.x, "y": siege.powder_position.y},
 		"walls": walls,
@@ -55,9 +55,10 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		"warehouse": siege.powder_hp,
 		"works": works_of(siege.works),
 	}
+	CampaignPerimeter.snapshot(siege, data)
+	return data
 
 
-## The field works of [param works] for a save: walls, towers and traps with their places.
 static func works_of(works: FieldWorks) -> Dictionary:
 	var walls: Array = []
 	var towers: Array = []
@@ -102,9 +103,15 @@ static func works_of(works: FieldWorks) -> Dictionary:
 	return {"walls": walls, "towers": towers, "traps": traps}
 
 
-## Builds the field works saved in [param raw] on [param siege]. False when any entry is
-## malformed or names a place nothing can stand on (the save is then refused).
+## Restore signed field works, including old pieces now overlapping the new foundations.
 static func restore_works(siege: SiegeBattle, raw: Variant) -> bool:
+	siege.works.restoring_saved = true
+	var valid := _restore_works(siege, raw)
+	siege.works.restoring_saved = false
+	return valid
+
+
+static func _restore_works(siege: SiegeBattle, raw: Variant) -> bool:
 	if raw == null:
 		return true
 	if not raw is Dictionary:
@@ -186,22 +193,17 @@ static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
 
 
 static func restore(siege: SiegeBattle, data: Dictionary) -> void:
+	data = CampaignWideWalls.for_geometry(siege, data)
 	siege.towers.clear()
 	siege.traps.clear()
 	siege.works = FieldWorks.new(siege.catalog, siege.fortress)
 	restore_works(siege, data.get("works"))
 	CampaignBuildings.restore(siege, data)
 	siege.powder_hp = DataConvert.to_int(data["warehouse"])
-	var walls: Array = data["walls"]
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]
-	var levels: Dictionary = data.get("wall_levels", {})
-	for section in siege.fortress.segments:
-		if levels.has(str(section.index)):
-			section.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
-		section.hp = DataConvert.to_int(walls[section.index])
-	# Build in wall order: JSON sorts keys as text ("1088" before "576").
-	var sites: Dictionary[int, String] = {}
+	CampaignPerimeter.restore(siege, data)
+	var sites: Dictionary[int, String] = {}  # build in wall order, not JSON text order
 	for key: String in towers:
 		var site := site_of(siege.fortress, key, towers[key] as Dictionary)
 		if site >= 0:
@@ -209,7 +211,7 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var order := sites.keys()
 	order.sort()
 	for site: int in order:
-		_restore_tower(siege, site, towers[sites[site]] as Dictionary)
+		_restore_tower(siege, site, towers[sites[site]] as Dictionary, data["walls"] as Array)
 	for section in siege.fortress.segments:
 		var key := str(section.index)
 		if traps.has(key):
@@ -219,20 +221,19 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 				trap.hp = DataConvert.to_int((traps[key] as Dictionary).get("hp"), trap.profile.hp)
 
 
-static func _restore_tower(siege: SiegeBattle, site: int, row: Dictionary) -> void:
+static func _restore_tower(siege: SiegeBattle, site: int, row: Dictionary, walls: Array) -> void:
 	var section := siege.fortress.section_at(site).index
 	siege.build_tower(section, StringName(str(row["kind"])), site)
 	var tower: SiegeTower = siege.towers.get(site)
 	if tower == null:
 		return
+	CampaignWallTower.restore_marker(siege, tower, row, DataConvert.to_int(walls[section]))
 	tower.level = DataConvert.to_int(row["level"], 1)
 	tower.branch = DataConvert.to_int(row["branch"]) as SiegeTower.Branch
 	tower.hp = clampi(DataConvert.to_int(row["hp"]), 1, tower.max_hp(siege.catalog))
 
 
-## Site of tower [param row] saved under [param key]: its "site", or (saves from before
-## towers stood anywhere on the wall) the middle of wall section [param key]; -1 when it
-## names no place on [param wall].
+## Tower site from a save row, or the section center for legacy saves.
 static func site_of(wall: SiegeFortress, key: String, row: Dictionary) -> int:
 	if row.has("site"):
 		var raw: Variant = row["site"]
@@ -270,18 +271,22 @@ static func change(
 		if notice.is_empty():
 			_store(state, siege)
 		return notice
+	if action == SiegeCommand.Action.BUILD_WALL_TOWER:
+		return CampaignWallTower.buy(state, siege, section, profile)
 	if action == SiegeCommand.Action.BUILD_TOWER and CampaignEvents.hard(state):
 		var limit := state.event_rules.hard_tower_limit
 		if siege.towers.size() + siege.works.towers.size() >= limit:
 			return "Hard: at most %d towers on the wall and the field." % limit
 	if at.is_finite() or action == SiegeCommand.Action.BUILD_WALL:
 		return _field_work(state, db, siege, action, profile, at)
-	if section < 0 or section >= siege.fortress.segments.size():
+	var wall := siege.fortress.segment(section)
+	if wall == null:
 		return "Choose a wall section."
-	var wall := siege.fortress.segments[section]
+	if section >= siege.fortress.segments.size():
+		return CampaignPerimeter.repair(state, siege, wall, action)
 	if site >= 0 and siege.fortress.section_at(site).index != section:
 		return "Choose a wall section."
-	var spot := site if site >= 0 else SiegeBattle.default_site(wall)
+	var spot := site if site >= 0 else WallTowerWorks.platform_site(siege.fortress, section)
 	var tower := siege.tower_near(site) if site >= 0 else siege.tower_on(section)
 	var trap: SiegeTrap = siege.traps.get(section)
 	var economy := db.rules.economy
@@ -412,7 +417,7 @@ static func _store(state: CampaignState, siege: SiegeBattle) -> void:
 ## Repairs every damaged wall section and tower as far as gold allows. Returns a notice.
 static func repair_all(state: CampaignState, db: GameDB) -> String:
 	var before := state.gold
-	var sections := (state.fort.get("walls", []) as Array).size()
+	var sections := CampaignWideWalls.count_sections(state.fort)
 	var progress := true
 	while progress:
 		progress = false
@@ -437,9 +442,7 @@ static func plan_of(fort: Dictionary) -> Dictionary:
 	}
 
 
-## Buys again the towers, upgrades and traps of the campaign's fort_plan that the keep lacks,
-## in wall order, until gold runs out. A spot taken by another tower is left as it is.
-## Returns a notice.
+## Buys missing works from the saved plan in wall order until gold runs out.
 static func rebuild(state: CampaignState, db: GameDB) -> String:
 	var towers: Dictionary = state.fort_plan.get("towers", {})
 	var traps: Dictionary = state.fort_plan.get("traps", {})
@@ -481,8 +484,7 @@ static func _no_works(works: Dictionary) -> bool:
 	return true
 
 
-## Builds again the planned field works the keep lacks (a spot already taken is skipped).
-## False when gold ran out.
+## Rebuilds planned field works, skipping occupied sites; false when funds run out.
 static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) -> bool:
 	var orders: Array[Array] = []
 	for row: Variant in works.get("walls", []) as Array:
@@ -550,8 +552,7 @@ static func repair_price(economy: RulesCatalog.Economy, wall: SiegeSegment) -> i
 	return economy.repair_cost * multiplier
 
 
-## Gold price of fortification work between battles (0: not available outside a battle). A
-## tower or trap costs what its [param profile] says (0 without one).
+## Preparation costs, with tower and trap prices taken from their profiles.
 static func cost_of(
 	economy: RulesCatalog.Economy, action: SiegeCommand.Action, profile: SiegeProfile = null
 ) -> int:

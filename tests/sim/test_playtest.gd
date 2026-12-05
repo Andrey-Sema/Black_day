@@ -61,7 +61,7 @@ func test_field_works_do_not_keep_the_infantry_away() -> void:
 	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(9, 1, 0))
 	world.step()
 	var wall := world.siege.fortress
-	var behind := Vector2(wall.x - 200.0, wall.segments[0].center())
+	var behind := Vector2(wall.x - 200.0, wall.segments[2].center())
 	assert_true(world.siege.works.build_tower(behind, &"arrow") != null)
 	for machine in world.siege.machines:
 		machine.state = SiegeMachine.State.DESTROYED

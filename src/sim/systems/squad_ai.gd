@@ -46,6 +46,13 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 	if squad.routed:
 		squad.mode = SimSquad.Mode.RETREAT
 		return
+	if (
+		not squad.wall_walk_path.is_empty()
+		and squad.order in [SimSquad.Order.NONE, SimSquad.Order.ATTACK]
+	):
+		squad.mode = SimSquad.Mode.HOLD
+		WallPlaces.advance_walk(world, squad)
+		return
 	if squad.king_destination.is_finite():
 		squad.mode = SimSquad.Mode.ADVANCE
 		_move_anchor(world, squad, squad.king_destination, 0.0, 1.0, false)

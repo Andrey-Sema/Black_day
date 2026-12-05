@@ -36,7 +36,7 @@ func _mend(state: CampaignState) -> void:
 	var walls: Array = state.fort["walls"]
 	var bounds := (
 		catalog.march_field()
-		if walls.size() == roundi(catalog.number("march_sections"))
+		if CampaignWideWalls.is_march(catalog, walls.size())
 		else BattleSetup.FIELD
 	)
 	var siege := SiegeBattle.new(catalog, bounds)
@@ -54,6 +54,10 @@ func _walls(siege: SiegeBattle, gate_multiplier: int) -> void:
 	for section in siege.fortress.segments:
 		var cost := price * (gate_multiplier if section.gate else 1)
 		section.repair(_buy(section.max_hp - section.hp, amount, cost))
+	if siege.fortress.ring != null:
+		for section in siege.fortress.ring.pieces:
+			var cost := price * (gate_multiplier if section.gate else 1)
+			section.repair(_buy(section.max_hp - section.hp, amount, cost))
 	for wall in siege.works.walls:
 		wall.hp += _buy(wall.max_hp - wall.hp, amount, price)
 

@@ -3,10 +3,14 @@
 blender -b -t 3 -P tools/art/bake_gatehouse.py
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --field
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --ring-curtain [--ring-front] [--half-module]
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse [--ring-rear] [--half-module]
 python tools/art/bake_gatehouse.py [--gatehouse|--field] [--out=PATH]   (with the bpy module)
 --field bakes field_walls.png: the rampart turned to run across the field and thinned to a
 field wall (FIELD_SQUEEZE), one row per masonry rank (decor), columns are the damage stages.
 The origin of each 192 x 224 world-unit cell is the centre of its footprint.
+--half-module shortens curtain geometry in the ground plane before projection. For gates,
+it keeps the 50-unit arch and doors unchanged and shortens only walls joining the arch.
 """
 import math
 import random
@@ -22,7 +26,18 @@ import gate_towers  # noqa: E402  (beside this script, run outside a package by 
 ART = Path(__file__).resolve().parents[2] / "assets/art/fortress/march"
 GATEHOUSE = "--gatehouse" in sys.argv
 FIELD = "--field" in sys.argv
-OUT = ART / ("gatehouse.png" if GATEHOUSE else "field_walls.png" if FIELD else "ramparts.png")
+RING_CURTAIN = "--ring-curtain" in sys.argv
+RING_REAR = "--ring-rear" in sys.argv
+RING_FRONT = "--ring-front" in sys.argv
+HALF_MODULE = "--half-module" in sys.argv
+if RING_CURTAIN:
+    name = "ring_front_64.png" if RING_FRONT else "ring_curtain_64.png" if HALF_MODULE else "ring_curtain.png"
+elif GATEHOUSE:
+    name = "ring_rear_gatehouse" if RING_REAR else "ring_front_gatehouse" if HALF_MODULE else "gatehouse"
+    name += "_64.png" if HALF_MODULE else ".png"
+else:
+    name = "field_walls.png" if FIELD else "ramparts.png"
+OUT = ART / name
 for arg in sys.argv:
     if arg.startswith("--out="):
         OUT = Path(arg[len("--out="):])
@@ -125,10 +140,11 @@ def stonework_material(hex_color, finish):
 
 
 class Cell:
-    def __init__(self, index, turn=0, squeeze=1.0):
+    def __init__(self, index, turn=0, squeeze=1.0, span=1.0):
         self.index = index
         self.turn = math.radians(turn)
         self.squeeze = squeeze
+        self.span = span
         self.vertices, self.faces, self.colors = [], [], []
         self.local = []
         self.random = random.Random(412)
@@ -140,6 +156,7 @@ class Cell:
         offset = len(self.vertices)
         for x, y, z in verts:
             x *= self.squeeze
+            y *= self.span
             a = x * math.cos(self.turn) - y * math.sin(self.turn)
             b = x * math.sin(self.turn) + y * math.cos(self.turn)
             self.vertices.append((ox + a, b + up * DEPTH, z * (.75 / COS) + up * COS))
@@ -199,8 +216,8 @@ def rubble(c, spread=49, count=42):
         c.cone(x, y, 0, r, r*.65, r*.8, 5, c.random.choice(STONE), c.random.random()*3)
 
 
-def rampart_breach(field=False):
-    c = Cell(3, -90 if field else 0, FIELD_SQUEEZE if field else 1.0)
+def rampart_breach(field=False, turn=0, span=1.0):
+    c = Cell(3, -90 if field else turn, FIELD_SQUEEZE if field else 1.0, span)
     for y, depth in ((-53, 21), (53, 21)):
         wall_footing(c, y, depth)
         for x in (-24, 24):
@@ -308,9 +325,9 @@ def curtain_coping(c, stage, rank):
                     c.cone(23.6, y + dy, WALK_HEIGHT + .45, .35, .26, .25, 6, EDGE)
 
 
-def wall(stage, rank, field=False):
+def wall(stage, rank, field=False, turn=0, span=1.0):
     # A field wall turns to run across the field, its outer (decorated) face to the camera.
-    c = Cell(rank * 4 + stage, -90 if field else 0, FIELD_SQUEEZE if field else 1.0)
+    c = Cell(rank * 4 + stage, -90 if field else turn, FIELD_SQUEEZE if field else 1.0, span)
     curtain_body(c, stage, rank)
     curtain_coping(c, stage, rank)
     curtain_deck(c, stage)
@@ -323,6 +340,34 @@ def wall(stage, rank, field=False):
             c.ashlar(x, y, WALK_HEIGHT - 2.1, 5.2, 6.4, 1.9, PAVING[1], .56)
     if stage:
         wall_debris(c, stage * 11, 35, 3.7)
+    c.finish()
+
+
+def ring_corner():
+    # A square knuckle over the union of the returns and main curtain. Full 64 x 64 thickness.
+    c = Cell(7)
+    c.box(0, 0, 0, 62.0, 62.0, WALK_HEIGHT - 4, MORTAR)
+    c.ashlar(0, 0, 0, 64, 64, 3.8, DIRT[0])
+    for row in range(12):
+        z = 3.8 + row * 6.0
+        pieces = 4 if row % 2 else 3
+        span = 63.2 / pieces
+        for j in range(pieces):
+            a = -31.6 + (j + .5) * span
+            for side in (-1, 1):
+                shade = c.random.choice(LIMESTONE)
+                c.ashlar(a, side * 30.1, z, span - .1, 3.0, 5.97, shade, .48)
+                c.ashlar(side * 30.1, a, z, 3.0, span - .1, 5.97, shade, .48)
+    for y in (-21, 0, 21):
+        for x in (-21, 0, 21):
+            c.ashlar(x, y, WALK_HEIGHT - 4, 20.85, 20.85, 2.1, c.random.choice(PAVING), .45)
+    for side in (-1, 1):
+        for a in (-24, 0, 24):
+            c.ashlar(a, side * 26, WALK_HEIGHT - 2, 16, 10, 6.0, LIMESTONE[0], .47)
+            c.ashlar(side * 26, a, WALK_HEIGHT - 2, 10, 16, 6.0, LIMESTONE[0], .47)
+            if a == 0:
+                c.ashlar(a, side * 26, WALK_HEIGHT + 4, 9, 10, 10, QUOINS[0], .6)
+                c.ashlar(side * 26, a, WALK_HEIGHT + 4, 10, 9, 10, QUOINS[0], .6)
     c.finish()
 
 
@@ -395,8 +440,8 @@ WELL_LEFT, WELL_RIGHT = -3.0, 11.0
 GRILLE_LEFT, GRILLE_RIGHT = 16.8, 23.5
 
 
-def gate_jamb(c, side, height):
-    length = WALL_DEPTH / 2 - ROAD_HALF_WIDTH
+def gate_jamb(c, side, height, depth):
+    length = depth / 2 - ROAD_HALF_WIDTH
     y = side * (ROAD_HALF_WIDTH + length / 2)
     c.ashlar(0, y, .05, 63.0, length - .12, min(3.8, height), DIRT[0], .72)
     c.box(0, y, 2.5, 54.0, length - .2, height - 2.5, MORTAR)
@@ -406,7 +451,7 @@ def gate_jamb(c, side, height):
             color = c.random.choice(LIMESTONE if level > 5 else LIMESTONE + DIRT)
             c.ashlar(0, center, level, 56.7, length / 4 - .16, min(5.9, height - level),
                      color, .49)
-        face = side * (WALL_DEPTH / 2 - 1.2)
+        face = side * (depth / 2 - 1.2)
         stone_course(c, -27.0, 27.0, face, level, 1.25, min(5.8, height - level),
                      11 if level % 12 > 3 else 5)
 
@@ -426,13 +471,13 @@ def gate_paving(c, left, right, z):
             c.ashlar((a + b) / 2, y, z, b - a - .24, depth - .23, .69, color, .34)
 
 
-def detailed_threshold(c, damage):
+def detailed_threshold(c, damage, depth):
     gate_paving(c, -31.5, 31.5, -.57)
     if damage < 2:
         return
     for _ in range(8 if damage == 2 else 24):
         x = c.random.uniform(-28, 28)
-        y = c.random.choice((-1, 1)) * c.random.uniform(27, 58)
+        y = c.random.choice((-1, 1)) * c.random.uniform(27, min(depth / 2 - 2, 58))
         size = c.random.uniform(1.2, 3.35)
         c.cone(x, y, 0, size, size * .46, size * .71, 6,
                c.random.choice(LIMESTONE + DIRT), c.random.random() * math.tau)
@@ -454,10 +499,10 @@ def gate_arch(c):
                     CUBE_FACES, LIMESTONE[i % len(LIMESTONE)])
 
 
-def rampart_walk(c, damage, gate=False):
+def rampart_walk(c, damage, gate=False, depth=WALL_DEPTH):
     # The same footprint, side rails and deck cap connect both modules without an overlay.
     step = 8
-    for y in range(-WALL_DEPTH // 2 + step // 2, WALL_DEPTH // 2, step):
+    for y in range(-depth // 2 + step // 2, depth // 2, step):
         if gate and abs(y) < 28:
             continue
         fallen = not gate and damage == 2 and -13 < y < 26
@@ -482,8 +527,8 @@ def rampart_walk(c, damage, gate=False):
                 c.ashlar(x, y, WALK_HEIGHT + 2.1 + height, 8.03, 10.6, 1.7, QUOINS[1], .52)
 
 
-def gate_roof(c, damage):
-    rampart_walk(c, damage, gate=True)
+def gate_roof(c, damage, depth):
+    rampart_walk(c, damage, gate=True, depth=depth)
     # Small coping stones form the west/east walks along the rectangular well.
     for left, right in ((-31.5, WELL_LEFT), (WELL_RIGHT, GRILLE_LEFT),
                         (GRILLE_RIGHT, 31.5)):
@@ -562,14 +607,15 @@ TOWER_PALETTE = {
 }
 
 
-def detailed_gatehouse(index, damage, leaves=False, grate=False):
-    c = Cell(index)
-    detailed_threshold(c, damage)
+def detailed_gatehouse(index, damage, leaves=False, grate=False, turn=0):
+    c = Cell(index, turn)
+    depth = WALL_DEPTH // 2 if HALF_MODULE else WALL_DEPTH
+    detailed_threshold(c, damage, depth)
     for side in (-1, 1):
-        gate_jamb(c, side, 8 if damage == 3 else 76)
+        gate_jamb(c, side, 8 if damage == 3 else 76, depth)
     if damage < 3:
         gate_arch(c)
-        gate_roof(c, damage)
+        gate_roof(c, damage, depth)
         gate_doors(c, leaves)
         gate_grille(c, grate)
         gate_towers.towers(c, TOWER_PALETTE, damage)
@@ -579,10 +625,21 @@ def detailed_gatehouse(index, damage, leaves=False, grate=False):
 
 
 if GATEHOUSE:
+    turn = 180 if RING_REAR else 0
     for damage in range(3):
         for closure in range(4):
-            detailed_gatehouse(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2))
-    detailed_gatehouse(12, 3)
+            detailed_gatehouse(damage * 4 + closure, damage, bool(closure & 1), bool(closure & 2),
+                               turn)
+    detailed_gatehouse(12, 3, turn=turn)
+elif RING_CURTAIN:
+    span = .5 if HALF_MODULE else 1.0
+    turn = 0 if RING_FRONT else -90
+    for rank in range(4):
+        for damage in range(3):
+            wall(damage, rank, turn=turn, span=span)
+    rampart_breach(turn=turn, span=span)
+    if not RING_FRONT:
+        ring_corner()
 elif FIELD:
     for rank in range(4):
         for damage in range(3):

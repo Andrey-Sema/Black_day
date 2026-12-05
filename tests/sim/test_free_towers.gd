@@ -106,7 +106,7 @@ func test_campaign_towers_go_where_the_player_clicked_and_survive_a_save() -> vo
 	var site := roundi(section.band.x) + 41
 	assert_eq(CampaignFort.change(state, db, ACTION.BUILD_TOWER, section.index, &"arrow", site), "")
 	assert_eq(
-		CampaignFort.change(state, db, ACTION.BUILD_TOWER, section.index, &"arrow", site + 30),
+		CampaignFort.change(state, db, ACTION.BUILD_TOWER, section.index, &"arrow", site - 30),
 		"Towers need room: this spot is too close to another tower."
 	)
 	assert_eq(
