@@ -201,3 +201,16 @@ func test_the_veteran_repairs_a_rear_gate_and_ignores_enemies_outside_it() -> vo
 	VeteranCampaignBot.intercept(world)
 	world.step()
 	assert_eq(reserve.order_target_id, -1, "the reserve does not charge through the rear wall")
+
+
+func test_the_veteran_uses_a_reachable_reserve_behind_closed_walls() -> void:
+	var world := _fixture_world()
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var blocked := world.spawn_squad(&"spearman", 0, wall.face(gate, 1, 30.0), Vector2.RIGHT)
+	var reachable := world.spawn_squad(&"spearman", 0, wall.face(gate, 0, 285.0), Vector2.RIGHT)
+	var intruder := world.spawn_squad(&"militia", 1, wall.face(gate, 0, 40.0), Vector2.LEFT)
+	VeteranCampaignBot.intercept(world)
+	world.step()
+	assert_eq(reachable.order_target_id, intruder.id)
+	assert_eq(blocked.order, SimSquad.Order.NONE, "closest is across a closed gate")

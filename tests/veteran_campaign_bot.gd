@@ -12,6 +12,8 @@ const RAMPART_TOWERS: Array[StringName] = [
 const TOWER_OFFSETS: Array[int] = [-1, 1, -2, 2, -3, 3]
 const RESERVE_FIT := 8
 const MAX_GARRISON_FIT := 38
+## Conservative planning budget; a longer route can be reassessed on the next command cycle.
+const INTERCEPT_LEGS: int = 8
 
 
 static func prepare(db: GameDB, state: CampaignState) -> void:
@@ -170,8 +172,10 @@ static func intercept(world: SimWorld) -> void:
 		return
 	for squad in world.squads:
 		if squad.team == 0 and not squad.routed and squad.order == SimSquad.Order.ATTACK:
-			if demand.has(squad.order_target_id):
-				demand[squad.order_target_id] -= squad.members.size()
+			if demand.has(squad.order_target_id) and squad.wall_section < 0:
+				var target := world.get_squad(squad.order_target_id)
+				if target != null and is_finite(_response_time(world.siege, squad, target)):
+					demand[target.id] -= squad.members.size()
 	var reserves: Array[SimSquad] = []
 	for squad in world.squads:
 		if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.is_ranged():
@@ -187,7 +191,7 @@ static func intercept(world: SimWorld) -> void:
 			if demand[enemy.id] <= 0:
 				continue
 			for squad in reserves:
-				var eta := _response_time(squad, enemy)
+				var eta := _response_time(world.siege, squad, enemy)
 				if eta < cost:
 					defender = squad
 					chosen = enemy
@@ -200,11 +204,29 @@ static func intercept(world: SimWorld) -> void:
 			demand[chosen.id] -= defender.members.size()
 
 
-static func _response_time(defender: SimSquad, intruder: SimSquad) -> float:
-	var eta := defender.anchor.distance_to(intruder.anchor) / maxf(1.0, defender.def.speed)
-	if intruder.def.has_tag(&"cavalry") and defender.def.can_brace():
-		return eta * 0.7
-	return eta
+static func _response_time(siege: SiegeBattle, defender: SimSquad, intruder: SimSquad) -> float:
+	var destination := intruder.anchor
+	var radius := defender.def.radius
+	var pos := defender.anchor
+	var distance := 0.0
+	for i in INTERCEPT_LEGS:
+		if pos.is_equal_approx(destination):
+			var eta := distance / maxf(1.0, defender.def.speed)
+			return (
+				eta * 0.7 if intruder.def.has_tag(&"cavalry") and defender.def.can_brace() else eta
+			)
+		var way := siege.fortress.ground_goal(pos, destination, radius)
+		if not siege.works.is_empty():
+			way = siege.works.detour(pos, way, radius)
+		# Use the same collision check as an actual order, never advance a virtual
+		# defender through closed masonry or keep retrying a zero-length waypoint.
+		if pos.distance_squared_to(way) < 0.01:
+			return INF
+		if not siege.fortress.ground_step(pos, way, radius).is_equal_approx(way):
+			return INF
+		distance += pos.distance_to(way)
+		pos = way
+	return INF
 
 
 ## Choose a reachable local threat instead of directing every archer to an arbitrary
