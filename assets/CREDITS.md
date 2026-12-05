@@ -505,3 +505,7 @@
 | `assets/art/environment/ground/crags.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/fortress/march/ring_front_64.png`, `ring_curtain_64.png` | короткая кладка 64×64 из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-curtain --half-module` (для фронта добавить `--ring-front`) | ассеты проекта | 2026-12-04 |
 | `assets/art/fortress/march/ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` | короткие ворота Black Day, проём исходной ширины, `tools/art/bake_gatehouse.py --gatehouse --half-module` (для тыла добавить `--ring-rear`) | ассеты проекта | 2026-12-04 |
+| `assets/art/ui/map/act_2.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
+| `assets/art/ui/map/act_3.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
+| `assets/art/ui/map/act_4.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
+| `assets/art/ui/map/act_5.png` | оригинальная иллюстрация ImageGen для Black Day на основе собственного референса акта I | ассет проекта | 2026-12-05 |
