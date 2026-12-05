@@ -378,14 +378,14 @@ def blades(sheet, rng, tones, count, height, spread, lean=.35, dry=False):
 def flowers(sheet, rng, petal, count=7):
     blades(sheet, rng, ["5e7a32", "6b8438"], 14, 9, 4)
     bloom = mat(petal, .4, bump=.2, rough=.7)
-    eye = mat("d9b23a", .4)
+    eye = mat("c2a656", .4)
     for _ in range(count):
         x, y = rng.gauss(0, 4.5), rng.gauss(0, 3)
         h = rng.uniform(7, 12)
         sheet.place(K.cylinder("stem", (x, y, 0), (x, y, K.up(h)), .35, .3, mat("587236"), sides=3))
         sheet.place(K.blob("bloom", (x, y, K.up(h + .6)), (1.7, 1.7, K.up(.8)), bloom, rng,
                            lumps=.2, subdiv=1))
-        if petal not in ("d9b23a", "c23a2a"):
+        if petal not in ("c2a656", "a4584a"):
             sheet.place(K.blob("eye", (x, y, K.up(h + 1.2)), .6, eye, rng, lumps=.1, subdiv=1))
 
 
@@ -451,10 +451,10 @@ DETAILS = [
     ("grass", lambda s, r: blades(s, r, GREEN, 12, 7, 2)),
     ("dry_grass", lambda s, r: blades(s, r, DRY, 24, 12, 4, dry=True)),
     ("dry_grass", lambda s, r: blades(s, r, DRY + ["7a8a44"], 16, 9, 3, dry=True)),
-    ("flowers", lambda s, r: flowers(s, r, "eeeadc")),
-    ("flowers", lambda s, r: flowers(s, r, "d9b23a")),
-    ("flowers", lambda s, r: flowers(s, r, "8a6ac0")),
-    ("flowers", lambda s, r: flowers(s, r, "c23a2a", 5)),
+    ("flowers", lambda s, r: flowers(s, r, "d2ccb8")),
+    ("flowers", lambda s, r: flowers(s, r, "c2a656")),
+    ("flowers", lambda s, r: flowers(s, r, "86789c")),
+    ("flowers", lambda s, r: flowers(s, r, "a4584a", 5)),
     ("pebbles", lambda s, r: pebbles(s, r, 5, 2.4)),
     ("pebbles", lambda s, r: pebbles(s, r, 3, 4.0)),
     ("pebbles", lambda s, r: pebbles(s, r, 8, 1.6)),
@@ -1113,7 +1113,7 @@ def pumpkins(sheet, rng):
         x, y = rng.uniform(-22, 22), rng.uniform(-10, 10)
         r = rng.uniform(3.2, 5)
         sheet.place(K.blob("pumpkin", (x, y, K.up(r * .7)), (r, r, K.up(r * .75)),
-                           mat(rng.choice(["c87a2a", "d89038", "b8a050"]), .2, bump=.6), rng,
+                           mat(rng.choice(["b07a3c", "bc8a4a", "aa9a58"]), .2, bump=.6), rng,
                            lumps=.05, subdiv=2))
 
 
