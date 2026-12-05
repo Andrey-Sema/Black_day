@@ -22,6 +22,7 @@ var db: GameDB
 var siege: SiegeBattle
 var attacker_controlled: bool = false
 var assault_player: StoryAssault
+var opening: StoryOpening
 var allied_walkaround: bool = true
 ## Unit types as each side has them (SideStats.def_for), by "id/side".
 var side_defs: Dictionary[String, UnitDef] = {}
@@ -351,6 +352,8 @@ func step(probe: Callable = Callable()) -> void:
 	if talk != null:
 		talk.update(self)
 	_remove_dead()
+	if opening != null:
+		opening.update(self)
 	if siege != null:
 		siege.finish_assault_tick(self)
 	if talk != null and not talk.finished and (siege != null or tick % TICK_RATE == 0):
@@ -502,6 +505,8 @@ func checksum() -> int:
 		data.append(assault_player.checksum(self))
 		if not assault_player.field_camp.entries.is_empty():
 			data.append(assault_player.field_camp.checksum())
+	if opening != null:
+		data.append(opening.checksum())
 	return hash(data)
 
 

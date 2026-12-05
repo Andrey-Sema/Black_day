@@ -16,7 +16,13 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 	)
 	var limit := reserve if raid else cap - reserve
 	settings["story_budget_limit"] = limit
-	settings["story_budget"] = reserve if raid else mini(_assault_gold(state, db), limit)
+	var gold := reserve if raid else mini(_assault_gold(state, db), limit)
+	if not raid and state.day == 1 and state.opening_support == StoryOpening.PASS:
+		gold = maxi(
+			StoryCatalog.MIN_BUDGET,
+			gold * (100 - StoryOpening.reward(db, StoryOpening.RIDGE)) / 100
+		)
+	settings["story_budget"] = gold
 
 
 static func _assault_gold(state: CampaignState, db: GameDB) -> int:

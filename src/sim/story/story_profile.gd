@@ -25,6 +25,7 @@ const RELIEF_SOLDIERS: int = 54
 
 var name: String = "default"
 var completed: PackedStringArray = []
+var opening_pending: int
 var choices: PackedStringArray = []
 var relics: PackedStringArray = []
 var equipped: String = ""
@@ -40,7 +41,24 @@ var verified: bool = true
 func unlocked(catalog: StoryCatalog) -> PackedStringArray:
 	if completed.is_empty():
 		return catalog.next_after("")
-	return catalog.next_after(completed[completed.size() - 1])
+	var last := completed[-1]
+	var next := catalog.next_after(last)
+	if last in [StoryOpening.SALT, StoryOpening.RIDGE] and catalog.nodes.has(StoryOpening.RIDGE):
+		var sibling := StoryOpening.SALT if last == StoryOpening.RIDGE else StoryOpening.RIDGE
+		if completed.has(sibling):
+			for exit_id in catalog.next_after(sibling):
+				if exit_id not in next:
+					next.append(exit_id)
+		else:
+			next.append(sibling)
+	return next
+
+
+func route_progress() -> int:
+	return (
+		completed.size()
+		- int(completed.has(StoryOpening.SALT) and completed.has(StoryOpening.RIDGE))
+	)
 
 
 func research_options(catalog: StoryCatalog) -> Array:
@@ -48,7 +66,7 @@ func research_options(catalog: StoryCatalog) -> Array:
 		return []
 	var pair: Array = catalog.research[choices.size()]
 	var first: Dictionary = pair[0]
-	return pair if completed.size() >= DataConvert.to_int(first["at"]) else []
+	return pair if route_progress() >= DataConvert.to_int(first["at"]) else []
 
 
 func research(catalog: StoryCatalog, id: String) -> bool:
@@ -60,7 +78,7 @@ func research(catalog: StoryCatalog, id: String) -> bool:
 
 
 func specialize(catalog: StoryCatalog, id: String) -> bool:
-	if not specialty.is_empty() or not catalog.specialties.has(id) or completed.size() < 4:
+	if not specialty.is_empty() or not catalog.specialties.has(id) or route_progress() < 4:
 		return false
 	specialty = id
 	return true
@@ -69,7 +87,12 @@ func specialize(catalog: StoryCatalog, id: String) -> bool:
 ## Renown from won scenes: one each, one more for a scene with a boss.
 func renown_earned(catalog: StoryCatalog) -> int:
 	var total := 0
+	var counted_opening := false
 	for id in completed:
+		if id in [StoryOpening.SALT, StoryOpening.RIDGE]:
+			if counted_opening:
+				continue
+			counted_opening = true
 		total += 1
 		if catalog.nodes.has(id) and DataConvert.to_bool(catalog.nodes[id].get("boss")):
 			total += 1
@@ -115,13 +138,17 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	state.story_id = id
 	StoryAssault.bind_state(state, db)
 	state.duration = DataConvert.to_int(node["days"])
-	state.days_before = completed.size()  # one day a scene: the hard mode's reinforcements
+	state.days_before = route_progress()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
+	var act := DataConvert.to_int(node["act"], 1)
+	var grant := 0 if state.story_assault else db.rules.director.story_defense_grant[act - 1]
 	if battle != null:
 		verified = verified and battle.verified
-		_carry(state, db)
+		_carry(state, db, grant)
 		var previous := db.story.nodes[battle.story_id]
 		_effect(state, db, str(previous["reward"]))
+	elif grant > 0:
+		state.open_balance("carry", state.economy.story_base_gold + grant)
 	for effect in boons(db.story):
 		_effect(state, db, effect)
 		if StoryBoons.LASTING.has(effect) and effect not in state.boons:
@@ -131,6 +158,14 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	Doctrine.grant(state, db)
 	if state.story_assault:
 		StoryAssault.fund(state, db)
+	var support := StoryOpening.SUPPLY if state.story_assault else StoryOpening.PASS
+	if (opening_pending & support) != 0:
+		opening_pending &= ~support
+		state.opening_support = support
+		if support == StoryOpening.SUPPLY:
+			state.powder = mini(
+				state.powder_cap(), state.powder + StoryOpening.reward(db, StoryOpening.SALT)
+			)
 	state.verified = verified
 	battle = state
 	return state
@@ -171,7 +206,7 @@ static func last_reward(state: CampaignState) -> int:
 	return 0
 
 
-func _carry(state: CampaignState, db: GameDB) -> void:
+func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 	state.roster = battle.roster.duplicate(true)
 	state.next_id = battle.next_id
 	state.heraldry = battle.heraldry
@@ -192,7 +227,7 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	var opening := (
 		state.economy.story_base_gold if battle.story_assault else carried_gold(battle, progress)
 	)
-	state.open_balance("carry", opening)
+	state.open_balance("carry", opening + grant)
 	if not battle.story_assault and battle.buildings.has("warehouse"):
 		var room := state.economy.story_base_gold + progress.story_gold_carry_cap - opening
 		var stores := mini(progress.story_warehouse_gold, room)
@@ -223,6 +258,10 @@ func record_victory(db: GameDB) -> bool:
 		return false
 	verified = verified and battle.check_integrity()
 	completed.append(battle.story_id)
+	if battle.story_id == StoryOpening.SALT and battle.opening_convoy_saved:
+		opening_pending |= StoryOpening.SUPPLY
+	elif battle.story_id == StoryOpening.RIDGE:
+		opening_pending |= StoryOpening.PASS
 	var scene := db.story.nodes[battle.story_id]
 	var relic := str(scene["relic"])
 	if not relic.is_empty() and not relics.has(relic):

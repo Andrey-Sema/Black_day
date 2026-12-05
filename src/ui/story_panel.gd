@@ -356,7 +356,7 @@ func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void
 		% (tr("Default profile") if profile.name == "default" else profile.name)
 	)
 	_progress.text = (
-		tr("Sieges completed: %d / %d") % [profile.completed.size(), catalog.order.size()]
+		tr("Campaign stages completed: %d / %d") % [profile.completed.size(), catalog.order.size()]
 	)
 	_notice.text = UiText.t(message)
 	if profile.completed.has(catalog.finale):
