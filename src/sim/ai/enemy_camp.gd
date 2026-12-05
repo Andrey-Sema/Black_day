@@ -164,6 +164,8 @@ func open(world: SimWorld, director: AssaultDirector, campaign_day: int, keep: A
 		_raise_buildings(world, rules, keep)
 	if has_kind("market"):
 		director.budget += director.budget * rules.market_gold_percent / 100
+	if director.budget_ceiling >= 0:
+		director.budget = mini(director.budget, director.budget_ceiling)
 	var level := clampi(director.difficulty, 0, 2)
 	var purse := director.budget * rules.camp_budget_percent[level] / 100
 	_buy(world, rules, level, purse)

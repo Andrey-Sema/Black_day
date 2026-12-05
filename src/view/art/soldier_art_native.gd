@@ -165,7 +165,10 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 		batch.units.clear()
 		batch.bodies.clear()
 	art._queue_corpses(world, cull)
-	_gather(art, world)
+	# The simulation snapshot only changes on a new world or tick. A camera-only
+	# regroup still culls and sorts, but can reuse these packed input columns.
+	if advance:
+		_gather(art, world)
 	var lists: Array = _sprites.call(
 		&"regroup",
 		_ids,

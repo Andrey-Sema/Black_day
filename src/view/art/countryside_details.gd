@@ -20,7 +20,7 @@ const ROAD_CLEAR: float = 46.0
 const MIX: Dictionary[String, Array] = {
 	"summer":
 	[
-		["flowers", 3.0],
+		["flowers", 1.6],
 		["grass", 10.0],
 		["thistle", 0.6],
 		["molehill", 0.6],
@@ -62,7 +62,7 @@ const STONY: Dictionary[String, Array] = {
 ## The yard is trodden: thinner and plainer than the open field.
 const COURT_CLUMP: float = 1.7
 const COURT_MIX: Dictionary[String, Array] = {
-	"summer": [["grass", 8.0], ["flowers", 1.2], ["pebbles", 1.5], ["dry_grass", 2.5]],
+	"summer": [["grass", 8.0], ["flowers", 0.7], ["pebbles", 1.5], ["dry_grass", 2.5]],
 	"autumn": [["grass", 3.0], ["twigs", 1.5], ["pebbles", 1.5], ["dry_grass", 5.0]],
 	"winter": [["snowy_grass", 6.0], ["twigs", 1.0], ["pebbles", 1.0]],
 	"ash": [["ash_grass", 5.0], ["twigs", 2.0], ["pebbles", 2.0]],

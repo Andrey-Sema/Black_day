@@ -1,7 +1,6 @@
 class_name AssaultDirector
 extends RefCounted
-## Fixed budgets and timings keep the planner deterministic and bound reinforcement count.
-## Budgets, wave pacing and engine prices come from the "director" section of rules.json.
+## Fixed budgets and timings (rules.json "director") keep the planner deterministic.
 
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
@@ -33,6 +32,7 @@ var endless: bool = false
 ## Observed dead in recent attacks, aggregated once per wave rather than per soldier.
 var recent_lane_losses := PackedInt32Array()
 var budget: int
+var budget_ceiling: int = -1  ## Story envelope; negative for other modes and legacy replays.
 var wave_count: int
 var spent: int = 0
 var waves: int = 0

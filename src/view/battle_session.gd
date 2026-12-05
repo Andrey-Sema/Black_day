@@ -278,6 +278,7 @@ func _schedule_ticks(delta: float) -> void:
 func _hold_frame(delta: float) -> void:
 	runner.held_frames += 1
 	_pan_camera(delta)
+	_hud.minimap.update_view(BattleSpace.PROJECTION.affine_inverse() * _camera.visible_area())
 	_shown_alpha = held_alpha(_shown_alpha, ticker, delta)
 	_soldiers.glide(_shown_alpha, delta)
 	_feedback.hold(_shown_alpha, ticker, _camera, delta)
