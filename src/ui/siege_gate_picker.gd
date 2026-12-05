@@ -1,6 +1,6 @@
 class_name SiegeGatePicker
 extends HFlowContainer
-## Four gate selectors stay separate from the frontage used for mounting and tower sites.
+## Each actual gate gets one selector, including gates on the rear of a castle ring.
 
 signal chosen(index: int)
 
@@ -12,11 +12,9 @@ func bind_wall(wall: SiegeFortress) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	visible = wall.ring != null
-	if wall.ring == null:
-		return
 	var pieces: Array[SiegeSegment] = wall.segments.duplicate()
-	pieces.append_array(wall.ring.pieces)
+	if wall.ring != null:
+		pieces.append_array(wall.ring.pieces)
 	for piece: SiegeSegment in pieces:
 		if not piece.gate:
 			continue
@@ -39,4 +37,24 @@ func mark(wall: SiegeFortress, active: int) -> void:
 		var button := _buttons[index]
 		button.set_pressed_no_signal(index == active)
 		var gate := wall.segment(index)
-		button.tooltip_text = tr("Wall %d/%d HP") % [gate.hp, gate.max_hp]
+		button.tooltip_text = describe(gate)
+
+
+func describe(gate: SiegeSegment) -> String:
+	var state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
+	var name_text := tr("Gate %d") % (gate.index + 1)
+	return "%s · %s · %d/%d HP" % [name_text, tr(state.capitalize()), gate.hp, gate.max_hp]
+
+
+static func repair_reason(
+	siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSquad], management: bool
+) -> String:
+	if not siege.needs_repair(gate):
+		return UiHints.NO_DAMAGE
+	if management:
+		return ""
+	if siege.phase != SiegeBattle.Phase.ASSAULT:
+		return UiHints.NOT_NOW
+	if not squads.any(func(squad: SimSquad) -> bool: return squad.def.has_tag(&"sapper")):
+		return UiHints.NEEDS_SAPPERS
+	return ""

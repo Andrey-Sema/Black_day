@@ -65,6 +65,37 @@ func test_the_rear_gate_picker_emits_its_target_not_the_front_gate() -> void:
 	panel.free()
 
 
+func test_gate_panel_repair_uses_chosen_gate_instead_of_the_wall_popup() -> void:
+	var world := _world()
+	var wall := world.siege.fortress
+	var gates := _gates(wall)
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	panel.bind_scenario(world.siege)
+	assert_eq(panel._gates._buttons.size(), 4)
+	for gate in gates:
+		assert_true(panel._gates.has_gate(gate.index))
+	var rear := gates.back() as SiegeSegment
+	var front := wall.segments[wall.gate_index]
+	panel.choose_gate(rear.index)
+	panel.choose_site(0, -1)
+	var sapper := world.spawn_squad(&"sapper", 0, wall.center(front), Vector2.RIGHT, 1)
+	rear.hp -= 10
+	panel.update_scenario(world, [sapper])
+	assert_false(panel._gate_repair.disabled)
+	assert_true(panel._gates._buttons[rear.index].button_pressed)
+	assert_eq(panel._gate_info.text.get_slice(" · ", 0), panel.tr("Gate %d") % (rear.index + 1))
+	var orders: Array = []
+	panel.order_requested.connect(
+		func(action: SiegeCommand.Action, target: int, _profile: StringName, _site: int) -> void:
+			orders.append([action, target])
+	)
+	panel._gate_repair.pressed.emit()
+	panel.request(ACTION.REPAIR)
+	assert_eq(orders, [[ACTION.REPAIR, rear.index], [ACTION.REPAIR, 0]])
+	panel.free()
+
+
 func test_a_broken_rear_gate_is_persisted_and_repaired_in_preparation() -> void:
 	var state := CampaignState.start(_db, 1, 0, 0)
 	var world := _world()

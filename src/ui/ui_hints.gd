@@ -211,8 +211,8 @@ const STALL: Dictionary[String, String] = {
 const TABS: Dictionary[StringName, String] = {
 	&"orders": "Orders for the selected squads: formation, stance, fire and movement.",
 	&"build": "Walls and gate, towers, traps and the keep's buildings.",
-	&"walls": "Gate, grate, wall walk and repairs.",
-	&"towers": "Build and upgrade towers on the wall.",
+	&"walls": "Open, close or repair the selected gate.",
+	&"towers": "Build towers and field walls.",
 	&"traps": "Set traps in front of the wall.",
 	&"army":
 	(

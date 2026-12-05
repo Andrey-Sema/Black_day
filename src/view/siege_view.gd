@@ -48,6 +48,7 @@ static func terrain(
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
+	_paint_opening(canvas, world, light)
 	_powder(canvas, siege, tick)
 	if siege.incidents != null and siege.incidents.king_arrived:
 		var x := siege.keep.line_x
@@ -70,6 +71,21 @@ static func terrain(
 			)
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
+
+
+static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> void:
+	var task := world.opening
+	if task == null or task.complete or task.kind == "relief":
+		return
+	var foot := BattleSpace.project(task.point)
+	var color := Color("d8b96a") if task.escorted and not task.blocked else Color("947d5a")
+	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, BattleSpace.DEPTH))
+	canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
+	canvas.draw_set_transform(Vector2.ZERO)
+	if task.kind == "escort":
+		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 66.0, light)
+	else:
+		_label(canvas, foot - Vector2(28.0, 0.0), "Reserve", color, 16)
 
 
 static func _ring_sections(
