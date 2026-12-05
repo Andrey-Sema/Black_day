@@ -3,7 +3,8 @@ extends RefCounted
 ## Uniform grid over the battlefield plane (x = along the field, y = depth) storing units.
 ## Pattern: "Spatial Partition". Cell size ~ 2x the most frequent query radius (body overlap).
 ## Stores unit references, and each unit remembers its own cell (SimUnit.grid_cell), so a
-## move costs no extra lookups. Iteration order is deterministic: cells are scanned row by row
+## move costs no extra lookups. Team is immutable while indexed: remove/reinsert to change it.
+## Iteration order is deterministic: cells are scanned row by row
 ## (y, then x), units keep insertion order inside a cell.
 ##
 ## Cells over the battlefield ([param area] in the constructor) live in flat arrays indexed by
@@ -16,6 +17,24 @@ extends RefCounted
 const _EMPTY: Array[SimUnit] = []
 ## Larger areas keep only dictionaries (a 64 px grid over 16 km² would be wasted memory).
 const MAX_DENSE_CELLS: int = 65536
+
+# Both limits are per opposing team. Oversized rectangles still use the reference scratch.
+const OPPONENT_CACHE_MAX_RECTS: int = 128
+const OPPONENT_CACHE_MAX_REFS: int = 8192
+
+# M03 experiment, configured on an individual world; normal games use the reference path.
+var opponent_cache_enabled: bool = false:
+	set(value):
+		opponent_cache_enabled = value
+		if not value:
+			_opponent_cache_blue.clear()
+			_opponent_cache_red.clear()
+			_opponent_cache_refs = Vector2i.ZERO
+			_opponent_cache_dirty = 0
+var opponent_cache_profile: bool = false
+var opponent_cache_hits: int = 0
+var opponent_cache_misses: int = 0
+var opponent_cache_resets: int = 0
 
 var cell_size: float
 var target_mirror: TargetMirror
@@ -35,6 +54,12 @@ var _all_out: Dictionary[Vector2i, Array] = {}
 var _blue_out: Dictionary[Vector2i, Array] = {}
 var _red_out: Dictionary[Vector2i, Array] = {}
 var _outside: int = 0  ## bodies currently in cells outside the block
+
+# Cache belongs to the grid/world and is never read by the render thread.
+var _opponent_cache_blue: Dictionary[Vector4i, Array] = {}
+var _opponent_cache_red: Dictionary[Vector4i, Array] = {}
+var _opponent_cache_refs: Vector2i = Vector2i.ZERO
+var _opponent_cache_dirty: int = 0  ## bit 0 invalidates blue membership, bit 1 red
 
 
 ## [param area]: the region bodies normally stay in (the battlefield). Empty means no dense
@@ -81,6 +106,8 @@ func insert(unit: SimUnit) -> void:
 		unit.target_mirror = weakref(target_mirror)
 		target_mirror.mark(unit)
 	_add(unit, unit.grid_cell)
+	if opponent_cache_enabled and unit.team >= 0 and unit.team <= 1:
+		_opponent_cache_dirty |= 1 << unit.team
 	if unit.team != 0 and unit.team != 1:
 		_other_teams += 1
 	_count += 1
@@ -96,12 +123,16 @@ func move(unit: SimUnit) -> void:
 	_take(unit, unit.grid_cell)
 	_add(unit, new_cell)
 	unit.grid_cell = new_cell
+	if opponent_cache_enabled and unit.team >= 0 and unit.team <= 1:
+		_opponent_cache_dirty |= 1 << unit.team
 
 
 func remove(unit: SimUnit) -> void:
 	if not unit.in_grid:
 		return
 	_take(unit, unit.grid_cell)
+	if opponent_cache_enabled and unit.team >= 0 and unit.team <= 1:
+		_opponent_cache_dirty |= 1 << unit.team
 	if unit.team != 0 and unit.team != 1:
 		_other_teams -= 1
 	unit.in_grid = false
@@ -126,6 +157,50 @@ func query_opponents(center: Vector2, radius: float, team: int, out: Array[SimUn
 		_query(_red, _red_out, center, radius, out)
 	else:
 		_query(_blue, _blue_out, center, radius, out)
+
+
+## Used only by the synchronous UnitAI reference selection. Return a read-only array of
+## live units (or the supplied empty scratch). Never retain or modify the returned array.
+func opponent_candidates(
+	center: Vector2, radius: float, team: int, scratch: Array[SimUnit]
+) -> Array[SimUnit]:
+	if not opponent_cache_enabled or _other_teams != 0 or (team != 0 and team != 1):
+		query_opponents(center, radius, team, scratch)
+		return scratch
+	var enemy := 1 - team
+	var cache := _opponent_cache_red if enemy == 1 else _opponent_cache_blue
+	var dirty_bit := 1 << enemy
+	if (_opponent_cache_dirty & dirty_bit) != 0:
+		cache.clear()
+		_opponent_cache_refs[enemy] = 0
+		_opponent_cache_dirty &= ~dirty_bit
+		if opponent_cache_profile:
+			opponent_cache_resets += 1
+	var extent := Vector2(radius, radius)
+	var min_cell := cell_for(center - extent)
+	var max_cell := cell_for(center + extent)
+	var key := Vector4i(min_cell.x, min_cell.y, max_cell.x, max_cell.y)
+	var entry: Variant = cache.get(key)
+	if entry is Array:
+		if opponent_cache_profile:
+			opponent_cache_hits += 1
+		var cached: Array[SimUnit] = entry
+		return cached
+	if opponent_cache_profile:
+		opponent_cache_misses += 1
+	var dense := _red if enemy == 1 else _blue
+	var sparse := _red_out if enemy == 1 else _blue_out
+	var available := OPPONENT_CACHE_MAX_REFS - _opponent_cache_refs[enemy]
+	if cache.size() >= OPPONENT_CACHE_MAX_RECTS or available <= 0:
+		_query(dense, sparse, center, radius, scratch)
+		return scratch
+	var result: Array[SimUnit] = []
+	_query(dense, sparse, center, radius, result)
+	if result.size() <= available:
+		result.make_read_only()
+		cache[key] = result
+		_opponent_cache_refs[enemy] += result.size()
+	return result
 
 
 func _query(

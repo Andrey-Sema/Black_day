@@ -12,6 +12,7 @@ var _repeat: int = 5
 var _units: int = -1
 var _formation: String = ""
 var _mode: String = "default"
+var _cache_probe: bool = false
 var _modes: PackedStringArray = []
 var _phase: Dictionary[StringName, Array] = {}
 var _last: int = 0
@@ -30,6 +31,8 @@ func _initialize() -> void:
 			_modes = arg.trim_prefix("--modes=").split(",", false)
 		elif arg.begins_with("--repeat="):
 			_repeat = maxi(1, arg.trim_prefix("--repeat=").to_int())
+		elif arg == "--cache-probe":
+			_cache_probe = true
 		elif arg.begins_with("--warmup="):
 			_warmup = maxi(1, arg.trim_prefix("--warmup=").to_int())
 		elif arg.begins_with("--ticks="):
@@ -56,7 +59,7 @@ func _initialize() -> void:
 	if _modes.is_empty():
 		_modes.append(_mode)
 	for kind in _modes:
-		if kind not in ["default", "script", "native", "simd", "workers", "auto"]:
+		if kind not in ["default", "cache", "script", "native", "simd", "workers", "auto"]:
 			push_error("Invalid native mode: " + kind)
 			quit(2)
 			return
@@ -70,6 +73,10 @@ func _initialize() -> void:
 					{
 						"godot": Engine.get_version_info()["string"],
 						"debug": OS.is_debug_build(),
+						"editor": OS.has_feature("editor"),
+						"template": OS.has_feature("template"),
+						"release": OS.has_feature("release"),
+						"cache_probe": _cache_probe,
 						"os": OS.get_name(),
 						"cpu": OS.get_processor_name(),
 						"display": DisplayServer.get_name(),
@@ -109,6 +116,8 @@ func _measure(
 	db: GameDB, n: int, layout: String, run: int, watched: Dictionary[String, int]
 ) -> bool:
 	var world := fixture(db, n, layout)
+	world.grid.opponent_cache_enabled = _mode == "cache"
+	world.grid.opponent_cache_profile = _cache_probe
 	if world.units.size() != n or (TargetMirror.enabled and world.grid.target_mirror == null):
 		push_error("Missing combatants or requested GDExtension mode")
 		return false
@@ -116,6 +125,9 @@ func _measure(
 	for i in _warmup:
 		world.step()
 	var warm_count := world.units.size()
+	world.grid.opponent_cache_hits = 0
+	world.grid.opponent_cache_misses = 0
+	world.grid.opponent_cache_resets = 0
 	_phase.clear()
 	var durations: PackedInt64Array = []
 	var wall: PackedInt64Array = []
@@ -152,6 +164,9 @@ func _measure(
 						"repeat": run + 1,
 						"mode": _mode,
 						"native_loaded": world.native != null,
+						"cache_hits": world.grid.opponent_cache_hits,
+						"cache_misses": world.grid.opponent_cache_misses,
+						"cache_resets": world.grid.opponent_cache_resets,
 						"checksum": checksum,
 						"tick": _stats(durations),
 						"instrumented_wall": _stats(wall),
@@ -168,6 +183,55 @@ func _measure(
 			)
 		)
 	)
+	if _cache_probe and _mode == "cache":
+		return _probe_static_target_search(world, n, layout)
+	return true
+
+
+## Narrow-loop control, not an end-to-end timing: use real post-combat states and the same
+## targets in both modes, but no movement/invalidations occur within each pass.
+func _probe_static_target_search(world: SimWorld, n: int, layout: String) -> bool:
+	var reference: PackedInt32Array = []
+	for pair in 5:
+		var order := [false, true] if pair % 2 == 0 else [true, false]
+		for use_cache: bool in order:
+			world.grid.opponent_cache_enabled = false
+			world.grid.opponent_cache_enabled = use_cache
+			world.grid.opponent_cache_profile = false
+			var scratch: Array[SimUnit] = []
+			var choices := PackedInt32Array()
+			choices.resize(world.units.size())
+			var start := Time.get_ticks_usec()
+			for i in world.units.size():
+				var unit := world.units[i]
+				var reach := (
+					UnitAI.BACKUP_REACH + unit.def.radius
+					if unit.def.is_ranged()
+					else unit.def.attack_range + unit.def.radius + world.max_radius + UnitAI.LEASH
+				)
+				var other := UnitAI._nearest_in_grid_reference(world, unit, reach, scratch)
+				choices[i] = other.id if other != null else -1
+			var elapsed := Time.get_ticks_usec() - start
+			if not reference.is_empty() and reference != choices:
+				push_error("Static target search mismatch")
+				return false
+			reference = choices
+			print(
+				"M03_STATIC_SEARCH ",
+				(
+					JSON
+					. stringify(
+						{
+							"fighters": n,
+							"layout": layout,
+							"pair": pair + 1,
+							"queries": choices.size(),
+							"cache": use_cache,
+							"elapsed_us": elapsed,
+						}
+					)
+				)
+			)
 	return true
 
 

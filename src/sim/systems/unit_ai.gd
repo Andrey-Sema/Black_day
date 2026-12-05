@@ -241,7 +241,11 @@ static func _nearest_in_grid_reference(
 	# it (the pick then depended on where the grid lines fell).
 	var centres := reach + unit.def.radius + world.max_body_radius
 	query.clear()
-	world.grid.query_opponents(unit.pos, centres, unit.team, query)
+	var candidates := query
+	if world.grid.opponent_cache_enabled:
+		candidates = world.grid.opponent_candidates(unit.pos, centres, unit.team, query)
+	else:
+		world.grid.query_opponents(unit.pos, centres, unit.team, query)
 	var best: SimUnit = null
 	var best_gap := INF
 	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
@@ -255,7 +259,7 @@ static func _nearest_in_grid_reference(
 	var best_padding := radius + world.max_body_radius + 1.0
 	if world.morale != null:
 		best_padding += SABOTEUR_TARGET_BONUS
-	for other in query:
+	for other in candidates:
 		if other.team == team:
 			continue
 		var distance := position.distance_squared_to(other.pos)

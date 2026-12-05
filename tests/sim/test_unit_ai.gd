@@ -141,3 +141,80 @@ func test_the_defenders_win_five_seconds_after_every_attacker_flees() -> void:
 	assert_eq(world.get_winner(), 0, "the fleeing attackers lost")
 	assert_true(ended >= SimWorld.ROUT_VICTORY_TICKS, "after five seconds of flight")
 	assert_true(world.alive_count(1) > 0, "not after the last fugitive left the field")
+
+
+func test_cached_broad_phase_preserves_exact_ties_and_uses_live_enemy_state() -> void:
+	var world := SimWorld.new(db, 31, BattleSetup.FIELD)
+	var own := world.spawn_squad(&"swordsman", 0, Vector2(500, 320), Vector2.RIGHT, 1).members[0]
+	var low := world.spawn_squad(&"swordsman", 1, Vector2(530, 320), Vector2.LEFT, 1).members[0]
+	var high := world.spawn_squad(&"swordsman", 1, Vector2(470, 320), Vector2.LEFT, 1).members[0]
+	world.grid.opponent_cache_enabled = true
+	world.grid.opponent_cache_profile = true
+	var scratch: Array[SimUnit] = []
+	assert_eq(
+		UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch),
+		low,
+		"lower ID wins even though the other enemy's cell is scanned first"
+	)
+	var before := low.grid_cell
+	low.pos += Vector2(8, 0)
+	world.grid.move(low)
+	assert_eq(low.grid_cell, before)
+	assert_eq(UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch), high)
+	high.state = SimUnit.State.DEAD
+	assert_eq(UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch), low)
+	assert_eq(world.grid.opponent_cache_hits, 2, "movement within a cell and death keep live refs")
+
+
+func test_cached_broad_phase_matches_every_tick_in_a_live_field_battle() -> void:
+	var a := _cache_parity_world()
+	var b := _cache_parity_world()
+	b.grid.opponent_cache_enabled = true
+	b.grid.opponent_cache_profile = true
+	for i in 180:
+		if i == 80:
+			a.spawn_squad(&"gendarme", 0, Vector2(710, 255), Vector2.RIGHT)
+			b.spawn_squad(&"gendarme", 0, Vector2(710, 255), Vector2.RIGHT)
+		a.step()
+		b.step()
+		if a.checksum() != b.checksum() or a.events.size() != b.events.size():
+			fail("candidate cache diverged at tick %d" % a.tick)
+			return
+		for j in a.units.size():
+			if a.units[j].target_id != b.units[j].target_id:
+				fail(
+					(
+						"candidate cache changed target at tick %d for unit %d"
+						% [a.tick, a.units[j].id]
+					)
+				)
+				return
+	assert_true(b.grid.opponent_cache_hits > 0 and b.grid.opponent_cache_misses > 0)
+	assert_true(b.grid.opponent_cache_resets > 2, "reinforcement and moving combatants")
+	assert_empty(b.validate())
+
+
+func _cache_parity_world() -> SimWorld:
+	var world := BattleSetup.open_field(db, 31, {}, {})
+	for i in 4:
+		var y := 200.0 + 55.0 * i
+		world.spawn_squad(&"swordsman", 0, Vector2(950, y), Vector2.RIGHT)
+		world.spawn_squad(&"militia", 1, Vector2(1090, y), Vector2.LEFT)
+	world.set_team_advance(0, 1)
+	world.set_team_advance(1, -1)
+	return world
+
+
+func test_cached_broad_phase_rechecks_wall_height_after_a_cache_hit() -> void:
+	var world := _siege_world()
+	var own := world.spawn_squad(&"swordsman", 0, Vector2(500, 320), Vector2.RIGHT, 1).members[0]
+	var foe := world.spawn_squad(&"swordsman", 1, Vector2(530, 320), Vector2.LEFT, 1).members[0]
+	world.grid.opponent_cache_enabled = true
+	world.grid.opponent_cache_profile = true
+	var scratch: Array[SimUnit] = []
+	assert_eq(UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch), foe)
+	foe.z = world.siege.fortress.height
+	assert_eq(UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch), null)
+	foe.z = 0.0
+	assert_eq(UnitAI._nearest_in_grid_reference(world, own, 42.0, scratch), foe)
+	assert_eq(world.grid.opponent_cache_hits, 2, "line/height validity is never cached")

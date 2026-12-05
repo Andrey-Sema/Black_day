@@ -31,6 +31,7 @@ func test_soldier_target_search_matches_a_plain_scan() -> void:
 	var checked := 0
 	var query: Array[SimUnit] = []
 	for world in _battles():
+		world.grid.opponent_cache_enabled = true
 		var tick := 0
 		for sample in SAMPLE_TICKS:
 			while tick < sample and world.get_winner() == SimWorld.NO_WINNER:
