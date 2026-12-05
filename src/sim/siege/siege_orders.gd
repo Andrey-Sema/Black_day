@@ -516,6 +516,7 @@ static func _strike_engine(
 	for unit in squad.members:
 		if not unit.is_alive() or not _engine_in_reach(siege, unit, machine, reach):
 			continue
+		var show_attack := machine.active()
 		if shoot:
 			if not BattleSupplies.pay_shot(world, unit):
 				continue
@@ -530,6 +531,8 @@ static func _strike_engine(
 			)
 			var blow := troop_damage(siege, unit.def, damage, false)
 			machine.damage(maxi(1, blow * machine.troop_percent / 100))
+		if show_attack:
+			world.events.append(SimEvent.weapon_at(unit, machine.pos, shoot))
 
 
 ## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines

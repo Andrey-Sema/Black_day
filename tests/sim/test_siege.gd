@@ -277,6 +277,36 @@ func test_every_foot_squad_inside_the_keep_can_hit_a_ram_at_the_gate() -> void:
 			assert_true(ram.hp < ram.profile.hp, "%s damaged the ram" % kind)
 
 
+func test_captain_swings_at_engine_and_keeps_control_after_destroying_it() -> void:
+	var spot := Vector2(1780, 400)
+	var captain := _spawn(&"captain", spot)
+	var unit := captain.members[0]
+	var original_hp := unit.hp
+	_spawn(&"militia", Vector2(3020, 570), 1)
+	var ram := _engine(&"ram", _wall.gate_index)
+	ram.pos = spot + Vector2(34, 0)
+	ram.state = SiegeMachine.State.WORK
+	ram.ready_at = 100000
+	ram.hp = 1
+	_apply(ACTION.ATTACK_ENGINE, ram.id, [captain.id])
+	var swung := false
+	for tick in 20:
+		_world.step()
+		for event: SimEvent in _world.events:
+			if event.type == SimEvent.Type.SWING and event.source_id == unit.id:
+				swung = event.to == ram.pos and event.target_id == -1
+		if swung:
+			break
+	assert_true(swung, "the finishing blow reaches the sprite animator")
+	assert_eq(ram.state, SiegeMachine.State.DESTROYED)
+	assert_eq(unit.hp, original_hp, "our own finishing blow cannot hurt the hero")
+	assert_eq(_world.get_squad(captain.id), captain, "the hero remains under player control")
+	assert_false(_siege.tasks.has(captain.id))
+	_world.queue_command(MoveCommand.create(_world.tick + 1, [captain.id], spot + Vector2(0, 120)))
+	_run(85)
+	assert_true(captain.anchor.y > spot.y + 80)
+
+
 func test_soldiers_hit_siege_engines_ten_percent_harder() -> void:
 	assert_near(_db.siege.number("troop_engine_damage"), 1.1)
 	var musket := _db.get_unit(&"musketeer")
