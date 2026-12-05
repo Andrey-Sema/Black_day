@@ -73,8 +73,9 @@ func receive(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		reset_gestures()
-		if hud.engines.aiming:
+		if hud.engines.aiming or hud.engines.camp_armed():
 			hud.engines.cancel_aim()
+			hud.engines.cancel_camp()
 			_battle.get_viewport().set_input_as_handled()
 			return
 		# Menus handle cancel immediately without accessing the simulation.
@@ -307,6 +308,8 @@ func _handle_engine_click(point: Vector2) -> bool:
 	if not panel.visible or _battle.world.assault_player == null:
 		return false
 	var siege := _battle.world.siege
+	if panel.place_camp(_battle.world, point):
+		return true
 	if panel.target_at(siege, point):
 		return true
 	var engine := SiegeView.pick_machine(siege, point)
@@ -338,6 +341,10 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		return
 	var projected := _battle.get_global_transform_with_canvas().affine_inverse() * viewport_point
 	var engines := _battle._hud.engines
+	if engines.visible and engines.camp_armed():
+		if pressed:
+			engines.cancel_camp()
+		return
 	if engines.visible and engines.aiming and _battle.world.assault_player != null:
 		if pressed:
 			engines.target_at(_battle.world.siege, projected)

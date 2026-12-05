@@ -33,6 +33,7 @@ var _hint_held: bool = false
 var _pending_reinforcements: Array[Array] = []
 var _pending_engine_orders: Array[Vector2i] = []
 var _pending_engine_purchases: Array[StringName] = []
+var _pending_camp_builds: Array[Array] = []
 
 
 func _init() -> void:
@@ -88,6 +89,10 @@ func _on_engine_purchase(kind: StringName) -> void:
 	_pending_engine_purchases.append(kind)
 
 
+func _on_camp_build(kind: StringName, point: Vector2) -> void:
+	_pending_camp_builds.append([kind, point])
+
+
 ## Called only after the previous simulation job has been collected.
 func _flush_support_orders() -> void:
 	for data in _pending_reinforcements:
@@ -115,6 +120,13 @@ func _flush_support_orders() -> void:
 			break
 		_submit(AssaultPlayerCommand.hire_engine(world.tick + 1, kind))
 	_pending_engine_purchases.clear()
+	for data in _pending_camp_builds:
+		if world.assault_player == null:
+			break
+		var kind: StringName = data[0]
+		var point: Vector2 = data[1]
+		_submit(AssaultPlayerCommand.build_camp(world.tick + 1, kind, point))
+	_pending_camp_builds.clear()
 
 
 ## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.

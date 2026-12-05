@@ -22,6 +22,8 @@ var slow_until: int = 0
 var marked_until: int = 0
 ## Forced march from the field edge, as for squads (SimSquad.march_x).
 var player_ordered: bool = false
+## Explicit player camp identity; EnemyCamp's own works do not set this.
+var expedition_work: StringName
 var march_x: float = 0.0
 var march_speed: float = 1.0
 ## Squad that carries this ladder (LadderCrew.attach), or -1 for an engine that moves on

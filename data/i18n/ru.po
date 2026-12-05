@@ -7083,3 +7083,63 @@ msgstr "Больше осадных орудий разместить нельз
 
 msgid "Order your siege engines, then breach the wall and take the keep."
 msgstr "Отдайте приказы осадным орудиям, пробейте стену и возьмите крепость."
+
+msgid "Workshop"
+msgstr "Мастерская"
+
+msgid "Powder depot"
+msgstr "Пороховой склад"
+
+msgid "Expedition camp buildings"
+msgstr "Постройки штурмового лагеря"
+
+msgid "Place camp building"
+msgstr "Построить в лагере"
+
+msgid "Cancel placement"
+msgstr "Отменить размещение"
+
+msgid "Bought today"
+msgstr "Куплено сегодня"
+
+msgid "Not enough gold for this camp building."
+msgstr "Не хватает золота на постройку в лагере."
+
+msgid "Build in the expedition camp once the assault begins."
+msgstr "Стройте в штурмовом лагере после начала боя."
+
+msgid "Click or tap a clear spot in your camp."
+msgstr "Выберите свободное место в лагере."
+
+msgid "Last placement rejected: %s"
+msgstr "Не удалось разместить: %s"
+
+msgid "Unknown camp building."
+msgstr "Неизвестная постройка лагеря."
+
+msgid "This camp building was already bought today."
+msgstr "Эту постройку уже купили сегодня."
+
+msgid "Build inside your expedition camp."
+msgstr "Стройте внутри своего штурмового лагеря."
+
+msgid "The site is occupied."
+msgstr "Это место занято."
+
+msgid "Camp construction unlocks when the assault starts."
+msgstr "Строительство в лагере откроется с началом штурма."
+
+msgid "Camp built: %s"
+msgstr "В лагере построено: %s"
+
+msgid "New squads muster at the camp barracks."
+msgstr "Нанятые отряды собираются у полевой казармы."
+
+msgid "Heals nearby soldiers who are not fighting."
+msgstr "Лечит ближайших бойцов, пока они не сражаются."
+
+msgid "Repairs nearby siege engines that are holding position."
+msgstr "Чинит ближайшие осадные орудия, которые стоят на месте."
+
+msgid "Replenishes your army's powder from a limited reserve."
+msgstr "Пополняет порох армии из ограниченного запаса."

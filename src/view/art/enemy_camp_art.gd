@@ -90,6 +90,8 @@ static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: Str
 
 
 static func machine_title(camp: EnemyCamp, machine: SiegeMachine) -> String:
+	if machine.expedition_work != &"":
+		return StoryFieldCamp.title(machine.expedition_work)
 	if machine.profile.id == &"camp_works":
 		var kind := _building_kind(camp, machine)
 		if not kind.is_empty():
@@ -98,6 +100,10 @@ static func machine_title(camp: EnemyCamp, machine: SiegeMachine) -> String:
 
 
 static func _building_kind(camp: EnemyCamp, machine: SiegeMachine) -> String:
+	if machine.expedition_work != &"":
+		return (
+			"smithy" if machine.expedition_work == &"workshop" else String(machine.expedition_work)
+		)
 	if camp == null:
 		return ""
 	var index := camp.building_ids.find(machine.id)
