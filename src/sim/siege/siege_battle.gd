@@ -26,7 +26,13 @@ var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.
 var towers: Dictionary[int, SiegeTower] = {}
 ## Walls, towers and traps built on the open field rather than on the keep's wall.
-var works: FieldWorks
+var works: FieldWorks:
+	set(value):
+		# Every field works, also a campaign fort's rebuilt ones, see the wall's traps and towers
+		# (0.21.0: rebuilt works saw neither, and a tower could stand on the moat).
+		works = value
+		works.wall_traps = traps
+		works.wall_towers = towers
 ## Where the attackers have died and traps wait (their routing round field works).
 var danger: DangerMap = DangerMap.new()
 var traps: Dictionary[int, SiegeTrap] = {}
@@ -74,7 +80,6 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2, legacy_march: bool = false) -
 	catalog = p_catalog
 	fortress = SiegeFortress.new(catalog, bounds, legacy_march)
 	works = FieldWorks.new(catalog, fortress)
-	works.wall_traps = traps
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")
 	# The powder store stands in the courtyard south of the gate road, well back from the

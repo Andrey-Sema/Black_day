@@ -317,20 +317,65 @@ func test_building_behind_the_keep_is_allowed_but_no_overlap_with_keep() -> void
 	assert_false(CampaignBuildings.blocker(siege, siege.keep.point).is_empty())
 
 
-func test_a_free_tower_stays_off_the_strip_under_the_keeps_wall() -> void:
-	# The strip along the keep's wall belongs to its own towers (bastions in the masonry, the
-	# tower rows behind it): a field tower is refused there on either side, and fits past it.
+func test_a_free_tower_stands_right_behind_the_wall_but_off_its_lane_gate_and_towers() -> void:
+	# 0.21.0, by request: the strip inside the keep's wall was closed to free towers. Now only a
+	# lane along the wall (defenders climb there, a breach opens there), the gate road and the
+	# ground of the keep's own wall towers stay clear; outside the old clearance holds.
 	var state := CampaignState.start(db, 87, 0, 0)
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	var works := world.siege.works
-	var wall := world.siege.fortress
+	var siege := world.siege
+	var works := siege.works
+	var wall := siege.fortress
 	var y := wall.segments[5].center()
-	for dx: float in [-140.0, -90.0, 0.0, 60.0, 100.0]:
+	var close := wall.x - wall.half_width - CourtyardTowers.LANE
+	var size := siege.catalog.number("field_tower_size")
+	var snug := Vector2(close - size * 0.5 - 1.0, y)
+	assert_eq(works.blocker(FieldWorks.TOWER, snug), "", "right behind the lane")
+	assert_eq(
+		works.blocker(FieldWorks.TOWER, snug + Vector2(4.0, 0.0)), "Too close to the keep's wall."
+	)
+	for dx: float in [0.0, 60.0, 100.0]:
 		var reason := works.blocker(FieldWorks.TOWER, Vector2(wall.x + dx, y))
 		assert_eq(reason, "Too close to the keep's wall.", "refused %+.0f px from the wall" % dx)
-	assert_eq(works.blocker(FieldWorks.TOWER, Vector2(wall.x - 200.0, y)), "", "fits inside")
-	assert_eq(works.blocker(FieldWorks.TOWER, Vector2(wall.x + 140.0, y)), "", "fits outside")
-	var order := SiegeCommand.build_on_field(
-		world.siege, ACTION.BUILD_TOWER, &"ballista", Vector2(wall.x - 90.0, y)
+	assert_eq(
+		works.blocker(FieldWorks.WALL, snug), "Too close to the keep's wall.", "walls keep off"
 	)
-	assert_eq(order, "Too close to the keep's wall.", "the order refuses it like the preview")
+	var gate := wall.segments[wall.gate_index]
+	var at_gate := Vector2(snug.x, gate.center())
+	assert_eq(works.blocker(FieldWorks.TOWER, at_gate), "Keep the gate road clear.")
+	var keep_tower: SiegeTower
+	for site: int in siege.towers:
+		if siege.towers[site].profile.id == &"cannon":
+			keep_tower = siege.towers[site]  # mid-wall, away from the gates
+	var on_it := Vector2(wall.x - CourtyardTowers.SETBACK - 30.0, float(keep_tower.site))
+	assert_eq(works.blocker(FieldWorks.TOWER, on_it), "Too close to another work.")
+	var built := SiegeCommand.build_on_field(siege, ACTION.BUILD_TOWER, &"ballista", snug)
+	assert_eq(built, "", "the order builds it like the preview")
+	var tower := works.tower_at(snug, 0.0)
+	assert_true(tower != null, "it stands")
+	# Defenders still climb the section the tower stands behind.
+	var squad := world.spawn_squad(&"archer", 0, Vector2(wall.x - 300.0, y), Vector2.RIGHT)
+	var climb := SiegeCommand.create(0, ACTION.MOUNT, wall.segments[5].index, [squad.id])
+	assert_eq(climb.validate(world), "")
+	climb.apply(world)
+	for i in SimWorld.TICK_RATE * 20:
+		world.step()
+		if squad.wall_section >= 0:
+			break
+	assert_true(squad.wall_section >= 0, "the defenders got up past the tower")
+	assert_empty(world.validate())
+
+
+func test_a_campaign_fort_keeps_field_works_off_the_traps_before_its_wall() -> void:
+	# The campaign rebuilds its fort on fresh field works; they did not see the moat, stakes and
+	# tar pit before the wall, and a tower or a trap could be put on top of them.
+	var state := CampaignState.start(db, 87, 0, 0)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var siege := world.siege
+	assert_false(siege.traps.is_empty(), "the keep starts with traps before its wall")
+	for key: int in siege.traps:
+		var trap: SiegeTrap = siege.traps[key]
+		assert_eq(
+			siege.works.blocker(FieldWorks.TOWER, trap.position), "Too close to another work."
+		)
+		assert_eq(siege.works.blocker(FieldWorks.TRAP, trap.position), "Too close to another work.")

@@ -21,11 +21,11 @@ const CURTAIN_MODULE_SPAN: float = 128.0
 const HALF_MODULE_SPAN: float = 64.0
 ## Where a wall tower's foot stands from the wall line (projected px): back in the courtyard,
 ## clear of the rampart, so the picture does not lean on the wall.
-const TOWER_SETBACK := Vector2(-92, -6)
+const TOWER_SETBACK := Vector2(-CourtyardTowers.SETBACK, -6)
 ## How much deeper in the courtyard the second line of towers stands (TowerLines),
 ## so neighbours only touch instead of one picture standing over the next (a tower is about
 ## 140 px tall, a wall section only 85 px once projected).
-const TOWER_ROW_STEP := Vector2(-56, 0)
+const TOWER_ROW_STEP := Vector2(-CourtyardTowers.LINE_DEPTH, 0)
 ## The gate's twin towers (tools/art/gate_towers.py): their outer face from the wall line, how
 ## far either stands along the wall from the gate's centre, how deep each is, and the height of
 ## the finial their pennons fly from (field px).

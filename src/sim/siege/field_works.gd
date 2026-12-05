@@ -11,7 +11,7 @@ const TRAP := &"trap"
 const BUILDING := &"building"
 ## Waypoints round a solid keep this far off its corners (px), past the body radius.
 const DETOUR_MARGIN: float = 12.0
-## Nothing is built this close to the keep's wall line: its towers and walk stand there.
+## Nothing but towers is built this close to the keep's wall line (CourtyardTowers).
 const WALL_CLEARANCE_INSIDE: float = 110.0
 const WALL_CLEARANCE_OUTSIDE: float = 60.0
 ## Wall pieces placed this close to the end of a piece of the same direction join it.
@@ -43,6 +43,8 @@ var buildings: Array[SiegeBuilding] = []
 ## The traps in front of the keep's wall (SiegeBattle.traps, shared): a field work may not stand
 ## on them (0.18.0: a tower showed green over a pit and was built into it).
 var wall_traps: Dictionary[int, SiegeTrap] = {}
+## The keep's wall towers by site (SiegeBattle.towers, shared): free towers keep off their ground.
+var wall_towers: Dictionary[int, SiegeTower] = {}
 ## Bumped on every build and loss, so views and caches know to refresh.
 var revision: int = 0
 var _next_id: int = 1
@@ -193,12 +195,7 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	var area := footprint(kind, point, across)
 	if not fortress.bounds.encloses(area):  # flush with the edge, so a line can close it
 		return "Too close to the field edge."
-	var strip := Rect2(
-		fortress.x - fortress.half_width - WALL_CLEARANCE_INSIDE,
-		fortress.bounds.position.y,
-		fortress.half_width * 2.0 + WALL_CLEARANCE_INSIDE + WALL_CLEARANCE_OUTSIDE,
-		fortress.bounds.size.y
-	)
+	var strip := CourtyardTowers.strip(self, kind)
 	var joined := (
 		kind == WALL and (attached_section(point, across) != null or _butt_joint(point, across))
 	)
@@ -211,6 +208,9 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 		)
 	):
 		return "Too close to the keep's wall."
+	var behind := CourtyardTowers.blocker(self, area) if kind == TOWER else ""
+	if not behind.is_empty():
+		return behind
 	return "Too close to another work." if _crowded(kind, area) else ""
 
 
