@@ -54,44 +54,87 @@ def materials():
     }
 
 
-class Layout:
-    """One look's growth in cell coordinates: u east of the foot, v north, h world height."""
+RUN = 3  # modules in one period of a run's growth (WallGrowth.RUN)
 
-    def __init__(self, look, span=96.0, top=80.0, variant=0):
+
+class Layout:
+    """One look's growth in cell coordinates: u east of the foot, v north, h world height.
+
+    A run layout (run_span set) is one strip of RUN modules whose noise and vines wrap round
+    with the strip: module `index` shows the strip from index * run_span, so module k's east end
+    continues into module k + 1's west end, and the last into the first. Laid in that order
+    along a wall (WallGrowth.dress) the growth has no seam at the joints. A piece layout (gates,
+    corners: they stand alone) thins out before the cell's ends instead (see `ragged`)."""
+
+    def __init__(self, look, span=96.0, top=80.0, index=0, run_span=None):
         p = LOOKS[look]
-        rng = random.Random(p["seed"] + 101 * variant)
+        rng = random.Random(p["seed"])
         self.p = p
         self.top = top
+        self.run_span = run_span
+        self.period = run_span * RUN if run_span else None
+        self.offset = index * run_span if run_span else 0.0
         self.shift = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
         self.vines = []
-        for _ in range(p["vines"]):
-            a = rng.uniform(-span * .7, span * .2)
-            b = min(a + rng.uniform(30, 70), span * .72)
-            self.vines.append((a, b, rng.uniform(22, 52), rng.uniform(3, 7), rng.random()))
+        # a run's strip is RUN modules long: as many festoons per length as on a lone piece
+        count = max(1, round(p["vines"] * self.period / 160)) if run_span else p["vines"]
+        for i in range(count):
+            if run_span:
+                a = (i + rng.uniform(0, .8)) * self.period / count
+            else:
+                a = rng.uniform(-span * .7, span * .2)
+            length = rng.uniform(30, 70)
+            if not run_span:
+                length = min(length, span * .72 - a)
+            self.vines.append((a, length, rng.uniform(22, 52), rng.uniform(3, 7), rng.random()))
+
+    def along(self, u, a=0.0):
+        """How far local u lies past strip coordinate `a` (wrapping round a run's strip)."""
+        d = u + self.offset - a
+        return d % self.period if self.period else d
+
+    def local(self, at):
+        """The local u of strip coordinate `at` nearest this module's centre."""
+        d = at - self.offset
+        if self.period:
+            d = (d + self.period / 2) % self.period - self.period / 2
+        return d
+
+    def at(self, u, v, h, s_uv, s_h):
+        """Noise coordinates of a point: on a run, u goes round a circle as long as the strip,
+        so the noise wraps with it and keeps its scale."""
+        if not self.period:
+            return Vector((u * s_uv, v * s_uv, h * s_h)) + self.shift
+        r = self.period / math.tau
+        t = (u + self.offset) / r
+        return Vector((r * math.cos(t) * s_uv, r * math.sin(t) * s_uv,
+                       h * s_h + v * s_uv)) + self.shift
 
     def vine_height(self, vine, u):
-        a, b, level, sag, _ = vine
-        t = (u - a) / (b - a)
+        a, length, level, sag, _ = vine
+        t = self.along(u, a) / length
         return level - sag * math.sin(math.pi * t) if 0 <= t <= 1 else None
 
     def ivy_cover(self, u, v, h, facing):
         """Colonies are blobs of a low noise; the ground and the top of the wall lower the bar
         (ivy climbs from the earth and spills over the parapet), height raises it."""
-        blob = noise.noise(Vector((u * .055, v * .055, h * .03)) + self.shift)
         if not facing:
             return False  # the walk and the copings are trodden: moss only
+        blob = noise.noise(self.at(u, v, h, .055, .03))
         climb = max(0.0, 1 - max(h, 0) / self.p["climb"])
         spill = max(0.0, 1 - (self.top - h) / self.p["hang"]) if h <= self.top + 6 else 0.0
         return blob + .55 * max(climb, spill) > self.p["ivy"]
 
 
-def grow(masonry, look, cells, origin, frame, foot_height, spacing=.8, catch=True, variant=0):
+def grow(masonry, look, cells, origin, frame, foot_height, spacing=.8, catch=True, index=0,
+         run_span=None):
     """Grows `look` over the `masonry` objects and returns the growth objects.
 
     cells: cell indices to grow on; origin(index): the cell's foot in Blender space;
     frame(index): its screen rect (x0, x1, up0, up1) in camera units; foot_height: Blender z
-    per world height unit; variant: another layout of the same look, for the modules of a
-    long run (WallGrowth.dress mixes them). The camera looks along (0, COS, -DEPTH)."""
+    per world height unit; run_span: the module's length if the sheet's cells are modules of a
+    long run, which then show module `index` of the look's strip (Layout). The camera looks
+    along (0, COS, -DEPTH)."""
     view = Vector((0, build.COS, -build.DEPTH))
     up_axis = Vector((0, build.DEPTH, build.COS))
     verts, polys = [], []
@@ -105,12 +148,12 @@ def grow(masonry, look, cells, origin, frame, foot_height, spacing=.8, catch=Tru
         for obj in masonry:
             obj.is_shadow_catcher = True
     M = materials()
-    layout = Layout(look, variant=variant)
+    layout = Layout(look, index=index, run_span=run_span)
     made = []
     for index in cells:
         o = origin(index)
         x0, x1, s0, s1 = frame(index)
-        rng = random.Random(1000 * look + 7 * variant)  # same layout in every cell
+        rng = random.Random(1000 * look + 7 * index)  # same layout in every cell
         b = build.Builder(seed=index, bevel=0, scale_z=False)
         columns = {}
 
@@ -126,22 +169,37 @@ def grow(masonry, look, cells, origin, frame, foot_height, spacing=.8, catch=Tru
                     columns.setdefault(key_of(sx), []).append(hit)
                 sx += spacing
             su += spacing
+        # A piece's stone from end to end: its growth thins out before either end on a ragged
+        # line, so it never cuts a clump straight at the joint with the next module. A run's
+        # module needs no margin: its strip carries on in the next module.
+        ends = [(p - o).x for column in columns.values() for p, *_ in column]
+        lo, hi = (min(ends), max(ends)) if ends else (0.0, 0.0)
+        if run_span:
+            lo, hi = -1e9, 1e9
         for column in columns.values():
             for p, n, _, _ in column:
                 if n.dot(view) > 0:
                     n = -n
                 local = p - o
                 u, v, h = local.x, local.y, local.z / foot_height
-                q = Vector((u * .11, v * .11, h * .11)) + layout.shift
-                place(b, M, layout, rng, p, n, u, v, h, q)
-        stems(b, M, layout, rng, columns, o, foot_height, key_of)
+                q = layout.at(u, v, h, .11, .11)
+                place(b, M, layout, rng, p, n, u, v, h, q, min(u - lo, hi - u))
+        stems(b, M, layout, rng, columns, o, foot_height, key_of, lo, hi)
         made += b.finish()
     return made
 
 
-def place(b, M, layout, rng, p, n, u, v, h, q):
+def ragged(layout, v, h):
+    """How far from a cell's end the growth stops, wandering with height (world px)."""
+    return 3.0 + 8.0 * (.5 + .5 * noise.noise(Vector((v * .1, h * .13, 7.3)) + layout.shift))
+
+
+def place(b, M, layout, rng, p, n, u, v, h, q, edge=99.0):
     facing = n.z < .55
-    if layout.ivy_cover(u, v, h, facing) and rng.random() < .6:
+    margin = ragged(layout, v, h)
+    if edge < margin * .35:
+        return
+    if layout.ivy_cover(u, v, h, facing) and edge > margin and rng.random() < .6:
         leaf(b, rng.choice(M["ivy"]), rng, p, n, rng.uniform(1.3, 2.1), rng.uniform(.3, 1.6))
         return
     # Moss: tops and the damp foot, in patches.
@@ -156,7 +214,7 @@ def place(b, M, layout, rng, p, n, u, v, h, q):
     for vine in layout.vines:
         level = layout.vine_height(vine, u)
         if level is not None and abs(h - level - 1.5) < 3.4 + wobble * 1.2 \
-                and rng.random() < .5:
+                and edge > margin + 1 and rng.random() < .5:
             leaf(b, rng.choice(M["vine"]), rng, p, n, rng.uniform(2.0, 3.0),
                  rng.uniform(.6, 2.0))
             return
@@ -199,9 +257,12 @@ def cushion(b, mat, rng, p, n, r):
     b.solid(mat, ring + [top], faces)
 
 
-def stems(b, M, layout, rng, columns, o, foot_height, key_of):
-    """Woody stems where they show: vine festoons and trunks, the foot of ivy colonies."""
+def stems(b, M, layout, rng, columns, o, foot_height, key_of, lo=-1e9, hi=1e9):
+    """Woody stems where they show: vine festoons and trunks, the foot of ivy colonies;
+    none within the ragged margin at the cell's ends (lo, hi: its stone's u range)."""
     def surface_at(u, h):
+        if min(u - lo, hi - u) < ragged(layout, 0.0, h) + 2:
+            return None
         best = None
         for p, n, _, _ in columns.get(key_of(o.x + u), ()):
             if n.z > .55:
@@ -216,27 +277,31 @@ def stems(b, M, layout, rng, columns, o, foot_height, key_of):
             if a is not None and c is not None and (a - c).length < 3.5:
                 b.log(mat, a, c, radius, 5)
 
+    ends = [(p - o).x for column in columns.values() for p, *_ in column]
+    u0, u1 = (min(ends), max(ends)) if ends else (0.0, 0.0)
     for vine in layout.vines:
-        a, c, level, sag, trunk_at = vine
+        a, length, level, sag, trunk_at = vine
         points = []
-        u = a
-        while u <= c:
-            s = surface_at(u, layout.vine_height(vine, u))
+        u = u0
+        while u <= u1:
+            top = layout.vine_height(vine, u)
+            s = surface_at(u, top) if top is not None else None
             points.append(s[0] + s[2] * .5 if s else None)
             u += 1.2
         run(points, .35, M["stem"])
-        trunk_u = a + (c - a) * (.15 + .3 * trunk_at)
+        trunk_u = layout.local(a + length * (.15 + .3 * trunk_at))
         top = layout.vine_height(vine, trunk_u)
         trunk = []
         h = 0.5
-        while top is not None and h < top:
+        while top is not None and u0 <= trunk_u <= u1 and h < top:
             s = surface_at(trunk_u + math.sin(h * .5) * .8, h)
             trunk.append(s[0] + s[2] * .6 if s else None)
             h += 1.2
         run(trunk, .55, M["stem"])
         for _ in range(layout.p["grapes"]):
-            gu = rng.uniform(a + 4, c - 4)
-            s = surface_at(gu, layout.vine_height(vine, gu) - 2.0)
+            gu = layout.local(a + rng.uniform(4, length - 4))
+            top = layout.vine_height(vine, gu)
+            s = surface_at(gu, top - 2.0) if top is not None and u0 <= gu <= u1 else None
             if s:
                 base = s[0] + s[2] * 1.2
                 for k in range(5):

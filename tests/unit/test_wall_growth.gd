@@ -49,27 +49,28 @@ func test_a_battle_keeps_its_look_and_looks_vary_between_battles() -> void:
 	assert_eq(seen.size(), WallGrowth.LOOKS, "twelve battles should show every look")
 
 
-func test_long_runs_mix_bare_stone_and_two_layouts() -> void:
-	var worn: Array[int] = [0, 0, 0]
-	for i in 200:
-		worn[WallGrowth.dress(1, Vector2(900.0, 64.0 * i)) + 1] += 1
-	assert_true(worn[0] > 20 and worn[0] < 100, "bare %d of 200" % worn[0])
-	assert_true(worn[1] > 30 and worn[2] > 30, "layouts %d and %d" % [worn[1], worn[2]])
-	assert_eq(WallGrowth.dress(0, Vector2.ZERO), -1)
+func test_a_run_wears_its_strip_module_by_module() -> void:
+	# Consecutive modules wear consecutive pieces of the strip, wrapping round: the growth
+	# carries on over every joint (no clump cut straight where the next module starts).
+	for i in 12:
+		var spot := Vector2(64.0 * i + 32.0, 900.0)
+		assert_eq(WallGrowth.dress(2, spot, 64.0), i % WallGrowth.RUN)
+	assert_eq(WallGrowth.dress(0, Vector2.ZERO, 64.0), -1)
 	var runs: Array[Texture2D] = [
-		MarchFortress.ATLAS, MarchFortress.RING_CURTAIN, MarchFortress.RING_SIDE_64
+		MarchFortress.ATLAS,
+		MarchFortress.RING_CURTAIN,
+		MarchFortress.RING_SIDE_64,
+		MarchFortress.RING_FRONT_64,
 	]
 	for atlas in runs:
 		for look in range(1, WallGrowth.LOOKS):
-			var second := WallGrowth.sheet(atlas, look, 1)
-			assert_true(second != null and second != WallGrowth.sheet(atlas, look), "no b layout")
-	assert_true(
-		(
-			WallGrowth.sheet(MarchFortress.RING_FRONT_64, 2, 1)
-			!= WallGrowth.sheet(MarchFortress.RING_FRONT_64, 2)
-		)
-	)
-	# Atlases of single pieces have one layout: the second falls back to it.
+			var seen := {}
+			for piece in WallGrowth.RUN:
+				var sheet := WallGrowth.sheet(atlas, look, piece)
+				assert_true(sheet != null, "%s %d %d" % [atlas.resource_path, look, piece])
+				seen[sheet] = true
+			assert_eq(seen.size(), WallGrowth.RUN, "a piece of the strip is missing")
+	# Gates and corners stand alone: one layout, thinning out before their ends.
 	assert_eq(
 		WallGrowth.sheet(MarchFortress.GATEHOUSE, 1, 1),
 		WallGrowth.sheet(MarchFortress.GATEHOUSE, 1)

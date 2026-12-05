@@ -61,21 +61,32 @@ Riot объясняет, как эффект сообщает о действи�
 `bake_gatehouse.py` с флагом `--overgrowth=1|2`: кладка становится ловцом теней (не видна,
 но держит тени листьев), растения садятся лучами со стороны камеры только на видимый камень
 (`tools/art/bd/overgrowth.py`). Плющ растёт на лицевых гранях, на проходе и на верхах — только
-мох. Чтобы длинная стена не повторялась обоями, у атласов длинных участков (`ramparts`,
-`ring_curtain`, `ring_curtain_64`, `ring_front_64`) есть второй рисунок того же облика (суффикс
-`b`, флаг `--variant=1`), и модули по месту выбирают голый камень или один из двух рисунков
-(`WallGrowth.dress`): зелень носят 70 % модулей в облике 1 и 90 % в облике 2. Ворота и углы
-стоят по одному и одеты всегда.
+мох.
 
-Перезапекание всех 18 слоёв (около 10 минут; вторые рисунки — те же команды с `--variant=1`
-для первых четырёх флагов ниже):
+Стыки модулей без швов. Длинный участок стены — ряд одинаковых модулей, и рисунок, обрезанный
+по краю клетки, давал прямые вертикальные срезы плюща на каждом стыке. Поэтому у атласов
+длинных участков (`ramparts`, `ring_curtain`, `ring_curtain_64`, `ring_front_64`) облик запечён
+как полоса из трёх модулей, свёрнутая в кольцо (шум и гирлянды лозы идут по окружности длиной
+в полосу, `Layout` в `overgrowth.py`): модуль 0, 1, 2 — файлы `<атлас>_<облик>.png`, `…b.png`,
+`…c.png` (флаг `--module=0|1|2`). Игра кладёт их по порядку вдоль стены
+(`WallGrowth.dress`: номер модуля по месту, по модулю 3), так что восточный край модуля
+продолжается в западном краю следующего, а третий — в первом: зелень переходит через стык, и
+рисунок повторяется лишь раз в три модуля. Ворота и углы стоят по одному: их зелень сходит на
+нет до краёв по рваной линии (`ragged`), чтобы не обрываться на стыке с соседним модулем.
+
+Перезапекание всех 34 слоёв (около 25 минут):
 
 ```bash
-for look in 1 2; do for flags in "" "--gatehouse" "--ring-curtain" \
-    "--ring-curtain --half-module" "--ring-curtain --ring-front --half-module" \
-    "--gatehouse --ring-rear" "--gatehouse --half-module" \
-    "--gatehouse --ring-rear --half-module" "--ring-corners"; do
-  blender -b -t 4 -P tools/art/bake_gatehouse.py -- $flags --overgrowth=$look
-done; done
+for look in 1 2; do
+  for flags in "" "--ring-curtain" "--ring-curtain --half-module" \
+      "--ring-curtain --ring-front --half-module"; do
+    for m in 0 1 2; do
+      blender -b -t 4 -P tools/art/bake_gatehouse.py -- $flags --overgrowth=$look --module=$m
+    done
+  done
+  for flags in "--gatehouse" "--gatehouse --ring-rear" "--gatehouse --half-module" \
+      "--gatehouse --ring-rear --half-module" "--ring-corners"; do
+    blender -b -t 4 -P tools/art/bake_gatehouse.py -- $flags --overgrowth=$look
+  done
+done
 ```
-
