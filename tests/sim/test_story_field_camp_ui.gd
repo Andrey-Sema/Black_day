@@ -17,7 +17,8 @@ func test_click_and_tap_build_only_inside_the_expedition_camp() -> void:
 	_battle._story.profile.completed = PackedStringArray([_battle.db.story.start])
 	_battle._story.request("deploy", "ridge_pass")
 	await _frames(3)
-	assert_false(hud.engines.visible, "camp builds unlock only once the battle starts")
+	assert_true(hud.engines.visible, "the camp is visible during preparations")
+	assert_false(hud.engines._combat.is_visible_in_tree(), "engine orders unlock during battle")
 	_battle.ticker.paused = true
 	hud.campaign_panel._advance.pressed.emit()
 	await _frames(3)

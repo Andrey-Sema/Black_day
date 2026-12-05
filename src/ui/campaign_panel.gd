@@ -90,7 +90,6 @@ func _ready() -> void:
 	_dawn.mouse_filter = Control.MOUSE_FILTER_PASS
 	body.add_child(_dawn)
 	body.add_child(_stocks)
-	_preview.add_theme_color_override("font_color", SiegeView.ENEMY_RED)
 	body.add_child(_preview)
 	var actions := UiTiles.add_row(body)
 	_advance = _button(actions, "Start assault", "advance")
@@ -284,6 +283,8 @@ func _notification(what: int) -> void:
 
 
 func bind(db: GameDB, state: CampaignState) -> void:
+	var tint := Color("eed2a7") if state.story_assault else SiegeView.ENEMY_RED
+	_preview.add_theme_color_override("font_color", tint)
 	_banner.select(state.heraldry)
 	if _gear.item_count == 0:
 		for item in range(1, HeroProgress.GEAR_NAMES.size()):
