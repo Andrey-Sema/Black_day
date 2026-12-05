@@ -72,9 +72,11 @@ static func paint_machine(
 	var width := CampArt.WIDTH
 	if ExpeditionCampArt.BUILDINGS.has(machine.expedition_work):
 		width = ExpeditionCampArt.WIDTH
-	elif CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
-		width = CampArt.width_for(texture)
-	CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
+		ExpeditionCampArt.paint_body(canvas, texture, foot, light)
+	else:
+		if CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
+			width = CampArt.width_for(texture)
+		CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
 	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
 	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
 
