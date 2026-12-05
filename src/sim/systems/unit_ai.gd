@@ -4,6 +4,7 @@ extends RefCounted
 
 const LEASH: float = 50.0  ## how far a melee soldier may leave his slot to strike
 const RETARGET_PERIOD: int = 10
+const SABOTEUR_TARGET_BONUS: float = 45.0
 const BACKUP_REACH: float = 22.0  ## shooters draw the backup weapon below this gap
 const BACKUP_INTERVAL_TICKS: int = SimWorld.TICK_RATE
 ## Soldiers behind their slot jog faster, in proportion to the gap: up to CATCH_UP_SPEED
@@ -249,6 +250,11 @@ static func _nearest_in_grid_reference(
 	var radius := unit.def.radius
 	var team := unit.team
 	var cut_sq := (centres + 1.0) * (centres + 1.0)
+	# Once we have a winner, even the widest body and the saboteur bonus cannot
+	# beat it beyond this bound. Keep the padded exact-gap test for ties.
+	var best_padding := radius + world.max_body_radius + 1.0
+	if world.morale != null:
+		best_padding += SABOTEUR_TARGET_BONUS
 	for other in query:
 		if other.team == team:
 			continue
@@ -261,7 +267,7 @@ static func _nearest_in_grid_reference(
 		if gap > reach:
 			continue
 		if world.morale != null and other.def.has_tag(&"saboteur"):
-			gap -= 45.0
+			gap -= SABOTEUR_TARGET_BONUS
 		if gap > best_gap or (gap == best_gap and best != null and other.id >= best.id):
 			continue
 		# Check the wall only when this candidate could win.
@@ -269,6 +275,8 @@ static func _nearest_in_grid_reference(
 			continue
 		best = other
 		best_gap = gap
+		var bound := maxf(0.0, best_gap + best_padding)
+		cut_sq = minf(cut_sq, bound * bound)
 	return best
 
 

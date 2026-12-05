@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 710 382" role="img">
+<title>Black Day: p95 simulation tick by initial fighters</title>
+<rect width="710" height="382" fill="#101827"/>
+<g fill="#e5e7eb" font-family="sans-serif" font-size="14">
+<text x="30" y="34" font-size="23">Black Day: p95 sim tick (ms)</text>
+<path d="M80 320.0H660" stroke="#334155" stroke-dasharray="0"/>
+<text x="48" y="325.0">0</text>
+<path d="M80 275.0H660" stroke="#334155" stroke-dasharray="0"/>
+<text x="48" y="280.0">10</text>
+<path d="M80 230.0H660" stroke="#334155" stroke-dasharray="0"/>
+<text x="48" y="235.0">20</text>
+<path d="M80 185.0H660" stroke="#334155" stroke-dasharray="0"/>
+<text x="48" y="190.0">30</text>
+<path d="M80 140.0H660" stroke="#334155" stroke-dasharray="0"/>
+<text x="48" y="145.0">40</text>
+<path d="M80 95.0H660" stroke="#fb923c" stroke-dasharray="5 4"/>
+<text x="48" y="100.0">50</text>
+<text x="80.00" y="342" text-anchor="middle">0</text>
+<text x="114.50" y="342" text-anchor="middle">150</text>
+<text x="149.00" y="342" text-anchor="middle">300</text>
+<text x="218.00" y="342" text-anchor="middle">600</text>
+<text x="287.00" y="342" text-anchor="middle">900</text>
+<text x="356.00" y="342" text-anchor="middle">1200</text>
+<text x="494.00" y="342" text-anchor="middle">1800</text>
+<text x="632.00" y="342" text-anchor="middle">2400</text>
+<polyline points="80.00,319.97 114.50,309.52 149.00,298.17 218.00,282.24 287.00,267.56 356.00,246.07 494.00,220.12 632.00,169.84" fill="none" stroke="#60a5fa" stroke-width="4"/>
+<polyline points="80.00,319.97 114.50,309.24 149.00,296.32 218.00,271.60 287.00,241.93 356.00,219.34 494.00,146.65 632.00,100.12" fill="none" stroke="#4ade80" stroke-width="4"/>
+<text x="80" y="369" fill="#60a5fa">Spread</text>
+<text x="169" y="369" fill="#4ade80">Dense</text>
+<text x="244" y="369" fill="#fb923c">20 Hz budget</text>
+<text x="660" y="369" text-anchor="end">Initial fighters</text>
+</g></svg>

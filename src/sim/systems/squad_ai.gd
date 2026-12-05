@@ -506,7 +506,10 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 ## Anchors of the friendly shooters, mages and healers a holding line stands beside.
 static func _guarded_allies(world: SimWorld, squad: SimSquad, out: Array[Vector2]) -> void:
 	var near := world.db.rules.tactics.guard_reach
-	for other in world.allied_squads(squad.team):
+	var candidates: Array[SimSquad] = []
+	# Keep the exact distance test below; the grid visits only nearby cells.
+	world.squad_grid.query(squad.anchor, near + 1.0, candidates)
+	for other in candidates:
 		if other.team != squad.team or other == squad or other.routed:
 			continue
 		if TargetChoice.vulnerable(other) and other.anchor.distance_to(squad.anchor) <= near:
