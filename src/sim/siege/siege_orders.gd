@@ -261,15 +261,8 @@ static func _press_breach(world: SimWorld, squad: SimSquad, engine: SiegeMachine
 ## With no nearby defenders, an attacker inside the walls moves to hold the keep.
 static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
 	var keep := world.siege.keep
-	for other in world.opposing_squads(squad.team):
-		if (
-			other.team != squad.team
-			and other.is_alive()
-			and not other.routed
-			and other.wall_section < 0
-			and other.anchor.distance_squared_to(squad.anchor) < SORTIE_REACH * SORTIE_REACH
-		):
-			return false
+	if world.squad_grid.has_unmounted_opponent(squad.anchor, SORTIE_REACH, squad.team):
+		return false
 	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
 	var spot := keep.point + Vector2(keep.radius + squad.def.radius + 4.0, side)
 	if squad.anchor.distance_to(spot) <= WAIT_REACH:
@@ -282,16 +275,9 @@ static func _storm_keep(world: SimWorld, squad: SimSquad) -> bool:
 
 ## A defender squad outside the wall close enough that waiting attackers turn to fight it.
 static func _sortie_near(world: SimWorld, squad: SimSquad) -> bool:
-	for other in world.opposing_squads(squad.team):
-		if (
-			other.team != squad.team
-			and other.is_alive()
-			and other.wall_section < 0
-			and world.siege.fortress.side(other.anchor) > 0.0
-			and other.anchor.distance_squared_to(squad.anchor) < SORTIE_REACH * SORTIE_REACH
-		):
-			return true
-	return false
+	return world.squad_grid.has_unmounted_opponent(
+		squad.anchor, SORTIE_REACH, squad.team, world.siege.fortress.x
+	)
 
 
 static func _player_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> void:

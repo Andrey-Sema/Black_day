@@ -54,3 +54,34 @@ func test_a_squad_outliving_its_world_still_moves() -> void:
 	world = null
 	squad.anchor = Vector2(900, 300)
 	assert_eq(squad.anchor, Vector2(900, 300))
+
+
+func test_siege_opponent_grid_matches_the_linear_predicate() -> void:
+	var world := SimWorld.new(load_db(), 3, FIELD)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 79
+	for i in 64:
+		var anchor := Vector2(rng.randf_range(-400, 3600), rng.randf_range(-300, 940))
+		var squad := world.spawn_squad(&"militia", i % 2, Vector2(1600, 320), Vector2.RIGHT)
+		squad.anchor = anchor
+		squad.routed = i % 7 == 0
+		if i % 5 == 0:
+			squad.wall_section = 3
+	for i in 320:
+		var center := Vector2(rng.randf_range(-400, 3600), rng.randf_range(-300, 940))
+		var radius := rng.randf_range(2.0, 350.0)
+		var side := 1600.0 if i % 3 == 0 else -INF
+		var team := i % 2
+		var expected := false
+		for squad in world.squads:
+			if (
+				squad.team != team
+				and squad.is_alive()
+				and not squad.routed
+				and squad.wall_section < 0
+				and squad.anchor.x >= side
+				and squad.anchor.distance_squared_to(center) < radius * radius
+			):
+				expected = true
+				break
+		assert_eq(world.squad_grid.has_unmounted_opponent(center, radius, team, side), expected)
