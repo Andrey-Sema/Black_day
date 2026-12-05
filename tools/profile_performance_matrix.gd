@@ -15,6 +15,7 @@ var _mode: String = "default"
 var _modes: PackedStringArray = []
 var _phase: Dictionary[StringName, Array] = {}
 var _last: int = 0
+var _unit_ai_stride: int = 0
 var _phase_sum: int = 0
 
 
@@ -32,6 +33,8 @@ func _initialize() -> void:
 			_repeat = maxi(1, arg.trim_prefix("--repeat=").to_int())
 		elif arg.begins_with("--warmup="):
 			_warmup = maxi(1, arg.trim_prefix("--warmup=").to_int())
+		elif arg.begins_with("--unit-ai-stride="):
+			_unit_ai_stride = clampi(arg.trim_prefix("--unit-ai-stride=").to_int(), 0, 64)
 		elif arg.begins_with("--ticks="):
 			_ticks = maxi(10, arg.trim_prefix("--ticks=").to_int())
 	if (
@@ -116,6 +119,7 @@ func _measure(
 	for i in _warmup:
 		world.step()
 	var warm_count := world.units.size()
+	UnitAIDiagnostic.start(_unit_ai_stride)
 	_phase.clear()
 	var durations: PackedInt64Array = []
 	var wall: PackedInt64Array = []
@@ -128,6 +132,7 @@ func _measure(
 		var stop := Time.get_ticks_usec()
 		durations.append(_phase_sum + stop - _last)
 		wall.append(stop - start)
+	var unit_ai_inner := UnitAIDiagnostic.finish()
 	var checksum := world.checksum()
 	var key := "%d/%s" % [n, layout]
 	if watched.has(key) and watched[key] != checksum:
@@ -156,6 +161,8 @@ func _measure(
 						"tick": _stats(durations),
 						"instrumented_wall": _stats(wall),
 						"phase": phases,
+						"unit_ai_stride": _unit_ai_stride,
+						"unit_ai_inner": unit_ai_inner,
 						"corpses_start": corpses_at_start,
 						"corpses_end": world.corpses.size(),
 						"target_calls":

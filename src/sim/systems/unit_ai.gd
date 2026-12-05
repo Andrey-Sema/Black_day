@@ -30,30 +30,50 @@ static func update(
 ) -> void:
 	if not unit.is_alive():
 		return
+	var stamp := -1
+	if UnitAIDiagnostic.stride > 0:
+		stamp = UnitAIDiagnostic.sample(world.tick, unit.id)
 	if unit.cooldown_ticks > 0:
 		unit.cooldown_ticks -= 1
 	if unit.engaged_ticks > 0:
 		unit.engaged_ticks -= 1
-	if world.morale != null and (squad.routed or unit.withdrawing):
+	var fleeing_morale := world.morale != null and (squad.routed or unit.withdrawing)
+	if stamp >= 0:
+		stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.STATUS, stamp)
+	if fleeing_morale:
 		world.morale.move_fugitive(world, unit, squad)
+		if stamp >= 0:
+			UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.FUGITIVE, stamp)
 		return
 	var slot := squad.slot_position(unit.slot_index)
+	if stamp >= 0:
+		stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.FORMATION, stamp)
 	if marching:
 		var fleeing := squad.order == SimSquad.Order.RETREAT or squad.mode == SimSquad.Mode.RETREAT
-		if unit.engaged_ticks > 0 and not fleeing and _strike_back(world, unit, query):
-			return
+		if unit.engaged_ticks > 0 and not fleeing:
+			var replied := _strike_back(world, unit, query)
+			if stamp >= 0:
+				stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.MARCH_REPLY, stamp)
+			if replied:
+				return
 		unit.state = SimUnit.State.MOVING
 		_go_to_slot(world, unit, squad, slot)
+		if stamp >= 0:
+			UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.MARCH_MOVE, stamp)
 		return
 	var in_contact := squad.mode == SimSquad.Mode.ENGAGE or squad.mode == SimSquad.Mode.BRACE
 	var urgent := (
 		(in_contact or squad.stance == SimSquad.Stance.HOLD_GROUND) and not unit.def.is_ranged()
 	)
 	var target := _target(world, unit, squad, query, urgent)
+	if stamp >= 0:
+		stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET, stamp)
 	if unit.def.is_ranged():
 		_shooter(world, unit, squad, target, slot)
 	else:
 		_melee(world, unit, squad, target, slot)
+	if stamp >= 0:
+		UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.ACTION, stamp)
 
 
 static func _melee(
