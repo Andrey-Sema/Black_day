@@ -40,8 +40,8 @@ static func terrain(
 	if wall.ring != null:
 		_ring_sections(canvas, wall, true, tick, palette, light, masonry)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
-		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0))
-		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0))
+		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry)
+		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
