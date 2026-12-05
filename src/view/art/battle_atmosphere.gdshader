@@ -33,11 +33,27 @@ float streaks(vec2 p, vec2 stride, float slant, float extent) {
 		* (1.0 - smoothstep(extent * 0.25, extent, abs(local.y - y))) * step(0.22, seed);
 }
 
+// Smooth value noise and a three-octave sum, turned between octaves: fog banks with no grid.
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash_cell(i), hash_cell(i + vec2(1.0, 0.0)), f.x),
+		mix(hash_cell(i + vec2(0.0, 1.0)), hash_cell(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float drifts(vec2 p) {
+	mat2 turn = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float sum = value_noise(p) * 0.55;
+	p = turn * p * 2.1 + vec2(13.7, 4.1);
+	sum += value_noise(p) * 0.3;
+	p = turn * p * 2.1 + vec2(3.3, 17.9);
+	return sum + value_noise(p) * 0.15;
+}
+
 void fragment() {
 	vec2 p = field_position;
 	float t = battle_seconds;
-	float ribbon = sin(p.x * .010 + p.y * .023 - t * .68)
-		+ .62 * sin(p.x * -.016 + p.y * .011 + t * .44);
 	vec4 air = vec4(0.0);
 	if (mood == 1) {
 		float torch = max(lantern(p, gate + vec2(13.0, -32.0), 288.0),
@@ -46,7 +62,12 @@ void fragment() {
 		air = vec4(mix(vec3(.045, .105, .215), vec3(.62, .36, .14), torch),
 			mix(.58, .18, torch));
 	} else if (mood == 2) {
-		float bank = smoothstep(-.75, 1.45, ribbon);
+		// Banks of fog drift slowly across the field, long and low (the ground recedes), with
+		// faster wisps over them; no lattice of round puffs.
+		vec2 q = p * vec2(.0019, .0036);
+		float banks = drifts(q + vec2(t * .018, t * .005));
+		float wisps = drifts(q * 2.6 - vec2(t * .05, -t * .01));
+		float bank = smoothstep(.3, .8, banks * .78 + wisps * .32);
 		air = vec4(.63, .70, .69, .17 + bank * .32);
 	} else if (mood == 3) {
 		float rain = streaks(p + vec2(68.0, -420.0) * t, vec2(57.0, 74.0), .24, .23);
