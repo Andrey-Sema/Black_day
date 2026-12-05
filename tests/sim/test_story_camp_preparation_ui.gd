@@ -13,6 +13,8 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	tree.root.add_child(_battle)
 	await _play(3)
 	hud.menu.hide()
+	# Boot can restore an unrelated active profile from preceding tests.
+	_battle._story.profile = StoryProfile.new()
 	_battle._story.profile.name = "field_camp_prep_ui"
 	_battle._story.profile.completed = PackedStringArray([_battle.db.story.start])
 	_battle._story.request("deploy", "ridge_pass")
