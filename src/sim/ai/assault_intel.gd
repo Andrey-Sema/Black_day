@@ -7,6 +7,8 @@ extends RefCounted
 
 const MAX_BREACH_WEIGHT: int = 120
 const MAX_OBSERVED_TROOPS: int = 30
+## The approach watched by the forward scouts, not the hidden interior or rear ramparts.
+const SCOUT_DEPTH: float = 260.0
 const MAX_STATION_WEIGHT: int = 60
 const STATION_WEIGHT: int = 15
 ## Weight against the lane that held all of yesterday's attacker dead (a tower on a section
@@ -36,7 +38,7 @@ static func observe(world: SimWorld, before: Dictionary) -> AssaultIntel:
 		var damage := maxi(0, previous - section.hp)
 		intel.lanes.append(mini(MAX_BREACH_WEIGHT, damage * MAX_BREACH_WEIGHT / section.max_hp))
 	for squad in world.squads:
-		if squad.team != 0 or squad.routed or squad.def.has_tag(&"civilian"):
+		if not scouted(world.siege.fortress, squad):
 			continue
 		var size := squad.members.size()
 		var segment := world.siege.fortress.section_at(squad.anchor.y)
@@ -48,6 +50,16 @@ static func observe(world: SimWorld, before: Dictionary) -> AssaultIntel:
 	intel.troops = intel.troops.clampi(0, MAX_OBSERVED_TROOPS)
 	_count_losses(world, intel)
 	return intel
+
+
+## This is a bounded frontage observation, not a map-wide roster or general fog of war.
+static func scouted(wall: SiegeFortress, squad: SimSquad) -> bool:
+	if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.has_tag(&"civilian"):
+		return false
+	if squad.wall_section >= 0:
+		return squad.wall_section < wall.segments.size()
+	var depth := squad.anchor.x - wall.x
+	return depth >= 0.0 and depth <= SCOUT_DEPTH
 
 
 ## Lowers each lane's weight by its share of the attackers fallen before the keep's wall.

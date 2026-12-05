@@ -140,3 +140,17 @@ static func _engine_for(world: SimWorld, lane: int) -> bool:
 		if machine.target_section == lane:
 			return true
 	return false
+
+
+func test_front_scouts_do_not_count_archers_on_the_back_wall() -> void:
+	var world := _campaign_raid(AssaultDirector.Difficulty.RECRUIT)
+	var wall := world.siege.fortress
+	var front := wall.segments[wall.gate_index]
+	var rear := wall.ring.pieces[wall.ring.side_pieces + wall.gate_index]
+	var before := NightRaid._threat(world, front.index)
+	var archer := world.spawn_squad(&"archer", 0, wall.center(rear), Vector2.RIGHT)
+	archer.wall_section = rear.index
+	assert_eq(NightRaid._threat(world, front.index), before)
+	archer.anchor = wall.center(front)
+	archer.wall_section = front.index
+	assert_true(NightRaid._threat(world, front.index).x > before.x)

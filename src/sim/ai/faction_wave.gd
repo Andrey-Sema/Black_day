@@ -41,8 +41,9 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 	d._squad(world, StringName(str(doctrine[role])), d.main_section, limit, 146.0)
 	var special := StringName(str(doctrine["special"]))
 	d._squad(world, special, d.main_section, limit, 230.0)
-	var flank_lane := d.weakest(world, d.main_section)
-	d._squad(world, StringName(str(doctrine["flank"])), flank_lane, limit, 245.0)
+	var flank_lane := d.alternate_front(world)
+	var rider_lane := flank_lane if flank_lane >= 0 else d.main_section
+	d._squad(world, StringName(str(doctrine["flank"])), rider_lane, limit, 245.0)
 	var reserve := &"wight" if (d.oaths & AssaultDirector.Oath.DREAD) != 0 else special
 	var second_front := (
 		(d.oaths & AssaultDirector.Oath.DOUBLE_FRONT) != 0
@@ -52,7 +53,7 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 			>= AssaultIntel.LOSS_THREAT_CAP / 2
 		)
 	)
-	if second_front and front.objective != "sortie":
+	if second_front and flank_lane >= 0 and front.objective != "sortie":
 		d._contest_flank(world, flank_lane, limit, StringName(str(doctrine["screen"])), special)
 	if reserve != special:
 		d._squad(world, reserve, d.main_section, limit, 360.0)

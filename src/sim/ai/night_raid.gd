@@ -6,7 +6,6 @@ extends RefCounted
 ## Different approaches need at least two intervals between their centers, not adjacent
 ## lanes that fall in the same kill zone.
 const MIN_FRONT_SEPARATION: float = 225.0
-const SCOUT_DEPTH: float = 260.0
 const SCOUT_WIDTH: float = 140.0
 ## Smoke begins before the nearest ranks take sustained fire, not on the distant spawn edge.
 const SMOKE_CONTACT: float = 245.0
@@ -155,12 +154,7 @@ static func _threat(world: SimWorld, lane: int) -> Vector2i:
 	var middle := wall.segments[lane].center()
 	var result := Vector2i.ZERO
 	for squad in world.squads:
-		if squad.team != 0 or squad.routed or not squad.is_alive():
-			continue
-		if absf(squad.anchor.y - middle) > SCOUT_WIDTH:
-			continue
-		var depth := squad.anchor.x - wall.x
-		if squad.wall_section < 0 and (depth < 0.0 or depth > SCOUT_DEPTH):
+		if absf(squad.anchor.y - middle) > SCOUT_WIDTH or not AssaultIntel.scouted(wall, squad):
 			continue
 		if squad.def.is_ranged():
 			result.x += squad.members.size()

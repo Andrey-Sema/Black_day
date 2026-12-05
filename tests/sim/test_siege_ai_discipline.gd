@@ -198,3 +198,55 @@ func test_stalled_foot_avoids_recent_losses_without_player_field_works() -> void
 	_world.tick += AssaultIntel.LOSS_WINDOW + SimWorld.TICK_RATE - 1
 	_siege.step(_world)
 	assert_eq(SiegeThreats.recover_foot_lane(_world, stalled), section, "let stale losses expire")
+
+
+func test_an_unaffordable_second_front_does_not_send_an_unsupported_screen() -> void:
+	var director := AssaultDirector.new(_db.rules.director, 1, 0, false)
+	var lane := _siege.fortress.gate_index
+	var cost: int = director.rules.engine_cost["ram"]
+	cost += _db.get_unit(&"rondashier").cost_gold
+	cost += _db.get_unit(&"crossbowman").cost_gold
+	director._contest_flank(_world, lane, cost - 1, &"rondashier", &"crossbowman")
+	assert_eq(director.spent, 0, "hold the gold when a complete front cannot be bought")
+	assert_true(_siege.machines.is_empty())
+	assert_true(_world.squads.is_empty())
+	director._contest_flank(_world, lane, cost, &"rondashier", &"crossbowman")
+	assert_eq(director.spent, cost)
+	assert_eq(_siege.machines.size(), 1)
+	assert_eq(_world.squads.size(), 2)
+
+
+func test_second_front_avoids_adjacent_castle_modules() -> void:
+	var bounds := _db.siege.march_field()
+	var world := SimWorld.new(_db, 23, bounds)
+	world.siege = SiegeBattle.new(_db.siege, bounds)
+	var director := AssaultDirector.new(_db.rules.director, 1, 0, false)
+	var wall := world.siege.fortress
+	director.main_section = wall.gate_index
+	var next := wall.segments[wall.gate_index + 1]
+	next.hp = 0
+	assert_eq(director.weakest(world, director.main_section), next.index)
+	var alternate := director.alternate_front(world)
+	assert_true(alternate >= 0)
+	assert_true(
+		(
+			absf(wall.segments[alternate].center() - wall.segments[wall.gate_index].center())
+			>= AssaultDirector.MIN_FRONT_SEPARATION
+		)
+	)
+
+
+func test_assault_scouts_and_next_day_intel_ignore_hidden_courtyard_troops() -> void:
+	var wall := _siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var director := AssaultDirector.new(_db.rules.director, 1, 0, false)
+	var before := director._observed_threat(_world)
+	var memory := AssaultIntel.observe(_world, {})
+	_world.spawn_squad(&"crossbowman", 0, wall.face(gate, 0, 145.0), Vector2.RIGHT)
+	var hidden := AssaultIntel.observe(_world, {})
+	assert_eq(director._observed_threat(_world), before)
+	assert_eq(hidden.troops, memory.troops)
+	assert_eq(hidden.lanes, memory.lanes)
+	_world.spawn_squad(&"crossbowman", 0, wall.face(gate, 1, 145.0), Vector2.RIGHT)
+	assert_true(director._observed_threat(_world).x > before.x)
+	assert_true(AssaultIntel.observe(_world, {}).troops.x > before.x)

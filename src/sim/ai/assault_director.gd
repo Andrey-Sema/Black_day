@@ -21,6 +21,8 @@ const SPAWN_DEPTH: float = 900.0
 const FORMATION_HOLD: float = 340.0
 ## Against this many towers a wave comes on behind a shield screen (0.19.0).
 const SCREEN_TOWERS: int = 5
+## Two frontage slots must be separated by more than the width of one defended approach.
+const MIN_FRONT_SEPARATION: float = 225.0
 
 var rules: RulesCatalog.Director
 var difficulty: int
@@ -146,11 +148,11 @@ func _send_wave(world: SimWorld) -> void:
 	main_section = gate if difficulty == Difficulty.RECRUIT else weakest(world, -1)
 	var limit := spent + (budget - spent) / (1 if endless else wave_count - waves)
 	limit = ruses.prepare(world, self, limit)
-	var alternate := weakest(world, main_section)
+	var alternate := alternate_front(world)
 	var squads_from := world.squads.size()
 	var machines_from := siege.machines.size()
 	var threat := _observed_threat(world)
-	var two_fronts := (oaths & Oath.DOUBLE_FRONT) != 0
+	var two_fronts := alternate >= 0 and (oaths & Oath.DOUBLE_FRONT) != 0
 	_form_up(world, threat, two_fronts)
 	EnemyBattery.deploy(world, self, limit)  # the towers first: before captains and foot
 	EnemyAdaptation.answer_works(world, self, limit)  # rams and sappers for the field works
@@ -173,10 +175,7 @@ func _send_wave(world: SimWorld) -> void:
 	_squad(world, front if front == &"pikeman" else &"rondashier", main_section, limit, 223.0)
 	if difficulty >= Difficulty.VETERAN:
 		_squad(world, &"medic", main_section, limit, 290.0)
-	if two_fronts:
-		_second_front(world, alternate, limit)
-	elif _splits(world) and alternate >= 0:
-		# Two breaches at once (0.19.0): the wave no longer piles into one killing ground.
+	if alternate >= 0 and (two_fronts or _splits(world)):
 		_contest_flank(world, alternate, limit, &"rondashier", &"crossbowman")
 	if difficulty >= Difficulty.VETERAN and waves > 0:
 		_smoke_attack(world, main_section, limit)
@@ -214,14 +213,22 @@ func observe_wave_losses(world: SimWorld) -> void:
 	recent_lane_losses = AssaultIntel.recent_losses(world, rules.wait_distance * 2.0)
 
 
-func weakest(world: SimWorld, excluded: int) -> int:
+## A second front, unlike a replacement primary target, needs a genuinely separate frontage.
+func alternate_front(world: SimWorld) -> int:
+	return weakest(world, main_section, MIN_FRONT_SEPARATION)
+
+
+func weakest(world: SimWorld, excluded: int, separation: float = 0.0) -> int:
 	var best := -1
 	var score := INF
 	var wall := world.siege.fortress
 	var gate_y := wall.segments[wall.gate_index].center()
 	var lane_span := maxf(1.0, world.siege.catalog.number("section_depth"))
+	var excluded_y := wall.segments[excluded].center() if excluded >= 0 else 0.0
 	for section in wall.segments:
 		if section.index == excluded:
+			continue
+		if excluded >= 0 and absf(section.center() - excluded_y) < separation:
 			continue
 		var weight := float(section.hp)
 		if intel != null:
@@ -239,11 +246,7 @@ func weakest(world: SimWorld, excluded: int) -> int:
 			weight += AttackPlan.crossfire(world.siege, section)
 		weight += AssaultIntel.pressure(recent_lane_losses, section.index)
 		for squad in world.squads:
-			if (
-				squad.team == 0
-				and not squad.routed
-				and absf(squad.anchor.y - section.center()) < 75
-			):
+			if absf(squad.anchor.y - section.center()) < 75 and AssaultIntel.scouted(wall, squad):
 				weight += 70.0
 		if weight < score:
 			score = weight
@@ -258,8 +261,9 @@ func _observed_threat(world: SimWorld) -> Vector2i:
 
 static func _threat(world: SimWorld) -> Vector2i:
 	var counts := Vector2i.ZERO
+	var wall := world.siege.fortress
 	for squad in world.squads:
-		if squad.team != 0 or squad.routed:
+		if not AssaultIntel.scouted(wall, squad):
 			continue
 		if squad.def.is_ranged():
 			counts.x += squad.members.size()
@@ -445,25 +449,25 @@ func _smoke_attack(world: SimWorld, lane: int, limit: int) -> void:
 		announce(world, "Saboteurs advance under smoke at section %d", [lane + 1])
 
 
-func _second_front(world: SimWorld, lane: int, limit: int) -> void:
-	var flank := _squad(world, &"militia", lane, limit, 185.0)
-	if flank == null:
-		return
-	if waves == 0 and not (oaths & Oath.DOUBLE_FRONT):
-		feint_squad = flank.id
-		feint_until = world.tick + 4 * SimWorld.TICK_RATE
-		announce(world, "Feint at section %d", [lane + 1])
-	else:
-		_contest_flank(world, lane, limit, &"rondashier", &"crossbowman")
-
-
-## Enough troops to contest the other approach, paid out of the same wave budget.
+## Buy the whole detachment or keep the gold on the main attack. Unescorted infantry
+## without a way through must not consume the budget or announce a nonexistent front.
 func _contest_flank(
 	world: SimWorld, lane: int, limit: int, screen: StringName, support: StringName
 ) -> void:
+	if lane < 0:
+		return
 	var section := world.siege.fortress.segments[lane]
-	if not section.passable():
-		_engine(world, &"ram" if section.gate else &"ladder", lane, limit, 115.0)
+	var engine := &"" if section.passable() else (&"ram" if section.gate else &"ladder")
+	var cost := world.db.get_unit(screen).cost_gold + world.db.get_unit(support).cost_gold
+	if engine != &"":
+		var engine_cost: int = rules.engine_cost.get(String(engine), -1)
+		if engine_cost < 0 or (endless and world.siege.active_engine_count() >= 32):
+			return
+		cost += engine_cost
+	if spent + cost > limit:
+		return
+	if engine != &"":
+		_engine(world, engine, lane, limit, 115.0)
 	_squad(world, screen, lane, limit, 145.0, false)
 	_squad(world, support, lane, limit, 330.0, false)
 	announce(world, "Second front at section %d", [lane + 1])

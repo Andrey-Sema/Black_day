@@ -60,7 +60,7 @@ func prepare(world: SimWorld, director: AssaultDirector, limit: int) -> int:
 		reserve_gold = (limit - director.spent) * rules.ruse_reserve_percent / 100
 		reserve_at = world.tick + rules.ruse_reserve_ticks
 		return limit - reserve_gold
-	var other := director.weakest(world, director.main_section)
+	var other := director.alternate_front(world)
 	if other < 0:
 		return limit
 	kind = choice
