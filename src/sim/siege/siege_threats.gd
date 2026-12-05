@@ -62,6 +62,17 @@ static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
 	return best
 
 
+static func clear_trap(world: SimWorld, squad: SimSquad, wait_distance: float) -> bool:
+	var wall := world.siege.fortress
+	if not squad.def.has_tag(&"sapper") or squad.anchor.x >= wall.x + wait_distance + 240.0:
+		return false
+	var trap := EnemyAdaptation.nearby_trap(world.siege, squad.anchor, 230.0)
+	if trap == null:
+		return false
+	SquadAI.move_for_siege(world, squad, trap.position, 8.0)
+	return true
+
+
 static func _approach_cost(siege: SiegeBattle, squad: SimSquad, section: SiegeSegment) -> float:
 	var point := siege.fortress.face(section, 1, squad.def.radius + 2.0)
 	var trail := siege.danger.observed_along(squad.anchor, point)
@@ -96,4 +107,35 @@ static func intercept_camp_guard(world: SimWorld, squad: SimSquad, camp: SiegeMa
 		return false
 	squad.target_squad_id = guard.id
 	SquadAI._fight(world, squad, guard, SimSquad.Stance.AGGRESSIVE)
+	return true
+
+
+static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
+	if machine.profile.mode != &"ram":
+		return false
+	for squad in world.squads:
+		if squad.team == 1 and not squad.routed and squad.def.has_tag(&"shield"):
+			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
+				return true
+	return false
+
+
+## With no nearby defenders, an attacker inside the walls moves to hold the keep.
+static func storm_keep(world: SimWorld, squad: SimSquad, west: bool = false) -> bool:
+	var keep := world.siege.keep
+	if world.squad_grid.has_unmounted_opponent(squad.anchor, SiegeOrders.SORTIE_REACH, squad.team):
+		return false
+	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
+	var outward := -1.0 if west else 1.0
+	var reach := keep.radius + squad.def.radius + 4.0
+	var offset := Vector2(outward * reach, side)
+	if west:
+		offset = offset.normalized() * reach
+	var spot := keep.point + offset
+	var tolerance := 10.0 if west else SiegeOrders.WAIT_REACH
+	if squad.anchor.distance_to(spot) <= tolerance:
+		squad.mode = SimSquad.Mode.HOLD
+		squad.facing = Vector2(-outward, 0.0)
+		return true
+	SquadAI.move_for_siege(world, squad, spot, tolerance * 0.5)
 	return true

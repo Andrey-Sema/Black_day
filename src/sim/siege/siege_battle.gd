@@ -14,6 +14,7 @@ const RECENT_EVENTS: int = 6
 const TOWER_SPACING: int = 96
 ## ... and this far from the ends of the wall.
 const TOWER_MARGIN: int = 40
+const WEST_TOWER_SITE_BASE: int = 10000
 const TOO_CLOSE: String = "too close to another tower"
 ## Where the powder store stands: this far behind the wall line and this far south of the gate
 ## road (field px).
@@ -151,7 +152,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 						nearest = squad
 			world.talk.note(nearest, &"breach")
 		WallGarrison.drop_at_breach(world, self, section)
-		if section.index < fortress.segments.size():
+		if section.index < fortress.segments.size() or fortress.west_section(section.index):
 			for tower in towers_on(section.index):
 				tower.hp = 0
 			WallTowerWorks.clear(self, section)
@@ -226,21 +227,27 @@ func set_gate(world: SimWorld, operation: SiegeCommand.Action, index: int = -1) 
 ## of [param section] when [param site] is negative. Wreckage nearby is cleared away.
 func build_tower(section: int, kind: StringName, site: int = -1) -> void:
 	var spot := WallTowerWorks.platform_site(fortress, section) if site < 0 else site
-	if not tower_blocker(spot).is_empty():
+	if spot < 0 or not tower_blocker(spot).is_empty():
 		return
 	for key: int in towers.keys():
 		if key != spot and absi(key - spot) < TOWER_SPACING:
 			towers.erase(key)  # a wreck (tower_blocker() refused standing towers)
-	towers[spot] = SiegeTower.new(fortress.section_at(spot).index, catalog.towers[kind], spot)
-	towers[spot].toughen(tower_health, catalog)
+	var place := WallTowerWorks.section_for(fortress, spot)
+	var tower := SiegeTower.new(place.index, catalog.towers[kind], spot)
+	tower.orient(fortress.outward(place))
+	tower.toughen(tower_health, catalog)
+	towers[spot] = tower
 
 
 ## Why no tower can stand at [param site], or "" when one can.
 func tower_blocker(site: int) -> String:
 	var field := fortress.bounds
-	if site < field.position.y + TOWER_MARGIN or site > field.end.y - TOWER_MARGIN:
+	var along := wall_site_along(site)
+	if along < field.position.y + TOWER_MARGIN or along > field.end.y - TOWER_MARGIN:
 		return "too close to the field edge"
-	var place := fortress.section_at(site)
+	var place := WallTowerWorks.section_for(fortress, site)
+	if place == null:
+		return "Choose a wall section."
 	if place.hp == 0:
 		return "section breached"
 	if place.captured:
@@ -264,6 +271,11 @@ func tower_near(site: int) -> SiegeTower:
 ## Site of a tower placed in the middle of [param section] (the old fixed slot).
 static func default_site(section: SiegeSegment) -> int:
 	return roundi(section.center())
+
+
+## Convert an encoded site back to the world's along-wall Y coordinate.
+static func wall_site_along(site: int) -> int:
+	return site - WEST_TOWER_SITE_BASE if site >= WEST_TOWER_SITE_BASE else site
 
 
 ## Towers standing on wall section [param section], wrecks included, in build order.
@@ -302,7 +314,8 @@ func build_trap(section: int, kind: StringName) -> void:
 
 func upgrade_tower(section: int, branch: SiegeTower.Branch, site: int = -1) -> void:
 	var tower := tower_on(section, site)
-	if tower != null and not fortress.segments[section].captured:
+	var place := fortress.segment(section)
+	if tower != null and place != null and not place.captured:
 		tower.upgrade(branch, catalog)
 
 
@@ -356,10 +369,13 @@ func anchor_goal(squad: SimSquad, destination: Vector2) -> Vector2:
 			else fortress.walk_step(squad.wall_section, destination, radius)
 		)
 	var goal := fortress.ground_goal(squad.anchor, destination, radius)
-	if squad.team == 1 and fortress.side(squad.anchor) > 0.0 and fortress.side(destination) < 0.0:
+	var assault := fortress.side(squad.anchor) > 0.0 and fortress.side(destination) < 0.0
+	if fortress.west_field and fortress.west_section(squad.assault_lane):
+		assault = squad.anchor.x < fortress.ring.rear_x and not fortress.ring.outside(destination)
+	if squad.team == 1 and assault:
 		var engine := entry_machine(squad, destination)
 		if engine != null:
-			goal = fortress.face(fortress.segments[engine.target_section], 1, radius + 4.0)
+			goal = fortress.face(fortress.segment(engine.target_section), 1, radius + 4.0)
 	if works.is_empty():
 		return goal
 	if squad.team != 1:
@@ -413,13 +429,14 @@ func entry_machine(squad: SimSquad, destination: Vector2) -> SiegeMachine:
 	if passage != null:
 		var point := fortress.center(passage)
 		best_cost = squad.anchor.distance_to(point) + point.distance_to(destination)
+	var west := fortress.west_field and squad.anchor.x < fortress.ring.rear_x
 	for machine in machines:
-		if (
-			machine.state != SiegeMachine.State.ACCESS
-			or fortress.segments[machine.target_section].hp == 0
-		):
+		if machine.state != SiegeMachine.State.ACCESS:
 			continue
-		var point := fortress.center(fortress.segments[machine.target_section])
+		var section := fortress.segment(machine.target_section)
+		if section.hp == 0 or fortress.west_section(section.index) != west:
+			continue
+		var point := fortress.center(section)
 		var spacing := catalog.number("access_spacing")
 		var cost := squad.anchor.distance_to(point) + point.distance_to(destination) + spacing
 		if squad.assault_lane == machine.target_section:

@@ -338,7 +338,8 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 	unit.target_id = -1
 	if squad.routed:
 		unit.state = SimUnit.State.ROUTING
-		var edge := world.bounds.position.x if unit.team == 0 else world.bounds.end.x
+		var west := world.siege != null and world.siege.fortress.west_section(squad.assault_lane)
+		var edge := world.bounds.position.x if unit.team == 0 or west else world.bounds.end.x
 		var exit := Vector2(edge, unit.pos.y)
 		if absf(unit.pos.x - edge) <= EXIT_MARGIN:
 			unit.state = SimUnit.State.FLED

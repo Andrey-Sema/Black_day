@@ -22,6 +22,8 @@ var half_width: float
 var opening: float
 var side_pieces: int
 var module_span: float
+var _west_field: bool
+var _rear_passages := WallPassageIndex.new()
 
 var _front_x: float
 var _first: int
@@ -31,6 +33,7 @@ var _authored_rear_count: int
 
 
 func _init(wall: SiegeFortress, catalog: SiegeCatalog, short_modules: bool = true) -> void:
+	_west_field = wall.west_field
 	_first = wall.segments.size()
 	_rear_count = _first
 	_authored_rear_count = roundi(catalog.number("march_sections"))
@@ -68,7 +71,10 @@ func _add_run(span: Vector2, count: int, catalog: SiegeCatalog, has_gates: bool 
 		var gate := has_gates and i in [_first_gate, count - 1 - _first_gate]
 		var band := Vector2(span.x + float(i) * stride, span.x + float(i + 1) * stride)
 		var hp := roundi(catalog.number("gate_hp" if gate else "wall_hp"))
-		pieces.append(SiegeSegment.new(_first + pieces.size(), band, hp, gate))
+		var piece := SiegeSegment.new(_first + pieces.size(), band, hp, gate)
+		pieces.append(piece)
+		if has_gates:
+			piece.track_passage(_rear_passages)
 
 
 func segment(index: int) -> SiegeSegment:
@@ -81,6 +87,16 @@ func run_of(section: SiegeSegment) -> int:
 	if local < side_pieces:
 		return TOP
 	return REAR if local < side_pieces + _rear_count else BOTTOM
+
+
+func rear_sections() -> Array[SiegeSegment]:
+	return pieces.slice(side_pieces, side_pieces + _rear_count)
+
+
+func rear_section_at(y: float) -> SiegeSegment:
+	var first := pieces[side_pieces]
+	var local := clampi(floori((y - first.band.x) / module_span), 0, _rear_count - 1)
+	return pieces[side_pieces + local]
 
 
 func center(section: SiegeSegment) -> Vector2:
@@ -197,6 +213,10 @@ func ground_step(a: Vector2, b: Vector2, radius: float) -> Vector2:
 ## Rear traffic uses whichever of the two available gates is actually reachable. The front
 ## controller still owns the attack lanes, so adding a ring does not renumber siege objectives.
 func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	if _west_field and absf(a.x - rear_x) < half_width + radius:
+		var exit := _rear_exit(a, b, radius)
+		if exit.is_finite():
+			return exit
 	if _first_contact(a, b, radius) >= 1.0:
 		return b
 	if (a.x < rear_x) == (b.x < rear_x):
@@ -205,12 +225,17 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 	var waypoint := b
 	var side := -1.0 if a.x < rear_x else 1.0
 	var clearance := half_width + radius + 4.0
-	for gate in pieces:
-		if not gate.gate or not gate.passable() or opening <= radius:
+	for index in _rear_passages.indices:
+		var gate := segment(index)
+		if _west_field:
+			if not _rear_passable(gate, radius):
+				continue
+		elif not gate.gate or not gate.passable() or opening <= radius:
 			continue
 		var entry := center(gate) + Vector2(side * clearance, 0.0)
 		var exit := entry - Vector2(side * clearance * 2.0, 0.0)
-		if absf(a.x - rear_x) <= clearance + 6.0 and absf(a.y - gate.center()) < opening - radius:
+		var gap := _half_gap(gate) if _west_field else opening
+		if absf(a.x - rear_x) <= clearance + 6.0 and absf(a.y - gate.center()) < gap - radius:
 			entry = exit
 		if _first_contact(a, entry, radius) < 1.0:
 			continue
@@ -219,6 +244,46 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 			best = score
 			waypoint = entry
 	return waypoint
+
+
+## Keep units in the current opening until their bodies clear the masonry. Without
+## this, rear files tried to re-form laterally while still within the gate's shoulders.
+func _rear_exit(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	var piece := rear_section_at(a.y)
+	if not _rear_passable(piece, radius):
+		return Vector2.INF
+	var extent := half_width + radius
+	var room := _half_gap(piece) - radius
+	if absf(a.y - piece.center()) > room:
+		return Vector2.INF
+	if absf(b.x - rear_x) <= extent and absf(b.y - piece.center()) <= room:
+		return b
+	var side := -1.0 if b.x < rear_x else 1.0
+	return Vector2(rear_x + side * (extent + 4.0), piece.center())
+
+
+func rear_passage(a: Vector2, b: Vector2, radius: float) -> SiegeSegment:
+	var best: SiegeSegment
+	var score := INF
+	for index in _rear_passages.indices:
+		var section := segment(index)
+		if not _rear_passable(section, radius):
+			continue
+		var point := center(section)
+		var cost := a.distance_to(point) + point.distance_to(b)
+		if cost < score:
+			score = cost
+			best = section
+	return best
+
+
+func _rear_passable(section: SiegeSegment, radius: float) -> bool:
+	return run_of(section) == REAR and section.passable() and _half_gap(section) > radius
+
+
+func _half_gap(section: SiegeSegment) -> float:
+	var half := (section.band.y - section.band.x) * 0.5
+	return minf(opening, half) if section.gate and section.hp > 0 else half
 
 
 ## A way from inside the band of the north or south run that runs into it (a breach in the

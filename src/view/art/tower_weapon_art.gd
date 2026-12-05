@@ -30,25 +30,36 @@ static func lever_angle(age: float, period: int) -> float:
 	return lerpf(RELEASE_ANGLE, REST_ANGLE, smoothstep(recoil, period * 0.58, age))
 
 
-static func launch(kind: StringName, body: Rect2) -> Vector2:
-	if kind == &"catapult":
-		return _cup(body, RELEASE_ANGLE)
-	return body.position + body.size * BALLISTA_EXIT
+static func launch(
+	kind: StringName, body: Rect2, pivot_x: float = 0.0, bearing: float = 1.0
+) -> Vector2:
+	var at := (
+		_cup(body, RELEASE_ANGLE)
+		if kind == &"catapult"
+		else body.position + body.size * BALLISTA_EXIT
+	)
+	return BattleSpace.facing_x(at, pivot_x, bearing)
 
 
 static func paint(
-	canvas: Node2D, entry: SiegeTower, body: Rect2, time: float, operable: bool, tint: Color
+	canvas: Node2D,
+	entry: SiegeTower,
+	body: Rect2,
+	time: float,
+	operable: bool,
+	tint: Color,
+	facing: Transform2D
 ) -> void:
 	var catapult := entry.profile.id == &"catapult"
 	var period := entry.profile.period
 	var age := fire_age(entry, time) if operable else float(period)
 	var stock := restock(age, period) if operable else 0.0
 	if catapult:
-		_lever(canvas, body, lever_angle(age, period), stock, tint)
+		_lever(canvas, body, lever_angle(age, period), stock, tint, facing)
 	else:
-		_ballista(canvas, body, age if operable else 0.0, period, stock, tint)
+		_ballista(canvas, body, age if operable else 0.0, period, stock, tint, facing)
 	if operable and entry.ready_at > 0 and age < minf(8.0, period * 0.32):
-		_dust(canvas, launch(entry.profile.id, body), age, tint)
+		_dust(canvas, facing * launch(entry.profile.id, body), age, tint, facing.x.x)
 
 
 static func _lever_size(body: Rect2) -> Vector2:
@@ -60,19 +71,30 @@ static func _cup(body: Rect2, angle: float) -> Vector2:
 	return body.position + body.size * CATAPULT_AXLE + tip.rotated(angle)
 
 
-static func _lever(canvas: Node2D, body: Rect2, angle: float, stock: float, tint: Color) -> void:
-	var axle := body.position + body.size * CATAPULT_AXLE
+static func _lever(
+	canvas: Node2D, body: Rect2, angle: float, stock: float, tint: Color, facing: Transform2D
+) -> void:
+	var axle := facing * (body.position + body.size * CATAPULT_AXLE)
+	var bearing := facing.x.x
 	var size := _lever_size(body)
-	canvas.draw_set_transform(axle, angle)
+	canvas.draw_set_transform(axle, angle * bearing, Vector2(bearing, 1.0))
 	canvas.draw_texture_rect(LEVER, Rect2(-size * LEVER_AXLE, size), false, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 	if stock > 0.0:
-		ProjectileArt.draw(canvas, &"stone", _cup(body, angle), Vector2.RIGHT, Color(tint, stock))
+		var cup := facing * _cup(body, angle)
+		ProjectileArt.draw(canvas, &"stone", cup, Vector2(bearing, 0.0), Color(tint, stock))
 
 
 static func _ballista(
-	canvas: Node2D, body: Rect2, age: float, period: int, stock: float, tint: Color
+	canvas: Node2D,
+	body: Rect2,
+	age: float,
+	period: int,
+	stock: float,
+	tint: Color,
+	facing: Transform2D
 ) -> void:
+	var bearing := facing.x.x
 	var pull := smoothstep(minf(3.0, period * 0.15), period * 0.85, age)
 	var snap := sin(age * 1.29) * (1.0 - smoothstep(0.0, 5.0, age)) * 0.043
 	var notch := Vector2(lerpf(0.69, 0.37, pull) + snap, 0.144)
@@ -83,31 +105,41 @@ static func _ballista(
 			body.position + body.size * Vector2(0.827, 0.188),
 		]
 	)
+	if bearing < 0.0:
+		for i in string.size():
+			string[i] = facing * string[i]
 	canvas.draw_polyline(string, Color("54402b") * tint, 2.15, true)
 	canvas.draw_polyline(string, Color("c9ad79") * tint, 0.91, true)
 	if pull > 0.03 and pull < 0.99:
-		_windlass(canvas, body, pull, tint)
+		_windlass(canvas, body, pull, tint, facing)
 	if stock > 0.0:
 		var tip := body.position + body.size * BALLISTA_EXIT - Vector2((1.0 - stock) * 22.0, 0)
 		ProjectileArt.draw(
-			canvas, &"ballista_bolt", tip, Vector2.RIGHT, Color(tint, minf(stock * 2.3, 1.0))
+			canvas,
+			&"ballista_bolt",
+			facing * tip,
+			Vector2(bearing, 0.0),
+			Color(tint, minf(stock * 2.3, 1.0))
 		)
 
 
-static func _windlass(canvas: Node2D, body: Rect2, pull: float, tint: Color) -> void:
-	var hub := body.position + body.size * Vector2(0.165, 0.199)
+static func _windlass(
+	canvas: Node2D, body: Rect2, pull: float, tint: Color, facing: Transform2D
+) -> void:
+	var hub := facing * (body.position + body.size * Vector2(0.165, 0.199))
+	var bearing := facing.x.x
 	var radius := body.size.x * 0.042
 	for i in 3:
-		var spoke := Vector2.from_angle(pull * 12.0 + float(i) * TAU / 3.0)
+		var spoke := Vector2.from_angle(pull * 12.0 + float(i) * TAU / 3.0) * Vector2(bearing, 1.0)
 		canvas.draw_line(
 			hub + spoke * 1.15, hub + spoke * radius, Color("947b56") * tint, 1.0, true
 		)
 
 
-static func _dust(canvas: Node2D, at: Vector2, age: float, tint: Color) -> void:
+static func _dust(canvas: Node2D, at: Vector2, age: float, tint: Color, bearing: float) -> void:
 	var fade := 1.0 - age / 8.0
 	for i in 4:
-		var drift := Vector2(-1.50 - float(i) * 0.45, -0.6 + float(i) * 0.62)
+		var drift := Vector2((-1.50 - float(i) * 0.45) * bearing, -0.6 + float(i) * 0.62)
 		var speck := at + drift * age
 		canvas.draw_circle(
 			speck, 1.3 + float(i) * 0.39, Color(Color("c5b29a") * tint, fade * 0.29), true, -1, true

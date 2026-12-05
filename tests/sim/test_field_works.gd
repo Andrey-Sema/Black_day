@@ -380,3 +380,29 @@ func test_a_campaign_fort_keeps_field_works_off_the_traps_before_its_wall() -> v
 			siege.works.blocker(FieldWorks.TOWER, trap.position), "Too close to another work."
 		)
 		assert_eq(siege.works.blocker(FieldWorks.TRAP, trap.position), "Too close to another work.")
+
+
+func test_perpendicular_west_wall_touches_only_standing_west_masonry() -> void:
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field(true))
+	var wall := siege.fortress
+	var posts := wall.ring.rear_sections()
+	var gate: SiegeSegment
+	for section in posts:
+		if section.gate:
+			gate = section
+			break
+	assert_true(gate != null)
+	if gate == null:
+		return
+	var block := wall.segment(gate.index + 1)
+	var requested := wall.face(block, 1, 78.0)
+	var joined := siege.works.snap(requested, true)
+	assert_eq(siege.works.blocker(FieldWorks.WALL, joined, true), "")
+	var piece := siege.works.build_wall(joined, true)
+	assert_true(piece != null)
+	if piece != null:
+		assert_near(siege.works.wall_rect(piece).end.x, wall.ring.rear_x - wall.half_width, 0.001)
+	var gate_road := wall.face(gate, 1, 75.0)
+	assert_false(
+		siege.works.blocker(FieldWorks.WALL, siege.works.snap(gate_road, true), true).is_empty()
+	)

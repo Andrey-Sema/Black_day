@@ -31,6 +31,11 @@ static func _douse(world: SimWorld, siege: SiegeBattle, workers: int) -> int:
 	if used < workers and gate.heat_until > world.tick:
 		gate.heat_until = world.tick
 		used += 1
+	if siege.fortress.west_field:
+		for rear in siege.fortress.ring.rear_sections():
+			if used < workers and rear.gate and rear.heat_until > world.tick:
+				rear.heat_until = world.tick
+				used += 1
 	if used < workers and siege.powder_hp > 0 and siege.powder_heat > world.tick:
 		siege.powder_heat = world.tick
 		used += 1
@@ -49,12 +54,17 @@ static func _mend(world: SimWorld, siege: SiegeBattle, rules: SettlementRules) -
 	for tower: SiegeTower in siege.towers.values():
 		var gap := tower.max_hp(siege.catalog) - tower.hp
 		if tower.hp > 0 and gap > tower_gap and tower.struck_until <= world.tick:
-			if not siege.fortress.segments[tower.section].captured:
+			if not siege.fortress.segment(tower.section).captured:
 				worst_tower = tower
 				tower_gap = gap
 	var worst_wall: SiegeSegment
 	var wall_gap := 0
-	for section in siege.fortress.segments:
+	var wall := siege.fortress
+	var pieces := wall.segments
+	if wall.west_field:
+		pieces = pieces.duplicate()
+		pieces.append_array(wall.ring.rear_sections())
+	for section in pieces:
 		var gap := section.max_hp - section.hp
 		if section.hp > 0 and gap > wall_gap and not section.captured:
 			worst_wall = section

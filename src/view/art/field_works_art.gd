@@ -57,7 +57,8 @@ static func pick_tower(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 	var nearest_foot := -INF
 	for tower in siege.works.towers:
 		var foot := tower_foot(siege, tower)
-		if foot.y > nearest_foot and TowerArt.pick_bounds(foot, tower).has_point(point):
+		var body := TowerArt.pick_bounds(foot, tower, INF, TowerArt.bearing(siege.fortress, tower))
+		if foot.y > nearest_foot and body.has_point(point):
 			picked = tower
 			nearest_foot = foot.y
 	return picked

@@ -35,6 +35,11 @@ var budget: int
 var budget_ceiling: int = -1  ## Story envelope; negative for other modes and legacy replays.
 var wave_count: int
 var spent: int = 0
+var west_spent: int = 0
+var west_budget: int = 0
+var west_front: bool:
+	get:
+		return west_budget > 0
 var waves: int = 0
 var next_wave: int = 1
 var smoke: Vector2
@@ -127,6 +132,8 @@ func update(world: SimWorld) -> void:
 			world.camp.open(world, self, camp_day, camp_keep)
 		var before := world.squads.size()
 		_send_wave(world)
+		if west_front:
+			WestAssault.send(world, self)
 		if world.camp != null and waves == 1 and not raid and not endless:
 			CampWorks.muster(world, world.camp, self)
 		if camp != null:
@@ -337,10 +344,13 @@ func _squad_at(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> 
 ## Brings [param kind] in for [param lane] at [param point] without paying for it
 ## (mercenaries); it enters the field like any wave member.
 func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) -> SimSquad:
-	var squad := world.spawn_squad(kind, 1, _entry(world, point), Vector2.LEFT)
+	var wall := world.siege.fortress
+	var west := wall.west_section(lane)
+	var entry := point if west else _entry(world, point)
+	var squad := world.spawn_squad(kind, 1, entry, Vector2.RIGHT if west else Vector2.LEFT)
 	squad.assault_lane = lane
 	squad.cut_through = AssaultGaps.shared(world, main_section, lane)
-	squad.march_x = point.x
+	squad.march_x = WestAssault.rally(wall, lane) if west else point.x
 	squad.march_speed = rules.march_speed
 	CampWorks.equip(world, squad)
 	CampWorks.harden(world, squad, vigor_level, escalation)
@@ -503,12 +513,20 @@ static func announce(world: SimWorld, template: String, args: Array = []) -> voi
 
 func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 	var wall := world.siege.fortress
-	if squad.assault_lane < 0 or squad.wall_section >= 0 or wall.side(squad.anchor) < 0.0:
+	if (
+		squad.assault_lane < 0
+		or squad.assault_lane >= wall.segments.size()
+		or squad.wall_section >= 0
+		or wall.side(squad.anchor) < 0.0
+	):
 		return false
 	if squad.def.has_tag(&"captain") and EnemyCaptains.escort(world, squad):
 		return true
 	var lane := wall.segments[squad.assault_lane]
-	if AttackPlan.march_to_marker(world, squad) or _clear_trap(world, squad):
+	if (
+		AttackPlan.march_to_marker(world, squad)
+		or SiegeThreats.clear_trap(world, squad, rules.wait_distance)
+	):
 		return true
 	if squad.def.has_tag(&"saboteur"):
 		return _sabotage(world, squad, lane)
@@ -518,17 +536,6 @@ func coordinate(world: SimWorld, squad: SimSquad) -> bool:
 			SquadAI.move_for_siege(world, squad, escort.anchor + Vector2.RIGHT * 70.0, 24.0)
 			return true
 	return false
-
-
-func _clear_trap(world: SimWorld, squad: SimSquad) -> bool:
-	var wall := world.siege.fortress
-	if not squad.def.has_tag(&"sapper") or squad.anchor.x >= wall.x + rules.wait_distance + 240.0:
-		return false
-	var trap := EnemyAdaptation.nearby_trap(world.siege, squad.anchor, 230.0)
-	if trap == null:
-		return false
-	SquadAI.move_for_siege(world, squad, trap.position, 8.0)
-	return true
 
 
 ## Saboteurs walk up to their section and blast it; once it is down they go in with the rest
@@ -566,16 +573,6 @@ static func _infantry_screen(world: SimWorld, healer: SimSquad) -> SimSquad:
 	return best
 
 
-static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
-	if machine.profile.mode != &"ram":
-		return false
-	for squad in world.squads:
-		if squad.team == 1 and not squad.routed and squad.def.has_tag(&"shield"):
-			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
-				return true
-	return false
-
-
 func _prepare_endless_wave(world: SimWorld) -> void:
 	world.siege.prune_spent_engines()
 	var ids := FactionCatalog.IDS
@@ -597,4 +594,7 @@ func preview() -> String:
 		return "Endless siege · Wave %d" % waves
 	if raid:
 		return "Raid • one wave · %d enemy gold" % budget
-	return "Waves %d/%d · %d enemy gold available" % [waves, wave_count, budget - spent]
+	return (
+		"Waves %d/%d · %d enemy gold available"
+		% [waves, wave_count, budget + west_budget - spent - west_spent]
+	)

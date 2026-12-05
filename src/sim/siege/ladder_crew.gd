@@ -13,7 +13,9 @@ const LANDING: float = 26.0
 
 ## Spawns the squad that carries [param ladder] to the wall; null if the unit is missing.
 static func attach(world: SimWorld, ladder: SiegeMachine) -> SimSquad:
-	var crew := world.spawn_squad(UNIT, 1, ladder.pos, Vector2.LEFT)
+	var wall := world.siege.fortress
+	var facing := -wall.outward(wall.segment(ladder.target_section))
+	var crew := world.spawn_squad(UNIT, 1, ladder.pos, facing)
 	if crew == null:
 		return null
 	crew.carried_engine = ladder.id
@@ -69,7 +71,8 @@ static func walk(world: SimWorld, squad: SimSquad) -> bool:
 	if squad.routed:
 		return false  # a fleeing crew drags its ladder back with it
 	var wall := siege.fortress
-	var landing := wall.face(wall.segments[ladder.target_section], 1, ladder.profile.reach)
-	squad.facing = Vector2.LEFT
+	var section := wall.segment(ladder.target_section)
+	var landing := wall.face(section, 1, ladder.profile.reach)
+	squad.facing = -wall.outward(section)
 	SquadAI.move_for_siege(world, squad, landing, 4.0)
 	return true

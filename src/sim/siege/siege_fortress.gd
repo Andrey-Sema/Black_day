@@ -14,16 +14,19 @@ var gate_index: int
 var lane_stride: int = 1
 var gate_half_opening: float
 var ring: SiegeRing
+var west_field: bool
 var _front_passages := WallPassageIndex.new()
 
 
 func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> void:
-	bounds = field
+	var march := catalog.march_field()
+	west_field = field == catalog.march_field(true)
+	var enclosed := field == march or west_field
+	bounds = march if enclosed else field
 	x = catalog.number("wall_x")
 	half_width = catalog.number("wall_half_width")
 	height = catalog.number("wall_height")
 	gate_half_opening = catalog.number("gate_half_opening")
-	var enclosed := field == catalog.march_field()
 	var authored := roundi(catalog.number("march_sections" if enclosed else "segments"))
 	var short_modules := enclosed and not legacy_march
 	lane_stride = FRONT_MODULES_PER_LANE if short_modules else 1
@@ -41,6 +44,7 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 		segments.append(section)
 	if enclosed:
 		ring = SiegeRing.new(self, catalog, short_modules)
+	bounds = field
 
 
 static func front_gate_for_wide_count(authored: int) -> int:
@@ -53,6 +57,11 @@ func segment(index: int) -> SiegeSegment:
 	if index < segments.size():
 		return segments[index]
 	return ring.segment(index) if ring != null else null
+
+
+func west_section(index: int) -> bool:
+	var section := ring.segment(index) if ring != null else null
+	return section != null and ring.run_of(section) == SiegeRing.REAR
 
 
 func courtyard_bounds() -> Rect2:
@@ -97,6 +106,11 @@ func same_run(a: SiegeSegment, b: SiegeSegment) -> bool:
 
 func adjacent(a: SiegeSegment, b: SiegeSegment) -> bool:
 	return same_run(a, b) and absi(a.index - b.index) == 1
+
+
+## Visible approach outside either active curtain, never the protected courtyard.
+func open_approach(point: Vector2) -> bool:
+	return point.x >= x or (west_field and point.x <= ring.rear_x)
 
 
 func side(point: Vector2) -> float:
@@ -148,6 +162,12 @@ func passage_contains(section: SiegeSegment, y: float, radius: float = 0.0) -> b
 ## Valid waypoints through an open gate and moves beyond the wall keep their exact target.
 func ground_order_point(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 	var extent := half_width + radius
+	if west_field and absf(requested.x - ring.rear_x) <= extent:
+		var piece := ring.rear_section_at(requested.y)
+		if passage_contains(piece, requested.y, radius):
+			return requested
+		var sign_x := -1.0 if origin.x < ring.rear_x else 1.0
+		return Vector2(ring.rear_x + sign_x * (extent + 1.0), requested.y)
 	if absf(requested.x - x) > extent:
 		return requested
 	var section := section_at(requested.y)
@@ -198,6 +218,8 @@ func _front_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector
 
 
 func nearest_passage(origin: Vector2, destination: Vector2, radius: float) -> SiegeSegment:
+	if west_field and (origin.x < ring.rear_x) != (destination.x < ring.rear_x):
+		return ring.rear_passage(origin, destination, radius)
 	var best: SiegeSegment
 	var best_cost := INF
 	for index in _front_passages.indices:

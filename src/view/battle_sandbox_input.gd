@@ -359,7 +359,7 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 			var siege := _battle.world.siege
 			var index := SiegeView.pick_wall(siege, projected)
 			if index >= 0:
-				point = siege.fortress.center(siege.fortress.segments[index])
+				point = siege.fortress.center(siege.fortress.segment(index))
 			_battle._campaign.post(_battle.world, _battle.selection.ids(), point)
 		return
 	if pressed:

@@ -180,7 +180,7 @@ func _refresh_truce(world: SimWorld, tower: SiegeTower, full: int) -> void:
 		reason = "Not enough gold."
 	elif tower.heat_until > world.tick or tower.struck_until > world.tick:
 		reason = "This tower cannot be repaired yet."
-	elif not tower.on_field() and world.siege.fortress.segments[tower.section].captured:
+	elif not tower.on_field() and world.siege.fortress.segment(tower.section).captured:
 		reason = "This section is captured."
 	_repair.disabled = not reason.is_empty()
 	_repair.tooltip_text = tr(reason) if _repair.disabled else ""

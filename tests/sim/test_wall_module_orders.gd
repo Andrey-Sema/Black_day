@@ -129,3 +129,63 @@ func test_a_squad_can_push_a_ladder_off_its_second_occupied_module() -> void:
 	SiegeOrders.prepare(world, squad)
 	assert_false(ladder.active(), "the explicit push works before the automatic garrison response")
 	assert_eq(squad.wall_section, post.index, "the squad does not have to move to its own module")
+
+
+func test_west_garrison_and_gate_controls_use_the_western_modules() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var wall := world.siege.fortress
+	var west_gates: Array[SiegeSegment] = []
+	var rear := wall.ring.rear_sections()
+	for piece in rear:
+		if piece.gate:
+			west_gates.append(piece)
+	assert_eq(west_gates.size(), 2)
+	if west_gates.size() != 2:
+		return
+	var row: Dictionary
+	for entry in state.roster:
+		if StringName(str(entry["kind"])) == &"archer":
+			row = entry
+			break
+	assert_false(row.is_empty())
+	if row.is_empty():
+		return
+	var roster_id := DataConvert.to_int(row["id"])
+	var post: Vector2
+	for i in range(1, rear.size() - 1):
+		if not rear[i].gate and not rear[i + 1].gate:
+			post = wall.center(rear[i])
+			break
+	assert_eq(CampaignDeployment.post(state, db, [roster_id], post), "")
+	var modules := CampaignDeployment.modules_of(row)
+	assert_eq(modules.size(), 2)
+	var saved := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(saved != null, "campaign checkpoint preserves the west deployment")
+	if saved == null:
+		return
+	assert_true(CampaignBattle.begin(saved, false), "saved defenders can start the battle")
+	var resumed := BattleSetup.from_replay(db, CampaignBattle.scenario(saved, db))
+	var siege := resumed.siege
+	var squad := resumed.get_squad(resumed.supplies.deployment[roster_id])
+	assert_eq(squad.wall_modules, modules)
+	for module: int in modules:
+		assert_true(siege.fortress.west_section(module))
+		assert_eq(siege.works.defenders_on(resumed, module), 4)
+	var gate := siege.fortress.segment(west_gates[0].index)
+	var other := siege.fortress.segment(west_gates[1].index)
+	var outside := siege.fortress.face(gate, 1, 80.0)
+	var inside := siege.fortress.face(gate, 0, 80.0)
+	assert_true(siege.fortress.blocks_line(outside, inside, 0.0))
+	for gate_order: ACTION in [
+		ACTION.OPEN_GATE, ACTION.LOWER_GRATE, ACTION.RAISE_GRATE, ACTION.CLOSE_GATE
+	]:
+		var order := SiegeCommand.create(resumed.tick + 1, gate_order, gate.index, [])
+		assert_true(resumed.queue_command(order), "the west gate accepts the command")
+		resumed.step()
+		var open := gate_order in [ACTION.OPEN_GATE, ACTION.RAISE_GRATE]
+		assert_eq(gate.passable(), open)
+		assert_eq(siege.fortress.blocks_line(outside, inside, 0.0), not open)
+		assert_false(other.passable())
+	assert_empty(resumed.validate())

@@ -18,20 +18,50 @@ static func flight(shot: SiegeShot, time: float, muzzle := Vector2.ZERO) -> Vect
 	return BattleSpace.project(ground, height) + muzzle * (1.0 - progress)
 
 
-## A tower shot keeps its original site even if the emplacement changes during its flight.
+## A west and an east gun can share the same y. Identify the curtain from the actual
+## trajectory origin, then match the type, not a y-only key or the last selected tower.
 static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
+	if shot.team != 0 or shot.kind == SiegeShot.Target.RICOCHET:
+		return Vector2.ZERO
+	var kind := TowerArt.kind_for(shot.look)
+	if kind not in [TowerArt.Kind.GUN, TowerArt.Kind.BOLT]:
+		return Vector2.ZERO
 	var wall := siege.fortress
-	if shot.team != 0 or shot.kind == SiegeShot.Target.RICOCHET or shot.origin.x != wall.x:
+	var block := SiegeView.curtain_at(wall, shot.origin)
+	var entry: SiegeTower
+	var foot: Vector2
+	var direction := launch_bearing(siege, shot)
+	if block == null or not is_equal_approx(shot.origin.x, wall.center(block).x):
+		entry = siege.works.tower_at(shot.origin, 0.0)
+	else:
+		entry = siege.towers.get(WallTowerWorks.site_for(wall, block, roundi(shot.origin.y)))
+	if entry == null or entry.profile.id != shot.look:
 		return Vector2.ZERO
+	foot = (
+		FieldWorksArt.tower_foot(siege, entry)
+		if entry.on_field()
+		else MarchFortress.tower_foot(siege, entry.site)
+	)
+	var width := TowerArt.module_width(siege, entry)
 	var model := TowerArt.own_picture(shot.look)
-	if model == null:
-		return Vector2.ZERO
-	var spot := roundi(shot.origin.y)
-	var foot := MarchFortress.tower_foot(siege, spot)
-	var entry: SiegeTower = siege.towers.get(spot)
-	var width := TowerArt.module_width(siege, entry) if entry != null else INF
-	var body := TowerArt.artillery_body(foot, shot.look, model, width)
-	return TowerWeaponArt.launch(shot.look, body) - flight(shot, shot.start_tick)
+	var mouth: Vector2
+	if model != null:
+		var body := TowerArt.artillery_body(foot, shot.look, model, width)
+		mouth = TowerWeaponArt.launch(shot.look, body, foot.x, direction)
+	else:
+		var body := TowerArt.atlas_body(foot, kind, TowerArt.scale_for(entry), width)
+		var tip := TowerArt.GUN_EXIT if kind == TowerArt.Kind.GUN else TowerArt.BOLT_EXIT
+		mouth = BattleSpace.facing_x(body.position + body.size * tip, foot.x, direction)
+	return mouth - flight(shot, shot.start_tick)
+
+
+static func launch_bearing(siege: SiegeBattle, shot: SiegeShot) -> float:
+	var wall := siege.fortress
+	if is_equal_approx(shot.origin.x, wall.x):
+		return 1.0
+	if wall.ring != null and is_equal_approx(shot.origin.x, wall.ring.rear_x):
+		return -1.0
+	return -1.0 if shot.point.x < shot.origin.x else 1.0
 
 
 static func cue_alpha(shot: SiegeShot, time: float, team: int) -> float:
@@ -67,7 +97,7 @@ static func paint(
 			canvas.draw_circle(point, 4.6, Color("342d26"), true, -1, true)
 			canvas.draw_circle(point + Vector2(-1, -1), 2.5, THREAT, true, -1, true)
 		else:
-			var before := flight(shot, time - 0.5)
+			var before := flight(shot, time - 0.5, muzzle)
 			canvas.draw_line(before, point, Color("c0a377"), 1.7, true)
 			canvas.draw_circle(point, 1.4, Color("efd69d"), true, -1, true)
 

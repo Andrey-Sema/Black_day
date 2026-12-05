@@ -5,6 +5,7 @@ uniform int mood;
 uniform float battle_seconds;
 uniform vec2 gate;
 uniform vec2 keep;
+uniform vec3 west_gate = vec3(0.0);
 varying vec2 field_position;
 
 void vertex() {
@@ -58,6 +59,12 @@ void fragment() {
 	if (mood == 1) {
 		float torch = max(lantern(p, gate + vec2(13.0, -32.0), 288.0),
 			lantern(p, keep + vec2(0.0, -42.0), 174.0) * .78);
+		if (west_gate.y > 0.0) {
+			torch = max(torch, lantern(p, west_gate.xy + vec2(-13.0, -32.0), 288.0));
+		}
+		if (west_gate.z > 0.0) {
+			torch = max(torch, lantern(p, west_gate.xz + vec2(-13.0, -32.0), 288.0));
+		}
 		torch *= .95 + .05 * sin(t * 9.0) * sin(t * 4.7);
 		air = vec4(mix(vec3(.045, .105, .215), vec3(.62, .36, .14), torch),
 			mix(.58, .18, torch));

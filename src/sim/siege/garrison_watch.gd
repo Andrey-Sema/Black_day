@@ -65,7 +65,7 @@ static func _push(world: SimWorld, squad: SimSquad, machine: SiegeMachine) -> bo
 		or landed_at(machine) + world.db.rules.troops.push_delay_ticks > world.tick
 	):
 		return false
-	var section := world.siege.fortress.segments[machine.target_section]
+	var section := world.siege.fortress.segment(machine.target_section)
 	SiegeOrders.push_off(world.siege, machine, section)
 	return true
 
@@ -95,7 +95,7 @@ static func _countermine(world: SimWorld, squad: SimSquad) -> bool:
 	for machine in world.siege.machines:
 		if machine.profile.mode != &"dig" or machine.state != SiegeMachine.State.WORK:
 			continue
-		var face := wall.face(wall.segments[machine.target_section], 0, squad.def.radius + 4.0)
+		var face := wall.face(wall.segment(machine.target_section), 0, squad.def.radius + 4.0)
 		if squad.anchor.distance_to(face) <= reach:
 			world.siege.tasks[squad.id] = SiegeTask.new(SiegeCommand.Action.COUNTERMINE, machine.id)
 			return true

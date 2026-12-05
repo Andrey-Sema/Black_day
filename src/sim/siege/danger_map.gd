@@ -37,7 +37,7 @@ func refresh(world: SimWorld, siege: SiegeBattle) -> void:
 	for corpse in world.corpses:
 		if corpse.team != 1 or corpse.tick < world.tick - AssaultIntel.LOSS_WINDOW:
 			continue
-		if corpse.pos.x < siege.fortress.x:
+		if not siege.fortress.open_approach(corpse.pos):
 			continue
 		var cell := _cell(corpse.pos)
 		var losses: int = _observed_losses.get(cell, 0) + DEATH

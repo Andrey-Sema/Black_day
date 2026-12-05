@@ -242,15 +242,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.hard = true
 		world.commander.oaths |= AssaultDirector.HARD_OATHS
-	if configuration.has("story_budget") and not str(configuration.get("mission", "")).is_empty():
-		var ceiling := world.db.rules.director.story_daily_enemy_cap
-		world.commander.budget_ceiling = clampi(
-			DataConvert.to_int(configuration.get("story_budget_limit"), ceiling), 0, ceiling
-		)
-		world.commander.budget = clampi(
-			DataConvert.to_int(configuration["story_budget"]), 0, world.commander.budget_ceiling
-		)
-	else:
+	if not StoryEnemyBudget.install(world, configuration):
 		_legacy_enemy_budget(world, configuration, day)
 	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
 		world.commander.extra_squads = mini(

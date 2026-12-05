@@ -80,9 +80,11 @@ func query(center: Vector2, radius: float, out: Array[SimSquad]) -> void:
 
 ## Existence queries do not allocate candidate arrays or scan opponents across the map.
 ## The exact radius and front-side checks match the linear siege predicate.
-func has_unmounted_opponent(center: Vector2, radius: float, team: int, min_x: float = -INF) -> bool:
+func has_unmounted_opponent(
+	center: Vector2, radius: float, team: int, min_x: float = -INF, max_x: float = INF
+) -> bool:
 	var x0 := _column(maxf(min_x, center.x - radius))
-	var x1 := _column(center.x + radius)
+	var x1 := _column(minf(max_x, center.x + radius))
 	var y0 := _row(center.y - radius)
 	var y1 := _row(center.y + radius)
 	var radius_sq := radius * radius
@@ -96,6 +98,7 @@ func has_unmounted_opponent(center: Vector2, radius: float, team: int, min_x: fl
 					and other.wall_section < 0
 					and not other.routed
 					and other.anchor.x >= min_x
+					and other.anchor.x <= max_x
 					and other.anchor.distance_squared_to(center) < radius_sq
 					and other.is_alive()
 				):

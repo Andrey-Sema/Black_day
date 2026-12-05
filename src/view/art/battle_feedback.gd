@@ -219,22 +219,35 @@ func events(messages: Array[SimEvent], camera: BattleCamera) -> void:
 		_effects.pop_front()
 
 
-## Engines and towers firing (view only: siege shots carry the tick they left at). Cannons
-## boom, catapults and trebuchets thump, ballistas and arrow towers twang.
+## Engines and towers firing (view only: shots carry the tick they left at). The flash
+## uses the same painted launch point as the projectile, even with audio muted.
 func _launches(world: SimWorld, camera: BattleCamera) -> void:
 	if world.tick < _launch_tick:  # another battle or a rewound replay: hear from now on
 		_launch_tick = world.tick - 1
 	if world.siege == null or world.tick <= _launch_tick:
 		return
+	var siege := world.siege
 	var played := 0
-	for shot in world.siege.shots:
-		if shot.start_tick <= _launch_tick or shot.start_tick > world.tick or played >= 3:
+	var shown := camera.visible_area()
+	var flashes := shown.grow(64.0)
+	for shot in siege.shots:
+		if shot.start_tick <= _launch_tick or shot.start_tick > world.tick:
 			continue
 		var point := BattleSpace.project(shot.origin)
-		var sound := BattleSounds.sound_of_launch(shot)
-		if BattleSounds.heard(sound, point, camera.visible_area(), camera.zoom.x):
-			_play(sound, point)
-			played += 1
+		if shot.team == 0 and shot.kind != SiegeShot.Target.RICOCHET:
+			if shot.look in TowerArt.POWDER_LOOKS and flashes.has_point(point):
+				var offset := SiegeFlightArt.muzzle_offset(siege, shot)
+				if not offset.is_zero_approx() and _effects.size() < 220:
+					var at := SiegeFlightArt.flight(shot, shot.start_tick, offset)
+					var direction := SiegeFlightArt.launch_bearing(siege, shot)
+					_effects.append(
+						Effect.new(SimEvent.Type.FIRE, at, SiegeEffects.MUZZLE_LIFETIME, direction)
+					)
+		if _audible and played < 3:
+			var sound := BattleSounds.sound_of_launch(shot)
+			if BattleSounds.heard(sound, point, shown, camera.zoom.x):
+				_play(sound, point)
+				played += 1
 	_launch_tick = world.tick
 
 
@@ -271,10 +284,9 @@ func update(
 		_music.play()
 	if _audible and not _wind.playing:
 		_wind.play()
-	if _audible:
-		_launches(world, camera)
-		if not _din.playing:
-			_din.play()
+	_launches(world, camera)
+	if _audible and not _din.playing:
+		_din.play()
 	if world.siege != null:
 		_warn(world.siege)
 	_animate(ticker, camera, delta)
@@ -498,6 +510,11 @@ func _paint_tower_weapons() -> void:
 			TowerArt.paint_weapon(
 				_tower_weapons, foot, siege.towers[site], siege, _world.tick + _alpha, light
 			)
+
+	for tower in siege.works.towers:
+		var foot := FieldWorksArt.tower_foot(siege, tower)
+		if area.has_point(foot):
+			TowerArt.paint_weapon(_tower_weapons, foot, tower, siege, _world.tick + _alpha, light)
 
 
 func _paint(canvas: Node2D, effect: Effect) -> void:

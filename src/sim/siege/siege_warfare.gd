@@ -18,7 +18,7 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 		if machine.active() and machine.profile.mode != &"camp":
 			_machine(world, siege, machine)
 	for tower: SiegeTower in siege.towers.values():
-		if tower.hp > 0 and not siege.fortress.segments[tower.section].captured:
+		if tower.hp > 0 and not siege.fortress.segment(tower.section).captured:
 			if world.tick >= tower.ready_at:
 				_tower(world, siege, tower)
 	for tower in siege.works.towers:
@@ -43,7 +43,7 @@ static func _machine(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) 
 
 static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) -> void:
 	var wall := siege.fortress
-	var section := wall.segments[engine.target_section]
+	var section := wall.segment(engine.target_section)
 	if world.assault_player != null and section.hp == 0:
 		engine.player_ordered = false
 		if engine.state != SiegeMachine.State.ACCESS:
@@ -59,7 +59,7 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 		if engine.profile.mode == &"access" or engine.profile.mode == &"gate_blast":
 			engine.state = SiegeMachine.State.SPENT
 			return
-		section = _next_wall(siege, engine.pos)
+		section = _next_wall(siege, engine.pos, section)
 		if section == null:
 			engine.state = SiegeMachine.State.SPENT
 			return
@@ -72,9 +72,10 @@ static func _machine_cycle(world: SimWorld, siege: SiegeBattle, engine: SiegeMac
 			engine.ready_at = maxi(engine.ready_at, world.tick + engine.profile.period / 2)
 			engine.state = SiegeMachine.State.WORK
 			return
-		var point := wall.face(section, 1, engine.profile.reach)
+		var point := WestAssault.engine_goal(siege, engine, section)
 		var slow := 0.55 if engine.slow_until > world.tick else 1.0
-		if engine.pos.x <= engine.march_x:
+		var west := wall.west_section(section.index)
+		if engine.pos.x >= engine.march_x if west else engine.pos.x <= engine.march_x:
 			engine.march_speed = 1.0
 		slow *= engine.march_speed * SideStats.engine_pace(world)
 		var travel := engine.profile.speed * slow / float(SimWorld.TICK_RATE)
@@ -98,10 +99,12 @@ static func reload_ticks(rate: int, period: int) -> int:
 	return maxi(1, period * 100 / (100 + rate))
 
 
-static func _next_wall(siege: SiegeBattle, point: Vector2) -> SiegeSegment:
+static func _next_wall(siege: SiegeBattle, point: Vector2, previous: SiegeSegment) -> SiegeSegment:
 	var best: SiegeSegment
 	var distance := INF
-	for section in siege.fortress.segments:
+	var wall := siege.fortress
+	var lanes := wall.ring.rear_sections() if wall.west_section(previous.index) else wall.segments
+	for section in lanes:
 		var cost := absf(point.y - section.center())
 		if section.hp > 0 and cost < distance:
 			best = section
@@ -257,8 +260,8 @@ static func engine_lead(
 ) -> Vector2:
 	if engine.state != SiegeMachine.State.APPROACH:
 		return engine.pos
-	var section := siege.fortress.segments[engine.target_section]
-	var goal := siege.fortress.face(section, 1, engine.profile.reach)
+	var section := siege.fortress.segment(engine.target_section)
+	var goal := WestAssault.engine_goal(siege, engine, section)
 	var slow := 0.55 if engine.slow_until > world.tick else 1.0
 	slow *= engine.march_speed * SideStats.engine_pace(world)
 	var travel := engine.profile.speed * slow * ticks / SimWorld.TICK_RATE
@@ -305,7 +308,7 @@ static func _impact(world: SimWorld, siege: SiegeBattle, shot: SiegeShot) -> voi
 				and machine.pos.distance_to(shot.point) <= maxf(shot.radius, ENGINE_IMPACT_RADIUS)
 			):
 				var damage := shot.damage
-				if world.commander != null and AssaultDirector.screens_ram(world, machine):
+				if world.commander != null and SiegeThreats.screens_ram(world, machine):
 					damage = ceili(damage * 0.65)
 				machine.damage(damage, shot.arrow)
 				if shot.effect == &"frost" or shot.effect == &"tar":

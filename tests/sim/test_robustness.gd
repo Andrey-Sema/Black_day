@@ -1,6 +1,8 @@
 extends TestCase
 ## Bad input must be rejected or survived with a diagnostic — never crash or corrupt state.
 
+const REPLAY_RUN := preload("res://tools/replay_run.gd")
+
 var db: GameDB
 
 
@@ -72,9 +74,37 @@ func test_bug_report_reproduces_the_battle() -> void:
 	var loaded := BugReport.load_replay(path)
 	assert_true(loaded != null, "report loaded")
 	var rerun := BattleSetup.from_replay(db, loaded)
-	for c in loaded.commands:
-		rerun.queue_command(c)
-	for i in 400:
-		rerun.step()
+	assert_eq(REPLAY_RUN.inspect(rerun, loaded, original.tick), "")
 	assert_eq(rerun.checksum(), original.checksum(), "same battle from report")
 	DirAccess.remove_absolute(path)
+
+
+func test_replay_inspection_submits_engine_orders_after_the_target_spawns() -> void:
+	db = GameDB.load_default(SimWorld.TICK_RATE)
+	var replay := BattleSetup.commander_replay(1163, 0, 0)
+	var original := BattleSetup.from_replay(db, replay)
+	var target: SiegeMachine
+	for i in 300:
+		original.step()
+		for engine in original.siege.machines:
+			if engine.active() and engine.profile.mode != &"camp":
+				target = engine
+				break
+		if target != null:
+			break
+	assert_true(target != null, "the first wave spawned an engine")
+	if target == null:
+		return
+	var squad := original.allied_squads(0)[0]
+	var order := SiegeCommand.create(
+		original.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, target.id, [squad.id]
+	)
+	assert_true(original.queue_command(order))
+	replay.record(order)
+	for i in 4:
+		original.step()
+	var recorded := Replay.from_json(replay.to_json())
+	var rerun := BattleSetup.from_replay(db, recorded)
+	assert_eq(REPLAY_RUN.inspect(rerun, recorded, original.tick), "")
+	assert_false("unknown siege machine" in " ".join(rerun.drain_diagnostics()))
+	assert_eq(rerun.checksum(), original.checksum(), "same engine task at the capture tick")

@@ -238,14 +238,19 @@ static func paint(
 	foot: Vector2,
 	width: float,
 	tint := Color.WHITE,
-	pivot: float = 0.5
+	pivot: float = 0.5,
+	bearing: float = 1.0
 ) -> void:
-	var center := foot + Vector2(width * (0.5 - pivot), 0.0)
+	var center := foot + Vector2(width * (0.5 - pivot) * bearing, 0.0)
 	canvas.draw_set_transform(center + Vector2(width * 0.09, -3), 0, Vector2(1, 0.26))
 	canvas.draw_circle(Vector2.ZERO, width * 0.59, Color(0.14, 0.16, 0.12, 0.18), true, -1, true)
 	canvas.draw_circle(Vector2.ZERO, width * 0.47, Color(0.14, 0.16, 0.12, 0.22), true, -1, true)
 	canvas.draw_set_transform(Vector2.ZERO)
+	if bearing < 0.0:
+		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	canvas.draw_texture_rect(texture, sprite_bounds(texture, foot, width, pivot), false, tint)
+	if bearing < 0.0:
+		canvas.draw_set_transform(Vector2.ZERO)
 
 
 static func _forge(canvas: Node2D, foot: Vector2, tick: int, scale: float) -> void:

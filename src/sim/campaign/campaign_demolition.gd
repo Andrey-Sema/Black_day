@@ -63,8 +63,8 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	if found == null:
 		return "There is no tower here."
 	var refund := _tower_refund(state, siege, found)
-	var segment := siege.fortress.segments[found.section]
-	if found.site == SiegeBattle.default_site(segment):
+	var segment := siege.fortress.segment(found.section)
+	if segment != null and found.site == CampaignWallTower.saved_center(siege, segment):
 		WallTowerWorks.clear(siege, segment)
 	siege.towers.erase(found.site)
 	return _done(state, siege, refund)
@@ -141,7 +141,7 @@ static func _fort(state: CampaignState, db: GameDB) -> SiegeBattle:
 
 
 static func _wall_tower(siege: SiegeBattle, section: int, site: int) -> SiegeTower:
-	if section < 0 or section >= siege.fortress.segments.size():
+	if siege.fortress.segment(section) == null:
 		return null
 	return siege.tower_on(section, site)
 

@@ -27,7 +27,7 @@ static func terrain(
 		var foot := MarchFortress.tower_foot(siege, tower.site)
 		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
 	if wall.ring != null:
-		_ring_sections(canvas, wall, false, tick, palette, light, masonry, look)
+		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
@@ -40,7 +40,7 @@ static func terrain(
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry, look)
 	if wall.ring != null:
-		_ring_sections(canvas, wall, true, tick, palette, light, masonry, look)
+		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
@@ -90,7 +90,7 @@ static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> voi
 
 static func _ring_sections(
 	canvas: Node2D,
-	wall: SiegeFortress,
+	siege: SiegeBattle,
 	near: bool,
 	tick: int,
 	palette: Vector2i,
@@ -98,6 +98,7 @@ static func _ring_sections(
 	masonry: int,
 	look: int = 0
 ) -> void:
+	var wall := siege.fortress
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
@@ -107,6 +108,8 @@ static func _ring_sections(
 			var heraldry := palette.y if section.captured else palette.x
 			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
 		_section_status(canvas, section, center)
+		if wall.ring.run_of(section) == SiegeRing.REAR:
+			_section_towers(canvas, siege, section, tick, palette, light)
 		if section.heat_until > tick:
 			_flame(canvas, center + Vector2(0, 23), tick)
 
@@ -124,6 +127,18 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 	return id
 
 
+## East and west wall walks use the same projection and cursor height. The west run is
+## parallel to the east, so the longitudinal (y) coordinate identifies its module.
+static func curtain_at(wall: SiegeFortress, at: Vector2, margin: float = 0.0) -> SiegeSegment:
+	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
+		return null
+	if absf(at.x - wall.x) <= wall.half_width + margin:
+		return wall.section_at(at.y)
+	if wall.ring != null and absf(at.x - wall.ring.rear_x) <= wall.half_width + margin:
+		return wall.ring.rear_section_at(at.y)
+	return null
+
+
 static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 	var wall := siege.fortress
 	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
@@ -133,13 +148,15 @@ static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
 		var attached := siege.works.attached_section(field_wall.center, field_wall.across)
 		if attached != null and attached.hp > 0:
 			return attached.index
-	if absf(point.x - wall.x) > wall.half_width + 8.0:
-		return -1
-	var world_y := ground.y
-	if world_y < wall.bounds.position.y or world_y > wall.bounds.end.y:
-		return -1
-	var section := wall.section_at(world_y)
-	return section.index if section.hp > 0 and not wall.passage_contains(section, world_y) else -1
+	var section := curtain_at(wall, ground, 8.0)
+	if (
+		section != null
+		and (wall.outward(section).x > 0.0 or wall.west_field)
+		and section.hp > 0
+		and not wall.passage_contains(section, ground.y)
+	):
+		return section.index
+	return -1
 
 
 static func _wall(
@@ -160,6 +177,19 @@ static func _wall(
 		MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
 	else:
 		_section_status(canvas, section, center)
+	_section_towers(canvas, siege, section, tick, palette, light)
+	if section.heat_until > tick:
+		_flame(canvas, center + Vector2(0, 23), tick)
+
+
+static func _section_towers(
+	canvas: Node2D,
+	siege: SiegeBattle,
+	section: SiegeSegment,
+	tick: int,
+	palette: Vector2i,
+	light: Color
+) -> void:
 	var towers := siege.towers_on(section.index)
 	towers.sort_custom(func(a: SiegeTower, b: SiegeTower) -> bool: return a.site < b.site)
 	for tower in towers:
@@ -171,8 +201,6 @@ static func _wall(
 			)
 		if tower.heat_until > tick:
 			_flame(canvas, foot - Vector2(0, 74), tick)
-	if section.heat_until > tick:
-		_flame(canvas, center + Vector2(0, 23), tick)
 
 
 static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vector2) -> void:
@@ -197,14 +225,19 @@ static func _machine(
 	var tick := world.tick
 	var point := _machine_position(machine)
 	var camp_lift := 0.0
+	var wall := siege.fortress
+	var section := wall.segment(machine.target_section)
+	var bearing := machine_bearing(wall, section)
 	if machine.profile.mode == &"ram":
-		FortressArt.ram(canvas, machine, point, tick)
-		var contact := siege.fortress.face(siege.fortress.segments[machine.target_section], 1, 0)
-		MarchFortress.stone_chips(
-			canvas,
-			BattleSpace.project(contact) - Vector2(0, 17),
-			SiegeEngineArt.work_age(machine, tick)
-		)
+		FortressArt.ram(canvas, machine, point, tick, bearing)
+		if section != null:
+			var contact := wall.face(section, 1, 0)
+			MarchFortress.stone_chips(
+				canvas,
+				BattleSpace.project(contact) - Vector2(0, 17),
+				SiegeEngineArt.work_age(machine, tick),
+				bearing
+			)
 	elif machine.profile.mode == &"camp":
 		if machine.active() and machine.expedition_work == &"":
 			_enemy_ground(canvas, point + Vector2(0, 12), 70.0)
@@ -215,11 +248,11 @@ static func _machine(
 		canvas.draw_circle(point, 7, Color("4f4739"))
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
-			_ladder(canvas, siege, machine, point)
+			_ladder(canvas, wall, machine, section, point, bearing)
 		else:
-			SiegeEngineArt.tower(canvas, siege, machine, point)
+			SiegeEngineArt.tower(canvas, siege, machine, point, bearing)
 	elif machine.profile.mode in [&"lob", &"bolt", &"ball"]:
-		SiegeEngineArt.engine(canvas, machine, point, tick)
+		SiegeEngineArt.engine(canvas, machine, point, tick, bearing)
 	else:
 		_silhouette(canvas, machine, point)
 	if not machine.active():
@@ -232,6 +265,12 @@ static func _machine(
 		_flame(canvas, point, tick)
 	if machine.marked_until > tick:
 		canvas.draw_arc(point, 19, 0, TAU, 20, Color("ffd773"), 2.0)
+
+
+## Engine sprites point into the east curtain by default. The western engines approach
+## from the opposite side, so mirror their moving parts and bodies together.
+static func machine_bearing(wall: SiegeFortress, section: SiegeSegment) -> float:
+	return -1.0 if section != null and wall.outward(section).x < 0.0 else 1.0
 
 
 static func _machine_status(
@@ -296,17 +335,21 @@ static func _silhouette(canvas: Node2D, machine: SiegeMachine, point: Vector2) -
 
 
 static func _ladder(
-	canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, point: Vector2
+	canvas: Node2D,
+	wall: SiegeFortress,
+	machine: SiegeMachine,
+	section: SiegeSegment,
+	point: Vector2,
+	bearing: float
 ) -> void:
-	var top := point + Vector2(-20, -17)
+	var top := point + Vector2(-20.0 * bearing, -17.0)
 	var active := machine.state == SiegeMachine.State.ACCESS
 	if machine.carried():
 		# Shouldered by its crew: level, at shoulder height, from the front rank backwards.
-		point += Vector2(-22, -30)
-		top = point + Vector2(66, -6)
-	elif active:
-		var section := siege.fortress.segments[machine.target_section]
-		top = BattleSpace.project(siege.fortress.center(section), siege.fortress.height)
+		point += Vector2(-22.0 * bearing, -30.0)
+		top = point + Vector2(66.0 * bearing, -6.0)
+	elif active and section != null:
+		top = BattleSpace.project(wall.center(section), wall.height)
 	var direction := top - point
 	var width := 10.0
 	canvas.draw_set_transform(point, direction.angle() + PI * 0.5)

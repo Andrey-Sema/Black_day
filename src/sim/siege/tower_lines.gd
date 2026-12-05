@@ -32,7 +32,16 @@ static func row(sites: Array, spot: int) -> int:
 
 ## Line of wall tower [param tower] in [param siege]; field towers are always in the first.
 static func of(siege: SiegeBattle, tower: SiegeTower) -> int:
-	return 0 if tower.on_field() else row(siege.towers.keys(), tower.site)
+	if tower.on_field():
+		return 0
+	if not siege.fortress.west_field:
+		return row(siege.towers.keys(), tower.site)
+	var rear := siege.fortress.west_section(tower.section)
+	var sites: Array[int] = []
+	for other: SiegeTower in siege.towers.values():
+		if siege.fortress.west_section(other.section) == rear:
+			sites.append(SiegeBattle.wall_site_along(other.site))
+	return row(sites, SiegeBattle.wall_site_along(tower.site))
 
 
 ## Reach of wall or field tower [param tower] in [param siege]: its own, the keep's and the

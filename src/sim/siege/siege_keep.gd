@@ -93,9 +93,15 @@ func damage(world: SimWorld, amount: int) -> bool:
 func update(world: SimWorld) -> bool:
 	var attackers := false
 	var defenders := false
-	var ring := world.siege.fortress.ring
+	var wall := world.siege.fortress
+	var ring := wall.ring
 	for unit in world.units:
-		if unit.z != 0.0 or not around(unit.pos) or unit.def.has_tag(&"civilian"):
+		if unit.z != 0.0 or unit.def.has_tag(&"civilian"):
+			continue
+		# With enemies on both sides, the old x-only shortcut would count them as soon
+		# as they entered a west gate, still well outside the keep's physical radius.
+		var nearby := unit.pos.distance_squared_to(point) <= ZONE * ZONE
+		if not nearby and (wall.west_field or unit.pos.x > line_x):
 			continue
 		# The legacy "behind the keep" line also covers the outside of a closed ring.
 		if ring != null and ring.outside(unit.pos):
