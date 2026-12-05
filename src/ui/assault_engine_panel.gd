@@ -31,6 +31,8 @@ var _camp_problem: String = ""
 var _camp_cursor: Vector2 = Vector2.INF
 var _camp_valid: bool = false
 var _camp_focus: bool = false
+var _camp_preview_world: SimWorld
+var _camp_preview_tick: int = -1
 var _camp_outline := PackedVector2Array()
 var _camp_footprint := PackedVector2Array()
 
@@ -190,6 +192,8 @@ func cancel_camp() -> void:
 	_camp_focus = false
 	_camp_problem = ""
 	_camp_cursor = Vector2.INF
+	_camp_preview_world = null
+	_camp_preview_tick = -1
 	_camp_outline.clear()
 	_camp_footprint.clear()
 	_camp_notice.hide()
@@ -197,16 +201,21 @@ func cancel_camp() -> void:
 
 ## Called only while the frame owns the world. The draw step consumes the cached preview.
 func preview_camp(world: SimWorld, projected: Vector2) -> void:
-	_camp_cursor = Vector2.INF
 	if not camp_armed() or not visible or world.assault_player == null:
+		_camp_cursor = Vector2.INF
 		return
 	var camp := world.assault_player.field_camp
 	if camp == null:
 		return
-	_camp_outline = _projected_outline(StoryFieldCamp.zone(world))
+	if _camp_preview_world != world:
+		_camp_outline = _projected_outline(StoryFieldCamp.zone(world))
+		_camp_preview_world = world
+	elif _camp_preview_tick == world.tick and _camp_cursor == projected:
+		return
+	_camp_preview_tick = world.tick
+	_camp_cursor = projected
 	var hint := tr("Click or tap a clear spot in your camp.")
 	if projected.is_finite():
-		_camp_cursor = projected
 		var at := BuildPlacement.field_point(projected)
 		var hover_problem := camp.blocker(world, _camp_kind, at)
 		_camp_valid = hover_problem.is_empty()
@@ -251,6 +260,7 @@ func place_camp(world: SimWorld, projected: Vector2) -> bool:
 		return false
 	var at := BuildPlacement.field_point(projected)
 	_camp_problem = camp.blocker(world, _camp_kind, at)
+	_camp_preview_tick = -1  # refresh the clicked site and its validation notice
 	if _camp_problem.is_empty():
 		camp_build_requested.emit(_camp_kind, at)
 		cancel_camp()
