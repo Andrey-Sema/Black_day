@@ -54,7 +54,10 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 		var max_bonus := 0
 		for bonus in director.story_assault_bonus:
 			max_bonus = maxi(max_bonus, bonus)
-		state.expedition_limit = director.story_daily_enemy_cap * (100 + max_bonus) / 100
+		state.expedition_limit = (
+			director.story_daily_enemy_cap * (100 + max_bonus) / 100
+			+ db.rules.economy.story_expedition_opening_bonus
+		)
 	else:
 		state.expedition_limit = 0
 
@@ -62,7 +65,7 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 static func budget(db: GameDB, state: CampaignState, enemy_gold: int) -> int:
 	var act := DataConvert.to_int(db.story.nodes[state.story_id]["act"], 1)
 	var bonus := db.rules.director.story_assault_bonus[act - 1]
-	return enemy_gold * (100 + bonus) / 100
+	return enemy_gold * (100 + bonus) / 100 + db.rules.economy.story_expedition_opening_bonus
 
 
 static func fund(state: CampaignState, db: GameDB) -> void:

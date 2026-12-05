@@ -157,9 +157,27 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 	state.pay("hire", 600)  # room below gold_limit for the whole reward
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + expected
-	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
+	var raw := roundi(world.supplies.kills * economy.loot_per_kill) + expected
+	assert_eq(state.gold - gold, (economy.assault_reward + raw * 106 / 100) * 180 / 100)
 	assert_empty(state.audit(), "the bounty passes the ledger audit")
+
+
+func test_opening_grant_and_kill_salvage_preserve_existing_ceilings() -> void:
+	var state := CampaignState.start(db, 50, 0, 0)
+	assert_eq(state.gold, 2845)
+	assert_eq(state.economy.story_base_gold, 2545)
+	var supplies := BattleSupplies.new({}, state.economy)
+	supplies.bounty = 500
+	assert_eq(supplies.salvage(state, false, db.story), 530)
+	state.story_id = "raven_keep"
+	assert_eq(supplies.salvage(state, false, db.story), 424, "106% of the former 400")
+	supplies.bounty = 2000
+	assert_eq(supplies.salvage(state, false, db.story), 850, "story assault cap unchanged")
+	assert_eq(supplies.salvage(state, true, db.story), 300, "story raid cap unchanged")
+	state.open_balance("start", 2295)
+	assert_empty(state.audit(), "legacy opening gold remains valid")
+	state.open_balance("start", 2296)
+	assert_false(state.audit().is_empty(), "unapproved opening amount is still rejected")
 
 
 func test_losing_squads_lowers_the_rating() -> void:

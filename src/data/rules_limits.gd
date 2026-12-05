@@ -497,6 +497,8 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.assault_reward": Vector2(0, 10000),
 	"economy.raid_reward": Vector2(0, 10000),
 	"economy.loot_per_kill": Vector2(0, 1000),
+	"economy.salvage_bonus_percent": Vector2(0, 100),
+	"economy.story_expedition_opening_bonus": Vector2(0, 10000),
 	"economy.assault_salvage_cap": Vector2(0, 30000),
 	"economy.story_salvage_percent": Vector2(0, 100),
 	"economy.story_assault_salvage_cap": Vector2(0, 30000),
