@@ -11,12 +11,36 @@ var max_hp: int
 var level: int = 1
 ## Emplacement replacing an empty section of masonry; empty after the tower falls.
 var tower_profile: StringName = &""
-var hp: int
-var gate: bool
-var leaves_open: bool = false
-var grate_raised: bool = true
+var hp: int:
+	set(value):
+		var changed := (hp == 0) != (value == 0)
+		hp = value
+		if changed:
+			_update_passage()
+var gate: bool:
+	set(value):
+		if gate == value:
+			return
+		gate = value
+		if hp != 0 and leaves_open and grate_raised:
+			_update_passage()
+var leaves_open: bool = false:
+	set(value):
+		if leaves_open == value:
+			return
+		leaves_open = value
+		if hp != 0 and gate and grate_raised:
+			_update_passage()
+var grate_raised: bool = true:
+	set(value):
+		if grate_raised == value:
+			return
+		grate_raised = value
+		if hp != 0 and gate and leaves_open:
+			_update_passage()
 var captured: bool = false
 var heat_until: int = 0
+var _passages: WallPassageIndex
 
 
 func _init(p_index: int, p_band: Vector2, capacity: int, is_gate: bool) -> void:
@@ -25,6 +49,18 @@ func _init(p_index: int, p_band: Vector2, capacity: int, is_gate: bool) -> void:
 	max_hp = capacity
 	hp = capacity
 	gate = is_gate
+
+
+## Only front sections are tracked by a fortress's index. The ring's rear and sides
+## still use their own navigation geometry.
+func track_passage(passages: WallPassageIndex) -> void:
+	_passages = passages
+	_update_passage()
+
+
+func _update_passage() -> void:
+	if _passages != null:
+		_passages.change(index, passable())
 
 
 func state() -> State:

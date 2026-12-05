@@ -37,7 +37,8 @@ static func install(world: SimWorld, scripted: bool = true) -> void:
 					continue
 			squad.stance = SimSquad.Stance.HOLD_GROUND
 			bow_count += 1
-	siege.message("Hold the keep. Watch the ladders, ram and mining dust.")
+	if world.assault_player == null:
+		siege.message("Hold the keep. Watch the ladders, ram and mining dust.")
 
 
 static func _install_scripted(world: SimWorld, upper: int, lower: int, near: int) -> void:

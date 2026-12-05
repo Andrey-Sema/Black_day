@@ -113,6 +113,7 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 		DataConvert.to_int(node["oaths"])
 	)
 	state.story_id = id
+	StoryAssault.bind_state(state, db)
 	state.duration = DataConvert.to_int(node["days"])
 	state.days_before = completed.size()  # one day a scene: the hard mode's reinforcements
 	state.keep = keep.duplicate()
@@ -128,6 +129,8 @@ func prepare(db: GameDB, id: String) -> CampaignState:
 	if battle != null:
 		LimitsReset.dawn(state, db)  # each scene of the story is the next day
 	Doctrine.grant(state, db)
+	if state.story_assault:
+		StoryAssault.fund(state, db)
 	state.verified = verified
 	battle = state
 	return state
@@ -182,12 +185,15 @@ func _carry(state: CampaignState, db: GameDB) -> void:
 	)
 	state.hires_yesterday = last_hires.duplicate()
 	# Plans and orders to repeat hires are recipes, not free physical works or troops.
-	state.fort_plan = battle.fort_plan.duplicate(true)
+	if not battle.story_assault:
+		state.fort_plan = battle.fort_plan.duplicate(true)
 	state.books = battle.books.duplicate(true)
 	var progress := db.rules.progress
-	var opening := carried_gold(battle, progress)
+	var opening := (
+		state.economy.story_base_gold if battle.story_assault else carried_gold(battle, progress)
+	)
 	state.open_balance("carry", opening)
-	if battle.buildings.has("warehouse"):
+	if not battle.story_assault and battle.buildings.has("warehouse"):
 		var room := state.economy.story_base_gold + progress.story_gold_carry_cap - opening
 		var stores := mini(progress.story_warehouse_gold, room)
 		if stores > 0:

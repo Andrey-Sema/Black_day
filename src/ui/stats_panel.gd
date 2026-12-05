@@ -28,5 +28,5 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	if _body.visible:
+	if _body.is_visible_in_tree():
 		_body.text = stats.describe()

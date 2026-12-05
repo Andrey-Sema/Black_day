@@ -10,14 +10,14 @@ extends RefCounted
 
 ## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
 ## previous scene, or a save written before the ledger existed.
-const OPENINGS: Array[String] = ["start", "carry", "legacy"]
+const OPENINGS: Array[String] = ["start", "carry", "legacy", "expedition"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
 const DAILY: Array[String] = [
 	"income", "assault", "raid", "ransom", "stores", "reservists", "village"
 ]
 const SPENDING: Array[String] = [
-	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market"
+	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market", "engines"
 ]
 ## Story rewards granted when a scene starts: previous reward, research, relic, specialty.
 const MAX_GRANTS: int = 8
@@ -48,7 +48,11 @@ func total() -> int:
 ## Problems with the ledger for a campaign holding [param gold] on [param day]; empty if sound.
 ## [param progress] widens the bounds for story carry and boons (null: a bare test state).
 func audit(
-	economy: RulesCatalog.Economy, gold: int, day: int, progress: ProgressRules = null
+	economy: RulesCatalog.Economy,
+	gold: int,
+	day: int,
+	progress: ProgressRules = null,
+	expedition_limit: int = 0
 ) -> PackedStringArray:
 	var problems: PackedStringArray = []
 	if entries.is_empty() or str(entries[0]["reason"]) not in OPENINGS:
@@ -62,7 +66,7 @@ func audit(
 		var reason := str(entry["reason"])
 		var amount: int = entry["amount"]
 		var on_day: int = entry["day"]
-		var problem := _check(economy, progress, reason, amount, index)
+		var problem := _check(economy, progress, reason, amount, index, expedition_limit)
 		if problem.is_empty() and (on_day < 1 or on_day > day):
 			problem = "day %d outside 1..%d" % [on_day, day]
 		if problem.is_empty() and reason in DAILY:
@@ -72,8 +76,9 @@ func audit(
 			if grants > MAX_GRANTS:
 				problem = "too many story grants"
 		running += amount
-		if problem.is_empty() and (running < 0 or running > economy.gold_limit):
-			problem = "balance %d outside 0..%d" % [running, economy.gold_limit]
+		var maximum := maxi(economy.gold_limit, expedition_limit)
+		if problem.is_empty() and (running < 0 or running > maximum):
+			problem = "balance %d outside 0..%d" % [running, maximum]
 		if not problem.is_empty():
 			problems.append("entry %d (%s %+d): %s" % [index, reason, amount, problem])
 	if running != gold:
@@ -96,7 +101,12 @@ static func _repeat(daily: Dictionary[String, int], reason: String, day: int) ->
 
 
 static func _check(
-	economy: RulesCatalog.Economy, progress: ProgressRules, reason: String, amount: int, index: int
+	economy: RulesCatalog.Economy,
+	progress: ProgressRules,
+	reason: String,
+	amount: int,
+	index: int,
+	expedition_limit: int
 ) -> String:
 	if (reason in OPENINGS) != (index == 0):
 		return "opening entries come first and only once"
@@ -106,6 +116,10 @@ static func _check(
 			limit = Vector2i(economy.start_gold, economy.start_gold)
 		"carry":
 			limit = Vector2i(0, mini(economy.gold_limit, _most_carried(economy, progress)))
+		"expedition":
+			if expedition_limit <= 0:
+				return "expedition balance outside assault"
+			limit = Vector2i(1, expedition_limit)
 		"legacy":
 			limit = Vector2i(0, economy.gold_limit)
 		"income":
@@ -137,7 +151,7 @@ static func _check(
 		_:
 			if reason not in SPENDING:
 				return "unknown reason"
-			limit = Vector2i(-economy.gold_limit, 0)
+			limit = Vector2i(-maxi(economy.gold_limit, expedition_limit), 0)
 	if amount < limit.x or amount > limit.y:
 		return "amount outside %d..%d" % [limit.x, limit.y]
 	return ""

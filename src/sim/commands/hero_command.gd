@@ -18,7 +18,11 @@ func get_kind() -> String:
 
 func validate(world: SimWorld) -> String:
 	var squad := world.get_squad(squad_id)
-	if squad == null or squad.team != 0 or not squad.def.has_tag(&"hero"):
+	if (
+		squad == null
+		or squad.team != (1 if world.assault_player != null else 0)
+		or not squad.def.has_tag(&"hero")
+	):
 		return "select a living defender hero"
 	if squad.routed or squad.support_ready > world.tick:
 		return "hero unavailable"

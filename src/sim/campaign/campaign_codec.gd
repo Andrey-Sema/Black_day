@@ -14,6 +14,7 @@ static func encode(state: CampaignState) -> String:
 	var data := {
 		"seed": state.seed_value,
 		"story": state.story_id,
+		"expedition": state.story_assault,
 		"challenge": state.challenge,
 		"difficulty": state.difficulty,
 		"heraldry": state.heraldry,
@@ -51,6 +52,8 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	if not state.expedition_works.is_empty():
+		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
@@ -146,7 +149,8 @@ static func _decode_state(
 	var night := (
 		story_checkpoint and not state.story_id.is_empty() and phase == CampaignState.Phase.NIGHT
 	)
-	state.gold = _read_range(data, "gold", 0, state.economy.gold_limit)
+	StoryAssault.bind_state(state, db)
+	state.gold = _read_range(data, "gold", 0, state.gold_limit())
 	state.prisoners = _read_range(data, "prisoners", 0, CampaignBattle.RANSOM_LIMIT)
 	state.next_id = _read_range(data, "next_id", 1, 10000)
 	if (
@@ -189,6 +193,14 @@ static func _decode_state(
 	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
 		return null
 	state.phase = phase as CampaignState.Phase
+	if data.has("expedition_works"):
+		if not state.story_assault or db.siege == null:
+			return null
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+		var works: Variant = ExpeditionPlan.read(data["expedition_works"], wall)
+		if works == null:
+			return null
+		state.expedition_works = works
 	if not _read_buildings(data.get("buildings"), state):
 		return null
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())
@@ -219,6 +231,9 @@ static func _decode_state(
 		return null
 	if state.day == 1 and not state.story_id.is_empty():
 		state.hungry = false  # applies to already-started story stages saved before rations
+	if state.story_assault and not DataConvert.to_bool(data.get("expedition")):
+		if state.phase == CampaignState.Phase.MORNING:
+			StoryAssault.fund(state, db)
 	return state
 
 
@@ -329,7 +344,7 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 	var limit := state.squad_cap(false)
 	# A fresh story fort has no purchased barracks, but its returning veterans are not
 	# disbanded. Allow up to full historical barracks capacity on disk, not for new hires.
-	if not state.story_id.is_empty():
+	if not state.story_id.is_empty() and not state.story_assault:
 		var lost_barracks := state.economy.max_barracks - state.building_count("barracks")
 		limit += lost_barracks * state.economy.barracks_squads
 	if rows.size() > limit:

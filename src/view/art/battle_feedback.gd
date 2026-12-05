@@ -65,6 +65,7 @@ var _snapshot := BattleSnapshot.new()
 var _captured: SimWorld
 var _tower_weapons: Node2D
 var _atmosphere := BattleAtmosphere.new()
+var _expedition_signs := ExpeditionCampArt.Signs.new()
 
 
 class Effect:
@@ -99,6 +100,7 @@ func _ready() -> void:
 	_tower_weapons.draw.connect(_paint_tower_weapons)
 	add_child(_tower_weapons)
 	add_child(_atmosphere)
+	add_child(_expedition_signs)
 	talk.z_as_relative = false
 	add_child(talk)
 	add_child(_music)
@@ -159,6 +161,7 @@ func reset() -> void:
 	_shake = 0.0
 	_talk_queue.clear()
 	talk.reset()
+	_expedition_signs.collect(null)
 	_snapshot.reset()
 	_captured = null
 
@@ -249,6 +252,9 @@ func update(
 ) -> void:
 	_world = world
 	_selection = selection
+	_expedition_signs.collect(
+		world.assault_player.field_camp if world.assault_player != null else null
+	)
 	_alpha = ticker.drawn_alpha
 	_shown = camera.visible_area()
 	var cull := SoldierArt._snapped(_shown.grow(SNAPSHOT_MARGIN))
