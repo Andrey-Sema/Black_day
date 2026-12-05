@@ -77,7 +77,7 @@ func test_field_works_do_not_keep_the_infantry_away() -> void:
 
 ## Runs [param world] up to two minutes of the enemy's clock (SideStats.slow_clock: its
 ## march is slowed) with every engine gone: a moment comes when no melee squad stands back
-## waiting and several hack at the wall.
+## waiting and several hack at the wall (or are through it).
 func _assert_storm(world: SimWorld) -> void:
 	world.step()
 	for machine in world.siege.machines:
@@ -97,7 +97,7 @@ func _assert_storm(world: SimWorld) -> void:
 
 
 ## Attacker melee squads holding outside the wall: those standing 600 px out or more are
-## listed in [param waiting]; returns how many stand within 120 px of the wall.
+## listed in [param waiting]; returns how many stand within 120 px of the wall or got inside.
 func _count_storming(world: SimWorld, waiting: PackedStringArray) -> int:
 	var wall := world.siege.fortress
 	var storming := 0
@@ -110,9 +110,12 @@ func _count_storming(world: SimWorld, waiting: PackedStringArray) -> int:
 			or squad.wall_section >= 0
 			or squad.def.has_tag(&"flyer")
 			or squad.def.has_tag(&"healer")
-			or squad.mode != SimSquad.Mode.HOLD
-			or wall.side(squad.anchor) < 0.0
 		):
+			continue
+		if wall.side(squad.anchor) < 0.0:
+			storming += 1  # through a breach: the storm got in (0.21.0, the guns have blind zones)
+			continue
+		if squad.mode != SimSquad.Mode.HOLD:
 			continue
 		var gap := squad.anchor.x - wall.x
 		if gap >= 600.0:

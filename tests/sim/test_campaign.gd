@@ -33,6 +33,12 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center + spacing, &"arrow"),
 		""
 	)
+	# 0.21.0: the keep's cannon fires only into its sector; facing straight out it leaves the
+	# wall foot towards the gate blind, so the garrison turns it there as a player would.
+	for site: String in state.fort["towers"]:
+		if str(state.fort["towers"][site]["kind"]) == "cannon":
+			for step in 4:
+				assert_eq(CampaignTowerAim.turn(state, db, &"left", site.to_int(), Vector2.INF), "")
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
 		assert_true(CampaignBattle.begin(state, false), "day %d begins" % day)

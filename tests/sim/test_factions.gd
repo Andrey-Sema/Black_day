@@ -106,8 +106,9 @@ func test_a_cannon_misfire_in_the_rain_keeps_the_powder() -> void:
 	for tower: SiegeTower in siege.towers.values():
 		if tower.profile.id == &"cannon":
 			cannon = tower
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	world.spawn_squad(&"militia", 1, siege.fortress.face(gate, 1, 200), Vector2.LEFT)
+	# Straight ahead of the cannon: since 0.21.0 it fires only into its sector.
+	var ahead := cannon.point(siege.fortress) + Vector2(200.0, 0.0)
+	world.spawn_squad(&"militia", 1, ahead, Vector2.LEFT)
 	world.front.weather_rules.rain_misfire_chance = 1.0
 	var powder := world.supplies.powder
 	SiegeWarfare._tower(world, siege, cannon)
