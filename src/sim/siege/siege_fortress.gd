@@ -14,6 +14,7 @@ var gate_index: int
 var lane_stride: int = 1
 var gate_half_opening: float
 var ring: SiegeRing
+var _front_passages := WallPassageIndex.new()
 
 
 func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> void:
@@ -35,7 +36,9 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 		var gate := index == gate_index or (enclosed and index == count - 1 - gate_index)
 		var start := field.position.y + float(index) * span
 		var hp := roundi(catalog.number("gate_hp" if gate else "wall_hp"))
-		segments.append(SiegeSegment.new(index, Vector2(start, start + span), hp, gate))
+		var section := SiegeSegment.new(index, Vector2(start, start + span), hp, gate)
+		section.track_passage(_front_passages)
+		segments.append(section)
 	if enclosed:
 		ring = SiegeRing.new(self, catalog, short_modules)
 
@@ -197,9 +200,8 @@ func _front_goal(origin: Vector2, destination: Vector2, radius: float) -> Vector
 func nearest_passage(origin: Vector2, destination: Vector2, radius: float) -> SiegeSegment:
 	var best: SiegeSegment
 	var best_cost := INF
-	for section in segments:
-		if not section.passable():
-			continue
+	for index in _front_passages.indices:
+		var section := segments[index]
 		var opening := passage_band(section)
 		if opening.y - opening.x <= radius * 2.0:
 			continue
