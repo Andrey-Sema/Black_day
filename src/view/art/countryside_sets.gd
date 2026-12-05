@@ -141,7 +141,9 @@ static func _mill_yard(
 	scene: CountryScene
 ) -> void:
 	_baked(_building(plan, "windmill", at, BUILDING_SIZE * 1.15), "sails", "axle")
-	_baked(_building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE), "smoke", "smoke")
+	_baked(
+		_building(plan, "cottage", at + Vector2(-120, away * 20), BUILDING_SIZE), "smoke", "smoke"
+	)
 	_small(plan, rng, "cart", at + Vector2(60, -away * 36))
 	_small(plan, rng, "stooks", at + Vector2(130, -away * 30))
 	_small(plan, rng, "barrels", at + Vector2(-60, -away * 40))
