@@ -5,6 +5,15 @@ extends TestCase
 ## nothing to compare.
 
 
+class GatherProbe:
+	extends SoldierArtNative
+	var gathers: int = 0
+
+	func _gather(art: SoldierArt, world: SimWorld) -> void:
+		gathers += 1
+		super._gather(art, world)
+
+
 func _pair() -> Array[SoldierArt]:
 	var native := SoldierArt.new()
 	var was := NativeBridge.enabled
@@ -97,3 +106,63 @@ func _jump(world: SimWorld) -> void:
 		unit.pos = world.clamp_to_field(unit.pos + Vector2(0.0, 90.0))
 		unit.prev_pos = unit.pos
 		world.grid.move(unit)
+
+
+func test_camera_only_regroups_preserve_batches_and_refresh_on_world_changes() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var arts := _pair()
+	var native := arts[0]
+	var reference := arts[1]
+	assert_true(native.is_native() and not reference.is_native())
+	var probe := GatherProbe.new()
+	probe._sprites = native._native._sprites
+	native._native = probe
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var bounds := Rect2(-2000, -600, 4000, 1200)
+	var world := SimWorld.new(db, 9, bounds)
+	var left := world.spawn_squad(&"swordsman", 0, Vector2(-750, 0), Vector2.RIGHT)
+	var right := world.spawn_squad(&"gendarme", 1, Vector2(750, 0), Vector2.LEFT)
+	var left_id := left.members[0].id
+	var right_id := right.members[0].id
+	var views: Array[Rect2] = [
+		Rect2(-1000, -250, 500, 500),
+		Rect2(495, -250, 500, 500),
+		Rect2(-935, -250, 1850, 500),
+	]
+	for index: int in [0, 1, 0, 2, 1, 2, 0]:
+		native.render(world, 0.25, views[index], 0.007)
+		reference.render(world, 0.25, views[index], 0.007)
+		assert_true(_same_frame(native, reference, world.tick))
+		assert_eq(native.drawn.has(left_id), index != 1)
+		assert_eq(native.drawn.has(right_id), index != 0)
+	assert_eq(probe.gathers, 1, "camera changes do not gather again")
+	# A new tick in the same view must pick up a fresh position.
+	world.tick += 1
+	var moved := left.members[0]
+	moved.pos += Vector2(24, 4)
+	moved.prev_pos = moved.pos
+	native.render(world, 1.0, views[0])
+	reference.render(world, 1.0, views[0])
+	assert_true(_same_frame(native, reference, world.tick))
+	assert_eq(native.drawn.get(left_id), BattleSpace.project(moved.pos))
+	assert_eq(probe.gathers, 2)
+	# Equal tick, different world with reused ids but different unit types.
+	var other := SimWorld.new(db, 10, bounds)
+	other.tick = world.tick
+	var replacement := other.spawn_squad(&"pikeman", 1, Vector2(750, 0), Vector2.LEFT)
+	native.render(other, 1.0, views[1])
+	reference.render(other, 1.0, views[1])
+	assert_true(_same_frame(native, reference, other.tick))
+	assert_eq(native.drawn.size(), replacement.members.size())
+	assert_eq(probe.gathers, 3)
+	# A scene reset invalidates batch indices even when the world and tick are reused.
+	native.reset()
+	reference.reset()
+	native.render(other, 1.0, views[1])
+	reference.render(other, 1.0, views[1])
+	assert_true(_same_frame(native, reference, other.tick))
+	assert_eq(native.drawn.size(), replacement.members.size())
+	assert_eq(probe.gathers, 4)
+	native.free()
+	reference.free()
