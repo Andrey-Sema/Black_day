@@ -81,9 +81,12 @@ class Builder:
             bm.faces.new([made[i] for i in face])
         return self._tag(made, layer, variation)
 
-    def finish(self, collection=None, bevel=None):
+    def finish(self, collection=None, bevel=None, soft=None):
         """Makes the objects: heights scaled to Blender z, a thin bevel on every arris so the
-        sun catches it, flat shading (the pieces are cut, not moulded)."""
+        sun catches it, flat shading (the pieces are cut, not moulded). Soft materials (straw,
+        hay: `material["soft"]`) are shaded smooth, not bevelled, and go to the `soft`
+        collection, which bd.stage leaves without ink: a line on every bundle makes thatch
+        read as boards."""
         width = self.bevel if bevel is None else bevel
         objects = []
         for name, (bm, _, mat) in self._meshes.items():
@@ -96,8 +99,13 @@ class Builder:
             bm.free()
             obj = bpy.data.objects.new(name, mesh)
             mesh.materials.append(mat)
-            (collection or bpy.context.scene.collection).objects.link(obj)
-            if width > 0:
+            is_soft = bool(mat.get("soft"))
+            home = soft if is_soft and soft is not None else collection
+            (home or bpy.context.scene.collection).objects.link(obj)
+            if is_soft:
+                for poly in mesh.polygons:
+                    poly.use_smooth = True
+            elif width > 0:
                 mod = obj.modifiers.new("Arris", 'BEVEL')
                 mod.width = width
                 mod.segments = 1
@@ -294,35 +302,55 @@ def tile_courses(b, mat, gx0, gx1, eave, up, out, length, angle, kind="slate"):
 
 
 def thatch_courses(b, mat, gx0, gx1, eave, up, out, length):
-    """Straw laid in thick overlapping courses of uneven spacing, each a strip with a ragged
-    lower edge; the eave course is the thickest and hangs lowest, so the wall under it sits in
-    shade."""
+    """Straw laid in bundles: every course is broken into pieces of uneven length, each set a
+    little higher or lower than its neighbours, so no lap runs straight across the roof; the
+    whole coat swells and sags in broad lumps. The eave course is thick and trimmed nearly
+    straight, so the wall under it sits in shade. Courses overlap deeply: their steps are
+    shallow, the roof reads as one thick mass, not as boards."""
     rng = b.rng
-    course = 4.6
+    seeds = [rng.uniform(0, 6.3) for _ in range(4)]
+
+    def lump(x, s):
+        return .55 * (math.sin(x * .13 + seeds[0]) * math.sin(s * .21 + seeds[1])
+                      + .6 * math.sin(x * .31 + s * .17 + seeds[2]))
+
     s = 0.0
     row = 0
     while s < length - 1.0:
-        lay = min(course * 1.8, length - s)
-        thick = 3.4 if row == 0 else 2.2
-        drop = 1.4 if row == 0 else .6
-        base = eave + up * s + out * .4
-        segs = max(8, int((gx1 - gx0) / 1.6))
-        verts, faces = [], []
-        for i in range(segs + 1):
-            x = gx0 - 1.2 + (gx1 - gx0 + 2.4) * i / segs
-            ragged = -drop * rng.uniform(.2, 1.0) \
-                + .45 * math.sin(x * .7 + row * 2.3) * rng.uniform(.5, 1)
-            swell = rng.uniform(-.25, .25)
-            for depth, along in ((0, ragged), (0, lay), (thick * .45, lay),
-                                 (thick + swell, ragged + thick * .35)):
-                verts.append(Vector((x, 0, 0)) + base + up * along + out * depth)
-        for i in range(segs):
-            q, r = i * 4, (i + 1) * 4
-            for k in range(4):
-                faces.append((q + k, r + k, r + (k + 1) % 4, q + (k + 1) % 4))
-        last = segs * 4
-        faces.append((3, 2, 1, 0))
-        faces.append((last, last + 1, last + 2, last + 3))
-        b.solid(mat, verts, faces)
-        s += course * rng.uniform(.75, 1.2)
+        x = gx0 - 1.4
+        while x < gx1 + 1.4:
+            piece = rng.uniform(7.0, 20.0) if row else gx1 - gx0 + 2.8
+            x_end = min(x + piece, gx1 + 1.4)
+            shift = 0.0 if row == 0 else rng.uniform(-1.3, 1.3)
+            start = max(0.0, s + shift)
+            lay = min(9.5, length - start)
+            if lay > 1.0:
+                thick = 3.8 if row == 0 else rng.uniform(1.0, 1.5)
+                drop = 1.6 if row == 0 else .35
+                segs = max(2, int((x_end - x) / 1.5))
+                verts, faces = [], []
+                for i in range(segs + 1):
+                    px = x + (x_end - x) * i / segs
+                    if row == 0:
+                        ragged = -drop + .25 * math.sin(px * .5) + rng.uniform(-.15, .15)
+                    else:
+                        ragged = -drop * rng.uniform(.3, 1.0)
+                    taper = min(1.0, min(i, segs - i) / 1.5) if row else 1.0
+                    base = Vector((px, 0, 0)) + eave + up * start \
+                        + out * (.4 + lump(px, start))
+                    for depth, along in ((0, ragged), (0, lay), (thick * .3, lay),
+                                         (thick * (.55 + .45 * taper), ragged + thick * .4)):
+                        verts.append(base + up * along + out * depth)
+                for i in range(segs):
+                    q, r = i * 4, (i + 1) * 4
+                    for k in range(4):
+                        faces.append((q + k, r + k, r + (k + 1) % 4, q + (k + 1) % 4))
+                last = segs * 4
+                faces.append((3, 2, 1, 0))
+                faces.append((last, last + 1, last + 2, last + 3))
+                b.solid(mat, verts, faces)
+            if x_end >= gx1 + 1.4:
+                break
+            x = x_end - rng.uniform(.3, 1.2)
+        s += 4.2 * rng.uniform(.8, 1.15)
         row += 1

@@ -33,19 +33,21 @@ def _scan_mean(image):
 
 def material(name, color, vary=.16, mottle=(.86, 1.1), mottle_scale=.12, grain=None,
              cavity=.55, cavity_reach=1.6, wear=.22, bump=.25, rough=.86, scan=None,
-             scan_size=24.0, scan_contrast=1.0, scan_relief=.5, metal=0.0):
+             scan_size=24.0, scan_contrast=1.0, scan_relief=.5, metal=0.0, soft=False):
     """A matte Principled material.
 
     vary: per-piece tone spread (0 for a continuous surface); mottle: broad noise tone range;
     grain: noise stretch (x, y, z) for fibres; cavity: how dark the joints get, cavity_reach
     their width in world px; wear: how much the convex arrises lighten; scan: a texture set in
-    bd/textures (<scan>/albedo.jpg, height.jpg), scan_size its tile in world px.
+    bd/textures (<scan>/albedo.jpg, height.jpg), scan_size its tile in world px; soft: a
+    fibrous mass (straw, hay) shaded smooth and left without ink (bd.build).
     """
     key = (name, color, vary, mottle, mottle_scale, grain, cavity, cavity_reach, wear, bump,
-           rough, scan, scan_size, scan_contrast, scan_relief, metal)
+           rough, scan, scan_size, scan_contrast, scan_relief, metal, soft)
     if key in _cache:
         return _cache[key]
     mat = bpy.data.materials.new(name)
+    mat["soft"] = soft
     rgb = linear(color)
     mat.diffuse_color = (*rgb, 1)
     mat.use_nodes = True
@@ -240,12 +242,13 @@ def library(scans=True):
         "slate": m("slate", vary=.22, mottle=(.88, 1.12), cavity=.75, cavity_reach=1.2,
                    wear=.3, scan="slate", size=12),
         "tile": m("tile", vary=.18, mottle=(.85, 1.1), cavity=.7, cavity_reach=1.2, wear=.25),
-        "straw": m("straw", vary=.12, mottle=(.7, 1.08), mottle_scale=.07, grain=(.5, .5, 3.4),
-                   cavity=.85, cavity_reach=3.0, wear=.18, bump=.6, scan="thatch", size=16),
+        "straw": m("straw", vary=.08, mottle=(.72, 1.08), mottle_scale=.07, grain=(.5, .5, 3.4),
+                   cavity=.6, cavity_reach=2.4, wear=.05, bump=.6, scan="thatch", size=16,
+                   soft=True),
         "log": m("log", vary=.2, grain=(.5, 3.0, .5), cavity=.5, wear=.3, scan="logs",
                  size=14),
         "hay": m("hay", vary=.05, grain=(.6, .6, 2.6), cavity=.7, wear=.1, bump=.6,
-                 scan="thatch", size=14),
+                 scan="thatch", size=14, soft=True),
         "iron": m("iron", vary=0, cavity=.3, wear=.3, rough=.6),
         "void": m("void", vary=0, cavity=.2, wear=0),
         "underlay": m("underlay", vary=0, cavity=.3, wear=0),
