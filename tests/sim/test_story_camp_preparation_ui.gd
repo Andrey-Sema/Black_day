@@ -27,6 +27,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	assert_eq(panel._title.text, "Expedition camp")
 	assert_true(hud.side_menu.is_folded(), "quick key panel leaves room for the camp")
 	assert_false(hud.stats_panel.is_visible_in_tree(), "battle stats do not cover preparations")
+	assert_true(hud.side_menu.get_global_rect().end.x < panel.get_global_rect().position.x)
 
 	for index in panel._camp_offers.item_count:
 		if StringName(str(panel._camp_offers.get_item_metadata(index))) == &"infirmary":
@@ -78,6 +79,10 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 		assert_false(hud.side_menu.is_folded(), "a player can reopen shortcut help")
 		assert_true(hud.stats_panel.is_visible_in_tree())
 		assert_true(hud.reinforce.visible)
+		assert_true(
+			hud.side_menu.get_global_rect().end.x < hud.reinforce.get_global_rect().position.x,
+			"opening the shortcuts does not obscure recruitment"
+		)
 
 	_battle.queue_free()
 	await frames(3)
