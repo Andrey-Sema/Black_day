@@ -20,6 +20,24 @@ var keep_rules: KeepRules
 var _catalog: StoryCatalog
 var _profile: StoryProfile
 var _map := RouteBoard.new()
+var _map_frame := AspectRatioContainer.new()
+var _canvas := Control.new()
+var _columns := BoxContainer.new()
+var _scroll := ScrollContainer.new()
+var _act_label := Label.new()
+var _progress := Label.new()
+var _status := Label.new()
+var _line_count := Label.new()
+var _prev := Button.new()
+var _act_prev := Button.new()
+var _act_next := Button.new()
+var _acts: Array[Button] = []
+var _last_choice: Dictionary[int, String] = {}
+var _last_active: String = ""
+var _profile_edit := VBoxContainer.new()
+var _profile_notice := Label.new()
+var _profile_button := Button.new()
+var _resume_active := Button.new()
 var _title := Label.new()
 var _notice := Label.new()
 var _profile_name := LineEdit.new()
@@ -42,166 +60,364 @@ func _ready() -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("120f0d")
 	add_theme_stylebox_override("panel", style)
-	# The keep against its burning sky stands behind the chronicle, as on the title screen.
 	var backdrop := TitleBackdrop.new()
-	backdrop.modulate = Color(0.62, 0.6, 0.6)
+	backdrop.centered = true
+	backdrop.modulate = Color(0.74, 0.73, 0.73)
 	add_child(backdrop)
 	var margin := MarginContainer.new()
 	for side: String in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 30)
+		margin.add_theme_constant_override("margin_" + side, 28)
 	add_child(margin)
-	var scroll := ScrollContainer.new()
-	margin.add_child(scroll)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.follow_focus = true
+	margin.add_child(_scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(center)
 	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 14)
-	scroll.add_child(body)
-	_title.add_theme_font_size_override("font_size", 37)
+	center.add_child(body)
+	_scroll.resized.connect(_resize.bind(body))
+	_title.text = "Story campaign"
+	_title.add_theme_font_size_override("font_size", 34)
 	_title.add_theme_color_override("font_color", Color("e9c47c"))
-	_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
-	_title.add_theme_constant_override("shadow_offset_y", 3)
-	body.add_child(_title)
 	_header(body)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 36)
-	body.add_child(row)
-	_map.custom_minimum_size = RouteBoard.MAP_SIZE
-	row.add_child(_map)
-	_map.selected.connect(_select)
+	body.add_child(_title)
+	_act_bar(body)
+	_columns.add_theme_constant_override("separation", 22)
+	body.add_child(_columns)
+	_build_map()
 	var card := PanelContainer.new()
-	var paper := TitleMenuArt.card()
-	if paper != null:
-		card.add_theme_stylebox_override("panel", paper)
+	card.add_theme_stylebox_override("panel", _briefing_style())
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(card)
+	_columns.add_child(card)
 	var briefing := VBoxContainer.new()
-	briefing.custom_minimum_size.x = 560.0
 	briefing.add_theme_constant_override("separation", 12)
 	card.add_child(briefing)
 	_briefing(briefing)
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notice.add_theme_color_override("font_color", Color("f0c789"))
 	body.add_child(_notice)
+	body.add_child(_upgrades)
+	_resize(body)
 
 
 func _header(body: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	body.add_child(row)
-	_button(row, "Main menu", func() -> void: requested.emit("menu", ""))
-	for act in range(1, StoryCatalog.ACT_COUNT + 1):
-		_button(row, tr("Act %d") % act, _choose_act.bind(act))
-	var space := Control.new()
-	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(space)
+	var row := _flow(body)
+	var back := _button(row, "Back to main menu", func() -> void: requested.emit("menu", ""))
+	_icon(back, "back")
+	var options := _button(row, "Options", options_requested.emit)
+	_icon(options, "options")
+	_profile_button.text = tr("Campaign profile")
+	_style_button(_profile_button, false)
+	_icon(_profile_button, "story")
+	_profile_button.pressed.connect(_toggle_profile)
+	row.add_child(_profile_button)
+	_return_to_battle = _button(row, "Return to battlefield", _return_requested)
+	_return_to_battle.hide()
+	_progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_progress)
+	body.add_child(_profile_edit)
+	_profile_edit.hide()
+	var hint := Label.new()
+	hint.text = "A profile is a separate campaign save. It does not change the difficulty."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_profile_edit.add_child(hint)
+	var edit := _flow(_profile_edit)
 	_profile_name.placeholder_text = "Profile name"
-	_profile_name.custom_minimum_size.x = 240
-	row.add_child(_profile_name)
-	_button(row, "Open profile", func() -> void: requested.emit("profile", _profile_name.text))
-	_button(row, "Endless siege", endless_requested.emit)
-	_button(row, "Attack the keep", func() -> void: requested.emit("assault", ""))
-	_button(row, "Options", options_requested.emit)
-	_button(row, "Return to battlefield", func() -> void: requested.emit("close", ""))
-	_return_to_battle = row.get_child(row.get_child_count() - 1) as Button
+	_profile_name.custom_minimum_size = Vector2(220, 48)
+	_profile_name.max_length = 28
+	_profile_name.text_submitted.connect(_open_profile)
+	edit.add_child(_profile_name)
+	_button(edit, "Load or create profile", func() -> void: _open_profile(_profile_name.text))
+	var default := _button(edit, "Open default profile", _open_profile.bind("default"))
+	_icon(default, "continue")
+	var rules := Label.new()
+	rules.text = "Use Latin letters, digits or underscores (up to 28 characters)."
+	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_profile_edit.add_child(rules)
+	_profile_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_profile_notice.add_theme_color_override("font_color", Color("f0c789"))
+	_profile_edit.add_child(_profile_notice)
+	_profile_notice.hide()
+
+
+func _toggle_profile() -> void:
+	if close_profile_editor():
+		return
+	_profile_edit.show()
+	_profile_notice.hide()
+	_profile_name.grab_focus()
+
+
+func close_profile_editor() -> bool:
+	if not _profile_edit.visible:
+		return false
+	_profile_edit.hide()
+	_profile_button.grab_focus()
+	return true
+
+
+func _open_profile(text: String) -> void:
+	requested.emit("profile", text)
+
+
+func _return_requested() -> void:
+	requested.emit("close", "")
 
 
 func show_return(available: bool) -> void:
 	_return_to_battle.visible = available
 
 
+func _act_bar(body: VBoxContainer) -> void:
+	var row := _flow(body)
+	_act_prev.text = "‹"
+	_act_prev.accessibility_name = tr("Previous act")
+	_act_prev.tooltip_text = tr("Previous act")
+	_style_button(_act_prev, false)
+	_act_prev.pressed.connect(func() -> void: _choose_act(_act - 1))
+	row.add_child(_act_prev)
+	for act in range(1, StoryCatalog.ACT_COUNT + 1):
+		var tab := _button(row, tr("Act %d") % act, _choose_act.bind(act))
+		tab.custom_minimum_size.x = 104
+		_acts.append(tab)
+	_act_next.text = "›"
+	_act_next.accessibility_name = tr("Next act")
+	_act_next.tooltip_text = tr("Next act")
+	_style_button(_act_next, false)
+	_act_next.pressed.connect(func() -> void: _choose_act(_act + 1))
+	row.add_child(_act_next)
+	_act_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_act_label.add_theme_color_override("font_color", Color("e8cca0"))
+	row.add_child(_act_label)
+	_resume_active.text = "Continue active siege"
+	_style_button(_resume_active, true)
+	_icon(_resume_active, "continue")
+	_resume_active.pressed.connect(_resume_other)
+	row.add_child(_resume_active)
+	_resume_active.hide()
+
+
+func _build_map() -> void:
+	var area := VBoxContainer.new()
+	area.add_theme_constant_override("separation", 12)
+	area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area.size_flags_stretch_ratio = 2.0
+	_columns.add_child(area)
+	_map_frame.ratio = RouteBoard.MAP_SIZE.aspect()
+	_map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	area.add_child(_map_frame)
+	var legend := _flow(area)
+	_legend(legend, "Available to play", Color("f0ce8e"))
+	_legend(legend, "Siege completed", Color("b8d6a8"))
+	_legend(legend, "Siege locked", Color("bac1c6"))
+	_map_frame.add_child(_canvas)
+	_canvas.add_child(_map)
+	_map.size = RouteBoard.MAP_SIZE
+	_map.selected.connect(_select)
+	_canvas.resized.connect(_fit_map)
+
+
+static func _legend(row: Control, text: String, ink: Color) -> void:
+	var key := Label.new()
+	key.text = text
+	key.add_theme_color_override("font_color", ink)
+	row.add_child(key)
+
+
+func _resize(body: VBoxContainer) -> void:
+	var width := clampf(_scroll.size.x - 20.0, 1.0, 1660.0)
+	body.custom_minimum_size.x = width
+	_columns.vertical = width < 1100.0
+	_map_frame.custom_minimum_size.y = (
+		minf(width * 0.6, 540.0) if _columns.vertical else minf(width * 0.35, 550.0)
+	)
+
+
+func _fit_map() -> void:
+	var factor := minf(
+		_canvas.size.x / RouteBoard.MAP_SIZE.x, _canvas.size.y / RouteBoard.MAP_SIZE.y
+	)
+	_map.scale = Vector2.ONE * maxf(0.001, factor)
+	_map.position = (_canvas.size - RouteBoard.MAP_SIZE * factor) * 0.5
+
+
+func _resume_other() -> void:
+	var active := _active()
+	if not active.is_empty():
+		requested.emit("deploy", active)
+
+
+static func _flow(parent: Control) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 6)
+	parent.add_child(row)
+	return row
+
+
+static func _briefing_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.10, 0.087, 0.098, 0.95)
+	box.border_color = Color("987350")
+	box.set_border_width_all(1)
+	box.border_width_top = 3
+	box.set_corner_radius_all(7)
+	box.set_content_margin_all(18.0)
+	return box
+
+
 func _briefing(body: VBoxContainer) -> void:
-	_mission.add_theme_font_size_override("font_size", 28)
+	_status.add_theme_color_override("font_color", Color("e3bc77"))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(_status)
+	_mission.add_theme_font_size_override("font_size", 30)
+	_mission.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_mission)
+	_deploy.text = "Start siege"
+	_style_button(_deploy, true)
+	_icon(_deploy, "commander")
+	_deploy.pressed.connect(_deploy_selected)
+	body.add_child(_deploy)
 	var scene := HBoxContainer.new()
-	scene.add_theme_constant_override("separation", 18)
+	scene.add_theme_constant_override("separation", 14)
 	body.add_child(scene)
-	_portrait.custom_minimum_size = Vector2(108, 134)
+	_portrait.custom_minimum_size = Vector2(86, 108)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	scene.add_child(_portrait)
 	var prose := VBoxContainer.new()
 	prose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scene.add_child(prose)
-	_speaker.add_theme_font_size_override("font_size", 21)
+	_speaker.add_theme_font_size_override("font_size", 20)
+	_speaker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	prose.add_child(_speaker)
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_line.custom_minimum_size = Vector2(420, 100)
+	_line.custom_minimum_size.y = 72
 	prose.add_child(_line)
-	var actions := HBoxContainer.new()
-	body.add_child(actions)
+	var actions := _flow(body)
+	_prev.text = "Previous line"
 	_next.text = "Next line"
-	TitleMenuArt.buttons(_next, false)
-	_next.pressed.connect(
-		func() -> void:
-			_scene_index += 1
-			_show_scene()
-	)
-	actions.add_child(_next)
-	_deploy.text = "Deploy"
-	TitleMenuArt.buttons(_deploy, true)
-	_deploy.pressed.connect(func() -> void: requested.emit("deploy", _selected))
-	actions.add_child(_deploy)
+	for button: Button in [_prev, _next]:
+		_style_button(button, false)
+		actions.add_child(button)
+	_prev.pressed.connect(_shift_line.bind(-1))
+	_next.pressed.connect(_shift_line.bind(1))
+	_line_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	actions.add_child(_line_count)
 	var opponent := HBoxContainer.new()
 	opponent.add_theme_constant_override("separation", 12)
-	_opponent_portrait.custom_minimum_size = Vector2(64, 80)
+	_opponent_portrait.custom_minimum_size = Vector2(48, 60)
 	_opponent_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_opponent_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	opponent.add_child(_opponent_portrait)
+	_opponent_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_opponent_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_opponent_name.add_theme_color_override("font_color", Color("e5c49e"))
 	opponent.add_child(_opponent_name)
 	body.add_child(opponent)
-	body.add_child(_upgrades)
+
+
+func _shift_line(delta: int) -> void:
+	_scene_index += delta
+	_show_scene()
+
+
+func _deploy_selected() -> void:
+	if not _deploy.disabled:
+		requested.emit("deploy", _selected)
 
 
 func bind(catalog: StoryCatalog, profile: StoryProfile, message: String) -> void:
 	var changed := profile != _profile
 	_catalog = catalog
 	_profile = profile
-	_title.text = "Black Day  /  Siege Chronicle"
-	if changed:
-		_profile_name.text = profile.name
-		var active := _active()
+	var active := _active()
+	if changed or active != _last_active:
+		if changed:
+			_last_choice.clear()
+			_profile_name.clear()
+			_profile_edit.hide()
 		var hints := profile.unlocked(catalog)
 		_selected = (
 			active
 			if not active.is_empty()
 			else (hints[0] if not hints.is_empty() else catalog.finale)
 		)
-		_act = DataConvert.to_int(catalog.nodes[_selected]["act"])
+		_act = _scene_act(_selected)
+		_last_choice[_act] = _selected
 		_scene_index = 0
-	elif not _active().is_empty():
-		_selected = _active()
-	elif _profile.completed.has(_selected):
-		var options := _profile.unlocked(catalog)
-		if not options.is_empty():
-			_selected = options[0]
-			_act = DataConvert.to_int(catalog.nodes[_selected]["act"])
-			_scene_index = 0
+	_last_active = active
+	_profile_button.text = (
+		tr("Campaign profile: %s")
+		% (tr("Default profile") if profile.name == "default" else profile.name)
+	)
+	_progress.text = (
+		tr("Sieges completed: %d / %d") % [profile.completed.size(), catalog.order.size()]
+	)
 	_notice.text = UiText.t(message)
 	if profile.completed.has(catalog.finale):
 		_notice.text = tr("Campaign completed. ") + UiText.t(message)
+	_profile_notice.text = _notice.text
+	_profile_notice.visible = _profile_edit.visible and not _notice.text.is_empty()
+	_notice.visible = not _profile_edit.visible and not _notice.text.is_empty()
 	_board()
 	_show_scene()
 	_options()
 
 
+func _scene_act(id: String) -> int:
+	return DataConvert.to_int(_catalog.nodes[id]["act"])
+
+
 func _board() -> void:
 	_map.bind(_catalog, _profile, _act, _selected, _active())
+	_act_prev.accessibility_name = tr("Previous act")
+	_act_prev.tooltip_text = _act_prev.accessibility_name
+	_act_next.accessibility_name = tr("Next act")
+	_act_next.tooltip_text = _act_next.accessibility_name
+	for index in _acts.size():
+		var tab := _acts[index]
+		tab.text = tr("Act %d") % (index + 1)
+		_style_button(tab, index + 1 == _act)
+		tab.accessibility_name = (
+			tr("Act %d (current)") % (index + 1) if index + 1 == _act else tab.text
+		)
+	_act_label.text = tr("Act %d of %d") % [_act, _acts.size()]
+	_act_prev.disabled = _act <= 1
+	_act_next.disabled = _act >= _acts.size()
 
 
 func _select(id: String) -> void:
 	_selected = id
+	_last_choice[_act] = id
 	_scene_index = 0
-	_board()
+	_map.highlight(id)
 	_show_scene()
 
 
 func _choose_act(act: int) -> void:
-	if _catalog == null:
+	if _catalog == null or act == _act or act < 1 or act > _acts.size():
 		return
 	_act = act
-	for id in _catalog.order:
-		if DataConvert.to_int(_catalog.nodes[id]["act"]) == _act:
-			_select(id)
-			return
+	if _last_choice.has(act):
+		_select(_last_choice[act])
+	else:
+		var open := _profile.unlocked(_catalog)
+		var first := ""
+		for id in _catalog.order:
+			if _scene_act(id) != act:
+				continue
+			if first.is_empty():
+				first = id
+			if id in open:
+				first = id
+				break
+		_select(first)
+	_board()
 
 
 func _active() -> String:
@@ -225,9 +441,27 @@ func _show_scene() -> void:
 	_opponent_name.text = tr("Opponent · %s") % _speaker_title(foe)
 	var available := _selected in _profile.unlocked(_catalog)
 	var active := _active()
+	_prev.disabled = _scene_index <= 0
 	_next.disabled = _scene_index >= script.size() - 1
-	_deploy.text = "Resume" if active == _selected else "Deploy"
-	_deploy.disabled = not available or (not active.is_empty() and active != _selected)
+	_line_count.text = tr("Briefing %d / %d") % [_scene_index + 1, script.size()]
+	_resume_active.visible = not active.is_empty() and active != _selected
+	_deploy.disabled = active != _selected and (not available or not active.is_empty())
+	if active == _selected:
+		_status.text = tr("Siege in progress")
+		_deploy.text = tr("Continue siege")
+	elif _profile.completed.has(_selected):
+		_status.text = tr("Siege completed")
+		_deploy.text = tr("Siege completed")
+	elif not active.is_empty():
+		_status.text = tr("Finish the active siege before starting another.")
+		_deploy.text = tr("Start siege")
+	elif available:
+		_status.text = tr("Available to play")
+		_deploy.text = tr("Start siege")
+	else:
+		_status.text = tr("Complete the previous sieges to unlock this route.")
+		_deploy.text = tr("Siege locked")
+	_deploy.tooltip_text = _status.text
 
 
 static func _speaker_title(speaker: String) -> String:
@@ -262,9 +496,18 @@ func _keep_works() -> void:
 	if keep_rules == null:
 		return
 	var renown := _profile.renown(keep_rules, _catalog)
+	var tray := PanelContainer.new()
+	tray.add_theme_stylebox_override("panel", _briefing_style())
+	_upgrades.add_child(tray)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	tray.add_child(content)
 	var title := Label.new()
-	title.text = tr("Keep works · renown %d (1 per scene won, 1 more for a boss)") % renown
-	_upgrades.add_child(title)
+	title.text = tr("Keep upgrades · Renown: %d") % renown
+	title.tooltip_text = tr("Gain 1 renown per siege won, plus 1 for defeating a boss.")
+	title.add_theme_color_override("font_color", Color("e8cca0"))
+	content.add_child(title)
+	var row := _flow(content)
 	for branch in KeepWorks.BRANCHES:
 		var rank := KeepWorks.rank(_profile.keep, branch)
 		var cost := KeepWorks.next_cost(keep_rules, _profile.keep, branch)
@@ -279,11 +522,12 @@ func _keep_works() -> void:
 		)
 		var button := Button.new()
 		button.text = text
-		button.focus_mode = Control.FOCUS_NONE
+		_style_button(button, false)
 		button.tooltip_text = tr(UiHints.KEEP_WORKS[branch])
 		button.disabled = cost == 0 or renown < cost
 		button.pressed.connect(func() -> void: requested.emit("keep", branch))
-		_upgrades.add_child(button)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(button)
 
 
 func _option(item: Dictionary, kind: String) -> void:
@@ -292,10 +536,31 @@ func _option(item: Dictionary, kind: String) -> void:
 	_button(_upgrades, label, func() -> void: requested.emit(kind, id))
 
 
-static func _button(row: Control, text: String, handler: Callable) -> void:
+static func _button(row: Control, text: String, handler: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	TitleMenuArt.buttons(button, false)
+	_style_button(button, false)
 	button.pressed.connect(handler)
 	row.add_child(button)
+	return button
+
+
+static func _style_button(button: Button, primary: bool) -> void:
+	button.custom_minimum_size.y = 49 if not primary else 55
+	TitleMenuArt.buttons(button, primary)
+	var ink := Color("281709") if primary else Color("f2ddbb")
+	for state: String in ["", "hover_", "focus_", "pressed_", "hover_pressed_"]:
+		button.add_theme_color_override("font_" + state + "color", ink)
+	button.add_theme_color_override("font_disabled_color", Color("b0a393"))
+	var disabled := StyleBoxFlat.new()
+	disabled.bg_color = Color("242127")
+	disabled.border_color = Color("554c46")
+	disabled.set_border_width_all(1)
+	disabled.set_corner_radius_all(5)
+	disabled.set_content_margin_all(11.0)
+	button.add_theme_stylebox_override("disabled", disabled)
+
+
+static func _icon(button: Button, name: String) -> void:
+	button.icon = TitleMenuArt.texture("icon_" + name)
+	button.add_theme_constant_override("icon_max_width", 26)

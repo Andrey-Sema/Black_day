@@ -257,7 +257,7 @@ func _process(delta: float) -> void:
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
 	_hud.story.visible = _story.open
 	if _story.open:
-		_hud.story.show_return(scenario != 0 or _story.can_return(_campaign.state))
+		_hud.story.show_return(scenario != 0)
 	if _story.open and _story.dirty:
 		_hud.story.bind(db.story, _story.profile, _story.notice)
 		_story.dirty = false
