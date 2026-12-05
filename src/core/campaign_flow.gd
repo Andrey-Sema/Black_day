@@ -37,8 +37,28 @@ func process(world: SimWorld, menu: CommanderMenu) -> bool:
 	var queue := requests
 	requests = []
 	for request in queue:
-		changed = _apply(request[0], request[1], menu) or changed
+		var applied := false
+		match request[0]:
+			"build_expedition":
+				applied = _expedition_build(world, request[1])
+			"refund_expedition":
+				notice = ExpeditionPlan.refund(state, world, StringName(request[1]))
+				applied = notice.is_empty()
+			_:
+				applied = _apply(request[0], request[1], menu)
+		changed = applied or changed
 	return changed
+
+
+func _expedition_build(world: SimWorld, argument: String) -> bool:
+	var cells := argument.split(" ", false)
+	if cells.size() != 3 or not cells[1].is_valid_float() or not cells[2].is_valid_float():
+		notice = "Build inside your expedition camp."
+		return false
+	var kind := StringName(cells[0])
+	var point := Vector2(cells[1].to_float(), cells[2].to_float())
+	notice = ExpeditionPlan.buy(state, world, kind, point)
+	return notice.is_empty()
 
 
 func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:

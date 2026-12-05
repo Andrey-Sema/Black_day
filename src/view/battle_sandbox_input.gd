@@ -312,6 +312,8 @@ func _handle_engine_click(point: Vector2) -> bool:
 		return true
 	if panel.target_at(siege, point):
 		return true
+	if not panel._combat.visible:
+		return false
 	var engine := SiegeView.pick_machine(siege, point)
 	return engine >= 0 and panel.select_engine(engine)
 

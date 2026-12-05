@@ -89,6 +89,10 @@ func _on_engine_purchase(kind: StringName) -> void:
 	_pending_engine_purchases.append(kind)
 
 
+func _on_camp_refund(kind: StringName) -> void:
+	_campaign.receive("refund_expedition", String(kind))
+
+
 func _on_camp_build(kind: StringName, point: Vector2) -> void:
 	_pending_camp_builds.append([kind, point])
 
@@ -125,8 +129,21 @@ func _flush_support_orders() -> void:
 			break
 		var kind: StringName = data[0]
 		var point: Vector2 = data[1]
-		_submit(AssaultPlayerCommand.build_camp(world.tick + 1, kind, point))
+		if _preparing_expedition():
+			_campaign.receive("build_expedition", "%s %.4f %.4f" % [kind, point.x, point.y])
+		else:
+			_submit(AssaultPlayerCommand.build_camp(world.tick + 1, kind, point))
 	_pending_camp_builds.clear()
+
+
+func _preparing_expedition() -> bool:
+	return (
+		scenario == 0
+		and world.assault_player != null
+		and _campaign.state.phase == CampaignState.Phase.MORNING
+		and not _story.open
+		and not _hud.menu.visible
+	)
 
 
 ## A truce order of the endless siege (EndlessPanel): dismiss goes to the selected squads.

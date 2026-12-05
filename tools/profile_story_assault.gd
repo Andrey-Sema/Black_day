@@ -2,6 +2,7 @@ extends SceneTree
 ## Headless C++ A/B in the real lower route. 0 uses original Ridge Pass (224 fighters).
 ## 600/1200 use the same world plus artificial two-sided reinforcements and one open gate.
 ## godot --headless -s tools/profile_story_assault.gd -- --units=0,600,1200 --repeats=3
+## --works=18 adds legal experimental wall placements for fortified-lane stress.
 ## For a real approach-to-wall window: --units=0 --warmup=980 --ticks=300
 ## Times are step wall-clock, not FPS. Probe runs keep logic and orders intact.
 
@@ -13,6 +14,7 @@ var _at: int = 0
 var _seed := 71
 var _warmup := 36
 var _ticks := 120
+var _works := 0
 
 
 func _initialize() -> void:
@@ -26,6 +28,8 @@ func _initialize() -> void:
 			modes = arg.trim_prefix("--modes=").split(",", false)
 		elif arg.begins_with("--seed="):
 			_seed = clampi(arg.trim_prefix("--seed=").to_int(), 0, CampaignState.MAX_SEED - 150)
+		elif arg.begins_with("--works="):
+			_works = clampi(arg.trim_prefix("--works=").to_int(), 0, 48)
 		elif arg.begins_with("--warmup="):
 			_warmup = clampi(arg.trim_prefix("--warmup=").to_int(), 0, 3200)
 		elif arg.begins_with("--ticks="):
@@ -86,6 +90,8 @@ func _run(db: GameDB, requested: int, mode: String, repeat: int) -> Dictionary:
 	if requested > 0:
 		_stress(world, requested)
 	var initial := world.units.size()
+	_add_works(world)
+	var initial_works := world.siege.works.walls.size()
 	var gate := world.siege.fortress.gate_index
 	_orders(world, gate)
 	for i in _warmup:
@@ -107,6 +113,11 @@ func _run(db: GameDB, requested: int, mode: String, repeat: int) -> Dictionary:
 		var values: Array[int] = _phase_usec[phase]
 		phases[String(phase)] = _summary(values)
 	var issues := world.validate()
+	var problem := ""
+	if initial_works < _works:
+		problem = "could not place requested field works"
+	elif not issues.is_empty():
+		problem = "world invariants failed"
 	var mirror := world.grid.target_mirror
 	return (
 		{
@@ -115,6 +126,8 @@ func _run(db: GameDB, requested: int, mode: String, repeat: int) -> Dictionary:
 			"sample_units": sample_units,
 			"end_units": world.units.size(),
 			"mode": mode,
+			"works": initial_works,
+			"end_works": world.siege.works.walls.size(),
 			"repeat": repeat + 1,
 			"seed": _seed,
 			"tick": world.tick,
@@ -126,7 +139,7 @@ func _run(db: GameDB, requested: int, mode: String, repeat: int) -> Dictionary:
 			"phases": phases,
 			"validation": Array(issues),
 		}
-		. merged({"error": "world invariants failed"} if not issues.is_empty() else {})
+		. merged({"error": problem} if not problem.is_empty() else {})
 	)
 
 
@@ -169,6 +182,21 @@ func _stress(world: SimWorld, requested: int) -> void:
 			squad.stance = SimSquad.Stance.HOLD_GROUND
 			total -= fit
 			group += 1
+
+
+func _add_works(world: SimWorld) -> void:
+	var wall := world.siege.fortress
+	var field := world.bounds
+	var work := world.siege.works
+	for i in 80:
+		if work.walls.size() >= _works:
+			return
+		var col := i / 8
+		var row := i % 8
+		var x := wall.x + 116.0 + float(col) * 110.0
+		var y := field.position.y + (float(row) + 0.5) * field.size.y / 8.0
+		var at := Vector2(x, y)
+		work.build_wall(at, (row + col) % 2 == 1)
 
 
 func _record(phase: StringName) -> void:

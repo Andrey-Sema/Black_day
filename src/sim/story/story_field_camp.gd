@@ -67,18 +67,23 @@ func _clear(world: SimWorld, point: Vector2) -> bool:
 
 
 func build(world: SimWorld, kind: StringName, point: Vector2) -> void:
+	place_prepaid(world, kind, point)
+	var price: int = offers[kind]
+	spent += price
+	world.assault_player.spent += price
+	world.siege.message("Camp built: %s", [title(kind)])
+
+
+## Places a paid morning site at tick zero, without affecting the battle's ledger.
+func place_prepaid(world: SimWorld, kind: StringName, point: Vector2) -> void:
 	var wall := world.siege.fortress
 	var work := world.siege.add_machine(&"camp_works", wall.section_at(point.y).index, point)
 	work.expedition_work = kind
 	work.max_hp = world.db.rules.camp.building_hp
 	work.hp = work.max_hp
 	entries[kind] = work
-	var price: int = offers[kind]
-	spent += price
-	world.assault_player.spent += price
 	if kind == &"warehouse":
 		powder_left = world.db.rules.economy.powder_shipment
-	world.siege.message("Camp built: %s", [title(kind)])
 
 
 func at(kind: StringName) -> Vector2:

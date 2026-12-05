@@ -450,6 +450,14 @@
 | `assets/art/fortress/camp/works_market.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/works_warehouse.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/camp/workshop_ruins.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/camp/expedition_barracks.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_barracks_ruined.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_infirmary.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_infirmary_ruined.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_workshop.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_workshop_ruined.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_warehouse.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
+| `assets/art/fortress/camp/expedition_warehouse_ruined.png` | авторская сцена Blender (Cycles), `tools/art/bake_expedition_camp.py` | ассет проекта | 2026-12-05 |
 | `assets/art/ui/event_seal.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/house.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/quarry.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
