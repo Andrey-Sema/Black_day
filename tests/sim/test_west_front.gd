@@ -273,3 +273,30 @@ func test_royal_relief_starts_inside_without_opening_the_west_gates() -> void:
 		for unit in squad.members:
 			assert_true(wall.courtyard_bounds().has_point(unit.pos))
 	assert_empty(world.validate())
+
+
+func test_unassigned_archers_cover_both_day_fronts_but_not_the_west_during_a_raid() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	for i in 3:
+		state.reinforce(db.get_unit(&"archer"))
+	var early := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var west := 0
+	var east := 0
+	for squad in early.allied_squads(0):
+		if squad.def.id != &"archer" or squad.wall_section < 0:
+			continue
+		if early.siege.fortress.west_section(squad.wall_section):
+			west += 1
+		else:
+			east += 1
+	assert_true(east > 0 and west > 0, "the first siege starts with both curtains watched")
+	assert_empty(early.validate())
+	state.phase = CampaignState.Phase.NIGHT
+	assert_true(CampaignBattle.begin(state, true))
+	var night := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_true(night.commander.raid and not night.commander.west_front)
+	for squad in night.allied_squads(0):
+		if squad.def.id == &"archer" and squad.wall_section >= 0:
+			assert_false(night.siege.fortress.west_section(squad.wall_section))
+	assert_empty(night.validate())

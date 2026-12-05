@@ -201,12 +201,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		next_section = first + (next_section - first + stride) % (span * stride)
 		if squad.def.is_ranged():
 			if wall.ring == null:
-				_place_shooter(world, squad, section.index, legacy_posts)
+				CampaignArchers.place(world, squad, section.index, legacy_posts)
 			elif post < 0:
 				auto_posts[squad.id] = section.index
 	# Explicit assignments have first choice, including their neighbouring modules.
-	for id in auto_posts:
-		_place_shooter(world, world.get_squad(id), auto_posts[id])
+	CampaignArchers.deploy(world, auto_posts)
 	if posts_short:
 		world.siege.message("No free wall positions for this squad.")
 	if (
@@ -293,17 +292,6 @@ static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int
 			posts[index] = ids
 			taken[index] = count + fit
 	return posts
-
-
-static func _place_shooter(
-	world: SimWorld, squad: SimSquad, preferred: int, reserved: Dictionary = {}
-) -> void:
-	var siege := world.siege
-	for offset in siege.fortress.segments.size():
-		var index := (preferred + offset) % siege.fortress.segments.size()
-		var section := siege.fortress.segments[index]
-		if section.hp > 0 and not reserved.has(index) and siege.mount(world, squad, section):
-			return
 
 
 static func begin(state: CampaignState, enemy_raid: bool) -> bool:
