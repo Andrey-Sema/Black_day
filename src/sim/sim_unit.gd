@@ -18,7 +18,15 @@ var team: int:
 		_mark_target_dirty()
 var pos: Vector2  ## x = along the battlefield, y = depth
 var prev_pos: Vector2  ## position at the previous tick, for render interpolation
-var velocity: Vector2 = Vector2.ZERO  ## px/s measured over the last tick (used for aim lead)
+## px/s measured over the last tick (used for aim lead).
+var velocity: Vector2 = Vector2.ZERO:
+	get:
+		return velocity if _motion == null else _motion.velocity[motion_row]
+	set(value):
+		if _motion == null:
+			velocity = value
+		else:
+			_motion.velocity[motion_row] = value
 var rampart_slot: Vector2 = Vector2.INF
 var z: float = 0.0:  ## height above ground
 	set(value):
@@ -43,8 +51,24 @@ var state: State = State.IDLE:
 var target_id: int = -1
 var cooldown_ticks: int = 0
 var retarget_phase: int = 0
-var run_ticks: int = 0  ## consecutive ticks of real movement (builds a cavalry charge)
-var still_ticks: int = 0  ## consecutive ticks standing still (pikes need it to brace)
+## Consecutive ticks of real movement (builds a cavalry charge).
+var run_ticks: int = 0:
+	get:
+		return run_ticks if _motion == null else _motion.run[motion_row]
+	set(value):
+		if _motion == null:
+			run_ticks = value
+		else:
+			_motion.run[motion_row] = value
+## Consecutive ticks standing still (pikes need it to brace).
+var still_ticks: int = 0:
+	get:
+		return still_ticks if _motion == null else _motion.still[motion_row]
+	set(value):
+		if _motion == null:
+			still_ticks = value
+		else:
+			_motion.still[motion_row] = value
 var engaged_ticks: int = 0  ## > 0 while locked in melee
 ## Body separation: half of a push is applied at once, the other half (this) on the next
 ## tick, so a soldier in a crowd is nudged every tick instead of shoved every other tick.
@@ -62,9 +86,13 @@ var flank_side: int = 1
 var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
 var in_grid: bool = false  ## owned by SpatialHash
 var target_mirror: WeakRef  ## owned by SpatialHash
+var motion_row: int = -1  ## internal handle, owned by SimWorld
+var _motion: MotionColumns
 
 
-func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
+func _init(
+	p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2, motion: MotionColumns = null
+) -> void:
 	id = p_id
 	def = p_def
 	team = p_team
@@ -72,6 +100,25 @@ func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:
 	prev_pos = p_pos
 	hp = p_def.max_hp
 	max_hp = p_def.max_hp
+	if motion != null:
+		motion_row = motion.allocate(velocity, run_ticks, still_ticks)
+		_motion = motion
+
+
+## Lifecycle hook for SimWorld's compaction, including routed units that leave the field.
+func detach_motion() -> void:
+	if _motion == null:
+		return
+	var last_velocity := velocity
+	var last_run := run_ticks
+	var last_still := still_ticks
+	_motion.release(motion_row)
+	motion_row = -1
+	_motion = null
+	# A temporary object reference (such as a test fixture) must not alias a reused row.
+	velocity = last_velocity
+	run_ticks = last_run
+	still_ticks = last_still
 
 
 func _mark_target_dirty() -> void:

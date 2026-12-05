@@ -43,9 +43,9 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY random
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
-## Native kernels (NativeBridge, docs/CPP_MODULES.md); null without the library or when a test
-## asks for the GDScript reference. They compute exactly what the GDScript does.
+## Optional native kernels, bit-equivalent to the GDScript reference (docs/CPP_MODULES.md).
 var native: NativeBridge = NativeBridge.create()
+var motion: MotionColumns = MotionColumns.new() if MotionColumns.enabled else null
 ## Problems the simulation noticed and survived (bad commands, unknown ids). The view layer
 ## drains and logs them; the simulation itself never touches the logger.
 var diagnostics: PackedStringArray = []
@@ -107,7 +107,7 @@ func spawn_squad(
 		def.squad_size if member_limit < 0 else clampi(member_limit, 1, def.squad_size)
 	)
 	for i in squad.initial_members:
-		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor)
+		var unit := SimUnit.new(_next_unit_id, def, team, squad.anchor, motion)
 		_next_unit_id += 1
 		unit.squad_id = squad.id
 		unit.slot_index = i
@@ -359,7 +359,6 @@ func step(probe: Callable = Callable()) -> void:
 		var winner := get_winner()
 		if winner != NO_WINNER:
 			talk.finish(self, winner)
-
 	if profiling:
 		probe.call(&"cleanup")
 
@@ -558,6 +557,7 @@ func _compact_units(first: int) -> void:
 			affected[unit.squad_id] = true
 			grid.remove(unit)
 			_units_by_id.erase(unit.id)
+			unit.detach_motion()
 			if (
 				not attacker_controlled
 				and unit.team == 0

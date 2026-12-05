@@ -56,7 +56,10 @@ func _initialize() -> void:
 	if _modes.is_empty():
 		_modes.append(_mode)
 	for kind in _modes:
-		if kind not in ["default", "script", "native", "simd", "workers", "auto"]:
+		if (
+			kind
+			not in ["default", "script", "native", "simd", "workers", "auto", "ecs", "ecs-script"]
+		):
 			push_error("Invalid native mode: " + kind)
 			quit(2)
 			return
@@ -90,7 +93,8 @@ func _initialize() -> void:
 				modes.reverse()
 			for mode in modes:
 				_mode = mode
-				NativeBridge.enabled = mode != "script"
+				NativeBridge.enabled = mode not in ["script", "ecs-script"]
+				MotionColumns.enabled = mode in ["ecs", "ecs-script"]
 				TargetMirror.enabled = mode in ["native", "simd"]
 				TargetMirror.simd = mode == "simd"
 				NativeBridge.separation_execution = (
@@ -111,6 +115,9 @@ func _measure(
 	var world := fixture(db, n, layout)
 	if world.units.size() != n or (TargetMirror.enabled and world.grid.target_mirror == null):
 		push_error("Missing combatants or requested GDExtension mode")
+		return false
+	if MotionColumns.enabled and (world.motion == null or world.motion.size() != n):
+		push_error("Missing requested ECS motion backend")
 		return false
 	var corpses_at_start := world.corpses.size()
 	for i in _warmup:
@@ -152,6 +159,8 @@ func _measure(
 						"repeat": run + 1,
 						"mode": _mode,
 						"native_loaded": world.native != null,
+						"motion_rows": world.motion.size() if world.motion != null else 0,
+						"motion_capacity": world.motion.capacity() if world.motion != null else 0,
 						"checksum": checksum,
 						"tick": _stats(durations),
 						"instrumented_wall": _stats(wall),

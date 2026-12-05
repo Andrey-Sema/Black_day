@@ -133,6 +133,9 @@ static func _apply_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
 
 ## Updates velocity and the run/still counters from this tick's real displacement.
 static func update_motion_counters(world: SimWorld) -> void:
+	if world.motion != null:
+		world.motion.advance(world.units)
+		return
 	for unit in world.units:
 		var moved := unit.pos - unit.prev_pos
 		unit.velocity = moved * float(SimWorld.TICK_RATE)
