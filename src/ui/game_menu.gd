@@ -4,9 +4,8 @@ extends Control
 ## only says what the player chose ([signal chosen]); the battle decides what that means.
 ## The battle stands still while the menu is open.
 ##
-## Both menus are short pages: the first holds the main way on (Continue or Play, Resume)
-## above everything else, the rest open from it ("Play", "Settings") and Esc or "Back"
-## returns. The card beside the list tells what the button under the pointer or focus does.
+## The title shows all modes directly. Settings is one level deep; Back and Esc return to
+## the item that opened it. Pause keeps its small side panel and confirmation for Quit.
 
 signal chosen(action: StringName)
 
@@ -21,13 +20,6 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 	&"first":
 	[
 		[&"continue", "Continue", "Return to the battle you saved or were fighting.", ""],
-		[&"play", "Play", "Choose a war: the story campaign or a single siege.", ""],
-		[&"settings", "Settings", "Options and key bindings.", ""],
-		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
-		[&"quit", "Quit", "Close the game. Campaign progress is saved every morning.", ""],
-	],
-	&"play":
-	[
 		[
 			&"continue_standalone",
 			"Continue standalone battle",
@@ -53,7 +45,9 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 			""
 		],
 		[&"assault", "Attack the keep", "Play the attacker: take the fortress by storm.", ""],
-		[&"back", "Back", "Return to the first page of the menu (Esc).", ""],
+		[&"settings", "Settings", "Options and key bindings.", ""],
+		[&"credits", "Credits", "The authors of the music and sounds, and their licenses.", ""],
+		[&"quit", "Quit", "Close the game. Campaign progress is saved every morning.", ""],
 	],
 	&"settings":
 	[
@@ -86,7 +80,7 @@ const PAUSE_PAGES: Dictionary[StringName, Array] = {
 	],
 }
 ## Titles over the pages past the first.
-const PAGE_TITLES: Dictionary[StringName, String] = {&"play": "Play", &"settings": "Settings"}
+const PAGE_TITLES: Dictionary[StringName, String] = {&"settings": "Settings"}
 ## Actions that leave the menu for a battle or the map.
 const CLOSING: Array[StringName] = [
 	&"resume",
@@ -122,10 +116,15 @@ var allow_quit: bool = true
 var page: StringName = FIRST_PAGE
 ## The session exposes standalone availability separately when the campaign owns Continue.
 var standalone_available: Callable
+var campaign_available: Callable
 var _backdrop := TitleBackdrop.new()
 var _column := VBoxContainer.new()
+var _side := MarginContainer.new()
+var _front := ModeMenuLayout.new()
+var _masthead := VBoxContainer.new()
 var _title := Label.new()
 var _logo := TextureRect.new()
+var _divider := TextureRect.new()
 var _subtitle := Label.new()
 var _heading := Label.new()
 var _list := VBoxContainer.new()
@@ -142,6 +141,10 @@ var _can_continue: bool = true
 var _time: float = 0.0
 var _report: String = ""
 var _title_clicks: int = 0
+var _return_focus: StringName = &""
+var _lead_action: StringName = &""
+var _front_has_campaign: bool = false
+var _front_has_standalone: bool = false
 
 
 ## Built when the menu is made: a menu freed without entering the tree leaves no orphans.
@@ -149,23 +152,30 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_backdrop)
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var margin := MarginContainer.new()
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	margin.offset_right = 520
-	margin.add_theme_constant_override("margin_left", 72)
-	margin.add_theme_constant_override("margin_top", 64)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	add_child(margin)
+	add_child(_front)
+	_front.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_front.offset_left = 20
+	_front.offset_right = -20
+	_front.offset_top = 24
+	_front.offset_bottom = -24
+	_side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_side.offset_right = 520
+	_side.add_theme_constant_override("margin_left", 72)
+	_side.add_theme_constant_override("margin_top", 64)
+	_side.add_theme_constant_override("margin_bottom", 40)
+	add_child(_side)
 	_column.add_theme_constant_override("separation", 6)
-	margin.add_child(_column)
+	_side.add_child(_column)
+	_masthead.add_theme_constant_override("separation", 6)
+	_column.add_child(_masthead)
 	_title.add_theme_font_size_override("font_size", 64)
 	_title.add_theme_color_override("font_color", GOLD)
 	_title.add_theme_color_override("font_outline_color", Color("1a0d08"))
 	_title.add_theme_constant_override("outline_size", 10)
 	_title.mouse_filter = Control.MOUSE_FILTER_STOP
 	_title.gui_input.connect(_on_title_input)
-	_column.add_child(_title)
+	_masthead.add_child(_title)
 	_logo.texture = TitleMenuArt.texture("title_logo")
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
@@ -173,18 +183,18 @@ func _init() -> void:
 	_logo.tooltip_text = "Black Day"
 	_logo.mouse_filter = Control.MOUSE_FILTER_STOP
 	_logo.gui_input.connect(_on_title_input)
-	_column.add_child(_logo)
+	_masthead.add_child(_logo)
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle.add_theme_font_size_override("font_size", 20)
 	_subtitle.add_theme_color_override("font_color", MUTED)
-	_column.add_child(_subtitle)
-	var divider := TextureRect.new()
-	divider.texture = TitleMenuArt.texture("divider")
-	divider.visible = divider.texture != null
-	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	divider.custom_minimum_size.y = 8.0
-	_column.add_child(divider)
+	_masthead.add_child(_subtitle)
+	_divider.texture = TitleMenuArt.texture("divider")
+	_divider.visible = _divider.texture != null
+	_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	_divider.custom_minimum_size.y = 8.0
+	_masthead.add_child(_divider)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 36
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -229,6 +239,7 @@ func open(new_mode: Mode, can_continue: bool = true) -> void:
 	_quit_armed_until = -1.0
 	_can_continue = can_continue
 	_report = ""
+	_return_focus = &""
 	page = FIRST_PAGE
 	_show_items()
 	modulate.a = 0.0
@@ -248,6 +259,8 @@ func back() -> void:
 
 ## Opens [param name], a page of the current menu (the first when there is no such page).
 func show_page(name: StringName) -> void:
+	if page == FIRST_PAGE and name == &"settings":
+		_return_focus = &"first:settings"
 	page = name if _pages().has(name) else FIRST_PAGE
 	_show_page()
 
@@ -300,7 +313,30 @@ func _pages() -> Dictionary[StringName, Array]:
 
 
 func _show_items() -> void:
-	_backdrop.scenery = mode == Mode.MAIN
+	var front := mode == Mode.MAIN
+	var host := _front.body if front else _column
+	if _masthead.get_parent() != host:
+		_masthead.get_parent().remove_child(_masthead)
+		host.add_child(_masthead)
+		host.move_child(_masthead, 0)
+	_front.visible = front
+	_side.visible = not front
+	var alignment := HORIZONTAL_ALIGNMENT_CENTER if front else HORIZONTAL_ALIGNMENT_LEFT
+	_title.horizontal_alignment = alignment
+	_subtitle.horizontal_alignment = alignment
+	_logo.stretch_mode = (
+		TextureRect.STRETCH_KEEP_ASPECT_CENTERED if front else TextureRect.STRETCH_KEEP_ASPECT
+	)
+	_divider.stretch_mode = _logo.stretch_mode
+	_logo.custom_minimum_size.y = 124.0 if front else 96.0
+	_backdrop.scenery = front
+	_backdrop.centered = front
+	_front_has_campaign = (
+		campaign_available.is_valid() and DataConvert.to_bool(campaign_available.call())
+	)
+	_front_has_standalone = (
+		standalone_available.is_valid() and DataConvert.to_bool(standalone_available.call())
+	)
 	_backdrop.queue_redraw()
 	_title.text = "BLACK DAY" if mode == Mode.MAIN else tr("Paused")
 	_logo.visible = mode == Mode.MAIN and _logo.texture != null
@@ -314,9 +350,9 @@ func _show_items() -> void:
 	_footer.text = (
 		tr("Version %s") % str(ProjectSettings.get_setting("application/config/version", ""))
 	)
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
+	for old: Button in _buttons.values():
+		old.get_parent().remove_child(old)
+		old.queue_free()
 	_buttons.clear()
 	_page_of.clear()
 	var pages := _pages()
@@ -326,15 +362,32 @@ func _show_items() -> void:
 			if action == &"back" or pages.has(action):
 				action = StringName("%s:%s" % [name, action])
 			var button := _make_button(item, action)
-			_list.add_child(button)
+			var target := _target(action)
+			var parent := _button_parent(target, name)
+			parent.add_child(button)
+			if target == &"back":
+				parent.move_child(button, 0)
 			_buttons[action] = button
 			_page_of[action] = name
 	_show_page()
 
 
 func _make_button(item: Array, action: StringName) -> Button:
+	var target := _target(action)
+	if mode == Mode.MAIN and ModeMenuCard.TINTS.has(target):
+		var card := ModeMenuCard.new(target, tr(str(item[1])), tr(str(item[2])))
+		card.pressed.connect(choose.bind(target))
+		return card
 	var button := Button.new()
 	button.text = tr(str(item[1]))
+	button.tooltip_text = tr(str(item[2]))
+	if target == &"back":
+		button.text = "‹  " + button.text
+	if target == &"continue":
+		if _front_has_campaign:
+			button.text = tr("Continue campaign")
+		elif _front_has_standalone:
+			button.text = tr("Continue standalone battle")
 	if _opens_page(action):
 		button.text += "  ›"
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -352,7 +405,17 @@ func _make_button(item: Array, action: StringName) -> Button:
 	return button
 
 
-## The action a button does: page buttons are keyed "page:action" ("first:play").
+func _button_parent(action: StringName, name: StringName) -> Container:
+	if mode == Mode.PAUSE:
+		return _list
+	if ModeMenuCard.TINTS.has(action):
+		return _front.modes
+	if action == &"continue" or action == &"continue_standalone":
+		return _front.saves
+	return _front.settings if name == &"settings" else _front.utilities
+
+
+## The action a button does: page buttons are keyed "page:action" ("first:settings").
 static func _target(action: StringName) -> StringName:
 	return StringName(String(action).get_slice(":", 1)) if ":" in action else action
 
@@ -363,31 +426,38 @@ static func _opens_page(action: StringName) -> bool:
 
 
 func _show_page() -> void:
+	var front := mode == Mode.MAIN
 	_heading.text = tr(str(PAGE_TITLES.get(page, ""))).to_upper()
 	_heading.visible = page != FIRST_PAGE
+	if front:
+		_front.set_page(page == &"settings", _footer.text)
 	var lead: Button = null
+	var preferred := _return_focus if page == FIRST_PAGE else &""
 	for action: StringName in _buttons:
 		var button := _buttons[action]
 		button.visible = _page_of[action] == page and _offered(action)
-		if button.visible and lead == null:
+		if button.visible and (lead == null or action == preferred):
 			lead = button
+	if page == FIRST_PAGE:
+		_return_focus = &""
 	for action: StringName in _buttons:
-		_style(_buttons[action], _buttons[action] == lead and page == FIRST_PAGE)
+		var button := _buttons[action]
+		if not button is ModeMenuCard:
+			_style(button, action in [&"continue", &"resume"])
+	_card.visible = not front and lead != null
+	_lead_action = _action_of(lead)
 	if lead != null:
-		_describe(_action_of(lead))
+		_describe(_lead_action)
 		_focus_lead.call_deferred()
 
 
-## Keyboard and gamepad start on the page's first button (deferred: the page may change
-## again in the same frame, and its old buttons leave the tree).
+## The original action regains keyboard focus when the player backs out of Settings.
 func _focus_lead() -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or not _buttons.has(_lead_action):
 		return
-	for action: StringName in _buttons:
-		var button := _buttons[action]
-		if button.visible and button.is_inside_tree():
-			button.grab_focus()
-			return
+	var button := _buttons[_lead_action]
+	if button.is_visible_in_tree():
+		button.grab_focus()
 
 
 ## Whether the menu offers [param action] at all (Continue needs a battle to return to).
@@ -395,7 +465,7 @@ func _offered(action: StringName) -> bool:
 	if action == &"continue":
 		return _can_continue
 	if action == &"continue_standalone":
-		return standalone_available.is_valid() and DataConvert.to_bool(standalone_available.call())
+		return _front_has_campaign and _front_has_standalone
 	if action == &"quit":
 		return not OS.has_feature("web")
 	return true
@@ -410,6 +480,8 @@ func _action_of(button: Button) -> StringName:
 
 ## Fills the card beside the list with what [param action] does.
 func _describe(action: StringName) -> void:
+	if mode == Mode.MAIN:
+		return
 	var item := _item(action)
 	if item.is_empty():
 		return

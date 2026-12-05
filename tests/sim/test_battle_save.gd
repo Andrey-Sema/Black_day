@@ -172,8 +172,11 @@ func test_a_story_campaign_battle_saves_and_continues_after_restarting() -> void
 	await play(3)
 	hud.story.requested.emit("menu", "")
 	assert_true(hud.menu.visible, "the act map has a way back to the title")
-	hud.menu.choose(&"play")
-	hud.menu.choose(&"continue_standalone")
+	var buttons: Dictionary = hud.menu.get("_buttons")
+	assert_eq(hud.menu.page, GameMenu.FIRST_PAGE)
+	var standalone_button := buttons[&"continue_standalone"] as Button
+	assert_true(standalone_button.is_visible_in_tree(), "both saves are reachable from the title")
+	standalone_button.pressed.emit()
 	assert_eq(sandbox.get("scenario"), 4, "an explicit option still resumes the standalone save")
 	assert_true(BattleSave.exists(path), "opening another mode leaves the campaign save in place")
 	await _close()
