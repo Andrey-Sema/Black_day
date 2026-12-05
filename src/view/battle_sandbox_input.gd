@@ -271,7 +271,9 @@ func _handle_selection(
 			if (
 				not _battle._story.open
 				and _battle.scenario == 0
-				and building_popup.try_open(_battle.world, point, viewport_point, size)
+				and building_popup.try_open(
+					_battle.world, point, viewport_point, size, _battle._courtyard_plots()
+				)
 			):
 				popup.hide()
 				if building_popup.kind == "barracks" and _battle._campaign.state.can_manage():
