@@ -23,3 +23,9 @@ func damage(amount: int) -> void:
 	if hp == 0:
 		spent = true
 		heat_until = 0
+
+
+## Scouts see surface works on this front, not hidden mines or traps behind the curtain wall.
+## Physical contact and the hazard rules still apply to every trap.
+func scouted_from_front(wall: SiegeFortress) -> bool:
+	return not spent and profile.mode != &"mine" and position.x >= wall.x

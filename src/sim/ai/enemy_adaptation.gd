@@ -100,16 +100,16 @@ static func _wall_lanes(world: SimWorld) -> Array[int]:
 	return _busiest(world, counts)
 
 
-## Armed traps before each section of the keep's wall (its own and the field's).
+## Known armed traps before each section of the keep. Concealed mines cannot trigger hires.
 static func _trap_counts(world: SimWorld) -> Array[int]:
 	var siege := world.siege
 	var counts: Array[int] = []
 	counts.resize(siege.fortress.segments.size())
 	for trap: SiegeTrap in siege.traps.values():
-		if not trap.spent:
+		if trap.scouted_from_front(siege.fortress):
 			counts[siege.fortress.section_at(trap.position.y).index] += 1
 	for trap in siege.works.traps:
-		if not trap.spent:
+		if trap.scouted_from_front(siege.fortress):
 			counts[siege.fortress.section_at(trap.position.y).index] += 1
 	return counts
 
@@ -135,12 +135,12 @@ static func nearby_trap(siege: SiegeBattle, at: Vector2, reach: float) -> SiegeT
 	var result: SiegeTrap
 	for trap: SiegeTrap in siege.traps.values():
 		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
+		if distance < best and trap.scouted_from_front(siege.fortress):
 			best = distance
 			result = trap
 	for trap in siege.works.traps:
 		var distance := at.distance_squared_to(trap.position)
-		if not trap.spent and distance < best:
+		if distance < best and trap.scouted_from_front(siege.fortress):
 			best = distance
 			result = trap
 	return result

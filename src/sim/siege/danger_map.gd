@@ -3,7 +3,7 @@ extends RefCounted
 ## How deadly each part of the field has been for the attackers (0.19.0, a playtest: a wave
 ## walked round the player's second wall through the one gap left, lined with traps and towers,
 ## and the gap became a graveyard). Cells of CELL px count the attackers fallen there in this
-## battle and the traps still armed. FieldWorks.detour weighs a way round by it: once the way
+## battle and visible defenses still armed. FieldWorks.detour weighs a way round by it: once the way
 ## round costs more than breaking through, the attackers break through.
 
 const CELL: float = 64.0
@@ -28,17 +28,19 @@ func refresh(world: SimWorld, siege: SiegeBattle) -> void:
 	_cells.clear()
 	_observed_losses.clear()
 	for corpse in world.corpses:
-		if corpse.team != 1:
+		if corpse.team != 1 or corpse.tick < world.tick - AssaultIntel.LOSS_WINDOW:
 			continue
-		_add(corpse.pos, DEATH)
-		if corpse.tick >= world.tick - AssaultIntel.LOSS_WINDOW:
-			var cell := _cell(corpse.pos)
-			_observed_losses[cell] = _observed_losses.get(cell, 0) + DEATH
+		if corpse.pos.x < siege.fortress.x:
+			continue
+		var cell := _cell(corpse.pos)
+		var losses: int = _observed_losses.get(cell, 0) + DEATH
+		_observed_losses[cell] = losses
+		_cells[cell] = losses
 	for trap: SiegeTrap in siege.traps.values():
-		if not trap.spent:
+		if trap.scouted_from_front(siege.fortress):
 			_add(trap.position, TRAP)
 	for trap in siege.works.traps:
-		if not trap.spent:
+		if trap.scouted_from_front(siege.fortress):
 			_add(trap.position, TRAP)
 
 

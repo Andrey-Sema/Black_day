@@ -111,3 +111,25 @@ func test_a_few_dead_teach_nothing() -> void:
 	var intel := AssaultIntel.observe(_world, {})
 	for index in wall.segments.size():
 		assert_true(intel.lane_weight(index) >= -AssaultIntel.MAX_STATION_WEIGHT)
+
+
+func test_unseen_traps_do_not_inform_the_frontage_or_the_sappers() -> void:
+	var wall := _siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var mine_at := wall.face(gate, 1, 250.0)
+	var stakes_at := wall.face(gate, 1, 445.0)
+	assert_true(_siege.works.build_trap(mine_at, &"mine") != null)
+	var stakes := _siege.works.build_trap(stakes_at, &"stakes")
+	assert_true(stakes != null)
+	_siege.danger.refresh(_world, _siege)
+	assert_eq(_siege.danger.at(mine_at), 0)
+	assert_true(_siege.danger.at(stakes_at) > 0)
+	assert_eq(EnemyAdaptation.nearby_trap(_siege, mine_at, 75.0), null)
+	assert_eq(EnemyAdaptation.nearby_trap(_siege, stakes_at, 75.0), stakes)
+	_world.corpses.append(SimCorpse.new(mine_at, null, 1, _world.tick))
+	_world.tick += DangerMap.REFRESH
+	_siege.danger.refresh(_world, _siege)
+	assert_eq(_siege.danger.at(mine_at), DangerMap.DEATH, "remember the observed loss")
+	_world.tick += AssaultIntel.LOSS_WINDOW
+	_siege.danger.refresh(_world, _siege)
+	assert_eq(_siege.danger.at(mine_at), 0, "old losses expire")
