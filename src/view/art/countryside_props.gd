@@ -196,7 +196,7 @@ static func _free(
 	for item in plan.items:
 		var apart := item.foot - spot
 		apart.y *= 2.0
-		var reach := gap * (2.2 if item.sheet == "buildings" else 1.0)
+		var reach := gap * (2.2 if item.sheet in ["buildings", "landmarks"] else 1.0)
 		if apart.length() < reach:
 			return false
 	return true

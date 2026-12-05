@@ -1,6 +1,7 @@
-"""Bake the environment kit: trees, field props, fences and landmark buildings.
+"""Bake the environment kit: trees, field props, fences and landmarks (tents, beacon, pier,
+boats, bridge, standing stones). The buildings: tools/art/bake_buildings.py.
 
-blender -b -t 4 -P tools/art/bake_environment.py -- [--only=trees,small,fences,buildings,details]
+blender -b -t 4 -P tools/art/bake_environment.py -- [--only=trees,small,fences,landmarks,details,props]
 
 Same oblique camera, afternoon sun and matte stonework recipe as the siege bakes
 (bake_gatehouse.py), so the countryside and the walls read as one world. Every cell's origin
@@ -623,97 +624,16 @@ def barn(sheet, rng):
                        mat(HAY, .12, grain=(.6, .6, 2.6), bump=1.0, occlusion=.6), rng, lumps=.1))
 
 
-def chapel(sheet, rng):
-    lime = mat(LIMESTONE[1], .16, spread=(.6, 1.25), bump=.5)
-    nave_h = K.up(38)
-    sheet.place(K.box("nave", (8, 0, nave_h / 2), (70, 36, nave_h), lime, bevel=.8))
-    roof(sheet, 8, 0, nave_h, 76, 42, K.up(28), mat(SLATE[0], .2, spread=(.7, 1.2)))
-    sheet.place(K.cylinder("apse", (44, 0, 0), (44, 0, K.up(32)), 16, 16, lime, sides=14))
-    sheet.place(K.cylinder("apse_roof", (44, 0, K.up(32)), (44, 0, K.up(48)), 18, 1,
-                           mat(SLATE[1], .2), sides=14))
-    tower_h = K.up(78)
-    sheet.place(K.box("tower", (-34, 0, tower_h / 2), (22, 22, tower_h), lime, bevel=.8))
-    sheet.place(K.box("belfry", (-34, -11.3, K.up(66)), (8, 1.2, K.up(12)), mat("231f1c")))
-    sheet.place(K.cylinder("spire", (-34, 0, tower_h), (-34, 0, tower_h + K.up(40)), 15.5, .6,
-                           mat(SLATE[2], .2), sides=4))
-    sheet.place(K.box("cross", (-34, 0, tower_h + K.up(46)), (1.2, 1.2, K.up(10)), mat(IRON)))
-    sheet.place(K.box("arm", (-34, 0, tower_h + K.up(48)), (6, 1.2, 1.2), mat(IRON)))
-    door(sheet, -34, -11, K.up(18), 8)
-    for wx in (0, 14, 28):
-        window(sheet, wx, -18, K.up(24), 4, K.up(12))
-    graves_small(sheet, rng)
 
 
-def graves_small(sheet, rng):
-    for i in range(4):
-        x, y = -2 + i * 13, -36 + (i % 2) * 6
-        sheet.place(K.box("slab", (x, y, K.up(5)), (6, 2, K.up(10)), stone(rng), bevel=.6))
 
 
-def watchtower(sheet, rng):
-    h = K.up(96)
-    lime = mat(LIMESTONE[0], .16, spread=(.6, 1.25), bump=.5)
-    sheet.place(K.cylinder("body", (0, 0, 0), (0, 0, h), 22, 19, lime, sides=16))
-    sheet.place(K.cylinder("corbel", (0, 0, h), (0, 0, h + K.up(6)), 20, 23, lime, sides=16))
-    for i in range(8):
-        a = i / 8 * math.tau
-        sheet.place(K.box("merlon", (math.cos(a) * 21, math.sin(a) * 21, h + K.up(10)),
-                          (8, 8, K.up(8)), stone(rng), bevel=.5))
-    sheet.place(K.cylinder("roof", (0, 0, h + K.up(8)), (0, 0, h + K.up(42)), 17, .5,
-                           mat(SLATE[0], .2), sides=16))
-    door(sheet, 0, -19.5, K.up(18), 9)
-    for z in (40, 66):
-        window(sheet, 6, -20.5, K.up(z), 3, K.up(8))
 
 
-def foundry(sheet, rng):
-    wall_h = K.up(32)
-    walls(sheet, rng, -10, 0, 70, 40, wall_h, mat(LIMESTONE[2], .16, spread=(.55, 1.2),
-                                                   bump=.5))
-    roof(sheet, -10, 0, wall_h, 76, 46, K.up(22), mat(TERRACOTTA, .2, spread=(.7, 1.2)))
-    sheet.place(K.box("open_front", (-14, -20.4, K.up(12)), (30, 1.2, K.up(22)),
-                      mat("251c16", .5)))
-    sheet.place(K.box("glow", (-14, -20.9, K.up(5)), (20, 1.0, K.up(6)),
-                      mat("c8662a", .5, spread=(.9, 1.1))))
-    stack_h = K.up(110)
-    sheet.place(K.cylinder("stack", (34, 6, 0), (34, 6, stack_h), 11, 8,
-                           mat("8d5a44", .2, spread=(.6, 1.2), bump=.5), sides=12))
-    sheet.place(K.cylinder("soot", (34, 6, stack_h - K.up(14)), (34, 6, stack_h), 8.6, 8.2,
-                           mat("2c2622", .3), sides=12))
-    bell = mat("8c6a3a", .4, spread=(.8, 1.3))
-    sheet.place(K.cylinder("bell", (-46, -30, 0), (-46, -30, K.up(16)), 10, 5, bell, sides=16))
-    for x in (-58, -34):
-        sheet.place(K.box("trestle", (x, -30, K.up(14)), (2, 2, K.up(28)), mat(OAK)))
-    sheet.place(K.box("beam", (-46, -30, K.up(28)), (28, 2, 2), mat(OAK)))
-    log_pile_small(sheet, rng, 22, -30)
 
 
-def windmill(sheet, rng):
-    lime = mat(LIMESTONE[3], .16, spread=(.6, 1.2), bump=.5)
-    h = K.up(76)
-    sheet.place(K.cylinder("body", (0, 0, 0), (0, 0, h), 22, 15, lime, sides=14))
-    sheet.place(K.cylinder("cap", (0, 0, h), (0, 0, h + K.up(22)), 18, 2,
-                           mat(THATCH, .15, grain=(.6, .6, 2.6), bump=1.0), sides=14))
-    door(sheet, 0, -20.6, K.up(18), 9)
-    window(sheet, 4, -17, K.up(48), 3, K.up(7))
-    sheet.place(K.cylinder("hub", (0, -15, h - K.up(6)), (0, -22, h - K.up(6)), 3, 3,
-                           mat(DARK_OAK)))
 
 
-def ruin(sheet, rng):
-    charred = mat("2d2723", .3, grain=(.4, .4, 2.0), bump=.7)
-    for x, y, h in ((-26, -16, 30), (26, -16, 20), (-26, 16, 24), (26, 16, 12)):
-        sheet.place(K.box("corner", (x, y, K.up(h / 2)), (7, 7, K.up(h)), stone(rng), bevel=.6))
-    sheet.place(K.box("gable", (-26, 0, K.up(14)), (6, 30, K.up(28)), stone(rng), bevel=.6))
-    sheet.place(K.box("wall", (0, -16, K.up(6)), (46, 6, K.up(12)), stone(rng), bevel=.6))
-    for i in range(6):
-        a = (rng.uniform(-20, 20), rng.uniform(-12, 12), K.up(2))
-        b = (a[0] + rng.uniform(-18, 18), a[1] + rng.uniform(-10, 10), K.up(rng.uniform(6, 22)))
-        sheet.place(K.cylinder("beam", a, b, 1.8, 1.6, charred, sides=5))
-    for _ in range(14):
-        sheet.place(K.blob("rubble", (rng.uniform(-30, 30), rng.uniform(-22, 22), K.up(1.5)),
-                           rng.uniform(2, 4.5), stone(rng), rng, lumps=.3, subdiv=1))
-    sheet.place(K.cylinder("ash", (0, 0, 0), (0, 0, K.up(.6)), 30, 28, mat("3a3430", .2)))
 
 
 def round_tent(sheet, rng, cloth):
@@ -844,16 +764,10 @@ def camp_pens(sheet, rng):
     round_tent(sheet, rng, "8c7a5a")
 
 
-BUILDINGS = [
-    ("cottage", lambda s, r: cottage(s, r, mat(THATCH, .15, grain=(.6, .6, 2.6), bump=1.1,
-                                                occlusion=.4), True)),
-    ("cottage_slate", lambda s, r: cottage(s, r, mat(SLATE[0], .2, spread=(.7, 1.2)), False)),
-    ("barn", barn),
-    ("chapel", chapel),
-    ("watchtower", watchtower),
-    ("foundry", foundry),
-    ("windmill", windmill),
-    ("ruin", ruin),
+# The landmarks of the countryside that are not houses. The buildings themselves (cottages,
+# barn, chapel, watchtower, foundry, windmill, ruin) are built with the Blender framework:
+# tools/art/bake_buildings.py.
+LANDMARKS = [
     ("tent_round", lambda s, r: round_tent(s, r, CANVAS)),
     ("tent_ridge", lambda s, r: ridge_tent(s, r, "b5a684")),
     ("beacon", beacon),
@@ -1211,7 +1125,7 @@ SHEETS = {
     "trees": (TREES, 4, 160, 200, 30),
     "small": (SMALL, 6, 96, 96, 26),
     "fences": (FENCES, 4, 96, 80, 26),
-    "buildings": (BUILDINGS, 4, 256, 256, 64),
+    "landmarks": (LANDMARKS, 4, 256, 256, 64),
     "details": (DETAILS, 8, 40, 40, 12),
     "props": (PROPS, 6, 96, 96, 26),
 }

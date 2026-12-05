@@ -134,12 +134,28 @@
 
 ## Набор Blender
 
-`blender -b -t 4 -P tools/art/bake_environment.py [-- --only=trees,small,fences,buildings]`
+`blender -b -t 4 -P tools/art/bake_environment.py [-- --only=trees,small,fences,landmarks]`
 печёт листы `assets/art/environment/*.png` и `kit.json` (сетка, ячейки, точки опоры).
+`landmarks` — палатки, сигнальный костёр, причал, лодки, ког, мост и каменный круг.
 Камера, солнце и масштаб — как у ворот (`bake_gatehouse.py`): орто, глубина 0,66, высота
 0,75, солнце с северо-запада, 2 px на экранный px. Тени — вторым проходом на ловушке теней,
 с затуханием к краю ячейки. Лес и скалы — `bake_forest_tile.py` (деревья у краёв копируются
 на период плитки — шва нет). Плитки посевов — `python3 tools/art/bake_ground_tiles.py`.
+
+Постройки (дом под соломой, дом под сланцем, амбар, часовня, сторожевая башня, литейня,
+мельница, руины) собраны на фреймворке `tools/art/bd` (утверждённый стиль E,
+`docs/art/BLENDER_FRAMEWORK.md`) и печатаются отдельно, с плотностью 4 px на мировой px:
+
+```bash
+blender -b -t 4 -P tools/art/bake_buildings.py -- --raw=/tmp/b.png
+python3 tools/art/bake_buildings.py --pack=/tmp/b.png --preview=/tmp/b.jpg
+```
+
+Второй шаг обрезает ячейки по рисунку, упаковывает их в `buildings.png` и пишет в `kit.json`
+прямоугольники, точки опоры и якоря движущихся частей: `smoke` (дым трубы), `axle` (ось
+крыльев мельницы), `glow` (свет горна литейни). `CountrysideSets` берёт якоря из листа, а не
+из констант: поменяли модель — якорь переедет сам. `--preview` рисует постройки в игровом
+размере с отмеченными опорами и якорями — проверка, что дым идёт из трубы.
 
 Новый предмет: функция-модель в `bake_environment.py`, строка в списке листа, перепечь лист,
 `godot --headless --path . --import`, затем использовать по имени (`EnvironmentKit.cells`).

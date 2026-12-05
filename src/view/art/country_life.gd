@@ -92,7 +92,7 @@ func _draw() -> void:
 				_fire(roof + Vector2(-22.0, 6.0) * item.size, item.size * 1.4, hash(item.foot) + 7)
 			"glow":
 				var pulse := 0.55 + 0.25 * sin(seconds * 3.1) + 0.12 * sin(seconds * 7.7)
-				var spot := item.foot + item.anchor * CountrysideSets.BUILDING_SIZE
+				var spot := item.foot + item.anchor
 				_light(spot, 46.0, Color(1.0, 0.55, 0.2, 0.32 * pulse))
 			"bob":
 				_boat(item)

@@ -493,7 +493,8 @@
 | `assets/art/environment/trees.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/small.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/fences.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/buildings.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/buildings.png` | оригинальные модели Black Day на фреймворке `tools/art/bd` (Cycles, тушь Freestyle), `tools/art/bake_buildings.py`; текстуры-сканы CC0 Poly Haven из `tools/art/bd/textures` | собственность проекта | 2026-12-05 |
+| `assets/art/environment/landmarks.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py --only=landmarks` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/details.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/props.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |

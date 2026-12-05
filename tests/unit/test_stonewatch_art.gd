@@ -193,7 +193,7 @@ func test_every_story_battle_has_a_scene_the_layout_knows() -> void:
 			assert_true(crop in CountrysideLayout.CROPS, "%s: %s" % [id, crop])
 		for piece in scene.sets:
 			assert_true(piece.kind in CountrysideSets.KINDS, "%s: %s" % [id, piece.kind])
-	for sheet: String in ["trees", "small", "fences", "buildings"]:
+	for sheet: String in ["trees", "small", "fences", "buildings", "landmarks"]:
 		assert_true(EnvironmentKit.sheet(sheet) != null, sheet)
 
 

@@ -354,3 +354,152 @@ def thatch_courses(b, mat, gx0, gx1, eave, up, out, length):
             x = x_end - rng.uniform(.3, 1.2)
         s += 4.2 * rng.uniform(.8, 1.15)
         row += 1
+
+
+# ---------------------------------------------------------------------------- round work ---
+
+def _oriented(b, mat, center, size, x_axis, y_axis, variation=None):
+    """A block with its local x along `x_axis` and y along `y_axis` (z completes the frame)."""
+    x = Vector(x_axis).normalized()
+    y = Vector(y_axis).normalized()
+    z = x.cross(y).normalized()
+    y = z.cross(x)
+    m = Matrix((x, y, z)).transposed().to_4x4()
+    m = Matrix.Translation(Vector(center)) @ m @ Matrix.Diagonal((*size, 1.0))
+    bm, layer, _ = b._bm(mat)
+    return b._tag(bmesh.ops.create_cube(bm, size=1.0, matrix=m)["verts"], layer, variation)
+
+
+def _seen(a, margin=.35):
+    """Whether the angle `a` (0 = east, counter-clockwise seen from above) faces the camera:
+    the south half of a round building, a little past east and west for the silhouette."""
+    return math.sin(a) < math.sin(margin)
+
+
+def round_ashlar(b, mat, mortar, cx, cy, r0, r1, z0, z1, course=3.0, gap=.3, long=(1.3, 2.2)):
+    """A round tower or mill body in coursed stone, tapering from radius r0 at z0 to r1 at z1:
+    a mortar core and blocks on the half the camera sees."""
+    rng = b.rng
+    bm, layer, _ = b._bm(mortar)
+    core = bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=r0 - .9,
+                                 radius2=r1 - .9, depth=z1 - z0,
+                                 matrix=Matrix.Translation((cx, cy, (z0 + z1) / 2)))
+    b._tag(core["verts"], layer, None)
+    z = z0
+    row = 0
+    while z < z1 - .5:
+        h = min(course * rng.uniform(.85, 1.15), z1 - z)
+        r = r0 + (r1 - r0) * (z + h / 2 - z0) / (z1 - z0)
+        a = math.pi * (1.0 if row % 2 else 1.04) - .4
+        while a < math.tau + .4:
+            step = course * rng.uniform(*long) / r
+            mid = a + step / 2
+            if _seen(mid):
+                out = Vector((math.cos(mid), math.sin(mid), 0))
+                at = Vector((cx, cy, z + h / 2)) + out * (r - .9 + rng.uniform(-.2, .2))
+                _oriented(b, mat, at, (step * r - gap, h - gap, 1.8),
+                          (-math.sin(mid), math.cos(mid), 0), (0, 0, 1))
+            a += step
+        z += h
+        row += 1
+
+
+def merlons(b, mat, cx, cy, r, z, count=10, size=(5.0, 3.0, 5.0)):
+    """A crenellated ring: `count` merlons (width, radial depth, height) on a parapet of
+    radius r at height z."""
+    for i in range(count):
+        a = i * math.tau / count + .2
+        out = Vector((math.cos(a), math.sin(a), 0))
+        _oriented(b, mat, Vector((cx, cy, z + size[2] / 2)) + out * (r - size[1] / 2),
+                  (size[0], size[2], size[1]), (-math.sin(a), math.cos(a), 0), (0, 0, 1))
+
+
+def cone_roof(b, deck, cover, cx, cy, z, r, h, kind="slate", overhang=2.0):
+    """A conical roof on a round body: a dark cone and, on the seen half, slates in rings from
+    the eave up, or straw in ragged rings (kind "thatch")."""
+    rng = b.rng
+    r += overhang
+    b.solid(deck, [(cx + r * math.cos(i * math.tau / 20), cy + r * math.sin(i * math.tau / 20),
+                    z - overhang * h / r) for i in range(20)] + [(cx, cy, z + h)],
+            [tuple(range(19, -1, -1))] + [(i, (i + 1) % 20, 20) for i in range(20)], .5)
+    slant = math.hypot(r, h + overhang * h / r)
+    s = 0.0
+    row = 0
+    tile_l, course = (4.0, 2.0) if kind == "slate" else (6.5, 3.4)
+    while s < slant - 2.0:
+        t = s / slant
+        rr = r * (1 - t)
+        zz = z - overhang * h / r + (h + overhang * h / r) * t
+        width = (3.0 if kind == "slate" else 5.0) * rng.uniform(.85, 1.15)
+        a = math.pi - .5 + (width / max(rr, 1) / 2 if row % 2 else 0)
+        while a < math.tau + .5:
+            step = width / max(rr, 1.0)
+            mid = a + step / 2
+            if _seen(mid):
+                out = Vector((math.cos(mid), math.sin(mid), 0))
+                upslope = (Vector((0, 0, h)) - out * r).normalized()
+                normal = Vector((-math.sin(mid), math.cos(mid), 0)).cross(upslope)
+                lift = .45 if kind == "slate" else 1.1
+                at = Vector((cx, cy, zz)) + out * rr + upslope * tile_l / 2 \
+                    + normal.normalized() * lift
+                thick = .5 if kind == "slate" else 1.8
+                _oriented(b, cover, at, (step * rr * (1.05 if kind == "thatch" else .92),
+                                         tile_l, thick),
+                          (-math.sin(mid), math.cos(mid), 0), upslope)
+            a += step
+        s += course * rng.uniform(.94, 1.06)
+        row += 1
+
+
+def lancet(b, M, x, y, z0, w=3.2, h=11.0):
+    """A tall pointed window in a stone surround on a south face."""
+    b.box(M["void"], (x, y + .3, z0 + h / 2), (w, 1.0, h))
+    for side in (-1, 1):
+        b.box(M["stone"], (x + side * (w / 2 + .8), y - .3, z0 + h * .45), (1.6, 1.4, h * .9))
+        b.beam(M["stone"], (x + side * (w / 2 + .8), y - .3, z0 + h * .88),
+               (x, y - .3, z0 + h + 1.6), 1.5, 1.4)
+    b.box(M["stone"], (x, y - .6, z0 - .5), (w + 3.4, 1.8, 1.0))
+
+
+def pyramid_roof(b, deck, cover, cx, cy, half, z, h, overhang=1.5, kind="slate"):
+    """A square spire or tower roof: a dark pyramid and slates in courses on the three faces the
+    camera sees (south, east, west), each course shorter towards the apex."""
+    rng = b.rng
+    r = half + overhang
+    low = z - overhang * h / half
+    corners = [(cx - r, cy - r, low), (cx + r, cy - r, low), (cx + r, cy + r, low),
+               (cx - r, cy + r, low)]
+    apex = Vector((cx, cy, z + h))
+    b.solid(deck, corners + [tuple(apex)], [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4),
+                                             (3, 0, 4)], .5)
+    tile_w, course, tile_l, t = (3.0, 2.0, 4.0, .5) if kind == "slate" else (3.0, 2.4, 4.4, .9)
+    for i, j in ((0, 1), (1, 2), (3, 0)):
+        p0, p1 = Vector(corners[i]), Vector(corners[j])
+        along = (p1 - p0).normalized()
+        mid = (p0 + p1) / 2
+        up = (apex - mid)
+        slant = up.length
+        up.normalize()
+        normal = along.cross(up)
+        if normal.dot(mid - Vector((cx, cy, mid.z))) < 0:
+            normal = -normal
+        s, row = 0.0, 0
+        while s < slant - 1.5:
+            half_w = (p1 - p0).length / 2 * (1 - (s + tile_l / 2) / slant)
+            u = -half_w - (tile_w / 2 if row % 2 else 0)
+            while u < half_w:
+                w = tile_w * rng.uniform(.8, 1.2)
+                a, c = max(u, -half_w), min(u + w, half_w)
+                if c - a > .7:
+                    at = mid + up * (s + tile_l / 2) + along * ((a + c) / 2) + normal * (t / 2 + .2)
+                    _oriented(b, cover, at, (c - a - .25, tile_l, t), along, up)
+                u += w
+            s += course * rng.uniform(.94, 1.06)
+            row += 1
+
+
+def slit(b, mat, cx, cy, r, a, z, h=6.0, w=1.3):
+    """An arrow slit on a round wall at angle `a`."""
+    out = Vector((math.cos(a), math.sin(a), 0))
+    _oriented(b, mat, Vector((cx, cy, z)) + out * (r + .15), (w, h, 1.2),
+              (-math.sin(a), math.cos(a), 0), (0, 0, 1))
