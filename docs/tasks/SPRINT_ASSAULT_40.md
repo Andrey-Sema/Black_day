@@ -58,6 +58,11 @@ godot --path . --rendering-driver opengl3 -s tools/story_camp_shot.gd -- \
 полевыми стенами; обычному полю без них эти цифры не приписываются.
 [Методика и сырые сводки](SPRINT_GEOMETRY_EXPERIMENT.md).
 
+Проверка движения на seed 1 до/после: совпали хеши марша (1455960081),
+полевого боя (388129602) и осады (1325130498), а также все значения отчёта
+MotionProbe. Вторая гипотеза об отсечении далёких препятствий оставлена
+экспериментом: эффект на тяжёлом поле есть, но на лёгком p95 нестабилен.
+
 ```sh
 godot --headless -s tools/story_assault_bot.gd -- \
   --missions=ridge_pass,black_rampart --seed=71 --policy=rush --prebuild --verify
