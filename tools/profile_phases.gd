@@ -1,64 +1,92 @@
 extends SceneTree
-## Per-phase cost of SimWorld.step() on a big battle (mirrors step(); keep in sync).
-## Usage: godot --headless -s res://tools/profile_phases.gd -- --units=300
+## Phase timing of the actual SimWorld.step(), including command processing and cleanup.
+## Usage: godot --headless -s res://tools/profile_phases.gd -- --units=300 --siege --ticks=1200
+## Samples cover ticks after --warmup (default 40). Always compare unit counts and checksums.
+
+const SCENARIO = preload("res://tools/profile_sim.gd")
+
+var _phase_usec: Dictionary[StringName, Array] = {}
+var _at: int = 0
 
 
 func _initialize() -> void:
 	var per_side := 300
+	var max_ticks := 1800
+	var warmup := 40
+	var siege := false
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--no-native":
-			NativeBridge.enabled = false  # the GDScript reference (docs/CPP_MODULES.md)
+			NativeBridge.enabled = false
+		elif arg == "--siege":
+			siege = true
 		elif arg.begins_with("--units="):
-			per_side = arg.trim_prefix("--units=").to_int()
+			per_side = maxi(1, arg.trim_prefix("--units=").to_int())
+		elif arg.begins_with("--ticks="):
+			max_ticks = maxi(1, arg.trim_prefix("--ticks=").to_int())
+		elif arg.begins_with("--warmup="):
+			warmup = maxi(0, arg.trim_prefix("--warmup=").to_int())
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	# Squads per kind from the share of soldiers and the kind's squad size (0.17.0: the fixed
-	# divisors of the old sizes fielded about twice the soldiers asked for).
-	var shares := {&"pikeman": 30, &"swordsman": 30, &"arquebusier": 20, &"gendarme": 20}
-	var army := {}
-	for kind: StringName in shares:
-		army[kind] = (
-			per_side * DataConvert.to_int(shares[kind]) / 100 / db.get_unit(kind).squad_size
+	var army := SCENARIO._army(db, per_side)
+	var world := SCENARIO._siege(db, army) if siege else BattleSetup.open_field(db, 1, army, army)
+	var initial := world.units.size()
+	for i in warmup:
+		if world.get_winner() == SimWorld.NO_WINNER:
+			world.step()
+	var ticks: Array[int] = []
+	while world.get_winner() == SimWorld.NO_WINNER and ticks.size() < max_ticks:
+		var start := Time.get_ticks_usec()
+		_at = start
+		world.step(_record)
+		ticks.append(Time.get_ticks_usec() - start)
+	if ticks.is_empty():
+		push_error("No samples: reduce warmup or choose a larger army")
+		quit(1)
+		return
+	print(
+		(
+			"%s | units %d→%d | tick %d | samples %d | checksum %d"
+			% [
+				"siege" if siege else "field",
+				initial,
+				world.units.size(),
+				world.tick,
+				ticks.size(),
+				world.checksum()
+			]
 		)
-	var world := BattleSetup.open_field(db, 1, army, army)
-	var names: PackedStringArray = [
-		"squad_ai", "unit_ai", "impacts", "separate", "counters", "dead"
-	]
-	var totals: Array[int] = [0, 0, 0, 0, 0, 0]
-	var query: Array[SimUnit] = []
-	var pushes: Array[Vector2] = []
-	var ticks := 0
-	while world.get_winner() == SimWorld.NO_WINNER and ticks < SimWorld.TICK_RATE * 90:
-		world.tick += 1
-		world.events.clear()
-		for unit in world.units:
-			unit.prev_pos = unit.pos
-		var t := Time.get_ticks_usec()
-		for squad in world.squads:
-			SquadAI.update(world, squad)
-		totals[0] += Time.get_ticks_usec() - t
-		t = Time.get_ticks_usec()
-		for squad in world.squads:
-			var marching := squad.marching_without_combat()
-			for member in squad.members:
-				UnitAI.update(world, member, squad, query, marching)
-			if squad.fire_mode == SimSquad.FireMode.VOLLEY:
-				UnitAI.fire_volley(world, squad)
-		totals[1] += Time.get_ticks_usec() - t
-		t = Time.get_ticks_usec()
-		Combat.resolve_impacts(world, query)
-		totals[2] += Time.get_ticks_usec() - t
-		t = Time.get_ticks_usec()
-		Movement.separate_bodies(world, pushes, query)
-		totals[3] += Time.get_ticks_usec() - t
-		t = Time.get_ticks_usec()
-		Movement.update_motion_counters(world)
-		totals[4] += Time.get_ticks_usec() - t
-		t = Time.get_ticks_usec()
-		world.call("_remove_dead")
-		totals[5] += Time.get_ticks_usec() - t
-		ticks += 1
-	var line := "units %d, ticks %d:" % [per_side * 2, ticks]
-	for i in names.size():
-		line += "  %s %.2f ms" % [names[i], totals[i] / 1000.0 / ticks]
-	print(line)
+	)
+	_summary("tick", ticks)
+	for phase in _phase_usec:
+		var samples: Array[int] = _phase_usec[phase]
+		_summary(String(phase), samples)
 	quit()
+
+
+func _record(phase: StringName) -> void:
+	var now := Time.get_ticks_usec()
+	if not _phase_usec.has(phase):
+		var fresh: Array[int] = []
+		_phase_usec[phase] = fresh
+	var samples: Array[int] = _phase_usec[phase]
+	samples.append(now - _at)
+	_at = Time.get_ticks_usec()
+
+
+static func _summary(label: String, samples: Array[int]) -> void:
+	var sum := 0
+	for value in samples:
+		sum += value
+	samples.sort()
+	var count := samples.size()
+	print(
+		(
+			"%s | n %d | avg %.3f ms | p95 %.3f ms | p99 %.3f ms"
+			% [
+				label,
+				count,
+				sum / 1000.0 / count,
+				samples[ceili(count * 0.95) - 1] / 1000.0,
+				samples[ceili(count * 0.99) - 1] / 1000.0,
+			]
+		)
+	)

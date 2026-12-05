@@ -279,12 +279,19 @@ func _track_routs() -> void:
 			_routed_since.erase(team)
 
 
-func step() -> void:
+## Optional diagnostic observer: the clock and measurements live outside the simulation.
+## Receives phase names after the corresponding work has been executed.
+func step(probe: Callable = Callable()) -> void:
+	var profiling := probe.is_valid()
 	tick += 1
 	events.clear()
 	_apply_commands()
+	if profiling:
+		probe.call(&"commands")
 	if siege != null and siege.phase != SiegeBattle.Phase.ASSAULT:
 		siege.advance_night(self)
+		if profiling:
+			probe.call(&"night")
 		return
 	if commander != null:
 		commander.update(self)
@@ -298,11 +305,15 @@ func step() -> void:
 		_track_routs()
 	for unit in units:
 		unit.prev_pos = unit.pos
+	if profiling:
+		probe.call(&"director")
 	for squad in squads:
 		Arcana.surge(self, squad)
 		Arcana.heal(self, squad)
 		FieldMedic.treat(self, squad)
 		SquadAI.update(self, squad)
+	if profiling:
+		probe.call(&"squad_ai")
 	for squad in squads:
 		var marching := (
 			squad.king_destination.is_finite()
@@ -313,11 +324,19 @@ func step() -> void:
 			UnitAI.update(self, member, squad, _query, marching)
 		if not marching and not squad.routed and squad.fire_mode == SimSquad.FireMode.VOLLEY:
 			UnitAI.fire_volley(self, squad)
+	if profiling:
+		probe.call(&"unit_ai")
 	Combat.resolve_impacts(self, _query)
+	if profiling:
+		probe.call(&"impacts")
 	Movement.separate_bodies(self, _pushes, _query)
 	Movement.update_motion_counters(self)
+	if profiling:
+		probe.call(&"movement")
 	if siege != null:
 		siege.step(self)
+		if profiling:
+			probe.call(&"siege")
 	if morale != null:
 		BattleMorale.leader_losses(self)
 	if talk != null:
@@ -329,6 +348,9 @@ func step() -> void:
 		var winner := get_winner()
 		if winner != NO_WINNER:
 			talk.finish(self, winner)
+
+	if profiling:
+		probe.call(&"cleanup")
 
 
 ## Hash of everything that matters. Equal checksums == identical battles.

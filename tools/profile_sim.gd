@@ -54,7 +54,7 @@ func _initialize() -> void:
 	quit()
 
 
-func _army(db: GameDB, count: int) -> Dictionary:
+static func _army(db: GameDB, count: int) -> Dictionary:
 	var army := {}
 	var remaining := count
 	var shares: Dictionary[StringName, int] = {
@@ -69,7 +69,7 @@ func _army(db: GameDB, count: int) -> Dictionary:
 	return army
 
 
-func _siege(db: GameDB, army: Dictionary) -> SimWorld:
+static func _siege(db: GameDB, army: Dictionary) -> SimWorld:
 	var field := db.siege.march_field()
 	var world := SimWorld.new(db, 1, field)
 	BattleSetup.deploy(world, 0, army, 770.0, Vector2.RIGHT)

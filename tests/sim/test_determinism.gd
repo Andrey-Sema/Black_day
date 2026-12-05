@@ -83,3 +83,20 @@ func test_version_two_replay_keeps_default_move_behavior() -> void:
 	assert_true(movement != null)
 	assert_eq(movement.arrangement, FormationPlan.Arrangement.LINE)
 	assert_false(movement.queued)
+
+
+func test_tick_profile_observes_the_real_tick_without_changes() -> void:
+	var a := _make_world(11)
+	var b := _make_world(11)
+	var trace: Array[StringName] = []
+	for i in 60:
+		trace.clear()
+		a.step(func(phase: StringName) -> void: trace.append(phase))
+		b.step()
+	assert_eq(a.checksum(), b.checksum())
+	assert_eq(
+		PackedStringArray(trace),
+		PackedStringArray(
+			["commands", "director", "squad_ai", "unit_ai", "impacts", "movement", "cleanup"]
+		)
+	)
