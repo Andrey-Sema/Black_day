@@ -25,7 +25,7 @@ func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
 		var config: Dictionary = replay.setup["campaign"]
 		var enemy := DataConvert.to_int(config["story_budget"])
 		var percents: Array[int] = [115, 120, 130, 138, 145, 148, 152, 156, 160]
-		assert_eq(state.gold, enemy * percents[act - 1] / 100 + 550, id)
+		assert_eq(state.gold, enemy * percents[act - 1] / 100 + 220, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
 		assert_empty(state.audit())

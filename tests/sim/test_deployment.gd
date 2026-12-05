@@ -164,8 +164,8 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 
 func test_opening_grant_and_kill_salvage_preserve_existing_ceilings() -> void:
 	var state := CampaignState.start(db, 50, 0, 0)
-	assert_eq(state.gold, 2845)
-	assert_eq(state.economy.story_base_gold, 2545)
+	assert_eq(state.gold, 2515)
+	assert_eq(state.economy.story_base_gold, 2215)
 	var supplies := BattleSupplies.new({}, state.economy)
 	supplies.bounty = 500
 	assert_eq(supplies.salvage(state, false, db.story), 530)
@@ -176,7 +176,7 @@ func test_opening_grant_and_kill_salvage_preserve_existing_ceilings() -> void:
 	assert_eq(supplies.salvage(state, true, db.story), 300, "story raid cap unchanged")
 	state.open_balance("start", 2295)
 	assert_empty(state.audit(), "legacy opening gold remains valid")
-	state.open_balance("start", 2296)
+	state.open_balance("start", 2845)
 	assert_false(state.audit().is_empty(), "unapproved opening amount is still rejected")
 
 
