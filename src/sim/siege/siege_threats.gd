@@ -13,6 +13,36 @@ const FOOT_TURN_COST: float = 3.0 * DangerMap.POINT_COST
 const FOOT_LATERAL_SECTIONS: int = 2
 
 
+static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
+	if machine.profile.mode != &"ram":
+		return false
+	for squad in world.squads:
+		if squad.team == 1 and not squad.routed and squad.def.has_tag(&"shield"):
+			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
+				return true
+	return false
+
+
+## With no nearby defenders, an attacker inside the walls moves to hold the keep.
+static func storm_keep(world: SimWorld, squad: SimSquad, west: bool = false) -> bool:
+	var keep := world.siege.keep
+	if world.squad_grid.has_unmounted_opponent(squad.anchor, SiegeOrders.SORTIE_REACH, squad.team):
+		return false
+	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
+	var outward := -1.0 if west else 1.0
+	var reach := keep.radius + squad.def.radius + 4.0
+	var offset := Vector2(outward * reach, side)
+	if west:
+		offset = offset.normalized() * reach
+	var spot := keep.point + offset
+	var tolerance := 10.0 if west else SiegeOrders.WAIT_REACH
+	if squad.anchor.distance_to(spot) <= tolerance:
+		squad.mode = SimSquad.Mode.HOLD
+		squad.facing = Vector2(-outward, 0.0)
+		return true
+	SquadAI.move_for_siege(world, squad, spot, tolerance * 0.5)
+	return true
+
 ## A stationary squad with nobody striking and no engine to follow may switch lanes. Stagger
 ## the checks by id, so a congested rank does not turn as one and block the new lane again.
 static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
@@ -107,35 +137,4 @@ static func intercept_camp_guard(world: SimWorld, squad: SimSquad, camp: SiegeMa
 		return false
 	squad.target_squad_id = guard.id
 	SquadAI._fight(world, squad, guard, SimSquad.Stance.AGGRESSIVE)
-	return true
-
-
-static func screens_ram(world: SimWorld, machine: SiegeMachine) -> bool:
-	if machine.profile.mode != &"ram":
-		return false
-	for squad in world.squads:
-		if squad.team == 1 and not squad.routed and squad.def.has_tag(&"shield"):
-			if squad.anchor.distance_squared_to(machine.pos) <= 110.0 ** 2:
-				return true
-	return false
-
-
-## With no nearby defenders, an attacker inside the walls moves to hold the keep.
-static func storm_keep(world: SimWorld, squad: SimSquad, west: bool = false) -> bool:
-	var keep := world.siege.keep
-	if world.squad_grid.has_unmounted_opponent(squad.anchor, SiegeOrders.SORTIE_REACH, squad.team):
-		return false
-	var side := clampf(squad.anchor.y - keep.point.y, -keep.radius, keep.radius)
-	var outward := -1.0 if west else 1.0
-	var reach := keep.radius + squad.def.radius + 4.0
-	var offset := Vector2(outward * reach, side)
-	if west:
-		offset = offset.normalized() * reach
-	var spot := keep.point + offset
-	var tolerance := 10.0 if west else SiegeOrders.WAIT_REACH
-	if squad.anchor.distance_to(spot) <= tolerance:
-		squad.mode = SimSquad.Mode.HOLD
-		squad.facing = Vector2(-outward, 0.0)
-		return true
-	SquadAI.move_for_siege(world, squad, spot, tolerance * 0.5)
 	return true

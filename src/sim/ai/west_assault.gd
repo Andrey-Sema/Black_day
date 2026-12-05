@@ -44,7 +44,7 @@ static func send(world: SimWorld, director: AssaultDirector) -> void:
 			break
 		var column := 0.0 if i == 0 else SLOT_ANGLES[(i - 1) % SLOT_ANGLES.size()]
 		var file := ENTRY_SPACING * column
-		var at := _entry(world, lane, i / (SLOT_ANGLES.size() + 1), file)
+		var at := entry(world, lane, i / (SLOT_ANGLES.size() + 1), file)
 		director.free_squad(world, kind, lane.index, at)
 		director.west_spent += world.db.get_unit(kind).cost_gold
 	if director.west_spent > before:
@@ -64,7 +64,7 @@ static func _choose_lane(world: SimWorld, director: AssaultDirector) -> SiegeSeg
 		if tower != null and tower.hp > 0:
 			weight += 150.0
 		var face := wall.face(section, 1, MARCH_DEPTH)
-		var origin := _entry(world, section, 0, 0.0)
+		var origin := entry(world, section, 0, 0.0)
 		var observed := world.siege.danger.observed_along(origin, face)
 		weight += observed * DangerMap.POINT_COST
 		if section.gate:
@@ -116,7 +116,7 @@ static func _affordable(
 	return &""
 
 
-static func _entry(world: SimWorld, lane: SiegeSegment, row: int, file: float) -> Vector2:
+static func entry(world: SimWorld, lane: SiegeSegment, row: int, file: float) -> Vector2:
 	var field := world.bounds
 	var x := field.position.x + SPAWN_MARGIN + float(row) * ENTRY_SPACING
 	var y := clampf(
@@ -132,7 +132,15 @@ static func _engine(
 	if cost < 0 or director.west_spent + cost > limit:
 		return false
 	director.west_spent += cost
-	var engine := world.siege.add_machine(kind, lane.index, _entry(world, lane, 0, -ENTRY_SPACING))
+	deploy_engine(world, director, kind, lane)
+	return true
+
+
+## Entry and march are shared by day and night; callers debit their own budget first.
+static func deploy_engine(
+	world: SimWorld, director: AssaultDirector, kind: StringName, lane: SiegeSegment
+) -> void:
+	var engine := world.siege.add_machine(kind, lane.index, entry(world, lane, 0, -ENTRY_SPACING))
 	engine.march_x = rally(world.siege.fortress, lane.index)
 	engine.march_speed = director.rules.march_speed
 	if kind == &"ladder":
@@ -140,7 +148,6 @@ static func _engine(
 		if crew != null:
 			crew.march_x = engine.march_x
 			crew.march_speed = engine.march_speed
-	return true
 
 
 ## West-facing siege engines have a shorter ground approach; their work point cannot be past

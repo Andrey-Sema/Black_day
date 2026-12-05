@@ -1,6 +1,5 @@
 class_name AssaultDirector
 extends RefCounted
-## Fixed budgets and timings (rules.json "director") keep the planner deterministic.
 
 enum Difficulty { RECRUIT, VETERAN, OATHBOUND }
 enum Oath { DOUBLE_FRONT = 1, NIGHT_RAIDS = 2, DREAD = 4 }
@@ -37,6 +36,7 @@ var wave_count: int
 var spent: int = 0
 var west_spent: int = 0
 var west_budget: int = 0
+var west_raid: bool = false  ## New story raid replays only; part of the original raid purse.
 var west_front: bool:
 	get:
 		return west_budget > 0

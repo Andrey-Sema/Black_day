@@ -7196,6 +7196,9 @@ msgstr "Этой постройки нет в плане лагеря."
 msgid "Western assault · wave %d · section %d"
 msgstr "Штурм с запада · волна %d · участок %d"
 
+msgid "Western night raid · section %d"
+msgstr "Ночной рейд с запада · участок %d"
+
 msgid "Reserve"
 msgstr "Резерв"
 

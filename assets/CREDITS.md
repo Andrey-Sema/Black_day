@@ -346,6 +346,21 @@
 | `assets/art/units/painted/grenadier.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/goblin_sapper.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/tunneler.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/painted/drill_captain.png` | перекраска бюста `captain.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/drill_captain_empire.png` | перекраска бюста `imperial_guard.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/drill_captain_horde.png` | перекраска бюста `orc_raider.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/drill_captain_undead.png` | перекраска бюста `bone_guard.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/drill_captain_beasts.png` | перекраска бюста `troll.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/war_captain.png` | перекраска бюста `marshal.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/war_captain_empire.png` | перекраска бюста `swordmaster.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/war_captain_horde.png` | перекраска бюста `orc_raider.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/war_captain_undead.png` | перекраска бюста `wight.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/war_captain_beasts.png` | перекраска бюста `hill_giant.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/shield_captain.png` | перекраска бюста `rondashier.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/shield_captain_empire.png` | перекраска бюста `imperial_marshal.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/shield_captain_horde.png` | перекраска бюста `orc_raider.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/shield_captain_undead.png` | перекраска бюста `grave_lord.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/shield_captain_beasts.png` | перекраска бюста `tunneler.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
 | `assets/art/units/painted/troll.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/hill_giant.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/swordmaster.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |

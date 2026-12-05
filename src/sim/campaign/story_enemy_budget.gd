@@ -23,7 +23,10 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 			gold * (100 - StoryOpening.reward(db, StoryOpening.RIDGE)) / 100
 		)
 	var fort: Dictionary = settings.get("fort", {})
-	if not raid and not state.story_assault and DataConvert.to_bool(fort.get("west_field")):
+	var west_field := not state.story_assault and DataConvert.to_bool(fort.get("west_field"))
+	if raid and west_field:
+		settings["west_raid"] = true
+	if not raid and west_field:
 		var share := director.west_front_bonus_percent
 		var desired := gold * share / 100
 		var combined := mini(gold + desired, limit)
@@ -43,6 +46,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> bool:
 	)
 	commander.budget = clampi(
 		DataConvert.to_int(configuration["story_budget"]), 0, commander.budget_ceiling
+	)
+	commander.west_raid = (
+		world.siege.fortress.west_field
+		and commander.raid
+		and DataConvert.to_bool(configuration.get("west_raid"))
 	)
 	if world.siege.fortress.west_field and not commander.raid:
 		commander.west_budget = clampi(
