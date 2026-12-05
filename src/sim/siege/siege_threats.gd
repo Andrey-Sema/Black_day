@@ -5,6 +5,8 @@ extends RefCounted
 ## The local fallback evaluates stopped infantry only, not every attacking soldier.
 const FOOT_STALL: int = SimWorld.TICK_RATE * 6
 const CAMP_REACH: float = 220.0
+## Spread after repeated ranged hits without waiting for the first casualties.
+const FOOT_FIRE_PRESSURE: int = 7
 ## Do not wheel the formation for a trivial difference in walking cost.
 const FOOT_TURN_COST: float = 3.0 * DangerMap.POINT_COST
 ## Evaluate at most two neighboring sections per side, even on the large modular castle.
@@ -28,11 +30,16 @@ static func recover_foot_lane(world: SimWorld, squad: SimSquad) -> SiegeSegment:
 	squad.siege_detour_lane = -1
 	if (world.tick + squad.id) % SimWorld.TICK_RATE != 0:
 		return here
+	var approach := wall.face(here, 1, squad.def.radius + 2.0)
+	var taking_fire := siege.danger.fire_along(squad.anchor, approach) >= FOOT_FIRE_PRESSURE
 	if squad.members.any(
 		func(unit: SimUnit) -> bool:
 			return (
 				unit.is_alive()
-				and (unit.still_ticks < FOOT_STALL or unit.state == SimUnit.State.ATTACKING)
+				and (
+					unit.state == SimUnit.State.ATTACKING
+					or (not taking_fire and unit.still_ticks < FOOT_STALL)
+				)
 			)
 	):
 		return here

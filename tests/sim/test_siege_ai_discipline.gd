@@ -250,3 +250,22 @@ func test_assault_scouts_and_next_day_intel_ignore_hidden_courtyard_troops() -> 
 	_world.spawn_squad(&"crossbowman", 0, wall.face(gate, 1, 145.0), Vector2.RIGHT)
 	assert_true(director._observed_threat(_world).x > before.x)
 	assert_true(AssaultIntel.observe(_world, {}).troops.x > before.x)
+
+
+func test_repeated_nonlethal_fire_can_redirect_an_advancing_squad() -> void:
+	var wall := _siege.fortress
+	var section := wall.segments[wall.gate_index]
+	var face := wall.face(section, 1, 20.0)
+	var squad := _world.spawn_squad(&"swordsman", 1, face + Vector2.RIGHT * 140.0, Vector2.LEFT)
+	_world.tick = 2 * SimWorld.TICK_RATE - squad.id % SimWorld.TICK_RATE
+	assert_eq(SiegeThreats.recover_foot_lane(_world, squad), section)
+	var source := wall.face(section, 0, 150.0)
+	for unit in squad.members:
+		unit.pos = face
+		Combat.apply_damage(_world, unit, unit.hp / 3, source)
+	assert_true(_world.corpses.is_empty(), "no losses to pre-empt the new fire signal")
+	_siege.danger.refresh(_world, _siege)
+	var safer := SiegeThreats.recover_foot_lane(_world, squad)
+	assert_true(safer != section, "answer sustained fire before reaching a full stop")
+	_world.tick += 1
+	assert_eq(SiegeThreats.recover_foot_lane(_world, squad), safer, "hold a selected detour")

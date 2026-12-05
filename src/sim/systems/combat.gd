@@ -307,6 +307,19 @@ static func apply_damage(
 	if squad != null and squad.drill != null:
 		damage = squad.drill.endure(damage)
 	damage = Champion.ward(world, victim, damage)
+	var siege := world.siege
+	if (
+		victim.team == 1
+		and siege != null
+		and not world.attacker_controlled
+		and not victim.def.flyer
+		and victim.z == 0.0
+		and victim.pos.x > siege.fortress.x
+		and damage > 0
+		and damage < victim.hp
+		and victim.pos.distance_squared_to(source_pos) >= DangerMap.FIRE_SHOT_RANGE ** 2
+	):
+		siege.danger.observe_fire(victim, damage, world.tick)
 	victim.hp = maxi(0, victim.hp - damage)
 	if victim.hp > 0:
 		return
