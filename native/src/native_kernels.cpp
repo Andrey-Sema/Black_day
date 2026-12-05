@@ -40,6 +40,13 @@ void NativeKernels::_bind_methods() {
 								 "flags", "max_body_radius", "overlap_tolerance", "max_pushes"),
 			&NativeKernels::separation_pushes);
 	ClassDB::bind_method(D_METHOD("version"), &NativeKernels::version);
+	ClassDB::bind_method(D_METHOD("field_motion_version"), &NativeKernels::field_motion_version);
+	ClassDB::bind_method(D_METHOD("field_motion", "positions", "radii", "heights", "ids",
+							 "flags", "previous_positions", "speeds", "counters", "bounds",
+							 "rules", "max_body_radius", "epoch"),
+			&NativeKernels::field_motion);
+	ClassDB::bind_method(D_METHOD("field_motion_history", "epoch"),
+			&NativeKernels::field_motion_history);
 	ClassDB::bind_method(D_METHOD("set_execution", "mode"), &NativeKernels::set_execution);
 	ClassDB::bind_method(D_METHOD("worker_count"), &NativeKernels::worker_count);
 }

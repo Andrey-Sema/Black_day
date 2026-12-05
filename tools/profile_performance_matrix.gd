@@ -13,6 +13,7 @@ var _units: int = -1
 var _formation: String = ""
 var _mode: String = "default"
 var _modes: PackedStringArray = []
+var _trace_field: bool = false
 var _phase: Dictionary[StringName, Array] = {}
 var _last: int = 0
 var _phase_sum: int = 0
@@ -28,6 +29,8 @@ func _initialize() -> void:
 			_mode = arg.trim_prefix("--mode=")
 		elif arg.begins_with("--modes="):
 			_modes = arg.trim_prefix("--modes=").split(",", false)
+		elif arg == "--trace-field":
+			_trace_field = true
 		elif arg.begins_with("--repeat="):
 			_repeat = maxi(1, arg.trim_prefix("--repeat=").to_int())
 		elif arg.begins_with("--warmup="):
@@ -56,7 +59,7 @@ func _initialize() -> void:
 	if _modes.is_empty():
 		_modes.append(_mode)
 	for kind in _modes:
-		if kind not in ["default", "script", "native", "simd", "workers", "auto"]:
+		if kind not in ["default", "script", "native", "simd", "workers", "auto", "field-batch"]:
 			push_error("Invalid native mode: " + kind)
 			quit(2)
 			return
@@ -91,6 +94,7 @@ func _initialize() -> void:
 			for mode in modes:
 				_mode = mode
 				NativeBridge.enabled = mode != "script"
+				FieldMotionBatch.enabled = mode == "field-batch"
 				TargetMirror.enabled = mode in ["native", "simd"]
 				TargetMirror.simd = mode == "simd"
 				NativeBridge.separation_execution = (
@@ -112,6 +116,10 @@ func _measure(
 	if world.units.size() != n or (TargetMirror.enabled and world.grid.target_mirror == null):
 		push_error("Missing combatants or requested GDExtension mode")
 		return false
+	var batch: FieldMotionBatch = world.native.field_motion if world.native != null else null
+	if FieldMotionBatch.enabled and (batch == null or world.siege != null):
+		push_error("Requested native field batch is not available for this fixture")
+		return false
 	var corpses_at_start := world.corpses.size()
 	for i in _warmup:
 		world.step()
@@ -120,6 +128,8 @@ func _measure(
 	var durations: PackedInt64Array = []
 	var wall: PackedInt64Array = []
 	var phase_hook := Callable(self, "_record")
+	if batch != null and _trace_field:
+		batch.observer = phase_hook
 	for i in _ticks:
 		_phase_sum = 0
 		var start := Time.get_ticks_usec()
@@ -128,6 +138,9 @@ func _measure(
 		var stop := Time.get_ticks_usec()
 		durations.append(_phase_sum + stop - _last)
 		wall.append(stop - start)
+	if batch != null and batch.calls != _warmup + _ticks:
+		push_error("Unexpected fallback in the requested native field batch")
+		return false
 	var checksum := world.checksum()
 	var key := "%d/%s" % [n, layout]
 	if watched.has(key) and watched[key] != checksum:
@@ -152,6 +165,7 @@ func _measure(
 						"repeat": run + 1,
 						"mode": _mode,
 						"native_loaded": world.native != null,
+						"field_calls": batch.calls if batch != null else 0,
 						"checksum": checksum,
 						"tick": _stats(durations),
 						"instrumented_wall": _stats(wall),

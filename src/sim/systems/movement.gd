@@ -45,6 +45,18 @@ static func move_towards(
 	return travel < step_len
 
 
+## Settlement is one phase: separate overlapping bodies, then update movement counters.
+static func settle_bodies(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
+	if (
+		world.native != null
+		and world.native.field_motion != null
+		and world.native.field_motion.try_step(world)
+	):
+		return
+	separate_bodies(world, pushes, query)
+	update_motion_counters(world)
+
+
 ## Pushes overlapping bodies apart. Only units that moved recently look for overlaps (a
 ## soldier standing in formation cannot create one), each on every other tick; a mover takes
 ## the whole push when the other body stands still, half when both move. The push is spread

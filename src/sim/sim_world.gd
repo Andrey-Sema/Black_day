@@ -338,8 +338,7 @@ func step(probe: Callable = Callable()) -> void:
 	Combat.resolve_impacts(self, _query)
 	if profiling:
 		probe.call(&"impacts")
-	Movement.separate_bodies(self, _pushes, _query)
-	Movement.update_motion_counters(self)
+	Movement.settle_bodies(self, _pushes, _query)
 	if profiling:
 		probe.call(&"movement")
 	if siege != null:

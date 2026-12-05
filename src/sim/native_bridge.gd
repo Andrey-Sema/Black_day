@@ -20,6 +20,7 @@ static var enabled: bool = true
 ## 0: serial, 1: force helper for comparisons, 2: adapt to dense workloads.
 static var separation_execution: int = 0
 
+var field_motion: FieldMotionBatch
 var _kernels: Object
 ## Buffers reused every tick (one bridge per world: two worlds never share them).
 var _positions := PackedVector2Array()
@@ -42,6 +43,7 @@ static func create() -> NativeBridge:
 		return null
 	if separation_execution != 0 and bridge._kernels.has_method(&"set_execution"):
 		bridge._kernels.call(&"set_execution", separation_execution)
+	bridge.field_motion = FieldMotionBatch.create(bridge._kernels)
 	return bridge
 
 

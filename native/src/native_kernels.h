@@ -6,10 +6,13 @@
 #include "range_worker.h"
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -32,6 +35,18 @@ public:
 			double overlap_tolerance,
 			int64_t max_pushes);
 
+	// Experimental open-field settlement: spatial pushes, their rolling application, and
+	// movement counters as a single transfer. This ABI is separate from the base kernels.
+	int64_t field_motion_version() const { return 1; }
+	godot::Array field_motion(const godot::PackedVector2Array &positions,
+			const godot::PackedFloat64Array &radii, const godot::PackedFloat64Array &heights,
+			const godot::PackedInt64Array &ids, const godot::PackedByteArray &flags,
+			const godot::PackedVector2Array &previous_positions,
+			const godot::PackedFloat64Array &speeds, const godot::PackedInt64Array &counters,
+			const godot::Rect2 &bounds, const godot::PackedFloat64Array &rules,
+			double max_body_radius, int64_t epoch);
+	godot::Array field_motion_history(int64_t epoch) const;
+
 	// Bump this when a kernel changes what it computes (NativeBridge checks it).
 	int64_t version() const { return 2; }
 	void set_execution(int64_t mode);
@@ -41,6 +56,21 @@ protected:
 	static void _bind_methods();
 
 private:
+	struct FieldHistory {
+		int64_t id = 0;
+		godot::Vector2 carry;
+		godot::Vector2 later;
+		godot::Vector2 last;
+	};
+	// Both histories are in stable id order. The older generation permits an exact exit
+	// if the GDScript side rejects a response after the native computation finished.
+	std::vector<FieldHistory> field_history_;
+	std::vector<FieldHistory> field_scratch_;
+	int64_t field_epoch_ = 0;
+	int64_t field_older_epoch_ = 0;
+	godot::PackedVector2Array field_vectors_;
+	godot::PackedInt64Array field_counters_;
+
 	// Scratch buffers, kept between calls (no allocation once warmed up).
 	std::vector<int32_t> cell_start_;
 	std::vector<int32_t> cell_items_;
