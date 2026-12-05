@@ -1010,10 +1010,11 @@ def hen(sheet, rng, x, y):
     sheet.place(K.blob("comb", (x + 2.6, y, K.up(6.5)), 1.0, mat("b8382a"), rng, subdiv=1))
 
 
-def chicken_coop(sheet, rng):
+def chicken_coop(sheet, rng, roofed=True):
     wood = mat("7a5a3c", .3, grain=(.23, .23, 1.9))
     sheet.place(K.box("coop", (-8, 4, K.up(10)), (22, 14, K.up(12)), wood, bevel=.4))
-    roof(sheet, -8, 4, K.up(16), 26, 18, K.up(8), mat(THATCH, .15, grain=(.6, .6, 2.6)))
+    if roofed:
+        roof(sheet, -8, 4, K.up(16), 26, 18, K.up(8), mat(THATCH, .15, grain=(.6, .6, 2.6)))
     sheet.place(K.cylinder("ramp", (-2, -3, K.up(5)), (4, -12, 0), 1.4, 1.4, wood, sides=4))
     for x in range(-30, 32, 7):
         sheet.place(K.cylinder("stake", (x, -18, 0), (x, -18, K.up(9)), .6, .5, wood, sides=4))
@@ -1032,7 +1033,7 @@ def pig(sheet, rng, x=0.0, y=0.0):
                                    1.1, 1.0, hide))
 
 
-def pigsty(sheet, rng):
+def pigsty(sheet, rng, roofed=True):
     wood = mat("6a5038", .3, grain=(1.9, .23, .23))
     for y in (-14, 12):
         sheet.place(K.box("rail", (0, y, K.up(7)), (52, 1.6, K.up(1.6)), wood))
@@ -1045,7 +1046,8 @@ def pigsty(sheet, rng):
             sheet.place(K.box("post", (x, y, K.up(5)), (2, 2, K.up(10)), wood))
     sheet.place(K.blob("mud", (0, -1, .3), (24, 12, .5), mat("5a4632", .3), rng, subdiv=1))
     sheet.place(K.box("shelter", (14, 6, K.up(7)), (18, 10, K.up(14)), wood))
-    roof(sheet, 14, 6, K.up(14), 22, 14, K.up(6), mat(THATCH, .15, grain=(.6, .6, 2.6)))
+    if roofed:
+        roof(sheet, 14, 6, K.up(14), 22, 14, K.up(6), mat(THATCH, .15, grain=(.6, .6, 2.6)))
     pig(sheet, rng, -10, -4)
     pig(sheet, rng, 2, -8)
 
@@ -1250,4 +1252,5 @@ def main():
     index_path.write_text(json.dumps(kit, indent=1, sort_keys=True) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

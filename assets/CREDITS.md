@@ -496,6 +496,7 @@
 | `assets/art/environment/buildings.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/details.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/props.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/buildings.png`, `props.png`: дом, амбар, курятник и свинарник | собственная сборка в Blender, `tools/art/bake_farm_detail.py`; сканы Poly Haven для рисунка материалов: [реестр](../tools/art/bd/textures/README.md) | сборка проекта; сканы CC0 | 2026-12-05 |
 | `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |

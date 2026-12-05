@@ -123,7 +123,7 @@ class Sheet:
         obj.location = obj.location + self.offset
         return obj
 
-    def camera_and_light(self, scene, samples=48, sky=(.58, .58, .6), sky_energy=.84):
+    def camera_and_light(self, scene, samples=48, sky=(.58, .58, .6), sky_energy=.84, denoise=True):
         camera_data = bpy.data.cameras.new("Oblique")
         cam = bpy.data.objects.new("Camera", camera_data)
         scene.collection.objects.link(cam)
@@ -153,7 +153,7 @@ class Sheet:
         background.inputs[1].default_value = sky_energy
         scene.render.engine = 'CYCLES'
         scene.cycles.samples = samples
-        scene.cycles.use_denoising = True
+        scene.cycles.use_denoising = denoise
         scene.cycles.device = 'CPU'
         scene.render.film_transparent = True
         scene.view_settings.view_transform = 'Standard'

@@ -39,8 +39,8 @@ class Stage:
             "ground", (0, (south + north) / 2, 0), (sheet.cell_w * .98, north - south))))
         return sheet.offset.copy()
 
-    def bake(self, path, ink=True, shadow=.6):
-        self.sheet.camera_and_light(self.scene, samples=self.samples)
+    def bake(self, path, ink=True, shadow=.6, denoise=True):
+        self.sheet.camera_and_light(self.scene, samples=self.samples, denoise=denoise)
         if ink:
             self.ink()
         K.bake_with_shadows(self.scene, self.sheet, Path(path), self.catchers, shadow=shadow)
