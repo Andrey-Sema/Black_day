@@ -73,6 +73,10 @@ func receive(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		reset_gestures()
+		if hud.engines.aiming:
+			hud.engines.cancel_aim()
+			_battle.get_viewport().set_input_as_handled()
+			return
 		# Menus handle cancel immediately without accessing the simulation.
 		hud.cancel(not _battle._story.open, _battle._can_continue())
 		_battle.get_viewport().set_input_as_handled()
@@ -129,6 +133,8 @@ func _handle_touch(event: InputEvent) -> void:
 		_handle_order(_touch.end, false, false)
 	elif kind in [TouchGesture.Kind.TAP, TouchGesture.Kind.DRAG]:
 		var point := _battle.get_global_transform_with_canvas().affine_inverse() * _touch.end
+		if kind == TouchGesture.Kind.TAP and _handle_engine_click(point):
+			return
 		var team := 1 if _battle.world.attacker_controlled else PLAYER_TEAM
 		var own := Selection.unit_at(
 			_battle.world.units, point, BATTLE_PROJECTION, _battle.ticker.drawn_alpha, team
@@ -253,6 +259,8 @@ func _handle_selection(
 		var alpha := _battle.ticker.drawn_alpha
 		var units := _battle.world.units
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
+			if _handle_engine_click(point):
+				return
 			var size := _battle.get_viewport_rect().size
 			var popup := _battle._hud.wall_popup
 			if _open_tower(point):
@@ -294,6 +302,17 @@ func _startle(point: Vector2) -> void:
 		_battle._hud.sounds.flutter()
 
 
+func _handle_engine_click(point: Vector2) -> bool:
+	var panel := _battle._hud.engines
+	if not panel.visible or _battle.world.assault_player == null:
+		return false
+	var siege := _battle.world.siege
+	if panel.target_at(siege, point):
+		return true
+	var engine := SiegeView.pick_machine(siege, point)
+	return engine >= 0 and panel.select_engine(engine)
+
+
 func _open_tower(point: Vector2) -> bool:
 	var hud := _battle._hud
 	if not hud.tower_popup.try_open(_battle.world, point, _battle.ticker.drawn_alpha):
@@ -318,6 +337,11 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		_siege_requests.placing.cancel()  # a right click stops building
 		return
 	var projected := _battle.get_global_transform_with_canvas().affine_inverse() * viewport_point
+	var engines := _battle._hud.engines
+	if engines.visible and engines.aiming and _battle.world.assault_player != null:
+		if pressed:
+			engines.target_at(_battle.world.siege, projected)
+		return
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
 			var point := BATTLE_PROJECTION.affine_inverse() * projected

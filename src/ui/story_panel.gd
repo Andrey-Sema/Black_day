@@ -433,7 +433,12 @@ func _show_scene() -> void:
 	var scene: Dictionary = script[_scene_index]
 	var speaker := str(scene["speaker"])
 	var foe := _catalog.opponent(DataConvert.to_int(entry["act"]))
-	_mission.text = UiText.mission(_selected, str(entry["name"]))
+	var assault := _catalog.is_assault(_selected)
+	_mission.text = (
+		tr("%s · Assault") % UiText.mission(_selected, str(entry["name"]))
+		if assault
+		else UiText.mission(_selected, str(entry["name"]))
+	)
 	_speaker.text = _speaker_title(speaker)
 	_line.text = tr(str(scene["line"]))
 	_portrait.texture = PORTRAITS[speaker]
@@ -447,8 +452,8 @@ func _show_scene() -> void:
 	_resume_active.visible = not active.is_empty() and active != _selected
 	_deploy.disabled = active != _selected and (not available or not active.is_empty())
 	if active == _selected:
-		_status.text = tr("Siege in progress")
-		_deploy.text = tr("Continue siege")
+		_status.text = tr("Assault in progress") if assault else tr("Siege in progress")
+		_deploy.text = tr("Continue assault") if assault else tr("Continue siege")
 	elif _profile.completed.has(_selected):
 		_status.text = tr("Siege completed")
 		_deploy.text = tr("Siege completed")
@@ -456,8 +461,8 @@ func _show_scene() -> void:
 		_status.text = tr("Finish the active siege before starting another.")
 		_deploy.text = tr("Start siege")
 	elif available:
-		_status.text = tr("Available to play")
-		_deploy.text = tr("Start siege")
+		_status.text = tr("Attack the enemy keep.") if assault else tr("Available to play")
+		_deploy.text = tr("Prepare assault") if assault else tr("Start siege")
 	else:
 		_status.text = tr("Complete the previous sieges to unlock this route.")
 		_deploy.text = tr("Siege locked")

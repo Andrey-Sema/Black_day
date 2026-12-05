@@ -200,8 +200,34 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	return t("The enemy reached the keep.") if result < 0 else ""
 
 
+static func campaign_gold(state: CampaignState, world: SimWorld, fighting: bool) -> int:
+	if fighting and world.assault_player != null:
+		return world.assault_player.gold_left()
+	return state.gold + (world.supplies.found_gold if fighting else 0)
+
+
+static func campaign_dawn_visible(state: CampaignState) -> bool:
+	return (
+		not state.story_assault
+		and state.day < state.duration
+		and state.phase != CampaignState.Phase.VICTORY
+	)
+
+
+static func campaign_dawn(state: CampaignState) -> String:
+	var forecast := DawnForecast.line(state)
+	return t(str(forecast[0])) % forecast[1]
+
+
 ## The campaign panel's wave line: the wave, the front's goal, the tenements' rent so far.
 static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bool) -> String:
+	if world.assault_player != null:
+		var objective := t("Objective: take the enemy keep")
+		if not fighting:
+			return objective
+		var remaining := world.siege.assault_end - world.tick
+		var seconds := maxi(0, ceili(float(remaining) / SimWorld.TICK_RATE))
+		return objective + "\n" + t("Time left: %d:%02d") % [seconds / 60, seconds % 60]
 	var text := wave(world.commander)
 	if world.front != null:
 		text += "\n" + front_label(world.front)
