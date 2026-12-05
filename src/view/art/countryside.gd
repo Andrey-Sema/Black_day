@@ -62,8 +62,8 @@ func _draw() -> void:
 		if sheet != null:
 			EnvironmentKit.stamp(self, sheet, item.cell, item.foot, item.size, item.tint)
 	for item in plan.items:
-		if item.life == "bob" or item.size <= 0.0:
-			continue  # boats rock on the water in CountryLife
+		if item.life == "bob" or item.size <= 0.0 or item.cell < 0:
+			continue  # boats rock on the water in CountryLife; cell -1 carries a moving part
 		var entry := EnvironmentKit.sheet(item.sheet)
 		if entry != null:
 			EnvironmentKit.stamp(self, entry, item.cell, item.foot, item.size, item.tint)

@@ -1,23 +1,75 @@
 class_name CountrysideVillage
 extends RefCounted
-## The keep's village (0.20.0): a street of cottages along the road where it leaves the field
-## behind the keep, each with its garden plot and yard, a green with the well (and a market
-## stall once the village has grown), a chapel at the far end of a large village, and a hamlet
-## outside the keep's north and south walls. It grows with the keep's houses
-## ([method Settlement.house_level]); its villagers ([method Settlement.villagers]) pay their tax
-## every morning and VillageLife walks them about and sends them indoors when the enemy comes.
+## The keep's village (0.20.0): a street of homes and workshops along the road where it leaves
+## the field behind the keep - the smithy, the bakery with its oven, the alehouse, the carpenter,
+## the dyer, the potter among the cottages and the farm - each with its garden plot and yard, a
+## green with the well (and a market stall once the village has grown), a post mill and a
+## chapel at the far end of a large village, and farms with their granary and tithe barn
+## outside the keep's north and south walls (the painted "village" kit sheet). It grows with
+## the keep's houses ([method Settlement.house_level]); its villagers
+## ([method Settlement.villagers]) pay their tax every morning and VillageLife walks them about
+## and sends them indoors when the enemy comes.
 ## A night raid leaves it plundered: two cottages burn and smoke the next morning.
 ##
 ## The ground it stands on is reserved whatever its size ([member CountrysideLayout.Plan.reserved]):
 ## the rest of the countryside is laid out round it, so a new house level adds cottages without
 ## shuffling the farms and the woods. The village is laid out last, with dice of its own.
 
-## Cottages of the street by house level 0..6, and of each hamlet.
+## Houses of the street by house level 0..6, and of each hamlet.
 const HOUSES: Array[int] = [4, 5, 6, 7, 8, 9, 10]
 const HAMLET: Array[int] = [1, 1, 2, 2, 3, 3, 3]
-## The chapel and the market stall come at these house levels.
+## What the street's houses are, in the order the village builds them, and the hamlets'.
+const STREET: Array[String] = [
+	"cottage_thatch",
+	"smithy",
+	"farmhouse",
+	"cottage_stone",
+	"bakery",
+	"tavern",
+	"carpentry",
+	"dyer",
+	"cottage_thatch",
+	"potter",
+]
+const HAMLETS: Array[Array] = [
+	["farmhouse", "granary", "great_barn"], ["farmhouse", "cottage_thatch", "granary"]
+]
+## Buildings nobody lives in (no door to go home to).
+const STORES: Array[String] = ["granary", "great_barn", "post_mill"]
+## Where the door is along each house's front (field px at size 1, from the foot).
+const DOORS: Dictionary[String, float] = {
+	"cottage_thatch": -12.0,
+	"cottage_stone": -8.0,
+	"farmhouse": -21.5,
+	"smithy": 10.0,
+	"bakery": -18.0,
+	"tavern": -8.0,
+	"carpentry": -17.0,
+	"dyer": -30.0,
+	"potter": -35.0,
+}
+## Where someone works at a trade's workplace (from the foot at size 1): the anvil, the oven,
+## the sawhorse, the dye vats, the kiln, the byre, the granary steps, the mill sacks.
+const WORKS: Dictionary[String, Vector2] = {
+	"smithy": Vector2(-15.0, 9.0),
+	"bakery": Vector2(39.0, 9.0),
+	"carpentry": Vector2(22.0, 9.0),
+	"dyer": Vector2(0.0, 9.0),
+	"potter": Vector2(16.0, 8.0),
+	"farmhouse": Vector2(26.0, 8.0),
+	"granary": Vector2(10.0, 10.0),
+	"post_mill": Vector2(-17.0, 6.0),
+}
+## Where villagers come to buy or drink: the alehouse table, the baker's window, the forge.
+const SHOPS: Dictionary[String, Vector2] = {
+	"tavern": Vector2(8.0, 8.0), "bakery": Vector2(6.0, 8.0), "smithy": Vector2(-26.0, 9.0)
+}
+## The chapel, the market stall and the mill come at these house levels.
 const CHAPEL_LEVEL: int = 4
 const STALL_LEVEL: int = 3
+const MILL_LEVEL: int = 2
+## The mill's sails span this many px (CountryLife draws them; the windmill's are larger).
+const MILL_SAILS: float = 0.8
 ## Street lots: the first this far west of the field, every LOT further on one side; the south
 ## row stands half a lot along. Cottage feet stand this far north and south of the road.
 const START: float = 92.0
@@ -30,15 +82,14 @@ const LOTS: int = 12
 const GREEN_LOT: int = 1
 ## Hamlets: their middle this far east of the field's west edge, cottages this far apart, feet
 ## this far past the field's long edges.
-const HAMLET_X: float = 130.0
-const HAMLET_STEP: float = 140.0
+const HAMLET_X: float = 110.0
+const HAMLET_STEP: float = 170.0
 const HAMLET_DEPTH := Vector2(78.0, 150.0)
 ## The woods stand back this far west of the field for the street (projected px).
 const WEST_WOODS: float = 1220.0
-## Cottage and chapel pictures round their foot at size 1 (projected px; buildings.png bounds).
-const COTTAGE_BOX := Rect2(-42.0, -46.0, 102.0, 60.0)
-const CHAPEL_BOX := Rect2(-50.0, -98.0, 132.0, 122.0)
-## Where someone goes in: the door, a little before the foot.
+## The chapel stands this much larger than the houses.
+const CHAPEL_SIZE: float = 1.25
+## Where someone goes in: a little before the foot.
 const DOOR := Vector2(4.0, 6.0)
 ## Garden plots behind the cottages (projected px).
 const GARDEN := Vector2(112.0, 66.0)
@@ -57,6 +108,12 @@ class Places:
 	var garden_parts: PackedInt32Array = []
 	## The lane in front of each hamlet's cottages (y, projected; index 1 and 2).
 	var lanes: PackedFloat32Array = [0.0, 0.0, 0.0]
+	## Workplaces (WORKS) and shops (SHOPS) with their part of the village.
+	var works: PackedVector2Array = []
+	var work_parts: PackedInt32Array = []
+	var shops: PackedVector2Array = []
+	## What each house is (STREET, HAMLETS, chapel, post_mill), as places.houses.
+	var trades: PackedStringArray = []
 	var well := Vector2.INF
 	var green := Vector2.INF
 	var stall := Vector2.INF
@@ -116,8 +173,6 @@ static func build(
 	places.level = clampi(level, 0, HOUSES.size() - 1)
 	places.plundered = plundered
 	var rng := RandomNumberGenerator.new()
-	var winter := scene.season == "winter"
-	var house_kind := "cottage_slate" if winter else "cottage"
 	# The street: every lot has dice of its own, so a new level only turns a field into a home.
 	var wanted := HOUSES[places.level]
 	var built := 0
@@ -135,10 +190,10 @@ static func build(
 		elif CountrysideLayout.in_water(plan, foot, front):
 			continue
 		elif built < wanted:
-			var kind := "cottage_slate" if rng.randf() < 0.3 else house_kind
-			_cottage(plan, rng, places, foot, kind, 0)
+			var trade := STREET[built % STREET.size()]
+			var house := _house(plan, rng, places, foot, trade, 0)
 			_garden(plan, rng, places, foot, north, scene, 0)
-			_yard(plan, rng, places, foot, front, scene)
+			_yard(plan, rng, places, house, front, scene)
 			built += 1
 		else:
 			_lot_field(plan, rng, Vector2(x, road), north, scene)
@@ -147,15 +202,25 @@ static func build(
 	if places.level >= CHAPEL_LEVEL:
 		var foot := Vector2(far_end, places.road_at(far_end) - NORTH_ROW - 12.0)
 		if not CountrysideLayout.in_water(plan, foot, front):
-			var chapel := CountrysideSets._building(
-				plan, "chapel", foot, CountrysideSets.BUILDING_SIZE
+			var cell := EnvironmentKit.cells("village", "chapel")[0]
+			var chapel := plan.add(
+				CountrysideLayout.Item.new(
+					"village", cell, foot, CountrysideSets.BUILDING_SIZE * CHAPEL_SIZE
+				)
 			)
 			places.houses.append(chapel)
+			places.trades.append("chapel")
 			places.chapel = foot + DOOR
 			CountrysideSets._small(plan, rng, "graves", foot + Vector2(-112.0, 22.0))
 	else:
 		_lot_field(plan, rng, Vector2(far_end, places.road_at(far_end)), true, scene)
-	_lot_field(plan, rng, Vector2(far_end - 40.0, places.road_at(far_end - 40.0)), false, scene)
+	var mill_x := far_end - 20.0
+	if places.level >= MILL_LEVEL:
+		var foot := Vector2(mill_x, places.road_at(mill_x) + SOUTH_ROW + 40.0)
+		if not CountrysideLayout.in_water(plan, foot, front):
+			_house(plan, rng, places, foot, "post_mill", 0)
+	else:
+		_lot_field(plan, rng, Vector2(mill_x, places.road_at(mill_x)), false, scene)
 	# The village's beasts on the common past the south fields.
 	if scene.season in ["summer", "autumn"]:
 		var common := Vector2(field.position.x - 520.0, places.road_at(-520.0) + 300.0)
@@ -171,15 +236,16 @@ static func build(
 		var count := HAMLET[places.level]
 		var y := field.position.y - HAMLET_DEPTH.x if north else field.end.y + HAMLET_DEPTH.y
 		places.lanes[part] = y + 16.0
+		var roles: Array = HAMLETS[part - 1]
 		for i in count:
 			var x := middle + (i - (count - 1) * 0.5) * HAMLET_STEP + rng.randf_range(-12, 12)
 			var foot := Vector2(x, y + rng.randf_range(-4.0, 4.0))
 			if CountrysideLayout.in_water(plan, foot, front):
 				continue
-			var kind := house_kind if rng.randf() < 0.7 else "cottage_slate"
-			_cottage(plan, rng, places, foot, kind, part)
-			_garden(plan, rng, places, foot, north, scene, part)
-			_yard(plan, rng, places, foot, front, scene)
+			var house := _house(plan, rng, places, foot, str(roles[i]), part)
+			if str(roles[i]) not in STORES:
+				_garden(plan, rng, places, foot, north, scene, part)
+			_yard(plan, rng, places, house, front, scene)
 	if plundered:
 		_plunder(places)
 	# The road out to the keep: from the street's east end along the road into the courtyard.
@@ -196,29 +262,59 @@ static func road_y(field: Rect2, gate_y: float, x: float) -> float:
 	return gate_y + 7.0 + wander * smoothstep(0.0, 260.0, off)
 
 
-## The picture a cottage or the chapel covers (projected px).
+## The picture a house or the chapel covers (projected px).
 static func cover(item: CountrysideLayout.Item) -> Rect2:
-	var kit := EnvironmentKit.sheet("buildings")
-	var box := COTTAGE_BOX
-	if kit != null and item.cell < kit.props.size() and kit.props[item.cell] == "chapel":
-		box = CHAPEL_BOX
+	var box := EnvironmentKit.bounds_of(EnvironmentKit.sheet(item.sheet), item.cell)
 	return Rect2(item.foot + box.position * item.size, box.size * item.size)
 
 
-static func _cottage(
+## A house of [param trade] from the village sheet, with its chimney smoke, the forge's glow,
+## the mill's sails; its door, its workplace and its shop go to [param places].
+static func _house(
 	plan: CountrysideLayout.Plan,
 	rng: RandomNumberGenerator,
 	places: Places,
 	foot: Vector2,
-	kind: String,
+	trade: String,
 	part: int
-) -> void:
-	var size := CountrysideSets.BUILDING_SIZE * rng.randf_range(0.94, 1.04)
-	var home := CountrysideSets._building(plan, kind, foot, size)
-	CountrysideSets._life(home, "smoke", CountrysideSets.CHIMNEY)
-	places.houses.append(home)
-	places.homes.append(foot + DOOR * size)
-	places.home_parts.append(part)
+) -> CountrysideLayout.Item:
+	var kit := EnvironmentKit.sheet("village")
+	var cells := EnvironmentKit.cells("village", trade)
+	var cell := cells[0] if not cells.is_empty() else 0
+	var size := CountrysideSets.BUILDING_SIZE * rng.randf_range(0.95, 1.03)
+	var house := plan.add(CountrysideLayout.Item.new("village", cell, foot, size))
+	places.houses.append(house)
+	places.trades.append(trade)
+	var smoke := EnvironmentKit.anchor(kit, cell, "smoke")
+	if smoke.is_finite():
+		house.life = "smoke"
+		house.anchor = smoke * size
+	for kind: String in ["chimney", "glow", "axle"]:
+		var point := EnvironmentKit.anchor(kit, cell, kind)
+		if not point.is_finite():
+			continue
+		# A second moving part rides on an unseen companion item (cell -1 is never drawn).
+		var part_item := plan.add(CountrysideLayout.Item.new("village", -1, foot, size))
+		match kind:
+			"chimney":
+				part_item.life = "smoke"
+				part_item.anchor = point * size
+			"glow":
+				part_item.life = "glow"
+				part_item.anchor = point * size / CountrysideSets.BUILDING_SIZE
+			"axle":
+				part_item.life = "sails"
+				part_item.size = CountrysideSets.BUILDING_SIZE * MILL_SAILS
+				part_item.anchor = point * size
+	if DOORS.has(trade):
+		places.homes.append(foot + Vector2(DOORS[trade], DOOR.y) * size)
+		places.home_parts.append(part)
+	if WORKS.has(trade):
+		places.works.append(foot + WORKS[trade] * size)
+		places.work_parts.append(part)
+	if SHOPS.has(trade) and part == 0:
+		places.shops.append(foot + SHOPS[trade] * size)
+	return house
 
 
 ## A garden plot behind a cottage (north of a north-row one, south of a south-row one), with
@@ -233,7 +329,7 @@ static func _garden(
 	part: int
 ) -> void:
 	var away := -1.0 if north else 1.0
-	var reach := 60.0 if north else 30.0
+	var reach := 76.0 if north else 30.0
 	var centre := foot + Vector2(rng.randf_range(-10.0, 14.0), away * (reach + GARDEN.y * 0.5))
 	var crop := "greens" if rng.randf() < 0.65 else "furrows"
 	match scene.season:
@@ -281,16 +377,18 @@ static func _yard(
 	plan: CountrysideLayout.Plan,
 	rng: RandomNumberGenerator,
 	places: Places,
-	foot: Vector2,
+	house: CountrysideLayout.Item,
 	front: Vector4,
 	scene: CountryScene
 ) -> void:
 	var choice: Array = CountrysideProps.YARD_PROPS.get(
 		scene.season, CountrysideProps.YARD_PROPS["summer"]
 	)
+	var east := cover(house).end.x
+	var foot := house.foot
 	var spots: Array[Vector2] = [
-		foot + Vector2(rng.randf_range(92.0, 100.0), rng.randf_range(-4.0, 10.0)),
-		foot + Vector2(rng.randf_range(84.0, 96.0), rng.randf_range(-70.0, -50.0)),
+		Vector2(east + rng.randf_range(30.0, 38.0), foot.y + rng.randf_range(-4.0, 10.0)),
+		Vector2(east + rng.randf_range(6.0, 18.0), foot.y + rng.randf_range(-70.0, -50.0)),
 	]
 	for spot in spots:
 		var prop := str(choice[rng.randi() % choice.size()])
@@ -342,11 +440,15 @@ static func _clear(
 
 ## After a night raid two cottages burn: blackened, with a fire and heavy smoke.
 static func _plunder(places: Places) -> void:
+	var kit := EnvironmentKit.sheet("village")
 	var burned := 0
-	for home in places.houses:
-		if burned >= 2 or home.foot.distance_to(places.chapel) < 30.0:
+	for i in places.houses.size():
+		var home := places.houses[i]
+		var ruin := EnvironmentKit.cells("village", places.trades[i] + "_burnt")
+		if burned >= 2 or ruin.is_empty():
 			continue
-		home.tint = Color(0.68, 0.6, 0.55)
+		# The burnt-out twin of the house: the fire burns in the hole of its roof.
+		home.cell = ruin[0]
 		home.life = "blaze"
-		home.anchor = Vector2(8.0, -30.0) * home.size
+		home.anchor = EnvironmentKit.anchor(kit, ruin[0], "fire") * home.size
 		burned += 1
