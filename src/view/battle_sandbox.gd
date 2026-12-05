@@ -91,6 +91,7 @@ func _ready() -> void:
 	_hud.reinforce.requested.connect(_on_reinforcement)
 	_hud.engines.requested.connect(_on_engine_order)
 	_hud.engines.purchase_requested.connect(_on_engine_purchase)
+	_hud.engines.camp_build_requested.connect(_on_camp_build)
 	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
@@ -182,6 +183,7 @@ func _open_scenario() -> void:
 	_pending_reinforcements.clear()
 	_pending_engine_orders.clear()
 	_pending_engine_purchases.clear()
+	_pending_camp_builds.clear()
 	var preparing := scenario == 0 and _campaign.state.can_manage()
 	var tab := _hud.bar.current
 	if preparing and tab == CommandBar.ORDERS:
@@ -189,6 +191,8 @@ func _open_scenario() -> void:
 	elif not preparing and tab in [&"army", &"keep"]:
 		_hud.bar.show_page(CommandBar.ORDERS)
 	_siege_requests.pending.clear()
+	if attacking:
+		_siege_requests.placing.cancel()
 	_pending_orders.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
@@ -297,6 +301,11 @@ func _process(delta: float) -> void:
 	var fighting := _battle_active()
 	_hud.reinforce.refresh(world, _campaign.state if scenario == 0 else null, fighting)
 	_hud.engines.refresh(world, fighting)
+	if _hud.engines.take_camp_focus() and world.assault_player != null:
+		_camera.center_on(BattleSpace.project(StoryFieldCamp.zone(world).get_center()))
+	_hud.engines.preview_camp(
+		world, get_local_mouse_position() if not over_interface else Vector2.INF
+	)
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
@@ -412,6 +421,7 @@ func _draw() -> void:
 	if world == null:
 		return
 	_battle_input.draw_preview()
+	_hud.engines.draw_camp_ghost(self)
 	var placing := _siege_requests.placing
 	var pointer := get_local_mouse_position()
 	var action := placing.preview_operation(world.siege, pointer)
@@ -506,6 +516,8 @@ func _update_hud() -> void:
 		_battle_input.show_debug
 	)
 	_hud.status.text += _held_note(_battle_input.show_debug)
+	if world.assault_player != null and _campaign.state.phase == CampaignState.Phase.MORNING:
+		_hud.status.text += "\n" + tr("Camp construction unlocks when the assault starts.")
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
