@@ -217,6 +217,10 @@ class Director:
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
 	var story_daily_enemy_cap: int
+	var story_assault_bonus: Array[int] = []
+	var story_garrison_percent: int
+	var story_garrison_squads: Array[int] = []
+	var story_assault_min_seconds: int
 	var story_first_day_gold: Array[int] = []
 	var story_last_day_gold: Array[int] = []
 	## A campaign night raid's gold, percent per difficulty (recruit, veteran, oathbound): raids

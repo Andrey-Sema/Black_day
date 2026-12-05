@@ -88,7 +88,11 @@ func _ready() -> void:
 	_hud.result.retry_requested.connect(_campaign.receive.bind("retry", ""))
 	_hud.result.map_requested.connect(_story.request.bind("open", ""))
 	_hud.endless.requested.connect(_on_endless_request)
-	_hud.reinforce.requested.connect(_on_raid_hire)
+	_hud.reinforce.requested.connect(_on_reinforcement)
+	_hud.engines.requested.connect(_on_engine_order)
+	_hud.engines.purchase_requested.connect(_on_engine_purchase)
+	_hud.engines.camp_build_requested.connect(_on_camp_build)
+	_hud.engines.camp_refund_requested.connect(_on_camp_refund)
 	_hud.endless.bind(db)
 	if data_error != "":
 		_hud.status.text = data_error
@@ -174,7 +178,17 @@ func _open_scenario() -> void:
 		selection.select_ids(_campaign.take_focus(world))
 	_hud.siege_panel.bind_scenario(null if world.attacker_controlled else world.siege)
 	var defending := world.siege != null and not world.attacker_controlled
-	_hud.update_tabs(defending, scenario == 0)
+	var attacking := world.assault_player != null
+	_hud.update_tabs(defending, scenario == 0, attacking)
+	# The field camp owns this space during preparations; zero combat stats distract.
+	_hud.stats_panel.visible = not (
+		attacking and _campaign.state.phase == CampaignState.Phase.MORNING
+	)
+	_hud.engines.reset(attacking and keep_view)
+	_pending_reinforcements.clear()
+	_pending_engine_orders.clear()
+	_pending_engine_purchases.clear()
+	_pending_camp_builds.clear()
 	var preparing := scenario == 0 and _campaign.state.can_manage()
 	var tab := _hud.bar.current
 	if preparing and tab == CommandBar.ORDERS:
@@ -182,6 +196,8 @@ func _open_scenario() -> void:
 	elif not preparing and tab in [&"army", &"keep"]:
 		_hud.bar.show_page(CommandBar.ORDERS)
 	_siege_requests.pending.clear()
+	if attacking:
+		_siege_requests.placing.cancel()
 	_pending_orders.clear()
 	runner = SimRunner.new(world)
 	_orders.reset(world.bounds)
@@ -189,12 +205,18 @@ func _open_scenario() -> void:
 		_camera.zoom = Vector2.ONE * view.z
 		_camera.center_on(Vector2(view.x, view.y))
 		if world.siege != null:
-			var keep_wall := world.siege.fortress
-			_orders.rally = keep_wall.face(keep_wall.segments[keep_wall.gate_index], 0, 165.0)
+			_set_siege_rally(world.siege.fortress)
 	elif world.siege != null:
 		var wall := world.siege.fortress
-		_orders.rally = wall.face(wall.segments[wall.gate_index], 0, 165.0)
-		_camera.frame_gate(wall, defending)
+		_set_siege_rally(wall)
+		if attacking:
+			var gate := wall.center(wall.segments[wall.gate_index])
+			var camera_span := gate.distance_to(_orders.rally) + 720.0
+			var zoom := clampf(get_viewport_rect().size.x / camera_span, BattleCamera.MIN_ZOOM, 0.9)
+			_camera.zoom = Vector2.ONE * zoom
+			_camera.center_on(BattleSpace.project(gate.lerp(_orders.rally, 0.55)))
+		else:
+			_camera.frame_gate(wall, defending)
 	else:
 		_camera.zoom = Vector2(0.6, 0.6)
 		_camera.center_on(_camera.field.get_center())
@@ -217,6 +239,12 @@ func _open_scenario() -> void:
 		Log.info("battle", "new battle seed %d" % world.rng_seed)
 
 
+func _set_siege_rally(wall: SiegeFortress) -> void:
+	var padding := StoryAssault.CAMP_X if world.assault_player != null else 165.0
+	var gate := wall.segments[wall.gate_index]
+	_orders.rally = world.clamp_to_field(wall.face(gate, SideStats.player_team(world), padding))
+
+
 func _process(delta: float) -> void:
 	# The previous background job has had a whole frame to run. If it is still running, this
 	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
@@ -233,6 +261,7 @@ func _process(delta: float) -> void:
 	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_battle_input.flush()
+	_flush_support_orders()
 	if _pending_endless:
 		_pending_endless = false
 		_story.open = false
@@ -274,7 +303,14 @@ func _process(delta: float) -> void:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
 	_hud.endless.refresh(world, ids.size())
-	_hud.reinforce.refresh(world, _campaign.state if scenario == 0 else null)
+	var fighting := _battle_active()
+	_hud.reinforce.refresh(world, _campaign.state if scenario == 0 else null, fighting)
+	_hud.engines.refresh(world, fighting, _preparing_expedition())
+	if _hud.engines.take_camp_focus() and world.assault_player != null:
+		_camera.center_on(BattleSpace.project(StoryFieldCamp.zone(world).get_center()))
+	_hud.engines.preview_camp(
+		world, get_local_mouse_position() if not over_interface else Vector2.INF
+	)
 	if not world.attacker_controlled:
 		var treasury := _campaign.state.gold if management else -1
 		_hud.siege_panel.update_scenario(world, squads, management, treasury)
@@ -283,7 +319,13 @@ func _process(delta: float) -> void:
 	_hud.tower_popup.refresh(
 		world, _campaign.state if scenario == 0 else null, get_global_transform_with_canvas()
 	)
-	_hud.tutorial.update_lesson(_campaign.state if scenario == 0 and _hud.guide.done else null)
+	_hud.tutorial.update_lesson(
+		(
+			_campaign.state
+			if scenario == 0 and _hud.guide.done and not world.attacker_controlled
+			else null
+		)
+	)
 	_hud.update_guide(
 		world,
 		squads,
@@ -302,15 +344,16 @@ func _process(delta: float) -> void:
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
 	var scene_id := _campaign.state.story_id if scenario == 0 else ""
+	var friendly_keep := scenario == 0 and world.assault_player == null
 	_show_village()
 	_ground.render_battle(view, world, ticker.drawn_alpha, scene_id)
 	_landscape.render(
 		world,
 		view,
 		_soldiers.palette_pair,
-		_campaign.state.buildings if scenario == 0 else {},
-		KeepWorks.rank(_campaign.state.keep, "masonry") if scenario == 0 else 0,
-		_campaign.state if scenario == 0 else null
+		_campaign.state.buildings if friendly_keep else {},
+		KeepWorks.rank(_campaign.state.keep, "masonry") if friendly_keep else 0,
+		_campaign.state if friendly_keep else null
 	)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
 	_feedback.update(world, selection, ticker, _camera, delta)
@@ -333,7 +376,7 @@ func _show_village() -> void:
 	var folk := rules.village_folk[1] if rules.village_folk.size() > 1 else 0
 	var peaceful := true
 	var plundered := false
-	if scenario == 0:
+	if scenario == 0 and world.assault_player == null:
 		var state := _campaign.state
 		level = Settlement.house_level(state)
 		folk = Settlement.villagers(state)
@@ -368,7 +411,10 @@ func _apply_preferences() -> void:
 	var configuration: Dictionary = replay.setup.get("campaign", {})
 	var blue := _campaign.state.heraldry if scenario == 0 else 0
 	var red := clampi(DataConvert.to_int(configuration.get("palette"), 1), 0, 3)
-	_soldiers.palettes(blue, red, _hud.options.color_safe)
+	if world.assault_player != null:
+		_soldiers.palettes(red, blue, _hud.options.color_safe)
+	else:
+		_soldiers.palettes(blue, red, _hud.options.color_safe)
 	_hud.options.apply_frame_limit()
 	_hud.fps.visible = _hud.options.show_fps
 	_feedback.talk.configure(_hud.options)
@@ -380,6 +426,7 @@ func _draw() -> void:
 	if world == null:
 		return
 	_battle_input.draw_preview()
+	_hud.engines.draw_camp_ghost(self)
 	var placing := _siege_requests.placing
 	var pointer := get_local_mouse_position()
 	var action := placing.preview_operation(world.siege, pointer)
@@ -466,9 +513,15 @@ func _update_hud() -> void:
 	_hud.show_speed(ticker.time_scale, ticker.paused and _in_battle())
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
 	_hud.status.text = BattleHud.heading(
-		BattleHud.TITLES[scenario], world, ticker, queued, last_tick_usec, _battle_input.show_debug
+		"expedition" if world.assault_player != null else BattleHud.TITLES[scenario],
+		world,
+		ticker,
+		queued,
+		last_tick_usec,
+		_battle_input.show_debug
 	)
 	_hud.status.text += _held_note(_battle_input.show_debug)
+
 	if not _review.notice.is_empty():
 		_hud.status.text += "\n" + UiText.t(_review.notice)
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT

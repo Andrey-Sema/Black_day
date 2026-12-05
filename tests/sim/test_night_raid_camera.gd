@@ -13,8 +13,9 @@ var _has_display := DisplayServer.get_name() != "headless"
 func test_the_raid_controls_leave_room_for_edge_panning() -> void:
 	await _open_night_raid()
 	if _hud.reinforce.visible:
-		var scroll := _hud.reinforce.find_children("*", "ScrollContainer", true, false)[0]
-		var scrollbar := (scroll as ScrollContainer).get_v_scroll_bar()
+		# The expedition role picker owns its own hidden PopupMenu scrollbar.
+		# Check the actual night-raid roster, not the first internal scroll in the tree.
+		var scrollbar := _hud.reinforce._scroll.get_v_scroll_bar()
 		assert_true(scrollbar.is_visible_in_tree(), "the hires list can scroll")
 		for scale in GameOptions.SCALES.size():
 			_hud.options.interface_scale = scale
