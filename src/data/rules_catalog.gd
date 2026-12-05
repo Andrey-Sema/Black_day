@@ -353,7 +353,10 @@ class Economy:
 	var loot_per_kill: float
 	var assault_salvage_cap: int
 	var raid_salvage_cap: int
+	## Story-only payout rate and final salvage ceilings, before victory bonuses.
 	var story_salvage_percent: int
+	var story_assault_salvage_cap: int
+	var story_raid_salvage_cap: int
 	## Extra gold per enemy killed by its tier (1..5): the stronger the fallen, the more it
 	## pays. Added on top of the loot; neither has a cap per battle.
 	var kill_bounty: Array[int] = []

@@ -576,6 +576,8 @@
     "assault_salvage_cap": 700,
     "raid_salvage_cap": 280,
     "story_salvage_percent": 80,
+    "story_assault_salvage_cap": 850,
+    "story_raid_salvage_cap": 300,
     "_bounty": "kill_bounty: extra gold per enemy killed by its tier 1..5 (on top of loot_per_kill); both share the per-battle salvage cap. 0.17.0: loot, bounty and tenement rent per kill halved, since the armies doubled.",
     "kill_bounty": [0, 1, 1, 2, 2],
     "flawless_reward_percent": 180,

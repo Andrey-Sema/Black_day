@@ -52,17 +52,21 @@ func test_raid_and_market_cannot_break_the_shared_daily_cap() -> void:
 	assert_eq(copy.checksum(), night.checksum())
 
 
-func test_story_loot_discount_applies_after_caps_and_does_not_change_other_modes() -> void:
+func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void:
 	var state := CampaignState.start(db, 3, 0, 0)
 	state.story_id = db.story.start
 	var supplies := BattleSupplies.new({}, db.rules.economy)
 	for i in 5:
 		supplies.record_kill(db.get_unit(&"militia"))
 	assert_eq(CampaignBattle.salvage(supplies, state, false), 12)
+	for i in 300:
+		supplies.record_kill(db.get_unit(&"militia"))
+	assert_eq(CampaignBattle.salvage(supplies, state, false), 708, "80% of 885, above the old cap")
+	assert_eq(CampaignBattle.salvage(supplies, state, true), 300)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
-	assert_eq(CampaignBattle.salvage(supplies, state, false), 560)
-	assert_eq(CampaignBattle.salvage(supplies, state, true), 224)
+	assert_eq(CampaignBattle.salvage(supplies, state, false), 850)
+	assert_eq(CampaignBattle.salvage(supplies, state, true), 300)
 	state.story_id = ""
 	assert_eq(CampaignBattle.salvage(supplies, state, false), 700)
 	assert_eq(CampaignBattle.salvage(supplies, state, true), 280)
