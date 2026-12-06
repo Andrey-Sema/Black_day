@@ -5200,8 +5200,8 @@ msgstr "Вернуть рабочего с каменоломни домой."
 msgid "Quarry: click it to send up to 6 townsfolk to work there. With a worker, repairs mend 30% more and keep buildings are mended each morning; every worker mends walls and towers in battle (40 hp a minute) and puts out fires."
 msgstr "Каменоломня: щёлкните по ней, чтобы отправить туда до 6 жителей. С рабочими ремонт чинит на 30 % больше, постройки замка чинятся каждое утро; в бою каждый рабочий чинит стены и башни (40 прочности в минуту) и тушит пожары."
 
-msgid "Tiltyard: drill 2 foot or horse squads for good: +30% damage, +15% health and morale, no fear of the undead."
-msgstr "Ристалище: навсегда обучает 2 отряда пехоты или конницы: +30 % урона, +15 % здоровья и морали, не боятся нежити."
+msgid "Tiltyard: automatically trains two melee squads. Click to promote infantry or cavalry."
+msgstr "Ристалище: автоматически обучает два отряда ближнего боя. Щёлкните, чтобы повысить пехоту или конницу."
 
 msgid "School of bow and powder: drill 2 shooter squads for good (+12% accuracy, +3% crit, +2 damage, steadier); every tower shoots 7% faster."
 msgstr "Школа лука и пороха: навсегда обучает 2 отряда стрелков (+12 % меткости, +3 % крита, +2 урона, крепче мораль); все башни стреляют на 7 % быстрее."
@@ -7744,3 +7744,165 @@ msgstr "Предел спасения за бой"
 
 msgid "Infirmary: %d soldiers due back at dawn"
 msgstr "Лазарет: к рассвету вернутся бойцы (%d)"
+
+msgid "Promote squads in the morning or at night."
+msgstr "Повышайте отряды утром или ночью."
+
+msgid "A working tiltyard is required."
+msgstr "Нужно действующее ристалище."
+
+msgid "Choose a fit squad."
+msgstr "Выберите отряд, в котором есть боеспособные солдаты."
+
+msgid "Choose a unit of the next rank in the same branch."
+msgstr "Выберите войска той же ветки на один ранг выше."
+
+msgid "This squad was already promoted today."
+msgstr "Этот отряд сегодня уже повышали."
+
+msgid "No promotions left today."
+msgstr "На сегодня больше нет повышений."
+
+msgid "You need %d gold to promote this squad."
+msgstr "Для повышения этого отряда нужно %d золота."
+
+msgid "Daily promotions %d/%d"
+msgstr "Повышений сегодня: %d/%d"
+
+msgid "Melee infantry and cavalry train automatically. Promotions keep the squad in its branch."
+msgstr "Пехота и конница ближнего боя тренируются автоматически. Повышение сохраняет ветку войск."
+
+msgid "No squads with a next rank."
+msgstr "Нет отрядов, у которых есть следующий ранг."
+
+msgid "Promote for %d gold"
+msgstr "Повысить за %d золота"
+
+msgid "This formation can keep only %d of %d soldiers."
+msgstr "В новом строю помещается только %d бойцов из %d."
+
+msgid "School of bow and powder: automatically trains shooters. Click it for the four research stages."
+msgstr "Школа лука и пороха автоматически обучает стрелков. Нажмите, чтобы открыть четыре этапа улучшения."
+
+msgid "Research at the school in the morning or at night."
+msgstr "Исследования в школе доступны утром и ночью."
+
+msgid "The school is not working."
+msgstr "Школа не работает."
+
+msgid "All school research is complete."
+msgstr "Все улучшения школы изучены."
+
+msgid "Research the previous stage first."
+msgstr "Сперва изучите предыдущий этап."
+
+msgid "Gunpowder shooters: %d%% chance to save a charge."
+msgstr "У пороховых стрелков %d%% шанс сохранить заряд."
+
+msgid "Shooters: +%d%% critical chance, +%d%% shot damage and −%d%% hire cost."
+msgstr "Стрелки: +%d%% к шансу крита, +%d%% к урону выстрела, −%d%% к стоимости найма."
+
+msgid "Earn +%d gold for each enemy killed by a shooter."
+msgstr "+%d золота за каждого врага, убитого стрелками."
+
+msgid "Train %d squads; +%d range, +%d health and +%d%% damage against siege engines."
+msgstr "Обучение %d отрядов; +%d к дальности, +%d к здоровью и +%d%% урона осадным орудиям."
+
+msgid "Research %d/%d · squads drilled %d/%d"
+msgstr "Улучшения %d/%d · обучено отрядов %d/%d"
+
+msgid "%d. %s — %s"
+msgstr "%d. %s — %s"
+
+msgid "Research stage %d · %d gold"
+msgstr "Изучить этап %d · %d золота"
+
+msgid "School of bow and powder"
+msgstr "Школа лука и пороха"
+
+msgid "Completed"
+msgstr "Изучено"
+
+msgid "Available"
+msgstr "Доступно"
+
+msgid "Locked"
+msgstr "Закрыто"
+
+msgid "A working smithy is required to repair a gate."
+msgstr "Для ремонта ворот нужна работающая кузница."
+
+msgid "A working smithy is required for heavy weapons."
+msgstr "Для тяжёлых орудий нужна работающая кузница."
+
+msgid "Build a smithy to assign its workers."
+msgstr "Постройте кузницу, чтобы назначить работников."
+
+msgid "Not enough room for the full shipment."
+msgstr "Не хватает места для полной партии."
+
+msgid "Not enough metal: each new tower costs %d."
+msgstr "Недостаточно металла: каждая новая башня требует %d ед."
+
+msgid "Smithy sales: +%d gold"
+msgstr "Продажи кузницы: +%d золота"
+
+msgid "Release a smithy worker."
+msgstr "Вернуть рабочего кузницы в резерв."
+
+msgid "Assign a townsman to the smithy."
+msgstr "Назначить жителя работать в кузнице."
+
+msgid "Raise the smithy a level."
+msgstr "Повысить уровень кузницы."
+
+msgid "Metal"
+msgstr "Металл"
+
+msgid "Buy metal for towers and armor kits."
+msgstr "Купить металл для башен и комплектов брони."
+
+msgid "Metal · %d g"
+msgstr "Металл · %d зол."
+
+msgid "+%d metal · %d in store"
+msgstr "+%d ед. металла · на складе %d"
+
+msgid "Smithy %d/%d · %d metal in store"
+msgstr "Кузница %d/%d · на складе %d ед. металла"
+
+msgid "The smithy needs a working market."
+msgstr "Кузнице нужен работающий рынок."
+
+msgid "Metal at dawn: +%d"
+msgstr "Металл на рассвете: +%d"
+
+msgid "Smithy sales at dawn: %d–%d gold"
+msgstr "Продажи на рассвете: %d–%d золота"
+
+msgid "Two workers unlock sales and garrison armor."
+msgstr "С двумя рабочими кузница продаёт изделия и усиливает броню гарнизона."
+
+msgid "Metal in store"
+msgstr "Металл на складе"
+
+msgid "Workers"
+msgstr "Рабочие"
+
+msgid "Smithy: assign two workers and supply a market. Makes metal, sells goods and improves armor. Required for gates and heavy towers."
+msgstr "Кузница: назначьте двух рабочих и обеспечьте рынок. Делает металл, продаёт изделия и улучшает броню. Нужна для ворот и тяжёлых башен."
+
+msgid "Armory: a working smithy and 1 metal per kit. Up to 3 kits at dawn, 6 stored. Regular hires consume a kit for a 20% discount."
+msgstr "Оружейной нужна работающая кузница и 1 ед. металла на комплект. До 3 комплектов за рассвет, до 6 на складе. Комплект снижает цену обычного найма на 20%."
+
+msgid "%d metal"
+msgstr "%d ед. металла"
+
+msgid "Partially fortified for %d gold. %s"
+msgstr "Укрепления частично восстановлены за %d золота. %s"
+
+msgid "Preparations changed. Choose the workshop action again."
+msgstr "Этап подготовки изменился. Выберите действие в мастерской повторно."
+
+msgid "Repairs done for %d gold. Gates still need a working smithy."
+msgstr "Ремонт обошёлся в %d золота. Для ремонта ворот ещё нужна работающая кузница."

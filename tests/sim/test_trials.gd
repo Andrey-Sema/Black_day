@@ -95,3 +95,52 @@ func test_a_won_campaign_under_challenges_earns_their_achievements() -> void:
 		assert_true(progress.definitions.has(id), "%s is described" % id)
 	progress.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ACHIEVEMENTS))
+
+
+func test_bulk_repairs_tell_the_player_about_spend_and_the_unrepaired_gate() -> void:
+	var state := CampaignState.start(db, 12, 0, 0)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.restore(siege, state.fort)
+	var gate_index := siege.fortress.gate_index
+	var neighbor := maxi(0, gate_index - 1)
+	var walls: Array = state.fort["walls"]
+	var gate_before := DataConvert.to_int(walls[gate_index]) - 40
+	walls[gate_index] = gate_before
+	walls[neighbor] = DataConvert.to_int(walls[neighbor]) - 40
+	var gold := state.gold
+	var paid := state.economy.repair_cost
+	assert_eq(
+		CampaignFort.repair_all(state, db),
+		"Repairs done for %d gold. Gates still need a working smithy." % paid
+	)
+	assert_eq(state.gold, gold - paid)
+	assert_eq(state.fort["walls"][gate_index], gate_before)
+	assert_eq(state.fort["walls"][neighbor], siege.fortress.segment(neighbor).max_hp)
+	assert_eq(CampaignFort.repair_all(state, db), CampaignSmithy.GATE_LOCK)
+	assert_eq(state.gold, gold - paid, "repeating the action charges nothing for the blocked gate")
+	assert_empty(state.audit())
+
+
+func test_bulk_repair_matches_the_round_robin_orders_with_tight_spending() -> void:
+	var state := CampaignState.start(db, 12, 0, 0)
+	CampaignSupplyFixture.commission(db, state)
+	var layout := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.restore(layout, state.fort)
+	var walls: Array = state.fort["walls"]
+	for index: int in [1, layout.fortress.gate_index, 7, 13, 16]:
+		walls[index] = DataConvert.to_int(walls[index]) - 360
+	state.pay("stock", state.gold - 271)
+	var reference := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(reference != null)
+	if reference == null:
+		return
+	var progress := true
+	var num_sections := CampaignWideWalls.count_sections(reference.fort)
+	while progress:
+		progress = false
+		for index in num_sections:
+			var why := CampaignFort.change(reference, db, SiegeCommand.Action.REPAIR, index, &"")
+			progress = progress or why.is_empty()
+	assert_true(CampaignFort.repair_all(state, db).begins_with("Repairs done for"))
+	assert_eq(CampaignCodec.encode(state), CampaignCodec.encode(reference))
+	assert_empty(state.audit())

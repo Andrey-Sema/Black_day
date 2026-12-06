@@ -116,7 +116,7 @@ func test_the_survey_bot_spends_renown_like_a_player() -> void:
 ## bought nothing for anyone with a smithy.
 func test_garrison_armour_adds_to_the_smithy() -> void:
 	var state := CampaignState.start(db, 9, 1, 0)
-	assert_eq(state.build(db, "smithy"), "")
+	CampaignSupplyFixture.commission(db, state)
 	state.keep = {"garrison": 3}
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	assert_eq(world.supplies.armor, 2 + db.rules.keep.armor, "smithy plus garrison works")

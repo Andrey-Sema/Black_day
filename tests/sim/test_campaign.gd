@@ -22,6 +22,8 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 	assert_eq(full.hire(db, &"archer"), "No space for this squad.")
 	assert_eq(state.build(db, "smithy"), "")
 	assert_eq(state.build(db, "market"), "", "the market feeds the garrison (0.17.0)")
+	CampaignSupplyFixture.commission(db, state)
+	CampaignSupplyFixture.stock(db, state)
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, center, &""), "")
 	assert_eq(
 		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center - spacing, &"arrow"),

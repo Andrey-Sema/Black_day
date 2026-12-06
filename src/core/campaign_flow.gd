@@ -2,6 +2,7 @@ class_name CampaignFlow
 extends RefCounted
 
 const PHASE := CampaignState.Phase
+const WORKSHOP_ACTIONS: Array[String] = ["promote", "school_research"]
 
 var state: CampaignState
 var requests: Array[PackedStringArray] = []
@@ -21,7 +22,18 @@ func reset(database: GameDB, seed_id: int, menu: CommanderMenu) -> void:
 
 
 func receive(action: String, argument: String) -> void:
-	requests.append(PackedStringArray([action, argument]))
+	var request := PackedStringArray([action, argument])
+	if action in WORKSHOP_ACTIONS:
+		request.append(_workshop_context())
+	requests.append(request)
+
+
+## A click belongs to the preparations that were visible when it was queued. Day changes
+## and restore/scene switches must not spend gold from a different set of preparations.
+func _workshop_context() -> String:
+	if state == null:
+		return ""
+	return "%d/%d/%d" % [state.get_instance_id(), state.day, state.phase]
 
 
 func process(world: SimWorld, menu: CommanderMenu) -> bool:
@@ -37,6 +49,13 @@ func process(world: SimWorld, menu: CommanderMenu) -> bool:
 	var queue := requests
 	requests = []
 	for request in queue:
+		if (
+			request[0] in WORKSHOP_ACTIONS
+			and (request.size() != 3 or request[2] != _workshop_context())
+		):
+			if notice.is_empty():
+				notice = "Preparations changed. Choose the workshop action again."
+			continue
 		var applied := false
 		match request[0]:
 			"build_expedition":
@@ -73,8 +92,9 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				"build",
 				"refill",
 				"crew",
-				"tiltyard",
-				"school",
+				"promote",
+				"school_research",
+				"smithy_crew",
 				"repair_gate",
 				"stall",
 				"market_preorder",
@@ -106,8 +126,20 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = Settlement.refill(state, db, argument.to_int())
 		"crew":
 			notice = Settlement.crew(state, argument.to_int())
-		"tiltyard", "school":
-			notice = Settlement.drill(state, db, argument.to_int(), action)
+		"promote":
+			var choice := argument.split(" ", false)
+			if choice.size() != 2 or not choice[0].is_valid_int():
+				notice = "Choose a fit squad."
+			else:
+				notice = Tiltyard.promote(state, db, choice[0].to_int(), StringName(choice[1]))
+		"school_research":
+			notice = (
+				BowSchool.upgrade(state, argument.to_int())
+				if argument.is_valid_int()
+				else "Research the previous stage first."
+			)
+		"smithy_crew":
+			notice = CampaignSmithy.crew(state, argument.to_int())
 		"repair_gate":
 			notice = CampaignEvents.repair_gate(state)
 		"gear":

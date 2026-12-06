@@ -193,8 +193,6 @@ func _squads_page() -> VBoxContainer:
 	town.add_child(_townsfolk)
 	for entry: Array in [
 		["refill", "Refill squad", "A reservist joins the chosen squad (morning, houses)."],
-		["tiltyard", "Tiltyard", "Drill the chosen foot or horse squad for good (tiltyard)."],
-		["school", "School", "Drill the chosen shooter squad for good (school of bow and powder)."],
 	]:
 		var drill := _tile(town, str(entry[1]), &"heroes", str(entry[0]), _roster)
 		drill.tooltip_text = str(entry[2])
@@ -494,6 +492,9 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		_afford(button, state.gold)
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
+	if manage and _gate_tile.visible:
+		var gate_lock := CampaignSmithy.gate_refusal(state)
+		_allow(_gate_tile, gate_lock.is_empty(), gate_lock)
 	_banner.disabled = not manage
 	_townsfolk.text = tr("%d townsfolk · %d at the quarry") % [state.reserve, state.quarry_crew]
 	if state.working("armory"):

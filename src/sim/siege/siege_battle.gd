@@ -26,6 +26,7 @@ var catalog: SiegeCatalog
 var fortress: SiegeFortress
 ## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.
 var west_support_v2: bool
+var enemy_engine_hp_percent: int = 100
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.
 var towers: Dictionary[int, SiegeTower] = {}
@@ -100,8 +101,14 @@ func _init(p_catalog: SiegeCatalog, bounds: Rect2, legacy_march: bool = false) -
 	keep = SiegeKeep.new(catalog, Vector2(objective_x, gate_road))
 
 
-func add_machine(kind: StringName, section: int, position: Vector2) -> SiegeMachine:
+## Hostile hardware has separate durability from the player’s equipment.
+func add_machine(
+	kind: StringName, section: int, position: Vector2, hostile: bool = false
+) -> SiegeMachine:
 	var machine := SiegeMachine.new(_next_engine_id, catalog.machines[kind], section, position)
+	if hostile and machine.profile.mode in [&"access", &"ram", &"lob", &"bolt", &"ball"]:
+		machine.max_hp = (machine.max_hp * enemy_engine_hp_percent + 50) / 100
+		machine.hp = machine.max_hp
 	machines.append(machine)
 	_machines_by_id[machine.id] = machine
 	_next_engine_id += 1
@@ -164,6 +171,8 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
+	if section.gate and CampaignSmithy.siege_gate_blocked(world, self):
+		return
 	if section.dismantled or section.captured or section.heat_until > world.tick:
 		return
 	if section.hp == 0 and fortress.occupied(section, world.units):

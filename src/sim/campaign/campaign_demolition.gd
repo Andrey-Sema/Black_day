@@ -194,6 +194,8 @@ static func work(state: CampaignState, db: GameDB, point: Vector2) -> String:
 	):
 		state.buildings[building.kind] = remaining
 	else:
+		if building.kind == "smithy":
+			CampaignSmithy.release(state)
 		state.buildings.erase(building.kind)
 		state.idle_buildings.erase(building.kind)
 	return _done(state, siege, refund)

@@ -27,6 +27,60 @@ static func pay_for(
 	return ""
 
 
+## A shared transaction: touching the wall and debiting the ledger are both conditional.
+static func mend_paid_section(
+	state: CampaignState, siege: SiegeBattle, wall: SiegeSegment
+) -> String:
+	if not siege.needs_repair(wall):
+		return "This section is already repaired."
+	if wall.gate:
+		var refusal := CampaignSmithy.gate_refusal(state)
+		if not refusal.is_empty():
+			return refusal
+	var cost := Doctrine.discount(
+		state, "repair_percent", CampaignFort.repair_price(state.economy, wall)
+	)
+	if state.gold < cost:
+		return "This work costs %d gold." % cost
+	state.pay("fort", cost)
+	mend_section(state, siege, wall)
+	return ""
+
+
+## Repairs all legal wall jobs in the same round-robin order as individual orders,
+## but restores/saves the fortress only once. Skip gated jobs without hiding actual spend.
+static func all_walls(state: CampaignState, db: GameDB) -> String:
+	if not state.can_manage():
+		return "Fortification work is available in the morning and at night."
+	var saved := CampaignBuildings.ready_fort(state, db)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
+	CampaignFort.restore(siege, saved)
+	var count := CampaignPerimeter.count_sections(siege.fortress)
+	var field_cost := price(state)
+	var before := state.gold
+	var progress := true
+	var skipped_gate := false
+	while progress:
+		progress = false
+		for index in count:
+			var wall := siege.fortress.segment(index)
+			var result := mend_paid_section(state, siege, wall)
+			progress = progress or result.is_empty()
+			skipped_gate = skipped_gate or result == CampaignSmithy.GATE_LOCK
+		for wall in siege.works.walls:
+			if state.gold >= field_cost and wall.hp < wall.max_hp:
+				state.pay("fort", field_cost)
+				wall.hp = mini(wall.max_hp, wall.hp + CampaignFort.repair_amount(state))
+				progress = true
+	var spent := before - state.gold
+	if spent > 0:
+		CampaignFort.store(state, siege)
+		if skipped_gate:
+			return "Repairs done for %d gold. Gates still need a working smithy." % spent
+		return "Repairs done for %d gold." % spent
+	return CampaignSmithy.GATE_LOCK if skipped_gate else "Nothing needs repair."
+
+
 static func mend_section(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> void:
 	var rebuilding := wall.hp == 0
 	wall.repair(CampaignFort.repair_amount(state))

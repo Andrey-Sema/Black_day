@@ -7,7 +7,6 @@ const RANSOM_LIMIT: int = 12
 ## Kills that pay rent in one battle at most (keeps the ledger check bounded).
 const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
-## Waves of a story mission recorded before replays stored their own count.
 const STORY_WAVES: int = 2
 ## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
 const MAX_WAVES: int = 6
@@ -37,7 +36,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"mana": state.mana,
 		"armor":
 		(
-			(2 if state.working("smithy") else 0)
+			(2 if CampaignSmithy.full(state) else 0)
 			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
 		),
 		"fort":
@@ -45,6 +44,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"castle": state.building_count("castle"),
 		"hard": CampaignEvents.hard(state),
 		"gate_broken": state.gate_broken,
+		"smithy_working": CampaignSmithy.staffed(state),
 		"traitor_bonus": state.traitor_bonus,
 		"sabotage": _sabotage_targets(state),
 		"roster": state.roster.duplicate(true),
@@ -54,6 +54,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"quarry_workers": Settlement.quarry_workers(state),
 		"school": state.working("school"),
 		"barracks_drill": state.working("barracks"),
+		Tiltyard.ACTIVE: not state.story_assault and state.working(Settlement.TILTYARD),
 		"hungry": state.hungry,
 		"books": state.books.duplicate(true),
 		"doctrine": Doctrine.battle_effects(state),
@@ -64,6 +65,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
+	BowSchool.prepare(state, db, works)
 	if raid and db != null:
 		works["raid_offers"] = _raid_offers(state, db)
 		works["raid_kits"] = state.kits
@@ -164,6 +166,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var barracks_drill := PackedInt32Array()
 	if DataConvert.to_bool(configuration.get("barracks_drill")):
 		barracks_drill = BarracksDrill.select_squads(world.db, roster)
+	var yard_drill := PackedInt32Array()
+	if DataConvert.to_bool(configuration.get(Tiltyard.ACTIVE)):
+		yard_drill = Tiltyard.training(world.db, roster)
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
@@ -220,7 +225,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
-		Settlement.equip(world, squad, row)
+		if DataConvert.to_int(row["id"]) in yard_drill:
+			Tiltyard.equip(world, squad)
+		if (
+			not configuration.has(Tiltyard.ACTIVE)
+			or str(row.get(Settlement.DRILL, "")) != Settlement.TILTYARD
+		):
+			Settlement.equip(world, squad, row)
 		BattleSupplies.drill_garrison(world, squad)
 		if DataConvert.to_int(row["id"]) in barracks_drill:
 			BarracksDrill.apply(world.db.rules.buildings, squad)
@@ -373,8 +384,7 @@ static func raid_due(state: CampaignState) -> bool:
 static func defense_raid_due(state: CampaignState) -> bool:
 	if state.raided or state.day >= state.duration:
 		return false
-	# 0.19.0: every even night brings a raid, whatever the difficulty (a playtest: long scenes
-	# needed the nights to matter); the oath of night raids brings one every night.
+	# Even nights bring a raid; the oath brings one every night.
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
@@ -393,8 +403,7 @@ static func barn_today(state: CampaignState) -> Dictionary:
 	}
 
 
-## Squads the player may still hire during tonight's raid: economy.raid_hires, as far as the
-## keep has room for them.
+## Hires still available tonight, bounded by the keep's free slots.
 static func raid_room(state: CampaignState) -> int:
 	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
 
@@ -497,6 +506,10 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	amount += amount * Doctrine.value(state, "reward_percent") / 100
 	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
 	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
+	if world.supplies.shooter_gold > 0:
+		reward += state.earn(
+			"school_raid" if raid else "school_assault", world.supplies.shooter_gold
+		)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)

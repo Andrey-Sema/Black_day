@@ -91,7 +91,8 @@ static func rings(
 
 
 static func attack_reach(squad: SimSquad) -> float:
-	return squad.def.attack_range + squad.def.radius if squad.def.attack_range > 0.0 else 0.0
+	var reach := squad.attack_range()
+	return reach + squad.def.radius if reach > 0.0 else 0.0
 
 
 static func preview(canvas: CanvasItem, squad: SimSquad, point: Vector2) -> void:

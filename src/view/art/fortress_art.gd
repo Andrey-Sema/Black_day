@@ -67,7 +67,7 @@ static func ram(
 		mode = 3
 	elif machine.heat_until > tick:
 		mode = 2
-	elif machine.hp * 2 < machine.profile.hp:
+	elif machine.hp * 2 < machine.max_hp:
 		mode = 1
 	var shift := MarchFortress.ram_shift(machine, tick)
 	if mode != 3:

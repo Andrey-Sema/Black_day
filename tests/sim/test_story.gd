@@ -298,6 +298,8 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 		gate += 1
 	var stock := (first.fort["towers"] as Dictionary).size()
 	assert_eq(CampaignFort.rebuild(first, db), "There is nothing to fortify as before.")
+	CampaignSupplyFixture.commission(db, first)
+	CampaignSupplyFixture.stock(db, first)
 	assert_eq(CampaignFort.change(first, db, action.BUILD_TOWER, gate + 1, &"mortar"), "")
 	assert_eq(CampaignFort.change(first, db, action.UPGRADE_RANGE, gate + 1, &""), "")
 	assert_eq(CampaignFort.change(first, db, action.BUILD_TRAP, gate, &"caltrops"), "")
@@ -307,6 +309,8 @@ func test_fortify_as_before_rebuilds_the_last_battles_works() -> void:
 	assert_eq((next.fort["towers"] as Dictionary).size(), stock, "a new scene, a new keep")
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(next), db)
 	assert_true(loaded != null and not loaded.fort_plan.is_empty(), "the plan is saved")
+	CampaignSupplyFixture.commission(db, loaded)
+	CampaignSupplyFixture.stock(db, loaded)
 	var price := db.siege.towers[&"mortar"].cost + db.rules.economy.range_upgrade_cost
 	price += db.siege.traps[&"caltrops"].cost
 	assert_eq(CampaignFort.rebuild(loaded, db), "Fortified as before for %d gold." % price)

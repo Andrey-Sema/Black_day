@@ -30,7 +30,11 @@ static func rows(state: CampaignState, building: String) -> Array:
 			)
 		"infirmary":
 			shown.append_array(UiHints.infirmary_rows(state))
+		"smithy":
+			shown.append([UiText.t("Metal in store"), str(state.metal)])
+			shown.append([UiText.t("Workers"), str(state.smithy_crew)])
 		"armory":
+			shown.append([UiText.t("Metal in store"), str(state.metal)])
 			shown.append([UiText.t("Weapon kits"), str(state.kits)])
 		"tenement":
 			var economy := state.economy

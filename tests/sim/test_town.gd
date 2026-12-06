@@ -80,7 +80,9 @@ func test_a_market_without_gold_for_food_leaves_the_garrison_hungry() -> void:
 func test_the_stall_of_a_market_of_rank_two_sells_its_offers_once() -> void:
 	var state := _state()
 	assert_eq(state.build(_db, "market"), "")
-	assert_eq(state.stall.size(), 2, "rank 1 has two merchant lots")
+	assert_eq(
+		state.stall.size(), _db.rules.town.stall_basic_offers, "rank I has four merchant lots"
+	)
 	assert_eq(state.building_price("market"), _db.rules.town.market_upgrade_cost)
 	assert_eq(state.build(_db, "market"), "", "the second rank needs no new plot")
 	assert_eq(state.building_count("market"), 2)
@@ -167,6 +169,8 @@ func test_the_armory_forges_kits_that_make_hiring_cheaper() -> void:
 	var state := _state()
 	var def := _db.get_unit(&"militia")
 	var price := state.hire_price(def)
+	CampaignSupplyFixture.commission(_db, state)
+	CampaignSupplyFixture.stock(_db, state)
 	assert_eq(state.build(_db, "armory"), "")
 	var town := _db.rules.town
 	assert_eq(state.kits, town.armory_daily_kits, "the first kits come with the armory")
@@ -367,7 +371,7 @@ func test_market_preorder_survives_save_and_only_delivers_once_at_dawn() -> void
 		current.day += 1
 		TownLife.morning(current)
 		assert_eq(current.market_preorder, "")
-		assert_eq(current.stall.size(), 2)
+		assert_eq(current.stall.size(), _db.rules.town.stall_basic_offers)
 		assert_eq(current.stall[0]["kind"], "powder")
 		assert_eq(TownLife.offer_price(current.stall[0]), 20)
 		assert_eq(

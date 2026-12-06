@@ -31,6 +31,21 @@ var market_upgrade_cost: int
 ## what it saves. Book of the art of war: a branch's squads get book_percent percent more of
 ## two of their qualities and shrug off book_ward_percent percent of every blow to their resolve.
 var stall_offers: int
+var stall_basic_offers: int
+var smithy_crew_cap: int
+var smithy_upgrade_cost: int
+var smithy_metal_one: int
+var smithy_metal_full: int
+var smithy_metal_upgrade: int
+var smithy_gold_min: int
+var smithy_gold_max: int
+var smithy_gold_upgrade_min: int
+var smithy_gold_upgrade_max: int
+var metal_cap: int
+var metal_price: int
+var metal_shipment: int
+var armor_kit_metal: int
+var tower_metal: int
 var stall_powder_price: int
 var stall_powder_shipment: int
 var voucher_min_percent: int

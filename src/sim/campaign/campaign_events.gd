@@ -108,6 +108,9 @@ static func repair_gate(state: CampaignState) -> String:
 		return "The gate needs no repair."
 	if state.gold < rules.gate_repair_cost:
 		return "Mending the gate costs %d gold." % rules.gate_repair_cost
+	var refusal := CampaignSmithy.gate_refusal(state)
+	if not refusal.is_empty():
+		return refusal
 	state.pay("fort", rules.gate_repair_cost)
 	state.gate_broken = false
 	return ""
