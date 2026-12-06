@@ -99,6 +99,11 @@ static func install(world: SimWorld, settings: Dictionary) -> void:
 	var gate := wall.segments[wall.gate_index]
 	if task.kind == "reserve":
 		task.point = world.siege.keep.point + Vector2(80.0, 90.0)
+		if world.supplies != null and world.supplies.well_mustering and wall.ring != null:
+			# The reserve is a deliberate order, not the well's default gathering point.
+			var inside := wall.courtyard_bounds().grow(-task.radius - 16.0)
+			var command_post := world.siege.keep.point + Vector2(-90.0, -185.0)
+			task.point = command_post.clamp(inside.position, inside.end)
 	elif task.kind == "escort":
 		task.point = wall.face(gate, 1, 245.0)
 		task.goal = wall.face(gate, 0, 85.0)
