@@ -25,9 +25,13 @@ func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
 		var config: Dictionary = replay.setup["campaign"]
 		var enemy := DataConvert.to_int(config["story_budget"])
 		var percents: Array[int] = [115, 120, 130, 138, 145, 148, 152, 156, 160]
-		assert_eq(state.gold, enemy * percents[act - 1] / 100, id)
+		assert_eq(state.gold, enemy * percents[act - 1] / 100 + 220, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
+		var world := BattleSetup.from_replay(db, replay)
+		assert_true(world.assault_player != null, id)
+		if world.assault_player != null:
+			assert_eq(world.assault_player.starting_gold, state.gold, "live purse: " + id)
 		assert_empty(state.audit())
 	assert_eq(seen, [1, 2, 3, 4, 5, 6, 7, 8, 9])
 	var late := _state("white_harbor")
@@ -167,6 +171,35 @@ func test_attack_victory_keeps_army_but_not_occupied_fort_or_purse() -> void:
 	assert_eq(defense.gold, defense.economy.story_base_gold, "expedition gold cannot carry over")
 	assert_eq(defense.roster.size(), state.roster.size())
 	assert_false(_world(defense).attacker_controlled)
+
+
+func test_a_breach_consumes_the_deployed_ladder_but_keeps_other_machines() -> void:
+	var state := _state("ridge_pass")
+	assert_true(CampaignBattle.begin(state, false))
+	var world := _world(state)
+	var siege := world.siege
+	var ram := siege.machines[0]
+	var ladder := siege.machines[1]
+	var wall := siege.fortress
+	var zone := wall.segment(ladder.target_section)
+	assert_eq(ladder.profile.id, &"ladder")
+	assert_eq(world.assault_player.engine_room(world), 0)
+	ladder.state = SiegeMachine.State.ACCESS
+	ladder.player_ordered = true
+	ram.player_ordered = true
+	siege.damage_wall(world, zone, zone.hp)
+	world.step()
+	assert_true(zone.passable())
+	assert_false(ladder.active(), "a deployed ladder does not occupy an engine slot after a breach")
+	assert_true(ram.active(), "the undeployed machine can still be retargeted")
+	assert_false(ram.player_ordered)
+	assert_eq(world.assault_player.engine_room(world), 1)
+	assert_true(world.queue_command(AssaultPlayerCommand.hire_engine(world.tick + 1, &"ladder")))
+	world.step()
+	assert_eq(world.assault_player.engine_room(world), 0)
+	assert_eq(siege.machines[-1].profile.id, &"ladder")
+	assert_false(siege.machines[-1].player_ordered)
+	assert_empty(world.validate())
 
 
 func _state(mission: String) -> CampaignState:

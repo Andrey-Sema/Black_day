@@ -450,7 +450,8 @@ func _draw() -> void:
 		BuildPlacement.field_point(pointer),
 		building_towers or (selected_tower == null and _hud.bar.current == &"towers"),
 		placing.profile if building_towers else &"",
-		selected_tower
+		selected_tower,
+		placing.tower_wall(world.siege, pointer) if building_towers else null
 	)
 	if (
 		not placing.active

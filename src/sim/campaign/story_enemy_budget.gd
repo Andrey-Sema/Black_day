@@ -22,7 +22,43 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 			StoryCatalog.MIN_BUDGET,
 			gold * (100 - StoryOpening.reward(db, StoryOpening.RIDGE)) / 100
 		)
+	var fort: Dictionary = settings.get("fort", {})
+	var west_field := not state.story_assault and DataConvert.to_bool(fort.get("west_field"))
+	if raid and west_field:
+		settings["west_raid"] = true
+	if not raid and west_field:
+		var share := director.west_front_bonus_percent
+		var desired := gold * share / 100
+		var combined := mini(gold + desired, limit)
+		var west := desired if gold + desired <= limit else combined * share / (100 + share)
+		settings["west_budget"] = west
+		gold = combined - west
 	settings["story_budget"] = gold
+
+
+static func install(world: SimWorld, configuration: Dictionary) -> bool:
+	if not configuration.has("story_budget") or str(configuration.get("mission", "")).is_empty():
+		return false
+	var commander := world.commander
+	var ceiling := world.db.rules.director.story_daily_enemy_cap
+	commander.budget_ceiling = clampi(
+		DataConvert.to_int(configuration.get("story_budget_limit"), ceiling), 0, ceiling
+	)
+	commander.budget = clampi(
+		DataConvert.to_int(configuration["story_budget"]), 0, commander.budget_ceiling
+	)
+	commander.west_raid = (
+		world.siege.fortress.west_field
+		and commander.raid
+		and DataConvert.to_bool(configuration.get("west_raid"))
+	)
+	if world.siege.fortress.west_field and not commander.raid:
+		commander.west_budget = clampi(
+			DataConvert.to_int(configuration.get("west_budget")),
+			0,
+			commander.budget_ceiling - commander.budget
+		)
+	return true
 
 
 static func _assault_gold(state: CampaignState, db: GameDB) -> int:

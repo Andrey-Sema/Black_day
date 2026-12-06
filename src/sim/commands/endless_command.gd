@@ -141,7 +141,7 @@ static func repair_tower(world: SimWorld, tower: SiegeTower, camp: EndlessCamp) 
 		or tower.struck_until > world.tick
 	):
 		return false
-	if not tower.on_field() and world.siege.fortress.segments[tower.section].captured:
+	if not tower.on_field() and world.siege.fortress.segment(tower.section).captured:
 		return false
 	tower.hp = mini(full, tower.hp + maxi(1, full * economy.tower_repair_percent / 100))
 	camp.gold -= economy.repair_cost

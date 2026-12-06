@@ -34,7 +34,7 @@ static func field_point(canvas_point: Vector2) -> Vector2:
 ## The order to build the armed work at [param canvas_point].
 func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 	var at := field_point(canvas_point)
-	var rampart := _tower_wall(world.siege, canvas_point)
+	var rampart := tower_wall(world.siege, canvas_point)
 	if rampart != null:
 		return SiegeCommand.create(
 			0, SiegeCommand.Action.BUILD_WALL_TOWER, rampart.index, [], profile
@@ -66,34 +66,32 @@ func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 func preview_operation(siege: SiegeBattle, canvas_point: Vector2) -> SiegeCommand.Action:
 	return (
 		SiegeCommand.Action.BUILD_WALL_TOWER
-		if _tower_wall(siege, canvas_point) != null
+		if tower_wall(siege, canvas_point) != null
 		else operation
 	)
 
 
-func _tower_wall(siege: SiegeBattle, canvas_point: Vector2) -> SiegeSegment:
+func tower_wall(siege: SiegeBattle, canvas_point: Vector2) -> SiegeSegment:
 	if siege == null or operation != SiegeCommand.Action.BUILD_TOWER:
 		return null
 	var wall := siege.fortress
 	var addition := FieldWorksArt.pick_wall(siege, canvas_point)
 	if addition != null:
 		return siege.works.attached_section(addition.center, addition.across)
-	if absf(canvas_point.x - wall.x) > wall.half_width:
-		return null
 	var elevated := canvas_point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
-	var at := field_point(elevated)
-	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
-		at = field_point(canvas_point)
-	if at.y < wall.bounds.position.y or at.y > wall.bounds.end.y:
+	var block := SiegeView.curtain_at(wall, field_point(elevated))
+	if block == null:
+		block = SiegeView.curtain_at(wall, field_point(canvas_point))
+	if block == null or (wall.outward(block).x < 0.0 and not wall.west_field):
 		return null
-	return wall.section_at(at.y)
+	return block
 
 
 ## Outline of the armed work at [param canvas_point] on [param canvas].
 func draw(canvas: Node2D, world: SimWorld, canvas_point: Vector2) -> void:
 	if not active or world.siege == null:
 		return
-	var rampart := _tower_wall(world.siege, canvas_point)
+	var rampart := tower_wall(world.siege, canvas_point)
 	if rampart != null:
 		_draw_wall_tower(canvas, world, rampart, canvas_point)
 		return
@@ -146,8 +144,9 @@ func _draw_wall_tower(
 	if problem.is_empty():
 		problem = refusal
 	var color := FITS if problem.is_empty() else BLOCKED
-	var left := wall.x - wall.half_width
-	var right := wall.x + wall.half_width
+	var x := wall.center(section).x
+	var left := x - wall.half_width
+	var right := x + wall.half_width
 	var corners := PackedVector2Array(
 		[
 			BattleSpace.project(Vector2(left, section.band.x), wall.height),

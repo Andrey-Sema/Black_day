@@ -39,7 +39,7 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 		not squad.king_destination.is_finite()
 		and not squad.assault_marker.is_finite()
 		and squad.march_speed != 1.0
-		and (squad.anchor.x <= squad.march_x or _any_engaged(squad))
+		and (_march_reached(world, squad) or _any_engaged(squad))
 	):
 		squad.march_speed = 1.0
 	var previous_facing := squad.facing
@@ -72,6 +72,12 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 			squad.turn_to = Vector2.ZERO
 	if squad.facing != previous_facing:
 		squad.refresh_formation()
+
+
+static func _march_reached(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege != null and world.siege.fortress.west_section(squad.assault_lane):
+		return squad.anchor.x >= squad.march_x
+	return squad.anchor.x <= squad.march_x
 
 
 ## [param wanted] facing, reached from [param from] by at most MAX_TURN.
@@ -212,7 +218,11 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 		# breach. A short step left ran into the ring's corner by the field edge and whole
 		# squads stood in an open breach (0.21.0, the double-wall audit).
 		var keep := world.siege.keep.point
-		if world.siege.fortress.side(squad.anchor) > 0.0 and keep.is_finite():
+		var wall := world.siege.fortress
+		var west := wall.west_section(squad.assault_lane)
+		if west:
+			direction = 1.0
+		if (west or wall.side(squad.anchor) > 0.0) and keep.is_finite():
 			goal = keep
 	var behind := _nearest_enemy_behind(world, squad, direction)
 	if behind != null:
@@ -401,27 +411,46 @@ static func _uses_narrow_gate(world: SimWorld, squad: SimSquad, waypoint: Vector
 		return false
 	var wall := world.siege.fortress
 	var clearance := wall.half_width + squad.def.radius + 10.0
+	if wall.west_field and absf(squad.anchor.x - wall.ring.rear_x) <= clearance * 3.0:
+		return _through_gate(squad, waypoint, wall, wall.ring.rear_x, true)
 	if absf(squad.anchor.x - wall.x) > clearance * 3.0:
 		return false
-	var anchor_side := wall.side(squad.anchor)
-	var crossing := anchor_side != wall.side(waypoint)
-	var line := waypoint.y if absf(waypoint.x - wall.x) <= clearance else squad.anchor.y
+	return _through_gate(squad, waypoint, wall, wall.x, false)
+
+
+static func _through_gate(
+	squad: SimSquad, waypoint: Vector2, wall: SiegeFortress, x: float, rear: bool
+) -> bool:
+	var clearance := wall.half_width + squad.def.radius + 10.0
+	var anchor_side := squad.anchor.x < x
+	var crossing := anchor_side != (waypoint.x < x)
+	var line := waypoint.y if absf(waypoint.x - x) <= clearance else squad.anchor.y
 	if crossing:
-		line = wall.crossing_y(squad.anchor, waypoint)
-	var gate := wall.section_at(line)
-	if not gate.gate or gate.hp == 0 or not wall.passage_contains(gate, line, squad.def.radius):
+		line = SiegeFortress._y_at_x(squad.anchor, waypoint, x)
+	var gate := wall.ring.rear_section_at(line) if rear else wall.section_at(line)
+	var narrow := gate.gate and gate.hp > 0
+	if rear and not narrow:
+		narrow = gate.hp == 0 and gate.band.y - gate.band.x < squad.width()
+	if not narrow or not wall.passage_contains(gate, line, squad.def.radius):
 		return false
-	if crossing or absf(waypoint.x - wall.x) <= clearance:
+	if crossing or absf(waypoint.x - x) <= clearance:
 		return true
 	for member in squad.members:
-		if not member.withdrawing and wall.side(member.pos) != anchor_side:
+		if not member.withdrawing and (member.pos.x < x) != anchor_side:
 			return true
 	return false
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:
 	var current := world.get_squad(squad.target_squad_id)
-	var lost := squad.target_squad_id != -1 and (current == null or not current.is_alive())
+	var keep_order := squad.order_prioritize_keep and squad.order == SimSquad.Order.ATTACK_MOVE
+	var drop_routed := keep_order and current != null and current.routed
+	var lost := (
+		squad.target_squad_id != -1 and (current == null or not current.is_alive() or drop_routed)
+	)
+	if drop_routed:
+		squad.target_squad_id = -1
+		current = null
 	if not lost and (world.tick + squad.retarget_phase) % RETARGET_PERIOD != 0:
 		return current
 	var reach := squad.def.sight_range + squad.width()
@@ -467,7 +496,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if current != null and not candidates.has(current):
 		candidates.append(current)
 	for other in candidates:
-		if other.team == team:
+		if other.team == team or (keep_order and other.routed):
 			continue
 		var dist := anchor.distance_squared_to(other.anchor)
 		# Distance first, it is the cheapest filter. With morale weights only the reach

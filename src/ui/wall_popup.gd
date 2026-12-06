@@ -19,6 +19,8 @@ var _work_point := Vector2.INF
 var _ring_section: int = -1
 var _ring_door := Button.new()
 var _ring_grate := Button.new()
+var _door_order := ACTION.OPEN_GATE
+var _grate_order := ACTION.LOWER_GRATE
 var _reinforce := Button.new()
 var _field_repair := Button.new()
 var _squad_ids: Array[PackedInt32Array] = []
@@ -79,8 +81,8 @@ func _ready() -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.hide()
 		_actions.add_child(button)
-	_ring_door.pressed.connect(_request.bind(ACTION.OPEN_GATE))
-	_ring_grate.pressed.connect(_request.bind(ACTION.LOWER_GRATE))
+	_ring_door.pressed.connect(func() -> void: _request_gate(_door_order))
+	_ring_grate.pressed.connect(func() -> void: _request_gate(_grate_order))
 	_squads_caption.text = "Defenders on this section:"
 	_squads_caption.add_theme_color_override("font_color", Color("9fb0bd"))
 	body.add_child(_squads_caption)
@@ -156,7 +158,7 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 	var tower := siege_panel.chosen_tower(siege)
 	var has_tower := tower != null and tower.hp > 0
 	_title.text = (
-		tr("Gate %d") % (section.index + 1)
+		SiegeGatePicker.label(siege.fortress, section)
 		if section.gate
 		else tr("Section %d") % (section.index + 1)
 	)
@@ -206,6 +208,13 @@ func _request(action: SiegeCommand.Action) -> void:
 		siege_panel.request(action)
 
 
+## A gate's own controls already know the explicit operation, regardless of the siege tab.
+func _request_gate(action: SiegeCommand.Action) -> void:
+	if _ring_section >= 0:
+		siege_panel.choose_gate(_ring_section)
+		siege_panel.order_requested.emit(action, _ring_section, &"", -1)
+
+
 func _reinforce_label(siege: SiegeBattle, campaign: CampaignState) -> void:
 	if campaign == null:
 		return
@@ -248,8 +257,11 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 	_field_repair.hide()
 	_squads_caption.hide()
 	_squads.hide()
-	var label := "Gate %d" if section.gate else "Section %d"
-	_title.text = tr(label) % (section.index + 1)
+	_title.text = (
+		SiegeGatePicker.label(world.siege.fortress, section)
+		if section.gate
+		else tr("Section %d") % (section.index + 1)
+	)
 	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
 	if not section.gate and section.tower_profile == &"":
 		var works := world.siege.works
@@ -273,6 +285,8 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
 		repair.show()
 	elif section.gate:
+		_door_order = ACTION.CLOSE_GATE if section.leaves_open else ACTION.OPEN_GATE
+		_grate_order = ACTION.LOWER_GRATE if section.grate_raised else ACTION.RAISE_GRATE
 		_ring_door.text = "Close gate" if section.leaves_open else "Open gate"
 		_ring_grate.text = "Lower grate" if section.grate_raised else "Raise grate"
 		_ring_door.disabled = not siege_panel.reason_for(ACTION.OPEN_GATE).is_empty()

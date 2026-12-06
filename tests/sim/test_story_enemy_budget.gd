@@ -30,6 +30,7 @@ func test_raid_and_market_cannot_break_the_shared_daily_cap() -> void:
 	state.challenge = 1
 	state.day = 8
 	state.duration = 10
+	state.fort["west_field"] = true
 	var rules := db.rules.director
 	rules.story_first_day_gold.fill(rules.story_daily_enemy_cap)
 	rules.story_last_day_gold.fill(rules.story_daily_enemy_cap)
@@ -41,13 +42,22 @@ func test_raid_and_market_cannot_break_the_shared_daily_cap() -> void:
 	var limit := world.commander.budget_ceiling
 	assert_true(limit < rules.story_daily_enemy_cap)
 	camp.open(world, world.commander, state.day, [])
-	assert_eq(world.commander.budget + camp.spent, limit, "market cannot mint past the cap")
+	assert_true(world.commander.west_budget > 0)
+	assert_eq(
+		world.commander.budget + world.commander.west_budget + camp.spent,
+		limit,
+		"market cannot mint past the cap, including the west detachment"
+	)
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(CampaignBattle.begin(state, true))
 	var replay := CampaignBattle.scenario(state, db)
 	var night := BattleSetup.from_replay(db, replay)
 	assert_true(night.commander.budget > 0, "the raid keeps its reserved gold")
-	assert_eq(night.commander.budget + world.commander.budget + camp.spent, 140000)
+	assert_eq(night.commander.west_budget, 0)
+	assert_eq(
+		night.commander.budget + world.commander.budget + world.commander.west_budget + camp.spent,
+		140000
+	)
 	var copy := BattleSetup.from_replay(db, Replay.from_dict(replay.to_dict()))
 	assert_eq(copy.commander.budget, night.commander.budget)
 	assert_eq(copy.checksum(), night.checksum())
@@ -62,7 +72,7 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 	assert_eq(supplies.salvage(state, false, db.story), 12)
 	for i in 300:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(supplies.salvage(state, false, db.story), 708, "80% of 885, above the old cap")
+	assert_eq(supplies.salvage(state, false, db.story), 750, "80% of 885 with the additional 6%")
 	assert_eq(supplies.salvage(state, true, db.story), 300)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))

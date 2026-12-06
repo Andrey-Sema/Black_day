@@ -7201,6 +7201,12 @@ msgstr "Этой постройки нет в плане лагеря."
 msgid "%s · resting until dawn"
 msgstr "%s · отдыхает до утра"
 
+msgid "Western assault · wave %d · section %d"
+msgstr "Штурм с запада · волна %d · участок %d"
+
+msgid "Western night raid · section %d"
+msgstr "Ночной рейд с запада · участок %d"
+
 msgid "Reserve"
 msgstr "Резерв"
 
@@ -7555,3 +7561,15 @@ msgstr "Утонувшая дорога"
 
 msgid "mission.fen_pale_bastion"
 msgstr "Бастион бледного фонаря"
+
+msgid "East · north"
+msgstr "Восток · север"
+
+msgid "East · south"
+msgstr "Восток · юг"
+
+msgid "West · north"
+msgstr "Запад · север"
+
+msgid "West · south"
+msgstr "Запад · юг"

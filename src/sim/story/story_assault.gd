@@ -3,6 +3,7 @@ extends RefCounted
 ## Expedition state belongs to a single battle/replay. The army progresses normally, but
 ## the garrison, fort, treasury and hardening cannot travel back into the defense branch.
 
+const KEEP_ORDERS_V1 := "expedition_keep_orders_v1"
 const REACH_MARGIN := 180.0
 const CAMP_X := 1160.0
 const STEP := 105.0
@@ -18,6 +19,7 @@ var engine_purchases: int
 var defender_powder: int
 var field_camp: StoryFieldCamp
 var garrison_response: StoryGarrisonResponse
+var prioritize_keep: bool
 var hired: Array[SimSquad] = []
 var room: int
 var spent: int
@@ -43,6 +45,19 @@ static func access_goal(world: SimWorld, squad: SimSquad) -> Vector2:
 	return goal
 
 
+## The command's shared destination, before its squads spread into formation.
+static func keep_order_at(world: SimWorld, point: Vector2) -> bool:
+	if (
+		world.assault_player == null
+		or not world.assault_player.prioritize_keep
+		or world.siege == null
+		or world.siege.keep == null
+	):
+		return false
+	var keep := world.siege.keep
+	return point.distance_squared_to(keep.point) <= keep.radius * keep.radius
+
+
 static func eligible(def: UnitDef) -> bool:
 	return def.is_hireable() and not def.flyer and not def.has_tag(&"mercenary")
 
@@ -54,7 +69,9 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 		var max_bonus := 0
 		for bonus in director.story_assault_bonus:
 			max_bonus = maxi(max_bonus, bonus)
-		state.expedition_limit = director.story_daily_enemy_cap * (100 + max_bonus) / 100
+		state.expedition_limit = _funded_budget(
+			db.rules.economy, director.story_daily_enemy_cap, max_bonus
+		)
 	else:
 		state.expedition_limit = 0
 
@@ -62,7 +79,11 @@ static func bind_state(state: CampaignState, db: GameDB) -> void:
 static func budget(db: GameDB, state: CampaignState, enemy_gold: int) -> int:
 	var act := DataConvert.to_int(db.story.nodes[state.story_id]["act"], 1)
 	var bonus := db.rules.director.story_assault_bonus[act - 1]
-	return enemy_gold * (100 + bonus) / 100
+	return _funded_budget(db.rules.economy, enemy_gold, bonus)
+
+
+static func _funded_budget(economy: RulesCatalog.Economy, enemy_gold: int, bonus: int) -> int:
+	return enemy_gold * (100 + bonus) / 100 + economy.story_expedition_opening_bonus
 
 
 static func fund(state: CampaignState, db: GameDB) -> void:
@@ -77,6 +98,7 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	replay.setup_id = "story_assault"
 	replay.setup["story_assault"] = true
 	replay.setup["expedition_field_v1"] = true
+	replay.setup[KEEP_ORDERS_V1] = true
 	if state.phase == CampaignState.Phase.MORNING:
 		replay.setup["expedition_preparing"] = true
 	replay.setup.erase("commander")
@@ -108,6 +130,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var row := db.story.nodes[mission]
 	var assault := StoryAssault.new()
 	world.assault_player = assault
+	assault.prioritize_keep = DataConvert.to_bool(replay.setup.get(KEEP_ORDERS_V1))
 	var field_support := DataConvert.to_bool(replay.setup.get("expedition_field_v1"))
 	assault.field_camp = StoryFieldCamp.new(db, field_support)
 	if field_support:
@@ -118,7 +141,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		DataConvert.to_int(configuration.get("story_budget")), 0, rules.story_daily_enemy_cap
 	)
 	var act := DataConvert.to_int(row["act"], 1)
-	var limit := assault.enemy_budget * (100 + rules.story_assault_bonus[act - 1]) / 100
+	var limit := _funded_budget(
+		db.rules.economy, assault.enemy_budget, rules.story_assault_bonus[act - 1]
+	)
 	assault.starting_gold = clampi(DataConvert.to_int(configuration.get("gold")), 0, limit)
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1

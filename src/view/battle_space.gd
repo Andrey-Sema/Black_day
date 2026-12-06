@@ -16,6 +16,11 @@ static func project(point: Vector2, elevation: float = 0.0) -> Vector2:
 	return PROJECTION * point - Vector2(0.0, elevation * HEIGHT)
 
 
+## Reflect a projected point in the vertical line through its ground anchor.
+static func facing_x(point: Vector2, pivot_x: float, bearing: float) -> Vector2:
+	return Vector2(pivot_x + (point.x - pivot_x) * bearing, point.y)
+
+
 static func unit_position(unit: SimUnit, alpha: float) -> Vector2:
 	return project(unit.prev_pos.lerp(unit.pos, alpha), unit.z)
 

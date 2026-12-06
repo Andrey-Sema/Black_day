@@ -1,0 +1,177 @@
+extends TestCase
+## The west field and curtain use the same projection, screen picks and landmarks as the east.
+
+var _world: SimWorld
+var _siege: SiegeBattle
+var _wall: SiegeFortress
+var _east: SiegeSegment
+var _west: SiegeSegment
+
+
+func before_each() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var bounds := db.siege.march_field(true)
+	_world = SimWorld.new(db, 23, bounds)
+	_siege = SiegeBattle.new(db.siege, bounds)
+	_world.siege = _siege
+	_wall = _siege.fortress
+	_east = _wall.segments[_wall.gate_index + 3]
+	_west = _wall.ring.rear_section_at(_east.center())
+
+
+func test_west_tower_preview_uses_the_drawn_rampart_and_points_outside() -> void:
+	var placement := BuildPlacement.new()
+	placement.arm(SiegeCommand.Action.BUILD_TOWER, &"cannon")
+	for block: SiegeSegment in [_east, _west]:
+		var at := _wall.center(block)
+		var walk := BattleSpace.project(at, _wall.height)
+		assert_eq(SiegeView.pick_wall(_siege, walk), block.index)
+		assert_eq(placement.tower_wall(_siege, walk), block)
+		var order := placement.command(_world, walk)
+		assert_eq(order.operation, SiegeCommand.Action.BUILD_WALL_TOWER)
+		assert_eq(order.target, block.index)
+		var rings := RangeRings.rings(_world, Selection.new(0), at, false, &"cannon", null, block)
+		assert_eq(rings.size(), 1)
+		assert_eq(rings[0][0], at)
+		var angle := DataConvert.to_float(rings[0][3])
+		assert_true(Vector2.from_angle(angle).is_equal_approx(_wall.outward(block)))
+	var west_gate := _wall.ring.rear_section_at(_wall.segments[_wall.gate_index].center())
+	west_gate.leaves_open = true
+	west_gate.grate_raised = true
+	assert_eq(
+		SiegeView.pick_wall(_siege, BattleSpace.project(_wall.center(west_gate), _wall.height)), -1
+	)
+
+
+func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_picking() -> void:
+	for block: SiegeSegment in [_east, _west]:
+		assert_true(WallTowerWorks.build(_siege, block.index, &"cannon"))
+	var east := _siege.tower_on(_east.index)
+	var west := _siege.tower_on(_west.index)
+	assert_true(east != null and west != null)
+	if east == null or west == null:
+		return
+	assert_true(east.site != west.site)
+	var mouths := PackedVector2Array()
+	for entry: SiegeTower in [east, west]:
+		var origin := entry.point(_wall)
+		var foot := MarchFortress.tower_foot(_siege, entry.site)
+		assert_eq(foot, BattleSpace.project(_wall.center(_wall.segment(entry.section))))
+		assert_eq(MarchFortress.pick_tower_body(_siege, foot - Vector2(0.0, 65.0)), entry)
+		var bearing := TowerArt.bearing(_wall, entry)
+		assert_eq(bearing, signf(entry.facing().x))
+		var target := origin + Vector2(bearing * 130.0, -18.0)
+		var shot := SiegeShot.new(SiegeShot.Target.AREA, 0, origin, target, 6, 5, 20)
+		shot.elevation = _wall.height
+		shot.look = &"cannon"
+		shot.bounces = true
+		var muzzle := SiegeFlightArt.muzzle_offset(_siege, shot)
+		assert_false(muzzle.is_zero_approx())
+		var body := TowerArt.tower_body(foot, entry, TowerArt.module_width(_siege, entry))
+		var mouth := SiegeFlightArt.flight(shot, 6, muzzle)
+		assert_eq(
+			mouth,
+			BattleSpace.facing_x(body.position + body.size * TowerArt.GUN_EXIT, foot.x, bearing)
+		)
+		mouths.append(mouth - foot)
+		assert_eq(SiegeFlightArt.flight(shot, 11, muzzle), BattleSpace.project(shot.point))
+		shot.kind = SiegeShot.Target.RICOCHET
+		assert_eq(SiegeFlightArt.muzzle_offset(_siege, shot), Vector2.ZERO)
+	assert_true(mouths[0].is_equal_approx(mouths[1] * Vector2(-1.0, 1.0)))
+
+
+func test_catapult_cup_and_ballista_bolt_mirror_around_the_tower_pivot() -> void:
+	var foot := Vector2(360.0, 440.0)
+	for kind: StringName in [&"ballista", &"catapult"]:
+		var body := TowerArt.artillery_body(foot, kind, TowerArt.own_picture(kind))
+		var east := TowerWeaponArt.launch(kind, body)
+		var west := TowerWeaponArt.launch(kind, body, foot.x, -1.0)
+		assert_near(east.x + west.x, 2.0 * foot.x)
+		assert_eq(east.y, west.y)
+	assert_eq(SiegeView.machine_bearing(_wall, _east), 1.0)
+	assert_eq(SiegeView.machine_bearing(_wall, _west), -1.0)
+
+
+func test_new_west_field_moves_outskirts_but_does_not_stretch_the_existing_ground_art() -> void:
+	var original := _world.db.siege.march_field()
+	assert_near(original.position.x - _world.bounds.position.x, 300.0)
+	assert_eq(original.end, _world.bounds.end)
+	var projected := BattleSpace.PROJECTION * _world.bounds
+	var ground := StonewatchGround.new()
+	ground._ready()
+	ground.render_battle(projected, _world, 0.0)
+	var surface := ground.material as ShaderMaterial
+	assert_eq(surface.get_shader_parameter("extent"), (BattleSpace.PROJECTION * original).size)
+	assert_eq(
+		surface.get_shader_parameter("field_rect"),
+		Vector4(projected.position.x, projected.position.y, projected.size.x, projected.size.y)
+	)
+	var reach := DataConvert.to_float(surface.get_shader_parameter("west_road_reach"))
+	assert_true(_wall.ring.rear_x - reach <= projected.position.x)
+	for house in ground._country.plan.village.houses:
+		assert_false(projected.has_point(house.foot), "the village is not a hidden field obstacle")
+	ground.free()
+	var camera := BattleCamera.new()
+	tree.root.add_child(camera)
+	camera.field = projected
+	camera.center_on(Vector2(projected.position.x - 100.0, projected.get_center().y))
+	assert_eq(camera.position.x, projected.position.x)
+	camera.free()
+
+
+func test_minimap_and_night_light_track_actual_west_gates() -> void:
+	var west_gate := _wall.ring.rear_section_at(_wall.segments[_wall.gate_index].center())
+	var point := _wall.center(west_gate)
+	var begin := _wall.position_on(west_gate, west_gate.band.x)
+	var end := _wall.position_on(west_gate, west_gate.band.y)
+	var map := Minimap.new()
+	map.update_map(_world, _world.bounds, PackedInt32Array())
+	assert_true(_map_segment(map, begin, end))
+	assert_eq(map._bounds, _world.bounds)
+	var lights := BattleAtmosphere.west_entrances(_siege)
+	assert_eq(lights.x, point.x)
+	assert_near(lights.y, BattleSpace.project(point).y)
+	west_gate.leaves_open = true
+	west_gate.grate_raised = true
+	_world.tick += 1
+	map.update_map(_world, _world.bounds, PackedInt32Array())
+	assert_false(_map_segment(map, begin, end), "an open rear gate is not drawn as a closed wall")
+	west_gate.hp = 0
+	assert_eq(BattleAtmosphere.west_entrances(_siege).y, 0.0)
+	assert_true(BattleAtmosphere.west_entrances(_siege).z > 0.0)
+	map.free()
+
+
+static func _map_segment(map: Minimap, begin: Vector2, end: Vector2) -> bool:
+	for i in range(0, map._wall_lines.size(), 2):
+		if map._wall_lines[i] == begin and map._wall_lines[i + 1] == end:
+			return true
+	return false
+
+
+func test_real_west_cannon_has_an_outward_shot_only_with_powder_and_a_target() -> void:
+	var economy := _world.db.rules.economy
+	var cost := economy.powder_per_cannon
+	_world.db.rules.misfortune.jam_chance = 0.0
+	_world.supplies = BattleSupplies.new({"powder": cost}, economy)
+	assert_true(WallTowerWorks.build(_siege, _west.index, &"cannon"))
+	var origin := _wall.center(_west)
+	_world.spawn_squad(&"militia", 1, origin + Vector2(130.0, 0.0), Vector2.LEFT)
+	SiegeWarfare.update(_world, _siege)
+	assert_eq(_siege.shots.size(), 0, "an enemy inside the castle is outside the cannon arc")
+	assert_eq(_world.supplies.powder, cost)
+	_world.spawn_squad(&"militia", 1, origin + Vector2(-207.0, 0.0), Vector2.RIGHT)
+	_world.supplies.powder = 0
+	SiegeWarfare.update(_world, _siege)
+	assert_eq(_siege.shots.size(), 0, "the visible target cannot be fired on without powder")
+	_world.supplies.powder = cost
+	SiegeWarfare.update(_world, _siege)
+	assert_eq(_siege.shots.size(), 1, "the same cannon fires once the powder is restored")
+	assert_eq(_world.supplies.powder, 0)
+	if _siege.shots.is_empty():
+		return
+	var shot := _siege.shots[0]
+	assert_eq(shot.look, &"cannon")
+	assert_true(shot.point.x < origin.x)
+	assert_false(SiegeFlightArt.muzzle_offset(_siege, shot).is_zero_approx())
+	assert_eq(SiegeFlightArt.launch_bearing(_siege, shot), -1.0)

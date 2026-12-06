@@ -7,7 +7,7 @@ const MAX_WORKS: int = 200
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 	var walls: Variant = fort.get("walls")
 	if walls is Array and CampaignWideWalls.is_march(db.siege, (walls as Array).size()):
-		return db.siege.march_field()
+		return db.siege.march_field(DataConvert.to_bool(fort.get("west_field")))
 	return BattleSetup.FIELD
 
 
@@ -56,6 +56,8 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		"warehouse": siege.powder_hp,
 		"works": works_of(siege.works),
 	}
+	if siege.fortress.bounds == siege.catalog.march_field(true):
+		data["west_field"] = true
 	CampaignPerimeter.snapshot(siege, data)
 	return data
 
@@ -203,7 +205,7 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var order := sites.keys()
 	order.sort()
 	for site: int in order:
-		_restore_tower(siege, site, towers[sites[site]] as Dictionary, data["walls"] as Array)
+		CampaignWallTower.restore(siege, site, towers[sites[site]] as Dictionary, data)
 	for section in siege.fortress.segments:
 		var key := str(section.index)
 		if traps.has(key):
@@ -213,19 +215,6 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 				trap.hp = DataConvert.to_int((traps[key] as Dictionary).get("hp"), trap.profile.hp)
 
 
-static func _restore_tower(siege: SiegeBattle, site: int, row: Dictionary, walls: Array) -> void:
-	var section := siege.fortress.section_at(site).index
-	siege.build_tower(section, StringName(str(row["kind"])), site)
-	var tower: SiegeTower = siege.towers.get(site)
-	if tower == null:
-		return
-	CampaignWallTower.restore_marker(siege, tower, row, DataConvert.to_int(walls[section]))
-	tower.level = DataConvert.to_int(row["level"], 1)
-	tower.branch = DataConvert.to_int(row["branch"]) as SiegeTower.Branch
-	tower.hp = clampi(DataConvert.to_int(row["hp"]), 1, tower.max_hp(siege.catalog))
-	CampaignTowerAim.restore(siege, tower, row)
-
-
 ## Tower site from a save row, or the section center for legacy saves.
 static func site_of(wall: SiegeFortress, key: String, row: Dictionary) -> int:
 	if row.has("site"):
@@ -233,9 +222,7 @@ static func site_of(wall: SiegeFortress, key: String, row: Dictionary) -> int:
 		if not (raw is int or raw is float) or str(DataConvert.to_int(raw)) != key:
 			return -1
 		var site := DataConvert.to_int(raw)
-		var field := wall.bounds
-		var inside := site >= field.position.y and site <= field.end.y
-		return site if inside else -1
+		return site if WallTowerWorks.section_for(wall, site) != null else -1
 	if not key.is_valid_int() or key != str(key.to_int()):
 		return -1
 	var index := key.to_int()
@@ -276,8 +263,9 @@ static func change(
 	if wall == null:
 		return "Choose a wall section."
 	if section >= siege.fortress.segments.size():
-		return CampaignPerimeter.repair(state, siege, wall, action)
-	if site >= 0 and siege.fortress.section_at(site).index != section:
+		if not CampaignWallTower.accepts_platform_work(siege.fortress, section, action):
+			return CampaignPerimeter.repair(state, siege, wall, action)
+	if site >= 0 and WallTowerWorks.section_for(siege.fortress, site) != wall:
 		return "Choose a wall section."
 	var spot := site if site >= 0 else WallTowerWorks.platform_site(siege.fortress, section)
 	var tower := siege.tower_near(site) if site >= 0 else siege.tower_on(section)
@@ -506,16 +494,26 @@ static func _rebuild_works(state: CampaignState, db: GameDB, works: Dictionary) 
 static func _rebuild_tower(state: CampaignState, db: GameDB, row: Dictionary) -> bool:
 	var economy := db.rules.economy
 	var site := DataConvert.to_int(row.get("site"))  # plans come from snapshots: sites are set
-	var section := SiegeFortress.new(db.siege, field_for(db, state.fort)).section_at(site).index
+	var wall := SiegeFortress.new(db.siege, field_for(db, state.fort))
+	var module := WallTowerWorks.section_for(wall, site)
+	if module == null:
+		return true
+	var section := module.index
 	var kind := StringName(str(row.get("kind")))
 	var built: Dictionary = (state.fort["towers"] as Dictionary).get(str(site), {})
 	if built.is_empty():
 		var profile: SiegeProfile = db.siege.towers.get(kind)
 		if profile == null:
 			return true
-		if state.gold < profile.cost:
+		var integrated := wall.west_section(section) and DataConvert.to_bool(row.get("in_wall"))
+		var cost := profile.cost
+		if integrated:
+			cost += roundi(db.siege.number("wall_tower_extra_cost"))
+		if state.gold < cost:
 			return false
-		var action := SiegeCommand.Action.BUILD_TOWER
+		var action := (
+			SiegeCommand.Action.BUILD_WALL_TOWER if integrated else SiegeCommand.Action.BUILD_TOWER
+		)
 		if not change(state, db, action, section, kind, site).is_empty():
 			return true  # the spot is taken or the wall is down: skip this tower
 		built = (state.fort["towers"] as Dictionary).get(str(site), {})

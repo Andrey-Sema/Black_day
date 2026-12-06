@@ -217,6 +217,7 @@ class Director:
 	## Story, per challenge: share of the mission budget and assault length, and waves.
 	var challenge_budget_percent: Array[int] = []
 	var story_daily_enemy_cap: int
+	var west_front_bonus_percent: int
 	var story_assault_bonus: Array[int] = []
 	var story_defense_grant: Array[int] = []
 	var story_garrison_percent: int
@@ -356,6 +357,7 @@ class Economy:
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
+	var salvage_bonus_percent: int
 	var assault_salvage_cap: int
 	var raid_salvage_cap: int
 	## Story-only payout rate and final salvage ceilings, before victory bonuses.
@@ -373,6 +375,7 @@ class Economy:
 	var light_loss_squads: int
 	## Story mode: gold at the start of the next scene = base + previous gold / divisor.
 	var story_base_gold: int
+	var story_expedition_opening_bonus: int
 	var story_gold_carry_divisor: int
 	## Story rewards between scenes.
 	var relic_powder: int

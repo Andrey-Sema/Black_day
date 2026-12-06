@@ -9,19 +9,21 @@ const BOMBARD := preload(ROOT + "bombard.png")
 const TOWER := preload(ROOT + "siege_tower.png")
 
 
-static func engine(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int) -> void:
+static func engine(
+	canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int, bearing := 1.0
+) -> void:
 	var foot := point + Vector2(0, 11)
 	var tint := Color("b2a18d") if machine.hp * 2 < machine.profile.hp else Color.WHITE
 	match machine.profile.mode:
 		&"lob":
 			var width := 111.0 if machine.profile.id == &"trebuchet" else 86.0
-			CitadelBuildings.paint(canvas, CATAPULT, foot, width, tint)
-			_arm(canvas, foot - Vector2(0, 29), arm_angle(machine, tick), width * .46)
+			CitadelBuildings.paint(canvas, CATAPULT, foot, width, tint, 0.5, bearing)
+			_arm(canvas, foot - Vector2(0, 29), arm_angle(machine, tick), width * .46, bearing)
 		&"ball":
-			var at := foot + Vector2(recoil(machine, tick) * 9.0, 0.0)
-			CitadelBuildings.paint(canvas, BOMBARD, at, 84, tint)
+			var at := foot + Vector2(recoil(machine, tick) * 9.0 * bearing, 0.0)
+			CitadelBuildings.paint(canvas, BOMBARD, at, 84, tint, 0.5, bearing)
 		&"bolt":
-			CitadelBuildings.paint(canvas, BALLISTA, foot, 77, tint)
+			CitadelBuildings.paint(canvas, BALLISTA, foot, 77, tint, 0.5, bearing)
 
 
 static func label_lift(machine: SiegeMachine) -> float:
@@ -36,21 +38,21 @@ static func label_lift(machine: SiegeMachine) -> float:
 
 
 static func tower(
-	canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, point: Vector2
+	canvas: Node2D, siege: SiegeBattle, machine: SiegeMachine, point: Vector2, bearing := 1.0
 ) -> void:
 	var size := 75.0 if machine.profile.id == &"great_tower" else 55.0
 	var foot := point + Vector2(0, 10)
 	var tint := Color("b2a18d") if machine.hp * 2 < machine.profile.hp else Color.WHITE
-	if machine.state == SiegeMachine.State.ACCESS:
-		var wall := siege.fortress
-		var section := wall.segments[machine.target_section]
+	var wall := siege.fortress
+	var section := wall.segment(machine.target_section)
+	if machine.state == SiegeMachine.State.ACCESS and section != null:
 		var start := BattleSpace.project(wall.center(section), wall.height)
-		var end := foot + Vector2(-8, -size * 1.47)
+		var end := foot + Vector2(-8.0 * bearing, -size * 1.47)
 		canvas.draw_line(start, end, Color("65482e"), 20, true)
 		for i in 5:
 			var at := start.lerp(end, (i + 0.4) / 5.0)
 			canvas.draw_line(at + Vector2(0, -8), at + Vector2(0, 8), Color("a17950"), 2, true)
-	CitadelBuildings.paint(canvas, TOWER, foot, size, tint)
+	CitadelBuildings.paint(canvas, TOWER, foot, size, tint, 0.5, bearing)
 
 
 static func work_age(machine: SiegeMachine, tick: int) -> int:
@@ -75,8 +77,10 @@ static func arm_angle(machine: SiegeMachine, tick: int) -> float:
 	return lerpf(load, -2.19, smoothstep(0.88, 1.0, phase))
 
 
-static func _arm(canvas: Node2D, joint: Vector2, angle: float, reach: float) -> void:
-	var direction := Vector2.from_angle(angle)
+static func _arm(
+	canvas: Node2D, joint: Vector2, angle: float, reach: float, bearing: float
+) -> void:
+	var direction := Vector2.from_angle(angle) * Vector2(bearing, 1.0)
 	var hand := joint + direction * reach
 	var base := joint - direction * reach * 0.27
 	canvas.draw_line(base, hand, Color("513726"), 8, true)

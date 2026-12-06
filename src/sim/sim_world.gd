@@ -440,13 +440,13 @@ func checksum() -> int:
 		data.append(hash(squad.facing))
 		data.append(squad.target_squad_id)
 		data.append(int(squad.has_hold_point))
-		data.append(squad.order)
+		data.append(SquadOrder.checksum_kind(squad.order, squad.order_prioritize_keep))
 		data.append(squad.order_target_id)
 		data.append(hash(squad.order_point))
 		data.append(hash(squad.order_facing))
 		data.append(squad.order_queue.size())
 		for queued in squad.order_queue:
-			data.append(queued.kind)
+			data.append(SquadOrder.checksum_kind(queued.kind, queued.prioritize_keep))
 			data.append(queued.target_id)
 			data.append(hash(queued.point))
 			data.append(hash(queued.facing))
@@ -474,7 +474,7 @@ func checksum() -> int:
 		)
 		if commander.budget_ceiling >= 0:
 			data.append(commander.budget)
-			data.append(commander.budget_ceiling)
+			data.append(commander.budget_ceiling ^ -int(commander.west_raid))
 	if morale != null:
 		data.append(hash(morale.escaped))
 	if supplies != null:

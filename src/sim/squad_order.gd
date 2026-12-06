@@ -7,6 +7,7 @@ var point: Vector2
 var facing: Vector2
 var target_id: int
 var front_files: int
+var prioritize_keep: bool
 
 
 func _init(
@@ -28,8 +29,14 @@ func is_valid() -> bool:
 		kind > SimSquad.Order.NONE
 		and kind <= SimSquad.Order.RETREAT
 		and front_files >= 0
+		and (not prioritize_keep or kind == SimSquad.Order.ATTACK_MOVE)
 		and point.is_finite()
 		and facing.is_finite()
 		and is_equal_approx(facing.length_squared(), 1.0)
 		and (target_id > 0 if kind == SimSquad.Order.ATTACK else target_id == -1)
 	)
+
+
+## Fold optional intent into the existing order slot; false retains historic digests.
+static func checksum_kind(order: SimSquad.Order, keep: bool) -> int:
+	return int(order) | (1 << 8 if keep else 0)

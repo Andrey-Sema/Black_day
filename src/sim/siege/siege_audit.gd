@@ -23,6 +23,10 @@ static func checksum(world: SimWorld) -> int:
 		siege.keep.checksum(),
 		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
+	if siege.fortress.west_field:
+		data.append(siege.fortress.bounds)
+		if world.commander != null:
+			data.append([world.commander.west_budget, world.commander.west_spent])
 	var fire := siege.danger.fire_checksum()
 	if fire != 0:
 		data.append(fire)
@@ -159,13 +163,15 @@ static func validate(world: SimWorld) -> PackedStringArray:
 		if machine.hp == 0 and machine.state != SiegeMachine.State.DESTROYED:
 			problems.append("engine %d has no hit points" % machine.id)
 	for tower: SiegeTower in siege.towers.values():
+		var place := WallTowerWorks.section_for(siege.fortress, tower.site)
 		if (
 			tower.level < 1
 			or tower.level > 3
 			or tower.hp < 0
 			or tower.hp > tower.max_hp(siege.catalog)
 			or siege.towers.get(tower.site) != tower
-			or wall.section_at(tower.site).index != tower.section
+			or place == null
+			or place.index != tower.section
 		):
 			problems.append("invalid tower in section %d" % tower.section)
 	for piece in siege.works.walls:

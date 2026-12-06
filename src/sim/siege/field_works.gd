@@ -195,12 +195,18 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	var area := footprint(kind, point, across)
 	if not fortress.bounds.encloses(area):  # flush with the edge, so a line can close it
 		return "Too close to the field edge."
-	var strip := CourtyardTowers.strip(self, kind)
+	var close_to_curtain := CourtyardTowers.strip(self, kind).intersects(area)
+	if fortress.west_field and not close_to_curtain:
+		close_to_curtain = CourtyardTowers.strip(self, kind, true).intersects(area)
 	var joined := (
-		kind == WALL and (attached_section(point, across) != null or _butt_joint(point, across))
+		kind == WALL
+		and (
+			attached_section(point, across) != null
+			or FortificationJoints.touches(self, point, across)
+		)
 	)
 	if (
-		(strip.intersects(area) and not joined)
+		(close_to_curtain and not joined)
 		or (
 			not restoring_saved
 			and fortress.ring != null
@@ -244,26 +250,13 @@ func _crowded(kind: StringName, area: Rect2) -> bool:
 	)
 
 
-## A perpendicular wall ends exactly at standing masonry, away from gates and section seams.
-func _butt_joint(point: Vector2, across: bool) -> bool:
-	if not across:
-		return false
-	var section := fortress.section_at(point.y)
-	var trim := catalog.number("field_wall_thickness") * 0.5
-	if section.gate or section.hp <= 0 or not section.contains(point.y, trim):
-		return false
-	var depth := fortress.half_width + catalog.number("field_wall_length") * 0.5
-	return absf(absf(point.x - fortress.x) - depth) <= 0.1
-
-
 ## [param point] moved so a wall piece there joins the end of a nearby piece running the same
 ## way; unchanged when none is near.
 func snap(point: Vector2, across: bool) -> Vector2:
 	if across:
-		var depth := fortress.half_width + catalog.number("field_wall_length") * 0.5
-		var at := Vector2(fortress.x + fortress.side(point) * depth, point.y)
-		if absf(point.x - at.x) <= SNAP and _butt_joint(at, true):
-			return at
+		var joint := FortificationJoints.anchor(self, point)
+		if joint.is_finite() and absf(point.x - joint.x) <= SNAP:
+			return joint
 	if not across and fortress.bounds.has_point(point):
 		var section := fortress.section_at(point.y)
 		if not section.gate and section.hp > 0:
@@ -303,7 +296,7 @@ func build_tower(point: Vector2, kind: StringName) -> SiegeTower:
 	if not catalog.towers.has(kind) or not blocker(TOWER, point).is_empty():
 		return null
 	var tower := SiegeTower.new(-1, catalog.towers[kind], -_next_id)
-	tower.ground = point
+	tower.set_ground(point, fortress)
 	tower.toughen(tower_health, catalog)
 	_next_id += 1
 	towers.append(tower)

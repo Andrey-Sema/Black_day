@@ -411,6 +411,8 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 
 
 static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
+	if data.has("west_field") and not data["west_field"] is bool:
+		return false
 	var walls: Variant = data.get("walls")
 	var towers: Variant = data.get("towers")
 	var traps: Variant = data.get("traps")
@@ -419,6 +421,8 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	var siege := SiegeBattle.new(
 		db.siege, CampaignFort.field_for(db, data), CampaignWideWalls.wide_march(db.siege, data)
 	)
+	if DataConvert.to_bool(data.get("west_field")) and not siege.fortress.west_field:
+		return false
 	var segments := siege.fortress.segments
 	var values: Array = walls
 	if values.size() != segments.size():
@@ -447,7 +451,7 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 		if legacy_gate >= 0:
 			full = roundi(db.siege.number("gate_hp" if section.index == legacy_gate else "wall_hp"))
 		else:
-			full += _wall_tower_bonus(db.siege, section, towers as Dictionary)
+			full += _wall_tower_bonus(siege, section, towers as Dictionary)
 		if levels.has(str(section.index)):
 			full += roundi(db.siege.number("wall_upgrade_hp"))
 		if _range(values[section.index], 0, full) < 0:
@@ -483,17 +487,24 @@ static func _valid_perimeter(siege: SiegeBattle, fort: Dictionary) -> bool:
 	)
 	if hp.size() != ring.pieces.size() and not legacy:
 		return false
+	var towers: Dictionary = fort["towers"]
 	for i in ring.pieces.size():
 		var index := ring.old_index(i) if legacy else i
-		if _range(hp[index], 0, ring.pieces[i].max_hp) < 0:
+		var section := ring.pieces[i]
+		var bonus := 0 if legacy else _wall_tower_bonus(siege, section, towers)
+		if _range(hp[index], 0, section.max_hp + bonus) < 0:
 			return false
 	return true
 
 
-static func _wall_tower_bonus(
-	catalog: SiegeCatalog, section: SiegeSegment, towers: Dictionary
-) -> int:
-	var site := SiegeBattle.default_site(section)
+static func _wall_tower_bonus(siege: SiegeBattle, section: SiegeSegment, towers: Dictionary) -> int:
+	if (
+		section.index >= siege.fortress.segments.size()
+		and not siege.fortress.west_section(section.index)
+	):
+		return 0
+	var site := CampaignWallTower.saved_center(siege, section)
+	var catalog := siege.catalog
 	var raw: Variant = towers.get(str(site))
 	if raw is Dictionary:
 		var row: Dictionary = raw
@@ -525,13 +536,14 @@ static func _valid_wall_tower(row: Dictionary, siege: SiegeBattle, site: int) ->
 	if not row.has("in_wall"):
 		return true
 	var marker: Variant = row["in_wall"]
-	var section := siege.fortress.section_at(site)
+	var section := WallTowerWorks.section_for(siege.fortress, site)
 	var kind := StringName(str(row.get("kind")))
 	return (
 		marker is bool
 		and DataConvert.to_bool(marker)
+		and section != null
 		and not section.gate
-		and site == SiegeBattle.default_site(section)
+		and site == CampaignWallTower.saved_center(siege, section)
 		and WallTowerWorks.allows(siege.catalog, kind)
 	)
 

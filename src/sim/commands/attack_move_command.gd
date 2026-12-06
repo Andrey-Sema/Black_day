@@ -19,6 +19,14 @@ func get_kind() -> String:
 	return "attack_move"
 
 
+func apply(world: SimWorld) -> void:
+	var keep_order := StoryAssault.keep_order_at(world, point)
+	for placement in FormationPlan.move(world, squad_ids, point, arrangement, queued):
+		var order := SquadOrder.new(order_kind(), placement.point, placement.facing)
+		order.prioritize_keep = keep_order and placement.squad.team == 1
+		placement.squad.issue(order, queued)
+
+
 func order_kind() -> SimSquad.Order:
 	return SimSquad.Order.ATTACK_MOVE
 

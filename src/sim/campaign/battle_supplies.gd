@@ -115,15 +115,17 @@ func salvage(state: CampaignState, raid: bool, story: StoryCatalog) -> int:
 	var payout := bounty
 	payout += payout * Doctrine.value(state, "bounty_percent") / 100
 	var raw := roundi(kills * economy.loot_per_kill) + payout
+	var boost := 100 + economy.salvage_bonus_percent
 	if state.story_id.is_empty():
-		return mini(raw, economy.raid_salvage_cap if raid else economy.assault_salvage_cap)
+		var cap := economy.raid_salvage_cap if raid else economy.assault_salvage_cap
+		return mini(raw * boost / 100, cap)
 	var mission: Dictionary = story.nodes.get(state.story_id, {}) if story != null else {}
 	var act := clampi(DataConvert.to_int(mission.get("act"), 1), 1, StoryCatalog.ACT_COUNT)
 	var base_cap := economy.story_raid_salvage_cap if raid else economy.story_assault_salvage_cap
 	var step := (
 		economy.story_raid_salvage_per_act if raid else economy.story_assault_salvage_per_act
 	)
-	return mini(raw * economy.story_salvage_percent / 100, base_cap + (act - 1) * step)
+	return mini(raw * economy.story_salvage_percent * boost / 10000, base_cap + (act - 1) * step)
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.

@@ -141,9 +141,27 @@ func _validate_location(world: SimWorld) -> String:
 		var wall := siege.fortress
 		if wall.segment(target) == null:
 			return "unknown wall section"
-		if target >= wall.segments.size() and operation not in [Action.MOUNT, Action.REPAIR]:
+		if target >= wall.segments.size() and not _ring_action(wall):
 			return "unknown wall section"
 	return _validate_section_work(world)
+
+
+func _ring_action(wall: SiegeFortress) -> bool:
+	if operation in [Action.MOUNT, Action.REPAIR]:
+		return true
+	return (
+		wall.west_field
+		and wall.west_section(target)
+		and (
+			operation
+			in [
+				Action.BUILD_TOWER,
+				Action.BUILD_WALL_TOWER,
+				Action.UPGRADE_POWER,
+				Action.UPGRADE_RANGE
+			]
+		)
+	)
 
 
 func _validate_section_work(world: SimWorld) -> String:
@@ -213,9 +231,10 @@ func _validate_place(siege: SiegeBattle) -> String:
 		var gate := siege.fortress.segment(target)
 		if gate == null or not gate.gate:
 			return "unknown gate"
-	var wall := siege.fortress
-	if spot >= 0 and (spot > roundi(wall.bounds.end.y) or wall.section_at(spot).index != target):
-		return "tower site outside the wall section"
+	if spot >= 0:
+		var at := WallTowerWorks.section_for(siege.fortress, spot)
+		if at == null or at.index != target or float(SiegeBattle.wall_site_along(spot)) > at.band.y:
+			return "tower site outside the wall section"
 	return ""
 
 

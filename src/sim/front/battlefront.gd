@@ -128,7 +128,7 @@ func _guard_well(world: SimWorld) -> void:
 	for squad in world.squads:
 		if squad.team != 1 or squad.routed or squad.wall_section >= 0 or not squad.is_alive():
 			continue
-		if wall.side(squad.anchor) >= 0.0:
+		if wall.side(squad.anchor) >= 0.0 or (wall.west_field and wall.ring.outside(squad.anchor)):
 			continue
 		if squad.order == SimSquad.Order.NONE and squad.anchor.distance_to(well) > reach * 0.5:
 			squad.issue(SquadOrder.new(SimSquad.Order.ATTACK_MOVE, well, Vector2.LEFT), false)
@@ -204,7 +204,9 @@ func tunnel(world: SimWorld, squad: SimSquad) -> bool:
 	if not squad.def.burrower or squad.tunnel_open:
 		return false
 	var wall := world.siege.fortress
-	var lane := wall.segments[clampi(squad.assault_lane, 0, wall.segments.size() - 1)]
+	var lane := wall.segment(squad.assault_lane)
+	if lane == null:
+		lane = wall.segments[clampi(squad.assault_lane, 0, wall.segments.size() - 1)]
 	var hole := wall.face(lane, 1, squad.def.radius + 10)
 	if squad.anchor.distance_squared_to(hole) > 31.0 ** 2:
 		SquadAI.move_for_siege(world, squad, hole, 22.0)

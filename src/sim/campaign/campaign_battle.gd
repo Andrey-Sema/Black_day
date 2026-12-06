@@ -199,12 +199,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		next_section = first + (next_section - first + stride) % (span * stride)
 		if squad.def.is_ranged():
 			if wall.ring == null:
-				_place_shooter(world, squad, section.index, legacy_posts)
+				CampaignArchers.place(world, squad, section.index, legacy_posts)
 			elif post < 0:
 				auto_posts[squad.id] = section.index
 	# Explicit assignments have first choice, including their neighbouring modules.
-	for id in auto_posts:
-		_place_shooter(world, world.get_squad(id), auto_posts[id])
+	CampaignArchers.deploy(world, auto_posts)
 	if posts_short:
 		world.siege.message("No free wall positions for this squad.")
 	if (
@@ -240,15 +239,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	if DataConvert.to_bool(configuration.get("hard")):
 		world.commander.hard = true
 		world.commander.oaths |= AssaultDirector.HARD_OATHS
-	if configuration.has("story_budget") and not str(configuration.get("mission", "")).is_empty():
-		var ceiling := world.db.rules.director.story_daily_enemy_cap
-		world.commander.budget_ceiling = clampi(
-			DataConvert.to_int(configuration.get("story_budget_limit"), ceiling), 0, ceiling
-		)
-		world.commander.budget = clampi(
-			DataConvert.to_int(configuration["story_budget"]), 0, world.commander.budget_ceiling
-		)
-	else:
+	if not StoryEnemyBudget.install(world, configuration):
 		_legacy_enemy_budget(world, configuration, day)
 	if DataConvert.to_bool(configuration.get("opening")) and not world.commander.raid:
 		world.commander.extra_squads = mini(
@@ -299,17 +290,6 @@ static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int
 			posts[index] = ids
 			taken[index] = count + fit
 	return posts
-
-
-static func _place_shooter(
-	world: SimWorld, squad: SimSquad, preferred: int, reserved: Dictionary = {}
-) -> void:
-	var siege := world.siege
-	for offset in siege.fortress.segments.size():
-		var index := (preferred + offset) % siege.fortress.segments.size()
-		var section := siege.fortress.segments[index]
-		if section.hp > 0 and not reserved.has(index) and siege.mount(world, squad, section):
-			return
 
 
 static func begin(state: CampaignState, enemy_raid: bool) -> bool:

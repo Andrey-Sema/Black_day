@@ -16,7 +16,9 @@ const WALL_SLOTS: int = 9
 ## [param wait] as there is room; behind them only when the wall is full. Squads storming the
 ## wall used to queue in one column on their lane, up to a field's width long, and only the
 ## head of it fought (a player's report, 0.18.0).
-static func along_wall(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vector2:
+static func along_wall(
+	world: SimWorld, squad: SimSquad, wait: Vector2, outward: float = 1.0
+) -> Vector2:
 	var bounds := world.siege.fortress.bounds
 	var step := squad.width() + WAIT_GAP
 	var margin := squad.width() * 0.5
@@ -25,9 +27,9 @@ static func along_wall(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vecto
 		var spot := wait + Vector2(0.0, side * step)
 		if spot.y - margin < bounds.position.y or spot.y + margin > bounds.end.y:
 			continue
-		if _waiting_at(world, squad, spot, wait) == null:
+		if _waiting_at(world, squad, spot, wait, outward) == null:
 			return spot
-	return behind(world, squad, wait)
+	return behind(world, squad, wait, outward)
 
 
 ## Squads waiting on one lane used to be given one spot: the later squad stood inside the
@@ -35,27 +37,36 @@ static func along_wall(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vecto
 ## and its men danced back and forth for as long as they waited. A squad now lines up behind
 ## every friendly squad holding where it would stand that is nearer the spot than it is (so the
 ## squads keep their order in the line and never swap places).
-static func behind(world: SimWorld, squad: SimSquad, wait: Vector2) -> Vector2:
+static func behind(
+	world: SimWorld, squad: SimSquad, wait: Vector2, outward: float = 1.0
+) -> Vector2:
 	var spot := wait
 	for attempt in WAIT_LINE:
-		var blocker := _waiting_at(world, squad, spot, wait)
+		var blocker := _waiting_at(world, squad, spot, wait, outward)
 		if blocker == null:
 			break
-		spot.x = blocker.anchor.x + blocker.back_extent() + squad.def.radius + WAIT_GAP
+		spot.x = (
+			blocker.anchor.x
+			+ blocker.back_extent() * outward
+			+ squad.def.radius * outward
+			+ WAIT_GAP * outward
+		)
 	return spot
 
 
 ## A friendly squad holding on the ground, nearer [param wait] than [param squad], whose ranks
 ## would overlap [param squad] at [param spot] (both face the wall, to the left: their ranks
 ## reach back to the right of the anchor).
-static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: Vector2) -> SimSquad:
+static func _waiting_at(
+	world: SimWorld, squad: SimSquad, spot: Vector2, wait: Vector2, outward: float
+) -> SimSquad:
 	# Nearness along the line (across the field), not straight to the spot: squads side by
 	# side at different heights each measured their own way and each thought itself first, so
 	# three wide squads could stand in one another for good (0.17.0).
 	var mine := absf(squad.anchor.x - wait.x)
 	var width := squad.width()
-	var front_edge := spot.x - squad.def.radius
-	var back_edge := spot.x + squad.back_extent()
+	var front_edge := spot.x * outward - squad.def.radius
+	var back_edge := spot.x * outward + squad.back_extent()
 	for other in world.allied_squads(squad.team):
 		if (
 			other == squad
@@ -71,8 +82,8 @@ static func _waiting_at(world: SimWorld, squad: SimSquad, spot: Vector2, wait: V
 			continue
 		if absf(other.anchor.y - spot.y) * 2.0 >= other.width() + width:
 			continue
-		var front := maxf(front_edge, other.anchor.x - other.def.radius - WAIT_GAP * 0.5)
-		var back := minf(back_edge, other.anchor.x + other.back_extent() + WAIT_GAP * 0.5)
+		var front := maxf(front_edge, other.anchor.x * outward - other.def.radius - WAIT_GAP * 0.5)
+		var back := minf(back_edge, other.anchor.x * outward + other.back_extent() + WAIT_GAP * 0.5)
 		if front < back:
 			return other
 	return null

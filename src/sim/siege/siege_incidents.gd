@@ -151,13 +151,22 @@ func _king_relief(world: SimWorld) -> void:
 		for unit in squad.members:
 			unit.withdrawing = false
 	var keep := world.siege.keep
+	var wall := world.siege.fortress
 	var start := world.bounds.position.x + 42.0
+	if wall.west_field:
+		# Relief enters by the keep's secure road, not through the active western siege.
+		start = wall.courtyard_bounds().position.x + 90.0
 	for i in 3:
 		var y := clampf(
 			keep.point.y + (i - 1) * 85.0, world.bounds.position.y + 32.0, world.bounds.end.y - 32.0
 		)
 		var kind := &"guard_pike" if i < 2 else &"winged_hussar"
-		var squad := world.spawn_squad(kind, 0, Vector2(start, y), Vector2.RIGHT)
+		var at := Vector2(start, y)
+		if wall.west_field:
+			at = DefenderGround.muster(world, world.db.get_unit(kind), at)
+			if not at.is_finite():
+				continue
+		var squad := world.spawn_squad(kind, 0, at, Vector2.RIGHT)
 		squad.king_destination = Vector2(keep.line_x, y)
 		squad.march_speed = rules.king_march_speed
 		squad.march_x = keep.line_x

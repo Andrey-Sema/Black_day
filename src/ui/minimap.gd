@@ -66,6 +66,8 @@ func _capture_world(world: SimWorld) -> void:
 		var projected := BattleSpace.PROJECTION * bounds
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		var extent := projected.size + Vector2(380, 300)
+		if wall.west_field:
+			extent.x = siege.catalog.march_field().size.x + 380.0
 		_terrain_uv = Rect2(
 			(projected.position - gate) / extent + Vector2(0.275, 0.5), projected.size / extent
 		)
@@ -76,6 +78,11 @@ func _capture_world(world: SimWorld) -> void:
 			if not section.passable():
 				_wall_lines.append(Vector2(wall.x, section.band.x))
 				_wall_lines.append(Vector2(wall.x, section.band.y))
+		if wall.west_field:
+			for section in wall.ring.pieces:
+				if not section.passable():
+					_wall_lines.append(wall.position_on(section, section.band.x))
+					_wall_lines.append(wall.position_on(section, section.band.y))
 		for machine in siege.machines:
 			if machine.active():
 				_engines.append(machine.pos)
