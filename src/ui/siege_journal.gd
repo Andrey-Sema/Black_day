@@ -43,6 +43,7 @@ var _records: Array[Array] = []
 var _queue := PackedStringArray()
 var _elapsed: float = 0.0
 var _seen: int = 0
+var _preparing: bool = false
 
 
 func _ready() -> void:
@@ -123,6 +124,24 @@ func place_banner(top: float) -> void:
 	_banner.offset_top = top
 
 
+## During preparations the chronicle sits above the campaign report, not over it.
+## Opening its history is deliberate; transient battle announcements stay in the history.
+func set_preparing(active: bool) -> void:
+	if active == _preparing:
+		return
+	_preparing = active
+	_details.hide()
+	_card.set_anchors_and_offsets_preset(PRESET_TOP_LEFT if active else PRESET_CENTER_LEFT)
+	_card.offset_left = 16
+	_card.offset_right = 285
+	_card.offset_top = 72 if active else -14
+	_card.offset_bottom = _card.offset_top + 52
+	if active:
+		_queue.clear()
+		_elapsed = 0.0
+		_banner.hide()
+
+
 func new_scene() -> void:
 	_seen = 0
 
@@ -157,7 +176,7 @@ func collect(siege: SiegeBattle) -> void:
 		_records.push_front([headline, tr(explanation) if not explanation.is_empty() else ""])
 		if _records.size() > HISTORY_LIMIT:
 			_records.pop_back()
-		if _queue.size() < HISTORY_LIMIT:
+		if not _preparing and _queue.size() < HISTORY_LIMIT:
 			_queue.append(headline)
 		_card.text = headline
 		_card.show()

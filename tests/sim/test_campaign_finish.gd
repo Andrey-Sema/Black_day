@@ -79,6 +79,28 @@ func test_event_notice_shows_a_banner_and_opens_the_chronicle() -> void:
 	journal.free()
 
 
+func test_preparation_keeps_the_chronicle_above_the_morning_report() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, db.siege.march_field())
+	var journal := SiegeJournal.new()
+	tree.root.add_child(journal)
+	for viewport_size: Vector2 in [Vector2(1280, 720), Vector2(860, 484)]:
+		journal.reset()
+		journal.size = viewport_size
+		journal.set_preparing(false)
+		siege.message("Assault repelled")
+		journal.collect(siege)
+		journal._process(0.1)
+		assert_true(journal._banner.visible)
+		journal.set_preparing(true)
+		assert_false(journal._banner.visible)
+		assert_true(journal._card.get_rect().end.y < 136.0)
+		journal._card.pressed.emit()
+		assert_true(journal._details.visible)
+		assert_true(journal.dismiss())
+	journal.free()
+
+
 func test_clicking_the_barracks_opens_recruitment() -> void:
 	var scene := load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene
 	var sandbox := scene.instantiate() as Node2D
