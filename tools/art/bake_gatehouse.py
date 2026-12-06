@@ -288,25 +288,26 @@ def curtain_body(c, stage, rank):
 
 def curtain_deck(c, stage):
     # Flagstones pave the wall walk (0.20.0: one stone style for every wall, no timber deck).
-    # Two staggered columns of slabs, so neighbouring rows never share a full-width seam.
+    # Three staggered columns of short slabs, so neighbouring rows never share a seam.
     c.ashlar(0, 0, WALK_HEIGHT - 2.3, 26.4, 127.6, .6, MORTAR, .18)
-    for column in range(2):
-        y = -64.0 + (0.0 if column == 0 else 5.5)
-        if column == 1:
+    for column in range(FLAG_COLUMNS):
+        y = -64.0 + FLAG_STAGGER[column]
+        if y > -64.0:
             flagstone(c, column, -64.0, y, stage)
         while y < 63.7:
-            end = min(y + c.random.uniform(9.0, 15.0), 64.0)
+            end = min(y + c.random.uniform(5.5, 9.5), 64.0)
             flagstone(c, column, y, end, stage)
             y = end
 
 
 def flagstone(c, column, a, b, stage):
     spans = [(a, b)] if stage < 2 else [(a, min(b, -18)), (max(a, 19), b)]
-    x = (column - .5) * 13.1
+    x = (column - (FLAG_COLUMNS - 1) / 2) * FLAG_PITCH
     for start, end in spans:
         if end - start > .5:
-            c.ashlar(x + c.random.uniform(-.12, .12), (start + end) / 2,
-                     WALK_HEIGHT - 1.9 + c.random.uniform(-.08, .1), 12.8, end - start - .3,
+            c.ashlar(x + c.random.uniform(-.1, .1), (start + end) / 2,
+                     WALK_HEIGHT - 1.9 + c.random.uniform(-.12, .14), FLAG_PITCH - .38,
+                     end - start - .42,
                      1.9, c.random.choice(PAVING), .34)
 
 
@@ -334,7 +335,7 @@ def curtain_coping(c, stage, rank):
             if y % 16 != 4 or broken:
                 continue
             guard = rank if outer else 0
-            h = 13.2 if guard == 3 else 8.0
+            h = GUARD_MERLON_H if guard == 3 else MERLON_H
             c.ashlar(x, y, WALK_HEIGHT + 2.3, 7.4, 10.0, h,
                      QUOINS[guard % len(QUOINS)] if guard else c.random.choice(LIMESTONE), .67)
             c.ashlar(x, y, WALK_HEIGHT + 2.1 + h, 8.03, 10.85, 1.75,
@@ -449,14 +450,15 @@ def corner_walk(c, ex, ey, rank):
     corner_box(c, x0, x1, -13.2, 13.2, WALK_HEIGHT - 2.3, .6, MORTAR, .18)
     y0, y1 = corner_band(ey, -MODULE_HALF, -13.2)
     corner_box(c, -13.2, 13.2, y0, y1, WALK_HEIGHT - 2.3, .6, MORTAR, .18)
-    for column in range(2):
-        across = (column - .5) * 13.1
+    half = (FLAG_PITCH - .38) / 2
+    for column in range(FLAG_COLUMNS):
+        across = (column - (FLAG_COLUMNS - 1) / 2) * FLAG_PITCH
         for a, b in flag_runs(c, MODULE_HALF + 13.2, column):
             x0, x1 = sorted((ex * (a - MODULE_HALF), ex * (b - MODULE_HALF)))
-            corner_flag(c, x0, x1, across - 6.4, across + 6.4)
+            corner_flag(c, x0, x1, across - half, across + half)
         for a, b in flag_runs(c, MODULE_HALF - 13.2, column):
             y0, y1 = sorted((ey * (a - MODULE_HALF), ey * (b - MODULE_HALF)))
-            corner_flag(c, across - 6.4, across + 6.4, y0, y1)
+            corner_flag(c, across - half, across + half, y0, y1)
     # Shoulders: an L along the outer parapets, a square at the inner corner. The curtains
     # dress the shoulder of their east and south parapets by rank.
     outer = corner_band(ey, 13.675, 31.325)
@@ -481,10 +483,11 @@ def shoulder(c, rank, dressed):
 def flag_runs(c, length, column):
     """Slabs from the joint inward: the second column starts half a slab late, as on the
     curtains, so neighbouring rows never share a seam."""
-    runs = [(0.0, 2.75)] if column else []
+    stagger = FLAG_STAGGER[column] / 2
+    runs = [(0.0, stagger)] if stagger else []
     t = runs[-1][1] if runs else 0.0
     while t < length - .3:
-        end = min(t + c.random.uniform(4.5, 7.5), length)
+        end = min(t + c.random.uniform(2.75, 4.75), length)
         runs.append((t, end))
         t = end
     return [(a, b) for a, b in runs if b - a > .5]
@@ -531,7 +534,7 @@ def apart(a, b, gap=1.2):
 
 def merlon(c, box, guard):
     x0, x1, y0, y1 = box
-    h = 13.2 if guard == 3 else 8.0
+    h = GUARD_MERLON_H if guard == 3 else MERLON_H
     color = QUOINS[guard % len(QUOINS)] if guard else c.random.choice(LIMESTONE)
     corner_box(c, x0, x1, y0, y1, WALK_HEIGHT + 2.3, h, color, .67)
     corner_box(c, x0 - .3, x1 + .3, y0 - .4, y1 + .4, WALK_HEIGHT + 2.1 + h, 1.75,
@@ -584,8 +587,19 @@ QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
 REPAIR_STONE = [(color, "stone") for color in ("bfc2b1", "a8aea0", "b3b8a4")]
 MORTAR = ("615949", "stone")
 DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
-# The wall walk's paving: the coping's limestone, a shade cooler and more worn.
-PAVING = [(color, "stone") for color in ("9d9078", "a89a80", "958a73", "b1a488", "a09379")]
+# The wall walk's paving: the coping's limestone, a shade cooler and more worn. The spread
+# runs from trodden dark slabs to a few fresh pale ones, so the walk reads as single stones
+# on the side runs instead of one pale strip (0.23.0).
+# Keep seven entries: the bakes draw from it with random.choice, and its length steers the
+# random stream that also places rubble and the overgrowth on it.
+PAVING = [(color, "stone") for color in ("9d9078", "a89a80", "857a63", "bcaf91", "a09379",
+                                          "7a705b", "ab9e83")]
+# Merlons stand tall enough to throw their shadow across the walk (0.23.0; 8 read as a
+# saw-tooth edge on the side runs); the guard's dressed merlons stand taller still.
+MERLON_H, GUARD_MERLON_H = 13.0, 17.0
+# The walk is paved in three columns of short slabs (two long ones read as boards).
+FLAG_COLUMNS, FLAG_PITCH = 3, 8.73
+FLAG_STAGGER = (0.0, 3.6, 1.7)
 PLANKS = [(color, "oak") for color in ("805437", "885b3c", "94613d", "745137", "9c6c45")]
 BAND, EDGE = ("3f4645", "iron"), ("88928b", "iron")
 
@@ -679,16 +693,17 @@ def rampart_walk(c, damage, gate=False, depth=WALL_DEPTH):
         for x in (-22.5, 22.5):
             c.ashlar(x, y, WALK_HEIGHT - 2, 17.7, step - .13, 1.95,
                      c.random.choice(LIMESTONE), .41)
-        for x in (-6.6, 6.6):
-            tone = c.random.choice(PAVING)
-            c.ashlar(x, y, WALK_HEIGHT - 1.95, 12.95, step - .12, 1.95, tone, .31)
+        for column in range(FLAG_COLUMNS):
+            x = (column - (FLAG_COLUMNS - 1) / 2) * FLAG_PITCH
+            c.ashlar(x, y + (column % 2) * 2.0 - 1.0, WALK_HEIGHT - 1.95, FLAG_PITCH - .38,
+                     step - .4, 1.95, c.random.choice(PAVING), .31)
         for x in (-28.9, 28.9):
             c.ashlar(x, y, WALK_HEIGHT - 1.8, 6.2, step, 4.4, LIMESTONE[0], .46)
             opening = damage and x > 0 and -3 < y <= 14 + 8 * (damage - 1)
             if gate and x > 0:
                 opening = opening or (damage > 0 and y == 36) or (damage == 2 and y == -28)
             if y % 16 == 4 and not opening:
-                height = 8.0
+                height = MERLON_H
                 c.ashlar(x, y, WALK_HEIGHT + 2.3, 7.4, 9.9, height,
                          c.random.choice(LIMESTONE), .60)
                 c.ashlar(x, y, WALK_HEIGHT + 2.1 + height, 8.03, 10.6, 1.7, QUOINS[1], .52)
