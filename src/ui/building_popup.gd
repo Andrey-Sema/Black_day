@@ -15,6 +15,8 @@ const KINDS: Array[String] = ["quarry", "market", "barracks"]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
 const PICK_MARGIN: float = 14.0
+const DEFAULT_WIDTH: float = 380.0
+const MARKET_WIDTH: float = 490.0
 const TITLES: Dictionary[String, String] = {
 	"quarry": "Quarry",
 	"market": "Market",
@@ -40,7 +42,8 @@ var _viewport_size := Vector2.ZERO
 
 func _init() -> void:
 	visible = false
-	custom_minimum_size.x = 380
+	custom_minimum_size.x = DEFAULT_WIDTH
+	minimum_size_changed.connect(_fit_market_after_layout)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("172028")
 	style.border_color = Color("c8a45a")
@@ -149,6 +152,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	kind = which
 	_at = at
 	_viewport_size = viewport_size
+	custom_minimum_size.x = MARKET_WIDTH if which == "market" else DEFAULT_WIDTH
 	_market_level = -1
 	_market_body.visible = false
 	# Changing buildings switches the action set. Never hide active buttons during
@@ -157,6 +161,13 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 		_buttons[key].hide()
 	visible = true
 	_reposition()
+
+
+## Wrapped captions compute their height after the card widths have been assigned. Fit
+## again after layout so opening near the bottom never keeps the old, taller bounds.
+func _fit_market_after_layout() -> void:
+	if visible and kind == "market":
+		_reposition.call_deferred()
 
 
 func _reposition() -> void:
@@ -324,10 +335,10 @@ func _offer_card(state: CampaignState, index: int, slots: int, working: bool) ->
 		return
 	var offer := state.stall[index]
 	var price := TownLife.offer_price(offer)
-	button.text = StallText.title(offer) + " · " + tr("%d g") % price
+	button.text = tr("%d g") % price
 	button.set_meta("offer_key", TownLife.offer_key(offer))
 	button.tooltip_text = StallText.title(offer)
-	caption.text = StallText.caption(state, offer)
+	caption.text = StallText.title(offer) + "\n" + StallText.caption(state, offer)
 	button.disabled = (
 		not working
 		or state.gold < price
