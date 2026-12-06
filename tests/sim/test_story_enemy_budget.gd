@@ -62,7 +62,7 @@ func test_story_loot_uses_its_own_caps_and_does_not_change_other_modes() -> void
 	assert_eq(supplies.salvage(state, false, db.story), 12)
 	for i in 300:
 		supplies.record_kill(db.get_unit(&"militia"))
-	assert_eq(supplies.salvage(state, false, db.story), 708, "80% of 885, above the old cap")
+	assert_eq(supplies.salvage(state, false, db.story), 750, "80% of 885 with the additional 6%")
 	assert_eq(supplies.salvage(state, true, db.story), 300)
 	for i in 500:
 		supplies.record_kill(db.get_unit(&"halberdier"))
