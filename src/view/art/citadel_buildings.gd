@@ -36,7 +36,7 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 ## first level's plot width.
 const UPGRADED_DENSITY: float = 4.0
 ## The second smithy's hearth (sparks), as a share of the drawn width from the foot.
-const UPGRADED_HEARTH := Vector2(-0.0541, -0.0967)
+const UPGRADED_HEARTH := Vector2(-0.0502, -0.1397)
 const TENEMENTS: Array[Texture2D] = [
 	preload(ROOT + "income_house.png"), preload(ROOT + "income_house_slate.png")
 ]

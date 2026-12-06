@@ -11,6 +11,7 @@ core behind for the shadow.
 """
 import math
 import random
+from contextlib import contextmanager
 
 import bmesh
 import bpy
@@ -32,20 +33,54 @@ class Builder:
         self.offset = Vector(offset)
         self.bevel = bevel
         self._meshes = {}
+        self._blocks = 0
+        self._open = []
+        self._last = None
 
     def _bm(self, mat):
         entry = self._meshes.get(mat.name)
         if entry is None:
             bm = bmesh.new()
             entry = (bm, bm.verts.layers.float.new("variation"), mat)
+            bm.verts.layers.int.new("block")
             self._meshes[mat.name] = entry
+        self._last = entry[0]
         return entry
 
     def _tag(self, verts, layer, variation):
         value = self.rng.random() if variation is None else variation
         for v in verts:
             v[layer] = value
+        if self._open:
+            mark = self._last.verts.layers.int["block"]
+            for v in verts:
+                v[mark] = self._open[-1]
         return verts
+
+    @contextmanager
+    def scaled(self, pivot, factor):
+        """Pieces made inside grow by `factor` (a number or x, y, z) about `pivot` when the
+        block ends: a trade's sign prop drawn larger than life, as the painted buildings do,
+        so it reads at the game's size. Pieces are marked in an int layer as they are made
+        (vertex references and index ranges do not survive cones and icospheres, which free
+        vertices); a nested block hands its pieces to the outer one when it ends."""
+        self._blocks += 1
+        block = self._blocks
+        outer = self._open[-1] if self._open else 0
+        self._open.append(block)
+        try:
+            yield
+        finally:
+            self._open.pop()
+            p = Vector(pivot)
+            f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
+            for bm, _, _ in self._meshes.values():
+                mark = bm.verts.layers.int["block"]
+                for v in bm.verts:
+                    if v[mark] == block:
+                        d = v.co - p
+                        v.co = p + Vector((d.x * f.x, d.y * f.y, d.z * f.z))
+                        v[mark] = outer
 
     def box(self, mat, center, size, rot=(0.0, 0.0, 0.0), variation=None):
         """A block `size` (x, y, z) around `center`, turned by Euler `rot` (radians)."""

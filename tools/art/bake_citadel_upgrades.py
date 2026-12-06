@@ -133,6 +133,139 @@ def cart(b, M, x, y, load=None):
         load()
 
 
+# --------------------------------------------------------------------------- the trade ---
+# The painted first level tells each trade by one or two props drawn larger than life (the
+# anvil, the barrels, the leaf banner, the butt): `HERO` is how much the second level grows
+# its own, and the emblems below are cut big enough to read at the game's 110 px.
+
+HERO = 1.7
+
+
+def lit_window(b, M, x, y, zc, w=5.0, h=6.0, shutters=True):
+    """A casement with warm light behind the glass: the house is lived in."""
+    B = _B()
+    B.window(b, M, x, y, zc, w=w, h=h, shutters=shutters)
+    b.box(M["lit"], (x, y - .35, zc), (w - .3, .06, h - .3))
+
+
+def star(b, mat, x, y, cz, r, points=8, depth=.8):
+    """A flat star facing the camera (the guild's)."""
+    B = _B()
+    outline = []
+    for k in range(points * 2):
+        a = math.pi / 2 + k * math.pi / points
+        rr = r if k % 2 == 0 else r * .45
+        outline.append((x + rr * math.cos(a), cz + rr * math.sin(a) * B.ROUND))
+    B._prism(b, mat, outline, y, depth)
+
+
+def leaf(b, M, x, y, cz, s):
+    """The healers' leaf: a broad green blade on its stem, the midrib and veins dark."""
+    B = _B()
+    outline = []
+    for k in range(20):
+        t = k / 19
+        a = t * math.pi
+        outline.append((x + math.sin(a) * s * .42, cz - s * .5 + t * s))
+    for k in range(19, -1, -1):
+        t = k / 19
+        a = t * math.pi
+        outline.append((x - math.sin(a) * s * .42, cz - s * .5 + t * s))
+    B._prism(b, M["leaf_bright"], outline, y, .5)
+    b.box(M["leaf_dark"], (x, y - .35, cz - s * .1), (.45, .2, s * 1.1))
+    for k in range(3):
+        z = cz - s * .25 + k * s * .22
+        for side in (-1, 1):
+            b.beam(M["leaf_dark"], (x, y - .35, z), (x + side * s * .26, y - .35, z + s * .14),
+                   .3, .2)
+
+
+def blade(b, M, a, c, width=1.1, steel="steel"):
+    """A sword from hilt end `a` to point `c`: a steel blade, a gilt cross guard, a grip."""
+    a, c = list(a), list(c)
+    d = [c[i] - a[i] for i in range(3)]
+    grip = [a[i] + d[i] * .2 for i in range(3)]
+    b.beam(M[steel], grip, c, width, .35)
+    b.beam(M["oak"], a, grip, width * .6, .5)
+    n = math.hypot(d[0], d[2]) or 1.0
+    px, pz = -d[2] / n, d[0] / n
+    g = [grip[0], grip[1] - .2, grip[2]]
+    b.beam(M["gold"], (g[0] - px * 3.0, g[1], g[2] - pz * 3.0),
+           (g[0] + px * 3.0, g[1], g[2] + pz * 3.0), .9, .5)
+
+
+def crossed_swords(b, M, x, y, cz, s, steel="white"):
+    """Two swords crossed point up, for the soldiers' banners (embroidered pale on the
+    cloth, so they read on a dark field)."""
+    for side in (-1, 1):
+        blade(b, M, (x + side * s * .45, y, cz - s * .5), (x - side * s * .45, y, cz + s * .55),
+              width=s * .15, steel=steel)
+
+
+def signboard(b, M, x, y, z, w, h, side=1):
+    """A board hanging from an iron arm off a south face at `y` (east for side 1)."""
+    b.box(M["iron"], (x - side * w * .55, y - 1.0, z + h / 2 + 2.0), (w * 1.3, .7, .7))
+    for k in (-1, 1):
+        b.box(M["iron"], (x + k * w * .35, y - 1.0, z + h / 2 + 1.0), (.3, .3, 2.0))
+    b.box(M["oak"], (x, y - 1.2, z), (w, .9, h))
+    b.box(M["dark"], (x, y - 1.0, z), (w + 1.0, .7, h + 1.0))
+    return y - 1.75
+
+
+def heater(b, M, x, y, cz, r, field, charge):
+    """A heater shield facing the camera, a cross of `charge` on `field`, an iron rim."""
+    B = _B()
+    outline = [(x - r, cz + r), (x + r, cz + r)]
+    for k in range(1, 12):
+        t = k / 12
+        outline.append((x + r * math.cos(t * math.pi / 2), cz + r - r * 2.1 * math.sin(t * math.pi / 2)))
+    outline.append((x, cz - r * 1.25))
+    for k in range(11, 0, -1):
+        t = k / 12
+        outline.append((x - r * math.cos(t * math.pi / 2), cz + r - r * 2.1 * math.sin(t * math.pi / 2)))
+    B._prism(b, M["iron"], [(px + (px - x) * .12, pz + (pz - cz) * .12) for px, pz in outline],
+             y + .3, .6)
+    B._prism(b, field, outline, y - .2, .6)
+    b.box(charge, (x, y - .6, cz - r * .1), (r * .42, .3, r * 2.0))
+    b.box(charge, (x, y - .6, cz + r * .25), (r * 1.8, .3, r * .42))
+
+
+def bell(b, M, x, y, z, r):
+    """A bronze bell hung by its crown, its mouth flared, the clapper below."""
+    for k in range(6):
+        t = k / 5
+        rr = r * (.45 + .55 * t ** 1.6)
+        b.log(M["gold"], (x, y, z - t * r * 1.5), (x, y, z - t * r * 1.5 - r * .32), rr, 16)
+    b.log(M["gold"], (x, y, z - r * 1.85), (x, y, z - r * 1.95), r * 1.08, 16)
+    b.box(M["iron"], (x, y, z + .8), (r * .5, r * .5, 1.6))
+    b.log(M["iron"], (x, y, z - r * 1.9), (x, y, z - r * 2.3), r * .18, 8)
+
+
+def grain_sack(b, M, x, y, s=3.0, z=0.0):
+    """A plump sack of grain: a rounded body, a gathered neck tied with cord, its mouth
+    folded over (the painted level's sacks, not boxes)."""
+    B = _B()
+    with b.scaled((x, y, z), (1.0, .8, 1.15)):
+        B.ball(b, M["sackcloth"], (x, y, z + s * .85), s)
+    B.ball(b, M["sackcloth"], (x, y, z + s * 2.05), s * .42)
+    b.log(M["rope"], (x, y, z + s * 1.78), (x, y, z + s * 1.92), s * .36, 10)
+    B.ball(b, M["sackcloth"], (x + s * .15, y - s * .1, z + s * 2.45), s * .34)
+
+
+def tool_rack(b, M, x, y, z):
+    """Tongs and hammers hanging on pegs beside the forge."""
+    b.box(M["oak"], (x, y - .6, z), (14.0, 1.0, 1.4))
+    for k in range(4):
+        px = x - 5.4 + k * 3.6
+        b.box(M["iron"], (px, y - 1.2, z - .6), (.4, .6, 1.2))
+        if k % 2 == 0:
+            for side in (-1, 1):
+                b.beam(M["iron"], (px, y - 1.4, z - 1.0), (px + side * .9, y - 1.4, z - 8.0), .45)
+        else:
+            b.box(M["oak"], (px, y - 1.4, z - 4.4), (.6, .6, 7.0))
+            b.box(M["iron"], (px, y - 1.4, z - 8.4), (2.8, 1.2, 1.6))
+
+
 # ------------------------------------------------------------------------------ builds ---
 # Each build returns its anchors (field px from the foot) and is drawn about 120 px wide.
 
@@ -145,17 +278,22 @@ def smithy(b, M):
     face = hall(b, M, x0, x1, y1, 24.0, 46.0, 24.0, roof="slate",
                 posts=[x0 + .9, -36, -24, -16, 4, 16, x1 - .9])
     for x in (-30.0, 10.0, 22.0):
-        B.window(b, M, x, face, 35.0, w=4.8, h=6.0, shutters=x != 22.0)
+        lit_window(b, M, x, face, 35.0, w=4.8, h=6.0, shutters=x != 22.0)
     # the forge mouth: dark inside, the fire low in it, a stone sill
     hx = -6.0
-    B.arched_opening(b, M, hx, FACE, 18.0, 21.0, leaves=False)
-    # the hearth inside the mouth: a raised stone bed, the coals and a tongue of flame
-    b.box(M["stone"], (hx, FACE - 1.6, 2.4), (14.0, 2.4, 4.8))
-    b.box(M["ember"], (hx, FACE - 2.2, 5.4), (12.0, 1.4, 1.4))
-    for k, (dx, h) in enumerate(((-3.6, 5.0), (-1.0, 8.0), (1.6, 6.4), (4.0, 4.2))):
-        B._prism(b, M["glow"], [(hx + dx - 2.2, 5.6), (hx + dx + 2.2, 5.6),
-                                (hx + dx + .4, 5.6 + h)], FACE - 2.4, .6)
-    b.box(M["hood"], (hx, FACE - 3.0, 17.5), (17.0, 5.0, 2.4))
+    B.arched_opening(b, M, hx, FACE, 23.0, 23.0, leaves=False)
+    # the hearth inside the mouth: a raised stone bed, the coals and tongues of flame, the
+    # glow thrown on the jambs
+    b.box(M["stone"], (hx, FACE - 1.6, 4.0), (19.0, 2.4, 8.0))
+    b.box(M["ember"], (hx, FACE - 2.2, 8.6), (17.0, 1.4, 1.6))
+    for k, (dx, h) in enumerate(((-6.0, 5.0), (-3.4, 8.0), (-.6, 10.0), (2.2, 7.4),
+                                 (5.0, 5.0))):
+        B._prism(b, M["ember"], [(hx + dx - 2.8, 8.8), (hx + dx + 2.8, 8.8),
+                                 (hx + dx + .5, 8.8 + h)], FACE - 2.2, .4)
+        B._prism(b, M["glow"], [(hx + dx - 1.3, 8.8), (hx + dx + 1.3, 8.8),
+                                (hx + dx + .3, 8.8 + h * .55)], FACE - 2.7, .4)
+    b.box(M["hood"], (hx, FACE - 3.0, 19.5), (22.0, 5.0, 2.4))
+    tool_rack(b, M, 13.0, FACE, 18.0)
     B.door(b, M, -33.0, FACE, w=7.0, h=14.0)
     # stacks: the hearth's broad one through the roof, a smaller one for the second forge
     smoke = chimney(b, M, hx, 10.0, 40.0, 98.0, w=12.0)
@@ -172,23 +310,42 @@ def smithy(b, M):
         b.box(M["soot"], (sx0 + 5 + (i % 4) * 4.0, Y0 + 2 + (i // 4) * 3.0, 1.0 + (i // 4)),
               (4.6, 4.0, 2.2 + (i % 3)), (0, 0, b.rng.uniform(-.4, .4)))
     B.log_stack(b, M["log"], sx1 - 6.0, 6.0, rows=(3, 2), r=2.2, length=10)
-    # the yard: anvil, quench tub, grindstone, a rack of blades, iron stock
-    B.anvil(b, M, hx - 13.0, Y0 - 11.0)
-    b.log(M["oak"], (hx + 10.0, Y0 - 9.0, 0), (hx + 10.0, Y0 - 9.0, 4.0), 3.2, 12)
-    b.log(M["water"], (hx + 10.0, Y0 - 9.0, 3.6), (hx + 10.0, Y0 - 9.0, 3.9), 2.7, 12)
-    b.log(M["iron"], (hx + 10.0, Y0 - 9.0, 2.6), (hx + 10.0, Y0 - 9.0, 3.1), 3.35, 12)
-    B.disc(b, M["stone"], 16.0, Y0 - 9.0, 6.4, 4.2, 1.6)
-    for k in (-1, 1):
-        b.box(M["oak"], (16.0 + k * 3.2, Y0 - 8.0, 3.4), (1.0, 1.0, 6.8))
-    B.spear_rack(b, M, -38.0, Y0 - 7.0, count=5, h=13.0, w=10.0)
+    # the yard, its trade drawn large: the anvil with a hammer on its face, the quench tub,
+    # the grindstone, a rack of new blades, iron stock
+    ax, ay = hx - 17.0, Y0 - 13.0
+    with b.scaled((ax, ay, 0), HERO * 1.45):
+        B.anvil(b, M, ax, ay)
+        b.box(M["steel"], (ax, ay, 7.35), (5.0, 2.0, .2))
+        b.box(M["oak"], (ax + .6, ay - .4, 7.8), (5.4, .7, .7), (0, .12, 0))
+        b.box(M["iron"], (ax + 3.4, ay - .4, 8.1), (1.4, 1.6, 2.0))
+    tx, ty = -42.0, Y0 - 9.0
+    with b.scaled((tx, ty, 0), 1.3):
+        b.log(M["oak"], (tx, ty, 0), (tx, ty, 4.0), 3.2, 12)
+        b.log(M["water"], (tx, ty, 3.6), (tx, ty, 3.9), 2.7, 12)
+        b.log(M["iron"], (tx, ty, 2.6), (tx, ty, 3.1), 3.35, 12)
+    with b.scaled((20.0, Y0 - 8.0, 0), 1.05):
+        B.disc(b, M["stone"], 20.0, Y0 - 9.0, 6.4, 4.2, 1.6)
+        for k in (-1, 1):
+            b.box(M["oak"], (20.0 + k * 3.2, Y0 - 8.0, 3.4), (1.0, 1.0, 6.8))
+    with b.scaled((40.0, Y0 - 9.0, 0), 1.4):
+        rack = (40.0, Y0 - 9.0)
+        for k in (-1, 1):
+            b.box(M["oak"], (rack[0] + k * 5.0, rack[1], 4.0), (1.2, 1.2, 8.0))
+        b.box(M["oak"], (rack[0], rack[1] - .4, 7.2), (12.0, 1.0, 1.0))
+        for i in range(4):
+            px = rack[0] - 3.6 + i * 2.4
+            blade(b, M, (px, rack[1] - 1.4, 11.0), (px + .4, rack[1] - 1.0, .6), width=1.0)
     for i in range(4):
-        b.box(M["iron"], (-24.0 + i * .8, Y0 - 6.0 - i * .5, .5 + i * .9), (9.0, 1.2, .8),
+        b.box(M["iron"], (8.0 + i * .8, Y0 - 6.0 - i * .5, .5 + i * .9), (9.0, 1.2, .8),
               (0, 0, .1))
-    # the sign: an iron arm with a board
-    b.box(M["iron"], (x0 - 3.0, face - 1.0, 36.0), (7.0, .7, .7))
-    b.box(M["oak"], (x0 - 5.0, face - 1.2, 31.5), (5.0, .8, 7.0))
-    b.box(M["iron"], (x0 - 5.0, face - 1.8, 32.0), (3.2, .4, 1.4))
-    return {"smoke": smoke, "hearth": screen(hx, Y0, 6.0)}
+    # the sign: a board with the anvil and crossed hammers
+    front = signboard(b, M, x0 - 6.0, face, 31.0, 10.0, 9.0, side=-1)
+    b.box(M["iron"], (x0 - 6.0, front, 29.4), (5.0, .4, 1.4))
+    b.box(M["iron"], (x0 - 6.0, front, 28.0), (2.0, .4, 1.6))
+    b.box(M["iron"], (x0 - 6.0, front, 26.9), (4.0, .4, .8))
+    for side in (-1, 1):
+        b.box(M["gold"], (x0 - 6.0, front - .1, 32.6), (.6, .3, 6.0), (0, side * .6, 0))
+    return {"smoke": smoke, "hearth": screen(hx, Y0, 10.0)}
 
 
 def warehouse(b, M):
@@ -199,8 +356,8 @@ def warehouse(b, M):
     x0, x1, y1 = -48.0, 34.0, 32.0
     face = hall(b, M, x0, x1, y1, 22.0, 48.0, 24.0, roof="slate",
                 posts=[x0 + .9, -34, -22, -14, -2, 8, 20, x1 - .9])
-    for x in (-28.0, 14.0, 26.0):
-        B.window(b, M, x, face, 37.0, w=4.4, h=5.0, shutters=x == -28.0)
+    for x in (-28.0, 14.0):
+        lit_window(b, M, x, face, 37.0, w=4.4, h=5.0, shutters=x == -28.0)
     B.door(b, M, -30.0, FACE, w=17.0, h=17.0, leaves=2)
     B.door(b, M, 14.0, FACE, w=17.0, h=17.0, leaves=2)
     # the hoist bay: a gabled loft rising through the roof, two loading doors, the beam
@@ -228,14 +385,19 @@ def warehouse(b, M):
     for i, (dx, dy, dz) in enumerate(((5, 4, 0), (11, 4, 0), (16, 6, 0), (8, 6, 4.4),
                                       (13, 8, 4.4))):
         B.crate(b, M, sx0 + dx, Y0 + dy, 4.6, dz, b.rng.uniform(-.15, .15))
-    # the yard
-    for i, (x, y, z) in enumerate(((-46, -9, 0), (-41, -9, 0), (-43.5, -9, 5.4), (-36, -7, 0))):
-        B.barrel(b, M, x, Y0 + y, z=z)
-    for x, y in ((-20, -8), (-17, -10), (-22, -11), (-12, -7)):
-        B.sack(b, M["canvas"], x, Y0 + y, 2.6)
-    B.sack(b, M["canvas"], -17.0, Y0 - 13.0, 2.2, lie=True)
-    cart(b, M, 30.0, Y0 - 12.0, lambda: (B.crate(b, M, 28.0, Y0 - 12.0, 4.2, 5.2),
-                                        B.sack(b, M["canvas"], 33.0, Y0 - 12.0, 2.2)))
+    # the yard, the store's goods drawn large: a pyramid of barrels, a heap of grain sacks
+    with b.scaled((-44.0, Y0 - 10.0, 0), HERO * 1.2):
+        for x, z in ((-48.4, 0), (-43.6, 0), (-38.8, 0), (-46.0, 5.5), (-41.2, 5.5)):
+            B.barrel(b, M, x, Y0 - 10.0, z=z)
+    with b.scaled((-8.0, Y0 - 10.0, 0), HERO * 1.15):
+        for x, y, r in ((-10.2, -7.0, 2.8), (-5.4, -7.4, 2.8), (-12.8, -10.0, 3.0),
+                        (-7.8, -11.0, 3.2), (-2.8, -10.2, 2.9)):
+            grain_sack(b, M, x, Y0 + y, r)
+    with b.scaled((44.0, Y0 - 10.0, 0), 1.25):
+        cart(b, M, 44.0, Y0 - 10.0, lambda: (B.crate(b, M, 41.5, Y0 - 10.0, 4.2, 5.2),
+                                            grain_sack(b, M, 47.0, Y0 - 10.0, 1.9, 5.1)))
+    front = signboard(b, M, 28.0, face, 36.0, 9.0, 8.0)
+    B.barrel(b, M, 28.0, front - 2.0, r=2.2, h=5.0, z=33.6)
     return {}
 
 
@@ -249,7 +411,7 @@ def guild(b, M):
     B.round_ashlar(b, M["stone"], M["mortar"], 0, 14.0, 16.0, 16.0, 52.0, 63.0, course=2.6)
     for i in range(6):
         a = math.pi + .45 + i * (math.pi - .9) / 5
-        B.slit(b, M["glass"], 0, 14.0, 16.0, a, 57.5, h=6.0, w=2.0)
+        B.slit(b, M["lit"], 0, 14.0, 16.0, a, 57.5, h=6.0, w=2.0)
     b.log(M["stone"], (0, 14.0, 62.0), (0, 14.0, 64.0), 17.4, 24)
     B.dome_roof(b, M["underlay"], M["purple"], 0, 14.0, 64.0, 16.5, 22.0)
     b.log(M["gold"], (0, 14.0, 85.0), (0, 14.0, 92.0), 2.6, 12)
@@ -265,9 +427,10 @@ def guild(b, M):
                      overhang=2.0, kind="slate", ridge=M["purple"], verge=M["stone"])
         for x in ((wx0 + wx1) / 2 - 8.0, (wx0 + wx1) / 2 + 8.0):
             B.lancet(b, M, x, FACE + 2.0, 8.0, w=4.0, h=14.0)
-            b.box(M["glass"], (x, FACE + 1.6, 15.0), (3.2, .4, 12.0))
-        B.banner(b, M["purple_cloth"], M["gold"], (wx0 + wx1) / 2, Y0 + 2.0, 36.0, w=6.0,
-                 h=12.0, emblem=M["gold"])
+            b.box(M["stained"], (x, FACE + 1.6, 15.0), (3.2, .4, 12.0))
+        B.banner(b, M["purple_cloth"], M["gold"], (wx0 + wx1) / 2, Y0 + 2.0, 37.0, w=9.0,
+                 h=18.0)
+        star(b, M["gold"], (wx0 + wx1) / 2, Y0 + .2, 29.0, 3.2)
         # pinnacles at the centre's corners
         px = cx0 if side < 0 else cx1
         B.stone_block(b, M["stone"], M["mortar"], px - 3.0, px + 3.0, Y0 - 3.0, Y0 + 3.0, 0,
@@ -279,11 +442,26 @@ def guild(b, M):
         b.box(M["stone"], (k * 9.5, Y0 - 1.2, 12.0), (2.4, 2.4, 24.0))
     for x in (-12.0, 12.0):
         B.lancet(b, M, x, FACE, 30.0, w=3.6, h=13.0)
-        b.box(M["glass"], (x, FACE - .4, 36.0), (2.8, .4, 11.0))
-    # the star over the door and a cornice
-    for turn in (0.0, math.pi / 4):
-        b.box(M["gold"], (0, Y0 - 1.6, 40.0), (7.0, .6, 7.0), (0, turn, 0))
-    B.ball(b, M["gold"], (0, Y0 - 2.0, 40.0), 1.6)
+        b.box(M["stained"], (x, FACE - .4, 36.0), (2.8, .4, 11.0))
+    # the guild's great gilt star over the door and a cornice
+    B.disc(b, M["purple_cloth"], 0, Y0 - 1.2, 40.0, 9.0, .5)
+    star(b, M["gold"], 0, Y0 - 1.8, 40.0, 8.4)
+    B.ball(b, M["gold"], (0, Y0 - 2.4, 40.0), 1.8)
+    # a counting table before the door: coin chests and scales
+    with b.scaled((0, Y0 - 12.0, 0), HERO):
+        b.box(M["oak"], (0, Y0 - 12.0, 4.0), (16.0, 5.0, 1.0))
+        for k in (-1, 1):
+            b.box(M["oak"], (k * 7.0, Y0 - 12.0, 2.0), (1.0, 4.0, 4.0))
+        b.box(M["purple_cloth"], (0, Y0 - 14.6, 3.2), (16.4, .3, 2.0))
+        for x in (-5.0, 5.0):
+            b.box(M["oak"], (x, Y0 - 12.0, 6.2), (4.6, 3.4, 3.4))
+            b.box(M["gold"], (x, Y0 - 13.8, 6.4), (4.8, .3, .6))
+            for k in range(3):
+                B.disc(b, M["gold"], x - 1.2 + k * 1.2, Y0 - 12.4, 8.3 + (k % 2) * .4, .9, .5)
+        b.box(M["gold"], (0, Y0 - 12.0, 8.0), (.4, .4, 7.0))
+        b.box(M["gold"], (0, Y0 - 12.0, 11.4), (6.0, .4, .4))
+        for k in (-1, 1):
+            B.disc(b, M["gold"], k * 3.0, Y0 - 12.4, 8.6, 1.3, .3)
     b.box(M["stone"], (0, Y0 - .9, 51.5), (cx1 - cx0 + 3.0, 2.6, 1.6))
     for i in range(2):
         b.box(M["stone"], (0, Y0 - 3.0 - i * 3.0, .5 + i * 1.0), (24.0 - i * 6, 3.4, 1.0 + i))
@@ -298,8 +476,8 @@ def infirmary(b, M):
     face = hall(b, M, x0, x1, y1, 22.0, 44.0, 22.0, roof="verdigris",
                 posts=[x0 + .9, -38, -26, -14, 14, 26, 34, x1 - .9])
     for x in (-38.0, -26.0, 26.0, 36.0):
-        B.window(b, M, x, face, 33.0, w=4.6, h=6.0, shutters=True)
-        B.window(b, M, x, FACE, 11.0, w=4.6, h=6.0, shutters=False)
+        lit_window(b, M, x, face, 33.0, w=4.6, h=6.0, shutters=True)
+        lit_window(b, M, x, FACE, 11.0, w=4.6, h=6.0, shutters=False)
     for x in (-36.0, 36.0):
         chimney(b, M, x, 14.0, 40.0, 76.0)
     # the porch
@@ -310,17 +488,26 @@ def infirmary(b, M):
         b.box(M["stone"], (x, Y0 - 9.0, 21.6), (3.4, 3.4, 1.2))
     b.box(M["stone"], (0, Y0 - 5.0, 22.8), (px1 - px0 + 2.0, 10.0, 1.6))
     porch_roof(b, M, M["verdigris_slab"], px0 - 1.0, px1 + 1.0, Y0 - 11.0, Y0, 23.6, 11.0)
-    B.banner(b, M["white"], M["gold"], 0, Y0 - 11.0, 33.0, w=8.0, h=8.0)
-    B.ball(b, M["leaf"], (0, Y0 - 13.2, 29.4), 1.7)
-    b.box(M["leaf_dark"], (0, Y0 - 13.4, 27.2), (.5, .4, 3.0))
+    # the healers' sign: a great linen banner with the green leaf over the porch
+    B.banner(b, M["white"], M["gold"], 0, Y0 - 11.0, 40.0, w=13.0, h=17.0)
+    leaf(b, M, 0, Y0 - 13.0, 32.0, 10.0)
     B.arched_opening(b, M, 0, FACE, 9.0, 16.0)
     for i in range(3):
         b.box(M["stone"], (0, Y0 - 11.0 - i * 2.6, .4 + i * .6 - 1.0), (28.0 - i * 3, 3.0, 1.0))
-    # herb beds and the linen line
-    for x, flower in ((-34.0, M["lavender"]), (-21.0, M["lavender"]), (21.0, M["white"])):
-        B.bed(b, M["soil"], M["leaf"], x, Y0 - 9.0, 11.0, 5.0, clumps=5, flower=flower)
-        for k in (-1, 1):
-            b.box(M["oak"], (x, Y0 - 9.0 + k * 2.6, 1.0), (11.6, .6, 2.0))
+    # herb planters before the house, lavender and sage, drawn large
+    for x, flower in ((-30.0, M["lavender"]), (-19.0, M["leaf_bright"]), (19.0, M["lavender"])):
+        with b.scaled((x, Y0 - 10.0, 0), HERO * 1.3):
+            b.box(M["planks"], (x, Y0 - 10.0, 1.6), (8.0, 4.0, 3.2))
+            for k in (-1, 1):
+                b.box(M["dark"], (x + k * 3.8, Y0 - 12.1, 1.6), (.7, .5, 3.4))
+            b.box(M["soil"], (x, Y0 - 10.0, 3.3), (7.2, 3.2, .4))
+            for i in range(6):
+                px = x - 3.0 + i * 1.2
+                B.ball(b, M["leaf"], (px, Y0 - 10.2, 4.6), 1.3)
+                if flower is M["lavender"]:
+                    b.box(flower, (px + .2, Y0 - 10.4, 6.8 + (i % 2) * .6), (.7, .7, 2.6))
+                else:
+                    B.ball(b, flower, (px, Y0 - 10.4, 6.0), 1.0)
     lx0, lx1 = 32.0, 52.0
     for x in (lx0, lx1):
         b.log(M["oak"], (x, Y0 - 8.0, 0), (x, Y0 - 8.0, 16.0), .6, 7)
@@ -338,20 +525,19 @@ def barracks(b, M):
     B = _B()
     x0, x1, y1 = -60.0, 30.0, 28.0
     hall(b, M, x0, x1, y1, 0.0, 44.0, 22.0, roof="tile", upper=False)
-    for x in (-50.0, -38.0, -26.0, 2.0, 14.0, 24.0):
-        B.window(b, M, x, FACE, 33.0, w=4.0, h=5.6, shutters=False)
-    for x in (-50.0, -26.0, 14.0):
-        B.window(b, M, x, FACE, 13.0, w=3.6, h=4.6, shutters=False)
+    for x in (-38.0, -26.0, 2.0, 24.0):
+        lit_window(b, M, x, FACE, 33.0, w=4.0, h=5.6, shutters=False)
+    for x in (-26.0, 24.0):
+        lit_window(b, M, x, FACE, 13.0, w=3.6, h=4.6, shutters=False)
     B.arched_opening(b, M, -38.0, FACE, 9.0, 17.0)
     B.arched_opening(b, M, 2.0, FACE, 9.0, 17.0)
     b.box(M["stone"], ((x0 + x1) / 2, Y0 - .8, 23.0), (x1 - x0, 1.8, 1.4))
-    for x in (-12.0, -18.0, -6.0):
-        pass
-    B.banner(b, M["blue"], M["gold"], -12.0, Y0, 40.0, w=8.0, h=16.0, emblem=M["gold"])
-    for i, x in enumerate((-56.0, -44.0, -32.0, 8.0, 20.0)):
-        cloth = M["blue"] if i % 2 else M["white"]
-        B.disc(b, M["iron"], x + 3.0, Y0 - .4, 25.0, 2.9, .6)
-        B.disc(b, cloth, x + 3.0, Y0 - .9, 25.0, 2.4, .5)
+    # the garrison's colours: great blue banners with crossed swords flanking the doors
+    for x in (-50.0, -12.0, 14.0):
+        B.banner(b, M["blue"], M["gold"], x, FACE - .6, 40.0, w=12.0, h=24.0)
+        crossed_swords(b, M, x, FACE - 2.7, 29.5, 11.0)
+    for i, x in enumerate((-32.0, 8.0)):
+        heater(b, M, x, FACE - .6, 24.0, 3.6, M["white"] if i else M["red"], M["blue"])
     for x in (-64.0, -50.0, -26.0):
         chimney(b, M, x + 8.0, 16.0, 40.0, 72.0, w=5.0)
     # the tower
@@ -369,11 +555,14 @@ def barracks(b, M):
               length=10.0)
     for z in (18.0, 38.0, 56.0):
         b.box(M["void"], ((tx0 + tx1) / 2, ty0 + .1, z), (1.6, 1.0, 6.0))
-    B.window(b, M, (tx0 + tx1) / 2, ty0, 64.0, w=3.6, h=4.6, shutters=False)
-    # the drill yard
-    B.spear_rack(b, M, -52.0, Y0 - 9.0, count=6, h=20.0, w=12.0)
-    B.dummy(b, M, -22.0, Y0 - 12.0)
-    B.dummy(b, M, 16.0, Y0 - 12.0)
+    lit_window(b, M, (tx0 + tx1) / 2, ty0, 64.0, w=3.6, h=4.6, shutters=False)
+    # the drill yard, drawn large: the spear rack before the door, two pells
+    with b.scaled((-25.0, Y0 - 11.0, 0), HERO):
+        B.spear_rack(b, M, -25.0, Y0 - 11.0, count=6, h=18.0, w=10.0)
+    with b.scaled((-50.0, Y0 - 12.0, 0), 1.5):
+        B.dummy(b, M, -50.0, Y0 - 12.0)
+    with b.scaled((20.0, Y0 - 12.0, 0), 1.5):
+        B.dummy(b, M, 20.0, Y0 - 12.0)
     B.barrel(b, M, 40.0, Y0 - 9.0)
     for i in range(3):
         b.beam(M["oak"], (36.0 + i * 1.2, Y0 - 9.0, 5.0), (35.0 + i * 1.9, Y0 - 8.0, 13.0), .5)
@@ -397,7 +586,7 @@ def tenement(b, M):
         B.timber_frame(b, M["dark"], M["beam"], x0, x1, y, z + 1.8, top,
                        [x0 + .9, -22, -11, 0, 11, 22, x1 - .9], rails=(.45,))
         for x in (-27.0, -6.0, 6.0, 27.0) if k == 0 else (-17.0, 0.0, 17.0):
-            B.window(b, M, x, y, z + 9.5, w=4.4, h=6.0, shutters=True)
+            lit_window(b, M, x, y, z + 9.5, w=4.4, h=6.0, shutters=True)
             B.bed(b, M["oak"], M["leaf"], x, y - 1.8, 6.0, 1.6, clumps=3, flower=M["red"])
         faces.append(y)
         z = top
@@ -407,9 +596,20 @@ def tenement(b, M):
     chimney(b, M, 22.0, 12.0, 50.0, 86.0, w=5.0)
     # the shop
     B.arched_opening(b, M, -12.0, FACE, 18.0, 16.0, leaves=False)
-    b.box(M["oak"], (-12.0, Y0 - 3.0, 4.0), (16.0, 4.0, 1.0))
-    for i, mat in enumerate(("red", "leaf", "gold", "canvas")):
-        B.ball(b, M[mat], (-17.0 + i * 3.4, Y0 - 3.0, 5.6), 1.5)
+    # the stall before the shop, its goods drawn large: apples, cabbages, loaves, pumpkins
+    with b.scaled((-12.0, Y0 - 7.0, 0), HERO):
+        b.box(M["oak"], (-12.0, Y0 - 7.0, 4.0), (14.0, 4.6, 1.0))
+        for k in (-1, 1):
+            b.box(M["oak"], (-12.0 + k * 6.2, Y0 - 7.0, 2.0), (1.0, 4.0, 4.0))
+        for i, goods in enumerate(("apple", "leaf_bright", "bread", "pumpkin")):
+            cx = -17.0 + i * 3.4
+            b.box(M["planks"], (cx, Y0 - 7.0, 5.2), (3.0, 3.2, 1.4))
+            for k in range(4):
+                B.ball(b, M[goods], (cx - .7 + (k % 2) * 1.4, Y0 - 7.4 + (k // 2) * 1.0,
+                                     6.4 + (k // 2) * .5), .85)
+        B.barrel(b, M, -21.0, Y0 - 9.0, r=1.6, h=3.6)
+        for k in range(3):
+            B.ball(b, M["apple"], (-21.4 + k * .8, Y0 - 9.0, 3.9), .7)
     for i in range(8):
         cloth = M["red"] if i % 2 else M["white"]
         b.box(cloth, (-19.0 + i * 2.0, Y0 - 4.0, 18.5), (2.0, 8.0, .5), (-.38, 0, 0))
@@ -417,7 +617,7 @@ def tenement(b, M):
         cloth = M["red"] if i % 2 else M["white"]
         b.box(cloth, (-19.0 + i * 2.0, Y0 - 7.8, 16.4), (2.0, .4, 1.8))
     B.arched_opening(b, M, 14.0, FACE, 8.0, 14.0)
-    B.window(b, M, 26.0, FACE, 9.0, w=4.0, h=5.0, shutters=False)
+    lit_window(b, M, 26.0, FACE, 9.0, w=4.0, h=5.0, shutters=False)
     b.box(M["iron"], (x1 + 3.0, faces[0] - 1.0, 30.0), (6.0, .6, .6))
     b.box(M["iron"], (x1 + 5.0, faces[0] - 1.0, 27.0), (.4, .4, 5.0))
     b.box(M["glow"], (x1 + 5.0, faces[0] - 1.0, 23.6), (2.2, 2.2, 3.0))
@@ -436,17 +636,17 @@ def quarry(b, M):
     for i in range(46):
         x = rng.uniform(-52.0, 14.0)
         y = rng.uniform(4.0, 30.0)
-        h = max(4.0, 30.0 - abs(x + 20.0) * .6 - (y - 4.0) * .1 + rng.uniform(-6, 6))
+        h = max(4.0, 22.0 - abs(x + 20.0) * .45 - (y - 4.0) * .1 + rng.uniform(-4, 4))
         b.box(M["rock"], (x, y, h / 2), (rng.uniform(8, 16), rng.uniform(6, 12), h),
               (rng.uniform(-.06, .06), rng.uniform(-.06, .06), rng.uniform(-.3, .3)))
-    for i, (x0, x1, top) in enumerate(((-50.0, -34.0, 14.0), (-34.0, -12.0, 22.0),
-                                       (-12.0, 8.0, 16.0))):
+    for i, (x0, x1, top) in enumerate(((-50.0, -34.0, 11.0), (-34.0, -12.0, 16.0),
+                                       (-12.0, 8.0, 12.0))):
         B.ashlar(b, M["rock"], x0, x1, 4.0, 0, top, 4.0, face=-1, depth=2.0, rough=.5)
     for i in range(9):
-        B.ball(b, M["leaf"], (rng.uniform(-48, 6), rng.uniform(10, 28), 26.0 + rng.uniform(-6, 4)),
+        B.ball(b, M["leaf"], (rng.uniform(-48, 6), rng.uniform(10, 28), 12.0 + rng.uniform(-2, 3)),
                rng.uniform(1.6, 3.0))
     # treadwheel crane on the east
-    wx, wy, wz, wr = 30.0, 8.0, 17.0, 13.0
+    wx, wy, wz, wr = 32.0, 2.0, 15.0, 11.0
     for y in (wy - 2.5, wy + 2.5):
         rim = [(wx + wr * math.cos(a), y, wz + wr * math.sin(a) * B.ROUND)
                for a in (math.tau * k / 20 for k in range(20))]
@@ -462,26 +662,41 @@ def quarry(b, M):
     for x in (wx - 7.0, wx + 7.0):
         b.beam(M["beam"], (x, wy - 5.0, 0), (wx, wy - 5.0, wz + 1.0), 1.6)
         b.beam(M["beam"], (x, wy + 5.0, 0), (wx, wy + 5.0, wz + 1.0), 1.6)
-    # the jib over the rock and the hanging block
-    b.beam(M["beam"], (wx - 4.0, wy, 0), (wx - 12.0, wy, 58.0), 2.0)
-    b.beam(M["beam"], (wx - 12.0, wy, 58.0), (-10.0, wy - 4.0, 60.0), 1.8)
-    b.beam(M["beam"], (wx + 4.0, wy, 0), (wx - 11.0, wy, 56.0), 1.4)
-    b.beam(M["rope"], (-9.0, wy - 4.0, 59.0), (-9.0, wy - 4.0, 36.0), .3)
-    b.beam(M["rope"], (wx - 12.0, wy, 57.0), (wx, wy, wz), .3)
-    B.stone_block(b, M["stone"], M["mortar"], -13.0, -5.0, wy - 7.0, wy - 1.0, 30.0, 36.0,
-                  course=6.0)
-    # stacks of squared blocks and a cart
-    for layer, n in enumerate((4, 3, 2)):
-        for i in range(n):
-            x = 2.0 + (i - (n - 1) / 2) * 7.0
-            b.box(M["stone"], (x, Y0 - 9.0, 2.2 + layer * 4.4), (6.6, 5.0, 4.2),
-                  (0, 0, rng.uniform(-.04, .04)))
-    for layer, n in enumerate((3, 2)):
-        for i in range(n):
-            x = -34.0 + (i - (n - 1) / 2) * 7.0
-            b.box(M["stone"], (x, Y0 - 8.0, 2.2 + layer * 4.4), (6.6, 5.0, 4.2),
-                  (0, 0, rng.uniform(-.05, .05)))
-    cart(b, M, 44.0, Y0 - 12.0, lambda: b.box(M["stone"], (44.0, Y0 - 12.0, 7.4),
+    # the crane, the quarry's sign: a heavy boom leaning out over the rock from an A-frame,
+    # its tackle lifting a block, the rope run back to the treadwheel
+    tip = (-6.0, wy - 7.0, 66.0)
+    for y in (wy - 9.0, wy - 5.0):
+        b.beam(M["oak"], (wx - 6.0, y, 0), (tip[0], y, tip[2]), 3.4)
+    for t in (.3, .55, .8):
+        z = tip[2] * t
+        x = wx - 6.0 + (tip[0] - wx + 6.0) * t
+        b.beam(M["oak"], (x, wy - 9.0, z), (x, wy - 5.0, z), 1.4)
+    for y in (wy - 10.0, wy - 4.0):
+        b.beam(M["oak"], (wx + 8.0, y, 0), (wx - 13.0, y, 42.0), 2.6)
+    b.beam(M["oak"], (wx + 6.0, wy - 7.0, 8.0), (wx - 6.5, wy - 7.0, 8.0), 1.6)
+    b.box(M["iron"], (tip[0], tip[1], tip[2] - 1.5), (4.0, 6.0, 3.0))
+    b.beam(M["rope"], (tip[0], tip[1], tip[2] - 3.0), (tip[0], tip[1], 44.0), .6)
+    b.beam(M["rope"], (tip[0], tip[1], tip[2] - 1.0), (wx, wy, wz + 2.0), .45)
+    for side in (-1, 1):
+        b.beam(M["rope"], (tip[0], tip[1], 44.0), (tip[0] + side * 4.5, tip[1], 39.5), .45)
+    b.box(M["cut"], (tip[0], tip[1], 35.5), (10.0, 7.0, 8.0))
+    # stacks of squared blocks, freshly cut and pale, drawn large before the face
+    with b.scaled((0.0, Y0 - 10.0, 0), HERO):
+        for layer, n in enumerate((3, 2, 1)):
+            for i in range(n):
+                x = (i - (n - 1) / 2) * 7.0
+                b.box(M["cut"], (x, Y0 - 10.0, 2.2 + layer * 4.4), (6.6, 5.0, 4.2),
+                      (0, 0, rng.uniform(-.04, .04)))
+    with b.scaled((-36.0, Y0 - 9.0, 0), 1.4):
+        for layer, n in enumerate((3, 2)):
+            for i in range(n):
+                x = -36.0 + (i - (n - 1) / 2) * 7.0
+                b.box(M["cut"], (x, Y0 - 9.0, 2.2 + layer * 4.4), (6.6, 5.0, 4.2),
+                      (0, 0, rng.uniform(-.05, .05)))
+    # the masons' tools on the blocks
+    b.beam(M["oak"], (-16.0, Y0 - 13.0, .6), (-8.0, Y0 - 15.0, .6), .7)
+    b.box(M["iron"], (-16.4, Y0 - 13.0, .9), (1.4, 2.4, 1.2))
+    cart(b, M, 44.0, Y0 - 12.0, lambda: b.box(M["cut"], (44.0, Y0 - 12.0, 7.4),
                                               (8.0, 4.4, 4.0)))
     for k in (-1, 1):
         b.beam(M["oak"], (-22.0 + k * 2.2, Y0 - 1.0, 0), (-21.0 + k * 2.2, 8.0, 24.0), .8)
@@ -519,12 +734,22 @@ def tiltyard(b, M):
         B.banner(b, M["blue"], M["gold"], x, gy0 - .6, 30.0, w=6.0, h=11.0, emblem=M["gold"])
     for x in (gx0 + 1, gx1 - 1):
         B.pennant(b, M["red"], M["oak"], x, gy0, 34.0, 12.0, length=9.0)
-    # tilt barrier
-    for i in range(15):
-        x = -54.0 + i * 8.0
-        b.box(M["red"] if i % 2 else M["white"], (x, Y0 - 10.0, 4.5), (1.6, 1.6, 9.0))
-    for z in (4.0, 8.4):
-        b.box(M["oak"], (2.0, Y0 - 10.4, z), (114.0, 1.0, 1.2))
+    # the knights' shields hung along the stand
+    for i, x in enumerate((-44.0, -30.0, -16.0, -2.0)):
+        heater(b, M, x, gy0 - 3.4, 22.0, 3.2, (M["blue"], M["red"], M["white"], M["gold"])[i],
+               (M["gold"], M["white"], M["red"], M["blue"])[i])
+    # the tilt: a painted barrier of boards in red and white, tall striped posts, drawn
+    # large at the front of the lists
+    with b.scaled((0.0, Y0 - 12.0, 0), (1.0, 1.0, 1.6)):
+        for i in range(15):
+            x = -54.0 + i * 8.0
+            b.box(M["red"] if i % 2 else M["white"], (x, Y0 - 12.0, 5.5), (1.8, 1.8, 11.0))
+            b.box(M["gold"], (x, Y0 - 12.0, 11.3), (2.2, 2.2, .8))
+        for i in range(14):
+            x = -50.0 + i * 8.0
+            b.box(M["white"] if i % 2 else M["red"], (x, Y0 - 12.6, 6.6), (6.2, .8, 4.6))
+        b.box(M["oak"], (2.0, Y0 - 12.8, 9.4), (114.0, 1.0, 1.2))
+        b.box(M["oak"], (2.0, Y0 - 12.8, 3.8), (114.0, 1.0, 1.2))
     # quintain
     qx = 36.0
     b.log(M["oak"], (qx, 10.0, 0), (qx, 10.0, 22.0), 1.1, 8)
@@ -580,7 +805,26 @@ def school(b, M):
         for k in range(5):
             b.beam(M["oak"], (x, y0 + 6.0, 4.8), (x + (k - 2) * .4, y0 + 5.6, 9.0), .25)
             b.box(M["white"], (x + (k - 2) * .4, y0 + 5.6, 9.0), (.6, .6, 1.0))
-    B.banner(b, M["blue"], M["gold"], -30.0, y0 - 1.0, 28.0, w=6.0, h=10.0, emblem=M["gold"])
+    B.banner(b, M["blue"], M["gold"], -46.0, y0 - 1.0, 29.0, w=7.0, h=13.0, emblem=M["gold"])
+    # the school's sign: a great butt before the pavilion, arrows in the gold, and a rack
+    # of bows beside it, drawn large
+    with b.scaled((-24.0, Y0 - 9.0, 0), HERO * 1.15):
+        B.target(b, M, -24.0, Y0 - 9.0, r=6.6)
+        for k in range(3):
+            b.beam(M["oak"], (-24.6 + k * 1.0, Y0 - 11.0, 9.6 + k * 1.2),
+                   (-24.2 + k * 1.2, Y0 - 16.0, 9.0 + k * 1.4), .3)
+            b.box(M["white"], (-24.2 + k * 1.2, Y0 - 16.0, 9.0 + k * 1.4), (.9, .9, .6))
+    with b.scaled((-44.0, Y0 - 9.0, 0), 1.5):
+        for k in (-1, 1):
+            b.box(M["oak"], (-44.0 + k * 5.0, Y0 - 9.0, 5.0), (1.0, 1.0, 10.0))
+        b.box(M["oak"], (-44.0, Y0 - 9.4, 9.6), (12.0, .8, .8))
+        for i in range(4):
+            x = -47.6 + i * 2.4
+            verts = [(x + math.sin(t / 8 * math.pi) * 1.3, Y0 - 10.0, 1.0 + t / 8 * 9.6)
+                     for t in range(9)]
+            for k in range(8):
+                b.beam(M["yew"], verts[k], verts[k + 1], .6)
+            b.beam(M["white"], verts[0], verts[-1], .18)
     # the range: straw backstop and three butts
     for i in range(7):
         b.box(M["hay"], (14.0 + i * 6.6, 18.0, 3.4), (6.4, 6.0, 6.8), (0, 0, b.rng.uniform(-.05, .05)))
@@ -607,7 +851,7 @@ def war_school(b, M):
     face = hall(b, M, x0, x1, y1, 22.0, 44.0, 20.0, roof="slate",
                 posts=[x0 + .9, -44, -32, -22, 22, 32, 44, x1 - .9])
     for x in (-46.0, -38.0, -28.0, 28.0, 38.0, 46.0):
-        B.window(b, M, x, face, 33.0, w=4.0, h=5.6, shutters=False)
+        lit_window(b, M, x, face, 33.0, w=4.0, h=5.6, shutters=False)
     for x in (-38.0, 38.0):
         B.arched_opening(b, M, x, FACE, 8.0, 15.0)
     # the gate tower
@@ -621,18 +865,22 @@ def war_school(b, M):
     b.box(M["iron"], (1.3, Y0 - 7.0, 50.0), (2.8, .3, .6))
     for k in (-1, 1):
         b.box(M["void"], (k * 6.0, Y0 - 4.9, 64.0), (3.0, 1.0, 7.0))
-        B.banner(b, M["blue"], M["gold"], k * 22.0 - k * 2.0, face, 40.0, w=7.0, h=13.0,
-                 emblem=M["gold"])
+        B.banner(b, M["blue"], M["gold"], k * 22.0 - k * 2.0, face, 43.0, w=10.0, h=21.0)
+        crossed_swords(b, M, k * 20.0, face - 2.1, 33.0, 8.0)
     b.box(M["stone"], (0, (Y0 - 5.0 + 22.0) / 2, th + .7), (tx1 - tx0 + 2.4, 29.4, 1.4))
     B.pyramid_roof(b, M["underlay"], M["slate"], 0, (Y0 - 5.0 + 22.0) / 2, 13.5, th + 1.4,
                    30.0, overhang=1.0)
     B.ball(b, M["gold"], (0, (Y0 - 5.0 + 22.0) / 2, th + 33.0), 1.3)
     B.pennant(b, M["blue"], M["iron"], 0, (Y0 - 5.0 + 22.0) / 2, th + 33.0, 6.0, length=9.0)
     # the yard
-    B.dummy(b, M, -28.0, Y0 - 12.0)
-    B.dummy(b, M, 26.0, Y0 - 12.0)
-    B.spear_rack(b, M, -48.0, Y0 - 8.0, count=5, h=18.0, w=10.0)
-    B.spear_rack(b, M, 47.0, Y0 - 8.0, count=5, h=18.0, w=10.0)
+    for x in (-27.0, 27.0):
+        with b.scaled((x, Y0 - 12.0, 0), HERO):
+            B.dummy(b, M, x, Y0 - 12.0)
+            blade(b, M, (x + 3.0, Y0 - 13.6, 1.0), (x + 4.0, Y0 - 13.6, 10.0), width=.9)
+    with b.scaled((-48.0, Y0 - 9.0, 0), 1.4):
+        B.spear_rack(b, M, -48.0, Y0 - 9.0, count=5, h=18.0, w=10.0)
+    with b.scaled((47.0, Y0 - 9.0, 0), 1.4):
+        B.spear_rack(b, M, 47.0, Y0 - 9.0, count=5, h=18.0, w=10.0)
     return {}
 
 
@@ -645,7 +893,7 @@ def cathedral(b, M):
     B.stone_block(b, M["stone"], M["mortar"], nx0, nx1, ny0, ny1, 0, nw, course=3.0)
     for x in (-12.0, 6.0, 24.0):
         B.lancet(b, M, x + 3.0, ny0 - 1.0, 12.0, w=4.4, h=22.0)
-        b.box(M["glass"], (x + 3.0, ny0 - 1.4, 22.0), (3.6, .4, 20.0))
+        b.box(M["stained"], (x + 3.0, ny0 - 1.4, 22.0), (3.6, .4, 20.0))
     for x in (-21.0, -3.0, 15.0, 33.0):
         B.stone_block(b, M["stone"], M["mortar"], x - 2.0, x + 2.0, ny0 - 4.0, ny0, 0,
                       nw - 10.0, course=3.0)
@@ -657,7 +905,7 @@ def cathedral(b, M):
     B.round_ashlar(b, M["stone"], M["mortar"], nx1 + 1.0, 14.0, 13.0, 13.0, 0, nw - 6.0,
                    course=3.0)
     for a in (-1.9, -1.25):
-        B.slit(b, M["glass"], nx1 + 1.0, 14.0, 13.0, a, 22.0, h=14.0, w=2.4)
+        B.slit(b, M["stained"], nx1 + 1.0, 14.0, 13.0, a, 22.0, h=14.0, w=2.4)
     B.cone_roof(b, M["underlay"], M["slate"], nx1 + 1.0, 14.0, nw - 6.0, 13.0, 15.0,
                 overhang=1.5)
     # the tower
@@ -670,16 +918,17 @@ def cathedral(b, M):
     b.box(M["stone"], (cx, ty0 - 1.2, 1.0), (18.0, 3.0, 2.0))
     # rose window
     B.disc(b, M["stone"], cx, ty0 - .5, 40.0, 7.2, 1.2)
-    B.disc(b, M["glass"], cx, ty0 - 1.0, 40.0, 5.6, .6)
+    B.disc(b, M["stained_red"], cx, ty0 - 1.0, 40.0, 5.6, .6)
+    B.disc(b, M["stained"], cx, ty0 - 1.2, 40.0, 3.2, .4)
     for k in range(6):
         a = k * math.pi / 3
         b.beam(M["stone"], (cx, ty0 - 1.4, 40.0),
                (cx + 5.6 * math.cos(a), ty0 - 1.4, 40.0 + 5.6 * math.sin(a) * B.ROUND), .7)
     B.disc(b, M["stone"], cx, ty0 - 1.6, 40.0, 1.4, .4)
-    for k in (-1, 1):
-        x = cx + k * 5.0
-        B.arched_opening(b, M, x, ty0 - 1.0, 5.0, 14.0, z0=th - 22.0, leaves=False)
-        b.box(M["bronze"], (x, ty0 + .2, th - 13.5), (3.0, .6, 3.0))
+    # the belfry: one great open arch and the bell in it, gilt, the sign of the house
+    B.arched_opening(b, M, cx, ty0 - 1.0, 14.0, 20.0, z0=th - 25.0, leaves=False)
+    b.box(M["oak"], (cx, ty0 - 2.0, th - 7.0), (14.0, 1.4, 1.4))
+    bell(b, M, cx, ty0 - 2.6, th - 8.0, 4.4)
     b.box(M["stone"], (cx, (ty0 + ty1) / 2, th + .7), (tx1 - tx0 + 2.4, ty1 - ty0 + 2.4, 1.4))
     for x in (tx0 - 1.0, tx1 + 1.0):
         B.pyramid_roof(b, M["underlay"], M["slate"], x, ty0, 2.4, th + 1.4, 9.0, overhang=.3)
@@ -714,12 +963,9 @@ def armory(b, M):
     b.box(M["iron"], (0, Y0 - 1.6, 19.0), (14.0, .5, .6))
     for k in (-1, 1):
         x = k * 19.0
-        B.disc(b, M["iron"], x, Y0 - .4, 30.0, 4.0, .6)
-        B.disc(b, M["blue"], x, Y0 - .9, 30.0, 3.5, .5)
-        b.box(M["gold"], (x, Y0 - 1.3, 30.0), (.8, .3, 5.4))
-        b.box(M["gold"], (x, Y0 - 1.3, 30.4), (4.6, .3, .8))
+        heater(b, M, x, FACE - .8, 31.0, 6.0, M["blue"], M["gold"])
         B.banner(b, M["blue"], M["gold"], k * 10.0, Y0, 40.0, w=5.0, h=11.0, emblem=M["gold"])
-        B.window(b, M, k * 19.0, FACE, 14.0, w=3.0, h=5.0, shutters=False)
+        lit_window(b, M, k * 19.0, FACE, 14.0, w=3.0, h=5.0, shutters=False)
         # turret
         tx = k * 38.0
         B.round_ashlar(b, M["stone"], M["mortar"], tx, 8.0, 11.0, 10.0, 0, 62.0, course=3.0)
@@ -733,17 +979,21 @@ def armory(b, M):
         B.pennant(b, M["blue"], M["iron"], tx, 8.0, 66.0 + 22.0, 7.0, length=8.0)
         for a, z in ((-1.6 - k * .3, 22.0), (-1.4 - k * .4, 44.0)):
             B.slit(b, M["void"], tx, 8.0, 10.5, a, z)
-    # the yard
-    B.spear_rack(b, M, -40.0, Y0 - 14.0, count=6, h=20.0, w=12.0)
-    B.spear_rack(b, M, 40.0, Y0 - 14.0, count=6, h=20.0, w=12.0, head="iron")
-    B.shot_pile(b, M["iron"], -18.0, Y0 - 9.0)
+    # the yard, the arsenal's stock drawn large: racks of polearms, a pile of shot, a gun
+    with b.scaled((-40.0, Y0 - 14.0, 0), 1.5):
+        B.spear_rack(b, M, -40.0, Y0 - 14.0, count=6, h=20.0, w=12.0)
+    with b.scaled((40.0, Y0 - 14.0, 0), 1.5):
+        B.spear_rack(b, M, 40.0, Y0 - 14.0, count=6, h=20.0, w=12.0, head="iron")
+    with b.scaled((-16.0, Y0 - 10.0, 0), HERO * 1.2):
+        B.shot_pile(b, M["iron"], -16.0, Y0 - 10.0)
     # a field gun on its carriage
-    gx, gy = 18.0, Y0 - 10.0
-    b.box(M["oak"], (gx - 2.0, gy, 3.6), (12.0, 3.4, 2.0), (0, .16, 0))
-    b.log(M["bronze"], (gx - 7.0, gy, 3.4), (gx + 6.0, gy, 6.0), 1.5, 12)
-    b.log(M["bronze"], (gx - 7.6, gy, 3.3), (gx - 6.6, gy, 3.5), 1.9, 12)
-    B.disc(b, M["oak"], gx - 1.0, gy - 2.2, 3.4, 3.4, .8, sides=16)
-    B.disc(b, M["iron"], gx - 1.0, gy - 2.6, 3.4, 1.0, .4, sides=8)
+    gx, gy = 16.0, Y0 - 12.0
+    with b.scaled((gx, gy, 0), 1.6):
+        b.box(M["oak"], (gx - 2.0, gy, 3.6), (12.0, 3.4, 2.0), (0, .16, 0))
+        b.log(M["bronze"], (gx - 7.0, gy, 3.4), (gx + 6.0, gy, 6.0), 1.5, 12)
+        b.log(M["bronze"], (gx - 7.6, gy, 3.3), (gx - 6.6, gy, 3.5), 1.9, 12)
+        B.disc(b, M["oak"], gx - 1.0, gy - 2.2, 3.4, 3.4, .8, sides=16)
+        B.disc(b, M["iron"], gx - 1.0, gy - 2.6, 3.4, 1.0, .4, sides=8)
     for x in (30.0, 27.0):
         B.barrel(b, M, x, Y0 - 6.0, r=2.0, h=5.0)
     return {}
@@ -753,7 +1003,7 @@ def mercenary_camp(b, M):
     """The mercenaries' camp grown into a fort: a palisade with a watch platform, two great
     pavilions in their colours, a campfire, the company's tall standard, racks and stores."""
     B = _B()
-    B.palisade(b, M["log"], -58.0, 58.0, 32.0, 26.0)
+    B.palisade(b, M["log"], -58.0, 58.0, 34.0, 20.0)
     # watch platform
     px, py = 46.0, 24.0
     for dx in (-5.0, 5.0):
@@ -766,12 +1016,15 @@ def mercenary_camp(b, M):
     for dx in (-6.0, 6.0):
         b.box(M["log"], (px + dx, py - 5.5, 37.0), (.9, .9, 8.0))
     # pavilions
-    B.tent(b, M["canvas"], M["red"], M["oak"], -26.0, 12.0, 15.0, 13.0, 19.0, stripes=10,
-           door=M["void"])
-    B.pennant(b, M["red"], M["oak"], -26.0, 12.0, 36.0, 10.0, length=10.0)
-    B.tent(b, M["canvas"], M["blue"], M["oak"], 18.0, 14.0, 12.0, 11.0, 16.0, stripes=9,
-           door=M["void"])
-    B.pennant(b, M["blue"], M["oak"], 18.0, 14.0, 31.0, 9.0, length=8.0)
+    # the pavilions, the camp's sign, brought forward and drawn large
+    with b.scaled((-26.0, 6.0, 0), 1.35):
+        B.tent(b, M["canvas"], M["red"], M["oak"], -26.0, 6.0, 15.0, 13.0, 19.0, stripes=10,
+               door=M["void"])
+        B.pennant(b, M["red"], M["oak"], -26.0, 6.0, 36.0, 10.0, length=10.0)
+    with b.scaled((20.0, 8.0, 0), 1.35):
+        B.tent(b, M["canvas"], M["blue"], M["oak"], 20.0, 8.0, 12.0, 11.0, 16.0, stripes=9,
+               door=M["void"])
+        B.pennant(b, M["blue"], M["oak"], 20.0, 8.0, 31.0, 9.0, length=8.0)
     # the company standard
     b.log(M["oak"], (-4.0, 2.0, 0), (-4.0, 2.0, 62.0), .8, 8)
     b.box(M["gold"], (-4.0, 2.0, 62.6), (1.4, 1.4, 1.2))
@@ -791,9 +1044,11 @@ def mercenary_camp(b, M):
         b.box(M["iron"], (fx + k * 4.0, fy, 4.0), (.5, .5, 8.0))
     b.box(M["iron"], (fx, fy, 8.0), (8.6, .5, .5))
     # stores and weapons
-    B.spear_rack(b, M, -50.0, Y0 - 6.0, count=5, h=18.0, w=10.0)
-    for x, y in ((36.0, -6.0), (40.0, -9.0), (33.0, -10.0)):
-        B.barrel(b, M, x, Y0 + y)
+    with b.scaled((-50.0, Y0 - 8.0, 0), HERO):
+        B.spear_rack(b, M, -50.0, Y0 - 8.0, count=5, h=18.0, w=10.0)
+    with b.scaled((38.0, Y0 - 8.0, 0), 1.5):
+        for x, y in ((36.0, -6.0), (40.0, -9.0), (33.0, -10.0)):
+            B.barrel(b, M, x, Y0 + y)
     B.crate(b, M, 46.0, Y0 - 7.0, 4.6, 0, .2)
     B.crate(b, M, 46.0, Y0 - 7.0, 4.0, 4.6, -.1)
     for x in (-16.0, 8.0):
@@ -812,43 +1067,56 @@ BUILDS = [("smithy", smithy), ("warehouse", warehouse), ("guild", guild),
 
 def materials():
     from bd import paint
-    paint.PALETTE.update(stone="bba783", mortar="8c7c63", plaster="dccdab", slate="4d5563")
+    # The painted yard's colours (sampled from the first level): warm stone, grey-violet
+    # slate, terracotta; the heraldry and the trade's goods bright against them.
+    paint.PALETTE.update(stone="b59d76", mortar="7a6851", plaster="dccaa2", slate="4f5366",
+                         tile="95533c", shutter="4f6f5a", hay="b49a62")
     M = paint.library()
     mat = paint.material
     M["soot"] = mat("soot", "2c2622", vary=.12, cavity=.4, wear=.1)
+    M["cut"] = mat("cut stone", "d2c4a0", vary=.1, mottle=(.92, 1.06), cavity=.5, wear=.3,
+                   scan="stone", scan_size=40)
     M["rock"] = mat("rock", "a49a7f", vary=.22, mottle=(.8, 1.12), cavity=.8, wear=.45,
                     scan="stone", scan_size=34)
     M["bronze"] = mat("bronze", "8c6a3a", vary=.1, cavity=.5, wear=.5, rough=.5, metal=.4)
-    M["gold"] = mat("gold", "b38c3c", vary=.08, cavity=.5, wear=.6, rough=.42, metal=.55)
+    M["gold"] = mat("gold", "d0a040", vary=.08, cavity=.5, wear=.6, rough=.42, metal=.55)
     M["steel"] = mat("steel", "9aa0a4", vary=.06, cavity=.4, wear=.5, rough=.38, metal=.6)
-    M["purple"] = mat("purple slate", "62557a", vary=.2, mottle=(.88, 1.12), cavity=.75,
+    M["purple"] = mat("purple slate", "6c4f92", vary=.2, mottle=(.88, 1.12), cavity=.75,
                       cavity_reach=1.2, wear=.3, scan="slate", scan_size=12)
-    M["verdigris"] = mat("verdigris", "5f7f69", vary=.18, mottle=(.85, 1.1), cavity=.7,
+    M["verdigris"] = mat("verdigris", "557563", vary=.18, mottle=(.85, 1.1), cavity=.7,
                          cavity_reach=1.2, wear=.25)
-    M["verdigris_slab"] = mat("verdigris slab", "5f7f69", vary=0, mottle=(.85, 1.1),
+    M["verdigris_slab"] = mat("verdigris slab", "557563", vary=0, mottle=(.85, 1.1),
                               cavity=.5, wear=.2)
     cloth = dict(vary=.06, mottle=(.86, 1.08), cavity=.45, wear=.12, bump=.1, rough=.95)
-    M["blue"] = mat("blue cloth", "2f3c74", **cloth)
-    M["red"] = mat("red cloth", "8e3a2c", **cloth)
+    M["blue"] = mat("blue cloth", "2c4596", **cloth)
+    M["red"] = mat("red cloth", "b0372a", **cloth)
     M["cloth"] = M["red"]
-    M["white"] = mat("linen", "d3cab2", **cloth)
-    M["purple_cloth"] = mat("purple cloth", "4f3f6a", **cloth)
+    M["white"] = mat("linen", "ebe3cc", **cloth)
+    M["purple_cloth"] = mat("purple cloth", "5d3f8a", **cloth)
     M["canvas"] = mat("canvas", "b8a682", **cloth)
+    fruit = dict(vary=.15, cavity=.3, wear=0, rough=.55)
+    M["apple"] = mat("apple", "b3352a", **fruit)
+    M["bread"] = mat("bread", "b98242", **fruit)
+    M["pumpkin"] = mat("pumpkin", "cc7a2c", **fruit)
+    M["sackcloth"] = mat("sackcloth", "b09868", **dict(cloth, bump=.3))
     M["rope"] = mat("rope", "8a7653", vary=0, cavity=.3, wear=0)
-    M["leaf"] = mat("leaf", "56683a", vary=.25, mottle=(.8, 1.15), cavity=.6, wear=.1,
+    M["leaf"] = mat("leaf", "5c7a36", vary=.25, mottle=(.8, 1.15), cavity=.6, wear=.1,
                     bump=.5)
     M["leaf_dark"] = mat("stem", "3d4a2a", vary=.1, cavity=.3, wear=0)
-    M["lavender"] = mat("lavender", "7d6f9c", vary=.2, cavity=.5, wear=.1, bump=.5)
+    M["lavender"] = mat("lavender", "8a6fc0", vary=.2, cavity=.5, wear=.1, bump=.5)
     M["soil"] = mat("soil", "4a3a2b", vary=.1, cavity=.4, wear=0, bump=.5)
     M["water"] = mat("water", "38484c", vary=0, cavity=0, wear=0, rough=.15)
     M["yew"] = mat("yew", "a2703f", vary=.08, cavity=.3, wear=.4, rough=.6)
     M["hood"] = mat("hood", "6b5f52", vary=.15, cavity=.6, wear=.2)
     M["slate_slab"] = mat("slate slab", "58606c", vary=0, mottle=(.85, 1.12), cavity=.5,
                           wear=.2, scan="slate", scan_size=12)
+    M["leaf_bright"] = mat("leaf bright", "4f9a3c", vary=0, cavity=.3, wear=0)
     M["glass"] = mat("glass", "3b4a58", vary=.25, cavity=.2, wear=.2, rough=.25)
-    for name, colour, strength in (("glow", (1.0, .5, .16), 4.0),
-                                   ("ember", (.95, .3, .08), 2.0)):
-        glow = mat(name, "e07a32" if name == "glow" else "a8401a", vary=0, cavity=0, wear=0)
+    for name, base, colour, strength in (
+            ("glow", "e8a040", (1.0, .62, .2), 3.0), ("ember", "b8481c", (.95, .32, .08), 2.2),
+            ("lit", "a0703a", (1.0, .62, .28), .4), ("stained", "35508f", (.25, .4, .9), .35),
+            ("stained_red", "963434", (.9, .25, .2), .35)):
+        glow = mat(name, base, vary=0, cavity=0, wear=0)
         bsdf = glow.node_tree.nodes.get("Principled BSDF")
         bsdf.inputs["Emission Color"].default_value = (*colour, 1)
         bsdf.inputs["Emission Strength"].default_value = strength
@@ -867,6 +1135,12 @@ def bake():
     columns = min(COLUMNS, len(builds))
     stage = Stage(columns, rows, CELL_W, CELL_H, FOOT, samples=SAMPLES)
     M = materials()
+    # Larger courses than the countryside: at the yard's size small blocks read as noise.
+    stone_block = build.stone_block
+
+    def coarse(*a, course=3.2, **k):
+        return stone_block(*a, course=course * 1.35, **k)
+    build.stone_block = coarse
     anchors = []
     for index, (name, make) in enumerate(builds):
         b = build.Builder(seed=700 + BUILDS.index((name, make)), offset=stage.cell(index))
@@ -874,8 +1148,12 @@ def bake():
         b.finish(stage.inked, soft=stage.soft)
     # No baked cast shadow: CitadelBuildings.paint() lays its own soft ellipse, as for the
     # painted first level.
-    stage.sheet.camera_and_light(stage.scene, samples=stage.samples)
-    stage.ink(thickness=2.3, alpha=.92)
+    stage.sheet.camera_and_light(stage.scene, samples=stage.samples, sky_energy=.62)
+    # A harder sun and a weaker fill than the countryside: the painted yard has deep door
+    # and eave shadows and bright sunlit faces.
+    stage.scene.objects["Sun"].data.energy = 2.8
+    stage.scene.objects["Fill"].data.energy = .5
+    stage.ink(thickness=2.4, alpha=.95, color=(.09, .055, .03))
     for obj in stage.catchers:
         obj.hide_render = True
     stage.sheet.render(stage.scene, str(RAW))
@@ -892,6 +1170,7 @@ def bake():
 # The battle-frame grade of tools/art/grade_citadel.py: hue kept, saturation no higher than
 # the painted yard's, highlights under white, a little meadow bounce light.
 TARGET_SAT, MIN_FACTOR, CEIL, AIR, AIR_SHARE = .48, .82, .965, (122, 116, 76), .025
+LUM_SPAN = (.14, .64)  # luminance at the 10th and 90th percentiles, as the painted level
 FOOT_DOWN = .96  # CitadelBuildings.sprite_bounds: the foot is 96% down the picture
 MARGIN = 6
 
@@ -906,6 +1185,11 @@ def _grade(img):
     alpha = img.getchannel("A")
     out = np.asarray(ImageEnhance.Color(img.convert("RGB")).enhance(factor),
                      dtype=np.float32) / 255.0
+    # The painted level's value range: dark doors and eaves, bright sunlit faces.
+    lum = out[..., :3] @ np.array([.299, .587, .114], dtype=np.float32)
+    lo, hi = np.percentile(lum[np.asarray(alpha) > 230], (10, 90))
+    gain = (LUM_SPAN[1] - LUM_SPAN[0]) / max(hi - lo, 1e-3)
+    out = (out - lo) * min(gain, 1.25) + LUM_SPAN[0]
     out = out * CEIL * (1 - AIR_SHARE) + np.array(AIR, dtype=np.float32) / 255.0 * AIR_SHARE
     from PIL import Image
     graded = Image.fromarray((np.clip(out, 0, 1) * 255 + .5).astype(np.uint8), "RGB")
