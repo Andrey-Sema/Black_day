@@ -10,6 +10,8 @@ const SLOT_ANGLES: Array[float] = [-1.0, 1.0, -2.0, 2.0, -3.0, 3.0]
 
 
 static func send(world: SimWorld, director: AssaultDirector) -> void:
+	if director.waves < 2 and director.wave_count > 1:
+		return
 	var lane := _choose_lane(world, director)
 	var unspent := director.west_budget - director.west_spent
 	var allowance := unspent / maxi(1, director.wave_count - director.waves + 1)
