@@ -439,10 +439,15 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 		if not key is String or not str(key).is_valid_int():
 			return false
 		var index := str(key).to_int()
+		var section := siege.fortress.segment(index)
 		if (
 			str(index) != str(key)
-			or index not in range(segments.size())
-			or (index == legacy_gate if legacy_gate >= 0 else segments[index].gate)
+			or section == null
+			or (
+				index >= segments.size()
+				and not CampaignPerimeter.can_save_level(siege, data, index)
+			)
+			or (index == legacy_gate if legacy_gate >= 0 else section.gate)
 			or _range(levels[key], 2, 2) < 0
 		):
 			return false
@@ -492,6 +497,7 @@ static func _valid_perimeter(siege: SiegeBattle, fort: Dictionary) -> bool:
 		var index := ring.old_index(i) if legacy else i
 		var section := ring.pieces[i]
 		var bonus := 0 if legacy else _wall_tower_bonus(siege, section, towers)
+		bonus += 0 if legacy else CampaignPerimeter.level_bonus(siege, fort, section.index)
 		if _range(hp[index], 0, section.max_hp + bonus) < 0:
 			return false
 	return true

@@ -6,9 +6,13 @@ extends RefCounted
 static func snapshot(siege: SiegeBattle, data: Dictionary) -> void:
 	if siege.fortress.ring != null:
 		var perimeter: Array[int] = []
+		var levels: Dictionary = data.get("wall_levels", {})
 		for piece in siege.fortress.ring.pieces:
 			perimeter.append(piece.hp)
+			if piece.level == 2 and siege.fortress.west_field:
+				levels[str(piece.index)] = 2
 		data["perimeter"] = perimeter
+		data["wall_levels"] = levels
 
 
 ## A pre-ring march save stored a single gate in the middle of the same 13 front sections.
@@ -38,9 +42,12 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 			and health.size() == ring.legacy_size()
 		)
 		if legacy or health.size() == ring.pieces.size():
+			var levels: Dictionary = data.get("wall_levels", {})
 			for i in ring.pieces.size():
 				var piece := ring.pieces[i]
 				var index := ring.old_index(i) if legacy else i
+				if not legacy and not piece.gate and levels.has(str(piece.index)):
+					piece.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
 				piece.hp = clampi(DataConvert.to_int(health[index]), 0, piece.max_hp)
 
 
@@ -61,9 +68,26 @@ static func _restore_frontage(
 		section.hp = clampi(hp, 0, section.max_hp)
 
 
-static func repair(
+## New west curtain modules share the existing level map. Legacy ring shapes never did.
+static func can_save_level(siege: SiegeBattle, data: Dictionary, index: int) -> bool:
+	return (
+		siege.fortress.west_field
+		and data.has("perimeter")
+		and not CampaignWideWalls.wide_march(siege.catalog, data)
+		and siege.fortress.west_section(index)
+	)
+
+
+static func level_bonus(siege: SiegeBattle, data: Dictionary, index: int) -> int:
+	var levels: Dictionary = data.get("wall_levels", {})
+	return roundi(siege.catalog.number("wall_upgrade_hp")) if levels.has(str(index)) else 0
+
+
+static func change(
 	state: CampaignState, siege: SiegeBattle, piece: SiegeSegment, action: SiegeCommand.Action
 ) -> String:
+	if action == SiegeCommand.Action.UPGRADE_WALL:
+		return _reinforce(state, siege, piece)
 	if action != SiegeCommand.Action.REPAIR:
 		return "Choose a wall section."
 	if not siege.needs_repair(piece):
@@ -75,5 +99,25 @@ static func repair(
 		return "This work costs %d gold." % cost
 	state.pay("fort", cost)
 	CampaignTowerRepair.mend_section(state, siege, piece)
+	CampaignFort.store(state, siege)
+	return ""
+
+
+static func _reinforce(state: CampaignState, siege: SiegeBattle, piece: SiegeSegment) -> String:
+	var wall := siege.fortress
+	if (
+		not wall.west_field
+		or not wall.west_section(piece.index)
+		or piece.gate
+		or piece.captured
+		or piece.hp <= 0
+		or piece.level >= 2
+	):
+		return "This wall cannot be reinforced."
+	var cost := state.economy.wall_upgrade_cost
+	if state.gold < cost:
+		return "This work costs %d gold." % cost
+	piece.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
+	state.pay("fort", cost)
 	CampaignFort.store(state, siege)
 	return ""

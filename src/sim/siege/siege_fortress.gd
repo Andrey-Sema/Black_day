@@ -6,6 +6,8 @@ const FRONT_MODULES_PER_LANE: int = 2
 
 var bounds: Rect2
 var segments: Array[SiegeSegment] = []
+## Gate iteration has stable section order and needs no array allocation per pulse.
+var gates: Array[SiegeSegment] = []
 var x: float
 var half_width: float
 var height: float
@@ -42,8 +44,14 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 		var section := SiegeSegment.new(index, Vector2(start, start + span), hp, gate)
 		section.track_passage(_front_passages)
 		segments.append(section)
+		if gate:
+			gates.append(section)
 	if enclosed:
 		ring = SiegeRing.new(self, catalog, short_modules)
+		if west_field:
+			for piece in ring.rear_sections():
+				if piece.gate:
+					gates.append(piece)
 	bounds = field
 
 

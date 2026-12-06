@@ -108,6 +108,10 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		var adaptive := replay.setup.has("commander")
 		var reverse: bool = DataConvert.to_bool(replay.setup.get("player_assault"))
 		SiegeSetup.install(world, not adaptive and not reverse)
+		world.siege.west_support_v2 = (
+			world.siege.fortress.west_field
+			and DataConvert.to_bool(replay.setup.get(SiegeBattle.WEST_SUPPORT_V2))
+		)
 		if reverse:
 			AssaultPractice.prepare(world)
 		if adaptive:

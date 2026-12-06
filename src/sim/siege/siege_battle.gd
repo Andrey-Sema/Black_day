@@ -20,9 +20,12 @@ const TOO_CLOSE: String = "too close to another tower"
 ## road (field px).
 const POWDER_SETBACK: float = 300.0
 const POWDER_SIDE: float = 170.0
+const WEST_SUPPORT_V2: String = "west_support_v2"
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
+## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.
+var west_support_v2: bool
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.
 var towers: Dictionary[int, SiegeTower] = {}
@@ -80,6 +83,7 @@ var _night_repair: bool = true
 func _init(p_catalog: SiegeCatalog, bounds: Rect2, legacy_march: bool = false) -> void:
 	catalog = p_catalog
 	fortress = SiegeFortress.new(catalog, bounds, legacy_march)
+	west_support_v2 = fortress.west_field
 	works = FieldWorks.new(catalog, fortress)
 	assault_end = roundi(catalog.number("assault_seconds") * SimWorld.TICK_RATE)
 	objective_x = catalog.number("objective_x")

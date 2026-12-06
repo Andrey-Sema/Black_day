@@ -59,6 +59,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"raid_room": raid_room(state) if raid else 0,
 		"barn": {} if raid else barn_today(state),
 	}
+	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
+		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
 	if raid and db != null:
 		works["raid_offers"] = _raid_offers(state, db)

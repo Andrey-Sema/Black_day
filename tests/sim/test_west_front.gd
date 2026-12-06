@@ -300,3 +300,151 @@ func test_unassigned_archers_cover_both_day_fronts_but_not_the_west_during_a_rai
 		if squad.def.id == &"archer" and squad.wall_section >= 0:
 			assert_false(night.siege.fortress.west_section(squad.wall_section))
 	assert_empty(night.validate())
+
+
+func test_west_watchtower_spots_for_nearby_guns_and_shows_the_true_range() -> void:
+	var world := _field()
+	var siege := world.siege
+	var wall := siege.fortress
+	var rear := wall.ring.rear_sections()
+	var watch_section := rear[6]
+	var gun_section := rear[9]
+	siege.build_tower(watch_section.index, &"watch")
+	siege.build_tower(gun_section.index, &"cannon")
+	siege.build_tower(9, &"cannon")
+	var gun := siege.tower_on(gun_section.index)
+	var east_gun := siege.tower_on(9)
+	assert_true(gun != null and east_gun != null)
+	var help := Vector2(siege.catalog.number("watch_damage"), siege.catalog.number("watch_reach"))
+	assert_eq(
+		TowerSupport.spotting(siege, gun), help, "the western spotter reaches its western gun"
+	)
+	assert_eq(TowerSupport.spotting(siege, east_gun), Vector2.ZERO, "separate curtain")
+	var plain := TowerLines.reach(siege, gun)
+	var rings := RangeRings.rings(world, Selection.new(0), Vector2.INF, false, &"", gun)
+	assert_eq(rings.size(), 1)
+	var displayed: float = rings[0][1]
+	assert_eq(displayed, plain * (1.0 + help.y), "displayed and real firing ranges agree")
+	watch_section.captured = true
+	assert_eq(TowerSupport.spotting(siege, gun), Vector2.ZERO, "captured watchtower is silent")
+
+
+func test_west_arcane_ward_and_countermine_work_on_their_own_curtain() -> void:
+	var world := _field()
+	var siege := world.siege
+	var wall := siege.fortress
+	var rear := wall.ring.rear_sections()
+	var ward_section := rear[6]
+	var repair_section := rear[9]
+	var wounded := rear[10]
+	var untouched := wall.segments[10]
+	var rubble := rear[11]
+	siege.build_tower(ward_section.index, &"arcane")
+	siege.build_tower(repair_section.index, &"trapper")
+	assert_eq(Misfortune.ward(world), db.rules.misfortune.arcane_ward)
+	ward_section.captured = true
+	assert_eq(Misfortune.ward(world), 1.0)
+	var captured_tower := siege.tower_on(ward_section.index)
+	captured_tower.hp -= 50
+	var captured_hp := captured_tower.hp
+	siege.damage_wall(world, wounded, 70)
+	siege.damage_wall(world, untouched, 70)
+	siege.damage_wall(world, rubble, rubble.hp)
+	var miner := siege.add_machine(&"miner", wounded.index, wall.face(wounded, 1, 10.0))
+	miner.state = SiegeMachine.State.WORK
+	var tower := siege.tower_on(repair_section.index)
+	assert_true(TowerSupport.work(world, siege, tower, tower.reach(siege.catalog), 30))
+	assert_eq(wounded.hp, wounded.max_hp - 40)
+	assert_eq(untouched.hp, untouched.max_hp - 70, "does not repair the opposite curtain")
+	assert_eq(rubble.hp, 0, "automatic sapper pulse does not rebuild a breach")
+	assert_true(miner.hp < miner.profile.hp)
+	assert_eq(captured_tower.hp, captured_hp, "captured towers are not mended")
+
+
+func test_only_the_burning_west_gate_takes_fire_and_warns_the_player() -> void:
+	var world := _field()
+	var siege := world.siege
+	var wall := siege.fortress
+	var west := _west_gate(wall)
+	var east := wall.segments[wall.gate_index]
+	var west_hp := west.hp
+	var east_hp := east.hp
+	SiegeHazards.ignite_near(world, siege, wall.center(west), 20.0)
+	assert_true(west.heat_until > world.tick, "the fire reaches the western gate")
+	assert_eq(east.heat_until, 0, "does not ignite the opposite gate")
+	SiegeHazards.update(world, siege)
+	assert_eq(west.hp, west_hp - roundi(siege.catalog.number("fire_damage")))
+	assert_eq(east.hp, east_hp)
+	var ram := siege.add_machine(&"ram", west.index, wall.face(west, 1, 5.0))
+	ram.state = SiegeMachine.State.WORK
+	assert_true(BattleFeedback.gate_in_danger(siege), "west gate ram triggers the same warning")
+
+
+func test_west_support_rules_are_versioned_in_campaign_replays() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	var replay := CampaignBattle.scenario(state, db)
+	var new_world := BattleSetup.from_replay(db, replay)
+	var new_copy := BattleSetup.from_replay(db, Replay.from_dict(replay.to_dict()))
+	assert_true(new_world.siege.west_support_v2)
+	assert_true(new_copy.siege.west_support_v2)
+	assert_eq(new_world.checksum(), new_copy.checksum())
+	replay.setup.erase(SiegeBattle.WEST_SUPPORT_V2)
+	var old_world := BattleSetup.from_replay(db, replay)
+	assert_false(old_world.siege.west_support_v2)
+	assert_true(old_world.siege.fortress.west_field, "pre-fix western geometry stays intact")
+	var west := _west_gate(old_world.siege.fortress)
+	SiegeHazards.ignite_near(
+		old_world, old_world.siege, old_world.siege.fortress.center(west), 20.0
+	)
+	assert_eq(west.heat_until, 0, "old replays retain the old gate fire rules")
+	var east_world := BattleSetup.from_replay(db, BattleSetup.endless_replay(9, 0, 0))
+	assert_false(east_world.siege.west_support_v2)
+
+
+func test_west_reinforcement_charges_once_and_survives_replay() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var wall := world.siege.fortress
+	var west := wall.ring.rear_sections()[6]
+	var gate := _west_gate(wall)
+	var east := wall.segments[6]
+	var action := SiegeCommand.Action.UPGRADE_WALL
+	state.open_balance("carry", 2500)
+	var gold := state.gold
+	assert_eq(CampaignFort.change(state, db, action, west.index, &""), "")
+	assert_eq(state.gold, gold - state.economy.wall_upgrade_cost)
+	assert_false(CampaignFort.change(state, db, action, west.index, &"").is_empty())
+	assert_false(CampaignFort.change(state, db, action, gate.index, &"").is_empty())
+	assert_eq(state.gold, gold - state.economy.wall_upgrade_cost, "refusals do not charge again")
+	assert_empty(state.audit())
+	var replay := CampaignBattle.scenario(state, db)
+	var rebuilt := BattleSetup.from_replay(db, Replay.from_dict(replay.to_dict()))
+	var rear := rebuilt.siege.fortress.segment(west.index)
+	assert_eq(rear.level, 2)
+	assert_eq(rear.max_hp, west.max_hp + roundi(db.siege.number("wall_upgrade_hp")))
+	assert_eq(rear.hp, rear.max_hp)
+	assert_eq(rebuilt.siege.fortress.segment(east.index).level, 1)
+	assert_eq(rebuilt.siege.fortress.segment(gate.index).level, 1)
+	var config: Dictionary = replay.setup["campaign"]
+	assert_true(CampaignCodec.valid_battle(config, db))
+	var saved: Dictionary = config["fort"]
+	var levels: Dictionary = saved["wall_levels"]
+	levels[str(gate.index)] = 2
+	assert_false(CampaignCodec.valid_battle(config, db), "a forged gate tier is rejected")
+
+
+func test_west_reinforcement_popup_targets_the_selected_west_section() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var emitted: Array[int] = []
+	panel.order_requested.connect(
+		func(operation: SiegeCommand.Action, index: int, _kind: StringName, _site: int) -> void:
+			emitted.assign([operation, index])
+	)
+	var west := _field().siege.fortress.ring.rear_sections()[6]
+	panel.choose_perimeter(west.index, false)
+	panel.request(SiegeCommand.Action.UPGRADE_WALL)
+	assert_eq(emitted, [SiegeCommand.Action.UPGRADE_WALL, west.index])
+	panel.free()

@@ -141,13 +141,16 @@ static func ignite_near(world: SimWorld, siege: SiegeBattle, point: Vector2, rad
 			and position.distance_to(point) <= radius
 		):
 			tower.heat_until = _ends(world, siege)
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	if (
-		gate.hp > 0
-		and gate.heat_until <= world.tick
-		and siege.fortress.center(gate).distance_to(point) <= radius
-	):
-		gate.heat_until = _ends(world, siege)
+	var wall := siege.fortress
+	for gate in wall.gates:
+		if not siege.west_support_v2 and gate.index != wall.gate_index:
+			continue
+		if (
+			gate.hp > 0
+			and gate.heat_until <= world.tick
+			and wall.center(gate).distance_to(point) <= radius
+		):
+			gate.heat_until = _ends(world, siege)
 	if (
 		siege.powder_hp > 0
 		and siege.powder_heat <= world.tick
@@ -194,10 +197,13 @@ static func _fire(world: SimWorld, siege: SiegeBattle) -> void:
 		if not trap.spent and trap.heat_until > world.tick:
 			sources.append(trap.position)
 			trap.damage(damage)
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	if gate.hp > 0 and gate.heat_until > world.tick:
-		sources.append(siege.fortress.center(gate))
-		siege.damage_wall(world, gate, damage)
+	var wall := siege.fortress
+	for gate in wall.gates:
+		if not siege.west_support_v2 and gate.index != wall.gate_index:
+			continue
+		if gate.hp > 0 and gate.heat_until > world.tick:
+			sources.append(wall.center(gate))
+			siege.damage_wall(world, gate, damage)
 	_powder(world, siege, damage, sources)
 	var reach := siege.catalog.number("fire_reach")
 	_stray_spark(world, siege, sources, reach)
