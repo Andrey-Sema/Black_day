@@ -10,7 +10,7 @@ const SECONDS_SUFFIX: String = "_seconds"
 const MAX_DEADLINE_PERCENT: int = 450
 
 const LIMITS := RulesLimits.LIMITS
-const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
+const LIST_LENGTHS := RuleListLengths.LIST_LENGTHS
 
 
 ## Melee and missile modifiers applied on top of the unit table (section "combat").
@@ -525,7 +525,7 @@ func _read_array(section: RefCounted, field: String, path: String, raw: Variant)
 		return
 	var expected: int = LIST_LENGTHS.get(path, -1)
 	if expected < 0:
-		errors.append("rules.%s: no length declared in RulesLimits.LIST_LENGTHS" % path)
+		errors.append("rules.%s: no length declared in RuleListLengths.LIST_LENGTHS" % path)
 		return
 	var count := (raw as Array).size()
 	if count != expected:
@@ -563,7 +563,7 @@ func _valid_number(path: String, raw: Variant, limit_key: String = "") -> bool:
 		errors.append("rules.%s: no range declared in RulesLimits.LIMITS" % key)
 		return false
 	var value := DataConvert.to_float(raw)
-	var limit := LIMITS[key]
+	var limit: Vector2 = LIMITS[key]
 	if value < limit.x or value > limit.y:
 		errors.append("rules.%s: %s is outside %s..%s" % [path, raw, limit.x, limit.y])
 		return false

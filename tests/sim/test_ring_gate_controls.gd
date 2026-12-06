@@ -111,6 +111,7 @@ func test_a_broken_rear_gate_is_persisted_and_repaired_in_preparation() -> void:
 	var copy := _world()
 	CampaignFort.restore(copy.siege, loaded.fort)
 	assert_eq(copy.siege.fortress.segment(rear.index).hp, 0)
+	CampaignSupplyFixture.commission(_db, loaded)
 	var before := loaded.gold
 	assert_eq(CampaignFort.change(loaded, _db, ACTION.REPAIR, rear.index, &""), "")
 	assert_true(loaded.gold < before)

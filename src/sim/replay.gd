@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Version 9 (0.15.0): setup "talk" (battle chatter) and "awareness" (its effects); a replay
 ## without them plays without chatter, as it was recorded.
-const VERSION: int = 9
+const VERSION: int = 10
 
 ## Game version that recorded the replay (set by the recorder outside the simulation).
 ## The simulation only reproduces exactly on the same build, so readers warn on a mismatch.

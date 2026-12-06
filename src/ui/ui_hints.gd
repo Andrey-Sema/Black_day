@@ -143,7 +143,11 @@ const BUILDINGS: Dictionary[String, String] = {
 		+ " morning). Without it the houses lose 4-8 townsfolk a day and the garrison fights"
 		+ " hungry (-20%); with it the houses fill 50% faster. Rank 2: a stall of rare goods."
 	),
-	"smithy": "Smithy: better armour for all your soldiers.",
+	"smithy":
+	(
+		"Smithy: assign two workers and supply a market. Makes metal, sells goods and improves"
+		+ " armor. Required for gates and heavy towers."
+	),
 	"warehouse":
 	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
 	"guild": "Mages' guild: mages hire without the fee; seers halve ill omens before battle.",
@@ -170,15 +174,9 @@ const BUILDINGS: Dictionary[String, String] = {
 		+ " walls and towers in battle (40 hp a minute) and puts out fires."
 	),
 	"tiltyard":
-	(
-		"Tiltyard: drill 2 foot or horse squads for good: +30% damage, +15% health and"
-		+ " morale, no fear of the undead."
-	),
+	"Tiltyard: automatically trains two melee squads. Click to promote infantry or cavalry.",
 	"school":
-	(
-		"School of bow and powder: drill 2 shooter squads for good (+12% accuracy, +3% crit,"
-		+ " +2 damage, steadier); every tower shoots 7% faster."
-	),
+	"School of bow and powder: automatically trains shooters. Click it for the four research stages.",
 	"war_school":
 	(
 		"School of War: needed to hire tier 4 squads; every squad of the garrison deals 5%"
@@ -191,8 +189,8 @@ const BUILDINGS: Dictionary[String, String] = {
 	),
 	"armory":
 	(
-		"Armory: forges 3 weapon kits every morning (up to 6). Each regular squad hired takes"
-		+ " a kit and costs 20% less. Nothing to manage."
+		"Armory: a working smithy and 1 metal per kit. Up to 3 kits at dawn, 6 stored."
+		+ " Regular hires consume a kit for a 20% discount."
 	),
 	"mercenary_camp":
 	(

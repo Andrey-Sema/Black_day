@@ -21,7 +21,7 @@ static func at_dawn(state: CampaignState) -> int:
 			repair_size * (100 + KeepWorks.repair_bonus(state.keep_rules, state.keep)) / 100
 		)
 	var repairs := MasonRepairs.new(budget, repair_size, state.economy.repair_cost)
-	repairs._mend(state)
+	repairs._mend(state, CampaignSmithy.gate_refusal(state).is_empty())
 	return budget - repairs.remaining
 
 
@@ -31,7 +31,7 @@ static func everything(state: CampaignState) -> void:
 	MasonRepairs.new(unlimited, 1 << 30, 1)._mend(state)
 
 
-func _mend(state: CampaignState) -> void:
+func _mend(state: CampaignState, gates: bool = true) -> void:
 	var catalog := state.siege_catalog
 	var walls: Array = state.fort["walls"]
 	var bounds := (
@@ -41,7 +41,7 @@ func _mend(state: CampaignState) -> void:
 	)
 	var siege := SiegeBattle.new(catalog, bounds)
 	CampaignFort.restore(siege, state.fort)
-	_walls(siege, state.economy.gate_repair_multiplier)
+	_walls(siege, state.economy.gate_repair_multiplier, gates)
 	_towers(siege, state.economy.tower_repair_percent)
 	_buildings(siege, state)
 	var keep_hp: Variant = state.fort.get("keep_hp")
@@ -50,15 +50,15 @@ func _mend(state: CampaignState) -> void:
 		state.fort["keep_hp"] = keep_hp
 
 
-func _walls(siege: SiegeBattle, gate_multiplier: int) -> void:
+func _walls(siege: SiegeBattle, gate_multiplier: int, gates: bool) -> void:
 	for section in siege.fortress.segments:
-		if section.dismantled:
+		if section.dismantled or (section.gate and not gates):
 			continue
 		var cost := price * (gate_multiplier if section.gate else 1)
 		section.repair(_buy(section.max_hp - section.hp, amount, cost))
 	if siege.fortress.ring != null:
 		for section in siege.fortress.ring.pieces:
-			if section.dismantled:
+			if section.dismantled or (section.gate and not gates):
 				continue
 			var cost := price * (gate_multiplier if section.gate else 1)
 			section.repair(_buy(section.max_hp - section.hp, amount, cost))

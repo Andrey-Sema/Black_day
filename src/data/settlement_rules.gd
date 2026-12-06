@@ -40,6 +40,9 @@ var quarry_fire_ticks: int
 var drilled_squads: int
 ## Tiltyard (foot or horse): damage, health (as damage taken) and morale in percent, and no
 ## fear of the undead.
+var tiltyard_daily_squads: int
+var tiltyard_daily_promotions: int
+var tiltyard_price: int
 var tiltyard_damage_percent: int
 var tiltyard_health_percent: int
 var tiltyard_morale_percent: int
@@ -52,3 +55,15 @@ var school_crit: int
 var school_damage: int
 var school_resolve: int
 var school_tower_rate_percent: int
+
+## School of bow and powder research (0.24).
+var school_upgrade_cost: int
+var school_powder_save_percent: int
+var school_stage_crit: int
+var school_shot_percent: int
+var school_hire_discount: int
+var school_kill_gold: int
+var school_master_drill: int
+var school_extra_reach: int
+var school_extra_hp: int
+var school_engine_percent: int

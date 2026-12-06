@@ -17,6 +17,7 @@
     "section_depth": 128,
     "wall_hp": 850,
     "gate_hp": 1190,
+    "enemy_engine_hp_percent": 125,
     "enemy_gate_hp": 690,
     "objective_x": 350,
     "_keep": "The castle falls when its health (keep_hp, + keep_hp_rank_1 and keep_hp_rank_2 with the castle upgrades) is gone or attackers hold it, with no defender beside it, for keep_hold_seconds. keep_radius: its size for blows (px).",

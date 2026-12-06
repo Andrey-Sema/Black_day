@@ -131,17 +131,10 @@ static func change(
 		return _reinforce(state, siege, piece)
 	if action != SiegeCommand.Action.REPAIR:
 		return "Choose a wall section."
-	if not siege.needs_repair(piece):
-		return "This section is already repaired."
-	var cost := Doctrine.discount(
-		state, "repair_percent", CampaignFort.repair_price(state.economy, piece)
-	)
-	if state.gold < cost:
-		return "This work costs %d gold." % cost
-	state.pay("fort", cost)
-	CampaignTowerRepair.mend_section(state, siege, piece)
-	CampaignFort.store(state, siege)
-	return ""
+	var notice := CampaignTowerRepair.mend_paid_section(state, siege, piece)
+	if notice.is_empty():
+		CampaignFort.store(state, siege)
+	return notice
 
 
 static func _reinforce(state: CampaignState, siege: SiegeBattle, piece: SiegeSegment) -> String:
@@ -162,3 +155,11 @@ static func _reinforce(state: CampaignState, siege: SiegeBattle, piece: SiegeSeg
 	state.pay("fort", cost)
 	CampaignFort.store(state, siege)
 	return ""
+
+
+static func no_works(works: Dictionary) -> bool:
+	for key: String in ["walls", "towers", "traps"]:
+		var list: Variant = works.get(key, [])
+		if list is Array and not (list as Array).is_empty():
+			return false
+	return true

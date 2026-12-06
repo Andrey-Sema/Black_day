@@ -116,6 +116,8 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 		if remaining > 0:
 			state.buildings[building.kind] = remaining
 		else:
+			if building.kind == "smithy":
+				CampaignSmithy.release(state)
 			state.buildings.erase(building.kind)
 			state.idle_buildings.erase(building.kind)
 

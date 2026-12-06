@@ -95,8 +95,7 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 	var built: Array[int] = []
 	for i in sections.size():
 		var section := sections[i]
-		var action := SiegeCommand.Action.BUILD_TOWER
-		if CampaignFort.change(state, db, action, section, SPARE_TOWERS[i]).is_empty():
+		if buy_tower(db, state, section, SPARE_TOWERS[i], reserve).is_empty():
 			built.append(section)
 	for section in built:
 		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
@@ -126,8 +125,7 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 		var section := gate + SURPLUS_SECTIONS[i] * stride
 		if section < 0 or section >= walls or state.gold < reserve * 2:
 			continue
-		var action := SiegeCommand.Action.BUILD_TOWER
-		if CampaignFort.change(state, db, action, section, SURPLUS_TOWERS[i]).is_empty():
+		if buy_tower(db, state, section, SURPLUS_TOWERS[i], reserve).is_empty():
 			CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, section, &"")
 	while state.gold >= reserve * 2 and state.stock("mana").is_empty():
 		pass  # the market's crystal packs, a few a day
@@ -172,8 +170,7 @@ static func _affords(state: CampaignState, kind: String, reserve: int) -> bool:
 static func _basic(db: GameDB, state: CampaignState) -> void:
 	if not state.buildings.has("market"):
 		state.build(db, "market")  # food for the garrison (0.17.0): hungry, it fights at -20%
-	if not state.buildings.has("smithy"):
-		state.build(db, "smithy")
+	staff_smithy(db, state, 140)
 	var wall := _fortress(db, state)
 	var gate := wall.segments.size() / 2
 	var stride := wall.lane_stride
@@ -182,14 +179,42 @@ static func _basic(db: GameDB, state: CampaignState) -> void:
 			CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section, &"")
 	var node: Dictionary = db.story.nodes.get(state.story_id, {})
 	if node.get("objective") == "gates":
-		CampaignFort.change(
-			state, db, SiegeCommand.Action.BUILD_TOWER, wall.gate_index - stride, &"cannon"
-		)
-	CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, gate, &"cannon")
+		buy_tower(db, state, wall.gate_index - stride, &"cannon", 140)
+	buy_tower(db, state, gate, &"cannon", 140)
 	CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_POWER, gate, &"")
 	while state.fit_count() < 22 and state.hire(db, &"archer").is_empty():
 		pass
 	state.stock("powder")
+
+
+## The survey bot uses the same market and staffed smithy as a human player.
+static func staff_smithy(db: GameDB, state: CampaignState, reserve: int) -> void:
+	if not state.working("market"):
+		return
+	if not state.buildings.has("smithy") and _affords(state, "smithy", reserve):
+		state.build(db, "smithy")
+	if state.reserve < 2 and not state.buildings.has("house") and _affords(state, "house", reserve):
+		state.build(db, "house")
+	for i in range(state.smithy_crew, 2):
+		if not CampaignSmithy.crew(state, 1).is_empty():
+			break
+
+
+static func buy_tower(
+	db: GameDB, state: CampaignState, section: int, kind: StringName, reserve: int
+) -> String:
+	var profile: SiegeProfile = db.siege.towers.get(kind)
+	if profile == null:
+		return "Choose a tower."
+	if CampaignSmithy.requires_forge(kind) and not CampaignSmithy.staffed(state):
+		return CampaignSmithy.HEAVY_LOCK
+	var price := Doctrine.discount(state, "fort_percent", profile.cost)
+	if state.metal < state.town_rules.tower_metal:
+		if state.gold >= reserve + price + state.stock_price("metal"):
+			state.stock("metal")
+	if state.gold < reserve + price:
+		return "Not enough gold for optional work."
+	return CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, section, kind)
 
 
 ## Keep works bought with [param renown] the way the bot spends it: one rank at a time in

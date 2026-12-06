@@ -455,7 +455,7 @@ func checksum() -> int:
 	for projectile in projectiles.active:
 		data.append(projectile.id)
 		data.append(projectile.arrive_tick)
-		data.append(roundi(projectile.target.x * 100.0))
+		data.append(projectile.checksum_target())
 	if siege != null:
 		data.append(SiegeAudit.checksum(self))
 	if commander != null:

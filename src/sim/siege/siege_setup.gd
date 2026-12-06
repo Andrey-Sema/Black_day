@@ -3,9 +3,12 @@ extends RefCounted
 ## Fixed first siege scenario, restored from the same replay setup as the deployed armies.
 
 
-static func install(world: SimWorld, scripted: bool = true) -> void:
+## The replay opts into the current enemy durability. Without it old reports keep their HP.
+static func install(world: SimWorld, scripted: bool = true, tougher_engines: bool = false) -> void:
 	world.siege = SiegeBattle.new(world.db.siege, world.bounds)
 	var siege := world.siege
+	if tougher_engines:
+		siege.enemy_engine_hp_percent = roundi(siege.catalog.number("enemy_engine_hp_percent"))
 	var wall := siege.fortress
 	var near := wall.gate_index
 	var stride := wall.lane_stride
@@ -61,5 +64,5 @@ static func _install_scripted(world: SimWorld, upper: int, lower: int, near: int
 static func _add(siege: SiegeBattle, kind: StringName, section: int, distance: float) -> void:
 	var point := siege.fortress.face(siege.fortress.segments[section], 1, distance)
 	siege.add_machine(
-		kind, section, point.clamp(siege.fortress.bounds.position, siege.fortress.bounds.end)
+		kind, section, point.clamp(siege.fortress.bounds.position, siege.fortress.bounds.end), true
 	)

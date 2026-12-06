@@ -91,6 +91,8 @@ func test_attackers_hack_through_a_closed_line() -> void:
 
 func test_the_campaign_buys_and_keeps_field_works() -> void:
 	var state := CampaignState.start(db, 9, 0, 0)
+	CampaignSupplyFixture.commission(db, state)
+	CampaignSupplyFixture.stock(db, state)
 	var gold := state.gold
 	var at := Vector2(500, 600)
 	var notice := CampaignFort.change(
@@ -135,6 +137,7 @@ func test_the_preview_refuses_traps_and_the_assault_like_the_order() -> void:
 		siege.works.blocker(FieldWorks.TOWER, pit + Vector2(400, 0)).is_empty(), "the field"
 	)
 	var state := CampaignState.start(db, 7, 1, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var permit := WorkPermit.refusal(state, db, siege, ACTION.BUILD_TOWER, &"arrow")
 	assert_eq(permit, "", "the morning: build")
 	state.pay("fort", state.gold)

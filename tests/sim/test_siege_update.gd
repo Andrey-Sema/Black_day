@@ -123,6 +123,7 @@ func test_masons_spend_in_wall_tower_building_order_at_dawn() -> void:
 	var state := _campaign()
 	var point := Vector2(690.0, 810.0)
 	assert_eq(state.build(db, "market", point), "")
+	CampaignSupplyFixture.stock(db, state)
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
 	var world := _battle(state)
 	var wall := world.siege.fortress.segments[0]
@@ -251,6 +252,7 @@ func test_gate_strength_and_paid_repair() -> void:
 	assert_eq(gate.max_hp, 1190)
 	gate.hp -= 100
 	state.fort = CampaignFort.snapshot(world.siege)
+	CampaignSupplyFixture.commission(db, state)
 	var before := state.gold
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, gate.index, &""), "")
 	assert_eq(before - state.gold, state.economy.repair_cost * 2)

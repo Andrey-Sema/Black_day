@@ -56,4 +56,28 @@ static func buy(db: GameDB, state: CampaignState) -> void:
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
 	CampaignFort.restore(siege, saved)
 	for work in plan(siege):
+		if work.action == ACTION.BUILD_TOWER and not _supply_tower(db, state, work):
+			continue
 		CampaignFort.change(state, db, work.action, -1, work.kind, -1, work.point)
+
+
+static func _supply_tower(db: GameDB, state: CampaignState, work: Work) -> bool:
+	var town := state.town_rules
+	if town == null or state.metal >= town.tower_metal:
+		return true
+	var saved := CampaignBuildings.ready_fort(state, db)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
+	CampaignFort.restore(siege, saved)
+	if not siege.works.blocker(FieldWorks.TOWER, work.point).is_empty():
+		return false  # do not resupply for a footprint the bot already built
+	var cost := WorkPermit.fortification_cost(state, db.siege, work.action, work.kind)
+	var lots := (town.tower_metal - state.metal + town.metal_shipment - 1) / town.metal_shipment
+	var market := state.building_price("market") if not state.buildings.has("market") else 0
+	if state.gold < cost + market + lots * town.metal_price:
+		return false
+	if market > 0 and not state.build(db, "market").is_empty():
+		return false
+	for index in lots:
+		if not state.stock("metal").is_empty():
+			return false
+	return true

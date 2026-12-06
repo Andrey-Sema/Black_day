@@ -105,23 +105,26 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 	var damage := CombatRules.compute_backup_damage(attacker.def, target.def)
 	_engage(attacker, target)
 	world.events.append(SimEvent.between(SimEvent.Type.HIT, attacker, target, damage))
-	apply_damage(world, target, damage, attacker.pos)
+	var drill := SquadDrill.of(world, attacker)
+	var bounty := drill.kill_gold if attacker.team == 0 and drill != null else 0
+	apply_damage(world, target, damage, attacker.pos, bounty)
 
 
-## Launches a projectile at where the target will be (lead), plus random spread.
-static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+## Fire with aim lead and spread. True only if a shot was launched.
+static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
 		if not world.front.firearm_ready(world, shooter.team):
-			return
+			return false
 	if not BattleSupplies.pay_shot(world, shooter):
 		if world.talk != null:
 			var squad := world.get_squad(shooter.squad_id)
 			if squad != null and squad.talk_flags & BattleTalk.SAID_NO_AMMO == 0:
 				squad.talk_flags |= BattleTalk.SAID_NO_AMMO
 				world.talk.note(squad, &"no_ammo")
-		return
+		return false
 	for shot in Arcana.shots(world, shooter):  # a mage's surge fires several bolts at once
 		_launch(world, shooter, target)
+	return true
 
 
 static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
@@ -129,9 +132,10 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
 	var distance := shooter.pos.distance_to(aim)
 	var rules := world.db.rules.combat
-	var share := clampf(distance / shooter.def.attack_range, MIN_SPREAD_SHARE, 1.2)
-	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
 	var drill := SquadDrill.of(world, shooter)
+	var extra_reach := drill.extra_reach if drill != null else 0
+	var share := clampf(distance / (shooter.def.attack_range + extra_reach), MIN_SPREAD_SHARE, 1.2)
+	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
 	if drill != null:
 		spread = drill.spread(spread)
 	var error := spread * share * sqrt(world.rng.randf())
@@ -151,11 +155,14 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var projectile := world.projectiles.acquire()
 	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)
 	projectile.target_height = target.z
-	projectile.crit_aim = CriticalHits.aim_chance(world, shooter, distance)
+	projectile.crit_aim = CriticalHits.aim_chance(world, shooter, distance, extra_reach)
 	if drill != null:
 		projectile.drill_percent = drill.damage_percent
 		projectile.drill_flat = drill.flat_damage
-		projectile.crit_aim += drill.crit
+		projectile.crit_aim += drill.crit + drill.school_crit
+		projectile.school_shot_percent = drill.shot_percent
+		if shooter.team == 0:
+			projectile.school_kill_gold = drill.kill_gold
 	var event := SimEvent.between(SimEvent.Type.FIRE, shooter, target)
 	event.ranged = true
 	world.events.append(event)
@@ -278,6 +285,8 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 		damage = maxi(1, roundi(damage * squad.projectile_damage_factor))
 	if projectile.drill_percent != 0 or projectile.drill_flat != 0:
 		damage = maxi(1, damage * (100 + projectile.drill_percent) / 100 + projectile.drill_flat)
+	if projectile.school_shot_percent > 0:
+		damage = roundi(damage * (100 + projectile.school_shot_percent) / 100.0)
 	damage = Arcana.damage(world, projectile, victim, damage)
 	damage = SquadDrill.ward(projectile.shooter_def, squad, damage)
 	var hit := SimEvent.from_projectile(SimEvent.Type.HIT, projectile, victim, damage)
@@ -285,13 +294,13 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 	world.events.append(hit)
 	if critical:
 		CriticalHits.shock(world, victim)
-	apply_damage(world, victim, damage, projectile.origin)
+	apply_damage(world, victim, damage, projectile.origin, projectile.school_kill_gold)
 	Arcana.impact(world, projectile, victim)
 
 
 ## The only place where hp goes down. Death leaves a corpse; removal happens at tick end.
 static func apply_damage(
-	world: SimWorld, victim: SimUnit, damage: int, source_pos: Vector2
+	world: SimWorld, victim: SimUnit, damage: int, source_pos: Vector2, school_bounty: int = 0
 ) -> void:
 	if not victim.is_alive():
 		return
@@ -329,6 +338,7 @@ static func apply_damage(
 		incidents.record_death(world, victim, squad)
 	if world.supplies != null and victim.team == (0 if world.assault_player != null else 1):
 		world.supplies.record_kill(victim.def, world.db.rules.doctrine)
+		world.supplies.shooter_gold += school_bounty
 	elif victim.team == 1 and world.commander != null and world.commander.camp != null:
 		world.commander.camp.record_kill(victim.def)
 	if victim.team == 1 and incidents != null:

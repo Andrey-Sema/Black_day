@@ -13,7 +13,7 @@ static func engine(
 	canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int, bearing := 1.0
 ) -> void:
 	var foot := point + Vector2(0, 11)
-	var tint := Color("b2a18d") if machine.hp * 2 < machine.profile.hp else Color.WHITE
+	var tint := Color("b2a18d") if machine.hp * 2 < machine.max_hp else Color.WHITE
 	match machine.profile.mode:
 		&"lob":
 			var width := 111.0 if machine.profile.id == &"trebuchet" else 86.0
@@ -42,7 +42,7 @@ static func tower(
 ) -> void:
 	var size := 75.0 if machine.profile.id == &"great_tower" else 55.0
 	var foot := point + Vector2(0, 10)
-	var tint := Color("b2a18d") if machine.hp * 2 < machine.profile.hp else Color.WHITE
+	var tint := Color("b2a18d") if machine.hp * 2 < machine.max_hp else Color.WHITE
 	var wall := siege.fortress
 	var section := wall.segment(machine.target_section)
 	if machine.state == SiegeMachine.State.ACCESS and section != null:

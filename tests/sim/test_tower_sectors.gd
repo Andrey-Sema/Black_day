@@ -103,6 +103,7 @@ func test_the_player_turns_a_sector_within_its_limits_and_the_shot_waits() -> vo
 
 func test_the_campaign_keeps_a_turned_tower_turned() -> void:
 	var state := CampaignState.start(_db, 75, 0, 0)
+	CampaignSupplyFixture.stock(_db, state)
 	var at := Vector2(610, 325)
 	assert_eq(CampaignFort.change(state, _db, ACTION.BUILD_TOWER, -1, &"ballista", -1, at), "")
 	assert_eq(CampaignTowerAim.turn(state, _db, &"right", -1, at), "")

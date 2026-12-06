@@ -9,6 +9,7 @@ const LINE_GAP: float = 12.0
 const ROW_GAP: float = 30.0
 ## Length of a night raid (s): 60 before sieges were lengthened by 40%.
 const RAID_SECONDS: int = 84
+const TOUGHER_ENGINES: String = "enemy_engine_durability_v1"
 
 const ARMY_BLUE: Dictionary = {
 	&"pikeman": 6, &"swordsman": 4, &"rondashier": 2, &"arquebusier": 6, &"gendarme": 6
@@ -32,6 +33,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"siege": has_fortress,
 		"talk": true,
 		"allied_walkaround_v1": true,
+		TOUGHER_ENGINES: has_fortress,
 	}
 	return replay
 
@@ -107,7 +109,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	if DataConvert.to_bool(replay.setup.get("siege")) and db.siege != null:
 		var adaptive := replay.setup.has("commander")
 		var reverse: bool = DataConvert.to_bool(replay.setup.get("player_assault"))
-		SiegeSetup.install(world, not adaptive and not reverse)
+		var stronger := DataConvert.to_bool(replay.setup.get(TOUGHER_ENGINES))
+		SiegeSetup.install(world, not adaptive and not reverse, stronger and not reverse)
 		world.siege.west_support_v2 = (
 			world.siege.fortress.west_field
 			and DataConvert.to_bool(replay.setup.get(SiegeBattle.WEST_SUPPORT_V2))

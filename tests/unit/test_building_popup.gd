@@ -15,7 +15,7 @@ func before_each() -> void:
 	_db = GameDB.load_default(SimWorld.TICK_RATE)
 	_state = CampaignState.start(_db, 77, 1, 0)
 	_state.earn("assault", 6000)
-	for kind: String in ["house", "quarry", "market", "barracks"]:
+	for kind: String in ["house", "quarry", "market", "barracks", "tiltyard"]:
 		assert_eq(_state.build(_db, kind), "", kind)
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	_popup = BuildingPopup.new()
@@ -28,6 +28,8 @@ func before_each() -> void:
 
 func test_a_click_on_each_building_opens_its_popup() -> void:
 	assert_eq(_state.build(_db, "tenement"), "")
+	assert_eq(_state.build(_db, "school"), "")
+	assert_eq(_state.build(_db, "smithy"), "")
 	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
 		var building := _building(kind)
@@ -211,11 +213,11 @@ func test_market_rank_controls_the_grid_and_uses_authored_art() -> void:
 	assert_eq(_popup._market_art.texture, CitadelBuildings.BUILDINGS["market"])
 	assert_eq(
 		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
-		4
+		7
 	)
 	assert_false(_popup._market_captions[0].text.is_empty())
 	var first := _state.stall[0]
-	assert_true(_popup._market_captions[2].text.begins_with(StallText.title(first)))
+	assert_true(_popup._market_captions[3].text.begins_with(StallText.title(first)))
 	_popup._market_offers[0].pressed.emit()
 	assert_eq(_asked.back(), PackedStringArray(["stall", TownLife.offer_key(first)]))
 	assert_eq(_state.build(_db, "market"), "")
@@ -223,7 +225,7 @@ func test_market_rank_controls_the_grid_and_uses_authored_art() -> void:
 	assert_eq(_popup._market_art.texture, CitadelBuildings.MARKET_UPGRADED)
 	assert_eq(
 		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
-		6
+		9
 	)
 	_state.stall.clear()
 	_popup.refresh(_state, _world)
@@ -268,4 +270,65 @@ func test_the_house_explains_what_the_next_level_unlocks() -> void:
 	assert_eq(_state.build(_db, "house"), "")
 	assert_eq(Settlement.reserve_cap(_state), 20)
 	assert_eq(Settlement.refill_tier(Settlement.house_level(_state)), 3)
+	_popup.free()
+
+
+func test_tiltyard_shows_unlock_reason_and_enqueues_exact_promotion() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = _state
+	_popup.requested.connect(flow.receive)
+	_popup.open("tiltyard", Vector2.ZERO, Vector2(1600, 900))
+	var squad_id := 0
+	for row in _state.roster:
+		if str(row["kind"]) == "swordsman":
+			squad_id = DataConvert.to_int(row["id"])
+			break
+	var action := "%d rondashier" % squad_id
+	_state.buildings.erase("barracks")
+	_popup.refresh(_state, _world)
+	var menu := _popup._tilt
+	UiTiles.picker_select(menu._options, action)
+	menu._options.item_selected.emit(menu._options.selected)
+	assert_true(menu._submit.disabled)
+	assert_eq(menu._reason.text, tr("Tier 3 squads need barracks."))
+	assert_eq(_state.build(_db, "barracks"), "")
+	_popup.refresh(_state, _world)
+	assert_false(menu._submit.disabled)
+	var gold := _state.gold
+	menu._submit.pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["promote", action]))
+	assert_true(flow.process(_world, null))
+	assert_eq(_state.gold, gold - 100)
+	_popup.free()
+
+
+func test_school_opens_four_research_stages_and_requests_the_exact_next_one() -> void:
+	assert_eq(_state.build(_db, "school"), "")
+	_popup.open("school", Vector2(400, 300), Vector2(1600, 900))
+	_popup.refresh(_state, _world)
+	var panel := _popup._school_panel
+	assert_true(panel.visible)
+	assert_eq(panel._rows.size(), 4)
+	assert_false(panel._buy.disabled)
+	panel._buy.pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["school_research", "1"]))
+	assert_eq(BowSchool.upgrade(_state, 1), "")
+	_popup.refresh(_state, _world)
+	panel._buy.pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["school_research", "2"]))
+	_popup.free()
+
+
+func test_school_stage_reports_lock_when_the_purchase_is_unavailable() -> void:
+	assert_eq(_state.build(_db, "school"), "")
+	_state.pay("build", _state.gold)
+	_popup.open("school", Vector2(400, 300), Vector2(1600, 900))
+	_popup.refresh(_state, _world)
+	var panel := _popup._school_panel
+	assert_true(panel._buy.disabled)
+	assert_true(panel._rows[0].text.contains(tr("Locked")))
+	assert_eq(panel._reason.text, tr("Not enough gold."))
+	panel._buy.pressed.emit()
+	assert_empty(_asked)
 	_popup.free()

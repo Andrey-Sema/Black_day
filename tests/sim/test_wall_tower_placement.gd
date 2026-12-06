@@ -5,6 +5,7 @@ extends TestCase
 func _ready_case() -> Array:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 19, AssaultDirector.Difficulty.RECRUIT, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	return [db, state, world]
 
@@ -107,6 +108,8 @@ func test_integrated_tower_fires_from_masonry_and_redirects_a_ladder() -> void:
 func test_west_bastion_round_trips_with_health_aim_and_upgrade() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 23, AssaultDirector.Difficulty.RECRUIT, 0)
+	CampaignSupplyFixture.commission(db, state)
+	CampaignSupplyFixture.stock(db, state)
 	state.fort["west_field"] = true
 	state.earn("assault", 1300)
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
@@ -155,3 +158,34 @@ func test_west_bastion_round_trips_with_health_aim_and_upgrade() -> void:
 		"demolition recognizes the encoded western slot"
 	)
 	assert_empty(loaded.audit())
+
+
+func test_rebuild_uses_the_east_bastion_flag_and_its_discounted_price() -> void:
+	var fixture := _ready_case()
+	var db: GameDB = fixture[0]
+	var state: CampaignState = fixture[1]
+	var world: SimWorld = fixture[2]
+	var action := SiegeCommand.Action.BUILD_WALL_TOWER
+	var section := world.siege.fortress.segments[1]
+	var site := CampaignWallTower.saved_center(world.siege, section)
+	var before := state.fort.duplicate(true)
+	assert_eq(CampaignFort.change(state, db, action, section.index, &"arrow"), "")
+	var snapshot := CampaignFort.plan_of(state.fort)
+	var plans: Dictionary = snapshot["towers"]
+	var row: Dictionary = plans[str(site)]
+	assert_true(DataConvert.to_bool(row.get("in_wall")))
+	state.fort_plan = {"towers": {str(site): row}}
+	state.fort = before
+	state.doctrine["castle"] = 4
+	var quote := WorkPermit.fortification_cost(state, db.siege, action, &"arrow")
+	state.pay("fort", state.gold - quote)
+	var stock := state.metal
+	assert_eq(CampaignFort.rebuild(state, db), "Fortified as before for %d gold." % quote)
+	assert_eq(state.gold, 0)
+	assert_eq(state.metal, stock - 1)
+	var result := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var rebuilt := result.siege.fortress.segment(section.index)
+	assert_eq(rebuilt.tower_profile, &"arrow")
+	assert_eq(rebuilt.hp, section.hp + db.siege.towers[&"arrow"].hp)
+	assert_eq(result.siege.works.rampart_capacity(rebuilt), 0)
+	assert_empty(state.audit())

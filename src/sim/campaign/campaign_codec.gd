@@ -4,7 +4,7 @@ extends RefCounted
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 10
+const VERSION: int = 11
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -377,7 +377,7 @@ static func _read_roster(raw: Variant, state: CampaignState, db: GameDB) -> bool
 		ids[id] = true
 		if not _valid_squad(row, db.get_unit(kind), state.day):
 			return false
-		if not CampaignDeployment.valid(row):
+		if not CampaignDeployment.valid(row) or not Tiltyard.valid_day(row, state.day):
 			return false
 		row["xp"] = DataConvert.to_int(row.get("xp"))
 		row["gear"] = DataConvert.to_int(row.get("gear"))

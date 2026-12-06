@@ -23,6 +23,7 @@ static func prepare(db: GameDB, state: CampaignState) -> void:
 	var protected_gold := TownLife.food_cost(state) + state.economy.repair_cost
 	if not state.working("market") and _can_build(state, "market", protected_gold):
 		state.build(db, "market")
+	StoryBot.staff_smithy(db, state, protected_gold)
 	var saved: Dictionary = state.fort
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
 	CampaignFort.restore(siege, saved)
@@ -32,8 +33,6 @@ static func prepare(db: GameDB, state: CampaignState) -> void:
 	var reserve_fit := _reserve_fit(db, state)
 	if reserve_fit < RESERVE_FIT:
 		_hire(db, state, RESERVES, protected_gold)
-	if not state.working("smithy") and _can_build(state, "smithy", protected_gold):
-		state.build(db, "smithy")
 	_hire(db, state, SHOOTERS, protected_gold)
 	if not _has_hero(db, state):
 		_hire(db, state, HEROES, protected_gold)
@@ -124,7 +123,7 @@ static func _towers(db: GameDB, state: CampaignState, wall: SiegeFortress, reser
 			continue
 		var cost := Doctrine.discount(state, "fort_percent", tower.cost)
 		if state.gold - cost >= budget:
-			CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, index, kind)
+			StoryBot.buy_tower(db, state, index, kind, budget)
 	var upgrade := SiegeCommand.Action.UPGRADE_POWER
 	var price := CampaignFort.cost_of(state.economy, upgrade)
 	var upgrade_cost := Doctrine.discount(state, "fort_percent", price)

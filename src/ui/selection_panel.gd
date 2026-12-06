@@ -106,7 +106,7 @@ func update_selection(
 	_summary.text = _describe(squads)
 	_card.visible = has_selection
 	if has_selection:
-		_card_for(squads[0].def)
+		_card_for(squads[0])
 	for action: StringName in _buttons:
 		var button := _buttons[action]
 		button.disabled = not has_selection and action != &"set_rally_point"
@@ -142,7 +142,8 @@ static func _reason(action: StringName, disabled: bool, has_selection: bool) -> 
 	return UiHints.NO_SQUAD
 
 
-func _card_for(def: UnitDef) -> void:
+func _card_for(squad: SimSquad) -> void:
+	var def := squad.def
 	_detail.title = UiText.unit(def.id)
 	var format := tr(
 		(
@@ -156,17 +157,21 @@ func _card_for(def: UnitDef) -> void:
 		% [
 			def.tier,
 			tr(String(def.branch).capitalize()),
-			def.max_hp,
+			_max_health(squad),
 			def.armor,
 			def.morale,
 			def.damage,
-			def.attack_range,
+			squad.attack_range(),
 			def.speed,
 			reload_time,
 			def.squad_size,
 			def.cost_gold
 		]
 	)
+
+
+static func _max_health(squad: SimSquad) -> int:
+	return squad.def.max_hp if squad.members.is_empty() else squad.members[0].max_hp
 
 
 func _describe(squads: Array[SimSquad]) -> String:
@@ -185,10 +190,11 @@ func _describe(squads: Array[SimSquad]) -> String:
 		same_mode = same_mode and squad.mode == first.mode and squad.order == first.order
 		soldiers += squad.members.size()
 		capacity += squad.def.squad_size
-		max_hp += squad.def.max_hp * squad.def.squad_size
+		max_hp += _max_health(squad) * maxi(0, squad.def.squad_size - squad.members.size())
 		queued += squad.order_queue.size()
 		for member in squad.members:
 			hp += member.hp
+			max_hp += member.max_hp
 	var title := UiText.unit(first.def.id) if same_type else "Mixed selection"
 	var mode: String = SimSquad.Mode.keys()[first.mode]
 	if first.order != SimSquad.Order.NONE:

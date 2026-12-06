@@ -166,6 +166,17 @@ func _ring_action(wall: SiegeFortress) -> bool:
 
 
 func _validate_section_work(world: SimWorld) -> String:
+	if world.supplies != null and world.supplies.town_forge_rules:
+		if operation in [Action.BUILD_TOWER, Action.BUILD_WALL_TOWER]:
+			return "available only during campaign preparation"
+		if operation == Action.REPAIR:
+			var section := world.siege.fortress.segment(target)
+			if (
+				section != null
+				and section.gate
+				and CampaignSmithy.siege_gate_blocked(world, world.siege)
+			):
+				return CampaignSmithy.GATE_LOCK
 	var place_error := _validate_place(world.siege)
 	if not place_error.is_empty():
 		return place_error

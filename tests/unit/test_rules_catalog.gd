@@ -63,6 +63,20 @@ func test_each_kind_of_mistake_is_reported_with_its_path() -> void:
 		assert_true(text.contains(expected), "missing error '%s' in:\n%s" % [expected, text])
 
 
+func test_workshop_tuning_uses_the_same_range_validation() -> void:
+	var data := _real()
+	(data["town"] as Dictionary)["smithy_crew_cap"] = 0
+	(data["settlement"] as Dictionary)["school_powder_save_percent"] = 101
+	var rules := RulesCatalog.parse(JSON.stringify(data), SimWorld.TICK_RATE)
+	for rule: String in [
+		"rules.town.smithy_crew_cap", "rules.settlement.school_powder_save_percent"
+	]:
+		var rejected := false
+		for error in rules.errors:
+			rejected = rejected or (error.begins_with(rule + ":") and error.contains("is outside"))
+		assert_true(rejected, "expected a range error for " + rule)
+
+
 func test_missing_section_and_bad_json_fail_loudly() -> void:
 	var data := _real()
 	data.erase("bosses")
