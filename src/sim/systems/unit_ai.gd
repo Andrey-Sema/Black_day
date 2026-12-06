@@ -65,7 +65,7 @@ static func update(
 	var urgent := (
 		(in_contact or squad.stance == SimSquad.Stance.HOLD_GROUND) and not unit.def.is_ranged()
 	)
-	var target := _target(world, unit, squad, query, urgent)
+	var target := _target(world, unit, squad, query, urgent, stamp >= 0)
 	if stamp >= 0:
 		stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET, stamp)
 	if unit.def.is_ranged():
@@ -185,27 +185,49 @@ static func _strike_back(world: SimWorld, unit: SimUnit, query: Array[SimUnit]) 
 ## Nearest enemy within reach. Re-evaluated on a staggered schedule, when the target dies, or
 ## every tick while the soldier has no target but his squad is in contact ([param urgent]).
 static func _target(
-	world: SimWorld, unit: SimUnit, squad: SimSquad, query: Array[SimUnit], urgent: bool
+	world: SimWorld,
+	unit: SimUnit,
+	squad: SimSquad,
+	query: Array[SimUnit],
+	urgent: bool,
+	sample: bool = false
 ) -> SimUnit:
+	var stamp := Time.get_ticks_usec() if sample else -1
 	var current := world.get_unit(unit.target_id)
 	if squad.order == SimSquad.Order.ATTACK:
 		if current != null and current.is_alive() and current.squad_id == squad.order_target_id:
+			if sample:
+				UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_REUSE, stamp)
 			return current
 		var focus := _nearest_in_squad(unit, world.get_squad(squad.order_target_id), INF)
 		unit.target_id = focus.id if focus != null else -1
+		if sample:
+			UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_FOCUS, stamp)
 		return focus
 	var lost := unit.target_id != -1 and (current == null or not current.is_alive())
 	var idle_in_contact := urgent and current == null
 	var scheduled := (world.tick + unit.retarget_phase) % RETARGET_PERIOD == 0
 	if not lost and not idle_in_contact and not scheduled:
+		if sample:
+			UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_REUSE, stamp)
 		return current
+	if sample:
+		stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_PREP, stamp)
 	var best: SimUnit = null
 	if unit.def.is_ranged():
 		best = _nearest_in_squad(
 			unit, world.get_squad(squad.target_squad_id), unit.def.attack_range
 		)
+		if sample:
+			stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_SQUAD, stamp)
 		if best == null or _gap(unit, best) > BACKUP_REACH:
-			var close := _nearest_in_grid(world, unit, BACKUP_REACH + unit.def.radius, query)
+			if sample:
+				stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_PREP, stamp)
+			var close := _nearest_in_grid(
+				world, unit, BACKUP_REACH + unit.def.radius, query, sample
+			)
+			if sample:
+				stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_BACKUP, stamp)
 			if close != null:
 				best = close
 	else:
@@ -215,8 +237,14 @@ static func _target(
 		var going_round := Flanking.active(world, unit)
 		if Flanking.allowed(unit, squad) and (scheduled or going_round):
 			reach = maxf(reach, Flanking.SEARCH + (Flanking.LEASH if going_round else 0.0))
-		best = _nearest_in_grid(world, unit, reach, query)
+		if sample:
+			stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_PREP, stamp)
+		best = _nearest_in_grid(world, unit, reach, query, sample)
+		if sample:
+			stamp = UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_MELEE, stamp)
 	unit.target_id = best.id if best != null else -1
+	if sample:
+		UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.TARGET_PREP, stamp)
 	return best
 
 
@@ -237,7 +265,7 @@ static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> S
 
 
 static func _nearest_in_grid(
-	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
+	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit], sample: bool = false
 ) -> SimUnit:
 	var mirror := world.grid.target_mirror
 	if mirror != null:
@@ -250,18 +278,23 @@ static func _nearest_in_grid(
 			if target != reference:
 				world.report("Native target mismatch for unit %d" % unit.id)
 			return reference
-	return _nearest_in_grid_reference(world, unit, reach, query)
+	return _nearest_in_grid_reference(world, unit, reach, query, sample)
 
 
 static func _nearest_in_grid_reference(
-	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
+	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit], sample: bool = false
 ) -> SimUnit:
+	var stamp := Time.get_ticks_usec() if sample else -1
 	# [param reach] is a gap between bodies, so a centre can lie up to both radii further.
 	# Querying the bare reach missed such enemies whenever they stood in a cell just outside
 	# it (the pick then depended on where the grid lines fell).
 	var centres := reach + unit.def.radius + world.max_body_radius
 	query.clear()
 	world.grid.query_opponents(unit.pos, centres, unit.team, query)
+	if sample:
+		UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.GRID_GATHER, stamp)
+		UnitAIDiagnostic.candidates(query.size())
+		stamp = Time.get_ticks_usec()
 	var best: SimUnit = null
 	var best_gap := INF
 	# Cheap squared-distance cut first. It is padded by a pixel, so the exact gap test below
@@ -297,6 +330,8 @@ static func _nearest_in_grid_reference(
 		best_gap = gap
 		var bound := maxf(0.0, best_gap + best_padding)
 		cut_sq = minf(cut_sq, bound * bound)
+	if sample:
+		UnitAIDiagnostic.mark(UnitAIDiagnostic.Phase.GRID_NARROW, stamp)
 	return best
 
 
