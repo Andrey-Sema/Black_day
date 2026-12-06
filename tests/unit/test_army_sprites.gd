@@ -103,13 +103,13 @@ func test_events_play_attack_and_hit_from_first_to_last_frame() -> void:
 	assert_eq(_index(layer.unit_frame(attacker, 24)), _tile(SliceRig.Pose.ATTACK, 0))
 	assert_eq(_index(layer.unit_frame(attacker, 33)), _tile(SliceRig.Pose.ATTACK, 5))
 	events.assign([SimEvent.between(SimEvent.Type.HIT, target, attacker)])
-	layer.events(events, 27)
-	var hit := layer.unit_frame(attacker, 27)
+	layer.events(events, 34)
+	var hit := layer.unit_frame(attacker, 34)
 	assert_eq(hit.b, 1.0)
 	assert_eq(_index(hit), _tile(SliceRig.Pose.HIT, 0))
-	assert_eq(_index(layer.unit_frame(attacker, 32)), _tile(SliceRig.Pose.HIT, 5))
-	layer.events([], 34)
-	assert_true(_index(layer.unit_frame(attacker, 34)) < SliceRig.FRAMES)
+	assert_eq(_index(layer.unit_frame(attacker, 39)), _tile(SliceRig.Pose.HIT, 5))
+	layer.events([], 40)
+	assert_true(_index(layer.unit_frame(attacker, 40)) < SliceRig.FRAMES)
 	layer.free()
 
 

@@ -45,7 +45,9 @@ func test_new_story_defense_only_expands_west_and_preserves_the_castle() -> void
 	var wall := world.siege.fortress
 	var old_wall := SiegeFortress.new(db.siege, origin)
 	assert_true(world.commander.west_front)
-	assert_eq(world.bounds.position.x, origin.position.x - 300.0)
+	assert_true(wall.west_march)
+	assert_eq(wall.work_bounds(), db.siege.march_field(true), "do not allow spawn blocking")
+	assert_eq(world.bounds.position.x, origin.position.x - 300.0 - SiegeCatalog.WEST_MARCH_EXTRA)
 	assert_eq(world.bounds.end, origin.end, "east edge and map north/south stay put")
 	assert_eq(wall.ring.corners, old_wall.ring.corners)
 	assert_eq(
@@ -53,6 +55,13 @@ func test_new_story_defense_only_expands_west_and_preserves_the_castle() -> void
 		old_wall.center(old_wall.segments[wall.gate_index])
 	)
 	assert_eq(wall.bounds, world.bounds)
+	var old_replay := Replay.from_dict(replay.to_dict())
+	var old_settings: Dictionary = old_replay.setup["campaign"]
+	(old_settings["fort"] as Dictionary).erase(CampaignFort.WEST_MARCH)
+	var short_approach := BattleSetup.from_replay(db, old_replay)
+	assert_false(short_approach.siege.fortress.west_march)
+	assert_eq(short_approach.bounds, db.siege.march_field(true))
+	assert_true(short_approach.commander.west_front)
 	var old_state := CampaignState.start(db, 8, 0, 0)
 	old_state.story_id = db.story.start
 	var legacy := BattleSetup.from_replay(db, CampaignBattle.scenario(old_state, db))
@@ -183,6 +192,8 @@ func test_separate_budget_funds_both_fronts_and_replays_deterministically() -> v
 	state.fort["west_field"] = true
 	var setup := CampaignBattle.scenario(state, db)
 	var a := BattleSetup.from_replay(db, setup)
+	assert_true(a.siege.fortress.west_march, "existing campaign save upgrades on the new day")
+	assert_false(state.fort.has(CampaignFort.WEST_MARCH), "scenario does not mutate a save")
 	var b := BattleSetup.from_replay(db, Replay.from_dict(setup.to_dict()))
 	var wall := a.siege.fortress
 	var west := wall.ring.rear_section_at(a.siege.keep.point.y)

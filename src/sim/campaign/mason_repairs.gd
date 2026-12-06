@@ -35,7 +35,7 @@ func _mend(state: CampaignState, gates: bool = true) -> void:
 	var catalog := state.siege_catalog
 	var walls: Array = state.fort["walls"]
 	var bounds := (
-		catalog.march_field(DataConvert.to_bool(state.fort.get("west_field")))
+		CampaignFort.march_field_for(catalog, state.fort)
 		if CampaignWideWalls.is_march(catalog, walls.size())
 		else BattleSetup.FIELD
 	)

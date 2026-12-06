@@ -51,18 +51,11 @@ static func estimate(
 	return Vector2i(Status.CRITICAL, coverage)
 
 
-## A morning uses the measured prior assault as its estimate; live fire supersedes it.
-## A night raid uses only raid observations. Field camps have separate supply mechanics.
+## Dawn's estimate uses the last finished daytime assault and today's full siege duration.
+## A raid is measured separately, never silently substituted for daytime expenditure.
 static func campaign(state: CampaignState, world: SimWorld) -> Vector2i:
-	if state.story_assault or world.siege == null or world.supplies == null:
+	if state.phase != CampaignState.Phase.MORNING or state.story_assault or world.siege == null:
 		return Vector2i(Status.UNKNOWN, 0)
-	var raid := state.phase == CampaignState.Phase.RAID
-	var sample := state.powder_raid_sample if raid else state.powder_assault_sample
-	if state.phase == CampaignState.Phase.MORNING:
-		return estimate(state.powder, world.siege.assault_end, sample, state.economy)
-	var live := measure(world)
-	if live != Vector2i.ZERO:
-		sample = live
 	return estimate(
-		world.supplies.powder, world.siege.assault_end - world.tick, sample, state.economy
+		state.powder, world.siege.assault_end, state.powder_assault_sample, state.economy
 	)

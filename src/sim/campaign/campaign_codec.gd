@@ -411,7 +411,7 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 
 
 static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
-	if data.has("west_field") and not data["west_field"] is bool:
+	if not CampaignFort.valid_field_flags(data):
 		return false
 	var walls: Variant = data.get("walls")
 	var towers: Variant = data.get("towers")
