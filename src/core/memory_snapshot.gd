@@ -31,7 +31,10 @@ static func capture() -> Dictionary:
 static func _process_ram() -> Dictionary:
 	match OS.get_name():
 		"Windows":
-			if ClassDB.can_instantiate(&"NativeDiagnostics"):
+			# The separately distributed legacy DLL can load without this newer class.
+			if ClassDB.class_exists(&"NativeDiagnostics") and ClassDB.can_instantiate(
+				&"NativeDiagnostics"
+			):
 				var native: Object = ClassDB.instantiate(&"NativeDiagnostics")
 				var result: Dictionary = native.call(&"process_memory")
 				if not result.is_empty():

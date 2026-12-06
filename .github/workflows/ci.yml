@@ -170,6 +170,15 @@ jobs:
           grep -Eq "^[1-9][0-9]* passed, 0 failed" tests.log
           if grep -E "SCRIPT ERROR|Parse Error|ERROR:" tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
 
+      - name: Windows report contains process RAM with the rebuilt DLL
+        env:
+          BLACK_DAY_REQUIRE_WINDOWS_RAM: "1"
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . -s res://tests/run_tests.gd -- --require-native --filter=test_frame_history 2>&1 | tee memory-tests.log
+          grep -Eq "^[1-9][0-9]* passed, 0 failed" memory-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" memory-tests.log | grep -v EXPECTED_IN_TEST; then exit 1; fi
+
   # The whole suite on Windows, in four parts side by side: saves and file paths, audio
   # streams, the committed DLL in every battle, not only the kernel tests above.
   windows:

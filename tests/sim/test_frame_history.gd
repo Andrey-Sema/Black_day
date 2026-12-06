@@ -88,5 +88,17 @@ func test_battle_report_includes_memory_even_without_frame_history() -> void:
 		assert_eq(memory.get("renderer_vram_bytes"), null)
 		if OS.get_name() == "Linux":
 			assert_true(DataConvert.to_int(memory.get("process_ram_bytes")) > 0)
+		elif OS.get_name() == "Windows":
+			var has_diagnostics := ClassDB.class_exists(&"NativeDiagnostics")
+			if OS.get_environment("BLACK_DAY_REQUIRE_WINDOWS_RAM") == "1":
+				assert_true(has_diagnostics, "the rebuilt DLL must provide NativeDiagnostics")
+			if has_diagnostics:
+				assert_eq(memory.get("ram_source"), "windows_working_set")
+				var resident := DataConvert.to_int(memory.get("process_ram_bytes"))
+				assert_true(resident > 0)
+				assert_true(DataConvert.to_int(memory.get("process_ram_peak_bytes")) >= resident)
+			else:
+				assert_eq(memory.get("ram_source"), "unavailable")
+				assert_eq(memory.get("process_ram_bytes"), null)
 		assert_eq(BugReport.load_replay(file).rng_seed, 405)
 	assert_true(found)

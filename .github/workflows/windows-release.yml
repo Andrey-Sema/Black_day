@@ -44,6 +44,19 @@ jobs:
           dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$dir"
           unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_release_x86_64.exe' -d "$dir"
+      - name: Build the Windows native library from the same commit
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64-posix
+          python3 -m pip install scons
+          git submodule update --init native/godot-cpp
+          dll="$PWD/bin/libblackday.windows.template_release.x86_64.dll"
+          rm -f "$dll"
+          cd native
+          scons platform=windows use_mingw=yes target=template_release verbose=yes -j4 2>&1 | tee "$RUNNER_TEMP/native-release.log"
+          if grep -Eq -- '-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=(fast|on)' "$RUNNER_TEMP/native-release.log"; then exit 1; fi
+          test -s "$dll"
       - name: Build versioned Windows zip
         run: |
           BLACK_DAY_OUTPUT="$RUNNER_TEMP/black-day-bin" tools/release/build.sh windows
