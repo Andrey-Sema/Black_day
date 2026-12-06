@@ -13,6 +13,8 @@ const MODULES := "wall_modules"
 const SPOT := "spot"
 ## Version marker: old command replays keep the gate lanes and implicit archer placements.
 const WELL_MUSTER := "well_muster_v1"
+## Old replays posted every manual ground squad facing east.
+const MANUAL_GROUND_FACING := "manual_ground_facing_v1"
 ## Decoration is placed in world coordinates too, so the spawn's well and the rendered
 ## one stay together. The Y offset projects to the existing artwork's 137 screen pixels.
 const COURT_WELL_OFFSET := Vector2(132.0, 207.57576)
@@ -148,6 +150,23 @@ static func _post_section(wall: SiegeFortress, point: Vector2) -> int:
 			if wall.ring.rect(piece).has_point(point):
 				return piece.index
 	return -1
+
+
+## Manual ground posts cover the nearer active curtain. Mounted soldiers use wall.outward.
+## Legacy replays keep their old orientation; automatic reserves keep their assigned front.
+static func ground_facing(
+	wall: SiegeFortress, spot: Vector2, west_reserve: bool, setup: Dictionary
+) -> Vector2:
+	if west_reserve:
+		return Vector2.LEFT
+	if (
+		wall.west_field
+		and spot.is_finite()
+		and DataConvert.to_bool(setup.get(MANUAL_GROUND_FACING))
+		and spot.x < wall.courtyard_bounds().get_center().x
+	):
+		return Vector2.LEFT
+	return Vector2.RIGHT
 
 
 ## Field post of [param row] on [param wall], or Vector2.INF without one.
