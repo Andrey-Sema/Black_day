@@ -1,0 +1,50 @@
+diff --git a/src/view/battle_sandbox_input.gd b/src/view/battle_sandbox_input.gd
+index 5f76802..a651c28 100644
+--- a/src/view/battle_sandbox_input.gd
++++ b/src/view/battle_sandbox_input.gd
+@@ -89,8 +89,11 @@ func receive(event: InputEvent) -> void:
+ 		return
+ 	if hud.touch.visible and event.device == InputEvent.DEVICE_ID_EMULATION:
+ 		return
+-	# Input can arrive while the background job owns the world.
+-	if (
++	# Tactical pause only changes the presentation clock. It need not wait
++	# for the worker that owns the world, unlike movement and battle orders.
++	if event.is_pressed() and InputConfig.action_pressed(event) == &"pause":
++		_toggle_tactical_pause()
++	elif (  # Input can arrive while the background job owns the world.
+ 		event.is_pressed()
+ 		or event.is_action_released(&"select")
+ 		or event.is_action_released(&"order")
+@@ -102,12 +105,22 @@ func receive(event: InputEvent) -> void:
+ func request_action(action: StringName) -> void:
+ 	if _battle.runner == null:
+ 		return
++	if action == &"pause":
++		_toggle_tactical_pause()
++		return
+ 	var event := InputEventAction.new()
+ 	event.action = action
+ 	event.pressed = true
+ 	_pending_input.append(BattleInput.new(event))
+ 
+ 
++## Main-thread fields only. An in-flight job still commits its complete ticks.
++func _toggle_tactical_pause() -> void:
++	_battle.ticker.paused = not _battle.ticker.paused
++	if _battle.ticker.paused:
++		_battle.runner.drop_backlog()
++
++
+ ## Run after the battle collects its background ticks.
+ func flush() -> void:
+ 	for input in _pending_input:
+@@ -183,8 +196,6 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
+ 			_focus_selection()
+ 		return
+ 	match action:
+-		&"pause":
+-			_battle.ticker.paused = not _battle.ticker.paused
+ 		&"restart_battle":
+ 			var campaign := _battle._campaign
+ 			var retry := _battle.scenario == 0 and not campaign.retry.is_empty()
