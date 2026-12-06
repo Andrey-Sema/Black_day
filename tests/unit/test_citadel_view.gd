@@ -182,3 +182,32 @@ func test_courtyard_rank_art_and_building_icons_match_their_roles() -> void:
 	var wall := UiIcons.section(&"wall_piece") as AtlasTexture
 	assert_eq(gate.atlas, MarchFortress.GATEHOUSE)
 	assert_eq(wall.atlas, MarchFortress.ATLAS)
+
+
+func test_every_yard_building_has_a_second_level_picture_on_its_foot() -> void:
+	for key: String in CampaignState.BUILDINGS:
+		if key in ["castle", "market", "house"]:
+			continue  # the keep is painted in place; market and house have painted ranks
+		assert_true(CitadelBuildings.UPGRADED.has(key), key)
+		var sprite: Texture2D = CitadelBuildings.UPGRADED[key]
+		assert_eq(sprite.resource_path, CitadelBuildings.ROOT + key + "_2.png", key)
+		var image := sprite.get_image()
+		assert_eq(image.get_pixel(0, 0).a, 0.0, key)
+		assert_eq(image.get_pixel(image.get_width() - 1, 0).a, 0.0, key)
+		# The foot (96% down) is the front of the yard: nothing much hangs below it.
+		var used := image.get_used_rect()
+		assert_true(used.end.y >= sprite.get_height() * 0.96, key)
+		assert_true(used.end.y <= sprite.get_height(), key)
+		assert_true(CitadelBuildings.upgraded_width(key) >= CitadelBuildings.plot_width(key), key)
+
+
+func test_leveled_buildings_take_their_second_picture_at_rank_two() -> void:
+	for key: String in ["warehouse", "infirmary"]:
+		assert_true(key in CampaignState.LEVELED, key)
+		assert_eq(CitadelBuildings.plot_texture(key, 1), CitadelBuildings.BUILDINGS[key], key)
+		assert_eq(CitadelBuildings.plot_texture(key, 2), CitadelBuildings.UPGRADED[key], key)
+	# Buildings without a second rank keep their first picture; theirs wait in reserve.
+	assert_eq(CitadelBuildings.plot_texture("smithy", 2), CitadelBuildings.BUILDINGS["smithy"])
+	assert_eq(CitadelBuildings.plot_texture("barracks", 3), CitadelBuildings.BUILDINGS["barracks"])
+	var hearth := CitadelBuildings.UPGRADED_HEARTH
+	assert_true(absf(hearth.x) < 0.5 and hearth.y < 0.0 and hearth.y > -0.96)
