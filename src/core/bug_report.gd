@@ -13,7 +13,8 @@ static func save(
 	tick: int,
 	problems: PackedStringArray,
 	log_path: String,
-	settings: Dictionary = {}
+	settings: Dictionary = {},
+	performance: Dictionary = {}
 ) -> String:
 	DirAccess.make_dir_recursive_absolute(REPORT_DIR)
 	replay.build = build_version()
@@ -29,6 +30,8 @@ static func save(
 		"settings": settings,
 		"log_tail": _tail(log_path),
 	}
+	if not performance.is_empty():
+		data["performance"] = performance
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error(

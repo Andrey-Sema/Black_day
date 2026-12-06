@@ -73,7 +73,10 @@
 
 Логи: `%APPDATA%/Godot/app_userdata/Black Day/logs/` (Windows) или
 `~/.local/share/godot/app_userdata/Black Day/logs/` (Linux); баг-репорты — в соседней папке
-`reports/`.
+`reports/`. F9 добавляет в отчёт `performance.samples`: историю FPS примерно за
+последние 30 секунд на экране боя, включая паузы и просадки. Для каждого интервала
+видны его длительность, FPS и самый длинный кадр. Сбор не зависит от счётчика в HUD;
+в headless-режиме этих данных нет.
 
 ## Для разработки
 ```bash
