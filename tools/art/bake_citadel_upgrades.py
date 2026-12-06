@@ -252,6 +252,64 @@ def grain_sack(b, M, x, y, s=3.0, z=0.0):
     B.ball(b, M["sackcloth"], (x + s * .15, y - s * .1, z + s * 2.45), s * .34)
 
 
+def flame(b, mat, x, y, z0, w, h, lean=0.0, depth=.4):
+    """A tongue of flame facing the camera: a round belly narrowing to a flicked tip."""
+    B = _B()
+    # belly (half ellipse) then the two curved flanks up to the tip
+    pts = []
+    for k in range(9):
+        a = math.pi + k * math.pi / 8
+        pts.append((x + w / 2 * math.cos(a), z0 + h * .22 + h * .22 * math.sin(a)))
+    for k in range(1, 7):
+        t = k / 6
+        pts.append((x + w / 2 * (1 - t) ** 1.3 + lean * h * t ** 2, z0 + h * .22 + h * .78 * t))
+    for k in range(5, 0, -1):
+        t = k / 6
+        pts.append((x - w / 2 * (1 - t) ** 1.1 + lean * h * t ** 2, z0 + h * .22 + h * .78 * t))
+    B._prism(b, mat, pts, y, depth)
+
+
+def pell(b, M, x, y, h=16.0):
+    """A drill pell: an oak post, a leather-bound straw body with a belt, a sackcloth head,
+    a crossbar for arms holding a wooden sword and a battered shield (no lantern-yellow
+    straw block)."""
+    B = _B()
+    b.log(M["oak"], (x, y, 0), (x, y, h + 1.0), .8, 8)
+    b.box(M["oak"], (x, y + .6, .5), (6.0, 1.4, 1.0))
+    with b.scaled((x, y - .4, h * .6), (1.0, .7, 1.35)):
+        B.ball(b, M["leather"], (x, y - .4, h * .6), 2.6)
+    b.log(M["dark"], (x, y - .4, h * .55), (x, y - .4, h * .55 + .9), 2.45, 14)
+    b.box(M["iron"], (x, y - 2.3, h * .55 + .45), (1.0, .4, 1.0))
+    B.ball(b, M["sackcloth"], (x, y - .4, h + 1.8), 1.8)
+    b.log(M["rope"], (x, y - .4, h + .2), (x, y - .4, h + .7), 1.0, 10)
+    b.box(M["oak"], (x, y - .9, h * .8), (11.0, .9, .9))
+    for k in (-1, 1):
+        b.box(M["rope"], (x + k * 5.0, y - .9, h * .8), (.9, 1.1, 1.3))
+    b.beam(M["oak"], (x + 5.2, y - 1.6, h * .8 - 1.0), (x + 7.6, y - 1.6, h * .8 + 6.0), .8, .4)
+    b.box(M["oak"], (x + 5.4, y - 1.6, h * .8 - .2), (2.6, .5, .6))
+    heater(b, M, x - 5.4, y - 1.4, h * .62, 2.4, M["red"], M["white"])
+
+
+def butt(b, M, x, y, r=6.6, arrows=3):
+    """An archery butt on its trestle: rings straw, red, white, red and gold, leaning back,
+    the arrows in it slanting off to the east so they read as shafts, red fletched."""
+    B = _B()
+    R = B.ROUND
+    for k, dx in ((-1, -r * .7), (1, r * .7)):
+        b.beam(M["oak"], (x + dx, y - 1.5, 0), (x + dx * .4, y + 1.0, r * R * 1.9), .9)
+    b.beam(M["oak"], (x, y + 3.5, 0), (x, y + .8, r * R * 1.8), .9)
+    cz = r * R + 1.6
+    for i, (name, share) in enumerate((("straw", 1.0), ("red", .8), ("white", .6),
+                                       ("red", .4), ("gold", .2))):
+        B.disc(b, M[name], x, y - i * .3, cz, r * share, 1.2 if i == 0 else .35, lean=.25)
+    for k in range(arrows):
+        a = k * 2.1 + .6
+        px, pz = x + math.cos(a) * r * .3, cz + math.sin(a) * r * .3 * R
+        end = (px + 4.6, y - 4.2, pz + 2.2)
+        b.beam(M["oak"], (px, y - 1.4, pz), end, .32)
+        b.beam(M["red"], (end[0] - .9, end[1] + .8, end[2] - .45), end, .9, .2)
+
+
 def tool_rack(b, M, x, y, z):
     """Tongs and hammers hanging on pegs beside the forge."""
     b.box(M["oak"], (x, y - .6, z), (14.0, 1.0, 1.4))
@@ -284,14 +342,16 @@ def smithy(b, M):
     B.arched_opening(b, M, hx, FACE, 23.0, 23.0, leaves=False)
     # the hearth inside the mouth: a raised stone bed, the coals and tongues of flame, the
     # glow thrown on the jambs
-    b.box(M["stone"], (hx, FACE - 1.6, 4.0), (19.0, 2.4, 8.0))
+    b.box(M["soot"], (hx, FACE - 1.6, 4.0), (19.0, 2.4, 8.0))
+    b.box(M["stone"], (hx, FACE - 3.0, 4.0), (21.0, .8, 8.0))
     b.box(M["ember"], (hx, FACE - 2.2, 8.6), (17.0, 1.4, 1.6))
-    for k, (dx, h) in enumerate(((-6.0, 5.0), (-3.4, 8.0), (-.6, 10.0), (2.2, 7.4),
-                                 (5.0, 5.0))):
-        B._prism(b, M["ember"], [(hx + dx - 2.8, 8.8), (hx + dx + 2.8, 8.8),
-                                 (hx + dx + .5, 8.8 + h)], FACE - 2.2, .4)
-        B._prism(b, M["glow"], [(hx + dx - 1.3, 8.8), (hx + dx + 1.3, 8.8),
-                                (hx + dx + .3, 8.8 + h * .55)], FACE - 2.7, .4)
+    for dx, h, lean in ((-5.6, 6.0, -.12), (-2.4, 9.5, .08), (1.0, 11.0, -.06),
+                        (4.4, 7.0, .14)):
+        flame(b, M["ember"], hx + dx, FACE - 2.2, 8.4, 5.2, h, lean)
+        flame(b, M["glow"], hx + dx + .2, FACE - 2.7, 8.6, 2.6, h * .6, lean)
+    for k in range(9):
+        B.ball(b, M["ember"] if k % 3 else M["glow"], (hx - 7.0 + k * 1.75, FACE - 2.6, 8.8),
+               .9)
     b.box(M["hood"], (hx, FACE - 3.0, 19.5), (22.0, 5.0, 2.4))
     tool_rack(b, M, 13.0, FACE, 18.0)
     B.door(b, M, -33.0, FACE, w=7.0, h=14.0)
@@ -560,9 +620,9 @@ def barracks(b, M):
     with b.scaled((-25.0, Y0 - 11.0, 0), HERO):
         B.spear_rack(b, M, -25.0, Y0 - 11.0, count=6, h=18.0, w=10.0)
     with b.scaled((-50.0, Y0 - 12.0, 0), 1.5):
-        B.dummy(b, M, -50.0, Y0 - 12.0)
+        pell(b, M, -50.0, Y0 - 12.0)
     with b.scaled((20.0, Y0 - 12.0, 0), 1.5):
-        B.dummy(b, M, 20.0, Y0 - 12.0)
+        pell(b, M, 20.0, Y0 - 12.0)
     B.barrel(b, M, 40.0, Y0 - 9.0)
     for i in range(3):
         b.beam(M["oak"], (36.0 + i * 1.2, Y0 - 9.0, 5.0), (35.0 + i * 1.9, Y0 - 8.0, 13.0), .5)
@@ -632,19 +692,24 @@ def quarry(b, M):
     block over it, stacks of squared blocks, a loaded cart and the masons' ladder."""
     B = _B()
     rng = b.rng
-    # the outcrop: ledges of rock cut square on the south
-    for i in range(46):
-        x = rng.uniform(-52.0, 14.0)
-        y = rng.uniform(4.0, 30.0)
-        h = max(4.0, 22.0 - abs(x + 20.0) * .45 - (y - 4.0) * .1 + rng.uniform(-4, 4))
-        b.box(M["rock"], (x, y, h / 2), (rng.uniform(8, 16), rng.uniform(6, 12), h),
-              (rng.uniform(-.06, .06), rng.uniform(-.06, .06), rng.uniform(-.3, .3)))
-    for i, (x0, x1, top) in enumerate(((-50.0, -34.0, 11.0), (-34.0, -12.0, 16.0),
-                                       (-12.0, 8.0, 12.0))):
-        B.ashlar(b, M["rock"], x0, x1, 4.0, 0, top, 4.0, face=-1, depth=2.0, rough=.5)
-    for i in range(9):
-        B.ball(b, M["leaf"], (rng.uniform(-48, 6), rng.uniform(10, 28), 12.0 + rng.uniform(-2, 3)),
-               rng.uniform(1.6, 3.0))
+    # the outcrop: a rounded hill of weathered rock (flattened boulders), cut back in square
+    # steps on the south where the masons work, grass and shrubs on its crown
+    crown = []
+    for i in range(16):
+        x = -50.0 + i * 4.2 + rng.uniform(-2, 2)
+        y = rng.uniform(12.0, 26.0)
+        r = rng.uniform(9.0, 13.0) * (1.0 - abs(x + 20.0) / 80.0)
+        z = max(2.0, 14.0 - abs(x + 20.0) * .3)
+        with b.scaled((x, y, z), (1.2, .9, .8)):
+            B.ball(b, M["rock"], (x, y, z), r)
+        crown.append((x, y, z + r * .8))
+    for x0, x1, top, y in ((-50.0, -34.0, 9.0, 6.0), (-34.0, -12.0, 15.0, 4.0),
+                           (-12.0, 8.0, 11.0, 6.0)):
+        b.box(M["rock"], ((x0 + x1) / 2, y + 6.0, top / 2), (x1 - x0, 12.0, top))
+        B.ashlar(b, M["rock"], x0, x1, y, 0, top, 5.5, face=-1, depth=2.4, rough=.8,
+                 long=(1.0, 1.8))
+    for x, y, z in crown[1:-1:2]:
+        B.ball(b, M["leaf"], (x + rng.uniform(-2, 2), y, z - .6), rng.uniform(1.6, 2.6))
     # treadwheel crane on the east
     wx, wy, wz, wr = 32.0, 2.0, 15.0, 11.0
     for y in (wy - 2.5, wy + 2.5):
@@ -722,6 +787,22 @@ def tiltyard(b, M):
         y = gy0 + 2.5 + tier * 5.0
         b.box(M["planks"], ((gx0 + gx1) / 2, y, 4.0 + tier * 4.5), (gx1 - gx0, 5.0, 1.0))
         b.box(M["dark"], ((gx0 + gx1) / 2, y - 2.6, 2.0 + tier * 4.5), (gx1 - gx0, .6, 4.0))
+    # a pale board behind the tiers, so the stand is not a black hole under the canopy
+    b.box(M["plaster"], ((gx0 + gx1) / 2, gy1 - 1.2, 20.0), (gx1 - gx0, .6, 34.0))
+    # the crowd: townsfolk in bright cloth along the tiers
+    folk = ("red", "blue", "white", "gold", "leaf_bright", "purple_cloth", "pumpkin")
+    for tier in range(3):
+        y = gy0 + 2.5 + tier * 5.0
+        z = 4.5 + tier * 4.5
+        x = gx0 + 3.0 + tier * 1.1
+        while x < gx1 - 2.5:
+            if b.rng.random() < .82:
+                cloth = M[folk[b.rng.randrange(len(folk))]]
+                b.box(cloth, (x, y, z + 1.6), (2.0, 1.6, 3.0), (0, 0, b.rng.uniform(-.1, .1)))
+                B.ball(b, M["skin"], (x, y - .1, z + 3.9), .8)
+                if b.rng.random() < .35:
+                    b.beam(cloth, (x + .6, y - .4, z + 2.6), (x + 1.4, y - .6, z + 5.6), .5)
+            x += 3.1 + b.rng.uniform(-.3, .4)
     # striped canopy sloping up to the back, a scalloped valance
     angle = math.atan2(8.0 * B.ROUND * .6, gy1 - gy0)
     for i in range(16):
@@ -809,11 +890,7 @@ def school(b, M):
     # the school's sign: a great butt before the pavilion, arrows in the gold, and a rack
     # of bows beside it, drawn large
     with b.scaled((-24.0, Y0 - 9.0, 0), HERO * 1.15):
-        B.target(b, M, -24.0, Y0 - 9.0, r=6.6)
-        for k in range(3):
-            b.beam(M["oak"], (-24.6 + k * 1.0, Y0 - 11.0, 9.6 + k * 1.2),
-                   (-24.2 + k * 1.2, Y0 - 16.0, 9.0 + k * 1.4), .3)
-            b.box(M["white"], (-24.2 + k * 1.2, Y0 - 16.0, 9.0 + k * 1.4), (.9, .9, .6))
+        butt(b, M, -24.0, Y0 - 9.0, r=6.6)
     with b.scaled((-44.0, Y0 - 9.0, 0), 1.5):
         for k in (-1, 1):
             b.box(M["oak"], (-44.0 + k * 5.0, Y0 - 9.0, 5.0), (1.0, 1.0, 10.0))
@@ -833,11 +910,7 @@ def school(b, M):
     for i in range(4):
         b.box(M["hay"], (20.0 + i * 6.6, 18.0, 16.2), (6.4, 6.0, 6.0))
     for x, y in ((20.0, 6.0), (36.0, 4.0), (52.0, 6.0)):
-        B.target(b, M, x, y, r=6.6)
-        for k in range(3):
-            b.beam(M["oak"], (x + k * 1.4 - 1.0, y - 1.6, 11.0 + k * 1.6),
-                   (x + k * 1.4 - .6, y - 6.0, 10.0 + k * 1.6), .25)
-            b.box(M["white"], (x + k * 1.4 - .6, y - 6.0, 10.0 + k * 1.6), (.8, .8, .5))
+        butt(b, M, x, y, r=6.6, arrows=2)
     for x in (8.0, 26.0, 44.0):
         b.box(M["white"], (x, Y0 - 14.0, .1), (6.0, .6, .2))
     return {}
@@ -875,8 +948,7 @@ def war_school(b, M):
     # the yard
     for x in (-27.0, 27.0):
         with b.scaled((x, Y0 - 12.0, 0), HERO):
-            B.dummy(b, M, x, Y0 - 12.0)
-            blade(b, M, (x + 3.0, Y0 - 13.6, 1.0), (x + 4.0, Y0 - 13.6, 10.0), width=.9)
+            pell(b, M, x, Y0 - 12.0)
     with b.scaled((-48.0, Y0 - 9.0, 0), 1.4):
         B.spear_rack(b, M, -48.0, Y0 - 9.0, count=5, h=18.0, w=10.0)
     with b.scaled((47.0, Y0 - 9.0, 0), 1.4):
@@ -1069,14 +1141,14 @@ def materials():
     from bd import paint
     # The painted yard's colours (sampled from the first level): warm stone, grey-violet
     # slate, terracotta; the heraldry and the trade's goods bright against them.
-    paint.PALETTE.update(stone="b59d76", mortar="7a6851", plaster="dccaa2", slate="4f5366",
+    paint.PALETTE.update(stone="ae9b7c", mortar="74644f", plaster="dccaa2", slate="555865",
                          tile="95533c", shutter="4f6f5a", hay="b49a62")
     M = paint.library()
     mat = paint.material
     M["soot"] = mat("soot", "2c2622", vary=.12, cavity=.4, wear=.1)
     M["cut"] = mat("cut stone", "d2c4a0", vary=.1, mottle=(.92, 1.06), cavity=.5, wear=.3,
                    scan="stone", scan_size=40)
-    M["rock"] = mat("rock", "a49a7f", vary=.22, mottle=(.8, 1.12), cavity=.8, wear=.45,
+    M["rock"] = mat("rock", "aca38a", vary=.22, mottle=(.8, 1.12), cavity=.8, wear=.45,
                     scan="stone", scan_size=34)
     M["bronze"] = mat("bronze", "8c6a3a", vary=.1, cavity=.5, wear=.5, rough=.5, metal=.4)
     M["gold"] = mat("gold", "d0a040", vary=.08, cavity=.5, wear=.6, rough=.42, metal=.55)
@@ -1098,6 +1170,8 @@ def materials():
     M["apple"] = mat("apple", "b3352a", **fruit)
     M["bread"] = mat("bread", "b98242", **fruit)
     M["pumpkin"] = mat("pumpkin", "cc7a2c", **fruit)
+    M["skin"] = mat("skin", "c79a76", vary=.25, cavity=.2, wear=0, rough=.7)
+    M["leather"] = mat("leather", "6e4a30", vary=.12, cavity=.5, wear=.35, rough=.7)
     M["sackcloth"] = mat("sackcloth", "b09868", **dict(cloth, bump=.3))
     M["rope"] = mat("rope", "8a7653", vary=0, cavity=.3, wear=0)
     M["leaf"] = mat("leaf", "5c7a36", vary=.25, mottle=(.8, 1.15), cavity=.6, wear=.1,
@@ -1113,7 +1187,7 @@ def materials():
     M["leaf_bright"] = mat("leaf bright", "4f9a3c", vary=0, cavity=.3, wear=0)
     M["glass"] = mat("glass", "3b4a58", vary=.25, cavity=.2, wear=.2, rough=.25)
     for name, base, colour, strength in (
-            ("glow", "e8a040", (1.0, .62, .2), 3.0), ("ember", "b8481c", (.95, .32, .08), 2.2),
+            ("glow", "e8a040", (1.0, .6, .18), 1.5), ("ember", "b8481c", (.95, .3, .07), 1.3),
             ("lit", "a0703a", (1.0, .62, .28), .4), ("stained", "35508f", (.25, .4, .9), .35),
             ("stained_red", "963434", (.9, .25, .2), .35)):
         glow = mat(name, base, vary=0, cavity=0, wear=0)
@@ -1141,6 +1215,11 @@ def bake():
     def coarse(*a, course=3.2, **k):
         return stone_block(*a, course=course * 1.35, **k)
     build.stone_block = coarse
+    pyramid = build.pyramid_roof
+
+    def big_slates(*a, tile=(4.6, 2.7, 5.4, .6), **k):
+        return pyramid(*a, tile=tile, **k)
+    build.pyramid_roof = big_slates
     anchors = []
     for index, (name, make) in enumerate(builds):
         b = build.Builder(seed=700 + BUILDS.index((name, make)), offset=stage.cell(index))
@@ -1158,7 +1237,7 @@ def bake():
         obj.hide_render = True
     stage.sheet.render(stage.scene, str(RAW))
     density = K.SCALE
-    look.finish(RAW, RAW, cell=(CELL_W * density, CELL_H * density), saturation=1.32)
+    look.finish(RAW, RAW, cell=(CELL_W * density, CELL_H * density), saturation=1.12)
     RAW.with_suffix(".json").write_text(json.dumps({
         "props": [n for n, _ in builds], "columns": columns, "density": density,
         "anchors": anchors,

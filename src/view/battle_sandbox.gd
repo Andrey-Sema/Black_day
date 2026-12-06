@@ -41,6 +41,8 @@ func _ready() -> void:
 		Log.warn("input", input_problem + " · using default bindings")
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 	_review = BattleReview.new(db)
+	if DisplayServer.get_name() != "headless":
+		_review.frame_history = FrameHistory.new()
 	if not db.is_valid():
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
@@ -246,6 +248,8 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 
 
 func _process(delta: float) -> void:
+	if _review.frame_history != null:
+		_review.frame_history.observe(Time.get_ticks_usec())
 	# The previous background job has had a whole frame to run. If it is still running, this
 	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
 	if not runner.is_ready():

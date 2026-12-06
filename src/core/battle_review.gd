@@ -16,6 +16,7 @@ var background: bool = true
 var forged: int = 0
 ## Finished battles being re-played (BattleWitness) before they earn achievements and records.
 var witnesses: Array[BattleWitness] = []
+var frame_history: FrameHistory
 var _db: GameDB
 var _records: RecordBook
 
@@ -110,7 +111,12 @@ func _award(world: SimWorld, replay: Replay) -> void:
 func report(
 	world: SimWorld, replay: Replay, options: GameOptions, issues: PackedStringArray
 ) -> void:
-	var saved := BugReport.save(replay, world.tick, issues, Log.log_path, options.snapshot())
+	var performance := (
+		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
+	)
+	var saved := BugReport.save(
+		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
+	)
 	notice = "Report saved in user data" if not saved.is_empty() else "Could not save report"
 	if not saved.is_empty():
 		Log.info("report", "bug report saved: " + ProjectSettings.globalize_path(saved))
