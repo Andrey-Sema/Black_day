@@ -116,9 +116,13 @@ static func ground_line_clear(world: SimWorld, origin: Vector2, target: Vector2)
 		or not world.army_balance
 		or (
 			not world.siege.fortress.blocks_line(origin, target, 0.0)
-			and _field_shot_crossing(world.siege.works, origin, target) >= 1.0
+			and _field_line_clear(world.siege.works, origin, target)
 		)
 	)
+
+
+static func _field_line_clear(works: FieldWorks, origin: Vector2, target: Vector2) -> bool:
+	return works.walls.is_empty() or works.shot_index.crossing(works, origin, target) >= 1.0
 
 
 ## Ground troops cannot fire through masonry. Fire from the wall and against elevated
@@ -236,11 +240,12 @@ static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> b
 	var ground := (
 		world.army_balance and projectile.origin_height == 0.0 and projectile.target_height == 0.0
 	)
-	if ground and not world.siege.works.walls.is_empty() and world.tick > projectile.launch_tick:
+	var works := world.siege.works
+	if ground and not works.walls.is_empty() and world.tick > projectile.launch_tick:
 		var begin := float(world.tick - 1)
 		var end := float(world.tick)
-		var impact := _field_shot_crossing(
-			world.siege.works, projectile.position_at(begin), projectile.position_at(end)
+		var impact := works.shot_index.crossing(
+			works, projectile.position_at(begin), projectile.position_at(end)
 		)
 		if impact < 1.0:
 			return _wall_miss(world, projectile, lerpf(begin, end, impact))
@@ -272,18 +277,6 @@ static func _blocked_by_ring(
 	if not ground and shot.height_at(time) >= wall.height:
 		return false
 	return _wall_miss(world, shot, time)
-
-
-## First intact field-wall rectangle touched by a shot; 1 means no contact.
-static func _field_shot_crossing(works: FieldWorks, from: Vector2, to: Vector2) -> float:
-	var first := 1.0
-	for piece in works.walls:
-		if piece.hp <= 0:
-			continue
-		var entry := FieldWorks._entry(works.wall_rect(piece), from, to)
-		if entry >= 0.0:
-			first = minf(first, entry)
-	return first
 
 
 static func _wall_miss(world: SimWorld, shot: SimProjectile, tick: float) -> bool:

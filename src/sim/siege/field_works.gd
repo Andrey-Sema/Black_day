@@ -47,6 +47,7 @@ var wall_traps: Dictionary[int, SiegeTrap] = {}
 var wall_towers: Dictionary[int, SiegeTower] = {}
 ## Bumped on every build and loss, so views and caches know to refresh.
 var revision: int = 0
+var shot_index := FieldShotIndex.new()
 var _next_id: int = 1
 var _solids: Array[Rect2] = []
 ## Solids that touch merged into one box each: a line of wall pieces is planned round as a

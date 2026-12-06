@@ -117,6 +117,23 @@ func test_west_gate_changes_ground_fire_between_open_and_closed() -> void:
 	)
 
 
+func test_wall_shot_index_agrees_with_exact_rectangles_as_walls_change() -> void:
+	var works := _siege.works
+	var wall := Vector2(700.0, 320.0)
+	var from := Vector2(495.0, 170.0)
+	var to := Vector2(950.0, 475.0)
+	assert_eq(works.shot_index.crossing(works, from, to), 1.0)
+	var placed := works.build_wall(wall, false)
+	assert_true(placed != null)
+	if placed == null:
+		return
+	var contact := FieldWorks._entry(works.wall_rect(placed), from, to)
+	assert_true(contact >= 0.0 and contact < 1.0)
+	assert_eq(works.shot_index.crossing(works, from, to), contact)
+	placed.hp = 0
+	assert_eq(works.shot_index.crossing(works, from, to), 1.0)
+
+
 func _spawn(kind: StringName, point: Vector2, team: int = 0) -> SimSquad:
 	var squad := _world.spawn_squad(kind, team, point, Vector2.RIGHT if team == 0 else Vector2.LEFT)
 	squad.stance = SimSquad.Stance.HOLD_GROUND
