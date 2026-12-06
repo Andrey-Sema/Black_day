@@ -499,9 +499,11 @@ def lancet(b, M, x, y, z0, w=3.2, h=11.0):
     b.box(M["stone"], (x, y - .6, z0 - .5), (w + 3.4, 1.8, 1.0))
 
 
-def pyramid_roof(b, deck, cover, cx, cy, half, z, h, overhang=1.5, kind="slate"):
+def pyramid_roof(b, deck, cover, cx, cy, half, z, h, overhang=1.5, kind="slate", tile=None):
     """A square spire or tower roof: a dark pyramid and slates in courses on the three faces the
-    camera sees (south, east, west), each course shorter towards the apex."""
+    camera sees (south, east, west), each course shorter towards the apex. `tile` (width,
+    course, length, thickness) overrides the slate size: bigger slates for a small sprite,
+    where small ones read as a net of ink."""
     rng = b.rng
     r = half + overhang
     low = z - overhang * h / half
@@ -511,6 +513,8 @@ def pyramid_roof(b, deck, cover, cx, cy, half, z, h, overhang=1.5, kind="slate")
     b.solid(deck, corners + [tuple(apex)], [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4),
                                              (3, 0, 4)], .5)
     tile_w, course, tile_l, t = (3.0, 2.0, 4.0, .5) if kind == "slate" else (3.0, 2.4, 4.4, .9)
+    if tile:
+        tile_w, course, tile_l, t = tile
     for i, j in ((0, 1), (1, 2), (3, 0)):
         p0, p1 = Vector(corners[i]), Vector(corners[j])
         along = (p1 - p0).normalized()
