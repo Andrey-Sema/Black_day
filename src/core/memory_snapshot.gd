@@ -32,10 +32,9 @@ static func _process_ram() -> Dictionary:
 	match OS.get_name():
 		"Windows":
 			# The separately distributed legacy DLL can load without this newer class.
-			if ClassDB.class_exists(&"NativeDiagnostics") and ClassDB.can_instantiate(
-				&"NativeDiagnostics"
-			):
-				var native: Object = ClassDB.instantiate(&"NativeDiagnostics")
+			var diagnostics := &"NativeDiagnostics"
+			if ClassDB.class_exists(diagnostics) and ClassDB.can_instantiate(diagnostics):
+				var native: Object = ClassDB.instantiate(diagnostics)
 				var result: Dictionary = native.call(&"process_memory")
 				if not result.is_empty():
 					result["ram_source"] = "windows_working_set"
