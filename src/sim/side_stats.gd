@@ -89,6 +89,15 @@ static func train(world: SimWorld, squad: SimSquad) -> void:
 		SquadDrill.ensure(squad).guard_percent += PLAYER_DEFENSE
 
 
+## A scripted edge approach keeps the same timing relative to wave spawn and decoys.
+## Weight affects normal movement once the squad reaches the battlefield marker.
+static func entry_march(world: SimWorld, squad: SimSquad, multiplier: float) -> float:
+	if not world.army_balance or squad.def.march_speed <= 0.0 or squad.def.speed <= 0.0:
+		return multiplier
+	var original := world.db.get_unit(squad.def.id).speed * enemy_pace(world)
+	return multiplier * original / squad.def.speed
+
+
 ## Gives every soldier its side's type again after the sides were swapped (the assault
 ## practice hands the attackers to the player once the battle is set up). Health keeps its
 ## share of the new maximum.

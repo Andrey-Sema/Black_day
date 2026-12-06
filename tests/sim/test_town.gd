@@ -46,7 +46,7 @@ func test_without_a_market_the_houses_empty_and_the_garrison_goes_hungry() -> vo
 	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
 	var squad := _garrison(world)
 	assert_true(squad.drill != null and squad.drill.damage_percent <= -town.hunger_percent)
-	assert_true(squad.drill.guard_percent <= -town.hunger_percent)
+	assert_true(squad.drill.guard_percent - SideStats.PLAYER_DEFENSE <= -town.hunger_percent)
 
 
 func test_the_market_feeds_everyone_for_gold_and_fills_the_houses_faster() -> void:

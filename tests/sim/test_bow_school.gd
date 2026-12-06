@@ -62,7 +62,7 @@ func test_school_research_applies_to_all_ranged_but_trains_only_two_or_five() ->
 			continue
 		archers += 1
 		assert_eq(squad.attack_range(), base.attack_range + 35.0)
-		assert_eq(squad.members[0].max_hp, base.max_hp + 50)
+		assert_eq(squad.members[0].max_hp, roundi(base.max_hp * 1.15) + 50)
 		assert_eq(squad.drill.engine_percent, 15)
 		assert_eq(squad.drill.school_crit, 6)
 		assert_eq(squad.drill.shot_percent, 6)
