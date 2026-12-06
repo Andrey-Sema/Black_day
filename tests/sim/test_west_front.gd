@@ -275,12 +275,15 @@ func test_royal_relief_starts_inside_without_opening_the_west_gates() -> void:
 	assert_empty(world.validate())
 
 
-func test_unassigned_archers_cover_both_day_fronts_but_not_the_west_during_a_raid() -> void:
+func test_legacy_unassigned_archers_cover_both_day_fronts_but_not_the_west_during_a_raid() -> void:
 	var profile := StoryProfile.new()
 	var state := profile.prepare(db, db.story.start)
 	for i in 3:
 		state.reinforce(db.get_unit(&"archer"))
-	var early := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var early := BattleSetup.from_replay(db, replay)
 	var west := 0
 	var east := 0
 	for squad in early.allied_squads(0):
@@ -294,12 +297,46 @@ func test_unassigned_archers_cover_both_day_fronts_but_not_the_west_during_a_rai
 	assert_empty(early.validate())
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(CampaignBattle.begin(state, true))
-	var night := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var night_replay := CampaignBattle.scenario(state, db)
+	var night_configuration: Dictionary = night_replay.setup["campaign"]
+	night_configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var night := BattleSetup.from_replay(db, night_replay)
 	assert_true(night.commander.raid and not night.commander.west_front)
 	for squad in night.allied_squads(0):
 		if squad.def.id == &"archer" and squad.wall_section >= 0:
 			assert_false(night.siege.fortress.west_section(squad.wall_section))
 	assert_empty(night.validate())
+
+
+func test_modern_shooters_can_be_posted_to_both_fronts_from_well_muster() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	state.reinforce(db.get_unit(&"archer"))
+	state.reinforce(db.get_unit(&"archer"))
+	var preview := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var wall := preview.siege.fortress
+	var ids := PackedInt32Array()
+	for row in state.roster:
+		if str(row["kind"]) == "archer":
+			var id := DataConvert.to_int(row["id"])
+			ids.append(id)
+			var squad := preview.get_squad(preview.supplies.deployment[id])
+			assert_eq(squad.wall_section, -1)
+	var east := wall.segments[wall.segments.size() / 2 - wall.lane_stride]
+	var west: SiegeSegment = wall.ring.rear_sections()[5]
+	assert_eq(CampaignDeployment.post(state, db, PackedInt32Array([ids[0]]), wall.center(east)), "")
+	var rear := wall.ring.rect(west).get_center()
+	assert_eq(CampaignDeployment.post(state, db, PackedInt32Array([ids[1]]), rear), "")
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var primary := world.get_squad(world.supplies.deployment[ids[0]])
+	var secondary := world.get_squad(world.supplies.deployment[ids[1]])
+	assert_true(
+		primary.wall_section >= 0 and not world.siege.fortress.west_section(primary.wall_section)
+	)
+	assert_true(
+		secondary.wall_section >= 0 and world.siege.fortress.west_section(secondary.wall_section)
+	)
+	assert_empty(world.validate())
 
 
 func test_west_watchtower_spots_for_nearby_guns_and_shows_the_true_range() -> void:
