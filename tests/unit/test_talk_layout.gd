@@ -76,3 +76,40 @@ func test_hint_pointer_leaves_space_beside_its_line_and_reserves_the_marker() ->
 	assert_false(TalkLayout.clear(Rect2(108, 64, 15, 12), areas))
 	assert_false(TalkLayout.clear(Rect2(228, 135, 14, 12), areas))
 	assert_true(TalkLayout.clear(Rect2(42, 90, 50, 30), areas))
+
+
+func test_rough_dialogue_is_a_visual_opt_in_and_clears_on_revoke() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var field := Rect2(0, 0, 2200, 1200)
+	var world := SimWorld.new(db, 36, field)
+	var view := TalkView.new()
+	tree.root.add_child(view)
+	var options := GameOptions.new()
+	options.talk_voices = false
+	options.talk_meta = false
+	var normal := "I milked both cows before I left. Habit, I suppose."
+	var rough := "I milked both bloody cows before I left. As if I'd be back by supper."
+	var event := SimEvent.new()
+	event.type = SimEvent.Type.TALK
+	event.wink = true
+	event.line = "The wink should be hidden."
+	event.plain = normal
+	event.priority = 10
+	event.from = Vector2(400, 400)
+	var messages: Array[SimEvent] = [event]
+	var baseline := world.checksum()
+	view.configure(options)
+	view.events(messages, world, field)
+	assert_eq(" ".join(view.bubbles[0].lines), view.tr(normal), "default is clean")
+	options.profane_dialogue = true
+	view.configure(options)
+	view.events(messages, world, field)
+	assert_eq(" ".join(view.bubbles[0].lines), view.tr(rough), "only the visible line changes")
+	options.profane_dialogue = false
+	view.configure(options)
+	assert_true(view.bubbles.is_empty(), "no rough text remains on screen")
+	view.events(messages, world, field)
+	assert_eq(" ".join(view.bubbles[0].lines), view.tr(normal))
+	assert_eq(event.plain, normal, "the simulation keeps the canonical event")
+	assert_eq(world.checksum(), baseline, "substitution changes neither gameplay nor replay")
+	view.free()

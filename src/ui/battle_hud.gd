@@ -155,7 +155,7 @@ func build(input_config: InputConfig) -> void:
 	add_child(options_popup)
 	options_popup.build(options)
 	options_popup.changed.connect(_scale_overlay)
-	story.options_requested.connect(options_popup.popup_centered.bind(Vector2i(450, 480)))
+	story.options_requested.connect(options_popup.open)
 	get_viewport().size_changed.connect(_scale_overlay)
 	_scale_overlay()
 	var actions := HBoxContainer.new()
@@ -202,7 +202,7 @@ func build(input_config: InputConfig) -> void:
 	var prefs := Button.new()
 	prefs.text = "Options"
 	prefs.tooltip_text = "Language, interface size, sound, captions and colors."
-	prefs.pressed.connect(options_popup.popup_centered.bind(Vector2i(450, 480)))
+	prefs.pressed.connect(options_popup.open)
 	actions.add_child(prefs)
 	var report := Button.new()
 	report.text = "Report bug"
@@ -334,7 +334,7 @@ func maybe_screenshot(path: String, tick: int) -> void:
 func _on_menu(action: StringName) -> void:
 	match action:
 		&"options":
-			options_popup.popup_centered(Vector2i(450, 480))
+			options_popup.open()
 		&"bindings":
 			bindings.open()
 		&"credits":

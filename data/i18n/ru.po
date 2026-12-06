@@ -2045,8 +2045,8 @@ msgstr "Навесные выстрелы задевают всех вокруг
 msgid "Pours burning tar that slows and burns attackers below."
 msgstr "Льёт горящую смолу: замедляет и жжёт врагов внизу."
 
-msgid "Watchtower: towers nearby hit harder and reach further; marks enemy engines."
-msgstr "Дозорная башня: башни рядом бьют сильнее и дальше; помечает машины врага."
+msgid "Watchtower: boosts nearby towers and marks engines. Click for a defense report."
+msgstr "Дозорная усиливает соседние башни и помечает машины. Нажми, чтобы выслушать доклад."
 
 msgid "Magic bolts at attackers in reach."
 msgstr "Магические снаряды по врагам в зоне досягаемости."
@@ -7906,3 +7906,1094 @@ msgstr "Этап подготовки изменился. Выберите де�
 
 msgid "Repairs done for %d gold. Gates still need a working smithy."
 msgstr "Ремонт обошёлся в %d золота. Для ремонта ворот ещё нужна работающая кузница."
+
+
+msgid "Graphics"
+msgstr "Графика"
+
+msgid "Sound"
+msgstr "Звук"
+
+msgid "System"
+msgstr "Система"
+
+msgid "Display and interface"
+msgstr "Экран и интерфейс"
+
+msgid "Audio levels"
+msgstr "Громкость"
+
+msgid "Campaign and controls"
+msgstr "Кампания и управление"
+
+msgid "Soldier dialogue"
+msgstr "Реплики солдат"
+
+msgid "Allow partially censored profanity"
+msgstr "Показывать реплики с частично скрытым матом"
+
+msgid "Optional strong language in soldier dialogue. Off by default."
+msgstr "Дополнительные реплики содержат мат. По умолчанию выключены."
+
+msgid "Strong language"
+msgstr "Ненормативная лексика"
+
+msgid "Confirm again: show partially censored swear words in soldier dialogue?"
+msgstr "Подтверди ещё раз: показывать в репликах солдат мат с частичной цензурой?"
+
+msgid "This adds partially censored swear words to soldier dialogue. Continue?"
+msgstr "В репликах солдат появится частично скрытый мат. Продолжить?"
+
+msgid "Enable"
+msgstr "Включить"
+
+msgid "Lieutenant's report"
+msgstr "Доклад лейтенанта"
+
+msgid "Sir, the weak point is %s."
+msgstr "Господин, у нас слабина: %s."
+
+msgid "east wall, section %d"
+msgstr "восточная стена, участок № %d"
+
+msgid "west wall, section %d"
+msgstr "западная стена, участок № %d"
+
+msgid "The gate is open; no gate leaf or grate bars the passage."
+msgstr "Ворота раскрыты, решётка поднята."
+
+msgid "There is a breach wide enough for men to come through."
+msgstr "В стене уже пролом: через него пройдут пешие."
+
+msgid "The masonry is close to coming down."
+msgstr "Кладка там на последнем издыхании, так и сыплется."
+
+msgid "We've lost the wall walk there."
+msgstr "Наших с боевого хода там уже выбили."
+
+msgid "There's a strip outside the wall that none of our weapons cover."
+msgstr "Под стеной есть мёртвая полоса: ни стрелой, ни ядром туда не достанем."
+
+msgid "There isn't a line of foot nearby to meet a rush."
+msgstr "А пеших, чтобы встретить натиск, поблизости нет."
+
+msgid "The guns have the angle, but their powder won't last a shot."
+msgstr "Пушки смотрят куда надо, только пороху не хватит даже на выстрел."
+
+msgid "If they can read our line, I expect them to try this spot first."
+msgstr "Будь я на их месте, ударил бы сюда."
+
+msgid "I see no clear opening along the approaches, sir."
+msgstr "На подступах явной бреши не вижу, господин."
+
+msgid "The approaches we can see have both fire and men behind the wall."
+msgstr "Видимые подступы под обстрелом, и за стеной стоят люди."
+
+msgid "I wouldn't wager on which side they'll probe first."
+msgstr "Не возьмусь спорить, где они сперва попробуют нас на зуб."
+
+msgid "The walls hold, but the approaches aren't all covered equally."
+msgstr "Стены держатся, но подступы прикрыты не везде одинаково."
+
+msgid "No clear approach from here, sir."
+msgstr "Отсюда не видно подступов, господин."
+
+msgid "I can't name a weak point without a line to the wall."
+msgstr "Без обзора стены я не назову слабое место."
+
+msgid "I won't guess where they'll come."
+msgstr "Гадать, откуда они пойдут, не стану."
+
+msgid "Cracks have opened in the stonework there."
+msgstr "По кладке там уже пошли трещины."
+
+msgid "Studied"
+msgstr "Изучено"
+
+msgid "Next rank"
+msgstr "Следующая ступень"
+
+msgid "Rank"
+msgstr "Ступень"
+
+msgid "Active only in hard battles"
+msgstr "Действует только в трудных боях"
+
+msgid "Missing crystals: %d"
+msgstr "Не хватает кристаллов: %d"
+
+msgid "Storage is full."
+msgstr "Хранилище заполнено."
+
+# Battle speech: clean rewrite and optional rough alternatives.
+msgid "I milked both cows before I left. Habit, I suppose."
+msgstr "Я обеих коров подоил перед уходом. Привычка, видать."
+
+msgid "I milked both bloody cows before I left. As if I'd be back by supper."
+msgstr "Обеих, с*ка, подоил перед уходом. Будто к ужину вернусь."
+
+msgid "That's a lot of boots. I wish I couldn't hear them."
+msgstr "Сколько сапог. Лучше бы я их не слышал."
+
+msgid "F*ck. I can hear their boots through my teeth."
+msgstr "Бл*ть. От их шагов у меня зубы гудят."
+
+msgid "He lent me those gloves. I'd meant to give them back."
+msgstr "Это его рукавицы. Я вернуть собирался."
+
+msgid "Sh*t, his gloves. I still have his gloves."
+msgstr "Бл*ть, рукавицы. Они же до сих пор у меня."
+
+msgid "Get me out. I can't get my feet to stop."
+msgstr "Уведите меня. Ноги сами несут."
+
+msgid "Get me the hell out. My legs won't stop."
+msgstr "Уведите меня нах*й отсюда. Ноги сами несут."
+
+msgid "Mind the man behind you. A pike has two ends."
+msgstr "Смотри, кто сзади. У пики два конца."
+
+msgid "Mind the man behind you. Don't knock his bloody teeth out."
+msgstr "Смотри, кто сзади. Жердью зубы ему нах*й выбьешь."
+
+msgid "Look at the ground in front of you. Lower on my word."
+msgstr "Гляди на землю перед собой. Пика вниз по знаку."
+
+msgid "Eyes on the ground. Not on the f*cking horses."
+msgstr "Глаза в землю. Не на ёб*ных коней."
+
+msgid "His pike's down. Back rank, take the place he left."
+msgstr "Его пика упала. Задний ряд, займи его место."
+
+msgid "His pike's down. Get a f*cking point in that gap."
+msgstr "Пика упала. Острие в просвет, бл*ть."
+
+msgid "Take this end. Don't let it drop just because I did."
+msgstr "Возьми за этот конец. Я упал, пика пусть стоит."
+
+msgid "Take the bloody pike. One of us ought to stay up."
+msgstr "Возьми ёб*ную пику. Хоть один из нас пусть стоит."
+
+msgid "Keep your thumb inside the strap. I only told you twice."
+msgstr "Большой палец под ремень. Я два раза всего говорил."
+
+msgid "Thumb under the strap, unless you want to f*cking lose it."
+msgstr "Палец под ремень, если не хочешь его про*бать."
+
+msgid "If you can't see past my shield, you're standing right."
+msgstr "Если за моим щитом ничего не видишь, значит, стоишь как надо."
+
+msgid "Stay with my shield. They can find their own bloody way in."
+msgstr "Держись моего щита. Пусть сами, с*ки, ищут проход."
+
+msgid "Dust on this side of the wall. That isn't good."
+msgstr "Пыль с нашей стороны стены. Плохо дело."
+
+msgid "Dust on our side. The f*cking wall's gone."
+msgstr "Пыль с нашей стороны. Стене п*здец."
+
+msgid "My hand won't close. Give me the strap, not the hilt."
+msgstr "Кисть не слушается. Дай ремень, не рукоять."
+
+msgid "Sh*t, my fingers won't close. Give me the strap."
+msgstr "С*ка, пальцы не сгибаются. Ремень дай."
+
+msgid "Count the straight shafts. The bent ones only weigh you down."
+msgstr "Посчитай ровные стрелы. Кривые только колчан тянут."
+
+msgid "Sort the good shafts now. No time to dig through that sh*t later."
+msgstr "Отбери ровные сейчас. Потом в этом дерьм* не пороешься."
+
+msgid "I can see faces now. Not eyes yet. Wait."
+msgstr "Лица уже вижу. Глаз ещё не вижу. Рано."
+
+msgid "Faces, not eyes. Hold the bloody string."
+msgstr "Лица, не глаза. Держи тетиву, бл*ть."
+
+msgid "I'm reaching for arrows that aren't there."
+msgstr "Рука в колчан лезет, а там пусто."
+
+msgid "Nothing in the quiver. Not even a bent f*cking shaft."
+msgstr "Пусто. Даже ёб*ной кривой стрелы нет."
+
+msgid "He dropped a full quiver. I wish there was time to look at him."
+msgstr "Колчан полный уронил. Хоть бы глянуть на него, да некогда."
+
+msgid "His quiver's full. Sh*t. Don't look at his face."
+msgstr "Колчан полный. Бл*ть. На лицо не смотри."
+
+msgid "Keep the covers on. I'd rather hear one click than none."
+msgstr "Не снимайте чехлы. Лучше один щелчок, чем тишина."
+
+msgid "Covers on. A weapon full of rain's a bloody club."
+msgstr "Чехлы не снимай. Промокло оружие — всё, ёб*ная дубина."
+
+msgid "Let them come out of the haze. Don't shoot a shape."
+msgstr "Пусть выйдут из дымки. По тени не бей."
+
+msgid "Let them out of the haze. Don't shoot at f*cking shadows."
+msgstr "Пусть выйдут из дымки. По теням не еб*шь."
+
+msgid "Empty pouch. I can still make a noise with the stock."
+msgstr "Кошель пуст. Прикладом ещё постучать могу."
+
+msgid "Pouch is empty. Guess we're using the f*cking stocks."
+msgstr "Кошель пуст. Придётся прикладом, нах*й."
+
+msgid "Put his piece aside. Give me room for the living man."
+msgstr "Отложи его оружие. Живому место дай."
+
+msgid "Put his piece down. I've a living man to f*cking see to."
+msgstr "Отложи его оружие. Тут живой ещё, бл*ть."
+
+msgid "She'll stand for me. The blanket won't; tie it again."
+msgstr "Кобыла-то постоит. Попона сползёт. Подвяжи ещё раз."
+
+msgid "She's calm. That bloody blanket's coming loose again."
+msgstr "Кобыла спокойная. Попона ёб*ная опять сползает."
+
+msgid "Wide of their front. I don't want to see the whites of their eyes."
+msgstr "Обходим широко. Белки их глаз мне ни к чему."
+
+msgid "Wide. Don't feed my horse to those f*ckers at the front."
+msgstr "Шире. Не отдам коня тем у*бкам спереди."
+
+msgid "Come on, mare. Just get us out of the churned ground."
+msgstr "Давай, родная. Вынеси нас хоть из этого месива."
+
+msgid "Come on, girl. Out of the f*cking mud and I'll walk."
+msgstr "Давай, родная. Из ёб*ной грязи вынеси, дальше сам дойду."
+
+msgid "Slow down. She won't hear you through the bit if you pull like that."
+msgstr "Тише. Так дёрнешь за удила — кобыла тебя не поймёт."
+
+msgid "Easy, damn it. You're pulling her bloody mouth apart."
+msgstr "Тише, бл*ть. Ты ей пасть удилами рвёшь."
+
+msgid "I counted the money twice. Count the men twice too."
+msgstr "Деньги я дважды пересчитал. Людей тоже дважды считай."
+
+msgid "Count the men like you count your bloody silver."
+msgstr "Людей считай, как своё ёб*ное серебро."
+
+msgid "We took their coin. Now we see what they bought."
+msgstr "Монету взяли. Сейчас узнаем, что за неё купили."
+
+msgid "We took the coin. Turns out they bought this sh*t."
+msgstr "Монету взяли. Теперь знаем, за какое дерьм*."
+
+msgid "His pay goes to his sister. I put the name in the book."
+msgstr "Его жалованье сестре. Я записал, как её зовут."
+
+msgid "His pay goes to his sister, not your bloody purse."
+msgstr "Жалованье его сестре, а не тебе в ёб*ный карман."
+
+msgid "I'll go once more. Mark it down while my hand still works."
+msgstr "Ещё раз пойду. Запиши, пока рука держит перо."
+
+msgid "Once more. Put it in the f*cking ledger this time."
+msgstr "Ещё раз. На этот раз запиши в ёб*ный реестр."
+
+msgid "I had this armour fitted in June. It was a kinder month."
+msgstr "В июне мне подгоняли этот доспех. Добрый был месяц."
+
+msgid "They fitted this plate in June. No one mentioned the f*cking rain."
+msgstr "В июне доспех мерили. Про ёб*ный ливень никто не сказал."
+
+msgid "There they are. My page needn't see how I've gripped the reins."
+msgstr "Вот они. Не надо пажу видеть, как я вожжи сжал."
+
+msgid "There they are. Don't let my page see these bloody hands."
+msgstr "Вот они. Не показывай пажу, как у меня руки, бл*ть, дрожат."
+
+msgid "That will stain. No, leave the clasp for now."
+msgstr "Пятно останется. Нет, застёжку пока не трогай."
+
+msgid "Sh*t. Don't unfasten it here; wait till I'm off the horse."
+msgstr "С*ка. Не расстёгивай здесь, дай хоть с коня слезть."
+
+msgid "Take his signet when there's time. I owe his mother that much."
+msgstr "Как будет время, сними его перстень. Я должен его матери хотя бы это."
+
+msgid "Get his signet back. I'm not bringing the poor woman bloody excuses."
+msgstr "Перстень достань. Я к его матери с ёб*ными отговорками не пойду."
+
+msgid "If you want a clean bandage later, get off that roll now."
+msgstr "Хочешь потом чистый бинт — слезь с мотка сейчас."
+
+msgid "Get your bloody boots off my bandages."
+msgstr "Сними свои ёб*ные сапоги с моих бинтов."
+
+msgid "Behind the shields. I can't mend you with one hand on my knife."
+msgstr "За щиты. Я тебя не зашью, пока нож в руке."
+
+msgid "Behind the shields, damn it. I've only got two hands."
+msgstr "За щиты, бл*ть. У меня всего две руки."
+
+msgid "That came down short. The next one may not."
+msgstr "Этот до нас не долетел. Следующий может долететь."
+
+msgid "That one fell short. I wouldn't stand up for the next f*cking one."
+msgstr "Этот не долетел. Под следующий ёб*ный я бы не вставал."
+
+msgid "Bring me the ones who can't call out first."
+msgstr "Сначала несите тех, кто уже не может позвать."
+
+msgid "The quiet ones first. The rest can bloody yell at me."
+msgstr "Молчащие первыми. Остальные пусть орут, бл*ть, на меня."
+
+msgid "Look twice at the man next to you. You'll need to find him in the smoke."
+msgstr "Соседа запомни. Тебе его в дыму искать."
+
+msgid "Know the man next to you before the bloody smoke rolls in."
+msgstr "Соседа запомни, пока ёб*ный дым не пошёл."
+
+msgid "I see them too. Wait for my hand."
+msgstr "Я их тоже вижу. Смотрите на мою руку."
+
+msgid "I see them too. Eyes on my f*cking hand."
+msgstr "Я их тоже вижу. На руку мою смотри, бл*ть."
+
+msgid "Leave room for the bearers, not for the enemy."
+msgstr "Носильщикам проход оставь. Врагу — нет."
+
+msgid "Make room for the bearers. Everyone else stay f*cking put."
+msgstr "Носильщикам проход. Остальные стоят, бл*ть, на месте."
+
+msgid "Keep the courtyard clear. The men coming off the wall will need it."
+msgstr "Двор не загромождай. Со стены люди пойдут, им нужен проход."
+
+msgid "Keep the bloody yard clear. Our people are still up there."
+msgstr "Освободи ёб*ный двор. Наши ещё наверху."
+
+msgid "I don't mind the dark. I mind what stops making noise in it."
+msgstr "Не темноты боюсь. Боюсь, когда в ней всё замолкает."
+
+msgid "Dark's fine. It's the f*cking silence after that I mind."
+msgstr "Темнота ладно. А вот когда потом тишина — х*ёво."
+
+msgid "The one with bare hands. Watch what the others do when he moves."
+msgstr "Вон тот с голыми руками. Смотри, как остальные за ним дёргаются."
+
+msgid "Watch the bare hands on that bastard. The rest move when he does."
+msgstr "Следи за руками этого у*бка. Остальные за ним дёргаются."
+
+msgid "No warmth in the cut. When we're through this, get me near a fire."
+msgstr "Рана холодная. Кончим здесь — отведи к огню."
+
+msgid "This cut's f*cking cold. Get me to a fire when it's done."
+msgstr "В ране п*здец как холодно. Кончим — отведи к огню."
+
+msgid "Wait until the embers go out. All the way out."
+msgstr "Жди, пока угли погаснут. Совсем погаснут."
+
+msgid "Stay until every bloody ember is out."
+msgstr "Жди, пока ни одного ёб*ного уголька не останется."
+
+msgid "The little hairs on my hands are standing. That's usually first."
+msgstr "Волоски на руках дыбом. Обычно с этого и начинается."
+
+msgid "Hands are prickling. Something's f*cking awake under us."
+msgstr "Руки колет. Под нами, бл*ть, что-то проснулось."
+
+msgid "Leave a step between us. This won't go only where I look."
+msgstr "Стой в шаге от меня. Оно летит не только туда, куда я смотрю."
+
+msgid "One step back. This sh*t goes wider than you think."
+msgstr "Шаг назад. Это дерьм* шире разлетается, чем кажется."
+
+msgid "The answer's gone quiet. Who was nearest to her?"
+msgstr "Она больше не отвечает. Кто к ней ближе всех стоял?"
+
+msgid "No answer. Who the f*ck was nearest to her?"
+msgstr "Не отвечает. Кто, бл*ть, ближе всех стоял?"
+
+msgid "Don't touch the sleeve. Some of what's on it is still working."
+msgstr "Рукав не трогай. Не всё, что на нём, ещё погасло."
+
+msgid "Don't touch the f*cking sleeve. It's still burning underneath."
+msgstr "Не трогай ёб*ный рукав. Он изнутри ещё горит."
+
+msgid "This mud's no different. It keeps the same bits of you."
+msgstr "Грязь везде одна. Оставляешь в ней одно и то же."
+
+msgid "Same bloody mud. Keep your boots tied this time."
+msgstr "Та же ёб*ная грязь. Подвяжи сапоги на этот раз."
+
+msgid "Pick out one coat, not a whole army. You only have two eyes."
+msgstr "Приметь один плащ, а не всю армию. Глаз у тебя два."
+
+msgid "One coat at a time. You can't watch the whole f*cking field."
+msgstr "Один плащ приметь. Всё ёб*ное поле ты не увидишь."
+
+msgid "Don't pull at him yet. Tell me who can take his place."
+msgstr "Пока не тяни его. Скажи, кто может встать вместо него."
+
+msgid "Leave him for a breath. Who's still f*cking standing?"
+msgstr "Оставь его на вдох. Кто ещё, бл*ть, на ногах?"
+
+msgid "This arm again. Give the stitcher my regards, if we find one."
+msgstr "Опять эта рука. Найдём лекаря — передай ему привет."
+
+msgid "Same bloody arm. The stitcher'll think I do it for fun."
+msgstr "Опять та же ёб*ная рука. Лекарь решит, что мне нравится."
+
+msgid "Check the buckles. The Emperor doesn't do up buckles."
+msgstr "Проверь пряжки. Император пряжки за вас не застёгивает."
+
+msgid "Buckles, lads. The Emperor won't do up your bloody harness."
+msgstr "Пряжки, парни. Император за вас ёб*ный ремень не застегнёт."
+
+msgid "Keep with the drum. If it stops, step with the man in front."
+msgstr "Иди под барабан. Замолчит — равняйся на переднего."
+
+msgid "Follow the drum. If it goes quiet, don't f*cking stop."
+msgstr "Иди под барабан. Замолчит — не стой столбом, бл*ть."
+
+msgid "Didn't catch his name. Pry the company badge off his coat."
+msgstr "Я имени его не расслышал. Сними с куртки знак роты."
+
+msgid "Didn't catch his name. Don't lose the bloody company badge too."
+msgstr "Имени не расслышал. Хоть знак роты не про*би."
+
+msgid "You can tell the marshal how you ran, or you can come back with me."
+msgstr "Можешь рассказать маршалу, как бежал. Или вернуться со мной."
+
+msgid "Come back with me. I'm not explaining this sh*t to the marshal."
+msgstr "Назад со мной. Я маршалу за это дерьм* объясняться не буду."
+
+msgid "Tell the steward not to lay my table yet."
+msgstr "Скажи управляющему, чтобы мой стол пока не накрывал."
+
+msgid "Tell the steward the bloody table can wait."
+msgstr "Скажи управляющему: ёб*ный стол подождёт."
+
+msgid "I won't be the first of my house to turn back here."
+msgstr "Не я первый в своём роду поверну здесь назад."
+
+msgid "I'm not turning my f*cking banner around here."
+msgstr "Я тут своё знамя нах*й не разверну."
+
+msgid "Have the banner brought this way. Don't let it lie with him."
+msgstr "Знамя принесите сюда. Пусть не лежит рядом с ним."
+
+msgid "The banner. Don't leave the bloody thing on the ground."
+msgstr "Знамя сюда. Не оставляй его, бл*ть, на земле."
+
+msgid "It's my blood. Whose did you expect?"
+msgstr "Моя кровь. А ты чьей ждал?"
+
+msgid "It's my blood. Whose the f*ck did you expect?"
+msgstr "Моя кровь. А ты чьей, бл*ть, ждал?"
+
+msgid "Second file, half a step. I can see daylight through you."
+msgstr "Второй ряд, полшага. Вас насквозь видно."
+
+msgid "Second file, close half a step. I can see bloody daylight."
+msgstr "Второй ряд, полшага. Просвет, бл*ть, вижу."
+
+msgid "Lift on the drum. Not when the fellow beside you gets nervous."
+msgstr "Поднять по барабану. Не когда сосед занервничает."
+
+msgid "On the drum. Not when your mate f*cking twitches."
+msgstr "По барабану. Не когда сосед, бл*ть, дёрнется."
+
+msgid "A gap in the file. Dress on the man who's still there."
+msgstr "Просвет в строю. Равняйся по тому, кто ещё стоит."
+
+msgid "There's a bloody hole in the file. Dress on the living."
+msgstr "В строю ёб*ная дыра. Равняйся по живому."
+
+msgid "I taught you this with a stick in a dry square. Same feet now."
+msgstr "Я учил вас палкой на сухом плацу. Ноги те же."
+
+msgid "Those are the same bloody feet. Get them back in line."
+msgstr "Ноги у тебя те же, бл*ть. Поставь их в строй."
+
+msgid "Feel that vibration? First gate I took sounded just like that."
+msgstr "Чуешь, как дрожит? Первые мои ворота так же гудели."
+
+msgid "Feel that? The first bloody gate I took sounded just like that."
+msgstr "Чуешь? Первые ёб*ные ворота мои так же гудели."
+
+msgid "Let them see your teeth. It costs less than a battle cry."
+msgstr "Зубы покажи. Дыхания меньше уйдёт, чем на крик."
+
+msgid "Show them your teeth. Save your bloody breath for later."
+msgstr "Зубы покажи. Голос, бл*ть, на потом оставь."
+
+msgid "I need the living ones looking at me. The dead have finished."
+msgstr "Живые пусть смотрят на меня. Мёртвые уже отвоевали."
+
+msgid "Eyes on me, you f*ckers. The dead are done with it."
+msgstr "На меня смотрите, у*бки. Мёртвые своё отвоевали."
+
+msgid "Mind your hand. I can tell where it hurts without you pressing it."
+msgstr "Руку убери. Где болит, я тебе и без нажима скажу."
+
+msgid "Move your hand. I know where the f*ck it hurts."
+msgstr "Руку убери. Знаю, где мне, бл*ть, больно."
+
+msgid "Let the rim rest against mine. No need to carry it all yourself."
+msgstr "Обопрись краем о мой. Не тащи весь щит на себе."
+
+msgid "Lean it on mine. You don't need to carry the bloody wall alone."
+msgstr "Обопрись о мой. Не надо в одиночку ёб*ную стену держать."
+
+msgid "Hear that on the wood? It wasn't your ribs. Keep coming."
+msgstr "Слышал по доске? Это не по рёбрам. Идём."
+
+msgid "It was the wood, not your bloody ribs. Keep coming."
+msgstr "По дереву, не по рёбрам, бл*ть. Идём."
+
+msgid "His arm won't hold the shield. Mine will."
+msgstr "Его рука щит не держит. Моя держит."
+
+msgid "His arm's gone slack. Give me the f*cking shield."
+msgstr "Рука у него обмякла. Дай сюда ёб*ный щит."
+
+msgid "If you see my shield turn, turn yours with it."
+msgstr "Мой щит повернулся — поворачивай свой следом."
+
+msgid "When mine turns, turn yours. Don't leave a f*cking crack."
+msgstr "Мой повернулся — твой следом. Щели, бл*ть, не оставляй."
+
+msgid "Stone's cold. Men behind it breathe warm."
+msgstr "Камень холодный. За камнем люди тёплые."
+
+msgid "Stone's cold. Warm bastards behind it, though."
+msgstr "Камень холодный. За ним тёплые у*бки."
+
+msgid "That little man is showing me his spear. I'll show him mine."
+msgstr "Мелкий мне копьё показывает. И я своё покажу."
+
+msgid "Little bastard brought a spear. Good. I brought one too."
+msgstr "Мелкий у*бок с копьём. И у меня тоже есть."
+
+msgid "Krug always walked first. There he lies, still first."
+msgstr "Круг всегда первым шагал. И лёг первым."
+
+msgid "Krug's first again. Bloody idiot. Wait for us, will you?"
+msgstr "Круг опять первый. Дурак ёб*ный. Ты нас подожди."
+
+msgid "Leave it in. Now I know where the pointy end is."
+msgstr "Не вытаскивай. Зато теперь знаю, где острый конец."
+
+msgid "Leave it. I know where the f*cking point is now."
+msgstr "Не вынимай. Теперь я знаю, где ёб*ное остриё."
+
+msgid "Earth's soft here. Keep your voice softer."
+msgstr "Тут земля мягкая. Голос тише земли держи."
+
+msgid "Nice soft dirt. Keep the bloody noise down."
+msgstr "Мягкая земля. Не шуми, бл*ть."
+
+msgid "He heard the bucket. Don't let him hear our feet as well."
+msgstr "Ведро услышал. Шаги ему ещё слышать не надо."
+
+msgid "He heard the bucket. Don't trip on the f*cking handle now."
+msgstr "Ведро услышал. За ёб*ную ручку теперь не запнись."
+
+msgid "That's their wheel. Hear the bit that squeaks?"
+msgstr "Это их колесо. Слышишь, где скрипит?"
+
+msgid "That's their wheel. Sounds just like yours, the sh*t one."
+msgstr "Их колесо. Скрипит, как твоё, гов*нное."
+
+msgid "It got my ear. Not the one I listen with."
+msgstr "Ухо задело. Да не то, которым слушаю."
+
+msgid "Got my f*cking ear. Good thing I keep a spare."
+msgstr "Ухо задело, бл*ть. Хорошо, запасное есть."
+
+msgid "Small folk brought a drum. I brought a bigger hand."
+msgstr "Мелкие принесли барабан. А у меня ладонь побольше."
+
+msgid "They brought a drum. I've a bloody big hand."
+msgstr "У них барабан. А у меня, бл*ть, ручища."
+
+msgid "Move away from the stone. I don't want to catch stone too."
+msgstr "Отойдите от камня. Не хочу вместе с вами камень сгребать."
+
+msgid "Off the stones. I don't want a handful of that sh*t."
+msgstr "От камня отошли. Не хочу это дерьм* в кулаке."
+
+msgid "My brother's gone quiet. He doesn't go quiet."
+msgstr "Брат замолчал. Он никогда не молчит."
+
+msgid "Brother's quiet. Why the f*ck's he quiet?"
+msgstr "Брат замолчал. Какого х*я он молчит?"
+
+msgid "Something in my heel. How do little things hurt so much?"
+msgstr "Что-то в пятке. Как от такого мелкого так больно?"
+
+msgid "Something in my heel. Little sh*t hurts worse than a tree."
+msgstr "Что-то в пятке. Мелкая х*йня больней дерева."
+
+msgid "I never cared for funerals. Everyone goes home too early."
+msgstr "Похорон не люблю. Все слишком рано расходятся."
+
+msgid "I hate funerals. Everyone leaves the bloody guest behind."
+msgstr "Не люблю похороны. Ёб*ного гостя бросают и уходят."
+
+msgid "Tell your friends to remember your names. I won't be using them."
+msgstr "Пусть друзья запомнят, как вас звали. Мне имена не пригодятся."
+
+msgid "Tell them your names now. I won't give a sh*t later."
+msgstr "Назовите имена сейчас. Потом мне пох*й."
+
+msgid "They broke the hands again. The feet will do for now."
+msgstr "Опять сломали кисти. Пока и ног хватит."
+
+msgid "They've broken the bloody hands again. It can still walk."
+msgstr "Опять ёб*ные кисти раздробили. Ходить ещё может."
+
+msgid "Mine, that blood. I can tell by how much I mind."
+msgstr "Моя кровь. Иначе я бы так не огорчался."
+
+msgid "My blood. F*ck. I was using that."
+msgstr "Моя кровь. Бл*ть. Она мне ещё нужна."
+
+msgid "Put the little one in the middle. She can't see where everybody's going."
+msgstr "Маленькую в середину. Она за всеми не видит, куда идти."
+
+msgid "Shut the door. No, wait. There are people behind us."
+msgstr "Закрой дверь. Нет, постой. За нами ещё люди."
+
+msgid "Leave the sack. Give me your hand instead."
+msgstr "Мешок брось. Дай мне руку."
+
+msgid "Don't take me all the way back. Just as far as the door."
+msgstr "Не надо тащить меня назад. Хоть до двери дотащи."
+
+msgid "She had the keys. I only just remembered."
+msgstr "Ключи у неё были. Я только сейчас вспомнил."
+
+msgid "Is the road to the mill open? I need to tell my brother."
+msgstr "К мельнице пройти можно? Мне брату сказать надо."
+
+msgid "I remember a bell. Was that our bell?"
+msgstr "Помню колокол. Наш колокол был?"
+
+msgid "A little room by the fire. That's all we asked."
+msgstr "У огня немного места. Больше мы ничего не просили."
+
+msgid "Did he stop, or did he remember?"
+msgstr "Он остановился или вспомнил?"
+
+msgid "That used to hurt. I remember telling someone."
+msgstr "Раньше от этого было больно. Помню, я кому-то сказал."
+
+msgid "Leave the candles. Someone may be coming home."
+msgstr "Свечи оставьте. Может, кто домой идёт."
+
+msgid "Kree. Smoke low. Prey stays under roofs."
+msgstr "Кри-и. Дым низко. Добыча под крышами."
+
+msgid "One looks up. The others will in a moment."
+msgstr "Один смотрит вверх. Остальные сейчас тоже будут."
+
+msgid "She missed the wind. Where did she go?"
+msgstr "Промахнулась мимо ветра. Куда она делась?"
+
+msgid "No air here. Up, up!"
+msgstr "Тут воздуха нет. Выше, выше!"
+
+msgid "Back to the high stones. Call them if you can."
+msgstr "К высоким камням. Позовите своих, кто может."
+
+msgid "There was an orchard where your wall stands. I remember the smoke from harvest."
+msgstr "На месте вашей стены был сад. Я помню дым над ним после сбора."
+
+msgid "I watched your fathers build that parapet. They were afraid of the wrong things."
+msgstr "Я видел, как ваши отцы клали этот парапет. Они боялись не того."
+
+msgid "Well. Someone taught you where not to waste a bolt."
+msgstr "Что ж. Кто-то научил вас не тратить болты зря."
+
+msgid "Leave the wound open. I want to remember your little town."
+msgstr "Пусть рана не затягивается. Хочу запомнить ваш городок."
+
+msgid "I know you. Hold my sleeve till you know me too."
+msgstr "Я тебя узнал. Держись за рукав, пока меня не узнаешь."
+
+msgid "Who still has the well rope? I've never wanted water like this."
+msgstr "Кто верёвку от колодца брал? Никогда так пить не хотелось."
+
+msgid "If you find my mother, say I was still here when you left."
+msgstr "Мать мою найдёшь — скажи, что я ещё стоял, когда ты ушёл."
+
+msgid "The pennant's down. I'm still here. Who can see me?"
+msgstr "Вымпел упал. Я ещё здесь. Меня кто видит?"
+
+msgid "Don't watch it come. Watch where your feet go."
+msgstr "Не смотри, как летит. Под ноги смотри."
+
+msgid "Room behind us. Let them arrive before we ask them to die."
+msgstr "Место сзади оставь. Пусть хоть подойдут, прежде чем за нас умирать."
+
+msgid "Keep the shield facing out. Walk when I walk."
+msgstr "Щит наружу. Шагай со мной."
+
+msgid "I can hear boots behind us too. Forget the line; find a shoulder."
+msgstr "Сапоги и сзади слышу. Не ищи строй, ищи плечо."
+
+msgid "Take the bow if you can carry it without slowing down."
+msgstr "Лук бери, если с ним бежать не медленнее."
+
+msgid "His coat pulled tight when it took the shaft. I saw it."
+msgstr "Кафтан-то дёрнулся, когда стрела вошла. Я видел."
+
+msgid "Went through. I saw daylight when he turned."
+msgstr "Навылет. Он повернулся, я просвет увидел."
+
+msgid "Out of the smoke first. Then see what you have to load."
+msgstr "Сначала из дыма выйди. Потом глянь, чем ещё заряжать."
+
+msgid "The commander's gone. The men need a voice, not a speech."
+msgstr "Командира нет. Людям нужен голос, а не речь."
+
+msgid "They've marched far enough. Let them lean on our line for a moment."
+msgstr "Нашагались уже. Пусть минуту на наш строй обопрутся."
+
+msgid "Back in pairs. If someone stops, his partner stops."
+msgstr "Отходим по двое. Один встал — второй тоже встал."
+
+msgid "Hear that axle? Once it goes quiet, they're close."
+msgstr "Ось слышишь? Замолчит — значит, уже близко."
+
+msgid "Don't grab the fresh edge. That stone isn't sitting right."
+msgstr "За свежий край не хватайся. Камень плохо лежит."
+
+msgid "Don't put your hands over your ears. I need you to hear me."
+msgstr "Уши не закрывай. Мне нужно, чтобы ты меня слышал."
+
+msgid "Count the ones who can answer. We'll count the others later."
+msgstr "Посчитай, кто отзывается. Остальных потом."
+
+msgid "I was told the little men had teeth. All I see is sticks."
+msgstr "Сказали, у мелких зубы есть. Я одни палки вижу."
+
+msgid "I was told little men had teeth. Those are bloody sticks."
+msgstr "Сказали, у мелких зубы есть. Вижу ёб*ные палки."
+
+msgid "Come closer. You'll see which end we sharpen."
+msgstr "Ближе подойди. Увидишь, какой конец мы точим."
+
+msgid "Closer, you bastard. Come see what we sharpen."
+msgstr "Ближе, у*бок. Глянь, что мы тут наточили."
+
+msgid "Don't answer him. Both hands on the ash."
+msgstr "Не отвечай ему. Обе руки на древко."
+
+msgid "This is the part they'll put in your songs."
+msgstr "Вот про это потом сложат вам песню."
+
+msgid "This is where they put us in the bloody songs."
+msgstr "Вот про это сложат ёб*ную песню."
+
+msgid "Leave my name out until I know how it ends."
+msgstr "Моё имя пока не вписывайте. Я ещё конца не знаю."
+
+msgid "Leave my name out of the f*cking song. We aren't done."
+msgstr "Моё имя из ёб*ной песни выкиньте. Мы ещё не кончили."
+
+msgid "Hold him there. I need both hands for this."
+msgstr "Удержи его. Мне тут обе руки нужны."
+
+msgid "Hold him, damn it. I need both hands to load."
+msgstr "Удержи его, бл*ть. Мне обе руки зарядить нужны."
+
+msgid "You've got till my shaft splits. I can feel it going."
+msgstr "Пока древко не треснуло. Оно уже подаётся."
+
+msgid "You've got till this bloody shaft splits. Hear it?"
+msgstr "Пока ёб*ное древко не треснуло. Слышишь?"
+
+msgid "How many of those people promised they'd die for you?"
+msgstr "Сколько из них обещало умереть за тебя?"
+
+msgid "How many of those bastards promised to die for you?"
+msgstr "Сколько из этих у*бков обещало умереть за тебя?"
+
+msgid "You'll ask them yourself, won't you? That's why I came."
+msgstr "Сам у них спросишь, да? Для того я и пришёл."
+
+msgid "You'll ask them yourself. That's why I'm f*cking here."
+msgstr "Сам их спросишь. Для того я здесь, бл*ть."
+
+msgid "Not one of them has to stay dead. Ask nicely."
+msgstr "Им ведь необязательно оставаться мёртвыми. Попроси по-хорошему."
+
+msgid "None of them has to stay in the bloody ground. Ask nicely."
+msgstr "Им ведь не обязательно гнить в ёб*ной земле. Попроси по-хорошему."
+
+msgid "I buried some of them myself. Leave them to it."
+msgstr "Некоторых я сам похоронил. Пусть лежат."
+
+msgid "I dug those f*cking graves myself. Leave them be."
+msgstr "Некоторые могилы я сам, бл*ть, копал. Оставь их там."
+
+msgid "I know where the stones land before they fall."
+msgstr "Я знаю, куда камни упадут, ещё до того, как они летят."
+
+msgid "I do too. I thought you'd call me a liar."
+msgstr "Я тоже. Думал, ты мне не поверишь."
+
+msgid "You said that before. That was the worst part."
+msgstr "Ты это уже говорил. Вот что страшнее всего."
+
+msgid "Then take one step to your left. Let's see."
+msgstr "Тогда шагни влево. Посмотрим."
+
+msgid "When a man gets hurt, a little mark goes up over him."
+msgstr "Когда ранят, над человеком метка загорается."
+
+msgid "You saw that on somebody else?"
+msgstr "Ты это над кем-то видел?"
+
+msgid "Over you. I didn't know how to say it."
+msgstr "Над тобой. Не знал, как сказать."
+
+msgid "Tell me when the mark goes away."
+msgstr "Скажи, когда погаснет."
+
+msgid "Leave a space for the litter. Close the rest."
+msgstr "Носилкам проход. Остальное сомкнуть."
+
+msgid "Make a lane for the litter. Close the f*cking rest."
+msgstr "Носилкам проход. Остальное сомкнуть, бл*ть."
+
+msgid "Sir, he isn't getting on the litter."
+msgstr "Господин, он не ложится на носилки."
+
+msgid "Sir, he won't get on the bloody litter."
+msgstr "Господин, он на ёб*ные носилки не ложится."
+
+msgid "Then stand beside him till he does."
+msgstr "Тогда стой рядом, пока не ляжет."
+
+msgid "Save your breath. One pace when I say."
+msgstr "Береги дыхание. Один шаг, когда скажу."
+
+msgid "Save your bloody breath. One pace on my word."
+msgstr "Побереги голос, бл*ть. Шаг по моему слову."
+
+msgid "It was my man you left in the dirt."
+msgstr "Ты моего человека в грязи оставил."
+
+msgid "It was my man you left in that sh*t."
+msgstr "Ты моего человека в этом дерьм* оставил."
+
+msgid "I know. I taught him the same pace."
+msgstr "Знаю. Его я тому же шагу учил."
+
+msgid "Who stopped us? I can't see past these backs."
+msgstr "Кто нас остановил? Не вижу за спинами."
+
+msgid "Who the f*ck stopped us? I can't see past these backs."
+msgstr "Кто нас, бл*ть, остановил? За спинами не вижу."
+
+msgid "The dead one on the ladder. Give us a moment."
+msgstr "Мёртвый на лестнице. Дай нам минуту."
+
+msgid "There's a dead man on the bloody ladder. Give us a moment."
+msgstr "На ёб*ной лестнице мертвец. Дай нам минуту."
+
+msgid "Take a knife. Tell me if it goes between those stones."
+msgstr "Возьми нож. Скажи, войдёт ли между камнями."
+
+msgid "Take the knife. See if it goes between those bloody stones."
+msgstr "Возьми нож. Глянь, пролезет ли между ёб*ными камнями."
+
+msgid "It's my knife. If it goes in, I'm getting it back."
+msgstr "Это мой нож. Войдёт — я его обратно возьму."
+
+msgid "It's my f*cking knife. I want it back when I'm done."
+msgstr "Это мой ёб*ный нож. Потом обратно заберу."
+
+msgid "Then push it in handle first, clever one."
+msgstr "Тогда суй рукоятью вперёд, умник."
+
+msgid "It's stopped rising. That's the part I don't like."
+msgstr "Камень больше не поднимается. Не люблю этот миг."
+
+msgid "It's stopped rising. This is the f*cking bad part."
+msgstr "Камень больше не поднимается. Вот теперь х*ёво."
+
+msgid "Have you ever thought of crouching while you talk?"
+msgstr "Не пробовал говорить пригнувшись?"
+
+msgid "Can you finish this with your arse below the wall?"
+msgstr "Можешь договорить, когда ж*пу за стену спрячешь?"
+
+msgid "That hadn't occurred to me. Move over."
+msgstr "Не приходило в голову. Подвинься."
+
+msgid "Open the gate. You can keep your houses if you do it now."
+msgstr "Открывайте. Сейчас откроете — дома останутся вам."
+
+msgid "Open the bloody gate now, and you can keep your roofs."
+msgstr "Откройте ёб*ные ворота сейчас — крыши себе оставите."
+
+msgid "We offered you grain last spring. You took the seed as well."
+msgstr "Прошлой весной давали зерно. Вы и посевное забрали."
+
+msgid "You took the f*cking seed grain last spring."
+msgstr "Прошлой весной вы ёб*ное посевное зерно забрали."
+
+msgid "Then you know we don't ask twice."
+msgstr "Значит, знаете, дважды не просим."
+
+msgid "He put his hand up. I thought he was waving."
+msgstr "Он руку поднял. Я думал, машет."
+
+msgid "He put his bloody hand up. Thought he was waving."
+msgstr "Он руку, бл*ть, поднял. Я думал, машет."
+
+msgid "He'd lost his sword. You didn't see that?"
+msgstr "Он меч потерял. Ты не видел?"
+
+msgid "His sword was gone. Did you f*cking look?"
+msgstr "Меча у него не было. Ты, бл*ть, смотрел?"
+
+msgid "No, sir. I was looking at the hand."
+msgstr "Нет, господин. Я на руку смотрел."
+
+msgid "Was the mill still turning when you left?"
+msgstr "Мельница ещё крутилась, когда ты уходил?"
+
+msgid "How do you know the mill?"
+msgstr "Откуда ты знаешь про мельницу?"
+
+msgid "Does that shaking stop when they come closer?"
+msgstr "Когда они подойдут, дрожь пройдёт?"
+
+msgid "Will I stop f*cking shaking when they get here?"
+msgstr "Когда они подойдут, меня перестанет, бл*ть, трясти?"
+
+msgid "Sometimes. Give the spear to both hands either way."
+msgstr "Бывает. Копьё всё равно возьми двумя руками."
+
+msgid "Sometimes. Get both hands on the bloody spear anyway."
+msgstr "Бывает. Ёб*ное копьё всё равно обеими руками держи."
+
+msgid "I can't find the others. I can't see our flag."
+msgstr "Я своих не найду. Знамени не вижу."
+
+msgid "Where's our bloody flag? Where is everybody?"
+msgstr "Где ёб*ное знамя? Где все?"
+
+msgid "I'm here. First put your hand on my belt."
+msgstr "Я здесь. Возьмись сначала за мой пояс."
+
+msgid "I'm here, damn you. Hand on my belt, now."
+msgstr "Я здесь, бл*ть. За пояс мой держись. Сейчас."
+
+msgid "A hunter. Did they tell you what they burn to bury one of yours?"
+msgstr "Охотник. Знаешь, что жгут на похоронах таких, как ты?"
+
+msgid "The ones I've buried never needed a sermon."
+msgstr "Кого я хоронил, те без проповеди обошлись."
+
+msgid "That one had a dog on his shield."
+msgstr "У этого собака была на щите."
+
+msgid "Was a lion."
+msgstr "Лев был."
+
+msgid "Lion, then. He was brave, like a dog."
+msgstr "Ну, лев. Смелый был, как собака."
+
+msgid "Small world. I took three big steps and hit the end."
+msgstr "Маленький мир. Три шага сделал и в край упёрся."
+
+msgid "Then stand still. Maybe it grows at night."
+msgstr "Постой. Может, за ночь подрастёт."
+
+msgid "The letter's in my other coat. I put the good coat on for this."
+msgstr "Письмо в другой куртке. Я сюда хорошую надел."
+
+msgid "Letter's in the other coat. Course I wore the bloody good one."
+msgstr "Письмо в другой куртке. Я ж хорошую, ёб*ную, надел."
+
+msgid "Write it again. Tell them what you want for supper."
+msgstr "Напиши снова. Скажи, чего на ужин хочешь."
+
+msgid "Write it again. Might as well ask for a bloody good supper."
+msgstr "Напиши ещё раз. Попроси нормальный ужин, бл*ть."
+
+msgid "Onions. She'll know what that means."
+msgstr "Лука. Она поймёт, что это значит."
+
+msgid "This one keeps looking past us."
+msgstr "Этот всё за наши спины заглядывает."
+
+msgid "I was looking for someone entitled to answer me."
+msgstr "Искал того, кому по званию положено мне отвечать."
+
+msgid "I'll answer. Stay there a minute."
+msgstr "Я отвечу. Постой там минуту."
+
+msgid "Mind where you step. Some of our own are still breathing."
+msgstr "Смотри под ноги. Кое-кто из наших ещё дышит."
+
+msgid "Watch your bloody feet. Some of our own are breathing."
+msgstr "Под ноги смотри, бл*ть. Наши ещё дышат."
+
+msgid "I know two names. The third was new this morning."
+msgstr "Два имени знаю. Третий у нас с утра."
+
+msgid "Two names. Sh*t. Nobody told me the new one's name."
+msgstr "Два имени. Бл*ть. Как новенького звали, не сказали."
+
+msgid "Tell me the two, then. We'll ask about him when we're back."
+msgstr "Скажи эти два. Про него спросим, когда вернёмся."
+
+msgid "Our records say you owe us a year's grain."
+msgstr "По нашим книгам за вами годовой оброк."
+
+msgid "Your records never saw the frost in May."
+msgstr "Ваши книги майского мороза не видели."
+
+msgid "Neither did the men who sent me."
+msgstr "Те, кто меня послал, тоже."
+
+msgid "When the wall goes, there's a kitchen behind it."
+msgstr "Стена упадёт, а за ней кухня."
+
+msgid "Been there before?"
+msgstr "Бывал?"
+
+msgid "No. Can smell onions. Don't need to have been."
+msgstr "Нет. Луком пахнет. Бывать не надо."
+
+msgid "I can tell where you dug. The grass hasn't grown back."
+msgstr "Вижу, где копал. Трава ещё не выросла."
+
+msgid "In another week you'd have walked right past."
+msgstr "Неделей позже прошёл бы мимо."
+
+msgid "Which roof is yours? I'll begin with that one."
+msgstr "Какая крыша твоя? С неё и начну."
+
+msgid "That isn't how a village works. We all sleep under each other's roofs."
+msgstr "Деревня не так устроена. Мы все друг у друга ночуем."
+
+msgid "Come inside the shields. Leave room for the stretcher."
+msgstr "Внутрь круга. Носилкам оставь место."
+
+msgid "There are two on the stretcher now. It'll take more room."
+msgstr "На носилках теперь двое. Места нужно больше."
+
+msgid "Tell us the name your mother used."
+msgstr "Скажи, как тебя мать звала."
+
+msgid "That isn't a thing you ask a stranger."
+msgstr "Такое у чужих не спрашивают."
+
+msgid "Kree... roofs don't move. The little ones will come out."
+msgstr "Кри-и... крыши не бегают. Мелкие сами выйдут."
+
+msgid "Down behind the tiles. Don't reach for any arrows yet."
+msgstr "За черепицу, ниже. За стрелами пока не тянись."

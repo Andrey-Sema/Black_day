@@ -110,6 +110,8 @@ class Talk:
 var profiles: Dictionary[StringName, Profile] = {}
 var unit_profile: Dictionary[StringName, StringName] = {}
 var talks: Dictionary[StringName, Array] = {}  ## situation -> Array[Talk]
+## Optional view-only replacement keyed by a canonical (unfiltered) line.
+var rough: Dictionary[String, String] = {}
 var veteran_profile: StringName = &""
 var errors: PackedStringArray = []
 
@@ -128,6 +130,7 @@ static func parse(text: String, db: GameDB) -> TalkCatalog:
 	catalog._read_profiles(root, db)
 	catalog._read_lines(root)
 	catalog._read_talks(root)
+	catalog._read_rough(root)
 	catalog.veteran_profile = StringName(str(root.get("veteran_profile", "")))
 	if not catalog.profiles.has(catalog.veteran_profile):
 		catalog.errors.append("talk: veteran_profile is not a profile")
@@ -155,6 +158,12 @@ func lines_for(profile: Profile, situation: StringName) -> Array:
 
 ## Every line text in the catalog (for the translation check).
 func all_texts() -> PackedStringArray:
+	var texts := _base_texts()
+	texts.append_array(PackedStringArray(rough.values()))
+	return texts
+
+
+func _base_texts() -> PackedStringArray:
 	var texts: PackedStringArray = []
 	for profile: Profile in profiles.values():
 		for situation: StringName in profile.lines:
@@ -165,6 +174,37 @@ func all_texts() -> PackedStringArray:
 			for step in talk.steps:
 				texts.append(step.text)
 	return texts
+
+
+func _read_rough(root: Dictionary) -> void:
+	if not root.has("rough"):
+		return
+	var raw: Variant = root["rough"]
+	if not raw is Dictionary:
+		errors.append("talk: rough alternatives must be an object")
+		return
+	var known: Dictionary[String, bool] = {}
+	for text in _base_texts():
+		known[text] = true
+	var replacements: Dictionary[String, bool] = {}
+	var alternatives: Dictionary = raw
+	for key: Variant in alternatives:
+		var line := str(key)
+		var entry: Variant = alternatives[key]
+		if not known.has(line):
+			errors.append("talk: rough alternative has no base line: %s" % line)
+			continue
+		var alt := entry as String if entry is String else ""
+		if (
+			alt.strip_edges().is_empty()
+			or alt.length() > MAX_TEXT
+			or known.has(alt)
+			or replacements.has(alt)
+		):
+			errors.append("talk: rough alternative is empty, too long or duplicated: %s" % line)
+			continue
+		replacements[alt] = true
+		rough[line] = alt
 
 
 func _read_profiles(root: Dictionary, db: GameDB) -> void:
