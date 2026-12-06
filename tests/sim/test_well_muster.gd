@@ -91,3 +91,22 @@ func test_older_wall_sale_uses_next_module_but_battle_damage_does_not_move_it() 
 	assert_eq(CampaignDeployment.north_postern(wall), ring.center(piece))
 	piece.dismantled = true
 	assert_eq(CampaignDeployment.north_postern(wall), ring.center(ring.pieces[preferred - 1]))
+
+
+func test_story_well_objective_uses_its_actual_basin_for_muster() -> void:
+	var state := CampaignState.start(db, 71, 0, 0)
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.merge(
+		{"faction": "undead", "weather": "night", "terrain": "plain", "objective": "well"}, true
+	)
+	var world := BattleSetup.from_replay(db, replay)
+	assert_true(world.front != null and world.front.objective == "well")
+	var well := world.front.well_point(world)
+	var basin := CampaignDeployment.well_footprint(world)
+	for roster_id: int in world.supplies.deployment:
+		var squad := world.get_squad(world.supplies.deployment[roster_id])
+		assert_true(squad.anchor.distance_to(well) < 265.0)
+		for unit in squad.members:
+			assert_false(basin.grow(unit.def.radius).has_point(unit.pos))
+	assert_empty(world.validate())

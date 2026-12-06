@@ -39,8 +39,13 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		if str(state.fort["towers"][site]["kind"]) == "cannon":
 			for step in 4:
 				assert_eq(CampaignTowerAim.turn(state, db, &"left", site.to_int(), Vector2.INF), "")
+	# Invest in the actual inner guard and its ramparts rather than the old automatic archers.
+	assert_eq(state.build(db, "castle"), "")
+	assert_eq(state.build(db, "castle"), "")
 	for day in range(1, state.economy.days + 1):
 		assert_eq(state.day, day)
+		StoryBot.post_unassigned_shooters(db, state)
+		_post_general_with_reserve(state, fort)
 		assert_true(CampaignBattle.begin(state, false), "day %d begins" % day)
 		if not _defend(state):
 			return
@@ -78,10 +83,34 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 				state.hire(db, kind)
 			for side: int in [center - spacing * 2, center + spacing * 2]:
 				CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, side, &"arrow")
-			StoryBot.spend_surplus(db, state)  # and the rest of the gold, as the survey's bot
+			StoryBot.spend_rest(db, state)  # invest the remaining salary in a prepared garrison
 	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(state.verified, "an honest campaign stays verified")
 	assert_empty(state.audit())
+
+
+## Set the reserve with ordinary preparation orders so the multi-day fixture exercises
+## the supply loop rather than asking unposted troops to hold both gates from the well.
+func _post_general_with_reserve(state: CampaignState, fort: SiegeFortress) -> void:
+	var preview := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var keep := preview.siege.keep.point
+	var refuge := keep + Vector2(-110.0, 75.0)
+	var offset: Array[int] = [0, -1, 1, -2, 2]
+	var line := 0
+	var middle := fort.segments.size() / 2
+	for row in state.roster:
+		if DataConvert.to_int(row["fit"]) <= 0:
+			continue
+		var id := DataConvert.to_int(row["id"])
+		var def := db.get_unit(StringName(str(row["kind"])))
+		if def.is_ranged():
+			continue
+		var spot := refuge
+		if def.id != &"captain":
+			var section := fort.segments[middle + offset[line % offset.size()] * fort.lane_stride]
+			spot = fort.face(section, 0, 120.0 + (line / offset.size()) * 112.0)
+			line += 1
+		assert_eq(CampaignDeployment.post(state, db, PackedInt32Array([id]), spot), "")
 
 
 func _resupply_powder(state: CampaignState) -> void:
@@ -271,13 +300,24 @@ func test_campaign_replay_keeps_the_roster_supplies_and_fort() -> void:
 func _defend(state: CampaignState) -> bool:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
 	for tick in world.siege.assault_end:
+		# Unlike the former gate deployment, reserve squads now start at the well.
+		# Use normal player orders to intercept a breach before it reaches the General.
+		if world.tick % SimWorld.TICK_RATE == 1:
+			StoryBot.use_heroes(world)
+			if world.siege.phase == SiegeBattle.Phase.ASSAULT:
+				VeteranCampaignBot.intercept(world, false)
 		world.step()
 		if tick % 200 == 0:
 			assert_empty(world.validate())
 		if world.get_winner() != SimWorld.NO_WINNER:
 			break
 	if world.get_winner() != 0:
-		fail("defense failed on day %d in phase %d" % [state.day, state.phase])
+		fail(
+			(
+				"defense failed on day %d in phase %d (keep HP %d, General lost: %s)"
+				% [state.day, state.phase, world.siege.keep.hp, str(world.player_captain_fell)]
+			)
+		)
 		return false
 	return CampaignBattle.settle(state, world)
 
