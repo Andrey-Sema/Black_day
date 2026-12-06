@@ -16,6 +16,14 @@ constexpr uint8_t kSaboteur = 4;
 constexpr int64_t kMaxCoord = int64_t{1} << 30;
 constexpr int64_t kMaxQueryCells = 4096;
 constexpr size_t kMaxSlots = 1u << 20;
+constexpr int64_t kMaxDenseCells = 65536;
+constexpr size_t kNoDenseIndex = std::numeric_limits<size_t>::max();
+
+int64_t decode_cell_coordinate(uint32_t digits) {
+	return digits <= static_cast<uint32_t>(std::numeric_limits<int32_t>::max())
+			? int64_t{digits}
+			: int64_t{digits} - (int64_t{1} << 32);
+}
 }
 
 void NativeTargets::_bind_methods() {
@@ -23,6 +31,8 @@ void NativeTargets::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_simd", "enable"), &NativeTargets::set_simd);
 	ClassDB::bind_method(D_METHOD("move_body", "id", "position"), &NativeTargets::move_body);
 	ClassDB::bind_method(D_METHOD("configure", "cell_size"), &NativeTargets::configure);
+	ClassDB::bind_method(D_METHOD("configure_window", "left", "top", "columns", "rows"),
+			&NativeTargets::configure_window);
 	ClassDB::bind_method(D_METHOD("sync", "ids", "positions", "radii", "heights", "teams", "flags"),
 			&NativeTargets::sync);
 	ClassDB::bind_method(D_METHOD("nearest", "position", "radius", "reach", "max_radius", "team",
@@ -42,6 +52,52 @@ bool NativeTargets::configure(double cell_size) {
 	return true;
 }
 
+bool NativeTargets::configure_window(int64_t left, int64_t top, int64_t columns, int64_t rows) {
+	if (cell_size_ == 0.0 || !slots_.empty() ||
+			columns <= 0 || rows <= 0 || columns > kMaxDenseCells / rows ||
+			left < -kMaxCoord || top < -kMaxCoord ||
+			left > kMaxCoord - columns + 1 || top > kMaxCoord - rows + 1) {
+		return false;
+	}
+	dense_.clear();
+	dense_.resize(static_cast<size_t>(columns * rows));
+	left_ = left;
+	top_ = top;
+	columns_ = columns;
+	rows_ = rows;
+	return true;
+}
+
+size_t NativeTargets::dense_index(int64_t x, int64_t y) const {
+	const auto column = x - left_;
+	const auto row = y - top_;
+	if (column < 0 || column >= columns_ || row < 0 || row >= rows_) {
+		return kNoDenseIndex;
+	}
+	return static_cast<size_t>(row * columns_ + column);
+}
+
+NativeTargets::Bucket &NativeTargets::insert_bucket(uint64_t cell, int64_t x, int64_t y) {
+	if (!dense_.empty()) {
+		const auto index = dense_index(x, y);
+		if (index != kNoDenseIndex) {
+			return dense_[index];
+		}
+	}
+	return buckets_[cell];
+}
+
+const NativeTargets::Bucket *NativeTargets::find_bucket(int64_t x, int64_t y) const {
+	if (!dense_.empty()) {
+		const auto index = dense_index(x, y);
+		if (index != kNoDenseIndex) {
+			return &dense_[index];
+		}
+	}
+	const auto found = buckets_.find(key(x, y));
+	return found == buckets_.end() ? nullptr : &found->second;
+}
+
 uint64_t NativeTargets::key(int64_t x, int64_t y) {
 	return (uint64_t{static_cast<uint32_t>(y)} << 32) | static_cast<uint32_t>(x);
 }
@@ -56,14 +112,20 @@ bool NativeTargets::coordinate(float position, int64_t &out) const {
 }
 
 void NativeTargets::unlink(Slot slot) {
-	auto bucket = buckets_.find(cells_[slot]);
-	auto &items = bucket->second;
+	const auto cell = cells_[slot];
+	size_t dense = kNoDenseIndex;
+	if (!dense_.empty()) {
+		dense = dense_index(decode_cell_coordinate(static_cast<uint32_t>(cell)),
+				decode_cell_coordinate(static_cast<uint32_t>(cell >> 32)));
+	}
+	auto sparse = dense == kNoDenseIndex ? buckets_.find(cell) : buckets_.end();
+	Bucket &items = dense != kNoDenseIndex ? dense_[dense] : sparse->second;
 	const auto index = bucket_indices_[slot];
 	items[index] = items.back();
 	bucket_indices_[items[index]] = index;
 	items.pop_back();
-	if (items.empty()) {
-		buckets_.erase(bucket);
+	if (items.empty() && dense == kNoDenseIndex) {
+		buckets_.erase(sparse);
 	}
 }
 
@@ -96,7 +158,7 @@ bool NativeTargets::move_body(int64_t id, const Vector2 &position) {
 	const auto cell = key(cx, cy);
 	if (cells_[slot] != cell) {
 		unlink(slot);
-		auto &bucket = buckets_[cell];
+		auto &bucket = insert_bucket(cell, cx, cy);
 		bucket_indices_[slot] = bucket.size();
 		bucket.push_back(slot);
 		cells_[slot] = cell;
@@ -151,7 +213,7 @@ bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &
 			unlink(slot);
 		}
 		if (fresh || cells_[slot] != cell) {
-			auto &bucket = buckets_[cell];
+			auto &bucket = insert_bucket(cell, cx, cy);
 			bucket_indices_[slot] = bucket.size();
 			bucket.push_back(slot);
 			cells_[slot] = cell;
@@ -203,11 +265,11 @@ int64_t NativeTargets::nearest(const Vector2 &position, double radius, double re
 	};
 	for (int64_t cy = y0; cy <= y1; ++cy) {
 		for (int64_t cx = x0; cx <= x1; ++cx) {
-			const auto b = buckets_.find(key(cx, cy));
-			if (b == buckets_.end()) {
+			const Bucket *bucket_at_cell = find_bucket(cx, cy);
+			if (bucket_at_cell == nullptr) {
 				continue;
 			}
-			const auto &bucket = b->second;
+			const auto &bucket = *bucket_at_cell;
 			size_t i = 0;
 			if (simd_ && bucket.size() >= 16) {
 				for (; i + 4 <= bucket.size(); i += 4) {

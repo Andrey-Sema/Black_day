@@ -56,7 +56,7 @@ func _initialize() -> void:
 	if _modes.is_empty():
 		_modes.append(_mode)
 	for kind in _modes:
-		if kind not in ["default", "script", "native", "simd", "workers", "auto"]:
+		if kind not in ["default", "script", "native", "native-dense", "simd", "workers", "auto"]:
 			push_error("Invalid native mode: " + kind)
 			quit(2)
 			return
@@ -91,7 +91,8 @@ func _initialize() -> void:
 			for mode in modes:
 				_mode = mode
 				NativeBridge.enabled = mode != "script"
-				TargetMirror.enabled = mode in ["native", "simd"]
+				TargetMirror.enabled = mode in ["native", "native-dense", "simd"]
+				TargetMirror.dense_window = mode == "native-dense"
 				TargetMirror.simd = mode == "simd"
 				NativeBridge.separation_execution = (
 					1 if mode == "workers" else (2 if mode == "auto" else 0)
@@ -111,6 +112,9 @@ func _measure(
 	var world := fixture(db, n, layout)
 	if world.units.size() != n or (TargetMirror.enabled and world.grid.target_mirror == null):
 		push_error("Missing combatants or requested GDExtension mode")
+		return false
+	if _mode == "native-dense" and not world.grid.target_mirror.dense_window_active:
+		push_error("Native dense window was requested but did not activate")
 		return false
 	var corpses_at_start := world.corpses.size()
 	for i in _warmup:

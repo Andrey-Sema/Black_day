@@ -159,3 +159,76 @@ func test_reference_cut_preserves_target_ties_and_saboteur_bonus() -> void:
 	assert_eq(UnitAI._nearest_in_grid_reference(world, seeker, 120.0, query), lower)
 	world.morale = BattleMorale.new()
 	assert_eq(UnitAI._nearest_in_grid_reference(world, seeker, 120.0, query), saboteur)
+
+
+func test_dense_window_preserves_signed_crossings_and_slot_reuse() -> void:
+	if not NativeBridge.enabled or not ClassDB.class_exists(TargetMirror.CLASS):
+		return
+	var kernel: Object = ClassDB.instantiate(TargetMirror.CLASS)
+	assert_true(kernel.has_method(&"configure_window"), "prototype extension loaded")
+	if not kernel.has_method(&"configure_window"):
+		return
+	assert_false(DataConvert.to_bool(kernel.call(&"configure_window", -1, -1, 2, 2)))
+	assert_true(DataConvert.to_bool(kernel.call(&"configure", 64.0)))
+	assert_false(DataConvert.to_bool(kernel.call(&"configure_window", -1, -1, 65536, 2)))
+	assert_false(DataConvert.to_bool(kernel.call(&"configure_window", -1, -1, 0, 2)))
+	assert_true(DataConvert.to_bool(kernel.call(&"configure_window", -1, -1, 2, 2)))
+	assert_true(_sync_one(kernel, 4, Vector2(-64, -64), 1, 3))
+	assert_true(_sync_one(kernel, 2, Vector2(64, 64), 2, 3))
+	assert_false(
+		DataConvert.to_bool(kernel.call(&"configure_window", -1, -1, 3, 3)),
+		"live rows are never reindexed"
+	)
+	assert_eq(_nearest(kernel, Vector2(-64, -64)), 4)
+	assert_eq(_nearest(kernel, Vector2(64, 64)), 2, "outside rectangle remains indexed")
+	assert_true(DataConvert.to_bool(kernel.call(&"move_body", 4, Vector2(-65, -65))))
+	assert_eq(_nearest(kernel, Vector2(-65, -65)), 4, "negative in-to-out boundary")
+	assert_true(DataConvert.to_bool(kernel.call(&"move_body", 2, Vector2(63, 63))))
+	assert_eq(_nearest(kernel, Vector2(63, 63)), 2, "positive out-to-in boundary")
+	assert_true(_sync_one(kernel, 2, Vector2(63, 63), 2, 0))
+	assert_eq(_nearest(kernel, Vector2(63, 63)), -1, "last row in dense cell removed")
+	assert_true(_sync_one(kernel, 1, Vector2(0, 0), 1, 3))
+	assert_eq(_nearest(kernel, Vector2(0, 0)), 1, "slot recycled for a different generation")
+	assert_true(DataConvert.to_bool(kernel.call(&"move_body", 4, Vector2(0, 0))))
+	assert_eq(_nearest(kernel, Vector2(0, 0)), 1, "lower ID still breaks ties")
+
+
+func _sync_one(kernel: Object, id: int, pos: Vector2, team: int, flags: int) -> bool:
+	var synced: bool = kernel.call(
+		&"sync",
+		PackedInt64Array([id]),
+		PackedVector2Array([pos]),
+		PackedFloat64Array([0.0]),
+		PackedFloat64Array([0.0]),
+		PackedInt64Array([team]),
+		PackedByteArray([flags])
+	)
+	return synced
+
+
+func _nearest(kernel: Object, at: Vector2) -> int:
+	var picked: int = kernel.call(&"nearest", at, 0.0, 8.0, 0.0, 0, false)
+	return picked
+
+
+func test_native_dense_window_matches_field_and_siege_ticks() -> void:
+	if not NativeBridge.enabled or not ClassDB.class_exists(TargetMirror.CLASS):
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var army := {&"militia": 3, &"archer": 2, &"pikeman": 2, &"gendarme": 1}
+	var replay := BattleSetup.commander_replay(23, AssaultDirector.Difficulty.VETERAN, 0)
+	var old_enabled := TargetMirror.enabled
+	var old_dense := TargetMirror.dense_window
+	TargetMirror.enabled = false
+	var field_ref := BattleSetup.open_field(db, 104, army, army)
+	var siege_ref := BattleSetup.from_replay(db, replay)
+	TargetMirror.enabled = true
+	TargetMirror.dense_window = true
+	var field_native := BattleSetup.open_field(db, 104, army, army)
+	var siege_native := BattleSetup.from_replay(db, replay)
+	TargetMirror.enabled = old_enabled
+	TargetMirror.dense_window = old_dense
+	assert_true(field_native.grid.target_mirror.dense_window_active, "field uses the direct table")
+	assert_true(siege_native.grid.target_mirror.dense_window_active, "siege uses the direct table")
+	_compare_ticks(field_native, field_ref)
+	_compare_ticks(siege_native, siege_ref)

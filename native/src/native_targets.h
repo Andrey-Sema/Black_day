@@ -20,6 +20,7 @@ public:
 	static constexpr int64_t kFallback = -2;
 	int64_t version() const { return 1; }
 	bool configure(double cell_size);
+	bool configure_window(int64_t left, int64_t top, int64_t columns, int64_t rows);
 	void set_simd(bool enable);
 	bool move_body(int64_t id, const godot::Vector2 &position);
 	bool sync(const godot::PackedInt64Array &ids, const godot::PackedVector2Array &positions,
@@ -33,6 +34,7 @@ protected:
 
 private:
 	using Slot = uint32_t;
+	using Bucket = std::vector<Slot>;
 
 	double cell_size_ = 0.0;
 	bool simd_ = false;
@@ -47,7 +49,16 @@ private:
 	std::vector<size_t> bucket_indices_;
 	std::vector<Slot> free_;
 	std::unordered_map<int64_t, Slot> slots_;
-	std::unordered_map<uint64_t, std::vector<Slot>> buckets_;
+	std::unordered_map<uint64_t, Bucket> buckets_;
+	int64_t left_ = 0;
+	int64_t top_ = 0;
+	int64_t columns_ = 0;
+	int64_t rows_ = 0;
+	std::vector<Bucket> dense_;
+
+	size_t dense_index(int64_t x, int64_t y) const;
+	Bucket &insert_bucket(uint64_t cell, int64_t x, int64_t y);
+	const Bucket *find_bucket(int64_t x, int64_t y) const;
 
 	static uint64_t key(int64_t x, int64_t y);
 	bool coordinate(float position, int64_t &out) const;

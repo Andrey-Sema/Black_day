@@ -79,7 +79,7 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 	rng_seed = p_seed
 	bounds = p_bounds
 	grid = SpatialHash.new(GRID_CELL, p_bounds)
-	grid.target_mirror = TargetMirror.create(GRID_CELL)
+	grid.target_mirror = TargetMirror.create(GRID_CELL, p_bounds)
 	squad_grid = SquadGrid.new(p_bounds)
 	rng.seed = p_seed
 	for def: UnitDef in db.units.values():

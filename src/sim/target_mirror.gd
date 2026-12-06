@@ -12,9 +12,11 @@ const SABOTEUR: int = 4
 static var enabled: bool = false
 static var verify: bool = false
 static var simd: bool = false
+static var dense_window: bool = false
 
 var calls: int = 0
 var fallbacks: int = 0
+var dense_window_active: bool = false
 
 var _kernel: Object
 var _pending: Dictionary[int, SimUnit] = {}
@@ -26,7 +28,7 @@ var _teams := PackedInt64Array()
 var _flags := PackedByteArray()
 
 
-static func create(cell_size: float) -> TargetMirror:
+static func create(cell_size: float, bounds: Rect2 = Rect2()) -> TargetMirror:
 	if not enabled or not NativeBridge.enabled or not ClassDB.class_exists(CLASS):
 		return null
 	var kernel: Object = ClassDB.instantiate(CLASS)
@@ -44,6 +46,14 @@ static func create(cell_size: float) -> TargetMirror:
 	if not configured:
 		return null
 	var mirror := TargetMirror.new()
+	if dense_window and bounds.has_area() and kernel.has_method(&"configure_window"):
+		var first := Vector2i(
+			floori(bounds.position.x / cell_size), floori(bounds.position.y / cell_size)
+		)
+		var last := Vector2i(floori(bounds.end.x / cell_size), floori(bounds.end.y / cell_size))
+		mirror.dense_window_active = kernel.call(
+			&"configure_window", first.x, first.y, last.x - first.x + 1, last.y - first.y + 1
+		)
 	kernel.call(&"set_simd", simd)
 	mirror._kernel = kernel
 	return mirror
