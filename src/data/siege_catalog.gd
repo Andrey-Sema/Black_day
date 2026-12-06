@@ -87,6 +87,9 @@ const RULES: Dictionary[String, Vector2] = {
 	"field_wall_thickness": Vector2(8, 80),
 	"field_tower_size": Vector2(20, 160),
 	"work_gap": Vector2(0, 200),
+	## Courtyard buildings: clear ground beside (x) and before/behind (y) another building.
+	"building_room_x": Vector2(0, 200),
+	"building_room_y": Vector2(0, 200),
 	## Frost tower (SiegeWarfare): the speed share a hit leaves for frost_seconds, and the damage
 	## factor against a soldier who is slowed already.
 	"frost_slow": Vector2(0.1, 1),

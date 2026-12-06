@@ -143,58 +143,87 @@ func _button(key: String) -> Button:
 	return _popup._buttons[key]
 
 
-func test_adjacent_upgraded_courtyard_fits_art_shadows_and_clicks_without_moving_feet() -> void:
+func test_a_neighbour_never_resizes_a_building_and_placement_keeps_room() -> void:
+	# A playtest: the market shrank when the barracks went up beside it.
 	var market := _building("market")
 	var barracks := _building("barracks")
-	var quarry := _building("quarry")
-	var gap := _world.siege.catalog.number("work_gap") + 1.0
 	var center := market.point
+	var ranks := {"market": 2}
+	var siege := _world.siege
+	siege.works.buildings.erase(barracks)
+	var alone := _plot_for(CitadelBuildings.fit_plots(siege, ranks), market)
+	var room := Vector2(
+		siege.catalog.number("building_room_x"), siege.catalog.number("building_room_y")
+	)
 	for step: Vector2 in [
-		Vector2(SiegeBuilding.SIZE.x + gap, 0.0), Vector2(0.0, SiegeBuilding.SIZE.y + gap)
+		Vector2(-SiegeBuilding.SIZE.x - room.x, 0.0), Vector2(0.0, SiegeBuilding.SIZE.y + room.y)
 	]:
-		barracks.point = center + step
-		quarry.point = center + Vector2(-300.0, 0.0)
-		assert_false(
-			SiegeBuilding.footprint(center).grow(gap - 1.0).intersects(
-				SiegeBuilding.footprint(barracks.point)
-			),
-			"the construction rules allow these foundations to sit side by side"
+		var nearer := step - step.normalized() * 2.0
+		assert_eq(
+			CampaignBuildings.blocker(siege, center + nearer),
+			"Too close to another work.",
+			"a house can't be squeezed against its neighbour"
 		)
-		var ranks := {"market": 2}
-		var plots := CitadelBuildings.fit_plots(_world.siege, ranks)
+		assert_eq(CampaignBuildings.blocker(siege, center + step), "", "at full room it fits")
+		barracks.point = center + step
+		siege.works.buildings.append(barracks)
+		var plots := CitadelBuildings.fit_plots(siege, ranks)
 		var market_plot := _plot_for(plots, market)
 		var barracks_plot := _plot_for(plots, barracks)
 		assert_eq(market_plot.texture, CitadelBuildings.MARKET_UPGRADED)
-		assert_true(market_plot.scale < 1.0, "full artwork didn't fit legal foundations")
-		assert_true(barracks_plot.scale < 1.0)
-		assert_eq(_plot_for(plots, quarry).scale, 1.0, "distant structures stay full-size")
-		assert_false(
-			market_plot.extent().grow(CitadelBuildings.PLOT_GAP - 0.5).intersects(
-				barracks_plot.extent()
-			),
-			"artwork and shadows remain apart"
-		)
+		assert_eq(market_plot.body(), alone.body(), "the market keeps its size beside the barracks")
+		if step.y == 0.0:
+			assert_false(
+				market_plot.body().intersects(barracks_plot.body()),
+				"side by side at the allowed room the pictures don't overlap"
+			)
 		assert_eq(market.point, center)
-		assert_eq(barracks.point, center + step)
-		var visible_facade := market_plot.body().get_center()
-		assert_eq(BuildingPopup.building_at(_world, visible_facade, plots), market)
+		assert_eq(BuildingPopup.building_at(_world, market_plot.body().get_center(), plots), market)
 		assert_eq(
 			BuildingPopup.building_at(_world, barracks_plot.body().get_center(), plots), barracks
 		)
+		siege.works.buildings.erase(barracks)
+	siege.works.buildings.append(barracks)
 	var layer := LandscapeLayer.new()
 	tree.root.add_child(layer)
 	layer.render(_world, Rect2(), Vector2i.ZERO, {"market": 2})
-	assert_true(_plot_for(layer.plots, barracks).scale < 1.0)
 	market.hp = 0
 	_world.tick += 1
 	layer.render(_world, Rect2(), Vector2i.ZERO, {"market": 2})
 	assert_eq(_plot_for(layer.plots, market), null, "destroyed buildings release visual space")
 	var remaining := _plot_for(layer.plots, barracks)
-	assert_eq(remaining.scale, 1.0)
 	assert_eq(
 		BuildingPopup.building_at(_world, remaining.body().get_center(), layer.plots), barracks
 	)
 	layer.free()
+	_popup.free()
+
+
+func test_default_plots_never_stand_on_a_neighbour() -> void:
+	# A small courtyard clamps the town row onto the townsfolk's: the cathedral was drawn
+	# over the house, the armory over the quarry.
+	_state.earn("assault", 90000)
+	for kind: String in [
+		"guild", "smithy", "infirmary", "school", "war_school", "cathedral", "armory"
+	]:
+		assert_eq(_state.build(_db, kind), "", kind)
+	assert_eq(_state.build(_db, "mercenary_camp"), "")
+	assert_eq(_state.build(_db, "barracks"), "", "a second barracks")
+	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
+	var siege := _world.siege
+	var room_x := siege.catalog.number("building_room_x")
+	var room_y := siege.catalog.number("building_room_y")
+	var court := siege.fortress.courtyard_bounds()
+	var buildings := siege.works.buildings
+	for i in buildings.size():
+		var area := SiegeBuilding.footprint(buildings[i].point)
+		assert_true(court.encloses(area), "%s stands in the courtyard" % buildings[i].kind)
+		for j in range(i + 1, buildings.size()):
+			var other := SiegeBuilding.footprint(buildings[j].point)
+			assert_false(
+				area.grow_individual(room_x, room_y, room_x, room_y).intersects(other),
+				"%s and %s keep their room" % [buildings[i].kind, buildings[j].kind]
+			)
 	_popup.free()
 
 

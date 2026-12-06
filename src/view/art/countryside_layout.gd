@@ -14,7 +14,7 @@ const CROPS: Array[String] = [
 const MAX_PARCELS: int = 56
 ## Where the woods begin past each edge (projected px): north, south, west, east.
 const FOREST_DEPTH := Vector4(430.0, 400.0, 560.0, 640.0)
-const FOREST_WAVE: float = 70.0
+const FOREST_WAVE: float = 90.0
 ## East of here (field px) the woods close in on the road: the farms stay near the keep.
 const WILD_FROM: float = 2500.0
 const WILD_TO: float = 3700.0
@@ -117,8 +117,15 @@ static func forest_edge(plan: Plan, along: float, side: int) -> float:
 	)]
 	if side == 3:
 		depth = plan.forest_depth.w
-	var wave := 0.6 * sin(along * 0.0031 + side * 1.7) + 0.4 * sin(along * 0.0089 + side * 4.1)
-	return depth + FOREST_WAVE * wave
+	# Broad bays and spurs, then the smaller waves along them (stonewatch_ground.gdshader);
+	# the short west and east edges get closer, deeper bays.
+	var a := along * (2.4 if side >= 2 else 1.0)
+	var wave := (
+		0.45 * sin(a * 0.0031 + side * 1.7)
+		+ 0.3 * sin(a * 0.0089 + side * 4.1)
+		+ 0.4 * sin(a * 0.0012 + side * 2.9)
+	)
+	return depth + FOREST_WAVE * (1.7 if side >= 2 else 1.0) * wave
 
 
 ## [param village] is the keep's house level (CountrysideVillage), [param plundered] whether

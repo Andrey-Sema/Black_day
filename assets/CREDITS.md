@@ -612,9 +612,9 @@
 | `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
-| `assets/art/environment/ground/forest_autumn.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
+| `assets/art/environment/ground/forest.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
+| `assets/art/environment/ground/forest_pine.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
+| `assets/art/environment/ground/forest_autumn.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-06 |
 | `assets/art/environment/ground/crags.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_forest_tile.py` | собственность проекта | 2026-12-04 |
 | `assets/art/fortress/march/ring_front_64.png`, `ring_curtain_64.png` | короткая кладка 64×64 из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-curtain --half-module` (для фронта добавить `--ring-front`) | ассеты проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` | короткие ворота Black Day, проём исходной ширины, `tools/art/bake_gatehouse.py --gatehouse --half-module` (для тыла добавить `--ring-rear`) | ассеты проекта | 2026-12-06 |

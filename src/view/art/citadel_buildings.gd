@@ -87,9 +87,6 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 
-## Leave visual space for both sprite silhouettes and their cast shadows.
-const PLOT_GAP: float = 5.0
-
 
 ## A fitted sprite stays pinned to its simulation foot, including files with an uneven pivot.
 class Plot:
@@ -98,26 +95,24 @@ class Plot:
 	var foot: Vector2
 	var width: float
 	var pivot: float
-	var scale: float = 1.0
 
 	func body() -> Rect2:
-		return CitadelBuildings.sprite_bounds(texture, foot, width * scale, pivot)
+		return CitadelBuildings.sprite_bounds(texture, foot, width, pivot)
 
 	func extent() -> Rect2:
-		var cast := width * scale
-		var center := foot + Vector2(cast * (0.59 - pivot), -3.0)
-		var radius := cast * Vector2(0.59, 0.59 * 0.26)
+		var center := foot + Vector2(width * (0.59 - pivot), -3.0)
+		var radius := width * Vector2(0.59, 0.59 * 0.26)
 		return body().merge(Rect2(center - radius, radius * 2.0))
 
 
-## Fit without changing foundations, collision, damage or serialized coordinates.
+## Every building at its own fixed size on its foundation: a neighbour never resizes it
+## (placement keeps building_room clear around each house instead).
 static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[Plot]:
 	var ordered: Array[SiegeBuilding] = siege.works.buildings.duplicate()
 	ordered.sort_custom(
 		func(a: SiegeBuilding, b: SiegeBuilding) -> bool: return a.point.y < b.point.y
 	)
 	var plots: Array[Plot] = []
-	var extents: Array[Rect2] = []
 	var houses := 0
 	for building in ordered:
 		if building.hp <= 0:
@@ -141,33 +136,8 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 		elif plot.texture == UPGRADED.get(building.kind):
 			plot.width = upgraded_width(building.kind)
 		houses += int(building.kind == "tenement")
-		extents.append(plot.extent().grow(0.5))
 		plots.append(plot)
-	for i in plots.size():
-		for j in range(i + 1, plots.size()):
-			if not extents[i].grow(PLOT_GAP).intersects(extents[j]):
-				continue
-			var a := plots[i]
-			var b := plots[j]
-			var ratio := _pair_fit(a.foot, extents[i], b.foot, extents[j])
-			a.scale = minf(a.scale, ratio)
-			b.scale = minf(b.scale, ratio)
 	return plots
-
-
-static func _pair_fit(a: Vector2, area_a: Rect2, b: Vector2, area_b: Rect2) -> float:
-	var delta := b - a
-	var width := area_a.end.x - a.x + b.x - area_b.position.x
-	if delta.x < 0.0:
-		width = area_b.end.x - b.x + a.x - area_a.position.x
-	var height := area_a.end.y - a.y + b.y - area_b.position.y
-	if delta.y < 0.0:
-		height = area_b.end.y - b.y + a.y - area_a.position.y
-	var x_fit := (absf(delta.x) - PLOT_GAP) / maxf(1.0, width)
-	var y_fit := (absf(delta.y) - PLOT_GAP - 3.0) / maxf(1.0, height)
-	# Below this only corrupt or physically stacked legacy footprints remain. Keep those
-	# selectable instead of making either building disappear.
-	return clampf(maxf(x_fit, y_fit), 0.2, 1.0)
 
 
 static func courtyard(
@@ -235,14 +205,14 @@ static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> vo
 	if building.hp == 0:
 		return
 	var foot := plot.foot
-	paint(canvas, plot.texture, foot, plot.width * plot.scale, Color(light, 1.0), plot.pivot)
+	paint(canvas, plot.texture, foot, plot.width, Color(light, 1.0), plot.pivot)
 	if building.kind == "smithy":
-		var hearth := foot + Vector2(19, -27) * plot.scale
+		var hearth := foot + Vector2(19, -27)
 		if plot.texture == UPGRADED["smithy"]:
-			hearth = foot + UPGRADED_HEARTH * plot.width * plot.scale
-		_forge(canvas, hearth, tick, plot.scale)
+			hearth = foot + UPGRADED_HEARTH * plot.width
+		_forge(canvas, hearth, tick)
 	if building.hp < building.max_hp:
-		var bar := Rect2(foot + Vector2(-21.0, -78.0) * plot.scale, Vector2(42.0, 4.0))
+		var bar := Rect2(foot + Vector2(-21.0, -78.0), Vector2(42.0, 4.0))
 		canvas.draw_rect(bar, Color("1b1612"))
 		bar.size.x *= float(building.hp) / building.max_hp
 		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
@@ -288,9 +258,9 @@ static func paint(
 		canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _forge(canvas: Node2D, hearth: Vector2, tick: int, scale: float) -> void:
+static func _forge(canvas: Node2D, hearth: Vector2, tick: int) -> void:
 	for i in 5:
 		var time := fposmod(tick / 38.0 + i * 0.43, 1.0)
-		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0) * scale
+		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0)
 		var spark := Color(1.0, 0.68, 0.29, 0.67 * sin(time * PI))
 		canvas.draw_line(at, at + Vector2(-1.0, 2.0), spark, 1.25, true)

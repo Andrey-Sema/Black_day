@@ -12,8 +12,8 @@ extends Node2D
 enum Chore { STROLL, GARDEN, WATER, TRADE, CHAT, CARRY, PRAY, TAX, HIDE, WORK }
 
 ## Most villagers out of doors at once, and the share of them out on an ordinary day.
-const MAX_OUT: int = 16
-const OUT_SHARE: float = 0.7
+const MAX_OUT: int = 20
+const OUT_SHARE: float = 0.95
 const WALK: float = 24.0
 const RUN: float = 72.0
 const STOP := Vector2(3.0, 9.0)
