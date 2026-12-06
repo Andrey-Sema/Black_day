@@ -102,7 +102,9 @@ static func _ring_sections(
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
-		MarchFortress.return_section(canvas, wall, section, light, masonry, look)
+		MarchFortress.return_section(
+			canvas, wall, section, light, maxi(masonry, section.level - 1), look
+		)
 		var center := BattleSpace.project(wall.center(section), wall.height)
 		if section.gate:
 			var heraldry := palette.y if section.captured else palette.x

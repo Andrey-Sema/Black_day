@@ -21,12 +21,22 @@ const MARK_REACH: float = 85.0
 ## watchtower on a held section within watch_aura of it, or Vector2.ZERO.
 static func spotting(siege: SiegeBattle, tower: SiegeTower) -> Vector2:
 	var aura := siege.catalog.number("watch_aura")
+	var wall := siege.fortress
+	var origin := tower.point(wall) if siege.west_support_v2 else Vector2.ZERO
 	for other: SiegeTower in siege.towers.values():
 		if other == tower or other.hp <= 0 or other.profile.mode != &"watch":
 			continue
-		if siege.fortress.segments[other.section].captured:
+		if not siege.west_support_v2 and other.section >= wall.segments.size():
 			continue
-		if absi(other.site - tower.site) <= aura:
+		var section := wall.segment(other.section)
+		if section == null or section.captured:
+			continue
+		var close := (
+			other.point(wall).distance_squared_to(origin) <= aura * aura
+			if siege.west_support_v2
+			else absi(other.site - tower.site) <= aura
+		)
+		if close:
 			return Vector2(
 				siege.catalog.number("watch_damage"), siege.catalog.number("watch_reach")
 			)
@@ -69,16 +79,15 @@ static func _heal(world: SimWorld, point: Vector2, reach: float, strength: int) 
 static func _repair(
 	world: SimWorld, siege: SiegeBattle, point: Vector2, reach: float, strength: int
 ) -> bool:
-	var worked := false
-	for section in siege.fortress.segments:
-		if section.hp <= 0 or section.hp >= section.max_hp:
-			continue
-		if siege.fortress.center(section).distance_to(point) > reach:
-			continue
-		var before := section.hp
-		siege.repair_wall(world, section, strength)
-		worked = worked or section.hp > before
+	var wall := siege.fortress
+	var worked := _repair_sections(world, siege, wall.segments, point, reach, strength)
+	if siege.west_support_v2:
+		worked = _repair_sections(world, siege, wall.ring.pieces, point, reach, strength) or worked
 	for tower: SiegeTower in siege.towers.values():
+		if siege.west_support_v2:
+			var section := wall.segment(tower.section)
+			if section == null or section.captured:
+				continue
 		var cap := tower.max_hp(siege.catalog)
 		if tower.hp <= 0 or tower.hp >= cap or tower.heat_until > world.tick:
 			continue
@@ -96,6 +105,26 @@ static func _repair(
 			worked = true
 			if not engine.active():
 				siege.message("Sappers collapsed the enemy mine")
+	return worked
+
+
+static func _repair_sections(
+	world: SimWorld,
+	siege: SiegeBattle,
+	sections: Array[SiegeSegment],
+	point: Vector2,
+	reach: float,
+	strength: int
+) -> bool:
+	var worked := false
+	for section in sections:
+		if section.hp <= 0 or section.hp >= section.max_hp:
+			continue
+		if siege.fortress.center(section).distance_to(point) > reach:
+			continue
+		var before := section.hp
+		siege.repair_wall(world, section, strength)
+		worked = worked or section.hp > before
 	return worked
 
 

@@ -582,7 +582,7 @@ func _emit(operation: SiegeCommand.Action, profile: StringName = &"") -> void:
 	var target := -1
 	if operation in SiegeCommand.GATE_ACTIONS:
 		target = _active_gate
-	elif _repair_choice >= 0 and operation in [ACTION.MOUNT, ACTION.REPAIR]:
+	elif _repair_choice >= 0 and operation in [ACTION.MOUNT, ACTION.REPAIR, ACTION.UPGRADE_WALL]:
 		target = _repair_choice
 	elif (
 		operation in SiegeCommand.SECTION_ACTIONS

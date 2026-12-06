@@ -27,15 +27,19 @@ static func _douse(world: SimWorld, siege: SiegeBattle, workers: int) -> int:
 		if used < workers and tower.hp > 0 and tower.heat_until > world.tick:
 			tower.heat_until = world.tick
 			used += 1
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	if used < workers and gate.heat_until > world.tick:
-		gate.heat_until = world.tick
-		used += 1
-	if siege.fortress.west_field:
-		for rear in siege.fortress.ring.rear_sections():
-			if used < workers and rear.gate and rear.heat_until > world.tick:
-				rear.heat_until = world.tick
-				used += 1
+	var wall := siege.fortress
+	for gate in wall.gates:
+		if used >= workers:
+			break
+		if (
+			not siege.west_support_v2
+			and gate.index != wall.gate_index
+			and not wall.west_section(gate.index)
+		):
+			continue
+		if gate.heat_until > world.tick and (not siege.west_support_v2 or gate.hp > 0):
+			gate.heat_until = world.tick
+			used += 1
 	if used < workers and siege.powder_hp > 0 and siege.powder_heat > world.tick:
 		siege.powder_heat = world.tick
 		used += 1

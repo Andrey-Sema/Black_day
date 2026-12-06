@@ -350,18 +350,15 @@ static func pick_music(world: SimWorld) -> AudioStream:
 
 ## A ram is battering the gate, or the gate has a third of its strength left.
 static func gate_in_danger(siege: SiegeBattle) -> bool:
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
-	if gate.hp <= 0:
-		return false
-	if gate.hp * 3 <= gate.max_hp:
-		return true
+	var wall := siege.fortress
+	for gate in wall.gates:
+		if (wall.west_field or gate.index == wall.gate_index) and gate.hp > 0:
+			if gate.hp * 3 <= gate.max_hp:
+				return true
 	for machine in siege.machines:
-		if (
-			machine.profile.mode == &"ram"
-			and machine.state == SiegeMachine.State.WORK
-			and machine.target_section == gate.index
-		):
-			return true
+		if machine.profile.mode == &"ram" and machine.state == SiegeMachine.State.WORK:
+			if _alarm_gate(wall, machine.target_section) != null:
+				return true
 	return false
 
 
@@ -371,19 +368,24 @@ func _loop_music() -> void:
 		_music.play()
 
 
+static func _alarm_gate(wall: SiegeFortress, index: int) -> SiegeSegment:
+	if not wall.west_field and index != wall.gate_index:
+		return null
+	var gate := wall.segment(index)
+	return gate if gate != null and gate.gate and gate.hp > 0 else null
+
+
 func _warn(siege: SiegeBattle) -> void:
-	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	var wall := siege.fortress
 	for machine in siege.machines:
-		if (
-			machine.profile.mode == &"ram"
-			and machine.active()
-			and machine.target_section == gate.index
-			and machine.id > _alarm_machine
-			and absf(machine.pos.x - siege.fortress.x) < 147.0
-		):
-			_alarm_machine = machine.id
-			_play("alarm", BattleSpace.project(machine.pos))
-			_caption("alarm")
+		if machine.profile.mode != &"ram" or not machine.active() or machine.id <= _alarm_machine:
+			continue
+		var gate := _alarm_gate(wall, machine.target_section)
+		if gate == null or absf(machine.pos.x - wall.center(gate).x) >= 147.0:
+			continue
+		_alarm_machine = machine.id
+		_play("alarm", BattleSpace.project(machine.pos))
+		_caption("alarm")
 
 
 func _caption(sound: String) -> void:

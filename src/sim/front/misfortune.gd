@@ -43,12 +43,14 @@ static func ward(world: SimWorld) -> float:
 	if world.siege == null:
 		return 1.0
 	var siege := world.siege
+	var wall := siege.fortress
 	for tower: SiegeTower in siege.towers.values():
-		if (
-			tower.profile.mode == &"magic"
-			and tower.hp > 0
-			and not siege.fortress.segments[tower.section].captured
-		):
+		if tower.profile.mode != &"magic" or tower.hp <= 0:
+			continue
+		if not siege.west_support_v2 and tower.section >= wall.segments.size():
+			continue
+		var section := wall.segment(tower.section)
+		if section != null and not section.captured:
 			return world.db.rules.misfortune.arcane_ward
 	return 1.0
 

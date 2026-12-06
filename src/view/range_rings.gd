@@ -69,7 +69,10 @@ static func rings(
 			or building
 			or (selected == null and point.distance_to(pointer) <= HOVER_REACH)
 		):
-			var entry: Array = [point, TowerLines.reach(siege, tower), TOWERS]
+			var reach := TowerLines.reach(siege, tower)
+			if siege.west_support_v2:
+				reach *= 1.0 + TowerSupport.spotting(siege, tower).y
+			var entry: Array = [point, reach, TOWERS]
 			if tower.sector():
 				entry.append_array([tower.facing().angle(), deg_to_rad(tower.profile.arc * 0.5)])
 			found.append(entry)

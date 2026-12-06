@@ -27,6 +27,8 @@ static func checksum(world: SimWorld) -> int:
 		data.append(siege.fortress.bounds)
 		if world.commander != null:
 			data.append([world.commander.west_budget, world.commander.west_spent])
+	if siege.west_support_v2:
+		data.append(SiegeBattle.WEST_SUPPORT_V2)
 	var fire := siege.danger.fire_checksum()
 	if fire != 0:
 		data.append(fire)
@@ -48,6 +50,8 @@ static func checksum(world: SimWorld) -> int:
 			data.append(
 				[piece.hp, piece.leaves_open, piece.grate_raised, piece.captured, piece.heat_until]
 			)
+			if piece.level > 1:
+				data.append(piece.level)
 	for machine in siege.machines:
 		data.append(
 			[

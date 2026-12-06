@@ -264,7 +264,7 @@ static func change(
 		return "Choose a wall section."
 	if section >= siege.fortress.segments.size():
 		if not CampaignWallTower.accepts_platform_work(siege.fortress, section, action):
-			return CampaignPerimeter.repair(state, siege, wall, action)
+			return CampaignPerimeter.change(state, siege, wall, action)
 	if site >= 0 and WallTowerWorks.section_for(siege.fortress, site) != wall:
 		return "Choose a wall section."
 	var spot := site if site >= 0 else WallTowerWorks.platform_site(siege.fortress, section)

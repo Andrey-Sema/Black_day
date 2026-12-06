@@ -278,6 +278,12 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		mount.show()
 		_refresh_squads(world, section.index)
 	if campaign != null:
+		if world.siege.fortress.west_field and world.siege.fortress.west_section(section.index):
+			_state.text += " · " + tr("Level %d") % section.level
+			_reinforce.visible = (
+				not section.gate and not section.captured and section.hp > 0 and section.level == 1
+			)
+			_reinforce_label(world.siege, campaign)
 		var repair := _buttons[ACTION.REPAIR]
 		var price := CampaignFort.repair_price(campaign.economy, section)
 		price = Doctrine.discount(campaign, "repair_percent", price)
