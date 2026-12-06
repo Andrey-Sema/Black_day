@@ -56,3 +56,37 @@ func test_bug_report_serializes_history_without_changing_replay() -> void:
 	assert_eq(sample.get("seconds_ago"), 0.5)
 	assert_eq(perf.get("average_fps"), 1.0)
 	assert_eq(BugReport.load_replay(report).rng_seed, 404)
+
+
+func test_memory_parser_counts_only_resident_and_peak_bytes() -> void:
+	var memory := MemorySnapshot.parse_proc_status(
+		"VmSize:\t9000 kB\nVmRSS:\t2048 kB\nVmHWM:\t3072 kB\n"
+	)
+	assert_eq(memory.get("process_ram_bytes"), 2_097_152)
+	assert_eq(memory.get("process_ram_peak_bytes"), 3_145_728)
+	assert_eq(memory.size(), 2)
+	assert_eq(MemorySnapshot.parse_proc_status("VmRSS: 0 kB\nVmHWM: unsupported kB\n"), {})
+
+
+func test_battle_report_includes_memory_even_without_frame_history() -> void:
+	var replay := BattleSetup.commander_replay(405, 1, 0)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(db, replay)
+	var review := BattleReview.new(db)
+	review.report(world, replay, GameOptions.new(), [])
+	var paths := DirAccess.get_files_at(BugReport.REPORT_DIR)
+	var found := false
+	for path in paths:
+		if not path.ends_with("_seed405_t0.json"):
+			continue
+		found = true
+		var file := BugReport.REPORT_DIR.path_join(path)
+		var data: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(file))
+		var perf: Dictionary = data["performance"]
+		var memory: Dictionary = perf["memory"]
+		assert_false(perf.has("samples"))
+		assert_eq(memory.get("renderer_vram_bytes"), null)
+		if OS.get_name() == "Linux":
+			assert_true(DataConvert.to_int(memory.get("process_ram_bytes")) > 0)
+		assert_eq(BugReport.load_replay(file).rng_seed, 405)
+	assert_true(found)

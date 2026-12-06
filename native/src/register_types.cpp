@@ -1,3 +1,4 @@
+#include "native_diagnostics.h"
 #include "native_kernels.h"
 #include "native_sprites.h"
 #include "native_targets.h"
@@ -18,6 +19,7 @@ void initialize_black_day(ModuleInitializationLevel level) {
 	GDREGISTER_CLASS(blackday::NativeKernels);
 	GDREGISTER_CLASS(blackday::NativeSprites);
 	GDREGISTER_CLASS(blackday::NativeTargets);
+	GDREGISTER_CLASS(blackday::NativeDiagnostics);
 }
 
 void uninitialize_black_day(ModuleInitializationLevel level) {

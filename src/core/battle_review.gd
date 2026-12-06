@@ -114,6 +114,7 @@ func report(
 	var performance := (
 		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
 	)
+	performance["memory"] = MemorySnapshot.capture()
 	var saved := BugReport.save(
 		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
 	)
