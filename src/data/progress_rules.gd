@@ -30,15 +30,14 @@ var story_gold_carry_cap: int
 var story_warehouse_gold: int
 ## A blown-up warehouse is rebuilt for this share of its price (percent).
 var warehouse_rebuild_percent: int
-## Share of a squad's fallen the infirmary carries off as wounded instead of dead (percent);
-## a fallen hero is always carried off when the infirmary stands.
-var infirmary_saved_percent: int
+## Per-rank share of fallen recovered from each surviving squad, then global caps per battle.
+var infirmary_saved_percent: Array[int] = []
+var infirmary_rescue_cap: Array[int] = []
 ## Lasting boons of research, relics and specialties (see StoryBoons).
 var boon_hire_percent: int
 var boon_reward_percent: int
 var boon_xp_percent: int
 var boon_wall_guard_percent: int
-var boon_saved_percent: int
 
 
 ## Problems the per-field ranges cannot catch (the level curve must rise).
@@ -48,4 +47,11 @@ func problems() -> PackedStringArray:
 		if hero_level_xp[i] <= hero_level_xp[i - 1]:
 			found.append("rules.progress.hero_level_xp: levels must cost more and more")
 			break
+	if (
+		infirmary_saved_percent.size() == 2
+		and infirmary_saved_percent[1] < infirmary_saved_percent[0]
+	):
+		found.append("rules.progress.infirmary_saved_percent: rank 2 must not be weaker")
+	if infirmary_rescue_cap.size() == 2 and infirmary_rescue_cap[1] < infirmary_rescue_cap[0]:
+		found.append("rules.progress.infirmary_rescue_cap: rank 2 must not be weaker")
 	return found

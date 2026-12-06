@@ -138,7 +138,7 @@ func _handle_touch(event: InputEvent) -> void:
 			return
 		var team := 1 if _battle.world.attacker_controlled else PLAYER_TEAM
 		var own := Selection.unit_at(
-			_battle.world.units, point, BATTLE_PROJECTION, _battle.ticker.drawn_alpha, team
+			_battle.world.units, point, BATTLE_PROJECTION, _battle.ticker.drawn_alpha, team, true
 		)
 		if (
 			kind == TouchGesture.Kind.TAP

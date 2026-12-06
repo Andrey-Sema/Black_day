@@ -253,7 +253,7 @@ func _validate_squads(world: SimWorld) -> String:
 		return "select defending squads"
 	for id in squad_ids:
 		var squad := world.get_squad(id)
-		if id <= 0 or (squad != null and squad.team != 0):
+		if id <= 0 or (squad != null and (squad.team != 0 or squad.autonomous_guard)):
 			return "invalid defending squad"
 	return ""
 

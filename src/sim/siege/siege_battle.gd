@@ -66,6 +66,7 @@ var objective_x: float
 var keep: SiegeKeep
 ## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
 var incidents: SiegeIncidents
+var castle_events: CastleSiegeEvents
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
@@ -471,6 +472,8 @@ func step(world: SimWorld) -> void:
 		world.assault_player.field_camp.update(world)
 	if incidents != null:
 		incidents.update(world)
+	if castle_events != null:
+		castle_events.step(world)
 
 
 func finish_assault_tick(world: SimWorld) -> void:

@@ -29,7 +29,7 @@ static func ready_fort(state: CampaignState, db: GameDB) -> Dictionary:
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
 	CampaignFort.restore(siege, state.fort)
 	for kind: String in DEFAULT_PLOTS:
-		var one := kind in ["house", "market"]  # one building for all its levels
+		var one := kind in CampaignState.LEVELED  # one building for all its levels
 		for index in mini(state.building_count(kind), 1 if one else 99):
 			var point := default_site(siege, kind, index)
 			var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
@@ -111,7 +111,7 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 		if building.hp > 0:
 			continue
 		var remaining := state.building_count(building.kind) - 1
-		if building.kind in ["house", "market"]:
+		if building.kind in CampaignState.LEVELED:
 			remaining = 0  # one building stands for all its levels: burnt, it is gone
 		if remaining > 0:
 			state.buildings[building.kind] = remaining

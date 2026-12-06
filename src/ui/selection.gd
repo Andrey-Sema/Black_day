@@ -45,7 +45,7 @@ func select_at(
 	toggle: bool,
 	same_type: bool
 ) -> void:
-	var unit := unit_at(units, point, projection, alpha, _team)
+	var unit := unit_at(units, point, projection, alpha, _team, true)
 	if unit == null:
 		_replace_or_toggle(PackedInt32Array(), toggle)
 	elif same_type:
@@ -88,12 +88,14 @@ func recall_group(group: int, pressed_at: int) -> bool:
 
 func prune(world: SimWorld) -> void:
 	for id: int in _selected.keys():
-		if world.get_squad(id) == null:
+		var squad := world.get_squad(id)
+		if squad == null or squad.autonomous_guard:
 			_selected.erase(id)
 	for group: int in _groups.keys():
 		var group_ids := _groups[group]
 		for index in range(group_ids.size() - 1, -1, -1):
-			if world.get_squad(group_ids[index]) == null:
+			var squad := world.get_squad(group_ids[index])
+			if squad == null or squad.autonomous_guard:
 				group_ids.remove_at(index)
 		if group_ids.is_empty():
 			_groups.erase(group)
@@ -117,12 +119,17 @@ func _set_selected(id: int, add: bool) -> void:
 
 
 static func unit_at(
-	units: Array[SimUnit], point: Vector2, projection: Transform2D, alpha: float, team: int
+	units: Array[SimUnit],
+	point: Vector2,
+	projection: Transform2D,
+	alpha: float,
+	team: int,
+	selectable_only: bool = false
 ) -> SimUnit:
 	var closest: SimUnit
 	var closest_distance := INF
 	for unit in units:
-		if unit.team != team:
+		if unit.team != team or (selectable_only and not unit.player_selectable):
 			continue
 		var foot := _foot(unit, projection, alpha)
 		# Cheap test on the box's half-width first (padded a pixel, so rounding at the box
@@ -160,7 +167,7 @@ func _squads_in_rect(
 ) -> PackedInt32Array:
 	var hits: Dictionary[int, bool] = {}
 	for unit in units:
-		if unit.team != _team or hits.has(unit.squad_id):
+		if unit.team != _team or not unit.player_selectable or hits.has(unit.squad_id):
 			continue
 		if unit_type != &"" and unit.def.id != unit_type:
 			continue

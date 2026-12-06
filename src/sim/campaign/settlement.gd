@@ -32,7 +32,25 @@ static func reserve_cap(state: CampaignState) -> int:
 	var level := house_level(state)
 	if rules == null or level == 0 or rules.house_caps.is_empty():
 		return 0
+	return housing_capacity(rules, level)
+
+
+static func housing_capacity(rules: SettlementRules, level: int) -> int:
+	if rules == null or level <= 0 or rules.house_caps.is_empty():
+		return 0
 	return rules.house_caps[mini(level, rules.house_caps.size()) - 1]
+
+
+## Highest tier reservists can reinforce. The final housing levels add capacity, not new ranks.
+static func refill_tier(level: int) -> int:
+	return mini(5, level + 1) if level > 0 else 0
+
+
+## Old saves may own unsupported tenements. Keep their plots, not their income.
+static func paying_tenements(state: CampaignState, on_day: int = 0) -> int:
+	if not state.working("tenement", on_day):
+		return 0
+	return mini(state.building_count("tenement"), state.building_limit("tenement"))
 
 
 ## Villagers of the village outside the walls (settlement.village_folk by house level).
@@ -93,10 +111,10 @@ static func refill(state: CampaignState, db: GameDB, id: int) -> String:
 		if DataConvert.to_int(row["id"]) != id:
 			continue
 		var def := db.get_unit(StringName(str(row["kind"])))
-		if def.tier > house_level(state) + 1:
+		if def.tier > refill_tier(house_level(state)):
 			return (
 				"Houses of level %d refill squads up to tier %d."
-				% [house_level(state), house_level(state) + 1]
+				% [house_level(state), refill_tier(house_level(state))]
 			)
 		if def.has_tag(&"hero"):
 			return "Heroes cannot be replaced by reservists."

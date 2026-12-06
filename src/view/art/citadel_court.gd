@@ -57,7 +57,6 @@ static func paint(canvas: Node2D, world: SimWorld, heraldry: int, light: Color) 
 	var stable := court + STABLE_FOOT
 	var cart := court + CART_FOOT
 	var bakehouse := court + BAKEHOUSE_FOOT
-	var water := court + WELL_FOOT
 	var objective := world.front != null and world.front.objective == "well"
 	canvas.draw_texture_rect(
 		GARDEN, Rect2(court + Vector2(-117, 77), Vector2(152, 65)), false, Color(light, 0.93)
@@ -66,7 +65,7 @@ static func paint(canvas: Node2D, world: SimWorld, heraldry: int, light: Color) 
 	_stand(canvas, SUPPLY_CART, cart, CART_WIDTH, light)
 	MarchFortress.pennon(canvas, court + Vector2(269, -69), world.tick, heraldry, 2, light)
 	if not objective:
-		well(canvas, water, world.tick, light)
+		well(canvas, BattleSpace.project(CampaignDeployment.well_point(world)), world.tick, light)
 	var body := _stand(canvas, BAKEHOUSE, bakehouse, BAKEHOUSE_WIDTH, light)
 	var chimney := body.position + body.size * Vector2(0.77, 0.044)
 	paint_chimney_smoke(canvas, chimney, world.tick)

@@ -23,6 +23,8 @@ static func checksum(world: SimWorld) -> int:
 		siege.keep.checksum(),
 		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
+	if siege.castle_events != null:
+		data.append(siege.castle_events.checksum())
 	if siege.fortress.west_field:
 		data.append(siege.fortress.bounds)
 		if world.commander != null:

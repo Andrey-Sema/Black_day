@@ -26,8 +26,15 @@ static func terrain(
 	for tower: SiegeTower in siege.towers.values():
 		var foot := MarchFortress.tower_foot(siege, tower.site)
 		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
+	var events := siege.castle_events
+	if events != null:
+		_relief_convoys(canvas, world, events, true, light)
 	if wall.ring != null:
-		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look)
+		var postern := CampaignDeployment.north_postern(wall) if events != null else Vector2.INF
+		var opened := events != null and events.postern_open(world)
+		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, postern, opened)
+	if events != null:
+		_relief_convoys(canvas, world, events, false, light)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
@@ -73,6 +80,18 @@ static func terrain(
 		_machine(canvas, world, machine, faction, light)
 
 
+static func _relief_convoys(
+	canvas: Node2D, world: SimWorld, events: CastleSiegeEvents, outside: bool, light: Color
+) -> void:
+	var wall := world.siege.fortress
+	for ordinal in CastleSiegeEvents.CAVALRY_COUNT:
+		var at := events.convoy_point(world, ordinal)
+		if not at.is_finite() or (wall.ring != null and wall.ring.outside(at)) != outside:
+			continue
+		var previous := events.convoy_point(world, ordinal, world.tick - 1)
+		CastlePosternArt.paint_convoy(canvas, wall, at, previous, world.tick, ordinal, light)
+
+
 static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> void:
 	var task := world.opening
 	if task == null or task.complete or task.kind == "relief":
@@ -96,16 +115,22 @@ static func _ring_sections(
 	palette: Vector2i,
 	light: Color,
 	masonry: int,
-	look: int = 0
+	look: int = 0,
+	postern := Vector2.INF,
+	postern_open: bool = false
 ) -> void:
 	var wall := siege.fortress
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
-		MarchFortress.return_section(
-			canvas, wall, section, light, maxi(masonry, section.level - 1), look
-		)
-		var center := BattleSpace.project(wall.center(section), wall.height)
+		var ground := wall.center(section)
+		if ground == postern and section.hp > 0 and not section.dismantled:
+			CastlePosternArt.gate(canvas, BattleSpace.project(ground), postern_open, light)
+		else:
+			MarchFortress.return_section(
+				canvas, wall, section, light, maxi(masonry, section.level - 1), look
+			)
+		var center := BattleSpace.project(ground, wall.height)
 		if section.gate:
 			var heraldry := palette.y if section.captured else palette.x
 			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)

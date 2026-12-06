@@ -59,6 +59,17 @@ var barn_bandit_chance: int
 var barn_reach: float
 var mason_chance: int
 var mason_budget: int
+## Castle level II: roll relief and treasury recovery at independent fixed tick periods.
+var vassal_period_ticks: int
+var vassal_chance: int
+var vassal_march_speed: float
+var vassal_spacing_ticks: int
+var corruption_period_ticks: int
+var corruption_chance: int
+var corruption_gold_min: int
+var corruption_gold_max: int
+var guard_lost_walls: int
+var guard_hit_towers: int
 ## "Reset all limits!" (LimitsReset): the chance each new day, in hundredths of a percent, in
 ## the normal and the hard mode; doubled once the campaign went more than drought_days days
 ## without it.

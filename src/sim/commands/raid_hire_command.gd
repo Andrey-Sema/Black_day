@@ -1,7 +1,8 @@
 class_name RaidHireCommand
 extends SimCommand
 ## Night raid reinforcements: the player hires a squad during the raid (at most
-## BattleSupplies.raid_room, rules economy.raid_hires). The squad musters behind the gate.
+## BattleSupplies.raid_room, rules economy.raid_hires). In current fortress replays it musters
+## by the well.
 ## The price is the campaign's (CampaignState.hire_price) and must fit in the gold the battle
 ## began with; the campaign pays it and enlists the squad when the raid is over
 ## (CampaignBattle.settle), so a replay needs nothing but this command.
@@ -50,7 +51,12 @@ func apply(world: SimWorld) -> void:
 	if not validate(world).is_empty():
 		return  # the second of two hires sent in the same tick
 	var supplies := world.supplies
-	var muster := DefenderGround.muster(world, world.db.get_unit(profile), muster_point(world))
+	var keep_clear := Rect2()
+	if supplies.well_mustering and world.siege.fortress.ring != null:
+		keep_clear = CampaignDeployment.well_footprint(world)
+	var muster := DefenderGround.muster(
+		world, world.db.get_unit(profile), muster_point(world), keep_clear
+	)
 	if not muster.is_finite():
 		world.siege.message("No free ground for another squad.")
 		return
@@ -60,11 +66,13 @@ func apply(world: SimWorld) -> void:
 	world.report("Raid: hired %s for %d gold" % [profile, price])
 
 
-## Behind the gate, a little apart for each squad hired tonight.
+## Around the courtyard well, with the old gate lane preserved for saved legacy replays.
 static func muster_point(world: SimWorld) -> Vector2:
 	var wall := world.siege.fortress
 	var gate := wall.segments[wall.gate_index]
 	var hired := world.supplies.raid_squads.size()
+	if world.supplies.well_mustering and wall.ring != null:
+		return CampaignDeployment.well_muster(world, hired)
 	var side := float(hired % 2 * 2 - 1) * 75.0
 	return world.clamp_to_field(wall.face(gate, 0, 170.0) + Vector2(0.0, side))
 

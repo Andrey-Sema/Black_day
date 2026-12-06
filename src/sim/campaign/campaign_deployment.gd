@@ -11,6 +11,13 @@ extends RefCounted
 const WALL := "wall"
 const MODULES := "wall_modules"
 const SPOT := "spot"
+## Version marker: old command replays keep the gate lanes and implicit archer placements.
+const WELL_MUSTER := "well_muster_v1"
+## Decoration is placed in world coordinates too, so the spawn's well and the rendered
+## one stay together. The Y offset projects to the existing artwork's 137 screen pixels.
+const COURT_WELL_OFFSET := Vector2(132.0, 207.57576)
+const WELL_CLEARANCE: float = 30.0
+const MUSTER_OFFSET: float = 76.0
 ## A click this close to the wall's outer edge (px) still picks the wall walk.
 const WALL_PICK: float = 30.0
 ## Field posts keep this far from the masonry (px) so a squad never stands inside it.
@@ -18,6 +25,66 @@ const WALL_CLEARANCE: float = 70.0
 ## Squads posted together on the field stand this far apart along the wall (px).
 const SPACING: float = 118.0
 const EDGE_MARGIN: float = 40.0
+
+
+## Physical centre of the north reinforcement-only passage. Its underlying solid module
+## does not become a regular gate: pathing, doors and construction still see masonry.
+static func north_postern(wall: SiegeFortress) -> Vector2:
+	var piece := _postern_piece(wall)
+	return Vector2.INF if piece == null else wall.ring.center(piece)
+
+
+static func protected_postern(wall: SiegeFortress, rank: int, index: int) -> bool:
+	if rank < 2:
+		return false
+	var piece := _postern_piece(wall)
+	return piece != null and piece.index == index
+
+
+static func _postern_piece(wall: SiegeFortress) -> SiegeSegment:
+	if wall.ring == null or wall.ring.side_pieces < 4:
+		return null
+	var ring := wall.ring
+	var preferred := ring.side_pieces / 3
+	for distance in ring.side_pieces:
+		for local: int in [preferred - distance, preferred + distance]:
+			if local <= 0 or local >= ring.side_pieces - 1:
+				continue  # keep the corner assemblies intact
+			var piece := ring.pieces[local]
+			if not piece.dismantled and piece.tower_profile == &"":
+				return piece  # battle damage can expose a viable breach
+	return null
+
+
+static func well_point(world: SimWorld) -> Vector2:
+	if world.front != null and world.front.objective == "well":
+		return world.front.well_point(world)
+	var siege := world.siege
+	var wall := siege.fortress
+	return Vector2(siege.objective_x, wall.segments[wall.gate_index].center()) + COURT_WELL_OFFSET
+
+
+## First preference is the rim of the well's apron, never the point occupied by its basin.
+## DefenderGround checks every member's footprint and walks the courtyard if these fill.
+static func well_muster(world: SimWorld, ordinal: int = 0) -> Vector2:
+	var well := well_point(world)
+	var directions: Array[Vector2] = [
+		Vector2.DOWN,
+		Vector2.RIGHT,
+		Vector2.UP,
+		Vector2.LEFT,
+		Vector2(1.0, 1.0),
+		Vector2(1.0, -1.0),
+		Vector2(-1.0, -1.0),
+		Vector2(-1.0, 1.0)
+	]
+	return well + directions[posmod(ordinal, directions.size())].normalized() * MUSTER_OFFSET
+
+
+static func well_footprint(world: SimWorld) -> Rect2:
+	return Rect2(
+		well_point(world) - Vector2.ONE * WELL_CLEARANCE, Vector2.ONE * WELL_CLEARANCE * 2.0
+	)
 
 
 ## Posts the roster squads [param ids] at [param point] (field coordinates). Returns a notice:

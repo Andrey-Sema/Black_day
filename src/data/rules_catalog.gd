@@ -321,7 +321,13 @@ class Economy:
 	## The castle's second upgrade costs this much more than its first (building_cost.castle).
 	var castle_price_step: int
 	var base_powder: int
+	## Baseline for isolated expedition camps and the enemy's powder store.
 	var warehouse_powder: int
+	var keep_powder_rank_one: int
+	var keep_powder_rank_two: int
+	var powder_forecast_margin_ticks: int
+	var powder_forecast_tight_percent: int
+	var powder_forecast_low_percent: int
 	var upkeep: int
 	var income: int
 	var market_income: int

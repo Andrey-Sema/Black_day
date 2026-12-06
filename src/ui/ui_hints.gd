@@ -132,7 +132,8 @@ const TRAPS: Dictionary[StringName, String] = {
 const BUILDINGS: Dictionary[String, String] = {
 	"castle":
 	(
-		"Castle upgrade. 1: +350 health and two archers on each of its towers."
+		"Castle upgrade. 1: +350 health, two firing battlements, an autonomous tier 4 guard"
+		+ " and one extra place to hire."
 		+ " 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired."
 		+ " The castle falls when destroyed or held by the enemy for 45 s."
 	),
@@ -147,13 +148,14 @@ const BUILDINGS: Dictionary[String, String] = {
 	"Warehouse: more gunpowder every day; stray sparks reach the powder store half as often.",
 	"guild": "Mages' guild: mages hire without the fee; seers halve ill omens before battle.",
 	"infirmary":
-	"Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return.",
+	"Infirmary: rescues a share of each surviving squad’s fallen. Wiped squads are not restored.",
 	"barracks":
 	(
 		"Barracks: unlock tier 3 troops and add four squad slots. Click the building to open recruitment."
 		+ " Drill yard: routed squads rally once more."
 	),
-	"tenement": "Tenement: +2 gold for every enemy slain and +120 gold every morning. Up to six.",
+	"tenement":
+	"Tenement: +2 gold for every enemy slain and +100 gold every morning. One per housing level.",
 	"house":
 	(
 		"House: townsfolk (12 to 42 by level; 6 come at once, +2 a morning, +3 with a"
@@ -267,3 +269,21 @@ static func compose(hint: String, reason: String = "") -> String:
 			+ TranslationServer.translate("Unavailable: %s") % TranslationServer.translate(reason)
 		)
 	return text
+
+
+## The build tile previews the infirmary's next rank, not the rank already standing.
+static func infirmary_rows(state: CampaignState) -> Array:
+	var rules := state.progress_rules
+	if rules == null:
+		return []
+	var next := mini(state.building_count("infirmary"), state.building_limit("infirmary") - 1)
+	return [
+		[
+			TranslationServer.translate("Fallen recovered"),
+			"%d%%" % rules.infirmary_saved_percent[next]
+		],
+		[
+			TranslationServer.translate("Rescue cap per battle"),
+			str(rules.infirmary_rescue_cap[next])
+		],
+	]

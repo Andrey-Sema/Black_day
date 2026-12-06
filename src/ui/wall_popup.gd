@@ -297,6 +297,11 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		else tr("Section %d") % (section.index + 1)
 	)
 	_state.text = tr("Wall %d/%d HP") % [section.hp, section.max_hp]
+	if CampaignDeployment.protected_postern(
+		world.siege.fortress, world.siege.keep.level, section.index
+	):
+		_title.text = tr("Northern relief postern")
+		_state.text += "\n" + tr("The north postern is reserved for reinforcements.")
 	if not section.gate and section.tower_profile == &"":
 		var works := world.siege.works
 		_state.text += (

@@ -8,17 +8,21 @@ const LOCAL_RINGS: int = 5
 
 
 ## Quote a full-strength new squad without inserting it into the world or allocating ids.
-static func muster(world: SimWorld, def: UnitDef, desired: Vector2) -> Vector2:
+static func muster(
+	world: SimWorld, def: UnitDef, desired: Vector2, keep_clear := Rect2()
+) -> Vector2:
 	var shape := SimSquad.new(-1, 0, def, desired, Vector2.RIGHT)
 	for i in def.squad_size:
 		var member := SimUnit.new(-1, def, 0, desired)
 		member.slot_index = i
 		shape.members.append(member)
 	shape.set_formation(FormationDef.Kind.TIGHT, world.db.formations[FormationDef.Kind.TIGHT])
-	return find(world, shape, desired)
+	return find(world, shape, desired, keep_clear)
 
 
-static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
+static func find(
+	world: SimWorld, squad: SimSquad, desired: Vector2, keep_clear := Rect2()
+) -> Vector2:
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
 	var courtyard := wall.courtyard_bounds()
@@ -26,7 +30,7 @@ static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
 		courtyard.position + Vector2.ONE * squad.def.radius,
 		Vector2(courtyard.end.x - STEP, courtyard.end.y - squad.def.radius)
 	)
-	if _fits(world, squad, origin, near):
+	if _fits(world, squad, origin, near, keep_clear):
 		return origin
 	for ring in range(1, LOCAL_RINGS + 1):
 		for dy in range(-ring, ring + 1):
@@ -34,7 +38,7 @@ static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
 				if maxi(absi(dx), absi(dy)) != ring:
 					continue
 				var at := origin + Vector2(dx, dy) * STEP
-				if _fits(world, squad, at, near):
+				if _fits(world, squad, at, near, keep_clear):
 					return at
 	# A crowded rampart still needs a safe landing. Try the whole courtyard in fixed order.
 	var inner := courtyard.end.x - STEP
@@ -43,19 +47,25 @@ static func find(world: SimWorld, squad: SimSquad, desired: Vector2) -> Vector2:
 	for x in columns:
 		for y in rows:
 			var at := Vector2(inner - x * STEP, courtyard.position.y + (y + 0.5) * STEP)
-			if _fits(world, squad, at, near):
+			if _fits(world, squad, at, near, keep_clear):
 				return at
 	return Vector2.INF
 
 
-static func _fits(world: SimWorld, squad: SimSquad, at: Vector2, near: Array[SimUnit]) -> bool:
+static func _fits(
+	world: SimWorld, squad: SimSquad, at: Vector2, near: Array[SimUnit], keep_clear: Rect2
+) -> bool:
 	var siege := world.siege
 	var wall := siege.fortress
 	var radius := squad.def.radius
 	var safe := wall.courtyard_bounds().grow(-radius)
 	for member in squad.members:
 		var point := at + squad.slot_position(member.slot_index) - squad.anchor
-		if not safe.has_point(point) or not _clear(siege, point, radius):
+		if (
+			not safe.has_point(point)
+			or (keep_clear.has_area() and keep_clear.grow(radius).has_point(point))
+			or not _clear(siege, point, radius)
+		):
 			return false
 		near.clear()
 		world.grid.query_radius(point, radius + world.max_body_radius, near)
@@ -81,8 +91,10 @@ static func _clear(siege: SiegeBattle, point: Vector2, radius: float) -> bool:
 	return true
 
 
-static func place(world: SimWorld, squad: SimSquad, preferred: Vector2) -> bool:
-	var anchor := find(world, squad, preferred)
+static func place(
+	world: SimWorld, squad: SimSquad, preferred: Vector2, keep_clear := Rect2()
+) -> bool:
+	var anchor := find(world, squad, preferred, keep_clear)
 	if not anchor.is_finite():
 		return false
 	land(world, squad, anchor)

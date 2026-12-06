@@ -106,9 +106,12 @@ func _repair_frontage(state: CampaignState) -> void:
 				break
 
 
-func test_default_ground_deployment_spans_both_front_gates() -> void:
+func test_legacy_ground_deployment_still_spans_both_front_gates() -> void:
 	var state := CampaignState.start(db, 87, 0, 0)
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var world := BattleSetup.from_replay(db, replay)
 	var wall := world.siege.fortress
 	var first := world.squads[0]
 	var second := world.squads[1]
