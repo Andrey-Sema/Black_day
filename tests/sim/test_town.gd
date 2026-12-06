@@ -80,7 +80,7 @@ func test_a_market_without_gold_for_food_leaves_the_garrison_hungry() -> void:
 func test_the_stall_of_a_market_of_rank_two_sells_its_offers_once() -> void:
 	var state := _state()
 	assert_eq(state.build(_db, "market"), "")
-	assert_true(state.stall.is_empty(), "rank 1 has no stall")
+	assert_eq(state.stall.size(), 2, "rank 1 has two merchant lots")
 	assert_eq(state.building_price("market"), _db.rules.town.market_upgrade_cost)
 	assert_eq(state.build(_db, "market"), "", "the second rank needs no new plot")
 	assert_eq(state.building_count("market"), 2)
@@ -99,10 +99,10 @@ func test_a_voucher_cuts_one_building_once() -> void:
 	var state := _state()
 	var full := state.building_price("cathedral")
 	state.vouchers["cathedral"] = 30
-	assert_eq(state.building_price("cathedral"), full - full * 30 / 100)
+	assert_eq(state.building_price("cathedral"), TownLife.reduced_price(full - full * 30 / 100))
 	var before := state.gold
 	assert_eq(state.build(_db, "cathedral"), "")
-	assert_eq(before - state.gold, full - full * 30 / 100)
+	assert_eq(before - state.gold, TownLife.reduced_price(full - full * 30 / 100))
 	assert_false(state.vouchers.has("cathedral"), "used up")
 
 
@@ -288,3 +288,47 @@ func _garrison(world: SimWorld) -> SimSquad:
 		if squad.team == 0 and not squad.def.has_tag(&"hero"):
 			return squad
 	return null
+
+
+func test_market_books_have_the_same_reduced_quote_and_checkout_without_index_drift() -> void:
+	var state := _state()
+	assert_eq(state.build(_db, "market"), "")
+	(
+		state
+		. stall
+		. assign(
+			[
+				{"kind": "book", "target": "swords", "stats": ["damage", "health"], "price": 100},
+				{"kind": "voucher", "target": "cathedral", "percent": 25, "stats": [], "price": 35},
+			]
+		)
+	)
+	assert_eq(TownLife.offer_price(state.stall[0]), 75)
+	var cash := state.gold
+	assert_eq(TownLife.buy_named(state, "book:swords"), "")
+	assert_eq(cash - state.gold, 75)
+	assert_false(TownLife.buy_named(state, "book:swords").is_empty())
+	assert_eq(state.stall.size(), 1, "a stale event does not buy the next lot")
+	assert_eq(state.gold, cash - 75)
+	assert_empty(state.audit())
+
+
+func test_voucher_purchase_basis_survives_save_and_limits_the_refund() -> void:
+	var state := _state()
+	state.vouchers["cathedral"] = 39
+	var price := state.building_price("cathedral")
+	assert_eq(state.build(_db, "cathedral"), "")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), _db)
+	assert_true(loaded != null)
+	if loaded == null:
+		return
+	var point := Vector2.INF
+	for row: Dictionary in loaded.fort["buildings"] as Array:
+		if str(row["kind"]) == "cathedral":
+			point = CampaignBuildings.point_of(row)
+	assert_true(point.is_finite())
+	var before := loaded.gold
+	assert_eq(CampaignDemolition.work(loaded, _db, point), "")
+	assert_eq(loaded.gold - before, price * loaded.economy.demolish_refund_percent / 100)
+	assert_true(loaded.gold - before < price)
+	assert_empty(loaded.audit())

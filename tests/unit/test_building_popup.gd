@@ -201,3 +201,28 @@ func _plot_for(
 		if plot.building == building:
 			return plot
 	return null
+
+
+func test_market_rank_controls_the_grid_and_uses_authored_art() -> void:
+	_popup.open("market", Vector2(450, 300), Vector2(1280, 720))
+	_popup.refresh(_state, _world)
+	assert_eq(_popup._market_art.texture, CitadelBuildings.BUILDINGS["market"])
+	assert_eq(
+		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
+		4
+	)
+	assert_false(_popup._market_captions[0].text.is_empty())
+	var first := _state.stall[0]
+	_popup._market_offers[0].pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["stall", TownLife.offer_key(first)]))
+	assert_eq(_state.build(_db, "market"), "")
+	_popup.refresh(_state, _world)
+	assert_eq(_popup._market_art.texture, CitadelBuildings.MARKET_UPGRADED)
+	assert_eq(
+		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
+		6
+	)
+	_state.stall.clear()
+	_popup.refresh(_state, _world)
+	assert_true(_popup._market_offers[3].disabled, "out of stock stays visible")
+	_popup.free()

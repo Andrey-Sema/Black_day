@@ -45,7 +45,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var buildings: Array[Dictionary] = []
 	for building in siege.works.buildings:
 		if building.hp > 0:
-			buildings.append(building.to_row())
+			buildings.append(building.to_row(true))
 	var data := {
 		"buildings": buildings,
 		"powder_site": {"x": siege.powder_position.x, "y": siege.powder_position.y},

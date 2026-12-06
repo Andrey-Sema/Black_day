@@ -27,7 +27,15 @@ static func rows(state: CampaignState, db: GameDB, index: int) -> Array:
 	var town := db.rules.town
 	match str(offer["kind"]):
 		"voucher":
-			return [[_t("Cheaper"), "%d%%" % DataConvert.to_int(offer["percent"])]]
+			return [
+				[
+					_t("Cheaper"),
+					(
+						"%d%%"
+						% (100 - TownLife.reduced_price(100 - DataConvert.to_int(offer["percent"])))
+					)
+				]
+			]
 		"book":
 			var stats: Array = offer["stats"]
 			var names := PackedStringArray()
@@ -39,6 +47,21 @@ static func rows(state: CampaignState, db: GameDB, index: int) -> Array:
 		"powder":
 			return [[_t("Shipment"), str(town.stall_powder_shipment)]]
 	return []
+
+
+static func caption(state: CampaignState, offer: Dictionary) -> String:
+	match str(offer.get("kind")):
+		"voucher":
+			var old := DataConvert.to_int(offer.get("percent"))
+			var total := 100 - TownLife.reduced_price(100 - old)
+			return _t("Next building: −%d%%") % total
+		"book":
+			var names := PackedStringArray()
+			for stat: Variant in offer.get("stats", []) as Array:
+				names.append(_t(str(stat).capitalize()))
+			return " + ".join(names)
+		_:
+			return _t("One shipment: +%d powder") % state.town_rules.stall_powder_shipment
 
 
 static func _t(text: String) -> String:

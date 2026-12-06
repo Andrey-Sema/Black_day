@@ -130,7 +130,7 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 		"doctrine":
 			notice = Doctrine.buy(state, db, argument)
 		"stall":
-			notice = TownLife.buy(state, argument.to_int())
+			notice = TownLife.buy_named(state, argument)
 		"ransom":
 			notice = "Ransom paid · +%d gold" % state.ransom()
 		_:

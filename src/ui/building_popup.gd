@@ -27,6 +27,15 @@ var _state := Label.new()
 var _note := Label.new()
 var _actions := HFlowContainer.new()
 var _buttons: Dictionary[String, Button] = {}
+var _market_body := VBoxContainer.new()
+var _market_grid := GridContainer.new()
+var _market_art := TextureRect.new()
+var _market_cards: Array[PanelContainer] = []
+var _market_captions: Array[Label] = []
+var _market_offers: Array[Button] = []
+var _market_level := -1
+var _at := Vector2.ZERO
+var _viewport_size := Vector2.ZERO
 
 
 func _init() -> void:
@@ -58,11 +67,11 @@ func _init() -> void:
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.custom_minimum_size.x = 360
 	body.add_child(_note)
+	body.add_child(_market_body)
+	_build_market()
 	body.add_child(_actions)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
-	_add("powder", "Powder", "stock", "powder", "Buy a shipment of gunpowder.")
-	_add("crystals", "Crystals", "stock", "mana", "Buy a pack of mana crystals.")
 	_add("market_up", "Upgrade", "build", "market", "Raise the market a level.")
 	_add("repeat", "Hire like yesterday", "repeat_hires", "", "Hire yesterday's squads again.")
 	var army := Button.new()
@@ -74,13 +83,15 @@ func _init() -> void:
 	_buttons["army"] = army
 
 
-func _add(key: String, text: String, action: String, argument: String, tip: String) -> void:
+func _add(
+	key: String, text: String, action: String, argument: String, tip: String, parent: Control = null
+) -> void:
 	var button := Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.text = text
 	button.tooltip_text = tip
 	button.pressed.connect(func() -> void: requested.emit(action, argument))
-	_actions.add_child(button)
+	(parent if parent != null else _actions).add_child(button)
 	_buttons[key] = button
 
 
@@ -136,15 +147,23 @@ func try_open(
 ## Opens the popup of building [param which] next to [param at] (viewport pixels).
 func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	kind = which
+	_at = at
+	_viewport_size = viewport_size
+	_market_level = -1
+	_market_body.visible = false
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
 	for key: String in _buttons:
 		_buttons[key].hide()
 	visible = true
+	_reposition()
+
+
+func _reposition() -> void:
 	reset_size()
-	var spot := at + Vector2(24.0, -40.0)
-	spot.x = clampf(spot.x, 8.0, viewport_size.x - size.x - 8.0)
-	spot.y = clampf(spot.y, 60.0, viewport_size.y - size.y - 260.0)
+	var spot := _at + Vector2(24.0, -40.0)
+	spot.x = clampf(spot.x, 8.0, maxf(8.0, _viewport_size.x - size.x - 8.0))
+	spot.y = clampf(spot.y, 12.0, maxf(12.0, _viewport_size.y - size.y - 12.0))
 	position = spot
 
 
@@ -190,23 +209,130 @@ func _quarry(state: CampaignState, world: SimWorld, managing: bool) -> void:
 	more.disabled = not managing or state.quarry_crew >= cap or state.reserve <= 0
 
 
+func _build_market() -> void:
+	_market_body.hide()
+	_market_body.add_theme_constant_override("separation", 7)
+	_market_art.custom_minimum_size.y = 86
+	_market_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_market_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_market_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_market_body.add_child(_market_art)
+	_market_grid.columns = 2
+	_market_grid.add_theme_constant_override("h_separation", 6)
+	_market_grid.add_theme_constant_override("v_separation", 5)
+	_market_body.add_child(_market_grid)
+	for index in 6:
+		var frame := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("221f1a")
+		style.border_color = Color("6e562f")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(3)
+		style.set_content_margin_all(5)
+		frame.add_theme_stylebox_override("panel", style)
+		frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card := VBoxContainer.new()
+		card.custom_minimum_size.x = 163
+		frame.add_child(card)
+		var button: Button
+		if index == 0:
+			_add("powder", "Powder", "stock", "powder", "Buy a shipment of gunpowder.", card)
+			button = _buttons["powder"]
+		elif index == 1:
+			_add("crystals", "Crystals", "stock", "mana", "Buy a pack of mana crystals.", card)
+			button = _buttons["crystals"]
+		else:
+			button = Button.new()
+			button.focus_mode = Control.FOCUS_NONE
+			button.pressed.connect(_buy_offer.bind(button))
+			card.add_child(button)
+			_market_offers.append(button)
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var caption := Label.new()
+		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caption.add_theme_color_override("font_color", Color("c5b490"))
+		caption.add_theme_font_size_override("font_size", 13)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(caption)
+		_market_grid.add_child(frame)
+		_market_cards.append(frame)
+		_market_captions.append(caption)
+
+
+func _buy_offer(button: Button) -> void:
+	var key := str(button.get_meta("offer_key", ""))
+	if not key.is_empty() and not button.disabled:
+		requested.emit("stall", key)
+
+
 func _market(state: CampaignState, managing: bool) -> void:
 	var level := state.building_count("market")
+	var slots := 4 if level >= 2 else 2
+	var working := managing and state.working("market")
+	_market_body.show()
+	_market_art.texture = (
+		CitadelBuildings.MARKET_UPGRADED if level >= 2 else CitadelBuildings.BUILDINGS["market"]
+	)
 	_state.text = tr("Level %d · +%d gold at dawn") % [level, state.economy.market_income]
-	_note.text = tr("The market feeds the town and sells powder and mana crystals.")
+	_note.text = tr("Daily lots %d/%d · Restock at dawn") % [mini(slots, state.stall.size()), slots]
 	var powder := _buttons["powder"]
-	powder.visible = true
+	powder.show()
 	powder.text = tr("Powder · %d g") % state.stock_price("powder")
-	powder.disabled = not managing or state.gold < state.stock_price("powder")
+	powder.disabled = (
+		not working
+		or state.gold < state.stock_price("powder")
+		or state.powder >= state.powder_cap()
+	)
+	_market_captions[0].text = (
+		tr("Ammo supply · %d/%d in store") % [state.powder, state.powder_cap()]
+	)
 	var crystals := _buttons["crystals"]
-	crystals.visible = true
+	crystals.show()
 	var price := Doctrine.market_price(state)
 	crystals.text = (tr("Crystals · %d g") % price if price > 0 else tr("No crystals left today"))
-	crystals.disabled = not managing or price <= 0 or state.gold < price
+	var rules := state.doctrine_rules
+	crystals.disabled = (
+		not working
+		or price <= 0
+		or state.gold < price
+		or (rules != null and state.mana >= rules.crystal_cap)
+	)
+	_market_captions[1].text = tr("Crystals unlock doctrine ranks.")
+	for index in _market_offers.size():
+		_offer_card(state, index, slots, working)
 	var upgrade := _buttons["market_up"]
 	upgrade.visible = state.can_build("market")
 	upgrade.text = tr("Upgrade · %d g") % state.building_price("market")
-	upgrade.disabled = not managing or state.gold < state.building_price("market")
+	upgrade.disabled = not working or state.gold < state.building_price("market")
+	if _market_level != level:
+		_market_level = level
+		_reposition()
+
+
+func _offer_card(state: CampaignState, index: int, slots: int, working: bool) -> void:
+	var frame := _market_cards[index + 2]
+	frame.visible = index < slots
+	if not frame.visible:
+		return
+	var button := _market_offers[index]
+	var caption := _market_captions[index + 2]
+	if index >= state.stall.size():
+		button.text = tr("Sold out")
+		button.disabled = true
+		button.set_meta("offer_key", "")
+		caption.text = tr("New stock at dawn.")
+		return
+	var offer := state.stall[index]
+	var price := TownLife.offer_price(offer)
+	button.text = StallText.title(offer) + " · " + tr("%d g") % price
+	button.set_meta("offer_key", TownLife.offer_key(offer))
+	button.tooltip_text = StallText.title(offer)
+	caption.text = StallText.caption(state, offer)
+	button.disabled = (
+		not working
+		or state.gold < price
+		or (str(offer["kind"]) == "powder" and state.powder >= state.powder_cap())
+	)
 
 
 func _barracks(state: CampaignState, managing: bool) -> void:

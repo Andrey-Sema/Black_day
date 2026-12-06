@@ -164,7 +164,10 @@ static func _building_refund(state: CampaignState, building: SiegeBuilding) -> i
 		return 0
 	var economy := state.economy
 	var percent := refund_percent(economy, building.hp, building.max_hp)
-	return building_price(state, economy, building.kind) * percent / 100
+	var price := building_price(state, economy, building.kind)
+	if building.refund_basis >= 0:
+		price = mini(price, building.refund_basis)
+	return price * percent / 100
 
 
 static func _done(state: CampaignState, siege: SiegeBattle, refund: int) -> String:

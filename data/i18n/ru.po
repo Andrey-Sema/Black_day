@@ -7573,3 +7573,30 @@ msgstr "Запад · север"
 
 msgid "West · south"
 msgstr "Запад · юг"
+
+msgid "A working market is required."
+msgstr "Нужен работающий рынок."
+
+msgid "This offer is no longer available."
+msgstr "Этот лот уже недоступен."
+
+msgid "Daily lots %d/%d · Restock at dawn"
+msgstr "Лоты дня: %d/%d · Поставка на рассвете"
+
+msgid "Ammo supply · %d/%d in store"
+msgstr "Боеприпасы · %d/%d на складе"
+
+msgid "Crystals unlock doctrine ranks."
+msgstr "Кристаллы открывают уровни доктрин."
+
+msgid "Sold out"
+msgstr "Распродано"
+
+msgid "New stock at dawn."
+msgstr "Новая поставка на рассвете."
+
+msgid "Next building: −%d%%"
+msgstr "Следующая постройка: −%d%%"
+
+msgid "One shipment: +%d powder"
+msgstr "Одна поставка: +%d пороха"

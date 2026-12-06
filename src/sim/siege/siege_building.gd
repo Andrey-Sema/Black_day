@@ -8,6 +8,8 @@ var kind: String
 var point: Vector2
 var hp: int
 var max_hp: int
+## Optional recorded purchase value for a discounted build; not a combat property.
+var refund_basis: int = -1
 
 
 func _init(p_kind: String, p_point: Vector2, capacity: int) -> void:
@@ -21,5 +23,8 @@ static func footprint(at: Vector2) -> Rect2:
 	return Rect2(at - SIZE * 0.5, SIZE)
 
 
-func to_row() -> Dictionary:
-	return {"kind": kind, "x": point.x, "y": point.y, "hp": hp}
+func to_row(include_refund: bool = false) -> Dictionary:
+	var row := {"kind": kind, "x": point.x, "y": point.y, "hp": hp}
+	if include_refund and refund_basis >= 0:
+		row["refund_basis"] = refund_basis
+	return row

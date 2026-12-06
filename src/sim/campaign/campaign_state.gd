@@ -326,7 +326,8 @@ func building_price(kind: String) -> int:
 	var price := _list_price(kind)
 	if vouchers.has(kind):
 		price -= price * DataConvert.to_int(vouchers[kind]) / 100
-	return Doctrine.discount(self, "building_percent", price)
+	var quoted := Doctrine.discount(self, "building_percent", price)
+	return TownLife.reduced_price(quoted) if vouchers.has(kind) else quoted
 
 
 func _list_price(kind: String) -> int:
@@ -431,7 +432,8 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	if kind not in LEVELED or (kind != "castle" and building_count(kind) == 0):
-		var reason := CampaignBuildings.place(self, db, kind, at)
+		var basis := cost if vouchers.has(kind) else -1
+		var reason := CampaignBuildings.place(self, db, kind, at, basis)
 		if not reason.is_empty():
 			return reason
 	elif kind == "castle" and fort.has("keep_hp"):  # a house or market level adds no keep health

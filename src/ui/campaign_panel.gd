@@ -381,13 +381,15 @@ func _bind_buildings(state: CampaignState) -> void:
 		_describe_tile(_fixed_tiles[0])
 
 
-## One tile per offer of the market stall (a market of rank 2), after the buildings.
+## One tile per offer of the market stall, after the buildings.
 func _bind_stall(state: CampaignState) -> void:
 	for index in state.stall.size():
 		var offer := state.stall[index]
-		var price := DataConvert.to_int(offer["price"])
+		var price := TownLife.offer_price(offer)
 		var title := StallText.title(offer)
-		var tile := _tile(_building_row, title, &"supplies", "stall", null, str(index))
+		var tile := _tile(
+			_building_row, title, &"supplies", "stall", null, TownLife.offer_key(offer)
+		)
 		tile.text += "\n" + tr("%d g") % price
 		tile.set_meta("hint", UiHints.STALL.get(str(offer["kind"]), ""))
 		tile.set_meta("price", price)
