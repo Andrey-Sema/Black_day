@@ -70,11 +70,68 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	return _done(state, siege, refund)
 
 
+## The same price basis and condition penalty as a field wall; reinforcement is not refunded.
+static func rampart_refund(state: CampaignState, section: SiegeSegment) -> int:
+	return _wall_refund(state, section.hp, section.max_hp)
+
+
+## Gates are managed separately. Towers on this platform must be sold separately.
+static func rampart_blocker(siege: SiegeBattle, section: SiegeSegment) -> String:
+	if section == null or section.gate or section.hp <= 0 or section.captured:
+		return "Choose a standing wall section, not a gate."
+	for tower in siege.towers_on(section.index):
+		if tower.hp > 0:
+			return "Remove the tower before selling this wall."
+	return ""
+
+
+## Sales are ordered from the live preparation view, but priced from the saved fort.
+static func rampart(state: CampaignState, db: GameDB, world: SimWorld, index: int) -> String:
+	if not state.can_manage():
+		return "Demolish in the morning or at night."
+	var siege := _fort(state, db)
+	var section := siege.fortress.segment(index)
+	var reason := rampart_blocker(siege, section)
+	if not reason.is_empty():
+		return reason
+	if (
+		_posted(state, db, siege.fortress, index)
+		or (world.siege != null and world.siege.works.defenders_on(world, index) > 0)
+	):
+		return "Move the defenders off this wall before selling it."
+	var refund := rampart_refund(state, section)
+	section.hp = 0
+	section.dismantled = true
+	return _done(state, siege, refund)
+
+
+## The roster also catches a post queued during the same frame, before world rebuild.
+static func _posted(state: CampaignState, db: GameDB, wall: SiegeFortress, index: int) -> bool:
+	if wall.ring != null:
+		for modules: PackedInt32Array in (
+			CampaignDeployment.assigned_modules(state, db, wall).values()
+		):
+			if index in modules:
+				return true
+	else:
+		for row in state.roster:
+			if (
+				CampaignDeployment.wall_of(row, wall) == index
+				and DataConvert.to_int(row.get("fit")) > 0
+			):
+				return true
+	return false
+
+
 ## Quote for a player-built wall only; reinforcement and repair do not increase its refund.
 static func field_wall_refund(state: CampaignState, wall: FieldWall) -> int:
+	return _wall_refund(state, wall.hp, wall.max_hp)
+
+
+static func _wall_refund(state: CampaignState, hp: int, max_hp: int) -> int:
 	var economy := state.economy
 	var price := Doctrine.discount(state, "fort_percent", economy.field_wall_cost)
-	return price * refund_percent(economy, wall.hp, wall.max_hp) / 100
+	return price * refund_percent(economy, hp, max_hp) / 100
 
 
 ## Select exactly a built segment, never the original rampart or a nearby tower.

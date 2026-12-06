@@ -197,6 +197,8 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]
 	CampaignPerimeter.restore(siege, data)
+	if not CampaignPerimeter.restore_dismantled(siege, data):
+		return
 	var sites: Dictionary[int, String] = {}  # build in wall order, not JSON text order
 	for key: String in towers:
 		var site := site_of(siege.fortress, key, towers[key] as Dictionary)

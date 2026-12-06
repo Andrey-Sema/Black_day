@@ -52,10 +52,14 @@ func _mend(state: CampaignState) -> void:
 
 func _walls(siege: SiegeBattle, gate_multiplier: int) -> void:
 	for section in siege.fortress.segments:
+		if section.dismantled:
+			continue
 		var cost := price * (gate_multiplier if section.gate else 1)
 		section.repair(_buy(section.max_hp - section.hp, amount, cost))
 	if siege.fortress.ring != null:
 		for section in siege.fortress.ring.pieces:
+			if section.dismantled:
+				continue
 			var cost := price * (gate_multiplier if section.gate else 1)
 			section.repair(_buy(section.max_hp - section.hp, amount, cost))
 	for wall in siege.works.walls:

@@ -186,6 +186,8 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 		var before := state.gold
 		if command.profile == SiegeCommand.DEMOLISH_FIELD_WALL:
 			notice = CampaignDemolition.field_wall(state, db, command.point)
+		elif command.profile == SiegeCommand.DEMOLISH_RAMPART:
+			notice = CampaignDemolition.rampart(state, db, world, command.target)
 		else:
 			notice = (
 				CampaignDemolition.work(state, db, command.point)

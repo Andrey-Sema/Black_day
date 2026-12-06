@@ -172,6 +172,8 @@ static func _wall(
 	look: int = 0
 ) -> void:
 	var wall := siege.fortress
+	if section.dismantled:
+		return
 	var center := BattleSpace.project(wall.center(section), wall.height)
 	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
 	if section.gate:

@@ -26,6 +26,7 @@ var _field_repair := Button.new()
 var _squad_ids: Array[PackedInt32Array] = []
 ## Tears down the chosen tower or field wall between campaign battles.
 var _demolish := Button.new()
+var _sell_wall := Button.new()
 
 
 func _ready() -> void:
@@ -71,6 +72,9 @@ func _ready() -> void:
 	_demolish.tooltip_text = "Tear the tower down: 70% of its price comes back, less if damaged."
 	_demolish.pressed.connect(_request.bind(ACTION.DEMOLISH))
 	_actions.add_child(_demolish)
+	_sell_wall.focus_mode = Control.FOCUS_NONE
+	_sell_wall.pressed.connect(_request_wall_sale)
+	_actions.add_child(_sell_wall)
 	_reinforce.focus_mode = Control.FOCUS_NONE
 	_reinforce.pressed.connect(_request.bind(ACTION.UPGRADE_WALL))
 	_actions.add_child(_reinforce)
@@ -103,16 +107,19 @@ func try_open(world: SimWorld, point: Vector2, at: Vector2, viewport_size: Vecto
 		_ring_section = -1
 		_position(at, viewport_size)
 		return true
-	var piece := _pick_perimeter(siege.fortress, point)
-	if piece != null:
+	var piece := rampart_at(siege, point)
+	if piece != null and piece.index >= siege.fortress.segments.size():
 		_work_point = Vector2.INF
 		_ring_section = piece.index
 		siege_panel.choose_perimeter(piece.index, piece.gate)
 		_position(at, viewport_size)
 		return true
-	var index := section_at(siege, point)
+	var index := piece.index if piece != null else section_at(siege, point)
 	if index >= 0:
-		open(index, at, viewport_size, site_at(world.siege, point))
+		var site := site_at(siege, point)
+		if site >= 0 and siege.fortress.section_at(site).index != index:
+			site = -1
+		open(index, at, viewport_size, site)
 	return index >= 0
 
 
@@ -143,9 +150,10 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 	var siege := world.siege
 	_ring_door.hide()
 	_ring_grate.hide()
+	_sell_wall.hide()
 	if _ring_section >= 0:
 		var section := siege.fortress.segment(_ring_section)
-		if section != null:
+		if section != null and not section.dismantled:
 			_refresh_perimeter(world, section, campaign)
 		else:
 			hide()
@@ -155,6 +163,9 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		return
 	_field_repair.hide()
 	var section := siege.fortress.segments[siege_panel.selected_section()]
+	if section.dismantled:
+		hide()
+		return
 	var tower := siege_panel.chosen_tower(siege)
 	var has_tower := tower != null and tower.hp > 0
 	_title.text = (
@@ -197,6 +208,29 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 			"Tear the tower down: 70% of its price comes back, less if damaged."
 		)
 	_refresh_squads(world, section.index)
+	_refresh_wall_sale(world, section, campaign)
+
+
+func _request_wall_sale() -> void:
+	var index := _ring_section if _ring_section >= 0 else siege_panel.selected_section()
+	siege_panel.order_requested.emit(ACTION.DEMOLISH, index, SiegeCommand.DEMOLISH_RAMPART, -1)
+
+
+func _refresh_wall_sale(world: SimWorld, section: SiegeSegment, campaign: CampaignState) -> void:
+	if campaign == null or section.gate or section.hp <= 0:
+		return
+	var reason := CampaignDemolition.rampart_blocker(world.siege, section)
+	if reason.is_empty() and world.siege.works.defenders_on(world, section.index) > 0:
+		reason = "Move the defenders off this wall before selling it."
+	var refund := CampaignDemolition.rampart_refund(campaign, section)
+	_sell_wall.text = tr("Sell wall · +%d g") % refund
+	_sell_wall.tooltip_text = (
+		tr("Permanently opens this section. It cannot be repaired after sale.")
+		if reason.is_empty()
+		else tr(reason)
+	)
+	_sell_wall.disabled = not reason.is_empty()
+	_sell_wall.show()
 
 
 func _request(action: SiegeCommand.Action) -> void:
@@ -243,7 +277,7 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 		_demolish.text = (
 			tr("Remove wall · +%d g") % CampaignDemolition.field_wall_refund(campaign, wall)
 		)
-		_demolish.tooltip_text = tr("Remove this built wall segment. The original rampart stays.")
+		_demolish.tooltip_text = tr("Sell this field wall for a partial refund.")
 		var price := Doctrine.discount(campaign, "repair_percent", campaign.economy.repair_cost)
 		_field_repair.text = tr("Repair · %d g") % price
 		_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
@@ -278,6 +312,7 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		mount.show()
 		_refresh_squads(world, section.index)
 	if campaign != null:
+		_refresh_wall_sale(world, section, campaign)
 		if world.siege.fortress.west_field and world.siege.fortress.west_section(section.index):
 			_state.text += " · " + tr("Level %d") % section.level
 			_reinforce.visible = (
@@ -308,24 +343,43 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		repair.show()
 
 
-static func _pick_perimeter(wall: SiegeFortress, point: Vector2) -> SiegeSegment:
-	if wall.ring == null:
-		return null
-	# Adjacent short modules overlap vertically in screen space. The closest drawn
-	# center wins, so clicking a gate center cannot select its neighbouring curtain.
+## Compare the front and returns together: near a corner the side's elevated sprite can
+## cover a frontage cell. Consider both roof and facade centers, including for gates.
+static func rampart_at(siege: SiegeBattle, point: Vector2) -> SiegeSegment:
+	var wall := siege.fortress
 	var closest: SiegeSegment
 	var best := INF
-	for piece in wall.ring.pieces:
-		var area: Rect2 = BattleSpace.PROJECTION * wall.ring.rect(piece)
-		var rise := wall.height * BattleSpace.HEIGHT if piece.hp > 0 else 0.0
-		area.position.y -= rise
-		area.size.y += rise
+	for index in CampaignPerimeter.count_sections(wall):
+		var piece := wall.segment(index)
+		if piece.dismantled:
+			continue
+		var area := _piece_area(wall, piece)
+		var rise := wall.height if piece.hp > 0 else 0.0
+		area.position.y -= rise * BattleSpace.HEIGHT
+		area.size.y += rise * BattleSpace.HEIGHT
 		if area.has_point(point):
-			var distance := point.distance_squared_to(area.get_center())
+			var roof := BattleSpace.project(wall.center(piece), rise)
+			var distance := minf(
+				point.distance_squared_to(roof), point.distance_squared_to(area.get_center())
+			)
 			if distance < best:
 				closest = piece
 				best = distance
 	return closest
+
+
+static func _piece_area(wall: SiegeFortress, piece: SiegeSegment) -> Rect2:
+	var area: Rect2
+	if piece.index >= wall.segments.size():
+		area = wall.ring.rect(piece)
+	else:
+		area = Rect2(
+			wall.x - wall.half_width,
+			piece.band.x,
+			wall.half_width * 2.0,
+			piece.band.y - piece.band.x
+		)
+	return BattleSpace.PROJECTION * area
 
 
 func _refresh_squads(world: SimWorld, index: int) -> void:

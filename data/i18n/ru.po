@@ -7600,3 +7600,21 @@ msgstr "Следующая постройка: −%d%%"
 
 msgid "One shipment: +%d powder"
 msgstr "Одна поставка: +%d пороха"
+
+msgid "Sell wall · +%d g"
+msgstr "Продать стену · +%d зол."
+
+msgid "Permanently opens this section. It cannot be repaired after sale."
+msgstr "На этом участке останется проход. После продажи стену нельзя починить."
+
+msgid "Choose a standing wall section, not a gate."
+msgstr "Выберите стоящую секцию стены, а не ворота."
+
+msgid "Remove the tower before selling this wall."
+msgstr "Уберите башню, прежде чем продавать стену."
+
+msgid "Move the defenders off this wall before selling it."
+msgstr "Снимите защитников со стены, прежде чем её продавать."
+
+msgid "Sell this field wall for a partial refund."
+msgstr "Продайте полевую стену, чтобы вернуть часть золота."

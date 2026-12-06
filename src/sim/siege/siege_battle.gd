@@ -163,7 +163,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
-	if section.captured or section.heat_until > world.tick:
+	if section.dismantled or section.captured or section.heat_until > world.tick:
 		return
 	if section.hp == 0 and fortress.occupied(section, world.units):
 		return
@@ -176,7 +176,7 @@ func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func needs_repair(section: SiegeSegment) -> bool:
-	if section.captured:
+	if section.dismantled or section.captured:
 		return false
 	if section.hp < section.max_hp:
 		return true
