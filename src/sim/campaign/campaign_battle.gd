@@ -49,6 +49,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"sabotage": _sabotage_targets(state),
 		"roster": state.roster.duplicate(true),
 		CampaignDeployment.WELL_MUSTER: not state.story_assault,
+		CampaignDeployment.MANUAL_GROUND_FACING: not state.story_assault,
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 		"buildings": state.buildings.keys(),
 		"quarry_workers": Settlement.quarry_workers(state),
@@ -220,7 +221,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 			var queued: int = west_pending.get(rear.index, 0)
 			anchor = wall.face(rear, 0, 104.0 + queued * 118.0)
 			west_pending[rear.index] = queued + 1
-		var front := Vector2.LEFT if to_west else Vector2.RIGHT
+		var front := CampaignDeployment.ground_facing(wall, spot, to_west, configuration)
 		var squad := world.spawn_squad(kind, 0, anchor, front, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
