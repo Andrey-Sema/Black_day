@@ -52,7 +52,7 @@ func test_ranked_store_is_one_building_and_stock_and_sample_survive_a_checkpoint
 	assert_eq(PowderForecast.campaign(loaded, world).y, 312 * SimWorld.TICK_RATE)
 
 
-func test_live_forecast_uses_the_siege_clock_and_does_not_count_a_ruined_store_as_shots() -> void:
+func test_assault_measurement_excludes_lost_stock_and_is_kept_for_dawn() -> void:
 	var state := CampaignState.start(_db, 77, 1, 0)
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
@@ -61,12 +61,10 @@ func test_live_forecast_uses_the_siege_clock_and_does_not_count_a_ruined_store_a
 	world.supplies.powder = 160
 	assert_true(world.supplies.spend_powder(40))
 	assert_false(world.supplies.spend_powder(999))
-	var forecast := PowderForecast.campaign(state, world)
-	assert_eq(forecast.x, PowderForecast.Status.LOW)
-	assert_eq(forecast.y, 60 * SimWorld.TICK_RATE)
+	assert_eq(PowderForecast.campaign(state, world).x, PowderForecast.Status.UNKNOWN)
 	world.supplies.lose_warehouse()
 	assert_eq(world.supplies.powder_spent, 40)
-	assert_eq(PowderForecast.campaign(state, world).x, PowderForecast.Status.CRITICAL)
+	assert_eq(PowderForecast.measure(world), Vector2i(40, 20 * SimWorld.TICK_RATE))
 	world.siege.winner = 0
 	assert_true(CampaignBattle.settle(state, world))
 	assert_eq(state.powder_assault_sample, Vector2i(40, 20 * SimWorld.TICK_RATE))
@@ -76,19 +74,50 @@ func test_live_forecast_uses_the_siege_clock_and_does_not_count_a_ruined_store_a
 	assert_eq(state.powder_cap(), 500)
 
 
-func test_outlook_shows_the_measured_alert_and_does_not_use_assault_rate_for_raids() -> void:
-	var state := CampaignState.start(_db, 77, 1, 0)
+func test_outlook_is_frozen_after_morning_and_updates_the_next_day() -> void:
+	var state := CampaignState.start(_db, 77, 2, 0)
+	state.powder = 80
 	state.powder_assault_sample = Vector2i(40, 20 * SimWorld.TICK_RATE)
-	state.phase = CampaignState.Phase.RAID
 	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	world.siege.assault_end = 100 * SimWorld.TICK_RATE
 	var outlook := PowderOutlook.new()
 	outlook.refresh(state, world)
-	assert_eq(outlook.text, str(TranslationServer.translate("Powder outlook: no firing data yet")))
+	assert_true(outlook.visible)
+	assert_eq(outlook._forecast, Vector2i(PowderForecast.Status.LOW, 40 * SimWorld.TICK_RATE))
+	var caption := outlook.text
+	state.powder = 160
+	world.siege.assault_end = 20 * SimWorld.TICK_RATE
+	outlook.refresh(state, world)
+	assert_eq(outlook.text, caption, "a rebuild or purchase does not recalculate the morning")
+	for phase: CampaignState.Phase in [
+		CampaignState.Phase.ASSAULT, CampaignState.Phase.NIGHT, CampaignState.Phase.RAID
+	]:
+		state.phase = phase
+		outlook.refresh(state, world)
+		assert_false(outlook.visible, "there is no live alarm")
+		assert_eq(PowderForecast.campaign(state, world).x, PowderForecast.Status.UNKNOWN)
+	state.phase = CampaignState.Phase.MORNING
+	state.day = 2
+	state.powder_assault_sample = Vector2i(20, 20 * SimWorld.TICK_RATE)
 	state.powder_raid_sample = Vector2i(100, SimWorld.TICK_RATE)
+	world.siege.assault_end = 100 * SimWorld.TICK_RATE
 	outlook.refresh(state, world)
 	assert_true(outlook.visible)
-	assert_eq(outlook.get_theme_color("font_color"), Color("ff8279"))
-	state.phase = CampaignState.Phase.NIGHT
-	outlook.refresh(state, world)
-	assert_false(outlook.visible)
+	assert_eq(outlook._forecast, Vector2i(PowderForecast.Status.SAFE, 160 * SimWorld.TICK_RATE))
+	assert_true(outlook.text != caption)
+	outlook.free()
+
+
+func test_outlook_does_not_reuse_another_campaigns_same_day_estimate() -> void:
+	var a := CampaignState.start(_db, 77, 1, 0)
+	var b := CampaignState.start(_db, 78, 1, 0)
+	var outlook := PowderOutlook.new()
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(a, _db))
+	outlook.refresh(a, world)
+	assert_eq(outlook._forecast.x, PowderForecast.Status.UNKNOWN)
+	b.powder = 500
+	b.powder_assault_sample = Vector2i(10, 10 * SimWorld.TICK_RATE)
+	world = BattleSetup.from_replay(_db, CampaignBattle.scenario(b, _db))
+	outlook.refresh(b, world)
+	assert_eq(outlook._forecast.y, 500 * SimWorld.TICK_RATE)
 	outlook.free()

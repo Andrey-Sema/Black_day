@@ -194,7 +194,7 @@ func footprint(kind: StringName, point: Vector2, across: bool = false) -> Rect2:
 ## join other walls end to end; everything else keeps work_gap from its neighbours.
 func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 	var area := footprint(kind, point, across)
-	if not fortress.bounds.encloses(area):  # flush with the edge, so a line can close it
+	if not fortress.work_bounds().encloses(area):  # flush with the construction edge
 		return "Too close to the field edge."
 	var close_to_curtain := CourtyardTowers.strip(self, kind).intersects(area)
 	if fortress.west_field and not close_to_curtain:

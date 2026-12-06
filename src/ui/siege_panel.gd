@@ -352,7 +352,7 @@ func _update_gate_repair(
 	)
 	_gate_repair.disabled = not quote[0].is_empty()
 	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0]) + quote[1]
-	_gate_info.text = _gates.describe(world.siege.fortress, gate)
+	_gates.update_info(_gate_info, world.siege.fortress, gate, quote, management)
 
 
 func _repair_gate() -> void:

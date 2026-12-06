@@ -67,7 +67,7 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 	elif kind == "barracks" and index > 0:
 		offset.x += 124.0 * ((index + 1) / 2)
 		offset.y += 136.0 if index % 2 else -136.0
-	var bounds := siege.fortress.bounds.grow(-52.0)
+	var bounds := siege.fortress.work_bounds().grow(-52.0)
 	return (court + offset).clamp(bounds.position, bounds.end)
 
 
@@ -168,4 +168,4 @@ static func point_of(row: Dictionary) -> Vector2:
 
 
 static func valid_site(siege: SiegeBattle, at: Vector2) -> bool:
-	return at.is_finite() and siege.fortress.bounds.encloses(SiegeBuilding.footprint(at))
+	return at.is_finite() and siege.fortress.work_bounds().encloses(SiegeBuilding.footprint(at))

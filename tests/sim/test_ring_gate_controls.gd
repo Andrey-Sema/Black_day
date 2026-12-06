@@ -124,6 +124,54 @@ func test_a_broken_rear_gate_is_persisted_and_repaired_in_preparation() -> void:
 	assert_true(gate.passable())
 
 
+func test_morning_gate_quote_handles_sabotage_and_explains_a_missing_smithy() -> void:
+	var state := CampaignState.start(_db, 1, 0, 0)
+	state.gold = 2000
+	state.metal = 5
+	state.gate_broken = true
+	var world := _world()
+	var wall := world.siege.fortress
+	var gate := wall.segment(wall.gate_index)
+	state.fort = CampaignFort.snapshot(world.siege)
+	var cost := state.event_rules.gate_repair_cost
+	var blocked := SiegeGatePicker.preparation_quote(world.siege, gate, state)
+	assert_eq(blocked[0], "Build a smithy before repairing the gate.")
+	assert_eq(
+		CampaignFort.change(state, _db, ACTION.REPAIR, gate.index, &""), CampaignSmithy.GATE_LOCK
+	)
+	assert_eq(state.gold, 2000)
+	assert_true(state.gate_broken)
+	CampaignSupplyFixture.commission(_db, state)
+	state.gold = cost
+	var ready := SiegeGatePicker.preparation_quote(world.siege, gate, state)
+	assert_eq(ready[0], "")
+	assert_true(ready[1].contains(str(cost)))
+	assert_eq(CampaignFort.change(state, _db, ACTION.REPAIR, gate.index, &""), "")
+	assert_eq(state.gold, 0)
+	assert_eq(state.metal, 5)
+	assert_false(state.gate_broken)
+	assert_eq(SiegeGatePicker.preparation_quote(world.siege, gate, state)[0], UiHints.NO_DAMAGE)
+
+
+func test_gate_quote_uses_the_same_doctrine_discount_as_payment() -> void:
+	var state := CampaignState.start(_db, 1, 0, 0)
+	state.gold = 2000
+	CampaignSupplyFixture.commission(_db, state)
+	var world := _world()
+	var wall := world.siege.fortress
+	var gate := wall.segment(wall.gate_index)
+	gate.hp -= 100
+	state.fort = CampaignFort.snapshot(world.siege)
+	state.doctrine["ledger"] = 6
+	var price := CampaignFort.repair_price(state.economy, gate)
+	var discounted := Doctrine.discount(state, "repair_percent", price)
+	assert_true(discounted < price)
+	state.gold = discounted
+	assert_eq(SiegeGatePicker.preparation_quote(world.siege, gate, state)[0], "")
+	assert_eq(CampaignFort.change(state, _db, ACTION.REPAIR, gate.index, &""), "")
+	assert_eq(state.gold, 0)
+
+
 func test_legacy_march_checkpoint_preserves_health_when_gate_locations_move() -> void:
 	var state := CampaignState.start(_db, 1, 0, 0)
 	var world := _world()
