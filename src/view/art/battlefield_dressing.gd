@@ -72,11 +72,44 @@ class Patch:
 		rect = p_rect
 
 
+## The decals are painted green; the season grades them like the field (rgb multiplies, alpha
+## drains colour) and lays its cover over them (rgb the cover's colour, alpha how much).
+const SEASON_SHADER := """
+shader_type canvas_item;
+uniform vec4 grade = vec4(1.0, 1.0, 1.0, 0.0);
+uniform vec4 cover = vec4(1.0, 1.0, 1.0, 0.0);
+void fragment() {
+	vec4 c = COLOR;  // the texture times the modulate already
+	float luma = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	c.rgb = mix(c.rgb, vec3(luma), grade.a) * grade.rgb;
+	float lie = cover.a * smoothstep(0.25, 0.7, luma + 0.2);
+	c.rgb = mix(c.rgb, cover.rgb * (0.85 + 0.3 * luma), lie);
+	COLOR = c;
+}
+"""
+## Cover over the decals per season (the share of the field's own cover is scene data).
+const SEASON_COVER: Dictionary[String, Color] = {
+	"winter": Color(0.9, 0.93, 0.97, 0.5),
+	"ash": Color(0.4, 0.38, 0.36, 0.35),
+}
+
 var _patches: Array[Patch] = []
+var _season := ShaderMaterial.new()
 
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var shader := Shader.new()
+	shader.code = SEASON_SHADER
+	_season.shader = shader
+	material = _season
+
+
+## Grades the decals for [param season_name] with the field's [param grade].
+func set_season(season_name: String, grade: Color) -> void:
+	var cover: Color = SEASON_COVER.get(season_name, Color(1.0, 1.0, 1.0, 0.0))
+	_season.set_shader_parameter("grade", Vector4(grade.r, grade.g, grade.b, grade.a))
+	_season.set_shader_parameter("cover", Vector4(cover.r, cover.g, cover.b, cover.a))
 
 
 func set_layout(wall: SiegeFortress, terrain: String) -> void:

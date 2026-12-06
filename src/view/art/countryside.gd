@@ -8,6 +8,8 @@ var plan: CountrysideLayout.Plan
 var life := CountryLife.new()
 ## The villagers of the keep's village (CountrysideVillage), drawn before the smoke.
 var villagers := VillageLife.new()
+## Birds on the open field and the season's drift in the air (FieldLife).
+var field_life := FieldLife.new()
 var _key: String = ""
 
 
@@ -15,6 +17,7 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(villagers)
 	add_child(life)
+	add_child(field_life)
 
 
 ## Lays out the countryside of [param scene_id] round [param wall] once; returns whether it
@@ -43,8 +46,21 @@ func set_scene(
 		CountrysideDetails.courtyard(plan, scene, court, wall.x)
 	life.take(plan)
 	villagers.take(plan.village)
+	field_life.take(plan.field, castle_area(wall, plan.field), scene.season, absi(hash(scene_id)))
 	queue_redraw()
 	return true
+
+
+## The castle within its walls (projected): its ring, or everything behind a lone front wall.
+static func castle_area(wall: SiegeFortress, field: Rect2) -> Rect2:
+	if wall.ring != null:
+		var ring := wall.ring
+		var inside := Rect2(
+			ring.rear_x, ring.north_y, wall.x - ring.rear_x, ring.south_y - ring.north_y
+		)
+		return BattleSpace.PROJECTION * inside
+	var far := field.grow(4000.0)
+	return Rect2(far.position, Vector2(wall.x - far.position.x, far.size.y))
 
 
 func clear() -> void:
@@ -52,6 +68,7 @@ func clear() -> void:
 	plan = null
 	life.take(null)
 	villagers.take(null)
+	field_life.clear()
 	queue_redraw()
 
 

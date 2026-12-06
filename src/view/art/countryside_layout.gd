@@ -31,6 +31,15 @@ const SEASON_TINT: Dictionary[String, Color] = {
 	"winter": Color(0.92, 0.97, 1.04),
 	"ash": Color(0.80, 0.78, 0.72),
 }
+## The season's grade of the painted field itself (rgb multiplies, alpha drains colour):
+## the valley painting is a summer meadow, so autumn browns it, winter chills and fades it,
+## and ash leaves it grey and scorched.
+const SEASON_GRADE: Dictionary[String, Color] = {
+	"summer": Color(1.0, 1.0, 1.0, 0.0),
+	"autumn": Color(1.05, 0.99, 0.86, 0.12),
+	"winter": Color(0.97, 1.0, 1.05, 0.55),
+	"ash": Color(0.82, 0.77, 0.70, 0.62),
+}
 
 
 class Item:
@@ -65,6 +74,8 @@ class Plan:
 	var roosts: PackedVector2Array = []
 	var forest_depth := FOREST_DEPTH
 	var tint := Color.WHITE
+	## Season grade of the field (SEASON_GRADE).
+	var grade := Color(1.0, 1.0, 1.0, 0.0)
 	## Crop index of a ground cover (-1 none) and its share.
 	var cover := Vector2(-1.0, 0.0)
 	## Brook: on, x (projected), pond depth past the north edge, width.
@@ -142,6 +153,7 @@ static func compose(
 	rng.seed = hash(scene.id + terrain)
 	plan.forest = scene.forest
 	plan.tint = SEASON_TINT.get(scene.season, Color.WHITE)
+	plan.grade = SEASON_GRADE.get(scene.season, Color(1.0, 1.0, 1.0, 0.0))
 	if not scene.cover.is_empty():
 		plan.cover = Vector2(CROPS.find(scene.cover), scene.cover_share)
 	if scene.brook and front.x != 1:

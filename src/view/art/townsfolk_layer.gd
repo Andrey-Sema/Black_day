@@ -191,7 +191,7 @@ func _born(worker: bool) -> Walker:
 	walker.clothes = CLOTHES[_dice.randi() % CLOTHES.size()]
 	walker.skin = SKIN[_dice.randi() % SKIN.size()]
 	walker.hood = _dice.randf() < 0.35
-	walker.variant = _dice.randi() % TownsfolkArt.VARIANTS
+	walker.variant = TownsfolkArt.pick(_dice, worker)
 	var home := _homes[_dice.randi() % _homes.size()] if not _homes.is_empty() else _doors["keep"]
 	walker.pos = _doors.get("quarry", home) if worker else home
 	walker.pos += Vector2(_dice.randf_range(-14.0, 14.0), _dice.randf_range(-2.0, 4.0))

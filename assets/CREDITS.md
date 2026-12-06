@@ -627,3 +627,5 @@
 
 | `assets/art/fortress/march/ring_north_postern.png` | оригинальная 3D-геометрия Black Day, Blender, `tools/art/bake_gatehouse.py --north-postern` | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_corners.png` | угловые стыки кольцевой стены из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-corners` | ассет проекта | 2026-12-06 |
+| `assets/art/units/townsfolk/townsfolk_00_0.png` … `townsfolk_11_4.png` | 12 жителей × 5 раскрасок из авторской 3D-геометрии Black Day, Blender, `tools/art/bake_townsfolk.py` | ассет проекта | 2026-12-06 |
+| `assets/art/units/townsfolk/townsfolk_loads.png` | ноши жителей (мешок, ведро, корзина), Blender, `tools/art/bake_townsfolk.py --loads` | ассет проекта | 2026-12-06 |

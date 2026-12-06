@@ -141,7 +141,7 @@ func _born() -> Villager:
 	walker.clothes = TownsfolkLayer.CLOTHES[_dice.randi() % TownsfolkLayer.CLOTHES.size()]
 	walker.skin = TownsfolkLayer.SKIN[_dice.randi() % TownsfolkLayer.SKIN.size()]
 	walker.hood = _dice.randf() < 0.45
-	walker.variant = _dice.randi() % TownsfolkArt.VARIANTS
+	walker.variant = TownsfolkArt.pick(_dice, false)
 	walker.home = _dice.randi() % _places.homes.size()
 	walker.pos = _places.homes[walker.home] + Vector2(_dice.randf_range(-4.0, 4.0), 0.0)
 	walker.wait = _dice.randf_range(0.3, 2.0)

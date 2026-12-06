@@ -1,19 +1,38 @@
 class_name TownsfolkArt
 extends RefCounted
-## One townsman on the courtyard (TownsfolkLayer). Until the painted sheet comes
-## (docs/tasks/ART_TOWN_AND_MERCENARIES.md: assets/art/units/townsfolk/townsfolk_<n>.png, rows by
-## Pose, FRAMES columns of CELL px, foot at FOOT) the figure is drawn by hand: a cast shadow,
-## two legs, a tunic, arms, a head with an optional hood, and what it carries.
+## One townsman on the courtyard (TownsfolkLayer) or in the village (VillageLife). Twelve people,
+## each in five colourways, baked in Blender (tools/art/bake_townsfolk.py) into sheets of one
+## row per Pose and FRAMES columns: assets/art/units/townsfolk/townsfolk_<model>_<colour>.png.
+## A walker's variant is model * COLOURWAYS + colour ([method pick]). What they carry (sack,
+## bucket, basket) comes from townsfolk_loads.png. Without the sheets the figure is drawn by
+## hand: a cast shadow, two legs, a tunic, arms, a head with an optional hood.
 
 enum Pose { STAND, WALK, RUN, TALK, WORK, PRAY }
 
-const SHEET := "res://assets/art/units/townsfolk/townsfolk_%d.png"
-const VARIANTS: int = 6
-const CELL := Vector2(96.0, 128.0)
-const FOOT := Vector2(48.0, 120.0)
+## The people, in the bake's order: craftsman, market woman, peasant, monk, stonemason, old
+## man, burgher, maiden, baker, old woman, boy, woodsman.
+const MODELS: int = 12
+const COLOURWAYS: int = 5
+const VARIANTS: int = MODELS * COLOURWAYS
+const SHEET := "res://assets/art/units/townsfolk/townsfolk_%02d_%d.png"
+const LOADS := "res://assets/art/units/townsfolk/townsfolk_loads.png"
+## Sheet px (the bake's 44 x 54 game px cell at 3 px per game px); the foot 6 game px up.
+const CELL := Vector2(132.0, 162.0)
+const FOOT := Vector2(66.0, 144.0)
 const FRAMES: int = 8
-## Painted cells are drawn at this scale (a 128 px cell ~ a 40 px figure, beside 46 px soldiers).
-const SCALE: float = 0.31
+const SCALE: float = 1.0 / 3.0
+## Leg cycle frames per unit of Walker.step (step grows .32 per px walked): a walking person
+## covers ~15 px a stride pair, a running one ~22, so the feet do not slide.
+const WALK_FRAMES: float = 1.7
+const RUN_FRAMES: float = 1.1
+const IDLE_FPS: float = 6.0
+## Who works the quarry yard: craftsman, peasant, stonemason, woodsman.
+const WORKERS: Array[int] = [0, 2, 4, 11]
+## How often each person is met about the town (by model); the monk is rarer.
+const MEETS: Array[int] = [3, 3, 3, 1, 2, 2, 2, 3, 2, 2, 2, 2]
+## Height of each person's head above the foot (game px): where a basket sits, how high the
+## sack is slung.
+const TOP: Array[float] = [36.5, 36.5, 38.0, 36.0, 37.0, 35.0, 37.5, 36.5, 39.0, 34.5, 28.0, 36.5]
 const INK := Color("241d17")
 
 static var _sheets: Dictionary[int, Texture2D] = {}
@@ -27,7 +46,7 @@ static func figure(
 	pose: int,
 	person: TownsfolkLayer.Walker
 ) -> void:
-	var sheet := painted(person.variant % VARIANTS)
+	var sheet := painted(person.variant)
 	if sheet != null:
 		_painted(canvas, sheet, foot, facing, step, pose, person)
 		return
@@ -118,12 +137,35 @@ static func _load(
 			canvas.draw_circle(basket.position + Vector2(7.0, 0.0), 1.8, Color("9bb14a"))
 
 
+## A person for a new walker: [param worker] for the quarry crew (a trade with a tool),
+## anyone else by how often they are met; then one of their colourways.
+static func pick(dice: RandomNumberGenerator, worker: bool) -> int:
+	var model := WORKERS[dice.randi() % WORKERS.size()]
+	if not worker:
+		var total := 0
+		for meets in MEETS:
+			total += meets
+		var roll := dice.randi() % total
+		model = 0
+		while roll >= MEETS[model]:
+			roll -= MEETS[model]
+			model += 1
+	return model * COLOURWAYS + dice.randi() % COLOURWAYS
+
+
 ## The painted sheet of [param variant], or null while there is none.
 static func painted(variant: int) -> Texture2D:
-	if not _sheets.has(variant):
-		var path := SHEET % variant
-		_sheets[variant] = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	return _sheets[variant]
+	var key := posmod(variant, VARIANTS)
+	if not _sheets.has(key):
+		var path := SHEET % [key / COLOURWAYS, key % COLOURWAYS]
+		_sheets[key] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _sheets[key]
+
+
+static func _loads() -> Texture2D:
+	if not _sheets.has(-1):
+		_sheets[-1] = load(LOADS) as Texture2D if ResourceLoader.exists(LOADS) else null
+	return _sheets[-1]
 
 
 static func _painted(
@@ -135,11 +177,32 @@ static func _painted(
 	pose: int,
 	person: TownsfolkLayer.Walker
 ) -> void:
-	var moving := pose in [Pose.WALK, Pose.RUN]
-	var clock := step if moving else person.clock * 6.0
+	var clock := person.clock * IDLE_FPS
+	if pose == Pose.WALK:
+		clock = step * WALK_FRAMES
+	elif pose == Pose.RUN:
+		clock = step * RUN_FRAMES
 	var frame := int(clock) % FRAMES
-	var region := Rect2(Vector2(frame, pose) * CELL, CELL)
-	var size := CELL * SCALE
-	canvas.draw_set_transform(foot, 0.0, Vector2(facing, 1.0))
-	canvas.draw_texture_rect_region(sheet, Rect2(-FOOT * SCALE, size), region)
+	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, 0.3))
+	canvas.draw_circle(Vector2(1.5, 0.0), 7.0, Color(0.1, 0.1, 0.08, 0.26))
+	var top := TOP[posmod(person.variant, VARIANTS) / COLOURWAYS] / SCALE
+	var loads := _loads() if person.load > 0 else null
+	canvas.draw_set_transform(foot, 0.0, Vector2(facing * SCALE, SCALE))
+	if loads != null and person.load == 1:
+		# The sack is slung over the far shoulder: behind the figure.
+		_carry(canvas, loads, 0, Vector2(-10.0, -top * 0.58))
+	canvas.draw_texture_rect_region(
+		sheet, Rect2(-FOOT, CELL), Rect2(Vector2(frame, pose) * CELL, CELL)
+	)
+	if loads != null and person.load == 2:
+		_carry(canvas, loads, 1, Vector2(13.0, -top * 0.2))
+	elif loads != null and person.load == 3:
+		_carry(canvas, loads, 2, Vector2(2.0, -top * 0.94))
 	canvas.draw_set_transform(Vector2.ZERO)
+
+
+## Draws load [param cell] of the loads sheet with its foot at [param at] (sheet px).
+static func _carry(canvas: Node2D, loads: Texture2D, cell: int, at: Vector2) -> void:
+	canvas.draw_texture_rect_region(
+		loads, Rect2(at - FOOT, CELL), Rect2(Vector2(cell, 0) * CELL, CELL)
+	)

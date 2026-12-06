@@ -30,6 +30,9 @@ var _scene: String = ""
 var _moat := Vector4.ZERO
 ## The village: house level (x), plundered (y 1); see set_village.
 var _village := Vector2i(1, 0)
+## The troops on the field this frame (projected) and whether it is night, for FieldLife.
+var _troops := PackedVector2Array()
+var _night: bool = false
 
 
 func _ready() -> void:
@@ -57,6 +60,11 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 	var terrain := world.front.terrain if world.front != null else ""
 	_moat = FrontArt.moat_for(world)
 	_surface.set_shader_parameter("moat", _moat)
+	_troops.clear()
+	for squad in world.squads:
+		if not squad.members.is_empty():
+			_troops.append(BattleSpace.project(squad.anchor))
+	_night = BattleAtmosphere.mood_for(world) == BattleAtmosphere.Mood.NIGHT
 	render(camera, world.siege, world.tick + alpha, terrain, scene_id, world.bounds)
 
 
@@ -74,6 +82,7 @@ func poke(point: Vector2) -> bool:
 	if not visible:
 		return false
 	var startled := _country.life.poke(point)
+	startled = _country.field_life.poke(point) or startled
 	return _country.villagers.poke(point) or startled
 
 
@@ -117,6 +126,7 @@ func render(
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
 	_country.life.set_clock(seconds)
+	_country.field_life.watch(seconds, _troops, _night)
 	var cover := camera.grow(32.0)
 	if not _area.is_equal_approx(cover):
 		_area = cover
@@ -166,6 +176,9 @@ func _take_countryside(layout: Vector4) -> void:
 	var tint := plan.tint
 	_surface.set_shader_parameter("outskirts_tint", Vector3(tint.r, tint.g, tint.b))
 	_surface.set_shader_parameter("ground_cover", plan.cover)
+	var grade := plan.grade
+	_dressing.set_season(CountryScene.named(_scene).season, grade)
+	_surface.set_shader_parameter("field_grade", Vector4(grade.r, grade.g, grade.b, grade.a))
 	_surface.set_shader_parameter("brook", plan.brook)
 	var cliffs := CountryScene.named(_scene).cliffs
 	var tone: Color = CountryScene.CLIFFS.get(cliffs, CountryScene.CLIFFS["rock"])

@@ -38,6 +38,8 @@ uniform float forest_wave = 70.0;
 // marsh, snow): crop index (-1 none) and share.
 uniform vec3 outskirts_tint = vec3(1.0);
 uniform vec2 ground_cover = vec2(-1.0, 0.0);
+// Season grade of the painted field: rgb multiplies, w drains the colour toward grey.
+uniform vec4 field_grade = vec4(1.0, 1.0, 1.0, 0.0);
 // A brook north of the field ending in a pond: (on, x, pond depth past the edge, width).
 uniform vec4 brook = vec4(0.0);
 // Colour of the coast's bluffs (CountryScene.cliffs): grey rock or white chalk.
@@ -94,7 +96,7 @@ float cover_lie(vec2 p, float share, float past) {
 	float drifts = fbm(p * 0.0035);
 	float grain = noise(p * 0.11) * 0.55 + noise(p * 0.31) * 0.45;
 	float thick = smoothstep(0.42, 0.6, drifts + (grain - 0.5) * 0.16);
-	float dust = smoothstep(0.25, 0.75, grain) * 0.4 + 0.15;
+	float dust = smoothstep(0.25, 0.75, grain) * 0.42 + 0.28;
 	float amount = max(thick, dust) * share;
 	return clamp(mix(amount, max(amount, smoothstep(0.3, 0.5, drifts + grain * 0.1)),
 		past), 0.0, 1.0);
@@ -650,6 +652,8 @@ void fragment() {
 	float wind = 1.0 - smoothstep(edge_y - 96.0, edge_y, abs(local.y));
 	float rough = 2.9 * sin(local.x * .052) + 2.15 * sin(local.x * .142 + local.y * .07);
 	ground = paint_meadow(ground, field_position, local, rough, wind);
+	float luma = dot(ground, vec3(0.3, 0.59, 0.11));
+	ground = mix(ground, vec3(luma), field_grade.w) * field_grade.rgb;
 	float inside = 1.0 - smoothstep(-145.0, -38.0, local.x);
 	float road_bend = 32.0 * smoothstep(22.0, 387.0, local.x)
 		+ 7.0 * (1.0 - smoothstep(-242.0, -38.0, local.x));
