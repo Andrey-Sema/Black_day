@@ -62,6 +62,20 @@ const VERGES: Array[Vector3] = [
 	Vector3(2859, -0.57, 124),
 ]
 
+## The scattered patches: kind, offset from the gate (x px, y in half depths) and width.
+const SCATTER: Array[Array] = [
+	[Kind.WET_GRASS, Vector2(430, 0.71), 335.0],
+	[Kind.WET_GRASS, Vector2(-373, -0.71), 244.0],
+	[Kind.WET_GRASS, Vector2(2040, -0.52), 360.0],
+	[Kind.FERNS, Vector2(572, -0.80), 202.0],
+	[Kind.FERNS, Vector2(1560, 0.73), 202.0],
+	[Kind.FERNS, Vector2(-239, 0.79), 163.0],
+	[Kind.GARDEN, Vector2(-460, 0.63), 174.0],
+	[Kind.GARDEN, Vector2(-911, -0.56), 154.0],
+	[Kind.RUBBLE, Vector2(336, -0.35), 113.0],
+	[Kind.RUBBLE, Vector2(1331, 0.53), 118.0],
+]
+
 
 class Patch:
 	var kind: Kind
@@ -112,8 +126,8 @@ func set_season(season_name: String, grade: Color) -> void:
 	_season.set_shader_parameter("cover", Vector4(cover.r, cover.g, cover.b, cover.a))
 
 
-func set_layout(wall: SiegeFortress, terrain: String) -> void:
-	_patches = compose(wall, terrain)
+func set_layout(wall: SiegeFortress, terrain: String, seed: int = 0) -> void:
+	_patches = compose(wall, terrain, seed)
 	queue_redraw()
 
 
@@ -122,28 +136,43 @@ func _draw() -> void:
 		draw_texture_rect(TEXTURES[patch.kind], patch.rect, false, TINTS[patch.kind])
 
 
-static func compose(wall: SiegeFortress, terrain: String) -> Array[Patch]:
+## The patches of a field. [param seed] 0 lays the stock field; any other (a story scene's)
+## mirrors it north to south or not, slides and resizes each patch and leaves some verges
+## bare, so no two scenes wear the same meadow.
+static func compose(wall: SiegeFortress, terrain: String, seed: int = 0) -> Array[Patch]:
 	var result: Array[Patch] = []
 	var field := BattleSpace.PROJECTION * wall.bounds
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	var half_depth := field.size.y * 0.5
-	_place(result, Kind.WET_GRASS, gate + Vector2(430, half_depth * 0.71), 335, field, front)
-	_place(result, Kind.WET_GRASS, gate - Vector2(373, half_depth * 0.71), 244, field, front)
-	_place(result, Kind.WET_GRASS, gate + Vector2(2040, -half_depth * 0.52), 360, field, front)
-	_place(result, Kind.FERNS, gate + Vector2(572, -half_depth * 0.80), 202, field, front)
-	_place(result, Kind.FERNS, gate + Vector2(1560, half_depth * 0.73), 202, field, front)
-	_place(result, Kind.FERNS, gate + Vector2(-239, half_depth * 0.79), 163, field, front)
-	_place(result, Kind.GARDEN, gate + Vector2(-460, half_depth * 0.63), 174, field, front)
-	_place(result, Kind.GARDEN, gate - Vector2(911, half_depth * 0.56), 154, field, front)
-	_place(result, Kind.RUBBLE, gate + Vector2(336, -half_depth * 0.35), 113, field, front)
-	_place(result, Kind.RUBBLE, gate + Vector2(1331, half_depth * 0.53), 118, field, front)
+	var flip := -1.0 if seed != 0 and _h(seed, 1) < 0.5 else 1.0
+	for index in SCATTER.size():
+		var entry: Array = SCATTER[index]
+		var kind: Kind = entry[0]
+		var at: Vector2 = entry[1]
+		var width: float = entry[2]
+		if seed != 0:
+			at.x += (_h(seed, 10 + index) - 0.5) * 520.0
+			at.y = clampf(at.y + (_h(seed, 30 + index) - 0.5) * 0.3, -0.85, 0.85)
+			width *= lerpf(0.8, 1.25, _h(seed, 50 + index))
+		_place(result, kind, gate + Vector2(at.x, at.y * flip * half_depth), width, field, front)
 	for index in VERGES.size():
-		var seed := VERGES[index]
+		var verge := VERGES[index]
 		var kind := Kind.HEDGE if index % 3 == 2 else Kind.MEADOW
-		_place(result, kind, gate + Vector2(seed.x, seed.y * half_depth), seed.z, field, front)
+		var at := Vector2(verge.x, verge.y * flip)
+		var width := verge.z
+		if seed != 0:
+			if _h(seed, 100 + index) < 0.25:
+				continue
+			at.x += (_h(seed, 130 + index) - 0.5) * 160.0
+			width *= lerpf(0.8, 1.2, _h(seed, 160 + index))
+		_place(result, kind, gate + Vector2(at.x, at.y * half_depth), width, field, front)
 	_add_front(result, field, front, gate.y)
 	return result
+
+
+static func _h(seed: int, salt: int) -> float:
+	return float(absi(hash(Vector2i(seed, salt))) % 100003) / 100003.0
 
 
 static func _add_front(patches: Array[Patch], field: Rect2, front: Vector4, road: float) -> void:

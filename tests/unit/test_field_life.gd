@@ -94,3 +94,54 @@ func test_every_season_grades_the_field_and_its_decals() -> void:
 	dressing.set_season("winter", winter)
 	assert_true(dressing.material is ShaderMaterial)
 	dressing.free()
+
+
+func test_each_scene_lays_its_own_meadow_inside_the_field() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+	var field := BattleSpace.PROJECTION * wall.bounds
+	var stock := BattlefieldDressing.compose(wall, "plain")
+	var again := BattlefieldDressing.compose(wall, "plain", 0)
+	assert_eq(stock.size(), again.size(), "seed 0 is the stock field")
+	var looks: Dictionary[String, bool] = {}
+	for scene: String in ["winter_road", "cinder_yard", "salt_road", "first"]:
+		var patches := BattlefieldDressing.compose(wall, "plain", absi(hash(scene)))
+		assert_true(patches.size() >= 10, "%s keeps a meadow: %d" % [scene, patches.size()])
+		var key := ""
+		for patch in patches:
+			assert_true(field.encloses(patch.rect), "%s: inside the field" % scene)
+			key += str(patch.rect.position.round())
+		looks[key] = true
+		var same := BattlefieldDressing.compose(wall, "plain", absi(hash(scene)))
+		assert_eq(same.size(), patches.size(), "deterministic")
+	assert_eq(looks.size(), 4, "no two scenes wear the same meadow")
+
+
+func test_snow_caps_roofs_in_winter_and_leaves_summer_alone() -> void:
+	assert_true(SeasonCap.material("summer") == null)
+	assert_true(SeasonCap.material("autumn") == null)
+	var snow := SeasonCap.material("winter")
+	var ash := SeasonCap.material("ash")
+	assert_true(snow != null and ash != null)
+	var cap: Vector4 = snow.get_shader_parameter("cap")
+	assert_true(cap.x > 0.85 and cap.w > 0.5, "white and thick: %s" % cap)
+	var soot: Vector4 = ash.get_shader_parameter("cap")
+	assert_true(soot.x < 0.6 and soot.w < cap.w, "a grey dusting: %s" % soot)
+	assert_true(snow.shader == ash.shader, "one shader for every season")
+
+
+func test_landscape_labels_stay_clear_of_the_seasons_cover() -> void:
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	await frames(1)
+	SiegeView.held_labels.clear()
+	SiegeView.hold_labels = true
+	SiegeView._label(layer, Vector2(10.0, 20.0), "BREACH", Color.WHITE, 14)
+	SiegeView.hold_labels = false
+	assert_eq(SiegeView.held_labels.size(), 1, "held for the label layer, not drawn")
+	SiegeView.held_labels.clear()
+	WallGrowth.bare = true
+	assert_eq(WallGrowth.look_of(null), 0, "bare walls in winter and ash")
+	WallGrowth.bare = false
+	layer.queue_free()
+	await frames(1)

@@ -6,10 +6,27 @@ extends Node2D
 ## field (whose sky follows the camera) when the view moves. The townsfolk walking the
 ## courtyard are a child layer of their own (TownsfolkLayer), redrawn every frame.
 
+
+## The landscape's labels (engine names, breaches), drawn over it and clear of its cover.
+class Labels:
+	extends Node2D
+	var held: Array[Array] = []
+
+	func _draw() -> void:
+		for label in held:
+			var point: Vector2 = label[0]
+			var message: String = label[1]
+			var colour: Color = label[2]
+			var size: int = label[3]
+			SiegeView._label(self, point, message, colour, size)
+
+
 ## How many times the layer has been drawn (for tests and profiling).
 var redraws: int = 0
 ## The townsfolk walking the courtyard (TownsfolkLayer).
 var town := TownsfolkLayer.new()
+## The season whose cover lies on the walls, towers and buildings (CountryScene.SEASONS).
+var season: String = "summer"
 ## Shared fitted art for drawing, courtyard cover and input.
 var plots: Array[CitadelBuildings.Plot] = []
 var _world: SimWorld
@@ -20,11 +37,14 @@ var _weather := ""
 var _buildings: Dictionary = {}
 var _masonry: int = 0
 var _works: int = -1
+var _labels := Labels.new()
+var _capped := "summer"
 
 
 func _ready() -> void:
 	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
 	add_child(town)
+	add_child(_labels)
 
 
 func render(
@@ -62,8 +82,12 @@ func render(
 		and not moved
 		and not replotted
 		and masonry == _masonry
+		and season == _capped
 	):
 		return
+	if season != _capped:
+		_capped = season
+		material = SeasonCap.material(season)
 	_buildings = buildings.duplicate()
 	_masonry = masonry
 	_works = works
@@ -79,4 +103,12 @@ func _draw() -> void:
 	if _world != null:
 		redraws += 1
 		var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
+		SiegeView.held_labels.clear()
+		SiegeView.hold_labels = true
+		WallGrowth.bare = season in ["winter", "ash"]
 		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)
+		WallGrowth.bare = false
+		SiegeView.hold_labels = false
+		_labels.held = SiegeView.held_labels.duplicate()
+		SiegeView.held_labels.clear()
+		_labels.queue_redraw()

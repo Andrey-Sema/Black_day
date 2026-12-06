@@ -18,6 +18,9 @@ var _keep_view: bool = false
 var _pending_endless: bool = false
 var _ground := StonewatchGround.new()
 var _landscape := LandscapeLayer.new()
+## The story scene whose season the landscape wears, and that season.
+var _season_scene := "-"
+var _scene_season := "summer"
 var _voice := OrderVoice.new()
 var _scheduled_count: int = 0
 var _scheduled_tick: int = 0
@@ -353,6 +356,11 @@ func _process(delta: float) -> void:
 	var friendly_keep := scenario == 0 and world.assault_player == null
 	_show_village()
 	_ground.render_battle(view, world, ticker.drawn_alpha, scene_id)
+	if scene_id != _season_scene:
+		_season_scene = scene_id
+		_scene_season = CountryScene.named(scene_id).season
+	var frozen := world.front != null and world.front.weather == "winter"
+	_landscape.season = "winter" if frozen else _scene_season
 	_landscape.render(
 		world,
 		view,

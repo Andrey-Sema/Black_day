@@ -16,10 +16,14 @@ const PIECES: Array[String] = ["", "b", "c"]
 static var _sheets: Dictionary = {}
 ## Dev shots (tools/field_shot.gd --wall-look=N): every battle wears this look (-1: by seed).
 static var forced: int = -1
+## Set while a winter or burnt battle is drawn: the walls are bare (no green under snow or ash).
+static var bare: bool = false
 
 
 ## The look of the battle in [param world] (0..LOOKS-1).
 static func look_of(world: SimWorld) -> int:
+	if bare:
+		return 0
 	if forced >= 0:
 		return mini(forced, LOOKS - 1)
 	return posmod(hash([world.rng_seed, "wall growth"]), LOOKS)

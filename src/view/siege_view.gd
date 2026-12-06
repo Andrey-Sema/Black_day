@@ -7,6 +7,11 @@ const DAMAGE_BAR := Color("edba66")
 const ENEMY_RED := Color("ff6a55")
 const CAMP_FOOT_OFFSET := Vector2(0.0, 12.0)
 
+## While set, labels are kept here (point, text, colour, size) instead of drawn: the landscape
+## draws them on a layer of their own, clear of the season's cover (SeasonCap).
+static var held_labels: Array[Array] = []
+static var hold_labels: bool = false
+
 
 static func terrain(
 	canvas: Node2D,
@@ -427,6 +432,9 @@ static func _bar(canvas: Node2D, point: Vector2, width: float, hp: float) -> voi
 static func _label(
 	canvas: Node2D, point: Vector2, message: String, color: Color, size: int
 ) -> void:
+	if hold_labels:
+		held_labels.append([point, message, color, size])
+		return
 	canvas.draw_string(
 		ThemeDB.fallback_font,
 		point,

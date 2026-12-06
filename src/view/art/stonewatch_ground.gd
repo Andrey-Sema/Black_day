@@ -26,6 +26,8 @@ var _siege: SiegeBattle
 var _layout: Vector4
 var _field: Rect2
 var _scene: String = ""
+## The scene whose field the battlefield decals were laid out for.
+var _dressed_for: String = ""
 ## The fortress layout's river or hill for the shader and the countryside (FrontArt.moat_for).
 var _moat := Vector4.ZERO
 ## The village: house level (x), plundered (y 1); see set_village.
@@ -115,8 +117,10 @@ func render(
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
 		_take_gate_roads(wall)
 	var layout := FrontArt.layout_for(terrain, siege.fortress.bounds)
-	if rebuild or not _layout.is_equal_approx(layout):
-		_dressing.set_layout(siege.fortress, terrain)
+	if rebuild or not _layout.is_equal_approx(layout) or scene_id != _dressed_for:
+		var seed := absi(hash(scene_id)) if not scene_id.is_empty() else 0
+		_dressing.set_layout(siege.fortress, terrain, seed)
+		_dressed_for = scene_id
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
 	var court := CitadelBuildings.court_point(siege)

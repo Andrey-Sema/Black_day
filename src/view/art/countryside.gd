@@ -11,10 +11,28 @@ var villagers := VillageLife.new()
 ## Birds on the open field and the season's drift in the air (FieldLife).
 var field_life := FieldLife.new()
 var _key: String = ""
+## The small details (tufts, pebbles), drawn behind the props and left out of the season's cap.
+var _details := Details.new()
+
+
+class Details:
+	extends Node2D
+	var country: Countryside
+
+	func _draw() -> void:
+		if country.plan == null:
+			return
+		for item in country.plan.details:
+			var sheet := EnvironmentKit.sheet(item.sheet)
+			if sheet != null:
+				EnvironmentKit.stamp(self, sheet, item.cell, item.foot, item.size, item.tint)
 
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_details.country = self
+	_details.show_behind_parent = true
+	add_child(_details)
 	add_child(villagers)
 	add_child(life)
 	add_child(field_life)
@@ -42,6 +60,8 @@ func set_scene(
 	_key = key
 	var scene := CountryScene.named(scene_id)
 	plan = CountrysideLayout.compose(wall, terrain, scene, moat, village.x, village.y != 0, field)
+	material = SeasonCap.material(scene.season)
+	_details.queue_redraw()
 	if court.is_finite():
 		CountrysideDetails.courtyard(plan, scene, court, wall.x)
 	life.take(plan)
@@ -66,6 +86,8 @@ static func castle_area(wall: SiegeFortress, field: Rect2) -> Rect2:
 func clear() -> void:
 	_key = ""
 	plan = null
+	material = null
+	_details.queue_redraw()
 	life.take(null)
 	villagers.take(null)
 	field_life.clear()
@@ -75,10 +97,6 @@ func clear() -> void:
 func _draw() -> void:
 	if plan == null:
 		return
-	for item in plan.details:
-		var sheet := EnvironmentKit.sheet(item.sheet)
-		if sheet != null:
-			EnvironmentKit.stamp(self, sheet, item.cell, item.foot, item.size, item.tint)
 	for item in plan.items:
 		if item.life == "bob" or item.size <= 0.0 or item.cell < 0:
 			continue  # boats rock on the water in CountryLife; cell -1 carries a moving part
