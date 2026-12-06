@@ -514,12 +514,15 @@ func test_story_day_purse_splits_seventy_thirty_and_the_west_spends_its_share() 
 	assert_empty(world.validate())
 
 
-func test_west_defenders_face_west_and_broken_ones_shelter_in_the_keep() -> void:
+func test_legacy_west_defenders_face_west_and_broken_ones_shelter_in_the_keep() -> void:
 	var profile := StoryProfile.new()
 	var state := profile.prepare(db, db.story.start)
 	for i in 3:
 		state.reinforce(db.get_unit(&"archer"))
-	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var world := BattleSetup.from_replay(db, replay)
 	var wall := world.siege.fortress
 	var watched := 0
 	for squad in world.allied_squads(0):
