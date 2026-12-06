@@ -7,7 +7,7 @@ const HEAVY_LOCK: String = "A working smithy is required for heavy weapons."
 
 
 static func requires_forge(kind: StringName) -> bool:
-	return kind in [&"cannon", &"mortar", &"catapult"]
+	return kind in [&"cannon", &"bombard", &"mortar", &"catapult"]
 
 
 static func staffed(state: CampaignState, on_day: int = 0) -> bool:

@@ -86,9 +86,10 @@ func test_market_bought_metal_covers_simple_tower_but_not_heavy_or_invalid_work(
 	)
 	assert_eq(state.gold, before)
 	assert_eq(state.stock("metal"), "")
-	assert_eq(
-		WorkPermit.refusal(state, db, null, ACT.BUILD_TOWER, &"cannon"), CampaignSmithy.HEAVY_LOCK
-	)
+	for kind: StringName in [&"cannon", &"bombard", &"mortar", &"catapult"]:
+		assert_eq(
+			WorkPermit.refusal(state, db, null, ACT.BUILD_TOWER, kind), CampaignSmithy.HEAVY_LOCK
+		)
 	assert_eq(
 		CampaignFort.change(state, db, ACT.BUILD_TOWER, section, &"cannon"),
 		CampaignSmithy.HEAVY_LOCK
