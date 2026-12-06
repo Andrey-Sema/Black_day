@@ -120,9 +120,15 @@ static func _affordable(
 static func entry(world: SimWorld, lane: SiegeSegment, row: int, file: float) -> Vector2:
 	var field := world.bounds
 	var x := field.position.x + SPAWN_MARGIN + float(row) * ENTRY_SPACING
-	var y := clampf(
-		lane.center() + file, field.position.y + SPAWN_MARGIN, field.end.y - SPAWN_MARGIN
-	)
+	var first := field.position.y + SPAWN_MARGIN
+	var last := field.end.y - SPAWN_MARGIN
+	var center := lane.center()
+	if world.siege.fortress.west_march:
+		# Slide the whole formation inward near the map corners, not each individual file.
+		# That keeps different files from clamping to the same point.
+		var wing := ENTRY_SPACING * SLOT_ANGLES[-1]
+		center = clampf(center, first + wing, last - wing)
+	var y := clampf(center + file, first, last)
 	return Vector2(x, y)
 
 
@@ -141,9 +147,7 @@ static func _engine(
 static func deploy_engine(
 	world: SimWorld, director: AssaultDirector, kind: StringName, lane: SiegeSegment
 ) -> void:
-	var engine := world.siege.add_machine(
-		kind, lane.index, entry(world, lane, 0, -ENTRY_SPACING), true
-	)
+	var engine := world.siege.add_machine(kind, lane.index, _engine_entry(world, lane, kind), true)
 	engine.march_x = rally(world.siege.fortress, lane.index)
 	engine.march_speed = director.rules.march_speed
 	if kind == &"ladder":
@@ -151,6 +155,14 @@ static func deploy_engine(
 		if crew != null:
 			crew.march_x = engine.march_x
 			crew.march_speed = engine.march_speed
+
+
+static func _engine_entry(world: SimWorld, lane: SiegeSegment, kind: StringName) -> Vector2:
+	if not world.siege.fortress.west_march:
+		return entry(world, lane, 0, -ENTRY_SPACING)
+	# Separate the ladder crew/ram from both infantry files and the counter-battery.
+	var file := ENTRY_SPACING if kind == &"catapult" else -ENTRY_SPACING
+	return entry(world, lane, 2, file)
 
 
 ## West-facing siege engines have a shorter ground approach; their work point cannot be past
