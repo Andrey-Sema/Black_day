@@ -443,7 +443,14 @@ static func _through_gate(
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:
 	var current := world.get_squad(squad.target_squad_id)
-	var lost := squad.target_squad_id != -1 and (current == null or not current.is_alive())
+	var keep_order := squad.order_prioritize_keep and squad.order == SimSquad.Order.ATTACK_MOVE
+	var drop_routed := keep_order and current != null and current.routed
+	var lost := (
+		squad.target_squad_id != -1 and (current == null or not current.is_alive() or drop_routed)
+	)
+	if drop_routed:
+		squad.target_squad_id = -1
+		current = null
 	if not lost and (world.tick + squad.retarget_phase) % RETARGET_PERIOD != 0:
 		return current
 	var reach := squad.def.sight_range + squad.width()
@@ -489,7 +496,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if current != null and not candidates.has(current):
 		candidates.append(current)
 	for other in candidates:
-		if other.team == team:
+		if other.team == team or (keep_order and other.routed):
 			continue
 		var dist := anchor.distance_squared_to(other.anchor)
 		# Distance first, it is the cheapest filter. With morale weights only the reach

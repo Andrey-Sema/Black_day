@@ -31,6 +31,7 @@ var order: Order = Order.NONE
 var order_point: Vector2 = Vector2.ZERO
 var order_facing: Vector2 = Vector2.RIGHT
 var order_target_id: int = -1
+var order_prioritize_keep: bool
 var order_queue: Array[SquadOrder] = []
 var mode: Mode = Mode.ADVANCE
 var stance: Stance = Stance.DEFENSIVE
@@ -274,6 +275,7 @@ func _start_order(next: SquadOrder) -> void:
 	order_point = next.point
 	order_facing = next.facing
 	order_target_id = next.target_id
+	order_prioritize_keep = next.prioritize_keep
 	target_squad_id = -1
 
 
@@ -293,6 +295,7 @@ func finish_order() -> void:
 	AlliedWalkaround.clear(self)
 	order = Order.NONE
 	order_target_id = -1
+	order_prioritize_keep = false
 	target_squad_id = -1
 
 
@@ -316,6 +319,7 @@ func order_is_valid() -> bool:
 		order >= Order.NONE
 		and order <= Order.RETREAT
 		and order_point.is_finite()
+		and (not order_prioritize_keep or order == Order.ATTACK_MOVE)
 		and order_facing.is_finite()
 		and is_equal_approx(order_facing.length_squared(), 1.0)
 		and (order_target_id > 0 if order == Order.ATTACK else order_target_id == -1)
