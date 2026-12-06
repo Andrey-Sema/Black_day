@@ -110,8 +110,33 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 	apply_damage(world, target, damage, attacker.pos, bounty)
 
 
+static func ground_line_clear(world: SimWorld, origin: Vector2, target: Vector2) -> bool:
+	return (
+		world.siege == null
+		or not world.army_balance
+		or (
+			not world.siege.fortress.blocks_line(origin, target, 0.0)
+			and _field_shot_crossing(world.siege.works, origin, target) >= 1.0
+		)
+	)
+
+
+## Ground troops cannot fire through masonry. Fire from the wall and against elevated
+## targets is still resolved by the actual projectile height at the crossing.
+static func shot_clear(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
+	return (
+		shooter.z > 0.0
+		or target.z > 0.0
+		or shooter.def.flyer
+		or target.def.flyer
+		or ground_line_clear(world, shooter.pos, target.pos)
+	)
+
+
 ## Fire with aim lead and spread. True only if a shot was launched.
 static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
+	if not shot_clear(world, shooter, target):
+		return false
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
 		if not world.front.firearm_ready(world, shooter.team):
 			return false
@@ -134,6 +159,10 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	var rules := world.db.rules.combat
 	var drill := SquadDrill.of(world, shooter)
 	var extra_reach := drill.extra_reach if drill != null else 0
+	if shooter.z > 0.0:
+		var squad := world.get_squad(shooter.squad_id)
+		if squad != null:
+			extra_reach += roundi(squad.rampart_bonus())
 	var share := clampf(distance / (shooter.def.attack_range + extra_reach), MIN_SPREAD_SHARE, 1.2)
 	var spread := shooter.def.spread * FactionDoctrine.spread_factor(world, shooter)
 	if drill != null:
@@ -204,7 +233,18 @@ static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> b
 	if projectile.shooter_def.flyer:
 		return false
 	var wall := world.siege.fortress
-	if wall.ring != null and _blocked_by_ring(world, projectile, wall):
+	var ground := (
+		world.army_balance and projectile.origin_height == 0.0 and projectile.target_height == 0.0
+	)
+	if ground and not world.siege.works.walls.is_empty() and world.tick > projectile.launch_tick:
+		var begin := float(world.tick - 1)
+		var end := float(world.tick)
+		var impact := _field_shot_crossing(
+			world.siege.works, projectile.position_at(begin), projectile.position_at(end)
+		)
+		if impact < 1.0:
+			return _wall_miss(world, projectile, lerpf(begin, end, impact))
+	if wall.ring != null and _blocked_by_ring(world, projectile, wall, ground):
 		return true
 	if wall.side(projectile.origin) == wall.side(projectile.target):
 		return false
@@ -212,16 +252,15 @@ static func _blocked_projectile(world: SimWorld, projectile: SimProjectile) -> b
 	var crossing := lerpf(float(projectile.launch_tick), float(projectile.arrive_tick), ratio)
 	if crossing <= float(world.tick - 1) or crossing > float(world.tick):
 		return false
-	var height := projectile.height_at(crossing)
+	var height := 0.0 if ground else projectile.height_at(crossing)
 	if not wall.blocks_front_line(projectile.origin, projectile.target, height):
 		return false
-	var event := SimEvent.from_projectile(SimEvent.Type.MISS, projectile, null)
-	event.to = projectile.position_at(crossing)
-	world.events.append(event)
-	return true
+	return _wall_miss(world, projectile, crossing)
 
 
-static func _blocked_by_ring(world: SimWorld, shot: SimProjectile, wall: SiegeFortress) -> bool:
+static func _blocked_by_ring(
+	world: SimWorld, shot: SimProjectile, wall: SiegeFortress, ground: bool
+) -> bool:
 	if world.tick <= shot.launch_tick:
 		return false
 	var begin := float(world.tick - 1)
@@ -230,10 +269,26 @@ static func _blocked_by_ring(world: SimWorld, shot: SimProjectile, wall: SiegeFo
 	if impact >= 1.0:
 		return false
 	var time := lerpf(begin, end, impact)
-	if shot.height_at(time) >= wall.height:
+	if not ground and shot.height_at(time) >= wall.height:
 		return false
+	return _wall_miss(world, shot, time)
+
+
+## First intact field-wall rectangle touched by a shot; 1 means no contact.
+static func _field_shot_crossing(works: FieldWorks, from: Vector2, to: Vector2) -> float:
+	var first := 1.0
+	for piece in works.walls:
+		if piece.hp <= 0:
+			continue
+		var entry := FieldWorks._entry(works.wall_rect(piece), from, to)
+		if entry >= 0.0:
+			first = minf(first, entry)
+	return first
+
+
+static func _wall_miss(world: SimWorld, shot: SimProjectile, tick: float) -> bool:
 	var event := SimEvent.from_projectile(SimEvent.Type.MISS, shot, null)
-	event.to = shot.position_at(time)
+	event.to = shot.position_at(tick)
 	world.events.append(event)
 	return true
 
@@ -252,6 +307,14 @@ static func _impact(world: SimWorld, projectile: SimProjectile, query: Array[Sim
 			continue
 		var dist := unit.pos.distance_to(projectile.target)
 		if dist > unit.def.radius + IMPACT_RADIUS:
+			continue
+		if (
+			projectile.origin_height == 0.0
+			and unit.z == 0.0
+			and not projectile.shooter_def.flyer
+			and not unit.def.flyer
+			and not ground_line_clear(world, projectile.target, unit.pos)
+		):
 			continue
 		if dist < best or (dist == best and victim != null and unit.id < victim.id):
 			victim = unit

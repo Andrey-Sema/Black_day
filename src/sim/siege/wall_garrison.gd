@@ -13,9 +13,14 @@ static func mount(
 ) -> bool:
 	if section == null or section.hp <= 0 or section.tower_profile != &"":
 		return false
-	if siege.fortress.ring == null:
-		return _mount_legacy(world, siege, squad, section, place)
-	return _mount_ring(world, siege, squad, section, modules_hint)
+	var mounted := (
+		_mount_legacy(world, siege, squad, section, place)
+		if siege.fortress.ring == null
+		else _mount_ring(world, siege, squad, section, modules_hint)
+	)
+	if mounted and world.army_balance:
+		squad.rampart_reach = siege.catalog.number("wall_shooter_reach")
+	return mounted
 
 
 static func _mount_ring(

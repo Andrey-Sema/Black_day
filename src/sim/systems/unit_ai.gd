@@ -116,7 +116,7 @@ static func _shooter(
 				unit.cooldown_ticks = BACKUP_INTERVAL_TICKS
 			return
 		var in_formation := unit.pos.distance_to(slot) < squad.spacing()
-		if gap <= squad.attack_range() and in_formation:
+		if gap <= squad.attack_range() and in_formation and Combat.shot_clear(world, unit, target):
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
@@ -169,9 +169,15 @@ static func _target(
 ) -> SimUnit:
 	var current := world.get_unit(unit.target_id)
 	if squad.order == SimSquad.Order.ATTACK:
-		if current != null and current.is_alive() and current.squad_id == squad.order_target_id:
+		var firing := world if unit.def.is_ranged() and world.army_balance else null
+		if (
+			current != null
+			and current.is_alive()
+			and current.squad_id == squad.order_target_id
+			and (firing == null or Combat.shot_clear(firing, unit, current))
+		):
 			return current
-		var focus := _nearest_in_squad(unit, world.get_squad(squad.order_target_id), INF)
+		var focus := _nearest_in_squad(unit, world.get_squad(squad.order_target_id), INF, firing)
 		unit.target_id = focus.id if focus != null else -1
 		return focus
 	var lost := unit.target_id != -1 and (current == null or not current.is_alive())
@@ -181,7 +187,9 @@ static func _target(
 		return current
 	var best: SimUnit = null
 	if unit.def.is_ranged():
-		best = _nearest_in_squad(unit, world.get_squad(squad.target_squad_id), squad.attack_range())
+		best = _nearest_in_squad(
+			unit, world.get_squad(squad.target_squad_id), squad.attack_range(), world
+		)
 		if best == null or _gap(unit, best) > BACKUP_REACH:
 			var close := _nearest_in_grid(world, unit, BACKUP_REACH + unit.def.radius, query)
 			if close != null:
@@ -199,7 +207,9 @@ static func _target(
 
 
 ## Shooters aim at the squad their own squad engages: no wide grid search needed.
-static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> SimUnit:
+static func _nearest_in_squad(
+	unit: SimUnit, enemy: SimSquad, reach: float, firing: SimWorld = null
+) -> SimUnit:
 	if enemy == null:
 		return null
 	var best: SimUnit = null
@@ -209,6 +219,8 @@ static func _nearest_in_squad(unit: SimUnit, enemy: SimSquad, reach: float) -> S
 			continue
 		var gap := _gap(unit, other)
 		if gap <= best_gap and (best == null or gap < best_gap or other.id < best.id):
+			if firing != null and not Combat.shot_clear(firing, unit, other):
+				continue
 			best = other
 			best_gap = gap
 	return best
@@ -297,7 +309,7 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 	for member in squad.members:
 		if not member.is_alive() or member.withdrawing:
 			continue
-		var target := _nearest_in_squad(member, enemy, squad.attack_range())
+		var target := _nearest_in_squad(member, enemy, squad.attack_range(), world)
 		if (
 			target == null
 			or (

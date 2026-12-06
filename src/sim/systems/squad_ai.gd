@@ -466,7 +466,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		current = null
 	if not lost and (world.tick + squad.retarget_phase) % RETARGET_PERIOD != 0:
 		return current
-	var reach := squad.def.sight_range + squad.width()
+	var reach := squad.def.sight_range + squad.width() + squad.rampart_bonus()
 	if world.front != null:
 		reach *= world.front.visibility()
 	var weighted := world.morale != null
@@ -525,6 +525,15 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 		# Soldiers on the ground cannot cross swords with soldiers on the wall walk (and the
 		# other way round): chasing them left squads standing at the wall foot.
 		if melee and (other.wall_section >= 0) != on_wall:
+			continue
+		if (
+			not melee
+			and not on_wall
+			and other.wall_section < 0
+			and not squad.def.flyer
+			and not other.def.flyer
+			and not Combat.ground_line_clear(world, anchor, other.anchor)
+		):
 			continue
 		if not guarded.is_empty() and dist > close_sq and not _threatens(other, guarded, guard_sq):
 			continue  # beyond the line's own reach and nobody it guards is in danger
