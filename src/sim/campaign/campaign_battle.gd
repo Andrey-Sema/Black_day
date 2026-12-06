@@ -199,9 +199,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if fit <= 0:
 			continue
 		var kind := StringName(str(row["kind"]))
-		var post := CampaignDeployment.wall_of(row, wall)
+		var unit_def := SideStats.def_for(world, world.db.get_unit(kind), 0)
+		var post := CampaignDeployment.wall_of(row, wall, unit_def)
 		var spot := CampaignDeployment.spot_of(row, wall)
-		var on_wall := post >= 0 and world.db.get_unit(kind).has_tag(&"infantry")
+		var on_wall := post >= 0 and unit_def.has_tag(&"infantry")
 		if wall.ring == null and on_wall:
 			var assigned: PackedInt32Array = legacy_posts.get(post, PackedInt32Array())
 			on_wall = DataConvert.to_int(row["id"]) in assigned
@@ -210,7 +211,6 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if not spot.is_finite():
 			var pending_lane := section.index if wall.ring == null else next_section
 			anchor = wall.face(section, 0, 104.0 + pending[pending_lane] * 118.0)
-		var unit_def := world.db.get_unit(kind)
 		var to_west := false
 		if west_reserve and not spot.is_finite() and not on_wall:
 			if not unit_def.is_ranged() and kind != &"captain":
@@ -355,7 +355,7 @@ static func _legacy_wall_posts(world: SimWorld, roster: Array) -> Dictionary[int
 		if fit <= 0 or fit + count > world.siege.works.rampart_capacity(wall.segments[index]):
 			continue
 		var kind := StringName(str(row["kind"]))
-		if world.db.has_unit(kind) and world.db.get_unit(kind).has_tag(&"infantry"):
+		if CampaignDeployment.can_replay_wall_post(world, kind):
 			var ids: PackedInt32Array = posts.get(index, PackedInt32Array())
 			ids.append(DataConvert.to_int(row["id"]))
 			posts[index] = ids

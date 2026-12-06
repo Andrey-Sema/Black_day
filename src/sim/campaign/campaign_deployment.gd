@@ -182,8 +182,8 @@ static func spot_of(row: Dictionary, wall: SiegeFortress) -> Vector2:
 
 
 ## Wall section of [param row] when it is a valid index on [param wall], else -1.
-static func wall_of(row: Dictionary, wall: SiegeFortress) -> int:
-	if not row.has(WALL):
+static func wall_of(row: Dictionary, wall: SiegeFortress, def: UnitDef = null) -> int:
+	if not row.has(WALL) or (def != null and def.id == &"captain" and def.has_tag(&"cavalry")):
 		return -1
 	var index := DataConvert.to_int(row[WALL], -1)
 	return index if wall.segment(index) != null else -1
@@ -245,12 +245,12 @@ static func _post_on_wall(
 		return _post_modules(state, db, siege.fortress, rows, start)
 	var taken: Dictionary[int, int] = {}
 	for row in state.roster:
-		if row not in rows and wall_of(row, wall) >= 0:
+		if row not in rows and _can_post_on_wall(db, row) and wall_of(row, wall) >= 0:
 			var index := wall_of(row, wall)
 			taken[index] = taken.get(index, 0) + DataConvert.to_int(row.get("fit"))
 	var notice := ""
 	for row in rows:
-		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
+		if not _can_post_on_wall(db, row):
 			notice = "Only foot soldiers can man the wall."
 			continue
 		var fit := DataConvert.to_int(row.get("fit"))
@@ -277,7 +277,7 @@ static func _post_modules(
 		var preferred := start if selected else wall_of(row, wall)
 		if preferred < 0:
 			continue
-		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
+		if not _can_post_on_wall(db, row):
 			if selected:
 				return "Only foot soldiers can man the wall."
 			continue
@@ -316,7 +316,7 @@ static func assigned_modules(
 		var fit := DataConvert.to_int(row.get("fit"))
 		if slot < 0 or fit <= 0:
 			continue
-		if not db.get_unit(StringName(str(row["kind"]))).has_tag(&"infantry"):
+		if not _can_post_on_wall(db, row):
 			continue
 		var plan := modules_of(row)
 		if not WallPlaces.valid_modules(wall, plan, fit, taken):
@@ -327,6 +327,21 @@ static func assigned_modules(
 			taken[index] = true
 		posted[DataConvert.to_int(row["id"])] = plan
 	return posted
+
+
+## Replay installs use the versioned per-side definition, not today's roster.
+static func can_replay_wall_post(world: SimWorld, kind: StringName) -> bool:
+	return (
+		world.db.has_unit(kind)
+		and SideStats.def_for(world, world.db.get_unit(kind), 0).has_tag(&"infantry")
+	)
+
+
+## Live campaign preparation always uses the mounted General. Old replay installs do not
+## use these authoring methods; CampaignBattle checks the actual historical unit definition.
+static func _can_post_on_wall(db: GameDB, row: Dictionary) -> bool:
+	var kind := StringName(str(row["kind"]))
+	return kind != &"captain" and db.get_unit(kind).has_tag(&"infantry")
 
 
 ## Standing section nearest to [param start] with enough available positions, or -1.
