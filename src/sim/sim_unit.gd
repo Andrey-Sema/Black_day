@@ -6,6 +6,7 @@ extends RefCounted
 enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD, WITHDRAWING, ROUTING, FLED }
 
 var id: int
+var player_selectable: bool = true
 var squad_id: int = -1
 var slot_index: int = 0
 var def: UnitDef:

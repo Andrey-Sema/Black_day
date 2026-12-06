@@ -14,6 +14,8 @@ const BATTLE_BUILDINGS: Array[String] = [
 
 var costs: RulesCatalog.Economy
 var powder: int
+## Forecast telemetry: count expenditure, not magazine delta (destruction and supply changes).
+var powder_spent: int = 0
 var mana: int
 var armor: int
 var warehouse_lost: bool = false
@@ -25,6 +27,7 @@ var bounty: int = 0
 var found_gold: int = 0
 var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
+var well_mustering: bool = false
 ## The town's part (TownDrill): the garrison went hungry this morning; books of the art of war
 ## (branch -> two qualities).
 var hungry: bool = false
@@ -46,6 +49,7 @@ var _raid_offers: Dictionary = {}
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	costs = p_costs
+	well_mustering = DataConvert.to_bool(stocks.get(CampaignDeployment.WELL_MUSTER))
 	starting_gold = clampi(DataConvert.to_int(stocks.get("gold")), 0, costs.gold_limit)
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
@@ -74,6 +78,7 @@ func spend_powder(amount: int) -> bool:
 	if powder < amount:
 		return false
 	powder -= amount
+	powder_spent += amount
 	return true
 
 

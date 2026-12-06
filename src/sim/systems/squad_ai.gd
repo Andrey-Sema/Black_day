@@ -53,7 +53,9 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 		squad.mode = SimSquad.Mode.HOLD
 		WallPlaces.advance_walk(world, squad)
 		return
-	if squad.king_destination.is_finite():
+	if squad.autonomous_guard and world.siege != null and world.siege.keep.defense != null:
+		_keep_duty(world, squad)
+	elif squad.king_destination.is_finite():
 		squad.mode = SimSquad.Mode.ADVANCE
 		_move_anchor(world, squad, squad.king_destination, 0.0, 1.0, false)
 		if squad.anchor.x >= squad.king_destination.x:
@@ -72,6 +74,17 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 			squad.turn_to = Vector2.ZERO
 	if squad.facing != previous_facing:
 		squad.refresh_formation()
+
+
+static func _keep_duty(world: SimWorld, guard: SimSquad) -> void:
+	var defense := world.siege.keep.defense
+	var threat := defense.guard_target(world, guard)
+	guard.target_squad_id = threat.id if threat != null else -1
+	if threat != null:
+		_fight(world, guard, threat, SimSquad.Stance.DEFENSIVE)
+	else:
+		var arrived := _move_anchor(world, guard, defense.guard_post, guard.def.radius, 1.0, true)
+		guard.mode = SimSquad.Mode.HOLD if arrived else SimSquad.Mode.ADVANCE
 
 
 static func _march_reached(world: SimWorld, squad: SimSquad) -> bool:

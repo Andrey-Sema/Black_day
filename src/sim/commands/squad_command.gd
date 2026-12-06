@@ -5,12 +5,15 @@ extends SimCommand
 var squad_ids: PackedInt32Array = []
 
 
-func validate(_world: SimWorld) -> String:
+func validate(world: SimWorld) -> String:
 	if squad_ids.is_empty():
 		return "no squads"
 	for id in squad_ids:
 		if id <= 0:
 			return "invalid squad id"
+		var squad := world.get_squad(id)
+		if squad != null and squad.autonomous_guard:
+			return "the castle guard acts on its own"
 	return ""
 
 

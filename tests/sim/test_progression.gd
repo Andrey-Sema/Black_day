@@ -158,18 +158,12 @@ func test_a_standing_warehouse_sends_its_stores_on() -> void:
 	assert_eq(gold - lost.gold, full * progress.warehouse_rebuild_percent / 100)
 
 
-## Free reinforcements made the infirmary pointless in the story. It now carries a share of
-## the fallen (every fallen hero) off the field as wounded: veterans and heroes survive.
+## The infirmary keeps survivors' ranks fuller, but does not replace a fallen single-unit hero.
 func test_the_infirmary_carries_off_the_fallen() -> void:
 	var without := _battle_with_losses(false)
 	var with := _battle_with_losses(true)
-	assert_true(_hero_row(without, &"marshal").is_empty(), "a fallen marshal needs an infirmary")
-	var hero := _hero_row(with, &"marshal")
-	assert_false(hero.is_empty(), "the infirmary carries the marshal off")
-	if hero.is_empty():
-		return
-	assert_eq((hero["wounded"] as Array).size(), 1)
-	assert_true(DataConvert.to_int(hero["xp"]) > 0, "and the hero keeps learning")
+	assert_true(_hero_row(without, &"marshal").is_empty())
+	assert_true(_hero_row(with, &"marshal").is_empty(), "the marshal's whole squad was wiped")
 	var general := _hero_row(without, &"captain")
 	var general_with_infirmary := _hero_row(with, &"captain")
 	assert_eq(general.get("wounded"), [without.day + 1], "the General rests until dawn")
@@ -230,7 +224,7 @@ func _battle_with_losses(infirmary: bool) -> CampaignState:
 		if squad.team == 0:
 			var keep := 0 if squad.def.has_tag(&"hero") else squad.members.size() / 2
 			squad.members.resize(keep)
-	CampaignBattle._update_roster(state, world)
+	CampaignCasualties.update_after_battle(state, world)
 	return state
 
 

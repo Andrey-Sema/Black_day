@@ -76,9 +76,14 @@ static func rampart_refund(state: CampaignState, section: SiegeSegment) -> int:
 
 
 ## Gates are managed separately. Towers on this platform must be sold separately.
-static func rampart_blocker(siege: SiegeBattle, section: SiegeSegment) -> String:
+static func rampart_blocker(
+	siege: SiegeBattle, section: SiegeSegment, castle_rank: int = -1
+) -> String:
 	if section == null or section.gate or section.hp <= 0 or section.captured:
 		return "Choose a standing wall section, not a gate."
+	var rank := siege.keep.level if castle_rank < 0 else castle_rank
+	if CampaignDeployment.protected_postern(siege.fortress, rank, section.index):
+		return "The north postern is reserved for reinforcements."
 	for tower in siege.towers_on(section.index):
 		if tower.hp > 0:
 			return "Remove the tower before selling this wall."
@@ -91,7 +96,7 @@ static func rampart(state: CampaignState, db: GameDB, world: SimWorld, index: in
 		return "Demolish in the morning or at night."
 	var siege := _fort(state, db)
 	var section := siege.fortress.segment(index)
-	var reason := rampart_blocker(siege, section)
+	var reason := rampart_blocker(siege, section, state.building_count("castle"))
 	if not reason.is_empty():
 		return reason
 	if (
@@ -182,7 +187,11 @@ static func work(state: CampaignState, db: GameDB, point: Vector2) -> String:
 	refund = _building_refund(state, building)
 	siege.works.buildings.erase(building)
 	var remaining := state.building_count(building.kind) - 1
-	if remaining > 0 and building.kind in CampaignState.COUNTED:
+	if (
+		remaining > 0
+		and building.kind in CampaignState.COUNTED
+		and building.kind not in CampaignState.LEVELED
+	):
 		state.buildings[building.kind] = remaining
 	else:
 		state.buildings.erase(building.kind)

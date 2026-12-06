@@ -6,7 +6,7 @@ extends RefCounted
 ##   powder: gunpowder squads, mana: mages, horses: cavalry hire for boon_hire_percent
 ##   gold: battle rewards x boon_reward_percent     training: battle experience x boon_xp_percent
 ##   armor: walls take boon_wall_guard_percent less damage
-##   medicine: the infirmary carries off boon_saved_percent more of the fallen
+##   medicine grants a free rank-I infirmary through StoryProfile
 
 ## Effects that last a scene and the unit tag whose hire they make cheaper (if any).
 const LASTING: Dictionary[String, StringName] = {
@@ -44,12 +44,6 @@ static func xp_percent(rules: ProgressRules, boons: PackedStringArray) -> int:
 ## Percent less damage walls take with [param boons].
 static func wall_guard(rules: ProgressRules, boons: PackedStringArray) -> int:
 	return rules.boon_wall_guard_percent if "armor" in boons else 0
-
-
-## Percent of a squad's fallen an infirmary carries off as wounded with [param boons].
-static func saved_percent(rules: ProgressRules, boons: PackedStringArray) -> int:
-	var bonus := rules.boon_saved_percent if "medicine" in boons else 0
-	return mini(100, rules.infirmary_saved_percent + bonus)
 
 
 ## Boons read from a save: known lasting effects, each once. Null for anything else; saves

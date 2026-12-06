@@ -13,6 +13,8 @@ const SPACING_FACTOR: float = 2.4  ## distance between files/ranks in body radii
 
 var id: int
 var team: int
+## Garrison of the landmark: player orders must never leave this post.
+var autonomous_guard: bool = false
 var def: UnitDef
 var members: Array[SimUnit] = []
 var anchor: Vector2:
@@ -58,6 +60,8 @@ var veteran_grade: int = 0
 var drill: SquadDrill = null
 var initial_members: int
 var resolve: int = 100
+## Ferdinand's emergency guard has no morale or combat withdrawal.
+var morale_immune: bool = false
 var shock: int = 0
 var routed: bool = false
 ## Rally bookkeeping (BattleMorale): calm ticks gathered while routed, rallies so far, the

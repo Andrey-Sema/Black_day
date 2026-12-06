@@ -222,10 +222,23 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	return t("The enemy reached the keep.") if result < 0 else ""
 
 
+static func campaign_stocks(state: CampaignState, powder: int) -> String:
+	var reserved := int(not state.story_assault and state.building_count("castle") > 0)
+	return (
+		t("%d powder  ·  %d crystals  ·  %d/%d squads")
+		% [powder, state.mana, state.roster.size() + reserved, state.squad_cap() + reserved]
+	)
+
+
 static func campaign_gold(state: CampaignState, world: SimWorld, fighting: bool) -> int:
 	if fighting and world.assault_player != null:
 		return world.assault_player.gold_left()
-	return state.gold + (world.supplies.found_gold if fighting else 0)
+	var extra := 0
+	if fighting:
+		extra = world.supplies.found_gold
+		if world.siege != null and world.siege.castle_events != null:
+			extra += world.siege.castle_events.corruption_gold
+	return state.gold + extra
 
 
 static func campaign_dawn_visible(state: CampaignState) -> bool:

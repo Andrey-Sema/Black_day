@@ -21,6 +21,12 @@ func test_raven_reserve_must_be_held_by_a_live_squad() -> void:
 	var task := world.opening
 	assert_true(task != null and task.kind == "reserve")
 	assert_false(task.complete)
+	# A freshly mustered garrison is not an assigned reserve.
+	for t in range(1, task.needed + 8):
+		world.tick = t
+		task.update(world)
+	assert_eq(task.held, 0)
+	assert_false(task.complete)
 	var squad := world.spawn_squad(&"swordsman", 0, task.point, Vector2.RIGHT)
 	for t in range(1, task.needed + 8):
 		world.tick = t

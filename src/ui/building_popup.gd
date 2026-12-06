@@ -11,7 +11,7 @@ signal requested(action: String, argument: String)
 signal page_requested(id: StringName)
 
 ## Buildings that open the popup.
-const KINDS: Array[String] = ["quarry", "market", "barracks"]
+const KINDS: Array[String] = ["quarry", "market", "barracks", "house", "tenement"]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
 const PICK_MARGIN: float = 14.0
@@ -21,6 +21,8 @@ const TITLES: Dictionary[String, String] = {
 	"quarry": "Quarry",
 	"market": "Market",
 	"barracks": "Barracks",
+	"house": "House",
+	"tenement": "Tenement",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -86,6 +88,7 @@ func _init() -> void:
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
 	_add("market_up", "Upgrade", "build", "market", "Raise the market a level.")
+	_add("house_up", "Upgrade", "build", "house", "Upgrade housing for more reservists.")
 	_add("repeat", "Hire like yesterday", "repeat_hires", "", "Hire yesterday's squads again.")
 	var army := Button.new()
 	army.focus_mode = Control.FOCUS_NONE
@@ -177,7 +180,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 ## Wrapped captions compute their height after the card widths have been assigned. Fit
 ## again after layout so opening near the bottom never keeps the old, taller bounds.
 func _fit_market_after_layout() -> void:
-	if visible and kind == "market":
+	if visible and kind in ["market", "house", "tenement"]:
 		_reposition.call_deferred()
 
 
@@ -206,6 +209,10 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_market(state, managing)
 		"barracks":
 			_barracks(state, managing)
+		"house":
+			_house(state, managing)
+		"tenement":
+			_tenement(state)
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
 
@@ -406,10 +413,48 @@ func _barracks(state: CampaignState, managing: bool) -> void:
 		tr("Squads %d/%d · barracks %d")
 		% [state.roster.size(), state.squad_cap(), state.building_count("barracks")]
 	)
-	_note.text = tr("Every barracks houses more squads. Hire them on the army page.")
+	_note.text = tr("Barracks drill: +2 attack and armor. Up to six squads, lowest tier first.")
+	_note.text += "\n" + tr("Priority: melee infantry, then cavalry, then foot shooters.")
 	var army := _buttons["army"]
 	army.visible = true
 	army.disabled = not managing
 	var repeat := _buttons["repeat"]
 	repeat.visible = true
 	repeat.disabled = not managing or state.hires_yesterday.is_empty()
+
+
+func _house(state: CampaignState, managing: bool) -> void:
+	var level := Settlement.house_level(state)
+	var limit := state.building_limit("house")
+	var capacity := Settlement.reserve_cap(state)
+	var current_tier := Settlement.refill_tier(level)
+	_state.text = (
+		tr("Housing level %d/%d · townsfolk %d/%d")
+		% [level, limit, TownLife.population(state), capacity]
+	)
+	_note.text = (
+		tr("Free reservists: %d. They refill squads up to tier %d or work the quarry.")
+		% [state.reserve, current_tier]
+	)
+	if level < limit:
+		var next_tier := Settlement.refill_tier(level + 1)
+		var next_cap := Settlement.housing_capacity(state.settlement_rules, level + 1)
+		_note.text += (
+			"\n" + tr("Next level: %d townsfolk, squads up to tier %d.") % [next_cap, next_tier]
+		)
+	var upgrade := _buttons["house_up"]
+	upgrade.visible = state.can_build("house")
+	upgrade.text = tr("Upgrade · %d g") % state.building_price("house")
+	upgrade.disabled = not managing or state.gold < state.building_price("house")
+
+
+func _tenement(state: CampaignState) -> void:
+	_state.text = (
+		tr("Tenements %d/%d · %d g per morning")
+		% [
+			state.building_count("tenement"),
+			state.building_limit("tenement"),
+			Settlement.paying_tenements(state) * state.economy.tenement_daily,
+		]
+	)
+	_note.text = tr("Each housing level supports one tenement. Extra tenements do not earn gold.")

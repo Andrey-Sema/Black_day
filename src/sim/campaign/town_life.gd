@@ -38,11 +38,11 @@ static func soldiers(state: CampaignState) -> int:
 
 
 ## Gold the day's food costs at the market (town.food_tenths a mouth, rounded up).
-static func food_cost(state: CampaignState) -> int:
+static func food_cost(state: CampaignState, new_townsfolk: int = 0) -> int:
 	var rules := rules_of(state)
 	if rules == null:
 		return 0
-	return (rules.food_tenths * (population(state) + soldiers(state)) + 9) / 10
+	return (rules.food_tenths * (population(state) + soldiers(state) + new_townsfolk) + 9) / 10
 
 
 ## Dawn, before the upkeep: the market sells the day's food. Without a working market, or
@@ -93,12 +93,8 @@ static func settle_houses(state: CampaignState) -> int:
 	if rules == null or houses == null or Settlement.house_level(state) == 0:
 		return 0
 	var before := population(state)
-	var growth := houses.house_daily_reserve
 	var market := state.working("market")
-	if market:
-		growth = growth * (100 + rules.market_growth_percent) / 100
-	var room := maxi(0, Settlement.reserve_cap(state) - population(state))
-	state.reserve += mini(growth, room)
+	state.reserve += house_growth(state, market)
 	if not market:
 		var spread := rules.hungry_loss_max - rules.hungry_loss_min + 1
 		var loss := rules.hungry_loss_min + roll(state, "exodus", 0, spread)
@@ -106,6 +102,17 @@ static func settle_houses(state: CampaignState) -> int:
 		state.reserve -= from_reserve
 		state.quarry_crew = maxi(0, state.quarry_crew - (loss - from_reserve))
 	return population(state) - before
+
+
+## New people arrive before the bill for breakfast. Shared by the forecast and actual dawn.
+static func house_growth(state: CampaignState, market: bool) -> int:
+	var rules := rules_of(state)
+	if rules == null or state.settlement_rules == null:
+		return 0
+	var growth := state.settlement_rules.house_daily_reserve
+	if market:
+		growth = growth * (100 + rules.market_growth_percent) / 100
+	return mini(growth, maxi(0, Settlement.reserve_cap(state) - population(state)))
 
 
 ## The morning's lines for the summary: food bought or hunger, townsfolk come or gone.
@@ -417,6 +424,12 @@ static func write(state: CampaignState) -> Dictionary:
 	}
 	if not state.market_preorder.is_empty():
 		data["preorder"] = state.market_preorder
+	if state.powder_assault_sample != Vector2i.ZERO:
+		var sample := state.powder_assault_sample
+		data["powder_assault"] = [sample.x, sample.y]
+	if state.powder_raid_sample != Vector2i.ZERO:
+		var sample := state.powder_raid_sample
+		data["powder_raid"] = [sample.x, sample.y]
 	return data
 
 
@@ -449,6 +462,8 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 	for branch: Variant in books as Dictionary:
 		if str(branch) not in BRANCHES or not valid_stats(books[branch]):
 			return false
+	state.powder_assault_sample = PowderForecast.read_sample(data.get("powder_assault"))
+	state.powder_raid_sample = PowderForecast.read_sample(data.get("powder_raid"))
 	state.hungry = DataConvert.to_bool(data.get("hungry"))
 	state.kits = kits
 	state.mercenaries_today = hired

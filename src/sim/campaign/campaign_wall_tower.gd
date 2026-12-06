@@ -7,6 +7,10 @@ extends RefCounted
 static func buy(
 	state: CampaignState, siege: SiegeBattle, section: int, profile: StringName
 ) -> String:
+	if CampaignDeployment.protected_postern(
+		siege.fortress, state.building_count("castle"), section
+	):
+		return "The north postern is reserved for reinforcements."
 	var refusal := WallTowerWorks.blocker(siege, section, profile)
 	if not refusal.is_empty():
 		return refusal

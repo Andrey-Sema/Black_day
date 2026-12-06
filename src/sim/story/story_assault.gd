@@ -444,7 +444,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	state.powder = mini(state.powder_cap(), world.supplies.powder)
 	state.mana = world.supplies.mana
 	var before := state.roster.size()
-	CampaignBattle._update_roster(state, world)
+	CampaignCasualties.update_after_battle(state, world)
 	state.last_rating = CampaignBattle.rating(state.economy, before - state.roster.size())
 	state.summary = "The keep is taken."
 	state.check_integrity()

@@ -62,7 +62,7 @@ const TOPICS: Array[Array] = [
 			+ " castle (1700 health, more with its upgrades) or by holding it for 45 s with none of"
 			+ " your soldiers beside it: keep a reserve in the courtyard. Every day you hire in the"
 			+ " morning, fight the assault, then repair and buy at night. The castle upgrade (keep"
-			+ " page) adds health, archers on its towers and swordsmen at the gate. A clean"
+			+ " page) adds health, firing battlements and an autonomous gate guard. A clean"
 			+ " defence pays more:"
 			+ " no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
 		),

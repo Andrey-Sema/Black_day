@@ -27,6 +27,8 @@ func before_each() -> void:
 
 
 func test_a_click_on_each_building_opens_its_popup() -> void:
+	assert_eq(_state.build(_db, "tenement"), "")
+	_world = BattleSetup.from_replay(_db, CampaignBattle.scenario(_state, _db))
 	for kind: String in BuildingPopup.KINDS:
 		var building := _building(kind)
 		assert_true(building != null, "%s stands in the keep" % kind)
@@ -252,4 +254,18 @@ func test_market_preorder_uses_the_selected_category() -> void:
 	assert_eq(TownLife.reserve_stall(_state, "book"), "")
 	_popup.refresh(_state, _world)
 	assert_true(_popup._reserve_submit.disabled)
+	_popup.free()
+
+
+func test_the_house_explains_what_the_next_level_unlocks() -> void:
+	_popup.open("house", Vector2(400, 300), Vector2(1600, 900))
+	_popup.refresh(_state, _world)
+	assert_true(
+		_popup._note.text.contains(tr("Next level: %d townsfolk, squads up to tier %d.") % [20, 3])
+	)
+	_button("house_up").pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["build", "house"]))
+	assert_eq(_state.build(_db, "house"), "")
+	assert_eq(Settlement.reserve_cap(_state), 20)
+	assert_eq(Settlement.refill_tier(Settlement.house_level(_state)), 3)
 	_popup.free()

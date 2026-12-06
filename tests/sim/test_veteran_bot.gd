@@ -132,6 +132,16 @@ func test_the_veteran_repairs_breaches_before_buying_works() -> void:
 	var walls: Array = state.fort["walls"]
 	var edge := walls.size() - 1
 	walls[edge] = 0
+	# A new fortress has a cannon and arquebusiers. Neither belongs in a bow-only test.
+	var towers: Dictionary = state.fort["towers"]
+	for site: String in towers.keys():
+		if str(towers[site]["kind"]) == "cannon":
+			towers.erase(site)
+	state.roster = state.roster.filter(
+		func(row: Dictionary) -> bool:
+			return not db.get_unit(StringName(str(row["kind"]))).has_tag(&"gunpowder")
+	)
+	assert_false(VeteranCampaignBot._uses_powder(db, state))
 	var initial_powder := state.powder
 	StoryBot.prepare(db, state, false, true)
 	var repaired: Array = state.fort["walls"]
@@ -139,6 +149,15 @@ func test_the_veteran_repairs_breaches_before_buying_works() -> void:
 		DataConvert.to_int(repaired[edge]) > 0, "even a breach away from the gate is closed"
 	)
 	assert_eq(state.powder, initial_powder, "a bow garrison saves the powder shipment")
+
+
+func test_the_veteran_resupplies_actual_powder_users_at_the_new_capacity() -> void:
+	var state := _first_scene()
+	assert_true(VeteranCampaignBot._uses_powder(db, state))
+	var before := state.powder
+	assert_true(before < state.powder_cap() / 2)
+	StoryBot.prepare(db, state, false, true)
+	assert_eq(state.powder, before + state.powder_shipment())
 
 
 func _fixture_world() -> SimWorld:

@@ -35,10 +35,48 @@ static func prepare(
 	if veteran and not thrifty:
 		VeteranCampaignBot.prepare(db, state)
 		study(db, state)
+		post_unassigned_shooters(db, state)
 		return
 	_basic(db, state)
 	if not thrifty:
 		spend_rest(db, state)
+
+	post_unassigned_shooters(db, state)
+
+
+## The scripted player posts shooters using the same preparation order as a human.
+## The new well muster is for unassigned squads; it is not a free wall deployment.
+static func post_unassigned_shooters(db: GameDB, state: CampaignState) -> void:
+	if state.story_assault or not state.can_manage():
+		return
+	var wall := _fortress(db, state)
+	var center := wall.segments.size() / 2
+	var assigned := 0
+	var offsets: Array[int] = [0, -1, 1, -2, 2]
+	for row in state.roster:
+		var def := db.get_unit(StringName(str(row["kind"])))
+		if (
+			not def.is_ranged()
+			or not def.has_tag(&"infantry")
+			or DataConvert.to_int(row["fit"]) <= 0
+		):
+			continue
+		if row.has(CampaignDeployment.WALL) or row.has(CampaignDeployment.SPOT):
+			assigned += 1
+			continue
+		var offset := offsets[assigned % offsets.size()] * wall.lane_stride
+		var segment := wall.segments[clampi(center + offset, 0, wall.segments.size() - 1)]
+		var point := Vector2(wall.x, segment.center())
+		var ids := PackedInt32Array([DataConvert.to_int(row["id"])])
+		if wall.ring != null and wall.west_field and assigned % 3 == 1:
+			var west := wall.ring.rear_section_at(segment.center())
+			if west != null:
+				var rear := wall.ring.rect(west).get_center()
+				if CampaignDeployment.post(state, db, ids, rear).is_empty():
+					assigned += 1
+					continue
+		if CampaignDeployment.post(state, db, ids, point).is_empty():
+			assigned += 1
 
 
 ## Spends the gold left after the basic preparation: towers first, then troops, keeping
