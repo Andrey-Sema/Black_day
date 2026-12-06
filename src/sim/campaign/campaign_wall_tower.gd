@@ -27,8 +27,12 @@ static func buy(
 	)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
+	var smithy := CampaignSmithy.tower_refusal(state, profile)
+	if not smithy.is_empty():
+		return smithy
 	if not WallTowerWorks.build(siege, section, profile):
 		return "A wall tower needs an intact section without a gate."
+	CampaignSmithy.pay_tower(state)
 	state.pay("fort", cost)
 	CampaignFort.store(state, siege)
 	return ""

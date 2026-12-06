@@ -224,10 +224,11 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 
 static func campaign_stocks(state: CampaignState, powder: int) -> String:
 	var reserved := int(not state.story_assault and state.building_count("castle") > 0)
-	return (
+	var stocks := (
 		t("%d powder  ·  %d crystals  ·  %d/%d squads")
 		% [powder, state.mana, state.roster.size() + reserved, state.squad_cap() + reserved]
 	)
+	return stocks if state.story_assault else stocks + "  ·  " + t("%d metal") % state.metal
 
 
 static func campaign_gold(state: CampaignState, world: SimWorld, fighting: bool) -> int:

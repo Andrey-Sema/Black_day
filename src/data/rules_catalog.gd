@@ -558,11 +558,12 @@ func _valid_number(path: String, raw: Variant, limit_key: String = "") -> bool:
 		errors.append("rules.%s: expected a number, got %s" % [path, raw])
 		return false
 	var key := path if limit_key.is_empty() else limit_key
-	if not LIMITS.has(key):
+	var limits := TownRules.LIMITS if key.begins_with("town.") else LIMITS
+	if not limits.has(key) and not SettlementRules.BOW_LIMITS.has(key):
 		errors.append("rules.%s: no range declared in RulesLimits.LIMITS" % key)
 		return false
 	var value := DataConvert.to_float(raw)
-	var limit := LIMITS[key]
+	var limit: Vector2 = limits.get(key, SettlementRules.BOW_LIMITS.get(key, Vector2.ZERO))
 	if value < limit.x or value > limit.y:
 		errors.append("rules.%s: %s is outside %s..%s" % [path, raw, limit.x, limit.y])
 		return false

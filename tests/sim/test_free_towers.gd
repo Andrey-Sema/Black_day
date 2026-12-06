@@ -100,6 +100,7 @@ func test_a_tower_shoots_from_where_it_stands() -> void:
 
 func test_campaign_towers_go_where_the_player_clicked_and_survive_a_save() -> void:
 	var state := CampaignState.start(db, 7, 1, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var field := CampaignFort.field_for(db, state.fort)
 	var wall := SiegeFortress.new(db.siege, field)
 	var section := wall.segments[2]

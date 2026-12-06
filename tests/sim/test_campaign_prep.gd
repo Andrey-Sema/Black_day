@@ -8,6 +8,7 @@ const ACTION := SiegeCommand.Action
 func test_one_click_repairs_rebuilds_and_rehires() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 11, 1, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var bare := state.fort.duplicate(true)
 	assert_eq(CampaignFort.change(state, db, ACTION.BUILD_TOWER, 2, &"arrow"), "")
 	state.fort_plan = CampaignFort.plan_of(state.fort)

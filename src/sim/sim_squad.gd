@@ -365,3 +365,8 @@ func cohesion_error() -> float:
 
 func anchor_velocity(tick_rate: int) -> Vector2:
 	return (anchor - prev_anchor) * float(tick_rate)
+
+
+## Weapon reach including the ranged school's last research stage.
+func attack_range() -> float:
+	return def.attack_range + (drill.extra_reach if drill != null else 0)

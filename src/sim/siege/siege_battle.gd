@@ -164,6 +164,8 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
+	if section.gate and CampaignSmithy.siege_gate_blocked(world, self):
+		return
 	if section.dismantled or section.captured or section.heat_until > world.tick:
 		return
 	if section.hp == 0 and fortress.occupied(section, world.units):

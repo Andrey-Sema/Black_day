@@ -4,6 +4,7 @@ extends TestCase
 func test_all_outer_sites_can_be_built_and_recalled_from_a_checkpoint() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 22, 0, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var replay := CampaignBattle.scenario(state, db)
 	var world := BattleSetup.from_replay(db, replay)
 	assert_eq(world.bounds, Rect2(-128, 0, 4224, 1664))

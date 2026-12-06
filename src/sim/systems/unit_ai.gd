@@ -116,7 +116,7 @@ static func _shooter(
 				unit.cooldown_ticks = BACKUP_INTERVAL_TICKS
 			return
 		var in_formation := unit.pos.distance_to(slot) < squad.spacing()
-		if gap <= unit.def.attack_range and in_formation:
+		if gap <= squad.attack_range() and in_formation:
 			unit.state = SimUnit.State.ATTACKING
 			if unit.cooldown_ticks == 0 and squad.fire_mode == SimSquad.FireMode.AT_WILL:
 				Combat.fire(world, unit, target)
@@ -181,9 +181,7 @@ static func _target(
 		return current
 	var best: SimUnit = null
 	if unit.def.is_ranged():
-		best = _nearest_in_squad(
-			unit, world.get_squad(squad.target_squad_id), unit.def.attack_range
-		)
+		best = _nearest_in_squad(unit, world.get_squad(squad.target_squad_id), squad.attack_range())
 		if best == null or _gap(unit, best) > BACKUP_REACH:
 			var close := _nearest_in_grid(world, unit, BACKUP_REACH + unit.def.radius, query)
 			if close != null:
@@ -299,7 +297,7 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 	for member in squad.members:
 		if not member.is_alive() or member.withdrawing:
 			continue
-		var target := _nearest_in_squad(member, enemy, member.def.attack_range)
+		var target := _nearest_in_squad(member, enemy, squad.attack_range())
 		if (
 			target == null
 			or (

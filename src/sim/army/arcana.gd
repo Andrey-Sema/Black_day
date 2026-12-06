@@ -82,7 +82,9 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 			amount = rules.fire_splash_warded if warded(world, other) else rules.fire_splash_damage
 		elif not grenade:
 			amount = rules.mage_splash_warded if warded(world, other) else rules.mage_splash_damage
-		Combat.apply_damage(world, other, amount, shot.target)
+		if shot.school_shot_percent > 0:
+			amount = roundi(amount * (100 + shot.school_shot_percent) / 100.0)
+		Combat.apply_damage(world, other, amount, shot.target, shot.school_kill_gold)
 	if grenade:
 		var impact_event := SimEvent.new()
 		impact_event.type = SimEvent.Type.IMPACT

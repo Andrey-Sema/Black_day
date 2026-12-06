@@ -158,6 +158,7 @@ func test_garrison_and_heroes_grow_stronger_and_the_attackers_weaker() -> void:
 ## save allows, and the story's checkpoint failed to load.
 func test_a_save_after_a_battle_with_sturdier_towers_and_castle_loads() -> void:
 	var state := CampaignState.start(db, 13, 1, 0)
+	CampaignSupplyFixture.stock(db, state, 2)
 	state.mana = 1000
 	for i in 7:
 		Doctrine.buy(state, db, "castle")

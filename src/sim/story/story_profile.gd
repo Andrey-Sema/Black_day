@@ -238,6 +238,7 @@ func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 	# The new site's first day is provisioned, just like the opening mission. Feeding and
 	# upkeep begin at its second dawn, after the player has had time to build a market.
 	for entry in state.roster:
+		entry.erase(Tiltyard.PROMOTED_DAY)
 		entry.erase(CampaignDeployment.SPOT)
 		entry.erase(CampaignDeployment.WALL)
 		entry.erase(CampaignDeployment.MODULES)

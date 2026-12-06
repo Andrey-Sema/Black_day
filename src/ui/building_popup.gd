@@ -11,18 +11,24 @@ signal requested(action: String, argument: String)
 signal page_requested(id: StringName)
 
 ## Buildings that open the popup.
-const KINDS: Array[String] = ["quarry", "market", "barracks", "house", "tenement"]
+const KINDS: Array[String] = [
+	"quarry", "market", "barracks", "house", "tenement", "tiltyard", "school", "smithy"
+]
 ## Field px around a building's footprint that still count as a click on it (its picture
 ## rises above the footprint).
 const PICK_MARGIN: float = 14.0
 const DEFAULT_WIDTH: float = 380.0
-const MARKET_WIDTH: float = 490.0
+const MARKET_WIDTH: float = 565.0
+const MARKET_STAPLES: int = 3
 const TITLES: Dictionary[String, String] = {
 	"quarry": "Quarry",
 	"market": "Market",
 	"barracks": "Barracks",
 	"house": "House",
 	"tenement": "Tenement",
+	"tiltyard": "Tiltyard",
+	"school": "School of bow and powder",
+	"smithy": "Smithy",
 }
 
 const RESERVATION_NAMES: Dictionary[String, String] = {
@@ -40,6 +46,7 @@ var _actions := HFlowContainer.new()
 var _buttons: Dictionary[String, Button] = {}
 var _market_body := VBoxContainer.new()
 var _market_grid := GridContainer.new()
+var _market_scroll := ScrollContainer.new()
 var _market_art := TextureRect.new()
 var _market_cards: Array[PanelContainer] = []
 var _market_captions: Array[Label] = []
@@ -48,6 +55,8 @@ var _market_level := -1
 var _reserve_choice := OptionButton.new()
 var _reserve_submit := Button.new()
 var _reserve_note := Label.new()
+var _tilt := TiltyardMenu.new()
+var _school_panel := BowSchoolPanel.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
 
@@ -84,9 +93,18 @@ func _init() -> void:
 	body.add_child(_note)
 	body.add_child(_market_body)
 	_build_market()
+	body.add_child(_tilt)
+	_tilt.promoted.connect(func(choice: String) -> void: requested.emit("promote", choice))
+	body.add_child(_school_panel)
+	_school_panel.research.connect(
+		func(stage: int) -> void: requested.emit("school_research", str(stage))
+	)
 	body.add_child(_actions)
 	_add("crew_less", "− Worker", "crew", "-1", "Bring a quarry worker back to the houses.")
 	_add("crew_more", "+ Worker", "crew", "1", "Send a townsman to work the quarry.")
+	_add("smithy_less", "− Worker", "smithy_crew", "-1", "Release a smithy worker.")
+	_add("smithy_more", "+ Worker", "smithy_crew", "1", "Assign a townsman to the smithy.")
+	_add("smithy_up", "Upgrade", "build", "smithy", "Raise the smithy a level.")
 	_add("market_up", "Upgrade", "build", "market", "Raise the market a level.")
 	_add("house_up", "Upgrade", "build", "house", "Upgrade housing for more reservists.")
 	_add("repeat", "Hire like yesterday", "repeat_hires", "", "Hire yesterday's squads again.")
@@ -165,9 +183,16 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	kind = which
 	_at = at
 	_viewport_size = viewport_size
-	custom_minimum_size.x = MARKET_WIDTH if which == "market" else DEFAULT_WIDTH
+	custom_minimum_size.x = (
+		minf(MARKET_WIDTH, viewport_size.x - 16.0) if which == "market" else DEFAULT_WIDTH
+	)
+	if which == "market":
+		_market_grid.columns = 3 if viewport_size.x >= MARKET_WIDTH + 16.0 else 2
+		_market_scroll.custom_minimum_size.y = clampf(viewport_size.y - 310.0, 106.0, 270.0)
 	_market_level = -1
 	_market_body.visible = false
+	_tilt.visible = which == "tiltyard"
+	_school_panel.visible = which == "school"
 	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
@@ -180,7 +205,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 ## Wrapped captions compute their height after the card widths have been assigned. Fit
 ## again after layout so opening near the bottom never keeps the old, taller bounds.
 func _fit_market_after_layout() -> void:
-	if visible and kind in ["market", "house", "tenement"]:
+	if visible and kind in ["market", "house", "tenement", "tiltyard", "school", "smithy"]:
 		_reposition.call_deferred()
 
 
@@ -211,8 +236,23 @@ func refresh(state: CampaignState, world: SimWorld = null) -> void:
 			_barracks(state, managing)
 		"house":
 			_house(state, managing)
+		"smithy":
+			_smithy(state, managing)
 		"tenement":
 			_tenement(state)
+		"tiltyard":
+			_state.text = (
+				tr("Daily promotions %d/%d")
+				% [Tiltyard.used(state), state.settlement_rules.tiltyard_daily_promotions]
+			)
+			_note.text = tr(
+				"Melee infantry and cavalry train automatically. Promotions keep the squad in its branch."
+			)
+			_tilt.refresh(state, world.db if world != null else null)
+		"school":
+			_state.text = ""
+			_note.text = ""
+			_school_panel.refresh(state, world.db if world != null else null)
 	if not managing:
 		_note.text += "\n" + tr("Orders here are given in the morning or at night.")
 
@@ -249,8 +289,11 @@ func _build_market() -> void:
 	_market_grid.columns = 2
 	_market_grid.add_theme_constant_override("h_separation", 6)
 	_market_grid.add_theme_constant_override("v_separation", 5)
-	_market_body.add_child(_market_grid)
-	for index in 6:
+	_market_body.add_child(_market_scroll)
+	_market_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_market_scroll.add_child(_market_grid)
+	_market_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for index in MARKET_STAPLES + TownLife.MAX_STALL:
 		var frame := PanelContainer.new()
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("221f1a")
@@ -270,6 +313,9 @@ func _build_market() -> void:
 		elif index == 1:
 			_add("crystals", "Crystals", "stock", "mana", "Buy a pack of mana crystals.", card)
 			button = _buttons["crystals"]
+		elif index == 2:
+			_add("metal", "Metal", "stock", "metal", "Buy metal for towers and armor kits.", card)
+			button = _buttons["metal"]
 		else:
 			button = Button.new()
 			button.focus_mode = Control.FOCUS_NONE
@@ -328,7 +374,7 @@ func _preorder(state: CampaignState, working: bool) -> void:
 
 func _market(state: CampaignState, managing: bool) -> void:
 	var level := state.building_count("market")
-	var slots := 4 if level >= 2 else 2
+	var slots := TownLife.offer_slots(state)
 	var working := managing and state.working("market")
 	_market_body.show()
 	_market_art.texture = (
@@ -364,6 +410,19 @@ func _market(state: CampaignState, managing: bool) -> void:
 		if rules != null
 		else tr("Crystals unlock doctrine ranks.")
 	)
+	var metal := _buttons["metal"]
+	var town := state.town_rules
+	metal.show()
+	metal.text = tr("Metal · %d g") % state.stock_price("metal")
+	metal.disabled = (
+		not working
+		or town == null
+		or state.gold < town.metal_price
+		or state.metal > town.metal_cap - town.metal_shipment
+	)
+	_market_captions[2].text = (
+		tr("+%d metal · %d in store") % [town.metal_shipment, state.metal] if town != null else ""
+	)
 	for index in _market_offers.size():
 		_offer_card(state, index, slots, working)
 	_preorder(state, working)
@@ -377,12 +436,12 @@ func _market(state: CampaignState, managing: bool) -> void:
 
 
 func _offer_card(state: CampaignState, index: int, slots: int, working: bool) -> void:
-	var frame := _market_cards[index + 2]
+	var frame := _market_cards[index + MARKET_STAPLES]
 	frame.visible = index < slots
 	if not frame.visible:
 		return
 	var button := _market_offers[index]
-	var caption := _market_captions[index + 2]
+	var caption := _market_captions[index + MARKET_STAPLES]
 	if index >= state.stall.size():
 		button.text = tr("Sold out")
 		button.disabled = true
@@ -406,6 +465,41 @@ func _offer_card(state: CampaignState, index: int, slots: int, working: bool) ->
 			)
 		)
 	)
+
+
+func _smithy(state: CampaignState, managing: bool) -> void:
+	var rules := state.town_rules
+	if rules == null:
+		return
+	var level := state.building_count("smithy")
+	_state.text = (
+		tr("Smithy %d/%d · %d metal in store")
+		% [level, state.building_limit("smithy"), state.metal]
+	)
+	_note.text = (
+		tr("Workers %d/%d · free townsfolk %d")
+		% [state.smithy_crew, rules.smithy_crew_cap, state.reserve]
+	)
+	if not state.working("market"):
+		_note.text += "\n" + tr("The smithy needs a working market.")
+	else:
+		var dawn := state.day + 1
+		_note.text += "\n" + tr("Metal at dawn: +%d") % CampaignSmithy.metal_at_dawn(state, dawn)
+		if CampaignSmithy.full(state, dawn):
+			var span := CampaignSmithy.income_range(state)
+			_note.text += "\n" + tr("Smithy sales at dawn: %d–%d gold") % [span.x, span.y]
+		else:
+			_note.text += "\n" + tr("Two workers unlock sales and garrison armor.")
+	var less := _buttons["smithy_less"]
+	var more := _buttons["smithy_more"]
+	var upgrade := _buttons["smithy_up"]
+	less.visible = true
+	more.visible = true
+	less.disabled = not managing or state.smithy_crew <= 0
+	more.disabled = not managing or state.smithy_crew >= rules.smithy_crew_cap or state.reserve <= 0
+	upgrade.visible = state.can_build("smithy")
+	upgrade.text = tr("Upgrade · %d g") % state.building_price("smithy")
+	upgrade.disabled = not managing or state.gold < state.building_price("smithy")
 
 
 func _barracks(state: CampaignState, managing: bool) -> void:

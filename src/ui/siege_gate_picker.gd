@@ -70,3 +70,25 @@ static func repair_reason(
 	if not squads.any(func(squad: SimSquad) -> bool: return squad.def.has_tag(&"sapper")):
 		return UiHints.NEEDS_SAPPERS
 	return ""
+
+
+static func repair_quote(
+	world: SimWorld,
+	gate: SiegeSegment,
+	squads: Array[SimSquad],
+	management: bool,
+	preparation: CampaignState,
+	economy: RulesCatalog.Economy,
+	gold: int
+) -> PackedStringArray:
+	var reason := repair_reason(world.siege, gate, squads, management)
+	if reason.is_empty():
+		if management and preparation != null:
+			reason = CampaignSmithy.gate_refusal(preparation)
+		elif CampaignSmithy.siege_gate_blocked(world, world.siege):
+			reason = CampaignSmithy.GATE_LOCK
+	var price := CampaignFort.repair_price(economy, gate) if management and economy != null else -1
+	if reason.is_empty() and gold >= 0 and price > gold:
+		reason = TranslationServer.translate(&"Not enough gold.")
+	var cost := "\n" + TranslationServer.translate(&"%d gold") % price if price >= 0 else ""
+	return PackedStringArray([reason, cost])

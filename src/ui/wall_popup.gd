@@ -328,7 +328,11 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		var price := CampaignFort.repair_price(campaign.economy, section)
 		price = Doctrine.discount(campaign, "repair_percent", price)
 		repair.text = tr("Repair · %d g") % price
-		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
+		var blocked := CampaignSmithy.gate_refusal(campaign) if section.gate else ""
+		repair.disabled = (
+			section.hp >= section.max_hp or campaign.gold < price or not blocked.is_empty()
+		)
+		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], blocked)
 		repair.show()
 	elif section.gate:
 		_door_order = ACTION.CLOSE_GATE if section.leaves_open else ACTION.OPEN_GATE

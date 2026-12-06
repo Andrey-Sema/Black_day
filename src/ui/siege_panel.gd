@@ -1,13 +1,7 @@
 class_name SiegePanel
 extends PanelContainer
-## Siege status at the top right (gate, time, threats, the commander's notices), and the
-## siege actions sorted into three pages of the command bar's Building section: gates,
-## towers and field walls, and traps. Right-click an enemy engine to attack it.
 
-## [param site]: where on the wall a tower goes or which tower to upgrade (field y, -1: the
-## middle of the section).
 signal order_requested(operation: SiegeCommand.Action, target: int, profile: StringName, site: int)
-## A wall, tower or trap to build on the open field: the battlefield waits for the click.
 signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 
 const ACTION := SiegeCommand.Action
@@ -41,6 +35,7 @@ var _gate_info: Label
 var _sources: SiegeCatalog
 var _reasons: Dictionary[int, String] = {}
 var _costs: Dictionary[int, String] = {}
+var _preparation: CampaignState
 var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
 var _gold: int = -1
 var _described_tower: SiegeProfile
@@ -199,10 +194,10 @@ func _profile_buttons(
 		_show_profile(profiles.values()[0] as SiegeProfile, tower)
 
 
-## Why [param action] is unavailable now ("" when it is available), for other views of the
-## same actions such as the wall popup.
 func reason_for(action: SiegeCommand.Action, profile: StringName = &"") -> String:
 	var reason: String = _reasons.get(action, "")
+	if reason.is_empty() and action == ACTION.BUILD_TOWER and _preparation != null:
+		reason = CampaignSmithy.tower_refusal(_preparation, profile)
 	if reason.is_empty() and action == ACTION.BUILD_TOWER and _gold >= 0:
 		var price := tower_cost(profile)
 		if price > _gold:
@@ -210,7 +205,6 @@ func reason_for(action: SiegeCommand.Action, profile: StringName = &"") -> Strin
 	return reason
 
 
-## The selected section's action tooltip, also used by its popup.
 func tip(action: SiegeCommand.Action) -> String:
 	var hint: String = UiHints.SIEGE.get(action, "")
 	return UiHints.compose(hint, reason_for(action)) + _costs.get(action, "")
@@ -273,11 +267,16 @@ func _mark_sections() -> void:
 
 
 func update_scenario(
-	world: SimWorld, squads: Array[SimSquad], management: bool = false, gold: int = -1
+	world: SimWorld,
+	squads: Array[SimSquad],
+	management: bool = false,
+	gold: int = -1,
+	preparation: CampaignState = null
 ) -> void:
 	var siege := world.siege
 	if siege == null:
 		return
+	_preparation = preparation
 	_mark_sections()
 	var phase := siege.phase
 	var wall := siege.fortress
@@ -348,15 +347,11 @@ func update_scenario(
 func _update_gate_repair(
 	world: SimWorld, gate: SiegeSegment, squads: Array[SimSquad], management: bool
 ) -> void:
-	var reason := SiegeGatePicker.repair_reason(world.siege, gate, squads, management)
-	var price := (
-		CampaignFort.repair_price(_economy, gate) if management and _economy != null else -1
+	var quote := SiegeGatePicker.repair_quote(
+		world, gate, squads, management, _preparation, _economy, _gold
 	)
-	if reason.is_empty() and _gold >= 0 and price > _gold:
-		reason = tr("Not enough gold.")
-	_gate_repair.disabled = not reason.is_empty()
-	var cost := "\n" + tr("%d gold") % price if price >= 0 else ""
-	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], reason) + cost
+	_gate_repair.disabled = not quote[0].is_empty()
+	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0]) + quote[1]
 	_gate_info.text = _gates.describe(world.siege.fortress, gate)
 
 
@@ -393,11 +388,13 @@ func _profile_state(
 		buttons[id].tooltip_text = UiHints.compose(hint, blocked) + _price(operation, profile)
 
 
-## "\n<price> gold" of building [param profile] while fortification work is for sale, else "".
 func _price(operation: SiegeCommand.Action, profile: SiegeProfile) -> String:
 	if _economy == null:
 		return ""
-	return "\n" + tr("%d gold") % CampaignFort.cost_of(_economy, operation, profile)
+	var price := "\n" + tr("%d gold") % CampaignFort.cost_of(_economy, operation, profile)
+	if _preparation != null and operation == ACTION.BUILD_TOWER and _preparation.town_rules != null:
+		price += " · " + tr("%d metal") % _preparation.town_rules.tower_metal
+	return price
 
 
 func _campaign_availability(
@@ -415,6 +412,12 @@ func _campaign_availability(
 			section = picked
 	_reasons.erase(ACTION.REPAIR)  # paid with gold in the morning: no sappers needed
 	_block(ACTION.REPAIR, not siege.needs_repair(section), UiHints.NO_DAMAGE)
+	if (
+		section.gate
+		and _preparation != null
+		and not CampaignSmithy.gate_refusal(_preparation).is_empty()
+	):
+		_reasons[ACTION.REPAIR] = CampaignSmithy.GATE_LOCK
 	for action in SiegeCommand.SQUAD_ACTIONS:
 		if action not in [ACTION.REPAIR, ACTION.MOUNT]:  # "send up" posts squads on the wall
 			_block(action, true, UiHints.NOT_NOW)
@@ -467,7 +470,6 @@ func _availability(siege: SiegeBattle, gate: SiegeSegment, squads: Array[SimSqua
 	_block(ACTION.IGNITE_TRAP, squads.is_empty(), UiHints.NO_SQUAD)
 
 
-## Disables [param action] for [param reason] when [param blocked]; the last reason wins.
 func _block(action: int, blocked: bool, reason: String) -> void:
 	if blocked:
 		_reasons[action] = reason
@@ -538,8 +540,6 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 	return label
 
 
-## The tower card for [param profile]: what a new tower of this kind does.
-## The card of a tower (on the towers page) or a trap (on the traps page).
 func _show_profile(profile: SiegeProfile, tower: bool) -> void:
 	var rows: Array = [[tr("Damage"), str(profile.damage)], [tr("Reach"), "%.0f" % profile.reach]]
 	if tower:

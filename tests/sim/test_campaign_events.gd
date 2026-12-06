@@ -41,6 +41,8 @@ func test_hard_mode_no_longer_bars_the_higher_tiers() -> void:
 func test_hard_allows_eight_towers() -> void:
 	var state := _hard_state()
 	state.earn("assault", 3000)  # room for more than eight arrow towers (230 gold each)
+	CampaignSupplyFixture.stock(db, state, 3)
+	CampaignSupplyFixture.stock(db, state, 3)
 	var built := 0
 	var walls: Array = state.fort.get("walls", [])
 	for section in walls.size():
@@ -92,6 +94,7 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 	assert_true(state.gate_broken, "the next battle too")
 	assert_eq(state.traitor_bonus, 600, "the fallen weigh on the next roll, capped")
 	state.phase = CampaignState.Phase.NIGHT
+	CampaignSupplyFixture.commission(db, state)
 	var gold := state.gold
 	assert_eq(CampaignEvents.repair_gate(state), "")
 	assert_false(state.gate_broken)
@@ -103,8 +106,8 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 
 func test_saboteurs_blow_up_or_idle_towers_the_castle_and_buildings() -> void:
 	var state := CampaignState.start(db, 9, AssaultDirector.Difficulty.VETERAN, 0)
+	CampaignSupplyFixture.stock(db, state)
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 2, &"arrow"), "")
-	assert_eq(state.build(db, "market"), "")
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var siege := world.siege

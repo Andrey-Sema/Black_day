@@ -282,7 +282,7 @@ static func _melee(
 	if _cycle_charge(world, squad, target):
 		return
 	squad.mode = SimSquad.Mode.ENGAGE
-	var contact := squad.def.radius + target.def.radius + squad.def.attack_range * 0.8
+	var contact := squad.def.radius + target.def.radius + squad.attack_range() * 0.8
 	_move_anchor(world, squad, contact_point(squad, target), contact, 1.0, false)
 	if stance == SimSquad.Stance.DEFENSIVE:
 		squad.mode = SimSquad.Mode.HOLD
@@ -358,7 +358,7 @@ static func _shooters(
 		_move_anchor(world, squad, retreat_point, 0.0, RETREAT_SPEED, false)
 		return
 	squad.mode = SimSquad.Mode.ENGAGE
-	var stop := squad.def.radius + target.def.radius + squad.def.attack_range * 0.85
+	var stop := squad.def.radius + target.def.radius + squad.attack_range() * 0.85
 	_move_anchor(world, squad, target.anchor, stop, 1.0, false)
 
 

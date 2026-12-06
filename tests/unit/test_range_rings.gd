@@ -50,6 +50,7 @@ func test_selected_shooters_and_towers_near_the_pointer_show_their_reach() -> vo
 func test_clicking_a_tower_only_fortifies_the_selected_tower() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 75, 0, 0)
+	CampaignSupplyFixture.stock(db, state)
 	var area := Vector2(610, 325)
 	assert_eq(CampaignFort.change(state, db, ACTION.BUILD_TOWER, -1, &"arrow", -1, area), "")
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))

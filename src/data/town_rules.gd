@@ -7,6 +7,51 @@ extends RefCounted
 ## cheaper; the mercenary camp sells dear soldiers past the tier requirements.
 ## See src/sim/campaign/town_life.gd (between battles) and town_drill.gd (in battle).
 
+const LIMITS: Dictionary[String, Vector2] = {
+	"town.tax_low": Vector2(0, 50),
+	"town.tax_high": Vector2(0, 50),
+	"town.tax_top": Vector2(0, 50),
+	"town.food_tenths": Vector2(0, 50),
+	"town.market_growth_percent": Vector2(0, 500),
+	"town.hungry_loss_min": Vector2(0, 30),
+	"town.hungry_loss_max": Vector2(0, 30),
+	"town.hunger_percent": Vector2(0, 60),
+	"town.market_upgrade_cost": Vector2(0, 5000),
+	"town.stall_offers": Vector2(0, 6),
+	"town.stall_basic_offers": Vector2(0, 6),
+	"town.smithy_crew_cap": Vector2(2, 2),
+	"town.smithy_upgrade_cost": Vector2(1, 5000),
+	"town.smithy_metal_one": Vector2(0, 100),
+	"town.smithy_metal_full": Vector2(0, 100),
+	"town.smithy_metal_upgrade": Vector2(0, 100),
+	"town.smithy_gold_min": Vector2(0, 100),
+	"town.smithy_gold_max": Vector2(0, 100),
+	"town.smithy_gold_upgrade_min": Vector2(0, 100),
+	"town.smithy_gold_upgrade_max": Vector2(0, 100),
+	"town.metal_cap": Vector2(3, 999),
+	"town.metal_price": Vector2(1, 10000),
+	"town.metal_shipment": Vector2(1, 100),
+	"town.armor_kit_metal": Vector2(1, 100),
+	"town.tower_metal": Vector2(1, 100),
+	"town.stall_powder_price": Vector2(1, 10000),
+	"town.stall_powder_shipment": Vector2(1, 1000),
+	"town.voucher_min_percent": Vector2(1, 90),
+	"town.voucher_max_percent": Vector2(1, 90),
+	"town.voucher_price_percent": Vector2(1, 100),
+	"town.book_price": Vector2(1, 5000),
+	"town.book_percent": Vector2(0, 100),
+	"town.book_ward_percent": Vector2(0, 90),
+	"town.cathedral_morale_percent": Vector2(0, 100),
+	"town.cathedral_undead_ward_percent": Vector2(0, 90),
+	"town.cathedral_top_tax_percent": Vector2(0, 100),
+	"town.cathedral_traitor_percent": Vector2(0, 100),
+	"town.armory_daily_kits": Vector2(0, 30),
+	"town.armory_kit_cap": Vector2(0, 30),
+	"town.armory_kit_percent": Vector2(0, 90),
+	"town.mercenary_daily_hires": Vector2(0, 10),
+	"town.mercenary_flee_percent": Vector2(1, 100),
+}
+
 ## Every townsman pays tax_low or tax_high gold each morning (even odds), with a cathedral
 ## tax_top gold with [member cathedral_top_tax_percent] percent chance.
 var tax_low: int
@@ -31,6 +76,21 @@ var market_upgrade_cost: int
 ## what it saves. Book of the art of war: a branch's squads get book_percent percent more of
 ## two of their qualities and shrug off book_ward_percent percent of every blow to their resolve.
 var stall_offers: int
+var stall_basic_offers: int
+var smithy_crew_cap: int
+var smithy_upgrade_cost: int
+var smithy_metal_one: int
+var smithy_metal_full: int
+var smithy_metal_upgrade: int
+var smithy_gold_min: int
+var smithy_gold_max: int
+var smithy_gold_upgrade_min: int
+var smithy_gold_upgrade_max: int
+var metal_cap: int
+var metal_price: int
+var metal_shipment: int
+var armor_kit_metal: int
+var tower_metal: int
 var stall_powder_price: int
 var stall_powder_shipment: int
 var voucher_min_percent: int

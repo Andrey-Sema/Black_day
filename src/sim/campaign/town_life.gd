@@ -8,7 +8,6 @@ extends RefCounted
 ## Bounds a save may hold.
 const MAX_KITS: int = 30
 const MAX_STALL: int = 6
-const BASIC_STALL: int = 2
 const RESERVED_SUPPLY_PERCENT: int = 80
 const MAX_MERCENARIES: int = 10
 ## Qualities a book of the art of war may teach; "aim" only to shooters and mages.
@@ -25,7 +24,7 @@ static func rules_of(state: CampaignState) -> TownRules:
 
 ## Townsfolk of the keep: the reserve at hand and the quarry's crew.
 static func population(state: CampaignState) -> int:
-	return state.reserve + state.quarry_crew
+	return state.reserve + state.quarry_crew + state.smithy_crew
 
 
 ## Soldiers who eat: every man of the roster, fit or wounded.
@@ -100,7 +99,9 @@ static func settle_houses(state: CampaignState) -> int:
 		var loss := rules.hungry_loss_min + roll(state, "exodus", 0, spread)
 		var from_reserve := mini(loss, state.reserve)
 		state.reserve -= from_reserve
-		state.quarry_crew = maxi(0, state.quarry_crew - (loss - from_reserve))
+		var from_quarry := mini(loss - from_reserve, state.quarry_crew)
+		state.quarry_crew -= from_quarry
+		state.smithy_crew = maxi(0, state.smithy_crew - (loss - from_reserve - from_quarry))
 	return population(state) - before
 
 
@@ -138,9 +139,39 @@ static func morning_notes(state: CampaignState, food: int) -> PackedStringArray:
 	return notes
 
 
+static func income_notes(
+	state: CampaignState,
+	taxes: int,
+	village: int,
+	plundered: bool,
+	smithy_gold: int,
+	treasury: int,
+	food: int
+) -> PackedStringArray:
+	var lines := PackedStringArray()
+	if taxes > 0:
+		lines.append("Townsfolk taxes: +%d gold" % taxes)
+	if village > 0:
+		var note := (
+			"Village taxes: +%d gold (plundered in the raid)"
+			if plundered
+			else "Village taxes: +%d gold"
+		)
+		lines.append(note % village)
+	if smithy_gold > 0:
+		lines.append("Smithy sales: +%d gold" % smithy_gold)
+	if treasury > 0:
+		lines.append("Doctrines: +%d gold" % treasury)
+	lines.append_array(morning_notes(state, food))
+	return lines
+
+
 ## Dawn: the armory forges its kits, the mercenaries' camp opens anew, the stall is restocked.
 static func morning(state: CampaignState) -> void:
 	state.mercenaries_today = 0
+	var rules := rules_of(state)
+	if rules != null:
+		state.metal = mini(rules.metal_cap, state.metal + CampaignSmithy.metal_at_dawn(state))
 	forge(state)
 	if state.working("market") and not state.market_preorder.is_empty():
 		var category := state.market_preorder
@@ -152,8 +183,14 @@ static func morning(state: CampaignState) -> void:
 
 static func forge(state: CampaignState) -> void:
 	var rules := rules_of(state)
-	if rules != null and state.working("armory"):
-		state.kits = mini(rules.armory_kit_cap, state.kits + rules.armory_daily_kits)
+	if rules == null or not state.working("armory") or not CampaignSmithy.staffed(state):
+		return
+	var free := maxi(0, rules.armory_kit_cap - state.kits)
+	var yield_count := mini(
+		mini(free, rules.armory_daily_kits), state.metal / rules.armor_kit_metal
+	)
+	state.kits += yield_count
+	state.metal -= yield_count * rules.armor_kit_metal
 
 
 ## A building just raised: the armory's first kits, or a new market delivery.
@@ -220,7 +257,7 @@ static func open_stall(
 	var attempt := 0
 	if expanding:
 		attempt = 64
-		limit = mini(limit, state.stall.size() + maxi(0, limit - BASIC_STALL))
+		limit = mini(limit, state.stall.size() + maxi(0, limit - rules.stall_basic_offers))
 	if not expanding and limit > 0 and reserved in PREORDERS:
 		var delivery := _offer(state, rules, 96, reserved)
 		if not delivery.is_empty():
@@ -243,7 +280,7 @@ static func offer_slots(state: CampaignState) -> int:
 	return (
 		rules.stall_offers
 		if state.building_count("market") >= 2
-		else mini(BASIC_STALL, rules.stall_offers)
+		else mini(rules.stall_basic_offers, rules.stall_offers)
 	)
 
 
@@ -370,10 +407,14 @@ static func powder_lot_size(state: CampaignState, offer: Dictionary) -> int:
 
 
 ## A roll in 0..[param sides]-1 for [param what] (the [param index]th of the day).
-static func roll(state: CampaignState, what: String, index: int, sides: int) -> int:
+static func roll(
+	state: CampaignState, what: String, index: int, sides: int, on_day: int = 0
+) -> int:
 	if sides <= 1:
 		return 0
-	return posmod(hash([state.seed_value, state.days_before, state.day, what, index]), sides)
+	return posmod(
+		hash([state.seed_value, state.days_before, maxi(state.day, on_day), what, index]), sides
+	)
 
 
 ## Whether stall offer [param raw] read from a save is one the game can make.
@@ -417,11 +458,15 @@ static func write(state: CampaignState) -> Dictionary:
 	var data := {
 		"hungry": state.hungry,
 		"kits": state.kits,
+		"metal": state.metal,
+		"smithy_crew": state.smithy_crew,
 		"stall": state.stall,
 		"vouchers": state.vouchers,
 		"books": state.books,
 		"mercenaries": state.mercenaries_today,
 	}
+	if state.bow_school_stage > 0:
+		data[BowSchool.KEY] = state.bow_school_stage
 	if not state.market_preorder.is_empty():
 		data["preorder"] = state.market_preorder
 	if state.powder_assault_sample != Vector2i.ZERO:
@@ -440,11 +485,22 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 		return false
 	var data: Dictionary = raw
 	var kits := DataConvert.to_int(data.get("kits"), -1)
+	var rules := rules_of(state)
+	var metal_limit := rules.metal_cap if rules != null else 0
+	var crew_limit := (
+		rules.smithy_crew_cap if rules != null and state.buildings.has("smithy") else 0
+	)
+	var metal := DataConvert.to_int(data.get("metal", 0), -1)
+	var smithy_crew := DataConvert.to_int(data.get("smithy_crew", 0), -1)
+	if metal < 0 or metal > metal_limit or smithy_crew < 0 or smithy_crew > crew_limit:
+		return false
 	var hired := DataConvert.to_int(data.get("mercenaries"), -1)
 	var stall: Variant = data.get("stall", [])
 	var vouchers: Variant = data.get("vouchers", {})
 	var books: Variant = data.get("books", {})
 	var preorder: Variant = data.get("preorder", "")
+	if not BowSchool.read(state, data.get(BowSchool.KEY, 0)):
+		return false
 	if not preorder is String or (preorder != "" and preorder not in PREORDERS):
 		return false
 	if kits < 0 or kits > MAX_KITS or hired < 0 or hired > MAX_MERCENARIES:
@@ -466,6 +522,8 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 	state.powder_raid_sample = PowderForecast.read_sample(data.get("powder_raid"))
 	state.hungry = DataConvert.to_bool(data.get("hungry"))
 	state.kits = kits
+	state.metal = metal
+	state.smithy_crew = smithy_crew
 	state.mercenaries_today = hired
 	state.market_preorder = str(preorder)
 	state.stall.clear()

@@ -37,7 +37,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"mana": state.mana,
 		"armor":
 		(
-			(2 if state.working("smithy") else 0)
+			(2 if CampaignSmithy.full(state) else 0)
 			+ (KeepWorks.armor(state.keep_rules, state.keep) if state.keep_rules != null else 0)
 		),
 		"fort":
@@ -45,6 +45,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"castle": state.building_count("castle"),
 		"hard": CampaignEvents.hard(state),
 		"gate_broken": state.gate_broken,
+		"smithy_working": CampaignSmithy.staffed(state),
 		"traitor_bonus": state.traitor_bonus,
 		"sabotage": _sabotage_targets(state),
 		"roster": state.roster.duplicate(true),
@@ -54,6 +55,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"quarry_workers": Settlement.quarry_workers(state),
 		"school": state.working("school"),
 		"barracks_drill": state.working("barracks"),
+		Tiltyard.ACTIVE: not state.story_assault and state.working(Settlement.TILTYARD),
 		"hungry": state.hungry,
 		"books": state.books.duplicate(true),
 		"doctrine": Doctrine.battle_effects(state),
@@ -64,6 +66,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	if db != null and not state.story_assault and DataConvert.to_bool(state.fort.get("west_field")):
 		replay.setup[SiegeBattle.WEST_SUPPORT_V2] = true
 	var works: Dictionary = replay.setup["campaign"]
+	BowSchool.prepare(state, db, works)
 	if raid and db != null:
 		works["raid_offers"] = _raid_offers(state, db)
 		works["raid_kits"] = state.kits
@@ -164,6 +167,9 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var barracks_drill := PackedInt32Array()
 	if DataConvert.to_bool(configuration.get("barracks_drill")):
 		barracks_drill = BarracksDrill.select_squads(world.db, roster)
+	var yard_drill := PackedInt32Array()
+	if DataConvert.to_bool(configuration.get(Tiltyard.ACTIVE)):
+		yard_drill = Tiltyard.training(world.db, roster)
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
@@ -201,7 +207,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
-		Settlement.equip(world, squad, row)
+		if DataConvert.to_int(row["id"]) in yard_drill:
+			Tiltyard.equip(world, squad)
+		if (
+			not configuration.has(Tiltyard.ACTIVE)
+			or str(row.get(Settlement.DRILL, "")) != Settlement.TILTYARD
+		):
+			Settlement.equip(world, squad, row)
 		BattleSupplies.drill_garrison(world, squad)
 		if DataConvert.to_int(row["id"]) in barracks_drill:
 			BarracksDrill.apply(world.db.rules.buildings, squad)
@@ -478,6 +490,10 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	amount += amount * Doctrine.value(state, "reward_percent") / 100
 	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
 	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
+	if world.supplies.shooter_gold > 0:
+		reward += state.earn(
+			"school_raid" if raid else "school_assault", world.supplies.shooter_gold
+		)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)

@@ -35,14 +35,16 @@ static func melee_chance(world: SimWorld, attacker: SimUnit, victim: SimUnit) ->
 
 ## Situation-free part of a shot's crit chance, decided when the shooter lets loose: aimed
 ## shots gain, shots past crit_far_share of the range lose half.
-static func aim_chance(world: SimWorld, shooter: SimUnit, distance: float) -> int:
+static func aim_chance(
+	world: SimWorld, shooter: SimUnit, distance: float, extra_reach: int = 0
+) -> int:
 	if shooter.def.crit_chance <= 0:
 		return 0
 	var rules := world.db.rules.combat
 	var chance := shooter.def.crit_chance
 	if shooter.still_ticks >= rules.crit_aim_ticks:
 		chance += rules.crit_aimed
-	if distance > shooter.def.attack_range * rules.crit_far_share:
+	if distance > (shooter.def.attack_range + extra_reach) * rules.crit_far_share:
 		chance /= 2
 	return chance
 

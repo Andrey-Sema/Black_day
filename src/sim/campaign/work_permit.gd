@@ -35,6 +35,9 @@ static func refusal(
 			var limit := state.event_rules.hard_tower_limit
 			if siege.towers.size() + siege.works.towers.size() >= limit:
 				return "Hard: at most %d towers on the wall and the field." % limit
+		var smithy := CampaignSmithy.tower_refusal(state, profile)
+		if not smithy.is_empty():
+			return smithy
 	if profile == &"mine" and state.powder < state.economy.powder_per_mine:
 		return "Keep at least %d powder to detonate a mine." % state.economy.powder_per_mine
 	return ""

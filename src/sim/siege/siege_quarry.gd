@@ -69,6 +69,8 @@ static func _mend(world: SimWorld, siege: SiegeBattle, rules: SettlementRules) -
 		pieces = pieces.duplicate()
 		pieces.append_array(wall.ring.rear_sections())
 	for section in pieces:
+		if section.gate and CampaignSmithy.siege_gate_blocked(world, siege):
+			continue
 		var gap := section.max_hp - section.hp
 		if section.hp > 0 and gap > wall_gap and not section.captured:
 			worst_wall = section

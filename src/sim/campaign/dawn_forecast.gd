@@ -33,4 +33,5 @@ static func food(state: CampaignState) -> int:
 ## The forecast line for the campaign panel.
 static func line(state: CampaignState) -> Array:
 	var gain := income(state, state.day + 1) + Doctrine.value(state, "income")
+	gain += CampaignSmithy.income(state, state.day + 1)
 	return ["Dawn: +%d income · −%d upkeep · −%d food", [gain, upkeep(state), food(state)]]

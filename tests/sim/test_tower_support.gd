@@ -81,6 +81,7 @@ func test_the_sapper_tower_repairs_around_it_and_collapses_mines() -> void:
 
 func test_each_tower_and_trap_has_its_own_price() -> void:
 	var state := CampaignState.start(_db, 11, 1, 0)
+	CampaignSupplyFixture.stock(_db, state)
 	assert_true(state.gold >= 400, "start gold pays for the works below")
 	var gold := state.gold
 	assert_eq(CampaignFort.change(state, _db, ACTION.BUILD_TOWER, 1, &"watch"), "")

@@ -319,7 +319,10 @@ static func _on_wall_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> 
 		return true
 	var place := Vector2i(task.target, 0)
 	if task.operation == SiegeCommand.Action.REPAIR:
-		if not siege.needs_repair(section):
+		if (
+			not siege.needs_repair(section)
+			or (section.gate and CampaignSmithy.siege_gate_blocked(world, siege))
+		):
 			return true
 	elif section.hp == 0:
 		return true
@@ -448,7 +451,7 @@ static func _hit_engine(world: SimWorld, squad: SimSquad, machine: SiegeMachine)
 	var siege := world.siege
 	var wall := siege.fortress
 	var shoot := squad.def.is_ranged() and squad.fire_mode != SimSquad.FireMode.HOLD_FIRE
-	var weapon_range := squad.def.attack_range
+	var weapon_range := squad.attack_range()
 	if not shoot and squad.def.is_ranged():
 		weapon_range = UnitAI.BACKUP_REACH
 	var reach := weapon_range + squad.def.radius + 12.0
@@ -494,7 +497,7 @@ static func idle_engine_fire(world: SimWorld, squad: SimSquad) -> bool:
 	):
 		return false
 	var siege := world.siege
-	var reach := squad.def.attack_range + squad.def.radius + 12.0
+	var reach := squad.attack_range() + squad.def.radius + 12.0
 	var best: SiegeMachine
 	var best_distance := reach
 	for machine in siege.machines:
@@ -566,7 +569,7 @@ static func _shoot_engine(
 ) -> void:
 	var delay := ceili(unit.pos.distance_to(machine.pos) / ARROW_TRAVEL * SimWorld.TICK_RATE)
 	var damage := troop_damage(siege, unit.def, unit.def.damage, true)
-	damage = maxi(1, damage * machine.troop_percent / 100)
+	damage = maxi(1, BowSchool.engine_damage(world, unit, damage) * machine.troop_percent / 100)
 	var shot := SiegeShot.new(
 		SiegeShot.Target.MACHINE, 0, unit.pos, machine.pos, world.tick, delay, damage
 	)

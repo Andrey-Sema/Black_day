@@ -22,12 +22,17 @@ var warehouse_lost: bool = false
 ## Keep buildings standing for this battle (their small battle effects, rules "buildings").
 var buildings: PackedStringArray = []
 var kills: int = 0
+var bow_school_stage: int = 0
+var shooter_gold: int = 0
 ## Extra gold earned by kills, by the tier of the fallen (economy.kill_bounty).
 var bounty: int = 0
 var found_gold: int = 0
 var starting_gold: int = 0
 var deployment: Dictionary[int, int] = {}
 var well_mustering: bool = false
+## Older recordings preserve the unrestricted repair behavior when the key is absent.
+var town_forge_rules: bool = false
+var smithy_working: bool = false
 ## The town's part (TownDrill): the garrison went hungry this morning; books of the art of war
 ## (branch -> two qualities).
 var hungry: bool = false
@@ -49,6 +54,9 @@ var _raid_offers: Dictionary = {}
 
 func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
 	costs = p_costs
+	bow_school_stage = clampi(DataConvert.to_int(stocks.get(BowSchool.KEY)), 0, BowSchool.STAGES)
+	town_forge_rules = stocks.has("smithy_working")
+	smithy_working = DataConvert.to_bool(stocks.get("smithy_working"))
 	well_mustering = DataConvert.to_bool(stocks.get(CampaignDeployment.WELL_MUSTER))
 	starting_gold = clampi(DataConvert.to_int(stocks.get("gold")), 0, costs.gold_limit)
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
@@ -107,11 +115,19 @@ static func charge_powder(world: SimWorld, amount: int) -> bool:
 
 
 static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
-	return (
-		unit.team != (1 if world.assault_player != null else 0)
-		or not unit.def.has_tag(&"gunpowder")
-		or charge_powder(world, world.db.rules.economy.powder_per_shot)
-	)
+	if unit.team != (1 if world.assault_player != null else 0):
+		return true
+	if not unit.def.has_tag(&"gunpowder"):
+		return true
+	var cost := world.db.rules.economy.powder_per_shot
+	var drill := SquadDrill.of(world, unit)
+	if drill != null and drill.powder_save > 0:
+		var stock := powder_stock(world)
+		if stock >= 0 and stock < cost:
+			return false  # conservation saves an available charge; it never creates powder
+		if CriticalHits.roll(world, drill.powder_save):
+			return true
+	return charge_powder(world, cost)
 
 
 ## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
@@ -149,6 +165,7 @@ func record_kill(def: UnitDef, rules: DoctrineRules = null) -> void:
 ## and the town (TownDrill: cathedral, books, hunger).
 static func drill_garrison(world: SimWorld, squad: SimSquad) -> void:
 	drill_at_war_school(world, squad)
+	BowSchool.equip(world, squad)
 	TownDrill.equip(world, squad)
 	DoctrineDrill.equip(world, squad)
 
@@ -217,6 +234,7 @@ func checksum() -> int:
 				bounty,
 				raid_squads
 			]
+			+ ([bow_school_stage, shooter_gold] if bow_school_stage > 0 else [])
 			+ ([crystals] if crystals > 0 else [])
 			+ ([raid_prices, raid_kits_used] if not raid_prices.is_empty() else [])
 		)  # battles without crystals keep their sums

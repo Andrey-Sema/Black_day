@@ -24,6 +24,8 @@ var crit_aim: int = 0
 ## The shooter's drill (SquadDrill): damage percent and flat damage the shot carries.
 var drill_percent: int = 0
 var drill_flat: int = 0
+var school_shot_percent: int = 0
+var school_kill_gold: int = 0
 
 
 func setup(
@@ -36,6 +38,8 @@ func setup(
 	shooter_def = shooter.def
 	drill_percent = 0
 	drill_flat = 0
+	school_shot_percent = 0
+	school_kill_gold = 0
 	origin = shooter.pos
 	origin_height = shooter.z
 	target = p_target
@@ -53,6 +57,8 @@ func reset() -> void:
 	crit_aim = 0
 	drill_percent = 0
 	drill_flat = 0
+	school_shot_percent = 0
+	school_kill_gold = 0
 	origin = Vector2.ZERO
 	target = Vector2.ZERO
 	arc_height = 0.0
@@ -86,3 +92,10 @@ func height_at(t: float) -> float:
 	return (
 		lerpf(SHOULDER_HEIGHT + origin_height, target_height, s) + arc_height * 4.0 * s * (1.0 - s)
 	)
+
+
+func checksum_target() -> int:
+	var x := roundi(target.x * 100.0)
+	if school_shot_percent > 0 or school_kill_gold > 0:
+		return hash([x, school_shot_percent, school_kill_gold])
+	return x

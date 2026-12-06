@@ -26,6 +26,7 @@ func test_the_refund_shrinks_with_lost_health() -> void:
 
 func test_a_wall_tower_comes_down_for_most_of_its_price() -> void:
 	var state := _campaign()
+	CampaignSupplyFixture.stock(db, state)
 	var towers := _battle(state).siege.towers.size()
 	var before := state.gold
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
@@ -42,6 +43,7 @@ func test_a_wall_tower_comes_down_for_most_of_its_price() -> void:
 
 func test_a_damaged_tower_gives_back_less() -> void:
 	var state := _campaign()
+	CampaignSupplyFixture.stock(db, state)
 	assert_eq(CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, 1, &"arrow"), "")
 	var world := _battle(state)
 	var tower := world.siege.tower_on(1)
@@ -220,6 +222,7 @@ func test_damaged_perimeter_wall_sale_survives_a_signed_save() -> void:
 
 func test_gate_and_tower_sections_are_not_sellable() -> void:
 	var state := _campaign()
+	CampaignSupplyFixture.stock(db, state)
 	var world := _battle(state)
 	var gate := world.siege.fortress.gate_index
 	var before := state.gold

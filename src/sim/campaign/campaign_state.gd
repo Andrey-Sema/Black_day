@@ -51,10 +51,10 @@ const BUILDINGS: Array[String] = [
 ]
 ## Leveled buildings store their rank. Other counted buildings store the number standing.
 const COUNTED: Array[String] = [
-	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary"
+	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary", "smithy"
 ]
 ## Buildings raised again where they stand (a new level, no placement).
-const LEVELED: Array[String] = ["castle", "house", "market", "warehouse", "infirmary"]
+const LEVELED: Array[String] = ["castle", "house", "market", "warehouse", "infirmary", "smithy"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -71,8 +71,6 @@ var expedition_limit: int = 0
 var expedition_works: Dictionary[StringName, Vector2] = {}
 var duration: int = 3
 var phase: Phase = Phase.MORNING
-## Gold, powder and mana crystals are kept masked in memory (GuardedInt): a memory editor's
-## search for the number on screen finds nothing, and an edit is noticed (check_integrity).
 var gold: int:
 	get:
 		return _gold.value()
@@ -103,6 +101,7 @@ var keep: Dictionary = {}
 ## Doctrine ranks bought (branch -> 1..10, Doctrine), market crystal packs bought today, and
 ## the doctrine data (set by start() and CampaignCodec; null in bare test states).
 var doctrine: Dictionary = {}
+var bow_school_stage: int = 0
 var crystal_buys: int = 0
 var doctrine_rules: DoctrineRules
 var doctrines: DoctrineCatalog
@@ -135,10 +134,15 @@ var progress_rules: ProgressRules
 var settlement_rules: SettlementRules
 var reserve: int = 0
 var quarry_crew: int = 0
+var smithy_crew: int = 0
+var metal: int:
+	get:
+		return _metal.value()
+	set(amount):
+		_metal.store(amount)
 ## Town life (TownLife, 0.17.0; null-safe rules): the garrison went without food this morning,
 ## the armory's weapon kits, the market stall's offers, mason's vouchers (building -> percent
-## off once), books of the art of war (branch -> two qualities), mercenary squads hired today,
-## and how many townsfolk came (+) or left (-) this morning.
+## off once), books of the art of war (branch -> two qualities), mercenary squads hired today.
 var town_rules: TownRules
 var hungry: bool = false
 var kits: int = 0
@@ -175,6 +179,7 @@ var verified: bool = true
 var _gold := GuardedInt.new()
 var _powder := GuardedInt.new()
 var _mana := GuardedInt.new()
+var _metal := GuardedInt.new()
 
 
 func _init(p_economy: RulesCatalog.Economy) -> void:
@@ -222,9 +227,8 @@ func check_integrity() -> bool:
 	return verified
 
 
-## True once gold, powder or mana was changed in memory past the game (GuardedInt).
 func tampered() -> bool:
-	for guard: GuardedInt in [_gold, _powder, _mana]:
+	for guard: GuardedInt in [_gold, _powder, _mana, _metal]:
 		guard.value()
 		if guard.tampered:
 			return true
@@ -306,7 +310,7 @@ func building_limit(kind: String, for_save: bool = false) -> int:
 			return 2
 		"house":
 			return settlement_rules.house_caps.size() if settlement_rules != null else 1
-		"market", "warehouse", "infirmary":
+		"market", "warehouse", "infirmary", "smithy":
 			return 2
 	return 1
 
@@ -321,7 +325,6 @@ func powder_cap() -> int:
 	return PowderForecast.capacity(economy, building_count("warehouse"))
 
 
-## Most mana crystals the keep holds.
 func mana_cap() -> int:
 	return doctrine_rules.crystal_cap if doctrine_rules != null else 999
 
@@ -332,6 +335,8 @@ func hire_price(def: UnitDef, include_kit: bool = true) -> int:
 	var fee := economy.guildless_mage_fee
 	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
 	var price := StoryBoons.hire_price(self, def, def.cost_gold) + extra
+	if BowSchool.active_stage(self) >= 2 and BowSchool.shooter(def):
+		price = maxi(1, price * (100 - settlement_rules.school_hire_discount) / 100)
 	if include_kit:
 		price = TownLife.kit_price(self, def, price)
 	return Doctrine.discount(self, "hire_percent", price)
@@ -350,8 +355,10 @@ func building_price(kind: String) -> int:
 
 func _list_price(kind: String) -> int:
 	var base: int = economy.building_cost.get(kind, 0)
-	if kind == "market" and town_rules != null and building_count(kind) > 0:
-		return town_rules.market_upgrade_cost
+	if kind in ["market", "smithy"] and town_rules != null and building_count(kind) > 0:
+		return (
+			town_rules.market_upgrade_cost if kind == "market" else town_rules.smithy_upgrade_cost
+		)
 	if kind == "barracks":
 		return base + economy.barracks_price_step * building_count(kind)
 	if kind == "castle":
@@ -468,6 +475,8 @@ func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
 
 
 func stock(resource: String) -> String:
+	if resource == "metal":
+		return CampaignSmithy.buys_metal(self)
 	if resource == "mana":
 		return Doctrine.buy_crystals(self)
 	if not can_manage() or resource != "powder":
@@ -488,6 +497,8 @@ func powder_shipment() -> int:
 
 
 func stock_price(resource: String) -> int:
+	if resource == "metal":
+		return town_rules.metal_price if town_rules != null else 0
 	if resource == "mana":
 		return Doctrine.market_price(self)
 	var market := buildings.has("market")
@@ -546,6 +557,9 @@ func advance() -> bool:
 	var treasury := Doctrine.value(self, "income")
 	if treasury > 0:
 		earn("treasury", treasury)
+	var smithy_gold := CampaignSmithy.income(self)
+	if smithy_gold > 0:
+		smithy_gold = earn("smithy", smithy_gold)
 	var taxes := Settlement.dawn(self)
 	var village := Settlement.village_tax(self, plundered)
 	if village > 0:
@@ -561,18 +575,9 @@ func advance() -> bool:
 	var lines := PackedStringArray(["Income %d gold · upkeep %d gold" % [income, upkeep]])
 	if ransomed > 0:
 		lines[0] = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
-	if taxes > 0:
-		lines.append("Townsfolk taxes: +%d gold" % taxes)
-	if village > 0:
-		var note := (
-			"Village taxes: +%d gold (plundered in the raid)"
-			if plundered
-			else "Village taxes: +%d gold"
-		)
-		lines.append(note % village)
-	if treasury > 0:
-		lines.append("Doctrines: +%d gold" % treasury)
-	lines.append_array(TownLife.morning_notes(self, food))
+	lines.append_array(
+		TownLife.income_notes(self, taxes, village, plundered, smithy_gold, treasury, food)
+	)
 	if masons:
 		lines.append("Masons' brigade: repairs worth %d gold" % repaired)
 	summary = "\n".join(lines)
