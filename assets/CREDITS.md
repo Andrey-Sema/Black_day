@@ -608,6 +608,7 @@
 | `assets/art/environment/landmarks.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py --only=landmarks` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/details.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/props.png` | собственная 3D-сцена Blender (Cycles), `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
+| Курятник и свинарник (две клетки `assets/art/environment/props.png`) | Blender/Cycles, исходная сцена и рецепт в [PR #79](https://github.com/Andrey-Sema/Black_day/pull/79); сканы Poly Haven: [реестр](../tools/art/bd/textures/README.md) | сборка проекта; сканы CC0 | 2026-12-05 |
 | `assets/art/environment/village.png` | процедурная рисованная графика (PIL + numpy), `tools/art/paint_village.py` | собственность проекта | 2026-12-05 |
 | `assets/art/environment/kit.json` | разметка листов, `tools/art/bake_environment.py` | собственность проекта | 2026-12-04 |
 | `assets/art/environment/ground/crops.png` | процедурные бесшовные плитки (numpy), `tools/art/bake_ground_tiles.py` | собственность проекта | 2026-12-04 |
