@@ -203,3 +203,104 @@ func test_shooters_can_acquire_and_fire_outside_the_unupgraded_range() -> void:
 	UnitAI.update(world, archer, archers, query, false)
 	assert_eq(archer.target_id, victim.id)
 	assert_eq(world.projectiles.active.size(), 1)
+
+
+func test_workshop_queue_cannot_spend_in_a_restored_checkpoint_or_next_dawn() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = CampaignState.start(_db, 707, 1, 0)
+	var state := flow.state
+	assert_eq(state.build(_db, "school"), "")
+	assert_eq(state.build(_db, "tiltyard"), "")
+	assert_eq(state.build(_db, "barracks"), "")
+	var initial_gold := state.gold
+	flow.retry = CampaignCodec.encode(state)
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	flow.receive("retry", "")
+	flow.receive("school_research", "1")
+	flow.receive("promote", "3 rondashier")
+	assert_true(flow.process(world, null), "the preparation checkpoint is restored")
+	assert_eq(flow.state.bow_school_stage, 0)
+	assert_eq(flow.state.gold, initial_gold)
+	assert_eq(Tiltyard.used(flow.state), 0)
+	assert_eq(flow.notice, "Morning preparations restored.")
+
+	flow.state.phase = CampaignState.Phase.NIGHT
+	flow.receive("advance", "")
+	flow.receive("school_research", "1")
+	flow.receive("promote", "3 rondashier")
+	assert_true(flow.process(world, null))
+	assert_eq(flow.state.phase, CampaignState.Phase.MORNING)
+	assert_eq(flow.state.day, 2)
+	assert_eq(flow.state.bow_school_stage, 0)
+	assert_eq(Tiltyard.used(flow.state), 0)
+	assert_eq(flow.state.roster[2]["kind"], "swordsman")
+
+
+func test_workshop_queue_rejects_malformed_or_repeated_research_without_double_charge() -> void:
+	var flow := CampaignFlow.new()
+	flow.db = _db
+	flow.state = CampaignState.start(_db, 707, 1, 0)
+	assert_eq(flow.state.build(_db, "school"), "")
+	var initial_gold := flow.state.gold
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(flow.state, _db))
+	flow.receive("school_research", "1cancel")
+	assert_false(flow.process(world, null))
+	assert_eq(flow.state.bow_school_stage, 0)
+	assert_eq(flow.state.gold, initial_gold)
+	flow.receive("school_research", "1")
+	flow.receive("school_research", "1")
+	assert_true(flow.process(world, null))
+	assert_eq(flow.state.bow_school_stage, 1)
+	assert_eq(flow.state.gold, initial_gold - 250)
+
+
+func test_hold_fire_engine_order_gets_stage_four_bonus_without_spending_powder() -> void:
+	var state := _state()
+	var base := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	for stage in BowSchool.STAGES:
+		assert_eq(BowSchool.upgrade(state, stage + 1), "")
+	var upgraded := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	var base_hit := _hold_fire_engine_hit(base)
+	var upgraded_hit := _hold_fire_engine_hit(upgraded)
+	assert_true(base_hit > 0)
+	assert_eq(upgraded_hit, roundi(base_hit * 1.15))
+
+
+func _hold_fire_engine_hit(world: SimWorld) -> int:
+	var wall := world.siege.fortress
+	var pos := Vector2(wall.x - 360, wall.segments[wall.gate_index].center())
+	var squad := world.spawn_squad(&"arquebusier", 0, pos, Vector2.RIGHT, 1)
+	BattleSupplies.drill_garrison(world, squad)
+	squad.fire_mode = SimSquad.FireMode.HOLD_FIRE
+	var ram := SiegeMachine.new(10000, _db.siege.machines[&"ram"], wall.gate_index, pos)
+	world.siege.machines.append(ram)
+	world.supplies.powder = 0
+	SiegeOrders._hit_engine(world, squad, ram)
+	assert_eq(world.supplies.powder, 0)
+	assert_true(world.siege.shots.is_empty())
+	return ram.max_hp - ram.hp
+
+
+func test_an_empty_gunpowder_volley_does_not_shock_the_enemy() -> void:
+	var state := _state()
+	assert_eq(BowSchool.upgrade(state, 1), "")
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	var wall := world.siege.fortress
+	var from := Vector2(wall.x - 360, wall.segments[wall.gate_index].center())
+	var to := from + Vector2(160, 0)
+	var shooters := world.spawn_squad(&"arquebusier", 0, from, Vector2.RIGHT, 2)
+	var enemy := world.spawn_squad(&"militia", 1, to, Vector2.LEFT, 1)
+	BattleSupplies.drill_garrison(world, shooters)
+	shooters.fire_mode = SimSquad.FireMode.VOLLEY
+	shooters.target_squad_id = enemy.id
+	world.supplies.powder = 0
+	UnitAI.fire_volley(world, shooters)
+	assert_true(world.projectiles.active.is_empty())
+	assert_eq(enemy.shock, 0, "a volley that never fired cannot cause panic")
+	world.supplies.powder = 160
+	for unit in shooters.members:
+		unit.cooldown_ticks = 0
+	UnitAI.fire_volley(world, shooters)
+	assert_eq(world.projectiles.active.size(), 2)
+	assert_eq(enemy.shock, _db.rules.combat.volley_shock)

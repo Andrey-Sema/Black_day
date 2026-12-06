@@ -10,6 +10,8 @@ var _submit := Button.new()
 var _choices: PackedStringArray = []
 var _refusals: PackedStringArray = []
 var _sizes: PackedStringArray = []
+var _catalog: GameDB
+var _ranks: Dictionary[StringName, Array] = {}
 
 
 func _init() -> void:
@@ -23,7 +25,7 @@ func _init() -> void:
 	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reason.add_theme_color_override("font_color", Color("e6d6a8"))
 	add_child(_reason)
-	_submit.custom_minimum_size.y = 42.0
+	UiTiles.paint(_submit, &"cavalry", Vector2(0, 42))
 	_submit.pressed.connect(
 		func() -> void:
 			if not _submit.disabled:
@@ -38,19 +40,25 @@ func refresh(state: CampaignState, db: GameDB) -> void:
 	_refusals.clear()
 	_sizes.clear()
 	_submit.text = tr("Promote for %d gold") % state.settlement_rules.tiltyard_price
+	if db != _catalog:
+		_catalog = db
+		_ranks.clear()
 	if db != null:
+		var used := Tiltyard.used(state)
 		for row in state.roster:
 			if DataConvert.to_int(row["fit"]) <= 0:
 				continue
 			var id := DataConvert.to_int(row["id"])
 			var def := db.get_unit(StringName(str(row["kind"])))
-			for target in Tiltyard.options(db, def):
+			if not _ranks.has(def.id):
+				_ranks[def.id] = Tiltyard.options(db, def)
+			for target: StringName in _ranks[def.id]:
 				var upgraded := db.get_unit(target)
 				var label := (
 					"%s #%d → %s (%d)"
 					% [UiText.unit(def.id), id, UiText.unit(target), upgraded.tier]
 				)
-				var refusal := Tiltyard.refusal(state, db, row, target)
+				var refusal := Tiltyard.refusal(state, db, row, target, used)
 				labels.append(("🔒 " if not refusal.is_empty() else "") + label)
 				choices.append("%d %s" % [id, target])
 				_refusals.append(tr(refusal) if not refusal.is_empty() else "")

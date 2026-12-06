@@ -318,3 +318,17 @@ func test_school_opens_four_research_stages_and_requests_the_exact_next_one() ->
 	panel._buy.pressed.emit()
 	assert_eq(_asked.back(), PackedStringArray(["school_research", "2"]))
 	_popup.free()
+
+
+func test_school_stage_reports_lock_when_the_purchase_is_unavailable() -> void:
+	assert_eq(_state.build(_db, "school"), "")
+	_state.pay("build", _state.gold)
+	_popup.open("school", Vector2(400, 300), Vector2(1600, 900))
+	_popup.refresh(_state, _world)
+	var panel := _popup._school_panel
+	assert_true(panel._buy.disabled)
+	assert_true(panel._rows[0].text.contains(tr("Locked")))
+	assert_eq(panel._reason.text, tr("Not enough gold."))
+	panel._buy.pressed.emit()
+	assert_empty(_asked)
+	_popup.free()

@@ -77,7 +77,7 @@ static func used(state: CampaignState) -> int:
 
 
 static func refusal(
-	state: CampaignState, db: GameDB, row: Dictionary, target: StringName
+	state: CampaignState, db: GameDB, row: Dictionary, target: StringName, used_today: int = -1
 ) -> String:
 	if not state.can_manage() or state.story_assault:
 		return "Promote squads in the morning or at night."
@@ -98,7 +98,8 @@ static func refusal(
 		return lock
 	if DataConvert.to_int(row.get(PROMOTED_DAY, 0)) == state.day:
 		return "This squad was already promoted today."
-	if used(state) >= state.settlement_rules.tiltyard_daily_promotions:
+	var spent := used(state) if used_today < 0 else used_today
+	if spent >= state.settlement_rules.tiltyard_daily_promotions:
 		return "No promotions left today."
 	var price := state.settlement_rules.tiltyard_price
 	if state.gold < price:

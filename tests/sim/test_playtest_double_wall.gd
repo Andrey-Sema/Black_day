@@ -59,6 +59,15 @@ func test_campaign_fixture_pays_once_for_each_work() -> void:
 	assert_eq((works.get("walls", []) as Array).size(), 12)
 	assert_eq((works.get("traps", []) as Array).size(), 2)
 	assert_eq((works.get("towers", []) as Array).size(), 2)
+	assert_eq(state.building_count("market"), 1, "the fixture opens a legal source of metal")
+	assert_eq(state.metal, db.rules.town.metal_shipment - 2 * db.rules.town.tower_metal)
+	var stock := state.ledger.entries.filter(
+		func(entry: Dictionary) -> bool: return entry["reason"] == "stock"
+	)
+	assert_eq(stock.size(), 1, "only one market shipment was bought")
+	assert_eq(stock[0]["amount"], -db.rules.town.metal_price)
+	state.metal = 0  # remaining metal spent elsewhere; occupied sites must not trigger another lot
 	var once := state.gold
 	PlaytestDoubleWall.buy(db, state)
 	assert_eq(state.gold, once, "occupied footprints are never charged again")
+	assert_eq(state.metal, 0)

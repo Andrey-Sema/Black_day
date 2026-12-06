@@ -110,20 +110,21 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 	apply_damage(world, target, damage, attacker.pos, bounty)
 
 
-## Launches a projectile at where the target will be (lead), plus random spread.
-static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+## Fire with aim lead and spread. True only if a shot was launched.
+static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
 		if not world.front.firearm_ready(world, shooter.team):
-			return
+			return false
 	if not BattleSupplies.pay_shot(world, shooter):
 		if world.talk != null:
 			var squad := world.get_squad(shooter.squad_id)
 			if squad != null and squad.talk_flags & BattleTalk.SAID_NO_AMMO == 0:
 				squad.talk_flags |= BattleTalk.SAID_NO_AMMO
 				world.talk.note(squad, &"no_ammo")
-		return
+		return false
 	for shot in Arcana.shots(world, shooter):  # a mage's surge fires several bolts at once
 		_launch(world, shooter, target)
+	return true
 
 
 static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:

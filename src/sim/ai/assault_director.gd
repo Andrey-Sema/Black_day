@@ -435,7 +435,7 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 		spent += cost
 		var wall := world.siege.fortress
 		var point := wall.face(wall.segments[lane], 1, distance)
-		var machine := world.siege.add_machine(kind, lane, _entry(world, point))
+		var machine := world.siege.add_machine(kind, lane, _entry(world, point), true)
 		machine.march_x = point.x
 		machine.march_speed = rules.march_speed
 		if kind == &"ladder":

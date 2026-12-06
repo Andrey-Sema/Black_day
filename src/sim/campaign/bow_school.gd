@@ -108,9 +108,9 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 	return true
 
 
-static func engine_damage(world: SimWorld, unit: SimUnit, damage: int) -> int:
+static func engine_damage(world: SimWorld, unit: SimUnit, damage: int, shot: bool = true) -> int:
 	var drill := SquadDrill.of(world, unit)
 	if drill == null or (drill.shot_percent == 0 and drill.engine_percent == 0):
 		return damage
-	var shot := roundi(damage * (100 + drill.shot_percent) / 100.0)
-	return roundi(shot * (100 + drill.engine_percent) / 100.0)
+	var ranged := roundi(damage * (100 + drill.shot_percent) / 100.0) if shot else damage
+	return roundi(ranged * (100 + drill.engine_percent) / 100.0)

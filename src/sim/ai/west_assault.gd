@@ -140,7 +140,9 @@ static func _engine(
 static func deploy_engine(
 	world: SimWorld, director: AssaultDirector, kind: StringName, lane: SiegeSegment
 ) -> void:
-	var engine := world.siege.add_machine(kind, lane.index, entry(world, lane, 0, -ENTRY_SPACING))
+	var engine := world.siege.add_machine(
+		kind, lane.index, entry(world, lane, 0, -ENTRY_SPACING), true
+	)
 	engine.march_x = rally(world.siege.fortress, lane.index)
 	engine.march_speed = director.rules.march_speed
 	if kind == &"ladder":

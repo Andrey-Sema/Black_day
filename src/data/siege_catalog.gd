@@ -19,6 +19,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_hp": Vector2(100, 20000),
 	"gate_hp": Vector2(100, 20000),
 	"enemy_gate_hp": Vector2(100, 20000),
+	"enemy_engine_hp_percent": Vector2(100, 250),
 	"objective_x": Vector2(1, 10000),
 	"keep_hp": Vector2(1, 100000),
 	"keep_hp_rank_1": Vector2(0, 100000),

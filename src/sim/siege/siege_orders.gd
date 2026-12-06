@@ -539,14 +539,14 @@ static func _strike_engine(
 				else unit.def.attack_interval_ticks
 			)
 			var blow := troop_damage(siege, unit.def, damage, false)
+			blow = BowSchool.engine_damage(world, unit, blow, false)
 			machine.damage(maxi(1, blow * machine.troop_percent / 100))
 		if show_attack:
 			world.events.append(SimEvent.weapon_at(unit, machine.pos, shoot))
 
 
-## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines
-## are exposed to foot shooters (siege.json troop_engine_damage, +10%) but shrug off swords,
-## hooves and riders' pistols (melee_engine_damage, -40%).
+## An engine is exposed to foot shooters (+10%) but shrugs off swords, hooves and pistols
+## from the saddle (-40%). Both damage factors live in siege.json.
 static func troop_damage(siege: SiegeBattle, def: UnitDef, base: int, shot: bool) -> int:
 	var foot_shot := shot and not def.has_tag(&"cavalry")
 	var key := "troop_engine_damage" if foot_shot else "melee_engine_damage"

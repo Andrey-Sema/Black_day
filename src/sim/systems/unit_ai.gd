@@ -310,11 +310,13 @@ static func fire_volley(world: SimWorld, squad: SimSquad) -> void:
 			return
 		shooters.append(member)
 		targets.append(target)
+	var fired := 0
 	for index in shooters.size():
 		var shooter := shooters[index]
-		Combat.fire(world, shooter, targets[index])
+		if Combat.fire(world, shooter, targets[index]):
+			fired += 1
 		shooter.cooldown_ticks = BossTactics.attack_interval(world, shooter, squad)
 	# A volley is slower than fire at will; the crash of it is what shakes the enemy.
 	var rules := world.db.rules.combat
-	if shooters.size() >= 2 and world.morale != null and enemy.shock < rules.volley_shock_cap:
+	if fired >= 2 and world.morale != null and enemy.shock < rules.volley_shock_cap:
 		enemy.shock = mini(rules.volley_shock_cap, enemy.shock + rules.volley_shock)

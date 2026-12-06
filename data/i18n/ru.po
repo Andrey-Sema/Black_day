@@ -7900,3 +7900,9 @@ msgstr "%d ед. металла"
 
 msgid "Partially fortified for %d gold. %s"
 msgstr "Укрепления частично восстановлены за %d золота. %s"
+
+msgid "Preparations changed. Choose the workshop action again."
+msgstr "Этап подготовки изменился. Выберите действие в мастерской повторно."
+
+msgid "Repairs done for %d gold. Gates still need a working smithy."
+msgstr "Ремонт обошёлся в %d золота. Для ремонта ворот ещё нужна работающая кузница."

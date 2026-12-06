@@ -131,21 +131,10 @@ static func change(
 		return _reinforce(state, siege, piece)
 	if action != SiegeCommand.Action.REPAIR:
 		return "Choose a wall section."
-	if not siege.needs_repair(piece):
-		return "This section is already repaired."
-	if piece.gate:
-		var refusal := CampaignSmithy.gate_refusal(state)
-		if not refusal.is_empty():
-			return refusal
-	var cost := Doctrine.discount(
-		state, "repair_percent", CampaignFort.repair_price(state.economy, piece)
-	)
-	if state.gold < cost:
-		return "This work costs %d gold." % cost
-	state.pay("fort", cost)
-	CampaignTowerRepair.mend_section(state, siege, piece)
-	CampaignFort.store(state, siege)
-	return ""
+	var notice := CampaignTowerRepair.mend_paid_section(state, siege, piece)
+	if notice.is_empty():
+		CampaignFort.store(state, siege)
+	return notice
 
 
 static func _reinforce(state: CampaignState, siege: SiegeBattle, piece: SiegeSegment) -> String:

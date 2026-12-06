@@ -269,14 +269,17 @@ static func change(
 			return CampaignPerimeter.change(state, siege, wall, action)
 	if site >= 0 and WallTowerWorks.section_for(siege.fortress, site) != wall:
 		return "Choose a wall section."
+	if action == SiegeCommand.Action.REPAIR:
+		var notice := CampaignTowerRepair.mend_paid_section(state, siege, wall)
+		if notice.is_empty():
+			store(state, siege)
+		return notice
 	var spot := site if site >= 0 else WallTowerWorks.platform_site(siege.fortress, section)
 	var tower := siege.tower_near(site) if site >= 0 else siege.tower_on(section)
 	var trap: SiegeTrap = siege.traps.get(section)
 	var economy := db.rules.economy
 	var cost := cost_of(economy, action, _profile(siege.catalog, action, profile))
-	if action == SiegeCommand.Action.REPAIR:
-		cost = Doctrine.discount(state, "repair_percent", repair_price(economy, wall))
-	elif action != SiegeCommand.Action.UPGRADE_WALL:
+	if action != SiegeCommand.Action.UPGRADE_WALL:
 		cost = Doctrine.discount(state, "fort_percent", cost)
 	if cost <= 0:
 		if action == SiegeCommand.Action.BUILD_TOWER:
@@ -301,14 +304,6 @@ static func change(
 			if wall.gate or wall.hp <= 0 or wall.level >= 2:
 				return "This wall cannot be reinforced."
 			wall.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
-		SiegeCommand.Action.REPAIR:
-			if not siege.needs_repair(wall):
-				return "This section is already repaired."
-			if wall.gate:
-				var refusal := CampaignSmithy.gate_refusal(state)
-				if not refusal.is_empty():
-					return refusal
-			CampaignTowerRepair.mend_section(state, siege, wall)
 		SiegeCommand.Action.BUILD_TOWER:
 			if not siege.catalog.towers.has(profile):
 				return "Choose a tower."
@@ -411,29 +406,9 @@ static func store(state: CampaignState, siege: SiegeBattle) -> void:
 		state.fort["keep_hp"] = keep_hp
 
 
-## Repairs every damaged wall section and tower as far as gold allows. Returns a notice.
+## Repairs damaged masonry and associated towers as far as gold allows.
 static func repair_all(state: CampaignState, db: GameDB) -> String:
-	var before := state.gold
-	var sections := CampaignWideWalls.count_sections(state.fort)
-	var progress := true
-	var skipped_gate := false
-	while progress:
-		progress = false
-		for section in sections:
-			var block := change(state, db, SiegeCommand.Action.REPAIR, section, &"")
-			if block.is_empty():
-				progress = true
-			elif block == CampaignSmithy.GATE_LOCK:
-				skipped_gate = true
-		var works: Dictionary = state.fort.get("works", {})
-		for row: Dictionary in works.get("walls", []):
-			var at := _place(row)
-			if change(state, db, SiegeCommand.Action.REPAIR_FIELD_WALL, -1, &"", -1, at).is_empty():
-				progress = true
-	var spent := before - state.gold
-	if skipped_gate:
-		return CampaignSmithy.GATE_LOCK
-	return "Repairs done for %d gold." % spent if spent > 0 else "Nothing needs repair."
+	return CampaignTowerRepair.all_walls(state, db)
 
 
 ## The towers and traps of [param fort] as a plan for rebuild().

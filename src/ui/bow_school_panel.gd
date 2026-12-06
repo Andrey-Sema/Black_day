@@ -12,8 +12,15 @@ const EFFECTS: Array[String] = [
 	"Train %d squads; +%d range, +%d health and +%d%% damage against siege engines.",
 ]
 
+const COMPLETE := Color("b8d2a4")
+const CURRENT := Color("f6db9b")
+const LOCKED := Color("a7b1b7")
+const STAGE_TEXT: Array[Color] = [COMPLETE, CURRENT, LOCKED]
+
 var _status := Label.new()
 var _rows: Array[Label] = []
+var _frames: Array[PanelContainer] = []
+var _faces: Array[StyleBoxFlat] = []
 var _reason := Label.new()
 var _buy := Button.new()
 var _next: int = 1
@@ -21,17 +28,44 @@ var _next: int = 1
 
 func _init() -> void:
 	visible = false
+	add_theme_constant_override("separation", 5)
+	_status.add_theme_color_override("font_color", CURRENT)
+	_faces = [
+		_stage_face(Color("252b24"), COMPLETE),
+		_stage_face(Color("322b1d"), CURRENT),
+		_stage_face(Color("20282e"), Color("45535e")),
+	]
 	add_child(_status)
 	for stage in BowSchool.STAGES:
+		var frame := PanelContainer.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(frame)
 		var label := Label.new()
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = 320.0
-		add_child(label)
+		frame.add_child(label)
 		_rows.append(label)
+		_frames.append(frame)
+	UiTiles.paint(_buy, &"ranged", Vector2(0, 42))
 	add_child(_buy)
-	_buy.pressed.connect(func() -> void: research.emit(_next))
+	_buy.pressed.connect(
+		func() -> void:
+			if _buy.visible and not _buy.disabled:
+				research.emit(_next)
+	)
 	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reason.add_theme_color_override("font_color", CURRENT)
 	add_child(_reason)
+
+
+static func _stage_face(background: Color, stripe: Color) -> StyleBoxFlat:
+	var face := StyleBoxFlat.new()
+	face.bg_color = background
+	face.border_color = stripe
+	face.border_width_left = 3
+	face.set_corner_radius_all(3)
+	face.set_content_margin_all(6)
+	return face
 
 
 func refresh(state: CampaignState, db: GameDB = null) -> void:
@@ -58,15 +92,19 @@ func refresh(state: CampaignState, db: GameDB = null) -> void:
 			rules.school_engine_percent
 		],
 	]
+	_next = stage + 1
+	var reason := BowSchool.upgrade_refusal(state, _next)
 	for index in _rows.size():
 		var name := (
 			tr("Completed")
 			if index < stage
-			else tr("Available") if index == stage else tr("Locked")
+			else tr("Available") if index == stage and reason.is_empty() else tr("Locked")
 		)
 		_rows[index].text = tr("%d. %s — %s") % [index + 1, name, tr(EFFECTS[index]) % stats[index]]
-	_next = stage + 1
-	var reason := BowSchool.upgrade_refusal(state, _next)
+		var face := 0 if index < stage else (1 if index == stage and reason.is_empty() else 2)
+		if _frames[index].get_theme_stylebox("panel") != _faces[face]:
+			_frames[index].add_theme_stylebox_override("panel", _faces[face])
+			_rows[index].add_theme_color_override("font_color", STAGE_TEXT[face])
 	_buy.visible = stage < BowSchool.STAGES
 	_buy.text = tr("Research stage %d · %d gold") % [_next, rules.school_upgrade_cost]
 	_buy.disabled = not reason.is_empty()
