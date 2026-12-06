@@ -35,6 +35,16 @@ build() {
     (cd "$output" && sha256sum "$file" > "$file.sha256")
 }
 
+windows_updater() {
+    local go_engine="${GO:-go}"
+    (
+        cd tools/release/updater
+        GOOS=windows GOARCH=amd64 CGO_ENABLED=0 "$go_engine" build -trimpath \
+            -ldflags="-H=windowsgui -s -w" -o "$output/BlackDayUpdater.exe" .
+    )
+    test -s "$output/BlackDayUpdater.exe"
+}
+
 case "$target" in
     linux)
         build Linux --export-release BlackDay.x86_64
@@ -43,12 +53,14 @@ case "$target" in
     windows)
         build Windows --export-release BlackDay.exe
         native_library libblackday.windows.template_release.x86_64.dll
+        windows_updater
         ;;
     desktop)
         build Linux --export-release BlackDay.x86_64
         native_library libblackday.linux.template_release.x86_64.so
         build Windows --export-release BlackDay.exe
         native_library libblackday.windows.template_release.x86_64.dll
+        windows_updater
         ;;
     android-preview)
         tools/check_android_native.sh bin/libblackday.android.template_debug.arm64.so

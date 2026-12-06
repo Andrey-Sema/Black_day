@@ -21,6 +21,7 @@ const SHORTCUT_GAP: float = 36.0
 
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
+var windows_update: WindowsUpdateWindow
 var captions := Label.new()
 var fps := FpsLabel.new()
 var status: Label
@@ -335,6 +336,14 @@ func _on_menu(action: StringName) -> void:
 	match action:
 		&"options":
 			options_popup.open()
+		&"update_windows":
+			if menu.mode != GameMenu.Mode.MAIN or not WindowsUpdateWindow.offered():
+				return
+			if windows_update == null:
+				windows_update = WindowsUpdateWindow.new()
+				windows_update.hide()
+				add_child(windows_update)
+			windows_update.open()
 		&"bindings":
 			bindings.open()
 		&"credits":
