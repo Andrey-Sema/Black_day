@@ -86,6 +86,12 @@ static func spend_rest(db: GameDB, state: CampaignState, reserve: int = SURPLUS_
 	var gate := wall.segments.size() / 2
 	var stride := wall.lane_stride
 	var sections: Array[int] = [gate - stride, gate + stride, gate - 2 * stride, gate + 2 * stride]
+	if wall.ring != null and wall.west_field:
+		# A third of the enemy comes from the west (70/30): a sensible player covers the
+		# western gates with half of the spare towers.
+		var west := west_gate_flanks(wall)
+		for i in mini(2, west.size()):
+			sections[2 + i] = west[i]
 	var built: Array[int] = []
 	for i in sections.size():
 		var section := sections[i]
@@ -124,6 +130,27 @@ static func spend_surplus(db: GameDB, state: CampaignState, reserve: int = SURPL
 	while state.gold >= reserve * 2 and state.stock("mana").is_empty():
 		pass  # the market's crystal packs, a few a day
 	study(db, state)
+
+
+## Rear (western) sections beside the western gates, nearest the keep's road first.
+static func west_gate_flanks(wall: SiegeFortress) -> Array[int]:
+	var rear := wall.ring.rear_sections()
+	var flanks: Array[int] = []
+	for i in rear.size():
+		if not rear[i].gate:
+			continue
+		for j: int in [i - 1, i + 1]:
+			if j >= 0 and j < rear.size() and not rear[j].gate and rear[j].index not in flanks:
+				flanks.append(rear[j].index)
+	var middle := wall.center(wall.segments[wall.gate_index]).y
+	flanks.sort_custom(
+		func(a: int, b: int) -> bool:
+			return (
+				absf(wall.ring.center(wall.ring.segment(a)).y - middle)
+				< absf(wall.ring.center(wall.ring.segment(b)).y - middle)
+			)
+	)
+	return flanks
 
 
 static func _fortress(db: GameDB, state: CampaignState) -> SiegeFortress:

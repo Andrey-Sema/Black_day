@@ -398,6 +398,88 @@
 | `assets/art/units/gear/march_drum.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/oak_pavise.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/steel_buckler.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/badge_banner_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_banner_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_banner_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sword.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_arming.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sabre.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_cleaver.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_estoc.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_greatblade.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_wardenblade.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_spear.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pike.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_lance.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_halberd.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_bill.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_banner.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_hatchet.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_waraxe.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_mace.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_grave_mace.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_club.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_hammer.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pick.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_baton.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_flame_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_frost_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_life_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_curse_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_musket.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_musket_long.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_carbine.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pistol.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_crossbow.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_crossbow_dark.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bare.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bare_dye.png` | маска окраски (ткань и кожа) к arm_fist_bare.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bone_dye.png` | маска окраски (ткань и кожа) к arm_fist_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_gauntlet.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_gauntlet_dye.png` | маска окраски (ткань и кожа) к arm_fist_gauntlet.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_glove.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_glove_dye.png` | маска окраски (ткань и кожа) к arm_fist_glove.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bone_dye.png` | маска окраски (ткань и кожа) к arm_fore_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bracer.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bracer_dye.png` | маска окраски (ткань и кожа) к arm_fore_bracer.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_mail.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_mail_dye.png` | маска окраски (ткань и кожа) к arm_fore_mail.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_robe.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_robe_dye.png` | маска окраски (ткань и кожа) к arm_fore_robe.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_bracer.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_bracer_dye.png` | маска окраски (ткань и кожа) к arm_fore_skin_bracer.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_dye.png` | маска окраски (ткань и кожа) к arm_fore_skin.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_sleeve.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_sleeve_dye.png` | маска окраски (ткань и кожа) к arm_fore_sleeve.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_vambrace.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_vambrace_dye.png` | маска окраски (ткань и кожа) к arm_fore_vambrace.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_bone_dye.png` | маска окраски (ткань и кожа) к arm_upper_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_leather.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_leather_dye.png` | маска окраски (ткань и кожа) к arm_upper_leather.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_mail.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_mail_dye.png` | маска окраски (ткань и кожа) к arm_upper_mail.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_plate.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_plate_dye.png` | маска окраски (ткань и кожа) к arm_upper_plate.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_puff.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_puff_dye.png` | маска окраски (ткань и кожа) к arm_upper_puff.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_quilt.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_quilt_dye.png` | маска окраски (ткань и кожа) к arm_upper_quilt.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_robe.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_robe_dye.png` | маска окраски (ткань и кожа) к arm_upper_robe.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_skin.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_skin_dye.png` | маска окраски (ткань и кожа) к arm_upper_skin.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_sleeve.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_sleeve_dye.png` | маска окраски (ткань и кожа) к arm_upper_sleeve.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
 | `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
@@ -470,6 +552,19 @@
 | `assets/art/fortress/citadel/house.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/quarry.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/war_school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/smithy_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/warehouse_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/guild_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/infirmary_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/barracks_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/tenement_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/quarry_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/tiltyard_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/war_school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/cathedral_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/armory_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/mercenary_camp_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/cathedral.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/armory.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/mercenary_camp.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-12-03 |

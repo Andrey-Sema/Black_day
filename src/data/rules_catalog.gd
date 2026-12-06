@@ -10,7 +10,7 @@ const SECONDS_SUFFIX: String = "_seconds"
 const MAX_DEADLINE_PERCENT: int = 450
 
 const LIMITS := RulesLimits.LIMITS
-const LIST_LENGTHS := RulesLimits.LIST_LENGTHS
+const LIST_LENGTHS := RuleListLengths.LIST_LENGTHS
 
 
 ## Melee and missile modifiers applied on top of the unit table (section "combat").
@@ -218,6 +218,7 @@ class Director:
 	var challenge_budget_percent: Array[int] = []
 	var story_daily_enemy_cap: int
 	var west_front_bonus_percent: int
+	var west_front_share_percent: int
 	var story_assault_bonus: Array[int] = []
 	var story_defense_grant: Array[int] = []
 	var story_garrison_percent: int
@@ -524,7 +525,7 @@ func _read_array(section: RefCounted, field: String, path: String, raw: Variant)
 		return
 	var expected: int = LIST_LENGTHS.get(path, -1)
 	if expected < 0:
-		errors.append("rules.%s: no length declared in RulesLimits.LIST_LENGTHS" % path)
+		errors.append("rules.%s: no length declared in RuleListLengths.LIST_LENGTHS" % path)
 		return
 	var count := (raw as Array).size()
 	if count != expected:
@@ -558,12 +559,11 @@ func _valid_number(path: String, raw: Variant, limit_key: String = "") -> bool:
 		errors.append("rules.%s: expected a number, got %s" % [path, raw])
 		return false
 	var key := path if limit_key.is_empty() else limit_key
-	var limits := TownRules.LIMITS if key.begins_with("town.") else LIMITS
-	if not limits.has(key) and not SettlementRules.BOW_LIMITS.has(key):
+	if not LIMITS.has(key):
 		errors.append("rules.%s: no range declared in RulesLimits.LIMITS" % key)
 		return false
 	var value := DataConvert.to_float(raw)
-	var limit: Vector2 = limits.get(key, SettlementRules.BOW_LIMITS.get(key, Vector2.ZERO))
+	var limit: Vector2 = LIMITS[key]
 	if value < limit.x or value > limit.y:
 		errors.append("rules.%s: %s is outside %s..%s" % [path, raw, limit.x, limit.y])
 		return false

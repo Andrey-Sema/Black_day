@@ -164,7 +164,7 @@ static func _route(world: SimWorld, squad: SimSquad) -> void:
 	squad.post_section = squad.wall_section
 	squad.post_point = squad.anchor
 	# Fugitives turn their backs on the enemy and run, instead of backing away facing it.
-	squad.facing = Vector2.RIGHT if squad.team == 1 else Vector2.LEFT
+	squad.facing = -front(world, squad)
 	squad.turn_to = Vector2.ZERO
 	squad.refresh_formation()
 	squad.finish_order()
@@ -248,6 +248,25 @@ static func _side_lost_in_flight(world: SimWorld, team: int) -> bool:
 
 ## Where the soldiers of a squad are (their average position): a routed squad's anchor stays
 ## where it broke while the men run.
+## Which way [param squad] faces the enemy: attackers face the wall they come at (the western
+## column faces east), defenders the front they hold (on a two-front field the western half
+## of the fortress faces west).
+static func front(world: SimWorld, squad: SimSquad) -> Vector2:
+	if squad.team == 1:
+		var west := world.siege != null and world.siege.fortress.west_section(squad.assault_lane)
+		return Vector2.RIGHT if west else Vector2.LEFT
+	if _two_fronts(world):
+		var wall := world.siege.fortress
+		var held := squad.post_section if squad.post_section >= 0 else squad.wall_section
+		if wall.west_section(held) or (held < 0 and squad.anchor.x < world.siege.keep.point.x):
+			return Vector2.LEFT
+	return Vector2.RIGHT
+
+
+static func _two_fronts(world: SimWorld) -> bool:
+	return world.siege != null and world.siege.fortress.west_field and world.siege.keep != null
+
+
 static func gathering_point(squad: SimSquad) -> Vector2:
 	if squad.members.is_empty():
 		return squad.anchor
@@ -268,7 +287,7 @@ static func rally(world: SimWorld, squad: SimSquad) -> void:
 	squad.rally_until = maxi(squad.rally_until, world.tick + troops.rally_grace_ticks)
 	squad.anchor = world.clamp_to_field(gathering_point(squad))
 	squad.prev_anchor = squad.anchor
-	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
+	squad.facing = front(world, squad)
 	squad.turn_to = Vector2.ZERO
 	# Defenders hold where they gather; attackers take up the assault again.
 	squad.has_hold_point = squad.team == 0
@@ -346,7 +365,13 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 		var west := world.siege != null and world.siege.fortress.west_section(squad.assault_lane)
 		var edge := world.bounds.position.x if unit.team == 0 or west else world.bounds.end.x
 		var exit := Vector2(edge, unit.pos.y)
-		if absf(unit.pos.x - edge) <= EXIT_MARGIN:
+		var safe := absf(unit.pos.x - edge) <= EXIT_MARGIN
+		if unit.team == 0 and _two_fronts(world):
+			# Both field edges are enemy ground: broken defenders take shelter in the keep
+			# instead of running out of the western gate into the second column.
+			exit = world.siege.keep.point
+			safe = unit.pos.distance_to(exit) <= world.siege.keep.radius
+		if safe:
 			unit.state = SimUnit.State.FLED
 			escaped[squad.id] = escaped.get(squad.id, 0) + 1
 		else:

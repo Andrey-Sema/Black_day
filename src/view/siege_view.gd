@@ -15,7 +15,8 @@ static func terrain(
 	frozen: bool,
 	light: Color,
 	plots: Array[CitadelBuildings.Plot] = [],
-	masonry: int = 0
+	masonry: int = 0,
+	store_rank: int = 1
 ) -> void:
 	var siege := world.siege
 	var tick := world.tick
@@ -56,7 +57,7 @@ static func terrain(
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
 	_paint_opening(canvas, world, light)
-	_powder(canvas, siege, tick)
+	_powder(canvas, siege, tick, store_rank)
 	if siege.incidents != null and siege.incidents.king_arrived:
 		var x := siege.keep.line_x
 		canvas.draw_dashed_line(
@@ -397,9 +398,10 @@ static func _trap(canvas: Node2D, trap: SiegeTrap, tick: int, frozen: bool, ligh
 		_label(canvas, point + Vector2(-15, 16), "Spent", Color("e5dec2"), 13)
 
 
-static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int) -> void:
+## [param rank]: the campaign warehouse's level (its second shows the upgraded store).
+static func _powder(canvas: Node2D, siege: SiegeBattle, tick: int, rank: int = 1) -> void:
 	var point := BattleSpace.project(siege.powder_position)
-	MarchFortress.magazine(canvas, point, siege.powder_hp > 0)
+	MarchFortress.magazine(canvas, point, siege.powder_hp > 0, rank)
 	if siege.powder_heat > tick and siege.powder_hp > 0:
 		_flame(canvas, point, tick)
 

@@ -14,6 +14,29 @@ const STORE := preload(ROOT + "warehouse.png")
 const MARKET_UPGRADED := preload(ROOT + "market_2.png")
 const HOUSE_EXTENDED := preload(ROOT + "house_2.png")
 const HOUSE_TALL := preload(ROOT + "house_3.png")
+## Second-level pictures of every yard building (tools/art/bake_citadel_upgrades.py, Blender).
+## A leveled building (CampaignState.LEVELED) shows its own at rank 2; the rest wait in reserve
+## for a second rank (the market and the house have their painted ranks above).
+const UPGRADED: Dictionary[String, Texture2D] = {
+	"smithy": preload(ROOT + "smithy_2.png"),
+	"warehouse": preload(ROOT + "warehouse_2.png"),
+	"guild": preload(ROOT + "guild_2.png"),
+	"infirmary": preload(ROOT + "infirmary_2.png"),
+	"barracks": preload(ROOT + "barracks_2.png"),
+	"tenement": preload(ROOT + "tenement_2.png"),
+	"quarry": preload(ROOT + "quarry_2.png"),
+	"tiltyard": preload(ROOT + "tiltyard_2.png"),
+	"school": preload(ROOT + "school_2.png"),
+	"war_school": preload(ROOT + "war_school_2.png"),
+	"cathedral": preload(ROOT + "cathedral_2.png"),
+	"armory": preload(ROOT + "armory_2.png"),
+	"mercenary_camp": preload(ROOT + "mercenary_camp_2.png"),
+}
+## The upgrades are baked at 4 px per world px and drawn at that size, never narrower than the
+## first level's plot width.
+const UPGRADED_DENSITY: float = 4.0
+## The second smithy's hearth (sparks), as a share of the drawn width from the foot.
+const UPGRADED_HEARTH := Vector2(-0.0502, -0.1397)
 const TENEMENTS: Array[Texture2D] = [
 	preload(ROOT + "income_house.png"), preload(ROOT + "income_house_slate.png")
 ]
@@ -115,6 +138,8 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 			plot.pivot = 0.43
 		elif plot.texture == HOUSE_TALL:
 			plot.width = 83.0
+		elif plot.texture == UPGRADED.get(building.kind):
+			plot.width = upgraded_width(building.kind)
 		houses += int(building.kind == "tenement")
 		extents.append(plot.extent().grow(0.5))
 		plots.append(plot)
@@ -178,6 +203,10 @@ static func court_point(siege: SiegeBattle) -> Vector2:
 	)
 
 
+static func upgraded_width(key: String) -> float:
+	return maxf(plot_width(key), UPGRADED[key].get_width() / UPGRADED_DENSITY)
+
+
 static func plot_width(key: String) -> float:
 	match key:
 		"barracks":
@@ -208,7 +237,10 @@ static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> vo
 	var foot := plot.foot
 	paint(canvas, plot.texture, foot, plot.width * plot.scale, Color(light, 1.0), plot.pivot)
 	if building.kind == "smithy":
-		_forge(canvas, foot, tick, plot.scale)
+		var hearth := foot + Vector2(19, -27) * plot.scale
+		if plot.texture == UPGRADED["smithy"]:
+			hearth = foot + UPGRADED_HEARTH * plot.width * plot.scale
+		_forge(canvas, hearth, tick, plot.scale)
 	if building.hp < building.max_hp:
 		var bar := Rect2(foot + Vector2(-21.0, -78.0) * plot.scale, Vector2(42.0, 4.0))
 		canvas.draw_rect(bar, Color("1b1612"))
@@ -216,7 +248,8 @@ static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> vo
 		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
 
 
-## Upgrades keep their plot and ground anchor. Housing changes appearance twice across six ranks.
+## Upgrades keep their plot and ground anchor. Housing changes appearance twice across six ranks;
+## other leveled buildings take their second-level picture at rank 2.
 static func plot_texture(key: String, rank: int, house: int = 0) -> Texture2D:
 	match key:
 		"tenement":
@@ -229,6 +262,8 @@ static func plot_texture(key: String, rank: int, house: int = 0) -> Texture2D:
 				return HOUSE_TALL
 			if rank >= 3:
 				return HOUSE_EXTENDED
+	if rank >= 2 and key in CampaignState.LEVELED and UPGRADED.has(key):
+		return UPGRADED[key]
 	return BUILDINGS[key]
 
 
@@ -253,8 +288,7 @@ static func paint(
 		canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func _forge(canvas: Node2D, foot: Vector2, tick: int, scale: float) -> void:
-	var hearth := foot + Vector2(19, -27) * scale
+static func _forge(canvas: Node2D, hearth: Vector2, tick: int, scale: float) -> void:
 	for i in 5:
 		var time := fposmod(tick / 38.0 + i * 0.43, 1.0)
 		var at := hearth + Vector2(cos(time * 3.5 + i) * time * 13.0, -time * 32.0) * scale

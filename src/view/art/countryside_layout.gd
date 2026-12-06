@@ -81,6 +81,11 @@ class Plan:
 	var reserved: Array[Rect2] = []
 	## The village laid out on it (null before CountrysideVillage.build).
 	var village: CountrysideVillage.Places
+	## A two-front field (SiegeFortress.west_field): the castle ring's west and east wall x
+	## and the western gate's y (projected). Both ends of the road are enemy ground there, so
+	## the village stands in two quarters along the north and south walls instead.
+	## Vector3.INF on a one-front field.
+	var keep_span := Vector3.INF
 
 	func is_reserved(spot: Vector2) -> bool:
 		for area in reserved:
@@ -124,6 +129,15 @@ static func compose(
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.field = field
+	if wall.west_field and wall.ring != null:
+		var west_gate := gate.y
+		var nearest := INF
+		for section in wall.ring.rear_sections():
+			var y := BattleSpace.project(wall.center(section)).y
+			if section.gate and absf(y - gate.y) < nearest:
+				nearest = absf(y - gate.y)
+				west_gate = y
+		plan.keep_span = Vector3(wall.ring.rear_x, wall.x, west_gate)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + terrain)
 	plan.forest = scene.forest

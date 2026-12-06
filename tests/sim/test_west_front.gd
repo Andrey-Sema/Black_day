@@ -211,7 +211,11 @@ func test_separate_budget_funds_both_fronts_and_replays_deterministically() -> v
 		if wall.west_section(squad.assault_lane):
 			west_count += 1
 			assert_true(
-				squad.anchor.x <= wall.ring.rear_x or squad.wall_section >= 0,
+				(
+					squad.anchor.x <= wall.ring.rear_x
+					or squad.wall_section >= 0
+					or squad.def.has_tag(&"flyer")
+				),  # wings cross the wall to the garrison
 				"west column comes from behind west gate"
 			)
 		else:
@@ -485,3 +489,92 @@ func test_west_reinforcement_popup_targets_the_selected_west_section() -> void:
 	panel.request(SiegeCommand.Action.UPGRADE_WALL)
 	assert_eq(emitted, [SiegeCommand.Action.UPGRADE_WALL, west.index])
 	panel.free()
+
+
+func test_story_day_purse_splits_seventy_thirty_and_the_west_spends_its_share() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	assert_true(CampaignBattle.begin(state, false))
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var director := world.commander
+	var purse := director.budget + director.west_budget
+	var share := db.rules.director.west_front_share_percent
+	assert_eq(share, 30, "the east takes 70%, the west 30%")
+	assert_near(float(director.west_budget), float(purse * share / 100), 1.0, "west share")
+	for i in director.next_wave + 2:
+		world.step()
+	assert_eq(director.waves, 1)
+	# The first wave spends its part of the western purse, not a fixed couple of squads.
+	var allowance := director.west_budget / director.wave_count
+	assert_true(
+		director.west_spent * 10 >= allowance * 7,
+		"west spent %d of a %d allowance" % [director.west_spent, allowance]
+	)
+	assert_true(director.west_spent <= director.west_budget)
+	assert_empty(world.validate())
+
+
+func test_legacy_west_defenders_face_west_and_broken_ones_shelter_in_the_keep() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	for i in 3:
+		state.reinforce(db.get_unit(&"archer"))
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var world := BattleSetup.from_replay(db, replay)
+	var wall := world.siege.fortress
+	var watched := 0
+	for squad in world.allied_squads(0):
+		if squad.wall_section < 0 or squad.def.id != &"archer":
+			continue
+		var west := wall.west_section(squad.wall_section)
+		watched += 1 if west else 0
+		assert_true(
+			squad.facing.x < 0.0 if west else squad.facing.x > 0.0,
+			"section %d looks out over its own wall" % squad.wall_section
+		)
+		assert_eq(BattleMorale.front(world, squad).x, squad.facing.x)
+	assert_true(watched > 0, "a western post was manned")
+	var keep := world.siege.keep.point
+	var fugitive := world.spawn_squad(
+		&"swordsman", 0, Vector2(wall.ring.rear_x + 120.0, keep.y + 40.0), Vector2.LEFT
+	)
+	fugitive.routed = true
+	var unit := fugitive.members[0]
+	var start := unit.pos.distance_to(keep)
+	for i in 20:
+		world.morale.move_fugitive(world, unit, fugitive)
+	assert_true(unit.pos.distance_to(keep) < start, "runs to the keep, not out of the west gate")
+	var raider := world.spawn_squad(
+		&"swordsman", 1, wall.face(_west_gate(wall), 1, 200.0), Vector2.RIGHT
+	)
+	raider.assault_lane = _west_gate(wall).index
+	assert_eq(BattleMorale.front(world, raider), Vector2.RIGHT, "the west column faces east")
+
+
+func test_legacy_two_fronts_hold_a_third_of_the_melee_reserve_inside_the_west_wall() -> void:
+	var profile := StoryProfile.new()
+	var state := profile.prepare(db, db.story.start)
+	for i in 3:
+		state.reinforce(db.get_unit(&"swordsman"))
+	var replay := CampaignBattle.scenario(state, db)
+	var configuration: Dictionary = replay.setup["campaign"]
+	configuration.erase(CampaignDeployment.WELL_MUSTER)
+	var world := BattleSetup.from_replay(db, replay)
+	var wall := world.siege.fortress
+	assert_true(wall.west_field)
+	var west := 0
+	var east := 0
+	for squad in world.allied_squads(0):
+		if squad.def.is_ranged() or squad.wall_section >= 0 or squad.def.id == &"captain":
+			continue
+		var inside := squad.anchor.x > wall.ring.rear_x and squad.anchor.x < wall.x
+		assert_true(inside, "%s waits inside the walls" % squad.def.id)
+		if squad.anchor.x < world.siege.keep.point.x:
+			west += 1
+			assert_true(squad.facing.x < 0.0, "the western reserve looks west")
+		else:
+			east += 1
+	assert_true(west > 0, "part of the reserve guards the western curtain")
+	assert_true(east >= west * 2 - 1, "most of the reserve stays with the eastern main front")

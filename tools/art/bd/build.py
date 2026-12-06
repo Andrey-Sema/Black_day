@@ -11,6 +11,7 @@ core behind for the shadow.
 """
 import math
 import random
+from contextlib import contextmanager
 
 import bmesh
 import bpy
@@ -32,20 +33,54 @@ class Builder:
         self.offset = Vector(offset)
         self.bevel = bevel
         self._meshes = {}
+        self._blocks = 0
+        self._open = []
+        self._last = None
 
     def _bm(self, mat):
         entry = self._meshes.get(mat.name)
         if entry is None:
             bm = bmesh.new()
             entry = (bm, bm.verts.layers.float.new("variation"), mat)
+            bm.verts.layers.int.new("block")
             self._meshes[mat.name] = entry
+        self._last = entry[0]
         return entry
 
     def _tag(self, verts, layer, variation):
         value = self.rng.random() if variation is None else variation
         for v in verts:
             v[layer] = value
+        if self._open:
+            mark = self._last.verts.layers.int["block"]
+            for v in verts:
+                v[mark] = self._open[-1]
         return verts
+
+    @contextmanager
+    def scaled(self, pivot, factor):
+        """Pieces made inside grow by `factor` (a number or x, y, z) about `pivot` when the
+        block ends: a trade's sign prop drawn larger than life, as the painted buildings do,
+        so it reads at the game's size. Pieces are marked in an int layer as they are made
+        (vertex references and index ranges do not survive cones and icospheres, which free
+        vertices); a nested block hands its pieces to the outer one when it ends."""
+        self._blocks += 1
+        block = self._blocks
+        outer = self._open[-1] if self._open else 0
+        self._open.append(block)
+        try:
+            yield
+        finally:
+            self._open.pop()
+            p = Vector(pivot)
+            f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
+            for bm, _, _ in self._meshes.values():
+                mark = bm.verts.layers.int["block"]
+                for v in bm.verts:
+                    if v[mark] == block:
+                        d = v.co - p
+                        v.co = p + Vector((d.x * f.x, d.y * f.y, d.z * f.z))
+                        v[mark] = outer
 
     def box(self, mat, center, size, rot=(0.0, 0.0, 0.0), variation=None):
         """A block `size` (x, y, z) around `center`, turned by Euler `rot` (radians)."""
@@ -506,3 +541,282 @@ def slit(b, mat, cx, cy, r, a, z, h=6.0, w=1.3):
     out = Vector((math.cos(a), math.sin(a), 0))
     _oriented(b, mat, Vector((cx, cy, z)) + out * (r + .15), (w, h, 1.2),
               (-math.sin(a), math.cos(a), 0), (0, 0, 1))
+
+
+# ------------------------------------------------------------------- courtyard details ---
+# Pieces of the courtyard's upgraded buildings (tools/art/bake_citadel_upgrades.py): arches,
+# yard goods, cloth, training gear, tents, domes. The camera shows heights at COS, so a shape
+# meant to read round on screen (an arch, a target) is drawn ROUND times taller in the world.
+
+ROUND = 1 / COS
+
+
+def _prism(b, mat, outline, y, depth, variation=None):
+    """A flat shape drawn in the x-z plane (`outline`, counter-clockwise seen from the south)
+    pushed `depth` north from `y`."""
+    n = len(outline)
+    verts = [(x, y, z) for x, z in outline] + [(x, y + depth, z) for x, z in outline]
+    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    return b.solid(mat, verts, faces, variation)
+
+
+def arch(b, mat, x, y, spring, r, ring=1.9, depth=1.8, count=9):
+    """A round arch of `count` voussoirs on a south face at `y` over an opening of half width
+    `r`, springing at height `spring`; round on screen."""
+    rr = r + ring / 2
+    for i in range(count):
+        a0, a1 = math.pi * i / count, math.pi * (i + 1) / count
+        mid = (a0 + a1) / 2
+        tangent = Vector((-math.sin(mid), 0, math.cos(mid) * ROUND))
+        at = Vector((x + rr * math.cos(mid), y - depth / 2 + .2,
+                     spring + rr * math.sin(mid) * ROUND))
+        _oriented(b, mat, at, (tangent.length * rr * (a1 - a0) - .25, depth, ring),
+                  tangent, (0, 1, 0))
+    b.box(mat, (x, y - depth / 2, spring + rr * ROUND + .2), (2.4, depth + .4, ring + 1.0))
+
+
+def arched_opening(b, M, x, y, w, h, z0=0.0, fill="void", leaves=True, stone="stone"):
+    """A round-headed doorway on a south face: the dark opening, plank leaves with iron
+    straps (`leaves`), stone jambs and an arch of voussoirs."""
+    r = w / 2
+    spring = z0 + h - r * ROUND
+    outline = [(x - r, z0), (x + r, z0)]
+    outline += [(x + r * math.cos(a), spring + r * math.sin(a) * ROUND)
+                for a in (math.pi * k / 12 for k in range(13))]
+    _prism(b, M[fill], outline, y - .2, 1.2)
+    if leaves:
+        count = max(4, int(w / 2.2))
+        for i in range(count):
+            bx = x - r + (i + .5) * w / count
+            top = spring + math.sqrt(max(0.0, r * r - (bx - x) ** 2)) * ROUND - .4
+            b.box(M["dark"], (bx, y - .5, (z0 + top) / 2), (w / count - .25, .8, top - z0))
+        for dz in (h * .22, h * .55):
+            b.box(M["iron"], (x, y - 1.0, z0 + dz), (w - 1.0, .35, .7))
+        b.box(M["iron"], (x, y - 1.0, z0 + (spring - z0) * .5), (.5, .35, spring - z0 - 2))
+    for side in (-1, 1):
+        b.box(M[stone], (x + side * (r + .95), y - .7, (z0 + spring) / 2),
+              (1.9, 1.8, spring - z0))
+    arch(b, M[stone], x, y, spring, r)
+
+
+def barrel(b, M, x, y, r=2.3, h=5.4, z=0.0):
+    """A barrel standing on end: oak staves, two iron hoops, a dark lid."""
+    b.log(M["oak"], (x, y, z), (x, y, z + h), r, 12)
+    for dz in (h * .2, h * .8):
+        b.log(M["iron"], (x, y, z + dz - .3), (x, y, z + dz + .3), r + .15, 12)
+    b.log(M["dark"], (x, y, z + h - .1), (x, y, z + h + .25), r - .3, 12)
+
+
+def crate(b, M, x, y, s=4.4, z=0.0, turn=0.0):
+    """A plank crate with dark corner battens."""
+    b.box(M["planks"], (x, y, z + s / 2), (s, s, s), (0, 0, turn))
+    for k in (-1, 1):
+        b.box(M["dark"], (x + k * (s / 2 - .2) * math.cos(turn),
+                          y - s / 2 - .1 + k * (s / 2 - .2) * math.sin(turn), z + s / 2),
+              (.7, .5, s + .1), (0, 0, turn))
+    b.box(M["dark"], (x, y - s / 2 - .1, z + s / 2), (s, .4, .7), (0, 0, turn))
+
+
+def sack(b, mat, x, y, s=2.6, lie=False):
+    """A filled sack: a soft body and a tied neck (or lying on its side)."""
+    if lie:
+        b.log(mat, (x - s, y, s * .55), (x + s, y, s * .55), s * .6, 10)
+        return
+    b.box(mat, (x, y, s * .75), (s * 1.3, s * 1.1, s * 1.5), (0, 0, b.rng.uniform(-.4, .4)))
+    b.box(mat, (x, y, s * 1.7), (s * .5, s * .5, s * .6))
+
+
+def banner(b, cloth, trim, x, y, top, w=7.0, h=16.0, emblem=None):
+    """A banner hung from an iron rod on a south face: swallow-tailed hem, gold edge, an
+    emblem (a material) crossed in its middle."""
+    b.box(trim, (x, y - 1.2, top + .3), (w + 2.4, .6, .6))
+    outline = [(x - w / 2, top - h), (x, top - h + h * .18), (x + w / 2, top - h),
+               (x + w / 2, top), (x - w / 2, top)]
+    _prism(b, cloth, outline, y - 1.6, .5)
+    for side in (-1, 1):
+        b.box(trim, (x + side * (w / 2 - .5), y - 1.75, top - h * .45), (.6, .3, h * .85))
+    if emblem is not None:
+        cz = top - h * .42
+        b.box(emblem, (x, y - 1.8, cz), (w * .55, .3, .9))
+        b.box(emblem, (x, y - 1.8, cz), (.9, .3, h * .42))
+
+
+def pennant(b, cloth, pole, x, y, z0, h, length=11.0, depth=2.6):
+    """A pole with a tapering streamer blowing east, in two waves."""
+    b.log(pole, (x, y, z0), (x, y, z0 + h), .55, 8)
+    b.log(pole, (x, y, z0 + h), (x, y, z0 + h + 1.0), .9, 8)
+    top = z0 + h - .6
+    steps = 10
+    verts, faces = [], []
+    for i in range(steps + 1):
+        t = i / steps
+        px = x + .6 + length * t
+        wave = math.sin(t * math.tau * 1.1) * 1.1 * t
+        half = depth * (1 - t * .8)
+        verts += [(px, y + wave, top), (px, y + wave, top - half * 2)]
+    for i in range(steps):
+        q = i * 2
+        faces.append((q, q + 2, q + 3, q + 1))
+    b.solid(cloth, verts, faces)
+
+
+def crenels(b, mat, x0, x1, y, z, size=(4.4, 3.0, 4.2), gap=3.2):
+    """Merlons along a straight parapet on a south face at `y`."""
+    x = x0
+    while x + size[0] <= x1 + .1:
+        b.box(mat, (x + size[0] / 2, y + size[1] / 2, z + size[2] / 2), size)
+        x += size[0] + gap
+
+
+def disc(b, mat, x, y, z, r, thick=1.0, sides=24, lean=0.0):
+    """A disc facing the camera, round on screen (a target face, a rose window, a shield),
+    leaning back by `lean` radians."""
+    outline = [(x + r * math.cos(a), z + r * math.sin(a) * ROUND)
+               for a in (math.tau * k / sides for k in range(sides))]
+    verts = _prism(b, mat, outline, y, thick)
+    if lean:
+        for v in verts:
+            v.co = Vector((v.co.x, y + (v.co.y - y) + (v.co.z - z) * math.tan(lean), v.co.z))
+    return verts
+
+
+def target(b, M, x, y, r=5.0, colours=("straw", "cloth", "plaster", "gold")):
+    """An archery butt on a trestle: a straw face with coloured rings, leaning back."""
+    for k, dx in ((-1, -r * .7), (1, r * .7)):
+        b.beam(M["oak"], (x + dx, y - 1.5, 0), (x + dx * .4, y + 1.0, r * ROUND * 1.9), .9)
+    b.beam(M["oak"], (x, y + 3.5, 0), (x, y + .8, r * ROUND * 1.8), .9)
+    cz = r * ROUND + 1.6
+    for i, name in enumerate(colours):
+        disc(b, M[name], x, y - i * .35, cz, r * (1 - i * .27), 1.2 if i == 0 else .4,
+             lean=.25)
+
+
+def dummy(b, M, x, y, h=16.0):
+    """A pell for sword drill: a post, a crossbar of arms, a stuffed sack body and head."""
+    b.log(M["oak"], (x, y, 0), (x, y, h), .8, 8)
+    b.box(M["oak"], (x, y - .8, h * .72), (9.0, 1.0, 1.0))
+    b.box(M["hay"], (x, y - .6, h * .62), (4.2, 2.6, 6.0))
+    b.box(M["canvas"], (x, y - .7, h + .8), (2.6, 2.4, 3.0))
+    b.box(M["dark"], (x, y - 1.4, h * .62), (4.4, .4, .8))
+
+
+def spear_rack(b, M, x, y, count=5, h=20.0, w=12.0, head="steel"):
+    """A rack of spears or halberds leaning on a rail: two posts, a rail, shafts with steel
+    heads."""
+    for k in (-1, 1):
+        b.box(M["oak"], (x + k * w / 2, y, h * .3), (1.2, 1.2, h * .6))
+    b.box(M["oak"], (x, y - .4, h * .52), (w + 2, 1.0, 1.0))
+    b.box(M["oak"], (x, y - .4, .8), (w + 2, 2.4, .8))
+    for i in range(count):
+        px = x - w / 2 + 1.2 + i * (w - 2.4) / max(1, count - 1)
+        b.beam(M["beam"], (px, y - 1.6, .6), (px + .6, y + .4, h), .55)
+        b.beam(M[head], (px + .6, y + .4, h), (px + .66, y + .5, h + 3.2), .9, .3)
+
+
+def anvil(b, M, x, y):
+    """An anvil on its block: a squat stump, a waisted iron body, a horn to the east."""
+    b.log(M["log"], (x, y, 0), (x, y, 4.0), 2.4, 10)
+    b.box(M["iron"], (x, y, 5.0), (3.0, 2.0, 2.0))
+    b.box(M["iron"], (x, y, 6.6), (5.4, 2.4, 1.4))
+    b.beam(M["iron"], (x + 2.7, y, 6.6), (x + 5.2, y, 6.9), 1.2, 1.0)
+
+
+def tent(b, canvas, stripe, pole, cx, cy, r, wall, h, stripes=12, door=None):
+    """A round pavilion: a canvas wall, a cone roof in alternating gores, a scalloped
+    valance, the king pole through the apex; `door` a material for the open flap."""
+    b.log(canvas, (cx, cy, 0), (cx, cy, wall), r, stripes * 2)
+    apex = (cx, cy, wall + h)
+    eave = []
+    for i in range(stripes * 2):
+        a = math.tau * i / (stripes * 2)
+        eave.append((cx + (r + 1.4) * math.cos(a), cy + (r + 1.4) * math.sin(a), wall - .6))
+    for i in range(stripes * 2):
+        j = (i + 1) % (stripes * 2)
+        b.solid(stripe if i % 2 else canvas, [eave[i], eave[j], apex], [(0, 1, 2)], .5)
+        a = math.tau * (i + .5) / (stripes * 2)
+        if math.sin(a) < .3:
+            mid = Vector(((eave[i][0] + eave[j][0]) / 2, (eave[i][1] + eave[j][1]) / 2,
+                          wall - 1.6))
+            b.box(stripe if i % 2 else canvas, mid, (r * math.tau / (stripes * 2) * .95, .3,
+                                                     2.2), (0, 0, a + math.pi / 2))
+    b.log(pole, (cx, cy, wall + h - 1), (cx, cy, wall + h + 4), .5, 8)
+    if door is not None:
+        b.solid(door, [(cx - r * .3, cy - r - .2, 0), (cx + r * .3, cy - r - .2, 0),
+                       (cx, cy - r - .2, wall * .95)], [(0, 1, 2)])
+
+
+def dome_roof(b, deck, cover, cx, cy, z, r, rise, course=2.0, tile=3.0):
+    """A dome on a drum: a dark shell and slates in rings on the seen half, each ring
+    shorter towards the crown."""
+    bm, layer, _ = b._bm(deck)
+    shell = bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=1.0,
+                                      matrix=Matrix.Translation((cx, cy, z))
+                                      @ Matrix.Diagonal((r, r, rise, 1.0)))
+    b._tag(shell["verts"], layer, .5)
+    rng = b.rng
+    t = 0.0
+    row = 0
+    while t < math.pi / 2 - .18:
+        rr = r * math.cos(t) + .35
+        zz = z + rise * math.sin(t)
+        step = tile / max(rr, 1.0)
+        a = math.pi - .4 + (step / 2 if row % 2 else 0)
+        up = Vector((0, 0, 1))
+        while a < math.tau + .4:
+            mid = a + step / 2
+            if _seen(mid):
+                out = Vector((math.cos(mid), math.sin(mid), 0))
+                upslope = (out * -r * math.sin(t) + up * rise * math.cos(t)).normalized()
+                at = Vector((cx, cy, zz)) + out * rr + upslope * 1.6
+                _oriented(b, cover, at, (step * rr * .92, 3.6, .5),
+                          (-math.sin(mid), math.cos(mid), 0), upslope)
+            a += step
+        dt = course / math.hypot(r * math.sin(t), rise * math.cos(t))
+        t += dt * rng.uniform(.94, 1.06)
+        row += 1
+
+
+def palisade(b, mat, x0, x1, y, h, r=1.3):
+    """Pointed stakes side by side along a south line, uneven heights, a binding rail."""
+    rng = b.rng
+    x = x0
+    while x <= x1:
+        top = h * rng.uniform(.9, 1.05)
+        b.log(mat, (x, y, 0), (x, y, top), r, 7)
+        bm, layer, _ = b._bm(mat)
+        cone = bmesh.ops.create_cone(bm, cap_ends=True, segments=7, radius1=r, radius2=.05,
+                                     depth=2.6, matrix=Matrix.Translation((x, y, top + 1.3)))
+        b._tag(cone["verts"], layer, None)
+        x += r * 2.05
+    b.box(mat, ((x0 + x1) / 2, y - r, h * .7), (x1 - x0 + 2, .8, 1.2))
+
+
+def ball(b, mat, center, r):
+    """A sphere: a cannonball, a finial, a bush."""
+    bm, layer, _ = b._bm(mat)
+    made = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=r,
+                                      matrix=Matrix.Translation(Vector(center)))
+    return b._tag(made["verts"], layer, None)
+
+
+def shot_pile(b, mat, x, y, r=1.3):
+    """Cannonballs stacked in a pyramid."""
+    for layer, n in enumerate((3, 2, 1)):
+        for i in range(n):
+            for j in range(n):
+                ball(b, mat, (x + (i - (n - 1) / 2) * r * 2, y + (j - (n - 1) / 2) * r * 2,
+                              r + layer * r * 1.4), r)
+
+
+def bed(b, soil, plant, x, y, w, d, clumps=6, flower=None):
+    """A raised herb bed: a plank kerb, dark soil, clumps of leaves (some in flower)."""
+    rng = b.rng
+    b.box(soil, (x, y, .9), (w, d, 1.8))
+    for i in range(clumps):
+        px = x - w / 2 + (i + .5) * w / clumps + rng.uniform(-.5, .5)
+        py = y + rng.uniform(-d / 4, d / 4)
+        size = rng.uniform(1.6, 2.4)
+        ball(b, plant, (px, py, 2.2 + size * .4), size)
+        if flower is not None and i % 2 == 0:
+            ball(b, flower, (px + rng.uniform(-.5, .5), py - .6, 3.4 + size * .5), size * .45)

@@ -27,10 +27,10 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 	if raid and west_field:
 		settings["west_raid"] = true
 	if not raid and west_field:
-		var share := director.west_front_bonus_percent
-		var desired := gold * share / 100
-		var combined := mini(gold + desired, limit)
-		var west := desired if gold + desired <= limit else combined * share / (100 + share)
+		# The whole day's purse (with the second front's bonus, inside the cap) splits by a
+		# fixed share: the east keeps the rest, its camp included (70/30 by default).
+		var combined := mini(gold + gold * director.west_front_bonus_percent / 100, limit)
+		var west := combined * director.west_front_share_percent / 100
 		settings["west_budget"] = west
 		gold = combined - west
 	settings["story_budget"] = gold

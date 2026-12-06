@@ -4,19 +4,6 @@ extends RefCounted
 ## reserve of townsfolk (reservists) who refill squads, work the quarry or earn a little gold;
 ## the tiltyard and the school of bow and powder drill chosen squads for the whole campaign.
 
-const BOW_LIMITS: Dictionary[String, Vector2] = {
-	"settlement.school_upgrade_cost": Vector2(1, 5000),
-	"settlement.school_powder_save_percent": Vector2(0, 100),
-	"settlement.school_stage_crit": Vector2(0, 100),
-	"settlement.school_shot_percent": Vector2(0, 100),
-	"settlement.school_hire_discount": Vector2(0, 90),
-	"settlement.school_kill_gold": Vector2(0, 50),
-	"settlement.school_master_drill": Vector2(0, 10),
-	"settlement.school_extra_reach": Vector2(0, 100),
-	"settlement.school_extra_hp": Vector2(0, 1000),
-	"settlement.school_engine_percent": Vector2(0, 200),
-}
-
 ## Houses (the "house" building, built up to three times: its levels). Building the first
 ## house brings [member house_first_reserve] townsfolk, every morning
 ## [member house_daily_reserve] more come (TownLife: faster with a market, fewer leave), at most

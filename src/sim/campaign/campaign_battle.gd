@@ -7,7 +7,6 @@ const RANSOM_LIMIT: int = 12
 ## Kills that pay rent in one battle at most (keeps the ledger check bounded).
 const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
-## Waves of a story mission recorded before replays stored their own count.
 const STORY_WAVES: int = 2
 ## Sanity bounds for values read back from a replay (rules.json sets the real numbers).
 const MAX_WAVES: int = 6
@@ -187,6 +186,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var at_well := world.supplies.well_mustering and wall.ring != null
 	var unposted := 0
 	var well_space := CampaignDeployment.well_footprint(world) if at_well else Rect2()
+	# Two fronts without the well muster: every third reserve squad waits inside the western
+	# curtain, as every third default archer stands on it; the keep is nearer that wall.
+	var west_reserve := (
+		wall.west_field and not at_well and (world.commander == null or not world.commander.raid)
+	)
+	var reserves := 0
+	var west_pending: Dictionary[int, int] = {}
 	for row: Dictionary in roster:
 		var fit := DataConvert.to_int(row["fit"])
 		if fit <= 0:
@@ -203,7 +209,19 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if not spot.is_finite():
 			var pending_lane := section.index if wall.ring == null else next_section
 			anchor = wall.face(section, 0, 104.0 + pending[pending_lane] * 118.0)
-		var squad := world.spawn_squad(kind, 0, anchor, Vector2.RIGHT, fit)
+		var unit_def := world.db.get_unit(kind)
+		var to_west := false
+		if west_reserve and not spot.is_finite() and not on_wall:
+			if not unit_def.is_ranged() and kind != &"captain":
+				to_west = reserves % 3 == 1
+				reserves += 1
+		if to_west:
+			var rear := wall.ring.rear_section_at(section.center())
+			var queued: int = west_pending.get(rear.index, 0)
+			anchor = wall.face(rear, 0, 104.0 + queued * 118.0)
+			west_pending[rear.index] = queued + 1
+		var front := Vector2.LEFT if to_west else Vector2.RIGHT
+		var squad := world.spawn_squad(kind, 0, anchor, front, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
@@ -238,7 +256,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				DefenderGround.place(world, squad, anchor, well_space)
 			continue
 		DefenderGround.place(world, squad, anchor)
-		if spot.is_finite():
+		if spot.is_finite() or to_west:
 			continue
 		pending[next_section] += 1
 		next_section = first + (next_section - first + stride) % (span * stride)
@@ -366,8 +384,7 @@ static func raid_due(state: CampaignState) -> bool:
 static func defense_raid_due(state: CampaignState) -> bool:
 	if state.raided or state.day >= state.duration:
 		return false
-	# 0.19.0: every even night brings a raid, whatever the difficulty (a playtest: long scenes
-	# needed the nights to matter); the oath of night raids brings one every night.
+	# Even nights bring a raid; the oath brings one every night.
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
@@ -386,8 +403,7 @@ static func barn_today(state: CampaignState) -> Dictionary:
 	}
 
 
-## Squads the player may still hire during tonight's raid: economy.raid_hires, as far as the
-## keep has room for them.
+## Hires still available tonight, bounded by the keep's free slots.
 static func raid_room(state: CampaignState) -> int:
 	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
 
