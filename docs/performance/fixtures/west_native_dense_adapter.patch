@@ -1,0 +1,53 @@
+diff --git a/src/sim/sim_world.gd b/src/sim/sim_world.gd
+index f5b57fe..5919e91 100644
+--- a/src/sim/sim_world.gd
++++ b/src/sim/sim_world.gd
+@@ -79,7 +79,7 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
+ 	rng_seed = p_seed
+ 	bounds = p_bounds
+ 	grid = SpatialHash.new(GRID_CELL, p_bounds)
+-	grid.target_mirror = TargetMirror.create(GRID_CELL)
++	grid.target_mirror = TargetMirror.create(GRID_CELL, p_bounds)
+ 	squad_grid = SquadGrid.new(p_bounds)
+ 	rng.seed = p_seed
+ 	for def: UnitDef in db.units.values():
+diff --git a/src/sim/target_mirror.gd b/src/sim/target_mirror.gd
+index 7c4e3c6..3813632 100644
+--- a/src/sim/target_mirror.gd
++++ b/src/sim/target_mirror.gd
+@@ -12,9 +12,11 @@ const SABOTEUR: int = 4
+ static var enabled: bool = false
+ static var verify: bool = false
+ static var simd: bool = false
++static var dense_window: bool = false
+ 
+ var calls: int = 0
+ var fallbacks: int = 0
++var dense_window_active: bool = false
+ 
+ var _kernel: Object
+ var _pending: Dictionary[int, SimUnit] = {}
+@@ -26,7 +28,7 @@ var _teams := PackedInt64Array()
+ var _flags := PackedByteArray()
+ 
+ 
+-static func create(cell_size: float) -> TargetMirror:
++static func create(cell_size: float, bounds: Rect2 = Rect2()) -> TargetMirror:
+ 	if not enabled or not NativeBridge.enabled or not ClassDB.class_exists(CLASS):
+ 		return null
+ 	var kernel: Object = ClassDB.instantiate(CLASS)
+@@ -44,6 +46,14 @@ static func create(cell_size: float) -> TargetMirror:
+ 	if not configured:
+ 		return null
+ 	var mirror := TargetMirror.new()
++	if dense_window and bounds.has_area() and kernel.has_method(&"configure_window"):
++		var first := Vector2i(
++			floori(bounds.position.x / cell_size), floori(bounds.position.y / cell_size)
++		)
++		var last := Vector2i(floori(bounds.end.x / cell_size), floori(bounds.end.y / cell_size))
++		mirror.dense_window_active = kernel.call(
++			&"configure_window", first.x, first.y, last.x - first.x + 1, last.y - first.y + 1
++		)
+ 	kernel.call(&"set_simd", simd)
+ 	mirror._kernel = kernel
+ 	return mirror
