@@ -41,7 +41,9 @@ const PUSHER_LEAN: float = -0.32
 
 
 ## The crew behind a ram: walking and leaning into it on the approach, braced while it swings.
-static func ram_pushers(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int) -> void:
+static func ram_pushers(
+	canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int, bearing := 1.0
+) -> void:
 	var walking := machine.state == SiegeMachine.State.APPROACH
 	var pose: int = SliceRig.Pose.WALK if walking else SliceRig.Pose.READY
 	var cell := ArmySpriteCatalog.CELL
@@ -49,13 +51,17 @@ static func ram_pushers(canvas: Node2D, machine: SiegeMachine, point: Vector2, t
 		var frame := ((tick + machine.id * 5) / 3 + i * 3) % SliceRig.FRAMES if walking else 0
 		var region := Rect2(Vector2(frame, pose) * cell, cell)
 		var lean := PUSHER_LEAN if walking else PUSHER_LEAN * 0.5
-		# Mirrored: the atlas faces right, the attackers push towards the wall on the left.
-		canvas.draw_set_transform(point + PUSHERS[i], lean, Vector2(-PUSHER_SCALE, PUSHER_SCALE))
+		var at := point + PUSHERS[i] * Vector2(bearing, 1.0)
+		canvas.draw_set_transform(
+			at, lean * bearing, Vector2(-PUSHER_SCALE * bearing, PUSHER_SCALE)
+		)
 		canvas.draw_texture_rect_region(PUSHER_ATLAS, Rect2(-ArmySpriteCatalog.FOOT, cell), region)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int) -> void:
+static func ram(
+	canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int, bearing := 1.0
+) -> void:
 	var mode := 0
 	if not machine.active():
 		mode = 3
@@ -65,7 +71,10 @@ static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int
 		mode = 1
 	var shift := MarchFortress.ram_shift(machine, tick)
 	if mode != 3:
-		ram_pushers(canvas, machine, point, tick)
+		ram_pushers(canvas, machine, point, tick, bearing)
+	if bearing < 0.0:
+		canvas.draw_set_transform(Vector2(2.0 * point.x, 0.0), 0.0, Vector2(-1.0, 1.0))
+	if mode != 3:
 		canvas.draw_texture_rect(
 			LOG_BEAM, Rect2(point + Vector2(-61 + shift, -5), Vector2(85, 14)), false
 		)
@@ -82,8 +91,9 @@ static func ram(canvas: Node2D, machine: SiegeMachine, point: Vector2, tick: int
 		)
 		var spin := tick * -0.19 if machine.state == SiegeMachine.State.APPROACH else 0.0
 		for offset: Vector2 in [Vector2(-11, 4), Vector2(36, -2)]:
-			canvas.draw_set_transform(point + offset, spin)
+			canvas.draw_set_transform(point + offset * Vector2(bearing, 1.0), spin * bearing)
 			canvas.draw_texture_rect(WHEEL, Rect2(-10, -10, 20, 20), false)
+	if mode != 3 or bearing < 0.0:
 		canvas.draw_set_transform(Vector2.ZERO)
 	if mode == 2:
-		SiegeEffects.flame(canvas, point + Vector2(8.0, -25.0), tick + machine.id)
+		SiegeEffects.flame(canvas, point + Vector2(8.0 * bearing, -25.0), tick + machine.id)

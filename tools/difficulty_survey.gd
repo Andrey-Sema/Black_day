@@ -1,12 +1,13 @@
 extends SceneTree
 ## Difficulty survey: the scripted garrison StoryBot (tests/story_bot.gd, shared with the story
-## content tests; no micro, no hero abilities) plays every story scenario at each campaign
-## challenge and reports how often the keep holds.
+## content tests; no micro, no hero abilities) plays the story defense scenarios at each
+## campaign challenge. Lower-lane assaults use tools/story_assault_bot.gd instead.
 ## The garrison plays worse than a person, so its hold rate is a lower bound for players.
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
 ## --offset=N: start at chapter index N (paired with --every for nonoverlapping shards).
 ## --progress: print each completed chapter so interrupted runs can be resumed.
-## --limit=N: cap the number of attempted chapters per difficulty (0 = all).
+## --limit=N: cap the number of attempted defense chapters per difficulty (0 = all).
+## --front=east: run the original single front for an A/B test against both fronts (default).
 ## The standalone three-day campaign (difficulty = commander level): add --standalone=SEEDS.
 ## --keep=auto: the bot buys keep works with the renown a player has at each scene
 ## (StoryBot.renown_before); --keep=artillery:3,masonry:1 sets ranks for every scene.
@@ -43,6 +44,7 @@ var double_wall: bool = false
 var case_limit: int = 0
 var raids: bool = true
 var max_days: int = 0
+var west_field := true
 ## Graveyard shares (percent) of this challenge's day assaults.
 var graves: Array[int] = []
 
@@ -92,6 +94,8 @@ func _initialize() -> void:
 			double_wall = true
 		elif arg == "--raids=off":
 			raids = false
+		elif arg == "--front=east":
+			west_field = false
 		elif arg.begins_with("--max-days="):
 			max_days = maxi(1, arg.trim_prefix("--max-days=").to_int())
 		elif arg.begins_with("--standalone="):
@@ -100,6 +104,7 @@ func _initialize() -> void:
 		_standalone(standalone)
 		quit()
 		return
+	print("Story defense · fronts: %s" % ("east + west" if west_field else "east only"))
 	print("| Challenge | Keep held | Graveyard | Lost scenarios |")
 	print("|---|---:|---:|---|")
 	for challenge in challenges:
@@ -111,6 +116,8 @@ func _initialize() -> void:
 			if case_limit > 0 and played >= case_limit:
 				break
 			var id := db.story.order[index]
+			if db.story.is_assault(id):
+				continue
 			played += 1
 			var won := _campaign(id, challenge)
 			if progress:
@@ -159,6 +166,12 @@ func _campaign(id: String, challenge: int) -> bool:
 		DataConvert.to_int(row["oaths"])
 	)
 	state.story_id = id
+	if west_field:
+		state.fort["west_field"] = true
+	var act := DataConvert.to_int(row["act"], 1)
+	var grant := db.rules.director.story_defense_grant[act - 1]
+	if grant > 0:
+		state.open_balance("carry", state.economy.story_base_gold + grant)
 	state.duration = DataConvert.to_int(row["days"])
 	if max_days > 0:
 		state.duration = mini(state.duration, max_days)
@@ -212,8 +225,13 @@ func _battle(state: CampaignState) -> bool:
 ## Counts the battle's graveyard share (see the Graveyard column).
 func _dig(world: SimWorld) -> void:
 	var dead: Array[Vector2] = []
+	var wall := world.siege.fortress
 	for corpse in world.corpses:
-		if corpse.team == 1 and world.siege.fortress.side(corpse.pos) > 0.0:
+		if corpse.team != 1:
+			continue
+		var outside_east := wall.side(corpse.pos) > 0.0
+		var outside_west := wall.west_field and corpse.pos.x < wall.ring.rear_x
+		if outside_east or outside_west:
 			dead.append(corpse.pos)
 	if dead.size() < GRAVE_MIN:
 		return

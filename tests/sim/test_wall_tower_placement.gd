@@ -102,3 +102,56 @@ func test_integrated_tower_fires_from_masonry_and_redirects_a_ladder() -> void:
 	var after := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	assert_eq(after.siege.fortress.segments[occupied.index].tower_profile, &"")
 	assert_empty(state.audit())
+
+
+func test_west_bastion_round_trips_with_health_aim_and_upgrade() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 23, AssaultDirector.Difficulty.RECRUIT, 0)
+	state.fort["west_field"] = true
+	state.earn("assault", 1300)
+	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
+	CampaignFort.restore(siege, state.fort)
+	var west: SiegeSegment
+	for piece in siege.fortress.ring.pieces:
+		if siege.fortress.west_section(piece.index) and not piece.gate:
+			west = piece
+			if piece.band.x > siege.fortress.bounds.position.y + SiegeBattle.TOWER_MARGIN:
+				break
+	assert_true(west != null)
+	if west == null:
+		return
+	var site := CampaignWallTower.saved_center(siege, west)
+	assert_true(site != SiegeBattle.wall_site_along(site), "west and east sites cannot collide")
+	var ordinary_wall_hp := west.max_hp
+	var placed := CampaignFort.change(
+		state, db, SiegeCommand.Action.BUILD_WALL_TOWER, west.index, &"cannon"
+	)
+	assert_eq(placed, "")
+	if not placed.is_empty():
+		return
+	assert_eq(CampaignTowerAim.turn(state, db, SiegeCommand.AIM_RIGHT, site, Vector2.INF), "")
+	assert_eq(
+		CampaignFort.change(state, db, SiegeCommand.Action.UPGRADE_RANGE, west.index, &"", site), ""
+	)
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(loaded != null, "signed checkpoint keeps the western bastion")
+	if loaded == null:
+		return
+	var restored := SiegeBattle.new(db.siege, CampaignFort.field_for(db, loaded.fort))
+	CampaignFort.restore(restored, loaded.fort)
+	var rebuilt := restored.fortress.segment(west.index)
+	var tower := restored.tower_on(west.index, site)
+	assert_true(tower != null)
+	if tower == null:
+		return
+	assert_eq(tower.site, site)
+	assert_eq(tower.level, 2)
+	assert_true(tower.aim != 0)
+	assert_eq(rebuilt.tower_profile, &"cannon")
+	assert_eq(rebuilt.hp, ordinary_wall_hp + db.siege.towers[&"cannon"].hp)
+	assert_eq(
+		CampaignDemolition.wall_tower(loaded, db, west.index, site),
+		"",
+		"demolition recognizes the encoded western slot"
+	)
+	assert_empty(loaded.audit())

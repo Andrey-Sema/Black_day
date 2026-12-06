@@ -14,6 +14,10 @@ const SHADOW_FOOT := Vector2(180, 48)
 const HEIGHTS: Array[float] = [138.0, 115.0, 144.0, 113.0, 145.0, 122.0, 137.0, 91.0]
 const PIXEL_SCALE: float = 1.0 / 3.0
 const ARTILLERY_WIDTH: float = 98.0
+## Muzzle / bolt tip on the grounded GUN and BOLT atlas cells.
+const GUN_EXIT := Vector2(327.0, 140.0) / CELL
+const BOLT_EXIT := Vector2(315.0, 132.0) / CELL
+const POWDER_LOOKS: Array[StringName] = [&"arquebus", &"cannon", &"bombard", &"mortar"]
 ## Alpha bounds of each grounded atlas cell at source scale. Center the masonry itself,
 ## not the asymmetric transparent canvas, when a tower replaces a curtain module.
 const CELL_SILHOUETTES: Array[Vector2] = [
@@ -84,27 +88,52 @@ static func module_width(siege: SiegeBattle, entry: SiegeTower) -> float:
 	if entry.on_field() or siege.fortress.ring == null:
 		return INF
 	var block := siege.fortress.segment(entry.section)
-	if block == null or block.tower_profile == &"" or entry.site != SiegeBattle.default_site(block):
+	if block == null or block.tower_profile == &"" or not centered(siege.fortress, entry, block):
 		return INF
 	return minf(siege.fortress.half_width * 2.0, block.band.y - block.band.x)
+
+
+## Whether the placement uses the module itself rather than a separate terrace.
+static func centered(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment) -> bool:
+	var point := entry.point(wall)
+	var axis := wall.outward(block).orthogonal().abs()
+	return is_equal_approx(point.dot(axis), roundf(wall.center(block).dot(axis)))
+
+
+## Art fits about the same ground point on either side. Non-directional structures keep their
+## original silhouette and the ground shadows still fall in the global sunlight direction.
+static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
+	if entry.hp <= 0 or variant(entry) not in [Kind.GUN, Kind.BOLT]:
+		return 1.0
+	if entry.on_field():
+		return -1.0 if entry.facing().x < 0.0 else 1.0
+	var block := wall.segment(entry.section)
+	return -1.0 if block != null and wall.outward(block).x < 0.0 else 1.0
 
 
 static func tower_body(foot: Vector2, entry: SiegeTower, width_limit := INF) -> Rect2:
 	var picture := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if picture != null:
 		return artillery_body(foot, entry.profile.id, picture, width_limit)
-	var scale := scale_for(entry)
+	return atlas_body(foot, variant(entry), scale_for(entry), width_limit)
+
+
+static func atlas_body(foot: Vector2, kind: Kind, scale: float, width_limit: float) -> Rect2:
 	if not is_finite(width_limit):
 		return rect(foot, CELL, FOOT, scale)
-	var silhouette := CELL_SILHOUETTES[variant(entry)]
+	var silhouette := CELL_SILHOUETTES[kind]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var anchor := Vector2((silhouette.x + silhouette.y) * 0.5, FOOT.y)
 	var fit := Vector2(x_scale, scale)
 	return Rect2(foot - anchor * fit, CELL * fit)
 
 
-static func pick_bounds(foot: Vector2, tower: SiegeTower, width_limit := INF) -> Rect2:
+static func pick_bounds(
+	foot: Vector2, tower: SiegeTower, width_limit := INF, direction := 1.0
+) -> Rect2:
 	var body := tower_body(foot, tower, width_limit)
+	if direction < 0.0:
+		body.position.x = 2.0 * foot.x - body.end.x
 	if is_finite(width_limit):
 		body = body.intersection(
 			Rect2(foot.x - width_limit * 0.5, body.position.y, width_limit, body.size.y)
@@ -138,23 +167,34 @@ static func paint(
 	var tint := Color("baa190") if worn else Color.WHITE
 	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
 	var body := tower_body(foot, entry, module_width(siege, entry))
+	var direction := bearing(siege.fortress, entry)
+	if direction < 0.0:
+		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	if own != null:
 		canvas.draw_texture_rect(own, body, false, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
-		return
-	canvas.draw_texture_rect_region(STRUCTURES, body, region(kind, CELL), tint * Color(light, 1.0))
-	if worn:
-		_crack(canvas, foot, scale_for(entry) * 3.0)
+	else:
+		canvas.draw_texture_rect_region(
+			STRUCTURES, body, region(kind, CELL), tint * Color(light, 1.0)
+		)
+		if worn:
+			_crack(canvas, foot, scale_for(entry) * 3.0)
+	if direction < 0.0:
+		canvas.draw_set_transform(Vector2.ZERO)
 
 
-static func banner_anchor(foot: Vector2, entry: SiegeTower, width_limit := INF) -> Vector2:
+static func banner_anchor(
+	foot: Vector2, entry: SiegeTower, width_limit := INF, direction := 1.0
+) -> Vector2:
 	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if own != null:
 		var body := artillery_body(foot, entry.profile.id, own, width_limit)
-		return body.position + body.size * Vector2(0.15, 0.22)
+		return BattleSpace.facing_x(
+			body.position + body.size * Vector2(0.15, 0.22), foot.x, direction
+		)
 	var rise := (HEIGHTS[variant(entry)] - 6.0) * scale_for(entry) * 3.0
-	return foot - Vector2(4.0, rise)
+	return foot - Vector2(4.0 * direction, rise)
 
 
 ## A fixed footprint reserves room between towers and keeps an in-flight launch anchor stable.
@@ -175,9 +215,13 @@ static func paint_weapon(
 		return
 	var body := artillery_body(foot, entry.profile.id, own, module_width(siege, entry))
 	var block := siege.fortress.segment(entry.section)
-	var operable := block != null and not block.captured
+	var operable := entry.on_field() or (block != null and not block.captured)
 	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
-	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint * Color(light, 1.0))
+	var direction := bearing(siege.fortress, entry)
+	var facing := Transform2D(
+		Vector2(direction, 0.0), Vector2.DOWN, Vector2(foot.x * (1.0 - direction), 0.0)
+	)
+	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint * Color(light, 1.0), facing)
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:

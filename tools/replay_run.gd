@@ -18,16 +18,30 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var world := BattleSetup.from_replay(db, replay)
-	for cmd in replay.commands:
-		world.queue_command(cmd)
-	var first_problem := ""
-	while world.get_winner() == SimWorld.NO_WINNER and world.tick < max_ticks:
-		world.step()
-		var problems := world.validate()
-		if first_problem == "" and not problems.is_empty():
-			first_problem = "tick %d: %s" % [world.tick, problems[0]]
+	var first_problem := inspect(world, replay, max_ticks)
 	for message in world.drain_diagnostics():
 		print("diagnostic: " + message)
 	print("ticks %d | winner %d | checksum %d" % [world.tick, world.get_winner(), world.checksum()])
 	print("first invariant problem: " + (first_problem if first_problem != "" else "none"))
 	quit(1 if first_problem != "" else 0)
+
+
+## Uses the same launch time and submission order as live playback and checkpoints. Commands
+## targeting late spawns cannot be accepted on tick zero. Older fixtures without queue
+## metadata keep the original behaviour.
+static func inspect(world: SimWorld, replay: Replay, max_ticks: int) -> String:
+	var orders := BattleWitness.taken_orders(replay)
+	for cmd in replay.commands:
+		if cmd.queued_at < 0:
+			world.queue_command(cmd)
+	var next := 0
+	var first_problem := ""
+	while true:
+		next = BattleWitness.feed(world, orders, next)
+		if world.tick >= max_ticks or world.get_winner() != SimWorld.NO_WINNER:
+			break
+		world.step()
+		var problems := world.validate()
+		if first_problem == "" and not problems.is_empty():
+			first_problem = "tick %d: %s" % [world.tick, problems[0]]
+	return first_problem

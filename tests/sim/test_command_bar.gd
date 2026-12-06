@@ -374,3 +374,88 @@ func test_sections_hold_pages_behind_small_tabs() -> void:
 	assert_eq(bar.current, CommandBar.ORDERS)
 	assert_false(bar._section_buttons[&"build"].visible, "an empty section hides")
 	bar.free()
+
+
+func test_four_gate_buttons_name_their_fronts_and_only_open_the_clicked_gate() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var world := SimWorld.new(db, 23, db.siege.march_field(true))
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var wall := world.siege.fortress
+	panel.bind_scenario(world.siege)
+	panel.update_scenario(world, [])
+	var labels: PackedStringArray = []
+	var target := -1
+	for id: int in panel._gates._buttons:
+		var button := panel._gates._buttons[id]
+		labels.append(button.text)
+		if button.text == str(TranslationServer.translate(&"West · north")):
+			target = id
+	assert_eq(labels.size(), 4)
+	assert_eq(labels.count(str(TranslationServer.translate(&"East · north"))), 1)
+	assert_eq(labels.count(str(TranslationServer.translate(&"East · south"))), 1)
+	assert_eq(labels.count(str(TranslationServer.translate(&"West · south"))), 1)
+	assert_true(wall.west_section(target))
+	if target < 0:
+		panel.free()
+		return
+	var accepted: Array[int] = []
+	panel.order_requested.connect(
+		func(action: SiegeCommand.Action, index: int, _profile: StringName, _site: int) -> void:
+			assert_eq(index, target)
+			world.siege.set_gate(world, action, index)
+			accepted.append(index)
+	)
+	panel._gates._buttons[target].pressed.emit()
+	panel.update_scenario(world, [])
+	panel._buttons[SiegeCommand.Action.OPEN_GATE].pressed.emit()
+	assert_eq(accepted, [target])
+	for id: int in panel._gates._buttons:
+		assert_eq(wall.segment(id).passable(), id == target)
+	panel.free()
+
+
+func test_west_gate_popup_does_not_copy_toggle_state_from_the_east_gate_tab() -> void:
+	var panel := SiegePanel.new()
+	var popup := WallPopup.new()
+	popup.siege_panel = panel
+	tree.root.add_child(panel)
+	tree.root.add_child(popup)
+	var world := SimWorld.new(db, 23, db.siege.march_field(true))
+	var siege := SiegeBattle.new(db.siege, world.bounds)
+	world.siege = siege
+	var wall := siege.fortress
+	var east := wall.segment(wall.gate_index)
+	var west: SiegeSegment
+	for piece in wall.ring.rear_sections():
+		if piece.gate:
+			west = piece
+			break
+	assert_true(west != null)
+	if west == null:
+		popup.free()
+		panel.free()
+		return
+	siege.set_gate(world, SiegeCommand.Action.OPEN_GATE, east.index)
+	siege.set_gate(world, SiegeCommand.Action.LOWER_GRATE, east.index)
+	panel.bind_scenario(siege)
+	panel.choose_gate(east.index)
+	panel.update_scenario(world, [])
+	assert_eq(panel._buttons[SiegeCommand.Action.OPEN_GATE].text, "Close gate")
+	assert_eq(panel._buttons[SiegeCommand.Action.LOWER_GRATE].text, "Raise grate")
+	panel.order_requested.connect(
+		func(action: SiegeCommand.Action, index: int, _profile: StringName, _site: int) -> void:
+			assert_eq(index, west.index)
+			siege.set_gate(world, action, index)
+	)
+	var point := BattleSpace.project(wall.center(west), wall.height * 0.5)
+	assert_true(popup.try_open(world, point, Vector2(360.0, 240.0), Vector2(1280.0, 720.0)))
+	popup.refresh(world)
+	popup._ring_door.pressed.emit()
+	assert_true(west.passable(), "west's own popup opens its door, despite the different tab state")
+	popup._ring_grate.pressed.emit()
+	assert_false(west.passable(), "the west portcullis stays a separate barrier")
+	assert_true(east.leaves_open)
+	assert_false(east.grate_raised)
+	popup.free()
+	panel.free()

@@ -120,7 +120,7 @@ static func unit_threat(world: SimWorld, siege: SiegeBattle, unit: SimUnit) -> f
 	var threat := BASE_THREAT
 	if unit.z > 0.0:
 		threat += CLIMBING_THREAT
-	elif absf(unit.pos.x - siege.fortress.x) <= WALL_FOOT:
+	elif _at_wall(siege.fortress, unit.pos):
 		threat += WALL_FOOT_THREAT
 	for tag in VITAL_TAGS:
 		if unit.def.has_tag(tag):
@@ -132,6 +132,13 @@ static func unit_threat(world: SimWorld, siege: SiegeBattle, unit: SimUnit) -> f
 	if squad != null and squad.routed:
 		threat *= ROUTED_SHARE
 	return threat
+
+
+static func _at_wall(wall: SiegeFortress, point: Vector2) -> bool:
+	return (
+		absf(point.x - wall.x) <= WALL_FOOT
+		or (wall.west_field and absf(point.x - wall.ring.rear_x) <= WALL_FOOT)
+	)
 
 
 ## Other attackers within [param radius] of [param unit], at most CROWD_CAP.

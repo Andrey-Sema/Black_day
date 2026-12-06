@@ -22,9 +22,10 @@ static func draw(
 	pointer: Vector2,
 	building: bool,
 	placing: StringName,
-	selected: SiegeTower = null
+	selected: SiegeTower = null,
+	rampart: SiegeSegment = null
 ) -> void:
-	for entry in rings(world, selection, pointer, building, placing, selected):
+	for entry in rings(world, selection, pointer, building, placing, selected, rampart):
 		var point: Vector2 = entry[0]
 		var radius: float = entry[1]
 		var color: Color = entry[2]
@@ -44,7 +45,8 @@ static func rings(
 	pointer: Vector2,
 	building: bool,
 	placing: StringName,
-	selected: SiegeTower = null
+	selected: SiegeTower = null,
+	rampart: SiegeSegment = null
 ) -> Array[Array]:
 	var found: Array[Array] = []
 	for id in selection.ids():
@@ -73,9 +75,14 @@ static func rings(
 			found.append(entry)
 	if placing != &"" and siege.catalog.towers.has(placing):
 		var profile := siege.catalog.towers[placing]
-		var entry: Array = [pointer, profile.reach * (100 + siege.tower_reach) / 100.0, TOWERS]
+		var wall := siege.fortress
+		var point := wall.center(rampart) if rampart != null else pointer
+		var entry: Array = [point, profile.reach * (100 + siege.tower_reach) / 100.0, TOWERS]
 		if profile.arc > 0.0:
-			entry.append_array([0.0, deg_to_rad(profile.arc * 0.5)])
+			var direction := wall.outward(rampart) if rampart != null else Vector2.RIGHT
+			if rampart == null and wall.west_field and pointer.x < wall.ring.rear_x:
+				direction = Vector2.LEFT
+			entry.append_array([direction.angle(), deg_to_rad(profile.arc * 0.5)])
 		found.append(entry)
 	return found
 
@@ -97,7 +104,10 @@ static func draw_posts(
 	if world.siege == null or world.supplies == null or not world.bounds.has_point(point):
 		return
 	var wall := world.siege.fortress
-	if point.x >= wall.x - wall.half_width - CampaignDeployment.WALL_PICK:
+	if (
+		point.x >= wall.x - wall.half_width - CampaignDeployment.WALL_PICK
+		or (wall.west_field and absf(point.x - wall.ring.rear_x) <= wall.half_width)
+	):
 		return
 	var ids := selection.ids()
 	if ids.is_empty():

@@ -24,6 +24,7 @@ var _country := Countryside.new()
 var _area: Rect2
 var _siege: SiegeBattle
 var _layout: Vector4
+var _field: Rect2
 var _scene: String = ""
 ## The fortress layout's river or hill for the shader and the countryside (FrontArt.moat_for).
 var _moat := Vector4.ZERO
@@ -56,7 +57,7 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 	var terrain := world.front.terrain if world.front != null else ""
 	_moat = FrontArt.moat_for(world)
 	_surface.set_shader_parameter("moat", _moat)
-	render(camera, world.siege, world.tick + alpha, terrain, scene_id)
+	render(camera, world.siege, world.tick + alpha, terrain, scene_id, world.bounds)
 
 
 ## The keep's village this frame: house [param level] (CountrysideVillage), [param folk]
@@ -73,20 +74,30 @@ func poke(point: Vector2) -> bool:
 
 
 func render(
-	camera: Rect2, siege: SiegeBattle, time: float, terrain: String, scene_id: String = ""
+	camera: Rect2,
+	siege: SiegeBattle,
+	time: float,
+	terrain: String,
+	scene_id: String = "",
+	bounds := Rect2()
 ) -> void:
 	visible = siege != null
 	if not visible:
 		_siege = null
 		_country.clear()
 		return
-	var rebuild := _siege != siege
+	var wall := siege.fortress
+	var field: Rect2 = BattleSpace.PROJECTION * (bounds if bounds.has_area() else wall.bounds)
+	var rebuild := _siege != siege or _field != field
 	if rebuild:
 		_siege = siege
-		var wall := siege.fortress
-		_surface.set_shader_parameter(
-			"extent", (BattleSpace.PROJECTION * siege.fortress.bounds).size
-		)
+		_field = field
+		# Keep the gate-centred painted valley at its authored scale. Only the outskirts
+		# move when the northwestern approach becomes playable.
+		var extent: Vector2 = (BattleSpace.PROJECTION * wall.bounds).size
+		if wall.west_field:
+			extent.x = siege.catalog.march_field().size.x
+		_surface.set_shader_parameter("extent", extent)
 		var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 		_surface.set_shader_parameter("landmarks", Vector3(wall.x, gate.y, siege.objective_x))
 		_take_gate_roads(wall)
@@ -96,9 +107,9 @@ func render(
 		_layout = layout
 		_surface.set_shader_parameter("terrain_shape", layout)
 	var court := CitadelBuildings.court_point(siege)
-	if _country.set_scene(siege.fortress, terrain, scene_id, _moat, court, _village) or rebuild:
+	if _country.set_scene(wall, terrain, scene_id, _moat, court, _village, field) or rebuild:
 		_scene = scene_id
-		_take_countryside(siege.fortress, layout)
+		_take_countryside(layout)
 	var seconds := time / SimWorld.TICK_RATE
 	_surface.set_shader_parameter("battle_seconds", seconds)
 	_country.life.set_clock(seconds)
@@ -126,13 +137,15 @@ func _take_gate_roads(wall: SiegeFortress) -> void:
 		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
 		return
 	_surface.set_shader_parameter("ring_road_x", Vector2(wall.ring.rear_x, wall.x))
+	var west_road := wall.ring.rear_x - _field.position.x + 20.0
+	_surface.set_shader_parameter("west_road_reach", west_road if wall.west_field else 140.0)
 	_surface.set_shader_parameter("ring_road_y", Vector4(rear[0], rear[1], front[0], front[1]))
 
 
 ## Hands the countryside plan to the ground shader: parcels, woods, season and cover.
-func _take_countryside(wall: SiegeFortress, layout: Vector4) -> void:
+func _take_countryside(layout: Vector4) -> void:
 	var plan := _country.plan
-	var field := BattleSpace.PROJECTION * wall.bounds
+	var field := plan.field
 	var parcels := plan.parcels.duplicate()
 	var kinds := plan.kinds.duplicate()
 	parcels.resize(CountrysideLayout.MAX_PARCELS)

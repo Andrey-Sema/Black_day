@@ -25,8 +25,9 @@ var ground: Vector2 = Vector2.INF
 var aim: int = 0:
 	set(value):
 		aim = value
-		_facing = Vector2.RIGHT.rotated(deg_to_rad(float(value)))
+		_facing = _outward.rotated(deg_to_rad(float(value)))
 var _facing := Vector2.RIGHT
+var _outward := Vector2.RIGHT
 
 
 func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
@@ -38,7 +39,21 @@ func _init(index: int, definition: SiegeProfile, p_site: int = 0) -> void:
 
 ## Where the tower stands and shoots from: on the wall line, or its spot on the field.
 func point(wall: SiegeFortress) -> Vector2:
-	return ground if ground.is_finite() else Vector2(wall.x, float(site))
+	if ground.is_finite():
+		return ground
+	var place := wall.segment(section)
+	return wall.position_on(place, float(SiegeBattle.wall_site_along(site)))
+
+
+func set_ground(at: Vector2, wall: SiegeFortress) -> void:
+	ground = at
+	if wall.west_field and at.x < wall.ring.rear_x:
+		orient(Vector2.LEFT)
+
+
+func orient(outward: Vector2) -> void:
+	_outward = outward
+	_facing = _outward.rotated(deg_to_rad(float(aim)))
 
 
 func on_field() -> bool:

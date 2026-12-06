@@ -19,7 +19,7 @@ func bind_wall(wall: SiegeFortress) -> void:
 		if not piece.gate:
 			continue
 		var button := Button.new()
-		button.text = tr("Gate %d") % (piece.index + 1)
+		button.text = label(wall, piece)
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		UiTiles.paint(button, &"gate")
@@ -37,12 +37,24 @@ func mark(wall: SiegeFortress, active: int) -> void:
 		var button := _buttons[index]
 		button.set_pressed_no_signal(index == active)
 		var gate := wall.segment(index)
-		button.tooltip_text = describe(gate)
+		button.tooltip_text = describe(wall, gate)
 
 
-func describe(gate: SiegeSegment) -> String:
+## The lane id is a simulation key, not a useful name when four gates share a map.
+static func label(wall: SiegeFortress, gate: SiegeSegment) -> String:
+	if not wall.west_field:
+		return str(TranslationServer.translate(&"Gate %d")) % (gate.index + 1)
+	var north := gate.center() < wall.bounds.get_center().y
+	var west := wall.west_section(gate.index)
+	var title := &"East · north" if north else &"East · south"
+	if west:
+		title = &"West · north" if north else &"West · south"
+	return str(TranslationServer.translate(title))
+
+
+func describe(wall: SiegeFortress, gate: SiegeSegment) -> String:
 	var state: String = SiegeSegment.GateState.keys()[gate.gate_state()]
-	var name_text := tr("Gate %d") % (gate.index + 1)
+	var name_text := label(wall, gate)
 	return "%s · %s · %d/%d HP" % [name_text, tr(state.capitalize()), gate.hp, gate.max_hp]
 
 

@@ -20,6 +20,7 @@ uniform vec4 court_paving[8];
 // Actual rear/front gate centerlines in projected ground px. Equal x values disable them.
 uniform vec2 ring_road_x = vec2(0.0);
 uniform vec4 ring_road_y = vec4(0.0);
+uniform float west_road_reach = 140.0;
 // The countryside around the field (Countryside): seamless crop tiles in a 3 x 3 atlas
 // (CountrysideLayout.CROPS order), mapped by ground coordinates so rows recede with the camera.
 uniform sampler2D crops : source_color, filter_linear_mipmap, repeat_enable;
@@ -601,7 +602,7 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 
 
 vec3 paint_ring_roads(vec3 ground, vec2 p) {
-	if (ring_road_x.x >= ring_road_x.y || p.x < ring_road_x.x - 140.0
+	if (ring_road_x.x >= ring_road_x.y || p.x < ring_road_x.x - west_road_reach
 		|| p.x > ring_road_x.y + 190.0) {
 		return ground;
 	}
@@ -609,7 +610,8 @@ vec3 paint_ring_roads(vec3 ground, vec2 p) {
 	vec2 lanes = mix(ring_road_y.xy, ring_road_y.zw, along);
 	float to_lane = min(abs(p.y - lanes.x), abs(p.y - lanes.y));
 	float to_end = max(ring_road_x.x - p.x, p.x - ring_road_x.y);
-	float taper = 1.0 - smoothstep(65.0, 140.0, to_end);
+	float reach = p.x < ring_road_x.x ? west_road_reach : 140.0;
+	float taper = 1.0 - smoothstep(reach - 75.0, reach, to_end);
 	float across = abs(p.x - mix(ring_road_x.x, ring_road_x.y, 0.72));
 	float ends = max(lanes.x - p.y, p.y - lanes.y);
 	float link = (1.0 - smoothstep(12.0, 20.0, across))

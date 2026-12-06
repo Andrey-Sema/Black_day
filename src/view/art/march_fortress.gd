@@ -242,12 +242,17 @@ static func tower(
 	palette: Vector2i,
 	light: Color
 ) -> void:
-	var block := siege.fortress.segments[entry.section]
+	var block := siege.fortress.segment(entry.section)
 	var foot := tower_foot(siege, entry.site)
 	TowerArt.paint(canvas, foot, entry, siege, light)
 	if entry.hp > 0:
 		var heraldry := palette.y if block.captured else palette.x
-		var anchor := TowerArt.banner_anchor(foot, entry, TowerArt.module_width(siege, entry))
+		var anchor := TowerArt.banner_anchor(
+			foot,
+			entry,
+			TowerArt.module_width(siege, entry),
+			TowerArt.bearing(siege.fortress, entry)
+		)
 		pennon(canvas, anchor, tick, heraldry, entry.site, light)
 
 
@@ -263,25 +268,42 @@ static func site(wall: SiegeFortress, block: SiegeSegment) -> Vector2:
 ## Foot of the tower at [param spot] of [param siege], in its line (TowerLines).
 static func tower_foot(siege: SiegeBattle, spot: int) -> Vector2:
 	var wall := siege.fortress
-	var block := wall.section_at(float(spot))
-	if block.tower_profile != &"" and spot == SiegeBattle.default_site(block):
+	var entry: SiegeTower = siege.towers.get(spot)
+	var along := SiegeBattle.wall_site_along(spot)
+	var block := WallTowerWorks.section_for(wall, spot)
+	if block == null:
+		return site_at(wall, along)
+	var origin := wall.position_on(block, along)
+	var outward := wall.outward(block)
+	if entry != null and block.tower_profile != &"" and TowerArt.centered(wall, entry, block):
 		return BattleSpace.project(wall.center(block))
-	var row := TowerLines.row(siege.towers.keys(), spot)
-	var foot := site_at(siege.fortress, spot) + TOWER_ROW_STEP * row
+	var row := (
+		TowerLines.of(siege, entry) if entry != null else TowerLines.row(siege.towers.keys(), spot)
+	)
+	var foot := (
+		BattleSpace.project(origin)
+		+ Vector2(outward.x * (TOWER_SETBACK.x + TOWER_ROW_STEP.x * row), TOWER_SETBACK.y)
+	)
 	# A tower behind a neighbouring section can also cover the walk in this projection.
 	var area := Rect2(foot - Vector2(55.0, 150.0), Vector2(110.0, 156.0))
 	var depth := 0.0
-	var elevation := siege.fortress.height * BattleSpace.HEIGHT
+	var elevation := wall.height * BattleSpace.HEIGHT
 	for piece in siege.works.walls:
-		if siege.works.attached_section(piece.center, piece.across) == null:
+		var attached := siege.works.attached_section(piece.center, piece.across)
+		if not wall.same_run(block, attached):
 			continue
 		var ground := siege.works.wall_rect(piece)
 		var masonry: Rect2 = BattleSpace.PROJECTION * ground
 		masonry.position.y -= elevation
 		masonry.size.y += elevation
 		if area.intersects(masonry):
-			depth = maxf(depth, siege.fortress.x - siege.fortress.half_width - ground.position.x)
-	return foot - Vector2(depth, 0.0)
+			var extra := (
+				origin.x - wall.half_width - ground.position.x
+				if outward.x > 0.0
+				else ground.end.x - origin.x - wall.half_width
+			)
+			depth = maxf(depth, extra)
+	return foot - Vector2(outward.x * depth, 0.0)
 
 
 ## The standing or wrecked tower whose platform is under [param point] (canvas), or null.
@@ -303,7 +325,12 @@ static func pick_tower_body(siege: SiegeBattle, point: Vector2) -> SiegeTower:
 		if entry.hp <= 0:
 			continue
 		var foot := tower_foot(siege, entry.site)
-		var bounds := TowerArt.pick_bounds(foot, entry, TowerArt.module_width(siege, entry))
+		var bounds := TowerArt.pick_bounds(
+			foot,
+			entry,
+			TowerArt.module_width(siege, entry),
+			TowerArt.bearing(siege.fortress, entry)
+		)
 		if foot.y > nearest_foot and bounds.has_point(point):
 			picked = entry
 			nearest_foot = foot.y
@@ -361,14 +388,16 @@ static func ram_shift(machine: SiegeMachine, tick: int) -> float:
 	return lerpf(12.0 * pull, -17.0, smoothstep(0.86, 1.0, phase))
 
 
-static func stone_chips(canvas: Node2D, point: Vector2, age: int) -> void:
+static func stone_chips(canvas: Node2D, point: Vector2, age: int, bearing := 1.0) -> void:
 	if age < 0 or age > 9:
 		return
 	var t := age / 9.0
 	for i in 8:
 		var vx := 5.0 + fmod(i * 13.6, 31.0)
 		var vy := 12.0 + fmod(i * 8.7, 29.0)
-		var pos := point + Vector2(vx * t, -vy * t + 28.0 * t * t + i % 3)
+		var pos := point + Vector2(vx * t * bearing, -vy * t + 28.0 * t * t + i % 3)
 		var dust := Color(0.82, 0.74, 0.57, (1.0 - t) * 0.52)
 		canvas.draw_circle(pos, 2.0 + 4.0 * t, dust)
-		canvas.draw_line(pos, pos + Vector2(2.4, -2), Color(0.36, 0.30, 0.23, 1.0 - t), 1.8, true)
+		canvas.draw_line(
+			pos, pos + Vector2(2.4 * bearing, -2), Color(0.36, 0.30, 0.23, 1.0 - t), 1.8, true
+		)

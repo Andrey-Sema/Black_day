@@ -33,8 +33,11 @@ static func send(world: SimWorld, d: AssaultDirector) -> void:
 		d.difficulty >= AssaultDirector.Difficulty.VETERAN
 		or (d.oaths & AssaultDirector.Oath.DOUBLE_FRONT) != 0
 	)
-	if split and other >= 0:
-		_second_front(world, d, doctrine, other, line, flank)
+	if split:
+		var west := _western_lane(world, d, other)
+		var sent := west >= 0 and _second_front(world, d, doctrine, west, line, flank)
+		if not sent and other >= 0:
+			_second_front(world, d, doctrine, other, line, flank)
 	# Use part of the gold that previously sat idle, but retain the existing per-difficulty
 	# squad bounds. Role-specific support comes before generic follow-up.
 	var follow_up: Array[StringName] = [line, escort, support]
@@ -59,20 +62,49 @@ static func _second_front(
 	lane: int,
 	line: StringName,
 	flank: StringName
-) -> void:
+) -> bool:
 	var wall := world.siege.fortress
-	var section := wall.segments[lane]
+	var section := wall.segment(lane)
 	var escort := _escort(doctrine, _observed_role(world, _threat(world, lane)), line)
 	# A horse cannot climb a ladder: for a standing wall the accompanying squad is foot.
 	var support := flank if section.passable() or section.gate else &"crossbowman"
-	var engine_cost: int = d.rules.engine_cost.get(String(_equipment(world, section)), 0)
+	var engine := _equipment(world, section)
+	var engine_cost: int = d.rules.engine_cost.get(String(engine), 0)
 	var cost := world.db.get_unit(escort).cost_gold + world.db.get_unit(support).cost_gold
 	if d.spent + cost + engine_cost > d.budget:
-		return
-	_open(world, d, lane, d.budget)
-	d._squad(world, escort, lane, d.budget, 120.0, false)
-	d._squad(world, support, lane, d.budget, 175.0, false)
-	AssaultDirector.announce(world, "Second front at section %d", [lane + 1])
+		return false
+	if wall.west_section(lane):
+		if engine != &"":
+			d.spent += engine_cost
+			WestAssault.deploy_engine(world, d, engine, section)
+		d._squad_at(world, escort, lane, WestAssault.entry(world, section, 0, 0.0))
+		d._squad_at(world, support, lane, WestAssault.entry(world, section, 0, 65.0))
+	else:
+		_open(world, d, lane, d.budget)
+		d._squad(world, escort, lane, d.budget, 120.0, false)
+		d._squad(world, support, lane, d.budget, 175.0, false)
+	var message := (
+		"Western night raid · section %d"
+		if wall.west_section(lane)
+		else ("Second front at section %d")
+	)
+	AssaultDirector.announce(world, message, [lane + 1])
+	return true
+
+
+## A diversion may change sides, not multiply. On equal scouting evidence retain the usual lane.
+static func _western_lane(world: SimWorld, d: AssaultDirector, east: int) -> int:
+	if not d.west_raid:
+		return -1
+	var wall := world.siege.fortress
+	var lowest := _score(world, d, wall.segment(east)) if east >= 0 else INF
+	var lane := -1
+	for section in wall.ring.rear_sections():
+		var score := _score(world, d, section)
+		if score < lowest:
+			lowest = score
+			lane = section.index
+	return lane
 
 
 ## A spent charge alone does not open intact masonry. Bring repeatable damage against
@@ -151,16 +183,29 @@ static func _score(world: SimWorld, d: AssaultDirector, section: SiegeSegment) -
 ## troops waiting inside the courtyard are not, and no player resources or orders are read.
 static func _threat(world: SimWorld, lane: int) -> Vector2i:
 	var wall := world.siege.fortress
-	var middle := wall.segments[lane].center()
+	var middle := wall.segment(lane).center()
+	var west := wall.west_section(lane)
 	var result := Vector2i.ZERO
 	for squad in world.squads:
-		if absf(squad.anchor.y - middle) > SCOUT_WIDTH or not AssaultIntel.scouted(wall, squad):
+		if absf(squad.anchor.y - middle) > SCOUT_WIDTH:
+			continue
+		var visible := _scouted_west(wall, squad) if west else AssaultIntel.scouted(wall, squad)
+		if not visible:
 			continue
 		if squad.def.is_ranged():
 			result.x += squad.members.size()
 		if squad.def.has_tag(&"cavalry"):
 			result.y += squad.members.size()
 	return result
+
+
+static func _scouted_west(wall: SiegeFortress, squad: SimSquad) -> bool:
+	if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.has_tag(&"civilian"):
+		return false
+	if squad.wall_section >= 0:
+		return wall.west_section(squad.wall_section)
+	var depth := wall.ring.rear_x - squad.anchor.x
+	return depth >= 0.0 and depth <= AssaultIntel.SCOUT_DEPTH
 
 
 static func update_smoke(world: SimWorld, d: AssaultDirector) -> void:

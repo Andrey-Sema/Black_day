@@ -22,7 +22,7 @@ static func wanted(world: SimWorld, director: AssaultDirector) -> int:
 		return 0
 	var shooting := 0
 	for tower in EngineAim.towers(world.siege):
-		if tower.profile.damage > 0:
+		if tower.profile.damage > 0 and not _west_tower(world.siege.fortress, tower):
 			shooting += 1
 	return mini(rules.battery_engines[level], shooting / rules.battery_towers)
 
@@ -41,12 +41,19 @@ static func deploy(world: SimWorld, director: AssaultDirector, limit: int) -> in
 
 
 ## Wall sections ordered by the shooting towers in front of or on them, most first.
+static func _west_tower(wall: SiegeFortress, tower: SiegeTower) -> bool:
+	return (
+		wall.west_section(tower.section)
+		or (wall.ring != null and tower.on_field() and tower.ground.x < wall.ring.rear_x)
+	)
+
+
 static func _lanes(world: SimWorld) -> Array[int]:
 	var wall := world.siege.fortress
 	var counts: Array[int] = []
 	counts.resize(wall.segments.size())
 	for tower in EngineAim.towers(world.siege):
-		if tower.profile.damage <= 0:
+		if tower.profile.damage <= 0 or _west_tower(wall, tower):
 			continue
 		var lane := wall.section_at(tower.ground.y).index if tower.on_field() else tower.section
 		counts[lane] += 1

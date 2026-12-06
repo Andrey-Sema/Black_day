@@ -66,7 +66,7 @@ static func repair(
 ) -> String:
 	if action != SiegeCommand.Action.REPAIR:
 		return "Choose a wall section."
-	if piece.hp >= piece.max_hp:
+	if not siege.needs_repair(piece):
 		return "This section is already repaired."
 	var cost := Doctrine.discount(
 		state, "repair_percent", CampaignFort.repair_price(state.economy, piece)

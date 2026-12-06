@@ -173,6 +173,35 @@ func test_attack_victory_keeps_army_but_not_occupied_fort_or_purse() -> void:
 	assert_false(_world(defense).attacker_controlled)
 
 
+func test_a_breach_consumes_the_deployed_ladder_but_keeps_other_machines() -> void:
+	var state := _state("ridge_pass")
+	assert_true(CampaignBattle.begin(state, false))
+	var world := _world(state)
+	var siege := world.siege
+	var ram := siege.machines[0]
+	var ladder := siege.machines[1]
+	var wall := siege.fortress
+	var zone := wall.segment(ladder.target_section)
+	assert_eq(ladder.profile.id, &"ladder")
+	assert_eq(world.assault_player.engine_room(world), 0)
+	ladder.state = SiegeMachine.State.ACCESS
+	ladder.player_ordered = true
+	ram.player_ordered = true
+	siege.damage_wall(world, zone, zone.hp)
+	world.step()
+	assert_true(zone.passable())
+	assert_false(ladder.active(), "a deployed ladder does not occupy an engine slot after a breach")
+	assert_true(ram.active(), "the undeployed machine can still be retargeted")
+	assert_false(ram.player_ordered)
+	assert_eq(world.assault_player.engine_room(world), 1)
+	assert_true(world.queue_command(AssaultPlayerCommand.hire_engine(world.tick + 1, &"ladder")))
+	world.step()
+	assert_eq(world.assault_player.engine_room(world), 0)
+	assert_eq(siege.machines[-1].profile.id, &"ladder")
+	assert_false(siege.machines[-1].player_ordered)
+	assert_empty(world.validate())
+
+
 func _state(mission: String) -> CampaignState:
 	var data := db.story.nodes[mission]
 	var state := CampaignState.start(

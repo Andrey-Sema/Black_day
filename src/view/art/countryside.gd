@@ -27,17 +27,18 @@ func set_scene(
 	scene_id: String,
 	moat := Vector4.ZERO,
 	court := Vector2.INF,
-	village := Vector2i(1, 0)
+	village := Vector2i(1, 0),
+	field := Rect2()
 ) -> bool:
 	var key := (
-		"%s|%s|%s|%s|%s|%s|%s"
-		% [scene_id, terrain, wall.bounds, wall.gate_index, moat, court, village]
+		"%s|%s|%s|%s|%s|%s|%s|%s"
+		% [scene_id, terrain, wall.bounds, wall.gate_index, moat, court, village, field]
 	)
 	if key == _key and plan != null:
 		return false
 	_key = key
 	var scene := CountryScene.named(scene_id)
-	plan = CountrysideLayout.compose(wall, terrain, scene, moat, village.x, village.y != 0)
+	plan = CountrysideLayout.compose(wall, terrain, scene, moat, village.x, village.y != 0, field)
 	if court.is_finite():
 		CountrysideDetails.courtyard(plan, scene, court, wall.x)
 	life.take(plan)

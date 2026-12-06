@@ -33,10 +33,27 @@ func render(camera: Rect2, world: SimWorld, time: float) -> void:
 		keep = Vector2(world.siege.objective_x - 29, gate.y + 18)
 	_surface.set_shader_parameter("gate", gate)
 	_surface.set_shader_parameter("keep", keep)
+	var west := west_entrances(world.siege) if mood == Mood.NIGHT else Vector3.ZERO
+	_surface.set_shader_parameter("west_gate", west)
 	var cover := camera.grow(28)
 	if not _area.is_equal_approx(cover):
 		_area = cover
 		queue_redraw()
+
+
+## Rear gate lights use the actual gate openings; absent lights have nonpositive y.
+static func west_entrances(siege: SiegeBattle) -> Vector3:
+	if siege == null or not siege.fortress.west_field:
+		return Vector3.ZERO
+	var wall := siege.fortress
+	var gates := Vector3(wall.ring.rear_x, 0.0, 0.0)
+	var first := wall.ring.rear_section_at(wall.segments[wall.gate_index].center())
+	var last := wall.ring.rear_section_at(wall.segments[-1 - wall.gate_index].center())
+	if first.hp > 0:
+		gates.y = BattleSpace.project(wall.center(first)).y
+	if last.hp > 0:
+		gates.z = BattleSpace.project(wall.center(last)).y
+	return gates
 
 
 static func mood_for(world: SimWorld) -> Mood:
@@ -70,11 +87,19 @@ static func lamplight(canvas: Node2D, world: SimWorld, time: float) -> void:
 	var entrance := wall.segments[wall.gate_index]
 	var foot := BattleSpace.project(wall.center(entrance))
 	if entrance.hp > 0:
-		_lamp(canvas, foot + Vector2(32, -42), time)
-		_lamp(canvas, foot + Vector2(32, 23), time + 3.6)
+		_gate_lamps(canvas, foot, time, 1.0)
+	var rear := west_entrances(world.siege)
+	for y: float in [rear.y, rear.z]:
+		if y > 0.0:
+			_gate_lamps(canvas, Vector2(rear.x, y), time, -1.0)
 	var keep := Vector2(world.siege.objective_x - 35, foot.y)
 	_lamp(canvas, keep + Vector2(-37, -36), time + 8.4)
 	_lamp(canvas, keep + Vector2(38, -36), time + 2.2)
+
+
+static func _gate_lamps(canvas: Node2D, foot: Vector2, time: float, outward: float) -> void:
+	_lamp(canvas, foot + Vector2(32.0 * outward, -42.0), time)
+	_lamp(canvas, foot + Vector2(32.0 * outward, 23.0), time + 3.6)
 
 
 static func _lamp(canvas: Node2D, at: Vector2, time: float) -> void:

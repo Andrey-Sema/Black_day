@@ -113,11 +113,14 @@ static func compose(
 	scene: CountryScene,
 	moat := Vector4.ZERO,
 	village: int = 1,
-	plundered: bool = false
+	plundered: bool = false,
+	projected_field := Rect2()
 ) -> Plan:
 	var plan := Plan.new()
 	plan.moat = moat
-	var field := BattleSpace.PROJECTION * wall.bounds
+	var field: Rect2 = (
+		projected_field if projected_field.has_area() else BattleSpace.PROJECTION * wall.bounds
+	)
 	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
 	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.field = field

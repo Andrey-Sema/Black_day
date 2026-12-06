@@ -6,12 +6,30 @@ extends RefCounted
 ## Ordinary platforms at the ends keep their art margin without rejecting the whole module.
 ## Built-in bastions still use the exact architectural centre through default_site().
 static func platform_site(wall: SiegeFortress, section: int) -> int:
+	var place := wall.segment(section)
+	if place == null or (section >= wall.segments.size() and not wall.west_section(section)):
+		return -1
 	var field := wall.bounds
-	return clampi(
-		SiegeBattle.default_site(wall.segments[section]),
+	var along := clampi(
+		SiegeBattle.default_site(place),
 		ceili(field.position.y) + SiegeBattle.TOWER_MARGIN,
 		floori(field.end.y) - SiegeBattle.TOWER_MARGIN
 	)
+	return site_for(wall, place, along)
+
+
+static func site_for(wall: SiegeFortress, section: SiegeSegment, along: int) -> int:
+	return along + SiegeBattle.WEST_TOWER_SITE_BASE if wall.west_section(section.index) else along
+
+
+static func section_for(wall: SiegeFortress, site: int) -> SiegeSegment:
+	if site < 0:
+		return null
+	if site >= SiegeBattle.WEST_TOWER_SITE_BASE:
+		if not wall.west_field:
+			return null
+		return wall.ring.rear_section_at(float(SiegeBattle.wall_site_along(site)))
+	return wall.section_at(float(site))
 
 
 static func allows(catalog: SiegeCatalog, kind: StringName) -> bool:
@@ -23,14 +41,15 @@ static func blocker(
 ) -> String:
 	if not allows(siege.catalog, kind):
 		return "This tower cannot be built into the wall."
-	if index < 0 or index >= siege.fortress.segments.size():
+	var wall := siege.fortress
+	var section := wall.segment(index)
+	if section == null or (index >= wall.segments.size() and not wall.west_section(index)):
 		return "Choose a wall section."
-	var section := siege.fortress.segments[index]
 	if section.gate or section.hp != section.max_hp or section.captured:
 		return "A wall tower needs an intact section without a gate."
 	if world != null and _occupied(world, index):
 		return "Move the defenders off this wall section first."
-	var site := SiegeBattle.default_site(section)
+	var site := WallTowerWorks.site_for(siege.fortress, section, SiegeBattle.default_site(section))
 	return siege.tower_blocker(site)
 
 
@@ -47,8 +66,10 @@ static func _occupied(world: SimWorld, index: int) -> bool:
 
 
 static func build(siege: SiegeBattle, index: int, kind: StringName) -> bool:
-	var section := siege.fortress.segments[index]
-	var site := SiegeBattle.default_site(section)
+	var section := siege.fortress.segment(index)
+	if section == null:
+		return false
+	var site := WallTowerWorks.site_for(siege.fortress, section, SiegeBattle.default_site(section))
 	siege.build_tower(index, kind, site)
 	var tower: SiegeTower = siege.towers.get(site)
 	if tower == null or tower.hp <= 0:
@@ -68,8 +89,11 @@ static func install(siege: SiegeBattle, section: SiegeSegment, kind: StringName)
 static func clear_for(siege: SiegeBattle, tower: SiegeTower) -> void:
 	if tower.on_field() or tower.hp > 0:
 		return
-	var section := siege.fortress.segments[tower.section]
-	if tower.site == SiegeBattle.default_site(section):
+	var section := siege.fortress.segment(tower.section)
+	if (
+		tower.site
+		== WallTowerWorks.site_for(siege.fortress, section, SiegeBattle.default_site(section))
+	):
 		clear(siege, section)
 
 
@@ -87,7 +111,9 @@ static func retarget_access(
 ) -> SiegeSegment:
 	var nearest: SiegeSegment
 	var best := INF
-	for section in siege.fortress.segments:
+	var wall := siege.fortress
+	var lanes := wall.ring.rear_sections() if wall.west_section(old.index) else wall.segments
+	for section in lanes:
 		var distance := absf(section.center() - old.center())
 		if section.hp > 0 and not section.gate and section.tower_profile == &"" and distance < best:
 			nearest = section

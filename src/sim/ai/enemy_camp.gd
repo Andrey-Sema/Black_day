@@ -165,7 +165,7 @@ func open(world: SimWorld, director: AssaultDirector, campaign_day: int, keep: A
 	if has_kind("market"):
 		director.budget += director.budget * rules.market_gold_percent / 100
 	if director.budget_ceiling >= 0:
-		director.budget = mini(director.budget, director.budget_ceiling)
+		director.budget = mini(director.budget, director.budget_ceiling - director.west_budget)
 	var level := clampi(director.difficulty, 0, 2)
 	var purse := director.budget * rules.camp_budget_percent[level] / 100
 	_buy(world, rules, level, purse)
@@ -173,7 +173,9 @@ func open(world: SimWorld, director: AssaultDirector, campaign_day: int, keep: A
 	CampWorks.pitch(world, self, rules)
 	if has_kind("warehouse"):
 		world.siege.engine_rate += rules.warehouse_reload_percent
-	CampWorks.muster(world, self, director)
+	# Old single-front recordings included both calls. New battles rally once, with the wave.
+	if not world.siege.fortress.west_field:
+		CampWorks.muster(world, self, director)
 	if not tents.is_empty() or not buildings.is_empty():
 		AssaultDirector.announce(
 			world, "The enemy camp: %d tents, %d buildings", [tents.size(), buildings.size()]

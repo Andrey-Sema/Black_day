@@ -268,12 +268,15 @@ static func _faction_formations(world: SimWorld) -> Array[Kind]:
 ## its field of fire (its blind side is a way in).
 static func crossfire(siege: SiegeBattle, section: SiegeSegment) -> float:
 	var cost := 0.0
-	var center := siege.fortress.face(section, 1, FORMATION_SCOUT_DEPTH)
+	var wall := siege.fortress
+	var west := wall.west_section(section.index)
+	var center := wall.face(section, 1, FORMATION_SCOUT_DEPTH)
 	for tower: SiegeTower in siege.towers.values():
 		if tower.section != section.index:
 			cost += _tower_pressure(siege, tower, center)
 	for tower in siege.works.towers:
-		if seen(siege.fortress, tower):
+		var visible := tower.ground.x <= wall.ring.rear_x if west else seen(wall, tower)
+		if visible:
 			cost += _tower_pressure(siege, tower, center)
 	return minf(220.0, cost)
 
