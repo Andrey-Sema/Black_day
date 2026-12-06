@@ -589,12 +589,12 @@ MORTAR = ("615949", "stone")
 DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
 # The wall walk's paving: the coping's limestone, a shade cooler and more worn. The spread
 # runs from trodden dark slabs to a few fresh pale ones, so the walk reads as single stones
-# on the side runs instead of one pale strip (0.23.0).
+# on the side runs instead of one pale strip (0.24.0).
 # Keep seven entries: the bakes draw from it with random.choice, and its length steers the
 # random stream that also places rubble and the overgrowth on it.
 PAVING = [(color, "stone") for color in ("9d9078", "a89a80", "857a63", "bcaf91", "a09379",
                                           "7a705b", "ab9e83")]
-# Merlons stand tall enough to throw their shadow across the walk (0.23.0; 8 read as a
+# Merlons stand tall enough to throw their shadow across the walk (0.24.0; 8 read as a
 # saw-tooth edge on the side runs); the guard's dressed merlons stand taller still.
 MERLON_H, GUARD_MERLON_H = 13.0, 17.0
 # The walk is paved in three columns of short slabs (two long ones read as boards).

@@ -48,7 +48,7 @@ def check_walk_joins(gates):
             y = round(FOOT + (offset * DEPTH - WALK_HEIGHT * HEIGHT) * PRECISION)
             red, green, blue, alpha = gate.getpixel((x, y))
             # The walk is paved with warm limestone (0.20.0), not timber: opaque, grey-buff. The
-            # taller merlons (0.23.0) shade the joins of a damaged, sooted gate down to ~85.
+            # taller merlons (0.24.0) shade the joins of a damaged, sooted gate down to ~85.
             stone = red >= 80 and 0 <= red - green <= 22 and 6 <= green - blue <= 30
             if not (alpha >= 242 and stone):
                 raise ValueError(f"Gate cell {index} interrupts the paving join at y={offset}")
