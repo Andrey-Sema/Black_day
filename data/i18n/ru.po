@@ -8997,3 +8997,6 @@ msgstr "Кри-и... крыши не бегают. Мелкие сами вый�
 
 msgid "Down behind the tiles. Don't reach for any arrows yet."
 msgstr "За черепицу, ниже. За стрелами пока не тянись."
+
+msgid "Morning estimate: starting stock and powder spent in the last daytime assault."
+msgstr "Утренний прогноз: запас на начало подготовки и расход пороха в прошлом дневном бою."
