@@ -45,7 +45,7 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 	var buildings: Array[Dictionary] = []
 	for building in siege.works.buildings:
 		if building.hp > 0:
-			buildings.append(building.to_row())
+			buildings.append(building.to_row(true))
 	var data := {
 		"buildings": buildings,
 		"powder_site": {"x": siege.powder_position.x, "y": siege.powder_position.y},
@@ -197,6 +197,8 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 	var towers: Dictionary = data["towers"]
 	var traps: Dictionary = data["traps"]
 	CampaignPerimeter.restore(siege, data)
+	if not CampaignPerimeter.restore_dismantled(siege, data):
+		return
 	var sites: Dictionary[int, String] = {}  # build in wall order, not JSON text order
 	for key: String in towers:
 		var site := site_of(siege.fortress, key, towers[key] as Dictionary)

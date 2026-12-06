@@ -77,6 +77,7 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				"school",
 				"repair_gate",
 				"stall",
+				"market_preorder",
 				"ransom",
 				"load"
 			]
@@ -130,7 +131,9 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 		"doctrine":
 			notice = Doctrine.buy(state, db, argument)
 		"stall":
-			notice = TownLife.buy(state, argument.to_int())
+			notice = TownLife.buy_named(state, argument)
+		"market_preorder":
+			notice = TownLife.reserve_stall(state, argument)
 		"ransom":
 			notice = "Ransom paid · +%d gold" % state.ransom()
 		_:
@@ -186,6 +189,8 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 		var before := state.gold
 		if command.profile == SiegeCommand.DEMOLISH_FIELD_WALL:
 			notice = CampaignDemolition.field_wall(state, db, command.point)
+		elif command.profile == SiegeCommand.DEMOLISH_RAMPART:
+			notice = CampaignDemolition.rampart(state, db, world, command.target)
 		else:
 			notice = (
 				CampaignDemolition.work(state, db, command.point)

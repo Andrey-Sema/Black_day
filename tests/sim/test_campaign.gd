@@ -86,7 +86,7 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 
 func _resupply_powder(state: CampaignState) -> void:
 	var missing := maxi(0, state.powder_cap() - state.powder)
-	var shipments := ceili(float(missing) / maxi(1, state.economy.powder_shipment))
+	var shipments := ceili(float(missing) / maxi(1, state.powder_shipment()))
 	for i in shipments:
 		var powder := state.powder
 		var gold := state.gold
@@ -94,7 +94,7 @@ func _resupply_powder(state: CampaignState) -> void:
 		if not state.stock("powder").is_empty():
 			return
 		assert_eq(state.gold, gold - price, "one payment per powder shipment")
-		assert_eq(state.powder, mini(state.powder_cap(), powder + state.economy.powder_shipment))
+		assert_eq(state.powder, mini(state.powder_cap(), powder + state.powder_shipment()))
 
 
 func _repair_frontage(state: CampaignState) -> void:

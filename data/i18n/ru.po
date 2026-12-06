@@ -7573,3 +7573,87 @@ msgstr "Запад · север"
 
 msgid "West · south"
 msgstr "Запад · юг"
+
+msgid "A working market is required."
+msgstr "Нужен работающий рынок."
+
+msgid "This offer is no longer available."
+msgstr "Этот лот уже недоступен."
+
+msgid "Daily lots %d/%d · Restock at dawn"
+msgstr "Лоты дня: %d/%d · Поставка на рассвете"
+
+msgid "Ammo supply · %d/%d in store"
+msgstr "Боеприпасы · %d/%d на складе"
+
+msgid "Crystals unlock doctrine ranks."
+msgstr "Кристаллы открывают уровни доктрин."
+
+msgid "Sold out"
+msgstr "Распродано"
+
+msgid "New stock at dawn."
+msgstr "Новая поставка на рассвете."
+
+msgid "Next building: −%d%%"
+msgstr "Следующая постройка: −%d%%"
+
+msgid "One shipment: +%d powder"
+msgstr "Одна поставка: +%d пороха"
+
+msgid "Sell wall · +%d g"
+msgstr "Продать стену · +%d зол."
+
+msgid "Permanently opens this section. It cannot be repaired after sale."
+msgstr "На этом участке останется проход. После продажи стену нельзя починить."
+
+msgid "Choose a standing wall section, not a gate."
+msgstr "Выберите стоящую секцию стены, а не ворота."
+
+msgid "Remove the tower before selling this wall."
+msgstr "Уберите башню, прежде чем продавать стену."
+
+msgid "Move the defenders off this wall before selling it."
+msgstr "Снимите защитников со стены, прежде чем её продавать."
+
+msgid "Sell this field wall for a partial refund."
+msgstr "Продайте полевую стену, чтобы вернуть часть золота."
+
+msgid "Powder supplies"
+msgstr "Запас пороха"
+
+msgid "Building vouchers"
+msgstr "Строительные ваучеры"
+
+msgid "Military books"
+msgstr "Военные книги"
+
+msgid "Reserve for dawn"
+msgstr "Заказать на рассвет"
+
+msgid "Reserved for dawn: %s. Pay only on purchase."
+msgstr "На рассвет заказано: %s. Оплата при покупке."
+
+msgid "One reservation for dawn. Reserve supplies for 20% less."
+msgstr "Один предзаказ на рассвет. Припасы по предзаказу на 20% дешевле."
+
+msgid "A delivery is already reserved."
+msgstr "На рассвет уже есть заказ."
+
+msgid "Nothing can be reserved in this category."
+msgstr "В этой категории нечего заказать."
+
+msgid "+%d powder · %d/%d in store"
+msgstr "+%d пороха · %d/%d на складе"
+
+msgid "+%d crystals · unlock doctrine ranks"
+msgstr "+%d кристаллов · для уровней доктрин"
+
+msgid "Mana crystals"
+msgstr "Кристаллы маны"
+
+msgid "Reserved powder"
+msgstr "Порох по предзаказу"
+
+msgid "Reserved crystals"
+msgstr "Кристаллы по предзаказу"

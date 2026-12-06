@@ -461,9 +461,9 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 			full += roundi(db.siege.number("wall_upgrade_hp"))
 		if _range(values[section.index], 0, full) < 0:
 			return false
-	if not _valid_perimeter(siege, data):
+	if not (_valid_perimeter(siege, data) and CampaignBuildings.restore(siege, data)):
 		return false
-	if not CampaignBuildings.restore(siege, data):
+	if not CampaignPerimeter.validate_dismantled(siege, data):
 		return false
 	if data.has("keep_hp"):
 		var full := (

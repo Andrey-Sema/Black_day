@@ -201,3 +201,55 @@ func _plot_for(
 		if plot.building == building:
 			return plot
 	return null
+
+
+func test_market_rank_controls_the_grid_and_uses_authored_art() -> void:
+	_popup.open("market", Vector2(450, 300), Vector2(1280, 720))
+	_popup.refresh(_state, _world)
+	assert_eq(_popup._market_art.texture, CitadelBuildings.BUILDINGS["market"])
+	assert_eq(
+		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
+		4
+	)
+	assert_false(_popup._market_captions[0].text.is_empty())
+	var first := _state.stall[0]
+	assert_true(_popup._market_captions[2].text.begins_with(StallText.title(first)))
+	_popup._market_offers[0].pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["stall", TownLife.offer_key(first)]))
+	assert_eq(_state.build(_db, "market"), "")
+	_popup.refresh(_state, _world)
+	assert_eq(_popup._market_art.texture, CitadelBuildings.MARKET_UPGRADED)
+	assert_eq(
+		_popup._market_cards.filter(func(card: PanelContainer) -> bool: return card.visible).size(),
+		6
+	)
+	_state.stall.clear()
+	_popup.refresh(_state, _world)
+	assert_true(_popup._market_offers[3].disabled, "out of stock stays visible")
+	_popup.free()
+
+
+func test_market_fits_when_opened_by_the_bottom_edge() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 720)
+	tree.root.add_child(viewport)
+	viewport.add_child(_popup)
+	_popup.open("market", Vector2(1230, 690), viewport.size)
+	_popup.refresh(_state, _world)
+	await frames(6)
+	var bounds := _popup.get_rect()
+	assert_true(bounds.end.x <= viewport.size.x and bounds.end.y <= viewport.size.y)
+	assert_true(bounds.size.y < 620.0, "the four-card menu stays compact after wrap")
+	viewport.queue_free()
+
+
+func test_market_preorder_uses_the_selected_category() -> void:
+	_popup.open("market", Vector2(450, 300), Vector2(1280, 720))
+	_popup.refresh(_state, _world)
+	_popup._reserve_choice.select(3)
+	_popup._reserve_submit.pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["market_preorder", "book"]))
+	assert_eq(TownLife.reserve_stall(_state, "book"), "")
+	_popup.refresh(_state, _world)
+	assert_true(_popup._reserve_submit.disabled)
+	_popup.free()

@@ -9,6 +9,8 @@ var index: int
 var band: Vector2
 var max_hp: int
 var level: int = 1
+## Dismantled masonry is an intentional opening, not a breach that can be repaired.
+var dismantled: bool = false
 ## Emplacement replacing an empty section of masonry; empty after the tower falls.
 var tower_profile: StringName = &""
 var hp: int:
@@ -102,6 +104,8 @@ func damage(amount: int) -> void:
 
 
 func repair(amount: int) -> void:
+	if dismantled:
+		return
 	hp = mini(max_hp, hp + maxi(0, amount))
 
 

@@ -59,6 +59,12 @@ func command(world: SimWorld, canvas_point: Vector2) -> SiegeCommand:
 		if wall != null:
 			order.profile = SiegeCommand.DEMOLISH_FIELD_WALL
 			order.point = wall.center
+		else:
+			var section_at_pointer := WallPopup.rampart_at(world.siege, canvas_point)
+			if section_at_pointer != null:
+				order.profile = SiegeCommand.DEMOLISH_RAMPART
+				order.target = section_at_pointer.index
+				order.point = Vector2.INF
 	return order
 
 
@@ -176,6 +182,19 @@ static func _draw_demolish(
 		var wall := FieldWorksArt.pick_wall(siege, canvas_point)
 		if wall != null:
 			area = siege.works.wall_rect(wall)
+		else:
+			var fortress := siege.fortress
+			var section := WallPopup.rampart_at(siege, canvas_point)
+			if section != null and CampaignDemolition.rampart_blocker(siege, section).is_empty():
+				if fortress.ring != null and section.index >= fortress.segments.size():
+					area = fortress.ring.rect(section)
+				else:
+					area = Rect2(
+						fortress.x - fortress.half_width,
+						section.band.x,
+						fortress.half_width * 2.0,
+						section.band.y - section.band.x
+					)
 	for building in siege.works.buildings:
 		if area.has_area():
 			break

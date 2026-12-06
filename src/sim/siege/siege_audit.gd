@@ -43,6 +43,8 @@ static func checksum(world: SimWorld) -> int:
 				section.heat_until
 			]
 		)
+		if section.dismantled:
+			data.append(["dismantled", section.index])
 		if section.tower_profile != &"":
 			data.append(section.tower_profile)
 	if siege.fortress.ring != null:
@@ -50,6 +52,8 @@ static func checksum(world: SimWorld) -> int:
 			data.append(
 				[piece.hp, piece.leaves_open, piece.grate_raised, piece.captured, piece.heat_until]
 			)
+			if piece.dismantled:
+				data.append(["dismantled", piece.index])
 			if piece.level > 1:
 				data.append(piece.level)
 	for machine in siege.machines:
