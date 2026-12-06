@@ -93,13 +93,18 @@ func test_catapult_cup_and_ballista_bolt_mirror_around_the_tower_pivot() -> void
 
 
 func test_new_west_field_moves_outskirts_but_does_not_stretch_the_existing_ground_art() -> void:
-	var original := _world.db.siege.march_field()
-	assert_near(original.position.x - _world.bounds.position.x, 300.0)
-	assert_eq(original.end, _world.bounds.end)
-	var projected := BattleSpace.PROJECTION * _world.bounds
+	var db := _world.db
+	var original := db.siege.march_field()
+	var world := SimWorld.new(db, 1907, db.siege.march_field(true, true))
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	assert_near(
+		original.position.x - world.bounds.position.x, 300.0 + SiegeCatalog.WEST_MARCH_EXTRA
+	)
+	assert_eq(original.end, world.bounds.end)
+	var projected := BattleSpace.PROJECTION * world.bounds
 	var ground := StonewatchGround.new()
 	ground._ready()
-	ground.render_battle(projected, _world, 0.0)
+	ground.render_battle(projected, world, 0.0)
 	var surface := ground.material as ShaderMaterial
 	assert_eq(surface.get_shader_parameter("extent"), (BattleSpace.PROJECTION * original).size)
 	assert_eq(

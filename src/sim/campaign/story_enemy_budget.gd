@@ -24,6 +24,8 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 		)
 	var fort: Dictionary = settings.get("fort", {})
 	var west_field := not state.story_assault and DataConvert.to_bool(fort.get("west_field"))
+	if west_field:
+		fort[CampaignFort.WEST_MARCH] = true  # New day/raid only; do not move an active replay.
 	if raid and west_field:
 		settings["west_raid"] = true
 	if not raid and west_field:

@@ -2,13 +2,28 @@ class_name CampaignFort
 extends RefCounted
 
 const MAX_WORKS: int = 200
+const WEST_MARCH: String = "west_march_v1"
 
 
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
 	var walls: Variant = fort.get("walls")
 	if walls is Array and CampaignWideWalls.is_march(db.siege, (walls as Array).size()):
-		return db.siege.march_field(DataConvert.to_bool(fort.get("west_field")))
+		return march_field_for(db.siege, fort)
 	return BattleSetup.FIELD
+
+
+static func march_field_for(catalog: SiegeCatalog, fort: Dictionary) -> Rect2:
+	return catalog.march_field(
+		DataConvert.to_bool(fort.get("west_field")), DataConvert.to_bool(fort.get(WEST_MARCH))
+	)
+
+
+static func valid_field_flags(fort: Dictionary) -> bool:
+	var west: Variant = fort.get("west_field", false)
+	var march: Variant = fort.get(WEST_MARCH, false)
+	if not west is bool or not march is bool:
+		return false
+	return not march or west
 
 
 static func snapshot(siege: SiegeBattle) -> Dictionary:
@@ -56,8 +71,10 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		"warehouse": siege.powder_hp,
 		"works": works_of(siege.works),
 	}
-	if siege.fortress.bounds == siege.catalog.march_field(true):
+	if siege.fortress.west_field:
 		data["west_field"] = true
+	if siege.fortress.west_march:
+		data[WEST_MARCH] = true
 	CampaignPerimeter.snapshot(siege, data)
 	return data
 
