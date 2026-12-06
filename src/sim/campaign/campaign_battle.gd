@@ -105,9 +105,7 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 	return replay
 
 
-## Share (percent) of a story mission's force on [param state]'s day: the scene builds up from
-## Director.scene_first_day_percent on its first day to scene_last_day_percent on its last,
-## slowly at first.
+## The director ramps the mission's daily share from first to last day.
 static func scene_share(director: RulesCatalog.Director, state: CampaignState) -> int:
 	if state.duration <= 1:
 		return 100
@@ -341,9 +339,7 @@ static func defense_raid_due(state: CampaignState) -> bool:
 	return (state.oaths & AssaultDirector.Oath.NIGHT_RAIDS) != 0 or state.day % 2 == 0
 
 
-## Today's purse at the old barn: {} (none today, already found, or no events) or
-## {"gold": amount, "bandits": bool}. Rolled from the campaign's seed and the day, so a
-## retried battle has the same luck; a day without it rolls again the next day.
+## Seeded barn purse: retries preserve the roll, the next day rolls again.
 static func barn_today(state: CampaignState) -> Dictionary:
 	var rules := state.event_rules
 	if rules == null or state.barn_found:
@@ -419,7 +415,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.get_winner() != 0:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = (
-			"The captain fell. Load a checkpoint to retry."
+			"The General fell. Load a checkpoint to retry."
 			if world.player_captain_fell
 			else "The keep fell. Load a checkpoint to retry."
 		)
@@ -531,8 +527,7 @@ static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
 	return 100
 
 
-## Survivors stay fit, the hurt and the fled are wounded; with an infirmary part of the fallen
-## (every fallen hero) are carried off wounded too. Everyone who fought gains experience.
+## Record wounds and XP. The General recovers independently of the infirmary.
 static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 	var deployment := world.supplies.deployment
 	var progress := world.db.rules.progress
@@ -547,6 +542,7 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 		var squad := world.get_squad(squad_id)
 		var fit := 0
 		var wounded: Array = entry["wounded"]
+		var general := str(entry["kind"]) == "captain"
 		var escaped_list := world.morale.escaped
 		var unfit: int = escaped_list.get(squad_id, 0)
 		if squad != null:
@@ -555,9 +551,12 @@ static func _update_roster(state: CampaignState, world: SimWorld) -> void:
 					unfit += 1
 				else:
 					fit += 1
-		if infirmary:
+		if general:
+			unfit = 1 if fit == 0 else 0
+			wounded.clear()
+		elif infirmary:
 			unfit += _carried_off(entry, world, progress, state.boons)
-		var recovery := state.day + (1 if infirmary else 2)
+		var recovery := state.day + (1 if general or infirmary else 2)
 		for i in unfit:
 			wounded.append(recovery)
 		entry["fit"] = fit

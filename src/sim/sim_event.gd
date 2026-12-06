@@ -53,6 +53,21 @@ static func between(p_type: Type, source: SimUnit, target: SimUnit, p_amount: in
 	return event
 
 
+## Animation cue for a real strike on an object, not a soldier. Never uses the
+## object's ID as target_id: squad and structure IDs do not share a namespace.
+static func weapon_at(source: SimUnit, point: Vector2, shoot: bool) -> SimEvent:
+	var event := SimEvent.new()
+	event.type = Type.FIRE if shoot else Type.SWING
+	event.ranged = shoot
+	event.source_id = source.id
+	event.source_team = source.team
+	event.source_z = source.z
+	event.projectile_kind = source.def.projectile if shoot else UnitDef.Projectile.NONE
+	event.from = source.pos
+	event.to = point
+	return event
+
+
 static func from_projectile(
 	p_type: Type, projectile: SimProjectile, target: SimUnit, p_amount: int = 0
 ) -> SimEvent:

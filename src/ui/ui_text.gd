@@ -113,7 +113,29 @@ static func _escape(text: String) -> String:
 static func unit(id: StringName) -> String:
 	var key := "unit." + String(id)
 	var result := t(key)
-	return String(id).capitalize() if result == key else result
+	var fallback := "General" if id == &"captain" else String(id).capitalize()
+	return fallback if result == key else result
+
+
+static func roster_row(db: GameDB, row: Dictionary) -> String:
+	var kind := unit(StringName(str(row["kind"])))
+	if row.has("name"):
+		var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
+		kind = "%s · %s · V%d" % [row["name"], kind, mini(3, grade - 1)]
+	var fit := DataConvert.to_int(row["fit"])
+	var wounded: Array = row["wounded"]
+	var label := t("%s · %d fit, %d wounded") % [kind, fit, wounded.size()]
+	if str(row["kind"]) == "captain" and fit == 0 and not wounded.is_empty():
+		label = t("%s · resting until dawn") % kind
+	var def := db.get_unit(StringName(str(row["kind"])))
+	if def.has_tag(&"hero"):
+		var rank := HeroProgress.level(DataConvert.to_int(row.get("xp")), db.rules.progress)
+		label += (
+			" · L%d %s" % [rank, t(HeroProgress.GEAR_NAMES[DataConvert.to_int(row.get("gear"))])]
+		)
+	if row.has(Settlement.DRILL):
+		label += " · " + t(str(row[Settlement.DRILL]).capitalize())
+	return label
 
 
 ## One line about a unit for hire buttons: tier, health, damage, reach, speed, squad size.
@@ -184,7 +206,7 @@ static func format_notice(entry: Array) -> String:
 ## Why a battle ended, for the result banner ([param outcome] as in BattleResult).
 static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 	if result < 0 and world.player_captain_fell:
-		return t("The captain has fallen")
+		return t("The General has fallen")
 	if world.commander != null and world.commander.endless:
 		return t("Waves held: %d") % maxi(0, world.commander.waves - 1)
 	if campaign and result > 0:

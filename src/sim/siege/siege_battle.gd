@@ -514,7 +514,7 @@ func _finish(world: SimWorld, won: int) -> void:
 			"Assault repelled" if world.supplies != null else "Assault repelled · night repairs"
 		)
 	else:
-		message("The captain has fallen" if world.player_captain_fell else "The keep has fallen")
+		message("The General has fallen" if world.player_captain_fell else "The keep has fallen")
 
 
 func _relocate(world: SimWorld, unit: SimUnit, point: Vector2) -> void:

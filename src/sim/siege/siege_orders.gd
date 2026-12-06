@@ -18,23 +18,20 @@ const SORTIE_REACH: float = 220.0
 static func assign(world: SimWorld, command: SiegeCommand) -> void:
 	var assigned := false
 	for squad in FormationPlan.collect(world, command.squad_ids):
-		if _eligible(squad, command.operation):
+		if SiegeThreats.eligible_defender(squad, command.operation):
+			if (
+				command.operation == SiegeCommand.Action.ATTACK_ENGINE
+				and not SiegeThreats.can_attack_engine(squad)
+			):
+				SiegeThreats.warn_no_engine_attack(world.siege, squad)
+				assigned = true  # Already explained why the command was refused.
+				continue
 			squad.finish_order()
 			squad.order_queue.clear()
 			world.siege.tasks[squad.id] = SiegeTask.new(command.operation, command.target)
 			assigned = true
 	if not assigned:
 		world.siege.message("This action needs eligible defenders")
-
-
-static func _eligible(squad: SimSquad, operation: SiegeCommand.Action) -> bool:
-	if squad.team != 0 or squad.routed:
-		return false
-	if operation == SiegeCommand.Action.REPAIR or operation == SiegeCommand.Action.COUNTERMINE:
-		return squad.def.has_tag(&"sapper")
-	if operation == SiegeCommand.Action.MOUNT or operation == SiegeCommand.Action.PUSH:
-		return not squad.def.has_tag(&"cavalry")
-	return true
 
 
 ## Called before a squad decides what to do. True means a siege task owns its anchor.
@@ -295,6 +292,13 @@ static func _sortie_near(world: SimWorld, squad: SimSquad) -> bool:
 static func _player_task(world: SimWorld, squad: SimSquad, task: SiegeTask) -> void:
 	squad.mode = SimSquad.Mode.HOLD
 	var siege := world.siege
+	if (
+		task.operation == SiegeCommand.Action.ATTACK_ENGINE
+		and not SiegeThreats.can_attack_engine(squad)
+	):
+		siege.tasks.erase(squad.id)
+		SiegeThreats.warn_no_engine_attack(siege, squad)
+		return
 	var completed := false
 	match task.operation:
 		SiegeCommand.Action.MOUNT, SiegeCommand.Action.REPAIR:
@@ -516,6 +520,7 @@ static func _strike_engine(
 	for unit in squad.members:
 		if not unit.is_alive() or not _engine_in_reach(siege, unit, machine, reach):
 			continue
+		var show_attack := machine.active()
 		if shoot:
 			if not BattleSupplies.pay_shot(world, unit):
 				continue
@@ -530,6 +535,8 @@ static func _strike_engine(
 			)
 			var blow := troop_damage(siege, unit.def, damage, false)
 			machine.damage(maxi(1, blow * machine.troop_percent / 100))
+		if show_attack:
+			world.events.append(SimEvent.weapon_at(unit, machine.pos, shoot))
 
 
 ## Damage [param base] of [param def]'s shot ([param shot]) or blow on a siege engine. Engines

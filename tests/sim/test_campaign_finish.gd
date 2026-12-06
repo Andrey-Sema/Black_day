@@ -55,7 +55,7 @@ func test_a_fallen_player_captain_loses_the_campaign_battle() -> void:
 	assert_true(world.alive_count(0) > 0)
 	assert_true(CampaignBattle.settle(state, world))
 	assert_eq(state.phase, CampaignState.Phase.DEFEAT)
-	assert_true(state.summary.begins_with("The captain fell."))
+	assert_true(state.summary.begins_with("The General fell."))
 
 
 func test_event_notice_shows_a_banner_and_opens_the_chronicle() -> void:

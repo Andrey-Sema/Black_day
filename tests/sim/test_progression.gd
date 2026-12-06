@@ -163,11 +163,17 @@ func test_a_standing_warehouse_sends_its_stores_on() -> void:
 func test_the_infirmary_carries_off_the_fallen() -> void:
 	var without := _battle_with_losses(false)
 	var with := _battle_with_losses(true)
-	assert_true(_hero_row(without).is_empty(), "a fallen hero is gone without an infirmary")
-	var hero := _hero_row(with)
-	assert_false(hero.is_empty(), "the infirmary carries the hero off")
+	assert_true(_hero_row(without, &"marshal").is_empty(), "a fallen marshal needs an infirmary")
+	var hero := _hero_row(with, &"marshal")
+	assert_false(hero.is_empty(), "the infirmary carries the marshal off")
+	if hero.is_empty():
+		return
 	assert_eq((hero["wounded"] as Array).size(), 1)
 	assert_true(DataConvert.to_int(hero["xp"]) > 0, "and the hero keeps learning")
+	var general := _hero_row(without, &"captain")
+	var general_with_infirmary := _hero_row(with, &"captain")
+	assert_eq(general.get("wounded"), [without.day + 1], "the General rests until dawn")
+	assert_eq(general_with_infirmary.get("wounded"), general.get("wounded"))
 	assert_true(_wounded(with) > _wounded(without), "more wounded, fewer dead")
 	var loaded := CampaignCodec.decode(CampaignCodec.encode(with), db, true)
 	assert_true(loaded != null, "the carried off fit the save format")
@@ -212,9 +218,10 @@ func _scene_end(reward: int, rest: int) -> CampaignState:
 	return state
 
 
-## Fights one battle, removes the hero and half of every other squad, and settles it.
+## Removes both heroes and half of each normal squad in one battle.
 func _battle_with_losses(infirmary: bool) -> CampaignState:
 	var state := CampaignState.start(db, 11, 1, 0)
+	state.reinforce(db.get_unit(&"marshal"))
 	if infirmary:
 		state.buildings["infirmary"] = true
 	assert_true(CampaignBattle.begin(state, false))
@@ -234,9 +241,10 @@ func _wounded(state: CampaignState) -> int:
 	return count
 
 
-func _hero_row(state: CampaignState) -> Dictionary:
+func _hero_row(state: CampaignState, kind: StringName = &"") -> Dictionary:
 	for row in state.roster:
-		if db.get_unit(StringName(str(row["kind"]))).has_tag(&"hero"):
+		var id := StringName(str(row["kind"]))
+		if (kind == &"" or id == kind) and db.get_unit(id).has_tag(&"hero"):
 			return row
 	return {}
 

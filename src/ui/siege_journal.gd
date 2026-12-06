@@ -31,7 +31,7 @@ const EXPLANATIONS: Dictionary[String, String] = {
 	"A lucky find by the old barn: a purse of %d gold!":
 	"The purse has been recovered. Its gold will be added to the treasury after the battle.",
 	"An ill omen: crows circle the keep": "The omen shakes the morale of the garrison.",
-	"The captain has fallen": "The loss of your captain has ended the battle in defeat.",
+	"The General has fallen": "The loss of your General has ended the battle in defeat.",
 }
 
 var _card := Button.new()
