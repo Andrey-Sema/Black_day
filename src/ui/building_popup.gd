@@ -23,6 +23,13 @@ const TITLES: Dictionary[String, String] = {
 	"barracks": "Barracks",
 }
 
+const RESERVATION_NAMES: Dictionary[String, String] = {
+	"powder": "Powder supplies",
+	"mana": "Mana crystals",
+	"voucher": "Building vouchers",
+	"book": "Military books",
+}
+
 var kind: String = ""
 var _title := Label.new()
 var _state := Label.new()
@@ -36,6 +43,9 @@ var _market_cards: Array[PanelContainer] = []
 var _market_captions: Array[Label] = []
 var _market_offers: Array[Button] = []
 var _market_level := -1
+var _reserve_choice := OptionButton.new()
+var _reserve_submit := Button.new()
+var _reserve_note := Label.new()
 var _at := Vector2.ZERO
 var _viewport_size := Vector2.ZERO
 
@@ -155,6 +165,7 @@ func open(which: String, at: Vector2, viewport_size: Vector2) -> void:
 	custom_minimum_size.x = MARKET_WIDTH if which == "market" else DEFAULT_WIDTH
 	_market_level = -1
 	_market_body.visible = false
+	_reserve_choice.select(0)
 	# Changing buildings switches the action set. Never hide active buttons during
 	# refresh(), since a refresh can fall between mouse down and mouse up.
 	for key: String in _buttons:
@@ -268,12 +279,44 @@ func _build_market() -> void:
 		_market_grid.add_child(frame)
 		_market_cards.append(frame)
 		_market_captions.append(caption)
+	var reserve_row := HBoxContainer.new()
+	_market_body.add_child(reserve_row)
+	_reserve_choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for category in TownLife.PREORDERS:
+		_reserve_choice.add_item(RESERVATION_NAMES[category])
+	reserve_row.add_child(_reserve_choice)
+	_reserve_submit.pressed.connect(
+		func() -> void:
+			requested.emit("market_preorder", TownLife.PREORDERS[_reserve_choice.selected])
+	)
+	reserve_row.add_child(_reserve_submit)
+	_reserve_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reserve_note.add_theme_font_size_override("font_size", 13)
+	_reserve_note.add_theme_color_override("font_color", Color("9fb0bd"))
+	_market_body.add_child(_reserve_note)
 
 
 func _buy_offer(button: Button) -> void:
 	var key := str(button.get_meta("offer_key", ""))
 	if not key.is_empty() and not button.disabled:
 		requested.emit("stall", key)
+
+
+func _preorder(state: CampaignState, working: bool) -> void:
+	var pending := state.market_preorder
+	for index in TownLife.PREORDERS.size():
+		var category := TownLife.PREORDERS[index]
+		var label := tr(RESERVATION_NAMES[category])
+		if _reserve_choice.get_item_text(index) != label:
+			_reserve_choice.set_item_text(index, label)
+	_reserve_submit.text = tr("Reserve for dawn")
+	_reserve_submit.disabled = not working or not pending.is_empty()
+	_reserve_choice.disabled = _reserve_submit.disabled
+	_reserve_note.text = (
+		tr("Reserved for dawn: %s. Pay only on purchase.") % tr(RESERVATION_NAMES[pending])
+		if not pending.is_empty()
+		else tr("One reservation for dawn. Reserve supplies for 20% less.")
+	)
 
 
 func _market(state: CampaignState, managing: bool) -> void:
@@ -295,7 +338,8 @@ func _market(state: CampaignState, managing: bool) -> void:
 		or state.powder >= state.powder_cap()
 	)
 	_market_captions[0].text = (
-		tr("Ammo supply · %d/%d in store") % [state.powder, state.powder_cap()]
+		tr("+%d powder · %d/%d in store")
+		% [state.powder_shipment(), state.powder, state.powder_cap()]
 	)
 	var crystals := _buttons["crystals"]
 	crystals.show()
@@ -308,9 +352,14 @@ func _market(state: CampaignState, managing: bool) -> void:
 		or state.gold < price
 		or (rules != null and state.mana >= rules.crystal_cap)
 	)
-	_market_captions[1].text = tr("Crystals unlock doctrine ranks.")
+	_market_captions[1].text = (
+		tr("+%d crystals · unlock doctrine ranks") % rules.market_pack
+		if rules != null
+		else tr("Crystals unlock doctrine ranks.")
+	)
 	for index in _market_offers.size():
 		_offer_card(state, index, slots, working)
+	_preorder(state, working)
 	var upgrade := _buttons["market_up"]
 	upgrade.visible = state.can_build("market")
 	upgrade.text = tr("Upgrade · %d g") % state.building_price("market")
@@ -343,6 +392,12 @@ func _offer_card(state: CampaignState, index: int, slots: int, working: bool) ->
 		not working
 		or state.gold < price
 		or (str(offer["kind"]) == "powder" and state.powder >= state.powder_cap())
+		or (
+			str(offer["kind"]) == "mana"
+			and (
+				Doctrine.market_price(state) <= 0 or state.mana >= state.doctrine_rules.crystal_cap
+			)
+		)
 	)
 
 

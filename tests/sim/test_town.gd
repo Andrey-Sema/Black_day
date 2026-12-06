@@ -332,3 +332,77 @@ func test_voucher_purchase_basis_survives_save_and_limits_the_refund() -> void:
 	assert_eq(loaded.gold - before, price * loaded.economy.demolish_refund_percent / 100)
 	assert_true(loaded.gold - before < price)
 	assert_empty(loaded.audit())
+
+
+func test_market_shipments_are_larger_only_in_the_keep_market() -> void:
+	var state := CampaignState.start(_db, 23, 1, 0)
+	state.earn("assault", 8000)
+	state.powder = 0
+	assert_eq(state.stock("powder"), "")
+	assert_eq(state.powder, 65, "the standard supply stays unchanged without the market")
+	assert_eq(state.build(_db, "market"), "")
+	var gold := state.gold
+	assert_eq(state.stock("powder"), "")
+	assert_eq(state.powder, 65 + 130)
+	assert_eq(state.gold, gold - state.stock_price("powder"))
+	var mana := state.mana
+	assert_eq(state.stock("mana"), "")
+	assert_eq(state.mana, mana + 3)
+	assert_eq(state.crystal_buys, 1)
+
+
+func test_market_preorder_survives_save_and_only_delivers_once_at_dawn() -> void:
+	var state := CampaignState.start(_db, 24, 1, 0)
+	state.earn("assault", 8000)
+	assert_eq(state.build(_db, "market"), "")
+	var gold := state.gold
+	assert_eq(TownLife.reserve_stall(state, "powder"), "")
+	assert_true(not TownLife.reserve_stall(state, "book").is_empty())
+	assert_eq(state.gold, gold, "payment happens at purchase, not reservation")
+	assert_eq(TownLife.write(state)["preorder"], "powder")
+	var restored := CampaignCodec.decode(CampaignCodec.encode(state), _db)
+	assert_true(restored != null)
+	assert_eq(restored.market_preorder, "powder")
+	for current: CampaignState in [state, restored]:
+		current.day += 1
+		TownLife.morning(current)
+		assert_eq(current.market_preorder, "")
+		assert_eq(current.stall.size(), 2)
+		assert_eq(current.stall[0]["kind"], "powder")
+		assert_eq(TownLife.offer_price(current.stall[0]), 20)
+		assert_eq(
+			(
+				current
+				. stall
+				. filter(func(offer: Dictionary) -> bool: return offer["kind"] == "powder")
+				. size()
+			),
+			1
+		)
+	assert_eq(restored.stall, state.stall, "the save preserves deterministic delivery")
+	restored.powder = 0
+	gold = restored.gold
+	assert_eq(TownLife.buy_named(restored, "powder:"), "")
+	assert_eq(restored.powder, 195)
+	assert_eq(restored.gold, gold - 20)
+	assert_true(not TownLife.buy_named(restored, "powder:").is_empty())
+
+
+func test_reserved_crystals_discount_stays_inside_the_regular_buy_limit() -> void:
+	var state := _state()
+	assert_eq(state.build(_db, "market"), "")
+	var cap := state.doctrine_rules.market_daily[0]
+	state.crystal_buys = cap
+	assert_eq(TownLife.reserve_stall(state, "mana"), "", "tomorrow has fresh capacity")
+	state.crystal_buys = 0
+	state.day += 1
+	TownLife.morning(state)
+	assert_eq(state.stall[0]["kind"], "mana")
+	assert_eq(TownLife.offer_price(state.stall[0]), 112)
+	var gold := state.gold
+	var mana := state.mana
+	assert_eq(TownLife.buy_named(state, "mana:"), "")
+	assert_eq(state.mana, mana + 3)
+	assert_eq(state.gold, gold - 112)
+	assert_eq(state.crystal_buys, 1)
+	assert_true(not TownLife.buy_named(state, "mana:").is_empty())

@@ -141,6 +141,7 @@ var town_rules: TownRules
 var hungry: bool = false
 var kits: int = 0
 var stall: Array[Dictionary] = []
+var market_preorder: String = ""
 var vouchers: Dictionary = {}
 var books: Dictionary = {}
 var mercenaries_today: int = 0
@@ -457,9 +458,14 @@ func stock(resource: String) -> String:
 		return "This shipment costs %d gold." % price
 	if powder >= powder_cap():
 		return "Storage is full."
-	powder = mini(powder_cap(), powder + economy.powder_shipment)
+	powder = mini(powder_cap(), powder + powder_shipment())
 	pay("stock", price)
 	return ""
+
+
+## Only the keep market doubles the regular shipment; other modes keep their baseline.
+func powder_shipment() -> int:
+	return economy.powder_shipment * (2 if working("market") else 1)
 
 
 func stock_price(resource: String) -> int:

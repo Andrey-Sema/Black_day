@@ -423,7 +423,7 @@ func _describe_tile(tile: Button) -> void:
 		kind = &"supplies"
 		price = _state.stock_price("powder")
 		var stored := "%d/%d" % [_state.powder, _state.powder_cap()]
-		rows = [[tr("Shipment"), str(_state.economy.powder_shipment)], [tr("In store"), stored]]
+		rows = [[tr("Shipment"), str(_state.powder_shipment())], [tr("In store"), stored]]
 	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]

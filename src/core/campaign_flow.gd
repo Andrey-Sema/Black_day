@@ -77,6 +77,7 @@ func _apply(action: String, argument: String, menu: CommanderMenu) -> bool:
 				"school",
 				"repair_gate",
 				"stall",
+				"market_preorder",
 				"ransom",
 				"load"
 			]
@@ -131,6 +132,8 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			notice = Doctrine.buy(state, db, argument)
 		"stall":
 			notice = TownLife.buy_named(state, argument)
+		"market_preorder":
+			notice = TownLife.reserve_stall(state, argument)
 		"ransom":
 			notice = "Ransom paid · +%d gold" % state.ransom()
 		_:

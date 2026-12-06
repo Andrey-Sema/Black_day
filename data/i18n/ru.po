@@ -7618,3 +7618,42 @@ msgstr "Снимите защитников со стены, прежде чем
 
 msgid "Sell this field wall for a partial refund."
 msgstr "Продайте полевую стену, чтобы вернуть часть золота."
+
+msgid "Powder supplies"
+msgstr "Запас пороха"
+
+msgid "Building vouchers"
+msgstr "Строительные ваучеры"
+
+msgid "Military books"
+msgstr "Военные книги"
+
+msgid "Reserve for dawn"
+msgstr "Заказать на рассвет"
+
+msgid "Reserved for dawn: %s. Pay only on purchase."
+msgstr "На рассвет заказано: %s. Оплата при покупке."
+
+msgid "One reservation for dawn. Reserve supplies for 20% less."
+msgstr "Один предзаказ на рассвет. Припасы по предзаказу на 20% дешевле."
+
+msgid "A delivery is already reserved."
+msgstr "На рассвет уже есть заказ."
+
+msgid "Nothing can be reserved in this category."
+msgstr "В этой категории нечего заказать."
+
+msgid "+%d powder · %d/%d in store"
+msgstr "+%d пороха · %d/%d на складе"
+
+msgid "+%d crystals · unlock doctrine ranks"
+msgstr "+%d кристаллов · для уровней доктрин"
+
+msgid "Mana crystals"
+msgstr "Кристаллы маны"
+
+msgid "Reserved powder"
+msgstr "Порох по предзаказу"
+
+msgid "Reserved crystals"
+msgstr "Кристаллы по предзаказу"

@@ -239,5 +239,17 @@ func test_market_fits_when_opened_by_the_bottom_edge() -> void:
 	await frames(6)
 	var bounds := _popup.get_rect()
 	assert_true(bounds.end.x <= viewport.size.x and bounds.end.y <= viewport.size.y)
-	assert_true(bounds.size.y < 490.0, "the four-card menu stays compact after wrap")
+	assert_true(bounds.size.y < 620.0, "the four-card menu stays compact after wrap")
 	viewport.queue_free()
+
+
+func test_market_preorder_uses_the_selected_category() -> void:
+	_popup.open("market", Vector2(450, 300), Vector2(1280, 720))
+	_popup.refresh(_state, _world)
+	_popup._reserve_choice.select(3)
+	_popup._reserve_submit.pressed.emit()
+	assert_eq(_asked.back(), PackedStringArray(["market_preorder", "book"]))
+	assert_eq(TownLife.reserve_stall(_state, "book"), "")
+	_popup.refresh(_state, _world)
+	assert_true(_popup._reserve_submit.disabled)
+	_popup.free()
