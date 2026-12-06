@@ -490,7 +490,7 @@ static func _place(batch: Batch, foot: Vector2, facing: float, data: Color, size
 
 
 static func _legacy_rider(def: UnitDef) -> bool:
-	return def.has_tag(&"cavalry") and not ArmySpriteCatalog.KINDS.has(ArmySpriteCatalog.model(def))
+	return def.has_tag(&"cavalry") and not ArmySpriteCatalog.painted(ArmySpriteCatalog.model(def))
 
 
 static func _expire(timers: Dictionary[int, int], tick: int) -> void:

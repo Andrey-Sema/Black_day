@@ -8,7 +8,7 @@ const FOOT := Vector2(64.0, 121.0)
 const SCALE: float = 0.49
 const GALLOP_ROW: int = 7
 const CAVALRY: Array[StringName] = [
-	&"scout_rider", &"gendarme", &"winged_hussar", &"dragoon", &"reiter"
+	&"scout_rider", &"gendarme", &"winged_hussar", &"dragoon", &"reiter", &"captain_mounted"
 ]
 const KINDS: Dictionary[StringName, bool] = {
 	&"militia": true,
@@ -78,8 +78,9 @@ const STAND_INS: Dictionary[StringName, StringName] = {
 	&"janissary": &"arquebusier",
 	&"cuirassier": &"gendarme",
 }
-## Faction looks of the enemy captains (atlases with no unit of their own).
+## Alternate atlases for the mounted General and the enemy captains by faction.
 const LOOKS: Dictionary[StringName, bool] = {
+	&"captain_mounted": true,
 	&"drill_captain_empire": true,
 	&"drill_captain_horde": true,
 	&"drill_captain_undead": true,
@@ -99,6 +100,9 @@ const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts
 
 
 static func model(def: UnitDef) -> StringName:
+	# Only the player General with the new combat rules rides. Legacy replays retain his foot art.
+	if def.id == &"captain" and def.has_tag(&"cavalry"):
+		return &"captain_mounted"
 	if KINDS.has(def.id):
 		return def.id
 	if STAND_INS.has(def.id):

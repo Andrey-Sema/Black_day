@@ -136,7 +136,8 @@ func test_only_mounted_atlases_select_gallop_when_moving_at_speed() -> void:
 	var layer := SoldierArt.new()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	for kind in ArmySpriteCatalog.CAVALRY:
-		var rider := SimUnit.new(1, db.get_unit(kind), 0, Vector2.ZERO)
+		var def := _mounted_general_def(db) if kind == &"captain_mounted" else db.get_unit(kind)
+		var rider := SimUnit.new(1, def, 0, Vector2.ZERO)
 		rider.velocity = Vector2(rider.def.speed, 0)
 		assert_eq(_index(layer.unit_frame(rider, 12)) / SliceRig.FRAMES, SliceRig.Pose.WALK as int)
 		rider.run_ticks = 4
@@ -148,6 +149,26 @@ func test_only_mounted_atlases_select_gallop_when_moving_at_speed() -> void:
 		rider.velocity = Vector2.ZERO
 		assert_eq(_index(layer.unit_frame(rider, 16)) / SliceRig.FRAMES, SliceRig.Pose.IDLE as int)
 	layer.free()
+
+
+func test_player_general_uses_the_mounted_art_without_replacing_the_legacy_model() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var foot := db.get_unit(&"captain")
+	var mounted := _mounted_general_def(db)
+	assert_eq(ArmySpriteCatalog.model(foot), &"captain")
+	assert_eq(ArmySpriteCatalog.row_count(&"captain"), SliceRig.Pose.size())
+	assert_eq(ArmySpriteCatalog.model(mounted), &"captain_mounted")
+	assert_eq(ArmySpriteCatalog.row_count(&"captain_mounted"), ArmySpriteCatalog.GALLOP_ROW + 1)
+	assert_false(SoldierArt._legacy_rider(mounted))
+
+
+static func _mounted_general_def(db: GameDB) -> UnitDef:
+	var def := db.get_unit(&"captain").scaled(100, 100, 100, 100)
+	var tags := def.tags.duplicate()
+	tags.erase(&"infantry")
+	tags.append(&"cavalry")
+	def.tags = tags
+	return def
 
 
 func _check_tiles(kind: StringName, atlas: Image, mask: Image, cell: Vector2i) -> void:
