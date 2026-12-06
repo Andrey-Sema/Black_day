@@ -21,6 +21,9 @@ var _houses := -1
 var _ranks: Dictionary[String, int] = {}
 var _raided := false
 var _wait := 0
+## --build=market,barracks,cathedral: courtyard buildings raised on their default plots
+## (CampaignBuildings.default_site) before the shot, to check how the courtyard fills up.
+var _build: PackedStringArray = []
 var _sandbox: Node2D
 
 
@@ -40,6 +43,8 @@ func _initialize() -> void:
 			for pair in arg.trim_prefix("--ranks=").split(",", false):
 				var parts := pair.split(":")
 				_ranks[parts[0]] = parts[1].to_int() if parts.size() > 1 else 2
+		elif arg.begins_with("--build="):
+			_build = arg.trim_prefix("--build=").split(",", false)
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -85,6 +90,18 @@ func _village() -> void:
 		state.buildings["house"] = _houses
 	for kind: String in _ranks:
 		state.buildings[kind] = _ranks[kind]
+	var siege := (_sandbox.get("world") as SimWorld).siege
+	for kind in _build:
+		var count := (
+			siege
+			. works
+			. buildings
+			. filter(func(building: SiegeBuilding) -> bool: return building.kind == kind)
+			. size()
+		)
+		var point := CampaignBuildings.default_site(siege, kind, count)
+		siege.works.buildings.append(SiegeBuilding.new(kind, point, 100))
+		siege.works.revision += 1
 	if not _ranks.is_empty():
 		var world: SimWorld = _sandbox.get("world")
 		if world != null and world.siege != null:

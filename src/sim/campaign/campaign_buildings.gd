@@ -68,7 +68,24 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 		offset.x += 124.0 * ((index + 1) / 2)
 		offset.y += 136.0 if index % 2 else -136.0
 	var bounds := siege.fortress.bounds.grow(-52.0)
-	return (court + offset).clamp(bounds.position, bounds.end)
+	return clear_site(siege, (court + offset).clamp(bounds.position, bounds.end))
+
+
+## The nearest spot to [param site] in the courtyard where a building may stand: in a small
+## courtyard the clamp folds two rows onto one line, and a house must not be drawn over its
+## neighbour. Rings of 16 spots, 16 field px apart; [param site] itself when none is free.
+static func clear_site(siege: SiegeBattle, site: Vector2) -> Vector2:
+	if blocker(siege, site).is_empty():
+		return site
+	var court := siege.fortress.courtyard_bounds()
+	for ring in range(1, 41):
+		for k in 16:
+			var turn := TAU * k / 16.0
+			var spot := site + Vector2(cos(turn), sin(turn)) * 16.0 * ring
+			var inside := court.encloses(SiegeBuilding.footprint(spot))
+			if inside and blocker(siege, spot).is_empty():
+				return spot
+	return site
 
 
 static func blocker(siege: SiegeBattle, at: Vector2) -> String:
@@ -77,6 +94,13 @@ static func blocker(siege: SiegeBattle, at: Vector2) -> String:
 	if not reason.is_empty():
 		return reason
 	var area := SiegeBuilding.footprint(at)
+	var room_x := siege.catalog.number("building_room_x")
+	var room_y := siege.catalog.number("building_room_y")
+	for other in works.buildings:
+		# Wider than work_gap: the house is drawn at full size, never squeezed by a neighbour.
+		var plot := SiegeBuilding.footprint(other.point)
+		if other.hp > 0 and plot.grow_individual(room_x, room_y, room_x, room_y).intersects(area):
+			return "Too close to another work."
 	if area.intersects(SiegeBuilding.footprint(siege.keep.point).grow(26.0)):
 		return "Too close to another work."
 	if siege.powder_hp > 0 and area.intersects(SiegeBuilding.footprint(siege.powder_position)):

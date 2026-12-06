@@ -466,9 +466,12 @@ vec3 pasture_of(vec2 w, vec3 valley_tone) {
 
 // The edge of the woods past one side of the field: the same wave as
 // CountrysideLayout.forest_edge(), so the trees standing on it follow the painted line.
+// The west and east edges are short, so their bays come closer together and run deeper.
 float forest_edge(float along, float depth, float side) {
-	return depth + forest_wave * (0.6 * sin(along * 0.0031 + side * 1.7)
-		+ 0.4 * sin(along * 0.0089 + side * 4.1));
+	float a = along * (side >= 2.0 ? 2.4 : 1.0);
+	float reach = forest_wave * (side >= 2.0 ? 1.7 : 1.0);
+	return depth + reach * (0.45 * sin(a * 0.0031 + side * 1.7)
+		+ 0.3 * sin(a * 0.0089 + side * 4.1) + 0.4 * sin(a * 0.0012 + side * 2.9));
 }
 
 vec3 paint_parcels(vec3 ground, vec2 p) {
@@ -576,11 +579,18 @@ vec3 paint_outskirts(vec3 ground, vec2 p, vec3 valley_tone, out float woods) {
 	float wild = 1.0 - 0.55 * smoothstep(2500.0, 3700.0, p.x);
 	wood = max(wood, north - forest_edge(p.x, forest_depth.x, 0.0) * wild);
 	wood = max(wood, south - forest_edge(p.x, forest_depth.y, 1.0) * wild);
-	// The road leaves the field west and east through a clearing in the woods.
-	float clearing_reach = abs(p.y - road_y) + (noise(p * 0.017) - 0.5) * 50.0;
-	float clearing = (1.0 - smoothstep(55.0, 120.0, clearing_reach)) * 900.0;
+	// The road leaves the field west and east through a clearing in the woods that narrows
+	// as it goes in, its sides broken by bays and single trees.
+	float into = max(west - forest_edge(p.y, forest_depth.z, 2.0),
+		east - forest_edge(p.y, forest_depth.w, 3.0));
+	float half_clearing = mix(62.0, 30.0, smoothstep(0.0, 260.0, into));
+	float clearing_reach = abs(p.y - road_y) + (noise(p * 0.012) - 0.5) * 26.0
+		+ (noise(p * 0.05) - 0.5) * 10.0;
+	float clearing = (1.0 - smoothstep(half_clearing * 0.55, half_clearing, clearing_reach)) * 900.0;
 	wood = max(wood, west - forest_edge(p.y, forest_depth.z, 2.0) - clearing);
 	wood = max(wood, east - forest_edge(p.y, forest_depth.w, 3.0) - clearing);
+	// The wood's edge shades the meadow before it.
+	ground *= 1.0 - 0.2 * smoothstep(-80.0, -8.0, wood) * (1.0 - smoothstep(-8.0, 10.0, wood));
 	if (wood > -40.0) {
 		// Two offset samples of the one tile, blended by slow noise, so its period never shows.
 		vec2 tile_uv = p / vec2(384.0, 256.0);
