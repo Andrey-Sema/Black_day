@@ -438,6 +438,48 @@
 | `assets/art/units/gear/weapon_pistol.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/weapon_crossbow.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/weapon_crossbow_dark.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bare.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bare_dye.png` | маска окраски (ткань и кожа) к arm_fist_bare.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_bone_dye.png` | маска окраски (ткань и кожа) к arm_fist_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_gauntlet.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_gauntlet_dye.png` | маска окраски (ткань и кожа) к arm_fist_gauntlet.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_glove.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fist_glove_dye.png` | маска окраски (ткань и кожа) к arm_fist_glove.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bone_dye.png` | маска окраски (ткань и кожа) к arm_fore_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bracer.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_bracer_dye.png` | маска окраски (ткань и кожа) к arm_fore_bracer.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_mail.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_mail_dye.png` | маска окраски (ткань и кожа) к arm_fore_mail.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_robe.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_robe_dye.png` | маска окраски (ткань и кожа) к arm_fore_robe.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_bracer.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_bracer_dye.png` | маска окраски (ткань и кожа) к arm_fore_skin_bracer.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_skin_dye.png` | маска окраски (ткань и кожа) к arm_fore_skin.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_sleeve.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_sleeve_dye.png` | маска окраски (ткань и кожа) к arm_fore_sleeve.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_vambrace.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_fore_vambrace_dye.png` | маска окраски (ткань и кожа) к arm_fore_vambrace.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_bone.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_bone_dye.png` | маска окраски (ткань и кожа) к arm_upper_bone.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_leather.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_leather_dye.png` | маска окраски (ткань и кожа) к arm_upper_leather.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_mail.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_mail_dye.png` | маска окраски (ткань и кожа) к arm_upper_mail.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_plate.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_plate_dye.png` | маска окраски (ткань и кожа) к arm_upper_plate.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_puff.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_puff_dye.png` | маска окраски (ткань и кожа) к arm_upper_puff.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_quilt.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_quilt_dye.png` | маска окраски (ткань и кожа) к arm_upper_quilt.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_robe.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_robe_dye.png` | маска окраски (ткань и кожа) к arm_upper_robe.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_skin.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_skin_dye.png` | маска окраски (ткань и кожа) к arm_upper_skin.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_sleeve.png` | модель Blender `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/arm_upper_sleeve_dye.png` | маска окраски (ткань и кожа) к arm_upper_sleeve.png, `tools/art/bake_army_arms.py` (Claude), процедурные материалы | ассет проекта | 2026-12-06 |
 | `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |

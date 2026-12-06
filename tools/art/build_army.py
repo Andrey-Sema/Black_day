@@ -234,6 +234,41 @@ class Canvas:
             target.alpha_composite(layer)
 
 
+    def paint_along(self, art, mask, start, end, length, margin, half, scale, flip):
+        """Lay a limb picture along the bone start-end: its x runs from -margin to
+        length + margin sprite px (length spanning the bone), its height 2 * half across it,
+        widened by scale; flip turns it over so its lit side stays to the light."""
+        sx, sy = start
+        dx, dy = end[0] - sx, end[1] - sy
+        bone = max(.5, (dx * dx + dy * dy) ** .5)
+        ux, uy = dx / bone, dy / bone
+        nx, ny = -uy, ux
+        density_x = art.width / (length + 2 * margin)
+        density_y = art.height / (2 * half)
+        origin_x = 2 * (FOOT[0] + self.dx)
+        origin_y = 2 * (FOOT[1] + self.dy)
+        ix = (self.cos - self.lean * self.sin) * .5
+        iy = (self.sin + self.lean * self.cos) * .5
+        jx = -self.sin * .5
+        jy = self.cos * .5
+        side = -1.0 if flip else 1.0
+
+        def picture(X, Y):
+            lx = ix * (X - origin_x) + iy * (Y - origin_y) - sx
+            ly = jx * (X - origin_x) + jy * (Y - origin_y) - sy
+            along = (lx * ux + ly * uy) * length / bone
+            across = side * (lx * nx + ly * ny) / scale
+            return (along + margin) * density_x, (across + half) * density_y
+
+        x0, y0 = picture(0, 0)
+        x1, y1 = picture(1, 0)
+        x2, y2 = picture(0, 1)
+        transform = (x1 - x0, x2 - x0, x0, y1 - y0, y2 - y0, y0)
+        for sprite, target in ((art, self.color), (mask, self.mask)):
+            layer = sprite.transform(target.size, Image.Transform.AFFINE, transform,
+                                     Image.Resampling.BICUBIC)
+            target.alpha_composite(layer)
+
     def finish(self):
         # Downsample alpha once for both files. RGB at the very edge is inherited from the art.
         color = self.color.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
@@ -920,7 +955,7 @@ def ranged(canvas, kind, grip, pose):
         canvas.oval(x + 2, y - 2, 1.5, 1.1, "#db9d53", edge=None)
 
 
-def archer_pose(canvas, pose, top, width):
+def archer_pose(canvas, design, pose, top, width):
     """Keep the string at the draw hand through nocking, aiming and release."""
     if pose.action == "reload":
         raise_bow = (.22, .13, .27, .55, .79, .94)[pose.step]
@@ -942,13 +977,9 @@ def archer_pose(canvas, pose, top, width):
     if pose.action == "attack":
         draw_hand = (4 - 4 * raise_bow, top + 9 + 9 * (1 - raise_bow))
     elbow = (draw_hand[0] - 11 - 9 * draw, top + 15 - 9 * raise_bow)
-    canvas.rounded_piece((-8.0, top + 7), elbow, 5.3 * width, 3.6 * width, CLOTH, 1)
-    canvas.rounded_piece(elbow, draw_hand, 3.8 * width, 2.3 * width, "#9d744e")
-    canvas.line([(elbow[0], elbow[1] - 2.7), (draw_hand[0] - 2, draw_hand[1] - 1.1)],
-                "#c59b6e", 1)
     support = (bx - 9, by + 8 - 6 * raise_bow)
-    canvas.rounded_piece((9, top + 9), support, 4.5 * width, 3.1 * width, CLOTH_DARK, 1)
-    canvas.rounded_piece(support, (bx, by), 3.5 * width, 2.8 * width, "#ac845a")
+    limb(canvas, design, (9, top + 9), support, (bx, by), 4.5 * width, near=False)
+    limb(canvas, design, (-8.0, top + 7), elbow, draw_hand, 5.3 * width)
     arc = [(bx + 2.2 * cos(k * pi / 8) - 8.5 * (k / 4) ** 2 + k * tilt * 5.2,
             by + k * 5.2) for k in range(-4, 5)]
     canvas.line([arc[0], anchor, arc[-1]], "#d7c6a3", 1.05)
@@ -960,11 +991,11 @@ def archer_pose(canvas, pose, top, width):
         canvas.line([anchor, tip], "#ceaf7d", 1.0)
         canvas.poly([tip, (tip[0] - 4.8, tip[1] - 2), (tip[0] - 4.8, tip[1] + 1.6)],
                     METAL[2], edge=None)
-    canvas.oval(*draw_hand, 2.65 * width, 2.7, "#bb8967")
-    canvas.oval(bx, by, 2.9 * width, 2.85, "#cf9f7b")
+    fist(canvas, design, draw_hand, elbow, .95 * width)
+    fist(canvas, design, (bx, by), support, width, near=False)
 
 
-def swordsman_pose(canvas, pose, top, width):
+def swordsman_pose(canvas, design, pose, top, width):
     """Move the blade and the arm as one from the high guard through the cut."""
     if pose.action == "attack":
         reach = (25, 30, 26, 22, 18, 15)[pose.step]
@@ -979,20 +1010,14 @@ def swordsman_pose(canvas, pose, top, width):
     grip = (reach, top + lift)
     shoulder = (-8 * width, top + 6)
     elbow = (reach * .34 - 2, top + 17 + .44 * min(0, lift - 15))
-    canvas.rounded_piece(shoulder, elbow, 5.5 * width, 3.75 * width, CLOTH, 1)
-    canvas.oval(shoulder[0] + 1, shoulder[1], 6.6 * width, 5.0, METAL[1])
-    canvas.line([(shoulder[0] - 4, shoulder[1] - 1), (shoulder[0] + 2, shoulder[1] - 3.5),
-                 (shoulder[0] + 5, shoulder[1] - 2.1)], "#c4c7b6", 1.25)
-    canvas.rounded_piece(elbow, grip, 3.95 * width, 2.55 * width, "#899494")
-    canvas.line([(elbow[0] + 2, elbow[1] - 2), (grip[0] - 2, grip[1] - 1.75)],
-                "#bfc4b4", 1.25)
+    limb(canvas, design, shoulder, elbow, grip, 5.5 * width)
 
     def edge(along, across=0):
         return (reach + along * cos(angle) - across * sin(angle),
                 top + lift + along * sin(angle) + across * cos(angle))
 
     if paste_weapon(canvas, "arming", grip, angle):
-        canvas.oval(*grip, 2.8 * width, 3.0, "#788382")
+        fist(canvas, design, grip, elbow, width)
         return
     canvas.piece(edge(-7), edge(4), 1.75, 1.55, "#745139")
     canvas.oval(*edge(-7), 2.3, 2.3, "#a58d61")
@@ -1002,7 +1027,7 @@ def swordsman_pose(canvas, pose, top, width):
     canvas.poly([edge(5, 0), edge(33, -.5), edge(37), edge(29, 2.0), edge(5, 3.4)],
                 "#bcc7be", edge=None)
     canvas.line([edge(8, -.8), edge(30, -.55)], "#4f626a", .8)
-    canvas.oval(*grip, 2.8 * width, 3.0, "#788382")
+    fist(canvas, design, grip, elbow, width)
 
 
 def held(canvas, kind, grip, pose):
@@ -1046,7 +1071,10 @@ def painted_torso(kind):
 
 
 def cloth_layer(path):
-    art = Image.open(path).convert("RGBA")
+    return cloth_split(Image.open(path).convert("RGBA"))
+
+
+def cloth_split(art):
     rgba, mask = [], []
     for r, g, b, alpha in art.getdata():
         # The wardrobe swatch becomes a neutral texture plus a soft team mask.
@@ -1063,6 +1091,198 @@ def cloth_layer(path):
 @lru_cache(maxsize=None)
 def painted_prop(name):
     return cloth_layer(GEAR / f"{name}.png")
+
+
+# Modelled arms and fists (tools/art/bake_army_arms.py): a segment's picture runs from
+# -ARM_MARGIN to ARM_LENGTH + ARM_MARGIN along the bone and 2 * ARM_HALF across it; a fist's
+# picture is 2 * FIST_HALF square round the grip.
+ARM_LENGTH = 14.0
+ARM_MARGIN = 5.0
+ARM_HALF = 8.0
+FIST_HALF = 7.0
+# Rendered radius at the shoulder: a limb is widened by its caller's width over this.
+ARM_RADIUS = 5.0
+# The sun of the busts, high in the north-west: a limb's lit side is turned toward it.
+ARM_LIGHT = (-.6, -.8)
+# A dyed white surface this bright takes the sampled colour as it is.
+DYE_WHITE = 205.0
+# The arm's shoulder end fades into the painted sleeve over these sprite px (from, to).
+SHOULDER_FADE = (-2.5, 2.5)
+FAR_SHADE = .68
+
+# What each soldier wears on his arms (upper arm, forearm, fist), as his painted bust shows:
+# Landsknecht puffs, plain or quilted sleeves, mail, plate, a coat, a robe, bare or bony arms.
+ARMS = {
+    "pikeman": ("puff", "sleeve", "bare"), "arquebusier": ("puff", "sleeve", "bare"),
+    "militia": ("sleeve", "sleeve", "bare"), "swordsman": ("sleeve", "vambrace", "gauntlet"),
+    "halberdier": ("puff", "sleeve", "glove"), "archer": ("sleeve", "bracer", "bare"),
+    "crossbowman": ("quilt", "sleeve", "glove"), "scout_rider": ("sleeve", "sleeve", "glove"),
+    "gendarme": ("plate", "vambrace", "gauntlet"), "rondashier": ("plate", "vambrace", "gauntlet"),
+    "sapper": ("sleeve", "sleeve", "glove"), "pavise": ("quilt", "sleeve", "glove"),
+    "medic": ("sleeve", "sleeve", "bare"), "standard": ("puff", "sleeve", "glove"),
+    "drummer": ("puff", "sleeve", "bare"), "captain": ("sleeve", "sleeve", "glove"),
+    "fire_mage": ("robe", "robe", "bare"), "frost_mage": ("robe", "robe", "bare"),
+    "life_mage": ("robe", "robe", "bare"), "curse_mage": ("robe", "robe", "bare"),
+    "musketeer": ("sleeve", "sleeve", "glove"), "winged_hussar": ("plate", "vambrace", "gauntlet"),
+    "grenadier": ("leather", "sleeve", "glove"), "witch_hunter": ("leather", "sleeve", "glove"),
+    "imperial_guard": ("plate", "vambrace", "gauntlet"), "orc_raider": ("skin", "skin_bracer", "bare"),
+    "goblin_sapper": ("skin", "skin_bracer", "bare"), "tunneler": ("sleeve", "skin", "bare"),
+    "bone_guard": ("bone", "bone", "bone"), "necromancer": ("robe", "robe", "bare"),
+    "troll": ("skin", "skin", "bare"), "hill_giant": ("skin", "skin_bracer", "bare"),
+    "wight": ("robe", "robe", "bone"), "saboteur": ("leather", "sleeve", "glove"),
+    "greatsword": ("puff", "vambrace", "gauntlet"), "swordmaster": ("plate", "vambrace", "gauntlet"),
+    "spearman": ("sleeve", "sleeve", "bare"), "billman": ("mail", "sleeve", "glove"),
+    "guard_pike": ("plate", "vambrace", "gauntlet"), "slinger": ("sleeve", "sleeve", "bare"),
+    "dragoon": ("sleeve", "sleeve", "glove"), "reiter": ("puff", "vambrace", "gauntlet"),
+    "marshal": ("plate", "vambrace", "gauntlet"), "warden": ("sleeve", "bracer", "glove"),
+    "baron_general": ("plate", "vambrace", "gauntlet"),
+    "imperial_marshal": ("plate", "vambrace", "gauntlet"),
+    "grave_pike": ("bone", "bone", "bone"), "grave_lord": ("plate", "vambrace", "gauntlet"),
+    "risen": ("skin", "skin", "bare"), "refugees": ("sleeve", "sleeve", "bare"),
+    "drill_captain": ("puff", "sleeve", "glove"),
+    "drill_captain_empire": ("plate", "vambrace", "gauntlet"),
+    "drill_captain_horde": ("skin", "skin_bracer", "bare"),
+    "drill_captain_undead": ("bone", "bone", "bone"),
+    "drill_captain_beasts": ("skin", "skin", "bare"),
+    "war_captain": ("plate", "vambrace", "gauntlet"),
+    "war_captain_empire": ("plate", "vambrace", "gauntlet"),
+    "war_captain_horde": ("skin", "skin_bracer", "bare"),
+    "war_captain_undead": ("robe", "robe", "bone"),
+    "war_captain_beasts": ("skin", "skin_bracer", "bare"),
+    "shield_captain": ("plate", "vambrace", "gauntlet"),
+    "shield_captain_empire": ("plate", "vambrace", "gauntlet"),
+    "shield_captain_horde": ("skin", "skin_bracer", "bare"),
+    "shield_captain_undead": ("plate", "vambrace", "gauntlet"),
+    "shield_captain_beasts": ("sleeve", "skin", "bare"),
+}
+# Skin by head; the rest are people.
+SKIN = {"orc": "#7b8048", "goblin": "#8d9459", "troll": "#7c8676", "giant": "#9c8574",
+        "tunneler": "#b08a70", "risen": "#9c9a85", "skull_crown": "#c7b9a5",
+        "veil": "#c09070"}
+HUMAN_SKIN = "#bf8d6c"
+
+
+# Where the shoulder sample lands on a vest or a strap rather than the sleeve, the sleeve's
+# own colour from the bust (team blue is any strong blue: cloth_split makes it the team's).
+SLEEVES = {
+    "swordsman": "#2c3a88", "scout_rider": "#2e3c82", "drummer": "#2c3a88",
+    "captain": "#26327c", "archer": "#d5c6a2", "medic": "#cfc2a2", "spearman": "#c8b592",
+}
+
+
+def arm_styles(design):
+    return ARMS.get(design.id, ("sleeve", "sleeve", "bare"))
+
+
+def skin_of(design):
+    return SKIN.get(design.head, HUMAN_SKIN)
+
+
+@lru_cache(maxsize=None)
+def sleeve_colour(kind):
+    """The colour of the painted sleeve where the arm leaves the bust: the median of the
+    opaque pixels round the near shoulder, as paint() places the bust and kit_arm the arm."""
+    path = PAINTED / f"{kind}.png"
+    if kind in SLEEVES:
+        return SLEEVES[kind]
+    if not path.exists():
+        return CLOTH
+    art = Image.open(path).convert("RGBA")
+    design = next(d for d in DESIGNS if d.id == kind)
+    height = design.stature
+    waist = -32 * height - (20 if design.mount else 0)
+    top = waist - 21 * min(height, 1.3)
+    upper = top - 24.0
+    tall = waist + 8.0 - upper
+    wide = art.width / art.height * tall
+    left = -wide * .54
+    x, y = -10.5 * design.girth, top + 3.0
+    cx = (x - left) / wide * art.width
+    cy = (y - upper) / tall * art.height
+    reach = art.width * .05
+    samples = []
+    for py in range(int(cy - reach), int(cy + reach)):
+        for px in range(int(cx - reach), int(cx + reach)):
+            if 0 <= px < art.width and 0 <= py < art.height:
+                r, g, b, alpha = art.getpixel((px, py))
+                if alpha > 200:
+                    samples.append((r, g, b))
+    if not samples:
+        return CLOTH
+    return "#%02x%02x%02x" % tuple(sorted(c[k] for c in samples)[len(samples) // 2]
+                                   for k in range(3))
+
+
+@lru_cache(maxsize=None)
+def arm_piece(name, tint, shoulder=False, shade=1.0):
+    """A modelled limb or fist: dyed with [tint] where its mask says cloth or skin, faded at
+    the shoulder end, darkened by [shade] for the far arm, and split into art and team mask
+    as the busts are (blue cloth becomes the team colour)."""
+    art = Image.open(GEAR / f"arm_{name}.png").convert("RGBA")
+    dye = Image.open(GEAR / f"arm_{name}_dye.png").convert("L")
+    colour = ImageColor.getrgb(tint)
+    pixels, weights = art.load(), dye.load()
+    fade_from = (SHOULDER_FADE[0] + ARM_MARGIN) / (ARM_LENGTH + 2 * ARM_MARGIN) * art.width
+    fade_to = (SHOULDER_FADE[1] + ARM_MARGIN) / (ARM_LENGTH + 2 * ARM_MARGIN) * art.width
+    for y in range(art.height):
+        for x in range(art.width):
+            r, g, b, alpha = pixels[x, y]
+            if not alpha:
+                continue
+            weight = weights[x, y] / 255
+            if weight > 0:
+                light = (r + g + b) / 3 / DYE_WHITE
+                dyed = [min(255, c * light) for c in colour]
+                r, g, b = (round(o + (d - o) * weight) for o, d in zip((r, g, b), dyed))
+            if shade != 1.0:
+                r, g, b = (round(c * shade) for c in (r, g, b))
+            if shoulder:
+                t = min(1.0, max(0.0, (x - fade_from) / (fade_to - fade_from)))
+                alpha = round(alpha * t * t * (3 - 2 * t))
+            pixels[x, y] = (r, g, b, alpha)
+    return cloth_split(art)
+
+
+def lit_flip(start, end):
+    """True when the picture's lit top would face away from the sun along this bone."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    # The picture's top lies toward -normal = (dy, -dx) (unnormalised).
+    return dy * ARM_LIGHT[0] - dx * ARM_LIGHT[1] < 0
+
+
+def limb(canvas, design, shoulder, elbow, hand, width=5.0, near=True, forearm=True):
+    """The modelled arm from [shoulder] by [elbow] to [hand], [width] the half width at the
+    shoulder as the old drawing had it; [near] arms pass over the bust, far ones are shaded."""
+    upper_style, fore_style, _ = arm_styles(design)
+    shade = 1.0 if near else FAR_SHADE
+    scale = width / ARM_RADIUS
+    tint = sleeve_colour(design.id)
+    upper_tint = skin_of(design) if upper_style == "skin" else tint
+    fore_tint = skin_of(design) if fore_style.startswith("skin") else tint
+    if near:
+        # Start inside the painted sleeve: the fade then joins the two without a seam.
+        shoulder = (shoulder[0] - 1.5 * scale, shoulder[1] - 3.0)
+    parts = [(f"upper_{upper_style}", upper_tint, shoulder, elbow, near)]
+    if forearm:
+        parts.append((f"fore_{fore_style}", fore_tint, elbow, hand, False))
+    for name, colour, start, end, fade in parts:
+        art, mask = arm_piece(name, colour, fade, shade)
+        canvas.paint_along(art, mask, start, end, ARM_LENGTH, ARM_MARGIN, ARM_HALF, scale,
+                           lit_flip(start, end))
+
+
+def fist(canvas, design, hand, elbow, width=1.0, near=True):
+    """The modelled fist closed on the grip at [hand], turned along the forearm."""
+    style = arm_styles(design)[2]
+    dx, dy = hand[0] - elbow[0], hand[1] - elbow[1]
+    reach = max(.5, (dx * dx + dy * dy) ** .5)
+    ux, uy = dx / reach, dy / reach
+    size = FIST_HALF * width
+    start = (hand[0] - ux * size, hand[1] - uy * size)
+    end = (hand[0] + ux * size, hand[1] + uy * size)
+    art, mask = arm_piece(f"fist_{style}", skin_of(design), False, 1.0 if near else FAR_SHADE)
+    canvas.paint_along(art, mask, start, end, 2 * FIST_HALF, 0.0, FIST_HALF, width,
+                       lit_flip(start, end))
 
 
 def specialist_grip(design, pose, top):
@@ -1130,11 +1350,6 @@ def painted_specialist(canvas, design, pose, top, palette):
     hand, angle = specialist_grip(design, pose, top)
     x, y = hand
     width = design.girth
-    brown = design.armor in ("apron", "jerkin", "wrap", "hide")
-    monster = design.head in ("goblin", "troll", "giant", "tunneler")
-    bones = design.armor == "bones"
-    skin = light if monster or bones else "#bc9276"
-    arm = (local if brown or bones else "#908d83") if design.armor != "plate" else METAL[1]
     front_shoulder = (-8.5 * width, top + 5)
     elbow = (x * .45 - 4, top + 16 + (y - top - 15) * .53)
     # Secondary hand gestures explain a prepared cast and support long or heavy implements.
@@ -1146,16 +1361,14 @@ def painted_specialist(canvas, design, pose, top, palette):
     elif design.weapon in ("spear", "pike", "bundle"):
         support = (x - 13 * cos(angle), y - 13 * sin(angle))
     if support is not None:
-        canvas.rounded_piece((8 * width, top + 8), support, 3.7 * width, 2.65 * width, dark)
-        canvas.oval(*support, 2.25 * width, 2.35, skin)
-    canvas.rounded_piece(front_shoulder, elbow, 5.35 * width, 3.65 * width, arm)
-    canvas.rounded_piece(elbow, hand, 3.7 * width, 2.8 * width, arm if not monster else local)
-    # Keep the wrist cuff readable at game zoom, with material-specific edge light.
-    trim = METAL[2] if design.armor == "plate" else (light if monster or bones else "#c8ab7e")
-    canvas.line([(elbow[0] + 2.5, elbow[1] - 2.1), (x - 3.5, y - 2.35)], trim, 1.12)
-    canvas.line([(x - 3.7, y - 2.05), (x - 2.4, y + 2.2)], LEATHER[0], 1.65)
+        far_shoulder = (8 * width, top + 8)
+        far_elbow = ((far_shoulder[0] + support[0]) / 2 - 1.5,
+                     max(far_shoulder[1], support[1]) + 3.5)
+        limb(canvas, design, far_shoulder, far_elbow, support, 3.9 * width, near=False)
+        fist(canvas, design, support, far_elbow, .9 * width, near=False)
+    limb(canvas, design, front_shoulder, elbow, hand, 5.35 * width)
     specialist_gear(canvas, design, pose, hand, angle)
-    canvas.oval(*hand, 2.75 * width, 3.0, skin if design.armor != "plate" else METAL[1])
+    fist(canvas, design, hand, elbow, width)
 
 
 def kit_grip(design, pose, top):
@@ -1203,19 +1416,12 @@ def kit_grip(design, pose, top):
 
 
 def kit_arm(canvas, design, shoulder, grip, near):
-    """Taper and shade sleeve, elbow and hand so the gear has a visible point of support."""
-    width = design.girth
-    dark, local, light = PALETTES[design.palette]
-    natural = design.armor == "bones" or design.head == "orc"
-    plate = design.armor in ("plate", "scrap")
-    tone = (METAL[1] if near else METAL[0]) if plate else (local if near else dark)
+    """The modelled arm to a kit's grip, the elbow dropped below the line as it hangs;
+    returns the elbow for the fist's turn."""
     elbow = (shoulder[0] * .49 + grip[0] * .51, max(shoulder[1], grip[1]) + (7 if near else 5))
-    canvas.rounded_piece(shoulder, elbow, 5.2 * width, 3.3 * width, tone)
-    canvas.rounded_piece(elbow, grip, 3.55 * width, 2.35 * width, tone)
-    highlight = METAL[2] if plate else light
-    canvas.line([(elbow[0] + 1.2, elbow[1] - 2.0), (grip[0] - 1.8, grip[1] - 1.4)],
-                highlight, 1.02 if near else .71)
-    return light if natural else (METAL[1] if plate else "#c3916d")
+    limb(canvas, design, shoulder, elbow, grip, 5.2 * design.girth if near else 4.6 * design.girth,
+         near=near)
+    return elbow
 
 
 def kit_launcher(canvas, design, pose, at):
@@ -1288,8 +1494,8 @@ def kit_hands(canvas, design, pose, top, waist):
         )
     if design.kit in ("gun", "crossbow") and pose.action == "reload" and pose.step in (2, 3):
         right = (x + 17, y - 5.2)
-    far_skin = kit_arm(canvas, design, (8 * design.girth, top + 7.0), right, False)
-    near_skin = kit_arm(canvas, design, (-8 * design.girth, top + 5.0), hand, True)
+    far_elbow = kit_arm(canvas, design, (8 * design.girth, top + 7.0), right, False)
+    near_elbow = kit_arm(canvas, design, (-8 * design.girth, top + 5.0), hand, True)
 
     def at(u, v=0):
         return (x + u * across[0] - v * across[1], y + u * across[1] + v * across[0])
@@ -1298,8 +1504,8 @@ def kit_hands(canvas, design, pose, top, waist):
         kit_launcher(canvas, design, pose, at)
     else:
         weapon(canvas, design, pose, hand, angle)
-    canvas.oval(*right, 2.55 * design.girth, 2.65, far_skin)
-    canvas.oval(*hand, 2.8 * design.girth, 2.9, near_skin)
+    fist(canvas, design, right, far_elbow, .92 * design.girth, near=False)
+    fist(canvas, design, hand, near_elbow, design.girth)
     if design.kit == "shield":
         name, width, height = SHIELD_KITS[design.id]
         sx, sy = right
@@ -1313,9 +1519,9 @@ def kit_support(canvas, design, pose, top, waist):
                            waist - 4.0, 21, 18)
         reach = 23 - 1.8 * pose.step if pose.action == "attack" else 14 + 1.6 * pose.stride
         hand = (reach, top + 16.2 + pose.recoil * 4.1)
-        skin = kit_arm(canvas, design, (-7.2, top + 6.4), hand, True)
+        elbow = kit_arm(canvas, design, (-7.2, top + 6.4), hand, True)
         held(canvas, "salve", hand, pose)
-        canvas.oval(*hand, 2.9, 2.7, skin)
+        fist(canvas, design, hand, elbow)
         return
     center = (12.0, waist - 1.5)
     canvas.paint_image(*painted_prop("march_drum"), center[0] - 10.8, center[1] - 6.8, 22.8, 20)
@@ -1325,10 +1531,10 @@ def kit_support(canvas, design, pose, top, waist):
             lift *= .24 + .70 * ((pose.step + index) % 2)
         hand = (center[0] + side * 5.6, center[1] - lift)
         tip = (hand[0] + 8.3, center[1] - 3.0 - lift * .55)
-        skin = kit_arm(canvas, design, (side * 7.5, top + 6.6), hand, side > 0)
+        elbow = kit_arm(canvas, design, (side * 7.5, top + 6.6), hand, side > 0)
         canvas.line([hand, tip], "#b99764", 1.55)
         canvas.oval(*tip, 1.27, 1.12, "#d2b686", edge=None)
-        canvas.oval(*hand, 2.35, 2.4, skin)
+        fist(canvas, design, hand, elbow, .85, near=side > 0)
 
 
 def paint(design: Design, pose: Pose):
@@ -1336,7 +1542,6 @@ def paint(design: Design, pose: Pose):
     palettes = PALETTES[design.palette]
     dark, local, light = palettes
     mounted = bool(design.mount)
-    pale = design.armor == "bones"
     monster = design.head in ("orc", "goblin", "troll", "giant", "tunneler")
     # The horse and rider tip as one during the fall. Footprint stays anchored on the ground.
     lean = .085 * pose.recoil - .07 * pose.thrust
@@ -1360,13 +1565,12 @@ def paint(design: Design, pose: Pose):
     if torso is not None and pose.action == "ready":
         top -= 1.0 + 0.9 * pose.swing
     width = design.girth
-    cloth = local if monster else CLOTH
     far_skin, near_skin = (dark, local) if monster else (None, None)
     painted_leg(canvas, design, pose, waist, True, far_skin)
     cloak(canvas, design, pose, top, waist, dark, local, light)
     far_arm = (10.0, top + 6)
-    canvas.piece(far_arm, (20, top + 14), 5.0 * width, 3.3 * width,
-                 dark if monster else CLOTH_DARK, 0 if monster else 1)
+    limb(canvas, design, far_arm, (20, top + 14), (20, top + 14), 5.0 * width, near=False,
+         forearm=False)
     painted_leg(canvas, design, pose, waist, False, near_skin)
     if design.motion and design.armor in ("robe", "longcoat", "wrap", "apron", "hide"):
         specialist_lower_cloth(canvas, design, pose, waist, palettes)
@@ -1385,10 +1589,10 @@ def paint(design: Design, pose: Pose):
             kit_hands(canvas, design, pose, top, waist)
         return canvas.finish()
     if design.weapon == "bow":
-        archer_pose(canvas, pose, top, width)
+        archer_pose(canvas, design, pose, top, width)
         return canvas.finish()
     if design.id == "swordsman":
-        swordsman_pose(canvas, pose, top, width)
+        swordsman_pose(canvas, design, pose, top, width)
         return canvas.finish()
     hand = (19.0 + pose.thrust * (4.0 if design.weapon == "musket" else 9.0)
             - pose.recoil * 5.0 + pose.stride * 2.0, top + 17.0 + pose.reload * 6.0)
@@ -1402,20 +1606,9 @@ def paint(design: Design, pose: Pose):
         hand = (21.0 + pose.thrust * 14, top + 12.0 - pose.thrust * 12)
     shoulder = (-8.0 * width, top + 6.0)
     elbow = (3.0 + pose.thrust * 5 - pose.stride * 2, top + 18.5 + pose.reload * 3)
-    contour = canvas.rounded_piece if torso is not None else canvas.piece
-    contour(shoulder, elbow, 5.7 * width, 4.0 * width, cloth, 0 if monster else 1)
-    if torso is None and design.armor in ("plate", "scrap", "brigandine"):
-        canvas.oval(shoulder[0] + 1, shoulder[1], 6.4 * width, 4.8, local)
-        canvas.line([(shoulder[0] - 4, shoulder[1] - 1), (shoulder[0] + 3, shoulder[1] - 3)],
-                    light, 1.45)
-    forearm = local if monster or pale else CLOTH
-    contour(elbow, hand, 4.1 * width, 2.9 * width, forearm,
-                 0 if monster or pale else 1)
-    if not monster and torso is None:
-        canvas.line([(elbow[0] + 2, elbow[1] - 2), (hand[0] - 4, hand[1] - 2)], TRIM, 1.3, 2)
+    limb(canvas, design, shoulder, elbow, hand, 5.7 * width)
     weapon(canvas, design, pose, hand)
-    canvas.oval(hand[0], hand[1], 2.8 * width, 3.15,
-                light if monster or pale else "#c89b79")
+    fist(canvas, design, hand, elbow, width)
     if design.detail in ("round", "pavise"):
         offset = 3.0 if pose.action == "ready" else 0.0
         shield(canvas, design.detail, (7.0 + offset, waist - 3.0))
