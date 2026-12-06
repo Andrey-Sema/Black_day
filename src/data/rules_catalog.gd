@@ -218,6 +218,7 @@ class Director:
 	var challenge_budget_percent: Array[int] = []
 	var story_daily_enemy_cap: int
 	var west_front_bonus_percent: int
+	var west_front_share_percent: int
 	var story_assault_bonus: Array[int] = []
 	var story_defense_grant: Array[int] = []
 	var story_garrison_percent: int

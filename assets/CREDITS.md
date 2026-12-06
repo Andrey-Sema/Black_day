@@ -398,6 +398,23 @@
 | `assets/art/units/gear/march_drum.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/oak_pavise.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/gear/steel_buckler.png` | оригинальная иллюстрация снаряжения ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
+| `assets/art/units/gear/badge_banner_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_banner_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_banner_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_pennant_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/badge_trophy_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sword.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sabre.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_cleaver.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_estoc.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_greatblade.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_club.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_waraxe.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_grave_mace.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
 | `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |

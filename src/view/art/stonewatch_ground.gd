@@ -68,9 +68,13 @@ func set_village(level: int, folk: int, peaceful: bool, plundered: bool) -> void
 	_country.villagers.show_folk(folk, peaceful)
 
 
-## A click on the countryside: animals bolt and birds take wing. Returns whether any did.
+## A click on the countryside: animals bolt and birds take wing, villagers come to see.
+## Returns whether anything did.
 func poke(point: Vector2) -> bool:
-	return visible and _country.life.poke(point)
+	if not visible:
+		return false
+	var startled := _country.life.poke(point)
+	return _country.villagers.poke(point) or startled
 
 
 func render(

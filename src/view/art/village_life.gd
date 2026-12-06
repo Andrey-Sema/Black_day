@@ -21,6 +21,10 @@ const STOP := Vector2(3.0, 9.0)
 const TAX_EVERY: float = 45.0
 ## An alley beside a cottage, from its foot: the way round it to the garden behind.
 const ALLEY: float = -74.0
+## A click in the village (poke): villagers out of doors this near come to see, and the
+## nearest house's folk step out to join them (projected px, villagers).
+const CURIOUS_RADIUS: float = 190.0
+const CURIOUS_MOST: int = 5
 
 
 ## A villager: a walker with a home and an errand of the village's own.
@@ -92,6 +96,44 @@ func _populate() -> void:
 			out += 1
 	if _peaceful and out < _wanted and _dice.randf() < 0.08:
 		walkers.append(_born())
+
+
+## A click at [param point] in peaceful times: the villagers nearby leave their chores and
+## gather round it, and someone steps out of the nearest door. Returns whether anyone came.
+func poke(point: Vector2) -> bool:
+	if _places == null or _places.homes.is_empty() or not _peaceful:
+		return false
+	var came := 0
+	for walker in walkers:
+		if came >= CURIOUS_MOST or walker.doing in [Chore.HIDE, Chore.TAX]:
+			continue
+		if walker.pos.distance_to(point) <= CURIOUS_RADIUS:
+			_gather(walker, point, came)
+			came += 1
+	var nearest := -1
+	for i in _places.homes.size():
+		var home := _places.homes[i]
+		if (
+			home.distance_to(point) <= CURIOUS_RADIUS
+			and (nearest < 0 or home.distance_to(point) < _places.homes[nearest].distance_to(point))
+		):
+			nearest = i
+	if nearest >= 0 and came < CURIOUS_MOST and walkers.size() < MAX_OUT + 2:
+		var walker := _born()
+		walker.home = nearest
+		walker.pos = _places.homes[nearest]
+		walkers.append(walker)
+		_gather(walker, point, came)
+		came += 1
+	return came > 0
+
+
+func _gather(walker: Villager, point: Vector2, place: int) -> void:
+	var around := Vector2(cos(place * 1.9), sin(place * 1.9) * 0.4) * (18.0 + place * 4.0)
+	walker.doing = Chore.CHAT
+	walker.speed = WALK * 1.6
+	walker.path = _route(walker.pos, point + around, _part(walker))
+	walker.wait = _dice.randf_range(STOP.x, STOP.y)
 
 
 func _born() -> Villager:

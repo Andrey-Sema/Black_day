@@ -366,6 +366,28 @@ def horse(canvas, design, pose):
                        102.0, 53.0)
 
 
+# The Blender badges' frames around the pole's tip (sprite px: left, right, bottom, top, z up),
+# as tools/art/bake_captain_badges.FRAMES renders them, and the sway each of the three
+# renders shows.
+BADGE_ART = {
+    "pennant": (-29.0, 4.0, -16.0, 5.0),
+    "trophy": (-11.0, 9.0, -19.0, 14.0),
+    "banner": (-20.0, 4.0, -21.0, 3.0),
+}
+
+
+def painted_badge(kind, sway):
+    """The painted badge nearest [sway] (-1 left .. 1 right), or None before it is baked."""
+    index = 0 if sway < -.45 else 2 if sway > .45 else 1
+    path = GEAR / f"badge_{kind}_{index}.png"
+    return cloth_layer_cached(str(path)) if path.exists() else None
+
+
+@lru_cache(maxsize=None)
+def cloth_layer_cached(path):
+    return cloth_layer(Path(path))
+
+
 def badge(canvas, design, pose, top, dark, local, light):
     """A captain's command badge on a pole behind the shoulders, in the team colours."""
     sway = 1.4 * pose.swing if pose.action == "walk" else 0.6 * pose.bob
@@ -378,6 +400,12 @@ def badge(canvas, design, pose, top, dark, local, light):
     canvas.line([foot, tip], LEATHER[0], 2.4)
     canvas.line([foot, tip], LEATHER[2], 1.0)
     x, y = tip
+    art = painted_badge(design.badge, sway)
+    if art is not None:
+        # Modelled in Blender (bake_captain_badges.py): the frame is around the pole's tip.
+        left, right, bottom, upper = BADGE_ART[design.badge]
+        canvas.paint_image(*art, x + left, y - upper, right - left, upper - bottom)
+        return
     if design.badge == "pennant":
         # A long swallow-tailed pennant: the drilled officer's mark.
         canvas.poly([(x, y + 1), (x - 20 + sway, y + 3), (x - 15 + sway, y + 7),
@@ -699,6 +727,35 @@ def new_melee_weapon(canvas, kind, at):
 
 
 
+# Half the square picture of a captain's modelled weapon around its grip (sprite px), as
+# tools/art/bake_captain_weapons.REACH renders it.
+WEAPON_REACH = 52.0
+CAPTAIN_WEAPONS = ("sword", "sabre", "cleaver", "estoc", "greatblade", "club", "waraxe",
+                   "grave_mace")
+
+
+@lru_cache(maxsize=None)
+def weapon_picture(kind):
+    path = GEAR / f"weapon_{kind}.png"
+    return Image.open(path).convert("RGBA") if path.exists() else None
+
+
+def painted_weapon(design, kind, angle):
+    """A captain's modelled weapon turned by [angle] (radians, y down) about the grip at the
+    picture's centre, as cloth_layer's (art, mask); None for rank and file or before it is
+    baked."""
+    if not design.badge or kind not in CAPTAIN_WEAPONS:
+        return None
+    picture = weapon_picture(kind)
+    if picture is None:
+        return None
+    turned = picture.rotate(-angle * 180 / pi, resample=Image.Resampling.BICUBIC)
+    # No team colour on steel, wood or brass: the mask under the weapon is cleared.
+    mask = Image.new("RGBA", turned.size, (0, 0, 0, 0))
+    mask.putalpha(turned.getchannel("A"))
+    return turned, mask
+
+
 def weapon(canvas, design, pose, grip, angle_override=None):
     x, y = grip
     kind = design.weapon
@@ -730,6 +787,12 @@ def weapon(canvas, design, pose, grip, angle_override=None):
     def at(u, v=0):
         return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
 
+    art = painted_weapon(design, kind, angle)
+    if art is not None:
+        # Captains carry the Blender weapons (bake_captain_weapons.py), turned about the grip.
+        canvas.paint_image(*art, x - WEAPON_REACH, y - WEAPON_REACH,
+                           WEAPON_REACH * 2, WEAPON_REACH * 2)
+        return
     if kind in new_melee:
         new_melee_weapon(canvas, kind, at)
         return

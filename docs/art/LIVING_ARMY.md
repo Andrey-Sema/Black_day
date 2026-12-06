@@ -118,6 +118,25 @@ python3 tools/art/derive_captains.py
 python3 tools/art/build_army.py drill_captain war_captain shield_captain …  # все пятнадцать
 ```
 
+## Знаки и оружие капитанов из Blender (0.22.0)
+
+Знак за спиной и оружие оставались плоскими фигурами и после живописных торсов. Теперь:
+
+- `tools/art/bake_captain_badges.py` — вымпел с золотой полосой и навершием, тотем
+  (перекладина со сканом `logs`, три хвоста, рогатый череп со сканом `plaster`), знамя с
+  золотой каймой, солнцем и бахромой. Каждый — в трёх состояниях качания
+  (`badge_<вид>_<0..2>.png`); ткань синяя, `cloth_layer` делает из неё маску команды.
+- `tools/art/bake_captain_weapons.py` — меч, сабля, тесак, эсток, двуручник, дубина,
+  секира, могильная булава: рукоять в обмотке, латунная гарда, сталь с бликом от «неба»
+  (невидимые камере плоскости), картинка поворачивается вокруг рукояти на угол позы.
+  Только у капитанов (`design.badge`): рядовые пока с рисованным оружием.
+
+```
+blender -b -P tools/art/bake_captain_badges.py
+blender -b -P tools/art/bake_captain_weapons.py
+python3 tools/art/build_army.py drill_captain war_captain shield_captain …  # все пятнадцать
+```
+
 ## Свет на бойцах (0.21.0)
 
 Шейдер `src/view/art/soldiers.gdshader` поверх рисованных атласов:
