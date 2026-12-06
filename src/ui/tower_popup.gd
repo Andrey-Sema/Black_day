@@ -5,6 +5,17 @@ extends PanelContainer
 signal work_requested(command: SiegeCommand)
 
 const ACTION := SiegeCommand.Action
+const REVIEW_NOTES: Dictionary[DefenseReview.Issue, String] = {
+	DefenseReview.Issue.OPEN_GATE: "The gate is open; no gate leaf or grate bars the passage.",
+	DefenseReview.Issue.BREACH: "There is a breach wide enough for men to come through.",
+	DefenseReview.Issue.CAPTURED: "We've lost the wall walk there.",
+	DefenseReview.Issue.CRITICAL_STONE: "The masonry is close to coming down.",
+	DefenseReview.Issue.CRACKED_STONE: "Cracks have opened in the stonework there.",
+	DefenseReview.Issue.DEAD_GROUND:
+	"There's a strip outside the wall that none of our weapons cover.",
+	DefenseReview.Issue.NO_FOOT: "There isn't a line of foot nearby to meet a rush.",
+	DefenseReview.Issue.NO_POWDER: "The guns have the angle, but their powder won't last a shot.",
+}
 
 ## Turns the player asked for (the tutorial waits for one).
 var turns: int = 0
@@ -18,6 +29,9 @@ var _repair := Button.new()
 var _power := Button.new()
 var _range := Button.new()
 var _demolish := Button.new()
+var _survey := VBoxContainer.new()
+var _survey_title := Label.new()
+var _survey_text := Label.new()
 ## Sector towers (ballista, catapult, cannon, bombard): turn the field of fire.
 var _aim_row := HBoxContainer.new()
 var _aim_left := Button.new()
@@ -49,6 +63,14 @@ func _init() -> void:
 	header.add_child(close)
 	_condition.add_theme_color_override("font_color", Color("c9d3da"))
 	body.add_child(_condition)
+	_survey.hide()
+	_survey.add_child(HSeparator.new())
+	_survey_title.add_theme_color_override("font_color", Color("efd79e"))
+	_survey.add_child(_survey_title)
+	_survey_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_survey_text.add_theme_color_override("font_color", Color("e0d6be"))
+	_survey.add_child(_survey_text)
+	body.add_child(_survey)
 	var upgrades := HBoxContainer.new()
 	_add_action(body, _repair, ACTION.REPAIR_TOWER)
 	body.add_child(upgrades)
@@ -89,8 +111,51 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 	_section = tower.section
 	_site = tower.site
 	_point = tower.ground
+	_show_defense_report(world, tower)
 	show()
 	return true
+
+
+## Hold the report from the instant of the click. Rendering never re-reads defenses.
+func _show_defense_report(world: SimWorld, tower: SiegeTower) -> void:
+	var section := world.siege.fortress.segment(tower.section)
+	var active := tower.profile.mode == &"watch" and (section == null or not section.captured)
+	_survey.visible = active
+	custom_minimum_size.x = 374.0 if active else 208.0
+	if not active:
+		return
+	_survey_title.text = tr("Lieutenant's report")
+	_survey_text.text = _defense_words(DefenseReview.inspect(world))
+
+
+func _defense_words(finding: DefenseReview.Finding) -> String:
+	if finding.most_at_risk < 0:
+		return (
+			tr("No clear approach from here, sir.")
+			+ " "
+			+ tr("I can't name a weak point without a line to the wall.")
+			+ " "
+			+ tr("I won't guess where they'll come.")
+		)
+	if finding.score < DefenseReview.REPORT_RISK or finding.issues.is_empty():
+		var note := "The approaches we can see have both fire and men behind the wall."
+		if not finding.issues.is_empty():
+			note = "The walls hold, but the approaches aren't all covered equally."
+		return (
+			tr("I see no clear opening along the approaches, sir.")
+			+ " "
+			+ tr(note)
+			+ " "
+			+ tr("I wouldn't wager on which side they'll probe first.")
+		)
+	var place := "west wall, section %d" if finding.west else "east wall, section %d"
+	var lines: PackedStringArray = [
+		tr("Sir, the weak point is %s.") % (tr(place) % (finding.most_at_risk + 1)),
+	]
+	for index in mini(2, finding.issues.size()):
+		lines.append(tr(REVIEW_NOTES[finding.issues[index]]))
+	lines.append(tr("If they can read our line, I expect them to try this spot first."))
+	return " ".join(lines)
 
 
 func selected_tower(siege: SiegeBattle) -> SiegeTower:

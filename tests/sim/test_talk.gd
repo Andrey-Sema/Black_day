@@ -349,3 +349,23 @@ func test_hidden_awareness_achievements_are_earned_from_the_battle_stats() -> vo
 	assert_false("AWARE_RALLY" in unlocked)
 	progress.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func test_rough_alternates_cover_barks_and_conversations() -> void:
+	assert_eq(_db.talk.rough.size(), 120)
+	var rough := "Closer, you bastard. Come see what we sharpen."
+	var base := "Come closer. You'll see which end we sharpen."
+	assert_eq(_db.talk.rough.get(base), rough)
+	assert_true(_db.talk.all_texts().has(rough), "included in existing localization check")
+
+
+func test_rough_alternatives_cannot_point_to_other_rough_alternatives() -> void:
+	var source := FileAccess.get_file_as_string(TalkCatalog.PATH)
+	var data: Dictionary = DataConvert.parse_json(source)
+	data["rough"] = {
+		"Come closer. You'll see which end we sharpen.": "Only this is allowed.",
+		"Only this is allowed.": "A rough line must never become a base line.",
+	}
+	var catalog := TalkCatalog.parse(JSON.stringify(data), _db)
+	assert_eq(catalog.rough.size(), 1)
+	assert_eq(catalog.errors.size(), 1)

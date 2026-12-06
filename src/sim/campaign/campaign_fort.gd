@@ -178,8 +178,8 @@ static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
 		return false
 	tower.level = level
 	tower.branch = branch as SiegeTower.Branch
-	var hp := DataConvert.to_int(row.get("hp"), -1)
-	if hp < 1 or hp > tower.max_hp(siege.catalog):
+	var hp := tower.read_saved_hp(row.get("hp"), siege.catalog)
+	if hp < 1:
 		return false
 	tower.hp = hp
 	CampaignTowerAim.restore(siege, tower, row)

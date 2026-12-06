@@ -41,6 +41,8 @@ var talk_intensity: int = 2
 var talk_meta: bool = true
 ## Speech bubbles mumbled aloud (Babble).
 var talk_voices: bool = true
+## Optional censored profanity in visible chatter; never enabled by default.
+var profane_dialogue: bool = false
 var awareness: bool = true
 ## Volume per bus of [constant VOLUME_BUSES], in percent.
 var volumes: Array[int] = [80, 70, 90, 90]
@@ -91,6 +93,7 @@ func apply(data: Dictionary) -> void:
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
 	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
+	profane_dialogue = DataConvert.to_bool(data.get("profane_dialogue"))
 	awareness = DataConvert.to_bool(data.get("awareness"), true)
 	var saved: Variant = data.get("volumes")
 	if saved is Array:
@@ -130,6 +133,7 @@ func snapshot() -> Dictionary:
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
 		"talk_voices": talk_voices,
+		"profane_dialogue": profane_dialogue,
 		"awareness": awareness,
 		"volumes": volumes.duplicate(),
 		"window_mode": int(window_mode),
