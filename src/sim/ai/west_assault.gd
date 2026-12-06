@@ -38,7 +38,8 @@ static func send(world: SimWorld, director: AssaultDirector) -> void:
 			var ladder := _ladder_lane(world.siege.fortress, lane)
 			if ladder != null and _engine(world, director, &"ladder", ladder, reserves):
 				limit = maxi(limit, director.west_spent + support)
-	for i in mini(MAX_SQUADS, 2 + director.extra_squads / 2):
+	# The wave's share of the western purse is spent, as the east spends its own (70/30).
+	for i in MAX_SQUADS:
 		var kind := _affordable(world, kinds, i, limit - director.west_spent)
 		if kind == &"":
 			break

@@ -181,6 +181,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var at_well := world.supplies.well_mustering and wall.ring != null
 	var unposted := 0
 	var well_space := CampaignDeployment.well_footprint(world) if at_well else Rect2()
+	# Two fronts without the well muster: every third reserve squad waits inside the western
+	# curtain, as every third default archer stands on it; the keep is nearer that wall.
+	var west_reserve := (
+		wall.west_field and not at_well and (world.commander == null or not world.commander.raid)
+	)
+	var reserves := 0
+	var west_pending: Dictionary[int, int] = {}
 	for row: Dictionary in roster:
 		var fit := DataConvert.to_int(row["fit"])
 		if fit <= 0:
@@ -197,7 +204,19 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if not spot.is_finite():
 			var pending_lane := section.index if wall.ring == null else next_section
 			anchor = wall.face(section, 0, 104.0 + pending[pending_lane] * 118.0)
-		var squad := world.spawn_squad(kind, 0, anchor, Vector2.RIGHT, fit)
+		var unit_def := world.db.get_unit(kind)
+		var to_west := false
+		if west_reserve and not spot.is_finite() and not on_wall:
+			if not unit_def.is_ranged() and kind != &"captain":
+				to_west = reserves % 3 == 1
+				reserves += 1
+		if to_west:
+			var rear := wall.ring.rear_section_at(section.center())
+			var queued: int = west_pending.get(rear.index, 0)
+			anchor = wall.face(rear, 0, 104.0 + queued * 118.0)
+			west_pending[rear.index] = queued + 1
+		var front := Vector2.LEFT if to_west else Vector2.RIGHT
+		var squad := world.spawn_squad(kind, 0, anchor, front, fit)
 		world.supplies.deployment[DataConvert.to_int(row["id"])] = squad.id
 		var progress := world.db.rules.progress
 		HeroProgress.configure(squad, row, progress)
@@ -226,7 +245,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				DefenderGround.place(world, squad, anchor, well_space)
 			continue
 		DefenderGround.place(world, squad, anchor)
-		if spot.is_finite():
+		if spot.is_finite() or to_west:
 			continue
 		pending[next_section] += 1
 		next_section = first + (next_section - first + stride) % (span * stride)

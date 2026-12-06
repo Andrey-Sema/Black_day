@@ -16,6 +16,8 @@ const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
 const WALL_BREACH: int = 3
 const BURNT_MAGAZINE: int = 11
+## The powder magazine's first-level width (the courtyard plots are wider).
+const MAGAZINE_WIDTH: float = 76.0
 const GALLERY: int = 15
 const GALLERY_SPAN: int = 108
 const CURTAIN_MODULE_SPAN: float = 128.0
@@ -373,11 +375,20 @@ static func pennon(
 		last_height = height
 
 
-static func magazine(canvas: Node2D, foot: Vector2, intact: bool) -> void:
+static func magazine(canvas: Node2D, foot: Vector2, intact: bool, rank: int = 1) -> void:
 	if intact:
-		CitadelBuildings.paint(canvas, CitadelBuildings.STORE, foot, 76.0)
+		var texture := CitadelBuildings.plot_texture("warehouse", rank)
+		CitadelBuildings.paint(canvas, texture, foot, magazine_width(texture))
 	else:
 		stamp(canvas, BURNT_MAGAZINE, foot)
+
+
+## The magazine stands narrower than a courtyard plot; its upgrade grows as a plot's would.
+static func magazine_width(texture: Texture2D) -> float:
+	if texture == CitadelBuildings.STORE:
+		return MAGAZINE_WIDTH
+	var plot := CitadelBuildings.plot_width("warehouse")
+	return MAGAZINE_WIDTH * CitadelBuildings.upgraded_width("warehouse") / plot
 
 
 static func ram_shift(machine: SiegeMachine, tick: int) -> float:

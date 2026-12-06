@@ -138,3 +138,41 @@ func test_villagers_go_about_their_day_carry_the_tax_and_hide() -> void:
 	assert_eq(life.walkers.size(), 0, "everyone indoors when the enemy comes")
 	await frames(1)
 	life.queue_free()
+
+
+func test_a_two_front_field_puts_the_village_in_quarters_under_the_long_walls() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var wall := SiegeFortress.new(db.siege, db.siege.march_field(true))
+	assert_true(wall.west_field)
+	var scene := CountryScene.named("white_mill")
+	var field := BattleSpace.PROJECTION * wall.bounds
+	var small := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 0)
+	var large := CountrysideLayout.compose(wall, "plain", scene, Vector4.ZERO, 6)
+	assert_true(large.village.homes.size() > small.village.homes.size(), "it grows")
+	var grown := large.village.homes.size()
+	assert_true(grown > _homes(6), "larger than the road village: %d homes" % grown)
+	assert_true(large.village.chapel.is_finite() and large.village.well.is_finite())
+	var rear := wall.ring.rear_x
+	var parts: Array[int] = [0, 0, 0]
+	for i in large.village.homes.size():
+		var home := large.village.homes[i]
+		parts[large.village.home_parts[i]] += 1
+		# Off both columns' road, off the field, and within reach of the castle's corners.
+		assert_false(field.has_point(home), "home %s stands off the battlefield" % home)
+		assert_true(home.x > rear - 600.0 and home.x < wall.x + 600.0, "by the walls: %s" % home)
+	assert_true(parts[0] > 0 and parts[2] > 0, "a north and a south quarter: %s" % [parts])
+	# The tax goes in at the west gate, not over the north wall.
+	var to_keep := large.village.to_keep
+	assert_true(to_keep[0].x < rear and to_keep[to_keep.size() - 1].x > rear)
+	var life := VillageLife.new()
+	tree.root.add_child(life)
+	life.take(large.village)
+	life.show_folk(14, true)
+	for i in 600:
+		life._process(0.1)
+	var home := large.village.homes[0]
+	assert_true(life.poke(home + Vector2(0.0, 30.0)), "a click in the village brings folk out")
+	life.show_folk(14, false)
+	assert_false(life.poke(home), "nobody comes out while the enemy is about")
+	await frames(1)
+	life.queue_free()

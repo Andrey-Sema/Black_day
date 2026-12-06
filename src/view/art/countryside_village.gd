@@ -89,6 +89,25 @@ const HAMLET_DEPTH := Vector2(78.0, 150.0)
 const WEST_WOODS: float = 1220.0
 ## The chapel stands this much larger than the houses.
 const CHAPEL_SIZE: float = 1.25
+## Two-front fields (CountrysideLayout.Plan.keep_span): houses of both quarters by house level
+## (the street's trades in the north quarter, the farms in the south one), lots along each wall
+## and how far the lots reach past the castle's corners (projected px).
+const QUARTER_HOUSES: Array[int] = [8, 10, 12, 14, 15, 17, 18]
+const QUARTER_LOTS: int = 9
+## The quarters' house feet this far past the field's north and south edges (projected px):
+## the north row clears the wall's battlements, so its lane runs on open ground.
+const QUARTER_DEPTH := Vector2(122.0, 150.0)
+const QUARTER_FARMS: Array[String] = [
+	"farmhouse",
+	"cottage_thatch",
+	"granary",
+	"cottage_stone",
+	"farmhouse",
+	"great_barn",
+	"cottage_thatch",
+	"carpentry",
+	"farmhouse",
+]
 ## Where someone goes in: a little before the foot.
 const DOOR := Vector2(4.0, 6.0)
 ## Garden plots behind the cottages (projected px).
@@ -127,10 +146,12 @@ class Places:
 	var field: Rect2
 	var level: int = 0
 	var plundered: bool = false
+	## The north quarter's lane (projected y) on a two-front field; INF along the road.
+	var street := INF
 
-	## The middle of the road at [param x].
+	## The middle of the road at [param x] (the north quarter's lane on a two-front field).
 	func road_at(x: float) -> float:
-		return CountrysideVillage.road_y(field, gate_y, x)
+		return street if is_finite(street) else CountrysideVillage.road_y(field, gate_y, x)
 
 	## Where someone of [param part] walks at [param x]: the road or the hamlet's lane.
 	func lane_at(part: int, x: float) -> float:
@@ -141,6 +162,9 @@ class Places:
 ## out: [param taken] keeps the farm bands off the hamlets (field px from the gate).
 static func reserve(plan: CountrysideLayout.Plan, gate: Vector2, taken: Array[Vector2]) -> void:
 	var field := plan.field
+	if plan.keep_span.is_finite():
+		_reserve_quarters(plan, gate, taken)
+		return
 	plan.forest_depth.z = maxf(plan.forest_depth.z, WEST_WOODS)
 	var road := road_y(field, gate.y, field.position.x - 400.0)
 	var west := field.position.x - START - (LOTS / 2) * LOT - 260.0
@@ -172,6 +196,11 @@ static func build(
 	places.gate_y = gate.y
 	places.level = clampi(level, 0, HOUSES.size() - 1)
 	places.plundered = plundered
+	if plan.keep_span.is_finite():
+		_quarters(plan, places, front, scene)
+		if plundered:
+			_plunder(places)
+		return places
 	var rng := RandomNumberGenerator.new()
 	# The street: every lot has dice of its own, so a new level only turns a field into a home.
 	var wanted := HOUSES[places.level]
@@ -452,3 +481,119 @@ static func _plunder(places: Places) -> void:
 		home.life = "blaze"
 		home.anchor = EnvironmentKit.anchor(kit, ruin[0], "fire") * home.size
 		burned += 1
+
+
+## The two quarters' lots along the castle ([param north]): x of each lot, nearest the
+## middle of the wall first, so a new house level adds a house at the quarter's ends.
+static func quarter_lots(plan: CountrysideLayout.Plan) -> PackedFloat32Array:
+	var middle := (plan.keep_span.x + plan.keep_span.y) * 0.5
+	var lots := PackedFloat32Array()
+	for i in QUARTER_LOTS:
+		var step := (i + 1) / 2
+		lots.append(middle + float(step) * LOT * (1.0 if i % 2 == 1 else -1.0))
+	return lots
+
+
+## The lane in front of a quarter's houses and the houses' feet (projected y).
+static func quarter_row(plan: CountrysideLayout.Plan, north: bool) -> float:
+	var field := plan.field
+	return field.position.y - QUARTER_DEPTH.x if north else field.end.y + QUARTER_DEPTH.y
+
+
+static func _reserve_quarters(
+	plan: CountrysideLayout.Plan, gate: Vector2, taken: Array[Vector2]
+) -> void:
+	var lots := quarter_lots(plan)
+	var west := lots[lots.size() - 1] - LOT
+	var east := lots[lots.size() - 2] + LOT
+	for north: bool in [true, false]:
+		var row := quarter_row(plan, north)
+		var top := row - 150.0 if north else row - 110.0
+		plan.reserved.append(Rect2(west, top - (90.0 if north else 0.0), east - west, 300.0))
+		for x in lots:
+			taken.append(Vector2(x - gate.x, 1.0 if north else -1.0))
+	# The road out west is the second column's way in now: the woods close up as in the east.
+	plan.forest_depth.z = CountrysideLayout.FOREST_DEPTH.z
+
+
+## The village on a two-front field: a north quarter with the street's trades, the green and
+## the mill, and a south quarter of farms with the chapel, both under the castle's long walls,
+## out of both columns' way. Villagers carry the tax round the west gate into the keep.
+static func _quarters(
+	plan: CountrysideLayout.Plan, places: Places, front: Vector4, scene: CountryScene
+) -> void:
+	var rng := RandomNumberGenerator.new()
+	var lots := quarter_lots(plan)
+	var wanted := QUARTER_HOUSES[places.level]
+	var built: Array[int] = [0, 0]
+	for north: bool in [true, false]:
+		var part := 0 if north else 2
+		var row := quarter_row(plan, north)
+		var lane := row + 16.0
+		if north:
+			places.street = lane
+		else:
+			places.lanes[2] = lane
+		var share := (wanted + (1 if north else 0)) / 2
+		for lot in lots.size():
+			rng.seed = hash("%s|quarter|%s|%d" % [scene.id, north, lot])
+			var x := lots[lot] + rng.randf_range(-12.0, 12.0)
+			var foot := Vector2(x, row + rng.randf_range(-4.0, 4.0))
+			if CountrysideLayout.in_water(plan, foot, front):
+				continue
+			if north and lot == 0:
+				_green(plan, rng, places, Vector2(x, lane), front, scene)
+				continue
+			var count := built[0 if north else 1]
+			if count >= share:
+				_lot_field(plan, rng, Vector2(x, lane - (0.0 if north else 16.0)), north, scene)
+				continue
+			var trade := (
+				STREET[count % STREET.size()]
+				if north
+				else QUARTER_FARMS[count % QUARTER_FARMS.size()]
+			)
+			var house := _house(plan, rng, places, foot, trade, part)
+			if trade not in STORES:
+				_garden(plan, rng, places, foot, north, scene, part)
+			_yard(plan, rng, places, house, front, scene)
+			built[0 if north else 1] = count + 1
+	rng.seed = hash(scene.id + "|quarters")
+	# The mill past the north quarter's western end, the chapel past the south one's eastern.
+	var west_end := lots[lots.size() - 1] - LOT
+	var east_end := lots[lots.size() - 2] + LOT
+	if places.level >= MILL_LEVEL:
+		var foot := Vector2(west_end, quarter_row(plan, true) - 20.0)
+		if not CountrysideLayout.in_water(plan, foot, front):
+			_house(plan, rng, places, foot, "post_mill", 0)
+	if places.level >= CHAPEL_LEVEL:
+		var foot := Vector2(east_end, quarter_row(plan, false) + 8.0)
+		if not CountrysideLayout.in_water(plan, foot, front):
+			var cell := EnvironmentKit.cells("village", "chapel")[0]
+			var chapel := plan.add(
+				CountrysideLayout.Item.new(
+					"village", cell, foot, CountrysideSets.BUILDING_SIZE * CHAPEL_SIZE
+				)
+			)
+			places.houses.append(chapel)
+			places.trades.append("chapel")
+			places.chapel = foot + DOOR
+			CountrysideSets._small(plan, rng, "graves", foot + Vector2(112.0, 22.0))
+	# The beasts graze on the common past the south quarter's gardens.
+	if scene.season in ["summer", "autumn"]:
+		var middle := (plan.keep_span.x + plan.keep_span.y) * 0.5
+		var common := Vector2(middle, quarter_row(plan, false) + 190.0)
+		var kind := 0.0 if rng.randf() < 0.6 else 1.0
+		for i in rng.randi_range(4, 6):
+			var spot := common + Vector2(rng.randf_range(-260.0, 260.0), rng.randf_range(-20, 20))
+			if not CountrysideLayout.in_water(plan, spot, front):
+				plan.herds.append(Vector3(spot.x, spot.y, kind))
+	# The tax goes round the castle's north-west corner and in at the west gate.
+	var corner := plan.keep_span.x - 90.0
+	var keep_x := plan.keep_span.x + (plan.keep_span.y - plan.keep_span.x) * 0.3
+	for point: Vector2 in [
+		Vector2(corner, places.street),
+		Vector2(corner, plan.keep_span.z + 4.0),
+		Vector2(keep_x, plan.keep_span.z + 4.0),
+	]:
+		places.to_keep.append(point)

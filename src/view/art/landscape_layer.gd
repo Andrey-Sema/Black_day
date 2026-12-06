@@ -78,4 +78,5 @@ func render(
 func _draw() -> void:
 	if _world != null:
 		redraws += 1
-		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry)
+		var store := DataConvert.to_int(_buildings.get("warehouse"), 1)
+		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)

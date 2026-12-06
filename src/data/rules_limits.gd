@@ -300,6 +300,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"director.story_assault_min_seconds": Vector2(120, 360),
 	"director.story_daily_enemy_cap": Vector2(1000, 140000),
 	"director.west_front_bonus_percent": Vector2(0, 40),
+	"director.west_front_share_percent": Vector2(0, 50),
 	"director.story_first_day_gold": Vector2(100, 140000),
 	"director.story_last_day_gold": Vector2(100, 140000),
 	"director.raid_percent": Vector2(10, 300),
@@ -552,8 +553,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"progress.boon_wall_guard_percent": Vector2(0, 45),
 }
 
-## Exact length of every list, keyed "section.json_key": one value per difficulty
-## (recruit, veteran, oathbound), per campaign challenge (story, standard, hard) or per gear slot.
+## Exact length of every list ("section.json_key"): per difficulty, challenge or gear slot.
 const LIST_LENGTHS: Dictionary[String, int] = {
 	"heroes.gear_cost": 4,
 	"economy.kill_bounty": 5,

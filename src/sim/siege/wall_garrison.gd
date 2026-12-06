@@ -85,7 +85,9 @@ static func _mount_legacy(
 	squad.wall_since = world.tick
 	squad.finish_order()
 	squad.order_queue.clear()
-	squad.facing = Vector2.RIGHT if squad.team == 0 else Vector2.LEFT
+	# Defenders look out over the wall, climbers in: the western curtain faces west.
+	var outside := -1.0 if siege.fortress.outward(section).x < 0.0 else 1.0
+	squad.facing = Vector2(outside if squad.team == 0 else -outside, 0.0)
 	squad.spacing_cap = squad.def.radius * siege.catalog.number("wall_spacing")
 	squad.file_cap = squad.files_along(WallPlaces.length(siege, section))
 	squad.anchor = WallPlaces.stand(siege, squad, section, place)

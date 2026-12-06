@@ -16,6 +16,9 @@ var _frames := 0
 ## --houses=N: the keep's house level (the village outside grows with it); --raided: the
 ## village plundered by last night's raid; --wait=N: frames more for the villagers to come out.
 var _houses := -1
+## --ranks=warehouse:2,infirmary:2: the rank each listed courtyard building is shown at (only
+## buildings already standing in the scene; the shot prints the kinds it has).
+var _ranks: Dictionary[String, int] = {}
 var _raided := false
 var _wait := 0
 var _sandbox: Node2D
@@ -33,6 +36,10 @@ func _initialize() -> void:
 			_ticks = arg.trim_prefix("--ticks=").to_int()
 		elif arg.begins_with("--houses="):
 			_houses = arg.trim_prefix("--houses=").to_int()
+		elif arg.begins_with("--ranks="):
+			for pair in arg.trim_prefix("--ranks=").split(",", false):
+				var parts := pair.split(":")
+				_ranks[parts[0]] = parts[1].to_int() if parts.size() > 1 else 2
 		elif arg == "--raided":
 			_raided = true
 		elif arg.begins_with("--wait="):
@@ -76,6 +83,15 @@ func _village() -> void:
 	var state: CampaignState = campaign.get("state")
 	if _houses >= 0:
 		state.buildings["house"] = _houses
+	for kind: String in _ranks:
+		state.buildings[kind] = _ranks[kind]
+	if not _ranks.is_empty():
+		var world: SimWorld = _sandbox.get("world")
+		if world != null and world.siege != null:
+			var kinds: Array[String] = []
+			for building in world.siege.works.buildings:
+				kinds.append(building.kind)
+			print("courtyard ", kinds)
 	if _raided:
 		state.raided = true
 		state.phase = CampaignState.Phase.NIGHT
