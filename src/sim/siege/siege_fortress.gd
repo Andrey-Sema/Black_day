@@ -17,12 +17,14 @@ var lane_stride: int = 1
 var gate_half_opening: float
 var ring: SiegeRing
 var west_field: bool
+var west_march: bool
 var _front_passages := WallPassageIndex.new()
 
 
 func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> void:
 	var march := catalog.march_field()
-	west_field = field == catalog.march_field(true)
+	west_march = field == catalog.march_field(true, true)
+	west_field = west_march or field == catalog.march_field(true)
 	var enclosed := field == march or west_field
 	bounds = march if enclosed else field
 	x = catalog.number("wall_x")
@@ -53,6 +55,16 @@ func _init(catalog: SiegeCatalog, field: Rect2, legacy_march: bool = false) -> v
 				if piece.gate:
 					gates.append(piece)
 	bounds = field
+
+
+## The west approach is open for movement, not for building on the reinforcement zone.
+func work_bounds() -> Rect2:
+	if not west_march:
+		return bounds
+	return Rect2(
+		bounds.position + Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0),
+		bounds.size - Vector2(SiegeCatalog.WEST_MARCH_EXTRA, 0.0)
+	)
 
 
 static func front_gate_for_wide_count(authored: int) -> int:

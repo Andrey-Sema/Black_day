@@ -195,6 +195,8 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 			button.text = "Repair"
 		button.disabled = not siege_panel.reason_for(action).is_empty()
 		button.tooltip_text = siege_panel.tip(action)
+	if section.gate and campaign != null:
+		_prepare_gate(world.siege, section, campaign)
 	var tower_kept := tower != null and campaign != null
 	_demolish.visible = tower_kept
 	if tower_kept:
@@ -325,14 +327,14 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 			)
 			_reinforce_label(world.siege, campaign)
 		var repair := _buttons[ACTION.REPAIR]
+		if section.gate:
+			_prepare_gate(world.siege, section, campaign)
+			return
 		var price := CampaignFort.repair_price(campaign.economy, section)
 		price = Doctrine.discount(campaign, "repair_percent", price)
 		repair.text = tr("Repair · %d g") % price
-		var blocked := CampaignSmithy.gate_refusal(campaign) if section.gate else ""
-		repair.disabled = (
-			section.hp >= section.max_hp or campaign.gold < price or not blocked.is_empty()
-		)
-		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], blocked)
+		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
+		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], "")
 		repair.show()
 	elif section.gate:
 		_door_order = ACTION.CLOSE_GATE if section.leaves_open else ACTION.OPEN_GATE
@@ -350,6 +352,15 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		repair.disabled = not siege_panel.reason_for(ACTION.REPAIR).is_empty()
 		repair.tooltip_text = siege_panel.tip(ACTION.REPAIR)
 		repair.show()
+
+
+func _prepare_gate(siege: SiegeBattle, gate: SiegeSegment, state: CampaignState) -> void:
+	var quote := SiegeGatePicker.preparation_quote(siege, gate, state)
+	var repair := _buttons[ACTION.REPAIR]
+	repair.text = tr("Repair") + quote[1]
+	repair.disabled = not quote[0].is_empty()
+	repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0]) + quote[1]
+	repair.show()
 
 
 ## Compare the front and returns together: near a corner the side's elevated sprite can

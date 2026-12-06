@@ -6736,6 +6736,12 @@ msgstr "Полевая стена"
 msgid "Read the battle chronicle"
 msgstr "Читать летопись боя"
 
+msgid "Assault repelled"
+msgstr "Штурм отбит"
+
+msgid "Assault repelled · night repairs"
+msgstr "Штурм отбит · ночной ремонт"
+
 msgid "Battle chronicle"
 msgstr "Летопись боя"
 
@@ -7828,6 +7834,9 @@ msgstr "Доступно"
 
 msgid "Locked"
 msgstr "Закрыто"
+
+msgid "Build a smithy before repairing the gate."
+msgstr "Чтобы починить ворота, сначала постройте кузницу."
 
 msgid "A working smithy is required to repair a gate."
 msgstr "Для ремонта ворот нужна работающая кузница."
@@ -9036,3 +9045,6 @@ msgstr "Отмена"
 
 msgid "OK"
 msgstr "ОК"
+
+msgid "Morning estimate: starting stock and powder spent in the last daytime assault."
+msgstr "Утренний прогноз: запас на начало подготовки и расход пороха в прошлом дневном бою."

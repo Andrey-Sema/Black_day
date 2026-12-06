@@ -3,6 +3,8 @@ extends RefCounted
 ## Validated siege rules and statistics. No runtime dependencies on the simulation.
 
 const PATH: String = "res://data/siege.json"
+## The original 300-pixel extension stays available for existing battle recordings.
+const WEST_MARCH_EXTRA: float = 600.0
 const RULES: Dictionary[String, Vector2] = {
 	"wall_x": Vector2(1, 10000),
 	"wall_half_width": Vector2(10, 100),
@@ -183,12 +185,12 @@ func number(name: String) -> float:
 	return rules.get(name, 0.0)
 
 
-func march_field(west_field: bool = false) -> Rect2:
+func march_field(west_field: bool = false, west_march: bool = false) -> Rect2:
 	# The castle's field runs on west of x = 0 by march_rear (room behind a deeper keep), so the
 	# wall, the keep and every authored x keep their places.
 	var rear := number("march_rear")
 	if west_field:
-		rear += number("west_front_depth")
+		rear += number("west_front_depth") + (WEST_MARCH_EXTRA if west_march else 0.0)
 	return Rect2(
 		-rear, 0, number("march_width") + rear, number("march_sections") * number("section_depth")
 	)

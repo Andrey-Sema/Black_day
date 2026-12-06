@@ -249,11 +249,15 @@ func test_a_damaged_west_gate_gets_a_ram_only_in_new_raid_replays() -> void:
 	if ram == null:
 		return
 	var start := ram.pos.x
-	for i in 25 * SimWorld.TICK_RATE:
+	assert_true(start < world.siege.fortress.ring.rear_x - 770.0)
+	assert_true(start > world.bounds.position.x)
+	for i in 55 * SimWorld.TICK_RATE:
 		var section := world.siege.fortress.segment(gate.index)
 		if section.passable():
 			break
 		world.step()
 	assert_true(ram.pos.x > start and ram.shots > 0)
-	assert_true(world.siege.fortress.segment(gate.index).passable())
+	assert_true(
+		world.siege.fortress.segment(gate.index).passable(), "the distant ram opens the west gate"
+	)
 	assert_empty(world.validate())

@@ -27,19 +27,40 @@ static func pay_for(
 	return ""
 
 
+static func mechanism_only(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> bool:
+	return (
+		wall.gate
+		and wall.hp > 0
+		and not wall.dismantled
+		and not wall.captured
+		and wall.index == siege.fortress.gate_index
+		and state.gate_broken
+		and state.event_rules != null
+		and not siege.needs_repair(wall)
+	)
+
+
+static func section_price(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> int:
+	if mechanism_only(state, siege, wall):
+		return state.event_rules.gate_repair_cost
+	return Doctrine.discount(
+		state, "repair_percent", CampaignFort.repair_price(state.economy, wall)
+	)
+
+
 ## A shared transaction: touching the wall and debiting the ledger are both conditional.
 static func mend_paid_section(
 	state: CampaignState, siege: SiegeBattle, wall: SiegeSegment
 ) -> String:
+	if mechanism_only(state, siege, wall):
+		return CampaignEvents.repair_gate(state)
 	if not siege.needs_repair(wall):
 		return "This section is already repaired."
 	if wall.gate:
 		var refusal := CampaignSmithy.gate_refusal(state)
 		if not refusal.is_empty():
 			return refusal
-	var cost := Doctrine.discount(
-		state, "repair_percent", CampaignFort.repair_price(state.economy, wall)
-	)
+	var cost := section_price(state, siege, wall)
 	if state.gold < cost:
 		return "This work costs %d gold." % cost
 	state.pay("fort", cost)

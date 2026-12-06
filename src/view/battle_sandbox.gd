@@ -306,6 +306,7 @@ func _process(delta: float) -> void:
 		if squads.size() == 1:
 			_submit(HeroCommand.create(world.tick + 1, squads[0].id))
 	var management := scenario == 0 and _campaign.state.can_manage()
+	_hud.journal.set_preparing(management)
 	_hud.endless.refresh(world, ids.size())
 	var fighting := _battle_active()
 	_hud.reinforce.refresh(world, _campaign.state if scenario == 0 else null, fighting)
