@@ -33,6 +33,11 @@ func test_title_menu_then_pause_on_escape_stops_the_battle() -> void:
 	await play(2)
 	assert_true(menu.visible, "Esc opens the pause menu")
 	assert_eq(menu.mode, GameMenu.Mode.PAUSE)
+	# The last job dispatched before Esc can still finish under the pause menu.
+	# Wait for the frame loop to collect it before reading the worker-owned world.
+	var sim_runner: SimRunner = sandbox.get("runner")
+	await play_until(func() -> bool: return not sim_runner.is_running())
+	assert_false(sim_runner.is_running(), "pausing drains the in-flight simulation job")
 	var world: SimWorld = sandbox.get("world")
 	var paused_at := world.tick
 	await play(20)
