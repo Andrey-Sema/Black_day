@@ -6,6 +6,9 @@ extends RefCounted
 
 enum Branch { NONE, POWER, RANGE }
 
+## Checkpoints from before the balance pass can contain these larger tower HP totals.
+const PRE_NERF_HP_PER_LEVEL: float = 0.24
+
 var section: int
 var site: int
 var profile: SiegeProfile
@@ -98,6 +101,17 @@ func turn(degrees: int, limit: int) -> bool:
 func max_hp(catalog: SiegeCatalog) -> int:
 	var whole := roundi(profile.hp * (1.0 + float(level - 1) * catalog.number("upgrade_hp")))
 	return whole + whole * health_percent / 100
+
+
+## Validate saved HP against the old and current caps, then apply only the current cap.
+## This keeps old forts loadable without admitting arbitrary HP or keeping the old bonus.
+func read_saved_hp(raw: Variant, catalog: SiegeCatalog) -> int:
+	var cap := max_hp(catalog)
+	var old_cap := roundi(profile.hp * (1.0 + float(level - 1) * PRE_NERF_HP_PER_LEVEL))
+	var saved := DataConvert.to_float(raw, -1.0)
+	if not is_finite(saved) or saved != floorf(saved) or saved < 1.0 or saved > maxi(cap, old_cap):
+		return -1
+	return mini(int(saved), cap)
 
 
 ## Health without a doctrine's extra share: what a campaign stores between battles (the next

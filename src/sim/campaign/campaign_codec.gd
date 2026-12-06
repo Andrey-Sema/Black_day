@@ -565,7 +565,7 @@ static func _valid_tower(row: Dictionary, catalog: SiegeCatalog) -> bool:
 		return false
 	var tower := SiegeTower.new(0, catalog.towers[kind])
 	tower.level = level
-	return _read_range(row, "hp", 1, tower.max_hp(catalog)) > 0
+	return tower.read_saved_hp(row.get("hp"), catalog) > 0
 
 
 static func _read_range(data: Dictionary, key: String, low: int, high: int) -> int:

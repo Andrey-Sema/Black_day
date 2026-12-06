@@ -92,7 +92,7 @@ const TOWERS: Dictionary[StringName, String] = {
 	&"ball": "Cannon: bouncing cannonballs. Uses gunpowder in the campaign.",
 	&"splash": "Lobs shots that hit everyone around the impact.",
 	&"tar": "Pours burning tar that slows and burns attackers below.",
-	&"watch": "Watchtower: towers nearby hit harder and reach further; marks enemy engines.",
+	&"watch": "Watchtower: boosts nearby towers and marks engines. Click for a defense report.",
 	&"magic": "Magic bolts at attackers in reach.",
 	&"frost": "Frost shots that slow the attackers they hit.",
 	&"fire": "Fire shots that set the impact area ablaze.",

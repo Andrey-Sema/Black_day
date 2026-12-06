@@ -41,6 +41,7 @@ var bubbles: Array[Bubble] = []
 var shown: int = 0
 ## Bubbles mumbled aloud.
 var babble := Babble.new()
+var _profane_dialogue: bool = false
 var _pool: Array[Bubble] = []
 var _bodies: Array[StyleBoxTexture] = []
 var _tails: Array[Texture2D] = []
@@ -85,6 +86,9 @@ func _init() -> void:
 func configure(options: GameOptions) -> void:
 	intensity = options.talk_intensity
 	meta = options.talk_meta
+	if _profane_dialogue and not options.profane_dialogue:
+		reset()  # a rough line already on screen must disappear when consent is withdrawn
+	_profane_dialogue = options.profane_dialogue
 	babble.enabled = options.talk_voices
 	if not babble.enabled:
 		babble.reset()
@@ -127,6 +131,8 @@ func events(messages: Array[SimEvent], world: SimWorld, visible: Rect2) -> void:
 		var text := event.plain if event.wink and not meta else event.line
 		if text.is_empty():
 			continue
+		if _profane_dialogue and world.db.talk != null:
+			text = world.db.talk.rough.get(text, text)
 		_add(event.source_id, event.target_id, tr(text), event.amount, event.priority, foot)
 
 
