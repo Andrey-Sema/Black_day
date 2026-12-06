@@ -2091,8 +2091,8 @@ msgstr "Склад: больше пороха каждый день; шальн�
 msgid "Mages' guild: mages hire without the fee; seers halve ill omens before battle."
 msgstr "Гильдия магов: маги нанимаются без надбавки; провидцы вдвое снижают риск дурных знамений перед боем."
 
-msgid "Infirmary: the wounded return a day sooner; in battle the wounded are patched up and return."
-msgstr "Лазарет: раненые возвращаются на день раньше; в бою раненых перевязывают, и они возвращаются в строй."
+msgid "Infirmary: rescues a share of each surviving squad’s fallen. Wiped squads are not restored."
+msgstr "Лазарет спасает часть павших в каждом уцелевшем отряде. Полностью уничтоженный отряд не восстанавливается."
 
 msgid "Barracks: needed to hire tier 3 squads; room for more squads, each one dearer. Drill yard: routed squads rally once more."
 msgstr "Казармы: без них не нанять отряды 3 ранга; больше мест под отряды, каждые следующие дороже. Плац: бежавшие отряды собираются ещё раз."
@@ -2578,6 +2578,9 @@ msgstr "Пока открыто меню, бой стоит."
 msgid "%s · %d soldiers"
 msgstr "%s · бойцов: %d"
 
+msgid "Castle guard: defends on its own"
+msgstr "Стража замка: обороняется самостоятельно"
+
 msgid "Click: select · double-click: all alike"
 msgstr "Щелчок: выбрать · двойной: всех таких же"
 
@@ -2941,8 +2944,8 @@ msgstr "Укреплено как прежде за %d золота."
 msgid "Winning a day"
 msgstr "Как выиграть день"
 
-msgid "Hold the keep until the assault timer runs out. The enemy wins by destroying the castle (1700 health, more with its upgrades) or by holding it for 45 s with none of your soldiers beside it: keep a reserve in the courtyard. Every day you hire in the morning, fight the assault, then repair and buy at night. The castle upgrade (keep page) adds health, archers on its towers and swordsmen at the gate. A clean defence pays more: no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
-msgstr "Удержите крепость, пока не истечёт время штурма. Враг побеждает, если разрушит замок (1700 прочности, больше с улучшениями) или удержит его 45 с, когда рядом нет ни одного вашего бойца: держите резерв во дворе. Каждый день утром нанимайте войска, днём отбивайте штурм, ночью чините и закупайтесь. Улучшение замка (страница «Крепость») даёт прочность, лучников на его башнях и мечников у ворот. Чистая оборона платит больше: без потерянных отрядов — Excellent (награда ×1,8), до двух потерянных — Good (×1,4)."
+msgid "Hold the keep until the assault timer runs out. The enemy wins by destroying the castle (1700 health, more with its upgrades) or by holding it for 45 s with none of your soldiers beside it: keep a reserve in the courtyard. Every day you hire in the morning, fight the assault, then repair and buy at night. The castle upgrade (keep page) adds health, firing battlements and an autonomous gate guard. A clean defence pays more: no squad lost gives Excellent (reward ×1.8), up to two lost gives Good (×1.4)."
+msgstr "Удержите крепость, пока не истечёт время штурма. Враг побеждает, если разрушит замок (1700 прочности, больше с улучшениями) или удержит его 45 с, когда рядом нет ни одного вашего бойца: держите резерв во дворе. Каждый день утром нанимайте войска, днём отбивайте штурм, ночью чините и закупайтесь. Улучшение замка (страница «Крепость») даёт прочность, стреляющие башни и самостоятельный отряд стражи у ворот. Чистая оборона платит больше: без потерянных отрядов — Excellent (награда ×1,8), до двух потерянных — Good (×1,4)."
 
 msgid "Counters"
 msgstr "Кто кого бьёт"
@@ -4969,8 +4972,8 @@ msgstr "на стене"
 msgid "Castle"
 msgstr "Замок"
 
-msgid "Castle upgrade. 1: +350 health and two archers on each of its towers. 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired. The castle falls when destroyed or held by the enemy for 45 s."
-msgstr "Улучшение замка. 1: +350 прочности и по два лучника на каждой его башне. 2: +600 прочности, отряд мечников у ворот и найм отрядов 5 ранга. Замок падёт, если его разрушат или враг удержит его 45 с."
+msgid "Castle upgrade. 1: +350 health, two firing battlements, an autonomous tier 4 guard and one extra place to hire. 2: +600 health, a squad of swordsmen at the gate, and tier 5 squads may be hired. The castle falls when destroyed or held by the enemy for 45 s."
+msgstr "Улучшение замка. 1: +350 прочности, две стреляющие башни, самостоятельная стража IV ранга и одно дополнительное место для найма. 2: +600 прочности, отряд мечников у ворот и найм отрядов 5 ранга. Замок падёт, если его разрушат или враг удержит его 45 с."
 
 msgid "Castle %d/%d"
 msgstr "Замок %d/%d"
@@ -7573,3 +7576,171 @@ msgstr "Запад · север"
 
 msgid "West · south"
 msgstr "Запад · юг"
+
+msgid "A working market is required."
+msgstr "Нужен работающий рынок."
+
+msgid "This offer is no longer available."
+msgstr "Этот лот уже недоступен."
+
+msgid "Daily lots %d/%d · Restock at dawn"
+msgstr "Лоты дня: %d/%d · Поставка на рассвете"
+
+msgid "Ammo supply · %d/%d in store"
+msgstr "Боеприпасы · %d/%d на складе"
+
+msgid "Crystals unlock doctrine ranks."
+msgstr "Кристаллы открывают уровни доктрин."
+
+msgid "Sold out"
+msgstr "Распродано"
+
+msgid "New stock at dawn."
+msgstr "Новая поставка на рассвете."
+
+msgid "Next building: −%d%%"
+msgstr "Следующая постройка: −%d%%"
+
+msgid "One shipment: +%d powder"
+msgstr "Одна поставка: +%d пороха"
+
+msgid "Sell wall · +%d g"
+msgstr "Продать стену · +%d зол."
+
+msgid "Permanently opens this section. It cannot be repaired after sale."
+msgstr "На этом участке останется проход. После продажи стену нельзя починить."
+
+msgid "Choose a standing wall section, not a gate."
+msgstr "Выберите стоящую секцию стены, а не ворота."
+
+msgid "Remove the tower before selling this wall."
+msgstr "Уберите башню, прежде чем продавать стену."
+
+msgid "Move the defenders off this wall before selling it."
+msgstr "Снимите защитников со стены, прежде чем её продавать."
+
+msgid "Sell this field wall for a partial refund."
+msgstr "Продайте полевую стену, чтобы вернуть часть золота."
+
+msgid "Powder supplies"
+msgstr "Запас пороха"
+
+msgid "Building vouchers"
+msgstr "Строительные ваучеры"
+
+msgid "Military books"
+msgstr "Военные книги"
+
+msgid "Reserve for dawn"
+msgstr "Заказать на рассвет"
+
+msgid "Reserved for dawn: %s. Pay only on purchase."
+msgstr "На рассвет заказано: %s. Оплата при покупке."
+
+msgid "One reservation for dawn. Reserve supplies for 20% less."
+msgstr "Один предзаказ на рассвет. Припасы по предзаказу на 20% дешевле."
+
+msgid "A delivery is already reserved."
+msgstr "На рассвет уже есть заказ."
+
+msgid "Nothing can be reserved in this category."
+msgstr "В этой категории нечего заказать."
+
+msgid "+%d powder · %d/%d in store"
+msgstr "+%d пороха · %d/%d на складе"
+
+msgid "+%d crystals · unlock doctrine ranks"
+msgstr "+%d кристаллов · для уровней доктрин"
+
+msgid "Mana crystals"
+msgstr "Кристаллы маны"
+
+msgid "Reserved powder"
+msgstr "Порох по предзаказу"
+
+msgid "Reserved crystals"
+msgstr "Кристаллы по предзаказу"
+
+msgid "Household capacity: build or upgrade a house first."
+msgstr "Для нового доходного дома постройте или улучшите жилой дом."
+
+msgid "Upgrade housing for more reservists."
+msgstr "Улучшить жилой дом, чтобы увеличить резерв."
+
+msgid "Housing level %d/%d · townsfolk %d/%d"
+msgstr "Дом %d/%d · жители %d/%d"
+
+msgid "Free reservists: %d. They refill squads up to tier %d or work the quarry."
+msgstr "Свободных резервистов: %d. Пополняют отряды до %d ранга или работают в каменоломне."
+
+msgid "Next level: %d townsfolk, squads up to tier %d."
+msgstr "Следующий уровень: %d жителей, пополнение отрядов до %d ранга."
+
+msgid "Tenements %d/%d · %d g per morning"
+msgstr "Доходные дома %d/%d · %d золота утром"
+
+msgid "Each housing level supports one tenement. Extra tenements do not earn gold."
+msgstr "Каждый уровень жилого дома позволяет содержать один доходный дом. Лишние не дают дохода."
+
+msgid "Barracks drill: +2 attack and armor. Up to six squads, lowest tier first."
+msgstr "Тренировка казармы: +2 к атаке и броне. До шести отрядов, с низших рангов."
+
+msgid "%d townsfolk · tier %d squads"
+msgstr "%d жителей · отряды до %d ранга"
+
+msgid "Next level"
+msgstr "Следующий уровень"
+
+msgid "Tenement: +2 gold for every enemy slain and +100 gold every morning. One per housing level."
+msgstr "Доходный дом: +2 золота за убитого врага и +100 каждое утро. По одному на уровень жилья."
+
+msgid "Priority: melee infantry, then cavalry, then foot shooters."
+msgstr "Приоритет: пехота ближнего боя, затем кавалерия, потом пешие стрелки."
+
+msgid "Northern relief postern"
+msgstr "Северная калитка"
+
+msgid "The north postern is reserved for reinforcements."
+msgstr "Северная калитка предназначена только для подкреплений."
+
+msgid "Vassal's Loyalty: two cavalry squads ride for the north gate"
+msgstr "Верность вассала: два отряда кавалерии скачут к северной калитке"
+
+msgid "Vassal's cavalry assembled at the well"
+msgstr "Кавалерия вассала собралась у колодца"
+
+msgid "Corrupt official exposed: +%d gold"
+msgstr "Антикоррупционные меры: чиновник разоблачён, +%d золота"
+
+msgid "Ferdinand's Guard: reinforcements are rushing to the breach!"
+msgstr "Гвардия Фердинанда: подкрепление спешит к прорыву!"
+
+msgid "Powder capacity"
+msgstr "Вместимость пороха"
+
+msgid "Estimate at your measured rate of fire, before any resupply."
+msgstr "Прогноз по фактическому расходу пороха, без учёта будущих поставок."
+
+msgid "Powder outlook: no firing data yet"
+msgstr "Порох: пока нет данных о расходе"
+
+msgid "Powder outlook: enough with reserve (%d s)"
+msgstr "Порох: хватит с запасом (%d с)"
+
+msgid "Powder outlook: tight (%d s)"
+msgstr "Порох: возможен дефицит (%d с)"
+
+msgid "Powder outlook: low reserves (%d s)"
+msgstr "Порох: запасов мало (%d с)"
+
+msgid "Powder outlook: critical shortage (%d s)"
+msgstr "Порох: критический дефицит (%d с)"
+
+msgid "Fallen recovered"
+msgstr "Доля спасённых павших"
+
+msgid "Rescue cap per battle"
+msgstr "Предел спасения за бой"
+
+msgid "Infirmary: %d soldiers due back at dawn"
+msgstr "Лазарет: к рассвету вернутся бойцы (%d)"

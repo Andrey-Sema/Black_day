@@ -64,6 +64,8 @@ static func return_section(
 	masonry: int,
 	look: int = 0
 ) -> void:
+	if block.dismantled:
+		return
 	var tint := stone_tint(light, block.captured)
 	var cell := wall_cell(block.state(), maxi(masonry, block.level - 1))
 	if wall.ring.run_of(block) == 1:
@@ -162,6 +164,8 @@ static func section(
 	masonry: int,
 	look: int = 0
 ) -> void:
+	if block.dismantled:
+		return
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := stone_tint(light, block.captured)
 	if block.gate:

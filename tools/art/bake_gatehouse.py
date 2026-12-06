@@ -6,6 +6,7 @@ blender -b -t 3 -P tools/art/bake_gatehouse.py -- --field
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --ring-curtain [--ring-front] [--half-module]
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --gatehouse [--ring-rear] [--half-module]
 blender -b -t 3 -P tools/art/bake_gatehouse.py -- --ring-corners
+blender -b -t 3 -P tools/art/bake_gatehouse.py -- --north-postern
 python tools/art/bake_gatehouse.py [--gatehouse|--field] [--out=PATH]   (with the bpy module)
 --field bakes field_walls.png: the rampart turned to run across the field and thinned to a
 field wall (FIELD_SQUEEZE), one row per masonry rank (decor), columns are the damage stages.
@@ -31,6 +32,7 @@ RING_CURTAIN = "--ring-curtain" in sys.argv
 RING_REAR = "--ring-rear" in sys.argv
 RING_FRONT = "--ring-front" in sys.argv
 RING_CORNERS = "--ring-corners" in sys.argv
+NORTH_POSTERN = "--north-postern" in sys.argv
 HALF_MODULE = "--half-module" in sys.argv
 # --overgrowth=1|2 bakes the look's ivy, vines and moss for the same cells instead of the
 # masonry (an overlay drawn over the stone sprite, assets/art/fortress/march/overgrowth).
@@ -44,7 +46,9 @@ for arg in sys.argv:
         GROWTH = int(arg[len("--overgrowth="):])
     if arg.startswith("--module="):
         VARIANT = int(arg[len("--module="):])
-if RING_CORNERS:
+if NORTH_POSTERN:
+    name = "ring_north_postern.png"
+elif RING_CORNERS:
     name = "ring_corners.png"
 elif RING_CURTAIN:
     name = "ring_front_64.png" if RING_FRONT else "ring_curtain_64.png" if HALF_MODULE else "ring_curtain.png"
@@ -787,7 +791,63 @@ def detailed_gatehouse(index, damage, leaves=False, grate=False, turn=0):
     c.finish()
 
 
-if GATEHOUSE:
+def north_postern(index, opened):
+    """Under the same north curtain's wall walk; no new silhouette of a front gatehouse."""
+    c = Cell(index, -90)
+    half, spring, rise, rim = 23.0, 45.0, 19.0, 4.2
+    c.box(0, 0, -.85, 63.9, 64.0, .85, MORTAR)
+    for x in range(-28, 29, 8):
+        for y in (-18.5, -9.0, .5, 10.0, 19.0):
+            c.ashlar(x, y, -.45, 7.8, 8.8, .60, c.random.choice(PAVING), .12)
+    for z in range(2, 75, 6):
+        aperture = half
+        if z > spring:
+            aperture *= math.sqrt(max(0.0, 1.0 - ((z - spring) / rise) ** 2))
+        if aperture < 1.0:
+            c.ashlar(0, 0, z, 58.0, 63.8, 5.95, c.random.choice(LIMESTONE), .53)
+            continue
+        for side in (-1, 1):
+            c.ashlar(0, side * (32 + aperture) * .5, z, 58.6, 32 - aperture,
+                     5.94, c.random.choice(LIMESTONE), .53)
+    c.box(0, 0, spring + rise + .2, 58.0, 63.8, rim + 3.4, MORTAR)
+    for forward in (-30.8, 30.8):
+        for side in (-1, 1):
+            for z in range(0, 45, 6):
+                c.ashlar(forward, side * (half + rim * .5), z, 3, rim, 5.95,
+                         LIMESTONE[(z // 6) % len(LIMESTONE)], .45)
+        for i in range(11):
+            a, b = math.pi * i / 11 + .01, math.pi * (i + 1) / 11 - .01
+            ring = [(r * math.cos(t), spring + v * math.sin(t))
+                    for t, r, v in [(a, half, rise), (a, half + rim, rise + rim),
+                                    (b, half + rim, rise + rim), (b, half, rise)]]
+            c.solid([(forward + x, y, z) for x in (-1.4, 1.4) for y, z in ring],
+                    CUBE_FACES, QUOINS[i % len(QUOINS)])
+    for side in (-1, 1):
+        for plank in range(5):
+            y = side * (2.4 + plank * 4.35)
+            height = spring + rise * math.sqrt(max(0.0, 1.0 - (y / half) ** 2)) - 1.1
+            if opened:
+                c.ashlar(27.5 - plank * 4.35, side * 22.1, .25, 4.22, 2.5, height * .76,
+                         PLANKS[plank], .26)
+            else:
+                c.ashlar(24.2, y, .25, 2.5, 4.22, height, PLANKS[plank], .26)
+        if not opened:
+            for z in (13.0, 36.0):
+                c.ashlar(25.55, side * 11.4, z, .8, 21.6, 2.1, BAND, .12)
+                for y in (3, 10, 19):
+                    c.box(26.0, side * y, z + .6, .35, .65, .65, EDGE)
+    # Reuse the approved coping/flagstone cadence at the half span, above the arch.
+    c.box(0.0, 0.0, 73.0, 56.8, 63.8, 6.0, MORTAR)
+    c.span = .5
+    curtain_coping(c, 0, 0)
+    curtain_deck(c, 0)
+    c.finish()
+
+
+if NORTH_POSTERN:
+    north_postern(0, False)
+    north_postern(1, True)
+elif GATEHOUSE:
     turn = 180 if RING_REAR else 0
     for damage in range(3):
         for closure in range(4):
@@ -879,14 +939,51 @@ scene.world.use_nodes = True
 scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.58,.58,.6,1)
 scene.world.node_tree.nodes["Background"].inputs[1].default_value = .84
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 28 if GATEHOUSE else 44
+scene.cycles.samples = 24 if NORTH_POSTERN else 28 if GATEHOUSE else 44
 scene.cycles.use_denoising = False
 scene.render.film_transparent = True
 scene.view_settings.view_transform = 'Standard'
 scene.render.resolution_x,scene.render.resolution_y = CELL_W*8,CELL_H*8
 scene.render.resolution_percentage = 100
+if NORTH_POSTERN:
+    # Two 384 x 448 cells, compressed to a single row of the familiar gate atlas.
+    scene.render.use_border = True
+    scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = 0.0, .5
+    scene.render.border_min_y, scene.render.border_max_y = .75, 1.0
 scene.render.image_settings.color_mode = 'RGBA'
 scene.render.filepath = str(OUT)
 if GROWTH:
     scene.cycles.samples = 24
 bpy.ops.render.render(write_still=True)
+
+if NORTH_POSTERN:
+    # The masonry above the new arch is not a different wall. Reuse the original
+    # half-module bake for the upper walk and the outer edges, feathering only the
+    # stone apron around the opening. Both inputs use the same Blender camera/pivot.
+    from array import array
+
+    opening = bpy.data.images.load(str(OUT), check_existing=False)
+    curtain = bpy.data.images.load(str(ART / "ring_curtain_64.png"), check_existing=False)
+    wide, high = opening.size
+    single, base_width, base_height = wide // 2, *curtain.size
+    image = array("f", [0.0]) * (wide * high * 4)
+    baseline = array("f", [0.0]) * (base_width * base_height * 4)
+    opening.pixels.foreach_get(image)
+    curtain.pixels.foreach_get(baseline)
+    for y in range(high):
+        above_arch = max(0.0, min(1.0, (high - 1 - y - 270) / 10.0))
+        source = (y + base_height - high) * base_width
+        for x in range(wide):
+            local = x % single
+            edge = max(0.0, min(1.0, (69.0 - abs(local - single * .5)) / 10.0))
+            blend = above_arch * edge
+            source_pixel, dest = (source + local) * 4, (y * wide + x) * 4
+            for channel in range(4):
+                image[dest + channel] = (
+                    baseline[source_pixel + channel] * (1.0 - blend)
+                    + image[dest + channel] * blend
+                )
+    opening.pixels.foreach_set(image)
+    opening.filepath_raw = str(OUT)
+    opening.save()

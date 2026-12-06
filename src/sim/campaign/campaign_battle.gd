@@ -48,10 +48,12 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"traitor_bonus": state.traitor_bonus,
 		"sabotage": _sabotage_targets(state),
 		"roster": state.roster.duplicate(true),
+		CampaignDeployment.WELL_MUSTER: not state.story_assault,
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
 		"buildings": state.buildings.keys(),
 		"quarry_workers": Settlement.quarry_workers(state),
 		"school": state.working("school"),
+		"barracks_drill": state.working("barracks"),
 		"hungry": state.hungry,
 		"books": state.books.duplicate(true),
 		"doctrine": Doctrine.battle_effects(state),
@@ -69,6 +71,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		works["wall_guard"] = KeepWorks.wall_guard(state.keep_rules, state.keep)
 		works["tower_damage"] = KeepWorks.tower_damage(state.keep_rules, state.keep)
 		works["tower_reach"] = KeepWorks.tower_reach(state.keep_rules, state.keep)
+	if not state.story_assault and state.building_count("castle") >= 1:
+		works["keep_defense"] = true
 	if state.progress_rules != null and "armor" in state.boons:
 		var guard := StoryBoons.wall_guard(state.progress_rules, state.boons)
 		works["wall_guard"] = DataConvert.to_int(works.get("wall_guard")) + guard
@@ -104,6 +108,9 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		StoryOpening.configure(state, db, replay)
 	if db != null and state.story_assault:
 		StoryAssault.configure(state, db, replay)
+	elif state.building_count("castle") >= 2:
+		works[CastleEventRecord.KEY] = state.castle_event_record.write()
+		works["vassal_room"] = maxi(0, state.squad_cap() - state.roster.size())
 	return replay
 
 
@@ -134,7 +141,11 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var reach := DataConvert.to_int(configuration.get("tower_reach"))
 	world.siege.tower_reach = clampi(reach + Doctrine.amount(doctrine, "tower_reach"), 0, 100)
 	world.siege.tower_health = clampi(Doctrine.amount(doctrine, "tower_health"), 0, 200)
-	world.siege.keep.raise(world, DataConvert.to_int(configuration.get("castle")))
+	world.siege.keep.raise(
+		world,
+		DataConvert.to_int(configuration.get("castle")),
+		DataConvert.to_bool(configuration.get("keep_defense"))
+	)
 	if fort.has("keep_hp"):
 		world.siege.keep.hp = clampi(
 			DataConvert.to_int(fort["keep_hp"]), 1, world.siege.keep.max_hp
@@ -143,7 +154,16 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
 	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
+	var has_front := (
+		world.db.factions != null
+		and world.db.factions.mission_valid(configuration, world.siege.catalog)
+	)
+	if has_front:
+		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
 	var roster: Array = configuration["roster"]
+	var barracks_drill := PackedInt32Array()
+	if DataConvert.to_bool(configuration.get("barracks_drill")):
+		barracks_drill = BarracksDrill.select_squads(world.db, roster)
 	var wall := world.siege.fortress
 	var pending: Array[int] = []
 	pending.resize(wall.segments.size())
@@ -158,9 +178,14 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	if wall.ring == null:
 		legacy_posts = _legacy_wall_posts(world, roster)
 	var posts_short := false
-	# Two fronts: every third reserve squad waits inside the western curtain, as every third
-	# default archer stands on it; the keep is nearer that wall than the eastern one.
-	var west_reserve := wall.west_field and (world.commander == null or not world.commander.raid)
+	var at_well := world.supplies.well_mustering and wall.ring != null
+	var unposted := 0
+	var well_space := CampaignDeployment.well_footprint(world) if at_well else Rect2()
+	# Two fronts without the well muster: every third reserve squad waits inside the western
+	# curtain, as every third default archer stands on it; the keep is nearer that wall.
+	var west_reserve := (
+		wall.west_field and not at_well and (world.commander == null or not world.commander.raid)
+	)
 	var reserves := 0
 	var west_pending: Dictionary[int, int] = {}
 	for row: Dictionary in roster:
@@ -197,6 +222,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		HeroProgress.configure(squad, row, progress)
 		Settlement.equip(world, squad, row)
 		BattleSupplies.drill_garrison(world, squad)
+		if DataConvert.to_int(row["id"]) in barracks_drill:
+			BarracksDrill.apply(world.db.rules.buildings, squad)
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
@@ -211,6 +238,12 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				continue
 		if post >= 0 and wall.ring != null:
 			posts_short = true
+		if at_well and not spot.is_finite():
+			var muster := CampaignDeployment.well_muster(world, unposted)
+			unposted += 1
+			if not DefenderGround.place(world, squad, muster, well_space):
+				DefenderGround.place(world, squad, anchor, well_space)
+			continue
 		DefenderGround.place(world, squad, anchor)
 		if spot.is_finite() or to_west:
 			continue
@@ -223,13 +256,20 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 				auto_posts[squad.id] = section.index
 	# Explicit assignments have first choice, including their neighbouring modules.
 	CampaignArchers.deploy(world, auto_posts)
+	if world.siege.keep.level == 2 and configuration.has(CastleEventRecord.KEY):
+		var record := CastleEventRecord.read(
+			configuration[CastleEventRecord.KEY], DataConvert.to_int(configuration.get("day"), 1)
+		)
+		if record != null:
+			world.siege.castle_events = CastleSiegeEvents.new(
+				record,
+				DataConvert.to_int(configuration.get("day"), 1),
+				DataConvert.to_int(configuration.get("vassal_room")),
+				world.siege
+			)
 	if posts_short:
 		world.siege.message("No free wall positions for this squad.")
-	if (
-		world.db.factions != null
-		and world.db.factions.mission_valid(configuration, world.siege.catalog)
-	):
-		world.front = Battlefront.new(world.db, configuration, world.commander.raid)
+	if has_front:
 		world.front.install(world)
 	var day := clampi(DataConvert.to_int(configuration.get("day"), 1), 1, CampaignState.MAX_DAYS)
 	if day > 1:
@@ -428,6 +468,11 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	_carry_incidents(state, world.siege.incidents)
 	if not raid and state.day < state.duration:
 		state.masons_due = SiegeIncidents.roll(world, world.db.rules.events.mason_chance)
+	var sample := PowderForecast.measure(world)
+	if raid:
+		state.powder_raid_sample = sample
+	else:
+		state.powder_assault_sample = sample
 	state.powder = world.supplies.powder
 	state.mana = world.supplies.mana
 	if not raid:
@@ -439,16 +484,19 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var loot := world.supplies.salvage(state, raid, world.db.story)
 	var prisoners := _prisoners(world)
 	state.prisoners = mini(RANSOM_LIMIT, state.prisoners + prisoners)
+	var recovered_gold := 0
+	if world.siege.castle_events != null:
+		recovered_gold = world.siege.castle_events.settle(state, world)
 	_enlist_raid_hires(state, world)
 	var squads_before := state.roster.size()
-	_update_roster(state, world)
+	var rescued := CampaignCasualties.update_after_battle(state, world)
 	var grade := rating(economy, squads_before - state.roster.size())
 	var base := economy.raid_reward if raid else economy.assault_reward
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	amount += amount * Doctrine.value(state, "reward_percent") / 100
 	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
-	reward += CampaignCamp.settle(state, world, raid)
+	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
 	var rent_gold := rent(state, world.supplies.kills)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)
@@ -468,6 +516,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.summary += " · warehouse lost"
 	if crystals > 0:
 		state.summary += "\n" + "+%d mana crystals" % crystals
+	if rescued > 0:
+		state.summary += "\n" + "Infirmary: %d soldiers due back at dawn" % rescued
 	return true
 
 
@@ -505,7 +555,7 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 
 ## Gold the tenements pay for [param kills] enemies slain in one battle.
 static func rent(state: CampaignState, kills: int) -> int:
-	var houses := state.building_count("tenement") * int(state.working("tenement"))
+	var houses := Settlement.paying_tenements(state)
 	return mini(kills, MAX_RENT_KILLS) * state.economy.tenement_kill_gold * houses
 
 
@@ -524,68 +574,6 @@ static func reward_percent(economy: RulesCatalog.Economy, grade: Rating) -> int:
 		Rating.GOOD:
 			return economy.light_loss_reward_percent
 	return 100
-
-
-## Record wounds and XP. The General recovers independently of the infirmary.
-static func _update_roster(state: CampaignState, world: SimWorld) -> void:
-	var deployment := world.supplies.deployment
-	var progress := world.db.rules.progress
-	var infirmary := state.working("infirmary")
-	var xp := progress.raid_xp if state.raided else progress.battle_xp
-	xp = xp * StoryBoons.xp_percent(progress, state.boons) / 100
-	for entry in state.roster:
-		var id := DataConvert.to_int(entry["id"])
-		if not deployment.has(id):
-			continue
-		var squad_id: int = deployment[id]
-		var squad := world.get_squad(squad_id)
-		var fit := 0
-		var wounded: Array = entry["wounded"]
-		var general := str(entry["kind"]) == "captain"
-		var escaped_list := world.morale.escaped
-		var unfit: int = escaped_list.get(squad_id, 0)
-		if squad != null:
-			for unit in squad.members:
-				if squad.routed or unit.hp * 100 < 55 * unit.max_hp:
-					unfit += 1
-				else:
-					fit += 1
-		if general:
-			unfit = 1 if fit == 0 else 0
-			wounded.clear()
-		elif infirmary:
-			unfit += _carried_off(entry, world, progress, state.boons)
-		var recovery := state.day + (1 if general or infirmary else 2)
-		for i in unfit:
-			wounded.append(recovery)
-		entry["fit"] = fit
-		if squad != null and squad.awareness > 0 and entry.has("name"):
-			entry["aware"] = squad.awareness
-		if fit + unfit > 0:
-			HeroProgress.experience(entry, xp)
-	state.roster = state.roster.filter(_has_members)
-
-
-## Fallen of roster row [param entry] (it still holds the strength it went into battle with)
-## that an infirmary carries off as wounded: all of a hero's, a share of the others'.
-static func _carried_off(
-	entry: Dictionary, world: SimWorld, progress: ProgressRules, boons: PackedStringArray
-) -> int:
-	var squad_id: int = world.supplies.deployment[DataConvert.to_int(entry["id"])]
-	var squad := world.get_squad(squad_id)
-	var standing: int = world.morale.escaped.get(squad_id, 0)
-	if squad != null:
-		standing += squad.members.size()
-	var fallen := maxi(0, DataConvert.to_int(entry["fit"]) - standing)
-	var kind := StringName(str(entry["kind"]))
-	if world.db.has_unit(kind) and world.db.get_unit(kind).has_tag(&"hero"):
-		return fallen
-	return fallen * StoryBoons.saved_percent(progress, boons) / 100
-
-
-static func _has_members(entry: Dictionary) -> bool:
-	var wounded: Array = entry["wounded"]
-	return DataConvert.to_int(entry["fit"]) > 0 or not wounded.is_empty()
 
 
 static func _prisoners(world: SimWorld) -> int:

@@ -158,12 +158,12 @@ static func grant(state: CampaignState, db: GameDB) -> void:
 
 
 ## Crystals the market asks for one pack today (0: no market or no packs left today).
-static func market_price(state: CampaignState) -> int:
+static func market_price(state: CampaignState, ignore_daily: bool = false) -> int:
 	var rules := state.doctrine_rules
 	var level := state.building_count("market")
 	if rules == null or level <= 0 or not state.working("market"):
 		return 0
-	if state.crystal_buys >= rules.market_daily[clampi(level - 1, 0, 1)]:
+	if not ignore_daily and state.crystal_buys >= rules.market_daily[clampi(level - 1, 0, 1)]:
 		return 0
 	var price := rules.market_price
 	if level >= 2:
@@ -172,7 +172,7 @@ static func market_price(state: CampaignState) -> int:
 
 
 ## Buys one pack of crystals at the market; "" when bought, else why not.
-static func buy_crystals(state: CampaignState) -> String:
+static func buy_crystals(state: CampaignState, quote: int = 0) -> String:
 	if not state.can_manage():
 		return "Buy supplies in the morning or at night."
 	if state.doctrine_rules == null or not state.working("market"):
@@ -180,6 +180,8 @@ static func buy_crystals(state: CampaignState) -> String:
 	var price := market_price(state)
 	if price <= 0:
 		return "The market has no more crystals today."
+	if quote > 0:
+		price = quote
 	if state.gold < price:
 		return "This shipment costs %d gold." % price
 	if state.mana >= state.doctrine_rules.crystal_cap:

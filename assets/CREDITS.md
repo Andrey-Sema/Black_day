@@ -611,3 +611,5 @@
 | `assets/art/fortress/camp/expedition_footing.png` | грунт из `assets/art/terrain/stonewatch/track.png`, оригинальная фактура проекта; `tools/art/bake_expedition_footing.py` | ассет проекта | 2026-12-05 |
 | `assets/art/fortress/camp/expedition_infirmary_ruined.png` | монтаж из `barons_ruined.png` и `works_infirmary.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |
 | `assets/art/fortress/camp/expedition_warehouse_ruined.png` | монтаж из `workshop_ruins.png` и `works_warehouse.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |
+
+| `assets/art/fortress/march/ring_north_postern.png` | оригинальная 3D-геометрия Black Day, Blender, `tools/art/bake_gatehouse.py --north-postern` | ассет проекта | 2026-12-06 |

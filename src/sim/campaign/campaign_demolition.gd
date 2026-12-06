@@ -70,11 +70,73 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	return _done(state, siege, refund)
 
 
+## The same price basis and condition penalty as a field wall; reinforcement is not refunded.
+static func rampart_refund(state: CampaignState, section: SiegeSegment) -> int:
+	return _wall_refund(state, section.hp, section.max_hp)
+
+
+## Gates are managed separately. Towers on this platform must be sold separately.
+static func rampart_blocker(
+	siege: SiegeBattle, section: SiegeSegment, castle_rank: int = -1
+) -> String:
+	if section == null or section.gate or section.hp <= 0 or section.captured:
+		return "Choose a standing wall section, not a gate."
+	var rank := siege.keep.level if castle_rank < 0 else castle_rank
+	if CampaignDeployment.protected_postern(siege.fortress, rank, section.index):
+		return "The north postern is reserved for reinforcements."
+	for tower in siege.towers_on(section.index):
+		if tower.hp > 0:
+			return "Remove the tower before selling this wall."
+	return ""
+
+
+## Sales are ordered from the live preparation view, but priced from the saved fort.
+static func rampart(state: CampaignState, db: GameDB, world: SimWorld, index: int) -> String:
+	if not state.can_manage():
+		return "Demolish in the morning or at night."
+	var siege := _fort(state, db)
+	var section := siege.fortress.segment(index)
+	var reason := rampart_blocker(siege, section, state.building_count("castle"))
+	if not reason.is_empty():
+		return reason
+	if (
+		_posted(state, db, siege.fortress, index)
+		or (world.siege != null and world.siege.works.defenders_on(world, index) > 0)
+	):
+		return "Move the defenders off this wall before selling it."
+	var refund := rampart_refund(state, section)
+	section.hp = 0
+	section.dismantled = true
+	return _done(state, siege, refund)
+
+
+## The roster also catches a post queued during the same frame, before world rebuild.
+static func _posted(state: CampaignState, db: GameDB, wall: SiegeFortress, index: int) -> bool:
+	if wall.ring != null:
+		for modules: PackedInt32Array in (
+			CampaignDeployment.assigned_modules(state, db, wall).values()
+		):
+			if index in modules:
+				return true
+	else:
+		for row in state.roster:
+			if (
+				CampaignDeployment.wall_of(row, wall) == index
+				and DataConvert.to_int(row.get("fit")) > 0
+			):
+				return true
+	return false
+
+
 ## Quote for a player-built wall only; reinforcement and repair do not increase its refund.
 static func field_wall_refund(state: CampaignState, wall: FieldWall) -> int:
+	return _wall_refund(state, wall.hp, wall.max_hp)
+
+
+static func _wall_refund(state: CampaignState, hp: int, max_hp: int) -> int:
 	var economy := state.economy
 	var price := Doctrine.discount(state, "fort_percent", economy.field_wall_cost)
-	return price * refund_percent(economy, wall.hp, wall.max_hp) / 100
+	return price * refund_percent(economy, hp, max_hp) / 100
 
 
 ## Select exactly a built segment, never the original rampart or a nearby tower.
@@ -125,7 +187,11 @@ static func work(state: CampaignState, db: GameDB, point: Vector2) -> String:
 	refund = _building_refund(state, building)
 	siege.works.buildings.erase(building)
 	var remaining := state.building_count(building.kind) - 1
-	if remaining > 0 and building.kind in CampaignState.COUNTED:
+	if (
+		remaining > 0
+		and building.kind in CampaignState.COUNTED
+		and building.kind not in CampaignState.LEVELED
+	):
 		state.buildings[building.kind] = remaining
 	else:
 		state.buildings.erase(building.kind)
@@ -164,7 +230,10 @@ static func _building_refund(state: CampaignState, building: SiegeBuilding) -> i
 		return 0
 	var economy := state.economy
 	var percent := refund_percent(economy, building.hp, building.max_hp)
-	return building_price(state, economy, building.kind) * percent / 100
+	var price := building_price(state, economy, building.kind)
+	if building.refund_basis >= 0:
+		price = mini(price, building.refund_basis)
+	return price * percent / 100
 
 
 static func _done(state: CampaignState, siege: SiegeBattle, refund: int) -> String:

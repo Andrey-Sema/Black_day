@@ -1,8 +1,6 @@
 class_name RulesLimits
 extends RefCounted
-## Allowed ranges and list lengths of the numbers in data/rules.json (read by RulesCatalog).
-
-## Allowed range of every number, keyed "section.json_key". Arrays and maps check each value.
+## Ranges for every number in rules.json, checked per array element and map value.
 const LIMITS: Dictionary[String, Vector2] = {
 	"combat.shield_projectile_factor": Vector2(0.05, 1),
 	"combat.arrow_ward_factor": Vector2(0.5, 1),
@@ -97,6 +95,9 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"misfortune.crack_chance": Vector2(0, 1),
 	"misfortune.crack_share": Vector2(0, 3),
 	"buildings.barracks_rallies": Vector2(0, 5),
+	"buildings.barracks_drill_squads": Vector2(0, 20),
+	"buildings.barracks_drill_damage": Vector2(0, 20),
+	"buildings.barracks_drill_armor": Vector2(0, 20),
 	"buildings.infirmary_heal": Vector2(0, 50),
 	"buildings.war_school_damage_percent": Vector2(0, 100),
 	"buildings.war_school_guard_percent": Vector2(0, 90),
@@ -157,6 +158,16 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"events.barn_reach": Vector2(10, 400),
 	"events.mason_chance": Vector2(0, 10000),
 	"events.mason_budget": Vector2(0, 10000),
+	"events.vassal_period_seconds": Vector2(0.5, 600),
+	"events.vassal_chance": Vector2(0, 10000),
+	"events.vassal_march_speed": Vector2(10, 500),
+	"events.vassal_spacing_seconds": Vector2(0.5, 30),
+	"events.corruption_period_seconds": Vector2(0.5, 600),
+	"events.corruption_chance": Vector2(0, 10000),
+	"events.corruption_gold_min": Vector2(1, 20000),
+	"events.corruption_gold_max": Vector2(1, 20000),
+	"events.guard_lost_walls": Vector2(1, 128),
+	"events.guard_hit_towers": Vector2(1, 128),
 	"events.limits_reset_chance": Vector2(0, 5000),
 	"events.limits_reset_hard_chance": Vector2(0, 5000),
 	"events.limits_reset_drought_days": Vector2(1, 100),
@@ -473,6 +484,11 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.barracks_squads": Vector2(0, 100),
 	"economy.base_powder": Vector2(0, 10000),
 	"economy.warehouse_powder": Vector2(0, 10000),
+	"economy.keep_powder_rank_one": Vector2(1, 10000),
+	"economy.keep_powder_rank_two": Vector2(1, 10000),
+	"economy.powder_forecast_margin_seconds": Vector2(1, 600),
+	"economy.powder_forecast_tight_percent": Vector2(50, 100),
+	"economy.powder_forecast_low_percent": Vector2(1, 49),
 	"economy.upkeep": Vector2(0, 1000),
 	"economy.income": Vector2(0, 10000),
 	"economy.market_income": Vector2(0, 10000),
@@ -517,7 +533,6 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"economy.relic_powder": Vector2(0, 10000),
 	"economy.relic_gold": Vector2(0, 10000),
 	"economy.relic_training_xp": Vector2(0, 1000),
-	# Campaign progression (ProgressRules).
 	"progress.hero_level_xp": Vector2(1, ProgressRules.MAX_XP),
 	"progress.battle_xp": Vector2(0, 500),
 	"progress.raid_xp": Vector2(0, 500),
@@ -531,15 +546,14 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"progress.story_warehouse_gold": Vector2(0, 1000),
 	"progress.warehouse_rebuild_percent": Vector2(0, 100),
 	"progress.infirmary_saved_percent": Vector2(0, 100),
+	"progress.infirmary_rescue_cap": Vector2(0, 1000),
 	"progress.boon_hire_percent": Vector2(25, 100),
 	"progress.boon_reward_percent": Vector2(100, 200),
 	"progress.boon_xp_percent": Vector2(100, 300),
 	"progress.boon_wall_guard_percent": Vector2(0, 45),
-	"progress.boon_saved_percent": Vector2(0, 100),
 }
 
-## Exact length of every list, keyed "section.json_key": one value per difficulty
-## (recruit, veteran, oathbound), per campaign challenge (story, standard, hard) or per gear slot.
+## Exact length of every list ("section.json_key"): per difficulty, challenge or gear slot.
 const LIST_LENGTHS: Dictionary[String, int] = {
 	"heroes.gear_cost": 4,
 	"economy.kill_bounty": 5,
@@ -563,6 +577,8 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"director.challenge_extra_squads": 3,
 	"director.challenge_extra_ladders": 3,
 	"progress.hero_level_xp": ProgressRules.MAX_LEVEL - 1,
+	"progress.infirmary_saved_percent": 2,
+	"progress.infirmary_rescue_cap": 2,
 	"director.endless_bonus_waves": 3,
 	"director.endless_bonus_gold": 4,
 	"stratagems.battery_engines": 3,

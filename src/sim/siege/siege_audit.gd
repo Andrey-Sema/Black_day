@@ -23,6 +23,8 @@ static func checksum(world: SimWorld) -> int:
 		siege.keep.checksum(),
 		siege.incidents.checksum() if siege.incidents != null else 0,
 	]
+	if siege.castle_events != null:
+		data.append(siege.castle_events.checksum())
 	if siege.fortress.west_field:
 		data.append(siege.fortress.bounds)
 		if world.commander != null:
@@ -43,6 +45,8 @@ static func checksum(world: SimWorld) -> int:
 				section.heat_until
 			]
 		)
+		if section.dismantled:
+			data.append(["dismantled", section.index])
 		if section.tower_profile != &"":
 			data.append(section.tower_profile)
 	if siege.fortress.ring != null:
@@ -50,6 +54,8 @@ static func checksum(world: SimWorld) -> int:
 			data.append(
 				[piece.hp, piece.leaves_open, piece.grate_raised, piece.captured, piece.heat_until]
 			)
+			if piece.dismantled:
+				data.append(["dismantled", piece.index])
 			if piece.level > 1:
 				data.append(piece.level)
 	for machine in siege.machines:

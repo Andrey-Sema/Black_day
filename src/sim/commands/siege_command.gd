@@ -45,6 +45,7 @@ const WALL_ALONG := &"along"
 const WALL_ACROSS := &"across"
 ## Profile of DEMOLISH for a player-built wall, not a tower or building.
 const DEMOLISH_FIELD_WALL := &"field_wall"
+const DEMOLISH_RAMPART := &"rampart"
 ## Profiles of AIM_TOWER: the sector turns counter-clockwise (up the screen) or clockwise.
 const AIM_LEFT := &"left"
 const AIM_RIGHT := &"right"
@@ -252,7 +253,7 @@ func _validate_squads(world: SimWorld) -> String:
 		return "select defending squads"
 	for id in squad_ids:
 		var squad := world.get_squad(id)
-		if id <= 0 or (squad != null and squad.team != 0):
+		if id <= 0 or (squad != null and (squad.team != 0 or squad.autonomous_guard)):
 			return "invalid defending squad"
 	return ""
 

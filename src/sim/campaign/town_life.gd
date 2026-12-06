@@ -8,12 +8,15 @@ extends RefCounted
 ## Bounds a save may hold.
 const MAX_KITS: int = 30
 const MAX_STALL: int = 6
+const BASIC_STALL: int = 2
+const RESERVED_SUPPLY_PERCENT: int = 80
 const MAX_MERCENARIES: int = 10
 ## Qualities a book of the art of war may teach; "aim" only to shooters and mages.
 const STATS: Array[String] = ["damage", "health", "morale", "aim"]
 const AIMED_BRANCHES: Array[String] = ["shooters", "mages"]
 const BRANCHES: Array[String] = ["swords", "polearms", "shooters", "cavalry", "mages", "special"]
 const OFFERS: Array[String] = ["powder", "voucher", "book"]
+const PREORDERS: Array[String] = ["powder", "mana", "voucher", "book"]
 
 
 static func rules_of(state: CampaignState) -> TownRules:
@@ -35,11 +38,11 @@ static func soldiers(state: CampaignState) -> int:
 
 
 ## Gold the day's food costs at the market (town.food_tenths a mouth, rounded up).
-static func food_cost(state: CampaignState) -> int:
+static func food_cost(state: CampaignState, new_townsfolk: int = 0) -> int:
 	var rules := rules_of(state)
 	if rules == null:
 		return 0
-	return (rules.food_tenths * (population(state) + soldiers(state)) + 9) / 10
+	return (rules.food_tenths * (population(state) + soldiers(state) + new_townsfolk) + 9) / 10
 
 
 ## Dawn, before the upkeep: the market sells the day's food. Without a working market, or
@@ -90,12 +93,8 @@ static func settle_houses(state: CampaignState) -> int:
 	if rules == null or houses == null or Settlement.house_level(state) == 0:
 		return 0
 	var before := population(state)
-	var growth := houses.house_daily_reserve
 	var market := state.working("market")
-	if market:
-		growth = growth * (100 + rules.market_growth_percent) / 100
-	var room := maxi(0, Settlement.reserve_cap(state) - population(state))
-	state.reserve += mini(growth, room)
+	state.reserve += house_growth(state, market)
 	if not market:
 		var spread := rules.hungry_loss_max - rules.hungry_loss_min + 1
 		var loss := rules.hungry_loss_min + roll(state, "exodus", 0, spread)
@@ -103,6 +102,17 @@ static func settle_houses(state: CampaignState) -> int:
 		state.reserve -= from_reserve
 		state.quarry_crew = maxi(0, state.quarry_crew - (loss - from_reserve))
 	return population(state) - before
+
+
+## New people arrive before the bill for breakfast. Shared by the forecast and actual dawn.
+static func house_growth(state: CampaignState, market: bool) -> int:
+	var rules := rules_of(state)
+	if rules == null or state.settlement_rules == null:
+		return 0
+	var growth := state.settlement_rules.house_daily_reserve
+	if market:
+		growth = growth * (100 + rules.market_growth_percent) / 100
+	return mini(growth, maxi(0, Settlement.reserve_cap(state) - population(state)))
 
 
 ## The morning's lines for the summary: food bought or hunger, townsfolk come or gone.
@@ -132,7 +142,12 @@ static func morning_notes(state: CampaignState, food: int) -> PackedStringArray:
 static func morning(state: CampaignState) -> void:
 	state.mercenaries_today = 0
 	forge(state)
-	open_stall(state)
+	if state.working("market") and not state.market_preorder.is_empty():
+		var category := state.market_preorder
+		state.market_preorder = ""
+		open_stall(state, false, category)
+	else:
+		open_stall(state)
 
 
 static func forge(state: CampaignState) -> void:
@@ -141,12 +156,12 @@ static func forge(state: CampaignState) -> void:
 		state.kits = mini(rules.armory_kit_cap, state.kits + rules.armory_daily_kits)
 
 
-## A building just raised: the armory's first kits, the market's stall on its second rank.
+## A building just raised: the armory's first kits, or a new market delivery.
 static func on_built(state: CampaignState, kind: String) -> void:
 	if kind == "armory":
 		forge(state)
-	elif kind == "market" and state.building_count("market") == 2:
-		open_stall(state)
+	elif kind == "market":
+		open_stall(state, state.building_count("market") == 2)
 
 
 ## Price of [param def] for this campaign: a regular squad takes one of the armory's kits and
@@ -179,24 +194,71 @@ static func mercenary_lock(state: CampaignState, def: UnitDef) -> String:
 	return ""
 
 
-## Restocks the market's stall (a market of rank 2): town.stall_offers offers, each once.
-static func open_stall(state: CampaignState) -> void:
-	state.stall.clear()
+## Fresh deliveries at dawn. Upgrading adds the extra slots without refilling old ones.
+static func reserve_stall(state: CampaignState, category: String) -> String:
+	if not state.can_manage():
+		return "The stall trades in the morning or at night."
+	if rules_of(state) == null or not state.working("market"):
+		return "A working market is required."
+	if not state.market_preorder.is_empty():
+		return "A delivery is already reserved."
+	if category not in PREORDERS or _offer(state, rules_of(state), 96, category).is_empty():
+		return "Nothing can be reserved in this category."
+	state.market_preorder = category
+	return ""
+
+
+static func open_stall(
+	state: CampaignState, expanding: bool = false, reserved: String = ""
+) -> void:
+	if not expanding:
+		state.stall.clear()
 	var rules := rules_of(state)
-	if rules == null or state.building_count("market") < 2 or not state.working("market"):
+	if rules == null or not state.working("market"):
 		return
+	var limit := offer_slots(state)
 	var attempt := 0
-	while state.stall.size() < rules.stall_offers and attempt < rules.stall_offers * 6:
+	if expanding:
+		attempt = 64
+		limit = mini(limit, state.stall.size() + maxi(0, limit - BASIC_STALL))
+	if not expanding and limit > 0 and reserved in PREORDERS:
+		var delivery := _offer(state, rules, 96, reserved)
+		if not delivery.is_empty():
+			if reserved in ["powder", "mana"]:
+				delivery["reserved"] = true
+				delivery["price"] = maxi(1, offer_price(delivery) * RESERVED_SUPPLY_PERCENT / 100)
+			state.stall.append(delivery)
+	var end := attempt + maxi(24, limit * 8)
+	while state.stall.size() < limit and attempt < end:
 		var offer := _offer(state, rules, attempt)
 		attempt += 1
 		if not offer.is_empty() and not _offered(state, offer):
 			state.stall.append(offer)
 
 
-static func _offer(state: CampaignState, rules: TownRules, attempt: int) -> Dictionary:
-	match OFFERS[roll(state, "offer", attempt, OFFERS.size())]:
+static func offer_slots(state: CampaignState) -> int:
+	var rules := rules_of(state)
+	if rules == null:
+		return 0
+	return (
+		rules.stall_offers
+		if state.building_count("market") >= 2
+		else mini(BASIC_STALL, rules.stall_offers)
+	)
+
+
+static func _offer(
+	state: CampaignState, rules: TownRules, attempt: int, forced: String = ""
+) -> Dictionary:
+	var category := (
+		forced if not forced.is_empty() else OFFERS[roll(state, "offer", attempt, OFFERS.size())]
+	)
+	match category:
 		"powder":
 			return _deal("powder", "", 0, [], rules.stall_powder_price)
+		"mana":
+			var price := Doctrine.market_price(state, true)
+			return _deal("mana", "", 0, [], price) if price > 0 else {}
 		"voucher":
 			var sites: Array[String] = []
 			for kind in CampaignState.BUILDINGS:
@@ -246,22 +308,50 @@ static func book_stats(state: CampaignState, branch: String, attempt: int) -> Ar
 	return [first, pool[roll(state, "second", attempt, pool.size())]]
 
 
+## Prices stored in old saves are list prices; quote and checkout apply the same reduction.
+static func offer_price(offer: Dictionary) -> int:
+	var price := DataConvert.to_int(offer.get("price"))
+	return reduced_price(price) if str(offer.get("kind")) == "book" else price
+
+
+static func reduced_price(price: int) -> int:
+	return maxi(1, (price * 3 + 2) / 4) if price > 0 else price
+
+
+## An input event can outlast a popup refresh. Buy the named lot, never the next row.
+static func offer_key(offer: Dictionary) -> String:
+	return "%s:%s" % [str(offer.get("kind")), str(offer.get("target"))]
+
+
+static func buy_named(state: CampaignState, key: String) -> String:
+	for index in state.stall.size():
+		if offer_key(state.stall[index]) == key:
+			return buy(state, index)
+	return "This offer is no longer available."
+
+
 ## Buys stall offer [param index]. Returns a notice ("" when done).
 static func buy(state: CampaignState, index: int) -> String:
 	if not state.can_manage():
 		return "The stall trades in the morning or at night."
+	if not state.working("market"):
+		return "A working market is required."
 	if index < 0 or index >= state.stall.size():
 		return "Choose an offer."
 	var offer := state.stall[index]
-	var price := DataConvert.to_int(offer["price"])
+	var price := offer_price(offer)
 	if state.gold < price:
 		return "This costs %d gold." % price
 	var target := str(offer["target"])
 	match str(offer["kind"]):
+		"mana":
+			var notice := Doctrine.buy_crystals(state, price)
+			if not notice.is_empty():
+				return notice
 		"powder":
 			if state.powder >= state.powder_cap():
 				return "Storage is full."
-			var shipment := rules_of(state).stall_powder_shipment
+			var shipment := powder_lot_size(state, offer)
 			state.powder = mini(state.powder_cap(), state.powder + shipment)
 			state.pay("stock", price)
 		"voucher":
@@ -272,6 +362,11 @@ static func buy(state: CampaignState, index: int) -> String:
 			state.pay("market", price)
 	state.stall.remove_at(index)
 	return ""
+
+
+static func powder_lot_size(state: CampaignState, offer: Dictionary) -> int:
+	var shipment := rules_of(state).stall_powder_shipment
+	return shipment * 3 / 2 if DataConvert.to_bool(offer.get("reserved")) else shipment
 
 
 ## A roll in 0..[param sides]-1 for [param what] (the [param index]th of the day).
@@ -290,9 +385,14 @@ static func valid_offer(raw: Variant) -> bool:
 	var target := str(offer.get("target"))
 	var price := DataConvert.to_int(offer.get("price"), -1)
 	var stats: Variant = offer.get("stats")
-	if kind not in OFFERS or price < 1 or price > 20000 or not stats is Array:
+	if kind not in PREORDERS or price < 1 or price > 20000 or not stats is Array:
+		return false
+	var reserved: Variant = offer.get("reserved", false)
+	if not reserved is bool or (reserved and kind not in ["powder", "mana"]):
 		return false
 	match kind:
+		"mana":
+			return reserved and target.is_empty()
 		"voucher":
 			return target in CampaignState.BUILDINGS and valid_percent(offer.get("percent"))
 		"book":
@@ -314,7 +414,7 @@ static func valid_stats(raw: Variant) -> bool:
 
 ## The town's state for a save (CampaignCodec).
 static func write(state: CampaignState) -> Dictionary:
-	return {
+	var data := {
 		"hungry": state.hungry,
 		"kits": state.kits,
 		"stall": state.stall,
@@ -322,6 +422,15 @@ static func write(state: CampaignState) -> Dictionary:
 		"books": state.books,
 		"mercenaries": state.mercenaries_today,
 	}
+	if not state.market_preorder.is_empty():
+		data["preorder"] = state.market_preorder
+	if state.powder_assault_sample != Vector2i.ZERO:
+		var sample := state.powder_assault_sample
+		data["powder_assault"] = [sample.x, sample.y]
+	if state.powder_raid_sample != Vector2i.ZERO:
+		var sample := state.powder_raid_sample
+		data["powder_raid"] = [sample.x, sample.y]
+	return data
 
 
 ## Reads [method write]'s dictionary into [param state]; false for anything the game could
@@ -335,6 +444,9 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 	var stall: Variant = data.get("stall", [])
 	var vouchers: Variant = data.get("vouchers", {})
 	var books: Variant = data.get("books", {})
+	var preorder: Variant = data.get("preorder", "")
+	if not preorder is String or (preorder != "" and preorder not in PREORDERS):
+		return false
 	if kits < 0 or kits > MAX_KITS or hired < 0 or hired > MAX_MERCENARIES:
 		return false
 	if not stall is Array or (stall as Array).size() > MAX_STALL:
@@ -350,9 +462,12 @@ static func read(state: CampaignState, raw: Variant) -> bool:
 	for branch: Variant in books as Dictionary:
 		if str(branch) not in BRANCHES or not valid_stats(books[branch]):
 			return false
+	state.powder_assault_sample = PowderForecast.read_sample(data.get("powder_assault"))
+	state.powder_raid_sample = PowderForecast.read_sample(data.get("powder_raid"))
 	state.hungry = DataConvert.to_bool(data.get("hungry"))
 	state.kits = kits
 	state.mercenaries_today = hired
+	state.market_preorder = str(preorder)
 	state.stall.clear()
 	for offer: Variant in stall as Array:
 		state.stall.append(offer as Dictionary)

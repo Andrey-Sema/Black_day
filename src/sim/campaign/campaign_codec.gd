@@ -52,13 +52,13 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	CastleEventRecord.store(state, data)
 	if state.opening_support != 0:
 		data["opening_support"] = state.opening_support
 	if state.opening_convoy_saved:
 		data["opening_convoy_saved"] = true
 	if not state.expedition_works.is_empty():
 		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
-	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
 		{
@@ -70,9 +70,7 @@ static func encode(state: CampaignState) -> String:
 	)
 
 
-## [param in_battle]: a mid-battle save (BattleSave) may also hold a day or raid battle in
-## progress; checkpoints only hold mornings and the won campaign.
-## A story profile also saves preparations made after an assault, before a possible raid.
+## A checkpoint holds preparations or victory; [param in_battle] also allows active battles.
 static func decode(
 	content: String, db: GameDB, in_battle: bool = false, story_checkpoint: bool = false
 ) -> CampaignState:
@@ -135,7 +133,7 @@ static func _decode_state(
 	state.masons_due = DataConvert.to_bool(data.get("masons_due"))
 	state.limits_quiet = _read_range(data, "limits_quiet", 0, 1000)
 	state.seed_value = _read_range(data, "seed", 0, CampaignState.MAX_SEED)
-	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))  # 0 in old saves
+	state.days_before = maxi(0, _read_range(data, "days_before", 0, 1000))
 	state.gate_broken = DataConvert.to_bool(data.get("gate_broken"))
 	state.barn_found = DataConvert.to_bool(data.get("barn_found"))
 	state.traitor_bonus = maxi(0, _read_range(data, "traitor_bonus", 0, 10000))
@@ -197,6 +195,8 @@ static func _decode_state(
 	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
 		return null
 	state.phase = phase as CampaignState.Phase
+	if not CastleEventRecord.restore(state, data):
+		return null
 	state.opening_support = DataConvert.to_int(data.get("opening_support"), 0)
 	state.opening_convoy_saved = DataConvert.to_bool(data.get("opening_convoy_saved"))
 	if state.opening_support not in [0, StoryOpening.SUPPLY, StoryOpening.PASS]:
@@ -342,7 +342,7 @@ static func _read_buildings(raw: Variant, state: CampaignState) -> bool:
 		var value: Variant = raw[key]
 		if str(key) in CampaignState.COUNTED and (value is int or value is float):
 			var count := DataConvert.to_int(value)
-			if count < 1 or count > state.building_limit(str(key)):
+			if count < 1 or count > state.building_limit(str(key), true):
 				return false
 			read[key] = count
 		elif DataConvert.to_bool(value):
@@ -461,9 +461,9 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 			full += roundi(db.siege.number("wall_upgrade_hp"))
 		if _range(values[section.index], 0, full) < 0:
 			return false
-	if not _valid_perimeter(siege, data):
+	if not (_valid_perimeter(siege, data) and CampaignBuildings.restore(siege, data)):
 		return false
-	if not CampaignBuildings.restore(siege, data):
+	if not CampaignPerimeter.validate_dismantled(siege, data):
 		return false
 	if data.has("keep_hp"):
 		var full := (

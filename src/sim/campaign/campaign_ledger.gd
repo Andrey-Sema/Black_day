@@ -14,7 +14,7 @@ const OPENINGS: Array[String] = ["start", "carry", "legacy", "expedition"]
 ## Earnings that happen at most once per day ("stores": a story scene's warehouse stores,
 ## granted when the next scene opens).
 const DAILY: Array[String] = [
-	"income", "assault", "raid", "ransom", "stores", "reservists", "village"
+	"income", "assault", "raid", "ransom", "stores", "reservists", "village", "corruption"
 ]
 const SPENDING: Array[String] = [
 	"hire", "build", "stock", "fort", "gear", "upkeep", "food", "market", "engines"
@@ -127,7 +127,8 @@ static func _check(
 		"legacy":
 			limit = Vector2i(0, economy.gold_limit)
 		"income":
-			var rent := economy.tenement_daily * economy.max_tenements
+			# Preserve ledgers signed before the tenement dawn payment fell from 120.
+			var rent := maxi(120, economy.tenement_daily) * economy.max_tenements
 			limit = Vector2i(0, economy.income + economy.market_income + rent)
 		"rent":
 			var most := CampaignBattle.MAX_RENT_KILLS * economy.tenement_kill_gold
@@ -150,6 +151,8 @@ static func _check(
 			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
 		"treasury":
 			limit = Vector2i(0, MAX_TREASURY)
+		"corruption":
+			limit = Vector2i(0, 20000)  # bounded by EventRules and global treasury cap
 		"demolish":  # CampaignDemolition: part of a tower's or building's price
 			limit = Vector2i(0, economy.gold_limit)
 		_:

@@ -29,7 +29,7 @@ static func ready_fort(state: CampaignState, db: GameDB) -> Dictionary:
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, state.fort))
 	CampaignFort.restore(siege, state.fort)
 	for kind: String in DEFAULT_PLOTS:
-		var one := kind in ["house", "market"]  # one building for all its levels
+		var one := kind in CampaignState.LEVELED  # one building for all its levels
 		for index in mini(state.building_count(kind), 1 if one else 99):
 			var point := default_site(siege, kind, index)
 			var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
@@ -84,7 +84,9 @@ static func blocker(siege: SiegeBattle, at: Vector2) -> String:
 	return ""
 
 
-static func place(state: CampaignState, db: GameDB, kind: String, at: Vector2) -> String:
+static func place(
+	state: CampaignState, db: GameDB, kind: String, at: Vector2, refund_basis: int = -1
+) -> String:
 	var fort := ready_fort(state, db)
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
 	CampaignFort.restore(siege, fort)
@@ -97,7 +99,9 @@ static func place(state: CampaignState, db: GameDB, kind: String, at: Vector2) -
 		siege.powder_position = point
 		siege.powder_hp = capacity(siege.catalog, kind)
 	else:
-		siege.works.buildings.append(SiegeBuilding.new(kind, point, capacity(siege.catalog, kind)))
+		var building := SiegeBuilding.new(kind, point, capacity(siege.catalog, kind))
+		building.refund_basis = refund_basis
+		siege.works.buildings.append(building)
 	CampaignFort.store(state, siege)
 	return ""
 
@@ -107,7 +111,7 @@ static func carry_damage(state: CampaignState, siege: SiegeBattle) -> void:
 		if building.hp > 0:
 			continue
 		var remaining := state.building_count(building.kind) - 1
-		if building.kind in ["house", "market"]:
+		if building.kind in CampaignState.LEVELED:
 			remaining = 0  # one building stands for all its levels: burnt, it is gone
 		if remaining > 0:
 			state.buildings[building.kind] = remaining
@@ -140,6 +144,11 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> bool:
 			return false
 		var building := SiegeBuilding.new(kind, point, maximum)
 		building.hp = int(hp)
+		if row.has("refund_basis"):
+			var basis := DataConvert.to_float(row.get("refund_basis"), -1)
+			if not is_finite(basis) or basis != floorf(basis) or basis < 0 or basis > 1000000:
+				return false
+			building.refund_basis = int(basis)
 		siege.works.buildings.append(building)
 	if data.has("powder_site"):
 		var raw_site: Variant = data["powder_site"]

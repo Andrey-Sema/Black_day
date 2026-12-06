@@ -5,6 +5,9 @@ extends RefCounted
 
 ## Barracks (drill yard): a routed squad of the garrison may rally this many more times.
 var barracks_rallies: int
+var barracks_drill_squads: int
+var barracks_drill_damage: int
+var barracks_drill_armor: int
 ## Infirmary (dressing station): wounded defenders falling back regain this much health a
 ## second, and rejoin the line at [member infirmary_return_percent] of their health.
 var infirmary_heal: int

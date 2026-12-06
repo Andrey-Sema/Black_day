@@ -66,6 +66,7 @@ var objective_x: float
 var keep: SiegeKeep
 ## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
 var incidents: SiegeIncidents
+var castle_events: CastleSiegeEvents
 var powder_position: Vector2
 var powder_hp: int
 var powder_heat: int = 0
@@ -163,7 +164,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
-	if section.captured or section.heat_until > world.tick:
+	if section.dismantled or section.captured or section.heat_until > world.tick:
 		return
 	if section.hp == 0 and fortress.occupied(section, world.units):
 		return
@@ -176,7 +177,7 @@ func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 
 
 func needs_repair(section: SiegeSegment) -> bool:
-	if section.captured:
+	if section.dismantled or section.captured:
 		return false
 	if section.hp < section.max_hp:
 		return true
@@ -471,6 +472,8 @@ func step(world: SimWorld) -> void:
 		world.assault_player.field_camp.update(world)
 	if incidents != null:
 		incidents.update(world)
+	if castle_events != null:
+		castle_events.step(world)
 
 
 func finish_assault_tick(world: SimWorld) -> void:

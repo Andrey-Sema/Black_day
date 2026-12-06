@@ -40,6 +40,7 @@ var _stocks := Label.new()
 ## The player's gold, large and in gold; the enemy's war chest (_preview) is red (0.18.0).
 var _gold := Label.new()
 var _dawn := Label.new()
+var _powder_forecast := PowderOutlook.new()
 var _preview := Label.new()
 var _notice := Label.new()
 ## The hard mode's "reinforcements are near" banner (CampaignState.reinforcement_banner).
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_dawn.mouse_filter = Control.MOUSE_FILTER_PASS
 	body.add_child(_dawn)
 	body.add_child(_stocks)
+	body.add_child(_powder_forecast)
 	body.add_child(_preview)
 	var actions := UiTiles.add_row(body)
 	_advance = _button(actions, "Start assault", "advance")
@@ -344,7 +346,7 @@ func _bind_buildings(state: CampaignState) -> void:
 	_building_tiles.clear()
 	_stall_tiles.clear()
 	for building: String in CampaignState.BUILDINGS:
-		if not state.can_build(building):
+		if not state.can_build(building) and (building != "tenement" or state.story_assault):
 			continue
 		var title := tr(building.capitalize())
 		var limit := state.building_limit(building)
@@ -359,6 +361,8 @@ func _bind_buildings(state: CampaignState) -> void:
 		UiTiles.fit(build)
 		build.mouse_entered.connect(_describe_tile.bind(build))
 		_building_row.move_child(build, _building_tiles.size())
+		if building == "tenement" and not state.can_build(building):
+			build.disabled = true
 		_building_tiles.append(build)
 	_bind_stall(state)
 	_gate_tile.visible = state.gate_broken and state.event_rules != null
@@ -381,13 +385,15 @@ func _bind_buildings(state: CampaignState) -> void:
 		_describe_tile(_fixed_tiles[0])
 
 
-## One tile per offer of the market stall (a market of rank 2), after the buildings.
+## One tile per offer of the market stall, after the buildings.
 func _bind_stall(state: CampaignState) -> void:
 	for index in state.stall.size():
 		var offer := state.stall[index]
-		var price := DataConvert.to_int(offer["price"])
+		var price := TownLife.offer_price(offer)
 		var title := StallText.title(offer)
-		var tile := _tile(_building_row, title, &"supplies", "stall", null, str(index))
+		var tile := _tile(
+			_building_row, title, &"supplies", "stall", null, TownLife.offer_key(offer)
+		)
 		tile.text += "\n" + tr("%d g") % price
 		tile.set_meta("hint", UiHints.STALL.get(str(offer["kind"]), ""))
 		tile.set_meta("price", price)
@@ -408,20 +414,12 @@ func _describe_tile(tile: Button) -> void:
 	var fixed := _fixed_tiles.find(tile)
 	var building := str(tile.get_meta("building", ""))
 	if _state != null and not building.is_empty():
-		var limit := _state.building_limit(building)
-		rows = [[tr("Built"), "%d/%d" % [_state.building_count(building), limit]]]
-		if building == "market" and _state.town_rules != null:
-			rows.append([tr("Food each morning"), tr("%d g") % TownLife.food_cost(_state)])
-		if building == "armory":
-			rows.append([tr("Weapon kits"), str(_state.kits)])
-		if building == "tenement":
-			rows.append([tr("Per enemy killed"), tr("%d g") % _state.economy.tenement_kill_gold])
-			rows.append([tr("Per morning"), tr("%d g") % _state.economy.tenement_daily])
+		rows = KeepBuildingText.rows(_state, building)
 	if _state != null and fixed == FIX_POWDER:
 		kind = &"supplies"
 		price = _state.stock_price("powder")
 		var stored := "%d/%d" % [_state.powder, _state.powder_cap()]
-		rows = [[tr("Shipment"), str(_state.economy.powder_shipment)], [tr("In store"), stored]]
+		rows = [[tr("Shipment"), str(_state.powder_shipment())], [tr("In store"), stored]]
 	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
 		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
@@ -449,10 +447,8 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	_dawn.visible = UiText.campaign_dawn_visible(state)
 	if _dawn.visible:
 		_dawn.text = UiText.campaign_dawn(state)
-	_stocks.text = (
-		tr("%d powder  ·  %d crystals  ·  %d/%d squads")
-		% [powder, state.mana, state.roster.size(), state.squad_cap()]
-	)
+	_stocks.text = UiText.campaign_stocks(state, powder)
+	_powder_forecast.refresh(state, world)
 	_preview.visible = state.phase in [PHASE.MORNING, PHASE.ASSAULT, PHASE.RAID]
 	if world.assault_player != null or world.commander != null:
 		_preview.text = UiText.campaign_preview(state, world, fighting)
@@ -483,7 +479,18 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		)
 		_afford(button, state.gold)
 	for button in _building_tiles + _stall_tiles:
-		_allow(button, manage, UiHints.MANAGE_ONLY)
+		var housing_lock := (
+			str(button.get_meta("building", "")) == "tenement" and not state.can_build("tenement")
+		)
+		_allow(
+			button,
+			manage and not housing_lock,
+			(
+				"Household capacity: build or upgrade a house first."
+				if housing_lock
+				else UiHints.MANAGE_ONLY
+			)
+		)
 		_afford(button, state.gold)
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)

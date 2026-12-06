@@ -27,7 +27,7 @@ func update(world: SimWorld) -> void:
 
 
 func assess(world: SimWorld, squad: SimSquad) -> void:
-	if squad.routed or squad.def.has_tag(&"undead"):
+	if squad.morale_immune or squad.routed or squad.def.has_tag(&"undead"):
 		return
 	var rules := world.db.rules.morale
 	var losses := (
@@ -96,7 +96,12 @@ static func leader_losses(world: SimWorld) -> void:
 			continue
 		var mourned := false
 		for squad in world.squads:
-			if squad.routed or squad.def.has_tag(&"undead") or squad.id == fallen.squad_id:
+			if (
+				squad.morale_immune
+				or squad.routed
+				or squad.def.has_tag(&"undead")
+				or squad.id == fallen.squad_id
+			):
 				continue
 			if squad.anchor.distance_squared_to(event.to) > reach_sq:
 				continue

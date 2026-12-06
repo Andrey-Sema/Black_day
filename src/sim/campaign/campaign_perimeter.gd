@@ -4,15 +4,23 @@ extends RefCounted
 
 
 static func snapshot(siege: SiegeBattle, data: Dictionary) -> void:
+	var dismantled: Array[int] = []
+	for section in siege.fortress.segments:
+		if section.dismantled:
+			dismantled.append(section.index)
 	if siege.fortress.ring != null:
 		var perimeter: Array[int] = []
 		var levels: Dictionary = data.get("wall_levels", {})
 		for piece in siege.fortress.ring.pieces:
 			perimeter.append(piece.hp)
+			if piece.dismantled:
+				dismantled.append(piece.index)
 			if piece.level == 2 and siege.fortress.west_field:
 				levels[str(piece.index)] = 2
 		data["perimeter"] = perimeter
 		data["wall_levels"] = levels
+	if not dismantled.is_empty():
+		data["dismantled"] = dismantled
 
 
 ## A pre-ring march save stored a single gate in the middle of the same 13 front sections.
@@ -49,6 +57,39 @@ static func restore(siege: SiegeBattle, data: Dictionary) -> void:
 				if not legacy and not piece.gate and levels.has(str(piece.index)):
 					piece.reinforce(roundi(siege.catalog.number("wall_upgrade_hp")))
 				piece.hp = clampi(DataConvert.to_int(health[index]), 0, piece.max_hp)
+
+
+static func validate_dismantled(siege: SiegeBattle, data: Dictionary) -> bool:
+	if not data.has("dismantled"):
+		return true
+	restore(siege, data)
+	return restore_dismantled(siege, data)
+
+
+## A sold section is only valid on its original geometry and at zero health.
+## Restoration uses the same check as the signed save reader.
+static func restore_dismantled(siege: SiegeBattle, data: Dictionary) -> bool:
+	var raw: Variant = data.get("dismantled", [])
+	if not raw is Array or (raw as Array).size() > count_sections(siege.fortress):
+		return false
+	var previous := -1
+	var wall := siege.fortress
+	for value: Variant in raw:
+		if not (value is int or value is float):
+			return false
+		var index := DataConvert.to_int(value, -1)
+		if index <= previous or DataConvert.to_float(value, -1.0) != float(index):
+			return false
+		var section := wall.segment(index)
+		if section == null or section.gate or section.hp != 0:
+			return false
+		section.dismantled = true
+		previous = index
+	return true
+
+
+static func count_sections(wall: SiegeFortress) -> int:
+	return wall.segments.size() + (wall.ring.pieces.size() if wall.ring != null else 0)
 
 
 ## Preserve the percentage of remaining masonry when a legacy front section changes role.

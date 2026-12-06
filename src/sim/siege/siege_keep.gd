@@ -5,8 +5,8 @@ extends RefCounted
 ## when the attackers destroy it or hold it: some of them stand at the castle and no defender
 ## does, for keep_hold_seconds in a row. Attackers with nobody to fight strike it with their
 ## own weapon (UnitAI, through WallAssault). Upgrades (the "castle" building of the campaign):
-## rank 1 adds keep_hp_rank_1 and two archers on each of its two towers, rank 2 adds
-## keep_hp_rank_2 and a squad of swordsmen at the gate.
+## rank 1 adds keep_hp_rank_1, arrow fire from both battlements and an autonomous guard;
+## rank 2 adds keep_hp_rank_2 and its authored swordsmen. Old replays retain the archer squads.
 
 ## The castle's foot relative to the keep's court (objective_x on the gate's road), in world
 ## px: the painted keep (CitadelBuildings.KEEP_FOOT, projected) stands there.
@@ -26,6 +26,7 @@ var level: int = 0
 var held_ticks: int = 0
 var hold_ticks: int = 0
 var destroyed: bool = false
+var defense: KeepDefense
 var _warned: bool = false
 
 
@@ -39,12 +40,14 @@ func _init(catalog: SiegeCatalog, court: Vector2) -> void:
 
 
 ## Raises the castle to upgrade [param rank] (0..2): more health, then its garrison.
-func raise(world: SimWorld, rank: int) -> void:
+func raise(world: SimWorld, rank: int, new_defense: bool = false) -> void:
 	var catalog := world.siege.catalog
 	level = clampi(rank, 0, 2)
 	max_hp = capacity(catalog, level)
 	hp = max_hp
-	if level >= 1:
+	if level >= 1 and new_defense:
+		defense = KeepDefense.new(world, point)
+	elif level >= 1:
 		for side: float in [-1.0, 1.0]:
 			var tower := point + Vector2(side * TOWER_SPREAD, radius * 0.4)
 			_garrison(world, &"archer", tower, 2)
@@ -91,6 +94,8 @@ func damage(world: SimWorld, amount: int) -> bool:
 
 ## Counts the hold once a tick; true when the attackers have taken the castle.
 func update(world: SimWorld) -> bool:
+	if defense != null and not destroyed:
+		defense.fire(world)
 	var attackers := false
 	var defenders := false
 	var wall := world.siege.fortress
@@ -133,4 +138,7 @@ func hold_left() -> int:
 
 
 func checksum() -> int:
-	return hash([hp, max_hp, level, held_ticks, destroyed])
+	var fields: Array = [hp, max_hp, level, held_ticks, destroyed]
+	if defense != null:
+		fields.append(defense.checksum())
+	return hash(fields)

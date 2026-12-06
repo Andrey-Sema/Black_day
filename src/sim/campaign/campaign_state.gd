@@ -49,11 +49,12 @@ const BUILDINGS: Array[String] = [
 	"armory",
 	"mercenary_camp"
 ]
-## Buildings the keep can hold several of (stored as a count, not as true). The house and the
-## market are one building each: their count is its level (rank).
-const COUNTED: Array[String] = ["barracks", "tenement", "castle", "house", "market"]
+## Leveled buildings store their rank. Other counted buildings store the number standing.
+const COUNTED: Array[String] = [
+	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary"
+]
 ## Buildings raised again where they stand (a new level, no placement).
-const LEVELED: Array[String] = ["castle", "house", "market"]
+const LEVELED: Array[String] = ["castle", "house", "market", "warehouse", "infirmary"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -109,6 +110,7 @@ var doctrines: DoctrineCatalog
 var event_rules: EventRules
 var siege_catalog: SiegeCatalog
 var masons_due: bool = false
+var castle_event_record := CastleEventRecord.new()
 ## Days in a row without "Reset all limits!" (LimitsReset), carried through the story.
 var limits_quiet: int = 0
 ## True on the morning "Reset all limits!" came (the morning report shows its banner).
@@ -141,6 +143,7 @@ var town_rules: TownRules
 var hungry: bool = false
 var kits: int = 0
 var stall: Array[Dictionary] = []
+var market_preorder: String = ""
 var vouchers: Dictionary = {}
 var books: Dictionary = {}
 var mercenaries_today: int = 0
@@ -150,6 +153,9 @@ var enemy_camp: Dictionary = {}
 ## Lasting story boons of this scene (StoryBoons): effect names of research, relic, specialty.
 var boons: PackedStringArray = []
 var buildings: Dictionary = {"warehouse": true}
+## (Powder spent, observed ticks) in the last settled battle of each type.
+var powder_assault_sample := Vector2i.ZERO
+var powder_raid_sample := Vector2i.ZERO
 var roster: Array[Dictionary] = []
 var fort: Dictionary = {}
 ## Towers and traps the keep had when its last battle began ({"towers", "traps"} in the
@@ -262,12 +268,18 @@ func squad_cap(for_hire: bool = true) -> int:
 	if story_assault:
 		# Field companies bring the same slots as a fully staffed keep, not its buildings.
 		return economy.squad_cap + economy.barracks_squads * economy.max_barracks + slots
-	return base + economy.barracks_squads * building_count("barracks") + slots
+	# The first castle upgrade gives two places; its autonomous guard fills one.
+	var available_castle_slots := int(building_count("castle") >= 1)
+	return (
+		base + economy.barracks_squads * building_count("barracks") + slots + available_castle_slots
+	)
 
 
 ## Whether the keep has [param kind] and saboteurs have not put it out of action today.
-func working(kind: String) -> bool:
-	return buildings.has(kind) and day > DataConvert.to_int(idle_buildings.get(kind, 0))
+func working(kind: String, on_day: int = 0) -> bool:
+	return (
+		buildings.has(kind) and maxi(day, on_day) > DataConvert.to_int(idle_buildings.get(kind, 0))
+	)
 
 
 ## How many of [param kind] stand in the keep. Barracks may be built several times (the
@@ -280,17 +292,21 @@ func building_count(kind: String) -> int:
 
 
 ## Most of [param kind] the keep can hold.
-func building_limit(kind: String) -> int:
+func building_limit(kind: String, for_save: bool = false) -> int:
 	match kind:
 		"barracks":
 			return economy.max_barracks
 		"tenement":
-			return economy.max_tenements
+			return (
+				economy.max_tenements
+				if for_save
+				else mini(economy.max_tenements, Settlement.house_level(self))
+			)
 		"castle":
 			return 2
 		"house":
 			return settlement_rules.house_caps.size() if settlement_rules != null else 1
-		"market":
+		"market", "warehouse", "infirmary":
 			return 2
 	return 1
 
@@ -300,7 +316,9 @@ func can_build(kind: String) -> bool:
 
 
 func powder_cap() -> int:
-	return economy.warehouse_powder if buildings.has("warehouse") else economy.base_powder
+	if story_assault:
+		return economy.warehouse_powder if buildings.has("warehouse") else economy.base_powder
+	return PowderForecast.capacity(economy, building_count("warehouse"))
 
 
 ## Most mana crystals the keep holds.
@@ -326,7 +344,8 @@ func building_price(kind: String) -> int:
 	var price := _list_price(kind)
 	if vouchers.has(kind):
 		price -= price * DataConvert.to_int(vouchers[kind]) / 100
-	return Doctrine.discount(self, "building_percent", price)
+	var quoted := Doctrine.discount(self, "building_percent", price)
+	return TownLife.reduced_price(quoted) if vouchers.has(kind) else quoted
 
 
 func _list_price(kind: String) -> int:
@@ -339,7 +358,7 @@ func _list_price(kind: String) -> int:
 		return base + economy.castle_price_step * building_count(kind)
 	if kind == "house" and settlement_rules != null:
 		return base + settlement_rules.house_price_step * building_count(kind)
-	if kind == "warehouse" and progress_rules != null:
+	if kind == "warehouse" and building_count(kind) == 0 and progress_rules != null:
 		return base * progress_rules.warehouse_rebuild_percent / 100
 	return base
 
@@ -425,13 +444,16 @@ func dismiss(id: int) -> bool:
 
 
 func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
+	if can_manage() and not story_assault and kind == "tenement" and not can_build(kind):
+		return "Household capacity: build or upgrade a house first."
 	if not can_manage() or not can_build(kind):
 		return "This building is unavailable."
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
 	if kind not in LEVELED or (kind != "castle" and building_count(kind) == 0):
-		var reason := CampaignBuildings.place(self, db, kind, at)
+		var basis := cost if vouchers.has(kind) else -1
+		var reason := CampaignBuildings.place(self, db, kind, at, basis)
 		if not reason.is_empty():
 			return reason
 	elif kind == "castle" and fort.has("keep_hp"):  # a house or market level adds no keep health
@@ -455,9 +477,14 @@ func stock(resource: String) -> String:
 		return "This shipment costs %d gold." % price
 	if powder >= powder_cap():
 		return "Storage is full."
-	powder = mini(powder_cap(), powder + economy.powder_shipment)
+	powder = mini(powder_cap(), powder + powder_shipment())
 	pay("stock", price)
 	return ""
+
+
+## Only the keep market doubles the regular shipment; other modes keep their baseline.
+func powder_shipment() -> int:
+	return economy.powder_shipment * (2 if working("market") else 1)
 
 
 func stock_price(resource: String) -> int:

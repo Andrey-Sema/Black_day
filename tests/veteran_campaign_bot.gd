@@ -156,7 +156,7 @@ static func _uses_powder(db: GameDB, state: CampaignState) -> bool:
 
 ## Assign just enough local ground infantry to the breach. Do not peel every reserve off
 ## a second lane or order melee squads to attack flying attackers.
-static func intercept(world: SimWorld) -> void:
+static func intercept(world: SimWorld, commit_general: bool = true) -> void:
 	if world.siege == null:
 		return
 	var wall := world.siege.fortress
@@ -179,6 +179,8 @@ static func intercept(world: SimWorld) -> void:
 	var reserves: Array[SimSquad] = []
 	for squad in world.squads:
 		if squad.team != 0 or squad.routed or not squad.is_alive() or squad.def.is_ranged():
+			continue
+		if not commit_general and squad.def.id == &"captain":
 			continue
 		var idle := squad.order == SimSquad.Order.NONE and squad.order_queue.is_empty()
 		if idle and squad.wall_section < 0 and not world.siege.tasks.has(squad.id):

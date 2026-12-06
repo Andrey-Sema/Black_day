@@ -110,7 +110,7 @@ func test_a_click_on_a_wall_tower_names_it_by_its_site() -> void:
 	assert_true(flow.notice.begins_with("Demolished"))
 
 
-func test_a_player_can_dismantle_a_built_wall_but_not_the_original_rampart() -> void:
+func test_field_sale_removes_only_the_field_wall() -> void:
 	var state := _campaign()
 	var at := Vector2(720.0, 1130.0)
 	var before := state.gold
@@ -145,3 +145,127 @@ func test_a_player_can_dismantle_a_built_wall_but_not_the_original_rampart() -> 
 	flow.fortify(rebuilt, order)
 	assert_eq(state.gold, after, "a second click cannot refund a missing wall")
 	assert_empty(state.audit())
+
+
+func test_front_wall_sale_opens_navigation_and_cannot_refund_twice() -> void:
+	var state := _campaign()
+	var world := _battle(state)
+	var wall := world.siege.fortress
+	var section := wall.segments[1]
+	var center := wall.center(section)
+	var front := center + Vector2(wall.half_width + 5.0, 0.0)
+	var inside := center - Vector2(wall.half_width + 5.0, 0.0)
+	assert_true(wall.blocks_line(front, inside, 0.0))
+	var placing := BuildPlacement.new()
+	placing.arm(SiegeCommand.Action.DEMOLISH, &"")
+	var command := placing.command(world, BattleSpace.project(center, wall.height))
+	assert_eq(command.profile, SiegeCommand.DEMOLISH_RAMPART)
+	assert_eq(command.target, section.index)
+	assert_false(command.validate(world).is_empty())
+	var before := state.gold
+	var expected := CampaignDemolition.rampart_refund(state, section)
+	assert_true(expected > 0)
+	var flow := CampaignFlow.new()
+	flow.state = state
+	flow.db = db
+	flow.fortify(world, command)
+	assert_eq(flow.notice, "Demolished: %d gold came back." % expected)
+	assert_eq(state.gold, before + expected)
+	var after := _battle(state)
+	assert_false(after.siege.fortress.blocks_line(front, inside, 0.0))
+	assert_true(after.siege.fortress.segment(section.index).dismantled)
+	flow.fortify(after, command)
+	assert_eq(state.gold, before + expected, "a second command cannot sell the same segment")
+	assert_false(
+		CampaignFort.change(state, db, SiegeCommand.Action.REPAIR, section.index, &"").is_empty()
+	)
+	MasonRepairs.everything(state)
+	assert_eq(_battle(state).siege.fortress.segment(section.index).hp, 0)
+	assert_empty(state.audit())
+
+
+func test_damaged_perimeter_wall_sale_survives_a_signed_save() -> void:
+	var state := _campaign()
+	state.fort["west_field"] = true
+	var world := _battle(state)
+	var wall := world.siege.fortress
+	var section: SiegeSegment
+	for piece in wall.ring.pieces:
+		if wall.west_section(piece.index) and not piece.gate:
+			section = piece
+			break
+	if section == null:
+		fail("western wall is missing")
+		return
+	section.hp = section.max_hp * 80 / 100
+	state.fort = CampaignFort.snapshot(world.siege)
+	var before := state.gold
+	var expected := CampaignDemolition.rampart_refund(state, section)
+	assert_true(expected > 0)
+	assert_true(expected < state.economy.field_wall_cost * 70 / 100)
+	assert_eq(CampaignDemolition.rampart(state, db, world, section.index), "")
+	var loaded := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	if loaded == null:
+		fail("wall sale must survive a signed checkpoint")
+		return
+	assert_eq(loaded.gold, before + expected)
+	var after := _battle(loaded)
+	var cleared := after.siege.fortress.segment(section.index)
+	assert_true(cleared.dismantled)
+	assert_true(cleared.passable())
+	after.siege.repair_wall(after, cleared, cleared.max_hp)
+	assert_eq(cleared.hp, 0)
+	assert_empty(loaded.audit())
+
+
+func test_gate_and_tower_sections_are_not_sellable() -> void:
+	var state := _campaign()
+	var world := _battle(state)
+	var gate := world.siege.fortress.gate_index
+	var before := state.gold
+	assert_false(CampaignDemolition.rampart(state, db, world, gate).is_empty())
+	assert_eq(state.gold, before)
+	var section := world.siege.fortress.segments[1].index
+	assert_eq(
+		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, section, &"arrow"), ""
+	)
+	before = state.gold
+	assert_false(CampaignDemolition.rampart(state, db, _battle(state), section).is_empty())
+	assert_eq(state.gold, before)
+
+
+func test_selling_a_rear_wall_via_popup_targets_that_wall() -> void:
+	var state := _campaign()
+	var world := _battle(state)
+	var wall := world.siege.fortress
+	var piece: SiegeSegment
+	for candidate in wall.ring.pieces:
+		if (
+			wall.west_section(candidate.index)
+			and not candidate.gate
+			and candidate.center() > wall.ring.north_y + wall.ring.module_span
+		):
+			piece = candidate
+			break
+	if piece == null:
+		fail("rear wall is missing")
+		return
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	panel.bind_scenario(world.siege)
+	var popup := WallPopup.new()
+	popup.siege_panel = panel
+	tree.root.add_child(popup)
+	var requests := SiegeRequests.new()
+	panel.order_requested.connect(requests.request.bind(PackedInt32Array()))
+	var point := BattleSpace.project(wall.center(piece), wall.height)
+	assert_true(popup.try_open(world, point, Vector2(400, 300), Vector2(1280, 720)))
+	popup.refresh(world, state)
+	assert_true(popup._sell_wall.visible and not popup._sell_wall.disabled)
+	popup._sell_wall.pressed.emit()
+	assert_eq(requests.pending.size(), 1)
+	if not requests.pending.is_empty():
+		assert_eq(requests.pending[0].target, piece.index)
+		assert_eq(requests.pending[0].profile, SiegeCommand.DEMOLISH_RAMPART)
+	popup.free()
+	panel.free()
