@@ -2,11 +2,11 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
-from math import cos, sin, pi, tau
+from math import atan2, cos, sin, pi, tau
 from pathlib import Path
 import argparse
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 from army_designs import DESIGNS, Design
 
@@ -238,6 +238,11 @@ class Canvas:
         # Downsample alpha once for both files. RGB at the very edge is inherited from the art.
         color = self.color.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
         mask = self.mask.resize((WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        # A long modelled weapon's tip may brush the two-pixel gutter in a fall: keep it clear.
+        inside = Image.new("L", (WIDTH, HEIGHT), 0)
+        inside.paste(255, (2, 2, WIDTH - 2, HEIGHT - 2))
+        alpha = color.getchannel("A")
+        color.putalpha(Image.composite(alpha, inside, inside))
         mask.putalpha(color.getchannel("A"))
         return color, mask
 
@@ -727,33 +732,41 @@ def new_melee_weapon(canvas, kind, at):
 
 
 
-# Half the square picture of a captain's modelled weapon around its grip (sprite px), as
-# tools/art/bake_captain_weapons.REACH renders it.
-WEAPON_REACH = 52.0
-CAPTAIN_WEAPONS = ("sword", "sabre", "cleaver", "estoc", "greatblade", "club", "waraxe",
-                   "grave_mace")
+# Every weapon is modelled in Blender (tools/art/bake_army_weapons.py): a square picture with
+# the grip at its centre, bake_army_weapons.DENSITY pixels to a sprite pixel.
+WEAPON_DENSITY = 8
+# The figure's ink, softened: a rim that keeps steel and wood apart from the grass.
+WEAPON_RIM = 7
+WEAPON_RIM_ALPHA = 150
 
 
 @lru_cache(maxsize=None)
 def weapon_picture(kind):
     path = GEAR / f"weapon_{kind}.png"
-    return Image.open(path).convert("RGBA") if path.exists() else None
-
-
-def painted_weapon(design, kind, angle):
-    """A captain's modelled weapon turned by [angle] (radians, y down) about the grip at the
-    picture's centre, as cloth_layer's (art, mask); None for rank and file or before it is
-    baked."""
-    if not design.badge or kind not in CAPTAIN_WEAPONS:
+    if not path.exists():
         return None
+    picture = Image.open(path).convert("RGBA")
+    rim = picture.getchannel("A").filter(ImageFilter.MaxFilter(WEAPON_RIM))
+    framed = Image.new("RGBA", picture.size, (*ImageColor.getrgb(INK), 0))
+    framed.putalpha(rim.point(lambda alpha: alpha * WEAPON_RIM_ALPHA // 255))
+    framed.alpha_composite(picture)
+    return framed
+
+
+def paste_weapon(canvas, kind, grip, angle):
+    """Paint the modelled [kind] turned by [angle] (radians, y down) about [grip]; False when
+    it has not been baked (the drawn weapon stays as the fallback)."""
     picture = weapon_picture(kind)
     if picture is None:
-        return None
+        return False
     turned = picture.rotate(-angle * 180 / pi, resample=Image.Resampling.BICUBIC)
     # No team colour on steel, wood or brass: the mask under the weapon is cleared.
     mask = Image.new("RGBA", turned.size, (0, 0, 0, 0))
     mask.putalpha(turned.getchannel("A"))
-    return turned, mask
+    reach = picture.width / (2 * WEAPON_DENSITY)
+    x, y = grip
+    canvas.paint_image(turned, mask, x - reach, y - reach, reach * 2, reach * 2)
+    return True
 
 
 def weapon(canvas, design, pose, grip, angle_override=None):
@@ -787,11 +800,10 @@ def weapon(canvas, design, pose, grip, angle_override=None):
     def at(u, v=0):
         return (x + u * cos(angle) - v * sin(angle), y + u * sin(angle) + v * cos(angle))
 
-    art = painted_weapon(design, kind, angle)
-    if art is not None:
-        # Captains carry the Blender weapons (bake_captain_weapons.py), turned about the grip.
-        canvas.paint_image(*art, x - WEAPON_REACH, y - WEAPON_REACH,
-                           WEAPON_REACH * 2, WEAPON_REACH * 2)
+    # The modelled weapon; a banner's and a lance's cloth (team colour) and a staff's flash are
+    # still drawn over it.
+    painted = paste_weapon(canvas, kind, grip, angle)
+    if painted and kind not in ("banner", "lance") and not kind.endswith("_staff"):
         return
     if kind in new_melee:
         new_melee_weapon(canvas, kind, at)
@@ -810,10 +822,12 @@ def weapon(canvas, design, pose, grip, angle_override=None):
     length = {"pike": 65, "lance": 67, "halberd": 44, "banner": 48, "club": 23,
               "hammer": 26, "pick": 27}.get(kind, 34)
     back = -21 if kind in ("pike", "lance", "halberd", "banner") else -13
-    canvas.piece(at(back), at(length), 2.2, 1.15, LEATHER[2])
+    if not painted:
+        canvas.piece(at(back), at(length), 2.2, 1.15, LEATHER[2])
     if kind in ("pike", "lance", "halberd"):
-        canvas.poly([at(length - 5, -3.2), at(length + 4), at(length - 5, 3),
-                     at(length - 8, 1)], METAL[2])
+        if not painted:
+            canvas.poly([at(length - 5, -3.2), at(length + 4), at(length - 5, 3),
+                         at(length - 8, 1)], METAL[2])
         if kind == "halberd":
             canvas.poly([at(length - 10, 0), at(length - 13, -13), at(length - 2, -14),
                          at(length + 3, -9), at(length - 2, -1)], METAL[1])
@@ -850,7 +864,9 @@ def weapon(canvas, design, pose, grip, angle_override=None):
         "life_staff": ("#d5da80", "#62794d"),
         "curse_staff": ("#cc9cbd", "#6e4b76"),
     }[kind]
-    if kind == "flame_staff":
+    if painted:
+        pass
+    elif kind == "flame_staff":
         tip = [(length - 4, -5), (length + 3, -7), (length + 11, -3),
                (length + 6, -1), (length + 12, 3), (length + 3, 5), (length - 5, 4)]
         canvas.poly([at(u, v) for u, v in tip], shade)
@@ -975,6 +991,9 @@ def swordsman_pose(canvas, pose, top, width):
         return (reach + along * cos(angle) - across * sin(angle),
                 top + lift + along * sin(angle) + across * cos(angle))
 
+    if paste_weapon(canvas, "arming", grip, angle):
+        canvas.oval(*grip, 2.8 * width, 3.0, "#788382")
+        return
     canvas.piece(edge(-7), edge(4), 1.75, 1.55, "#745139")
     canvas.oval(*edge(-7), 2.3, 2.3, "#a58d61")
     canvas.line([edge(3, -6), edge(4), edge(3, 6)], "#c5a467", 2.3)
@@ -1206,6 +1225,24 @@ def kit_launcher(canvas, design, pose, at):
              "pistol": 15, "crossbow": 28 if design.id == "witch_hunter" else 25}[kind]
     stock = -3 if kind == "pistol" else -18
     timber = "#56423b" if design.id in ("witch_hunter", "reiter") else "#805236"
+    model = kind
+    if kind == "musket" and width > 35:
+        model = "musket_long"
+    elif kind == "crossbow" and design.id == "witch_hunter":
+        model = "crossbow_dark"
+    grip = at(0)
+    ahead = at(1)
+    if paste_weapon(canvas, model, grip, atan2(ahead[1] - grip[1], ahead[0] - grip[0])):
+        # The modelled stock, barrel or prod; the string, the bolt and the rammer still move.
+        if kind == "crossbow":
+            bow = width - 9
+            pull = 13.2 if pose.action == "ready" or (pose.action == "reload" and pose.step >= 4) else 5.5
+            canvas.line([at(bow - 4, -14), at(bow - pull, -2), at(bow - 3, 11)], "#ccba96", 1.02)
+            if pull > 10:
+                canvas.line([at(bow - pull, -3.4), at(width + 4, -3.4)], "#e6d3ad", 1.05)
+        elif kind != "pistol" and pose.action == "reload" and pose.step in (2, 3):
+            canvas.line([at(width - 7, -8), at(width + 10, -8)], "#c1ae82", .9)
+        return
     canvas.poly([at(stock, -1), at(-1, -3), at(width - 2, -3), at(width - 2, 1),
                  at(5, 2), at(stock, 5.6), at(stock - 1, 3)], timber)
     canvas.line([at(stock + 3, .1), at(-2, .6), at(width - 7, -.8)], "#be8d5a", 1.40)

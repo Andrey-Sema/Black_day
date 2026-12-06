@@ -407,14 +407,37 @@
 | `assets/art/units/gear/badge_trophy_0.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/badge_trophy_1.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
 | `assets/art/units/gear/badge_trophy_2.png` | модель Blender `tools/art/bake_captain_badges.py` (Claude), сканы CC0 Poly Haven из `tools/art/bd/textures` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_sword.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_sabre.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_cleaver.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_estoc.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_greatblade.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_club.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_waraxe.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
-| `assets/art/units/gear/weapon_grave_mace.png` | модель Blender `tools/art/bake_captain_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sword.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_arming.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_sabre.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_cleaver.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_estoc.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_greatblade.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_wardenblade.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_spear.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pike.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_lance.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_halberd.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_bill.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_banner.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_hatchet.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_waraxe.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_mace.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_grave_mace.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_club.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_hammer.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pick.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_baton.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_flame_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_frost_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_life_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_curse_staff.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_musket.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_musket_long.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_carbine.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_pistol.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_crossbow.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
+| `assets/art/units/gear/weapon_crossbow_dark.png` | модель Blender `tools/art/bake_army_weapons.py` (Claude), скан CC0 Poly Haven `logs` | ассет проекта | 2026-12-06 |
 | `assets/art/units/army/unit_drill_captain_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_drill_captain_beasts_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
