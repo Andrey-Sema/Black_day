@@ -107,6 +107,8 @@ static func _parse_unit_row(ctx: RowContext, tick_rate: int) -> UnitDef:
 	def.max_hp = ctx.get_int("max_hp", 1, 100000)
 	def.armor = ctx.get_int("armor", 0, 1000)
 	def.speed = ctx.get_float("speed", 0.0, 1000.0)
+	if ctx.row.has("march_speed"):
+		def.march_speed = ctx.get_float("march_speed", 1.0, 1000.0)
 	def.radius = ctx.get_float("radius", 1.0, 200.0)
 	def.damage = ctx.get_int("damage", 0, 100000)
 	def.damage_type = ctx.get_enum("damage_type", UnitDef.DAMAGE_TYPES)

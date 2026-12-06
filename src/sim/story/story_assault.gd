@@ -118,6 +118,7 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var world := SimWorld.new(db, replay.rng_seed, db.siege.march_field())
 	world.attacker_controlled = true
+	world.army_balance = DataConvert.to_bool(replay.setup.get(SideStats.ARMY_BALANCE))
 	var raw: Variant = replay.setup.get("campaign")
 	if not raw is Dictionary or not CampaignCodec.valid_battle(raw as Dictionary, db):
 		world.report("invalid story assault configuration")
