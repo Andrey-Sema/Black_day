@@ -191,9 +191,13 @@ func test_powder_spent_only_when_shots_launch_and_mages_cast_freely() -> void:
 	state.powder = 1
 	state.mana = 0
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state))
-	var rifle := world.spawn_squad(&"arquebusier", 0, Vector2(870, 50), Vector2.RIGHT)
-	var mage := world.spawn_squad(&"fire_mage", 0, Vector2(870, 500), Vector2.RIGHT)
-	var target := world.spawn_squad(&"wight", 1, Vector2(1190, 100), Vector2.LEFT).members[0]
+	# Put both sides in the same open field: this test exercises ammunition, not cover.
+	var frontage := world.siege.fortress.x + 350.0
+	var rifle := world.spawn_squad(&"arquebusier", 0, Vector2(frontage, 100), Vector2.RIGHT)
+	var mage := world.spawn_squad(&"fire_mage", 0, Vector2(frontage, 200), Vector2.RIGHT)
+	var target := (
+		world.spawn_squad(&"wight", 1, Vector2(frontage + 240, 150), Vector2.LEFT).members[0]
+	)
 	for i in 2:
 		Combat.fire(world, rifle.members[0], target)
 		Combat.fire(world, mage.members[0], target)
