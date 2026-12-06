@@ -53,6 +53,12 @@ const MAIN_PAGES: Dictionary[StringName, Array] = {
 	[
 		[&"options", "Options", "Language, interface size, sound, captions and colors.", ""],
 		[&"bindings", "Key bindings", "See and change the keyboard and mouse controls.", ""],
+		[
+			&"update_windows",
+			"Update game",
+			"Check the published Windows release and install it.",
+			""
+		],
 		[&"back", "Back", "Return to the first page of the menu (Esc).", ""],
 	],
 }
@@ -462,6 +468,8 @@ func _focus_lead() -> void:
 
 ## Whether the menu offers [param action] at all (Continue needs a battle to return to).
 func _offered(action: StringName) -> bool:
+	if action == &"update_windows":
+		return mode == Mode.MAIN and WindowsUpdateWindow.offered()
 	if action == &"continue":
 		return _can_continue
 	if action == &"continue_standalone":

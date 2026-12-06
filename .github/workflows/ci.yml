@@ -126,6 +126,15 @@ jobs:
           unzip -q godot.zip -d godot
           echo "GODOT=$PWD/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: false
+
+      - name: Test the Windows release updater
+        working-directory: tools/release/updater
+        run: go test ./...
+
       - name: Kernels of the committed DLL match the reference
         run: |
           set -euo pipefail

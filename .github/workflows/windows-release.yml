@@ -1,0 +1,94 @@
+name: Publish Windows release channel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-channel
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT_VERSION: '4.7.2'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require exact green CI
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
+          test -n "$run_id"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" --jq '[.jobs[] | select(.conclusion == "success")] | length' | grep -qx 9
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - name: Install matching Godot and export template
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dir"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_release_x86_64.exe' -d "$dir"
+      - name: Build versioned Windows zip
+        run: |
+          BLACK_DAY_OUTPUT="$RUNNER_TEMP/black-day-bin" tools/release/build.sh windows
+          python3 tools/release/windows_channel.py pack "$RUNNER_TEMP/black-day-bin" "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-publication
+          path: ${{ runner.temp }}/release/
+          if-no-files-found: error
+
+  boot-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-publication
+          path: stage
+      - name: Verify the updater and game start from the archive
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -LiteralPath stage -Filter '*.zip' | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath smoke
+          $exe = Get-Item -LiteralPath 'smoke/BlackDay.exe'
+          $updater = Get-Item -LiteralPath 'smoke/BlackDayUpdater.exe'
+          $p = Start-Process -Wait -PassThru -WindowStyle Hidden $updater.FullName
+          if ($p.ExitCode -ne 0) { throw 'Updater executable cannot start' }
+          $log = Join-Path $PWD 'boot.log'
+          $p = Start-Process -Wait -PassThru -WindowStyle Hidden $exe.FullName -ArgumentList @('--headless','--quit-after','120','--log-file',('"' + $log + '"'))
+          if ($p.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -Pattern 'Black Day .* Windows .* debug=false' -Quiet) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Windows release cannot start' }
+
+  publish:
+    needs: boot-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-publication
+          path: stage
+      - name: Publish artifact, then advance release branch pointer
+        run: python3 tools/release/windows_channel.py publish stage

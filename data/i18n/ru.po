@@ -8997,3 +8997,42 @@ msgstr "Кри-и... крыши не бегают. Мелкие сами вый�
 
 msgid "Down behind the tiles. Don't reach for any arrows yet."
 msgstr "За черепицу, ниже. За стрелами пока не тянись."
+
+msgid "Update game"
+msgstr "Обновить игру"
+
+msgid "Check the published Windows release and install it."
+msgstr "Проверить опубликованную сборку Windows и установить обновление."
+
+msgid "Update Black Day"
+msgstr "Обновление Black Day"
+
+msgid "The Windows updater is missing. Extract the complete Windows package."
+msgstr "Не найден модуль обновления. Распакуй полный комплект для Windows."
+
+msgid "Could not start the update. Your game was not changed."
+msgstr "Не удалось запустить обновление. Игра не изменена."
+
+msgid "Checking the Windows release channel…"
+msgstr "Проверяем, вышло ли обновление…"
+
+msgid "Update verified. Restarting Black Day…"
+msgstr "Обновление проверено. Перезапускаем Black Day…"
+
+msgid "You already have the latest version."
+msgstr "У тебя уже последняя версия."
+
+msgid "This build is newer than the published Windows release."
+msgstr "У тебя более новая сборка, чем опубликована для Windows."
+
+msgid "Downloading and checking version %s…"
+msgstr "Скачиваем и проверяем версию %s…"
+
+msgid "Could not check or download the update. Your game was not changed."
+msgstr "Не удалось проверить или скачать обновление. Игра не изменена."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "OK"
+msgstr "ОК"
