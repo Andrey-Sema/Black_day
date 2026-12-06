@@ -211,3 +211,14 @@ func test_leveled_buildings_take_their_second_picture_at_rank_two() -> void:
 	assert_eq(CitadelBuildings.plot_texture("barracks", 3), CitadelBuildings.BUILDINGS["barracks"])
 	var hearth := CitadelBuildings.UPGRADED_HEARTH
 	assert_true(absf(hearth.x) < 0.5 and hearth.y < 0.0 and hearth.y > -0.96)
+
+
+func test_the_powder_magazine_shows_the_upgraded_warehouse_at_rank_two() -> void:
+	# The campaign warehouse stands in battle as the powder magazine, not a courtyard plot.
+	var first := CitadelBuildings.plot_texture("warehouse", 1)
+	var second := CitadelBuildings.plot_texture("warehouse", 2)
+	assert_eq(first, CitadelBuildings.STORE)
+	assert_eq(MarchFortress.magazine_width(first), MarchFortress.MAGAZINE_WIDTH)
+	assert_eq(second, CitadelBuildings.UPGRADED["warehouse"])
+	var grown := MarchFortress.magazine_width(second)
+	assert_true(grown > MarchFortress.MAGAZINE_WIDTH and grown < MarchFortress.MAGAZINE_WIDTH * 1.5)
