@@ -56,7 +56,7 @@ func _initialize() -> void:
 	if _modes.is_empty():
 		_modes.append(_mode)
 	for kind in _modes:
-		if kind not in ["default", "script", "native", "simd", "workers", "auto"]:
+		if kind not in ["default", "script", "native", "simd", "workers", "auto", "row-bits"]:
 			push_error("Invalid native mode: " + kind)
 			quit(2)
 			return
@@ -90,6 +90,7 @@ func _initialize() -> void:
 				modes.reverse()
 			for mode in modes:
 				_mode = mode
+				SpatialHash.opponent_row_bits_enabled = mode == "row-bits"
 				NativeBridge.enabled = mode != "script"
 				TargetMirror.enabled = mode in ["native", "simd"]
 				TargetMirror.simd = mode == "simd"

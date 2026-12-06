@@ -115,3 +115,77 @@ static func _ids(units: Array[SimUnit]) -> PackedInt32Array:
 	for unit in units:
 		ids.append(unit.id)
 	return ids
+
+
+func test_optional_row_bits_keep_exact_cell_and_member_order_at_word_boundaries() -> void:
+	var bounds := Rect2(0.0, 0.0, 2860.0, 520.0)
+	var baseline := SpatialHash.new(64.0, bounds)
+	SpatialHash.opponent_row_bits_enabled = true
+	var candidate := SpatialHash.new(64.0, bounds)
+	SpatialHash.opponent_row_bits_enabled = false
+	var troop := GameDB.load_default(SimWorld.TICK_RATE).get_unit(&"swordsman")
+	var inputs: Array[Vector2] = [
+		Vector2(1985.0, 83.0),
+		Vector2(1987.0, 81.0),
+		Vector2(2050.0, 88.0),
+		Vector2(2051.0, 86.0),
+		Vector2(1988.0, 141.0),
+		Vector2(2054.0, 145.0),
+		Vector2(50.0, 48.0)
+	]
+	var team_ids := PackedInt32Array([0, 1, 0, 1, 1, 0, 1])
+	var lhs: Array[SimUnit] = []
+	var rhs: Array[SimUnit] = []
+	for i in inputs.size():
+		lhs.append(SimUnit.new(i + 1, troop, team_ids[i], inputs[i]))
+		rhs.append(SimUnit.new(i + 1, troop, team_ids[i], inputs[i]))
+		baseline.insert(lhs[i])
+		candidate.insert(rhs[i])
+	_assert_bits_grid_same(baseline, candidate)
+	lhs[1].pos = Vector2(2054.0, 86.0)
+	rhs[1].pos = lhs[1].pos
+	baseline.move(lhs[1])
+	candidate.move(rhs[1])
+	baseline.remove(lhs[4])
+	candidate.remove(rhs[4])
+	_assert_bits_grid_same(baseline, candidate)
+
+	# A body outside the flat grid and a third team each keep using the general query.
+	var outer := SimUnit.new(21, troop, 1, Vector2(-20.0, 48.0))
+	var outer_copy := SimUnit.new(21, troop, 1, outer.pos)
+	baseline.insert(outer)
+	candidate.insert(outer_copy)
+	_assert_bits_grid_same(baseline, candidate)
+	baseline.remove(outer)
+	candidate.remove(outer_copy)
+	var third := SimUnit.new(22, troop, 2, Vector2(2056.0, 95.0))
+	var third_copy := SimUnit.new(22, troop, 2, third.pos)
+	baseline.insert(third)
+	candidate.insert(third_copy)
+	_assert_bits_grid_same(baseline, candidate)
+	baseline.remove(third)
+	candidate.remove(third_copy)
+	_assert_bits_grid_same(baseline, candidate)
+
+
+func _assert_bits_grid_same(left: SpatialHash, right: SpatialHash) -> void:
+	var centers: Array[Vector2] = [
+		Vector2(1985.0, 83.0),
+		Vector2(2050.0, 86.0),
+		Vector2(2048.0, 116.0),
+		Vector2(0.0, 0.0),
+		Vector2(-78.0, 40.0),
+		Vector2(1500.0, 245.0),
+		Vector2(3000.0, 600.0),
+	]
+	for center in centers:
+		for radius: float in [0.5, 70.0, 128.0, 1200.0]:
+			for team in 3:
+				var a: Array[SimUnit] = []
+				var b: Array[SimUnit] = []
+				left.query_opponents(center, radius, team, a)
+				right.query_opponents(center, radius, team, b)
+				assert_eq(
+					a.map(func(unit: SimUnit) -> int: return unit.id),
+					b.map(func(unit: SimUnit) -> int: return unit.id)
+				)
