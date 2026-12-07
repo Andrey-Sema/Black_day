@@ -26,6 +26,7 @@ CELLS = 12  # the breach (cell 12) has no towers
 # In a rear cell (px): the near tower's columns, the top of its parapet, and its roof's apex and
 # half-width at the parapet (the roof and finial rise above the parapet line).
 LEFT, RIGHT = 36, 141
+HALO = 64
 PARAPET = 184
 APEX = (87.0, 145.0)
 EAVES = (201.0, 39.0)  # y of the roof's foot, half-width there
@@ -59,6 +60,13 @@ def clean(path: str, mirrored: bool) -> int:
                 if pixel[3] == 0:
                     continue
                 if not _keeps(float(x), float(y), pixel[:3]):
+                    image[oy + y, ox + cx] = (0, 0, 0, 0)
+                    erased += 1
+        # The far spire's faint antialiased edge spills a column or two past the band.
+        for y in range(int(APEX[1]) - 1):
+            for x in range(RIGHT + 1, RIGHT + 3):
+                cx = CELL[0] - 1 - x if mirrored else x
+                if 0 < image[oy + y, ox + cx][3] < HALO:
                     image[oy + y, ox + cx] = (0, 0, 0, 0)
                     erased += 1
     Image.fromarray(image).save(path, optimize=True)
