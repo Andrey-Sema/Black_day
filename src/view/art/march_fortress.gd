@@ -228,16 +228,7 @@ static func corner_cell(corner: int, masonry: int) -> int:
 
 
 static func corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
-	if is_equal_approx(corner.x, wall.x) and wall.section_at(corner.y).hp > 0:
-		return true
-	# At the boundary of a vertical band, Rect2 excludes its far endpoint. Sample slightly
-	# toward the attached rear section so a standing return is not mistaken for a breach.
-	var inward := signf(wall.bounds.get_center().y - corner.y)
-	var joint := corner + Vector2(0.0, inward)
-	for piece: SiegeSegment in wall.ring.pieces:
-		if piece.hp > 0 and wall.ring.rect(piece).has_point(joint):
-			return true
-	return false
+	return CornerWatch.stands(wall, corner)
 
 
 static func section(

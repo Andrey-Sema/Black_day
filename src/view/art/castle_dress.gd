@@ -95,6 +95,7 @@ static func design(for_act: int) -> Design:
 		result.finials[cell] = Vector2(
 			DataConvert.to_float(finial[0]), DataConvert.to_float(finial[1])
 		)
+
 	_designs[key] = result
 	return result
 
