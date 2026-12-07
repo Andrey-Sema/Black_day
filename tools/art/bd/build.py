@@ -1077,9 +1077,12 @@ def polygon_roof(b, deck, cover, outline, z, h, overhang=2.0, kind="slate", tile
                     w = half_w - u  # no sliver left at the hip: the last slate takes it
                 a, c = max(u, -half_w), min(u + w, half_w)
                 if c - a > .5:
+                    # Each slate lies on the one below: its foot lifted, its head under the
+                    # next course (coplanar courses shade each other black in the joints).
                     at = mid + up * (s + tile_l / 2) + along * ((a + c) / 2) \
-                        + normal * (t / 2 + .2)
-                    _oriented(b, cover, at, (c - a - .2, tile_l, t), along, up)
+                        + normal * (t / 2 + .45)
+                    _oriented(b, cover, at, (c - a - .2, tile_l, t), along,
+                              (up - normal * .14).normalized())
                 u += w
             s += course * rng.uniform(.94, 1.06)
             row += 1
