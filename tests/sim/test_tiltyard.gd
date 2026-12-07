@@ -22,7 +22,7 @@ func test_only_two_fit_squads_auto_train_and_morale_does_not_change() -> void:
 		trained += 1
 		assert_true(Settlement.suits(squad.def, Settlement.TILTYARD))
 		assert_eq(squad.drill.damage_percent, 15)
-		assert_eq(squad.drill.guard_percent, 8)
+		assert_eq(squad.drill.guard_percent, 8 + SideStats.PLAYER_DEFENSE)
 		assert_eq(squad.drill.resolve, squad.def.morale * rules.tiltyard_morale_percent / 100)
 	assert_eq(trained, 2)
 	assert_empty(world.validate())

@@ -226,7 +226,8 @@ func _show_roster_card() -> void:
 	for row: Dictionary in _state.roster:
 		if str(DataConvert.to_int(row["id"])) == id:
 			var def := _db.get_unit(StringName(str(row["kind"])))
-			_card.show_unit(def, _state.hire_price(def), _db)
+			var battle_def := SideStats.player_type(def, _db.rules.combat.player_speed_percent)
+			_card.show_unit(battle_def, _state.hire_price(def), _db)
 
 
 func _build_keep() -> void:

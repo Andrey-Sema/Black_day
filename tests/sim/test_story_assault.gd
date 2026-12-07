@@ -69,7 +69,9 @@ func test_player_uses_same_roster_and_only_attackers_get_hardened() -> void:
 	var defense := _world(_state("salt_road"))
 	assert_true(defense.assault_player == null and defense.commander != null)
 	assert_false(defense.attacker_controlled)
-	assert_true(defense.allied_squads(0)[0].drill == null)
+	var defense_drill := defense.allied_squads(0)[0].drill
+	assert_eq(defense_drill.damage_percent, 0, "the expedition's hardening stays on its side")
+	assert_eq(defense_drill.guard_percent, SideStats.PLAYER_DEFENSE)
 	assert_empty(attack.validate())
 
 

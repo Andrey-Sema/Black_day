@@ -134,7 +134,15 @@ func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 		[tr("Reload"), tr("%.1fs") % reload],
 		[tr("Crit"), crit],
 		[tr("Pierce"), "%d%%" % roundi(def.armor_pierce * 100.0)],
-		[tr("Speed"), "%.0f" % def.speed],
+		[
+			tr("Speed"),
+			(
+				"%s px/s"
+				% String.num(
+					def.march_speed if db == null and def.march_speed > 0.0 else def.speed, 1
+				)
+			)
+		],
 		[tr("Morale"), str(def.morale)],
 	]
 	var note := tr(UiHints.ROLES[kind])

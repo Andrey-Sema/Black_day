@@ -74,6 +74,17 @@ func test_posts_are_checked() -> void:
 	)
 
 
+func test_the_mounted_general_is_not_given_a_live_wall_post() -> void:
+	var state := CampaignState.start(db, 43, 1, 0)
+	var id := _id(state, "captain")
+	var wall := _wall(state)
+	var front := Vector2(wall.x, wall.segments[1].center())
+	assert_eq(
+		CampaignDeployment.post(state, db, [id], front), "Only foot soldiers can man the wall."
+	)
+	assert_eq(CampaignDeployment.post(state, db, [id], front + Vector2.LEFT * 400.0), "")
+
+
 func test_posts_survive_a_save_and_bad_posts_are_rejected() -> void:
 	var state := CampaignState.start(db, 44, 1, 0)
 	var wall := _wall(state)

@@ -34,6 +34,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"talk": true,
 		"allied_walkaround_v1": true,
 		TOUGHER_ENGINES: has_fortress,
+		SideStats.ARMY_BALANCE: true,
 	}
 	return replay
 
@@ -75,9 +76,13 @@ static func open_field(
 	left_army: Dictionary,
 	right_army: Dictionary,
 	gap: float = FIELD.size.x - 2.0 * FRONT_OFFSET,
-	field: Rect2 = FIELD
+	field: Rect2 = FIELD,
+	army_balance: bool = false,
+	player_attacks: bool = false,
 ) -> SimWorld:
 	var world := SimWorld.new(db, rng_seed, field)
+	world.army_balance = army_balance
+	world.attacker_controlled = player_attacks
 	deploy(world, 0, left_army, field.get_center().x - gap * 0.5, Vector2.RIGHT)
 	deploy(world, 1, right_army, field.get_center().x + gap * 0.5, Vector2.LEFT)
 	world.set_team_advance(0, 1.0)
@@ -100,15 +105,23 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			field = CampaignFort.field_for(db, (config as Dictionary)["fort"] as Dictionary)
 		elif str(replay.setup.get("layout", "")) == "march":
 			field = db.siege.march_field()
+	var balance := DataConvert.to_bool(replay.setup.get(SideStats.ARMY_BALANCE))
+	var reverse := DataConvert.to_bool(replay.setup.get("player_assault"))
 	var world := open_field(
-		db, replay.rng_seed, left, right, field.size.x - 2.0 * FRONT_OFFSET, field
+		db,
+		replay.rng_seed,
+		left,
+		right,
+		field.size.x - 2.0 * FRONT_OFFSET,
+		field,
+		balance,
+		balance and reverse
 	)
 	var holds: Variant = replay.setup.get("left_holds", false)
 	if holds is bool and holds:
 		world.set_team_advance(0, 0.0)
 	if DataConvert.to_bool(replay.setup.get("siege")) and db.siege != null:
 		var adaptive := replay.setup.has("commander")
-		var reverse: bool = DataConvert.to_bool(replay.setup.get("player_assault"))
 		var stronger := DataConvert.to_bool(replay.setup.get(TOUGHER_ENGINES))
 		SiegeSetup.install(world, not adaptive and not reverse, stronger and not reverse)
 		world.siege.west_support_v2 = (
@@ -208,7 +221,7 @@ static func deploy(
 		if not world.db.has_unit(unit_id):
 			world.report("deploy: unknown unit id '%s' skipped" % unit_id)
 			continue
-		var def := world.db.get_unit(unit_id)
+		var def := SideStats.def_for(world, world.db.get_unit(unit_id), team)
 		var bucket := (
 			shooters if def.is_ranged() else (cavalry if def.has_tag(&"cavalry") else infantry)
 		)
@@ -230,7 +243,7 @@ static func _place_line(
 	var rows: Array[Array] = [[]]
 	var row_width := 0.0
 	for unit_id in line:
-		var def := world.db.get_unit(unit_id)
+		var def := SideStats.def_for(world, world.db.get_unit(unit_id), team)
 		var width := _squad_width(def) + LINE_GAP
 		var current: Array = rows.back()
 		if row_width + width > world.bounds.size.y and not current.is_empty():
@@ -247,12 +260,12 @@ static func _place_line(
 		var total := 0.0
 		var row_depth := 0.0
 		for unit_id: StringName in row:
-			var def := world.db.get_unit(unit_id)
+			var def := SideStats.def_for(world, world.db.get_unit(unit_id), team)
 			total += _squad_width(def) + LINE_GAP
 			row_depth = maxf(row_depth, float(def.ranks) * def.radius * SimSquad.SPACING_FACTOR)
 		var y := world.bounds.get_center().y - (total - LINE_GAP) * 0.5
 		for unit_id: StringName in row:
-			var def := world.db.get_unit(unit_id)
+			var def := SideStats.def_for(world, world.db.get_unit(unit_id), team)
 			var width := _squad_width(def)
 			world.spawn_squad(unit_id, team, Vector2(x, y + width * 0.5), facing)
 			y += width + LINE_GAP

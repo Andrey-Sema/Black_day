@@ -42,7 +42,7 @@ func test_a_wiped_out_squad_loses_its_siege_task() -> void:
 	var squad := world.squads[0]
 	world.siege.tasks[squad.id] = SiegeTask.new(SiegeCommand.Action.REPAIR, 0)
 	for member in squad.members:
-		Combat.apply_damage(world, member, member.hp, member.pos)
+		Combat.apply_damage(world, member, member.max_hp * 2, member.pos)
 	world.call("_remove_dead")
 	assert_false(world.siege.tasks.has(squad.id), "no task for a squad that is gone")
 	assert_empty(world.validate())

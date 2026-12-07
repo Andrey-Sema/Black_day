@@ -10,6 +10,7 @@ const RULES: Dictionary[String, Vector2] = {
 	"wall_half_width": Vector2(10, 100),
 	"gate_half_opening": Vector2(20, 60),
 	"wall_height": Vector2(20, 250),
+	"wall_shooter_reach": Vector2(0, 200),
 	"wall_places": Vector2(1, 4),
 	"wall_spacing": Vector2(2, 3),
 	"segments": Vector2(3, 15),

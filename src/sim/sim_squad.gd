@@ -92,6 +92,7 @@ var cut_through: bool = false
 ## front row, y how far across the field from the middle of its lane.
 var lane_offset: Vector2 = Vector2.ZERO
 var wall_section: int = -1
+var rampart_reach: float = 0.0
 ## Original keep only. Complete set of masonry modules reserved by this formation.
 var wall_modules := PackedInt32Array()
 ## Exclusive corridor and translation in progress; empty when the formation stands still.
@@ -367,6 +368,11 @@ func anchor_velocity(tick_rate: int) -> Vector2:
 	return (anchor - prev_anchor) * float(tick_rate)
 
 
-## Weapon reach including the ranged school's last research stage.
+## Only ranged squads actually installed on a wall get its extra firing reach.
+func rampart_bonus() -> float:
+	return rampart_reach if wall_section >= 0 and def.is_ranged() else 0.0
+
+
+## Weapon reach including the ranged school and rampart height.
 func attack_range() -> float:
-	return def.attack_range + (drill.extra_reach if drill != null else 0)
+	return def.attack_range + (drill.extra_reach if drill != null else 0) + rampart_bonus()

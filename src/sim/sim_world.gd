@@ -49,12 +49,11 @@ var native: NativeBridge = NativeBridge.create()
 ## Recoverable simulation problems drained and logged by the view.
 var diagnostics: PackedStringArray = []
 
-## Living enemy captain squads (EnemyCaptains).
 var captain_squads: Array[SimSquad] = []
 var player_captain_fell: bool = false
-## Living hero and boss squads in creation order (Leadership's auras look only through these).
 var leader_squads: Array[SimSquad] = []
 var fit_cache: Dictionary = {}
+var army_balance: bool = false  ## enabled only by a recorded gameplay setup
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
@@ -101,6 +100,7 @@ func spawn_squad(
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
 	if get_team_advance(team) != 0.0:
 		squad.stance = SimSquad.Stance.AGGRESSIVE
+	SideStats.train(self, squad)
 	squad.initial_members = (
 		def.squad_size if member_limit < 0 else clampi(member_limit, 1, def.squad_size)
 	)

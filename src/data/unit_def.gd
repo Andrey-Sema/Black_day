@@ -18,6 +18,7 @@ var role: Role
 var max_hp: int
 var armor: int
 var speed: float  ## world px per second
+var march_speed: float  ## nominal pace in current gameplay; 0 keeps the legacy speed
 var radius: float  ## body radius in world px
 var damage: int
 var damage_type: StringName

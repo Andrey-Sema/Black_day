@@ -7,6 +7,13 @@ extends RefCounted
 ## and enemy_damage_percent of their damage (data/rules.json). Every soldier gets its side's
 ## copy of its type (UnitDef.scaled) when it is spawned.
 
+const ARMY_BALANCE: String = "army_balance_v1"
+const PLAYER_HEALTH: int = 115
+const PLAYER_ATTACK: int = 107
+const PLAYER_DEFENSE: int = 7
+const GENERAL_HEALTH: int = 45
+const GENERAL_RADIUS: float = 16.0
+
 
 ## The player's team in [param world]: the attackers in the assault practice, else team 0.
 static func player_team(world: SimWorld) -> int:
@@ -42,8 +49,9 @@ static func def_for(world: SimWorld, def: UnitDef, team: int) -> UnitDef:
 		return cached
 	var rules := world.db.rules.combat
 	var copy: UnitDef
-	if team == player_team(world):
-		copy = def.scaled(rules.player_speed_percent, 100, 100, 100)
+	var player := team == player_team(world)
+	if player:
+		copy = player_type(def, rules.player_speed_percent, world.army_balance)
 	else:
 		copy = def.scaled(
 			rules.enemy_speed_percent,
@@ -51,8 +59,43 @@ static func def_for(world: SimWorld, def: UnitDef, team: int) -> UnitDef:
 			rules.enemy_armor_percent,
 			rules.enemy_damage_percent
 		)
+	if world.army_balance and not player and def.march_speed > 0.0 and def.id != &"captain":
+		copy.speed = def.march_speed * float(rules.enemy_speed_percent) / rules.player_speed_percent
 	world.side_defs[key] = copy
 	return copy
+
+
+## The current player type, shared by battle and roster previews.
+static func player_type(def: UnitDef, speed: int, balance: bool = true) -> UnitDef:
+	var boosted := balance and not def.civilian
+	var health := PLAYER_HEALTH if boosted else 100
+	var damage := PLAYER_ATTACK if boosted else 100
+	var copy := def.scaled(speed, health, 100, damage)
+	if balance and def.march_speed > 0.0:
+		copy.speed = def.march_speed
+	if boosted and def.id == &"captain":
+		copy.max_hp = roundi((def.max_hp + GENERAL_HEALTH) * health / 100.0)
+		copy.radius = GENERAL_RADIUS
+		var mounted := def.tags.duplicate()
+		mounted.erase(&"infantry")
+		mounted.append(&"cavalry")
+		copy.tags = mounted
+	return copy
+
+
+## Use the same effective defense as training, including lightly armoured fighters.
+static func train(world: SimWorld, squad: SimSquad) -> void:
+	if world.army_balance and squad.team == player_team(world) and not squad.def.civilian:
+		SquadDrill.ensure(squad).guard_percent += PLAYER_DEFENSE
+
+
+## A scripted edge approach keeps the same timing relative to wave spawn and decoys.
+## Weight affects normal movement once the squad reaches the battlefield marker.
+static func entry_march(world: SimWorld, squad: SimSquad, multiplier: float) -> float:
+	if not world.army_balance or squad.def.march_speed <= 0.0 or squad.def.speed <= 0.0:
+		return multiplier
+	var original := world.db.get_unit(squad.def.id).speed * enemy_pace(world)
+	return multiplier * original / squad.def.speed
 
 
 ## Gives every soldier its side's type again after the sides were swapped (the assault

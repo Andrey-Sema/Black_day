@@ -351,7 +351,7 @@ func free_squad(world: SimWorld, kind: StringName, lane: int, point: Vector2) ->
 	squad.assault_lane = lane
 	squad.cut_through = AssaultGaps.shared(world, main_section, lane)
 	squad.march_x = WestAssault.rally(wall, lane) if west else point.x
-	squad.march_speed = rules.march_speed
+	squad.march_speed = SideStats.entry_march(world, squad, rules.march_speed)
 	CampWorks.equip(world, squad)
 	CampWorks.harden(world, squad, vigor_level, escalation)
 	DoctrineDrill.equip(world, squad)

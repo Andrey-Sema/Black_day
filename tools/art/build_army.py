@@ -1,6 +1,6 @@
 """Paint and bake Black Day's ground units into rows of six poses."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from math import atan2, cos, sin, pi, tau
 from pathlib import Path
@@ -1615,7 +1615,8 @@ def paint(design: Design, pose: Pose):
     return canvas.finish()
 
 
-def bake(design):
+def bake(design, output_id=None):
+    output_id = output_id or design.id
     actions = ACTIONS + ("gallop",) if design.mount else ACTIONS
     result = Image.new("RGBA", (WIDTH * FRAMES, HEIGHT * len(actions)))
     masks = Image.new("RGBA", result.size)
@@ -1629,8 +1630,8 @@ def bake(design):
             at = (frame * WIDTH, row * HEIGHT)
             result.paste(color, at)
             masks.paste(mask, at)
-    result.save(OUTPUT / f"unit_{design.id}_atlas.png", optimize=True)
-    masks.save(OUTPUT / f"unit_{design.id}_mask.png", optimize=True)
+    result.save(OUTPUT / f"unit_{output_id}_atlas.png", optimize=True)
+    masks.save(OUTPUT / f"unit_{output_id}_mask.png", optimize=True)
 
 
 def main():
@@ -1638,7 +1639,7 @@ def main():
     parser.add_argument("units", nargs="*", help="Unit IDs to rebake; default is the whole ground roster.")
     args = parser.parse_args()
     requested = set(args.units)
-    unknown = requested.difference(design.id for design in DESIGNS)
+    unknown = requested.difference({design.id for design in DESIGNS} | {"captain_mounted"})
     if unknown:
         parser.error(f"Unknown unit IDs: {', '.join(sorted(unknown))}")
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -1646,6 +1647,10 @@ def main():
         if not requested or design.id in requested:
             bake(design)
             print(design.id, flush=True)
+        # The General keeps the same painted torso and sabre, on the existing grey warhorse.
+        if design.id == "captain" and (not requested or "captain_mounted" in requested):
+            bake(replace(design, mount="grey"), "captain_mounted")
+            print("captain_mounted", flush=True)
 
 
 if __name__ == "__main__":
