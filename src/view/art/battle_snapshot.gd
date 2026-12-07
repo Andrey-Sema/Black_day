@@ -32,6 +32,11 @@ var starts := PackedVector2Array()
 var ends := PackedVector2Array()
 var heights := PackedFloat32Array()
 
+## Optional Android view indexes, in the same order as the full mark columns.
+var indexed_marks: bool = false
+var unselected_marks := PackedInt32Array()
+var shield_marks := PackedInt32Array()
+
 # Flyers, everywhere on the field (few, and FlyerArt draws them all).
 var flyer_ids := PackedInt32Array()
 var flyer_kinds: Array[StringName] = []
@@ -51,6 +56,8 @@ var team: int = 0
 func reset() -> void:
 	tick = -1
 	area = Rect2()
+	unselected_marks.clear()
+	shield_marks.clear()
 
 
 ## Whether the world at [param world_tick] seen through [param cull] needs a new capture.
@@ -58,10 +65,11 @@ func stale(world_tick: int, cull: Rect2) -> bool:
 	return world_tick != tick or cull != area
 
 
-func capture(world: SimWorld, cull: Rect2) -> void:
+func capture(world: SimWorld, cull: Rect2, index_marks: bool = false) -> void:
 	tick = world.tick
 	area = cull
 	team = int(world.attacker_controlled)
+	indexed_marks = index_marks
 	_capture_marks(world, cull)
 	_capture_arrows(world)
 	shots.clear()
@@ -82,6 +90,9 @@ func _capture_marks(world: SimWorld, cull: Rect2) -> void:
 	var units := world.units
 	_resize_marks(units.size())
 	var count := 0
+	var last_squad: SimSquad
+	unselected_marks.clear()
+	shield_marks.clear()
 	flyer_ids.resize(0)
 	flyer_kinds.clear()
 	flyer_starts.resize(0)
@@ -114,7 +125,19 @@ func _capture_marks(world: SimWorld, cull: Rect2) -> void:
 		radii[count] = unit.def.radius
 		var whole := unit.max_hp
 		health[count] = float(unit.hp) / float(whole) if unit.hp < whole else 1.0
-		facings[count] = world.get_squad(unit.squad_id).facing
+		if indexed_marks:
+			# Read the stored float32 value just as the painter does, even for rounded HP.
+			if (kind & HERO) != 0 or health[count] < 1.0:
+				unselected_marks.append(count)
+			if (kind & SHIELD) != 0:
+				shield_marks.append(count)
+		if indexed_marks:
+			# The snapshot is taken between sim jobs; adjacent members share this facing.
+			if last_squad == null or last_squad.id != unit.squad_id:
+				last_squad = world.get_squad(unit.squad_id)
+			facings[count] = last_squad.facing
+		else:
+			facings[count] = world.get_squad(unit.squad_id).facing
 		starts[count] = unit.prev_pos
 		ends[count] = unit.pos
 		heights[count] = unit.z

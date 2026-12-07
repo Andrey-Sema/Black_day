@@ -19,6 +19,10 @@ func has(squad_id: int) -> bool:
 	return _selected.has(squad_id)
 
 
+func is_empty() -> bool:
+	return _selected.is_empty()
+
+
 func ids() -> PackedInt32Array:
 	return PackedInt32Array(_selected.keys())
 
