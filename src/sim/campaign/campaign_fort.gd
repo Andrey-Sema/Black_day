@@ -3,6 +3,9 @@ extends RefCounted
 
 const MAX_WORKS: int = 200
 const WEST_MARCH: String = "west_march_v1"
+## The act whose castle the fort is (SiegeFortress.reshape); absent: the default curtain.
+const CASTLE: String = "castle"
+const MAX_CASTLE: int = 99
 
 
 static func field_for(db: GameDB, fort: Dictionary) -> Rect2:
@@ -18,7 +21,39 @@ static func march_field_for(catalog: SiegeCatalog, fort: Dictionary) -> Rect2:
 	)
 
 
+## Gives the fort the gates and bastions of its act's castle. Before anything else of the
+## saved fort is applied: the rear curtain's gates decide the hit points of its sections.
+static func wear_castle(siege: SiegeBattle, fort: Dictionary) -> void:
+	siege.fortress.reshape(siege.catalog, DataConvert.to_int(fort.get(CASTLE)))
+
+
+## A siege on the saved [param fort]'s field and castle, its state not yet restored.
+static func saved_battle(db: GameDB, fort: Dictionary) -> SiegeBattle:
+	var siege := SiegeBattle.new(
+		db.siege, field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
+	)
+	wear_castle(siege, fort)
+	return siege
+
+
+## Rebuilds a fresh fort on its own field and castle: the perimeter saved for the default
+## curtain would give the castle's gates a wall's hit points.
+static func refit(state: CampaignState, db: GameDB) -> void:
+	state.fort.erase("perimeter")
+	var had_buildings := state.fort.has("buildings")
+	var siege := SiegeBattle.new(db.siege, field_for(db, state.fort))
+	restore(siege, state.fort)
+	state.fort = snapshot(siege)
+	if not had_buildings:
+		state.fort.erase("buildings")
+
+
 static func valid_field_flags(fort: Dictionary) -> bool:
+	var castle: Variant = fort.get(CASTLE, 0)
+	if not (castle is int or castle is float):
+		return false
+	if DataConvert.to_int(castle, -1) < 0 or DataConvert.to_int(castle, -1) > MAX_CASTLE:
+		return false
 	var west: Variant = fort.get("west_field", false)
 	var march: Variant = fort.get(WEST_MARCH, false)
 	if not west is bool or not march is bool:
@@ -75,6 +110,8 @@ static func snapshot(siege: SiegeBattle) -> Dictionary:
 		data["west_field"] = true
 	if siege.fortress.west_march:
 		data[WEST_MARCH] = true
+	if siege.fortress.ring != null and siege.fortress.ring.shape_id > 0:
+		data[CASTLE] = siege.fortress.ring.shape_id
 	CampaignPerimeter.snapshot(siege, data)
 	return data
 
@@ -204,6 +241,7 @@ static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:
 
 
 static func restore(siege: SiegeBattle, data: Dictionary) -> void:
+	wear_castle(siege, data)
 	data = CampaignWideWalls.for_geometry(siege, data)
 	siege.towers.clear()
 	siege.traps.clear()

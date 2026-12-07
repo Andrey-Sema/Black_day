@@ -134,6 +134,9 @@ static func _ring_sections(
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
+		for block in wall.ring.bastion_blocks:
+			if is_equal_approx(block.position.y, section.band.x):
+				MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
 		var ground := wall.center(section)
 		if ground == postern and section.hp > 0 and not section.dismantled:
 			CastlePosternArt.gate(canvas, BattleSpace.project(ground), postern_open, light)
@@ -150,6 +153,9 @@ static func _ring_sections(
 			_section_towers(canvas, siege, section, tick, palette, light)
 		if section.heat_until > tick:
 			_flame(canvas, center + Vector2(0, 23), tick)
+		for block in wall.ring.bastion_blocks:
+			if is_equal_approx(block.end.y, section.band.y):
+				MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:

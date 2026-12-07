@@ -297,15 +297,11 @@ static func _read_plan(raw: Variant, db: GameDB, fort: Dictionary) -> Dictionary
 	var traps: Variant = (raw as Dictionary).get("traps")
 	if not towers is Dictionary or not traps is Dictionary:
 		return {}
-	var siege := SiegeBattle.new(
-		db.siege, CampaignFort.field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
-	)
+	var siege := CampaignFort.saved_battle(db, fort)
 	if not _valid_emplacements(towers as Dictionary, traps as Dictionary, siege):
 		return {}
 	var works: Variant = (raw as Dictionary).get("works", {})
-	var probe := SiegeBattle.new(
-		db.siege, CampaignFort.field_for(db, fort), CampaignWideWalls.wide_march(db.siege, fort)
-	)
+	var probe := CampaignFort.saved_battle(db, fort)
 	if not CampaignFort.restore_works(probe, works):
 		works = {}
 	return {"towers": towers, "traps": traps, "works": works}
@@ -418,9 +414,7 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 	var traps: Variant = data.get("traps")
 	if not walls is Array or not towers is Dictionary or not traps is Dictionary:
 		return false
-	var siege := SiegeBattle.new(
-		db.siege, CampaignFort.field_for(db, data), CampaignWideWalls.wide_march(db.siege, data)
-	)
+	var siege := CampaignFort.saved_battle(db, data)
 	if DataConvert.to_bool(data.get("west_field")) and not siege.fortress.west_field:
 		return false
 	var segments := siege.fortress.segments

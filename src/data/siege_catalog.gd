@@ -5,6 +5,8 @@ extends RefCounted
 const PATH: String = "res://data/siege.json"
 ## The original 300-pixel extension stays available for existing battle recordings.
 const WEST_MARCH_EXTRA: float = 600.0
+## Short wall modules per authored section of the march field (SiegeFortress).
+const MODULES_PER_LANE: int = 2
 const RULES: Dictionary[String, Vector2] = {
 	"wall_x": Vector2(1, 10000),
 	"wall_half_width": Vector2(10, 100),
@@ -161,6 +163,8 @@ var machines: Dictionary[StringName, SiegeProfile] = {}
 var towers: Dictionary[StringName, SiegeProfile] = {}
 var traps: Dictionary[StringName, SiegeProfile] = {}
 var rules: Dictionary[String, float] = {}
+## The keep's rear curtain in each story act (CastleShape), by act.
+var castles: Dictionary[int, CastleShape] = {}
 var errors: PackedStringArray = []
 
 var _source: String
@@ -182,7 +186,31 @@ static func parse(text: String, source: String, tick_rate: int) -> SiegeCatalog:
 	catalog._read_profiles(root, "machines", catalog.machines, tick_rate)
 	catalog._read_profiles(root, "towers", catalog.towers, tick_rate)
 	catalog._read_profiles(root, "traps", catalog.traps, tick_rate)
+	catalog._read_castles(root.get("castles", {}))
 	return catalog
+
+
+## The castle shape of [param act] (null: the straight curtain with the usual gates).
+func castle(act: int) -> CastleShape:
+	return castles.get(act)
+
+
+func _read_castles(raw: Variant) -> void:
+	if not raw is Dictionary:
+		errors.append(_source + ": castles must be an object")
+		return
+	var modules := roundi(number("march_sections")) * MODULES_PER_LANE
+	for key: String in raw as Dictionary:
+		if key.begins_with("_"):
+			continue
+		var act := key.to_int()
+		if str(act) != key or act < 1:
+			errors.append("%s: castles.%s is not an act" % [_source, key])
+			continue
+		var path := "%s: castles.%s" % [_source, key]
+		var shape := CastleShape.parse((raw as Dictionary)[key], modules, path, errors)
+		if shape != null:
+			castles[act] = shape
 
 
 func number(name: String) -> float:

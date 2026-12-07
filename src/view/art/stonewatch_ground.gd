@@ -148,12 +148,22 @@ func _take_gate_roads(wall: SiegeFortress) -> void:
 	for section: SiegeSegment in wall.segments:
 		if section.gate:
 			front.append(BattleSpace.project(wall.center(section)).y)
-	for section: SiegeSegment in wall.ring.pieces:
+	for section: SiegeSegment in wall.ring.rear_sections():
 		if section.gate:
 			rear.append(BattleSpace.project(wall.center(section)).y)
-	if front.size() != 2 or rear.size() != 2:
+	if front.size() != 2 or rear.is_empty():
 		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
 		return
+	# A castle's rear curtain may have one gate or three (SiegeFortress.reshape): each front
+	# road leads to the rear gate nearest across the court.
+	var lanes := PackedFloat32Array()
+	for y in front:
+		var nearest := rear[0]
+		for other in rear:
+			if absf(other - y) < absf(nearest - y):
+				nearest = other
+		lanes.append(nearest)
+	rear = lanes
 	_surface.set_shader_parameter("ring_road_x", Vector2(wall.ring.rear_x, wall.x))
 	var west_road := wall.ring.rear_x - _field.position.x + 20.0
 	_surface.set_shader_parameter("west_road_reach", west_road if wall.west_field else 140.0)

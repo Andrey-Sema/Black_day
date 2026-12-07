@@ -88,8 +88,14 @@ static func return_section(
 			_grow(canvas, cell, foot, tint, atlas, look, piece)
 			_draw_joint(canvas, wall, block, tint, true)
 		return
-	var area := wall.ring.rect(block)
-	var short := _is_half_module(wall, block)
+	_across(canvas, wall.ring.rect(block), cell, tint, _is_half_module(wall, block), look)
+	_draw_joint(canvas, wall, block, tint, false)
+
+
+## A curtain running across the screen (along x) over [param area], in whole sprite tiles.
+static func _across(
+	canvas: Node2D, area: Rect2, cell: int, tint: Color, short: bool, look: int
+) -> void:
 	var atlas := RING_SIDE_64 if short else RING_CURTAIN
 	var atlas_span := HALF_MODULE_SPAN if short else CURTAIN_MODULE_SPAN
 	var tiles := maxi(1, roundi(area.size.x / atlas_span))
@@ -105,7 +111,63 @@ static func return_section(
 		if growth != null:
 			canvas.draw_texture_rect_region(growth, rect, cell_region(cell), tint)
 
-	_draw_joint(canvas, wall, block, tint, false)
+
+## The bastion [param block] (SiegeRing.bastion_blocks) where it leaves the curtain: with
+## [param south] false its paved terreplein and north flank (before its outer modules are
+## drawn), else its south flank, the one facing the camera (after them). [param edge] is the
+## module at that end, whose damage the flank shows.
+static func bastion(
+	canvas: Node2D,
+	wall: SiegeFortress,
+	block: Rect2,
+	edge: SiegeSegment,
+	south: bool,
+	light: Color,
+	masonry: int,
+	look: int = 0
+) -> void:
+	var hw := wall.half_width
+	var tint := stone_tint(light, edge.captured)
+	var state := edge.state() if edge.hp > 0 else SiegeSegment.State.CRITICAL
+	var cell := wall_cell(state, masonry)
+	var y := block.end.y - hw if south else block.position.y + hw
+	var flank := Rect2(block.position.x, y - hw, block.size.x, hw * 2.0)
+	if not south:
+		var top := Rect2(
+			block.position.x + hw * 1.5, block.position.y + hw, block.size.x - hw * 1.5, 0.0
+		)
+		top.size.y = block.size.y - hw * 2.0
+		_terreplein(canvas, top, wall.height, tint)
+		_across(canvas, flank, cell, tint, true, look)
+		return
+	# The south call comes after the bastion's outer modules: its corners close over them
+	# as the ring's own corners do (SiegeRing.corners order: 1 north-west, 2 south-west).
+	var line := block.position.x + hw
+	var corner := Color(light, 1.0)
+	var north := BattleSpace.project(Vector2(line, block.position.y + hw))
+	stamp(canvas, corner_cell(1, masonry), north, corner, RING_CORNERS)
+	_across(canvas, flank, cell, tint, true, look)
+	var foot := BattleSpace.project(Vector2(line, y))
+	stamp(canvas, corner_cell(2, masonry), foot, corner, RING_CORNERS)
+
+
+## The bastion's paved top at wall height, a little darker than the wall walks, coursed
+## with joints across the slabs.
+static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color) -> void:
+	var a := BattleSpace.project(area.position, height)
+	var b := BattleSpace.project(area.end, height)
+	var paving := Color("8d8270") * tint
+	canvas.draw_rect(Rect2(a, b - a), paving)
+	var joint := Color(Color("5f5648") * tint, 0.55)
+	var rows := maxi(1, floori((b.y - a.y) / 9.0))
+	for row in rows:
+		var row_y := a.y + (float(row) + 0.5) * (b.y - a.y) / float(rows)
+		canvas.draw_line(Vector2(a.x, row_y), Vector2(b.x, row_y), joint, 1.0)
+		var offset := 11.0 if row % 2 == 0 else 0.0
+		var x := a.x + offset
+		while x < b.x:
+			canvas.draw_line(Vector2(x, row_y - 4.5), Vector2(x, row_y + 4.5), joint, 1.0)
+			x += 22.0
 
 
 ## A restrained seam through the walk at each gameplay module, set just inside the end
