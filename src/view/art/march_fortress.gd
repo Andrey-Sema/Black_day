@@ -42,12 +42,24 @@ const GATE_FINIAL: float = 167.0
 ## What the season lays on open stone that is not a baked sprite (a bastion's terreplein):
 ## SeasonCap's cover, set around a draw by LandscapeLayer (alpha 0: none).
 static var cover := Color.TRANSPARENT
+## While it has an area, stamp() draws only the part of a cell inside it (screen px): the
+## curtain drawn again in front of a corner tower's foot (SiegeView).
+static var clip := Rect2()
 
 
 static func stamp(
 	canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE, texture: Texture2D = ATLAS
 ) -> void:
-	canvas.draw_texture_rect_region(texture, Rect2(foot - FOOT, CELL), cell_region(cell), color)
+	var rect := Rect2(foot - FOOT, CELL)
+	var region := cell_region(cell)
+	if clip.has_area():
+		# Only the part of the cell inside the clip (screen px; the atlas is 2 px per px).
+		var kept := rect.intersection(clip)
+		if not kept.has_area():
+			return
+		region = Rect2(region.position + (kept.position - rect.position) * 2.0, kept.size * 2.0)
+		rect = kept
+	canvas.draw_texture_rect_region(texture, rect, region, color)
 
 
 static func cell_region(cell: int) -> Rect2:

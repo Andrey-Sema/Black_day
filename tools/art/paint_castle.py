@@ -629,6 +629,12 @@ def main():
         sheet, meta = pack(act, render(act))
         sheet = grade(sheet)
         d = DESIGNS[act]
+        # front: how far a corner tower's body reaches south of its foot (field px), where
+        # the curtain running down the screen comes out of it (SiegeView._corner_joints).
+        spec = d["corner"]
+        for name, out in CORNERS:
+            base = footprint(spec["shape"], spec["r"], out)
+            meta[name]["front"] = round(max(y for _, y in base), 1)
         index[str(act)] = {
             "name": d["name"],
             "atlas": "castle_%d.png" % act,

@@ -35,6 +35,8 @@ class Design:
 	var rects: Dictionary[String, Rect2] = {}
 	var feet: Dictionary[String, Vector2] = {}
 	var finials: Dictionary[String, Vector2] = {}
+	## How far a corner tower's body reaches south of its foot (field px).
+	var fronts: Dictionary[String, float] = {}
 	var sides: int = 0
 	var rear: int = 0
 	var corner_reach: float = 0.0
@@ -95,6 +97,8 @@ static func design(for_act: int) -> Design:
 		result.finials[cell] = Vector2(
 			DataConvert.to_float(finial[0]), DataConvert.to_float(finial[1])
 		)
+		if row.has("front"):
+			result.fronts[cell] = DataConvert.to_float(row["front"])
 
 	_designs[key] = result
 	return result
@@ -234,6 +238,60 @@ static func paint(
 				40 + tower.phase,
 				light
 			)
+
+
+## Where the curtain running down the screen from the far corner [param index] (0 north-east,
+## 1 north-west) comes out of its tower (field y), or INF if no tower stands there.
+static func front_line(siege: SiegeBattle, index: int) -> float:
+	var wall := siege.fortress
+	if wall.ring == null:
+		return INF
+	var plan := design(act)
+	var cell := CORNER_CELLS[index]
+	if plan.atlas == null or not plan.fronts.has(cell):
+		return INF
+	if not MarchFortress.corner_stands(wall, wall.ring.corners[index]):
+		return INF
+	var ground := wall.ring.corners[index] + CORNER_OUT[index] * plan.corner_reach
+	return ground.y + plan.fronts[cell]
+
+
+## The door in a corner tower where a wall walk ends against it: a stone arch, two oak leaves
+## and their rings, standing on the walk at screen [param sill] (its middle), sized to a walk
+## [param half_width] wide.
+static func door(canvas: Node2D, sill: Vector2, half_width: float, light: Color) -> void:
+	var tint := MarchFortress.stone_tint(light)
+	var half := half_width * 0.42
+	var high := half_width * 0.85
+	var arch := PackedVector2Array()
+	var frame := PackedVector2Array()
+	for step in 9:
+		var angle := PI + PI * float(step) / 8.0
+		var rim := Vector2(cos(angle), sin(angle))
+		arch.append(sill + Vector2(0.0, -high + half) + rim * half)
+		frame.append(sill + Vector2(0.0, -high + half) + rim * (half + 3.0))
+	arch.append(sill + Vector2(half, 0.0))
+	arch.append(sill + Vector2(-half, 0.0))
+	frame.append(sill + Vector2(half + 3.0, 1.0))
+	frame.append(sill + Vector2(-half - 3.0, 1.0))
+	canvas.draw_colored_polygon(frame, Color("8d7c64") * tint)
+	canvas.draw_colored_polygon(arch, Color("4b3320") * tint)
+	var plank := Color(Color("2c1d12") * tint, 0.7)
+	for k: float in [-0.5, 0.5]:
+		var x := sill.x + half * k
+		canvas.draw_line(Vector2(x, sill.y - high + half * 0.6), Vector2(x, sill.y), plank, 1.0)
+	canvas.draw_line(Vector2(sill.x, sill.y - high), Vector2(sill.x, sill.y), plank, 1.4)
+	var iron := Color("2a2622") * tint
+	for band: float in [0.35, 0.75]:
+		var y := sill.y - high * band
+		canvas.draw_line(Vector2(sill.x - half, y), Vector2(sill.x + half, y), iron, 1.0)
+	for side: float in [-1.0, 1.0]:
+		canvas.draw_circle(sill + Vector2(side * 2.6, -high * 0.5), 1.1, Color("b09a66") * tint)
+	# The arch's shade on the walk before the door.
+	canvas.draw_rect(
+		Rect2(sill + Vector2(-half - 3.0, 0.0), Vector2(half * 2.0 + 6.0, 3.0)),
+		Color(0.08, 0.06, 0.04, 0.25)
+	)
 
 
 ## A tower stands while the curtain it is built into stands (a corner: either curtain).

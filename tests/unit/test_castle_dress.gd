@@ -28,6 +28,10 @@ func test_every_act_has_its_own_baked_design() -> void:
 			# The foot lies in the cell's lower part: the tower stands up from it.
 			var foot: Vector2 = plan.feet.get(cell, Vector2.ZERO)
 			assert_true(foot.y > rect.size.y * 0.5, "act %d %s foot" % [act, cell])
+		for cell in CastleDress.CORNER_CELLS:
+			# The curtain coming down the screen meets the tower at its front (SiegeView).
+			var front: float = plan.fronts.get(cell, 0.0)
+			assert_true(front > 20.0 and front < 100.0, "act %d %s front" % [act, cell])
 	assert_eq(CastleDress.design(0), CastleDress.design(1))
 
 
@@ -53,6 +57,18 @@ func test_towers_stand_at_the_corners_and_clear_of_the_gates() -> void:
 				assert_true(ring.outside(tower.ground), "act %d %s outside" % [act, tower.cell])
 		assert_eq(corners, 4, "act %d corners" % act)
 		assert_true(flanks > 0 and flanks <= plan.sides * 2 + plan.rear, "act %d flanks" % act)
+
+
+func test_the_far_curtains_come_out_of_their_corner_towers() -> void:
+	var ring := _siege.fortress.ring
+	for index in 2:
+		var line := CastleDress.front_line(_siege, index)
+		assert_true(line > ring.corners[index].y, "south of the corner %d" % index)
+		assert_true(line < ring.corners[index].y + 100.0)
+	for piece in ring.pieces:
+		if ring.rect(piece).grow(1.0).has_point(ring.corners[1]):
+			piece.hp = 0
+	assert_true(is_inf(CastleDress.front_line(_siege, 1)), "a fallen corner has no tower")
 
 
 func test_story_scenes_pick_their_act_and_others_the_first() -> void:
