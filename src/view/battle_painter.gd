@@ -23,6 +23,12 @@ static func markers(
 	var cull := shown.has_area()
 	var area := shown.grow(MARKER_REACH)
 	for i in snapshot.ids.size():
+		var kind := snapshot.kinds[i]
+		var marked := selection.has(snapshot.squads[i])
+		var ratio := snapshot.health[i]
+		var wounded := ratio < 1.0
+		if not marked and not wounded and (kind & BattleSnapshot.HERO) == 0:
+			continue
 		var id := snapshot.ids[i]
 		var pos: Vector2
 		if drawn.has(id):
@@ -31,8 +37,7 @@ static func markers(
 			pos = snapshot.mark_position(i, alpha)
 		if cull and not area.has_point(pos):
 			continue
-		var kind := snapshot.kinds[i]
-		if selection.has(snapshot.squads[i]):
+		if marked:
 			if kind & BattleSnapshot.FLYER:
 				canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
 				canvas.draw_arc(Vector2.ZERO, snapshot.radii[i] + 3.0, 0.0, TAU, 16, RING, 1.8)
@@ -44,8 +49,7 @@ static func markers(
 				TacticalGrid.highlight(canvas, footprint)
 		if kind & BattleSnapshot.HERO:
 			hero_mark(canvas, pos)
-		var ratio := snapshot.health[i]
-		if ratio < 1.0:
+		if wounded:
 			var width := snapshot.radii[i] * 1.6
 			var top := pos + Vector2(-width * 0.5, -37.0)
 			canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)
