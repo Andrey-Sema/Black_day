@@ -27,6 +27,8 @@ var redraws: int = 0
 var town := TownsfolkLayer.new()
 ## The season whose cover lies on the walls, towers and buildings (CountryScene.SEASONS).
 var season: String = "summer"
+## The campaign act whose castle towers dress the ring (CastleDress; 0 outside the story).
+var castle: int = 0
 ## Shared fitted art for drawing, courtyard cover and input.
 var plots: Array[CitadelBuildings.Plot] = []
 var _world: SimWorld
@@ -39,6 +41,7 @@ var _masonry: int = 0
 var _works: int = -1
 var _labels := Labels.new()
 var _capped := "summer"
+var _castle: int = 0
 
 
 func _ready() -> void:
@@ -83,11 +86,13 @@ func render(
 		and not replotted
 		and masonry == _masonry
 		and season == _capped
+		and castle == _castle
 	):
 		return
 	if season != _capped:
 		_capped = season
 		material = SeasonCap.material(season)
+	_castle = castle
 	_buildings = buildings.duplicate()
 	_masonry = masonry
 	_works = works
@@ -106,7 +111,9 @@ func _draw() -> void:
 		SiegeView.held_labels.clear()
 		SiegeView.hold_labels = true
 		WallGrowth.bare = season in ["winter", "ash"]
+		CastleDress.act = _castle
 		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)
+		CastleDress.act = 0
 		WallGrowth.bare = false
 		SiegeView.hold_labels = false
 		_labels.held = SiegeView.held_labels.duplicate()

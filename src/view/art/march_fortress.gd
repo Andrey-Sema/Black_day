@@ -135,7 +135,7 @@ static func ring_corners(
 	var middle_y := wall.bounds.get_center().y
 	for index in wall.ring.corners.size():
 		var corner := wall.ring.corners[index]
-		if (corner.y >= middle_y) == near and _corner_stands(wall, corner):
+		if (corner.y >= middle_y) == near and corner_stands(wall, corner):
 			var foot := BattleSpace.project(corner)
 			stamp(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS)
 			_grow(canvas, corner_cell(index, masonry), foot, light, RING_CORNERS, look)
@@ -145,7 +145,7 @@ static func corner_cell(corner: int, masonry: int) -> int:
 	return clampi(masonry, 0, KeepWorks.MAX_RANK) * 4 + corner
 
 
-static func _corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
+static func corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
 	if is_equal_approx(corner.x, wall.x) and wall.section_at(corner.y).hp > 0:
 		return true
 	# At the boundary of a vertical band, Rect2 excludes its far endpoint. Sample slightly

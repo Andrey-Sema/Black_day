@@ -109,12 +109,12 @@ func test_late_budget_reaches_the_ceiling_without_a_second_night_purse() -> void
 	assert_eq(DataConvert.to_int(ordinary["story_budget"]), 112000)
 
 
-func test_last_act_falls_back_to_the_route_atlas_with_all_nine_clickable_pins() -> void:
+func test_last_act_has_its_painted_map_with_all_nine_clickable_pins() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var board := RouteBoard.new()
 	var profile := StoryProfile.new()
 	board.bind(db.story, profile, 9, "dawn_citadel", "")
 	assert_eq(board.get_child_count(), 9)
 	assert_true(board._points.has("dawn_citadel"))
-	assert_true(board._map_texture == null)
+	assert_true(board._map_texture != null)
 	board.free()

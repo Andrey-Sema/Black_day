@@ -630,3 +630,5 @@
 | `assets/art/fortress/march/ring_corners.png` | угловые стыки кольцевой стены из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-corners` | ассет проекта | 2026-12-06 |
 | `assets/art/units/townsfolk/townsfolk_00_0.png` … `townsfolk_11_4.png` | 12 жителей × 5 раскрасок из авторской 3D-геометрии Black Day, Blender, `tools/art/bake_townsfolk.py` | ассет проекта | 2026-12-06 |
 | `assets/art/units/townsfolk/townsfolk_loads.png` | ноши жителей (мешок, ведро, корзина), Blender, `tools/art/bake_townsfolk.py --loads` | ассет проекта | 2026-12-06 |
+| `assets/art/fortress/castle/castle_1.png` … `castle_9.png`, `castles.json` | башни замка девяти актов, авторская геометрия и кладка Black Day, `tools/art/paint_castle.py` (набор `paint_kit.py`) | ассет проекта | 2026-12-07 |
+| `assets/art/ui/map/act_6.png` … `act_9.png` | карты актов 6–9, собраны из собственных карт актов 1–5 (кадрирование, отражение, цветокоррекция), `tools/art/derive_act_maps.py` | ассет проекта | 2026-12-07 |

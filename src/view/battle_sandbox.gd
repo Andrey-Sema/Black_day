@@ -362,6 +362,7 @@ func _process(delta: float) -> void:
 		_scene_season = CountryScene.named(scene_id).season
 	var frozen := world.front != null and world.front.weather == "winter"
 	_landscape.season = "winter" if frozen else _scene_season
+	_landscape.castle = CastleDress.act_of(db.story, scene_id)
 	_landscape.render(
 		world,
 		view,

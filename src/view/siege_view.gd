@@ -35,8 +35,9 @@ static func terrain(
 	var events := siege.castle_events
 	if events != null:
 		_relief_convoys(canvas, world, events, true, light)
+	var postern := Vector2.INF
 	if wall.ring != null:
-		var postern := CampaignDeployment.north_postern(wall) if events != null else Vector2.INF
+		postern = CampaignDeployment.north_postern(wall) if events != null else Vector2.INF
 		var opened := events != null and events.postern_open(world)
 		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, postern, opened)
 	if events != null:
@@ -53,10 +54,14 @@ static func terrain(
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry, look)
 	if wall.ring != null:
+		# The castle's corner and flanking towers (CastleDress): the far ones stand behind the
+		# near curtain, the near ones over it.
+		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern)
 		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
+		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
