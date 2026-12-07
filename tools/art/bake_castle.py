@@ -289,8 +289,10 @@ def _top(b, M, d, spec, outline, out):
     B.battlements(b, M["dressed"], ring, deck, merlon=5.4 if r > 35 else 4.4,
                   gap=3.6 if r > 35 else 3.0, height=6.0 if r > 35 else 5.0)
     if top == "beacon":
-        _brazier(b, M, 0, 0, deck)
-        return (14.0, 8.0, deck + 26)
+        # The beacon is the act's sign: larger than life, so it reads at the game's size.
+        with b.scaled((0, 0, deck), 2.0):
+            _brazier(b, M, 0, 0, deck)
+        return (22.0, 10.0, deck + 40)
     if top == "bastion":
         return _bastion_works(b, M, d, spec, outline, out, deck)
     # A hatch to the stair on the deck.
