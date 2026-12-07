@@ -61,9 +61,28 @@ class Builder:
     def scaled(self, pivot, factor):
         """Pieces made inside grow by `factor` (a number or x, y, z) about `pivot` when the
         block ends: a trade's sign prop drawn larger than life, as the painted buildings do,
-        so it reads at the game's size. Pieces are marked in an int layer as they are made
-        (vertex references and index ranges do not survive cones and icospheres, which free
-        vertices); a nested block hands its pieces to the outer one when it ends."""
+        so it reads at the game's size."""
+        p = Vector(pivot)
+        f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
+        with self._moved(lambda d: p + Vector((d.x * f.x, d.y * f.y, d.z * f.z)), p):
+            yield
+
+    @contextmanager
+    def turned(self, pivot, angle):
+        """Pieces made inside turn by `angle` (radians, counter-clockwise from above) about
+        the vertical through `pivot` when the block ends: a dormer built on the south face
+        and carried round to the next face of a polygon."""
+        p = Vector(pivot)
+        c, s = math.cos(angle), math.sin(angle)
+        with self._moved(lambda d: p + Vector((d.x * c - d.y * s, d.x * s + d.y * c, d.z)), p):
+            yield
+
+    @contextmanager
+    def _moved(self, move, pivot):
+        """Applies `move` (offset from `pivot` -> new position) to the pieces made inside.
+        Pieces are marked in an int layer as they are made (vertex references and index
+        ranges do not survive cones and icospheres, which free vertices); a nested block
+        hands its pieces to the outer one when it ends."""
         self._blocks += 1
         block = self._blocks
         outer = self._open[-1] if self._open else 0
@@ -72,14 +91,11 @@ class Builder:
             yield
         finally:
             self._open.pop()
-            p = Vector(pivot)
-            f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
             for bm, _, _ in self._meshes.values():
                 mark = bm.verts.layers.int["block"]
                 for v in bm.verts:
                     if v[mark] == block:
-                        d = v.co - p
-                        v.co = p + Vector((d.x * f.x, d.y * f.y, d.z * f.z))
+                        v.co = move(v.co - pivot)
                         v[mark] = outer
 
     def box(self, mat, center, size, rot=(0.0, 0.0, 0.0), variation=None):

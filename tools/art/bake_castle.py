@@ -30,7 +30,7 @@ OUT_DIR = ROOT / "assets/art/fortress/castle"
 sys.path.insert(0, str(ART))
 
 DEPTH, HEIGHT = .66, .75
-CELL_W, CELL_H, FOOT = 240, 340, 84
+CELL_W, CELL_H, FOOT = 340, 340, 84
 CELLS = [("ne", (1, -1)), ("nw", (-1, -1)), ("sw", (-1, 1)), ("se", (1, 1)),
          ("n", (0, -1)), ("s", (0, 1)), ("w", (-1, 0))]
 SCALE = 2  # atlas px per screen px (CastleDress.ATLAS_SCALE)
@@ -254,8 +254,10 @@ def _top(b, M, d, spec, outline, out):
                            kind=roof, ridges=M["ridge"])
             apex = h + rise
             if top == "spire":
-                for x in (-r * .34, r * .34):
-                    _lucarne(b, M, x, -r * .62, h + 14, cover)
+                # On the three faces the camera sees: the south one and the two diagonals.
+                for turn in (-math.pi / 4, 0.0, math.pi / 4):
+                    with b.turned((0, 0, 0), turn):
+                        _lucarne(b, M, r, h, cover)
         b.box(M["gold"], (0, 0, apex + 1.2), (2.2, 2.2, 2.2))
         return (0.0, 0.0, apex + POLE)
     if top == "hoarding":
@@ -368,12 +370,42 @@ def _brazier(b, M, x, y, z):
             [(0, 2, 1), (0, 1, 3), (1, 2, 3), (2, 0, 3)])
 
 
-def _lucarne(b, M, x, y, z, cover):
-    """A dormer on a spire's foot: a stone front with a dark light and a small gable."""
-    b.box(M["dressed"], (x, y, z + 4.5), (7.0, 6.0, 9.0))
-    b.box(M["void"], (x, y - 3.1, z + 4.2), (2.6, .6, 5.2))
+def _lucarne(b, M, apothem, eave, cover):
+    """A dormer on a spire's south face, standing on the slope just above the eave: a stone
+    front with a round-headed light, cheeks running back into the spire and its own gabled
+    roof with a ridge, so the spire reads as a roof with rooms in it, not a cone of slate."""
+    w, wall, gable, deep = 13.0, 10.5, 7.0, 19.0
+    front = -(apothem + 2.6)  # out over the eave course, which runs at the face + 3.2
+    back = front + deep  # well inside the slope
+    z0 = eave + 1.0
+    z1, z2 = z0 + wall, z0 + wall + gable
+    half = w / 2
+    outline = [(-half, z0), (half, z0), (half, z1), (0.0, z2), (-half, z1)]
+    verts = [(x, front, z) for x, z in outline] + [(x, back, z) for x, z in outline]
+    faces = [(4, 3, 2, 1, 0), (5, 6, 7, 8, 9)] + [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i)
+                                                  for i in range(5)]
+    b.solid(M["dressed"], verts, faces)
+    # The light: a dark round-headed opening in a dressed surround, a sill under it.
+    light = 4.6
     for side in (-1, 1):
-        b.beam(cover, (x + side * 4.6, y - 3.4, z + 8.6), (x, y - 3.4, z + 13.4), 1.2, 6.0)
+        b.box(M["dressed"], (side * (light / 2 + .9), front - .5, z0 + 4.4), (1.8, 1.2, 7.6))
+    b.box(M["void"], (0, front - .3, z0 + 4.0), (light, .8, 6.4))
+    for k in range(6):
+        a = math.pi * (k + .5) / 6
+        b.box(M["void"], (light / 2 * math.cos(a), front - .3,
+                          z0 + 7.2 + light / 2 * math.sin(a) * .8), (1.3, .8, 1.3))
+    b.box(M["dressed"], (0, front - .5, z0 + 10.2), (light + 3.4, 1.2, 1.2))
+    b.box(M["dressed"], (0, front - .9, z0 + .4), (light + 3.6, 2.0, .9))
+    # Its roof: two slabs from the cheeks to a ridge, proud of the front, and a finial.
+    lip, t = 1.6, 1.3
+    for side in (-1, 1):
+        x0, zl, zu = side * (half + 1.5), z1 - 1.0, z2 + .6
+        quad = [(x0, zl), (0.0, zu), (0.0, zu + t), (x0, zl + t)]
+        pts = [(x, front - lip, z) for x, z in quad] + [(x, back, z) for x, z in quad]
+        b.solid(cover, pts, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2),
+                             (2, 6, 7, 3), (3, 7, 4, 0)])
+    b.log(M["ridge"], (0, front - lip, z2 + t + .4), (0, back, z2 + t + .4), .8, sides=6)
+    b.box(M["gold"], (0, front - lip + .4, z2 + t + 1.6), (1.4, 1.4, 1.8))
 
 
 def _bastion_works(b, M, d, spec, outline, out, deck):
