@@ -644,6 +644,34 @@ def grade(img):
     return Image.fromarray(out.round().astype(np.uint8), "RGBA")
 
 
+HAZE = 24
+
+
+def haze(v):
+    return 0 if v < HAZE else min(v, 2 * (v - HAZE))
+
+
+def own_shadow(alpha):
+    """Keep only what touches the tower: the sheet is one scene, so a tall neighbour's
+    shadow falls into this cell as a loose patch with no body in it."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(alpha)
+    seen = a > 0
+    keep = a > 200
+    while True:
+        grown = keep.copy()
+        grown[1:] |= keep[:-1]
+        grown[:-1] |= keep[1:]
+        grown[:, 1:] |= keep[:, :-1]
+        grown[:, :-1] |= keep[:, 1:]
+        grown &= seen
+        if (grown == keep).all():
+            break
+        keep = grown
+    return Image.fromarray(np.where(keep, a, 0).astype(np.uint8), "L")
+
+
 def pack(raw):
     from PIL import Image
     index_path = OUT_DIR / "castles.json"
@@ -658,8 +686,9 @@ def pack(raw):
         cells = []
         for i, entry in enumerate(meta["cells"]):
             cell = grid.crop((i * cw, 0, (i + 1) * cw, ch))
-            # The catcher leaves a faint haze of alpha over the cell: only a real shadow stays.
-            alpha = cell.getchannel("A").point(lambda v: 0 if v < 10 else v)
+            # The catcher leaves a faint haze of alpha over the cell, square at the holdouts'
+            # edges: only a real shadow stays, its soft rim eased in from the cut.
+            alpha = own_shadow(cell.getchannel("A").point(haze))
             cell.putalpha(alpha)
             box = alpha.point(lambda v: 255 if v > 0 else 0).getbbox()
             part = cell.crop(box)
