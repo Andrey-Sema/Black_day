@@ -35,6 +35,14 @@ func test_three_days_raid_checkpoint_and_economy_cap() -> void:
 		CampaignFort.change(state, db, SiegeCommand.Action.BUILD_TOWER, center + spacing, &"arrow"),
 		""
 	)
+	# A third (0.26.0): the castle's corner towers shoot now, and the enemy, who steers clear of
+	# the fire it takes, presses the middle of the front harder.
+	assert_eq(
+		CampaignFort.change(
+			state, db, SiegeCommand.Action.BUILD_TOWER, center - spacing * 3, &"arrow"
+		),
+		""
+	)
 	# 0.21.0: the keep's cannon fires only into its sector; facing straight out it leaves the
 	# wall foot towards the gate blind, so the garrison turns it there as a player would.
 	for site: String in state.fort["towers"]:
