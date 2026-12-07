@@ -543,6 +543,10 @@ def render(act):
 # their finest detail to the walls' level, keeping each act's own stone and roofs (0.26.0).
 WALL_LUMA = 118.0
 WALL_SPREAD = 23.0
+# The walls' colour per unit of luminance (warm, yellowish stone): towers painted cooler
+# read as stuck on the ring; GRADE_HUE of the way toward it keeps each act's stone its own.
+WALL_HUE = (1.102, 0.987, 0.800)
+GRADE_HUE = 0.5
 GRADE_LIGHT = 0.45
 GRADE_SOFTEN = 0.55
 
@@ -559,6 +563,8 @@ def grade(sheet):
     keep = min(1.0, max(0.7, 0.5 + 0.5 * WALL_SPREAD / spread))
     target = mean + GRADE_LIGHT * (WALL_LUMA - mean)
     rgb = (rgba[..., :3] - mean) * keep + target
+    hue = rgba[..., :3][solid].mean(axis=0) / mean
+    rgb = rgb * (1.0 + GRADE_HUE * (np.array(WALL_HUE) / hue - 1.0))
     out = np.concatenate([np.clip(rgb, 0, 255), rgba[..., 3:4]], axis=2)
     # Soften on premultiplied colour so the transparent edges do not bleed dark fringes.
     pre = np.concatenate([out[..., :3] * alpha, out[..., 3:4]], axis=2)
@@ -628,7 +634,9 @@ def main():
             "atlas": "castle_%d.png" % act,
             "sides": d["sides"],
             "rear": d["rear"],
-            "corner_reach": round(d["corner"]["r"] * (0.32 if d["corner"]["shape"] != "bastion"
+            # A corner tower stands on the corner itself, the curtains running into it (pushed
+            # out along the diagonal it hung off the ring like a sticker: playtest 0.26.0).
+            "corner_reach": round(d["corner"]["r"] * (0.06 if d["corner"]["shape"] != "bastion"
                                                       else 0.18), 1),
             "flank_reach": round(d["flank"]["r"] * 0.62, 1),
             "cells": meta,

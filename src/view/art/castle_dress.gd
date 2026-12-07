@@ -7,6 +7,10 @@ extends RefCounted
 ## the postern and the garrison's own towers. View only: the walls, gates and rules of the
 ## siege stay as they are.
 
+## What one [method paint] call draws: every tower, or only the flanks or the corners (the far
+## corners go over the ring's corner closures, which are drawn after the far flanks).
+enum Part { ALL, FLANKS, CORNERS }
+
 const INDEX_PATH: String = "res://assets/art/fortress/castle/castles.json"
 const ACTS: int = 9
 ## The ring's corners in SiegeRing.corners order and their outward diagonals.
@@ -187,7 +191,8 @@ static func _clear(at: Vector2, built: Array[Vector2]) -> bool:
 
 
 ## Paints the towers on the far side ([param near] false: north and rear) or the near side
-## (south corners and flanks) of the ring, where the curtain beside them still stands.
+## (south corners and flanks) of the ring, where the curtain beside them still stands;
+## [param part] narrows it to the flanks or the corners.
 static func paint(
 	canvas: Node2D,
 	siege: SiegeBattle,
@@ -195,7 +200,8 @@ static func paint(
 	tick: int,
 	heraldry: int,
 	light: Color,
-	postern := Vector2.INF
+	postern := Vector2.INF,
+	part := Part.ALL
 ) -> void:
 	var wall := siege.fortress
 	if wall.ring == null:
@@ -208,6 +214,9 @@ static func paint(
 	for tower in placements(siege, plan, postern):
 		var south := tower.ground.y > middle and tower.cell != "w"
 		if south != near or not plan.rects.has(tower.cell) or not _stands(wall, tower):
+			continue
+		var corner := tower.cell in CORNER_CELLS
+		if (part == Part.FLANKS and corner) or (part == Part.CORNERS and not corner):
 			continue
 		var rect := plan.rects[tower.cell]
 		var foot := BattleSpace.project(tower.ground)

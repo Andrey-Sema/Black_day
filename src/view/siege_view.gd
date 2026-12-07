@@ -56,12 +56,16 @@ static func terrain(
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry, look)
 	if wall.ring != null:
-		# The castle's corner and flanking towers (CastleDress): the far ones stand behind the
-		# near curtain, the near ones over it.
-		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern)
+		# The castle's flanking and corner towers (CastleDress): the far flanks stand behind the
+		# near curtain, the near ones over it. A corner tower stands on its corner, over the
+		# closure where its two curtains meet: they run into it instead of past it.
+		var flanks := CastleDress.Part.FLANKS
+		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, flanks)
 		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look, doors, opened)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
+		var corners := CastleDress.Part.CORNERS
+		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, corners)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
 		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
 	for section in wall.segments:
