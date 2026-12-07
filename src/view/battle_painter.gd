@@ -22,38 +22,55 @@ static func markers(
 ) -> void:
 	var cull := shown.has_area()
 	var area := shown.grow(MARKER_REACH)
+	if snapshot.indexed_marks and selection.is_empty():
+		for i in snapshot.unselected_marks:
+			_marker(canvas, snapshot, i, false, alpha, drawn, cull, area)
+		return
 	for i in snapshot.ids.size():
 		var kind := snapshot.kinds[i]
 		var marked := selection.has(snapshot.squads[i])
-		var ratio := snapshot.health[i]
-		var wounded := ratio < 1.0
-		if not marked and not wounded and (kind & BattleSnapshot.HERO) == 0:
+		if not marked and snapshot.health[i] >= 1.0 and (kind & BattleSnapshot.HERO) == 0:
 			continue
-		var id := snapshot.ids[i]
-		var pos: Vector2
-		if drawn.has(id):
-			pos = drawn[id]
+		_marker(canvas, snapshot, i, marked, alpha, drawn, cull, area)
+
+
+static func _marker(
+	canvas: Node2D,
+	snapshot: BattleSnapshot,
+	i: int,
+	marked: bool,
+	alpha: float,
+	drawn: Dictionary[int, Vector2],
+	cull: bool,
+	area: Rect2
+) -> void:
+	var kind := snapshot.kinds[i]
+	var id := snapshot.ids[i]
+	var pos: Vector2
+	if drawn.has(id):
+		pos = drawn[id]
+	else:
+		pos = snapshot.mark_position(i, alpha)
+	if cull and not area.has_point(pos):
+		return
+	if marked:
+		if kind & BattleSnapshot.FLYER:
+			canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
+			canvas.draw_arc(Vector2.ZERO, snapshot.radii[i] + 3.0, 0.0, TAU, 16, RING, 1.8)
+			canvas.draw_set_transform(Vector2.ZERO)
 		else:
-			pos = snapshot.mark_position(i, alpha)
-		if cull and not area.has_point(pos):
-			continue
-		if marked:
-			if kind & BattleSnapshot.FLYER:
-				canvas.draw_set_transform(pos, 0.0, Vector2(1.0, 0.4))
-				canvas.draw_arc(Vector2.ZERO, snapshot.radii[i] + 3.0, 0.0, TAU, 16, RING, 1.8)
-				canvas.draw_set_transform(Vector2.ZERO)
-			else:
-				var footprint := TacticalGrid.footprint(
-					pos, kind & BattleSnapshot.CAVALRY != 0, snapshot.facings[i]
-				)
-				TacticalGrid.highlight(canvas, footprint)
-		if kind & BattleSnapshot.HERO:
-			hero_mark(canvas, pos)
-		if wounded:
-			var width := snapshot.radii[i] * 1.6
-			var top := pos + Vector2(-width * 0.5, -37.0)
-			canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)
-			canvas.draw_rect(Rect2(top, Vector2(width * ratio, 3.0)), BAR)
+			var footprint := TacticalGrid.footprint(
+				pos, kind & BattleSnapshot.CAVALRY != 0, snapshot.facings[i]
+			)
+			TacticalGrid.highlight(canvas, footprint)
+	if kind & BattleSnapshot.HERO:
+		hero_mark(canvas, pos)
+	var ratio := snapshot.health[i]
+	if ratio < 1.0:
+		var width := snapshot.radii[i] * 1.6
+		var top := pos + Vector2(-width * 0.5, -37.0)
+		canvas.draw_rect(Rect2(top, Vector2(width, 3.0)), BAR_BACK)
+		canvas.draw_rect(Rect2(top, Vector2(width * ratio, 3.0)), BAR)
 
 
 ## Marks a hero, on either side, with a golden ring at the feet so the player can find them in

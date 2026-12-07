@@ -62,6 +62,7 @@ var _air := Node2D.new()
 ## itself draws only what needs the world: smoke and lamplight, on frames that have it.
 var _moving := Node2D.new()
 var _snapshot := BattleSnapshot.new()
+var _index_marks: bool = OS.has_feature("android")
 var _captured: SimWorld
 var _tower_weapons: Node2D
 var _atmosphere := BattleAtmosphere.new()
@@ -272,7 +273,7 @@ func update(
 	_shown = camera.visible_area()
 	var cull := SoldierArt._snapped(_shown.grow(SNAPSHOT_MARGIN))
 	if world != _captured or _snapshot.stale(world.tick, cull):
-		_snapshot.capture(world, cull)
+		_snapshot.capture(world, cull, _index_marks)
 		_captured = world
 	talk.events(_talk_queue, world, _shown)
 	_talk_queue.clear()
@@ -470,15 +471,23 @@ func _paint_moving() -> void:
 		_paint(canvas, effect)
 	var zoom := get_global_transform_with_canvas().get_scale().x
 	var size := clampf(12.5 / maxf(zoom, 0.1), 6.0, 34.0)
+	if snapshot.indexed_marks:
+		for i in snapshot.shield_marks:
+			_paint_shield(snapshot, drawn, i, size)
+		return
 	for i in snapshot.ids.size():
 		if snapshot.kinds[i] & BattleSnapshot.SHIELD:
-			var id := snapshot.ids[i]
-			var foot: Vector2 = drawn[id] if drawn.has(id) else snapshot.mark_position(i, _alpha)
-			var at := foot - Vector2(0, 56 + size)
-			canvas.draw_line(
-				at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true
-			)
-			HeroMarker.draw_on(canvas, at, size)
+			_paint_shield(snapshot, drawn, i, size)
+
+
+func _paint_shield(
+	snapshot: BattleSnapshot, drawn: Dictionary[int, Vector2], i: int, size: float
+) -> void:
+	var id := snapshot.ids[i]
+	var foot: Vector2 = drawn[id] if drawn.has(id) else snapshot.mark_position(i, _alpha)
+	var at := foot - Vector2(0, 56 + size)
+	_moving.draw_line(at + Vector2(0, size), foot - Vector2(0, 51), HeroMarker.GOLD, 1.6, true)
+	HeroMarker.draw_on(_moving, at, size)
 
 
 func _paint_flyers() -> void:
