@@ -37,8 +37,6 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 }
 ## The bow school wears its second picture from this research stage on (BowSchool, 0.26.0).
 const SCHOOL_DRESSED: int = 2
-## Set around a draw by LandscapeLayer: the castle upgrade's rank (the keep's dress).
-static var keep_rank: int = 0
 ## The upgrades are baked at 4 px per world px and drawn at that size, never narrower than the
 ## first level's plot width.
 const UPGRADED_DENSITY: float = 4.0
@@ -93,6 +91,9 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 	"mercenary_camp": Vector2(90.0, TOWN_ROW),
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
+
+## Set around a draw by LandscapeLayer: the castle upgrade's rank (the keep's dress).
+static var keep_rank: int = 0
 
 
 ## A fitted sprite stays pinned to its simulation foot, including files with an uneven pivot.

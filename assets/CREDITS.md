@@ -318,6 +318,7 @@
 | `assets/art/units/painted/witch_hunter.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/keep_2.png`, `keep_3.png` | донжон `keep.png` в убранстве рангов замка (знамёна, штандарты, герб), рисунок `tools/art/paint_keep_ranks.py` | ассет проекта | 2026-12-07 |
 | `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/towers.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/catapult_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |

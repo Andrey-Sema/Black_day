@@ -291,3 +291,17 @@ func test_chalk_coasts_paint_white_bluffs_and_crags_a_gorge() -> void:
 		"silver_quay stands in woods"
 	)
 	ground.free()
+
+
+func test_country_life_draws_only_what_is_on_screen() -> void:
+	var life := CountryLife.new()
+	assert_true(life._seen().has_point(Vector2(90000.0, -90000.0)), "no viewport: everything")
+	tree.root.add_child(life)
+	var seen := life._seen()
+	assert_true(seen.size.x < 100000.0, "in a viewport: the screen and a margin round it")
+	assert_true(seen.has_point(Vector2(10.0, 10.0)))
+	life.position = Vector2(-5000.0, 0.0)  # the camera looks elsewhere
+	assert_false(life._seen().has_point(Vector2(10.0, 10.0)))
+	assert_true(life._seen() != seen, "a new view asks for a redraw (set_clock)")
+	life.queue_free()
+	await frames(1)
