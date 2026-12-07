@@ -150,7 +150,7 @@ def tower(b, M, d, spec, out, corner, far):
     B = _B()
     shape, r, h = spec["shape"], spec["r"], spec["h"]
     outline = outline_of(spec, out)
-    course = 5.4 if not d.get("brick") else 2.6
+    course = 5.4 if not d.get("brick") else 2.2
     long = (1.4, 2.4) if not d.get("brick") else (1.9, 2.3)
     body = M["body"]
     plinth = 15.0 if corner else 11.0
@@ -433,7 +433,7 @@ def _gate_bay(b, M, d, spec, out):
           (x1 - x0 - 1.8, depth - recess - .6, top))
     hole = B.gate_hole(BAY_HALF, GATE_W, GATE_H, WALL_H)
     B.face_ashlar(b, M["body"], (x0, y), (x1, y), WALL_H - 6, top,
-                  course=5.4 if not brick else 2.6,
+                  course=5.4 if not brick else 2.2,
                   long=(1.4, 2.4) if not brick else (1.9, 2.3), holes=(hole,))
     for side in (-1, 1):
         # Quoins on the bay's front corners.
@@ -556,8 +556,12 @@ def materials(d):
     M["bed"] = mat("bed %s" % stone, "".join("%02x" % int(c * .8) for c in rgb), vary=0,
                    cavity=.3, wear=0)
     M["gold"] = mat("brass", "b08a48", vary=.08, cavity=.4, wear=.6, rough=.45, metal=.5)
-    M["shingle"] = mat("shingle", "6c5440", vary=.24, mottle=(.85, 1.12), grain=(.3, .3, 3.0),
-                       cavity=.7, cavity_reach=1.2, wear=.3, scan="planks", scan_size=14)
+    M["shingle"] = mat("shingle", "6c5440", vary=.14, mottle=(.88, 1.1), grain=(.3, .3, 3.0),
+                       cavity=.5, cavity_reach=1.0, wear=.3, scan="planks", scan_size=14)
+    # The roof's deck shows between the courses: the cover's own colour in shade, not black
+    # (a near-black deck read as missing tiles).
+    deck = {"slate": "3a3f48", "tile": "5a3428", "shingle": "3e3024"}[d["roof"]]
+    M["underlay"] = mat("deck %s" % d["roof"], deck, vary=0, cavity=.3, wear=0)
     M["ridge"] = mat("ridge", "3c3a3a", vary=.1, cavity=.4, wear=.3)
     M["ember"] = mat("ember", "8a3414", vary=0, cavity=0, wear=0)
     for role in ("body", "mortar", "flag", "bed", "slate", "tile", "shingle", "underlay"):

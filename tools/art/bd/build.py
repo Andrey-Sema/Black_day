@@ -1051,8 +1051,8 @@ def polygon_roof(b, deck, cover, outline, z, h, overhang=2.0, kind="slate", tile
     apex = Vector((cx, cy, z + h))
     b.solid(deck, [(x, y, low) for x, y in eave] + [tuple(apex)],
             [tuple(range(n - 1, -1, -1))] + [(i, (i + 1) % n, n) for i in range(n)], .5)
-    tile_w, course, tile_l, t = {"slate": (3.0, 2.0, 4.0, .5), "tile": (3.2, 2.4, 4.6, .9),
-                                 "shingle": (3.4, 2.6, 4.8, .7)}[kind]
+    tile_w, course, tile_l, t = {"slate": (3.4, 2.2, 4.4, .5), "tile": (3.4, 2.4, 4.8, .9),
+                                 "shingle": (4.2, 2.4, 5.4, .7)}[kind]
     if tile:
         tile_w, course, tile_l, t = tile
     for i in range(n):
@@ -1073,11 +1073,13 @@ def polygon_roof(b, deck, cover, outline, z, h, overhang=2.0, kind="slate", tile
             u = -half_w - (tile_w / 2 if row % 2 else 0)
             while u < half_w:
                 w = tile_w * rng.uniform(.8, 1.2)
+                if half_w - (u + w) < .9:
+                    w = half_w - u  # no sliver left at the hip: the last slate takes it
                 a, c = max(u, -half_w), min(u + w, half_w)
-                if c - a > .7:
+                if c - a > .5:
                     at = mid + up * (s + tile_l / 2) + along * ((a + c) / 2) \
                         + normal * (t / 2 + .2)
-                    _oriented(b, cover, at, (c - a - .25, tile_l, t), along, up)
+                    _oriented(b, cover, at, (c - a - .2, tile_l, t), along, up)
                 u += w
             s += course * rng.uniform(.94, 1.06)
             row += 1
