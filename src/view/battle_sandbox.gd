@@ -68,6 +68,7 @@ func _ready() -> void:
 	_hud.siege_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.building_popup.requested.connect(_campaign.receive)
+	_hud.building_popup.place_requested.connect(_siege_requests.placing.arm)
 	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
 	_hud.story.requested.connect(_request_story)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)

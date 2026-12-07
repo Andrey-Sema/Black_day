@@ -165,7 +165,7 @@ const BUILDINGS: Dictionary[String, String] = {
 		"House: townsfolk (12 to 42 by level; 6 come at once, +2 a morning, +3 with a"
 		+ " market). Every townsman pays 4–6 gold each morning. A townsman refills a squad"
 		+ " (2 soldiers up to tier 2, 1 above; tiers up to level + 1) or works the quarry."
-		+ " Six levels."
+		+ " Up to six houses, each one a level; place them in the courtyard or outside the walls."
 	),
 	"quarry":
 	(

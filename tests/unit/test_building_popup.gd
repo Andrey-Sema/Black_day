@@ -288,14 +288,20 @@ func test_market_preorder_uses_the_selected_category() -> void:
 	_popup.free()
 
 
-func test_the_house_explains_what_the_next_level_unlocks() -> void:
+func test_the_house_explains_the_next_house_and_places_it_on_the_field() -> void:
 	_popup.open("house", Vector2(400, 300), Vector2(1600, 900))
 	_popup.refresh(_state, _world)
 	assert_true(
-		_popup._note.text.contains(tr("Next level: %d townsfolk, squads up to tier %d.") % [20, 3])
+		_popup._note.text.contains(tr("Next house: %d townsfolk, squads up to tier %d.") % [20, 3])
 	)
+	var placed: Array[StringName] = []
+	_popup.place_requested.connect(
+		func(_operation: SiegeCommand.Action, profile: StringName) -> void: placed.append(profile)
+	)
+	var asked := _asked.size()
 	_button("house_up").pressed.emit()
-	assert_eq(_asked.back(), PackedStringArray(["build", "house"]))
+	assert_eq(placed, [&"house"] as Array[StringName], "a new house is placed by the player")
+	assert_eq(_asked.size(), asked, "not raised in place")
 	assert_eq(_state.build(_db, "house"), "")
 	assert_eq(Settlement.reserve_cap(_state), 20)
 	assert_eq(Settlement.refill_tier(Settlement.house_level(_state)), 3)

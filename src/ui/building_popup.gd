@@ -9,6 +9,8 @@ extends PanelContainer
 
 signal requested(action: String, argument: String)
 signal page_requested(id: StringName)
+## A building to place on the field (a new house), as the command bar's build tiles.
+signal place_requested(operation: SiegeCommand.Action, profile: StringName)
 
 ## Buildings that open the popup.
 const KINDS: Array[String] = [
@@ -106,7 +108,14 @@ func _init() -> void:
 	_add("smithy_more", "+ Worker", "smithy_crew", "1", "Assign a townsman to the smithy.")
 	_add("smithy_up", "Upgrade", "build", "smithy", "Raise the smithy a level.")
 	_add("market_up", "Upgrade", "build", "market", "Raise the market a level.")
-	_add("house_up", "Upgrade", "build", "house", "Upgrade housing for more reservists.")
+	_add(
+		"house_up",
+		"Build a house",
+		"build",
+		"house",
+		"Place another house: in the courtyard or outside the walls."
+	)
+	_buttons["house_up"].pressed.connect(_place_house)
 	_add("repeat", "Hire like yesterday", "repeat_hires", "", "Hire yesterday's squads again.")
 	var army := Button.new()
 	army.focus_mode = Control.FOCUS_NONE
@@ -124,9 +133,15 @@ func _add(
 	button.focus_mode = Control.FOCUS_NONE
 	button.text = text
 	button.tooltip_text = tip
-	button.pressed.connect(func() -> void: requested.emit(action, argument))
+	if key != "house_up":  # a house is placed on the field (_place_house), not raised in place
+		button.pressed.connect(func() -> void: requested.emit(action, argument))
 	(parent if parent != null else _actions).add_child(button)
 	_buttons[key] = button
+
+
+func _place_house() -> void:
+	hide()
+	place_requested.emit(SiegeCommand.Action.BUILD_BUILDING, &"house")
 
 
 ## The interactive keep building under [param canvas_point] (battlefield canvas), or null.
@@ -523,8 +538,7 @@ func _house(state: CampaignState, managing: bool) -> void:
 	var capacity := Settlement.reserve_cap(state)
 	var current_tier := Settlement.refill_tier(level)
 	_state.text = (
-		tr("Housing level %d/%d · townsfolk %d/%d")
-		% [level, limit, TownLife.population(state), capacity]
+		tr("Houses %d/%d · townsfolk %d/%d") % [level, limit, TownLife.population(state), capacity]
 	)
 	_note.text = (
 		tr("Free reservists: %d. They refill squads up to tier %d or work the quarry.")
@@ -534,11 +548,11 @@ func _house(state: CampaignState, managing: bool) -> void:
 		var next_tier := Settlement.refill_tier(level + 1)
 		var next_cap := Settlement.housing_capacity(state.settlement_rules, level + 1)
 		_note.text += (
-			"\n" + tr("Next level: %d townsfolk, squads up to tier %d.") % [next_cap, next_tier]
+			"\n" + tr("Next house: %d townsfolk, squads up to tier %d.") % [next_cap, next_tier]
 		)
 	var upgrade := _buttons["house_up"]
 	upgrade.visible = state.can_build("house")
-	upgrade.text = tr("Upgrade · %d g") % state.building_price("house")
+	upgrade.text = tr("Build a house · %d g") % state.building_price("house")
 	upgrade.disabled = not managing or state.gold < state.building_price("house")
 
 

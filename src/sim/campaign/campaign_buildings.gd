@@ -64,6 +64,10 @@ static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector
 	if kind == "tenement" and index > 0:
 		var side := 1.0 if index % 2 == 1 else -1.0
 		offset.y += side * (369.0 * int(index % 2 == 1) + 123.0 * (index / 2))
+	elif kind == "house" and index > 0:
+		# More houses go on along the settlement row, west first, then the town row
+		# (clear_site moves one off a neighbour).
+		offset += Vector2(-140.0 * float((index + 1) / 2) * (1.0 if index % 2 else -1.0), 0.0)
 	elif kind == "barracks" and index > 0:
 		offset.x += 124.0 * ((index + 1) / 2)
 		offset.y += 136.0 if index % 2 else -136.0

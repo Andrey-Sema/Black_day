@@ -35,11 +35,13 @@ static func terrain(
 	var events := siege.castle_events
 	if events != null:
 		_relief_convoys(canvas, world, events, true, light)
-	var postern := Vector2.INF
+	# The doors in the north and south walls (WallDoors): the townsfolk's way out to the
+	# village, and the north one the relief convoy's postern.
+	var doors := WallDoors.points(wall)
+	var postern := doors[0] if not doors.is_empty() else Vector2.INF
+	var opened := WallDoors.open or (events != null and events.postern_open(world))
 	if wall.ring != null:
-		postern = CampaignDeployment.north_postern(wall) if events != null else Vector2.INF
-		var opened := events != null and events.postern_open(world)
-		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, postern, opened)
+		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, doors, opened)
 	if events != null:
 		_relief_convoys(canvas, world, events, false, light)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
@@ -57,7 +59,7 @@ static func terrain(
 		# The castle's corner and flanking towers (CastleDress): the far ones stand behind the
 		# near curtain, the near ones over it.
 		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern)
-		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look)
+		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look, doors, opened)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
@@ -127,8 +129,8 @@ static func _ring_sections(
 	light: Color,
 	masonry: int,
 	look: int = 0,
-	postern := Vector2.INF,
-	postern_open: bool = false
+	doors := PackedVector2Array(),
+	doors_open: bool = false
 ) -> void:
 	var wall := siege.fortress
 	for section in wall.ring.pieces:
@@ -138,8 +140,8 @@ static func _ring_sections(
 			if is_equal_approx(block.position.y, section.band.x):
 				MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
 		var ground := wall.center(section)
-		if ground == postern and section.hp > 0 and not section.dismantled:
-			CastlePosternArt.gate(canvas, BattleSpace.project(ground), postern_open, light)
+		if ground in doors and section.hp > 0 and not section.dismantled:
+			CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
 		else:
 			MarchFortress.return_section(
 				canvas, wall, section, light, maxi(masonry, section.level - 1), look

@@ -53,8 +53,10 @@ const BUILDINGS: Array[String] = [
 const COUNTED: Array[String] = [
 	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary", "smithy"
 ]
-## Buildings raised again where they stand (a new level, no placement).
-const LEVELED: Array[String] = ["castle", "house", "market", "warehouse", "infirmary", "smithy"]
+## Buildings raised again where they stand (a new level, no placement). Houses are not: since
+## 0.26.0 every house is a building of its own, placed by the player (in the courtyard or
+## outside the walls), and the housing level is the number of houses standing.
+const LEVELED: Array[String] = ["castle", "market", "warehouse", "infirmary", "smithy"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN

@@ -3,13 +3,20 @@ extends RefCounted
 ## The landmark keep and the outer shadows of the modular rampart.
 
 const KEEP := preload(TowerArt.ART + "keep.png")
+## The keep dressed for the castle upgrades (rank 1, 2; tools/art/paint_keep_ranks.py): the
+## same building under banners and standards, taller only by the poles above it.
+const KEEP_RANKS: Array[Texture2D] = [
+	KEEP, preload(TowerArt.ART + "keep_2.png"), preload(TowerArt.ART + "keep_3.png")
+]
 const KEEP_SHADOW := preload(TowerArt.ART + "keep_shadow.png")
 const SHADOW_FOOT := Vector2(312, 66)
 
 
-## The keep standing on [param foot] (projected ground point under its gate).
-static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
-	var size := KEEP.get_size()
+## The keep standing on [param foot] (projected ground point under its gate), dressed for the
+## castle upgrade's [param rank].
+static func keep_at(canvas: Node2D, foot: Vector2, light: Color, rank: int = 0) -> void:
+	var picture := KEEP_RANKS[clampi(rank, 0, KEEP_RANKS.size() - 1)]
+	var size := picture.get_size()
 	var pivot := Vector2(size.x * 0.5, size.y - 12.0)
 	var scale := TowerArt.PIXEL_SCALE
 	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
@@ -20,7 +27,7 @@ static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
 		Color(ink, light.a)
 	)
 	canvas.draw_texture_rect(
-		KEEP, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
+		picture, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
 	)
 
 

@@ -56,3 +56,89 @@ func test_no_houses_no_townsfolk() -> void:
 	layer._process(0.1)
 	assert_eq(layer.walkers.size(), 0)
 	layer.free()
+
+
+## The world of the story's first castle with a house in the courtyard, one outside the rear
+## wall and a market.
+func _walled_town(outside_home: bool) -> SimWorld:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := StoryProfile.new().prepare(db, db.story.start)
+	state.earn("assault", 3000)
+	assert_eq(state.build(db, "market"), "")
+	var fort := CampaignBuildings.ready_fort(state, db)
+	var ring := CampaignFort.saved_battle(db, fort).fortress.ring
+	var outside := Vector2(ring.rear_x - 230.0, (ring.north_y + ring.south_y) * 0.5 + 220.0)
+	assert_eq(state.build(db, "house", outside if outside_home else Vector2.INF), "")
+	return BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+
+
+func test_the_walls_have_doors_north_and_south_in_line() -> void:
+	var world := _walled_town(false)
+	var wall := world.siege.fortress
+	var doors := WallDoors.points(wall)
+	assert_eq(doors.size(), 2, "a door in the north wall and one in the south")
+	assert_eq(doors[0], CampaignDeployment.north_postern(wall), "the north one is the postern")
+	assert_near(doors[0].x, doors[1].x, 0.01)
+	assert_eq(doors[1].y, wall.ring.south_y)
+	for door in doors:
+		var ends := WallDoors.passage(wall, door)
+		assert_true(wall.ring.courtyard.has_point(ends[0]), "the inner end is in the courtyard")
+		assert_true(wall.ring.outside(ends[1]), "the outer end is beyond the wall")
+
+
+func test_townsfolk_cross_the_walls_only_through_doors_and_gates() -> void:
+	var world := _walled_town(true)
+	var layer := TownsfolkLayer.new()
+	layer.show_town(world, 6, 0, true)
+	var home := Vector2.INF
+	for candidate in layer._homes:
+		if not layer.inside(candidate):
+			home = candidate
+	assert_true(home.is_finite(), "a home outside the walls")
+	var market: Vector2 = layer._doors["market"]
+	assert_true(layer.inside(market))
+	for trip: Array in [[home, market], [market, home]]:
+		var path := layer._route(trip[0] as Vector2, trip[1] as Vector2)
+		var crossings := 0
+		var at: Vector2 = trip[0]
+		for point in path:
+			if layer.inside(point) != layer.inside(at):
+				crossings += 1
+				assert_true(_is_passage(layer, at, point), "crossed at a door or gate")
+			at = point
+		assert_eq(crossings, 1, "in or out once")
+	layer.free()
+
+
+func test_some_townsfolk_go_out_of_the_walls_and_come_back() -> void:
+	var world := _walled_town(false)
+	var before := world.checksum()
+	var layer := TownsfolkLayer.new()
+	layer.show_town(world, 12, 0, true)
+	var went_out := 0
+	var came_back := 0
+	var was_out: Dictionary[TownsfolkLayer.Walker, bool] = {}
+	var hidden_in_wall := 0
+	for i in 3000:
+		layer._process(0.1)
+		for walker in layer.walkers:
+			var out := not layer.inside(walker.pos)
+			if out and not was_out.get(walker, false):
+				went_out += 1
+			elif not out and was_out.get(walker, false):
+				came_back += 1
+			was_out[walker] = out
+			if out and layer.hidden(walker.pos) and not walker.path.is_empty():
+				hidden_in_wall += 1
+	assert_true(went_out >= 3, "people go out to the village: %d" % went_out)
+	assert_true(came_back >= 2, "and come back: %d" % came_back)
+	assert_true(hidden_in_wall > 0, "nobody is drawn over the masonry of a passage")
+	assert_eq(world.checksum(), before)
+	layer.free()
+
+
+static func _is_passage(layer: TownsfolkLayer, a: Vector2, b: Vector2) -> bool:
+	for ends in layer._passages:
+		if (a == ends[0] and b == ends[1]) or (a == ends[1] and b == ends[0]):
+			return true
+	return false

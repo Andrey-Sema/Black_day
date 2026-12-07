@@ -42,6 +42,7 @@ var _works: int = -1
 var _labels := Labels.new()
 var _capped := "summer"
 var _castle: int = 0
+var _doors_open: bool = false
 
 
 func _ready() -> void:
@@ -59,6 +60,9 @@ func render(
 	campaign: CampaignState = null
 ) -> void:
 	var peaceful := campaign != null and campaign.can_manage()
+	if campaign != null and campaign.bow_school_stage >= CitadelBuildings.SCHOOL_DRESSED:
+		buildings = buildings.duplicate()
+		buildings["school"] = 2  # the research shows on the school (CitadelBuildings)
 	var folk := campaign.reserve if campaign != null else 0
 	var crew := campaign.quarry_crew if campaign != null else 0
 	var moved := world.siege == null and camera != _camera
@@ -87,12 +91,14 @@ func render(
 		and masonry == _masonry
 		and season == _capped
 		and castle == _castle
+		and peaceful == _doors_open
 	):
 		return
 	if season != _capped:
 		_capped = season
 		material = SeasonCap.material(season)
 	_castle = castle
+	_doors_open = peaceful
 	_buildings = buildings.duplicate()
 	_masonry = masonry
 	_works = works
@@ -112,10 +118,14 @@ func _draw() -> void:
 		SiegeView.hold_labels = true
 		WallGrowth.bare = season in ["winter", "ash"]
 		MarchFortress.cover = SeasonCap.CAPS.get(season, Color.TRANSPARENT)
+		WallDoors.open = _doors_open
+		CitadelBuildings.keep_rank = DataConvert.to_int(_buildings.get("castle"), 0)
 		CastleDress.act = _castle
 		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)
 		CastleDress.act = 0
 		MarchFortress.cover = Color.TRANSPARENT
+		WallDoors.open = false
+		CitadelBuildings.keep_rank = 0
 		WallGrowth.bare = false
 		SiegeView.hold_labels = false
 		_labels.held = SiegeView.held_labels.duplicate()
