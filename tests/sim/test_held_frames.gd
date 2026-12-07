@@ -85,6 +85,11 @@ func test_held_frames_run_on_to_the_end_of_the_step() -> void:
 
 
 func test_feedback_draws_held_frames_from_the_snapshot() -> void:
+	await _verify_held_feedback(false)
+	await _verify_held_feedback(true)
+
+
+func _verify_held_feedback(indexed: bool) -> void:
 	var world := BattleSetup.open_field(db, 3, {&"archer": 3}, {&"swordsman": 2})
 	for i in 80:
 		world.step()
@@ -92,6 +97,7 @@ func test_feedback_draws_held_frames_from_the_snapshot() -> void:
 	camera.field = Rect2(-4000, -4000, 8000, 8000)
 	var art := SoldierArt.new()
 	var feedback := BattleFeedback.new()
+	feedback._index_marks = indexed
 	feedback.soldiers = art
 	tree.root.add_child(camera)
 	tree.root.add_child(art)
@@ -105,6 +111,7 @@ func test_feedback_draws_held_frames_from_the_snapshot() -> void:
 	await frames(1)
 	var marks := feedback._snapshot.ids.size()
 	assert_true(marks > 0, "marks taken")
+	assert_eq(feedback._snapshot.indexed_marks, indexed)
 	# Held frames: the world changes under them, they draw only from the copies.
 	world.units.clear()
 	world.projectiles.active.clear()
@@ -119,3 +126,37 @@ func test_feedback_draws_held_frames_from_the_snapshot() -> void:
 	art.queue_free()
 	camera.queue_free()
 	await frames(1)
+
+
+func test_android_marker_indexes_follow_cull_health_and_controlled_side() -> void:
+	var world := SimWorld.new(db, 71, Rect2(-1000, -1000, 2000, 2000))
+	var healthy := world.spawn_squad(&"swordsman", 0, Vector2(-170, 50), Vector2.RIGHT, 1)
+	var hurt := world.spawn_squad(&"swordsman", 0, Vector2(-50, 50), Vector2.RIGHT, 1)
+	var ally := world.spawn_squad(&"captain", 0, Vector2(20, 50), Vector2.RIGHT, 1)
+	var enemy := world.spawn_squad(&"captain", 1, Vector2(150, 50), Vector2.LEFT, 1)
+	hurt.members[0].hp = 1
+	var snap := BattleSnapshot.new()
+	var full := Rect2(-1000, -1000, 2000, 2000)
+	snap.capture(world, full, true)
+	assert_eq(snap.unselected_marks, PackedInt32Array([1, 2, 3]))
+	assert_eq(snap.shield_marks, PackedInt32Array([2]))
+	assert_eq(snap.ids[0], healthy.members[0].id)
+	assert_eq(snap.ids[2], ally.members[0].id)
+	var reference := BattleSnapshot.new()
+	reference.capture(world, full)
+	assert_eq(snap.facings, reference.facings)
+	assert_eq(snap.kinds, reference.kinds)
+	assert_eq(snap.health, reference.health)
+	world.attacker_controlled = true
+	hurt.members[0].hp = hurt.members[0].max_hp
+	snap.capture(world, full, true)
+	assert_eq(snap.unselected_marks, PackedInt32Array([2, 3]))
+	assert_eq(snap.shield_marks, PackedInt32Array([3]))
+	var enemy_only := Rect2(BattleSpace.project(enemy.members[0].pos) - Vector2.ONE, Vector2(2, 2))
+	snap.capture(world, enemy_only, true)
+	assert_eq(snap.ids, PackedInt32Array([enemy.members[0].id]))
+	assert_eq(snap.unselected_marks, PackedInt32Array([0]))
+	assert_eq(snap.shield_marks, PackedInt32Array([0]))
+	snap.capture(world, full)
+	assert_false(snap.indexed_marks)
+	assert_true(snap.shield_marks.is_empty() and snap.unselected_marks.is_empty())
