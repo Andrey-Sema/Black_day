@@ -3,7 +3,7 @@
 	"1": {
 		"name": "Border keep",
 		"atlas": "castle_1.png",
-		"sides": 2,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 15.4,
 		"flank_reach": 18.6,
@@ -125,7 +125,7 @@
 	"2": {
 		"name": "Imperial square",
 		"atlas": "castle_2.png",
-		"sides": 1,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 14.7,
 		"flank_reach": 17.4,
@@ -247,7 +247,7 @@
 	"3": {
 		"name": "Orchard octagons",
 		"atlas": "castle_3.png",
-		"sides": 2,
+		"sides": 0,
 		"rear": 1,
 		"corner_reach": 14.7,
 		"flank_reach": 18.0,
@@ -369,7 +369,7 @@
 	"4": {
 		"name": "Chalk drums",
 		"atlas": "castle_4.png",
-		"sides": 1,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 17.9,
 		"flank_reach": 18.6,
@@ -491,7 +491,7 @@
 	"5": {
 		"name": "Black bastions",
 		"atlas": "castle_5.png",
-		"sides": 1,
+		"sides": 0,
 		"rear": 1,
 		"corner_reach": 14.0,
 		"flank_reach": 19.8,
@@ -613,7 +613,7 @@
 	"6": {
 		"name": "Tarn hoardings",
 		"atlas": "castle_6.png",
-		"sides": 2,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 16.0,
 		"flank_reach": 16.7,
@@ -735,7 +735,7 @@
 	"7": {
 		"name": "Fen brick",
 		"atlas": "castle_7.png",
-		"sides": 2,
+		"sides": 0,
 		"rear": 3,
 		"corner_reach": 14.1,
 		"flank_reach": 17.4,
@@ -857,7 +857,7 @@
 	"8": {
 		"name": "Harbour drums",
 		"atlas": "castle_8.png",
-		"sides": 1,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 16.6,
 		"flank_reach": 18.6,
@@ -979,7 +979,7 @@
 	"9": {
 		"name": "Dawn spires",
 		"atlas": "castle_9.png",
-		"sides": 2,
+		"sides": 0,
 		"rear": 2,
 		"corner_reach": 15.4,
 		"flank_reach": 18.0,

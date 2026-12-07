@@ -2,9 +2,10 @@ class_name CastleDress
 extends RefCounted
 ## The towers that make the keep's ring a castle: one design per campaign act
 ## (tools/art/paint_castle.py, assets/art/fortress/castle/castles.json). Corner towers stand at
-## the ring's four corners pushed out along the diagonal, flanking towers along the side and
-## rear curtains, clear of the gates, the postern and the garrison's own towers. View only: the
-## walls, gates and rules of the siege stay as they are.
+## the ring's four corners pushed out along the diagonal, flanking towers along the rear curtain
+## (and the side ones if a design asks: `sides`, none since the playtest), clear of the gates,
+## the postern and the garrison's own towers. View only: the walls, gates and rules of the
+## siege stay as they are.
 
 const INDEX_PATH: String = "res://assets/art/fortress/castle/castles.json"
 const ACTS: int = 9

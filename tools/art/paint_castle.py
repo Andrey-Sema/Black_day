@@ -54,37 +54,39 @@ STONES = {
 }
 
 # The acts' castles. corner/flank: shape, radius (ground px), body height, top. sides/rear:
-# flanking towers on each side curtain and on the rear curtain (between its gates).
+# flanking towers on each side curtain and on the rear curtain (between its gates). Since
+# 0.26.0 the side curtains carry none: a flanking drum stood on the north and south walks like
+# a barrel pasted over the masonry (a playtest); the rear has bastions in every act.
 DESIGNS = {
     1: dict(name="Border keep", stone="limestone",
             corner=dict(shape="round", r=48, h=124, top="cone", roof="slate"),
-            flank=dict(shape="d", r=30, h=104, top="crenel"), sides=2, rear=2),
+            flank=dict(shape="d", r=30, h=104, top="crenel"), sides=0, rear=2),
     2: dict(name="Imperial square", stone="grey",
             corner=dict(shape="square", r=46, h=132, top="pyramid", roof="slate"),
-            flank=dict(shape="square", r=28, h=108, top="crenel"), sides=1, rear=2),
+            flank=dict(shape="square", r=28, h=108, top="crenel"), sides=0, rear=2),
     3: dict(name="Orchard octagons", stone="ochre",
             corner=dict(shape="oct", r=46, h=122, top="cone", roof="clay"),
-            flank=dict(shape="d", r=29, h=100, top="cone", roof="clay"), sides=2, rear=1),
+            flank=dict(shape="d", r=29, h=100, top="cone", roof="clay"), sides=0, rear=1),
     4: dict(name="Chalk drums", stone="chalk",
             corner=dict(shape="round", r=56, h=116, top="machicolate"),
-            flank=dict(shape="round", r=30, h=100, top="crenel"), sides=1, rear=2),
+            flank=dict(shape="round", r=30, h=100, top="crenel"), sides=0, rear=2),
     5: dict(name="Black bastions", stone="basalt",
             corner=dict(shape="bastion", r=78, h=86, top="bastion"),
-            flank=dict(shape="d", r=32, h=94, top="crenel"), sides=1, rear=1),
+            flank=dict(shape="d", r=32, h=94, top="crenel"), sides=0, rear=1),
     6: dict(name="Tarn hoardings", stone="green",
             corner=dict(shape="round", r=50, h=118, top="hoarding", roof="shingle"),
             flank=dict(shape="square", r=27, h=104, top="hoarding", roof="shingle"),
-            sides=2, rear=2),
+            sides=0, rear=2),
     7: dict(name="Fen brick", stone="brick",
             corner=dict(shape="square", r=44, h=120, top="hoarding", roof="shingle"),
-            flank=dict(shape="d", r=28, h=100, top="crenel"), sides=2, rear=3),
+            flank=dict(shape="d", r=28, h=100, top="crenel"), sides=0, rear=3),
     8: dict(name="Harbour drums", stone="sand",
             corner=dict(shape="round", r=52, h=128, top="beacon"),
-            flank=dict(shape="d", r=30, h=104, top="cone", roof="clay"), sides=1, rear=2),
+            flank=dict(shape="d", r=30, h=104, top="cone", roof="clay"), sides=0, rear=2),
     9: dict(name="Dawn spires", stone="frost",
             corner=dict(shape="oct", r=48, h=142, top="spire", roof="slate"),
             flank=dict(shape="square", r=29, h=114, top="pyramid", roof="slate"),
-            sides=2, rear=2),
+            sides=0, rear=2),
 }
 
 # Ring corners in SiegeRing.corners order and their outward diagonals; flank runs' outward.
@@ -535,6 +537,46 @@ def render(act):
     return cells
 
 
+# The ring's own masonry (assets/art/fortress/march): mean luminance and spread of its stone.
+# The towers were painted darker and harder than the walls they stand on and stood out of the
+# picture; grade() pulls them most of the way to the walls' light and contrast and softens
+# their finest detail to the walls' level, keeping each act's own stone and roofs (0.26.0).
+WALL_LUMA = 118.0
+WALL_SPREAD = 23.0
+GRADE_LIGHT = 0.45
+GRADE_SOFTEN = 0.55
+
+
+def grade(sheet):
+    rgba = np.asarray(sheet).astype(np.float64)
+    alpha = rgba[..., 3:4] / 255.0
+    solid = rgba[..., 3] > 128
+    if not solid.any():
+        return sheet
+    luma = rgba[..., :3] @ np.array([0.299, 0.587, 0.114])
+    mean = luma[solid].mean()
+    spread = max(1.0, luma[solid].std())
+    keep = min(1.0, max(0.7, 0.5 + 0.5 * WALL_SPREAD / spread))
+    target = mean + GRADE_LIGHT * (WALL_LUMA - mean)
+    rgb = (rgba[..., :3] - mean) * keep + target
+    out = np.concatenate([np.clip(rgb, 0, 255), rgba[..., 3:4]], axis=2)
+    # Soften on premultiplied colour so the transparent edges do not bleed dark fringes.
+    pre = np.concatenate([out[..., :3] * alpha, out[..., 3:4]], axis=2)
+    blurred = np.asarray(
+        Image.fromarray(pre.round().astype(np.uint8), "RGBA").filter(
+            ImageFilter.GaussianBlur(GRADE_SOFTEN)
+        )
+    ).astype(np.float64)
+    soft_alpha = np.maximum(blurred[..., 3:4], 1.0) / 255.0
+    soft = np.clip(blurred[..., :3] / soft_alpha, 0, 255)
+    # The baked cast shadow (thin, dark) keeps its own ink: only the body is graded.
+    body = np.clip((rgba[..., 3:4] - 150.0) / 100.0, 0.0, 1.0)
+    soft = soft * body + rgba[..., :3] * (1.0 - body)
+    result = np.concatenate([soft, rgba[..., 3:4]], axis=2)  # the silhouette stays crisp
+    result[..., :3] = np.where(rgba[..., 3:4] > 0, result[..., :3], 0)
+    return Image.fromarray(result.round().astype(np.uint8), "RGBA")
+
+
 def pack(act, cells):
     """One atlas row; every cell keeps its foot (the tower's centre on the ground)."""
     trimmed = []
@@ -579,6 +621,7 @@ def main():
     sheets = []
     for act in only:
         sheet, meta = pack(act, render(act))
+        sheet = grade(sheet)
         d = DESIGNS[act]
         index[str(act)] = {
             "name": d["name"],
@@ -611,7 +654,7 @@ def main():
                "towers per curtain; corner_reach and flank_reach push the towers out of the "
                "wall line (field px).")
         out = {"_doc": doc}
-        out.update({k: index[k] for k in sorted(index, key=int)})
+        out.update({k: index[k] for k in sorted((k for k in index if k.isdigit()), key=int)})
         with open(index_path, "w") as f:
             json.dump(out, f, indent="\t")
             f.write("\n")

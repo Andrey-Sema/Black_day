@@ -12,6 +12,8 @@ const RING_REAR_GATE_64 := preload("res://assets/art/fortress/march/ring_rear_ga
 ## One cell per ring corner (columns in SiegeRing.corners order), one row per masonry rank.
 const RING_CORNERS := preload("res://assets/art/fortress/march/ring_corners.png")
 const CELL := Vector2(192, 224)
+## The walk slabs in cell 0 of ATLAS (texture px, joint to joint) that pave a bastion top.
+const TERREPLEIN_SLABS := Rect2(166, 168, 53, 120)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
 const WALL_BREACH: int = 3
@@ -155,28 +157,37 @@ static func bastion(
 	stamp(canvas, corner_cell(2, masonry), foot, corner, RING_CORNERS)
 
 
-## The bastion's paved top at wall height, a little darker than the wall walks, coursed
-## with joints across the slabs.
+## The bastion's paved top at wall height: the wall walk's own slabs (cell 0 of the rampart
+## atlas) laid in courses, under the season's cover, so it matches the walks around it.
 static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color) -> void:
 	var a := BattleSpace.project(area.position, height)
 	var b := BattleSpace.project(area.end, height)
-	var paving := Color("a29277").lerp(Color(cover, 1.0), minf(1.0, cover.a * 1.15)) * tint
-	canvas.draw_rect(Rect2(a, b - a), paving)
+	var paving := Color(Color.WHITE.lerp(Color(cover, 1.0), minf(1.0, cover.a * 1.15)) * tint, 1.0)
+	var tile := TERREPLEIN_SLABS.size * 0.5
+	var row := 0
+	var y := a.y
+	while y < b.y:
+		var height_left := minf(tile.y, b.y - y)
+		# Every other course starts half a slab in, as a laid floor does.
+		var x := a.x - (tile.x * 0.5 if row % 2 == 1 else 0.0)
+		while x < b.x:
+			var left := maxf(x, a.x)
+			var right := minf(x + tile.x, b.x)
+			var source := Rect2(
+				TERREPLEIN_SLABS.position + Vector2(left - x, 0.0) * 2.0,
+				Vector2(right - left, height_left) * 2.0
+			)
+			canvas.draw_texture_rect_region(
+				ATLAS, Rect2(left, y, right - left, height_left), source, paving
+			)
+			x += tile.x
+		y += tile.y
+		row += 1
 	# The north parapet and the outer walk shade the slabs next to them (light from the
 	# south-west, as the baked masonry).
-	var shade := Color(Color("4a4236") * tint, 0.28)
+	var shade := Color(Color("4a4236") * tint, 0.32)
 	canvas.draw_rect(Rect2(a, Vector2(b.x - a.x, 7.0)), shade)
-	canvas.draw_rect(Rect2(a, Vector2(5.0, b.y - a.y)), Color(shade, 0.18))
-	var joint := Color(Color("6e6352") * tint, 0.35)
-	var rows := maxi(1, floori((b.y - a.y) / 9.0))
-	for row in rows:
-		var row_y := a.y + (float(row) + 0.5) * (b.y - a.y) / float(rows)
-		canvas.draw_line(Vector2(a.x, row_y), Vector2(b.x, row_y), joint, 1.0)
-		var offset := 11.0 if row % 2 == 0 else 0.0
-		var x := a.x + offset
-		while x < b.x:
-			canvas.draw_line(Vector2(x, row_y - 4.5), Vector2(x, row_y + 4.5), joint, 1.0)
-			x += 22.0
+	canvas.draw_rect(Rect2(a, Vector2(5.0, b.y - a.y)), Color(shade, 0.2))
 
 
 ## A restrained seam through the walk at each gameplay module, set just inside the end
@@ -289,7 +300,7 @@ static func stone_tint(light: Color, captured: bool = false) -> Color:
 	return Color(light, 1.0) * (Color("eab6aa") if captured else Color.WHITE)
 
 
-## Pennons on the gate towers' finials while their roofs stand (damage below critical).
+## The pennon on the gate tower's finial while its roof stands (damage below critical).
 static func gate_pennons(
 	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, tick: int, heraldry: int, light: Color
 ) -> void:
@@ -298,9 +309,10 @@ static func gate_pennons(
 	var middle := wall.center(block)
 	var outward := -1.0 if wall.ring != null and wall.ring.run_of(block) == 1 else 1.0
 	var x := middle.x + outward * (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
-	for side: float in [-1.0, 1.0]:
-		var tip := BattleSpace.project(Vector2(x, middle.y + side * GATE_TOWER_SPREAD), GATE_FINIAL)
-		pennon(canvas, tip, tick, heraldry, block.index * 2 + int(side > 0), light)
+	# The curtains run down the screen: only the near (south) tower is drawn, since the far one
+	# rose out of its roof (tools/art/single_gate_tower.py).
+	var tip := BattleSpace.project(Vector2(x, middle.y + GATE_TOWER_SPREAD), GATE_FINIAL)
+	pennon(canvas, tip, tick, heraldry, block.index * 2 + 1, light)
 
 
 ## The two barriers are baked inside the masonry vault so its depth can occlude them.
