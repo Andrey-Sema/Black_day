@@ -65,6 +65,8 @@ case "$target" in
     android-preview)
         tools/check_android_native.sh bin/libblackday.android.template_debug.arm64.so
         build Android --export-debug BlackDay-preview.apk
+        python3 tools/check_android_apk.py "$output/BlackDay-preview.apk" \
+            bin/libblackday.android.template_debug.arm64.so
         ;;
     android-store)
         tools/check_android_native.sh bin/libblackday.android.template_release.arm64.so

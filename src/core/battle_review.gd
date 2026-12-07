@@ -115,6 +115,17 @@ func report(
 		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
 	)
 	performance["memory"] = MemorySnapshot.capture()
+	if OS.has_feature("android"):
+		var window := DisplayServer.window_get_current_screen()
+		performance["android"] = {
+			"device_model": OS.get_model_name(),
+			"system_version": OS.get_version(),
+			"renderer": RenderingServer.get_current_rendering_method(),
+			"gpu": RenderingServer.get_video_adapter_name(),
+			"display_hz": DisplayServer.screen_get_refresh_rate(window),
+			"frame_ceiling": Engine.max_fps,
+			"native_separation": world.native != null,
+		}
 	var saved := BugReport.save(
 		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
 	)
