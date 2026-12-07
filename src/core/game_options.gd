@@ -12,6 +12,8 @@ const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 ## light 2D scene renders hundreds of frames a second and keeps the CPU and GPU busy for
 ## nothing, so the default follows the monitor.
 const FRAME_LIMITS: Array[int] = [0, 60, 120, 144, 240, -1]
+## Android keeps the native display policy: these are optional engine-side ceilings.
+const ANDROID_FRAME_LIMITS: Array[int] = [0, 30, 60, 90]
 ## Audio buses (default_bus_layout.tres): every player sends to one of them.
 const MUSIC_BUS: StringName = &"Music"
 const EFFECTS_BUS: StringName = &"Effects"
@@ -32,6 +34,7 @@ var challenge: int = 0
 var story_profile: String = "default"
 var oaths: int = 0
 var frame_limit: int = 0
+var android_frame_limit: int = 0
 var tutorial_done: bool = false
 ## Battle chatter (0.15.0). Visual only: how many speech bubbles to show (0 none, 1 the
 ## important ones, 2 normal, 3 all) and whether soldiers may wink at the player. The
@@ -90,6 +93,9 @@ func apply(data: Dictionary) -> void:
 	oaths = DataConvert.to_int(data.get("oaths")) & 7
 	tutorial_done = DataConvert.to_bool(data.get(TUTORIAL_KEY))
 	frame_limit = clampi(DataConvert.to_int(data.get("frame_limit")), 0, FRAME_LIMITS.size() - 1)
+	android_frame_limit = clampi(
+		DataConvert.to_int(data.get("android_frame_limit")), 0, ANDROID_FRAME_LIMITS.size() - 1
+	)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
 	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
@@ -129,6 +135,7 @@ func snapshot() -> Dictionary:
 		"story_profile": story_profile,
 		"oaths": oaths,
 		"frame_limit": frame_limit,
+		"android_frame_limit": android_frame_limit,
 		TUTORIAL_KEY: tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
@@ -149,7 +156,12 @@ func save_local() -> Error:
 ## Applies [member frame_limit]: V-Sync for the monitor's rate, or a fixed frame cap (the cap
 ## also holds when a graphics driver forces V-Sync off).
 func apply_frame_limit() -> void:
-	if DisplayServer.get_name() == "headless" or OS.has_feature("mobile"):
+	if DisplayServer.get_name() == "headless":
+		return
+	if OS.has_feature("android"):
+		Engine.max_fps = ANDROID_FRAME_LIMITS[android_frame_limit]
+		return  # Leave Android's native presentation policy and refresh rate alone.
+	if OS.has_feature("mobile"):
 		return
 	var limit := FRAME_LIMITS[frame_limit]
 	DisplayServer.window_set_vsync_mode(

@@ -167,18 +167,28 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 	_picker(
 		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
 	)
-	_picker(
-		body,
-		"Frame limit",
-		_frames,
-		["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
-		state.frame_limit
-	)
-	_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
+	if OS.has_feature("android"):
+		_picker(
+			body,
+			"Frame limit",
+			_frames,
+			["System default", "30", "60", "90"],
+			state.android_frame_limit
+		)
+		_frames.tooltip_text = "A frame limit may reduce heat and battery use."
+	else:
+		_picker(
+			body,
+			"Frame limit",
+			_frames,
+			["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
+			state.frame_limit
+		)
+		_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
 	_toggle(body, _fps, "Show frames per second", state.show_fps)
 	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
 	_window.disabled = OS.has_feature("mobile")
-	_frames.disabled = OS.has_feature("mobile")
+	_frames.disabled = OS.has_feature("mobile") and not OS.has_feature("android")
 
 
 func _build_sound(body: VBoxContainer, state: GameOptions) -> void:
@@ -305,7 +315,9 @@ func _restore() -> void:
 	_language.select(int(options.language == "ru"))
 	_scale.select(options.interface_scale)
 	_difficulty.select(options.challenge + 1)
-	_frames.select(options.frame_limit)
+	_frames.select(
+		options.android_frame_limit if OS.has_feature("android") else options.frame_limit
+	)
 	_window.select(int(options.window_mode))
 	_talk.select(options.talk_intensity)
 	_fps.set_pressed_no_signal(options.show_fps)
@@ -368,7 +380,10 @@ func _save() -> void:
 	options.language = "ru" if _language.selected == 1 else "en"
 	options.interface_scale = _scale.selected
 	options.challenge = _difficulty.selected - 1
-	options.frame_limit = _frames.selected
+	if OS.has_feature("android"):
+		options.android_frame_limit = _frames.selected
+	else:
+		options.frame_limit = _frames.selected
 	options.show_fps = _fps.button_pressed
 	options.captions = _captions.button_pressed
 	options.tutorial_done = not _tutorial.button_pressed

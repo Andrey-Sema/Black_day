@@ -9048,3 +9048,9 @@ msgstr "ОК"
 
 msgid "Morning estimate: starting stock and powder spent in the last daytime assault."
 msgstr "Утренний прогноз: запас на начало подготовки и расход пороха в прошлом дневном бою."
+
+msgid "System default"
+msgstr "Как в системе"
+
+msgid "A frame limit may reduce heat and battery use."
+msgstr "Ограничение кадров может снизить нагрев и расход батареи."

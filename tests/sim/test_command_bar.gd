@@ -203,6 +203,25 @@ func test_frame_limit_option_round_trips_and_clamps() -> void:
 	options.apply_frame_limit()
 
 
+func test_android_frame_ceiling_is_independent_of_desktop() -> void:
+	var options := GameOptions.new()
+	assert_eq(GameOptions.ANDROID_FRAME_LIMITS[options.android_frame_limit], 0)
+	assert_eq(GameOptions.ANDROID_FRAME_LIMITS, [0, 30, 60, 90])
+	options.apply({"frame_limit": 5, "android_frame_limit": 2})
+	var copy := GameOptions.new()
+	copy.apply(options.snapshot())
+	assert_eq(copy.android_frame_limit, 2)
+	assert_eq(GameOptions.ANDROID_FRAME_LIMITS[copy.android_frame_limit], 60)
+	assert_eq(GameOptions.FRAME_LIMITS[copy.frame_limit], -1)
+	copy.apply({"frame_limit": 2})
+	assert_eq(copy.android_frame_limit, 0, "old files preserve Android's presentation policy")
+	assert_eq(GameOptions.FRAME_LIMITS[copy.frame_limit], 120)
+	copy.apply({"android_frame_limit": 999})
+	assert_eq(copy.android_frame_limit, 3)
+	copy.apply({"android_frame_limit": -1})
+	assert_eq(copy.android_frame_limit, 0)
+
+
 ## The frames-per-second counter (0.18.0): off by default, kept in the options, coloured.
 func test_the_fps_counter_is_an_option() -> void:
 	var options := GameOptions.new()
