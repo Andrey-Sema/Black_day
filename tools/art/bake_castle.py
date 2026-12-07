@@ -283,7 +283,7 @@ def _top(b, M, d, spec, outline, out):
         if shape == "bastion":
             ring = B.grown(outline, 1.6)
             B.band(b, M["dressed"], ring, h - 3.0, 3.0, 1.8)  # the cordon
-        B.outline_core(b, M["mortar"], ring, h - 2, h, inset=.2)
+        B.outline_core(b, M["bed"], ring, h - 2, h, inset=.2)
         deck = h
     _paving(b, M, B.grown(ring, -3.0), deck)
     B.battlements(b, M["dressed"], ring, deck, merlon=5.4 if r > 35 else 4.4,
@@ -308,7 +308,7 @@ def _paving(b, M, ring, z):
     xs = [p[0] for p in ring]
     ys = [p[1] for p in ring]
     B = _B()
-    B.outline_core(b, M["mortar"], ring, z - 1.0, z, inset=0)
+    B.outline_core(b, M["bed"], ring, z - 1.0, z, inset=0)
     rng = b.rng
     y = min(ys)
     row = 0
@@ -319,7 +319,7 @@ def _paving(b, M, ring, z):
             w = 6.0 * rng.uniform(.8, 1.3)
             cx, cy = x + w / 2, y + hh / 2
             if _inside(ring, cx, cy, margin=2.0):
-                b.box(M["flag"], (cx, cy, z + .25), (w - .45, hh - .45, .6))
+                b.box(M["flag"], (cx, cy, z + .25), (w - .3, hh - .3, .6))
             x += w
         y += hh
         row += 1
@@ -423,7 +423,8 @@ def _gate_bay(b, M, d, spec, out):
     y = -front_of(spec, out)
     shape = spec["shape"]
     depth = 22.0 if shape != "square" else BAY_PROUD + 2.0
-    top = WALL_H + GATE_H + 8.0
+    bastion = shape == "bastion"
+    top = WALL_H + GATE_H + 8.0 if not bastion else spec["h"] - 3.0
     x0, x1 = -BAY_HALF, BAY_HALF
     brick = d.get("brick")
     recess = 2.4
@@ -449,13 +450,23 @@ def _gate_bay(b, M, d, spec, out):
             k += 1
     B.band(b, M["dressed"], [(x0, y), (x1, y), (x1, y + depth), (x0, y + depth)],
            top - 1.0, 2.4, 1.2)
-    # A walk of flagstones over the gate behind a crenellated parapet.
+    if not bastion:  # a bastion's own cordon and parapet run over its gate
+        _bay_walk(b, M, x0, x1, y, depth, top)
+    B.gate_door(b, M, 0.0, y, w=GATE_W, h=GATE_H, z0=WALL_H, stone="dressed", recess=recess)
+    _lantern(b, M, y)
+
+
+def _bay_walk(b, M, x0, x1, y, depth, top):
+    """A walk of flagstones over the gate behind a crenellated parapet."""
+    B = _B()
     _paving(b, M, [(x0 + 1, y + 1), (x1 - 1, y + 1), (x1 - 1, y + depth), (x0 + 1, y + depth)],
             top + .4)
     B.battlements(b, M["dressed"], [(x0, y), (x1, y), (x1, y + depth + 4), (x0, y + depth + 4)],
                   top + .4, merlon=5.0, gap=3.6, height=5.4, thick=2.4)
-    B.gate_door(b, M, 0.0, y, w=GATE_W, h=GATE_H, z0=WALL_H, stone="dressed", recess=recess)
-    # A lantern on its bracket beside the gate.
+
+
+def _lantern(b, M, y):
+    """A lantern on its bracket beside the gate."""
     lx = GATE_W / 2 + 7.0
     b.box(M["iron"], (lx - 1.4, y - 1.6, WALL_H + GATE_H - 5), (3.0, 1.0, .6))
     b.box(M["iron"], (lx, y - 2.6, WALL_H + GATE_H - 7.4), (2.4, 2.4, 3.6))
@@ -540,14 +551,16 @@ def materials(d):
         M["dressed"] = mat("dressed %s" % stone, light, vary=.12, mottle=(.9, 1.08),
                            cavity=.6, wear=.4, scan="stone", scan_size=40)
     M["mortar"] = mat("mortar %s" % stone, dark, vary=0, cavity=.5, wear=0)
-    M["flag"] = mat("flag %s" % stone, light, vary=.25, mottle=(.85, 1.1), cavity=.7,
-                    cavity_reach=1.0, wear=.3, scan="stone", scan_size=30)
+    M["flag"] = mat("flag %s" % stone, stone, vary=.14, mottle=(.88, 1.08), cavity=.55,
+                    cavity_reach=.8, wear=.2, scan="stone", scan_size=30)
+    M["bed"] = mat("bed %s" % stone, "".join("%02x" % int(c * .8) for c in rgb), vary=0,
+                   cavity=.3, wear=0)
     M["gold"] = mat("brass", "b08a48", vary=.08, cavity=.4, wear=.6, rough=.45, metal=.5)
     M["shingle"] = mat("shingle", "6c5440", vary=.24, mottle=(.85, 1.12), grain=(.3, .3, 3.0),
                        cavity=.7, cavity_reach=1.2, wear=.3, scan="planks", scan_size=14)
     M["ridge"] = mat("ridge", "3c3a3a", vary=.1, cavity=.4, wear=.3)
     M["ember"] = mat("ember", "8a3414", vary=0, cavity=0, wear=0)
-    for role in ("body", "mortar", "flag", "slate", "tile", "shingle", "underlay"):
+    for role in ("body", "mortar", "flag", "bed", "slate", "tile", "shingle", "underlay"):
         M[role]["quiet"] = True
     for name, base, colour, strength in (("glow", "f0a040", (1.0, .55, .16), 2.2),
                                          ("flame", "ffd070", (1.0, .8, .4), 3.0)):
