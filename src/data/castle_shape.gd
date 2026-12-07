@@ -5,10 +5,12 @@ extends RefCounted
 ## south; a bastion thickens modules [from, to] by [depth] px towards the west field, so the
 ## wall keeps its sections (and the campaign its saves) while its outline gains salients.
 
-## Rear modules a gate or bastion must keep from the corners, and bastions from each other
-## and from a gate (a gate beside a bastion would open into its flank).
+## Rear modules a gate or bastion must keep from the corners, bastions from each other, and
+## plain curtain between a gate and a bastion (a gate crowded against a bastion's flank is
+## both a poor gate and a cluttered picture).
 const CORNER_GAP: int = 2
 const BASTION_GAP: int = 2
+const GATE_GAP: int = 2
 const DEPTHS := Vector2(64.0, 192.0)
 
 var rear_gates := PackedInt32Array()
@@ -57,8 +59,8 @@ static func parse(
 			errors.append("%s: too close to the previous bastion (or out of order)" % where)
 			return null
 		for gate in shape.rear_gates:
-			if gate >= first - 1 and gate <= end + 1:
-				errors.append("%s: gate %d inside or beside the bastion" % [where, gate])
+			if gate >= first - GATE_GAP and gate <= end + GATE_GAP:
+				errors.append("%s: gate %d inside or too near the bastion" % [where, gate])
 				return null
 		shape.bastions.append(Vector3(first, end, depth))
 		last = end

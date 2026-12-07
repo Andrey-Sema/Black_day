@@ -44,6 +44,7 @@ func test_parse_rejects_bad_outlines() -> void:
 		{"rear_gates": [0]},
 		{"rear_gates": [9, 9]},
 		{"rear_gates": [9], "bastions": [{"from": 10, "to": 12, "depth": 128}]},
+		{"rear_gates": [9], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
 		{"rear_gates": [9], "bastions": [{"from": 12, "to": 14, "depth": 400}]},
 		{"rear_gates": [9], "bastions": [{"from": 12, "to": 24, "depth": 128}]},
 		{
@@ -56,10 +57,10 @@ func test_parse_rejects_bad_outlines() -> void:
 		assert_true(CastleShape.parse(row, 26, "castle", errors) == null, str(row))
 		assert_false(errors.is_empty(), "%s explains itself" % str(row))
 	var errors := PackedStringArray()
-	var good := {"rear_gates": [16, 9], "bastions": [{"from": 11, "to": 14, "depth": 128}]}
+	var good := {"rear_gates": [17, 8], "bastions": [{"from": 11, "to": 14, "depth": 128}]}
 	var shape := CastleShape.parse(good, 26, "castle", errors)
 	assert_empty(errors)
-	assert_eq(shape.rear_gates, PackedInt32Array([9, 16]))
+	assert_eq(shape.rear_gates, PackedInt32Array([8, 17]))
 	assert_eq(shape.reach(12), 128.0)
 	assert_eq(shape.reach(15), 0.0)
 

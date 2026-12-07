@@ -17,8 +17,6 @@ const ATLAS_SCALE: float = 2.0
 ## postern's centre, and (screen px) to the foot of a tower the garrison built.
 const GATE_CLEARANCE: float = 92.0
 const TOWER_CLEARANCE: float = 64.0
-## Modules a bastion's face needs for a flanking tower of its own.
-const BASTION_TOWER_MODULES: int = 4
 
 ## The act whose castle the landscape draws now (0: the first act's); set around a draw
 ## by LandscapeLayer, as WallGrowth.bare.
@@ -44,8 +42,6 @@ class Placed:
 	var ground: Vector2
 	var pennon: bool
 	var phase: int
-	## A bastion's tower: the rear module it is built on (null: none).
-	var edge: SiegeSegment
 
 	func _init(kind: String, at: Vector2, flag: bool, order: int) -> void:
 		cell = kind
@@ -126,19 +122,9 @@ static func placements(siege: SiegeBattle, plan: Design, postern := Vector2.INF)
 	for piece in ring.rear_sections():
 		if piece.gate:
 			gates.append(piece.center())
-	var spans: Array[Vector2] = []
-	var hw := wall.half_width
-	for block in ring.bastion_blocks:
-		spans.append(Vector2(block.position.y, block.end.y))
-		# A long bastion's face gets a flanking tower in its middle; its corners are closed
-		# by the ring's own corner masonry (MarchFortress.bastion).
-		if block.size.y >= ring.module_span * BASTION_TOWER_MODULES:
-			var y := block.get_center().y
-			var at := Vector2(block.position.x + hw - plan.flank_reach, y)
-			var tower := Placed.new("w", at, false, placed.size())
-			tower.edge = ring.rear_section_at(y)
-			placed.append(tower)
-	for y in rear_places(ring, gates, plan.rear, spans):
+	# Bastions flank a castle's rear curtain themselves: it gets no towers besides them.
+	var rear := plan.rear if ring.bastion_blocks.is_empty() else 0
+	for y in rear_places(ring, gates, rear):
 		var at := Vector2(west - plan.flank_reach, y)
 		if _clear(at, built):
 			placed.append(Placed.new("w", at, false, placed.size()))
@@ -146,15 +132,12 @@ static func placements(siege: SiegeBattle, plan: Design, postern := Vector2.INF)
 
 
 ## [param count] places along the rear curtain: the stretches between and beyond its
-## [param gates] and [param bastions] (field y spans; kept GATE_CLEARANCE from a gate, a
-## bastion and the corners) share them, the longest first, each spreading its own evenly.
-static func rear_places(
-	ring: SiegeRing, gates: Array[float], count: int, bastions: Array[Vector2] = []
-) -> Array[float]:
+## [param gates] (kept GATE_CLEARANCE from a gate and the corners) share them, the longest
+## first, each spreading its own evenly.
+static func rear_places(ring: SiegeRing, gates: Array[float], count: int) -> Array[float]:
 	var blocked: Array[Vector2] = [Vector2(ring.north_y, ring.north_y)]
 	for gate in gates:
 		blocked.append(Vector2(gate, gate))
-	blocked.append_array(bastions)
 	blocked.append(Vector2(ring.south_y, ring.south_y))
 	blocked.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var stretches: Array[Vector2] = []
@@ -222,7 +205,7 @@ static func paint(
 	var middle := wall.bounds.get_center().y
 	var tint := MarchFortress.stone_tint(light)
 	for tower in placements(siege, plan, postern):
-		var south := tower.ground.y > middle and tower.cell != "w" and tower.edge == null
+		var south := tower.ground.y > middle and tower.cell != "w"
 		if south != near or not plan.rects.has(tower.cell) or not _stands(wall, tower):
 			continue
 		var rect := plan.rects[tower.cell]
@@ -245,8 +228,6 @@ static func paint(
 ## A tower stands while the curtain it is built into stands (a corner: either curtain).
 static func _stands(wall: SiegeFortress, tower: Placed) -> bool:
 	var ring := wall.ring
-	if tower.edge != null:
-		return tower.edge.hp > 0 and not tower.edge.dismantled
 	var probe := tower.ground
 	match tower.cell:
 		"n":

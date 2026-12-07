@@ -489,15 +489,15 @@
     }
   },
   "castles": {
-    "_doc": "The keep's rear curtain in each story act (CastleShape): rear_gates are the modules (0 north .. 25 south) that are gates, bastions are solid salients that thicken modules from..to by depth px towards the west field. A battle without an act keeps gates 9 and 16 and a straight curtain.",
-    "1": {"rear_gates": [9, 16], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
+    "_doc": "The keep's rear curtain in each story act (CastleShape): rear_gates are the modules (0 north .. 25 south) that are gates, bastions are solid salients that thicken modules from..to by depth px towards the west field, with at least two modules of plain curtain between a bastion and a gate. A battle without an act keeps gates 9 and 16 and a straight curtain.",
+    "1": {"rear_gates": [8, 17], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
     "2": {"rear_gates": [12], "bastions": [{"from": 4, "to": 7, "depth": 128}, {"from": 17, "to": 20, "depth": 128}]},
-    "3": {"rear_gates": [6, 13, 19], "bastions": [{"from": 9, "to": 11, "depth": 96}, {"from": 15, "to": 17, "depth": 96}]},
+    "3": {"rear_gates": [5, 13, 21], "bastions": [{"from": 8, "to": 10, "depth": 96}, {"from": 16, "to": 18, "depth": 96}]},
     "4": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 160}, {"from": 20, "to": 23, "depth": 160}]},
     "5": {"rear_gates": [12], "bastions": [{"from": 4, "to": 8, "depth": 192}, {"from": 16, "to": 20, "depth": 192}]},
     "6": {"rear_gates": [7, 18], "bastions": [{"from": 10, "to": 15, "depth": 128}]},
-    "7": {"rear_gates": [4, 12, 20], "bastions": [{"from": 6, "to": 10, "depth": 96}, {"from": 14, "to": 18, "depth": 96}]},
-    "8": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 4, "depth": 128}, {"from": 11, "to": 14, "depth": 96}, {"from": 21, "to": 23, "depth": 128}]},
+    "7": {"rear_gates": [3, 12, 21], "bastions": [{"from": 6, "to": 9, "depth": 128}, {"from": 15, "to": 18, "depth": 128}]},
+    "8": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 12, "to": 13, "depth": 160}, {"from": 20, "to": 23, "depth": 128}]},
     "9": {"rear_gates": [8, 17], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 11, "to": 14, "depth": 192}, {"from": 20, "to": 23, "depth": 128}]}
   }
 }

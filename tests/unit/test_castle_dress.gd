@@ -71,28 +71,10 @@ func test_every_act_has_a_painted_map() -> void:
 		assert_true(ResourceLoader.exists(path, "Texture2D"), path)
 
 
-func test_rear_towers_keep_off_bastions_but_a_long_bastion_has_its_own() -> void:
+func test_a_castle_with_bastions_has_no_other_rear_towers() -> void:
 	var siege := SiegeBattle.new(_db.siege, _db.siege.march_field(true, true))
 	for act in range(1, CastleDress.ACTS + 1):
 		siege.fortress.reshape(_db.siege, act)
-		var ring := siege.fortress.ring
-		var plan := CastleDress.design(act)
-		var own := 0
-		for tower in CastleDress.placements(siege, plan):
-			if tower.cell != "w":
-				continue
-			var block := Rect2()
-			for candidate in ring.bastion_blocks:
-				if tower.ground.y >= candidate.position.y and tower.ground.y <= candidate.end.y:
-					block = candidate
-			if tower.edge != null:
-				own += 1
-				assert_true(block.has_area(), "act %d bastion tower on its bastion" % act)
-				assert_true(tower.ground.x < block.position.x + siege.fortress.half_width)
-			else:
-				assert_false(block.has_area(), "act %d flank tower inside a bastion" % act)
-		var long := 0
-		for block in ring.bastion_blocks:
-			if block.size.y >= ring.module_span * CastleDress.BASTION_TOWER_MODULES:
-				long += 1
-		assert_eq(own, long, "act %d bastion towers" % act)
+		var bastions := not siege.fortress.ring.bastion_blocks.is_empty()
+		for tower in CastleDress.placements(siege, CastleDress.design(act)):
+			assert_false(bastions and tower.cell == "w", "act %d rear tower" % act)

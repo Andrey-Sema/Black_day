@@ -111,9 +111,11 @@ func _draw() -> void:
 		SiegeView.held_labels.clear()
 		SiegeView.hold_labels = true
 		WallGrowth.bare = season in ["winter", "ash"]
+		MarchFortress.cover = SeasonCap.CAPS.get(season, Color.TRANSPARENT)
 		CastleDress.act = _castle
 		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)
 		CastleDress.act = 0
+		MarchFortress.cover = Color.TRANSPARENT
 		WallGrowth.bare = false
 		SiegeView.hold_labels = false
 		_labels.held = SiegeView.held_labels.duplicate()

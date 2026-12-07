@@ -37,6 +37,10 @@ const GATE_TOWER_SPREAD: float = 47.0
 const GATE_TOWER_DEPTH: float = 32.0
 const GATE_FINIAL: float = 167.0
 
+## What the season lays on open stone that is not a baked sprite (a bastion's terreplein):
+## SeasonCap's cover, set around a draw by LandscapeLayer (alpha 0: none).
+static var cover := Color.TRANSPARENT
+
 
 static func stamp(
 	canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE, texture: Texture2D = ATLAS
@@ -133,12 +137,12 @@ static func bastion(
 	var y := block.end.y - hw if south else block.position.y + hw
 	var flank := Rect2(block.position.x, y - hw, block.size.x, hw * 2.0)
 	if not south:
-		var top := Rect2(
-			block.position.x + hw * 1.5, block.position.y + hw, block.size.x - hw * 1.5, 0.0
-		)
-		top.size.y = block.size.y - hw * 2.0
-		_terreplein(canvas, top, wall.height, tint)
 		_across(canvas, flank, cell, tint, true, look)
+		# The terreplein lies at the height of the walks: drawn over the north flank's
+		# inner face, it leaves that flank a parapet, as a solid bastion has.
+		var top := Rect2(block.position.x + hw, block.position.y + hw * 2.0, 0.0, 0.0)
+		top.end = Vector2(block.end.x, block.end.y - hw * 2.0)
+		_terreplein(canvas, top, wall.height, tint)
 		return
 	# The south call comes after the bastion's outer modules: its corners close over them
 	# as the ring's own corners do (SiegeRing.corners order: 1 north-west, 2 south-west).
@@ -156,9 +160,14 @@ static func bastion(
 static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color) -> void:
 	var a := BattleSpace.project(area.position, height)
 	var b := BattleSpace.project(area.end, height)
-	var paving := Color("8d8270") * tint
+	var paving := Color("a29277").lerp(Color(cover, 1.0), minf(1.0, cover.a * 1.15)) * tint
 	canvas.draw_rect(Rect2(a, b - a), paving)
-	var joint := Color(Color("5f5648") * tint, 0.55)
+	# The north parapet and the outer walk shade the slabs next to them (light from the
+	# south-west, as the baked masonry).
+	var shade := Color(Color("4a4236") * tint, 0.28)
+	canvas.draw_rect(Rect2(a, Vector2(b.x - a.x, 7.0)), shade)
+	canvas.draw_rect(Rect2(a, Vector2(5.0, b.y - a.y)), Color(shade, 0.18))
+	var joint := Color(Color("6e6352") * tint, 0.35)
 	var rows := maxi(1, floori((b.y - a.y) / 9.0))
 	for row in rows:
 		var row_y := a.y + (float(row) + 0.5) * (b.y - a.y) / float(rows)

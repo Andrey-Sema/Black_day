@@ -212,6 +212,7 @@ func test_a_damaged_west_gate_gets_a_ram_only_in_new_raid_replays() -> void:
 	state.difficulty = AssaultDirector.Difficulty.VETERAN
 	state.day = 2
 	var layout := SiegeBattle.new(db.siege, db.siege.march_field(true))
+	CampaignFort.wear_castle(layout, state.fort)  # the scene's castle and its rear gates
 	var gate: SiegeSegment
 	for section in layout.fortress.ring.rear_sections():
 		if section.gate:

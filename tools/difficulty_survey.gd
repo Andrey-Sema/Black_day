@@ -166,9 +166,11 @@ func _campaign(id: String, challenge: int) -> bool:
 		DataConvert.to_int(row["oaths"])
 	)
 	state.story_id = id
+	var act := DataConvert.to_int(row["act"], 1)
 	if west_field:
 		state.fort["west_field"] = true
-	var act := DataConvert.to_int(row["act"], 1)
+		state.fort[CampaignFort.CASTLE] = act  # the act's gates and bastions, as in play
+		CampaignFort.refit(state, db)
 	var grant := db.rules.director.story_defense_grant[act - 1]
 	if grant > 0:
 		state.open_balance("carry", state.economy.story_base_gold + grant)
