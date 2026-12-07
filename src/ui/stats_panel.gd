@@ -5,6 +5,9 @@ extends PanelContainer
 var stats := BattleStats.new()
 var _toggle := Button.new()
 var _body := Label.new()
+var _last_stats: BattleStats
+var _last_revision: int = -1
+var _last_locale: String
 
 
 func _ready() -> void:
@@ -28,5 +31,12 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	if _body.is_visible_in_tree():
-		_body.text = stats.describe()
+	if not _body.is_visible_in_tree():
+		return
+	var locale := TranslationServer.get_locale()
+	if _last_stats == stats and _last_revision == stats.display_revision and _last_locale == locale:
+		return
+	_last_stats = stats
+	_last_revision = stats.display_revision
+	_last_locale = locale
+	_body.text = stats.describe()

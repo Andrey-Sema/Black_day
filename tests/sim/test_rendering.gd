@@ -103,3 +103,68 @@ func test_order_bubbles_redraw_only_while_shown() -> void:
 	assert_eq(voice.redraws, idle + 3, "a reset erases the bubbles at once")
 	voice.queue_free()
 	await frames(1)
+
+
+func test_statistics_panel_refreshes_after_events_hidden_or_visible() -> void:
+	var world := SimWorld.new(db, 7, db.siege.march_field())
+	SiegeSetup.install(world, false)
+	var panel := StatsPanel.new()
+	tree.root.add_child(panel)
+	var allies := world.spawn_squad(&"swordsman", 0, Vector2(180, 220), Vector2.RIGHT)
+	var enemies := world.spawn_squad(&"pikeman", 1, Vector2(350, 220), Vector2.LEFT)
+	var hit := SimEvent.between(SimEvent.Type.HIT, allies.members[0], enemies.members[0], 5)
+	hit.critical = true
+	panel.refresh()
+	var initial := panel._body.text
+	panel.hide()
+	panel.stats.feed(world, [hit], 0)
+	panel.refresh()
+	assert_eq(panel._body.text, initial, "do not update while hidden")
+	panel.show()
+	_assert_stats_refresh(panel)
+	var death := SimEvent.between(SimEvent.Type.DIED, enemies.members[0], enemies.members[0])
+	panel.stats.feed(world, [death], 0)
+	_assert_stats_refresh(panel)
+	var engine := world.siege.add_machine(
+		&"ram", world.siege.fortress.gate_index, Vector2(350, 220), true
+	)
+	panel.stats.feed(world, [], 0)
+	engine.state = SiegeMachine.State.DESTROYED
+	panel.stats.feed(world, [], 0)
+	_assert_stats_refresh(panel)
+	panel.stats.reset()
+	_assert_stats_refresh(panel)
+	panel.free()
+
+
+func test_statistics_panel_refreshes_on_locale_change_and_stats_replacement() -> void:
+	var old_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var catalog := Translation.new()
+	catalog.locale = "fr"
+	catalog.add_message("Enemies slain %d · our losses %d", "Ennemis %d · pertes %d")
+	TranslationServer.add_translation(catalog)
+	var world := BattleSetup.open_field(db, 7, {&"pikeman": 1}, {&"swordsman": 1})
+	var soldier: SimUnit = world.units[0]
+	var death := SimEvent.between(SimEvent.Type.DIED, soldier, soldier)
+	var panel := StatsPanel.new()
+	tree.root.add_child(panel)
+	panel.stats.feed(world, [death], 0)
+	panel.refresh()
+	TranslationServer.set_locale("fr")
+	_assert_stats_refresh(panel)
+	var current_revision := panel.stats.display_revision
+	panel.stats = BattleStats.new()
+	panel.stats.reset()
+	assert_eq(panel.stats.display_revision, current_revision, "replacement shares a revision")
+	_assert_stats_refresh(panel)
+	panel.free()
+	TranslationServer.remove_translation(catalog)
+	TranslationServer.set_locale(old_locale)
+
+
+func _assert_stats_refresh(panel: StatsPanel) -> void:
+	var previous := panel._body.text
+	panel.refresh()
+	assert_eq(panel._body.text, panel.stats.describe())
+	assert_true(panel._body.text != previous, "a changed statistic must be shown")

@@ -15,6 +15,7 @@ var crits_dealt: int = 0
 var crits_taken: int = 0
 var tower_kills: int = 0
 var engines_destroyed: int = 0
+var display_revision: int = 0
 ## Kills per player squad id, and that squad's unit type for naming.
 var kills: Dictionary[int, int] = {}
 var kinds: Dictionary[int, StringName] = {}
@@ -23,6 +24,7 @@ var _engines: Dictionary[int, bool] = {}
 
 
 func reset() -> void:
+	display_revision += 1
 	enemy_dead = 0
 	own_dead = 0
 	damage_dealt = 0
@@ -39,9 +41,12 @@ func reset() -> void:
 
 ## Counts this frame's [param messages]; [param player] is the team the player commands.
 func feed(world: SimWorld, messages: Array[SimEvent], player: int) -> void:
+	var changed := false
+	var engines_before := engines_destroyed
 	for event in messages:
 		match event.type:
 			SimEvent.Type.HIT:
+				changed = true
 				if event.source_team == player:
 					damage_dealt += event.amount
 					crits_dealt += int(event.critical)
@@ -55,9 +60,12 @@ func feed(world: SimWorld, messages: Array[SimEvent], player: int) -> void:
 				else:
 					_last_hitter.erase(event.target_id)
 			SimEvent.Type.DIED:
+				changed = true
 				_died(event, player)
 	if world.siege != null:
 		_count_engines(world.siege)
+	if changed or engines_before != engines_destroyed:
+		display_revision += 1
 
 
 func _died(event: SimEvent, player: int) -> void:
