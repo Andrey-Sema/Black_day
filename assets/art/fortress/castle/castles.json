@@ -1,127 +1,127 @@
 {
-	"_doc": "Castle dressing per act (tools/art/paint_castle.py): cells ne, nw, sw, se are the ring's corner towers, n, s, w the flanking towers of the north, south and rear curtains. foot is the tower's ground centre in the cell (px, 2 px per screen px), finial the flag's foot from it in screen px; sides and rear count the flanking towers per curtain; corner_reach and flank_reach push the towers out of the wall line (field px).",
+	"_doc": "Castle dressing per act (tools/art/bake_castle.py): cells ne, nw, sw, se are the ring's corner towers, n, s, w the flanking towers of the north, south and rear curtains. foot is the tower's ground centre in the cell (px, 2 px per screen px), finial the flag's foot from it in screen px, front how far south of its centre a corner tower's gate bay stands (field px: the walk coming down the screen ends there); sides and rear count the flanking towers per curtain; corner_reach and flank_reach push the towers out of the wall line (field px).",
 	"1": {
 		"name": "Border keep",
 		"atlas": "castle_1.png",
 		"sides": 0,
 		"rear": 2,
-		"corner_reach": 2.9,
-		"flank_reach": 18.6,
+		"corner_reach": 0.0,
+		"flank_reach": 17.4,
 		"cells": {
 			"ne": {
 				"rect": [
 					0,
 					0,
-					280,
-					364
+					468,
+					455
 				],
 				"foot": [
-					109.2,
-					293.0
+					233.5,
+					296.0
 				],
 				"finial": [
 					0.0,
-					-145.6
+					-167.9
 				],
-				"front": 48.0
+				"front": 50.0
 			},
 			"nw": {
 				"rect": [
-					284,
+					472,
 					0,
-					280,
-					364
+					470,
+					455
 				],
 				"foot": [
-					109.2,
-					293.0
+					235.0,
+					296.0
 				],
 				"finial": [
 					0.0,
-					-145.6
+					-167.9
 				],
-				"front": 48.0
+				"front": 50.0
 			},
 			"sw": {
 				"rect": [
-					568,
+					946,
 					0,
-					280,
-					364
+					470,
+					552
 				],
 				"foot": [
-					109.2,
-					293.0
+					235.0,
+					485.5
 				],
 				"finial": [
 					0.0,
-					-145.6
+					-167.9
 				],
-				"front": 48.0
+				"front": 50.0
 			},
 			"se": {
 				"rect": [
-					852,
+					1420,
 					0,
-					280,
-					364
+					470,
+					554
 				],
 				"foot": [
-					109.2,
-					293.0
+					235.0,
+					486.0
 				],
 				"finial": [
 					0.0,
-					-145.6
+					-167.9
 				],
-				"front": 48.0
+				"front": 50.0
 			},
 			"n": {
 				"rect": [
-					1136,
+					1894,
 					0,
-					192,
-					245
+					470,
+					292
 				],
 				"foot": [
-					73.0,
+					235.0,
 					210.0
 				],
 				"finial": [
 					0.0,
-					-93.0
+					-106.0
 				]
 			},
 			"s": {
 				"rect": [
-					1332,
+					2368,
 					0,
-					197,
-					245
+					470,
+					272
 				],
 				"foot": [
-					73.0,
-					198.0
+					235.0,
+					210.0
 				],
 				"finial": [
 					0.0,
-					-93.0
+					-106.0
 				]
 			},
 			"w": {
 				"rect": [
-					1533,
+					2842,
 					0,
-					185,
-					258
+					432,
+					644
 				],
 				"foot": [
-					73.0,
-					211.0
+					231.5,
+					486.0
 				],
 				"finial": [
 					0.0,
-					-93.0
+					-106.0
 				]
 			}
 		}

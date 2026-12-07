@@ -59,7 +59,7 @@ static func terrain(
 		# The castle's flanking and corner towers (CastleDress): the far flanks stand behind the
 		# near curtain, the near ones over it. A corner tower stands over its corner's closure;
 		# the curtain coming down the screen from a far one passes in front of its foot and
-		# ends at a door in it (_corner_joints).
+		# ends at the gate baked into it (_corner_joints).
 		var flanks := CastleDress.Part.FLANKS
 		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, flanks)
 		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look, doors, opened)
@@ -168,7 +168,7 @@ static func _ring_sections(
 
 ## The curtains that run down the screen from the far corners pass in front of their towers'
 ## feet: their modules are drawn again over the tower from where the curtain comes out of it,
-## at wall height, down to the tower's foot, and the walk ends at a door in the tower.
+## at wall height, down to the tower's foot, and the walk ends at the gate baked in the tower.
 static func _corner_joints(
 	canvas: Node2D, siege: SiegeBattle, light: Color, masonry: int, look: int
 ) -> void:
@@ -181,7 +181,6 @@ static func _corner_joints(
 		var top := BattleSpace.project(Vector2(corner.x, cut), wall.height)
 		var bottom := BattleSpace.project(Vector2(corner.x, cut + 8.0)).y
 		var probe := corner.y + wall.half_width + 1.0
-		var drawn := false
 		while true:
 			var section := _run_section(wall, index, probe)
 			if section == null:
@@ -204,10 +203,7 @@ static func _corner_joints(
 			else:
 				MarchFortress.return_section(canvas, wall, section, light, rank, look)
 			MarchFortress.clip = Rect2()
-			drawn = drawn or (section.hp > 0 and not section.dismantled and from == top.y)
 			probe = section.band.y + 1.0
-		if drawn:
-			CastleDress.door(canvas, top, wall.half_width, light)
 
 
 ## The module of the run coming down the screen from far corner [param index] (0: the front,
