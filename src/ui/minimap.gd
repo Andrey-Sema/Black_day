@@ -5,6 +5,7 @@ extends Control
 signal centered(point: Vector2)
 
 const INSET: float = 7.0
+const NO_WATER: Array[Rect2] = []
 const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
 
 var _terrain_uv: Rect2
@@ -54,7 +55,7 @@ func _capture_world(world: SimWorld) -> void:
 	var team := int(world.attacker_controlled)
 	_bounds = bounds
 	_terrain = world.front.terrain if world.front != null else ""
-	_water_areas = world.water.areas if world.water != null else []
+	_water_areas = world.water.areas if world.water != null else NO_WATER
 	_points.clear()
 	_teams.clear()
 	_squad_ids.clear()
