@@ -381,3 +381,21 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 		_dressing_station(world, unit)
 		var rear := squad.anchor - squad.facing * (squad.back_extent() + REAR_GAP)
 		Movement.move_towards(world, unit, world.clamp_to_field(rear), 8.0, 0.9)
+
+
+static func track_routs(world: SimWorld, routed_since: Dictionary[int, int]) -> void:
+	for team: int in [0, 1]:
+		var fighting := false
+		var all_routed := true
+		for squad in world.squads:
+			if squad.team != team or squad.def.has_tag(&"civilian") or not squad.is_alive():
+				continue
+			fighting = true
+			if not squad.routed:
+				all_routed = false
+				break
+		if fighting and all_routed:
+			if not routed_since.has(team):
+				routed_since[team] = world.tick
+		else:
+			routed_since.erase(team)

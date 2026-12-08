@@ -27,10 +27,17 @@ static func move_towards(
 ) -> bool:
 	var tunnel := unit.def.burrower and world.get_squad(unit.squad_id).tunnel_open
 	var goal := point if world.siege == null else world.siege.unit_goal(unit, point, tunnel)
+	var water := world.water if not unit.def.flyer and unit.z <= 0.0 else null
+	var water_routed := false
+	if water != null:
+		var waypoint := water.goal(unit.pos, world.clamp_to_field(goal), unit.def.radius)
+		water_routed = waypoint != goal
+		goal = waypoint
 	var offset := goal - unit.pos
 	var distance := offset.length()
-	if distance <= stop_distance:
-		return true
+	var stop := 0.0 if water_routed else stop_distance
+	if distance <= stop:
+		return not water_routed
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
 	if world.front != null:
 		if not unit.def.flyer:
@@ -38,11 +45,12 @@ static func move_towards(
 		slow *= FactionDoctrine.speed_factor(world, unit)
 	var step_len := unit.def.speed * speed_factor * slow / float(SimWorld.TICK_RATE)
 	var direction := offset / distance
-	var travel := minf(step_len, distance - stop_distance)
+	var travel := minf(step_len, distance - stop)
 	var wanted := world.clamp_to_field(unit.pos + direction * travel)
-	unit.pos = wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
+	var moved := wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
+	unit.pos = moved if water == null else water.step(unit.pos, moved, unit.def.radius)
 	world.grid.move(unit)
-	return travel < step_len
+	return not water_routed and travel < step_len
 
 
 ## Pushes overlapping bodies apart. Only units that moved recently look for overlaps (a
@@ -76,6 +84,7 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 			continue  # refugees slip through the crowd (a packed yard held them for good)
 		var pos := unit.pos
 		var radius := unit.def.radius
+		var flies := unit.def.flyer
 		var widest := radius + world.max_body_radius - OVERLAP_TOLERANCE
 		var widest_sq := widest * widest
 		query.clear()
@@ -95,7 +104,8 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 				continue
 			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
-			if other.def.civilian:
+			# Flying bodies share airspace, not the ground soldiers' horizontal crowd.
+			if other.def.civilian or other.def.flyer != flies:
 				continue
 			var dist := sqrt(dist_sq)
 			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)
@@ -125,9 +135,12 @@ static func _apply_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
 		if push != Vector2.ZERO:
 			var wanted := world.clamp_to_field(unit.pos + push)
 			var tunnel := unit.def.burrower and world.get_squad(unit.squad_id).tunnel_open
-			unit.pos = (
+			var moved := (
 				wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
 			)
+			if world.water != null and not unit.def.flyer and unit.z <= 0.0:
+				moved = world.water.step(unit.pos, moved, unit.def.radius)
+			unit.pos = moved
 			world.grid.move(unit)
 
 
