@@ -11,6 +11,8 @@ extends Node2D
 
 const LEGACY_SCALE: float = 0.27
 const LIMIT: int = 1400
+## Profiling-only upper bound; shipping callers keep the legacy per-atlas allocation cap.
+const EXPERIMENT_LIMIT: int = 12000
 ## Floats per sprite in a MultiMesh buffer: 2D transform (8) and custom data (4).
 const STRIDE: int = 12
 const VISIBLE_BOUNDS := Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
@@ -69,6 +71,7 @@ var _grouped_cull := Rect2()
 ## The C++ path of glide and regroup (SoldierArtNative), or null without the library: the
 ## GDScript here stays the reference and the fallback (docs/CPP_MODULES.md).
 var _native: SoldierArtNative = null
+var _instance_limit: int
 ## Batches in the order they were made (their index in NativeSprites.regroup).
 var _batch_list: Array[Batch] = []
 
@@ -97,7 +100,8 @@ class Batch:
 	var sizes := PackedFloat32Array()
 
 
-func _init() -> void:
+func _init(instance_limit: int = LIMIT) -> void:
+	_instance_limit = clampi(instance_limit, LIMIT, EXPERIMENT_LIMIT)
 	_native = SoldierArtNative.create()
 
 
@@ -253,9 +257,9 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.units.append(unit)
 	for batch: Batch in _batches.values():
 		batch.units.sort_custom(_deeper)
-		if batch.units.size() > LIMIT:
-			batch.units.resize(LIMIT)
-		_reserve(batch, batch.bodies.size() + batch.units.size())
+		if batch.units.size() > _instance_limit:
+			batch.units.resize(_instance_limit)
+		_reserve(batch, batch.bodies.size() + batch.units.size(), _instance_limit)
 		var count := batch.units.size()
 		batch.frames.resize(count)
 		batch.facings.resize(count)
@@ -467,11 +471,13 @@ func _apply_palette(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("trim_red", Heraldry.TRIM[palette_pair.y])
 
 
-static func _reserve(batch: Batch, required: int) -> void:
+static func _reserve(batch: Batch, required: int, limit: int) -> void:
 	var mesh := batch.node.multimesh
-	var needed := mini(LIMIT, required)
+	var needed := mini(limit, required)
 	if needed > mesh.instance_count:
-		mesh.instance_count = mini(LIMIT, maxi(32, maxi(needed, mesh.instance_count * 2)))
+		# Keep allocations (and upload size) identical until a larger buffer is needed.
+		var growth_limit := LIMIT if needed <= LIMIT else limit
+		mesh.instance_count = mini(growth_limit, maxi(32, maxi(needed, mesh.instance_count * 2)))
 	if batch.buffer.size() != mesh.instance_count * STRIDE:
 		batch.buffer.resize(mesh.instance_count * STRIDE)
 
