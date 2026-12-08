@@ -557,6 +557,8 @@ func _finish(world: SimWorld, won: int) -> void:
 
 
 func _relocate(world: SimWorld, unit: SimUnit, point: Vector2) -> void:
+	if world.water != null and not unit.def.flyer and unit.z <= 0.0:
+		point = world.water.dry(point, unit.def.radius)
 	unit.pos = point
 	unit.prev_pos = point
 	unit.target_id = -1

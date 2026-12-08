@@ -9,6 +9,7 @@ const TEAM_COLORS: Array[Color] = [Color("80aaff"), Color("ff765f")]
 
 var _terrain_uv: Rect2
 var _terrain := ""
+var _water_areas: Array[Rect2] = []
 var _towers := PackedVector2Array()
 var _heroes := PackedVector2Array()
 var _bounds: Rect2
@@ -53,6 +54,7 @@ func _capture_world(world: SimWorld) -> void:
 	var team := int(world.attacker_controlled)
 	_bounds = bounds
 	_terrain = world.front.terrain if world.front != null else ""
+	_water_areas = world.water.areas if world.water != null else []
 	_points.clear()
 	_teams.clear()
 	_squad_ids.clear()
@@ -143,16 +145,9 @@ func _draw() -> void:
 func _draw_terrain() -> void:
 	var water := Color("518d8a")
 	var shape := FrontArt.layout_for(_terrain, _bounds)
-	if _terrain == "ford":
-		var left := shape.y - shape.z
-		var right := shape.y + shape.z
-		var crossing := shape.w / BattleSpace.DEPTH
-		var mid := _bounds.get_center().y
-		_draw_zone(Vector2(left, _bounds.position.y), Vector2(right, mid - crossing), water)
-		_draw_zone(Vector2(left, mid + crossing), Vector2(right, _bounds.end.y), water)
-	elif _terrain == "port":
-		_draw_zone(Vector2(shape.y, shape.z / BattleSpace.DEPTH), _bounds.end, water)
-	elif _terrain == "pass":
+	for area in _water_areas:
+		_draw_zone(area.position, area.end, water)
+	if _terrain == "pass":
 		var upper := Vector2(shape.y, (shape.z - shape.w) / BattleSpace.DEPTH)
 		var lower := Vector2(shape.y, (shape.z + shape.w) / BattleSpace.DEPTH)
 		var stone := Color("7a7463")

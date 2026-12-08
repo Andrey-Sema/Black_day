@@ -27,6 +27,7 @@ var allied_walkaround: bool = true
 ## Unit types as each side has them (SideStats.def_for), by "id/side".
 var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
+var water: FrontWater
 var commander: AssaultDirector
 ## The attackers' field camp (EnemyCamp), null without one.
 var camp: EnemyCamp
@@ -95,7 +96,10 @@ func spawn_squad(
 		return null
 	var def := SideStats.def_for(self, db.get_unit(def_id), team)
 	max_body_radius = maxf(max_body_radius, def.radius)
-	var squad := SimSquad.new(_next_squad_id, team, def, clamp_to_field(anchor), facing)
+	var spawn := clamp_to_field(anchor)
+	if water != null and not def.flyer:
+		spawn = water.dry(spawn, def.radius)
+	var squad := SimSquad.new(_next_squad_id, team, def, spawn, facing)
 	_next_squad_id += 1
 	squad.retarget_phase = squad.id % SquadAI.RETARGET_PERIOD
 	if get_team_advance(team) != 0.0:
@@ -115,6 +119,8 @@ func spawn_squad(
 	squad.set_formation(FormationDef.Kind.TIGHT, formation)
 	for unit in squad.members:
 		unit.pos = clamp_to_field(squad.slot_position(unit.slot_index))
+		if water != null and not def.flyer:
+			unit.pos = water.step(squad.anchor, unit.pos, def.radius)
 		unit.prev_pos = unit.pos
 		units.append(unit)
 		_units_by_id[unit.id] = unit
@@ -266,24 +272,6 @@ func routed_for(team: int, ticks: int) -> bool:
 	return _routed_since.has(team) and tick - _routed_since[team] >= ticks
 
 
-func _track_routs() -> void:
-	for team: int in [0, 1]:
-		var fighting := false
-		var all_routed := true
-		for squad in squads:
-			if squad.team != team or squad.def.has_tag(&"civilian") or not squad.is_alive():
-				continue
-			fighting = true
-			if not squad.routed:
-				all_routed = false
-				break
-		if fighting and all_routed:
-			if not _routed_since.has(team):
-				_routed_since[team] = tick
-		else:
-			_routed_since.erase(team)
-
-
 ## Optional diagnostic observer: the clock and measurements live outside the simulation.
 ## Receives phase names after the corresponding work has been executed.
 func step(probe: Callable = Callable()) -> void:
@@ -309,7 +297,7 @@ func step(probe: Callable = Callable()) -> void:
 		Misfortune.update(self)
 	if morale != null:
 		morale.update(self)
-		_track_routs()
+		BattleMorale.track_routs(self, _routed_since)
 	for unit in units:
 		unit.prev_pos = unit.pos
 	if profiling:
