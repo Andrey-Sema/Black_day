@@ -58,7 +58,7 @@ func add_section(id: StringName, title: String, hint: String, icon: Texture2D = 
 		return
 	var big := _tab(title, hint, icon, SECTION_SIZE, 18)
 	big.button_group = _group
-	big.pressed.connect(show_section.bind(id))
+	big.pressed.connect(_open_section.bind(id))
 	_sections.add_child(big)
 	_section_buttons[id] = big
 	_section_pages[id] = []
@@ -128,6 +128,11 @@ func _tab(title: String, hint: String, icon: Texture2D, size: Vector2, font: int
 
 
 func show_section(section: StringName) -> void:
+	if _section_pages.has(section):
+		_open_section(section)
+
+
+func _open_section(section: StringName) -> void:
 	var last: StringName = _last_page.get(section, &"")
 	if not last.is_empty() and _available(last):
 		show_page(last)
