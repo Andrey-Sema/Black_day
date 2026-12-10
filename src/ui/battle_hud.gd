@@ -36,6 +36,7 @@ var bindings: InputBindingsWindow
 ## Authors and licenses of the music and sounds (the title menu's "Credits").
 var credits := CreditsWindow.new()
 var touch := TouchBar.new()
+var mobile_controls: bool = false
 var result := BattleResult.new()
 var bar := CommandBar.new()
 var wall_popup := WallPopup.new()
@@ -68,6 +69,9 @@ var _folded_before_expedition: bool = false
 
 func build(input_config: InputConfig) -> void:
 	TranslationServer.set_locale(options.language)
+	mobile_controls = (
+		mobile_controls or OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	)
 	var overlay := Control.new()
 	_overlay = overlay
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -147,6 +151,7 @@ func build(input_config: InputConfig) -> void:
 	settings.offset_right = -edge_inset
 	settings.offset_top = 12
 	settings.offset_bottom = 44
+	settings.visible = not mobile_controls
 	bindings = InputBindingsWindow.new()
 	bindings.visible = false
 	bindings.config = input_config
@@ -179,6 +184,7 @@ func build(input_config: InputConfig) -> void:
 	)
 	pause_button.pressed.connect(action_requested.emit.bind(&"pause"))
 	actions.add_child(pause_button)
+	pause_button.visible = not mobile_controls
 	for speed in 2:
 		var pace := Button.new()
 		pace.text = "×%d" % (speed + 1)
@@ -195,6 +201,7 @@ func build(input_config: InputConfig) -> void:
 		func() -> void: menu.open(GameMenu.Mode.MAIN if story.visible else GameMenu.Mode.PAUSE)
 	)
 	actions.add_child(menu_button)
+	menu_button.visible = not mobile_controls
 	var map_button := Button.new()
 	map_button.text = "World map"
 	map_button.tooltip_text = "Story campaign: profiles, routes between battles and upgrades."
@@ -243,11 +250,17 @@ func build(input_config: InputConfig) -> void:
 	captions.add_theme_constant_override("outline_size", 6)
 	overlay.add_child(touch)
 	touch.action.connect(action_requested.emit)
-	touch.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	touch.offset_left = -505
-	touch.offset_top = -312
-	touch.offset_bottom = -265
-	touch.visible = OS.has_feature("mobile") or "--touch-ui" in OS.get_cmdline_user_args()
+	touch.panel_requested.connect(touch.toggle_panel.bind(bar))
+	touch.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE)
+	touch.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	touch.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	touch.visible = mobile_controls
+	if mobile_controls:
+		bar.hide()
+		var layout := touch.layout.bind(overlay, bar, minimap)
+		get_viewport().size_changed.connect(layout)
+		options_popup.changed.connect(layout)
+		layout.call()
 	overlay.add_child(guide)
 	guide.done = options.tutorial_done
 	guide.visible = false
@@ -265,6 +278,7 @@ func build(input_config: InputConfig) -> void:
 	side_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	side_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	side_menu.set_folded(false)
+	side_menu.visible = not mobile_controls
 	side_menu.set_anchors_and_offsets_preset(
 		Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, roundi(edge_inset)
 	)
@@ -301,8 +315,32 @@ func build(input_config: InputConfig) -> void:
 
 ## Opens the army page on its infantry: a click on the barracks, or its popup's button.
 func show_recruitment() -> void:
+	if mobile_controls:
+		bar.show()
 	bar.show_page(&"army")
 	campaign_panel.show_class(&"infantry")
+
+
+func touch_blocked() -> bool:
+	return (
+		story.visible
+		or menu.visible
+		or bindings.visible
+		or options_popup.visible
+		or field_guide.visible
+		or result.visible
+	)
+
+
+func update_touch(has_selection: bool, campaign: bool, fighting: bool, rally: bool) -> void:
+	if not mobile_controls:
+		return
+	touch.sync(
+		has_selection, campaign, bar.has_tab(&"walls") or bar.has_tab(&"keep"), fighting, rally
+	)
+	touch.visible = not touch_blocked()
+	if not touch.visible and touch.mode != TouchBar.Mode.CAMERA:
+		touch.reset_mode()
 
 
 ## Esc: closes the wall popup or the pause menu, else opens the pause menu in a battle
@@ -400,6 +438,8 @@ func show_speed(time_scale: float, paused: bool = false) -> void:
 	for index in speed_buttons.size():
 		speed_buttons[index].set_pressed_no_signal(is_equal_approx(time_scale, index + 1.0))
 	pause_button.set_pressed_no_signal(paused)
+	if mobile_controls:
+		touch.show_pause(paused)
 	pause_banner.visible = paused
 
 

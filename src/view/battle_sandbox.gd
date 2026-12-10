@@ -38,6 +38,7 @@ func _ready() -> void:
 	_configure_native_experiments()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 30
+		get_tree().quit_on_go_back = false
 	var input_config := InputConfig.new()
 	var input_problem := input_config.load_bindings()
 	if not input_problem.is_empty():
@@ -65,11 +66,11 @@ func _ready() -> void:
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
-	_hud.siege_panel.place_requested.connect(_siege_requests.placing.arm)
+	_hud.siege_panel.place_requested.connect(_arm_placement)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.building_popup.requested.connect(_campaign.receive)
-	_hud.building_popup.place_requested.connect(_siege_requests.placing.arm)
-	_hud.campaign_panel.place_requested.connect(_siege_requests.placing.arm)
+	_hud.building_popup.place_requested.connect(_arm_placement)
+	_hud.campaign_panel.place_requested.connect(_arm_placement)
 	_hud.story.requested.connect(_request_story)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_options)
@@ -227,6 +228,8 @@ func _open_scenario() -> void:
 		_camera.zoom = Vector2(0.6, 0.6)
 		_camera.center_on(_camera.field.get_center())
 	_battle_input.reset_gestures()
+	if _hud.mobile_controls:
+		_hud.touch.reset_mode()
 	_scheduled_count = 0
 	_scheduled_tick = 0
 	_review.reset()
@@ -483,6 +486,25 @@ func _draw() -> void:
 	_pending_orders.draw(self, world)
 
 
+func _notification(what: int) -> void:
+	if what not in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_GO_BACK_REQUEST]:
+		return
+	if not is_instance_valid(_hud) or not _hud.mobile_controls or not _hud.touch.is_node_ready():
+		return
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_battle_input.reset_gestures()
+		_hud.touch.reset_mode()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_request_action(&"touch_back")
+
+
+func _input(event: InputEvent) -> void:
+	if _hud.mobile_controls and event is InputEventScreenTouch:
+		var contact := event as InputEventScreenTouch
+		if not contact.pressed:
+			_battle_input.watch_touch_release(contact)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	_battle_input.receive(event)
 
@@ -497,6 +519,16 @@ func _courtyard_plots() -> Array[CitadelBuildings.Plot]:
 
 func _request_action(action: StringName) -> void:
 	_battle_input.request_action(action)
+
+
+func _arm_placement(action: SiegeCommand.Action, profile: StringName) -> void:
+	_siege_requests.placing.arm(action, profile)
+	if _hud.mobile_controls:
+		_hud.touch.reset_mode()
+		_hud.bar.hide()
+		_hud.building_popup.hide()
+		_hud.tower_popup.hide()
+		_hud.wall_popup.hide()
 
 
 func _request_siege(
@@ -551,6 +583,12 @@ func _update_hud() -> void:
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	var hidden := _story.open or _hud.menu.visible
 	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)
+	_hud.update_touch(
+		not selection.is_empty(),
+		scenario == 0,
+		_in_battle(),
+		_orders.armed_action == &"set_rally_point"
+	)
 
 
 ## Deliberately opt-in while mobile performance and replay parity are being measured.

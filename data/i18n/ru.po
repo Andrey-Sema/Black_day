@@ -9072,3 +9072,24 @@ msgstr "Построить дом · %d з"
 
 msgid "Next house"
 msgstr "Следующий дом"
+
+msgid "Give order"
+msgstr "Приказ"
+
+msgid "Multi-select"
+msgstr "Группа"
+
+msgid "Formation"
+msgstr "Строй"
+
+msgid "Back / Menu"
+msgstr "Назад / Меню"
+
+msgid "Tap the destination or target."
+msgstr "Коснись места назначения или цели."
+
+msgid "Drag a box or tap squads to add them."
+msgstr "Обведи отряды рамкой или добавляй касанием."
+
+msgid "Drag on the field to set the formation."
+msgstr "Проведи по полю, чтобы задать строй."
