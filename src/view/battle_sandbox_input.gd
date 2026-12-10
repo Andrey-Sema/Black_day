@@ -144,6 +144,16 @@ func _queue_contact(event: InputEvent, hud: BattleHud) -> void:
 	_pending_input.append(entry)
 
 
+func arm_placement(action: SiegeCommand.Action, profile: StringName) -> void:
+	_siege_requests.placing.arm(action, profile)
+	if _battle._hud.mobile_controls:
+		_battle._hud.touch.reset_mode()
+		_battle._hud.bar.hide()
+		_battle._hud.building_popup.hide()
+		_battle._hud.tower_popup.hide()
+		_battle._hud.wall_popup.hide()
+
+
 func request_action(action: StringName) -> void:
 	if _battle.runner == null:
 		return

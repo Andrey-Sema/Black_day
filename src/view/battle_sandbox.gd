@@ -66,11 +66,11 @@ func _ready() -> void:
 	_hud.menu_requested.connect(_menu_action)
 	_hud.build(input_config)
 	_hud.siege_panel.order_requested.connect(_request_siege)
-	_hud.siege_panel.place_requested.connect(_arm_placement)
+	_hud.siege_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
 	_hud.building_popup.requested.connect(_campaign.receive)
-	_hud.building_popup.place_requested.connect(_arm_placement)
-	_hud.campaign_panel.place_requested.connect(_arm_placement)
+	_hud.building_popup.place_requested.connect(_battle_input.arm_placement)
+	_hud.campaign_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.story.requested.connect(_request_story)
 	_hud.story.endless_requested.connect(func() -> void: _pending_endless = true)
 	_hud.options_popup.changed.connect(_apply_options)
@@ -519,16 +519,6 @@ func _courtyard_plots() -> Array[CitadelBuildings.Plot]:
 
 func _request_action(action: StringName) -> void:
 	_battle_input.request_action(action)
-
-
-func _arm_placement(action: SiegeCommand.Action, profile: StringName) -> void:
-	_siege_requests.placing.arm(action, profile)
-	if _hud.mobile_controls:
-		_hud.touch.reset_mode()
-		_hud.bar.hide()
-		_hud.building_popup.hide()
-		_hud.tower_popup.hide()
-		_hud.wall_popup.hide()
 
 
 func _request_siege(
