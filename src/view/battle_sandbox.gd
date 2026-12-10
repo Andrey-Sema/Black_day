@@ -492,8 +492,7 @@ func _notification(what: int) -> void:
 	if not is_instance_valid(_hud) or not _hud.mobile_controls or not _hud.touch.is_node_ready():
 		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		_battle_input.reset_gestures()
-		_hud.touch.reset_mode()
+		_battle_input.cancel_mobile_contacts()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_request_action(&"touch_back")
 

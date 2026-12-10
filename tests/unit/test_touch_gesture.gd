@@ -48,6 +48,23 @@ func test_box_drag_and_cancellation() -> void:
 	assert_eq(gesture.feed(contact(0, Vector2.ZERO, false)), TouchGesture.Kind.NONE)
 
 
+func test_box_drag_returning_to_origin_is_not_a_tap() -> void:
+	var gesture := TouchGesture.new()
+	gesture.feed(contact(0, Vector2.ZERO, true))
+	gesture.feed(drag(0, Vector2(80, 0)))
+	gesture.feed(drag(0, Vector2.ZERO))
+	assert_eq(gesture.feed(contact(0, Vector2.ZERO, false)), TouchGesture.Kind.NONE)
+
+
+func test_fast_swipe_with_no_intermediate_drag_still_pans() -> void:
+	var gesture := TouchGesture.new()
+	gesture.feed(contact(0, Vector2.ZERO, true), true)
+	var destination := Vector2(80, 0)
+	assert_eq(gesture.feed(contact(0, destination, false), true), TouchGesture.Kind.CAMERA)
+	assert_eq(gesture.pan, destination)
+	assert_false(gesture.active())
+
+
 static func contact(index: int, at: Vector2, pressed: bool) -> InputEventScreenTouch:
 	var event := InputEventScreenTouch.new()
 	event.index = index

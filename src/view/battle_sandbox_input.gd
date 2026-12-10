@@ -51,6 +51,17 @@ func reset_gestures() -> void:
 	_touch.reset()
 
 
+func cancel_mobile_contacts() -> void:
+	reset_gestures()
+	for i in range(_pending_input.size() - 1, -1, -1):
+		var event := _pending_input[i].event
+		if event is InputEventScreenTouch or event is InputEventScreenDrag:
+			_pending_input.remove_at(i)
+	_watched_releases.clear()
+	_orders.armed_action = &""
+	_battle._hud.touch.reset_mode()
+
+
 func is_dragging() -> bool:
 	return _dragging or _gesture.active
 

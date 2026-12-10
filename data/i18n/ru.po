@@ -9082,6 +9082,9 @@ msgstr "Группа"
 msgid "Formation"
 msgstr "Строй"
 
+msgid "Tactics"
+msgstr "Тактика"
+
 msgid "Back / Menu"
 msgstr "Назад / Меню"
 

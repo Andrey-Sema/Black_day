@@ -22,10 +22,12 @@ func test_arm_order_then_tap_and_leave_desktop_shortcuts_alone() -> void:
 	await _play(2)
 	hud.touch._move.pressed.emit()
 	assert_eq(hud.touch.mode, TouchBar.Mode.ORDER)
+	assert_eq(hud.touch._back.text, "Cancel", "the active mode has a visible exit")
 	_tap(center)
 	await _play(3)
 	assert_eq(_battle.replay.commands.size(), count + 1, "armed destination reaches the replay")
 	assert_eq(hud.touch.mode, TouchBar.Mode.CAMERA, "an order is one-shot")
+	assert_eq(hud.touch._back.text, "Back / Menu")
 	assert_true(InputMap.has_action(&"order"), "desktop input map is untouched")
 	await _stop()
 
@@ -118,6 +120,25 @@ func test_mobile_controls_fit_and_do_not_overlap_lower_panels() -> void:
 	for child in row.get_children():
 		var button := child as Button
 		assert_true(button.size.y >= 144.0, "large target in the design coordinate space")
+	await _stop()
+
+
+func test_focus_loss_discards_queued_field_click_and_aim() -> void:
+	await _start()
+	_army(1)
+	await _play(2)
+	var hud := _battle._hud
+	var orders: BattleOrders = _battle.get("_orders")
+	var receiver: BattleSandboxInput = _battle.get("_battle_input")
+	var point := tree.root.get_visible_rect().get_center()
+	orders.armed_action = &"set_rally_point"
+	hud.touch.arm_order()
+	_tap(point)
+	_battle.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_true(receiver._pending_input.is_empty(), "old touches must not cross an app switch")
+	assert_eq(orders.armed_action, &"", "the hidden pointer order is canceled too")
+	await _play(2)
+	assert_eq(hud.touch.mode, TouchBar.Mode.CAMERA)
 	await _stop()
 
 

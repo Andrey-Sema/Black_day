@@ -19,6 +19,7 @@ var _formation: Button
 var _army: Button
 var _build: Button
 var _pause: Button
+var _back: Button
 
 
 func _ready() -> void:
@@ -38,11 +39,11 @@ func _ready() -> void:
 	_formation = _button("Formation", _toggle_mode.bind(Mode.FORMATION))
 	for button: Button in [_move, _select, _formation]:
 		button.toggle_mode = true
-	_button("Orders", panel_requested.emit.bind(CommandBar.ORDERS))
+	_button("Tactics", panel_requested.emit.bind(CommandBar.ORDERS))
 	_army = _button("Army", panel_requested.emit.bind(&"army"))
 	_build = _button("Building", panel_requested.emit.bind(&"build"))
 	_pause = _button("Pause", action.emit.bind(&"pause"))
-	_button("Back / Menu", action.emit.bind(&"touch_back"))
+	_back = _button("Back / Menu", action.emit.bind(&"touch_back"))
 	reset_mode()
 
 
@@ -77,6 +78,7 @@ func _toggle_mode(next: Mode) -> void:
 
 func _set_mode(next: Mode) -> void:
 	mode = next
+	_back.text = "Back / Menu" if mode == Mode.CAMERA else "Cancel"
 	special_order = false
 	_move.set_pressed_no_signal(mode == Mode.ORDER)
 	_select.set_pressed_no_signal(mode == Mode.SELECT)
