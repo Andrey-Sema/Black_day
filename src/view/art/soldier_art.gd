@@ -154,6 +154,14 @@ func events(messages: Array[SimEvent], tick: int) -> void:
 				flashes[id] = tick + HIT_TICKS
 
 
+## Simulation worker, after a job's ticks (SimRunner.after_job): packs what the next
+## render()'s regroup needs from [param world], so the main thread does not. Reads only.
+func prepare(world: SimWorld) -> void:
+	var native := _native
+	if native != null:
+		native.prepare(self, world)
+
+
 func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> void:
 	var light := BattleLight.at(world.front)
 	if light != _light:

@@ -206,6 +206,8 @@ func _open_scenario() -> void:
 		_siege_requests.placing.cancel()
 	_pending_orders.clear()
 	runner = SimRunner.new(world)
+	# The soldiers' per-tick gather runs on the worker, after the ticks (SoldierArt.prepare).
+	runner.after_job = _soldiers.prepare
 	_orders.reset(world.bounds)
 	if keep_view:
 		_camera.zoom = Vector2.ONE * view.z

@@ -21,6 +21,10 @@ var world: SimWorld
 var last_job_usec: int = 0  ## wall time of the last background job
 var last_tick_count: int = 0
 var held_frames: int = 0  ## frames that skipped the world because a job was still running
+## Called on the worker with the world after the job's last tick (not counted in
+## last_job_usec). It may only read the world: the view packs its next frame's input here.
+var after_job: Callable = Callable()
+var last_after_job_usec: int = 0  ## wall time of after_job in the last job
 
 var _backlog: int = 0
 
@@ -110,7 +114,7 @@ func drain_diagnostics() -> PackedStringArray:
 	return out
 
 
-## Worker thread: touches only the world and the job buffers.
+## Worker thread: touches only the world and the job buffers (and after_job, which reads).
 func _run() -> void:
 	var started := Time.get_ticks_usec()
 	for i in _job_ticks:
@@ -118,4 +122,8 @@ func _run() -> void:
 		_job_events.append_array(world.events)
 		_job_diagnostics.append_array(world.drain_diagnostics())
 	last_tick_count = _job_ticks
-	last_job_usec = Time.get_ticks_usec() - started
+	var ticked := Time.get_ticks_usec()
+	last_job_usec = ticked - started
+	if after_job.is_valid():
+		after_job.call(world)
+		last_after_job_usec = Time.get_ticks_usec() - ticked
