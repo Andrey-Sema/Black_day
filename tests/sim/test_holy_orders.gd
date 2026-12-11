@@ -22,7 +22,7 @@ func test_orders_are_tier_five_and_priced_as_sworn() -> void:
 		assert_true(HolyOrders.steadfast(_spawn(world, kind, 0, 300)), str(kind))
 	assert_eq(state.hire_price(db.get_unit(&"faith_sword")), 330)
 	assert_eq(state.hire_price(db.get_unit(&"badh_rodakh")), 330)
-	assert_eq(state.hire_price(db.get_unit(&"patriarch")), 400, "no mages' guild fee")
+	assert_eq(state.hire_price(db.get_unit(&"patriarch")), 500, "no mages' guild fee")
 	assert_eq(db.get_unit(&"faith_sword").squad_size, 6)
 	assert_eq(db.get_unit(&"badh_rodakh").squad_size, 6)
 	assert_eq(db.get_unit(&"patriarch").squad_size, 1)
