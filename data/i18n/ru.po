@@ -816,6 +816,9 @@ msgstr "Ремонт"
 msgid "Report bug"
 msgstr "Сохранить отчёт"
 
+msgid "Report saved in Downloads/Black Day"
+msgstr "Отчёт сохранён в «Загрузки/Black Day»"
+
 msgid "Report saved in user data"
 msgstr "Отчёт сохранён в папке игры"
 
