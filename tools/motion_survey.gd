@@ -1,13 +1,15 @@
 extends SceneTree
 ## Measures how smoothly soldiers move (see MotionProbe) in a few typical battles.
-## Usage: godot --headless -s res://tools/motion_survey.gd -- [--seeds=3]
+## Usage: godot --headless -s res://tools/motion_survey.gd -- [--seeds=3] [--full-rate]
 ## Lower is better everywhere. Compare before and after a change to movement or squad AI.
 
 
 func _initialize() -> void:
 	var seeds := 3
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--seeds="):
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # every decision on every tick (docs/tasks/SUBTICK_SCHEDULER.md)
+		elif arg.begins_with("--seeds="):
 			seeds = maxi(1, arg.trim_prefix("--seeds=").to_int())
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var totals: Dictionary[String, MotionProbe] = {}

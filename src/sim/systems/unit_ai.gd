@@ -56,6 +56,14 @@ static func update(
 		_melee(world, unit, squad, target, slot)
 
 
+## Standing in place with nothing to do: idle or braced, not falling back wounded.
+static func at_rest(unit: SimUnit) -> bool:
+	return (
+		(unit.state == SimUnit.State.IDLE or unit.state == SimUnit.State.BRACING)
+		and not unit.withdrawing
+	)
+
+
 static func _melee(
 	world: SimWorld, unit: SimUnit, squad: SimSquad, target: SimUnit, slot: Vector2
 ) -> void:

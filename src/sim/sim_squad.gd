@@ -111,7 +111,7 @@ var front_files: int = 0
 ## Closest spacing of files and ranks (px; 0: the formation's own). A squad on the wall stands
 ## in close order so its ranks fit between the parapets (0.18.0).
 var spacing_cap: float = 0.0
-## Ticks the squad has waited for its stragglers (SquadAI._move_anchor) since they last kept up.
+## Ticks the squad has waited for its stragglers (SquadAI.move_anchor) since they last kept up.
 var straggler_wait: int = 0
 var climb_machine: int = -1
 ## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
@@ -165,6 +165,36 @@ var king_destination := Vector2.INF
 var assault_marker := Vector2.INF
 var king_rally_until: int = 0
 var retarget_phase: int = 0
+
+# Subticks (SimSchedule, SquadCadence.act). What the squad last decided to walk towards, replayed
+# on the ticks it does not rethink: a fixed point, or the squad [member intent_follow] (its
+# anchor, or with [member intent_contact] its nearest soldier), recomputed every tick.
+var intent_moves: bool = false
+var intent_point: Vector2 = Vector2.ZERO
+var intent_stop: float = 0.0
+var intent_speed: float = 1.0
+var intent_face: bool = false
+var intent_travel: bool = false
+var intent_follow: int = -1
+var intent_contact: bool = false
+## Rethink on the next tick whatever the cadence (orders, fresh contact, arrival).
+var think_now: bool = true
+## Tick until which the squad counts as in contact (SquadCadence.note_contact).
+var contact_until: int = -1
+## True while SquadAI.think runs for this squad: its anchor moves are remembered as intent.
+var deciding: bool = false
+## SimWorld.squad_passes and the tick of the last decision, -1 before the first one.
+var thought_pass: int = -1
+var thought_tick: int = -1
+## The last decision ran a special path (siege task, director, keep duty) that is redone on
+## every tick: those paths count and step on their own.
+var thinks_every_tick: bool = true
+## SimWorld.unit_passes of the last update of the soldiers, -1 before the first: after a doze
+## their counters catch up with the passes slept through (SquadCadence.soldiers).
+var updated_pass: int = -1
+## Every soldier stood idle in place at the last full update of the members (SimWorld.step):
+## while nothing calls the squad, it dozes (SimSchedule.doze).
+var settled: bool = false
 
 # Formation cache, rebuilt by refresh_formation() whenever facing or membership changes.
 # slot_position() is called for every soldier every tick, so it must stay cheap.
@@ -276,6 +306,7 @@ func _start_order(next: SquadOrder) -> void:
 	stall_ticks = 0
 	stall_route.clear()
 	AlliedWalkaround.clear(self)
+	think_now = true
 	order = next.kind
 	order_point = next.point
 	order_facing = next.facing
@@ -298,6 +329,7 @@ func has_rampart_positions() -> bool:
 
 func finish_order() -> void:
 	AlliedWalkaround.clear(self)
+	think_now = true
 	order = Order.NONE
 	order_target_id = -1
 	order_prioritize_keep = false

@@ -2,6 +2,7 @@ extends SceneTree
 ## Balance simulator: every unit type vs every unit type for equal gold, several seeds.
 ## Prints a win-rate matrix (row unit's win %) as Markdown. Writes reports/balance_matrix.md.
 ## Usage: godot --headless -s res://tools/balance_matrix.gd -- --gold=1000 --seeds=3
+## --full-rate: every decision on every tick (SimSchedule), to compare with the subticks.
 ## Add --rows=crossbowman,musketeer to compute only those rows (quick checks while tuning).
 
 var max_seconds: int = 240
@@ -13,7 +14,9 @@ func _initialize() -> void:
 	var seeds := 3
 	var only: PackedStringArray = []
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--gold="):
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # the reference: every decision on every tick
+		elif arg.begins_with("--gold="):
 			gold = arg.trim_prefix("--gold=").to_int()
 		elif arg.begins_with("--seeds="):
 			seeds = arg.trim_prefix("--seeds=").to_int()

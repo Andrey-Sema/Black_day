@@ -4,6 +4,7 @@ extends SceneTree
 ## campaign challenge. Lower-lane assaults use tools/story_assault_bot.gd instead.
 ## The garrison plays worse than a person, so its hold rate is a lower bound for players.
 ## Usage: godot --headless -s res://tools/difficulty_survey.gd -- [--challenges=-1,0,1] [--every=1]
+## --full-rate: every decision on every tick (SimSchedule), to compare with the subticks.
 ## --offset=N: start at chapter index N (paired with --every for nonoverlapping shards).
 ## --progress: print each completed chapter so interrupted runs can be resumed.
 ## --limit=N: cap the number of attempted defense chapters per difficulty (0 = all).
@@ -63,7 +64,9 @@ func _initialize() -> void:
 	var progress := false
 	var standalone := 0
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--challenges="):
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # the reference: every decision on every tick
+		elif arg.begins_with("--challenges="):
 			challenges.clear()
 			for part in arg.trim_prefix("--challenges=").split(","):
 				challenges.append(part.to_int())

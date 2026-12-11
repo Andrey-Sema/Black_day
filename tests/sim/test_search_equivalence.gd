@@ -77,7 +77,9 @@ func _compare_squad_targets(world: SimWorld) -> int:
 	for squad in world.squads:
 		var saved_target := squad.target_squad_id
 		var saved_phase := squad.retarget_phase
+		var saved_thought := squad.thought_tick
 		squad.retarget_phase = posmod(-world.tick, SquadAI.RETARGET_PERIOD)
+		squad.thought_tick = -1  # not yet decided this tick (squads decide every few: SimSchedule)
 		for holding: bool in [false, true]:
 			squad.target_squad_id = saved_target
 			var plain := _plain_target(world, squad, holding)
@@ -87,6 +89,7 @@ func _compare_squad_targets(world: SimWorld) -> int:
 				fail("tick %d squad %d holding %s" % [world.tick, squad.id, holding])
 		squad.target_squad_id = saved_target
 		squad.retarget_phase = saved_phase
+		squad.thought_tick = saved_thought
 	return checked
 
 

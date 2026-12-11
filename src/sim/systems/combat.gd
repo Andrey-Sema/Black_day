@@ -44,7 +44,7 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 		damage = roundi(damage * CombatRules.BRACE_COUNTER_MULT)
 		target.run_ticks = 0
 		world.events.append(SimEvent.between(SimEvent.Type.BRACED, attacker, target, damage))
-		_engage(attacker, target)
+		_engage(world, attacker, target)
 		apply_damage(world, target, damage, attacker.pos)
 		return
 	var charge := charge_of(attacker)
@@ -72,14 +72,14 @@ static func melee_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) ->
 			var counter := CombatRules.compute_damage(target.def, attacker.def)
 			counter = roundi(counter * CombatRules.BRACE_COUNTER_MULT)
 			world.events.append(SimEvent.between(SimEvent.Type.BRACED, target, attacker, counter))
-			_engage(attacker, target)
+			_engage(world, attacker, target)
 			apply_damage(world, attacker, counter, target.pos)
 			return
 		if not target.def.champion:  # a champion sidesteps the lance: a plain blow
 			damage = roundi(damage * CombatRules.charge_multiplier(attacker.def, charge))
 		world.events.append(SimEvent.between(SimEvent.Type.CHARGE, attacker, target, damage))
 		_charge_shock(world, target)
-	_engage(attacker, target)
+	_engage(world, attacker, target)
 	var hit := SimEvent.between(SimEvent.Type.HIT, attacker, target, damage)
 	hit.critical = critical
 	world.events.append(hit)
@@ -103,7 +103,7 @@ static func backup_attack(world: SimWorld, attacker: SimUnit, target: SimUnit) -
 		return
 	world.events.append(SimEvent.between(SimEvent.Type.SWING, attacker, target))
 	var damage := CombatRules.compute_backup_damage(attacker.def, target.def)
-	_engage(attacker, target)
+	_engage(world, attacker, target)
 	world.events.append(SimEvent.between(SimEvent.Type.HIT, attacker, target, damage))
 	var drill := SquadDrill.of(world, attacker)
 	var bounty := drill.kill_gold if attacker.team == 0 and drill != null else 0
@@ -409,6 +409,11 @@ static func apply_damage(
 	world.add_corpse(SimCorpse.new(victim.pos, victim.def, victim.team, world.tick))
 
 
-static func _engage(a: SimUnit, b: SimUnit) -> void:
+static func _engage(world: SimWorld, a: SimUnit, b: SimUnit) -> void:
+	# A fresh contact calls both squads at once, whatever their cadence (SimSchedule).
+	if a.engaged_ticks == 0:
+		SquadCadence.note_contact(world, a.squad_id)
+	if b.engaged_ticks == 0:
+		SquadCadence.note_contact(world, b.squad_id)
 	a.engaged_ticks = ENGAGE_TICKS
 	b.engaged_ticks = ENGAGE_TICKS

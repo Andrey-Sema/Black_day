@@ -34,46 +34,25 @@ const STALL_ROUTE_LIMIT: int = 8
 
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
-	squad.prev_anchor = squad.anchor
-	if (
-		not squad.king_destination.is_finite()
-		and not squad.assault_marker.is_finite()
-		and squad.march_speed != 1.0
-		and (_march_reached(world, squad) or _any_engaged(squad))
-	):
-		squad.march_speed = 1.0
-	var previous_facing := squad.facing
-	if squad.routed:
-		squad.mode = SimSquad.Mode.RETREAT
-		return
-	if (
-		not squad.wall_walk_path.is_empty()
-		and squad.order in [SimSquad.Order.NONE, SimSquad.Order.ATTACK]
-	):
-		squad.mode = SimSquad.Mode.HOLD
-		WallPlaces.advance_walk(world, squad)
-		return
+	SquadCadence.update(world, squad)
+
+
+## The decisions of a squad: whom to face, where to go, in what mode. Every move_anchor
+## call made here is remembered (intent) and replayed by SquadCadence.act until the next one.
+static func think(world: SimWorld, squad: SimSquad) -> void:
+	squad.think_now = false
+	squad.intent_moves = false
+	squad.thinks_every_tick = true
+	squad.deciding = true
 	if squad.autonomous_guard and world.siege != null and world.siege.keep.defense != null:
 		_keep_duty(world, squad)
-	elif squad.king_destination.is_finite():
-		squad.mode = SimSquad.Mode.ADVANCE
-		_move_anchor(world, squad, squad.king_destination, 0.0, 1.0, false)
-		if squad.anchor.x >= squad.king_destination.x:
-			squad.king_destination = Vector2.INF
-			squad.march_speed = 1.0
-			squad.finish_order()
 	elif world.commander == null or not world.commander.coordinate(world, squad):
 		if world.siege == null or not SiegeOrders.prepare(world, squad):
+			squad.thinks_every_tick = false
 			_decide(world, squad)
-	if squad.facing != previous_facing:
-		squad.turn_to = squad.facing
-	if squad.turn_to != Vector2.ZERO:
-		squad.facing = turned(previous_facing, squad.turn_to)
-		if squad.facing.is_equal_approx(squad.turn_to):
-			squad.facing = squad.turn_to
-			squad.turn_to = Vector2.ZERO
-	if squad.facing != previous_facing:
-		squad.refresh_formation()
+	squad.deciding = false
+	squad.thought_pass = world.squad_passes
+	squad.thought_tick = world.tick
 
 
 static func _keep_duty(world: SimWorld, guard: SimSquad) -> void:
@@ -83,11 +62,11 @@ static func _keep_duty(world: SimWorld, guard: SimSquad) -> void:
 	if threat != null:
 		_fight(world, guard, threat, SimSquad.Stance.DEFENSIVE)
 	else:
-		var arrived := _move_anchor(world, guard, defense.guard_post, guard.def.radius, 1.0, true)
+		var arrived := move_anchor(world, guard, defense.guard_post, guard.def.radius, 1.0, true)
 		guard.mode = SimSquad.Mode.HOLD if arrived else SimSquad.Mode.ADVANCE
 
 
-static func _march_reached(world: SimWorld, squad: SimSquad) -> bool:
+static func march_reached(world: SimWorld, squad: SimSquad) -> bool:
 	if world.siege != null and world.siege.fortress.west_section(squad.assault_lane):
 		return squad.anchor.x >= squad.march_x
 	return squad.anchor.x <= squad.march_x
@@ -146,15 +125,16 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 	var point := squad.order_point
 	if SquadRouting.checks_water(world, squad):
 		point = world.water.dry(world.clamp_to_field(point), squad.def.radius)
-	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
-	waypoint = AlliedWalkaround.waypoint(world, squad, point, waypoint)
-	waypoint = SquadRouting.water_waypoint(world, squad, waypoint)
-	if _move_anchor(world, squad, point, 0.0, 1.0, true, waypoint):
+	var waypoint := travel_waypoint(world, squad, point)
+	var arrived := move_anchor(world, squad, point, 0.0, 1.0, true, waypoint)
+	if squad.deciding:
+		squad.intent_travel = true
+	if arrived:
 		squad.facing = squad.order_facing
 		squad.has_hold_point = true
 		squad.finish_order()
 		squad.mode = SimSquad.Mode.HOLD
-	elif _stalled(squad, waypoint):
+	elif _stalled(world, squad, waypoint):
 		if world.siege != null and squad.team == 0:
 			var wall := world.siege.fortress
 			if wall.side(squad.anchor) != wall.side(squad.order_point):
@@ -163,6 +143,14 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 		squad.finish_order()
 		squad.order_queue.clear()
 		squad.mode = SimSquad.Mode.HOLD
+
+
+## The next corner of a travelling squad on its way to [param point]: round the wall, round
+## allied formations, round water.
+static func travel_waypoint(world: SimWorld, squad: SimSquad, point: Vector2) -> Vector2:
+	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
+	waypoint = AlliedWalkaround.waypoint(world, squad, point, waypoint)
+	return SquadRouting.water_waypoint(world, squad, waypoint)
 
 
 ## A sortie waits at the friendly wall for the player to open a route.
@@ -179,9 +167,9 @@ static func _wait_for_allied_gate(world: SimWorld, squad: SimSquad) -> bool:
 
 
 ## True once [param squad] has made no headway towards its order point for STALL_TICKS.
-static func _stalled(squad: SimSquad, waypoint: Vector2) -> bool:
+static func _stalled(world: SimWorld, squad: SimSquad, waypoint: Vector2) -> bool:
 	var distance := squad.anchor.distance_to(squad.order_point)
-	if distance < squad.stall_best - STALL_PROGRESS or _any_engaged(squad):
+	if distance < squad.stall_best - STALL_PROGRESS or any_engaged(squad):
 		squad.stall_best = minf(distance, squad.stall_best)
 		squad.stall_ticks = 0
 		squad.stall_route.clear()
@@ -189,7 +177,7 @@ static func _stalled(squad: SimSquad, waypoint: Vector2) -> bool:
 	if not waypoint.is_equal_approx(squad.order_point) and _route_progress(squad, waypoint):
 		squad.stall_ticks = 0
 		return false
-	squad.stall_ticks += 1
+	squad.stall_ticks += SquadCadence.elapsed(world, squad)
 	return squad.stall_ticks >= STALL_TICKS
 
 
@@ -243,7 +231,7 @@ static func _no_target(world: SimWorld, squad: SimSquad, holding: bool) -> void:
 	var behind := _nearest_enemy_behind(world, squad, direction)
 	if behind != null:
 		goal = behind.anchor  # the armies passed each other (flyers): turn back, not off the map
-	_move_anchor(world, squad, goal, 0.0, 1.0, true)
+	move_anchor(world, squad, goal, 0.0, 1.0, true)
 
 
 ## The nearest enemy squad when every enemy lies behind the advance (null otherwise, or with
@@ -286,7 +274,8 @@ static func _melee(
 		return
 	squad.mode = SimSquad.Mode.ENGAGE
 	var contact := squad.def.radius + target.def.radius + squad.attack_range() * 0.8
-	_move_anchor(world, squad, contact_point(squad, target), contact, 1.0, false)
+	move_anchor(world, squad, contact_point(squad, target), contact, 1.0, false)
+	_follow(squad, target, true)
 	if stance == SimSquad.Stance.DEFENSIVE:
 		squad.mode = SimSquad.Mode.HOLD
 
@@ -304,11 +293,13 @@ static func _cycle_charge(world: SimWorld, squad: SimSquad, target: SimSquad) ->
 		return false
 	if squad.recharge_until > world.tick:
 		squad.mode = SimSquad.Mode.RETREAT
-		if _move_anchor(world, squad, squad.recharge_point, squad.def.radius, 1.0, true):
+		if move_anchor(world, squad, squad.recharge_point, squad.def.radius, 1.0, true):
 			squad.recharge_until = world.tick
 			_drop_targets(squad)  # pick whoever is nearest when the charge lands
 		return true
-	squad.melee_ticks = squad.melee_ticks + 1 if _any_fighting(squad) else 0
+	squad.melee_ticks = (
+		squad.melee_ticks + SquadCadence.elapsed(world, squad) if _any_fighting(squad) else 0
+	)
 	if squad.melee_ticks < rules.recharge_after_ticks or target.def.can_brace():
 		return false
 	squad.melee_ticks = 0
@@ -358,19 +349,27 @@ static func _shooters(
 		squad.mode = SimSquad.Mode.RETREAT
 		var away := squad.anchor - target.anchor
 		var retreat_point := squad.anchor + away.normalized() * ADVANCE_STEP
-		_move_anchor(world, squad, retreat_point, 0.0, RETREAT_SPEED, false)
+		move_anchor(world, squad, retreat_point, 0.0, RETREAT_SPEED, false)
 		return
 	squad.mode = SimSquad.Mode.ENGAGE
 	var stop := squad.def.radius + target.def.radius + squad.attack_range() * 0.85
-	_move_anchor(world, squad, target.anchor, stop, 1.0, false)
+	move_anchor(world, squad, target.anchor, stop, 1.0, false)
+	_follow(squad, target, false)
+
+
+## The remembered goal of the decision is [param target] itself, wherever it walks.
+static func _follow(squad: SimSquad, target: SimSquad, contact: bool) -> void:
+	if squad.deciding:
+		squad.intent_follow = target.id
+		squad.intent_contact = contact
 
 
 static func move_for_siege(world: SimWorld, squad: SimSquad, point: Vector2, reach: float) -> void:
-	_move_anchor(world, squad, point, reach, 1.0, true)
+	move_anchor(world, squad, point, reach, 1.0, true)
 
 
 ## Moves the anchor towards [param point], waiting for stragglers. True when arrived.
-static func _move_anchor(
+static func move_anchor(
 	world: SimWorld,
 	squad: SimSquad,
 	point: Vector2,
@@ -379,6 +378,14 @@ static func _move_anchor(
 	face_travel: bool,
 	waypoint: Vector2 = Vector2.INF
 ) -> bool:
+	if squad.deciding:
+		squad.intent_moves = true
+		squad.intent_point = point
+		squad.intent_stop = stop_distance
+		squad.intent_speed = speed_factor
+		squad.intent_face = face_travel
+		squad.intent_travel = false
+		squad.intent_follow = -1
 	if not waypoint.is_finite():
 		waypoint = point if world.siege == null else world.siege.anchor_goal(squad, point)
 		waypoint = SquadRouting.water_waypoint(world, squad, waypoint)
@@ -416,7 +423,7 @@ static func _move_anchor(
 		var lag := clampf((scatter - COHESION_EASE) / (COHESION_SLOW - COHESION_EASE), 0.0, 1.0)
 		if not gate_transit:
 			factor *= lerpf(1.0, 0.5, lag)
-	if _any_engaged(squad):
+	if any_engaged(squad):
 		factor *= ENGAGED_SPEED
 	if world.front != null and not squad.def.flyer:
 		factor *= world.front.speed(squad.anchor, world.bounds.size.y)
@@ -442,7 +449,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	if drop_routed:
 		squad.target_squad_id = -1
 		current = null
-	if not lost and (world.tick + squad.retarget_phase) % RETARGET_PERIOD != 0:
+	if not lost and not SquadCadence.retarget_due(world, squad):
 		return current
 	var reach := squad.def.sight_range + squad.width() + squad.rampart_bonus()
 	if world.front != null:
@@ -477,7 +484,7 @@ static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> Si
 	# A melee squad already trading blows keeps to whom its men fight (the nearest): picking a
 	# "better" enemy across the melee pulled the anchor away and stretched the ranks. It still
 	# leaves a broken enemy for a fresh one.
-	var in_melee := melee and _any_engaged(squad)
+	var in_melee := melee and any_engaged(squad)
 	var routed_push := tactics.routed_push * tactics.routed_push
 	# Only squads around the reach can win, plus the current enemy (its margin below lets it
 	# win from a little beyond). The pick is the nearest, then the lowest id, so it does not
@@ -568,7 +575,7 @@ static func _any_fighting(squad: SimSquad) -> bool:
 	return false
 
 
-static func _any_engaged(squad: SimSquad) -> bool:
+static func any_engaged(squad: SimSquad) -> bool:
 	for member in squad.members:
 		if member.is_engaged():
 			return true

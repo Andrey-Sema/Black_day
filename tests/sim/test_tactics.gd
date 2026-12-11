@@ -133,9 +133,14 @@ func _spawn(kind: StringName, point: Vector2, team: int) -> SimSquad:
 	return squad
 
 
-## Moves the clock to a tick on which [param squad] looks for a new enemy.
+## Moves the clock on to a tick on which [param squad] looks for a new enemy, and calls it to
+## decide then (squads decide every few ticks: SimSchedule).
 func _retarget_tick(squad: SimSquad) -> void:
-	_world.tick = SquadAI.RETARGET_PERIOD * 10 - squad.retarget_phase
+	var tick := SquadAI.RETARGET_PERIOD * 10 - squad.retarget_phase
+	while tick <= _world.tick:
+		tick += SquadAI.RETARGET_PERIOD
+	_world.tick = tick
+	squad.think_now = true
 
 
 ## The enemy squad [param squad] picks right now (-1: none).
