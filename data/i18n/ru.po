@@ -9085,6 +9085,45 @@ msgstr "Построить дом · %d з"
 msgid "Next house"
 msgstr "Следующий дом"
 
+msgid "Give order"
+msgstr "Приказ"
+
+msgid "Multi-select"
+msgstr "Группа"
+
+msgid "Formation"
+msgstr "Строй"
+
+msgid "Tactics"
+msgstr "Тактика"
+
+msgid "Back / Menu"
+msgstr "Назад / Меню"
+
+msgid "Tap the destination or target."
+msgstr "Коснись места назначения или цели."
+
+msgid "Drag a box or tap squads to add them."
+msgstr "Обведи отряды рамкой или добавляй касанием."
+
+msgid "Drag on the field to set the formation."
+msgstr "Проведи по полю, чтобы задать строй."
+
+msgid "Drag farther to set a formation."
+msgstr "Проведи пальцем дальше, чтобы задать строй."
+
+msgid "Select a living squad first."
+msgstr "Сначала выбери боеспособный отряд."
+
+msgid "The formation does not fit here."
+msgstr "Здесь отряд не помещается в такой строй."
+
+msgid "Order refused. Try another target."
+msgstr "Приказ не принят. Выбери другую цель."
+
+msgid "Tap the field to place. Swipe to move the camera."
+msgstr "Коснись поля для постройки. Свайп двигает камеру."
+
 msgid "unit.faith_sword"
 msgstr "Меч Веры"
 

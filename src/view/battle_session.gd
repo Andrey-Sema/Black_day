@@ -369,7 +369,7 @@ func _pan_camera(delta: float) -> void:
 		return
 	var hovered := get_viewport().gui_get_hovered_control()
 	var blocks_edge := hovered is BaseButton or hovered is ScrollBar or hovered is LineEdit
-	_camera.pan(delta, not blocks_edge)
+	_camera.pan(delta, not blocks_edge and not _hud.mobile_controls)
 
 
 func _fit_chatter() -> void:

@@ -127,6 +127,11 @@ func _tab(title: String, hint: String, icon: Texture2D, size: Vector2, font: int
 	return tab
 
 
+func show_section(section: StringName) -> void:
+	if _section_pages.has(section):
+		_open_section(section)
+
+
 func _open_section(section: StringName) -> void:
 	var last: StringName = _last_page.get(section, &"")
 	if not last.is_empty() and _available(last):

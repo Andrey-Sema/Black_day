@@ -4,6 +4,7 @@ extends RefCounted
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
+const FEEDBACK_MSEC: int = 950
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
@@ -16,8 +17,13 @@ var _drag_start: Vector2 = Vector2.ZERO
 var _dragging: bool = false
 var _touch := TouchGesture.new()
 var _gesture := OrderGesture.new()
+var _touch_preview := OrderGesture.new()
 var _pending_input: Array[BattleInput] = []
 var _double_click: bool = false
+var _watched_releases: Dictionary[int, BattleInput] = {}
+var _touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
+var _confirmed_at := Vector2.ZERO
+var _confirmed_until: int = 0
 
 
 ## Captures modifiers and time when the event arrives, before it waits in the queue.
@@ -27,6 +33,7 @@ class BattleInput:
 	var toggle_selection: bool
 	var assign_group: bool
 	var received_at: int
+	var touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
 
 	func _init(p_event: InputEvent) -> void:
 		event = p_event
@@ -44,6 +51,19 @@ func _init(battle: BattleSession, orders: BattleOrders, siege_requests: SiegeReq
 func reset_gestures() -> void:
 	_dragging = false
 	_gesture.cancel()
+	_touch.reset()
+	_confirmed_until = 0
+
+
+func cancel_mobile_contacts() -> void:
+	reset_gestures()
+	for i in range(_pending_input.size() - 1, -1, -1):
+		var event := _pending_input[i].event
+		if event is InputEventScreenTouch or event is InputEventScreenDrag:
+			_pending_input.remove_at(i)
+	_watched_releases.clear()
+	_orders.armed_action = &""
+	_battle._hud.touch.reset_mode()
 
 
 func is_dragging() -> bool:
@@ -51,20 +71,54 @@ func is_dragging() -> bool:
 
 
 func draw_preview() -> void:
-	_gesture.draw_preview(
+	var mouse := _battle.get_local_mouse_position()
+	var viewport_mouse := _battle.get_viewport().get_mouse_position()
+	var preview := _gesture
+	_touch_preview.cancel()
+	var hud := _battle._hud
+	if hud.mobile_controls and _touch.single_contact() and hud.touch.mode == _touch_mode:
+		var to_world := _battle.get_global_transform_with_canvas().affine_inverse()
+		viewport_mouse = _touch.last_point()
+		mouse = to_world * viewport_mouse
+		var start := to_world * _touch.start
+		if _touch_mode == TouchBar.Mode.FORMATION:
+			_touch_preview.press(BATTLE_PROJECTION.affine_inverse() * start, _touch.start)
+			preview = _touch_preview
+		elif _touch_mode == TouchBar.Mode.SELECT:
+			var box := Rect2(start, mouse - start).abs()
+			_battle.draw_rect(box, Color(1, 1, 0.3, 0.9), false, 2.0)
+	preview.draw_preview(
 		_battle,
 		_battle.world,
 		_battle.selection,
 		_orders,
-		_battle.get_local_mouse_position(),
-		_battle.get_viewport().get_mouse_position(),
-		Input.is_action_pressed(&"add_to_selection")
+		mouse,
+		viewport_mouse,
+		Input.is_action_pressed(&"add_to_selection") and not hud.mobile_controls
 	)
+	var remaining := _confirmed_until - Time.get_ticks_msec() if _confirmed_until > 0 else 0
+	if remaining > 0:
+		var fade := float(remaining) / FEEDBACK_MSEC
+		var radius := lerpf(25.0, 13.0, fade) / _battle._camera.zoom.x
+		var tint := Color(0.93, 0.80, 0.42, minf(fade * 2.0, 1.0))
+		_battle.draw_circle(_confirmed_at, radius, tint, false, 2.5 / _battle._camera.zoom.x, true)
+	elif _confirmed_until > 0:
+		_confirmed_until = 0
 	if _dragging:
-		var now := _battle.get_local_mouse_position()
 		_battle.draw_rect(
-			Rect2(_drag_start, now - _drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0
+			Rect2(_drag_start, mouse - _drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0
 		)
+
+
+## A finger can start in the field and end over a Control. Insert a canceled release in
+## event order; if GUI propagation reaches receive(), it upgrades this to a field release.
+func watch_touch_release(event: InputEventScreenTouch) -> void:
+	var canceled := InputEventScreenTouch.new()
+	canceled.index = event.index
+	canceled.canceled = true
+	var entry := BattleInput.new(canceled)
+	_watched_releases[event.index] = entry
+	_pending_input.append(entry)
 
 
 func receive(event: InputEvent) -> void:
@@ -85,9 +139,9 @@ func receive(event: InputEvent) -> void:
 	if _battle._story.open or hud.menu.visible:
 		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
-		_pending_input.append(BattleInput.new(event))
+		_queue_contact(event, hud)
 		return
-	if hud.touch.visible and event.device == InputEvent.DEVICE_ID_EMULATION:
+	if hud.mobile_controls and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	# Input can arrive while the background job owns the world.
 	if (
@@ -97,6 +151,31 @@ func receive(event: InputEvent) -> void:
 	):
 		if not event is InputEventMouseMotion:
 			_pending_input.append(BattleInput.new(event))
+
+
+func _queue_contact(event: InputEvent, hud: BattleHud) -> void:
+	var contact := event as InputEventScreenTouch
+	if hud.mobile_controls and contact != null and not contact.pressed:
+		var watched: BattleInput = _watched_releases.get(contact.index)
+		if watched != null:
+			watched.event = event
+			watched.touch_mode = hud.touch.mode
+			_watched_releases.erase(contact.index)
+			return
+	var entry := BattleInput.new(event)
+	entry.touch_mode = hud.touch.mode
+	_pending_input.append(entry)
+
+
+func arm_placement(action: SiegeCommand.Action, profile: StringName) -> void:
+	_siege_requests.placing.arm(action, profile)
+	if _battle._hud.mobile_controls:
+		_battle._hud.touch.reset_mode()
+		_battle._hud.touch.show_placement(true)
+		_battle._hud.bar.hide()
+		_battle._hud.building_popup.hide()
+		_battle._hud.tower_popup.hide()
+		_battle._hud.wall_popup.hide()
 
 
 func request_action(action: StringName) -> void:
@@ -112,7 +191,7 @@ func request_action(action: StringName) -> void:
 func flush() -> void:
 	for input in _pending_input:
 		if input.event is InputEventScreenTouch or input.event is InputEventScreenDrag:
-			_handle_touch(input.event)
+			_handle_touch(input.event, input.touch_mode)
 			continue
 		var action := _input_action(input.event)
 		if action in [&"select", &"order", &"zoom_in", &"zoom_out"]:
@@ -120,18 +199,30 @@ func flush() -> void:
 		elif action != &"":
 			_handle_shortcut(action, input)
 	_pending_input.clear()
+	_watched_releases.clear()
 	_finish_lost_drag()
 
 
-func _handle_touch(event: InputEvent) -> void:
-	var kind := _touch.feed(event)
+func _handle_touch(event: InputEvent, mode_at_event: TouchBar.Mode) -> void:
+	var hud := _battle._hud
+	if hud.mobile_controls and hud.touch_blocked():
+		_touch.reset()
+		return
+	var contact := event as InputEventScreenTouch
+	if contact != null and contact.pressed and not _touch.active():
+		_touch_mode = mode_at_event
+	var pan_single := (
+		hud.mobile_controls and _touch_mode in [TouchBar.Mode.CAMERA, TouchBar.Mode.ORDER]
+	)
+	var kind := _touch.feed(event, pan_single)
 	if kind == TouchGesture.Kind.CAMERA:
 		var camera := _battle._camera
-		camera.zoom_at(_touch.end, _touch.zoom)
+		if not is_equal_approx(_touch.zoom, 1.0):
+			camera.zoom_at(_touch.end - _touch.pan, _touch.zoom)
 		camera.center_on(camera.position - _touch.pan / camera.zoom)
-	elif kind == TouchGesture.Kind.DRAG and _battle._hud.touch.formation_orders:
-		_handle_order(_touch.start, true, false)
-		_handle_order(_touch.end, false, false)
+	elif hud.mobile_controls:
+		if _touch_mode == hud.touch.mode:
+			_handle_mobile_gesture(kind, _touch_mode)
 	elif kind in [TouchGesture.Kind.TAP, TouchGesture.Kind.DRAG]:
 		var point := _battle.get_global_transform_with_canvas().affine_inverse() * _touch.end
 		if kind == TouchGesture.Kind.TAP and _handle_engine_click(point):
@@ -154,7 +245,119 @@ func _handle_touch(event: InputEvent) -> void:
 			_handle_selection(_touch.end, false, false, false)
 
 
+func _handle_mobile_gesture(kind: TouchGesture.Kind, mode: TouchBar.Mode) -> void:
+	if kind not in [TouchGesture.Kind.TAP, TouchGesture.Kind.DRAG]:
+		return
+	var hud := _battle._hud
+	var point := _battle.get_global_transform_with_canvas().affine_inverse() * _touch.end
+	if _siege_requests.placing.active:
+		if kind == TouchGesture.Kind.TAP and _siege_requests.place(_battle.world, point):
+			hud.tower_popup.hide()
+			if _siege_requests.placing.operation == SiegeCommand.Action.BUILD_BUILDING:
+				# A second tap must not buy a duplicate or silently upgrade a new building.
+				_siege_requests.placing.cancel()
+				hud.touch.show_placement(false)
+		return
+	if kind == TouchGesture.Kind.TAP:
+		var engines := hud.engines
+		if (
+			(mode != TouchBar.Mode.ORDER or engines.aiming or engines.camp_armed())
+			and _handle_engine_click(point)
+		):
+			return
+		if mode == TouchBar.Mode.ORDER:
+			if not hud.touch.special_order:
+				_orders.armed_action = &""
+			if _orders.armed_action == &"set_rally_point":
+				_orders.click(
+					_battle.world,
+					_battle.selection.ids(),
+					BATTLE_PROJECTION.affine_inverse() * point,
+					-1,
+					false
+				)
+				hud.touch.reset_mode()
+				_confirm(BATTLE_PROJECTION * _orders.rally)
+				return
+			_mobile_order(_touch.end, _touch.end, point)
+			return
+	if mode == TouchBar.Mode.FORMATION:
+		if (
+			kind == TouchGesture.Kind.DRAG
+			and _touch.start.distance_to(_touch.end) >= OrderGesture.DRAW_LINE_DISTANCE
+		):
+			_orders.armed_action = &""
+			_mobile_order(_touch.start, _touch.end, point, true)
+		else:
+			hud.touch.show_notice("Drag farther to set a formation.")
+		return
+	var toggle := mode == TouchBar.Mode.SELECT
+	var start := _touch.end if kind == TouchGesture.Kind.TAP else _touch.start
+	_handle_selection(start, true, false, toggle)
+	_handle_selection(_touch.end, false, false, toggle)
+
+
+func _mobile_order(from: Vector2, to: Vector2, point: Vector2, formation: bool = false) -> void:
+	var commands := _battle.replay.commands.size()
+	var preparing := _battle.scenario == 0 and _battle._campaign.state.can_manage()
+	_handle_order(from, true, false)
+	_handle_order(to, false, false)
+	var touch := _battle._hud.touch
+	if preparing:
+		# The campaign validates posts on its next frame and shows any refusal in its panel.
+		touch.reset_mode()
+	elif _battle.replay.commands.size() > commands:
+		touch.reset_mode()
+		_confirm(point)
+	else:
+		_confirmed_until = 0
+		if FormationPlan.collect(_battle.world, _battle.selection.ids()).is_empty():
+			touch.reset_mode()
+			touch.show_notice("Select a living squad first.")
+		elif formation:
+			touch.show_notice("The formation does not fit here.")
+		else:
+			touch.show_notice("Order refused. Try another target.")
+
+
+func _confirm(point: Vector2) -> void:
+	_confirmed_at = point
+	_confirmed_until = Time.get_ticks_msec() + FEEDBACK_MSEC
+
+
+func _mobile_back() -> void:
+	reset_gestures()
+	var hud := _battle._hud
+	if hud.options_popup.visible:
+		hud.options_popup.close_requested.emit()
+	elif hud.bindings.visible:
+		hud.bindings.hide()
+	elif hud.field_guide.visible:
+		hud.field_guide.toggle()
+	elif hud.journal.dismiss():
+		return
+	elif hud.menu.visible or hud.story.visible:
+		hud.cancel(not _battle._story.open, _battle._can_continue())
+	elif _siege_requests.placing.active:
+		_siege_requests.placing.cancel()
+	elif hud.engines.aiming or hud.engines.camp_armed():
+		hud.engines.cancel_aim()
+		hud.engines.cancel_camp()
+	elif hud.touch.mode != TouchBar.Mode.CAMERA:
+		_orders.armed_action = &""
+		hud.touch.reset_mode()
+	elif hud.tower_popup.visible or hud.wall_popup.visible or hud.building_popup.visible:
+		hud.cancel(not _battle._story.open, _battle._can_continue())
+	elif hud.bar.visible:
+		hud.bar.hide()
+	else:
+		hud.cancel(not _battle._story.open, _battle._can_continue())
+
+
 func _input_action(event: InputEvent) -> StringName:
+	var requested := event as InputEventAction
+	if requested != null and requested.action == &"touch_back":
+		return requested.action
 	if event.is_pressed():
 		return InputConfig.action_pressed(event)
 	if _dragging and event.is_action_released(&"select"):
@@ -183,6 +386,8 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 			_focus_selection()
 		return
 	match action:
+		&"touch_back":
+			_mobile_back()
 		&"pause":
 			_battle.ticker.paused = not _battle.ticker.paused
 		&"restart_battle":
@@ -219,6 +424,12 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 				_battle.world, _battle.selection.ids(), action, input.toggle_selection
 			)
 			_battle._submit(command)
+			if _battle._hud.mobile_controls and action in BattleOrders.POINTER_ACTIONS:
+				if _orders.armed_action.is_empty():
+					_battle._hud.touch.reset_mode()
+				else:
+					_battle._hud.touch.arm_order()
+					_battle._hud.bar.hide()
 
 
 func _handle_pointer(action: StringName, input: BattleInput) -> void:
