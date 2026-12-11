@@ -48,7 +48,7 @@ static func capacity(catalog: SiegeCatalog, kind: String) -> int:
 
 static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector2:
 	if kind == "warehouse":
-		return siege.powder_position
+		return clear_site(siege, siege.powder_position)
 	var wall := siege.fortress
 	var plot_y := wall.segments[wall.gate_index].center()
 	var authored := roundi(siege.catalog.number("march_sections"))
@@ -112,17 +112,39 @@ static func blocker(siege: SiegeBattle, at: Vector2) -> String:
 	return ""
 
 
+## A field placement cannot be interpreted as the upgrade of an existing plot.
+static func purchase_refusal(state: CampaignState, kind: String, at: Vector2) -> String:
+	if (
+		state.can_manage()
+		and not state.story_assault
+		and kind == "tenement"
+		and not state.can_build(kind)
+	):
+		return "Household capacity: build or upgrade a house first."
+	if not state.can_manage() or not state.can_build(kind):
+		return "This building is unavailable."
+	if not at.is_finite() and at != Vector2.INF:
+		return "Choose a spot on the field."
+	if at.is_finite() and kind in CampaignState.LEVELED:
+		if kind == "castle" or state.building_count(kind) > 0:
+			return "This building is unavailable."
+	return ""
+
+
 static func place(
 	state: CampaignState, db: GameDB, kind: String, at: Vector2, refund_basis: int = -1
 ) -> String:
 	var fort := ready_fort(state, db)
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
 	CampaignFort.restore(siege, fort)
+	# The campaign has no store when rebuilding. A legacy fort may still contain its
+	# old HP, but that footprint is not a second building.
+	if kind == "warehouse":
+		siege.powder_hp = 0
 	var point := at if at.is_finite() else default_site(siege, kind, state.building_count(kind))
-	if at.is_finite():
-		var reason := blocker(siege, point)
-		if not reason.is_empty():
-			return reason
+	var reason := blocker(siege, point)
+	if not reason.is_empty():
+		return reason
 	if kind == "warehouse":
 		siege.powder_position = point
 		siege.powder_hp = capacity(siege.catalog, kind)

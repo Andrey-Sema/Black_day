@@ -701,5 +701,16 @@
     "boon_reward_percent": 115,
     "boon_xp_percent": 150,
     "boon_wall_guard_percent": 8
+  },
+  "orders": {
+    "_comment": "0.26.0 holy orders (units tagged order): open 0 hides them from the player everywhere, even from locked hires. field_caps / field_total: most squads on the field at once. Aura: allied squads within aura_range px gain aura_percent of their steady resolve; several order squads add up. The Patriarch heals patriarch_heal_targets soldiers (magic.heal_amount each) every patriarch_heal_interval seconds, spending one of his two actions, and casts patriarch_volley fireballs an attack.",
+    "open": 1,
+    "field_caps": {"faith_sword": 2, "badh_rodakh": 2, "patriarch": 1},
+    "field_total": 5,
+    "aura_range": {"faith_sword": 75, "badh_rodakh": 75, "patriarch": 400},
+    "aura_percent": {"faith_sword": 20, "badh_rodakh": 20, "patriarch": 5},
+    "patriarch_heal_targets": 2,
+    "patriarch_volley": 2,
+    "patriarch_heal_interval_seconds": 1.0
   }
 }

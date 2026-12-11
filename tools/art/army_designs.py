@@ -71,6 +71,10 @@ DESIGNS = (
     Design("grave_lord", "grave_mace", "skull_crown", "bones", "sepulcher", "mantle", stature=1.19, girth=1.25, motion="hew"),
     Design("risen", "unarmed", "risen", "wrap", "ashen", "rags", stature=.96, girth=.86, motion="shamble"),
     Design("refugees", "bundle", "coif", "robe", "homespun", "pack", stature=.88, motion="carry"),
+    # The holy orders (0.26.0): stand-in busts from tools/art/derive_orders.py.
+    Design("faith_sword", "greatblade", "plumed", "plate", "gold", "mantle", stature=1.1, girth=1.12, kit="close"),
+    Design("badh_rodakh", "crossbow", "kettle", "brigandine", "gold", "quiver", stature=1.04, girth=1.15, kit="crossbow"),
+    Design("patriarch", "flame_staff", "hood", "robe", "ivory", "mantle", stature=1.12, girth=1.1, motion="cast"),
     # Enemy captains (0.15.0): three kinds, five faction looks each (barons, empire, horde,
     # undead, beasts). The badge on the back tells a captain from his men at any zoom.
     Design("drill_captain", "sabre", "feather_hat", "plate", "oxblood", "sash", stature=1.07, kit="close", badge="pennant"),

@@ -332,9 +332,12 @@ func touch_blocked() -> bool:
 	)
 
 
-func update_touch(has_selection: bool, campaign: bool, fighting: bool, rally: bool) -> void:
+func update_touch(
+	has_selection: bool, campaign: bool, fighting: bool, rally: bool, placing: bool
+) -> void:
 	if not mobile_controls:
 		return
+	touch.show_placement(placing)
 	touch.sync(
 		has_selection, campaign, bar.has_tab(&"walls") or bar.has_tab(&"keep"), fighting, rally
 	)

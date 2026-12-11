@@ -16,7 +16,7 @@ static func threats(db: GameDB, def: UnitDef) -> Array[StringName]:
 	var edges: Dictionary[StringName, float] = {}
 	for id: StringName in db.units:
 		var other := db.get_unit(id)
-		if other == def or other.has_tag(&"civilian"):
+		if other == def or other.has_tag(&"civilian") or other.hidden:
 			continue
 		var edge := _edge(other, def)
 		if edge >= MIN_BONUS:
@@ -29,7 +29,7 @@ static func prey(db: GameDB, def: UnitDef) -> Array[StringName]:
 	var edges: Dictionary[StringName, float] = {}
 	for id: StringName in db.units:
 		var other := db.get_unit(id)
-		if other == def or other.has_tag(&"civilian"):
+		if other == def or other.has_tag(&"civilian") or other.hidden:
 			continue
 		var edge := _edge(def, other)
 		if edge >= MIN_BONUS:

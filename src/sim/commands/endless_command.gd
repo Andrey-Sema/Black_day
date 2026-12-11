@@ -45,6 +45,8 @@ func _validate_order(world: SimWorld, camp: EndlessCamp) -> String:
 				problem = "not enough gold"
 			elif _defender_squads(world) >= camp.squad_limit():
 				problem = "no room for another squad"
+			elif not HolyOrders.field_refusal(world, 0, profile).is_empty():
+				problem = HolyOrders.field_refusal(world, 0, profile)
 		Action.DISMISS:
 			if squad_ids.is_empty():
 				problem = "select defending squads"

@@ -8,7 +8,8 @@
 |---|---|
 | `tools/release/build.sh windows` | `BlackDay.exe` и `libblackday.windows.template_release.x86_64.dll`, Windows x86-64 |
 | `tools/release/build.sh linux` | `BlackDay.x86_64` и `libblackday.linux.template_release.x86_64.so`, Linux x86-64 |
-| `tools/release/build.sh android-preview` | `BlackDay-preview.apk`, Android ARM64 с отладочной подписью |
+| `tools/release/build.sh android-preview` | `BlackDay-preview.apk`, Android ARM64, отладочная сборка с отладочной подписью |
+| `tools/release/build.sh android-apk` | `BlackDay.apk`, Android ARM64, релизная сборка для замеров на телефоне ([почему](../performance/ANDROID_RELEASE.md)) |
 | `tools/release/build.sh android-store` | `BlackDay.aab`, Android ARM64 для магазина |
 
 По умолчанию файлы и контрольные суммы пишутся в `export/0.12.0/`.

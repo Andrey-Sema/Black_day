@@ -349,7 +349,7 @@ msgid "Finish day"
 msgstr "Завершить день"
 
 msgid "Fire Mage"
-msgstr "Маг огня"
+msgstr "Священник огня"
 
 msgid "Fire at will"
 msgstr "Свободный огонь"
@@ -367,7 +367,7 @@ msgid "Fortification work"
 msgstr "Укрепления"
 
 msgid "Frost Mage"
-msgstr "Маг льда"
+msgstr "Священник льда"
 
 msgid "Frost lies on the silver road. The villagers have left lanterns to mark a safe passage."
 msgstr "Серебряный тракт покрылся инеем. Крестьяне отметили безопасный путь фонарями."
@@ -544,7 +544,7 @@ msgid "Level %d · %s"
 msgstr "Уровень %d · %s"
 
 msgid "Life Mage"
-msgstr "Маг жизни"
+msgstr "Священник-Пресвитер"
 
 msgid "Light tar"
 msgstr "Поджечь смолу"
@@ -1420,10 +1420,10 @@ msgid "unit.drummer"
 msgstr "Барабанщик"
 
 msgid "unit.fire_mage"
-msgstr "Маг огня"
+msgstr "Священник огня"
 
 msgid "unit.frost_mage"
-msgstr "Маг льда"
+msgstr "Священник льда"
 
 msgid "unit.gendarme"
 msgstr "Жандарм"
@@ -1462,7 +1462,7 @@ msgid "unit.imperial_marshal"
 msgstr "Имперский маршал"
 
 msgid "unit.life_mage"
-msgstr "Маг жизни"
+msgstr "Священник-Пресвитер"
 
 msgid "unit.marshal"
 msgstr "Маршал"
@@ -4931,7 +4931,7 @@ msgid "Who beats whom"
 msgstr "Кто кого бьёт"
 
 msgid "Pikes, spears and halberds set against charges: cavalry dies on them (pikeman ×2.5, guard pike ×2.9 against riders).\nCavalry runs down shooters, mages and engine crews; gendarmes also crush light infantry (×1.4). Keep riders away from set pikes.\nShooters behind the wall shred slow infantry and pikes before they climb. Archers also hit flyers hard (×1.65).\nCrossbows, guns, halberds and curse magic pierce armour: send them against knights, armoured infantry and heavy horse.\nGreatswords cut through pike blocks (×1.55); swords and shields beat pikes and spears up close, and shields stop arrows.\nWitch hunters and the Warden destroy mages (×2) and the undead.\nFrost mages slow and punish cavalry; fire mages burn armoured crowds.\nThe card beside every hire button lists what a squad is strong and weak against; the Troops tab of this guide shows it for every unit."
-msgstr "Пики, копья и алебарды упираются против натиска: конница гибнет на них (пикинёр ×2,5, гвардейская пика ×2,9 против всадников).\nКонница топчет стрелков, магов и расчёты машин; жандармы ещё и давят лёгкую пехоту (×1,4). Не пускайте всадников на упёртые пики.\nСтрелки за стеной выкашивают медленную пехоту и пикинёров, пока те не залезли. Лучники к тому же сильно бьют летунов (×1,65).\nАрбалеты, ружья, алебарды и магия проклятий пробивают броню: шлите их на рыцарей, латную пехоту и тяжёлую конницу.\nДвуручники рубят строй пикинёров (×1,55); мечники и щитоносцы бьют пики и копья вплотную, а щиты держат стрелы.\nОхотники на ведьм и Хранитель уничтожают магов (×2) и нежить.\nМаги льда замедляют и наказывают конницу; маги огня жгут латные толпы.\nКарточка рядом с каждой кнопкой найма показывает, против кого отряд силён и кого боится; вкладка «Войска» этого справочника — для любого юнита."
+msgstr "Пики, копья и алебарды упираются против натиска: конница гибнет на них (пикинёр ×2,5, гвардейская пика ×2,9 против всадников).\nКонница топчет стрелков, магов и расчёты машин; жандармы ещё и давят лёгкую пехоту (×1,4). Не пускайте всадников на упёртые пики.\nСтрелки за стеной выкашивают медленную пехоту и пикинёров, пока те не залезли. Лучники к тому же сильно бьют летунов (×1,65).\nАрбалеты, ружья, алебарды и магия проклятий пробивают броню: шлите их на рыцарей, латную пехоту и тяжёлую конницу.\nДвуручники рубят строй пикинёров (×1,55); мечники и щитоносцы бьют пики и копья вплотную, а щиты держат стрелы.\nОхотники на ведьм и Хранитель уничтожают магов (×2) и нежить.\nСвященники льда замедляют и наказывают конницу; священники огня жгут латные толпы.\nКарточка рядом с каждой кнопкой найма показывает, против кого отряд силён и кого боится; вкладка «Войска» этого справочника — для любого юнита."
 
 msgid "Your army"
 msgstr "Ваше войско"
@@ -9055,6 +9055,15 @@ msgstr "Как в системе"
 msgid "A frame limit may reduce heat and battery use."
 msgstr "Ограничение кадров может снизить нагрев и расход батареи."
 
+msgid "Ground detail"
+msgstr "Детализация земли"
+
+msgid "Full"
+msgstr "Полная"
+
+msgid "Lower ground detail paints the terrain faster on a phone."
+msgstr "Меньшая детализация земли быстрее рисуется на телефоне."
+
 msgid "Build a house"
 msgstr "Построить дом"
 
@@ -9111,3 +9120,159 @@ msgstr "Приказ не принят. Выбери другую цель."
 
 msgid "Tap the field to place. Swipe to move the camera."
 msgstr "Коснись поля для постройки. Свайп двигает камеру."
+
+msgid "unit.faith_sword"
+msgstr "Меч Веры"
+
+msgid "unit.badh_rodakh"
+msgstr "Стрелы Бадх-Родах"
+
+msgid "unit.patriarch"
+msgstr "Патриарх"
+
+msgid "This order already has all its squads on the field."
+msgstr "Все отряды этого ордена уже в строю."
+
+msgid "The holy orders already have all their squads on the field."
+msgstr "Святые ордены уже вывели все свои отряды."
+
+msgid "Changes take effect when you press Apply."
+msgstr "Изменения вступят в силу после кнопки «Применить»."
+
+msgid "Defaults"
+msgstr "По умолчанию"
+
+msgid "Put every setting back as in a new game (the language stays)."
+msgstr "Вернуть все настройки как в новой игре (язык не меняется)."
+
+msgid "Unsaved changes"
+msgstr "Есть несохранённые изменения"
+
+msgid "Size of the buttons and text."
+msgstr "Размер кнопок и текста."
+
+msgid "A window, the full screen, or a borderless window over the whole screen."
+msgstr "Окно, полный экран или окно без рамки на весь экран."
+
+msgid "Readability"
+msgstr "Наглядность"
+
+msgid "A small counter in the corner."
+msgstr "Небольшой счётчик в углу экрана."
+
+msgid "Team colours that stay apart for colour-blind players."
+msgstr "Цвета сторон, которые не спутать при дальтонизме."
+
+msgid "Speech and captions"
+msgstr "Речь и субтитры"
+
+msgid "Words on the screen for the important sounds."
+msgstr "Подписи на экране к важным звукам."
+
+msgid "The language of the menus, the story and the soldiers."
+msgstr "Язык меню, сюжета и реплик бойцов."
+
+msgid "How hard the battles of a campaign are."
+msgstr "Насколько тяжелы бои кампании."
+
+msgid "The map scrolls when the cursor touches the edge of the window."
+msgstr "Карта прокручивается, когда курсор касается края окна."
+
+msgid "The lessons of the first morning are shown again."
+msgstr "Уроки первого утра покажутся снова."
+
+msgid "Oaths"
+msgstr "Клятвы"
+
+msgid "The Hard challenge and the Oathbound difficulty force Two fronts and Dread."
+msgstr "Высокая сложность кампании и уровень «Клятвенный» сами включают «Два фронта» и «Ужас»."
+
+msgid "Rare lines that know they are in a game."
+msgstr "Редкие реплики бойцов, которые знают, что они в игре."
+
+msgid "Progress"
+msgstr "Прогресс"
+
+msgid "What you have earned so far."
+msgstr "Что вы уже заслужили."
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Cheaper hiring, buildings and repairs, more gold and crystals from every battle."
+msgstr "Дешевле найм, постройки и ремонт, больше золота и кристаллов за каждый бой."
+
+msgid "Your garrison hits harder, lives longer and holds its nerve; new squads join it."
+msgstr "Гарнизон бьёт сильнее, живёт дольше и крепче духом; к нему приходят новые отряды."
+
+msgid "Stronger walls, towers and keep, cheaper fortifications and free buildings."
+msgstr "Крепче стены, башни и замок, дешевле укрепления, бесплатные постройки."
+
+msgid "Spies and rumours weaken the enemy army before it reaches the walls."
+msgstr "Шпионы и слухи ослабляют вражье войско ещё до того, как оно дойдёт до стен."
+
+msgid "Your heroes grow stronger and tougher and use their abilities more often."
+msgstr "Герои становятся сильнее и крепче и чаще пускают в ход способности."
+
+msgid "Ranks: %d/%d"
+msgstr "Ступени: %d/%d"
+
+msgid "Branch complete"
+msgstr "Ветвь изучена полностью"
+
+msgid "Price in mana crystals"
+msgstr "Цена в кристаллах маны"
+
+msgid "Selection and groups"
+msgstr "Выделение и группы"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Camera"
+msgstr "Камера"
+
+msgid "Formations"
+msgstr "Построения"
+
+msgid "Stances and fire"
+msgstr "Стойки и стрельба"
+
+msgid "Game"
+msgstr "Игра"
+
+msgid "Left Mouse Button"
+msgstr "Левая кнопка мыши"
+
+msgid "Right Mouse Button"
+msgstr "Правая кнопка мыши"
+
+msgid "Middle Mouse Button"
+msgstr "Средняя кнопка мыши"
+
+msgid "Mouse Wheel Up"
+msgstr "Колесо мыши вверх"
+
+msgid "Mouse Wheel Down"
+msgstr "Колесо мыши вниз"
+
+msgid "Mouse Thumb Button 1"
+msgstr "Боковая кнопка мыши 1"
+
+msgid "Mouse Thumb Button 2"
+msgstr "Боковая кнопка мыши 2"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Press a key for %s · Esc cancels"
+msgstr "Нажмите клавишу для «%s» · Esc — отмена"
+
+msgid "mouse buttons accepted"
+msgstr "подойдёт и кнопка мыши"
+
+msgid "press another key or Esc"
+msgstr "нажмите другую клавишу или Esc"
+
+msgid "Music and sounds"
+msgstr "Музыка и звуки"

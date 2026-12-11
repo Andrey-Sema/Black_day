@@ -44,6 +44,10 @@ var _cooldowns := PackedInt32Array()
 var _intervals := PackedInt32Array()
 ## Per soldier: CAVALRY, RANGED and ELITE bits (NativeSprites.select).
 var _kinds := PackedByteArray()
+## The world and tick the columns above were gathered for by prepare() on the simulation
+## worker; regroup() then skips its own gather for that tick (null: not prepared).
+var _prepared_world: SimWorld = null
+var _prepared_tick: int = -1
 
 
 ## The C++ path, or null without the library (or with NativeBridge.enabled off).
@@ -107,6 +111,18 @@ static func create() -> SoldierArtNative:
 
 func reset() -> void:
 	_sprites.call(&"reset")
+	_prepared_world = null
+
+
+## Simulation worker (SimRunner.after_job), right after the job's last tick: the per-tick
+## gather, so the main thread's regroup() does not repeat it. It only reads the world and
+## the batches that already exist; a soldier whose atlas has no batch yet leaves the gather
+## to regroup(), which may create batches (nodes) on the main thread.
+func prepare(art: SoldierArt, world: SimWorld) -> void:
+	_prepared_world = null
+	if _gather(art, world, true):
+		_prepared_world = world
+		_prepared_tick = world.tick
 
 
 ## SoldierArt.glide: the same feet, frames and buffers as its loop.
@@ -167,8 +183,9 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 	art._queue_corpses(world, cull)
 	# The simulation snapshot only changes on a new world or tick. A camera-only
 	# regroup still culls and sorts, but can reuse these packed input columns.
-	if advance:
+	if advance and not _prepared_for(world):
 		_gather(art, world)
+	_prepared_world = null
 	var lists: Array = _sprites.call(
 		&"regroup",
 		_ids,
@@ -253,7 +270,17 @@ static func valid_columns(columns: Array, expected: int) -> bool:
 	return true
 
 
-func _gather(art: SoldierArt, world: SimWorld) -> void:
+func _prepared_for(world: SimWorld) -> bool:
+	return (
+		_prepared_world == world
+		and _prepared_tick == world.tick
+		and _ids.size() == world.units.size()
+	)
+
+
+## Packs the per-soldier columns. [param worker]: called off the main thread, so it must not
+## create batches; returns false when a soldier needs one that does not exist yet.
+func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 	var units := world.units
 	var count := units.size()
 	_ids.resize(count)
@@ -291,7 +318,13 @@ func _gather(art: SoldierArt, world: SimWorld) -> void:
 		var def := unit.def
 		if def != last_def:
 			last_def = def
-			var batch := art._batch_for(def)
+			var batch: SoldierArt.Batch = null
+			if not worker:
+				batch = art._batch_for(def)
+			elif art._def_batch.has(def):
+				batch = art._def_batch[def]
+			else:
+				return false
 			batch_index = batch.index if batch != null else -1
 			captain = batch != null and def.has_tag(&"captain")
 			size = art._def_size[def]
@@ -323,7 +356,11 @@ func _gather(art: SoldierArt, world: SimWorld) -> void:
 		_alongs[k] = along
 		_squad_x[k] = squad_x
 		if captain:
-			_batches[k] = art._batch(ArmySpriteCatalog.captain_model(def, squad.look)).index
+			var model := ArmySpriteCatalog.captain_model(def, squad.look)
+			var own: SoldierArt.Batch = art._batches.get(model) if worker else art._batch(model)
+			if own == null:
+				return false
+			_batches[k] = own.index
 		else:
 			_batches[k] = batch_index
 		_slots[k] = unit.slot_index
@@ -334,3 +371,4 @@ func _gather(art: SoldierArt, world: SimWorld) -> void:
 		_cooldowns[k] = unit.cooldown_ticks
 		_intervals[k] = interval
 		_kinds[k] = kind
+	return true

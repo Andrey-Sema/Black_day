@@ -22,7 +22,8 @@ func test_a_guarded_number_is_not_in_memory_as_is_and_notices_edits() -> void:
 		stored.append(masked)
 	assert_true(stored[0] != stored[1] and stored[1] != stored[2], "the same sum moves")
 	assert_false(guard.tampered)
-	guard.set("_masked", DataConvert.to_int(guard.get("_masked")) ^ 64)  # a memory editor
+	var masked_now: int = guard.get("_masked")
+	guard.set("_masked", masked_now ^ 64)  # a memory editor
 	guard.value()
 	assert_true(guard.tampered)
 
@@ -39,7 +40,10 @@ func test_campaign_currencies_are_guarded_and_an_edit_unverifies_the_campaign() 
 	for field: String in ["_gold", "_mana", "_powder"]:
 		var fresh := CampaignState.start(db, 7, 1, 0)
 		var guard: GuardedInt = fresh.get(field)
-		guard.set("_check", DataConvert.to_int(guard.get("_check")) + 1)
+		# Read the raw int: DataConvert.to_int goes through a float and rounds a 64-bit
+		# check, so the "+1" sometimes landed back on the original and nothing was edited.
+		var check: int = guard.get("_check")
+		guard.set("_check", check ^ 1)
 		assert_false(fresh.check_integrity(), field + ": an edit in memory is noticed")
 	var camp := EndlessCamp.new(db.rules.director, db.rules.economy)
 	camp.gold += 25
