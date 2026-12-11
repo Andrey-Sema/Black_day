@@ -135,6 +135,8 @@ func report(
 	notice = "Report saved in user data" if not saved.is_empty() else "Could not save report"
 	if not saved.is_empty():
 		Log.info("report", "bug report saved: " + ProjectSettings.globalize_path(saved))
+		if not BugReport.share_copy(saved).is_empty():
+			notice = "Report saved in Downloads/Black Day"
 
 
 static func _record(world: SimWorld, replay: Replay) -> void:
