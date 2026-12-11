@@ -19,6 +19,7 @@ var _challenge := 0
 var _seconds := 0
 var _verify := false
 var _camp := false
+var _prebuild := false
 var _legacy := false
 
 
@@ -42,8 +43,14 @@ func _initialize() -> void:
 			_verify = true
 		elif arg == "--camp":
 			_camp = true
+		elif arg == "--prebuild":
+			_prebuild = true
 		elif arg == "--legacy-expedition":
 			_legacy = true
+	if _prebuild and (_legacy or _camp):
+		printerr("Choose only one of --camp, --prebuild and --legacy-expedition.")
+		quit(1)
+		return
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	if db.story == null or not db.story.errors.is_empty():
 		printerr("The story catalog could not be loaded.")
@@ -160,6 +167,7 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 		"attacker_gold_remaining": world.assault_player.gold_left(),
 		"camp_buildings": world.assault_player.field_camp.entries.size(),
 		"camp_spent": world.assault_player.field_camp.spent,
+		"prepaid_buildings": state.expedition_works.size(),
 		"guard_response": world.assault_player.garrison_response != null,
 		"starting_attackers": start_attackers,
 		"starting_defenders": start_defenders,
@@ -197,6 +205,12 @@ func _prepare(db: GameDB, mission: String, seed_id: int) -> CampaignState:
 	state.seed_value = seed_id
 	state.challenge = _challenge
 	StoryAssault.fund(state, db)
+	if _prebuild:
+		for kind: StringName in StoryFieldCamp.BUILDINGS:
+			var prep := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+			var at := _first_clear(prep, kind)
+			if not ExpeditionPlan.buy(state, prep, kind, at).is_empty():
+				return null
 	return state if CampaignBattle.begin(state, false) else null
 
 
@@ -234,14 +248,20 @@ func _engines(world: SimWorld, replay: Replay, tick: int) -> int:
 
 
 func _build(world: SimWorld, replay: Replay, tick: int, kind: StringName) -> void:
+	var at := _first_clear(world, kind)
+	if at.is_finite():
+		_queue(world, replay, AssaultPlayerCommand.build_camp(tick, kind, at))
+
+
+static func _first_clear(world: SimWorld, kind: StringName) -> Vector2:
 	var camp := world.assault_player.field_camp
 	var area := StoryFieldCamp.zone(world).grow(-60.0)
 	for column in floori(area.size.x / 120.0):
 		for row in floori(area.size.y / 120.0):
 			var at := area.position + Vector2(column, row) * 120.0
 			if camp.blocker(world, kind, at).is_empty():
-				_queue(world, replay, AssaultPlayerCommand.build_camp(tick, kind, at))
-				return
+				return at
+	return Vector2.INF
 
 
 func _hire(world: SimWorld, replay: Replay, tick: int, choice: int) -> bool:

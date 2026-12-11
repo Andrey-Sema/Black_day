@@ -561,24 +561,25 @@ func _solid_at(point: Vector2, radius: float) -> bool:
 ## misses it (Liang-Barsky clipping).
 static func _entry(area: Rect2, a: Vector2, b: Vector2) -> float:
 	var direction := b - a
+	# Preserve Vector2 rounding without allocating the former four checks.
+	var from_min := a - area.position
+	var from_max := area.end - a
 	var low := 0.0
 	var high := 1.0
-	var checks: Array[Vector2] = [
-		Vector2(-direction.x, a.x - area.position.x),
-		Vector2(direction.x, area.end.x - a.x),
-		Vector2(-direction.y, a.y - area.position.y),
-		Vector2(direction.y, area.end.y - a.y),
-	]
-	for check in checks:
-		if is_zero_approx(check.x):
-			if check.y < 0.0:
+	for axis in 2:
+		var velocity := direction[axis]
+		var to_min := from_min[axis]
+		var to_max := from_max[axis]
+		if is_zero_approx(velocity):
+			if to_min < 0.0 or to_max < 0.0:
 				return -1.0
 			continue
-		var t := check.y / check.x
-		if check.x < 0.0:
-			low = maxf(low, t)
+		if velocity > 0.0:
+			low = maxf(low, to_min / -velocity)
+			high = minf(high, to_max / velocity)
 		else:
-			high = minf(high, t)
+			high = minf(high, to_min / -velocity)
+			low = maxf(low, to_max / velocity)
 		if low > high:
 			return -1.0
 	return low

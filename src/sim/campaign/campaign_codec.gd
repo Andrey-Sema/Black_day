@@ -4,7 +4,7 @@ extends RefCounted
 ## whose signature or ledger does not hold is rejected. Older files (plain SHA-256 checksum,
 ## no ledger) still load, but as unverified campaigns: no achievements, no records.
 
-const VERSION: int = 8
+const VERSION: int = 9
 const FIRST_SIGNED: int = 6
 ## Phases a mid-battle save (BattleSave) may hold besides a morning or the won campaign.
 const BATTLES: Array[int] = [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
@@ -52,6 +52,8 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	if not state.expedition_works.is_empty():
+		data["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	# Godot reads JSON numbers as floats. Sign the same representation on both sides.
 	var canonical := JSON.parse_string(JSON.stringify(data)) as Dictionary
 	return JSON.stringify(
@@ -191,6 +193,14 @@ static func _decode_state(
 	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
 		return null
 	state.phase = phase as CampaignState.Phase
+	if data.has("expedition_works"):
+		if not state.story_assault or db.siege == null:
+			return null
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+		var works: Variant = ExpeditionPlan.read(data["expedition_works"], wall)
+		if works == null:
+			return null
+		state.expedition_works = works
 	if not _read_buildings(data.get("buildings"), state):
 		return null
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())

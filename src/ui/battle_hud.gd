@@ -16,6 +16,9 @@ const TITLES: Array[String] = [
 	"assault practice",
 ]
 
+const SIDEBAR_WIDTH: float = 458.0
+const SHORTCUT_GAP: float = 36.0
+
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
 var captions := Label.new()
@@ -58,6 +61,8 @@ var speed_buttons: Array[Button] = []
 var pause_button := Button.new()
 var pause_banner := Label.new()
 var _overlay: Control
+var _expedition_tabs: bool = false
+var _folded_before_expedition: bool = false
 
 
 func build(input_config: InputConfig) -> void:
@@ -106,7 +111,7 @@ func build(input_config: InputConfig) -> void:
 	overlay.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	right.offset_left = -edge_inset - 458.0
+	right.offset_left = -edge_inset - SIDEBAR_WIDTH
 	right.offset_right = -edge_inset
 	right.offset_top = 52
 	siege_panel = SiegePanel.new()
@@ -395,6 +400,15 @@ func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 		bar.set_available(id, siege)
 	bar.set_available(&"army", campaign)
 	bar.set_available(&"keep", campaign and not attacking)
+	if attacking != _expedition_tabs:
+		if attacking:
+			_folded_before_expedition = side_menu.is_folded()
+		side_menu.set_folded(attacking or _folded_before_expedition)
+		# The old center-right anchor overlaps the expedition roster in live combat.
+		var shift := (SIDEBAR_WIDTH + SHORTCUT_GAP) * (-1.0 if attacking else 1.0)
+		side_menu.offset_left += shift
+		side_menu.offset_right += shift
+		_expedition_tabs = attacking
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.

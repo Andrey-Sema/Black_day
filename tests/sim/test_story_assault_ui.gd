@@ -33,7 +33,8 @@ func test_lower_route_launches_expedition_and_support_orders_join_replay() -> vo
 	assert_true(hud.bar.has_tab(&"army"))
 	assert_false(hud.bar.has_tab(&"keep"))
 	assert_false(hud.bar.has_tab(&"walls"))
-	assert_false(hud.engines.visible, "preparation does not allow attack orders")
+	assert_true(hud.engines.visible, "preparation shows the expedition camp")
+	assert_false(hud.engines._combat.is_visible_in_tree(), "preparation cannot order engines")
 	assert_eq(hud.campaign_panel._advance.text, "Launch the assault")
 
 	_sandbox.ticker.paused = true
@@ -45,6 +46,7 @@ func test_lower_route_launches_expedition_and_support_orders_join_replay() -> vo
 	var siege := _sandbox.world.siege
 	assert_eq(_sandbox._soldiers.palette_pair.y, _sandbox._campaign.state.heraldry)
 	var id := hud.engines.selected_engine()
+	assert_eq(hud.engines._engine_highlight.size(), 37, "selected engine is visible on the field")
 	var section := siege.fortress.segments[siege.fortress.gate_index]
 	var aim := BattleSpace.project(siege.fortress.center(section), siege.fortress.height)
 	if id >= 0:

@@ -197,11 +197,10 @@ static func _machine(
 	if not machine.active():
 		return
 	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
-	var title := EnemyCampArt.machine_title(world.camp, machine)
+	var title := machine_label(world.camp, machine)
 	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
 	var camp := machine.profile.mode == &"camp"
 	if camp:
-		title = tr_enemy(title)
 		var label_width := (
 			ThemeDB
 			. fallback_font
@@ -227,6 +226,13 @@ static func _machine(
 
 
 ## "Enemy: <title>", translated.
+static func machine_label(camp: EnemyCamp, machine: SiegeMachine) -> String:
+	var title := EnemyCampArt.machine_title(camp, machine)
+	if machine.profile.mode == &"camp" and machine.expedition_work == &"":
+		return tr_enemy(title)
+	return title
+
+
 static func tr_enemy(title: String) -> String:
 	return TranslationServer.translate("Enemy: %s") % TranslationServer.translate(title)
 

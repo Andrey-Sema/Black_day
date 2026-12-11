@@ -7143,3 +7143,42 @@ msgstr "Чинит ближайшие осадные орудия, которы�
 
 msgid "Replenishes your army's powder from a limited reserve."
 msgstr "Пополняет порох армии из ограниченного запаса."
+
+msgid "Expedition camp"
+msgstr "Штурмовой лагерь"
+
+msgid "Siege support"
+msgstr "Осадная поддержка"
+
+msgid "Camp buildings: %d/%d · Gold left: %d"
+msgstr "Постройки: %d/%d · Осталось золота: %d"
+
+msgid "Ready for battle"
+msgstr "Готово к бою"
+
+msgid "Hire your army and set up the camp before starting."
+msgstr "Перед штурмом наймите отряды и обустройте лагерь."
+
+msgid "Enemy keep: %d/%d HP · %d:%02d left"
+msgstr "Крепость врага: %d/%d HP · осталось %d:%02d"
+
+msgid "Build in the expedition camp during preparations."
+msgstr "Стройте в штурмовом лагере во время подготовки."
+
+msgid "Troop role"
+msgstr "Роль отряда"
+
+msgid "Filter troops by role"
+msgstr "Показать отряды выбранной роли"
+
+msgid "Refund"
+msgstr "Вернуть золото"
+
+msgid "Undo this building before the assault and recover its gold."
+msgstr "Убрать постройку до начала штурма и вернуть всю её стоимость."
+
+msgid "Only preparation works can be refunded."
+msgstr "Вернуть золото за постройку можно только до начала штурма."
+
+msgid "There is no prepared work to refund."
+msgstr "Этой постройки нет в плане лагеря."

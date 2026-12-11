@@ -77,6 +77,8 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	replay.setup_id = "story_assault"
 	replay.setup["story_assault"] = true
 	replay.setup["expedition_field_v1"] = true
+	if state.phase == CampaignState.Phase.MORNING:
+		replay.setup["expedition_preparing"] = true
 	replay.setup.erase("commander")
 	replay.setup["raid"] = false
 	var configuration: Dictionary = replay.setup["campaign"]
@@ -85,6 +87,8 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 		var def := db.get_unit(kind)
 		if eligible(def) and CampaignBattle.raid_refusal(state, def).is_empty():
 			quotes[String(kind)] = state.hire_price(def, false)
+	if not state.expedition_works.is_empty():
+		configuration["expedition_works"] = ExpeditionPlan.write(state.expedition_works)
 	configuration["expedition_offers"] = quotes
 	configuration["expedition_room"] = maxi(0, state.squad_cap() - state.roster.size())
 
@@ -145,10 +149,12 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		* SimWorld.TICK_RATE
 	)
 	assault._garrison(world, row)
-	assault._army(world, configuration)
 	assault._engines(world)
+	ExpeditionPlan.install(world, configuration.get("expedition_works"))
+	assault._army(world, configuration)
 	BattleSetup.install_talk(world, replay)
-	siege.message("Order your siege engines, then breach the wall and take the keep.")
+	if not DataConvert.to_bool(replay.setup.get("expedition_preparing")):
+		siege.message("Order your siege engines, then breach the wall and take the keep.")
 	return world
 
 
