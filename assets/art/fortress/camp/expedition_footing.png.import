@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://coum7gy345b1x"
-path="res://.godot/imported/expedition_infirmary.png-373631cf8a4679068dde9c25a542d4f8.ctex"
+uid="uid://c7mm21728xujn"
+path="res://.godot/imported/expedition_footing.png-9057fbabd6413a7aeedd341d4bda895b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/fortress/camp/expedition_infirmary.png"
-dest_files=["res://.godot/imported/expedition_infirmary.png-373631cf8a4679068dde9c25a542d4f8.ctex"]
+source_file="res://assets/art/fortress/camp/expedition_footing.png"
+dest_files=["res://.godot/imported/expedition_footing.png-9057fbabd6413a7aeedd341d4bda895b.ctex"]
 
 [params]
 

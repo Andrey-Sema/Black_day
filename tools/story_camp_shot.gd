@@ -6,6 +6,7 @@ var _out := "/tmp/camp.png"
 var _locale := "ru"
 var _zoom := 1.12
 var _ruined := false
+var _busy := false
 var _frames: int = 0
 var _sandbox: Node2D
 var _focus := Vector2.ZERO
@@ -21,6 +22,8 @@ func _initialize() -> void:
 			_zoom = clampf(arg.trim_prefix("--zoom=").to_float(), 0.5, 2.0)
 		elif arg == "--ruined":
 			_ruined = true
+		elif arg == "--busy":
+			_busy = true
 	root.size = Vector2i(1600, 900)
 	var scene := load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene
 	_sandbox = scene.instantiate() as Node2D
@@ -88,10 +91,19 @@ func _prepare() -> bool:
 		_focus += BattleSpace.project(at)
 	_focus /= StoryFieldCamp.BUILDINGS.size()
 	_sandbox.call("_open_scenario")
+	var built: SimWorld = _sandbox.get("world")
 	if _ruined:
-		var built: SimWorld = _sandbox.get("world")
 		for work: SiegeMachine in built.assault_player.field_camp.entries.values():
 			work.destroy()
+	elif _busy:
+		var field_camp := built.assault_player.field_camp
+		var depot: SiegeMachine = field_camp.entries[&"warehouse"]
+		depot.damage(roundi(depot.max_hp * 0.6))
+		var infirmary: SiegeMachine = field_camp.entries[&"infirmary"]
+		var barracks: SiegeMachine = field_camp.entries[&"barracks"]
+		built.spawn_squad(&"swordsman", 1, depot.pos + Vector2(-47, 40), Vector2.UP)
+		built.spawn_squad(&"pikeman", 1, infirmary.pos + Vector2(-44, 30), Vector2.RIGHT)
+		built.spawn_squad(&"archer", 1, barracks.pos + Vector2(60, -64), Vector2.UP)
 	return true
 
 
