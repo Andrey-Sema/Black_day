@@ -46,12 +46,10 @@ func _initialize() -> void:
 		for share in _shares:
 			_plan.append(share)
 	for share in _shares:
-		_results[share] = {
-			"frames": PackedFloat64Array(),
-			"gpu": PackedFloat64Array(),
-			"cpu": PackedFloat64Array(),
-			"port_gpu": PackedFloat64Array(),
-		}
+		var entry := {}
+		for key: String in ["frames", "gpu", "cpu", "port_gpu"]:
+			entry[key] = PackedFloat64Array()
+		_results[share] = entry
 	var scene: PackedScene = load("res://scenes/sandbox/battle_sandbox.tscn")
 	_sandbox = scene.instantiate()
 	root.add_child(_sandbox)
@@ -148,23 +146,17 @@ static func _quantile(values: PackedFloat64Array, q: float) -> float:
 
 func _report() -> void:
 	var size := root.size
-	print(
-		"ground detail, window %dx%d, %s, %d rounds x %d frames"
-		% [size.x, size.y, RenderingServer.get_video_adapter_name(), _rounds, _frames_per_round]
-	)
+	var adapter := RenderingServer.get_video_adapter_name()
+	print("ground detail, window %dx%d, %s" % [size.x, size.y, adapter])
+	print("%d rounds x %d frames" % [_rounds, _frames_per_round])
 	print("share | frame p50 ms | frame p95 ms | window GPU p50 ms | ground image GPU p50 ms")
 	for share in _shares:
 		var entry: Dictionary = _results[share]
 		var frames: PackedFloat64Array = entry["frames"]
 		var gpu: PackedFloat64Array = entry["gpu"]
 		var port_gpu: PackedFloat64Array = entry["port_gpu"]
-		print(
-			"%.2f | %.2f | %.2f | %.2f | %.2f"
-			% [
-				share,
-				_quantile(frames, 0.5),
-				_quantile(frames, 0.95),
-				_quantile(gpu, 0.5),
-				_quantile(port_gpu, 0.5),
-			]
-		)
+		var row := "%.2f | %.2f" % [share, _quantile(frames, 0.5)]
+		row += " | %.2f" % _quantile(frames, 0.95)
+		row += " | %.2f" % _quantile(gpu, 0.5)
+		row += " | %.2f" % _quantile(port_gpu, 0.5)
+		print(row)
