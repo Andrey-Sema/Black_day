@@ -70,13 +70,19 @@ static func paint_machine(
 	):
 		light *= Color("c2a898")
 	var width := CampArt.WIDTH
-	if CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
+	if ExpeditionCampArt.BUILDINGS.has(machine.expedition_work):
+		width = ExpeditionCampArt.WIDTH
+	elif CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
 		width = CampArt.width_for(texture)
 	CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
-	return 4.0 + 0.96 * width * texture.get_height() / texture.get_width()
+	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
+	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
 
 
 static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: String) -> Texture2D:
+	var expedition := ExpeditionCampArt.texture(machine.expedition_work, machine.active())
+	if expedition != null:
+		return expedition
 	if machine.profile.id == &"camp_works":
 		if not machine.active():
 			return WORKS_RUINS

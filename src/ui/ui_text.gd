@@ -224,10 +224,18 @@ static func campaign_preview(state: CampaignState, world: SimWorld, fighting: bo
 	if world.assault_player != null:
 		var objective := t("Objective: take the enemy keep")
 		if not fighting:
-			return objective
+			return objective + "\n" + t("Hire your army and set up the camp before starting.")
 		var remaining := world.siege.assault_end - world.tick
 		var seconds := maxi(0, ceili(float(remaining) / SimWorld.TICK_RATE))
-		return objective + "\n" + t("Time left: %d:%02d") % [seconds / 60, seconds % 60]
+		var keep := world.siege.keep
+		return (
+			objective
+			+ "\n"
+			+ (
+				t("Enemy keep: %d/%d HP · %d:%02d left")
+				% [keep.hp, keep.max_hp, seconds / 60, seconds % 60]
+			)
+		)
 	var text := wave(world.commander)
 	if world.front != null:
 		text += "\n" + front_label(world.front)

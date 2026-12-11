@@ -64,6 +64,8 @@ var story_id: String = ""
 ## Derived from the authored mission on new preparations and on decoding.
 var story_assault: bool = false
 var expedition_limit: int = 0
+## Paid camp sites for this expedition day only; combat hires/works remain in the replay.
+var expedition_works: Dictionary[StringName, Vector2] = {}
 var duration: int = 3
 var phase: Phase = Phase.MORNING
 ## Gold, powder and mana crystals are kept masked in memory (GuardedInt): a memory editor's
@@ -479,6 +481,7 @@ func advance() -> bool:
 		return false
 	if story_assault:
 		check_integrity()
+		expedition_works.clear()
 		if day == duration:
 			phase = Phase.VICTORY
 			return true
