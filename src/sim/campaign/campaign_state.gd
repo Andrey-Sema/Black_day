@@ -451,10 +451,9 @@ func dismiss(id: int) -> bool:
 
 
 func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
-	if can_manage() and not story_assault and kind == "tenement" and not can_build(kind):
-		return "Household capacity: build or upgrade a house first."
-	if not can_manage() or not can_build(kind):
-		return "This building is unavailable."
+	var refusal := CampaignBuildings.purchase_refusal(self, kind, at)
+	if not refusal.is_empty():
+		return refusal
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost
