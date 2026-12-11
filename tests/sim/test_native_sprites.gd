@@ -181,6 +181,65 @@ func test_camera_only_regroups_preserve_batches_and_refresh_on_world_changes() -
 	reference.free()
 
 
+func test_experimental_capacity_preserves_legacy_frames_until_cap() -> void:
+	var native := SoldierArt.new(SoldierArt.EXPERIMENT_LIMIT)
+	var was := NativeBridge.enabled
+	NativeBridge.enabled = false
+	var reference := SoldierArt.new(SoldierArt.EXPERIMENT_LIMIT)
+	var legacy := SoldierArt.new()
+	NativeBridge.enabled = was
+	var arts: Array[SoldierArt] = [native, reference, legacy]
+	for art in arts:
+		tree.root.add_child(art)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var bounds := Rect2(0, 0, 10000, 10000)
+	var world := SimWorld.new(db, 17, bounds)
+	var def := db.get_unit(&"swordsman")
+	var kind := ArmySpriteCatalog.model(def)
+	var full_view := Rect2(-300, -300, 10400, 10400)
+	_add_capacity_soldiers(world, 1200)
+	for art in arts:
+		art.render(world, 0.2, full_view)
+	_same_frame(native, reference, world.tick)
+	_same_frame(legacy, reference, world.tick)
+	assert_eq(legacy._batches[kind].buffer, reference._batches[kind].buffer)
+
+	_add_capacity_soldiers(world, 250)
+	for i in 37:
+		world.corpses.append(SimCorpse.new(Vector2(120 + 20 * i, 125), def, 1, world.tick))
+	world.tick += 1
+	for art in arts:
+		art.render(world, 0.8, full_view)
+	_same_frame(native, reference, world.tick)
+	var large: SoldierArt.Batch = native._batches[kind]
+	var stock: SoldierArt.Batch = legacy._batches[kind]
+	assert_eq(large.ids.size(), 1450, "all living sprites reached the selected batch")
+	assert_eq(large.count, 1487, "37 corpses and 1450 living sprites reached the draw buffer")
+	assert_eq(large.node.multimesh.visible_instance_count, 1487)
+	assert_eq(stock.count, 1400)
+	assert_eq(stock.ids, large.ids.slice(0, stock.ids.size()))
+	assert_eq(stock.buffer, large.buffer.slice(0, stock.buffer.size()))
+
+	var smaller_view := Rect2(0, 0, 1024, 1024)
+	for art in arts:
+		art.render(world, 0.8, smaller_view)
+	_same_frame(native, reference, world.tick)
+	_same_frame(legacy, reference, world.tick)
+	assert_true(large.count < SoldierArt.LIMIT, "camera pan reduces the active instance count")
+	native.free()
+	reference.free()
+	legacy.free()
+
+
+func _add_capacity_soldiers(world: SimWorld, count: int) -> void:
+	var remaining := count
+	while remaining > 0:
+		var idx := world.squads.size()
+		var point := Vector2(120.0 + 110.0 * (idx % 26), 150.0 + 140.0 * (idx / 26))
+		var squad := world.spawn_squad(&"swordsman", 0, point, Vector2.RIGHT, remaining)
+		remaining -= squad.members.size()
+
+
 func test_worker_gather_skips_the_main_thread_one_and_never_makes_batches() -> void:
 	if not NativeBridge.available() or not NativeBridge.enabled:
 		return
