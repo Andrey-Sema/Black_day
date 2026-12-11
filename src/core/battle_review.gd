@@ -124,6 +124,7 @@ func report(
 			"gpu": RenderingServer.get_video_adapter_name(),
 			"display_hz": DisplayServer.screen_get_refresh_rate(window),
 			"frame_ceiling": Engine.max_fps,
+			"ground_detail": options.ground_detail(),
 			"native_separation": world.native != null,
 		}
 	var saved := BugReport.save(

@@ -21,6 +21,8 @@ var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _fps := CheckButton.new()
 var _frames := OptionButton.new()
+## Android only (built with the graphics page there).
+var _ground: OptionButton
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
@@ -176,6 +178,9 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			state.android_frame_limit
 		)
 		_frames.tooltip_text = "A frame limit may reduce heat and battery use."
+		_ground = OptionButton.new()
+		_picker(body, "Ground detail", _ground, ["Full", "75%", "50%"], state.android_ground_detail)
+		_ground.tooltip_text = "Lower ground detail paints the terrain faster on a phone."
 	else:
 		_picker(
 			body,
@@ -318,6 +323,8 @@ func _restore() -> void:
 	_frames.select(
 		options.android_frame_limit if OS.has_feature("android") else options.frame_limit
 	)
+	if _ground != null:
+		_ground.select(options.android_ground_detail)
 	_window.select(int(options.window_mode))
 	_talk.select(options.talk_intensity)
 	_fps.set_pressed_no_signal(options.show_fps)
@@ -382,6 +389,8 @@ func _save() -> void:
 	options.challenge = _difficulty.selected - 1
 	if OS.has_feature("android"):
 		options.android_frame_limit = _frames.selected
+		if _ground != null:
+			options.android_ground_detail = _ground.selected
 	else:
 		options.frame_limit = _frames.selected
 	options.show_fps = _fps.button_pressed

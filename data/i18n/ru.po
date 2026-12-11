@@ -9055,6 +9055,15 @@ msgstr "Как в системе"
 msgid "A frame limit may reduce heat and battery use."
 msgstr "Ограничение кадров может снизить нагрев и расход батареи."
 
+msgid "Ground detail"
+msgstr "Детализация земли"
+
+msgid "Full"
+msgstr "Полная"
+
+msgid "Lower ground detail paints the terrain faster on a phone."
+msgstr "Меньшая детализация земли быстрее рисуется на телефоне."
+
 msgid "Build a house"
 msgstr "Построить дом"
 
