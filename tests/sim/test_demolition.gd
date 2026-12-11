@@ -306,3 +306,18 @@ func test_automatic_placement_refuses_a_full_courtyard_without_charging() -> voi
 	assert_eq(state.building_count("barracks"), 0)
 	assert_eq(state.gold, gold)
 	assert_eq(state.fort, saved)
+
+
+func test_warehouse_rebuild_checks_other_buildings_without_charging_on_failure() -> void:
+	var state := _campaign()
+	assert_eq(state.build(db, "market"), "")
+	state.buildings.erase("warehouse")
+	state.fort["warehouse"] = 0
+	var old_gold := state.gold
+	var saved := state.fort.duplicate(true)
+	db.siege.rules["building_room_x"] = 10000
+	db.siege.rules["building_room_y"] = 10000
+	assert_eq(state.build(db, "warehouse"), "Too close to another work.")
+	assert_eq(state.powder_cap(), state.economy.base_powder)
+	assert_eq(state.gold, old_gold)
+	assert_eq(state.fort, saved)

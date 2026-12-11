@@ -48,7 +48,7 @@ static func capacity(catalog: SiegeCatalog, kind: String) -> int:
 
 static func default_site(siege: SiegeBattle, kind: String, index: int) -> Vector2:
 	if kind == "warehouse":
-		return siege.powder_position
+		return clear_site(siege, siege.powder_position)
 	var wall := siege.fortress
 	var plot_y := wall.segments[wall.gate_index].center()
 	var authored := roundi(siege.catalog.number("march_sections"))
@@ -137,6 +137,10 @@ static func place(
 	var fort := ready_fort(state, db)
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, fort))
 	CampaignFort.restore(siege, fort)
+	# The campaign has no store when rebuilding. A legacy fort may still contain its
+	# old HP, but that footprint is not a second building.
+	if kind == "warehouse":
+		siege.powder_hp = 0
 	var point := at if at.is_finite() else default_site(siege, kind, state.building_count(kind))
 	var reason := blocker(siege, point)
 	if not reason.is_empty():
