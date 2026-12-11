@@ -184,9 +184,29 @@ func _pointer(event: InputEventMouse, at: Vector2) -> void:
 
 func _play(count: int) -> void:
 	for i in count:
-		await tree.process_frame
-		if not _has_display and is_instance_valid(_battle):
-			_battle.call("_on_frame_pre_draw")
+		await _frame()
+	# Keys and clicks wait in a queue while the background job owns the world. On a busy
+	# machine that job outlasts a few frames, so let the queued input apply before checking.
+	var spare := 600
+	while spare > 0 and _input_pending():
+		await _frame()
+		spare -= 1
+
+
+func _frame() -> void:
+	await tree.process_frame
+	if not _has_display and is_instance_valid(_battle):
+		_battle.call("_on_frame_pre_draw")
+
+
+func _input_pending() -> bool:
+	if not is_instance_valid(_battle):
+		return false
+	var input: Object = _battle.get("_battle_input")
+	if input == null:
+		return false
+	var pending: Array = input.get("_pending_input")
+	return not pending.is_empty()
 
 
 static func _rect(control: Control) -> Rect2:

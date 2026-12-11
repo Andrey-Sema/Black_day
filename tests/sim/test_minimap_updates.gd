@@ -53,3 +53,21 @@ func test_idle_minimap_does_not_redraw_but_resizing_does() -> void:
 	await frames(2)
 	assert_true(draws[0] > start, "resizing invalidates the drawing commands")
 	map.free()
+
+
+func test_minimap_switches_between_authored_water_and_dry_fields() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var field := Rect2(0, 0, 800, 600)
+	var river := SimWorld.new(db, 17, field)
+	var water := FrontWater.new(field)
+	water.add_band(360.0, 440.0, 300.0, 65.0)
+	water.install(river)
+	var plain := SimWorld.new(db, 17, field)
+	var map := Minimap.new()
+	map.update_map(river, field, [])
+	assert_eq(map._water_areas, river.water.areas)
+	assert_eq(map._water_areas.size(), 2)
+	map.update_map(plain, field, [])
+	assert_true(map._water_areas.is_empty())
+	assert_eq(river.water.areas.size(), 2, "switching maps must not clear simulation terrain")
+	map.free()

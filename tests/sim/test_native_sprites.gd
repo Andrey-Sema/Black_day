@@ -7,11 +7,15 @@ extends TestCase
 
 class GatherProbe:
 	extends SoldierArtNative
-	var gathers: int = 0
+	var gathers: int = 0  ## on the main thread (regroup)
+	var prepared: int = 0  ## on the worker (prepare)
 
-	func _gather(art: SoldierArt, world: SimWorld) -> void:
-		gathers += 1
-		super._gather(art, world)
+	func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
+		if worker:
+			prepared += 1
+		else:
+			gathers += 1
+		return super._gather(art, world, worker)
 
 
 func _pair() -> Array[SoldierArt]:
@@ -56,6 +60,14 @@ func _same_frame(native: SoldierArt, reference: SoldierArt, tick: int) -> bool:
 	return true
 
 
+## A copy of the soldiers' sprite path with GatherProbe in place of its kernel wrapper.
+func _probed(native: SoldierArt) -> GatherProbe:
+	var probe := GatherProbe.new()
+	probe._sprites = native._native._sprites
+	native._native = probe
+	return probe
+
+
 func test_native_soldiers_are_drawn_exactly_like_the_reference() -> void:
 	if not NativeBridge.available() or not NativeBridge.enabled:
 		return
@@ -74,6 +86,9 @@ func test_native_soldiers_are_drawn_exactly_like_the_reference() -> void:
 		world.step()
 		if world.tick % 60 == 0:
 			_jump(world)
+		elif world.tick % 2 == 1:
+			# Every other tick the columns come packed by SimRunner.after_job, as in the game.
+			native.prepare(world)
 		native.events(world.events, world.tick)
 		reference.events(world.events, world.tick)
 		native.render(world, 0.0, view, 0.016)
@@ -115,9 +130,7 @@ func test_camera_only_regroups_preserve_batches_and_refresh_on_world_changes() -
 	var native := arts[0]
 	var reference := arts[1]
 	assert_true(native.is_native() and not reference.is_native())
-	var probe := GatherProbe.new()
-	probe._sprites = native._native._sprites
-	native._native = probe
+	var probe := _probed(native)
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var bounds := Rect2(-2000, -600, 4000, 1200)
 	var world := SimWorld.new(db, 9, bounds)
@@ -225,3 +238,78 @@ func _add_capacity_soldiers(world: SimWorld, count: int) -> void:
 		var point := Vector2(120.0 + 110.0 * (idx % 26), 150.0 + 140.0 * (idx / 26))
 		var squad := world.spawn_squad(&"swordsman", 0, point, Vector2.RIGHT, remaining)
 		remaining -= squad.members.size()
+
+
+func test_worker_gather_skips_the_main_thread_one_and_never_makes_batches() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var arts := _pair()
+	var native := arts[0]
+	var reference := arts[1]
+	var probe := _probed(native)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.open_field(
+		db, 5, {&"pikeman": 3, &"arquebusier": 2}, {&"swordsman": 3, &"gendarme": 2}
+	)
+	var view := Rect2(-4000, -4000, 8000, 8000)
+	# No batch yet: the worker must not create one (nodes are made on the main thread).
+	native.prepare(world)
+	assert_true(native._batches.is_empty(), "prepare made no batches")
+	native.render(world, 0.0, view)
+	reference.render(world, 0.0, view)
+	assert_true(_same_frame(native, reference, world.tick))
+	assert_eq(probe.gathers, 1, "unprepared tick gathers on the main thread")
+	for i in 40:
+		world.step()
+		native.prepare(world)
+		native.render(world, 0.5, view, 0.007)
+		reference.render(world, 0.5, view, 0.007)
+		if not _same_frame(native, reference, world.tick):
+			return
+	assert_eq(probe.gathers, 1, "prepared ticks skip the main-thread gather")
+	assert_eq(probe.prepared, 41)
+	# A reset between prepare and render: batch indices changed, so gather again.
+	world.step()
+	native.prepare(world)
+	native.reset()
+	reference.reset()
+	native.render(world, 0.5, view)
+	reference.render(world, 0.5, view)
+	assert_true(_same_frame(native, reference, world.tick))
+	assert_eq(probe.gathers, 2, "a reset drops the prepared columns")
+	native.free()
+	reference.free()
+
+
+func test_threaded_runner_prepares_sprites_without_changing_the_battle() -> void:
+	if not NativeBridge.available() or not NativeBridge.enabled:
+		return
+	var arts := _pair()
+	var native := arts[0]
+	var reference := arts[1]
+	var probe := _probed(native)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var army_a := {&"pikeman": 4, &"arquebusier": 3, &"gendarme": 2}
+	var army_b := {&"swordsman": 4, &"archer": 3, &"scout_rider": 2}
+	var plain := BattleSetup.open_field(db, 11, army_a, army_b)
+	var world := BattleSetup.open_field(db, 11, army_a, army_b)
+	var runner := SimRunner.new(world)
+	runner.after_job = native.prepare
+	var view := Rect2(-4000, -4000, 8000, 8000)
+	for frame in 120:
+		var ticks := 1 + frame % 2
+		for i in ticks:
+			plain.step()
+		runner.start(ticks)
+		var messages := runner.collect()
+		native.events(messages, world.tick)
+		reference.events(messages, world.tick)
+		native.render(world, 0.5, view, 0.007)
+		reference.render(world, 0.5, view, 0.007)
+		if not _same_frame(native, reference, world.tick):
+			return
+	assert_eq(world.checksum(), plain.checksum(), "preparing reads the world only")
+	assert_true(probe.prepared >= 119, "prepared on the worker: %d" % probe.prepared)
+	assert_true(probe.gathers <= 1, "main-thread gathers: %d" % probe.gathers)
+	native.free()
+	reference.free()

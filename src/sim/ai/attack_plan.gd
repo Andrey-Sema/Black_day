@@ -213,9 +213,15 @@ func mark_march(
 	squad.anchor = Vector2(edge + squad.lane_offset.x, point.y).clamp(
 		world.bounds.position + Vector2(30, 30), world.bounds.end - Vector2(40, 30)
 	)
+	var water := world.water if not squad.def.flyer else null
+	if water != null:
+		squad.anchor = water.dry(squad.anchor, squad.def.radius)
+		squad.assault_marker = water.dry(squad.assault_marker, squad.def.radius)
 	squad.prev_anchor = squad.anchor
 	for unit in squad.members:
 		unit.pos = world.clamp_to_field(squad.slot_position(unit.slot_index))
+		if water != null:
+			unit.pos = water.step(squad.anchor, unit.pos, unit.def.radius)
 		unit.prev_pos = unit.pos
 		world.grid.move(unit)
 	squad.march_speed = pace * SideStats.enemy_pace(world) / (squad.def.speed * squad.speed_factor)

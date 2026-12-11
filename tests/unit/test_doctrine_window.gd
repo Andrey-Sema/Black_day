@@ -63,7 +63,40 @@ func test_rank_and_market_availability_updates_without_reopening() -> void:
 	assert_false(window._study.disabled, "buy immediately when funds reach the price")
 	assert_eq(Doctrine.buy(state, db, "ledger"), "")
 	window.refresh(state, db)
-	assert_eq(window._track.value, 1.0)
+	assert_eq(window._track.value, 1, "the pips show the rank")
 	assert_true(window._study.disabled, "next rank uses the next price")
 	assert_true(window._market.disabled, "no crystal packs without a market")
 	window.free()
+
+
+func test_ranks_show_status_price_and_lines_of_effects() -> void:
+	var window := DoctrineWindow.new()
+	tree.root.add_child(window)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 41, 1, 0)
+	state.doctrine = {"war": 6}
+	state.mana = 50
+	window.refresh(state, db)
+	window.listen("doctrines", "")
+	window._select(1)
+	await frames(3)
+	assert_eq(window._medals[5].status, DoctrineGlyph.Status.STUDIED)
+	assert_eq(window._medals[6].status, DoctrineGlyph.Status.NEXT)
+	assert_eq(window._medals[7].status, DoctrineGlyph.Status.LOCKED)
+	assert_false(window._rank_prices[5].visible, "a studied rank has no price")
+	assert_eq(window._rank_costs[6].text, str(db.rules.doctrine.rank_cost[6]))
+	assert_true(window._rank_effects[6].text.count("•") >= 2, "one line per effect")
+	assert_true(window._rank_chips[8].text.length() > 0, "a hard rank is marked")
+	assert_eq(window._branch_pips[1].value, 6)
+	assert_true(window._scroll.scroll_vertical > 0, "the list opens near the next rank")
+	state.doctrine = {"war": DoctrineCatalog.RANKS}
+	window.refresh(state, db)
+	assert_true(window._study.disabled, "a complete branch has nothing to study")
+	window.free()
+
+
+func test_every_branch_has_an_emblem_colour_and_a_blurb() -> void:
+	for branch in DoctrineCatalog.BRANCHES:
+		assert_true(DoctrineGlyph.TINTS.has(branch), branch)
+		assert_false(DoctrineText.blurb(branch).is_empty(), branch)
+	assert_eq(DoctrineText.blurb("missing"), "")

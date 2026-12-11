@@ -144,8 +144,11 @@ static func _travel(world: SimWorld, squad: SimSquad) -> void:
 		SimSquad.Mode.RETREAT if squad.order == SimSquad.Order.RETREAT else SimSquad.Mode.ADVANCE
 	)
 	var point := squad.order_point
+	if SquadRouting.checks_water(world, squad):
+		point = world.water.dry(world.clamp_to_field(point), squad.def.radius)
 	var waypoint := point if world.siege == null else world.siege.anchor_goal(squad, point)
 	waypoint = AlliedWalkaround.waypoint(world, squad, point, waypoint)
+	waypoint = SquadRouting.water_waypoint(world, squad, waypoint)
 	if _move_anchor(world, squad, point, 0.0, 1.0, true, waypoint):
 		squad.facing = squad.order_facing
 		squad.has_hold_point = true
@@ -378,6 +381,7 @@ static func _move_anchor(
 ) -> bool:
 	if not waypoint.is_finite():
 		waypoint = point if world.siege == null else world.siege.anchor_goal(squad, point)
+		waypoint = SquadRouting.water_waypoint(world, squad, waypoint)
 	var routed := not waypoint.is_equal_approx(point)
 	var stop := 0.0 if routed else stop_distance
 	var offset := waypoint - squad.anchor
@@ -390,7 +394,16 @@ static func _move_anchor(
 		factor *= world.db.rules.tactics.wild_pace
 	else:
 		var scatter := squad.cohesion_error()
-		var gate_transit := scatter >= COHESION_EASE and _uses_narrow_gate(world, squad, waypoint)
+		var gate_transit := (
+			scatter >= COHESION_EASE
+			and (
+				SquadRouting.uses_narrow_gate(world, squad, waypoint)
+				or (
+					SquadRouting.checks_water(world, squad)
+					and world.water.blocked(squad.anchor, point, squad.def.radius)
+				)
+			)
+		)
 		if scatter < COHESION_STOP or gate_transit:
 			squad.straggler_wait = 0
 		elif squad.straggler_wait < STRAGGLER_PATIENCE:
@@ -410,48 +423,13 @@ static func _move_anchor(
 	var step_len := squad.def.speed * squad.pace() * factor / float(SimWorld.TICK_RATE)
 	var travel := minf(step_len, distance - stop)
 	var requested := world.clamp_to_field(squad.anchor + offset / distance * travel)
-	squad.anchor = requested if world.siege == null else world.siege.anchor_step(squad, requested)
+	var moved := requested if world.siege == null else world.siege.anchor_step(squad, requested)
+	if SquadRouting.checks_water(world, squad):
+		moved = world.water.step(squad.anchor, moved, squad.def.radius)
+	squad.anchor = moved
 	if face_travel and distance > 1.0:
 		squad.facing = offset / distance
 	return not routed and travel >= distance - stop and squad.anchor.is_equal_approx(requested)
-
-
-## Riders and infantry have to bunch up to pass a standing arch. The anchor must clear the
-## opening, rather than asking the rear files to re-form their line against solid shoulders.
-## Each member still follows the same swept collision and rejoins its own slot afterward.
-static func _uses_narrow_gate(world: SimWorld, squad: SimSquad, waypoint: Vector2) -> bool:
-	if world.siege == null or squad.def.flyer or squad.tunnel_open or squad.wall_section >= 0:
-		return false
-	var wall := world.siege.fortress
-	var clearance := wall.half_width + squad.def.radius + 10.0
-	if wall.west_field and absf(squad.anchor.x - wall.ring.rear_x) <= clearance * 3.0:
-		return _through_gate(squad, waypoint, wall, wall.ring.rear_x, true)
-	if absf(squad.anchor.x - wall.x) > clearance * 3.0:
-		return false
-	return _through_gate(squad, waypoint, wall, wall.x, false)
-
-
-static func _through_gate(
-	squad: SimSquad, waypoint: Vector2, wall: SiegeFortress, x: float, rear: bool
-) -> bool:
-	var clearance := wall.half_width + squad.def.radius + 10.0
-	var anchor_side := squad.anchor.x < x
-	var crossing := anchor_side != (waypoint.x < x)
-	var line := waypoint.y if absf(waypoint.x - x) <= clearance else squad.anchor.y
-	if crossing:
-		line = SiegeFortress._y_at_x(squad.anchor, waypoint, x)
-	var gate := wall.ring.rear_section_at(line) if rear else wall.section_at(line)
-	var narrow := gate.gate and gate.hp > 0
-	if rear and not narrow:
-		narrow = gate.hp == 0 and gate.band.y - gate.band.x < squad.width()
-	if not narrow or not wall.passage_contains(gate, line, squad.def.radius):
-		return false
-	if crossing or absf(waypoint.x - x) <= clearance:
-		return true
-	for member in squad.members:
-		if not member.withdrawing and (member.pos.x < x) != anchor_side:
-			return true
-	return false
 
 
 static func _target_squad(world: SimWorld, squad: SimSquad, holding: bool) -> SimSquad:

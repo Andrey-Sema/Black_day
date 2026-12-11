@@ -5,6 +5,8 @@ extends RefCounted
 ## Reproduce with: godot --headless -s res://tools/replay_run.gd -- --file=<report.json>
 
 const REPORT_DIR: String = "user://reports"
+## The folder in Downloads that gets a copy of each report on Android.
+const SHARED_FOLDER: String = "Black Day"
 
 
 ## Returns the saved file path, or "" on failure (which is logged).
@@ -40,6 +42,27 @@ static func save(
 		return ""
 	file.store_string(JSON.stringify(data, "  "))
 	return path
+
+
+## On Android the game's own folder is private, so the player could not send a report from
+## there: a copy goes to Downloads/Black Day. [param folder] overrides the target (tests).
+## Returns the copy's path, or "" where there is none (desktop, or the copy failed).
+static func share_copy(path: String, folder: String = "") -> String:
+	var target := folder
+	if target.is_empty():
+		if not OS.has_feature("android"):
+			return ""
+		var downloads := OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
+		if downloads.is_empty():
+			return ""
+		target = downloads.path_join(SHARED_FOLDER)
+	DirAccess.make_dir_recursive_absolute(target)
+	var copy := target.path_join(path.get_file())
+	var error := DirAccess.copy_absolute(ProjectSettings.globalize_path(path), copy)
+	if error != OK:
+		Log.warn("report", "cannot copy the report to %s (%s)" % [copy, error_string(error)])
+		return ""
+	return copy
 
 
 ## Accepts either a bug report or a bare replay JSON. Warns when the replay was recorded by

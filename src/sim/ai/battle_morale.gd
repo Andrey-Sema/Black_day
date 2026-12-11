@@ -70,9 +70,12 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	var steady := rules.base + squad.def.morale
 	if squad.team == 1 and world.siege != null:
 		steady = steady * rules.attacker_resolve_percent / 100  # 0.19.0: they hold on longer
+	bonus += steady * HolyOrders.aura_percent(world, squad) / 100  # an order's blessing
 	squad.resolve = (steady - blows + mini(rules.support_cap, support) + bonus + squad.heart)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
+	if HolyOrders.steadfast(squad):
+		return  # the holy orders never break
 	if TownDrill.mercenaries_quit(world, squad):
 		_route(world, squad)
 		squad.broken = true  # paid to fight, not to die: they leave for good
@@ -145,7 +148,8 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 	flank = flank and squad.facing.dot(offset.normalized()) < 0.25
 	var fear := 0
 	var undead := other.def.has_tag(&"undead")
-	if undead and squad.drill != null and squad.drill.fearless:
+	var unafraid := squad.drill != null and squad.drill.fearless
+	if undead and (unafraid or not HolyOrders.fears_undead(squad)):
 		return rules.flank_pressure if flank else 0
 	if other.def.has_tag(&"fear"):
 		fear = FactionDoctrine.fear_pressure(world, other)
@@ -381,3 +385,21 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 		_dressing_station(world, unit)
 		var rear := squad.anchor - squad.facing * (squad.back_extent() + REAR_GAP)
 		Movement.move_towards(world, unit, world.clamp_to_field(rear), 8.0, 0.9)
+
+
+static func track_routs(world: SimWorld, routed_since: Dictionary[int, int]) -> void:
+	for team: int in [0, 1]:
+		var fighting := false
+		var all_routed := true
+		for squad in world.squads:
+			if squad.team != team or squad.def.has_tag(&"civilian") or not squad.is_alive():
+				continue
+			fighting = true
+			if not squad.routed:
+				all_routed = false
+				break
+		if fighting and all_routed:
+			if not routed_since.has(team):
+				routed_since[team] = world.tick
+		else:
+			routed_since.erase(team)

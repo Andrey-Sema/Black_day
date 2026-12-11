@@ -122,8 +122,8 @@ jobs:
 
       - name: Install Godot
         run: |
-          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
-          unzip -q godot.zip -d godot
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath godot.zip -DestinationPath godot -Force'
           echo "GODOT=$PWD/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
 
       - uses: actions/setup-go@v6
@@ -198,8 +198,8 @@ jobs:
 
       - name: Install Godot
         run: |
-          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
-          unzip -q godot.zip -d godot
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath godot.zip -DestinationPath godot -Force'
           echo "GODOT=$PWD/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
 
       - name: Tests (part ${{ matrix.shard }} of 4)
