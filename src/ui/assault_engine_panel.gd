@@ -5,6 +5,14 @@ extends PanelContainer
 
 signal requested(engine_id: int, section: int)
 signal purchase_requested(kind: StringName)
+signal camp_build_requested(kind: StringName, point: Vector2)
+
+const CAMP_HINTS: Dictionary[StringName, String] = {
+	&"barracks": "New squads muster at the camp barracks.",
+	&"infirmary": "Heals nearby soldiers who are not fighting.",
+	&"workshop": "Repairs nearby siege engines that are holding position.",
+	&"warehouse": "Replenishes your army's powder from a limited reserve.",
+}
 
 var aiming: bool = false
 var _ids := PackedInt32Array()
@@ -14,6 +22,19 @@ var _hold := Button.new()
 var _status := Label.new()
 var _offers := OptionButton.new()
 var _purchase := Button.new()
+var _camp_row := HBoxContainer.new()
+var _camp_offers := OptionButton.new()
+var _camp_place := Button.new()
+var _camp_notice := Label.new()
+var _camp_kind: StringName = &""
+var _camp_problem: String = ""
+var _camp_cursor: Vector2 = Vector2.INF
+var _camp_valid: bool = false
+var _camp_focus: bool = false
+var _camp_preview_world: SimWorld
+var _camp_preview_tick: int = -1
+var _camp_outline := PackedVector2Array()
+var _camp_footprint := PackedVector2Array()
 
 
 func _init() -> void:
@@ -35,7 +56,7 @@ func _init() -> void:
 	_picker.item_selected.connect(func(_index: int) -> void: cancel_aim())
 	actions.add_child(_picker)
 	_aim.text = "Choose target"
-	_aim.pressed.connect(func() -> void: aiming = not aiming)
+	_aim.pressed.connect(_toggle_aim)
 	actions.add_child(_aim)
 	_hold.text = "Hold position"
 	_hold.pressed.connect(_send_hold)
@@ -50,6 +71,17 @@ func _init() -> void:
 	_purchase.text = "Buy siege engine"
 	_purchase.pressed.connect(_purchase_engine)
 	replacements.add_child(_purchase)
+	body.add_child(_camp_row)
+	_camp_offers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_camp_offers.accessibility_name = tr("Expedition camp buildings")
+	_camp_offers.item_selected.connect(func(_index: int) -> void: cancel_camp())
+	_camp_row.add_child(_camp_offers)
+	_camp_place.text = "Place camp building"
+	_camp_place.pressed.connect(_arm_camp)
+	_camp_row.add_child(_camp_place)
+	_camp_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_camp_notice.hide()
+	body.add_child(_camp_notice)
 
 
 func reset() -> void:
@@ -57,6 +89,8 @@ func reset() -> void:
 	_picker.clear()
 	_ids.clear()
 	_offers.clear()
+	_camp_offers.clear()
+	cancel_camp()
 	hide()
 
 
@@ -66,10 +100,11 @@ func refresh(world: SimWorld, fighting: bool) -> void:
 	)
 	if not visible:
 		cancel_aim()
+		cancel_camp()
 		return
 	var ids := PackedInt32Array()
 	for engine in world.siege.machines:
-		if engine.active():
+		if engine.active() and engine.profile.mode != &"camp":
 			ids.append(engine.id)
 	if ids != _ids:
 		var previous := selected_engine()
@@ -88,6 +123,153 @@ func refresh(world: SimWorld, fighting: bool) -> void:
 		cancel_aim()
 	_status.text = _status_for(machine)
 	_refresh_purchase(world)
+	_refresh_camp(world)
+
+
+func _refresh_camp(world: SimWorld) -> void:
+	var force := world.assault_player
+	var camp := force.field_camp
+	var available := camp != null and not camp.offers.is_empty()
+	_camp_row.visible = available
+	_camp_notice.visible = available and camp_armed()
+	if not available:
+		cancel_camp()
+		return
+	if _camp_offers.item_count == 0:
+		for kind: StringName in StoryFieldCamp.BUILDINGS:
+			var quote: int = camp.offers.get(kind, -1)
+			if quote > 0:
+				var title := tr(StoryFieldCamp.title(kind))
+				_camp_offers.add_item(tr("%s · %d g") % [title, quote])
+				var index := _camp_offers.item_count - 1
+				_camp_offers.set_item_metadata(index, kind)
+				_camp_offers.set_item_tooltip(index, tr(CAMP_HINTS[kind]))
+	var kind := _selected_camp_kind()
+	var price: int = camp.offers.get(kind, -1)
+	var bought := camp.entries.has(kind)
+	_camp_place.disabled = not camp_armed() and (bought or price <= 0 or price > force.gold_left())
+	if camp_armed():
+		_camp_place.text = "Cancel placement"
+	elif bought:
+		_camp_place.text = "Bought today"
+	else:
+		_camp_place.text = "Place camp building"
+	_camp_place.tooltip_text = (
+		tr("Not enough gold for this camp building.")
+		if price > force.gold_left()
+		else tr(str(CAMP_HINTS.get(kind, "Build in the expedition camp once the assault begins.")))
+	)
+
+
+func _selected_camp_kind() -> StringName:
+	if _camp_offers.selected < 0:
+		return &""
+	return StringName(str(_camp_offers.get_selected_metadata()))
+
+
+func _arm_camp() -> void:
+	if camp_armed():
+		cancel_camp()
+	elif not _camp_place.disabled:
+		cancel_aim()
+		_camp_kind = _selected_camp_kind()
+		_camp_focus = camp_armed()
+
+
+## A placement mode requests the camera once, then leaves it free to pan.
+func take_camp_focus() -> bool:
+	var focus := _camp_focus
+	_camp_focus = false
+	return focus
+
+
+func camp_armed() -> bool:
+	return _camp_kind != &""
+
+
+func cancel_camp() -> void:
+	_camp_kind = &""
+	_camp_focus = false
+	_camp_problem = ""
+	_camp_cursor = Vector2.INF
+	_camp_preview_world = null
+	_camp_preview_tick = -1
+	_camp_outline.clear()
+	_camp_footprint.clear()
+	_camp_notice.hide()
+
+
+## Called only while the frame owns the world. The draw step consumes the cached preview.
+func preview_camp(world: SimWorld, projected: Vector2) -> void:
+	if not camp_armed() or not visible or world.assault_player == null:
+		_camp_cursor = Vector2.INF
+		return
+	var camp := world.assault_player.field_camp
+	if camp == null:
+		return
+	if _camp_preview_world != world:
+		_camp_outline = _projected_outline(StoryFieldCamp.zone(world))
+		_camp_preview_world = world
+	elif _camp_preview_tick == world.tick and _camp_cursor == projected:
+		return
+	_camp_preview_tick = world.tick
+	_camp_cursor = projected
+	var hint := tr("Click or tap a clear spot in your camp.")
+	if projected.is_finite():
+		var at := BuildPlacement.field_point(projected)
+		var hover_problem := camp.blocker(world, _camp_kind, at)
+		_camp_valid = hover_problem.is_empty()
+		_camp_footprint = _projected_outline(StoryFieldCamp.footprint(at))
+		if not _camp_valid:
+			hint = tr(hover_problem)
+	_camp_notice.text = (
+		hint if _camp_problem.is_empty() else tr("Last placement rejected: %s") % tr(_camp_problem)
+	)
+
+
+static func _projected_outline(rect: Rect2) -> PackedVector2Array:
+	var top_right := Vector2(rect.end.x, rect.position.y)
+	var bottom_left := Vector2(rect.position.x, rect.end.y)
+	return PackedVector2Array(
+		[
+			BattleSpace.project(rect.position),
+			BattleSpace.project(top_right),
+			BattleSpace.project(rect.end),
+			BattleSpace.project(bottom_left),
+			BattleSpace.project(rect.position),
+		]
+	)
+
+
+func draw_camp_ghost(canvas: Node2D) -> void:
+	if not camp_armed():
+		return
+	if not _camp_outline.is_empty():
+		canvas.draw_polyline(_camp_outline, Color("9bcf9a99"), 2.0, true)
+	if _camp_cursor.is_finite() and not _camp_footprint.is_empty():
+		var color := BuildPlacement.FITS if _camp_valid else BuildPlacement.BLOCKED
+		canvas.draw_polyline(_camp_footprint, color, 2.0, true)
+
+
+## Invalid clicks keep the placement tool active and show the simulation's refusal.
+func place_camp(world: SimWorld, projected: Vector2) -> bool:
+	if not visible or not camp_armed() or world.assault_player == null:
+		return false
+	var camp := world.assault_player.field_camp
+	if camp == null:
+		return false
+	var at := BuildPlacement.field_point(projected)
+	_camp_problem = camp.blocker(world, _camp_kind, at)
+	_camp_preview_tick = -1  # refresh the clicked site and its validation notice
+	if _camp_problem.is_empty():
+		camp_build_requested.emit(_camp_kind, at)
+		cancel_camp()
+	return true
+
+
+func _toggle_aim() -> void:
+	cancel_camp()
+	aiming = not aiming
 
 
 func _refresh_purchase(world: SimWorld) -> void:

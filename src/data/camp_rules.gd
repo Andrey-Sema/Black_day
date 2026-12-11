@@ -14,6 +14,13 @@ var max_buildings: int
 var building_hp: int
 var barracks_rallies: int
 var infirmary_ticks: int
+## Local support in a player expedition (camp.infirmary_ticks is the pulse interval).
+var field_support_radius: int
+var field_heal: int
+var field_defense_radius: int
+var field_defense_squads: int
+var field_engine_repair: int
+var field_powder_delivery: int
 var smithy_armor: int
 var market_gold_percent: int
 var guild_magic_percent: int

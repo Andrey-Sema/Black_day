@@ -18,6 +18,8 @@ var _repeats := 1
 var _challenge := 0
 var _seconds := 0
 var _verify := false
+var _camp := false
+var _legacy := false
 
 
 func _initialize() -> void:
@@ -38,6 +40,10 @@ func _initialize() -> void:
 			_challenge = clampi(arg.trim_prefix("--challenge=").to_int(), -1, 1)
 		elif arg == "--verify":
 			_verify = true
+		elif arg == "--camp":
+			_camp = true
+		elif arg == "--legacy-expedition":
+			_legacy = true
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	if db.story == null or not db.story.errors.is_empty():
 		printerr("The story catalog could not be loaded.")
@@ -74,6 +80,8 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 	if state == null:
 		return {"error": "mission could not be prepared", "mission": mission}
 	var replay := CampaignBattle.scenario(state, db)
+	if _legacy:
+		replay.setup.erase("expedition_field_v1")
 	var world := BattleSetup.from_replay(db, replay)
 	if not world.attacker_controlled or world.assault_player == null:
 		return {"error": "mission did not start an attack", "mission": mission}
@@ -105,6 +113,8 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 		var tick := world.tick + 1
 		if policy != "idle" and elapsed == 0:
 			accepted_engine_orders = _engines(world, replay, tick)
+		if _camp and policy != "idle" and elapsed < StoryFieldCamp.BUILDINGS.size():
+			_build(world, replay, tick, StoryFieldCamp.BUILDINGS[elapsed])
 		if (
 			policy != "idle"
 			and elapsed % HIRE_INTERVAL == 0
@@ -148,6 +158,9 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 		"attacker_gold": world.assault_player.starting_gold,
 		"reference_enemy_budget": world.assault_player.enemy_budget,
 		"attacker_gold_remaining": world.assault_player.gold_left(),
+		"camp_buildings": world.assault_player.field_camp.entries.size(),
+		"camp_spent": world.assault_player.field_camp.spent,
+		"guard_response": world.assault_player.garrison_response != null,
 		"starting_attackers": start_attackers,
 		"starting_defenders": start_defenders,
 		"remaining_attackers": world.alive_count(1),
@@ -218,6 +231,17 @@ func _engines(world: SimWorld, replay: Replay, tick: int) -> int:
 		if _queue(world, replay, AssaultPlayerCommand.order_engine(tick, engine.id, section)):
 			count += 1
 	return count
+
+
+func _build(world: SimWorld, replay: Replay, tick: int, kind: StringName) -> void:
+	var camp := world.assault_player.field_camp
+	var area := StoryFieldCamp.zone(world).grow(-60.0)
+	for column in floori(area.size.x / 120.0):
+		for row in floori(area.size.y / 120.0):
+			var at := area.position + Vector2(column, row) * 120.0
+			if camp.blocker(world, kind, at).is_empty():
+				_queue(world, replay, AssaultPlayerCommand.build_camp(tick, kind, at))
+				return
 
 
 func _hire(world: SimWorld, replay: Replay, tick: int, choice: int) -> bool:
