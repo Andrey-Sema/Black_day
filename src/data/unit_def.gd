@@ -52,6 +52,9 @@ var flyer: bool = false
 var burrower: bool = false
 var civilian: bool = false
 var champion: bool = false
+## A holy order (tag "order") while rules.json orders.open is 0: hidden from the player
+## everywhere, hired by no one (GameDB.load_default sets it).
+var hidden: bool = false
 ## Damage multiplier against targets carrying a tag, e.g. {&"cavalry": 2.5}.
 var bonus_vs: Dictionary[StringName, float] = {}
 
@@ -69,7 +72,7 @@ func can_brace() -> bool:
 
 
 func is_hireable() -> bool:
-	return cost_gold > 0 and not has_tag(&"enemy_only")
+	return cost_gold > 0 and not has_tag(&"enemy_only") and not hidden
 
 
 ## A copy of this type with its speed, health, armor and damage scaled by these percents

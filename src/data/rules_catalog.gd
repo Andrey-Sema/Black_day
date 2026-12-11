@@ -414,6 +414,7 @@ var economy: Economy = Economy.new()
 var keep: KeepRules = KeepRules.new()
 var doctrine: DoctrineRules = DoctrineRules.new()
 var progress: ProgressRules = ProgressRules.new()
+var orders: OrderRules = OrderRules.new()
 var errors: PackedStringArray = []
 
 var _tick_rate: int = 20

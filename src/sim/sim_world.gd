@@ -305,6 +305,7 @@ func step(probe: Callable = Callable()) -> void:
 	for squad in squads:
 		Arcana.surge(self, squad)
 		Arcana.heal(self, squad)
+		HolyOrders.patriarch_heal(self, squad)
 		FieldMedic.treat(self, squad)
 		SquadAI.update(self, squad)
 	if profiling:

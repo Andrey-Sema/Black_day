@@ -31,6 +31,9 @@ func validate(world: SimWorld) -> String:
 		return "no more squads tonight"
 	if not world.db.has_unit(profile) or not world.db.get_unit(profile).is_hireable():
 		return "unknown squad"
+	var capped := HolyOrders.field_refusal(world, 0, profile)
+	if not capped.is_empty():
+		return capped
 	return _validate_offer(world.db.get_unit(profile), supplies)
 
 
