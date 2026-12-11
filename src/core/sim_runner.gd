@@ -20,6 +20,7 @@ const MAX_BACKLOG: int = FixedTicker.MAX_TICKS_PER_FRAME
 var world: SimWorld
 var last_job_usec: int = 0  ## wall time of the last background job
 var last_tick_count: int = 0
+var jobs: int = 0  ## background jobs finished so far (read after collect())
 var held_frames: int = 0  ## frames that skipped the world because a job was still running
 ## Called on the worker with the world after the job's last tick (not counted in
 ## last_job_usec). It may only read the world: the view packs its next frame's input here.
@@ -124,6 +125,7 @@ func _run() -> void:
 	last_tick_count = _job_ticks
 	var ticked := Time.get_ticks_usec()
 	last_job_usec = ticked - started
+	jobs += 1
 	if after_job.is_valid():
 		after_job.call(world)
 		last_after_job_usec = Time.get_ticks_usec() - ticked

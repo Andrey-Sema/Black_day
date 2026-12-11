@@ -115,6 +115,7 @@ func report(
 		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
 	)
 	performance["memory"] = MemorySnapshot.capture()
+	performance["tick_rate"] = SimWorld.TICK_RATE
 	if OS.has_feature("android"):
 		var window := DisplayServer.window_get_current_screen()
 		performance["android"] = {
