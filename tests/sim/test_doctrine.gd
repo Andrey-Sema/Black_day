@@ -19,7 +19,7 @@ func test_five_branches_of_ten_ranks_load_with_small_first_steps() -> void:
 		assert_true(catalog.rank_of(branch, 8).hard, "%s 9 works in hard battles only" % branch)
 		for i in 10:
 			assert_false(
-				DoctrineWindow.describe(catalog, branch, i).is_empty(), "%s %d" % [branch, i]
+				DoctrineText.describe(catalog, branch, i).is_empty(), "%s %d" % [branch, i]
 			)
 	var costs := db.rules.doctrine.rank_cost
 	for i in range(1, costs.size()):

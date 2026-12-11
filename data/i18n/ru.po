@@ -9096,3 +9096,144 @@ msgstr "Все отряды этого ордена уже в строю."
 
 msgid "The holy orders already have all their squads on the field."
 msgstr "Святые ордены уже вывели все свои отряды."
+
+msgid "Changes take effect when you press Apply."
+msgstr "Изменения вступят в силу после кнопки «Применить»."
+
+msgid "Defaults"
+msgstr "По умолчанию"
+
+msgid "Put every setting back as in a new game (the language stays)."
+msgstr "Вернуть все настройки как в новой игре (язык не меняется)."
+
+msgid "Unsaved changes"
+msgstr "Есть несохранённые изменения"
+
+msgid "Size of the buttons and text."
+msgstr "Размер кнопок и текста."
+
+msgid "A window, the full screen, or a borderless window over the whole screen."
+msgstr "Окно, полный экран или окно без рамки на весь экран."
+
+msgid "Readability"
+msgstr "Наглядность"
+
+msgid "A small counter in the corner."
+msgstr "Небольшой счётчик в углу экрана."
+
+msgid "Team colours that stay apart for colour-blind players."
+msgstr "Цвета сторон, которые не спутать при дальтонизме."
+
+msgid "Speech and captions"
+msgstr "Речь и субтитры"
+
+msgid "Words on the screen for the important sounds."
+msgstr "Подписи на экране к важным звукам."
+
+msgid "The language of the menus, the story and the soldiers."
+msgstr "Язык меню, сюжета и реплик бойцов."
+
+msgid "How hard the battles of a campaign are."
+msgstr "Насколько тяжелы бои кампании."
+
+msgid "The map scrolls when the cursor touches the edge of the window."
+msgstr "Карта прокручивается, когда курсор касается края окна."
+
+msgid "The lessons of the first morning are shown again."
+msgstr "Уроки первого утра покажутся снова."
+
+msgid "Oaths"
+msgstr "Клятвы"
+
+msgid "The Hard challenge and the Oathbound difficulty force Two fronts and Dread."
+msgstr "Высокая сложность кампании и уровень «Клятвенный» сами включают «Два фронта» и «Ужас»."
+
+msgid "Rare lines that know they are in a game."
+msgstr "Редкие реплики бойцов, которые знают, что они в игре."
+
+msgid "Progress"
+msgstr "Прогресс"
+
+msgid "What you have earned so far."
+msgstr "Что вы уже заслужили."
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Cheaper hiring, buildings and repairs, more gold and crystals from every battle."
+msgstr "Дешевле найм, постройки и ремонт, больше золота и кристаллов за каждый бой."
+
+msgid "Your garrison hits harder, lives longer and holds its nerve; new squads join it."
+msgstr "Гарнизон бьёт сильнее, живёт дольше и крепче духом; к нему приходят новые отряды."
+
+msgid "Stronger walls, towers and keep, cheaper fortifications and free buildings."
+msgstr "Крепче стены, башни и замок, дешевле укрепления, бесплатные постройки."
+
+msgid "Spies and rumours weaken the enemy army before it reaches the walls."
+msgstr "Шпионы и слухи ослабляют вражье войско ещё до того, как оно дойдёт до стен."
+
+msgid "Your heroes grow stronger and tougher and use their abilities more often."
+msgstr "Герои становятся сильнее и крепче и чаще пускают в ход способности."
+
+msgid "Ranks: %d/%d"
+msgstr "Ступени: %d/%d"
+
+msgid "Branch complete"
+msgstr "Ветвь изучена полностью"
+
+msgid "Price in mana crystals"
+msgstr "Цена в кристаллах маны"
+
+msgid "Selection and groups"
+msgstr "Выделение и группы"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Camera"
+msgstr "Камера"
+
+msgid "Formations"
+msgstr "Построения"
+
+msgid "Stances and fire"
+msgstr "Стойки и стрельба"
+
+msgid "Game"
+msgstr "Игра"
+
+msgid "Left Mouse Button"
+msgstr "Левая кнопка мыши"
+
+msgid "Right Mouse Button"
+msgstr "Правая кнопка мыши"
+
+msgid "Middle Mouse Button"
+msgstr "Средняя кнопка мыши"
+
+msgid "Mouse Wheel Up"
+msgstr "Колесо мыши вверх"
+
+msgid "Mouse Wheel Down"
+msgstr "Колесо мыши вниз"
+
+msgid "Mouse Thumb Button 1"
+msgstr "Боковая кнопка мыши 1"
+
+msgid "Mouse Thumb Button 2"
+msgstr "Боковая кнопка мыши 2"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Press a key for %s · Esc cancels"
+msgstr "Нажмите клавишу для «%s» · Esc — отмена"
+
+msgid "mouse buttons accepted"
+msgstr "подойдёт и кнопка мыши"
+
+msgid "press another key or Esc"
+msgstr "нажмите другую клавишу или Esc"
+
+msgid "Music and sounds"
+msgstr "Музыка и звуки"
