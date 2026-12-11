@@ -35,10 +35,20 @@ var _village := Vector2i(1, 0)
 ## The troops on the field this frame (projected) and whether it is night, for FieldLife.
 var _troops := PackedVector2Array()
 var _night: bool = false
+## Share of the screen's resolution the ground shader is painted at (set_detail_scale). Below
+## 1 the shader paints a smaller off-screen image that this node stretches over the view: on
+## a phone the full-screen ground shader is the costliest pass of the frame.
+var _detail: float = 1.0
+var _port: SubViewport
+var _painter: GroundPainter
+## Ground-local rect the off-screen image covers (the window), and its size in pixels.
+var _shown := Rect2()
 
 
 func _ready() -> void:
 	z_index = -20
+	# After the camera has moved this frame (reduced detail follows the view in _process).
+	process_priority = 100
 	hide()
 	_surface.shader = SURFACE
 	_surface.set_shader_parameter("valley", VALLEY)
@@ -97,6 +107,10 @@ func render(
 	bounds := Rect2()
 ) -> void:
 	visible = siege != null
+	if _port != null:
+		_port.render_target_update_mode = (
+			SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
+		)
 	if not visible:
 		_siege = null
 		_country.clear()
@@ -135,6 +149,8 @@ func render(
 	if not _area.is_equal_approx(cover):
 		_area = cover
 		queue_redraw()
+	if _port != null:
+		_follow_view()
 
 
 ## Four entrance centerlines are driven by the real gates, not the shadow or marker sprites.
@@ -148,12 +164,22 @@ func _take_gate_roads(wall: SiegeFortress) -> void:
 	for section: SiegeSegment in wall.segments:
 		if section.gate:
 			front.append(BattleSpace.project(wall.center(section)).y)
-	for section: SiegeSegment in wall.ring.pieces:
+	for section: SiegeSegment in wall.ring.rear_sections():
 		if section.gate:
 			rear.append(BattleSpace.project(wall.center(section)).y)
-	if front.size() != 2 or rear.size() != 2:
+	if front.size() != 2 or rear.is_empty():
 		_surface.set_shader_parameter("ring_road_x", Vector2.ZERO)
 		return
+	# A castle's rear curtain may have one gate or three (SiegeFortress.reshape): each front
+	# road leads to the rear gate nearest across the court.
+	var lanes := PackedFloat32Array()
+	for y in front:
+		var nearest := rear[0]
+		for other in rear:
+			if absf(other - y) < absf(nearest - y):
+				nearest = other
+		lanes.append(nearest)
+	rear = lanes
 	_surface.set_shader_parameter("ring_road_x", Vector2(wall.ring.rear_x, wall.x))
 	var west_road := wall.ring.rear_x - _field.position.x + 20.0
 	_surface.set_shader_parameter("west_road_reach", west_road if wall.west_field else 140.0)
@@ -197,5 +223,70 @@ func _take_countryside(layout: Vector4) -> void:
 	_surface.set_shader_parameter("valley_yards", yards)
 
 
+## Paints the ground shader at [param share] of the screen's resolution (1 the full one; 0.5
+## to 1). The picture is the same ground, only softer; the countryside, decals and everything
+## above stay at full resolution.
+func set_detail_scale(share: float) -> void:
+	var detail := clampf(share, 0.5, 1.0)
+	if is_equal_approx(detail, _detail):
+		return
+	_detail = detail
+	if _detail >= 1.0:
+		if _port != null:
+			_port.queue_free()
+		_port = null
+		_painter = null
+		material = _surface
+	else:
+		if _port == null:
+			_port = SubViewport.new()
+			_port.disable_3d = true
+			_port.transparent_bg = false
+			_port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			_painter = GroundPainter.new()
+			_painter.material = _surface
+			_port.add_child(_painter)
+			add_child(_port)
+		material = null
+		_shown = Rect2()
+		if is_inside_tree():
+			_follow_view()
+	queue_redraw()
+
+
+func detail_scale() -> float:
+	return _detail
+
+
+func _process(_delta: float) -> void:
+	if _port != null and visible:
+		_follow_view()
+
+
+## Keeps the off-screen ground under the camera: its canvas is this node's canvas, scaled to
+## the image's size, and this node stretches the image back over the window.
+func _follow_view() -> void:
+	var view := get_viewport()
+	var window := view.get_visible_rect().size * view.get_final_transform().get_scale()
+	if window.x < 1.0 or window.y < 1.0:
+		return
+	var size := Vector2i(ceili(window.x * _detail), ceili(window.y * _detail))
+	if _port.size != size:
+		_port.size = size
+	var shrink := Transform2D.IDENTITY.scaled(Vector2(size) / window)
+	# The painter stands where this node does, so the shader's field coordinates are the same.
+	_port.canvas_transform = shrink * view.get_final_transform() * get_canvas_transform()
+	_painter.transform = global_transform
+	_painter.area = _area
+	var to_window := view.get_final_transform() * get_global_transform_with_canvas()
+	var shown := to_window.affine_inverse() * Rect2(Vector2.ZERO, window)
+	if not shown.is_equal_approx(_shown):
+		_shown = shown
+		queue_redraw()
+
+
 func _draw() -> void:
-	draw_rect(_area, Color.WHITE)
+	if _port == null:
+		draw_rect(_area, Color.WHITE)
+	elif _shown.has_area():
+		draw_texture_rect(_port.get_texture(), _shown, false)

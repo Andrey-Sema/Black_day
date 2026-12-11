@@ -67,6 +67,67 @@ func test_perimeter_roads_take_the_exact_centers_of_all_four_gates() -> void:
 	ground.free()
 
 
+## Reduced ground detail (Android): the shader paints a smaller off-screen image under the
+## same camera, and the ground stretches it back over the whole view.
+func test_reduced_detail_paints_the_same_view_off_screen() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(800, 450)
+	tree.root.add_child(viewport)
+	var ground := StonewatchGround.new()
+	viewport.add_child(ground)
+	viewport.canvas_transform = Transform2D(0.0, Vector2(2.0, 2.0), 0.0, Vector2(-300, -100))
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var siege := SiegeBattle.new(db.siege, BattleSetup.FIELD)
+	var camera := Rect2(150, 50, 400, 225)
+	ground.render(camera, siege, 0.0, "")
+	var surface := ground.material as ShaderMaterial
+	assert_true(surface != null, "full detail paints with the shader directly")
+	ground.set_detail_scale(0.75)
+	assert_eq(ground.detail_scale(), 0.75)
+	assert_true(ground.material == null, "the off-screen image is drawn as a plain texture")
+	var port: SubViewport = ground.get("_port")
+	assert_eq(port.size, Vector2i(600, 338))
+	var painter: GroundPainter = ground.get("_painter")
+	assert_eq(painter.material, surface, "the same shader and parameters paint off screen")
+	assert_true(painter.area.is_equal_approx(camera.grow(32.0)))
+	# A point of the field lands on the same share of both images.
+	var field_point := Vector2(400, 150)
+	var on_screen := viewport.canvas_transform * field_point
+	var off_screen := port.canvas_transform * field_point
+	assert_true((off_screen / Vector2(port.size)).is_equal_approx(on_screen / Vector2(800, 450)))
+	var shown: Rect2 = ground.get("_shown")
+	assert_true(shown.is_equal_approx(Rect2(150, 50, 400, 225)), str(shown))
+	# The camera moves: the off-screen canvas follows on the next frame.
+	viewport.canvas_transform = Transform2D(0.0, Vector2(2.0, 2.0), 0.0, Vector2(-500, -100))
+	await frames(2)
+	assert_true((port.canvas_transform * Vector2(250, 50)).is_equal_approx(Vector2.ZERO))
+	ground.render(camera, null, 0.0, "")
+	assert_eq(port.render_target_update_mode, SubViewport.UPDATE_DISABLED, "no siege, no pass")
+	ground.set_detail_scale(2.0)
+	assert_eq(ground.detail_scale(), 1.0)
+	assert_eq(ground.material, surface)
+	assert_true(ground.get("_port") == null)
+	ground.set_detail_scale(0.1)
+	assert_eq(ground.detail_scale(), 0.5)
+	viewport.queue_free()
+	await frames(2)
+
+
+func test_android_ground_detail_option() -> void:
+	var options := GameOptions.new()
+	assert_eq(GameOptions.GROUND_DETAILS, [1.0, 0.75, 0.5])
+	assert_eq(GameOptions.GROUND_DETAILS[options.android_ground_detail], 0.75)
+	assert_eq(options.ground_detail(), 1.0, "desktop keeps the full ground")
+	options.apply({"android_ground_detail": 0})
+	var copy := GameOptions.new()
+	copy.apply(options.snapshot())
+	assert_eq(copy.android_ground_detail, 0)
+	copy.apply({})
+	assert_eq(copy.android_ground_detail, 1)
+	copy.apply({"android_ground_detail": 9})
+	assert_eq(copy.android_ground_detail, 2)
+
+
 func _check_family(prefix: String, textures: Array[Texture2D]) -> void:
 	for state in textures.size():
 		var path := FortressArt.PATH + "%s_%d.png" % [prefix, state]
@@ -291,3 +352,17 @@ func test_chalk_coasts_paint_white_bluffs_and_crags_a_gorge() -> void:
 		"silver_quay stands in woods"
 	)
 	ground.free()
+
+
+func test_country_life_draws_only_what_is_on_screen() -> void:
+	var life := CountryLife.new()
+	assert_true(life._seen().has_point(Vector2(90000.0, -90000.0)), "no viewport: everything")
+	tree.root.add_child(life)
+	var seen := life._seen()
+	assert_true(seen.size.x < 100000.0, "in a viewport: the screen and a margin round it")
+	assert_true(seen.has_point(Vector2(10.0, 10.0)))
+	life.position = Vector2(-5000.0, 0.0)  # the camera looks elsewhere
+	assert_false(life._seen().has_point(Vector2(10.0, 10.0)))
+	assert_true(life._seen() != seen, "a new view asks for a redraw (set_clock)")
+	life.queue_free()
+	await frames(1)

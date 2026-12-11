@@ -63,7 +63,9 @@ func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
 		var unit := units[i]
 		_positions[i] = unit.pos
 		_radii[i] = unit.def.radius
-		_heights[i] = unit.z
+		# The kernel compares height keys for equality only. Ground/rampart z is
+		# nonnegative; the separate air band never changes gameplay or render z.
+		_heights[i] = -unit.z - 1.0 if unit.def.flyer else unit.z
 		_ids[i] = unit.id
 		var flags := 0
 		if unit.is_alive():

@@ -19,7 +19,7 @@ static func rows(state: CampaignState, building: String) -> Array:
 				var tier := Settlement.refill_tier(level + 1)
 				shown.append(
 					[
-						UiText.t("Next level"),
+						UiText.t("Next house"),
 						UiText.t("%d townsfolk · tier %d squads") % [capacity, tier]
 					]
 				)

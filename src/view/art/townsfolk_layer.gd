@@ -8,7 +8,7 @@ extends Node2D
 ## in [method show_town] (after SimRunner.collect); every frame draws from its own copies.
 ## Figures are drawn by hand until the painted townsfolk sheet comes (TownsfolkArt).
 
-enum Errand { STROLL, TRADE, WATER, CARRY, CHAT, PRAY, HURRY, WORK, HIDE }
+enum Errand { STROLL, TRADE, WATER, CARRY, CHAT, PRAY, HURRY, WORK, HIDE, OUT }
 
 ## Most people on screen (the houses hold 24, the quarry 8).
 const MAX_FOLK: int = 32
@@ -24,6 +24,12 @@ const STREET_X: float = 205.0
 const LANE_GAP: float = 9.0
 const GATE_ROAD := Vector2(560.0, 0.0)
 const FIGURE_HEIGHT: float = 34.0
+## How far past a door or gate someone going out walks before stopping (projected px), and
+## the share of errands that lead out of the walls (0.26.0: the decorative doors, WallDoors).
+const OUT_REACH := Vector2(40.0, 150.0)
+const OUT_SHARE: float = 0.08
+## Ground px between a passage's ends and the masonry.
+const PASSAGE_CLEARANCE: float = 14.0
 const CLOTHES: Array[Color] = [
 	Color("6f5a3e"),
 	Color("51603f"),
@@ -63,6 +69,13 @@ var _homes: PackedVector2Array = []
 ## a figure behind one, overlapping it, is not drawn.
 var _covers: Array[Rect2] = []
 var _cover_feet: PackedFloat32Array = []
+## The ways through the walls (projected): the inner and the outer end of each passage (doors,
+## the rear gates, the front gate), and the outward direction of each. Townsfolk cross the
+## walls only there; inside the masonry (and beyond the far north wall) nobody is drawn.
+var _passages: Array[PackedVector2Array] = []
+var _passage_out: PackedVector2Array = []
+var _courtyard := Rect2()
+var _masonry: Array[Rect2] = []
 var _revision: int = -1
 var _peaceful: bool = false
 var _wanted: int = 0
@@ -130,6 +143,46 @@ func _read_places(siege: SiegeBattle, plots: Array[CitadelBuildings.Plot]) -> vo
 	_doors["bakehouse"] = _court + CitadelCourt.BAKEHOUSE_FOOT + Vector2(-30.0, 6.0)
 	_doors["stable"] = _court + CitadelCourt.STABLE_FOOT + Vector2(-40.0, 6.0)
 	_doors["gate"] = _court + GATE_ROAD
+	_read_passages(siege.fortress)
+
+
+## The ways in and out of the walls, and the masonry that hides whoever is inside a passage.
+func _read_passages(wall: SiegeFortress) -> void:
+	_passages.clear()
+	_passage_out.clear()
+	_masonry.clear()
+	_courtyard = Rect2()
+	var ring := wall.ring
+	if ring == null:
+		return
+	_courtyard = BattleSpace.PROJECTION * ring.courtyard
+	for door in WallDoors.points(wall):
+		var ends := WallDoors.passage(wall, door, PASSAGE_CLEARANCE)
+		_add_passage(ends[0], ends[1])
+	var depth := ring.half_width + PASSAGE_CLEARANCE
+	for piece in ring.rear_sections():
+		if piece.gate:
+			var middle := ring.center(piece)
+			_add_passage(middle + Vector2(depth, 0.0), middle - Vector2(depth, 0.0))
+	var front := wall.center(wall.segments[wall.gate_index])
+	_add_passage(front - Vector2(depth, 0.0), front + Vector2(depth, 0.0))
+	for piece in ring.pieces:
+		var band := BattleSpace.PROJECTION * ring.rect(piece)
+		if ring.run_of(piece) == SiegeRing.TOP:
+			band = band.expand(band.position - Vector2(0.0, 4000.0))  # behind the far wall
+		_masonry.append(band)
+	var front_band := Rect2(
+		Vector2(wall.x - ring.half_width, ring.north_y), Vector2(ring.half_width * 2.0, 0.0)
+	)
+	front_band.size.y = ring.south_y - ring.north_y
+	_masonry.append(BattleSpace.PROJECTION * front_band)
+
+
+func _add_passage(inner: Vector2, outer: Vector2) -> void:
+	var near := BattleSpace.project(inner)
+	var far := BattleSpace.project(outer)
+	_passages.append(PackedVector2Array([near, far]))
+	_passage_out.append((far - near).normalized())
 
 
 func _cover(picture: Rect2, foot_y: float) -> void:
@@ -139,6 +192,9 @@ func _cover(picture: Rect2, foot_y: float) -> void:
 
 ## Whether a figure standing at [param foot] is behind a building that hides it.
 func hidden(foot: Vector2) -> bool:
+	for band in _masonry:
+		if band.has_point(foot):
+			return true
 	var figure := Rect2(foot - Vector2(6.0, FIGURE_HEIGHT), Vector2(12.0, FIGURE_HEIGHT))
 	for i in _covers.size():
 		if foot.y < _cover_feet[i] and _covers[i].intersects(figure):
@@ -282,15 +338,31 @@ func _next_errand(walker: Walker) -> void:
 		walker.errand = Errand.HURRY
 		walker.speed = RUN * _dice.randf_range(0.8, 1.1)
 		goal = _doors["keep"] if _dice.randf() < 0.6 else _doors["gate"]
-	elif roll < 0.86:
+	elif roll < 0.80:
 		walker.errand = Errand.CHAT
 		goal = _meeting_point(walker)
+	elif roll < 0.80 + OUT_SHARE and not _passages.is_empty():
+		_go_out(walker)
+		return
 	else:
 		walker.errand = Errand.STROLL
 		var homes := _homes if not _homes.is_empty() else PackedVector2Array([_doors["keep"]])
 		goal = homes[_dice.randi() % homes.size()]
 	if walker.errand != Errand.WATER and walker.errand != Errand.TRADE:
 		walker.load = 0
+	walker.path = _route(walker.pos, goal)
+
+
+## Sends [param walker] out through one of the passages to stand a while beyond the walls (the
+## village, the fields), from where its next errand brings it back in.
+func _go_out(walker: Walker) -> void:
+	walker.errand = Errand.OUT
+	walker.load = 1 if _dice.randf() < 0.3 else 0
+	var pick := _dice.randi() % _passages.size()
+	var outer := _passages[pick][1]
+	var outward := _passage_out[pick]
+	var aside := outward.orthogonal() * _dice.randf_range(-30.0, 30.0)
+	var goal := outer + outward * _dice.randf_range(OUT_REACH.x, OUT_REACH.y) + aside
 	walker.path = _route(walker.pos, goal)
 
 
@@ -307,9 +379,53 @@ func _meeting_point(walker: Walker) -> Vector2:
 	return _doors["well"] + Vector2(20.0, 4.0)
 
 
+## The way from [param from] to [param to]: within the walls along the courtyard's paving,
+## outside them round the castle, and between the two through the nearest door or gate.
+func _route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var start_in := inside(from)
+	if _passages.is_empty() or start_in == inside(to):
+		return (
+			_court_route(from, to) if start_in or _passages.is_empty() else _field_route(from, to)
+		)
+	var best := 0
+	var best_cost := INF
+	for i in _passages.size():
+		var near := _passages[i][0 if start_in else 1]
+		var far := _passages[i][1 if start_in else 0]
+		var cost := from.distance_to(near) + to.distance_to(far)
+		if cost < best_cost:
+			best_cost = cost
+			best = i
+	var near_end := _passages[best][0 if start_in else 1]
+	var far_end := _passages[best][1 if start_in else 0]
+	var path := _court_route(from, near_end) if start_in else _field_route(from, near_end)
+	path.append(far_end)
+	path.append_array(_field_route(far_end, to) if start_in else _court_route(far_end, to))
+	return path
+
+
+## Whether [param point] (projected) is within the walls.
+func inside(point: Vector2) -> bool:
+	return _courtyard.size == Vector2.ZERO or _courtyard.has_point(point)
+
+
+## The way between two points outside the walls: out along the nearer side of the castle first,
+## so that the walk goes round the masonry, not over it.
+func _field_route(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	if from.x < _courtyard.position.x and to.x < _courtyard.position.x:
+		path.append(Vector2(minf(from.x, to.x), from.y))
+		path.append(Vector2(minf(from.x, to.x), to.y))
+	elif from.x > _courtyard.end.x and to.x > _courtyard.end.x:
+		path.append(Vector2(maxf(from.x, to.x), from.y))
+		path.append(Vector2(maxf(from.x, to.x), to.y))
+	path.append(to)
+	return path
+
+
 ## The way from [param from] to [param to] along the courtyard's paving: down to the lane before
 ## its own row, along it to the service street, along the street to the goal's lane, then up.
-func _route(from: Vector2, to: Vector2) -> PackedVector2Array:
+func _court_route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var street := _court.x + STREET_X + _dice.randf_range(-6.0, 6.0)
 	var near_lane := from.y + LANE_GAP
 	var far_lane := to.y + LANE_GAP

@@ -14,9 +14,12 @@ const STORE := preload(ROOT + "warehouse.png")
 const MARKET_UPGRADED := preload(ROOT + "market_2.png")
 const HOUSE_EXTENDED := preload(ROOT + "house_2.png")
 const HOUSE_TALL := preload(ROOT + "house_3.png")
+## The townsfolk's houses in turn: cottage, extended house, tall house.
+const HOMES: Array[Texture2D] = [preload(ROOT + "house.png"), HOUSE_EXTENDED, HOUSE_TALL]
 ## Second-level pictures of every yard building (tools/art/bake_citadel_upgrades.py, Blender).
-## A leveled building (CampaignState.LEVELED) shows its own at rank 2; the rest wait in reserve
-## for a second rank (the market and the house have their painted ranks above).
+## A leveled building (CampaignState.LEVELED) shows its own at rank 2, the bow school from its
+## second research stage (SCHOOL_DRESSED); the rest wait in reserve for a second rank (the
+## market and the houses have their painted pictures above).
 const UPGRADED: Dictionary[String, Texture2D] = {
 	"smithy": preload(ROOT + "smithy_2.png"),
 	"warehouse": preload(ROOT + "warehouse_2.png"),
@@ -32,6 +35,8 @@ const UPGRADED: Dictionary[String, Texture2D] = {
 	"armory": preload(ROOT + "armory_2.png"),
 	"mercenary_camp": preload(ROOT + "mercenary_camp_2.png"),
 }
+## The bow school wears its second picture from this research stage on (BowSchool, 0.26.0).
+const SCHOOL_DRESSED: int = 2
 ## The upgrades are baked at 4 px per world px and drawn at that size, never narrower than the
 ## first level's plot width.
 const UPGRADED_DENSITY: float = 4.0
@@ -87,6 +92,9 @@ const SETTLEMENT_PLOTS: Dictionary[String, Vector2] = {
 }
 const KEEP_FOOT := Vector2(-30.0, 26.0)
 
+## Set around a draw by LandscapeLayer: the castle upgrade's rank (the keep's dress).
+static var keep_rank: int = 0
+
 
 ## A fitted sprite stays pinned to its simulation foot, including files with an uneven pivot.
 class Plot:
@@ -114,14 +122,16 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 	)
 	var plots: Array[Plot] = []
 	var houses := 0
+	var homes := 0
 	for building in ordered:
 		if building.hp <= 0:
 			continue
 		var plot := Plot.new()
 		plot.building = building
 		plot.foot = BattleSpace.project(building.point)
+		var nth := homes if building.kind == "house" else houses
 		plot.texture = plot_texture(
-			building.kind, DataConvert.to_int(buildings.get(building.kind), 1), houses
+			building.kind, DataConvert.to_int(buildings.get(building.kind), 1), nth
 		)
 		plot.width = plot_width(building.kind)
 		plot.pivot = 0.5
@@ -136,6 +146,7 @@ static func fit_plots(siege: SiegeBattle, buildings: Dictionary = {}) -> Array[P
 		elif plot.texture == UPGRADED.get(building.kind):
 			plot.width = upgraded_width(building.kind)
 		houses += int(building.kind == "tenement")
+		homes += int(building.kind == "house")
 		plots.append(plot)
 	return plots
 
@@ -147,7 +158,7 @@ static func courtyard(
 	for plot in plots:
 		if plot.foot.y < court.y:
 			_building(canvas, plot, tick, light)
-	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light)
+	StonewatchStructures.keep_at(canvas, court + KEEP_FOOT, light, keep_rank)
 	_keep_health(canvas, siege.keep, court + KEEP_FOOT)
 	for plot in plots:
 		if plot.foot.y >= court.y:
@@ -218,20 +229,21 @@ static func _building(canvas: Node2D, plot: Plot, tick: int, light: Color) -> vo
 		canvas.draw_rect(bar, SiegeView.DAMAGE_BAR)
 
 
-## Upgrades keep their plot and ground anchor. Housing changes appearance twice across six ranks;
-## other leveled buildings take their second-level picture at rank 2.
-static func plot_texture(key: String, rank: int, house: int = 0) -> Texture2D:
+## Upgrades keep their plot and ground anchor; leveled buildings take their second-level
+## picture at rank 2. Houses and tenements are buildings of their own: the [param nth] one of
+## its kind (in drawing order) wears the next of their pictures, so a street of them varies.
+static func plot_texture(key: String, rank: int, nth: int = 0) -> Texture2D:
 	match key:
 		"tenement":
-			return TENEMENTS[house % TENEMENTS.size()]
+			return TENEMENTS[nth % TENEMENTS.size()]
 		"market":
 			if rank >= 2:
 				return MARKET_UPGRADED
 		"house":
-			if rank >= 5:
-				return HOUSE_TALL
-			if rank >= 3:
-				return HOUSE_EXTENDED
+			return HOMES[nth % HOMES.size()]
+		"school":
+			if rank >= 2:
+				return UPGRADED["school"]  # the bow school's research, not a level
 	if rank >= 2 and key in CampaignState.LEVELED and UPGRADED.has(key):
 		return UPGRADED[key]
 	return BUILDINGS[key]

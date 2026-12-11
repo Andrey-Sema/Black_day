@@ -1,10 +1,16 @@
 class_name CastleDress
 extends RefCounted
 ## The towers that make the keep's ring a castle: one design per campaign act
-## (tools/art/paint_castle.py, assets/art/fortress/castle/castles.json). Corner towers stand at
-## the ring's four corners pushed out along the diagonal, flanking towers along the side and
-## rear curtains, clear of the gates, the postern and the garrison's own towers. View only: the
-## walls, gates and rules of the siege stay as they are.
+## (tools/art/bake_castle.py, assets/art/fortress/castle/castles.json). Corner towers stand on
+## the ring's four corners (the far ones with the gate the walk ends at baked in), flanking
+## towers along the rear curtain
+## (and the side ones if a design asks: `sides`, none since the playtest), clear of the gates,
+## the postern and the garrison's own towers. View only: the walls, gates and rules of the
+## siege stay as they are.
+
+## What one [method paint] call draws: every tower, or only the flanks or the corners (the far
+## corners go over the ring's corner closures, which are drawn after the far flanks).
+enum Part { ALL, FLANKS, CORNERS }
 
 const INDEX_PATH: String = "res://assets/art/fortress/castle/castles.json"
 const ACTS: int = 9
@@ -30,6 +36,8 @@ class Design:
 	var rects: Dictionary[String, Rect2] = {}
 	var feet: Dictionary[String, Vector2] = {}
 	var finials: Dictionary[String, Vector2] = {}
+	## How far a corner tower's body reaches south of its foot (field px).
+	var fronts: Dictionary[String, float] = {}
 	var sides: int = 0
 	var rear: int = 0
 	var corner_reach: float = 0.0
@@ -90,6 +98,9 @@ static func design(for_act: int) -> Design:
 		result.finials[cell] = Vector2(
 			DataConvert.to_float(finial[0]), DataConvert.to_float(finial[1])
 		)
+		if row.has("front"):
+			result.fronts[cell] = DataConvert.to_float(row["front"])
+
 	_designs[key] = result
 	return result
 
@@ -122,7 +133,9 @@ static func placements(siege: SiegeBattle, plan: Design, postern := Vector2.INF)
 	for piece in ring.rear_sections():
 		if piece.gate:
 			gates.append(piece.center())
-	for y in rear_places(ring, gates, plan.rear):
+	# Bastions flank a castle's rear curtain themselves: it gets no towers besides them.
+	var rear := plan.rear if ring.bastion_blocks.is_empty() else 0
+	for y in rear_places(ring, gates, rear):
 		var at := Vector2(west - plan.flank_reach, y)
 		if _clear(at, built):
 			placed.append(Placed.new("w", at, false, placed.size()))
@@ -133,15 +146,15 @@ static func placements(siege: SiegeBattle, plan: Design, postern := Vector2.INF)
 ## [param gates] (kept GATE_CLEARANCE from a gate and the corners) share them, the longest
 ## first, each spreading its own evenly.
 static func rear_places(ring: SiegeRing, gates: Array[float], count: int) -> Array[float]:
-	var edges: Array[float] = [ring.north_y]
-	var sorted := gates.duplicate()
-	sorted.sort()
-	edges.append_array(sorted)
-	edges.append(ring.south_y)
+	var blocked: Array[Vector2] = [Vector2(ring.north_y, ring.north_y)]
+	for gate in gates:
+		blocked.append(Vector2(gate, gate))
+	blocked.append(Vector2(ring.south_y, ring.south_y))
+	blocked.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var stretches: Array[Vector2] = []
-	for i in edges.size() - 1:
-		var from := edges[i] + GATE_CLEARANCE
-		var to := edges[i + 1] - GATE_CLEARANCE
+	for i in blocked.size() - 1:
+		var from := blocked[i].y + GATE_CLEARANCE
+		var to := blocked[i + 1].x - GATE_CLEARANCE
 		if to >= from:
 			stretches.append(Vector2(from, to))
 	var shares: Array[int] = []
@@ -184,7 +197,8 @@ static func _clear(at: Vector2, built: Array[Vector2]) -> bool:
 
 
 ## Paints the towers on the far side ([param near] false: north and rear) or the near side
-## (south corners and flanks) of the ring, where the curtain beside them still stands.
+## (south corners and flanks) of the ring, where the curtain beside them still stands;
+## [param part] narrows it to the flanks or the corners.
 static func paint(
 	canvas: Node2D,
 	siege: SiegeBattle,
@@ -192,7 +206,8 @@ static func paint(
 	tick: int,
 	heraldry: int,
 	light: Color,
-	postern := Vector2.INF
+	postern := Vector2.INF,
+	part := Part.ALL
 ) -> void:
 	var wall := siege.fortress
 	if wall.ring == null:
@@ -205,6 +220,9 @@ static func paint(
 	for tower in placements(siege, plan, postern):
 		var south := tower.ground.y > middle and tower.cell != "w"
 		if south != near or not plan.rects.has(tower.cell) or not _stands(wall, tower):
+			continue
+		var corner := tower.cell in CORNER_CELLS
+		if (part == Part.FLANKS and corner) or (part == Part.CORNERS and not corner):
 			continue
 		var rect := plan.rects[tower.cell]
 		var foot := BattleSpace.project(tower.ground)
@@ -221,6 +239,22 @@ static func paint(
 				40 + tower.phase,
 				light
 			)
+
+
+## Where the curtain running down the screen from the far corner [param index] (0 north-east,
+## 1 north-west) comes out of its tower (field y), or INF if no tower stands there.
+static func front_line(siege: SiegeBattle, index: int) -> float:
+	var wall := siege.fortress
+	if wall.ring == null:
+		return INF
+	var plan := design(act)
+	var cell := CORNER_CELLS[index]
+	if plan.atlas == null or not plan.fronts.has(cell):
+		return INF
+	if not MarchFortress.corner_stands(wall, wall.ring.corners[index]):
+		return INF
+	var ground := wall.ring.corners[index] + CORNER_OUT[index] * plan.corner_reach
+	return ground.y + plan.fronts[cell]
 
 
 ## A tower stands while the curtain it is built into stands (a corner: either curtain).

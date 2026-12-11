@@ -3,11 +3,15 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s tools/ui_shot.gd -- \
 ##       --out=/tmp/ui --locale=ru --tab=army --class=ranged
 ## Writes <out>_<tab>.png for the chosen tab (army, keep, towers, walls).
+## --window=options|doctrines|bindings|credits opens that window over the bar and writes
+## <out>_<window>.png instead; --subtab=N picks the options page, --branch=N the doctrine.
 
 var _out := "/tmp/ui"
 var _tab := &"army"
 var _class := &"infantry"
 var _guide := ""  ## --guide=troops|rules opens the field guide on that tab
+var _window := ""
+var _subtab := 0
 var _frames := 0
 var _hud: CanvasLayer  ## a BattleHud, loaded once the autoloads exist
 
@@ -23,8 +27,13 @@ func _setup() -> void:
 			_tab = StringName(arg.trim_prefix("--tab="))
 		elif arg.begins_with("--guide="):
 			_guide = arg.trim_prefix("--guide=")
+		elif arg.begins_with("--subtab=") or arg.begins_with("--branch="):
+			_subtab = arg.get_slice("=", 1).to_int()
+		elif arg.begins_with("--window="):
+			_window = arg.trim_prefix("--window=")
 		elif arg.begins_with("--class="):
 			_class = StringName(arg.trim_prefix("--class="))
+	UiTheme.install()
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var state := CampaignState.start(db, 3, 1, 0)
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
@@ -53,13 +62,36 @@ func _setup() -> void:
 		guide.call("show_class", _class)
 		(guide.get("_tabs") as TabContainer).current_tab = 1 if _guide == "rules" else 0
 		_tab = StringName("guide_" + _guide)
+	if not _window.is_empty():
+		if _window == "doctrines":
+			state.doctrine = {"ledger": 3, "war": 6, "castle": 10, "house": 1}
+			state.mana = 14
+			(campaign.get("doctrines") as Node).call("refresh", state, db)
+		_open_window(campaign)
+		_tab = StringName(_window if _subtab == 0 else "%s_%d" % [_window, _subtab])
+
+
+func _open_window(campaign: Node) -> void:
+	match _window:
+		"options":
+			var popup := _hud.get("options_popup") as Node
+			popup.call("open")
+			(popup.get("_tabs") as TabContainer).current_tab = _subtab
+		"doctrines":
+			var doctrines := campaign.get("doctrines") as Node
+			doctrines.call("listen", "doctrines", "")
+			doctrines.call("_select", _subtab)
+		"bindings":
+			(_hud.get("bindings") as Node).call("open")
+		"credits":
+			(_hud.get("credits") as Node).call("open")
 
 
 func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames == 1:
 		_setup()
-	if _frames == 8:
+	if _frames == 12:
 		root.get_texture().get_image().save_png("%s_%s.png" % [_out, _tab])
 		return true
 	return false

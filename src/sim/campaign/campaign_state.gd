@@ -53,8 +53,8 @@ const BUILDINGS: Array[String] = [
 const COUNTED: Array[String] = [
 	"barracks", "tenement", "castle", "house", "market", "warehouse", "infirmary", "smithy"
 ]
-## Buildings raised again where they stand (a new level, no placement).
-const LEVELED: Array[String] = ["castle", "house", "market", "warehouse", "infirmary", "smithy"]
+## Raised again where they stand (a new level, no placement); houses are placed one by one.
+const LEVELED: Array[String] = ["castle", "market", "warehouse", "infirmary", "smithy"]
 
 var seed_value: int = 1
 var difficulty: int = AssaultDirector.Difficulty.VETERAN
@@ -333,7 +333,7 @@ func mana_cap() -> int:
 ## armory's kit takes a share off (TownLife.kit_price).
 func hire_price(def: UnitDef, include_kit: bool = true) -> int:
 	var fee := economy.guildless_mage_fee
-	var extra := fee if def.has_tag(&"mage") and not working("guild") else 0
+	var extra := fee if HolyOrders.guild_mage(def) and not working("guild") else 0
 	var price := StoryBoons.hire_price(self, def, def.cost_gold) + extra
 	if BowSchool.active_stage(self) >= 2 and BowSchool.shooter(def):
 		price = maxi(1, price * (100 - settlement_rules.school_hire_discount) / 100)
@@ -385,7 +385,7 @@ func hire(db: GameDB, kind: StringName) -> String:
 	var def := db.get_unit(kind)
 	if not def.is_hireable():
 		return "This squad is unavailable."
-	var refusal := CampaignEvents.hire_lock(self, def)
+	var refusal := HolyOrders.hire_lock(db, self, def)
 	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():
 		refusal = "Challenge: only shooters may be hired."
 	if not refusal.is_empty():
@@ -451,10 +451,9 @@ func dismiss(id: int) -> bool:
 
 
 func build(db: GameDB, kind: String, at: Vector2 = Vector2.INF) -> String:
-	if can_manage() and not story_assault and kind == "tenement" and not can_build(kind):
-		return "Household capacity: build or upgrade a house first."
-	if not can_manage() or not can_build(kind):
-		return "This building is unavailable."
+	var refusal := CampaignBuildings.purchase_refusal(self, kind, at)
+	if not refusal.is_empty():
+		return refusal
 	var cost := building_price(kind)
 	if gold < cost:
 		return "This building costs %d gold." % cost

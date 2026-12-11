@@ -47,12 +47,17 @@ static func west_entrances(siege: SiegeBattle) -> Vector3:
 		return Vector3.ZERO
 	var wall := siege.fortress
 	var gates := Vector3(wall.ring.rear_x, 0.0, 0.0)
-	var first := wall.ring.rear_section_at(wall.segments[wall.gate_index].center())
-	var last := wall.ring.rear_section_at(wall.segments[-1 - wall.gate_index].center())
-	if first.hp > 0:
-		gates.y = BattleSpace.project(wall.center(first)).y
-	if last.hp > 0:
-		gates.z = BattleSpace.project(wall.center(last)).y
+	var rear: Array[SiegeSegment] = []
+	for piece in wall.ring.rear_sections():
+		if piece.gate:
+			rear.append(piece)
+	if rear.is_empty():
+		return gates
+	# The shader lights two: a castle's northmost and southmost gates.
+	if rear[0].hp > 0:
+		gates.y = BattleSpace.project(wall.center(rear[0])).y
+	if rear.size() > 1 and rear[-1].hp > 0:
+		gates.z = BattleSpace.project(wall.center(rear[-1])).y
 	return gates
 
 

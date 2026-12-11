@@ -20,6 +20,17 @@ const BUILDINGS: Dictionary[String, Texture2D] = {
 	"guild": preload(CAMP_ROOT + "works_guild.png"),
 	"warehouse": preload(CAMP_ROOT + "works_warehouse.png"),
 }
+## The pennants an upgraded tent flies (one per level from level 2: 0.26.0), in its army's
+## colours.
+const PENNANTS: Dictionary[String, Color] = {
+	"barons": Color("8e2a22"),
+	"empire": Color("c9a03c"),
+	"horde": Color("a8341c"),
+	"undead": Color("8f9a86"),
+	"beasts": Color("7a5a2e"),
+}
+const PENNANT_POLE: float = 18.0
+const PENNANT_LENGTH: float = 13.0
 const CAMPS: Dictionary[String, Array] = {
 	"horde":
 	[
@@ -77,8 +88,48 @@ static func paint_machine(
 		if CampArt.SPRITES.has(faction) and machine.profile.id != &"camp_works":
 			width = CampArt.width_for(texture)
 		CitadelBuildings.paint(canvas, texture, foot, width, Color(light, 1.0))
+	if machine.profile.id == &"tent" and machine.active():
+		var height := width * 0.96 * texture.get_height() / texture.get_width()
+		pennants(canvas, foot, width, height, tent_level(camp, machine), faction, light)
 	var body_top: float = ExpeditionCampArt.BODY_TOP.get(machine.expedition_work, 0.0)
 	return 4.0 + width * (0.96 * texture.get_height() - body_top) / texture.get_width()
+
+
+## Level of the tent [param machine] (1 when the camp does not know it).
+static func tent_level(camp: EnemyCamp, machine: SiegeMachine) -> int:
+	if camp == null:
+		return 1
+	var index := camp.tent_ids.find(machine.id)
+	if index < 0 or index >= camp.tents.size():
+		return 1
+	return maxi(1, DataConvert.to_int(camp.tents[index]["level"]))
+
+
+## The standards of a tent of [param level] drawn [param width] wide and [param height] tall
+## from [param foot]: none at level 1, then planted on both sides of it, one more pair per level.
+static func pennants(
+	canvas: Node2D,
+	foot: Vector2,
+	width: float,
+	height: float,
+	level: int,
+	faction: String,
+	light: Color
+) -> void:
+	var cloth: Color = PENNANTS.get(faction, PENNANTS["barons"]) * Color(light, 1.0)
+	var pole := Color("4a3826") * Color(light, 1.0)
+	for rank in range(1, level):
+		for side: float in [-1.0, 1.0]:
+			var out := width * 0.5 + 2.0 + float(rank - 1) * 9.0
+			var base := foot + Vector2(side * out, 2.0 - float(rank - 1) * 4.0)
+			var top := base - Vector2(0.0, maxf(height * 0.7, 24.0) + PENNANT_POLE * 0.5)
+			top.y += float(rank - 1) * 6.0
+			canvas.draw_line(base, top, pole, 1.6, true)
+			var tail := top + Vector2(side * PENNANT_LENGTH, 3.0)
+			canvas.draw_colored_polygon(
+				PackedVector2Array([top, tail, top + Vector2(0.0, 6.5)]), cloth
+			)
+			canvas.draw_line(top, tail, cloth.lightened(0.25), 1.0, true)
 
 
 static func machine_texture(camp: EnemyCamp, machine: SiegeMachine, faction: String) -> Texture2D:

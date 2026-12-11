@@ -99,7 +99,7 @@ static func heal(world: SimWorld, squad: SimSquad) -> void:
 	var rules := world.db.rules.magic
 	var healed := 0
 	for patient in surge_count(world, squad):
-		var target := _most_wounded(world, squad)
+		var target := most_wounded(world, squad)
 		if target == null:
 			break
 		target.hp = mini(target.max_hp, target.hp + rules.heal_amount)
@@ -111,8 +111,9 @@ static func heal(world: SimWorld, squad: SimSquad) -> void:
 		squad.support_ready = world.tick + rules.heal_interval_ticks
 
 
-## The soldier of [param squad]'s side in its healing reach with the smallest share of health.
-static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
+## The soldier of [param squad]'s side in its healing reach with the smallest share of health
+## ([param skip]: soldiers already tended this action).
+static func most_wounded(world: SimWorld, squad: SimSquad, skip: Array[SimUnit] = []) -> SimUnit:
 	var rules := world.db.rules.magic
 	var target: SimUnit
 	for unit in world.units:
@@ -121,6 +122,7 @@ static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
 			or unit.team != squad.team
 			or unit.hp >= unit.max_hp
 			or unit.def.has_tag(&"undead")
+			or unit in skip
 		):
 			continue
 		if (
@@ -136,7 +138,12 @@ static func _most_wounded(world: SimWorld, squad: SimSquad) -> SimUnit:
 ## Keeps the surge clock of a mage squad: the first surge comes surge_min..surge_max after the
 ## squad is first seen, then again as long after each surge (SimWorld.rng: replays agree).
 static func surge(world: SimWorld, squad: SimSquad) -> void:
-	if not squad.def.has_tag(&"mage") or squad.routed or squad.members.is_empty():
+	if (
+		not squad.def.has_tag(&"mage")
+		or squad.def.has_tag(&"patriarch")  # his volleys are steady (HolyOrders)
+		or squad.routed
+		or squad.members.is_empty()
+	):
 		return
 	var rules := world.db.rules.magic
 	if squad.surge_at == 0 or world.tick >= squad.surge_at:
@@ -147,10 +154,13 @@ static func surge(world: SimWorld, squad: SimSquad) -> void:
 		squad.surge_at = world.tick + maxi(1, wait)
 
 
-## How many bolts a shot of [param shooter] launches (several while its squad surges).
+## How many bolts a shot of [param shooter] launches (several while its squad surges; the
+## Patriarch's volley).
 static func shots(world: SimWorld, shooter: SimUnit) -> int:
 	if not shooter.def.has_tag(&"mage"):
 		return 1
+	if shooter.def.has_tag(&"patriarch"):
+		return world.db.rules.orders.patriarch_volley
 	return surge_count(world, world.get_squad(shooter.squad_id))
 
 

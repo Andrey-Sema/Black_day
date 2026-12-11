@@ -318,6 +318,7 @@
 | `assets/art/units/painted/witch_hunter.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/keep_2.png`, `keep_3.png` | донжон `keep.png` в убранстве рангов замка (знамёна, штандарты, герб), рисунок `tools/art/paint_keep_ranks.py` | ассет проекта | 2026-12-07 |
 | `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/towers.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/catapult_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
@@ -361,6 +362,9 @@
 | `assets/art/units/painted/shield_captain_horde.png` | перекраска бюста `orc_raider.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
 | `assets/art/units/painted/shield_captain_undead.png` | перекраска бюста `grave_lord.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
 | `assets/art/units/painted/shield_captain_beasts.png` | перекраска бюста `tunneler.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/faith_sword.png` | модель рыцаря в топфхельме по мотивам орденских рыцарей XIII–XIV вв., рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
+| `assets/art/units/painted/badh_rodakh.png` | модель арбалетчика в бригандине и шапеле по мотивам генуэзских стрелков XIV в., рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
+| `assets/art/units/painted/patriarch.png` | модель патриарха в саккосе и митре, рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
 | `assets/art/units/painted/troll.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/hill_giant.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/swordmaster.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
@@ -508,6 +512,12 @@
 | `assets/art/units/army/unit_war_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_faith_sword_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_faith_sword_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_badh_rodakh_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_badh_rodakh_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_patriarch_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_patriarch_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
 | `assets/art/units/army/unit_war_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/talk/bubble_anger.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |
@@ -626,9 +636,10 @@
 | `assets/art/fortress/camp/expedition_infirmary_ruined.png` | монтаж из `barons_ruined.png` и `works_infirmary.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |
 | `assets/art/fortress/camp/expedition_warehouse_ruined.png` | монтаж из `workshop_ruins.png` и `works_warehouse.png`, исходные иллюстрации Black Day; `tools/art/assemble_expedition_ruins.py` | ассет проекта | 2026-12-05 |
 
-| `assets/art/fortress/march/ring_north_postern.png` | оригинальная 3D-геометрия Black Day, Blender, `tools/art/bake_gatehouse.py --north-postern` | ассет проекта | 2026-12-06 |
+| `assets/art/fortress/march/ring_north_postern.png` | оригинальная 3D-геометрия Black Day, Blender, `tools/art/bake_gatehouse.py --north-postern`, правка арки и тени `tools/art/touch_up_postern.py` (2026-12-07) | ассет проекта | 2026-12-06 |
 | `assets/art/fortress/march/ring_corners.png` | угловые стыки кольцевой стены из авторской геометрии Black Day, `tools/art/bake_gatehouse.py --ring-corners` | ассет проекта | 2026-12-06 |
 | `assets/art/units/townsfolk/townsfolk_00_0.png` … `townsfolk_11_4.png` | 12 жителей × 5 раскрасок из авторской 3D-геометрии Black Day, Blender, `tools/art/bake_townsfolk.py` | ассет проекта | 2026-12-06 |
 | `assets/art/units/townsfolk/townsfolk_loads.png` | ноши жителей (мешок, ведро, корзина), Blender, `tools/art/bake_townsfolk.py --loads` | ассет проекта | 2026-12-06 |
-| `assets/art/fortress/castle/castle_1.png` … `castle_9.png`, `castles.json` | башни замка девяти актов, авторская геометрия и кладка Black Day, `tools/art/paint_castle.py` (набор `paint_kit.py`) | ассет проекта | 2026-12-07 |
+| `assets/art/fortress/castle/castle_1.png` … `castle_9.png`, `castles.json` | башни замка девяти актов, модели Blender `tools/art/bake_castle.py` (Claude, фреймворк `tools/art/bd`), сканы CC0 Poly Haven из `tools/art/bd/textures`, тон подогнан к стене (`grade()`) | ассет проекта | 2026-12-07 |
 | `assets/art/ui/map/act_6.png` … `act_9.png` | карты актов 6–9, собраны из собственных карт актов 1–5 (кадрирование, отражение, цветокоррекция), `tools/art/derive_act_maps.py` | ассет проекта | 2026-12-07 |
+| `assets/art/fortress/march/gatehouse.png`, `ring_rear_gatehouse.png`, `ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` (правка) | дальняя надвратная башня стёрта, осталась одна ближняя: `tools/art/single_gate_tower.py` | ассет проекта | 2026-12-07 |

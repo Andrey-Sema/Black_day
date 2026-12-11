@@ -166,12 +166,12 @@ func test_settlement_plots_stand_clear_of_the_rest() -> void:
 
 
 func test_courtyard_rank_art_and_building_icons_match_their_roles() -> void:
+	# Each house is a building of its own; the second and third ones wear the other pictures.
 	var house := CitadelBuildings.BUILDINGS["house"]
-	var extended := CitadelBuildings.plot_texture("house", 3)
-	var tall := CitadelBuildings.plot_texture("house", 5)
-	assert_eq(CitadelBuildings.plot_texture("house", 2), house)
-	assert_eq(CitadelBuildings.plot_texture("house", 4), extended)
-	assert_eq(CitadelBuildings.plot_texture("house", 6), tall)
+	var extended := CitadelBuildings.plot_texture("house", 1, 1)
+	var tall := CitadelBuildings.plot_texture("house", 1, 2)
+	assert_eq(CitadelBuildings.plot_texture("house", 6, 0), house)
+	assert_eq(CitadelBuildings.plot_texture("house", 1, 3), house)
 	assert_true(house != extended and extended != tall and house != tall)
 	var market := CitadelBuildings.plot_texture("market", 2)
 	assert_true(market != CitadelBuildings.plot_texture("market", 1))
@@ -221,3 +221,37 @@ func test_the_powder_magazine_shows_the_upgraded_warehouse_at_rank_two() -> void
 	assert_eq(second, CitadelBuildings.UPGRADED["warehouse"])
 	var grown := MarchFortress.magazine_width(second)
 	assert_true(grown > MarchFortress.MAGAZINE_WIDTH and grown < MarchFortress.MAGAZINE_WIDTH * 1.5)
+
+
+func test_the_castle_upgrades_dress_the_keep_and_the_school_shows_its_research() -> void:
+	var ranks := StonewatchStructures.KEEP_RANKS
+	assert_eq(ranks.size(), 3, "the keep, and its dress at castle rank 1 and 2")
+	assert_eq(ranks[0], StonewatchStructures.KEEP)
+	for i in range(1, ranks.size()):
+		assert_true(ranks[i] != ranks[i - 1], "every rank looks different")
+		assert_eq(ranks[i].get_width(), ranks[0].get_width(), "the same building")
+		assert_true(ranks[i].get_height() > ranks[0].get_height(), "standards over the roofs")
+	assert_eq(CitadelBuildings.plot_texture("school", 1), CitadelBuildings.BUILDINGS["school"])
+	assert_eq(CitadelBuildings.plot_texture("school", 2), CitadelBuildings.UPGRADED["school"])
+	# The landscape takes the research stage from the campaign: rank 2 from the second stage.
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var state := CampaignState.start(db, 41, 1, 0)
+	state.earn("assault", 9000)
+	assert_eq(state.build(db, "school"), "")
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var layer := LandscapeLayer.new()
+	tree.root.add_child(layer)
+	for stage: int in [1, CitadelBuildings.SCHOOL_DRESSED]:
+		state.bow_school_stage = stage
+		world.tick += 1
+		layer.render(world, Rect2(), Vector2i.ZERO, state.buildings, 0, state)
+		var school: CitadelBuildings.Plot = null
+		for plot in layer.plots:
+			if plot.building.kind == "school":
+				school = plot
+		assert_true(school != null)
+		var dressed := stage >= CitadelBuildings.SCHOOL_DRESSED
+		assert_eq(
+			school.texture == CitadelBuildings.UPGRADED["school"], dressed, "stage %d" % stage
+		)
+	layer.free()

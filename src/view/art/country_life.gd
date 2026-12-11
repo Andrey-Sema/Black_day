@@ -17,6 +17,9 @@ const BIRDS_PER_FLOCK: int = 9
 const HERD_KINDS: Array[Array] = [
 	["small", "sheep", 1.0], ["small", "cow", 1.0], ["props", "horse", 1.5], ["props", "goat", 1.5]
 ]
+## How far past the screen's edge something is still drawn (projected px): the smoke rises and
+## the birds circle well above their own point.
+const SEEN_MARGIN: float = 180.0
 const FLAMES: Array[Color] = [
 	Color(1.0, 0.42, 0.12, 0.85), Color(1.0, 0.7, 0.25, 0.8), Color(1.0, 0.92, 0.6)
 ]
@@ -29,6 +32,8 @@ var _calm_at: PackedFloat32Array = []
 ## Per roost: when its flock was last scattered.
 var _scattered: PackedFloat32Array = []
 var _glow := _radial()
+## The part of the countryside on screen when it was last drawn (0.26.0: only that is drawn).
+var _view := Rect2()
 
 
 func take(plan: CountrysideLayout.Plan) -> void:
@@ -46,7 +51,7 @@ func take(plan: CountrysideLayout.Plan) -> void:
 
 ## Moves the countryside on to the battle's [param at] (seconds).
 func set_clock(at: float) -> void:
-	if _plan != null and not is_equal_approx(at, seconds):
+	if _plan != null and (not is_equal_approx(at, seconds) or _seen() != _view):
 		seconds = at
 		queue_redraw()
 
@@ -72,11 +77,24 @@ func poke(point: Vector2) -> bool:
 	return startled
 
 
+## The part of the countryside on screen (projected px), from the canvas this node is drawn on;
+## everything when there is no viewport (tests).
+func _seen() -> Rect2:
+	var viewport := get_viewport() if is_inside_tree() else null
+	if viewport == null:
+		return Rect2(-1.0e6, -1.0e6, 2.0e6, 2.0e6)
+	var screen := Rect2(Vector2.ZERO, viewport.get_visible_rect().size)
+	return (get_global_transform_with_canvas().affine_inverse() * screen).grow(SEEN_MARGIN)
+
+
 func _draw() -> void:
 	if _plan == null:
 		return
+	_view = _seen()
 	var tick := seconds * SimWorld.TICK_RATE
 	for item in _plan.items:
+		if item.life.is_empty() or not _view.has_point(item.foot):
+			continue
 		match item.life:
 			"smoke":
 				var heavy := 1.6 if item.anchor.y < -70.0 else 0.85
@@ -146,10 +164,15 @@ func _boat(item: CountrysideLayout.Item) -> void:
 
 
 func _herds() -> void:
+	# Where each animal on screen stands, worked out once (the sort used to redo it per compare).
 	var order: Array[int] = []
+	var spots: Dictionary[int, Vector2] = {}
 	for i in _plan.herds.size():
-		order.append(i)
-	order.sort_custom(func(a: int, b: int) -> bool: return _animal_at(a).y < _animal_at(b).y)
+		var spot := _animal_at(i)
+		if _view.has_point(spot):
+			order.append(i)
+			spots[i] = spot
+	order.sort_custom(func(a: int, b: int) -> bool: return spots[a].y < spots[b].y)
 	for i in order:
 		var kind: Array = HERD_KINDS[clampi(roundi(_plan.herds[i].z), 0, HERD_KINDS.size() - 1)]
 		var cells := EnvironmentKit.cells(str(kind[0]), str(kind[1]))
@@ -160,7 +183,7 @@ func _herds() -> void:
 		if seconds < _calm_at[i]:
 			hop = absf(sin(seconds * 14.0 + i)) * 3.0
 		var size := DataConvert.to_float(kind[2])
-		EnvironmentKit.stamp(self, entry, cells[0], _animal_at(i) - Vector2(0, hop), size)
+		EnvironmentKit.stamp(self, entry, cells[0], spots[i] - Vector2(0, hop), size)
 
 
 ## Where animal [param i] stands now: it ambles round its grazing spot and, after a fright,
@@ -185,6 +208,8 @@ func _roosts() -> PackedVector2Array:
 func _birds() -> void:
 	var roosts := _roosts()
 	for r in roosts.size():
+		if not _view.has_point(roosts[r]):
+			continue
 		var since := seconds - _scattered[r]
 		var alarm := clampf(1.0 - since / 9.0, 0.0, 1.0) if since >= 0.0 else 0.0
 		for b in BIRDS_PER_FLOCK:

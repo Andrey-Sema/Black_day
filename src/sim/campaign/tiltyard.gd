@@ -46,6 +46,7 @@ static func eligible(def: UnitDef) -> bool:
 		and not def.has_tag(&"mercenary")
 		and not def.has_tag(&"hero")
 		and not def.has_tag(&"specialist")
+		and not def.has_tag(&"order")  # an order is sworn, never promoted into
 		and (
 			(def.branch == &"cavalry" and def.has_tag(&"cavalry"))
 			or (def.branch in INFANTRY and def.has_tag(&"infantry") and not def.is_ranged())

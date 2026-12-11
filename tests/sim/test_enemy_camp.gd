@@ -180,3 +180,19 @@ func test_the_camp_shows_each_building_and_faction_stakes() -> void:
 		stakes.append(texture)
 	assert_eq(EnemyCampArt.stake_texture(""), stakes[0])
 	assert_eq(camp.stake_points.size(), camp.stakes)
+
+
+func test_an_upgraded_tent_flies_a_pennant_per_level() -> void:
+	var world := _world(23, 2)
+	var camp := EnemyCamp.new()
+	world.camp = camp
+	camp.tents.append({"branch": "infantry", "level": 1})
+	camp.tents.append({"branch": "ranged", "level": 3})
+	CampWorks.pitch(world, camp, _db.rules.camp)
+	var low := world.siege.get_machine(camp.tent_ids[0])
+	var high := world.siege.get_machine(camp.tent_ids[1])
+	assert_eq(EnemyCampArt.tent_level(camp, low), 1, "a plain tent flies none")
+	assert_eq(EnemyCampArt.tent_level(camp, high), 3)
+	assert_eq(EnemyCampArt.tent_level(null, high), 1)
+	for faction: String in ["barons", "empire", "horde", "undead", "beasts"]:
+		assert_true(EnemyCampArt.PENNANTS.has(faction), faction)

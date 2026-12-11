@@ -120,7 +120,9 @@
   },
   "hunter": {
    "units": [
-    "witch_hunter"
+    "witch_hunter",
+    "faith_sword",
+    "badh_rodakh"
    ],
    "susceptible": 0.7,
    "fallback": "line",
@@ -131,7 +133,8 @@
     "fire_mage",
     "frost_mage",
     "life_mage",
-    "curse_mage"
+    "curse_mage",
+    "patriarch"
    ],
    "susceptible": 0.9,
    "fallback": "line",

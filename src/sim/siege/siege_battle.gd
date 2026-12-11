@@ -65,6 +65,8 @@ var night_end: int = 0
 var objective_x: float
 ## The castle: its health, its hold timer and its upgrades (SiegeKeep).
 var keep: SiegeKeep
+## The ring's corner towers' archers (a castle defended by the player; null until it shoots).
+var corners: CornerWatch
 ## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
 var incidents: SiegeIncidents
 var castle_events: CastleSiegeEvents
@@ -475,6 +477,10 @@ func active_engine_count() -> int:
 func step(world: SimWorld) -> void:
 	danger.refresh(world, self)
 	SiegeWarfare.update(world, self)
+	if CornerWatch.serves(world, self):
+		if corners == null:
+			corners = CornerWatch.new(world)
+		corners.fire(world, self)
 	SiegeHazards.update(world, self)
 	SiegeQuarry.update(world, self)
 	if world.assault_player != null:
@@ -551,6 +557,8 @@ func _finish(world: SimWorld, won: int) -> void:
 
 
 func _relocate(world: SimWorld, unit: SimUnit, point: Vector2) -> void:
+	if world.water != null and not unit.def.flyer and unit.z <= 0.0:
+		point = world.water.dry(point, unit.def.radius)
 	unit.pos = point
 	unit.prev_pos = point
 	unit.target_id = -1

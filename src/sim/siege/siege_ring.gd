@@ -22,8 +22,16 @@ var half_width: float
 var opening: float
 var side_pieces: int
 var module_span: float
+## Per rear module: how far the masonry stands out of the curtain towards the west (a bastion,
+## CastleShape). The wall line of such a module is rear_x - reach; its inner face stays put.
+var salient := PackedFloat32Array()
+## Solid bastion bodies (field rects), for drawing and dressing.
+var bastion_blocks: Array[Rect2] = []
+## The act whose castle shape the ring wears (0: the default curtain).
+var shape_id: int = 0
 var _west_field: bool
 var _rear_passages := WallPassageIndex.new()
+var _deepest: float = 0.0
 
 var _front_x: float
 var _first: int
@@ -63,6 +71,47 @@ func _init(wall: SiegeFortress, catalog: SiegeCatalog, short_modules: bool = tru
 	_add_run(side_band, side_pieces, catalog)
 	_add_run(Vector2(wall.bounds.position.y, wall.bounds.end.y), _rear_count, catalog, true)
 	_add_run(side_band, side_pieces, catalog)
+	salient.resize(_rear_count)
+
+
+## Gives the rear curtain the gates and bastions of [param shape] (null: the default two gates,
+## no bastions). Call before the fort's saved state is applied: a module that changes between
+## wall and gate starts whole, with the hit points of its new kind.
+func reshape(shape: CastleShape, id: int, catalog: SiegeCatalog) -> void:
+	var gates := PackedInt32Array([_first_gate, _rear_count - 1 - _first_gate])
+	if shape != null:
+		gates = shape.rear_gates
+	shape_id = id if shape != null else 0
+	_deepest = 0.0
+	bastion_blocks.clear()
+	for local in _rear_count:
+		var piece := pieces[side_pieces + local]
+		var gate := local in gates
+		if piece.gate != gate:
+			piece.reset_gate()
+			piece.max_hp = roundi(catalog.number("gate_hp" if gate else "wall_hp"))
+			piece.hp = piece.max_hp
+			piece.gate = gate
+		salient[local] = shape.reach(local) if shape != null else 0.0
+		_deepest = maxf(_deepest, salient[local])
+	if shape == null:
+		return
+	for bastion in shape.bastions:
+		var first := pieces[side_pieces + int(bastion.x)]
+		var last := pieces[side_pieces + int(bastion.y)]
+		bastion_blocks.append(
+			Rect2(
+				rear_x - bastion.z - half_width,
+				first.band.x,
+				bastion.z + half_width * 2.0,
+				last.band.y - first.band.x
+			)
+		)
+
+
+## The x of the wall walk of rear section [param section] (outer for a bastion).
+func line_of(section: SiegeSegment) -> float:
+	return rear_x - salient[section.index - _first - side_pieces]
 
 
 func _add_run(span: Vector2, count: int, catalog: SiegeCatalog, has_gates: bool = false) -> void:
@@ -102,7 +151,7 @@ func rear_section_at(y: float) -> SiegeSegment:
 func center(section: SiegeSegment) -> Vector2:
 	var run := run_of(section)
 	if run == REAR:
-		return Vector2(rear_x, section.center())
+		return Vector2(line_of(section), section.center())
 	return Vector2(section.center(), north_y if run == TOP else south_y)
 
 
@@ -147,7 +196,8 @@ func _rect_for(section: SiegeSegment, band: Vector2) -> Rect2:
 	var run := run_of(section)
 	var size := band.y - band.x
 	if run == REAR:
-		return Rect2(rear_x - half_width, band.x, half_width * 2.0, size)
+		var line := line_of(section)
+		return Rect2(line - half_width, band.x, half_width * 2.0 + rear_x - line, size)
 	var y := north_y if run == TOP else south_y
 	return Rect2(band.x, y - half_width, size, half_width * 2.0)
 
@@ -220,6 +270,10 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 	if _first_contact(a, b, radius) >= 1.0:
 		return b
 	if (a.x < rear_x) == (b.x < rear_x):
+		if a.x < rear_x - half_width and not bastion_blocks.is_empty():
+			var around := _around_salient(a, b, radius)
+			if around.is_finite():
+				return around
 		return _out_of_run(a, b, radius)
 	var best := INF
 	var waypoint := b
@@ -237,13 +291,45 @@ func ground_goal(a: Vector2, b: Vector2, radius: float) -> Vector2:
 		var gap := _half_gap(gate) if _west_field else opening
 		if absf(a.x - rear_x) <= clearance + 6.0 and absf(a.y - gate.center()) < gap - radius:
 			entry = exit
+		var via := entry
 		if _first_contact(a, entry, radius) < 1.0:
-			continue
-		var score := a.distance_to(entry) + exit.distance_to(b)
+			if side > 0.0 or bastion_blocks.is_empty():
+				continue
+			via = _around_salient(a, entry, radius)
+			if not via.is_finite():
+				continue
+		var score := a.distance_to(via) + via.distance_to(entry) + exit.distance_to(b)
 		if score < best:
 			best = score
-			waypoint = entry
+			waypoint = via
 	return waypoint
+
+
+## A way along the outside of the rear curtain that a bastion blocks goes round the
+## bastion's outer corners: to the corner from which the way's end is in sight past it, else
+## to the corner on the near side. INF when no bastion is in the way or no corner of it can
+## be reached straight away.
+func _around_salient(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	var margin := radius + 8.0
+	var best := INF
+	var chosen := Vector2.INF
+	for block in bastion_blocks:
+		var body := block.grow(radius)
+		if _contact(a, b, body) >= 1.0:
+			continue
+		var x := block.position.x - margin
+		for y: float in [block.position.y - margin, block.end.y + margin]:
+			var corner := Vector2(x, y)
+			if a.distance_to(corner) <= 1.0 or _first_contact(a, corner, radius) < 1.0:
+				continue
+			var cost := a.distance_to(corner) + corner.distance_to(b)
+			# A corner the end cannot be seen from past this bastion only leads round it.
+			if _contact(corner, b, body) < 1.0:
+				cost += block.size.y * 4.0
+			if cost < best:
+				best = cost
+				chosen = corner
+	return chosen
 
 
 ## Keep units in the current opening until their bodies clear the masonry. Without
@@ -317,7 +403,7 @@ func _first_contact(a: Vector2, b: Vector2, radius: float) -> float:
 	var best := 1.0
 	if min_y <= north_y + margin and max_y >= north_y - margin:
 		best = minf(best, _run_contact(a, b, radius, 0, side_pieces, min_x, max_x))
-	if min_x <= rear_x + margin and max_x >= rear_x - margin:
+	if min_x <= rear_x + margin and max_x >= rear_x - margin - _deepest:
 		best = minf(best, _run_contact(a, b, radius, side_pieces, _rear_count, min_y, max_y))
 	if min_y <= south_y + margin and max_y >= south_y - margin:
 		best = minf(

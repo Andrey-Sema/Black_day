@@ -3,13 +3,20 @@ extends RefCounted
 ## The landmark keep and the outer shadows of the modular rampart.
 
 const KEEP := preload(TowerArt.ART + "keep.png")
+## The keep dressed for the castle upgrades (rank 1, 2; tools/art/paint_keep_ranks.py): the
+## same building under banners and standards, taller only by the poles above it.
+const KEEP_RANKS: Array[Texture2D] = [
+	KEEP, preload(TowerArt.ART + "keep_2.png"), preload(TowerArt.ART + "keep_3.png")
+]
 const KEEP_SHADOW := preload(TowerArt.ART + "keep_shadow.png")
 const SHADOW_FOOT := Vector2(312, 66)
 
 
-## The keep standing on [param foot] (projected ground point under its gate).
-static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
-	var size := KEEP.get_size()
+## The keep standing on [param foot] (projected ground point under its gate), dressed for the
+## castle upgrade's [param rank].
+static func keep_at(canvas: Node2D, foot: Vector2, light: Color, rank: int = 0) -> void:
+	var picture := KEEP_RANKS[clampi(rank, 0, KEEP_RANKS.size() - 1)]
+	var size := picture.get_size()
 	var pivot := Vector2(size.x * 0.5, size.y - 12.0)
 	var scale := TowerArt.PIXEL_SCALE
 	var ink := BattleLight.SHADOW_INK * Color(light, 1.0)
@@ -20,7 +27,7 @@ static func keep_at(canvas: Node2D, foot: Vector2, light: Color) -> void:
 		Color(ink, light.a)
 	)
 	canvas.draw_texture_rect(
-		KEEP, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
+		picture, TowerArt.rect(foot, size, pivot, scale), false, Color(light, 1.0)
 	)
 
 
@@ -47,16 +54,13 @@ static func rampart_shadows(canvas: Node2D, wall: SiegeFortress, light: Color) -
 		_rampart_cast(canvas, x, south, wall.height * 0.52, ink, light.a)
 		if not block.passable():
 			_rampart_cast(canvas, x, Vector2(north.y, south.x), wall.height * 0.38, ink, light.a)
-		# The twin towers before the gate (MarchFortress.GATE_TOWER_*) cast their own shadow
-		# onto the field; a breach leaves only their stumps.
+		# The tower before the gate (MarchFortress.GATE_TOWER_*, only the near one is drawn)
+		# casts its own shadow onto the field; a breach leaves only its stump.
 		var reach := wall.x + MarchFortress.GATE_TOWER_REACH - 3.0
 		var tall := wall.height * (2.0 if block.state() < SiegeSegment.State.CRITICAL else 1.45)
-		for side: float in [-1.0, 1.0]:
-			var middle := (
-				(block.band.x + block.band.y) * 0.5 + side * MarchFortress.GATE_TOWER_SPREAD
-			)
-			var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
-			_rampart_cast(canvas, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
+		var middle := (block.band.x + block.band.y) * 0.5 + MarchFortress.GATE_TOWER_SPREAD
+		var half := MarchFortress.GATE_TOWER_DEPTH * 0.5
+		_rampart_cast(canvas, reach, Vector2(middle - half, middle + half), tall, ink, light.a)
 
 	if wall.ring != null:
 		_ring_shadows(canvas, wall, ink, light.a)

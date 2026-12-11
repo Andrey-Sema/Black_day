@@ -28,6 +28,10 @@
     "keep_hold_seconds": 45,
     "keep_arrows_per_tower": 2,
     "keep_guard_range": 230,
+    "_corner_archers": "corner_archers (0.26.0): archers in each corner tower of the castle ring (CornerWatch). They fire actual archer shots at an archer's own reach (no wall or tower bonus) out of the tower's windows, corner_window_reach px from its middle toward the target and about corner_archer_height px up, while a curtain beside the corner stands and is not captured. 0 turns the corner towers silent.",
+    "corner_archers": 3,
+    "corner_archer_height": 96,
+    "corner_window_reach": 30,
     "_tower_crowd": "tower_crowd_percent (0.17.0): every tower hits this many percent harder, because squads grew (tier 1-2 +4 soldiers, 3 +3, 4-5 +2) and fixed defences would otherwise face twice the crowd. 40 -> 68 (0.18.0): towers hit 20 % harder again after the soldiers' buffs (1.4 x 1.2).",
     "tower_crowd_percent": 68,
     "_tower_miss": "tower_miss_percent (0.19.0): a tower's shot at soldiers misses this often, x combat.moving_miss_percent against a moving one, and lands combat.miss_scatter px off. With the reload 10% slower it takes about 15% off towers (a playtest: towers decided every assault).",
@@ -487,5 +491,17 @@
       "period": 1,
       "speed": 1
     }
+  },
+  "castles": {
+    "_doc": "The keep's rear curtain in each story act (CastleShape): rear_gates are the modules (0 north .. 25 south) that are gates, bastions are solid salients that thicken modules from..to by depth px towards the west field, with at least two modules of plain curtain between a bastion and a gate. A battle without an act keeps gates 9 and 16 and a straight curtain.",
+    "1": {"rear_gates": [8, 17], "bastions": [{"from": 11, "to": 14, "depth": 128}]},
+    "2": {"rear_gates": [12], "bastions": [{"from": 4, "to": 7, "depth": 128}, {"from": 17, "to": 20, "depth": 128}]},
+    "3": {"rear_gates": [5, 13, 21], "bastions": [{"from": 8, "to": 10, "depth": 96}, {"from": 16, "to": 18, "depth": 96}]},
+    "4": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 160}, {"from": 20, "to": 23, "depth": 160}]},
+    "5": {"rear_gates": [12], "bastions": [{"from": 4, "to": 8, "depth": 192}, {"from": 16, "to": 20, "depth": 192}]},
+    "6": {"rear_gates": [7, 18], "bastions": [{"from": 10, "to": 15, "depth": 128}]},
+    "7": {"rear_gates": [3, 12, 21], "bastions": [{"from": 6, "to": 9, "depth": 128}, {"from": 15, "to": 18, "depth": 128}]},
+    "8": {"rear_gates": [9, 16], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 12, "to": 13, "depth": 160}, {"from": 20, "to": 23, "depth": 128}]},
+    "9": {"rear_gates": [8, 17], "bastions": [{"from": 2, "to": 5, "depth": 128}, {"from": 11, "to": 14, "depth": 192}, {"from": 20, "to": 23, "depth": 128}]}
   }
 }

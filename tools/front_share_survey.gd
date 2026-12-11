@@ -67,6 +67,8 @@ func _survey(id: String, day: int) -> Array:
 	if state.story_assault:
 		return []
 	state.fort["west_field"] = true
+	state.fort[CampaignFort.CASTLE] = DataConvert.to_int(node["act"], 1)
+	CampaignFort.refit(state, db)
 	state.duration = maxi(day, DataConvert.to_int(node["days"]))
 	state.day = day
 	if not CampaignBattle.begin(state, false):

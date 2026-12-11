@@ -115,6 +115,7 @@ func report(
 		{} if frame_history == null else frame_history.snapshot(Time.get_ticks_usec())
 	)
 	performance["memory"] = MemorySnapshot.capture()
+	performance["tick_rate"] = SimWorld.TICK_RATE
 	if OS.has_feature("android"):
 		var window := DisplayServer.window_get_current_screen()
 		performance["android"] = {
@@ -124,6 +125,8 @@ func report(
 			"gpu": RenderingServer.get_video_adapter_name(),
 			"display_hz": DisplayServer.screen_get_refresh_rate(window),
 			"frame_ceiling": Engine.max_fps,
+			"ground_detail": options.ground_detail(),
+			"debug_build": OS.is_debug_build(),
 			"native_separation": world.native != null,
 		}
 	var saved := BugReport.save(
@@ -132,6 +135,8 @@ func report(
 	notice = "Report saved in user data" if not saved.is_empty() else "Could not save report"
 	if not saved.is_empty():
 		Log.info("report", "bug report saved: " + ProjectSettings.globalize_path(saved))
+		if not BugReport.share_copy(saved).is_empty():
+			notice = "Report saved in Downloads/Black Day"
 
 
 static func _record(world: SimWorld, replay: Replay) -> void:

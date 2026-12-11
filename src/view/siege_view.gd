@@ -35,11 +35,13 @@ static func terrain(
 	var events := siege.castle_events
 	if events != null:
 		_relief_convoys(canvas, world, events, true, light)
-	var postern := Vector2.INF
+	# The doors in the north and south walls (WallDoors): the townsfolk's way out to the
+	# village, and the north one the relief convoy's postern.
+	var doors := WallDoors.points(wall)
+	var postern := doors[0] if not doors.is_empty() else Vector2.INF
+	var opened := WallDoors.open or (events != null and events.postern_open(world))
 	if wall.ring != null:
-		postern = CampaignDeployment.north_postern(wall) if events != null else Vector2.INF
-		var opened := events != null and events.postern_open(world)
-		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, postern, opened)
+		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, doors, opened)
 	if events != null:
 		_relief_convoys(canvas, world, events, false, light)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
@@ -54,12 +56,18 @@ static func terrain(
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry, look)
 	if wall.ring != null:
-		# The castle's corner and flanking towers (CastleDress): the far ones stand behind the
-		# near curtain, the near ones over it.
-		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern)
-		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look)
+		# The castle's flanking and corner towers (CastleDress): the far flanks stand behind the
+		# near curtain, the near ones over it. A corner tower stands over its corner's closure;
+		# the curtain coming down the screen from a far one passes in front of its foot and
+		# ends at the gate baked into it (_corner_joints).
+		var flanks := CastleDress.Part.FLANKS
+		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, flanks)
+		_ring_sections(canvas, siege, true, tick, palette, light, masonry, look, doors, opened)
 		# Corner closures cover both adjoining runs; no later wall sprite may cover them.
 		MarchFortress.ring_corners(canvas, wall, false, Color(light, 1.0), masonry, look)
+		var corners := CastleDress.Part.CORNERS
+		CastleDress.paint(canvas, siege, false, tick, palette.x, light, postern, corners)
+		_corner_joints(canvas, siege, light, masonry, look)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
 		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
 	for section in wall.segments:
@@ -127,16 +135,19 @@ static func _ring_sections(
 	light: Color,
 	masonry: int,
 	look: int = 0,
-	postern := Vector2.INF,
-	postern_open: bool = false
+	doors := PackedVector2Array(),
+	doors_open: bool = false
 ) -> void:
 	var wall := siege.fortress
 	for section in wall.ring.pieces:
 		if (wall.ring.run_of(section) == 2) != near:
 			continue
+		for block in wall.ring.bastion_blocks:
+			if is_equal_approx(block.position.y, section.band.x):
+				MarchFortress.bastion(canvas, wall, block, section, false, light, masonry, look)
 		var ground := wall.center(section)
-		if ground == postern and section.hp > 0 and not section.dismantled:
-			CastlePosternArt.gate(canvas, BattleSpace.project(ground), postern_open, light)
+		if ground in doors and section.hp > 0 and not section.dismantled:
+			CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
 		else:
 			MarchFortress.return_section(
 				canvas, wall, section, light, maxi(masonry, section.level - 1), look
@@ -150,6 +161,61 @@ static func _ring_sections(
 			_section_towers(canvas, siege, section, tick, palette, light)
 		if section.heat_until > tick:
 			_flame(canvas, center + Vector2(0, 23), tick)
+		for block in wall.ring.bastion_blocks:
+			if is_equal_approx(block.end.y, section.band.y):
+				MarchFortress.bastion(canvas, wall, block, section, true, light, masonry, look)
+
+
+## The curtains that run down the screen from the far corners pass in front of their towers'
+## feet: their modules are drawn again over the tower from where the curtain comes out of it,
+## at wall height, down to the tower's foot, and the walk ends at the gate baked in the tower.
+static func _corner_joints(
+	canvas: Node2D, siege: SiegeBattle, light: Color, masonry: int, look: int
+) -> void:
+	var wall := siege.fortress
+	for index in 2:
+		var cut := CastleDress.front_line(siege, index)
+		if is_inf(cut):
+			continue
+		var corner := wall.ring.corners[index]
+		var top := BattleSpace.project(Vector2(corner.x, cut), wall.height)
+		var bottom := BattleSpace.project(Vector2(corner.x, cut + 8.0)).y
+		var probe := corner.y + wall.half_width + 1.0
+		while true:
+			var section := _run_section(wall, index, probe)
+			if section == null:
+				break
+			var start := BattleSpace.project(Vector2(corner.x, section.band.x), wall.height).y
+			if start >= bottom:
+				break
+			# Only this module's walk, down to where the next one's begins (a module's south
+			# face lies under the next), and only the curtain's band: what stands beside it
+			# (built towers) is not covered.
+			var from := maxf(top.y, start)
+			var end := BattleSpace.project(Vector2(corner.x, section.band.y), wall.height).y
+			var band := wall.half_width * 1.6
+			MarchFortress.clip = Rect2(top.x - band, from, band * 2.0, maxf(0.0, end - from))
+			var rank := maxi(masonry, section.level - 1)
+			if section.dismantled:
+				pass
+			elif index == 0:
+				MarchFortress.section(canvas, wall, section, light, rank, look)
+			else:
+				MarchFortress.return_section(canvas, wall, section, light, rank, look)
+			MarchFortress.clip = Rect2()
+			probe = section.band.y + 1.0
+
+
+## The module of the run coming down the screen from far corner [param index] (0: the front,
+## 1: the rear) at field y [param y].
+static func _run_section(wall: SiegeFortress, index: int, y: float) -> SiegeSegment:
+	if index == 0:
+		return wall.section_at(y) if y < wall.bounds.end.y else null
+	var point := Vector2(wall.ring.rear_x, y)
+	for piece in wall.ring.pieces:
+		if wall.ring.run_of(piece) == SiegeRing.REAR and wall.ring.rect(piece).has_point(point):
+			return piece
+	return null
 
 
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:

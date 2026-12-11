@@ -64,6 +64,9 @@ const KINDS: Dictionary[StringName, bool] = {
 	&"drill_captain": true,
 	&"war_captain": true,
 	&"shield_captain": true,
+	&"faith_sword": true,
+	&"badh_rodakh": true,
+	&"patriarch": true,
 }
 ## Mercenaries (0.17.0) wear the atlas of their counterpart of our own until their own are
 ## painted (docs/tasks/ART_TOWN_AND_MERCENARIES.md): a painted one moves to KINDS.

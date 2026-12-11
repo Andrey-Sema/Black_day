@@ -12,6 +12,8 @@ const RING_REAR_GATE_64 := preload("res://assets/art/fortress/march/ring_rear_ga
 ## One cell per ring corner (columns in SiegeRing.corners order), one row per masonry rank.
 const RING_CORNERS := preload("res://assets/art/fortress/march/ring_corners.png")
 const CELL := Vector2(192, 224)
+## The walk slabs in cell 0 of ATLAS (texture px, joint to joint) that pave a bastion top.
+const TERREPLEIN_SLABS := Rect2(166, 168, 53, 120)
 const FOOT := Vector2(96, 173)
 const GATE_BREACH: int = 12
 const WALL_BREACH: int = 3
@@ -37,11 +39,27 @@ const GATE_TOWER_SPREAD: float = 47.0
 const GATE_TOWER_DEPTH: float = 32.0
 const GATE_FINIAL: float = 167.0
 
+## What the season lays on open stone that is not a baked sprite (a bastion's terreplein):
+## SeasonCap's cover, set around a draw by LandscapeLayer (alpha 0: none).
+static var cover := Color.TRANSPARENT
+## While it has an area, stamp() draws only the part of a cell inside it (screen px): the
+## curtain drawn again in front of a corner tower's foot (SiegeView).
+static var clip := Rect2()
+
 
 static func stamp(
 	canvas: Node2D, cell: int, foot: Vector2, color := Color.WHITE, texture: Texture2D = ATLAS
 ) -> void:
-	canvas.draw_texture_rect_region(texture, Rect2(foot - FOOT, CELL), cell_region(cell), color)
+	var rect := Rect2(foot - FOOT, CELL)
+	var region := cell_region(cell)
+	if clip.has_area():
+		# Only the part of the cell inside the clip (screen px; the atlas is 2 px per px).
+		var kept := rect.intersection(clip)
+		if not kept.has_area():
+			return
+		region = Rect2(region.position + (kept.position - rect.position) * 2.0, kept.size * 2.0)
+		rect = kept
+	canvas.draw_texture_rect_region(texture, rect, region, color)
 
 
 static func cell_region(cell: int) -> Rect2:
@@ -88,8 +106,14 @@ static func return_section(
 			_grow(canvas, cell, foot, tint, atlas, look, piece)
 			_draw_joint(canvas, wall, block, tint, true)
 		return
-	var area := wall.ring.rect(block)
-	var short := _is_half_module(wall, block)
+	_across(canvas, wall.ring.rect(block), cell, tint, _is_half_module(wall, block), look)
+	_draw_joint(canvas, wall, block, tint, false)
+
+
+## A curtain running across the screen (along x) over [param area], in whole sprite tiles.
+static func _across(
+	canvas: Node2D, area: Rect2, cell: int, tint: Color, short: bool, look: int
+) -> void:
 	var atlas := RING_SIDE_64 if short else RING_CURTAIN
 	var atlas_span := HALF_MODULE_SPAN if short else CURTAIN_MODULE_SPAN
 	var tiles := maxi(1, roundi(area.size.x / atlas_span))
@@ -105,7 +129,77 @@ static func return_section(
 		if growth != null:
 			canvas.draw_texture_rect_region(growth, rect, cell_region(cell), tint)
 
-	_draw_joint(canvas, wall, block, tint, false)
+
+## The bastion [param block] (SiegeRing.bastion_blocks) where it leaves the curtain: with
+## [param south] false its paved terreplein and north flank (before its outer modules are
+## drawn), else its south flank, the one facing the camera (after them). [param edge] is the
+## module at that end, whose damage the flank shows.
+static func bastion(
+	canvas: Node2D,
+	wall: SiegeFortress,
+	block: Rect2,
+	edge: SiegeSegment,
+	south: bool,
+	light: Color,
+	masonry: int,
+	look: int = 0
+) -> void:
+	var hw := wall.half_width
+	var tint := stone_tint(light, edge.captured)
+	var state := edge.state() if edge.hp > 0 else SiegeSegment.State.CRITICAL
+	var cell := wall_cell(state, masonry)
+	var y := block.end.y - hw if south else block.position.y + hw
+	var flank := Rect2(block.position.x, y - hw, block.size.x, hw * 2.0)
+	if not south:
+		_across(canvas, flank, cell, tint, true, look)
+		# The terreplein lies at the height of the walks: drawn over the north flank's
+		# inner face, it leaves that flank a parapet, as a solid bastion has.
+		var top := Rect2(block.position.x + hw, block.position.y + hw * 2.0, 0.0, 0.0)
+		top.end = Vector2(block.end.x, block.end.y - hw * 2.0)
+		_terreplein(canvas, top, wall.height, tint)
+		return
+	# The south call comes after the bastion's outer modules: its corners close over them
+	# as the ring's own corners do (SiegeRing.corners order: 1 north-west, 2 south-west).
+	var line := block.position.x + hw
+	var corner := Color(light, 1.0)
+	var north := BattleSpace.project(Vector2(line, block.position.y + hw))
+	stamp(canvas, corner_cell(1, masonry), north, corner, RING_CORNERS)
+	_across(canvas, flank, cell, tint, true, look)
+	var foot := BattleSpace.project(Vector2(line, y))
+	stamp(canvas, corner_cell(2, masonry), foot, corner, RING_CORNERS)
+
+
+## The bastion's paved top at wall height: the wall walk's own slabs (cell 0 of the rampart
+## atlas) laid in courses, under the season's cover, so it matches the walks around it.
+static func _terreplein(canvas: Node2D, area: Rect2, height: float, tint: Color) -> void:
+	var a := BattleSpace.project(area.position, height)
+	var b := BattleSpace.project(area.end, height)
+	var paving := Color(Color.WHITE.lerp(Color(cover, 1.0), minf(1.0, cover.a * 1.15)) * tint, 1.0)
+	var tile := TERREPLEIN_SLABS.size * 0.5
+	var row := 0
+	var y := a.y
+	while y < b.y:
+		var height_left := minf(tile.y, b.y - y)
+		# Every other course starts half a slab in, as a laid floor does.
+		var x := a.x - (tile.x * 0.5 if row % 2 == 1 else 0.0)
+		while x < b.x:
+			var left := maxf(x, a.x)
+			var right := minf(x + tile.x, b.x)
+			var source := Rect2(
+				TERREPLEIN_SLABS.position + Vector2(left - x, 0.0) * 2.0,
+				Vector2(right - left, height_left) * 2.0
+			)
+			canvas.draw_texture_rect_region(
+				ATLAS, Rect2(left, y, right - left, height_left), source, paving
+			)
+			x += tile.x
+		y += tile.y
+		row += 1
+	# The north parapet and the outer walk shade the slabs next to them (light from the
+	# south-west, as the baked masonry).
+	var shade := Color(Color("4a4236") * tint, 0.32)
+	canvas.draw_rect(Rect2(a, Vector2(b.x - a.x, 7.0)), shade)
+	canvas.draw_rect(Rect2(a, Vector2(5.0, b.y - a.y)), Color(shade, 0.2))
 
 
 ## A restrained seam through the walk at each gameplay module, set just inside the end
@@ -146,16 +240,7 @@ static func corner_cell(corner: int, masonry: int) -> int:
 
 
 static func corner_stands(wall: SiegeFortress, corner: Vector2) -> bool:
-	if is_equal_approx(corner.x, wall.x) and wall.section_at(corner.y).hp > 0:
-		return true
-	# At the boundary of a vertical band, Rect2 excludes its far endpoint. Sample slightly
-	# toward the attached rear section so a standing return is not mistaken for a breach.
-	var inward := signf(wall.bounds.get_center().y - corner.y)
-	var joint := corner + Vector2(0.0, inward)
-	for piece: SiegeSegment in wall.ring.pieces:
-		if piece.hp > 0 and wall.ring.rect(piece).has_point(joint):
-			return true
-	return false
+	return CornerWatch.stands(wall, corner)
 
 
 static func section(
@@ -218,7 +303,7 @@ static func stone_tint(light: Color, captured: bool = false) -> Color:
 	return Color(light, 1.0) * (Color("eab6aa") if captured else Color.WHITE)
 
 
-## Pennons on the gate towers' finials while their roofs stand (damage below critical).
+## The pennon on the gate tower's finial while its roof stands (damage below critical).
 static func gate_pennons(
 	canvas: Node2D, wall: SiegeFortress, block: SiegeSegment, tick: int, heraldry: int, light: Color
 ) -> void:
@@ -227,9 +312,10 @@ static func gate_pennons(
 	var middle := wall.center(block)
 	var outward := -1.0 if wall.ring != null and wall.ring.run_of(block) == 1 else 1.0
 	var x := middle.x + outward * (GATE_TOWER_REACH + wall.half_width - 2.0) * 0.5
-	for side: float in [-1.0, 1.0]:
-		var tip := BattleSpace.project(Vector2(x, middle.y + side * GATE_TOWER_SPREAD), GATE_FINIAL)
-		pennon(canvas, tip, tick, heraldry, block.index * 2 + int(side > 0), light)
+	# The curtains run down the screen: only the near (south) tower is drawn, since the far one
+	# rose out of its roof (tools/art/single_gate_tower.py).
+	var tip := BattleSpace.project(Vector2(x, middle.y + GATE_TOWER_SPREAD), GATE_FINIAL)
+	pennon(canvas, tip, tick, heraldry, block.index * 2 + 1, light)
 
 
 ## The two barriers are baked inside the masonry vault so its depth can occlude them.
