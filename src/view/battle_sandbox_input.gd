@@ -4,6 +4,7 @@ extends RefCounted
 
 const BATTLE_PROJECTION := BattleSpace.PROJECTION
 const PLAYER_TEAM: int = 0
+const FEEDBACK_MSEC: int = 950
 const CLICK_DISTANCE: float = 4.0  ## viewport pixels
 const SPEED_ACTIONS: Array[StringName] = [&"speed_1", &"speed_2", &"speed_3"]
 
@@ -21,6 +22,8 @@ var _pending_input: Array[BattleInput] = []
 var _double_click: bool = false
 var _watched_releases: Dictionary[int, BattleInput] = {}
 var _touch_mode: TouchBar.Mode = TouchBar.Mode.CAMERA
+var _confirmed_at := Vector2.ZERO
+var _confirmed_until: int = 0
 
 
 ## Captures modifiers and time when the event arrives, before it waits in the queue.
@@ -49,6 +52,7 @@ func reset_gestures() -> void:
 	_dragging = false
 	_gesture.cancel()
 	_touch.reset()
+	_confirmed_until = 0
 
 
 func cancel_mobile_contacts() -> void:
@@ -92,6 +96,14 @@ func draw_preview() -> void:
 		viewport_mouse,
 		Input.is_action_pressed(&"add_to_selection") and not hud.mobile_controls
 	)
+	var remaining := _confirmed_until - Time.get_ticks_msec() if _confirmed_until > 0 else 0
+	if remaining > 0:
+		var fade := float(remaining) / FEEDBACK_MSEC
+		var radius := lerpf(25.0, 13.0, fade) / _battle._camera.zoom.x
+		var tint := Color(0.93, 0.80, 0.42, minf(fade * 2.0, 1.0))
+		_battle.draw_circle(_confirmed_at, radius, tint, false, 2.5 / _battle._camera.zoom.x, true)
+	elif _confirmed_until > 0:
+		_confirmed_until = 0
 	if _dragging:
 		_battle.draw_rect(
 			Rect2(_drag_start, mouse - _drag_start).abs(), Color(1, 1, 0.3, 0.9), false, 2.0
@@ -159,6 +171,7 @@ func arm_placement(action: SiegeCommand.Action, profile: StringName) -> void:
 	_siege_requests.placing.arm(action, profile)
 	if _battle._hud.mobile_controls:
 		_battle._hud.touch.reset_mode()
+		_battle._hud.touch.show_placement(true)
 		_battle._hud.bar.hide()
 		_battle._hud.building_popup.hide()
 		_battle._hud.tower_popup.hide()
@@ -240,10 +253,17 @@ func _handle_mobile_gesture(kind: TouchGesture.Kind, mode: TouchBar.Mode) -> voi
 	if _siege_requests.placing.active:
 		if kind == TouchGesture.Kind.TAP and _siege_requests.place(_battle.world, point):
 			hud.tower_popup.hide()
-			hud.sounds.build()
+			if _siege_requests.placing.operation == SiegeCommand.Action.BUILD_BUILDING:
+				# A second tap must not buy a duplicate or silently upgrade a new building.
+				_siege_requests.placing.cancel()
+				hud.touch.show_placement(false)
 		return
 	if kind == TouchGesture.Kind.TAP:
-		if _handle_engine_click(point):
+		var engines := hud.engines
+		if (
+			(mode != TouchBar.Mode.ORDER or engines.aiming or engines.camp_armed())
+			and _handle_engine_click(point)
+		):
 			return
 		if mode == TouchBar.Mode.ORDER:
 			if not hud.touch.special_order:
@@ -257,10 +277,9 @@ func _handle_mobile_gesture(kind: TouchGesture.Kind, mode: TouchBar.Mode) -> voi
 					false
 				)
 				hud.touch.reset_mode()
+				_confirm(BATTLE_PROJECTION * _orders.rally)
 				return
-			_handle_order(_touch.end, true, false)
-			_handle_order(_touch.end, false, false)
-			hud.touch.reset_mode()
+			_mobile_order(_touch.end, _touch.end, point)
 			return
 	if mode == TouchBar.Mode.FORMATION:
 		if (
@@ -268,14 +287,42 @@ func _handle_mobile_gesture(kind: TouchGesture.Kind, mode: TouchBar.Mode) -> voi
 			and _touch.start.distance_to(_touch.end) >= OrderGesture.DRAW_LINE_DISTANCE
 		):
 			_orders.armed_action = &""
-			_handle_order(_touch.start, true, false)
-			_handle_order(_touch.end, false, false)
-			hud.touch.reset_mode()
+			_mobile_order(_touch.start, _touch.end, point, true)
+		else:
+			hud.touch.show_notice("Drag farther to set a formation.")
 		return
 	var toggle := mode == TouchBar.Mode.SELECT
 	var start := _touch.end if kind == TouchGesture.Kind.TAP else _touch.start
 	_handle_selection(start, true, false, toggle)
 	_handle_selection(_touch.end, false, false, toggle)
+
+
+func _mobile_order(from: Vector2, to: Vector2, point: Vector2, formation: bool = false) -> void:
+	var commands := _battle.replay.commands.size()
+	var preparing := _battle.scenario == 0 and _battle._campaign.state.can_manage()
+	_handle_order(from, true, false)
+	_handle_order(to, false, false)
+	var touch := _battle._hud.touch
+	if preparing:
+		# The campaign validates posts on its next frame and shows any refusal in its panel.
+		touch.reset_mode()
+	elif _battle.replay.commands.size() > commands:
+		touch.reset_mode()
+		_confirm(point)
+	else:
+		_confirmed_until = 0
+		if FormationPlan.collect(_battle.world, _battle.selection.ids()).is_empty():
+			touch.reset_mode()
+			touch.show_notice("Select a living squad first.")
+		elif formation:
+			touch.show_notice("The formation does not fit here.")
+		else:
+			touch.show_notice("Order refused. Try another target.")
+
+
+func _confirm(point: Vector2) -> void:
+	_confirmed_at = point
+	_confirmed_until = Time.get_ticks_msec() + FEEDBACK_MSEC
 
 
 func _mobile_back() -> void:

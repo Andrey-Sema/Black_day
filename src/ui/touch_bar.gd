@@ -11,6 +11,7 @@ const CLEARANCE: float = 192.0
 
 var mode: Mode = Mode.CAMERA
 var special_order: bool = false
+var placement_active: bool = false
 var _row := HBoxContainer.new()
 var _hint := Label.new()
 var _move: Button
@@ -20,6 +21,7 @@ var _army: Button
 var _build: Button
 var _pause: Button
 var _back: Button
+var _notice_timer := Timer.new()
 
 
 func _ready() -> void:
@@ -44,7 +46,16 @@ func _ready() -> void:
 	_build = _button("Building", panel_requested.emit.bind(&"build"))
 	_pause = _button("Pause", action.emit.bind(&"pause"))
 	_back = _button("Back / Menu", action.emit.bind(&"touch_back"))
+	_notice_timer.one_shot = true
+	_notice_timer.wait_time = 2.4
+	_notice_timer.timeout.connect(_update_hint)
+	add_child(_notice_timer)
 	reset_mode()
+
+
+func show_notice(message: String) -> void:
+	_hint.text = message
+	_notice_timer.start()
 
 
 func sync(
@@ -76,13 +87,28 @@ func _toggle_mode(next: Mode) -> void:
 	_set_mode(Mode.CAMERA if next == mode else next)
 
 
+func show_placement(active: bool) -> void:
+	if placement_active == active:
+		return
+	placement_active = active
+	_update_hint()
+
+
 func _set_mode(next: Mode) -> void:
 	mode = next
-	_back.text = "Back / Menu" if mode == Mode.CAMERA else "Cancel"
 	special_order = false
 	_move.set_pressed_no_signal(mode == Mode.ORDER)
 	_select.set_pressed_no_signal(mode == Mode.SELECT)
 	_formation.set_pressed_no_signal(mode == Mode.FORMATION)
+	_notice_timer.stop()
+	_update_hint()
+
+
+func _update_hint() -> void:
+	_back.text = "Back / Menu" if mode == Mode.CAMERA and not placement_active else "Cancel"
+	if placement_active:
+		_hint.text = "Tap the field to place. Swipe to move the camera."
+		return
 	match mode:
 		Mode.ORDER:
 			_hint.text = "Tap the destination or target."
@@ -108,14 +134,35 @@ func toggle_panel(page: StringName, bar: CommandBar) -> void:
 
 
 func layout(overlay: Control, bar: CommandBar, minimap: Minimap) -> void:
-	var bottom := 14.0
+	var safe := Rect2()
 	if OS.has_feature("mobile"):
-		var safe := DisplayServer.get_display_safe_area()
-		if safe.has_area():
-			var local_safe := overlay.get_screen_transform().affine_inverse() * Rect2(safe)
-			bottom = maxf(bottom, overlay.size.y - local_safe.end.y + 8.0)
+		var area := DisplayServer.get_display_safe_area()
+		if area.has_area():
+			safe = overlay.get_screen_transform().affine_inverse() * Rect2(area)
+	layout_safe(overlay.size, bar, minimap, safe)
+
+
+func layout_safe(extent: Vector2, bar: CommandBar, minimap: Minimap, safe: Rect2) -> void:
+	var bottom := 14.0
+	var left := 12.0
+	var right := 12.0
+	var shift := 0.0
+	if safe.has_area():
+		var usable := safe.intersection(Rect2(Vector2.ZERO, extent))
+		if usable.has_area():
+			bottom = maxf(bottom, extent.y - usable.end.y + 8.0)
+			left = maxf(left, usable.position.x + 8.0)
+			right = maxf(right, extent.x - usable.end.x + 8.0)
+			shift = usable.get_center().x - extent.x * 0.5
+	var half_width := get_combined_minimum_size().x * 0.5
+	offset_left = shift - half_width
+	offset_right = shift + half_width
 	offset_bottom = -bottom
 	offset_top = -bottom
+	bar.offset_left = left
+	bar.offset_right = -right - 288.0
+	minimap.offset_left = -right - 276.0
+	minimap.offset_right = -right
 	minimap.offset_bottom = -bottom - CLEARANCE
 	minimap.offset_top = minimap.offset_bottom - 152.0
 	bar.offset_bottom = -bottom - CLEARANCE

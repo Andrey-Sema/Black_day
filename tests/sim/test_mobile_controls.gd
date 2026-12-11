@@ -28,6 +28,8 @@ func test_arm_order_then_tap_and_leave_desktop_shortcuts_alone() -> void:
 	assert_eq(_battle.replay.commands.size(), count + 1, "armed destination reaches the replay")
 	assert_eq(hud.touch.mode, TouchBar.Mode.CAMERA, "an order is one-shot")
 	assert_eq(hud.touch._back.text, "Back / Menu")
+	var receiver: BattleSandboxInput = _battle.get("_battle_input")
+	assert_true(receiver._confirmed_until > Time.get_ticks_msec(), "the accepted tap is marked")
 	assert_true(InputMap.has_action(&"order"), "desktop input map is untouched")
 	await _stop()
 
@@ -142,7 +144,116 @@ func test_focus_loss_discards_queued_field_click_and_aim() -> void:
 	await _stop()
 
 
-func _start() -> void:
+func test_short_formation_explains_refusal_without_recording_an_order() -> void:
+	await _start()
+	_army(1)
+	await _play(2)
+	var touch := _battle._hud.touch
+	touch._formation.pressed.emit()
+	_tap(tree.root.get_visible_rect().get_center())
+	await _play(2)
+	assert_eq(touch._hint.text, "Drag farther to set a formation.")
+	assert_eq(touch.mode, TouchBar.Mode.FORMATION, "the player can retry the gesture")
+	assert_true(_battle.replay.commands.is_empty())
+	await _stop()
+
+
+func test_master_buttons_recruit_and_place_building_through_the_viewport() -> void:
+	await _start(0)
+	var hud := _battle._hud
+	var state := _battle._campaign.state
+	var opening := state.roster.size()
+	_gui_tap(hud.touch._army)
+	await _play(2)
+	assert_true(hud.bar.visible and hud.bar.current == &"army")
+	var hire: Button
+	for tile in hud.campaign_panel._hire_buttons:
+		if tile.is_visible_in_tree() and not tile.disabled:
+			hire = tile
+			break
+	assert_true(hire != null, "at least one recruit can be bought")
+	if hire != null:
+		_gui_tap(hire)
+		await _play(3)
+		assert_eq(state.roster.size(), opening + 1)
+	_gui_tap(hud.touch._build)
+	await _play(2)
+	assert_true(hud.bar.visible and hud.bar.section_of(hud.bar.current) == &"build")
+	_gui_tap(hud.bar._tab_buttons[&"keep"])
+	await _play(2)
+	assert_eq(hud.bar.current, &"keep")
+	var work: Button
+	var kind := ""
+	for tile in hud.campaign_panel._building_tiles:
+		var offer := str(tile.get_meta("building", ""))
+		if not tile.disabled and offer != "castle" and state.building_count(offer) == 0:
+			work = tile
+			kind = offer
+			break
+	assert_true(work != null, "an unbuilt building tile is available")
+	if work != null:
+		_gui_tap(work)
+		await _play(2)
+		var requests: SiegeRequests = _battle.get("_siege_requests")
+		assert_true(requests.placing.active and not hud.bar.visible)
+		assert_eq(hud.touch._back.text, "Cancel")
+		var at := _visible_build_site()
+		assert_true(at.is_finite(), "a free house site sits inside the visible field")
+		if at.is_finite():
+			var count := state.building_count(kind)
+			_tap(at)
+			await _play(3)
+			assert_eq(state.building_count(kind), count + 1)
+			assert_false(requests.placing.active, "ordinary buildings are a one-shot action")
+			var gold := state.gold
+			_tap(at)
+			await _play(3)
+			assert_eq(state.building_count(kind), count + 1, "double tap cannot overlap buildings")
+			assert_eq(state.gold, gold, "failed placement does not charge again")
+	await _stop()
+
+
+func test_landscape_cutout_offsets_main_panel_and_minimap() -> void:
+	await _start()
+	var hud := _battle._hud
+	var area := hud._overlay.size
+	hud.touch.layout_safe(
+		area, hud.bar, hud.minimap, Rect2(Vector2(100, 0), area - Vector2(164, 42))
+	)
+	assert_near(hud.bar.offset_left, 108.0)
+	assert_near(hud.minimap.offset_right, -72.0)
+	assert_near(hud.touch.offset_bottom, -50.0)
+	await _stop()
+
+
+func _visible_build_site() -> Vector2:
+	var area := tree.root.get_visible_rect()
+	var canvas := _battle.get_global_transform_with_canvas()
+	for y in range(320, int(area.size.y * 0.69), 20):
+		for x in range(450, int(area.size.x * 0.75), 20):
+			var screen := Vector2(x, y)
+			var field := BuildPlacement.field_point(canvas.affine_inverse() * screen)
+			if CampaignBuildings.blocker(_battle.world.siege, field).is_empty():
+				return screen
+	return Vector2.INF
+
+
+func _gui_tap(button: Button) -> void:
+	var at := button.get_global_transform_with_canvas() * (button.size * 0.5)
+	var hover := InputEventMouseMotion.new()
+	hover.position = at
+	hover.device = InputEvent.DEVICE_ID_EMULATION
+	_send(hover)
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = at
+		event.device = InputEvent.DEVICE_ID_EMULATION
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		_send(event)
+
+
+func _start(scenario: int = 3) -> void:
 	_battle = SCENE.instantiate() as BattleSession
 	_battle._hud.mobile_controls = true
 	_battle._hud.options.window_mode = GameOptions.WindowMode.WINDOWED
@@ -150,7 +261,7 @@ func _start() -> void:
 	tree.root.add_child(_battle)
 	_battle._hud.menu.hide()
 	_battle._story.open = false
-	_battle.scenario = 3
+	_battle.scenario = scenario
 	_battle.call("_new_battle")
 	_battle.ticker.paused = true
 	await _play(3)

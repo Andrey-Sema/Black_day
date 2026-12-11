@@ -572,6 +572,8 @@ func _update_hud() -> void:
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
 	var hidden := _story.open or _hud.menu.visible
 	_hud.show_outcome(world, scenario == 0, defeat, hidden, can_retry, won)
+	if _hud.mobile_controls:
+		_hud.touch.show_placement(_siege_requests.placing.active)
 	_hud.update_touch(
 		not selection.is_empty(),
 		scenario == 0,
