@@ -35,6 +35,24 @@ build() {
     (cd "$output" && sha256sum "$file" > "$file.sha256")
 }
 
+# The release APK is signed with the release keystore when GODOT_ANDROID_KEYSTORE_RELEASE_* are set,
+# otherwise with the Godot editor's debug key: then it installs over the preview APK and keeps
+# its saves (same package, same signature).
+release_or_debug_key() {
+    if [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]; then
+        return
+    fi
+    local keystore="${BLACK_DAY_DEBUG_KEYSTORE:-$HOME/.local/share/godot/keystores/debug.keystore}"
+    if [ ! -f "$keystore" ]; then
+        printf 'No release keystore and no debug key at %s: open the Godot editor once,' "$keystore" >&2
+        printf ' or set BLACK_DAY_DEBUG_KEYSTORE\n' >&2
+        exit 1
+    fi
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${BLACK_DAY_DEBUG_KEYSTORE_USER:-androiddebugkey}"
+    export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${BLACK_DAY_DEBUG_KEYSTORE_PASSWORD:-android}"
+}
+
 windows_updater() {
     local go_engine="${GO:-go}"
     (
@@ -67,6 +85,15 @@ case "$target" in
         build Android --export-debug BlackDay-preview.apk
         python3 tools/check_android_apk.py "$output/BlackDay-preview.apk" \
             bin/libblackday.android.template_debug.arm64.so
+        ;;
+    android-apk)
+        # Release engine and release native kernels: what a player gets, for measuring speed on
+        # a phone (docs/performance/ANDROID_RELEASE.md). The preview APK is the debug build.
+        release_or_debug_key
+        tools/check_android_native.sh bin/libblackday.android.template_release.arm64.so
+        build Android --export-release BlackDay.apk
+        python3 tools/check_android_apk.py "$output/BlackDay.apk" \
+            bin/libblackday.android.template_release.arm64.so
         ;;
     android-store)
         tools/check_android_native.sh bin/libblackday.android.template_release.arm64.so
