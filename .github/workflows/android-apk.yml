@@ -75,9 +75,12 @@ jobs:
           PY
           keystores="$HOME/.local/share/godot/keystores"
           mkdir -p "$keystores"
-          keytool -genkeypair -keystore "$keystores/debug.keystore" -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          # The editor may already have made its debug key during the import above.
+          if [ ! -f "$keystores/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$keystores/debug.keystore" -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
       - name: Build the release APK
         run: |
           tools/release/build.sh android-apk
