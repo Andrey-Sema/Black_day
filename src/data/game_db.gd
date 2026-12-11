@@ -29,6 +29,7 @@ static func load_default(tick_rate: int) -> GameDB:
 	db.load_errors.append_array(formation_data.errors)
 	db.rules = RulesCatalog.load_default(tick_rate)
 	db.load_errors.append_array(db.rules.errors)
+	db.hide_orders()
 	db.siege = SiegeCatalog.load_default(tick_rate)
 	db.load_errors.append_array(db.siege.errors)
 	db.factions = FactionCatalog.load_default(db)
@@ -46,6 +47,12 @@ static func load_default(tick_rate: int) -> GameDB:
 	for message in db.load_errors:
 		push_error("data: " + message)
 	return db
+
+
+## Hides the holy orders (units tagged "order") while rules.json orders.open is 0.
+func hide_orders() -> void:
+	for def: UnitDef in units.values():
+		def.hidden = def.has_tag(&"order") and rules.orders.open == 0
 
 
 func is_valid() -> bool:

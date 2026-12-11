@@ -14,14 +14,14 @@ class Result:
 	var seconds: int = 0
 
 
-## Full tier-5 squads the player can field (no specialists, heroes or enemy-only units).
+## Full tier-5 squads the player can field (no specialists, heroes, orders or enemy-only units).
 static func foes(db: GameDB) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
 		if def.tier != 5 or def.has_tag(&"hero") or def.has_tag(&"enemy_only"):
 			continue
-		if def.has_tag(&"specialist") or def.has_tag(&"civilian"):
+		if def.has_tag(&"specialist") or def.has_tag(&"civilian") or def.has_tag(&"order"):
 			continue
 		result.append(id)
 	result.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
