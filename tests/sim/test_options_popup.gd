@@ -55,3 +55,47 @@ func test_profanity_requires_two_confirmations_and_apply() -> void:
 	assert_false(GameOptions.load_local(TEMP_OPTIONS).profane_dialogue)
 	popup.free()
 	DirAccess.remove_absolute(TEMP_OPTIONS)
+
+
+func test_defaults_and_pending_changes_without_saving() -> void:
+	var state := GameOptions.load_local(TEMP_OPTIONS)
+	state.show_fps = true
+	state.talk_intensity = 0
+	state.language = "ru"
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(state)
+	popup.open()
+	assert_false(popup.has_changes(), "the saved values are shown")
+	popup._reset_defaults()
+	assert_true(popup.has_changes())
+	assert_false(popup._fps.button_pressed, "defaults hide the frame counter")
+	assert_eq(popup._talk.selected, GameOptions.new().talk_intensity)
+	assert_eq(popup._language.selected, 1, "the language stays")
+	assert_true(state.show_fps, "nothing is saved before Apply")
+	popup._cancel()
+	popup.open()
+	assert_false(popup.has_changes(), "Back restores the saved values")
+	popup.free()
+	DirAccess.remove_absolute(TEMP_OPTIONS)
+
+
+func test_a_click_on_a_switch_row_flips_it_unless_locked() -> void:
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(GameOptions.new())
+	popup.open()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	var before := popup._fps.button_pressed
+	popup._rows[popup._fps].gui_input.emit(click)
+	assert_eq(popup._fps.button_pressed, not before, "the words of a row flip its switch")
+	popup._difficulty.select(2)
+	popup._difficulty.item_selected.emit(2)
+	var dread := popup._oaths[2]
+	assert_true(dread.disabled and dread.button_pressed, "Hard forces Dread")
+	popup._rows[dread].gui_input.emit(click)
+	assert_true(dread.button_pressed, "a locked oath stays on")
+	assert_true(popup._rows[dread].modulate.a < 1.0, "and its row is dimmed")
+	popup.free()

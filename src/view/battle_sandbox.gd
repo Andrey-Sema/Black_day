@@ -35,6 +35,7 @@ var _orders_given: int = 0
 
 
 func _ready() -> void:
+	UiTheme.install()
 	_configure_native_experiments()
 	if OS.has_feature("mobile"):
 		Engine.max_fps = 30
