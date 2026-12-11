@@ -61,6 +61,9 @@ func validate(world: SimWorld) -> String:
 	match action:
 		Action.HIRE:
 			var quote: int = assault.offers.get(kind, -1)
+			var capped := HolyOrders.field_refusal(world, 1, kind)  # the player storms as team 1
+			if not capped.is_empty():
+				return capped
 			return _afford(assault, quote, assault.room_left(), "no affordable room for this squad")
 		Action.BUY_ENGINE:
 			var price: int = assault.engine_offers.get(kind, -1)

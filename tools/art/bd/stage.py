@@ -31,6 +31,8 @@ class Stage:
         self.scene.collection.children.link(self.inked)
         self.soft = bpy.data.collections.new("soft")
         self.scene.collection.children.link(self.soft)
+        self.quiet = bpy.data.collections.new("quiet")
+        self.scene.collection.children.link(self.quiet)
 
     def cell(self, index):
         """Moves to cell `index`, lays its ground shadow catcher, returns the builder offset."""
@@ -74,6 +76,32 @@ class Stage:
         lineset.select_material_boundary = True
         lineset.select_external_contour = True
         lineset.linestyle = style
+        if self.quiet.objects:
+            # Masonry laid block by block: its outer contour only.
+            outline = settings.linesets.new("contour")
+            outline.select_by_collection = True
+            outline.collection = self.quiet
+            outline.select_silhouette = False
+            outline.select_border = False
+            outline.select_crease = False
+            outline.select_material_boundary = False
+            outline.select_external_contour = True
+            outline.linestyle = style
+
+    def holdout(self, obj):
+        """Makes `obj` cut the picture where it stands in front (a wall the game draws
+        itself): a holdout material, so it also hides the ink behind it, and no shadow."""
+        mat = bpy.data.materials.get("holdout")
+        if mat is None:
+            mat = bpy.data.materials.new("holdout")
+            mat.use_nodes = True
+            nodes = mat.node_tree.nodes
+            nodes.remove(nodes.get("Principled BSDF"))
+            cut = nodes.new("ShaderNodeHoldout")
+            mat.node_tree.links.new(cut.outputs[0], nodes.get("Material Output").inputs[0])
+        obj.data.materials.append(mat)
+        obj.visible_shadow = False
+        return obj
 
     def sheet_density(self):
         return K.SCALE

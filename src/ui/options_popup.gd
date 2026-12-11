@@ -1,17 +1,28 @@
 class_name OptionsPopup
 extends Window
+## Game options in three pages (graphics, sound, system). Every setting is a row: its name and
+## a line on what it does on the left, the control on the right; a click anywhere on a switch
+## row flips the switch. Nothing is saved until Apply; Back restores the saved values (the
+## volume sliders play live). Defaults puts the controls back to a fresh game's values,
+## keeping the language and the tutorial as they are.
 
 signal changed
 
 enum Consent { IDLE, FIRST, SECOND }
 
-const TARGET_SIZE := Vector2i(740, 720)
-const COVER := preload("res://assets/art/ui/title/title_backdrop_mobile.png")
+const TARGET_SIZE := Vector2i(820, 740)
 const PAGE_TITLES: Array[String] = ["Graphics", "Sound", "System"]
 const OATH_NAMES: Array[String] = ["Two fronts", "Night raids", "Dread"]
-const GOLD := Color("e3c795")
-const MUTED := Color("adbac3")
+const OATH_HINTS: Array[String] = [
+	"Oath: every wave also climbs a second wall section.",
+	"Oath: the enemy raids during the night.",
+	"Oath: undead wights replace the enemy reserve.",
+]
+const VOLUME_NAMES: Array[String] = ["Volume", "Music", "Effects", "Voices"]
+const GOLD := UiTheme.GOLD
+const MUTED := UiTheme.MUTED
 const LINE := Color("8d714a")
+const CONTROL_WIDTH: float = OptionRows.CONTROL_WIDTH
 
 var options: GameOptions
 var _language := OptionButton.new()
@@ -21,6 +32,8 @@ var _captions := CheckButton.new()
 var _palette := CheckButton.new()
 var _fps := CheckButton.new()
 var _frames := OptionButton.new()
+## Android only (built with the graphics page there).
+var _ground: OptionButton
 var _tutorial := CheckButton.new()
 var _oaths: Array[CheckButton] = []
 var _talk := OptionButton.new()
@@ -38,6 +51,10 @@ var _profane := CheckButton.new()
 var _consent := ConfirmationDialog.new()
 var _consent_step := Consent.IDLE
 var _draft_profane: bool = false
+var _pending := Label.new()
+var _apply := Button.new()
+## Rows by their control: a locked control dims its whole row.
+var _rows: Dictionary[Control, Control] = {}
 
 
 func build(state: GameOptions) -> void:
@@ -45,51 +62,43 @@ func build(state: GameOptions) -> void:
 	title = tr("Game options")
 	size = TARGET_SIZE
 	unresizable = true
+	borderless = true
 	close_requested.connect(_cancel)
 	if get_parent() != null:
 		get_parent().get_viewport().size_changed.connect(_fit_visible)
 	var surface := PanelContainer.new()
 	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	surface.add_theme_stylebox_override("panel", _plate(Color("161c23"), LINE, 12))
+	var frame := UiTheme.plate(UiTheme.SURFACE, LINE, 0.0, 10)
+	frame.border_width_top = 2
+	surface.add_theme_stylebox_override("panel", frame)
 	add_child(surface)
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 10)
+	layout.add_theme_constant_override("separation", 0)
 	surface.add_child(layout)
-	_add_cover(layout)
+	OptionRows.add_cover(layout, _cancel)
+	var margin := MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side: StringName in [&"margin_left", &"margin_right", &"margin_bottom"]:
+		margin.add_theme_constant_override(side, 16)
+	margin.add_theme_constant_override(&"margin_top", 10)
+	layout.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	margin.add_child(column)
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tabs.tab_alignment = TabBar.ALIGNMENT_CENTER
-	_tabs.add_theme_stylebox_override("panel", _plate(Color("10151c"), Color("48464a"), 0))
-	_tabs.add_theme_stylebox_override("tab_selected", _plate(Color("3a3028"), LINE, 10))
-	_tabs.add_theme_stylebox_override(
-		"tab_unselected", _plate(Color("202933"), Color("4d5661"), 10)
-	)
-	_tabs.add_theme_color_override("font_selected_color", GOLD)
-	layout.add_child(_tabs)
+	column.add_child(_tabs)
 	_build_graphics(_page("Graphics"), state)
 	_build_sound(_page("Sound"), state)
 	_build_system(_page("System"), state)
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_END
-	footer.add_theme_constant_override("separation", 8)
-	layout.add_child(footer)
-	var back := Button.new()
-	back.text = "Back"
-	back.custom_minimum_size = Vector2(110, 40)
-	back.pressed.connect(_cancel)
-	footer.add_child(back)
-	var apply_button := Button.new()
-	apply_button.text = "Apply"
-	apply_button.custom_minimum_size = Vector2(110, 40)
-	apply_button.add_theme_stylebox_override("normal", _plate(Color("55412b"), LINE, 4))
-	apply_button.add_theme_stylebox_override("hover", _plate(Color("725632"), GOLD, 4))
-	apply_button.pressed.connect(_save)
-	footer.add_child(apply_button)
+	_add_footer(column)
 	_awards.exclusive = false
 	add_child(_awards)
 	_consent.exclusive = true
 	_consent.confirmed.connect(_confirm_profane)
 	_consent.canceled.connect(_cancel_profane)
 	add_child(_consent)
+	_watch_changes()
 	hide()
 
 
@@ -106,6 +115,7 @@ func open() -> void:
 		show()
 	else:
 		popup_centered_clamped(TARGET_SIZE, 0.94)
+	_apply.grab_focus.call_deferred()
 
 
 func _fit_visible() -> void:
@@ -119,30 +129,33 @@ func _fit_embedded() -> void:
 	position = bounds.position + Vector2i(Vector2(bounds.size - size) * 0.5)
 
 
-func _add_cover(layout: VBoxContainer) -> void:
-	var header := Control.new()
-	header.custom_minimum_size.y = 85
-	layout.add_child(header)
-	var art := TextureRect.new()
-	art.texture = COVER
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(art)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color("0b1119b8")
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var label := Label.new()
-	label.text = "Game options"
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 30)
-	label.add_theme_color_override("font_color", GOLD)
-	header.add_child(label)
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func _add_footer(column: VBoxContainer) -> void:
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 10)
+	column.add_child(footer)
+	var defaults := Button.new()
+	defaults.text = "Defaults"
+	defaults.tooltip_text = "Put every setting back as in a new game (the language stays)."
+	defaults.custom_minimum_size = Vector2(120, 42)
+	defaults.pressed.connect(_reset_defaults)
+	footer.add_child(defaults)
+	_pending.text = "Unsaved changes"
+	_pending.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pending.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_pending.add_theme_color_override("font_color", UiTheme.ACCENT)
+	_pending.add_theme_font_size_override("font_size", 14)
+	_pending.modulate.a = 0.0
+	footer.add_child(_pending)
+	var back := Button.new()
+	back.text = "Back"
+	back.custom_minimum_size = Vector2(120, 42)
+	back.pressed.connect(_cancel)
+	footer.add_child(back)
+	_apply.text = "Apply"
+	_apply.custom_minimum_size = Vector2(140, 42)
+	UiTheme.primary(_apply)
+	_apply.pressed.connect(_save)
+	footer.add_child(_apply)
 
 
 func _page(caption: String) -> VBoxContainer:
@@ -153,116 +166,217 @@ func _page(caption: String) -> VBoxContainer:
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side: StringName in [&"margin_left", &"margin_top", &"margin_right", &"margin_bottom"]:
-		margin.add_theme_constant_override(side, 14)
+		margin.add_theme_constant_override(side, 12)
 	scroll.add_child(margin)
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
+	body.add_theme_constant_override("separation", 6)
 	margin.add_child(body)
 	return body
 
 
 func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 	_heading(body, "Display and interface")
-	_picker(body, "Interface scale", _scale, ["85%", "100%", "115%", "130%"], state.interface_scale)
 	_picker(
-		body, "Window", _window, ["Windowed", "Full screen", "Borderless"], int(state.window_mode)
+		body,
+		"Interface scale",
+		"Size of the buttons and text.",
+		_scale,
+		["85%", "100%", "115%", "130%"],
+		state.interface_scale
+	)
+	_picker(
+		body,
+		"Window",
+		"A window, the full screen, or a borderless window over the whole screen.",
+		_window,
+		["Windowed", "Full screen", "Borderless"],
+		int(state.window_mode)
 	)
 	if OS.has_feature("android"):
 		_picker(
 			body,
 			"Frame limit",
+			"A frame limit may reduce heat and battery use.",
 			_frames,
 			["System default", "30", "60", "90"],
 			state.android_frame_limit
 		)
-		_frames.tooltip_text = "A frame limit may reduce heat and battery use."
+		_ground = OptionButton.new()
+		_picker(
+			body,
+			"Ground detail",
+			"Lower ground detail paints the terrain faster on a phone.",
+			_ground,
+			["Full", "75%", "50%"],
+			state.android_ground_detail
+		)
 	else:
 		_picker(
 			body,
 			"Frame limit",
+			"Fewer frames per second keep the computer cooler and quieter.",
 			_frames,
 			["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
 			state.frame_limit
 		)
-		_frames.tooltip_text = "Fewer frames per second keep the computer cooler and quieter."
-	_toggle(body, _fps, "Show frames per second", state.show_fps)
-	_toggle(body, _palette, "Blue and orange teams", state.color_safe)
+	_heading(body, "Readability")
+	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
+	_toggle(
+		body,
+		_palette,
+		"Blue and orange teams",
+		"Team colours that stay apart for colour-blind players.",
+		state.color_safe
+	)
 	_window.disabled = OS.has_feature("mobile")
 	_frames.disabled = OS.has_feature("mobile") and not OS.has_feature("android")
 
 
 func _build_sound(body: VBoxContainer, state: GameOptions) -> void:
 	_heading(body, "Audio levels")
-	var names: Array[String] = ["Volume", "Music", "Effects", "Voices"]
-	for i in names.size():
-		_volumes.append(_slider(body, names[i], state.volumes[i], i))
-	_toggle(body, _captions, "Sound captions", state.captions)
-	_toggle(body, _mumble, "Soldiers mumble their lines", state.talk_voices)
-	_mumble.tooltip_text = "Bubbles are spoken in made-up words, heard when zoomed in."
+	for i in VOLUME_NAMES.size():
+		_volumes.append(_slider(body, VOLUME_NAMES[i], state.volumes[i], i))
+	_heading(body, "Speech and captions")
+	_toggle(
+		body,
+		_captions,
+		"Sound captions",
+		"Words on the screen for the important sounds.",
+		state.captions
+	)
+	_toggle(
+		body,
+		_mumble,
+		"Soldiers mumble their lines",
+		"Bubbles are spoken in made-up words, heard when zoomed in.",
+		state.talk_voices
+	)
 
 
 func _build_system(body: VBoxContainer, state: GameOptions) -> void:
 	_heading(body, "Campaign and controls")
-	_picker(body, "Language", _language, ["English", "Русский"], int(state.language == "ru"))
+	_picker(
+		body,
+		"Language",
+		"The language of the menus, the story and the soldiers.",
+		_language,
+		["English", "Русский"],
+		int(state.language == "ru")
+	)
 	_picker(
 		body,
 		"Campaign challenge",
+		"How hard the battles of a campaign are.",
 		_difficulty,
 		["Story", "Standard difficulty", "Hard"],
 		state.challenge + 1
 	)
-	_toggle(body, _confine, "Keep the cursor in the window (edge scrolling)", state.confine_cursor)
+	_toggle(
+		body,
+		_confine,
+		"Keep the cursor in the window (edge scrolling)",
+		"The map scrolls when the cursor touches the edge of the window.",
+		state.confine_cursor
+	)
 	_confine.disabled = OS.has_feature("mobile")
-	_toggle(body, _tutorial, "Show the tutorial", not state.tutorial_done)
-	_toggle(body, _hints, "Hints at first sight (pause the battle)", state.battle_hints)
-	_hints.tooltip_text = "Switching them on again shows every hint once more."
+	_toggle(
+		body,
+		_tutorial,
+		"Show the tutorial",
+		"The lessons of the first morning are shown again.",
+		not state.tutorial_done
+	)
+	_toggle(
+		body,
+		_hints,
+		"Hints at first sight (pause the battle)",
+		"Switching them on again shows every hint once more.",
+		state.battle_hints
+	)
+	_heading(body, "Oaths")
+	var note := Label.new()
+	note.text = "The Hard challenge and the Oathbound difficulty force Two fronts and Dread."
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_color_override("font_color", MUTED)
+	note.add_theme_font_size_override("font_size", 14)
+	body.add_child(note)
 	_selected_oaths = state.oaths
 	for i in OATH_NAMES.size():
 		var toggle := CheckButton.new()
-		_toggle(body, toggle, OATH_NAMES[i], (state.oaths & (1 << i)) != 0)
+		_toggle(body, toggle, OATH_NAMES[i], OATH_HINTS[i], (state.oaths & (1 << i)) != 0)
 		toggle.toggled.connect(_set_oath.bind(1 << i))
 		_oaths.append(toggle)
 	_difficulty.item_selected.connect(_lock_oaths)
 	_lock_oaths(_difficulty.selected)
 	_heading(body, "Soldier dialogue")
-	_picker(body, "Soldier chatter", _talk, ["Off", "Rare", "Normal", "All"], state.talk_intensity)
-	_talk.tooltip_text = "Speech bubbles over the soldiers. Words still move morale when hidden."
-	_toggle(body, _meta, "Soldiers may wink at the player", state.talk_meta)
-	_toggle(body, _aware, "Self-aware soldiers affect morale", state.awareness)
-	_aware.tooltip_text = "A rule of new battles: rare soldiers notice that they are drawn."
+	_picker(
+		body,
+		"Soldier chatter",
+		"Speech bubbles over the soldiers. Words still move morale when hidden.",
+		_talk,
+		["Off", "Rare", "Normal", "All"],
+		state.talk_intensity
+	)
+	_toggle(
+		body,
+		_meta,
+		"Soldiers may wink at the player",
+		"Rare lines that know they are in a game.",
+		state.talk_meta
+	)
+	_toggle(
+		body,
+		_aware,
+		"Self-aware soldiers affect morale",
+		"A rule of new battles: rare soldiers notice that they are drawn.",
+		state.awareness
+	)
 	_draft_profane = state.profane_dialogue
-	_toggle(body, _profane, "Allow partially censored profanity", _draft_profane)
+	_toggle(
+		body,
+		_profane,
+		"Allow partially censored profanity",
+		"Optional strong language in soldier dialogue. Off by default.",
+		_draft_profane
+	)
 	_profane.toggled.connect(_request_profane)
-	var hint := Label.new()
-	hint.text = "Optional strong language in soldier dialogue. Off by default."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_color_override("font_color", MUTED)
-	body.add_child(hint)
+	_heading(body, "Progress")
 	var award_button := Button.new()
-	award_button.text = "Achievements"
+	award_button.text = "Show"
+	award_button.custom_minimum_size = Vector2(CONTROL_WIDTH * 0.6, 38.0)
 	award_button.pressed.connect(_show_awards)
-	body.add_child(award_button)
+	_row(body, "Achievements", "What you have earned so far.", award_button)
 
 
-static func _heading(body: VBoxContainer, key: String) -> void:
-	var label := Label.new()
-	label.text = key
-	label.add_theme_color_override("font_color", GOLD)
-	label.add_theme_font_size_override("font_size", 20)
-	body.add_child(label)
+func _heading(body: VBoxContainer, key: String) -> void:
+	OptionRows.add_heading(body, key)
 
 
-static func _plate(color: Color, edge: Color, padding: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = edge
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(6)
-	style.content_margin_left = padding
-	style.content_margin_right = padding
-	style.content_margin_top = padding
-	style.content_margin_bottom = padding
-	return style
+func _row(body: VBoxContainer, title_text: String, hint: String, control: Control) -> void:
+	_rows[control] = OptionRows.add_row(body, title_text, hint, control)
+
+
+func _picker(
+	body: VBoxContainer,
+	title_text: String,
+	hint: String,
+	picker: OptionButton,
+	items: Array,
+	index: int
+) -> void:
+	_rows[picker] = OptionRows.add_picker(body, title_text, hint, picker, items, index)
+
+
+func _slider(body: VBoxContainer, title_text: String, value: int, index: int) -> HSlider:
+	var slider := OptionRows.add_slider(body, title_text, value)
+	slider.value_changed.connect(_preview_volume.bind(index))
+	return slider
+
+
+func _toggle(
+	body: VBoxContainer, button: CheckButton, text: String, hint: String, value: bool
+) -> void:
+	_rows[button] = OptionRows.add_toggle(body, button, text, hint, value)
 
 
 func _request_profane(enabled: bool) -> void:
@@ -296,6 +410,7 @@ func _confirm_profane() -> void:
 		_consent_step = Consent.IDLE
 		_draft_profane = true
 		_profane.set_pressed_no_signal(true)
+		_mark_pending()
 
 
 func _show_second_confirmation() -> void:
@@ -307,32 +422,51 @@ func _cancel_profane() -> void:
 	_consent_step = Consent.IDLE
 	_consent.hide()
 	_profane.set_pressed_no_signal(_draft_profane)
+	_mark_pending()
 
 
 func _restore() -> void:
+	_show_values(options)
 	_draft_profane = options.profane_dialogue
 	_cancel_profane()
-	_language.select(int(options.language == "ru"))
-	_scale.select(options.interface_scale)
-	_difficulty.select(options.challenge + 1)
-	_frames.select(
-		options.android_frame_limit if OS.has_feature("android") else options.frame_limit
-	)
-	_window.select(int(options.window_mode))
-	_talk.select(options.talk_intensity)
-	_fps.set_pressed_no_signal(options.show_fps)
-	_confine.set_pressed_no_signal(options.confine_cursor)
-	_captions.set_pressed_no_signal(options.captions)
-	_tutorial.set_pressed_no_signal(not options.tutorial_done)
-	_hints.set_pressed_no_signal(options.battle_hints)
-	_palette.set_pressed_no_signal(options.color_safe)
-	_meta.set_pressed_no_signal(options.talk_meta)
-	_mumble.set_pressed_no_signal(options.talk_voices)
-	_aware.set_pressed_no_signal(options.awareness)
-	_selected_oaths = options.oaths
+
+
+## Shows [param source] in the controls (the profanity draft is handled by the caller).
+func _show_values(source: GameOptions) -> void:
+	_language.select(int(source.language == "ru"))
+	_scale.select(source.interface_scale)
+	_difficulty.select(source.challenge + 1)
+	_frames.select(source.android_frame_limit if OS.has_feature("android") else source.frame_limit)
+	if _ground != null:
+		_ground.select(source.android_ground_detail)
+	_window.select(int(source.window_mode))
+	_talk.select(source.talk_intensity)
+	_fps.set_pressed_no_signal(source.show_fps)
+	_confine.set_pressed_no_signal(source.confine_cursor)
+	_captions.set_pressed_no_signal(source.captions)
+	_tutorial.set_pressed_no_signal(not source.tutorial_done)
+	_hints.set_pressed_no_signal(source.battle_hints)
+	_palette.set_pressed_no_signal(source.color_safe)
+	_meta.set_pressed_no_signal(source.talk_meta)
+	_mumble.set_pressed_no_signal(source.talk_voices)
+	_aware.set_pressed_no_signal(source.awareness)
+	_selected_oaths = source.oaths
 	_lock_oaths(_difficulty.selected)
 	for i in _volumes.size():
-		_volumes[i].value = options.volumes[i]
+		_volumes[i].value = source.volumes[i]
+	_mark_pending()
+
+
+func _reset_defaults() -> void:
+	if _consent_step != Consent.IDLE:
+		return
+	var fresh := GameOptions.new()
+	fresh.language = options.language
+	fresh.tutorial_done = options.tutorial_done
+	_show_values(fresh)
+	_draft_profane = fresh.profane_dialogue
+	_profane.set_pressed_no_signal(_draft_profane)
+	_mark_pending()
 
 
 func _set_oath(enabled: bool, flag: int) -> void:
@@ -345,6 +479,8 @@ func _lock_oaths(index: int) -> void:
 		var forced := index == 2 and (flag & AssaultDirector.HARD_OATHS) != 0
 		_oaths[i].disabled = forced
 		_oaths[i].set_pressed_no_signal(forced or (_selected_oaths & flag) != 0)
+		if _rows.has(_oaths[i]):
+			_rows[_oaths[i]].modulate.a = 0.6 if forced else 1.0
 
 
 func _show_awards() -> void:
@@ -370,84 +506,70 @@ func _preview_volume(value: float, index: int) -> void:
 func _save() -> void:
 	if _consent_step != Consent.IDLE:
 		return
-	for i in _volumes.size():
-		options.volumes[i] = roundi(_volumes[i].value)
-	options.window_mode = _window.selected as GameOptions.WindowMode
-	options.confine_cursor = _confine.button_pressed
-	if _hints.button_pressed and not options.battle_hints:
-		options.seen_hints.clear()  # switched on again: every hint once more
-	options.battle_hints = _hints.button_pressed
-	options.language = "ru" if _language.selected == 1 else "en"
-	options.interface_scale = _scale.selected
-	options.challenge = _difficulty.selected - 1
-	if OS.has_feature("android"):
-		options.android_frame_limit = _frames.selected
-	else:
-		options.frame_limit = _frames.selected
-	options.show_fps = _fps.button_pressed
-	options.captions = _captions.button_pressed
-	options.tutorial_done = not _tutorial.button_pressed
-	options.color_safe = _palette.button_pressed
-	options.talk_intensity = _talk.selected
-	options.talk_meta = _meta.button_pressed
-	options.talk_voices = _mumble.button_pressed
-	options.profane_dialogue = _draft_profane
-	options.awareness = _aware.button_pressed
-	options.oaths = _selected_oaths
+	_write(options)
 	options.save_local()
 	TranslationServer.set_locale(options.language)
 	title = tr("Game options")
+	_mark_pending()
 	changed.emit()
 	hide()
 
 
-static func _picker(
-	body: VBoxContainer, title_text: String, picker: OptionButton, items: Array, index: int
-) -> void:
-	var row := HBoxContainer.new()
-	body.add_child(row)
-	var label := Label.new()
-	label.text = title_text
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(label)
-	for item: String in items:
-		picker.add_item(item)
-	picker.select(index)
-	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(picker)
+## Copies the controls into [param target].
+func _write(target: GameOptions) -> void:
+	for i in _volumes.size():
+		target.volumes[i] = roundi(_volumes[i].value)
+	target.window_mode = _window.selected as GameOptions.WindowMode
+	target.confine_cursor = _confine.button_pressed
+	if _hints.button_pressed and not target.battle_hints:
+		target.seen_hints.clear()  # switched on again: every hint once more
+	target.battle_hints = _hints.button_pressed
+	target.language = "ru" if _language.selected == 1 else "en"
+	target.interface_scale = _scale.selected
+	target.challenge = _difficulty.selected - 1
+	if OS.has_feature("android"):
+		target.android_frame_limit = _frames.selected
+		if _ground != null:
+			target.android_ground_detail = _ground.selected
+	else:
+		target.frame_limit = _frames.selected
+	target.show_fps = _fps.button_pressed
+	target.captions = _captions.button_pressed
+	target.tutorial_done = not _tutorial.button_pressed
+	target.color_safe = _palette.button_pressed
+	target.talk_intensity = _talk.selected
+	target.talk_meta = _meta.button_pressed
+	target.talk_voices = _mumble.button_pressed
+	target.profane_dialogue = _draft_profane
+	target.awareness = _aware.button_pressed
+	target.oaths = _selected_oaths
 
 
-func _slider(body: VBoxContainer, title_text: String, value: int, index: int) -> HSlider:
-	var row := HBoxContainer.new()
-	body.add_child(row)
-	var label := Label.new()
-	label.text = title_text
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(label)
-	var slider := HSlider.new()
-	slider.min_value = 0
-	slider.max_value = 100
-	slider.step = 5
-	slider.value = value
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.custom_minimum_size.x = 85
-	row.add_child(slider)
-	var shown := Label.new()
-	shown.custom_minimum_size.x = 48.0
-	shown.text = "%d%%" % value
-	row.add_child(shown)
-	slider.value_changed.connect(func(v: float) -> void: shown.text = "%d%%" % roundi(v))
-	slider.value_changed.connect(_preview_volume.bind(index))
-	return slider
+## True when the controls differ from the saved options.
+func has_changes() -> bool:
+	if options == null:
+		return false
+	var draft := GameOptions.new()
+	draft.apply(options.snapshot())
+	_write(draft)
+	return draft.snapshot() != options.snapshot()
 
 
-static func _toggle(body: VBoxContainer, button: CheckButton, text: String, value: bool) -> void:
-	button.text = text
-	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.tooltip_text = text
-	button.custom_minimum_size.y = 34
-	button.button_pressed = value
-	body.add_child(button)
+func _mark_pending() -> void:
+	_pending.modulate.a = 1.0 if has_changes() else 0.0
+
+
+func _watch_changes() -> void:
+	var refresh := func(_value: Variant = null) -> void: _mark_pending.call_deferred()
+	for picker: OptionButton in [_language, _scale, _difficulty, _frames, _talk, _window]:
+		picker.item_selected.connect(refresh)
+	if _ground != null:
+		_ground.item_selected.connect(refresh)
+	var switches: Array[CheckButton] = [
+		_captions, _palette, _fps, _tutorial, _meta, _mumble, _aware, _confine, _hints
+	]
+	switches.append_array(_oaths)
+	for toggle: CheckButton in switches:
+		toggle.toggled.connect(refresh)
+	for slider: HSlider in _volumes:
+		slider.value_changed.connect(refresh)

@@ -57,6 +57,7 @@ func install(world: SimWorld) -> void:
 	var wall := siege.fortress
 	_wall_x = wall.x
 	_gate_y = wall.segments[wall.gate_index].center()
+	_install_water(world)
 	# The march fortress already has two front and two rear gates. Scenario-specific
 	# openings still apply to legacy fields, not to the fixed four-gate perimeter.
 	if wall.ring == null:
@@ -69,6 +70,27 @@ func install(world: SimWorld) -> void:
 		gate.leaves_open = true
 		camp_id = siege.add_machine(&"field_camp", gate.index, wall.face(gate, 1, 118.0)).id
 	siege.message("%s · %s · %s", description_parts())
+
+
+func _install_water(world: SimWorld) -> void:
+	if terrain != "ford" and terrain != "port" and layout != "river":
+		return
+	var field := world.bounds
+	var water := FrontWater.new(field)
+	if terrain == "ford":
+		water.add_band(FORD_X - FORD_HALF_WIDTH, FORD_X + FORD_HALF_WIDTH, _gate_y, FORD_BANK)
+	elif terrain == "port":
+		var shore := field.position.y + field.size.y * PORT_DEPTH_SHARE
+		water.add_area(Rect2(PORT_X, shore, field.end.x - PORT_X, field.end.y - shore))
+	if layout == "river":
+		water.add_band(
+			_wall_x + front_rules.river_near,
+			_wall_x + front_rules.river_far,
+			_gate_y,
+			front_rules.causeway_half
+		)
+	if not water.areas.is_empty():
+		water.install(world)
 
 
 func update(world: SimWorld) -> void:

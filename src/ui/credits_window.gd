@@ -18,29 +18,40 @@ func _init() -> void:
 	visible = false
 	min_size = Vector2i(560, 360)
 	close_requested.connect(hide)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for edge: String in ["left", "top", "right", "bottom"]:
-		margin.add_theme_constant_override("margin_" + edge, 16)
-	add_child(margin)
+	var surface := PanelContainer.new()
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	surface.add_theme_stylebox_override(
+		"panel", UiTheme.plate(UiTheme.SURFACE, Color.TRANSPARENT, 18.0, 0, 0)
+	)
+	add_child(surface)
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 10)
-	margin.add_child(content)
+	content.add_theme_constant_override("separation", 12)
+	surface.add_child(content)
+	content.add_child(UiTheme.heading("Music and sounds", 22))
+	var sheet := PanelContainer.new()
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sheet.add_theme_stylebox_override(
+		"panel", UiTheme.plate(Color("14171c"), Color("2f3238"), 14.0, 6)
+	)
+	content.add_child(sheet)
 	_text.bbcode_enabled = true
 	_text.selection_enabled = true
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_text.add_theme_constant_override("line_separation", 4)
 	_text.meta_clicked.connect(_open_link)
-	content.add_child(_text)
+	sheet.add_child(_text)
 	var done := Button.new()
 	done.text = "Close"
+	done.custom_minimum_size = Vector2(130.0, 40.0)
 	done.size_flags_horizontal = Control.SIZE_SHRINK_END
+	UiTheme.primary(done)
 	done.pressed.connect(hide)
 	content.add_child(done)
 
 
 func open() -> void:
 	_text.text = page(sections())
-	popup_centered(Vector2i(720, 600))
+	popup_centered(Vector2i(760, 640))
 
 
 ## The sections of data/credits.json: {title, entries: [{work, author, source, license,
@@ -65,7 +76,12 @@ static func page(list: Array[Dictionary]) -> String:
 	lines.append(TranslationServer.translate("Music and sounds of Black Day are the work of:"))
 	for section in list:
 		lines.append("")
-		lines.append("[b]%s[/b]" % TranslationServer.translate(str(section.get("title", ""))))
+		lines.append(
+			(
+				"[color=#f0cf8e][b]%s[/b][/color]"
+				% TranslationServer.translate(str(section.get("title", "")))
+			)
+		)
 		var entries: Variant = section.get("entries", [])
 		if not entries is Array:
 			continue

@@ -12,6 +12,10 @@
 # after losing town.mercenary_flee_percent of its men.
 # ranks: ranks the squad forms. cost_gold: price of the WHOLE squad.
 # tags/bonus_vs use '|' as separator, bonus_vs format tag:multiplier.
+# tags "order" / "steadfast" (0.26.0): the holy orders, hidden from the player while rules.json
+# orders.open is 0; steadfast squads never break and the undead do not frighten them.
+# Sword of Faith and Bolts of Badh-Rodakh: swordmaster and crossbowman +40%; the Patriarch: a
+# fire mage squad's health and fire x2.5 in one man, two actions a second (HolyOrders).
 # march_speed = regular player march, px/s before formation/terrain; speed = archived replay base.
 id,branch,tier,role,max_hp,armor,speed,radius,damage,damage_type,armor_pierce,attack_range,attack_interval,sight_range,projectile,projectile_speed,spread,melee_damage,charge_bonus,crit_chance,crit_mult,squad_size,ranks,cost_gold,morale,tags,bonus_vs,march_speed
 militia,swords,1,melee,86,0,28.8,11,8,blade,0,26,1.0,300,none,0,0,0,0,3,1.5,8,2,100,44,infantry,,25
@@ -79,3 +83,6 @@ stradiot,cavalry,3,ranged,280,5,57,16,56,pierce,0.48,238,2.5,395,bolt,900,23,16,
 landsknecht,swords,4,melee,261,5,24.1,13,27,blade,0.22,33,1.28,340,none,0,0,0,0,8,2,5,1,400,66,infantry|armored|mercenary,polearm:1.55,18.5
 janissary,shooters,4,ranged,142,2,27.9,11,78,shot,0.7,340,3.35,400,bullet,1800,24,8,0,6,2,5,1,300,50,infantry|ranged|gunpowder|mercenary,armored:1.2,22
 cuirassier,cavalry,5,melee,551,10,73.6,17,44,pierce,0.3,34,1.4,400,none,0,0,0,1.5,6,1.6,4,1,390,81,cavalry|armored|mercenary,infantry:1.4,66
+faith_sword,swords,5,melee,392,11,26.6,13,41,blade,0.25,30,1.04,350,none,0,0,0,0,18,1.8,6,2,330,136,infantry|armored|elite|order|steadfast,specialist:1.55,17
+badh_rodakh,shooters,5,ranged,129,4,27.9,11,48,pierce,0.7,372,3.2,440,bolt,700,26,8,0,8,1.7,6,1,330,85,infantry|ranged|elite|order|steadfast,armored:1.3|flyer:1.35,23.5
+patriarch,mages,5,ranged,1500,5,28.8,13,63,magic,0.45,370,0.5,435,bolt,640,25,13,0,0,1.0,1,1,500,170,infantry|ranged|mage|magic_fire|order|steadfast|patriarch,armored:1.3,26

@@ -1,0 +1,95 @@
+name: Package Android APK
+
+# The release APK for a phone (tools/release/build.sh android-apk): release engine and release
+# native kernels, arm64. Run by hand from the Actions tab, or on a pull request that changes how
+# the APK is packaged. Without a release keystore it is signed with a fresh debug key, so a newer
+# APK from another run needs the old one uninstalled first.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/android-apk.yml
+      - tools/release/**
+      - export_presets.cfg
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned NDK r28b and SCons
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/android-ndk-r28b-linux.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/android-ndk-r28b-linux.zip -o "$archive"
+          echo "e9f2759862cecfd48c20bbb7d8cfedbb020f4d91b5f78d9a2fc106f7db3c27ed  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/android-ndk-r28b" >> "$GITHUB_ENV"
+          python -m pip install scons
+      - name: Build Android native libraries
+        run: JOBS=4 tools/build_native.sh android
+      - name: Install Godot and Android export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          target="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$target"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            'templates/android_release.apk' 'templates/android_debug.apk' \
+            'templates/version.txt' -d "$target"
+          rm "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" \
+            "Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+      - name: Point the editor at the Android SDK and make a debug key
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls "$sdk/build-tools"
+          GODOT_SILENCE_ROOT_WARNING=1 godot --headless --path . --import --quiet
+          settings="$(ls "$HOME"/.config/godot/editor_settings-4*.tres | head -1)"
+          python3 - "$settings" "$sdk" "$JAVA_HOME" <<'PY'
+          import sys
+          from pathlib import Path
+          path, sdk, java = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+          wanted = {"export/android/android_sdk_path": sdk, "export/android/java_sdk_path": java}
+          lines = [line for line in path.read_text().splitlines()
+                   if line.split(" = ")[0] not in wanted]
+          lines += [f'{key} = "{value}"' for key, value in wanted.items()]
+          path.write_text("\n".join(lines) + "\n")
+          PY
+          keystores="$HOME/.local/share/godot/keystores"
+          mkdir -p "$keystores"
+          # The editor may already have made its debug key during the import above.
+          if [ ! -f "$keystores/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$keystores/debug.keystore" -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Build the release APK
+        run: |
+          tools/release/build.sh android-apk
+          version="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)"
+          echo "RELEASE_DIR=export/$version" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: black-day-android-apk
+          path: |
+            ${{ env.RELEASE_DIR }}/BlackDay.apk
+            ${{ env.RELEASE_DIR }}/BlackDay.apk.sha256
+          if-no-files-found: error

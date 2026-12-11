@@ -98,7 +98,7 @@ func refresh(world: SimWorld, state: CampaignState, show: bool = true) -> void:
 	_info.text = tr("Gold %d · squads you may still hire tonight: %d") % [gold, left]
 	for kind: StringName in _buttons:
 		var button := _buttons[kind]
-		var refusal := CampaignBattle.raid_refusal(state, world.db.get_unit(kind))
+		var refusal := HolyOrders.raid_refusal(state, world, kind)
 		var quoted := supplies.raid_price(kind)
 		_prices[kind] = quoted if quoted >= 0 else state.hire_price(world.db.get_unit(kind))
 		button.text = "%s · %d g" % [UiText.unit(kind), _prices[kind]]

@@ -61,9 +61,28 @@ class Builder:
     def scaled(self, pivot, factor):
         """Pieces made inside grow by `factor` (a number or x, y, z) about `pivot` when the
         block ends: a trade's sign prop drawn larger than life, as the painted buildings do,
-        so it reads at the game's size. Pieces are marked in an int layer as they are made
-        (vertex references and index ranges do not survive cones and icospheres, which free
-        vertices); a nested block hands its pieces to the outer one when it ends."""
+        so it reads at the game's size."""
+        p = Vector(pivot)
+        f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
+        with self._moved(lambda d: p + Vector((d.x * f.x, d.y * f.y, d.z * f.z)), p):
+            yield
+
+    @contextmanager
+    def turned(self, pivot, angle):
+        """Pieces made inside turn by `angle` (radians, counter-clockwise from above) about
+        the vertical through `pivot` when the block ends: a dormer built on the south face
+        and carried round to the next face of a polygon."""
+        p = Vector(pivot)
+        c, s = math.cos(angle), math.sin(angle)
+        with self._moved(lambda d: p + Vector((d.x * c - d.y * s, d.x * s + d.y * c, d.z)), p):
+            yield
+
+    @contextmanager
+    def _moved(self, move, pivot):
+        """Applies `move` (offset from `pivot` -> new position) to the pieces made inside.
+        Pieces are marked in an int layer as they are made (vertex references and index
+        ranges do not survive cones and icospheres, which free vertices); a nested block
+        hands its pieces to the outer one when it ends."""
         self._blocks += 1
         block = self._blocks
         outer = self._open[-1] if self._open else 0
@@ -72,14 +91,11 @@ class Builder:
             yield
         finally:
             self._open.pop()
-            p = Vector(pivot)
-            f = Vector(factor if isinstance(factor, (tuple, list)) else (factor,) * 3)
             for bm, _, _ in self._meshes.values():
                 mark = bm.verts.layers.int["block"]
                 for v in bm.verts:
                     if v[mark] == block:
-                        d = v.co - p
-                        v.co = p + Vector((d.x * f.x, d.y * f.y, d.z * f.z))
+                        v.co = move(v.co - pivot)
                         v[mark] = outer
 
     def box(self, mat, center, size, rot=(0.0, 0.0, 0.0), variation=None):
@@ -118,12 +134,14 @@ class Builder:
             bm.faces.new([made[i] for i in face])
         return self._tag(made, layer, variation)
 
-    def finish(self, collection=None, bevel=None, soft=None):
+    def finish(self, collection=None, bevel=None, soft=None, quiet=None):
         """Makes the objects: heights scaled to Blender z, a thin bevel on every arris so the
         sun catches it, flat shading (the pieces are cut, not moulded). Soft materials (straw,
         hay: `material["soft"]`) are shaded smooth, not bevelled, and go to the `soft`
         collection, which bd.stage leaves without ink: a line on every bundle makes thatch
-        read as boards."""
+        read as boards. Quiet materials (`material["quiet"]`: masonry laid block by block)
+        go to the `quiet` collection, which bd.stage inks on the outer contour only: a line
+        round every stone reads as a brick drawing."""
         width = self.bevel if bevel is None else bevel
         objects = []
         for name, (bm, _, mat) in self._meshes.items():
@@ -139,6 +157,8 @@ class Builder:
             mesh.materials.append(mat)
             is_soft = bool(mat.get("soft"))
             home = soft if is_soft and soft is not None else collection
+            if mat.get("quiet") and quiet is not None:
+                home = quiet
             (home or bpy.context.scene.collection).objects.link(obj)
             if is_soft:
                 for poly in mesh.polygons:
@@ -824,3 +844,369 @@ def bed(b, soil, plant, x, y, w, d, clumps=6, flower=None):
         ball(b, plant, (px, py, 2.2 + size * .4), size)
         if flower is not None and i % 2 == 0:
             ball(b, flower, (px + rng.uniform(-.5, .5), py - .6, 3.4 + size * .5), size * .45)
+
+
+# ------------------------------------------------------------------------ castle towers ---
+# Pieces of the ring castle's towers (tools/art/bake_castle.py): straight faces laid in
+# coursed stone at any angle (polygonal towers, bastions), string courses, machicolations,
+# timber hoardings, many-sided roofs and the gate where a wall walk enters a tower. Outlines
+# are lists of (x, y) counter-clockwise seen from above; a face is seen when it turns south.
+
+def face_seen(p0, p1, margin=.35):
+    """Whether the straight face p0 -> p1 of a counter-clockwise outline turns to the camera."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dy) or 1.0
+    return -dx / length < math.sin(margin)  # outward normal (dy, -dx): its y below the margin
+
+
+def face_ashlar(b, mat, p0, p1, z0, z1, course=3.2, gap=.32, depth=1.8, rough=.22,
+                long=(1.3, 2.4), lean=0.0, holes=()):
+    """Coursed stone on one straight face from p0 to p1 (outward to the right of the run),
+    blocks centred on the face line. `lean` sets the face back per unit of height (a battered
+    plinth or bastion): the course at height z stands `lean * (z - z0)` inside the line.
+    `holes` are functions (z_lo, z_hi) -> (s_lo, s_hi) or None: the span along the face an
+    opening (a door and its surround) takes in that course; blocks stop at its edges."""
+    rng = b.rng
+    a, c = Vector((*p0, 0)), Vector((*p1, 0))
+    run = c - a
+    length = run.length
+    t = run / length
+    out = Vector((t.y, -t.x, 0))
+    z = z0
+    row = 0
+    while z < z1 - .5:
+        h = min(course * rng.uniform(.85, 1.15), z1 - z)
+        inset = lean * (z + h / 2 - z0)
+        s = -depth / 2 - (rng.uniform(.25, .75) * course if row % 2 else 0)
+        while s < length + depth / 2 - .3:
+            piece = course * rng.uniform(*long)
+            spans = [(max(s, -depth / 2), min(s + piece, length + depth / 2))]
+            for hole in holes:
+                cut = hole(z, z + h)
+                if cut:
+                    spans = [part for lo, hi in spans
+                             for part in ((lo, min(hi, cut[0])), (max(lo, cut[1]), hi))]
+            for lo, hi in spans:
+                if hi - lo > .6:
+                    at = a + t * ((lo + hi) / 2) + out * (rng.uniform(-rough, rough) - inset)
+                    at.z = z + h / 2
+                    up = Vector((0, 0, 1)) - out * lean
+                    _oriented(b, mat, at, (hi - lo - gap, h - gap, depth), t, up)
+            s += piece
+        z += h
+        row += 1
+
+
+def outline_core(b, mat, outline, z0, z1, inset=.9, top=None):
+    """A prism core on a polygon (the mortar behind the blocks), `top` its outline at z1 if
+    the body tapers (battered)."""
+    n = len(outline)
+    lower = _inset(outline, inset)
+    upper = _inset(top, inset) if top else lower
+    verts = [(x, y, z0) for x, y in lower] + [(x, y, z1) for x, y in upper]
+    faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+    faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    return b.solid(mat, verts, faces)
+
+
+def _inset(outline, d):
+    """The outline moved `d` inwards along each corner's mitre (negative: outwards)."""
+    n = len(outline)
+    out = []
+    for i in range(n):
+        a, p, c = (Vector((*outline[k], 0)) for k in (i - 1, i, (i + 1) % n))
+        e1, e2 = (p - a).normalized(), (c - p).normalized()
+        n1, n2 = Vector((e1.y, -e1.x, 0)), Vector((e2.y, -e2.x, 0))
+        mitre = (n1 + n2).normalized()
+        cos = max(.3, mitre.dot(n1))
+        q = p - mitre * d / cos
+        out.append((q.x, q.y))
+    return out
+
+
+def grown(outline, d):
+    """The outline pushed out by `d` (eaves, parapets on corbels, galleries)."""
+    return _inset(outline, -d)
+
+
+def polygon_tower(b, mat, mortar, outline, z0, z1, course=3.2, lean=0.0, long=(1.3, 2.4)):
+    """A polygonal body in coursed stone: a core and blocks on the faces the camera sees.
+    `lean` batters every face (set back per unit of height)."""
+    top = _inset(outline, lean * (z1 - z0)) if lean else None
+    outline_core(b, mortar, outline, z0, z1, top=top)
+    n = len(outline)
+    for i in range(n):
+        p0, p1 = outline[i], outline[(i + 1) % n]
+        if face_seen(p0, p1):
+            face_ashlar(b, mat, p0, p1, z0, z1, course, lean=lean, long=long)
+
+
+def circle(r, n=40, phase=0.0, cx=0.0, cy=0.0):
+    """A regular outline (a drum with n large, an octagon with 8), counter-clockwise."""
+    angles = [phase + math.tau * i / n for i in range(n)]
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in angles]
+
+
+def band(b, mat, outline, z, height=2.2, proud=1.2, block=5.0):
+    """A string course or cordon: a row of projecting dressed blocks round the seen faces."""
+    n = len(outline)
+    for i in range(n):
+        p0, p1 = Vector((*outline[i], 0)), Vector((*outline[(i + 1) % n], 0))
+        if not face_seen(outline[i], outline[(i + 1) % n], .6):
+            continue
+        run = p1 - p0
+        t = run.normalized()
+        out = Vector((t.y, -t.x, 0))
+        pieces = max(1, round(run.length / block))
+        for k in range(pieces):
+            at = p0 + run * ((k + .5) / pieces) + out * (proud / 2)
+            at.z = z + height / 2
+            _oriented(b, mat, at, (run.length / pieces + .5, height, 1.8 + proud), t, (0, 0, 1))
+
+
+def battlements(b, mat, outline, z, merlon=5.0, gap=3.4, height=5.5, thick=2.6):
+    """A parapet with merlons round a polygon's edge at height z: a low breast wall and
+    merlons spaced along every seen face (and the back ones, which show over the deck)."""
+    n = len(outline)
+    for i in range(n):
+        p0, p1 = Vector((*outline[i], 0)), Vector((*outline[(i + 1) % n], 0))
+        run = p1 - p0
+        t = run.normalized()
+        out = Vector((t.y, -t.x, 0))
+        mid = (p0 + p1) / 2 - out * (thick / 2)
+        _oriented(b, mat, Vector((mid.x, mid.y, z + 1.4)), (run.length + thick, 2.8, thick),
+                  t, (0, 0, 1))
+        count = max(1, int((run.length + gap) // (merlon + gap)))
+        span = count * merlon + (count - 1) * gap
+        for k in range(count):
+            s = (run.length - span) / 2 + k * (merlon + gap) + merlon / 2
+            at = p0 + t * s - out * (thick / 2)
+            at.z = z + 2.8 + height / 2
+            _oriented(b, mat, at, (merlon, height, thick), t, (0, 0, 1))
+
+
+def machicolations(b, mat, void, outline, z, out=4.5, drop=7.0, spacing=6.5):
+    """A parapet carried on stepped corbels over the face (machicolation): corbels of three
+    courses, the dark slots between them, and the deck's edge on top. Returns the parapet's
+    outline (where battlements stand)."""
+    n = len(outline)
+    for i in range(n):
+        p0, p1 = Vector((*outline[i], 0)), Vector((*outline[(i + 1) % n], 0))
+        if not face_seen(outline[i], outline[(i + 1) % n], .6):
+            continue
+        run = p1 - p0
+        t = run.normalized()
+        normal = Vector((t.y, -t.x, 0))
+        count = max(1, round(run.length / spacing))
+        for k in range(count + 1):
+            base = p0 + run * (k / count)
+            for step in range(3):
+                reach = out * (step + 1) / 3
+                at = base + normal * (reach / 2)
+                at.z = z - drop + step * drop / 3 + drop / 6
+                _oriented(b, mat, at, (2.0, drop / 3 - .2, reach + .4), t, (0, 0, 1))
+        slot = (p0 + p1) / 2 + normal * (out * .55)
+        slot.z = z - 1.2
+        _oriented(b, void, slot, (run.length, 2.2, out * .9), t, (0, 0, 1))
+    ring = grown(outline, out)
+    outline_core(b, mat, ring, z - .4, z + 2.2, inset=0)
+    return ring
+
+
+def hoarding(b, M, outline, z, height=16.0, out=4.0, wood="planks", beam="beam", post="dark"):
+    """A timber gallery hung over the wall head (hourd): putlog beams out of the masonry,
+    a boarded skin with posts and a sill, loopholes. Returns the gallery's outline."""
+    rng = b.rng
+    ring = grown(outline, out)
+    outline_core(b, M[wood], ring, z, z + height, inset=.6)
+    n = len(ring)
+    for i in range(n):
+        p0, p1 = Vector((*ring[i], 0)), Vector((*ring[(i + 1) % n], 0))
+        if not face_seen(ring[i], ring[(i + 1) % n], .6):
+            continue
+        run = p1 - p0
+        t = run.normalized()
+        normal = Vector((t.y, -t.x, 0))
+        boards = max(1, round(run.length / 2.4))
+        for k in range(boards):
+            at = p0 + run * ((k + .5) / boards) + normal * .2
+            at.z = z + height / 2 + rng.uniform(-.2, .2)
+            _oriented(b, M[wood], at, (run.length / boards - .22, height - .4, .9), t, (0, 0, 1))
+        posts = max(1, round(run.length / 9.0))
+        for k in range(posts + 1):
+            at = p0 + run * (k / posts) + normal * .7
+            at.z = z + height / 2
+            _oriented(b, M[post], at, (1.4, height + .4, 1.2), t, (0, 0, 1))
+            low = p0 + run * (k / posts) - normal * (out * .6)
+            low.z = z - 1.0
+            _oriented(b, M[beam], low + normal * (out * .55), (1.6, 1.8, out * 1.9), t,
+                      (0, 0, 1))
+        for zz in (z + .6, z + height - .6):
+            at = (p0 + p1) / 2 + normal * .8
+            at.z = zz
+            _oriented(b, M[post], at, (run.length + .6, 1.2, 1.0), t, (0, 0, 1))
+        for k in range(posts):
+            at = p0 + run * ((k + .5) / posts) + normal * .65
+            at.z = z + height * .55
+            _oriented(b, M["void"], at, (1.1, 3.6, .6), t, (0, 0, 1))
+    return ring
+
+
+def polygon_roof(b, deck, cover, outline, z, h, overhang=2.0, kind="slate", tile=None,
+                 ridges=None):
+    """A many-sided roof (octagonal spire, pyramid on a square) on `outline` from eave height
+    z to an apex h above its centre: a dark core and tiles in courses on the seen faces, each
+    course shorter towards the apex; `ridges` lays a roll on every hip."""
+    rng = b.rng
+    cx = sum(p[0] for p in outline) / len(outline)
+    cy = sum(p[1] for p in outline) / len(outline)
+    eave = grown(outline, overhang)
+    reach = max(math.hypot(x - cx, y - cy) for x, y in outline)
+    low = z - overhang * h / max(reach, 1)
+    n = len(eave)
+    apex = Vector((cx, cy, z + h))
+    b.solid(deck, [(x, y, low) for x, y in eave] + [tuple(apex)],
+            [tuple(range(n - 1, -1, -1))] + [(i, (i + 1) % n, n) for i in range(n)], .5)
+    tile_w, course, tile_l, t = {"slate": (3.4, 2.2, 4.4, .5), "tile": (3.4, 2.4, 4.8, .9),
+                                 "shingle": (4.2, 2.4, 5.4, .7)}[kind]
+    if tile:
+        tile_w, course, tile_l, t = tile
+    for i in range(n):
+        p0, p1 = Vector((*eave[i], low)), Vector((*eave[(i + 1) % n], low))
+        if not face_seen(eave[i], eave[(i + 1) % n], .8):
+            continue
+        along = (p1 - p0).normalized()
+        mid = (p0 + p1) / 2
+        up = apex - mid
+        slant = up.length
+        up.normalize()
+        normal = along.cross(up).normalized()
+        if normal.dot(mid - Vector((cx, cy, mid.z))) < 0:
+            normal = -normal
+        s, row = 0.0, 0
+        while s < slant - 1.2:
+            half_w = (p1 - p0).length / 2 * (1 - (s + tile_l / 2) / slant)
+            u = -half_w - (tile_w / 2 if row % 2 else 0)
+            while u < half_w:
+                w = tile_w * rng.uniform(.8, 1.2)
+                if half_w - (u + w) < .9:
+                    w = half_w - u  # no sliver left at the hip: the last slate takes it
+                a, c = max(u, -half_w), min(u + w, half_w)
+                if c - a > .5:
+                    # Each slate lies on the one below: its foot lifted, its head under the
+                    # next course (coplanar courses shade each other black in the joints).
+                    at = mid + up * (s + tile_l / 2) + along * ((a + c) / 2) \
+                        + normal * (t / 2 + .45)
+                    _oriented(b, cover, at, (c - a - .2, tile_l, t), along,
+                              (up - normal * .14).normalized())
+                u += w
+            s += course * rng.uniform(.94, 1.06)
+            row += 1
+        if ridges is not None:
+            b.log(ridges, p0 + normal * .6, apex + normal * .6, .9, 6)
+    return apex
+
+
+def gate_door(b, M, x, y, w=20.0, h=28.0, z0=0.0, stone="stone", recess=3.0):
+    """The gate where a wall walk enters a tower: a round-headed doorway set `recess` deep
+    in the face at `y`, two oak leaves of vertical planks on ledges, iron straps with studs
+    and ring pulls, jambs of long and short dressed stones, an arch of voussoirs with a
+    keystone, a hood mould over it and a threshold slab. Round on screen."""
+    r = w / 2
+    spring = z0 + h - r * ROUND
+    back = y + recess
+    outline = [(x - r, z0), (x + r, z0)]
+    outline += [(x + r * math.cos(a), spring + r * math.sin(a) * ROUND)
+                for a in (math.pi * k / 16 for k in range(17))]
+    _prism(b, M["void"], outline, back - .2, 1.2)
+    # The reveal: dark stone lining the recess, so the door reads set into the wall.
+    for side in (-1, 1):
+        b.box(M["mortar"], (x + side * (r + .3), (y + back) / 2, (z0 + spring) / 2),
+              (.8, recess, spring - z0))
+    count = max(6, int(w / 2.0))
+    for i in range(count):
+        bx = x - r + (i + .5) * w / count
+        top = spring + math.sqrt(max(0.0, r * r - (bx - x) ** 2)) * ROUND - .3
+        b.box(M["dark"], (bx, back - .5, (z0 + top) / 2), (w / count - .3, .9, top - z0))
+    b.box(M["void"], (x, back - .95, (z0 + spring) / 2 + 1), (.5, .3, spring - z0 + 2))
+    for leaf in (-1, 1):
+        cx = x + leaf * r / 2
+        for dz in (.2, .5, .78):
+            zz = z0 + (spring - z0 + r * ROUND * .4) * dz
+            b.box(M["iron"], (cx, back - 1.2, zz), (r - 1.4, .4, 1.0))
+            for k in range(4):
+                b.box(M["iron"], (cx - r / 2 + 1.4 + k * (r - 2.8) / 3, back - 1.45, zz),
+                      (.55, .4, .55))
+            # The strap's split end (a hinge on the jamb side).
+            b.box(M["iron"], (x + leaf * (r - .7), back - 1.25, zz), (1.2, .4, 1.9))
+        b.box(M["gold"], (x + leaf * 1.6, back - 1.6, z0 + (spring - z0) * .55), (.9, .5, 1.6))
+    # Jambs: long and short dressed stones in turn, and the impost blocks at the springing.
+    rng = b.rng
+    zz = z0
+    k = 0
+    while zz < spring - .4:
+        hh = min(3.6 * rng.uniform(.9, 1.1), spring - zz)
+        for side in (-1, 1):
+            wide = 3.4 if (k + (side > 0)) % 2 else 2.2
+            b.box(M[stone], (x + side * (r + wide / 2), y - .4, zz + hh / 2),
+                  (wide - .25, 2.4, hh - .25))
+        zz += hh
+        k += 1
+    for side in (-1, 1):
+        b.box(M[stone], (x + side * (r + 1.6), y - .8, spring + .5), (4.2, 3.0, 1.2))
+    arch(b, M[stone], x, y - .2, spring, r, ring=3.0, depth=2.6, count=11)
+    b.box(M[stone], (x, y - 1.2, spring + (r + 3.0) * ROUND + .6), (3.0, 3.2, 4.2))
+    # A hood mould: a thin projecting arc over the voussoirs.
+    hood = r + 3.9
+    for i in range(13):
+        a0, a1 = math.pi * i / 13, math.pi * (i + 1) / 13
+        mid = (a0 + a1) / 2
+        tangent = Vector((-math.sin(mid), 0, math.cos(mid) * ROUND))
+        at = Vector((x + hood * math.cos(mid), y - 1.6, spring + hood * math.sin(mid) * ROUND))
+        _oriented(b, M[stone], at, (tangent.length * hood * (a1 - a0) + .2, 2.0, 1.1),
+                  tangent, (0, 1, 0))
+    b.box(M[stone], (x, y - 2.0, z0 - .5), (w + 6.0, 4.4, 1.0))
+
+
+def lancet_window(b, M, x, y, z0, w=4.0, h=9.0, stone="stone", glass="void"):
+    """A small round-headed window with a dressed surround and a sill on a flat face."""
+    r = w / 2
+    spring = z0 + h - r * ROUND
+    outline = [(x - r, z0), (x + r, z0)]
+    outline += [(x + r * math.cos(a), spring + r * math.sin(a) * ROUND)
+                for a in (math.pi * k / 10 for k in range(11))]
+    _prism(b, M[glass], outline, y + .6, 1.0)
+    for side in (-1, 1):
+        b.box(M[stone], (x + side * (r + .8), y - .2, (z0 + spring) / 2), (1.6, 1.8, spring - z0))
+    arch(b, M[stone], x, y, spring, r, ring=1.5, depth=1.8, count=7)
+    b.box(M[stone], (x, y - .6, z0 - .4), (w + 3.0, 2.4, .9))
+
+
+def loop(b, M, x, y, z, h=8.0, stone="stone"):
+    """A cross-shaped arrow loop with oillets in a dressed slab on a flat face."""
+    b.box(M[stone], (x, y - .1, z), (3.6, 1.4, h + 2.0))
+    b.box(M["void"], (x, y - .9, z), (.9, .6, h))
+    b.box(M["void"], (x, y - .9, z + h * .1), (3.2, .6, .8))
+    for dz in (-h / 2, h / 2):
+        b.box(M["void"], (x, y - .9, z + dz), (1.5, .6, 1.2))
+
+
+def gate_hole(s_mid, w, h, z0, jamb=3.4, ring=3.0):
+    """The span a gate_door (`w` wide, `h` high from z0, centred `s_mid` along the face)
+    takes from the face's stone in a course: the jambs straight up, the arch's extrados over
+    them."""
+    r = w / 2
+    spring = z0 + h - r * ROUND
+    outer = r + ring
+
+    def span(z_lo, z_hi):
+        if z_hi <= z0:
+            return None
+        if z_lo < spring:
+            return (s_mid - r - jamb, s_mid + r + jamb)
+        dz = (z_lo - spring) / ROUND
+        if dz >= outer + 1.2:
+            return None
+        half = math.sqrt(max(0.0, (outer + 1.2) ** 2 - dz * dz))
+        return (s_mid - max(half, 2.0), s_mid + max(half, 2.0))
+    return span
