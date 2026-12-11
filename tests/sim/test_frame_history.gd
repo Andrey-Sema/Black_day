@@ -42,6 +42,54 @@ func test_history_is_bounded_and_expired_samples_are_not_reported() -> void:
 	assert_true(expired.is_empty())
 
 
+func test_samples_split_render_cpu_gpu_and_simulation_ticks() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	history.observe_render_times(4.0, 10.0)
+	history.observe_render_times(6.0, 30.0)
+	history.observe_render_times(0.0, 0.0)  # nothing measured yet: not a frame
+	history.observe_job(2, 20_000)
+	history.observe_job(1, 40_000)
+	history.observe_job(0, 99_000)  # no tick ran
+	history.observe(1_000_000)
+	history.observe_render_times(8.0, 0.0)  # a renderer without GPU timers
+	history.observe(2_000_000)
+	var snapshot := history.snapshot(2_000_000)
+	var samples: Array = snapshot["samples"]
+	var first: Dictionary = samples[0]
+	assert_eq(first.get("render_cpu_ms"), 5.0)
+	assert_eq(first.get("render_gpu_ms"), 20.0)
+	assert_eq(first.get("render_gpu_max_ms"), 30.0)
+	assert_eq(first.get("ticks_per_second"), 3.0)
+	assert_eq(first.get("tick_ms"), 20.0)
+	assert_eq(first.get("tick_max_ms"), 40.0)
+	var second: Dictionary = samples[1]
+	assert_eq(second.get("render_cpu_ms"), 8.0)
+	assert_false(second.has("render_gpu_ms"), "an unmeasured GPU is not reported as zero")
+	assert_false(second.has("tick_ms"), "a second without ticks has no tick cost")
+	assert_eq(snapshot.get("render_cpu_ms"), 6.0)
+	assert_eq(snapshot.get("render_gpu_ms"), 13.33)
+	assert_eq(snapshot.get("render_gpu_max_ms"), 30.0)
+	assert_eq(snapshot.get("ticks_per_second"), 1.5)
+	assert_eq(snapshot.get("tick_max_ms"), 40.0)
+
+
+func test_runner_jobs_are_counted_once() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(406, 1, 0))
+	var runner := SimRunner.new(world, false)
+	var history := FrameHistory.new()
+	history.observe(0)
+	history.observe_runner(runner)
+	runner.start(3)
+	runner.collect()
+	history.observe_runner(runner)
+	history.observe_runner(runner)
+	history.observe(1_000_000)
+	var sample: Dictionary = (history.snapshot(1_000_000)["samples"] as Array)[0]
+	assert_eq(sample.get("ticks_per_second"), 3.0)
+
+
 func test_bug_report_serializes_history_without_changing_replay() -> void:
 	var replay := BattleSetup.commander_replay(404, 1, 0)
 	var history := FrameHistory.new()

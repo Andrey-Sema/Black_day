@@ -47,6 +47,7 @@ func _ready() -> void:
 	_review = BattleReview.new(db)
 	if DisplayServer.get_name() != "headless":
 		_review.frame_history = FrameHistory.new()
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if not db.is_valid():
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
 		Log.error("data", data_error)
@@ -257,12 +258,15 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 func _process(delta: float) -> void:
 	if _review.frame_history != null:
 		_review.frame_history.observe(Time.get_ticks_usec())
+		_review.frame_history.observe_render(get_viewport().get_viewport_rid())
 	# The previous background job has had a whole frame to run. If it is still running, this
 	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
 	if not runner.is_ready():
 		_hold_frame(delta)
 		return
 	var messages := runner.collect()
+	if _review.frame_history != null:
+		_review.frame_history.observe_runner(runner)
 	_hud.journal.collect(world.siege)
 	_soldiers.events(messages, world.tick)
 	_feedback.events(messages, _camera)
