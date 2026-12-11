@@ -72,6 +72,8 @@ func test_a_courtyard_building_comes_down_but_the_house_stays() -> void:
 	assert_false(state.buildings.has("smithy"), "the smithy is gone")
 	assert_eq(_battle(state).siege.works.buildings.size(), 0)
 	assert_eq(state.gold, before - price + refund)
+	assert_false(CampaignDemolition.work(state, db, point).is_empty())
+	assert_eq(state.gold, before - price + refund, "a second sale cannot refund twice")
 	assert_empty(state.audit())
 	if state.can_build("house"):
 		assert_eq(state.build(db, "house", point), "")
@@ -272,3 +274,35 @@ func test_selling_a_rear_wall_via_popup_targets_that_wall() -> void:
 		assert_eq(requests.pending[0].profile, SiegeCommand.DEMOLISH_RAMPART)
 	popup.free()
 	panel.free()
+
+
+func test_field_placement_never_upgrades_the_market() -> void:
+	var state := _campaign()
+	assert_eq(state.build(db, "market"), "")
+	var world := _battle(state)
+	var point := CampaignBuildings.default_site(world.siege, "market", 0)
+	assert_true(CampaignBuildings.blocker(world.siege, point).is_empty())
+	var gold := state.gold
+	var saved := state.fort.duplicate(true)
+	assert_false(state.build(db, "market", point).is_empty())
+	assert_eq(state.building_count("market"), 1)
+	assert_eq(state.gold, gold)
+	assert_eq(state.fort, saved)
+	var price := state.building_price("market")
+	assert_eq(state.build(db, "market"), "", "the explicit upgrade still works")
+	assert_eq(state.building_count("market"), 2)
+	assert_eq(state.gold, gold - price)
+	assert_eq(state.fort, saved, "an upgrade does not move the building")
+
+
+func test_automatic_placement_refuses_a_full_courtyard_without_charging() -> void:
+	var state := _campaign()
+	assert_eq(state.build(db, "market"), "")
+	db.siege.rules["building_room_x"] = 10000
+	db.siege.rules["building_room_y"] = 10000
+	var gold := state.gold
+	var saved := state.fort.duplicate(true)
+	assert_eq(state.build(db, "barracks"), "Too close to another work.")
+	assert_eq(state.building_count("barracks"), 0)
+	assert_eq(state.gold, gold)
+	assert_eq(state.fort, saved)
