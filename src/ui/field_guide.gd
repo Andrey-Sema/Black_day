@@ -150,7 +150,7 @@ static func troops(db: GameDB, kind: StringName) -> Array[UnitDef]:
 	var listed: Array[UnitDef] = []
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
-		if def.has_tag(&"civilian"):
+		if def.has_tag(&"civilian") or def.hidden:  # hidden orders stay out of the guide
 			continue
 		var enemy := not def.is_hireable()
 		if (kind == ENEMIES and enemy) or (not enemy and UiTiles.troop_class(def) == kind):

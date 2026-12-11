@@ -1154,6 +1154,9 @@ ARMS = {
     "shield_captain_horde": ("skin", "skin_bracer", "bare"),
     "shield_captain_undead": ("plate", "vambrace", "gauntlet"),
     "shield_captain_beasts": ("sleeve", "skin", "bare"),
+    "faith_sword": ("plate", "vambrace", "gauntlet"),
+    "badh_rodakh": ("quilt", "vambrace", "glove"),
+    "patriarch": ("robe", "robe", "bare"),
 }
 # Skin by head; the rest are people.
 SKIN = {"orc": "#7b8048", "goblin": "#8d9459", "troll": "#7c8676", "giant": "#9c8574",
@@ -1167,6 +1170,7 @@ HUMAN_SKIN = "#bf8d6c"
 SLEEVES = {
     "swordsman": "#2c3a88", "scout_rider": "#2e3c82", "drummer": "#2c3a88",
     "captain": "#26327c", "archer": "#d5c6a2", "medic": "#cfc2a2", "spearman": "#c8b592",
+    "badh_rodakh": "#2b3f9c", "patriarch": "#2b3f9c",
 }
 
 

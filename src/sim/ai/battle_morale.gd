@@ -70,9 +70,12 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	var steady := rules.base + squad.def.morale
 	if squad.team == 1 and world.siege != null:
 		steady = steady * rules.attacker_resolve_percent / 100  # 0.19.0: they hold on longer
+	bonus += steady * HolyOrders.aura_percent(world, squad) / 100  # an order's blessing
 	squad.resolve = (steady - blows + mini(rules.support_cap, support) + bonus + squad.heart)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
+	if HolyOrders.steadfast(squad):
+		return  # the holy orders never break
 	if TownDrill.mercenaries_quit(world, squad):
 		_route(world, squad)
 		squad.broken = true  # paid to fight, not to die: they leave for good
@@ -145,7 +148,8 @@ static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset:
 	flank = flank and squad.facing.dot(offset.normalized()) < 0.25
 	var fear := 0
 	var undead := other.def.has_tag(&"undead")
-	if undead and squad.drill != null and squad.drill.fearless:
+	var unafraid := squad.drill != null and squad.drill.fearless
+	if undead and (unafraid or not HolyOrders.fears_undead(squad)):
 		return rules.flank_pressure if flank else 0
 	if other.def.has_tag(&"fear"):
 		fear = FactionDoctrine.fear_pressure(world, other)

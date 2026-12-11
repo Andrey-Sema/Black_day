@@ -362,6 +362,9 @@
 | `assets/art/units/painted/shield_captain_horde.png` | перекраска бюста `orc_raider.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
 | `assets/art/units/painted/shield_captain_undead.png` | перекраска бюста `grave_lord.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
 | `assets/art/units/painted/shield_captain_beasts.png` | перекраска бюста `tunneler.png` скриптом `tools/art/derive_captains.py`, Claude | ассет проекта | 2026-12-05 |
+| `assets/art/units/painted/faith_sword.png` | модель рыцаря в топфхельме по мотивам орденских рыцарей XIII–XIV вв., рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
+| `assets/art/units/painted/badh_rodakh.png` | модель арбалетчика в бригандине и шапеле по мотивам генуэзских стрелков XIV в., рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
+| `assets/art/units/painted/patriarch.png` | модель патриарха в саккосе и митре, рендер Blender `tools/art/bake_order_busts.py` + `finish_order_busts.py`, Claude | ассет проекта | 2026-12-11 |
 | `assets/art/units/painted/troll.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/hill_giant.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
 | `assets/art/units/painted/swordmaster.png` | оригинальная живописная основа ImageGen по дизайну Black Day, подготовка Codex | ассет проекта | 2026-11-28 |
@@ -509,6 +512,12 @@
 | `assets/art/units/army/unit_war_captain_horde_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_horde_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
+| `assets/art/units/army/unit_faith_sword_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_faith_sword_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_badh_rodakh_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_badh_rodakh_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_patriarch_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
+| `assets/art/units/army/unit_patriarch_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (святой орден), Claude Code | собственность проекта | 2026-12-11 |
 | `assets/art/units/army/unit_war_captain_undead_atlas.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/units/army/unit_war_captain_undead_mask.png` | оригинальный ассет Black Day, `tools/art/build_army.py` (знак командира), Claude Code | собственность проекта | 2026-11-28 |
 | `assets/art/ui/talk/bubble_anger.png` | оригинальный ассет Black Day, `tools/art/build_talk_bubbles.py`, Claude Code | собственность проекта | 2026-11-28 |

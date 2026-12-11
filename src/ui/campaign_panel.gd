@@ -468,8 +468,8 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 	for button in _hire_buttons:
 		var lock := ""
 		if _db != null:
-			lock = CampaignEvents.hire_lock(
-				state, _db.get_unit(StringName(str(button.get_meta("unit", ""))))
+			lock = HolyOrders.hire_lock(
+				_db, state, _db.get_unit(StringName(str(button.get_meta("unit", ""))))
 			)
 		_allow(
 			button,
