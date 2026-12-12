@@ -7,7 +7,7 @@
 
 | Параметр | Значение | Где задано |
 |---|---|---|
-| Минимальная версия Android | MIN_SDK_LINE | движок Godot 4.7.2 (APK без gradle его не меняет) |
+| Минимальная версия Android | Android 7.0 (API 24) | движок Godot 4.7.2 (APK без gradle его не меняет) |
 | Целевой API (targetSdk) | 36 (Android 16) | `export_presets.cfg`, пресет «Android Store» |
 | Архитектура | только arm64-v8a | пресеты Android |
 | Страницы памяти 16 КБ | поддерживаются | `native/SConstruct`, проверка `tools/check_android_apk.py` |
