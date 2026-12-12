@@ -9280,6 +9280,9 @@ msgstr "нажмите другую клавишу или Esc"
 msgid "Music and sounds"
 msgstr "Музыка и звуки"
 
+msgid "The last session ended unexpectedly: press Report bug to send its logs"
+msgstr "Прошлый запуск завершился сбоем: нажмите «Сохранить отчёт», чтобы отправить его журналы"
+
 msgid "Send report"
 msgstr "Отправить отчёт"
 

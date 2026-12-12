@@ -23,6 +23,9 @@ var _records: RecordBook
 
 func _init(db: GameDB = null) -> void:
 	_db = db
+	# The battle screen's review (the one given the database) tells about a crashed last session.
+	if db != null and Log.take_previous_crash():
+		notice = "The last session ended unexpectedly: press Report bug to send its logs"
 
 
 func reset() -> void:
