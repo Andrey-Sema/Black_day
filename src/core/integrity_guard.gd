@@ -158,7 +158,8 @@ func _scan_windows() -> void:
 		return  # a library from before 0.26 (or none): nothing to ask
 	var native: Object = ClassDB.instantiate(diagnostics)
 	var seen: Dictionary = native.call(&"environment")
-	if bool(seen.get("debugger", false)):
+	var debugger: bool = seen.get("debugger", false)
+	if debugger:
 		report("debugger attached")
 	var modules: PackedStringArray = seen.get("modules", PackedStringArray())
 	for marker in IntegrityProbes.hooks("\n".join(modules)):
