@@ -204,10 +204,12 @@ func hidden(foot: Vector2) -> bool:
 
 func _process(delta: float) -> void:
 	_populate()
+	var left := false  # one pass, no closures: this runs every frame
 	for walker in walkers:
 		_advance(walker, minf(delta, 0.1))
+		left = left or walker.gone
 	var before := walkers.size()
-	if walkers.any(func(walker: Walker) -> bool: return walker.gone):
+	if left:
 		walkers = walkers.filter(func(walker: Walker) -> bool: return not walker.gone)
 	if not walkers.is_empty() or before > 0:
 		queue_redraw()  # an empty courtyard is drawn once, then left alone
