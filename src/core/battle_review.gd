@@ -106,6 +106,8 @@ func cancel() -> void:
 
 
 func _award(world: SimWorld, replay: Replay) -> void:
+	if not Integrity.is_clean():
+		return  # a cheat tool showed up while the re-play ran
 	PlatformProgress.record_battle(world, replay, true)
 	if _records != null and world.commander != null and world.commander.endless:
 		_records.submit_endless(world.commander.waves, replay)
