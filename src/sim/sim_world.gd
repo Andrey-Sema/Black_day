@@ -56,6 +56,13 @@ var leader_squads: Array[SimSquad] = []
 var fit_cache: Dictionary = {}
 var army_balance: bool = false  ## enabled only by a recorded gameplay setup
 
+## Passes of the squad and soldier updates so far (ticks of the battle proper: a siege night
+## skips them). Subtick counters (SimSchedule) measure what they skipped in passes.
+var squad_passes: int = 0
+var unit_passes: int = 0
+## A command landed this tick: every squad decides afresh (SquadCadence).
+var wake_all: bool = false
+
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
 var _blue_squads: Array[SimSquad] = []
@@ -302,22 +309,25 @@ func step(probe: Callable = Callable()) -> void:
 		unit.prev_pos = unit.pos
 	if profiling:
 		probe.call(&"director")
+	squad_passes += 1
 	for squad in squads:
 		Arcana.surge(self, squad)
 		Arcana.heal(self, squad)
 		HolyOrders.patriarch_heal(self, squad)
 		FieldMedic.treat(self, squad)
-		SquadAI.update(self, squad)
+		SquadCadence.update(self, squad)
+	wake_all = false
 	if profiling:
 		probe.call(&"squad_ai")
+	unit_passes += 1
 	for squad in squads:
 		var marching := (
 			squad.king_destination.is_finite()
 			or squad.marching_without_combat()
 			or (siege != null and siege.tasks.has(squad.id))
 		)
-		for member in squad.members:
-			UnitAI.update(self, member, squad, _query, marching)
+		if not SquadCadence.soldiers(self, squad, _query, marching):
+			continue
 		if not marching and not squad.routed and squad.fire_mode == SimSquad.FireMode.VOLLEY:
 			UnitAI.fire_volley(self, squad)
 	if profiling:
@@ -508,6 +518,7 @@ func _apply_commands() -> void:
 	for cmd in _pending:
 		if cmd.tick == tick:
 			cmd.apply(self)
+			wake_all = true
 			if talk != null:
 				_heard_order(cmd)
 		else:

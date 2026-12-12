@@ -1,6 +1,7 @@
 extends SceneTree
 ## Measures simulation cost per tick for a large battle. --units is the count per side.
 ## Usage: godot --headless -s res://tools/profile_sim.gd -- --units=500 [--siege|--defend]
+## --full-rate: every decision on every tick (SimSchedule.full_rate), the reference battle.
 
 
 func _initialize() -> void:
@@ -8,7 +9,9 @@ func _initialize() -> void:
 	var defend := false
 	var siege := false
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--no-native":
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # every decision on every tick (docs/tasks/SUBTICK_SCHEDULER.md)
+		elif arg == "--no-native":
 			NativeBridge.enabled = false  # the GDScript reference (docs/CPP_MODULES.md)
 		elif arg.begins_with("--units="):
 			per_side = maxi(1, arg.trim_prefix("--units=").to_int())

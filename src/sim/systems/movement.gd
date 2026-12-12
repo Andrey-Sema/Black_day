@@ -140,8 +140,18 @@ static func _apply_pushes(world: SimWorld, pushes: Array[Vector2]) -> void:
 			)
 			if world.water != null and not unit.def.flyer and unit.z <= 0.0:
 				moved = world.water.step(unit.pos, moved, unit.def.radius)
+			if moved != unit.pos and unit.still_ticks > 0:
+				_unsettle(world, unit)  # only standing soldiers can belong to a dozing squad
 			unit.pos = moved
 			world.grid.move(unit)
+
+
+## A shoved soldier of a dozing squad must step back into his slot at full pace
+## (SquadCadence): his squad is updated whole on the next pass.
+static func _unsettle(world: SimWorld, unit: SimUnit) -> void:
+	var squad := world.get_squad(unit.squad_id)
+	if squad != null:
+		squad.settled = false
 
 
 ## Updates velocity and the run/still counters from this tick's real displacement.

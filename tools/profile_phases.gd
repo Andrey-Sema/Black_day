@@ -1,6 +1,7 @@
 extends SceneTree
 ## Phase timing of the actual SimWorld.step(), including command processing and cleanup.
 ## Usage: godot --headless -s res://tools/profile_phases.gd -- --units=300 --siege --ticks=1200
+## --full-rate: every decision on every tick (SimSchedule.full_rate), the reference battle.
 ## Samples cover ticks after --warmup (default 40). Always compare unit counts and checksums.
 
 const SCENARIO = preload("res://tools/profile_sim.gd")
@@ -15,7 +16,9 @@ func _initialize() -> void:
 	var warmup := 40
 	var siege := false
 	for arg in OS.get_cmdline_user_args():
-		if arg == "--no-native":
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # every decision on every tick (docs/tasks/SUBTICK_SCHEDULER.md)
+		elif arg == "--no-native":
 			NativeBridge.enabled = false
 		elif arg == "--siege":
 			siege = true

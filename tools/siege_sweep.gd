@@ -5,6 +5,7 @@ extends SceneTree
 ## every difficulty and oath set once; this sweep plays many more. Run it after a change to
 ## the siege AI or the director (AGENTS.md, rule 7).
 ## Usage: godot --headless --path . -s res://tools/siege_sweep.gd -- [--from=0] [--to=100]
+## --full-rate: every decision on every tick (SimSchedule), to compare with the subticks.
 
 ## The world is validated this often (ticks).
 const CHECK_EVERY: int = 100
@@ -14,7 +15,9 @@ func _initialize() -> void:
 	var first := 0
 	var end := 100
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--from="):
+		if arg == "--full-rate":
+			SimSchedule.full_rate(true)  # the reference: every decision on every tick
+		elif arg.begins_with("--from="):
 			first = maxi(0, arg.trim_prefix("--from=").to_int())
 		elif arg.begins_with("--to="):
 			end = arg.trim_prefix("--to=").to_int()
