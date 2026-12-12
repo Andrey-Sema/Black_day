@@ -2,5 +2,9 @@
 # Style check (gdtoolkit 4): pip install "gdtoolkit==4.*"
 set -euo pipefail
 cd "$(dirname "$0")/.."
-gdformat --check --line-length 100 src tests tools
+# On a formatting failure, print the change gdformat wants (CI logs then show the fix).
+if ! gdformat --check --line-length 100 src tests tools; then
+	gdformat --diff --line-length 100 src tests tools || true
+	exit 1
+fi
 gdlint src tests tools

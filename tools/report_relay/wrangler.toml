@@ -1,0 +1,16 @@
+# Cloudflare Worker for bug reports (docs/release/REPORTS.md).
+# Deploy: npx wrangler deploy   (secrets: npx wrangler secret put GITHUB_TOKEN / APP_KEY)
+name = "black-day-report-relay"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# The private repository that receives reports (create it with a README first).
+REPORT_REPO = "Andrey-Sema/black-day-reports"
+
+# At most 5 reports a minute from one address. Remove this block if your plan has no
+# rate limiting bindings; the game itself sends at most 10 reports a day.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 5, period = 60 }
