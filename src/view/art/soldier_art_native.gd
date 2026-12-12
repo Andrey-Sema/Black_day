@@ -198,7 +198,7 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 		_batches,
 		cull,
 		art._batch_list.size(),
-		SoldierArt.LIMIT,
+		art._instance_limit,
 		advance,
 		fresh
 	)
@@ -214,7 +214,7 @@ func regroup(art: SoldierArt, world: SimWorld, cull: Rect2) -> bool:
 		for unit_index in order:
 			if unit_index < 0 or unit_index >= units.size():
 				return false
-		SoldierArt._reserve(batch, batch.bodies.size() + picked)
+		SoldierArt._reserve(batch, batch.bodies.size() + picked, art._instance_limit)
 		var columns: Array = _sprites.call(
 			&"select",
 			order,

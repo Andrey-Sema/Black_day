@@ -172,6 +172,10 @@ func test_bug_reports_round_trip_and_reject_bad_files() -> void:
 	assert_false(saved.is_empty())
 	var loaded := BugReport.load_replay(saved)
 	assert_true(loaded != null)
+	assert_eq(BugReport.share_copy(saved), "", "only Android copies a report to Downloads")
+	var shared := BugReport.share_copy(saved, "user://shared-reports")
+	assert_eq(shared, "user://shared-reports".path_join(saved.get_file()))
+	assert_eq(FileAccess.get_file_as_string(shared), FileAccess.get_file_as_string(saved))
 	assert_eq(loaded.build, BugReport.build_version())
 	var bare := "user://bare-replay-%s.json" % EXPECTED_ERROR
 	var file := FileAccess.open(bare, FileAccess.WRITE)

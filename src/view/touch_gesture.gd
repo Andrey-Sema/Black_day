@@ -13,6 +13,8 @@ var end := Vector2.ZERO
 var pan := Vector2.ZERO
 var zoom: float = 1.0
 var _multi: bool = false
+var _panning: bool = false
+var _exceeded_slop: bool = false
 
 
 ## True while a finger is on the screen.
@@ -20,17 +22,35 @@ func active() -> bool:
 	return not points.is_empty()
 
 
-func feed(event: InputEvent) -> Kind:
+func single_contact() -> bool:
+	return not _multi and points.size() == 1
+
+
+func last_point() -> Vector2:
+	var point: Vector2 = points[points.keys()[0]]
+	return point
+
+
+func reset() -> void:
+	points.clear()
+	_multi = false
+	_panning = false
+	_exceeded_slop = false
+
+
+func feed(event: InputEvent, pan_single: bool = false) -> Kind:
 	if event is InputEventScreenTouch:
-		return _touch(event as InputEventScreenTouch)
+		return _touch(event as InputEventScreenTouch, pan_single)
 	if event is InputEventScreenDrag:
-		return _drag(event as InputEventScreenDrag)
+		return _drag(event as InputEventScreenDrag, pan_single)
 	return Kind.NONE
 
 
-func _touch(event: InputEventScreenTouch) -> Kind:
+func _touch(event: InputEventScreenTouch, pan_single: bool) -> Kind:
 	if event.pressed:
 		if points.is_empty():
+			_panning = false
+			_exceeded_slop = false
 			start = event.position
 			_multi = false
 		points[event.index] = event.position
@@ -38,16 +58,34 @@ func _touch(event: InputEventScreenTouch) -> Kind:
 		return Kind.NONE
 	if not points.has(event.index):
 		return Kind.NONE
+	var previous: Vector2 = points[event.index]
 	points.erase(event.index)
 	if _multi or event.canceled:
 		return Kind.NONE
 	end = event.position
-	return Kind.TAP if start.distance_to(end) < TAP_DISTANCE else Kind.DRAG
+	var outside_slop := start.distance_to(end) >= TAP_DISTANCE
+	if pan_single and (_panning or outside_slop):
+		pan = end - (previous if _panning else start)
+		zoom = 1.0
+		return Kind.CAMERA if not pan.is_zero_approx() else Kind.NONE
+	if outside_slop:
+		return Kind.DRAG
+	return Kind.NONE if _exceeded_slop else Kind.TAP
 
 
-func _drag(event: InputEventScreenDrag) -> Kind:
+func _drag(event: InputEventScreenDrag, pan_single: bool) -> Kind:
 	if not points.has(event.index):
 		return Kind.NONE
+	if points.size() == 1 and not _multi:
+		var previous: Vector2 = points[event.index]
+		_exceeded_slop = _exceeded_slop or start.distance_to(event.position) >= TAP_DISTANCE
+		if pan_single and _exceeded_slop:
+			pan = event.position - (previous if _panning else start)
+			end = event.position
+			zoom = 1.0
+			_panning = true
+			points[event.index] = event.position
+			return Kind.CAMERA
 	if points.size() != 2:
 		points[event.index] = event.position
 		return Kind.NONE
