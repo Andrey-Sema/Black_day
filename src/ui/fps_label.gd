@@ -9,6 +9,7 @@ const FAIR := Color("f2c94c")
 const SLOW := Color("ff6a55")
 
 var _since: float = PERIOD
+var _tint := Color.TRANSPARENT
 
 
 func _init() -> void:
@@ -33,4 +34,6 @@ func _process(delta: float) -> void:
 func show_rate(rate: int) -> void:
 	text = "FPS %d" % rate
 	var tint := SMOOTH if rate >= 55 else (FAIR if rate >= 30 else SLOW)
-	add_theme_color_override("font_color", tint)
+	if tint != _tint:  # a theme override relayouts the label: only when the band changes
+		_tint = tint
+		add_theme_color_override("font_color", tint)

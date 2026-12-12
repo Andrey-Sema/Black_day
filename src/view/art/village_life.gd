@@ -75,10 +75,12 @@ func _process(delta: float) -> void:
 	if _tax_clock <= 0.0 and _peaceful:
 		_tax_clock = TAX_EVERY * _dice.randf_range(0.8, 1.2)
 		_send_tax()
+	var left := false  # one pass, no closures: this runs every frame
 	for walker in walkers:
 		_advance(walker, step)
+		left = left or walker.gone
 	var before := walkers.size()
-	if walkers.any(func(walker: Villager) -> bool: return walker.gone):
+	if left:
 		walkers = walkers.filter(func(walker: Villager) -> bool: return not walker.gone)
 	if not walkers.is_empty() or before > 0:
 		queue_redraw()
