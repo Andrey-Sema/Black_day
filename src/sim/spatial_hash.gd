@@ -79,6 +79,7 @@ func insert(unit: SimUnit) -> void:
 	unit.in_grid = true
 	if target_mirror != null:
 		unit.target_mirror = weakref(target_mirror)
+		unit.soldier_dirty = true  # a new mirror row knows none of his soldier fields
 		target_mirror.mark(unit)
 	_add(unit, unit.grid_cell)
 	if unit.team != 0 and unit.team != 1:

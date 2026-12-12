@@ -325,7 +325,8 @@ Array NativeSprites::regroup(const PackedInt32Array &ids, const PackedVector2Arr
 					speeds.size() != n || alongs.size() != n || squad_facings.size() != n ||
 					batches.size() != n,
 			result, "regroup: arrays of different lengths");
-	ERR_FAIL_COND_V(batch_count < 0 || limit < 0, result);
+	// A handful of atlases: a nonsense count must not allocate millions of lists.
+	ERR_FAIL_COND_V(batch_count < 0 || batch_count > 4096 || limit < 0, result);
 	const int32_t *id = ids.ptr();
 	const Vector2 *pos = positions.ptr();
 	const double *height = heights.ptr();

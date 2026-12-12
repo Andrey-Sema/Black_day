@@ -45,10 +45,56 @@ func _compare(worlds: Array[SimWorld], ticks: int, orders: Callable = Callable()
 		if native.checksum() != reference.checksum():
 			fail("kernel battle differs at tick %d" % native.tick)
 			return batch
+		var stale := _stale_rows(native)
+		if stale != "":
+			fail("mirror out of date at tick %d: %s" % [native.tick, stale])
+			return batch
 		if native.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_eq(native.units.size(), reference.units.size())
 	return batch
+
+
+## What the mirror holds against the units, as the next query would see it: every position,
+## and the soldier fields of every soldier GDScript has not marked since (those are sent
+## again at the next gather).
+static func _stale_rows(world: SimWorld) -> String:
+	var mirror := world.grid.target_mirror
+	if mirror == null:
+		return ""
+	if not mirror.flush():  # moves wait in the queue until the next query
+		return "the mirror refused the queued moves"
+	for unit in world.units:
+		if not unit.in_grid:
+			continue
+		var row := mirror.body(unit.id)
+		if row.size() != 15:
+			return "unit %d not mirrored" % unit.id
+		if Vector2(row[0], row[1]) != unit.pos:
+			return "unit %d position" % unit.id
+		if row[2] == 0.0 or unit.soldier_dirty:
+			continue
+		var fields: Array[float] = [
+			unit.cooldown_ticks,
+			unit.engaged_ticks,
+			unit.target_id,
+			unit.slot_index,
+			unit.retarget_phase,
+			1 if unit.withdrawing else 0,
+			unit.slow_factor,
+			unit.slow_until,
+			unit.blocked_ticks,
+			unit.blocked_gap,
+			unit.flank_until,
+			unit.flank_side,
+		]
+		for k in fields.size():
+			if fields[k] != row[3 + k]:
+				return (
+					"unit %d field %d: %s in the mirror, %s in GDScript"
+					% [unit.id, k, row[3 + k], fields[k]]
+				)
+	return ""
 
 
 func test_open_field_matches_reference_every_tick() -> void:
@@ -174,3 +220,45 @@ func test_kernel_hands_back_soldiers_off_the_mirror() -> void:
 	assert_eq(int(result[SoldierBatch.RESULT_STOP]), 2, "stops before the soldier off the grid")
 	result = mirror.soldiers(batch._input, 3)
 	assert_eq(int(result[SoldierBatch.RESULT_STOP]), squad.members.size(), "and goes on after him")
+
+
+## Random and hostile input never crashes the kernel (the CI job runs this under ASan and
+## UBSan): it refuses the call or answers in the documented shape.
+func test_kernel_survives_random_input() -> void:
+	if not _native():
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := BattleSetup.open_field(db, 9, {&"militia": 1, &"archer": 1}, {&"militia": 1})
+	for i in 30:
+		world.step()
+	var mirror := world.grid.target_mirror
+	var batch := world.soldier_batch
+	assert_true(mirror != null and batch != null and mirror.flush())
+	var squad := world.squads[0]
+	batch._gather(world, squad, false, true)
+	var good := batch._input.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var nasty := [NAN, INF, -INF, 1e300, -1e300, 9.3e18, -9.3e18, 2.5, -1.0, 0.0, 65537.0]
+	var answered := 0
+	for round in 400:
+		var input := good.duplicate()
+		for k in rng.randi_range(1, 6):
+			var at := rng.randi_range(0, input.size() - 1)
+			input[at] = nasty[rng.randi_range(0, nasty.size() - 1)]
+		var start := rng.randi_range(-1, squad.members.size() + 1)
+		var result := mirror.soldiers(input, start)
+		if result.size() < SoldierBatch.RESULT_HEADER:
+			continue
+		var stop := int(result[SoldierBatch.RESULT_STOP])
+		var rows := int(result[SoldierBatch.RESULT_ROWS])
+		if stop == -1:
+			continue
+		answered += 1
+		assert_true(stop >= start and stop <= squad.members.size(), "stop in range")
+		assert_eq(result.size(), SoldierBatch.RESULT_HEADER + rows * SoldierBatch.OUT_STRIDE)
+	assert_true(answered > 0, "some inputs still run")
+	# Garbage lengths and an empty array.
+	assert_eq(int(mirror.soldiers(PackedFloat64Array(), 0)[SoldierBatch.RESULT_STOP]), -1)
+	var cut := good.slice(0, good.size() - 1)
+	assert_eq(int(mirror.soldiers(cut, 0)[SoldierBatch.RESULT_STOP]), -1)

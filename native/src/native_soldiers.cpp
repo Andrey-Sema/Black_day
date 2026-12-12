@@ -58,25 +58,28 @@ enum Header : int64_t {
 	kHeaderSize,
 };
 
+// Per soldier. Position comes from the mirror. kFresh = 1: the fields after it are new (the
+// soldier was marked dirty) and replace the mirror's; 0: they are not written, the mirror's
+// copy is current.
 enum Member : int64_t {
 	kId = 0,
 	kState,
-	kPosX,
-	kPosY,
-	kCooldown,
-	kEngaged,
-	kTarget,
 	kStill,
 	kShovedX,
 	kShovedY,
-	kWithdrawing,
+	kFresh,
+	kCooldown,
+	kEngaged,
+	kTarget,
 	kSlot,
+	kPhase,
+	kWithdrawing,
+	kSlowFactor,
+	kSlowUntil,
 	kBlocked,
 	kBlockedGap,
 	kFlankUntil,
 	kFlankSide,
-	kSlow,
-	kPhase,
 	kPrevX, // prev_pos, for a squad that may settle
 	kPrevY,
 	kMemberSize,
@@ -118,9 +121,22 @@ enum Changed : int64_t {
 
 constexpr int64_t kConstantCount = 23;
 constexpr int64_t kMaxMembers = 1 << 16;
+// Integers travel as doubles: exact up to 2^53. Anything else (NaN, infinity, out of range)
+// is refused before the cast, which would be undefined behaviour.
+constexpr double kMaxExact = 9007199254740992.0;
+
+bool int_of(double value, int64_t &out) {
+	if (!(value >= -kMaxExact && value <= kMaxExact)) {
+		return false;
+	}
+	out = static_cast<int64_t>(value);
+	return true;
+}
 
 int64_t as_int(double value) {
-	return static_cast<int64_t>(value);
+	int64_t out = 0;
+	int_of(value, out);
+	return out; // only for values int_of has already accepted
 }
 
 // GDScript's minf/maxf.
@@ -178,7 +194,8 @@ struct Soldier {
 	double blocked_gap = 0.0;
 	int64_t flank_until = 0;
 	int64_t flank_side = 1;
-	double slow = 1.0;
+	double slow_factor = 1.0;
+	int64_t slow_until = 0;
 	int64_t phase = 0;
 	Vector2 prev;
 	// From the mirror.
@@ -197,7 +214,8 @@ bool NativeTargets::configure_soldiers(const PackedFloat64Array &constants) {
 		return false;
 	}
 	for (int64_t i = 0; i < kConstantCount; ++i) {
-		if (!std::isfinite(constants[i])) {
+		int64_t whole = 0;
+		if (!std::isfinite(constants[i]) || !int_of(constants[i], whole)) {
 			return false;
 		}
 	}
@@ -240,7 +258,9 @@ bool NativeTargets::configure_soldiers(const PackedFloat64Array &constants) {
 // updates the rest of the squad itself.
 PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int64_t start) {
 	PackedFloat64Array &out = soldier_out_;
-	out.resize(kResultHeader);
+	if (out.resize(kResultHeader) != OK) {
+		return PackedFloat64Array();
+	}
 	double *o = out.ptrw();
 	o[kResultStop] = -1.0;
 	o[kResultStirred] = 0.0;
@@ -250,13 +270,37 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		return out;
 	}
 	const double *in = input.ptr();
-	const int64_t count = as_int(in[kCount]);
-	const int64_t enemies = as_int(in[kEnemyCount]);
-	if (count < 0 || count > kMaxMembers || enemies < 0 || enemies > kMaxMembers ||
+	int64_t count = 0;
+	int64_t enemies = 0;
+	int64_t whole = 0;
+	if (!int_of(in[kCount], count) || !int_of(in[kEnemyCount], enemies) ||
+			!int_of(in[kTick], whole) || !int_of(in[kFiles], whole) || count < 0 ||
+			count > kMaxMembers || enemies < 0 || enemies > kMaxMembers ||
 			size != kHeaderSize + count * kMemberSize + enemies || start < 0 || start > count) {
 		return out;
 	}
 	const double *enemy_ids = in + kHeaderSize + count * kMemberSize;
+	// Every integer is checked before anything changes: a refused input leaves the mirror as
+	// it was, and GDScript updates the squad itself.
+	for (int64_t e = 0; e < enemies; ++e) {
+		if (!int_of(enemy_ids[e], whole)) {
+			return out;
+		}
+	}
+	for (int64_t i = start; i < count; ++i) {
+		const double *m = in + kHeaderSize + i * kMemberSize;
+		if (!int_of(m[kId], whole) || !int_of(m[kState], whole) || !int_of(m[kStill], whole)) {
+			return out;
+		}
+		if (m[kFresh] != 0.0) {
+			for (const int64_t field : { kCooldown, kEngaged, kTarget, kSlot, kPhase, kSlowUntil,
+						 kBlocked, kFlankUntil, kFlankSide }) {
+				if (!int_of(m[field], whole)) {
+					return out;
+				}
+			}
+		}
+	}
 	const SoldierRules &r = rules_;
 	Squad q;
 	q.settle = in[kSettleCandidate] != 0.0;
@@ -306,8 +350,8 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		if (distance <= stop) {
 			return true;
 		}
-		const double step_len =
-				s.speed * speed_factor * s.slow / static_cast<double>(r.tick_rate);
+		const double slow = s.slow_until > q.tick ? s.slow_factor : 1.0;
+		const double step_len = s.speed * speed_factor * slow / static_cast<double>(r.tick_rate);
 		const Vector2 direction = offset / static_cast<real_t>(distance);
 		const double travel = min_f(step_len, distance - stop);
 		s.pos = (s.pos + scaled(direction, travel)).clamp(q.field_min, q.field_end);
@@ -419,7 +463,10 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 	bool stirred = false;
 	int64_t rows = 0;
 	const auto stop_at = [&](int64_t index) {
-		out.resize(kResultHeader + rows * kOutSize);
+		if (out.resize(kResultHeader + rows * kOutSize) != OK || out.size() < kResultHeader) {
+			out = PackedFloat64Array(); // GDScript refuses a short answer and takes the squad
+			return out;
+		}
 		double *done = out.ptrw();
 		done[kResultStop] = static_cast<double>(index);
 		done[kResultStirred] = stirred ? 1.0 : 0.0;
@@ -432,30 +479,50 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		Soldier s;
 		s.id = as_int(m[kId]);
 		s.state = as_int(m[kState]);
-		s.pos = Vector2(static_cast<real_t>(m[kPosX]), static_cast<real_t>(m[kPosY]));
-		s.cooldown = as_int(m[kCooldown]);
-		s.engaged = as_int(m[kEngaged]);
-		s.target = as_int(m[kTarget]);
 		s.still = as_int(m[kStill]);
 		s.shoved = Vector2(static_cast<real_t>(m[kShovedX]), static_cast<real_t>(m[kShovedY]));
-		s.withdrawing = m[kWithdrawing] != 0.0;
-		s.slot_index = as_int(m[kSlot]);
-		s.blocked = as_int(m[kBlocked]);
-		s.blocked_gap = m[kBlockedGap];
-		s.flank_until = as_int(m[kFlankUntil]);
-		s.flank_side = as_int(m[kFlankSide]);
-		s.slow = m[kSlow];
-		s.phase = as_int(m[kPhase]);
 		s.prev = Vector2(static_cast<real_t>(m[kPrevX]), static_cast<real_t>(m[kPrevY]));
-		const Soldier before = s;
 		if (!alive_state(s.state)) {
 			stirred = true; // UnitAI.update returns at once; a dead man is not at rest
 			continue;
 		}
 		Slot own = 0;
-		if (!find_slot(s.id, own) || s.slot_index < 0) {
+		if (!find_slot(s.id, own)) {
 			return stop_at(i);
 		}
+		SoldierRow &row = soldier_rows_[own];
+		if (m[kFresh] != 0.0) {
+			row.cooldown = as_int(m[kCooldown]);
+			row.engaged = as_int(m[kEngaged]);
+			row.target = as_int(m[kTarget]);
+			row.slot_index = as_int(m[kSlot]);
+			row.phase = as_int(m[kPhase]);
+			row.withdrawing = m[kWithdrawing] != 0.0;
+			row.slow_factor = m[kSlowFactor];
+			row.slow_until = as_int(m[kSlowUntil]);
+			row.blocked = as_int(m[kBlocked]);
+			row.blocked_gap = m[kBlockedGap];
+			row.flank_until = as_int(m[kFlankUntil]);
+			row.flank_side = as_int(m[kFlankSide]);
+			row.filled = true;
+		}
+		if (!row.filled || row.slot_index < 0) {
+			return stop_at(i); // never sent (GDScript marks every new body): the reference
+		}
+		s.pos = Vector2(x_[own], y_[own]);
+		s.cooldown = row.cooldown;
+		s.engaged = row.engaged;
+		s.target = row.target;
+		s.withdrawing = row.withdrawing;
+		s.slot_index = row.slot_index;
+		s.blocked = row.blocked;
+		s.blocked_gap = row.blocked_gap;
+		s.flank_until = row.flank_until;
+		s.flank_side = row.flank_side;
+		s.slow_factor = row.slow_factor;
+		s.slow_until = row.slow_until;
+		s.phase = row.phase;
+		const Soldier before = s;
 		s.radius = radii_[own];
 		s.speed = speeds_[own];
 		s.attack_range = reaches_[own];
@@ -651,7 +718,6 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		int64_t mask = 0;
 		if (s.pos != before.pos) {
 			mask |= kChangedPos;
-			place(own, s.pos);
 		}
 		if (s.state != before.state) {
 			mask |= kChangedState;
@@ -674,7 +740,20 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		if (mask == 0) {
 			continue;
 		}
-		out.resize(kResultHeader + (rows + 1) * kOutSize);
+		if (out.resize(kResultHeader + (rows + 1) * kOutSize) != OK) {
+			return stop_at(i); // out of memory: nothing of this soldier is committed
+		}
+		// Commit: the mirror keeps what GDScript is about to write back.
+		if (mask & kChangedPos) {
+			place(own, s.pos);
+		}
+		row.cooldown = s.cooldown;
+		row.engaged = s.engaged;
+		row.target = s.target;
+		row.blocked = s.blocked;
+		row.blocked_gap = s.blocked_gap;
+		row.flank_until = s.flank_until;
+		row.flank_side = s.flank_side;
 		double *w = out.ptrw() + kResultHeader + rows * kOutSize;
 		++rows;
 		w[kOutIndex] = static_cast<double>(i);
