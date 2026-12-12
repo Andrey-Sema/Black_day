@@ -8,7 +8,10 @@ enum State { IDLE, MOVING, ATTACKING, BRACING, DEAD, WITHDRAWING, ROUTING, FLED 
 var id: int
 var player_selectable: bool = true
 var squad_id: int = -1
-var slot_index: int = 0
+var slot_index: int = 0:
+	set(value):
+		slot_index = value
+		soldier_dirty = true
 var def: UnitDef:
 	set(value):
 		def = value
@@ -25,13 +28,22 @@ var z: float = 0.0:  ## height above ground
 	set(value):
 		z = value
 		_mark_target_dirty()
-var slow_until: int = 0
-var slow_factor: float = 1.0
+var slow_until: int = 0:
+	set(value):
+		slow_until = value
+		soldier_dirty = true
+var slow_factor: float = 1.0:
+	set(value):
+		slow_factor = value
+		soldier_dirty = true
 var hp: int
 ## Health when whole: the type's max_hp plus what a doctrine adds (0.18.0, DoctrineDrill).
 var max_hp: int
 var cursed_until: int = 0
-var withdrawing: bool = false
+var withdrawing: bool = false:
+	set(value):
+		withdrawing = value
+		soldier_dirty = true
 var state: State = State.IDLE:
 	set(value):
 		if target_mirror == null:
@@ -41,12 +53,24 @@ var state: State = State.IDLE:
 		state = value
 		if was_alive != is_alive():
 			_mark_target_dirty()
-var target_id: int = -1
-var cooldown_ticks: int = 0
-var retarget_phase: int = 0
+var target_id: int = -1:
+	set(value):
+		target_id = value
+		soldier_dirty = true
+var cooldown_ticks: int = 0:
+	set(value):
+		cooldown_ticks = value
+		soldier_dirty = true
+var retarget_phase: int = 0:
+	set(value):
+		retarget_phase = value
+		soldier_dirty = true
 var run_ticks: int = 0  ## consecutive ticks of real movement (builds a cavalry charge)
 var still_ticks: int = 0  ## consecutive ticks standing still (pikes need it to brace)
-var engaged_ticks: int = 0  ## > 0 while locked in melee
+var engaged_ticks: int = 0:  ## > 0 while locked in melee
+	set(value):
+		engaged_ticks = value
+		soldier_dirty = true
 ## Body separation: half of a push is applied at once, the other half (this) on the next
 ## tick, so a soldier in a crowd is nudged every tick instead of shoved every other tick.
 var push_carry: Vector2 = Vector2.ZERO
@@ -56,13 +80,28 @@ var push_last: Vector2 = Vector2.ZERO
 var shoved: Vector2 = Vector2.ZERO  ## the push applied in the last separation pass
 ## Going round the line (Flanking): ticks held up short of the foe, until when he goes round
 ## and on which side of his squad (1 or -1).
-var blocked_ticks: int = 0
-var blocked_gap: float = 0.0
-var flank_until: int = -1000
-var flank_side: int = 1
+var blocked_ticks: int = 0:
+	set(value):
+		blocked_ticks = value
+		soldier_dirty = true
+var blocked_gap: float = 0.0:
+	set(value):
+		blocked_gap = value
+		soldier_dirty = true
+var flank_until: int = -1000:
+	set(value):
+		flank_until = value
+		soldier_dirty = true
+var flank_side: int = 1:
+	set(value):
+		flank_side = value
+		soldier_dirty = true
 var grid_cell: Vector2i = Vector2i.ZERO  ## owned by SpatialHash
 var in_grid: bool = false  ## owned by SpatialHash
 var target_mirror: WeakRef  ## owned by SpatialHash
+## Set by every write to the fields the native mirror keeps (the setters above): SoldierBatch
+## then sends them again (NativeTargets version 3).
+var soldier_dirty: bool = true
 
 
 func _init(p_id: int, p_def: UnitDef, p_team: int, p_pos: Vector2) -> void:

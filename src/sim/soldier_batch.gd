@@ -170,6 +170,9 @@ func update(
 		for i in rows:
 			var member := members[int(result[row])]
 			var mask := int(result[row + 1])
+			# The mirror already holds these values: writing them back must not mark the
+			# soldier (a mark made by someone else since the gather stays).
+			var dirty := member.soldier_dirty
 			if mask & CHANGED_STATE:
 				member.state = int(result[row + 2]) as SimUnit.State
 			if mask & CHANGED_TARGET:
@@ -184,6 +187,7 @@ func update(
 			if mask & CHANGED_FLANK:
 				member.flank_until = int(result[row + 8])
 				member.flank_side = int(result[row + 9])
+			member.soldier_dirty = dirty
 			if mask & CHANGED_POS:
 				member.pos = Vector2(result[row + 10], result[row + 11])
 				grid.move(member, true)
@@ -256,24 +260,28 @@ func _gather(world: SimWorld, squad: SimSquad, marching: bool, settle: bool) -> 
 	for member in members:
 		_input[at] = member.id
 		_input[at + 1] = member.state
-		var pos := member.pos
-		_input[at + 2] = pos.x
-		_input[at + 3] = pos.y
-		_input[at + 4] = member.cooldown_ticks
-		_input[at + 5] = member.engaged_ticks
-		_input[at + 6] = member.target_id
-		_input[at + 7] = member.still_ticks
+		_input[at + 2] = member.still_ticks
 		var shoved := member.shoved
-		_input[at + 8] = shoved.x
-		_input[at + 9] = shoved.y
-		_input[at + 10] = 1.0 if member.withdrawing else 0.0
-		_input[at + 11] = member.slot_index
-		_input[at + 12] = member.blocked_ticks
-		_input[at + 13] = member.blocked_gap
-		_input[at + 14] = member.flank_until
-		_input[at + 15] = member.flank_side
-		_input[at + 16] = member.slow_factor if member.slow_until > tick else 1.0
-		_input[at + 17] = member.retarget_phase
+		_input[at + 3] = shoved.x
+		_input[at + 4] = shoved.y
+		if member.soldier_dirty:
+			# The mirror keeps these between ticks; send them only when GDScript changed one.
+			member.soldier_dirty = false
+			_input[at + 5] = 1.0
+			_input[at + 6] = member.cooldown_ticks
+			_input[at + 7] = member.engaged_ticks
+			_input[at + 8] = member.target_id
+			_input[at + 9] = member.slot_index
+			_input[at + 10] = member.retarget_phase
+			_input[at + 11] = 1.0 if member.withdrawing else 0.0
+			_input[at + 12] = member.slow_factor
+			_input[at + 13] = member.slow_until
+			_input[at + 14] = member.blocked_ticks
+			_input[at + 15] = member.blocked_gap
+			_input[at + 16] = member.flank_until
+			_input[at + 17] = member.flank_side
+		else:
+			_input[at + 5] = 0.0
 		if settle:
 			var prev := member.prev_pos
 			_input[at + 18] = prev.x
@@ -298,6 +306,7 @@ static func _reference(
 	var members := squad.members
 	for index in range(start, members.size()):
 		var member := members[index]
+		member.soldier_dirty = true  # the gather may have sent fields the kernel never took
 		UnitAI.update(world, member, squad, query, marching)
 		if still_settled and (member.pos != member.prev_pos or not UnitAI.at_rest(member)):
 			still_settled = false

@@ -29,6 +29,7 @@ void NativeTargets::_bind_methods() {
 			&NativeTargets::sync);
 	ClassDB::bind_method(D_METHOD("configure_soldiers", "constants"), &NativeTargets::configure_soldiers);
 	ClassDB::bind_method(D_METHOD("soldiers", "input", "start"), &NativeTargets::soldiers);
+	ClassDB::bind_method(D_METHOD("body", "id"), &NativeTargets::body);
 	ClassDB::bind_method(D_METHOD("nearest", "position", "radius", "reach", "max_radius", "team",
 								 "prioritize_saboteur"),
 			&NativeTargets::nearest);
@@ -84,6 +85,7 @@ NativeTargets::Slot NativeTargets::add_slot() {
 	heights_.push_back(0.0);
 	speeds_.push_back(0.0);
 	reaches_.push_back(0.0);
+	soldier_rows_.emplace_back();
 	ids_.push_back(0);
 	teams_.push_back(0);
 	flags_.push_back(0);
@@ -198,6 +200,7 @@ bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &
 		const Slot slot = fresh ? add_slot() : found->second;
 		if (fresh) {
 			slots_.emplace(id[i], slot);
+			soldier_rows_[slot] = SoldierRow(); // a reused slot forgets its last soldier
 		} else if (cells_[slot] != cell) {
 			unlink(slot);
 		}
@@ -218,6 +221,25 @@ bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &
 		flags_[slot] = flag[i];
 	}
 	return true;
+}
+
+PackedFloat64Array NativeTargets::body(int64_t id) const {
+	PackedFloat64Array out;
+	Slot slot = 0;
+	if (!find_slot(id, slot)) {
+		return out;
+	}
+	const SoldierRow &row = soldier_rows_[slot];
+	const double values[] = { x_[slot], y_[slot], row.filled ? 1.0 : 0.0,
+		static_cast<double>(row.cooldown), static_cast<double>(row.engaged),
+		static_cast<double>(row.target), static_cast<double>(row.slot_index),
+		static_cast<double>(row.phase), row.withdrawing ? 1.0 : 0.0, row.slow_factor,
+		static_cast<double>(row.slow_until), static_cast<double>(row.blocked), row.blocked_gap,
+		static_cast<double>(row.flank_until), static_cast<double>(row.flank_side) };
+	for (const double value : values) {
+		out.push_back(value);
+	}
+	return out;
 }
 
 int64_t NativeTargets::nearest(const Vector2 &position, double radius, double reach, double max_radius,

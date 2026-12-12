@@ -6,7 +6,7 @@ extends RefCounted
 
 const CLASS: StringName = &"NativeTargets"
 ## What NativeTargets.version must say (native/src/native_targets.h).
-const VERSION: int = 2
+const VERSION: int = 3
 const FALLBACK: int = -2
 ## Per-body flags (NativeTargets::kFlag*).
 const PRESENT: int = 1
@@ -58,7 +58,8 @@ static func create(cell_size: float, for_soldiers: bool = false) -> TargetMirror
 		&"sync",
 		&"nearest",
 		&"configure_soldiers",
-		&"soldiers"
+		&"soldiers",
+		&"body"
 	]:
 		if not kernel.has_method(method):
 			return null
@@ -99,6 +100,11 @@ func configure_soldiers(constants: PackedFloat64Array) -> bool:
 ## One squad's soldiers from member [param start] on (see SoldierBatch). Flush first.
 func soldiers(input: PackedFloat64Array, start: int) -> PackedFloat64Array:
 	return _kernel.call(&"soldiers", input, start)
+
+
+## What the mirror holds for [param id] (NativeTargets.body; tests compare it with the unit).
+func body(id: int) -> PackedFloat64Array:
+	return _kernel.call(&"body", id)
 
 
 func find(world: SimWorld, unit: SimUnit, reach: float) -> int:

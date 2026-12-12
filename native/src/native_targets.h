@@ -13,8 +13,10 @@
 namespace blackday {
 
 // Owned by one world. Only its simulation owner reads/writes this mirror.
-// Version 2 (0.27.0): the mirror also keeps each body's pace and reach and steps the soldiers
-// of one squad (soldiers(), native_soldiers.cpp: UnitAI.update of the open field, bit for bit).
+// Version 2: the mirror also keeps each body's pace and reach and steps the soldiers of one
+// squad (soldiers(), native_soldiers.cpp: UnitAI.update of the open field, bit for bit).
+// Version 3: it also keeps the soldier fields that seldom change outside the kernel (cooldown,
+// target, slot, flanking...), refreshed only for soldiers GDScript marked (soldier_dirty).
 class NativeTargets : public godot::RefCounted {
 	GDCLASS(NativeTargets, godot::RefCounted)
 
@@ -27,7 +29,7 @@ public:
 	static constexpr uint8_t kFlagCavalry = 8;
 	static constexpr uint8_t kFlagRanged = 16;
 	static constexpr uint8_t kFlagBrace = 32;
-	int64_t version() const { return 2; }
+	int64_t version() const { return 3; }
 	bool configure(double cell_size);
 	void set_simd(bool enable);
 	bool move_body(int64_t id, const godot::Vector2 &position);
@@ -40,6 +42,10 @@ public:
 			double max_radius, int64_t team, bool prioritize_saboteur) const;
 	bool configure_soldiers(const godot::PackedFloat64Array &constants);
 	godot::PackedFloat64Array soldiers(const godot::PackedFloat64Array &input, int64_t start);
+	// What the mirror holds for one body (tests compare it with the SimUnit):
+	// [x, y, filled, cooldown, engaged, target, slot, phase, withdrawing, slow factor,
+	// slow until, blocked, blocked gap, flank until, flank side]; empty when not mirrored.
+	godot::PackedFloat64Array body(int64_t id) const;
 
 protected:
 	static void _bind_methods();
@@ -75,6 +81,24 @@ private:
 	};
 	SoldierRules rules_;
 	godot::PackedFloat64Array soldier_out_;
+
+	// Soldier fields kept between ticks (filled from GDScript when the soldier is marked).
+	struct SoldierRow {
+		bool filled = false;
+		bool withdrawing = false;
+		int64_t cooldown = 0;
+		int64_t engaged = 0;
+		int64_t target = -1;
+		int64_t slot_index = 0;
+		int64_t phase = 0;
+		double slow_factor = 1.0;
+		int64_t slow_until = 0;
+		int64_t blocked = 0;
+		double blocked_gap = 0.0;
+		int64_t flank_until = 0;
+		int64_t flank_side = 1;
+	};
+	std::vector<SoldierRow> soldier_rows_;
 
 	bool find_slot(int64_t id, Slot &out) const;
 	void place(Slot slot, const godot::Vector2 &position);
