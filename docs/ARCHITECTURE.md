@@ -378,6 +378,15 @@ systems/ (без состояния): SquadAI, UnitAI, Combat, Movement
 эталон и запасной путь; совпадение побитовое (`tests/sim/test_native_sprites.gd`). Библиотеки
 собраны для Linux и Windows x86_64 (`tools/build_native.sh`, `native/build_windows.bat`).
 
+Бойцы в поле (0.26.0): в открытом поле `SquadCadence.soldiers` отдаёт отряд целиком
+`SoldierBatch` (`SimWorld.soldier_batch`) → `NativeTargets.soldiers`. Ядро повторяет
+`UnitAI.update` для бойцов отряда по порядку: шаг к месту и к врагу, обход строя, решение об
+ударе, поиск цели (и у стрелков). Боец, которого может обновить только GDScript (удар,
+выстрел, раненый, отходящий бегством), возвращается нетронутым: его обновляет `UnitAI`, и ядро
+продолжает со следующего. В осаде, на воде и на фронте ядро снимается на первом тике, всех
+бойцов ведёт `UnitAI`. Совпадение побитовое (`tests/sim/test_native_soldiers.gd`). Все шесть
+библиотек (Linux, Windows, Android, debug и release) собирает workflow `Native libraries`.
+
 ## Целостность данных игрока
 
 `Seal` (`src/data/seal.gd`) подписывает локальные файлы. `CampaignLedger`
