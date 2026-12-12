@@ -561,18 +561,17 @@ func _center_map(point: Vector2) -> void:
 func _update_hud() -> void:
 	_hud.show_speed(ticker.time_scale, ticker.paused and _in_battle())
 	var queued := _scheduled_count if _scheduled_tick > world.tick else 0
-	_hud.status.text = BattleHud.heading(
-		"expedition" if world.assault_player != null else BattleHud.TITLES[scenario],
-		world,
-		ticker,
-		queued,
-		last_tick_usec,
-		_battle_input.show_debug
+	# One write per frame: every Label.text change lays the label out again.
+	var title: String = "expedition" if world.assault_player != null else BattleHud.TITLES[scenario]
+	var text := BattleHud.heading(
+		title, world, ticker, queued, last_tick_usec, _battle_input.show_debug
 	)
-	_hud.status.text += _held_note(_battle_input.show_debug)
-
+	text += _held_note(_battle_input.show_debug)
+	if not Reports.notice.is_empty():
+		_review.notice = Reports.take_notice()
 	if not _review.notice.is_empty():
-		_hud.status.text += "\n" + UiText.t(_review.notice)
+		text += "\n" + UiText.t(_review.notice)
+	_hud.status.text = text
 	var defeat := scenario == 0 and _campaign.state.phase == CampaignState.Phase.DEFEAT
 	var won := scenario == 0 and _campaign.state.phase == CampaignState.Phase.VICTORY
 	var can_retry := scenario != 0 or not _campaign.state.has_trial(CampaignState.Trial.IRONMAN)
