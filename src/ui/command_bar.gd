@@ -28,10 +28,8 @@ var _page_group := ButtonGroup.new()
 
 
 func _ready() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
-	style.border_color = Color("33424f")
-	style.border_width_top = 2
+	var style := UiTheme.panel_style(0.0, 0.95)
+	style.border_width_bottom = 0
 	style.content_margin_left = 12.0
 	style.content_margin_right = 12.0
 	style.content_margin_top = 6.0

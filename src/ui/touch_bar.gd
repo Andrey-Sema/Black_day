@@ -176,7 +176,7 @@ func _button(title: String, callback: Callable) -> Button:
 	button.custom_minimum_size = Vector2(128, 144)
 	button.add_theme_font_size_override("font_size", 32)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("1b242c")
+	style.bg_color = Color("221f1a")
 	style.border_color = Color("b49658")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)

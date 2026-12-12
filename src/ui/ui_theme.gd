@@ -23,6 +23,9 @@ const TRIM_BRIGHT := Color("8a6c48")
 const ACCENT := Color("c39a5f")
 const DANGER := Color("c4564a")
 const GOOD := Color("8fc29b")
+## Panels over the battle (UiTheme.panel_style): warm dark iron and a bronze frame.
+const PANEL_FILL := Color("1b1a17")
+const PANEL_EDGE := Color("5b4b37")
 
 static var _installed := false
 static var _cache: Theme
@@ -64,6 +67,23 @@ static func plate(
 	style.set_corner_radius_all(radius)
 	style.set_content_margin_all(inset)
 	style.anti_aliasing_size = 0.8
+	return style
+
+
+## The battle's panels and pop-ups (command bar, campaign and stats panels, side menu, the
+## wall, tower and building pop-ups, the result): dark warm iron like the title menu's cards,
+## an old-gold rule along the top edge, a thin bronze frame and a soft drop shadow, so the
+## panels sit over the battlefield instead of being cut out of it in flat slate blue.
+## [param gilded] frames all four sides in gold (pop-ups and the result window).
+static func panel_style(
+	inset: float = 8.0, alpha: float = 0.93, gilded: bool = false, border: int = 1
+) -> StyleBoxFlat:
+	var style := plate(Color(PANEL_FILL, alpha), GOLD_DEEP if gilded else PANEL_EDGE, inset, 5)
+	style.set_border_width_all(border)
+	style.border_width_top = maxi(border, 2)
+	style.shadow_color = Color(0.0, 0.0, 0.0, 0.38)
+	style.shadow_size = 7
+	style.shadow_offset = Vector2(0.0, 2.0)
 	return style
 
 

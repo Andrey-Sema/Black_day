@@ -11,9 +11,7 @@ var _last_locale: String
 
 
 func _ready() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.125, 0.157, 0.9)
-	style.set_content_margin_all(8)
+	var style := UiTheme.panel_style(8.0, 0.9)
 	add_theme_stylebox_override("panel", style)
 	var box := VBoxContainer.new()
 	add_child(box)

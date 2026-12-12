@@ -32,12 +32,7 @@ var _sell_wall := Button.new()
 func _ready() -> void:
 	visible = false
 	custom_minimum_size.x = 430
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
-	style.border_color = Color("c8a45a")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(10)
+	var style := UiTheme.panel_style(10.0, 0.96, true, 2)
 	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()
 	add_child(body)
