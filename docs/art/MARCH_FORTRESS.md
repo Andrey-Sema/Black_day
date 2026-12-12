@@ -106,3 +106,50 @@ done
 
 После правки перезапечены все каменные атласы (`ramparts`, `field_walls`, четыре
 `ring_*` участка, углы, четыре варианта ворот, северная калитка) и 34 слоя зелени.
+
+## Натуральная кладка кольца (0.26.0)
+
+Кольцевые стены замка выглядели «обоями»: мелкий кирпич одного тона от травы до зубцов,
+ряд тонких частых зубцов как штакетник, и стена будто лежала на траве без тени. Причины и
+что изменено:
+
+- **Модули 64 единицы больше не сжаты.** Атласы `ring_curtain_64` и `ring_front_64` были
+  модулем 128, сжатым по длине вдвое (`Cell.span`): вдвое короче становились каждый камень
+  (4–9 единиц при высоте ряда 6 — кирпич) и каждый зубец (5 единиц через 8 — штакетник).
+  Теперь модуль строится в своей длине (`NATIVE_HALF`, `HALF`, `K` в `bake_gatehouse.py`):
+  камни 9–19 единиц, зубцы 10 единиц через 16 — тот же ритм, что у ворот (`rampart_walk`) и
+  у модуля 128. Углы кольца (`corner_parapets`, `corner_face`, `corner_walk`,
+  `grid_pieces`) и навершие северной калитки переведены на тот же ритм, поэтому зубцы
+  продолжаются через стыки. Модуль 128 (`ramparts`, `ring_curtain`, `field_walls`) по
+  геометрии не изменился: при `HALF = 64` функции дают прежний поток случайных чисел.
+- **Выветривание камня** (`weathering()` в материале камня): крупные пятна через несколько
+  камней (±12 % тона), потёки дождя вниз по вертикальным граням от копировки (не на ходу и
+  не на верхах), тёмная и чуть зеленоватая сырая подошва в нижних 18 единицах. Раствор
+  светлее (известь, `MORTAR`).
+- **Тень стены как у башни** (`StonewatchStructures._cast_screen`): тёмный контакт у
+  подножия, ровное тело и мягкий край только в последней четверти. Прежняя тень таяла от
+  самого подножия и читалась сырым пятном травы.
+
+Пересборка: все каменные атласы, затем две доводки (они идемпотентны) и зелень модулей 64 и
+углов (геометрия изменилась; зелень модуля 128 и ворот осталась прежней):
+
+```bash
+for flags in "" "--field" "--ring-curtain" "--ring-curtain --half-module" \
+    "--ring-curtain --ring-front --half-module" "--ring-corners" "--gatehouse" \
+    "--gatehouse --ring-rear" "--gatehouse --half-module" \
+    "--gatehouse --ring-rear --half-module" "--north-postern"; do
+  blender -b -t 4 -P tools/art/bake_gatehouse.py -- $flags
+done
+python3 tools/art/single_gate_tower.py && python3 tools/art/touch_up_postern.py
+for look in 1 2; do
+  for flags in "--ring-curtain --half-module" "--ring-curtain --ring-front --half-module"; do
+    for m in 0 1 2; do
+      blender -b -t 4 -P tools/art/bake_gatehouse.py -- $flags --overgrowth=$look --module=$m
+    done
+  done
+  blender -b -t 4 -P tools/art/bake_gatehouse.py -- --ring-corners --overgrowth=$look
+done
+```
+
+`--north-postern` читает готовый `ring_curtain_64.png`, поэтому идёт после него. Статус:
+пилот, ждёт художественной приёмки человеком.

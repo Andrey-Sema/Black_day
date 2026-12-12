@@ -40,7 +40,7 @@ var _style := StyleBoxFlat.new()
 func _init() -> void:
 	custom_minimum_size = Vector2(WIDTH, HEIGHT)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style.bg_color = Color("141b21")
+	_style.bg_color = UiTheme.PANEL_FILL
 	_style.border_width_left = 4
 	_style.set_corner_radius_all(5)
 	_style.set_content_margin_all(8)

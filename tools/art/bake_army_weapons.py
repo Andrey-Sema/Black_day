@@ -51,7 +51,7 @@ def kit():
                                       scan_contrast=contrast, rough=rough))
 
     return {
-        "steel": steel("steel", "8f9497", rough=.2),
+        "steel": steel("steel", "a2a8ab", rough=.2),
         "edge": steel("edge", "d2d6d6", rough=.16),
         "iron": steel("iron", "4b4d4f", rough=.55, scratches=.12),
         "forged": steel("forged", "70757a", rough=.24, scratches=.1),
@@ -284,12 +284,36 @@ def rod(name, a, b, radius, mat, sides=10):
 
 
 def chain(name, points, mat, sides=10):
-    """A bent bar through (u, v, radius) points: rods with a ball at every joint."""
-    for k, (u, v, r) in enumerate(points):
-        ball(f"{name}{k}", u, v, r, mat)
-        if k:
-            pu, pv, pr = points[k - 1]
-            rod(f"{name}r{k}", (pu, pv), (u, v), (pr + r) / 2, mat, sides)
+    """A bent bar through (u, v, radius) or (u, v, radius, y) points: one smooth swept tube
+    (a curve with a round bevel, Catmull-Rom between the points), its radius following theirs,
+    so a prod, a cudgel or a serpentine has no beads at its joints."""
+    points = [p if len(p) == 4 else (*p, 0.0) for p in points]
+    dense = []
+    for i in range(len(points) - 1):
+        p0, p1 = points[max(0, i - 1)], points[i]
+        p2, p3 = points[i + 1], points[min(len(points) - 1, i + 2)]
+        for k in range(6):
+            t = k / 6
+            dense.append(tuple(
+                .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t
+                      + (-a + 3 * b - 3 * c + d) * t ** 3)
+                for a, b, c, d in zip(p0, p1, p2, p3)))
+    dense.append(points[-1])
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = 1.0
+    curve.bevel_resolution = max(2, sides // 4)
+    curve.use_fill_caps = True
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(dense) - 1)
+    for point, (u, v, r, y) in zip(spline.points, dense):
+        point.co = (*to3(u, v, y), 1.0)
+        point.radius = max(r, .05)
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(mat)
+    curve.splines[0].use_smooth = True
+    return obj
 
 
 def ball(name, u, v, radius, mat, scale=(1, 1, 1), y=0.0):
@@ -328,66 +352,93 @@ def slab(name, outline, thick, mat, bevel=.8):
 # --- weapons -----------------------------------------------------------------------------
 
 def grip(m, back, front, radius=1.6):
-    cone("grip", back, front, radius, radius * .9, m["leather"])
-    for k in range(int((front - back) / 2.0)):
-        u = back + 1.0 + k * 2.0
-        rod(f"wrap{k}", (u - .45, -radius), (u + .45, radius), .32, m["leather"], sides=6)
+    """A leather grip swelling in the middle, wound with a cord in a spiral."""
+    mid = (back + front) / 2
+    cone("grip_back", back, mid, radius * .88, radius, m["leather"])
+    cone("grip_front", mid, front, radius, radius * .9, m["leather"])
+    for k in range(int((front - back) / 1.4)):
+        u = back + .7 + k * 1.4
+        rod(f"wrap{k}", (u - .35, -radius * .98), (u + .35, radius * .98), .22, m["leather"],
+            sides=6)
 
 
-def guard(m, at, half, metal="iron"):
-    rod("guard", (at, -half), (at, half), .95, m[metal])
+def guard(m, at, half, metal="iron", radius=.62):
+    """A straight cross: a thin bar with the quillons swelling to small knobs."""
+    rod("guard", (at, -half * .72), (at, half * .72), radius, m[metal])
     for side in (-1, 1):
-        rod(f"quillon{side}", (at, side * half * .7), (at + .9, side * half), .8, m[metal])
-        ball(f"quillon_end{side}", at + .9, side * half, 1.15, m[metal])
+        rod(f"quillon{side}", (at, side * half * .7), (at + .45, side * half), radius * .85,
+            m[metal])
+        ball(f"quillon_end{side}", at + .5, side * half, radius * 1.3, m[metal])
+    # The block where the cross meets the blade (an écusson), a shade wider than the bar.
+    box("ecusson", at - .7, at + .9, -1.9, 1.9, 1.6, m[metal], bevel=.35)
 
 
+def pommel(m, at, metal, size=1.0):
+    """A wheel pommel: a disc facing the camera like the flat of the blade, a peen behind."""
+    ball("pommel", at, 0, 1.75 * size, m[metal], scale=(.72, .45, 1))
+    ball("pommel_boss", at, 0, .8 * size, m[metal], scale=(.9, .9, .9), y=-.7)
+    ball("peen", at - 1.35 * size, 0, .5 * size, m[metal])
+
+
+# Real swords are long and narrow: an arming sword is about 75 cm of blade and 5 cm wide at the
+# cross, a soldier 80 sprite px tall is about 175 cm, so 1 px is about 2.2 cm. The blades below
+# keep that length and are drawn about 1.4 times wider than life, enough for the edge, the
+# fuller and the flat to read at the battle's zoom without the old dagger's leaf shape.
 SWORDS = {
-    # kind: length, half width, grip back, guard half, thickness, profile
-    "sword": (31, 3.6, -7.0, 6.5, 1.5, FULLER),
-    "arming": (37, 3.7, -7.0, 6.5, 1.5, FULLER),
-    "sabre": (31, 3.2, -7.0, 5.5, 1.6, SPINE),
-    "cleaver": (27, 6.0, -7.0, 5.0, 1.8, SPINE),
-    "estoc": (38, 2.4, -7.0, 6.0, 2.2, DIAMOND),
-    "greatblade": (49, 4.6, -12.0, 9.0, 1.8, FULLER),
-    "wardenblade": (35, 4.0, -8.0, 7.0, 1.6, FULLER),
+    # kind: length, half width at the cross, grip back, guard half, thickness, profile
+    "sword": (34, 1.65, -6.0, 4.8, 1.05, FULLER),
+    "arming": (38, 1.6, -6.5, 5.2, 1.0, FULLER),
+    "sabre": (33, 1.75, -6.0, 3.8, 1.0, SPINE),
+    "cleaver": (28, 3.4, -6.0, 3.6, 1.2, SPINE),
+    "estoc": (41, 1.15, -7.5, 5.0, 1.3, DIAMOND),
+    "greatblade": (54, 2.05, -12.0, 8.2, 1.2, FULLER),
+    "wardenblade": (37, 1.9, -7.0, 5.4, 1.1, FULLER),
 }
 
 
 def sword(m, kind):
     length, w, back, half, thick, profile = SWORDS[kind]
-    grip(m, back, 3.0, 1.55 if kind != "greatblade" else 1.75)
-    pommel = "brass" if kind in ("estoc", "greatblade", "wardenblade") else "iron"
-    ball("pommel", back - 1.3, 0, 2.0, m[pommel], scale=(.8, .7, 1))
-    guard(m, 4.0, half, pommel)
+    grip(m, back, 3.0, 1.35 if kind != "greatblade" else 1.55)
+    metal = "brass" if kind in ("estoc", "greatblade", "wardenblade") else "iron"
+    pommel(m, back - .9, metal, 1.15 if kind == "greatblade" else 1.0)
+    guard(m, 4.0, half, metal)
     if kind == "estoc":
-        chain("knuckle", [(3.6, 2.0, .6), (1.5, 4.5, .6), (-3.5, 4.2, .6), (back + .5, 1.8, .6)],
-              m["brass"], sides=6)
+        chain("knuckle", [(3.6, 1.6, .45), (1.5, 3.6, .45), (-3.5, 3.4, .45),
+                          (back + .5, 1.6, .45)], m["brass"], sides=6)
     if kind == "sabre":
         def at(s):
             u = 5 + (length - 5) * s
-            centre = -4.8 * s * s
-            half_w = w * (1 - .28 * s)
+            centre = -3.8 * s * s
+            half_w = w * (1 - .2 * s)
             return u, centre, half_w
         stations = []
-        for s in (0, .25, .5, .72, .88, .96):
+        for s in (0, .25, .5, .72, .86, .94):
             u, centre, half_w = at(s)
             stations.append((u, centre - half_w, centre + half_w, thick * (1 - .45 * s)))
         u, centre, _ = at(1)
-        stations.append((u, centre - 1.6, centre - 1.4, .1))
+        stations.append((u, centre - w * .9, centre - w * .75, .1))
     elif kind == "cleaver":
-        stations = [(5, -w * .5, w * .45, thick), (12, -w * .7, w * .45, thick),
-                    (length - 4, -w, w * .4, thick * .9), (length - 1, -w + .8, w * .3, thick * .7),
-                    (length, -w + 2.0, -1.0, .2)]
+        # A falchion: straight back, the edge swelling towards a clipped point.
+        stations = [(5, -w * .45, w * .5, thick), (12, -w * .5, w * .62, thick),
+                    (length - 6, -w * .55, w * .95, thick * .85),
+                    (length - 2, -w * .6, w * .55, thick * .6),
+                    (length, -w * .62, -w * .2, .15)]
     else:
         start = 5.0
         stations = [(start, -w, w, thick)]
-        if kind == "greatblade":  # a ricasso before the edge
-            stations = [(start, -w * .6, w * .6, thick * 1.2), (9.5, -w * .6, w * .6, thick * 1.1),
-                        (10.5, -w, w, thick)]
-        stations += [(length * .55, -w * .9, w * .9, thick * .9),
-                     (length - 9, -w * .78, w * .78, thick * .78),
-                     (length - 3.5, -w * .38, w * .38, thick * .55),
-                     (length, -.05, .05, .1)]
+        if kind == "greatblade":
+            # The ricasso (blunt, held in the half-sword) with its parrying lugs, then the edge.
+            stations = [(start, -w * .7, w * .7, thick * 1.25), (12.0, -w * .7, w * .7, thick * 1.2),
+                        (13.0, -w, w, thick)]
+            for side in (-1, 1):
+                rod(f"lug{side}", (11.6, side * w * .6), (12.6, side * (w + 2.6)), .55, m["iron"],
+                    sides=8)
+                ball(f"lug_end{side}", 12.6, side * (w + 2.6), .7, m["iron"])
+        # Distal taper: nearly parallel edges, then a long acute point in the last fifth.
+        stations += [(length * .5, -w * .9, w * .9, thick * .85),
+                     (length * .8, -w * .74, w * .74, thick * .7),
+                     (length - 3.0, -w * .46, w * .46, thick * .5),
+                     (length, -.04, .04, .08)]
     groove = "iron" if kind != "wardenblade" else "bronze"
     blade("blade", stations, m, profile, groove=groove if profile is FULLER else None)
 
@@ -407,17 +458,18 @@ def haft(m, back, front, r0, r1, wood="ash"):
 
 def spear(m, length, pike=False):
     back = -21.0 if pike else -26.0
-    radius = 1.35 if pike else 1.5
+    radius = 1.35 if pike else 1.45
     haft(m, back, length - 3, radius, radius * .82)
     langets(m, length - (15 if pike else 11), length - 4, radius)
-    cone("socket", length - 6.5, length - 2.5, radius * 1.15, radius * .8, m["iron"])
+    cone("socket", length - 6.5, length - 2.5, radius * 1.1, radius * .8, m["iron"])
     if pike:
-        stations = [(length - 3.5, -1.4, 1.4, 1.6), (length - .5, -2.1, 2.1, 1.7),
-                    (length + 4.5, -.05, .05, .1)]
+        stations = [(length - 3.5, -1.2, 1.2, 1.4), (length - .5, -1.7, 1.7, 1.5),
+                    (length + 5.5, -.04, .04, .08)]
     else:
-        stations = [(length - 3.5, -1.3, 1.3, 1.3), (length, -3.6, 3.6, 1.4),
-                    (length + 4, -3.0, 3.0, 1.2), (length + 7, -1.5, 1.5, .8),
-                    (length + 10, -.05, .05, .1)]
+        # A leaf head about 25 cm long and 5 cm wide, its ridge catching the light.
+        stations = [(length - 3.5, -1.0, 1.0, 1.1), (length - .5, -1.5, 1.5, 1.15),
+                    (length + 2.5, -2.0, 2.0, 1.0), (length + 6, -1.25, 1.25, .7),
+                    (length + 10, -.04, .04, .08)]
     blade("head", stations, m)
 
 
@@ -433,30 +485,37 @@ def lance(m):
 
 
 def halberd(m):
+    """A Swiss halberd of about 1500: a long top spike, an axe blade a hand and a half deep
+    with a slightly concave edge, a short hooked fluke behind, long langets down the haft."""
     length = 44.0
-    haft(m, -21, length - 2, 1.45, 1.25)
-    langets(m, length - 16, length - 3, 1.45)
-    box("eye", length - 8, length - 2, -1.9, 1.9, 3.2, m["iron"], bevel=.8)
-    blade("spike", [(length - 1.5, -1.4, 1.4, 1.6), (length + 1.5, -1.8, 1.8, 1.6),
-                    (length + 8, -.05, .05, .1)], m)
-    # A long edge parallel to the haft, its upper horn forward, its lower one swept back.
-    blade("axe", [(length - 13.5, -11.6, -10.2, .4), (length - 12, -12.8, -6.0, .9),
-                  (length - 9.5, -13.4, -1.8, 1.6), (length - 3.5, -13.6, -1.8, 1.9),
-                  (length - .5, -13.8, -5.0, 1.2), (length + 2.5, -14.6, -11.4, .5),
-                  (length + 3.6, -15.2, -14.6, .1)], m, AXE, face="forged")
-    blade("fluke", [(length - 9, 1.5, 3.0, 1.4), (length - 6.5, 1.5, 6.5, 1.0),
-                    (length - 5, 4.5, 7.6, .2)], m)
+    haft(m, -21, length - 2, 1.4, 1.2)
+    langets(m, length - 17, length - 3, 1.4)
+    box("eye", length - 9.5, length - 1.5, -1.6, 1.6, 2.6, m["iron"], bevel=.6)
+    blade("spike", [(length - 1.5, -1.1, 1.1, 1.3), (length + 1.0, -1.35, 1.35, 1.3),
+                    (length + 11.5, -.04, .04, .08)], m)
+    blade("axe", [(length - 11.8, -5.6, -4.6, .35), (length - 10.6, -7.3, -1.6, .8),
+                  (length - 6.5, -6.9, -1.5, 1.2), (length - 2.5, -6.8, -1.5, 1.1),
+                  (length + .3, -7.4, -3.4, .7), (length + 1.6, -8.4, -7.0, .25),
+                  (length + 2.0, -8.7, -8.4, .08)], m, AXE, face="forged")
+    blade("fluke", [(length - 7.8, 1.4, 2.5, 1.0), (length - 6.2, 1.5, 4.4, .75),
+                    (length - 5.0, 3.6, 5.6, .35), (length - 4.6, 5.4, 5.9, .08)], m, SPINE,
+          face="forged")
 
 
 def bill(m):
+    """An English bill: a broad billhook blade whose edge ends in a forward hook, a top spike
+    and a back spur, on a long ash haft."""
     length = 43.0
-    haft(m, -26, length - 2, 1.5, 1.3)
-    langets(m, length - 13, length - 4, 1.5)
-    blade("hook", [(length - 9, -4.2, 2.0, 1.7), (length - 4, -8.2, 1.6, 1.7),
-                   (length + 2, -10.6, -.4, 1.4), (length + 6, -10.6, -4.2, 1.0),
-                   (length + 9, -8.6, -6.6, .6), (length + 10.5, -7.6, -7.4, .1)], m, SPINE,
+    haft(m, -26, length - 2, 1.45, 1.25)
+    langets(m, length - 14, length - 4, 1.45)
+    cone("socket", length - 8, length - 2.5, 1.65, 1.4, m["iron"])
+    blade("hook", [(length - 9.5, -1.8, 1.3, 1.3), (length - 6, -4.4, 1.3, 1.3),
+                   (length - 1, -5.4, .6, 1.15), (length + 3, -5.5, -1.2, .9),
+                   (length + 5.6, -4.8, -2.6, .55), (length + 6.8, -3.4, -2.6, .1)], m, SPINE,
           face="forged")
-    blade("spike", [(length, -1.3, 1.3, 1.5), (length + 8, -.05, .05, .1)], m)
+    blade("spike", [(length + 1.5, -1.0, 1.0, 1.2), (length + 9.5, -.04, .04, .08)], m)
+    blade("spur", [(length - 5.5, 1.2, 2.3, .9), (length - 4.3, 1.3, 4.2, .6),
+                   (length - 3.6, 3.8, 4.6, .08)], m, SPINE, face="forged")
 
 
 def banner_pole(m):
@@ -469,61 +528,72 @@ def banner_pole(m):
 
 def axe(m, kind):
     length = {"hatchet": 22.0, "waraxe": 35.0}[kind]
-    depth = {"hatchet": 7.0, "waraxe": 11.0}[kind]
-    haft(m, -10, length + 2, 1.5, 1.3, wood="oak")
-    grip(m, -9, -1, 1.7)
-    box("eye", length - 2.6, length + 1.8, -2.0, 2.2, 3.4, m["iron"], bevel=.9)
+    depth = {"hatchet": 6.5, "waraxe": 9.0}[kind]
+    haft(m, -10, length + 2, 1.45, 1.25, wood="oak")
+    grip(m, -9, -1, 1.6)
+    box("eye", length - 2.4, length + 1.6, -1.8, 2.0, 3.0, m["iron"], bevel=.8)
     # A bearded bit: a narrow neck from the eye, a crescent edge, horns curling back.
     centre = length - .5
     s = depth / 11.0
     shape = ((-8, 1.0, 3.0, .5), (-6.5, -.6, 4.4, .9), (-4.5, -1.6, 6.5, 1.4),
-             (-2, -2.1, depth - 2.0, 2.2), (1.5, -2.1, depth - 2.0, 2.2),
+             (-2, -2.1, depth - 2.0, 2.0), (1.5, -2.1, depth - 2.0, 2.0),
              (4, -1.6, 6.5, 1.4), (6, -.6, 4.4, .9), (7.5, 1.0, 3.0, .5))
     blade("bit", [(centre + du * s, -depth + top * s, -depth + bottom * s, th)
                   for du, top, bottom, th in shape], m, AXE, face="forged")
     if kind == "waraxe":
-        cone("collar", length - 9, length - 7.5, 1.75, 1.75, m["brass"])
+        cone("collar", length - 9, length - 7.5, 1.6, 1.6, m["brass"])
+        blade("back_spike", [(length - 1.5, 1.6, 2.6, 1.2), (length - .3, 1.8, 5.8, .6),
+                             (length - .1, 5.6, 6.2, .08)], m, DIAMOND, face="forged")
 
 
 def mace(m, kind):
-    length = {"mace": 28.0, "grave_mace": 39.0}[kind]
-    radius = 5.0 if kind == "mace" else 8.0
+    """A flanged mace: a head about a hand across, six flanges round a cast core."""
+    length = {"mace": 27.0, "grave_mace": 37.0}[kind]
+    radius = 3.6 if kind == "mace" else 5.8
     metal = "iron" if kind == "mace" else "bronze"
-    haft(m, -10, length, 1.6, 1.45, wood="oak" if kind == "mace" else "dark_timber")
-    grip(m, -9, -1, 1.8)
+    haft(m, -10, length, 1.35, 1.25, wood="oak" if kind == "mace" else "dark_timber")
+    grip(m, -9, -1, 1.6)
+    cone("neck", length - 4, length, 1.4, 1.7, m[metal])
     head = length + .5
     ball("core", head, 0, radius * .5, m[metal], scale=(1.6, 1, 1))
     for k in range(6):
-        flange = blade(f"flange{k}", [(head - radius * .8, 0, .3, 1.0),
-                                      (head - radius * .3, -radius * .95, .3, 1.1),
-                                      (head + radius * .55, -radius, .3, 1.1),
-                                      (head + radius * .85, -.2, .3, .9)], m, SPINE,
+        flange = blade(f"flange{k}", [(head - radius * .8, 0, .3, .8),
+                                      (head - radius * .3, -radius * .95, .3, .9),
+                                      (head + radius * .55, -radius, .3, .9),
+                                      (head + radius * .85, -.2, .3, .7)], m, SPINE,
                        face=metal, edge="steel" if kind == "mace" else metal, tilt=0)
         flange.rotation_euler = (k * math.tau / 6, 0, 0)
-    ball("crown", head + radius * .95, 0, 1.5, m["iron"])
+    ball("crown", head + radius * .95, 0, 1.0, m["iron"])
 
 
 def club(m):
-    length = 23.0
-    haft(m, -13, length - 4, 1.9, 2.6, wood="knotty")
-    grip(m, -12, -3, 2.0)
-    for k, (u, r) in enumerate(((length - 5, 4.0), (length + 1, 5.6), (length + 6, 5.0))):
-        ball(f"knot{k}", u, .6 * (1 - k), r, m["knotty"], scale=(1.2, .85, 1))
-    cone("band", length - 9, length - 7, 4.0, 4.3, m["iron"])
-    for k in range(6):
-        a = k * 1.1 - .6
-        ball(f"stud{k}", length + math.cos(a) * 4.2, math.sin(a) * 4.6, .95, m["iron"],
-             y=-3.0)
+    """A knotted cudgel cut from a root: thicker towards the end, bound with an iron ring and
+    driven through with a few nails."""
+    length = 24.0
+    points = [(-13, 0, 1.6), (-4, .2, 1.7), (5, -.2, 2.1), (13, .3, 2.7), (length - 2, 0, 3.2)]
+    chain("club", points, m["knotty"], sides=12)
+    grip(m, -12, -3, 1.85)
+    for k, (u, v, r) in enumerate(((length - 3, .3, 3.5), (length + 1.2, -.4, 3.2),
+                                   (9.5, -1.6, 2.0), (16, 1.7, 2.3))):
+        ball(f"knot{k}", u, v, r, m["knotty"], scale=(1.25, .85, 1))
+    cone("band", length - 8, length - 6.8, 3.05, 3.1, m["iron"], sides=16)
+    for k, (u, a) in enumerate(((length - 2, -1.2), (length + 1, -.2), (length - 4, .9),
+                                (length + 2.5, 1.0))):
+        rod(f"nail{k}", (u, math.sin(a) * 3.0, -2.2), (u, math.sin(a) * 4.6, -2.8), .3,
+            m["iron"], sides=6)
 
 
 def hammer(m):
+    """A war hammer: a small square face, a curved beak behind it and a top spike."""
     length = 26.0
-    haft(m, -13, length - .5, 1.5, 1.4, wood="oak")
-    grip(m, -12, -3, 1.6)
-    box("head", length - 4.5, length + 3.5, -7.5, 7.5, 5.5, m["forged"], bevel=1.2)
-    box("face", length - 4, length + 3, -8.6, -7.0, 5.0, m["steel"], bevel=.6)
-    box("butt", length - 4, length + 3, 7.0, 8.4, 5.0, m["steel"], bevel=.6)
-    langets(m, length - 10, length - 4, 1.5)
+    haft(m, -13, length - .5, 1.4, 1.3, wood="oak")
+    grip(m, -12, -3, 1.55)
+    box("head", length - 2.2, length + 2.2, -3.4, 3.2, 3.2, m["forged"], bevel=.6)
+    box("face", length - 2.6, length + 2.6, -5.2, -3.2, 3.6, m["steel"], bevel=.5)
+    chain("beak", [(length, 3.0, 1.3), (length - .4, 5.6, .95), (length - 1.6, 8.2, .5),
+                   (length - 2.8, 9.4, .15)], m["forged"], sides=8)
+    blade("top", [(length + 2.0, -.9, .9, 1.0), (length + 6.5, -.04, .04, .08)], m)
+    langets(m, length - 10, length - 2.5, 1.4)
 
 
 def pick(m):
@@ -618,49 +688,67 @@ def launcher(m, kind):
     if kind == "pistol":
         slab("stock", [(back, -1.5), (-1, -3), (width - 3, -3), (width - 3, -.6), (2, .6),
                        (-1.5, 2.2), (-4.6, 9.8), (-7.0, 9.0), (-4.5, 1.2), (back - .5, .4)],
-             3.0, m[timber])
-        ball("pommel", -6.0, 10.0, 2.1, m["brass"], scale=(1, .9, 1))
-        cone("wheel", 0, .6, 2.3, 2.3, m["iron"], v=-1.0, y=-1.6, sides=16)
-    else:
-        # Butt, comb, the narrow wrist behind the lock, the fore-stock under the barrel.
-        outline = [(back + 1, -1.5), (-8, -1.6), (-4, -2.6),
-                   (width - 2, -2.7), (width - 2, -1.2), (5, -.6), (-1.5, .8), (-4.5, 1.6),
-                   (-10, 4.4), (back - 1.5, 6.0)]
-        if crossbow:
-            outline = [(back - 1, 2.8), (back, -1.2), (-6, -2.2), (width + 1, -3.4),
-                       (width + 1, -1.2), (4, -.8), (-2, .9), (-8, 2.4), (back, 4.6)]
-        slab("stock", outline, 3.2, m[timber])
-        if not crossbow:
-            rod("butt_plate", (back + .4, -1.3), (back - 2.0, 5.8), .7, m["iron"], sides=8)
-    if crossbow:
-        bow = width - 9
-        prod = [(bow - 4, -14, .5), (bow - .5, -10.5, .75), (bow + 2, -6.5, .95),
-                (bow + 3.6, -1.0, 1.05), (bow + 2, 5.0, .95), (bow - .5, 8.6, .75),
-                (bow - 3, 11, .5)]
-        chain("prod", prod, m["steel"] if kind == "crossbow_dark" else m["horn"])
-        for k, v in enumerate((-2.6, .6)):
-            rod(f"binding{k}", (bow + 1.5, v - .6), (bow + 5.0, v + .6), .7, m["leather"], sides=6)
-        chain("stirrup", [(width + 1, -3.0, .45), (width + 4.5, -5.0, .45), (width + 6, -1.6, .45),
-                          (width + 4.5, 1.6, .45), (width + 1, -.4, .45)], m["iron"], sides=6)
-        box("nut", 7.5, 10.0, -4.4, -2.6, 2.6, m["horn"], bevel=.4)
-        rod("lever", (-2, 2.0), (-13, 4.2), .55, m["iron"], sides=6)
-        box("plate", -4, 2.5, -2.6, -.4, .4, m["iron"], bevel=.15, y=-1.7)
-        box("bolt_rail", 1, width, -4.0, -3.2, 1.2, m["horn"], bevel=.2)
+             2.6, m[timber])
+        ball("pommel", -6.0, 10.0, 2.0, m["brass"], scale=(1, .9, 1))
+        cone("wheel", 0, .6, 2.1, 2.1, m["iron"], v=-1.0, y=-1.5, sides=16)
+        cone("barrel", -1, width, 1.3, 1.15, m["blued"], v=-3.9, sides=8)
+        cone("muzzle", width - .8, width + .2, 1.5, 1.5, m["iron"], v=-3.9, sides=12)
+        chain("trigger", [(-2.0, 1.6, .35), (-2.8, 3.8, .35), (-3.6, 4.6, .28)], m["iron"],
+              sides=6)
         return
-    cone("barrel", -1, width, 1.75, 1.55, m["blued"], v=-4.2, sides=8)
-    cone("muzzle", width - .8, width + .2, 1.95, 1.95, m["iron"], v=-4.2, sides=12)
-    ball("sight", width - 1.8, -6.0, .45, m["brass"])
-    if kind != "pistol":
-        for k, u in enumerate((5.0, width - 4.0)):
-            cone(f"band{k}", u - .4, u + .4, 2.0, 2.0, m["brass"], v=-3.2, sides=12)
-        cone("ramrod", 1, width - 1, .45, .45, m["ash"], v=-1.6, sides=6)
-        box("lock", -5, 1.5, -2.6, -.6, .4, m["iron"], bevel=.15, y=-1.7)
-        chain("serpentine", [(-4.0, -.2, .5), (-4.6, -3.0, .55), (-2.6, -5.0, .5),
-                             (-.8, -5.4, .45)], m["iron"], sides=6)
-        ball("pan", .6, -3.0, .9, m["brass"], scale=(1.4, 1, .6), y=-1.2)
-    chain("trigger", [(-2.0, 1.8, .4), (-2.8, 4.2, .4), (-3.8, 5.0, .3)], m["iron"], sides=6)
-    chain("guard", [(0.5, 2.0, .35), (-.5, 5.2, .35), (-4.6, 5.6, .35), (-6.0, 3.4, .35)],
-          m["iron"], sides=6)
+    if crossbow:
+        crossbow_parts(m, kind, width, back, timber)
+        return
+    # A matchlock of about 1600: a straight club butt, a slim wrist, a fore-stock carrying the
+    # octagonal barrel to a hand short of the muzzle. No pistol grip and no trigger guard: a
+    # long sear lever under the wrist, the lock plate flush on the side, the serpentine holding
+    # the glowing match over the pan.
+    outline = [(back, -2.0), (-9, -2.3), (-4.5, -2.9), (width - 5, -2.9), (width - 5, -1.5),
+               (4, -1.2), (-1.0, -.4), (-4.5, .9), (-9, 2.6), (back + 2.5, 4.4), (back, 4.8)]
+    slab("stock", outline, 2.6, m[timber], bevel=.6)
+    rod("butt_plate", (back - .3, -1.9), (back - .3, 4.7), .55, m["brass"], sides=8)
+    cone("barrel", -2, width, 1.4, 1.2, m["blued"], v=-3.9, sides=8)
+    cone("breech", -2, 1.5, 1.55, 1.5, m["iron"], v=-3.9, sides=8)
+    cone("muzzle", width - 1.6, width + .2, 1.35, 1.45, m["iron"], v=-3.9, sides=12)
+    ball("sight", width - 1.2, -5.25, .35, m["brass"])
+    for k, u in enumerate((6.0, width - 7.0)):
+        cone(f"band{k}", u - .35, u + .35, 1.75, 1.75, m["iron"], v=-3.2, sides=12)
+    cone("ramrod", 1, width - .5, .38, .38, m["ash"], v=-1.75, sides=6)
+    cone("ramrod_tip", width - .5, width + .3, .5, .5, m["horn"], v=-1.75, sides=8)
+    box("lock", -7.5, .5, -2.5, -1.1, .35, m["iron"], bevel=.3, y=-1.45)
+    chain("serpentine", [(-5.0, -.6, .42), (-5.6, -2.6, .45), (-4.2, -4.6, .42),
+                         (-2.2, -5.4, .38)], m["iron"], sides=6)
+    chain("match", [(-2.2, -5.4, .32), (-.4, -4.4, .3)], m["horn"], sides=6)
+    ball("match_glow", -.3, -4.35, .45, m["ember"])
+    ball("pan", .9, -2.7, .75, m["brass"], scale=(1.5, 1, .55), y=-1.15)
+    chain("trigger", [(-3.0, .2, .38), (-5.0, 2.2, .36), (-8.5, 3.2, .3)], m["iron"], sides=6)
+
+
+def crossbow_parts(m, kind, width, back, timber):
+    """A crossbow of about 1500: a slim tiller, a steel or horn prod lashed to it, a rolling nut
+    and a long trigger lever beneath, and a stirrup to span it with the foot."""
+    outline = [(back, -1.6), (-8, -2.4), (width + 1, -2.8), (width + 1, -1.3), (6, -1.0),
+               (-3, -.2), (-8, .9), (back + 3, 3.2), (back, 3.6)]
+    slab("stock", outline, 2.6, m[timber], bevel=.55)
+    bow = width - 9
+    tips = (-14.0, 11.0)
+    points = []
+    for k in range(13):
+        t = k / 12
+        v = tips[0] + (tips[1] - tips[0]) * t
+        bulge = 1 - ((v - (-1.5)) / 12.5) ** 2
+        u = bow - 4 + 7.6 * max(0.0, bulge)
+        r = .5 + .55 * max(0.0, bulge)
+        points.append((u, v, r))
+    chain("prod", points, m["steel"] if kind == "crossbow_dark" else m["horn"], sides=10)
+    for k, v in enumerate((-2.6, .4)):
+        rod(f"binding{k}", (bow + 1.8, v - .5), (bow + 4.6, v + .5), .5, m["leather"], sides=6)
+    loop = [(width + 1, -2.6), (width + 3.2, -4.3), (width + 5.4, -3.6), (width + 6.0, -1.2),
+            (width + 4.6, 1.0), (width + 2.4, 1.2), (width + 1, -.6)]
+    chain("stirrup", [(u, v, .35) for u, v in loop], m["iron"], sides=6)
+    cone("nut", 8.4, 10.4, 1.1, 1.1, m["horn"], v=-3.1, sides=12)
+    rod("lever", (-1, 1.0), (-14, 3.0), .45, m["iron"], sides=6)
+    box("bolt_rail", 1, width, -3.5, -2.8, 1.0, m["horn"], bevel=.2)
 
 
 BUILDERS = {}
@@ -694,7 +782,7 @@ def reach(scene):
     far = 0.0
     depsgraph = bpy.context.evaluated_depsgraph_get()
     for obj in scene.objects:
-        if obj.type != "MESH":
+        if obj.type not in ("MESH", "CURVE"):
             continue
         evaluated = obj.evaluated_get(depsgraph)
         for corner in evaluated.bound_box:

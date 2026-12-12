@@ -11,8 +11,9 @@ python tools/art/bake_gatehouse.py [--gatehouse|--field] [--out=PATH]   (with th
 --field bakes field_walls.png: the rampart turned to run across the field and thinned to a
 field wall (FIELD_SQUEEZE), one row per masonry rank (decor), columns are the damage stages.
 The origin of each 192 x 224 world-unit cell is the centre of its footprint.
---half-module shortens curtain geometry in the ground plane before projection. For gates,
-it keeps the 50-unit arch and doors unchanged and shortens only walls joining the arch.
+--half-module bakes the 64-unit modules: a curtain is laid out at that length (HALF), with
+full-size stones and the 16-unit merlon rhythm. For gates, it keeps the 50-unit arch and doors
+unchanged and shortens only walls joining the arch.
 """
 import math
 import random
@@ -64,6 +65,14 @@ for arg in sys.argv:
     if arg.startswith("--out="):
         OUT = Path(arg[len("--out="):])
 CELL_W, CELL_H, FOOT = 192, 224, 173
+# Half the length of the curtain module being baked. The ring's 64-unit modules used to be the
+# 128-unit module squeezed to half its length, which halved every stone and merlon: the wall
+# read as brick and its battlements as a picket fence. They are now laid out at their own
+# length (0.27.0): the same stones and the same 16-unit merlon rhythm as the gatehouses.
+NATIVE_HALF = RING_CURTAIN and HALF_MODULE
+HALF = 32.0 if NATIVE_HALF else 64.0
+# How the damage zones and decorated stretches scale with the module.
+K = HALF / 64.0
 # The timber surface meets the tactical wall height in data/siege.json.
 WALK_HEIGHT, WALL_DEPTH = 80, 128
 DEPTH = .66
@@ -148,7 +157,10 @@ def stonework_material(hex_color, finish):
     speck.inputs[0].default_value = .54
     links.new(tint.outputs["Color"], speck.inputs[1])
     links.new(fine.outputs["Fac"], speck.inputs[2])
-    links.new(speck.outputs[0], bsdf.inputs["Base Color"])
+    colour = speck.outputs[0]
+    if finish == "stone":
+        colour = weathering(nodes, links, position.outputs["Vector"], colour)
+    links.new(colour, bsdf.inputs["Base Color"])
     relief = nodes.new("ShaderNodeBump")
     relief.inputs["Strength"].default_value = .45
     relief.inputs["Distance"].default_value = .43 if finish == "stone" else .17
@@ -159,6 +171,85 @@ def stonework_material(hex_color, finish):
         bsdf.inputs["Metallic"].default_value = .57
         bsdf.inputs["Roughness"].default_value = .39
     return mat
+
+
+def weathering(nodes, links, position, colour):
+    """Weather on old masonry (0.27.0), over the stone's own tone: broad patches a few stones
+    across, some cleaner and some greyer; rain streaks running down from the copings; and the
+    damp, greener foot of the wall where splash and moss darken the lowest courses. Without
+    them every course had the same tone from the grass to the battlements, and long runs read
+    as wallpaper. Heights are the masonry's own (z up from the ground, WALK_HEIGHT at the walk).
+    """
+    def node(kind, **inputs):
+        n = nodes.new(kind)
+        for key, value in inputs.items():
+            n.inputs[key].default_value = value
+        return n
+
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(position, split.inputs["Vector"])
+    # Broad patches: about 30 units across, a tenth brighter or darker.
+    patches = node("ShaderNodeTexNoise", Scale=.035, Detail=2.0)
+    links.new(position, patches.inputs["Vector"])
+    patch_tone = node("ShaderNodeMapRange", **{"From Min": .3, "From Max": .7,
+                                               "To Min": .85, "To Max": 1.11})
+    links.new(patches.outputs["Fac"], patch_tone.inputs["Value"])
+    # Streaks: noise stretched down the wall, strongest under the coping and fading to the foot.
+    stretch = node("ShaderNodeVectorMath")
+    stretch.operation = "MULTIPLY"
+    stretch.inputs[1].default_value = (.55, .55, .035)
+    links.new(position, stretch.inputs[0])
+    streaks = node("ShaderNodeTexNoise", Scale=1.0, Detail=1.0)
+    links.new(stretch.outputs["Vector"], streaks.inputs["Vector"])
+    streak = node("ShaderNodeMapRange", **{"From Min": .5, "From Max": .64,
+                                           "To Min": 0.0, "To Max": 1.0})
+    links.new(streaks.outputs["Fac"], streak.inputs["Value"])
+    below_top = node("ShaderNodeMapRange", **{"From Min": 20.0, "From Max": 70.0,
+                                              "To Min": 0.0, "To Max": 1.0})
+    links.new(split.outputs["Z"], below_top.inputs["Value"])
+    # Rain runs down faces, not across the walk and the copings: only where the face is upright.
+    facing = nodes.new("ShaderNodeNewGeometry")
+    normal = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(facing.outputs["Normal"], normal.inputs["Vector"])
+    level = node("ShaderNodeMath")
+    level.operation = "ABSOLUTE"
+    links.new(normal.outputs["Z"], level.inputs[0])
+    upright = node("ShaderNodeMapRange", **{"From Min": .2, "From Max": .6,
+                                            "To Min": 1.0, "To Max": 0.0})
+    links.new(level.outputs["Value"], upright.inputs["Value"])
+    on_face = node("ShaderNodeMath")
+    on_face.operation = "MULTIPLY"
+    links.new(below_top.outputs["Result"], on_face.inputs[0])
+    links.new(upright.outputs["Result"], on_face.inputs[1])
+    rain = node("ShaderNodeMath")
+    rain.operation = "MULTIPLY"
+    links.new(streak.outputs["Result"], rain.inputs[0])
+    links.new(on_face.outputs["Value"], rain.inputs[1])
+    rain_tone = node("ShaderNodeMapRange", **{"From Min": 0.0, "From Max": 1.0,
+                                              "To Min": 1.0, "To Max": .7})
+    links.new(rain.outputs["Value"], rain_tone.inputs["Value"])
+    tone = node("ShaderNodeMath")
+    tone.operation = "MULTIPLY"
+    links.new(patch_tone.outputs["Result"], tone.inputs[0])
+    links.new(rain_tone.outputs["Result"], tone.inputs[1])
+    toned = nodes.new("ShaderNodeMixRGB")
+    toned.blend_type = "MULTIPLY"
+    toned.inputs[0].default_value = 1.0
+    links.new(colour, toned.inputs[1])
+    grey = nodes.new("ShaderNodeCombineXYZ")
+    for axis in ("X", "Y", "Z"):
+        links.new(tone.outputs["Value"], grey.inputs[axis])
+    links.new(grey.outputs["Vector"], toned.inputs[2])
+    # The damp foot: the lowest 18 units darker and a little greener.
+    damp = node("ShaderNodeMapRange", **{"From Min": 18.0, "From Max": 1.0,
+                                         "To Min": 0.0, "To Max": .75})
+    links.new(split.outputs["Z"], damp.inputs["Value"])
+    foot = nodes.new("ShaderNodeMixRGB")
+    foot.blend_type = "MULTIPLY"
+    links.new(damp.outputs["Result"], foot.inputs[0])
+    links.new(toned.outputs[0], foot.inputs[1])
+    foot.inputs[2].default_value = (.62, .66, .52, 1)
+    return foot.outputs[0]
 
 
 class Cell:
@@ -259,29 +350,30 @@ def wall_debris(c, count, span, size):
 
 
 def curtain_body(c, stage, rank):
-    for y in range(-56, 57, 16):
+    for k in range(int(HALF // 8)):
+        y = -HALF + 8 + 16 * k
         wall_footing(c, y, 16)
-        worn = stage == 2 and -20 < y < 20
-        top = 55 + abs(y) * .42 if worn else 75
-        end = math.copysign(.7, y) if abs(y) == 56 else 0.0
+        worn = stage == 2 and -20 * K < y < 20 * K
+        top = 55 + abs(y) / K * .42 if worn else 75
+        end = math.copysign(.7, y) if abs(y) == HALF - 8 else 0.0
         c.box(0, y - end, 4, 54.5, 16 - abs(end) * 2, top - 4, MORTAR)
     for row in range(12):
         z = 3.7 + row * 6.0
-        y = -62.7
-        while y < 62.3:
-            length = min(c.random.uniform(8.7, 18.6), 62.7 - y)
+        y = -HALF + 1.3
+        while y < HALF - 1.7:
+            length = min(c.random.uniform(8.7, 18.6), HALF - 1.3 - y)
             mid = y + length / 2
-            broken = stage == 2 and -20 < mid < 20 and z > 55 + abs(mid) * .42
+            broken = stage == 2 and -20 * K < mid < 20 * K and z > 55 + abs(mid) / K * .42
             if length > .7 and not broken:
                 shades = LIMESTONE + DIRT if row < 2 else LIMESTONE + QUOINS[2:]
                 c.ashlar(0, mid, z, 58.1 - min(row, 8) * .43, length - .21, 5.96,
                          c.random.choice(shades), c.random.uniform(.44, .80))
             y += length
         for end in (-1, 1):
-            stone_course(c, -27.8, 27.8, end * 63.2, z, 2.14, 5.94,
+            stone_course(c, -27.8, 27.8, end * (HALF - .8), z, 2.14, 5.94,
                          6.0 if row % 2 == 0 else 11.0)
     # Low belt courses cast a small undercut shadow at the visible curtain ends.
-    for y in (-63.25, 63.25):
+    for y in (-HALF + .75, HALF - .75):
         c.ashlar(0, y, 16, 55.9, 1.27, 1.85, LIMESTONE[3], .36)
         c.ashlar(0, y, 65, 56.6, 1.27, 1.98, QUOINS[min(rank, 2)], .38)
 
@@ -289,19 +381,19 @@ def curtain_body(c, stage, rank):
 def curtain_deck(c, stage):
     # Flagstones pave the wall walk (0.20.0: one stone style for every wall, no timber deck).
     # Three staggered columns of short slabs, so neighbouring rows never share a seam.
-    c.ashlar(0, 0, WALK_HEIGHT - 2.3, 26.4, 127.6, .6, MORTAR, .18)
+    c.ashlar(0, 0, WALK_HEIGHT - 2.3, 26.4, HALF * 2 - .4, .6, MORTAR, .18)
     for column in range(FLAG_COLUMNS):
-        y = -64.0 + FLAG_STAGGER[column]
-        if y > -64.0:
-            flagstone(c, column, -64.0, y, stage)
-        while y < 63.7:
-            end = min(y + c.random.uniform(5.5, 9.5), 64.0)
+        y = -HALF + FLAG_STAGGER[column]
+        if y > -HALF:
+            flagstone(c, column, -HALF, y, stage)
+        while y < HALF - .3:
+            end = min(y + c.random.uniform(5.5, 9.5), HALF)
             flagstone(c, column, y, end, stage)
             y = end
 
 
 def flagstone(c, column, a, b, stage):
-    spans = [(a, b)] if stage < 2 else [(a, min(b, -18)), (max(a, 19), b)]
+    spans = [(a, b)] if stage < 2 else [(a, min(b, -18 * K)), (max(a, 19 * K), b)]
     x = (column - (FLAG_COLUMNS - 1) / 2) * FLAG_PITCH
     for start, end in spans:
         if end - start > .5:
@@ -312,23 +404,24 @@ def flagstone(c, column, a, b, stage):
 
 
 def curtain_coping(c, stage, rank):
-    for y in range(-60, 64, 8):
-        if stage == 2 and -18 < y < 19:
+    for y in range(int(-HALF) + 4, int(HALF), 8):
+        if stage == 2 and -18 * K < y < 19 * K:
             continue
         c.ashlar(0, y, WALK_HEIGHT - 5.4, 62.2, 8.02, 3.85, LIMESTONE[3], .40)
         for x in (-22.5, 22.5):
-            outer = x > 0 and abs(y) < 46
+            outer = x > 0 and abs(y) < 46 * K
             stone = LIMESTONE
             if rank == 1 and outer:
                 stone = QUOINS
             if rank >= 2 and outer:
-                patched = y in (-44, -36, -20, -12, 20, 28, 36, 44)
+                patched = (y in (-44, -36, -20, -12, 20, 28, 36, 44) if K == 1
+                           else y in (-20, -12, 12, 20))
                 stone = REPAIR_STONE if patched else QUOINS
             c.ashlar(x, y, WALK_HEIGHT - 2, 17.65, 7.92, 1.95,
                      c.random.choice(stone), .38)
         for x in (-28.9, 28.9):
-            outer = x > 0 and -49 < y < 45
-            broken = outer and stage > 0 and y in (4, 12, 20)
+            outer = x > 0 and -49 * K < y < 45 * K
+            broken = outer and stage > 0 and (y in (4, 12, 20) if K == 1 else y in (4, 12))
             rail = 2.1 if broken else 4.4
             c.ashlar(x, y, WALK_HEIGHT - 1.8, 6.2, 7.99, rail,
                      MORTAR if broken else LIMESTONE[0], .42)
@@ -357,12 +450,12 @@ def wall(stage, rank, field=False, turn=0, span=1.0):
     if stage == 2:
         # The paving ends over a lowered patch of exposed stone in the damaged core.
         for y in (-14, -4, 6, 16):
-            c.ashlar(0, y, 56, 51, 9.8, c.random.uniform(2.5, 5.5),
+            c.ashlar(0, y * K, 56, 51, 9.8 * K, c.random.uniform(2.5, 5.5),
                      c.random.choice(LIMESTONE), .85)
         for x, y in ((-10.0, -18), (4.8, 18), (8.5, -17)):
-            c.ashlar(x, y, WALK_HEIGHT - 2.1, 5.2, 6.4, 1.9, PAVING[1], .56)
+            c.ashlar(x, y * K, WALK_HEIGHT - 2.1, 5.2, 6.4, 1.9, PAVING[1], .56)
     if stage:
-        wall_debris(c, stage * 11, 35, 3.7)
+        wall_debris(c, stage * 11, 35 * K, 3.7)
     c.finish()
 
 
@@ -382,7 +475,7 @@ def corner_box(c, x0, x1, y0, y1, z, h, color, bevel=.4):
     c.ashlar((x0 + x1) / 2, -(y0 + y1) / 2, z, abs(x1 - x0), abs(y1 - y0), h, color, bevel)
 
 
-def grid_pieces(lo, hi, step=4.0, phase=-30.0):
+def grid_pieces(lo, hi, step=8.0, phase=-28.0):
     """Cuts [lo, hi] at the module's joints (every step, centred on phase)."""
     cuts = [lo]
     edge = phase - step / 2
@@ -429,7 +522,7 @@ def corner_face(c, ex):
         lo, hi = corner_band(ex, -MODULE_HALF, face)
         x = lo
         while x < hi - .3:
-            length = min(c.random.uniform(4.35, 9.3), hi - x)
+            length = min(c.random.uniform(8.7, 18.6), hi - x)
             shades = LIMESTONE + DIRT if row < 2 else LIMESTONE + QUOINS[2:]
             c.ashlar(x + length / 2, 0, z, length - .21, face * 2, 5.96,
                      c.random.choice(shades), c.random.uniform(.44, .80))
@@ -483,11 +576,11 @@ def shoulder(c, rank, dressed):
 def flag_runs(c, length, column):
     """Slabs from the joint inward: the second column starts half a slab late, as on the
     curtains, so neighbouring rows never share a seam."""
-    stagger = FLAG_STAGGER[column] / 2
+    stagger = FLAG_STAGGER[column]
     runs = [(0.0, stagger)] if stagger else []
     t = runs[-1][1] if runs else 0.0
     while t < length - .3:
-        end = min(t + c.random.uniform(2.75, 4.75), length)
+        end = min(t + c.random.uniform(5.5, 9.5), length)
         runs.append((t, end))
         t = end
     return [(a, b) for a, b in runs if b - a > .5]
@@ -501,8 +594,9 @@ def corner_flag(c, x0, x1, y0, y1):
 
 def corner_parapets(c, ex, ey, rank):
     # Rails: the side run's outer rail spans the corner, the end wall's stops at it; the two
-    # inner rails meet in one post. Merlons keep each run's rhythm (every 8 units, 5 long), a
-    # square merlon caps the outer corner and the nearest merlons give way to it.
+    # inner rails meet in one post. Merlons keep each run's rhythm (every 16 units, 10 long, as
+    # the 64-unit modules laid out at their own length), a square merlon caps the outer corner
+    # and the nearest merlons give way to it.
     rail_y = corner_band(ey, RAIL_IN, MODULE_HALF)
     for a, b in grid_pieces(*corner_band(ex, -MODULE_HALF, MODULE_HALF)):
         corner_box(c, a, b, *rail_y, WALK_HEIGHT - 1.8, 4.4, LIMESTONE[0], .42)
@@ -514,13 +608,13 @@ def corner_parapets(c, ex, ey, rank):
     corner_box(c, *post_x, *post_y, WALK_HEIGHT - 1.8, 4.4, LIMESTONE[0], .42)
     cap = (*corner_band(ex, RAIL_IN, 32.6), *corner_band(ey, RAIL_IN, 32.6))
     merlons = [(cap, 0)]
-    for along in range(-30, 27, 8):
+    for along in (-28, -12, 4, 20):
         dressed = ey > 0 and -22 <= along <= 18
-        box = (along - 2.5, along + 2.5, *corner_band(ey, 25.2, 32.6))
+        box = (along - 4.95, along + 4.95, *corner_band(ey, 25.2, 32.6))
         merlons.append((box, rank if dressed else 0))
-    for along in range(-26, 31, 8):
+    for along in (-20, -4, 12, 28):
         dressed = ex > 0 and -18 <= along <= 22
-        merlons.append(((*corner_band(ex, 25.2, 32.6), along - 2.5, along + 2.5),
+        merlons.append(((*corner_band(ex, 25.2, 32.6), along - 4.95, along + 4.95),
                         rank if dressed else 0))
     for box, guard in merlons[1:]:
         if apart(box, cap):
@@ -585,7 +679,8 @@ LIMESTONE = [(color, "stone") for color in ("a19174", "b2a084", "aca084", "92866
 MOSS = [("5d6635", "stone"), ("6b7340", "stone"), ("4d5531", "stone"), ("75704a", "stone")]
 QUOINS = [(color, "stone") for color in ("c6b392", "c3a988", "b5a58c")]
 REPAIR_STONE = [(color, "stone") for color in ("bfc2b1", "a8aea0", "b3b8a4")]
-MORTAR = ("615949", "stone")
+# Lime mortar is pale: dark joints round every block made the coursed wall read as brick.
+MORTAR = ("7d7462", "stone")
 DIRT = [("746a4e", "stone"), ("767747", "stone"), ("5c613b", "stone")]
 # The wall walk's paving: the coping's limestone, a shade cooler and more worn. The spread
 # runs from trodden dark slabs to a few fresh pale ones, so the walk reads as single stones
@@ -851,11 +946,15 @@ def north_postern(index, opened):
                 c.ashlar(25.55, side * 11.4, z, .8, 21.6, 2.1, BAND, .12)
                 for y in (3, 10, 19):
                     c.box(26.0, side * y, z + .6, .35, .65, .65, EDGE)
-    # Reuse the approved coping/flagstone cadence at the half span, above the arch.
+    # The coping, flagstones and merlons of the 64-unit modules beside it, laid out at their
+    # own length as the ring curtains are (HALF), above the arch.
+    global HALF, K
     c.box(0.0, 0.0, 73.0, 56.8, 63.8, 6.0, MORTAR)
-    c.span = .5
+    saved = HALF, K
+    HALF, K = 32.0, .5
     curtain_coping(c, 0, 0)
     curtain_deck(c, 0)
+    HALF, K = saved
     c.finish()
 
 
@@ -870,12 +969,11 @@ elif GATEHOUSE:
                                turn)
     detailed_gatehouse(12, 3, turn=turn)
 elif RING_CURTAIN:
-    span = .5 if HALF_MODULE else 1.0
     turn = 0 if RING_FRONT else -90
     for rank in range(4):
         for damage in range(3):
-            wall(damage, rank, turn=turn, span=span)
-    rampart_breach(turn=turn, span=span)
+            wall(damage, rank, turn=turn)
+    rampart_breach(turn=turn, span=.5 if HALF_MODULE else 1.0)
 elif RING_CORNERS:
     for rank in range(4):
         for corner in range(4):

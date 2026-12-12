@@ -96,15 +96,40 @@ def skin():
 
 
 def mail():
-    mat = W.steel("mail", "8a8f92", rough=.5, scratches=0)
+    """Riveted mail: dull iron in rows of rings. The rows are a wave along the arm, about two
+    to a sprite px, dark between rings and bright on their crowns; the rings themselves are
+    Voronoi cells that break the light into sparkle. At the battle's zoom this reads as a
+    grey, matt, finely striped sleeve instead of a polished tube."""
+    mat = W.steel("mail", "6e7376", rough=.62, scratches=0)
     nodes, link = mat.node_tree.nodes, mat.node_tree.links.new
     bsdf = nodes["Principled BSDF"]
+    coords = nodes.new("ShaderNodeTexCoord")
+    rows = nodes.new("ShaderNodeTexWave")
+    rows.wave_type = "BANDS"
+    rows.bands_direction = "X"
+    rows.inputs["Scale"].default_value = 1.3
+    rows.inputs["Distortion"].default_value = 1.5
+    rows.inputs["Detail"].default_value = 1.0
+    link(coords.outputs["Object"], rows.inputs["Vector"])
     rings = nodes.new("ShaderNodeTexVoronoi")
-    rings.inputs["Scale"].default_value = 1.3
+    rings.inputs["Scale"].default_value = 4.0
     rings.feature = "DISTANCE_TO_EDGE"
+    link(coords.outputs["Object"], rings.inputs["Vector"])
+    shade = nodes.new("ShaderNodeValToRGB")
+    shade.color_ramp.elements[0].position = .25
+    shade.color_ramp.elements[0].color = (.06, .065, .07, 1)
+    shade.color_ramp.elements[1].position = .8
+    shade.color_ramp.elements[1].color = (.36, .37, .38, 1)
+    link(rows.outputs["Fac"], shade.inputs["Fac"])
+    sparkle = nodes.new("ShaderNodeMixRGB")
+    sparkle.blend_type = "MULTIPLY"
+    sparkle.inputs[0].default_value = .45
+    link(shade.outputs["Color"], sparkle.inputs[1])
+    link(rings.outputs["Distance"], sparkle.inputs[2])
+    link(sparkle.outputs[0], bsdf.inputs["Base Color"])
     relief = nodes.new("ShaderNodeBump")
-    relief.inputs["Strength"].default_value = 1.0
-    link(rings.outputs["Distance"], relief.inputs["Height"])
+    relief.inputs["Strength"].default_value = .9
+    link(rows.outputs["Fac"], relief.inputs["Height"])
     link(relief.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
 
@@ -195,7 +220,7 @@ def upper(m, style):
     elif style == "robe":
         tube("robe", taper(5.4, 4.6), m["dye"], folds=.09, fold_count=7)
     elif style == "mail":
-        tube("mail", taper(5.2, 3.6, bulge=.06), m["mail"])
+        tube("mail", taper(5.0, 3.6, bulge=.06), m["mail"], folds=.05, fold_count=7)
         band("hem", LENGTH - .6, 3.9, 1.0, m["mail"])
     elif style == "plate":
         tube("arming", taper(4.6, 3.2), m["dye"], folds=.04)
@@ -232,7 +257,7 @@ def fore(m, style):
         # A wide hanging sleeve: it opens toward the wrist.
         tube("robe", taper(3.9, 4.8, end=LENGTH + 2.5), m["dye"], folds=.1, fold_count=6)
     elif style == "mail":
-        tube("mail", taper(3.6, 2.6), m["mail"])
+        tube("mail", taper(3.6, 2.6), m["mail"], folds=.05, fold_count=7)
     elif style == "vambrace":
         tube("arming", taper(3.4, 2.4), m["dye"])
         tube("vambrace", taper(3.5, 2.7, start=1.5, end=LENGTH + 1.0, bulge=.04, at=.3),

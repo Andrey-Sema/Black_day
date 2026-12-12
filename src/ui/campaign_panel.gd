@@ -75,9 +75,7 @@ var _townsfolk := Label.new()
 
 
 func _ready() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.125, 0.157, 0.88)
-	style.set_content_margin_all(10)
+	var style := UiTheme.panel_style(10.0, 0.9)
 	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()
 	add_child(body)

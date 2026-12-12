@@ -31,12 +31,7 @@ var _buttons: Dictionary[StringName, Button] = {}
 
 
 func _init() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.09, 0.125, 0.157, 0.88)
-	style.border_color = Color("c8a45a")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(6)
+	var style := UiTheme.panel_style(6.0, 0.9, true)
 	add_theme_stylebox_override("panel", style)
 	var column := VBoxContainer.new()
 	add_child(column)

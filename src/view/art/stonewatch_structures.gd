@@ -99,13 +99,20 @@ static func _rampart_cast(
 static func _cast_screen(
 	canvas: Node2D, start: Vector2, end: Vector2, height: float, ink: Color, strength: float
 ) -> void:
+	# A wall throws a shadow as firm as a tower's (TowerArt.cast): dark at the foot, an even
+	# body, and a soft edge only in its last quarter. A shadow fading out from the foot read as
+	# a smudge of damp ground, and the curtain seemed to float on the grass.
 	var span := height * 0.94
-	var rim := Vector2(span * 0.27, span * 0.06)
+	var rim := Vector2(span * 0.2, span * 0.05)
+	var body := Vector2(span * 0.72, span * 0.17)
 	var outer := Vector2(span, span * 0.24)
-	var contact := Color(ink, 0.46 * strength)
-	var penumbra := Color(ink, 0.23 * strength)
-	_shadow_strip(canvas, start, end, rim, contact, penumbra)
-	_shadow_strip(canvas, start + rim, end + rim, outer - rim, penumbra, Color(ink, 0.0))
+	var contact := Color(ink, 0.52 * strength)
+	var even := Color(ink, 0.36 * strength)
+	_shadow_strip(canvas, start, end, rim, contact, even)
+	_shadow_strip(canvas, start + rim, end + rim, body - rim, even, Color(ink, 0.31 * strength))
+	_shadow_strip(
+		canvas, start + body, end + body, outer - body, Color(ink, 0.31 * strength), Color(ink, 0.0)
+	)
 
 
 static func _shadow_strip(

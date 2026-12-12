@@ -25,7 +25,7 @@ func _init() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("141b21f5")
+	style.bg_color = Color(UiTheme.PANEL_FILL, 0.96)
 	style.border_color = Color("a48d60")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(6)

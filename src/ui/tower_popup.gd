@@ -41,12 +41,7 @@ var _aim_right := Button.new()
 func _init() -> void:
 	hide()
 	custom_minimum_size.x = 208.0
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
-	style.border_color = Color("c8a45a")
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(7)
+	var style := UiTheme.panel_style(7.0, 0.96, true)
 	add_theme_stylebox_override("panel", style)
 	var body := VBoxContainer.new()
 	add_child(body)

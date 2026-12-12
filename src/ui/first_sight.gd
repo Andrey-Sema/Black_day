@@ -128,7 +128,7 @@ var _pulse: float = 0.0
 
 func _init() -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("1d2a35")
+	style.bg_color = Color("26221c")
 	style.border_color = Color("f2c94c")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)

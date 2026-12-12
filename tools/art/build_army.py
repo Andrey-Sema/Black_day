@@ -804,6 +804,16 @@ def paste_weapon(canvas, kind, grip, angle):
     return True
 
 
+def idle_sway(pose):
+    """A man standing in line is never still: the weapon drifts with his breathing (idle) and
+    shifts a little as he braces (ready), out of step with the body's own bob."""
+    if pose.action == "idle":
+        return .045 * pose.swing
+    if pose.action == "ready":
+        return .025 * pose.swing
+    return 0.0
+
+
 def weapon(canvas, design, pose, grip, angle_override=None):
     x, y = grip
     kind = design.weapon
@@ -829,6 +839,7 @@ def weapon(canvas, design, pose, grip, angle_override=None):
         angle += pose.thrust * (.55 if kind == "banner" or kind.endswith("_staff") else 1.1)
     elif pose.action == "hit":
         angle -= pose.recoil * .24
+    angle += idle_sway(pose)
     if angle_override is not None:
         angle = angle_override
 
@@ -1392,6 +1403,7 @@ def kit_grip(design, pose, top):
             x, height, angle = 18.0, 9.0, -.075
         else:
             x, height, angle = 17 + 2 * pose.stride, 18 + pose.stride * 2, -.25 + pose.stride * .10
+        angle += idle_sway(pose)
         if pose.action == "death":
             angle -= .74 * pose.fall
         if design.weapon == "pistol":
@@ -1416,6 +1428,7 @@ def kit_grip(design, pose, top):
             angle = -1.25
         elif design.kit == "polearm":
             angle = -1.12
+        angle += idle_sway(pose)
     return (x - 3.6 * pose.recoil, top + height + 3 * pose.recoil), angle - .23 * pose.recoil
 
 
@@ -1548,7 +1561,9 @@ def paint(design: Design, pose: Pose):
     mounted = bool(design.mount)
     monster = design.head in ("orc", "goblin", "troll", "giant", "tunneler")
     # The horse and rider tip as one during the fall. Footprint stays anchored on the ground.
-    lean = .085 * pose.recoil - .07 * pose.thrust
+    # Weight goes into a blow: the body leans and steps into the strike and dips with it, and
+    # rocks back and sags at the knees when struck.
+    lean = .10 * pose.recoil - .10 * pose.thrust
     if pose.action == "gallop":
         lean -= .065
     if design.motion == "shamble":
@@ -1556,8 +1571,9 @@ def paint(design: Design, pose: Pose):
     if design.motion in ("hew", "thrust") and pose.action == "attack":
         lean -= .065 * (1 - pose.step / (FRAMES - 1))
     fall_angle = pose.fall * (1.21 if mounted else 1.43)
-    canvas = Canvas(dx=pose.thrust * 3.5 - pose.recoil * 3,
-                    dy=pose.bob - pose.fall * 30.0, angle=fall_angle, lean=lean)
+    dip = 1.6 * max(pose.thrust, 0.0) + 1.3 * pose.recoil
+    canvas = Canvas(dx=pose.thrust * 5.0 - pose.recoil * 3.6,
+                    dy=pose.bob + dip - pose.fall * 30.0, angle=fall_angle, lean=lean)
     if mounted:
         horse(canvas, design, pose)
     height = design.stature

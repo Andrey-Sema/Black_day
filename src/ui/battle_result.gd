@@ -17,12 +17,7 @@ var _dismissed: bool = false
 
 func _ready() -> void:
 	visible = false
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("172028")
-	style.border_color = Color("c8a45a")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(4)
-	style.set_content_margin_all(22)
+	var style := UiTheme.panel_style(22.0, 0.96, true, 2)
 	add_theme_stylebox_override("panel", style)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
