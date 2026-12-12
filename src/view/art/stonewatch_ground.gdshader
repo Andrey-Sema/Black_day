@@ -424,6 +424,23 @@ vec3 paint_meadow(vec3 ground, vec2 p, vec2 local, float roughness, float wind) 
 	return mix(ground, dirt, max(max(north, south) * .84, max(garden * .69, yards)));
 }
 
+// Paving laid stone by stone. The tile's alpha is each stone's rank (0.1..0.95, joints 1.0,
+// tools/art/build_fortress_paving.py): a stone is laid where [param cover] passes its rank, so a
+// patch thins out into the ground one stone at a time, with the ground (grass, dust) in the
+// joints, and only fully paved ground shows the tile's own earthen joints. Before, the tile was
+// mixed in by cover like a translucent decal and its edge was a blur.
+vec3 lay_stones(vec3 ground, vec2 p, vec2 tile, vec3 tint, float cover) {
+	if (cover <= 0.0) {
+		return ground;
+	}
+	vec4 stone = texture(paving, p / tile);
+	float want = cover * 1.12 - .02;
+	float laid = smoothstep(stone.a - .05, stone.a + .05, want);
+	// Bedding: the stones sink into a darker trodden ground where they are laid.
+	vec3 bed = mix(ground, ground * vec3(.8, .78, .7), smoothstep(.0, .5, cover) * .6);
+	return mix(bed, stone.rgb * tint, laid);
+}
+
 float court_edge(vec2 local, int first, int last) {
 	float edge = 9999.0;
 	for (int i = first; i < last; i++) {
@@ -449,9 +466,9 @@ vec3 paint_court(vec3 ground, vec2 p, float roughness) {
 	float exposed = smoothstep(.25, .69, noise(p * .027));
 	vec3 dust = texture(track, p / vec2(181.0, 116.0)).rgb * vec3(1.09, 1.025, .91);
 	ground = mix(ground, dust, max(apron * (.43 + .18 * grit), path * .47));
-	vec3 laid = texture(paving, p / vec2(249.0, 111.0)).rgb * vec3(1.04, 1.025, .92);
 	float patches = apron * (1.0 - smoothstep(-21.0, 1.0, yards)) * (.23 + .35 * exposed);
-	return mix(ground, laid, max(patches, paved * (.84 - exposed * .21)));
+	float cover = max(patches * 1.35, paved * (1.0 - exposed * .3));
+	return lay_stones(ground, p, vec2(249.0, 111.0), vec3(1.04, 1.025, .92), cover);
 }
 
 // Grass outside the painted valley: the pasture tile, drawn halfway toward the
@@ -634,8 +651,10 @@ vec3 paint_ring_roads(vec3 ground, vec2 p) {
 	if (cover <= 0.0) {
 		return ground;
 	}
-	vec3 laid = texture(paving, p / vec2(246.0, 106.0)).rgb * vec3(1.06, 1.04, 0.96);
-	return mix(ground, laid, cover * 0.72);
+	float worn = noise(p * 0.031);
+	return lay_stones(
+		ground, p, vec2(246.0, 106.0), vec3(1.06, 1.04, 0.96), cover * (1.0 - worn * 0.25)
+	);
 }
 
 void fragment() {
@@ -682,14 +701,11 @@ void fragment() {
 	float wall_limit = 1.0 - smoothstep(extent.y * .5 - 26.0, extent.y * .5 + 5.0, abs(local.y));
 	float keep_court = (1.0 - smoothstep(85.0, 157.0, abs(field_position.x - landmarks.z + 27.0)))
 		* (1.0 - smoothstep(25.0, 62.0, abs(local.y) + rough));
-	vec3 stones = texture(paving, local / vec2(246.0, 106.0)).rgb;
-	vec3 stone_tone = stones * vec3(1.12, 1.08, .96);
-	stones = mix(stone_tone, ground, .22 * (1.0 - lip));
 	ground = mix(ground, ground * vec3(.83, .82, .75),
 		max(shoulder * .44, lane * wall_limit * .45));
-	float stone_cover = max(max(max(causeway * .84, lip), keep_court * .58),
-		lane * wall_limit * (.46 + .10 * wear));
-	ground = mix(ground, stones, stone_cover);
+	float stone_cover = max(max(max(causeway * 1.0, lip * 1.15), keep_court * .78),
+		lane * wall_limit * (.58 + .14 * wear));
+	ground = lay_stones(ground, local, vec2(246.0, 106.0), vec3(1.1, 1.06, .95), stone_cover);
 	ground = paint_court(ground, field_position, rough);
 	ground = paint_ring_roads(ground, field_position);
 	float woods = 0.0;

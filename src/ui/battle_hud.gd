@@ -21,6 +21,7 @@ const SHORTCUT_GAP: float = 36.0
 
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
+var report_dialog := ReportDialog.new()
 var windows_update: WindowsUpdateWindow
 var captions := Label.new()
 var fps := FpsLabel.new()
@@ -159,6 +160,7 @@ func build(input_config: InputConfig) -> void:
 	add_child(bindings)
 	add_child(credits)
 	add_child(options_popup)
+	add_child(report_dialog)
 	options_popup.build(options)
 	options_popup.changed.connect(_scale_overlay)
 	story.options_requested.connect(options_popup.open)
@@ -327,6 +329,7 @@ func touch_blocked() -> bool:
 		or menu.visible
 		or bindings.visible
 		or options_popup.visible
+		or report_dialog.visible
 		or field_guide.visible
 		or result.visible
 	)

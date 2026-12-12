@@ -403,12 +403,11 @@ func _handle_shortcut(action: StringName, input: BattleInput) -> void:
 		&"toggle_debug":
 			show_debug = not show_debug
 		&"bug_report":
-			_battle._review.report(
-				_battle.world,
-				_battle.replay,
-				_battle._hud.options,
-				PackedStringArray(["manual report"])
+			var saved := _battle._review.report(
+				_battle.world, _battle.replay, _battle._hud.options, PackedStringArray(["manual"])
 			)
+			if not saved.is_empty() and Reports.is_configured():
+				_battle._hud.report_dialog.offer(saved)
 		&"focus_selection":
 			_focus_selection()
 		&"open_bindings":
