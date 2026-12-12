@@ -29,8 +29,7 @@ var side_defs: Dictionary[String, UnitDef] = {}
 var front: Battlefront
 var water: FrontWater
 var commander: AssaultDirector
-## The attackers' field camp (EnemyCamp), null without one.
-var camp: EnemyCamp
+var camp: EnemyCamp  ## the attackers' field camp, null without one
 var morale: BattleMorale
 var supplies: BattleSupplies
 var talk: BattleTalk
@@ -47,6 +46,7 @@ var max_radius: float = 0.0  ## largest body radius in the data, pads spatial qu
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
 ## Native kernels or null for the identical GDScript reference (docs/CPP_MODULES.md).
 var native: NativeBridge = NativeBridge.create()
+var soldier_batch: SoldierBatch  ## squads' soldiers in C++ (null: UnitAI for every soldier)
 ## Recoverable simulation problems drained and logged by the view.
 var diagnostics: PackedStringArray = []
 
@@ -72,8 +72,7 @@ var _next_unit_id: int = 1
 var _next_squad_id: int = 1
 var _next_projectile_id: int = 1
 var _pending: Array[SimCommand] = []
-## Orders taken so far (SimCommand.queued_order).
-var _taken: int = 0
+var _taken: int = 0  ## orders taken so far (SimCommand.queued_order)
 var _team_advance: Dictionary[int, float] = {}
 ## Team -> tick since which all its fighting squads are routed (see routed_for()).
 var _routed_since: Dictionary[int, int] = {}
@@ -86,7 +85,8 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 	rng_seed = p_seed
 	bounds = p_bounds
 	grid = SpatialHash.new(GRID_CELL, p_bounds)
-	grid.target_mirror = TargetMirror.create(GRID_CELL)
+	grid.target_mirror = TargetMirror.create(GRID_CELL, SoldierBatch.enabled)
+	soldier_batch = SoldierBatch.create(grid.target_mirror)
 	squad_grid = SquadGrid.new(p_bounds)
 	rng.seed = p_seed
 	for def: UnitDef in db.units.values():

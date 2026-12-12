@@ -87,8 +87,9 @@ func insert(unit: SimUnit) -> void:
 
 
 ## Call after changing unit.pos; only touches buckets when the cell actually changes.
-func move(unit: SimUnit) -> void:
-	if target_mirror != null:
+## [param mirrored]: the native mirror already holds the new position (SoldierBatch).
+func move(unit: SimUnit, mirrored: bool = false) -> void:
+	if target_mirror != null and not mirrored:
 		target_mirror.move(unit)
 	var new_cell := cell_for(unit.pos)
 	if new_cell == unit.grid_cell:

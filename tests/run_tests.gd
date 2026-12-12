@@ -57,6 +57,7 @@ func _run() -> void:
 			bridge == null
 			or not bridge._kernels.has_method(&"set_execution")
 			or mirror == null
+			or SoldierBatch.create(mirror) == null
 			or SoldierArtNative.create() == null
 		):
 			printerr(

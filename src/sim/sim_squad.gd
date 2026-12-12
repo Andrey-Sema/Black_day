@@ -372,6 +372,15 @@ func planning_position(queued: bool) -> Vector2:
 
 
 ## World position of the slot with [param index] in the current (possibly thinned) formation.
+## Files and the left-to-right axis slot_position lays the ranks out with (SoldierBatch).
+func slot_files() -> int:
+	return _files
+
+
+func slot_right() -> Vector2:
+	return _right
+
+
 func slot_position(index: int) -> Vector2:
 	if wall_section >= 0 and index >= 0 and index < members.size():
 		var position := members[index].rampart_slot

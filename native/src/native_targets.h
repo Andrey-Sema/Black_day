@@ -13,20 +13,33 @@
 namespace blackday {
 
 // Owned by one world. Only its simulation owner reads/writes this mirror.
+// Version 2 (0.27.0): the mirror also keeps each body's pace and reach and steps the soldiers
+// of one squad (soldiers(), native_soldiers.cpp: UnitAI.update of the open field, bit for bit).
 class NativeTargets : public godot::RefCounted {
 	GDCLASS(NativeTargets, godot::RefCounted)
 
 public:
 	static constexpr int64_t kFallback = -2;
-	int64_t version() const { return 1; }
+	// Per-body flags (TargetMirror in GDScript writes the same bits).
+	static constexpr uint8_t kFlagPresent = 1;
+	static constexpr uint8_t kFlagAlive = 2;
+	static constexpr uint8_t kFlagSaboteur = 4;
+	static constexpr uint8_t kFlagCavalry = 8;
+	static constexpr uint8_t kFlagRanged = 16;
+	static constexpr uint8_t kFlagBrace = 32;
+	int64_t version() const { return 2; }
 	bool configure(double cell_size);
 	void set_simd(bool enable);
 	bool move_body(int64_t id, const godot::Vector2 &position);
+	int64_t move_bodies(const godot::PackedInt64Array &ids, const godot::PackedVector2Array &positions);
 	bool sync(const godot::PackedInt64Array &ids, const godot::PackedVector2Array &positions,
 			const godot::PackedFloat64Array &radii, const godot::PackedFloat64Array &heights,
-			const godot::PackedInt64Array &teams, const godot::PackedByteArray &flags);
+			const godot::PackedInt64Array &teams, const godot::PackedByteArray &flags,
+			const godot::PackedFloat64Array &speeds, const godot::PackedFloat64Array &reaches);
 	int64_t nearest(const godot::Vector2 &position, double radius, double reach,
 			double max_radius, int64_t team, bool prioritize_saboteur) const;
+	bool configure_soldiers(const godot::PackedFloat64Array &constants);
+	godot::PackedFloat64Array soldiers(const godot::PackedFloat64Array &input, int64_t start);
 
 protected:
 	static void _bind_methods();
@@ -34,12 +47,46 @@ protected:
 private:
 	using Slot = uint32_t;
 
+	// UnitAI, Flanking, Movement and SimUnit.State constants (read from GDScript once).
+	struct SoldierRules {
+		bool ready = false;
+		double leash = 0.0;
+		int64_t retarget_period = 1;
+		double backup_reach = 0.0;
+		double catch_up_speed = 1.0;
+		double catch_up_gap = 1.0;
+		double slot_rest = 0.0;
+		double slot_yield = 0.0;
+		double sticky_reach = 0.0;
+		int64_t settled_ticks = 0;
+		int64_t tick_rate = 1;
+		int64_t flank_blocked_ticks = 0;
+		int64_t flank_ticks = 0;
+		int64_t flank_cooldown_ticks = 0;
+		double flank_leash = 0.0;
+		double flank_search = 0.0;
+		double flank_sidestep = 0.0;
+		int64_t state_idle = 0;
+		int64_t state_moving = 0;
+		int64_t state_attacking = 0;
+		int64_t state_bracing = 0;
+		int64_t state_dead = 0;
+		int64_t state_fled = 0;
+	};
+	SoldierRules rules_;
+	godot::PackedFloat64Array soldier_out_;
+
+	bool find_slot(int64_t id, Slot &out) const;
+	void place(Slot slot, const godot::Vector2 &position);
+
 	double cell_size_ = 0.0;
 	bool simd_ = false;
 	std::vector<float> x_;
 	std::vector<float> y_;
 	std::vector<double> radii_;
 	std::vector<double> heights_;
+	std::vector<double> speeds_;
+	std::vector<double> reaches_;
 	std::vector<int64_t> ids_;
 	std::vector<int64_t> teams_;
 	std::vector<uint8_t> flags_;

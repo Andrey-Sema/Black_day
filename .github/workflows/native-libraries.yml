@@ -1,0 +1,117 @@
+name: Native libraries
+
+# Builds every library of bin/ from native/ (docs/CPP_MODULES.md): Linux x86_64 (GCC),
+# Windows x86_64 (LLVM-MinGW, UCRT, as the committed DLLs) and Android arm64 (NDK r28b), debug
+# and release, with the determinism flags checked. The artifact "black-day-native-bin" holds
+# all six files: commit them to bin/ together (an old library with another version() silently
+# falls back to GDScript). CI then tests the committed files on Linux and Windows.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "native/**"
+      - ".github/workflows/native-libraries.yml"
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build
+        run: |
+          pip install scons
+          JOBS=4 tools/build_native.sh linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux
+          path: bin/libblackday.linux.*.so
+          if-no-files-found: error
+
+  windows:
+    runs-on: ubuntu-latest
+    env:
+      LLVM_MINGW_TAG: "20260616"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install pinned LLVM-MinGW (UCRT) and SCons
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$LLVM_MINGW_TAG" --repo mstorsjo/llvm-mingw \
+            --pattern "llvm-mingw-${LLVM_MINGW_TAG}-ucrt-ubuntu-*-x86_64.tar.xz" --dir "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP"/llvm-mingw-*.tar.xz -C "$RUNNER_TEMP"
+          root="$(ls -d "$RUNNER_TEMP"/llvm-mingw-*-x86_64 | head -1)"
+          "$root/bin/clang" --version
+          echo "LLVM_MINGW_ROOT=$root" >> "$GITHUB_ENV"
+          pip install scons
+      - name: Build
+        run: JOBS=4 tools/build_native.sh windows
+      - name: Check imports and entry point
+        run: |
+          set -euo pipefail
+          for dll in bin/libblackday.windows.*.dll; do
+            "$LLVM_MINGW_ROOT/bin/llvm-readobj" --coff-exports "$dll" | grep -q black_day_library_init
+            if "$LLVM_MINGW_ROOT/bin/llvm-readobj" --coff-imports "$dll" | grep -Ei 'libc\+\+|libunwind|libstdc'; then
+              echo "$dll needs a C++ runtime next to it" >&2
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-windows
+          path: bin/libblackday.windows.*.dll
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install pinned NDK r28b and SCons
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/android-ndk-r28b-linux.zip"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://dl.google.com/android/repository/android-ndk-r28b-linux.zip -o "$archive"
+          echo "e9f2759862cecfd48c20bbb7d8cfedbb020f4d91b5f78d9a2fc106f7db3c27ed  $archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/android-ndk-r28b" >> "$GITHUB_ENV"
+          python -m pip install scons
+      - name: Build and validate
+        run: |
+          JOBS=4 tools/build_native.sh android
+          tools/check_android_native.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-android
+          path: bin/libblackday.android.*.arm64.so
+          if-no-files-found: error
+
+  bin:
+    runs-on: ubuntu-latest
+    needs: [linux, windows, android]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          merge-multiple: true
+          path: bin
+      - name: All six libraries
+        run: |
+          set -euo pipefail
+          ls -la bin
+          test "$(ls bin | wc -l)" -eq 6
+          sha256sum bin/* | tee bin/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: black-day-native-bin
+          path: bin/
+          if-no-files-found: error
