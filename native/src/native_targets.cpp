@@ -10,9 +10,9 @@ using namespace godot;
 
 namespace blackday {
 namespace {
-constexpr uint8_t kPresent = 1;
-constexpr uint8_t kAlive = 2;
-constexpr uint8_t kSaboteur = 4;
+constexpr uint8_t kPresent = NativeTargets::kFlagPresent;
+constexpr uint8_t kAlive = NativeTargets::kFlagAlive;
+constexpr uint8_t kSaboteur = NativeTargets::kFlagSaboteur;
 constexpr int64_t kMaxCoord = int64_t{1} << 30;
 constexpr int64_t kMaxQueryCells = 4096;
 constexpr size_t kMaxSlots = 1u << 20;
@@ -23,8 +23,12 @@ void NativeTargets::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_simd", "enable"), &NativeTargets::set_simd);
 	ClassDB::bind_method(D_METHOD("move_body", "id", "position"), &NativeTargets::move_body);
 	ClassDB::bind_method(D_METHOD("configure", "cell_size"), &NativeTargets::configure);
-	ClassDB::bind_method(D_METHOD("sync", "ids", "positions", "radii", "heights", "teams", "flags"),
+	ClassDB::bind_method(D_METHOD("move_bodies", "ids", "positions"), &NativeTargets::move_bodies);
+	ClassDB::bind_method(D_METHOD("sync", "ids", "positions", "radii", "heights", "teams", "flags",
+								 "speeds", "reaches"),
 			&NativeTargets::sync);
+	ClassDB::bind_method(D_METHOD("configure_soldiers", "constants"), &NativeTargets::configure_soldiers);
+	ClassDB::bind_method(D_METHOD("soldiers", "input", "start"), &NativeTargets::soldiers);
 	ClassDB::bind_method(D_METHOD("nearest", "position", "radius", "reach", "max_radius", "team",
 								 "prioritize_saboteur"),
 			&NativeTargets::nearest);
@@ -78,6 +82,8 @@ NativeTargets::Slot NativeTargets::add_slot() {
 	y_.push_back(0.0f);
 	radii_.push_back(0.0);
 	heights_.push_back(0.0);
+	speeds_.push_back(0.0);
+	reaches_.push_back(0.0);
 	ids_.push_back(0);
 	teams_.push_back(0);
 	flags_.push_back(0);
@@ -86,13 +92,20 @@ NativeTargets::Slot NativeTargets::add_slot() {
 	return slot;
 }
 
-bool NativeTargets::move_body(int64_t id, const Vector2 &position) {
+bool NativeTargets::find_slot(int64_t id, Slot &out) const {
 	const auto found = slots_.find(id);
-	int64_t cx, cy;
-	if (found == slots_.end() || !coordinate(position.x, cx) || !coordinate(position.y, cy)) {
+	if (found == slots_.end()) {
 		return false;
 	}
-	const Slot slot = found->second;
+	out = found->second;
+	return true;
+}
+
+// The caller has checked that both coordinates map to a cell.
+void NativeTargets::place(Slot slot, const Vector2 &position) {
+	int64_t cx = 0, cy = 0;
+	coordinate(position.x, cx);
+	coordinate(position.y, cy);
 	const auto cell = key(cx, cy);
 	if (cells_[slot] != cell) {
 		unlink(slot);
@@ -103,15 +116,50 @@ bool NativeTargets::move_body(int64_t id, const Vector2 &position) {
 	}
 	x_[slot] = position.x;
 	y_[slot] = position.y;
+}
+
+bool NativeTargets::move_body(int64_t id, const Vector2 &position) {
+	Slot slot = 0;
+	int64_t cx, cy;
+	if (!find_slot(id, slot) || !coordinate(position.x, cx) || !coordinate(position.y, cy)) {
+		return false;
+	}
+	place(slot, position);
 	return true;
+}
+
+// Positions moved since the last query, in one call. Bodies no longer mirrored are skipped
+// (removed after they moved). Returns how many positions could not be placed (0 when all were).
+int64_t NativeTargets::move_bodies(const PackedInt64Array &ids, const PackedVector2Array &positions) {
+	const auto count = ids.size();
+	if (positions.size() != count) {
+		return count;
+	}
+	const auto *id = ids.ptr();
+	const auto *pos = positions.ptr();
+	int64_t failed = 0;
+	for (int64_t i = 0; i < count; ++i) {
+		Slot slot = 0;
+		if (!find_slot(id[i], slot)) {
+			continue;
+		}
+		int64_t cx, cy;
+		if (!coordinate(pos[i].x, cx) || !coordinate(pos[i].y, cy)) {
+			++failed;
+			continue;
+		}
+		place(slot, pos[i]);
+	}
+	return failed;
 }
 
 bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &positions,
 		const PackedFloat64Array &radii, const PackedFloat64Array &heights, const PackedInt64Array &teams,
-		const PackedByteArray &flags) {
+		const PackedByteArray &flags, const PackedFloat64Array &speeds, const PackedFloat64Array &reaches) {
 	const auto count = ids.size();
 	if (cell_size_ == 0.0 || positions.size() != count || radii.size() != count || heights.size() != count ||
-			teams.size() != count || flags.size() != count ||
+			teams.size() != count || flags.size() != count || speeds.size() != count ||
+			reaches.size() != count ||
 			static_cast<size_t>(count) > kMaxSlots - slots_.size()) {
 		return false;
 	}
@@ -121,11 +169,14 @@ bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &
 	const auto *z = heights.ptr();
 	const auto *team = teams.ptr();
 	const auto *flag = flags.ptr();
+	const auto *speed = speeds.ptr();
+	const auto *reach = reaches.ptr();
 	for (int64_t i = 0; i < count; ++i) {
 		int64_t cx, cy;
 		if (id[i] < 0 || ((flag[i] & kPresent) &&
 				(!coordinate(pos[i].x, cx) || !coordinate(pos[i].y, cy) ||
-						!std::isfinite(r[i]) || r[i] < 0.0 || !std::isfinite(z[i])))) {
+						!std::isfinite(r[i]) || r[i] < 0.0 || !std::isfinite(z[i]) ||
+						!std::isfinite(speed[i]) || !std::isfinite(reach[i])))) {
 			return false;
 		}
 	}
@@ -161,6 +212,8 @@ bool NativeTargets::sync(const PackedInt64Array &ids, const PackedVector2Array &
 		ids_[slot] = id[i];
 		radii_[slot] = r[i];
 		heights_[slot] = z[i];
+		speeds_[slot] = speed[i];
+		reaches_[slot] = reach[i];
 		teams_[slot] = team[i];
 		flags_[slot] = flag[i];
 	}

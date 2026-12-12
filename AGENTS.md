@@ -96,9 +96,12 @@
   библиотеки — `bin/` (и `.so`, и `.dll`: пересобрали одну — пересоберите все, иначе старая
   сборка с другой `version()` молча уйдёт на GDScript). Меняете эталон на GDScript, который
   повторяет ядро (`Movement.find_pushes`, `SoldierArt.glide`/`_regroup`, `SoldierGait`,
-  `SoldierFacing`, `WallCrossing`), — меняйте и ядро, поднимите `version()`, пересоберите
-  библиотеки и прогоните `test_native.gd` и `test_native_sprites.gd`. Без компилятора
-  поднимите только `VERSION` в GDScript (`NativeBridge.VERSION`, `SoldierArtNative.VERSION`):
+  `SoldierFacing`, `WallCrossing`; `UnitAI` в поле, `Movement.move_towards`, `Flanking`,
+  `SimSquad.slot_position` — ядро бойцов `native_soldiers.cpp`), — меняйте и ядро, поднимите
+  `version()`, пересоберите библиотеки (workflow `Native libraries` собирает все шесть) и
+  прогоните `test_native.gd`, `test_native_sprites.gd` и `test_native_soldiers.gd`. Без компилятора
+  поднимите только `VERSION` в GDScript (`NativeBridge.VERSION`, `SoldierArtNative.VERSION`,
+  `TargetMirror.VERSION`):
   старая библиотека перестанет использоваться, игра пойдёт на эталоне; тесты —
   `tools/run_tests.sh --no-native`.
 - Не правьте `data/` и `src/` во время полного прогона тестов: раннер грузит файлы по ходу, и

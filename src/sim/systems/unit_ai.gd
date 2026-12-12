@@ -238,7 +238,7 @@ static func _nearest_in_grid(
 	world: SimWorld, unit: SimUnit, reach: float, query: Array[SimUnit]
 ) -> SimUnit:
 	var mirror := world.grid.target_mirror
-	if mirror != null:
+	if mirror != null and mirror.searches:
 		var chosen := mirror.find(world, unit, reach)
 		if chosen != TargetMirror.FALLBACK:
 			var target := world.get_unit(chosen) if chosen >= 0 else null

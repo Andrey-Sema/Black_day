@@ -139,6 +139,12 @@ static func soldiers(
 	squad.updated_pass = now
 	# Only a squad that could doze checks its soldiers (dozes() asks the rest again).
 	var settled := not marching and squad.mode == SimSquad.Mode.HOLD and squad.target_squad_id == -1
+	var batch := world.soldier_batch
+	if batch != null and not SoldierBatch.fits(world):
+		batch = SoldierBatch.retire(world)
+	if batch != null and SoldierBatch.takes(world, squad):
+		squad.settled = batch.update(world, squad, query, marching, settled)
+		return true
 	if not settled:
 		for member in squad.members:
 			UnitAI.update(world, member, squad, query, marching)
