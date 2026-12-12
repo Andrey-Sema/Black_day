@@ -43,32 +43,38 @@ static func fingerprint(path: String) -> String:
 
 ## The id-value pairs of the APK Signing Block (between its two size fields), or empty.
 static func _signing_block(file: FileAccess) -> PackedByteArray:
-	var size := file.get_length()
-	if size < 22 + 32:
-		return PackedByteArray()
-	var tail_bytes := mini(size, EOCD_SEARCH_BYTES)
-	file.seek(size - tail_bytes)
-	var tail := file.get_buffer(tail_bytes)
-	var eocd := -1
-	for i in range(tail_bytes - 22, -1, -1):
-		if tail.decode_u32(i) == EOCD_MAGIC:
-			eocd = i
-			break
-	if eocd < 0:
-		return PackedByteArray()
-	var directory := tail.decode_u32(eocd + 16)
-	if directory < 32 or directory > size:
+	var directory := _directory_offset(file)
+	if directory < 32:
 		return PackedByteArray()
 	file.seek(directory - 24)
 	var block_size := file.get_64()
-	if file.get_buffer(16).get_string_from_ascii() != BLOCK_MAGIC:
-		return PackedByteArray()
-	if block_size < 24 or block_size > MAX_BLOCK_BYTES or block_size + 8 > directory:
+	var magic := file.get_buffer(16).get_string_from_ascii()
+	if (
+		magic != BLOCK_MAGIC
+		or block_size < 24
+		or block_size > MAX_BLOCK_BYTES
+		or block_size + 8 > directory
+	):
 		return PackedByteArray()
 	file.seek(directory - block_size - 8)
 	if file.get_64() != block_size:
 		return PackedByteArray()
 	return file.get_buffer(block_size - 24)
+
+
+## Where the central directory starts, from the end of central directory record; -1 if none.
+static func _directory_offset(file: FileAccess) -> int:
+	var size := file.get_length()
+	if size < 22 + 32:
+		return -1
+	var tail_bytes := mini(size, EOCD_SEARCH_BYTES)
+	file.seek(size - tail_bytes)
+	var tail := file.get_buffer(tail_bytes)
+	for i in range(tail_bytes - 22, -1, -1):
+		if tail.decode_u32(i) == EOCD_MAGIC:
+			var directory := tail.decode_u32(i + 16)
+			return directory if directory <= size else -1
+	return -1
 
 
 ## signers > first signer > signed data > (digests, certificates) > first certificate.
