@@ -18,6 +18,9 @@ jobs:
       - name: Lint
         run: tools/lint.sh
 
+      - name: Report relay tests
+        run: node --test tools/report_relay/*.test.js
+
       - name: Install Godot
         run: |
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip

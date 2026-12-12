@@ -9279,3 +9279,30 @@ msgstr "нажмите другую клавишу или Esc"
 
 msgid "Music and sounds"
 msgstr "Музыка и звуки"
+
+msgid "Send report"
+msgstr "Отправить отчёт"
+
+msgid "Send"
+msgstr "Отправить"
+
+msgid "Keep on device"
+msgstr "Оставить на устройстве"
+
+msgid "Send this report to the developer? It holds the battle's replay, the game's logs from the last sessions, your device model and system version. No name, account or files of yours are sent. If there is no connection now, it goes the next time the game starts."
+msgstr "Отправить этот отчёт разработчику? В нём реплей боя, журналы игры за последние запуски, модель устройства и версия системы. Имя, аккаунт и ваши файлы не отправляются. Если сейчас нет связи, отчёт уйдёт при следующем запуске игры."
+
+msgid "Sending report…"
+msgstr "Отчёт отправляется…"
+
+msgid "Report sent to the developer"
+msgstr "Отчёт отправлен разработчику"
+
+msgid "No connection: the report will be sent later"
+msgstr "Нет связи: отчёт уйдёт позже"
+
+msgid "The report could not be sent"
+msgstr "Отчёт не удалось отправить"
+
+msgid "Daily report limit reached: the report will be sent tomorrow"
+msgstr "На сегодня отчётов достаточно: этот уйдёт завтра"
