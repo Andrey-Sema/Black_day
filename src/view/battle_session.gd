@@ -258,10 +258,12 @@ func _continue_story() -> void:
 
 
 ## Battle history, diagnostics and, once a finished battle's re-play agrees (BattleWitness),
-## its achievements and records. A campaign battle its own orders cannot reach turns the
-## campaign unverified.
+## its achievements and records. A campaign battle its own orders cannot reach, or one played
+## while a cheat tool works on the game (IntegrityGuard), turns the campaign unverified.
 func _review_battle() -> void:
-	var trusted := scenario != 0 or _campaign.state.verified
+	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
+		_campaign.state.verified = false
+	var trusted := (scenario != 0 or _campaign.state.verified) and Integrity.is_clean()
 	_review.update(runner, replay, _hud.options, _battle_active(), trusted, _records)
 	if _review.forged > 0:
 		_review.forged = 0
