@@ -4,16 +4,25 @@ extends Node
 ## - Everything printed by the engine (our lines, push_error, script errors, crashes in
 ##   scripts) is captured by an engine Logger and written to user://logs/ with rotation.
 ## - Thread-safe: the engine may log from any thread.
+## - A runaway error loop cannot fill the disk: a line repeated back to back is written once
+##   with its count, and a file stops growing at MAX_FILE_BYTES.
+## - A session that ends without a clean exit (a crash, the process killed) is noticed on the
+##   next start: [member previous_crash], offered as a bug report.
 ## Simulation code must NOT use this: SimWorld collects `diagnostics`, the view forwards them.
 
 enum Level { DEBUG, INFO, WARN, ERROR }
 
 const LOG_DIR: String = "user://logs"
 const KEEP_FILES: int = 5
+const MAX_FILE_BYTES: int = 8 * 1024 * 1024
+## Present while the game runs; left behind by a session that did not exit cleanly.
+const SESSION_MARK: String = "user://logs/session.running"
 
 var min_level: Level = Level.DEBUG if OS.is_debug_build() else Level.INFO
 var error_count: int = 0
 var log_path: String = ""
+## True when the previous session ended without a clean exit (read with take_previous_crash).
+var previous_crash: bool = false
 
 var _sink: FileSink
 
@@ -22,6 +31,8 @@ func _enter_tree() -> void:
 	_sink = FileSink.new()
 	log_path = _sink.open(LOG_DIR, KEEP_FILES)
 	OS.add_logger(_sink)
+	previous_crash = FileAccess.file_exists(SESSION_MARK)
+	_mark_session(true)
 	info(
 		"app",
 		(
@@ -36,12 +47,65 @@ func _enter_tree() -> void:
 		)
 	)
 	info("app", "log file: %s" % ProjectSettings.globalize_path(log_path))
+	info("app", device_line())
+	if previous_crash:
+		warn("app", "the previous session ended without a clean exit (crash or killed)")
 
 
 func _exit_tree() -> void:
+	_mark_session(false)
 	if _sink != null:
 		OS.remove_logger(_sink)
 		_sink.close()
+
+
+## App life on phones: a paused app may be killed by the system without a crash, so the session
+## mark is lifted while paused. Low memory warnings go to the log (they explain later kills).
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			info("app", "paused")
+			_mark_session(false)
+		NOTIFICATION_APPLICATION_RESUMED:
+			info("app", "resumed")
+			_mark_session(true)
+		NOTIFICATION_OS_MEMORY_WARNING:
+			warn("app", "the system reports low memory")
+
+
+## The previous session's crash, once (the HUD offers to send a report about it).
+func take_previous_crash() -> bool:
+	var crashed := previous_crash
+	previous_crash = false
+	return crashed
+
+
+## The machine in one line for the log header: no serial numbers or accounts.
+static func device_line() -> String:
+	var drawn := DisplayServer.get_name() != "headless"
+	var screen := DisplayServer.screen_get_size() if drawn else Vector2i.ZERO
+	return (
+		"device: %s | %s %s | %d cores | screen %dx%d | locale %s"
+		% [
+			OS.get_model_name(),
+			OS.get_name(),
+			OS.get_version(),
+			OS.get_processor_count(),
+			screen.x,
+			screen.y,
+			OS.get_locale(),
+		]
+	)
+
+
+func _mark_session(running: bool) -> void:
+	if not running:
+		if FileAccess.file_exists(SESSION_MARK):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SESSION_MARK))
+		return
+	var file := FileAccess.open(SESSION_MARK, FileAccess.WRITE)
+	if file != null:
+		file.store_string(Time.get_datetime_string_from_system())
 
 
 func debug(channel: String, message: String) -> void:
@@ -77,8 +141,12 @@ func _write(level: Level, channel: String, message: String) -> void:
 ## Engine-level sink: receives every message and error, writes them to a rotating file.
 class FileSink:
 	extends Logger
+	var max_bytes: int = MAX_FILE_BYTES
 	var _file: FileAccess
 	var _mutex: Mutex = Mutex.new()
+	var _bytes: int = 0
+	var _last: String = ""
+	var _repeats: int = 0
 
 	func open(dir: String, keep: int) -> String:
 		DirAccess.make_dir_recursive_absolute(dir)
@@ -91,6 +159,7 @@ class FileSink:
 	func close() -> void:
 		_mutex.lock()
 		if _file != null:
+			_flush_repeats()
 			_file.close()
 			_file = null
 		_mutex.unlock()
@@ -120,9 +189,28 @@ class FileSink:
 	func _append(text: String) -> void:
 		_mutex.lock()
 		if _file != null:
-			_file.store_line("%s %s" % [Time.get_time_string_from_system(), text])
-			_file.flush()
+			if text == _last:
+				_repeats += 1
+			else:
+				_flush_repeats()
+				_last = text
+				_store(text)
 		_mutex.unlock()
+
+	func _flush_repeats() -> void:
+		if _repeats > 0:
+			_store("  (the line above repeated %d more times)" % _repeats)
+			_repeats = 0
+
+	func _store(text: String) -> void:
+		if _bytes > max_bytes:
+			return
+		var line := "%s %s" % [Time.get_time_string_from_system(), text]
+		_bytes += line.length() + 1
+		if _bytes > max_bytes:
+			line = "log size limit reached: later lines are dropped"
+		_file.store_line(line)
+		_file.flush()
 
 	func _rotate(dir: String, keep: int) -> void:
 		var files := Array(DirAccess.get_files_at(dir)).filter(
