@@ -246,11 +246,17 @@ func set_detail_scale(share: float) -> void:
 			_painter.material = _surface
 			_port.add_child(_painter)
 			add_child(_port)
+			if DisplayServer.get_name() != "headless":
+				RenderingServer.viewport_set_measure_render_time(_port.get_viewport_rid(), true)
 		material = null
 		_shown = Rect2()
 		if is_inside_tree():
 			_follow_view()
 	queue_redraw()
+
+
+func measured_viewport() -> RID:
+	return _port.get_viewport_rid() if _port != null and visible else RID()
 
 
 func detail_scale() -> float:
