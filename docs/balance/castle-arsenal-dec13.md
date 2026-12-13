@@ -1,84 +1,94 @@
-# Castle arsenal and opening balance
+# Вооружение крепости и стартовый баланс
 
-## Money
+## Золото
 
-| Change | Before | After |
+| Изменение | Было | Стало |
 | --- | ---: | ---: |
-| Fresh defense campaign / first story siege | 2,515 | 2,915 |
-| Base for story chapter carry | 2,215 | 2,615 |
-| Fixed part of expedition opening grant | 220 | 620 |
-| Endless siege opening chest | 2,000 | 2,400 |
-| Traitor-damaged gate mechanism | 600 | 450 |
-| Paid wall / field wall job before doctrine discount | 24 | 17 |
-| Paid individual tower job before doctrine discount | 24 | 24 |
-| Battle victory premium, Excellent / Good / Normal | 0 / 0 / 0 | 350 / 250 / 175 |
+| Новая кампания обороны / первая сюжетная осада | 2 515 | 2 915 |
+| Базовая сумма при переходе в следующую сюжетную главу | 2 215 | 2 615 |
+| Фиксированная часть стартового золота экспедиции | 220 | 620 |
+| Стартовое золото бесконечной осады | 2 000 | 2 400 |
+| Починка механизма ворот, сломанного предателем | 600 | 450 |
+| Починка стены / полевого укрепления до скидки за доктрину | 24 | 17 |
+| Починка отдельной башни до скидки за доктрину | 24 | 24 |
+| Премия за победу с оценкой «Отлично» / «Хорошо» / «Нормально» | 0 / 0 / 0 | 350 / 250 / 175 |
 
-The gate incident rolls at the same interval, with 70% of the previous final chance
-after casualty pressure and the cap. For example, 1.10% becomes 0.77% and the prior
-6.00% per-roll maximum becomes 4.20%. Sabotage odds are unchanged. Ordinary gate
-masonry repairs and their working-smithy requirement are unchanged. Wall repairs
-are 24 × 70% rounded to 17 before the buyer's doctrine discount.
+Интервал проверки события с воротами не меняется. После учёта потерь и
+ограничения верхней границы итоговый шанс умножается на 0,7: например, 1,10% стали
+0,77%, а прежний максимум 6,00% за проверку стал 4,20%. Шанс диверсии не изменился.
+Обычная починка самих ворот по-прежнему стоит столько же и требует работающей
+кузницы. Стоимость починки стены: 24 × 70% с округлением до 17, затем применяется
+скидка за доктрину.
 
-The rating premium is credited inside the existing payout, after other percentage
-modifiers. Campaign victory in assault or raid earns it; there is no payout for
-defeat, and no new bonus for reloading or re-settling. The treasury ceiling still
-applies to every payment. Story expedition money still cannot carry back into defense.
-Signed old campaigns with 2,295 or 2,515 original gold remain valid.
+Премия за оценку входит в существующую выплату после применения процентных
+модификаторов. Её начисляют за успешную оборону при штурме или ночном рейде в
+кампании. При поражении премии нет, повторная подгрузка или попытка повторно
+закрыть бой дополнительного золота не дают. Ограничение казны сохраняется для
+всех выплат. Золото сюжетной экспедиции по-прежнему не переносится обратно в
+оборону. Подписанные старые кампании с исходными 2 295 или 2 515 золотыми остаются
+действительными.
 
-## Doctrines and recruitment
+## Доктрины и найм
 
-- Accounting opens with **100 gold per dawn** rather than 15, Tax Farmers adds
-  **150** rather than 25, and Royal Treasury pays **850 per won defense battle**,
-  up from 600. Several ten-percent effects become twelve percent.
-- Art of War starts with +2 damage, +20 health, +3 armor and +6 morale
-  (previously +1, +15, +2 and +5); the later tiers are unchanged.
-- Science of Lies' first four effects become −4 morale, −5% budget, −12%
-  accuracy and −5% damage. Noble House's first four effects become +12
-  morale, +10% damage, +4 armor and +12 XP for the General. Its final free
-  unit is now a halberdier, not another General.
-- Castle Architecture opens with −8% damage to walls and **+10% health per wall
-  repair**. Its next levels reinforce tower reach, repair cost, tower/keep
-  health and building costs. Repair gain stacks at stages 1, 4, 5 and 10,
-  totaling +50%; these are already implemented whole repairs, not a new currency.
-- The Heroes group is withheld from recruitment, not removed from the historical
-  unit table. The appointed General, bosses, already hired units in saves, and
-  valid actions recorded before the change still work.
+- «Учёт и аудит» приносит **100 золота на рассвете** вместо 15,
+  «Откупщики» добавляют **150** вместо 25, «Королевская казна» платит **850
+  за выигранный оборонительный бой** вместо 600. Несколько эффектов на 10% выросли
+  до 12%.
+- «Военное дело» начинает с +2 к урону, +20 к здоровью, +3 к броне и +6 к
+  морали (было +1, +15, +2 и +5); остальные ступени не менялись.
+- Первые четыре эффекта «Науки о лжи»: −4 к морали врага, −5% к его бюджету,
+  −12% к точности и −5% к урону. Первые четыре эффекта «Знатного дома»:
+  +12 к морали, +10% к урону, +4 к броне и +12 опыта Генералу. Награда на
+  последней ступени теперь отряд алебардщиков вместо ещё одного Генерала.
+- «Архитектура замка» начинает с −8% входящего урона по стенам и **+10% к
+  прочности, восстановленной за одну починку стены**. Дальнейшие ступени
+  увеличивают дальность башен, укрепляют башни и донжон и снижают цены
+  строительства и ремонта. Прибавки к восстановлению стен суммируются на
+  ступенях 1, 4, 5 и 10, всего до +50%. Используется существующая механика
+  починки, новая валюта не нужна.
+- Категория «Герои» скрыта из найма, но сохранена для исторической
+  совместимости. Сюжетный Генерал, боссы, уже нанятые юниты в сохранениях и
+  записанные ранее валидные приказы продолжают работать.
 
-## Ring turrets
+## Башни крепостного кольца
 
-This affects the authored round corner and narrow blue-roofed gatehouse turrets only. Camps,
-player-built weapons and keep battlements keep their own rules. Every standing
-turret gets two actual arrows per ground archer interval and that side's current
-archer damage and reach. Fire is legal outward or to either side, and neither the
-target nor the planned flight path is allowed through the courtyard. The target
-uses distance, then unit ID to break ties. No virtual soldiers join the army roster.
+Изменение относится только к изначальным круглым угловым башням и узким башенкам
+ворот с синей крышей. Лагеря, возведённые игроком башни и башни донжона работают
+по своим правилам. Каждая такая башня выпускает две настоящие стрелы за интервал
+выстрела обычного лучника и использует действующие у этой стороны урон и
+дальность лучника. Башня стреляет наружу и в обе стороны вдоль стены. Цели во дворе
+запрещены, траектория не может пересечь двор. При равной дистанции цель выбирается
+по ID бойца. В список отрядов фиктивные лучники не добавляются.
 
-Base HP is 420 for a corner and 300 for a gatehouse turret. An enemy engine can aim at and
-destroy the turret without lowering neighboring wall or gate HP; blocked melee troops can
-also hack it down. Its collision and art are removed when HP reaches zero. Turret
-health remains separate from wall repairs and persists between the siege's days. Gate leaves and the open passage operate independently.
-Tower platforms remain buildable. A player-built wall tower wins a footprint overlap,
-which temporarily hides and silences the original turret without changing its HP. A newly loaded old save
-receives the new tower layout for later battles, while an already-recorded battle
-without the version marker runs the old corner behavior.
+У угловой башни 420 прочности, у башенки ворот 300. Осадное орудие может
+прицельно разрушить башню, не повредив соседнюю стену или ворота. Пехота тоже
+может разбить её, если башня преградила путь. При нулевой прочности исчезают
+коллизия и изображение башни. Её прочность не зависит от ремонта стены и
+сохраняется между днями осады. Створки ворот и проход работают независимо.
 
-## Siege regression check
+Места для строительства башен сохранены. Если башня игрока занимает ту же
+площадь, она временно заменяет исходную: та скрывается, не стреляет, но не
+теряет прочность. Старые сохранения получают новую расстановку со следующих
+боёв, а уже записанный бой без метки версии воспроизводит прежнее поведение.
 
-The engine-less assault regression now removes later replacement engines as well
-as the first wave's. The previous fixture allowed reinforcement ladders to open
-a route, confusing engine survival with the infantry's no-entry fallback.
-The criterion is still four surviving squads storming the wall and none waiting
-at a distance. With the premise enforced, seed 9 reaches that mark at 107 seconds
-with the new fort and 94 with the legacy fort. The new turrets remain armed and solid.
+## Проверка штурма
 
-In a separate unmodified siege on seed 9, both versions got three usable ladders
-and the first squad entered the courtyard at tick 1,281. Twelve squads reached
-the courtyard with the armed ring towers versus twenty in the legacy run; the
-waves spent 5,830 of 5,840 gold in both, with no invariant failures. The turret
-fire makes entry costlier without blocking the ladder route.
+В тесте штурма без осадных орудий теперь удаляются также машины, купленные для
+последующих волн, а не только первой. Раньше новые лестницы открывали проход, и
+тест смешивал выживание машин с поведением пехоты, у которой входа нет. Критерий
+не изменился: не менее четырёх уцелевших отрядов штурмуют стену, и ни один не
+выжидает вдали. При соблюдении этих условий на сиде 9 новая крепость достигает
+порога за 107 секунд, старая за 94 секунды. Новые башни продолжают стрелять и
+преграждать путь.
 
-A second unmodified siege (seed 17) established three ladders and created a
-masonry breach; twenty-five squads entered the courtyard, with no invariant
-failures and 5,540 of 5,640 enemy gold spent. A separate automatic navigation
-case verifies troops can approach each open gate obliquely, steer around its
-intact turret and reach the courtyard without stepping inside the turret's footprint.
+В отдельной штатной осаде на сиде 9 без удаления орудий обе версии установили
+три рабочие лестницы, первый отряд вошёл во двор на тике 1 281. С вооружёнными
+башнями внутрь смогли пройти 12 отрядов против 20 на старой версии; враг потратил
+5 830 из 5 840 золотых в обоих случаях. Нарушений инвариантов нет. Огонь башен
+повышает потери штурмующих, но не перекрывает маршрут по лестницам.
+
+Во второй штатной осаде (сид 17) враг установил три лестницы и проломил секцию
+стены. До двора добрались 25 отрядов, враг потратил 5 540 из 5 640 золотых.
+Нарушений инвариантов нет. Отдельный автоматический тест подтверждает, что войска
+могут подойти по диагонали к любым открытым воротам, обогнуть стоящую башенку и
+войти во двор, не пересекая её коллизию.
