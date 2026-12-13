@@ -34,6 +34,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"siege": has_fortress,
 		"talk": true,
 		"allied_walkaround_v1": true,
+		BattleMorale.WOUNDED_ROUTES: has_fortress,
 		TOUGHER_ENGINES: has_fortress,
 		SiegeBattle.AUTO_GUNS: has_fortress,
 		SideStats.ARMY_BALANCE: true,
@@ -142,7 +143,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		if world.castle_balance and not replay.setup.has("campaign"):
 			RingTurrets.install(world.siege)
 		if adaptive:
-			world.morale = BattleMorale.new()
+			world.morale = BattleMorale.new(
+				DataConvert.to_bool(replay.setup.get(BattleMorale.WOUNDED_ROUTES))
+			)
 			var raw_raid: Variant = replay.setup.get("raid", false)
 			var raid: bool = raw_raid if raw_raid is bool else false
 			world.commander = AssaultDirector.new(
