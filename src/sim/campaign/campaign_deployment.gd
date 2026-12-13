@@ -91,7 +91,9 @@ static func well_footprint(world: SimWorld) -> Rect2:
 
 ## Posts the roster squads [param ids] at [param point] (field coordinates). Returns a notice:
 ## empty when every squad was posted.
-static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point: Vector2) -> String:
+static func post(
+	state: CampaignState, db: GameDB, ids: PackedInt32Array, point: Vector2, section_hint: int = -1
+) -> String:
 	if not state.can_manage():
 		return "Squads take their posts in the morning and at night."
 	var rows := _rows(state, ids)
@@ -100,7 +102,7 @@ static func post(state: CampaignState, db: GameDB, ids: PackedInt32Array, point:
 	var wall := SiegeFortress.new(db.siege, CampaignFort.field_for(db, state.fort))
 	if state.story_assault:
 		return StoryAssault.post(wall, rows, point)
-	var section := _post_section(wall, point)
+	var section := section_hint if section_hint >= 0 else _post_section(wall, point)
 	if section >= 0:
 		return _post_on_wall(state, db, wall, rows, section)
 	if point.x > wall.x:

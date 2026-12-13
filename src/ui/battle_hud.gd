@@ -17,7 +17,6 @@ const TITLES: Array[String] = [
 ]
 
 const SIDEBAR_WIDTH: float = 458.0
-const SHORTCUT_GAP: float = 36.0
 
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
@@ -286,6 +285,7 @@ func build(input_config: InputConfig) -> void:
 	)
 	side_menu.action.connect(action_requested.emit)
 	side_menu.hero.connect(panel.hero_requested.emit)
+	side_menu.dock(overlay, right, edge_inset, SIDEBAR_WIDTH)
 	overlay.add_child(first_sight)
 	first_sight.options = options
 	first_sight.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -458,12 +458,9 @@ func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 	if attacking != _expedition_tabs:
 		if attacking:
 			_folded_before_expedition = side_menu.is_folded()
-		side_menu.set_folded(attacking or _folded_before_expedition)
-		# The old center-right anchor overlaps the expedition roster in live combat.
-		var shift := (SIDEBAR_WIDTH + SHORTCUT_GAP) * (-1.0 if attacking else 1.0)
-		side_menu.offset_left += shift
-		side_menu.offset_right += shift
 		_expedition_tabs = attacking
+		side_menu.set_folded(attacking or _folded_before_expedition)
+		side_menu.reserve_gutter(attacking and not mobile_controls)
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.
