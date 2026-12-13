@@ -91,9 +91,7 @@ static func return_section(
 	if wall.ring.run_of(block) == 1:
 		var foot := BattleSpace.project(wall.center(block))
 		if block.gate:
-			var gate_art := (
-				RING_REAR_GATE_64 if _is_half_module(wall, block) else RING_REAR_GATEHOUSE
-			)
+			var gate_art := gate_atlas(wall, block)
 			stamp(canvas, gate_cell(block), foot, tint, gate_art)
 			_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
 		else:
@@ -256,7 +254,7 @@ static func section(
 	var foot := BattleSpace.project(wall.center(block))
 	var tint := stone_tint(light, block.captured)
 	if block.gate:
-		var gate_art := RING_FRONT_GATE_64 if _is_half_module(wall, block) else GATEHOUSE
+		var gate_art := gate_atlas(wall, block)
 		stamp(canvas, gate_cell(block), foot, tint, gate_art)
 		_grow(canvas, gate_cell(block), foot, tint, gate_art, look)
 		return
@@ -287,6 +285,14 @@ static func _grow(
 
 static func _curtain_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:
 	return RING_FRONT_64 if _is_half_module(wall, block) else ATLAS
+
+
+## Use the same orientation and module length on the battlefield and on the gate card.
+static func gate_atlas(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:
+	var shorter := _is_half_module(wall, block)
+	if wall.ring != null and wall.ring.run_of(block) == 1:
+		return RING_REAR_GATE_64 if shorter else RING_REAR_GATEHOUSE
+	return RING_FRONT_GATE_64 if shorter else GATEHOUSE
 
 
 static func _is_half_module(wall: SiegeFortress, block: SiegeSegment) -> bool:
