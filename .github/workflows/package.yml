@@ -30,7 +30,7 @@ jobs:
           unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' 'templates/version.txt' -d "$target"
       - name: Verify
         run: |
-          python -m pip install "gdtoolkit==4.*"
+          python -m pip install -r tools/requirements-lint.txt
           tools/lint.sh
           tools/run_tests.sh
       - name: Build PC packages
