@@ -14,6 +14,7 @@ const TITLES := {
 
 var offers: Dictionary[StringName, int] = {}
 var entries: Dictionary[StringName, SiegeMachine] = {}
+var inherited: Array[StringName] = []
 var spent: int
 var powder_left: int
 var _near: Array[SimUnit] = []

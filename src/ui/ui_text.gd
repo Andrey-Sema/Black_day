@@ -209,6 +209,12 @@ static func outcome(world: SimWorld, result: int, campaign: bool) -> String:
 		return t("The General has fallen")
 	if world.commander != null and world.commander.endless:
 		return t("Waves held: %d") % maxi(0, world.commander.waves - 1)
+	if campaign and world.assault_player != null:
+		if result > 0:
+			return t("Enemy keep taken. Open the map to march on.")
+		if world.assault_player.director != null:
+			return t(ExpeditionFront.LAST)
+		return t("The assault failed. Retry from the morning or open the map.")
 	if campaign and result > 0:
 		return t("The keep held to the last day. Open the map to march on to the next battle.")
 	if campaign:
@@ -265,6 +271,19 @@ static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: b
 	if world.assault_player != null:
 		var objective := t("Objective: take the enemy keep")
 		if not fighting:
+			if world.assault_player.director != null:
+				return (
+					objective
+					+ "\n"
+					+ (
+						t("Keep %d/%d HP · %d assaults left")
+						% [
+							world.siege.keep.hp,
+							world.siege.keep.max_hp,
+							state.duration - state.day + 1
+						]
+					)
+				)
 			return objective + "\n" + t("Hire your army and set up the camp before starting.")
 		var remaining := world.siege.assault_end - world.tick
 		var seconds := maxi(0, ceili(float(remaining) / SimWorld.TICK_RATE))

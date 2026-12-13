@@ -82,6 +82,7 @@ const RULES: Dictionary[String, Vector2] = {
 	## Damage multiplier of melee blows and riders' shots on siege engines (0.6 = -40%).
 	"melee_engine_damage": Vector2(0.1, 1),
 	"wall_strike_damage": Vector2(0, 1),
+	"rider_wall_strike_damage": Vector2(0, 1),
 	## Ladder crews (LadderCrew): flat armor and extra health share while carrying.
 	"bearer_armor": Vector2(0, 20),
 	"bearer_health_percent": Vector2(0, 200),
