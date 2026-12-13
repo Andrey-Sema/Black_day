@@ -108,12 +108,9 @@ func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_pickin
 		shot.bounces = true
 		var muzzle := SiegeFlightArt.muzzle_offset(_siege, shot)
 		assert_false(muzzle.is_zero_approx())
-		var body := TowerArt.tower_body(foot, entry, TowerArt.module_width(_siege, entry))
+		var fit := FortressArtillery.fit(0, TowerArt.module_width(_siege, entry))
 		var mouth := SiegeFlightArt.flight(shot, 6, muzzle)
-		assert_eq(
-			mouth,
-			BattleSpace.facing_x(body.position + body.size * TowerArt.GUN_EXIT, foot.x, bearing)
-		)
+		assert_eq(mouth, foot + Vector2(38.0 * fit.x * bearing, -99.0 - 47.0 / 3.0))
 		mouths.append(mouth - foot)
 		assert_eq(SiegeFlightArt.flight(shot, 11, muzzle), BattleSpace.project(shot.point))
 		shot.kind = SiegeShot.Target.RICOCHET
