@@ -9367,6 +9367,18 @@ msgstr "Башня крепостного кольца"
 msgid "A castle turret fell"
 msgstr "Башня крепостного кольца пала"
 
+msgid "This gun aims automatically."
+msgstr "Это орудие наводится автоматически."
+
+msgid "Auto aim: nearest enemy"
+msgstr "Автонаведение: ближайший враг"
+
+msgid "Click a siege tower to see how it aims. Cannons and bombards turn towards the nearest enemy. Turn catapults and ballistas with the arrows in their menu."
+msgstr "Нажмите на осадную башню, чтобы узнать, как она наводится. Пушки и бомбарды сами поворачиваются к ближайшему врагу. Катапульты и баллисты поворачивайте стрелками в их меню."
+
+msgid "Aims at the nearest reachable enemy."
+msgstr "Само наводится на ближайшего врага в зоне огня."
+
 msgid "Sabotaged: silent for %d s"
 msgstr "Диверсия: башня молчит ещё %d с"
 

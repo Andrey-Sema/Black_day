@@ -36,6 +36,44 @@ class Choice:
 	var machine: SiegeMachine
 	var unit: SimUnit
 
+	func point() -> Vector2:
+		if machine != null:
+			return machine.pos
+		return unit.pos if unit != null else Vector2.INF
+
+
+## Rotating guns favour the closest reachable enemy. The grid avoids scanning distant units;
+## ties are stable even when units have swapped cells (engine first, then lowest unit ID).
+static func closest(
+	world: SimWorld, siege: SiegeBattle, tower: SiegeTower, origin: Vector2, reach: float
+) -> Choice:
+	var choice := Choice.new()
+	var best := INF
+	for engine in siege.machines:
+		if not engine.active() or engine.carried() or engine.profile.mode == &"camp":
+			continue
+		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
+		var distance := engine.pos.distance_squared_to(origin)
+		if distance <= cap * cap and distance < best and tower.auto_can_face(engine.pos - origin):
+			best = distance
+			choice.machine = engine
+	var reach_sq := reach * reach
+	world.grid.query_opponents(origin, reach, 0, siege.scratch)
+	for unit in siege.scratch:
+		if unit.team == 0 or not unit.is_alive():
+			continue
+		var distance := unit.pos.distance_squared_to(origin)
+		var earlier := choice.unit != null and unit.id < choice.unit.id
+		if (
+			distance <= reach_sq
+			and (distance < best or (distance == best and earlier))
+			and tower.auto_can_face(unit.pos - origin)
+		):
+			best = distance
+			choice.unit = unit
+			choice.machine = null
+	return choice
+
 
 ## Best target of a tower at [param point] with [param reach] and firing [param mode], or a
 ## Choice with neither set. [param query] is a scratch buffer for crowd searches. A sector
@@ -49,7 +87,8 @@ static func pick(
 	splash: float,
 	query: Array[SimUnit],
 	kind: StringName = &"",
-	tower: SiegeTower = null
+	tower: SiegeTower = null,
+	rotating: bool = false
 ) -> Choice:
 	var choice := Choice.new()
 	var best := 0.0
@@ -62,7 +101,7 @@ static func pick(
 			continue
 		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
 		var distance := engine.pos.distance_to(point)
-		if distance > cap or (tower != null and not tower.covers(point, engine.pos)):
+		if distance > cap or not _can_fire(tower, point, engine.pos, rotating):
 			continue
 		var score := (
 			engine_threat(engine, mode, world.tick) * engine_bonus / (1.0 + distance / reach)
@@ -77,7 +116,7 @@ static func pick(
 		if unit.team == 0 or not unit.is_alive():
 			continue
 		var distance_sq := unit.pos.distance_squared_to(point)
-		if distance_sq > reach_sq or (tower != null and not tower.covers(point, unit.pos)):
+		if distance_sq > reach_sq or not _can_fire(tower, point, unit.pos, rotating):
 			continue
 		var score := unit_threat(world, siege, unit) / (1.0 + sqrt(distance_sq) / reach)
 		if profile != null:
@@ -91,6 +130,12 @@ static func pick(
 			choice.unit = unit
 			choice.machine = null
 	return choice
+
+
+static func _can_fire(tower: SiegeTower, origin: Vector2, at: Vector2, rotating: bool) -> bool:
+	if tower == null:
+		return true
+	return tower.auto_can_face(at - origin) if rotating else tower.covers(origin, at)
 
 
 ## How well a tower of [param profile] wounds a soldier of [param def]: its damage on him over

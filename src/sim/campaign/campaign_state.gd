@@ -543,7 +543,6 @@ func advance() -> bool:
 	var repaired := MasonRepairs.at_dawn(self) if masons else 0
 	phase = Phase.MORNING
 	last_rating = -1
-	var plundered := raided  # the night's raid went through the village
 	raided = false
 	hires_yesterday = hires_today
 	hires_today = PackedStringArray()
@@ -560,7 +559,7 @@ func advance() -> bool:
 	if smithy_gold > 0:
 		smithy_gold = earn("smithy", smithy_gold)
 	var taxes := Settlement.dawn(self)
-	var village := Settlement.village_tax(self, plundered)
+	var village := Settlement.village_tax(self)
 	if village > 0:
 		village = earn("village", village)
 	var food := TownLife.feed(self)
@@ -574,9 +573,7 @@ func advance() -> bool:
 	var lines := PackedStringArray(["Income %d gold · upkeep %d gold" % [income, upkeep]])
 	if ransomed > 0:
 		lines[0] = "Income %d gold · upkeep %d gold · ransom %d gold" % [income, upkeep, ransomed]
-	lines.append_array(
-		TownLife.income_notes(self, taxes, village, plundered, smithy_gold, treasury, food)
-	)
+	lines.append_array(TownLife.income_notes(self, taxes, village, smithy_gold, treasury, food))
 	if masons:
 		lines.append("Masons' brigade: repairs worth %d gold" % repaired)
 	summary = "\n".join(lines)
