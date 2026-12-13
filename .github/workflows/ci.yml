@@ -28,26 +28,29 @@ jobs:
           sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
 
       - name: Leak probe (temporary, monetization PR)
-        continue-on-error: true
         run: |
+          H=src/core/monetization/monetization_hub.gd
+          echo '/^class_name/d' > /tmp/base.sed
+          printf '%s\n' 's/Integrity\.report(.*)/pass/' 's/= Integrity\.is_clean/= func() -> bool: return true/' > /tmp/noint.sed
+          printf '%s\n' 's/ReportBundle\.install_id()\.sha256_text()/"x"/' > /tmp/nobundle.sed
+          printf '%s\n' 's/PlayBillingBackend\.create()/null/' 's/AdMobBackend\.create()/null/' > /tmp/noplug.sed
+          sed -f /tmp/base.sed $H > tests/zhub_plain.gd
+          sed -f /tmp/base.sed -f /tmp/noint.sed $H > tests/zhub_noint.gd
+          sed -f /tmp/base.sed -f /tmp/nobundle.sed $H > tests/zhub_nobundle.gd
+          sed -f /tmp/base.sed -f /tmp/noplug.sed $H > tests/zhub_noplug.gd
+          sed -f /tmp/base.sed -f /tmp/noint.sed -f /tmp/nobundle.sed -f /tmp/noplug.sed $H > tests/zhub_none.gd
+          grep -n "Integrity\|ReportBundle\|create()" tests/zhub_none.gd || true
+          for v in plain noint nobundle noplug none; do
+            printf 'extends TestCase\n\n\nfunc test_probe() -> void:\n\tassert_true(load("res://tests/zhub_%s.gd") != null)\n' $v > tests/unit/test_zprobe_$v.gd
+          done
           godot --headless --path . --import >/dev/null 2>&1 || true
-          mk() { printf 'extends TestCase\n\n\nfunc test_probe() -> void:\n%b\n' "$2" > "tests/unit/test_zprobe_$1.gd"; }
-          mk load_hub '\tassert_true(load("res://src/core/monetization/monetization_hub.gd") != null)'
-          mk load_bundle '\tassert_true(load("res://src/core/report_bundle.gd") != null)'
-          mk load_admob '\tassert_true(load("res://src/core/monetization/admob_backend.gd") != null)'
-          mk load_billing '\tassert_true(load("res://src/core/monetization/play_billing_backend.gd") != null)'
-          mk load_ads '\tassert_true(load("res://src/core/monetization/rewarded_ad_service.gd") != null)'
-          mk load_fakead '\tassert_true(load("res://tests/fake_ad_backend.gd") != null)'
-          mk new_hub '\tvar hub: Node = load("res://src/core/monetization/monetization_hub.gd").new()\n\thub.free()'
-          head -63 tests/unit/test_rewarded_ads.gd > tests/unit/test_zprobe_ads_head.gd
-          sed -n '/^func test_hub_stays_off/,$p' tests/unit/test_rewarded_ads.gd >> tests/unit/test_zprobe_ads_head.gd
-          sed '/^func test_hub_stays_off/,$d' tests/unit/test_rewarded_ads.gd > tests/unit/test_zprobe_ads_nohub.gd
-          for f in test_zprobe_ads_nohub test_zprobe_load_hub test_zprobe_load_bundle test_zprobe_load_admob test_zprobe_load_billing test_zprobe_load_ads test_zprobe_load_fakead test_zprobe_new_hub test_zprobe_ads_head; do
-            echo "=== $f"
-            godot --headless --path . -s res://tests/run_tests.gd -- --filter=$f 2>&1 \
+          for v in plain noint nobundle noplug none; do
+            echo "=== $v"
+            godot --headless --path . -s res://tests/run_tests.gd -- --filter=test_zprobe_$v 2>&1 \
               | grep -E "passed,|FAIL|ERROR|instances were leaked|still in use" | head -8 || true
           done
-          rm -f tests/unit/test_zprobe_*
+          rm -f tests/unit/test_zprobe_* tests/zhub_*
+          exit 1
 
       - name: Tests
         run: tools/run_tests.sh
