@@ -8,6 +8,8 @@ var _responders: Array[SimSquad] = []
 
 
 func update(world: SimWorld) -> void:
+	if world.assault_player.director != null:
+		world.assault_player.director.update(world)
 	var rules := world.db.rules.camp
 	if world.tick % rules.infirmary_ticks != 0:
 		return

@@ -233,6 +233,11 @@ class Director:
 	var story_garrison_squads: Array[int] = []
 	## Story defense, per act: catapults the attackers bring in one siege (-1: any).
 	var story_catapult_cap: Array[int] = []
+	var expedition_towers: Array[int] = []
+	var expedition_traps: Array[int] = []
+	var expedition_sortie: Array[int] = []
+	var expedition_rank: Array[int] = []
+	var expedition_repairs: Array[int] = []
 	var story_assault_min_seconds: int
 	var story_first_day_gold: Array[int] = []
 	var story_last_day_gold: Array[int] = []

@@ -38,6 +38,33 @@ static func configure(state: CampaignState, db: GameDB, raid: bool, settings: Di
 	settings["story_budget"] = gold
 
 
+## The adjacent upper road shares this stage. Sample its full daylight envelope at
+## equal progress, not the assault row's dummy budget or a day beyond the upper road.
+static func expedition(state: CampaignState, db: GameDB) -> int:
+	var source := CampaignState.new(db.rules.economy)
+	source.story_id = state.story_id
+	source.challenge = state.challenge
+	source.day = state.day
+	source.duration = state.duration
+	source.event_rules = db.rules.events
+	for id in db.story.order:
+		if db.story.stages[id] == db.story.stages[state.story_id] and not db.story.is_assault(id):
+			source.story_id = id
+			break
+	var neighbor := db.story.nodes[source.story_id]
+	source.difficulty = DataConvert.to_int(neighbor["difficulty"])
+	source.oaths = DataConvert.to_int(neighbor["oaths"])
+	var base := _assault_gold(source, db)
+	var days := DataConvert.to_int(neighbor["days"])
+	source.day = 1 + roundi(float((state.day - 1) * (days - 1)) / maxi(1, state.duration - 1))
+	source.duration = days
+	var rules := db.rules.director
+	var cap := rules.story_daily_enemy_cap
+	if CampaignBattle.defense_raid_due(source):
+		cap -= mini(_raid_gold(source, db), cap / 2)
+	return mini(cap, base + base * rules.west_front_bonus_percent / 100)
+
+
 static func install(world: SimWorld, configuration: Dictionary) -> bool:
 	if not configuration.has("story_budget") or str(configuration.get("mission", "")).is_empty():
 		return false
