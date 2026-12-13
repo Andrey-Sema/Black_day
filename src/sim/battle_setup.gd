@@ -9,6 +9,7 @@ const LINE_GAP: float = 12.0
 const ROW_GAP: float = 30.0
 ## Length of a night raid (s): 60 before sieges were lengthened by 40%.
 const RAID_SECONDS: int = 84
+const CASTLE_BALANCE: String = "castle_balance_v1"
 const TOUGHER_ENGINES: String = "enemy_engine_durability_v1"
 
 const ARMY_BLUE: Dictionary = {
@@ -36,6 +37,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		TOUGHER_ENGINES: has_fortress,
 		SideStats.ARMY_BALANCE: true,
 		SideStats.TUNING_V2: true,
+		CASTLE_BALANCE: true,
 	}
 	return replay
 
@@ -121,6 +123,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		balance and reverse,
 		DataConvert.to_bool(replay.setup.get(SideStats.TUNING_V2))
 	)
+	world.castle_balance = DataConvert.to_bool(replay.setup.get(CASTLE_BALANCE))
 	var holds: Variant = replay.setup.get("left_holds", false)
 	if holds is bool and holds:
 		world.set_team_advance(0, 0.0)
@@ -134,6 +137,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		)
 		if reverse:
 			AssaultPractice.prepare(world)
+		if world.castle_balance and not replay.setup.has("campaign"):
+			RingTurrets.install(world.siege)
 		if adaptive:
 			world.morale = BattleMorale.new()
 			var raw_raid: Variant = replay.setup.get("raid", false)
@@ -146,6 +151,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
 				world.commander.make_endless(db.rules.economy, world.siege_tuning)
+				if world.castle_balance:
+					world.commander.camp.enable_castle_balance()
 				world.siege.toggle_night_repair()  # paid automatic repairs are opt-in
 				world.siege.incidents = SiegeIncidents.new(db.rules.events, {"friendly_only": true})
 				world.front = Battlefront.new(
@@ -169,6 +176,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			world.siege.assault_end = SideStats.slow_clock(
 				world, world.siege.assault_end + db.rules.director.approach_ticks
 			)
+	if world.siege != null and world.siege.ring_turrets != null:
+		world.siege.ring_turrets.arm(world)
 	world.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))
 	install_talk(world, replay)
 	return world

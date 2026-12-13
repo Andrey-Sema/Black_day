@@ -58,7 +58,7 @@ func test_campaign_effects_cut_prices_and_add_slots_gold_and_squads() -> void:
 		Doctrine.buy(state, db, "castle")
 	for i in 7:
 		Doctrine.buy(state, db, "war")
-	assert_eq(state.hire_price(archer), hire - hire * 10 / 100, "bulk contracts: hiring -10 %")
+	assert_eq(state.hire_price(archer), hire - hire * 12 / 100, "bulk contracts: hiring -12 %")
 	assert_eq(state.building_price("smithy"), smithy - smithy * 15 / 100, "master builders")
 	assert_eq(state.squad_cap(), cap + 1, "recruiting sergeants: one more squad")
 	assert_true(state.buildings.has("infirmary"), "master builders raise an infirmary")
@@ -68,7 +68,7 @@ func test_campaign_effects_cut_prices_and_add_slots_gold_and_squads() -> void:
 	assert_eq(_count(state, "swordsman"), free, "one free squad of a kind, not one a morning")
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(state.advance())
-	assert_eq(_entries(state, "treasury"), [15], "tally sticks: +15 gold every morning")
+	assert_eq(_entries(state, "treasury"), [100], "tally sticks: +100 gold every morning")
 	assert_empty(state.audit(), "doctrine gold passes the ledger")
 
 
@@ -85,7 +85,7 @@ func test_royal_treasury_and_crystals_reward_a_battle_won() -> void:
 		world.supplies.record_kill(db.get_unit(&"fire_mage"), db.rules.doctrine)
 	assert_eq(world.supplies.crystals, 3 * db.rules.doctrine.mage_crystals)
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(_entries(state, "treasury"), [600], "the royal treasury pays 600 a battle")
+	assert_eq(_entries(state, "treasury"), [850], "the royal treasury pays 850 a battle")
 	var rules := db.rules.doctrine
 	var least := rules.victory_crystals[0] + 3 * rules.mage_crystals + 1  # + crystal bursar
 	assert_true(state.mana >= least, "%d crystals after the battle" % state.mana)
@@ -121,8 +121,8 @@ func test_only_the_market_sells_crystals_a_few_packs_a_day() -> void:
 	Doctrine.buy(state, db, "ledger")
 	Doctrine.buy(state, db, "ledger")
 	state.crystal_buys = 0
-	var honest := rules.market_price - rules.market_price * 10 / 100
-	assert_eq(Doctrine.market_price(state), honest, "honest scales: crystals 10 % cheaper")
+	var honest := rules.market_price - rules.market_price * 12 / 100
+	assert_eq(Doctrine.market_price(state), honest, "honest scales: crystals 12 % cheaper")
 
 
 func test_garrison_and_heroes_grow_stronger_and_the_attackers_weaker() -> void:
@@ -139,13 +139,13 @@ func test_garrison_and_heroes_grow_stronger_and_the_attackers_weaker() -> void:
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var before := BattleSetup.from_replay(db, CampaignBattle.scenario(plain, db))
 	var pikeman := _first(world, &"pikeman", 0)
-	assert_eq(pikeman.max_hp, pikeman.def.max_hp + 15 + 25, "full rations and veteran cadre")
+	assert_eq(pikeman.max_hp, pikeman.def.max_hp + 20 + 25, "full rations and veteran cadre")
 	var drill := world.get_squad(pikeman.squad_id).drill
-	assert_eq(drill.flat_damage, 1)
-	assert_eq(drill.armor, 2)
+	assert_eq(drill.flat_damage, 2)
+	assert_eq(drill.armor, 3)
 	assert_eq(drill.crit, 3)
 	var hero := _first(world, &"marshal", 0)
-	assert_eq(hero.max_hp, hero.def.max_hp * 120 / 100 + 40, "sworn guard and rations")
+	assert_eq(hero.max_hp, hero.def.max_hp * 120 / 100 + 45, "sworn guard and rations")
 	assert_true(world.siege.keep.max_hp > before.siege.keep.max_hp, "bastion design")
 	assert_true(world.siege.wall_guard > before.siege.wall_guard)
 	assert_true(world.commander.budget < before.commander.budget, "forged orders cut the purse")

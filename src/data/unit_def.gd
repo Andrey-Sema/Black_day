@@ -75,6 +75,11 @@ func is_hireable() -> bool:
 	return cost_gold > 0 and not has_tag(&"enemy_only") and not hidden
 
 
+## Story commanders and champions remain valid units but are not on current hire lists.
+func is_player_offer() -> bool:
+	return is_hireable() and not has_tag(&"hero")
+
+
 ## A copy of this type with its speed, health, armor and damage scaled by these percents
 ## (SideStats: the two sides of a battle march and fight differently since 0.20.0).
 func scaled(

@@ -102,7 +102,6 @@ func has_pending() -> bool:
 	return endless or waves < wave_count
 
 
-## Turns this director into the endless siege's: waves without end, in rounds with truces.
 func make_endless(economy: RulesCatalog.Economy, siege_tuning: bool = false) -> void:
 	endless = true
 	camp = EndlessCamp.new(rules, economy, siege_tuning)
@@ -329,7 +328,10 @@ func _form_up(world: SimWorld, threat: Vector2i, two_fronts: bool) -> void:
 	var kind := AttackPlan.choose(threat, opening, two_fronts and not raid, world.rng_seed + waves)
 	if kind == AttackPlan.Kind.COLUMN and difficulty >= Difficulty.VETERAN:
 		kind = AttackPlan.Kind.LINE  # 0.19.0: a column walks into the towers' fire whole
-	if kind != AttackPlan.Kind.SCREEN and EngineAim.towers(world.siege).size() >= SCREEN_TOWERS:
+	if (
+		kind != AttackPlan.Kind.SCREEN
+		and EngineAim.towers(world.siege, false).size() >= SCREEN_TOWERS
+	):
 		kind = AttackPlan.Kind.SCREEN  # shields up front under many towers
 	var variants := AttackPlan.variants(world, kind)
 	plan = AttackPlan.new(variants[posmod(world.rng_seed + waves, variants.size())])
@@ -400,7 +402,6 @@ func _reinforce(
 		_squad_at(world, kind, lane, world.clamp_to_field(front + offset))
 
 
-## The first kind from [param kinds], starting at [param start], that [param limit] still covers.
 func affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: int) -> StringName:
 	for step in kinds.size():
 		var kind := kinds[(start + step) % kinds.size()]
@@ -409,7 +410,6 @@ func affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: in
 	return &""
 
 
-## Raises up to [member extra_ladders] ladders: the main section first, then its neighbours.
 func _ladders(world: SimWorld, lane: int, limit: int) -> void:
 	var sections := world.siege.fortress.segments.size()
 	for i in extra_ladders:

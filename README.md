@@ -84,7 +84,7 @@
 ## Для разработки
 ```bash
 tools/run_tests.sh      # все тесты (без окна)
-tools/lint.sh           # стиль кода (pip install "gdtoolkit==4.*")
+tools/lint.sh           # стиль кода (pip install -r tools/requirements-lint.txt)
 godot --headless -s res://tools/profile_sim.gd -- --units=300     # производительность
 godot --headless -s res://tools/profile_phases.gd -- --units=300  # по фазам тика
 godot --headless -s res://tools/balance_matrix.gd -- --seeds=3    # матрица баланса

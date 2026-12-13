@@ -23,6 +23,11 @@ var ready_at: int = 0
 var struck_until: int = 0
 ## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
 var ground: Vector2 = Vector2.INF
+## Original ring turrets target outward, cannot fire across the courtyard and are not upgrades.
+var ring_turret: bool = false
+var ring_masked: bool = false  ## a player-built wall tower takes precedence
+var ring_court: Rect2
+var ring_width: float
 ## Where a sector tower (profile.arc) points: degrees from straight out to the field (+x),
 ## turned by the player (SiegeCommand.Action.AIM_TOWER). Towers that shoot all round ignore it.
 var aim: int = 0:
@@ -76,6 +81,11 @@ func facing() -> Vector2:
 ## Whether [param target] lies in the field of fire of the tower standing at [param from]:
 ## always for a tower that shoots all round. The tower's own spot counts as inside.
 func covers(from: Vector2, target: Vector2) -> bool:
+	if (
+		ring_turret
+		and (ring_court.has_point(target) or FieldWorks._entry(ring_court, from, target) >= 0.0)
+	):
+		return false
 	if not sector():
 		return true
 	var offset := target - from

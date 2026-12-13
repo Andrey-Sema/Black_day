@@ -54,7 +54,7 @@ func test_campaign_salvage_and_rent_keep_paying_past_previous_battle_caps() -> v
 	world.siege.winner = 0
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(state.gold - gold, (economy.assault_reward + raw) * 180 / 100 + 780 + rent)
+	assert_eq(state.gold - gold, (economy.assault_reward + raw) * 180 / 100 + 780 + rent + 350)
 	assert_empty(state.audit())
 
 
@@ -99,7 +99,7 @@ func test_paid_campaign_and_endless_repairs_use_discount_but_gate_does_not() -> 
 	assert_eq(CampaignTowerRepair.section_price(state, world.siege, gate), 52)
 	var before := state.gold
 	assert_eq(CampaignTowerRepair.mend_paid_section(state, world.siege, wall), "")
-	assert_eq(state.gold, before - 24)
+	assert_eq(state.gold, before - 17)
 	assert_eq(wall.hp, wall.max_hp)
 	assert_empty(state.audit())
 	var endless := BattleSetup.from_replay(db, BattleSetup.endless_replay(510, 0, 0))
@@ -169,9 +169,9 @@ func test_story_attack_settlement_pays_its_opposing_side_kills_once() -> void:
 	var gold := state.gold
 	world.siege.winner = 1
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(state.gold, gold + 1)
+	assert_eq(state.gold, gold + 1 + 350)
 	assert_false(CampaignBattle.settle(state, world))
-	assert_eq(state.gold, gold + 1)
+	assert_eq(state.gold, gold + 1 + 350)
 	assert_empty(state.audit())
 
 

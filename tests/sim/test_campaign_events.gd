@@ -72,11 +72,13 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 	assert_true(CampaignBattle.begin(state, false))
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	var incidents := world.siege.incidents
-	assert_eq(incidents.traitor_chance(), 110, "1.1 % in the normal mode")
+	assert_eq(incidents.traitor_chance(), 77, "0.77 % in the normal mode")
 	incidents.fallen = 10
-	assert_eq(incidents.traitor_chance(), 160, "+0.05 % for every fallen soldier")
+	assert_eq(
+		incidents.traitor_chance(), 112, "relative reduction also applies to casualty pressure"
+	)
 	incidents.fallen = 1000
-	assert_eq(incidents.traitor_chance(), 600, "at most 6 %")
+	assert_eq(incidents.traitor_chance(), 420, "the final capped chance is cut once")
 	var gate := world.siege.fortress.segments[world.siege.fortress.gate_index]
 	world.siege.set_gate(world, SiegeCommand.Action.CLOSE_GATE)
 	world.siege.phase = SiegeBattle.Phase.ASSAULT
@@ -86,7 +88,7 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 		incidents.update(world)
 		if incidents.gate_broken:
 			break
-	assert_true(incidents.gate_broken, "6 % a roll: the traitors strike")
+	assert_true(incidents.gate_broken, "4.2 % a roll: the traitors strike")
 	assert_true(gate.leaves_open and gate.grate_raised, "the gate stands open")
 	world.siege.set_gate(world, SiegeCommand.Action.CLOSE_GATE)
 	assert_true(gate.leaves_open, "and cannot be shut")
@@ -98,7 +100,7 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 	var gold := state.gold
 	assert_eq(CampaignEvents.repair_gate(state), "")
 	assert_false(state.gate_broken)
-	assert_eq(gold - state.gold, 600, "600 gold to mend it")
+	assert_eq(gold - state.gold, 450, "450 gold to mend it")
 	assert_true(state.advance())
 	assert_eq(state.traitor_bonus, 300, "half forgiven each morning")
 	assert_empty(state.audit())

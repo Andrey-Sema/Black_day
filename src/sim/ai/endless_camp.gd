@@ -28,6 +28,7 @@ var powder: int = 0
 ## Total spoils this round; old recordings also use it to enforce their round allowance.
 var round_spoils: int = 0
 var siege_tuning: bool
+var castle_balance: bool
 
 var _gold := GuardedInt.new()
 
@@ -40,6 +41,12 @@ func _init(
 	economy = p_economy
 	gold = mini(rules.endless_start_gold, economy.gold_limit)
 	powder = mini(economy.start_powder, economy.base_powder)
+
+
+func enable_castle_balance() -> void:
+	if not castle_balance:
+		castle_balance = true
+		earn(400)
 
 
 func in_truce() -> bool:
@@ -94,6 +101,10 @@ func record_kill(def: UnitDef) -> void:
 
 func repair_price() -> int:
 	return CampaignFort.repair_base(economy, siege_tuning)
+
+
+func wall_repair_price() -> int:
+	return CampaignFort.wall_repair_price(economy, siege_tuning, castle_balance)
 
 
 ## Called by the director after it sends wave [param waves]: the last wave of a round starts

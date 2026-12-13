@@ -41,6 +41,8 @@ func _validate_order(world: SimWorld, camp: EndlessCamp) -> String:
 		Action.HIRE:
 			if not world.db.has_unit(profile) or not world.db.get_unit(profile).is_hireable():
 				problem = "unknown squad"
+			elif world.castle_balance and not world.db.get_unit(profile).is_player_offer():
+				problem = "This squad is unavailable."
 			elif world.db.get_unit(profile).cost_gold > camp.gold:
 				problem = "not enough gold"
 			elif _defender_squads(world) >= camp.squad_limit():
@@ -59,7 +61,7 @@ func _validate_order(world: SimWorld, camp: EndlessCamp) -> String:
 					problem = "invalid defending squad"
 				seen[id] = true
 		Action.REPAIR:
-			if camp.gold < camp.repair_price():
+			if camp.gold < camp.wall_repair_price():
 				problem = "not enough gold"
 		Action.BUY_POWDER:
 			if not camp.can_buy_powder():
@@ -73,7 +75,8 @@ func apply(world: SimWorld) -> void:
 		return
 	match operation:
 		Action.HIRE:
-			_hire(world, camp)
+			if _validate_order(world, camp).is_empty():
+				_hire(world, camp)
 		Action.DISMISS:
 			for id in squad_ids:
 				var squad := world.get_squad(id)
@@ -109,14 +112,21 @@ static func repair_all(world: SimWorld, camp: EndlessCamp) -> bool:
 	var siege := world.siege
 	var economy := world.db.rules.economy
 	var paid := camp.gold
-	var field_price := camp.repair_price()
+	var field_price := camp.wall_repair_price()
 	for section in siege.fortress.segments:
-		var cost := CampaignFort.repair_price(economy, section, camp.siege_tuning)
+		var cost := CampaignFort.repair_price(
+			economy, section, camp.siege_tuning, camp.castle_balance
+		)
+		if camp.castle_balance and not section.gate and section.hp >= section.max_hp:
+			cost = camp.repair_price()
 		if camp.gold < cost or not siege.needs_repair(section):
 			continue
+		var wall_job := section.hp < section.max_hp
 		var before := section.hp + _tower_health(siege, section.index)
-		siege.repair_wall(world, section, economy.repair_amount)
-		siege.repair_tower(section, 0, world.tick, economy.tower_repair_percent)
+		if not camp.castle_balance or wall_job:
+			siege.repair_wall(world, section, economy.repair_amount)
+		if not camp.castle_balance or not wall_job:
+			siege.repair_tower(section, 0, world.tick, economy.tower_repair_percent)
 		if section.hp + _tower_health(siege, section.index) > before:
 			camp.gold -= cost
 	for wall in siege.works.walls:
@@ -126,7 +136,7 @@ static func repair_all(world: SimWorld, camp: EndlessCamp) -> bool:
 			wall.hp = mini(wall.max_hp, wall.hp + economy.repair_amount)
 			camp.gold -= field_price
 	for tower in siege.works.towers:
-		if camp.gold < field_price:
+		if camp.gold < camp.repair_price():
 			break
 		repair_tower(world, tower, camp)
 	return camp.gold < paid

@@ -315,7 +315,7 @@ static func _read_hires(raw: Variant, db: GameDB) -> PackedStringArray:
 	for value: Variant in raw:
 		var kind := StringName(str(value))
 		if kinds.size() < CampaignState.MAX_REMEMBERED_HIRES and db.has_unit(kind):
-			if db.get_unit(kind).is_hireable():
+			if db.get_unit(kind).is_player_offer():
 				kinds.append(String(kind))
 	return kinds
 
@@ -459,6 +459,11 @@ static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:
 		return false
 	if not CampaignPerimeter.validate_dismantled(siege, data):
 		return false
+	if data.has(RingTurrets.SAVE_KEY):
+		var probe := CampaignFort.saved_battle(db, data)
+		RingTurrets.install(probe, DataConvert.to_int(data.get(CampaignFort.CASTLE)))
+		if probe.ring_turrets == null or not probe.ring_turrets.valid(data[RingTurrets.SAVE_KEY]):
+			return false
 	if data.has("keep_hp"):
 		var full := (
 			db.siege.number("keep_hp")

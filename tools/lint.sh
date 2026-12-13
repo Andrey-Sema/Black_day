@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Style check (gdtoolkit 4): pip install "gdtoolkit==4.*"
+# Style check: python -m pip install -r tools/requirements-lint.txt
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # On a formatting failure, print the change gdformat wants (CI logs then show the fix).

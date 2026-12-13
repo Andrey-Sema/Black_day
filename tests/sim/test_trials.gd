@@ -108,7 +108,7 @@ func test_bulk_repairs_tell_the_player_about_spend_and_the_unrepaired_gate() -> 
 	walls[gate_index] = gate_before
 	walls[neighbor] = DataConvert.to_int(walls[neighbor]) - 40
 	var gold := state.gold
-	var paid := CampaignFort.repair_base(state.economy)
+	var paid := CampaignFort.wall_repair_price(state.economy)
 	assert_eq(
 		CampaignFort.repair_all(state, db),
 		"Repairs done for %d gold. Gates still need a working smithy." % paid

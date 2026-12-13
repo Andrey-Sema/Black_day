@@ -52,7 +52,11 @@ func test_prepared_camp_pays_once_and_survives_reload_and_battle_start() -> void
 	battle.siege.keep.damage(battle, battle.siege.keep.hp)
 	battle.step()
 	assert_true(CampaignBattle.settle(restored, battle))
-	assert_eq(restored.gold, before - price, "settlement does not charge the plan a second time")
+	assert_eq(
+		restored.gold,
+		before - price + 350,
+		"settlement adds only the rating; the plan is not charged twice"
+	)
 	assert_empty(restored.audit())
 
 

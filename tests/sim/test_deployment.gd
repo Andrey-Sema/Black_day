@@ -140,7 +140,7 @@ func test_the_battle_reward_grows_with_a_clean_defence() -> void:
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
 	var loot := roundi(world.supplies.kills * economy.loot_per_kill) + world.supplies.bounty
-	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100)
+	assert_eq(state.gold - gold, (economy.assault_reward + loot) * 180 / 100 + 350)
 	assert_eq(state.last_rating, CampaignBattle.Rating.EXCELLENT)
 	assert_true(state.summary.contains("Excellent"), state.summary)
 	assert_empty(state.audit(), "the larger reward passes the ledger audit")
@@ -171,15 +171,15 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 	var raw := roundi(world.supplies.kills * economy.loot_per_kill) + expected
 	assert_eq(
 		state.gold - gold,
-		(economy.assault_reward + raw * 106 / 100) * 180 / 100 + world.supplies.kills
+		(economy.assault_reward + raw * 106 / 100) * 180 / 100 + world.supplies.kills + 350
 	)
 	assert_empty(state.audit(), "the bounty passes the ledger audit")
 
 
 func test_opening_grant_and_legacy_salvage_preserve_existing_ceilings() -> void:
 	var state := CampaignState.start(db, 50, 0, 0)
-	assert_eq(state.gold, 2515)
-	assert_eq(state.economy.story_base_gold, 2215)
+	assert_eq(state.gold, 2915)
+	assert_eq(state.economy.story_base_gold, 2615)
 	var supplies := BattleSupplies.new({}, state.economy)
 	supplies.bounty = 500
 	assert_eq(supplies.salvage(state, false, db.story), 530)

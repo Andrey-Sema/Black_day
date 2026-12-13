@@ -31,7 +31,7 @@ func test_three_waves_then_a_truce_to_repair_and_hire() -> void:
 	var world := _endless(12)
 	var camp := world.commander.camp
 	assert_true(camp != null, "the endless siege has a war chest")
-	assert_eq(camp.gold, db.rules.director.endless_start_gold)
+	assert_eq(camp.gold, db.rules.director.endless_start_gold + 400)
 	var guard := 0
 	while world.commander.waves < 3 and guard < SimWorld.TICK_RATE * 120:
 		world.step()
@@ -72,7 +72,7 @@ func test_three_waves_then_a_truce_to_repair_and_hire() -> void:
 	world.step()
 	assert_true(gate.hp > damaged, "the gate is mended")
 	assert_eq(panel.hp, panel.max_hp, "the wall is mended")
-	assert_eq(paid - camp.gold, 52 + 24, "one full-price gate and one discounted wall")
+	assert_eq(paid - camp.gold, 52 + 17, "one full-price gate and one discounted wall")
 	var first := _first_defender(world)
 	var ids := PackedInt32Array([first.id])
 	assert_true(

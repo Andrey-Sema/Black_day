@@ -79,13 +79,17 @@ func test_field_works_do_not_keep_the_infantry_away() -> void:
 ## march is slowed) with every engine gone: a moment comes when no melee squad stands back
 ## waiting and several hack at the wall (or are through it).
 func _assert_storm(world: SimWorld) -> void:
-	world.step()
-	for machine in world.siege.machines:
-		machine.state = SiegeMachine.State.DESTROYED
+	assert_true(
+		world.siege.ring_turrets != null, "the actual gatehouse and corner defenses stay active"
+	)
 	var waiting := PackedStringArray()
 	var storming := 0
-	for i in SideStats.slow_clock(world, SimWorld.TICK_RATE * 120):
+	for i in SideStats.slow_clock(world, SimWorld.TICK_RATE * 120) + 1:
 		world.step()
+		# Each reinforcement wave buys fresh hardware. Destroy it on purchase, before
+		# a ladder can actually become a way in and turn this into a ladder test.
+		for machine in world.siege.machines:
+			machine.state = SiegeMachine.State.DESTROYED
 		if world.tick % SimWorld.TICK_RATE != 0:
 			continue
 		waiting.clear()

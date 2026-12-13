@@ -1,0 +1,3 @@
+# Keep the linter used by passing CI; update it together with a repository-wide lint pass.
+# 4.8.0 reports additional violations on unchanged code with the same gdlintrc.
+gdtoolkit==4.5.0

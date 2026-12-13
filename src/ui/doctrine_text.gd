@@ -35,6 +35,7 @@ const EFFECT_TEXT: Dictionary[String, String] = {
 	"hero_cooldown": "hero abilities %d%% faster",
 	"hero_cleave": "heroes sweep %d more foes",
 	"wall_guard": "walls take %d%% less damage",
+	"masonry_repair": "+%d%% wall health restored per repair",
 	"tower_damage": "towers +%d%% damage",
 	"tower_reach": "towers +%d%% range",
 	"tower_health": "towers +%d%% health",
@@ -52,7 +53,7 @@ const EFFECT_TEXT: Dictionary[String, String] = {
 const BLURBS: Dictionary[String, String] = {
 	"ledger": "Cheaper hiring, buildings and repairs, more gold and crystals from every battle.",
 	"war": "Your garrison hits harder, lives longer and holds its nerve; new squads join it.",
-	"castle": "Stronger walls, towers and keep, cheaper fortifications and free buildings.",
+	"castle": "Hold the breach: stronger curtains, better repairs and tougher stone towers.",
 	"lies": "Spies and rumours weaken the enemy army before it reaches the walls.",
 	"house": "Your heroes grow stronger and tougher and use their abilities more often.",
 }

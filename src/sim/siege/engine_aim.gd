@@ -24,6 +24,8 @@ static func shoots(engine: SiegeMachine) -> bool:
 static func tower_at(siege: SiegeBattle, site: int) -> SiegeTower:
 	if site == SiegeMachine.NO_AIM:
 		return null
+	if site <= RingTurrets.FIRST_SITE and siege.ring_turrets != null:
+		return siege.ring_turrets.by_site(site)
 	if site < 0:
 		for tower in siege.works.towers:
 			if tower.site == site:
@@ -34,12 +36,14 @@ static func tower_at(siege: SiegeBattle, site: int) -> SiegeTower:
 
 ## A tower still up: alive, and on a held wall section or out on the field.
 static func standing(siege: SiegeBattle, tower: SiegeTower) -> bool:
-	if tower == null or tower.hp <= 0:
+	if tower == null or tower.hp <= 0 or tower.ring_masked:
 		return false
 	return tower.on_field() or not siege.fortress.segment(tower.section).captured
 
 
-static func towers(siege: SiegeBattle) -> Array[SiegeTower]:
+## Original turrets can be attacked, but do not count as player-built weapons when the
+## director allocates a wave's counter-battery or chooses its screening formation.
+static func towers(siege: SiegeBattle, include_ring: bool = true) -> Array[SiegeTower]:
 	var result: Array[SiegeTower] = []
 	for tower: SiegeTower in siege.towers.values():
 		if standing(siege, tower):
@@ -47,6 +51,10 @@ static func towers(siege: SiegeBattle) -> Array[SiegeTower]:
 	for tower in siege.works.towers:
 		if standing(siege, tower):
 			result.append(tower)
+	if include_ring:
+		for tower in siege.works.ring_towers:
+			if standing(siege, tower):
+				result.append(tower)
 	return result
 
 
@@ -134,7 +142,9 @@ static func _same_front(wall: SiegeFortress, engine: SiegeMachine, tower: SiegeT
 		return true
 	var west := wall.west_section(engine.target_section)
 	var tower_west := wall.west_section(tower.section)
-	if tower.on_field():
+	if tower.ring_turret:
+		tower_west = tower.facing().x < 0.0
+	elif tower.on_field():
 		tower_west = tower.ground.x < wall.ring.rear_x
 	return west == tower_west
 
@@ -145,11 +155,12 @@ static func strike(world: SimWorld, siege: SiegeBattle, tower: SiegeTower, damag
 	tower.struck_until = world.tick + roundi(lock)
 	if tower.on_field():
 		if siege.works.damage_tower(tower, damage):
-			siege.message("A field tower fell")
+			siege.message(FieldWorks.tower_fall(tower))
 		return
 	tower.hp = maxi(0, tower.hp - damage)
 	if tower.hp == 0:
 		WallTowerWorks.clear_for(siege, tower)
+		RingTurrets.refresh_overlap(siege)
 		siege.message("A tower fell at section %d", [tower.section + 1])
 
 
