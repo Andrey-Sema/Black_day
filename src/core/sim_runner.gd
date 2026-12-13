@@ -27,6 +27,14 @@ var held_frames: int = 0  ## frames that skipped the world because a job was sti
 var after_job: Callable = Callable()
 var last_after_job_usec: int = 0  ## wall time of after_job in the last job
 
+## Read timing buffers only after collect(). The normal game enables phase probes for F9.
+var measure_phases: bool = false
+var last_phases_usec: Dictionary[StringName, int] = {}
+var last_ticks_usec := PackedInt64Array()
+var last_queue_usec: int = 0
+var dropped_ticks: int = 0
+var _scheduled_usec: int = 0
+var _phase_start_usec: int = 0
 var _backlog: int = 0
 
 var _task_id: int = -1
@@ -53,7 +61,9 @@ func is_ready() -> bool:
 
 ## Ticks that came due this frame; they run at the next start_due().
 func schedule(ticks: int) -> void:
-	_backlog = mini(_backlog + maxi(ticks, 0), MAX_BACKLOG)
+	var due := _backlog + maxi(ticks, 0)
+	dropped_ticks += maxi(0, due - MAX_BACKLOG)
+	_backlog = mini(due, MAX_BACKLOG)
 
 
 ## Ticks scheduled and not started yet.
@@ -92,6 +102,7 @@ func start(ticks: int) -> void:
 	if ticks <= 0:
 		return
 	_job_ticks = ticks
+	_scheduled_usec = Time.get_ticks_usec()
 	if _threaded:
 		_task_id = WorkerThreadPool.add_task(_run, false, "sim ticks")
 	else:
@@ -118,14 +129,30 @@ func drain_diagnostics() -> PackedStringArray:
 ## Worker thread: touches only the world and the job buffers (and after_job, which reads).
 func _run() -> void:
 	var started := Time.get_ticks_usec()
+	last_queue_usec = started - _scheduled_usec
+	last_phases_usec.clear()
+	last_ticks_usec.resize(_job_ticks)
+	var probe := _record_phase if measure_phases else Callable()
 	for i in _job_ticks:
-		world.step()
+		var before := Time.get_ticks_usec()
+		_phase_start_usec = before
+		world.step(probe)
+		last_ticks_usec[i] = Time.get_ticks_usec() - before
 		_job_events.append_array(world.events)
 		_job_diagnostics.append_array(world.drain_diagnostics())
 	last_tick_count = _job_ticks
 	var ticked := Time.get_ticks_usec()
 	last_job_usec = ticked - started
 	jobs += 1
+	last_after_job_usec = 0
 	if after_job.is_valid():
 		after_job.call(world)
 		last_after_job_usec = Time.get_ticks_usec() - ticked
+
+
+func _record_phase(phase: StringName) -> void:
+	var now := Time.get_ticks_usec()
+	if not last_phases_usec.has(phase):
+		last_phases_usec[phase] = 0
+	last_phases_usec[phase] += now - _phase_start_usec
+	_phase_start_usec = Time.get_ticks_usec()

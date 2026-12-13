@@ -7057,6 +7057,9 @@ msgstr "Установлено у секции %d."
 msgid "Attacking section %d."
 msgstr "Атакует секцию %d."
 
+msgid "Holding position. Right-click a front wall section to attack."
+msgstr "Орудие на позиции. Щёлкните правой кнопкой по участку передней стены."
+
 msgid "Holding position. Choose a section to attack."
 msgstr "Ожидает приказа. Выберите секцию для атаки."
 
@@ -9408,3 +9411,12 @@ msgstr "Слева снизу"
 
 msgid "Lower right"
 msgstr "Справа снизу"
+
+msgid "The keep held. Regroup for another assault."
+msgstr "Донжон устоял. Утро нового штурма."
+
+msgid "Five days are over. The enemy still holds the keep."
+msgstr "Пять дней истекли. Донжон остался у противника."
+
+msgid "Keep %d/%d HP · %d assaults left"
+msgstr "Донжон: %d/%d ОЗ · штурмов осталось: %d"

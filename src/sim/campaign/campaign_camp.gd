@@ -12,9 +12,13 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	)
 	if DataConvert.to_bool(configuration.get("school")):
 		siege.tower_rate += world.db.rules.settlement.school_tower_rate_percent
-	if world.commander == null or world.commander.raid:
+	if world.commander == null:
 		return
 	world.camp = EnemyCamp.read(configuration.get("enemy_camp", {}))
+	if world.commander.raid:
+		# The camp does not strike its tents for the night (playtest 0.26.0).
+		world.camp.pitch_asleep(world)
+		return
 	if configuration.has("mission"):
 		var challenge := clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1)
 		world.commander.vigor_level = challenge + 1
@@ -28,10 +32,10 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.commander.camp_keep = keep if keep is Array else []
 
 
-## After a won battle: the camp's standing structures for tomorrow and the gold of its
-## destroyed tents (returned, already earned).
-static func settle(state: CampaignState, world: SimWorld, raid: bool) -> int:
-	if raid or world.camp == null or not world.camp.opened:
+## After a won battle (an assault or a night raid): the camp's standing structures for
+## tomorrow and the gold of its destroyed tents (returned, already earned).
+static func settle(state: CampaignState, world: SimWorld) -> int:
+	if world.camp == null or not world.camp.pitched():
 		return 0
 	state.enemy_camp = world.camp.write(world)
 	var spoils := world.camp.spoils(world)

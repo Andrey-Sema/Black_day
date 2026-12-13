@@ -1,6 +1,6 @@
 class_name SiegeOrders
 extends RefCounted
-## Engineering and access tasks are evaluated on fixed ticks alongside ordinary squad orders.
+## Engineering and access tasks, evaluated on fixed ticks alongside ordinary squad orders.
 
 const WORK_REACH: float = 45.0
 const FIRE_REACH: float = 195.0
@@ -81,6 +81,8 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return false
 	var siege := world.siege
 	var wall := siege.fortress
+	if WallAssault.approach_rider(world, squad):
+		return true
 	var west := wall.west_section(squad.assault_lane)
 	if world.front != null and world.front.tunnel(world, squad):
 		return true
@@ -225,10 +227,7 @@ static func _await_entry(world: SimWorld, squad: SimSquad, destination: Vector2)
 		elif machine.state == SiegeMachine.State.APPROACH and not squad.def.has_tag(&"cavalry"):
 			wait = EngineRoute.shield_spot(siege, machine, squad, keep.y, line_x)
 	if closest == INF and not squad.def.has_tag(&"cavalry"):
-		# No engine to follow: stand at the wall and hack at it (WallAssault). Field works in
-		# the way are walked round or hacked through (FieldWorks). They used to keep the
-		# squad at the waiting spot whenever the player had built anything on the field, and
-		# whole waves stood and stared (a player's report, 0.18.0).
+		# With no engine hack the wall (WallAssault), detouring round obstacles (FieldWorks).
 		var section := SiegeThreats.recover_foot_lane(world, squad)
 		var face := wall.face(section, 1, squad.def.radius + 2.0)
 		var margin := squad.def.radius

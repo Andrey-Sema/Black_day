@@ -24,10 +24,40 @@ const ENTRIES: Array[Array] = [
 	[&"open_bindings", "Key bindings"],
 ]
 const WIDTH: float = 190.0
+const DOCK_GAP: float = 10.0
+
+var _overlay: Control
+var _sidebar: Control
+var _edge_inset: float
+var _sidebar_width: float
+var _reserved: bool = false
 
 var _body := VBoxContainer.new()
 var _fold := Button.new()
 var _buttons: Dictionary[StringName, Button] = {}
+
+
+## Keep the orders at the same right edge; the expedition sidebar yields a gutter.
+func dock(overlay: Control, sidebar: Control, edge_inset: float, sidebar_width: float) -> void:
+	_overlay = overlay
+	_sidebar = sidebar
+	_edge_inset = edge_inset
+	_sidebar_width = sidebar_width
+	minimum_size_changed.connect(_place_dock)
+	resized.connect(_place_dock)
+	_place_dock()
+
+
+func reserve_gutter(reserved: bool) -> void:
+	_reserved = reserved
+	_place_dock()
+
+
+func _place_dock() -> void:
+	position.x = _overlay.size.x - _edge_inset - size.x
+	var gutter := ceilf(get_combined_minimum_size().x) + DOCK_GAP if _reserved else 0.0
+	_sidebar.offset_left = -_edge_inset - _sidebar_width - gutter
+	_sidebar.offset_right = -_edge_inset - gutter
 
 
 func _init() -> void:

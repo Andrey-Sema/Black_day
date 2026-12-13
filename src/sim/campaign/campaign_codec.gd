@@ -52,6 +52,8 @@ static func encode(state: CampaignState) -> String:
 		"enemy_camp": state.enemy_camp,
 		"town": TownLife.write(state),
 	}
+	if not state.expedition_front.is_empty():
+		data["expedition_front"] = state.expedition_front
 	CastleEventRecord.store(state, data)
 	if state.opening_support != 0:
 		data["opening_support"] = state.opening_support
@@ -192,7 +194,8 @@ static func _decode_state(
 	state.challenge = clampi(DataConvert.to_int(data.get("challenge")), -1, 1)
 	if not _read_duration(state, db):
 		return null
-	if phase == CampaignState.Phase.VICTORY and state.day != state.duration:
+	var early := state.day != state.duration and not state.story_assault
+	if phase == CampaignState.Phase.VICTORY and early:
 		return null
 	state.phase = phase as CampaignState.Phase
 	if not CastleEventRecord.restore(state, data):
@@ -209,14 +212,8 @@ static func _decode_state(
 		return null
 	if state.opening_convoy_saved and state.story_id != StoryOpening.SALT:
 		return null
-	if data.has("expedition_works"):
-		if not state.story_assault or db.siege == null:
-			return null
-		var wall := SiegeFortress.new(db.siege, db.siege.march_field())
-		var works: Variant = ExpeditionPlan.read(data["expedition_works"], wall)
-		if works == null:
-			return null
-		state.expedition_works = works
+	if not ExpeditionFront.read(state, data, db):
+		return null
 	if not _read_buildings(data.get("buildings"), state):
 		return null
 	state.powder = _read_range(data, "powder", 0, state.powder_cap())

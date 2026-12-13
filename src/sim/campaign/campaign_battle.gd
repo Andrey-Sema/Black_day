@@ -507,7 +507,7 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	if world.castle_balance:
 		amount += CampaignRating.gold(grade)
 	var reward := state.earn("raid" if raid else "assault", amount)
-	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
+	reward += recovered_gold + CampaignCamp.settle(state, world)
 	if world.supplies.shooter_gold > 0:
 		reward += state.earn(
 			"school_raid" if raid else "school_assault", world.supplies.shooter_gold

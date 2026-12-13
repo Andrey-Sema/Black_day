@@ -264,13 +264,14 @@ func test_reinforcing_the_rampart_does_not_let_three_squads_stack_in_one_module(
 	var field := SiegeBattle.new(db.siege, db.siege.march_field()).works
 	var section := field.fortress.segments[4]
 	var top := field.fortress.center(section)
+	# Rows behind a ring's wall gave no places (a dead block): since 0.26.0 they are refused.
 	for index in range(1, 3):
 		var point := field.attached_center(section, index)
 		assert_eq(
 			CampaignFort.change(
 				state, db, ACTION.BUILD_WALL, -1, SiegeCommand.WALL_ALONG, -1, point
 			),
-			""
+			"Too close to the keep's wall."
 		)
 	var ids := PackedInt32Array()
 	for entry in state.roster:

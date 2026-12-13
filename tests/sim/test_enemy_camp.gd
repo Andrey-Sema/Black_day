@@ -196,3 +196,48 @@ func test_an_upgraded_tent_flies_a_pennant_per_level() -> void:
 	assert_eq(EnemyCampArt.tent_level(null, high), 1)
 	for faction: String in ["barons", "empire", "horde", "undead", "beasts"]:
 		assert_true(EnemyCampArt.PENNANTS.has(faction), faction)
+
+
+func test_the_camp_stands_asleep_through_a_night_raid_and_keeps_what_burns() -> void:
+	var state := CampaignState.start(_db, 627, 1, AssaultDirector.Oath.NIGHT_RAIDS)
+	state.enemy_camp = {
+		"buildings": ["smithy"],
+		"tents":
+		[
+			{"branch": "swords", "level": 1, "spent": 200},
+			{"branch": "shooters", "level": 2, "spent": 300},
+		],
+		"stakes": 2,
+		"day": 1,
+	}
+	state.phase = CampaignState.Phase.NIGHT
+	assert_true(CampaignBattle.begin(state, true))
+	var world := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	assert_true(world.commander.raid)
+	var camp := world.camp
+	assert_true(camp != null, "the camp does not strike its tents for the night")
+	if camp == null:
+		return
+	assert_true(camp.asleep and camp.pitched())
+	assert_eq(camp.tent_ids.size(), 2)
+	assert_eq(camp.building_ids.size(), 1)
+	assert_eq(camp.stake_points.size(), 2)
+	for id in camp.tent_ids + camp.building_ids:
+		assert_true(world.siege.get_machine(id).active())
+	for tick in 40:
+		world.step()
+	assert_false(camp.opened, "asleep: it buys nothing and sends no free squads")
+	assert_eq(camp.spent, 0)
+	assert_eq(camp.buildings, ["smithy"] as Array[String], "no free buildings at night")
+	world.siege.get_machine(camp.tent_ids[0]).destroy()
+	world.step()
+	world.siege.winner = 0
+	var before := state.gold
+	assert_true(CampaignBattle.settle(state, world))
+	var tents: Array = state.enemy_camp["tents"]
+	assert_eq(tents.size(), 1, "the tent burnt at night is gone in the morning")
+	assert_eq(str((tents[0] as Dictionary)["branch"]), "shooters")
+	assert_eq(state.enemy_camp["buildings"], ["smithy"])
+	var spoils := 200 * _db.rules.camp.tent_spoils_percent / 100
+	assert_true(state.gold >= before + spoils, "its spoils are paid")
+	assert_empty(state.audit())

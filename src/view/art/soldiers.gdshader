@@ -42,8 +42,12 @@ vec2 tile_uv(vec2 local_uv, vec2 tile, vec2 margin) {
 }
 
 void fragment() {
-	float frame = floor(soldier.x * 255.0 + 0.5);
-	vec2 tile = vec2(mod(frame, atlas_grid.x), floor(frame / atlas_grid.x));
+	// Integer arithmetic on purpose: GPUs divide floats by a reciprocal, so 12.0 / 6.0 can come
+	// out as 1.9999999 and the frame lands one cell past the row's end - in the dye mask half,
+	// a black figure with only its cloth coloured, on every frame 0 of a pose.
+	int frame = int(soldier.x * 255.0 + 0.5);
+	int columns = int(atlas_grid.x + 0.5);
+	vec2 tile = vec2(float(frame % columns), float(frame / columns));
 	// Left half is the body atlas, right half is the corresponding dye weights.
 	vec2 atlas_pixel_size = TEXTURE_PIXEL_SIZE * vec2(2.0, 1.0);
 	vec2 margin = atlas_pixel_size * atlas_grid * 0.5;

@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "texels_per_field_px": 3,
+  "root": "res://assets/art/fortress/grounded/",
+  "base": {
+    "size": [
+      432,
+      480
+    ],
+    "anchor": [
+      216,
+      420
+    ],
+    "anchor_uv": [
+      0.5,
+      0.875
+    ]
+  },
+  "shadow": {
+    "size": [
+      576,
+      288
+    ],
+    "anchor": [
+      216,
+      108
+    ],
+    "anchor_uv": [
+      0.375,
+      0.375
+    ]
+  },
+  "weapon": {
+    "size": [
+      360,
+      180
+    ],
+    "anchor": [
+      180,
+      135
+    ],
+    "anchor_uv": [
+      0.5,
+      0.75
+    ]
+  },
+  "profiles": {
+    "cannon": {
+      "mount_rise": 99,
+      "base_mount": [
+        216,
+        123
+      ],
+      "base_mount_uv": [
+        0.5,
+        0.25625
+      ],
+      "base": "cannon_base.png",
+      "shadow": "cannon_shadow.png",
+      "right": {
+        "weapon": "cannon_weapon_right.png",
+        "exit": [
+          294,
+          88
+        ],
+        "exit_uv": [
+          0.816666667,
+          0.488888889
+        ]
+      },
+      "left": {
+        "weapon": "cannon_weapon_left.png",
+        "exit": [
+          66,
+          88
+        ],
+        "exit_uv": [
+          0.183333333,
+          0.488888889
+        ]
+      }
+    },
+    "mortar": {
+      "mount_rise": 75,
+      "base_mount": [
+        216,
+        195
+      ],
+      "base_mount_uv": [
+        0.5,
+        0.40625
+      ],
+      "base": "mortar_base.png",
+      "shadow": "mortar_shadow.png",
+      "right": {
+        "weapon": "mortar_weapon_right.png",
+        "exit": [
+          222,
+          69
+        ],
+        "exit_uv": [
+          0.616666667,
+          0.383333333
+        ]
+      },
+      "left": {
+        "weapon": "mortar_weapon_left.png",
+        "exit": [
+          138,
+          69
+        ],
+        "exit_uv": [
+          0.383333333,
+          0.383333333
+        ]
+      }
+    },
+    "catapult": {
+      "mount_rise": 88,
+      "base_mount": [
+        216,
+        156
+      ],
+      "base_mount_uv": [
+        0.5,
+        0.325
+      ],
+      "base": "catapult_base.png",
+      "shadow": "catapult_shadow.png",
+      "right": {
+        "weapon": "catapult_weapon_right.png",
+        "axle": [
+          181.5,
+          80.25
+        ],
+        "axle_uv": [
+          0.504166667,
+          0.445833333
+        ]
+      },
+      "left": {
+        "weapon": "catapult_weapon_left.png",
+        "axle": [
+          178.5,
+          80.25
+        ],
+        "axle_uv": [
+          0.495833333,
+          0.445833333
+        ]
+      },
+      "lever": {
+        "texture": "catapult_lever.png",
+        "width": 66,
+        "axle_uv": [
+          0.163,
+          0.4944
+        ],
+        "cup_uv": [
+          0.9357,
+          0.2135
+        ]
+      }
+    }
+  }
+}

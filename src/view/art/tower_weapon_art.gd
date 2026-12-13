@@ -9,6 +9,7 @@ const LEVER_CUP := Vector2(0.9357, 0.2135)
 const BALLISTA_EXIT := Vector2(0.981, 0.126)
 const REST_ANGLE: float = -0.27
 const RELEASE_ANGLE: float = -1.17
+const FITTED_LEVER_WIDTH: float = 66.0
 
 
 ## Time since a successful release. A new tower starts loaded, as does an idle tower.
@@ -60,6 +61,44 @@ static func paint(
 		_ballista(canvas, body, age if operable else 0.0, period, stock, tint, facing)
 	if operable and entry.ready_at > 0 and age < minf(8.0, period * 0.32):
 		_dust(canvas, facing * launch(entry.profile.id, body), age, tint, facing.x.x)
+
+
+## The lever pivots in field pixels and only then takes the tower's wall-width fit.
+## Use the exact same transformed cup for the projectile and the animated lever.
+static func fitted_cup(axle: Vector2, fit: Vector2, direction: float, angle: float) -> Vector2:
+	var size := LEVER.get_size() * (FITTED_LEVER_WIDTH / LEVER.get_width())
+	var relative := (size * (LEVER_CUP - LEVER_AXLE)).rotated(angle)
+	return axle + relative * fit * Vector2(direction, 1.0)
+
+
+static func paint_fitted_lever(
+	canvas: Node2D,
+	entry: SiegeTower,
+	axle: Vector2,
+	fit: Vector2,
+	direction: float,
+	time: float,
+	operable: bool,
+	tint: Color
+) -> void:
+	var period := entry.profile.period
+	var age := fire_age(entry, time) if operable else float(period)
+	var angle := lever_angle(age, period)
+	var side := Vector2(direction, 1.0) * fit
+	var size := LEVER.get_size() * (FITTED_LEVER_WIDTH / LEVER.get_width())
+	var transform := Transform2D(
+		Vector2.RIGHT.rotated(angle) * side, Vector2.DOWN.rotated(angle) * side, axle
+	)
+	canvas.draw_set_transform_matrix(transform)
+	canvas.draw_texture_rect(LEVER, Rect2(-size * LEVER_AXLE, size), false, tint)
+	canvas.draw_set_transform(Vector2.ZERO)
+	var stock := restock(age, period) if operable else 0.0
+	if stock > 0.0:
+		var cup := fitted_cup(axle, fit, direction, angle)
+		ProjectileArt.draw(canvas, &"stone", cup, Vector2(direction, 0.0), Color(tint, stock))
+	if operable and entry.ready_at > 0 and age < minf(8.0, period * 0.32):
+		var exit := fitted_cup(axle, fit, direction, RELEASE_ANGLE)
+		_dust(canvas, exit, age, tint, direction)
 
 
 static func _lever_size(body: Rect2) -> Vector2:

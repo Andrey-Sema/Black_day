@@ -48,6 +48,7 @@ func _ready() -> void:
 	_review = BattleReview.new(db)
 	if DisplayServer.get_name() != "headless":
 		_review.frame_history = FrameHistory.new()
+		RenderingServer.frame_post_draw.connect(_review.frame_history.post_draw)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if not db.is_valid():
 		data_error = "DATA ERRORS:\n" + "\n".join(db.load_errors)
@@ -209,6 +210,7 @@ func _open_scenario() -> void:
 		_siege_requests.placing.cancel()
 	_pending_orders.clear()
 	runner = SimRunner.new(world)
+	runner.measure_phases = _review.frame_history != null
 	# The soldiers' per-tick gather runs on the worker, after the ticks (SoldierArt.prepare).
 	runner.after_job = _soldiers.prepare
 	_orders.reset(world.bounds)
@@ -261,11 +263,14 @@ func _set_siege_rally(wall: SiegeFortress) -> void:
 func _process(delta: float) -> void:
 	if _review.frame_history != null:
 		_review.frame_history.observe(Time.get_ticks_usec())
-		_review.frame_history.observe_render(get_viewport().get_viewport_rid())
+		_review.frame_history.observe_render(
+			get_viewport().get_viewport_rid(), _ground.measured_viewport()
+		)
 	# The previous background job has had a whole frame to run. If it is still running, this
 	# frame keeps away from the world (see _hold_frame) instead of waiting for it.
 	if not runner.is_ready():
 		_hold_frame(delta)
+		_measure_frame(true)
 		return
 	var messages := runner.collect()
 	if _review.frame_history != null:
@@ -276,6 +281,7 @@ func _process(delta: float) -> void:
 	_hud.stats_panel.stats.feed(world, messages, 1 if world.attacker_controlled else PLAYER_TEAM)
 	_hud.stats_panel.refresh()
 	_review_battle()
+	_mark_stage(FrameHistory.Stage.COLLECT_REVIEW)
 	_hud.siege_panel.endless_record = _records.endless_waves
 	selection.prune(world)
 	_battle_input.flush()
@@ -298,7 +304,7 @@ func _process(delta: float) -> void:
 		var changed := _campaign.process(world, _hud.commander_menu)
 		if changed:
 			_story.sync(_campaign.state, changed)
-			if _campaign.state.phase != CampaignState.Phase.DEFEAT:
+			if _campaign.needs_scenario(_story.open):
 				_keep_view = true
 				_open_scenario()
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
@@ -309,6 +315,7 @@ func _process(delta: float) -> void:
 		_hud.story.bind(db.story, _story.profile, _story.notice)
 		_story.dirty = false
 	var over_interface := get_viewport().gui_get_hovered_control() != null
+	_mark_stage(FrameHistory.Stage.CAMPAIGN)
 	_pan_camera(delta)
 	var ids := selection.ids()
 	_orders.sync_selection(ids)
@@ -361,6 +368,7 @@ func _process(delta: float) -> void:
 	var view := _camera.visible_area()
 	_hud.minimap.update_map(world, BATTLE_PROJECTION.affine_inverse() * view, ids)
 	_schedule_ticks(delta)
+	_mark_stage(FrameHistory.Stage.HUD)
 	_shown_alpha = ticker.drawn_alpha
 	if runner.last_tick_count > 0:
 		last_tick_usec = runner.last_job_usec / runner.last_tick_count
@@ -382,7 +390,9 @@ func _process(delta: float) -> void:
 		KeepWorks.rank(_campaign.state.keep, "masonry") if friendly_keep else 0,
 		_campaign.state if friendly_keep else null
 	)
+	_mark_stage(FrameHistory.Stage.TERRAIN)
 	_soldiers.render(world, ticker.drawn_alpha, view, delta)
+	_mark_stage(FrameHistory.Stage.SPRITES)
 	_feedback.update(world, selection, ticker, _camera, delta)
 	_voice.update(delta)
 	var free_view := not (over_interface or _battle_input.is_dragging() or _story.open)
@@ -393,6 +403,7 @@ func _process(delta: float) -> void:
 	_fit_chatter()
 	queue_redraw()
 	_hud.maybe_screenshot(_screenshot_path, world.tick)
+	_measure_frame(false)
 
 
 ## The keep's village outside the walls (CountrysideVillage): as big as the keep's houses, its
@@ -583,16 +594,3 @@ func _update_hud() -> void:
 		_orders.armed_action == &"set_rally_point",
 		_siege_requests.placing.active
 	)
-
-
-## Deliberately opt-in while mobile performance and replay parity are being measured.
-static func _configure_native_experiments() -> void:
-	for arg in OS.get_cmdline_user_args():
-		match arg:
-			"--native-targets":
-				TargetMirror.enabled = true
-			"--native-target-simd":
-				TargetMirror.enabled = true
-				TargetMirror.simd = true
-			"--native-workers=auto":
-				NativeBridge.separation_execution = 2

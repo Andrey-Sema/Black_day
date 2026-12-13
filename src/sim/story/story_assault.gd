@@ -18,6 +18,7 @@ var engine_offers: Dictionary[StringName, int] = {}
 var engine_purchases: int
 var defender_powder: int
 var field_camp: StoryFieldCamp
+var director: ExpeditionDirector
 var garrison_response: StoryGarrisonResponse
 var prioritize_keep: bool
 var hired: Array[SimSquad] = []
@@ -66,21 +67,15 @@ static func eligible(def: UnitDef, legacy: bool = false) -> bool:
 static func bind_state(state: CampaignState, db: GameDB) -> void:
 	state.story_assault = db.story != null and db.story.is_assault(state.story_id)
 	if state.story_assault:
-		var director := db.rules.director
+		var parameters := db.rules.director
 		var max_bonus := 0
-		for bonus in director.story_assault_bonus:
+		for bonus in parameters.story_assault_bonus:
 			max_bonus = maxi(max_bonus, bonus)
 		state.expedition_limit = _funded_budget(
-			db.rules.economy, director.story_daily_enemy_cap, max_bonus
+			db.rules.economy, parameters.story_daily_enemy_cap, max_bonus
 		)
 	else:
 		state.expedition_limit = 0
-
-
-static func budget(db: GameDB, state: CampaignState, enemy_gold: int) -> int:
-	var act := DataConvert.to_int(db.story.nodes[state.story_id]["act"], 1)
-	var bonus := db.rules.director.story_assault_bonus[act - 1]
-	return _funded_budget(db.rules.economy, enemy_gold, bonus)
 
 
 static func _funded_budget(economy: RulesCatalog.Economy, enemy_gold: int, bonus: int) -> int:
@@ -88,11 +83,7 @@ static func _funded_budget(economy: RulesCatalog.Economy, enemy_gold: int, bonus
 
 
 static func fund(state: CampaignState, db: GameDB) -> void:
-	var settings := {}
-	StoryEnemyBudget.configure(state, db, false, settings)
-	state.open_balance(
-		"expedition", budget(db, state, DataConvert.to_int(settings["story_budget"]))
-	)
+	state.open_balance("expedition", StoryEnemyBudget.expedition(state, db))
 
 
 static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
@@ -105,6 +96,10 @@ static func configure(state: CampaignState, db: GameDB, replay: Replay) -> void:
 	replay.setup.erase("commander")
 	replay.setup["raid"] = false
 	var configuration: Dictionary = replay.setup["campaign"]
+	configuration["story_budget"] = StoryEnemyBudget.expedition(state, db)
+	configuration["fortress_director_v1"] = ExpeditionDirector.select(state, db)
+	if not state.expedition_front.is_empty():
+		configuration["expedition_front"] = state.expedition_front.duplicate(true)
 	var quotes: Dictionary = {}
 	for kind: StringName in db.units:
 		var def := db.get_unit(kind)
@@ -148,6 +143,20 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var limit := _funded_budget(
 		db.rules.economy, assault.enemy_budget, rules.story_assault_bonus[act - 1]
 	)
+	if configuration.has("fortress_director_v1"):
+		var policy := DataConvert.to_int(configuration["fortress_director_v1"], -1)
+		if (
+			policy < 0
+			or policy >= ExpeditionDirector.COUNT
+			or (
+				configuration.has("expedition_front")
+				and not ExpeditionFront.valid(configuration["expedition_front"], db, mission)
+			)
+		):
+			world.report("invalid expedition defense")
+			return world
+		assault.director = ExpeditionDirector.new(policy, assault.enemy_budget)
+		limit = assault.enemy_budget
 	assault.starting_gold = clampi(DataConvert.to_int(configuration.get("gold")), 0, limit)
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1
@@ -164,9 +173,15 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		var price: int = rules.engine_cost.get(String(kind), 0)
 		if price > 0:
 			assault.engine_offers[kind] = price
-	SiegeSetup.install(world, false)
+	if assault.director == null:
+		SiegeSetup.install(world, false)
+	else:
+		world.siege = SiegeBattle.new(db.siege, world.bounds)
 	var siege := world.siege
-	if world.castle_balance:
+	if (
+		world.castle_balance
+		and (assault.director == null or not configuration.has("expedition_front"))
+	):
 		siege.fortress.reshape(db.siege, act)
 		RingTurrets.install(siege, act)
 		if siege.ring_turrets != null:
@@ -183,8 +198,13 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		* SimWorld.TICK_RATE
 	)
 	StoryOpening.install(world, configuration)
-	assault._garrison(world, row)
+	if assault.director != null:
+		assault.director.install(world, row, configuration)
+	else:
+		assault._garrison(world, row)
 	assault._engines(world)
+	if assault.director != null:
+		ExpeditionFront.restore_camp(world, configuration.get("expedition_front", {}) as Dictionary)
 	ExpeditionPlan.install(world, configuration.get("expedition_works"))
 	assault._army(world, configuration)
 	BattleSetup.install_talk(world, replay)
@@ -222,6 +242,9 @@ func _garrison(world: SimWorld, row: Dictionary) -> void:
 
 
 func deploy_garrison(world: SimWorld, i: int, kind: StringName) -> void:
+	if director != null:
+		director.place(world, i, kind)
+		return
 	var wall := world.siege.fortress
 	var gate := wall.gate_index
 	var stride := maxi(2, wall.lane_stride)
@@ -413,7 +436,7 @@ func checksum(world: SimWorld) -> int:
 	var orders := PackedInt32Array()
 	for engine in world.siege.machines:
 		orders.append(engine.id if engine.player_ordered else -engine.id)
-	return hash(
+	var result := hash(
 		[
 			starting_gold,
 			enemy_budget,
@@ -424,6 +447,9 @@ func checksum(world: SimWorld) -> int:
 			engine_purchases
 		]
 	)
+	if director == null:
+		return result
+	return hash([result, director.policy, director.purse, director.spent, director.patrols])
 
 
 static func settle(state: CampaignState, world: SimWorld) -> bool:
@@ -445,6 +471,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 		state.pay("build", assault.field_camp.spent)
 	if assault.spent > troop_spent + assault.field_camp.spent:
 		state.pay("engines", assault.spent - troop_spent - assault.field_camp.spent)
+	if assault.director != null and world.get_winner() != 1:
+		return ExpeditionFront.withdraw(state, world)
 	if world.get_winner() != 1:
 		state.phase = CampaignState.Phase.DEFEAT
 		state.summary = "The assault failed. Load a checkpoint to retry."
@@ -455,6 +483,10 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var before := state.roster.size()
 	CampaignCasualties.update_after_battle(state, world)
 	state.last_rating = CampaignBattle.rating(state.economy, before - state.roster.size())
+	if assault.director != null:
+		state.phase = CampaignState.Phase.VICTORY
+		state.expedition_front.clear()
+		state.expedition_works.clear()
 	state.summary = "The keep is taken."
 	var grade_gold := CampaignRating.gold(state.last_rating) if world.castle_balance else 0
 	var bonus := world.supplies.kill_bonus() + grade_gold

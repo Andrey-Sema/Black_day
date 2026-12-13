@@ -43,6 +43,47 @@ func test_west_tower_preview_uses_the_drawn_rampart_and_points_outside() -> void
 	)
 
 
+func test_visible_return_walk_accepts_a_mount_order_in_two_horizontal_ranks() -> void:
+	var art := SoldierArt.new()
+	tree.root.add_child(art)
+	for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
+		var offset := (
+			_wall.ring.pieces.size() - _wall.ring.side_pieces if run == SiegeRing.BOTTOM else 0
+		)
+		var piece := _wall.ring.pieces[offset + 3]
+		var walk := BattleSpace.project(_wall.center(piece), _wall.height)
+		var squad := _world.spawn_squad(
+			&"swordsman", 0, _wall.courtyard_bounds().get_center(), Vector2.RIGHT, 8
+		)
+		var order := OrderGesture.siege_order_at(_world, walk, [squad.id])
+		assert_true(order != null, "a click on the deck requests a wall post, not ground")
+		if order == null:
+			continue
+		assert_eq(order.target, piece.index)
+		assert_true(_siege.mount(_world, squad, piece))
+		art.render(_world, 1.0, Rect2(-1000.0, -1000.0, 9000.0, 9000.0))
+		var rows: Dictionary[float, int] = {}
+		var columns: Dictionary[float, int] = {}
+		for member in squad.members:
+			var deck := BattleSpace.rampart_deck_offset(member, squad, _wall)
+			var foot: Vector2 = art.drawn.get(member.id, Vector2.INF)
+			assert_true(foot.is_equal_approx(BattleSpace.project(member.pos + deck, member.z)))
+			rows[foot.y] = rows.get(foot.y, 0) + 1
+			columns[foot.x] = columns.get(foot.x, 0) + 1
+			assert_true(absf(foot.y - walk.y) < BattleSpace.RETURN_DECK_HALF * BattleSpace.DEPTH)
+		assert_eq(rows.size(), 2)
+		assert_eq(columns.size(), 4)
+		for count: int in rows.values():
+			assert_eq(count, 4)
+		for id in squad.wall_modules:
+			assert_eq(_siege.works.rampart_capacity(_wall.segment(id)), 4)
+			assert_eq(_siege.works.defenders_on(_world, id), 4)
+		_siege.damage_wall(_world, piece, piece.hp)
+		assert_eq(SiegePicking.pick_garrison_wall(_siege, walk), -1, "a breach has no deck")
+		art.reset()
+	art.free()
+
+
 func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_picking() -> void:
 	for block: SiegeSegment in [_east, _west]:
 		assert_true(WallTowerWorks.build(_siege, block.index, &"cannon"))
@@ -67,12 +108,9 @@ func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_pickin
 		shot.bounces = true
 		var muzzle := SiegeFlightArt.muzzle_offset(_siege, shot)
 		assert_false(muzzle.is_zero_approx())
-		var body := TowerArt.tower_body(foot, entry, TowerArt.module_width(_siege, entry))
+		var fit := FortressArtillery.fit(0, TowerArt.module_width(_siege, entry))
 		var mouth := SiegeFlightArt.flight(shot, 6, muzzle)
-		assert_eq(
-			mouth,
-			BattleSpace.facing_x(body.position + body.size * TowerArt.GUN_EXIT, foot.x, bearing)
-		)
+		assert_eq(mouth, foot + Vector2(38.0 * fit.x * bearing, -99.0 - 47.0 / 3.0))
 		mouths.append(mouth - foot)
 		assert_eq(SiegeFlightArt.flight(shot, 11, muzzle), BattleSpace.project(shot.point))
 		shot.kind = SiegeShot.Target.RICOCHET
@@ -156,11 +194,28 @@ func test_minimap_does_not_smear_the_valley_past_its_edge() -> void:
 	var part := Minimap.terrain_part(uv, area)
 	assert_eq(part.size(), 2)
 	assert_true(Rect2(0, 0, 1, 1).encloses(part[1]), "only the picture's own pixels are read")
-	assert_true(part[0].position.x > area.position.x, "the courtyard strip is left unpainted")
+	assert_true(part[0].position.x > area.position.x, "the picture itself stops at its edge")
 	assert_near(part[0].end.x, area.end.x, 0.01)
 	var whole := Minimap.terrain_part(Rect2(0.2, 0.1, 0.5, 0.6), area)
 	assert_eq(whole[0], area, "a field inside the picture still fills the map")
 	assert_eq(Minimap.terrain_part(Rect2(1.2, 0.1, 0.5, 0.6), area).size(), 0)
+	# The strip west of the picture is not a flat block: the valley goes on, reflected.
+	var strips := Minimap.terrain_strips(uv, area)
+	assert_true(strips.size() >= 4, "the courtyard strip is painted")
+	var covered := 0.0
+	for i in range(0, strips.size(), 2):
+		assert_true(Rect2(0, 0, 1, 1).encloses(strips[i + 1]), "only the picture's own pixels")
+		assert_near(strips[i].abs().size.x / area.size.x, strips[i + 1].size.x / uv.size.x, 0.001)
+		covered += strips[i].abs().size.x
+	assert_near(covered, area.size.x, 0.01)
+	var west := strips[2]
+	assert_true(west.size.x < 0.0, "the strip next to the edge is mirrored")
+	assert_near(west.position.x, part[0].position.x, 0.01)
+	assert_near(strips[3].position.x, part[1].position.x, 0.0001)
+	var wide := Minimap.terrain_strips(Rect2(-1.5, 0.0, 2.0, 1.0), area)
+	assert_eq(wide.size(), 8, "the picture, then mirrored, plain and mirrored again")
+	assert_true(wide[4].size.x > 0.0)
+	assert_near(wide[5].end.x, 0.5, 0.0001, "the plain strip continues from the far end")
 	map.free()
 
 
@@ -197,3 +252,15 @@ func test_real_west_cannon_has_an_outward_shot_only_with_powder_and_a_target() -
 	assert_true(shot.point.x < origin.x)
 	assert_false(SiegeFlightArt.muzzle_offset(_siege, shot).is_zero_approx())
 	assert_eq(SiegeFlightArt.launch_bearing(_siege, shot), -1.0)
+
+
+func test_no_dead_rampart_rows_behind_a_ring_wall() -> void:
+	# Behind a ring's wall a row gave no places on the wall walk: a dead block (playtest 0.26.0).
+	var works := _siege.works
+	var behind := _wall.center(_east) - Vector2(_wall.half_width * 2.0, 0.0)
+	assert_eq(works.attached_section(behind, false), null)
+	assert_false(works.snap(behind + Vector2(-10.0, 0.0), false).is_equal_approx(behind))
+	assert_eq(works.build_wall(behind, false), null, "too close to the wall to build")
+	var saved := {"walls": [{"x": behind.x, "y": behind.y, "across": false, "level": 1, "hp": 50}]}
+	assert_true(CampaignFort.restore_works(_siege, saved), "an old save still opens")
+	assert_true(works.walls.is_empty(), "without the dead block")

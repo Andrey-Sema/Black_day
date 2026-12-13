@@ -113,6 +113,12 @@ var front_files: int = 0
 var spacing_cap: float = 0.0
 ## Ticks the squad has waited for its stragglers (SquadAI.move_anchor) since they last kept up.
 var straggler_wait: int = 0
+## Jammed in a friendly crowd (CrowdSqueeze): ticks its soldiers have stood far from their
+## slots with no foe about, and whether they now slip through the crowd to get there.
+var squeeze_ticks: int = 0
+var squeezing: bool = false
+## Tick until which the squad does not squeeze again (its last squeeze's end and rest).
+var squeeze_rest: int = 0
 var climb_machine: int = -1
 ## Id of the ladder this squad carries to the wall (LadderCrew.attach), or -1. While
 ## carrying, the crew walks the ladder in and is harder to bring down (LadderCrew.damage).
