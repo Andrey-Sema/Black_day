@@ -52,10 +52,8 @@ const STEPS: Array[Dictionary] = [
 		"goal": 1,
 		"text":
 		(
-			"Ballistas, catapults, cannons and bombards fire only into their sector, the wedge "
-			+ "under the pointer; the rest is blind, and rams at the wall foot beside them are "
-			+ "safe. Click such a tower and turn its field of fire with ⟲ ⟳: free in the "
-			+ "morning, in battle it holds the next shot."
+			"Click a siege tower to see how it aims. Cannons and bombards turn towards "
+			+ "the nearest enemy. Turn catapults and ballistas with the arrows in their menu."
 		),
 		"need": "sector",
 		"stage": Stage.ANY,

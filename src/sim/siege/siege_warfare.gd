@@ -6,6 +6,7 @@ const BOUNCE_DISTANCE: float = 115.0
 const BOUNCE_TICKS: int = 5
 const DIRECT_HIT_RADIUS: float = 19.0
 const ENGINE_IMPACT_RADIUS: float = 23.0
+const TOWER_TRACK_TICKS: int = 8
 ## Tower modes that hit siege engines harder, and the siege rule with the factor.
 const ENGINE_FACTORS: Dictionary[StringName, String] = {
 	&"skewer": "skewer_engine_factor",
@@ -19,11 +20,10 @@ static func update(world: SimWorld, siege: SiegeBattle) -> void:
 			_machine(world, siege, machine)
 	for tower: SiegeTower in siege.towers.values():
 		if tower.hp > 0 and not siege.fortress.segment(tower.section).captured:
-			if world.tick >= tower.ready_at:
-				_tower(world, siege, tower)
+			_update_tower(world, siege, tower)
 	for tower in siege.works.towers:
-		if tower.hp > 0 and world.tick >= tower.ready_at:
-			_tower(world, siege, tower)
+		if tower.hp > 0:
+			_update_tower(world, siege, tower)
 	_resolve_shots(world, siege)
 
 
@@ -176,6 +176,23 @@ static func _machine_work(
 			engine.shots += 1
 
 
+static func _update_tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
+	if world.tick >= tower.ready_at:
+		_tower(world, siege, tower)
+	else:
+		_track_idle_gun(world, siege, tower)
+
+
+static func _track_idle_gun(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
+	if not tower.automatic_gun(siege) or posmod(world.tick + tower.site, TOWER_TRACK_TICKS) != 0:
+		return
+	var origin := tower.point(siege.fortress)
+	var reach := TowerLines.reach(siege, tower) * (1.0 + TowerSupport.spotting(siege, tower).y)
+	var at := TowerTargeting.closest(world, siege, tower, origin, reach).point()
+	if at.is_finite():
+		tower.track(at - origin)
+
+
 static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> void:
 	# Enemy fortifications never draw from the expedition's powder wagon.
 	var powder := tower.powder_cost(world.db.rules.economy)
@@ -186,6 +203,7 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			else BattleSupplies.powder_stock(world)
 		)
 		if stock >= 0 and stock < powder:
+			_track_idle_gun(world, siege, tower)
 			return
 	var point := tower.point(siege.fortress)
 	var spotted := TowerSupport.spotting(siege, tower)
@@ -199,17 +217,26 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 		if TowerSupport.work(world, siege, tower, reach, damage):
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return
-	var choice := TowerTargeting.pick(
-		world,
-		siege,
-		point,
-		reach,
-		mode,
-		tower.profile.splash,
-		siege.scratch,
-		tower.profile.id,
-		tower
+	var auto := tower.automatic_gun(siege)
+	var choice := (
+		TowerTargeting.closest(world, siege, tower, point, reach)
+		if auto
+		else TowerTargeting.pick(
+			world,
+			siege,
+			point,
+			reach,
+			mode,
+			tower.profile.splash,
+			siege.scratch,
+			tower.profile.id,
+			tower
+		)
 	)
+	if auto:
+		var tracked := choice.point()
+		if tracked.is_finite():
+			tower.track(tracked - point)
 	var machine := choice.machine
 	var unit := choice.unit
 	if machine == null and unit == null:
@@ -242,6 +269,8 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 	shot.lob = mode in [&"splash", &"tar", &"catapult"]
 	shot.effect = mode if mode in [&"tar", &"frost", &"fire"] else &""
 	shot.look = tower.profile.id
+	if tower.sector():
+		shot.weapon_side = tower.weapon_side()
 	shot.pierce = tower.profile.pierce
 	shot.bonus_vs = tower.profile.bonus_vs
 	shot.shock = tower.profile.shock

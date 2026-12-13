@@ -35,6 +35,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"talk": true,
 		"allied_walkaround_v1": true,
 		TOUGHER_ENGINES: has_fortress,
+		SiegeBattle.AUTO_GUNS: has_fortress,
 		SideStats.ARMY_BALANCE: true,
 		SideStats.TUNING_V2: true,
 		CASTLE_BALANCE: true,
@@ -131,6 +132,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		var adaptive := replay.setup.has("commander")
 		var stronger := DataConvert.to_bool(replay.setup.get(TOUGHER_ENGINES))
 		SiegeSetup.install(world, not adaptive and not reverse, stronger and not reverse)
+		world.siege.auto_guns = DataConvert.to_bool(replay.setup.get(SiegeBattle.AUTO_GUNS))
 		world.siege.west_support_v2 = (
 			world.siege.fortress.west_field
 			and DataConvert.to_bool(replay.setup.get(SiegeBattle.WEST_SUPPORT_V2))

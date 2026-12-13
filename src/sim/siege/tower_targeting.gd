@@ -36,6 +36,44 @@ class Choice:
 	var machine: SiegeMachine
 	var unit: SimUnit
 
+	func point() -> Vector2:
+		if machine != null:
+			return machine.pos
+		return unit.pos if unit != null else Vector2.INF
+
+
+## Rotating guns favour the closest reachable enemy. The grid avoids scanning distant units;
+## ties are stable even when units have swapped cells (engine first, then lowest unit ID).
+static func closest(
+	world: SimWorld, siege: SiegeBattle, tower: SiegeTower, origin: Vector2, reach: float
+) -> Choice:
+	var choice := Choice.new()
+	var best := INF
+	for engine in siege.machines:
+		if not engine.active() or engine.carried() or engine.profile.mode == &"camp":
+			continue
+		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
+		var distance := engine.pos.distance_squared_to(origin)
+		if distance <= cap * cap and distance < best and tower.auto_can_face(engine.pos - origin):
+			best = distance
+			choice.machine = engine
+	var reach_sq := reach * reach
+	world.grid.query_opponents(origin, reach, 0, siege.scratch)
+	for unit in siege.scratch:
+		if unit.team == 0 or not unit.is_alive():
+			continue
+		var distance := unit.pos.distance_squared_to(origin)
+		var earlier := choice.unit != null and unit.id < choice.unit.id
+		if (
+			distance <= reach_sq
+			and (distance < best or (distance == best and earlier))
+			and tower.auto_can_face(unit.pos - origin)
+		):
+			best = distance
+			choice.unit = unit
+			choice.machine = null
+	return choice
+
 
 ## Best target of a tower at [param point] with [param reach] and firing [param mode], or a
 ## Choice with neither set. [param query] is a scratch buffer for crowd searches. A sector

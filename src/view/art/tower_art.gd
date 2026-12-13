@@ -105,8 +105,8 @@ static func centered(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment
 static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
 	if entry.hp <= 0 or variant(entry) not in [Kind.GUN, Kind.BOLT]:
 		return 1.0
-	if entry.on_field():
-		return -1.0 if entry.facing().x < 0.0 else 1.0
+	if entry.on_field() or entry.aim != 0:
+		return entry.weapon_side()
 	var block := wall.segment(entry.section)
 	return -1.0 if block != null and wall.outward(block).x < 0.0 else 1.0
 
