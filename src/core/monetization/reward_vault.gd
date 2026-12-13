@@ -143,7 +143,7 @@ func claim(
 	_prune(claims)
 	var counters := _counters.duplicate(true)
 	if not counter_id.is_empty():
-		counters[counter_id] = counter_value.duplicate(true)
+		counters[counter_id] = _whole_numbers(counter_value)
 	if _write(claims, owned, balances, counters) != OK:
 		return Claim.WRITE_FAILED
 	_commit(claims, owned, balances, counters)
@@ -182,7 +182,8 @@ func spend(kind: String, amount: int, reason: String) -> bool:
 	return true
 
 
-## A small signed record kept with the rewards (ad view limits); {} when unknown.
+## A small signed record of whole numbers kept with the rewards (ad view limits);
+## {} when unknown.
 func counter(id: String) -> Dictionary:
 	var value: Variant = _counters.get(id)
 	return (value as Dictionary).duplicate() if value is Dictionary else {}
@@ -190,7 +191,7 @@ func counter(id: String) -> Dictionary:
 
 func set_counter(id: String, value: Dictionary) -> Error:
 	var counters := _counters.duplicate(true)
-	counters[id] = value.duplicate(true)
+	counters[id] = _whole_numbers(value)
 	var error := _write(_claims, _owned, balances_now(), counters)
 	if error == OK:
 		_counters = counters
@@ -217,7 +218,11 @@ func _read_body(body: Dictionary) -> void:
 	var counters: Variant = body.get("counters")
 	_claims = claims if claims is Dictionary else {}
 	_owned = owned if owned is Dictionary else {}
-	_counters = counters if counters is Dictionary else {}
+	_counters = {}
+	if counters is Dictionary:
+		var stored: Dictionary = counters
+		for id: Variant in stored:
+			_counters[str(id)] = _whole_numbers(stored[id])
 	var plain := {}
 	if balances is Dictionary:
 		var known: Dictionary = balances
@@ -281,3 +286,13 @@ func _set_balances(plain: Dictionary) -> void:
 
 static func _is_key(key: String) -> bool:
 	return key.length() == 64 and key.is_valid_hex_number()
+
+
+## JSON reads every number back as a float: counters hold whole numbers only.
+static func _whole_numbers(value: Variant) -> Dictionary:
+	var record := {}
+	if value is Dictionary:
+		var stored: Dictionary = value
+		for key: Variant in stored:
+			record[str(key)] = DataConvert.to_int(stored[key])
+	return record
