@@ -4,7 +4,10 @@
 не соединяется с Google Play Billing и не загружает рекламный SDK. Когда появятся товары и
 места показа рекламы, их достаточно вписать в каталог и выполнить ручные шаги ниже.
 
-Код: `src/core/monetization/`. Автозагрузка `Monetization` (`MonetizationHub`).
+Код: `src/core/monetization/`. Автозагрузка `Monetization` (`monetization.gd`) создаёт
+`MonetizationHub` дочерним узлом `Monetization.hub`, только когда игра запущена с окном: в
+тестах и инструментах без окна код покупок и рекламы даже не загружается. В коде игры:
+`var store := Monetization.hub as MonetizationHub` (null, когда модуль выключен).
 
 ## Что внутри
 
@@ -50,10 +53,10 @@
   показывается тестовая реклама Google (`AdBackend.TEST_UNIT_ANDROID`). В релизе место без
   блока выключено.
 
-Игра читает награды из `Monetization.vault` (`balance`, `owns`, `spend`) и слушает сигналы
-`Monetization.purchases` (`granted`, `pending`, `failed`, `cancelled`) и `Monetization.ads`
+Игра читает награды из `store.vault` (`balance`, `owns`, `spend`) и слушает сигналы
+`store.purchases` (`granted`, `pending`, `failed`, `cancelled`) и `store.ads`
 (`rewarded`, `finished`, `refused`, `availability_changed`). Кнопку «Настройки рекламы»
-показывайте, когда `Monetization.ads.privacy_options_required()`, и вызывайте
+показывайте, когда `store.ads.privacy_options_required()`, и вызывайте
 `show_privacy_options()`: это требование Google для стран с GDPR.
 
 ## Защита
@@ -155,12 +158,12 @@
 
 Точки расширения уже есть, сервер нет:
 
-- `Monetization.purchases.server_check = func(purchase, done)`: отправить токен на свой
+- `store.purchases.server_check = func(purchase, done)`: отправить токен на свой
   сервер, тот спрашивает Play Developer API (`purchases.products.get`) сервисным аккаунтом и
   отвечает `done.call(true/false, причина)`. Покупка ждёт ответа и не подтверждается до него.
   Сервер также может слушать Real-time developer notifications и Voided Purchases API,
   чтобы отзывать награды за возвраты.
-- `Monetization.ads.server_confirm = func(placement, key, done)`: AdMob вызывает адрес
+- `store.ads.server_confirm = func(placement, key, done)`: AdMob вызывает адрес
   server-side verification (SSV) с `user_id` = хеш аккаунта и `custom_data` = ключ показа;
   сервер проверяет подпись Google и отвечает игре, пришёл ли такой ключ. Включается в блоке
   AdMob: «Server-side verification».

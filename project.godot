@@ -18,7 +18,7 @@ Log="*res://src/core/log.gd"
 PlatformProgress="*res://src/core/platform_progress.gd"
 Integrity="*res://src/core/integrity_guard.gd"
 Reports="*res://src/core/report_sender.gd"
-Monetization="*res://src/core/monetization/monetization_hub.gd"
+Monetization="*res://src/core/monetization/monetization.gd"
 
 [black_day]
 

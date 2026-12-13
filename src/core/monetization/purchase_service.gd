@@ -149,9 +149,20 @@ func _buy_problem(product_id: String) -> Buy:
 		return Buy.NOT_LISTED
 	if not _flow_product.is_empty():
 		return Buy.BUSY
-	if not catalog.is_consumable(product_id) and vault.owns(product_id):
+	if _already_owned(product_id):
 		return Buy.OWNED
 	return Buy.STARTED if _clean() else Buy.UNTRUSTED
+
+
+## A non-consumable that grants an item the player already has (ownership is kept by item).
+func _already_owned(product_id: String) -> bool:
+	if catalog.is_consumable(product_id):
+		return false
+	var grant: Variant = catalog.product(product_id).get("grant")
+	if not grant is Dictionary:
+		return false
+	var item: Dictionary = grant
+	return str(item.get("kind", "")) == "item" and vault.owns(str(item.get("id", "")))
 
 
 func _on_connected() -> void:

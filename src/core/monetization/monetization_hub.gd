@@ -1,6 +1,7 @@
 class_name MonetizationHub
 extends Node
-## Autoload "Monetization": the one place the game asks for purchases and rewarded ads.
+## The one place the game asks for purchases and rewarded ads (child of the "Monetization"
+## autoload, see monetization.gd).
 ## - Off unless there is something to sell or show: an empty data/monetization.json never
 ##   connects to Google Play or loads an ad SDK, so the game plays exactly as without it.
 ## - Off in headless runs (tests, record checks) and wherever the Android plugins are missing
