@@ -4,6 +4,8 @@ extends TestCase
 func test_all_purchase_profiles_have_icons_and_approved_art_uses_its_own_texture() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var approved: Array[StringName] = [&"watch", &"arrow", &"crossbow"]
+	var secondary: Array[StringName] = [&"bombard", &"tar", &"healing", &"trapper"]
+	assert_eq(db.siege.towers.size(), 15)
 	for profile: StringName in db.siege.towers:
 		var texture := UiIcons.tower(profile)
 		var artillery := FortressArtillery.icon(profile)
@@ -22,6 +24,19 @@ func test_all_purchase_profiles_have_icons_and_approved_art_uses_its_own_texture
 		if index >= 0:
 			var cell := Rect2(Vector2(index * 360.0, 0.0), Vector2(360.0, 536.0))
 			assert_true(cell.encloses(icon.region), String(profile))
+		var extra := secondary.find(profile)
+		assert_eq(DefenseTowerDress.secondary_cell_for(profile), extra, String(profile))
+		assert_eq(icon.atlas == DefenseTowerDress.SECONDARY, extra >= 0, String(profile))
+		if extra >= 0:
+			var cell := Rect2(Vector2(extra * 360.0, 0.0), Vector2(360.0, 492.0))
+			assert_true(cell.encloses(icon.region), String(profile))
+		elif profile == &"ballista":
+			assert_eq(icon.atlas, TowerArt.own_picture(&"ballista"))
+		elif index < 0:
+			assert_eq(icon.atlas, TowerArt.STRUCTURES, String(profile))
+	assert_eq(DefenseTowerDress.SECONDARY.get_size(), Vector2(1440.0, 492.0))
+	assert_eq(DefenseTowerDress.SECONDARY_SHADOWS.get_size(), Vector2(2112.0, 192.0))
+	assert_eq(DefenseTowerDress.BALLISTA_SHADOW.get_size(), Vector2(920.0, 352.0))
 	assert_eq(DefenseTowerDress.STRUCTURES.get_size(), Vector2(1080.0, 536.0))
 	assert_eq(DefenseTowerDress.SHADOWS.get_size(), Vector2(1584.0, 192.0))
 
@@ -82,3 +97,59 @@ func test_crossbow_bolt_uses_the_new_mouth_on_either_side_and_keeps_impact() -> 
 		var offset := SiegeFlightArt.muzzle_offset(siege, shot)
 		assert_true(SiegeFlightArt.flight(shot, shot.start_tick, offset).is_equal_approx(expected))
 		assert_eq(SiegeFlightArt.flight(shot, shot.hit_tick, offset), BattleSpace.project(point))
+
+
+func test_secondary_tower_art_leaves_the_old_pick_and_launch_geometry_in_place() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var foot := Vector2(640.0, 280.0)
+	for profile: StringName in DefenseTowerDress.SECONDARY_PROFILES:
+		var tower := SiegeTower.new(1, db.siege.towers[profile], 17)
+		for width: float in [INF, 64.0]:
+			var scale := TowerArt.scale_for(tower)
+			var original := TowerArt.atlas_body(foot, TowerArt.variant(tower), scale, width)
+			assert_eq(TowerArt.tower_body(foot, tower, width), original)
+			assert_true(TowerArt.pick_bounds(foot, tower, width).has_point(foot))
+		tower.hp = 0
+		assert_eq(TowerArt.variant(tower), TowerArt.Kind.RUIN)
+	for width: float in [INF, 64.0]:
+		var size := Vector2(minf(98.0, width), 98.0)
+		var fit := size / 524.0
+		var shadow := DefenseTowerDress.ballista_shadow_rect(foot, size, 524.0)
+		assert_true((shadow.position + Vector2(304.0, 82.0) * fit).is_equal_approx(foot))
+		assert_true(shadow.size.is_equal_approx(Vector2(920.0, 352.0) * fit))
+
+
+func test_the_gate_card_follows_the_east_and_west_battlefield_atlases() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for legacy: bool in [false, true]:
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field(true), legacy)
+		var west := 0
+		var east := 0
+		for gate: SiegeSegment in wall.gates:
+			var is_west := wall.ring.run_of(gate) == 1
+			west += int(is_west)
+			east += int(not is_west)
+			var expected: Texture2D
+			if is_west:
+				expected = (
+					MarchFortress.RING_REAR_GATEHOUSE if legacy else MarchFortress.RING_REAR_GATE_64
+				)
+			else:
+				expected = MarchFortress.GATEHOUSE if legacy else MarchFortress.RING_FRONT_GATE_64
+			var icon := UiIcons.gate(wall, gate) as AtlasTexture
+			assert_true(icon != null)
+			if icon != null:
+				assert_eq(icon.atlas, expected)
+				assert_eq(MarchFortress.gate_atlas(wall, gate), expected)
+				var button := Button.new()
+				UiIcons.dress_gate(button, wall, gate)
+				assert_eq(button.icon, icon)
+				var fitted := button.custom_minimum_size
+				UiIcons.dress_gate(button, wall, gate)
+				assert_eq(button.custom_minimum_size, fitted)
+				button.free()
+				assert_true(
+					MarchFortress.cell_region(UiIcons.CLOSED_GATE_CELL).encloses(icon.region)
+				)
+		assert_eq(west, 2)
+		assert_eq(east, 2)

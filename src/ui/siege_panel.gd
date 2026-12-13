@@ -69,7 +69,6 @@ func _build_gates() -> void:
 	_button(gate, ACTION.OPEN_GATE, "Open gate", &"gate")
 	_button(gate, ACTION.LOWER_GRATE, "Lower grate", &"gate")
 	_gate_repair = UiTiles.tile("Repair", "", &"repair", UiTiles.SMALL_SIZE)
-	UiTiles.set_icon(_gate_repair, UiIcons.section(&"walls"))
 	_gate_repair.pressed.connect(_repair_gate)
 	gate.add_child(_gate_repair)
 	_gate_info = _label(walls_page, 14)
@@ -351,6 +350,7 @@ func _update_gate_repair(
 	var quote := SiegeGatePicker.repair_quote(
 		world, gate, squads, management, _preparation, _economy, _gold
 	)
+	UiIcons.dress_gate(_gate_repair, world.siege.fortress, gate)
 	_gate_repair.disabled = not quote[0].is_empty()
 	_gate_repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], quote[0]) + quote[1]
 	_gates.update_info(_gate_info, world.siege.fortress, gate, quote, management)
