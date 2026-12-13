@@ -378,7 +378,7 @@ func _profile_state(
 		if hints == UiHints.TOWERS:
 			hint = UiHints.TOWER_ROLES.get(profile.id, hint)
 			if profile.arc > 0.0:
-				hint = tr(hint) + " " + tr(UiHints.SECTOR)
+				hint = tr(hint) + " " + tr(UiHints.sector_hint(profile))
 		var blocked := reason_for(operation, id)
 		if operation == ACTION.BUILD_TOWER:
 			var price := tower_cost(id)

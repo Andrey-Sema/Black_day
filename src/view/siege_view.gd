@@ -92,10 +92,7 @@ static func terrain(
 	for machine in siege.machines:
 		if machine.expedition_work != &"":
 			ExpeditionCampArt.paint_footing(
-				canvas,
-				machine.expedition_work,
-				_machine_position(machine) + CAMP_FOOT_OFFSET,
-				light
+				canvas, machine.expedition_work, machine_position(machine) + CAMP_FOOT_OFFSET, light
 			)
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
@@ -243,7 +240,7 @@ static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 	var distance := 26.0 * 26.0
 	for machine in siege.machines:
 		if machine.active():
-			var actual := _machine_position(machine)
+			var actual := machine_position(machine)
 			var square := point.distance_squared_to(actual)
 			if square < distance:
 				id = machine.id
@@ -380,7 +377,7 @@ static func _section_status(canvas: Node2D, section: SiegeSegment, center: Vecto
 		_label(canvas, marker + Vector2(0, 17), "OPEN", Color("f1dcac"), 13)
 
 
-static func _machine_position(machine: SiegeMachine) -> Vector2:
+static func machine_position(machine: SiegeMachine) -> Vector2:
 	return BattleSpace.project(machine.pos) - Vector2(0, 10)
 
 
@@ -389,7 +386,7 @@ static func _machine(
 ) -> void:
 	var siege := world.siege
 	var tick := world.tick
-	var point := _machine_position(machine)
+	var point := machine_position(machine)
 	var camp_lift := 0.0
 	var wall := siege.fortress
 	var section := wall.segment(machine.target_section)
@@ -443,9 +440,8 @@ static func machine_bearing(wall: SiegeFortress, section: SiegeSegment) -> float
 static func _machine_status(
 	canvas: Node2D, enemy_camp: EnemyCamp, machine: SiegeMachine, point: Vector2, camp_lift: float
 ) -> void:
-	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
 	var title := machine_label(enemy_camp, machine)
-	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
+	var name_pos := machine_name_at(machine, point, camp_lift)
 	var camp := machine.profile.mode == &"camp"
 	if camp:
 		var label_width := (
@@ -464,6 +460,11 @@ static func _machine_status(
 		20
 	)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
+
+
+static func machine_name_at(machine: SiegeMachine, point: Vector2, camp_lift: float) -> Vector2:
+	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
+	return point + Vector2(-26, -maxf(lift, camp_lift))
 
 
 ## "Enemy: <title>", translated.

@@ -105,13 +105,16 @@ static func centered(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment
 static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
 	if entry.hp <= 0 or variant(entry) not in [Kind.GUN, Kind.BOLT]:
 		return 1.0
-	if entry.on_field():
-		return -1.0 if entry.facing().x < 0.0 else 1.0
+	if entry.on_field() or entry.aim != 0:
+		return entry.weapon_side()
 	var block := wall.segment(entry.section)
 	return -1.0 if block != null and wall.outward(block).x < 0.0 else 1.0
 
 
 static func tower_body(foot: Vector2, entry: SiegeTower, width_limit := INF) -> Rect2:
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if layered >= 0:
+		return FortressArtillery.body(foot, FortressArtillery.fit(layered, width_limit))
 	var picture := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if picture != null:
 		return artillery_body(foot, entry.profile.id, picture, width_limit)
@@ -131,6 +134,9 @@ static func atlas_body(foot: Vector2, kind: Kind, scale: float, width_limit: flo
 static func pick_bounds(
 	foot: Vector2, tower: SiegeTower, width_limit := INF, direction := 1.0
 ) -> Rect2:
+	var layered := FortressArtillery.index(tower) if tower.hp > 0 else -1
+	if layered >= 0:
+		return FortressArtillery.pick(foot, layered, width_limit)
 	var body := tower_body(foot, tower, width_limit)
 	if direction < 0.0:
 		body.position.x = 2.0 * foot.x - body.end.x
@@ -144,6 +150,10 @@ static func pick_bounds(
 static func cast(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, light: Color, width_limit := INF
 ) -> void:
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if layered >= 0:
+		FortressArtillery.cast(canvas, foot, layered, width_limit, light)
+		return
 	var tone := BattleLight.SHADOW_INK * Color(light, 1.0)
 	var scale := scale_for(entry)
 	if entry.hp > 0 and own_picture(entry.profile.id) != null:
@@ -165,9 +175,16 @@ static func paint(
 	var kind := variant(entry)
 	var worn := entry.hp > 0 and entry.hp * 2 < entry.max_hp(siege.catalog)
 	var tint := Color("baa190") if worn else Color.WHITE
-	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
-	var body := tower_body(foot, entry, module_width(siege, entry))
+	var width := module_width(siege, entry)
 	var direction := bearing(siege.fortress, entry)
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if layered >= 0:
+		FortressArtillery.paint(canvas, foot, layered, width, direction, tint * Color(light, 1.0))
+		if worn:
+			_crack(canvas, foot, 1.0)
+		return
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	var body := tower_body(foot, entry, width)
 	if direction < 0.0:
 		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
 	if own != null:
@@ -210,19 +227,28 @@ static func artillery_body(
 static func paint_weapon(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
 ) -> void:
-	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
-	if own == null:
+	if entry.hp <= 0 or entry.profile.id not in [&"catapult", &"ballista"]:
 		return
-	var body := artillery_body(foot, entry.profile.id, own, module_width(siege, entry))
+	var width := module_width(siege, entry)
 	var block := siege.fortress.segment(entry.section)
 	var operable := entry.on_field() or (block != null and not block.captured)
 	operable = operable and entry.sabotaged_until <= int(time)
 	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
+	tint *= Color(light, 1.0)
 	var direction := bearing(siege.fortress, entry)
+	if entry.profile.id == &"catapult":
+		FortressArtillery.paint_catapult(
+			canvas, foot, entry, width, direction, time, operable, tint
+		)
+		return
+	var own := own_picture(entry.profile.id)
+	if own == null:
+		return
+	var body := artillery_body(foot, entry.profile.id, own, width)
 	var facing := Transform2D(
 		Vector2(direction, 0.0), Vector2.DOWN, Vector2(foot.x * (1.0 - direction), 0.0)
 	)
-	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint * Color(light, 1.0), facing)
+	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint, facing)
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:

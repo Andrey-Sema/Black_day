@@ -21,11 +21,13 @@ const TOO_CLOSE: String = "too close to another tower"
 const POWDER_SETBACK: float = 300.0
 const POWDER_SIDE: float = 170.0
 const WEST_SUPPORT_V2: String = "west_support_v2"
+const AUTO_GUNS: String = "tower_auto_guns_v1"
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
 ## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.
 var west_support_v2: bool
+var auto_guns: bool = false
 var enemy_engine_hp_percent: int = 100
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.

@@ -16,6 +16,7 @@ const CAMP_HINTS: Dictionary[StringName, String] = {
 }
 
 var aiming: bool = false
+var field_selected: bool = false
 var _ids := PackedInt32Array()
 var _combat := VBoxContainer.new()
 var _title := Label.new()
@@ -65,7 +66,7 @@ func _init() -> void:
 	var actions := HBoxContainer.new()
 	_combat.add_child(actions)
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_picker.item_selected.connect(func(_index: int) -> void: cancel_aim())
+	_picker.item_selected.connect(func(_index: int) -> void: clear_field_selection())
 	actions.add_child(_picker)
 	_aim.text = "Choose target"
 	_aim.pressed.connect(_toggle_aim)
@@ -109,7 +110,7 @@ func _init() -> void:
 
 func reset(preserve_choice: bool = false) -> void:
 	_camp_choice = _selected_camp_kind() if preserve_choice else &""
-	cancel_aim()
+	clear_field_selection()
 	_picker.clear()
 	_ids.clear()
 	_offers.clear()
@@ -128,7 +129,7 @@ func refresh(world: SimWorld, fighting: bool, preparing: bool = false) -> void:
 	_combat.visible = visible and fighting
 	_engine_highlight.clear()
 	if not visible:
-		cancel_aim()
+		clear_field_selection()
 		cancel_camp()
 		return
 	_title.text = "Expedition camp" if preparing else "Siege support"
@@ -152,7 +153,7 @@ func _refresh_combat(world: SimWorld) -> void:
 			var device := world.siege.get_machine(id)
 			_picker.add_item("%s · %d" % [tr(device.profile.title), id], id)
 		if not select_engine(previous):
-			cancel_aim()
+			clear_field_selection()
 	var machine := world.siege.get_machine(selected_engine())
 	if machine != null:
 		_engine_highlight = _projected_ring(machine.pos, 37.0)
@@ -191,7 +192,7 @@ func _refresh_camp(world: SimWorld) -> void:
 	var kind := _selected_camp_kind()
 	var price: int = camp.offers.get(kind, -1)
 	var bought := camp.entries.has(kind)
-	var can_refund := _preparing and bought and not camp_armed()
+	var can_refund := _preparing and bought and kind not in camp.inherited and not camp_armed()
 	_camp_refund.visible = can_refund
 	_camp_place.visible = not can_refund
 	_camp_summary.text = (
@@ -391,7 +392,11 @@ func _status_for(machine: SiegeMachine) -> String:
 		return tr("Deployed at section %d.") % (machine.target_section + 1)
 	if machine.player_ordered:
 		return tr("Attacking section %d.") % (machine.target_section + 1)
-	return tr("Holding position. Choose a section to attack.")
+	return (
+		tr("Holding position. Right-click a front wall section to attack.")
+		if field_selected
+		else tr("Holding position. Choose a section to attack.")
+	)
 
 
 func selected_engine() -> int:
@@ -406,19 +411,37 @@ func select_engine(id: int) -> bool:
 	return true
 
 
+func choose_on_field(id: int) -> bool:
+	if not select_engine(id):
+		return false
+	field_selected = true
+	return true
+
+
+func clear_field_selection() -> void:
+	field_selected = false
+	cancel_aim()
+
+
 func cancel_aim() -> void:
 	aiming = false
 
 
 ## True when a targeting click was consumed, even if the wall was missed.
-func target_at(siege: SiegeBattle, projected: Vector2) -> bool:
-	if not visible or not _combat.visible or not aiming:
+func target_at(siege: SiegeBattle, projected: Vector2, right_click: bool = false) -> bool:
+	if not visible or not _combat.visible or not (aiming or (right_click and field_selected)):
 		return false
-	var section := SiegeView.pick_wall(siege, projected)
-	if section >= 0 and selected_engine() >= 0:
-		requested.emit(selected_engine(), section)
-		cancel_aim()
-	return true
+	var machine := siege.get_machine(selected_engine())
+	if machine == null or not machine.active() or machine.state == SiegeMachine.State.ACCESS:
+		return aiming
+	var section := SiegePicking.pick_assault_target(siege, projected)
+	if section >= 0:
+		var piece := siege.fortress.segment(section)
+		if machine.profile.mode != &"access" or piece.tower_profile == &"":
+			requested.emit(machine.id, section)
+			cancel_aim()
+		return true
+	return aiming
 
 
 func _send_hold() -> void:

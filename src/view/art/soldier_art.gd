@@ -284,8 +284,13 @@ func _regroup(world: SimWorld, cull: Rect2) -> void:
 			batch.facings[i] = float(SoldierFacing.side(state))
 			batch.frames[i] = unit_frame(unit, world.tick)
 			batch.ids[i] = unit.id
-			batch.starts[i] = unit.prev_pos
-			batch.ends[i] = unit.pos
+			var offset := Vector2.ZERO
+			if unit.z > 0.0 and world.siege != null:
+				offset = BattleSpace.rampart_deck_offset(
+					unit, world.get_squad(unit.squad_id), world.siege.fortress
+				)
+			batch.starts[i] = unit.prev_pos + offset
+			batch.ends[i] = unit.pos + offset
 			batch.heights[i] = unit.z
 			batch.slots[i] = unit.slot_index
 			batch.teams[i] = unit.team

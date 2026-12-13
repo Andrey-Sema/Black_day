@@ -337,7 +337,8 @@ static func tower(
 	var block := siege.fortress.segment(entry.section)
 	var foot := tower_foot(siege, entry.site)
 	TowerArt.paint(canvas, foot, entry, siege, light)
-	if entry.hp > 0:
+	var layered := FortressArtillery.index(entry)
+	if entry.hp > 0 and (layered < 0 or block.captured):
 		var heraldry := palette.y if block.captured else palette.x
 		var anchor := TowerArt.banner_anchor(
 			foot,
@@ -345,6 +346,8 @@ static func tower(
 			TowerArt.module_width(siege, entry),
 			TowerArt.bearing(siege.fortress, entry)
 		)
+		if layered >= 0:
+			anchor = FortressArtillery.mount(foot, layered) + Vector2(23.0, -39.0)
 		pennon(canvas, anchor, tick, heraldry, entry.site, light)
 
 

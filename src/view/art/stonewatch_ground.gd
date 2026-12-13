@@ -81,10 +81,9 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 
 
 ## The keep's village this frame: house [param level] (CountrysideVillage), [param folk]
-## villagers out and about in [param peaceful] times (indoors otherwise), and whether last
-## night's raid [param plundered] it.
-func set_village(level: int, folk: int, peaceful: bool, plundered: bool) -> void:
-	_village = Vector2i(level, 1 if plundered else 0)
+## villagers out and about in [param peaceful] times (indoors otherwise).
+func set_village(level: int, folk: int, peaceful: bool) -> void:
+	_village = Vector2i(level, 0)
 	_country.villagers.show_folk(folk, peaceful)
 
 
@@ -247,11 +246,17 @@ func set_detail_scale(share: float) -> void:
 			_painter.material = _surface
 			_port.add_child(_painter)
 			add_child(_port)
+			if DisplayServer.get_name() != "headless":
+				RenderingServer.viewport_set_measure_render_time(_port.get_viewport_rid(), true)
 		material = null
 		_shown = Rect2()
 		if is_inside_tree():
 			_follow_view()
 	queue_redraw()
+
+
+func measured_viewport() -> RID:
+	return _port.get_viewport_rid() if _port != null and visible else RID()
 
 
 func detail_scale() -> float:

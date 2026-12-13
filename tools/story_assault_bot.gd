@@ -3,7 +3,10 @@ extends SceneTree
 ## godot --headless -s res://tools/story_assault_bot.gd -- --missions=ridge_pass --seed=71
 ## Compares an immediate attack to an engine-first attack with the same reinforcement policy.
 ## --policy=idle checks an army given no orders. --seconds=20 bounds smoke runs.
-## Omit it for whole encounters; --verify rebuilds the world from the serialized replay.
+## --exposed posts the army at the rear and prebuilds camp at the front to test sorties.
+## --campaign carries the front through each real deadline with a save/load every dawn.
+## --plan=N overrides only the opening (0..13). Later choices use the previous day's losses.
+## Omit --seconds for whole encounters; --verify rebuilds the world from the serialized replay.
 
 const HIRE_ORDER: Array[StringName] = [
 	&"swordsman", &"archer", &"pikeman", &"arquebusier", &"rondashier", &"gendarme"
@@ -13,6 +16,8 @@ const HIRE_INTERVAL: int = 2 * SimWorld.TICK_RATE
 const STAGING_LIMIT: int = 36 * SimWorld.TICK_RATE
 const ADVANCE_INTERVAL: int = 5 * SimWorld.TICK_RATE
 
+var _campaign := false
+var _plan := -1
 var _seed := 71
 var _repeats := 1
 var _challenge := 0
@@ -20,6 +25,7 @@ var _seconds := 0
 var _verify := false
 var _camp := false
 var _prebuild := false
+var _exposed := false
 var _legacy := false
 
 
@@ -29,6 +35,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--missions="):
 			missions = arg.trim_prefix("--missions=").split(",", false)
+		elif arg.begins_with("--plan="):
+			_plan = clampi(arg.trim_prefix("--plan=").to_int(), 0, ExpeditionDirector.COUNT - 1)
 		elif arg.begins_with("--policy="):
 			policies = arg.trim_prefix("--policy=").split(",", false)
 		elif arg.begins_with("--seed="):
@@ -39,14 +47,23 @@ func _initialize() -> void:
 			_seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 1, 720)
 		elif arg.begins_with("--challenge="):
 			_challenge = clampi(arg.trim_prefix("--challenge=").to_int(), -1, 1)
+		elif arg == "--campaign":
+			_campaign = true
 		elif arg == "--verify":
 			_verify = true
 		elif arg == "--camp":
 			_camp = true
+		elif arg == "--exposed":
+			_prebuild = true
+			_exposed = true
 		elif arg == "--prebuild":
 			_prebuild = true
 		elif arg == "--legacy-expedition":
 			_legacy = true
+	if _campaign and (_legacy or _seconds > 0):
+		printerr("--campaign needs a current replay and complete days.")
+		quit(1)
+		return
 	if _prebuild and (_legacy or _camp):
 		printerr("Choose only one of --camp, --prebuild and --legacy-expedition.")
 		quit(1)
@@ -86,9 +103,36 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 	var state := _prepare(db, mission, seed_id)
 	if state == null:
 		return {"error": "mission could not be prepared", "mission": mission}
+	if not _campaign:
+		return _day(db, mission, policy, seed_id, state)
+	var days: Array[Dictionary] = []
+	var failures: PackedStringArray = []
+	for day in state.duration:
+		var report := _day(db, mission, policy, seed_id, state)
+		days.append(report)
+		if report.has("error") or not str(report.get("validation_errors")) == "[]":
+			failures.append("Invalid day %d" % (day + 1))
+			break
+		if state.phase in [CampaignState.Phase.VICTORY, CampaignState.Phase.DEFEAT]:
+			break
+		var restored := CampaignCodec.decode(CampaignCodec.encode(state), db)
+		if restored == null or restored.day != day + 2 or not CampaignBattle.begin(restored, false):
+			failures.append("Cannot resume after day %d" % (day + 1))
+			break
+		state = restored
+	return {"mission": mission, "days": days, "validation_errors": failures}
+
+
+func _day(
+	db: GameDB, mission: String, policy: String, seed_id: int, state: CampaignState
+) -> Dictionary:
 	var replay := CampaignBattle.scenario(state, db)
+	var config: Dictionary = replay.setup["campaign"]
+	if _plan >= 0 and state.day == 1:
+		config["fortress_director_v1"] = _plan
 	if _legacy:
 		replay.setup.erase("expedition_field_v1")
+		config.erase("fortress_director_v1")
 	var world := BattleSetup.from_replay(db, replay)
 	if not world.attacker_controlled or world.assault_player == null:
 		return {"error": "mission did not start an attack", "mission": mission}
@@ -157,7 +201,20 @@ func _run(db: GameDB, mission: String, policy: String, seed_id: int) -> Dictiona
 		issues.append("A siege engine moved without orders.")
 	if _verify and not _replay_matches(world, replay):
 		issues.append("Serialized replay did not reproduce the final state.")
+	var day := state.day
+	if _campaign:
+		if not CampaignBattle.settle(state, world) or not state.check_integrity():
+			issues.append("Cannot settle battle or gold ledger mismatch.")
+	var director := world.assault_player.director
+	var lost := 0
+	for work: SiegeMachine in world.assault_player.field_camp.entries.values():
+		lost += int(not work.active())
 	return {
+		"day": day,
+		"director": director.policy if director != null else -1,
+		"defense_spent": director.spent if director != null else {},
+		"defense_left": director.purse if director != null else -1,
+		"camp_lost": lost,
 		"mission": mission,
 		"seed": seed_id,
 		"challenge": _challenge,
@@ -205,6 +262,11 @@ func _prepare(db: GameDB, mission: String, seed_id: int) -> CampaignState:
 	state.seed_value = seed_id
 	state.challenge = _challenge
 	StoryAssault.fund(state, db)
+	if _exposed:
+		var wall := SiegeFortress.new(db.siege, db.siege.march_field())
+		var rear := StoryAssault.camp_area(wall).end - Vector2(390.0, 570.0)
+		if not StoryAssault.post(wall, state.roster, rear).is_empty():
+			return null
 	if _prebuild:
 		for kind: StringName in StoryFieldCamp.BUILDINGS:
 			var prep := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))

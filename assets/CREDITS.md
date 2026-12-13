@@ -255,7 +255,7 @@
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/citadel/school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/school.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
@@ -320,6 +320,18 @@
 | `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_2.png`, `keep_3.png` | донжон `keep.png` в убранстве рангов замка (знамёна, штандарты, герб), рисунок `tools/art/paint_keep_ranks.py` | ассет проекта | 2026-12-07 |
 | `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
+| `assets/art/fortress/grounded/cannon_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/cannon_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/cannon_weapon_right.png` | опора Blender и профиль из `grounded/towers.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/cannon_weapon_left.png` | опора Blender и профиль из `grounded/towers.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/mortar_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/mortar_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/mortar_weapon_right.png` | опора Blender и профиль из `engines/bombard.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/mortar_weapon_left.png` | опора Blender и профиль из `engines/bombard.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/catapult_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/catapult_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/catapult_weapon_right.png` | опора Blender и профиль из `grounded/catapult_tower.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/catapult_weapon_left.png` | опора Blender и профиль из `grounded/catapult_tower.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/towers.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/catapult_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/grounded/ballista_tower.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
@@ -570,7 +582,7 @@
 | `assets/art/fortress/citadel/tenement_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/quarry_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/tiltyard_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
-| `assets/art/fortress/citadel/school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/school_2.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/citadel/war_school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/cathedral_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/armory_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |

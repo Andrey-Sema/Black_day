@@ -852,68 +852,58 @@ def tiltyard(b, M):
     return {}
 
 
-def school(b, M):
-    """The archery school grown into a range house: a stone-backed timber pavilion under
-    slate, bows racked under the eave, quivers and straw, and a row of butts with their
-    straw backstop."""
+def school_hall(b, M, dressed):
+    """A closed schoolhouse. The projecting gable and arched entrance stay in the same
+    place; a slate belfry and a second practice station mark the research upgrade."""
     B = _B()
-    x0, x1, y0, y1 = -54.0, 8.0, Y0 + 2.0, 24.0
-    B.stone_block(b, M["stone"], M["mortar"], x0, x1, y1 - 4.0, y1, 0, 32.0, course=2.8)
-    B.stone_block(b, M["stone"], M["mortar"], x0, x0 + 5.0, y0, y1, 0, 32.0, course=2.8)
-    B.stone_block(b, M["stone"], M["mortar"], x1 - 5.0, x1, y0, y1, 0, 32.0, course=2.8)
-    for x in (-38.0, -22.0, -8.0):
-        b.box(M["dark"], (x, y0, 16.0), (2.0, 2.0, 32.0))
-        b.beam(M["dark"], (x - 4.0, y0 - .2, 30.0), (x, y0 - .2, 26.0), 1.2)
-        b.beam(M["dark"], (x + 4.0, y0 - .2, 30.0), (x, y0 - .2, 26.0), 1.2)
-    b.box(M["beam"], ((x0 + x1) / 2, y0 - .4, 31.0), (x1 - x0, 2.0, 2.0))
-    B.gable_roof(b, M["underlay"], M["slate"], x0, x1, y0, y1, 32.0, 50.0, overhang=3.0,
-                 kind="slate", ridge=M["slate"], verge=M["dark"])
-    # bows on the back wall, quivers, a bench, straw
-    for i in range(7):
-        x = -44.0 + i * 6.0
-        verts = []
-        for k in range(9):
-            t = k / 8
-            verts.append((x + math.sin(t * math.pi) * 1.8, y1 - 6.6, 8.0 + t * 16.0))
-        for k in range(8):
-            b.beam(M["yew"], verts[k], verts[k + 1], .7)
-        b.beam(M["white"], verts[0], verts[-1], .2)
-    b.box(M["oak"], (-24.0, y0 + 6.0, 4.0), (30.0, 3.0, 1.0))
-    for x in (-36.0, -12.0):
-        b.box(M["oak"], (x, y0 + 6.0, 2.0), (1.0, 2.4, 4.0))
-    for x in (-46.0, -42.0):
-        B.barrel(b, M, x, y0 + 6.0, r=1.8, h=5.0)
-        for k in range(5):
-            b.beam(M["oak"], (x, y0 + 6.0, 4.8), (x + (k - 2) * .4, y0 + 5.6, 9.0), .25)
-            b.box(M["white"], (x + (k - 2) * .4, y0 + 5.6, 9.0), (.6, .6, 1.0))
-    B.banner(b, M["blue"], M["gold"], -46.0, y0 - 1.0, 29.0, w=7.0, h=13.0, emblem=M["gold"])
-    # the school's sign: a great butt before the pavilion, arrows in the gold, and a rack
-    # of bows beside it, drawn large
-    with b.scaled((-24.0, Y0 - 9.0, 0), HERO * 1.15):
-        butt(b, M, -24.0, Y0 - 9.0, r=6.6)
-    with b.scaled((-44.0, Y0 - 9.0, 0), 1.5):
-        for k in (-1, 1):
-            b.box(M["oak"], (-44.0 + k * 5.0, Y0 - 9.0, 5.0), (1.0, 1.0, 10.0))
-        b.box(M["oak"], (-44.0, Y0 - 9.4, 9.6), (12.0, .8, .8))
-        for i in range(4):
-            x = -47.6 + i * 2.4
-            verts = [(x + math.sin(t / 8 * math.pi) * 1.3, Y0 - 10.0, 1.0 + t / 8 * 9.6)
-                     for t in range(9)]
-            for k in range(8):
-                b.beam(M["yew"], verts[k], verts[k + 1], .6)
-            b.beam(M["white"], verts[0], verts[-1], .18)
-    # the range: straw backstop and three butts
-    for i in range(7):
-        b.box(M["hay"], (14.0 + i * 6.6, 18.0, 3.4), (6.4, 6.0, 6.8), (0, 0, b.rng.uniform(-.05, .05)))
-    for i in range(6):
-        b.box(M["hay"], (17.0 + i * 6.6, 18.0, 10.0), (6.4, 6.0, 6.4))
-    for i in range(4):
-        b.box(M["hay"], (20.0 + i * 6.6, 18.0, 16.2), (6.4, 6.0, 6.0))
-    for x, y in ((20.0, 6.0), (36.0, 4.0), (52.0, 6.0)):
-        butt(b, M, x, y, r=6.6, arrows=2)
-    for x in (8.0, 26.0, 44.0):
-        b.box(M["white"], (x, Y0 - 14.0, .1), (6.0, .6, .2))
+    x, y, span = -9, -10, 51 if dressed else 45
+    # The stone lower school and plaster gallery sit behind the master's projecting porch.
+    eave = 50 if dressed else 45
+    face = hall(b, M, -span, span, 24, 23, eave, 15,
+                posts=[-span + 1, -span + 8, -24, 7, 21, span - 9, span - 1])
+    for wx in (-span + 15, 14, (21 + span - 9) / 2):
+        lit_window(b, M, wx, face - .85, (23 + eave) / 2 + 1, w=6.4, h=8,
+                   shutters=dressed or wx > 21)
+    for wx in (-span + 13, 14, 29):
+        B.window(b, M, wx, FACE, 14, w=6, h=7, shutters=False)
+    for px in (-span + 1, 7, span - 1):
+        b.box(M["dark"], (px, FACE, 12), (2, 2.2, 24))
+        B.stone_block(b, M["stone"], M["mortar"], px - 2, px + 2, FACE - 2, 0, 0, 6, course=2)
+    chimney(b, M, span - 11, 12, eave - 1, eave + 25, w=7)
+    B.school_porch(b, M, x, y, eave + 9, 21)
+    # Stone threshold, counter and practice butts are on the yard, not inside the doorway.
+    for i in range(3):
+        b.box(M["stone"], (x, y - 2.1 - i * 1.8, 1.45 - i * .55), (17 + 2 * i, 2.4, 1))
+    B.display_rack(b, M, -span + 11, -12)
+    B.barrel(b, M, -span + 22, -13, r=3.2, h=7)
+    for side in (-1, 1):
+        B.banner(b, M["blue"], M["gold"], x + side * 11, y - 1.5, 26, w=5.5, h=13)
+    for px in (12, span - 3):
+        b.box(M["oak"], (px, -7, 6), (1.7, 1.7, 12))
+    for z in (4, 9):
+        b.box(M["beam"], ((span + 9) / 2, -7, z), (span - 12, 1.4, 1.6))
+    butt(b, M, 23 if dressed else 28, -14, r=9.3, arrows=2)
+    if dressed:
+        butt(b, M, 43, -12, r=7.5, arrows=1)
+        # A small school bell under a hipped slate roof, not a second gatehouse.
+        xx = -39
+        B.stone_block(b, M["stone"], M["mortar"], xx - 7, xx + 7, 3, 17, 48, 67, course=2.2)
+        for dx in (-6, 6):
+            b.box(M["dark"], (xx + dx, 3, 73), (1.7, 2.0, 14))
+        b.box(M["dark"], (xx, 3, 80), (15, 2.4, 2.2))
+        b.box(M["void"], (xx, 7, 73), (13, 2, 13))
+        bell(b, M, xx, 2, 78, 4.1)
+        B.pyramid_roof(b, M["underlay"], M["slate"], xx, 10, 8, 81, 12, overhang=1.5)
+        B.pennant(b, M["blue"], M["dark"], xx, 10, 93, 9, length=14, depth=3.4)
     return {}
+
+
+def school(b, M):
+    return school_hall(b, M, True)
+
+
+def school_base(b, M):
+    return school_hall(b, M, False)
 
 
 def war_school(b, M):
@@ -1132,7 +1122,7 @@ BUILDS = [("smithy", smithy), ("warehouse", warehouse), ("guild", guild),
           ("infirmary", infirmary), ("barracks", barracks), ("tenement", tenement),
           ("quarry", quarry), ("tiltyard", tiltyard), ("school", school),
           ("war_school", war_school), ("cathedral", cathedral), ("armory", armory),
-          ("mercenary_camp", mercenary_camp)]
+          ("mercenary_camp", mercenary_camp), ("school_base", school_base)]
 
 
 # -------------------------------------------------------------------------------- bake ---
@@ -1204,7 +1194,8 @@ def bake():
     import env_kit as K
     K.DEPTH, K.COS = CAM_DEPTH, CAM_COS
     build.ROUND = 1 / (Z_SCALE * CAM_COS)
-    builds = [x for x in BUILDS if ONLY is None or x[0] in ONLY]
+    # The original painted level is opt-in. A normal upgrade bake still writes only rank II.
+    builds = [x for x in BUILDS if (x[0] != "school_base" if ONLY is None else x[0] in ONLY)]
     rows = math.ceil(len(builds) / COLUMNS)
     columns = min(COLUMNS, len(builds))
     stage = Stage(columns, rows, CELL_W, CELL_H, FOOT, samples=SAMPLES)
@@ -1224,7 +1215,11 @@ def bake():
     for index, (name, make) in enumerate(builds):
         b = build.Builder(seed=700 + BUILDS.index((name, make)), offset=stage.cell(index))
         anchors.append(make(b, M))
-        b.finish(stage.inked, soft=stage.soft)
+        is_school = name in ("school_base", "school")
+        if is_school:
+            for key in ("stone", "slate", "cut"):
+                M[key]["quiet"] = True
+        b.finish(stage.inked, soft=stage.soft, quiet=stage.quiet if is_school else None)
     # No baked cast shadow: CitadelBuildings.paint() lays its own soft ellipse, as for the
     # painted first level.
     stage.sheet.camera_and_light(stage.scene, samples=stage.samples, sky_energy=.62)
@@ -1235,6 +1230,8 @@ def bake():
     stage.ink(thickness=2.4, alpha=.95, color=(.09, .055, .03))
     for obj in stage.catchers:
         obj.hide_render = True
+    if "--no-denoise" in sys.argv:  # Debian Blender builds without OpenImageDenoise
+        stage.scene.cycles.use_denoising = False
     stage.sheet.render(stage.scene, str(RAW))
     density = K.SCALE
     look.finish(RAW, RAW, cell=(CELL_W * density, CELL_H * density), saturation=1.12)
@@ -1294,11 +1291,26 @@ def pack(raw):
         # goods before the door stand on the plot's ground line, the house just behind it.
         fx, fy = cw / 2, ch - FOOT * density
         half = max(fx - box[0], box[2] - fx) + MARGIN
+        if name == "school":
+            if half > 242:
+                raise ValueError("Upgraded school exceeds its original 121 px plot")
+            half = 242
         top, bottom = box[1] - MARGIN, box[3] + MARGIN
         foot = top + (bottom - top) * FOOT_DOWN
         crop = (round(fx - half), round(top), round(fx + half), round(bottom))
         shot = _grade(cell.crop(crop))
-        path = OUT_DIR / f"{name}_2.png"
+        if name == "school_base":
+            # Preserve the guild-sized canvas, 108 px plot and 96% ground line used by
+            # CitadelBuildings and UiIcons. Trim only transparency; never stretch the hall.
+            path = OUT_DIR / "school.png"
+            scaled = shot.resize((381, round(shot.height * 381 / shot.width)), Image.LANCZOS)
+            shot = Image.new("RGBA", (381, 405))
+            offset = round(405 * FOOT_DOWN) - scaled.getchannel("A").getbbox()[3]
+            if offset < 0 or offset + scaled.height > shot.height:
+                raise ValueError("School exceeds its painted canvas")
+            shot.alpha_composite(scaled, (0, offset))
+        else:
+            path = OUT_DIR / f"{name}_2.png"
         shot.save(path, optimize=True)
         entry = {"size": list(shot.size)}
         for key, (ax, ay) in meta["anchors"][i].items():
@@ -1306,11 +1318,13 @@ def pack(raw):
             ay += (fy - foot) / density
             entry[key] = [round(ax * density / shot.width, 4), round(ay * density / shot.width, 4)]
         result[name] = entry
-        shots.append((name, shot))
-        print(f"{path.name}: {shot.size}, world width {shot.width / density:.0f} px")
+        if name != "school_base":
+            shots.append((name, shot))
+        width = 108 if name == "school_base" else shot.width / density
+        print(f"{path.name}: {shot.size}, world width {width:.0f} px")
     (raw.with_suffix(".anchors.json")).write_text(json.dumps(result, indent=1))
     print(json.dumps(result))
-    if PREVIEW:
+    if PREVIEW and shots:
         preview(shots)
 
 

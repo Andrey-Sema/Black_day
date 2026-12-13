@@ -40,27 +40,27 @@ func test_a_house_brings_reservists_who_refill_and_earn() -> void:
 	assert_true(earned >= taxpayers * town.tax_low and earned <= taxpayers * town.tax_high)
 
 
-func test_the_village_pays_every_morning_and_less_after_a_raid() -> void:
+func test_the_village_pays_the_full_tax_even_after_a_night_raid() -> void:
 	var state := _state()
 	var rules := _db.rules.settlement
 	assert_eq(Settlement.villagers(state), rules.village_folk[0], "a hamlet before any house")
-	var calm := Settlement.village_tax(state, false)
-	assert_eq(calm, rules.village_folk[0] * rules.village_tax)
-	assert_eq(Settlement.village_tax(state, true), calm - calm * rules.village_raid_percent / 100)
+	assert_eq(Settlement.village_tax(state), rules.village_folk[0] * rules.village_tax)
 	state.build(_db, "house")
 	assert_eq(Settlement.villagers(state), rules.village_folk[1], "the village grows with houses")
+	var tax := Settlement.village_tax(state)
 	state.phase = CampaignState.Phase.NIGHT
-	assert_true(CampaignBattle.begin(state, true), "a night raid")
+	assert_true(CampaignBattle.begin(state, true), "night raids still happen")
+	var raid := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	assert_true(raid.commander.raid)
+	raid.siege.winner = 0
+	assert_true(CampaignBattle.settle(state, raid))
+	assert_true(state.advance())
+	assert_eq(_earned(state, "village"), tax, "a raid does not reduce the village tax")
+	assert_true(state.summary.contains("Village taxes: +%d gold" % tax), state.summary)
+	assert_false(state.summary.contains("plundered"), state.summary)
 	state.phase = CampaignState.Phase.NIGHT
 	assert_true(state.advance())
-	assert_eq(_earned(state, "village"), Settlement.village_tax(state, true))
-	assert_true(state.summary.contains("plundered"), state.summary)
-	state.phase = CampaignState.Phase.NIGHT
-	assert_true(state.advance())
-	assert_eq(
-		_earned(state, "village"),
-		Settlement.village_tax(state, true) + Settlement.village_tax(state, false)
-	)
+	assert_eq(_earned(state, "village"), tax * 2, "raid and quiet nights pay the same")
 	assert_true(state.audit().is_empty(), str(state.audit()))
 
 

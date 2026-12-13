@@ -53,6 +53,18 @@ func release(
 	var enemy_team := 0 if world.attacker_controlled else 1
 	var enemy := Selection.unit_at(world.units, projected, PROJECTION, alpha, enemy_team)
 	var target_id := enemy.squad_id if enemy != null else -1
+	# A click on top of the elevated curtain projects above its ground section.
+	# Snap the destination, but never steal clicks from a soldier, rally point or drag.
+	if (
+		world.assault_player != null
+		and world.assault_player.director != null
+		and enemy == null
+		and (free_hand or orders.armed_action == &"attack_move")
+	):
+		var index := SiegeView.pick_wall(world.siege, projected)
+		if index >= 0:
+			var wall := world.siege.fortress
+			point = wall.center(wall.segment(index))
 	return orders.click(world, ids, point, target_id, queued)
 
 
@@ -61,7 +73,7 @@ static func siege_order_at(world: SimWorld, point: Vector2, ids: PackedInt32Arra
 	var device := SiegeView.pick_machine(world.siege, point)
 	if device >= 0:
 		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, device, ids)
-	var section := SiegeView.pick_wall(world.siege, point)
+	var section := SiegePicking.pick_garrison_wall(world.siege, point)
 	if section >= 0:
 		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.MOUNT, section, ids)
 	return null
