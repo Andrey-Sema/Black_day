@@ -161,10 +161,16 @@ static func cast(
 	var silhouette := CELL_SILHOUETTES[variant(entry)]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var fit := Vector2(x_scale, scale)
+	var caster_kind := TowerCasterArt.index(entry.profile.id) if entry.hp > 0 else -1
+	var cast_region := (
+		TowerCasterArt.source(caster_kind, SHADOW_CELL)
+		if caster_kind >= 0
+		else region(variant(entry), SHADOW_CELL)
+	)
 	canvas.draw_texture_rect_region(
-		SHADOWS,
+		TowerCasterArt.SHADOWS if caster_kind >= 0 else SHADOWS,
 		Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit),
-		region(variant(entry), SHADOW_CELL),
+		cast_region,
 		Color(tone, light.a)
 	)
 
@@ -192,9 +198,12 @@ static func paint(
 		if worn:
 			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
 	else:
-		canvas.draw_texture_rect_region(
-			STRUCTURES, body, region(kind, CELL), tint * Color(light, 1.0)
+		var caster_kind := TowerCasterArt.index(entry.profile.id) if entry.hp > 0 else -1
+		var texture := TowerCasterArt.DECKS if caster_kind >= 0 else STRUCTURES
+		var cell := (
+			TowerCasterArt.source(caster_kind, CELL) if caster_kind >= 0 else region(kind, CELL)
 		)
+		canvas.draw_texture_rect_region(texture, body, cell, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, scale_for(entry) * 3.0)
 	if direction < 0.0:

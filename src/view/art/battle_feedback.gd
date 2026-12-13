@@ -65,6 +65,7 @@ var _snapshot := BattleSnapshot.new()
 var _index_marks: bool = OS.has_feature("android")
 var _captured: SimWorld
 var _tower_weapons: Node2D
+var _tower_casters: Node2D
 var _atmosphere := BattleAtmosphere.new()
 var _expedition_signs := ExpeditionCampArt.Signs.new()
 
@@ -100,6 +101,11 @@ func _ready() -> void:
 	_tower_weapons.z_index = -1  # above the cached tower hulls, below troops and weather
 	_tower_weapons.draw.connect(_paint_tower_weapons)
 	add_child(_tower_weapons)
+	_tower_casters = Node2D.new()
+	_tower_casters.z_as_relative = false
+	_tower_casters.z_index = -1
+	_tower_casters.draw.connect(_paint_tower_casters)
+	add_child(_tower_casters)
 	add_child(_atmosphere)
 	add_child(_expedition_signs)
 	talk.z_as_relative = false
@@ -330,6 +336,10 @@ func _animate(ticker: FixedTicker, camera: BattleCamera, delta: float) -> void:
 		_music.volume_db = music_volume(_duck)
 	_air.queue_redraw()
 	_moving.queue_redraw()
+	if _tower_casters.visible != (not _snapshot.caster_decks.is_empty()):
+		_tower_casters.visible = not _snapshot.caster_decks.is_empty()
+	if _tower_casters.visible:
+		_tower_casters.queue_redraw()
 
 
 ## The music for the moment: quiet before the battle, the enemy faction's theme while it
@@ -505,6 +515,13 @@ func _paint_flyers() -> void:
 			time,
 			snapshot.flyer_ids[i]
 		)
+
+
+func _paint_tower_casters() -> void:
+	var time := float(_snapshot.tick) + _alpha
+	for deck in _snapshot.caster_decks:
+		if deck.body.intersects(_shown):
+			TowerCasterArt.paint(_tower_casters, deck, time)
 
 
 func _paint_tower_weapons() -> void:
