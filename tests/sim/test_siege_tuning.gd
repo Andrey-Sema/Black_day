@@ -173,3 +173,33 @@ func test_story_attack_settlement_pays_its_opposing_side_kills_once() -> void:
 	assert_false(CampaignBattle.settle(state, world))
 	assert_eq(state.gold, gold + 1)
 	assert_empty(state.audit())
+
+
+func test_slow_decoy_commits_before_next_wave_without_migrating_other_squads() -> void:
+	var current := BattleSetup.commander_replay(516, 1, 0)
+	var recorded := Replay.from_json(current.to_json())
+	recorded.setup.erase(SideStats.TUNING_V2)
+	for setup: Replay in [current, recorded]:
+		var world := BattleSetup.from_replay(db, setup)
+		var director := world.commander
+		var ruse := director.ruses
+		var wall := world.siege.fortress
+		var position := wall.face(wall.segments[2], 1, 1000.0)
+		var decoy := director.free_squad(world, &"pikeman", 2, position)
+		var other := director.free_squad(world, &"archer", 2, position + Vector2(0, 110))
+		director.waves = 1
+		director.next_wave = 20
+		ruse.kind = AssaultRuses.Kind.WHEEL
+		ruse.origin = 2
+		ruse.target = 3
+		ruse.turned = false
+		ruse.squads.append(decoy.id)
+		world.tick = 18
+		ruse.update(world, director)
+		assert_false(ruse.turned, "still marching on the decoy")
+		world.tick = 19
+		ruse.update(world, director)
+		assert_eq(director.next_wave, 20, "unchanged schedule")
+		assert_eq(ruse.turned, world.siege_tuning)
+		assert_eq(decoy.assault_lane, 3 if world.siege_tuning else 2)
+		assert_eq(other.assault_lane, 2, "no unrelated squad is retargeted")
