@@ -139,7 +139,7 @@ func test_both_sides_get_more_gold() -> void:
 	var opening := CampaignState.start(db, 9, 0, 0)
 	assert_eq(
 		opening.gold,
-		895 + 800 + 600 + 220,
+		895 + 800 + 600 + 220 + 400,
 		"another 400 gold per new opening, on top of the previous 220"
 	)
 	assert_empty(opening.audit())

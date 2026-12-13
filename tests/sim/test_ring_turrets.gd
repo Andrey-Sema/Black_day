@@ -157,3 +157,39 @@ func test_gate_can_open_and_be_breached_independently_of_its_turret() -> void:
 		siege.damage_wall(world, gate, gate.hp)
 		assert_eq(turret.hp, health, "a broken gate does not destroy the narrow turret")
 		assert_true(gate.passable())
+
+
+func test_troop_route_can_skirt_an_intact_turret_and_enter_on_both_fronts() -> void:
+	for west: bool in [false, true]:
+		var world := _live()
+		var siege := world.siege
+		var wall := siege.fortress
+		var gate: SiegeSegment
+		for candidate in wall.gates:
+			if wall.west_section(candidate.index) == west:
+				gate = candidate
+				break
+		assert_true(gate != null, "the story has both fronts")
+		if gate == null:
+			continue
+		var tower: SiegeTower = siege.ring_turrets.gatehouses[gate.index]
+		var hp := tower.hp
+		siege.set_gate(world, SiegeCommand.Action.OPEN_GATE, gate.index)
+		siege.set_gate(world, SiegeCommand.Action.RAISE_GRATE, gate.index)
+		assert_true(gate.passable(), "only the selected gate opens")
+		var outward := wall.outward(gate)
+		var origin := tower.ground + outward * 105.0
+		var goal := tower.ground - outward * 233.0
+		var squad := world.spawn_squad(&"pikeman", 1, origin, -outward)
+		squad.assault_lane = gate.index
+		var solid := siege.works.tower_rect(tower).grow(squad.def.radius)
+		assert_true(FieldWorks._entry(solid, origin, goal) >= 0.0, "a straight route would hit it")
+		for step in 220:
+			var waypoint := siege.anchor_goal(squad, goal)
+			var desired := squad.anchor.move_toward(waypoint, 3.0)
+			squad.anchor = siege.anchor_step(squad, desired)
+			assert_false(solid.has_point(squad.anchor), "cannot march through the turret")
+			if wall.courtyard_bounds().has_point(squad.anchor):
+				break
+		assert_true(wall.courtyard_bounds().has_point(squad.anchor), "detour through the gate")
+		assert_eq(tower.hp, hp, "opening a passage never removes turret collision")

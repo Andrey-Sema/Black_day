@@ -61,3 +61,24 @@ Tower platforms remain buildable. A player-built wall tower wins a footprint ove
 which temporarily hides and silences the original turret without changing its HP. A newly loaded old save
 receives the new tower layout for later battles, while an already-recorded battle
 without the version marker runs the old corner behavior.
+
+## Siege regression check
+
+The engine-less assault regression now removes later replacement engines as well
+as the first wave's. The previous fixture allowed reinforcement ladders to open
+a route, confusing engine survival with the infantry's no-entry fallback.
+The criterion is still four surviving squads storming the wall and none waiting
+at a distance. With the premise enforced, seed 9 reaches that mark at 107 seconds
+with the new fort and 94 with the legacy fort. The new turrets remain armed and solid.
+
+In a separate unmodified siege on seed 9, both versions got three usable ladders
+and the first squad entered the courtyard at tick 1,281. Twelve squads reached
+the courtyard with the armed ring towers versus twenty in the legacy run; the
+waves spent 5,830 of 5,840 gold in both, with no invariant failures. The turret
+fire makes entry costlier without blocking the ladder route.
+
+A second unmodified siege (seed 17) established three ladders and created a
+masonry breach; twenty-five squads entered the courtyard, with no invariant
+failures and 5,540 of 5,640 enemy gold spent. A separate automatic navigation
+case verifies troops can approach each open gate obliquely, steer around its
+intact turret and reach the courtyard without stepping inside the turret's footprint.
