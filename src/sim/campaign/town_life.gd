@@ -140,24 +140,13 @@ static func morning_notes(state: CampaignState, food: int) -> PackedStringArray:
 
 
 static func income_notes(
-	state: CampaignState,
-	taxes: int,
-	village: int,
-	plundered: bool,
-	smithy_gold: int,
-	treasury: int,
-	food: int
+	state: CampaignState, taxes: int, village: int, smithy_gold: int, treasury: int, food: int
 ) -> PackedStringArray:
 	var lines := PackedStringArray()
 	if taxes > 0:
 		lines.append("Townsfolk taxes: +%d gold" % taxes)
 	if village > 0:
-		var note := (
-			"Village taxes: +%d gold (plundered in the raid)"
-			if plundered
-			else "Village taxes: +%d gold"
-		)
-		lines.append(note % village)
+		lines.append("Village taxes: +%d gold" % village)
 	if smithy_gold > 0:
 		lines.append("Smithy sales: +%d gold" % smithy_gold)
 	if treasury > 0:

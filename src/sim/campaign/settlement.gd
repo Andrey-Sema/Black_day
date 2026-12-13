@@ -61,16 +61,10 @@ static func villagers(state: CampaignState) -> int:
 	return rules.village_folk[mini(house_level(state), rules.village_folk.size() - 1)]
 
 
-## The village's tax this morning: settlement.village_tax a villager, village_raid_percent
-## less when the night's raid [param plundered] it.
-static func village_tax(state: CampaignState, plundered: bool) -> int:
+## The village pays settlement.village_tax per villager, independently of the night battle.
+static func village_tax(state: CampaignState) -> int:
 	var rules := rules_of(state)
-	if rules == null:
-		return 0
-	var tax := villagers(state) * rules.village_tax
-	if plundered:
-		tax -= tax * rules.village_raid_percent / 100
-	return tax
+	return villagers(state) * rules.village_tax if rules != null else 0
 
 
 ## A new house level: the first brings its reservists.
