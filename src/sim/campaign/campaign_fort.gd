@@ -205,7 +205,7 @@ static func _restore_wall(siege: SiegeBattle, row: Dictionary) -> bool:
 		return false
 	var wall := siege.works.build_wall(at, across as bool)
 	if wall == null:
-		return false
+		return _dead_rampart(siege, at, across as bool)
 	var level := DataConvert.to_int(row.get("level"), 1)
 	if level not in [1, 2]:
 		return false
@@ -216,6 +216,20 @@ static func _restore_wall(siege: SiegeBattle, row: Dictionary) -> bool:
 		return false
 	wall.hp = hp
 	return true
+
+
+## A rampart row built behind a ring's wall before 0.26.0: it gave the wall no places (a dead
+## block of masonry, playtest) and is no longer built. A save holding one opens without it.
+static func _dead_rampart(siege: SiegeBattle, at: Vector2, across: bool) -> bool:
+	var wall := siege.fortress
+	if wall.ring == null or across or not wall.bounds.has_point(at):
+		return false
+	var section := wall.section_at(at.y)
+	for row in range(1, FieldWorks.RAMPART_ROWS + 1):
+		var behind := wall.center(section) - Vector2(row * wall.half_width * 2.0, 0.0)
+		if at.is_equal_approx(behind):
+			return true
+	return false
 
 
 static func _restore_field_tower(siege: SiegeBattle, row: Dictionary) -> bool:

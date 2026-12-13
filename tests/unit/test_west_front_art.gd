@@ -214,3 +214,15 @@ func test_real_west_cannon_has_an_outward_shot_only_with_powder_and_a_target() -
 	assert_true(shot.point.x < origin.x)
 	assert_false(SiegeFlightArt.muzzle_offset(_siege, shot).is_zero_approx())
 	assert_eq(SiegeFlightArt.launch_bearing(_siege, shot), -1.0)
+
+
+func test_no_dead_rampart_rows_behind_a_ring_wall() -> void:
+	# Behind a ring's wall a row gave no places on the wall walk: a dead block (playtest 0.26.0).
+	var works := _siege.works
+	var behind := _wall.center(_east) - Vector2(_wall.half_width * 2.0, 0.0)
+	assert_eq(works.attached_section(behind, false), null)
+	assert_false(works.snap(behind + Vector2(-10.0, 0.0), false).is_equal_approx(behind))
+	assert_eq(works.build_wall(behind, false), null, "too close to the wall to build")
+	var saved := {"walls": [{"x": behind.x, "y": behind.y, "across": false, "level": 1, "hp": 50}]}
+	assert_true(CampaignFort.restore_works(_siege, saved), "an old save still opens")
+	assert_true(works.walls.is_empty(), "without the dead block")

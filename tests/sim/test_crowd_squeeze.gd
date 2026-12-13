@@ -66,6 +66,9 @@ func test_a_squad_squeezes_only_after_being_held_up_for_a_while() -> void:
 	var straggler := squad.members[0]
 	straggler.pos = squad.slot_position(straggler.slot_index) + Vector2(-90.0, 0.0)
 	assert_near(CrowdSqueeze.straggle(squad), 90.0, 0.01)
+	assert_false(CrowdSqueeze.held_up(world, squad), "far, but nothing holds him back")
+	straggler.shoved = Vector2(-0.5, 0.2)  # the bodies before him push him back
+	assert_true(CrowdSqueeze.held_up(world, squad))
 	var checks := CrowdSqueeze.JAM_TICKS / CrowdSqueeze.CHECK_TICKS
 	world.tick = CrowdSqueeze.CHECK_TICKS - squad.id % CrowdSqueeze.CHECK_TICKS
 	for i in checks - 1:
@@ -80,3 +83,47 @@ func test_a_squad_squeezes_only_after_being_held_up_for_a_while() -> void:
 	world.tick += CrowdSqueeze.CHECK_TICKS
 	CrowdSqueeze.update(world, squad)
 	assert_false(squad.squeezing, "back in his slot: the squeeze is over")
+
+
+func test_a_squeeze_is_short_and_followed_by_a_rest() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := SimWorld.new(db, 13, BattleSetup.FIELD)
+	var squad := world.spawn_squad(&"swordsman", 0, Vector2(400.0, 320.0), Vector2.RIGHT)
+	var straggler := squad.members[0]
+	var step := CrowdSqueeze.CHECK_TICKS
+	world.tick = step - squad.id % step
+	var started := -1
+	var ended := -1
+	var again := -1
+	for check in 60:
+		# Stuck for good: far from his slot and shoved back on every check.
+		straggler.pos = squad.slot_position(straggler.slot_index) + Vector2(-90.0, 0.0)
+		straggler.shoved = Vector2(-0.5, 0.0)
+		CrowdSqueeze.update(world, squad)
+		if squad.squeezing and started < 0:
+			started = world.tick
+		elif not squad.squeezing and started >= 0 and ended < 0:
+			ended = world.tick
+		elif squad.squeezing and ended >= 0 and again < 0:
+			again = world.tick
+		world.tick += step
+	assert_true(started >= 0 and ended >= 0 and again >= 0)
+	assert_eq(ended - started, CrowdSqueeze.SQUEEZE_TICKS, "the squeeze runs out")
+	assert_true(again - ended >= CrowdSqueeze.REST_TICKS, "then the squad rests")
+
+
+func test_a_crowd_held_by_the_wall_does_not_squeeze() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := SimWorld.new(db, 29, BattleSetup.FIELD)
+	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var wall := world.siege.fortress
+	var squad := world.spawn_squad(&"swordsman", 1, Vector2(wall.x + 140.0, 480.0), Vector2.LEFT)
+	var straggler := squad.members[0]
+	var slot := squad.slot_position(straggler.slot_index)
+	# His slot lies past the wall (the anchor ran ahead through a shut gate).
+	straggler.pos = Vector2(wall.x + wall.half_width + 20.0, slot.y)
+	squad.anchor = Vector2(wall.x - 140.0, 480.0)
+	slot = squad.slot_position(straggler.slot_index)
+	straggler.shoved = (straggler.pos - slot).normalized()
+	assert_true(wall.side(straggler.pos) != wall.side(slot))
+	assert_false(CrowdSqueeze.held_up(world, squad))

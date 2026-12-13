@@ -86,8 +86,8 @@ func attached_center(section: SiegeSegment, row: int) -> Vector2:
 
 func attached_section(point: Vector2, across: bool) -> SiegeSegment:
 	var section := fortress.section_at(point.y)
-	if across or section.gate:
-		return null
+	if across or section.gate or fortress.ring != null:
+		return null  # a ring's wall stands in modules of four places: rows add none (0.26.0)
 	for row in range(1, RAMPART_ROWS + 1):
 		if point.is_equal_approx(attached_center(section, row)):
 			return section
@@ -261,7 +261,7 @@ func snap(point: Vector2, across: bool) -> Vector2:
 		var joint := FortificationJoints.anchor(self, point)
 		if joint.is_finite() and absf(point.x - joint.x) <= SNAP:
 			return joint
-	if not across and fortress.bounds.has_point(point):
+	if not across and fortress.ring == null and fortress.bounds.has_point(point):
 		var section := fortress.section_at(point.y)
 		if not section.gate and section.hp > 0:
 			var row := rampart_rows(section)

@@ -76,12 +76,14 @@ static func equip(world: SimWorld, squad: SimSquad) -> void:
 
 
 static func update(world: SimWorld, camp: EnemyCamp) -> void:
-	if not camp.opened:
+	if not camp.pitched():
 		return
 	camp.watch(world)
 	var rules := world.db.rules.camp
 	if not camp.stake_points.is_empty() and world.tick % rules.stake_ticks == 0:
 		_stakes(world, camp, rules)
+	if not camp.opened:
+		return  # asleep: nobody tends the attackers' wounded
 	if world.tick % rules.infirmary_ticks == 0 and camp.has_building(world, "infirmary"):
 		for unit in world.units:
 			if unit.team == 1 and unit.is_alive() and unit.engaged_ticks == 0:

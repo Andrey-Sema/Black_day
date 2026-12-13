@@ -44,6 +44,10 @@ var building_ids: Array[int] = []
 var tent_ids: Array[int] = []
 var stake_points: Array[Vector2] = []
 var opened: bool = false
+## Pitched without opening (a night raid, 0.26.0): the camp sleeps. Its tents, buildings and
+## stakes stand on the field, the stakes hurt and what burns stays burnt, but it buys nothing,
+## sends no free squads and lends no drill.
+var asleep: bool = false
 ## Gold the camp spent in this battle.
 var spent: int = 0
 var _fallen: Dictionary[int, bool] = {}
@@ -132,7 +136,7 @@ func spoils(world: SimWorld) -> int:
 
 
 func checksum() -> int:
-	return hash([buildings, tents, stakes, day, building_ids, tent_ids, spent, opened])
+	return hash([buildings, tents, stakes, day, building_ids, tent_ids, spent, opened, asleep])
 
 
 ## Whether a camp [param kind] building still stands in this battle.
@@ -152,6 +156,18 @@ func tent_level(world: SimWorld, branch: StringName) -> int:
 			if machine != null and machine.active():
 				return DataConvert.to_int(tents[i]["level"])
 	return 0
+
+
+## A night raid: what the camp holds stands on the field, asleep (no free buildings, purchases
+## or free squads; the day is not counted, so tomorrow's assault still raises its buildings).
+func pitch_asleep(world: SimWorld) -> void:
+	asleep = true
+	CampWorks.pitch(world, self, world.db.rules.camp)
+
+
+## Whether the camp stands on the field in this battle (opened for an assault or asleep).
+func pitched() -> bool:
+	return opened or asleep
 
 
 ## Before the first wave: the day's free buildings, the purchases out of the assault's gold,
