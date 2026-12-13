@@ -10,6 +10,8 @@ const BODY_HEIGHT: float = 46.0
 const RIDER_HEIGHT: float = 62.0
 ## Narrowest pick box half-width (px): thin soldiers stay easy to click.
 const MIN_HALF_WIDTH: float = 13.0
+## Half-width of the flagstone strip in the side-wall bake (bake_gatehouse.py).
+const RETURN_DECK_HALF: float = 13.2
 
 
 static func project(point: Vector2, elevation: float = 0.0) -> Vector2:
@@ -23,6 +25,20 @@ static func facing_x(point: Vector2, pivot_x: float, bearing: float) -> Vector2:
 
 static func unit_position(unit: SimUnit, alpha: float) -> Vector2:
 	return project(unit.prev_pos.lerp(unit.pos, alpha), unit.z)
+
+
+## The combat slots stay spaced across the masonry. On the horizontal returns, put
+## their drawn feet on the flagstones, not on the low shoulders next to the walk.
+static func rampart_deck_offset(unit: SimUnit, squad: SimSquad, wall: SiegeFortress) -> Vector2:
+	if wall == null or wall.ring == null or squad == null or squad.wall_modules.is_empty():
+		return Vector2.ZERO
+	var section := wall.segment(squad.wall_section)
+	if section == null or is_zero_approx(wall.outward(section).y):
+		return Vector2.ZERO
+	var from_center := unit.pos.y - wall.center(section).y
+	var slot_half := wall.half_width * 0.5
+	var drawn_half := minf(slot_half, RETURN_DECK_HALF - 1.0)
+	return Vector2(0.0, from_center * (drawn_half / slot_half - 1.0))
 
 
 ## The screen box a soldier is drawn in, from just below the feet [param foot] to the head.

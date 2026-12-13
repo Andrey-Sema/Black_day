@@ -342,8 +342,11 @@ func _gather(art: SoldierArt, world: SimWorld, worker: bool = false) -> bool:
 			squad = world.get_squad(last_squad)
 			squad_x = squad.facing.x if squad != null else NAN
 		_ids[k] = unit.id
-		_starts[k] = unit.prev_pos
-		_ends[k] = unit.pos
+		var offset := Vector2.ZERO
+		if unit.z > 0.0 and world.siege != null:
+			offset = BattleSpace.rampart_deck_offset(unit, squad, world.siege.fortress)
+		_starts[k] = unit.prev_pos + offset
+		_ends[k] = unit.pos + offset
 		_heights[k] = unit.z
 		_velocities[k] = unit.velocity
 		_speeds[k] = speed
