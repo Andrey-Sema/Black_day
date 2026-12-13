@@ -70,6 +70,8 @@ static func terrain(
 		_corner_joints(canvas, siege, light, masonry, look)
 		MarchFortress.ring_corners(canvas, wall, true, Color(light, 1.0), masonry, look)
 		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
+		if not world.attacker_controlled:
+			CastleDress.mark_ruins(canvas, siege.ring_turrets)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)

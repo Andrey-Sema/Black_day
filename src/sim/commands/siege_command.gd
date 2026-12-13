@@ -30,6 +30,8 @@ enum Action {
 	## Turns a sector tower's field of fire (profile AIM_LEFT or AIM_RIGHT), in battle or
 	## between campaign battles (0.21.0). Free; in battle the turn holds the next shot.
 	AIM_TOWER,
+	## Exact original turret site in target, including ruined foundations.
+	REPAIR_RING_TURRET,
 }
 
 const PREPARATION_ACTIONS: Array[Action] = [
@@ -109,9 +111,9 @@ func validate(world: SimWorld) -> String:
 	var siege := world.siege
 	if siege == null or world.assault_player != null:
 		return "requires a fortress" if siege == null else "requires a friendly fortress"
-	if operation < Action.OPEN_GATE or operation > Action.AIM_TOWER:
+	if operation < Action.OPEN_GATE or operation > Action.REPAIR_RING_TURRET:
 		return "unknown siege action"
-	if operation == Action.REPAIR_TOWER:
+	if operation in [Action.REPAIR_TOWER, Action.REPAIR_RING_TURRET]:
 		return _validate_tower_repair(world)
 	if operation == Action.AIM_TOWER:
 		return _validate_aim(world.siege)
@@ -206,7 +208,25 @@ func turn_tower(catalog: SiegeCatalog, tower: SiegeTower) -> bool:
 	return tower.turn(aim_degrees(catalog), roundi(catalog.number("tower_aim_limit")))
 
 
+func ring_repair_refusal(world: SimWorld) -> String:
+	var camp := world.commander.camp if world.commander != null else null
+	if camp == null:
+		return "Fortification work is available in the morning and at night."
+	if not camp.in_truce():
+		return "Available during the night truce."
+	var reason := RingTurrets.repair_blocker(world.siege, _ring_turret(world.siege), world)
+	if not reason.is_empty():
+		return reason
+	return "Not enough gold." if camp.gold < camp.wall_repair_price() else ""
+
+
+func _ring_turret(siege: SiegeBattle) -> SiegeTower:
+	return siege.ring_turrets.by_site(target) if siege.ring_turrets != null else null
+
+
 func _validate_tower_repair(world: SimWorld) -> String:
+	if operation == Action.REPAIR_RING_TURRET:
+		return ring_repair_refusal(world)
 	var camp := world.commander.camp if world.commander != null else null
 	if camp == null:
 		return "available only during campaign preparation"
@@ -271,6 +291,15 @@ func _validate_squads(world: SimWorld) -> String:
 
 func apply(world: SimWorld) -> void:
 	var siege := world.siege
+	if operation == Action.REPAIR_RING_TURRET:
+		var reason := ring_repair_refusal(world)
+		if reason.is_empty():
+			var camp := world.commander.camp
+			camp.gold -= camp.wall_repair_price()
+			RingTurrets.mend(siege, _ring_turret(siege), camp.economy.repair_amount)
+		else:
+			siege.message(reason)
+		return
 	if operation in [Action.NIGHT_REPAIR, Action.REPAIR_TOWER]:
 		_upkeep(world)
 		return
