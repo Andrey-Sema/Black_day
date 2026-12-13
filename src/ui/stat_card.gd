@@ -33,6 +33,7 @@ var _price := Label.new()
 var _kind := Label.new()
 var _grid := GridContainer.new()
 var _note := Label.new()
+var _blocker := Label.new()
 var _style := StyleBoxFlat.new()
 
 
@@ -69,6 +70,10 @@ func _init() -> void:
 	_kind.add_theme_font_size_override("font_size", 14)
 	_kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_kind)
+	_blocker.add_theme_color_override("font_color", Color("e0b45f"))
+	_blocker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_blocker.hide()
+	body.add_child(_blocker)
 	body.add_child(_note)  # what the choice is for comes first: the numbers below may scroll
 	_grid.columns = 4
 	_grid.add_theme_constant_override("h_separation", 8)
@@ -111,6 +116,15 @@ func show_entry(
 		_grid.add_child(_cell(str(row[1]), Color("eef2f4")))
 	_note.text = note
 	_note.visible = not note.is_empty()
+	show_blocker("")
+
+
+## A tile can be inspected even when its action is disabled.
+func show_blocker(reason: String) -> void:
+	var message := tr("Unavailable: %s") % tr(reason) if not reason.is_empty() else ""
+	if _blocker.text != message:
+		_blocker.text = message
+	_blocker.visible = not message.is_empty()
 
 
 ## The squad of [param def] for [param price] gold; with [param db] it also names the
@@ -184,3 +198,24 @@ static func _cell(text: String, tint: Color) -> Label:
 	label.add_theme_color_override("font_color", tint)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return label
+
+
+func show_fortification(profile: SiegeProfile, tower: bool, price: String) -> void:
+	var rows: Array = [[tr("Damage"), str(profile.damage)], [tr("Reach"), "%.0f" % profile.reach]]
+	if tower:
+		rows.append([tr("Reload"), tr("%.1fs") % (float(profile.period) / SimWorld.TICK_RATE)])
+		rows.append([tr("Health"), str(profile.hp)])
+	if profile.splash > 0.0:
+		rows.append([tr("Splash"), "%.0f" % profile.splash])
+	if tower and profile.damage > 0:
+		rows.append([tr("Armour pierce"), "%d%%" % roundi(profile.pierce * 100.0)])
+	if tower and profile.arc > 0.0:
+		rows.append([tr("Field of fire"), "%d°" % roundi(profile.arc)])
+	var hints := UiHints.TOWERS if tower else UiHints.TRAPS
+	var hint: String = hints.get(profile.mode, "")
+	if tower:
+		hint = UiHints.TOWER_ROLES.get(profile.id, hint)
+	var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
+	var kind := &"build" if tower else &"traps"
+	var subtitle := tr("Tower") if tower else tr("Trap")
+	show_entry(tr(profile.title), price, kind, subtitle, rows, tr(hint), picture)

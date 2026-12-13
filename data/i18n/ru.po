@@ -9309,3 +9309,24 @@ msgstr "Отчёт не удалось отправить"
 
 msgid "Daily report limit reached: the report will be sent tomorrow"
 msgstr "На сегодня отчётов достаточно: этот уйдёт завтра"
+
+msgid "You need %d more gold."
+msgstr "Не хватает золота: ещё %d."
+
+msgid "Free a squad slot before hiring."
+msgstr "Освободите место для нового отряда."
+
+msgid "Building limit reached."
+msgstr "Достигнут предел построек этого типа."
+
+msgid "Upgrade limit reached."
+msgstr "Постройка уже улучшена до предела."
+
+msgid "This building is already in the camp."
+msgstr "Эта постройка уже есть в лагере."
+
+msgid "Heavy weapons need a working smithy with workers and a market."
+msgstr "Для тяжёлых орудий нужны рынок и кузница с назначенными рабочими."
+
+msgid "You need %d more metal. Buy metal at the market or make it in the smithy."
+msgstr "Не хватает металла: ещё %d. Купите его на рынке или изготовьте в кузнице."

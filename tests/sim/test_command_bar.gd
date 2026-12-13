@@ -139,6 +139,7 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 	var panel := CampaignPanel.new()
 	tree.root.add_child(panel)
 	var state := CampaignState.start(db, 7, 1, 0)
+	state.open_balance("test", 10000)
 	panel.bind(db, state)
 	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	panel.update_state(state, world, "")
@@ -188,6 +189,63 @@ func test_army_page_hires_each_unit_by_its_own_button_cheapest_first() -> void:
 		if limit > 1:
 			var count := "%d/%d" % [state.building_count(kind), limit]
 			assert_true(tile.text.contains(count), "%s shows %s: %s" % [kind, count, tile.text])
+	panel.free()
+
+
+func test_locked_hire_and_building_cards_show_requirements_without_queuing_orders() -> void:
+	var panel := CampaignPanel.new()
+	tree.root.add_child(panel)
+	var state := CampaignState.start(db, 7, 1, 0)
+	state.open_balance("test", 10000)
+	state.buildings.erase("barracks")
+	state.buildings["house"] = 1
+	state.buildings["tenement"] = 1
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.bind(db, state)
+	panel.update_state(state, world, "")
+	tree.root.add_child(panel.army_page)
+	panel.army_page.position = Vector2(0, 200)
+	var requests: Array = []
+	panel.requested.connect(
+		func(action: String, argument: String) -> void: requests.append([action, argument])
+	)
+	panel.place_requested.connect(
+		func(action: int, argument: StringName) -> void: requests.append([action, argument])
+	)
+	var recruit: Button
+	for tile in panel._hire_buttons:
+		var def := db.get_unit(StringName(str(tile.get_meta("unit"))))
+		if def.tier == 3 and not def.has_tag(&"mercenary"):
+			recruit = tile
+			panel.show_class(UiTiles.troop_class(def))
+			break
+	assert_true(recruit != null)
+	if recruit != null:
+		assert_true(recruit.disabled)
+		await frames(2)
+		for down: bool in [true, false]:
+			var tap := InputEventScreenTouch.new()
+			tap.position = recruit.get_global_rect().get_center()
+			tap.pressed = down
+			tree.root.push_input(tap, true)
+		assert_true(panel._card._blocker.text.contains("Tier 3 squads need barracks"))
+		recruit.pressed.emit()
+		state.buildings["barracks"] = 1
+		panel.update_state(state, world, "")
+		assert_false(recruit.disabled)
+		assert_false(panel._card._blocker.visible)
+	var income_house: Button
+	for tile in panel._building_tiles:
+		if str(tile.get_meta("building")) == "tenement":
+			income_house = tile
+	assert_true(income_house != null)
+	if income_house != null:
+		assert_true(income_house.disabled)
+		income_house.mouse_entered.emit()
+		assert_true(panel._keep_card._blocker.text.contains("build or upgrade a house"))
+		income_house.pressed.emit()
+	assert_true(requests.is_empty(), "inspecting a locked action does not queue an order")
+	panel.army_page.free()
 	panel.free()
 
 
@@ -365,10 +423,45 @@ func test_fortification_shows_the_price_and_checks_the_budget() -> void:
 	assert_true(panel._tower_buttons[&"catapult"].text.contains("480"))
 	panel._tower_buttons[&"catapult"].mouse_entered.emit()
 	assert_true(panel._tower_card._price.text.contains("480"))
+	assert_true(panel._tower_card._blocker.text.contains("30 more gold"))
 	panel.update_scenario(world, empty, true, 480)
 	popup.refresh(world)
 	assert_false(panel._tower_buttons[&"catapult"].disabled)
+	assert_false(panel._tower_card._blocker.visible)
 	popup.free()
+	panel.free()
+
+
+func test_campaign_fortification_cards_explain_smithy_metal_and_powder() -> void:
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	var state := CampaignState.start(db, 72, 0, 0)
+	state.open_balance("test", 10000)
+	state.metal = 0
+	state.powder = 0
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	panel.bind_scenario(world.siege)
+	var empty: Array[SimSquad] = []
+	panel.update_scenario(world, empty, true, state.gold, state)
+	var cannon := panel._tower_buttons[&"cannon"]
+	cannon.mouse_entered.emit()
+	assert_true(cannon.disabled)
+	assert_true(panel._tower_card._blocker.text.contains("smithy with workers and a market"))
+	var arrow := panel._tower_buttons[&"arrow"]
+	arrow.mouse_entered.emit()
+	assert_true(arrow.disabled)
+	assert_true(panel._tower_card._blocker.text.contains("more metal"))
+	var mine := panel._trap_buttons[&"mine"]
+	mine.mouse_entered.emit()
+	assert_true(mine.disabled)
+	assert_true(panel._trap_card._blocker.text.contains("powder to detonate a mine"))
+	state.metal = state.town_rules.tower_metal
+	state.powder = state.economy.powder_per_mine
+	panel.update_scenario(world, empty, true, state.gold, state)
+	assert_false(arrow.disabled)
+	assert_false(panel._tower_card._blocker.visible)
+	assert_false(mine.disabled)
+	assert_false(panel._trap_card._blocker.visible)
 	panel.free()
 
 

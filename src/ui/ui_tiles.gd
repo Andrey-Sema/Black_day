@@ -69,6 +69,24 @@ static func tile(
 	return button
 
 
+## Allow an unavailable tile to explain itself on touch as well as on pointer hover.
+static func inspect_tile(button: Button, describe: Callable) -> void:
+	button.mouse_entered.connect(describe)
+	button.gui_input.connect(_inspect_disabled.bind(button, describe))
+
+
+static func _inspect_disabled(event: InputEvent, button: Button, describe: Callable) -> void:
+	if not button.disabled:
+		return
+	var click := event as InputEventMouseButton
+	if click != null and click.button_index == MOUSE_BUTTON_LEFT and click.pressed:
+		describe.call()
+		return
+	var touch := event as InputEventScreenTouch
+	if touch != null and touch.pressed:
+		describe.call()
+
+
 ## Puts [param picture] (UiIcons) at the left of tile [param button]; the tile grows to keep
 ## room for its words. No picture: the tile stays as it is.
 static func set_icon(button: Button, picture: Texture2D) -> void:
