@@ -18,6 +18,7 @@ Log="*res://src/core/log.gd"
 PlatformProgress="*res://src/core/platform_progress.gd"
 Integrity="*res://src/core/integrity_guard.gd"
 Reports="*res://src/core/report_sender.gd"
+Monetization="*res://src/core/monetization/monetization_hub.gd"
 
 [black_day]
 
@@ -25,6 +26,7 @@ integrity/android_package="com.blackday.siege"
 integrity/android_signers=""
 reports/endpoint=""
 reports/app_key=""
+store/play_public_key=""
 
 [debug]
 
