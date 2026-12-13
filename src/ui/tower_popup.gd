@@ -217,6 +217,11 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		_condition.text += (
 			"\n" + tr("Field of fire %d°, turned %+d°") % [roundi(tower.profile.arc), tower.aim]
 		)
+		if tower.profile.id == &"catapult":
+			# A cocked spoon points away from the target. Show the actual projected sector.
+			var aim := BattleSpace.project(tower.facing()).angle()
+			var arrows := "→↘↓↙←↖↑↗"
+			_condition.text += "  " + arrows[posmod(roundi(aim / (PI * 0.25)), 8)]
 		var can_turn := preparing or siege.phase == SiegeBattle.Phase.ASSAULT
 		_aim_left.disabled = not can_turn
 		_aim_right.disabled = not can_turn
