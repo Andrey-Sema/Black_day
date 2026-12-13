@@ -9336,3 +9336,18 @@ msgstr "Резерв Короны! Враг получает подкрепле�
 
 msgid "Loot from enemy kills: +%d gold"
 msgstr "Трофеи за убитых врагов: +%d золота"
+
+msgid "+%d%% wall health restored per repair"
+msgstr "+%d%% прочности стены за ремонт"
+
+msgid "Hold the breach: stronger curtains, better repairs and tougher stone towers."
+msgstr "Как удержать пролом: крепче стены, эффективнее ремонт и прочнее каменные башни."
+
+msgid "Battle reward: +%d gold"
+msgstr "Награда за бой: +%d золота"
+
+msgid "Castle turret"
+msgstr "Башня крепостного кольца"
+
+msgid "A castle turret fell"
+msgstr "Башня крепостного кольца пала"

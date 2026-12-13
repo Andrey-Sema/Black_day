@@ -123,9 +123,9 @@ static func _check(
 	match reason:
 		"start":
 			# Checkpoints opened in 0.21/early 0.22 keep their signed opening amount.
-			var opening := (
-				2295 if amount == 2295 and economy.start_gold == 2515 else economy.start_gold
-			)
+			var opening := economy.start_gold
+			if (opening == 2915 and amount in [2295, 2515]) or (opening == 2515 and amount == 2295):
+				opening = amount
 			limit = Vector2i(opening, opening)
 		"carry":
 			limit = Vector2i(0, mini(economy.gold_limit, _most_carried(economy, progress)))

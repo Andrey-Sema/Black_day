@@ -316,7 +316,7 @@ func _bind_hires(db: GameDB, state: CampaignState) -> void:
 	var hireable: Array[UnitDef] = []
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
-		if def.is_hireable() and (not state.story_assault or StoryAssault.eligible(def)):
+		if def.is_player_offer() and (not state.story_assault or StoryAssault.eligible(def)):
 			hireable.append(def)
 	hireable.sort_custom(
 		func(a: UnitDef, b: UnitDef) -> bool:

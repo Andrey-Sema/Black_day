@@ -383,7 +383,7 @@ func hire(db: GameDB, kind: StringName) -> String:
 	if not db.has_unit(kind) or roster.size() >= squad_cap():
 		return "No space for this squad."
 	var def := db.get_unit(kind)
-	if not def.is_hireable():
+	if not def.is_player_offer():
 		return "This squad is unavailable."
 	var refusal := HolyOrders.hire_lock(db, self, def)
 	if has_trial(Trial.ARCHERS_ONLY) and not def.is_ranged():

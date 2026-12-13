@@ -103,7 +103,7 @@ func test_camp_building_cost_stays_out_of_the_keep_and_survives_settlement_audit
 	world.siege.keep.damage(world, world.siege.keep.hp)
 	world.step()
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(state.gold, before - camp.offers[&"barracks"])
+	assert_eq(state.gold, before - camp.offers[&"barracks"] + 350)
 	assert_false(state.buildings.has("barracks"))
 	assert_empty(state.audit())
 

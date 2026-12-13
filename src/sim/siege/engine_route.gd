@@ -107,3 +107,13 @@ static func batter(world: SimWorld, siege: SiegeBattle, engine: SiegeMachine) ->
 			if works.damage_tower(tower, blow):
 				siege.message("A field tower fell")
 			return
+
+	for tower in works.ring_towers:
+		if (
+			tower.hp > 0
+			and not tower.ring_masked
+			and works.tower_rect(tower).grow(RADIUS + CONTACT).has_point(engine.pos)
+		):
+			if works.damage_tower(tower, blow):
+				siege.message(FieldWorks.tower_fall(tower))
+			return

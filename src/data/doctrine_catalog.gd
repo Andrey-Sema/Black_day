@@ -55,6 +55,7 @@ const EFFECTS: Dictionary[String, int] = {
 	"hero_aura": 40,
 	"hero_cooldown": 60,
 	"hero_cleave": 3,
+	"masonry_repair": 60,
 	"wall_guard": 40,
 	"tower_damage": 60,
 	"tower_reach": 40,

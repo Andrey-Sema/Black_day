@@ -148,7 +148,11 @@ static func grant(state: CampaignState, db: GameDB) -> void:
 			Settlement.on_built(state, kind)
 			TownLife.on_built(state, kind)
 	for kind in texts(state.doctrines, state.doctrine, "free_squad"):
-		if not db.has_unit(StringName(kind)) or state.roster.size() >= state.squad_cap(false):
+		if (
+			not db.has_unit(StringName(kind))
+			or db.get_unit(StringName(kind)).has_tag(&"hero")
+			or state.roster.size() >= state.squad_cap(false)
+		):
 			continue
 		var present := false
 		for row in state.roster:

@@ -68,7 +68,7 @@ func bind(db: GameDB) -> void:
 		return
 	var kinds: Array[StringName] = []
 	for id: StringName in db.units:
-		if db.get_unit(id).is_hireable():
+		if db.get_unit(id).is_player_offer():
 			kinds.append(id)
 	kinds.sort_custom(
 		func(a: StringName, b: StringName) -> bool:
@@ -97,7 +97,7 @@ func refresh(world: SimWorld, selected: int) -> void:
 		return
 	var seconds := ceili(float(camp.truce_left(world.tick)) / SimWorld.TICK_RATE)
 	var economy := world.db.rules.economy
-	var repair := camp.repair_price()
+	var repair := camp.wall_repair_price()
 	_title.text = tr("Truce · round %d held") % camp.rounds
 	_info.text = (
 		tr("War chest: %d gold · next round in %d s · repairs %d gold per section, %d for the gate")

@@ -350,6 +350,7 @@ class Economy:
 	var tower_repair_percent: int
 	var repair_cost: int
 	var repair_discount_percent: int
+	var wall_repair_discount_percent: int
 	var gate_repair_multiplier: int
 	## A length of wall built anywhere on the field (FieldWorks).
 	var wall_upgrade_cost: int

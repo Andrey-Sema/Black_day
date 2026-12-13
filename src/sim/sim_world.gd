@@ -55,6 +55,7 @@ var player_captain_fell: bool = false
 var leader_squads: Array[SimSquad] = []
 var fit_cache: Dictionary = {}
 var army_balance: bool = false  ## enabled only by a recorded gameplay setup
+var castle_balance: bool = false  ## marker restoring current castle rules
 var siege_tuning: bool = false  ## current stats and siege rules, fixed by the replay setup
 
 ## Battle updates so far (a siege night skips them); used by the SimSchedule subtick counters.
@@ -254,7 +255,6 @@ func alive_count(team: int) -> int:
 	return count
 
 
-## Winning team id, DRAW when nobody is left, NO_WINNER while both sides fight.
 func get_winner() -> int:
 	if siege != null:
 		return siege.winner
