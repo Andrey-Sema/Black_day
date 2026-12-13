@@ -137,3 +137,19 @@ static func texture(kind: StringName, mask: bool) -> Texture2D:
 		else SliceRig.ROOT + kind + ("_atlas_mask.png" if mask else "_atlas.png")
 	)
 	return load(path) as Texture2D
+
+
+## The battlefield samples both halves from one GPU texture. A frame can never draw with
+## the body atlas of one draw and the textile coverage sampler of another.
+static func render_texture(kind: StringName) -> ImageTexture:
+	var body := texture(kind, false).get_image()
+	var mask := texture(kind, true).get_image()
+	assert(body.get_size() == mask.get_size(), "Soldier body and team mask must match.")
+	body.convert(Image.FORMAT_RGBA8)
+	mask.convert(Image.FORMAT_RGBA8)
+	var size := body.get_size()
+	var joined := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
+	var full := Rect2i(Vector2i.ZERO, size)
+	joined.blit_rect(body, full, Vector2i.ZERO)
+	joined.blit_rect(mask, full, Vector2i(size.x, 0))
+	return ImageTexture.create_from_image(joined)
