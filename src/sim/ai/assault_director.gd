@@ -410,7 +410,6 @@ func affordable(world: SimWorld, kinds: Array[StringName], start: int, limit: in
 	return &""
 
 
-## Raises up to [member extra_ladders] ladders: the main section first, then its neighbours.
 func _ladders(world: SimWorld, lane: int, limit: int) -> void:
 	var sections := world.siege.fortress.segments.size()
 	for i in extra_ladders:
