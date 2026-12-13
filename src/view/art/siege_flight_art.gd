@@ -50,19 +50,26 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 		if entry.profile.id == &"mortar" and not entry.sector():
 			direction = TowerArt.bearing(wall, entry)
 		mouth = FortressArtillery.launch(foot, layered, width, direction)
+	elif shot.look == ArquebusGallery.PROFILE:
+		mouth = ArquebusGallery.launch(TowerArt.tower_body(foot, entry, width), direction)
 	elif model != null:
 		var body := TowerArt.artillery_body(foot, shot.look, model, width)
 		mouth = TowerWeaponArt.launch(shot.look, body, foot.x, direction)
 	else:
 		var body := TowerArt.atlas_body(foot, kind, TowerArt.scale_for(entry), width)
-		var tip := TowerArt.GUN_EXIT if kind == TowerArt.Kind.GUN else TowerArt.BOLT_EXIT
-		mouth = BattleSpace.facing_x(body.position + body.size * tip, foot.x, direction)
+		if shot.look == &"crossbow":
+			mouth = DefenseTowerDress.bolt_tip(body, TowerArt.scale_for(entry), foot.x, direction)
+		else:
+			var tip := TowerArt.GUN_EXIT if kind == TowerArt.Kind.GUN else TowerArt.BOLT_EXIT
+			mouth = BattleSpace.facing_x(body.position + body.size * tip, foot.x, direction)
 	return mouth - flight(shot, shot.start_tick)
 
 
 static func launch_bearing(siege: SiegeBattle, shot: SiegeShot) -> float:
 	if shot.weapon_side != 0.0:
 		return shot.weapon_side
+	if shot.look == ArquebusGallery.PROFILE and not is_equal_approx(shot.point.x, shot.origin.x):
+		return signf(shot.point.x - shot.origin.x)
 	var wall := siege.fortress
 	if is_equal_approx(shot.origin.x, wall.x):
 		return 1.0

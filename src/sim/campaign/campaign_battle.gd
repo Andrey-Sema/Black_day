@@ -81,16 +81,16 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
 		var director := db.rules.director
-		var time_share := director.by_challenge(
-			director.challenge_deadline_percent, state.challenge
-		)
+		if not raid and not state.story_assault:
+			replay.setup[EnemyNecronomicon.LIMIT_V1] = true
+		var time := director.by_challenge(director.challenge_deadline_percent, state.challenge)
 		var share := scene_share(director, state)
 		StoryEnemyBudget.configure(state, db, raid, settings)
 		settings["mission"] = state.story_id
 		settings["opening"] = state.story_id == db.story.start
 		settings["escalation"] = state.days_before
 		settings["challenge"] = state.challenge
-		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time_share / 100
+		settings["deadline"] = DataConvert.to_int(mission["seconds"]) * time / 100
 		settings["waves"] = director.by_challenge(director.challenge_waves, state.challenge)
 		settings["extra_squads"] = (
 			director.by_challenge(director.challenge_extra_squads, state.challenge) * share / 100

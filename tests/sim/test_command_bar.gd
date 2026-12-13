@@ -47,6 +47,14 @@ func test_tower_and_trap_pages_always_arm_free_placement() -> void:
 	panel._choose_section(free_section)
 	panel.update_scenario(world, empty)
 	assert_eq(panel._tower_buttons.size(), world.siege.catalog.towers.size())
+	for profile: StringName in world.siege.catalog.towers:
+		var card := panel._tower_buttons[profile]
+		assert_true(card.icon != null, String(profile))
+		assert_eq(card.icon, UiIcons.tower(profile), String(profile))
+	for profile: StringName in FortressArtillery.PROFILES:
+		assert_eq(
+			panel._tower_buttons[profile].icon, FortressArtillery.icon(profile), String(profile)
+		)
 	assert_eq(panel._trap_buttons.size(), world.siege.catalog.traps.size())
 	var cannon := panel._tower_buttons[&"cannon"]
 	assert_false(cannon.disabled, "a free section takes a tower")

@@ -7,7 +7,9 @@ const CATAPULT_AXLE := Vector2(0.5325, 0.0603)
 const LEVER_AXLE := Vector2(0.163, 0.4944)
 const LEVER_CUP := Vector2(0.9357, 0.2135)
 const BALLISTA_EXIT := Vector2(0.981, 0.126)
-const REST_ANGLE: float = -0.27
+## Cocked: the loaded cup is behind the axle and the short counterweight faces the target.
+## Only the resting art changes; the real release still uses RELEASE_ANGLE and the same cup.
+const REST_ANGLE: float = -2.64
 const RELEASE_ANGLE: float = -1.17
 const FITTED_LEVER_WIDTH: float = 66.0
 
