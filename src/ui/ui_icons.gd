@@ -75,6 +75,9 @@ static func _unit_thumbnail(sheet: Texture2D) -> Texture2D:
 static func tower(profile: StringName) -> Texture2D:
 	var key := "tower:" + String(profile)
 	if not _cache.has(key):
+		if profile == ArquebusGallery.PROFILE:
+			_cache[key] = _crop(ArquebusGallery.ICON, Rect2())
+			return _cache[key]
 		var artillery := FortressArtillery.icon(profile)
 		if artillery != null:
 			_cache[key] = artillery
