@@ -30,12 +30,23 @@ const WEST: Array[Texture2D] = [
 	preload(ROOT + "mortar_weapon_left.png"),
 	preload(ROOT + "catapult_weapon_left.png"),
 ]
+const ICONS: Array[Texture2D] = [
+	preload(ROOT + "cannon_icon.png"),
+	preload(ROOT + "mortar_icon.png"),
+	preload(ROOT + "catapult_icon.png"),
+]
 const PROFILES: Array[StringName] = [&"cannon", &"mortar", &"catapult"]
 const BASE_WIDTH: Array[float] = [76.0, 89.0, 80.0]
 const RISE: Array[float] = [99.0, 75.0, 88.0]
 const CANNON_EXIT := Vector2(38.0, -47.0 / 3.0)
 const MORTAR_EXIT := Vector2(14.0, -22.0)
 const CATAPULT_AXLE := Vector2(0.5, -18.25)
+
+
+## A composed right-facing card image of the same body and weapon drawn on the field.
+static func icon(profile: StringName) -> Texture2D:
+	var slot := PROFILES.find(profile)
+	return ICONS[slot] if slot >= 0 else null
 
 
 static func index(entry: SiegeTower) -> int:
