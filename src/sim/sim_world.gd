@@ -55,9 +55,9 @@ var player_captain_fell: bool = false
 var leader_squads: Array[SimSquad] = []
 var fit_cache: Dictionary = {}
 var army_balance: bool = false  ## enabled only by a recorded gameplay setup
+var siege_tuning: bool = false  ## current stats and siege rules, fixed by the replay setup
 
-## Passes of the squad and soldier updates so far (ticks of the battle proper: a siege night
-## skips them). Subtick counters (SimSchedule) measure what they skipped in passes.
+## Battle updates so far (a siege night skips them); used by the SimSchedule subtick counters.
 var squad_passes: int = 0
 var unit_passes: int = 0
 ## A command landed this tick: every squad decides afresh (SquadCadence).

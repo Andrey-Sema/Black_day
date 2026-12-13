@@ -10,7 +10,7 @@ func test_current_foot_ranks_and_mounted_soldiers_have_ordered_march_paces() -> 
 	var paces: Array[float] = []
 	for id: StringName in [&"militia", &"swordsman", &"rondashier", &"greatsword", &"swordmaster"]:
 		paces.append(world.spawn_squad(id, 0, Vector2(500, 400), Vector2.RIGHT, 1).def.speed)
-	assert_eq(paces, [25.0, 22.5, 20.0, 18.5, 17.0])
+	assert_eq(paces, [26.25, 23.625, 21.0, 19.425, 17.85])
 	for line: Array in [
 		[&"slinger", &"archer", &"crossbowman", &"arquebusier", &"musketeer"],
 		[&"scout_rider", &"dragoon", &"reiter", &"winged_hussar", &"gendarme"],
@@ -35,10 +35,11 @@ func test_player_bonus_applies_to_spawns_but_does_not_leak_into_the_enemy() -> v
 	var enemy := world.squads[1]
 	var raw := db.get_unit(&"musketeer")
 	assert_eq(ally.members[0].hp, roundi(raw.max_hp * 1.15))
-	assert_eq(ally.def.damage, roundi(raw.damage * 1.07))
-	assert_eq(ally.def.melee_damage, roundi(raw.melee_damage * 1.07))
+	assert_eq(ally.def.damage, roundi(raw.damage * 1.07) + 1)
+	assert_eq(ally.def.melee_damage, roundi(raw.melee_damage * 1.07) + 1)
 	assert_eq(ally.drill.guard_percent, 7)
-	assert_eq(enemy.def.max_hp, roundi(raw.max_hp * db.rules.combat.enemy_health_percent / 100.0))
+	var prior_hp := roundi(raw.max_hp * db.rules.combat.enemy_health_percent / 100.0)
+	assert_eq(enemy.def.max_hp, roundi(prior_hp * 1.05))
 	assert_true(enemy.drill == null)
 	assert_eq(raw.max_hp, 136)
 	var hp := ally.members[0].hp
@@ -73,6 +74,7 @@ func test_recordings_without_balance_version_keep_their_original_units() -> void
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var replay := BattleSetup.sandbox_replay(9, false)
 	replay.setup.erase(SideStats.ARMY_BALANCE)
+	replay.setup.erase(SideStats.TUNING_V2)
 	replay.setup["left"] = {"captain": 1}
 	var world := BattleSetup.from_replay(db, replay)
 	var captain := world.squads[0]

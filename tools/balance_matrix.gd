@@ -4,9 +4,12 @@ extends SceneTree
 ## Usage: godot --headless -s res://tools/balance_matrix.gd -- --gold=1000 --seeds=3
 ## --full-rate: every decision on every tick (SimSchedule), to compare with the subticks.
 ## Add --rows=crossbowman,musketeer to compute only those rows (quick checks while tuning).
+## --side-balance enables army_balance_v1, --current-siege enables the current playable tuning.
 
 var max_seconds: int = 240
 var gap: float = 1800.0
+var side_balance: bool = false
+var current_siege: bool = false
 
 
 func _initialize() -> void:
@@ -16,6 +19,9 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--full-rate":
 			SimSchedule.full_rate(true)  # the reference: every decision on every tick
+		elif arg in ["--side-balance", "--current-siege"]:
+			side_balance = true
+			current_siege = arg == "--current-siege" or current_siege
 		elif arg.begins_with("--gold="):
 			gold = arg.trim_prefix("--gold=").to_int()
 		elif arg.begins_with("--seeds="):
@@ -38,6 +44,10 @@ func _initialize() -> void:
 	for id: StringName in ids:
 		header += " %s |" % id
 		divider += "---|"
+	if side_balance:
+		lines.append(
+			"Side tuning: %s (row = player)\n" % ("current" if current_siege else "previous")
+		)
 	lines.append(header)
 	lines.append(divider)
 	for row_id: StringName in ids:
@@ -66,7 +76,11 @@ func _cell(db: GameDB, row_id: StringName, col_id: StringName, gold: int, seeds:
 			rng_seed,
 			BattleSetup.army_for_gold(db, row_id, gold),
 			BattleSetup.army_for_gold(db, col_id, gold),
-			gap
+			gap,
+			BattleSetup.FIELD,
+			side_balance,
+			false,
+			current_siege
 		)
 		while (
 			world.get_winner() == SimWorld.NO_WINNER

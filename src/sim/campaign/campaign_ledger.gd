@@ -2,11 +2,10 @@ class_name CampaignLedger
 extends RefCounted
 ## Every change of a campaign's gold, with its reason and day. audit() replays the entries
 ## against the economy rules: the balance must add up, every entry must be one the game can
-## produce (salvage is capped in CampaignBattle; the ledger also bounds modified rewards by
-## gold_limit; income comes once a day, spending never adds gold) and the running balance
-## must stay within 0..gold_limit.
-## A hand-edited save or a memory editor that changes gold alone fails the audit, and even a
-## amounts above the broad limits and duplicate daily payouts are rejected.
+## produce (treasury capacity bounds any single credit; income comes once a day, spending
+## never adds gold) and the running balance must stay within the active treasury limit.
+## A save that changes gold alone fails the audit; amounts above the broad limits and
+## duplicate daily payouts are rejected.
 
 ## Opening entries (exactly one, first): a new campaign, a story scene carrying gold from the
 ## previous scene, or a save written before the ledger existed.
@@ -140,15 +139,8 @@ static func _check(
 			# Preserve ledgers signed before the tenement dawn payment fell from 120.
 			var rent := maxi(120, economy.tenement_daily) * economy.max_tenements
 			limit = Vector2i(0, economy.income + economy.market_income + rent)
-		"school_assault", "school_raid":
-			limit = Vector2i(0, economy.gold_limit)
-		"rent":
-			var most := CampaignBattle.MAX_RENT_KILLS * economy.tenement_kill_gold
-			limit = Vector2i(0, most * economy.max_tenements)
-		"assault":
-			limit = Vector2i(0, economy.gold_limit)
-		"raid":
-			limit = Vector2i(0, economy.gold_limit)
+		"school_assault", "school_raid", "rent", "assault", "raid", "spoils":
+			limit = Vector2i(0, maxi(economy.gold_limit, expedition_limit))
 		"stores":
 			limit = Vector2i(0, progress.story_warehouse_gold if progress != null else 0)
 		"ransom":
@@ -159,8 +151,6 @@ static func _check(
 			limit = Vector2i(0, Settlement.MAX_RESERVE * 100)
 		"village":
 			limit = Vector2i(0, Settlement.MAX_VILLAGE_TAX)
-		"spoils":
-			limit = Vector2i(0, EnemyCamp.MAX_SPOILS * 2)
 		"treasury":
 			limit = Vector2i(0, MAX_TREASURY)
 		"smithy":

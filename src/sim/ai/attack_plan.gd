@@ -224,7 +224,9 @@ func mark_march(
 			unit.pos = water.step(squad.anchor, unit.pos, unit.def.radius)
 		unit.prev_pos = unit.pos
 		world.grid.move(unit)
-	squad.march_speed = pace * SideStats.enemy_pace(world) / (squad.def.speed * squad.speed_factor)
+	squad.march_speed = (
+		pace * SideStats.enemy_soldier_pace(world) / (squad.def.speed * squad.speed_factor)
+	)
 
 
 static func march_to_marker(world: SimWorld, squad: SimSquad) -> bool:

@@ -25,13 +25,17 @@ var stage_end: int = 0
 ## Squads hired so far: spreads the newcomers over the courtyard.
 var hired: int = 0
 var powder: int = 0
-## Battle spoils share one allowance per round: kills and lucky finds never print unlimited gold.
+## Total spoils this round; old recordings also use it to enforce their round allowance.
 var round_spoils: int = 0
+var siege_tuning: bool
 
 var _gold := GuardedInt.new()
 
 
-func _init(p_rules: RulesCatalog.Director, p_economy: RulesCatalog.Economy) -> void:
+func _init(
+	p_rules: RulesCatalog.Director, p_economy: RulesCatalog.Economy, p_siege_tuning: bool = false
+) -> void:
+	siege_tuning = p_siege_tuning
 	rules = p_rules
 	economy = p_economy
 	gold = mini(rules.endless_start_gold, economy.gold_limit)
@@ -71,7 +75,8 @@ func buy_powder() -> void:
 
 
 func earn_spoils(amount: int) -> int:
-	var added := earn(mini(amount, rules.endless_spoils_cap - round_spoils))
+	var credit := amount if siege_tuning else mini(amount, rules.endless_spoils_cap - round_spoils)
+	var added := earn(credit)
 	round_spoils += added
 	return added
 
@@ -82,7 +87,13 @@ func record_kill(def: UnitDef) -> void:
 	var loot := roundi(economy.loot_per_kill)
 	if not bounty.is_empty():
 		loot += bounty[clampi(def.tier - 1, 0, bounty.size() - 1)]
+	if siege_tuning:
+		loot += economy.battle_kill_gold_add
 	earn_spoils(loot)
+
+
+func repair_price() -> int:
+	return CampaignFort.repair_base(economy, siege_tuning)
 
 
 ## Called by the director after it sends wave [param waves]: the last wave of a round starts

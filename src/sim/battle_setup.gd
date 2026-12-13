@@ -35,6 +35,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"allied_walkaround_v1": true,
 		TOUGHER_ENGINES: has_fortress,
 		SideStats.ARMY_BALANCE: true,
+		SideStats.TUNING_V2: true,
 	}
 	return replay
 
@@ -79,9 +80,11 @@ static func open_field(
 	field: Rect2 = FIELD,
 	army_balance: bool = false,
 	player_attacks: bool = false,
+	siege_tuning: bool = false,
 ) -> SimWorld:
 	var world := SimWorld.new(db, rng_seed, field)
 	world.army_balance = army_balance
+	world.siege_tuning = siege_tuning
 	world.attacker_controlled = player_attacks
 	deploy(world, 0, left_army, field.get_center().x - gap * 0.5, Vector2.RIGHT)
 	deploy(world, 1, right_army, field.get_center().x + gap * 0.5, Vector2.LEFT)
@@ -115,7 +118,8 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		field.size.x - 2.0 * FRONT_OFFSET,
 		field,
 		balance,
-		balance and reverse
+		balance and reverse,
+		DataConvert.to_bool(replay.setup.get(SideStats.TUNING_V2))
 	)
 	var holds: Variant = replay.setup.get("left_holds", false)
 	if holds is bool and holds:
@@ -141,7 +145,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 				raid
 			)
 			if DataConvert.to_bool(replay.setup.get("endless")) and db.factions != null:
-				world.commander.make_endless(db.rules.economy)
+				world.commander.make_endless(db.rules.economy, world.siege_tuning)
 				world.siege.toggle_night_repair()  # paid automatic repairs are opt-in
 				world.siege.incidents = SiegeIncidents.new(db.rules.events, {"friendly_only": true})
 				world.front = Battlefront.new(

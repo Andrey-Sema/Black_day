@@ -102,7 +102,7 @@ func test_kills_fill_the_war_chest_by_tier() -> void:
 	var victim := squad.members[0]
 	Combat.apply_damage(world, victim, victim.hp + 10, victim.pos)
 	var per_kill := roundi(db.rules.economy.loot_per_kill) + db.rules.economy.kill_bounty[3]
-	assert_eq(camp.gold - gold, per_kill, "loot plus the tier-4 bounty")
+	assert_eq(camp.gold - gold, per_kill + 1, "loot, tier-4 bounty and flat coin")
 
 
 func _endless(seed_value: int) -> SimWorld:
@@ -175,8 +175,10 @@ func test_powder_is_shared_between_endless_towers_and_refilled_at_night() -> voi
 	assert_eq(camp.powder, stock - camp.economy.powder_per_shot)
 
 
-func test_spoils_share_a_finite_budget_even_when_more_enemies_keep_dying() -> void:
-	var world := _endless(23)
+func test_legacy_spoils_still_share_the_recorded_finite_budget() -> void:
+	var replay := BattleSetup.endless_replay(23, 0, 0)
+	replay.setup.erase(SideStats.TUNING_V2)
+	var world := BattleSetup.from_replay(db, replay)
 	var camp := world.commander.camp
 	var gold := camp.gold
 	for i in 2000:

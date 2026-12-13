@@ -410,7 +410,7 @@ static func _field_work(
 	if not at.is_finite() or cost <= 0:
 		return "Choose a spot on the field."
 	if action == SiegeCommand.Action.REPAIR_FIELD_WALL:
-		cost = Doctrine.discount(state, "repair_percent", cost)
+		cost = CampaignTowerRepair.price(state)
 	elif action != SiegeCommand.Action.UPGRADE_WALL:
 		cost = Doctrine.discount(state, "fort_percent", cost)
 	if state.gold < cost:
@@ -486,9 +486,21 @@ static func repair_amount(state: CampaignState) -> int:
 	return amount * (100 + Settlement.repair_bonus(state)) / 100
 
 
-static func repair_price(economy: RulesCatalog.Economy, wall: SiegeSegment) -> int:
-	var multiplier := economy.gate_repair_multiplier if wall.gate and wall.hp < wall.max_hp else 1
-	return economy.repair_cost * multiplier
+## Current gold price of wall and tower work, before any doctrine; gates are exempt.
+static func repair_base(economy: RulesCatalog.Economy, siege_tuning: bool = true) -> int:
+	if not siege_tuning:
+		return economy.repair_cost
+	return maxi(1, roundi(economy.repair_cost * (100 - economy.repair_discount_percent) / 100.0))
+
+
+static func repair_price(
+	economy: RulesCatalog.Economy, wall: SiegeSegment, siege_tuning: bool = true
+) -> int:
+	if wall.gate:
+		return (
+			economy.repair_cost * (economy.gate_repair_multiplier if wall.hp < wall.max_hp else 1)
+		)
+	return repair_base(economy, siege_tuning)
 
 
 ## Preparation costs, with tower and trap prices taken from their profiles.
@@ -497,7 +509,7 @@ static func cost_of(
 ) -> int:
 	match action:
 		SiegeCommand.Action.REPAIR, SiegeCommand.Action.REPAIR_FIELD_WALL:
-			return economy.repair_cost
+			return repair_base(economy)
 		SiegeCommand.Action.UPGRADE_WALL:
 			return economy.wall_upgrade_cost
 		SiegeCommand.Action.BUILD_TOWER, SiegeCommand.Action.BUILD_TRAP:

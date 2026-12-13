@@ -227,7 +227,8 @@ func _show_roster_card() -> void:
 	for row: Dictionary in _state.roster:
 		if str(DataConvert.to_int(row["id"])) == id:
 			var def := _db.get_unit(StringName(str(row["kind"])))
-			var battle_def := SideStats.player_type(def, _db.rules.combat.player_speed_percent)
+			var combat := _db.rules.combat
+			var battle_def := SideStats.player_type(def, combat.player_speed_percent, true, combat)
 			_card.show_unit(battle_def, _state.hire_price(def), _db)
 
 
@@ -429,7 +430,7 @@ func _describe_tile(tile: Button) -> void:
 		rows = [[tr("Shipment"), str(_state.powder_shipment())], [tr("In store"), stored]]
 	elif _state != null and fixed == FIX_REPAIR:
 		kind = &"repair"
-		rows = [[tr("Per section"), tr("%d g") % _state.economy.repair_cost]]
+		rows = [[tr("Per section"), tr("%d g") % CampaignTowerRepair.price(_state)]]
 	elif fixed in [FIX_TOWERS, FIX_FORTIFY, FIX_DEMOLISH]:
 		kind = &"build"
 	elif tile.has_meta("offer"):
