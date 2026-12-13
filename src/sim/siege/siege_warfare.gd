@@ -218,20 +218,17 @@ static func _tower(world: SimWorld, siege: SiegeBattle, tower: SiegeTower) -> vo
 			tower.ready_at = world.tick + reload_ticks(siege.tower_rate, tower.profile.period)
 		return
 	var auto := tower.automatic_gun(siege)
-	var choice := (
-		TowerTargeting.closest(world, siege, tower, point, reach)
-		if auto
-		else TowerTargeting.pick(
-			world,
-			siege,
-			point,
-			reach,
-			mode,
-			tower.profile.splash,
-			siege.scratch,
-			tower.profile.id,
-			tower
-		)
+	var choice := TowerTargeting.pick(
+		world,
+		siege,
+		point,
+		reach,
+		mode,
+		tower.profile.splash,
+		siege.scratch,
+		tower.profile.id,
+		tower,
+		auto
 	)
 	if auto:
 		var tracked := choice.point()

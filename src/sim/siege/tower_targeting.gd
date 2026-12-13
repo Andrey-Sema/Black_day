@@ -87,7 +87,8 @@ static func pick(
 	splash: float,
 	query: Array[SimUnit],
 	kind: StringName = &"",
-	tower: SiegeTower = null
+	tower: SiegeTower = null,
+	rotating: bool = false
 ) -> Choice:
 	var choice := Choice.new()
 	var best := 0.0
@@ -100,7 +101,7 @@ static func pick(
 			continue
 		var cap := reach + 85.0 if engine.marked_until > world.tick else reach
 		var distance := engine.pos.distance_to(point)
-		if distance > cap or (tower != null and not tower.covers(point, engine.pos)):
+		if distance > cap or not _can_fire(tower, point, engine.pos, rotating):
 			continue
 		var score := (
 			engine_threat(engine, mode, world.tick) * engine_bonus / (1.0 + distance / reach)
@@ -115,7 +116,7 @@ static func pick(
 		if unit.team == 0 or not unit.is_alive():
 			continue
 		var distance_sq := unit.pos.distance_squared_to(point)
-		if distance_sq > reach_sq or (tower != null and not tower.covers(point, unit.pos)):
+		if distance_sq > reach_sq or not _can_fire(tower, point, unit.pos, rotating):
 			continue
 		var score := unit_threat(world, siege, unit) / (1.0 + sqrt(distance_sq) / reach)
 		if profile != null:
@@ -129,6 +130,12 @@ static func pick(
 			choice.unit = unit
 			choice.machine = null
 	return choice
+
+
+static func _can_fire(tower: SiegeTower, origin: Vector2, at: Vector2, rotating: bool) -> bool:
+	if tower == null:
+		return true
+	return tower.auto_can_face(at - origin) if rotating else tower.covers(origin, at)
 
 
 ## How well a tower of [param profile] wounds a soldier of [param def]: its damage on him over

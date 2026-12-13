@@ -38,6 +38,22 @@ func test_open_field_cannon_tracks_the_nearest_enemy_and_keeps_the_old_shot_dire
 	assert_true(world.tick < cannon.ready_at)
 
 
+func test_automatic_guns_still_prioritize_an_engine_over_a_closer_straggler() -> void:
+	var world := _world()
+	var cannon := _tower(world, &"cannon")
+	world.spawn_squad(&"militia", 1, AT - Vector2(75, 0), Vector2.RIGHT, 1)
+	var engine := SiegeMachine.new(1, _db.siege.machines[&"catapult"], 3, AT + Vector2(225, 0))
+	engine.state = SiegeMachine.State.WORK
+	engine.ready_at = 999
+	world.siege.machines.append(engine)
+	SiegeWarfare.update(world, world.siege)
+	assert_eq(world.siege.shots.size(), 1)
+	if not world.siege.shots.is_empty():
+		assert_eq(world.siege.shots[0].kind, SiegeShot.Target.MACHINE)
+		assert_eq(world.siege.shots[0].target_id, engine.id)
+	assert_eq(cannon.weapon_side(), 1.0)
+
+
 func test_an_empty_cannon_still_tracks_without_firing() -> void:
 	var world := _world()
 	var cannon := _tower(world, &"cannon")
