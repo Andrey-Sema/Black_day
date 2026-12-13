@@ -35,6 +35,7 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"talk": true,
 		"allied_walkaround_v1": true,
 		TOUGHER_ENGINES: has_fortress,
+		SiegeBattle.AUTO_GUNS: has_fortress,
 		SideStats.ARMY_BALANCE: true,
 		SideStats.TUNING_V2: true,
 		CASTLE_BALANCE: true,
@@ -131,6 +132,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		var adaptive := replay.setup.has("commander")
 		var stronger := DataConvert.to_bool(replay.setup.get(TOUGHER_ENGINES))
 		SiegeSetup.install(world, not adaptive and not reverse, stronger and not reverse)
+		world.siege.auto_guns = DataConvert.to_bool(replay.setup.get(SiegeBattle.AUTO_GUNS))
 		world.siege.west_support_v2 = (
 			world.siege.fortress.west_field
 			and DataConvert.to_bool(replay.setup.get(SiegeBattle.WEST_SUPPORT_V2))
@@ -171,6 +173,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			var campaign: Variant = replay.setup.get("campaign")
 			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
 				CampaignBattle.install(world, campaign as Dictionary)
+				CatapultQuota.configure(world, str((campaign as Dictionary).get("mission", "")))
 			# Waves march in from the field edge: the clock covers that walk. The enemy marches
 			# slower than its unit rows say (SideStats): the whole assault takes longer.
 			world.siege.assault_end = SideStats.slow_clock(

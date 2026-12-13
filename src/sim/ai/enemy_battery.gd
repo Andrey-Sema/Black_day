@@ -33,7 +33,10 @@ static func deploy(world: SimWorld, director: AssaultDirector, limit: int) -> in
 	var before := world.siege.machines.size()
 	for i in wanted(world, director):
 		var lane := lanes[i % lanes.size()]
-		director.field_engine(world, KINDS[i % KINDS.size()], lane, limit, DISTANCE + 35.0 * i)
+		var kind := KINDS[i % KINDS.size()]
+		if not world.siege.catapult_quota.allows(kind):
+			kind = &"ballista"  # the act's catapults are all out: a ballista takes the place
+		director.field_engine(world, kind, lane, limit, DISTANCE + 35.0 * i)
 	var fielded := world.siege.machines.size() - before
 	if fielded > 0:
 		AssaultDirector.announce(world, "Enemy engines take aim at your towers (%d)", [fielded])

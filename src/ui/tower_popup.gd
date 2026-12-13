@@ -20,6 +20,7 @@ const REVIEW_NOTES: Dictionary[DefenseReview.Issue, String] = {
 
 ## Turns the player asked for (the tutorial waits for one).
 var turns: int = 0
+var aim_inspections: int = 0
 
 var _site: int = -1
 var _ring_site: int = -1
@@ -111,6 +112,8 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 	_section = tower.section
 	_site = tower.site
 	_point = tower.ground
+	if tower.sector():
+		aim_inspections += 1
 	_show_defense_report(world, tower)
 	show()
 	return true
@@ -189,6 +192,11 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 	var shot := tower.powder_cost(world.db.rules.economy)
 	if powder >= 0 and shot > powder:
 		_condition.text += "\n" + tr("Not enough gunpowder")
+	if tower.sabotaged_until > world.tick:
+		var left := ceili(float(tower.sabotaged_until - world.tick) / SimWorld.TICK_RATE)
+		_condition.text += "\n" + tr("Sabotaged: silent for %d s") % left
+	elif not tower.on_field() and siege.fortress.segment(tower.section).captured:
+		_condition.text += "\n" + tr("The enemy holds this section: the tower is silent")
 	var preparing := state != null and state.can_manage()
 	var camp := world.commander.camp if world.commander != null else null
 	var at_battle := (
@@ -202,8 +210,10 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		_refresh_truce(world, tower, full)
 	_refresh_upgrade(_power, tower, SiegeTower.Branch.POWER, state, preparing, at_battle)
 	_refresh_upgrade(_range, tower, SiegeTower.Branch.RANGE, state, preparing, at_battle)
-	_aim_row.visible = tower.sector()
-	if tower.sector():
+	_aim_row.visible = tower.sector() and not tower.automatic_gun(siege)
+	if tower.automatic_gun(siege):
+		_condition.text += "\n" + tr("Auto aim: nearest enemy")
+	if _aim_row.visible:
 		_condition.text += (
 			"\n" + tr("Field of fire %d°, turned %+d°") % [roundi(tower.profile.arc), tower.aim]
 		)

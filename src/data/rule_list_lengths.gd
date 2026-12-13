@@ -16,6 +16,7 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"director.story_assault_bonus": StoryCatalog.ACT_COUNT,
 	"director.story_defense_grant": StoryCatalog.ACT_COUNT,
 	"director.story_garrison_squads": StoryCatalog.ACT_COUNT,
+	"director.story_catapult_cap": StoryCatalog.ACT_COUNT,
 	"director.story_first_day_gold": StoryCatalog.ROUTE_DEPTH_COUNT,
 	"director.story_last_day_gold": StoryCatalog.ROUTE_DEPTH_COUNT,
 	"director.raid_percent": 3,

@@ -83,7 +83,7 @@ func test_every_trade_has_its_painted_house_and_workplace() -> void:
 	)
 
 
-func test_a_raid_leaves_two_cottages_burning() -> void:
+func test_the_artist_can_preview_two_burning_cottages() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var wall := SiegeFortress.new(db.siege, db.siege.march_field())
 	var scene := CountryScene.named("default")
@@ -176,3 +176,22 @@ func test_a_two_front_field_puts_the_village_in_quarters_under_the_long_walls() 
 	assert_false(life.poke(home), "nobody comes out while the enemy is about")
 	await frames(1)
 	life.queue_free()
+
+
+func test_the_campaign_uses_the_intact_village_after_a_raid() -> void:
+	var scene := load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene
+	var sandbox := scene.instantiate()
+	var hud := sandbox.get("_hud") as BattleHud
+	hud.menu.allow_quit = false
+	tree.root.add_child(sandbox)
+	await frames(2)
+	sandbox.set_process(false)
+	sandbox.set("scenario", 0)
+	var campaign := sandbox.get("_campaign") as CampaignFlow
+	campaign.state.phase = CampaignState.Phase.NIGHT
+	campaign.state.raided = true
+	sandbox.call("_show_village")
+	var ground := sandbox.get("_ground") as StonewatchGround
+	var village: Vector2i = ground.get("_village")
+	assert_eq(village.y, 0, "a real campaign night never selects the burning art")
+	sandbox.free()

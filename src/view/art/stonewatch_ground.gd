@@ -81,10 +81,9 @@ func render_battle(camera: Rect2, world: SimWorld, alpha: float, scene_id: Strin
 
 
 ## The keep's village this frame: house [param level] (CountrysideVillage), [param folk]
-## villagers out and about in [param peaceful] times (indoors otherwise), and whether last
-## night's raid [param plundered] it.
-func set_village(level: int, folk: int, peaceful: bool, plundered: bool) -> void:
-	_village = Vector2i(level, 1 if plundered else 0)
+## villagers out and about in [param peaceful] times (indoors otherwise).
+func set_village(level: int, folk: int, peaceful: bool) -> void:
+	_village = Vector2i(level, 0)
 	_country.villagers.show_folk(folk, peaceful)
 
 

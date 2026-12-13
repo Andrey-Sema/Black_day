@@ -21,11 +21,13 @@ const TOO_CLOSE: String = "too close to another tower"
 const POWDER_SETBACK: float = 300.0
 const POWDER_SIDE: float = 170.0
 const WEST_SUPPORT_V2: String = "west_support_v2"
+const AUTO_GUNS: String = "tower_auto_guns_v1"
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
 ## Direction-neutral support and gate hazards. Versioned so old western replays stay valid.
 var west_support_v2: bool
+var auto_guns: bool = false
 var enemy_engine_hp_percent: int = 100
 var machines: Array[SiegeMachine] = []
 ## Towers by site (field y along the wall, px); several may share a wall section.
@@ -80,6 +82,7 @@ var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
 var scratch: Array[SimUnit] = []  ## reusable buffer for grid searches (TowerTargeting)
+var catapult_quota := CatapultQuota.new()  ## catapults the attackers may still bring
 var _next_engine_id: int = 1
 var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
@@ -109,6 +112,8 @@ func add_machine(
 	kind: StringName, section: int, position: Vector2, hostile: bool = false
 ) -> SiegeMachine:
 	var machine := SiegeMachine.new(_next_engine_id, catalog.machines[kind], section, position)
+	if hostile:
+		catapult_quota.count(kind)
 	if hostile and machine.profile.mode in [&"access", &"ram", &"lob", &"bolt", &"ball"]:
 		machine.max_hp = (machine.max_hp * enemy_engine_hp_percent + 50) / 100
 		machine.hp = machine.max_hp

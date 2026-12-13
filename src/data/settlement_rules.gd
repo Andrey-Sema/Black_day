@@ -13,10 +13,10 @@ var house_daily_reserve: int
 var house_caps: Array[int] = []
 ## The village outside the walls (0.20.0): [member village_folk] villagers by house level
 ## 0..6 (the village grows with the keep's houses), each paying [member village_tax] gold every
-## morning; a morning after a night raid the plundered village pays
-## [member village_raid_percent] percent less.
+## morning, regardless of the night raid.
 var village_folk: Array[int] = []
 var village_tax: int
+## Retained as a compatibility key for existing rulesheets, no longer used in campaigns.
 var village_raid_percent: int
 ## Price of the next house level on top of economy.building_cost.house.
 var house_price_step: int

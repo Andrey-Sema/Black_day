@@ -21,6 +21,9 @@ var heat_until: int = 0
 var ready_at: int = 0
 ## Struck by an enemy engine: no repairs (sapper tower, sappers, paid) until this tick.
 var struck_until: int = 0
+## Saboteurs put the tower out of action until this tick (SiegeIncidents): it holds its
+## shot (ready_at) and the view shows it idle, not frozen mid-release.
+var sabotaged_until: int = 0
 ## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
 var ground: Vector2 = Vector2.INF
 ## Original ring turrets target outward, cannot fire across the courtyard and are not upgrades.
@@ -76,6 +79,26 @@ func sector() -> bool:
 ## Unit vector of where the tower points.
 func facing() -> Vector2:
 	return _facing
+
+
+## Cannons and bombards turn themselves; the throwing and bolt engines keep manual sectors.
+func automatic_gun(siege: SiegeBattle) -> bool:
+	return siege.auto_guns and profile.mode == &"ball" and not ring_turret
+
+
+func auto_can_face(target_offset: Vector2) -> bool:
+	# A terrace can turn all round; an emplacement in the curtain has no inner embrasure.
+	return on_field() or target_offset.dot(_outward) >= 0.0
+
+
+func track(target_offset: Vector2) -> void:
+	if target_offset.length_squared() >= 1.0:
+		aim = posmod(roundi(rad_to_deg(_outward.angle_to(target_offset))) + 180, 360) - 180
+
+
+func weapon_side() -> float:
+	var horizontal := _outward.x if absf(_facing.x) < 0.001 else _facing.x
+	return -1.0 if horizontal < 0.0 else 1.0
 
 
 ## Whether [param target] lies in the field of fire of the tower standing at [param from]:

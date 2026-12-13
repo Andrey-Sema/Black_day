@@ -114,12 +114,13 @@ func _draw() -> void:
 	var area := _area()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("262b24"))
 	draw_rect(area, Color("444a34"))
-	if _terrain_uv.has_area():
+	var painted := terrain_part(_terrain_uv, area)
+	if painted.size() == 2:
 		var tex_size := StonewatchGround.VALLEY.get_size()
 		draw_texture_rect_region(
 			StonewatchGround.VALLEY,
-			area,
-			Rect2(_terrain_uv.position * tex_size, _terrain_uv.size * tex_size),
+			painted[0],
+			Rect2(painted[1].position * tex_size, painted[1].size * tex_size),
 			Color("818572")
 		)
 	_draw_terrain()
@@ -141,6 +142,17 @@ func _draw() -> void:
 
 	for point in _heroes:
 		HeroMarker.draw_on(self, _to_map(point), 5.5)
+
+
+## The part of the valley picture that lies on the map: [destination in [param area], its
+## UV rect], or empty. The field can reach past the picture (the courtyard west of the wall);
+## drawing the whole [param uv] would smear the picture's edge pixels across that strip.
+static func terrain_part(uv: Rect2, area: Rect2) -> Array[Rect2]:
+	var inside := uv.intersection(Rect2(0.0, 0.0, 1.0, 1.0))
+	if not uv.has_area() or not inside.has_area():
+		return []
+	var start := area.position + (inside.position - uv.position) / uv.size * area.size
+	return [Rect2(start, inside.size / uv.size * area.size), inside]
 
 
 func _draw_terrain() -> void:

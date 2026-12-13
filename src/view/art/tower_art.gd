@@ -105,8 +105,8 @@ static func centered(wall: SiegeFortress, entry: SiegeTower, block: SiegeSegment
 static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
 	if entry.hp <= 0 or variant(entry) not in [Kind.GUN, Kind.BOLT]:
 		return 1.0
-	if entry.on_field():
-		return -1.0 if entry.facing().x < 0.0 else 1.0
+	if entry.on_field() or entry.aim != 0:
+		return entry.weapon_side()
 	var block := wall.segment(entry.section)
 	return -1.0 if block != null and wall.outward(block).x < 0.0 else 1.0
 
@@ -216,6 +216,7 @@ static func paint_weapon(
 	var body := artillery_body(foot, entry.profile.id, own, module_width(siege, entry))
 	var block := siege.fortress.segment(entry.section)
 	var operable := entry.on_field() or (block != null and not block.captured)
+	operable = operable and entry.sabotaged_until <= int(time)
 	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
 	var direction := bearing(siege.fortress, entry)
 	var facing := Transform2D(

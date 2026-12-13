@@ -56,6 +56,8 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 
 
 static func launch_bearing(siege: SiegeBattle, shot: SiegeShot) -> float:
+	if shot.weapon_side != 0.0:
+		return shot.weapon_side
 	var wall := siege.fortress
 	if is_equal_approx(shot.origin.x, wall.x):
 		return 1.0

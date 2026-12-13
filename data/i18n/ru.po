@@ -5023,8 +5023,8 @@ msgstr "Механизм ворот сломан: почините его меж
 msgid "Saboteurs! A tower was blown up (%d damage)"
 msgstr "Диверсанты! Взорвана башня (%d урона)"
 
-msgid "Saboteurs! A tower is out of action for the day"
-msgstr "Диверсанты! Башня выведена из строя до конца дня"
+msgid "Saboteurs! A tower is out of action for %d s"
+msgstr "Диверсанты! Башня выведена из строя на %d с"
 
 msgid "Saboteurs! A blast at the castle (%d damage)"
 msgstr "Диверсанты! Взрыв у замка (%d урона)"
@@ -6760,8 +6760,8 @@ msgstr "Ворота заклинило в открытом положении. 
 msgid "Saboteurs have damaged a defensive tower. Check the wall and prepare another firing position."
 msgstr "Диверсанты повредили башню. Осмотрите стену и подготовьте запасную огневую позицию."
 
-msgid "A defensive tower cannot fire for the rest of this assault."
-msgstr "Башня не сможет стрелять до конца штурма."
+msgid "A defensive tower holds its fire until its crew clears the damage."
+msgstr "Башня молчит, пока расчёт устраняет повреждения."
 
 msgid "The blast damaged the castle directly. Keep attackers away from the courtyard."
 msgstr "Взрыв повредил сам замок. Не подпускайте противника ко двору."
@@ -9369,6 +9369,24 @@ msgstr "Башня крепостного кольца"
 
 msgid "A castle turret fell"
 msgstr "Башня крепостного кольца пала"
+
+msgid "This gun aims automatically."
+msgstr "Это орудие наводится автоматически."
+
+msgid "Auto aim: nearest enemy"
+msgstr "Автонаведение: ближайший враг"
+
+msgid "Click a siege tower to see how it aims. Cannons and bombards turn towards the nearest enemy. Turn catapults and ballistas with the arrows in their menu."
+msgstr "Нажмите на осадную башню, чтобы узнать, как она наводится. Пушки и бомбарды сами поворачиваются к ближайшему врагу. Катапульты и баллисты поворачивайте стрелками в их меню."
+
+msgid "Aims at the nearest reachable enemy."
+msgstr "Само наводится на ближайшего врага в зоне огня."
+
+msgid "Sabotaged: silent for %d s"
+msgstr "Диверсия: башня молчит ещё %d с"
+
+msgid "The enemy holds this section: the tower is silent"
+msgstr "Участок захвачен врагом: башня молчит"
 
 msgid "Rebuild"
 msgstr "Восстановить"

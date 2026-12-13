@@ -25,8 +25,9 @@ func test_every_field_has_a_range_and_every_range_a_field() -> void:
 		for key in RulesCatalog.field_keys(section):
 			var path := "%s.%s" % [section_name, key]
 			declared[path] = true
-			assert_true(RulesCatalog.LIMITS.has(path), "no range for " + path)
-	for path: String in RulesCatalog.LIMITS:
+			var ranged := RulesCatalog.LIMITS.has(path) or RulesCatalog.TOWN_LIMITS.has(path)
+			assert_true(ranged, "no range for " + path)
+	for path: String in RulesCatalog.LIMITS.merged(RulesCatalog.TOWN_LIMITS):
 		assert_true(declared.has(path), "range without a field: " + path)
 	for path: String in RulesCatalog.LIST_LENGTHS:
 		assert_true(declared.has(path), "length without a field: " + path)

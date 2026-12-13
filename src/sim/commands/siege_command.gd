@@ -194,6 +194,8 @@ func _validate_aim(siege: SiegeBattle) -> String:
 	var tower := _target_tower(siege)
 	if tower == null or tower.hp <= 0:
 		return "select a tower"
+	if tower.automatic_gun(siege):
+		return "This gun aims automatically."
 	return "" if tower.sector() else "this tower shoots all round"
 
 

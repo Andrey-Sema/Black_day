@@ -1,7 +1,8 @@
 class_name RulesCatalog
 extends RefCounted
 ## Gameplay numbers outside unit rows, read from data/rules.json into typed sections. Every
-## field is required and range-checked ([constant LIMITS]); _ticks fields are seconds in JSON.
+## field is required and range-checked ([constant LIMITS], [constant TOWN_LIMITS]); _ticks
+## fields are seconds in JSON.
 
 const PATH: String = "res://data/rules.json"
 const TICKS_SUFFIX: String = "_ticks"
@@ -9,8 +10,9 @@ const SECONDS_SUFFIX: String = "_seconds"
 ## Largest share of a story mission's assault length a challenge may ask for (percent).
 const MAX_DEADLINE_PERCENT: int = 450
 
-const LIMITS := RulesLimits.LIMITS
 const LIST_LENGTHS := RuleListLengths.LIST_LENGTHS
+const LIMITS := RulesLimits.LIMITS
+const TOWN_LIMITS := TownRuleLimits.LIMITS
 
 
 ## Melee and missile modifiers applied on top of the unit table (section "combat").
@@ -229,6 +231,8 @@ class Director:
 	var story_defense_grant: Array[int] = []
 	var story_garrison_percent: int
 	var story_garrison_squads: Array[int] = []
+	## Story defense, per act: catapults the attackers bring in one siege (-1: any).
+	var story_catapult_cap: Array[int] = []
 	var story_assault_min_seconds: int
 	var story_first_day_gold: Array[int] = []
 	var story_last_day_gold: Array[int] = []
@@ -569,11 +573,12 @@ func _valid_number(path: String, raw: Variant, limit_key: String = "") -> bool:
 		errors.append("rules.%s: expected a number, got %s" % [path, raw])
 		return false
 	var key := path if limit_key.is_empty() else limit_key
-	if not LIMITS.has(key):
+	var ranges := LIMITS if LIMITS.has(key) else TOWN_LIMITS
+	if not ranges.has(key):
 		errors.append("rules.%s: no range declared in RulesLimits.LIMITS" % key)
 		return false
 	var value := DataConvert.to_float(raw)
-	var limit: Vector2 = LIMITS[key]
+	var limit: Vector2 = ranges[key]
 	if value < limit.x or value > limit.y:
 		errors.append("rules.%s: %s is outside %s..%s" % [path, raw, limit.x, limit.y])
 		return false
