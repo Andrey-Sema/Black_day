@@ -9,6 +9,8 @@ signal requested(kind: StringName, price: int)
 
 var _title := Label.new()
 var _info := Label.new()
+var _notice := Label.new()
+var _inspected: StringName = &""
 var _hires := GridContainer.new()
 var _buttons: Dictionary[StringName, Button] = {}
 var _prices: Dictionary[StringName, int] = {}
@@ -43,6 +45,10 @@ func _init() -> void:
 	body.add_child(_title)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(_info)
+	_notice.add_theme_color_override("font_color", Color("e0b45f"))
+	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notice.hide()
+	body.add_child(_notice)
 	_toggle.pressed.connect(_toggle_roster)
 	body.add_child(_actions)
 	_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -102,12 +108,12 @@ func refresh(world: SimWorld, state: CampaignState, show: bool = true) -> void:
 		var quoted := supplies.raid_price(kind)
 		_prices[kind] = quoted if quoted >= 0 else state.hire_price(world.db.get_unit(kind))
 		button.text = "%s · %d g" % [UiText.unit(kind), _prices[kind]]
-		button.disabled = not refusal.is_empty() or quoted < 0 or quoted > gold
-		button.tooltip_text = (
-			tr(refusal)
-			if not refusal.is_empty()
-			else tr("%d soldiers") % world.db.get_unit(kind).squad_size
-		)
+		if refusal.is_empty() and quoted < 0:
+			refusal = "This squad is unavailable."
+		elif refusal.is_empty() and quoted > gold:
+			refusal = tr("You need %d more gold.") % (quoted - gold)
+		var hint := tr("%d soldiers") % world.db.get_unit(kind).squad_size
+		_set_availability(kind, hint, refusal)
 
 
 ## Expedition hires use only their sim-issued quotes, not keep prices or raid limits.
@@ -144,13 +150,20 @@ func _refresh_assault(world: SimWorld) -> void:
 		var price: int = _prices[kind]
 		var size := world.db.get_unit(kind).squad_size
 		button.text = "%s\n%s" % [name, tr("%d g") % price]
-		button.tooltip_text = "%s · %s · %s" % [name, tr("%d soldiers") % size, tr("%d g") % price]
-		button.disabled = left <= 0 or price > gold
+		var hint := "%s · %s · %s" % [name, tr("%d soldiers") % size, tr("%d g") % price]
+		var reason := ""
+		if left <= 0:
+			reason = tr("Free a squad slot before hiring.")
+		elif price > gold:
+			reason = tr("You need %d more gold.") % (price - gold)
+		_set_availability(kind, hint, reason)
 
 
 func _toggle_roster() -> void:
 	if _expedition:
 		_requested_open = not _requested_open
+		if not _requested_open:
+			_inspect(&"")
 		_update_roster_visibility()
 
 
@@ -171,6 +184,7 @@ func _build_filter() -> void:
 
 
 func _select_role(_index: int) -> void:
+	_inspect(&"")
 	_role = StringName(UiTiles.picker_value(_filter))
 	for kind: StringName in _buttons:
 		_buttons[kind].visible = _role == &"" or _roles.get(kind) == _role
@@ -209,12 +223,36 @@ func _add_button(id: StringName) -> void:
 		button.clip_text = true
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(func() -> void: requested.emit(id, _prices[id]))
+	button.pressed.connect(
+		func() -> void:
+			if not button.disabled:
+				requested.emit(id, _prices[id])
+	)
+	UiTiles.inspect_tile(button, _inspect.bind(id))
 	_hires.add_child(button)
 	_buttons[id] = button
 
 
+func _set_availability(kind: StringName, hint: String, reason: String) -> void:
+	var button := _buttons[kind]
+	button.disabled = not reason.is_empty()
+	button.set_meta("blocker", reason)
+	button.tooltip_text = UiHints.compose(hint, reason)
+	if _inspected == kind:
+		_inspect(kind)
+
+
+func _inspect(kind: StringName) -> void:
+	_inspected = kind
+	var reason := str(_buttons[kind].get_meta("blocker", "")) if _buttons.has(kind) else ""
+	_notice.text = ""
+	if not reason.is_empty():
+		_notice.text = "%s · %s" % [UiText.unit(kind), tr("Unavailable: %s") % tr(reason)]
+	_notice.visible = not reason.is_empty()
+
+
 func _clear() -> void:
+	_inspect(&"")
 	for button: Button in _buttons.values():
 		_hires.remove_child(button)
 		button.queue_free()

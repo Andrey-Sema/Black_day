@@ -20,10 +20,8 @@ var _section_buttons: Array[Button] = []
 var _section_info: Array[Label] = []
 var _tower_row := UiTiles.flow()
 var _trap_row := UiTiles.flow()
-var _tower_reason := Label.new()
 var _tower_card := StatCard.new()
 var _trap_card := StatCard.new()
-var _trap_reason := Label.new()
 var _section_id: int = 0
 var _site: int = -1  ## the spot on the wall clicked last (WallPopup), -1 for the middle
 var _active_gate: int = -1
@@ -39,6 +37,7 @@ var _preparation: CampaignState
 var _economy: RulesCatalog.Economy  ## set while fortification work is for sale
 var _gold: int = -1
 var _described_tower: SiegeProfile
+var _described_trap: SiegeProfile
 
 
 func _ready() -> void:
@@ -54,7 +53,6 @@ func _ready() -> void:
 	_build_gates()
 	_build_towers()
 	_build_traps()
-	_build_reasons()
 
 
 func _notification(what: int) -> void:
@@ -62,12 +60,6 @@ func _notification(what: int) -> void:
 		for page: Variant in [walls_page, towers_page, traps_page]:
 			if is_instance_valid(page) and (page as Node).get_parent() == null:
 				(page as Node).free()
-
-
-func _build_reasons() -> void:
-	for label: Label in [_tower_reason, _trap_reason]:
-		label.add_theme_color_override("font_color", Color("e0b45f"))
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _build_gates() -> void:
@@ -99,13 +91,14 @@ func _with_card(page: VBoxContainer, card: StatCard) -> VBoxContainer:
 func _explain(
 	card: StatCard, title: String, kind: StringName, why: String, picture: Texture2D
 ) -> void:
+	if card == _tower_card:
+		_described_tower = null
 	card.show_entry(tr(title), "", kind, "", [], tr(why), picture)
 
 
 func _build_towers() -> void:
 	var column := _with_card(towers_page, _tower_card)
 	column.add_child(_tower_row)
-	column.add_child(_tower_reason)
 	var field := _flow(column)
 	for entry: Array in [[SiegeCommand.WALL_ALONG, "Wall ↕"], [SiegeCommand.WALL_ACROSS, "Wall ↔"]]:
 		var piece := UiTiles.tile(str(entry[1]), "", &"build", UiTiles.SMALL_SIZE)
@@ -123,7 +116,6 @@ func _build_traps() -> void:
 	_section_row(traps_page)
 	var column := _with_card(traps_page, _trap_card)
 	column.add_child(_trap_row)
-	column.add_child(_trap_reason)
 	_button(_trap_row, ACTION.IGNITE_TRAP, "Light tar", &"danger")
 	var why := UiHints.SIEGE[ACTION.IGNITE_TRAP]
 	_buttons[ACTION.IGNITE_TRAP].mouse_entered.connect(
@@ -183,25 +175,28 @@ func _profile_buttons(
 		var button := UiTiles.tile(
 			tr(profile.title), "", &"build" if tower else &"traps", UiTiles.SMALL_SIZE
 		)
-		button.pressed.connect(_emit.bind(operation, profile.id))
+		button.pressed.connect(_place_profile.bind(button, operation, profile.id))
 		row.add_child(button)
 		row.move_child(button, buttons.size())
 		buttons[profile.id] = button
 		var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
 		UiTiles.set_icon(button, picture)
-		button.mouse_entered.connect(_show_profile.bind(profile, tower))
+		UiTiles.inspect_tile(button, _show_profile.bind(profile, tower))
 	if not profiles.is_empty():
 		_show_profile(profiles.values()[0] as SiegeProfile, tower)
 
 
+func _place_profile(button: Button, operation: SiegeCommand.Action, profile: StringName) -> void:
+	if not button.disabled:
+		_emit(operation, profile)
+
+
 func reason_for(action: SiegeCommand.Action, profile: StringName = &"") -> String:
 	var reason: String = _reasons.get(action, "")
-	if reason.is_empty() and action == ACTION.BUILD_TOWER and _preparation != null:
-		reason = CampaignSmithy.tower_refusal(_preparation, profile)
-	if reason.is_empty() and action == ACTION.BUILD_TOWER and _gold >= 0:
-		var price := tower_cost(profile)
-		if price > _gold:
-			return tr("This work costs %d gold.") % price
+	if reason.is_empty():
+		return UiAvailability.fortification(
+			_preparation, _economy, _sources, _gold, action, profile
+		)
 	return reason
 
 
@@ -217,7 +212,9 @@ func request(action: SiegeCommand.Action, profile: StringName = &"") -> void:
 func tower_cost(id: StringName) -> int:
 	if _economy == null or _sources == null or not _sources.towers.has(id):
 		return 0
-	return CampaignFort.cost_of(_economy, ACTION.BUILD_TOWER, _sources.towers[id])
+	return UiAvailability.fortification_cost(
+		_preparation, _economy, ACTION.BUILD_TOWER, _sources.towers[id]
+	)
 
 
 func selected_section() -> int:
@@ -331,8 +328,11 @@ func update_scenario(
 		for action in SiegeCommand.PREPARATION_ACTIONS:
 			_block(action, not camp.in_truce(), "Available during the night truce.")
 	_gold = (camp.gold if camp != null else gold) if _economy != null else -1
-	if previous_economy != _economy and _described_tower != null:
-		_show_profile(_described_tower, true)
+	if previous_economy != _economy:
+		if _described_tower != null:
+			_show_profile(_described_tower, true)
+		if _described_trap != null:
+			_show_profile(_described_trap, false)
 	for action: int in _buttons:
 		var reason: String = _reasons.get(action, "")
 		_buttons[action].disabled = not reason.is_empty()
@@ -366,10 +366,11 @@ func _profile_state(
 	profiles: Dictionary,
 	hints: Dictionary[StringName, String]
 ) -> void:
-	var reason: String = _reasons.get(operation, "")
-	var line := _tower_reason if operation == ACTION.BUILD_TOWER else _trap_reason
-	line.text = tr(reason)
-	line.visible = not reason.is_empty()
+	var tower := operation == ACTION.BUILD_TOWER
+	var described := _described_tower if tower else _described_trap
+	if described != null:
+		var card := _tower_card if tower else _trap_card
+		card.show_blocker(reason_for(operation, described.id))
 	for id: StringName in buttons:
 		var profile: SiegeProfile = profiles[id]
 		var hint: String = hints.get(profile.mode, UiHints.SIEGE[operation])
@@ -391,7 +392,13 @@ func _profile_state(
 func _price(operation: SiegeCommand.Action, profile: SiegeProfile) -> String:
 	if _economy == null:
 		return ""
-	var price := "\n" + tr("%d gold") % CampaignFort.cost_of(_economy, operation, profile)
+	var price := (
+		"\n"
+		+ (
+			tr("%d gold")
+			% UiAvailability.fortification_cost(_preparation, _economy, operation, profile)
+		)
+	)
 	if _preparation != null and operation == ACTION.BUILD_TOWER and _preparation.town_rules != null:
 		price += " · " + tr("%d metal") % _preparation.town_rules.tower_metal
 	return price
@@ -402,9 +409,11 @@ func _campaign_availability(
 ) -> void:
 	_block(ACTION.NIGHT_REPAIR, true, UiHints.NOT_NOW)
 	for operation in SiegeCommand.PREPARATION_ACTIONS:
-		_block(operation, not management, UiHints.MORNING_ONLY)
+		_block(operation, not management, UiHints.MANAGE_ONLY)
 	if not management:
 		return
+	var tower_lock := UiAvailability.tower_limit(_preparation, siege)
+	_block(ACTION.BUILD_TOWER, not tower_lock.is_empty(), tower_lock)
 	var section := siege.fortress.segments[_section_id]
 	if _repair_choice >= 0:
 		var picked := siege.fortress.segment(_repair_choice)
@@ -541,28 +550,14 @@ func _label(body: VBoxContainer, size_px: int) -> Label:
 
 
 func _show_profile(profile: SiegeProfile, tower: bool) -> void:
-	var rows: Array = [[tr("Damage"), str(profile.damage)], [tr("Reach"), "%.0f" % profile.reach]]
 	if tower:
 		_described_tower = profile
-		rows.append([tr("Reload"), tr("%.1fs") % (float(profile.period) / SimWorld.TICK_RATE)])
-		rows.append([tr("Health"), str(profile.hp)])
-	if profile.splash > 0.0:
-		rows.append([tr("Splash"), "%.0f" % profile.splash])
-	if tower and profile.damage > 0:
-		rows.append([tr("Armour pierce"), "%d%%" % roundi(profile.pierce * 100.0)])
-	if tower and profile.arc > 0.0:
-		rows.append([tr("Field of fire"), "%d°" % roundi(profile.arc)])
-	var hints := UiHints.TOWERS if tower else UiHints.TRAPS
-	var hint: String = hints.get(profile.mode, "")
-	if tower:
-		hint = UiHints.TOWER_ROLES.get(profile.id, hint)
+	else:
+		_described_trap = profile
 	var action := ACTION.BUILD_TOWER if tower else ACTION.BUILD_TRAP
-	var price := _price(action, profile).strip_edges()
 	var card := _tower_card if tower else _trap_card
-	var picture := UiIcons.tower(profile.id) if tower else UiIcons.trap(profile.mode)
-	var kind := &"build" if tower else &"traps"
-	var subtitle := tr("Tower") if tower else tr("Trap")
-	card.show_entry(tr(profile.title), price, kind, subtitle, rows, tr(hint), picture)
+	card.show_fortification(profile, tower, _price(action, profile).strip_edges())
+	card.show_blocker(reason_for(action, profile.id))
 
 
 func _section_name(segment: SiegeSegment) -> String:

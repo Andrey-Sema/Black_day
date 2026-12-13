@@ -198,7 +198,15 @@ func _refresh_camp(world: SimWorld) -> void:
 		tr("Camp buildings: %d/%d · Gold left: %d")
 		% [camp.entries.size(), camp.offers.size(), force.gold_left()]
 	)
-	_camp_help.text = tr(str(CAMP_HINTS.get(kind, "")))
+	var gold_left := force.gold_left()
+	var reason := ""
+	if bought:
+		reason = tr("This building is already in the camp.")
+	elif price > gold_left:
+		reason = tr("You need %d more gold.") % (price - gold_left)
+	var hint := str(CAMP_HINTS.get(kind, "Build in the expedition camp once the assault begins."))
+	_camp_help.text = UiHints.compose(hint, reason)
+	_camp_help.visible = not camp_armed() and (_preparing or not reason.is_empty())
 	_camp_place.disabled = not camp_armed() and (bought or price <= 0 or price > force.gold_left())
 	if camp_armed():
 		_camp_place.text = "Cancel placement"
@@ -206,11 +214,7 @@ func _refresh_camp(world: SimWorld) -> void:
 		_camp_place.text = "Ready for battle" if _preparing else "Bought today"
 	else:
 		_camp_place.text = "Place camp building"
-	_camp_place.tooltip_text = (
-		tr("Not enough gold for this camp building.")
-		if price > force.gold_left()
-		else tr(str(CAMP_HINTS.get(kind, "Build in the expedition camp once the assault begins.")))
-	)
+	_camp_place.tooltip_text = UiHints.compose(hint, reason)
 
 
 func _selected_camp_kind() -> StringName:
