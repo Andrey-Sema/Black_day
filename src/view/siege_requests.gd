@@ -41,11 +41,12 @@ func place(world: SimWorld, canvas_point: Vector2) -> bool:
 ## (the preparation world must then be rebuilt).
 func flush(world: SimWorld, campaign: CampaignFlow, story: bool, submit: Callable) -> bool:
 	var preparing := story and campaign.state.can_manage()
-	var changed := preparing and not pending.is_empty()
+	var changed := false
 	for command in pending:
 		command.tick = world.tick + 1
 		if preparing:
-			campaign.fortify(world, command)
+			if campaign.fortify(world, command):
+				changed = true
 		else:
 			submit.call(command)
 	pending.clear()

@@ -10,7 +10,11 @@ var life := CountryLife.new()
 var villagers := VillageLife.new()
 ## Birds on the open field and the season's drift in the air (FieldLife).
 var field_life := FieldLife.new()
-var _key: String = ""
+var _key: Array = []
+var _base: CountrysideLayout.Plan
+var _village: Vector2i
+var _court := Vector2.INF
+var _wall_id: int = 0
 ## The small details (tufts, pebbles), drawn behind the props and left out of the season's cap.
 var _details := Details.new()
 
@@ -51,16 +55,32 @@ func set_scene(
 	village := Vector2i(1, 0),
 	field := Rect2()
 ) -> bool:
-	var key := (
-		"%s|%s|%s|%s|%s|%s|%s|%s"
-		% [scene_id, terrain, wall.bounds, wall.gate_index, moat, court, village, field]
-	)
-	if key == _key and plan != null:
+	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+	var key := [
+		scene_id,
+		terrain,
+		wall.bounds,
+		wall.x,
+		wall.west_field,
+		gate,
+		moat,
+		field,
+		castle_area(wall, field)
+	]
+	var same_site := key == _key and _base != null
+	if same_site and _wall_id != wall.get_instance_id():
+		same_site = _base.keep_span == CountrysideLayout.keep_span(wall, gate)
+	_wall_id = wall.get_instance_id()
+	if same_site and _village == village and plan != null and _court == court:
 		return false
-	_key = key
 	var scene := CountryScene.named(scene_id)
-	plan = CountrysideLayout.compose(wall, terrain, scene, moat, village.x, village.y != 0, field)
-	material = SeasonCap.material(scene.season)
+	if not same_site:
+		_key = key
+		_base = CountrysideLayout.landscape(wall, terrain, scene, moat, field)
+		material = SeasonCap.material(scene.season)
+	_village = village
+	_court = court
+	plan = CountrysideLayout.populate(_base, wall, terrain, scene, village.x, village.y != 0)
 	_details.queue_redraw()
 	if court.is_finite():
 		CountrysideDetails.courtyard(plan, scene, court, wall.x)
@@ -84,7 +104,9 @@ static func castle_area(wall: SiegeFortress, field: Rect2) -> Rect2:
 
 
 func clear() -> void:
-	_key = ""
+	_key.clear()
+	_base = null
+	_wall_id = 0
 	plan = null
 	material = null
 	_details.queue_redraw()

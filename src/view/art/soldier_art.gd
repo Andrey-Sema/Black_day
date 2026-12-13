@@ -53,6 +53,8 @@ var _aims_before: Dictionary[int, Vector2] = {}
 var _speeds: Dictionary[int, Vector2] = {}
 var _speeds_before: Dictionary[int, Vector2] = {}
 var _batches: Dictionary[StringName, Batch] = {}
+## Keep only immutable paired textures across a reset until the next render. Main thread only.
+var _previous_atlases: Dictionary[StringName, Texture2D] = {}
 var _color_safe: bool = false
 var _light := Color.WHITE
 ## Atlas batch per unit type (null for flyers, drawn elsewhere) and sprite size per type.
@@ -133,7 +135,9 @@ func reset() -> void:
 	_def_size.clear()
 	_grouped_world = null
 	_facing.clear()
-	for batch: Batch in _batches.values():
+	for kind: StringName in _batches:
+		var batch := _batches[kind]
+		_previous_atlases[kind] = batch.node.texture
 		batch.node.visible = false
 		batch.node.queue_free()
 	_batches.clear()
@@ -176,6 +180,7 @@ func render(world: SimWorld, alpha: float, shown: Rect2, delta: float = 0.0) -> 
 	var cull := _snapped(shown.grow(104.0))
 	if world != _grouped_world or world.tick != _grouped_tick or cull != _grouped_cull:
 		_regroup(world, cull)
+		_previous_atlases.clear()
 	glide(alpha, delta)
 
 
@@ -435,7 +440,9 @@ func _batch(kind: StringName) -> Batch:
 	var batch := Batch.new()
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
-	node.texture = ArmySpriteCatalog.render_texture(kind)
+	node.texture = _previous_atlases.get(kind)
+	if node.texture == null:
+		node.texture = ArmySpriteCatalog.render_texture(kind)
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER

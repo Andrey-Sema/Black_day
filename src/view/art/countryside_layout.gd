@@ -139,14 +139,11 @@ static func compose(
 	plundered: bool = false,
 	projected_field := Rect2()
 ) -> Plan:
-	var plan := Plan.new()
-	plan.moat = moat
-	var field: Rect2 = (
-		projected_field if projected_field.has_area() else BattleSpace.PROJECTION * wall.bounds
-	)
-	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
-	var front := FrontArt.layout_for(terrain, wall.bounds)
-	plan.field = field
+	var base := landscape(wall, terrain, scene, moat, projected_field)
+	return populate(base, wall, terrain, scene, village, plundered)
+
+
+static func keep_span(wall: SiegeFortress, gate: Vector2) -> Vector3:
 	if wall.west_field and wall.ring != null:
 		var west_gate := gate.y
 		var nearest := INF
@@ -155,7 +152,23 @@ static func compose(
 			if section.gate and absf(y - gate.y) < nearest:
 				nearest = absf(y - gate.y)
 				west_gate = y
-		plan.keep_span = Vector3(wall.ring.rear_x, wall.x, west_gate)
+		return Vector3(wall.ring.rear_x, wall.x, west_gate)
+	return Vector3.INF
+
+
+## All random scenery up to the point where the village starts adding items.
+static func landscape(
+	wall: SiegeFortress, terrain: String, scene: CountryScene, moat: Vector4, projected_field: Rect2
+) -> Plan:
+	var plan := Plan.new()
+	plan.moat = moat
+	var field: Rect2 = (
+		projected_field if projected_field.has_area() else BattleSpace.PROJECTION * wall.bounds
+	)
+	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+	var front := FrontArt.layout_for(terrain, wall.bounds)
+	plan.field = field
+	plan.keep_span = keep_span(wall, gate)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(scene.id + terrain)
 	plan.forest = scene.forest
@@ -178,9 +191,41 @@ static func compose(
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
+	return plan
+
+
+## The base is read-only. Copy containers before appending, filtering and sorting.
+## Only the newly added village items can be changed (e.g. by plunder).
+static func populate(
+	base: Plan,
+	wall: SiegeFortress,
+	terrain: String,
+	scene: CountryScene,
+	village: int,
+	plundered: bool
+) -> Plan:
+	var plan := Plan.new()
+	plan.parcels = base.parcels.duplicate()
+	plan.kinds = base.kinds.duplicate()
+	plan.items = base.items.duplicate()
+	plan.details = base.details.duplicate()
+	plan.herds = base.herds.duplicate()
+	plan.roosts = base.roosts
+	plan.reserved = base.reserved.duplicate()
+	plan.forest_depth = base.forest_depth
+	plan.tint = base.tint
+	plan.grade = base.grade
+	plan.cover = base.cover
+	plan.brook = base.brook
+	plan.forest = base.forest
+	plan.moat = base.moat
+	plan.field = base.field
+	plan.keep_span = base.keep_span
+	var gate := BattleSpace.project(wall.center(wall.segments[wall.gate_index]))
+	var front := FrontArt.layout_for(terrain, wall.bounds)
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
 	if plan.keep_span.is_finite():
-		_clear_west_woods(plan, field)
+		_clear_west_woods(plan, plan.field)
 	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	return plan

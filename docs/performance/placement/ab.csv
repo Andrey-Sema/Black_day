@@ -1,0 +1,109 @@
+build,frame,action,world_changed,notice,gold_delta,tick,campaign_us,sprites_us,process_us,interval_us,new_texture_ids,batches,units
+before,1,idle,False,,0,0,55,383,5430,231848,0,8,72
+before,2,reject,True,Too close to the keep's wall.,0,0,59064,137700,203295,444503,8,8,72
+before,3,reject,True,Too close to the keep's wall.,0,0,81091,135390,223652,465299,8,8,72
+before,4,idle,False,Too close to the keep's wall.,0,0,116,261,5183,240211,0,8,72
+before,5,reject,True,Too close to the keep's wall.,0,0,64130,134848,205584,428917,8,8,72
+before,6,valid,True,,-130,0,72649,93930,298345,606204,8,8,72
+before,7,idle,False,,0,0,52,301,4653,236028,0,8,72
+before,8,reject,True,Too close to the keep's wall.,0,0,58862,100059,164931,397628,8,8,72
+before,9,reject,True,Too close to the keep's wall.,0,0,56134,101016,163277,392951,8,8,72
+before,10,idle,False,Too close to the keep's wall.,0,0,54,267,4658,217011,0,8,72
+before,11,reject,True,Too close to the keep's wall.,0,0,56575,99461,161956,386988,8,8,72
+before,12,valid,True,,-179,0,58633,98719,299159,533671,8,8,72
+before,13,idle,False,,0,0,51,273,4618,215648,0,8,72
+before,14,reject,True,Too close to the keep's wall.,0,0,56660,99555,162160,393883,8,8,72
+before,15,reject,True,Too close to the keep's wall.,0,0,58125,99014,163102,411004,8,8,72
+before,16,idle,False,Too close to the keep's wall.,0,0,51,246,4612,222428,0,8,72
+before,17,reject,True,Too close to the keep's wall.,0,0,59216,99961,165386,394952,8,8,72
+before,18,valid,True,,-228,0,58872,100962,300214,540445,8,8,72
+before,19,idle,False,,0,0,49,267,4636,218391,0,8,72
+before,20,reject,True,Too close to the keep's wall.,0,0,58498,97617,162257,390999,8,8,72
+before,21,reject,True,Too close to the keep's wall.,0,0,59628,98879,164737,390636,8,8,72
+before,22,idle,False,Too close to the keep's wall.,0,0,52,258,4705,234292,0,8,72
+before,23,reject,True,Too close to the keep's wall.,0,0,58868,97647,162545,387749,8,8,72
+before,24,valid,True,,-277,0,59148,98309,303967,542789,8,8,72
+before,25,idle,False,,0,0,104,359,5038,233371,0,8,72
+before,26,reject,True,Too close to the keep's wall.,0,0,62312,101639,170265,401934,8,8,72
+before,27,reject,True,Too close to the keep's wall.,0,0,74687,103967,184651,447812,8,8,72
+before,28,idle,False,Too close to the keep's wall.,0,0,80,249,4455,244340,0,8,72
+before,29,reject,True,Too close to the keep's wall.,0,0,57287,89219,152356,402735,8,8,72
+before,30,valid,True,,-326,0,56257,92673,281451,540023,8,8,72
+before,31,idle,False,,0,0,50,355,4882,227994,0,8,72
+before,32,reject,True,Too close to the keep's wall.,0,0,70539,111427,189348,432453,8,8,72
+before,33,reject,True,Too close to the keep's wall.,0,0,66717,138413,216888,452448,8,8,72
+before,34,idle,False,Too close to the keep's wall.,0,0,87,252,4475,228021,0,8,72
+before,35,reject,True,Too close to the keep's wall.,0,0,58405,99454,168405,410980,8,8,72
+before,36,valid,True,,-375,0,59453,94694,311628,561664,8,8,72
+after,1,idle,False,,0,0,165,509,8267,254107,0,8,72
+after,2,reject,False,Too close to the keep's wall.,0,0,2320,442,6871,262675,0,8,72
+after,3,reject,False,Too close to the keep's wall.,0,0,2499,326,7294,227498,0,8,72
+after,4,idle,False,Too close to the keep's wall.,0,0,62,510,6755,252668,0,8,72
+after,5,reject,False,Too close to the keep's wall.,0,0,2437,323,6889,239440,0,8,72
+after,6,valid,True,,-130,0,62736,1227,212434,529990,0,8,72
+after,7,idle,False,,0,0,107,345,4701,259258,0,8,72
+after,8,reject,False,Too close to the keep's wall.,0,0,4832,302,12141,247126,0,8,72
+after,9,reject,False,Too close to the keep's wall.,0,0,2108,371,6558,242821,0,8,72
+after,10,idle,False,Too close to the keep's wall.,0,0,56,707,6311,223151,0,8,72
+after,11,reject,False,Too close to the keep's wall.,0,0,2090,318,7121,214368,0,8,72
+after,12,valid,True,,-179,0,67474,1385,236519,482775,0,8,72
+after,13,idle,False,,0,0,53,290,5091,258841,0,8,72
+after,14,reject,False,Too close to the keep's wall.,0,0,2041,379,6726,254237,0,8,72
+after,15,reject,False,Too close to the keep's wall.,0,0,2024,325,6673,259469,0,8,72
+after,16,idle,False,Too close to the keep's wall.,0,0,55,430,5075,232230,0,8,72
+after,17,reject,False,Too close to the keep's wall.,0,0,1938,293,6299,225724,0,8,72
+after,18,valid,True,,-228,0,57679,1307,198723,451285,0,8,72
+after,19,idle,False,,0,0,53,277,4293,229832,0,8,72
+after,20,reject,False,Too close to the keep's wall.,0,0,2447,293,7620,223083,0,8,72
+after,21,reject,False,Too close to the keep's wall.,0,0,2000,301,6436,242347,0,8,72
+after,22,idle,False,Too close to the keep's wall.,0,0,138,509,5563,286136,0,8,72
+after,23,reject,False,Too close to the keep's wall.,0,0,2517,335,7672,255367,0,8,72
+after,24,valid,True,,-277,0,96975,1504,280462,619300,0,8,72
+after,25,idle,False,,0,0,56,294,4924,261655,0,8,72
+after,26,reject,False,Too close to the keep's wall.,0,0,2092,336,6693,236312,0,8,72
+after,27,reject,False,Too close to the keep's wall.,0,0,2301,357,7491,281393,0,8,72
+after,28,idle,False,Too close to the keep's wall.,0,0,51,353,4999,276368,0,8,72
+after,29,reject,False,Too close to the keep's wall.,0,0,2110,314,6472,298682,0,8,72
+after,30,valid,True,,-326,0,55795,1290,219412,530765,0,8,72
+after,31,idle,False,,0,0,51,280,4900,278688,0,8,72
+after,32,reject,False,Too close to the keep's wall.,0,0,2293,320,7232,289223,0,8,72
+after,33,reject,False,Too close to the keep's wall.,0,0,2357,316,7978,258912,0,8,72
+after,34,idle,False,Too close to the keep's wall.,0,0,53,407,4682,243344,0,8,72
+after,35,reject,False,Too close to the keep's wall.,0,0,4359,418,10597,266615,0,8,72
+after,36,valid,True,,-375,0,64140,1274,212714,494220,0,8,72
+complete,1,idle,False,,0,0,53,548,5584,268823,0,8,72
+complete,2,reject,False,Too close to the keep's wall.,0,0,2428,318,6546,246912,0,8,72
+complete,3,reject,False,Too close to the keep's wall.,0,0,2932,336,7174,276137,0,8,72
+complete,4,idle,False,Too close to the keep's wall.,0,0,54,367,4063,285170,0,8,72
+complete,5,reject,False,Too close to the keep's wall.,0,0,5449,373,9811,238713,0,8,72
+complete,6,valid,True,,-130,0,77578,1689,131522,636057,0,8,72
+complete,7,idle,False,,0,0,67,350,5808,283204,0,8,72
+complete,8,reject,False,Too close to the keep's wall.,0,0,2108,421,8822,257881,0,8,72
+complete,9,reject,False,Too close to the keep's wall.,0,0,2665,477,8278,288130,0,8,72
+complete,10,idle,False,Too close to the keep's wall.,0,0,49,404,4436,266722,0,8,72
+complete,11,reject,False,Too close to the keep's wall.,0,0,2028,396,7274,272480,0,8,72
+complete,12,valid,True,,-179,0,60242,1228,108502,426467,0,8,72
+complete,13,idle,False,,0,0,66,460,9600,277086,0,8,72
+complete,14,reject,False,Too close to the keep's wall.,0,0,2234,333,6764,292828,0,8,72
+complete,15,reject,False,Too close to the keep's wall.,0,0,2603,366,8354,284945,0,8,72
+complete,16,idle,False,Too close to the keep's wall.,0,0,53,384,5498,265053,0,8,72
+complete,17,reject,False,Too close to the keep's wall.,0,0,1909,490,7649,317172,0,8,72
+complete,18,valid,True,,-228,0,74748,1681,134452,440402,0,8,72
+complete,19,idle,False,,0,0,67,277,4095,254490,0,8,72
+complete,20,reject,False,Too close to the keep's wall.,0,0,2284,310,8291,267888,0,8,72
+complete,21,reject,False,Too close to the keep's wall.,0,0,2107,318,5895,230713,0,8,72
+complete,22,idle,False,Too close to the keep's wall.,0,0,51,344,4241,226497,0,8,72
+complete,23,reject,False,Too close to the keep's wall.,0,0,2327,397,7883,267312,0,8,72
+complete,24,valid,True,,-277,0,70727,1492,125135,384658,0,8,72
+complete,25,idle,False,,0,0,68,261,4535,260903,0,8,72
+complete,26,reject,False,Too close to the keep's wall.,0,0,3367,418,10620,299436,0,8,72
+complete,27,reject,False,Too close to the keep's wall.,0,0,1982,308,6853,303970,0,8,72
+complete,28,idle,False,Too close to the keep's wall.,0,0,50,496,4165,269844,0,8,72
+complete,29,reject,False,Too close to the keep's wall.,0,0,2125,386,6229,282115,0,8,72
+complete,30,valid,True,,-326,0,55765,1003,99398,362485,0,8,72
+complete,31,idle,False,,0,0,52,366,4784,247073,0,8,72
+complete,32,reject,False,Too close to the keep's wall.,0,0,2113,291,6054,241448,0,8,72
+complete,33,reject,False,Too close to the keep's wall.,0,0,2012,381,7301,383906,0,8,72
+complete,34,idle,False,Too close to the keep's wall.,0,0,412,1161,15097,269005,0,8,72
+complete,35,reject,False,Too close to the keep's wall.,0,0,2004,444,6638,245233,0,8,72
+complete,36,valid,True,,-375,0,69668,1477,116837,389894,0,8,72

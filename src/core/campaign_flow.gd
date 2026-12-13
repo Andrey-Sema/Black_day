@@ -222,10 +222,11 @@ func _deploy(action: String, argument: String) -> bool:
 	return state.can_manage()
 
 
-## Fortification work ordered between battles; "send up" posts the squads on the section.
-func fortify(world: SimWorld, command: SiegeCommand) -> void:
+## True only for work already applied to the fort. A refused order still updates notice.
+## MOUNT queues deployment for process(), which owns its subsequent rebuild.
+func fortify(world: SimWorld, command: SiegeCommand) -> bool:
 	if state.story_assault:
-		return
+		return false
 	if command.operation == SiegeCommand.Action.BUILD_BUILDING:
 		notice = state.build(db, String(command.profile), command.point)
 	elif command.operation == SiegeCommand.Action.AIM_TOWER:
@@ -245,11 +246,12 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 			)
 		if notice.is_empty():
 			notice = "Demolished: %d gold came back." % (state.gold - before)
+			return true
 	elif command.operation != SiegeCommand.Action.MOUNT:
 		if command.operation == SiegeCommand.Action.BUILD_WALL_TOWER:
 			notice = WallTowerWorks.blocker(world.siege, command.target, command.profile, world)
 			if not notice.is_empty():
-				return
+				return false
 		notice = CampaignFort.change(
 			state,
 			db,
@@ -259,10 +261,14 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 			command.spot,
 			command.point
 		)
-	elif world.siege != null:
+	else:
+		if world.siege == null:
+			return false
 		var section := world.siege.fortress.segment(command.target)
 		if section != null:
 			post(world, command.squad_ids, world.siege.fortress.center(section), section.index)
+		return false
+	return notice.is_empty()
 
 
 ## Asks to post the squads [param squad_ids] of the preparation [param world] at [param point].

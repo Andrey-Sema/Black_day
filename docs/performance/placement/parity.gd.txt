@@ -1,0 +1,82 @@
+extends SceneTree
+## Compare digest lines with the same Godot version on both revisions.
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var country := Countryside.new()
+	root.add_child(country)
+	for west: bool in [false, true]:
+		for name: String in ["", "white_mill", "raven_keep"]:
+			var field := db.siege.march_field(west)
+			for rank: int in [0, 1, 4, 6, 2, 0]:
+				var wall := SiegeFortress.new(db.siege, field)
+				var level := Vector2i(rank, int(rank == 4))
+				var start := Time.get_ticks_usec()
+				country.set_scene(
+					wall,
+					"plain",
+					name,
+					Vector4.ZERO,
+					Vector2(700, 500),
+					level,
+					BattleSpace.PROJECTION * field
+				)
+				var elapsed := Time.get_ticks_usec() - start
+				print(
+					"PLAN ", JSON.stringify([int(west), name, rank, digest(country.plan), elapsed])
+				)
+	country.free()
+	quit()
+
+
+func digest(p: CountrysideLayout.Plan) -> String:
+	var v := p.village
+	var data := [
+		p.field,
+		p.parcels,
+		p.kinds,
+		p.herds,
+		p.roosts,
+		p.forest_depth,
+		p.tint,
+		p.grade,
+		p.cover,
+		p.brook,
+		p.forest,
+		p.moat,
+		p.reserved,
+		p.keep_span,
+		v.homes,
+		v.home_parts,
+		v.garden_parts,
+		v.lanes,
+		v.works,
+		v.work_parts,
+		v.shops,
+		v.trades,
+		v.well,
+		v.green,
+		v.stall,
+		v.chapel,
+		v.gardens,
+		v.to_keep,
+		v.gate_y,
+		v.field,
+		v.level,
+		v.plundered,
+		v.street
+	]
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(var_to_bytes(data))
+	for items: Array in [p.items, p.details, v.houses]:
+		var codes: Array = []
+		for obj: CountrysideLayout.Item in items:
+			codes.append([obj.sheet, obj.cell, obj.foot, obj.size, obj.tint, obj.life, obj.anchor])
+		ctx.update(var_to_bytes(codes))
+	return ctx.finish().hex_encode()
