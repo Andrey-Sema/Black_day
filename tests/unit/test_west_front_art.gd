@@ -79,7 +79,7 @@ func test_visible_return_walk_accepts_a_mount_order_in_two_horizontal_ranks() ->
 			assert_eq(_siege.works.rampart_capacity(_wall.segment(id)), 4)
 			assert_eq(_siege.works.defenders_on(_world, id), 4)
 		_siege.damage_wall(_world, piece, piece.hp)
-		assert_eq(SiegeView.pick_garrison_wall(_siege, walk), -1, "a breach has no deck")
+		assert_eq(SiegePicking.pick_garrison_wall(_siege, walk), -1, "a breach has no deck")
 		art.reset()
 	art.free()
 

@@ -528,7 +528,7 @@ func _handle_engine_click(point: Vector2) -> bool:
 		return true
 	if not panel._combat.visible:
 		return false
-	var engine := SiegeView.pick_player_engine(_battle.world, point)
+	var engine := SiegePicking.pick_player_engine(_battle.world, point)
 	if engine < 0 or not panel.choose_on_field(engine):
 		return false
 	_battle.selection.clear()
@@ -576,7 +576,7 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 			var siege := _battle.world.siege
 			var index := -1
 			if not _battle._campaign.state.story_assault:
-				index = SiegeView.pick_garrison_wall(siege, projected)
+				index = SiegePicking.pick_garrison_wall(siege, projected)
 			_battle._campaign.post(_battle.world, _battle.selection.ids(), point, index)
 		return
 	if pressed:

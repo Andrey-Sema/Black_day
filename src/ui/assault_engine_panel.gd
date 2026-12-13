@@ -434,7 +434,7 @@ func target_at(siege: SiegeBattle, projected: Vector2, right_click: bool = false
 	var machine := siege.get_machine(selected_engine())
 	if machine == null or not machine.active() or machine.state == SiegeMachine.State.ACCESS:
 		return aiming
-	var section := SiegeView.pick_assault_target(siege, projected)
+	var section := SiegePicking.pick_assault_target(siege, projected)
 	if section >= 0:
 		var piece := siege.fortress.segment(section)
 		if machine.profile.mode != &"access" or piece.tower_profile == &"":

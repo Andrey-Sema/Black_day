@@ -20,7 +20,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	_battle._story.request("deploy", "ridge_pass")
 	await _play(3)
 
-	var sidebar_edge := hud._overlay.size.x - hud._edge_inset
+	var sidebar_edge := hud._overlay.size.x - hud.side_menu._edge_inset
 	var panel := hud.engines
 	var state := _battle._campaign.state
 	assert_eq(state.phase, CampaignState.Phase.MORNING)
