@@ -4,10 +4,41 @@ extends RefCounted
 ## section in front of him, a shooter shoots at it. Only when there is nobody to fight
 ## (UnitAI calls this where the soldier would otherwise stand idle), and for
 ## siege.json wall_strike_damage of his damage, so walls fall to engines, not to swords.
-## Riders and flyers do not strike walls; nor does anyone on the wall walk.
+## Expedition riders need an explicit wall order; flyers and wall walkers never strike.
 
 ## A soldier strikes from this close to the wall's face, on top of his weapon's reach (px).
 const MELEE_SLACK: float = 6.0
+
+
+static func approach_rider(world: SimWorld, squad: SimSquad) -> bool:
+	var wall := world.siege.fortress
+	if rider_order(world, squad):
+		var chosen := wall.section_at(squad.order_point.y)
+		if chosen.passable() or chosen.captured:
+			squad.finish_order()
+			return true
+		# A normal move suppresses the soldier AI until it arrives. A wall is not
+		# walkable: change the explicit click to a fighting approach instead.
+		squad.order = SimSquad.Order.ATTACK_MOVE
+		var post := wall.face(chosen, 1, squad.def.radius + MELEE_SLACK)
+		squad.mode = SimSquad.Mode.ENGAGE
+		SquadAI.move_for_siege(world, squad, post, MELEE_SLACK)
+		return true
+	return false
+
+
+static func rider_order(world: SimWorld, squad: SimSquad) -> bool:
+	if world.assault_player == null or world.assault_player.director == null:
+		return false
+	var wall := world.siege.fortress
+	return (
+		squad.team == 1
+		and squad.def.has_tag(&"cavalry")
+		and not squad.def.flyer
+		and squad.order in [SimSquad.Order.MOVE, SimSquad.Order.ATTACK_MOVE]
+		and squad.anchor.x >= wall.x
+		and absf(squad.order_point.x - wall.x) <= wall.half_width + squad.def.radius
+	)
 
 
 ## Strikes the wall section in front of [param unit] if it is in reach. True when the soldier
@@ -20,11 +51,21 @@ static func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 		or unit.z != 0.0
 		or unit.withdrawing
 		or unit.def.flyer
-		or unit.def.has_tag(&"cavalry")
 		or squad.routed
 	):
 		return false
 	var wall := siege.fortress
+	if unit.def.has_tag(&"cavalry"):
+		if not rider_order(world, squad):
+			return false
+		var chosen := wall.section_at(squad.order_point.y)
+		var face := Vector2(
+			wall.x + wall.half_width, clampf(unit.pos.y, chosen.band.x, chosen.band.y)
+		)
+		var gap := unit.def.attack_range + unit.def.radius + MELEE_SLACK
+		if chosen.passable() or chosen.captured or unit.pos.distance_to(face) > gap:
+			return false
+		return _strike_masonry(world, siege, unit, chosen, face)
 	var reach := unit.def.attack_range + unit.def.radius
 	reach += MELEE_SLACK if not unit.def.is_ranged() else 0.0
 	if wall.ring != null and wall.ring.outside(unit.pos):
@@ -57,7 +98,8 @@ static func _strike_masonry(
 	if unit.cooldown_ticks > 0:
 		return true
 	unit.cooldown_ticks = unit.def.attack_interval_ticks
-	var amount := maxi(1, roundi(unit.def.damage * siege.catalog.number("wall_strike_damage")))
+	var rate := "rider_wall_strike_damage" if unit.def.has_tag(&"cavalry") else "wall_strike_damage"
+	var amount := maxi(1, roundi(unit.def.damage * siege.catalog.number(rate)))
 	siege.damage_wall(world, section, amount)
 	_show_blow(world, unit, face)
 	return true

@@ -320,15 +320,15 @@
 | `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_2.png`, `keep_3.png` | донжон `keep.png` в убранстве рангов замка (знамёна, штандарты, герб), рисунок `tools/art/paint_keep_ranks.py` | ассет проекта | 2026-12-07 |
 | `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/grounded/cannon_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/cannon_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, единая крепостная кладка Blender (утверждённый лист 3), фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/cannon_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/cannon_weapon_right.png` | опора Blender и профиль из `grounded/towers.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/cannon_weapon_left.png` | опора Blender и профиль из `grounded/towers.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
-| `assets/art/fortress/grounded/mortar_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/mortar_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, единая крепостная кладка Blender (утверждённый лист 3), фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/mortar_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/mortar_weapon_right.png` | опора Blender и профиль из `engines/bombard.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/mortar_weapon_left.png` | опора Blender и профиль из `engines/bombard.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
-| `assets/art/fortress/grounded/catapult_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/catapult_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, единая крепостная кладка Blender (утверждённый лист 3), фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/catapult_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/catapult_weapon_right.png` | опора Blender и профиль из `grounded/catapult_tower.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/catapult_weapon_left.png` | опора Blender и профиль из `grounded/catapult_tower.png`, `tools/art/pack_fortress_artillery.py` | ассет проекта | 2026-12-13 |
@@ -655,5 +655,5 @@
 | `assets/art/fortress/castle/castle_1.png` … `castle_9.png`, `castles.json` | башни замка девяти актов, модели Blender `tools/art/bake_castle.py` (Claude, фреймворк `tools/art/bd`), сканы CC0 Poly Haven из `tools/art/bd/textures`, тон подогнан к стене (`grade()`) | ассет проекта | 2026-12-07 |
 | `assets/art/ui/map/act_6.png` … `act_9.png` | карты актов 6–9, собраны из собственных карт актов 1–5 (кадрирование, отражение, цветокоррекция), `tools/art/derive_act_maps.py` | ассет проекта | 2026-12-07 |
 | `assets/art/fortress/march/gatehouse.png`, `ring_rear_gatehouse.png`, `ring_front_gatehouse_64.png`, `ring_rear_gatehouse_64.png` (правка) | дальняя надвратная башня стёрта, осталась одна ближняя: `tools/art/single_gate_tower.py` | ассет проекта | 2026-12-07 |
-| `assets/art/fortress/grounded/defense_towers.png` | утверждённые дозорная (со звонницей), лучников (зелёная галерея) и арбалетчиков (боковая башенка); оригинальные модели Blender на фреймворке `bd`, фактуры CC0, арбалет из исходного `towers.png` Black Day | ассет проекта | 2026-12-13 |
+| `assets/art/fortress/grounded/defense_towers.png` | утверждённый лист 2: дозорная со звонницей, башня лучников с зелёной галереей и арбалетчиков с боковой башенкой; оригинальные модели Blender на фреймворке `bd`, фактуры CC0, арбалет из исходного `towers.png` Black Day | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/defense_tower_shadows.png` | тени трёх корпусов и контактная маска из их альфы по `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |
