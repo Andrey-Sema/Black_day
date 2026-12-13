@@ -17,6 +17,7 @@ var talk: TalkCatalog
 var voices: VoiceCatalog
 var doctrine: DoctrineCatalog
 var load_errors: PackedStringArray = []
+var legacy_patriarch: bool = false
 
 
 static func load_default(tick_rate: int) -> GameDB:
@@ -53,6 +54,27 @@ static func load_default(tick_rate: int) -> GameDB:
 func hide_orders() -> void:
 	for def: UnitDef in units.values():
 		def.hidden = def.has_tag(&"order") and rules.orders.open == 0
+
+
+## Isolate old recordings before deployment, including later hires. All other read-only
+## catalogs and definitions are shared; neither the current game nor another replay changes.
+func for_legacy_patriarch() -> GameDB:
+	if legacy_patriarch or not has_unit(&"patriarch"):
+		return self
+	var archive := GameDB.new()
+	for property in get_property_list():
+		if DataConvert.to_int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			var name: String = property["name"]
+			archive.set(name, get(name))
+	archive.units = units.duplicate()
+	var old := get_unit(&"patriarch").scaled(100, 100, 100, 100)
+	old.max_hp = rules.orders.legacy_patriarch_max_hp
+	old.damage = rules.orders.legacy_patriarch_damage
+	old.melee_damage = rules.orders.legacy_patriarch_melee_damage
+	old.cost_gold = rules.orders.legacy_patriarch_cost_gold
+	archive.units[&"patriarch"] = old
+	archive.legacy_patriarch = true
+	return archive
 
 
 func is_valid() -> bool:

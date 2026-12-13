@@ -1081,6 +1081,22 @@ def painted_torso(kind):
     return cloth_layer(path)
 
 
+@lru_cache(maxsize=None)
+def order_trim(kind):
+    """Use exactly the bust pigment; the second Blender pass supplies only the matte."""
+    if kind not in ("faith_sword", "badh_rodakh", "patriarch") or painted_torso(kind) is None:
+        return None
+    art = Image.open(PAINTED / f"{kind}.png").convert("RGBA")
+    art.putalpha(Image.open(Path(__file__).parent / "order_layers" / f"{kind}.png"))
+    return cloth_split(art)
+
+
+def overlap_arm(canvas, design, pose, top, waist):
+    trim = order_trim(design.id)
+    if trim is not None:
+        canvas.painted_torso(*trim, top + pose.reload * .75, waist)
+
+
 def cloth_layer(path):
     return cloth_split(Image.open(path).convert("RGBA"))
 
@@ -1166,8 +1182,8 @@ ARMS = {
     "shield_captain_undead": ("plate", "vambrace", "gauntlet"),
     "shield_captain_beasts": ("sleeve", "skin", "bare"),
     "faith_sword": ("plate", "vambrace", "gauntlet"),
-    "badh_rodakh": ("quilt", "vambrace", "glove"),
-    "patriarch": ("robe", "robe", "bare"),
+    "badh_rodakh": ("plate", "vambrace", "gauntlet"),
+    "patriarch": ("robe", "vambrace", "bare"),
 }
 # Skin by head; the rest are people.
 SKIN = {"orc": "#7b8048", "goblin": "#8d9459", "troll": "#7c8676", "giant": "#9c8574",
@@ -1181,7 +1197,7 @@ HUMAN_SKIN = "#bf8d6c"
 SLEEVES = {
     "swordsman": "#2c3a88", "scout_rider": "#2e3c82", "drummer": "#2c3a88",
     "captain": "#26327c", "archer": "#d5c6a2", "medic": "#cfc2a2", "spearman": "#c8b592",
-    "badh_rodakh": "#2b3f9c", "patriarch": "#2b3f9c",
+    "badh_rodakh": "#2b3f9c", "patriarch": "#2b3f9c", "faith_sword": "#2b3f9c",
 }
 
 
@@ -1270,6 +1286,11 @@ def limb(canvas, design, shoulder, elbow, hand, width=5.0, near=True, forearm=Tr
     shoulder as the old drawing had it; [near] arms pass over the bust, far ones are shaded."""
     upper_style, fore_style, _ = arm_styles(design)
     shade = 1.0 if near else FAR_SHADE
+    # Match the sleeves to the new narrow stole and layered shoulder plates.
+    if design.id == "patriarch":
+        width *= .81
+    elif design.id == "badh_rodakh":
+        width *= .895
     scale = width / ARM_RADIUS
     tint = sleeve_colour(design.id)
     upper_tint = skin_of(design) if upper_style == "skin" else tint
@@ -1327,8 +1348,29 @@ def specialist_grip(design, pose, top):
     return (x * reach_scale, top + y * reach_scale), angle
 
 
+def procession_hem(canvas, pose, waist):
+    """Continue the stole below the waist and let the robe follow the stride."""
+    drag = -2.7 * pose.stride - 2.45 * max(0., pose.thrust)
+    y = waist + 26.1
+    x = 10.95
+    canvas.poly([(-x - 1, waist - 3), (x + 1, waist - 3), (x + 3 + drag, y - 1),
+                 (drag, y), (-x + drag - 4, y - 2)], "#251e19")
+    folds = ((-11, -5, "#565658"), (-5, 0, "#82868b"), (0, 7, "#a9aaac"), (7, 12, "#56585b"))
+    for a, b, ink in folds:
+        canvas.poly([(a, waist), (b, waist), (b * 1.14 + drag, y - 1.5),
+                     (a * 1.14 + drag, y - 1.6)], ink, 1, edge=None)
+    canvas.line([(-14 + drag, y - 4), (drag, y - 2), (13 + drag, y - 3)], "#b18a51", 1.25)
+    canvas.line([(1.5, waist + 5), (1.5 + drag, y - 3)], "#d4c9ae", 4.3, 0)
+    canvas.line([(1.5 + drag * .65, waist + 13), (1.5 + drag * .91, waist + 18)], "#372a22", 1.1)
+    canvas.line([(-.2 + drag * .7, waist + 14.65),
+                 (3.25 + drag * .7, waist + 14.65)], "#372a22", 1.1)
+
+
 def specialist_lower_cloth(canvas, design, pose, waist, palette):
     """Join the cutout's belt to a moving hem without obscuring the planted feet."""
+    if design.id == "patriarch":
+        procession_hem(canvas, pose, waist)
+        return
     dark, local, light = palette
     width = design.girth
     hem = 19 if design.armor in ("robe", "longcoat") else 10
@@ -1360,7 +1402,7 @@ def specialist_gear(canvas, design, pose, hand, angle):
         weapon(canvas, design, pose, hand, angle)
 
 
-def painted_specialist(canvas, design, pose, top, palette):
+def painted_specialist(canvas, design, pose, top, waist, palette):
     dark, local, light = palette
     hand, angle = specialist_grip(design, pose, top)
     x, y = hand
@@ -1382,6 +1424,7 @@ def painted_specialist(canvas, design, pose, top, palette):
         limb(canvas, design, far_shoulder, far_elbow, support, 3.9 * width, near=False)
         fist(canvas, design, support, far_elbow, .9 * width, near=False)
     limb(canvas, design, front_shoulder, elbow, hand, 5.35 * width)
+    overlap_arm(canvas, design, pose, top, waist)
     specialist_gear(canvas, design, pose, hand, angle)
     fist(canvas, design, hand, elbow, width)
 
@@ -1513,6 +1556,7 @@ def kit_hands(canvas, design, pose, top, waist):
         right = (x + 17, y - 5.2)
     far_elbow = kit_arm(canvas, design, (8 * design.girth, top + 7.0), right, False)
     near_elbow = kit_arm(canvas, design, (-8 * design.girth, top + 5.0), hand, True)
+    overlap_arm(canvas, design, pose, top, waist)
 
     def at(u, v=0):
         return (x + u * across[0] - v * across[1], y + u * across[1] + v * across[0])
@@ -1600,7 +1644,7 @@ def paint(design: Design, pose: Pose):
     else:
         canvas.painted_torso(*torso, top + pose.reload * .75, waist)
     if design.motion:
-        painted_specialist(canvas, design, pose, top, palettes)
+        painted_specialist(canvas, design, pose, top, waist, palettes)
         return canvas.finish()
     if design.kit:
         if design.kit in ("medic", "drum"):
