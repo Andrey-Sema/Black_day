@@ -117,6 +117,44 @@ func sync_overlap(siege: SiegeBattle) -> void:
 		_works.revision += 1
 
 
+## Restoring a ruined footprint must not trap a soldier or overlap other work.
+static func repair_blocker(siege: SiegeBattle, tower: SiegeTower, world: SimWorld = null) -> String:
+	if tower == null:
+		return "There is no tower here."
+	if siege.fortress.segment(tower.section).captured:
+		return "This section is captured."
+	if tower.hp >= tower.max_hp(siege.catalog):
+		return "This section is already repaired."
+	if world != null and (tower.heat_until > world.tick or tower.struck_until > world.tick):
+		return "This tower cannot be repaired yet."
+	if tower.ring_masked:
+		return "The site is occupied."
+	var area := siege.works.tower_rect(tower)
+	if tower.hp == 0:
+		# solids also includes the curtain, whose masonry deliberately meets these foundations.
+		for wall in siege.works.walls:
+			if area.intersects(siege.works.wall_rect(wall)):
+				return "The site is occupied."
+		for building in siege.works.buildings:
+			if building.hp > 0 and area.intersects(SiegeBuilding.footprint(building.point)):
+				return "The site is occupied."
+		if world != null:
+			for unit in world.units:
+				if (
+					unit.is_alive()
+					and not unit.def.flyer
+					and unit.z <= 0.0
+					and area.grow(unit.def.radius).has_point(unit.pos)
+				):
+					return "The site is occupied."
+	return ""
+
+
+static func mend(siege: SiegeBattle, tower: SiegeTower, amount: int) -> void:
+	tower.hp = mini(tower.max_hp(siege.catalog), tower.hp + amount)
+	refresh_overlap(siege)
+
+
 func fire(world: SimWorld, siege: SiegeBattle) -> void:
 	if _emitter == null:
 		arm(world)

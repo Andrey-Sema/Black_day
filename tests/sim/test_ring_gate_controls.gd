@@ -341,3 +341,123 @@ func test_saved_player_works_on_a_new_foundation_are_preserved_without_allowing_
 	assert_false(CampaignFort.restore_works(siege, "malformed"))
 	assert_false(siege.works.restoring_saved)
 	assert_false(siege.works.blocker(FieldWorks.WALL, point + Vector2(0, 300), false).is_empty())
+
+
+func test_rear_gate_mouse_buttons_keep_a_click_across_refresh_and_wait_for_the_next_tick() -> void:
+	var world := _world()
+	var wall := world.siege.fortress
+	var gate := _gates(wall).back() as SiegeSegment
+	world.spawn_squad(&"militia", 0, wall.face(gate, 0, 230.0), Vector2.LEFT)
+	world.spawn_squad(&"militia", 1, wall.face(gate, 1, 230.0), Vector2.RIGHT)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1280, 800)
+	tree.root.add_child(viewport)
+	var panel := SiegePanel.new()
+	tree.root.add_child(panel)
+	panel.hide()
+	var popup := WallPopup.new()
+	popup.siege_panel = panel
+	viewport.add_child(popup)
+	panel.bind_scenario(world.siege)
+	var requests := SiegeRequests.new()
+	panel.order_requested.connect(
+		func(action: SiegeCommand.Action, target: int, profile: StringName, site: int) -> void:
+			requests.request(action, target, profile, site, PackedInt32Array())
+	)
+	var point := BattleSpace.project(wall.center(gate), wall.height * 0.5)
+	assert_true(popup.try_open(world, point, Vector2(450, 270), viewport.size))
+	panel.update_scenario(world, [])
+	popup.refresh(world)
+	await frames(3)
+
+	await _click_after_refresh(viewport, popup._ring_door, popup, world)
+	assert_eq(requests.pending.size(), 1, "the door receives exactly one complete mouse click")
+	assert_false(gate.leaves_open, "the queued command does not bypass paused simulation")
+	requests.flush(world, null, false, world.queue_command)
+	world.step()
+	assert_true(
+		gate.leaves_open,
+		"door applies at tick %d, world result %d" % [world.tick, world.get_winner()]
+	)
+	assert_true(gate.passable(), "the opening leaves the grate raised")
+	panel.update_scenario(world, [])
+	popup.refresh(world)
+	await frames(3)
+	await _click_after_refresh(viewport, popup._ring_grate, popup, world)
+	assert_eq(requests.pending.size(), 1, "the grate receives its own complete mouse click")
+	requests.flush(world, null, false, world.queue_command)
+	world.step()
+	assert_false(gate.grate_raised)
+	assert_false(gate.passable())
+	for other in _gates(wall):
+		if other != gate:
+			assert_false(other.leaves_open)
+			assert_true(other.grate_raised)
+	viewport.free()
+	panel.free()
+
+
+func _click_after_refresh(
+	viewport: SubViewport, button: Button, popup: WallPopup, world: SimWorld
+) -> void:
+	assert_true(
+		button.visible and not button.disabled,
+		(
+			"%s available: visible=%s disabled=%s phase=%s"
+			% [button.text, button.visible, button.disabled, world.siege.phase]
+		)
+	)
+	var center := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	viewport.push_input(motion, true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = center
+	click.pressed = true
+	viewport.push_input(click, true)
+	popup.refresh(world)
+	await frames(1)
+	var release := click.duplicate() as InputEventMouseButton
+	release.pressed = false
+	viewport.push_input(release, true)
+
+
+func test_gate_picker_matches_map_corners_and_highlights_only_the_chosen_gate() -> void:
+	var world := SimWorld.new(_db, 8, _db.siege.march_field(true))
+	world.siege = SiegeBattle.new(_db.siege, world.bounds)
+	var wall := world.siege.fortress
+	var picker := SiegeGatePicker.new()
+	tree.root.add_child(picker)
+	picker.bind_wall(wall)
+	assert_eq(picker.columns, 2)
+	var expected: Array[StringName] = [&"Upper left", &"Upper right", &"Lower left", &"Lower right"]
+	for gate in _gates(wall):
+		var slot := SiegeGatePicker.map_slot(wall, gate)
+		var button := picker._buttons[gate.index]
+		assert_eq(button.get_index(), slot)
+		assert_eq(button.text, str(TranslationServer.translate(expected[slot])))
+		picker.mark(wall, gate.index)
+		var bounds := picker.active_marker()
+		assert_true(bounds.has_point(BattleSpace.project(wall.center(gate), wall.height)))
+		assert_true(bounds.has_point(BattleSpace.project(wall.center(gate))))
+		for other in _gates(wall):
+			if other != gate:
+				assert_false(bounds.has_point(BattleSpace.project(wall.center(other))))
+	picker.hide()
+	assert_false(picker.active_marker().has_area(), "hide the battlefield cue outside the gate tab")
+	picker.free()
+
+
+func test_gate_positions_have_clear_russian_labels() -> void:
+	var world := SimWorld.new(_db, 9, _db.siege.march_field(true))
+	world.siege = SiegeBattle.new(_db.siege, world.bounds)
+	var wall := world.siege.fortress
+	var old := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var expected: PackedStringArray = [
+		"Слева сверху", "Справа сверху", "Слева снизу", "Справа снизу"
+	]
+	for gate in _gates(wall):
+		assert_eq(SiegeGatePicker.label(wall, gate), expected[SiegeGatePicker.map_slot(wall, gate)])
+	TranslationServer.set_locale(old)

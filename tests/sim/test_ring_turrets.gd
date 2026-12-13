@@ -193,3 +193,154 @@ func test_troop_route_can_skirt_an_intact_turret_and_enter_on_both_fronts() -> v
 				break
 		assert_true(wall.courtyard_bounds().has_point(squad.anchor), "detour through the gate")
 		assert_eq(tower.hp, hp, "opening a passage never removes turret collision")
+
+
+func test_campaign_repairs_turrets_from_zero_with_wall_price_and_no_gate_changes() -> void:
+	var state := StoryProfile.new().prepare(db, db.story.start)
+	var siege := CampaignFort.saved_battle(db, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	var corner := siege.ring_turrets.towers[0]
+	var gatehouse := siege.ring_turrets.towers[4]
+	var gate := siege.fortress.segment(gatehouse.section)
+	gate.hp = 0
+	state.gate_broken = true
+	siege.works.damage_tower(corner, corner.hp)
+	siege.works.damage_tower(gatehouse, gatehouse.hp)
+	CampaignFort.store(state, siege)
+	var before := state.gold
+	var price := CampaignTowerRepair.field_wall_price(state)
+	var action := SiegeCommand.Action.REPAIR_RING_TURRET
+	for site: int in [corner.site, gatehouse.site]:
+		assert_eq(CampaignFort.change(state, db, action, site, &""), "")
+	assert_eq(state.gold, before - 2 * price)
+	assert_true(state.gate_broken)
+	var saved := CampaignCodec.decode(CampaignCodec.encode(state), db)
+	assert_true(saved != null)
+	if saved == null:
+		return
+	CampaignFort.restore(siege, saved.fort)
+	for site: int in [corner.site, gatehouse.site]:
+		var turret := siege.ring_turrets.by_site(site)
+		assert_eq(turret.hp, CampaignFort.repair_amount(saved))
+		assert_true(siege.works.solids().has(siege.works.tower_rect(turret)))
+	gate = siege.fortress.segment(gatehouse.section)
+	assert_eq(gate.hp, 0)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.BROKEN)
+	assert_true(gate.passable())
+	assert_true(CampaignBattle.begin(saved, false))
+	var replay := CampaignBattle.scenario(saved, db)
+	var replayed := BattleSetup.from_replay(db, Replay.from_json(replay.to_json()))
+	assert_eq(
+		replayed.siege.ring_turrets.by_site(corner.site).hp, CampaignFort.repair_amount(saved)
+	)
+
+
+func test_ruined_turret_popup_uses_exact_site_and_disables_unaffordable_action() -> void:
+	var state := StoryProfile.new().prepare(db, db.story.start)
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var siege := world.siege
+	var turret := siege.ring_turrets.towers[0]
+	var gatehouse := siege.ring_turrets.towers[4]
+	var gate := siege.fortress.segment(gatehouse.section)
+	assert_eq(
+		CastleDress.pick_turret(siege, BattleSpace.project(siege.fortress.center(gate), 30.0)),
+		null,
+		"the gate entrance stays available to the gate controls"
+	)
+	assert_eq(
+		CastleDress.pick_turret(siege, BattleSpace.project(gatehouse.ground, 77.0)), gatehouse
+	)
+	siege.works.damage_tower(turret, turret.hp)
+	var popup := TowerPopup.new()
+	var offers: Array[SiegeCommand] = []
+	popup.work_requested.connect(func(command: SiegeCommand) -> void: offers.append(command))
+	assert_true(popup.try_open(world, BattleSpace.project(turret.ground), 0.0))
+	popup.refresh(world, state, Transform2D.IDENTITY)
+	assert_true("0/" in popup._condition.text)
+	assert_true(str(CampaignTowerRepair.field_wall_price(state)) in popup._repair.text)
+	assert_false(popup._repair.disabled)
+	assert_false(popup._power.visible or popup._range.visible or popup._demolish.visible)
+	popup._repair.pressed.emit()
+	assert_eq(offers.size(), 1)
+	if offers.size() == 1:
+		assert_eq(offers[0].operation, SiegeCommand.Action.REPAIR_RING_TURRET)
+		assert_eq(offers[0].target, turret.site)
+	state.pay("fort", state.gold)
+	popup.refresh(world, state, Transform2D.IDENTITY)
+	assert_true(popup._repair.disabled)
+	assert_false(popup._repair.tooltip_text.is_empty())
+	popup._repair.pressed.emit()
+	assert_eq(offers.size(), 1)
+	popup.free()
+	var before := state.fort.duplicate(true)
+	assert_true(
+		not (
+			CampaignFort
+			. change(state, db, SiegeCommand.Action.REPAIR_RING_TURRET, turret.site, &"")
+			. is_empty()
+		)
+	)
+	assert_eq(state.gold, 0)
+	assert_eq(state.fort, before)
+
+
+func test_endless_turret_repair_replays_checks_site_and_never_charges_at_full_health() -> void:
+	var world := BattleSetup.from_replay(db, BattleSetup.endless_replay(731, 0, 0))
+	var camp := world.commander.camp
+	var siege := world.siege
+	assert_true(siege.ring_turrets != null)
+	if siege.ring_turrets == null:
+		return
+	camp.stage = EndlessCamp.Stage.TRUCE
+	var turret := siege.ring_turrets.towers[4]
+	var gate := siege.fortress.segment(turret.section)
+	gate.leaves_open = true
+	gate.grate_raised = true
+	var gate_hp := gate.hp
+	siege.works.damage_tower(turret, turret.hp)
+	var command := SiegeCommand.create(1, SiegeCommand.Action.REPAIR_RING_TURRET, turret.site)
+	command = SimCommand.from_dict(command.to_dict()) as SiegeCommand
+	assert_eq(command.target, turret.site)
+	var gold := camp.gold
+	var blocker := world.spawn_squad(&"militia", 0, turret.ground, Vector2.RIGHT, 1)
+	assert_eq(command.validate(world), "The site is occupied.")
+	command.apply(world)
+	assert_eq(camp.gold, gold)
+	assert_eq(turret.hp, 0)
+	blocker.members[0].state = SimUnit.State.FLED
+	assert_eq(command.validate(world), "")
+	command.apply(world)
+	assert_eq(turret.hp, camp.economy.repair_amount)
+	assert_eq(gate.gate_state(), SiegeSegment.GateState.OPEN)
+	assert_eq(gate.hp, gate_hp)
+	assert_eq(camp.gold, gold - camp.wall_repair_price())
+	assert_true(siege.works.solids().has(siege.works.tower_rect(turret)))
+	turret.hp = turret.max_hp(siege.catalog)
+	assert_eq(command.validate(world), "This section is already repaired.")
+	command.apply(world)
+	assert_eq(camp.gold, gold - camp.wall_repair_price())
+
+
+func test_campaign_batch_repair_rebuilds_both_turrets_without_recharging_full_ones() -> void:
+	var state := StoryProfile.new().prepare(db, db.story.start)
+	var siege := CampaignFort.saved_battle(db, state.fort)
+	CampaignFort.restore(siege, state.fort)
+	for index: int in [0, 4]:
+		var turret := siege.ring_turrets.towers[index]
+		siege.works.damage_tower(turret, turret.hp)
+	CampaignFort.store(state, siege)
+	var gold := state.gold
+	var price := CampaignTowerRepair.field_wall_price(state)
+	var amount := CampaignFort.repair_amount(state)
+	var count := 0
+	for index: int in [0, 4]:
+		var turret := siege.ring_turrets.towers[index]
+		count += ceili(float(turret.profile.hp - turret.hp) / float(amount))
+	assert_false(CampaignTowerRepair.all_walls(state, db).is_empty())
+	assert_eq(state.gold, gold - price * count)
+	CampaignFort.restore(siege, state.fort)
+	for index: int in [0, 4]:
+		assert_true(siege.ring_turrets.stands(index))
+		assert_eq(siege.ring_turrets.towers[index].hp, siege.ring_turrets.towers[index].profile.hp)
+	assert_eq(CampaignTowerRepair.all_walls(state, db), "Nothing needs repair.")
+	assert_eq(state.gold, gold - price * count)

@@ -501,12 +501,12 @@ func test_four_gate_buttons_name_their_fronts_and_only_open_the_clicked_gate() -
 	for id: int in panel._gates._buttons:
 		var button := panel._gates._buttons[id]
 		labels.append(button.text)
-		if button.text == str(TranslationServer.translate(&"West · north")):
+		if button.text == str(TranslationServer.translate(&"Upper left")):
 			target = id
 	assert_eq(labels.size(), 4)
-	assert_eq(labels.count(str(TranslationServer.translate(&"East · north"))), 1)
-	assert_eq(labels.count(str(TranslationServer.translate(&"East · south"))), 1)
-	assert_eq(labels.count(str(TranslationServer.translate(&"West · south"))), 1)
+	assert_eq(labels.count(str(TranslationServer.translate(&"Upper right"))), 1)
+	assert_eq(labels.count(str(TranslationServer.translate(&"Lower right"))), 1)
+	assert_eq(labels.count(str(TranslationServer.translate(&"Lower left"))), 1)
 	assert_true(wall.west_section(target))
 	if target < 0:
 		panel.free()

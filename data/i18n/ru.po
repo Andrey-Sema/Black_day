@@ -9372,3 +9372,27 @@ msgstr "Диверсия: башня молчит ещё %d с"
 
 msgid "The enemy holds this section: the tower is silent"
 msgstr "Участок захвачен врагом: башня молчит"
+
+msgid "Rebuild"
+msgstr "Восстановить"
+
+msgid "Tower %d/%d HP"
+msgstr "Башня %d/%d HP"
+
+msgid "This section is captured."
+msgstr "Участок захвачен."
+
+msgid "This section is already repaired."
+msgstr "Этот участок уже отремонтирован."
+
+msgid "Upper left"
+msgstr "Слева сверху"
+
+msgid "Upper right"
+msgstr "Справа сверху"
+
+msgid "Lower left"
+msgstr "Слева снизу"
+
+msgid "Lower right"
+msgstr "Справа снизу"

@@ -76,6 +76,12 @@ func test_the_act_caps_catapults_and_the_battery_brings_ballistas() -> void:
 	for engine in world.siege.machines:
 		ballistas += int(engine.profile.id == &"ballista")
 	assert_true(ballistas >= 2, "ballistas took the catapults' place (%d)" % ballistas)
+	var row := _db.story.nodes[start]
+	var state := CampaignState.start(_db, DataConvert.to_int(row["seed"]), 1, 0)
+	state.story_id = start
+	assert_true(CampaignBattle.begin(state, false))
+	var story := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
+	assert_eq(story.siege.catapult_quota.cap, 1, "the story battle takes its act's cap")
 	var caps := _db.rules.director.story_catapult_cap
 	for act in range(1, caps.size()):
 		assert_true(

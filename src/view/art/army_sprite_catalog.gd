@@ -100,8 +100,6 @@ const LOOKS: Dictionary[StringName, bool] = {
 ## Enemy captains wear the look of their faction (SimSquad.look, FactionCatalog.IDS order);
 ## the barons' look is the captain's own atlas.
 const LOOK_SUFFIX: Array[String] = ["", "_empire", "_horde", "_undead", "_beasts"]
-## Sheets made by sheet(), held weakly: a sheet lives while a batch draws with it.
-static var _sheets: Dictionary[StringName, WeakRef] = {}
 
 
 static func model(def: UnitDef) -> StringName:
@@ -141,35 +139,17 @@ static func texture(kind: StringName, mask: bool) -> Texture2D:
 	return load(path) as Texture2D
 
 
-## The atlas of [param kind] and its team mask side by side in one texture: the atlas on the
-## left half, the mask on the right. The soldiers' shader reads both through TEXTURE. With the
-## mask in a sampler of its own, some GPUs (Compatibility renderer) now and then sampled the
-## mask in place of the atlas, and soldiers flickered into black silhouettes with red cloth.
-static func sheet(kind: StringName) -> Texture2D:
-	var held: WeakRef = _sheets.get(kind)
-	var cached := held.get_ref() as Texture2D if held != null else null
-	if cached != null:
-		return cached
-	var atlas := _rgba(texture(kind, false))
-	var mask := _rgba(texture(kind, true))
-	var size := atlas.get_size()
-	if mask.get_size() != size:
-		mask.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
-	var both := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
-	both.blit_rect(atlas, Rect2i(Vector2i.ZERO, size), Vector2i.ZERO)
-	both.blit_rect(mask, Rect2i(Vector2i.ZERO, size), Vector2i(size.x, 0))
-	var made := ImageTexture.create_from_image(both)
-	_sheets[kind] = weakref(made)
-	return made
-
-
-static func _rgba(source: Texture2D) -> Image:
-	var image := source.get_image() if source != null else null
-	if image == null or image.is_empty():
-		var empty := Image.create_empty(CELL.x as int, CELL.y as int, false, Image.FORMAT_RGBA8)
-		return empty
-	if image.is_compressed():
-		image.decompress()
-	if image.get_format() != Image.FORMAT_RGBA8:
-		image.convert(Image.FORMAT_RGBA8)
-	return image
+## The battlefield samples both halves from one GPU texture. A frame can never draw with
+## the body atlas of one draw and the textile coverage sampler of another.
+static func render_texture(kind: StringName) -> ImageTexture:
+	var body := texture(kind, false).get_image()
+	var mask := texture(kind, true).get_image()
+	assert(body.get_size() == mask.get_size(), "Soldier body and team mask must match.")
+	body.convert(Image.FORMAT_RGBA8)
+	mask.convert(Image.FORMAT_RGBA8)
+	var size := body.get_size()
+	var joined := Image.create_empty(size.x * 2, size.y, false, Image.FORMAT_RGBA8)
+	var full := Rect2i(Vector2i.ZERO, size)
+	joined.blit_rect(body, full, Vector2i.ZERO)
+	joined.blit_rect(mask, full, Vector2i(size.x, 0))
+	return ImageTexture.create_from_image(joined)

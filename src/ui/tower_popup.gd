@@ -1,6 +1,7 @@
 class_name TowerPopup
 extends PanelContainer
-## Context actions for one standing tower. The target survives a campaign scene rebuild.
+## Context actions for a tower or repairable castle foundation.
+## The target survives a campaign scene rebuild.
 
 signal work_requested(command: SiegeCommand)
 
@@ -21,6 +22,7 @@ const REVIEW_NOTES: Dictionary[DefenseReview.Issue, String] = {
 var turns: int = 0
 
 var _site: int = -1
+var _ring_site: int = -1
 var _point := Vector2.INF
 var _section: int = -1
 var _title := Label.new()
@@ -101,8 +103,11 @@ func try_open(world: SimWorld, point: Vector2, alpha: float) -> bool:
 	var tower := FieldWorksArt.pick_tower(siege, point)
 	if tower == null:
 		tower = MarchFortress.pick_tower_body(siege, point)
-	if tower == null or tower.hp <= 0:
+	if tower == null:
+		tower = CastleDress.pick_turret(siege, point)
+	if tower == null or (tower.hp <= 0 and not tower.ring_turret):
 		return false
+	_ring_site = tower.site if tower.ring_turret else -1
 	_section = tower.section
 	_site = tower.site
 	_point = tower.ground
@@ -156,6 +161,8 @@ func _defense_words(finding: DefenseReview.Finding) -> String:
 func selected_tower(siege: SiegeBattle) -> SiegeTower:
 	if not visible or siege == null:
 		return null
+	if _ring_site != -1:
+		return siege.ring_turrets.by_site(_ring_site) if siege.ring_turrets != null else null
 	var tower: SiegeTower = (
 		siege.works.tower_at(_point, 0.0) if _point.is_finite() else siege.towers.get(_site)
 	)
@@ -172,6 +179,11 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		return
 	_title.text = tr(tower.profile.title)
 	var full := tower.max_hp(siege.catalog)
+	if tower.ring_turret:
+		_refresh_ring(world, state, tower)
+		_place_below(canvas_to_viewport * BattleSpace.project(tower.ground))
+		return
+	_demolish.show()
 	_condition.text = tr("%d/%d HP · Level %d") % [tower.hp, full, tower.level]
 	var powder := BattleSupplies.powder_stock(world)
 	var shot := tower.powder_cost(world.db.rules.economy)
@@ -209,6 +221,34 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 		else MarchFortress.tower_foot(siege, tower.site)
 	)
 	_place_below(canvas_to_viewport * foot)
+
+
+func _refresh_ring(world: SimWorld, state: CampaignState, tower: SiegeTower) -> void:
+	var siege := world.siege
+	var full := tower.max_hp(siege.catalog)
+	_condition.text = tr("Tower %d/%d HP") % [tower.hp, full]
+	_power.hide()
+	_range.hide()
+	_demolish.hide()
+	_aim_row.hide()
+	var price := 0
+	var reason := "Fortification work is available in the morning and at night."
+	var camp := world.commander.camp if world.commander != null else null
+	if state != null and state.can_manage():
+		price = CampaignTowerRepair.field_wall_price(state)
+		reason = RingTurrets.repair_blocker(siege, tower)
+		if reason.is_empty() and state.gold < price:
+			reason = "Not enough gold."
+	elif camp != null:
+		price = camp.wall_repair_price()
+		var command := SiegeCommand.create(0, ACTION.REPAIR_RING_TURRET, tower.site)
+		reason = command.ring_repair_refusal(world)
+	var label := "Rebuild" if tower.hp == 0 else "Repair"
+	_repair.text = tr(label)
+	if price > 0:
+		_repair.text += " · " + tr("%d g") % price
+	_repair.disabled = not reason.is_empty()
+	_repair.tooltip_text = tr(reason) if _repair.disabled else ""
 
 
 func _refresh_upkeep(tower: SiegeTower, full: int, state: CampaignState, preparing: bool) -> void:
@@ -302,6 +342,10 @@ func _request_aim(side: StringName) -> void:
 
 
 func _request(action: SiegeCommand.Action) -> void:
+	if _ring_site != -1:
+		if action == ACTION.REPAIR_TOWER and not _repair.disabled:
+			work_requested.emit(SiegeCommand.create(0, ACTION.REPAIR_RING_TURRET, _ring_site))
+		return
 	var command := SiegeCommand.create(0, action, _section)
 	command.spot = _site if not _point.is_finite() else -1
 	command.point = _point

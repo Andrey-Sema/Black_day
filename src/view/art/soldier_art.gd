@@ -430,8 +430,7 @@ func _batch(kind: StringName) -> Batch:
 	var batch := Batch.new()
 	var node := MultiMeshInstance2D.new()
 	batch.node = node
-	# Atlas and team mask in one texture (ArmySpriteCatalog.sheet): no second sampler.
-	node.texture = ArmySpriteCatalog.sheet(kind)
+	node.texture = ArmySpriteCatalog.render_texture(kind)
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER

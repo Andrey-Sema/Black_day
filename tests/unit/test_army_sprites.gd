@@ -25,26 +25,19 @@ func test_ground_units_have_complete_imported_atlases() -> void:
 		_check_tiles(look, atlas, mask, cell)
 
 
-## A playtest: soldiers now and then turned into black silhouettes with red cloth, the team
-## mask drawn in place of the atlas (a GPU mixed up the shader's two samplers). The shader
-## reads one sheet: the atlas on the left half, the mask on the right.
-func test_soldiers_read_atlas_and_mask_from_one_sheet() -> void:
-	var shader := load("res://src/view/art/soldiers.gdshader") as Shader
-	assert_false(shader.code.contains("sampler2D"), "TEXTURE is the only sampler")
-	for kind: StringName in [&"pikeman", &"scout_rider"]:
-		var sheet := ArmySpriteCatalog.sheet(kind)
-		assert_true(sheet == ArmySpriteCatalog.sheet(kind), "one sheet while it is in use")
-		var both := sheet.get_image()
-		var atlas := ArmySpriteCatalog.texture(kind, false).get_image()
+func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
+	for kind: StringName in [&"pikeman", &"arquebusier", &"captain_mounted"]:
+		var body := ArmySpriteCatalog.texture(kind, false).get_image()
 		var mask := ArmySpriteCatalog.texture(kind, true).get_image()
-		atlas.convert(Image.FORMAT_RGBA8)
+		body.convert(Image.FORMAT_RGBA8)
 		mask.convert(Image.FORMAT_RGBA8)
-		var size := atlas.get_size()
-		assert_eq(both.get_size(), Vector2i(size.x * 2, size.y), str(kind))
-		for probe: Vector2i in [Vector2i(64, 100), Vector2i(70, 80), Vector2i(260, 90)]:
-			assert_eq(both.get_pixelv(probe), atlas.get_pixelv(probe), "%s atlas" % kind)
-			var right := probe + Vector2i(size.x, 0)
-			assert_eq(both.get_pixelv(right), mask.get_pixelv(probe), "%s mask" % kind)
+		var atlas := ArmySpriteCatalog.render_texture(kind).get_image()
+		var size := body.get_size()
+		assert_eq(atlas.get_size(), Vector2i(size.x * 2, size.y), str(kind))
+		var actual_body := atlas.get_region(Rect2i(Vector2i.ZERO, size))
+		var actual_mask := atlas.get_region(Rect2i(Vector2i(size.x, 0), size))
+		assert_true(actual_body.get_data() == body.get_data(), "%s body remains unchanged" % kind)
+		assert_true(actual_mask.get_data() == mask.get_data(), "%s keeps all dye weights" % kind)
 
 
 func test_each_enemy_captain_has_five_faction_looks() -> void:
