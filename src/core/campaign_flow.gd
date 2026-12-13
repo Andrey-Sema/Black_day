@@ -126,7 +126,7 @@ func _dispatch(action: String, argument: String, menu: CommanderMenu) -> bool:
 			return _advance(menu)
 		"load", "retry":
 			return _restore(action)
-		"hire", "post", "repeat_hires":
+		"hire", "post", "post_wall", "repeat_hires":
 			return _deploy(action, argument)
 		"repair_all", "fortify", "prepare":
 			notice = _work(action)
@@ -197,7 +197,7 @@ func _work(action: String) -> String:
 
 
 ## Hires squads (a single hire is then selected for placement) or posts squads
-## ("x y id id ...").
+## ("x y id id ..." on ground, "section 0 id id ..." for an explicit wall).
 func _deploy(action: String, argument: String) -> bool:
 	if action == "repeat_hires":
 		notice = state.repeat_hires(db)
@@ -216,7 +216,8 @@ func _deploy(action: String, argument: String) -> bool:
 	for index in range(2, values.size()):
 		ids.append(values[index].to_int())
 	var point := Vector2(values[0].to_float(), values[1].to_float())
-	notice = CampaignDeployment.post(state, db, ids, point)
+	var section := values[0].to_int() if action == "post_wall" else -1
+	notice = CampaignDeployment.post(state, db, ids, point, section)
 	focus = ids
 	return state.can_manage()
 
@@ -261,18 +262,18 @@ func fortify(world: SimWorld, command: SiegeCommand) -> void:
 	elif world.siege != null:
 		var section := world.siege.fortress.segment(command.target)
 		if section != null:
-			post(world, command.squad_ids, world.siege.fortress.center(section))
+			post(world, command.squad_ids, world.siege.fortress.center(section), section.index)
 
 
 ## Asks to post the squads [param squad_ids] of the preparation [param world] at [param point].
-func post(world: SimWorld, squad_ids: PackedInt32Array, point: Vector2) -> void:
+func post(world: SimWorld, squad_ids: PackedInt32Array, point: Vector2, section: int = -1) -> void:
 	if world.supplies == null:
 		return
-	var argument := "%.1f %.1f" % [point.x, point.y]
+	var argument := "%d 0" % section if section >= 0 else "%.1f %.1f" % [point.x, point.y]
 	for roster_id: int in world.supplies.deployment:
 		if world.supplies.deployment[roster_id] in squad_ids:
 			argument += " %d" % roster_id
-	receive("post", argument)
+	receive("post_wall" if section >= 0 else "post", argument)
 
 
 ## Squad ids in [param world] of the roster squads waiting in [member focus]; clears it.

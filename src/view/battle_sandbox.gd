@@ -402,20 +402,18 @@ func _show_village() -> void:
 	var level := 1
 	var folk := rules.village_folk[1] if rules.village_folk.size() > 1 else 0
 	var peaceful := true
-	var plundered := false
 	if scenario == 0 and world.assault_player == null:
 		var state := _campaign.state
 		level = Settlement.house_level(state)
 		folk = Settlement.villagers(state)
 		peaceful = state.can_manage()
-		plundered = state.raided and state.phase == CampaignState.Phase.NIGHT
 	if peaceful and world.siege != null:
 		var alarm := world.siege.fortress.x + VILLAGE_ALARM
 		for squad in world.squads:
 			if squad.team == 1 and squad.anchor.x < alarm and squad.is_alive() and not squad.routed:
 				peaceful = false
 				break
-	_ground.set_village(level, folk, peaceful, plundered)
+	_ground.set_village(level, folk, peaceful)
 
 
 func _exit_tree() -> void:

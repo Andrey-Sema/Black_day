@@ -30,6 +30,8 @@ var bonus_vs: Dictionary[StringName, float] = {}
 var shock: int = 0
 ## View only: which picture the flight uses (the tower or engine profile id).
 var look: StringName = &""
+## Snapshot of the launcher at release, not the way it is pointing on a later frame.
+var weapon_side: float = 0.0
 
 
 func _init(
