@@ -421,3 +421,43 @@ func _click_after_refresh(
 	var release := click.duplicate() as InputEventMouseButton
 	release.pressed = false
 	viewport.push_input(release, true)
+
+
+func test_gate_picker_matches_map_corners_and_highlights_only_the_chosen_gate() -> void:
+	var world := SimWorld.new(_db, 8, _db.siege.march_field(true))
+	world.siege = SiegeBattle.new(_db.siege, world.bounds)
+	var wall := world.siege.fortress
+	var picker := SiegeGatePicker.new()
+	tree.root.add_child(picker)
+	picker.bind_wall(wall)
+	assert_eq(picker.columns, 2)
+	var expected: Array[StringName] = [&"Upper left", &"Upper right", &"Lower left", &"Lower right"]
+	for gate in _gates(wall):
+		var slot := SiegeGatePicker.map_slot(wall, gate)
+		var button := picker._buttons[gate.index]
+		assert_eq(button.get_index(), slot)
+		assert_eq(button.text, str(TranslationServer.translate(expected[slot])))
+		picker.mark(wall, gate.index)
+		var bounds := picker.active_marker()
+		assert_true(bounds.has_point(BattleSpace.project(wall.center(gate), wall.height)))
+		assert_true(bounds.has_point(BattleSpace.project(wall.center(gate))))
+		for other in _gates(wall):
+			if other != gate:
+				assert_false(bounds.has_point(BattleSpace.project(wall.center(other))))
+	picker.hide()
+	assert_false(picker.active_marker().has_area(), "hide the battlefield cue outside the gate tab")
+	picker.free()
+
+
+func test_gate_positions_have_clear_russian_labels() -> void:
+	var world := SimWorld.new(_db, 9, _db.siege.march_field(true))
+	world.siege = SiegeBattle.new(_db.siege, world.bounds)
+	var wall := world.siege.fortress
+	var old := TranslationServer.get_locale()
+	TranslationServer.set_locale("ru")
+	var expected: PackedStringArray = [
+		"Слева сверху", "Справа сверху", "Слева снизу", "Справа снизу"
+	]
+	for gate in _gates(wall):
+		assert_eq(SiegeGatePicker.label(wall, gate), expected[SiegeGatePicker.map_slot(wall, gate)])
+	TranslationServer.set_locale(old)

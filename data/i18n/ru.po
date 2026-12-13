@@ -9378,3 +9378,15 @@ msgstr "Участок захвачен."
 
 msgid "This section is already repaired."
 msgstr "Этот участок уже отремонтирован."
+
+msgid "Upper left"
+msgstr "Слева сверху"
+
+msgid "Upper right"
+msgstr "Справа сверху"
+
+msgid "Lower left"
+msgstr "Слева снизу"
+
+msgid "Lower right"
+msgstr "Справа снизу"
