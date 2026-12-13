@@ -21,6 +21,9 @@ var heat_until: int = 0
 var ready_at: int = 0
 ## Struck by an enemy engine: no repairs (sapper tower, sappers, paid) until this tick.
 var struck_until: int = 0
+## Saboteurs put the tower out of action until this tick (SiegeIncidents): it holds its
+## shot (ready_at) and the view shows it idle, not frozen mid-release.
+var sabotaged_until: int = 0
 ## Where a tower built on the open field stands (FieldWorks); INF for a tower on the wall.
 var ground: Vector2 = Vector2.INF
 ## Original ring turrets target outward, cannot fire across the courtyard and are not upgrades.

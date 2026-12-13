@@ -106,6 +106,34 @@ func test_traitors_break_the_gate_for_the_rest_of_the_campaign() -> void:
 	assert_empty(state.audit())
 
 
+## A playtest: a sabotaged catapult stood with its arm up for the rest of the battle and never
+## fired again, which read as a frozen tower. Now it is silent for saboteur_silence_seconds.
+func test_a_sabotaged_tower_fires_again_after_the_silence() -> void:
+	var field := BattleSetup.FIELD
+	var world := SimWorld.new(db, 41, field)
+	var siege := SiegeBattle.new(db.siege, field)
+	world.siege = siege
+	var section := siege.fortress.segments[2]
+	var site := roundi(section.center())
+	siege.build_tower(section.index, &"arrow", site)
+	var tower: SiegeTower = siege.towers[site]
+	world.spawn_squad(&"militia", 1, tower.point(siege.fortress) + Vector2(200, 0), Vector2.LEFT)
+	var silence := db.rules.events.saboteur_silence_ticks
+	assert_true(silence > 0 and silence < SimWorld.TICK_RATE * 120, "a pause, not the battle")
+	tower.sabotaged_until = world.tick + silence
+	tower.ready_at = tower.sabotaged_until
+	var shots_before := siege.shots.size()
+	for i in silence - 1:
+		SiegeWarfare.update(world, siege)
+		world.tick += 1
+	assert_eq(tower.ready_at, tower.sabotaged_until, "silent while the saboteurs' damage lasts")
+	assert_true(siege.shots.size() <= shots_before)
+	for i in 2:
+		SiegeWarfare.update(world, siege)
+		world.tick += 1
+	assert_true(tower.ready_at > tower.sabotaged_until, "the tower shoots again")
+
+
 func test_saboteurs_blow_up_or_idle_towers_the_castle_and_buildings() -> void:
 	var state := CampaignState.start(db, 9, AssaultDirector.Difficulty.VETERAN, 0)
 	CampaignSupplyFixture.stock(db, state)
@@ -119,8 +147,12 @@ func test_saboteurs_blow_up_or_idle_towers_the_castle_and_buildings() -> void:
 	var full := tower.hp
 	for i in 60:
 		incidents._sabotage(world)
-	var struck := tower.hp < full or tower.ready_at == SiegeIncidents.SILENT
-	assert_true(struck, "the tower was blown up or put out of action")
+	var silenced := tower.sabotaged_until > 0
+	assert_true(tower.hp < full or silenced, "the tower was blown up or put out of action")
+	if silenced:
+		var silence := db.rules.events.saboteur_silence_ticks
+		assert_eq(tower.sabotaged_until, world.tick + silence)
+		assert_eq(tower.ready_at, tower.sabotaged_until, "silent for a while, not the battle")
 	assert_true(siege.keep.hp < siege.keep.max_hp, "the castle took a blast")
 	assert_eq(incidents.sabotaged, PackedStringArray(["market"]))
 	CampaignBattle._carry_incidents(state, incidents)

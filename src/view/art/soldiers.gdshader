@@ -1,7 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-uniform sampler2D team_mask : filter_linear, repeat_disable;
 uniform vec2 atlas_grid = vec2(6.0, 7.0);
 uniform vec2 foot_uv;
 uniform vec2 quad_size;
@@ -42,15 +41,27 @@ vec2 tile_uv(vec2 local_uv, vec2 tile, vec2 margin) {
 	return (clamp(local_uv, margin, vec2(1.0) - margin) + tile) / atlas_grid;
 }
 
+// TEXTURE holds the atlas on its left half and the team mask on its right half
+// (ArmySpriteCatalog.sheet): one sampler, so a GPU cannot mix the two up.
+vec2 body_uv(vec2 uv) {
+	return vec2(uv.x * 0.5, uv.y);
+}
+
+vec2 mask_uv(vec2 uv) {
+	return vec2(0.5 + uv.x * 0.5, uv.y);
+}
+
 void fragment() {
 	float frame = floor(soldier.x * 255.0 + 0.5);
 	vec2 tile = vec2(mod(frame, atlas_grid.x), floor(frame / atlas_grid.x));
-	vec2 margin = TEXTURE_PIXEL_SIZE * atlas_grid * 0.5;
+	// One texel of the atlas half (the sheet is twice as wide as the atlas).
+	vec2 texel = TEXTURE_PIXEL_SIZE * vec2(2.0, 1.0);
+	vec2 margin = texel * atlas_grid * 0.5;
 	// QuadMesh uses a bottom-up V axis when drawn through MultiMeshInstance2D.
 	vec2 local_uv = vec2(UV.x, 1.0 - UV.y);
 	vec2 uv = tile_uv(local_uv, tile, margin);
-	vec4 body = texture(TEXTURE, uv);
-	vec2 mask = texture(team_mask, uv).rg;
+	vec4 body = texture(TEXTURE, body_uv(uv));
+	vec2 mask = texture(TEXTURE, mask_uv(uv)).rg;
 	vec3 cloth = mix(cloth_blue.rgb, cloth_red.rgb, soldier.y);
 	vec3 trim = mix(trim_blue.rgb, trim_red.rgb, soldier.y);
 	float shade = clamp(dot(body.rgb, vec3(0.3, 0.6, 0.1)) * 1.5, 0.0, 1.0);
@@ -61,9 +72,9 @@ void fragment() {
 	// silhouette's edge towards it catches the light, the edge away from it darkens, so
 	// figures in a crowd separate and read as round. 2.5 atlas px is about one screen px at
 	// zoom 1 (ArmySpriteCatalog.SCALE).
-	vec2 toward_sun = vec2(-facing, -0.8) * TEXTURE_PIXEL_SIZE * atlas_grid * 2.5;
-	float sunward = texture(TEXTURE, tile_uv(local_uv + toward_sun, tile, margin)).a;
-	float shaded = texture(TEXTURE, tile_uv(local_uv - toward_sun, tile, margin)).a;
+	vec2 toward_sun = vec2(-facing, -0.8) * texel * atlas_grid * 2.5;
+	float sunward = texture(TEXTURE, body_uv(tile_uv(local_uv + toward_sun, tile, margin))).a;
+	float shaded = texture(TEXTURE, body_uv(tile_uv(local_uv - toward_sun, tile, margin))).a;
 	float rim = (1.0 - sunward) * body.a;
 	float edge = (1.0 - shaded) * body.a;
 	painted = painted * (1.0 - edge * 0.2) + vec3(1.0, 0.9, 0.72) * rim * 0.16;

@@ -126,6 +126,7 @@ static func scene_share(director: RulesCatalog.Director, state: CampaignState) -
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy, world.siege_tuning)
+	CatapultQuota.configure(world, str(configuration.get("mission", "")))
 	StoryOpening.install(world, configuration)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort, world.castle_balance)

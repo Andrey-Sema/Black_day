@@ -50,6 +50,40 @@ func test_a_wave_brings_its_battery_inside_the_budget() -> void:
 	assert_true(world.commander.spent <= world.commander.budget)
 
 
+## A playtest: two or three catapults in act 1 were too much to answer. One per siege in act 1,
+## growing to three at most; the battery sends ballistas in the catapults' place.
+func test_the_act_caps_catapults_and_the_battery_brings_ballistas() -> void:
+	var world := _world(8, 2)
+	for section in world.siege.fortress.segments:
+		world.siege.build_tower(section.index, &"cannon")
+	assert_true(EnemyBattery.wanted(world, world.commander) >= 3, "the battery wants catapults")
+	var start := _db.story.start
+	assert_eq(DataConvert.to_int(_db.story.nodes[start]["act"]), 1)
+	CatapultQuota.configure(world, start)
+	assert_eq(world.siege.catapult_quota.cap, 1, "act 1: one catapult")
+	for i in 3 * SimWorld.TICK_RATE:
+		world.step()
+	assert_eq(_catapults(world), 1, "one catapult")
+	for machine in world.siege.machines:
+		machine.state = SiegeMachine.State.SPENT  # the catapult is burnt: no second one
+	var waves := world.commander.waves
+	world.commander.next_wave = world.tick + 1
+	for i in 3 * SimWorld.TICK_RATE:
+		world.step()
+	assert_true(world.commander.waves > waves, "the next wave came")
+	assert_eq(world.siege.catapult_quota.fielded, 1, "one catapult for the whole siege")
+	var ballistas := 0
+	for engine in world.siege.machines:
+		ballistas += int(engine.profile.id == &"ballista")
+	assert_true(ballistas >= 2, "ballistas took the catapults' place (%d)" % ballistas)
+	var caps := _db.rules.director.story_catapult_cap
+	for act in range(1, caps.size()):
+		assert_true(
+			caps[act] >= caps[act - 1] and caps[act] <= 3, "act %d: %d" % [act + 1, caps[act]]
+		)
+	assert_eq(caps[caps.size() - 1], 3, "three at most in the last acts")
+
+
 func test_ruses_are_rolled_per_wave_without_touching_the_combat_dice() -> void:
 	var tried := 0
 	for seed_value in 300:
@@ -149,6 +183,13 @@ func test_no_mercenary_roll_between_periods() -> void:
 	world.tick = world.db.rules.stratagems.mercenary_period_ticks + 1
 	EnemyMercenaries.update(world, world.commander)
 	assert_eq(world.squads.size(), before)
+
+
+static func _catapults(world: SimWorld) -> int:
+	var count := 0
+	for engine in world.siege.machines:
+		count += int(engine.profile.id == &"catapult")
+	return count
 
 
 func _world(seed_value: int, difficulty: int) -> SimWorld:

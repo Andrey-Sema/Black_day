@@ -136,7 +136,11 @@ static func _engine(
 	world: SimWorld, director: AssaultDirector, kind: StringName, lane: SiegeSegment, limit: int
 ) -> bool:
 	var cost: int = director.rules.engine_cost.get(String(kind), -1)
-	if cost < 0 or director.west_spent + cost > limit:
+	if (
+		cost < 0
+		or director.west_spent + cost > limit
+		or not world.siege.catapult_quota.allows(kind)
+	):
 		return false
 	director.west_spent += cost
 	deploy_engine(world, director, kind, lane)

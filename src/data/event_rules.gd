@@ -30,13 +30,14 @@ var traitor_death_bonus: int
 var traitor_chance_cap: int
 ## Gold to mend the gate's broken mechanism (between battles).
 var gate_repair_cost: int
-## Saboteurs blow up a tower or the castle (damage_min..damage_max) or put a tower or a
-## keep building out of action for the day.
+## Saboteurs blow up a tower or the castle (damage_min..damage_max), silence a tower for
+## silence_ticks or put a keep building out of action for the next day.
 var saboteur_period_ticks: int
 var saboteur_hard_chance: int
 var saboteur_chance: int
 var saboteur_damage_min: int
 var saboteur_damage_max: int
+var saboteur_silence_ticks: int
 
 ## Relief, loot and repairs granted to the garrison.
 var king_loss_threshold: int

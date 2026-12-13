@@ -431,7 +431,7 @@ func _engine(world: SimWorld, kind: StringName, lane: int, limit: int, distance:
 	if endless and world.siege.active_engine_count() >= 32:
 		return
 	var cost: int = rules.engine_cost.get(String(kind), -1)
-	if cost >= 0 and spent + cost <= limit:
+	if cost >= 0 and spent + cost <= limit and world.siege.catapult_quota.allows(kind):
 		spent += cost
 		var wall := world.siege.fortress
 		var point := wall.face(wall.segments[lane], 1, distance)

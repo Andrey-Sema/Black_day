@@ -81,7 +81,7 @@
     "attacker_resolve_percent": 160
   },
   "events": {
-    "_comment": "Hard mode (Hard challenge or Oathbound) limits and the campaign's battle events. Chances in hundredths of a percent (250 = 2.5%). Traitors: a roll every period opens the gate and breaks it until the act ends (gate_repair_cost mends it between battles); every soldier of ours fallen adds traitor_death_bonus, the whole capped at traitor_chance_cap, half of the fallen bonus forgiven each morning. Saboteurs: a roll every period blows up a tower or the castle (damage_min..damage_max) or puts a tower or a keep building out of action for the day.",
+    "_comment": "Hard mode (Hard challenge or Oathbound) limits and the campaign's battle events. Chances in hundredths of a percent (250 = 2.5%). Traitors: a roll every period opens the gate and breaks it until the act ends (gate_repair_cost mends it between battles); every soldier of ours fallen adds traitor_death_bonus, the whole capped at traitor_chance_cap, half of the fallen bonus forgiven each morning. Saboteurs: a roll every period blows up a tower or the castle (damage_min..damage_max) or puts a tower out of action for saboteur_silence_seconds (it used to stay silent until the battle ended, and a frozen catapult read as a bug) or a keep building for the next day.",
     "hard_enemy_gold": 1200,
     "hard_squad_cap": 13,
     "hard_tower_limit": 8,
@@ -102,6 +102,7 @@
     "saboteur_chance": 150,
     "saboteur_damage_min": 400,
     "saboteur_damage_max": 490,
+    "saboteur_silence_seconds": 45.0,
     "king_loss_threshold": 3,
     "king_period_seconds": 10.0,
     "king_chance": 230,
@@ -517,6 +518,8 @@
     "story_defense_grant": [0, 0, 0, 0, 0, 4500, 7000, 9500, 12500],
     "story_garrison_percent": 56,
     "story_garrison_squads": [19, 23, 28, 33, 38, 42, 46, 50, 54],
+    "_story_catapults": "story_catapult_cap: per act, the most catapults the attackers bring in one story siege, all waves together (-1: no cap). A playtest: two or three catapults in act 1 were too much to answer; one in act 1, growing to three at most later. The battery and every wave honour it; a battery fields a ballista instead.",
+    "story_catapult_cap": [1, 1, 2, 2, 2, 3, 3, 3, 3],
     "story_assault_min_seconds": 190,
     "story_daily_enemy_cap": 140000,
     "_west_front": "Story defense with the western field: the day's assault gold grows by west_front_bonus_percent (inside the daily cap), and west_front_share_percent of that whole purse goes to the western column; the rest, camp included, is the eastern assault's.",

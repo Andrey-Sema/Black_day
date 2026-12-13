@@ -216,6 +216,7 @@ static func paint_weapon(
 	var body := artillery_body(foot, entry.profile.id, own, module_width(siege, entry))
 	var block := siege.fortress.segment(entry.section)
 	var operable := entry.on_field() or (block != null and not block.captured)
+	operable = operable and entry.sabotaged_until <= int(time)
 	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
 	var direction := bearing(siege.fortress, entry)
 	var facing := Transform2D(
