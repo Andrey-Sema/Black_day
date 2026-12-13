@@ -44,7 +44,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		"smithy_working": CampaignSmithy.staffed(state),
 		"traitor_bonus": state.traitor_bonus,
 		"sabotage": _sabotage_targets(state),
-		"roster": state.roster.duplicate(true),
+		"roster": CampaignCasualties.roster_for_battle(state, raid),
+		CampaignCasualties.RAID_DUTY: raid,
 		CampaignDeployment.WELL_MUSTER: not state.story_assault,
 		CampaignDeployment.MANUAL_GROUND_FACING: not state.story_assault,
 		"sealed_gate": state.has_trial(CampaignState.Trial.IRON_GATE),
@@ -237,8 +238,8 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		if row.has("name"):
 			var grade := HeroProgress.level(DataConvert.to_int(row.get("xp")), progress) - 1
 			squad.veteran_grade = mini(3, grade)
-		# Veterans keep what they understood about their world between battles.
-		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)
+		CampaignCasualties.restore_general_health(world, squad, row)
+		squad.awareness = clampi(DataConvert.to_int(row.get("aware", 0)), 0, 3)  # kept by veterans
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 		if on_wall:
 			var hint := CampaignDeployment.modules_of(row)

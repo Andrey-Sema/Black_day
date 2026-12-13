@@ -1,31 +1,48 @@
 class_name SiegeGatePicker
-extends HFlowContainer
+extends GridContainer
 ## Each actual gate gets one selector, including gates on the rear of a castle ring.
 
 signal chosen(index: int)
 
+const MARK_COLOR := Color("ffe19a")
+
 var _buttons: Dictionary[int, Button] = {}
+var _marker_rects: Dictionary[int, Rect2] = {}
+var _marked: int = -1
 
 
 func bind_wall(wall: SiegeFortress) -> void:
 	_buttons.clear()
+	_marker_rects.clear()
+	_marked = -1
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	var pieces: Array[SiegeSegment] = wall.segments.duplicate()
 	if wall.ring != null:
 		pieces.append_array(wall.ring.pieces)
-	for piece: SiegeSegment in pieces:
-		if not piece.gate:
-			continue
+	var gates := pieces.filter(func(piece: SiegeSegment) -> bool: return piece.gate)
+	columns = 2 if wall.west_field else maxi(1, gates.size())
+	if wall.west_field:
+		gates.sort_custom(
+			func(a: SiegeSegment, b: SiegeSegment) -> bool:
+				return map_slot(wall, a) < map_slot(wall, b)
+		)
+	for piece: SiegeSegment in gates:
 		var button := Button.new()
 		button.text = label(wall, piece)
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		UiTiles.paint(button, &"gate")
+		var selected := button.get_theme_stylebox(&"pressed").duplicate() as StyleBoxFlat
+		selected.border_color = MARK_COLOR
+		selected.bg_color = Color("544121")
+		button.add_theme_stylebox_override(&"pressed", selected)
+		button.add_theme_stylebox_override(&"hover_pressed", selected)
 		button.pressed.connect(chosen.emit.bind(piece.index))
 		add_child(button)
 		_buttons[piece.index] = button
+		_marker_rects[piece.index] = marker_rect(wall, piece)
 
 
 func has_gate(index: int) -> bool:
@@ -33,6 +50,7 @@ func has_gate(index: int) -> bool:
 
 
 func mark(wall: SiegeFortress, active: int) -> void:
+	_marked = active
 	for index in _buttons:
 		var button := _buttons[index]
 		button.set_pressed_no_signal(index == active)
@@ -40,16 +58,42 @@ func mark(wall: SiegeFortress, active: int) -> void:
 		button.tooltip_text = describe(wall, gate)
 
 
-## The lane id is a simulation key, not a useful name when four gates share a map.
+## Row-major like the battlefield: top-left, top-right, bottom-left, bottom-right.
+static func map_slot(wall: SiegeFortress, gate: SiegeSegment) -> int:
+	var center := wall.courtyard_bounds().get_center()
+	var pos := wall.center(gate)
+	return (0 if pos.y < center.y else 2) + (0 if pos.x < center.x else 1)
+
+
 static func label(wall: SiegeFortress, gate: SiegeSegment) -> String:
 	if not wall.west_field:
 		return str(TranslationServer.translate(&"Gate %d")) % (gate.index + 1)
-	var north := gate.center() < wall.bounds.get_center().y
-	var west := wall.west_section(gate.index)
-	var title := &"East · north" if north else &"East · south"
-	if west:
-		title = &"West · north" if north else &"West · south"
-	return str(TranslationServer.translate(title))
+	var labels: Array[StringName] = [&"Upper left", &"Upper right", &"Lower left", &"Lower right"]
+	return str(TranslationServer.translate(labels[map_slot(wall, gate)]))
+
+
+static func marker_rect(wall: SiegeFortress, gate: SiegeSegment) -> Rect2:
+	var start := wall.position_on(gate, gate.band.x, -wall.half_width)
+	var bounds := Rect2(BattleSpace.project(start, wall.height), Vector2.ZERO)
+	for along: float in [gate.band.x, gate.band.y]:
+		for offset: float in [-wall.half_width, wall.half_width]:
+			var corner := wall.position_on(gate, along, offset)
+			bounds = bounds.expand(BattleSpace.project(corner, wall.height))
+			bounds = bounds.expand(BattleSpace.project(corner))
+	return bounds.grow(6.0)
+
+
+func active_marker() -> Rect2:
+	return _marker_rects.get(_marked, Rect2()) if is_visible_in_tree() else Rect2()
+
+
+func paint_marker(canvas: Node2D) -> void:
+	var bounds := active_marker()
+	if not bounds.has_area():
+		return
+	canvas.draw_rect(bounds, Color(MARK_COLOR, 0.12))
+	canvas.draw_rect(bounds, Color("292115"), false, 5.0, true)
+	canvas.draw_rect(bounds, MARK_COLOR, false, 2.5, true)
 
 
 func describe(

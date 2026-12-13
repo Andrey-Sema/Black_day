@@ -9366,3 +9366,27 @@ msgstr "Башня крепостного кольца"
 
 msgid "A castle turret fell"
 msgstr "Башня крепостного кольца пала"
+
+msgid "Rebuild"
+msgstr "Восстановить"
+
+msgid "Tower %d/%d HP"
+msgstr "Башня %d/%d HP"
+
+msgid "This section is captured."
+msgstr "Участок захвачен."
+
+msgid "This section is already repaired."
+msgstr "Этот участок уже отремонтирован."
+
+msgid "Upper left"
+msgstr "Слева сверху"
+
+msgid "Upper right"
+msgstr "Справа сверху"
+
+msgid "Lower left"
+msgstr "Слева снизу"
+
+msgid "Lower right"
+msgstr "Справа снизу"

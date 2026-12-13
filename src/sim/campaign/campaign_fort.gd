@@ -315,6 +315,12 @@ static func change(
 		if notice.is_empty():
 			store(state, siege)
 		return notice
+	if action == SiegeCommand.Action.REPAIR_RING_TURRET:
+		var turret := siege.ring_turrets.by_site(section) if siege.ring_turrets != null else null
+		var notice := CampaignTowerRepair.mend_paid_ring(state, siege, turret)
+		if notice.is_empty():
+			store(state, siege)
+		return notice
 	if action == SiegeCommand.Action.BUILD_WALL_TOWER:
 		return CampaignWallTower.buy(state, siege, section, profile)
 	if action == SiegeCommand.Action.BUILD_TOWER and CampaignEvents.hard(state):

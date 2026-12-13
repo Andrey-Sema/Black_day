@@ -112,6 +112,65 @@ static func placements(
 	return visible
 
 
+## Picking uses the authored tower and gatehouse silhouettes, not the adjacent wall target.
+static func pick_turret(siege: SiegeBattle, point: Vector2) -> SiegeTower:
+	var ring := siege.ring_turrets
+	if ring == null:
+		return null
+	for row in ring.plan:
+		var tower := ring.towers[row.phase]
+		if tower.ring_masked:
+			continue
+		var foot := BattleSpace.project(row.ground)
+		if tower.hp == 0:
+			if foot.distance_squared_to(point) <= 22.0 * 22.0:
+				return tower
+			continue
+		if _turret_body(siege, row, foot).has_point(point):
+			return tower
+	return null
+
+
+static func _turret_body(siege: SiegeBattle, row: RingTurretLayout.Placed, foot: Vector2) -> Rect2:
+	if row.pennon:
+		var plan := design(siege.ring_turrets.act_id)
+		if plan.rects.has(row.cell):
+			var size := plan.rects[row.cell].size / ATLAS_SCALE
+			var origin := foot - plan.feet[row.cell] / ATLAS_SCALE
+			# Exclude the transparent gutters in the baked cell.
+			return Rect2(origin + size * Vector2(0.12, 0.1), size * Vector2(0.76, 0.8))
+		return Rect2(foot - Vector2(28, 100), Vector2(56, 100))
+	var gate := siege.fortress.segment(row.section)
+	var stamp := BattleSpace.project(siege.fortress.center(gate)) - MarchFortress.FOOT
+	var west := row.outward.x < 0.0
+	var seam := GatehouseTurretArt.REAR_SEAM if west else GatehouseTurretArt.FRONT_SEAM
+	var width := seam if west else MarchFortress.CELL.x - seam
+	var left := stamp.x if west else stamp.x + seam
+	return Rect2(Vector2(left + 8.0, stamp.y + 14.0), Vector2(width - 16.0, 138.0))
+
+
+static func mark_ruins(canvas: Node2D, turrets: RingTurrets) -> void:
+	if turrets == null:
+		return
+	for tower in turrets.towers:
+		if tower.hp > 0 or tower.ring_masked:
+			continue
+		var foot := BattleSpace.project(tower.ground)
+		var mark := PackedVector2Array(
+			[
+				foot + Vector2(-16, 0),
+				foot + Vector2(0, -10),
+				foot + Vector2(16, 0),
+				foot + Vector2(0, 10)
+			]
+		)
+		canvas.draw_colored_polygon(mark, Color(0.16, 0.10, 0.06, 0.9))
+		mark.append(mark[0])
+		canvas.draw_polyline(mark, Color("c89b56"), 2.0, true)
+		canvas.draw_line(foot + Vector2(-5, -3), foot + Vector2(5, 3), Color("c89b56"), 2.0)
+		canvas.draw_line(foot + Vector2(-5, 3), foot + Vector2(5, -3), Color("c89b56"), 2.0)
+
+
 static func _built_feet(siege: SiegeBattle) -> Array[Vector2]:
 	var feet: Array[Vector2] = []
 	for tower: SiegeTower in siege.towers.values():
