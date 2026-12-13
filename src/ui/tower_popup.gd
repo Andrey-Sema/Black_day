@@ -192,6 +192,11 @@ func refresh(world: SimWorld, state: CampaignState, canvas_to_viewport: Transfor
 	var shot := tower.powder_cost(world.db.rules.economy)
 	if powder >= 0 and shot > powder:
 		_condition.text += "\n" + tr("Not enough gunpowder")
+	if tower.sabotaged_until > world.tick:
+		var left := ceili(float(tower.sabotaged_until - world.tick) / SimWorld.TICK_RATE)
+		_condition.text += "\n" + tr("Sabotaged: silent for %d s") % left
+	elif not tower.on_field() and siege.fortress.segment(tower.section).captured:
+		_condition.text += "\n" + tr("The enemy holds this section: the tower is silent")
 	var preparing := state != null and state.can_manage()
 	var camp := world.commander.camp if world.commander != null else null
 	var at_battle := (

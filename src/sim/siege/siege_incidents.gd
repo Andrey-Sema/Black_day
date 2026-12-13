@@ -9,7 +9,6 @@ extends RefCounted
 ##   or put a tower (for the rest of the battle) or a keep building (for the next day) out of
 ##   action.
 
-const SILENT: int = 1 << 30  ## a sabotaged tower's next shot (never, this battle)
 ## The old barn: this far along the field from the gate (px, as BattlefieldDressing paints it).
 const BARN_OFFSET: float = 970.0
 ## The bandits by the barn: a squad of tier 3 infantry.
@@ -273,8 +272,10 @@ func _sabotage(world: SimWorld) -> void:
 				WallTowerWorks.clear_for(siege, tower)
 			siege.message("Saboteurs! A tower was blown up (%d damage)", [damage])
 		else:
-			tower.ready_at = SILENT
-			siege.message("Saboteurs! A tower is out of action for the day")
+			tower.sabotaged_until = world.tick + rules.saboteur_silence_ticks
+			tower.ready_at = maxi(tower.ready_at, tower.sabotaged_until)
+			var seconds := ceili(float(rules.saboteur_silence_ticks) / SimWorld.TICK_RATE)
+			siege.message("Saboteurs! A tower is out of action for %d s", [seconds])
 	elif pick == towers.size():
 		var damage := world.rng.randi_range(rules.saboteur_damage_min, rules.saboteur_damage_max)
 		siege.keep.damage(world, damage)

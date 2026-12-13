@@ -14,8 +14,8 @@ const EXPLANATIONS: Dictionary[String, String] = {
 	"The gate is stuck open. Hold the passage with infantry and repair the mechanism between battles.",
 	"Saboteurs! A tower was blown up (%d damage)":
 	"Saboteurs have damaged a defensive tower. Check the wall and prepare another firing position.",
-	"Saboteurs! A tower is out of action for the day":
-	"A defensive tower cannot fire for the rest of this assault.",
+	"Saboteurs! A tower is out of action for %d s":
+	"A defensive tower holds its fire until its crew clears the damage.",
 	"Saboteurs! A blast at the castle (%d damage)":
 	"The blast damaged the castle directly. Keep attackers away from the courtyard.",
 	"Saboteurs! %s is out of action tomorrow":
