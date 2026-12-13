@@ -36,10 +36,23 @@ func _workshop_context() -> String:
 	return "%d/%d/%d" % [state.get_instance_id(), state.day, state.phase]
 
 
+## Show the map directly on capture; no need to construct another full enemy castle.
+func needs_scenario(map_open: bool) -> bool:
+	return state.phase != PHASE.DEFEAT and not (map_open and state.story_assault)
+
+
 func process(world: SimWorld, menu: CommanderMenu) -> bool:
 	var changed := CampaignBattle.settle(state, world)
 	if changed:
 		notice = ""
+		if (
+			state.story_assault
+			and world.assault_player != null
+			and world.assault_player.director != null
+		):
+			# A release in the last combat frame cannot launch tomorrow's assault.
+			requests.clear()
+			return true
 		if (
 			state.phase == PHASE.NIGHT
 			and state.day == state.duration

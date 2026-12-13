@@ -247,7 +247,7 @@ func _carry(state: CampaignState, db: GameDB, grant: int = 0) -> void:
 		entry.erase(CampaignDeployment.MODULES)
 		var wounded: Array = entry["wounded"]
 		for i in wounded.size():
-			wounded[i] = maxi(1, DataConvert.to_int(wounded[i]) - battle.duration)
+			wounded[i] = maxi(1, DataConvert.to_int(wounded[i]) - battle.day)
 	state.recover_day()
 	var relief: Array[StringName] = [&"pikeman", &"archer", &"swordsman", &"arquebusier", &"sapper"]
 	for i in 15:

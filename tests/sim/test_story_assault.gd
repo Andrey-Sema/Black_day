@@ -9,7 +9,7 @@ func before_each() -> void:
 	db = GameDB.load_default(SimWorld.TICK_RATE)
 
 
-func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
+func test_lower_lane_dispatch_and_equal_expedition_purses() -> void:
 	assert_false(db.story.is_assault(db.story.start))
 	assert_false(db.story.is_assault("salt_road"))
 	var seen: Array[int] = []
@@ -24,8 +24,8 @@ func test_lower_lane_dispatch_and_nine_budget_multipliers() -> void:
 		var replay := CampaignBattle.scenario(state, db)
 		var config: Dictionary = replay.setup["campaign"]
 		var enemy := DataConvert.to_int(config["story_budget"])
-		var percents: Array[int] = [115, 120, 130, 138, 145, 148, 152, 156, 160]
-		assert_eq(state.gold, enemy * percents[act - 1] / 100 + 620, id)
+		assert_eq(state.duration, 5, id)
+		assert_eq(state.gold, enemy, id)
 		assert_true(DataConvert.to_bool(replay.setup.get("story_assault")), id)
 		assert_false(replay.setup.has("commander"))
 		var world := BattleSetup.from_replay(db, replay)
@@ -164,7 +164,7 @@ func test_attack_victory_keeps_army_but_not_occupied_fort_or_purse() -> void:
 	assert_false(CampaignBattle.raid_due(state))
 	assert_false(CampaignBattle.begin(state, true))
 	assert_eq(JSON.stringify(state.fort), before)
-	assert_true(state.advance())
+	assert_eq(state.phase, PHASE.VICTORY)
 	assert_true(profile.record_victory(db))
 	var loaded := StoryCodec.decode(StoryCodec.encode(profile), db)
 	assert_true(loaded != null)

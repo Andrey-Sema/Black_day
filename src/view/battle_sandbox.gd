@@ -304,7 +304,7 @@ func _process(delta: float) -> void:
 		var changed := _campaign.process(world, _hud.commander_menu)
 		if changed:
 			_story.sync(_campaign.state, changed)
-			if _campaign.state.phase != CampaignState.Phase.DEFEAT:
+			if _campaign.needs_scenario(_story.open):
 				_keep_view = true
 				_open_scenario()
 	_hud.journal.visible = not _story.open and not _hud.menu.visible

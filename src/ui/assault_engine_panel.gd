@@ -192,7 +192,7 @@ func _refresh_camp(world: SimWorld) -> void:
 	var kind := _selected_camp_kind()
 	var price: int = camp.offers.get(kind, -1)
 	var bought := camp.entries.has(kind)
-	var can_refund := _preparing and bought and not camp_armed()
+	var can_refund := _preparing and bought and kind not in camp.inherited and not camp_armed()
 	_camp_refund.visible = can_refund
 	_camp_place.visible = not can_refund
 	_camp_summary.text = (
