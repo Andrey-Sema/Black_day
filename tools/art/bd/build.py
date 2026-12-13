@@ -716,6 +716,65 @@ def target(b, M, x, y, r=5.0, colours=("straw", "cloth", "plaster", "gold")):
              lean=.25)
 
 
+def display_rack(b, M, x, y):
+    """A yard prop for a range: a low wooden rail and three upright bow silhouettes."""
+    for k in (-1, 1):
+        b.box(M["dark"], (x + 7 * k, y, 7), (1.6, 1.8, 14))
+    for z in (2, 12):
+        b.box(M["oak"], (x, y, z), (17, 1.5, 1.4))
+    for dx in (-6, -1.5, 3):
+        profile = [(x + dx + math.sin(t * math.pi / 12) * 2.9, y - 1.5, 1 + t * 1.38)
+                   for t in range(13)]
+        for a, c in zip(profile, profile[1:]):
+            b.beam(M["yew"], a, c, 1)
+        b.beam(M["canvas"], profile[0], profile[-1], .28)
+
+
+def school_porch(b, M, x, y, eave, rise):
+    """A gabled entrance bay with a carved oak fascia and the archers' gilded badge."""
+    r = 14
+    stone_block(b, M["stone"], M["mortar"], x - r, x + r, y, 9, 0, 28, course=2.3)
+    arched_opening(b, M, x, y - 1, 12, 20, z0=2, stone="cut")
+    for dx in (-1.5, 1.5):
+        b.box(M["bronze"], (x + dx, y - 2.4, 10), (1, 1, 1.5))
+    b.box(M["plaster"], (x, y + 8, (eave + 28) / 2), (28, 19, eave - 28))
+    _prism(b, M["plaster"], [(x - r, eave), (x + r, eave), (x, eave + rise)], y - 1.5, 19)
+    timber_frame(b, M["dark"], M["beam"], x - r, x + r, y - 1.5, 28, eave,
+                 [x - 13, x - 9, x + 9, x + 13], rails=())
+    for side in (-1, 1):
+        base = (x + side * (r + 2), y - 4, eave - 1)
+        peak = (x, y - 4, eave + rise + 1)
+        # A roof beam's local Y is not the depth axis on these mirrored slopes. Define
+        # both axes explicitly so the ridge closes, then overlap slate courses up to it.
+        up = (Vector(peak) - Vector(base)).normalized()
+        along = Vector((0, side, 0))
+        out = along.cross(up)
+        length = (Vector(peak) - Vector(base)).length
+        _oriented(b, M["underlay"], (Vector(peak) + Vector(base)) / 2 + Vector((0, 13, 0)),
+                  (25, length + .5, 1.6), along, up)
+        for row in range(10):
+            for col in range(6):
+                pos = Vector(base) + up * (length * (row + .5) / 10)
+                pos += Vector((0, 2.5 + col * 4.2, 0)) + out * 1.1
+                _oriented(b, M["slate"], pos, (4, 3.4, .65), along, up + out * .09)
+        b.beam(M["dark"], base, peak, 2.7, 2.1)
+        b.beam(M["oak"], (base[0], y - 5.1, base[2] + .5), (x, y - 5.1, peak[2] + .5), .8)
+        b.beam(M["dark"], (x + side * 10, y - 2.5, eave), (x, y - 2.5, eave + 8), 1.4)
+    b.box(M["beam"], (x, y - 2.5, eave + rise / 2), (1.8, 1.5, rise))
+    b.log(M["slate"], (x, y - 3, eave + rise + 1), (x, y + 22, eave + rise + 1), 1.35)
+    b.log(M["oak"], (x, y - 4, eave + rise), (x, y - 4, eave + rise + 5), .9, 8)
+    ball(b, M["gold"], (x, y - 4, eave + rise + 5), 1.55)
+    banner(b, M["blue"], M["gold"], x, y - 2.5, eave - 1.3, w=16, h=eave - 29)
+    z = (29 + eave) / 2 + 1
+    profile = [(x - 4 + 6 * math.sin(t * math.pi / 12), y - 5.1, z - 8 + t * 4 / 3)
+               for t in range(13)]
+    for a, c in zip(profile, profile[1:]):
+        b.beam(M["gold"], a, c, 1.35)
+    b.beam(M["white"], profile[0], profile[-1], .65)
+    b.beam(M["gold"], (x - 6, y - 5.2, z), (x + 5, y - 5.2, z), .95)
+    _prism(b, M["gold"], [(x + 3, z - 2), (x + 6, z), (x + 3, z + 2)], y - 5.6, .9)
+
+
 def dummy(b, M, x, y, h=16.0):
     """A pell for sword drill: a post, a crossbar of arms, a stuffed sack body and head."""
     b.log(M["oak"], (x, y, 0), (x, y, h), .8, 8)

@@ -144,6 +144,23 @@ func test_minimap_and_night_light_track_actual_west_gates() -> void:
 	map.free()
 
 
+func test_minimap_does_not_smear_the_valley_past_its_edge() -> void:
+	var map := Minimap.new()
+	map.update_map(_world, _world.bounds, PackedInt32Array())
+	var uv: Rect2 = map._terrain_uv
+	assert_true(uv.position.x < 0.0, "the west field reaches past the valley picture")
+	var area := Rect2(7, 7, 300, 180)
+	var part := Minimap.terrain_part(uv, area)
+	assert_eq(part.size(), 2)
+	assert_true(Rect2(0, 0, 1, 1).encloses(part[1]), "only the picture's own pixels are read")
+	assert_true(part[0].position.x > area.position.x, "the courtyard strip is left unpainted")
+	assert_near(part[0].end.x, area.end.x, 0.01)
+	var whole := Minimap.terrain_part(Rect2(0.2, 0.1, 0.5, 0.6), area)
+	assert_eq(whole[0], area, "a field inside the picture still fills the map")
+	assert_eq(Minimap.terrain_part(Rect2(1.2, 0.1, 0.5, 0.6), area).size(), 0)
+	map.free()
+
+
 static func _map_segment(map: Minimap, begin: Vector2, end: Vector2) -> bool:
 	for i in range(0, map._wall_lines.size(), 2):
 		if map._wall_lines[i] == begin and map._wall_lines[i + 1] == end:

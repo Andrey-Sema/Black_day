@@ -82,6 +82,7 @@ var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 
 var engine_revision: int = 0
 var scratch: Array[SimUnit] = []  ## reusable buffer for grid searches (TowerTargeting)
+var catapult_quota := CatapultQuota.new()  ## catapults the attackers may still bring
 var _next_engine_id: int = 1
 var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true
@@ -111,6 +112,8 @@ func add_machine(
 	kind: StringName, section: int, position: Vector2, hostile: bool = false
 ) -> SiegeMachine:
 	var machine := SiegeMachine.new(_next_engine_id, catalog.machines[kind], section, position)
+	if hostile:
+		catapult_quota.count(kind)
 	if hostile and machine.profile.mode in [&"access", &"ram", &"lob", &"bolt", &"ball"]:
 		machine.max_hp = (machine.max_hp * enemy_engine_hp_percent + 50) / 100
 		machine.hp = machine.max_hp
