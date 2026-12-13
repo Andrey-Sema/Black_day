@@ -87,6 +87,11 @@ static func tower(profile: StringName) -> Texture2D:
 			var cell := DefenseTowerDress.region(dressed, DefenseTowerDress.CELL)
 			_cache[key] = _crop(DefenseTowerDress.STRUCTURES, cell)
 			return _cache[key]
+		var secondary := DefenseTowerDress.secondary_cell_for(profile)
+		if secondary >= 0:
+			var cell := DefenseTowerDress.region(secondary, TowerArt.CELL)
+			_cache[key] = _crop(DefenseTowerDress.SECONDARY, cell)
+			return _cache[key]
 		var own := TowerArt.own_picture(profile)
 		var region := TowerArt.region(TowerArt.kind_for(profile), TowerArt.CELL)
 		_cache[key] = _crop(own, Rect2()) if own != null else _crop(TowerArt.STRUCTURES, region)
@@ -123,6 +128,19 @@ static func section(id: StringName) -> Texture2D:
 		&"wall_piece":
 			return _fortification(id, MarchFortress.ATLAS, 0)
 	return model(SECTION_UNITS[id]) if SECTION_UNITS.has(id) else null
+
+
+static func gate(wall: SiegeFortress, block: SiegeSegment) -> Texture2D:
+	if block == null:
+		return section(&"walls")
+	var atlas := MarchFortress.gate_atlas(wall, block)
+	return _fortification(StringName(atlas.resource_path), atlas, CLOSED_GATE_CELL)
+
+
+static func dress_gate(button: Button, wall: SiegeFortress, block: SiegeSegment) -> void:
+	var picture := gate(wall, block)
+	if button.icon != picture:
+		UiTiles.set_icon(button, picture)
 
 
 static func _fortification(id: StringName, atlas: Texture2D, cell: int) -> Texture2D:

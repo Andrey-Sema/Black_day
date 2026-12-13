@@ -123,14 +123,30 @@ func report(
 	)
 	performance["memory"] = MemorySnapshot.capture()
 	performance["tick_rate"] = SimWorld.TICK_RATE
+	if DisplayServer.get_name() != "headless":
+		var size := DisplayServer.window_get_size()
+		var hz := DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
+		performance["display"] = {
+			"width": size.x,
+			"height": size.y,
+			"refresh_hz": hz if is_finite(hz) and hz > 0 else null,
+			"vsync_mode": DisplayServer.window_get_vsync_mode(),
+			"frame_ceiling": Engine.max_fps,
+			"renderer": RenderingServer.get_current_rendering_method(),
+			"gpu": RenderingServer.get_video_adapter_name(),
+			"debug_build": OS.is_debug_build(),
+			"native_separation": world.native != null,
+			"native_soldiers": world.soldier_batch != null,
+		}
 	if OS.has_feature("android"):
 		var window := DisplayServer.window_get_current_screen()
+		var hz := DisplayServer.screen_get_refresh_rate(window)
 		performance["android"] = {
 			"device_model": OS.get_model_name(),
 			"system_version": OS.get_version(),
 			"renderer": RenderingServer.get_current_rendering_method(),
 			"gpu": RenderingServer.get_video_adapter_name(),
-			"display_hz": DisplayServer.screen_get_refresh_rate(window),
+			"display_hz": hz if is_finite(hz) and hz > 0 else null,
 			"frame_ceiling": Engine.max_fps,
 			"ground_detail": options.ground_detail(),
 			"debug_build": OS.is_debug_build(),
