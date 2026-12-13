@@ -29,16 +29,16 @@ func test_history_is_bounded_and_expired_samples_are_not_reported() -> void:
 	history.observe(0)
 	history.observe(0)
 	assert_false(history.snapshot(0).has("average_fps"))
-	for i in range(1, 41):
+	for i in range(1, 341):
 		history.observe(i * FrameHistory.BUCKET_USEC)
-	var snapshot := history.snapshot(40 * FrameHistory.BUCKET_USEC)
+	var snapshot := history.snapshot(340 * FrameHistory.BUCKET_USEC)
 	var samples: Array = snapshot["samples"]
-	assert_eq(samples.size(), 30)
+	assert_eq(samples.size(), 300)
 	var oldest: Dictionary = samples[0]
-	assert_eq(oldest.get("seconds_ago"), 29.0)
+	assert_eq(oldest.get("seconds_ago"), 299.0)
 	samples.clear()
-	assert_eq(history.snapshot(40 * FrameHistory.BUCKET_USEC).get("average_fps"), 1.0)
-	var expired: Array = history.snapshot(71 * FrameHistory.BUCKET_USEC)["samples"]
+	assert_eq(history.snapshot(340 * FrameHistory.BUCKET_USEC).get("average_fps"), 1.0)
+	var expired: Array = history.snapshot(641 * FrameHistory.BUCKET_USEC)["samples"]
 	assert_true(expired.is_empty())
 
 
@@ -68,7 +68,7 @@ func test_samples_split_render_cpu_gpu_and_simulation_ticks() -> void:
 	assert_false(second.has("render_gpu_ms"), "an unmeasured GPU is not reported as zero")
 	assert_false(second.has("tick_ms"), "a second without ticks has no tick cost")
 	assert_eq(snapshot.get("render_cpu_ms"), 6.0)
-	assert_eq(snapshot.get("render_gpu_ms"), 13.33)
+	assert_eq(snapshot.get("render_gpu_ms"), 20.0)
 	assert_eq(snapshot.get("render_gpu_max_ms"), 30.0)
 	assert_eq(snapshot.get("ticks_per_second"), 1.5)
 	assert_eq(snapshot.get("tick_max_ms"), 40.0)
@@ -150,3 +150,88 @@ func test_battle_report_includes_memory_even_without_frame_history() -> void:
 				assert_eq(memory.get("process_ram_bytes"), null)
 		assert_eq(BugReport.load_replay(file).rng_seed, 405)
 	assert_true(found)
+
+
+func test_hitch_before_f9_and_frame_percentiles() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	for i in range(1, 99):
+		history.observe(i * 7000)
+	history.observe(750_000)
+	var partial: Dictionary = history.snapshot(751_000)["partial"]
+	assert_eq(partial.get("max_frame_ms"), 64.0)
+	assert_eq(partial.get("frames_over_33ms"), 1)
+	history.observe(1_000_000)
+	var report := history.snapshot(1_010_000)
+	var rows: Array = report.samples
+	var row: Dictionary = rows[0]
+	assert_eq(row.get("frame_p95_ms"), 7.0)
+	assert_eq(row.get("frame_p99_ms"), 64.0)
+	assert_eq(row.get("frames_over_100ms"), 1)
+	assert_eq(row.get("max_frame_ms"), 250.0)
+	assert_false(report.has("partial"))
+
+
+func test_job_costs_and_mixed_days_survive_runner_change() -> void:
+	var history := FrameHistory.new()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	history.observe(0)
+	for day: int in [1, 2]:
+		var world := BattleSetup.from_replay(db, BattleSetup.commander_replay(406, 1, 0))
+		var runner := SimRunner.new(world)
+		runner.measure_phases = true
+		runner.start(2)
+		runner.collect()
+		runner.last_ticks_usec = PackedInt64Array([5000, 35000])
+		runner.last_job_usec = 40_000
+		runner.last_queue_usec = 800
+		runner.last_after_job_usec = 2200
+		history.observe_runner(runner)
+		history.observe_runner(runner)
+		history.scene(world, "attack" if day == 1 else "morning", day, 1.0)
+		history.view(0.75, Vector2(1600, 900), 45, 88, day == 1)
+		history.scheduling(5, 1)
+		history.observe(day * 500_000)
+	var report := history.snapshot(1_000_000)
+	var row: Dictionary = (report.samples as Array)[0]
+	assert_eq(row.get("ticks"), 4)
+	assert_eq(row.get("jobs"), 2)
+	assert_eq(row.get("mixed"), true)
+	assert_eq(row.get("day_end"), 2)
+	assert_eq(row.get("held_frames"), 1)
+	assert_eq(row.get("dropped_ticks"), 2)
+	assert_eq(row.get("backlog_max"), 5)
+	assert_eq(row.get("tick_p95_ms"), 35.0)
+	assert_eq(report.get("tick_max_ms"), 35.0)
+	assert_eq(report.get("tick_ms"), 20.0)
+	assert_near(DataConvert.to_float(row.get("after_job_ms")), 2.2)
+	assert_near(DataConvert.to_float(row.get("worker_queue_ms")), 0.8)
+	var phases: Dictionary = row.tick_phases_ms
+	assert_true(phases.has("unit_ai"))
+
+
+func test_long_session_fits_f9_and_relay_and_replay_still_loads() -> void:
+	var history := FrameHistory.new()
+	var replay := BattleSetup.commander_replay(432, 1, 0)
+	var world := BattleSetup.from_replay(load_db(), replay)
+	history.observe(0)
+	for second in 370:
+		history.scene(world, "defense", 2, 1.0)
+		history.view(1.0, Vector2(1920, 1080), 100, 25, false)
+		for i in range(1, 101):
+			history.observe_render_times(1.2, 0.8)
+			if i % 5 == 0:
+				history.observe_job(1, 4000, PackedInt64Array([4000]))
+			history.observe(second * 1_000_000 + i * 10_000)
+	var perf := history.snapshot(370_000_000)
+	assert_eq(perf.window_seconds, 300)
+	assert_eq(perf.ticks_per_second, 20.0)
+	var path := BugReport.save(replay, 0, [], "", {}, perf)
+	var bundle := ReportBundle.build(path)
+	var packed := ReportBundle.pack(bundle)
+	assert_true(packed.size() > 0 and packed.size() <= ReportBundle.MAX_PACKED_BYTES)
+	var data: Dictionary = bundle.report
+	var saved: Dictionary = data.performance
+	var samples: Array = saved.samples
+	assert_eq(samples.size(), 300)
+	assert_eq(BugReport.load_replay(path).rng_seed, 432)

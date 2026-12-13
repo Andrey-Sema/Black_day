@@ -343,7 +343,11 @@ func _notification(what: int) -> void:
 ## The ticks that came due this frame join the runner's backlog (dropped outside a battle).
 func _schedule_ticks(delta: float) -> void:
 	if _battle_active():
+		var before := runner.dropped_ticks + ticker.dropped_ticks
 		runner.schedule(ticker.advance(delta))
+		if _review.frame_history != null:
+			var dropped := runner.dropped_ticks + ticker.dropped_ticks - before
+			_review.frame_history.scheduling(runner.backlog(), dropped)
 	else:
 		runner.drop_backlog()
 
@@ -396,6 +400,8 @@ static func held_alpha(shown: float, clock: FixedTicker, delta: float) -> float:
 
 ## Drawing for this frame is done: simulate the next ticks in the background.
 func _on_frame_pre_draw() -> void:
+	if _review.frame_history != null:
+		_review.frame_history.pre_draw()
 	if runner != null:
 		runner.start_due()
 
@@ -403,3 +409,47 @@ func _on_frame_pre_draw() -> void:
 ## Debug heading suffix: how many frames skipped the world while a job overran.
 func _held_note(debug: bool) -> String:
 	return "  held %d" % runner.held_frames if debug and runner.held_frames > 0 else ""
+
+
+func _mark_stage(stage: int) -> void:
+	if _review.frame_history != null:
+		_review.frame_history.mark(stage)
+
+
+func _measure_frame(held: bool) -> void:
+	var history := _review.frame_history
+	if history == null:
+		return
+	if not held:
+		var day := _campaign.state.day if scenario == 0 else 0
+		history.scene(world, _frame_mode(), day, ticker.time_scale)
+	var calls := roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+	history.view(_camera.zoom.x, _camera.visible_area().size, _soldiers.drawn.size(), calls, held)
+	history.mark(FrameHistory.Stage.HELD if held else FrameHistory.Stage.FEEDBACK)
+
+
+func _frame_mode() -> String:
+	if _hud.menu.visible:
+		return "menu"
+	if _story.open:
+		return "map"
+	if not _in_battle():
+		return str(CampaignState.Phase.keys()[_campaign.state.phase]).to_lower()
+	if ticker.paused:
+		return "paused"
+	if world.siege == null:
+		return "field"
+	return "attack" if world.attacker_controlled else "defense"
+
+
+## Deliberately opt-in while mobile performance and replay parity are being measured.
+static func _configure_native_experiments() -> void:
+	for arg in OS.get_cmdline_user_args():
+		match arg:
+			"--native-targets":
+				TargetMirror.enabled = true
+			"--native-target-simd":
+				TargetMirror.enabled = true
+				TargetMirror.simd = true
+			"--native-workers=auto":
+				NativeBridge.separation_execution = 2
