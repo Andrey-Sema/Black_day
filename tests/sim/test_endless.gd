@@ -57,15 +57,22 @@ func test_three_waves_then_a_truce_to_repair_and_hire() -> void:
 	world.step()
 	assert_eq(_defenders(world), squads + 1, "a squad joins the garrison")
 	assert_eq(camp.gold, chest - db.get_unit(&"spearman").cost_gold)
-	var gate := world.siege.fortress.segments[world.siege.fortress.gate_index]
-	world.siege.damage_wall(world, gate, 300)
+	var siege := world.siege
+	for section in siege.fortress.segments:
+		section.hp = section.max_hp
+	for tower: SiegeTower in siege.towers.values():
+		tower.hp = tower.max_hp(siege.catalog)
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	var panel := siege.fortress.segments[0]
+	siege.damage_wall(world, gate, 300)
+	siege.damage_wall(world, panel, 40)
 	var damaged := gate.hp
 	var paid := camp.gold
 	assert_true(world.queue_command(EndlessCommand.create(world.tick + 1, ACTION.REPAIR)))
 	world.step()
-	assert_true(gate.hp > damaged, "the walls are mended")
-	var cost := db.rules.economy.repair_cost
-	assert_true(paid > camp.gold and (paid - camp.gold) % cost == 0, "paid per section mended")
+	assert_true(gate.hp > damaged, "the gate is mended")
+	assert_eq(panel.hp, panel.max_hp, "the wall is mended")
+	assert_eq(paid - camp.gold, 52 + 24, "one full-price gate and one discounted wall")
 	var first := _first_defender(world)
 	var ids := PackedInt32Array([first.id])
 	assert_true(
