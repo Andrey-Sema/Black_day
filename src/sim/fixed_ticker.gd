@@ -18,6 +18,8 @@ var paused: bool = false
 ## thirds of a tick and then forward by more than one (visible as a stutter in every march).
 var drawn_alpha: float = 0.0
 
+var dropped_ticks: int = 0  ## Whole ticks clipped by the catch-up cap.
+
 var _accumulator: float = 0.0
 
 
@@ -42,6 +44,7 @@ func advance(frame_delta: float) -> int:
 		_accumulator -= step
 		ticks += 1
 	if ticks == MAX_TICKS_PER_FRAME:
+		dropped_ticks += floori(_accumulator / step)
 		_accumulator = minf(_accumulator, step * 0.999)
 	return ticks
 
