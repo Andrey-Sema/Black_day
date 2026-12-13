@@ -28,12 +28,15 @@ func test_open_field_cannon_tracks_the_nearest_enemy_and_keeps_the_old_shot_dire
 	assert_eq(TowerArt.bearing(world.siege.fortress, cannon), -1.0)
 	assert_eq(world.supplies.powder, 0)
 	assert_eq(SiegeFlightArt.launch_bearing(world.siege, shot), -1.0)
+	var first_muzzle := SiegeFlightArt.muzzle_offset(world.siege, shot)
 
 	world.spawn_squad(&"militia", 1, AT + Vector2(85, 0), Vector2.LEFT, 1)
 	world.tick = 8 - posmod(cannon.site, 8)
 	SiegeWarfare.update(world, world.siege)
 	assert_eq(cannon.weapon_side(), 1.0, "tracking also works before the next shot")
 	assert_eq(SiegeFlightArt.launch_bearing(world.siege, shot), -1.0, "an old muzzle does not move")
+	assert_false(first_muzzle.is_zero_approx())
+	assert_eq(SiegeFlightArt.muzzle_offset(world.siege, shot), first_muzzle)
 	assert_eq(world.supplies.powder, 0, "turning does not consume powder")
 	assert_true(world.tick < cannon.ready_at)
 
