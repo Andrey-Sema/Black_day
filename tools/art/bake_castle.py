@@ -54,8 +54,12 @@ BAY_PROUD = 4.0  # the gate bay stands this far out of the body, so its recess i
 # curtain (between its gates); since 0.26.0 the side curtains carry none and every story
 # castle has bastions on its rear, so the flanks show only in battles outside the story.
 DESIGNS = {
-    1: dict(name="Border keep", stone="b3a07e", roof="slate",
-            corner=dict(shape="round", r=46, h=134, top="cone"),
+    # 0.26.0 playtest: the round, cone-roofed corner towers read as another
+    # castle stuck on the ring. The first act's corners are the walls' own masonry now: square,
+    # flush with both curtains (no drum base showing in the courtyard), the walls' parapet on
+    # top, and graded all the way to the walls' stone (`match`).
+    1: dict(name="Border keep", stone="b3a07e", roof="slate", match=1.0,
+            corner=dict(shape="square", r=32, h=118, top="crenel", plinth_out=0.0),
             flank=dict(shape="round", r=28, h=108, top="crenel"), sides=0, rear=2),
     2: dict(name="Imperial square", stone="9c978c", roof="slate",
             corner=dict(shape="square", r=44, h=138, top="pyramid"),
@@ -88,6 +92,11 @@ PACK = None
 PREVIEW = None
 SAMPLES = 32
 ONLY = list(DESIGNS)
+# --cells=0,1,2,3 bakes only those cells of the sheet (the rest stay empty), for a machine
+# whose memory does not hold the ink pass of all seven; --merge=/tmp/a,/tmp/b then joins the
+# raw sheets of such runs into --raw before --pack.
+BAKE_CELLS = None
+MERGE = None
 for arg in sys.argv:
     if arg.startswith("--samples="):
         SAMPLES = int(arg[len("--samples="):])
@@ -99,6 +108,10 @@ for arg in sys.argv:
         PREVIEW = Path(arg[len("--preview="):])
     elif arg.startswith("--only="):
         ONLY = [int(s) for s in arg[len("--only="):].split(",")]
+    elif arg.startswith("--cells="):
+        BAKE_CELLS = [int(s) for s in arg[len("--cells="):].split(",")]
+    elif arg.startswith("--merge="):
+        MERGE = [Path(s) for s in arg[len("--merge="):].split(",")]
 
 
 def _B():
@@ -161,9 +174,12 @@ def tower(b, M, d, spec, out, corner, far):
         B.round_ashlar(b, body, M["mortar"], 0, 0, r, r - 1.2, plinth, h, course=course,
                        long=long)
     else:
-        lean = 5.0 / plinth
-        B.polygon_tower(b, body, M["mortar"], B.grown(outline, 5.0), 0, plinth,
-                        course=6.2, lean=lean if shape != "bastion" else lean * .4)
+        # `plinth_out`: how far the battered plinth stands out of the body (0: flush with the
+        # curtains, so nothing of the tower shows in the courtyard past the walls' faces).
+        out_by = spec.get("plinth_out", 5.0)
+        lean = out_by / plinth
+        B.polygon_tower(b, body, M["mortar"], B.grown(outline, out_by) if out_by else outline,
+                        0, plinth, course=6.2, lean=lean if shape != "bastion" else lean * .4)
         if shape == "bastion":
             B.polygon_tower(b, body, M["mortar"], B.grown(outline, 3.0), plinth, h,
                             course=course, lean=3.0 / (h - plinth))
@@ -287,7 +303,8 @@ def _top(b, M, d, spec, outline, out):
             B.band(b, M["dressed"], ring, h - 3.0, 3.0, 1.8)  # the cordon
         B.outline_core(b, M["bed"], ring, h - 2, h, inset=.2)
         deck = h
-    _paving(b, M, B.grown(ring, -3.0), deck)
+    # A square deck is paved up to its parapet: a rim left open reads as a dark slot.
+    _paving(b, M, B.grown(ring, -2.4 if shape == "square" else -3.0), deck)
     B.battlements(b, M["dressed"], ring, deck, merlon=5.4 if r > 35 else 4.4,
                   gap=3.6 if r > 35 else 3.0, height=6.0 if r > 35 else 5.0)
     if top == "beacon":
@@ -623,6 +640,8 @@ def bake():
         stage.scene.collection.children.link(cuts)
         meta = {"cells": []}
         for index, (cell, out) in enumerate(CELLS):
+            if BAKE_CELLS is not None and index not in BAKE_CELLS:
+                continue
             corner = cell in ("ne", "nw", "sw", "se")
             spec = d["corner"] if corner else d["flank"]
             far = corner and out[1] < 0
@@ -634,7 +653,7 @@ def bake():
             b.finish(stage.inked, soft=stage.soft, quiet=stage.quiet)
             holdouts(stage, cuts, offset, cell, out, far)
             meta["cells"].append({"cell": cell, "finial": finial, "front": FRONTS[cell],
-                                  "reach": REACH[cell]})
+                                  "reach": REACH[cell], "index": index})
         path = RAW / ("castle_%d.png" % act)
         stage.bake(path)
         density = stage.sheet_density()
@@ -655,7 +674,9 @@ GRADE_LIGHT = .75
 GRADE_SATURATION = .82  # the render's stone is livelier than the painted walls
 
 
-def grade(img):
+def grade(img, match=None):
+    """Brings the tower's stone toward the walls': part of the way, or `match` of it (1: all
+    the way, for an act whose towers must read as the walls' own masonry)."""
     import numpy as np
     from PIL import Image
     rgba = np.asarray(img).astype(np.float64)
@@ -664,9 +685,11 @@ def grade(img):
         return img
     luma = rgba[..., :3] @ np.array([.299, .587, .114])
     mean = luma[body].mean()
-    rgb = rgba[..., :3] + GRADE_LIGHT * (WALL_LUMA - mean)
+    light = GRADE_LIGHT if match is None else match
+    tone = GRADE_HUE if match is None else match
+    rgb = rgba[..., :3] + light * (WALL_LUMA - mean)
     hue = rgba[..., :3][body].mean(axis=0) / mean
-    rgb = rgb * (1.0 + GRADE_HUE * (np.array(WALL_HUE) / hue - 1.0))
+    rgb = rgb * (1.0 + tone * (np.array(WALL_HUE) / hue - 1.0))
     grey = (rgb @ np.array([.299, .587, .114]))[..., None]
     rgb = grey + (rgb - grey) * GRADE_SATURATION
     # The baked cast shadow keeps its own ink: only the body is graded.
@@ -730,7 +753,7 @@ def pack(raw):
             foot = ((cw / 2 - box[0]) * k, (ch - FOOT * density - box[1]) * k)
             fx, fy, fz = entry["finial"]
             finial = (round(fx, 1), round(-fy * DEPTH - fz * HEIGHT, 1))
-            cells.append((entry, grade(part), foot, finial))
+            cells.append((entry, grade(part, d.get("match")), foot, finial))
         width = sum(p.width for _, p, *_ in cells) + 4 * len(cells)
         height = max(p.height for _, p, *_ in cells)
         sheet = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -779,7 +802,35 @@ def pack(raw):
         board.convert("RGB").save(PREVIEW, quality=90)
 
 
-if PACK is not None:
+def merge(parts, raw):
+    """Joins the raw sheets of --cells runs: each run's own cells, in sheet order."""
+    from PIL import Image
+    raw.mkdir(parents=True, exist_ok=True)
+    for act in ONLY:
+        sheet = None
+        cells = {}
+        density = None
+        for part in parts:
+            meta = json.loads((part / ("castle_%d.json" % act)).read_text())
+            density = meta["density"]
+            grid = Image.open(part / ("castle_%d.png" % act)).convert("RGBA")
+            sheet = sheet or Image.new("RGBA", grid.size, (0, 0, 0, 0))
+            cw = CELL_W * density
+            for entry in meta["cells"]:
+                i = entry["index"]
+                box = (i * cw, 0, (i + 1) * cw, grid.height)
+                sheet.paste(grid.crop(box), box[:2])
+                cells[i] = entry
+        assert sorted(cells) == list(range(len(CELLS))), "every cell baked once"
+        sheet.save(raw / ("castle_%d.png" % act))
+        meta = {"cells": [cells[i] for i in sorted(cells)], "density": density}
+        (raw / ("castle_%d.json" % act)).write_text(json.dumps(meta, indent=1))
+        print("merged act", act)
+
+
+if MERGE is not None:
+    merge(MERGE, RAW)
+elif PACK is not None:
     pack(PACK)
 else:
     bake()

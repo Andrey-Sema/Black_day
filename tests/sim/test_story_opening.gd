@@ -21,6 +21,11 @@ func test_raven_reserve_must_be_held_by_a_live_squad() -> void:
 	var task := world.opening
 	assert_true(task != null and task.kind == "reserve")
 	assert_false(task.complete)
+	# Playtest 0.26.0: behind the keep its picture stood over the circle.
+	assert_true(world.supplies != null and world.supplies.well_mustering)
+	var keep := world.siege.keep.point
+	assert_true(task.point.y - task.radius > keep.y, "in front of the keep, clear of it")
+	assert_true(world.siege.fortress.courtyard_bounds().has_point(task.point))
 	# A freshly mustered garrison is not an assigned reserve.
 	for t in range(1, task.needed + 8):
 		world.tick = t

@@ -21,7 +21,12 @@ func test_a_hero_and_a_full_squad_both_walk_around_three_allied_ranks() -> void:
 		var old := _blocked_move(kind, false)
 		var fixed := _blocked_move(kind, true)
 		var mover := fixed.squads[0]
-		assert_true(old.squads[0].members[0].pos.x < 615.0, str(kind))
+		if kind == &"swordsman":
+			assert_true(old.squads[0].members[0].pos.x < 615.0, str(kind))
+		else:
+			# Since 0.26.0 a hero on a move order slips through the crowd (Movement.slips):
+			# the three ranks no longer stop him even without the walkaround.
+			assert_true(old.squads[0].members[0].pos.x > 660.0, str(kind))
 		assert_eq(mover.anchor, Vector2(715.0, 320.0), str(kind))
 		assert_eq(mover.order, SimSquad.Order.NONE, str(kind))
 		for member in mover.members:

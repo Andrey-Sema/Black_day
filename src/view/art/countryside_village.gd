@@ -87,6 +87,8 @@ const HAMLET_STEP: float = 170.0
 const HAMLET_DEPTH := Vector2(78.0, 150.0)
 ## The woods stand back this far west of the field for the street (projected px).
 const WEST_WOODS: float = 1220.0
+## Two-front field: the woods reach its west edge, the western column comes out of the forest.
+const WEST_FRONT_WOODS: float = 40.0
 ## The chapel stands this much larger than the houses.
 const CHAPEL_SIZE: float = 1.25
 ## Two-front fields (CountrysideLayout.Plan.keep_span): houses of both quarters by house level
@@ -512,8 +514,7 @@ static func _reserve_quarters(
 		plan.reserved.append(Rect2(west, top - (90.0 if north else 0.0), east - west, 300.0))
 		for x in lots:
 			taken.append(Vector2(x - gate.x, 1.0 if north else -1.0))
-	# The road out west is the second column's way in now: the woods close up as in the east.
-	plan.forest_depth.z = CountrysideLayout.FOREST_DEPTH.z
+	plan.forest_depth.z = WEST_FRONT_WOODS  # the second column's way in: woods to the edge
 
 
 ## The village on a two-front field: a north quarter with the street's trades, the green and

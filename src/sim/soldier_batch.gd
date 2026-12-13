@@ -229,8 +229,7 @@ func _gather(world: SimWorld, squad: SimSquad, marching: bool, settle: bool) -> 
 	)
 	_input[FLANK_SQUAD] = 1.0 if flank else 0.0
 	_input[MARCHING] = 1.0 if marching else 0.0
-	var fleeing := squad.order == SimSquad.Order.RETREAT or squad.mode == SimSquad.Mode.RETREAT
-	_input[FLEEING] = 1.0 if fleeing else 0.0
+	_input[FLEEING] = 1.0 if UnitAI.disengaging(squad) else 0.0
 	_input[STANDING] = 1.0 if squad.anchor == squad.prev_anchor else 0.0
 	_input[PACE] = squad.pace()
 	_input[FILES] = squad.slot_files()

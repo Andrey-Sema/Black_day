@@ -39,8 +39,7 @@ static func update(
 		return
 	var slot := squad.slot_position(unit.slot_index)
 	if marching:
-		var fleeing := squad.order == SimSquad.Order.RETREAT or squad.mode == SimSquad.Mode.RETREAT
-		if unit.engaged_ticks > 0 and not fleeing and _strike_back(world, unit, query):
+		if unit.engaged_ticks > 0 and not disengaging(squad) and _strike_back(world, unit, query):
 			return
 		unit.state = SimUnit.State.MOVING
 		_go_to_slot(world, unit, squad, slot)
@@ -54,6 +53,15 @@ static func update(
 		_shooter(world, unit, squad, target, slot)
 	else:
 		_melee(world, unit, squad, target, slot)
+
+
+## Whether the marching soldiers of [param squad] keep going when struck instead of striking
+## back: a retreat, and a hero (champion) on a move order, who leaves the fight he is ordered out
+## of (playtest 0.26.0: a hero ringed by foes never left on a move order).
+static func disengaging(squad: SimSquad) -> bool:
+	if squad.order == SimSquad.Order.RETREAT or squad.mode == SimSquad.Mode.RETREAT:
+		return true
+	return squad.def.champion and squad.order == SimSquad.Order.MOVE
 
 
 ## Standing in place with nothing to do: idle or braced, not falling back wounded.

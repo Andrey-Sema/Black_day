@@ -74,7 +74,7 @@ func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
 				flags |= SETTLED
 			elif (unit.id + world.tick) % 2 == 0:
 				flags |= LOOKS
-			if unit.def.civilian:
+			if Movement.slips(world, unit):
 				flags |= SLIPS
 		_flags[i] = flags
 	var found: PackedVector2Array = _kernels.call(

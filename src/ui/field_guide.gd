@@ -53,6 +53,7 @@ func _init() -> void:
 
 func bind(db: GameDB) -> void:
 	_db = db
+	_card.rules_db = db
 	show_class(_class)
 
 

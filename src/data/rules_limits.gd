@@ -55,6 +55,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"morale.hero_support": Vector2(0, 100),
 	"morale.banner_support": Vector2(0, 100),
 	"morale.drum_support": Vector2(0, 100),
+	"morale.drum_range": Vector2(10, 1000),
 	"morale.flank_range": Vector2(10, 1000),
 	"morale.flank_pressure": Vector2(0, 100),
 	"morale.fear_pressure": Vector2(0, 100),

@@ -31,3 +31,25 @@ func test_the_system_locale_picks_the_first_language() -> void:
 	assert_eq(options.language, "en", "a chosen language wins over the system")
 	options.apply({})
 	assert_eq(options.language, GameOptions.system_language(OS.get_locale()))
+
+
+# Playtest 0.26.0: the five support units' cards all said the support class's line
+# ("heals, repairs walls, steadies nearby squads or burns enemy engines").
+func test_each_support_unit_card_says_its_own_job() -> void:
+	var before := TranslationServer.get_locale()
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for locale: String in ["en", "ru"]:
+		TranslationServer.set_locale(locale)
+		var notes: Dictionary[String, bool] = {}
+		for id: StringName in [&"standard", &"medic", &"drummer", &"sapper", &"saboteur"]:
+			var card := StatCard.new()
+			card.show_unit(db.get_unit(id), 100, db)
+			var note := card._note.text.get_slice("\n", 0)
+			assert_true(note != card.tr(UiHints.ROLES[&"support"]), "%s has its own line" % id)
+			assert_false(note.contains("%"), "%s: every number filled in" % id)
+			notes[note] = true
+			card.free()
+		assert_eq(notes.size(), 5, "five different jobs (%s)" % locale)
+	var drum := UiHints.support_role(db.get_unit(&"drummer"), db)
+	assert_true(drum.contains(str(roundi(db.rules.morale.drum_range))), drum)
+	TranslationServer.set_locale(before)
