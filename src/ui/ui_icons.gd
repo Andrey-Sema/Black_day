@@ -55,8 +55,20 @@ static func model(kind: StringName) -> Texture2D:
 	if not _cache.has(key):
 		var painted: StringName = ArmySpriteCatalog.STAND_INS.get(kind, kind)
 		var sheet := ArmySpriteCatalog.texture(painted, false)
-		_cache[key] = _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
+		_cache[key] = _unit_thumbnail(sheet)
 	return _cache[key]
+
+
+## Keep only the icon's pixels; never pin a full standalone battle atlas through the menu.
+static func _unit_thumbnail(sheet: Texture2D) -> Texture2D:
+	var image := sheet.get_image() if sheet != null else null
+	if image == null or image.is_empty():
+		return _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
+	if image.is_compressed() and image.decompress() != OK:
+		return _crop(sheet, Rect2(Vector2.ZERO, ArmySpriteCatalog.CELL))
+	var cell := image.get_region(Rect2i(Vector2i.ZERO, Vector2i(ArmySpriteCatalog.CELL)))
+	var used := cell.get_used_rect()
+	return ImageTexture.create_from_image(cell.get_region(used) if used.has_area() else cell)
 
 
 ## A tower of kind [param profile] (its own painting, else its cell of the tower atlas).
