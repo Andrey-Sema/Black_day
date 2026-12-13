@@ -45,6 +45,7 @@ var crystals: int = 0
 ## Night raid: squads the player may still hire (RaidHireCommand) and those hired, with their
 ## types and prices (the campaign pays and enlists them after the raid).
 var raid_room: int = 0
+var general_raid_duty: bool = false
 var raid_squads: PackedInt32Array = []
 var raid_kinds: PackedStringArray = []
 var raid_prices: PackedInt32Array = []
@@ -64,6 +65,7 @@ func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy, p_siege_tuning: bo
 	powder = maxi(0, DataConvert.to_int(stocks.get("powder")))
 	mana = maxi(0, DataConvert.to_int(stocks.get("mana")))
 	armor = clampi(DataConvert.to_int(stocks.get("armor")), 0, MAX_ARMOR)
+	general_raid_duty = DataConvert.to_bool(stocks.get(CampaignCasualties.RAID_DUTY))
 	raid_room = clampi(DataConvert.to_int(stocks.get("raid_room")), 0, 10)
 	if raid_room > 0:
 		var offers: Variant = stocks.get("raid_offers")
