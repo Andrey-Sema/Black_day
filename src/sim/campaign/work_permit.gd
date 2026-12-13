@@ -46,6 +46,8 @@ static func refusal(
 static func fortification_cost(
 	state: CampaignState, catalog: SiegeCatalog, action: SiegeCommand.Action, profile: StringName
 ) -> int:
+	if action == SiegeCommand.Action.REPAIR_FIELD_WALL:
+		return CampaignTowerRepair.price(state)
 	var order := SiegeCommand.create(0, action, -1, [], profile)
 	return Doctrine.discount(
 		state, "fort_percent", order.fortification_cost(catalog, state.economy)

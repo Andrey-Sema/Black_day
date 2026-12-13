@@ -97,11 +97,11 @@ func refresh(world: SimWorld, selected: int) -> void:
 		return
 	var seconds := ceili(float(camp.truce_left(world.tick)) / SimWorld.TICK_RATE)
 	var economy := world.db.rules.economy
-	var repair := economy.repair_cost
+	var repair := camp.repair_price()
 	_title.text = tr("Truce · round %d held") % camp.rounds
 	_info.text = (
 		tr("War chest: %d gold · next round in %d s · repairs %d gold per section, %d for the gate")
-		% [camp.gold, seconds, repair, repair * economy.gate_repair_multiplier]
+		% [camp.gold, seconds, repair, economy.repair_cost * economy.gate_repair_multiplier]
 	)
 	_info.text += "\n" + tr("Powder · %d/%d") % [camp.powder, economy.base_powder]
 	_powder.text = tr("Powder · %d g") % economy.powder_price

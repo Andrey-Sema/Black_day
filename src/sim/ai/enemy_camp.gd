@@ -128,7 +128,7 @@ func spoils(world: SimWorld) -> int:
 	for i in mini(tents.size(), tent_ids.size()):
 		if _fell_in(world, tent_ids[i]):
 			gold += DataConvert.to_int(tents[i]["spent"]) * rules.tent_spoils_percent / 100
-	return mini(MAX_SPOILS, gold)
+	return gold if world.siege_tuning else mini(MAX_SPOILS, gold)
 
 
 func checksum() -> int:

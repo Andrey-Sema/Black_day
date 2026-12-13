@@ -81,7 +81,10 @@ static func fortification_cost(
 ) -> int:
 	var price := CampaignFort.cost_of(economy, operation, profile)
 	if state != null and state.can_manage():
-		return Doctrine.discount(state, "fort_percent", price)
+		var repair := (
+			operation in [SiegeCommand.Action.REPAIR, SiegeCommand.Action.REPAIR_FIELD_WALL]
+		)
+		return Doctrine.discount(state, "repair_percent" if repair else "fort_percent", price)
 	return price
 
 

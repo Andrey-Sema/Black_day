@@ -9330,3 +9330,9 @@ msgstr "Для тяжёлых орудий нужны рынок и кузниц
 
 msgid "You need %d more metal. Buy metal at the market or make it in the smithy."
 msgstr "Не хватает металла: ещё %d. Купите его на рынке или изготовьте в кузнице."
+
+msgid "Crown Reserve! %d squads reinforce the enemy at section %d"
+msgstr "Резерв Короны! Враг получает подкрепление: отрядов — %d, участок — %d"
+
+msgid "Loot from enemy kills: +%d gold"
+msgstr "Трофеи за убитых врагов: +%d золота"

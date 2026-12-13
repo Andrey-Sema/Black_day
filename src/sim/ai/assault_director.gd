@@ -103,9 +103,9 @@ func has_pending() -> bool:
 
 
 ## Turns this director into the endless siege's: waves without end, in rounds with truces.
-func make_endless(economy: RulesCatalog.Economy) -> void:
+func make_endless(economy: RulesCatalog.Economy, siege_tuning: bool = false) -> void:
 	endless = true
-	camp = EndlessCamp.new(rules, economy)
+	camp = EndlessCamp.new(rules, economy, siege_tuning)
 
 
 func update(world: SimWorld) -> void:

@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func price(state: CampaignState) -> int:
-	return Doctrine.discount(state, "repair_percent", state.economy.repair_cost)
+	return Doctrine.discount(state, "repair_percent", CampaignFort.repair_base(state.economy))
 
 
 static func pay_for(

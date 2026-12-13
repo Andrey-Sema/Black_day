@@ -119,6 +119,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	var world := SimWorld.new(db, replay.rng_seed, db.siege.march_field())
 	world.attacker_controlled = true
 	world.army_balance = DataConvert.to_bool(replay.setup.get(SideStats.ARMY_BALANCE))
+	world.siege_tuning = DataConvert.to_bool(replay.setup.get(SideStats.TUNING_V2))
 	var raw: Variant = replay.setup.get("campaign")
 	if not raw is Dictionary or not CampaignCodec.valid_battle(raw as Dictionary, db):
 		world.report("invalid story assault configuration")
@@ -155,7 +156,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	# the enemy castle or draw from the player's supply.
 	for key: String in ["armor", "hungry", "buildings", "books", "doctrine"]:
 		supplies.erase(key)
-	world.supplies = BattleSupplies.new(supplies, db.rules.economy)
+	world.supplies = BattleSupplies.new(supplies, db.rules.economy, world.siege_tuning)
 	assault.defender_powder = db.rules.economy.warehouse_powder
 	for kind in KIT:
 		var price: int = rules.engine_cost.get(String(kind), 0)
@@ -448,5 +449,10 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	CampaignCasualties.update_after_battle(state, world)
 	state.last_rating = CampaignBattle.rating(state.economy, before - state.roster.size())
 	state.summary = "The keep is taken."
+	var bonus := world.supplies.kill_bonus()
+	if bonus > 0:
+		var earned := state.earn("assault", bonus)
+		if earned > 0:
+			state.summary += "\nLoot from enemy kills: +%d gold" % earned
 	state.check_integrity()
 	return true

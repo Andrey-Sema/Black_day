@@ -229,7 +229,7 @@ func _refresh_upkeep(tower: SiegeTower, full: int, state: CampaignState, prepari
 
 func _refresh_truce(world: SimWorld, tower: SiegeTower, full: int) -> void:
 	var camp := world.commander.camp
-	var price := camp.economy.repair_cost
+	var price := camp.repair_price()
 	_repair.text = tr("Repair · %d g") % price
 	var reason := ""
 	if not camp.in_truce():

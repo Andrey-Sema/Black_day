@@ -57,15 +57,22 @@ func test_three_waves_then_a_truce_to_repair_and_hire() -> void:
 	world.step()
 	assert_eq(_defenders(world), squads + 1, "a squad joins the garrison")
 	assert_eq(camp.gold, chest - db.get_unit(&"spearman").cost_gold)
-	var gate := world.siege.fortress.segments[world.siege.fortress.gate_index]
-	world.siege.damage_wall(world, gate, 300)
+	var siege := world.siege
+	for section in siege.fortress.segments:
+		section.hp = section.max_hp
+	for tower: SiegeTower in siege.towers.values():
+		tower.hp = tower.max_hp(siege.catalog)
+	var gate := siege.fortress.segments[siege.fortress.gate_index]
+	var panel := siege.fortress.segments[0]
+	siege.damage_wall(world, gate, 300)
+	siege.damage_wall(world, panel, 40)
 	var damaged := gate.hp
 	var paid := camp.gold
 	assert_true(world.queue_command(EndlessCommand.create(world.tick + 1, ACTION.REPAIR)))
 	world.step()
-	assert_true(gate.hp > damaged, "the walls are mended")
-	var cost := db.rules.economy.repair_cost
-	assert_true(paid > camp.gold and (paid - camp.gold) % cost == 0, "paid per section mended")
+	assert_true(gate.hp > damaged, "the gate is mended")
+	assert_eq(panel.hp, panel.max_hp, "the wall is mended")
+	assert_eq(paid - camp.gold, 52 + 24, "one full-price gate and one discounted wall")
 	var first := _first_defender(world)
 	var ids := PackedInt32Array([first.id])
 	assert_true(
@@ -102,7 +109,7 @@ func test_kills_fill_the_war_chest_by_tier() -> void:
 	var victim := squad.members[0]
 	Combat.apply_damage(world, victim, victim.hp + 10, victim.pos)
 	var per_kill := roundi(db.rules.economy.loot_per_kill) + db.rules.economy.kill_bounty[3]
-	assert_eq(camp.gold - gold, per_kill, "loot plus the tier-4 bounty")
+	assert_eq(camp.gold - gold, per_kill + 1, "loot, tier-4 bounty and flat coin")
 
 
 func _endless(seed_value: int) -> SimWorld:
@@ -175,8 +182,10 @@ func test_powder_is_shared_between_endless_towers_and_refilled_at_night() -> voi
 	assert_eq(camp.powder, stock - camp.economy.powder_per_shot)
 
 
-func test_spoils_share_a_finite_budget_even_when_more_enemies_keep_dying() -> void:
-	var world := _endless(23)
+func test_legacy_spoils_still_share_the_recorded_finite_budget() -> void:
+	var replay := BattleSetup.endless_replay(23, 0, 0)
+	replay.setup.erase(SideStats.TUNING_V2)
+	var world := BattleSetup.from_replay(db, replay)
 	var camp := world.commander.camp
 	var gold := camp.gold
 	for i in 2000:

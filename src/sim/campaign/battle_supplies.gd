@@ -13,6 +13,7 @@ const BATTLE_BUILDINGS: Array[String] = [
 ]
 
 var costs: RulesCatalog.Economy
+var siege_tuning: bool
 var powder: int
 ## Forecast telemetry: count expenditure, not magazine delta (destruction and supply changes).
 var powder_spent: int = 0
@@ -52,8 +53,9 @@ var _raid_kits: int = 0
 var _raid_offers: Dictionary = {}
 
 
-func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy) -> void:
+func _init(stocks: Dictionary, p_costs: RulesCatalog.Economy, p_siege_tuning: bool = false) -> void:
 	costs = p_costs
+	siege_tuning = p_siege_tuning
 	bow_school_stage = clampi(DataConvert.to_int(stocks.get(BowSchool.KEY)), 0, BowSchool.STAGES)
 	town_forge_rules = stocks.has("smithy_working")
 	smithy_working = DataConvert.to_bool(stocks.get("smithy_working"))
@@ -130,7 +132,7 @@ static func pay_shot(world: SimWorld, unit: SimUnit) -> bool:
 	return charge_powder(world, cost)
 
 
-## Loose enemy gear can be salvaged only up to the garrison's allowance per battle.
+## Current battles pay the full salvage payout; previous records retain their allowance.
 func salvage(state: CampaignState, raid: bool, story: StoryCatalog) -> int:
 	var economy := state.economy
 	var payout := bounty
@@ -139,14 +141,23 @@ func salvage(state: CampaignState, raid: bool, story: StoryCatalog) -> int:
 	var boost := 100 + economy.salvage_bonus_percent
 	if state.story_id.is_empty():
 		var cap := economy.raid_salvage_cap if raid else economy.assault_salvage_cap
-		return mini(raw * boost / 100, cap)
+		var payout_gold := raw * boost / 100
+		return payout_gold if siege_tuning else mini(payout_gold, cap)
+	var story_gold := raw * economy.story_salvage_percent * boost / 10000
+	if siege_tuning:
+		return story_gold
 	var mission: Dictionary = story.nodes.get(state.story_id, {}) if story != null else {}
 	var act := clampi(DataConvert.to_int(mission.get("act"), 1), 1, StoryCatalog.ACT_COUNT)
 	var base_cap := economy.story_raid_salvage_cap if raid else economy.story_assault_salvage_cap
 	var step := (
 		economy.story_raid_salvage_per_act if raid else economy.story_assault_salvage_per_act
 	)
-	return mini(raw * economy.story_salvage_percent * boost / 10000, base_cap + (act - 1) * step)
+	return mini(story_gold, base_cap + (act - 1) * step)
+
+
+## Flat coins, added after reward percentages rather than amplified by them.
+func kill_bonus() -> int:
+	return kills * costs.battle_kill_gold_add if siege_tuning else 0
 
 
 ## Counts an enemy [param def] killed: one more kill and its tier's bounty.

@@ -62,6 +62,10 @@ class Skirmish:
 	var enemy_health_percent: int
 	var enemy_armor_percent: int
 	var enemy_damage_percent: int
+	var tuned_enemy_speed_percent: int
+	var tuned_enemy_health_percent: int
+	var tuned_player_foot_speed_percent: int
+	var tuned_player_damage_add: int
 
 
 ## Weather and terrain of the battlefront.
@@ -345,6 +349,7 @@ class Economy:
 	## A paid repair restores this share (%) of a tower's full health.
 	var tower_repair_percent: int
 	var repair_cost: int
+	var repair_discount_percent: int
 	var gate_repair_multiplier: int
 	## A length of wall built anywhere on the field (FieldWorks).
 	var wall_upgrade_cost: int
@@ -364,6 +369,7 @@ class Economy:
 	var assault_reward: int
 	var raid_reward: int
 	var loot_per_kill: float
+	var battle_kill_gold_add: int
 	var salvage_bonus_percent: int
 	var assault_salvage_cap: int
 	var raid_salvage_cap: int
