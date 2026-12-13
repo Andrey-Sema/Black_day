@@ -68,6 +68,43 @@ func test_rally_needs_calm_and_comes_sooner_near_a_banner() -> void:
 	assert_false(other.routed, "a banner nearby doubles the pace")
 
 
+# Playtest 0.26.0: the banner and the drum did the same thing. The banner steadies
+# hardest beside it; the drum is weaker but carries further, steadying and rallying farther off.
+func test_drums_carry_further_than_a_banner_for_less_resolve() -> void:
+	var morale := _db.rules.morale
+	assert_true(morale.drum_range > morale.support_range)
+	assert_true(morale.drum_support < morale.banner_support)
+	var between := (morale.support_range + morale.drum_range) * 0.5
+	var resolve: Dictionary[StringName, int] = {}
+	for kind: StringName in [&"", &"standard", &"drummer"]:
+		_world = SimWorld.new(_db, 41, FIELD)
+		_world.morale = BattleMorale.new()
+		var line := _spawn(&"swordsman", Vector2(700, 300))
+		if kind != &"":
+			_spawn(kind, Vector2(700, 300 + between))
+		_world.morale.assess(_world, line)
+		resolve[kind] = line.resolve
+	assert_eq(resolve[&"standard"], resolve[&""], "a banner does not reach that far")
+	assert_eq(resolve[&"drummer"], resolve[&""] + morale.drum_support, "the drums do")
+	# Close by, the banner steadies more than the drum.
+	for kind: StringName in [&"standard", &"drummer"]:
+		_world = SimWorld.new(_db, 41, FIELD)
+		_world.morale = BattleMorale.new()
+		var line := _spawn(&"swordsman", Vector2(700, 300))
+		_spawn(kind, Vector2(700, 300 + morale.support_range * 0.5))
+		_world.morale.assess(_world, line)
+		resolve[kind] = line.resolve
+	assert_true(resolve[&"standard"] > resolve[&"drummer"])
+	# A routed squad out of the banner's reach rallies faster within the drums'.
+	_world = SimWorld.new(_db, 41, FIELD)
+	_world.morale = BattleMorale.new()
+	var routed := _spawn(&"swordsman", Vector2(700, 300))
+	_spawn(&"drummer", Vector2(700, 300 + between))
+	_rout(routed)
+	BattleMorale.recover(_world, routed, ceili(_db.rules.troops.rally_ticks / 2.0))
+	assert_false(routed.routed, "the drums double the rally pace from afar")
+
+
 func test_rally_attackers_switch_and_rallies_are_limited() -> void:
 	var attacker := _spawn(&"militia", Vector2(2000, 300), 1)
 	_rout(attacker)

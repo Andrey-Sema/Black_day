@@ -54,3 +54,41 @@ func test_a_champion_takes_a_share_of_a_blow_and_sweeps_his_neighbours() -> void
 			hits += 1
 	assert_eq(target.hp, health[0], "the struck soldier is not swept again")
 	assert_eq(hits, mini(foes.size() - 1, db.rules.heroes.champion_cleave_targets), "swept")
+
+
+# Playtest 0.26.0: a hero ringed by foes showed his path back but never left. On a move order
+# he struck back at every blow and stood; on a retreat the foes standing in their blows
+# hemmed him in. Now he leaves the fight and rides through the crowd on either order.
+func test_a_hero_ringed_by_foes_leaves_on_a_move_or_retreat_order() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for retreat: bool in [false, true]:
+		var world := SimWorld.new(db, 7, BattleSetup.FIELD)
+		world.morale = BattleMorale.new()
+		var centre := Vector2(1500, 500)
+		var hero := world.spawn_squad(&"captain", 0, centre, Vector2.RIGHT)
+		for i in 4:
+			var at := centre + Vector2.RIGHT.rotated(TAU * i / 4.0 + 0.4) * 60.0
+			world.spawn_squad(&"militia", 1, at, (centre - at).normalized())
+		for unused in SimWorld.TICK_RATE * 3:
+			world.step()
+		var start := hero.members[0].pos
+		var away := Vector2(900, 500)
+		var ids := PackedInt32Array([hero.id])
+		var order: SimCommand = (
+			RetreatCommand.create(world.tick, ids, away)
+			if retreat
+			else MoveCommand.create(world.tick, ids, away)
+		)
+		order.apply(world)
+		for unused in SimWorld.TICK_RATE * 20:
+			world.step()
+		var moved := start.distance_to(hero.members[0].pos)
+		assert_true(moved > 200.0, "%s: the hero got out (%.0f px)" % [order.get_kind(), moved])
+		assert_true(hero.members[0].is_alive())
+		assert_empty(world.validate())
+	# Refugees still slip through, and nobody else does.
+	var field := SimWorld.new(db, 7, BattleSetup.FIELD)
+	var line := field.spawn_squad(&"swordsman", 0, Vector2(700, 300), Vector2.RIGHT)
+	assert_false(Movement.slips(field, line.members[0]))
+	var lone := field.spawn_squad(&"captain", 0, Vector2(700, 600), Vector2.RIGHT)
+	assert_false(Movement.slips(field, lone.members[0]), "a hero without an order holds")

@@ -71,6 +71,8 @@
     "hero_support": 20,
     "banner_support": 15,
     "drum_support": 10,
+    "_drum_range": "0.26.0: a banner steadies the squads beside it hardest, drums carry further for less (playtest: the two read as one unit).",
+    "drum_range": 300.0,
     "flank_range": 125.0,
     "flank_pressure": 15,
     "fear_pressure": 24,

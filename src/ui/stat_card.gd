@@ -26,6 +26,13 @@ const TRAITS: Array[Array] = [
 	[&"fast", "Fast"],
 ]
 
+## Traits a support role line (UiHints.SUPPORT_ROLES) already explains.
+const ROLE_TAGS: Array[StringName] = [&"healer", &"banner", &"drum", &"sapper", &"saboteur"]
+
+## Rules for the numbers of a support role when [method show_unit] gets no database (the
+## field guide's card).
+var rules_db: GameDB
+
 ## A picture of the described choice (UiIcons) beside its name; hidden when there is none.
 var _picture := TextureRect.new()
 var _title := Label.new()
@@ -160,7 +167,10 @@ func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 		[tr("Morale"), str(def.morale)],
 	]
 	var note := tr(UiHints.ROLES[kind])
-	var traits := _traits(def, db)
+	var role := UiHints.support_role(def, db if db != null else rules_db)
+	if not role.is_empty():
+		note = role  # each support unit's own job, not the class's list of all five
+	var traits := _traits(def, db, not role.is_empty())
 	if not traits.is_empty():
 		note += "\n" + traits
 	var title := UiText.unit(def.id)
@@ -168,7 +178,7 @@ func show_unit(def: UnitDef, price: int, db: GameDB = null) -> void:
 	show_entry(title, cost, kind, subtitle, rows, note, UiIcons.unit(def))
 
 
-func _traits(def: UnitDef, db: GameDB) -> String:
+func _traits(def: UnitDef, db: GameDB, role_shown := false) -> String:
 	var lines: PackedStringArray = []
 	var bonuses: PackedStringArray = []
 	for tag: StringName in def.bonus_vs:
@@ -184,6 +194,8 @@ func _traits(def: UnitDef, db: GameDB) -> String:
 	if def.charge_bonus > 0.0:
 		lines.append(tr("Charge: damage ×%s") % String.num(1.0 + def.charge_bonus, 2))
 	for entry: Array in TRAITS:
+		if role_shown and ROLE_TAGS.has(entry[0] as StringName):
+			continue  # the role line already says it
 		if def.has_tag(entry[0] as StringName) and lines.size() < 3:
 			lines.append(tr(str(entry[1])))
 	return "\n".join(lines)

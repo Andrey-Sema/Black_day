@@ -9331,6 +9331,21 @@ msgstr "Для тяжёлых орудий нужны рынок и кузниц
 msgid "You need %d more metal. Buy metal at the market or make it in the smithy."
 msgstr "Не хватает металла: ещё %d. Купите его на рынке или изготовьте в кузнице."
 
+msgid "Why: heals. Every %s s each medic patches the most wounded soldier within %d px by %d HP; the wounded go back to the line."
+msgstr "Зачем: лечит. Каждые %s с каждый лекарь перевязывает самого раненого бойца в радиусе %d px на %d здоровья; раненые возвращаются в строй."
+
+msgid "Why: the strongest steadying, close by: squads within %d px get +%d resolve and rally faster."
+msgstr "Зачем: самая сильная поддержка, но только вблизи: отряды в радиусе %d px получают +%d к стойкости и быстрее собираются после бегства."
+
+msgid "Why: drums carry far: squads within %d px get +%d resolve and rally faster. Weaker than a banner, but covers more of the line."
+msgstr "Зачем: барабан слышно далеко: отряды в радиусе %d px получают +%d к стойкости и быстрее собираются после бегства. Слабее знамени, зато накрывает больше строя."
+
+msgid "Why: repairs walls and gates on your order and digs countermines against mines."
+msgstr "Зачем: по вашему приказу чинит стены и ворота и роет контрмины против вражеских подкопов."
+
+msgid "Why: sallies out to set enemy siege engines on fire."
+msgstr "Зачем: делает вылазки и поджигает вражеские осадные машины."
+
 msgid "Crown Reserve! %d squads reinforce the enemy at section %d"
 msgstr "Резерв Короны! Враг получает подкрепление: отрядов — %d, участок — %d"
 

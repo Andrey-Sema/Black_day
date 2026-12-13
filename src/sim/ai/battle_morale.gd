@@ -50,12 +50,15 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 			wounds += 1
 	for other in world.squads:
 		var offset := other.anchor - squad.anchor
-		if other.routed or offset.length_squared() > rules.support_range * rules.support_range:
+		var reach := _reach(rules, other.def) if other.team == squad.team else rules.support_range
+		if other.routed or offset.length_squared() > reach * reach:
 			continue
-		if other.team == squad.team:
+		if other.team != squad.team:
+			pressure += _pressure(world, squad, other, offset)
+		elif offset.length_squared() <= rules.support_range * rules.support_range:
 			support += _support(rules, other.def) + EnemyCaptains.support(world, other.def)
 		else:
-			pressure += _pressure(world, squad, other, offset)
+			support += rules.drum_support  # only drums carry past the support range
 	var bonus := Leadership.resolve_bonus(world, squad)
 	if squad.drill != null:
 		bonus += squad.drill.resolve
@@ -140,6 +143,13 @@ static func _support(rules: RulesCatalog.Morale, def: UnitDef) -> int:
 	if def.has_tag(&"banner"):
 		return rules.banner_support
 	return rules.drum_support if def.has_tag(&"drum") else 0
+
+
+## How far [param def]'s support carries: drums further than the rest.
+static func _reach(rules: RulesCatalog.Morale, def: UnitDef) -> float:
+	if def.has_tag(&"drum") and not def.has_tag(&"hero") and not def.has_tag(&"banner"):
+		return maxf(rules.support_range, rules.drum_range)
+	return rules.support_range
 
 
 static func _pressure(world: SimWorld, squad: SimSquad, other: SimSquad, offset: Vector2) -> int:
@@ -336,14 +346,16 @@ static func _danger_near(world: SimWorld, squad: SimSquad, point: Vector2, reach
 	return false
 
 
-## A friendly hero, banner or drum within morale support range of [param point].
+## A friendly hero, banner or drum within morale support range of [param point] (a drum's
+## own, longer reach).
 static func _rally_support_near(world: SimWorld, squad: SimSquad, point: Vector2) -> bool:
-	var reach := world.db.rules.morale.support_range
+	var rules := world.db.rules.morale
 	for other in world.squads:
 		if other.team != squad.team or other.routed or other == squad:
 			continue
-		if _support(world.db.rules.morale, other.def) <= 0:
+		if _support(rules, other.def) <= 0:
 			continue
+		var reach := _reach(rules, other.def)
 		if other.anchor.distance_squared_to(point) <= reach * reach:
 			return true
 	return false

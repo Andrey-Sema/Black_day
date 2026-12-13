@@ -85,6 +85,34 @@ const ROLES: Dictionary[StringName, String] = {
 	),
 }
 
+## What each support unit is for, in place of the support class's line: the five read as
+## one unit before (playtest 0.26.0). Templates take numbers from data/rules.json.
+const SUPPORT_ROLES: Array[Array] = [
+	[
+		&"healer",
+		(
+			"Why: heals. Every %s s each medic patches the most wounded soldier within %d px"
+			+ " by %d HP; the wounded go back to the line."
+		)
+	],
+	[
+		&"banner",
+		(
+			"Why: the strongest steadying, close by: squads within %d px get +%d resolve and"
+			+ " rally faster."
+		)
+	],
+	[
+		&"drum",
+		(
+			"Why: drums carry far: squads within %d px get +%d resolve and rally faster."
+			+ " Weaker than a banner, but covers more of the line."
+		)
+	],
+	[&"sapper", "Why: repairs walls and gates on your order and digs countermines against mines."],
+	[&"saboteur", "Why: sallies out to set enemy siege engines on fire."],
+]
+
 ## Tower and trap kinds by their profile mode (data/siege.json).
 const TOWERS: Dictionary[StringName, String] = {
 	&"rapid": "Shoots arrows quickly at attackers and engines in reach.",
@@ -285,3 +313,27 @@ static func infirmary_rows(state: CampaignState) -> Array:
 			str(rules.infirmary_rescue_cap[next])
 		],
 	]
+
+
+## The support role line of [param def] ("" if it has none or [param db] is null), its
+## numbers from the rules of [param db].
+static func support_role(def: UnitDef, db: GameDB) -> String:
+	if db == null:
+		return ""
+	for entry: Array in SUPPORT_ROLES:
+		if not def.has_tag(entry[0] as StringName):
+			continue
+		var text := TranslationServer.translate(str(entry[1]))
+		var morale := db.rules.morale
+		var troops := db.rules.troops
+		match entry[0] as StringName:
+			&"healer":
+				var every := float(troops.medic_interval_ticks) / SimWorld.TICK_RATE
+				return text % [String.num(every, 1), roundi(troops.medic_range), troops.medic_heal]
+			&"banner":
+				return text % [roundi(morale.support_range), morale.banner_support]
+			&"drum":
+				var reach := maxf(morale.support_range, morale.drum_range)
+				return text % [roundi(reach), morale.drum_support]
+		return text
+	return ""

@@ -96,6 +96,8 @@ class Morale:
 	var hero_support: int
 	var banner_support: int
 	var drum_support: int
+	## Drums carry: a drummer steadies squads this far off (support_range for the rest).
+	var drum_range: float
 	var flank_range: float
 	var flank_pressure: int
 	var fear_pressure: int

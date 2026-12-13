@@ -171,13 +171,16 @@ static func compose(
 	CountrysideVillage.reserve(plan, gate, taken)
 	for north: bool in [true, false]:
 		_farm_band(plan, rng, field, gate, front, scene, north, taken)
-	_west_farms(plan, rng, field, scene)
+	if not plan.keep_span.is_finite():  # a two-front field's woods reach its west edge
+		_west_farms(plan, rng, field, scene)
 	_tree_lines(plan, rng, field, gate, front, scene)
 	for piece in scene.sets:
 		CountrysideSets.place(plan, rng, piece, field, gate, front, scene)
 	CountrysideProps.dress(plan, rng, gate, front, scene)
 	CountrysideDetails.scatter(plan, rng, gate, wall.x, front, scene)
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
+	if plan.keep_span.is_finite():
+		_clear_west_woods(plan, field)
 	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	return plan
@@ -382,6 +385,19 @@ static func _edge_point(field: Rect2, side: int, along: float, depth: float) -> 
 		2:
 			return Vector2(field.position.x - depth, along)
 	return Vector2(field.end.x + depth, along)
+
+
+## On a two-front field the western woods reach the field's edge: farm props of the long
+## bands that ran on west past it (fences, scarecrows, stones) would stand in the trees, and the
+## long edges' tree lines would run on over the canopy.
+static func _clear_west_woods(plan: Plan, field: Rect2) -> void:
+	var open := func(item: Item) -> bool:
+		var edge := field.position.x - forest_edge(plan, item.foot.y, 2)
+		if item.sheet == "trees":
+			return item.foot.x >= edge - VERGE * 2.0
+		return item.foot.x >= edge + VERGE or absf(item.foot.y - plan.keep_span.z) < ROAD_CLEARING
+	plan.items.assign(plan.items.filter(open))
+	plan.details.assign(plan.details.filter(open))
 
 
 ## 1 near the keep, less where the woods close in on the eastern approach.

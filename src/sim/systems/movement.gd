@@ -67,6 +67,19 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 	_apply_pushes(world, pushes)
 
 
+## Whether [param unit] slips through the crowd, neither pushed nor pushing: refugees, and a
+## hero (champion) under the player's move or retreat order, who rides through foes and friends
+## alike. Ringed by foes standing in their blows, he could not get out before (playtest 0.26.0:
+## "the hero is stuck and does not follow the order").
+static func slips(world: SimWorld, unit: SimUnit) -> bool:
+	if unit.def.civilian:
+		return true
+	if not unit.def.champion:
+		return false
+	var squad := world.get_squad(unit.squad_id)
+	return squad != null and UnitAI.disengaging(squad)
+
+
 ## The GDScript reference of the separation's search (and its fallback without the library).
 static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[SimUnit]) -> void:
 	var units := world.units
@@ -80,7 +93,7 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 			continue
 		if (unit.id + world.tick) % 2 != 0:
 			continue  # movers check overlaps every other tick (halves the cost; still smooth)
-		if unit.def.civilian:
+		if slips(world, unit):
 			continue  # refugees slip through the crowd (a packed yard held them for good)
 		var pos := unit.pos
 		var radius := unit.def.radius
@@ -105,7 +118,7 @@ static func find_pushes(world: SimWorld, pushes: Array[Vector2], query: Array[Si
 			if other == unit or not other.is_alive() or unit.z != other.z:
 				continue
 			# Flying bodies share airspace, not the ground soldiers' horizontal crowd.
-			if other.def.civilian or other.def.flyer != flies:
+			if other.def.flyer != flies or slips(world, other):
 				continue
 			var dist := sqrt(dist_sq)
 			var away := offset / dist if dist > 0.001 else Vector2(signf(unit.id - other.id), 0.0)

@@ -8,6 +8,8 @@ const RIDGE := "ridge_pass"
 const SUPPLY := 1
 const PASS := 2
 const ALL := SUPPLY | PASS
+## Where the reserve gathers from the keep's foot when the well musters the garrison (field px).
+const COMMAND_POST := Vector2(-150.0, 140.0)
 
 var kind: String
 var point := Vector2.ZERO
@@ -100,9 +102,11 @@ static func install(world: SimWorld, settings: Dictionary) -> void:
 	if task.kind == "reserve":
 		task.point = world.siege.keep.point + Vector2(80.0, 90.0)
 		if world.supplies != null and world.supplies.well_mustering and wall.ring != null:
-			# The reserve is a deliberate order, not the well's default gathering point.
+			# The reserve is a deliberate order, not the well's default gathering point. It lies
+			# on open ground in front of the keep: behind it, the keep's picture stood over the
+			# circle and players could not tell what it was (playtest 0.26.0).
 			var inside := wall.courtyard_bounds().grow(-task.radius - 16.0)
-			var command_post := world.siege.keep.point + Vector2(-90.0, -185.0)
+			var command_post := world.siege.keep.point + COMMAND_POST
 			task.point = command_post.clamp(inside.position, inside.end)
 	elif task.kind == "escort":
 		task.point = wall.face(gate, 1, 245.0)

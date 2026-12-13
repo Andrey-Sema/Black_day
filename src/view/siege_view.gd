@@ -118,12 +118,29 @@ static func _paint_opening(canvas: Node2D, world: SimWorld, light: Color) -> voi
 	var foot := BattleSpace.project(task.point)
 	var color := Color("d8b96a") if task.escorted and not task.blocked else Color("947d5a")
 	canvas.draw_set_transform(foot, 0.0, Vector2(1.0, BattleSpace.DEPTH))
-	canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
+	if task.kind == "reserve":
+		# A marked zone, not a stray line: a soft fill, a firm rim and the hold filling it up.
+		var zone := Color("f0cc6a")
+		canvas.draw_circle(Vector2.ZERO, task.radius, Color(zone, 0.2), true, -1.0, true)
+		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 64, Color(0, 0, 0, 0.45), 6.0, true)
+		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 64, zone, 3.0, true)
+		var share := clampf(float(task.held) / maxf(1.0, float(task.needed)), 0.0, 1.0)
+		if share > 0.0:
+			var arc := -PI * 0.5 + TAU * share
+			canvas.draw_arc(
+				Vector2.ZERO, task.radius - 8.0, -PI * 0.5, arc, 48, Color.WHITE, 5.0, true
+			)
+	else:
+		canvas.draw_arc(Vector2.ZERO, task.radius, 0.0, TAU, 48, Color(color, 0.58), 2.5, true)
 	canvas.draw_set_transform(Vector2.ZERO)
 	if task.kind == "escort":
 		CitadelBuildings.paint(canvas, CitadelCourt.SUPPLY_CART, foot, 66.0, light)
 	else:
-		_label(canvas, foot - Vector2(28.0, 0.0), "Reserve", color, 16)
+		var text := UiText.t("Reserve") + ": " + UiText.t("Keep a squad in the reserve circle")
+		var size := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
+		var at := foot + Vector2(-size.x * 0.5, 6.0)
+		_label(canvas, at + Vector2(1.5, 1.5), text, Color(0, 0, 0, 0.85), 16)
+		_label(canvas, at, text, Color("fff1c8"), 16)
 
 
 static func _ring_sections(
@@ -392,7 +409,8 @@ static func _machine(
 			canvas, machine, point + CAMP_FOOT_OFFSET, world.camp, faction, light
 		)
 	elif not machine.active():
-		canvas.draw_circle(point, 7, Color("4f4739"))
+		# A wrecked engine is gone: it left a dark dot where it stood (playtest 0.26.0).
+		return
 	elif machine.profile.mode == &"access":
 		if machine.profile.id == &"ladder":
 			_ladder(canvas, wall, machine, section, point, bearing)
