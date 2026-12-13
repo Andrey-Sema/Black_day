@@ -328,8 +328,8 @@ func _limit_problem(placement: String) -> Show:
 	var cooldown := DataConvert.to_int(rules.get("cooldown_seconds", 0))
 	var last := DataConvert.to_int(_counter(placement).get("last", 0))
 	var now := _unix()
-	var session_wait := _session_last.has(placement) and (
-		_now() - _session_last[placement] < cooldown
+	var session_wait := (
+		_session_last.has(placement) and (_now() - _session_last[placement] < cooldown)
 	)
 	if now < last or now < last + cooldown or session_wait:
 		return Show.COOLDOWN

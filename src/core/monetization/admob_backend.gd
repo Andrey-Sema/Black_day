@@ -105,13 +105,11 @@ func show_privacy_options() -> void:
 
 
 func load_ad(placement: String, unit: String) -> void:
-	var callback := PluginClass.make(
-		_classes["RewardedAdLoadCallback"],
-		{
-			"on_ad_loaded": _on_loaded.bind(placement),
-			"on_ad_failed_to_load": _on_load_failed.bind(placement),
-		}
-	)
+	var handlers := {
+		"on_ad_loaded": _on_loaded.bind(placement),
+		"on_ad_failed_to_load": _on_load_failed.bind(placement),
+	}
+	var callback := PluginClass.make(_classes["RewardedAdLoadCallback"], handlers)
 	if callback == null:
 		load_failed.emit(placement, -1, "the plugin's load callback differs")
 		return

@@ -9,40 +9,35 @@ const COOLDOWN: int = 60
 const START_UNIX: int = 1700000000
 const STARTED: RewardedAdService.Show = RewardedAdService.Show.STARTED
 
+const PLACEMENTS: Array = [
+	{
+		"id": PLACEMENT,
+		"grant": {"kind": "currency", "id": "coins", "amount": 50},
+		"cooldown_seconds": COOLDOWN,
+		"daily_limit": 2,
+		"android_unit": "ca-app-pub-1234567890123456/1234567890",
+	},
+]
+const NO_UNIT: String = (
+	'{"version": 1, "placements": [{"id": "x", "grant": '
+	+ '{"kind": "currency", "id": "coins", "amount": 1}}]}'
+)
+
 var network: FakeAdBackend
 var service: RewardedAdService
 var vault: RewardVault
 var catalog: MonetizationCatalog
-var now: float = 0.0
-var unix: int = START_UNIX
-var clean: bool = true
-var rewards: Array[int] = []
-var closed: Array[bool] = []
-var refusals: Array[String] = []
+var probe: MonetizationProbe
 
 
 func before_each() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	for file in DirAccess.get_files_at(DIR):
 		DirAccess.remove_absolute(DIR.path_join(file))
-	catalog = MonetizationCatalog.parse(
-		JSON.stringify(
-			{
-				"version": 1,
-				"placements":
-				[
-					{
-						"id": PLACEMENT,
-						"grant": {"kind": "currency", "id": "coins", "amount": 50},
-						"cooldown_seconds": COOLDOWN,
-						"daily_limit": 2,
-						"android_unit": "ca-app-pub-1234567890123456/1234567890",
-					},
-				],
-			}
-		)
-	)
+	catalog = MonetizationCatalog.parse(JSON.stringify({"version": 1, "placements": PLACEMENTS}))
 	assert_empty(catalog.errors)
+	probe = MonetizationProbe.new()
+	probe.unix = START_UNIX
 	_build()
 
 
@@ -52,23 +47,18 @@ func _build() -> void:
 	service = RewardedAdService.new(network, catalog, vault)
 	service.account = ACCOUNT
 	service.use_test_ads = true
-	service.clock = func() -> float: return now
-	service.wall_clock = func() -> int: return unix
-	service.integrity_ok = func() -> bool: return clean
-	service.rewarded.connect(
-		func(_placement: String, grant: Dictionary) -> void:
-			rewards.append(DataConvert.to_int(grant["amount"]))
-	)
-	service.finished.connect(
-		func(_placement: String, watched: bool) -> void: closed.append(watched)
-	)
-	service.refused.connect(func(_placement: String, why: String) -> void: refusals.append(why))
+	service.clock = probe.time
+	service.wall_clock = probe.unix_time
+	service.integrity_ok = probe.is_clean
+	service.rewarded.connect(probe.on_rewarded)
+	service.finished.connect(probe.on_finished)
+	service.refused.connect(probe.on_refused)
 
 
 ## Waits out the cooldown on both clocks.
 func _wait_cooldown() -> void:
-	now += COOLDOWN + 1
-	unix += COOLDOWN + 1
+	probe.now += COOLDOWN + 1
+	probe.unix += COOLDOWN + 1
 
 
 func test_no_consent_no_ads() -> void:
@@ -93,10 +83,10 @@ func test_watched_ad_gives_the_catalog_reward_once() -> void:
 	network.earned.emit(PLACEMENT, "coins", 999)
 	network.earned.emit(PLACEMENT, "coins", 999)
 	network.dismissed.emit(PLACEMENT)
-	assert_eq(rewards, [50] as Array[int], "once, and the catalog's amount, not the network's")
+	assert_eq(probe.rewards, [50] as Array[int], "once, the catalog amount, not the network's")
 	assert_eq(vault.balance("coins"), 50)
 	assert_true(vault.has_claim(key))
-	assert_eq(closed, [true] as Array[bool])
+	assert_eq(probe.closed, [true] as Array[bool])
 	assert_eq(network.load_requests.size(), 2, "the next ad is loaded at once")
 
 
@@ -105,7 +95,7 @@ func test_skipped_ad_gives_nothing() -> void:
 	service.show(PLACEMENT)
 	network.dismissed.emit(PLACEMENT)
 	assert_eq(vault.balance("coins"), 0)
-	assert_eq(closed, [false] as Array[bool])
+	assert_eq(probe.closed, [false] as Array[bool])
 	network.earned.emit(PLACEMENT, "coins", 1)
 	assert_eq(vault.balance("coins"), 0, "a late reward event for a closed ad is ignored")
 
@@ -121,7 +111,7 @@ func test_cooldown_and_daily_limit() -> void:
 	_wait_cooldown()
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.DAILY_LIMIT)
 	assert_eq(service.views_left_today(PLACEMENT), 0)
-	unix += 86400
+	probe.unix += 86400
 	assert_eq(service.check(PLACEMENT), STARTED, "a new day")
 	assert_eq(service.views_left_today(PLACEMENT), 2)
 
@@ -133,10 +123,10 @@ func test_limits_survive_a_restart_and_a_clock_turned_back() -> void:
 	_build()
 	service.start()
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.COOLDOWN, "saved with the reward")
-	unix -= 3600
-	now += 3600
+	probe.unix -= 3600
+	probe.now += 3600
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.COOLDOWN, "clock turned back")
-	unix += 3600 + COOLDOWN + 1
+	probe.unix += 3600 + COOLDOWN + 1
 	assert_eq(service.check(PLACEMENT), STARTED)
 
 
@@ -144,22 +134,22 @@ func test_clock_moved_forward_does_not_skip_the_cooldown_in_a_session() -> void:
 	service.start()
 	service.show(PLACEMENT)
 	network.watch(PLACEMENT)
-	unix += 86400 * 2
+	probe.unix += 86400 * 2
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.COOLDOWN)
-	now += COOLDOWN + 1
+	probe.now += COOLDOWN + 1
 	assert_eq(service.check(PLACEMENT), STARTED)
 
 
 func test_cheat_tool_or_edited_vault_blocks_ads() -> void:
 	service.start()
-	clean = false
+	probe.clean = false
 	assert_eq(service.show(PLACEMENT), RewardedAdService.Show.UNTRUSTED)
-	clean = true
+	probe.clean = true
 	service.show(PLACEMENT)
-	clean = false
+	probe.clean = false
 	network.watch(PLACEMENT)
 	assert_eq(vault.balance("coins"), 0, "a cheat tool started during the ad")
-	assert_eq(refusals, ["integrity"] as Array[String])
+	assert_eq(probe.refusals, ["integrity"] as Array[String])
 
 
 func test_server_confirmation() -> void:
@@ -185,10 +175,10 @@ func test_failed_load_is_retried_later() -> void:
 	assert_eq(network.load_requests.size(), 1)
 	network.load_failed.emit(PLACEMENT, 3, "no fill")
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.NOT_READY)
-	now += 4.0
+	probe.now += 4.0
 	service.poll()
 	assert_eq(network.load_requests.size(), 1, "waits before loading again")
-	now += 2.0
+	probe.now += 2.0
 	service.poll()
 	assert_eq(network.load_requests.size(), 2)
 
@@ -197,10 +187,7 @@ func test_release_build_uses_the_catalog_unit_and_needs_one() -> void:
 	service.use_test_ads = false
 	service.start()
 	assert_eq(network.units, PackedStringArray(["ca-app-pub-1234567890123456/1234567890"]))
-	var empty := MonetizationCatalog.parse(
-		'{"version": 1, "placements": [{"id": "x", "grant": {"kind": "currency", '
-		+ '"id": "coins", "amount": 1}}]}'
-	)
+	var empty := MonetizationCatalog.parse(NO_UNIT)
 	var other := FakeAdBackend.new()
 	var release := RewardedAdService.new(other, empty, vault)
 	release.use_test_ads = false
@@ -212,9 +199,9 @@ func test_stuck_ad_is_released() -> void:
 	service.start()
 	service.show(PLACEMENT)
 	assert_eq(service.check(PLACEMENT), RewardedAdService.Show.BUSY)
-	now += RewardedAdService.SHOW_TIMEOUT_SECONDS + 1.0
+	probe.now += RewardedAdService.SHOW_TIMEOUT_SECONDS + 1.0
 	service.poll()
-	assert_eq(closed, [false] as Array[bool])
+	assert_eq(probe.closed, [false] as Array[bool])
 
 
 func test_hub_stays_off_with_an_empty_catalog() -> void:

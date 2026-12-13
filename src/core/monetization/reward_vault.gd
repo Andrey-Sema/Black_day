@@ -21,6 +21,7 @@ const MAX_CLAIMS: int = 4000
 ## Ceiling of a balance and of one grant: no overflow, no absurd amounts.
 const MAX_AMOUNT: int = 1000000000
 const KINDS: PackedStringArray = ["currency", "item"]
+const MAX_ID_LENGTH: int = 100
 
 var path: String = PATH
 var journal: String = SaveJournal.PATH
@@ -33,6 +34,21 @@ var _claims: Dictionary = {}
 var _owned: Dictionary = {}
 var _balances: Dictionary[String, GuardedInt] = {}
 var _counters: Dictionary = {}
+
+
+## Google Play product ids: lowercase letters, digits, '_' and '.', starting with a letter or
+## a digit. The same rule is used for grant and placement ids. (It lives here, not in
+## MonetizationCatalog, which uses this class: two scripts using each other leak at exit.)
+static func is_valid_id(id: String) -> bool:
+	if id.is_empty() or id.length() > MAX_ID_LENGTH:
+		return false
+	for i in id.length():
+		var c := id.unicode_at(i)
+		var lower := c >= 97 and c <= 122
+		var digit := c >= 48 and c <= 57
+		if not (lower or digit or (i > 0 and (c == 95 or c == 46))):
+			return false
+	return true
 
 
 ## Reads the vault at [param p_path]; a missing file is an empty, trusted vault.
@@ -53,7 +69,7 @@ static func grant_error(grant: Variant) -> String:
 	var kind := str(data.get("kind", ""))
 	if kind not in KINDS:
 		return "grant kind must be one of %s" % ", ".join(KINDS)
-	if not MonetizationCatalog.is_valid_id(str(data.get("id", ""))):
+	if not is_valid_id(str(data.get("id", ""))):
 		return "grant id must be lowercase letters, digits, '_' or '.'"
 	if kind == "currency":
 		var amount := DataConvert.to_float(data.get("amount"), -1.0)

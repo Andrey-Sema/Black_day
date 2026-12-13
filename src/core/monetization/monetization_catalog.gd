@@ -15,7 +15,6 @@ extends RefCounted
 const PATH: String = "res://data/monetization.json"
 const VERSION: int = 1
 const TYPES: PackedStringArray = ["consumable", "non_consumable"]
-const MAX_ID_LENGTH: int = 100
 const MAX_COOLDOWN_SECONDS: int = 86400
 const MAX_DAILY_LIMIT: int = 50
 const BAD_ID: String = "id must be lowercase letters, digits, _ or ."
@@ -49,18 +48,9 @@ static func parse(text: String, source: String = "inline") -> MonetizationCatalo
 	return catalog
 
 
-## Google Play product ids: lowercase letters, digits, '_' and '.', starting with a letter or
-## a digit. The same rule is used for grant and placement ids.
+## Google Play product ids (RewardVault.is_valid_id).
 static func is_valid_id(id: String) -> bool:
-	if id.is_empty() or id.length() > MAX_ID_LENGTH:
-		return false
-	for i in id.length():
-		var c := id.unicode_at(i)
-		var lower := c >= 97 and c <= 122
-		var digit := c >= 48 and c <= 57
-		if not (lower or digit or (i > 0 and (c == 95 or c == 46))):
-			return false
-	return true
+	return RewardVault.is_valid_id(id)
 
 
 ## An AdMob ad unit id: ca-app-pub-<16 digits>/<10 digits>.
