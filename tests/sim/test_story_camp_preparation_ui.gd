@@ -20,6 +20,7 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	_battle._story.request("deploy", "ridge_pass")
 	await _play(3)
 
+	var sidebar_edge := hud._overlay.size.x - hud._edge_inset
 	var panel := hud.engines
 	var state := _battle._campaign.state
 	assert_eq(state.phase, CampaignState.Phase.MORNING)
@@ -29,7 +30,8 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 	assert_eq(panel._title.text, "Expedition camp")
 	assert_true(hud.side_menu.is_folded(), "quick key panel leaves room for the camp")
 	assert_false(hud.stats_panel.is_visible_in_tree(), "battle stats do not cover preparations")
-	assert_true(hud.side_menu.get_global_rect().end.x < panel.get_global_rect().position.x)
+	assert_near(hud.side_menu.get_global_rect().end.x, sidebar_edge)
+	assert_true(panel.get_global_rect().end.x < hud.side_menu.get_global_rect().position.x)
 
 	for index in panel._camp_offers.item_count:
 		if StringName(str(panel._camp_offers.get_item_metadata(index))) == &"infirmary":
@@ -82,9 +84,30 @@ func test_preparing_a_camp_builds_once_and_keeps_the_live_support_panel() -> voi
 		assert_true(hud.stats_panel.is_visible_in_tree())
 		assert_true(hud.reinforce.visible)
 		assert_true(
-			hud.side_menu.get_global_rect().end.x < hud.reinforce.get_global_rect().position.x,
+			hud.reinforce.get_global_rect().end.x < hud.side_menu.get_global_rect().position.x,
 			"opening the shortcuts does not obscure recruitment"
 		)
+		assert_near(hud.side_menu.get_global_rect().end.x, sidebar_edge)
+		var siege := _battle.world.siege
+		var device := siege.machines[0]
+		var top := BattleSpace.project(device.pos) - Vector2(0.0, 49.0)
+		_click_screen(top, MOUSE_BUTTON_LEFT)
+		await _play(3)
+		assert_eq(panel.selected_engine(), device.id)
+		assert_true(panel.field_selected, "the upper part of the painted chassis is clickable")
+		var target := siege.fortress.segments[siege.fortress.gate_index - 2]
+		var deck := BattleSpace.project(siege.fortress.center(target), siege.fortress.height)
+		_click_screen(deck, MOUSE_BUTTON_RIGHT)
+		await _play(3)
+		assert_eq(_battle.replay.commands.size(), 1, "right-click queues the order while paused")
+		_battle.ticker.paused = false
+		await tree.create_timer(0.35).timeout
+		await _play(3)
+		assert_eq(device.target_section, target.index)
+		assert_true(device.player_ordered)
+		hud.update_tabs(true, true, false)
+		await _play(2)
+		assert_near(hud.side_menu.get_global_rect().end.x, sidebar_edge)
 
 	_battle.queue_free()
 	await frames(3)
@@ -101,10 +124,14 @@ static func _free_site(world: SimWorld, kind: StringName) -> Vector2:
 
 
 func _click(at: Vector2) -> void:
-	var point := _battle.get_global_transform_with_canvas() * BattleSpace.project(at)
+	_click_screen(BattleSpace.project(at), MOUSE_BUTTON_LEFT)
+
+
+func _click_screen(projected: Vector2, button: MouseButton) -> void:
+	var point := _battle.get_global_transform_with_canvas() * projected
 	for down: bool in [true, false]:
 		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_index = button
 		event.position = point
 		event.pressed = down
 		_battle.call("_unhandled_input", event)

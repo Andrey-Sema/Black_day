@@ -127,8 +127,8 @@ func receive(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"ui_cancel"):
 		reset_gestures()
-		if hud.engines.aiming or hud.engines.camp_armed():
-			hud.engines.cancel_aim()
+		if hud.engines.aiming or hud.engines.field_selected or hud.engines.camp_armed():
+			hud.engines.clear_field_selection()
 			hud.engines.cancel_camp()
 			_battle.get_viewport().set_input_as_handled()
 			return
@@ -472,6 +472,7 @@ func _handle_selection(
 		if _touch.selection_start.distance_to(viewport_point) < CLICK_DISTANCE:
 			if _handle_engine_click(point):
 				return
+			_battle._hud.engines.clear_field_selection()
 			var size := _battle.get_viewport_rect().size
 			var popup := _battle._hud.wall_popup
 			if _open_tower(point):
@@ -504,6 +505,7 @@ func _handle_selection(
 		else:
 			_battle._hud.tower_popup.hide()
 			_battle._hud.building_popup.hide()
+			_battle._hud.engines.clear_field_selection()
 			var rect := Rect2(_drag_start, point - _drag_start).abs()
 			_battle.selection.select_rect(units, rect, BATTLE_PROJECTION, alpha, toggle)
 
@@ -526,8 +528,11 @@ func _handle_engine_click(point: Vector2) -> bool:
 		return true
 	if not panel._combat.visible:
 		return false
-	var engine := SiegeView.pick_machine(siege, point)
-	return engine >= 0 and panel.select_engine(engine)
+	var engine := SiegeView.pick_player_engine(_battle.world, point)
+	if engine < 0 or not panel.choose_on_field(engine):
+		return false
+	_battle.selection.clear()
+	return true
 
 
 func _open_tower(point: Vector2) -> bool:
@@ -559,18 +564,20 @@ func _handle_order(viewport_point: Vector2, pressed: bool, queued: bool) -> void
 		if pressed:
 			engines.cancel_camp()
 		return
-	if engines.visible and engines.aiming and _battle.world.assault_player != null:
-		if pressed:
-			engines.target_at(_battle.world.siege, projected)
-		return
+	if engines.visible and _battle.world.assault_player != null:
+		if pressed and engines.target_at(_battle.world.siege, projected, true):
+			_gesture.cancel()
+			return
+		if engines.aiming:
+			return
 	if _battle.scenario == 0 and _battle._campaign.state.can_manage():
 		if pressed:  # preparations: the right click posts the selected squads
 			var point := BATTLE_PROJECTION.affine_inverse() * projected
 			var siege := _battle.world.siege
-			var index := SiegeView.pick_wall(siege, projected)
-			if index >= 0:
-				point = siege.fortress.center(siege.fortress.segment(index))
-			_battle._campaign.post(_battle.world, _battle.selection.ids(), point)
+			var index := -1
+			if not _battle._campaign.state.story_assault:
+				index = SiegeView.pick_garrison_wall(siege, projected)
+			_battle._campaign.post(_battle.world, _battle.selection.ids(), point, index)
 		return
 	if pressed:
 		_gesture.press(BATTLE_PROJECTION.affine_inverse() * projected, viewport_point)

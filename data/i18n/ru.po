@@ -7057,6 +7057,9 @@ msgstr "Установлено у секции %d."
 msgid "Attacking section %d."
 msgstr "Атакует секцию %d."
 
+msgid "Holding position. Right-click a front wall section to attack."
+msgstr "Орудие на позиции. Щёлкните правой кнопкой по участку передней стены."
+
 msgid "Holding position. Choose a section to attack."
 msgstr "Ожидает приказа. Выберите секцию для атаки."
 

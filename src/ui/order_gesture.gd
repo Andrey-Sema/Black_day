@@ -61,7 +61,7 @@ static func siege_order_at(world: SimWorld, point: Vector2, ids: PackedInt32Arra
 	var device := SiegeView.pick_machine(world.siege, point)
 	if device >= 0:
 		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.ATTACK_ENGINE, device, ids)
-	var section := SiegeView.pick_wall(world.siege, point)
+	var section := SiegeView.pick_garrison_wall(world.siege, point)
 	if section >= 0:
 		return SiegeCommand.create(world.tick + 1, SiegeCommand.Action.MOUNT, section, ids)
 	return null

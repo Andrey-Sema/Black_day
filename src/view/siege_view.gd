@@ -238,6 +238,48 @@ static func _run_section(wall: SiegeFortress, index: int, y: float) -> SiegeSegm
 	return null
 
 
+## The attack HUD selects the painted chassis or its caption, not a tiny circle
+## at the ground anchor. Keep this separate from selecting a hostile target.
+static func pick_player_engine(world: SimWorld, point: Vector2) -> int:
+	var result := -1
+	var closest := INF
+	for machine in world.siege.machines:
+		if not machine.active() or machine.profile.mode == &"camp":
+			continue
+		var at := _machine_position(machine)
+		var size := _engine_pick_size(machine)
+		var body := Rect2(at + Vector2(-size.x * 0.5, 12.0 - size.y), size)
+		var base := _machine_name_at(machine, at, 0.0)
+		var font := ThemeDB.fallback_font
+		var title := UiText.t(machine_label(world.camp, machine))
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var caption := Rect2(base - Vector2(0, 19), Vector2(width, 23)).grow(3.0)
+		if not body.has_point(point) and not caption.has_point(point):
+			continue
+		var distance := (
+			point.distance_squared_to(body.get_center())
+			if body.has_point(point)
+			else 1000.0 + point.distance_squared_to(caption.get_center())
+		)
+		if distance < closest:
+			closest = distance
+			result = machine.id
+	return result
+
+
+static func _engine_pick_size(machine: SiegeMachine) -> Vector2:
+	match machine.profile.mode:
+		&"ram":
+			return Vector2(108, 69)
+		&"lob":
+			return Vector2(111, 69) if machine.profile.id == &"trebuchet" else Vector2(86, 69)
+		&"ball", &"bolt":
+			return Vector2(92, 52)
+		&"access":
+			return Vector2(80, 56) if machine.profile.id == &"ladder" else Vector2(75, 116)
+	return Vector2(40, 37)
+
+
 static func pick_machine(siege: SiegeBattle, point: Vector2) -> int:
 	var id := -1
 	var distance := 26.0 * 26.0
@@ -261,6 +303,49 @@ static func curtain_at(wall: SiegeFortress, at: Vector2, margin: float = 0.0) ->
 	if wall.ring != null and absf(at.x - wall.ring.rear_x) <= wall.half_width + margin:
 		return wall.ring.rear_section_at(at.y)
 	return null
+
+
+## Engines can be ordered against the visible face as well as the wall walk.
+## A gate does not cease to be a valid objective when its doors are open.
+static func pick_assault_target(siege: SiegeBattle, point: Vector2) -> int:
+	var wall := siege.fortress
+	if absf(point.x - wall.x) > wall.half_width + 8.0:
+		return -1
+	var projected := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+	var top := BuildPlacement.field_point(projected)
+	var ground := BuildPlacement.field_point(point)
+	if top.y < wall.bounds.position.y or ground.y >= wall.bounds.end.y:
+		return -1
+	var section := wall.section_at(top.y)
+	return section.index if section.hp > 0 and not section.dismantled else -1
+
+
+## Deployment uses all four walks, not just the curtains eligible for wall works.
+## Compare the wall walks before applying the forgiving east/west click margin.
+static func pick_garrison_wall(siege: SiegeBattle, point: Vector2) -> int:
+	var wall := siege.fortress
+	if wall.ring != null:
+		var top := point + Vector2(0.0, wall.height * BattleSpace.HEIGHT)
+		var ground := BuildPlacement.field_point(top)
+		var upright := curtain_at(wall, ground)
+		var distance := INF
+		if upright != null and upright.hp > 0 and not upright.dismantled:
+			distance = absf(ground.x - wall.center(upright).x)
+		for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
+			var y := wall.ring.north_y if run == SiegeRing.TOP else wall.ring.south_y
+			var depth := absf(ground.y - y)
+			if depth > wall.half_width or depth > distance:
+				continue
+			var first := (
+				0 if run == SiegeRing.TOP else wall.ring.pieces.size() - wall.ring.side_pieces
+			)
+			for i in range(first, first + wall.ring.side_pieces):
+				var piece := wall.ring.pieces[i]
+				if ground.x >= piece.band.x and ground.x < piece.band.y:
+					if piece.hp > 0 and not piece.dismantled:
+						return piece.index
+					break
+	return pick_wall(siege, point)
 
 
 static func pick_wall(siege: SiegeBattle, point: Vector2) -> int:
@@ -443,9 +528,8 @@ static func machine_bearing(wall: SiegeFortress, section: SiegeSegment) -> float
 static func _machine_status(
 	canvas: Node2D, enemy_camp: EnemyCamp, machine: SiegeMachine, point: Vector2, camp_lift: float
 ) -> void:
-	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
 	var title := machine_label(enemy_camp, machine)
-	var name_pos := point + Vector2(-26, -maxf(lift, camp_lift))
+	var name_pos := _machine_name_at(machine, point, camp_lift)
 	var camp := machine.profile.mode == &"camp"
 	if camp:
 		var label_width := (
@@ -464,6 +548,11 @@ static func _machine_status(
 		20
 	)
 	_bar(canvas, point + Vector2(-15, 12), 30, float(machine.hp) / machine.max_hp)
+
+
+static func _machine_name_at(machine: SiegeMachine, point: Vector2, camp_lift: float) -> Vector2:
+	var lift := maxf(SiegeEngineArt.label_lift(machine), 22.0 + float(machine.id % 3) * 12.0)
+	return point + Vector2(-26, -maxf(lift, camp_lift))
 
 
 ## "Enemy: <title>", translated.

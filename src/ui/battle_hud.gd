@@ -17,7 +17,7 @@ const TITLES: Array[String] = [
 ]
 
 const SIDEBAR_WIDTH: float = 458.0
-const SHORTCUT_GAP: float = 36.0
+const SHORTCUT_GAP: float = 10.0
 
 var options := GameOptions.load_local()
 var options_popup := OptionsPopup.new()
@@ -64,6 +64,8 @@ var speed_buttons: Array[Button] = []
 var pause_button := Button.new()
 var pause_banner := Label.new()
 var _overlay: Control
+var _right_sidebar: VBoxContainer
+var _edge_inset: float
 var _expedition_tabs: bool = false
 var _folded_before_expedition: bool = false
 
@@ -112,7 +114,9 @@ func build(input_config: InputConfig) -> void:
 	minimap.offset_bottom = -12
 	# Keep interactive HUD controls outside the camera edge zone even at the smallest scale.
 	var edge_inset := ceilf(BattleCamera.EDGE_ZONE / GameOptions.SCALES[0])
+	_edge_inset = edge_inset
 	var right := VBoxContainer.new()
+	_right_sidebar = right
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(right)
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -286,6 +290,8 @@ func build(input_config: InputConfig) -> void:
 	)
 	side_menu.action.connect(action_requested.emit)
 	side_menu.hero.connect(panel.hero_requested.emit)
+	side_menu.minimum_size_changed.connect(_dock_shortcuts)
+	side_menu.resized.connect(_dock_shortcuts)
 	overlay.add_child(first_sight)
 	first_sight.options = options
 	first_sight.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -458,12 +464,20 @@ func update_tabs(siege: bool, campaign: bool, attacking: bool = false) -> void:
 	if attacking != _expedition_tabs:
 		if attacking:
 			_folded_before_expedition = side_menu.is_folded()
-		side_menu.set_folded(attacking or _folded_before_expedition)
-		# The old center-right anchor overlaps the expedition roster in live combat.
-		var shift := (SIDEBAR_WIDTH + SHORTCUT_GAP) * (-1.0 if attacking else 1.0)
-		side_menu.offset_left += shift
-		side_menu.offset_right += shift
 		_expedition_tabs = attacking
+		side_menu.set_folded(attacking or _folded_before_expedition)
+		_dock_shortcuts()
+
+
+## The shortcuts always keep the same right edge. Only the attacking roster yields
+## a gutter, as wide as the folded button or the expanded panel needs.
+func _dock_shortcuts() -> void:
+	side_menu.position.x = _overlay.size.x - _edge_inset - side_menu.size.x
+	var gutter := 0.0
+	if _expedition_tabs and not mobile_controls:
+		gutter = ceilf(side_menu.get_combined_minimum_size().x) + SHORTCUT_GAP
+	_right_sidebar.offset_left = -_edge_inset - SIDEBAR_WIDTH - gutter
+	_right_sidebar.offset_right = -_edge_inset - gutter
 
 
 ## Feeds the tutorial what the player has done and where its arrow should point.

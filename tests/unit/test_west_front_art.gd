@@ -43,6 +43,47 @@ func test_west_tower_preview_uses_the_drawn_rampart_and_points_outside() -> void
 	)
 
 
+func test_visible_return_walk_accepts_a_mount_order_in_two_horizontal_ranks() -> void:
+	var art := SoldierArt.new()
+	tree.root.add_child(art)
+	for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
+		var offset := (
+			_wall.ring.pieces.size() - _wall.ring.side_pieces if run == SiegeRing.BOTTOM else 0
+		)
+		var piece := _wall.ring.pieces[offset + 3]
+		var walk := BattleSpace.project(_wall.center(piece), _wall.height)
+		var squad := _world.spawn_squad(
+			&"swordsman", 0, _wall.courtyard_bounds().get_center(), Vector2.RIGHT, 8
+		)
+		var order := OrderGesture.siege_order_at(_world, walk, [squad.id])
+		assert_true(order != null, "a click on the deck requests a wall post, not ground")
+		if order == null:
+			continue
+		assert_eq(order.target, piece.index)
+		assert_true(_siege.mount(_world, squad, piece))
+		art.render(_world, 1.0, Rect2(-1000.0, -1000.0, 9000.0, 9000.0))
+		var rows: Dictionary[float, int] = {}
+		var columns: Dictionary[float, int] = {}
+		for member in squad.members:
+			var deck := BattleSpace.rampart_deck_offset(member, squad, _wall)
+			var foot: Vector2 = art.drawn.get(member.id, Vector2.INF)
+			assert_true(foot.is_equal_approx(BattleSpace.project(member.pos + deck, member.z)))
+			rows[foot.y] = rows.get(foot.y, 0) + 1
+			columns[foot.x] = columns.get(foot.x, 0) + 1
+			assert_true(absf(foot.y - walk.y) < BattleSpace.RETURN_DECK_HALF * BattleSpace.DEPTH)
+		assert_eq(rows.size(), 2)
+		assert_eq(columns.size(), 4)
+		for count: int in rows.values():
+			assert_eq(count, 4)
+		for id in squad.wall_modules:
+			assert_eq(_siege.works.rampart_capacity(_wall.segment(id)), 4)
+			assert_eq(_siege.works.defenders_on(_world, id), 4)
+		_siege.damage_wall(_world, piece, piece.hp)
+		assert_eq(SiegeView.pick_garrison_wall(_siege, walk), -1, "a breach has no deck")
+		art.reset()
+	art.free()
+
+
 func test_artillery_shares_its_horizontal_mirror_with_cannon_launches_and_picking() -> void:
 	for block: SiegeSegment in [_east, _west]:
 		assert_true(WallTowerWorks.build(_siege, block.index, &"cannon"))
