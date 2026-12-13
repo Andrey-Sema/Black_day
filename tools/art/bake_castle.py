@@ -54,12 +54,13 @@ BAY_PROUD = 4.0  # the gate bay stands this far out of the body, so its recess i
 # curtain (between its gates); since 0.26.0 the side curtains carry none and every story
 # castle has bastions on its rear, so the flanks show only in battles outside the story.
 DESIGNS = {
-    # 0.26.0 playtest: the round, cone-roofed corner towers read as another
-    # castle stuck on the ring. The first act's corners are the walls' own masonry now: square,
-    # flush with both curtains (no drum base showing in the courtyard), the walls' parapet on
-    # top, and graded all the way to the walls' stone (`match`).
+    # 0.26.0 playtest: the corner towers read as another castle stuck on the ring and their
+    # drum base showed in the courtyard. Up to the wall walk they are as wide as the curtains
+    # (r = WALL_HALF, no plinth standing out), so nothing stands on the ground past the walls'
+    # faces; over the gate bay the drum corbels out to `upper_r` under the old wide cone. Their
+    # stone is graded all the way to the walls' (`match`).
     1: dict(name="Border keep", stone="b3a07e", roof="slate", match=1.0,
-            corner=dict(shape="square", r=32, h=118, top="crenel", plinth_out=0.0),
+            corner=dict(shape="round", r=32, upper_r=46, h=152, top="cone", plinth_out=0.0),
             flank=dict(shape="round", r=28, h=108, top="crenel"), sides=0, rear=2),
     2: dict(name="Imperial square", stone="9c978c", roof="slate",
             corner=dict(shape="square", r=44, h=138, top="pyramid"),
@@ -168,11 +169,27 @@ def tower(b, M, d, spec, out, corner, far):
     body = M["body"]
     plinth = 15.0 if corner else 11.0
     # A battered plinth of larger stones, the body over it, a string course at the walk.
+    upper = spec.get("upper_r")
+    body_spec = spec
     if shape == "round":
-        B.round_ashlar(b, body, M["mortar"], 0, 0, r + 5.5, r + .6, 0, plinth,
+        out_by = spec.get("plinth_out", 5.5)
+        B.round_ashlar(b, body, M["mortar"], 0, 0, r + out_by, r + min(out_by, .6), 0, plinth,
                        course=6.2, long=(1.4, 2.2))
-        B.round_ashlar(b, body, M["mortar"], 0, 0, r, r - 1.2, plinth, h, course=course,
-                       long=long)
+        # The upper drum starts over the gate bay at the walk's end, never in front of it.
+        top_of_body = h if upper is None else WALL_H + GATE_H + 9.0
+        B.round_ashlar(b, body, M["mortar"], 0, 0, r, r - 1.2, plinth, top_of_body,
+                       course=course, long=long)
+        if upper is not None:
+            # Corbelled out over the walk: three stepped courses, then the upper drum.
+            steps = 3
+            for k in range(steps):
+                ring_r = r + (upper - r) * (k + 1) / steps
+                B.band(b, M["dressed"], B.circle(ring_r - 1.0, 48), top_of_body + k * 2.6,
+                       2.6, 1.0)
+            B.round_ashlar(b, body, M["mortar"], 0, 0, upper, upper - 1.2,
+                           top_of_body + steps * 2.6, h, course=course, long=long)
+            spec = dict(spec, r=upper)
+            outline = outline_of(spec, out)
     else:
         # `plinth_out`: how far the battered plinth stands out of the body (0: flush with the
         # curtains, so nothing of the tower shows in the courtyard past the walls' faces).
@@ -195,7 +212,7 @@ def tower(b, M, d, spec, out, corner, far):
     _openings(b, M, d, spec, outline, plinth)
     finial = _top(b, M, d, spec, outline, out)
     if far:
-        _gate_bay(b, M, d, spec, out)
+        _gate_bay(b, M, d, body_spec, out)
     return finial
 
 
@@ -229,7 +246,7 @@ def _openings(b, M, d, spec, outline, plinth):
     shape, r, h = spec["shape"], spec["r"], spec["h"]
     if shape == "round":
         for a, z in ((-1.95, 44.0), (-1.2, 64.0), (-2.45, 70.0), (-.7, 46.0), (-1.6, 98.0)):
-            if z < h - 18:
+            if z < h - 18 and (spec.get("upper_r") is None or z > WALL_H + GATE_H + 12.0):
                 B.slit(b, M["void"], 0, 0, r - .3, a, z, h=8.0, w=1.5)
         if h > 110:
             for a in (-1.25, -1.9):
