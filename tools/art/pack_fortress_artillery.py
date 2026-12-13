@@ -18,6 +18,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageOps
 from bake_tower_shadows import ART, build_shadow
 
 MOUNT_RISE = {"cannon": 99, "mortar": 75, "catapult": 88}
+CATAPULT_LOADED = math.degrees(2.64)  # TowerWeaponArt.REST_ANGLE; Pillow rotates counterclockwise.
 FOOT = (216, 420)
 SHADOW_FOOT = (216, 108)
 MOUNT = (180, 135)
@@ -154,7 +155,7 @@ def check():
                 assert fitting.getpixel((180 + sign * 2, 80))[3] == 255
         # Reserve space above the independent lever even at peak recoil. At the
         # foot, switching bearing must be pixel-identical, including the shadow.
-        for angle in ((15.47, 67.03, 77.92) if name == "catapult" else (0,)):
+        for angle in ((CATAPULT_LOADED, 67.03, 77.92) if name == "catapult" else (0,)):
             front, reverse = (view(name, sign, angle) for sign in (1, -1))
             for pic in (front, reverse):
                 x0, y0, x1, y1 = pic.getbbox()
@@ -164,7 +165,7 @@ def check():
         print(name, "base:", base.getbbox(), "upper:", right.getbbox())
 
 
-def view(name, sign, angle=15.47, with_shadow=True):
+def view(name, sign, angle=CATAPULT_LOADED, with_shadow=True):
     base, shadow, left, right = layers(name)
     canvas = Image.new("RGBA", (600, 630))
     x, y = 225, 505
@@ -181,13 +182,24 @@ def view(name, sign, angle=15.47, with_shadow=True):
             lever = ImageOps.mirror(lever)
         stamp(canvas, lever, 66 * SCALE, (x + sign * 1.5, top - 54.75),
               (.163 if sign > 0 else .837, .4944), sign * angle)
+        if angle == CATAPULT_LOADED:
+            # The catalog shows the same loaded ammunition visible in play.
+            radians = math.radians(angle)
+            dx = 66 * SCALE * (.9357 - .163)
+            dy = 66 * SCALE * lever.height / lever.width * (.2135 - .4944)
+            cup = (
+                x + sign * (1.5 + dx * math.cos(radians) + dy * math.sin(radians)),
+                top - 54.75 - dx * math.sin(radians) + dy * math.cos(radians),
+            )
+            stone = Image.open(ART.parents[1] / "vfx/projectiles/stone.png").convert("RGBA")
+            stamp(canvas, stone, 15 * SCALE, cup, (.5, .5), 180 if sign < 0 else 0)
     return canvas
 
 
 def icons(verify=False):
     """Cards share the current body, right-facing weapon, and catapult resting pose."""
     for name in MOUNT_RISE:
-        pic = view(name, 1, math.degrees(.27), with_shadow=False)
+        pic = view(name, 1, with_shadow=False)
         pic = pic.crop(pic.getchannel("A").getbbox())
         pic.thumbnail((144, 144), Image.Resampling.LANCZOS)
         path = ART / f"{name}_icon.png"

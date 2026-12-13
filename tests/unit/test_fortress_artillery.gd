@@ -32,3 +32,28 @@ func test_artillery_uses_independent_layers_with_a_fixed_foot_and_shadow() -> vo
 		tower.hp = 0
 		assert_eq(TowerArt.variant(tower), TowerArt.Kind.RUIN)
 		assert_true(TowerArt.tower_body(foot, tower) != FortressArtillery.body(foot, Vector2.ONE))
+
+
+func test_a_cocked_catapult_loads_behind_its_aim_and_releases_forward() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var period := db.siege.towers[&"catapult"].period
+	var foot := Vector2(640.0, 280.0)
+	for direction: float in [1.0, -1.0]:
+		for width: float in [INF, 64.0]:
+			var fit := FortressArtillery.fit(2, width)
+			var axle := foot + Vector2(0.5 * direction, -106.25) * fit
+			var loaded := TowerWeaponArt.fitted_cup(
+				axle, fit, direction, TowerWeaponArt.lever_angle(period, period)
+			)
+			var release := TowerWeaponArt.fitted_cup(
+				axle, fit, direction, TowerWeaponArt.lever_angle(0.0, period)
+			)
+			assert_true((loaded.x - axle.x) * direction < -30.0)
+			assert_true((release.x - axle.x) * direction > 0.0)
+			assert_true(
+				release.is_equal_approx(FortressArtillery.launch(foot, 2, width, direction))
+			)
+			for t in period + 1:
+				var angle := TowerWeaponArt.lever_angle(t, period)
+				var cup := TowerWeaponArt.fitted_cup(axle, fit, direction, angle)
+				assert_true(cup.y < axle.y, "the cup travels above the deck throughout the reset")
