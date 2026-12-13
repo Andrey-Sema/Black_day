@@ -27,6 +27,16 @@ jobs:
           unzip -q godot.zip
           sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
 
+      - name: Leak probe (temporary, monetization PR)
+        continue-on-error: true
+        run: |
+          godot --headless --path . --import >/dev/null 2>&1 || true
+          for f in test_monetization_catalog test_reward_vault test_purchases test_rewarded_ads test_core_flows; do
+            echo "=== $f"
+            godot --headless --verbose --path . -s res://tests/run_tests.gd -- --filter=$f 2>&1 \
+              | grep -E "passed,|Leaked instance|still in use|leaked|Orphan" | head -60 || true
+          done
+
       - name: Tests
         run: tools/run_tests.sh
 
