@@ -156,3 +156,51 @@ func _play(count: int) -> void:
 		await tree.process_frame
 		if is_instance_valid(_sandbox) and DisplayServer.get_name() == "headless":
 			_sandbox.call("_on_frame_pre_draw")
+
+
+func test_map_launch_deadline_dawn_and_profile_resume_without_retry() -> void:
+	_sandbox = (load(SCENE) as PackedScene).instantiate() as BattleSession
+	var hud := _sandbox._hud
+	hud.menu.allow_quit = false
+	tree.root.add_child(_sandbox)
+	await _play(3)
+	hud.menu.hide()
+	var story := _sandbox._story
+	story.open = true
+	story.profile = StoryProfile.new()
+	story.profile.name = "assault_dawn_ui"
+	story.profile.completed.append(_sandbox.db.story.start)
+	story.dirty = true
+	await _play(2)
+	hud.story._select("ridge_pass")
+	hud.story._deploy.pressed.emit()
+	await _play(3)
+	_sandbox.ticker.paused = true
+	hud.campaign_panel._advance.pressed.emit()
+	await _play(3)
+	_sandbox.runner.collect()
+	# Injecting a shorter deadline is not an order in the battle witness.
+	_sandbox._campaign.state.verified = false
+	_sandbox.world.siege.assault_end = _sandbox.world.tick + 1
+	_sandbox.runner.start(1)
+	_sandbox.runner.collect()
+	await _play(3)
+	assert_eq(_sandbox._campaign.state.day, 2)
+	assert_eq(_sandbox._campaign.state.phase, CampaignState.Phase.MORNING)
+	assert_eq(hud.campaign_panel._advance.text, "Launch the assault")
+	assert_false(hud.campaign_panel._retry.visible)
+	assert_true(hud.engines.visible and not story.open)
+	var loaded := StoryFlow.new()
+	loaded.bind(_sandbox.db)
+	var campaign := CampaignFlow.new()
+	loaded.request("profile", "assault_dawn_ui")
+	loaded.process(campaign)
+	assert_true(loaded.profile.battle != null)
+	if loaded.profile.battle != null:
+		assert_eq(loaded.profile.battle.day, 2)
+		assert_eq(loaded.profile.battle.phase, CampaignState.Phase.MORNING)
+		loaded.request("deploy", "ridge_pass")
+		assert_true(loaded.process(campaign))
+		assert_eq(campaign.state.day, 2)
+	_sandbox.queue_free()
+	await frames(3)

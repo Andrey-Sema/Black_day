@@ -69,14 +69,24 @@ func test_a_catapult_lobs_a_wide_stone_and_crushes_engines() -> void:
 
 func _check_painted_launch(siege: SiegeBattle, shot: SiegeShot) -> void:
 	var tower := siege.towers[roundi(shot.origin.y)]
-	var model := TowerArt.own_picture(shot.look)
-	assert_true(model != null)
 	var foot := MarchFortress.tower_foot(siege, tower.site)
-	var body := TowerArt.artillery_body(foot, shot.look, model)
-	var launch := TowerWeaponArt.launch(shot.look, body)
+	var launch: Vector2
+	if shot.look == &"catapult":
+		# World scale at this site: deck at 88 px, axle 18.25 px higher, lever 66 px.
+		var size := TowerWeaponArt.LEVER.get_size() * (66.0 / TowerWeaponArt.LEVER.get_width())
+		var cup := (size * (Vector2(0.9357, 0.2135) - Vector2(0.163, 0.4944))).rotated(-1.17)
+		launch = foot + Vector2(0.5, -106.25) + cup
+	else:
+		var model := TowerArt.own_picture(shot.look)
+		assert_true(model != null)
+		var body := TowerArt.artillery_body(foot, shot.look, model)
+		launch = TowerWeaponArt.launch(shot.look, body)
 	var offset := SiegeFlightArt.muzzle_offset(siege, shot)
 	assert_false(offset.is_zero_approx())
-	assert_true(SiegeFlightArt.flight(shot, shot.start_tick, offset).is_equal_approx(launch))
+	assert_true(
+		SiegeFlightArt.flight(shot, shot.start_tick, offset).is_equal_approx(launch),
+		"the projectile starts at the visible weapon"
+	)
 	assert_eq(SiegeFlightArt.flight(shot, shot.hit_tick, offset), BattleSpace.project(shot.point))
 	assert_eq(TowerWeaponArt.fire_age(tower, shot.start_tick), 0.0)
 	assert_eq(TowerWeaponArt.fire_age(tower, tower.ready_at + 20.0), float(tower.profile.period))

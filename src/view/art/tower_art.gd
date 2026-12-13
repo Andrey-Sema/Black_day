@@ -112,6 +112,9 @@ static func bearing(wall: SiegeFortress, entry: SiegeTower) -> float:
 
 
 static func tower_body(foot: Vector2, entry: SiegeTower, width_limit := INF) -> Rect2:
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if layered >= 0:
+		return FortressArtillery.body(foot, FortressArtillery.fit(layered, width_limit))
 	var picture := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if picture != null:
 		return artillery_body(foot, entry.profile.id, picture, width_limit)
@@ -131,8 +134,11 @@ static func atlas_body(foot: Vector2, kind: Kind, scale: float, width_limit: flo
 static func pick_bounds(
 	foot: Vector2, tower: SiegeTower, width_limit := INF, direction := 1.0
 ) -> Rect2:
+	var layered := FortressArtillery.index(tower) if tower.hp > 0 else -1
+	if layered >= 0:
+		return FortressArtillery.pick(foot, layered, width_limit)
 	var body := tower_body(foot, tower, width_limit)
-	if direction < 0.0:
+	if direction < 0.0 and not (tower.hp > 0 and tower.profile.id == ArquebusGallery.PROFILE):
 		body.position.x = 2.0 * foot.x - body.end.x
 	if is_finite(width_limit):
 		body = body.intersection(
@@ -144,18 +150,39 @@ static func pick_bounds(
 static func cast(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, light: Color, width_limit := INF
 ) -> void:
-	var tone := BattleLight.SHADOW_INK * Color(light, 1.0)
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if entry.hp > 0 and entry.profile.id == ArquebusGallery.PROFILE:
+		ArquebusGallery.cast(canvas, tower_body(foot, entry, width_limit), light)
+		return
+	if layered >= 0:
+		FortressArtillery.cast(canvas, foot, layered, width_limit, light)
+		return
+	var tone := Color(BattleLight.SHADOW_INK * Color(light, 1.0), light.a)
 	var scale := scale_for(entry)
-	if entry.hp > 0 and own_picture(entry.profile.id) != null:
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	if own != null:
+		if entry.profile.id == &"ballista":
+			var shadow := DefenseTowerDress.ballista_shadow_rect(
+				foot, Vector2(minf(ARTILLERY_WIDTH, width_limit), ARTILLERY_WIDTH), own.get_width()
+			)
+			canvas.draw_texture_rect(DefenseTowerDress.BALLISTA_SHADOW, shadow, false, tone)
+			return
 		scale = ARTILLERY_WIDTH / CELL.x
 	var silhouette := CELL_SILHOUETTES[variant(entry)]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var fit := Vector2(x_scale, scale)
+	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
+	var secondary := DefenseTowerDress.secondary_cell_for(entry.profile.id) if entry.hp > 0 else -1
+	var source := region(variant(entry), SHADOW_CELL)
+	var sheet: Texture2D = SHADOWS
+	if dressed >= 0:
+		source = DefenseTowerDress.region(dressed, SHADOW_CELL)
+		sheet = DefenseTowerDress.SHADOWS
+	elif secondary >= 0:
+		source = DefenseTowerDress.region(secondary, SHADOW_CELL)
+		sheet = DefenseTowerDress.SECONDARY_SHADOWS
 	canvas.draw_texture_rect_region(
-		SHADOWS,
-		Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit),
-		region(variant(entry), SHADOW_CELL),
-		Color(tone, light.a)
+		sheet, Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit), source, tone
 	)
 
 
@@ -165,19 +192,47 @@ static func paint(
 	var kind := variant(entry)
 	var worn := entry.hp > 0 and entry.hp * 2 < entry.max_hp(siege.catalog)
 	var tint := Color("baa190") if worn else Color.WHITE
-	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
-	var body := tower_body(foot, entry, module_width(siege, entry))
+	var width := module_width(siege, entry)
+	if entry.hp > 0 and entry.profile.id == ArquebusGallery.PROFILE:
+		var masonry := tower_body(foot, entry, width)
+		canvas.draw_texture_rect(ArquebusGallery.BODY, masonry, false, tint * Color(light, 1.0))
+		if worn:
+			_crack(canvas, foot, scale_for(entry) * 3.0)
+		return
 	var direction := bearing(siege.fortress, entry)
+	var layered := FortressArtillery.index(entry) if entry.hp > 0 else -1
+	if layered >= 0:
+		FortressArtillery.paint(canvas, foot, layered, width, direction, tint * Color(light, 1.0))
+		if worn:
+			_crack(canvas, foot, 1.0)
+		return
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	var body := tower_body(foot, entry, width)
 	if direction < 0.0:
 		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
-	if own != null:
+	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
+	if dressed >= 0:
+		canvas.draw_texture_rect_region(
+			DefenseTowerDress.STRUCTURES,
+			DefenseTowerDress.body(body, scale_for(entry)),
+			DefenseTowerDress.region(dressed, DefenseTowerDress.CELL),
+			tint * Color(light, 1.0)
+		)
+		if worn:
+			_crack(canvas, foot, scale_for(entry) * 3.0)
+	elif own != null:
 		canvas.draw_texture_rect(own, body, false, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
 	else:
-		canvas.draw_texture_rect_region(
-			STRUCTURES, body, region(kind, CELL), tint * Color(light, 1.0)
+		var secondary := (
+			DefenseTowerDress.secondary_cell_for(entry.profile.id) if entry.hp > 0 else -1
 		)
+		var sheet: Texture2D = DefenseTowerDress.SECONDARY if secondary >= 0 else STRUCTURES
+		var source := (
+			DefenseTowerDress.region(secondary, CELL) if secondary >= 0 else region(kind, CELL)
+		)
+		canvas.draw_texture_rect_region(sheet, body, source, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, scale_for(entry) * 3.0)
 	if direction < 0.0:
@@ -187,6 +242,9 @@ static func paint(
 static func banner_anchor(
 	foot: Vector2, entry: SiegeTower, width_limit := INF, direction := 1.0
 ) -> Vector2:
+	if entry.hp > 0 and entry.profile.id == ArquebusGallery.PROFILE:
+		var frame := tower_body(foot, entry, width_limit)
+		return frame.position + frame.size * (Vector2(62, 150) / CELL)
 	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
 	if own != null:
 		var body := artillery_body(foot, entry.profile.id, own, width_limit)
@@ -210,19 +268,28 @@ static func artillery_body(
 static func paint_weapon(
 	canvas: Node2D, foot: Vector2, entry: SiegeTower, siege: SiegeBattle, time: float, light: Color
 ) -> void:
-	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
-	if own == null:
+	if entry.hp <= 0 or entry.profile.id not in [&"catapult", &"ballista"]:
 		return
-	var body := artillery_body(foot, entry.profile.id, own, module_width(siege, entry))
+	var width := module_width(siege, entry)
 	var block := siege.fortress.segment(entry.section)
 	var operable := entry.on_field() or (block != null and not block.captured)
 	operable = operable and entry.sabotaged_until <= int(time)
 	var tint := Color("baa190") if entry.hp * 2 < entry.max_hp(siege.catalog) else Color.WHITE
+	tint *= Color(light, 1.0)
 	var direction := bearing(siege.fortress, entry)
+	if entry.profile.id == &"catapult":
+		FortressArtillery.paint_catapult(
+			canvas, foot, entry, width, direction, time, operable, tint
+		)
+		return
+	var own := own_picture(entry.profile.id)
+	if own == null:
+		return
+	var body := artillery_body(foot, entry.profile.id, own, width)
 	var facing := Transform2D(
 		Vector2(direction, 0.0), Vector2.DOWN, Vector2(foot.x * (1.0 - direction), 0.0)
 	)
-	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint * Color(light, 1.0), facing)
+	TowerWeaponArt.paint(canvas, entry, body, time, operable, tint, facing)
 
 
 static func _crack(canvas: Node2D, foot: Vector2, scale: float) -> void:

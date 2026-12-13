@@ -427,12 +427,6 @@ func show_outcome(
 		over = defeat or won
 		outcome = 1 if won else -1
 	var detail := UiText.outcome(world, outcome, campaign)
-	if world.assault_player != null and campaign:
-		detail = (
-			tr("Enemy keep taken. Open the map to march on.")
-			if won
-			else tr("The assault failed. Retry from the morning or open the map.")
-		)
 	if not (campaign and won):
 		detail += "\n" + stats_panel.stats.summary()
 	result.show_outcome(over and not story_open, outcome, detail, campaign, can_retry)
