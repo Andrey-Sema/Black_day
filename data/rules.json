@@ -732,6 +732,12 @@
     "aura_percent": {"faith_sword": 20, "badh_rodakh": 20, "patriarch": 5},
     "patriarch_heal_targets": 2,
     "patriarch_volley": 2,
+    "patriarch_splash_percent": 80,
+    "_archive": "Only for replays recorded before patriarch_balance_v1. Old fireballs used unscaled fire splash.",
+    "legacy_patriarch_max_hp": 1500,
+    "legacy_patriarch_damage": 63,
+    "legacy_patriarch_melee_damage": 13,
+    "legacy_patriarch_cost_gold": 500,
     "patriarch_heal_interval_seconds": 1.0
   }
 }

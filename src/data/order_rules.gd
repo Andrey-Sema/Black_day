@@ -20,3 +20,10 @@ var aura_percent: Dictionary[String, int] = {}
 var patriarch_heal_targets: int
 var patriarch_volley: int
 var patriarch_heal_interval_ticks: int
+## Percent of ordinary fire splash (including warded splash); not the direct hit.
+var patriarch_splash_percent: int
+## Frozen base stats for recordings without the Patriarch rebalance marker.
+var legacy_patriarch_max_hp: int
+var legacy_patriarch_damage: int
+var legacy_patriarch_melee_damage: int
+var legacy_patriarch_cost_gold: int
