@@ -25,13 +25,65 @@ static func update(world: SimWorld, director: AssaultDirector) -> void:
 	if director.endless and world.alive_count(1) >= director.rules.endless_unit_cap:
 		return
 	if roll(world) < rules.necronomicon_chance:
-		rise(world, director)
+		if world.siege_tuning:
+			reserve(world, director)
+		else:
+			rise(world, director)
 
 
 static func roll(world: SimWorld) -> float:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([world.rng_seed, "necronomicon", world.tick])
 	return dice.randf()
+
+
+## Current assaults reinforce the main section without raising the dead. Same event cadence.
+static func reserve(world: SimWorld, director: AssaultDirector) -> int:
+	var wall := world.siege.fortress
+	var lane := clampi(director.main_section, 0, wall.segments.size() - 1)
+	var back := wall.face(wall.segments[lane], 1, REARGUARD)
+	var squads := world.db.rules.stratagems.crown_reserve_squads
+	var kinds: Array = squads.keys()
+	kinds.sort()
+	if director.endless and not _reserve_room(world, director, squads):
+		return 0
+	var count := 0
+	var first: SimSquad
+	for kind: String in kinds:
+		var id := StringName(kind)
+		if not world.db.has_unit(id):
+			continue
+		var def := world.db.get_unit(id)
+		for index in squads[kind]:
+			var position := (
+				back
+				+ Vector2(
+					ROW_GAP if def.is_ranged() else 0.0,
+					(index - (squads[kind] - 1) * 0.5) * FILE_GAP
+				)
+			)
+			var squad := director.free_squad(world, id, lane, world.clamp_to_field(position))
+			if squad != null:
+				count += 1
+				first = squad if first == null else first
+	if count > 0:
+		AssaultDirector.announce(
+			world, "Crown Reserve! %d squads reinforce the enemy at section %d", [count, lane + 1]
+		)
+		if world.talk != null:
+			world.talk.note(first, &"reinforce")
+	return count
+
+
+static func _reserve_room(
+	world: SimWorld, director: AssaultDirector, squads: Dictionary[String, int]
+) -> bool:
+	var needed := 0
+	for kind in squads:
+		var id := StringName(kind)
+		if world.db.has_unit(id):
+			needed += squads[kind] * world.db.get_unit(id).squad_size
+	return world.alive_count(1) + needed <= director.rules.endless_unit_cap
 
 
 ## The wall section with the most corpses before it or on it (the current wave's on a tie).

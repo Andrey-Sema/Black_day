@@ -437,7 +437,11 @@ func _campaign_availability(
 	for action: SiegeCommand.Action in [ACTION.REPAIR, ACTION.UPGRADE_POWER, ACTION.UPGRADE_RANGE]:
 		var price := CampaignFort.cost_of(economy, action)
 		if action == ACTION.REPAIR:
-			price = CampaignFort.repair_price(economy, section)
+			price = (
+				CampaignTowerRepair.section_price(_preparation, siege, section)
+				if _preparation != null
+				else CampaignFort.repair_price(economy, section)
+			)
 		_costs[action] = "\n" + tr("%d gold") % price
 
 

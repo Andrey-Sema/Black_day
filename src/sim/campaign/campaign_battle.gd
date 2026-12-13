@@ -128,7 +128,7 @@ static func scene_share(director: RulesCatalog.Director, state: CampaignState) -
 
 
 static func install(world: SimWorld, configuration: Dictionary) -> void:
-	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy)
+	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy, world.siege_tuning)
 	StoryOpening.install(world, configuration)
 	var fort: Dictionary = configuration["fort"]
 	CampaignFort.restore(world.siege, fort)
@@ -505,13 +505,14 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	var amount := (base + loot) * reward_percent(economy, grade) / 100
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	amount += amount * Doctrine.value(state, "reward_percent") / 100
-	var reward := state.earn("raid" if raid else "assault", amount + world.supplies.found_gold)
+	amount += world.supplies.found_gold + world.supplies.kill_bonus()
+	var reward := state.earn("raid" if raid else "assault", amount)
 	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
 	if world.supplies.shooter_gold > 0:
 		reward += state.earn(
 			"school_raid" if raid else "school_assault", world.supplies.shooter_gold
 		)
-	var rent_gold := rent(state, world.supplies.kills)
+	var rent_gold := rent(state, world.supplies.kills, world.siege_tuning)
 	if rent_gold > 0:
 		reward += state.earn("rent", rent_gold)
 	var treasury := Doctrine.value(state, "battle_gold")
@@ -567,10 +568,9 @@ static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) ->
 		state.idle_buildings[kind] = state.day + 1
 
 
-## Gold the tenements pay for [param kills] enemies slain in one battle.
-static func rent(state: CampaignState, kills: int) -> int:
-	var houses := Settlement.paying_tenements(state)
-	return mini(kills, MAX_RENT_KILLS) * state.economy.tenement_kill_gold * houses
+static func rent(state: CampaignState, kills: int, siege_tuning: bool = true) -> int:
+	var paid_kills := kills if siege_tuning else mini(kills, MAX_RENT_KILLS)
+	return paid_kills * state.economy.tenement_kill_gold * Settlement.paying_tenements(state)
 
 
 ## How well a won battle went: no squad wiped out, at most light_loss_squads, or more.

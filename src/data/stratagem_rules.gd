@@ -45,3 +45,5 @@ var mercenary_squads: Dictionary[String, int] = {}
 var necronomicon_period_ticks: int
 var necronomicon_chance: float
 var necronomicon_squads: Dictionary[String, int] = {}
+## The present-day event uses the same roll but reinforces the active assault lane.
+var crown_reserve_squads: Dictionary[String, int] = {}

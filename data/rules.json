@@ -40,7 +40,11 @@
     "enemy_speed_percent": 70,
     "enemy_health_percent": 130,
     "enemy_armor_percent": 130,
-    "enemy_damage_percent": 95
+    "enemy_damage_percent": 95,
+    "tuned_enemy_speed_percent": 85,
+    "tuned_enemy_health_percent": 105,
+    "tuned_player_foot_speed_percent": 105,
+    "tuned_player_damage_add": 1
   },
   "weather": {
     "_comment": "Battlefront conditions: misfire chance of matchlocks in rain, sight in fog and at night, movement on difficult ground.",
@@ -311,7 +315,9 @@
     "mercenary_squads": {"swordsman": 4, "pikeman": 2, "arquebusier": 2},
     "necronomicon_period_seconds": 3.3,
     "necronomicon_chance": 0.033,
-    "necronomicon_squads": {"necromancer": 3, "bone_guard": 2}
+    "_crown_reserve": "Current assaults use the same event roll for the Crown Reserve; recordings without siege_tuning_v2 still use Necronomicon.",
+    "necronomicon_squads": {"necromancer": 3, "bone_guard": 2},
+    "crown_reserve_squads": {"pikeman": 2, "archer": 1}
   },
   "camp": {
     "_comment": "The attackers' field camp (src/data/camp_rules.gd, src/sim/ai/enemy_camp.gd), 0.16.0. Lists per difficulty: recruit, veteran, oathbound. Buildings: free copies of the keep's, weaker. Tents: bought with assault gold, give their branch's soldiers damage and guard and a free squad (tier = level + 1) every assault. Stakes: a palisade before the camp, half as strong as the keep's stakes.",
@@ -619,6 +625,7 @@
     "tenement_daily": 100,
     "repair_amount": 170,
     "repair_cost": 26,
+    "repair_discount_percent": 8,
     "gate_repair_multiplier": 2,
     "_tower_repair": "A paid repair (morning, night, endless truce) restores tower_repair_percent of a tower's full health; sappers and night repairs mend a fixed amount a second.",
     "tower_repair_percent": 30,
@@ -635,6 +642,7 @@
     "assault_reward": 121,
     "raid_reward": 58,
     "loot_per_kill": 2.9,
+    "battle_kill_gold_add": 1,
     "salvage_bonus_percent": 6,
     "assault_salvage_cap": 700,
     "raid_salvage_cap": 280,
@@ -643,7 +651,7 @@
     "story_raid_salvage_cap": 300,
     "story_assault_salvage_per_act": 220,
     "story_raid_salvage_per_act": 50,
-    "_bounty": "kill_bounty: extra gold per enemy killed by its tier 1..5 (on top of loot_per_kill); both share the per-battle salvage cap. 0.17.0: loot, bounty and tenement rent per kill halved, since the armies doubled.",
+    "_bounty": "kill_bounty: extra gold per enemy killed by its tier 1..5 (on top of loot_per_kill); both share the legacy per-battle salvage cap. New battles pay one additional flat coin per kill after bonuses. 0.17.0: loot, bounty and tenement rent per kill halved, since the armies doubled.",
     "kill_bounty": [0, 1, 1, 2, 2],
     "flawless_reward_percent": 180,
     "light_loss_reward_percent": 140,

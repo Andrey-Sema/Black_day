@@ -281,7 +281,7 @@ static func _campaign_preview(state: CampaignState, world: SimWorld, fighting: b
 	if world.front != null:
 		text += "\n" + front_label(world.front)
 	if fighting and state.building_count("tenement") > 0:
-		var rent := CampaignBattle.rent(state, world.supplies.kills)
+		var rent := CampaignBattle.rent(state, world.supplies.kills, world.siege_tuning)
 		text += "\n" + t("Projected rent: +%d gold") % rent
 	return text
 

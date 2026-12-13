@@ -101,8 +101,18 @@ func launch(
 
 
 func update(world: SimWorld, director: AssaultDirector) -> void:
-	if not turned and _head_distance(world) <= world.db.rules.stratagems.ruse_turn_distance:
-		_turn(world)
+	if not turned:
+		var distance := _head_distance(world)
+		# A slower formation must commit before the next wave replaces its ruse, even if
+		# its head has not reached the usual landmark. The wave timetable stays fixed.
+		var last_tick := (
+			world.siege_tuning and director.has_pending() and world.tick + 1 >= director.next_wave
+		)
+		if (
+			distance <= world.db.rules.stratagems.ruse_turn_distance
+			or (last_tick and distance < INF)
+		):
+			_turn(world)
 	if reserve_gold > 0 and world.tick >= reserve_at:
 		_release(world, director)
 

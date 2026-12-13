@@ -169,11 +169,14 @@ func test_stronger_kills_pay_a_larger_bounty() -> void:
 	var gold := state.gold
 	assert_true(CampaignBattle.settle(state, world))
 	var raw := roundi(world.supplies.kills * economy.loot_per_kill) + expected
-	assert_eq(state.gold - gold, (economy.assault_reward + raw * 106 / 100) * 180 / 100)
+	assert_eq(
+		state.gold - gold,
+		(economy.assault_reward + raw * 106 / 100) * 180 / 100 + world.supplies.kills
+	)
 	assert_empty(state.audit(), "the bounty passes the ledger audit")
 
 
-func test_opening_grant_and_kill_salvage_preserve_existing_ceilings() -> void:
+func test_opening_grant_and_legacy_salvage_preserve_existing_ceilings() -> void:
 	var state := CampaignState.start(db, 50, 0, 0)
 	assert_eq(state.gold, 2515)
 	assert_eq(state.economy.story_base_gold, 2215)

@@ -275,7 +275,7 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 			tr("Remove wall · +%d g") % CampaignDemolition.field_wall_refund(campaign, wall)
 		)
 		_demolish.tooltip_text = tr("Sell this field wall for a partial refund.")
-		var price := Doctrine.discount(campaign, "repair_percent", campaign.economy.repair_cost)
+		var price := CampaignTowerRepair.price(campaign)
 		_field_repair.text = tr("Repair · %d g") % price
 		_field_repair.disabled = wall.hp >= wall.max_hp or campaign.gold < price
 

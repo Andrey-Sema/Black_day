@@ -9345,3 +9345,9 @@ msgstr "Зачем: по вашему приказу чинит стены и в
 
 msgid "Why: sallies out to set enemy siege engines on fire."
 msgstr "Зачем: делает вылазки и поджигает вражеские осадные машины."
+
+msgid "Crown Reserve! %d squads reinforce the enemy at section %d"
+msgstr "Резерв Короны! Враг получает подкрепление: отрядов — %d, участок — %d"
+
+msgid "Loot from enemy kills: +%d gold"
+msgstr "Трофеи за убитых врагов: +%d золота"

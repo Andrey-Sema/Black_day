@@ -59,7 +59,7 @@ func _validate_order(world: SimWorld, camp: EndlessCamp) -> String:
 					problem = "invalid defending squad"
 				seen[id] = true
 		Action.REPAIR:
-			if camp.gold < world.db.rules.economy.repair_cost:
+			if camp.gold < camp.repair_price():
 				problem = "not enough gold"
 		Action.BUY_POWDER:
 			if not camp.can_buy_powder():
@@ -109,8 +109,9 @@ static func repair_all(world: SimWorld, camp: EndlessCamp) -> bool:
 	var siege := world.siege
 	var economy := world.db.rules.economy
 	var paid := camp.gold
+	var field_price := camp.repair_price()
 	for section in siege.fortress.segments:
-		var cost := CampaignFort.repair_price(economy, section)
+		var cost := CampaignFort.repair_price(economy, section, camp.siege_tuning)
 		if camp.gold < cost or not siege.needs_repair(section):
 			continue
 		var before := section.hp + _tower_health(siege, section.index)
@@ -119,13 +120,13 @@ static func repair_all(world: SimWorld, camp: EndlessCamp) -> bool:
 		if section.hp + _tower_health(siege, section.index) > before:
 			camp.gold -= cost
 	for wall in siege.works.walls:
-		if camp.gold < economy.repair_cost:
+		if camp.gold < field_price:
 			break
 		if wall.hp > 0 and wall.hp < wall.max_hp:
 			wall.hp = mini(wall.max_hp, wall.hp + economy.repair_amount)
-			camp.gold -= economy.repair_cost
+			camp.gold -= field_price
 	for tower in siege.works.towers:
-		if camp.gold < economy.repair_cost:
+		if camp.gold < field_price:
 			break
 		repair_tower(world, tower, camp)
 	return camp.gold < paid
@@ -136,7 +137,7 @@ static func repair_tower(world: SimWorld, tower: SiegeTower, camp: EndlessCamp) 
 	var full := tower.max_hp(world.siege.catalog)
 	if (
 		not camp.in_truce()
-		or camp.gold < economy.repair_cost
+		or camp.gold < camp.repair_price()
 		or tower.hp <= 0
 		or tower.hp >= full
 		or tower.heat_until > world.tick
@@ -146,7 +147,7 @@ static func repair_tower(world: SimWorld, tower: SiegeTower, camp: EndlessCamp) 
 	if not tower.on_field() and world.siege.fortress.segment(tower.section).captured:
 		return false
 	tower.hp = mini(full, tower.hp + maxi(1, full * economy.tower_repair_percent / 100))
-	camp.gold -= economy.repair_cost
+	camp.gold -= camp.repair_price()
 	return true
 
 
