@@ -11,6 +11,11 @@ extends Node
 ## The game reads rewards from [member vault] (balance, owns, spend) and listens to the
 ## services' signals; the services never touch gameplay themselves. See MONETIZATION.md.
 
+## The plugin adapters are loaded by path only when the catalog needs them: a static reference
+## here would keep their scripts alive past exit in every headless run that loads the hub.
+const PLAY_BILLING_PATH: String = "res://src/core/monetization/play_billing_backend.gd"
+const ADMOB_PATH: String = "res://src/core/monetization/admob_backend.gd"
+
 var catalog: MonetizationCatalog
 var vault: RewardVault
 var purchases: PurchaseService
@@ -47,12 +52,12 @@ func setup(
 	catalog = p_catalog
 	vault = p_vault
 	account = p_account
-	if billing == null:
-		billing = PlayBillingBackend.create() if not catalog.products.is_empty() else null
+	if billing == null and not catalog.products.is_empty():
+		billing = _adapter(PLAY_BILLING_PATH) as BillingBackend
 	if billing == null:
 		billing = BillingBackend.new()
-	if ad_network == null:
-		ad_network = AdMobBackend.create() if not catalog.placements.is_empty() else null
+	if ad_network == null and not catalog.placements.is_empty():
+		ad_network = _adapter(ADMOB_PATH) as AdBackend
 	if ad_network == null:
 		ad_network = AdBackend.new()
 	purchases = PurchaseService.new(
@@ -85,3 +90,13 @@ func _process(_delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED and purchases != null:
 		purchases.on_resume()
+
+
+## The adapter made by the static create() of the script at [param path]; null when there is
+## no plugin (desktop, CI) or the script is missing.
+static func _adapter(path: String) -> Object:
+	var script := load(path) as GDScript
+	if script == null:
+		Log.error("store", "cannot load %s" % path)
+		return null
+	return script.call("create") as Object
