@@ -255,7 +255,7 @@
 | `assets/art/fortress/march/wall_walk.png` | оригинальная иллюстрация ImageGen для Black Day, четыре участка парапета | ассет проекта | 2026-11-26 |
 | `assets/art/fortress/citadel/barracks.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/citadel/guild.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-27 |
-| `assets/art/fortress/citadel/school.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
+| `assets/art/fortress/citadel/school.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/citadel/tiltyard.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка альфы и привязки Codex | ассет проекта | 2026-12-03 |
 | `assets/art/fortress/citadel/income_house.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
 | `assets/art/fortress/citadel/income_house_slate.png` | оригинальная иллюстрация ImageGen для Black Day, прямая проекция и подготовка спрайта Codex | ассет проекта | 2026-11-28 |
@@ -570,7 +570,7 @@
 | `assets/art/fortress/citadel/tenement_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/quarry_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/tiltyard_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
-| `assets/art/fortress/citadel/school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
+| `assets/art/fortress/citadel/school_2.png` | Школа лука и пороха, оригинальная модель Blender `tools/art/bake_citadel_upgrades.py` и `bd/build.py`, сканы CC0 из `bd/textures` | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/citadel/war_school_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/cathedral_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |
 | `assets/art/fortress/citadel/armory_2.png` | второй уровень постройки, модель Blender `tools/art/bake_citadel_upgrades.py` (Claude) на фреймворке `bd`, сканы CC0 (камень, сланец, штукатурка, доски, брёвна, солома) | ассет проекта, пилот | 2026-12-06 |

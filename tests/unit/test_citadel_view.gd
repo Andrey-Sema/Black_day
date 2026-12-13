@@ -29,6 +29,26 @@ func test_training_buildings_have_their_own_world_and_ui_sprites_at_the_same_foo
 		assert_near(float(body.get_used_rect().end.y), float(foot_y), 3.0, key)
 
 
+func test_bow_school_hall_and_belfry_stay_inside_their_row() -> void:
+	var foot := CitadelBuildings.SETTLEMENT_PLOTS["school"]
+	var neighbour := CitadelBuildings.SETTLEMENT_PLOTS["war_school"]
+	for rank: int in [1, CitadelBuildings.SCHOOL_DRESSED]:
+		var picture := CitadelBuildings.plot_texture("school", rank)
+		var width := CitadelBuildings.plot_width("school")
+		if rank == CitadelBuildings.SCHOOL_DRESSED:
+			width = CitadelBuildings.upgraded_width("school")
+		var body := CitadelBuildings.sprite_bounds(picture, foot, width, 0.5)
+		assert_near(width, 108.0 if rank == 1 else 121.0, 0.01)
+		assert_true(body.position.y > CitadelBuildings.FRONT_ROW)
+		assert_true(not body.intersects(CitadelBuildings.footprint("war_school", neighbour)))
+		var used := picture.get_image().get_used_rect()
+		# A two-storey hall rises above its old low range shed even at the first stage.
+		var occupied := float(used.size.y) * width / picture.get_width()
+		assert_true(occupied > 80.0 and occupied < 115.0)
+		assert_true(used.position.x > 0 and used.end.x < picture.get_width())
+		assert_true(used.position.y > 0 and used.end.y < picture.get_height())
+
+
 func test_footprints_use_one_square_for_footmen_and_two_along_a_horses_heading() -> void:
 	var point := Vector2(131, 101)
 	assert_eq(TacticalGrid.footprint(point, false, Vector2.LEFT), Rect2(115, 85, 32, 32))
