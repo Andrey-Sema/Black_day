@@ -58,8 +58,9 @@ static func keep_order_at(world: SimWorld, point: Vector2) -> bool:
 	return point.distance_squared_to(keep.point) <= keep.radius * keep.radius
 
 
-static func eligible(def: UnitDef) -> bool:
-	return def.is_hireable() and not def.flyer and not def.has_tag(&"mercenary")
+static func eligible(def: UnitDef, legacy: bool = false) -> bool:
+	var hireable := def.is_hireable() if legacy else def.is_player_offer()
+	return hireable and not def.flyer and not def.has_tag(&"mercenary")
 
 
 static func bind_state(state: CampaignState, db: GameDB) -> void:
@@ -120,6 +121,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	world.attacker_controlled = true
 	world.army_balance = DataConvert.to_bool(replay.setup.get(SideStats.ARMY_BALANCE))
 	world.siege_tuning = DataConvert.to_bool(replay.setup.get(SideStats.TUNING_V2))
+	world.castle_balance = DataConvert.to_bool(replay.setup.get(BattleSetup.CASTLE_BALANCE))
 	var raw: Variant = replay.setup.get("campaign")
 	if not raw is Dictionary or not CampaignCodec.valid_battle(raw as Dictionary, db):
 		world.report("invalid story assault configuration")
@@ -150,7 +152,7 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	assault.room = clampi(DataConvert.to_int(configuration.get("expedition_room")), 0, 100)
 	assault.vigor = clampi(DataConvert.to_int(configuration.get("challenge")), -1, 1) + 1
 	assault.escalation = clampi(DataConvert.to_int(configuration.get("escalation")), 0, 100)
-	assault._read_offers(db, configuration.get("expedition_offers"))
+	assault._read_offers(db, configuration.get("expedition_offers"), not world.castle_balance)
 	var supplies := configuration.duplicate()
 	# Only field stocks and equipment. Defensive works, school and doctrines do not buff
 	# the enemy castle or draw from the player's supply.
@@ -164,6 +166,11 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			assault.engine_offers[kind] = price
 	SiegeSetup.install(world, false)
 	var siege := world.siege
+	if world.castle_balance:
+		siege.fortress.reshape(db.siege, act)
+		RingTurrets.install(siege, act)
+		if siege.ring_turrets != null:
+			siege.ring_turrets.arm(world)
 	siege.assault_end = (
 		maxi(
 			rules.story_assault_min_seconds,
@@ -186,14 +193,14 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	return world
 
 
-func _read_offers(db: GameDB, raw: Variant) -> void:
+func _read_offers(db: GameDB, raw: Variant, legacy: bool) -> void:
 	if not raw is Dictionary:
 		return
 	var quotes := raw as Dictionary
 	for kind: StringName in db.units:
 		var def := db.get_unit(kind)
 		var quote := DataConvert.to_int(quotes.get(String(kind)), -1)
-		if eligible(def) and quote >= 1:
+		if eligible(def, legacy) and quote >= 1:
 			offers[kind] = quote
 
 
@@ -243,7 +250,7 @@ func _army(world: SimWorld, configuration: Dictionary) -> void:
 			continue
 		var kind := StringName(str(entry["kind"]))
 		var def := world.db.get_unit(kind)
-		if not eligible(def) and not def.has_tag(&"mercenary"):
+		if not eligible(def, true) and not def.has_tag(&"mercenary"):
 			continue  # existing human mercenaries may follow; none are sold outside their camp
 		var desired := _post(entry, camp)
 		var at := _muster(world, def, desired, fit)
@@ -449,10 +456,11 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	CampaignCasualties.update_after_battle(state, world)
 	state.last_rating = CampaignBattle.rating(state.economy, before - state.roster.size())
 	state.summary = "The keep is taken."
-	var bonus := world.supplies.kill_bonus()
+	var grade_gold := CampaignRating.gold(state.last_rating) if world.castle_balance else 0
+	var bonus := world.supplies.kill_bonus() + grade_gold
 	if bonus > 0:
 		var earned := state.earn("assault", bonus)
 		if earned > 0:
-			state.summary += "\nLoot from enemy kills: +%d gold" % earned
+			state.summary += "\nBattle reward: +%d gold" % earned
 	state.check_integrity()
 	return true

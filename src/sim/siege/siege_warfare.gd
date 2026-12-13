@@ -144,6 +144,14 @@ static func _machine_work(
 					if EngineAim.standing(siege, candidate):
 						tower = candidate
 						break
+				if tower == null:
+					for candidate in siege.works.ring_towers:
+						if (
+							candidate.section == section.index
+							and EngineAim.standing(siege, candidate)
+						):
+							tower = candidate
+							break
 			else:
 				tower = EngineAim.choose(siege, engine)
 			if world.assault_player == null and tower == null and EngineAim.relocate(siege, engine):

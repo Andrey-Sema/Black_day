@@ -17,6 +17,8 @@ static func hard(state: CampaignState) -> bool:
 ## (rank_requirement). Mercenaries come past it, from a mercenary camp, a few a day
 ## (TownLife.mercenary_lock).
 static func hire_lock(state: CampaignState, def: UnitDef) -> String:
+	if def.has_tag(&"hero"):
+		return "This squad is unavailable."
 	if state.story_assault:
 		return "" if StoryAssault.eligible(def) else "This squad is unavailable."
 	if def.has_tag(&"mercenary"):
@@ -62,7 +64,7 @@ static func arrive(state: CampaignState, db: GameDB) -> String:
 	var arriving := arrivals(state)
 	for kind: String in arriving:
 		for squad in arriving[kind]:
-			if not db.has_unit(StringName(kind)):
+			if not db.has_unit(StringName(kind)) or db.get_unit(StringName(kind)).has_tag(&"hero"):
 				break
 			state.reinforce(db.get_unit(StringName(kind)))
 			came += 1

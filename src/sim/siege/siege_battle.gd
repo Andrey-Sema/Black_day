@@ -67,6 +67,7 @@ var objective_x: float
 var keep: SiegeKeep
 ## The ring's corner towers' archers (a castle defended by the player; null until it shoots).
 var corners: CornerWatch
+var ring_turrets: RingTurrets
 ## Campaign battle events: traitors at the gate, saboteurs (null outside the campaign).
 var incidents: SiegeIncidents
 var castle_events: CastleSiegeEvents
@@ -170,6 +171,7 @@ func damage_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
 			for tower in towers_on(section.index):
 				tower.hp = 0
 			WallTowerWorks.clear(self, section)
+			RingTurrets.refresh_overlap(self)
 
 
 func repair_wall(world: SimWorld, section: SiegeSegment, amount: int) -> void:
@@ -253,6 +255,7 @@ func build_tower(section: int, kind: StringName, site: int = -1) -> void:
 	tower.orient(fortress.outward(place))
 	tower.toughen(tower_health, catalog)
 	towers[spot] = tower
+	RingTurrets.refresh_overlap(self)
 
 
 ## Why no tower can stand at [param site], or "" when one can.
@@ -477,7 +480,9 @@ func active_engine_count() -> int:
 func step(world: SimWorld) -> void:
 	danger.refresh(world, self)
 	SiegeWarfare.update(world, self)
-	if CornerWatch.serves(world, self):
+	if ring_turrets != null:
+		ring_turrets.fire(world, self)
+	elif CornerWatch.serves(world, self):
 		if corners == null:
 			corners = CornerWatch.new(world)
 		corners.fire(world, self)

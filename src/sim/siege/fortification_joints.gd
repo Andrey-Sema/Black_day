@@ -30,3 +30,21 @@ static func _nearby_section(wall: SiegeFortress, point: Vector2) -> SiegeSegment
 		if absf(point.x - west) < absf(point.x - wall.x):
 			return wall.ring.rear_section_at(point.y)
 	return wall.section_at(point.y)
+
+
+## Close works are one obstruction; no soldier fits between them.
+static func merge_obstructions(rects: Array[Rect2]) -> Array[Rect2]:
+	var merged: Array[Rect2] = rects.duplicate()
+	var joined := true
+	while joined:
+		joined = false
+		for i in merged.size():
+			for j in range(i + 1, merged.size()):
+				if merged[i].grow(FieldWorks.SEALED_GAP).intersects(merged[j]):
+					merged[i] = merged[i].merge(merged[j])
+					merged.remove_at(j)
+					joined = true
+					break
+			if joined:
+				break
+	return merged

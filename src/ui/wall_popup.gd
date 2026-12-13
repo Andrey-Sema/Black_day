@@ -325,8 +325,7 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		if section.gate:
 			_prepare_gate(world.siege, section, campaign)
 			return
-		var price := CampaignFort.repair_price(campaign.economy, section)
-		price = Doctrine.discount(campaign, "repair_percent", price)
+		var price := CampaignTowerRepair.section_price(campaign, world.siege, section)
 		repair.text = tr("Repair · %d g") % price
 		repair.disabled = section.hp >= section.max_hp or campaign.gold < price
 		repair.tooltip_text = UiHints.compose(UiHints.SIEGE[ACTION.REPAIR], "")

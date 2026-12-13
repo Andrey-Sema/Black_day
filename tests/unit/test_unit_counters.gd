@@ -16,7 +16,7 @@ func test_pikes_and_cavalry_counter_each_other_as_the_table_says() -> void:
 		assert_false(db.get_unit(id).has_tag(&"civilian"))
 
 
-func test_the_guide_lists_every_soldier_once_cheapest_first() -> void:
+func test_the_guide_lists_every_available_soldier_once_cheapest_first() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var seen: Dictionary[StringName, bool] = {}
 	for kind: StringName in UiTiles.TROOP_CLASSES + [FieldGuide.ENEMIES]:
@@ -27,7 +27,11 @@ func test_the_guide_lists_every_soldier_once_cheapest_first() -> void:
 			assert_true(def.cost_gold >= last, "cheapest first in %s" % kind)
 			last = def.cost_gold
 	for id: StringName in db.units:
-		assert_eq(seen.has(id), not db.get_unit(id).has_tag(&"civilian"), "%s in the guide" % id)
+		var def := db.get_unit(id)
+		var listed := (
+			not def.has_tag(&"civilian") and (def.is_player_offer() or not def.is_hireable())
+		)
+		assert_eq(seen.has(id), listed, "%s in the guide" % id)
 
 
 func test_the_card_names_who_beats_a_unit() -> void:

@@ -33,6 +33,8 @@ const RULES: Dictionary[String, Vector2] = {
 	"keep_arrows_per_tower": Vector2(1, 8),
 	"keep_guard_range": Vector2(80, 400),
 	"corner_archers": Vector2(0, 8),
+	"ring_corner_hp": Vector2(1, 10000),
+	"ring_gatehouse_hp": Vector2(1, 10000),
 	"corner_archer_height": Vector2(0, 250),
 	"corner_window_reach": Vector2(0, 80),
 	"tower_crowd_percent": Vector2(0, 300),

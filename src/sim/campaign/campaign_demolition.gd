@@ -67,6 +67,7 @@ static func wall_tower(state: CampaignState, db: GameDB, section: int, site: int
 	if segment != null and found.site == CampaignWallTower.saved_center(siege, segment):
 		WallTowerWorks.clear(siege, segment)
 	siege.towers.erase(found.site)
+	RingTurrets.refresh_overlap(siege)
 	return _done(state, siege, refund)
 
 

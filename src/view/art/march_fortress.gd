@@ -34,8 +34,8 @@ const TOWER_ROW_STEP := Vector2(-CourtyardTowers.LINE_DEPTH, 0)
 ## The gate's twin towers (tools/art/gate_towers.py): their outer face from the wall line, how
 ## far either stands along the wall from the gate's centre, how deep each is, and the height of
 ## the finial their pennons fly from (field px).
-const GATE_TOWER_REACH: float = 74.0
-const GATE_TOWER_SPREAD: float = 47.0
+const GATE_TOWER_REACH: float = RingTurretLayout.GATE_TOWER_REACH
+const GATE_TOWER_SPREAD: float = RingTurretLayout.GATE_TOWER_SPREAD
 const GATE_TOWER_DEPTH: float = 32.0
 const GATE_FINIAL: float = 167.0
 

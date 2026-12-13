@@ -47,6 +47,8 @@ static func of(siege: SiegeBattle, tower: SiegeTower) -> int:
 ## Reach of wall or field tower [param tower] in [param siege]: its own, the keep's and the
 ## doctrines' bonus (tower_reach) and, in the second line, second_line_reach_percent.
 static func reach(siege: SiegeBattle, tower: SiegeTower) -> float:
+	if tower.ring_turret:
+		return tower.profile.reach
 	var percent := siege.tower_reach
 	if of(siege, tower) == 1:
 		percent += roundi(siege.catalog.number("second_line_reach_percent"))

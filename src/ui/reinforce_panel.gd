@@ -203,7 +203,7 @@ func _bind(db: GameDB, state: CampaignState) -> void:
 	var kinds: Array[StringName] = []
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
-		if def.is_hireable() and not def.has_tag(&"mercenary"):  # mercenaries: their camp only
+		if def.is_player_offer() and not def.has_tag(&"mercenary"):  # mercenaries: their camp only
 			kinds.append(id)
 			_prices[id] = state.hire_price(db.get_unit(id))
 	kinds.sort_custom(

@@ -148,14 +148,15 @@ static func _ring_sections(
 		var ground := wall.center(section)
 		if ground in doors and section.hp > 0 and not section.dismantled:
 			CastlePosternArt.gate(canvas, BattleSpace.project(ground), doors_open, light)
-		else:
+		elif not _paint_gatehouse(canvas, siege, section, light, look):
 			MarchFortress.return_section(
 				canvas, wall, section, light, maxi(masonry, section.level - 1), look
 			)
 		var center := BattleSpace.project(ground, wall.height)
 		if section.gate:
 			var heraldry := palette.y if section.captured else palette.x
-			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
+			if _gate_tower_has_flag(siege, section):
+				MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
 		_section_status(canvas, section, center)
 		if wall.ring.run_of(section) == SiegeRing.REAR:
 			_section_towers(canvas, siege, section, tick, palette, light)
@@ -277,15 +278,55 @@ static func _wall(
 	if section.dismantled:
 		return
 	var center := BattleSpace.project(wall.center(section), wall.height)
-	MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
+	if not _paint_gatehouse(canvas, siege, section, light, look):
+		MarchFortress.section(canvas, wall, section, light, maxi(masonry, section.level - 1), look)
 	if section.gate:
 		var heraldry := palette.y if section.captured else palette.x
-		MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
+		if _gate_tower_has_flag(siege, section):
+			MarchFortress.gate_pennons(canvas, wall, section, tick, heraldry, light)
 	else:
 		_section_status(canvas, section, center)
 	_section_towers(canvas, siege, section, tick, palette, light)
 	if section.heat_until > tick:
 		_flame(canvas, center + Vector2(0, 23), tick)
+
+
+static func _gate_tower_has_flag(siege: SiegeBattle, section: SiegeSegment) -> bool:
+	if siege.ring_turrets == null:
+		return true
+	var turret: SiegeTower = siege.ring_turrets.gatehouses.get(section.index)
+	return (
+		turret == null or (not turret.ring_masked and turret.hp * 5 > turret.max_hp(siege.catalog))
+	)
+
+
+static func _paint_gatehouse(
+	canvas: Node2D, siege: SiegeBattle, section: SiegeSegment, light: Color, look: int
+) -> bool:
+	if not section.gate or section.dismantled or siege.ring_turrets == null:
+		return false
+	var turret: SiegeTower = siege.ring_turrets.gatehouses.get(section.index)
+	if turret == null:
+		return false
+	var wall := siege.fortress
+	var rear := wall.west_section(section.index)
+	var narrow := MarchFortress._is_half_module(wall, section)
+	var atlas: Texture2D
+	if rear:
+		atlas = MarchFortress.RING_REAR_GATE_64 if narrow else MarchFortress.RING_REAR_GATEHOUSE
+	else:
+		atlas = MarchFortress.RING_FRONT_GATE_64 if narrow else MarchFortress.GATEHOUSE
+	GatehouseTurretArt.paint(
+		canvas,
+		section,
+		turret,
+		siege.catalog,
+		BattleSpace.project(wall.center(section)),
+		MarchFortress.stone_tint(light, section.captured),
+		atlas,
+		look
+	)
+	return true
 
 
 static func _section_towers(

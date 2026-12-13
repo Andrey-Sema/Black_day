@@ -24,6 +24,7 @@ var hard: bool = false
 var gate_broken: bool = false
 ## Chance earned by the fallen before this battle (hundredths of a percent).
 var traitor_bonus: int = 0
+var traitor_frequency_percent: int = 100
 ## Our soldiers fallen in this battle.
 var fallen: int = 0
 ## Keep buildings saboteurs may strike, and those they put out of action.
@@ -96,7 +97,7 @@ func update(world: SimWorld) -> void:
 func traitor_chance() -> int:
 	var base := rules.traitor_hard_chance if hard else rules.traitor_chance
 	var weight := traitor_bonus + fallen * rules.traitor_death_bonus
-	return mini(rules.traitor_chance_cap, base + weight)
+	return mini(rules.traitor_chance_cap, base + weight) * traitor_frequency_percent / 100
 
 
 func checksum() -> int:

@@ -70,6 +70,8 @@ static func fortify(world: SimWorld) -> void:
 			siege.works.tower_health = health
 			for tower in siege.works.towers:
 				tower.toughen(health, siege.catalog)
+			for tower in siege.works.ring_towers:
+				tower.toughen(health, siege.catalog)
 	var keep := Doctrine.amount(doctrine, "keep_health")
 	if keep > 0 and siege.keep.max_hp > 0:
 		var extra := siege.keep.max_hp * keep / 100

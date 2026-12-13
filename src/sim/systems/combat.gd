@@ -138,7 +138,7 @@ static func shot_clear(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bo
 
 
 ## Fire with aim lead and spread. True only if a shot was launched.
-static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
+static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_clear := Rect2()) -> bool:
 	if not shot_clear(world, shooter, target):
 		return false
 	if world.front != null and shooter.def.projectile == UnitDef.Projectile.BULLET:
@@ -152,11 +152,11 @@ static func fire(world: SimWorld, shooter: SimUnit, target: SimUnit) -> bool:
 				world.talk.note(squad, &"no_ammo")
 		return false
 	for shot in Arcana.shots(world, shooter):  # a mage's surge fires several bolts at once
-		_launch(world, shooter, target)
+		_launch(world, shooter, target, keep_clear)
 	return true
 
 
-static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
+static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit, keep_clear: Rect2) -> void:
 	var speed := shooter.def.projectile_speed
 	var aim := lead_point(shooter.pos, target, speed) if world.aim_lead else target.pos
 	var distance := shooter.pos.distance_to(aim)
@@ -184,6 +184,11 @@ static func _launch(world: SimWorld, shooter: SimUnit, target: SimUnit) -> void:
 	):
 		aim.y += minf(rules.wind_drift_max, distance * rules.wind_drift_share)
 	aim = world.clamp_to_field(aim)
+	if (
+		keep_clear.has_area()
+		and (keep_clear.has_point(aim) or FieldWorks._entry(keep_clear, shooter.pos, aim) >= 0.0)
+	):
+		aim = target.pos
 	var flight_ticks := maxi(1, ceili(shooter.pos.distance_to(aim) / speed * SimWorld.TICK_RATE))
 	var projectile := world.projectiles.acquire()
 	projectile.setup(world.next_projectile_id(), shooter, aim, world.tick, flight_ticks)

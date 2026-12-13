@@ -4,7 +4,6 @@ extends RefCounted
 enum Rating { NORMAL, GOOD, EXCELLENT }
 
 const RANSOM_LIMIT: int = 12
-## Kills that pay rent in one battle at most (keeps the ledger check bounded).
 const MAX_RENT_KILLS: int = 600
 const RATING_TITLES: Array[String] = ["Normal", "Good", "Excellent"]
 const STORY_WAVES: int = 2
@@ -12,9 +11,7 @@ const STORY_WAVES: int = 2
 const MAX_WAVES: int = 6
 const MAX_EXTRA_SQUADS: int = 40
 const MAX_EXTRA_LADDERS: int = 10
-## Smallest enemy budget a story battle can have (the story validator's lower bound).
 const MIN_PRESSURE: int = StoryCatalog.MIN_BUDGET
-## Assault length bounds (seconds): the longest mission at the largest challenge share.
 const MIN_DEADLINE: int = StoryCatalog.MIN_SECONDS
 const MAX_DEADLINE: int = StoryCatalog.MAX_SECONDS * RulesCatalog.MAX_DEADLINE_PERCENT / 100
 
@@ -131,7 +128,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	world.supplies = BattleSupplies.new(configuration, world.db.rules.economy, world.siege_tuning)
 	StoryOpening.install(world, configuration)
 	var fort: Dictionary = configuration["fort"]
-	CampaignFort.restore(world.siege, fort)
+	CampaignFort.restore(world.siege, fort, world.castle_balance)
 	world.siege.gate_sealed = DataConvert.to_bool(configuration.get("sealed_gate"))
 	var doctrine := world.supplies.doctrine
 	var guard := (
@@ -155,6 +152,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 		)
 	DoctrineDrill.fortify(world)  # after the keep's health carried from the last battle
 	world.siege.incidents = SiegeIncidents.new(world.db.rules.events, configuration)
+	world.siege.incidents.traitor_frequency_percent = 70 if world.castle_balance else 100
 	CampaignCamp.install(world, configuration)
 	world.siege.incidents.install(world)
 	var has_front := (
@@ -404,7 +402,6 @@ static func barn_today(state: CampaignState) -> Dictionary:
 	}
 
 
-## Hires still available tonight, bounded by the keep's free slots.
 static func raid_room(state: CampaignState) -> int:
 	return clampi(state.squad_cap() - state.roster.size(), 0, state.economy.raid_hires)
 
@@ -415,7 +412,7 @@ static func _raid_offers(state: CampaignState, db: GameDB) -> Dictionary:
 	for id: StringName in db.units:
 		var def := db.get_unit(id)
 		if (
-			not def.is_hireable()
+			not def.is_player_offer()
 			or def.has_tag(&"mercenary")
 			or not raid_refusal(state, def).is_empty()
 		):
@@ -506,6 +503,8 @@ static func settle(state: CampaignState, world: SimWorld) -> bool:
 	amount = amount * StoryBoons.reward_percent(world.db.rules.progress, state.boons) / 100
 	amount += amount * Doctrine.value(state, "reward_percent") / 100
 	amount += world.supplies.found_gold + world.supplies.kill_bonus()
+	if world.castle_balance:
+		amount += CampaignRating.gold(grade)
 	var reward := state.earn("raid" if raid else "assault", amount)
 	reward += recovered_gold + CampaignCamp.settle(state, world, raid)
 	if world.supplies.shooter_gold > 0:

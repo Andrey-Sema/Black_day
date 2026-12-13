@@ -33,7 +33,7 @@ const MIN_FONT: int = 12
 const BACKGROUND := Color("1c252d")
 ## Troop classes of a hireable unit, in the order the army page shows them.
 const TROOP_CLASSES: Array[StringName] = [
-	&"infantry", &"ranged", &"cavalry", &"mages", &"heroes", &"support", &"mercenaries"
+	&"infantry", &"ranged", &"cavalry", &"mages", &"support", &"mercenaries"
 ]
 const CLASS_TITLES: Dictionary[StringName, String] = {
 	&"infantry": "Infantry",

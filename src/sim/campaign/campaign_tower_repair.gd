@@ -7,6 +7,10 @@ static func price(state: CampaignState) -> int:
 	return Doctrine.discount(state, "repair_percent", CampaignFort.repair_base(state.economy))
 
 
+static func field_wall_price(state: CampaignState) -> int:
+	return Doctrine.discount(state, "repair_percent", CampaignFort.wall_repair_price(state.economy))
+
+
 static func pay_for(
 	state: CampaignState, siege: SiegeBattle, section: int, site: int, at: Vector2
 ) -> String:
@@ -43,6 +47,8 @@ static func mechanism_only(state: CampaignState, siege: SiegeBattle, wall: Siege
 static func section_price(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> int:
 	if mechanism_only(state, siege, wall):
 		return state.event_rules.gate_repair_cost
+	if not wall.gate and wall.hp >= wall.max_hp:
+		return price(state)
 	return Doctrine.discount(
 		state, "repair_percent", CampaignFort.repair_price(state.economy, wall)
 	)
@@ -77,7 +83,7 @@ static func all_walls(state: CampaignState, db: GameDB) -> String:
 	var siege := SiegeBattle.new(db.siege, CampaignFort.field_for(db, saved))
 	CampaignFort.restore(siege, saved)
 	var count := CampaignPerimeter.count_sections(siege.fortress)
-	var field_cost := price(state)
+	var field_cost := field_wall_price(state)
 	var before := state.gold
 	var progress := true
 	var skipped_gate := false
@@ -103,9 +109,11 @@ static func all_walls(state: CampaignState, db: GameDB) -> String:
 
 
 static func mend_section(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> void:
+	if wall.hp >= wall.max_hp:
+		siege.repair_tower(wall, 0, 0, state.economy.tower_repair_percent)
+		return
 	var rebuilding := wall.hp == 0
 	wall.repair(CampaignFort.repair_amount(state))
-	siege.repair_tower(wall, 0, 0, state.economy.tower_repair_percent)
 	if rebuilding and wall.hp > 0 and wall.gate:
 		wall.reset_gate()
 		if wall.index == siege.fortress.gate_index:

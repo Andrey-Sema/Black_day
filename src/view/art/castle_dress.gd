@@ -5,23 +5,23 @@ extends RefCounted
 ## the ring's four corners (the far ones with the gate the walk ends at baked in), flanking
 ## towers along the rear curtain
 ## (and the side ones if a design asks: `sides`, none since the playtest), clear of the gates,
-## the postern and the garrison's own towers. View only: the walls, gates and rules of the
-## siege stay as they are.
+## the postern and the garrison's own towers. The current simulation shares their anchors
+## and health. Old replays preserve their original visual placement.
 
 ## What one [method paint] call draws: every tower, or only the flanks or the corners (the far
 ## corners go over the ring's corner closures, which are drawn after the far flanks).
 enum Part { ALL, FLANKS, CORNERS }
 
-const INDEX_PATH: String = "res://assets/art/fortress/castle/castles.json"
-const ACTS: int = 9
+const INDEX_PATH: String = RingTurretLayout.INDEX_PATH
+const ACTS: int = RingTurretLayout.ACTS
 ## The ring's corners in SiegeRing.corners order and their outward diagonals.
-const CORNER_CELLS: Array[String] = ["ne", "nw", "sw", "se"]
-const CORNER_OUT: Array[Vector2] = [Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]
+const CORNER_CELLS: Array[String] = RingTurretLayout.CORNER_CELLS
+const CORNER_OUT: Array[Vector2] = RingTurretLayout.CORNER_OUT
 ## Atlas px per screen px (as the ramparts atlas).
 const ATLAS_SCALE: float = 2.0
 ## How close (field px along the curtain) a flanking tower may come to a gate's or the
 ## postern's centre, and (screen px) to the foot of a tower the garrison built.
-const GATE_CLEARANCE: float = 92.0
+const GATE_CLEARANCE: float = RingTurretLayout.GATE_CLEARANCE
 const TOWER_CLEARANCE: float = 64.0
 
 ## The act whose castle the landscape draws now (0: the first act's); set around a draw
@@ -31,6 +31,7 @@ static var _designs: Dictionary[int, Design] = {}
 
 
 class Design:
+	var act_id: int
 	var name: String = ""
 	var atlas: Texture2D
 	var rects: Dictionary[String, Rect2] = {}
@@ -44,20 +45,6 @@ class Design:
 	var flank_reach: float = 0.0
 
 
-## One tower where it stands: its atlas cell, ground point and whether it flies a pennon.
-class Placed:
-	var cell: String
-	var ground: Vector2
-	var pennon: bool
-	var phase: int
-
-	func _init(kind: String, at: Vector2, flag: bool, order: int) -> void:
-		cell = kind
-		ground = at
-		pennon = flag
-		phase = order
-
-
 ## The act of a story scene (0 outside the story).
 static func act_of(story: StoryCatalog, scene_id: String) -> int:
 	if story == null or scene_id.is_empty() or not story.nodes.has(scene_id):
@@ -67,13 +54,12 @@ static func act_of(story: StoryCatalog, scene_id: String) -> int:
 
 ## The design of [param for_act] (an act outside 1..ACTS gets the first act's).
 static func design(for_act: int) -> Design:
-	var key := for_act if for_act >= 1 and for_act <= ACTS else 1
+	var key := RingTurretLayout.act_key(for_act)
 	if _designs.has(key):
 		return _designs[key]
 	var result := Design.new()
-	var raw: Variant = DataConvert.parse_json(FileAccess.get_file_as_string(INDEX_PATH))
-	var index: Dictionary = raw if raw is Dictionary else {}
-	var entry: Dictionary = index.get(str(key), {})
+	result.act_id = key
+	var entry := RingTurretLayout.entry(key)
 	result.name = str(entry.get("name", ""))
 	var path := INDEX_PATH.get_base_dir().path_join(str(entry.get("atlas", "")))
 	if ResourceLoader.exists(path, "Texture2D"):
@@ -107,78 +93,23 @@ static func design(for_act: int) -> Design:
 
 ## Where the towers of [param plan] stand round the ring of [param siege] (none on a single
 ## wall). [param postern] is the north postern's ground point, if the scene has one.
-static func placements(siege: SiegeBattle, plan: Design, postern := Vector2.INF) -> Array[Placed]:
-	var placed: Array[Placed] = []
-	var wall := siege.fortress
-	var ring := wall.ring
-	if ring == null:
-		return placed
-	for index in ring.corners.size():
-		var at := ring.corners[index] + CORNER_OUT[index] * plan.corner_reach
-		placed.append(Placed.new(CORNER_CELLS[index], at, true, index))
+static func placements(
+	siege: SiegeBattle, plan: Design, postern := Vector2.INF
+) -> Array[RingTurretLayout.Placed]:
+	var ring := siege.fortress.ring
+	if (
+		siege.ring_turrets != null
+		and plan.sides == 0
+		and (plan.rear == 0 or not ring.bastion_blocks.is_empty())
+	):
+		return siege.ring_turrets.corner_art  # no per-draw placement objects in story castles
+	var placed := RingTurretLayout.positions(siege.fortress, plan.act_id, postern)
 	var built := _built_feet(siege)
-	var west := ring.rear_x
-	var east := wall.x
-	for k in plan.sides:
-		var x := lerpf(west, east, float(k + 1) / float(plan.sides + 1))
-		for run: int in [SiegeRing.TOP, SiegeRing.BOTTOM]:
-			var north := run == SiegeRing.TOP
-			var y := ring.north_y if north else ring.south_y
-			var at := Vector2(x, y + (-plan.flank_reach if north else plan.flank_reach))
-			if postern.is_finite() and absf(postern.x - x) < GATE_CLEARANCE:
-				continue
-			if _clear(at, built):
-				placed.append(Placed.new("n" if north else "s", at, false, placed.size()))
-	var gates: Array[float] = []
-	for piece in ring.rear_sections():
-		if piece.gate:
-			gates.append(piece.center())
-	# Bastions flank a castle's rear curtain themselves: it gets no towers besides them.
-	var rear := plan.rear if ring.bastion_blocks.is_empty() else 0
-	for y in rear_places(ring, gates, rear):
-		var at := Vector2(west - plan.flank_reach, y)
-		if _clear(at, built):
-			placed.append(Placed.new("w", at, false, placed.size()))
-	return placed
-
-
-## [param count] places along the rear curtain: the stretches between and beyond its
-## [param gates] (kept GATE_CLEARANCE from a gate and the corners) share them, the longest
-## first, each spreading its own evenly.
-static func rear_places(ring: SiegeRing, gates: Array[float], count: int) -> Array[float]:
-	var blocked: Array[Vector2] = [Vector2(ring.north_y, ring.north_y)]
-	for gate in gates:
-		blocked.append(Vector2(gate, gate))
-	blocked.append(Vector2(ring.south_y, ring.south_y))
-	blocked.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	var stretches: Array[Vector2] = []
-	for i in blocked.size() - 1:
-		var from := blocked[i].y + GATE_CLEARANCE
-		var to := blocked[i + 1].x - GATE_CLEARANCE
-		if to >= from:
-			stretches.append(Vector2(from, to))
-	var shares: Array[int] = []
-	shares.resize(stretches.size())
-	shares.fill(0)
-	for k in count:
-		var best := -1
-		var room := -1.0
-		for i in stretches.size():
-			var length := stretches[i].y - stretches[i].x + GATE_CLEARANCE * 2.0
-			var each := length / float(shares[i] + 1)
-			if each > room:
-				room = each
-				best = i
-		if best < 0 or room < GATE_CLEARANCE:
-			break
-		shares[best] += 1
-	var places: Array[float] = []
-	for i in stretches.size():
-		for k in shares[i]:
-			var t := float(k + 1) / float(shares[i] + 1)
-			places.append(lerpf(stretches[i].x, stretches[i].y, t))
-	places.sort()
-	return places
+	var visible: Array[RingTurretLayout.Placed] = []
+	for row in placed:
+		if row.pennon or _clear(row.ground, built):
+			visible.append(row)
+	return visible
 
 
 static func _built_feet(siege: SiegeBattle) -> Array[Vector2]:
@@ -212,14 +143,14 @@ static func paint(
 	var wall := siege.fortress
 	if wall.ring == null:
 		return
-	var plan := design(act)
+	var plan := design(siege.ring_turrets.act_id if siege.ring_turrets != null else act)
 	if plan.atlas == null:
 		return
 	var middle := wall.bounds.get_center().y
 	var tint := MarchFortress.stone_tint(light)
 	for tower in placements(siege, plan, postern):
 		var south := tower.ground.y > middle and tower.cell != "w"
-		if south != near or not plan.rects.has(tower.cell) or not _stands(wall, tower):
+		if south != near or not plan.rects.has(tower.cell) or not _stands(siege, tower):
 			continue
 		var corner := tower.cell in CORNER_CELLS
 		if (part == Part.FLANKS and corner) or (part == Part.CORNERS and not corner):
@@ -230,6 +161,8 @@ static func paint(
 		canvas.draw_texture_rect_region(
 			plan.atlas, Rect2(origin, rect.size / ATLAS_SCALE), rect, tint
 		)
+		if siege.ring_turrets != null and corner:
+			_health_bar(canvas, siege, tower, origin, rect.size / ATLAS_SCALE)
 		if tower.pennon:
 			MarchFortress.pennon(
 				canvas,
@@ -241,24 +174,48 @@ static func paint(
 			)
 
 
+static func _health_bar(
+	canvas: Node2D,
+	siege: SiegeBattle,
+	placed: RingTurretLayout.Placed,
+	origin: Vector2,
+	size: Vector2
+) -> void:
+	var tower := siege.ring_turrets.towers[placed.phase]
+	var max_health := tower.max_hp(siege.catalog)
+	if tower.hp >= max_health:
+		return
+	var at := origin + Vector2(size.x * 0.5 - 16.0, size.y * 0.22)
+	canvas.draw_rect(Rect2(at - Vector2.ONE, Vector2(34.0, 5.0)), Color(0.12, 0.08, 0.05, 0.95))
+	canvas.draw_rect(
+		Rect2(at, Vector2(32.0 * tower.hp / float(max_health), 3.0)), Color(0.82, 0.64, 0.34)
+	)
+
+
 ## Where the curtain running down the screen from the far corner [param index] (0 north-east,
 ## 1 north-west) comes out of its tower (field y), or INF if no tower stands there.
 static func front_line(siege: SiegeBattle, index: int) -> float:
 	var wall := siege.fortress
 	if wall.ring == null:
 		return INF
-	var plan := design(act)
+	var plan := design(siege.ring_turrets.act_id if siege.ring_turrets != null else act)
 	var cell := CORNER_CELLS[index]
 	if plan.atlas == null or not plan.fronts.has(cell):
 		return INF
-	if not MarchFortress.corner_stands(wall, wall.ring.corners[index]):
+	if siege.ring_turrets != null:
+		if not siege.ring_turrets.stands(index):
+			return INF
+	elif not MarchFortress.corner_stands(wall, wall.ring.corners[index]):
 		return INF
 	var ground := wall.ring.corners[index] + CORNER_OUT[index] * plan.corner_reach
 	return ground.y + plan.fronts[cell]
 
 
 ## A tower stands while the curtain it is built into stands (a corner: either curtain).
-static func _stands(wall: SiegeFortress, tower: Placed) -> bool:
+static func _stands(siege: SiegeBattle, tower: RingTurretLayout.Placed) -> bool:
+	if siege.ring_turrets != null and tower.pennon:
+		return siege.ring_turrets.stands(tower.phase)
+	var wall := siege.fortress
 	var ring := wall.ring
 	var probe := tower.ground
 	match tower.cell:

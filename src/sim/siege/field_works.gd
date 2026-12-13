@@ -3,7 +3,6 @@ extends RefCounted
 ## Walls, towers and traps built anywhere on the field instead of on the keep's wall
 ## (SiegeBattle.works). Walls and towers are solid: soldiers walk round them (detour()),
 ## slide along them (step()), and attackers who cannot get past hack at them (strike()).
-## Sizes and health come from data/siege.json (field_wall_*, field_tower_size, work_gap).
 
 const WALL := &"wall"
 const TOWER := &"tower"
@@ -32,10 +31,12 @@ const TRAP_SIZE: float = 44.0
 
 var catalog: SiegeCatalog
 var fortress: SiegeFortress
-## Existing paid works may precede the ring foundations; new placement is still checked.
 var restoring_saved: bool = false
 var walls: Array[FieldWall] = []
 var towers: Array[SiegeTower] = []
+## Standing original turrets are solid but are never bought, upgraded, moved or sold.
+var ring_towers: Array[SiegeTower] = []
+var standing_ring: int = 0
 ## Field towers' extra health in percent (a doctrine, DoctrineDrill.fortify).
 var tower_health: int = 0
 var traps: Array[SiegeTrap] = []
@@ -45,7 +46,6 @@ var buildings: Array[SiegeBuilding] = []
 var wall_traps: Dictionary[int, SiegeTrap] = {}
 ## The keep's wall towers by site (SiegeBattle.towers, shared): free towers keep off their ground.
 var wall_towers: Dictionary[int, SiegeTower] = {}
-## Bumped on every build and loss, so views and caches know to refresh.
 var revision: int = 0
 var shot_index := FieldShotIndex.new()
 var _next_id: int = 1
@@ -62,7 +62,7 @@ func _init(p_catalog: SiegeCatalog, p_fortress: SiegeFortress) -> void:
 
 
 func is_empty() -> bool:
-	return walls.is_empty() and towers.is_empty() and traps.is_empty()
+	return walls.is_empty() and towers.is_empty() and traps.is_empty() and standing_ring == 0
 
 
 func wall_rect(wall: FieldWall) -> Rect2:
@@ -173,7 +173,7 @@ func free_rampart_slots(
 
 
 func tower_rect(tower: SiegeTower) -> Rect2:
-	var size := catalog.number("field_tower_size")
+	var size := tower.ring_width if tower.ring_turret else catalog.number("field_tower_size")
 	return Rect2(tower.ground - Vector2(size, size) * 0.5, Vector2(size, size))
 
 
@@ -226,6 +226,9 @@ func blocker(kind: StringName, point: Vector2, across: bool = false) -> String:
 func _crowded(kind: StringName, area: Rect2) -> bool:
 	var gap := catalog.number("work_gap")
 	var room := 0.0 if kind == WALL else gap
+	for tower in ring_towers:
+		if tower.hp > 0 and not tower.ring_masked and tower_rect(tower).grow(gap).intersects(area):
+			return true
 	for wall in walls:
 		if wall_rect(wall).grow(room - 2.0).intersects(area):
 			return true
@@ -330,26 +333,12 @@ func solids() -> Array[Rect2]:
 			_solids.append(wall_rect(wall))
 		for tower in towers:
 			_solids.append(tower_rect(tower))
-		_blocks = _merged(_solids)
+		for tower in ring_towers:
+			if tower.hp > 0 and not tower.ring_masked:
+				_solids.append(tower_rect(tower))
+		_blocks = FortificationJoints.merge_obstructions(_solids)
 		_solids_revision = revision
 	return _solids
-
-
-func _merged(rects: Array[Rect2]) -> Array[Rect2]:
-	var merged: Array[Rect2] = rects.duplicate()
-	var joined := true
-	while joined:
-		joined = false
-		for i in merged.size():
-			for j in range(i + 1, merged.size()):
-				if merged[i].grow(SEALED_GAP).intersects(merged[j]):
-					merged[i] = merged[i].merge(merged[j])
-					merged.remove_at(j)
-					joined = true
-					break
-			if joined:
-				break
-	return merged
 
 
 ## [param requested] kept out of every solid for a body of [param radius] coming from
@@ -480,6 +469,14 @@ func strike(world: SimWorld, unit: SimUnit, squad: SimSquad) -> bool:
 		if tower.hp > 0 and tower_rect(tower).grow(reach).has_point(unit.pos):
 			_hit(world, unit, null, tower)
 			return true
+	for tower in ring_towers:
+		if (
+			tower.hp > 0
+			and not tower.ring_masked
+			and tower_rect(tower).grow(reach).has_point(unit.pos)
+		):
+			_hit(world, unit, null, tower)
+			return true
 	return false
 
 
@@ -510,7 +507,7 @@ func _hit(world: SimWorld, unit: SimUnit, wall: FieldWall, tower: SiegeTower) ->
 		)
 		damage_wall(world, wall, wall_damage)
 	elif damage_tower(tower, damage):
-		world.siege.message("A field tower fell")
+		world.siege.message(tower_fall(tower))
 
 
 ## Takes [param amount] health off field wall [param wall]; at nothing it is torn down.
@@ -536,12 +533,21 @@ func _evict_wall_slots(world: SimWorld, section: SiegeSegment) -> void:
 
 
 func damage_tower(tower: SiegeTower, amount: int) -> bool:
+	if tower.hp <= 0:
+		return false
 	tower.hp = maxi(0, tower.hp - amount)
 	if tower.hp > 0:
 		return false
-	towers.erase(tower)
+	if tower.ring_turret:
+		standing_ring -= int(not tower.ring_masked)
+	else:
+		towers.erase(tower)
 	revision += 1
 	return true
+
+
+static func tower_fall(tower: SiegeTower) -> String:
+	return "A castle turret fell" if tower.ring_turret else "A field tower fell"
 
 
 func _solid_at(point: Vector2, radius: float) -> bool:
