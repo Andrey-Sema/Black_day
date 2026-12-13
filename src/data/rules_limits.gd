@@ -377,6 +377,7 @@ const LIMITS: Dictionary[String, Vector2] = {
 	"stratagems.necronomicon_chance": Vector2(0, 1),
 	"stratagems.necronomicon_squads": Vector2(0, 20),
 	"stratagems.crown_reserve_squads": Vector2(0, 20),
+	"stratagems.crown_reserve_by_act": Vector2(0, 100),
 	"morale.undead_fear_pressure": Vector2(0, 100),
 	"morale.attacker_resolve_percent": Vector2(10, 500),
 	"settlement.house_first_reserve": Vector2(0, 20),

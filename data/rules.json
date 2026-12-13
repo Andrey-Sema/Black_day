@@ -316,6 +316,7 @@
     "mercenary_squads": {"swordsman": 4, "pikeman": 2, "arquebusier": 2},
     "necronomicon_period_seconds": 3.3,
     "necronomicon_chance": 0.033,
+    "crown_reserve_by_act": [3, 3, 3, 5, 5, 5, 6, 6, 6],
     "_crown_reserve": "Current assaults use the same event roll for the Crown Reserve; recordings without siege_tuning_v2 still use Necronomicon.",
     "necronomicon_squads": {"necromancer": 3, "bone_guard": 2},
     "crown_reserve_squads": {"pikeman": 2, "archer": 1}
