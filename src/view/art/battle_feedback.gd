@@ -434,10 +434,10 @@ func _draw() -> void:
 		return
 	var commander := _world.commander
 	if commander != null and _world.tick < commander.smoke_until:
-		var smoke := BattleSpace.project(commander.smoke)
-		draw_set_transform(smoke, 0.0, BattleSpace.PROJECTION.get_scale())
-		draw_circle(Vector2.ZERO, commander.rules.smoke_radius, Color(0.66, 0.67, 0.65, 0.36))
-		draw_set_transform(Vector2.ZERO)
+		var time := float(_world.tick) + _alpha
+		var radius := commander.rules.smoke_radius
+		var rate := float(SimWorld.TICK_RATE)
+		SmokeScreenArt.paint(self, commander.smoke, radius, time, commander.smoke_until, rate)
 	BattleAtmosphere.lamplight(self, _world, float(_world.tick) + _alpha)
 	var incidents := _world.siege.incidents if _world.siege != null else null
 	if incidents != null and incidents.barn_gold > 0 and not incidents.barn_taken:

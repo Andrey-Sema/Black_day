@@ -114,15 +114,16 @@ func _draw() -> void:
 	var area := _area()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("262b24"))
 	draw_rect(area, Color("444a34"))
-	var painted := terrain_part(_terrain_uv, area)
-	if painted.size() == 2:
-		var tex_size := StonewatchGround.VALLEY.get_size()
-		draw_texture_rect_region(
-			StonewatchGround.VALLEY,
-			painted[0],
-			Rect2(painted[1].position * tex_size, painted[1].size * tex_size),
-			Color("818572")
-		)
+	var strips := terrain_strips(_terrain_uv, area)
+	var tex_size := StonewatchGround.VALLEY.get_size()
+	for i in range(0, strips.size(), 2):
+		var target := strips[i].abs()
+		if strips[i].size.x < 0.0:
+			# Mirrored about the strip's own middle: the picture reflected at its edge.
+			draw_set_transform(Vector2(target.get_center().x * 2.0, 0.0), 0.0, Vector2(-1.0, 1.0))
+		var source := Rect2(strips[i + 1].position * tex_size, strips[i + 1].size * tex_size)
+		draw_texture_rect_region(StonewatchGround.VALLEY, target, source, Color("818572"))
+		draw_set_transform(Vector2.ZERO)
 	_draw_terrain()
 	draw_rect(area, Color("ae9a70"), false, 1.4)
 	for i in range(0, _wall_lines.size(), 2):
@@ -153,6 +154,39 @@ static func terrain_part(uv: Rect2, area: Rect2) -> Array[Rect2]:
 		return []
 	var start := area.position + (inside.position - uv.position) / uv.size * area.size
 	return [Rect2(start, inside.size / uv.size * area.size), inside]
+
+
+## The valley picture over the whole map: pairs of [destination, UV rect]. Past the
+## picture's west or east edge (the field west of the wall) it goes on reflected, as a mirror
+## repeat would: a destination with a negative width is drawn flipped, spanning
+## [code]end.x .. position.x[/code].
+static func terrain_strips(uv: Rect2, area: Rect2) -> Array[Rect2]:
+	var strips := terrain_part(uv, area)
+	if strips.is_empty() or strips[0].size.x < 1.0:
+		return strips  # a sliver of picture would take a thousand strips
+	var dest := strips[0]
+	var inside := strips[1]
+	var px_per_uv := area.size.x / uv.size.x
+	for side: float in [-1.0, 1.0]:
+		var edge := dest.position.x if side < 0.0 else dest.end.x
+		var limit := area.position.x if side < 0.0 else area.end.x
+		var flipped := true
+		while (limit - edge) * side > 0.01:
+			var width := minf((limit - edge) * side, dest.size.x)
+			var span := width / px_per_uv
+			# A flipped strip next to an edge shows the columns at that edge.
+			var near_start := (side < 0.0) == flipped
+			var from := inside.position.x if near_start else inside.end.x - span
+			var target := Rect2(
+				minf(edge, edge + side * width), dest.position.y, width, dest.size.y
+			)
+			if flipped:
+				target = Rect2(target.end.x, target.position.y, -width, target.size.y)
+			strips.append(target)
+			strips.append(Rect2(from, inside.position.y, span, inside.size.y))
+			edge += side * width
+			flipped = not flipped
+	return strips
 
 
 func _draw_terrain() -> void:

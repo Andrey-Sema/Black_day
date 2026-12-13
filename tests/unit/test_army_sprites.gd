@@ -40,6 +40,18 @@ func test_render_texture_pairs_every_pose_with_its_exact_team_mask() -> void:
 		assert_true(actual_mask.get_data() == mask.get_data(), "%s keeps all dye weights" % kind)
 
 
+## A GPU divides floats by a reciprocal: mod(12.0, 6.0) can give 6.0 and floor(12.0 / 6.0) 1.0,
+## so frame 0 of a pose sampled the dye mask half (black soldiers that flicker on real cards,
+## never under the software renderer). The frame's cell must come from integer arithmetic.
+func test_the_soldier_shader_finds_the_frame_cell_with_integers() -> void:
+	var code := (load("res://src/view/art/soldiers.gdshader") as Shader).code
+	assert_true(not code.contains("mod(frame"), "no float modulo for the atlas cell")
+	assert_true(not code.contains("floor(frame /"), "no float division for the atlas row")
+	assert_true(code.contains("int frame = int("), "the frame index is an integer")
+	assert_true(code.contains("frame % columns"), "the column is an integer remainder")
+	assert_true(code.contains("frame / columns"), "the row is an integer quotient")
+
+
 func test_each_enemy_captain_has_five_faction_looks() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	for kind: StringName in [&"drill_captain", &"war_captain", &"shield_captain"]:

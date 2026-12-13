@@ -156,11 +156,28 @@ func test_minimap_does_not_smear_the_valley_past_its_edge() -> void:
 	var part := Minimap.terrain_part(uv, area)
 	assert_eq(part.size(), 2)
 	assert_true(Rect2(0, 0, 1, 1).encloses(part[1]), "only the picture's own pixels are read")
-	assert_true(part[0].position.x > area.position.x, "the courtyard strip is left unpainted")
+	assert_true(part[0].position.x > area.position.x, "the picture itself stops at its edge")
 	assert_near(part[0].end.x, area.end.x, 0.01)
 	var whole := Minimap.terrain_part(Rect2(0.2, 0.1, 0.5, 0.6), area)
 	assert_eq(whole[0], area, "a field inside the picture still fills the map")
 	assert_eq(Minimap.terrain_part(Rect2(1.2, 0.1, 0.5, 0.6), area).size(), 0)
+	# The strip west of the picture is not a flat block: the valley goes on, reflected.
+	var strips := Minimap.terrain_strips(uv, area)
+	assert_true(strips.size() >= 4, "the courtyard strip is painted")
+	var covered := 0.0
+	for i in range(0, strips.size(), 2):
+		assert_true(Rect2(0, 0, 1, 1).encloses(strips[i + 1]), "only the picture's own pixels")
+		assert_near(strips[i].abs().size.x / area.size.x, strips[i + 1].size.x / uv.size.x, 0.001)
+		covered += strips[i].abs().size.x
+	assert_near(covered, area.size.x, 0.01)
+	var west := strips[2]
+	assert_true(west.size.x < 0.0, "the strip next to the edge is mirrored")
+	assert_near(west.position.x, part[0].position.x, 0.01)
+	assert_near(strips[3].position.x, part[1].position.x, 0.0001)
+	var wide := Minimap.terrain_strips(Rect2(-1.5, 0.0, 2.0, 1.0), area)
+	assert_eq(wide.size(), 8, "the picture, then mirrored, plain and mirrored again")
+	assert_true(wide[4].size.x > 0.0)
+	assert_near(wide[5].end.x, 0.5, 0.0001, "the plain strip continues from the far end")
 	map.free()
 
 
