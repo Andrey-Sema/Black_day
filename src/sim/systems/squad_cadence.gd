@@ -12,6 +12,7 @@ const CONTACT_LULL: int = SimWorld.TICK_RATE * 3
 
 static func update(world: SimWorld, squad: SimSquad) -> void:
 	squad.prev_anchor = squad.anchor
+	CrowdSqueeze.update(world, squad)
 	if (
 		not squad.king_destination.is_finite()
 		and not squad.assault_marker.is_finite()

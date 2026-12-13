@@ -78,6 +78,8 @@ var push_carry: Vector2 = Vector2.ZERO
 var push_later: Vector2 = Vector2.ZERO
 var push_last: Vector2 = Vector2.ZERO
 var shoved: Vector2 = Vector2.ZERO  ## the push applied in the last separation pass
+## His squad squeezes through a friendly crowd (CrowdSqueeze): he slips through it.
+var squeezing: bool = false
 ## Going round the line (Flanking): ticks held up short of the foe, until when he goes round
 ## and on which side of his squad (1 or -1).
 var blocked_ticks: int = 0:

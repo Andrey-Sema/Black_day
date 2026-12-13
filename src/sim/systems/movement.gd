@@ -71,8 +71,9 @@ static func separate_bodies(world: SimWorld, pushes: Array[Vector2], query: Arra
 ## hero (champion) under the player's move or retreat order, who rides through foes and friends
 ## alike. Ringed by foes standing in their blows, he could not get out before (playtest 0.26.0:
 ## "the hero is stuck and does not follow the order").
+## Soldiers of a squad jammed in a friendly crowd slip through it too (CrowdSqueeze).
 static func slips(world: SimWorld, unit: SimUnit) -> bool:
-	if unit.def.civilian:
+	if unit.def.civilian or unit.squeezing:
 		return true
 	if not unit.def.champion:
 		return false
