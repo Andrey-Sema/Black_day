@@ -260,8 +260,9 @@ func test_general_recovers_at_dawn_without_an_infirmary() -> void:
 	general.withdrawing = true
 	world.siege.winner = 0
 	assert_true(CampaignBattle.settle(state, world))
-	assert_eq(row["fit"], 0, "the General is resting during the night")
-	assert_eq(row["wounded"], [state.day + 1], "save format stores a dawn timer")
+	assert_eq(row["fit"], 1, "the wounded General stays on duty")
+	assert_eq(row["wounded"], [], "he does not use the infirmary")
+	assert_eq(row[CampaignCasualties.RAID_HP], 296, "his wounds last until dawn")
 	assert_true(state.advance())
 	assert_eq(row["fit"], 1)
 	assert_eq(row["wounded"], [])

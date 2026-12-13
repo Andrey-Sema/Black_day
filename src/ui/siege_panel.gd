@@ -63,18 +63,16 @@ func _notification(what: int) -> void:
 
 
 func _build_gates() -> void:
-	var column := walls_page
-	column.add_child(_gates)
+	walls_page.add_child(_gates)
 	_gates.chosen.connect(choose_gate)
-	var gate := _flow(column)
-	var wall := UiIcons.section(&"walls")
+	var gate := _flow(walls_page)
 	_button(gate, ACTION.OPEN_GATE, "Open gate", &"gate")
 	_button(gate, ACTION.LOWER_GRATE, "Lower grate", &"gate")
 	_gate_repair = UiTiles.tile("Repair", "", &"repair", UiTiles.SMALL_SIZE)
-	UiTiles.set_icon(_gate_repair, wall)
+	UiTiles.set_icon(_gate_repair, UiIcons.section(&"walls"))
 	_gate_repair.pressed.connect(_repair_gate)
 	gate.add_child(_gate_repair)
-	_gate_info = _label(column, 14)
+	_gate_info = _label(walls_page, 14)
 
 
 func _with_card(page: VBoxContainer, card: StatCard) -> VBoxContainer:
@@ -246,6 +244,10 @@ func selected_site() -> int:
 	return _site
 
 
+func paint_gate_marker(canvas: Node2D) -> void:
+	_gates.paint_marker(canvas)
+
+
 func chosen_tower(siege: SiegeBattle) -> SiegeTower:
 	return siege.tower_near(_site) if _site >= 0 else siege.tower_on(_section_id)
 
@@ -307,7 +309,6 @@ func update_scenario(
 	_buttons[ACTION.NIGHT_REPAIR].text = (
 		tr("Night repair %s") % ("on" if siege.night_repair_enabled() else "off")
 	)
-	# A campaign battle has no night phase.
 	_buttons[ACTION.NIGHT_REPAIR].visible = world.supplies == null
 	_buttons[ACTION.LOWER_GRATE].visible = gate.hp > 0
 	_reasons.clear()

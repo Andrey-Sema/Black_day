@@ -588,7 +588,7 @@ func recover_day() -> void:
 		var fit := DataConvert.to_int(squad["fit"])
 		var wounded: Array = squad["wounded"]
 		var recovering: Array[int] = []
-		var general := str(squad["kind"]) == "captain"
+		var general := CampaignCasualties.clear_dawn_wounds(squad)
 		for raw: Variant in wounded:
 			var recovery := DataConvert.to_int(raw)
 			if general or recovery <= day:

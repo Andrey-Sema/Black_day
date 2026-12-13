@@ -403,7 +403,7 @@ static func _valid_squad(row: Dictionary, def: UnitDef, day: int) -> bool:
 	for value: Variant in days:
 		if _range(value, day, CampaignState.MAX_DAYS + 2) < 0:
 			return false
-	return true
+	return CampaignCasualties.valid_general_health(row, def, fit)
 
 
 static func _valid_fort(data: Dictionary, db: GameDB, warehouse: bool) -> bool:

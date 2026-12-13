@@ -38,9 +38,18 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	if squad.rally_until > world.tick:
 		support += rules.rally_support
 	var wounds := 0
+	var general_on_raid_duty := (
+		squad.team == 0
+		and squad.def.id == &"captain"
+		and world.supplies != null
+		and world.supplies.general_raid_duty
+		and world.commander != null
+		and world.commander.raid
+	)
 	for unit in squad.members:
 		if (
-			squad.king_rally_until <= world.tick
+			not general_on_raid_duty
+			and squad.king_rally_until <= world.tick
 			and unit.hp * 100 <= unit.max_hp * rules.wound_percent
 		):
 			if not unit.withdrawing and world.talk != null:

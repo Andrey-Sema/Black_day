@@ -143,8 +143,6 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		visible = false
 		return
 	var siege := world.siege
-	_ring_door.hide()
-	_ring_grate.hide()
 	_sell_wall.hide()
 	if _ring_section >= 0:
 		var section := siege.fortress.segment(_ring_section)
@@ -153,6 +151,8 @@ func refresh(world: SimWorld, campaign: CampaignState = null) -> void:
 		else:
 			hide()
 		return
+	_ring_door.hide()
+	_ring_grate.hide()
 	if _work_point.is_finite():
 		_refresh_field(siege, campaign)
 		return
@@ -281,6 +281,10 @@ func _refresh_field(siege: SiegeBattle, campaign: CampaignState) -> void:
 
 
 func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: CampaignState) -> void:
+	# Hiding a pressed BaseButton cancels mouse capture before its release can emit pressed.
+	var gate_controls := campaign == null and section.gate
+	_ring_door.visible = gate_controls
+	_ring_grate.visible = gate_controls
 	for button: Button in _buttons.values():
 		button.hide()
 	_reinforce.hide()
@@ -337,8 +341,6 @@ func _refresh_perimeter(world: SimWorld, section: SiegeSegment, campaign: Campai
 		_ring_grate.text = "Lower grate" if section.grate_raised else "Raise grate"
 		_ring_door.disabled = not siege_panel.reason_for(ACTION.OPEN_GATE).is_empty()
 		_ring_grate.disabled = not siege_panel.reason_for(ACTION.LOWER_GRATE).is_empty()
-		_ring_door.show()
-		_ring_grate.show()
 
 	if campaign == null and not section.gate:
 		var repair := _buttons[ACTION.REPAIR]

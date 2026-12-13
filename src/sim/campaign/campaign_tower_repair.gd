@@ -31,6 +31,18 @@ static func pay_for(
 	return ""
 
 
+static func mend_paid_ring(state: CampaignState, siege: SiegeBattle, tower: SiegeTower) -> String:
+	var reason := RingTurrets.repair_blocker(siege, tower)
+	if not reason.is_empty():
+		return reason
+	var cost := field_wall_price(state)
+	if state.gold < cost:
+		return "This work costs %d gold." % cost
+	state.pay("fort", cost)
+	RingTurrets.mend(siege, tower, CampaignFort.repair_amount(state))
+	return ""
+
+
 static func mechanism_only(state: CampaignState, siege: SiegeBattle, wall: SiegeSegment) -> bool:
 	return (
 		wall.gate
@@ -99,6 +111,9 @@ static func all_walls(state: CampaignState, db: GameDB) -> String:
 				state.pay("fort", field_cost)
 				wall.hp = mini(wall.max_hp, wall.hp + CampaignFort.repair_amount(state))
 				progress = true
+		if siege.ring_turrets != null:
+			for turret in siege.ring_turrets.towers:
+				progress = mend_paid_ring(state, siege, turret).is_empty() or progress
 	var spent := before - state.gold
 	if spent > 0:
 		CampaignFort.store(state, siege)

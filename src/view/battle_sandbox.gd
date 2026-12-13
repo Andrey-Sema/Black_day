@@ -455,6 +455,7 @@ func _draw() -> void:
 		return
 	_battle_input.draw_preview()
 	_hud.engines.draw_camp_ghost(self)
+	_hud.siege_panel.paint_gate_marker(self)
 	var placing := _siege_requests.placing
 	var pointer := get_local_mouse_position()
 	var action := placing.preview_operation(world.siege, pointer)
