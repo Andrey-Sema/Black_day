@@ -31,11 +31,23 @@ jobs:
         continue-on-error: true
         run: |
           godot --headless --path . --import >/dev/null 2>&1 || true
-          for f in test_monetization_catalog test_reward_vault test_purchases test_rewarded_ads test_core_flows; do
+          mk() { printf 'extends TestCase\n\n\nfunc test_probe() -> void:\n%b\n' "$2" > "tests/unit/test_zprobe_$1.gd"; }
+          mk load_hub '\tassert_true(load("res://src/core/monetization/monetization_hub.gd") != null)'
+          mk load_bundle '\tassert_true(load("res://src/core/report_bundle.gd") != null)'
+          mk load_admob '\tassert_true(load("res://src/core/monetization/admob_backend.gd") != null)'
+          mk load_billing '\tassert_true(load("res://src/core/monetization/play_billing_backend.gd") != null)'
+          mk load_ads '\tassert_true(load("res://src/core/monetization/rewarded_ad_service.gd") != null)'
+          mk load_fakead '\tassert_true(load("res://tests/fake_ad_backend.gd") != null)'
+          mk new_hub '\tvar hub: Node = load("res://src/core/monetization/monetization_hub.gd").new()\n\thub.free()'
+          head -63 tests/unit/test_rewarded_ads.gd > tests/unit/test_zprobe_ads_head.gd
+          sed -n '/^func test_hub_stays_off/,$p' tests/unit/test_rewarded_ads.gd >> tests/unit/test_zprobe_ads_head.gd
+          sed '/^func test_hub_stays_off/,$d' tests/unit/test_rewarded_ads.gd > tests/unit/test_zprobe_ads_nohub.gd
+          for f in test_zprobe_ads_nohub test_zprobe_load_hub test_zprobe_load_bundle test_zprobe_load_admob test_zprobe_load_billing test_zprobe_load_ads test_zprobe_load_fakead test_zprobe_new_hub test_zprobe_ads_head; do
             echo "=== $f"
-            godot --headless --verbose --path . -s res://tests/run_tests.gd -- --filter=$f 2>&1 \
-              | grep -E "passed,|Leaked instance|still in use|leaked|Orphan" | head -60 || true
+            godot --headless --path . -s res://tests/run_tests.gd -- --filter=$f 2>&1 \
+              | grep -E "passed,|FAIL|ERROR|instances were leaked|still in use" | head -8 || true
           done
+          rm -f tests/unit/test_zprobe_*
 
       - name: Tests
         run: tools/run_tests.sh
