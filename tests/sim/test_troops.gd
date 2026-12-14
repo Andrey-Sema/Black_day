@@ -105,6 +105,95 @@ func test_drums_carry_further_than_a_banner_for_less_resolve() -> void:
 	assert_false(routed.routed, "the drums double the rally pace from afar")
 
 
+func test_morale_uses_current_anchors_including_the_exact_ranges_across_cells() -> void:
+	var rules := _db.rules.morale
+	var line := _spawn(&"swordsman", Vector2(1024, 512))
+	_world.morale.assess(_world, line)
+	var base := line.resolve
+	for i in 40:
+		_world.spawn_squad(&"militia", i % 2, Vector2(2600, 300 + i), Vector2.RIGHT, 1)
+	var banner := _spawn(&"standard", line.anchor - Vector2(rules.support_range, 0))
+	var drums := _spawn(&"drummer", line.anchor + Vector2(rules.drum_range, 0))
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base + rules.banner_support + rules.drum_support)
+	banner.anchor.x -= 0.25
+	drums.anchor.x += 0.25
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base, "nearby grid cells do not extend either range")
+	drums.anchor.x = 100
+	banner.anchor.x = 2700
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base)
+	banner.anchor = line.anchor
+	banner.routed = true
+	var enemy := _spawn(&"wight", line.anchor + Vector2(rules.support_range, 0), 1)
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base - rules.fear_pressure, "new enemy, no routed support")
+	banner.routed = false
+	enemy.anchor.x += 0.25
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base + rules.banner_support, "a rallied banner counts immediately")
+
+
+func test_morale_support_can_outreach_the_drums_and_order_auras_are_independent() -> void:
+	var rules := _db.rules.morale
+	rules.support_range = 284.0
+	rules.drum_range = 128.0
+	var line := _spawn(&"swordsman", Vector2(260, 380))
+	for i in 36:
+		_world.spawn_squad(&"militia", 1, Vector2(2700, 200 + i), Vector2.LEFT, 1)
+	_world.morale.assess(_world, line)
+	var base := line.resolve
+	var drum := _spawn(&"drummer", line.anchor + Vector2(rules.support_range, 0))
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base + rules.drum_support)
+	drum.anchor.x += 0.25
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base, "outside the larger normal support radius")
+	var priest := _spawn(&"patriarch", line.anchor + Vector2(400, 0))
+	_world.morale.assess(_world, line)
+	assert_true(line.resolve > base, "an order can bless outside morale support")
+	priest.routed = true
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, base)
+
+
+func test_morale_rechecks_leaders_and_blessings_when_the_roster_changes() -> void:
+	var line := _spawn(&"swordsman", Vector2(700, 380))
+	for i in 40:
+		_world.spawn_squad(&"militia", 1, Vector2(2500, 200 + i), Vector2.LEFT, 1)
+	var period := _db.rules.morale.check_ticks
+	_world.tick = period - line.id % period
+	_world.morale.update(_world)
+	var base := line.resolve
+	assert_false(line.led)
+	var hero := _spawn(&"captain", line.anchor)
+	var priest := _spawn(&"patriarch", line.anchor + Vector2(400, 0))
+	_world.tick += period
+	_world.morale.update(_world)
+	assert_true(line.led)
+	var boosted := line.resolve
+	_world.morale.assess(_world, line)
+	assert_eq(line.resolve, boosted, "the same result with a full list of orders")
+	priest.anchor.x += 0.25
+	_world.tick += period
+	_world.morale.update(_world)
+	assert_true(line.resolve < boosted and line.resolve > base)
+	hero.routed = true
+	priest.anchor = line.anchor
+	priest.routed = true
+	_world.tick += period
+	_world.morale.update(_world)
+	assert_false(line.led)
+	assert_eq(line.resolve, base)
+	hero.routed = false
+	priest.routed = false
+	_world.tick += period
+	_world.morale.update(_world)
+	assert_true(line.led)
+	assert_eq(line.resolve, boosted)
+
+
 func test_rally_attackers_switch_and_rallies_are_limited() -> void:
 	var attacker := _spawn(&"militia", Vector2(2000, 300), 1)
 	_rout(attacker)
