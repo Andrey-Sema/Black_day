@@ -3,6 +3,8 @@ extends SceneTree
 ## Usage: godot --headless -s res://tools/profile_sim.gd -- --units=500 [--siege|--defend]
 ## --full-rate: every decision on every tick (SimSchedule.full_rate), the reference battle.
 
+const SIEGE_VERSION: int = 2
+
 
 func _initialize() -> void:
 	var per_side := 300
@@ -24,6 +26,11 @@ func _initialize() -> void:
 	var world := _siege(db, army) if siege else BattleSetup.open_field(db, 1, army, army)
 	if defend:
 		world.set_team_advance(0, 0.0)
+	if siege:
+		print("profile_sim siege v", SIEGE_VERSION)
+		if not _valid(world):
+			quit(1)
+			return
 	var initial := world.units.size()
 	var total := 0
 	var ticks := 0
@@ -35,6 +42,12 @@ func _initialize() -> void:
 		total += cost
 		costs.append(cost)
 		ticks += 1
+		if siege and ticks % 100 == 0 and not _valid(world):
+			quit(1)
+			return
+	if siege and not _valid(world):
+		quit(1)
+		return
 	costs.sort()
 	print(
 		(
@@ -55,6 +68,14 @@ func _initialize() -> void:
 		)
 	)
 	quit()
+
+
+## Check outside the timed step. The separate audit validates every tick.
+static func _valid(world: SimWorld) -> bool:
+	var issues := world.validate()
+	if not issues.is_empty():
+		printerr("Invalid siege v%d at tick %d: %s" % [SIEGE_VERSION, world.tick, issues])
+	return issues.is_empty()
 
 
 static func _army(db: GameDB, count: int) -> Dictionary:
@@ -84,7 +105,7 @@ static func _siege(db: GameDB, army: Dictionary) -> SimWorld:
 	var siege := world.siege
 	for section in siege.fortress.segments:
 		if section.index % 4 == 0:
-			section.hp = 0
+			siege.damage_wall(world, section, section.hp)
 		else:
 			siege.build_tower(section.index, &"arrow")
 		if section.index % 2 == 0:
