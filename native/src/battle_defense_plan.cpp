@@ -90,7 +90,7 @@ void purchases(DefensePlan &plan, const NativeDefense &d) {
 		if (int64_t(b.size()) < cap && std::find(b.begin(),b.end(),kind) == b.end())
 			b.push_back(kind);
 	};
-	for (int k = 0; k < 6; ++k) if (r.keep & (1<<k)) raise(k);
+	for (int k = 0; k < 6; ++k) if (r.keep & (int64_t{1} << k)) raise(k);
 	for (int k = 0; k < 6; ++k) raise((r.seed+k)%6);
 	const auto &b = plan.buildings;
 	const bool market = std::find(b.begin(),b.end(),3) != b.end();
