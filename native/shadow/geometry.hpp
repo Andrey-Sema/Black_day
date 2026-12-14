@@ -1,0 +1,387 @@
+// Offline parity kernel, never loaded by the game. Geometry changes only between batches.
+// Godot vectors round to float, GDScript scalar math uses double. Keep those boundaries.
+#pragma once
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
+#include <limits>
+#include <vector>
+
+namespace siege_shadow {
+using V = godot::Vector2;
+using Rect = godot::Rect2;
+using Array = godot::PackedFloat64Array;
+using std::abs;
+using std::max;
+using std::min;
+constexpr double inf = std::numeric_limits<double>::infinity();
+inline double clip(double x, double lo, double hi) { return x < lo ? lo : (x > hi ? hi : x); }
+inline double dist(V p, V q) { return p.distance_to(q); }
+inline double side(double x, double line) { return x < line ? -1.0 : 1.0; }
+inline double y_at(V a, V b, double x) {
+	const double dx = double(b.x) - a.x;
+	if (abs(dx) < max(1e-5, 1e-5 * abs(double(b.x)))) return a.y;
+	return a.y + (double(b.y) - a.y) * clip((x - a.x) / dx, 0, 1);
+}
+
+struct Segment {
+	double lo, hi;
+	bool standing, gate, open;
+	double line;
+	double middle() const { return (lo + hi) * 0.5; }
+	double gap(double opening) const {
+		double half = (hi - lo) * 0.5;
+		return gate && standing ? min(opening, half) : half;
+	}
+	V band(double opening) const {
+		if (!gate || !standing) return V(lo, hi);
+		return V(middle() - gap(opening), middle() + gap(opening));
+	}
+	bool admits(double opening, double y, double radius) const {
+		V bounds = band(opening);
+		return open && y >= bounds.x + radius && y <= bounds.y - radius;
+	}
+};
+
+struct Map {
+	double x, half, height, opening, rear, north, south, span, clearance, detour_margin;
+	bool west;
+	Rect bounds;
+	std::vector<Segment> front, back;
+	std::vector<Rect> ring, bastions, walls, solids, blocks;
+	bool load(const Array &data);
+	const Segment &at(double y) const {
+		double f = (y - bounds.position.y) / bounds.size.y;
+		return front[size_t(clip(std::floor(f * front.size()), 0, front.size() - 1))];
+	}
+	V walk(V a, V b, double r) const {
+		const Segment *first = &at(a.y), *last = first;
+		while (first != &front.front() && first[-1].standing)
+			--first;
+		while (last != &front.back() && last[1].standing)
+			++last;
+		double w = max(0.0, half - r);
+		return V(clip(b.x, x - w, x + w), clip(b.y, first->lo + r, last->hi - r));
+	}
+	V front_step(V a, V b, double r) const {
+		double inner = x - (half + r), outer = x + (half + r);
+		bool inside = a.x <= inner, outside = a.x >= outer;
+		if ((inside && b.x <= inner) || (outside && b.x >= outer)) return b;
+		double edge = inside ? inner : outer;
+		double y = a.y;
+		if (inside || outside) y += (double(b.y) - a.y) * ((edge - a.x) / (double(b.x) - a.x));
+		const Segment &s = at(y);
+		if (!s.admits(opening, y, r)) {
+			if (!inside && !outside) return V(x + side(a.x, x) * (half + r), a.y);
+			return V(edge, b.y);
+		}
+		V band = s.band(opening);
+		return V(b.x, clip(b.y, band.x + r, band.y - r));
+	}
+	V front_goal(V a, V b, double r) const {
+		double edge = half + r + 4, dir = side(a.x, x);
+		const Segment &current = at(a.y);
+		if (abs(a.x - x) < half + r && current.gate && current.standing && current.admits(opening, a.y, r)) {
+			if (abs(b.x - x) <= half + r && current.admits(opening, b.y, r)) return b;
+			return V(x + side(b.x, x) * edge, current.middle());
+		}
+		if (dir == side(b.x, x)) return b;
+		double crossing = y_at(a, b, x);
+		const Segment &direct = at(crossing);
+		if (direct.admits(opening, crossing, r)) {
+			double offset = dir * (half + r);
+			if (!direct.gate || !direct.standing ||
+			    (direct.admits(opening, y_at(a, b, x + offset), r) &&
+			     direct.admits(opening, y_at(a, b, x - offset), r)))
+				return b;
+		}
+		bool use_back = west && side(a.x, rear) != side(b.x, rear);
+		double best = inf;
+		const Segment *nearest = nullptr;
+		for (const auto &s : use_back ? back : front) {
+			V band = s.band(opening);
+			if (!s.open || (use_back ? s.gap(opening) <= r : double(band.y) - band.x <= 2 * r)) continue;
+			V point(s.line, s.middle());
+			double cost = dist(a, point) + dist(point, b);
+			if (cost < best) {
+				best = cost;
+				nearest = &s;
+			}
+		}
+		if (!nearest) return V(x + dir * (half + r), b.y);
+		bool approach = abs(a.x - x) > edge + 6 || !nearest->admits(opening, a.y, r + 4);
+		return V(x + (approach ? dir : -dir) * edge, nearest->middle());
+	}
+
+	// Ring slabs are open at a tangent; field works intentionally use closed contact.
+	double contact(V a, V b, Rect box) const {
+		if (box.has_point(a)) return box.grow(-clearance).has_point(b) ? 0 : 1;
+		V d = b - a, end = box.get_end();
+		double near = 0, far = 1;
+		for (int i = 0; i < 2; ++i) {
+			double v = d[i], p = a[i];
+			if (abs(v) < 1e-5) {
+				if (p <= box.position[i] || p >= end[i]) return 1;
+				continue;
+			}
+			double first = (box.position[i] - p) / v, last = (end[i] - p) / v;
+			near = max(near, min(first, last));
+			far = min(far, max(first, last));
+			if (near >= far) return 1;
+		}
+		return near;
+	}
+	double first_contact(V a, V b, double r) const {
+		if (back.empty() || (min(a.x, b.x) > rear + (half + r) && min(a.y, b.y) > north + (half + r) &&
+		                     max(a.y, b.y) < south - (half + r)))
+			return 1;
+		double best = 1;
+		for (Rect box : ring)
+			best = min(best, contact(a, b, box.grow(r)));
+		return best;
+	}
+	bool blocked(V a, V b, double z) const {
+		if (z >= height) return false;
+		if (first_contact(a, b, 0) < 1) return true;
+		if (side(a.x, x) == side(b.x, x)) return false;
+		double y = y_at(a, b, x);
+		return !at(y).admits(opening, y, 0);
+	}
+	V step(V a, V b, double r) const {
+		b = front_step(a, b, r);
+		double t = first_contact(a, b, r);
+		if (t >= 1) return b;
+		return a.lerp(b, max(0.0, t - clearance / max(clearance, dist(a, b))));
+	}
+	V around(V a, V b, double r) const {
+		double margin = r + 8, best = inf;
+		V chosen(inf, inf);
+		for (Rect box : bastions) {
+			Rect body = box.grow(r);
+			if (contact(a, b, body) >= 1) continue;
+			for (double y : {box.position.y - margin, box.get_end().y + margin}) {
+				V corner(box.position.x - margin, y);
+				if (dist(a, corner) <= 1 || first_contact(a, corner, r) < 1) continue;
+				double cost = dist(a, corner) + dist(corner, b);
+				if (contact(corner, b, body) < 1) cost += box.size.y * 4.0;
+				if (cost < best) {
+					best = cost;
+					chosen = corner;
+				}
+			}
+		}
+		return chosen;
+	}
+	V goal(V a, V b, double r) const {
+		b = front_goal(a, b, r);
+		if (back.empty()) return b;
+		double extent = half + r, pad = extent + 4;
+		if (west && abs(a.x - rear) < extent) {
+			double local = std::floor((a.y - back.front().lo) / span);
+			const auto &piece = back[size_t(clip(local, 0, back.size() - 1))];
+			double room = piece.gap(opening) - r;
+			if (piece.open && room > 0 && abs(a.y - piece.middle()) <= room) {
+				if (abs(b.x - rear) <= extent && abs(b.y - piece.middle()) <= room) return b;
+				return V(rear + side(b.x, rear) * pad, piece.middle());
+			}
+		}
+		if (first_contact(a, b, r) >= 1) return b;
+		double dir = side(a.x, rear);
+		if (dir == side(b.x, rear)) {
+			if (a.x < rear - half && !bastions.empty()) {
+				V via = around(a, b, r);
+				if (via.is_finite()) return via;
+			}
+			double margin = extent + clearance + 2;
+			V out = b;
+			if (a.y < north + margin && b.y > a.y)
+				out = V(a.x, north + margin);
+			else if (a.y > south - margin && b.y < a.y)
+				out = V(a.x, south - margin);
+			return dist(a, out) <= 1 || first_contact(a, out, r) < 1 ? b : out;
+		}
+		double best = inf;
+		V waypoint = b;
+		for (const auto &s : back) {
+			double gap = west ? s.gap(opening) : opening;
+			if (!s.open || (!west && !s.gate) || gap <= r) continue;
+			V entry = V(s.line, s.middle()) + V(dir * pad, 0);
+			V exit = entry - V(dir * pad * 2, 0);
+			if (abs(a.x - rear) <= pad + 6 && abs(a.y - s.middle()) < gap - r) entry = exit;
+			V via = entry;
+			if (first_contact(a, entry, r) < 1) {
+				if (dir > 0 || bastions.empty()) continue;
+				via = around(a, entry, r);
+				if (!via.is_finite()) continue;
+			}
+			double score = dist(a, via) + dist(via, entry) + dist(exit, b);
+			if (score < best) {
+				best = score;
+				waypoint = via;
+			}
+		}
+		return waypoint;
+	}
+
+	static double entry(Rect box, V a, V b) {
+		V d = b - a, from_min = a - box.position, from_max = box.get_end() - a;
+		double low = 0, high = 1;
+		for (int i = 0; i < 2; ++i) {
+			double v = d[i], left = from_min[i], right = from_max[i];
+			if (abs(v) < 1e-5) {
+				if (left < 0 || right < 0) return -1;
+				continue;
+			}
+			low = max(low, v > 0 ? left / -v : right / v);
+			high = min(high, v > 0 ? right / v : left / -v);
+			if (low > high) return -1;
+		}
+		return low;
+	}
+	V slide(V a, V b, double r) const {
+		for (Rect solid : solids) {
+			Rect area = solid.grow(r);
+			if (!area.has_point(b)) continue;
+			V lo = area.position, hi = area.get_end();
+			if (a.x <= lo.x)
+				b.x = lo.x - 0.01;
+			else if (a.x >= hi.x)
+				b.x = hi.x + 0.01;
+			else if (a.y <= lo.y)
+				b.y = lo.y - 0.01;
+			else if (a.y >= hi.y)
+				b.y = hi.y + 0.01;
+			else {
+				double left = double(b.x) - lo.x, right = double(hi.x) - b.x;
+				double top = double(b.y) - lo.y, bottom = double(hi.y) - b.y;
+				double least = min(min(left, right), min(top, bottom));
+				if (least == left)
+					b.x = lo.x - 0.01;
+				else if (least == right)
+					b.x = hi.x + 0.01;
+				else if (least == top)
+					b.y = lo.y - 0.01;
+				else
+					b.y = hi.y + 0.01;
+			}
+		}
+		return b;
+	}
+	bool available(V p, double r) const {
+		if (!bounds.has_point(p)) return false;
+		for (Rect rect : solids)
+			if (rect.grow(r).has_point(p)) return false;
+		return true;
+	}
+	V detour(V a, V b, double r) const {
+		double nearest = inf;
+		Rect blocking;
+		for (Rect block : blocks) {
+			Rect box = block.grow(r + 1);
+			if (box.has_point(a)) continue;
+			double t = entry(box, a, b);
+			if (t >= 0 && t < nearest) {
+				nearest = t;
+				blocking = box;
+			}
+		}
+		if (nearest == inf) return b;
+		V best = a;
+		double cost = inf;
+		Rect around_box = blocking.grow(detour_margin);
+		V lo = around_box.position, hi = around_box.get_end();
+		std::array<V, 4> corners{lo, V(hi.x, lo.y), hi, V(lo.x, hi.y)};
+		for (V p : corners) {
+			if (dist(a, p) < 6 || !available(p, r) || entry(blocking, a, p) >= 0 ||
+			    !step(a, p, r).is_equal_approx(p))
+				continue;
+			double rest = inf;
+			if (entry(blocking, p, b) < 0)
+				rest = dist(p, b);
+			else
+				for (V exit : corners) {
+					if (exit == p || !available(exit, r) || entry(blocking, p, exit) >= 0 ||
+					    entry(blocking, exit, b) >= 0 || !step(p, exit, r).is_equal_approx(exit))
+						continue;
+					rest = min(rest, dist(p, exit) + dist(exit, b));
+				}
+			double total = dist(a, p) + rest;
+			if (total < cost) {
+				cost = total;
+				best = p;
+			}
+		}
+		return best;
+	}
+};
+
+// Every row is read-only. Route 0 is always an explicit refusal, never a result.
+enum Route {
+	REFUSE,
+	SLOT,
+	FLY_OR_TUNNEL,
+	WALK,
+	GROUND_GOAL,
+	GROUND_STEP,
+	DIFFERENT_Z,
+	MELEE_LINE,
+	SHOT_ELEVATED,
+	SHOT_DISABLED,
+	SHOT_MASONRY,
+	SHOT_FIELD,
+	SHOT_CLEAR
+};
+constexpr int stride = 11;
+inline Route solve(const Map &map, const double *q, V &out) {
+	for (int i = 0; i < stride; ++i)
+		if (!(abs(q[i]) < 1e6)) return REFUSE;
+	if (q[7] < 0 || q[8] < 0 || q[8] > 31 || std::floor(q[8]) != q[8]) return REFUSE;
+	V a(q[1], q[2]), b(q[3], q[4]);
+	double z = q[5], target_z = q[6], radius = q[7];
+	int flags = int(q[8]);
+	if (q[0] == 1 || q[0] == 2) {
+		if (flags & 1) {
+			out = V(q[9], q[10]);
+			return SLOT;
+		}
+		if (flags & 6) {
+			out = b;
+			return FLY_OR_TUNNEL;
+		}
+		if (z > 0) {
+			out = map.walk(a, b, radius);
+			return WALK;
+		}
+		if (q[0] == 1) {
+			out = map.detour(a, map.goal(a, b, radius), radius);
+			return GROUND_GOAL;
+		}
+		out = map.slide(a, map.step(a, b, radius), radius);
+		return GROUND_STEP;
+	}
+	if (q[0] == 3) {
+		if (z != target_z) return DIFFERENT_Z;
+		out.x = !map.blocked(a, b, z);
+		return MELEE_LINE;
+	}
+	if (q[0] != 4) return REFUSE;
+	if (z > 0 || target_z > 0 || (flags & 10)) {
+		out.x = 1;
+		return SHOT_ELEVATED;
+	}
+	if (!(flags & 16)) {
+		out.x = 1;
+		return SHOT_DISABLED;
+	}
+	if (map.blocked(a, b, 0)) return SHOT_MASONRY;
+	for (Rect wall : map.walls) {
+		double t = Map::entry(wall, a, b);
+		if (t >= 0 && t < 1) return SHOT_FIELD;
+	}
+	out.x = 1;
+	return SHOT_CLEAR;
+}
+} // namespace siege_shadow
