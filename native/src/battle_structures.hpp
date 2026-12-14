@@ -21,6 +21,7 @@ class BattleStructures {
 
 	void notice(BattleNotice::Kind kind, int64_t section = -1) {
 		++w.notice_count;
+		if (w.publish) w.pending_notices.push_back({w.events.size(), {kind,section}});
 		if (w.notices.size() >= 6) w.notices.erase(w.notices.begin());
 		w.notices.push_back({kind, section});
 	}

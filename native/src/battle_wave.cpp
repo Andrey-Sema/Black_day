@@ -102,6 +102,26 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			aid.dice.push_back(low | (uint64_t(count(4294967295LL))<<32));
 		}
 	}
+	if (d.day == 2 && !d.raid) {
+		if (!q.intel) return false;
+		d.dressing_period = count(10000,1);
+		d.inherited_stakes = count(12);
+		const auto buildings = count(6);
+		for (int64_t j = 0; j < buildings; ++j) {
+			const auto kind = count(5);
+			const auto &b = d.inherited_buildings;
+			if (std::find(b.begin(),b.end(),kind) != b.end()) return false;
+			d.inherited_buildings.push_back(kind);
+		}
+		const auto tents = count(6);
+		for (int64_t j = 0; j < tents; ++j) {
+			const auto branch = count(5);
+			const auto &t = d.inherited_tents;
+			if (std::any_of(t.begin(),t.end(),[&](auto &v){ return v.branch == branch; })) return false;
+			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
+		}
+		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
+	}
 	if (d.raid) {
 		d.saboteur = count(n-1,7);
 		d.raid_cost = count(100000,1);
@@ -308,7 +328,10 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		if (!outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
 		// full decision, not this continuation, reassigns the escort.
-		if (mounted || breach || entry || !outside || (!decide && !o.every_tick)) {
+		// SiegeOrders._await_entry never holds eastern shooters. A
+		// manned rampart can be visible before the first breach.
+		if (mounted || breach || entry || !outside || (!rear && (d.tags & BattleEvents::RANGED)) ||
+				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
 				const auto offset = (w.tick+s.key.id)%10;
@@ -349,10 +372,6 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			o.mode = 2;
 			s.facing = vec(1,0);
 		} else move_anchor(i,point,2.5);
-	} else if (d.tags & BattleEvents::RANGED) {
-		o.every_tick = false;
-		o.destination = keep;
-		move_anchor(i,o.destination,0);
 	} else {
 		double best = siege_shadow::inf;
 		bool pressing = false;

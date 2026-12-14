@@ -11,6 +11,7 @@
 #include "separation_kernel.hpp"
 #include "siege_geometry.hpp"
 
+#include <array>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -24,11 +25,17 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 17; }
+	int64_t owner_version() const { return 18; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
+	bool display_open(int64_t generation);
+	int64_t published_winner(int64_t generation) const;
+	bool accepts(int64_t generation,int64_t tick,const I &commands);
+	godot::Dictionary display_state(int64_t generation) const;
+	godot::Dictionary display_events(int64_t generation);
+	bool display_ack(int64_t generation, int64_t through);
 	godot::Dictionary frame() const;
 	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
 
@@ -45,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT };
 	struct Orders {
 		NativeDefense::Order wave;
 		BattleTravelProgress progress;
@@ -63,6 +70,9 @@ private:
 		size_t files = 1, wall_files = 1;
 		double wall_spacing = 0;
 		int wall_place = 0;
+		int64_t mount = -1;
+		int detour = 0;
+		godot::Vector2 side, exit;
 	};
 	struct Motion {
 		int64_t withdrawal = 0;
@@ -149,7 +159,7 @@ private:
 		bool relief_complete = false;
 		bool read_relief(const F &initial, int64_t &at);
 		bool deploy_relief(const Relief &task);
-		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -230,6 +240,9 @@ private:
 		void respond();
 		void sortie();
 		void intercept_engine(size_t i);
+		bool defense_order(const I &commands);
+		void to_wall(size_t index);
+		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
 		void think_squad(size_t index);
 		bool soldiers(size_t squad);
@@ -242,6 +255,7 @@ private:
 		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
 		bool storm_keep(size_t i);
+		bool validate_orders(const I &commands);
 		bool direct_route(int64_t id, godot::Vector2 point, int64_t op);
 		int64_t target_squad(size_t i, bool lost);
 		void turn(size_t index, godot::Vector2 previous);
@@ -269,6 +283,13 @@ private:
 		bool wall_damage(BattleKey key, int64_t amount);
 	};
 	Core core_;
+	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
+	static constexpr int64_t DISPLAY_VERSION = 1;
+	using DisplayEvent = std::array<int64_t, 21>;
+	std::vector<DisplayEvent> messages_;
+	int64_t acknowledged_ = 0, offered_ = 0;
+	bool connected(int64_t generation) const;
+	void publish_events();
 	int64_t committed_commands_ = 0, event_count_ = 0, rejected_ = 0;
 	int64_t lost_[2] = {0, 0};
 };

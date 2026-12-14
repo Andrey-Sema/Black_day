@@ -108,7 +108,7 @@ BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double 
 	return chosen;
 }
 
-bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary) {
+bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit) {
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
@@ -128,14 +128,18 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 	for (size_t shift = 0; shift < needed && shift <= primary; ++shift) {
 		const auto begin = primary - shift;
 		if (begin + needed > w.sections.size()) continue;
-		std::vector<int64_t> modules{int64_t(primary)};
-		for (size_t n = begin; n < begin + needed; ++n) {
+		size_t n = begin;
+		for (; n < begin + needed; ++n) {
 			if (n == primary) continue;
 			if (curtain::run(map, n) != curtain::run(map, primary) || !available(n)) break;
-			modules.push_back(int64_t(n));
 		}
-		if (modules.size() != needed) continue;
-		sq.wall_modules = std::move(modules);
+		if (n != begin + needed) continue;
+		if (!commit) return true; // Preview without copying a squad or allocating a reservation.
+		sq.wall_modules.clear();
+		sq.wall_modules.reserve(needed);
+		sq.wall_modules.push_back(int64_t(primary));
+		for (n = begin; n < begin + needed; ++n)
+			if (n != primary) sq.wall_modules.push_back(int64_t(n));
 		sq.facing = curtain::outward(curtain::run(map, primary)) * (sq.team == 0 ? 1.0f : -1.0f);
 		return true;
 	}

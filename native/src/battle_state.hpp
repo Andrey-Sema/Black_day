@@ -262,6 +262,11 @@ struct BattleState {
 	std::vector<BattleTower> towers;
 	std::vector<BattleTrap> traps;
 	std::vector<BattleNotice> notices;
+	// Optional display journal: preserve each notice's exact position between
+	// combat events, not just the six messages kept for the in-game journal.
+	struct NoticeAt { size_t offset; BattleNotice value; };
+	bool publish = false;
+	std::vector<NoticeAt> pending_notices;
 	int64_t notice_count = 0;
 	bool aborted = false;
 	std::vector<BattleSquad> squads;

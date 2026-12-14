@@ -58,7 +58,7 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	}
 	if (o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
 	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
-	if (!ranged && !(d.tags & BattleEvents::CAVALRY)) {
+	if (!ranged && enemy.wall_section < 0 && !(d.tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
 		for (const auto &key : enemy.members) {
 			const auto &unit = w.actors[size_t(key.id - 1)];

@@ -212,7 +212,7 @@ func _open_scenario() -> void:
 	if attacking:
 		_siege_requests.placing.cancel()
 	_pending_orders.clear()
-	runner = SimRunner.new(world)
+	runner = _make_runner()
 	runner.measure_phases = _review.frame_history != null
 	# The soldiers' per-tick gather runs on the worker, after the ticks (SoldierArt.prepare).
 	runner.after_job = _soldiers.prepare
@@ -304,7 +304,7 @@ func _process(delta: float) -> void:
 		scenario = 5
 		_new_battle()
 	if scenario == 0 and not _story.open:
-		var changed := _campaign.process(world, _hud.commander_menu)
+		var changed := _campaign.process(world, _hud.commander_menu, runner.live)
 		if changed:
 			_story.sync(_campaign.state, changed)
 			if _campaign.needs_scenario(_story.open):
@@ -556,7 +556,7 @@ func _process_siege_requests() -> void:
 func _submit(command: SimCommand) -> void:
 	if not _battle_active():
 		return
-	if command != null and runner.queue_command(command):
+	if command != null and _submit_order(command):
 		replay.record(command)
 		_pending_orders.add(command)
 		_voice.acknowledge(command)

@@ -1,0 +1,123 @@
+extends RefCounted
+## Experimental owner of a fresh campaign assault. Only the scene may opt in,
+## before the first tick. SimWorld is exclusively a view after admission.
+const Publication = preload("res://src/sim/siege/siege_publication.gd")
+const Mirror = preload("res://src/core/siege_projection.gd")
+const Orders = preload("res://src/core/siege_live_orders.gd")
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+
+var transaction := Day.new()
+var owner: SiegeSession
+var stopped: String = ""
+var winner := SimWorld.NO_WINNER
+var applied := 0
+var frames := 0
+var _view := Mirror.new()
+var _feed := Publication.new()
+var _packet := PackedInt64Array()
+var _identity := 0
+
+
+func open(w: SimWorld, state: CampaignState, generation: int) -> bool:
+	if (
+		owner != null
+		or state == null
+		or not state.story_assault
+		or state.phase != CampaignState.Phase.ASSAULT
+	):
+		return false
+	if (
+		w == null
+		or w.cpp_generation != 0
+		or w.cpp_failed
+		or w.tick != 0
+		or not w._pending.is_empty()
+		or w.assault_player == null
+		or w.siege == null
+		or not _view.prepare(w)
+	):
+		return false
+	if (
+		not transaction.begin(state, w.db, generation, w)
+		or not _feed.connect_owner(transaction.session, w)
+	):
+		return false
+	owner = transaction.session
+	_identity = w.get_instance_id()
+	w.cpp_generation = generation
+	w.cpp_owner = owner
+	return true
+
+
+func queue(w: SimWorld, cmd: SimCommand) -> bool:
+	if not stopped.is_empty() or winner != SimWorld.NO_WINNER or _identity != w.get_instance_id():
+		return false
+	return Orders.queue(w, owner, cmd, _packet)
+
+
+func _halt(w: SimWorld, reason: String) -> bool:
+	w.cpp_failed = true
+	stopped = "Native assault stopped at tick %d: %s" % [owner._tick, reason]
+	w.report(stopped)
+	return false
+
+
+## No world snapshot in this path. Commit presentation only at end of a worker job.
+func advance(w: SimWorld) -> bool:
+	if not stopped.is_empty() or winner != SimWorld.NO_WINNER:
+		return false
+	if w.get_instance_id() != _identity or owner._generation != w.cpp_generation:
+		return _halt(w, "world generation mismatch")
+	if not owner.step(_packet):
+		return _halt(w, "command batch or simulation refused")
+	if not _packet.is_empty():
+		_packet.clear()
+		w._pending.clear()
+	winner = owner._native.call(&"published_winner", owner._generation)
+	if winner not in [SimWorld.NO_WINNER, 0, 1]:
+		return _halt(w, "invalid owner state")
+	return true
+
+
+func present(w: SimWorld, events: Array[SimEvent]) -> bool:
+	if not stopped.is_empty():
+		return false
+	var p := _feed.state()
+	var batch := _feed.pending()
+	if (
+		w.cpp_generation != owner._generation
+		or p.is_empty()
+		or batch.is_empty()
+		or p.through != batch.through
+		or p.winner != winner
+		or w.get_instance_id() != _identity
+	):
+		return _halt(w, "invalid state or event cursor")
+	if not _view.project(w, owner._types, p):
+		return _halt(w, "presentation refused")
+	var messages: Array[SimEvent] = batch.events
+	w.events.clear()
+	for item: Array in batch.order:
+		if item[2] == &"notice":
+			if item[3] == 0:
+				w.siege.message("Breach at section %d", [(item[4] as int) + 1])
+		elif item[1] == w.tick:
+			w.events.append(messages[item[3]])
+	events.append_array(messages)
+	if not _feed.acknowledge(owner._generation, batch.through as int):
+		return _halt(w, "acknowledgement refused")
+	w.cpp_ticks = owner._tick
+	applied = owner._tick
+	frames += 1
+	return true
+
+
+func settle(state: CampaignState, w: SimWorld) -> bool:
+	if (
+		winner == SimWorld.NO_WINNER
+		or not stopped.is_empty()
+		or w.get_instance_id() != _identity
+		or w.tick != applied
+	):
+		return false
+	return transaction.settle(state, owner._generation)

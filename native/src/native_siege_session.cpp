@@ -29,6 +29,12 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
+	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
+	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
+	ClassDB::bind_method(D_METHOD("display_state", "generation"), &NativeSiegeSession::display_state);
+	ClassDB::bind_method(D_METHOD("display_events", "generation"), &NativeSiegeSession::display_events);
+	ClassDB::bind_method(D_METHOD("display_ack", "generation", "through"), &NativeSiegeSession::display_ack);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
 			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech", "defense_data"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
@@ -48,7 +54,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 17 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 18 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -104,7 +110,8 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	w.siege_rules.spark_chance = rules[38];
 	w.combat.fire_damage_tick = int64_t(rules[39]);
 	w.combat.fire_ticks = int64_t(rules[40]);
-	if (w.powder_hp <= 0 || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
+	if (!defense.load(defense_data)) return false;
+	if (w.powder_hp < ((defense.active && defense.day == 2) ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
 			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
 			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
 	store_radius = rules[31];
@@ -114,7 +121,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections, !initial.is_empty()) || !definitions(defs) || !defense.load(defense_data)) return false;
+	if (!walls(sections, !initial.is_empty()) || !definitions(defs)) return false;
 	if (defense.active && (!map.west || initial.is_empty() || (!defense.raid && !map.bounds.has_point(defense.point)))) return false;
 	if (initial.is_empty()) {
 		if (!spawn(actors)) return false;
@@ -147,7 +154,8 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
 		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
-			if (v[field] < 0 || v[field] != std::floor(v[field])) return false;
+			const bool levy = field == GUARD && defense.active && defense.day == 2 && v[TEAM] == 0;
+			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
 				v[RANKS] < 1 || v[RANKS] > 128 || v[COUNT] < 1 || v[COUNT] > 128 ||
@@ -290,10 +298,11 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
 	// Never consume a command or make an unsupported purchase on
-	// the refused tick. Only automatic defense is admitted here.
-	if ((core_.defense.active && (!core_.defense.ready || !commands.is_empty())) ||
+	// the refused tick.
+	if ((core_.defense.active && (!core_.defense.ready || !core_.defense_order(commands))) ||
 			generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
+			messages_.size() >= DISPLAY_HIGH_WATER ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
 		return false;
@@ -318,9 +327,10 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	}
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
-		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP;
+		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
 		committed_commands_ += commands.size() / (wide ? 4 : 2);
 	}
+	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());
 	for (const auto &e : w.events) {
 		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {

@@ -1,0 +1,412 @@
+extends RefCounted
+## Independent replay and parity serializer. Keep all scalar/vector bits.
+var _buf := PackedByteArray()
+
+
+func _bits(value: float) -> int:
+	_buf.encode_double(0, value)
+	return _buf.decode_s64(0)
+
+
+func capture(w: SimWorld, generation: int) -> PackedInt64Array:
+	_buf.resize(8)
+	var f := w.siege.fortress
+	var gate := f.segments[f.gate_index]
+	var out := PackedInt64Array(
+		[
+			SiegeSession.VERSION,
+			generation,
+			w.tick,
+			w.rng.state,
+			w.siege.winner,
+			w.siege.phase,
+			w.siege.night_end,
+			int(gate.leaves_open),
+			int(gate.grate_raised),
+			w.siege.keep.hp,
+			w.siege.keep.held_ticks,
+			int(w.siege.night_repair_enabled()),
+			w.siege.powder_hp,
+			w.siege.powder_heat,
+			f.segments.size() + (f.ring.pieces.size() if f.ring != null else 0)
+		]
+	)
+	for segment in f.segments:
+		out.append(segment.hp)
+		out.append(segment.heat_until)
+	if f.ring != null:
+		for part in f.ring.pieces:
+			out.append(part.hp)
+			out.append(part.heat_until)
+	out.append(w.units.size())
+	for b in w.units:
+		var s := w.get_squad(b.squad_id)
+		out.append_array(
+			PackedInt64Array(
+				[
+					b.id,
+					b.team,
+					b.hp,
+					b.max_hp,
+					b.squad_id,
+					_bits(b.pos.x),
+					_bits(b.pos.y),
+					_bits(b.z),
+					_bits(b.velocity.x),
+					_bits(b.velocity.y),
+					b.target_id,
+					b.run_ticks,
+					b.still_ticks,
+					b.cooldown_ticks,
+					b.engaged_ticks,
+					b.state,
+					s.id,
+					_bits(s.anchor.x),
+					_bits(s.anchor.y),
+					_bits(s.facing.x),
+					_bits(s.facing.y),
+					s.target_squad_id,
+					s.thought_tick,
+					s.updated_pass,
+					int(s.think_now),
+					int(s.settled),
+					s.contact_until,
+					s.shock,
+					s.fire_mode,
+					s.mode,
+					s.order,
+					_bits(s.prev_anchor.x),
+					_bits(s.prev_anchor.y),
+					b.slow_until,
+					_bits(b.slow_factor)
+				]
+			)
+		)
+	out.append(w.projectiles.active.size())
+	for p in w.projectiles.active:
+		out.append_array(
+			PackedInt64Array(
+				[
+					p.id,
+					p.source_id,
+					p.team,
+					p.kind,
+					p.launch_tick,
+					p.arrive_tick,
+					p.crit_aim,
+					_bits(p.origin.x),
+					_bits(p.origin.y),
+					_bits(p.target.x),
+					_bits(p.target.y),
+					_bits(p.origin_height),
+					_bits(p.target_height),
+					_bits(p.arc_height)
+				]
+			)
+		)
+	out.append(w.corpses.size())
+	for c in w.corpses:
+		out.append_array(PackedInt64Array([c.team, c.tick, _bits(c.pos.x), _bits(c.pos.y)]))
+	out.append(w.events.size())
+	for e in w.events:
+		out.append_array(
+			PackedInt64Array(
+				[
+					e.type,
+					e.source_id,
+					e.source_team,
+					e.target_id,
+					e.amount,
+					_bits(e.from.x),
+					_bits(e.from.y),
+					_bits(e.to.x),
+					_bits(e.to.y),
+					_bits(e.source_z),
+					_bits(e.target_z),
+					int(e.ranged),
+					int(e.critical),
+					e.projectile_kind
+				]
+			)
+		)
+	var towers := w.siege.towers.values()
+	if w.siege.ring_turrets != null:
+		towers.append_array(w.siege.works.ring_towers)
+	out.append(towers.size())
+	for t: SiegeTower in towers:
+		out.append_array(
+			PackedInt64Array(
+				[
+					t.site,
+					t.section,
+					t.profile.id.hash(),
+					t.hp,
+					t.struck_until,
+					t.heat_until,
+					t.ready_at,
+					t.aim
+				]
+			)
+		)
+	out.append(w.siege.machines.size())
+	for m in w.siege.machines:
+		out.append_array(
+			PackedInt64Array(
+				[
+					m.id,
+					m.profile.id.hash(),
+					m.target_section,
+					_bits(m.pos.x),
+					_bits(m.pos.y),
+					m.state,
+					m.hp,
+					m.ready_at,
+					m.heat_until,
+					m.shots,
+					m.slow_until,
+					m.marked_until,
+					int(m.player_ordered),
+					_bits(m.march_x),
+					_bits(m.march_speed),
+					m.bearers,
+					m.moved_at,
+					m.aim_site,
+					m.aim_moves
+				]
+			)
+		)
+	out.append(w.siege.traps.size())
+	for t: SiegeTrap in w.siege.traps.values():
+		out.append_array(
+			PackedInt64Array([t.section, t.hp, t.ready_at, t.heat_until, int(t.spent)])
+		)
+	out.append(w.siege.shots.size())
+	for p in w.siege.shots:
+		out.append_array(
+			PackedInt64Array(
+				[
+					p.kind,
+					p.team,
+					_bits(p.origin.x),
+					_bits(p.origin.y),
+					_bits(p.point.x),
+					_bits(p.point.y),
+					p.start_tick,
+					p.hit_tick,
+					p.section,
+					p.target_id,
+					p.damage,
+					_bits(p.radius),
+					int(p.bounces),
+					int(p.lob),
+					int(p.arrow),
+					[&"", &"tar", &"frost", &"fire"].find(p.effect),
+					_bits(p.elevation),
+					int(p.skewer),
+					_bits(p.skewer_from.x),
+					_bits(p.skewer_from.y),
+					_bits(p.pierce),
+					p.shock,
+					p.look.hash() if not p.look.is_empty() else 0,
+					_bits(p.weapon_side),
+					p.bonus_vs.size()
+				]
+			)
+		)
+		for tag: StringName in p.bonus_vs:
+			out.append(1 << SiegeSession.Towers.TAGS.find(tag))
+			out.append(_bits(p.bonus_vs[tag]))
+	for b in w.units:
+		out.append(w.get_squad(b.squad_id).wall_section)
+	for b in w.units:
+		for v: Vector2 in [b.shoved, b.push_carry, b.push_later, b.push_last]:
+			out.append(_bits(v.x))
+			out.append(_bits(v.y))
+	if f.ring != null:
+		var watch := w.siege.corners
+		for i in 4:
+			out.append(watch._ready[i] if watch != null else 0)
+			out.append(watch.fired_at[i] if watch != null else -1)
+		for part in f.gates:
+			out.append(part.index)
+			out.append(int(part.leaves_open))
+			out.append(int(part.grate_raised))
+		for b in w.units:
+			var modules := w.get_squad(b.squad_id).wall_modules
+			out.append(modules.size())
+			for id in modules:
+				out.append(id)
+	elif w.front != null and w.front.layout == "river":
+		for part in f.segments:
+			if part.gate:
+				out.append(part.index)
+				out.append(int(part.leaves_open))
+				out.append(int(part.grate_raised))
+	if w.morale != null:
+		for team in 2:
+			out.append(w._routed_since.get(team, -1) as int)
+		for b in w.units:
+			out.append(int(b.withdrawing))
+		for s in w.squads:
+			out.append_array(
+				PackedInt64Array(
+					[
+						s.id,
+						s.resolve,
+						int(s.led),
+						int(s.routed),
+						int(s.broken),
+						s.routed_at,
+						s.rally_calm,
+						s.rallies,
+						s.rally_until,
+						s.alarm_tick
+					]
+				)
+			)
+		var ids := w.morale.escaped.keys()
+		ids.sort()
+		for id: int in ids:
+			out.append(id)
+			out.append(w.morale.escaped[id])
+		for actor in w.units:
+			out.append(actor.cursed_until)
+		for squad in w.squads:
+			out.append_array(
+				PackedInt64Array(
+					[
+						squad.surge_at,
+						squad.surge_until,
+						squad.support_ready,
+						squad.melee_ticks,
+						squad.recharge_until,
+						_bits(squad.recharge_point.x),
+						_bits(squad.recharge_point.y)
+					]
+				)
+			)
+	if w.supplies != null:
+		var stock := w.supplies
+		out.append_array(
+			PackedInt64Array(
+				[
+					stock.powder,
+					stock.powder_spent,
+					int(stock.warehouse_lost),
+					stock.kills,
+					stock.bounty,
+					stock.crystals,
+					stock.shooter_gold
+				]
+			)
+		)
+	if w.assault_player != null:
+		var e := w.assault_player
+		out.append(e.defender_powder)
+		out.append(e.field_camp.spent)
+		out.append(e.field_camp.powder_left)
+		for name in StoryFieldCamp.BUILDINGS:
+			var work: SiegeMachine = e.field_camp.entries.get(name)
+			out.append(work.id if work != null else 0)
+		out.append(e.engine_purchases)
+		out.append_array(PackedInt64Array([e.gold_left(), e.spent, e.room_left(), e.hired.size()]))
+		for hired in e.hired:
+			out.append(hired.id)
+		if e.director != null:
+			for id in e.director.patrols:
+				var task: SiegeTask = w.siege.tasks.get(id)
+				out.append(id)
+				out.append(task.target if task != null else -1)
+		for part in f.segments:
+			out.append(int(part.captured))
+		if f.ring != null:
+			for part in f.ring.pieces:
+				out.append(int(part.captured))
+		for s in w.squads:
+			out.append_array(
+				PackedInt64Array(
+					[s.climb_machine, s.climb_at, s.wall_since, s.wall_place, s.engine_ready]
+				)
+			)
+	if w.opening != null:
+		out.append_array(
+			PackedInt64Array(
+				[w.opening.deadline, int(w.opening.complete), w.opening._relief.size()]
+			)
+		)
+	if w.commander != null and w.opening != null and w.supplies != null:
+		var d := w.commander
+		var o := w.opening
+		out.append_array(
+			PackedInt64Array(
+				[
+					d.camp_day,
+					d.difficulty,
+					d.oaths,
+					int(d.raid),
+					o.needed,
+					o.held,
+					int(o.blocked),
+					_bits(o.point.x),
+					_bits(o.point.y),
+					_bits(o.radius),
+					d.budget,
+					d.budget_ceiling,
+					d.spent,
+					d.west_budget,
+					d.west_spent,
+					d.waves,
+					d.next_wave,
+					d.wave_count,
+					d.extra_squads,
+					d.extra_ladders,
+					w.siege.enemy_engine_hp_percent,
+					w.siege.crown_reserves_left,
+					w.supplies.mana,
+					w.supplies.starting_gold,
+					w.supplies.found_gold,
+					w.siege.incidents.find_ready_at
+				]
+			)
+		)
+	if w.commander != null and w.commander.raid and w.supplies != null:
+		var d := w.commander
+		out.append_array(
+			PackedInt64Array(
+				[
+					d.camp_day,
+					d.difficulty,
+					d.oaths,
+					1,
+					d.budget,
+					d.budget_ceiling,
+					d.spent,
+					d.waves,
+					d.next_wave,
+					d.extra_squads,
+					w.supplies.mana,
+					w.supplies.starting_gold,
+					d.raid_smoke_squad,
+					d.smoke_until,
+					_bits(d.smoke.x),
+					_bits(d.smoke.y),
+					w.supplies.found_gold,
+					w.siege.incidents.find_ready_at
+				]
+			)
+		)
+	if w.front != null and w.morale != null and w.front.faction_id == "barons":
+		out.append(w.front.raised)
+		for n: Array in w.siege.notices:
+			if n[0] == "Tunnel detected at section %d":
+				out.append(1)
+				out.append(n[1][0] as int)
+			if n[0] == "The dead are rising":
+				out.append(2)
+				out.append(0)
+		out.append(0)
+		for s in w.squads:
+			out.append(int(s.tunnel_open))
+			out.append(s.tunnel_ready)
+	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
+	return out

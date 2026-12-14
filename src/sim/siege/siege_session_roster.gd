@@ -50,6 +50,17 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		)
 		if not _ready_squad(s, rows.size() + 1, patrol) or world.get_squad(s.id) != s:
 			return {}
+		if (
+			s.drill != null
+			and s.drill.resolve < 0
+			and not (
+				world.commander != null
+				and world.commander.camp_day == 2
+				and world.supplies != null
+				and world.supplies.hungry
+			)
+		):
+			return {}
 		if s.hero_level >= world.db.rules.heroes.legend_level:
 			return {}
 		var kind := s.def.id
@@ -143,12 +154,15 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 				d.undead_ward,
 				HeroProgress.bonus(world, s.members[0]),
 				(
-					world.db.rules.heroes.veteran_resolve
-					if (
-						s.def.has_tag(&"hero")
-						and s.hero_level >= world.db.rules.heroes.veteran_level
+					d.resolve
+					+ (
+						world.db.rules.heroes.veteran_resolve
+						if (
+							s.def.has_tag(&"hero")
+							and s.hero_level >= world.db.rules.heroes.veteran_level
+						)
+						else 0
 					)
-					else 0
 				)
 			]
 		)
@@ -239,7 +253,7 @@ static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 	):
 		return false
 	var d := s.drill
-	return d == null or not (d.steady or d.resolve or d.fearless or d.engine_percent)
+	return d == null or not (d.steady or d.resolve > 0 or d.fearless or d.engine_percent)
 
 
 static func _ready_actor(u: SimUnit, s: SimSquad, id: int) -> bool:

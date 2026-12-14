@@ -15,7 +15,7 @@ var _generation := 0
 var _committed := false
 
 
-func begin(state: CampaignState, db: GameDB, generation: int) -> bool:
+func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld = null) -> bool:
 	if (
 		session != null
 		or db == null
@@ -25,7 +25,14 @@ func begin(state: CampaignState, db: GameDB, generation: int) -> bool:
 		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
 		return false
-	var source := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if source == null:
+		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	elif (
+		source.db != db
+		or source.tick != 0
+		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
+	):
+		return false
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault

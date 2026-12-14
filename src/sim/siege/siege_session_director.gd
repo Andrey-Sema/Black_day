@@ -223,6 +223,22 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			random.seed = hash([world.rng_seed, label_id, tick])
 			out.append(random.state & 0xffffffff)
 			out.append((random.state >> 32) & 0xffffffff)
+	if not d.raid and d.camp_day == 2:
+		var camp := world.camp
+		out.append_array(
+			PackedFloat64Array(
+				[world.db.rules.camp.infirmary_ticks, camp.stakes, camp.buildings.size()]
+			)
+		)
+		for name in camp.buildings:
+			out.append(EnemyCamp.BUILDINGS.find(name))
+		out.append(camp.tents.size())
+		for t in camp.tents:
+			out.append(EnemyCamp.BRANCHES.find(StringName(str(t["branch"]))))
+			out.append(DataConvert.to_int(t["level"]))
+			out.append(DataConvert.to_int(t["spent"]))
+		for weight in d.intel.lanes:
+			out.append(weight)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(

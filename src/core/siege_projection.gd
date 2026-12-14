@@ -1,0 +1,279 @@
+extends RefCounted
+## Read-side only: no calls to SimWorld.step, AI, hit or movement functions.
+## Views retain their references. Additions and removals are applied at
+## publication boundaries, not at each skipped simulation tick.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const EFFECTS := [&"", &"tar", &"frost", &"fire"]
+var _seen := 0
+var _profiles: Dictionary[int,StringName] = {}
+
+
+func prepare(w: SimWorld) -> bool:
+	_seen = w.squads.size()
+	for catalog: Dictionary in [w.siege.catalog.machines, w.siege.catalog.towers]:
+		for key: StringName in catalog:
+			if _profiles.has(key.hash()) and _profiles[key.hash()] != key:
+				return false
+			_profiles[key.hash()] = key
+	return true
+
+
+func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> bool:
+	if rows.size() < _seen * 4:
+		return false
+	for at in range(_seen * 4, rows.size(), 4):
+		var kind := int(rows[at + 2])
+		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
+			return false
+		if Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3])) == null:
+			return false
+		_seen += 1
+	return true
+
+
+static func _actors(w: SimWorld, r: PackedFloat64Array) -> bool:
+	var index := 0
+	for u in w.units:
+		if index >= r.size() or u.id != int(r[index]):
+			u.hp = 0
+			u.state = SimUnit.State.DEAD
+			continue
+		if u.squad_id != int(r[index + 1]) or u.team != int(r[index + 3]):
+			return false
+		u.hp = int(r[index + 4])
+		u.max_hp = int(r[index + 5])
+		u.pos = Vector2(r[index + 6], r[index + 7])
+		u.z = r[index + 8]
+		u.rampart_slot = u.pos if u.z > 0 and not u.def.flyer else Vector2.INF
+		u.velocity = Vector2(r[index + 9], r[index + 10])
+		u.state = int(r[index + 11]) as SimUnit.State
+		u.target_id = int(r[index + 12])
+		u.cooldown_ticks = int(r[index + 13])
+		u.cursed_until = int(r[index + 14])
+		u.withdrawing = r[index + 15] != 0
+		u.slow_until = int(r[index + 16])
+		u.slow_factor = r[index + 17]
+		u.run_ticks = int(r[index + 18])
+		u.still_ticks = int(r[index + 19])
+		u.engaged_ticks = int(r[index + 20])
+		u.prev_pos = Vector2(r[index + 21], r[index + 22])
+		w.grid.move(u)
+		index += 23
+	w._remove_dead()
+	return index == r.size()
+
+
+static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
+	if r.size() != 26 * w.squads.size():
+		return false
+	var at := 0
+	for s in w.squads:
+		if int(r[at]) != s.id:
+			return false
+		s.anchor = Vector2(r[at + 1], r[at + 2])
+		s.prev_anchor = Vector2(r[at + 3], r[at + 4])
+		s.facing = Vector2(r[at + 5], r[at + 6])
+		s.wall_section = int(r[at + 7])
+		s.mode = int(r[at + 8]) as SimSquad.Mode
+		s.target_squad_id = int(r[at + 9])
+		s.fire_mode = int(r[at + 10]) as SimSquad.FireMode
+		s.routed = r[at + 11] != 0
+		s.resolve = int(r[at + 12])
+		s.shock = int(r[at + 13])
+		s.guard_until = int(r[at + 14])
+		s.support_ready = int(r[at + 15])
+		s.surge_until = int(r[at + 16])
+		s.melee_ticks = int(r[at + 17])
+		s.recharge_until = int(r[at + 18])
+		s.climb_machine = int(r[at + 19])
+		s.climb_at = int(r[at + 20])
+		s.wall_since = int(r[at + 21])
+		s.engine_ready = int(r[at + 22])
+		s.rallies = int(r[at + 23])
+		s.rally_until = int(r[at + 24])
+		s.wall_place = int(r[at + 25])
+		s.wall_modules.clear()
+		s.wall_walk_path.clear()
+		at += 26
+	return true
+
+
+func _assets(s: SiegeBattle, r: PackedFloat64Array) -> bool:
+	for at in range(0, r.size(), 17):
+		var id := int(r[at])
+		var m := s.get_machine(id)
+		var pos := Vector2(r[at + 3], r[at + 4])
+		if m == null:
+			var kind := _profiles.get(int(r[at + 1]), &"") as StringName
+			if not s.catalog.machines.has(kind):
+				return false
+			m = s.add_machine(kind, int(r[at + 2]), pos)
+		if m == null or m.id != id or m.profile.id.hash() != int(r[at + 1]):
+			return false
+		m.target_section = int(r[at + 2])
+		m.pos = pos
+		m.state = int(r[at + 5]) as SiegeMachine.State
+		m.hp = int(r[at + 6])
+		m.ready_at = int(r[at + 7])
+		m.heat_until = int(r[at + 8])
+		m.shots = int(r[at + 9])
+		m.slow_until = int(r[at + 10])
+		m.marked_until = int(r[at + 11])
+		m.player_ordered = r[at + 12] != 0
+		m.bearers = int(r[at + 13])
+		m.moved_at = int(r[at + 14])
+		m.aim_site = int(r[at + 15])
+		m.aim_moves = int(r[at + 16])
+	return true
+
+
+static func _fort(s: SiegeBattle, p: Dictionary) -> bool:
+	var walls: PackedFloat64Array = p.sections
+	for at in range(0, walls.size(), 5):
+		var segment := s.fortress.segment(int(walls[at]))
+		if segment == null:
+			return false
+		segment.hp = int(walls[at + 1])
+		segment.heat_until = int(walls[at + 2])
+		segment.captured = walls[at + 3] != 0
+	var towers: PackedFloat64Array = p.towers
+	for at in range(0, towers.size(), 10):
+		var site := int(towers[at])
+		var tower: SiegeTower = s.towers.get(site)
+		if tower == null:
+			var index := RingTurrets.FIRST_SITE - site
+			if index < 0 or s.ring_turrets == null or index >= s.ring_turrets.towers.size():
+				return false
+			tower = s.ring_turrets.towers[index]
+		tower.hp = int(towers[at + 2])
+		tower.ready_at = int(towers[at + 3])
+		tower.heat_until = int(towers[at + 4])
+		tower.struck_until = int(towers[at + 5])
+		tower.aim = int(towers[at + 6])
+	var traps: PackedFloat64Array = p.traps
+	for at in range(0, traps.size(), 4):
+		var trap: SiegeTrap = s.traps.get(int(traps[at]))
+		if trap == null:
+			return false
+		trap.hp = int(traps[at + 1])
+		trap.spent = trap.hp == 0
+		trap.ready_at = int(traps[at + 2])
+		trap.heat_until = int(traps[at + 3])
+	s.keep.hp = p.keep_hp
+	s.keep.held_ticks = p.held
+	s.powder_hp = p.warehouse
+	s.powder_heat = p.heat
+	return true
+
+
+func _salvos(siege: SiegeBattle, r: PackedFloat64Array) -> void:
+	siege.shots.clear()
+	for at in range(0, r.size(), 22):
+		var shot := SiegeShot.new(
+			int(r[at]) as SiegeShot.Target,
+			int(r[at + 1]),
+			Vector2(r[at + 2], r[at + 3]),
+			Vector2(r[at + 4], r[at + 5]),
+			int(r[at + 6]),
+			int(r[at + 7] - r[at + 6]),
+			int(r[at + 17])
+		)
+		shot.section = int(r[at + 8])
+		shot.target_id = int(r[at + 9])
+		shot.radius = r[at + 10]
+		shot.lob = r[at + 11] != 0
+		shot.arrow = r[at + 12] != 0
+		shot.effect = EFFECTS[int(r[at + 13])]
+		shot.elevation = r[at + 14]
+		shot.look = _profiles.get(int(r[at + 15]), &"")
+		shot.weapon_side = r[at + 16]
+		shot.bounces = r[at + 18] != 0
+		shot.skewer = r[at + 19] != 0
+		shot.skewer_from = Vector2(r[at + 20], r[at + 21])
+		siege.shots.append(shot)
+
+
+static func _arrows(w: SimWorld, types: Array[StringName], r: PackedFloat64Array) -> void:
+	w.projectiles.expire(2147483647)
+	for at in range(0, r.size(), 14):
+		var arrow := w.projectiles.acquire()
+		arrow.id = int(r[at])
+		arrow.source_id = int(r[at + 1])
+		arrow.team = int(r[at + 2])
+		arrow.kind = int(r[at + 3]) as UnitDef.Projectile
+		arrow.launch_tick = int(r[at + 4])
+		arrow.arrive_tick = int(r[at + 5])
+		arrow.origin = Vector2(r[at + 6], r[at + 7])
+		arrow.target = Vector2(r[at + 8], r[at + 9])
+		arrow.origin_height = r[at + 10]
+		arrow.target_height = r[at + 11]
+		arrow.arc_height = r[at + 12]
+		var type := int(r[at + 13])
+		if type >= 0 and type < types.size():
+			arrow.shooter_def = w.db.get_unit(types[type])
+
+
+static func _resources(w: SimWorld, p: Dictionary) -> void:
+	if w.supplies != null:
+		w.supplies.powder = p.powder
+		w.supplies.powder_spent = p.powder_spent
+		w.supplies.warehouse_lost = p.warehouse_lost
+		w.supplies.kills = p.kills
+		w.supplies.bounty = p.bounty
+		w.supplies.crystals = p.crystals
+		w.supplies.shooter_gold = p.shooter_gold
+	var e := w.assault_player
+	e.spent = p.spent
+	e.engine_purchases = p.purchases
+	e.defender_powder = p.defender_powder
+	e.field_camp.spent = p.camp_spent
+	e.field_camp.powder_left = p.camp_stock
+	var ids: PackedInt64Array = p.camp_ids
+	for i in ids.size():
+		if ids[i] <= 0:
+			continue
+		var m := w.siege.get_machine(ids[i])
+		if m != null:
+			var k := StoryFieldCamp.BUILDINGS[i]
+			e.field_camp.entries[k] = m
+			m.expedition_work = k
+
+
+func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
+	if p.is_empty() or not _joins(w, types, p.roster as PackedFloat64Array):
+		return false
+	if (
+		not _actors(w, p.actors as PackedFloat64Array)
+		or not _squads(w, p.squads as PackedFloat64Array)
+	):
+		return false
+	var modules: PackedFloat64Array = p.modules
+	for i in range(0, modules.size(), 2):
+		w.get_squad(int(modules[i])).wall_modules.append(int(modules[i + 1]))
+	var paths: PackedFloat64Array = p.path
+	for i in range(0, paths.size(), 2):
+		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
+	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
+		return false
+	_resources(w, p)
+	_arrows(w, types, p.projectiles as PackedFloat64Array)
+	_salvos(w.siege, p.salvos as PackedFloat64Array)
+	var bodies: PackedFloat64Array = p.corpses
+	w.corpses.clear()
+	for at in range(0, bodies.size(), 5):
+		var type := int(bodies[at])
+		if type < 0 or type >= types.size():
+			return false
+		w.corpses.append(
+			SimCorpse.new(
+				Vector2(bodies[at + 3], bodies[at + 4]),
+				w.db.get_unit(types[type]),
+				int(bodies[at + 1]),
+				int(bodies[at + 2])
+			)
+		)
+	w.tick = p.tick
+	w.siege.winner = p.winner
+	if w.siege.winner != SimWorld.NO_WINNER:
+		w.siege.phase = SiegeBattle.Phase.FINISHED
+	return true

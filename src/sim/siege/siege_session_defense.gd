@@ -35,8 +35,7 @@ static func configuration(w: SimWorld) -> Dictionary:
 		o == null
 		or not d.west_front
 		or not s.machines.is_empty()
-		or not w.camp.buildings.is_empty()
-		or not w.camp.tents.is_empty()
+		or not _day_camp(w)
 		or o.kind != "reserve"
 		or o.complete
 		or o.held
@@ -57,7 +56,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or d.smoke_until
 		or d.feint_until
 		or d.escalation
-		or d.camp_day != 1
 		or s.phase != SiegeBattle.Phase.ASSAULT
 		or s.winner != SimWorld.NO_WINNER
 		or not s.fortress.west_march
@@ -80,7 +78,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or s.keep.held_ticks
 		or s.keep.hp != s.keep.max_hp
 		or not s.night_repair_enabled()
-		or p.hungry
 		or p.armor
 		or p.powder_spent
 		or p.warehouse_lost
@@ -90,7 +87,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or p.shooter_gold
 		or not p.books.is_empty()
 		or not p.doctrine.is_empty()
-		or p.buildings != PackedStringArray(["warehouse"])
 		or p.bow_school_stage
 		or p.smithy_working
 		or p.found_gold
@@ -109,11 +105,46 @@ static func configuration(w: SimWorld) -> Dictionary:
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
 
 
+static func _day_camp(w: SimWorld) -> bool:
+	var d := w.commander
+	var p := w.supplies
+	var c := w.camp
+	if c.asleep or c.spent or not c.tent_ids.is_empty() or not c.building_ids.is_empty():
+		return false
+	if d.camp_day == 1:
+		return (
+			not p.hungry
+			and p.buildings == PackedStringArray(["warehouse"])
+			and c.buildings.is_empty()
+			and c.tents.is_empty()
+		)
+	if (
+		d.camp_day != 2
+		or d.intel == null
+		or d.intel.troops != Vector2i.ZERO
+		or d.intel.lanes.size() != w.siege.fortress.segments.size()
+		or d.difficulty
+		or c.day != 1
+		or not p.hungry
+		or not p.buildings.is_empty()
+		or not EnemyCamp.valid(c.write(w))
+	):
+		return false
+	# Scored crossfire is not yet supported on the veteran frontier.
+	for tower: SiegeTower in w.siege.towers.values():
+		if tower.profile.damage:
+			return false
+	return true
+
+
 static func _night(w: SimWorld) -> bool:
 	var camp := w.camp
 	var d := w.commander
 	if (
-		w.opening != null
+		d.camp_day != 1
+		or w.supplies.hungry
+		or w.supplies.buildings != PackedStringArray(["warehouse"])
+		or w.opening != null
 		or not camp.asleep
 		or d.west_front
 		or d.wave_count != 1

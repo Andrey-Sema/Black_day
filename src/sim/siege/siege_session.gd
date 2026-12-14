@@ -1,7 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v16, not a mode switch on an existing SimWorld.
-## A refused start may use a fresh reference battle. Never switch after tick one.
+## Experimental owner ABI v18. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -20,12 +19,13 @@ enum Command {
 	ADVANCE_ENGINE,
 	HOLD_ENGINE,
 	BUY_ENGINE,
-	BUILD_CAMP
+	BUILD_CAMP,
+	MOUNT
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 17
+const VERSION: int = 18
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -233,7 +233,6 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 
 
 ## Closed input language; never serialize arbitrary running worlds as a fresh one.
-## The temporary setup supplies side-adjusted GameDB stats and owns no running tick.
 static func _deployment(world: SimWorld, spawns: Array) -> Array:
 	if spawns.is_empty() or spawns.size() > MAX_UNITS:
 		return []
@@ -294,7 +293,6 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 
 
 ## Offers carry quoted prices, not preselected spawn points or target decisions.
-## This prototype omits buildings, vigour training, modifiers and power budgets.
 static func _expedition(
 	world: SimWorld, roster: Array, works: Dictionary, shop: StoryAssault
 ) -> PackedFloat64Array:
@@ -391,7 +389,8 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## Diagnostic opening only. No player commands in the two-front trial.
+## The two-front trial accepts a single supported gameplay command per day
+## tick: a gate or grate, MOUNT [squad, section, 0], courtyard MOVE or fire mode.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:

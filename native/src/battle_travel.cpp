@@ -192,6 +192,9 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	auto &s = w.squads[i];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
+	// Occupied ring modules pin each body and the anchor even during
+	// an active fight; the formation can still turn towards its opponent.
+	if (s.wall_section >= 0 && !s.wall_modules.empty()) return s.anchor.is_equal_approx(point);
 	const bool flies = airborne(a) || orders[i].tunnel_open;
 	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
@@ -227,6 +230,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	}
 	if (!flies) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
 			map.detour(s.anchor, via, a.radius);
+	if (defense.active && s.team == 0 && orders[i].direct && !flies) via = around(i,point,via);
 	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);

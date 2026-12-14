@@ -303,3 +303,57 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	assert_eq(target.day, 2)
 	assert_eq(target.phase, CampaignState.Phase.MORNING)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 differs")
+	_second_day(db, profile, reference)
+
+
+func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> void:
+	# No repairs, purchases or overrides. Both first-night breaches, the lost
+	# warehouse, hunger, camp and the director's marks come from settlement.
+	var target := profile.battle
+	assert_true(CampaignBattle.begin(reference.battle, false))
+	assert_true(CampaignBattle.begin(target, false))
+	var sim := BattleSetup.from_replay(db, CampaignBattle.scenario(reference.battle, db))
+	sim.native = null
+	sim.grid.target_mirror = null
+	sim.soldier_batch = null
+	var session := Day.new()
+	var generation := GEN + 2
+	if not session.begin(target, db, generation):
+		fail("Rejected defense after the first raid")
+		return
+	var owner := session.session
+	var recorder := Recorder.new()
+	assert_true(owner.snapshot() == recorder.capture(sim, generation))
+	assert_eq(sim.units.size(), 62)
+	assert_true(sim.supplies.hungry)
+	assert_eq(sim.siege.powder_hp, 0)
+	assert_eq(sim.camp.buildings.size(), 2)
+	assert_eq(sim.siege.fortress.segment(9).hp, 0)
+	assert_eq(sim.siege.fortress.segment(44).hp, 0)
+	assert_false(session.settle(target, generation))
+	for tick in range(1, sim.siege.assault_end + 1):
+		sim.step()
+		if not owner.step() or recorder.capture(sim, generation) != owner.snapshot():
+			fail("Day two mismatch: tick %d" % tick)
+			return
+		if tick == 1:
+			assert_eq(sim.camp.buildings.size(), 4)
+			assert_true(sim.camp.has_building(sim, "infirmary"))
+			assert_eq(sim.commander.budget, 6012)
+			assert_eq(sim.commander.plan.kind, AttackPlan.Kind.SPADE)
+			assert_eq(sim.units.size(), 160)
+		if tick == 1371:
+			assert_eq(sim.commander.waves, 3)
+			assert_eq(sim.commander.spent, 5980)
+			assert_eq(sim.commander.west_spent, 2700)
+		if sim.get_winner() >= 0:
+			break
+	assert_eq(sim.tick, 1521)
+	assert_eq(sim.get_winner(), 1)
+	assert_false(owner.step())
+	assert_true(CampaignBattle.settle(reference.battle, sim))
+	assert_true(session.settle(target, generation))
+	assert_false(session.settle(target, generation))
+	assert_eq(target.phase, CampaignState.Phase.DEFEAT)
+	assert_eq(target.gold, 5621)
+	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 loss differs")

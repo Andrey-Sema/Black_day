@@ -9,8 +9,11 @@ var ticker: FixedTicker = FixedTicker.new(SimWorld.TICK_RATE)
 var scenario: int = 0
 var world: SimWorld
 var runner: SimRunner
+## Admission before tick zero only. Not inferred from the loaded DLL.
+var experimental_assault := OS.get_cmdline_user_args().has("--experimental-native-assault")
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
+var _generation := 0
 var _hud := BattleHud.new()
 var _camera: BattleCamera
 var _soldiers := SoldierArt.new()
@@ -34,6 +37,22 @@ var _pending_reinforcements: Array[Array] = []
 var _pending_engine_orders: Array[Vector2i] = []
 var _pending_engine_purchases: Array[StringName] = []
 var _pending_camp_builds: Array[Array] = []
+
+
+func _make_runner() -> SimRunner:
+	var simulation := SimRunner.new(world)
+	if experimental_assault and scenario == 0 and world.tick == 0 and world.assault_player != null:
+		_generation += 1
+		simulation.begin_assault(_campaign.state, _generation)
+	return simulation
+
+
+func _submit_order(command: SimCommand) -> bool:
+	if runner.queue_command(command):
+		return true
+	if runner.live != null:
+		_campaign.notice = "Order unavailable in this simulation."
+	return false
 
 
 func _init() -> void:
@@ -279,6 +298,10 @@ func _continue_story() -> void:
 ## its achievements and records. A campaign battle its own orders cannot reach, or one played
 ## while a cheat tool works on the game (IntegrityGuard), turns the campaign unverified.
 func _review_battle() -> void:
+	if runner.live != null and not runner.live.stopped.is_empty():
+		ticker.paused = true
+		_campaign.notice = runner.live.stopped
+		return
 	if scenario == 0 and _campaign.state.verified and not Integrity.is_clean():
 		_campaign.state.verified = false
 	var trusted := (scenario != 0 or _campaign.state.verified) and Integrity.is_clean()
@@ -293,6 +316,8 @@ func _save_battle() -> void:
 	if not _in_battle():
 		return
 	runner.collect()
+	if runner.live != null and not runner.live.stopped.is_empty():
+		return
 	if world.get_winner() != SimWorld.NO_WINNER:
 		return
 	var owner := _story.battle_owner(_campaign.state) if scenario == 0 else ""

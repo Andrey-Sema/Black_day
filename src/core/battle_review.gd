@@ -2,6 +2,7 @@ class_name BattleReview
 extends RefCounted
 ## Local post-battle statistics and reproducible diagnostics.
 
+const Proof = preload("res://src/core/siege_proof.gd")
 const PATH: String = "user://battle-history.jsonl"
 const MAX_HISTORY: int = 250 * 1024
 
@@ -178,7 +179,7 @@ static func _record(world: SimWorld, replay: Replay) -> void:
 		"difficulty": replay.setup.get("commander", 0),
 		"blue": world.alive_count(0),
 		"red": world.alive_count(1),
-		"checksum": str(world.checksum()),
+		"checksum": Proof.claim(world),
 		"lineup": _lineup(stage),
 	}
 	if world.commander != null:

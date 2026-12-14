@@ -1,0 +1,63 @@
+extends RefCounted
+## Replay remains in normal game commands. Accepted packets for the owner are
+## derived from the same command objects, never a separately replayed input.
+const C = SiegeSession.Command
+const A = AssaultPlayerCommand.Action
+const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
+
+
+static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedInt64Array:
+	match cmd.action:
+		A.ADVANCE:
+			return PackedInt64Array([C.ADVANCE_ENGINE, cmd.engine_id, cmd.section, 0])
+		A.HOLD:
+			return PackedInt64Array([C.HOLD_ENGINE, cmd.engine_id])
+		A.HIRE:
+			return PackedInt64Array([C.HIRE, owner._quotes.get(cmd.kind, -1)])
+		A.BUY_ENGINE:
+			return PackedInt64Array([C.BUY_ENGINE, SiegeSession.ENGINES.find(cmd.kind)])
+		A.BUILD_CAMP:
+			if cmd.point.round() == cmd.point:
+				return PackedInt64Array(
+					[
+						C.BUILD_CAMP,
+						StoryFieldCamp.BUILDINGS.find(cmd.kind),
+						cmd.point.x,
+						cmd.point.y
+					]
+				)
+	return PackedInt64Array()
+
+
+static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> PackedInt64Array:
+	var p := PackedInt64Array()
+	if cmd == null or cmd.tick != world.tick + 1 or not cmd.validate(world).is_empty():
+		return p
+	if cmd is AssaultPlayerCommand:
+		return _support(cmd as AssaultPlayerCommand, owner)
+	if cmd is AttackMoveCommand:
+		var move := cmd as AttackMoveCommand
+		if not move.queued and move.squad_ids.size() == 1 and move.point == world.siege.keep.point:
+			p.append_array(
+				PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
+			)
+	elif cmd is SetFireModeCommand:
+		var fire := cmd as SetFireModeCommand
+		for id in fire.squad_ids:
+			p.append_array(PackedInt64Array([FIRES[fire.fire_mode], id]))
+	return p
+
+
+static func queue(
+	world: SimWorld, owner: SiegeSession, cmd: SimCommand, packet: PackedInt64Array
+) -> bool:
+	var part := encode(world, owner, cmd)
+	if part.is_empty():
+		return false
+	var candidate := packet + part
+	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
+		return false
+	if not world.queue_command(cmd):
+		return false
+	packet.append_array(part)
+	return true

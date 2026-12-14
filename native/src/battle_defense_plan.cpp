@@ -34,6 +34,7 @@ int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map) {
 		const auto y = map.front[i].middle();
 		if (std::abs(gate-y)<225) continue;
 		double weight = double(w.sections[i].hp)+105*std::max(0.0,std::abs(double(y)-gate)/d.rules.lane_span-1.0);
+		if (!d.intel.empty()) weight -= double(d.intel[i]);
 		if (map.front[i].open) weight *= 0.35;
 		for (size_t j=0;j+8<w.towers.size();++j) {
 			const auto &tower = w.towers[j];
@@ -80,9 +81,13 @@ int64_t battery_lane(const NativeDefense &d, const BattleState &w, const Map &ma
 
 void purchases(DefensePlan &plan, const NativeDefense &d) {
 	const auto &r = d.rules;
+	plan.tents = d.inherited_tents;
+	plan.buildings = d.inherited_buildings;
+	plan.stakes = d.inherited_stakes;
+	const auto cap = std::min(r.limit,r.free+int64_t(plan.buildings.size()));
 	auto raise = [&](int64_t kind) {
 		auto &b = plan.buildings;
-		if (int64_t(b.size()) < std::min(r.limit,r.free) && std::find(b.begin(),b.end(),kind) == b.end())
+		if (int64_t(b.size()) < cap && std::find(b.begin(),b.end(),kind) == b.end())
 			b.push_back(kind);
 	};
 	for (int k = 0; k < 6; ++k) if (r.keep & (1<<k)) raise(k);
@@ -97,7 +102,10 @@ void purchases(DefensePlan &plan, const NativeDefense &d) {
 		const auto left = purse-plan.camp;
 		const auto count = int64_t(tents.size());
 		if (count < r.tents && left >= r.price) {
-			tents.push_back({(r.seed/7+count)%6,1,r.price});
+			auto branch = (r.seed/7)%6;
+			while (std::any_of(tents.begin(),tents.end(),[&](auto &v){ return v.branch == branch; }))
+				branch = (branch+1)%6;
+			tents.push_back({branch,1,r.price});
 			plan.camp += r.price;
 		} else if (plan.stakes < std::min(r.stakes,count) && left >= r.stake) {
 			plan.camp += r.stake;
@@ -280,8 +288,8 @@ bool DefensePlan::night(const NativeDefense &d, const BattleState &w, const sieg
 
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
-	if (!d.active || w.tick+1 != d.next || d.day != 1 || d.difficulty || d.waves >= d.wave_count ||
-			d.oaths & 5 || r.split || r.battery <= 1 || r.captains || r.intel ||
+	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.difficulty || d.waves >= d.wave_count ||
+			d.oaths & 5 || r.split || r.battery <= 1 || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < 8 || w.towers.size()-8 >= 5) return false;
 	const auto ploy = ruse(r,d.waves);
@@ -290,7 +298,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	main = r.gate;
 	const auto &gate = map.front[size_t(main)];
 	const auto &segment = w.sections[size_t(main)];
-	if (!gate.gate || gate.open || segment.hp*3<=segment.max_hp) return false;
+	if (!gate.gate) return false;
+	const bool opening = gate.open || segment.hp*3 <= segment.max_hp;
 	int64_t ranged = 0, riders = 0;
 	for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty()) continue;
@@ -300,11 +309,21 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (tags & BattleEvents::RANGED) ranged += int64_t(s.members.size());
 		if (tags & BattleEvents::CAVALRY) riders += int64_t(s.members.size());
 	}
-	if ((ranged >= 6 && ranged > riders*2) || riders >= 3) return false;
+	if (r.intel) {
+		// No exposed defenders were seen yesterday (checked at import).
+		ranged = ranged*3/4;
+		riders = riders*3/4;
+		if (ranged || riders) return false; // would change the frontline purchase
+	}
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
-	if (drill%5 == 3) shape = 1;
+	if (ranged >= 6 && ranged > riders*2) shape = 6; // SCREEN
+	else if (riders >= 3) shape = 1;
+	else if (opening) {
+		static constexpr int wedge[]{2,8,11};
+		shape = wedge[drill%3];
+	} else if (drill%5 == 3) shape = 1;
 	else if (drill%5 >= 4) return false;
 	else {
 		static constexpr int drill_table[]{0,3,4,9};
@@ -375,12 +394,23 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
 		buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
 	}
+	int formed = 0;
 	for (auto kind : {SWORD,RONDASH,CROSSBOW,MILITIA}) {
 		if (spent+r.troops[kind] > limit) continue;
-		if (kind != MILITIA) return false;
+		if (kind != MILITIA && kind != SWORD) return false;
 		spent += r.troops[kind];
-		const auto depth = 140+(shape==4 ? 110*1.1 : 0)+45;
-		const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+		// Both swordsman and militia lack shield, armored and polearm tags.
+		double depth = 140+45, lateral = 0;
+		if (shape==2 || shape==8 || shape==11) {
+			if (formed) {
+				depth += 88;
+				lateral = shape==11 ? -90 : -75;
+			}
+		} else if (formed) return false;
+		else if (shape==6) depth = kind==MILITIA ? 250 : 140;
+		else if (shape==4) depth += 110*1.1;
+		++formed;
+		const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
 		const auto point = vec(edge+60-900+8+depth-140,y);
 		entries.push_back({false,kind,main,point,first+depth,0,-1,true});
 		++squads;

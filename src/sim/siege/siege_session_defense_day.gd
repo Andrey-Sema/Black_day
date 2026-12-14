@@ -66,20 +66,39 @@ static func _camp(world: SimWorld, r: Dictionary) -> bool:
 	if (
 		camp == null
 		or camp.pitched()
-		or not camp.tents.is_empty()
-		or not camp.buildings.is_empty()
+		or r.camp_day != world.commander.camp_day
+		or camp.day >= r.camp_day
+		or camp.tents.size() > tents.size() / 3
+		or camp.buildings.size() > buildings.size()
+		or camp.stakes > r.stakes
 		or tents.size() % 3
 		or hp.size() != tents.size() / 3 + buildings.size()
 		or r.stakes < 0
 		or r.stakes > EnemyCamp.MAX_STAKES
 	):
 		return false
+	# A new dawn can upgrade surviving tents, but never reorder or sell
+	# them. Validate the inherited prefix before rebuilding the private map.
+	for i in camp.tents.size():
+		var old := camp.tents[i]
+		if (
+			EnemyCamp.BRANCHES.find(StringName(str(old["branch"]))) != tents[i * 3]
+			or DataConvert.to_int(old["level"]) > tents[i * 3 + 1]
+			or DataConvert.to_int(old["spent"]) > tents[i * 3 + 2]
+		):
+			return false
+	for i in camp.buildings.size():
+		if EnemyCamp.BUILDINGS.find(camp.buildings[i]) != buildings[i]:
+			return false
+	camp.tents.clear()
+	camp.buildings.clear()
 	for i in range(0, tents.size(), 3):
 		var branch := tents[i]
 		if (
 			branch < 0
 			or branch >= EnemyCamp.BRANCHES.size()
 			or tents[i + 1] < 1
+			or tents[i + 1] > 3
 			or tents[i + 2] < 0
 		):
 			return false
