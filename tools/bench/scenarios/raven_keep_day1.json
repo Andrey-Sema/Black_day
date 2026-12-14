@@ -10,7 +10,7 @@
     "language": "en"
   },
   "battle": {
-    "skip_to_tick": 0,
+    "skip_to_tick": 1200,
     "skip_speed": 3,
     "speed": 1,
     "warmup_s": 5,

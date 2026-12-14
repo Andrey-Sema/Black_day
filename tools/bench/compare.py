@@ -48,6 +48,7 @@ CHANGE_METRICS = {
     "frame_p99_ms",
     "fps",
 }
+COUNTS = {"frames_over_33ms", "frames_over_100ms"}
 # Columns that must be the same in every run, or the comparison is not like for like.
 SAME = ["scenario", "scenario_sha256", "save_sha256", "window", "renderer", "gpu", "cpu", "os"]
 
@@ -316,7 +317,11 @@ def report(folder: Path, baseline: str | None, noise_dir: Path | None) -> str:
                     continue
                 middle = statistics.median(values)
                 medians.append(middle)
-                row += f" {fmt(middle)} ({fmt(min(values))}–{fmt(max(values))}) |"
+                digits = 0 if column in COUNTS else 2
+                row += (
+                    f" {fmt(middle, digits)} ({fmt(min(values), digits)}"
+                    f"–{fmt(max(values), digits)}) |"
+                )
             if all(value is None for value in medians):
                 continue
             if len(labels) == 2:

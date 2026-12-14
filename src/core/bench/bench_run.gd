@@ -441,6 +441,7 @@ func _fail(reason: String) -> void:
 
 func _machine(args: Dictionary) -> Dictionary:
 	var size := DisplayServer.window_get_size()
+	var hz := DisplayServer.screen_get_refresh_rate()
 	var meta := {
 		"label": _report.label,
 		"run": _report.run,
@@ -455,7 +456,7 @@ func _machine(args: Dictionary) -> Dictionary:
 		"gpu_api": RenderingServer.get_video_adapter_api_version(),
 		"renderer": RenderingServer.get_current_rendering_method(),
 		"window": "%dx%d" % [size.x, size.y],
-		"refresh_hz": DisplayServer.screen_get_refresh_rate(),
+		"refresh_hz": hz if is_finite(hz) and hz > 0.0 else null,
 	}
 	meta.merge(SimPathProbe.build_facts())
 	return meta
