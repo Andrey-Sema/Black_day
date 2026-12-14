@@ -47,6 +47,9 @@ var _notice := Label.new()
 var _reinforcements := Label.new()
 var _building_row := UiTiles.flow()
 var _hire_buttons: Array[Button] = []
+var _offer_locale := ""
+var _offer_scene := ""
+var _assault_offers := false
 var _building_tiles: Array[Button] = []
 ## The market stall's offers (TownLife), rebuilt with the building tiles.
 var _stall_tiles: Array[Button] = []
@@ -295,10 +298,29 @@ func bind(db: GameDB, state: CampaignState) -> void:
 			UiTiles.picker_item(
 				_gear, "%s · %dg" % [label, HeroProgress.gear_cost(db, item)], str(item)
 			)
+	var locale := TranslationServer.get_locale()
+	var reuse := (
+		db == _db
+		and state == _state
+		and _offer_locale == locale
+		and _offer_scene == state.story_id
+		and _assault_offers == state.story_assault
+	)
 	_state = state
 	_db = db
-	_bind_hires(db, state)
-	_bind_buildings(state)
+	_offer_locale = locale
+	_offer_scene = state.story_id
+	_assault_offers = state.story_assault
+	var choices := CampaignChoices.new(_tile, reuse)
+	choices.hires(db, state, _class_pages, _hire_buttons, _describe_hire)
+	action_buttons["hire"] = _hire_buttons[0] if not _hire_buttons.is_empty() else null
+	if _described_hire != null and _described_hire in _hire_buttons:
+		_describe_hire(_described_hire)
+	else:
+		_described_hire = null
+		show_class(_class)
+	_bind_buildings(state, choices)
+	_refresh_choices(state)
 	var selected_squad := UiTiles.picker_value(_roster)
 	_roster.clear()
 	for row: Dictionary in state.roster:
@@ -307,70 +329,27 @@ func bind(db: GameDB, state: CampaignState) -> void:
 	UiTiles.picker_select(_roster, selected_squad)
 
 
-## One tile per hireable unit on the page of its class, cheapest first.
-func _bind_hires(db: GameDB, state: CampaignState) -> void:
-	for kind: StringName in UiTiles.TROOP_CLASSES:
-		UiTiles.clear(_class_pages[kind])
-	_hire_buttons.clear()
-	_described_hire = null
-	var hireable: Array[UnitDef] = []
-	for id: StringName in db.units:
-		var def := db.get_unit(id)
-		if def.is_player_offer() and (not state.story_assault or StoryAssault.eligible(def)):
-			hireable.append(def)
-	hireable.sort_custom(
-		func(a: UnitDef, b: UnitDef) -> bool:
-			var price_a := state.hire_price(a)
-			var price_b := state.hire_price(b)
-			return price_a < price_b or (price_a == price_b and String(a.id) < String(b.id))
-	)
-	for def in hireable:
-		var price := state.hire_price(def)
-		var kind := UiTiles.troop_class(def)
-		var page := _class_pages[kind]
-		var hire := _tile(page, UiText.unit(def.id), kind, "hire", null, String(def.id))
-		hire.text += "\n" + tr("%d g") % price
-		UiTiles.set_icon(hire, UiIcons.unit(def))
-		UiTiles.fit(hire)
-		hire.set_meta("hint", UiText.unit_summary(def))
-		hire.set_meta("price", price)
-		hire.set_meta("unit", String(def.id))
-		UiTiles.inspect_tile(hire, _describe_hire.bind(hire, def, price, db))
-		_hire_buttons.append(hire)
-	action_buttons["hire"] = _hire_buttons[0] if not _hire_buttons.is_empty() else null
-	show_class(_class)
-
-
-func _describe_hire(tile: Button, def: UnitDef, price: int, db: GameDB) -> void:
+func _describe_hire(tile: Button) -> void:
+	if tile.is_queued_for_deletion():
+		return
 	_described_hire = tile
-	_card.show_unit(def, price, db)
+	var def := _db.get_unit(StringName(str(tile.get_meta("unit"))))
+	_card.show_unit(def, DataConvert.to_int(tile.get_meta("price")), _db)
 	_card.show_blocker(str(tile.get_meta("blocker", "")))
 
 
-func _bind_buildings(state: CampaignState) -> void:
-	for tile in _building_tiles + _stall_tiles:
+func _bind_buildings(state: CampaignState, choices: CampaignChoices) -> void:
+	# The stall can rotate its lots and the same slot may now refer to a different offer.
+	action_buttons.erase("stall")
+	for tile in _stall_tiles:
 		_building_row.remove_child(tile)
 		tile.queue_free()
-	_building_tiles.clear()
 	_stall_tiles.clear()
-	_described_keep = null
-	for building: String in CampaignState.BUILDINGS:
-		if state.story_assault:
-			continue
-		var title := tr(building.capitalize())
-		var limit := state.building_limit(building)
-		if limit > 1:  # built of allowed (0.18.0: it showed the next one's number, 1/2 with none)
-			title += " %d/%d" % [state.building_count(building), limit]
-		var build := _tile(_building_row, title, &"buildings", "build", null, building)
-		build.text += "\n" + tr("%d g") % state.building_price(building)
-		build.set_meta("hint", UiHints.BUILDINGS.get(building, ""))
-		build.set_meta("price", state.building_price(building))
-		build.set_meta("building", building)
-		UiTiles.set_icon(build, UiIcons.building(building))
-		UiTiles.fit(build)
-		UiTiles.inspect_tile(build, _describe_tile.bind(build))
-		_building_row.move_child(build, _building_tiles.size())
-		_building_tiles.append(build)
+	choices.buildings(state, _building_row, _building_tiles, _describe_tile)
+	if _building_tiles.is_empty():
+		action_buttons.erase("build")
+	else:
+		action_buttons["build"] = _building_tiles.back()
 	_bind_stall(state)
 	_gate_tile.visible = state.gate_broken and state.event_rules != null
 	if _gate_tile.visible:
@@ -386,7 +365,9 @@ func _bind_buildings(state: CampaignState) -> void:
 	_fixed_tiles[FIX_DEMOLISH].text = tr("Demolish") + "\n" + tr("wall, tower or building")
 	for tile in _fixed_tiles:
 		UiTiles.fit(tile)
-	if not _building_tiles.is_empty():
+	if _described_keep != null and _described_keep in _building_tiles:
+		_describe_tile(_described_keep)
+	elif not _building_tiles.is_empty():
 		_describe_tile(_building_tiles[0])
 	elif not _fixed_tiles.is_empty():
 		_describe_tile(_fixed_tiles[0])
@@ -414,6 +395,8 @@ func _bind_stall(state: CampaignState) -> void:
 
 ## The keep card for a building, supply, repair or towers tile.
 func _describe_tile(tile: Button) -> void:
+	if tile.is_queued_for_deletion():
+		return
 	_described_keep = tile
 	var hint: String = tile.get_meta("hint", tile.tooltip_text)
 	var price := DataConvert.to_int(tile.get_meta("price", 0))
@@ -475,15 +458,7 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 		widget.visible = not state.story_assault
 	if state.story_assault:
 		doctrines.hide()
-	for button in _hire_buttons:
-		_set_choice_blocker(button, UiAvailability.hire(state, _db, button), _card, _described_hire)
-	for button in _building_tiles:
-		_set_choice_blocker(
-			button, UiAvailability.building(state, button), _keep_card, _described_keep
-		)
-	for button in _stall_tiles:
-		_allow(button, manage, UiHints.MANAGE_ONLY)
-		_afford(button, state.gold)
+	_refresh_choices(state)
 	for button in _manage_buttons:
 		_allow(button, manage, UiHints.MANAGE_ONLY)
 	if manage and _gate_tile.visible:
@@ -514,6 +489,19 @@ func update_state(state: CampaignState, world: SimWorld, notice: String) -> void
 			_advance.text = "Defend against raid"
 		else:
 			_advance.text = "Finish day" if state.day == state.duration else "Next morning"
+
+
+func _refresh_choices(state: CampaignState) -> void:
+	var manage := state.can_manage()
+	for button in _hire_buttons:
+		_set_choice_blocker(button, UiAvailability.hire(state, _db, button), _card, _described_hire)
+	for button in _building_tiles:
+		_set_choice_blocker(
+			button, UiAvailability.building(state, button), _keep_card, _described_keep
+		)
+	for button in _stall_tiles:
+		_allow(button, manage, UiHints.MANAGE_ONLY)
+		_afford(button, state.gold)
 
 
 func _set_choice_blocker(button: Button, reason: String, card: StatCard, chosen: Button) -> void:
@@ -549,7 +537,7 @@ func _button(
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(
 		func() -> void:
-			if action in ["hire", "build"] and button.disabled:
+			if button.is_queued_for_deletion() or (action in ["hire", "build"] and button.disabled):
 				return
 			_request(action, fallback if picker == null else UiTiles.picker_value(picker))
 	)
