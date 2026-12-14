@@ -25,6 +25,7 @@ class Labels:
 var redraws: int = 0
 ## The townsfolk walking the courtyard (TownsfolkLayer).
 var town := TownsfolkLayer.new()
+var galleries := ArquebusGallery.new()
 ## The season whose cover lies on the walls, towers and buildings (CountryScene.SEASONS).
 var season: String = "summer"
 ## The campaign act whose castle towers dress the ring (CastleDress; 0 outside the story).
@@ -47,6 +48,7 @@ var _doors_open: bool = false
 
 func _ready() -> void:
 	z_index = -1  # above the meadow shader, below the battle overlays and soldiers
+	add_child(galleries)
 	add_child(town)
 	add_child(_labels)
 
@@ -107,6 +109,7 @@ func render(
 	_palette = palette
 	_camera = camera
 	_weather = weather
+	galleries.sync(world)
 	queue_redraw()
 
 

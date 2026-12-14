@@ -32,6 +32,9 @@ func test_all_purchase_profiles_have_icons_and_approved_art_uses_its_own_texture
 			assert_true(cell.encloses(icon.region), String(profile))
 		elif profile == &"ballista":
 			assert_eq(icon.atlas, TowerArt.own_picture(&"ballista"))
+		elif profile == ArquebusGallery.PROFILE:
+			assert_eq(icon.atlas, ArquebusGallery.ICON)
+			assert_true(icon.atlas != (UiIcons.tower(&"bombard") as AtlasTexture).atlas)
 		elif index < 0:
 			assert_eq(icon.atlas, TowerArt.STRUCTURES, String(profile))
 	assert_eq(DefenseTowerDress.SECONDARY.get_size(), Vector2(1440.0, 492.0))

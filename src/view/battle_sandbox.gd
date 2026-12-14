@@ -66,6 +66,7 @@ func _ready() -> void:
 	add_child(_voice)
 	add_child(_hover)
 	_feedback.soldiers = _soldiers
+	_landscape.galleries.soldiers = _soldiers
 	add_child(_hud)
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
