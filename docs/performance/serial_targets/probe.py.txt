@@ -1,0 +1,62 @@
+"""Disposable diagnostic checkout only; never commit the instrumented sources."""
+from pathlib import Path
+import re
+import subprocess
+if not Path("../serial.gd").is_file() or not Path("../ALLOW_TEMP_PROBES").is_file():
+    raise SystemExit("Run only in a disposable checkout with the external runner")
+assert subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip() == "68d158da492c6d0dcba869c46a528817601670f4"
+labels=[]
+def metric(label):
+    n=len(labels)
+    labels.append(label)
+    return n
+def wrap(path, func, name):
+    p=Path("src/sim")/path
+    s=p.read_text()
+    hit=re.search(r'((?:static )?func '+func+r'\((.*?)\) -> (\w+):\n)',s,re.S)
+    assert hit,(path,func)
+    names=[a.split(':')[0].strip() for a in hit[2].split(',')]
+    body=hit[1]+f'\tvar begin := Time.get_ticks_usec()\n\tvar taken := _instrumented_{func}('+', '.join(names)+')\n'
+    body+=f'\tUnitAI.samples[{metric(name+"_us")}] += Time.get_ticks_usec()-begin\n\tUnitAI.samples[{metric(name+"_calls")}] += 1\n'
+    if hit[3]=='bool':body+=f'\tif not taken:\n\t\tUnitAI.samples[{metric(name+"_blocked")}] += 1\n'
+    body+='\treturn taken\n\n\n'+hit[1].replace('func '+func+'(', 'func _instrumented_'+func+'(')
+    p.write_text(s.replace(hit[1],body))
+def span(path,a,b,label):
+    p=Path("src/sim")/path
+    s=p.read_text()
+    x=s.index(a)
+    y=s.index(b,x+len(a))
+    t=a[:len(a)-len(a.lstrip('\t'))]
+    s=s[:x]+t+'var stamp_'+label+' := Time.get_ticks_usec()\n'+s[x:y]+t+f'UnitAI.samples[{metric(label+"_us")}] += Time.get_ticks_usec() - stamp_{label}\n'+s[y:]
+    p.write_text(s)
+u="systems/unit_ai.gd"
+for fn,label in [('_nearest_in_grid_reference','grid'),('_nearest_in_squad','squad'),('_go_to_slot','slot'),('_target','target')]:
+    wrap(u,fn,label)
+wrap("systems/combat.gd","shot_clear","shot")
+wrap("siege/siege_battle.gd","melee_possible","melee")
+wrap("target_mirror.gd","flush","flush")
+wrap("target_mirror.gd","find","find")
+has_b='if query.is_empty():' in (Path("src/sim")/u).read_text()
+span(u,'\tquery.clear()\n\tworld.grid.query_opponents','\tif query.is_empty():' if has_b else '\tvar best: SimUnit','broad')
+span("soldier_batch.gd",'\t_gather(world, squad, marching, settled)','\tvar grid :=','pack')
+span("soldier_batch.gd",'\t\tvar result := _mirror.soldiers','\t\tcalls +=','batch')
+span("soldier_batch.gd",'\t\tvar row := RESULT_HEADER','\t\tstepped +=','write')
+span("target_mirror.gd",'\tvar result: int = _kernel.call(\n\t\t&"nearest"', '\tif result >= 0:', 'nearest')
+g=Path("src/sim/spatial_hash.gd")
+if 'prepare_empty_filter(' in g.read_text():
+    span("sim_world.gd",'\t\tgrid.prepare_empty_filter(native._kernels)','\tfor squad in squads:', 'stage')
+    span("spatial_hash.gd",'\t_nearby = kernel.call','\tif _nearby.size()', 'bridge')
+    r=g.read_text()
+    r=r.replace('if index >= 0 and (_nearby[index] & (2 - team)) == 0:\n',f'if index >= 0 and (_nearby[index] & (2 - team)) == 0:\n\t\t\t\tUnitAI.samples[{metric("proofs")}] += 1\n')
+    r=r.replace('var y := index / _columns',f'UnitAI.samples[{metric("refresh")}] += 1\n\tvar y := index / _columns')
+    r=r.replace('if _nearby.size() != _all.size():',f'UnitAI.samples[{metric("stage_calls")}] += 1\n\tif _nearby.size() != _all.size():')
+    r=r.replace('\t_occupation[index] |= side',f'\tUnitAI.samples[{metric("new_cells")}] += 1\n\t_occupation[index] |= side')
+    g.write_text(r)
+s=Path("src/sim")/u
+t=s.read_text()
+t=t.replace('\tfor other in query:\n',f'\tUnitAI.samples[{metric("candidates")}] += query.size()\n\tfor other in query:\n')
+t=t.replace('static func update(',f'static var samples := PackedInt64Array({[0]*len(labels)})\n\n\nstatic func update(')
+s.write_text(t)
+script=Path('../serial.gd').read_text()
+script=script.replace('# CLEAR_METRICS','UnitAI.samples.fill(0)').replace('# READ_METRICS','var tags: Array[String] = '+str(labels)+'\n\tvar counts := {}\n\tfor i in tags.size():\n\t\tcounts[tags[i]] = UnitAI.samples[i]\n\toutput["split"] = counts')
+Path("../trace4.gd").write_text(script)

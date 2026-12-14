@@ -1,0 +1,119 @@
+diff --git a/native/src/native_kernels.cpp b/native/src/native_kernels.cpp
+index c7f7d72..69e2786 100644
+--- a/native/src/native_kernels.cpp
++++ b/native/src/native_kernels.cpp
+@@ -37,0 +38,29 @@ int64_t cell_coord(double value) {
++// Upper bound for a 127 px query around any centre in each 64 px cell.
++PackedByteArray NativeKernels::nearby(const PackedByteArray &cells, int64_t columns) {
++	PackedByteArray out;
++	const int64_t count = cells.size();
++	if (count <= 0 || count > 65536 || columns <= 0 || columns > count || count % columns != 0) {
++		return out;
++	}
++	if (out.resize(count) != 0) {
++		return PackedByteArray();
++	}
++	const int64_t rows = count / columns;
++	const uint8_t *in = cells.ptr();
++	uint8_t *bits = out.ptrw();
++	std::fill(bits, bits + count, uint8_t{0});
++	for (int64_t i = 0; i < count; ++i) {
++		if (in[i] == 0) {
++			continue;
++		}
++		const int64_t y = i / columns;
++		const int64_t x = i % columns;
++		for (int64_t r = std::max<int64_t>(y - 2, 0); r <= std::min(y + 2, rows - 1); ++r) {
++			for (int64_t col = std::max<int64_t>(x - 2, 0); col <= std::min(x + 2, columns - 1); ++col) {
++				bits[r * columns + col] |= in[i];
++			}
++		}
++	}
++	return out;
++}
++
+@@ -38,0 +68 @@ void NativeKernels::_bind_methods() {
++	ClassDB::bind_method(D_METHOD("nearby", "cells", "columns"), &NativeKernels::nearby);
+diff --git a/native/src/native_kernels.h b/native/src/native_kernels.h
+index d5a9f78..c32ad83 100644
+--- a/native/src/native_kernels.h
++++ b/native/src/native_kernels.h
+@@ -22,0 +23 @@ public:
++	godot::PackedByteArray nearby(const godot::PackedByteArray &cells, int64_t columns);
+diff --git a/src/sim/sim_world.gd b/src/sim/sim_world.gd
+index 649ef7c..49a2d6e 100644
+--- a/src/sim/sim_world.gd
++++ b/src/sim/sim_world.gd
+@@ -322,0 +323,2 @@ func step(probe: Callable = Callable()) -> void:
++	if siege != null and native != null:
++		grid.prepare_empty_filter(native._kernels)
+@@ -332,0 +335,2 @@ func step(probe: Callable = Callable()) -> void:
++	if siege != null and native != null:
++		grid.finish_empty_filter()
+diff --git a/src/sim/spatial_hash.gd b/src/sim/spatial_hash.gd
+index c2fb97e..f7848ec 100644
+--- a/src/sim/spatial_hash.gd
++++ b/src/sim/spatial_hash.gd
+@@ -19,0 +20,2 @@ const MAX_DENSE_CELLS: int = 65536
++var _occupation := PackedByteArray()
++var _nearby := PackedByteArray()
+@@ -63,0 +66,31 @@ func _init(p_cell_size: float, area: Rect2 = Rect2()) -> void:
++# Proof only: a non-empty cell never selects a target. Exact search remains authoritative.
++func prepare_empty_filter(kernel: Object) -> void:
++	if _all.is_empty() or cell_size != 64.0 or not kernel.has_method(&"nearby"):
++		return
++	if _occupation.is_empty():
++		_occupation.resize(_all.size())
++		for i in _all.size():
++			_occupation[i] = int(not _blue[i].is_empty()) | (int(not _red[i].is_empty()) << 1)
++	_nearby = kernel.call(&"nearby", _occupation, _columns)
++	if _nearby.size() != _all.size():
++		_nearby.clear()
++
++
++func finish_empty_filter() -> void:
++	_nearby.clear()
++
++
++func _occupied(index: int, side: int) -> void:
++	if (_occupation[index] & side) != 0:
++		return
++	_occupation[index] |= side
++	if _nearby.is_empty():
++		return
++	# A newly entered bucket can void a negative proof *before* the next soldier.
++	var y := index / _columns
++	var x := index % _columns
++	for row in range(maxi(y - 2, 0), mini(y + 3, _rows)):
++		for col in range(maxi(x - 2, 0), mini(x + 3, _columns)):
++			_nearby[row * _columns + col] |= side
++
++
+@@ -127,2 +159,0 @@ func query_opponents(center: Vector2, radius: float, team: int, out: Array[SimUn
+-	elif team == 0:
+-		_query(_red, _red_out, center, radius, out)
+@@ -130 +161,11 @@ func query_opponents(center: Vector2, radius: float, team: int, out: Array[SimUn
+-		_query(_blue, _blue_out, center, radius, out)
++		if (
++			not _nearby.is_empty() and _outside == 0 and radius >= 0.0 and radius <= 127.0
++			and absf(center.x) < 2097152.0 and absf(center.y) < 2097152.0
++		):
++			var index := _index(cell_for(center))
++			if index >= 0 and (_nearby[index] & (2 - team)) == 0:
++				return
++		if team == 0:
++			_query(_red, _red_out, center, radius, out)
++		else:
++			_query(_blue, _blue_out, center, radius, out)
+@@ -188,0 +230,2 @@ func _add(unit: SimUnit, cell: Vector2i) -> void:
++			if not _occupation.is_empty():
++				_occupied(index, 1)
+@@ -190,0 +234,2 @@ func _add(unit: SimUnit, cell: Vector2i) -> void:
++			if not _occupation.is_empty():
++				_occupied(index, 2)
+@@ -205,0 +251,2 @@ func _take(unit: SimUnit, cell: Vector2i) -> void:
++			if not _occupation.is_empty() and _blue[index].is_empty():
++				_occupation[index] &= 2
+@@ -207,0 +255,2 @@ func _take(unit: SimUnit, cell: Vector2i) -> void:
++			if not _occupation.is_empty() and _red[index].is_empty():
++				_occupation[index] &= 1
