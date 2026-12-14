@@ -1,0 +1,126 @@
+extends RefCounted
+## Independent serializer: only used by tests. Floats keep all scalar/vector bits.
+var _buf := PackedByteArray()
+
+
+func _bits(value: float) -> int:
+	_buf.encode_double(0, value)
+	return _buf.decode_s64(0)
+
+
+func capture(w: SimWorld, generation: int) -> PackedInt64Array:
+	_buf.resize(8)
+	var f := w.siege.fortress
+	var gate := f.segments[f.gate_index]
+	var out := PackedInt64Array(
+		[
+			1,
+			generation,
+			w.tick,
+			w.rng.state,
+			w.siege.winner,
+			w.siege.phase,
+			w.siege.night_end,
+			int(gate.leaves_open),
+			int(gate.grate_raised),
+			w.siege.keep.hp,
+			w.siege.keep.held_ticks,
+			int(w.siege.night_repair_enabled()),
+			w.siege.powder_hp,
+			w.siege.powder_heat,
+			f.segments.size()
+		]
+	)
+	for segment in f.segments:
+		out.append(segment.hp)
+		out.append(segment.heat_until)
+	out.append(w.units.size())
+	for b in w.units:
+		var s := w.get_squad(b.squad_id)
+		out.append_array(
+			PackedInt64Array(
+				[
+					b.id,
+					b.team,
+					b.hp,
+					b.max_hp,
+					b.squad_id,
+					_bits(b.pos.x),
+					_bits(b.pos.y),
+					_bits(b.z),
+					_bits(b.velocity.x),
+					_bits(b.velocity.y),
+					b.target_id,
+					b.run_ticks,
+					b.still_ticks,
+					b.cooldown_ticks,
+					b.engaged_ticks,
+					b.state,
+					s.id,
+					_bits(s.anchor.x),
+					_bits(s.anchor.y),
+					_bits(s.facing.x),
+					_bits(s.facing.y),
+					s.target_squad_id,
+					s.thought_tick,
+					s.updated_pass,
+					int(s.think_now),
+					int(s.settled),
+					s.contact_until,
+					s.shock,
+					s.fire_mode,
+					s.mode,
+					s.order,
+					_bits(s.prev_anchor.x),
+					_bits(s.prev_anchor.y)
+				]
+			)
+		)
+	out.append(w.projectiles.active.size())
+	for p in w.projectiles.active:
+		out.append_array(
+			PackedInt64Array(
+				[
+					p.id,
+					p.source_id,
+					p.team,
+					p.kind,
+					p.launch_tick,
+					p.arrive_tick,
+					p.crit_aim,
+					_bits(p.origin.x),
+					_bits(p.origin.y),
+					_bits(p.target.x),
+					_bits(p.target.y),
+					_bits(p.origin_height),
+					_bits(p.target_height),
+					_bits(p.arc_height)
+				]
+			)
+		)
+	out.append(w.corpses.size())
+	for c in w.corpses:
+		out.append_array(PackedInt64Array([c.team, c.tick, _bits(c.pos.x), _bits(c.pos.y)]))
+	out.append(w.events.size())
+	for e in w.events:
+		out.append_array(
+			PackedInt64Array(
+				[
+					e.type,
+					e.source_id,
+					e.source_team,
+					e.target_id,
+					e.amount,
+					_bits(e.from.x),
+					_bits(e.from.y),
+					_bits(e.to.x),
+					_bits(e.to.y),
+					_bits(e.source_z),
+					_bits(e.target_z),
+					int(e.ranged),
+					int(e.critical),
+					e.projectile_kind
+				]
+			)
+		)
+	return out

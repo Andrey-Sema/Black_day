@@ -1,0 +1,79 @@
+#pragma once
+#include "battle_state.hpp"
+#include "battle_grid.hpp"
+#include "siege_geometry.hpp"
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+
+namespace blackday {
+
+// Stage 5. This is intentionally not a NativeTargets subclass: a running simulation
+// cannot be written to via the proposal/mirror API, even by accident.
+class NativeSiegeSession : public godot::RefCounted {
+	GDCLASS(NativeSiegeSession, godot::RefCounted)
+	using F = godot::PackedFloat64Array;
+	using I = godot::PackedInt64Array;
+public:
+	int64_t owner_version() const { return 1; }
+	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
+			const F &definitions, const F &actors);
+	bool step(int64_t generation, int64_t tick, const I &commands);
+	I snapshot() const;
+	godot::Dictionary frame() const;
+
+protected:
+	static void _bind_methods();
+
+private:
+	struct Definition {
+		double radius, sight;
+		int64_t armor, hp, team, guard;
+		double projectile_guard, speed, pace;
+	};
+	struct Orders {
+		int64_t target = -1;
+		bool attacking = false, hold_fire = false;
+		bool marching = false, every_tick = false;
+		int64_t mode = 0;
+		godot::Vector2 previous;
+	};
+	struct Core {
+		BattleState w;
+		siege_shadow::Map map{};
+		std::vector<Definition> roster;
+		std::vector<Orders> orders;
+		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;
+		godot::Vector2 keep;
+		int64_t keep_hp = 0, held = 0, required = 0, repairs = 0;
+		double radius = 0, line = 0, zone = 0, store_radius = 0;
+		int64_t think = 0, doze = 0;
+		double max_radius = 0, wall_rate = 0;
+		bool night_repair = true;
+		bool wake = false;
+		bool balanced = false, leaves = false, raised = true;
+
+		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
+				const F &definitions, const F &actors);
+		bool definitions(const F &data);
+		bool spawn(const F &data);
+		bool advance(const I &commands);
+		void think_squad(size_t index);
+		bool soldier(size_t index);
+		bool clear_lane(int64_t id);
+		void march(size_t index, bool decide);
+		void follow(size_t index);
+		bool assault(size_t index);
+		bool night_step(const I &commands);
+		void blow(const BattleActor &a, godot::Vector2 point);
+		int64_t choose(const BattleActor &a, int64_t target);
+		BattleActor *alive(int64_t id);
+		BattleGrid bodies, anchors;
+		bool wall_damage(BattleKey key, int64_t amount);
+	};
+	Core core_;
+	int64_t committed_commands_ = 0, event_count_ = 0, rejected_ = 0;
+	int64_t lost_[2] = {0, 0};
+};
+} // namespace blackday
