@@ -28,12 +28,16 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			int(w.siege.night_repair_enabled()),
 			w.siege.powder_hp,
 			w.siege.powder_heat,
-			f.segments.size()
+			f.segments.size() + (f.ring.pieces.size() if f.ring != null else 0)
 		]
 	)
 	for segment in f.segments:
 		out.append(segment.hp)
 		out.append(segment.heat_until)
+	if f.ring != null:
+		for part in f.ring.pieces:
+			out.append(part.hp)
+			out.append(part.heat_until)
 	out.append(w.units.size())
 	for b in w.units:
 		var s := w.get_squad(b.squad_id)
@@ -215,4 +219,18 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		for v: Vector2 in [b.shoved, b.push_carry, b.push_later, b.push_last]:
 			out.append(_bits(v.x))
 			out.append(_bits(v.y))
+	if f.ring != null:
+		var watch := w.siege.corners
+		for i in 4:
+			out.append(watch._ready[i] if watch != null else 0)
+			out.append(watch.fired_at[i] if watch != null else -1)
+		for part in f.gates:
+			out.append(part.index)
+			out.append(int(part.leaves_open))
+			out.append(int(part.grate_raised))
+		for b in w.units:
+			var modules := w.get_squad(b.squad_id).wall_modules
+			out.append(modules.size())
+			for id in modules:
+				out.append(id)
 	return out

@@ -55,9 +55,10 @@ struct Map {
 	double x, half, height, opening, rear, north, south, span, clearance, detour_margin;
 	bool west;
 	Rect bounds;
-	std::vector<Segment> front, back;
+	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
 	bool load(const Array &data);
+	void rebuild_ring();
 	const Segment &at(double y) const {
 		double f = (y - bounds.position.y) / bounds.size.y;
 		return front[size_t(clip(std::floor(f * double(front.size())), 0, double(front.size() - 1)))];
@@ -261,13 +262,13 @@ struct Map {
 				b.y = real_t(hi.y + 0.01);
 			else {
 				double left = double(b.x) - lo.x, right = double(hi.x) - b.x;
-				double top = double(b.y) - lo.y, bottom = double(hi.y) - b.y;
-				double least = min(min(left, right), min(top, bottom));
+				double top_gap = double(b.y) - lo.y, bottom_gap = double(hi.y) - b.y;
+				double least = min(min(left, right), min(top_gap, bottom_gap));
 				if (least == left)
 					b.x = real_t(lo.x - 0.01);
 				else if (least == right)
 					b.x = real_t(hi.x + 0.01);
-				else if (least == top)
+				else if (least == top_gap)
 					b.y = real_t(lo.y - 0.01);
 				else
 					b.y = real_t(hi.y + 0.01);

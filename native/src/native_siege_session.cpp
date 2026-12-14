@@ -47,12 +47,11 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison) {
-	if (h.size() != 8 || h[0] != 4 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 5 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
-			(h[7] != 0 && h[7] != 1) || rules.size() != 42 || !bounded(rules) ||
-			!map.load(layout) || !map.back.empty() || !map.ring.empty() || !map.walls.empty() ||
-			!map.solids.empty() || !map.blocks.empty() || !map.bastions.empty() ||
-			map.west || sections.size() != int64_t(map.front.size())) return false;
+			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
+			!map.load(layout) || rules.size() != (map.west ? 45 : 42) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
+			(!map.west && !map.bastions.empty())) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
 	end = h[3];
@@ -113,21 +112,16 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	for (int64_t i = 0; i < sections.size(); ++i) {
-		auto &m = map.front[size_t(i)];
-		if (!m.standing || m.open || sections[i] <= 0 || sections[i] > 1000000) return false;
-		if (m.gate) {
-			if (gate != -1) return false;
-			gate = i;
-		}
-		auto &s = w.sections.emplace_back();
-		s.key = {i, w.generation};
-		s.band = vec(m.lo, m.hi);
-		s.flammable_gate = m.gate;
-		s.center = vec(map.x, m.middle());
-		s.hp = s.max_hp = sections[i];
+	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison)) return false;
+	if (map.west) {
+		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
+				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
+				rules[42] < 0 || rules[42] > 16 || rules[42] != std::floor(rules[42]) ||
+				rules[43] <= 14 || rules[44] < 0) return false;
+		windows = int64_t(rules[42]);
+		corner_z = rules[43];
+		window_reach = rules[44];
 	}
-	if (gate < 0 || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison)) return false;
 	w.mode = BattleState::Mode::AUTHORITATIVE;
 	return BattleEvents(w).ready();
 }
@@ -207,6 +201,7 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 		for (size_t n = 0; n < size_t(count); ++n) {
 			const auto pos = slot(s, d, o.files, n);
 			if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+			for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 			max_body_radius = std::max(max_body_radius, d.radius);
 			bodies.insert(pos, w.actors.size());
 			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
@@ -239,7 +234,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		++rejected_;
 		return false;
 	}
-	committed_commands_ += commands.size() / 2;
+	committed_commands_ += !commands.is_empty() && commands[0] == MOVE ? 1 : commands.size() / 2;
 	event_count_ += int64_t(w.events.size());
 	for (const auto &e : w.events) {
 		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {
@@ -262,7 +257,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.insert(values.end(), list);
 	};
 	put({owner_version(), int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
-			c.winner < 0 ? 0 : (c.winner == 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.leaves, c.raised,
+			c.winner < 0 ? 0 : (c.winner == 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.latches[size_t(c.gate)].leaves, c.latches[size_t(c.gate)].raised,
 			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
 			int64_t(w.sections.size())});
 	for (const auto &s : w.sections) put({s.hp, s.heat_until});
@@ -326,6 +321,18 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		const auto &m = c.motion[i];
 		put({bits(m.shoved.x), bits(m.shoved.y), bits(m.carry.x), bits(m.carry.y),
 				bits(m.later.x), bits(m.later.y), bits(m.last.x), bits(m.last.y)});
+	}
+	if (c.map.west) {
+		for (int j = 0; j < 4; ++j) put({c.corner_ready[j], c.corner_shot[j]});
+		for (const auto &s : w.sections) if (s.flammable_gate) {
+			const auto &l = c.latches[size_t(s.key.id)];
+			put({s.key.id, l.leaves, l.raised});
+		}
+		for (const auto &a : w.actors) if (a.alive) {
+			const auto &modules = w.squads[size_t(a.squad_id - 1)].wall_modules;
+			values.push_back(int64_t(modules.size()));
+			values.insert(values.end(), modules.begin(), modules.end());
+		}
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

@@ -1,12 +1,13 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v4, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v5, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
-enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP }
+enum Command {OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE}
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 4
+const VERSION: int = 5
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
+const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
 	&"militia",
@@ -205,13 +206,26 @@ static func start(
 		or kernel.call(&"owner_version") != VERSION
 	):
 		return null
-	var world := SimWorld.new(db, seed_value, BattleSetup.FIELD)
-	world.attacker_controlled = true
-	world.army_balance = balanced
-	world.siege = SiegeBattle.new(db.siege, world.bounds)
+	var world := Ring.fresh(db, seed_value, balanced, works)
+	if world == null:
+		return null
 	var roster := _deployment(world, spawns)
 	if roster.is_empty():
 		return null
+	var parameters := _parameters(world)
+	if world.siege.fortress.ring != null:
+		var archer := db.get_unit(CornerWatch.SHOOTER)
+		var origin := SimSquad.new(-1, 0, archer, Vector2.ZERO, Vector2.RIGHT)
+		origin.members.append(SimUnit.new(-1, archer, 0, Vector2.ZERO))
+		origin.refresh_formation()
+		var definitions: PackedFloat64Array = roster[0]
+		var window := _definition(origin)
+		if window.is_empty():
+			return null
+		definitions.append_array(window)
+		roster[0] = definitions
+		for key: String in ["corner_archers", "corner_archer_height", "corner_window_reach"]:
+			parameters.append(db.siege.number(key))
 	var header := PackedInt64Array(
 		[
 			VERSION,
@@ -227,16 +241,19 @@ static func start(
 	var sections := PackedInt64Array()
 	for section in world.siege.fortress.segments:
 		sections.append(section.hp)
+	if world.siege.fortress.ring != null:
+		for part in world.siege.fortress.ring.pieces:
+			sections.append(part.hp)
 	var layout := SiegeLayout.capture(world.siege)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
-	var artillery := Towers.encode(world, works)
+	var artillery := Towers.encode(world, {} if world.siege.fortress.ring != null else works)
 	if (
 		guards.is_empty()
 		or artillery.is_empty()
 		or not kernel.call(
 			&"bootstrap",
 			header,
-			_parameters(world),
+			parameters,
 			layout,
 			sections,
 			roster[0],

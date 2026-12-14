@@ -185,6 +185,18 @@ private:
 		return APPLIED;
 	}
 
+	// Siege corners shoot from unregistered windows. A private source must
+	// never claim a world id, squad drill, cooldown, powder or a target slot.
+	Result window_shot(const BattleActor &a, const BattleActor &b) {
+		if (!writable() || a.key.id != -1 || a.team != 0 || a.def_id < 0 ||
+				size_t(a.def_id) >= w.definitions.size() || a.z <= 0 || !b.alive || b.team != 1 ||
+				w.next_projectile_id == std::numeric_limits<int64_t>::max()) return INVALID;
+		const auto &d = def(a);
+		if (d.projectile != 1 || d.speed <= 0 || d.reach <= 0) return INVALID;
+		launch(a, b, d, BattleDrill{});
+		return APPLIED;
+	}
+
 	// Query returns a reference to the owner's stable scratch in grid order, spanning
 	// both direct hits and splash. The first invalid reply poisons the whole tick.
 	template <class Query>

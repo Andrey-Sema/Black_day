@@ -34,12 +34,15 @@ static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedF
 			(spawn.size() != 3 and (spawn.size() != 4 or spawn[3] != 1))
 			or spawn[1] != 0
 			or section < 0
-			or section >= siege.fortress.segments.size()
+			or siege.fortress.segment(section) == null
 		):
 			return PackedFloat64Array()
-		var lane := siege.fortress.segments[section]
+		var lane := siege.fortress.segment(section)
 		var count: int = loads.get(section, 0)
-		if count >= siege.works.rampart_capacity(lane):
+		if siege.fortress.ring != null:
+			if count > 0 or not WallPlaces.eligible(lane):
+				return PackedFloat64Array()
+		elif count >= siege.works.rampart_capacity(lane):
 			return PackedFloat64Array()
 		reserved[id] = true
 		loads[section] = count + 1

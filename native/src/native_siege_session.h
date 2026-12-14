@@ -17,7 +17,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 4; }
+	int64_t owner_version() const { return 5; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -34,7 +34,10 @@ private:
 		double projectile_guard, speed, pace, spacing;
 		int64_t ranks, size;
 	};
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE };
 	struct Orders {
+		bool direct = false;
+		godot::Vector2 destination, facing, turn;
 		int64_t target = -1;
 		bool hold_fire = false;
 		bool marching = false, every_tick = false;
@@ -59,7 +62,20 @@ private:
 		double max_radius = 0, wall_rate = 0;
 		bool night_repair = true;
 		bool wake = false;
-		bool balanced = false, leaves = false, raised = true;
+		bool balanced = false;
+		struct Latch { bool leaves = false, raised = true; };
+		std::vector<Latch> latches;
+		bool walls(const I &hp);
+		bool corner_fire();
+		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
+		double corner_z = 0, window_reach = 0;
+		bool valid_gate(int64_t id) const;
+		bool occupied(const BattleSection &s) const;
+		void operate_gate(int64_t id, bool door, bool opening);
+		void set_standing(BattleSection &s, bool standing);
+		bool at_keep(const BattleActor &a) const;
+		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
+		bool reserve_pair(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison);
@@ -82,7 +98,10 @@ private:
 		void compact();
 		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
+		bool direct_route(int64_t id, godot::Vector2 point);
+		void turn(size_t index, godot::Vector2 previous);
 		void march(size_t index, bool decide);
+		bool move_anchor(size_t index, godot::Vector2 point, double stop);
 		bool follow(size_t index, godot::Vector2 slot);
 		bool assault(size_t index);
 		bool night_step(const I &commands);

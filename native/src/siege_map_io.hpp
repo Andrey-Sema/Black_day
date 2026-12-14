@@ -54,16 +54,24 @@ inline bool Map::load(const Array &data) {
 	west = p[11] != 0;
 	bounds = rect(p[12], p[13], p[14], p[15]);
 	Input in{p + 16, p + data.size()};
-	std::vector<Segment> top, bottom;
 	if (!in.segments(front) || front.empty() || !in.segments(top) || !in.segments(back) ||
 	    !in.segments(bottom) || !in.rects(bastions) || !in.rects(walls) || !in.rects(solids) ||
 	    !in.rects(blocks) || in.p != in.end)
 		return false;
 	if (back.empty()) return !west && top.empty() && bottom.empty();
 	if (span <= 0 || top.empty() || top.size() != bottom.size()) return false;
+	for (const auto *row : {&top, &bottom})
+		for (const auto &s : *row)
+			if (s.gate) return false;
+	rebuild_ring();
+	return true;
+}
+
+// Rebuild only on topology changes, in exactly the same order as bootstrap.
+inline void Map::rebuild_ring() {
+	ring.clear();
 	for (const auto *row : {&top, &bottom}) {
 		for (const auto &s : *row) {
-			if (s.gate) return false;
 			if (s.standing) ring.push_back(rect(s.lo, s.line - half, s.hi - s.lo, 2 * half));
 		}
 	}
@@ -79,7 +87,6 @@ inline bool Map::load(const Array &data) {
 		} else
 			add(s.lo, s.hi);
 	}
-	return true;
 }
 
 } // namespace siege_shadow

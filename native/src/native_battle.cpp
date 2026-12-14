@@ -6,10 +6,8 @@ using namespace godot;
 
 namespace blackday {
 namespace {
-using siege_shadow::Map;
 using siege_shadow::clip;
 using siege_shadow::vec;
-using siege_shadow::y_at;
 
 enum Field {
 	X, Y, FaceX, FaceY, WayX, WayY, Stop, Factor, Pace, Speed, Radius, Files, RightX,
@@ -24,30 +22,6 @@ bool bounded(const PackedFloat64Array &packet) {
 	return true;
 }
 
-// SquadRouting.uses_narrow_gate. A rear breach narrower than the formation
-// also counts as a gate. Own members on the opposite side prevent a deadlock.
-bool narrow_gate(const Map &map, const Vector2 &anchor, const Vector2 &goal,
-		double radius, double width, const double *members, int64_t size) {
-	const double clearance = map.half + radius + 10;
-	const bool rear = map.west && std::abs(anchor.x - map.rear) <= clearance * 3;
-	const double line = rear ? map.rear : map.x;
-	if (std::abs(anchor.x - line) > clearance * 3) return false;
-	const bool side = anchor.x < line;
-	const bool crossing = side != (goal.x < line);
-	const bool approaching = std::abs(goal.x - line) <= clearance;
-	const double y = crossing ? y_at(anchor, goal, line) : (approaching ? goal.y : anchor.y);
-	const auto &section = rear
-			? map.back[size_t(clip(std::floor((y - map.back.front().lo) / map.span), 0, double(map.back.size() - 1)))]
-			: map.at(y);
-	const bool narrow = (section.gate && section.standing) ||
-			(rear && !section.standing && section.hi - section.lo < width);
-	if (!narrow || !section.admits(map.opening, y, radius)) return false;
-	if (crossing || approaching) return true;
-	for (int64_t i = 0; i < size; i += Stride) {
-		if (!members[i + Withdrawing] && (members[i + PosX] < line) != side) return true;
-	}
-	return false;
-}
 } // namespace
 
 void NativeBattle::_bind_methods() {
@@ -173,8 +147,13 @@ PackedFloat64Array NativeBattle::squad_anchor(const PackedInt64Array &key, const
 		if (p[Wild] > 0) {
 			factor *= p[Wild];
 		} else {
-			gate = !p[Bypass] && scatter >= ease_ && narrow_gate(*map, anchor, waypoint,
-					p[Radius], double(files) * p[Spacing], p + Header, packet.size() - Header);
+			gate = !p[Bypass] && scatter >= ease_ && formation::narrow_gate(*map, anchor, waypoint,
+					p[Radius], double(files) * p[Spacing], [&](bool side, double line) {
+						for (int64_t i = Header; i < packet.size(); i += Stride) {
+							if (!p[i + Withdrawing] && (p[i + PosX] < line) != side) return true;
+						}
+						return false;
+					});
 			if (scatter < wait_ || gate) {
 				wait = 0;
 			} else if (wait < patience_) {

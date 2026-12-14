@@ -11,6 +11,29 @@ using godot::Vector2;
 using godot::Rect2;
 using siege_shadow::vec;
 
+// SquadRouting.uses_narrow_gate. A rear breach narrower than the formation
+// also counts as a gate. Own members on the opposite side prevent a deadlock.
+template <class Split>
+bool narrow_gate(const siege_shadow::Map &map, const Vector2 &anchor, const Vector2 &goal,
+		double radius, double width, Split split) {
+	const double clearance = map.half + radius + 10;
+	const bool rear = map.west && std::abs(anchor.x - map.rear) <= clearance * 3;
+	const double line = rear ? map.rear : map.x;
+	if (std::abs(anchor.x - line) > clearance * 3) return false;
+	const bool side = anchor.x < line;
+	const bool crossing = side != (goal.x < line);
+	const bool approaching = std::abs(goal.x - line) <= clearance;
+	const double y = crossing ? siege_shadow::y_at(anchor, goal, line) : (approaching ? goal.y : anchor.y);
+	const auto &section = rear
+			? map.back[size_t(siege_shadow::clip(std::floor((y - map.back.front().lo) / map.span), 0, double(map.back.size() - 1)))]
+			: map.at(y);
+	const bool narrow = (section.gate && section.standing) ||
+			(rear && !section.standing && section.hi - section.lo < width);
+	if (!narrow || !section.admits(map.opening, y, radius)) return false;
+	if (crossing || approaching) return true;
+	return split(side, line);
+}
+
 // Keep the two vector additions separate: the reference rounds the world-space
 // slot, adds the prospective anchor and only then subtracts the old anchor.
 inline Vector2 slot(Vector2 anchor, Vector2 facing, Vector2 right, int64_t files,

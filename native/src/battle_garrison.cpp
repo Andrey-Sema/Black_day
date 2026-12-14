@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_structures.hpp"
+#include "battle_ring.hpp"
 
 #include <array>
 #include <cmath>
@@ -7,7 +8,7 @@
 
 namespace blackday {
 
-// Straight, bare curtain; mounted squads still have one actor. No positions, chosen
+// On either fort layout, mounted squads still have one actor. No positions, chosen
 // places or computed results cross the boundary: only the requested reservations.
 bool NativeSiegeSession::Core::mount(const F &data) {
 	if (data.size() < 3 || (data.size() - 3) % 2 || size_t((data.size() - 3) / 2) > w.squads.size()) return false;
@@ -16,7 +17,7 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 			!(data[2] >= 0 && data[2] <= 10000)) return false;
 	wall_reach = balanced ? data[2] : 0;
 	if (data.size() == 3) return true;
-	if (map.west || !map.back.empty() || !map.solids.empty()) return false;
+	if (!map.solids.empty()) return false;
 	struct Lane {
 		std::array<int, slots> occupants{};
 		std::array<bool, slots> taken{};
@@ -35,6 +36,20 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 		const auto &s = w.sections[size_t(section)];
 		if (sq.team != 0 || sq.wall_section != -1 || sq.members.size() != 1 ||
 				sq.members[0] != actor.key || !actor.alive || s.hp <= 0 || s.captured || s.tower_bonus) return false;
+		if (map.west) {
+			const auto previous = sq.anchor;
+			if (!reserve_pair(sq, actor, size_t(section))) return false;
+			bodies.move(actor.position, sq.anchor, body);
+			anchors.move(previous, sq.anchor, index);
+			sq.wall_section = s.key.id;
+			sq.previous = sq.anchor;
+			sq.think_now = true;
+			actor.z = map.height;
+			actor.target_id = -1;
+			actor.position = motion[body].previous = sq.anchor;
+			++w.occupancy_revision;
+			continue;
+		}
 		auto &lane = reservations[size_t(section)];
 		const double height = double(s.band.y) - s.band.x;
 		if (height <= 0) return false;
@@ -95,6 +110,13 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section)
 	q.courtyard = map.bounds;
 	q.courtyard.size.x = real_t(map.x - map.half - map.bounds.position.x);
 	q.preferred = section.center - siege_shadow::vec(map.half + actor.radius + 18.0, 0);
+	if (map.west) {
+		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
+				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+		const auto side = curtain::run(map, size_t(section.key.id));
+		q.preferred = section.center - curtain::outward(side) * real_t(map.half + actor.radius + 18.0);
+		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + actor.radius + 18.0);
+	}
 	auto clear = [&](godot::Vector2 point) {
 		// Breaches are rare. Avoid overwriting a borrowed grid-query result when
 		// the collapse is itself triggered inside a target/impact iteration.

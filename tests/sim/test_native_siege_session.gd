@@ -8,9 +8,20 @@ const C = SiegeSession.Command
 
 func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
 	var ops := PackedInt64Array()
-	if scenario in [10, 11]:
+	if scenario >= 510 and scenario < 520:
+		var points := [
+			Vector2(1800, 320), Vector2(1550, 126), Vector2(1850, 337), Vector2(1490, 245)
+		]
+		if w.tick == 0 or (scenario == 513 and w.tick == 22):
+			var point: Vector2 = points[0 if w.tick else scenario - 510]
+			var id := 2 if scenario != 512 else 1
+			assert_true(
+				w.queue_command(MoveCommand.create(w.tick + 1, PackedInt32Array([id]), point))
+			)
+			return PackedInt64Array([C.MOVE, id, int(point.x), int(point.y)])
+	if scenario in [10, 11] or (scenario >= 500 and scenario < 510):
 		var gate_id := w.siege.fortress.gate_index
-		if w.tick in [0, 100]:
+		if w.tick == 0 or (scenario < 500 and w.tick == 100):
 			var opening := w.tick == 0
 			var action := (
 				SiegeCommand.Action.OPEN_GATE if opening else SiegeCommand.Action.CLOSE_GATE
@@ -97,7 +108,7 @@ func _battle(
 	while w.siege.winner == -1 and w.tick < duration:
 		var commands := _orders(w, scenario)
 		if not owner.step(commands):
-			assert_true(false, "tick %d refused" % (w.tick + 1))
+			assert_true(false, "scenario %d tick %d refused" % [scenario, w.tick + 1])
 			return -1
 		w.step()
 		for tower: SiegeTower in w.siege.towers.values():
@@ -252,7 +263,16 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 	if owner == null:
 		return
 	var before := owner.snapshot()
-	for command: Array in [[C.HOLD_FIRE, 1, C.OPEN, -1], [C.OPEN], [C.FREE_FIRE, 2], [777, 1]]:
+	for command: Array in [
+		[C.HOLD_FIRE, 1, C.OPEN, -1],
+		[C.OPEN],
+		[C.FREE_FIRE, 2],
+		[777, 1],
+		[C.MOVE, 2, 2100, 330],
+		[C.MOVE, 1],
+		[C.MOVE, 2, 0, 0],
+		[C.FREE_FIRE, 1, C.MOVE, 1, 1400, 200]
+	]:
 		assert_true(not owner.step(PackedInt64Array(command)))
 		assert_eq(owner.snapshot(), before)
 	for key: Array in [[GENERATION + 1, 1], [GENERATION, 0], [GENERATION, 2]]:
@@ -263,7 +283,7 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 	assert_eq(before[2], 0)
 	before[0] = 777
 	assert_eq(owner.snapshot()[0], SiegeSession.VERSION)
-	assert_eq(owner.frame().get("rejected"), 8)
+	assert_eq(owner.frame().get("rejected"), 12)
 
 
 func test_session_replay_is_independent_of_snapshot_frequency() -> void:
@@ -436,3 +456,37 @@ func test_close_ranks_after_losses() -> void:
 		assert_true(ticks > 0)
 		total += ticks
 	print("NativeSiegeSession: close ranks, %d exact ticks" % total)
+
+
+func test_march_formation_through_the_gate() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var total := 0
+	for i in 5:
+		var rows := [
+			[&"militia", 0, Vector2(1760, 54), 4],
+			[&"militia", 1, Vector2(1220, 320), [2, 4, 6, 8, 8][i]]
+		]
+		var works := {"towers": [[1, &"arrow"]]} if i == 4 else {}
+		var ticks := _battle(db, 71, 500 + i, rows, 990, true, works)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: march formation, %d exact ticks" % total)
+
+
+func test_direct_order_turns_and_finishes() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var total := 0
+	for i in 4:
+		var a := [&"militia", 0, Vector2(700, 130), 4]
+		var b := [&"swordsman", 1, Vector2(1630, 320), 4]
+		if i == 2:
+			a[2] = Vector2(1640, 187)
+			b[2] = Vector2(2400, 187)
+		var ticks := _battle(db, 184, 510 + i, [a, b], 350, true)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: direct travel, %d exact ticks" % total)

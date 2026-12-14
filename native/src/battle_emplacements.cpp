@@ -198,6 +198,7 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 }
 
 bool NativeSiegeSession::Core::warfare() {
+	if (map.west) return corner_fire();
 	if (w.towers.empty() && w.salvos.empty() && w.machines.empty() && w.traps.empty()) return true;
 	BattleEvents combat(w);
 	BattleStructures structures(combat);
