@@ -29,6 +29,8 @@ var _story := StoryFlow.new()
 var _resume: BattleSave
 var _restored_world: SimWorld
 var _restored_owner: SimRunner
+## A benchmark run (--bench=, BenchRun) drives the campaign and the camera; null in play.
+var _bench: BenchRun
 ## Orders the simulation has not taken yet (given during the tactical pause), drawn as arrows.
 var _pending_orders := PendingOrders.new()
 ## The battle was paused for a hint at first sight (and resumes when it closes).
@@ -450,7 +452,7 @@ func _hold_frame(delta: float) -> void:
 
 ## A passive raid panel may fill the right edge; it must not eat edge scrolling.
 func _pan_camera(delta: float) -> void:
-	if _hud.bindings.visible or _hud.menu.visible or _story.open:
+	if _bench != null or _hud.bindings.visible or _hud.menu.visible or _story.open:
 		return
 	var hovered := get_viewport().gui_get_hovered_control()
 	var blocks_edge := hovered is BaseButton or hovered is ScrollBar or hovered is LineEdit

@@ -124,6 +124,7 @@ func _ready() -> void:
 				_screenshot_view = Vector3(parts[0], parts[1], parts[2])
 		elif arg == "--screenshot-clean":
 			_hud.visible = false
+	_bench = BenchRun.create(self)
 	_story.bind(db)
 	_hud.field_guide.bind(db)
 	_story.open = _screenshot_path.is_empty()
