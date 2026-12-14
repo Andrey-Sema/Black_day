@@ -1,0 +1,103 @@
+diff --git a/native/src/native_kernels.cpp b/native/src/native_kernels.cpp
+index c7f7d72..87c36ae 100644
+--- a/native/src/native_kernels.cpp
++++ b/native/src/native_kernels.cpp
+@@ -8,0 +9 @@
++#include <chrono>
+@@ -43,0 +45 @@ void NativeKernels::_bind_methods() {
++	ClassDB::bind_method(D_METHOD("phase_times"), &NativeKernels::phase_times);
+@@ -48 +50,13 @@ void NativeKernels::set_execution(int64_t mode) {
+-	execution_ = mode >= 0 && mode <= 2 ? mode : 0;
++	// Lab modes: 0 serial, 1 one helper, 2 unchanged auto, 3 two helpers.
++	// Add 10 only in the separate timing diagnostic.
++	trace_ = mode >= 10;
++	mode -= trace_ ? 10 : 0;
++	execution_ = mode >= 0 && mode <= 3 ? mode : 0;
++}
++
++PackedInt64Array NativeKernels::phase_times() const {
++	PackedInt64Array values;
++	for (auto value : costs_) {
++		values.push_back(value);
++	}
++	return values;
+@@ -55 +69,9 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
+-	used_two_ = false;
++	participants_ = 1;
++	const auto stamp = [this]() -> int64_t {
++		if (!trace_) {
++			return 0;
++		}
++		using namespace std::chrono;
++		return duration_cast<nanoseconds>(steady_clock::now().time_since_epoch()).count();
++	};
++	const auto started = stamp();
+@@ -229,9 +251,41 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
+-	if (parallel) {
+-		const int64_t split = count / 2;
+-		auto second = [&] { solve(split, count, worker_touching_); };
+-		if (worker_.submit(second)) {
+-			used_two_ = true;
+-			solve(0, split, touching_);
+-			worker_.wait();
+-			return result;
+-		}
++	const bool three = execution_ == 3 && count >= 3;
++	const int64_t lanes = three ? 3 : (parallel ? 2 : 1);
++	const int64_t edge = count / lanes;
++	const int64_t tail = three ? (2 * count) / 3 : count;
++	// Allocate all scratch before publishing borrowed ranges to world-owned helpers.
++	touching_.reserve(limit);
++	if (lanes > 1) {
++		worker_touching_.reserve(limit);
++	}
++	if (three) {
++		last_touching_.reserve(limit);
++	}
++	const auto prepared = stamp();
++	auto second = [&] { solve(edge, tail, worker_touching_); };
++	auto third = [&] { solve(tail, count, last_touching_); };
++	const bool middle_posted = lanes > 1 && worker_.submit(second);
++	const bool tail_posted = three && last_worker_.submit(third);
++	participants_ += int64_t(middle_posted) + int64_t(tail_posted);
++	const auto posted = stamp();
++	// Each lane writes only its contiguous slice of out[] and its private heap.
++	solve(0, edge, touching_);
++	if (lanes > 1 && !middle_posted) {
++		solve(edge, tail, touching_);
++	}
++	if (three && !tail_posted) {
++		solve(tail, count, touching_);
++	}
++	const auto owned = stamp();
++	if (middle_posted) {
++		worker_.wait();
++	}
++	if (tail_posted) {
++		last_worker_.wait();
++	}
++	if (trace_) {
++		const auto done = stamp();
++		costs_[0] = prepared - started;
++		costs_[1] = posted - prepared;
++		costs_[2] = owned - posted;
++		costs_[3] = done - owned;
++		costs_[4] = done - started;
+@@ -239 +292,0 @@ PackedVector2Array NativeKernels::separation_pushes(const PackedVector2Array &po
+-	solve(0, count, touching_);
+diff --git a/native/src/native_kernels.h b/native/src/native_kernels.h
+index d5a9f78..ec6b0d1 100644
+--- a/native/src/native_kernels.h
++++ b/native/src/native_kernels.h
+@@ -38 +38,2 @@ public:
+-	int64_t worker_count() const { return used_two_ ? 2 : 1; }
++	int64_t worker_count() const { return participants_; }
++	godot::PackedInt64Array phase_times() const;
+@@ -51 +52,4 @@ private:
+-	bool used_two_ = false;
++	int64_t participants_ = 1;
++	bool trace_ = false;
++	int64_t costs_[5] = {};
++	std::vector<int32_t> last_touching_;
+@@ -52,0 +57 @@ private:
++	RangeWorker last_worker_;
