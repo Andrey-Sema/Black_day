@@ -1,6 +1,6 @@
 # Black Day · проверка симуляции осады
 
-[Дорожная карта](../ROADMAP_SIEGE_CPP.md) · [Аудит](Siege-CPP-RU.md) · [Выжимка в PDF](Siege-CPP-Brief-RU.pdf) · [Полный PDF](Siege-CPP-RU.pdf)
+[Дорожная карта](../ROADMAP_SIEGE_CPP.md) · [Аудит](Siege-CPP-RU.md) · [Выжимка в PDF](Siege-CPP-Brief-RU.pdf) · [Полный PDF](Siege-CPP-RU.pdf) · [Адаптер отображения](DISPLAY_ADAPTER.md)
 
 [Замеры Release](release/results.csv) · [Замеры Debug](results.csv) · [Первые расхождения](proof.log) · [Ревизия](https://github.com/Andrey-Sema/Black_day/tree/d1213fc5bc0598652546c96e21befd9894e5b1e5)
 
