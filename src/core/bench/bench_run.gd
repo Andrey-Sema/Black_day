@@ -16,6 +16,7 @@ enum State { IDLE, OPENING, TO_BATTLE, SKIP, WARMUP, BATTLE, FINISH, SETTLE, DAW
 
 ## The profile name the copy is played under.
 const PROFILE: String = "benchrun"
+const StartupTrace = preload("res://src/core/bench/bench_startup_trace.gd")
 const PHASE := CampaignState.Phase
 ## Files a player's user folder has and a fresh one does not (GameOptions, CampaignFile,
 ## BattleSave, SaveJournal, RecordBook), besides profiles and story battle saves.
@@ -54,17 +55,23 @@ var _probe_first: Dictionary = {}
 var _battle_from: int = 0
 var _day_changes: int = 0
 var _raid: bool = false
+var _qa_headless: bool = false
+var _trace_deadline: int = 0
+var _trace_first_draw: bool = false
 
 
 ## The run asked for on the command line, or null. Call before the story binds its profile.
 static func create(session: BattleSession) -> BenchRun:
 	var args := arguments(OS.get_cmdline_user_args())
 	if not args.has("bench"):
+		StartupTrace.mark("bench.flag_absent")
 		return null
+	StartupTrace.mark("bench.flag_present")
 	var bench := BenchRun.new()
 	bench.name = "BenchRun"
 	bench.process_priority = -100  # before the battle scene's own _process
 	bench._session = session
+	bench._qa_headless = OS.get_cmdline_user_args().has("--bench-qa-headless")
 	session.add_child(bench)
 	var problem := bench._prepare(args)
 	if not problem.is_empty():
@@ -99,10 +106,17 @@ func _prepare(args: Dictionary) -> String:
 	_report.folder = str(args.get("bench-out", "user://bench"))
 	_report.label = str(args.get("bench-label", "A")).validate_filename()
 	_report.run = maxi(1, str(args.get("bench-run", "1")).to_int())
-	_report.meta = _machine(args)
+	if _qa_headless and DisplayServer.get_name() != "headless":
+		return "--bench-qa-headless requires the headless display server"
+	if not _qa_headless:
+		StartupTrace.mark("bench.machine_metadata")
+		_report.meta = _machine(args)
+		StartupTrace.mark("bench.machine_ready")
 	var problem := _load_scenario(str(args.get("bench")))
 	if problem.is_empty():
+		StartupTrace.mark("bench.profile_guard")
 		var owned := player_files("user://")
+		StartupTrace.mark("bench.profile_guard_returned")
 		if not owned.is_empty():
 			problem = (
 				"the user folder %s is not a fresh one (%s): run with its own folder"
@@ -111,15 +125,20 @@ func _prepare(args: Dictionary) -> String:
 	if problem.is_empty():
 		problem = _copy_save()
 	if problem.is_empty():
+		StartupTrace.mark("bench.options_apply")
 		_override_options()
+		StartupTrace.mark("bench.prepare_done")
 	return problem
 
 
 func _load_scenario(path: String) -> String:
+	StartupTrace.mark("bench.scenario_read")
 	var text := FileAccess.get_file_as_string(path)
+	StartupTrace.mark("bench.scenario_read_returned")
 	if text.is_empty():
 		return "cannot read scenario %s" % path
 	config = BenchConfig.parse(text, path.get_base_dir())
+	StartupTrace.mark("bench.scenario_parsed")
 	if not config.is_valid():
 		return "scenario: " + "; ".join(config.errors)
 	_report.meta["scenario"] = config.name
@@ -129,17 +148,24 @@ func _load_scenario(path: String) -> String:
 
 ## Plays a copy of the save under its own profile name: the file itself is only read.
 func _copy_save() -> String:
+	StartupTrace.mark("bench.save_read")
 	var text := FileAccess.get_file_as_string(config.save_path)
+	StartupTrace.mark("bench.save_read_returned")
 	if text.is_empty():
 		return "cannot read save %s" % config.save_path
 	_report.meta["save_sha256"] = text.sha256_text()
+	StartupTrace.mark("bench.save_decode")
 	var profile := StoryCodec.decode(text, _session.db)
+	StartupTrace.mark("bench.save_decoded")
 	if profile == null:
 		return "this build cannot read the save (another profile format?)"
 	if profile.battle == null or profile.battle.phase != PHASE.MORNING:
 		return "the save must stand at a story morning before a battle"
 	profile.name = PROFILE
-	var error := SaveJournal.write(StoryFlow.DIRECTORY % PROFILE, StoryCodec.encode(profile))
+	var encoded := StoryCodec.encode(profile)
+	StartupTrace.mark("bench.save_journal_write")
+	var error := SaveJournal.write(StoryFlow.DIRECTORY % PROFILE, encoded)
+	StartupTrace.mark("bench.save_journal_result_%s" % error)
 	return "" if error == OK else "cannot copy the save (%s)" % error_string(error)
 
 
@@ -161,13 +187,16 @@ func _override_options() -> void:
 
 
 func _begin() -> void:
+	StartupTrace.mark("bench.begin")
 	_begun = Time.get_ticks_usec()
-	var window := get_window()
-	window.mode = Window.MODE_WINDOWED
-	window.size = config.window
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	Engine.max_fps = 0
-	RenderingServer.frame_post_draw.connect(_on_post_draw)
+	if not _qa_headless:
+		var window := get_window()
+		window.mode = Window.MODE_WINDOWED
+		window.size = config.window
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
+		RenderingServer.frame_post_draw.connect(_on_post_draw)
+	StartupTrace.mark("bench.continue")
 	_session._hud.menu.choose(&"continue")
 	_enter(State.OPENING)
 	_open(BenchSegment.OTHER, "opening", 1.0)
@@ -188,15 +217,35 @@ func _process(_delta: float) -> void:
 		return
 	var runner := _session.runner
 	_held = runner == null or not runner.is_ready()
+	_trace_progress(runner, now)
 	if not _held:
-		_observe(runner)
+		if not _qa_headless:
+			_observe(runner)
 		_advance(now)
-	if state != State.DONE:
-		_place_camera(now)
+	if state == State.DONE:
+		return
+	_place_camera(now)
+	# The scene normally starts ticks from frame_pre_draw. Headless QA has
+	# process frames but may never receive that signal. Start only here,
+	# after reads, before the scene's own _process (priority -100).
+	if _qa_headless and runner != null:
+		runner.start_due()
+
+
+func _trace_progress(runner: SimRunner, now: int) -> void:
+	if not StartupTrace.enabled() or now < _trace_deadline:
+		return
+	_trace_deadline = now + 5_000_000
+	var tick := -1 if _held else runner.world.tick
+	var backlog := 0 if runner == null else runner.backlog()
+	StartupTrace.mark("bench.progress_%s tick=%d backlog=%d" % [State.keys()[state], tick, backlog])
 
 
 ## Frame intervals: from one finished drawing to the next.
 func _on_post_draw() -> void:
+	if not _trace_first_draw:
+		_trace_first_draw = true
+		StartupTrace.mark("bench.first_post_draw")
 	var now := Time.get_ticks_usec()
 	if _last_draw >= 0 and _segment != null:
 		_segment.add_frame(now - _last_draw, _held)
@@ -240,6 +289,7 @@ func _advance(now: int) -> void:
 			if campaign.phase != PHASE.MORNING:
 				_fail("the save opened at %s, not a morning" % _phase_name(campaign.phase))
 				return
+			StartupTrace.mark("bench.story_morning_loaded")
 			_home = Vector3(_session._camera.position.x, _session._camera.position.y, 0.0)
 			_homed = true
 			_request_advance(BenchSegment.CHANGE, "morning_to_battle", now)
@@ -298,7 +348,15 @@ func _start_battle(world: SimWorld) -> void:
 
 
 func _end_battle(world: SimWorld, over: bool) -> void:
-	_segment.notes.merge(SimPathProbe.verdict(_probe_first, SimPathProbe.sample(world)))
+	var route := SimPathProbe.verdict(_probe_first, SimPathProbe.sample(world))
+	_segment.notes.merge(route)
+	if _qa_headless:
+		var proof := "%s %s ticks" % [route.sim_path, route.sim_cpp_ticks]
+		print("BENCH_QA_WINDOW %s" % proof)
+		StartupTrace.mark("bench.qa_window " + proof)
+		if _session.experimental_assault and route.sim_path != "cpp":
+			_fail("headless QA did not observe a complete C++ window")
+			return
 	_segment.notes["ended_early"] = over
 	_close()
 	if over:
@@ -392,6 +450,7 @@ func _battle_over(world: SimWorld, campaign: CampaignState) -> bool:
 
 
 func _enter(next: State, speed: float = -1.0) -> void:
+	StartupTrace.mark("bench.state_%s" % State.keys()[next])
 	state = next
 	_state_start = Time.get_ticks_usec()
 	if speed > 0.0:
@@ -423,6 +482,11 @@ func _place_camera(now: int) -> void:
 
 func _done() -> void:
 	state = State.DONE
+	if _qa_headless:
+		StartupTrace.mark("bench.qa_done")
+		print("BENCH_QA_DONE")
+		get_tree().quit(0)
+		return
 	var size := get_window().size
 	_report.meta["window"] = "%dx%d" % [size.x, size.y]
 	_report.meta["vsync"] = DisplayServer.window_get_vsync_mode()
@@ -439,16 +503,20 @@ func _done() -> void:
 
 
 func _fail(reason: String) -> void:
+	StartupTrace.mark("bench.failed")
 	state = State.DONE
 	printerr("BENCH_FAILED " + reason)
-	if not _report.folder.is_empty():
+	if not _qa_headless and not _report.folder.is_empty():
 		_report.write("failed", reason, segments)
 	get_tree().quit.call_deferred(2)
 
 
 func _machine(args: Dictionary) -> Dictionary:
+	StartupTrace.mark("bench.window_size")
 	var size := DisplayServer.window_get_size()
+	StartupTrace.mark("bench.screen_refresh")
 	var hz := DisplayServer.screen_get_refresh_rate()
+	StartupTrace.mark("bench.os_and_gpu")
 	var meta := {
 		"label": _report.label,
 		"run": _report.run,
@@ -465,6 +533,7 @@ func _machine(args: Dictionary) -> Dictionary:
 		"window": "%dx%d" % [size.x, size.y],
 		"refresh_hz": hz if is_finite(hz) and hz > 0.0 else null,
 	}
+	StartupTrace.mark("bench.renderer_query_returned")
 	meta.merge(SimPathProbe.build_facts())
 	return meta
 

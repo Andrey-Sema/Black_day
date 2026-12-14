@@ -6,6 +6,7 @@ const PLAYER_TEAM: int = 0
 ## The villagers outside the walls run indoors once an enemy squad is this close to the wall
 ## (field px east of it).
 const VILLAGE_ALARM: float = 1300.0
+const StartupTrace = preload("res://src/core/bench/bench_startup_trace.gd")
 
 var last_tick_usec: int = 0
 var battle_seed: int = 1
@@ -35,6 +36,7 @@ var _orders_given: int = 0
 
 
 func _ready() -> void:
+	StartupTrace.mark("scene.ready")
 	UiTheme.install()
 	_configure_native_experiments()
 	if OS.has_feature("mobile"):
@@ -44,7 +46,9 @@ func _ready() -> void:
 	var input_problem := input_config.load_bindings()
 	if not input_problem.is_empty():
 		Log.warn("input", input_problem + " · using default bindings")
+	StartupTrace.mark("scene.db_load")
 	db = GameDB.load_default(SimWorld.TICK_RATE)
+	StartupTrace.mark("scene.db_loaded")
 	_review = BattleReview.new(db)
 	if DisplayServer.get_name() != "headless":
 		_review.frame_history = FrameHistory.new()
@@ -71,7 +75,9 @@ func _ready() -> void:
 	_hud.action_requested.connect(_request_action)
 	_hud.map_centered.connect(_center_map)
 	_hud.menu_requested.connect(_menu_action)
+	StartupTrace.mark("scene.hud_build")
 	_hud.build(input_config)
+	StartupTrace.mark("scene.hud_built")
 	_hud.siege_panel.order_requested.connect(_request_siege)
 	_hud.siege_panel.place_requested.connect(_battle_input.arm_placement)
 	_hud.campaign_panel.requested.connect(_campaign.receive)
@@ -124,12 +130,18 @@ func _ready() -> void:
 				_screenshot_view = Vector3(parts[0], parts[1], parts[2])
 		elif arg == "--screenshot-clean":
 			_hud.visible = false
+	StartupTrace.mark("scene.bench_create")
 	_bench = BenchRun.create(self)
+	StartupTrace.mark("scene.bench_create_returned")
 	_story.bind(db)
+	StartupTrace.mark("scene.story_bound")
 	_hud.field_guide.bind(db)
 	_story.open = _screenshot_path.is_empty()
+	StartupTrace.mark("scene.window_options")
 	_hud.options.apply_window()
+	StartupTrace.mark("scene.initial_world")
 	_new_battle()
+	StartupTrace.mark("scene.initial_world_ready")
 	if _screenshot_view.z > 0.0:
 		_camera.zoom = Vector2.ONE * _screenshot_view.z
 		_camera.center_on(_camera.position + Vector2(_screenshot_view.x, _screenshot_view.y))
