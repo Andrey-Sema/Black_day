@@ -1,7 +1,6 @@
 class_name SimWorld
 extends RefCounted
-## The whole battle state and its fixed-tick update. Deterministic: the same seed, setup and
-## command list always produce the same result (see tests/sim/test_determinism.gd).
+## Deterministic fixed-tick battle state and update (see tests/sim/test_determinism.gd).
 ## Rules: no Node, no Input, no Time, no autoloads, no float time accumulators.
 ## Systems (src/sim/systems) are stateless and operate on this object.
 
@@ -11,8 +10,7 @@ const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
 const MAX_DIAGNOSTICS: int = 200
-## A side whose every fighting squad has been fleeing this long has lost the battle: the
-## winner no longer waits for the last fugitive to run off the field.
+## Defeat after every fighting squad on a side has fled this many ticks.
 const ROUT_VICTORY_TICKS: int = TICK_RATE * 5
 
 var tick: int = 0
@@ -46,6 +44,7 @@ var max_radius: float = 0.0  ## largest body radius in the data, pads spatial qu
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
 var native: NativeBridge = NativeBridge.create()  ## optional kernels (docs/CPP_MODULES.md)
 var siege_soldiers: SiegeSoldiers
+var siege_squads: SiegeSquads
 var soldier_batch: SoldierBatch  ## squads' soldiers in C++ (null: UnitAI for every soldier)
 ## Recoverable simulation problems drained and logged by the view.
 var diagnostics: PackedStringArray = []
@@ -61,8 +60,7 @@ var siege_tuning: bool = false  ## current stats and siege rules, fixed by the r
 ## Battle updates so far (a siege night skips them); used by the SimSchedule subtick counters.
 var squad_passes: int = 0
 var unit_passes: int = 0
-## A command landed this tick: every squad decides afresh (SquadCadence).
-var wake_all: bool = false
+var wake_all: bool = false  ## Command this tick: all squads decide afresh.
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
@@ -309,6 +307,8 @@ func step(probe: Callable = Callable()) -> void:
 		unit.prev_pos = unit.pos
 	if profiling:
 		probe.call(&"director")
+	if siege != null and soldier_batch != null and SiegeSquads.enabled and SiegeSoldiers.enabled:
+		siege_squads = SiegeSquads.attach(self)
 	squad_passes += 1
 	for squad in squads:
 		Arcana.surge(self, squad)

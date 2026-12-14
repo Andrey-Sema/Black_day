@@ -390,6 +390,12 @@ static func move_anchor(
 		waypoint = point if world.siege == null else world.siege.anchor_goal(squad, point)
 		waypoint = SquadRouting.water_waypoint(world, squad, waypoint)
 	var routed := not waypoint.is_equal_approx(point)
+	if world.siege_squads != null:
+		var proposal := world.siege_squads.move_anchor(
+			world, squad, waypoint, stop_distance, speed_factor, face_travel, routed
+		)
+		if proposal >= 0:
+			return proposal != 0
 	var stop := 0.0 if routed else stop_distance
 	var offset := waypoint - squad.anchor
 	var distance := offset.length()

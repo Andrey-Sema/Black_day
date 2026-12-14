@@ -48,7 +48,10 @@ var _reaches := PackedFloat64Array()
 static func create(cell_size: float, for_soldiers: bool = false) -> TargetMirror:
 	if not (enabled or for_soldiers) or not NativeBridge.enabled or not ClassDB.class_exists(CLASS):
 		return null
-	var kernel: Object = ClassDB.instantiate(CLASS)
+	var kind := CLASS
+	if SiegeSquads.enabled and SiegeSoldiers.enabled and ClassDB.class_exists(&"NativeBattle"):
+		kind = &"NativeBattle"
+	var kernel: Object = ClassDB.instantiate(kind)
 	if kernel == null:
 		return null
 	for method: StringName in [

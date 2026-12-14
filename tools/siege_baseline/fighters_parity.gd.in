@@ -18,6 +18,8 @@ func _compare_battle(db: GameDB, label: String) -> bool:
 	NativeBridge.enabled = false
 	var reference := _build(db, label)
 	NativeBridge.enabled = true
+	SiegeSoldiers.enabled = true
+	SiegeSquads.enabled = "--squads" in OS.get_cmdline_user_args()
 	var candidate := _build(db, label)
 	if (
 		reference == null
@@ -33,7 +35,6 @@ func _compare_battle(db: GameDB, label: String) -> bool:
 	):
 		printerr("Invalid stress fixture")
 		return false
-	SiegeSoldiers.enabled = true
 	for tick in range(limit + 1):
 		if tick != 0:
 			reference.step()
@@ -67,5 +68,15 @@ func _compare_battle(db: GameDB, label: String) -> bool:
 		"hash": candidate.checksum(),
 		"coverage": stats,
 	}
+	if SiegeSquads.enabled:
+		var batch := candidate.siege_squads
+		if batch == null or batch.rejected or not batch.anchors or not batch.decisions or not batch.schedules:
+			printerr("Inactive or rejected native squad path: ", label)
+			return false
+		report["squads"] = {
+			"anchors": batch.anchors, "decisions": batch.decisions, "schedules": batch.schedules,
+			"skipped": batch.skipped, "narrow": batch.narrow, "unsupported": batch.unsupported,
+			"queues": batch.queues, "landings": batch.landings, "ladders": batch.ladders
+		}
 	print("SIEGE_PARITY ", JSON.stringify(report))
 	return true

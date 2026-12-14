@@ -61,6 +61,10 @@ static func update(world: SimWorld, squad: SimSquad) -> void:
 ## Whether [param squad] decides this tick (SimSchedule.squad_think) or walks on with what it
 ## decided (act).
 static func _thinks(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege_squads != null:
+		var decision := world.siege_squads.thinks(world, squad)
+		if decision >= 0:
+			return decision != 0
 	var period := SimSchedule.squad_think
 	if (
 		squad.think_now
@@ -89,6 +93,8 @@ static func skip_thinking(world: SimWorld, squad: SimSquad) -> void:
 ## Squad passes (ticks of the battle proper) since the last decision: counters kept by
 ## decisions advance by this, so they keep time whatever the cadence.
 static func elapsed(world: SimWorld, squad: SimSquad) -> int:
+	if world.siege_squads != null and world.siege_squads.has_decision(world, squad):
+		return world.siege_squads.elapsed()
 	return 1 if squad.thought_pass < 0 else world.squad_passes - squad.thought_pass
 
 
@@ -116,6 +122,8 @@ static func act(world: SimWorld, squad: SimSquad) -> void:
 ## decision: a squad deciding every few ticks still looks around every
 ## SquadAI.RETARGET_PERIOD ticks.
 static func retarget_due(world: SimWorld, squad: SimSquad) -> bool:
+	if world.siege_squads != null and world.siege_squads.has_decision(world, squad):
+		return world.siege_squads.retarget_due()
 	if SimSchedule.squad_think <= 1:
 		return SimSchedule.due(world.tick, squad.retarget_phase, SquadAI.RETARGET_PERIOD)
 	return SimSchedule.passed(
@@ -128,11 +136,15 @@ static func retarget_due(world: SimWorld, squad: SimSquad) -> bool:
 static func soldiers(
 	world: SimWorld, squad: SimSquad, query: Array[SimUnit], marching: bool
 ) -> bool:
-	if squad.settled and dozes(world, squad, marching):
+	var slept := -2
+	if world.siege_squads != null:
+		slept = world.siege_squads.slept(world, squad, marching)
+	if slept == -1 or (slept == -2 and squad.settled and dozes(world, squad, marching)):
 		return false
 	# Passes slept through: the soldiers' clocks catch up (UnitAI counts the current one).
 	var now := world.unit_passes
-	var slept := now - 1 - squad.updated_pass
+	if slept == -2:
+		slept = now - 1 - squad.updated_pass
 	if slept > 0 and squad.updated_pass >= 0:
 		for member in squad.members:
 			member.cooldown_ticks = maxi(0, member.cooldown_ticks - slept)

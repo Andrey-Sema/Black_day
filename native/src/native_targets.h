@@ -52,6 +52,7 @@ public:
 
 protected:
 	static void _bind_methods();
+	const siege_shadow::Map *active_siege() const { return siege_ready_ ? &siege_map_ : nullptr; }
 
 	// Optional interface: v3 field callers and their packet layout remain untouched.
 	int64_t siege_version() const { return 1; }

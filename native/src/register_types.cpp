@@ -2,6 +2,7 @@
 #include "native_kernels.h"
 #include "native_sprites.h"
 #include "native_targets.h"
+#include "native_battle.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -19,6 +20,7 @@ void initialize_black_day(ModuleInitializationLevel level) {
 	GDREGISTER_CLASS(blackday::NativeKernels);
 	GDREGISTER_CLASS(blackday::NativeSprites);
 	GDREGISTER_CLASS(blackday::NativeTargets);
+	GDREGISTER_CLASS(blackday::NativeBattle);
 	GDREGISTER_CLASS(blackday::NativeDiagnostics);
 }
 
