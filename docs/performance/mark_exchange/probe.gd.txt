@@ -1,0 +1,502 @@
+extends Node
+## External post-job probe, never loaded by the game.
+const MATRIX = preload("res://Fixture.gd")
+const STRESS_KINDS: Array[StringName] = [&"swordsman", &"pikeman", &"archer", &"arquebusier"]
+var _epoch := 0
+var _seed := 71
+var _warmup := 40
+var _ticks := 200
+var _proof := false
+
+
+
+# Two single-reader slots; no new thread and no handoff of a live world.
+# The runner owns the spare from start through collect; the reader remains
+# immutable until the explicit main-thread acknowledgement.
+class Exchange:
+	var slots: Array[BattleSnapshot] = [BattleSnapshot.new(), BattleSnapshot.new()]
+	var reader := -1
+	var spare := -1
+	var leased := 0
+	var epoch := -1
+	var expected := -1
+	var requested := Rect2()
+	var done := Vector2i(-1,-1)
+	var gather: Callable
+	var marks_us := 0
+	var gather_us := 0
+
+	func reserve(gen: int, next: int, area: Rect2) -> bool:
+		if spare != -1 or epoch != gen or next <= 0 or leased == 3:
+			return false
+		spare = 1 if (leased & 1) != 0 else 0
+		expected = next
+		requested = area
+		done = Vector2i(-1,-1)
+		return true
+
+	# Only called by the world owner during SimRunner.after_job.
+	func harvest(world: SimWorld) -> void:
+		var t := Time.get_ticks_usec()
+		gather.call(world)
+		var t1 := Time.get_ticks_usec()
+		if spare == -1:
+			# Both readers are still using their buffers. Do not wait.
+			gather_us = t1 - t
+			marks_us = 0
+			return
+		var dst := slots[spare]
+		dst.tick = world.tick
+		dst.area = requested
+		dst.team = int(world.attacker_controlled)
+		dst._capture_marks(world,requested)
+		done = Vector2i(epoch,world.tick)
+		gather_us = t1 - t
+		marks_us = Time.get_ticks_usec() - t1
+
+	# Call after collect only. On a stale ticket the caller discards the
+	# publication; there is no second simulation step and no second event batch.
+	func matches(gen: int, tick: int) -> bool:
+		return spare >= 0 and spare != reader and gen == epoch and tick == expected and done == Vector2i(gen,tick) and not slots[spare].stale(tick,requested)
+
+	func accept(gen: int, world: SimWorld, actual: Rect2) -> BattleSnapshot:
+		if not matches(gen,world.tick):
+			return null
+		var dst := slots[spare]
+		if dst.area != actual:
+			dst.area = actual
+			dst._capture_marks(world,actual)
+		reader = spare
+		leased |= 1 << reader
+		spare = -1
+		return dst
+
+	func ack(gen: int, slot: int, tick: int) -> bool:
+		if gen != epoch or slot < 0 or slot > 1 or (leased & (1 << slot)) == 0 or slots[slot].tick != tick:
+			return false
+		leased &= ~(1 << slot)
+		if reader == slot:
+			reader = -1
+		return true
+
+	# The caller has joined the runner and released its last reader.
+	func retire() -> bool:
+		if leased != 0:
+			return false
+		spare = -1
+		reader = -1
+		done = Vector2i(-1,-1)
+		epoch = -1
+		gather = Callable()
+		return true
+
+
+func _ready() -> void:
+	start.call_deferred()
+
+
+func start() -> void:
+	print("RELEASE_PROBE ", Engine.get_version_info()["string"], " debug=", OS.is_debug_build(), " native=", NativeBridge.available(), " template=", OS.has_feature("template"))
+	if OS.is_debug_build() or not NativeBridge.available() or not OS.has_feature("template"):
+		get_tree().quit(8)
+		return
+	var sizes := PackedStringArray(["300","600","1200"])
+	var views := PackedStringArray(["normal","pan"])
+	var arms := PackedStringArray(["ref"])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			sizes = arg.trim_prefix("--sizes=").split(",", false)
+		elif arg.begins_with("--views="):
+			views = arg.trim_prefix("--views=").split(",", false)
+		elif arg.begins_with("--arms="):
+			arms = arg.trim_prefix("--arms=").split(",", false)
+		elif arg.begins_with("--ticks="):
+			_ticks = int(arg.trim_prefix("--ticks="))
+		elif arg.begins_with("--warmup="):
+			_warmup = int(arg.trim_prefix("--warmup="))
+		elif arg == "--proof":
+			_proof = true
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if _proof and (not _queues(db) or not _scenes(db)):
+		push_error("Queue integrity failed")
+		get_tree().quit(4)
+		return
+	for size in sizes:
+		for view in views:
+			for arm in arms:
+				var result := _measure(db, int(size), view, arm)
+				if result.is_empty():
+					get_tree().quit(3)
+					return
+				print("HELPERS ", JSON.stringify(result))
+	get_tree().quit()
+
+
+func _view(world: SimWorld, tick: int, view: String) -> Rect2:
+	var zoom := 1.05
+	var center := Vector2(world.siege.fortress.x, world.bounds.get_center().y * BattleSpace.DEPTH)
+	if view == "pan":
+		center.x += 900.0 * sin(tick * 0.10)
+		zoom = 1.05 if (tick / 36) % 2 == 0 else 1.60
+	elif view == "wide":
+		zoom = 0.65
+	var size := Vector2(2560,1440) / zoom
+	return Rect2(center - size * 0.5, size)
+
+
+# First display is acquired on the main thread, with no previous publication.
+# Reuse the exchange across a real world replacement, including tick reuse,
+# changing screen sizes/zoom and an intentionally stale generation.
+func _scenes(db: GameDB) -> bool:
+	var box := Exchange.new()
+	var guards := 0
+	for generation in 2:
+		_epoch += 1
+		var world := _ridge(db, 300 if generation == 0 else 600)
+		var sim := SimRunner.new(world)
+		box.epoch = _epoch
+		box.gather = func(_world: SimWorld) -> void: pass
+		sim.after_job = box.harvest
+		var prior := SoldierArt._snapped(_view(world,0,"normal").grow(BattleFeedback.SNAPSHOT_MARGIN))
+		var displayed := BattleSnapshot.new()
+		displayed.team = int(world.attacker_controlled)
+		displayed._capture_marks(world,prior)
+		if displayed.ids.is_empty() or box.reader != -1 or box.spare != -1:
+			return false
+		for i in 8:
+			var size := Vector2(1920,1080) if i % 2 else Vector2(2560,1440)
+			var area := _view(world,i+1,"pan")
+			var zoom := 0.65 if i % 3 == 0 else 1.6
+			var actual := SoldierArt._snapped(Rect2(area.get_center()-size*0.5/zoom,size/zoom).grow(BattleFeedback.SNAPSHOT_MARGIN))
+			var held := _mark_bytes(displayed)
+			if not box.reserve(_epoch,world.tick+1,prior):
+				return false
+			sim.start(1)
+			var same := held == _mark_bytes(displayed)
+			var events := sim.collect()
+			if not same or held != _mark_bytes(displayed) or events != world.events:
+				return false
+			if box.accept(_epoch-1,world,actual) != null:
+				return false
+			var old := box.reader
+			var old_tick := displayed.tick
+			displayed = box.accept(_epoch,world,actual)
+			if old >= 0 and not box.ack(_epoch,old,old_tick):
+				return false
+			var truth := BattleSnapshot.new()
+			truth.team = int(world.attacker_controlled)
+			truth._capture_marks(world,actual)
+			if displayed == null or displayed.stale(world.tick,actual) or _mark_bytes(truth) != _mark_bytes(displayed):
+				return false
+			prior = actual
+			guards += 1
+		sim.after_job = Callable()
+		displayed = null
+		if not box.ack(_epoch,box.reader,world.tick) or not box.retire():
+			return false
+	print("SCENE_OK first=2 publish=",guards," reload=1")
+	return true
+
+
+# Independent queue/retirement test, not a timing sample. No art objects here.
+func _queues(db: GameDB) -> bool:
+	var army_a := {&"pikeman": 4, &"arquebusier": 3, &"gendarme": 2}
+	var army_b := {&"swordsman": 4, &"archer": 3, &"scout_rider": 2}
+	var plain := BattleSetup.open_field(db, 23, army_a, army_b)
+	var copy := BattleSetup.open_field(db, 23, army_a, army_b)
+	var runner := SimRunner.new(copy)
+	var x := Exchange.new()
+	_epoch += 1
+	x.epoch = _epoch
+	x.gather = func(_world: SimWorld) -> void: pass
+	runner.after_job = x.harvest
+	var ids := PackedInt32Array([plain.squads[0].id])
+	var goal := Vector2(1400, 200)
+	var total := 0
+	var skipped := 0
+	var skip_events := 0
+	var held: Array[PackedByteArray] = []
+	for i in 110:
+		var count := 1 if i == 0 else 3
+		var skip := i >= 2 and i <= 107
+		var reserved := x.reserve(_epoch,plain.tick+count,Rect2(-100,-100,5000,5000))
+		if reserved == skip:
+			return false
+		var issue := i == 0 or i == 2
+		var due := plain.tick+count+1
+		runner.start(count)
+		var queued := true
+		if issue:
+			queued = runner.queue_command(MoveCommand.create(due, ids, goal)) and runner.deferred_count() == 1
+		var batch := runner.collect()
+		if not queued or runner.deferred_count() != int(issue):
+			return false
+		var expected: Array[SimEvent] = []
+		for j in count:
+			plain.step()
+			expected.append_array(plain.events)
+		if issue and not plain.queue_command(MoveCommand.create(due, ids, goal)):
+			return false
+		if var_to_bytes(_event_list(expected)) != var_to_bytes(_event_list(batch)) or plain.checksum() != copy.checksum():
+			return false
+		total += batch.size()
+		if not runner.collect().is_empty() or x.accept(_epoch+1,copy,x.requested) != null:
+			return false
+		if skip:
+			skipped += 1
+			skip_events += batch.size()
+			if x.accept(_epoch,copy,x.requested) != null or x.retire() or x.slots.size() != 2:
+				return false
+			for lane in 2:
+				if held[lane] != _mark_bytes(x.slots[lane]):
+					return false
+			if i == 107:
+				if x.ack(_epoch-1,0,1) or x.ack(_epoch,0,2) or not x.ack(_epoch,0,1) or x.ack(_epoch,0,1):
+					return false
+			continue
+		var old := x.reader
+		var old_tick := x.slots[old].tick if old >= 0 else -1
+		if i == 109:
+			# A scene is retiring after join. Don't publish its graphics; retain its events.
+			runner.after_job = Callable()
+			if not x.ack(_epoch,old,old_tick) or not x.retire() or x.accept(_epoch,copy,x.requested) != null:
+				return false
+		elif x.accept(_epoch,copy,x.requested) == null:
+			return false
+		elif i <= 1:
+			held.append(_mark_bytes(x.slots[x.reader]))
+		elif not x.ack(_epoch,old,old_tick):
+			return false
+	print("QUEUE_OK skipped=",skipped," skip_events=",skip_events," ticks=",plain.tick," events=",total," checksum=",plain.checksum())
+	return skipped == 106 and skip_events > 0 and total > 0 and runner.dropped_ticks == 0 and runner.drain_diagnostics().is_empty()
+
+
+func _event_list(source: Array[SimEvent]) -> Array:
+	var events: Array = []
+	for e in source:
+		events.append(
+			[
+				e.type,
+				e.source_id,
+				e.source_team,
+				e.target_id,
+				e.from,
+				e.to,
+				e.amount,
+				e.ranged,
+				e.critical,
+				e.source_z,
+				e.target_z,
+				e.projectile_kind,
+				e.line,
+				e.plain,
+				e.priority,
+				e.wink
+			]
+		)
+	return events
+
+
+func _measure(db: GameDB, n: int, view: String, arm: String) -> Dictionary:
+	var world := _ridge(db, n)
+	if world == null or world.units.size() != n or world.native == null:
+		push_error("Bad setup")
+		return {}
+	var art := SoldierArt.new()
+	add_child(art)
+	var sim := SimRunner.new(world)
+	sim.after_job = art.prepare
+	var out := BattleSnapshot.new()
+	var current := _view(world, 0, view)
+	var previous := SoldierArt._snapped(current.grow(BattleFeedback.SNAPSHOT_MARGIN))
+	art.render(world, 0.0, current)
+	if not art.is_native():
+		push_error("Native sprite path missing")
+		return {}
+	var exchange: Exchange
+	_epoch += 1
+	if arm == "double":
+		exchange = Exchange.new()
+		exchange.epoch = _epoch
+		exchange.gather = art.prepare
+		sim.after_job = exchange.harvest
+	elif arm != "ref":
+		return {}
+	var first_start := Time.get_ticks_usec()
+	out.team = int(world.attacker_controlled)
+	out._capture_marks(world, previous)
+	var first_us := Time.get_ticks_usec()-first_start
+	var max_front := 0
+	var max_pair := 0
+	var samples := {}
+	var viewed := 0
+	var changed := 0
+	var misses := 0
+	var events := 0
+	var initial := world.checksum()
+	var signature := HashingContext.new()
+	signature.start(HashingContext.HASH_SHA256)
+	for i in _warmup + _ticks:
+		if world.get_winner() != SimWorld.NO_WINNER:
+			push_error("Inactive match")
+			return {}
+		current = _view(world, i + 1, view)
+		var cull := SoldierArt._snapped(current.grow(BattleFeedback.SNAPSHOT_MARGIN))
+		var prior := _mark_bytes(out) if _proof else PackedByteArray()
+		var start_us := Time.get_ticks_usec()
+		if exchange != null and not exchange.reserve(_epoch,world.tick+1,previous):
+			return {}
+		var reserved := Time.get_ticks_usec()
+		sim.start(1)
+		var held_ok := not _proof or exchange == null or prior == _mark_bytes(out)
+		var batch := sim.collect()
+		var received := Time.get_ticks_usec()
+		if exchange != null:
+			if _proof:
+				if not held_ok or prior != _mark_bytes(out):
+					push_error("Front overwritten")
+					return {}
+				if not exchange.matches(_epoch,world.tick) or exchange.matches(_epoch+1,world.tick) or exchange.matches(_epoch,world.tick-1) or exchange.reserve(_epoch,world.tick+1,previous):
+					push_error("Stale or duplicate ticket")
+					return {}
+				var truth := BattleSnapshot.new()
+				truth.team = int(world.attacker_controlled)
+				truth._capture_marks(world,previous)
+				if _mark_bytes(truth) != _mark_bytes(exchange.slots[exchange.spare]):
+					push_error("Different mark columns")
+					return {}
+			var old := exchange.reader
+			var old_tick := out.tick
+			out = exchange.accept(_epoch,world,cull)
+			if old >= 0 and not exchange.ack(_epoch,old,old_tick):
+				return {}
+			if out == null:
+				push_error("Bad publication")
+				return {}
+		else:
+			out.team = int(world.attacker_controlled)
+			out._capture_marks(world, cull)
+		var done := Time.get_ticks_usec()
+		var missed := not art._native._prepared_for(world)
+		art.events(batch,world.tick)
+		art.render(world,0.45,current,0.01)
+		var rendered := Time.get_ticks_usec()
+		if batch != world.events or sim.dropped_ticks != 0 or not art.is_native():
+			push_error("Queue or sprite path changed")
+			return {}
+		events += batch.size()
+		if _proof:
+			_sign(world, signature)
+			var payload := _mark_bytes(out)
+			signature.update(payload)
+			max_front = maxi(max_front,payload.size())
+			if exchange != null:
+				max_pair = maxi(max_pair,payload.size()+_mark_bytes(exchange.slots[1-exchange.reader]).size())
+			else:
+				max_pair = max_front
+		if i >= _warmup:
+			changed += int(cull != previous)
+			misses += int(missed)
+			viewed += out.ids.size()
+			var row := {"step":sim.last_job_usec, "queue":sim.last_queue_usec, "reserve":reserved-start_us, "after":sim.last_after_job_usec, "main_marks":done-received, "pair":reserved-start_us + sim.last_after_job_usec + done-received, "wall":done-start_us, "render":rendered-done, "end":rendered-start_us}
+			if exchange != null:
+				row["marks"] = exchange.marks_us
+				row["gather"] = exchange.gather_us
+			for key: String in row:
+				if not samples.has(key):
+					samples[key] = []
+				var series: Array = samples[key]
+				series.append(row[key])
+		previous = cull
+	sim.after_job = Callable()
+	out = null
+	if exchange != null:
+		if not exchange.ack(_epoch,exchange.reader,world.tick) or not exchange.retire():
+			return {}
+		if exchange.reserve(_epoch,world.tick+1,previous) or exchange.matches(_epoch,world.tick):
+			push_error("Retired exchange still active")
+			return {}
+	art.free()
+	if not world.validate().is_empty() or sim.jobs != _warmup + _ticks:
+		push_error("Bad end state")
+		return {}
+	var stats := {}
+	for key: String in samples:
+		stats[key] = MATRIX._stats(PackedInt64Array(samples[key] as Array))
+	return {"n":n, "view":view,"arm":arm,"seed":_seed,"ticks":_ticks,"warm":_warmup,"initial":initial,"checksum":world.checksum(),"events":events,"missed":misses,"changed":changed,"seen":float(viewed)/_ticks,"stats":stats, "first_us":first_us,"max_front":max_front,"max_pair":max_pair,"digest":signature.finish().hex_encode() if _proof else ""}
+
+
+func _mark_bytes(out: BattleSnapshot) -> PackedByteArray:
+	return var_to_bytes([out.team, out.ids, out.squads, out.kinds, out.radii, out.health, out.facings, out.starts, out.ends, out.heights, out.flyer_ids, out.flyer_kinds, out.flyer_starts, out.flyer_ends, out.flyer_heights, out.flyer_sides, out.unselected_marks, out.shield_marks])
+
+func _sign(world: SimWorld, digest: HashingContext) -> void:
+	var events := _event_list(world.events)
+	var state: Array = []
+	for squad in world.squads:
+		state.append([
+			squad.id, squad.team, squad.anchor, squad.led, squad.resolve,
+			squad.heart, squad.shock, squad.routed, squad.routed_at, squad.broken,
+			squad.rallies, squad.rally_calm, squad.rally_until, squad.post_section
+		])
+	for unit in world.units:
+		state.append([unit.id, unit.pos, unit.hp, unit.withdrawing, unit.state, unit.target_id, unit.shoved, unit.push_carry, unit.push_later, unit.push_last, unit.velocity, unit.still_ticks, unit.run_ticks])
+	digest.update(var_to_bytes([world.tick, world.checksum(), events, state]))
+
+
+func _ridge(db: GameDB, n: int) -> SimWorld:
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	if state == null:
+		return null
+	state.seed_value = _seed
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if world.assault_player == null:
+		return null
+	if n > 0:
+		_stress(world, n)
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _orders(world: SimWorld, gate: int) -> void:
+	for machine in world.siege.machines:
+		var section := gate
+		if machine.profile.mode == &"access":
+			section -= world.siege.fortress.lane_stride
+		var command := AssaultPlayerCommand.order_engine(1, machine.id, section)
+		if command.validate(world).is_empty():
+			world.queue_command(command)
+	for squad in world.allied_squads(1):
+		var command := AttackMoveCommand.create(
+			1, PackedInt32Array([squad.id]), world.siege.keep.point
+		)
+		world.queue_command(command)
+
+
+func _stress(world: SimWorld, requested: int) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var needed := maxi(0, requested - world.units.size())
+	# Synthetic combat pressure near an already open front gate; this is not a legal roster.
+	gate.leaves_open = true
+	var count_per_side: Array[int] = [needed / 2, needed - needed / 2]
+	var court := wall.courtyard_bounds()
+	var files := floori((court.size.y - 140.0) / 105.0)
+	for team in 2:
+		var total := count_per_side[team]
+		var group := 0
+		while total > 0:
+			var def := world.db.get_unit(STRESS_KINDS[group % STRESS_KINDS.size()])
+			var fit := mini(def.squad_size, total)
+			var facing := Vector2.RIGHT if team == 0 else Vector2.LEFT
+			var point := Vector2(
+				wall.x - facing.x * (68.0 + 100.0 * (group / files)),
+				court.position.y + 70.0 + 105.0 * (group % files)
+			)
+			var squad := world.spawn_squad(def.id, team, point, facing, fit)
+			squad.stance = SimSquad.Stance.HOLD_GROUND
+			total -= fit
+			group += 1
