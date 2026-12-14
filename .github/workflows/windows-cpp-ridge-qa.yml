@@ -14,10 +14,14 @@ concurrency:
 jobs:
   boot-windows:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     permissions:
       actions: read
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [ridge-headless, ridge-window]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -40,45 +44,87 @@ jobs:
           if ($p.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -Pattern 'Black Day .* Windows .* debug=false' -Quiet) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Windows release cannot start' }
 
 
-
-      - name: Bisect exact Windows package startup flags
+      - name: Diagnose Ridge C++ Windows Release
         shell: pwsh
+        env:
+          CANDIDATE_SHA: '8ceb82b54c251906ea069c0b4e2c860c2cc3acb6'
+          QA_MODE: ${{ matrix.mode }}
         run: |
           $ErrorActionPreference = 'Stop'
           $fixture = (Resolve-Path 'tools/bench/scenarios/ridge_pass_day1.json').Path
           $exe = (Resolve-Path 'smoke/BlackDay.exe').Path
-          $root = Join-Path $env:RUNNER_TEMP ('probe-' + [guid]::NewGuid().ToString('N'))
-          $cases = @(
-            @{name='no-user-args'; extra=@()},
-            @{name='owner-flag'; extra=@('--', '--experimental-native-assault')},
-            @{name='bench-missing'; extra=@('--', ('--bench=' + (Join-Path $root 'absent.json')))},
-            @{name='bench-gdscript'; extra=@('--', ('--bench=' + $fixture))},
-            @{name='bench-cpp'; extra=@('--', '--experimental-native-assault', ('--bench=' + $fixture))}
-          )
-          foreach ($case in $cases) {
-            $dest = Join-Path $root $case.name
-            $profile = Join-Path $dest 'profile'
-            $log = Join-Path $dest 'godot.log'
-            $out = Join-Path $dest 'out'
-            New-Item -ItemType Directory -Path $profile,$out | Out-Null
-            $args = @('--headless', '--verbose', '--quit-after', '120', '--log-file', $log) + $case.extra
-            if ($case.name.StartsWith('bench-')) { $args += @('--bench-out=' + $out) }
-            $psi = [System.Diagnostics.ProcessStartInfo]::new()
-            $psi.FileName = $exe
-            $psi.WorkingDirectory = Split-Path $exe
-            $psi.UseShellExecute = $false
-            foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME')) {
-              $psi.Environment[$key] = $profile
-            }
-            foreach ($arg in $args) { $psi.ArgumentList.Add($arg) }
-            Write-Host "::group::$($case.name)"
-            $p = [System.Diagnostics.Process]::Start($psi)
-            if ($p.WaitForExit(60000)) { Write-Host ('EXIT ' + $p.ExitCode) }
-            else { Write-Host 'TIMEOUT'; Stop-Process -Id $p.Id -Force }
-            if (Test-Path -LiteralPath $log) {
-              Write-Host ('LOG_BYTES ' + (Get-Item -LiteralPath $log).Length)
-              Get-Content -LiteralPath $log -Tail 28 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') }
-            } else { Write-Host 'LOG_MISSING' }
-            Get-ChildItem -LiteralPath $out | Select-Object Name,Length | Format-Table -AutoSize
-            Write-Host '::endgroup::'
+          if (!(Test-Path -LiteralPath 'smoke/libblackday.windows.template_release.x86_64.dll')) { throw 'Windows native DLL missing' }
+          $root = Join-Path $env:RUNNER_TEMP ('ridge-' + [guid]::NewGuid().ToString('N'))
+          $raw = Join-Path $root 'raw'
+          $profile = Join-Path $root 'profile'
+          New-Item -ItemType Directory -Path $raw,$profile | Out-Null
+          $env:APPDATA = $profile
+          $env:LOCALAPPDATA = $profile
+          $env:XDG_DATA_HOME = $profile
+          $env:XDG_CONFIG_HOME = $profile
+          $log = Join-Path $root 'ridge.log'
+          $quote = { param([string] $v) '"' + $v + '"' }
+          $argv = @('--verbose', '--log-file', $log, '--',
+            '--experimental-native-assault', ('--bench=' + $fixture), ('--bench-out=' + $raw),
+            '--bench-label=B', '--bench-run=1', ('--bench-commit=' + $env:CANDIDATE_SHA))
+          $bootOnly = $env:QA_MODE.StartsWith('boot-')
+          if ($bootOnly) {
+            $argv = @('--headless','--quit-after','120','--log-file',$log)
+            if ($env:QA_MODE -eq 'boot-dummy') { $argv += @('--audio-driver','Dummy') }
+          } elseif ($env:QA_MODE -eq 'ridge-headless') {
+            $argv = @('--headless') + $argv
           }
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $exe
+          $psi.WorkingDirectory = Split-Path $exe
+          $psi.UseShellExecute = $false
+          foreach ($arg in $argv) { $psi.ArgumentList.Add($arg) }
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $exited = $false
+          $minutes = 10
+          for ($i = 0; $i -lt $minutes; $i++) {
+            if ($p.WaitForExit(60000)) { $exited = $true; break }
+            Write-Host ("Ridge " + $env:QA_MODE + ": still running, minute " + ($i + 1))
+            if (Test-Path -LiteralPath $log) {
+              Get-Content -LiteralPath $log -Tail 8 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') }
+            } else { Write-Host 'No Godot log yet' }
+            $mine = @(Get-ChildItem -LiteralPath $profile -Recurse -Filter 'black_day_*.log' -File)
+            if ($mine.Count -gt 0) {
+              $current = $mine | Sort-Object LastWriteTime | Select-Object -Last 1
+              Write-Host ('APP_LOG_BYTES ' + $current.Length)
+              Get-Content -LiteralPath $current.FullName -Tail 8 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') }
+            } else { Write-Host 'No Black Day app log yet' }
+            Get-ChildItem -LiteralPath $raw | Select-Object Name,Length | Format-Table -AutoSize
+          }
+          if (!$exited) {
+            Stop-Process -Id $p.Id -Force
+            if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 35 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') } }
+            throw ('Ridge Windows ' + $env:QA_MODE + ' did not exit before watchdog')
+          }
+          if ($p.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $log) { Select-String -LiteralPath $log -Pattern 'BENCH_FAIL|SCRIPT ERROR|Parse Error|ERROR:' | Select-Object -Last 10 | ForEach-Object { $_.Line } }
+            throw ('Ridge process exit ' + $p.ExitCode)
+          }
+          if (!(Select-String -LiteralPath $log -Pattern 'Black Day .* Windows .* debug=false' -Quiet)) { throw 'Not verified Windows Release' }
+          if (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error' -Quiet) { throw 'Ridge logged script error' }
+          if ($bootOnly) {
+            Write-Host ('ISOLATED BOOT VERIFIED: ' + $env:QA_MODE)
+            exit 0
+          }
+          $summary = Get-Content -LiteralPath (Join-Path $raw 'B-1.json') -Raw | ConvertFrom-Json
+          if ($summary.status -ne 'ok') { throw 'Ridge report not ok' }
+          $battle = @(Import-Csv -LiteralPath (Join-Path $raw 'B-1-segments.csv') | Where-Object { $_.kind -eq 'battle' })
+          if ($battle.Count -ne 1) { throw 'Expected one completed combat window' }
+          $b = $battle[0]
+          if ($b.sim_path -ne 'cpp' -or [int]$b.sim_cpp_ticks -ne 1200 -or [int]$b.start_tick -ne 1100 -or [int]$b.end_tick -ne 2300 -or [int]$b.worlds -ne 0 -or [string]$b.ended_early -ne 'false') {
+            throw "Ridge proof failed: path=$($b.sim_path) ticks=$($b.sim_cpp_ticks) start=$($b.start_tick) end=$($b.end_tick) worlds=$($b.worlds) ended_early=$($b.ended_early)"
+          }
+          [ordered]@{commit=$env:CANDIDATE_SHA; sim_path=$b.sim_path; native_ticks=1200; start_tick=1100; end_tick=2300; windows_release=$true; execution_mode=$env:QA_MODE} |
+            ConvertTo-Json | Set-Content -LiteralPath 'ridge-proof.json'
+          Write-Host 'RIDGE C++ VERIFIED: 1200/1200 ticks in the exact comparison window (no performance verdict).'
+      - uses: actions/upload-artifact@v4
+        if: startsWith(matrix.mode, 'ridge-')
+        with:
+          name: ridge-cpp-windows-proof-${{ matrix.mode }}
+          path: ridge-proof.json
+          if-no-files-found: error
