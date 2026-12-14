@@ -49,8 +49,20 @@ func _make_runner() -> SimRunner:
 	var simulation := SimRunner.new(world)
 	if experimental_assault and scenario == 0 and world.tick == 0 and world.assault_player != null:
 		_generation += 1
-		simulation.begin_assault(_campaign.state, _generation)
+		if (
+			simulation.begin_assault(_campaign.state, _generation)
+			and not simulation.live.enable_display(world)
+		):
+			simulation.live._halt(world, "could not open the scene display")
 	return simulation
+
+
+## Only a ready display frame drains the native queue. Save/teardown uses plain join.
+func _collect_battle_messages() -> Array[SimEvent]:
+	var messages := runner.collect()
+	if runner.live != null:
+		messages.append_array(runner.live.take_display(world))
+	return messages
 
 
 func _submit_order(command: SimCommand) -> bool:
@@ -358,6 +370,8 @@ func _load_battle(path: String, story: bool) -> bool:
 		if not candidate.live.restore(
 			restored, save.tick, BattleWitness.taken_orders(save.replay), save.checksum
 		):
+			return false
+		if not candidate.live.enable_display(restored):
 			return false
 		_generation += 1
 		_restored_owner = candidate

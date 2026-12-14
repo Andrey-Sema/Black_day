@@ -275,7 +275,7 @@ func _process(delta: float) -> void:
 		_hold_frame(delta)
 		_measure_frame(true)
 		return
-	var messages := runner.collect()
+	var messages := _collect_battle_messages()
 	if _review.frame_history != null:
 		_review.frame_history.observe_runner(runner)
 	_hud.journal.collect(world.siege)

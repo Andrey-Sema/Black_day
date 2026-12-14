@@ -122,6 +122,11 @@ func pending() -> Dictionary:
 	return p
 
 
+## Cursor already confirmed by this generation's single reader.
+func acknowledged() -> int:
+	return _through
+
+
 func acknowledge(generation: int, through: int) -> bool:
 	if _owner == null or generation != _owner._generation:
 		return false

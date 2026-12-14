@@ -120,3 +120,33 @@ func test_restore_rejects_a_bad_digest_and_keeps_held_order_single_use() -> void
 		assert_eq(runner.world.get_squad(squad.id).formation, FormationDef.Kind.LOOSE)
 		assert_eq(runner.live.owner.frame().commands, 2)
 	assert_eq(BattleSave.Proof.claim(active.world), BattleSave.Proof.claim(good.world))
+
+
+func test_refused_display_batch_never_claims_a_completed_native_tick() -> void:
+	var db := GameDB.load_default(20)
+	var story := StoryProfile.new()
+	story.completed.append(db.story.start)
+	var state := story.prepare(db, "ridge_pass")
+	assert_true(CampaignBattle.begin(state, false))
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	var runner := SimRunner.new(w, false)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(runner.begin_assault(state, GEN))
+		return
+	assert_true(runner.begin_assault(state, GEN))
+	assert_true(runner.live.enable_display(w))
+	assert_false(runner.live.enable_display(w), "single scene consumer")
+	runner.start(1)
+	assert_empty(runner.collect())
+	assert_eq(w.cpp_ticks, 1)
+	assert_eq(runner.live.display.latest().tick, 1)
+	runner.live.take_display(w)
+	runner.live.display.end()
+	runner.start(1)
+	assert_empty(runner.collect())
+	assert_true(w.cpp_failed)
+	assert_eq(runner.live.applied, 1)
+	assert_eq(w.cpp_ticks, 1)
+	assert_eq(runner.last_tick_count, 0)
+	assert_empty(runner.live.take_display(w))
+	assert_true(runner.live.stopped.contains("display refused"))

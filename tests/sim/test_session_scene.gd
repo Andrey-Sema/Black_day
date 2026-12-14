@@ -20,9 +20,13 @@ func test_real_multi_selection_restore_after_native_movement() -> void:
 	await _exercise(true)
 
 
-func _exercise(restore: bool) -> void:
+func test_opt_out_keeps_the_ordinary_feedback_path() -> void:
+	await _exercise(false, false)
+
+
+func _exercise(restore: bool, native_preview: bool = true) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
-	scene.experimental_assault = true
+	scene.experimental_assault = native_preview
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
 	await _frames(3)
@@ -48,8 +52,8 @@ func _check_scene(restore: bool) -> void:
 	scene.ticker.paused = true
 	hud.campaign_panel._advance.pressed.emit()
 	await _frames(3)
-	if not NativeBridge.enabled or not NativeBridge.available():
-		assert_true(scene.runner.live == null)
+	if not scene.experimental_assault or not NativeBridge.enabled or not NativeBridge.available():
+		_check_ordinary_feedback()
 		return
 	if scene.runner.live == null:
 		fail("eligible assault did not start")
@@ -65,6 +69,9 @@ func _check_scene(restore: bool) -> void:
 		return
 	var sim := scene.runner
 	var w := scene.world
+	assert_true(sim.live.display != null)
+	assert_eq(sim.live.display.current_generation(), w.cpp_generation)
+	assert_false(scene.has_node("SiegeDisplayStage"))
 	var id := hud.engines.selected_engine()
 	var wall := w.siege.fortress
 	var point := BattleSpace.project(wall.center(wall.segments[wall.gate_index]), wall.height)
@@ -82,7 +89,17 @@ func _check_scene(restore: bool) -> void:
 	if restore:
 		await _orders_and_restore(w, path)
 		return
+	# _save_battle joins a worker but is not a drawn frame. A batch accepted before
+	# serializing the save must still reach the ordinary scene on the next process.
+	var delivered := sim.live.display.stats()[&"delivered"]
+	var cursor := sim.live.display.cursor()
+	sim.start(120)
 	scene._save_battle()
+	assert_true(sim.live.display.cursor() > cursor)
+	assert_eq(sim.live.display.stats()[&"delivered"], delivered)
+	await _frames(3)
+	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
+	assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
 	var save := BattleSave.read(path)
 	if save == null:
 		fail("missing save")
@@ -97,10 +114,44 @@ func _check_scene(restore: bool) -> void:
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_empty(w.validate())
 	assert_eq(sim.live.applied, w.siege.assault_end)
+	assert_eq(sim.live.display.latest().tick, w.siege.assault_end)
+	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
+	assert_eq(sim.live.display.stats()[&"backpressure"], 0)
+	assert_true(sim.live.display.cursor() > 0)
+	print(
+		(
+			"scene display: g=%d, %d events, tick=%d"
+			% [w.cpp_generation, sim.live.display.cursor(), sim.live.display.latest().tick]
+		)
+	)
 	assert_eq(scene._campaign.state.day, 2)
 	assert_eq(scene._campaign.state.phase, CampaignState.Phase.MORNING)
 	assert_true(scene.runner.live == null)
 	assert_false(hud.campaign_panel._retry.visible)
+
+
+# Exercise the real frame's ordinary event-routing code with a known, very visible cue.
+# Gameplay/renderer fidelity still needs the windowed Release sanity check.
+func _check_ordinary_feedback() -> void:
+	assert_true(scene.runner.live == null)
+	assert_eq(scene.world.cpp_generation, 0)
+	assert_false(scene.has_node("SiegeDisplayStage"))
+	var hit := SimEvent.new()
+	hit.type = SimEvent.Type.HIT
+	hit.amount = 321
+	hit.from = Vector2(115, 80)
+	hit.to = Vector2(122, 82)
+	hit.target_z = 12.0
+	scene.runner._job_events.append(hit)
+	var filters := func(effect: BattleFeedback.Effect) -> bool: return effect.amount == hit.amount
+	scene.call("_process", 0.0)
+	var shown := scene._feedback._effects.filter(filters)
+	assert_eq(shown.size(), 1)
+	if not shown.is_empty():
+		var spark := shown[0] as BattleFeedback.Effect
+		assert_eq(spark.point, BattleSpace.project(hit.to, hit.target_z) - Vector2(0, 18))
+	scene.call("_process", 0.0)
+	assert_eq(scene._feedback._effects.filter(filters).size(), 1)
 
 
 func _order_at(point: Vector2) -> void:
@@ -176,6 +227,8 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 		assert_eq(w.get_squad(id).order_queue.size(), 1)
 	assert_eq(w.cpp_ticks, 55)
 	assert_empty(w.validate())
+	var before_save_cursor := scene.runner.live.display.cursor()
+	assert_true(before_save_cursor > 0)
 	scene._save_battle()
 	var save := BattleSave.read(path)
 	assert_true(save != null)
@@ -197,6 +250,11 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 		assert_eq(resumed.get_squad(id).stance, SimSquad.Stance.AGGRESSIVE)
 	assert_eq(resumed.cpp_ticks, 55)
 	assert_true(resumed.cpp_generation > w.cpp_generation)
+	var display := scene.runner.live.display
+	assert_eq(display.current_generation(), resumed.cpp_generation)
+	assert_eq(display.cursor(), before_save_cursor)
+	assert_true(display.latest() == null, "historical state must not be redelivered")
+	assert_eq(display.stats()[&"delivered"], 0, "no history after verified replay")
 	assert_eq(scene.replay.commands.size(), 7)
 	assert_eq(BattleSave.Proof.claim(resumed), save.checksum)
 	assert_empty(resumed.validate())
@@ -231,6 +289,7 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	assert_true(scene.runner.live == null)
 	assert_eq(scene.world.tick, 58)
 	assert_eq(scene.world.checksum(), expected.checksum())
+	assert_false(scene.has_node("SiegeDisplayStage"))
 
 	# After a second load in the same scene the input log still belongs to the
 	# original world. Cancel the Shift route with an ordinary HUD retreat.
