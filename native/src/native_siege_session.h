@@ -24,7 +24,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 14; }
+	int64_t owner_version() const { return 15; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -47,6 +47,7 @@ private:
 	};
 	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP };
 	struct Orders {
+		NativeDefense::Order wave;
 		BattleTravelProgress progress;
 		bool squeezing = false, rejoining = false;
 		int64_t squeezed = 0, squeeze_rest = 0;
@@ -63,12 +64,21 @@ private:
 	};
 	struct Motion {
 		int64_t withdrawal = 0;
+		int64_t flank_until = 0, blocked_ticks = 0;
+		double blocked_gap = 0;
+		int flank_side = 1;
 		godot::Vector2 previous, carry, later, last, shoved;
 		bool attacking = false, moving = false, squeezing = false, bracing = false;
 	};
 	struct Core {
 		BattleState w;
 		NativeDefense defense;
+		bool wave_setup(const F &p);
+		bool deploy_opening();
+		void move_column(size_t i, bool decide);
+		bool carried(BattleMachine &m);
+		void escort();
+		void incidents();
 		NativeTalk talk;
 		ExpeditionDanger danger;
 		siege_shadow::Map map{};
@@ -155,6 +165,7 @@ private:
 		bool step_access(size_t index);
 		void board(size_t index, const BattleSection &section);
 		void idle_engine_fire(size_t i);
+		void shoot_engine(size_t i, const BattleMachine *target, double reach);
 		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
 		bool hardware(const F &data, int64_t cursor);
 		bool decode_machine(BattleMachine &m, const double *p) const;

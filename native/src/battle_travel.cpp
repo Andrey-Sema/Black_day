@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_ring.hpp"
 #include "battle_events.hpp"
 #include "battle_formation.hpp"
 
@@ -91,16 +92,20 @@ bool NativeSiegeSession::Core::storm_keep(size_t i) {
 	}
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const double dy = clip(double(s.anchor.y) - keep.y, -radius, radius);
-	const auto point = keep + vec(radius + a.radius + 4.0, dy);
+	const bool west = defense.active && o.wave.lane >= 0 &&
+			curtain::run(map,size_t(o.wave.lane)) == curtain::WEST;
+	const auto reach = radius + a.radius + 4.0;
+	const auto point = keep + (west ? vec(-reach,dy).normalized() * real_t(reach) : vec(reach,dy));
+	const auto tolerance = west ? 10.0 : 40.0;
 	s.think_now = false;
 	s.thought_pass = s.thought_tick = w.tick;
 	o.every_tick = true;
-	if (dist(s.anchor, point) <= 40) {
+	if (dist(s.anchor, point) <= tolerance) {
 		o.mode = 2;
-		s.facing = {-1, 0};
+		s.facing = vec(west ? 1 : -1,0);
 	} else {
 		o.mode = 0;
-		move_anchor(i, point, 20.0);
+		move_anchor(i, point, tolerance * 0.5);
 	}
 	return true;
 }
@@ -169,6 +174,10 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const bool flies = airborne(a);
 	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
+	if (defense.active && !flies && s.team == 1 && s.anchor.x < map.rear && point.x >= map.rear) {
+		if (const auto *m = entrance(i,point))
+			via = w.sections[size_t(m->target_section)].center - vec(map.half+a.radius+4,0);
+	}
 	// A completed ladder can redirect a distant column before any of its
 	// squads reserve a climbing slot. Breaches still compete on path length.
 	if (expedition.enabled && !flies && s.team == 1 && s.anchor.x >= map.x && point.x < map.x &&
@@ -235,7 +244,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	else if (!transit) factor *= 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
 	if (engaged) factor *= 0.4;
 	if (!flies) factor *= water.speed(s.anchor);
-	const double travel = std::min(d.speed * d.pace * factor / 20.0, distance - stop);
+	const double travel = std::min(d.speed * (d.pace * orders[i].wave.pace) * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());
 	s.anchor = flies ? request : water.step(s.anchor, map.slide(s.anchor, map.step(s.anchor, request, a.radius), a.radius), a.radius);

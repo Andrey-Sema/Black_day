@@ -112,7 +112,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
-		if (piece.flammable_gate || piece.hp <= 0 || piece.captured || piece.tower_bonus) return false;
+		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.tower_bonus) return false;
 		for (const auto &other : w.squads) {
 			if (other.members.empty() || other.wall_section < 0) continue;
 			for (auto taken : other.wall_modules) {
@@ -136,7 +136,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 		}
 		if (modules.size() != needed) continue;
 		sq.wall_modules = std::move(modules);
-		sq.facing = curtain::outward(curtain::run(map, primary));
+		sq.facing = curtain::outward(curtain::run(map, primary)) * (sq.team == 0 ? 1.0f : -1.0f);
 		return true;
 	}
 	return false;

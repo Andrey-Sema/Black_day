@@ -21,7 +21,7 @@ bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	const auto selected = (o.seeking || o.patrol) ? o.target : o.focus;
+	const auto selected = (o.seeking || o.patrol || o.wave.lane >= 0) ? o.target : o.focus;
 	const auto *b = first(selected);
 	const auto elapsed = s.thought_pass < 0 ? 1 : w.tick - s.thought_pass;
 	if (decide) {
@@ -101,8 +101,43 @@ bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec
 	const auto &d = roster[size_t(a.def_id)];
 	const auto stop = a.radius + target.radius + w.definitions[a.def_id].reach * 0.9;
 	auto wanted = target.position - (target.position - a.position).normalized() * real_t(stop);
+	double leash = 50;
+	const size_t j = size_t(a.squad_id-1);
+	const auto &o = orders[j];
+	if (o.wave.lane >= 0) {
+		// Flanking.track counts net progress across the whole contact window,
+		// not speed: a soldier blocked by friends is still being shoved.
+		auto &m = motion[i];
+		const auto &s = w.squads[j];
+		const bool allowed = s.wall_section < 0 && (o.mode == 1 || o.mode == 2);
+		const Vec right(-s.facing.y,s.facing.x);
+		if (m.flank_until > w.tick || !allowed) {
+			m.blocked_ticks = 0;
+			if (allowed) {
+				leash = 170;
+				const auto across = right * real_t(m.flank_side);
+				if ((a.position-target.position).dot(across) < a.radius*2.5+target.radius) {
+					const auto ahead = (target.position-a.position).normalized();
+					wanted = a.position + (across*3.0f+ahead).normalized() * real_t(a.radius) * 2.0f;
+				}
+			}
+		} else if (w.tick >= m.flank_until+40) {
+			const auto distance = a.position.distance_to(target.position);
+			if (!m.blocked_ticks || distance < m.blocked_gap-a.radius) {
+				m.blocked_gap = distance;
+				m.blocked_ticks = 0;
+			}
+			if (++m.blocked_ticks == 24) {
+				m.blocked_ticks = 0;
+				m.flank_until = w.tick+100;
+				auto lean = (a.position-target.position).dot(right);
+				if (std::abs(lean) < a.radius) lean = (a.position-s.anchor).dot(right);
+				m.flank_side = std::abs(lean) < 0.01 ? (a.key.id%2 ? -1 : 1) : (lean > 0 ? 1 : -1);
+			}
+		}
+	}
 	const auto offset = wanted - point;
-	if (offset.length() > 50) wanted = point + offset.normalized() * real_t(50);
+	if (offset.length() > leash) wanted = point + offset.normalized() * real_t(leash);
 	return walk_body(i, wanted, 0.5, d.pace);
 }
 

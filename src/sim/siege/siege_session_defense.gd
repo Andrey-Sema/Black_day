@@ -104,7 +104,7 @@ static func configuration(w: SimWorld) -> Dictionary:
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
 
 
-static func encode(w: SimWorld) -> PackedFloat64Array:
+static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64Array:
 	if w.commander == null:
 		return PackedFloat64Array([0])
 	var d := w.commander
@@ -144,4 +144,5 @@ static func encode(w: SimWorld) -> PackedFloat64Array:
 		]
 	)
 	payload.append_array(preload("res://src/sim/siege/siege_session_director.gd").inputs(w))
+	payload.append_array(extra)
 	return payload

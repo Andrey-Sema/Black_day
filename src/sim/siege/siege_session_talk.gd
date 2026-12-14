@@ -137,6 +137,10 @@ static func encode(world: SimWorld, templates: SimWorld = null) -> PackedInt64Ar
 	var list := world.squads.duplicate()
 	if templates != null:
 		list.append_array(templates.squads)
+		if world.commander != null and world.siege.fortress.west_field:
+			# The final corner-window definition never becomes a squad.
+			list.append(templates.squads[0])
+			out[out.size() - 1] += 1
 	for s: SimSquad in list:
 		var p := c.profile_of(s.def)
 		if (

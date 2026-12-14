@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v14, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v15, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -23,9 +23,9 @@ enum Command {
 	BUILD_CAMP
 }
 
-const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
+const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 14
+const VERSION: int = 15
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -325,7 +325,7 @@ static func _expedition(
 	packet.append(world.db.siege.number("melee_engine_damage"))
 	packet.append(world.db.rules.troops.response_ticks)
 	packet.append(patrols.size())
-	return Campaign.encode_camp(world, config, packet)
+	return Campaign.encode_camp(world, config, packet, shop)
 
 
 static func _open() -> Object:
@@ -365,8 +365,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
-## t0 diagnostic admission only. Commands are refused until the director
-## can schedule waves on both sides of the keep.
+## Diagnostic opening only. No player commands in the two-front trial.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
@@ -383,6 +382,12 @@ static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	var captured := Roster.capture(source, templates)
 	if captured.is_empty():
 		return null
+	var extra := preload("res://src/sim/siege/siege_session_director.gd").roster(
+		source, templates, captured.roster as Array
+	)
+	if extra.is_empty():
+		return null
+	captured["wave_templates"] = extra
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
 
 
@@ -524,9 +529,11 @@ static func _launch(
 			preload("res://src/sim/siege/siege_session_access.gd").encode(source),
 			initial,
 			preload("res://src/sim/siege/siege_session_talk.gd").encode(
-				source, world if shop != null else null
+				source, world if shop != null or captured.has("wave_templates") else null
 			),
-			Defense.encode(source)
+			Defense.encode(
+				source, captured.get("wave_templates", PackedFloat64Array()) as PackedFloat64Array
+			)
 		)
 	):
 		return null

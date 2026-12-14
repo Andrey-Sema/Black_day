@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 
 namespace blackday {
 // One immutable boundary result after finish_assault_tick. No repeated scene
@@ -11,7 +12,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	if (!c.expedition.imported || generation <= 0 || uint64_t(generation) != w.generation ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			tick != w.tick || c.winner < 0) return out;
-	out["version"] = 1;
+	out["version"] = 2;
 	out["generation"] = generation;
 	out["tick"] = tick;
 	out["winner"] = c.winner;
@@ -29,6 +30,17 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	out["engines"] = c.expedition.bought;
 	out["keep_hp"] = c.keep_hp;
 	out["warehouse"] = w.powder_hp;
+	I camp_hp;
+	godot::PackedVector2Array camp_sites;
+	for (auto id : c.camp_works.ids) {
+		if (id < 0 || size_t(id) > w.machines.size()) return {};
+		const auto *work = id ? &w.machines[size_t(id - 1)] : nullptr;
+		camp_hp.append(work ? work->hp : -1);
+		camp_sites.append(work ? work->position : godot::Vector2());
+	}
+	out["camp_hp"] = camp_hp;
+	out["camp_sites"] = camp_sites;
+	out["camp_stock"] = c.camp_works.stock;
 	I walls, towers, traps, squads, troops;
 	for (const auto &s : w.sections) walls.append(s.hp);
 	for (const auto &t : w.towers) {

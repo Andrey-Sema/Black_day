@@ -73,3 +73,97 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
 			settings.append(list.find(kind))
 	return settings
+
+
+## Cold, side-adjusted templates only. No purchases, random draws or changes
+## to the campaign source. Entries point into the owner's normal roster.
+static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedFloat64Array:
+	var defs: PackedFloat64Array = tables[0]
+	var indexes: Dictionary = tables[2]
+	var d := world.commander
+	var c := world.db.rules.camp
+	var level := clampi(d.vigor_level, 0, c.vigor_damage_percent.size() - 1)
+	var inc := world.siege.incidents
+	if (
+		inc == null
+		or inc.hard
+		or inc.friendly_only
+		or inc.gate_broken
+		or inc.fallen
+		or inc.lost_squads
+		or inc.king_at
+		or inc.king_arrived
+		or inc.barn_gold
+		or inc.barn_taken
+		or inc.find_ready_at
+		or not inc.buildings.is_empty()
+		or not inc.sabotaged.is_empty()
+	):
+		return PackedFloat64Array()
+	var rules := inc.rules
+	var out := PackedFloat64Array(
+		[
+			d.rules.attacker_health_percent,
+			d.rules.march_speed,
+			d.rules.formation_pace,
+			SideStats.enemy_soldier_pace(world),
+			d.rules.wait_distance,
+			c.vigor_damage_percent[level],
+			c.vigor_guard_percent[level],
+			c.tent_damage_percent,
+			c.tent_guard_percent,
+			c.tent_level_percent,
+			c.smithy_armor,
+			c.guild_magic_percent,
+			c.barracks_rallies,
+			world.siege.catalog.number("access_spacing"),
+			rules.traitor_period_ticks,
+			inc.traitor_frequency_percent,
+			rules.traitor_chance,
+			rules.traitor_chance_cap,
+			inc.traitor_bonus,
+			rules.traitor_death_bonus,
+			rules.saboteur_period_ticks,
+			rules.saboteur_chance,
+			rules.saboteur_damage_min,
+			rules.saboteur_damage_max,
+			rules.saboteur_silence_ticks,
+			roundi(world.siege.catalog.number("bearer_armor")),
+			world.siege.catalog.number("bearer_health_percent")
+		]
+	)
+	for kind in kinds():
+		if kind not in SiegeSession.ADMITTED:
+			out.append_array(PackedFloat64Array([-1, 0, 0, 0]))
+			continue
+		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
+		if s == null:
+			return PackedFloat64Array()
+		var stats := SiegeSession._definition(s, world.db)
+		if stats.is_empty():
+			return PackedFloat64Array()
+		var label := "%s:1" % kind
+		if indexes.has(label):
+			return PackedFloat64Array()
+		indexes[label] = indexes.size()
+		defs.append_array(stats)
+		out.append_array(
+			PackedFloat64Array(
+				[
+					indexes[label],
+					s.def.morale,
+					EnemyCamp.BRANCHES.find(s.def.branch),
+					SideStats.entry_march(world, s, d.rules.march_speed)
+				]
+			)
+		)
+	tables[0] = defs
+	for kind in ENGINES:
+		var m := SiegeMachine.new(
+			1,
+			world.siege.catalog.machines[kind],
+			0,
+			Vector2(world.siege.fortress.x + 100, world.bounds.get_center().y)
+		)
+		SiegeSession.Towers.append_machine(m, out)
+	return out

@@ -32,6 +32,8 @@ struct BattleDefinition {
 };
 
 struct BattleCombatRules {
+	int64_t bearer_armor = 0;
+	double bearer_health = 0;
 	int64_t crit_aim_ticks = 0, crit_aimed = 0, crit_cap = 0, crit_busy = 0, crit_flank = 0;
 	int64_t crit_rear = 0, crit_broken = 0, crit_elite_guard = 0, crit_shock = 0, crit_shock_cap = 0;
 	int64_t powder_cost = 0, crystal_cap = 0, supply_armor = 0, player_team = 0;
@@ -125,6 +127,7 @@ struct BattleSquad {
 	BattleDrill drill;
 	int64_t hero_bonus = 0, veteran_resolve = 0;
 	int64_t wall_section = -1;
+	int64_t carried_engine = -1;
 	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;
 	std::vector<int64_t> wall_modules, wall_walk_path;
 	std::vector<BattleKey> members;

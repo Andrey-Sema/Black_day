@@ -34,9 +34,9 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	constexpr int slots = 8;
 	const auto places = wall_places;
 	auto &sq = w.squads[index];
-	if (sq.members.empty() || sq.team != 0 || sq.wall_section >= 0) return false;
+	if (sq.members.empty() || (sq.team != 0 && !defense.active) || sq.wall_section >= 0) return false;
 	const auto &s = w.sections[size_t(section)];
-	if (s.hp <= 0 || s.captured || s.tower_bonus) return false;
+	if (s.hp <= 0 || (s.captured && sq.team == 0) || s.tower_bonus) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
 	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return false;
 	auto &o = orders[index];
@@ -162,7 +162,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 }
 
 bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section, bool inside) {
-	if ((sq.team == 1 && !expedition.enabled) || sq.members.empty() || sq.key.id < 1 ||
+	if ((sq.team == 1 && !expedition.enabled && !defense.active) || sq.members.empty() || sq.key.id < 1 ||
 			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return false;
 	const auto index = size_t(sq.key.id - 1);
 	const auto body = size_t(sq.members.front().id - 1);

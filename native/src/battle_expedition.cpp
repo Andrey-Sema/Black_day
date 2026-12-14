@@ -9,7 +9,7 @@ using Machine = BattleMachine;
 
 bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
-	// After troop offers: field margin and three (price, machine template) rows.
+	// After troop offers: field margin and four (price, machine template) rows.
 	if (p.size() < 18 || !(p[p.size() - 1] >= 0 && p[p.size() - 1] <= Camp::COUNT &&
 			p[p.size() - 1] == std::floor(p[p.size() - 1]))) return false;
 	const auto inherited = int64_t(p[p.size() - 1]);
@@ -25,7 +25,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 			response >= 1 && response <= 10000 && response == std::floor(response) &&
 			factor > 0 && factor <= 10)) return false;
 	const int64_t tail = camp_offset - 3 - int64_t(count);
-	const int64_t end_offers = tail - 1 - 3 * 18;
+	const int64_t end_offers = tail - 1 - 4 * 18;
 	if (end_offers < 15 || end_offers > 15 + 5 * 128 || (end_offers - 15) % 5 || p[0] != 1 ||
 			map.west || water.active()) return false;
 	for (int64_t i = 0; i < end_offers; ++i) {
@@ -62,7 +62,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 		auto &quote = e.purchases.emplace_back();
 		if (!decode_machine(quote.model, p.ptr() + i + 1) || quote.model.target_section != gate) return false;
 		const auto mode = quote.model.action;
-		if (mode != Machine::RAM && mode != Machine::LOB && mode != Machine::BALL) return false;
+		if (mode != Machine::RAM && mode != Machine::LOB && mode != Machine::BALL && mode != Machine::ACCESS_WORK) return false;
 		quote.cost = int64_t(p[i]);
 	}
 	e.response = int64_t(response);
@@ -74,7 +74,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 		const auto &a = w.actors[size_t(s.members.front().id - 1)];
 		const auto &def = w.definitions[size_t(a.def_id)];
 		if (s.team || s.wall_section >= 0 || s.anchor.x <= map.x + map.half ||
-				(def.tags & (BattleEvents::RANGED | BattleEvents::FLYER)) || orders[j].patrol) return false;
+				(def.tags & BattleEvents::FLYER) || orders[j].patrol) return false;
 		orders[j].patrol = true;
 		e.patrols.push_back(j);
 	}
@@ -352,6 +352,10 @@ void NativeSiegeSession::Core::intercept_engine(size_t i) {
 	const auto reach = d.reach + a.radius + 12;
 	if (s.anchor.distance_to(m->position) > reach * 0.9 || map.blocked(s.anchor, m->position, 0.0)) {
 		move_anchor(i, m->position, reach * 0.9 * 0.7);
+		return;
+	}
+	if (d.tags & BattleEvents::RANGED) {
+		shoot_engine(i,m,reach);
 		return;
 	}
 	BattleEvents events(w);

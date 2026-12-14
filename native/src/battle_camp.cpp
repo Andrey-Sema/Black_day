@@ -58,23 +58,23 @@ bool NativeSiegeSession::Core::can_build(int64_t kind, Vec point) {
 }
 
 // ExpeditionFront.restore_camp: the earlier day already paid for these
-// buildings. Keep original HP, use the game's stable building order and
+// buildings. Keep original HP, keep the original placement order and
 // validate placements before exposing the new owner.
 bool NativeSiegeSession::Core::restore_camp(const double *sites, size_t count) {
 	const auto &c = camp_works;
-	int last = -1;
 	for (size_t i = 0; i < count; ++i) {
 		const double *p = sites + 4 * i;
-		if (!(p[0] > last && p[0] < Camp::COUNT && p[0] == std::floor(p[0]) &&
+		if (!(p[0] >= 0 && p[0] < Camp::COUNT && p[0] == std::floor(p[0]) &&
 				std::abs(p[1]) <= 100000 && std::abs(p[2]) <= 100000 &&
 				p[3] >= 1 && p[3] <= double(c.hp) && p[3] == std::floor(p[3]))) return false;
-		last = int(p[0]);
+		const int last = int(p[0]);
+		if (c.ids[last]) return false;
 		if (last == Camp::WAREHOUSE && w.supplies < 0) return false;
 		const Vec point = vec(p[1], p[2]);
 		const Vec half = c.size * real_t(0.5);
 		const Rect box(point - half, c.size);
 		if (!expedition.camp.encloses(box)) return false;
-		for (int n = 0; n < last; ++n) {
+		for (int n = 0; n < Camp::COUNT; ++n) {
 			const auto *m = building(size_t(n));
 			if (m && box.grow(real_t(c.gap)).intersects(Rect(m->position - half, c.size))) return false;
 		}

@@ -32,7 +32,12 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	var stats: Dictionary = {}
 	var next := 0
 	for s in world.squads:
-		if not _ready_squad(s, rows.size() + 1) or world.get_squad(s.id) != s:
+		var patrol := (
+			world.assault_player != null
+			and world.assault_player.director != null
+			and world.assault_player.director.patrols.has(rows.size() + 1)
+		)
+		if not _ready_squad(s, rows.size() + 1, patrol) or world.get_squad(s.id) != s:
 			return {}
 		if s.hero_level >= world.db.rules.heroes.legend_level:
 			return {}
@@ -79,7 +84,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 				or world.units[next] != u
 				or world.get_unit(u.id) != u
 				or s.members[u.slot_index] != u
-				or not world.bounds.has_point(u.pos)
+				or world.clamp_to_field(u.pos) != u.pos
 			):
 				return {}
 			initial.append_array(PackedFloat64Array([u.id, u.pos.x, u.pos.y, u.z, u.hp, u.max_hp]))
@@ -140,7 +145,7 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> vo
 		out.append(piece)
 
 
-static func _ready_squad(s: SimSquad, id: int) -> bool:
+static func _ready_squad(s: SimSquad, id: int, patrol: bool) -> bool:
 	if (
 		s == null
 		or s.def == null
@@ -159,7 +164,7 @@ static func _ready_squad(s: SimSquad, id: int) -> bool:
 		or s.formation != FormationDef.Kind.TIGHT
 		or s.front_files != 0
 		or s.march_speed != 1.0
-		or s.stance != SimSquad.Stance.HOLD_GROUND
+		or s.stance != (SimSquad.Stance.AGGRESSIVE if patrol else SimSquad.Stance.HOLD_GROUND)
 		or s.mode != SimSquad.Mode.ADVANCE
 		or s.order != SimSquad.Order.NONE
 		or s.fire_mode != SimSquad.FireMode.AT_WILL
@@ -391,7 +396,11 @@ static func _relief(
 			return false
 		var type: int = indexes[key]
 		var def := templates.squads[type].def
-		if w.side_defs.get("%s/0" % kind) != def or def.flyer or def.has_tag(&"cavalry"):
+		if (
+			w.side_defs.get("%s/0" % kind) != def
+			or def.flyer
+			or (def.is_ranged() and def.has_tag(&"cavalry"))
+		):
 			return false
 		var lane := director._lane(wall, i)
 		var at := wall.face(wall.segments[lane], 0, step * (1 + i / 8))

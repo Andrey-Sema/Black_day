@@ -48,7 +48,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 14 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 15 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -127,7 +127,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	expedition.imported = expedition.enabled && !initial.is_empty();
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
 	if (defense.active) {
-		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale) return false;
+		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -244,7 +244,7 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 	s.drill.guard_percent = d.guard;
 	s.think_now = true;
 	s.anchor = s.previous = anchor;
-	s.facing = vec(d.team == 0 ? 1 : -1, 0);
+	s.facing = vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0);
 	s.projectile_damage_factor = d.projectile_guard;
 	auto &o = orders.emplace_back();
 	o.files = size_t((count + d.ranks - 1) / d.ranks);
@@ -274,9 +274,10 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
-	// Until the two-front director owns the first wave, the import is
-	// inspection-only. Refuse before mutating the clock, RNG or commands.
-	if (core_.defense.active || generation <= 0 || w.generation != uint64_t(generation) ||
+	// Only the supported opening march can advance. Stop before engaging
+	// unsupported campaign phases or consuming commands.
+	// A new director purchase must not be confused with an idle tick.
+	if ((core_.defense.active && (!core_.defense.ready || !commands.is_empty() || tick >= core_.defense.wave.next_wave)) || generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
@@ -449,8 +450,7 @@ Dictionary NativeSiegeSession::frame() const {
 	result["snapshot"] = data;
 	result["snapshot_hash"] = int64_t(Variant(data).hash());
 	if (core_.defense.active && w.tick == 0) {
-		DefensePlan plan;
-		if (plan.make(core_.defense,w,core_.map)) result["first_wave"] = plan.trace();
+		if (core_.defense.ready) result["first_wave"] = core_.defense.wave.trace();
 	}
 	return result;
 }

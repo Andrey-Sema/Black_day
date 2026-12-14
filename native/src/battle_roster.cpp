@@ -74,7 +74,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			if (k != FACE_X && k != FACE_Y && k != SPACING && k != BONUS_REACH &&
 					row[k] != std::floor(row[k])) return false;
 		}
-		if (row[SQUAD_ID] != double(w.squads.size() + 1) || row[STANCE] != 2 ||
+		if (row[SQUAD_ID] != double(w.squads.size() + 1) || (row[STANCE] != 0 && row[STANCE] != 2) ||
 				row[WALL] < -1 || row[PIECES] < 0 || row[PIECES] > 32 ||
 				row[GUARD] != double(d.guard) || row[RESOLVE] != 100 ||
 				row[SPACING] <= 0 || row[SPACING] > d.spacing ||
@@ -118,7 +118,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 			const auto *body = initial.ptr()+at;
 			const auto pos = vec(body[POS_X],body[POS_Y]);
 			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
-			if (body[ACTOR_ID] != double(key.id) || !map.bounds.has_point(pos) ||
+			if (body[ACTOR_ID] != double(key.id) || pos != pos.clamp(w.combat.field_min, w.combat.field_max) ||
 					body[ELEVATION] != (high ? map.height : 0) || body[MAX_HP] != double(d.hp) ||
 					body[HP] < 1 || body[HP] > body[MAX_HP] || body[HP] != std::floor(body[HP])) return false;
 			if (high) {
@@ -157,6 +157,7 @@ bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 		if (at + DEPLOYMENT > initial.size()) return false;
 		const auto *row = initial.ptr() + at;
 		const auto &d = roster[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
+		if (row[STANCE] != (orders[size_t(s.key.id - 1)].patrol ? 0 : 2)) return false;
 		if (row[WALL] != double(s.wall_section) || row[PIECES] != double(s.wall_modules.size()) ||
 				row[BONUS_REACH] != (s.wall_section >= 0 ? wall_reach : 0) ||
 				(s.wall_section >= 0 && row[SPACING] != std::min(d.spacing, d.radius * wall_ratio))) return false;

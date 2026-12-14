@@ -174,7 +174,12 @@ static func _hardware(
 ) -> bool:
 	var siege := world.siege
 	var c := siege.catalog
-	if orders.size() > 12:
+	var count := orders.size()
+	if existing:
+		count = siege.machines.size()
+		if world.assault_player != null:
+			count -= world.assault_player.field_camp.entries.size()
+	if count < 0 or count > 12:
 		return false
 	data.append_array(
 		PackedFloat64Array(
@@ -184,13 +189,13 @@ static func _hardware(
 				roundi(c.number("engine_aim_moves")),
 				c.number("troop_engine_damage"),
 				SiegeOrders.ARROW_TRAVEL,
-				siege.machines.size() if existing else orders.size()
+				count
 			]
 		)
 	)
 	if existing:
-		for m in siege.machines:
-			append_machine(m, data)
+		for i in count:
+			append_machine(siege.machines[i], data)
 		return true
 	for raw: Variant in orders:
 		if not raw is Array or (raw as Array).size() != 3:

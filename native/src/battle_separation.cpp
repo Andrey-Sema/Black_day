@@ -12,7 +12,7 @@ void NativeSiegeSession::Core::squeeze(size_t i) {
 	auto &o = orders[i];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
-	bool unsafe = s.team != 1 || airborne(a) || s.wall_section >= 0;
+	bool unsafe = s.team != (defense.active ? 0 : 1) || airborne(a) || s.wall_section >= 0;
 	if (!unsafe) {
 		for (auto j : anchors.query(s.anchor, 261)) {
 			const auto &other = w.squads[j];
@@ -103,7 +103,7 @@ bool NativeSiegeSession::Core::separate() {
 		const auto to = (from + m.shoved).clamp(w.combat.field_min, w.combat.field_max);
 		// Only defenders have fixed slots. Climbers share the standing walk.
 		const bool high = a.z > 0 && s.wall_section >= 0;
-		if (high && s.team == 0) continue;
+		if (high && (s.team == 0 || !s.wall_modules.empty())) continue;
 		auto moved = high ? map.walk(a.position, to, a.radius) : (flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius));
 		if (!flies(a) && a.z <= 0) moved = water.step(from, moved, a.radius);
 		if (moved == from) continue;

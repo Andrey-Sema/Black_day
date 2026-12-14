@@ -27,7 +27,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 	if (
 		e.director == null
 		or e.field_camp == null
-		or not e.field_camp.entries.is_empty()
 		or e.garrison_response == null
 		or not e.prioritize_keep
 		or not e.hired.is_empty()
@@ -38,7 +37,9 @@ static func configuration(w: SimWorld) -> Dictionary:
 	):
 		return {}
 	for squad in w.squads:
-		if squad.stance != SimSquad.Stance.HOLD_GROUND:
+		var aggressive := e.director.patrols.has(squad.id)
+		var stance := SimSquad.Stance.AGGRESSIVE if aggressive else SimSquad.Stance.HOLD_GROUND
+		if squad.stance != stance:
 			return {}
 	# The saved catalog is sparse from C++'s perspective. Keep original slots.
 	var quotes: Array[StringName] = []
@@ -51,6 +52,8 @@ static func configuration(w: SimWorld) -> Dictionary:
 		"offers": quotes,
 		"defender_powder": e.defender_powder
 	}
+	if not preload("res://src/sim/siege/siege_session_logistics.gd").configure(w, config):
+		return {}
 	if not e.director.patrols.is_empty():
 		config["patrols"] = e.director.patrols
 		config["policy"] = e.director.policy
@@ -81,7 +84,7 @@ static func _fresh_works(s: SiegeBattle) -> bool:
 		or s.corners != null
 		or not s.shots.is_empty()
 		or not s.tasks.is_empty()
-		or s.machines.size() != StoryAssault.KIT.size()
+		or s.machines.size() < StoryAssault.KIT.size()
 	):
 		return false
 	for m in s.machines:
@@ -91,7 +94,7 @@ static func _fresh_works(s: SiegeBattle) -> bool:
 			or m.ready_at != 0
 			or m.shots != 0
 			or m.heat_until != 0
-			or m.profile.id not in StoryAssault.KIT
+			or (m.profile.id not in StoryAssault.KIT and m.profile.id != &"camp_works")
 		):
 			return false
 	for t: SiegeTower in s.towers.values():
@@ -104,7 +107,7 @@ static func _fresh_works(s: SiegeBattle) -> bool:
 
 
 static func encode_camp(
-	world: SimWorld, config: Dictionary, packet: PackedFloat64Array
+	world: SimWorld, config: Dictionary, packet: PackedFloat64Array, player: StoryAssault
 ) -> PackedFloat64Array:
 	var rules := world.db.rules.camp
 	var policy: Variant = config.get("policy", ExpeditionDirector.Plan.RAID)
@@ -151,7 +154,8 @@ static func encode_camp(
 	var sites: Dictionary = layout
 	if sites.size() != health.size():
 		return PackedFloat64Array()
-	for kind: StringName in sites:
+	var order := sites.keys() if player == null else player.field_camp.entries.keys()
+	for kind: StringName in order:
 		var hp: Variant = health.get(String(kind))
 		if not hp is int or hp < 1 or hp > rules.building_hp:
 			return PackedFloat64Array()

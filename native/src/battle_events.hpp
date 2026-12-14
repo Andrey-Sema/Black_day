@@ -151,7 +151,10 @@ private:
 				counter(*b, *a);
 				return APPLIED;
 			}
-			damage = rounded(double(damage) * (1.0 + ad.charge_bonus * rush));
+			// A champion sidesteps the lance: normal hit, same charge event,
+			// shock and run counter reset (Combat.melee_attack).
+			if (bs.spirit.role != BattleSpirit::CAPTAIN)
+				damage = rounded(double(damage) * (1.0 + ad.charge_bonus * rush));
 			between(CHARGE, *a, *b, damage);
 			shock(bs, w.combat.charge_shock_cap, w.combat.charge_shock);
 		}
@@ -480,6 +483,10 @@ private:
 		if (!b.alive) return;
 		const auto &rules = w.combat;
 		if (b.team == rules.player_team && rules.rewards) amount = positive(amount - rules.supply_armor);
+		if (bs.carried_engine >= 0) {
+			const auto armored = positive(amount-rules.bearer_armor);
+			amount = positive(rounded(double(armored)*100.0/(100.0+rules.bearer_health)));
+		}
 		if (bs.guard_until > w.tick) amount = positive(rounded(double(amount) * rules.guard_damage_factor));
 		amount = positive(amount * 100 / std::max<int64_t>(10, 100 + bs.drill.guard_percent) - bs.drill.armor);
 		if (bs.spirit.role == BattleSpirit::CAPTAIN) amount = positive(amount * rules.hero_ward / 100);

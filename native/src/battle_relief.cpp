@@ -17,7 +17,7 @@ bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
 	if (due != std::floor(due) || count != std::floor(count) || count < 0 || count > 3 ||
 			at + 5 * int64_t(count) > data.size()) return false;
 	if (due == 0) return count == 0;
-	if (due < 400 || due > 1800 || map.back.empty() || map.west || !expedition.patrols.empty()) return false;
+	if (due < 400 || due > 1800 || map.back.empty() || map.west) return false;
 	relief_deadline = int64_t(due);
 	size_t total = w.actors.size();
 	for (int i = 0; i < int(count); ++i) {
@@ -30,7 +30,7 @@ bool NativeSiegeSession::Core::read_relief(const F &data, int64_t &at) {
 				!w.sections[size_t(lane)].front || !map.bounds.has_point(at_point) ||
 				baseline != std::floor(baseline) || baseline < 0 || baseline > 1000) return false;
 		const auto &d = roster[size_t(type)];
-		if (d.team != 0 || !(w.definitions[size_t(type)].tags & BattleEvents::INFANTRY)) return false;
+		if (d.team != 0 || !(w.definitions[size_t(type)].tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY))) return false;
 		total += size_t(d.size);
 		if (total > 2400) return false;
 		relief.push_back({size_t(type),size_t(lane),at_point,int64_t(baseline)});

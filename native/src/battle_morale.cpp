@@ -199,7 +199,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		s.facing = -front_of(s);
 		auto &o = orders[i];
 		o.turn = {};
-		o.target = o.focus = -1;
+		o.task = o.target = o.focus = -1;
 		o.marching = o.direct = o.seeking = o.retreat = o.every_tick = false;
 		o.progress = {};
 		o.mode = 4;

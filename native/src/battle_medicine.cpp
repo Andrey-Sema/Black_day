@@ -62,7 +62,7 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	}
 	if (a.z > 0) return; // assigned rampart slot
 	const bool flies = airborne(a);
-	auto destination = flies ? point : map.goal(a.position,point,a.radius);
+	auto destination = flies ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
 	if (destination != point) stop = 0;
 	if (!flies && water.active()) {
 		auto leg = water.goal(a.position,destination.clamp(w.combat.field_min,w.combat.field_max),a.radius);
@@ -88,7 +88,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	const auto &r = morale;
 	std::vector<Vector2> guarded;
 	bool in_melee = false;
-	if (!ranged && !orders[i].seeking) {
+	if (!ranged && !orders[i].seeking && orders[i].wave.lane < 0) {
 		for (auto j : anchors.query(s.anchor, r.guard_reach + 1)) {
 			const auto &b = w.squads[j];
 			if (j == i || s.team != b.team || b.routed || b.members.empty()) continue;

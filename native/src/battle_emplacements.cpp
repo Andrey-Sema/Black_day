@@ -179,7 +179,14 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 		target = &m;
 		nearest = gap;
 	}
-	if (!target) return;
+	if (target) shoot_engine(i,target,reach);
+}
+
+void NativeSiegeSession::Core::shoot_engine(size_t i, const BattleMachine *target, double reach) {
+	const auto &o = orders[i];
+	const auto &s = w.squads[i];
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const auto &d = w.definitions[a.def_id];
 	auto ready = [&](const BattleActor &u) {
 		return !u.withdrawing && !u.cooldown_ticks && u.position.distance_to(target->position) <= reach &&
 				!map.blocked(u.position, target->position, u.z);
@@ -209,7 +216,7 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 }
 
 bool NativeSiegeSession::Core::warfare() {
-	if (map.west) return corner_fire();
+	if (map.west && !defense.active) return corner_fire();
 	if (w.towers.empty() && w.salvos.empty() && w.machines.empty() && w.traps.empty()) return true;
 	BattleEvents combat(w);
 	BattleStructures structures(combat);
@@ -217,7 +224,10 @@ bool NativeSiegeSession::Core::warfare() {
 	BattleSiege siege(fire);
 	auto damage = [&](BattleKey key, int64_t amount) { return wall_damage(key, amount); };
 	BattleMarch column(siege, map);
-	for (auto &m : w.machines) if (!column.advance(m, damage)) return false;
+	for (auto &m : w.machines) {
+		if (defense.active && m.bearers >= 0 && carried(m)) continue;
+		if (!column.advance(m, damage)) return false;
+	}
 	const auto cap = [](const Tower &t) { return t.max_hp; };
 	for (auto &t : w.towers) {
 		if (t.on_field || t.hp <= 0 || w.sections[size_t(t.section)].captured) continue;

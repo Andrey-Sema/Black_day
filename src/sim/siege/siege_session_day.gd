@@ -3,7 +3,8 @@ extends RefCounted
 ## Start from an assault already accepted by CampaignBattle.begin. No live
 ## SimWorld is stored. The terminal conversion runs only after a finished tick.
 
-const RECEIPT := 1
+const RECEIPT := 2
+const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 
 var session: SiegeSession
 var _db: GameDB
@@ -59,7 +60,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
 	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
-	if not _army(result, r) or not _fort(result, r):
+	if not _army(result, r) or not _fort(result, r) or not Logistics.restore(result, r):
 		return false
 	var supplies := result.supplies
 	supplies.powder = r.powder

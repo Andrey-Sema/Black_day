@@ -59,6 +59,10 @@ class BattleMarch {
 	}
 
 	Vec goal(const M &m, const BattleSection &s) const {
+		if (map.west && !s.front && !s.horizontal) {
+			const auto end = s.center.x-float(map.half+m.reach);
+			return Vec(std::max(map.bounds.position.x+18.0f,end),s.center.y);
+		}
 		return s.center + Vec(float(map.half + m.reach), 0);
 	}
 
@@ -131,7 +135,8 @@ class BattleMarch {
 					}
 				}
 			}
-			if (m.position.x <= m.march_x) m.march_speed = 1;
+			const bool west = map.west && !s->front && !s->horizontal;
+			if (west ? m.position.x >= m.march_x : m.position.x <= m.march_x) m.march_speed = 1;
 			const double slow = (m.slow_until > w.tick ? 0.55 : 1.0) * (m.march_speed * w.siege_rules.engine_pace);
 			m.position = m.position.move_toward(m.goal, float(m.speed * slow / 20.0));
 			if (m.position.is_equal_approx(m.goal)) {

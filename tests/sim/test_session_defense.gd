@@ -146,3 +146,38 @@ func test_camp_and_first_two_front_purchases_against_real_director() -> void:
 	var again: PackedInt64Array = owner.frame()["first_wave"]
 	assert_true(observed == again)
 	assert_true(Recorder.new().capture(source, GEN) == owner.snapshot())
+
+
+func test_first_wave_march_and_bearers_under_fire() -> void:
+	var source := _defense()
+	var original := Recorder.new().capture(source, GEN)
+	var owner := SiegeSession.start_defense(source, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_true(owner == null)
+		return
+	if owner == null:
+		fail("First wave unsupported")
+		return
+	var reference := _defense()
+	for i in 685:
+		reference.step()
+		if not owner.step() or owner.snapshot() != Recorder.new().capture(reference, GEN):
+			fail("First wave mismatch: tick %d" % (i + 1))
+			return
+		if i == 0:
+			assert_eq(reference.units.size(), 132)
+			assert_eq(reference.siege.machines.size(), 9)
+		if i == 509:
+			assert_eq(reference.get_squad(17).wall_section, 60)
+			assert_true(reference.siege.fortress.segment(60).captured)
+			assert_eq(reference.get_squad(18).wall_section, -1)
+		if i == 599:
+			assert_eq(reference.get_squad(17).wall_section, -1)
+			assert_eq(reference.get_squad(18).wall_section, 60)
+	assert_true(reference.get_squad(17).target_squad_id > 0)
+	assert_false(reference.siege.machines[4].active())
+	assert_eq(reference.tick + 1, reference.commander.next_wave)
+	var before := owner.snapshot()
+	assert_false(owner.step())
+	assert_true(owner.snapshot() == before)
+	assert_true(Recorder.new().capture(source, GEN) == original)

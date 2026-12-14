@@ -142,7 +142,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 } // namespace
 
 bool DefenseRules::load(const godot::PackedFloat64Array &p) {
-	if (p.size()!=28+62) return false;
+	if (p.size()<28+62) return false;
 	int64_t i = 28;
 	bool ok = true;
 	auto get = [&](double lo = 0,double hi = 1000000) {
@@ -165,7 +165,7 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	for (auto &value : troops) value = get(1);
 	types = get(7,25);
 	for (auto &value : muster) value = get(0,double(types-1));
-	return ok && i == p.size();
+	return ok && i == 90;
 }
 
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
