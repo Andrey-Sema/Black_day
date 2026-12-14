@@ -1,5 +1,6 @@
 #pragma once
 #include "battle_water.hpp"
+#include "battle_magic.hpp"
 #include "battle_state.hpp"
 #include "battle_grid.hpp"
 #include "separation_kernel.hpp"
@@ -18,9 +19,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 7; }
+	int64_t owner_version() const { return 8; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -34,8 +35,11 @@ private:
 		int64_t armor, hp, team, guard;
 		double projectile_guard, speed, pace, spacing;
 		int64_t ranks, size;
+		double aura_range = 0;
+		int64_t aura_percent = 0;
+		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE };
 	struct Orders {
 		BattleTravelProgress progress;
 		bool squeezing = false;
@@ -61,6 +65,9 @@ private:
 		BattleWater water;
 		SpiritRules morale;
 		bool configure_morale(const F &care);
+		BattleMagic spells;
+		bool configure_magic(const F &spellbook);
+		void cast(size_t index);
 		bool assess_morale();
 		bool recover(size_t index);
 		godot::Vector2 front_of(const BattleSquad &s) const;
@@ -97,7 +104,7 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {
@@ -117,6 +124,24 @@ private:
 		godot::Vector2 watch;
 		bool definitions(const F &data);
 		bool spawn(const F &data);
+		bool enlist(size_t type, godot::Vector2 anchor, int64_t count);
+		struct Expedition {
+			struct Offer { size_t type; int64_t cost, baseline; };
+			std::vector<Offer> offers;
+			std::vector<size_t> reserves;
+			std::vector<int64_t> hired;
+			godot::Rect2 camp, court;
+			int64_t gold = 0, spent = 0, room = 0;
+			int64_t pulse = 0, limit = 0;
+			double step = 0, reach = 0;
+			bool enabled = false;
+		} expedition;
+		bool configure_expedition(const F &packet);
+		bool allowed_expedition_order(const I &commands);
+		bool hire(size_t offer);
+		BattleMachine *engine(int64_t id);
+		void command_engine(int64_t id, int64_t section);
+		void respond();
 		bool advance(const I &commands);
 		void think_squad(size_t index);
 		bool soldiers(size_t squad);

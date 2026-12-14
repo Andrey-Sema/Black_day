@@ -74,7 +74,8 @@ void NativeSiegeSession::Core::compact() {
 		const auto old = members.size();
 		members.erase(std::remove_if(members.begin(), members.end(),
 				[&](const auto &key) { return !w.actors[size_t(key.id - 1)].alive; }), members.end());
-		if (members.empty() || old == members.size()) continue;
+		if (members.empty()) { s.hunter = false; continue; }
+		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
 		orders[j].files = (members.size() + ranks - 1) / ranks;
@@ -105,7 +106,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	}
 	const bool routed_target = !lost && o.target > 0 && w.squads[size_t(o.target - 1)].routed;
 	const bool decide = s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
-	if (o.seeking && decide && storm_keep(i)) return;
+	if (!expedition.enabled && o.seeking && decide && storm_keep(i)) return;
 	if (o.focus > 0) {
 		fight(i, decide);
 		return;
@@ -381,7 +382,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (expedition.enabled && !allowed_expedition_order(commands)) return false;
 	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (expedition.enabled && commands[i] >= HIRE) break;
 		const auto op = commands[i], id = commands[i + 1];
 		if (op == ATTACK) {
 			if (i || commands.size() != 4 || commands[3] != 0 || !attack_order(id, commands[2])) return false;
@@ -414,6 +417,14 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (commands[i] == HIRE) {
+			if (!hire(size_t(commands[i + 1]))) { w.aborted = true; return false; }
+			break;
+		}
+		if (commands[i] == ADVANCE_ENGINE || commands[i] == HOLD_ENGINE) {
+			command_engine(commands[i + 1], commands[i] == HOLD_ENGINE ? -1 : commands[2]);
+			break;
+		}
 		const auto op = commands[i], id = commands[i + 1];
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
@@ -448,11 +459,13 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 		operate_gate(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE);
 	}
+	if (expedition.enabled) respond();
 	if (!assess_morale()) {
 		w.aborted = true;
 		return false;
 	}
 	for (size_t i = 0; i < w.squads.size(); ++i) {
+		cast(i);
 		treat(i);
 		const auto previous = w.squads[i].facing;
 		orders[i].slot_right = Vec(-previous.y, previous.x);
@@ -517,7 +530,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		return false;
 	}
 	held = holding == 2 ? held + 1 : 0;
-	if (!keep_hp || held >= required || !(teams & 1)) winner = 1;
+	if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT; }))) winner = 0;
@@ -530,6 +543,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 }
 
 bool NativeSiegeSession::Core::night_step(const I &commands) {
+	if (expedition.enabled && !commands.is_empty()) return false;
 	if (commands.size() && (commands.size() != 2 ||
 			commands[0] != TOGGLE_REPAIR || commands[1] != -1)) return false;
 	w.events.clear();

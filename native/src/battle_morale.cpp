@@ -133,7 +133,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.members.empty() || (w.tick + s.key.id) % r.check_ticks) continue;
 		auto &m = s.spirit;
 		m.led = false;
-		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range});
+		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, spells.active ? spells.aura_range : 0.0});
+		int64_t blessing = 0;
 		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
 		int64_t pressure = 0;
 		for (auto j : anchors.query(s.anchor, reach + 1)) {
@@ -145,6 +146,10 @@ bool NativeSiegeSession::Core::assess_morale() {
 				if (d <= r.support_range * r.support_range && d < r.flank_range * r.flank_range &&
 						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
 				continue;
+			}
+			if (j != i && spells.aura_range > 0) {
+				const auto &source = roster[size_t(w.actors[size_t(other.members.front().id-1)].def_id)];
+				if (source.aura_range > 0 && d <= source.aura_range*source.aura_range) blessing += source.aura_percent;
 			}
 			const auto role = other.spirit.role;
 			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
@@ -170,10 +175,11 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
 		auto bonus = m.led ? r.command_resolve : 0;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
+		bonus += steady*blessing/100;
 		m.resolve = steady - losses - wounds * r.wound_penalty - std::min(pressure,r.pressure_cap)
 				- s.shock + std::min(support,r.support_cap) + bonus;
 		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
-		if (m.resolve > r.rout_resolve) continue;
+		if (m.resolve > r.rout_resolve || roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].steadfast) continue;
 		s.routed = true;
 		m.alarm = m.routed_at = w.tick;
 		m.broken = m.resolve <= r.broken_resolve;

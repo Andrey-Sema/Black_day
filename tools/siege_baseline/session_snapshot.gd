@@ -266,4 +266,15 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		for id: int in ids:
 			out.append(id)
 			out.append(w.morale.escaped[id])
+		for actor in w.units:
+			out.append(actor.cursed_until)
+		for squad in w.squads:
+			out.append_array(
+				PackedInt64Array([squad.surge_at, squad.surge_until, squad.support_ready])
+			)
+	if w.assault_player != null:
+		var e := w.assault_player
+		out.append_array(PackedInt64Array([e.gold_left(), e.spent, e.room_left(), e.hired.size()]))
+		for hired in e.hired:
+			out.append(hired.id)
 	return out

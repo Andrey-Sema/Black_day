@@ -93,7 +93,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 			const auto &b = w.squads[j];
 			if (j == i || s.team != b.team || b.routed || b.members.empty()) continue;
 			const auto &unit = w.actors[size_t(b.members.front().id-1)];
-			if (b.spirit.role != BattleSpirit::MEDIC && !(w.definitions[size_t(unit.def_id)].tags & BattleEvents::RANGED)) continue;
+			if (b.spirit.role != BattleSpirit::MEDIC && !(w.definitions[size_t(unit.def_id)].tags & (BattleEvents::RANGED | BattleEvents::MAGE))) continue;
 			if (b.anchor.distance_to(s.anchor) <= r.guard_reach) guarded.push_back(b.anchor);
 		}
 		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
@@ -117,6 +117,8 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 			factor = r.fit[size_t(a.def_id)*r.types+size_t(other.def_id)];
 			if (b.spirit.initial > 1 && int64_t(b.members.size())*2 <= b.spirit.initial)
 				factor *= r.weakened_pull*r.weakened_pull;
+			if (b.members.size() >= 3 && (w.definitions[size_t(a.def_id)].tags & BattleEvents::MAGIC_FIRE))
+				factor *= spells.crowd_pull*spells.crowd_pull;
 		}
 		if (b.routed) factor *= r.routed_push*r.routed_push;
 		distance *= factor;

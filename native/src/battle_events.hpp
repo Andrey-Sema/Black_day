@@ -98,6 +98,10 @@ private:
 	bool roll(int64_t chance) { return chance > 0 && bounded(100) < chance; }
 
 	public:
+	// Godot randi_range draws nothing when its limits are equal.
+	int64_t surge_wait(int64_t low, int64_t high) {
+		return low + (high > low ? bounded(uint32_t(high-low+1)) : 0u);
+	}
 	// The caller resolves melee_possible on the current revision of the map.
 	Result strike(BattleKey source, BattleKey target, bool backup, bool possible,
 			const siege_shadow::Map *layout = nullptr, const std::vector<size_t> *nearby = nullptr) {

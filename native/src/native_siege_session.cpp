@@ -30,24 +30,24 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison", "care"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care) {
-	if (h.size() != 8 || h[0] != 7 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign) {
+	if (h.size() != 8 || h[0] != 8 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !water.initialize(rules, map.west ? 45 : 42, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
@@ -112,7 +112,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care)) return false;
+	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) || !configure_expedition(campaign)) return false;
 	if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -191,43 +191,52 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 		const int64_t count = int64_t(data[i + 3]);
 		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size ||
 				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > 2400) return false;
-		const bool flying = (w.definitions[size_t(data[i])].tags & BattleEvents::FLYER) != 0;
-		if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
 		teams |= 1 << d.team;
-		anchors.insert(anchor, w.squads.size());
-		auto &s = w.squads.emplace_back();
-		s.key = {i / 4 + 1, w.generation};
-		s.team = d.team;
-		s.drill.guard_percent = d.guard;
-		s.think_now = true;
-		s.anchor = s.previous = anchor;
-		s.facing = vec(d.team == 0 ? 1 : -1, 0);
-		s.projectile_damage_factor = d.projectile_guard;
-		auto &o = orders.emplace_back();
-		o.files = size_t((count + d.ranks - 1) / d.ranks);
-		for (size_t n = 0; n < size_t(count); ++n) {
-			auto pos = slot(s, d, o.files, n);
-			if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
-			if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
-			for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
-			max_body_radius = std::max(max_body_radius, d.radius);
-			bodies.insert(pos, w.actors.size());
-			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
-			s.members.push_back(key);
-			auto &a = w.actors.emplace_back();
-			a.key = key;
-			a.squad_id = s.key.id;
-			a.position = pos;
-			a.team = d.team;
-			a.def_id = int64_t(data[i]);
-			a.hp = a.max_hp = d.hp;
-			a.radius = d.radius;
-			a.armor = d.armor;
-			a.alive = true;
-			motion.emplace_back().previous = pos;
-		}
+		if (!enlist(size_t(data[i]), anchor, count)) return false;
 	}
 	return teams == 3;
+}
+
+// Both bootstrap and later reinforcements append to the same stable-ID arenas.
+// No pointers into these vectors may survive between steps.
+bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count) {
+	const auto &d = roster[type];
+	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
+	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
+	anchors.insert(anchor, w.squads.size());
+	auto &s = w.squads.emplace_back();
+	s.key = {int64_t(w.squads.size()), w.generation};
+	s.hunter = (w.definitions[type].tags & BattleEvents::HUNTER) != 0;
+	s.team = d.team;
+	s.drill.guard_percent = d.guard;
+	s.think_now = true;
+	s.anchor = s.previous = anchor;
+	s.facing = vec(d.team == 0 ? 1 : -1, 0);
+	s.projectile_damage_factor = d.projectile_guard;
+	auto &o = orders.emplace_back();
+	o.files = size_t((count + d.ranks - 1) / d.ranks);
+	for (size_t n = 0; n < size_t(count); ++n) {
+		auto pos = slot(s, d, o.files, n);
+		if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
+		if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
+		max_body_radius = std::max(max_body_radius, d.radius);
+		bodies.insert(pos, w.actors.size());
+		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
+		s.members.push_back(key);
+		auto &a = w.actors.emplace_back();
+		a.key = key;
+		a.squad_id = s.key.id;
+		a.position = pos;
+		a.team = d.team;
+		a.def_id = int64_t(type);
+		a.hp = a.max_hp = d.hp;
+		a.radius = d.radius;
+		a.armor = d.armor;
+		a.alive = true;
+		motion.emplace_back().previous = pos;
+	}
+	return true;
 }
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
@@ -242,7 +251,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		++rejected_;
 		return false;
 	}
-	committed_commands_ += !commands.is_empty() && commands[0] >= MOVE && commands[0] <= RETREAT ? 1 : commands.size() / 2;
+	committed_commands_ += !commands.is_empty() && ((commands[0] >= MOVE && commands[0] <= RETREAT) || commands[0] == ADVANCE_ENGINE) ? 1 : commands.size() / 2;
 	event_count_ += int64_t(w.events.size());
 	for (const auto &e : w.events) {
 		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {
@@ -354,6 +363,13 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			if (!s.members.empty()) put({s.key.id,m.resolve,m.led,s.routed,m.broken,m.routed_at,m.calm,m.rallies,m.rally_until,m.alarm});
 		}
 		for (const auto &s : w.squads) if (s.spirit.escaped) put({s.key.id,s.spirit.escaped});
+		for (const auto &a : w.actors) if (a.alive) values.push_back(a.cursed_until);
+		for (const auto &s : w.squads) if (!s.members.empty()) put({s.surge_at,s.surge_until,s.support_ready});
+	}
+	if (c.expedition.enabled) {
+		const auto &e = c.expedition;
+		put({e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
+		values.insert(values.end(), e.hired.begin(), e.hired.end());
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

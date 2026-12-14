@@ -1,0 +1,193 @@
+#include "native_siege_session.h"
+#include "battle_events.hpp"
+
+namespace blackday {
+using siege_shadow::vec;
+using siege_shadow::rect;
+using Vec = godot::Vector2;
+using Machine = BattleMachine;
+
+bool NativeSiegeSession::Core::configure_expedition(const F &p) {
+	if (p.size() == 1 && p[0] == 0) return true;
+	if (p.size() < 15 || p.size() > 15 + 3 * 16 || (p.size() - 15) % 3 || p[0] != 1 ||
+			map.west || water.active() || !w.towers.empty() || !w.traps.empty()) return false;
+	for (int64_t i = 0; i < p.size(); ++i) {
+		if (!(std::abs(p[i]) <= 1000000.0)) return false;
+		if ((i < 3 || i >= 12) && p[i] != std::floor(p[i])) return false;
+	}
+	if (p[1] < 0 || p[2] < 0 || p[2] > 128 || p[3] < 1 || p[3] > 1000 ||
+			p[6] < 1 || p[7] < 1 || p[10] < 1 || p[11] < 1 || p[12] < 1 ||
+			p[13] < 1 || p[13] > 10000 || p[14] < 1 || p[14] > 128) return false;
+	auto &e = expedition;
+	e.camp = rect(p[4], p[5], p[6], p[7]);
+	e.court = rect(p[8], p[9], p[10], p[11]);
+	if (!map.bounds.encloses(e.camp) || !map.bounds.encloses(e.court) ||
+			double(e.camp.position.x) <= map.x + map.half || e.camp.size.x * e.camp.size.y / (p[3]*p[3]) > 4096) return false;
+	e.gold = int64_t(p[1]);
+	e.room = int64_t(p[2]);
+	e.step = p[3];
+	e.pulse = int64_t(p[12]);
+	e.reach = p[13];
+	e.limit = int64_t(p[14]);
+	for (int64_t i = 15; i < p.size(); i += 3) {
+		if (p[i] < 0 || size_t(p[i]) >= roster.size() || roster[size_t(p[i])].team != 1 || p[i + 1] < 1) return false;
+		for (const auto &other : e.offers) if (other.type == size_t(p[i])) return false;
+		e.offers.push_back({size_t(p[i]), int64_t(p[i + 1]), int64_t(p[i + 2])});
+	}
+	for (const auto &m : w.machines) {
+		if (m.action == Machine::ACCESS_WORK || m.action == Machine::CAMP) return false;
+	}
+	w.combat.player_team = 1;
+	e.enabled = true;
+	return true;
+}
+
+BattleMachine *NativeSiegeSession::Core::engine(int64_t id) {
+	for (auto &m : w.machines) {
+		if (m.key.id == id && m.phase < Machine::ACCESS && m.hp > 0) return &m;
+	}
+	return nullptr;
+}
+
+// Keep expedition authority and quotes separate from ordinary lab commands.
+bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
+	if (commands.is_empty()) return true;
+	const auto op = commands[0], id = commands[1];
+	if (op == HIRE) {
+		const auto &e = expedition;
+		if (commands.size() != 2 || id < 0 || size_t(id) >= e.offers.size() ||
+				int64_t(e.hired.size()) >= e.room) return false;
+		const auto &quote = e.offers[size_t(id)];
+		return quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
+	}
+	if (op == HOLD_ENGINE) return commands.size() == 2 && engine(id);
+	if (op == ADVANCE_ENGINE) {
+		return commands.size() == 4 && commands[3] == 0 && engine(id) &&
+				commands[2] >= 0 && size_t(commands[2]) < w.sections.size() && w.sections[size_t(commands[2])].hp > 0;
+	}
+	if (op == MARCH_KEEP || op < FREE_FIRE || op == TOGGLE_REPAIR || op > VOLLEY) return false;
+	if (op >= MOVE && op <= RETREAT) return commands.size() == 4 && first(id) && first(id)->team == 1;
+	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (commands[i] != FREE_FIRE && commands[i] != HOLD_FIRE && commands[i] != VOLLEY) return false;
+		const auto *a = first(commands[i + 1]);
+		if (!a || a->team != 1) return false;
+	}
+	return true;
+}
+
+void NativeSiegeSession::Core::command_engine(int64_t id, int64_t section) {
+	auto &m = *engine(id);
+	if (section < 0) {
+		m.ordered = false;
+		return;
+	}
+	if (m.ordered && m.target_section == section) return;
+	if (m.target_section != section) {
+		m.phase = Machine::APPROACH;
+		m.aim = {};
+		m.aim_moves = 0;
+		m.goal = {};
+	}
+	m.target_section = section;
+	m.ordered = true;
+	m.moved_at = w.tick;
+}
+
+// StoryAssault._muster: centre first, then column-major. A paid order with
+// no free ground is consumed without charging gold or allocating any ID.
+bool NativeSiegeSession::Core::hire(size_t offer) {
+	auto &e = expedition;
+	const auto &q = e.offers[offer];
+	const auto &d = roster[q.type];
+	const auto center = e.camp.get_center();
+	const auto safe = map.bounds.grow(real_t(-d.radius));
+	BattleSquad shape;
+	shape.anchor = center;
+	shape.facing = {-1, 0};
+	const size_t files = size_t((d.size + d.ranks - 1) / d.ranks);
+	auto fits = [&](Vec at) {
+		for (size_t n = 0; n < size_t(d.size); ++n) {
+			const auto point = at + slot(shape, d, files, n) - center;
+			if (!safe.has_point(point)) return false;
+			for (size_t j : bodies.query(point, d.radius + max_body_radius + 1)) {
+				const auto &b = w.actors[j];
+				if (!b.alive) continue;
+				const double clearance = d.radius + b.radius;
+				if (point.distance_squared_to(b.position) < clearance * clearance) return false;
+			}
+		}
+		return true;
+	};
+	auto accept = [&](Vec at) {
+		if (!enlist(q.type, at, d.size)) return false;
+		auto &s = w.squads.back();
+		s.spirit.initial = d.size;
+		s.spirit.baseline = q.baseline;
+		e.hired.push_back(s.key.id);
+		e.spent += q.cost;
+		return true;
+	};
+	if (fits(center)) return accept(center);
+	const int rows = int(std::ceil(e.camp.size.y / e.step));
+	const int columns = int(std::ceil(e.camp.size.x / e.step));
+	for (int x = 0; x < columns; ++x) {
+		for (int y = 0; y < rows; ++y) {
+			const auto at = e.camp.position + vec(x + 0.5, y + 0.5) * real_t(e.step);
+			if (e.camp.has_point(at) && fits(at)) return accept(at);
+		}
+	}
+	return true;
+}
+
+// StoryGarrisonResponse.update. Reactive reserves see only grounded enemy
+// anchors physically inside the court. Match nearest first, then stable ID.
+void NativeSiegeSession::Core::respond() {
+	auto &e = expedition;
+	if (w.tick % e.pulse) return;
+	size_t intruder = w.squads.size();
+	const double limit = e.reach * e.reach;
+	double best = limit;
+	e.reserves.clear();
+	for (size_t i : anchors.query(keep, e.reach + 1)) {
+		const auto &s = w.squads[i];
+		if (s.members.empty() || s.routed || s.wall_section >= 0 || !e.court.has_point(s.anchor)) continue;
+		const auto &a = w.actors[size_t(s.members.front().id - 1)];
+		if (airborne(a)) continue;
+		const double square = keep.distance_squared_to(s.anchor);
+		if (s.team == 1) {
+			if (square < best || (square == best && intruder != w.squads.size() && i < intruder)) {
+				intruder = i;
+				best = square;
+			}
+			continue;
+		}
+		const auto &o = orders[i];
+		if (square <= limit && !keep.is_equal_approx(s.anchor) && !(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED) &&
+				!o.marching && !o.seeking && o.focus < 0 && !s.spirit.returning) e.reserves.push_back(i);
+	}
+	if (intruder == w.squads.size()) return;
+	const auto foe = w.squads[intruder].anchor;
+	std::sort(e.reserves.begin(), e.reserves.end(), [&](size_t x, size_t y) {
+		const auto left = foe.distance_squared_to(w.squads[x].anchor);
+		const auto right = foe.distance_squared_to(w.squads[y].anchor);
+		return left < right || (left == right && x < y);
+	});
+	const auto intercept = keep.lerp(foe, real_t(0.55));
+	for (size_t n = 0; n < std::min(e.reserves.size(), size_t(e.limit)); ++n) {
+		const auto i = e.reserves[n];
+		auto &s = w.squads[i];
+		auto &o = orders[i];
+		const double r = w.actors[size_t(s.members.front().id - 1)].radius;
+		const auto margin = vec(r, r);
+		const auto point = intercept + vec(0, (double(n) - 1.5) * r * 2);
+		o.destination = point.clamp(e.court.position + margin, e.court.get_end() - margin);
+		o.facing = o.destination.direction_to(foe);
+		if (o.facing.is_zero_approx()) o.facing = {1, 0};
+		o.target = -1;
+		o.progress = {};
+		o.seeking = o.direct = true;
+		s.think_now = true;
+	}
+}
+
+} // namespace blackday
