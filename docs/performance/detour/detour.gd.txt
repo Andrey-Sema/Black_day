@@ -1,0 +1,57 @@
+func detour(
+	origin: Vector2,
+	destination: Vector2,
+	radius: float,
+	danger: DangerMap = null,
+	cut_through: bool = false
+) -> Vector2:
+	var nearest := INF
+	var blocking := Rect2()
+	solids()  # refreshes the merged blocks
+	if _blocks.is_empty():
+		return destination
+	# Reject only disjoint segment bounds. In map coordinates (|point| < 1e6) one pixel
+	# covers float32 subtraction, Rect2.abs/end and the rounded offsets used by _entry.
+	# Preserve edge contact and leave extreme coordinates on the original slab test.
+	var bounded := origin.length_squared() < 1.0e12 and destination.length_squared() < 1.0e12
+	var route := Rect2(origin, destination - origin).abs().grow(1.0)
+	for block in _blocks:
+		var area := block.grow(radius + 1.0)
+		if bounded and not area.intersects(route, true):
+			continue
+		if area.has_point(origin):
+			continue
+		var entry := _entry(area, origin, destination)
+		if entry >= 0.0 and entry < nearest:
+			nearest = entry
+			blocking = area
+	if nearest == INF:
+		return destination
+	var straight := origin.distance_to(destination)
+	if cut_through and straight > 1.0:
+		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))  # hack through
+	var best := origin  # walled in: stand (attackers then hack their way through)
+	var best_cost := INF
+	var ring := blocking.grow(DETOUR_MARGIN)
+	var corners: Array[Vector2] = [
+		ring.position,
+		Vector2(ring.end.x, ring.position.y),
+		ring.end,
+		Vector2(ring.position.x, ring.end.y)
+	]
+	for corner in corners:
+		if origin.distance_to(corner) < 6.0 or not fortress.bounds.has_point(corner):
+			continue  # already there, or no way round on that side
+		if _solid_at(corner, radius) or _entry(blocking, origin, corner) >= 0.0:
+			continue
+		if not fortress.ground_step(origin, corner, radius).is_equal_approx(corner):
+			continue  # an attached piece's corner can lie in the keep's own masonry
+		var cost := _leg_cost(origin, corner, danger)
+		cost += _remaining_detour(corner, destination, radius, blocking, corners, danger)
+		if cost < best_cost:
+			best = corner
+			best_cost = cost
+	if danger != null and best_cost - straight > BREAK_THROUGH and straight > 1.0:
+		# Up to the work's face, then FieldWorks.strike hacks at it (rams batter it).
+		return origin.lerp(destination, maxf(0.0, nearest - 2.0 / straight))
+	return best
