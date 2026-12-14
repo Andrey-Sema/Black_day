@@ -34,7 +34,7 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 			return false
 		var profile := world.db.get_unit(kinds[kind])
 		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
-	if not _camp(world, r):
+	if not _courtyard(world, r) or not _camp(world, r):
 		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
@@ -47,6 +47,25 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 	world.siege.incidents.gate_broken = r.gate_broken
 	# The masons' roll belongs to settlement, after the last combat RNG draw.
 	world.rng.state = r.rng
+	return true
+
+
+static func _courtyard(world: SimWorld, r: Dictionary) -> bool:
+	var rows := world.siege.works.buildings
+	var targets := world.siege.incidents.buildings
+	var hp: PackedInt64Array = r.yard
+	var disabled: PackedInt64Array = r.sabotage
+	if hp.size() != 2 * rows.size():
+		return false
+	for i in rows.size():
+		var b := rows[i]
+		if hp[2 * i] != targets.find(b.kind) or hp[2 * i + 1] < 0 or hp[2 * i + 1] > b.max_hp:
+			return false
+		b.hp = hp[2 * i + 1]
+	for name in disabled:
+		if name < 0 or name >= targets.size() or targets[name] in world.siege.incidents.sabotaged:
+			return false
+		world.siege.incidents.sabotaged.append(targets[name])
 	return true
 
 

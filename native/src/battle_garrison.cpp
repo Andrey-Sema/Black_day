@@ -169,7 +169,7 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	auto &actor = w.actors[body];
 	const auto anchor = sq.anchor;
 	const auto files = orders[index].files;
-	const auto spacing = roster[size_t(actor.def_id)].spacing;
+	const auto spacing = formation_spacing(index,roster[size_t(actor.def_id)]);
 	const double padding = actor.radius + 18.0 + double((sq.members.size() - 1) / files) * spacing;
 	std::vector<godot::Vector2> original;
 	for (const auto &key : sq.members) original.push_back(w.actors[size_t(key.id - 1)].position);
@@ -187,6 +187,7 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + padding);
 	}
 	auto clear = [&](godot::Vector2 point) {
+		if (!defense.clear(point,actor.radius)) return false;
 		// Breaches are rare. Avoid overwriting a borrowed grid-query result when
 		// the collapse is itself triggered inside a target/impact iteration.
 		for (const auto &other : w.actors) {

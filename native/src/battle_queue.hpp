@@ -16,7 +16,7 @@ godot::Vector2 line_up(const Session &session, size_t index, godot::Vector2 entr
 		const auto &other = w.squads[j];
 		const auto &b = w.actors[size_t(other.members.front().id - 1)];
 		const auto files = orders[j].files;
-		const double spacing = roster[size_t(b.def_id)].spacing;
+		const double spacing = session.formation_spacing(j,roster[size_t(b.def_id)]);
 		return formation::WaitingSquad{other.key.id,other.anchor,b.radius,double(files)*spacing,
 				b.radius + double((other.members.size()-1)/files)*spacing};
 	};

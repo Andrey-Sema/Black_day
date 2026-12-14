@@ -88,7 +88,7 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or not p.books.is_empty()
 		or not p.doctrine.is_empty()
 		or p.bow_school_stage
-		or p.smithy_working
+		or not _courtyard(w)
 		or p.found_gold
 		or w.camp.opened
 	):
@@ -103,6 +103,39 @@ static func configuration(w: SimWorld) -> Dictionary:
 		if trap.ready_at or trap.spent or trap.heat_until:
 			return {}
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+# Forge-enabled day two: no upgraded smithy, additional named targets
+# or story modifiers. Authored placement order is not the sabotage order.
+static func _courtyard(w: SimWorld) -> bool:
+	var rows := w.siege.works.buildings
+	var inc := w.siege.incidents
+	if not inc.sabotaged.is_empty():
+		return false
+	if rows.is_empty():
+		return not w.supplies.smithy_working and inc.buildings.is_empty()
+	if (
+		not w.supplies.smithy_working
+		or w.commander.raid
+		or w.commander.camp_day != 2
+		or w.siege.powder_hp != 0
+		or inc.buildings != PackedStringArray(["market", "smithy"])
+		or rows.size() != 3
+	):
+		return false
+	var expected := PackedStringArray(["house", "market", "smithy"])
+	for b in rows:
+		var index := expected.find(b.kind)
+		if (
+			index < 0
+			or not b.point.is_finite()
+			or b.hp <= 0
+			or b.hp > b.max_hp
+			or not w.siege.fortress.courtyard_bounds().encloses(SiegeBuilding.footprint(b.point))
+		):
+			return false
+		expected.remove_at(index)
+	return expected.is_empty()
 
 
 static func _day_camp(w: SimWorld) -> bool:

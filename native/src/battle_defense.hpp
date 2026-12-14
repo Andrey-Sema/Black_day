@@ -43,6 +43,16 @@ struct NativeDefense {
 	int64_t bonus_hp = 0, vigor_damage = 0, vigor_guard = 0, tent_damage = 0;
 	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;
 	double melee_factor = 0, march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
+	struct Outbuilding {
+		godot::Vector2 point;
+		int64_t hp = 0, name = -1;
+	};
+	std::vector<Outbuilding> yard;
+	int64_t decoy_ticks = 0;
+	double decoy_distance = 0, decoy_sweep = 0;
+	std::vector<int64_t> sabotaged;
+	godot::Vector2 half_size;
+	bool clear(godot::Vector2 landing, double margin) const;
 	struct Incidents {
 		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
 		int64_t sabotage_period = 0, sabotage = 0, low = 0, high = 0, silence = 0;

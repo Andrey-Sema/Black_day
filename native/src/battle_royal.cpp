@@ -49,6 +49,7 @@ bool NativeSiegeSession::Core::royal_aid() {
 			const auto files = size_t((def.size + def.ranks - 1) / def.ranks);
 			for (size_t n = 0; n < size_t(def.size); ++n) q.original_slots.push_back(slot(shape,def,files,n));
 			auto clear = [&](godot::Vector2 at) {
+				if (!defense.clear(at,def.radius)) return false;
 				for (const auto j : bodies.query(at, def.radius + max_body_radius)) {
 					const auto &body = w.actors[j];
 					if (!body.alive || body.z > 0) continue;

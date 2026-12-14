@@ -104,7 +104,7 @@ void NativeSiegeSession::Core::board(size_t index, const BattleSection &section)
 			anchor = site - vec(width, 0);
 		}
 	}
-	o.wall_spacing = std::min(d.spacing, first_body.radius * wall_ratio);
+	o.wall_spacing = std::min(formation_spacing(index,d), first_body.radius * wall_ratio);
 	o.wall_files = 1 + size_t(std::floor(std::max(0.0,length - 2 * first_body.radius) / std::max(1.0,o.wall_spacing)));
 	o.marching = o.seeking = o.retreat = o.direct = o.every_tick = false;
 	o.target = o.focus = -1;

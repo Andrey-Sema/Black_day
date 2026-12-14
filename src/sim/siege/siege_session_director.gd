@@ -101,7 +101,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
-		or not inc.buildings.is_empty()
+		or inc.buildings.size() > 2
 		or not inc.sabotaged.is_empty()
 	):
 		return PackedFloat64Array()
@@ -258,6 +258,18 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			out.append(DataConvert.to_int(t["spent"]))
 		for weight in d.intel.lanes:
 			out.append(weight)
+		# Building HP and footprint order are the battle's. The named
+		# sabotage targets use the separate CampaignBattle ordering.
+		var yard := world.siege.works.buildings
+		out.append(yard.size())
+		if not yard.is_empty():
+			out.append(SiegeBuilding.SIZE.x * 0.5)
+			out.append(SiegeBuilding.SIZE.y * 0.5)
+			for b in yard:
+				out.append(inc.buildings.find(b.kind))
+				out.append(b.point.x)
+				out.append(b.point.y)
+				out.append(b.hp)
 	if d.raid:
 		out.append_array(
 			PackedFloat64Array(
@@ -277,4 +289,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					[ENGINES.find(m.profile.id), m.target_section, m.pos.x, m.pos.y, m.hp]
 				)
 			)
+	out.append(d.rules.decoy_ticks)
+	out.append(d.rules.decoy_distance)
+	out.append(d.rules.decoy_sweep)
 	return out

@@ -98,7 +98,7 @@ V NativeSiegeSession::Core::around(size_t i, V goal, V geometric) {
 	if ((w.tick+s.key.id)%10) return geometric;
 	const auto offset = goal-s.anchor;
 	const double length = offset.length();
-	const double half = std::max(a.radius,double(o.files)*roster[size_t(a.def_id)].spacing*0.5);
+	const double half = std::max(a.radius,double(o.files)*formation_spacing(i,roster[size_t(a.def_id)])*0.5);
 	if (length < half+32) return geometric;
 	const V direction = offset / real_t(length);
 	const V across(direction.y,-direction.x);

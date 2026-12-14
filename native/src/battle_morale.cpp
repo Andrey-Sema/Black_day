@@ -202,6 +202,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		auto steady = r.base + m.baseline;
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
 		auto bonus = s.veteran_resolve + (m.led ? r.command_resolve : 0);
+		if (orders[i].layout == 1) bonus -= loose_penalty;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		if (orders[i].wave.grace_until > w.tick) bonus += defense.incident.boost;
 		bonus += steady*blessing/100;

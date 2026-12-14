@@ -422,6 +422,16 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 						]
 					)
 				)
+		var yard := w.siege.works.buildings
+		if not yard.is_empty():
+			for b in yard:
+				out.append(incidents.buildings.find(b.kind))
+				out.append(_bits(b.point.x))
+				out.append(_bits(b.point.y))
+				out.append(b.hp)
+			out.append(incidents.sabotaged.size())
+			for kind in incidents.sabotaged:
+				out.append(incidents.buildings.find(kind))
 	if w.front != null and w.morale != null and w.front.faction_id == "barons":
 		out.append(w.front.raised)
 		for n: Array in w.siege.notices:

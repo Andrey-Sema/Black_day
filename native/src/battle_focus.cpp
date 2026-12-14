@@ -138,7 +138,7 @@ bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec
 	}
 	const auto offset = wanted - point;
 	if (offset.length() > leash) wanted = point + offset.normalized() * real_t(leash);
-	return walk_body(i, wanted, 0.5, d.pace);
+	return walk_body(i, wanted, 0.5, formation_speed(size_t(a.squad_id-1),d));
 }
 
 // UnitAI.fire_volley. If any live member is reloading, in melee or out of
@@ -156,7 +156,7 @@ bool NativeSiegeSession::Core::fire_volley(size_t i) {
 		if (!target || (distance <= 22 && a.z == target->z &&
 				!map.blocked(a.position, target->position, a.z))) return true;
 		const auto &d = roster[size_t(a.def_id)];
-		if (s.wall_section < 0 && dist(a.position, slot(s, d, o.files, n)) >= d.spacing) return true;
+		if (s.wall_section < 0 && dist(a.position, slot(s, d, o.files, n)) >= formation_spacing(i,d)) return true;
 		salvo.emplace_back(a.key, target->key);
 	}
 	BattleEvents events(w);

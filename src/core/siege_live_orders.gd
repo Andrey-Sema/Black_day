@@ -63,6 +63,19 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		)
 		for id in move.squad_ids:
 			p.append_array(PackedInt64Array([id, move.arrangement]))
+	elif cmd is AttackCommand or cmd is SetFormationCommand:
+		var selected := cmd as SquadCommand
+		if cmd is AttackCommand and (cmd as AttackCommand).queued:
+			return p
+		var focus := cmd is AttackCommand
+		var argument := (
+			(cmd as AttackCommand).target_id
+			if focus
+			else int((cmd as SetFormationCommand).formation)
+		)
+		p.append_array(PackedInt64Array([C.SELECT_TARGET if focus else C.SET_RANKS, argument]))
+		for id in selected.squad_ids:
+			p.append_array(PackedInt64Array([id, 0]))
 	elif cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		for id in fire.squad_ids:

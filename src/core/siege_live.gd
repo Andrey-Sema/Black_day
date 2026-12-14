@@ -112,6 +112,40 @@ func present(w: SimWorld, events: Array[SimEvent]) -> bool:
 	return true
 
 
+## On a private tick-zero candidate only. Rebuild from the original inputs,
+## not a projected frame. Publish at command boundaries (for validation)
+## and regularly to drain the bounded event queue. Do not replay old effects.
+func restore(w: SimWorld, target_tick: int, orders: Array[SimCommand], checksum: String) -> bool:
+	if (
+		owner == null
+		or w.tick != 0
+		or applied != 0
+		or target_tick < 0
+		or target_tick > w.siege.assault_end
+	):
+		return false
+	var next := 0
+	while true:
+		while next < orders.size() and orders[next].queued_at <= w.tick:
+			var order := orders[next]
+			if order.queued_at != w.tick or order.queued_order != next or not queue(w, order):
+				return false
+			next += 1
+		if w.tick == target_tick:
+			break
+		var end := mini(w.tick + 32, target_tick)
+		if next < orders.size():
+			end = mini(end, orders[next].queued_at)
+		for i in end - w.tick:
+			if not advance(w):
+				return false
+		var discarded: Array[SimEvent] = []
+		if not present(w, discarded) or w.tick != end:
+			return false
+	w.events.clear()
+	return next == orders.size() and preload("res://src/core/siege_proof.gd").claim(w) == checksum
+
+
 func settle(state: CampaignState, w: SimWorld) -> bool:
 	if (
 		winner == SimWorld.NO_WINNER

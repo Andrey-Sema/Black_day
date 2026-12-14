@@ -1,4 +1,5 @@
 #include "battle_defense.hpp"
+#include <godot_cpp/variant/rect2.hpp>
 #include <cmath>
 #include <cstring>
 
@@ -49,6 +50,16 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	mana = int64_t(p[22]);
 	gold = int64_t(p[26]);
 	active = true;
+	return true;
+}
+
+// Outbuildings keep a landing clear, not a movement path. A destroyed
+// one is no longer an obstacle, but remains present for settlement.
+bool NativeDefense::clear(godot::Vector2 landing, double margin) const {
+	for (const auto &b : yard) {
+		const godot::Rect2 footprint(b.point - half_size,half_size * 2.0f);
+		if (b.hp > 0 && footprint.grow(real_t(margin)).has_point(landing)) return false;
+	}
 	return true;
 }
 

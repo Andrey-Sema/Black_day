@@ -320,15 +320,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto drill = r.seed+d.waves;
 	if (ranged >= 6 && ranged > riders*2) shape = 6; // SCREEN
 	else if (riders >= 3) shape = 1;
-	else if (opening) {
+	else if (opening || drill%5 == 4) {
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3) shape = 1;
-	else if (drill%5 >= 4) return false;
 	else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
-		if (shape != 4 && shape != 9) return false;
+		if (shape == 0) return false;
 	}
 	if (!d.waves) purchases(*this,d);
 	else {
@@ -397,18 +396,28 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	int formed = 0;
 	for (auto kind : {SWORD,RONDASH,CROSSBOW,MILITIA}) {
 		if (spent+r.troops[kind] > limit) continue;
-		if (kind != MILITIA && kind != SWORD) return false;
+		if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 6)) return false; // loose files
 		spent += r.troops[kind];
-		// Both swordsman and militia lack shield, armored and polearm tags.
-		double depth = 140+45, lateral = 0;
+		// AttackPlan.place: at most four ranks are paid by this drill.
+		// A rondashier leads with a shield, ranged units stay 155px back.
+		double depth = 140+(kind == RONDASH ? 0 : kind == CROSSBOW ? 155 : 45), lateral = 0;
 		if (shape==2 || shape==8 || shape==11) {
-			if (formed) {
-				depth += 88;
-				lateral = shape==11 ? -90 : -75;
-			}
-		} else if (formed) return false;
-		else if (shape==6) depth = kind==MILITIA ? 250 : 140;
-		else if (shape==4) depth += 110*1.1;
+			const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
+			depth += row*88;
+			lateral = (formed-(row+1)*row/2-row*0.5)*150;
+			if (shape==11) lateral *= 1.2;
+			if (shape==8 && formed==3) lateral *= 0.5;
+		} else if (shape==6) {
+			if (formed || kind == RONDASH) return false;
+			depth = kind==MILITIA ? 250 : 140;
+		} else if (shape==3) {
+			depth += formed*110*0.6;
+			lateral = (formed-2)*150*0.7;
+		} else {
+			const int file = ((formed+1)/2)*(formed%2 == 1 ? 1 : -1);
+			lateral = file*150;
+			if (shape==4) depth += 110*1.1-std::abs(file)*110*0.55;
+		}
 		++formed;
 		const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
 		const auto point = vec(edge+60-900+8+depth-140,y);

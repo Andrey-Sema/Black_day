@@ -56,7 +56,7 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 		}
 	} else if (!(s.team == 1 && s.spirit.role == BattleSpirit::CAPTAIN && s.spirit.initial == 1)) {
 		const auto files = orders[size_t(a.squad_id-1)].files;
-		const auto depth = double((s.members.size()-1)/files)*d.spacing + d.radius;
+		const auto depth = double((s.members.size()-1)/files)*formation_spacing(size_t(a.squad_id-1),d) + d.radius;
 		point = (s.anchor - s.facing*real_t(depth+52)).clamp(w.combat.field_min,w.combat.field_max);
 		stop = 8;
 	}

@@ -128,7 +128,7 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	assert_true(army[0].anchor != start)
 	assert_eq(army[0].order, SimSquad.Order.MOVE)
 	var before := scene.runner.live.owner.snapshot()
-	scene._hud.action_requested.emit(&"formation_loose")
+	scene._hud.action_requested.emit(&"stance_aggressive")
 	await _frames(2)
 	assert_eq(scene.replay.commands.size(), 2)
 	assert_eq(w._pending.size(), 0)
@@ -143,6 +143,25 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	await _frames(2)
 	assert_eq(army[0].order, SimSquad.Order.ATTACK_MOVE)
 	assert_eq(w.cpp_ticks, 47)
+	scene._hud.action_requested.emit(&"formation_loose")
+	await _frames(2)
+	scene.runner.start(3)
+	scene.runner.collect()
+	assert_eq(scene.replay.commands.size(), 4)
+	for id in ids:
+		assert_eq(w.get_squad(id).formation, FormationDef.Kind.LOOSE)
+	var foe := w.allied_squads(0)[0].members[0]
+	var foot := BattleSpace.project(foe.pos, foe.z)
+	_order_at(BattleSpace.body_rect(foe, foot).get_center())
+	await _frames(2)
+	scene.runner.start(5)
+	scene.runner.collect()
+	assert_eq(scene.replay.commands.size(), 5)
+	assert_true(scene.replay.commands.back() is AttackCommand)
+	for id in ids:
+		assert_eq(w.get_squad(id).order, SimSquad.Order.ATTACK)
+		assert_true(w.get_squad(id).order_target_id > 0)
+	assert_eq(w.cpp_ticks, 55)
 	assert_empty(w.validate())
 	scene._save_battle()
 	var save := BattleSave.read(path)
@@ -155,12 +174,29 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 		fail("could not resume a native movement save")
 		return
 	assert_true(scene.world != w)
-	assert_true(scene.runner.live == null)
-	assert_eq(scene.world.tick, 47)
-	assert_eq(scene.replay.commands.size(), 3)
-	assert_eq(scene.world.checksum(), expected.checksum())
+	if scene.runner.live == null:
+		fail("native save resumed without its owner")
+		return
+	var resumed := scene.world
+	assert_eq(resumed.tick, 55)
+	assert_eq(resumed.cpp_ticks, 55)
+	assert_true(resumed.cpp_generation > w.cpp_generation)
+	assert_eq(scene.replay.commands.size(), 5)
+	assert_eq(BattleSave.Proof.claim(resumed), save.checksum)
+	assert_empty(resumed.validate())
+	assert_eq(scene.runner.collect().size(), 0)
 	scene.runner.start(3)
 	scene.runner.collect()
 	for i in 3:
 		expected.step()
+	assert_eq(resumed.cpp_ticks, 58)
+	assert_true(BattleSave.Proof.matches(expected, BattleSave.Proof.claim(resumed)))
+	# Disabling opt-in before loading uses the original replay, never a second
+	# solver during the preceding native job.
+	scene._save_battle()
+	scene.experimental_assault = false
+	assert_true(scene._load_battle(path, true))
+	await _frames(2)
+	assert_true(scene.runner.live == null)
+	assert_eq(scene.world.tick, 58)
 	assert_eq(scene.world.checksum(), expected.checksum())

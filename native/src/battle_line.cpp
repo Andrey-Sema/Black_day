@@ -118,7 +118,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		if (picked[i] || !a || !files || s.team != 1 || s.routed || s.wall_section >= 0 ||
 				s.climb_machine >= 0) return false;
 		picked[i] = true;
-		const auto spacing = roster[size_t(a->def_id)].spacing;
+		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
 		origin += s.anchor;
 		direction += s.facing;
 		line.push_back({i, s.anchor, double(files)*spacing,

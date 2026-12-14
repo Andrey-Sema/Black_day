@@ -38,7 +38,7 @@ func _same(tick: int) -> bool:
 	return true
 
 
-func _play(command: MoveCommand, ticks: int) -> bool:
+func _play(command: SquadCommand, ticks: int) -> bool:
 	if not _runner.queue_command(command) or not _ref.queue_command(command):
 		fail("rejected %s t%d" % [command.get_kind(), command.tick])
 		return false
@@ -51,6 +51,32 @@ func _play(command: MoveCommand, ticks: int) -> bool:
 		for id in command.squad_ids:
 			var actual := _runner.world.get_squad(id)
 			var expected := _ref.get_squad(id)
+			if actual == null or expected == null:
+				if actual != expected:
+					fail("removed squad mismatch at t%d, id=%d" % [_ref.tick, id])
+					return false
+				continue
+			if (
+				actual.formation != expected.formation
+				or actual.order_target_id != expected.order_target_id
+				or actual.spacing() != expected.spacing()
+				or actual.projectile_damage_factor != expected.projectile_damage_factor
+				or actual.speed_factor != expected.speed_factor
+			):
+				fail(
+					(
+						"s%d t%d posture/focus mismatch f%d/%d target %d/%d"
+						% [
+							id,
+							_ref.tick,
+							actual.formation,
+							expected.formation,
+							actual.order_target_id,
+							expected.order_target_id
+						]
+					)
+				)
+				return false
 			if expected.order == SimSquad.Order.NONE or not expected.is_alive():
 				continue
 			if (
@@ -141,3 +167,73 @@ func test_column_and_wrapped_line_on_every_assault_squad() -> void:
 	if not _play(MoveCommand.create(1, ids, point, FormationPlan.Arrangement.COLUMN), 60):
 		return
 	assert_true(_play(MoveCommand.create(61, ids, Vector2(point.x - 215.25781, point.y)), 68))
+
+
+func test_loose_same_definition_and_attack_selected_squad() -> void:
+	if not _setup(71):
+		return
+	var army := _ref.allied_squads(1)
+	var ids := PackedInt32Array([army[3].id, army[0].id])
+	var point := army[0].anchor + Vector2(-124.375, 21.75)
+	if not _play(SetFormationCommand.create(1, ids, FormationDef.Kind.LOOSE), 8):
+		return
+	if not _play(MoveCommand.create(9, ids, point), 45):
+		return
+	if not _play(SetFormationCommand.create(54, ids, FormationDef.Kind.TIGHT), 7):
+		return
+	var target := _ref.allied_squads(0)[1]
+	assert_true(_play(AttackCommand.create(61, ids, target.id), 3740))
+
+
+func test_squad_focus_and_layout_invalid_inputs_do_not_change_members() -> void:
+	if not _setup(1785):
+		return
+	var army := _ref.allied_squads(1)
+	var target := _ref.allied_squads(0)[0]
+	var ids := PackedInt32Array([army[0].id])
+	var mixed := PackedInt32Array([army[0].id, target.id])
+	var before := _runner.live.owner.snapshot()
+	for bad: SimCommand in [
+		AttackCommand.create(1, ids, target.id, true),
+		AttackCommand.create(1, ids, army[1].id),
+		AttackCommand.create(1, ids, 999999),
+		AttackCommand.create(1, mixed, target.id),
+		SetFormationCommand.create(1, mixed, FormationDef.Kind.LOOSE),
+		SetFormationCommand.create(1, PackedInt32Array([ids[0], ids[0]]), FormationDef.Kind.LOOSE),
+	]:
+		assert_false(_runner.queue_command(bad))
+		assert_true(_runner.live.owner.snapshot() == before)
+		assert_eq(_runner.world._pending.size(), 0)
+	var everybody := PackedInt32Array()
+	for squad in army:
+		everybody.append(squad.id)
+	assert_false(
+		_runner.queue_command(SetFormationCommand.create(1, everybody, FormationDef.Kind.TURTLE))
+	)
+	assert_true(_play(AttackCommand.create(1, ids, target.id), 190))
+
+
+func test_turtle_on_a_late_purchased_shield_squad() -> void:
+	if not _setup(71):
+		return
+	for i in 100:
+		_ref.step()
+	_runner.start(100)
+	_runner.collect()
+	if not _same(100):
+		return
+	var hire := AssaultPlayerCommand.hire(101, &"pavise")
+	if not _runner.queue_command(hire) or not _ref.queue_command(hire):
+		fail("Ridge purchase rejected")
+		return
+	_ref.step()
+	_runner.start(1)
+	_runner.collect()
+	if not _same(101):
+		return
+	var squad := _ref.assault_player.hired.back() as SimSquad
+	var ids := PackedInt32Array([squad.id])
+	if not _play(SetFormationCommand.create(102, ids, FormationDef.Kind.TURTLE), 4):
+		return
+	assert_eq(_runner.world.get_squad(squad.id).formation, FormationDef.Kind.TURTLE)
+	assert_true(_play(AttackMoveCommand.create(106, ids, _ref.siege.keep.point), 500))

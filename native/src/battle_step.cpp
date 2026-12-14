@@ -33,7 +33,7 @@ bool NativeSiegeSession::Core::follow(size_t i, Vec point) {
 	if (s.anchor == s.previous && (distance <= a.radius * 0.35 ||
 			(distance <= a.radius * 1.2 && (a.still_ticks >= 2 || m.shoved.dot(point - a.position) < 0)))) return true;
 	const double catchup = 1 + 0.25 * std::min(1.0, distance / (a.radius * 3));
-	return walk_body(i, point, 0, (d.pace*orders[size_t(a.squad_id-1)].wave.pace)*catchup);
+	return walk_body(i, point, 0, (formation_speed(size_t(a.squad_id-1),d)*orders[size_t(a.squad_id-1)].wave.pace)*catchup);
 }
 
 bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, double pace) {
@@ -188,7 +188,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const bool ranged = w.definitions[a.def_id].tags & BattleEvents::RANGED;
 	const auto &d = roster[size_t(a.def_id)];
-	const double width = s.wall_section < 0 ? double(o.files) * d.spacing :
+	const double width = s.wall_section < 0 ? double(o.files) * formation_spacing(i,d) :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
 	const double reach = (ranged || o.seeking || o.patrol || o.wave.lane >= 0) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
@@ -291,6 +291,28 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	if (d.tags & BattleEvents::CAVALRY) return strike_wall(i);
 	const bool outside = curtain::outside(map, a.position);
 	if (!outside && a.position.x < map.x) {
+		// WallAssault: a closer living outbuilding takes precedence over
+		// the keep. This day-two courtyard has no powder store.
+		if (!defense.yard.empty()) {
+			const double reach = d.reach + a.radius + defense.half_size.x;
+			double best = reach*reach;
+			NativeDefense::Outbuilding *target = nullptr;
+			for (auto &b : defense.yard) {
+				const double distance = a.position.distance_squared_to(b.point);
+				if (b.hp <= 0 || distance >= best) continue;
+				best = distance;
+				target = &b;
+			}
+			if (target) {
+				motion[i].attacking = true;
+				if (!a.cooldown_ticks) {
+					a.cooldown_ticks = d.attack_interval;
+					target->hp = std::max<int64_t>(0,target->hp - d.damage);
+					blow(a,target->point);
+				}
+				return true;
+			}
+		}
 		if (w.powder_hp > 0 && dist(a.position, w.powder_position) < d.reach + a.radius + store_radius) {
 			motion[i].attacking = true;
 			if (!a.cooldown_ticks) {
@@ -450,7 +472,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	const double distance = target ? gap(a, *target) : siege_shadow::inf;
 	const bool melee = distance <= (ranged ? 22.0 : d.reach + (m.attacking ? 6.0 : 0.0)) &&
 			a.z == target->z && !map.blocked(a.position, target->position, a.z);
-	const bool shoot = !melee && ranged && dist(a.position, point) < roster[size_t(a.def_id)].spacing &&
+	const bool shoot = !melee && ranged && dist(a.position, point) < formation_spacing(size_t(a.squad_id-1),roster[size_t(a.def_id)]) &&
 			distance <= d.reach + (s.wall_section >= 0 ? wall_reach : 0) &&
 			(!balanced || airborne(a) || airborne(*target) || a.z > 0 || target->z > 0 || !map.blocked(a.position, target->position, 0));
 	const bool attacking = m.attacking;
@@ -504,6 +526,8 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS))
+		return selection(commands, false);
 	if (!commands.is_empty() && (commands[0] == LINE_MOVE || commands[0] == LINE_ATTACK))
 		return line_move(commands, false);
 	const bool imported_order = expedition.imported && !commands.is_empty();
@@ -552,6 +576,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS) {
+			if (!selection(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
 		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;

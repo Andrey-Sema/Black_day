@@ -73,3 +73,50 @@ func test_threaded_owner_steps_once_and_stops_on_stale_generation() -> void:
 
 func test_single_owner_reaches_terminal_tick_and_settles_once() -> void:
 	_play(false, true)
+
+
+func test_restore_rejects_a_bad_digest_and_keeps_held_order_single_use() -> void:
+	var db := GameDB.load_default(20)
+	var story := StoryProfile.new()
+	story.completed.append(db.story.start)
+	var state := story.prepare(db, "ridge_pass")
+	state.seed_value = 71
+	assert_true(CampaignBattle.begin(state, false))
+	var setup := CampaignBattle.scenario(state, db)
+	var active := SimRunner.new(BattleSetup.from_replay(db, setup), false)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(active.begin_assault(state, GEN))
+		return
+	assert_true(active.begin_assault(state, GEN))
+	var squad := active.world.allied_squads(1)[0]
+	var ids := PackedInt32Array([squad.id])
+	var cmds: Array[SimCommand] = [
+		MoveCommand.create(1, ids, squad.anchor + Vector2(-255.75, 52.125)),
+		SetFormationCommand.create(48, ids, FormationDef.Kind.LOOSE)
+	]
+	assert_true(active.queue_command(cmds[0]))
+	active.start(47)
+	active.collect()
+	assert_true(active.queue_command(cmds[1]))
+	var original := active.live.owner.snapshot()
+	var digest := BattleSave.Proof.claim(active.world)
+	var before := CampaignCodec.encode(state)
+	var bad := SimRunner.new(BattleSetup.from_replay(db, setup), false)
+	assert_true(bad.begin_assault(state, GEN + 1))
+	assert_false(bad.live.restore(bad.world, 47, cmds, digest + "0"))
+	assert_true(active.live.owner.snapshot() == original)
+	assert_eq(CampaignCodec.encode(state), before)
+	var good := SimRunner.new(BattleSetup.from_replay(db, setup), false)
+	assert_true(good.begin_assault(state, GEN + 2))
+	assert_true(good.live.restore(good.world, 47, cmds, digest))
+	assert_eq(good.world._pending.size(), 1)
+	assert_eq(good.world.cpp_ticks, 47)
+	assert_false(good.live.restore(good.world, 47, cmds, digest))
+	for runner in [active, good] as Array[SimRunner]:
+		runner.start(3)
+		runner.collect()
+		assert_eq(runner.world._pending.size(), 0)
+		assert_eq(runner.world.cpp_ticks, 50)
+		assert_eq(runner.world.get_squad(squad.id).formation, FormationDef.Kind.LOOSE)
+		assert_eq(runner.live.owner.frame().commands, 2)
+	assert_eq(BattleSave.Proof.claim(active.world), BattleSave.Proof.claim(good.world))

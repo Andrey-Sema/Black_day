@@ -93,6 +93,9 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.rally_until = int(r[at + 24])
 		s.wall_place = int(r[at + 25])
 		s.order = SimSquad.Order.NONE
+		s.order_target_id = -1
+		if s.formation != FormationDef.Kind.TIGHT:
+			s.set_formation(FormationDef.Kind.TIGHT, w.db.formations[FormationDef.Kind.TIGHT])
 		s.order_prioritize_keep = false
 		s.refresh_formation()
 		s.wall_modules.clear()
@@ -101,7 +104,14 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 	return true
 
 
-static func _orders(w: SimWorld, r: PackedFloat64Array) -> bool:
+static func _orders(w: SimWorld, r: PackedFloat64Array, status: PackedFloat64Array) -> bool:
+	for at in range(0, status.size(), 3):
+		var squad := w.get_squad(int(status[at]))
+		var layout := int(status[at + 1]) as FormationDef.Kind
+		if squad == null or not w.db.formations.has(layout):
+			return false
+		squad.set_formation(layout, w.db.formations[layout])
+		squad.order_target_id = int(status[at + 2])
 	for at in range(0, r.size(), 7):
 		var s := w.get_squad(int(r[at]))
 		if s == null:
@@ -260,7 +270,7 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	if (
 		not _actors(w, p.actors as PackedFloat64Array)
 		or not _squads(w, p.squads as PackedFloat64Array)
-		or not _orders(w, p.intents as PackedFloat64Array)
+		or not _orders(w, p.intents as PackedFloat64Array, p.stances as PackedFloat64Array)
 	):
 		return false
 	var modules: PackedFloat64Array = p.modules

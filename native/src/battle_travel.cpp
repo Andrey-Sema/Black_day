@@ -251,7 +251,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 		// SimSquad caches the lateral axis until the post-decision turn, even
 		// when _fight has already changed the requested forward direction.
 		const auto cached = formation::slot(s.anchor, s.facing, orders[i].slot_right,
-				int64_t(files), d.spacing, int64_t(n));
+				int64_t(files), formation_spacing(i,d), int64_t(n));
 		if (!body.withdrawing) {
 			++active;
 			total += body.position.distance_to(cached);
@@ -260,7 +260,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	}
 	const double scatter = total / double(std::max<size_t>(active, 1));
 	const bool transit = !flies && scatter >= 15.0 && (water.blocked(s.anchor, point, a.radius) || formation::narrow_gate(map, s.anchor, via,
-			a.radius, double(files) * d.spacing, [&](bool side, double line_x) {
+			a.radius, double(files) * formation_spacing(i,d), [&](bool side, double line_x) {
 				for (const auto &key : s.members) {
 					if ((w.actors[size_t(key.id - 1)].position.x < line_x) != side) return true;
 				}
@@ -277,7 +277,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	else if (!transit) factor *= 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
 	if (engaged) factor *= 0.4;
 	if (!flies) factor *= water.speed(s.anchor);
-	const double travel = std::min(d.speed * (d.pace * orders[i].wave.pace) * factor / 20.0, distance - stop);
+	const double travel = std::min(d.speed * (formation_speed(i,d) * orders[i].wave.pace) * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());
 	s.anchor = flies ? request : water.step(s.anchor, map.slide(s.anchor, map.step(s.anchor, request, a.radius), a.radius), a.radius);

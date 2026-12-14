@@ -134,6 +134,26 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
+		const auto sites = count(3);
+		if (sites) {
+			if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+			const double half_width = read(200,1), half_height = read(200,1);
+			d.half_size = vec(half_width,half_height);
+			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
+					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
+			for (int64_t j = 0; j < sites; ++j) {
+				const auto name = count(1,-1);
+				const double x = read(100000,-100000), y = read(100000,-100000);
+				const auto hp = count(100000,1);
+				const auto point = vec(x,y);
+				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
+				if (!ok || !yard.encloses(rect)) return false;
+				for (const auto &other : d.yard) {
+					if (name == other.name || rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
+				}
+				d.yard.push_back({point,hp,name});
+			}
+		}
 	}
 	if (d.raid) {
 		d.saboteur = count(n-1,7);
@@ -158,6 +178,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			m.hp = health;
 		}
 	}
+	d.decoy_ticks = count(100000,1);
+	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
 	if (!ok || at != p.size()) return false;
 	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return true; // inspection only for an unsupported strategy
 	size_t population = w.actors.size();
@@ -386,6 +408,16 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			s.facing = vec(1,0);
 		} else move_anchor(i,point,2.5);
 	} else {
+		if ((d.tags & (BattleEvents::CAVALRY|BattleEvents::FLYER)) == BattleEvents::CAVALRY) {
+			// CavalryDecoy.ride runs before choosing any engine to escort.
+			const auto lane = std::min(size_t(march.lane),map.front.size()-1);
+			const bool odd = (w.tick/defense.decoy_ticks+s.key.id)%2 != 0;
+			const auto y = map.front[lane].middle() + (odd ? -defense.decoy_sweep : defense.decoy_sweep);
+			const auto bait = vec(map.x+defense.decoy_distance,y).clamp(map.bounds.position,map.bounds.get_end());
+			o.mode = 0;
+			move_anchor(i,bait,12);
+			return;
+		}
 		double best = siege_shadow::inf;
 		bool pressing = false;
 		auto goal = vec(map.x+defense.wait,s.anchor.y);
@@ -534,12 +566,12 @@ void NativeSiegeSession::Core::incidents() {
 		operate_gate(gate,false,true);
 	}
 	auto sabotage = [&]() {
-		// This admission disallows field works and named building targets.
-		// Ring turrets are never on the sabotage list.
+		// Draw order: standing towers, castle, then named targets. Ring
+		// turrets never participate; a destroyed building remains named.
 		const auto fixed = w.towers.size()-size_t(turrets.count);
 		int64_t standing = 0;
 		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-		auto picked = dice.surge_wait(0,standing);
+		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
 		const bool blast = dice.surge_wait(0,1) == 0;
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];
@@ -548,7 +580,13 @@ void NativeSiegeSession::Core::incidents() {
 			else t.ready_at = std::max(t.ready_at,w.tick+q.silence);
 			return;
 		}
-		keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+		if (picked == 0) {
+			keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+		} else {
+			const auto name = picked - 1;
+			auto &targets = d.sabotaged;
+			if (std::find(targets.begin(),targets.end(),name) == targets.end()) targets.push_back(name);
+		}
 	};
 	if (w.tick%q.sabotage_period == 0 && roll(q.sabotage)) sabotage();
 	if (q.arrived || !q.king_at || w.tick < q.king_at) return;

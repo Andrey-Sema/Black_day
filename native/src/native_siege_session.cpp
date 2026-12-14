@@ -54,11 +54,11 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 19 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 20 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
-			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
-			!water.initialize(rules, (map.west ? 45 : 42) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
+			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
+			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
 			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
@@ -138,11 +138,11 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
-				rules[42] < 0 || rules[42] > 16 || rules[42] != std::floor(rules[42]) ||
-				rules[43] <= 14 || rules[44] < 0) return false;
-		windows = int64_t(rules[42]);
-		corner_z = rules[43];
-		window_reach = rules[44];
+				rules[52] < 0 || rules[52] > 16 || rules[52] != std::floor(rules[52]) ||
+				rules[53] <= 14 || rules[54] < 0) return false;
+		windows = int64_t(rules[52]);
+		corner_z = rules[53];
+		window_reach = rules[54];
 	}
 	w.mode = BattleState::Mode::AUTHORITATIVE;
 	return BattleEvents(w).ready();
@@ -226,9 +226,11 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 }
 
 Vector2 NativeSiegeSession::Core::slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const {
-	const double lateral = (double(n % files) - double(files - 1) * 0.5) * d.spacing;
+	// An unassigned hire or relief slot has no entry in the active orders table.
+	const auto spacing = s.key.id > 0 ? formation_spacing(size_t(s.key.id-1), d) : d.spacing;
+	const double lateral = (double(n % files) - double(files - 1) * 0.5) * spacing;
 	const Vector2 right(-s.facing.y, s.facing.x);
-	return s.anchor + right * real_t(lateral) - s.facing * real_t(double(n / files) * d.spacing);
+	return s.anchor + right * real_t(lateral) - s.facing * real_t(double(n / files) * spacing);
 }
 
 bool NativeSiegeSession::Core::airborne(const BattleActor &a) const {
@@ -328,7 +330,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	if (!commands.is_empty()) {
 		const auto op = commands[0];
 		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
-		committed_commands_ += commands.size() / (wide ? 4 : 2);
+		committed_commands_ += (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2));
 	}
 	if (w.publish) publish_events();
 	event_count_ += int64_t(w.events.size());
@@ -475,6 +477,11 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({m.grace_until,m.royal});
 			if (m.royal) put({bits(m.marker.x),bits(m.marker.y),bits(m.pace)});
 		}
+	}
+	if (!c.defense.yard.empty()) {
+		for (const auto &b : c.defense.yard) put({b.name,bits(b.point.x),bits(b.point.y),b.hp});
+		values.push_back(int64_t(c.defense.sabotaged.size()));
+		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
 	if (c.front_abilities.tunnel_ticks) {
 		values.push_back(c.front_abilities.raised);

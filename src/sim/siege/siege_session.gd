@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v19. Never switch solvers after tick one.
+## Experimental owner ABI v20. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -22,12 +22,14 @@ enum Command {
 	BUILD_CAMP,
 	MOUNT,
 	LINE_MOVE,
-	LINE_ATTACK
+	LINE_ATTACK,
+	SELECT_TARGET,
+	SET_RANKS
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 19
+const VERSION: int = 20
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -88,58 +90,6 @@ var _generation: int
 var _tick: int = 0
 var _types: Array[StringName] = []
 var _quotes: Dictionary[StringName, int] = {}
-
-
-static func _parameters(world: SimWorld) -> PackedFloat64Array:
-	var r := world.db.rules.combat
-	var siege := world.siege
-	var keep := siege.keep
-	return PackedFloat64Array(
-		[
-			r.crit_aim_ticks,
-			r.crit_aimed,
-			r.crit_cap,
-			r.crit_busy,
-			r.crit_flank,
-			r.crit_rear,
-			r.crit_broken,
-			r.crit_elite_guard,
-			r.crit_shock,
-			r.crit_shock_cap,
-			r.crit_far_share,
-			r.crit_armor_guard,
-			r.crit_armor_ignore,
-			r.shield_projectile_factor,
-			r.miss_percent,
-			r.moving_miss_percent,
-			r.miss_scatter,
-			world.max_radius,
-			world.siege.catalog.number("wall_strike_damage"),
-			r.guard_damage_factor,
-			r.arrow_ward_factor,
-			keep.point.x,
-			keep.point.y,
-			keep.radius,
-			keep.line_x,
-			SiegeKeep.ZONE,
-			keep.hp,
-			keep.hold_ticks,
-			roundi(siege.catalog.number("repair")),
-			siege.powder_position.x,
-			siege.powder_position.y,
-			SiegeBuilding.SIZE.x * 0.5,
-			SimWorld.TICK_RATE,
-			siege.powder_hp,
-			roundi(siege.catalog.number("powder_damage")),
-			siege.catalog.number("powder_reach"),
-			siege.catalog.number("fire_reach"),
-			world.db.rules.misfortune.spark_reach,
-			world.db.rules.misfortune.spark_chance,
-			roundi(siege.catalog.number("fire_damage")),
-			roundi(siege.catalog.number("fire_seconds") * SimWorld.TICK_RATE),
-			SimWorld.GRID_CELL
-		]
-	)
 
 
 static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
@@ -458,7 +408,11 @@ static func _launch(
 	var campaign := _expedition(world, roster, works, shop)
 	if campaign.is_empty():
 		return null
-	var parameters := _parameters(source)
+	var parameters := preload("res://src/sim/siege/siege_session_rules.gd").encode(source)
+	for formation in FormationDef.IDS.size():
+		var def := db.formations[formation]
+		parameters.append_array(PackedFloat64Array([def.spacing, def.speed, def.projectile_damage]))
+	parameters.append(db.rules.troops.loose_resolve_penalty)
 	if source.siege.fortress.west_field:
 		var archer := db.get_unit(CornerWatch.SHOOTER)
 		var origin := SimSquad.new(-1, 0, archer, Vector2.ZERO, Vector2.RIGHT)
