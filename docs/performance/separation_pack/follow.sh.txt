@@ -1,0 +1,19 @@
+set -eu
+test -s results/long-2-a.jsonl
+export XDG_DATA_HOME=$PWD/tempdata/check
+export PATH=$PWD/lint/bin:$PATH
+(cd b; bash tools/run_tests.sh --jobs=1 --filter=sim/test_native.gd) > results/targeted 2>&1 || { tail -40 results/targeted; exit 1; }
+(cd b; bash tools/run_tests.sh --jobs=1 --filter=sim/test_native.gd --no-native) > results/fallback 2>&1 || { tail -40 results/fallback; exit 1; }
+python3 pair.py
+bash run.sh pairs-ab b paired --modes=ab
+bash run.sh pairs-ba b paired --modes=ba
+bash run.sh pairs-stock b paired --modes=ab,ba,aa --sizes=0 --layouts=ridge --warmup=980
+bash run.sh pairs-aa b paired --modes=aa --sizes=300,1200 --layouts=spread,ridge
+for t in a b; do
+  rc=0
+  XDG_DATA_HOME=$PWD/tempdata/safe-$t godot --headless --path "$t" -s res://tools/soldier_sanity.gd -- --seeds=1 --ticks=600 > results/safe-$t.log 2>&1 || rc=$?
+  echo "sanity $t $rc"
+  grep -vE '^\[INFO\]|^Godot|^$' results/safe-$t.log > results/safe-$t.txt
+  if grep -qE 'SCRIPT ERROR|ERROR:' results/safe-$t.log; then tail -35 results/safe-$t.log; exit 1; fi
+done
+diff -u results/safe-{a,b}.txt

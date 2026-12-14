@@ -1,0 +1,85 @@
+"""Generator for the paired noise control. Run in the temporary lab beside trial.gd."""
+from pathlib import Path
+from textwrap import indent
+
+control = Path("a/src/sim/native_bridge.gd").read_text()
+candidate = Path("b/src/sim/native_bridge.gd").read_text()
+driver = Path("trial.gd").read_text()
+old = control[control.index('func separation_pushes('):].rstrip()
+new = candidate[candidate.index('func separation_pushes('):candidate.index('## Adjacent members')].rstrip()
+driver = driver.replace("var _proof := false\n", "").replace('\t\telif arg == "--proof":\n\t\t\t_proof = true\n','')
+driver = driver.replace('var _at := 0', """class Original extends NativeBridge:
+%s
+
+
+class Current extends NativeBridge:
+%s
+
+
+var _at := 0""" % (indent(old, '\t'), indent(new, '\t')))
+start = driver.index('\tvar world := _ridge')
+end = driver.index('func _ridge(')
+pair = '''	var worlds: Array[SimWorld] = []
+	for side in 2:
+		var world := _ridge(db, n) if layout == "ridge" else MATRIX.fixture(db, n, layout)
+		if world == null or world.native == null or (n > 0 and world.units.size() != n):
+			push_error("Wrong world")
+			return {}
+		var bridge: NativeBridge = Original.new() if (side == 0 or mode == "aa") else Current.new()
+		bridge._kernels = world.native._kernels
+		world.native = bridge
+		worlds.append(world)
+	var initial := worlds[0].checksum()
+	if initial != worlds[1].checksum():
+		push_error("Different starts")
+		return {}
+	var duration: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array()]
+	var move: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array()]
+	var unit: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array()]
+	var hook := Callable(self, "_probe")
+	var shift := 1 if mode == "ba" else 0
+	for i in _warmup + _ticks:
+		for j in 2:
+			var side := (i + j + shift) % 2
+			var world := worlds[side]
+			if world.get_winner() != SimWorld.NO_WINNER:
+				push_error("Short control")
+				return {}
+			if i < _warmup:
+				world.step()
+			else:
+				_unit = 0
+				_move = 0
+				var start := Time.get_ticks_usec()
+				_at = start
+				world.step(hook)
+				duration[side].append(Time.get_ticks_usec() - start)
+				move[side].append(_move)
+				unit[side].append(_unit)
+	if worlds[0].checksum() != worlds[1].checksum() or worlds[0].diagnostics != worlds[1].diagnostics:
+		push_error("Different results")
+		return {}
+	for world in worlds:
+		if not world.validate().is_empty():
+			push_error("Invariant failed")
+			return {}
+	var step_delta := PackedInt64Array()
+	var move_delta := PackedInt64Array()
+	var wins := 0
+	for i in _ticks:
+		step_delta.append(duration[1][i] - duration[0][i])
+		move_delta.append(move[1][i] - move[0][i])
+		wins += int(duration[1][i] < duration[0][i])
+	return {
+		"n": n, "layout": layout, "mode": mode, "samples": _ticks,
+		"tick": worlds[0].tick, "initial_checksum": initial, "checksum": worlds[0].checksum(),
+		"step_a": MATRIX._stats(duration[0]), "step_b": MATRIX._stats(duration[1]),
+		"movement_a": MATRIX._stats(move[0]), "movement_b": MATRIX._stats(move[1]),
+		"unit_a": MATRIX._stats(unit[0]), "unit_b": MATRIX._stats(unit[1]),
+		"step_delta": MATRIX._stats(step_delta), "movement_delta": MATRIX._stats(move_delta),
+		"wins": wins
+	}
+
+
+'''
+Path('paired.gd').write_text(driver[:start] + pair + driver[end:])

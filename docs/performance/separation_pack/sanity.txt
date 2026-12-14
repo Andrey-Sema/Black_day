@@ -1,0 +1,11 @@
+field  seed 1 |  600 ticks |   96721 soldier-ticks | kernel yes
+    idle         15  e.g. t473 scout_rider#139 (ENGAGE, MOVING) / t486 scout_rider#137 (ENGAGE, MOVING) / t531 militia#97 (ENGAGE, MOVING)
+water  seed 1 |  600 ticks |   97077 soldier-ticks | kernel no
+    overlap      18  e.g. t230 #2 and #55 / t295 #53 and #57 / t375 #3 and #54
+    target        1  e.g. t241 gendarme#1 54 px from #85, reach 40
+    idle         14  e.g. t541 militia#97 (ENGAGE, MOVING) / t542 militia#16 (ENGAGE, MOVING) / t557 scout_rider#57 (ENGAGE, IDLE)
+siege  seed 1 |  600 ticks |  107400 soldier-ticks | kernel no | ok
+ford   seed 1 |  600 ticks |   94800 soldier-ticks | kernel no | ok
+port   seed 1 |  600 ticks |   94800 soldier-ticks | kernel no
+    overlap      11  e.g. t20 #97 and #153 / t20 #98 and #154 / t25 #96 and #97
+river  seed 1 |  600 ticks |   94800 soldier-ticks | kernel no | ok
