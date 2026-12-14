@@ -9,6 +9,7 @@ const LINE_GAP: float = 12.0
 const ROW_GAP: float = 30.0
 ## Length of a night raid (s): 60 before sieges were lengthened by 40%.
 const RAID_SECONDS: int = 84
+const PATRIARCH_BALANCE: String = "patriarch_balance_v1"
 const CASTLE_BALANCE: String = "castle_balance_v1"
 const TOUGHER_ENGINES: String = "enemy_engine_durability_v1"
 
@@ -34,11 +35,13 @@ static func sandbox_replay(seed_value: int, has_fortress: bool) -> Replay:
 		"siege": has_fortress,
 		"talk": true,
 		"allied_walkaround_v1": true,
+		BattleMorale.WOUNDED_ROUTES: has_fortress,
 		TOUGHER_ENGINES: has_fortress,
 		SiegeBattle.AUTO_GUNS: has_fortress,
 		SideStats.ARMY_BALANCE: true,
 		SideStats.TUNING_V2: true,
 		CASTLE_BALANCE: true,
+		PATRIARCH_BALANCE: true,
 	}
 	return replay
 
@@ -98,6 +101,8 @@ static func open_field(
 
 ## Rebuilds the battle a replay was recorded in (setup = {"left", "right", "left_holds"}).
 static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
+	if not DataConvert.to_bool(replay.setup.get(PATRIARCH_BALANCE)):
+		db = db.for_legacy_patriarch()
 	if DataConvert.to_bool(replay.setup.get("story_assault")) and db.siege != null:
 		var expedition := StoryAssault.from_replay(db, replay)
 		expedition.allied_walkaround = DataConvert.to_bool(replay.setup.get("allied_walkaround_v1"))
@@ -142,7 +147,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 		if world.castle_balance and not replay.setup.has("campaign"):
 			RingTurrets.install(world.siege)
 		if adaptive:
-			world.morale = BattleMorale.new()
+			world.morale = BattleMorale.new(
+				DataConvert.to_bool(replay.setup.get(BattleMorale.WOUNDED_ROUTES))
+			)
 			var raw_raid: Variant = replay.setup.get("raid", false)
 			var raid: bool = raw_raid if raw_raid is bool else false
 			world.commander = AssaultDirector.new(
@@ -173,7 +180,10 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 			var campaign: Variant = replay.setup.get("campaign")
 			if campaign is Dictionary and CampaignCodec.valid_battle(campaign as Dictionary, db):
 				CampaignBattle.install(world, campaign as Dictionary)
-				CatapultQuota.configure(world, str((campaign as Dictionary).get("mission", "")))
+				var mission := str((campaign as Dictionary).get("mission", ""))
+				CatapultQuota.configure(world, mission)
+				if DataConvert.to_bool(replay.setup.get(EnemyNecronomicon.LIMIT_V1)):
+					EnemyNecronomicon.configure(world, mission)
 			# Waves march in from the field edge: the clock covers that walk. The enemy marches
 			# slower than its unit rows say (SideStats): the whole assault takes longer.
 			world.siege.assault_end = SideStats.slow_clock(

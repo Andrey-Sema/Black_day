@@ -316,6 +316,7 @@
     "mercenary_squads": {"swordsman": 4, "pikeman": 2, "arquebusier": 2},
     "necronomicon_period_seconds": 3.3,
     "necronomicon_chance": 0.033,
+    "crown_reserve_by_act": [3, 3, 3, 5, 5, 5, 6, 6, 6],
     "_crown_reserve": "Current assaults use the same event roll for the Crown Reserve; recordings without siege_tuning_v2 still use Necronomicon.",
     "necronomicon_squads": {"necromancer": 3, "bone_guard": 2},
     "crown_reserve_squads": {"pikeman": 2, "archer": 1}
@@ -731,6 +732,12 @@
     "aura_percent": {"faith_sword": 20, "badh_rodakh": 20, "patriarch": 5},
     "patriarch_heal_targets": 2,
     "patriarch_volley": 2,
+    "patriarch_splash_percent": 80,
+    "_archive": "Only for replays recorded before patriarch_balance_v1. Old fireballs used unscaled fire splash.",
+    "legacy_patriarch_max_hp": 1500,
+    "legacy_patriarch_damage": 63,
+    "legacy_patriarch_melee_damage": 13,
+    "legacy_patriarch_cost_gold": 500,
     "patriarch_heal_interval_seconds": 1.0
   }
 }

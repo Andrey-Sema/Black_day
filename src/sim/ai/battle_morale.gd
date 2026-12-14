@@ -11,7 +11,14 @@ const SHOCK_CAP: int = 55
 ## Performance cutoff only; both scans use the same contributions and ranges.
 const LOCAL_SCAN_MIN: int = 32
 
+const WOUNDED_ROUTES := "wounded_routes_v1"
+
 var escaped: Dictionary[int, int] = {}
+var wounded_routes: bool
+
+
+func _init(follow_routes: bool = true) -> void:
+	wounded_routes = follow_routes
 
 
 func update(world: SimWorld) -> void:
@@ -435,6 +442,16 @@ func move_fugitive(world: SimWorld, unit: SimUnit, squad: SimSquad) -> void:
 	else:
 		unit.state = SimUnit.State.WITHDRAWING
 		_dressing_station(world, unit)
+		# A lone General has no back rank. His imaginary rear can land inside a tower
+		# even when the player's destination is clear. Keep wound, healing and pace.
+		if (
+			wounded_routes
+			and squad.team == int(world.attacker_controlled)
+			and squad.def.id == &"captain"
+			and squad.initial_members == 1
+		):
+			Movement.move_towards(world, unit, squad.anchor, 0.0, 0.9)
+			return
 		var rear := squad.anchor - squad.facing * (squad.back_extent() + REAR_GAP)
 		Movement.move_towards(world, unit, world.clamp_to_field(rear), 8.0, 0.9)
 

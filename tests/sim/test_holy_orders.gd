@@ -22,7 +22,7 @@ func test_orders_are_tier_five_and_priced_as_sworn() -> void:
 		assert_true(HolyOrders.steadfast(_spawn(world, kind, 0, 300)), str(kind))
 	assert_eq(state.hire_price(db.get_unit(&"faith_sword")), 330)
 	assert_eq(state.hire_price(db.get_unit(&"badh_rodakh")), 330)
-	assert_eq(state.hire_price(db.get_unit(&"patriarch")), 500, "no mages' guild fee")
+	assert_eq(state.hire_price(db.get_unit(&"patriarch")), 600, "no mages' guild fee")
 	assert_eq(db.get_unit(&"faith_sword").squad_size, 6)
 	assert_eq(db.get_unit(&"badh_rodakh").squad_size, 6)
 	assert_eq(db.get_unit(&"patriarch").squad_size, 1)
@@ -37,9 +37,95 @@ func test_forty_percent_above_their_peers() -> void:
 	var crossbow := db.get_unit(&"crossbowman")
 	assert_near(float(bolt.max_hp), crossbow.max_hp * 1.4, 1.0)
 	assert_near(float(bolt.damage), crossbow.damage * 1.4, 1.0)
-	var mage := db.get_unit(&"fire_mage")
-	var patriarch := db.get_unit(&"patriarch")
-	assert_near(float(patriarch.max_hp), mage.max_hp * mage.squad_size * 2.5, 1.0)
+
+
+func test_patriarch_price_and_side_bonuses_apply_once() -> void:
+	var state := _keep()
+	var base := db.get_unit(&"patriarch")
+	assert_eq(base.cost_gold, 600)
+	assert_eq(base.max_hp, 1200)
+	assert_eq(base.damage, 50)
+	assert_eq(base.melee_damage, 10)
+	state.gold = 599
+	assert_eq(state.hire(db, base.id), "This squad costs 600 gold.")
+	assert_eq(state.gold, 599)
+	assert_true(state.roster.is_empty())
+	state.gold = 600
+	assert_eq(state.hire(db, base.id), "")
+	assert_eq(state.gold, 0)
+	state.doctrine["ledger"] = 5
+	assert_eq(state.hire_price(base), 528, "the usual 12% discount still applies")
+	var replay := CampaignBattle.scenario(state, db)
+	var world := BattleSetup.from_replay(db, replay)
+	var fighter := world.get_unit(_member(world, 0))
+	assert_true(fighter != null)
+	if fighter != null:
+		assert_eq(fighter.def.max_hp, 1380)
+		assert_eq(fighter.def.damage, 55)
+		assert_eq(fighter.def.melee_damage, 12)
+
+
+func test_patriarch_volleys_only_scale_their_own_hits_and_splash() -> void:
+	_check_fire(db, &"patriarch", 50, 9, 4)
+	_check_fire(db, &"fire_mage", 37, 11, 5)
+
+
+func _check_fire(catalog: GameDB, kind: StringName, hit: int, area: int, warded: int) -> void:
+	var world := SimWorld.new(catalog, 51, BattleSetup.FIELD)
+	var caster := _spawn(world, kind, 0, 300).members[0]
+	var target := world.spawn_squad(&"militia", 1, Vector2(500, 320), Vector2.LEFT, 1).members[0]
+	var other := world.spawn_squad(&"militia", 1, Vector2(530, 320), Vector2.LEFT, 1).members[0]
+	assert_true(Combat.fire(world, caster, target))
+	assert_eq(world.projectiles.active.size(), 2 if kind == &"patriarch" else 1)
+	var shot := world.projectiles.active[0]
+	shot.target = target.pos  # pin the impact, not the roll for spread
+	var query: Array[SimUnit] = []
+	Combat._impact(world, shot, query)
+	assert_eq(target.max_hp - target.hp, hit, "direct victim is not splashed")
+	assert_eq(other.max_hp - other.hp, area)
+	_spawn(world, &"witch_hunter", 1, 560)
+	var before := other.hp
+	Arcana.impact(world, shot, target)
+	assert_eq(before - other.hp, warded)
+
+
+func test_recorded_patriarch_is_private_to_the_old_battle() -> void:
+	var replay := BattleSetup.sandbox_replay(793, false)
+	replay.setup["left"] = {"patriarch": 1}
+	replay.setup["right"] = {"militia": 3}
+	var old := Replay.from_json(replay.to_json())
+	old.setup.erase(BattleSetup.PATRIARCH_BALANCE)
+	var original := BattleSetup.from_replay(db, old)
+	var current := BattleSetup.from_replay(db, replay)
+	var veteran := original.get_unit(_member(original, 0))
+	assert_eq(veteran.max_hp, 1725)
+	assert_eq(veteran.def.damage, 68)
+	assert_eq(veteran.def.melee_damage, 15)
+	assert_eq(original.db.get_unit(&"patriarch").cost_gold, 500)
+	assert_eq(current.db.get_unit(&"patriarch").cost_gold, 600)
+	assert_eq(current.get_unit(_member(current, 0)).max_hp, 1380)
+	_check_fire(original.db, &"patriarch", 63, 11, 5)
+	_check_fire(db, &"patriarch", 50, 9, 4)
+
+
+func test_truce_panel_and_command_use_the_same_recorded_price() -> void:
+	var panel := EndlessPanel.new()
+	panel.bind(db)
+	for legacy: bool in [false, true, false]:
+		var replay := BattleSetup.endless_replay(17, 1, 0)
+		if legacy:
+			replay.setup.erase(BattleSetup.PATRIARCH_BALANCE)
+		var world := BattleSetup.from_replay(db, replay)
+		var camp := world.commander.camp
+		camp.stage = EndlessCamp.Stage.TRUCE
+		camp.gold = 500
+		panel.refresh(world, 0)
+		var button := panel._hire_buttons[&"patriarch"]
+		var hire := EndlessCommand.create(1, EndlessCommand.Action.HIRE, &"patriarch")
+		assert_true(button.text.contains("500" if legacy else "600"))
+		assert_eq(button.disabled, not legacy)
+		assert_eq(hire.validate(world).is_empty(), legacy)
+	panel.free()
 
 
 func test_closed_orders_are_hidden_everywhere() -> void:
