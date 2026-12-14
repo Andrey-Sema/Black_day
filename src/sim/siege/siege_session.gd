@@ -1,11 +1,12 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v1, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v2, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP }
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 1
+const VERSION: int = 2
+const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
 	&"militia",
 	&"swordsman",
@@ -176,7 +177,13 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 
 
 static func start(
-	db: GameDB, seed_value: int, generation: int, spawns: Array, duration: int, balanced := false
+	db: GameDB,
+	seed_value: int,
+	generation: int,
+	spawns: Array,
+	duration: int,
+	balanced := false,
+	works: Dictionary = {}
 ) -> SiegeSession:
 	if (
 		not NativeBridge.enabled
@@ -213,14 +220,20 @@ static func start(
 	var sections := PackedInt64Array()
 	for section in world.siege.fortress.segments:
 		sections.append(section.hp)
-	if not kernel.call(
-		&"bootstrap",
-		header,
-		_parameters(world),
-		SiegeLayout.capture(world.siege),
-		sections,
-		roster[0],
-		roster[1]
+	var layout := SiegeLayout.capture(world.siege)
+	var artillery := Towers.encode(world, works)
+	if (
+		artillery.is_empty()
+		or not kernel.call(
+			&"bootstrap",
+			header,
+			_parameters(world),
+			layout,
+			sections,
+			roster[0],
+			roster[1],
+			artillery
+		)
 	):
 		return null
 	var session := SiegeSession.new()

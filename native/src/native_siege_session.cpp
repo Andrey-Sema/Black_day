@@ -30,24 +30,24 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors) {
+		const I &sections, const F &definitions, const F &actors, const F &siege) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors) {
-	if (h.size() != 8 || h[0] != 1 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege) {
+	if (h.size() != 8 || h[0] != 2 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || rules.size() != 42 || !bounded(rules) ||
 			!map.load(layout) || !map.back.empty() || !map.ring.empty() || !map.walls.empty() ||
@@ -60,10 +60,10 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	think = h[5];
 	doze = h[6];
 	balanced = h[7] != 0;
-	w.supplies = -1;
+	w.supplies = w.defender_powder = -1;
 	auto &r = w.combat;
 	r.siege = true;
-	r.player_team = 1;
+	r.player_team = 0;
 	r.field_min = map.bounds.position;
 	r.field_max = map.bounds.get_end();
 	r.crit_aim_ticks = int64_t(rules[0]);
@@ -127,7 +127,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 		s.center = vec(map.x, m.middle());
 		s.hp = s.max_hp = sections[i];
 	}
-	if (gate < 0 || !definitions(defs) || !spawn(actors)) return false;
+	if (gate < 0 || !definitions(defs) || !spawn(actors) || !emplacements(siege)) return false;
 	w.mode = BattleState::Mode::AUTHORITATIVE;
 	return BattleEvents(w).ready();
 }
@@ -249,7 +249,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	const auto put = [&](std::initializer_list<int64_t> list) {
 		values.insert(values.end(), list);
 	};
-	put({1, int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
+	put({2, int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
 			c.winner < 0 ? 0 : (c.winner == 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.leaves, c.raised,
 			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
 			int64_t(w.sections.size())});
@@ -268,7 +268,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				b.cooldown_ticks, b.engaged_ticks, o.attacking ? 2 : (o.marching ? 1 : 0), s.key.id, bits(s.anchor.x),
 				bits(s.anchor.y), bits(s.facing.x), bits(s.facing.y), o.target, s.thought_tick,
 				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : 0,
-			o.mode, o.marching ? 1 : 0, bits(s.previous.x), bits(s.previous.y)});
+			o.mode, o.marching ? 1 : 0, bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
 	}
 	values[count] = live;
 	put({int64_t(w.projectiles.size())});
@@ -285,6 +285,27 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				bits(e.origin.y), bits(e.position.x), bits(e.position.y), bits(e.source_z),
 				bits(e.target_z), e.ranged, e.critical, e.projectile_kind});
 	}
+	put({int64_t(w.towers.size())});
+	for (const auto &t : w.towers) {
+		put({t.key.id, t.section, t.look, t.hp, t.struck_until, t.heat_until, t.ready_at, t.aim});
+	}
+	put({int64_t(w.machines.size())});
+	for (const auto &m : w.machines) {
+		put({m.key.id, m.look, m.target_section, bits(m.position.x), bits(m.position.y), m.phase,
+				m.hp, m.ready_at, m.heat_until, m.shots, m.slow_until, m.marked_until, m.ordered,
+				bits(m.march_x), bits(m.march_speed), m.bearers, m.moved_at, m.aim.generation ? m.aim.id : 1 << 30,
+				m.aim_moves});
+	}
+	put({int64_t(w.traps.size())});
+	for (const auto &t : w.traps) put({t.key.id, t.hp, t.ready_at, t.heat_until, t.hp == 0});
+	put({int64_t(w.salvos.size())});
+	for (const auto &p : w.salvos) {
+		put({p.kind, p.team, bits(p.origin.x), bits(p.origin.y), bits(p.point.x), bits(p.point.y),
+				p.start, p.due, p.section.id, p.target.id, p.damage, bits(p.radius), p.bounces, p.lob, p.arrow,
+				p.effect, bits(p.elevation), p.skewer, bits(p.skewer_from.x), bits(p.skewer_from.y),
+				bits(p.pierce), p.shock, p.look, bits(p.weapon_side), int64_t(p.bonus_vs.size())});
+		for (const auto &bonus : p.bonus_vs) put({int64_t(bonus.mask), bits(bonus.factor)});
+	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;
@@ -294,7 +315,7 @@ Dictionary NativeSiegeSession::frame() const {
 	const auto &w = core_.w;
 	Dictionary result;
 	if (w.mode == BattleState::Mode::PROPOSAL) return result;
-	result["version"] = 1;
+	result["version"] = owner_version();
 	result["generation"] = int64_t(w.generation);
 	result["tick"] = w.tick;
 	result["aborted"] = w.aborted;

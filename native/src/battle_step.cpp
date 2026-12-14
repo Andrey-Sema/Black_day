@@ -30,7 +30,7 @@ BattleActor *NativeSiegeSession::Core::alive(int64_t id) {
 bool NativeSiegeSession::Core::clear_lane(int64_t id) {
 	const auto *a = alive(id);
 	const auto &g = map.front[size_t(gate)];
-	if (!a || a->team != 1 || a->position.y != g.middle() || a->position.x <= map.x ||
+	if (!w.towers.empty() || !w.traps.empty() || !w.machines.empty() || !a || a->team != 1 || a->position.y != g.middle() || a->position.x <= map.x ||
 			!g.admits(map.opening, a->position.y, a->radius) || a->engaged_ticks ||
 			std::abs(double(keep.y) - g.middle()) > radius) return false;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
@@ -106,7 +106,10 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const auto offset = (w.tick + s.key.id) % 10;
 	const bool retarget = think == 1 ? offset == 0 : w.tick - offset > s.thought_tick;
 	s.thought_pass = s.thought_tick = w.tick;
-	if (!retarget && !lost) return;
+	if (!retarget && !lost) {
+		idle_engine_fire(i);
+		return;
+	}
 	const bool ranged = w.definitions[a.def_id].tags & BattleEvents::RANGED;
 	const double reach = ranged ? roster[size_t(a.def_id)].sight : 160.0;
 	double best = reach * reach;
@@ -122,6 +125,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		chosen = other.key.id;
 	}
 	o.target = chosen;
+	idle_engine_fire(i);
 }
 
 int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
@@ -216,6 +220,7 @@ void NativeSiegeSession::Core::blow(const BattleActor &a, Vec point) {
 	blow.ranged = ranged;
 	blow.projectile_kind = d.projectile;
 	blow.origin = a.position;
+	blow.source_z = a.z;
 	blow.position = point;
 }
 
@@ -325,6 +330,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		w.aborted = true;
 		return false;
 	}
+	if (!warfare()) {
+		w.aborted = true;
+		return false;
+	}
 	if (w.tick % 20 == 0) {
 		BattleStructures structures(events);
 		auto damage = [&](BattleKey key, int64_t amount) { return wall_damage(key, amount); };
@@ -357,10 +366,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	held = holding == 2 ? held + 1 : 0;
 	if (!keep_hp || held >= required || !(teams & 1)) winner = 1;
-	else if (!(teams & 2) || w.tick >= end) winner = 0;
+	else if (w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
+			[](const auto &m) { return m.phase < BattleMachine::SPENT; }))) winner = 0;
 	if (winner != -1) {
 		night_end = w.tick + night;
 		w.projectiles.clear();
+		w.salvos.clear();
 	}
 	return true;
 }
@@ -372,6 +383,12 @@ bool NativeSiegeSession::Core::night_step(const I &commands) {
 	++w.tick;
 	if (commands.size()) night_repair = !night_repair;
 	if (night_repair && w.tick % 20 == 0) {
+		for (size_t i = 0; i < w.towers.size(); ++i) {
+			auto &t = w.towers[i];
+			if (t.hp <= 0 || t.heat_until > w.tick || t.struck_until > w.tick ||
+					w.sections[size_t(t.section)].captured) continue;
+			t.hp = std::min(t.max_hp, t.hp + repairs);
+		}
 		for (auto &section : w.sections) {
 			if (section.heat_until > w.tick) continue;
 			const bool rebuild = section.hp == 0;

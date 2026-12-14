@@ -54,9 +54,15 @@ func _difference(a: PackedInt64Array, b: PackedInt64Array) -> String:
 
 
 func _battle(
-	db: GameDB, seed_value: int, scenario: int, spawns: Array, duration: int, balanced: bool
+	db: GameDB,
+	seed_value: int,
+	scenario: int,
+	spawns: Array,
+	duration: int,
+	balanced: bool,
+	works: Dictionary = {}
 ) -> int:
-	var owner := SiegeSession.start(db, seed_value, GENERATION, spawns, duration, balanced)
+	var owner := SiegeSession.start(db, seed_value, GENERATION, spawns, duration, balanced, works)
 	if owner == null:
 		assert_true(false, "owner refused scenario %d" % scenario)
 		return -1
@@ -65,6 +71,12 @@ func _battle(
 	w.army_balance = balanced
 	w.siege = SiegeBattle.new(db.siege, w.bounds)
 	w.siege.assault_end = duration
+	for tower: Array in works.get("towers", []):
+		w.siege.build_tower(tower[0] as int, tower[1] as StringName)
+	for m: Array in works.get("machines", []):
+		w.siege.add_machine(m[1] as StringName, m[0] as int, m[2] as Vector2)
+	for trap: Array in works.get("traps", []):
+		w.siege.build_trap(trap[0] as int, trap[1] as StringName)
 	for row: Array in spawns:
 		var squad := w.spawn_squad(
 			row[0] as StringName,
@@ -75,12 +87,21 @@ func _battle(
 		)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 	var recorder := Recorder.new()
+	var fired := false
+	var moving := false
+	var triggered := false
 	while w.siege.winner == -1 and w.tick < duration:
 		var commands := _orders(w, scenario)
 		if not owner.step(commands):
 			assert_true(false, "tick %d refused" % (w.tick + 1))
 			return -1
 		w.step()
+		for tower: SiegeTower in w.siege.towers.values():
+			fired = fired or tower.ready_at > 0
+		for m in w.siege.machines:
+			moving = moving or m.moved_at > 0
+		for t: SiegeTrap in w.siege.traps.values():
+			triggered = triggered or t.ready_at > 0 or t.spent or t.hp < t.profile.hp
 		var expected := recorder.capture(w, GENERATION)
 		var actual := owner.snapshot()
 		if expected != actual:
@@ -93,6 +114,12 @@ func _battle(
 			)
 			return -1
 	assert_true(w.siege.winner != -1)
+	if scenario >= 100 and scenario <= 111:
+		assert_true(fired, "tower did not fire %d" % scenario)
+	if works.has("machines"):
+		assert_true(moving, "inactive engine %d" % scenario)
+	if scenario >= 300 and scenario <= 304:
+		assert_true(triggered, "trap did not act %d" % scenario)
 	if scenario == 7:
 		assert_eq(w.siege.fortress.segments[w.siege.fortress.gate_index].hp, 0)
 	if scenario in [12, 13]:
@@ -226,7 +253,7 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 	assert_eq(owner._native.call(&"step", GENERATION, 1, PackedInt64Array()), false)
 	assert_eq(before[2], 0)
 	before[0] = 777
-	assert_eq(owner.snapshot()[0], 1)
+	assert_eq(owner.snapshot()[0], SiegeSession.VERSION)
 	assert_eq(owner.frame().get("rejected"), 8)
 
 
@@ -265,3 +292,114 @@ func test_session_replay_is_independent_of_snapshot_frequency() -> void:
 	assert_eq(unattended.frame(), eager.frame())
 	assert_eq(unattended.frame().get("commands"), 3)
 	assert_true(not unattended.step())
+
+
+func test_battlements_until_night() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var kinds := [
+		&"arrow",
+		&"crossbow",
+		&"arquebus",
+		&"cannon",
+		&"mortar",
+		&"ballista",
+		&"catapult",
+		&"tar",
+		&"arcane",
+		&"frost",
+		&"flame",
+		&"bombard",
+		&"watch",
+		&"healing",
+		&"trapper"
+	]
+	var troops := [
+		[&"militia", 0, Vector2(960, 192)],
+		[&"militia", 0, Vector2(485, 164)],
+		[&"archer", 1, Vector2(1225, 200)],
+		[&"swordsman", 1, Vector2(1260, 180)],
+		[&"militia", 1, Vector2(1290, 202)]
+	]
+	var total := 0
+	for i in kinds.size():
+		var batteries := [[1, kinds[i]]]
+		for seed_value: int in [71, 1708]:
+			var ticks := _battle(db, seed_value, 100 + i, troops, 300, true, {"towers": batteries})
+			assert_true(ticks > 0)
+			total += ticks
+	print("NativeSiegeSession: tower runs, %d exact ticks" % total)
+	assert_true(
+		(
+			SiegeSession.start(
+				db, 71, 1, troops, 300, true, {"towers": [[1, &"arrow"], [1, &"cannon"]]}
+			)
+			== null
+		)
+	)
+	assert_true(
+		SiegeSession.start(db, 71, 1, troops, 300, true, {"towers": [[1, &"unknown"]]}) == null
+	)
+
+
+func test_hardware_until_night() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var kinds := [
+		&"ladder",
+		&"ram",
+		&"miner",
+		&"barrel_raider",
+		&"petardier",
+		&"catapult",
+		&"ballista",
+		&"bombard"
+	]
+	var troops := [[&"militia", 0, Vector2(500, 180)], [&"militia", 1, Vector2(1660, 110)]]
+	var total := 0
+	for i in kinds.size():
+		var works := {"machines": [[1, kinds[i], Vector2(1310, 205)]]}
+		for towers: Array in [[], [[1, &"arrow"], [3, &"watch"]]]:
+			works["towers"] = towers
+			var ticks := _battle(db, 71, 200 + i, troops, 450, true, works)
+			assert_true(ticks > 0)
+			total += ticks
+	var combo := {
+		"machines":
+		[
+			[1, &"ram", Vector2(1400, 190)],
+			[1, &"catapult", Vector2(1570, 210)],
+			[1, &"miner", Vector2(1230, 214)]
+		],
+		"towers": [[1, &"trapper"], [3, &"catapult"]],
+		"traps": [[1, &"tar_pit"]]
+	}
+	for x: int in [1000, 1190]:
+		var line := troops.duplicate()
+		line.append([&"archer", 0, Vector2(x, 190)])
+		var ticks := _battle(db, 71, 208 + x, line, 560, true, combo)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: machine runs, %d exact ticks" % total)
+
+
+func test_hazards_until_night() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var kinds := [&"stakes", &"tar_pit", &"moat", &"mine", &"caltrops", &"ward_rune"]
+	var troops := [
+		[&"militia", 0, Vector2(500, 170)],
+		[&"militia", 1, Vector2(1220, 190)],
+		[&"archer", 1, Vector2(1220, 220)],
+		[&"militia", 1, Vector2(1220, 160)]
+	]
+	var total := 0
+	for i in kinds.size():
+		var works := {"traps": [[1, kinds[i]]], "machines": [[1, &"ram", Vector2(1310, 205)]]}
+		var ticks := _battle(db, 71, 300 + i, troops, 300, true, works)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: trap runs, %d exact ticks" % total)

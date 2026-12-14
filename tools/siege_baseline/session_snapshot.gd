@@ -14,7 +14,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 	var gate := f.segments[f.gate_index]
 	var out := PackedInt64Array(
 		[
-			1,
+			SiegeSession.VERSION,
 			generation,
 			w.tick,
 			w.rng.state,
@@ -72,7 +72,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 					s.mode,
 					s.order,
 					_bits(s.prev_anchor.x),
-					_bits(s.prev_anchor.y)
+					_bits(s.prev_anchor.y),
+					b.slow_until,
+					_bits(b.slow_factor)
 				]
 			)
 		)
@@ -123,4 +125,88 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+	out.append(w.siege.towers.size())
+	for t: SiegeTower in w.siege.towers.values():
+		out.append_array(
+			PackedInt64Array(
+				[
+					t.site,
+					t.section,
+					t.profile.id.hash(),
+					t.hp,
+					t.struck_until,
+					t.heat_until,
+					t.ready_at,
+					t.aim
+				]
+			)
+		)
+	out.append(w.siege.machines.size())
+	for m in w.siege.machines:
+		out.append_array(
+			PackedInt64Array(
+				[
+					m.id,
+					m.profile.id.hash(),
+					m.target_section,
+					_bits(m.pos.x),
+					_bits(m.pos.y),
+					m.state,
+					m.hp,
+					m.ready_at,
+					m.heat_until,
+					m.shots,
+					m.slow_until,
+					m.marked_until,
+					int(m.player_ordered),
+					_bits(m.march_x),
+					_bits(m.march_speed),
+					m.bearers,
+					m.moved_at,
+					m.aim_site,
+					m.aim_moves
+				]
+			)
+		)
+	out.append(w.siege.traps.size())
+	for t: SiegeTrap in w.siege.traps.values():
+		out.append_array(
+			PackedInt64Array([t.section, t.hp, t.ready_at, t.heat_until, int(t.spent)])
+		)
+	out.append(w.siege.shots.size())
+	for p in w.siege.shots:
+		out.append_array(
+			PackedInt64Array(
+				[
+					p.kind,
+					p.team,
+					_bits(p.origin.x),
+					_bits(p.origin.y),
+					_bits(p.point.x),
+					_bits(p.point.y),
+					p.start_tick,
+					p.hit_tick,
+					p.section,
+					p.target_id,
+					p.damage,
+					_bits(p.radius),
+					int(p.bounces),
+					int(p.lob),
+					int(p.arrow),
+					[&"", &"tar", &"frost", &"fire"].find(p.effect),
+					_bits(p.elevation),
+					int(p.skewer),
+					_bits(p.skewer_from.x),
+					_bits(p.skewer_from.y),
+					_bits(p.pierce),
+					p.shock,
+					p.look.hash() if not p.look.is_empty() else 0,
+					_bits(p.weapon_side),
+					p.bonus_vs.size()
+				]
+			)
+		)
+		for tag: StringName in p.bonus_vs:
+			out.append(1 << SiegeSession.Towers.TAGS.find(tag))
+			out.append(_bits(p.bonus_vs[tag]))
 	return out

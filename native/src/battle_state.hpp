@@ -60,6 +60,7 @@ struct BattleSiegeRules {
 	double arcane_ward = 1, warehouse_factor = 1, crack_chance = 0, crack_share = 0, jam_chance = 0;
 	double frost_slow = 1, frost_shatter = 1, skewer_length = 0, skewer_width = 0;
 	double engine_pace = 1, engine_aim_reach = 1;
+	int64_t engine_aim_moves = 0;
 };
 
 struct BattleDrill {
@@ -136,6 +137,8 @@ struct BattleMachine {
 	BattleKey aim;
 	godot::Vector2 goal;
 	bool ordered = false;
+	int64_t aim_moves = 0;
+	double march_x = 0;
 };
 
 struct BattleTower {
@@ -143,7 +146,7 @@ struct BattleTower {
 	int64_t section = -1, hp = 0, struck_until = 0, heat_until = 0;
 	bool inset = false, wood = false;
 	godot::Vector2 position;
-	enum Mode { RAPID, PIERCE, BALL, SPLASH, SKEWER, CATAPULT, TAR, FROST, FIRE, MAGIC, SUPPORT };
+	enum Mode { RAPID, PIERCE, BALL, SPLASH, SKEWER, CATAPULT, TAR, FROST, FIRE, MAGIC, SUPPORT, WATCH, HEAL, REPAIR };
 	Mode mode = SUPPORT;
 	bool rotating = false, gun = false, on_field = false, masked = false, sector = false;
 	int64_t base_damage = 0, damage = 0, period = 0, powder = 0, ready_at = 0, shock = 0, look = 0, aim = 0;
@@ -151,6 +154,7 @@ struct BattleTower {
 	double engine_bonus = 1, engine_factor = 1, spotting_power = 0, spotting_reach = 0;
 	godot::Vector2 facing, outward;
 	std::vector<BattleDefinition::Bonus> bonus_vs;
+	int64_t max_hp = 0;
 };
 
 struct BattleTrap {
@@ -178,7 +182,7 @@ struct BattleSalvo {
 
 struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
-		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST };
+		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE };
 	Kind kind;
 	int64_t section;
 };
