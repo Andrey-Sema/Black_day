@@ -2,6 +2,8 @@
 
     python3 tools/art/pack_fortress_artillery.py /tmp/fortress.png
     python3 tools/art/pack_fortress_artillery.py --check
+    python3 tools/art/pack_fortress_artillery.py --icons
+    python3 tools/art/pack_fortress_artillery.py --check-icons
     python3 tools/art/pack_fortress_artillery.py --preview=/tmp/towers.png
 
 Pixel coordinates here are in the exported textures, except MOUNT_RISE (world px).
@@ -162,13 +164,14 @@ def check():
         print(name, "base:", base.getbbox(), "upper:", right.getbbox())
 
 
-def view(name, sign, angle=15.47):
+def view(name, sign, angle=15.47, with_shadow=True):
     base, shadow, left, right = layers(name)
     canvas = Image.new("RGBA", (600, 630))
     x, y = 225, 505
-    ink = Image.new("RGBA", SHADOW, (31, 41, 31))
-    ink.putalpha(shadow.getchannel("A"))
-    canvas.alpha_composite(ink, (x - SHADOW_FOOT[0], y - SHADOW_FOOT[1]))
+    if with_shadow:
+        ink = Image.new("RGBA", SHADOW, (31, 41, 31))
+        ink.putalpha(shadow.getchannel("A"))
+        canvas.alpha_composite(ink, (x - SHADOW_FOOT[0], y - SHADOW_FOOT[1]))
     canvas.alpha_composite(base, (x - FOOT[0], y - FOOT[1]))
     top = y - MOUNT_RISE[name] * SCALE
     canvas.alpha_composite(right if sign > 0 else left, (x - MOUNT[0], top - MOUNT[1]))
@@ -179,6 +182,20 @@ def view(name, sign, angle=15.47):
         stamp(canvas, lever, 66 * SCALE, (x + sign * 1.5, top - 54.75),
               (.163 if sign > 0 else .837, .4944), sign * angle)
     return canvas
+
+
+def icons(verify=False):
+    """Cards share the current body, right-facing weapon, and catapult resting pose."""
+    for name in MOUNT_RISE:
+        pic = view(name, 1, math.degrees(.27), with_shadow=False)
+        pic = pic.crop(pic.getchannel("A").getbbox())
+        pic.thumbnail((144, 144), Image.Resampling.LANCZOS)
+        path = ART / f"{name}_icon.png"
+        if verify:
+            saved = Image.open(path).convert("RGBA")
+            assert saved.size == pic.size and saved.tobytes() == pic.tobytes(), name
+        else:
+            pic.save(path, optimize=True)
 
 
 def preview(path):
@@ -197,6 +214,11 @@ if __name__ == "__main__":
     arg = sys.argv[1]
     if arg.startswith("--preview="):
         preview(Path(arg.split("=", 1)[1]))
+    elif arg == "--icons":
+        icons()
+    elif arg == "--check-icons":
+        icons(verify=True)
     elif arg != "--check":
         bake(Path(arg))
+        icons()
     check()

@@ -1,11 +1,18 @@
 extends TestCase
 
 
-func test_only_approved_profiles_have_new_pictures_and_matching_icons() -> void:
+func test_all_purchase_profiles_have_icons_and_approved_art_uses_its_own_texture() -> void:
 	var db := GameDB.load_default(SimWorld.TICK_RATE)
 	var approved: Array[StringName] = [&"watch", &"arrow", &"crossbow"]
 	for profile: StringName in db.siege.towers:
-		var icon := UiIcons.tower(profile) as AtlasTexture
+		var texture := UiIcons.tower(profile)
+		var artillery := FortressArtillery.icon(profile)
+		if artillery != null:
+			assert_eq(texture, artillery, String(profile))
+			assert_true(texture.get_width() > 0 and texture.get_height() > 0, String(profile))
+			assert_true(texture.get_width() <= 144 and texture.get_height() <= 144, String(profile))
+			continue
+		var icon := texture as AtlasTexture
 		assert_true(icon != null, String(profile))
 		if icon == null:
 			continue
@@ -17,6 +24,18 @@ func test_only_approved_profiles_have_new_pictures_and_matching_icons() -> void:
 			assert_true(cell.encloses(icon.region), String(profile))
 	assert_eq(DefenseTowerDress.STRUCTURES.get_size(), Vector2(1080.0, 536.0))
 	assert_eq(DefenseTowerDress.SHADOWS.get_size(), Vector2(1584.0, 192.0))
+
+
+func test_artillery_catalog_icons_are_distinct_and_do_not_reuse_the_gun_atlas() -> void:
+	var paths: Array[String] = []
+	for profile: StringName in FortressArtillery.PROFILES:
+		var icon := UiIcons.tower(profile)
+		assert_true(icon != null)
+		assert_true(icon.resource_path.ends_with(String(profile) + "_icon.png"), String(profile))
+		assert_true(not paths.has(icon.resource_path), String(profile))
+		paths.append(icon.resource_path)
+	assert_eq(FortressArtillery.icon(&"bombard"), null)
+	assert_eq(FortressArtillery.icon(&"arquebus"), null)
 
 
 func test_extra_canvas_never_moves_the_old_foot_or_pick_area() -> void:
