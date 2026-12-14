@@ -1,5 +1,7 @@
 #pragma once
 
+#include "siege_geometry.hpp"
+
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
@@ -29,6 +31,7 @@ public:
 	static constexpr uint8_t kFlagCavalry = 8;
 	static constexpr uint8_t kFlagRanged = 16;
 	static constexpr uint8_t kFlagBrace = 32;
+	static constexpr uint8_t kFlagFlyer = 64;
 	int64_t version() const { return 3; }
 	bool configure(double cell_size);
 	void set_simd(bool enable);
@@ -50,7 +53,22 @@ public:
 protected:
 	static void _bind_methods();
 
+	// Optional interface: v3 field callers and their packet layout remain untouched.
+	int64_t siege_version() const { return 1; }
+	bool install_siege(const godot::PackedFloat64Array &state);
+	godot::PackedFloat64Array siege_soldiers(const godot::PackedFloat64Array &input,
+			int64_t start, bool balance, bool east_buildings, double slack);
+
 private:
+	siege_shadow::Map siege_map_{};
+	bool siege_ready_ = false;
+	template <bool Siege>
+	godot::PackedFloat64Array step_members(const godot::PackedFloat64Array &input,
+			int64_t start, bool balance, bool east_buildings, double slack);
+	template <bool Siege>
+	int64_t pick(const godot::Vector2 &position, double radius, double reach,
+			double max_radius, int64_t team, bool prioritize_saboteur) const;
+
 	using Slot = uint32_t;
 
 	// UnitAI, Flanking, Movement and SimUnit.State constants (read from GDScript once).

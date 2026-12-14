@@ -146,6 +146,10 @@ static func soldiers(
 	if batch != null and SoldierBatch.takes(world, squad):
 		squad.settled = batch.update(world, squad, query, marching, settled)
 		return true
+	var siege_batch := world.siege_soldiers
+	if siege_batch != null and siege_batch.takes(world, squad):
+		squad.settled = siege_batch.update(world, squad, query, marching, settled)
+		return true
 	if not settled:
 		for member in squad.members:
 			UnitAI.update(world, member, squad, query, marching)

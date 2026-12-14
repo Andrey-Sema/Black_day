@@ -44,8 +44,8 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY random
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
-## Native kernels or null for the identical GDScript reference (docs/CPP_MODULES.md).
-var native: NativeBridge = NativeBridge.create()
+var native: NativeBridge = NativeBridge.create()  ## optional kernels (docs/CPP_MODULES.md)
+var siege_soldiers: SiegeSoldiers
 var soldier_batch: SoldierBatch  ## squads' soldiers in C++ (null: UnitAI for every soldier)
 ## Recoverable simulation problems drained and logged by the view.
 var diagnostics: PackedStringArray = []

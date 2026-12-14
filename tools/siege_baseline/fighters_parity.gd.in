@@ -1,0 +1,71 @@
+extends "res://audit.gd"
+## Diagnostic project only. Never time these two worlds as a performance sample:
+## the stage-0 trace hooks, state serialization and validators run here.
+
+
+func _initialize() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for label: String in ["siege", "stress", "ridge", "defense"]:
+		if not _compare_battle(db, label):
+			quit(1)
+			return
+	quit(0)
+
+
+func _compare_battle(db: GameDB, label: String) -> bool:
+	var spec: Array = CASES[label]
+	var limit: int = spec[0]
+	NativeBridge.enabled = false
+	var reference := _build(db, label)
+	NativeBridge.enabled = true
+	var candidate := _build(db, label)
+	if (
+		reference == null
+		or candidate == null
+		or reference.native != null
+		or candidate.native == null
+	):
+		printerr("Missing reference or candidate: ", label)
+		return false
+	if (
+		label == "stress"
+		and (candidate.units.size() != 1200 or candidate.siege.works.walls.size() != 18)
+	):
+		printerr("Invalid stress fixture")
+		return false
+	SiegeSoldiers.enabled = true
+	for tick in range(limit + 1):
+		if tick != 0:
+			reference.step()
+			candidate.step()
+		var diff := Snapshot.difference(Snapshot.capture(reference), Snapshot.capture(candidate))
+		if (
+			not diff.is_empty()
+			or not reference.validate().is_empty()
+			or not candidate.validate().is_empty()
+		):
+			printerr("SIEGE_DIFF ", label, " tick=", tick, " ", diff)
+			return false
+	if (
+		candidate.tick != limit
+		or candidate.siege_soldiers == null
+		or candidate.soldier_batch != null
+	):
+		printerr("Missing siege dispatch: ", label)
+		return false
+	var stats := candidate.siege_soldiers.counters()
+	if (
+		DataConvert.to_int(stats["accepted_target"]) < 1
+		or DataConvert.to_int(stats["accepted_movement"]) < 1
+		or DataConvert.to_int(stats["rejected_packets"]) != 0
+	):
+		printerr("Invalid coverage: ", label, " ", stats)
+		return false
+	var report := {
+		"case": label,
+		"tick": candidate.tick,
+		"hash": candidate.checksum(),
+		"coverage": stats,
+	}
+	print("SIEGE_PARITY ", JSON.stringify(report))
+	return true

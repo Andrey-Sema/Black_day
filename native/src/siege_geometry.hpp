@@ -1,4 +1,4 @@
-// Offline parity kernel, never loaded by the game. Geometry changes only between batches.
+// Shared by the isolated parity observer and the opt-in siege soldier kernel.
 // Godot vectors round to float, GDScript scalar math uses double. Keep those boundaries.
 #pragma once
 
