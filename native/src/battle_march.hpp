@@ -25,7 +25,7 @@ class BattleMarch {
 
 	bool standing(const BattleTower &t) {
 		auto *s = section(t.section);
-		return t.hp > 0 && !t.masked && s && !s->captured;
+		return t.hp > 0 && !t.masked && s && (t.on_field || !s->captured);
 	}
 
 	const BattleTower *choose(M &m, int64_t lane) {

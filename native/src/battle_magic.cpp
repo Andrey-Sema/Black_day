@@ -70,6 +70,7 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 			case M::HUNTER: d.tags |= E::HUNTER | (1ULL << 22); break; // specialist
 			default: return false;
 		}
+		if (d.tags & E::MAGE) d.tags |= E::VITAL;
 	}
 	for (auto &s : w.squads) {
 		const auto tags = w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags;

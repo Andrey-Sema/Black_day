@@ -80,6 +80,7 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 		auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 		if (m.role == Role::CAPTAIN) d.tags |= BattleEvents::LEADER;
 		else if (m.role != Role::ORDINARY) d.tags |= SPECIALIST;
+		if (m.role == Role::MEDIC) d.tags |= BattleEvents::VITAL;
 	}
 	r.types = roster.size() - (map.west ? 1 : 0);
 	if (data[at++] != double(r.types) ||

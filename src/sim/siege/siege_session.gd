@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v11, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v12, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -25,7 +25,8 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 11
+const VERSION: int = 12
+const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
 const Water = preload("res://src/sim/siege/siege_session_water.gd")
@@ -33,6 +34,8 @@ const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
+	&"pavise",
+	&"sapper",
 	&"harpy",
 	&"scout_rider",
 	&"gendarme",
@@ -55,7 +58,7 @@ const ADMITTED: Array[StringName] = [
 	&"slinger",
 	&"musketeer"
 ]
-# Bit layout is the prefix of BattleEvents::Tags. Campaign-specific
+# Bits 0–10 are BattleEvents::Tags; bit 11 is the sapper wire tag. Campaign-specific
 # undead and hero upgrades remain outside the admitted roster.
 const TAGS: Array[StringName] = [
 	&"shield",
@@ -68,7 +71,8 @@ const TAGS: Array[StringName] = [
 	&"elite",
 	&"undead",
 	&"flyer",
-	&"ranged"
+	&"ranged",
+	&"sapper"
 ]
 
 var _native: Object
@@ -141,6 +145,10 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			d.id in [&"standard", &"medic", &"drummer"]
 			and tag in [&"healer", &"banner", &"drum", &"specialist"]
 		):
+			continue
+		if d.id == &"pavise" and tag == &"pavise":
+			continue
+		if d.id == &"sapper" and tag == &"specialist":
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
 			continue
@@ -269,7 +277,7 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 	):
 		return PackedFloat64Array()
 	var config: Dictionary = setup
-	if not _valid_offers(world, config):
+	if not Campaign.valid_offers(world, config, ADMITTED):
 		return PackedFloat64Array()
 	var camp := StoryAssault.camp_area(world.siege.fortress)
 	var court := world.siege.fortress.courtyard_bounds()
@@ -323,111 +331,10 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 	packet.append(world.db.siege.number("melee_engine_damage"))
 	packet.append(world.db.rules.troops.response_ticks)
 	packet.append(patrols.size())
-	return _encode_camp(world, config, packet)
+	return Campaign.encode_camp(world, config, packet)
 
 
-static func _encode_camp(
-	world: SimWorld, config: Dictionary, packet: PackedFloat64Array
-) -> PackedFloat64Array:
-	var rules := world.db.rules.camp
-	var policy: Variant = config.get("policy", ExpeditionDirector.Plan.RAID)
-	if (
-		not policy is int
-		or policy < ExpeditionDirector.Plan.RAID
-		or policy >= ExpeditionDirector.COUNT
-	):
-		return PackedFloat64Array()
-	var preferred := ExpeditionDirector.TARGETS[(policy as int) - ExpeditionDirector.Plan.RAID]
-	var stock: Variant = config.get("defender_powder", 0)
-	if not stock is int or stock < 0 or stock > 1000000:
-		return PackedFloat64Array()
-	packet.append(stock as int)
-	var shop := StoryFieldCamp.new(world.db, true)
-	for kind in StoryFieldCamp.BUILDINGS:
-		packet.append(shop.offers[kind])
-	packet.append_array(
-		PackedFloat64Array(
-			[
-				StoryFieldCamp.SIZE.x,
-				StoryFieldCamp.SIZE.y,
-				FieldWorks.DETOUR_MARGIN,
-				rules.building_hp,
-				rules.field_support_radius,
-				rules.field_heal,
-				rules.field_engine_repair,
-				rules.field_powder_delivery,
-				world.db.rules.economy.warehouse_powder,
-				world.db.rules.economy.powder_shipment,
-				StoryFieldCamp.BUILDINGS.find(preferred),
-				(&"camp_works").hash()
-			]
-		)
-	)
-	if not config.has("inherited"):
-		packet.append(0)
-		return packet
-	var front: Dictionary = config.inherited
-	var layout: Variant = ExpeditionPlan.read(front.get("camp"), world.siege.fortress)
-	if front.size() != 2 or layout == null or not front.get("camp_hp") is Dictionary:
-		return PackedFloat64Array()
-	var health: Dictionary = front.camp_hp
-	var sites: Dictionary = layout
-	if sites.size() != health.size():
-		return PackedFloat64Array()
-	for kind: StringName in sites:
-		var hp: Variant = health.get(String(kind))
-		if not hp is int or hp < 1 or hp > rules.building_hp:
-			return PackedFloat64Array()
-		var at: Vector2 = sites[kind]
-		packet.append_array(
-			PackedFloat64Array([StoryFieldCamp.BUILDINGS.find(kind), at.x, at.y, hp])
-		)
-	packet.append(sites.size())
-	return packet
-
-
-static func _valid_offers(world: SimWorld, config: Dictionary) -> bool:
-	if (
-		(
-			config.size()
-			!= (
-				3
-				+ int(config.has("patrols"))
-				+ int(config.has("policy"))
-				+ int(config.has("inherited"))
-				+ int(config.has("defender_powder"))
-			)
-		)
-		or not config.get("inherited", {}) is Dictionary
-		or not config.get("patrols", []) is Array
-		or not config.get("gold") is int
-		or not config.get("room") is int
-		or config.gold < 0
-		or config.gold > 1000000
-		or config.room < 0
-		or config.room > 128
-		or not config.get("offers") is Array
-	):
-		return false
-	var seen: Dictionary = {}
-	for kind: Variant in config.offers:
-		if not kind is StringName or kind not in ADMITTED or seen.has(kind):
-			return false
-		if not StoryAssault.eligible(world.db.get_unit(kind as StringName)):
-			return false
-		seen[kind] = true
-	return true
-
-
-static func start(
-	db: GameDB,
-	seed_value: int,
-	generation: int,
-	spawns: Array,
-	duration: int,
-	balanced := false,
-	works: Dictionary = {}
-) -> SiegeSession:
+static func _open() -> Object:
 	if (
 		not NativeBridge.enabled
 		or not NativeBridge.available()
@@ -441,17 +348,72 @@ static func start(
 		or kernel.call(&"owner_version") != VERSION
 	):
 		return null
+	return kernel
+
+
+## Only accepts the fresh world created by BattleSetup before its first step.
+## On success the setup is no longer a solver. No SimWorld is retained.
+static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
+	var kernel := _open()
+	if kernel == null:
+		return null
+	var works := Campaign.configuration(source)
+	if works.is_empty():
+		return null
+	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
+	if templates == null:
+		return null
+	templates.siege_tuning = source.siege_tuning
+	templates.castle_balance = source.castle_balance
+	var captured := preload("res://src/sim/siege/siege_session_roster.gd").capture(
+		source, templates
+	)
+	if captured.is_empty():
+		return null
+	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
+
+
+static func start(
+	db: GameDB,
+	seed_value: int,
+	generation: int,
+	spawns: Array,
+	duration: int,
+	balanced := false,
+	works: Dictionary = {}
+) -> SiegeSession:
+	var kernel := _open()
+	if kernel == null:
+		return null
 	var world := Ring.fresh(db, seed_value, balanced, works)
 	if world == null or not Water.install(world, works):
 		return null
 	var roster := _deployment(world, spawns)
 	if roster.is_empty():
 		return null
+	return _launch(
+		kernel, world, generation, duration, works, {"spawns": spawns, "roster": roster}, world
+	)
+
+
+static func _launch(
+	kernel: Object,
+	world: SimWorld,
+	generation: int,
+	duration: int,
+	works: Dictionary,
+	captured: Dictionary,
+	source: SimWorld
+) -> SiegeSession:
+	var spawns: Array = captured.spawns
+	var roster: Array = captured.roster
+	var initial: PackedFloat64Array = captured.get("initial", PackedFloat64Array())
+	var db := world.db
 	var campaign := _expedition(world, roster, works)
 	if campaign.is_empty():
 		return null
-	var parameters := _parameters(world)
-	if world.siege.fortress.west_field:
+	var parameters := _parameters(source)
+	if source.siege.fortress.west_field:
 		var archer := db.get_unit(CornerWatch.SHOOTER)
 		var origin := SimSquad.new(-1, 0, archer, Vector2.ZERO, Vector2.RIGHT)
 		origin.members.append(SimUnit.new(-1, archer, 0, Vector2.ZERO))
@@ -493,25 +455,25 @@ static func start(
 		[
 			VERSION,
 			generation,
-			world.rng.state,
+			source.rng.state,
 			duration,
 			roundi(db.siege.number("night_seconds") * SimWorld.TICK_RATE),
 			SimSchedule.squad_think,
 			SimSchedule.doze,
-			int(balanced)
+			int(world.army_balance)
 		]
 	)
 	var sections := PackedInt64Array()
-	for section in world.siege.fortress.segments:
+	for section in source.siege.fortress.segments:
 		sections.append(section.hp)
-	if world.siege.fortress.ring != null:
-		for part in world.siege.fortress.ring.pieces:
+	if source.siege.fortress.ring != null:
+		for part in source.siege.fortress.ring.pieces:
 			sections.append(part.hp)
-	var layout := SiegeLayout.capture(world.siege)
+	var layout := SiegeLayout.capture(source.siege)
 	var spellbook := Magic.encode(world)
 	var care := Care.encode(world, spawns, works)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
-	var bare := world.siege.fortress.west_field or world.water != null or world.front != null
+	var bare := source.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()
 	batteries.erase("powder")
 	batteries.erase("expedition")
@@ -519,7 +481,11 @@ static func start(
 	batteries.erase("act")
 	batteries.erase("morale")
 	batteries.erase("wounds")
-	var artillery := Towers.encode(world, {} if bare else batteries)
+	var artillery := (
+		Towers.encode(world, {} if bare else batteries)
+		if initial.is_empty()
+		else Towers.capture(source)
+	)
 	if (
 		guards.is_empty()
 		or care.is_empty()
@@ -538,7 +504,8 @@ static func start(
 			care,
 			spellbook,
 			campaign,
-			preload("res://src/sim/siege/siege_session_access.gd").encode(world)
+			preload("res://src/sim/siege/siege_session_access.gd").encode(source),
+			initial
 		)
 	):
 		return null

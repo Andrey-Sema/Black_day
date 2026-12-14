@@ -283,6 +283,10 @@ struct Map {
 		return true;
 	}
 	V detour(V a, V b, double r) const {
+		return route(a,b,r,[](V from, V to) { return dist(from,to); },false);
+	}
+	template <class Leg>
+	V route(V a, V b, double r, const Leg &leg, bool breakthrough) const {
 		double nearest = inf;
 		Rect blocking;
 		for (Rect block : blocks) {
@@ -306,19 +310,24 @@ struct Map {
 				continue;
 			double rest = inf;
 			if (entry(blocking, p, b) < 0)
-				rest = dist(p, b);
+				rest = leg(p, b);
 			else
 				for (V exit : corners) {
 					if (exit == p || !available(exit, r) || entry(blocking, p, exit) >= 0 ||
 					    entry(blocking, exit, b) >= 0 || !step(p, exit, r).is_equal_approx(exit))
 						continue;
-					rest = min(rest, dist(p, exit) + dist(exit, b));
+					rest = min(rest, leg(p, exit) + leg(exit, b));
 				}
-			double total = dist(a, p) + rest;
+			double total = leg(a, p) + rest;
 			if (total < cost) {
 				cost = total;
 				best = p;
 			}
+		}
+		if (breakthrough) {
+			const double straight = dist(a,b);
+			if (cost - straight > 420 && straight > 1)
+				return a.lerp(b, real_t(max(0.0, nearest - 2.0/straight)));
 		}
 		return best;
 	}

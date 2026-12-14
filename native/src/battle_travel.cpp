@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_events.hpp"
 #include "battle_formation.hpp"
 
 namespace blackday {
@@ -168,6 +169,30 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const bool flies = airborne(a);
 	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
+	// A completed ladder can redirect a distant column before any of its
+	// squads reserve a climbing slot. Breaches still compete on path length.
+	if (expedition.enabled && !flies && s.team == 1 && s.anchor.x >= map.x && point.x < map.x &&
+			!(w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY)) {
+		double best = siege_shadow::inf;
+		for (const auto &part : map.front) {
+			const auto band = part.band(map.opening);
+			if (!part.open || double(band.y)-band.x <= a.radius * 2) continue;
+			const auto center = vec(part.line,part.middle());
+			best = std::min(best,dist(s.anchor,center)+dist(center,point));
+		}
+		for (const auto &m : w.machines) {
+			if (m.phase != BattleMachine::ACCESS) continue;
+			const auto &part = w.sections[size_t(m.target_section)];
+			if (part.hp <= 0 || !part.front) continue;
+			const auto cost = dist(s.anchor,part.center)+dist(part.center,point)+ladder.spacing;
+			if (cost < best) {
+				best = cost;
+				via = part.center + vec(map.half + a.radius + 4,0);
+			}
+		}
+	}
+	if (!flies) via = s.team == 1 && expedition.imported ? map.route(s.anchor,via,a.radius,danger,true) :
+			map.detour(s.anchor, via, a.radius);
 	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);
@@ -213,7 +238,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const double travel = std::min(d.speed * d.pace * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());
-	s.anchor = flies ? request : water.step(s.anchor, map.step(s.anchor, request, a.radius), a.radius);
+	s.anchor = flies ? request : water.step(s.anchor, map.slide(s.anchor, map.step(s.anchor, request, a.radius), a.radius), a.radius);
 	if (face && distance > 1.0) s.facing = delta / real_t(distance);
 	anchors.move(s.previous, s.anchor, i);
 	return !routed && travel >= distance - stop && s.anchor.is_equal_approx(request);

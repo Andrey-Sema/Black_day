@@ -30,28 +30,28 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access) {
-	if (h.size() != 8 || h[0] != 11 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial) {
+	if (h.size() != 8 || h[0] != 12 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
-			!water.initialize(rules, (map.west ? 45 : 42) + BattleRiders::WIDTH, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
+			!water.initialize(rules, (map.west ? 45 : 42) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
 			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
@@ -113,7 +113,16 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) || !configure_expedition(campaign) || !configure_access(access)) return false;
+	if (!walls(sections) || !definitions(defs)) return false;
+	if (initial.is_empty()) {
+		if (!spawn(actors)) return false;
+	} else {
+		if (map.west || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
+	}
+	if (!emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) ||
+			!configure_expedition(campaign) || !configure_access(access)) return false;
+	if (!initial.is_empty() && (!expedition.enabled || !restore_roster(initial))) return false;
+	expedition.imported = !initial.is_empty();
 	if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -148,6 +157,9 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		constexpr uint64_t allowed = BattleEvents::INFANTRY | BattleEvents::RANGED |
 				BattleEvents::SHIELD | BattleEvents::ARMORED | BattleEvents::POLEARM |
 				BattleEvents::BRACE | BattleEvents::GUNPOWDER | BattleEvents::ELITE | BattleEvents::CAVALRY;
+		constexpr uint64_t sapper_bit = 1ULL << 11;
+		const bool sapper = (d.tags & sapper_bit) != 0;
+		d.tags &= ~sapper_bit;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
 		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
@@ -162,6 +174,10 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
+		if (sapper) {
+			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return false;
+			d.tags |= BattleEvents::SAPPER | BattleEvents::VITAL | (1ULL << 22); // specialist
+		}
 		if (v[VS_FLYER] > 1) d.bonus_vs.push_back({BattleEvents::FLYER, v[VS_FLYER]});
 		if (v[VS_ARMOR] > 1) d.bonus_vs.push_back({BattleEvents::ARMORED, v[VS_ARMOR]});
 		if (v[VS_POLEARM] > 1) d.bonus_vs.push_back({BattleEvents::POLEARM, v[VS_POLEARM]});
@@ -263,7 +279,11 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		++rejected_;
 		return false;
 	}
-	committed_commands_ += !commands.is_empty() && ((commands[0] >= MOVE && commands[0] <= RETREAT) || commands[0] == ADVANCE_ENGINE) ? 1 : commands.size() / 2;
+	if (!commands.is_empty()) {
+		const auto op = commands[0];
+		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP;
+		committed_commands_ += commands.size() / (wide ? 4 : 2);
+	}
 	event_count_ += int64_t(w.events.size());
 	for (const auto &e : w.events) {
 		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {

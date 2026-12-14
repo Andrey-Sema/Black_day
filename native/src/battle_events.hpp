@@ -200,13 +200,13 @@ private:
 
 	// Siege corners shoot from unregistered windows. A private source must
 	// never claim a world id, squad drill, cooldown, powder or a target slot.
-	Result window_shot(const BattleActor &a, const BattleActor &b) {
+	Result window_shot(const BattleActor &a, const BattleActor &b, const godot::Rect2 *court = nullptr) {
 		if (!writable() || a.key.id != -1 || a.team != 0 || a.def_id < 0 ||
 				size_t(a.def_id) >= w.definitions.size() || a.z <= 0 || !b.alive || b.team != 1 ||
 				w.next_projectile_id == std::numeric_limits<int64_t>::max()) return INVALID;
 		const auto &d = def(a);
 		if (d.projectile != 1 || d.speed <= 0 || d.reach <= 0) return INVALID;
-		launch(a, b, d, BattleDrill{});
+		launch(a, b, d, BattleDrill{}, court);
 		return APPLIED;
 	}
 
@@ -562,7 +562,7 @@ private:
 	}
 
 	void launch(const BattleActor &a, const BattleActor &b, const BattleDefinition &d,
-			const BattleDrill &drill) {
+			const BattleDrill &drill, const godot::Rect2 *court = nullptr) {
 		Vec aim = b.position;
 		if (w.combat.aim_lead) {
 			for (int i = 0; i < 2; ++i) {
@@ -586,6 +586,10 @@ private:
 		}
 		aim.x = std::clamp(aim.x, w.combat.field_min.x, w.combat.field_max.x);
 		aim.y = std::clamp(aim.y, w.combat.field_min.y, w.combat.field_max.y);
+		// Turret shots consume their normal RNG draws but may never stray into the courtyard.
+		if (court && (court->has_point(aim) || siege_shadow::Map::entry(*court, a.position, aim) >= 0)) {
+			aim = b.position;
+		}
 		const double flight = length(a.position - aim);
 		auto &p = w.projectiles.emplace_back();
 		p.key = {w.next_projectile_id++, w.generation};

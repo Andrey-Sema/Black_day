@@ -213,7 +213,7 @@ bool NativeSiegeSession::Core::warfare() {
 	for (auto &m : w.machines) if (!column.advance(m, damage)) return false;
 	const auto cap = [](const Tower &t) { return t.max_hp; };
 	for (auto &t : w.towers) {
-		if (t.hp <= 0 || w.sections[size_t(t.section)].captured) continue;
+		if (t.on_field || t.hp <= 0 || w.sections[size_t(t.section)].captured) continue;
 		t.spotting_power = t.spotting_reach = 0;
 		for (const auto &other : w.towers) {
 			if (&t == &other || other.hp <= 0 || other.mode != Tower::WATCH ||
@@ -229,6 +229,7 @@ bool NativeSiegeSession::Core::warfare() {
 		} else if (!siege.update_tower(t, map)) return false;
 	}
 	if (!siege.resolve(map, damage, [](const BattleMachine &) { return false; })) return false;
+	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return false;
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {
 		const auto &nearby = bodies.query(t.position, t.reach);

@@ -129,8 +129,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
-	out.append(w.siege.towers.size())
-	for t: SiegeTower in w.siege.towers.values():
+	var towers := w.siege.towers.values()
+	if w.siege.ring_turrets != null:
+		towers.append_array(w.siege.works.ring_towers)
+	out.append(towers.size())
+	for t: SiegeTower in towers:
 		out.append_array(
 			PackedInt64Array(
 				[

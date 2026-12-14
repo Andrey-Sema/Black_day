@@ -1,5 +1,7 @@
 #pragma once
 #include "battle_water.hpp"
+#include "battle_danger.hpp"
+#include "battle_turrets.hpp"
 #include "battle_magic.hpp"
 #include "battle_riders.hpp"
 #include "battle_state.hpp"
@@ -20,9 +22,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 11; }
+	int64_t owner_version() const { return 12; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -63,6 +65,7 @@ private:
 	};
 	struct Core {
 		BattleState w;
+		ExpeditionDanger danger;
 		siege_shadow::Map map{};
 		BattleWater water;
 		SpiritRules morale;
@@ -102,6 +105,10 @@ private:
 		std::vector<Latch> latches;
 		bool walls(const I &hp);
 		bool corner_fire();
+		NativeTurrets turrets;
+		bool load_turrets(const F &initial, int64_t at);
+		bool turret_obstacles(bool verify);
+		bool turret_fire();
 		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
 		double corner_z = 0, window_reach = 0;
 		bool valid_gate(int64_t id) const;
@@ -113,7 +120,7 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {
@@ -144,6 +151,8 @@ private:
 		godot::Vector2 watch;
 		bool definitions(const F &data);
 		bool spawn(const F &data);
+		bool import_roster(const F &actors, const F &initial);
+		bool restore_roster(const F &initial);
 		bool enlist(size_t type, godot::Vector2 anchor, int64_t count);
 		struct Camp {
 			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
@@ -176,9 +185,10 @@ private:
 			int64_t gold = 0, spent = 0, room = 0;
 			int64_t pulse = 0, limit = 0;
 			double step = 0, reach = 0;
-			bool enabled = false;
+			bool enabled = false, imported = false;
 		} expedition;
 		bool configure_expedition(const F &packet);
+		bool opening_orders(const I &commands);
 		bool allowed_expedition_order(const I &commands);
 		bool hire(size_t offer);
 		void buy_engine(size_t offer);
@@ -212,7 +222,7 @@ private:
 		int64_t nearest(const BattleActor &a, double reach, int64_t initial);
 		bool follow(size_t index, godot::Vector2 slot);
 		bool walk_body(size_t index, godot::Vector2 point, double stop, double pace);
-		bool assault(size_t index);
+		bool assault(size_t i, bool attacking);
 		bool night_step(const I &commands);
 		void blow(const BattleActor &a, godot::Vector2 point);
 		int64_t choose(const BattleActor &a, int64_t target);

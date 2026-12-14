@@ -116,9 +116,10 @@ class BattleSiege {
 			for (auto &tower : w.towers) {
 				if (tower.key != shot.target || !tower.hp || tower.masked) continue;
 				auto *anchor = e.lookup(w.sections, tower.section);
-				// Field works require the obstacle-destruction callback before another order.
-				if (tower.on_field || !anchor) return false;
-				if (anchor->captured) break;
+				// Only authored ring turrets can enter the owner as field works.
+				// Core refreshes their footprints after resolving all salvos.
+				if (!anchor || (tower.on_field && tower.key.id > -200000)) return false;
+				if (!tower.on_field && anchor->captured) break;
 				if (structures.hit_tower(tower.key, shot.damage) != e.APPLIED) return false;
 				strike = true;
 				break;

@@ -116,7 +116,7 @@ public:
 			}
 		}
 		for (auto &tower : w.towers) {
-			if (tower.section == key.id) tower.hp = 0;
+			if (!tower.on_field && tower.section == key.id) tower.hp = 0;
 		}
 		clear_inset(*s);
 		return BattleEvents::APPLIED;
@@ -155,7 +155,7 @@ public:
 			if (tower.key != key) continue;
 			auto *s = events.lookup(w.sections, tower.section);
 			if (!s) return BattleEvents::INVALID;
-			if (tower.hp <= 0 || s->captured) return BattleEvents::IGNORED;
+			if (tower.hp <= 0 || (!tower.on_field && s->captured)) return BattleEvents::IGNORED;
 			tower.struck_until = w.tick + w.combat.tower_repair_lock;
 			tower.hp = std::max<int64_t>(0, tower.hp - damage);
 			if (!tower.hp) {

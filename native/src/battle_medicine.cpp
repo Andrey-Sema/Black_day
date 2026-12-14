@@ -78,7 +78,7 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	const auto old = a.position;
 	const auto request = (old+delta/real_t(length)*real_t(std::min(stride,length-stop))).clamp(
 			w.combat.field_min,w.combat.field_max);
-	a.position = flies ? request : water.step(old,map.step(old,request,a.radius),a.radius);
+	a.position = flies ? request : water.step(old,map.slide(old,map.step(old,request,a.radius),a.radius),a.radius);
 	bodies.move(old,a.position,i);
 }
 
@@ -103,7 +103,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	double best = siege_shadow::inf;
 	for (auto j : anchors.query(s.anchor,reach+1)) {
 		const auto &b = w.squads[j];
-		if (s.team == b.team || b.members.empty()) continue;
+		if (s.team == b.team || b.members.empty() || (expedition.imported && orders[i].seeking && b.routed)) continue;
 		double distance = s.anchor.distance_squared_to(b.anchor);
 		if (distance >= reach*reach) continue;
 		const auto &other = w.actors[size_t(b.members.front().id-1)];

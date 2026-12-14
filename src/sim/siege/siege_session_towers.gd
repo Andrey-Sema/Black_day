@@ -61,7 +61,19 @@ static func encode(world: SimWorld, works: Dictionary) -> PackedFloat64Array:
 	return data
 
 
-static func _batteries(world: SimWorld, orders: Array) -> PackedFloat64Array:
+## Serialize existing installations without invoking purchase or placement.
+static func capture(world: SimWorld) -> PackedFloat64Array:
+	var data := _batteries(world, [], true)
+	if (
+		data.is_empty()
+		or not _hardware(world, [], data, true)
+		or not _ground(world, [], data, true)
+	):
+		return PackedFloat64Array()
+	return data
+
+
+static func _batteries(world: SimWorld, orders: Array, existing := false) -> PackedFloat64Array:
 	var siege := world.siege
 	var c := siege.catalog
 	var r := world.db.rules.misfortune
@@ -85,7 +97,7 @@ static func _batteries(world: SimWorld, orders: Array) -> PackedFloat64Array:
 			c.number("watch_damage"),
 			c.number("watch_reach"),
 			roundi(c.number("engine_hit_repair_lock") * SimWorld.TICK_RATE),
-			orders.size()
+			siege.towers.size() if existing else orders.size()
 		]
 	)
 	if orders.size() > siege.fortress.segments.size():
@@ -103,7 +115,7 @@ static func _batteries(world: SimWorld, orders: Array) -> PackedFloat64Array:
 		):
 			return PackedFloat64Array()
 		siege.build_tower(row[0] as int, row[1] as StringName)
-	if siege.towers.size() != orders.size():
+	if not existing and siege.towers.size() != orders.size():
 		return PackedFloat64Array()
 	for t: SiegeTower in siege.towers.values():
 		data.append_array(_tower(world, t))
@@ -157,7 +169,9 @@ static func _tower(world: SimWorld, t: SiegeTower) -> PackedFloat64Array:
 	return row
 
 
-static func _hardware(world: SimWorld, orders: Array, data: PackedFloat64Array) -> bool:
+static func _hardware(
+	world: SimWorld, orders: Array, data: PackedFloat64Array, existing := false
+) -> bool:
 	var siege := world.siege
 	var c := siege.catalog
 	if orders.size() > 12:
@@ -170,10 +184,14 @@ static func _hardware(world: SimWorld, orders: Array, data: PackedFloat64Array) 
 				roundi(c.number("engine_aim_moves")),
 				c.number("troop_engine_damage"),
 				SiegeOrders.ARROW_TRAVEL,
-				orders.size()
+				siege.machines.size() if existing else orders.size()
 			]
 		)
 	)
+	if existing:
+		for m in siege.machines:
+			append_machine(m, data)
+		return true
 	for raw: Variant in orders:
 		if not raw is Array or (raw as Array).size() != 3:
 			return false
@@ -219,7 +237,9 @@ static func append_machine(m: SiegeMachine, data: PackedFloat64Array) -> void:
 	)
 
 
-static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) -> bool:
+static func _ground(
+	world: SimWorld, orders: Array, data: PackedFloat64Array, existing := false
+) -> bool:
 	var siege := world.siege
 	var c := siege.catalog
 	if orders.size() > siege.fortress.segments.size():
@@ -230,7 +250,7 @@ static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) ->
 				c.number("sapper_trap_damage"),
 				c.number("mine_crowd"),
 				world.db.rules.economy.powder_per_mine,
-				orders.size()
+				siege.traps.size() if existing else orders.size()
 			]
 		)
 	)
@@ -247,7 +267,7 @@ static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) ->
 		):
 			return false
 		siege.build_trap(row[0] as int, row[1] as StringName)
-	if siege.traps.size() != orders.size():
+	if not existing and siege.traps.size() != orders.size():
 		return false
 	for t: SiegeTrap in siege.traps.values():
 		var d := t.profile
@@ -267,4 +287,4 @@ static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) ->
 				]
 			)
 		)
-	return siege.traps.size() == orders.size()
+	return true

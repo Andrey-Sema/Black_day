@@ -42,7 +42,7 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const auto &d = roster[size_t(a.def_id)];
 	const bool flies = airborne(a);
 	const bool high = s.wall_section >= 0;
-	const auto goal = high ? map.walk(a.position,point,a.radius) : (flies ? point : map.goal(a.position, point, a.radius));
+	const auto goal = high ? map.walk(a.position,point,a.radius) : (flies ? point : map.detour(a.position, map.goal(a.position, point, a.radius), a.radius));
 	auto waypoint = goal;
 	if (!flies && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	const Vec delta = waypoint - a.position;
@@ -56,7 +56,7 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const double travel = std::min(length - stop, step);
 	const Vec old = a.position;
 	const auto at = (old + delta / real_t(length) * real_t(travel)).clamp(w.combat.field_min, w.combat.field_max);
-	const auto moved = high ? map.walk(a.position, at, a.radius) : (flies ? at : map.step(old, at, a.radius));
+	const auto moved = high ? map.walk(a.position, at, a.radius) : (flies ? at : map.slide(old, map.step(old, at, a.radius), a.radius));
 	a.position = flies ? moved : water.step(old, moved, a.radius);
 	bodies.move(old, a.position, i);
 	return waypoint == goal && travel < step;
@@ -87,7 +87,9 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
 	if (s.members.empty()) return;
-	const bool lost = o.target != -1 && !first(o.target);
+	const bool lost = o.target != -1 && (!first(o.target) ||
+			(expedition.imported && o.seeking && w.squads[size_t(o.target - 1)].routed));
+	if (lost && expedition.imported && o.seeking) o.target = -1;
 	s.previous = s.anchor;
 	squeeze(i);
 	for (const auto &key : s.members) {
@@ -223,11 +225,32 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 	return result;
 }
 
-bool NativeSiegeSession::Core::assault(size_t i) {
+bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 	auto &a = w.actors[i];
 	if (a.team != 1 || a.z != 0 || airborne(a)) return true;
 	const auto &d = w.definitions[a.def_id];
 	const bool ranged = d.tags & BattleEvents::RANGED;
+	// A stalled melee attacker first hits a visible original turret. Use
+	// the square footprint and authored order, not a nearest-centre circle.
+	if (turrets.count && !ranged) {
+		const auto &s = w.squads[size_t(a.squad_id-1)];
+		if (attacking || a.still_ticks >= 10 || s.anchor.distance_squared_to(s.previous) < 0.25) {
+			const auto base = w.towers.size() - size_t(turrets.count);
+			for (size_t j = base; j < w.towers.size(); ++j) {
+				auto &t = w.towers[j];
+				if (t.hp <= 0 || t.masked) continue;
+				const double side = j - base < 4 ? 56 : 28;
+				const auto box = siege_shadow::rect(t.position.x-side/2,t.position.y-side/2,side,side);
+				if (!box.grow(real_t(a.radius+d.reach)).has_point(a.position)) continue;
+				motion[i].attacking = true;
+				if (a.cooldown_ticks) return true;
+				a.cooldown_ticks = d.attack_interval;
+				const auto damage = std::max<int64_t>(1,int64_t(std::round(double(d.damage) * expedition.melee_factor)));
+				t.hp = std::max<int64_t>(0,t.hp-damage);
+				return t.hp || turret_obstacles(false);
+			}
+		}
+	}
 	if (d.tags & BattleEvents::CAVALRY) return strike_wall(i);
 	const bool outside = curtain::outside(map, a.position);
 	if (!outside && a.position.x < map.x) {
@@ -376,6 +399,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	const bool shoot = !melee && ranged && dist(a.position, point) < roster[size_t(a.def_id)].spacing &&
 			distance <= d.reach + (s.wall_section >= 0 ? wall_reach : 0) &&
 			(!balanced || airborne(a) || airborne(*target) || a.z > 0 || target->z > 0 || !map.blocked(a.position, target->position, 0));
+	const bool attacking = m.attacking;
 	m.moving = false;
 	m.attacking = melee || shoot;
 	if (m.attacking) {
@@ -398,13 +422,13 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		if (shoot) follow(i, point);
 	} else if (ranged) {
 		m.moving = !follow(i, point);
-		if (!m.moving && !assault(i)) return false;
+		if (!m.moving && !assault(i, attacking)) return false;
 	} else if (target && (o.focus > 0 || o.seeking) && o.mode != 3 && a.z == target->z &&
 			!((d.tags & BattleEvents::BRACE) && (w.definitions[size_t(target->def_id)].tags & BattleEvents::CAVALRY)) &&
 			!map.blocked(a.position, target->position, a.z)) {
 		m.moving = !approach(i, *target, point);
 	} else {
-		if (!assault(i)) return false;
+		if (!assault(i, attacking)) return false;
 		if (!m.attacking) {
 			m.moving = !follow(i, point);
 			m.bracing = !m.moving && o.mode == 3;
@@ -417,8 +441,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
-	if (expedition.enabled && !allowed_expedition_order(commands)) return false;
-	for (int64_t i = 0; i < commands.size(); i += 2) {
+	const bool opening = expedition.imported && !commands.is_empty();
+	if (opening ? !opening_orders(commands) : (expedition.enabled && !allowed_expedition_order(commands))) return false;
+	for (int64_t i = 0; !opening && i < commands.size(); i += 2) {
 		if (expedition.enabled && commands[i] >= HIRE) break;
 		const auto op = commands[i], id = commands[i + 1];
 		if (op == ATTACK) {
@@ -465,8 +490,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			break;
 		}
 		if (commands[i] == ADVANCE_ENGINE || commands[i] == HOLD_ENGINE) {
-			command_engine(commands[i + 1], commands[i] == HOLD_ENGINE ? -1 : commands[2]);
-			break;
+			command_engine(commands[i + 1], commands[i] == HOLD_ENGINE ? -1 : commands[i + 2]);
+			if (commands[i] == ADVANCE_ENGINE) i += 2;
+			continue;
 		}
 		const auto op = commands[i], id = commands[i + 1];
 		if (op == ATTACK) {
@@ -487,7 +513,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			o.progress = {};
 			o.every_tick = false;
 			if (o.direct) {
-				o.destination = vec(double(commands[2]), double(commands[3]));
+				o.destination = vec(double(commands[i + 2]), double(commands[i + 3]));
 				o.facing = (o.destination - w.squads[size_t(id - 1)].anchor).normalized();
 				i += 2;
 			}
@@ -545,6 +571,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		else a.run_ticks = std::max<int64_t>(0, a.run_ticks - 4);
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
+	if (expedition.imported) danger.refresh(w,map.x);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;

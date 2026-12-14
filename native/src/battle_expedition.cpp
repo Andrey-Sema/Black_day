@@ -91,6 +91,30 @@ BattleMachine *NativeSiegeSession::Core::engine(int64_t id) {
 	return nullptr;
 }
 
+// Validate the entire initial order bundle without changing a command, the
+// clock or either roster. Machine and squad identifiers use separate spaces.
+// An unquoted hire or a mixed unsupported order refuses the whole bundle.
+bool NativeSiegeSession::Core::opening_orders(const I &commands) {
+	if (w.tick != 0 || commands.size() % 4) return false;
+	std::vector<bool> engines(w.machines.size()), squads(w.squads.size());
+	for (int64_t i = 0; i < commands.size(); i += 4) {
+		const auto op = commands[i], id = commands[i + 1], x = commands[i + 2], y = commands[i + 3];
+		if (id <= 0) return false;
+		const size_t at = size_t(id - 1);
+		if (op == ADVANCE_ENGINE) {
+			if (at >= engines.size() || engines[at] || !engine(id) || y || x < 0 ||
+					size_t(x) >= map.front.size() || w.sections[size_t(x)].hp <= 0) return false;
+			engines[at] = true;
+		} else if (op == ATTACK_MOVE) {
+			if (at >= squads.size() || squads[at] || w.squads[at].team != 1 ||
+					w.squads[at].wall_section >= 0 || w.squads[at].routed || !first(id) ||
+					double(x) != keep.x || double(y) != keep.y) return false;
+			squads[at] = true;
+		} else return false;
+	}
+	return true;
+}
+
 // Keep expedition authority and quotes separate from ordinary lab commands.
 bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 	if (commands.is_empty()) return true;
