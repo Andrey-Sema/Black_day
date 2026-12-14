@@ -1,0 +1,485 @@
+extends Node
+## External post-job probe, never loaded by the game.
+const MATRIX = preload("res://Fixture.gd")
+const STRESS_KINDS: Array[StringName] = [&"swordsman", &"pikeman", &"archer", &"arquebusier"]
+var _epoch := 0
+var _seed := 71
+var _warmup := 40
+var _ticks := 200
+var _proof := false
+
+
+# No SceneTree, simulation objects or renderer on any helper. Reusable packed
+# inputs belong to the owner; publication and retirement are strict barriers.
+class Rows:
+	var ids := PackedInt32Array()
+	var squads := PackedInt32Array()
+	var kinds := PackedInt32Array()
+	var radii := PackedFloat32Array()
+	var health := PackedFloat32Array()
+	var facings := PackedVector2Array()
+	var starts := PackedVector2Array()
+	var ends := PackedVector2Array()
+	var heights := PackedFloat32Array()
+	var z := PackedFloat64Array()
+
+	func resize(count: int, raw: bool = false) -> void:
+		ids.resize(count)
+		squads.resize(count)
+		kinds.resize(count)
+		radii.resize(count)
+		health.resize(count)
+		facings.resize(count)
+		starts.resize(count)
+		ends.resize(count)
+		if not raw:
+			heights.resize(count)
+
+
+class Stripe:
+	var worker := Thread.new()
+	var inbox := Semaphore.new()
+	var done := Semaphore.new()
+	var quitting := false
+	var src: Rows
+	var dst := Rows.new()
+	var area := Rect2()
+	var lower := 0
+	var upper := 0
+	var ticket := Vector2i(-1, -1)
+	var completed := Vector2i(-1, -1)
+	var begin := 0
+	var finish := 0
+
+	func boot() -> bool:
+		return worker.start(_run) == OK
+
+	func retire() -> void:
+		if not worker.is_started():
+			return
+		quitting = true
+		inbox.post()
+		worker.wait_to_finish()
+
+	func _run() -> void:
+		while true:
+			inbox.wait()
+			if quitting:
+				return
+			evaluate()
+			done.post()
+
+	func evaluate() -> void:
+		begin = Time.get_ticks_usec()
+		dst.resize(upper - lower)
+		var count := 0
+		for i in range(lower, upper):
+			if not area.has_point(BattleSpace.project(src.ends[i],src.z[i])):
+				continue
+			dst.ids[count] = src.ids[i]
+			dst.squads[count] = src.squads[i]
+			dst.kinds[count] = src.kinds[i]
+			dst.radii[count] = src.radii[i]
+			dst.health[count] = src.health[i]
+			dst.facings[count] = src.facings[i]
+			dst.starts[count] = src.starts[i]
+			dst.ends[count] = src.ends[i]
+			dst.heights[count] = src.z[i]
+			count += 1
+		dst.resize(count)
+		completed = ticket
+		src = null
+		finish = Time.get_ticks_usec()
+
+
+# Existing simulation owner, not a helper. Only the original SoldierArt.prepare
+# callback participates in sprite preparation. No new renderer calls.
+class Pack:
+	var prepare: Callable
+	var lanes: Array[Stripe] = []
+	var source := Rows.new()
+	var output := BattleSnapshot.new()
+	var k: int
+	var gen: int
+	var cull: Rect2
+	var valid := true
+	var costs: Dictionary[String,int] = {}
+
+	func boot(gather: Callable, count: int, generation: int) -> bool:
+		prepare = gather
+		k = count
+		gen = generation
+		for i in maxi(1,k):
+			var job := Stripe.new()
+			lanes.append(job)
+			if k > 0 and not job.boot():
+				retire()
+				return false
+		return true
+
+	func retire() -> void:
+		for job in lanes:
+			job.retire()
+		prepare = Callable()
+
+	func _input(w: SimWorld) -> void:
+		var rows := source
+		var n := w.units.size()
+		rows.resize(n, true)
+		rows.z.resize(n)
+		var out := output
+		out.team = int(w.attacker_controlled)
+		out.flyer_ids.clear()
+		out.flyer_kinds.clear()
+		out.flyer_starts.clear()
+		out.flyer_ends.clear()
+		out.flyer_heights.clear()
+		out.flyer_sides.clear()
+		var squad: SimSquad
+		var last: UnitDef
+		var bits := 0
+		for i in n:
+			var u := w.units[i]
+			if squad == null or squad.id != u.squad_id:
+				squad = w.get_squad(u.squad_id)
+			if u.def != last:
+				last = u.def
+				bits = BattleSnapshot.HERO if last.has_tag(&"hero") else 0
+				if last.has_tag(&"cavalry"):
+					bits |= BattleSnapshot.CAVALRY
+				if last.flyer:
+					bits |= BattleSnapshot.FLYER
+			if last.flyer:
+				out.flyer_ids.append(u.id)
+				out.flyer_kinds.append(u.def.id)
+				out.flyer_starts.append(u.prev_pos)
+				out.flyer_ends.append(u.pos)
+				out.flyer_heights.append(u.z)
+				out.flyer_sides.append(squad.facing.x)
+			var mask := bits
+			if (mask & BattleSnapshot.HERO) != 0 and HeroMarker.is_hero(u,out.team):
+				mask |= BattleSnapshot.SHIELD
+			rows.ids[i] = u.id
+			rows.squads[i] = u.squad_id
+			rows.kinds[i] = mask
+			rows.radii[i] = last.radius
+			var whole := u.max_hp
+			rows.health[i] = float(u.hp) / float(whole) if u.hp < whole else 1.0
+			rows.facings[i] = squad.facing
+			rows.starts[i] = u.prev_pos
+			rows.ends[i] = u.pos
+			rows.z[i] = u.z
+
+	func _join() -> void:
+		var o := output
+		var first := lanes[0].dst
+		o.ids = first.ids
+		o.squads = first.squads
+		o.kinds = first.kinds
+		o.radii = first.radii
+		o.health = first.health
+		o.facings = first.facings
+		o.starts = first.starts
+		o.ends = first.ends
+		o.heights = first.heights
+		if lanes.size() == 2:
+			var second := lanes[1].dst
+			o.ids.append_array(second.ids)
+			o.squads.append_array(second.squads)
+			o.kinds.append_array(second.kinds)
+			o.radii.append_array(second.radii)
+			o.health.append_array(second.health)
+			o.facings.append_array(second.facings)
+			o.starts.append_array(second.starts)
+			o.ends.append_array(second.ends)
+			o.heights.append_array(second.heights)
+
+	func harvest(w: SimWorld) -> void:
+		var first := Time.get_ticks_usec()
+		var ticket := Vector2i(gen,w.tick)
+		_input(w)
+		var ready := Time.get_ticks_usec()
+		var total := source.ids.size()
+		for i in lanes.size():
+			var job := lanes[i]
+			job.ticket = ticket
+			job.src = source
+			job.lower = i * total / lanes.size()
+			job.upper = (i + 1) * total / lanes.size()
+			job.area = cull
+			if k > 0:
+				job.inbox.post()
+			else:
+				job.evaluate()
+		var launched := Time.get_ticks_usec()
+		prepare.call(w)
+		var gathered := Time.get_ticks_usec()
+		if k > 0:
+			for job in lanes:
+				job.done.wait()
+		var joined := Time.get_ticks_usec()
+		var active := 0
+		var overlap := 0
+		for job in lanes:
+			if job.completed != ticket:
+				valid = false
+				return
+			active += job.finish - job.begin
+			overlap += maxi(0,mini(gathered,job.finish)-maxi(launched,job.begin))
+		_join()
+		output.area = cull
+		output.tick = w.tick
+		var published := Time.get_ticks_usec()
+		costs = {"input":ready-first, "dispatch_or_inline":launched-ready, "gather":gathered-launched, "wait":joined-gathered, "join":published-joined, "clip_sum":active, "overlap_sum":overlap}
+
+
+func _ready() -> void:
+	start.call_deferred()
+
+
+func start() -> void:
+	print("RELEASE_PROBE ", Engine.get_version_info()["string"], " debug=", OS.is_debug_build(), " native=", NativeBridge.available(), " template=", OS.has_feature("template"))
+	if OS.is_debug_build() or not NativeBridge.available() or not OS.has_feature("template"):
+		get_tree().quit(8)
+		return
+	var sizes := PackedStringArray(["300","600","1200"])
+	var views := PackedStringArray(["normal","pan"])
+	var arms := PackedStringArray(["ref"])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			sizes = arg.trim_prefix("--sizes=").split(",", false)
+		elif arg.begins_with("--views="):
+			views = arg.trim_prefix("--views=").split(",", false)
+		elif arg.begins_with("--arms="):
+			arms = arg.trim_prefix("--arms=").split(",", false)
+		elif arg.begins_with("--ticks="):
+			_ticks = int(arg.trim_prefix("--ticks="))
+		elif arg.begins_with("--warmup="):
+			_warmup = int(arg.trim_prefix("--warmup="))
+		elif arg == "--proof":
+			_proof = true
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for size in sizes:
+		for view in views:
+			for arm in arms:
+				var result := _measure(db, int(size), view, arm)
+				if result.is_empty():
+					get_tree().quit(3)
+					return
+				print("HELPERS ", JSON.stringify(result))
+	get_tree().quit()
+
+
+func _view(world: SimWorld, tick: int, view: String) -> Rect2:
+	var zoom := 1.05
+	var center := Vector2(world.siege.fortress.x, world.bounds.get_center().y * BattleSpace.DEPTH)
+	if view == "pan":
+		center.x += 900.0 * sin(tick * 0.10)
+		zoom = 1.05 if (tick / 36) % 2 == 0 else 1.60
+	elif view == "wide":
+		zoom = 0.65
+	var size := Vector2(2560,1440) / zoom
+	return Rect2(center - size * 0.5, size)
+
+
+func _measure(db: GameDB, n: int, view: String, arm: String) -> Dictionary:
+	var world := _ridge(db, n)
+	if world == null or world.units.size() != n or world.native == null:
+		push_error("Bad setup")
+		return {}
+	var art := SoldierArt.new()
+	add_child(art)
+	var sim := SimRunner.new(world)
+	sim.after_job = art.prepare
+	var out := BattleSnapshot.new()
+	var current := _view(world, 0, view)
+	var previous := SoldierArt._snapped(current.grow(BattleFeedback.SNAPSHOT_MARGIN))
+	art.render(world, 0.0, current)
+	if not art.is_native():
+		push_error("Native sprite path missing")
+		return {}
+	var pack: Pack
+	var reference := BattleSnapshot.new()
+	_epoch += 1
+	if arm != "ref":
+		if arm not in ["0","1","2"]:
+			return {}
+		pack = Pack.new()
+		if not pack.boot(art.prepare, int(arm), _epoch):
+			return {}
+		sim.after_job = pack.harvest
+	var samples := {}
+	var viewed := 0
+	var changed := 0
+	var misses := 0
+	var events := 0
+	var initial := world.checksum()
+	var signature := HashingContext.new()
+	signature.start(HashingContext.HASH_SHA256)
+	for i in _warmup + _ticks:
+		if world.get_winner() != SimWorld.NO_WINNER:
+			if pack != null:
+				pack.retire()
+			push_error("Inactive match")
+			return {}
+		current = _view(world, i + 1, view)
+		var cull := SoldierArt._snapped(current.grow(BattleFeedback.SNAPSHOT_MARGIN))
+		if pack != null:
+			pack.cull = previous
+		var start_us := Time.get_ticks_usec()
+		sim.start(1)
+		var batch := sim.collect()
+		var received := Time.get_ticks_usec()
+		if pack != null and (not pack.valid or pack.output.tick != world.tick or pack.output.area != previous):
+			pack.retire()
+			push_error("Bad publication")
+			return {}
+		if pack != null and cull == previous:
+			out = pack.output
+		else:
+			out = reference
+			out.team = int(world.attacker_controlled)
+			out._capture_marks(world, cull)
+		var done := Time.get_ticks_usec()
+		var missed := not art._native._prepared_for(world)
+		art.events(batch,world.tick)
+		art.render(world,0.45,current,0.01)
+		var rendered := Time.get_ticks_usec()
+		if batch != world.events or sim.dropped_ticks != 0 or not art.is_native():
+			if pack != null:
+				pack.retire()
+			push_error("Queue or sprite path changed")
+			return {}
+		events += batch.size()
+		if _proof:
+			if pack != null:
+				var truth := BattleSnapshot.new()
+				truth.team = int(world.attacker_controlled)
+				truth._capture_marks(world,previous)
+				if _mark_bytes(truth) != _mark_bytes(pack.output):
+					pack.retire()
+					push_error("Different mark columns")
+					return {}
+			_sign(world, signature)
+			signature.update(_mark_bytes(out))
+		if i >= _warmup:
+			changed += int(cull != previous)
+			misses += int(missed)
+			viewed += out.ids.size()
+			var row := {"step":sim.last_job_usec, "queue":sim.last_queue_usec, "after":sim.last_after_job_usec, "main_marks":done-received, "pair":sim.last_after_job_usec + done-received, "wall":done-start_us, "render":rendered-done, "end":rendered-start_us}
+			if pack != null:
+				row.merge(pack.costs)
+			for key: String in row:
+				if not samples.has(key):
+					samples[key] = []
+				var series: Array = samples[key]
+				series.append(row[key])
+		previous = cull
+	if pack != null:
+		pack.retire()
+	sim.after_job = Callable()
+	art.free()
+	if not world.validate().is_empty() or sim.jobs != _warmup + _ticks:
+		push_error("Bad end state")
+		return {}
+	var stats := {}
+	for key: String in samples:
+		stats[key] = MATRIX._stats(PackedInt64Array(samples[key] as Array))
+	return {"n":n, "view":view,"arm":arm,"seed":_seed,"ticks":_ticks,"warm":_warmup,"initial":initial,"checksum":world.checksum(),"events":events,"missed":misses,"changed":changed,"seen":float(viewed)/_ticks,"stats":stats,"digest":signature.finish().hex_encode() if _proof else ""}
+
+
+func _mark_bytes(out: BattleSnapshot) -> PackedByteArray:
+	return var_to_bytes([out.team, out.ids, out.squads, out.kinds, out.radii, out.health, out.facings, out.starts, out.ends, out.heights, out.flyer_ids, out.flyer_kinds, out.flyer_starts, out.flyer_ends, out.flyer_heights, out.flyer_sides, out.unselected_marks, out.shield_marks])
+
+func _sign(world: SimWorld, digest: HashingContext) -> void:
+	var events: Array = []
+	for e in world.events:
+		events.append(
+			[
+				e.type,
+				e.source_id,
+				e.source_team,
+				e.target_id,
+				e.from,
+				e.to,
+				e.amount,
+				e.ranged,
+				e.critical,
+				e.source_z,
+				e.target_z,
+				e.projectile_kind,
+				e.line,
+				e.plain,
+				e.priority,
+				e.wink
+			]
+		)
+	var state: Array = []
+	for squad in world.squads:
+		state.append([
+			squad.id, squad.team, squad.anchor, squad.led, squad.resolve,
+			squad.heart, squad.shock, squad.routed, squad.routed_at, squad.broken,
+			squad.rallies, squad.rally_calm, squad.rally_until, squad.post_section
+		])
+	for unit in world.units:
+		state.append([unit.id, unit.pos, unit.hp, unit.withdrawing, unit.state, unit.target_id, unit.shoved, unit.push_carry, unit.push_later, unit.push_last, unit.velocity, unit.still_ticks, unit.run_ticks])
+	digest.update(var_to_bytes([world.tick, world.checksum(), events, state]))
+
+
+func _ridge(db: GameDB, n: int) -> SimWorld:
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	if state == null:
+		return null
+	state.seed_value = _seed
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if world.assault_player == null:
+		return null
+	if n > 0:
+		_stress(world, n)
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _orders(world: SimWorld, gate: int) -> void:
+	for machine in world.siege.machines:
+		var section := gate
+		if machine.profile.mode == &"access":
+			section -= world.siege.fortress.lane_stride
+		var command := AssaultPlayerCommand.order_engine(1, machine.id, section)
+		if command.validate(world).is_empty():
+			world.queue_command(command)
+	for squad in world.allied_squads(1):
+		var command := AttackMoveCommand.create(
+			1, PackedInt32Array([squad.id]), world.siege.keep.point
+		)
+		world.queue_command(command)
+
+
+func _stress(world: SimWorld, requested: int) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var needed := maxi(0, requested - world.units.size())
+	# Synthetic combat pressure near an already open front gate; this is not a legal roster.
+	gate.leaves_open = true
+	var count_per_side: Array[int] = [needed / 2, needed - needed / 2]
+	var court := wall.courtyard_bounds()
+	var files := floori((court.size.y - 140.0) / 105.0)
+	for team in 2:
+		var total := count_per_side[team]
+		var group := 0
+		while total > 0:
+			var def := world.db.get_unit(STRESS_KINDS[group % STRESS_KINDS.size()])
+			var fit := mini(def.squad_size, total)
+			var facing := Vector2.RIGHT if team == 0 else Vector2.LEFT
+			var point := Vector2(
+				wall.x - facing.x * (68.0 + 100.0 * (group / files)),
+				court.position.y + 70.0 + 105.0 * (group % files)
+			)
+			var squad := world.spawn_squad(def.id, team, point, facing, fit)
+			squad.stance = SimSquad.Stance.HOLD_GROUND
+			total -= fit
+			group += 1
