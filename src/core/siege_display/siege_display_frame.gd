@@ -10,5 +10,4 @@ var serial: int = 0
 var winner: int = -1
 var phase: int = 0
 var snapshot := PackedInt64Array()
-var snapshot_hash: int = 0
 var layout: SiegeSnapshotLayout

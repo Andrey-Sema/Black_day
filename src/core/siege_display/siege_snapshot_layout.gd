@@ -1,12 +1,13 @@
 class_name SiegeSnapshotLayout
 extends RefCounted
-## Reads the PackedInt64Array that NativeSiegeSession.snapshot() publishes (owner protocol 10,
-## see docs/performance/siege_cpp/NATIVE_SESSION.md and DISPLAY_ADAPTER.md). Only the parts the
-## display needs are decoded: the header, wall sections, live soldiers (a few columns) and the
-## combat events of the tick the snapshot was taken after. Floats are raw IEEE bits.
-## Any other protocol is refused: a new layout must be read on purpose, never guessed.
+## Reads the PackedInt64Array that NativeSiegeSession.snapshot() publishes (owner protocols in
+## SUPPORTED, see docs/performance/siege_cpp/DISPLAY_ADAPTER.md), for drawing only: the header,
+## wall sections and live soldiers (a few columns). The blocks up to the snapshot's own events
+## are checked for size; one-shot effects come from the event queue (SiegeEventStream), never
+## from here. Floats are raw IEEE bits. A protocol joins SUPPORTED only after the real owner
+## passed tests/sim/test_siege_display_native.gd: a new layout is read on purpose, not guessed.
 
-const SUPPORTED: Array[int] = [10]
+const SUPPORTED: Array[int] = [10, 14, 17]
 const HEADER: int = 15
 const ACTOR: int = 35
 const PROJECTILE: int = 14
@@ -94,41 +95,6 @@ static func _block(data: PackedInt64Array, at: int, stride: int) -> int:
 	if count < 0 or count > MAX_COUNT or at + 1 + count * stride > data.size():
 		return -1
 	return count
-
-
-## The combat events of this snapshot's tick, in the owner's order; empty if a kind is unknown
-## (check [method events_known] to tell that from a quiet tick).
-func events() -> Array[SimEvent]:
-	var out: Array[SimEvent] = []
-	for i in event_count:
-		var row := _events_at + i * EVENT
-		var kind := _data[row]
-		if kind < 0 or kind > LAST_KIND:
-			return []
-		var e := SimEvent.new()
-		e.type = kind as SimEvent.Type
-		e.source_id = _data[row + 1]
-		e.source_team = _data[row + 2]
-		e.target_id = _data[row + 3]
-		e.amount = _data[row + 4]
-		e.from = Vector2(unbits(_data[row + 5]), unbits(_data[row + 6]))
-		e.to = Vector2(unbits(_data[row + 7]), unbits(_data[row + 8]))
-		e.source_z = unbits(_data[row + 9])
-		e.target_z = unbits(_data[row + 10])
-		e.ranged = _data[row + 11] != 0
-		e.critical = _data[row + 12] != 0
-		e.projectile_kind = _data[row + 13] as UnitDef.Projectile
-		out.append(e)
-	return out
-
-
-## Whether every event kind is one the display knows (events() is empty otherwise).
-func events_known() -> bool:
-	for i in event_count:
-		var kind := _data[_events_at + i * EVENT]
-		if kind < 0 or kind > LAST_KIND:
-			return false
-	return true
 
 
 ## Live soldiers for drawing: id, team, hp, max hp, squad, position, height.

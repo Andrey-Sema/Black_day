@@ -1,45 +1,49 @@
 class_name SiegeDisplay
 extends RefCounted
-## Display adapter between a siege owner (NativeSiegeSession via SiegeSession, or
-## SiegeTestSource) and Godot's drawing. Off unless a caller creates one: nothing in the game
-## does yet (docs/performance/siege_cpp/DISPLAY_ADAPTER.md).
+## Display adapter between a siege owner (NativeSiegeSession, or SiegeTestSource until the
+## owner publishes its event queue) and Godot's drawing. Off unless a caller creates one:
+## nothing in the game does (docs/performance/siege_cpp/DISPLAY_ADAPTER.md).
 ##
-## Producer (the thread that steps the owner): after EVERY step, publish(owner.frame()).
-## The owner keeps only the last tick's events, so a step that is not published loses its
-## events; the adapter counts such gaps instead of guessing.
-## Consumer (the main thread, once per drawn frame): take() returns the newest snapshot and all
-## one-shot events since the last take(), in order, each exactly once. latest() only peeks.
+## Two separate channels:
+## - the newest finished snapshot, read once per job of ticks (not per tick), only to draw;
+## - the owner's event queue (SiegeEventStream): hits, deaths, shots, breaches, captures,
+##   tower falls, each with battle, tick and serial. The owner keeps it across ticks, so the
+##   producer reads it after a job, from cursor(), however many ticks the job ran.
+## publish() takes both at once; take() (once per drawn frame) hands the view the newest
+## snapshot and every event since the last take(), in serial order, each exactly once.
 ##
 ## A battle is one generation. begin() with a new, larger generation drops everything of the
-## old battle at once; frames of any other generation are refused, so an old siege still
-## finishing a step on the worker thread cannot leak events into the new one.
+## old battle at once; packets of any other generation are refused, so an old siege still
+## finishing on the worker thread cannot leak events into the new one.
 
 enum Result { ACCEPTED, REPEATED, STALE, REFUSED, CLOSED }
 
 ## Oldest one-shot events are dropped past this (a view that stopped taking them).
 const MAX_PENDING: int = 8192
 const RESULTS: Array[StringName] = [&"accepted", &"repeated", &"stale", &"refused", &"closed"]
+const COUNTERS: Array[StringName] = [
+	&"lost_events", &"repeated_events", &"overflowed", &"delivered", &"snapshots"
+]
 
 var _lock := Mutex.new()
 var _generation: int = 0
 var _highest: int = 0
 var _last_tick: int = -1
-var _events_seen: int = 0
-var _serial: int = 0
+var _cursor: int = 0
 var _frames: int = 0
 var _frame: SiegeDisplayFrame
 var _taken: int = 0
-var _sections := PackedInt64Array()
 var _pending: Array[SiegeDisplayEvent] = []
 var _stats: Dictionary[StringName, int] = {}
 
 
 func _init() -> void:
-	_reset_stats()
+	for key in RESULTS + COUNTERS:
+		_stats[key] = 0
 
 
 ## Starts showing battle [param generation]. False (nothing changes) unless it is larger
-## than every generation begun before: a reused number could let an old battle's frames in.
+## than every generation begun before: a reused number could let an old battle's packets in.
 func begin(generation: int) -> bool:
 	_lock.lock()
 	var ok := generation > _highest
@@ -64,11 +68,26 @@ func current_generation() -> int:
 	return value
 
 
-## Producer side: [param frame] is NativeSiegeSession.frame() (or SiegeTestSource.frame()).
-func publish(frame: Dictionary) -> Result:
+## Serial of the last event received: the producer asks the owner for events after it.
+func cursor() -> int:
 	_lock.lock()
-	var result := _accept(frame)
-	_stats[_result_name(result)] += 1
+	var value := _cursor
+	_lock.unlock()
+	return value
+
+
+## Producer side, after a job of ticks: the owner's snapshot() and the display_events()
+## packets read from cursor() on. Nothing changes unless the whole publish is accepted.
+func publish(snapshot: PackedInt64Array, packets: Array[PackedInt64Array]) -> Result:
+	var layout := SiegeSnapshotLayout.read(snapshot)
+	var streams: Array[SiegeEventStream] = []
+	for packet in packets:
+		streams.append(SiegeEventStream.read(packet))
+	_lock.lock()
+	var result := _check(layout, streams)
+	if result == Result.ACCEPTED:
+		result = _apply(layout, snapshot, streams)
+	_stats[RESULTS[result]] += 1
 	_lock.unlock()
 	return result
 
@@ -96,9 +115,9 @@ func latest() -> SiegeDisplayFrame:
 	return frame
 
 
-## Counters since the adapter was made: accepted, repeated, stale, refused, closed frames;
-## gap_ticks (steps never published), lost_events (their events), mismatched (a frame whose
-## event count disagrees with the owner's running total), overflowed, delivered.
+## Publishes by result (accepted, repeated, stale, refused, closed); lost_events (the owner
+## no longer kept them), repeated_events (already received, skipped), overflowed, delivered,
+## snapshots (accepted newer snapshots).
 func stats() -> Dictionary[StringName, int]:
 	_lock.lock()
 	var copy := _stats.duplicate()
@@ -109,72 +128,55 @@ func stats() -> Dictionary[StringName, int]:
 func _open(generation: int) -> void:
 	_generation = generation
 	_last_tick = -1
-	_events_seen = 0
-	_serial = 0
+	_cursor = 0
 	_frames = 0
 	_frame = null
 	_taken = 0
-	_sections = PackedInt64Array()
 	_pending = []
 
 
-func _accept(frame: Dictionary) -> Result:
+func _check(layout: SiegeSnapshotLayout, streams: Array[SiegeEventStream]) -> Result:
 	if _generation == 0:
 		return Result.CLOSED
-	var generation: int = DataConvert.to_int(frame.get("generation", 0))
-	if generation != _generation:
+	if not layout.valid:
+		return Result.REFUSED
+	var stale := layout.generation != _generation
+	for stream in streams:
+		if not stream.valid:
+			return Result.REFUSED
+		stale = stale or stream.generation != _generation
+		# An event must never run ahead of the snapshot drawn beside it.
+		if not stale and stream.tick > layout.tick:
+			return Result.REFUSED
+	if stale:
 		return Result.STALE
-	var tick: int = DataConvert.to_int(frame.get("tick", -1))
-	if tick <= _last_tick:
+	return Result.REPEATED if layout.tick < _last_tick else Result.ACCEPTED
+
+
+func _apply(
+	layout: SiegeSnapshotLayout, snapshot: PackedInt64Array, streams: Array[SiegeEventStream]
+) -> Result:
+	var added := 0
+	for stream in streams:
+		if stream.first_kept > _cursor + 1:
+			_stats[&"lost_events"] += stream.first_kept - _cursor - 1
+			_cursor = stream.first_kept - 1
+		for item in stream.events:
+			if item.serial <= _cursor:
+				_stats[&"repeated_events"] += 1
+				continue
+			_stats[&"lost_events"] += item.serial - _cursor - 1
+			_cursor = item.serial
+			_push(item)
+			added += 1
+	if layout.tick > _last_tick:
+		_publish(layout, snapshot)
+	elif added == 0:
 		return Result.REPEATED
-	var data: Variant = frame.get("snapshot")
-	if DataConvert.to_bool(frame.get("aborted", false)) or not data is PackedInt64Array:
-		return Result.REFUSED
-	var snapshot: PackedInt64Array = data
-	var layout := SiegeSnapshotLayout.read(snapshot)
-	if (
-		not layout.valid
-		or layout.generation != generation
-		or layout.tick != tick
-		or not layout.events_known()
-	):
-		return Result.REFUSED
-	_append(layout, DataConvert.to_int(frame.get("events", _events_seen)))
-	_publish(layout, snapshot, DataConvert.to_int(frame.get("snapshot_hash", 0)))
 	return Result.ACCEPTED
 
 
-func _append(layout: SiegeSnapshotLayout, total: int) -> void:
-	var combat := layout.events()
-	var gap := maxi(0, layout.tick - maxi(_last_tick, 0) - 1)
-	var arrived := total - _events_seen
-	if gap > 0:
-		_stats[&"gap_ticks"] += gap
-		_stats[&"lost_events"] += maxi(0, arrived - combat.size())
-	elif arrived != combat.size():
-		_stats[&"mismatched"] += 1
-	_events_seen = total
-	_last_tick = layout.tick
-	for e in combat:
-		_push(SiegeDisplayEvent.Kind.COMBAT, layout.tick, e, -1)
-	# Breaches: a section that had health in the previous accepted snapshot and has none now.
-	# The first snapshot of a battle only sets the baseline (a wall already down is not news).
-	var known := _sections.size() == layout.section_hp.size()
-	for i in layout.section_hp.size():
-		if known and _sections[i] > 0 and layout.section_hp[i] <= 0:
-			_push(SiegeDisplayEvent.Kind.BREACH, layout.tick, null, i)
-	_sections = layout.section_hp
-
-
-func _push(kind: SiegeDisplayEvent.Kind, tick: int, e: SimEvent, section: int) -> void:
-	var item := SiegeDisplayEvent.new()
-	_serial += 1
-	item.kind = kind
-	item.generation = _generation
-	item.tick = tick
-	item.serial = _serial
-	item.event = e
-	item.section = section
+func _push(item: SiegeDisplayEvent) -> void:
 	_pending.append(item)
 	if _pending.size() > MAX_PENDING:
 		var extra := _pending.size() - MAX_PENDING
@@ -182,35 +184,16 @@ func _push(kind: SiegeDisplayEvent.Kind, tick: int, e: SimEvent, section: int) -
 		_stats[&"overflowed"] += extra
 
 
-func _publish(layout: SiegeSnapshotLayout, snapshot: PackedInt64Array, hash_value: int) -> void:
+func _publish(layout: SiegeSnapshotLayout, snapshot: PackedInt64Array) -> void:
 	var shown := SiegeDisplayFrame.new()
 	_frames += 1
+	_last_tick = layout.tick
 	shown.generation = _generation
 	shown.tick = layout.tick
 	shown.serial = _frames
 	shown.winner = layout.winner
 	shown.phase = layout.phase
 	shown.snapshot = snapshot
-	shown.snapshot_hash = hash_value
 	shown.layout = layout
 	_frame = shown
-
-
-func _reset_stats() -> void:
-	for key: StringName in [
-		&"accepted",
-		&"repeated",
-		&"stale",
-		&"refused",
-		&"closed",
-		&"gap_ticks",
-		&"lost_events",
-		&"mismatched",
-		&"overflowed",
-		&"delivered"
-	]:
-		_stats[key] = 0
-
-
-static func _result_name(result: Result) -> StringName:
-	return RESULTS[result]
+	_stats[&"snapshots"] += 1
