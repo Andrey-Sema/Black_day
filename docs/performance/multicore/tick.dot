@@ -1,0 +1,38 @@
+digraph Tick {
+ graph [rankdir=TB, bgcolor="#F8FAFA", pad=0.28, nodesep=0.30, ranksep=0.29, fontname="Open Sans",fontsize=19,fontcolor="#17384a",label="Black Day    /    зависимости тика и владение данными",labelloc=t];
+ node [shape=box,style="filled,rounded",fontname="Open Sans",fontsize=12,color="#88A3AF",fontcolor="#163247",fillcolor="white",margin="0.18,0.10"];
+ edge [color="#637f90",arrowsize=0.72, fontname="Open Sans",fontsize=10];
+ orders [label="Главный поток  ·  ввод и очередь"];
+ begin [label="Новый тик  ·  очистка событий, применение приказов",fillcolor="#d6eee9"];
+ night [label="Подготовка / ночь\nadvance_night → возврат"];
+ dir [label="Командир → гарнизон → фронт → босс → происшествия"];
+ morale [label="Мораль, бегство, копия позиций\nПроверить соседей через индекс якорей",fillcolor="#feebdd"];
+ squad [label="Поддержка и решения отрядов\nИзменение якорей в порядке отрядов"];
+ field [label="Открытое поле\nПакетный C++ при соответствии условиям"];
+ blocked [label="Стены, вода, фронт, особые отряды\nЭталонная обработка бойцов"];
+ live [label="Цель → действие → обновление сетки → залп\nПредыдущая запись может изменить следующий выбор",fillcolor="#feebdd"];
+ impacts [label="Отложенные попадания → снимок тел → индекс"];
+ subgraph cluster_lab {
+ label="Опыт C++ на открытом поле  ·  один вход, разные выходы"; fontname="Open Sans";fontsize=13;color="#14857f";style="rounded,dashed";
+ node [fillcolor="#dbf4ef",color="#579990"];
+ job1 [label="Блок 0–127\nтолчок и скорость"];
+ job2 [label="Блок 128–255\nтолчок и скорость"];
+ jobN [label="Остальные блоки\nтолчок и скорость"];
+ }
+ serial [label="Осада и вода\nОграничения перемещения"];
+ merge [label="Барьер → применение в исходном порядке → индекс",fillcolor="#d6eee9"];
+ end [label="Осада, потери, реплики, удаление павших\nЗахват, результат и события"];
+ next [label="Последний тик задания → after_job → готовый снимок"];
+ collect [label="Главный поток  ·  collect → интерфейс и показ"];
+ held [label="Пока мир занят\nКамера и glide по прошлым данным",fillcolor="#e5edf9"];
+ orders -> begin -> dir -> morale -> squad;
+ begin -> night;
+ squad -> {field blocked} -> live -> impacts;
+ impacts -> {job1 job2 jobN} [style=dashed,color="#008277"];
+ impacts -> serial -> merge;
+ {job1 job2 jobN} -> merge [style=dashed,color="#008277"];
+ merge -> end -> next -> collect;
+ night -> next;
+ end -> begin [label=" есть ещё тик",constraint=false];
+ orders -> held -> collect [color="#335ea2",style=dotted];
+}

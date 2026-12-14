@@ -1,0 +1,96 @@
+
+var test_main: Object
+var test_art: SoldierArt
+var sim: SimRunner
+var test_view := Rect2(-800,-450,1600,900)
+var since := 0
+var previous := 0
+var next_tick := 0
+var run_usec := 0
+var frames: Array[Array] = []
+var samples: Array[Array] = []
+var main_pin := -1
+var active := false
+var prior_wait := 0
+var selected_cpu := -1
+var launch := 0
+
+
+func start_probe() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var w := fixture(db,1200,"dense")
+	sim = SimRunner.new(w)
+	test_art = SoldierArt.new()
+	root.add_child(test_art)
+	test_art.position = Vector2(960,540)
+	sim.after_job = test_art.prepare
+	sim.test_probe = ClassDB.instantiate(&"NativeKernels")
+	test_main = ClassDB.instantiate(&"NativeKernels")
+	main_pin = OS.get_environment("LAB_MAIN").to_int()
+	sim.test_cpu = OS.get_environment("LAB_SIM").to_int()
+	var initial: PackedInt64Array = test_main.call(&"lab_sample",main_pin)
+	if initial[2] != 0:
+		quit(3)
+		return
+	Engine.max_fps = 0
+	test_art.render(w,0.0,test_view)
+	since = Time.get_ticks_usec()
+	run_usec = OS.get_environment("LAB_SECONDS").to_int()*1000000
+	next_tick = since
+	active = true
+
+
+func finish_probe() -> void:
+	active = false
+	if sim.is_running():
+		sim.collect()
+		if sim.test_error != 0:
+			quit(4)
+			return
+	var final: PackedInt64Array = test_main.call(&"lab_sample",-2)
+	if final[2] != 0:
+		quit(5)
+		return
+	var f := FileAccess.open(OS.get_environment("LAB_OUT"),FileAccess.WRITE)
+	if f == null:
+		quit(6)
+		return
+	f.store_string(JSON.stringify({"frames":frames,"jobs":samples,"ticks":sim.world.tick,"os":OS.get_name(),"debug":OS.is_debug_build()}))
+	f.close()
+	test_art.free()
+	quit()
+
+
+func _process(delta: float) -> bool:
+	if not active:
+		return false
+	var now := Time.get_ticks_usec()
+	var t := now-since
+	if t >= run_usec:
+		finish_probe()
+		return true
+	var info: PackedInt64Array = test_main.call(&"lab_sample",-1)
+	var ready := sim.is_ready()
+	if previous > 0:
+		frames.append([t,now-previous,info[0],info[1],info[4]-prior_wait,int(not ready),info[5]])
+	prior_wait = info[4]
+	previous = now
+	if ready:
+		if sim.is_running():
+			var messages := sim.collect()
+			test_art.events(messages,sim.world.tick)
+			var a := sim.test_start
+			var b := sim.test_end
+			if sim.test_error != 0:
+				quit(7)
+				return true
+			samples.append([sim.test_stamp-since,sim.last_job_usec,sim.last_after_job_usec,sim.test_stamp-launch,a[0],a[1],b[1],b[4]-a[4],selected_cpu,sim.world.tick,a[5],b[5]])
+		test_art.render(sim.world,0.6,test_view,delta)
+		if now >= next_tick:
+			selected_cpu = info[1]
+			launch = Time.get_ticks_usec()
+			sim.start(1)
+			next_tick = maxi(next_tick+25000,now)
+	else:
+		test_art.glide(0.7,delta)
+	return false

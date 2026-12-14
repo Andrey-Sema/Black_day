@@ -1,0 +1,22 @@
+worst frames flagged held 0
+peaks 64 over100 82
+jobs intervals with activity / median / max 3 0.0 38.0
+ticks intervals with activity / median / max 3 0.0 38.0
+held_frames intervals with activity / median / max 2 0.0 38.0
+worker_queue_ms intervals with activity / median / max 3 0.0 0.016
+worker_queue_max_ms intervals with activity / median / max 3 0.0 0.028
+backlog_max intervals with activity / median / max 3 0.0 5.0
+same endpoints and no ticks 58 over100 76
+jobs intervals with activity / median / max 0 0.0 0.0
+ticks intervals with activity / median / max 0 0.0 0.0
+held_frames intervals with activity / median / max 0 0.0 0.0
+worker_queue_ms intervals with activity / median / max 0 0.0 0.0
+worker_queue_max_ms intervals with activity / median / max 0 0.0 0.0
+backlog_max intervals with activity / median / max 0 0.0 0.0
+defense 493 over100 0
+jobs intervals with activity / median / max 493 20.0 41.0
+ticks intervals with activity / median / max 493 20.0 41.0
+held_frames intervals with activity / median / max 487 21.0 95.0
+worker_queue_ms intervals with activity / median / max 493 0.015 0.041
+worker_queue_max_ms intervals with activity / median / max 493 0.023 0.272
+backlog_max intervals with activity / median / max 493 1.0 2.0
