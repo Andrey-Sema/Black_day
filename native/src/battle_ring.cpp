@@ -110,6 +110,7 @@ bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &act
 		const auto &piece = w.sections[slot];
 		if (piece.flammable_gate || piece.hp <= 0 || piece.captured || piece.tower_bonus) return false;
 		for (const auto &other : w.squads) {
+			if (other.members.empty() || other.wall_section < 0) continue;
 			for (auto taken : other.wall_modules) {
 				if (size_t(taken) == slot || curtain::corner_overlap(map, piece, w.sections[size_t(taken)])) return false;
 			}

@@ -85,14 +85,27 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
 	if (s.members.empty()) return;
-	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const bool lost = o.target != -1 && !first(o.target);
 	s.previous = s.anchor;
+	squeeze(i);
 	for (const auto &key : s.members) {
 		const auto body = size_t(key.id - 1);
 		motion[body].previous = w.actors[body].position;
 	}
-	const bool decide = s.think_now || lost || wake || o.every_tick || due(w.tick, s.key.id, think);
+	if (s.spirit.returning && !o.direct && !o.marching && !o.seeking && !o.retreat && o.focus <= 0) {
+		if (!return_to_post(i)) w.aborted = true;
+		return;
+	}
+	s.spirit.returning = false;
+	if (s.routed) {
+		o.mode = 4;
+		s.think_now = true;
+		s.thought_pass = w.tick;
+		return;
+	}
+	const bool routed_target = !lost && o.target > 0 && w.squads[size_t(o.target - 1)].routed;
+	const bool decide = s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
+	if (o.seeking && decide && storm_keep(i)) return;
 	if (o.focus > 0) {
 		fight(i, decide);
 		return;
@@ -101,21 +114,33 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		march(i, decide);
 		return;
 	}
+	if (decide) {
+		const auto offset = (w.tick + s.key.id) % 10;
+		const bool retarget = think == 1 ? offset == 0 : w.tick - offset > s.thought_tick;
+		if (retarget || lost) o.target = target_squad(i, lost);
+	}
+	if (o.seeking) {
+		if (o.target > 0) fight(i, decide);
+		else march(i, decide);
+		return;
+	}
 	if (!decide) return;
 	o.mode = 2;
 	s.think_now = false;
-	const auto offset = (w.tick + s.key.id) % 10;
-	const bool retarget = think == 1 ? offset == 0 : w.tick - offset > s.thought_tick;
 	s.thought_pass = s.thought_tick = w.tick;
-	if (!retarget && !lost) {
-		idle_engine_fire(i);
-		return;
-	}
+	idle_engine_fire(i);
+}
+
+int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
+	const auto &s = w.squads[i];
+	const auto &o = orders[i];
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const bool ranged = w.definitions[a.def_id].tags & BattleEvents::RANGED;
 	const auto &d = roster[size_t(a.def_id)];
 	const double width = s.wall_section < 0 ? double(o.files) * d.spacing :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
-	const double reach = ranged ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
+	const double reach = (ranged || o.seeking) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
+	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
 	for (auto j : anchors.query(s.anchor, reach / 0.85 + 1)) {
@@ -130,26 +155,31 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		best = distance;
 		chosen = other.key.id;
 	}
-	o.target = chosen;
-	idle_engine_fire(i);
+	return chosen;
+}
+
+int64_t NativeSiegeSession::Core::nearest_shot(const BattleActor &a, int64_t target, double &distance) {
+	const auto &enemy = w.squads[size_t(target - 1)];
+	distance = w.definitions[a.def_id].reach + (a.z > 0 ? wall_reach : 0);
+	target = -1;
+	for (const auto &key : enemy.members) {
+		const auto &b = w.actors[size_t(key.id - 1)];
+		if (!b.alive) continue;
+		const double value = gap(a, b);
+		if (value > distance || (value == distance && target > 0 && target < key.id) ||
+				(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) continue;
+		distance = value;
+		target = key.id;
+	}
+	return target;
 }
 
 int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 	const auto &d = w.definitions[a.def_id];
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	if (ranged && target > 0) {
-		const auto &enemy = w.squads[size_t(target - 1)];
-		double distance = d.reach + (a.z > 0 ? wall_reach : 0);
-		target = -1;
-		for (const auto &key : enemy.members) {
-			const auto &b = w.actors[size_t(key.id - 1)];
-			if (!b.alive) continue;
-			const double value = gap(a, b);
-			if (value > distance || (value == distance && target > 0 && target < key.id) ||
-					(balanced && !airborne(a) && !airborne(b) && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) continue;
-			distance = value;
-			target = key.id;
-		}
+		double distance;
+		target = nearest_shot(a, target, distance);
 		if (target >= 0 && distance <= 22.0) return target;
 	}
 	const double reach = (ranged ? 22.0 : d.reach + max_radius) + a.radius;
@@ -250,7 +280,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 	auto &s = w.squads[j];
 	const auto &o = orders[j];
 	if (s.members.empty()) return true;
-	bool settled = !o.marching && o.mode == 2 && o.target == -1;
+	bool settled = !s.spirit.returning && !o.marching && o.mode == 2 && o.target == -1;
 	if (s.settled && settled && !s.think_now && s.anchor == s.previous && !due(w.tick, s.key.id, doze)) return true;
 	const auto elapsed = s.updated_pass < 0 ? 1 : w.tick - s.updated_pass;
 	s.updated_pass = w.tick;
@@ -262,10 +292,10 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		const auto point = s.wall_section >= 0 ? a.position : slot(s, roster[size_t(a.def_id)], o.files, n);
 		if (!soldier(i, point, elapsed)) return false;
 		const auto &m = motion[i];
-		if (m.attacking || m.moving || m.previous != a.position) settled = false;
+		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
 	}
 	s.settled = settled;
-	return true;
+	return !o.volley || s.routed || o.marching || o.mode == 4 || o.target < 1 || fire_volley(j);
 }
 
 bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
@@ -276,10 +306,15 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	auto &m = motion[i];
 	a.cooldown_ticks = std::max<int64_t>(0, a.cooldown_ticks - elapsed);
 	a.engaged_ticks = std::max<int64_t>(0, a.engaged_ticks - elapsed);
-	if (o.marching || o.mode == 4) {
+	m.withdrawal = 0;
+	if (s.routed || a.withdrawing) {
+		fugitive(i);
+		return true;
+	}
+	if (o.marching || o.mode == 4 || s.spirit.returning) {
 		const auto &strike = w.definitions[a.def_id];
 		const bool backup = strike.tags & BattleEvents::RANGED;
-		const auto response = a.engaged_ticks > 0 ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
+		const auto response = a.engaged_ticks > 0 && o.mode != 4 && s.spirit.role != BattleSpirit::CAPTAIN ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
 		if (response > 0) {
 			m.moving = false;
 			m.attacking = true;
@@ -315,12 +350,14 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	m.moving = false;
 	m.attacking = melee || shoot;
 	if (m.attacking) {
-		if (!a.cooldown_ticks && (melee || !o.hold_fire)) {
+		if (!a.cooldown_ticks && (melee || (!o.hold_fire && !o.volley))) {
 			BattleEvents events(w);
 			// A wall bonus belongs to this shot, not the shared definition.
 			const auto extra = s.drill.extra_reach;
 			if (shoot && a.z > 0) s.drill.extra_reach += int64_t(std::round(wall_reach));
-			const auto result = melee ? events.strike(a.key, target->key, ranged, true) :
+			const auto *nearby = melee && s.spirit.role == BattleSpirit::CAPTAIN ?
+					&bodies.query(target->position, w.combat.hero_reach + target->radius + max_body_radius + 1) : nullptr;
+			const auto result = melee ? events.strike(a.key, target->key, ranged, true, &map, nearby) :
 					events.fire(a.key, target->key, true);
 			s.drill.extra_reach = extra;
 			if (result != BattleEvents::APPLIED) return false;
@@ -330,7 +367,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	} else if (ranged) {
 		m.moving = !follow(i, point);
 		if (!m.moving && !assault(i)) return false;
-	} else if (target && o.focus > 0 && a.z == target->z &&
+	} else if (target && (o.focus > 0 || o.seeking) && a.z == target->z &&
 			!map.blocked(a.position, target->position, a.z)) {
 		m.moving = !approach(i, *target, point);
 	} else {
@@ -350,15 +387,15 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (i || commands.size() != 4 || commands[3] != 0 || !attack_order(id, commands[2])) return false;
 			break;
 		}
-		if (op == MOVE) {
-			if (i || commands.size() != 4 || !direct_route(id, vec(double(commands[2]), double(commands[3])))) return false;
+		if (op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
+			if (i || commands.size() != 4 || !direct_route(id, vec(double(commands[2]), double(commands[3])), op)) return false;
 			break;
 		}
 		if (op == MARCH_KEEP) {
 			if (commands.size() != 2 || !clear_lane(id)) return false;
 			continue;
 		}
-		if (op < OPEN || op > HOLD_FIRE) return false;
+		if (op < OPEN || (op > HOLD_FIRE && op != VOLLEY)) return false;
 		if (op == CLOSE || op == LOWER) {
 			for (size_t j = 0; j < orders.size(); ++j) {
 				if (!orders[j].marching || orders[j].direct) continue;
@@ -381,16 +418,18 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
 			o.focus = commands[2];
-			o.marching = o.direct = o.every_tick = false;
+			o.marching = o.direct = o.every_tick = o.seeking = o.retreat = false;
 			o.target = -1;
 			w.squads[size_t(id - 1)].think_now = true;
 			break;
 		}
-		if (op == MARCH_KEEP || op == MOVE) {
+		if (op == MARCH_KEEP || op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
 			auto &o = orders[size_t(id - 1)];
 			o.focus = -1;
-			o.marching = true;
-			o.direct = op == MOVE;
+			o.seeking = op == ATTACK_MOVE;
+			o.retreat = op == RETREAT;
+			o.marching = !o.seeking;
+			o.direct = op != MARCH_KEEP;
 			o.progress = {};
 			o.every_tick = false;
 			if (o.direct) {
@@ -404,15 +443,22 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 		if (op >= FREE_FIRE) {
 			orders[size_t(id - 1)].hold_fire = op == HOLD_FIRE;
+			orders[size_t(id - 1)].volley = op == VOLLEY;
 			continue;
 		}
 		operate_gate(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE);
 	}
+	if (!assess_morale()) {
+		w.aborted = true;
+		return false;
+	}
 	for (size_t i = 0; i < w.squads.size(); ++i) {
+		treat(i);
 		const auto previous = w.squads[i].facing;
 		orders[i].slot_right = Vec(-previous.y, previous.x);
 		think_squad(i);
-		turn(i, previous);
+		if (w.aborted) return false;
+		if (!w.squads[i].routed) turn(i, previous);
 	}
 	for (size_t i = 0; i < w.squads.size(); ++i) {
 		if (!soldiers(i)) {
@@ -455,6 +501,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			return false;
 		}
 	}
+	leader_losses();
 	compact();
 	int teams = 0, holding = 0;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
@@ -471,7 +518,8 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	held = holding == 2 ? held + 1 : 0;
 	if (!keep_hp || held >= required || !(teams & 1)) winner = 1;
-	else if (w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
+	else if ((morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
+			w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT; }))) winner = 0;
 	if (winner != -1) {
 		night_end = w.tick + night;

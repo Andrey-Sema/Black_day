@@ -1,4 +1,5 @@
 #pragma once
+#include "battle_morale.hpp"
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <cstdint>
@@ -51,6 +52,8 @@ struct BattleCombatRules {
 	int64_t mine_cost = 0;
 	bool siege = false;
 	bool aim_lead = true, morale = false, rewards = false;
+	int64_t hero_ward = 100, hero_cleave = 0, hero_targets = 0;
+	double hero_reach = 0;
 };
 
 struct BattleSiegeRules {
@@ -113,6 +116,7 @@ struct BattleSquad {
 	int64_t guard_until = 0;
 	double projectile_damage_factor = 1;
 	bool routed = false;
+	BattleSpirit spirit;
 	int64_t surge_until = 0, team = -1;
 	bool hunter = false;
 	BattleDrill drill;

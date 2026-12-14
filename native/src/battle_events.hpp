@@ -99,7 +99,8 @@ private:
 
 	public:
 	// The caller resolves melee_possible on the current revision of the map.
-	Result strike(BattleKey source, BattleKey target, bool backup, bool possible) {
+	Result strike(BattleKey source, BattleKey target, bool backup, bool possible,
+			const siege_shadow::Map *layout = nullptr, const std::vector<size_t> *nearby = nullptr) {
 		if (!writable()) return INVALID;
 		auto *a = find_actor(source);
 		auto *b = find_actor(target);
@@ -133,6 +134,7 @@ private:
 		}
 		const bool crit = rush < 0.3 && roll(situation(chance, a->position, *b, bs));
 		int64_t damage = base_damage(ad, *b, crit);
+		damage = damage * (100 + as.spirit.command) / 100;
 		damage = positive(damage * (100 + as.drill.damage_percent) / 100 + as.drill.flat_damage);
 		if (a->cursed_until > w.tick) damage = positive(damage * 3 / 4);
 		if ((bd.tags & CAVALRY) && (ad.tags & INFANTRY) && !(ad.tags & POLEARM)) {
@@ -154,6 +156,8 @@ private:
 		between(HIT, *a, *b, damage).critical = crit;
 		if (crit) shock(bs, w.combat.crit_shock_cap, w.combat.crit_shock);
 		hurt(*b, bs, damage, a->position, 0);
+		if (layout && nearby && as.spirit.role == BattleSpirit::CAPTAIN && w.combat.hero_targets && w.combat.hero_cleave)
+			sweep(*a,*b,damage,*layout,*nearby);
 		return APPLIED;
 	}
 
@@ -418,7 +422,7 @@ private:
 		}
 		if (b.withdrawing || bs.routed) chance += rules.crit_broken;
 		chance -= rounded(double(b.armor) * rules.crit_armor_guard);
-		if (tags & ELITE) chance -= rules.crit_elite_guard;
+		if (tags & (ELITE | LEADER)) chance -= rules.crit_elite_guard;
 		return std::clamp<int64_t>(chance, 0, rules.crit_cap);
 	}
 
@@ -440,12 +444,36 @@ private:
 		return positive(damage * (100 - bs.drill.undead_ward) / 100);
 	}
 
+	// Champion.cleave is a stable tie-break by gap then actor id. Additional
+	// hits don't trigger charge, contact, another critical or another sweep.
+	void sweep(const BattleActor &a, const BattleActor &b, int64_t damage,
+			const siege_shadow::Map &layout, const std::vector<size_t> &nearby) {
+		const auto &r = w.combat;
+		std::vector<std::pair<double,size_t>> order;
+		for (auto index : nearby) {
+			const auto &other = w.actors[index];
+			if (other.key == b.key || !other.alive || other.team == a.team || other.z != a.z) continue;
+			const double gap = double(other.position.distance_to(b.position)) - other.radius;
+			if (gap > r.hero_reach + b.radius || layout.blocked(a.position, other.position, a.z)) continue;
+			const auto entry = std::make_pair(gap,index);
+			order.insert(std::lower_bound(order.begin(),order.end(),entry),entry);
+			if (order.size() > size_t(r.hero_targets)) order.pop_back();
+		}
+		const auto share = positive(damage * r.hero_cleave / 100);
+		for (const auto &entry : order) {
+			auto &other = w.actors[entry.second];
+			between(HIT,a,other,share);
+			hurt(other,w.squads[size_t(other.squad_id - 1)],share,a.position,0);
+		}
+	}
+
 	void hurt(BattleActor &b, BattleSquad &bs, int64_t amount, Vec from, int64_t bounty) {
 		if (!b.alive) return;
 		const auto &rules = w.combat;
 		if (b.team == rules.player_team && rules.rewards) amount = positive(amount - rules.supply_armor);
 		if (bs.guard_until > w.tick) amount = positive(rounded(double(amount) * rules.guard_damage_factor));
 		amount = positive(amount * 100 / std::max<int64_t>(10, 100 + bs.drill.guard_percent) - bs.drill.armor);
+		if (bs.spirit.role == BattleSpirit::CAPTAIN) amount = positive(amount * rules.hero_ward / 100);
 		b.hp = std::max<int64_t>(0, b.hp - amount);
 		if (b.hp) return;
 		b.alive = false;

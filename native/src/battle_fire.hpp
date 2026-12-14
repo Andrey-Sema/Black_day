@@ -32,6 +32,12 @@ public:
 	explicit BattleFire(BattleStructures &owner)
 			: structures(owner), events(owner.events), w(owner.w) {}
 
+	// Misfortune.update runs once, before the first morale assessment.
+	void omen(double base,int64_t shock) {
+		if (w.tick != 1 || !chance(base)) return;
+		for (auto &s : w.squads) if (s.team == 0) s.shock += shock;
+	}
+
 	bool ignite(Vec at, double radius) {
 		if (!events.writable()) return false;
 		const int64_t until = w.tick + w.combat.fire_ticks;

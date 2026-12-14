@@ -6,12 +6,31 @@ const GENERATION := 201
 const C = SiegeSession.Command
 
 
-func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
-	var ops := PackedInt64Array()
+func _attack_orders(w: SimWorld, scenario: int) -> PackedInt64Array:
+	if scenario == 540 and w.tick in [0, 65, 91]:
+		var ids := PackedInt32Array([1])
+		var mode := SimSquad.FireMode.HOLD_FIRE if w.tick == 65 else SimSquad.FireMode.VOLLEY
+		assert_true(w.queue_command(SetFireModeCommand.create(w.tick + 1, ids, mode)))
+		return PackedInt64Array([C.HOLD_FIRE if w.tick == 65 else C.VOLLEY, 1])
+	if scenario >= 530 and scenario < 540:
+		var ids := PackedInt32Array([2])
+		if scenario == 533 and w.tick == 15:
+			assert_true(w.queue_command(RetreatCommand.create(w.tick + 1, ids, Vector2(2100, 320))))
+			return PackedInt64Array([C.RETREAT, 2, 2100, 320])
+		if w.tick == 0:
+			assert_true(w.queue_command(AttackMoveCommand.create(1, ids, Vector2(1450, 320))))
+			return PackedInt64Array([C.ATTACK_MOVE, 2, 1450, 320])
 	if scenario >= 520 and scenario < 530 and w.tick == 0:
 		var id := 1 if scenario == 522 else 2
 		assert_true(w.queue_command(AttackCommand.create(1, PackedInt32Array([id]), 3 - id)))
 		return PackedInt64Array([C.ATTACK, id, 3 - id, 0])
+	return PackedInt64Array()
+
+
+func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
+	var ops := PackedInt64Array()
+	if scenario >= 520:
+		return _attack_orders(w, scenario)
 	if scenario >= 510 and scenario < 520:
 		var points := [
 			Vector2(1800, 320), Vector2(1550, 126), Vector2(1850, 337), Vector2(1490, 245)
@@ -39,6 +58,10 @@ func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
 			return PackedInt64Array([C.MARCH_KEEP, 2])
 	if scenario != 3:
 		return ops
+	return _gate(w, ops)
+
+
+func _gate(w: SimWorld, ops: PackedInt64Array) -> PackedInt64Array:
 	var gate := w.siege.fortress.gate_index
 	var controls := {0: C.OPEN, 12: C.LOWER, 35: C.RAISE, 81: C.CLOSE, 109: C.OPEN}
 	var actions: Array[SiegeCommand.Action] = [
@@ -110,6 +133,7 @@ func _battle(
 	var moving := false
 	var triggered := false
 	var made_contact := false
+	var biggest := 0
 	while w.siege.winner == -1 and w.tick < duration:
 		var commands := _orders(w, scenario)
 		if not owner.step(commands):
@@ -120,6 +144,12 @@ func _battle(
 			for e in w.events:
 				if e.type == SimEvent.Type.HIT and e.source_team == (0 if scenario == 522 else 1):
 					made_contact = true
+		if scenario == 540:
+			var fired_now := 0
+			for e in w.events:
+				if e.type == SimEvent.Type.FIRE and e.source_team == 0:
+					fired_now += 1
+			biggest = maxi(biggest, fired_now)
 		for tower: SiegeTower in w.siege.towers.values():
 			fired = fired or tower.ready_at > 0
 		for m in w.siege.machines:
@@ -140,6 +170,8 @@ func _battle(
 	assert_true(w.siege.winner != -1)
 	if scenario >= 520 and scenario < 530:
 		assert_true(made_contact, "no hits in scenario %d" % scenario)
+	if scenario == 540:
+		assert_true(biggest >= 2)
 	if scenario in [402, 403]:
 		assert_true(w.units.size() < 12, "no casualty to close ranks around")
 	if scenario >= 100 and scenario <= 111:
@@ -528,3 +560,38 @@ func test_focus_command_tracks_contact_and_casualties() -> void:
 		assert_true(ticks > 0)
 		total += ticks
 	print("NativeSiegeSession: focused attacks, %d exact ticks" % total)
+
+
+func test_attack_move_engages_and_resumes() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var cases: Array[Array] = [
+		[[&"militia", 0, Vector2(1570, 320)], [&"swordsman", 1, Vector2(1730, 320)]],
+		[[&"militia", 0, Vector2(1650, 320), 3], [&"swordsman", 1, Vector2(1910, 345), 6]],
+		[[&"archer", 0, Vector2(1610, 320), 4], [&"archer", 1, Vector2(2250, 320), 6]],
+		[[&"militia", 0, Vector2(1650, 320), 4], [&"militia", 1, Vector2(1690, 320), 4]],
+		[
+			[&"militia", 0, Vector2(1730, 320), 2],
+			[&"swordsman", 1, Vector2(2110, 375), 6],
+			[&"militia", 0, Vector2(1380, 430), 3]
+		]
+	]
+	var total := 0
+	for i in cases.size():
+		var ticks := _battle(db, 184, 530 + i, cases[i], 800, true)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: advancing attacks, %d exact ticks" % total)
+
+
+func test_ranged_volley_is_a_post_update_action() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var units: Array = [
+		[&"archer", 0, Vector2(1600, 310), 6], [&"crossbowman", 1, Vector2(1780, 320), 6]
+	]
+	var ticks := _battle(db, 71, 540, units, 410, true)
+	assert_true(ticks > 0)
+	print("NativeSiegeSession: volley, %d exact ticks" % ticks)

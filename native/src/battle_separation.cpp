@@ -3,6 +3,51 @@
 
 namespace blackday {
 
+// CrowdSqueeze.update: once per ten ticks, before deciding and turning.
+// A jam behind a friendly body is distinct from a wall on the way to a slot.
+// Re-evaluate even after a dismount; a foe ends the grace period immediately.
+void NativeSiegeSession::Core::squeeze(size_t i) {
+	const auto &s = w.squads[i];
+	if ((w.tick + s.key.id) % 10) return;
+	auto &o = orders[i];
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const auto &d = roster[size_t(a.def_id)];
+	bool unsafe = s.team != 1 || airborne(a) || s.wall_section >= 0;
+	if (!unsafe) {
+		for (auto j : anchors.query(s.anchor, 261)) {
+			const auto &other = w.squads[j];
+			if (other.team != s.team && !other.members.empty() && !other.routed &&
+					other.anchor.distance_squared_to(s.anchor) <= 260 * 260) unsafe = true;
+		}
+	}
+	bool jam = false, gathered = true;
+	for (size_t n = 0; !unsafe && n < s.members.size(); ++n) {
+		const size_t j = size_t(s.members[n].id - 1);
+		const auto &b = w.actors[j];
+		unsafe = b.engaged_ticks > 0;
+		if (b.withdrawing || !b.alive) continue;
+		const auto spot = slot(s, d, o.files, n);
+		const auto toward = spot - b.position;
+		if (toward.length_squared() >= 24 * 24) gathered = false;
+		if (toward.length_squared() >= 70 * 70 && motion[j].shoved.dot(toward) < 0 &&
+				(b.position.x < map.x) == (spot.x < map.x)) jam = true;
+	}
+	if (unsafe) {
+		if (o.squeezing) o.squeeze_rest = w.tick;
+		o.squeezing = false;
+		o.squeezed = 0;
+	} else if (o.squeezing) {
+		if (w.tick >= o.squeeze_rest - 120 || gathered) o.squeezing = false;
+	} else if (w.tick < o.squeeze_rest || !jam) {
+		o.squeezed = 0;
+	} else if ((o.squeezed += 10) >= 40) {
+		o.squeezed = 0;
+		o.squeezing = true;
+		o.squeeze_rest = w.tick + 200;
+	}
+	for (const auto &key : s.members) motion[size_t(key.id - 1)].squeezing = o.squeezing;
+}
+
 // SimWorld.step: after impacts, before velocity, siege equipment and death
 // removal. Actor slots survive deaths; body IDs, not slot order, break ties.
 bool NativeSiegeSession::Core::separate() {
@@ -24,7 +69,10 @@ bool NativeSiegeSession::Core::separate() {
 		uint8_t f = separation::kAlive;
 		if (a.still_ticks >= 2) f |= separation::kSettled;
 		else if ((a.key.id & 1) == (w.tick & 1)) f |= separation::kLooks;
-		if (motion[size_t(i)].squeezing) f |= separation::kSlips;
+		const auto group = size_t(a.squad_id - 1);
+		const auto &o = orders[group];
+		if (motion[size_t(i)].squeezing || (w.squads[group].spirit.role == BattleSpirit::CAPTAIN &&
+				(o.marching || o.mode == 4))) f |= separation::kSlips;
 		return f;
 	};
 	auto serial = [count](const auto &solve, auto &touching, const auto &, size_t) {

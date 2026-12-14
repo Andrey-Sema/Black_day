@@ -15,13 +15,14 @@ bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 		return s.wall_section < 0 && s.anchor.x > map.x + map.half + 180;
 	};
 	if (!exterior(source) || !exterior(target)) return false;
-	return std::none_of(orders.begin(), orders.end(), [](const auto &o) { return o.marching; });
+	return std::none_of(orders.begin(), orders.end(), [](const auto &o) { return o.marching || o.seeking; });
 }
 
 void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	const auto *b = first(o.focus);
+	const auto selected = o.seeking ? o.target : o.focus;
+	const auto *b = first(selected);
 	if (decide) {
 		s.think_now = false;
 		s.thought_pass = s.thought_tick = w.tick;
@@ -39,9 +40,9 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = w.definitions[a.def_id];
 	const bool ranged = d.tags & BattleEvents::RANGED;
-	const auto &enemy = w.squads[size_t(o.focus - 1)];
+	const auto &enemy = w.squads[size_t(selected - 1)];
 	if (decide) {
-		o.target = o.focus;
+		o.target = selected;
 		const auto axis = enemy.anchor - s.anchor;
 		const double distance = axis.length();
 		if (distance > 1) s.facing = axis / real_t(distance);
@@ -50,10 +51,10 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
 				[&](const auto &key) { return w.actors[size_t(key.id - 1)].cooldown_ticks > 0; })) {
 			o.mode = 4;
-			o.destination = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
+			o.kite = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
 		}
 	}
-	Vec point = o.mode == 4 ? o.destination : enemy.anchor;
+	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
 	if (!ranged) {
 		double best = siege_shadow::inf;
 		for (const auto &key : enemy.members) {
@@ -100,6 +101,39 @@ bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec
 	const auto offset = wanted - point;
 	if (offset.length() > 50) wanted = point + offset.normalized() * real_t(50);
 	return walk_body(i, wanted, 0.5, d.pace);
+}
+
+// UnitAI.fire_volley. If any live member is reloading, in melee or out of
+// position, no one shoots. Resolve every target before the first RNG draw.
+bool NativeSiegeSession::Core::fire_volley(size_t i) {
+	auto &s = w.squads[i];
+	const auto &o = orders[i];
+	salvo.clear();
+	for (size_t n = 0; n < s.members.size(); ++n) {
+		const auto &a = w.actors[size_t(s.members[n].id - 1)];
+		if (!a.alive || a.withdrawing) continue;
+		if (a.cooldown_ticks) return true;
+		double distance;
+		const auto *target = alive(nearest_shot(a, o.target, distance));
+		if (!target || (distance <= 22 && a.z == target->z &&
+				!map.blocked(a.position, target->position, a.z))) return true;
+		const auto &d = roster[size_t(a.def_id)];
+		if (s.wall_section < 0 && dist(a.position, slot(s, d, o.files, n)) >= d.spacing) return true;
+		salvo.emplace_back(a.key, target->key);
+	}
+	BattleEvents events(w);
+	const auto extra = s.drill.extra_reach;
+	if (s.wall_section >= 0) s.drill.extra_reach += int64_t(std::round(wall_reach));
+	size_t fired = 0;
+	for (const auto &pair : salvo) {
+		const auto result = events.fire(pair.first, pair.second, true);
+		if (result == BattleEvents::INVALID) return false;
+		if (result == BattleEvents::APPLIED) ++fired;
+		auto &a = w.actors[size_t(pair.first.id - 1)];
+		a.cooldown_ticks = w.definitions[a.def_id].attack_interval;
+	}
+	s.drill.extra_reach = extra;
+	return fired < 2 || volley_shock(size_t(o.target - 1));
 }
 
 } // namespace blackday

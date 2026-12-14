@@ -1,0 +1,300 @@
+#include "native_siege_session.h"
+#include "battle_fire.hpp"
+#include "battle_ring.hpp"
+
+namespace blackday {
+namespace {
+using Vec = godot::Vector2;
+using Role = BattleSpirit;
+constexpr uint64_t SPECIALIST = 1ULL << 22;
+}
+
+bool NativeSiegeSession::Core::configure_morale(const F &data) {
+	if (data.size() == 1 && data[0] == 0) return true;
+	if (data.size() < 46 || data[0] != 1 || data.size() > 30000) return false;
+	for (int64_t i = 0; i < data.size(); ++i) if (!(std::abs(data[i]) <= 100000)) return false;
+	auto &r = morale;
+	r.check_ticks = int64_t(data[1]);
+	r.base = int64_t(data[2]);
+	r.support_range = data[3];
+	r.wound_percent = int64_t(data[4]);
+	r.loss_weight = int64_t(data[5]);
+	r.wound_penalty = int64_t(data[6]);
+	r.pressure_cap = int64_t(data[7]);
+	r.support_cap = int64_t(data[8]);
+	r.shock_decay = int64_t(data[9]);
+	r.rout_resolve = int64_t(data[10]);
+	r.rally_support = int64_t(data[11]);
+	r.hero_support = int64_t(data[12]);
+	r.banner_support = int64_t(data[13]);
+	r.drum_support = int64_t(data[14]);
+	r.drum_range = data[15];
+	r.flank_range = data[16];
+	r.flank_pressure = int64_t(data[17]);
+	r.attacker_resolve_percent = int64_t(data[18]);
+	r.rally_ticks = int64_t(data[19]);
+	r.rally_distance = data[20];
+	r.rally_support_pace = int64_t(data[21]);
+	r.rally_grace_ticks = int64_t(data[22]);
+	r.rally_limit = int64_t(data[23]);
+	r.rally_attackers = int64_t(data[24]);
+	r.attacker_rally_percent = int64_t(data[25]);
+	r.broken_resolve = int64_t(data[26]);
+	r.medic_interval_ticks = int64_t(data[27]);
+	r.medic_range = data[28];
+	r.medic_heal = int64_t(data[29]);
+	r.leader_loss_range = data[30];
+	r.leader_loss_shock = int64_t(data[31]);
+	r.leader_kill_relief = int64_t(data[32]);
+	r.legend_aura_range = data[33];
+	r.command_damage_percent = int64_t(data[34]);
+	r.command_resolve = int64_t(data[35]);
+	r.barons_pay_ticks = int64_t(data[36]);
+	r.barons_pay_resolve = int64_t(data[37]);
+	r.weakened_pull = data[38];
+	r.routed_push = data[39];
+	r.guard_reach = data[40];
+	r.guard_threat = data[41];
+	r.wild_pace = data[42];
+	r.rout_victory = int64_t(data[43]);
+	r.barons = data[44] == 1;
+	if (r.check_ticks <= 0 || r.medic_interval_ticks <= 0 || r.medic_range <= 0 ||
+			r.support_range <= 0 || r.rout_victory <= 0 || r.rally_ticks <= 0 ||
+			r.medic_heal <= 0 || r.command_damage_percent < 0 || r.command_damage_percent > 1000 ||
+			r.wound_percent < 0 || r.wound_percent > 100 || r.wild_pace <= 0 ||
+			(data[44] != 0 && data[44] != 1) || data[45] != double(w.squads.size())) return false;
+	for (int64_t k = 1; k <= 43; ++k) {
+		if (k >= 38 && k <= 42) continue;
+		if (k == 3 || k == 15 || k == 16 || k == 20 || k == 28 || k == 30 || k == 33) continue;
+		if (data[k] != std::floor(data[k])) return false;
+	}
+	int64_t at = 46;
+	if (data.size() <= at + int64_t(w.squads.size()) * 2) return false;
+	for (auto &s : w.squads) {
+		auto &m = s.spirit;
+		m.initial = int64_t(s.members.size());
+		if (data[at] < 0 || data[at] > Role::CAPTAIN || data[at] != std::floor(data[at])) return false;
+		m.role = int64_t(data[at++]);
+		if (data[at] != std::floor(data[at])) return false;
+		m.baseline = int64_t(data[at++]);
+		auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
+		if (m.role == Role::CAPTAIN) d.tags |= BattleEvents::LEADER;
+		else if (m.role != Role::ORDINARY) d.tags |= SPECIALIST;
+	}
+	r.types = roster.size() - (map.west ? 1 : 0);
+	if (data[at++] != double(r.types) ||
+			data.size() < at + int64_t(r.types * (r.types + 1))) return false;
+	for (size_t i = 0; i < r.types; ++i) {
+		const double mult = data[at++];
+		if (mult < 1 || mult > 10) return false;
+		if (mult > 1) w.definitions[i].bonus_vs.push_back({SPECIALIST, mult});
+		for (size_t j = 0; j < r.types; ++j) {
+			const double factor = data[at++];
+			if (factor <= 0 || factor > 100) return false;
+			r.fit.push_back(factor);
+		}
+	}
+	if (data.size() < at + 8 || (data.size() - at) % 2) return false;
+	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return false;
+	auto &hero = w.combat;
+	hero.hero_ward = int64_t(data[at++]);
+	hero.hero_targets = int64_t(data[at++]);
+	hero.hero_cleave = int64_t(data[at++]);
+	hero.hero_reach = data[at++];
+	if (hero.hero_ward <= 0 || hero.hero_ward > 100 || hero.hero_targets < 0 || hero.hero_targets > 128 ||
+			hero.hero_cleave < 0 || hero.hero_cleave > 100 || hero.hero_reach < 0) return false;
+	r.omen_chance = data[at++];
+	if (r.omen_chance < 0 || r.omen_chance > 1 || data[at] < 0 || std::floor(data[at]) != data[at]) return false;
+	r.omen_shock = int64_t(data[at++]);
+	for (int offset : {0,1}) if (data[at+offset] != std::floor(data[at+offset]) || data[at+offset] < 0) return false;
+	r.volley_shock = int64_t(data[at++]);
+	r.volley_cap = int64_t(data[at++]);
+	for (; at < data.size(); at += 2) {
+		if (data[at] < 1 || data[at] > double(w.actors.size()) || data[at] != std::floor(data[at])) return false;
+		auto &a = w.actors[size_t(data[at]) - 1];
+		const double hp = data[at+1];
+		if (hp < 1 || hp >= double(a.max_hp) || hp != std::floor(hp) || a.hp != a.max_hp) return false;
+		a.hp = int64_t(hp);
+	}
+	w.combat.morale = true;
+	return true;
+}
+
+bool NativeSiegeSession::Core::assess_morale() {
+	if (!w.combat.morale) return true;
+	const auto &r = morale;
+	if (w.tick == 1) {
+		BattleEvents events(w);
+		BattleStructures structures(events);
+		BattleFire(structures).omen(r.omen_chance, r.omen_shock);
+	}
+	for (size_t i = 0; i < w.squads.size(); ++i) {
+		auto &s = w.squads[i];
+		if (s.members.empty() || (w.tick + s.key.id) % r.check_ticks) continue;
+		auto &m = s.spirit;
+		m.led = false;
+		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range});
+		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
+		int64_t pressure = 0;
+		for (auto j : anchors.query(s.anchor, reach + 1)) {
+			const auto &other = w.squads[j];
+			if (other.routed || other.members.empty()) continue;
+			const auto delta = other.anchor - s.anchor;
+			const double d = delta.length_squared();
+			if (s.team != other.team) {
+				if (d <= r.support_range * r.support_range && d < r.flank_range * r.flank_range &&
+						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
+				continue;
+			}
+			const auto role = other.spirit.role;
+			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
+			if (d <= r.support_range * r.support_range) {
+				if (role == Role::CAPTAIN) support += r.hero_support;
+				if (role == Role::STANDARD) support += r.banner_support;
+				if (role == Role::DRUMMER) support += r.drum_support;
+			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
+		}
+		m.command = m.led ? r.command_damage_percent : 0;
+		if (s.routed) {
+			if (!recover(i)) return false;
+			continue;
+		}
+		int64_t wounds = 0;
+		for (const auto &key : s.members) {
+			auto &a = w.actors[size_t(key.id - 1)];
+			if (a.hp * 100 <= a.max_hp * r.wound_percent) a.withdrawing = true;
+			wounds += a.withdrawing;
+		}
+		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
+		auto steady = r.base + m.baseline;
+		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
+		auto bonus = m.led ? r.command_resolve : 0;
+		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
+		m.resolve = steady - losses - wounds * r.wound_penalty - std::min(pressure,r.pressure_cap)
+				- s.shock + std::min(support,r.support_cap) + bonus;
+		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
+		if (m.resolve > r.rout_resolve) continue;
+		s.routed = true;
+		m.alarm = m.routed_at = w.tick;
+		m.broken = m.resolve <= r.broken_resolve;
+		m.calm = 0;
+		m.returning = false;
+		m.post = s.wall_section;
+		m.post_point = s.anchor;
+		s.facing = -front_of(s);
+		auto &o = orders[i];
+		o.turn = {};
+		o.target = o.focus = -1;
+		o.marching = o.direct = o.seeking = o.retreat = o.every_tick = false;
+		o.progress = {};
+		o.mode = 4;
+		s.think_now = true;
+		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+	}
+	int living = 0, standing = 0;
+	for (const auto &s : w.squads) {
+		if (s.members.empty()) continue;
+		living |= 1 << s.team;
+		if (!s.routed) standing |= 1 << s.team;
+	}
+	for (int team = 0; team < 2; ++team) {
+		auto &since = morale.routed_since[team];
+		if (living & ~standing & (1 << team)) {
+			if (since < 0) since = w.tick;
+		} else since = -1;
+	}
+	return true;
+}
+
+Vec NativeSiegeSession::Core::front_of(const BattleSquad &s) const {
+	if (s.team == 1) return Vec(-1,0); // no assigned assault lane in this protocol
+	const auto id = s.spirit.post >= 0 ? s.spirit.post : s.wall_section;
+	if (map.west && (id < 0 ? s.anchor.x < keep.x : curtain::run(map,size_t(id)) == curtain::WEST)) return Vec(-1,0);
+	return Vec(1,0);
+}
+
+bool NativeSiegeSession::Core::recover(size_t i) {
+	auto &s = w.squads[i];
+	auto &m = s.spirit;
+	const auto &r = morale;
+	if (m.broken || m.rallies >= r.rally_limit || (s.team == 1 &&
+			(!r.rally_attackers || r.routed_since[1] >= 0))) return true;
+	Vec centre;
+	for (const auto &key : s.members) centre += w.actors[size_t(key.id-1)].position;
+	centre /= real_t(s.members.size());
+	bool supported = false;
+	for (auto j : anchors.query(centre, std::max({r.rally_distance,r.drum_range,r.support_range}) + 1)) {
+		const auto &b = w.squads[j];
+		if (b.routed || b.members.empty()) continue;
+		const double d = b.anchor.distance_squared_to(centre);
+		if (s.team != b.team) {
+			if (d <= r.rally_distance*r.rally_distance) {
+				m.calm = 0;
+				return true;
+			}
+		} else if (b.spirit.role >= Role::STANDARD) {
+			const auto reach = b.spirit.role == Role::DRUMMER ? std::max(r.drum_range, r.support_range) : r.support_range;
+			if (d <= reach * reach) supported = true;
+		}
+	}
+	auto pace = r.check_ticks * (supported ? r.rally_support_pace : 1);
+	if (s.team == 1) pace = pace * r.attacker_rally_percent / 100;
+	m.calm += pace;
+	if (m.calm < r.rally_ticks) return true;
+	s.routed = false;
+	++m.rallies;
+	m.calm = s.shock = 0;
+	m.rally_until = std::max(m.rally_until,w.tick + r.rally_grace_ticks);
+	const auto old = s.anchor;
+	s.anchor = s.previous = centre.clamp(w.combat.field_min,w.combat.field_max);
+	anchors.move(old,s.anchor,i);
+	s.facing = front_of(s);
+	auto &o = orders[i];
+	o.turn = {};
+	o.mode = s.team == 0 ? 2 : 0;
+	if (s.team != 0) return true;
+	if (m.post >= 0 && w.sections[size_t(m.post)].hp > 0) {
+		m.returning = true;
+		return true;
+	}
+	if (m.post_point.distance_to(s.anchor) > first(s.key.id)->radius) {
+		o.marching = o.direct = true;
+		o.progress = {};
+		o.destination = m.post_point;
+		o.facing = s.facing;
+		s.think_now = true;
+	}
+	return true;
+}
+
+// Call exactly once, after an entire volley made at least two shots.
+bool NativeSiegeSession::Core::volley_shock(size_t target_squad) {
+	if (target_squad >= w.squads.size()) return false;
+	auto &shock = w.squads[target_squad].shock;
+	if (w.combat.morale && shock < morale.volley_cap)
+		shock = std::min(morale.volley_cap,shock + morale.volley_shock);
+	return true;
+}
+
+void NativeSiegeSession::Core::leader_losses() {
+	if (!w.combat.morale) return;
+	const auto &r = morale;
+	for (const auto &event : w.events) {
+		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
+		const auto &fallen = w.actors[size_t(event.target.id - 1)];
+		if (w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		for (auto j : anchors.query(event.position, r.leader_loss_range + 1)) {
+			auto &s = w.squads[j];
+			if (s.routed || s.key.id == fallen.squad_id || s.members.empty() ||
+					s.anchor.distance_squared_to(event.position) > r.leader_loss_range * r.leader_loss_range) continue;
+			s.spirit.alarm = w.tick;
+			if (s.team != fallen.team) s.shock = std::max<int64_t>(0,s.shock - r.leader_kill_relief);
+			else {
+				const auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
+				const double factor = d.tags & BattleEvents::ELITE ? 0.7 : 1.0;
+				s.shock = std::min<int64_t>(55,s.shock + int64_t(std::round(double(r.leader_loss_shock)*factor)));
+			}
+		}
+	}
+}
+} // namespace blackday

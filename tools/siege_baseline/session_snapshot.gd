@@ -239,4 +239,31 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(part.index)
 				out.append(int(part.leaves_open))
 				out.append(int(part.grate_raised))
+	if w.morale != null:
+		for team in 2:
+			out.append(w._routed_since.get(team, -1) as int)
+		for b in w.units:
+			out.append(int(b.withdrawing))
+		for s in w.squads:
+			out.append_array(
+				PackedInt64Array(
+					[
+						s.id,
+						s.resolve,
+						int(s.led),
+						int(s.routed),
+						int(s.broken),
+						s.routed_at,
+						s.rally_calm,
+						s.rallies,
+						s.rally_until,
+						s.alarm_tick
+					]
+				)
+			)
+		var ids := w.morale.escaped.keys()
+		ids.sort()
+		for id: int in ids:
+			out.append(id)
+			out.append(w.morale.escaped[id])
 	return out

@@ -18,9 +18,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 6; }
+	int64_t owner_version() const { return 7; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -35,19 +35,23 @@ private:
 		double projectile_guard, speed, pace, spacing;
 		int64_t ranks, size;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY };
 	struct Orders {
 		BattleTravelProgress progress;
-		bool direct = false;
-		godot::Vector2 destination, facing, turn, slot_right;
+		bool squeezing = false;
+		int64_t squeezed = 0, squeeze_rest = 0;
+		bool direct = false, seeking = false, retreat = false;
+		godot::Vector2 destination, facing, turn, slot_right, kite;
 		int64_t target = -1, focus = -1;
-		bool hold_fire = false;
+		bool hold_fire = false, volley = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
 		size_t files = 1, wall_files = 1;
 		double wall_spacing = 0;
+		int wall_place = 0;
 	};
 	struct Motion {
+		int64_t withdrawal = 0;
 		godot::Vector2 previous, carry, later, last, shoved;
 		bool attacking = false, moving = false, squeezing = false;
 	};
@@ -55,6 +59,16 @@ private:
 		BattleState w;
 		siege_shadow::Map map{};
 		BattleWater water;
+		SpiritRules morale;
+		bool configure_morale(const F &care);
+		bool assess_morale();
+		bool recover(size_t index);
+		godot::Vector2 front_of(const BattleSquad &s) const;
+		void leader_losses();
+		bool volley_shock(size_t target_squad);
+		void fugitive(size_t index);
+		void treat(size_t index);
+		int64_t weighted_target(size_t index, double reach, bool ranged, bool lost);
 		bool airborne(const BattleActor &a) const;
 		std::vector<Definition> roster;
 		std::vector<Orders> orders;
@@ -83,10 +97,18 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care);
 		bool emplacements(const F &data);
 		bool warfare();
+		struct Lane {
+			std::array<int, 8> occupants{};
+			std::array<bool, 8> taken{};
+		};
+		double wall_ratio = 1;
+		int wall_places = 1;
 		bool mount(const F &data);
+		bool occupy(size_t index, size_t section, Lane &lane);
+		bool return_to_post(size_t index);
 		bool dismount(BattleSquad &squad, BattleSection &section);
 		void idle_engine_fire(size_t i);
 		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
@@ -98,12 +120,17 @@ private:
 		bool advance(const I &commands);
 		void think_squad(size_t index);
 		bool soldiers(size_t squad);
+		bool fire_volley(size_t squad);
+		int64_t nearest_shot(const BattleActor &a, int64_t squad, double &distance);
+		std::vector<std::pair<BattleKey, BattleKey>> salvo;
 		bool soldier(size_t index, godot::Vector2 slot, int64_t elapsed);
 		godot::Vector2 slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const;
 		void compact();
 		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
-		bool direct_route(int64_t id, godot::Vector2 point);
+		bool storm_keep(size_t i);
+		bool direct_route(int64_t id, godot::Vector2 point, int64_t op);
+		int64_t target_squad(size_t i, bool lost);
 		void turn(size_t index, godot::Vector2 previous);
 		void march(size_t index, bool decide);
 		bool move_anchor(size_t index, godot::Vector2 point, double stop,
@@ -125,6 +152,7 @@ private:
 		std::vector<godot::Vector2> pushes;
 		double max_body_radius = 0;
 		bool separate();
+		void squeeze(size_t i);
 		bool wall_damage(BattleKey key, int64_t amount);
 	};
 	Core core_;

@@ -18,93 +18,145 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 	wall_reach = balanced ? data[2] : 0;
 	if (data.size() == 4) return true;
 	if (!map.solids.empty()) return false;
-	struct Lane {
-		std::array<int, slots> occupants{};
-		std::array<bool, slots> taken{};
-	};
+	wall_ratio = data[3];
+	wall_places = int(data[0]);
 	std::vector<Lane> reservations(w.sections.size());
-	const int places = int(data[0]);
 	for (int64_t offset = 4; offset < data.size(); offset += 2) {
 		const double id = data[offset], section = data[offset + 1];
 		if (!(id >= 1 && id <= double(w.squads.size())) || std::floor(id) != id ||
 				!(section >= 0 && section < double(w.sections.size())) || std::floor(section) != section) return false;
-		const auto index = size_t(id) - 1;
-		auto &sq = w.squads[index];
-		if (sq.members.empty() || sq.team != 0 || sq.wall_section >= 0) return false;
-		const auto &s = w.sections[size_t(section)];
-		if (s.hp <= 0 || s.captured || s.tower_bonus) return false;
-		auto &actor = w.actors[size_t(sq.members.front().id - 1)];
-		auto &o = orders[index];
-		const auto &d = roster[size_t(actor.def_id)];
-		o.wall_spacing = std::min(d.spacing, actor.radius * data[3]);
-		std::vector<godot::Vector2> seats;
-		seats.reserve(sq.members.size());
-		if (map.west) {
-			if (!reserve_modules(sq, actor, size_t(section))) return false;
-			o.wall_files = 4;
-			auto ordered = sq.wall_modules;
-			std::sort(ordered.begin(), ordered.end());
-			for (size_t n = 0; n < ordered.size(); ++n) {
-				const auto count = sq.members.size() / ordered.size() +
-						(n < sq.members.size() % ordered.size() ? 1 : 0);
-				const auto &piece = w.sections[size_t(ordered[n])];
-				for (size_t k = 0; k < count; ++k) {
-					seats.push_back(curtain::slot(map, piece, count == 2 && k == 1 ? 3 : int(k)));
-				}
-			}
-		} else {
-			auto &lane = reservations[size_t(section)];
-			const double height = double(s.band.y) - s.band.x;
-			if (height <= 0) return false;
-			const double width = height / places;
-			// WallPlaces._pick_legacy: fewest reservations, then nearest, then earlier.
-			int place = 0;
-			double best = std::numeric_limits<double>::infinity();
-			for (int p = 0; p < places; ++p) {
-				const auto center = real_t(s.band.x + width * (p + 0.5));
-				const auto distance = std::abs(double(center) - sq.anchor.y);
-				if (lane.occupants[p] < lane.occupants[place] ||
-						(lane.occupants[p] == lane.occupants[place] && distance < best)) {
-					place = p;
-					best = distance;
-				}
-			}
-			o.wall_files = 1 + size_t(std::floor(std::max(0.0, width - 2 * actor.radius) /
-					std::max(1.0, o.wall_spacing)));
-			for (bool prefer : {true, false}) {
-				for (int k = 0; k < slots && seats.size() < sq.members.size(); ++k) {
-					if (lane.taken[k]) continue;
-					const auto candidate = siege_shadow::vec(map.x + map.half * (0.5 - k / 4),
-							s.band.x + height / 4 * (0.5 + k % 4));
-					const bool preferred = int(std::floor((double(candidate.y) - s.band.x) / width)) == place;
-					if (preferred != prefer) continue;
-					seats.push_back(candidate);
-					lane.taken[k] = true;
-				}
-			}
-			++lane.occupants[place];
-			sq.facing = godot::Vector2(1, 0);
-		}
-		if (seats.size() != sq.members.size()) return false;
-		godot::Vector2 middle;
-		for (size_t n = 0; n < seats.size(); ++n) {
-			const auto body = size_t(sq.members[n].id - 1);
-			auto &unit = w.actors[body];
-			if (!unit.alive) return false;
-			bodies.move(unit.position, seats[n], body);
-			unit.z = map.height;
-			unit.target_id = -1;
-			unit.position = motion[body].previous = seats[n];
-			middle += seats[n];
-		}
-		middle /= real_t(seats.size());
-		anchors.move(sq.anchor, middle, index);
-		sq.wall_section = s.key.id;
-		sq.anchor = sq.previous = middle;
-		sq.think_now = true;
-		++w.occupancy_revision;
+		if (!occupy(size_t(id)-1, size_t(section), reservations[size_t(section)])) return false;
 	}
 	return true;
+}
+
+bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) {
+	constexpr int slots = 8;
+	const auto places = wall_places;
+	auto &sq = w.squads[index];
+	if (sq.members.empty() || sq.team != 0 || sq.wall_section >= 0) return false;
+	const auto &s = w.sections[size_t(section)];
+	if (s.hp <= 0 || s.captured || s.tower_bonus) return false;
+	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
+	auto &o = orders[index];
+	const auto &d = roster[size_t(actor.def_id)];
+	o.wall_spacing = std::min(d.spacing, actor.radius * wall_ratio);
+	std::vector<godot::Vector2> seats;
+	seats.reserve(sq.members.size());
+	if (map.west) {
+		if (!reserve_modules(sq, actor, size_t(section))) return false;
+		o.wall_files = 4;
+		auto ordered = sq.wall_modules;
+		std::sort(ordered.begin(), ordered.end());
+		for (size_t n = 0; n < ordered.size(); ++n) {
+			const auto count = sq.members.size() / ordered.size() +
+					(n < sq.members.size() % ordered.size() ? 1 : 0);
+			const auto &piece = w.sections[size_t(ordered[n])];
+			for (size_t k = 0; k < count; ++k) {
+				seats.push_back(curtain::slot(map, piece, count == 2 && k == 1 ? 3 : int(k)));
+			}
+		}
+	} else {
+
+		const double height = double(s.band.y) - s.band.x;
+		if (height <= 0) return false;
+		const double width = height / places;
+		// WallPlaces._pick_legacy: fewest reservations, then nearest, then earlier.
+		int place = 0;
+		double best = std::numeric_limits<double>::infinity();
+		for (int p = 0; p < places; ++p) {
+			const auto center = real_t(s.band.x + width * (p + 0.5));
+			const auto distance = std::abs(double(center) - sq.anchor.y);
+			if (lane.occupants[p] < lane.occupants[place] ||
+					(lane.occupants[p] == lane.occupants[place] && distance < best)) {
+				place = p;
+				best = distance;
+			}
+		}
+		o.wall_files = 1 + size_t(std::floor(std::max(0.0, width - 2 * actor.radius) /
+				std::max(1.0, o.wall_spacing)));
+		for (bool prefer : {true, false}) {
+			for (int k = 0; k < slots && seats.size() < sq.members.size(); ++k) {
+				if (lane.taken[k]) continue;
+				const auto candidate = siege_shadow::vec(map.x + map.half * (0.5 - k / 4),
+						s.band.x + height / 4 * (0.5 + k % 4));
+				const bool preferred = int(std::floor((double(candidate.y) - s.band.x) / width)) == place;
+				if (preferred != prefer) continue;
+				seats.push_back(candidate);
+				lane.taken[k] = true;
+			}
+		}
+		o.wall_place = place;
+		++lane.occupants[place];
+		sq.facing = godot::Vector2(1, 0);
+	}
+	if (seats.size() != sq.members.size()) return false;
+	godot::Vector2 middle;
+	for (size_t n = 0; n < seats.size(); ++n) {
+		const auto body = size_t(sq.members[n].id - 1);
+		auto &unit = w.actors[body];
+		if (!unit.alive) return false;
+		bodies.move(unit.position, seats[n], body);
+		unit.z = map.height;
+		unit.target_id = -1;
+		unit.position = motion[body].previous = seats[n];
+		middle += seats[n];
+	}
+	middle /= real_t(seats.size());
+	anchors.move(sq.anchor, middle, index);
+	sq.wall_section = s.key.id;
+	sq.anchor = sq.previous = middle;
+	sq.think_now = true;
+	++w.occupancy_revision;
+	return true;
+}
+
+// After a rout, walk to the inside face first. Rebuild the occupancy of the
+// requested section from surviving soldiers, not its opening roster.
+bool NativeSiegeSession::Core::return_to_post(size_t index) {
+	auto &sq = w.squads[index];
+	auto &o = orders[index];
+	auto &m = sq.spirit;
+	if (o.direct || o.marching || o.focus > 0) {
+		m.returning = false;
+		return true;
+	}
+	sq.think_now = false;
+	sq.thought_pass = sq.thought_tick = w.tick;
+	o.mode = 2;
+	o.every_tick = false;
+	const size_t id = size_t(m.post);
+	if (id >= w.sections.size() || w.sections[id].hp <= 0 || sq.wall_section == m.post) {
+		m.returning = false;
+		return true;
+	}
+	const auto &section = w.sections[id];
+	if (section.captured || section.tower_bonus) return false;
+	auto &actor = w.actors[size_t(sq.members.front().id-1)];
+	const auto point = section.center - curtain::outward(curtain::run(map,id)) * real_t(map.half + actor.radius + 4.0);
+	constexpr double work_reach = 45;
+	if (sq.anchor.distance_to(point) > work_reach) {
+		move_anchor(index,point,work_reach*0.6);
+		return true;
+	}
+	Lane lane;
+	if (!map.west) {
+		const double height = double(section.band.y)-section.band.x;
+		for (size_t j = 0; j < w.squads.size(); ++j) {
+			const auto &other = w.squads[j];
+			if (other.members.empty() || other.wall_section != m.post) continue;
+			++lane.occupants[orders[j].wall_place];
+			for (const auto &key : other.members) {
+				const auto at = w.actors[size_t(key.id-1)].position;
+				for (int k = 0; k < 8; ++k) {
+					if (at == siege_shadow::vec(map.x + map.half * (0.5-k/4),section.band.x + height/4*(0.5+k%4)))
+						lane.taken[k] = true;
+				}
+			}
+		}
+	}
+	m.returning = false;
+	return occupy(index,id,lane);
 }
 
 bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section) {

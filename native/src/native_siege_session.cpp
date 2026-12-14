@@ -30,24 +30,24 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison) {
-	if (h.size() != 8 || h[0] != 6 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care) {
+	if (h.size() != 8 || h[0] != 7 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !water.initialize(rules, map.west ? 45 : 42, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
@@ -112,7 +112,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison)) return false;
+	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care)) return false;
 	if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -242,7 +242,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		++rejected_;
 		return false;
 	}
-	committed_commands_ += !commands.is_empty() && (commands[0] == MOVE || commands[0] == ATTACK) ? 1 : commands.size() / 2;
+	committed_commands_ += !commands.is_empty() && commands[0] >= MOVE && commands[0] <= RETREAT ? 1 : commands.size() / 2;
 	event_count_ += int64_t(w.events.size());
 	for (const auto &e : w.events) {
 		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {
@@ -282,10 +282,10 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		++live;
 		put({b.key.id, b.team, b.hp, b.max_hp, b.squad_id, bits(b.position.x), bits(b.position.y),
 				bits(b.z), bits(b.velocity.x), bits(b.velocity.y), b.target_id, b.run_ticks, b.still_ticks,
-				b.cooldown_ticks, b.engaged_ticks, m.attacking ? 2 : (m.moving ? 1 : 0), s.key.id, bits(s.anchor.x),
+				b.cooldown_ticks, b.engaged_ticks, m.withdrawal ? m.withdrawal : (m.attacking ? 2 : (m.moving ? 1 : 0)), s.key.id, bits(s.anchor.x),
 				bits(s.anchor.y), bits(s.facing.x), bits(s.facing.y), o.target, s.thought_tick,
-				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : 0,
-			o.mode, o.focus > 0 ? 2 : (o.marching ? 1 : 0), bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
+				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : (o.volley ? 1 : 0),
+			o.mode, o.seeking ? 3 : (o.retreat ? 4 : (o.focus > 0 ? 2 : (o.marching ? 1 : 0))), bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
 	}
 	values[count] = live;
 	put({int64_t(w.projectiles.size())});
@@ -345,6 +345,15 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			values.push_back(int64_t(modules.size()));
 			values.insert(values.end(), modules.begin(), modules.end());
 		}
+	}
+	if (w.combat.morale) {
+		put({c.morale.routed_since[0],c.morale.routed_since[1]});
+		for (const auto &a : w.actors) if (a.alive) values.push_back(a.withdrawing);
+		for (const auto &s : w.squads) {
+			const auto &m = s.spirit;
+			if (!s.members.empty()) put({s.key.id,m.resolve,m.led,s.routed,m.broken,m.routed_at,m.calm,m.rallies,m.rally_until,m.alarm});
+		}
+		for (const auto &s : w.squads) if (s.spirit.escaped) put({s.key.id,s.spirit.escaped});
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

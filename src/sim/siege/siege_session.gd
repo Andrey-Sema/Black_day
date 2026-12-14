@@ -1,13 +1,26 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v6, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v7, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
-	OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK
+	OPEN = 1,
+	CLOSE,
+	RAISE,
+	LOWER,
+	FREE_FIRE,
+	HOLD_FIRE,
+	TOGGLE_REPAIR,
+	MARCH_KEEP,
+	MOVE,
+	ATTACK,
+	ATTACK_MOVE,
+	RETREAT,
+	VOLLEY
 }
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 6
+const VERSION: int = 7
+const Care = preload("res://src/sim/siege/siege_session_morale.gd")
 const Water = preload("res://src/sim/siege/siege_session_water.gd")
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
@@ -107,6 +120,13 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 	var d := squad.def
 	var tags := 0
 	for tag: StringName in d.tags:
+		if (
+			d.id in [&"standard", &"medic", &"drummer"]
+			and tag in [&"healer", &"banner", &"drum", &"specialist"]
+		):
+			continue
+		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
+			continue
 		if d.id == &"harpy" and tag in [&"fast", &"wild", &"enemy_only"]:
 			continue
 		var index := TAGS.find(tag)
@@ -166,7 +186,7 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 			not row[0] is StringName
 			or not row[1] is int
 			or not row[2] is Vector2
-			or row[0] not in ADMITTED
+			or (row[0] not in ADMITTED and row[0] not in Care.ROLES.slice(1))
 			or row[1] not in [0, 1]
 		):
 			return []
@@ -253,11 +273,16 @@ static func start(
 		for part in world.siege.fortress.ring.pieces:
 			sections.append(part.hp)
 	var layout := SiegeLayout.capture(world.siege)
+	var care := Care.encode(world, spawns, works)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := world.siege.fortress.ring != null or world.water != null or world.front != null
-	var artillery := Towers.encode(world, {} if bare else works)
+	var batteries := works.duplicate()
+	batteries.erase("morale")
+	batteries.erase("wounds")
+	var artillery := Towers.encode(world, {} if bare else batteries)
 	if (
 		guards.is_empty()
+		or care.is_empty()
 		or artillery.is_empty()
 		or not kernel.call(
 			&"bootstrap",
@@ -268,7 +293,8 @@ static func start(
 			roster[0],
 			roster[1],
 			artillery,
-			guards
+			guards,
+			care
 		)
 	):
 		return null
