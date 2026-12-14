@@ -2,7 +2,7 @@ extends RefCounted
 ## Cold start only. Capture the actual deployment after SideStats, promotions,
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
-const VERSION := 1
+const VERSION := 2
 
 
 static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
@@ -82,6 +82,8 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 				return {}
 			initial.append_array(PackedFloat64Array([u.id, u.pos.x, u.pos.y, u.z, u.hp, u.max_hp]))
 			next += 1
+	if not _relief(world, templates, initial, indexes):
+		return {}
 	if next != world.units.size() or not _turrets(world, templates, initial, definitions, indexes):
 		return {}
 	return {
@@ -335,3 +337,53 @@ static func _turrets(
 			)
 		)
 	return standing == works.standing_ring
+
+
+## Import the authored *requests* paid for at setup. At the deadline the owner
+## must choose free modules/ground from the then-current occupancy.
+static func _relief(
+	w: SimWorld, templates: SimWorld, out: PackedFloat64Array, indexes: Dictionary
+) -> bool:
+	var task := w.opening
+	if task == null:
+		out.append_array(PackedFloat64Array([0, 0]))
+		return true
+	if (
+		task.kind != "relief"
+		or task.complete
+		or task.deadline != task.needed
+		or task._relief.size() > task.reserve_count
+		or task.reserve_count not in range(1, 4)
+		or w.assault_player == null
+		or w.assault_player.director == null
+	):
+		return false
+	var director := w.assault_player.director
+	if director.patrols.size() < w.db.rules.director.expedition_sortie[director.policy]:
+		return false
+	var wall := w.siege.fortress
+	var step := ExpeditionDirector.STEP
+	out.append_array(PackedFloat64Array([task.deadline, task._relief.size()]))
+	for i in task._relief:
+		var kind := task._relief[i]
+		var key := "%s:0" % kind
+		if (
+			i < 2
+			or i >= 2 + task.reserve_count
+			or not indexes.has(key)
+			or kind not in SiegeSession.ADMITTED
+		):
+			return false
+		var type: int = indexes[key]
+		var def := templates.squads[type].def
+		if w.side_defs.get("%s/0" % kind) != def or def.flyer or def.has_tag(&"cavalry"):
+			return false
+		var lane := director._lane(wall, i)
+		var at := wall.face(wall.segments[lane], 0, step * (1 + i / 8))
+		if (
+			director.policy in [ExpeditionDirector.Plan.RESERVE, ExpeditionDirector.Plan.REDOUBT]
+			and i % 2 == 0
+		):
+			at = w.siege.keep.point + Vector2(step * (1 + i / 8), step * (i % 8 - 3) * 0.5)
+		out.append_array(PackedFloat64Array([type, lane, at.x, at.y, def.morale]))
+	return true

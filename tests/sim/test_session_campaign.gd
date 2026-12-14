@@ -1,6 +1,6 @@
 extends TestCase
-## Real CampaignBattle setup; only the explicit legacy talk=false replay rule differs.
-## This is not acceptance of the default (speaking) campaign.
+## Assault: unmodified first-day CampaignBattle setup, including speech and relief.
+## Only the idle case also exercises legacy no-speech admission.
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const C = SiegeSession.Command
 const GEN := 1412
@@ -13,7 +13,8 @@ func _ridge(db: GameDB, seed_value: int, talk := false) -> SimWorld:
 	state.seed_value = seed_value
 	assert_true(CampaignBattle.begin(state, false))
 	var replay := CampaignBattle.scenario(state, db)
-	replay.setup["talk"] = talk
+	if not talk:
+		replay.setup["talk"] = false
 	var world := BattleSetup.from_replay(db, replay)
 	world.native = null
 	world.grid.target_mirror = null
@@ -55,7 +56,7 @@ func _same(w: SimWorld, owner: SiegeSession, rec: RefCounted) -> bool:
 
 func _compare(seed_value: int, ticks: int, assault: bool) -> void:
 	var db := GameDB.load_default(20)
-	var source := _ridge(db, seed_value)
+	var source := _ridge(db, seed_value, assault)
 	assert_eq(source.squads.size(), 29)
 	assert_eq(source.units.size(), 192 if seed_value == 71 else 190)
 	var recorder := Recorder.new()
@@ -68,12 +69,16 @@ func _compare(seed_value: int, ticks: int, assault: bool) -> void:
 	if owner == null:
 		fail("Ridge %d refused" % seed_value)
 		return
-	var w := _ridge(db, seed_value)
+	var w := _ridge(db, seed_value, assault)
 	if not _same(w, owner, recorder):
 		return
 	var packet := _orders(w) if assault else PackedInt64Array()
 	if assault:
 		assert_eq(packet.size(), 64)
+		assert_true(w.talk != null)
+		assert_eq(w.opening._relief.size(), 2)
+		assert_eq(w.opening.deadline, 1800)
+		assert_eq(w.siege.assault_end, ticks)
 	for i in ticks:
 		if not owner.step(packet if i == 0 else PackedInt64Array()):
 			fail("Ridge %d aborted t%d" % [seed_value, i + 1])
@@ -81,6 +86,15 @@ func _compare(seed_value: int, ticks: int, assault: bool) -> void:
 		w.step()
 		if not _same(w, owner, recorder):
 			return
+		if assault and w.tick == w.opening.deadline:
+			assert_true(w.opening.complete)
+			assert_true(w.opening._relief.is_empty())
+			assert_true(w.get_squad(30) != null and w.get_squad(31) != null)
+		if w.siege.winner != SimWorld.NO_WINNER:
+			break
+	if assault:
+		assert_true(w.siege.winner != SimWorld.NO_WINNER)
+		assert_true(w.talk.spoken > 0 and w.talk.finished)
 	assert_eq(owner.frame().commands, 16 if assault else 0)
 	assert_true(recorder.capture(source, GEN) == original)
 
@@ -90,17 +104,18 @@ func test_real_roster_and_guard_idling() -> void:
 
 
 func test_real_ridge_assault_seed_71() -> void:
-	_compare(71, 1160, true)
+	_compare(71, 3800, true)
 
 
 func test_real_ridge_assault_seed_1785() -> void:
-	_compare(1785, 1160, true)
+	_compare(1785, 3800, true)
 
 
 func test_refuse_live_dialogue_running_world_or_invalid_order_bundle() -> void:
 	var db := GameDB.load_default(20)
 	var spoken := _ridge(db, 71, true)
 	assert_true(spoken.talk != null)
+	spoken.talk.spoken = 1
 	assert_true(SiegeSession.start_expedition(spoken, GEN) == null)
 	var w := _ridge(db, 71)
 	var owner := SiegeSession.start_expedition(w, GEN)
@@ -119,3 +134,15 @@ func test_refuse_live_dialogue_running_world_or_invalid_order_bundle() -> void:
 		assert_false(owner.step(PackedInt64Array(invalid)))
 		assert_true(owner.snapshot() == before)
 	assert_true(owner.step())
+
+
+func test_unknown_or_already_consumed_relief_fails_before_simulation() -> void:
+	var db := GameDB.load_default(20)
+	var w := _ridge(db, 71, true)
+	w.opening.complete = true
+	assert_true(SiegeSession.start_expedition(w, GEN) == null)
+	w.opening.complete = false
+	w.opening._relief[2] = &"not_a_real_kind"
+	assert_true(SiegeSession.start_expedition(w, GEN) == null)
+	assert_eq(w.tick, 0)
+	assert_eq(w.squads.size(), 29)

@@ -84,8 +84,14 @@ bool NativeSiegeSession::Core::separate() {
 
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];
-		if (!a.alive) continue;
 		auto &m = motion[i];
+		if (!a.alive) {
+			// _apply_pushes still applies a stored push on the tick of death,
+			// before compact. Its final position can anchor the squad's line.
+			if (m.carry == Vec()) continue;
+			const auto &members = w.squads[size_t(a.squad_id-1)].members;
+			if (std::none_of(members.begin(),members.end(),[&](BattleKey key) { return key.id == a.key.id; })) continue;
+		}
 		const auto share = pushes[i] / real_t(4);
 		m.shoved = share + m.carry;
 		m.carry = m.later + share;

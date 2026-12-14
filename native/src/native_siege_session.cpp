@@ -30,24 +30,24 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial) {
-	if (h.size() != 8 || h[0] != 12 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech) {
+	if (h.size() != 8 || h[0] != 13 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -123,6 +123,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			!configure_expedition(campaign) || !configure_access(access)) return false;
 	if (!initial.is_empty() && (!expedition.enabled || !restore_roster(initial))) return false;
 	expedition.imported = !initial.is_empty();
+	if (!talk.load(speech,w) || (talk.active() && !expedition.imported)) return false;
 	if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -415,6 +416,8 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			if (!s.members.empty()) put({s.climb_machine, s.climb_at, s.wall_since, c.orders[j].wall_place, s.engine_ready});
 		}
 	}
+	if (c.relief_deadline) put({c.relief_deadline, c.relief_complete, int64_t(c.relief.size())});
+	c.talk.record(w,values);
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

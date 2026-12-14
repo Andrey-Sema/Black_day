@@ -96,8 +96,12 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 			if (b.spirit.role != BattleSpirit::MEDIC && !(w.definitions[size_t(unit.def_id)].tags & (BattleEvents::RANGED | BattleEvents::MAGE))) continue;
 			if (b.anchor.distance_to(s.anchor) <= r.guard_reach) guarded.push_back(b.anchor);
 		}
-		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
 		if (!guarded.empty()) reach = std::max(reach,r.guard_reach);
+	}
+	// SquadAI.any_engaged applies equally to defenders and an active
+	// AttackMove. A unit in contact does not chase a better counter matchup.
+	if (!ranged) {
+		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
 	}
 	int64_t winner_id = -1;
 	double best = siege_shadow::inf;

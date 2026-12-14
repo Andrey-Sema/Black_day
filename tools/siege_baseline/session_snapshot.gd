@@ -328,4 +328,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 					[s.climb_machine, s.climb_at, s.wall_since, s.wall_place, s.engine_ready]
 				)
 			)
+	if w.opening != null:
+		out.append_array(
+			PackedInt64Array(
+				[w.opening.deadline, int(w.opening.complete), w.opening._relief.size()]
+			)
+		)
+	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
 	return out

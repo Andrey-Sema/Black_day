@@ -7,7 +7,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 	if (
 		w == null
 		or w.tick != 0
-		or w.talk != null
 		or not w.attacker_controlled
 		or w.commander != null
 		or w.siege == null

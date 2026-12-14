@@ -296,6 +296,17 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 
 bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
 	auto breach = [&](BattleState &, BattleSection &s) {
+		if (talk.active()) {
+			size_t nearest_id = w.squads.size();
+			double best_distance = 1e20;
+			for (size_t j = 0; j < w.squads.size(); ++j) {
+				const auto &other = w.squads[j];
+				if (other.team || other.members.empty() || other.routed) continue;
+				const auto distance = s.center.distance_to(other.anchor);
+				if (distance < best_distance) { nearest_id = j; best_distance = distance; }
+			}
+			talk.note(nearest_id,NativeTalk::BREACH);
+		}
 		set_standing(s, false);
 		return true;
 	};
@@ -495,6 +506,8 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			continue;
 		}
 		const auto op = commands[i], id = commands[i + 1];
+		if (talk.active() && (op == ATTACK || op == ATTACK_MOVE || op == MOVE || op == RETREAT))
+			TalkTurn(talk,w,bodies).heard(size_t(id-1),op == RETREAT);
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
 			o.focus = commands[2];
@@ -586,7 +599,32 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	if (expedition.enabled) support_camp();
 	leader_losses();
+	if (talk.active()) {
+		TalkTurn turn(talk,w,bodies);
+		for (size_t i = 0; i < w.squads.size(); ++i) talk.speakers[i].mode = orders[i].mode;
+		turn.watch();
+		for (size_t i = 0; i < w.squads.size(); ++i) {
+			const auto &s = w.squads[i];
+			if (s.members.empty()) continue;
+			const auto &o = orders[i];
+			const auto &d = roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)];
+			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct);
+		}
+		turn.advance();
+	}
 	compact();
+	// StoryOpening runs after the dead leave the active grid. New squads
+	// count toward the outcome now, but do not act before the next tick.
+	if (relief_deadline && !relief_complete && w.tick >= relief_deadline) {
+		for (const auto &task : relief) {
+			if (!deploy_relief(task)) {
+				w.aborted = true;
+				return false;
+			}
+		}
+		relief.clear();
+		relief_complete = true;
+	}
 	int teams = 0, holding = 0;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];
@@ -606,6 +644,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
 	if (winner != -1) {
+		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;
 		w.projectiles.clear();
 		w.salvos.clear();

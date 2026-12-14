@@ -52,7 +52,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * 2400 ||
-			initial.size() < 3 || initial.size() > 100000 || initial[0] != 1 ||
+			initial.size() < 3 || initial.size() > 100000 || initial[0] != 2 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > 2400 ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
@@ -169,6 +169,6 @@ bool NativeSiegeSession::Core::restore_roster(const F &initial) {
 			at += SOLDIER;
 		}
 	}
-	return load_turrets(initial, at);
+	return read_relief(initial, at) && load_turrets(initial, at);
 }
 } // namespace blackday

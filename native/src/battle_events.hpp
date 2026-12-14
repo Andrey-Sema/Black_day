@@ -17,7 +17,7 @@ class BattleEvents {
 	friend class BattleSiege;
 public:
 	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1 };
-	enum Kind : uint32_t { SWING, FIRE, HIT, MISS, CHARGE, BRACED, DIED, IMPACT };
+	enum Kind : uint32_t { SWING, FIRE, HIT, MISS, CHARGE, BRACED, DIED, IMPACT, TALK = 9 };
 	enum Tags : uint64_t {
 		SHIELD = 1, ARMORED = 2, CAVALRY = 4, INFANTRY = 8, POLEARM = 16, BRACE = 32,
 		GUNPOWDER = 64, ELITE = 128, UNDEAD = 256, FLYER = 512, RANGED = 1024,

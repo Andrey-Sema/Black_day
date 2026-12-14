@@ -220,6 +220,8 @@ struct BattleEvent {
 	double source_z = 0, target_z = 0;
 	bool ranged = false, critical = false;
 	int64_t projectile_kind = 0;
+	int64_t text_id = -1, plain_id = -1, priority = 0;
+	bool wink = false;
 };
 
 // Plain data, no Node, Callable, Object or thread access. Mutating systems receive

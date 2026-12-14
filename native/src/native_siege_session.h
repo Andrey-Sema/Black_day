@@ -6,6 +6,7 @@
 #include "battle_riders.hpp"
 #include "battle_state.hpp"
 #include "battle_grid.hpp"
+#include "battle_talk.hpp"
 #include "separation_kernel.hpp"
 #include "siege_geometry.hpp"
 
@@ -22,9 +23,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 12; }
+	int64_t owner_version() const { return 13; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -65,6 +66,7 @@ private:
 	};
 	struct Core {
 		BattleState w;
+		NativeTalk talk;
 		ExpeditionDanger danger;
 		siege_shadow::Map map{};
 		BattleWater water;
@@ -81,7 +83,7 @@ private:
 		bool configure_magic(const F &spellbook);
 		void cast(size_t index);
 		bool assess_morale();
-		bool recover(size_t index);
+		bool recover(size_t index, bool forced = false);
 		godot::Vector2 front_of(const BattleSquad &s) const;
 		void leader_losses();
 		bool volley_shock(size_t target_squad);
@@ -117,10 +119,16 @@ private:
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
 		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
+		struct Relief { size_t type, lane; godot::Vector2 preferred; int64_t baseline; };
+		std::vector<Relief> relief;
+		int64_t relief_deadline = 0;
+		bool relief_complete = false;
+		bool read_relief(const F &initial, int64_t &at);
+		bool deploy_relief(const Relief &task);
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {

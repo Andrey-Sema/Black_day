@@ -25,7 +25,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 12
+const VERSION: int = 13
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
@@ -505,7 +505,8 @@ static func _launch(
 			spellbook,
 			campaign,
 			preload("res://src/sim/siege/siege_session_access.gd").encode(source),
-			initial
+			initial,
+			preload("res://src/sim/siege/siege_session_talk.gd").encode(source)
 		)
 	):
 		return null

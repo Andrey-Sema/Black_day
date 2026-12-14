@@ -168,7 +168,10 @@ bool NativeSiegeSession::Core::assess_morale() {
 		int64_t wounds = 0;
 		for (const auto &key : s.members) {
 			auto &a = w.actors[size_t(key.id - 1)];
-			if (a.hp * 100 <= a.max_hp * r.wound_percent) a.withdrawing = true;
+			if (a.hp * 100 <= a.max_hp * r.wound_percent) {
+				if (!a.withdrawing) talk.note(i,NativeTalk::WOUNDED);
+				a.withdrawing = true;
+			}
 			wounds += a.withdrawing;
 		}
 		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
@@ -177,6 +180,11 @@ bool NativeSiegeSession::Core::assess_morale() {
 		auto bonus = m.led ? r.command_resolve : 0;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		bonus += steady*blessing/100;
+		if (talk.active()) {
+			auto &speaker = talk.speakers[i];
+			bonus += speaker.heart;
+			speaker.heart = std::max<int64_t>(0,speaker.heart-talk.rules.decay);
+		}
 		m.resolve = steady - losses - wounds * r.wound_penalty - std::min(pressure,r.pressure_cap)
 				- s.shock + std::min(support,r.support_cap) + bonus;
 		s.shock = std::max<int64_t>(0, s.shock - r.shock_decay);
@@ -197,6 +205,10 @@ bool NativeSiegeSession::Core::assess_morale() {
 		o.mode = 4;
 		s.think_now = true;
 		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		if (talk.active()) {
+			talk.note(i,NativeTalk::PANIC);
+			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;
+		}
 	}
 	int living = 0, standing = 0;
 	for (const auto &s : w.squads) {
@@ -220,7 +232,7 @@ Vec NativeSiegeSession::Core::front_of(const BattleSquad &s) const {
 	return Vec(1,0);
 }
 
-bool NativeSiegeSession::Core::recover(size_t i) {
+bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	auto &s = w.squads[i];
 	auto &m = s.spirit;
 	const auto &r = morale;
@@ -235,7 +247,7 @@ bool NativeSiegeSession::Core::recover(size_t i) {
 		if (b.routed || b.members.empty()) continue;
 		const double d = b.anchor.distance_squared_to(centre);
 		if (s.team != b.team) {
-			if (d <= r.rally_distance*r.rally_distance) {
+			if (d <= r.rally_distance*r.rally_distance*(forced ? 0.25 : 1.0)) {
 				m.calm = 0;
 				return true;
 			}
@@ -247,7 +259,9 @@ bool NativeSiegeSession::Core::recover(size_t i) {
 	auto pace = r.check_ticks * (supported ? r.rally_support_pace : 1);
 	if (s.team == 1) pace = pace * r.attacker_rally_percent / 100;
 	m.calm += pace;
-	if (m.calm < r.rally_ticks) return true;
+	if (!forced && m.calm < r.rally_ticks) return true;
+	if (forced) talk.stats |= 4;
+	talk.note(i,NativeTalk::RALLY);
 	s.routed = false;
 	++m.rallies;
 	m.calm = s.shock = 0;
@@ -290,6 +304,7 @@ void NativeSiegeSession::Core::leader_losses() {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
 		if (w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		size_t mourner = w.squads.size();
 		for (auto j : anchors.query(event.position, r.leader_loss_range + 1)) {
 			auto &s = w.squads[j];
 			if (s.routed || s.key.id == fallen.squad_id || s.members.empty() ||
@@ -298,10 +313,12 @@ void NativeSiegeSession::Core::leader_losses() {
 			if (s.team != fallen.team) s.shock = std::max<int64_t>(0,s.shock - r.leader_kill_relief);
 			else {
 				const auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
+				mourner = std::min(mourner,j);
 				const double factor = d.tags & BattleEvents::ELITE ? 0.7 : 1.0;
 				s.shock = std::min<int64_t>(55,s.shock + int64_t(std::round(double(r.leader_loss_shock)*factor)));
 			}
 		}
+		talk.note(mourner,NativeTalk::LEADER_DOWN);
 	}
 }
 } // namespace blackday
