@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bd import look  # noqa: E402
@@ -31,10 +31,27 @@ def finish(raw, out):
     Image.fromarray(np.round(graded * 255).astype(np.uint8), "RGBA").save(out, optimize=True)
 
 
+def register_trim(raw, front, bust, out):
+    """The mask and bust share one camera and crop; the mask must never move on its own."""
+    crop = Image.open(raw).convert("RGBA").getbbox()
+    body = Image.open(bust).convert("RGBA")
+    matte = Image.open(front).convert("RGBA").getchannel("A")
+    fitted = matte.crop(crop).resize(body.size, Image.Resampling.LANCZOS)
+    fitted = ImageChops.darker(fitted, body.getchannel("A"))
+    if not fitted.getbbox() or fitted.getextrema()[1] <= 190:
+        raise ValueError(f"No visible order trim in {front}")
+    out.parent.mkdir(exist_ok=True)
+    fitted.save(out, optimize=True)
+
+
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("/tmp/order_busts")
     for order in ORDERS:
-        finish(folder / f"{order}_raw.png", PAINTED / f"{order}.png")
+        raw = folder / f"{order}_raw.png"
+        bust = PAINTED / f"{order}.png"
+        trim = Path(__file__).parent / "order_layers" / f"{order}.png"
+        finish(raw, bust)
+        register_trim(raw, folder / f"{order}_front.png", bust, trim)
         print(order, flush=True)
 
 
