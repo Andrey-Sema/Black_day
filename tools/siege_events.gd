@@ -47,6 +47,8 @@ func _initialize() -> void:
 	]:
 		_engine(kind, false)
 		_engine(kind, true)
+		_march(kind, false)
+		_march(kind, true)
 	for kind: StringName in [
 		&"arrow",
 		&"crossbow",
@@ -158,6 +160,7 @@ func _siege(stock: int, seed_value := 71) -> void:
 	_section = wall.segments[wall.gate_index - 1]
 	_section.siege_stamp = SiegeSegment.PassageStamp.new()
 	_extended = false
+	_marching = false
 	_machine = null
 	_tower = null
 	_trap = null
@@ -511,4 +514,61 @@ func _support(kind: StringName, active: bool) -> void:
 	for turn in 2:
 		_row("TURRET", [_world.tick])
 		SiegeWarfare._update_tower(_world, siege, _tower)
+		_check()
+
+
+func _march(kind: StringName, breach: bool) -> void:
+	_siege(50)
+	_extended = true
+	_marching = true
+	var siege := _world.siege
+	var c := siege.catalog
+	var wall := siege.fortress
+	var m := siege.add_machine(kind, _section.index, Vector2.ZERO)
+	_machine = m
+	var d := m.profile
+	m.pos = WestAssault.engine_goal(siege, m, _section) + Vector2(3, 4)
+	m.slow_until = 95
+	m.march_speed = 1.15
+	m.march_x = m.pos.x - 1
+	if not breach:
+		siege.build_tower(_section.index, &"arrow")
+		_tower = siege.tower_on(_section.index)
+		_tower.hp = 20
+	siege.engine_rate = 10
+	_record_siege()
+	for other in wall.segments:
+		if other != _section:
+			var center := wall.center(other)
+			_row("LANE", [other.index, other.hp, center.x, center.y])
+	_row(
+		"ROLL",
+		[
+			m.target_section,
+			m.march_speed,
+			m.march_x,
+			m.slow_until,
+			d.period,
+			d.speed,
+			d.reach,
+			siege.engine_rate,
+			SideStats.engine_pace(_world),
+			c.number("engine_aim_reach"),
+			roundi(c.number("engine_aim_moves"))
+		]
+	)
+	if _tower != null:
+		_row("FORTIFY", [_tower.max_hp(c), _tower.profile.damage, TowerLines.reach(siege, _tower)])
+		_turret_rules()
+	for tick in range(92, 331):
+		_world.tick = tick
+		_world.events.clear()
+		_row("ADVANCE", [tick, breach and tick == 102])
+		if breach and tick == 102:
+			siege.damage_wall(_world, _section, 5000)
+		if m.active():
+			SiegeWarfare._machine(_world, siege, m)
+		if _tower != null and _tower.hp > 0:
+			SiegeWarfare._update_tower(_world, siege, _tower)
+		SiegeWarfare._resolve_shots(_world, siege)
 		_check()

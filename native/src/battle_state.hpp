@@ -60,6 +60,7 @@ struct BattleSiegeRules {
 	double arcane_ward = 1, warehouse_factor = 1, crack_chance = 0, crack_share = 0, jam_chance = 0;
 	double frost_slow = 1, frost_shatter = 1, skewer_length = 0, skewer_width = 0;
 	double engine_pace = 1, engine_aim_reach = 1;
+	int64_t engine_aim_moves = 0;
 };
 
 struct BattleDrill {
@@ -136,6 +137,8 @@ struct BattleMachine {
 	BattleKey aim;
 	godot::Vector2 goal;
 	bool ordered = false;
+	int64_t aim_moves = 0;
+	double march_x = 0;
 };
 
 struct BattleTower {
@@ -151,6 +154,7 @@ struct BattleTower {
 	double engine_bonus = 1, engine_factor = 1, spotting_power = 0, spotting_reach = 0;
 	godot::Vector2 facing, outward;
 	std::vector<BattleDefinition::Bonus> bonus_vs;
+	int64_t max_hp = 0;
 };
 
 struct BattleTrap {

@@ -7,6 +7,8 @@ namespace blackday {
 // Owns reusable scratch only. The authoritative ordered salvo queue, event stream
 // and single PCG stream live in the same BattleState as melee and regular missiles.
 class BattleSiege {
+	friend class BattleMarch;
+	void dust(int64_t lane) { structures.notice(BattleNotice::DUST, lane); }
 	using Vec = godot::Vector2;
 	using Shot = BattleSalvo;
 	using Tower = BattleTower;

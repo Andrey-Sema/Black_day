@@ -36,6 +36,7 @@ var _machine: SiegeMachine
 var _tower: SiegeTower
 var _trap: SiegeTrap
 var _extended := false
+var _marching := false
 
 
 func _row(key: String, values: Array = []) -> void:
@@ -529,6 +530,24 @@ func _check_extra() -> void:
 	)
 	if _machine != null:
 		_row("DRIVE", [_machine.heat_until, _machine.shots, _machine.marked_until])
+		if _marching:
+			var m := _machine
+			_row(
+				"MOTION",
+				[
+					m.pos.x,
+					m.pos.y,
+					m.target_section,
+					m.moved_at,
+					m.ready_at,
+					m.aim_site,
+					m.aim_moves,
+					m.march_speed,
+					m.player_ordered
+				]
+			)
+			for lane in siege.fortress.segments:
+				_row("LANE_HP", [lane.index, lane.hp])
 	if _tower != null:
 		_row("HEAT", [_tower.heat_until, _tower.ready_at, _tower.aim])
 	for u in _world.units:

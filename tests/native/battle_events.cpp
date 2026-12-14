@@ -1,6 +1,6 @@
 // Replays only integer records from the independent Godot reference process.
 // No expected value is used to seed a transition or patch the native answer.
-#include "battle_siege.hpp"
+#include "battle_march.hpp"
 
 #include <cstring>
 #include <deque>
@@ -49,8 +49,9 @@ struct Replay {
 	BattleStructures structures{combat};
 	BattleFire fire{structures};
 	BattleSiege warfare{fire};
-	bool extended = false;
-	int tower_calls = 0, salvos = 0, pulses = 0, work = 0;
+	bool extended = false, marching = false;
+	size_t primary = 0;
+	int advances = 0, tower_calls = 0, salvos = 0, pulses = 0, work = 0;
 	int64_t factors = 0, tower_cap = 0;
 	double countermine = 0;
 	bool west_support = false;
@@ -67,6 +68,8 @@ struct Replay {
 	void begin(Input &in) {
 		++cases;
 		extended = false;
+		marching = false;
+		primary = 0;
 		w = BattleState{};
 		map = siege_shadow::Map{};
 		army_balance = false;
@@ -225,7 +228,7 @@ struct Replay {
 					p.drill_percent, p.drill_flat, p.school_shot_percent, p.school_kill_gold);
 		}
 		if (!w.sections.empty()) {
-			const auto &s = w.sections.front();
+			const auto &s = w.sections.at(primary);
 			row("WALL", s.key.id, s.hp, s.max_hp, s.captured, w.passage_revision, w.notice_count, w.notices.size());
 			for (auto &n : w.notices) row("NOTICE", n.kind, n.section);
 			for (auto &m : w.machines) row("ENGINE", m.key.id, m.hp, m.phase, m.slow_until);
@@ -234,8 +237,14 @@ struct Replay {
 		}
 		if (extended) {
 			row("POWDER", w.powder_hp, w.powder_heat, w.warehouse_lost,
-					w.sections.at(0).heat_until, w.salvos.size());
+					w.sections.at(primary).heat_until, w.salvos.size());
 			for (auto &m : w.machines) row("DRIVE", m.heat_until, m.shots, m.marked_until);
+			if (marching) {
+				const auto &m = w.machines.at(0);
+				row("MOTION", bits(m.position.x), bits(m.position.y), m.target_section, m.moved_at,
+						m.ready_at, m.aim.generation ? m.aim.id : 1 << 30, m.aim_moves, bits(m.march_speed), m.ordered);
+				for (const auto &s : w.sections) row("LANE_HP", s.key.id, s.hp);
+			}
 			for (auto &t : w.towers) row("HEAT", t.heat_until, t.ready_at, t.aim);
 			for (auto &u : w.actors) row("WITHDRAW", u.key.id, u.withdrawing);
 			for (const auto &p : w.salvos) {
@@ -371,7 +380,20 @@ struct Replay {
 	void siege(const std::string &op, Input &in) {
 		BattleEvents::Result result = BattleEvents::INVALID;
 		auto wall = [&](BattleKey key, int64_t value) { return simple_wall(key, value); };
-		if (op == "TURRET") {
+		if (op == "ADVANCE") {
+			w.tick = in.integer();
+			w.events.clear();
+			if (in.integer() && !simple_wall(w.sections.at(primary).key, 5000)) throw std::runtime_error("passage");
+			BattleMarch march(warfare, map);
+			if (!march.advance(w.machines.at(0), wall)) throw std::runtime_error("invalid machine step");
+			for (auto &tower : w.towers) {
+				if (tower.hp <= 0) continue;
+				if (!warfare.update_tower(tower, map)) throw std::runtime_error("invalid turret step");
+				++tower_calls;
+			}
+			if (warfare.resolve(map, wall, [](const BattleMachine &) { return false; })) result = combat.APPLIED;
+			++advances;
+		} else if (op == "TURRET") {
 			w.tick = in.integer();
 			auto &tower = w.towers.at(0);
 			if (tower.mode >= BattleTower::WATCH) {
@@ -393,7 +415,7 @@ struct Replay {
 			}
 		} else if (op == "WORK") {
 			auto &m = w.machines.at(0);
-			if (warfare.work(m, w.sections.at(0), w.towers.empty() ? nullptr : &w.towers.at(0), wall)) {
+			if (warfare.work(m, w.sections.at(primary), w.towers.empty() ? nullptr : &w.towers.at(0), wall)) {
 				result = combat.APPLIED;
 				++work;
 			}
@@ -460,7 +482,7 @@ struct Replay {
 			throw std::runtime_error("invalid bootstrap");
 		}
 		if (factors && op != "FACTOR") throw std::runtime_error("incomplete salvo");
-		const size_t prior = (op == "DUE" || op == "PULSE" || op == "RESOLVE") ? 0 : w.events.size();
+		const size_t prior = (op == "DUE" || op == "PULSE" || op == "RESOLVE" || op == "ADVANCE") ? 0 : w.events.size();
 		if (op == "BEGIN") {
 			begin(in);
 		} else if (op == "ACTOR") {
@@ -534,7 +556,7 @@ struct Replay {
 			t.section = in.integer();
 			t.position = in.point();
 			t.inset = in.integer();
-			w.sections.at(0).tower_bonus = in.integer();
+			w.sections.at(primary).tower_bonus = in.integer();
 		} else if (op == "STORE") {
 			store(in);
 		} else if (op == "MOTOR") {
@@ -548,6 +570,32 @@ struct Replay {
 			auto &t = w.towers.at(0);
 			t.wood = in.integer();
 			if (in.integer()) t.mode = BattleTower::MAGIC;
+		} else if (op == "LANE") {
+			auto &next = w.sections.emplace_back();
+			next.key = in.key();
+			next.hp = next.max_hp = in.integer();
+			next.center = in.point();
+		} else if (op == "ROLL") {
+			marching = true;
+			std::sort(w.sections.begin(), w.sections.end(), [](const auto &a, const auto &b) { return a.key.id < b.key.id; });
+			auto &m = w.machines.at(0);
+			m.target_section = in.integer();
+			primary = size_t(m.target_section);
+			m.march_speed = in.number();
+			m.march_x = in.number();
+			m.slow_until = in.integer();
+			m.period = in.integer();
+			m.speed = in.number();
+			m.reach = in.number();
+			w.siege_rules.engine_rate = in.integer();
+			w.siege_rules.engine_pace = in.number();
+			w.siege_rules.engine_aim_reach = in.number();
+			w.siege_rules.engine_aim_moves = in.integer();
+		} else if (op == "FORTIFY") {
+			auto &t = w.towers.at(0);
+			t.max_hp = in.integer();
+			t.base_damage = in.integer();
+			t.reach = in.number();
 		} else if (op == "GUN") {
 			gun(in);
 		} else if (op == "AID") {
@@ -624,7 +672,7 @@ int main() {
 			done = run.read(line.substr(3));
 		}
 		if (!done || !run.cases || !run.checks || !run.events || !run.flights || !run.deaths || !run.crits ||
-				!run.breaches || !run.captures || !run.traps || !run.engines || !run.towers || !run.pulses || !run.salvos || !run.work || !run.tower_calls) {
+				!run.breaches || !run.captures || !run.traps || !run.engines || !run.towers || !run.pulses || !run.salvos || !run.work || !run.tower_calls || !run.advances) {
 			throw std::runtime_error("incomplete recording or missing coverage");
 		}
 	} catch (const std::exception &e) {
@@ -636,5 +684,5 @@ int main() {
 			  << " events=" << run.events << " launches=" << run.flights << " critical=" << run.crits
 			  << " deaths=" << run.deaths << " landings=" << run.breaches << " traps=" << run.traps
 			  << " fire-pulses=" << run.pulses << " incoming=" << run.salvos << " engine-work=" << run.work
-			  << " tower-calls=" << run.tower_calls << "\n";
+			  << " tower-calls=" << run.tower_calls << " advances=" << run.advances << "\n";
 }
