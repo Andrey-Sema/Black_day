@@ -55,8 +55,11 @@ static func muzzle_offset(siege: SiegeBattle, shot: SiegeShot) -> Vector2:
 		mouth = TowerWeaponArt.launch(shot.look, body, foot.x, direction)
 	else:
 		var body := TowerArt.atlas_body(foot, kind, TowerArt.scale_for(entry), width)
-		var tip := TowerArt.GUN_EXIT if kind == TowerArt.Kind.GUN else TowerArt.BOLT_EXIT
-		mouth = BattleSpace.facing_x(body.position + body.size * tip, foot.x, direction)
+		if shot.look == &"crossbow":
+			mouth = DefenseTowerDress.bolt_tip(body, TowerArt.scale_for(entry), foot.x, direction)
+		else:
+			var tip := TowerArt.GUN_EXIT if kind == TowerArt.Kind.GUN else TowerArt.BOLT_EXIT
+			mouth = BattleSpace.facing_x(body.position + body.size * tip, foot.x, direction)
 	return mouth - flight(shot, shot.start_tick)
 
 

@@ -161,10 +161,14 @@ static func cast(
 	var silhouette := CELL_SILHOUETTES[variant(entry)]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var fit := Vector2(x_scale, scale)
+	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
+	var source := region(variant(entry), SHADOW_CELL)
+	if dressed >= 0:
+		source = DefenseTowerDress.region(dressed, SHADOW_CELL)
 	canvas.draw_texture_rect_region(
-		SHADOWS,
+		DefenseTowerDress.SHADOWS if dressed >= 0 else SHADOWS,
 		Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit),
-		region(variant(entry), SHADOW_CELL),
+		source,
 		Color(tone, light.a)
 	)
 
@@ -187,7 +191,17 @@ static func paint(
 	var body := tower_body(foot, entry, width)
 	if direction < 0.0:
 		canvas.draw_set_transform(Vector2(2.0 * foot.x, 0.0), 0.0, Vector2(-1.0, 1.0))
-	if own != null:
+	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
+	if dressed >= 0:
+		canvas.draw_texture_rect_region(
+			DefenseTowerDress.STRUCTURES,
+			DefenseTowerDress.body(body, scale_for(entry)),
+			DefenseTowerDress.region(dressed, DefenseTowerDress.CELL),
+			tint * Color(light, 1.0)
+		)
+		if worn:
+			_crack(canvas, foot, scale_for(entry) * 3.0)
+	elif own != null:
 		canvas.draw_texture_rect(own, body, false, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
