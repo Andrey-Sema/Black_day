@@ -154,22 +154,32 @@ static func cast(
 	if layered >= 0:
 		FortressArtillery.cast(canvas, foot, layered, width_limit, light)
 		return
-	var tone := BattleLight.SHADOW_INK * Color(light, 1.0)
+	var tone := Color(BattleLight.SHADOW_INK * Color(light, 1.0), light.a)
 	var scale := scale_for(entry)
-	if entry.hp > 0 and own_picture(entry.profile.id) != null:
+	var own := own_picture(entry.profile.id) if entry.hp > 0 else null
+	if own != null:
+		if entry.profile.id == &"ballista":
+			var shadow := DefenseTowerDress.ballista_shadow_rect(
+				foot, Vector2(minf(ARTILLERY_WIDTH, width_limit), ARTILLERY_WIDTH), own.get_width()
+			)
+			canvas.draw_texture_rect(DefenseTowerDress.BALLISTA_SHADOW, shadow, false, tone)
+			return
 		scale = ARTILLERY_WIDTH / CELL.x
 	var silhouette := CELL_SILHOUETTES[variant(entry)]
 	var x_scale := minf(scale, width_limit / (silhouette.y - silhouette.x))
 	var fit := Vector2(x_scale, scale)
 	var dressed := DefenseTowerDress.cell_for(entry.profile.id) if entry.hp > 0 else -1
+	var secondary := DefenseTowerDress.secondary_cell_for(entry.profile.id) if entry.hp > 0 else -1
 	var source := region(variant(entry), SHADOW_CELL)
+	var sheet: Texture2D = SHADOWS
 	if dressed >= 0:
 		source = DefenseTowerDress.region(dressed, SHADOW_CELL)
+		sheet = DefenseTowerDress.SHADOWS
+	elif secondary >= 0:
+		source = DefenseTowerDress.region(secondary, SHADOW_CELL)
+		sheet = DefenseTowerDress.SECONDARY_SHADOWS
 	canvas.draw_texture_rect_region(
-		DefenseTowerDress.SHADOWS if dressed >= 0 else SHADOWS,
-		Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit),
-		source,
-		Color(tone, light.a)
+		sheet, Rect2(foot - SHADOW_FOOT * fit, SHADOW_CELL * fit), source, tone
 	)
 
 
@@ -206,9 +216,14 @@ static func paint(
 		if worn:
 			_crack(canvas, foot, ARTILLERY_WIDTH / (CELL.x * PIXEL_SCALE))
 	else:
-		canvas.draw_texture_rect_region(
-			STRUCTURES, body, region(kind, CELL), tint * Color(light, 1.0)
+		var secondary := (
+			DefenseTowerDress.secondary_cell_for(entry.profile.id) if entry.hp > 0 else -1
 		)
+		var sheet: Texture2D = DefenseTowerDress.SECONDARY if secondary >= 0 else STRUCTURES
+		var source := (
+			DefenseTowerDress.region(secondary, CELL) if secondary >= 0 else region(kind, CELL)
+		)
+		canvas.draw_texture_rect_region(sheet, body, source, tint * Color(light, 1.0))
 		if worn:
 			_crack(canvas, foot, scale_for(entry) * 3.0)
 	if direction < 0.0:
