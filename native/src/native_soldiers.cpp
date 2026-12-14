@@ -476,7 +476,7 @@ PackedFloat64Array NativeTargets::step_members(const PackedFloat64Array &input, 
 		const double reach = s.radius + s.attack_range;
 		if (!s.ranged) {
 			for (const Rect2 &solid : map.solids) {
-				if (solid.grow(reach).has_point(s.pos)) return true;
+				if (solid.grow(real_t(reach)).has_point(s.pos)) return true;
 			}
 		}
 		if (east_buildings || s.pos.x <= map.x + map.half + reach + slack) return true;

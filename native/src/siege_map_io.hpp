@@ -26,7 +26,7 @@ struct Input {
 		if (n < 0) return false;
 		for (int i = 0; i < n; ++i, p += 4) {
 			if (p[2] < 0 || p[3] < 0) return false;
-			out.emplace_back(p[0], p[1], p[2], p[3]);
+			out.push_back(rect(p[0], p[1], p[2], p[3]));
 		}
 		return true;
 	}
@@ -52,7 +52,7 @@ inline bool Map::load(const Array &data) {
 	clearance = p[9];
 	detour_margin = p[10];
 	west = p[11] != 0;
-	bounds = Rect(p[12], p[13], p[14], p[15]);
+	bounds = rect(p[12], p[13], p[14], p[15]);
 	Input in{p + 16, p + data.size()};
 	std::vector<Segment> top, bottom;
 	if (!in.segments(front) || front.empty() || !in.segments(top) || !in.segments(back) ||
@@ -64,13 +64,13 @@ inline bool Map::load(const Array &data) {
 	for (const auto *row : {&top, &bottom}) {
 		for (const auto &s : *row) {
 			if (s.gate) return false;
-			if (s.standing) ring.emplace_back(s.lo, s.line - half, s.hi - s.lo, 2 * half);
+			if (s.standing) ring.push_back(rect(s.lo, s.line - half, s.hi - s.lo, 2 * half));
 		}
 	}
 	for (const auto &s : back) {
 		if (!s.standing) continue;
 		auto add = [&](double lo, double hi) {
-			ring.emplace_back(s.line - half, lo, 2 * half + rear - s.line, hi - lo);
+			ring.push_back(rect(s.line - half, lo, 2 * half + rear - s.line, hi - lo));
 		};
 		if (s.open && s.gate) {
 			V band = s.band(opening);
