@@ -1,0 +1,415 @@
+extends "res://audit.gd"
+## Only in a disposable stage-0 project. Answers cannot feed back into the game.
+
+const OPS := ["unit_goal", "unit_step", "melee_possible", "shot_clear"]
+const ROUTES := [
+	"refused",
+	"slot",
+	"flight_or_tunnel",
+	"walk",
+	"ground_goal",
+	"ground_step",
+	"different_z",
+	"melee_line",
+	"shot_elevated",
+	"shot_disabled",
+	"shot_masonry",
+	"shot_field",
+	"shot_clear"
+]
+const BATCH := 2048
+
+var _shadow: RefCounted
+var _install: Callable
+var _evaluate: Callable
+var _world: SimWorld
+var _last_passage := -1
+var _last_revision := -1
+var _last_shape := -1
+var _last_works := -1
+var _queries := PackedFloat64Array()
+var _answers := PackedVector2Array()
+var _ids := PackedInt64Array()
+var _operations: Dictionary[String, int] = {}
+var _routes: Dictionary[String, int] = {}
+var _bad := 0
+var _batches := 0
+var _epochs := 0
+var _pack_us := 0
+var _map_us := 0
+var _native_us := 0
+var _compare_us := 0
+var _map_bytes := 0
+var _query_count := 0
+var _corrupt := false
+var _signature := HashingContext.new()
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var label := "edges" if args.is_empty() else args[0]
+	if not ClassDB.class_exists(&"SiegeShadow"):
+		printerr("NO_KERNEL: GDScript remains authoritative")
+		quit(2)
+		return
+	NativeBridge.enabled = not args.has("--no-native")
+	_corrupt = args.has("--corrupt")
+	_shadow = ClassDB.instantiate(&"SiegeShadow") as RefCounted
+	_install = Callable(_shadow, "install")
+	_evaluate = Callable(_shadow, "evaluate")
+	_signature.start(HashingContext.HASH_SHA256)
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	SoldierBatch.observe = _observe
+	if label == "edges":
+		_edges(db)
+	else:
+		_battle(db, label)
+	_flush()
+	SoldierBatch.observe = Callable()
+	if _world == null or _query_count == 0:
+		quit(3)
+		return
+	# Malformed frames and stale contexts must not be evaluated.
+	var wrong := PackedFloat64Array([99, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0])
+	var rejected: PackedFloat64Array = _evaluate.call(wrong)
+	var installed: bool = _install.call(PackedFloat64Array([1, 2, 3]))
+	var stale: PackedFloat64Array = _evaluate.call(wrong)
+	if rejected.size() != 3 or rejected[0] != 0 or installed or not stale.is_empty():
+		printerr("Invalid refusal or stale state")
+		_bad += 1
+	var stats := {
+		"case": label,
+		"signature": _signature.finish().hex_encode(),
+		"tick": _world.tick,
+		"hash": _world.checksum(),
+		"operations": _operations,
+		"routes": _routes,
+		"mismatches": _bad,
+		"queries": _query_count,
+		"batches": _batches,
+		"epochs": _epochs,
+		"map_bytes": _map_bytes,
+		"map_us": _map_us,
+		"pack_us": _pack_us,
+		"evaluate_us": _native_us,
+		"compare_us": _compare_us
+	}
+	print("SHADOW ", JSON.stringify(stats))
+	quit(
+		int(
+			(
+				_bad > 0
+				or _routes.has("refused")
+				or (label == "edges" and _routes.size() != ROUTES.size() - 1)
+			)
+		)
+	)
+
+
+func _battle(db: GameDB, label: String) -> void:
+	if not CASES.has(label) or label == "field":
+		printerr("Unknown siege: ", label)
+		return
+	var spec: Array = CASES[label]
+	var ticks: int = spec[0]
+	_world = _build(db, label)
+	if _world == null:
+		return
+	if label == "stress" and (_world.siege.works.walls.size() != 18 or _world.units.size() != 1200):
+		_bad += 1
+	if (_world.native != null) != NativeBridge.enabled:
+		_bad += 1
+	if not _world.validate().is_empty():
+		_bad += 1
+	for i in ticks:
+		_world.step()
+		if not _world.validate().is_empty():
+			_bad += 1
+			break
+	if _world.tick != ticks or _world.soldier_batch != null:
+		_bad += 1
+
+
+func _rectangles(data: PackedFloat64Array, rects: Array[Rect2]) -> void:
+	data.append(rects.size())
+	for box in rects:
+		data.append_array(
+			PackedFloat64Array([box.position.x, box.position.y, box.size.x, box.size.y])
+		)
+
+
+func _segments(
+	data: PackedFloat64Array, row: Array[SiegeSegment], line: float, rear: SiegeRing = null
+) -> void:
+	data.append(row.size())
+	for s in row:
+		data.append_array(
+			PackedFloat64Array(
+				[
+					s.band.x,
+					s.band.y,
+					int(s.hp > 0),
+					int(s.gate),
+					int(s.passable()),
+					line if rear == null else rear.line_of(s)
+				]
+			)
+		)
+
+
+func _snapshot(siege: SiegeBattle) -> void:
+	var start := Time.get_ticks_usec()
+	var f := siege.fortress
+	var ring := f.ring
+	var data := PackedFloat64Array(
+		[
+			1,
+			f.x,
+			f.half_width,
+			f.height,
+			f.gate_half_opening,
+			ring.rear_x if ring else 0,
+			ring.north_y if ring else 0,
+			ring.south_y if ring else 0,
+			ring.module_span if ring else 0,
+			SiegeRing.CLEARANCE,
+			FieldWorks.DETOUR_MARGIN,
+			int(f.west_field),
+			f.bounds.position.x,
+			f.bounds.position.y,
+			f.bounds.size.x,
+			f.bounds.size.y
+		]
+	)
+	_segments(data, f.segments, f.x)
+	if ring:
+		_segments(data, ring.pieces.slice(0, ring.side_pieces), ring.north_y)
+		_segments(data, ring.rear_sections(), ring.rear_x, ring)
+		_segments(data, ring.pieces.slice(-ring.side_pieces), ring.south_y)
+		_rectangles(data, ring.bastion_blocks)
+	else:
+		data.append_array(PackedFloat64Array([0, 0, 0, 0]))
+	var walls: Array[Rect2] = []
+	var solids: Array[Rect2] = []
+	var works := siege.works
+	if not works.is_empty():
+		for wall in works.walls:
+			if wall.hp > 0:
+				walls.append(works.wall_rect(wall))
+		# Don't warm the reference cache: reconstruct the exact authored order separately.
+		for wall in works.walls:
+			solids.append(works.wall_rect(wall))
+		for tower in works.towers:
+			solids.append(works.tower_rect(tower))
+		for tower in works.ring_towers:
+			if tower.hp > 0 and not tower.ring_masked:
+				solids.append(works.tower_rect(tower))
+	_rectangles(data, walls)
+	_rectangles(data, solids)
+	_rectangles(data, FortificationJoints.merge_obstructions(solids))
+	_epochs += 1
+	_map_bytes += data.size() * 8
+	_signature.update(data.to_byte_array())
+	var ok: bool = _install.call(data)
+	if not ok:
+		_bad += 1
+	_map_us += Time.get_ticks_usec() - start
+
+
+func _observe(
+	op: String,
+	siege: SiegeBattle,
+	actor: SimUnit,
+	target: SimUnit,
+	goal: Vector2,
+	tunnel: bool,
+	balance: bool,
+	answer: Variant
+) -> void:
+	if siege == null:
+		return
+	var ring := siege.fortress.ring
+	var shape := ring.shape_id if ring else 0
+	if (
+		_last_passage != SiegeSegment.shadow_epoch
+		or _last_revision != siege.works.revision
+		or _last_shape != shape
+		or _last_works != siege.works.get_instance_id()
+	):
+		_flush()
+		_snapshot(siege)
+		_last_shape = shape
+		_last_revision = siege.works.revision
+		_last_passage = SiegeSegment.shadow_epoch
+		_last_works = siege.works.get_instance_id()
+	var started := Time.get_ticks_usec()
+	var pinned := actor.rampart_slot.is_finite()
+	var slot := actor.rampart_slot if pinned else Vector2.ZERO
+	var to := target.pos if target else goal
+	var flags := int(pinned) + 2 * int(actor.def.flyer) + 4 * int(tunnel) + 16 * int(balance)
+	if target != null and target.def.flyer:
+		flags += 8
+	_queries.append_array(
+		PackedFloat64Array(
+			[
+				OPS.find(op) + 1,
+				actor.pos.x,
+				actor.pos.y,
+				to.x,
+				to.y,
+				actor.z,
+				target.z if target else 0,
+				actor.def.radius,
+				flags,
+				slot.x,
+				slot.y
+			]
+		)
+	)
+	_pack_us += Time.get_ticks_usec() - started
+	_operations[op] = _operations.get(op, 0) + 1
+	_ids.append(actor.id)
+	_ids.append(target.id if target else -1)
+	_ids.append(_world.tick)
+	var expected: Vector2 = (
+		answer if answer is Vector2 else Vector2(1 if is_same(answer, true) else 0, 0)
+	)
+	if _corrupt and _query_count == 0:
+		expected.x += 1
+	_answers.append(expected)
+	_query_count += 1
+	if _answers.size() == BATCH:
+		_flush()
+
+
+func _flush() -> void:
+	if _answers.is_empty():
+		return
+	var start := Time.get_ticks_usec()
+	var result: PackedFloat64Array = _evaluate.call(_queries)
+	var after := Time.get_ticks_usec()
+	_native_us += after - start
+	_batches += 1
+	if result.size() != _answers.size() * 3:
+		_bad += _answers.size()
+	else:
+		var actual := PackedVector2Array()
+		actual.resize(_answers.size())
+		for i in _answers.size():
+			var route: String = ROUTES[int(result[3 * i])]
+			_routes[route] = _routes.get(route, 0) + 1
+			actual[i] = Vector2(result[3 * i + 1], result[3 * i + 2])
+		var got := actual.to_byte_array()
+		var wanted := _answers.to_byte_array()
+		_signature.update(_queries.to_byte_array())
+		_signature.update(_ids.to_byte_array())
+		_signature.update(got)
+		if got != wanted:
+			for i in _answers.size():
+				if got.decode_u64(8 * i) == wanted.decode_u64(8 * i):
+					continue
+				if _bad < 3:
+					printerr(
+						"MISMATCH tick/actor/target=",
+						_ids[3 * i + 2],
+						"/",
+						_ids[3 * i],
+						"/",
+						_ids[3 * i + 1],
+						" input=",
+						_queries.slice(i * 11, i * 11 + 11),
+						" got=",
+						actual[i],
+						" expected=",
+						_answers[i]
+					)
+				_bad += 1
+	_compare_us += Time.get_ticks_usec() - after
+	_queries.clear()
+	_answers.clear()
+	_ids.clear()
+
+
+func _probe(a: SimUnit, b: SimUnit, start: Vector2, end: Vector2, tunnel := false) -> void:
+	a.pos = start
+	b.pos = end
+	var siege := _world.siege
+	siege.unit_goal(a, end, tunnel)
+	var moved := siege.unit_step(a, end, tunnel)
+	Combat.melee_possible(_world, a, b)
+	Combat.shot_clear(_world, a, b)
+	a.pos = moved
+	siege.unit_step(a, moved + Vector2(-1.25, 2.375), tunnel)
+
+
+func _edges(db: GameDB) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 71
+	for act in range(-2, 10):
+		var bounds := db.siege.march_field(act > 0)
+		if act == -2:
+			bounds = Rect2(0, 0, 2300, 1300)
+		_world = SimWorld.new(db, 71, bounds)
+		_world.siege = SiegeBattle.new(db.siege, bounds, act == -1)
+		var f := _world.siege.fortress
+		f.reshape(db.siege, act)
+		var a := (
+			_world.spawn_squad(&"swordsman", 0, bounds.get_center(), Vector2.RIGHT, 1).members[0]
+		)
+		var b := _world.spawn_squad(&"pikeman", 1, bounds.get_center(), Vector2.LEFT, 1).members[0]
+		var flyer := (
+			_world.spawn_squad(&"wyvern", 1, bounds.get_center(), Vector2.LEFT, 1).members[0]
+		)
+		_probe(flyer, b, bounds.position, bounds.end)
+		_probe(a, flyer, bounds.end, bounds.position)
+		_probe(a, b, bounds.position, bounds.end, true)
+		_world.army_balance = true
+		var works := _world.siege.works
+		var center := Vector2(f.x + 200, bounds.get_center().y)
+		works.walls.append(FieldWall.new(1, center, false, 30))
+		works.walls.append(FieldWall.new(2, center + Vector2(0, 45), false, 30))
+		works.revision += 1
+		_probe(a, b, center - Vector2(80, 0), center + Vector2(80, 0))
+		_probe(a, b, center, center)
+		for gate in f.gates:
+			var point := f.center(gate)
+			var walk := Vector2(120, 0)
+			for stage in 4:
+				match stage:
+					1:
+						gate.leaves_open = true
+					2:
+						gate.grate_raised = false
+					3:
+						gate.hp = 0
+				for y: float in [
+					gate.band.x,
+					gate.band.y,
+					gate.center(),
+					gate.center() + f.gate_half_opening - a.def.radius
+				]:
+					var p := Vector2(point.x, y)
+					_probe(a, b, p - walk, p + walk)
+					_probe(a, b, p + walk, p - walk)
+					_probe(a, b, p, p + walk)
+				a.z = f.height
+				b.z = f.height
+				_probe(a, b, point, point + walk)
+				b.z = 0.0
+				_probe(a, b, point, point - walk)
+				a.rampart_slot = point
+				_probe(a, b, point + walk, point - walk)
+				a.rampart_slot = Vector2.INF
+				a.z = 0
+		works.damage_wall(_world, works.walls[0], 30)
+		f.segments[0].hp = 0
+		if f.ring:
+			for corner in f.ring.corners:
+				_probe(a, b, corner, f.ring.courtyard.get_center())
+				_probe(a, b, f.ring.courtyard.get_center(), corner)
+			f.ring.pieces[0].hp = 0
+		for i in 1200:
+			var p := bounds.position + bounds.size * Vector2(rng.randf(), rng.randf())
+			var q := bounds.position + bounds.size * Vector2(rng.randf(), rng.randf())
+			_probe(a, b, p, q)
+	_flush()
