@@ -118,6 +118,8 @@ struct BattleSquad {
 	bool routed = false;
 	BattleSpirit spirit;
 	int64_t surge_until = 0, team = -1;
+	int64_t melee_ticks = 0, recharge_until = 0;
+	godot::Vector2 recharge_point;
 	int64_t surge_at = 0, support_ready = 0;
 	bool hunter = false;
 	BattleDrill drill;

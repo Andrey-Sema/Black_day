@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v8, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v9, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -18,11 +18,13 @@ enum Command {
 	VOLLEY,
 	HIRE,
 	ADVANCE_ENGINE,
-	HOLD_ENGINE
+	HOLD_ENGINE,
+	BUY_ENGINE
 }
 
+const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 8
+const VERSION: int = 9
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
 const Water = preload("res://src/sim/siege/siege_session_water.gd")
@@ -31,6 +33,11 @@ const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
 	&"harpy",
+	&"scout_rider",
+	&"gendarme",
+	&"winged_hussar",
+	&"dragoon",
+	&"reiter",
 	&"militia",
 	&"swordsman",
 	&"pikeman",
@@ -47,8 +54,8 @@ const ADMITTED: Array[StringName] = [
 	&"slinger",
 	&"musketeer"
 ]
-# Bit layout is the prefix of BattleEvents::Tags. Cavalry and undead
-# targets are outside this schema; bonuses against them are never applicable.
+# Bit layout is the prefix of BattleEvents::Tags. Campaign-specific
+# undead and hero upgrades remain outside the admitted roster.
 const TAGS: Array[StringName] = [
 	&"shield",
 	&"armored",
@@ -120,8 +127,13 @@ static func _parameters(world: SimWorld) -> PackedFloat64Array:
 	)
 
 
-static func _definition(squad: SimSquad) -> PackedFloat64Array:
+static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 	var d := squad.def
+	var table := db.rules.economy.kill_bounty
+	var bounty := 0 if table.is_empty() else table[clampi(d.tier - 1, 0, table.size() - 1)]
+	var crystals := db.rules.doctrine.mage_crystals if d.has_tag(&"mage") else 0
+	if d.flyer:
+		crystals = maxi(crystals, db.rules.doctrine.flyer_crystals)
 	var tags := 0
 	for tag: StringName in d.tags:
 		if (
@@ -130,6 +142,8 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 		):
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
+			continue
+		if d.has_tag(&"cavalry") and tag == &"fast":
 			continue
 		if d.id == &"harpy" and tag in [&"fast", &"wild", &"enemy_only"]:
 			continue
@@ -142,10 +156,20 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 	for tag: StringName in d.bonus_vs:
 		if (
 			tag
-			not in [&"armored", &"polearm", &"cavalry", &"specialist", &"flyer", &"mage", &"undead"]
+			not in [
+				&"armored",
+				&"polearm",
+				&"cavalry",
+				&"specialist",
+				&"flyer",
+				&"mage",
+				&"undead",
+				&"infantry",
+				&"ranged"
+			]
 		):
 			return PackedFloat64Array()
-	if (d.flyer and d.id != &"harpy") or d.charge_bonus != 0:
+	if (d.flyer and d.id != &"harpy") or (d.charge_bonus != 0 and not d.has_tag(&"cavalry")):
 		return PackedFloat64Array()
 	return PackedFloat64Array(
 		[
@@ -174,7 +198,13 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 			squad.spacing(),
 			maxi(1, d.ranks),
 			d.squad_size,
-			d.bonus_vs.get(&"flyer", 1.0)
+			d.bonus_vs.get(&"flyer", 1.0),
+			d.bonus_vs.get(&"cavalry", 1.0),
+			d.bonus_vs.get(&"infantry", 1.0),
+			d.bonus_vs.get(&"ranged", 1.0),
+			d.charge_bonus,
+			bounty,
+			crystals
 		]
 	)
 
@@ -215,7 +245,7 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 			var squad := world.spawn_squad(row[0] as StringName, row[1] as int, pos, facing, 1)
 			if squad == null or squad.members.is_empty():
 				return []
-			var definition := _definition(squad)
+			var definition := _definition(squad, world.db)
 			if definition.is_empty():
 				return []
 			indexes[key] = indexes.size()
@@ -268,7 +298,7 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 		var key := "%s:1" % kind
 		if not indexes.has(key):
 			var shape := world.spawn_squad(kind, 1, camp.get_center(), Vector2.LEFT, 1)
-			var stats := _definition(shape)
+			var stats := _definition(shape, world.db)
 			if stats.is_empty():
 				return PackedFloat64Array()
 			indexes[key] = indexes.size()
@@ -276,12 +306,29 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 		var def := world.db.get_unit(kind)
 		packet.append_array(PackedFloat64Array([indexes[key], def.cost_gold, def.morale]))
 	roster[0] = definitions
+	var wall := world.siege.fortress
+	var face := wall.face(wall.segments[wall.gate_index], 1, StoryAssault.CAMP_X)
+	packet.append(StoryAssault.REACH_MARGIN)
+	for kind in ENGINES:
+		var price: int = world.db.rules.director.engine_cost.get(String(kind), 0)
+		var model := SiegeMachine.new(0, world.siege.catalog.machines[kind], wall.gate_index, face)
+		packet.append(price)
+		Towers.append_machine(model, packet)
+	var patrols: Array = config.get("patrols", [])
+	for id: Variant in patrols:
+		if not id is int or id < 1 or id > 2400:
+			return PackedFloat64Array()
+		packet.append(id as int)
+	packet.append(world.db.siege.number("melee_engine_damage"))
+	packet.append(world.db.rules.troops.response_ticks)
+	packet.append(patrols.size())
 	return packet
 
 
 static func _valid_offers(world: SimWorld, config: Dictionary) -> bool:
 	if (
-		config.size() != 3
+		config.size() != 3 + int(config.has("patrols"))
+		or not config.get("patrols", []) is Array
 		or not config.get("gold") is int
 		or not config.get("room") is int
 		or config.gold < 0
@@ -339,13 +386,37 @@ static func start(
 		origin.members.append(SimUnit.new(-1, archer, 0, Vector2.ZERO))
 		origin.refresh_formation()
 		var definitions: PackedFloat64Array = roster[0]
-		var window := _definition(origin)
+		var window := _definition(origin, db)
 		if window.is_empty():
 			return null
 		definitions.append_array(window)
 		roster[0] = definitions
 		for key: String in ["corner_archers", "corner_archer_height", "corner_window_reach"]:
 			parameters.append(db.siege.number(key))
+	var powder: Variant = works.get("powder", -1)
+	if not powder is int or powder < -1 or powder > 100000:
+		return null
+	var combat := db.rules.combat
+	var tactics := db.rules.tactics
+	parameters.append_array(
+		PackedFloat64Array(
+			[
+				combat.charge_shock,
+				combat.charge_shock_cap,
+				combat.mounted_guard_factor,
+				combat.cavalry_missile_factor,
+				db.siege.number("rider_wall_strike_damage"),
+				tactics.recharge_min_bonus,
+				tactics.recharge_after_ticks,
+				tactics.recharge_ticks,
+				tactics.recharge_distance,
+				tactics.pike_avoid,
+				powder,
+				db.rules.economy.powder_per_shot,
+				db.rules.doctrine.kill_crystal_cap
+			]
+		)
+	)
 	Water.append(world, parameters)
 	var header := PackedInt64Array(
 		[
@@ -371,6 +442,7 @@ static func start(
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := world.siege.fortress.ring != null or world.water != null or world.front != null
 	var batteries := works.duplicate()
+	batteries.erase("powder")
 	batteries.erase("expedition")
 	batteries.erase("morale")
 	batteries.erase("wounds")

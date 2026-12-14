@@ -19,16 +19,22 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 	w.attacker_controlled = true
 	w.army_balance = true
 	w.siege = SiegeBattle.new(db.siege, w.bounds)
-	w.siege.assault_end = 500
+	w.siege.assault_end = 1500
 	var assault := StoryAssault.new()
 	assault.field_camp = StoryFieldCamp.new(db, true)
 	assault.garrison_response = StoryGarrisonResponse.new()
 	assault.director = ExpeditionDirector.new(ExpeditionDirector.Plan.LINE, 0)
+	var cfg: Dictionary = works.expedition
+	if cfg.has("patrols"):
+		assault.director = ExpeditionDirector.new(ExpeditionDirector.Plan.RAID, 0)
+		assault.director.patrols.assign(cfg.patrols as Array)
 	assault.vigor = -1
 	assault.room = works.expedition.room
 	assault.starting_gold = works.expedition.gold
 	for kind in TYPES:
 		assault.offers[kind] = db.get_unit(kind).cost_gold
+	for kind in SiegeSession.ENGINES:
+		assault.engine_offers[kind] = db.rules.director.engine_cost.get(String(kind), 0)
 	w.assault_player = assault
 	if works.get("morale", false):
 		w.morale = BattleMorale.new()
@@ -43,6 +49,8 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 			row[3] as int
 		)
 		s.stance = SimSquad.Stance.HOLD_GROUND
+		if s.id in assault.director.patrols:
+			s.stance = SimSquad.Stance.AGGRESSIVE
 	return w
 
 
@@ -62,7 +70,7 @@ func _same(w: SimWorld, owner: SiegeSession, rec: RefCounted) -> bool:
 func _trial(rows: Array, works: Dictionary, actions: Dictionary, ticks: int) -> SimWorld:
 	var db := GameDB.load_default(20)
 	var w := _reference(db, rows, works)
-	var owner := SiegeSession.start(db, 149, GEN, rows, 500, true, works)
+	var owner := SiegeSession.start(db, 149, GEN, rows, 1500, true, works)
 	var recorder := Recorder.new()
 	if owner == null:
 		fail("expedition start")
@@ -78,6 +86,8 @@ func _trial(rows: Array, works: Dictionary, actions: Dictionary, ticks: int) -> 
 			match command[0]:
 				C.HIRE:
 					input = AssaultPlayerCommand.hire(t, TYPES[id])
+				C.BUY_ENGINE:
+					input = AssaultPlayerCommand.hire_engine(t, SiegeSession.ENGINES[id])
 				C.ADVANCE_ENGINE:
 					input = AssaultPlayerCommand.order_engine(t, id, command[2])
 				C.HOLD_ENGINE:
@@ -183,3 +193,60 @@ func test_room_and_gold_are_independent_limits_after_a_paid_spawn() -> void:
 		assert_false(owner.step(hire))
 		assert_true(owner.snapshot() == paid)
 		assert_true(owner.step())
+
+
+func test_buy_parked_machines_and_issue_real_orders_to_new_ids() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [[&"militia", 0, Vector2(550, 130), 2], [&"archer", 1, Vector2(2050, 220), 1]]
+	var actions: Dictionary = {
+		1: [C.BUY_ENGINE, 0],
+		2: [C.BUY_ENGINE, 1],
+		3: [C.BUY_ENGINE, 2],
+		6: [C.ADVANCE_ENGINE, 2, 1, 0],
+		9: [C.ADVANCE_ENGINE, 3, 1, 0],
+		20: [C.HOLD_ENGINE, 3],
+		25: [C.ADVANCE_ENGINE, 1, 2, 0]
+	}
+	var w := _trial(rows, _config(30000), actions, 290)
+	assert_eq(w.assault_player.engine_purchases, 3)
+	assert_eq(w.siege.machines.size(), 3)
+	assert_true(w.assault_player.spent > 0)
+	assert_eq(w.siege.machines[0].target_section, 2)
+	assert_false(w.siege.machines[2].player_ordered)
+
+
+func test_buy_engine_respects_active_slots_and_treasury_before_step() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var rows: Array = [[&"militia", 0, Vector2(550, 130), 2], [&"archer", 1, Vector2(2050, 220), 1]]
+	var rich := _config(30000)
+	rich.machines = []
+	for i in 4:
+		(rich.machines as Array).append([2, &"ram", Vector2(1600, 60 + i * 105)])
+	for config: Dictionary in [rich, _config(1)]:
+		var owner := SiegeSession.start(db, 149, GEN, rows, 500, true, config)
+		if owner == null:
+			fail("expedition unavailable")
+			return
+		var before := owner.snapshot()
+		for i in SiegeSession.ENGINES.size():
+			assert_false(owner.step(PackedInt64Array([C.BUY_ENGINE, i])))
+			assert_true(owner.snapshot() == before)
+		assert_true(owner.step())
+
+
+func test_sortie_targets_nearest_machine_and_reassigns_after_kill() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [
+		[&"swordsman", 0, Vector2(1650, 275), 8], [&"archer", 1, Vector2(2650, 210), 1]
+	]
+	var config := _config()
+	var cfg: Dictionary = config.expedition
+	cfg.patrols = [1]
+	config.machines = [[2, &"ram", Vector2(1800, 275)], [2, &"ram", Vector2(1730, 275)]]
+	var w := _trial(rows, config, {}, 1100)
+	assert_true(w.siege.machines[1].hp == 0)
+	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)

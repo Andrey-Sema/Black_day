@@ -48,6 +48,7 @@ bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point, in
 	if (s.wall_section >= 0 || s.anchor.distance_squared_to(point) <= 1.0 ||
 			!map.bounds.grow(real_t(-clearance)).has_point(point) ||
 			!map.bounds.grow(real_t(-clearance)).has_point(s.anchor)) return false;
+	if (op != RETREAT && rider_order(size_t(id-1),point)) return true;
 	const double wall = map.half + clearance;
 	if (s.anchor.x < map.x - wall && point.x < map.x - wall) {
 		if (a->team != 0 || op == ATTACK_MOVE) return false;

@@ -188,31 +188,35 @@ static func _hardware(world: SimWorld, orders: Array, data: PackedFloat64Array) 
 		):
 			return false
 		var m := siege.add_machine(row[1] as StringName, row[0] as int, row[2] as Vector2)
-		var d := m.profile
-		data.append_array(
-			PackedFloat64Array(
-				[
-					m.id,
-					m.target_section,
-					m.pos.x,
-					m.pos.y,
-					m.hp,
-					d.cover,
-					int(d.wood),
-					d.id.hash(),
-					MACHINES.find(d.mode),
-					d.damage,
-					d.tower_damage,
-					d.flight,
-					d.period,
-					d.speed,
-					d.reach,
-					m.march_x,
-					m.march_speed
-				]
-			)
-		)
+		append_machine(m, data)
 	return true
+
+
+static func append_machine(m: SiegeMachine, data: PackedFloat64Array) -> void:
+	var d := m.profile
+	data.append_array(
+		PackedFloat64Array(
+			[
+				m.id,
+				m.target_section,
+				m.pos.x,
+				m.pos.y,
+				m.hp,
+				d.cover,
+				int(d.wood),
+				d.id.hash(),
+				MACHINES.find(d.mode),
+				d.damage,
+				d.tower_damage,
+				d.flight,
+				d.period,
+				d.speed,
+				d.reach,
+				m.march_x,
+				m.march_speed
+			]
+		)
+	)
 
 
 static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) -> bool:

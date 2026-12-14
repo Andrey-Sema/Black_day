@@ -270,11 +270,42 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(actor.cursed_until)
 		for squad in w.squads:
 			out.append_array(
-				PackedInt64Array([squad.surge_at, squad.surge_until, squad.support_ready])
+				PackedInt64Array(
+					[
+						squad.surge_at,
+						squad.surge_until,
+						squad.support_ready,
+						squad.melee_ticks,
+						squad.recharge_until,
+						_bits(squad.recharge_point.x),
+						_bits(squad.recharge_point.y)
+					]
+				)
 			)
+	if w.supplies != null:
+		var stock := w.supplies
+		out.append_array(
+			PackedInt64Array(
+				[
+					stock.powder,
+					stock.powder_spent,
+					int(stock.warehouse_lost),
+					stock.kills,
+					stock.bounty,
+					stock.crystals,
+					stock.shooter_gold
+				]
+			)
+		)
 	if w.assault_player != null:
 		var e := w.assault_player
+		out.append(e.engine_purchases)
 		out.append_array(PackedInt64Array([e.gold_left(), e.spent, e.room_left(), e.hired.size()]))
 		for hired in e.hired:
 			out.append(hired.id)
+		if e.director != null:
+			for id in e.director.patrols:
+				var task: SiegeTask = w.siege.tasks.get(id)
+				out.append(id)
+				out.append(task.target if task != null else -1)
 	return out

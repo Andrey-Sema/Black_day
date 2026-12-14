@@ -1,5 +1,5 @@
 #include "native_siege_session.h"
-#include "battle_events.hpp"
+#include "battle_structures.hpp"
 
 namespace blackday {
 using siege_shadow::vec;
@@ -9,9 +9,17 @@ using Machine = BattleMachine;
 
 bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
-	if (p.size() < 15 || p.size() > 15 + 3 * 16 || (p.size() - 15) % 3 || p[0] != 1 ||
+	// After troop offers: field margin and three (price, machine template) rows.
+	if (p.size() < 3) return false;
+	const auto count = p[p.size() - 1], response = p[p.size() - 2], factor = p[p.size() - 3];
+	if (!(count >= 0 && count <= 24 && count == std::floor(count) &&
+			response >= 1 && response <= 10000 && response == std::floor(response) &&
+			factor > 0 && factor <= 10)) return false;
+	const int64_t tail = p.size() - 3 - int64_t(count);
+	const int64_t end_offers = tail - 1 - 3 * 18;
+	if (end_offers < 15 || end_offers > 15 + 3 * 16 || (end_offers - 15) % 3 || p[0] != 1 ||
 			map.west || water.active() || !w.towers.empty() || !w.traps.empty()) return false;
-	for (int64_t i = 0; i < p.size(); ++i) {
+	for (int64_t i = 0; i < end_offers; ++i) {
 		if (!(std::abs(p[i]) <= 1000000.0)) return false;
 		if ((i < 3 || i >= 12) && p[i] != std::floor(p[i])) return false;
 	}
@@ -29,13 +37,37 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	e.pulse = int64_t(p[12]);
 	e.reach = p[13];
 	e.limit = int64_t(p[14]);
-	for (int64_t i = 15; i < p.size(); i += 3) {
+	for (int64_t i = 15; i < end_offers; i += 3) {
 		if (p[i] < 0 || size_t(p[i]) >= roster.size() || roster[size_t(p[i])].team != 1 || p[i + 1] < 1) return false;
 		for (const auto &other : e.offers) if (other.type == size_t(p[i])) return false;
 		e.offers.push_back({size_t(p[i]), int64_t(p[i + 1]), int64_t(p[i + 2])});
 	}
+	e.margin = p[end_offers];
+	if (!(e.margin > 0 && e.margin < 10000)) return false;
+	for (int64_t i = end_offers + 1; i < tail; i += 18) {
+		if (!(p[i] >= 1 && p[i] <= 100000 && p[i] == std::floor(p[i]))) return false;
+		auto &quote = e.purchases.emplace_back();
+		if (!decode_machine(quote.model, p.ptr() + i + 1) || quote.model.target_section != gate) return false;
+		const auto mode = quote.model.action;
+		if (mode != Machine::RAM && mode != Machine::LOB && mode != Machine::BALL) return false;
+		quote.cost = int64_t(p[i]);
+	}
+	e.response = int64_t(response);
+	e.melee_factor = factor;
+	for (int64_t i = tail; i < p.size() - 3; ++i) {
+		if (!(p[i] >= 1 && p[i] <= double(orders.size()) && p[i] == std::floor(p[i]))) return false;
+		const auto j = size_t(p[i]) - 1;
+		const auto &s = w.squads[j];
+		const auto &a = w.actors[size_t(s.members.front().id - 1)];
+		const auto &def = w.definitions[size_t(a.def_id)];
+		if (s.team || s.wall_section >= 0 || s.anchor.x <= map.x + map.half ||
+				(def.tags & (BattleEvents::RANGED | BattleEvents::FLYER)) || orders[j].patrol) return false;
+		orders[j].patrol = true;
+		e.patrols.push_back(j);
+	}
+	int64_t serial = 0;
 	for (const auto &m : w.machines) {
-		if (m.action == Machine::ACCESS_WORK || m.action == Machine::CAMP) return false;
+		if (m.action == Machine::ACCESS_WORK || m.action == Machine::CAMP || m.key.id != ++serial) return false;
 	}
 	w.combat.player_team = 1;
 	e.enabled = true;
@@ -60,6 +92,15 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		const auto &quote = e.offers[size_t(id)];
 		return quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
 	}
+	if (op == BUY_ENGINE) {
+		const auto &e = expedition;
+		if (commands.size() != 2 || id < 0 || size_t(id) >= e.purchases.size() || e.bought >= 12 ||
+				e.purchases[size_t(id)].cost > e.gold - e.spent) return false;
+		int active = 0;
+		for (const auto &m : w.machines)
+			if (m.phase < Machine::SPENT && m.action != Machine::CAMP) ++active;
+		return active < 4;
+	}
 	if (op == HOLD_ENGINE) return commands.size() == 2 && engine(id);
 	if (op == ADVANCE_ENGINE) {
 		return commands.size() == 4 && commands[3] == 0 && engine(id) &&
@@ -73,6 +114,30 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		if (!a || a->team != 1) return false;
 	}
 	return true;
+}
+
+void NativeSiegeSession::Core::buy_engine(size_t offer) {
+	auto &e = expedition;
+	const auto &q = e.purchases[offer];
+	const auto field = map.bounds.grow(real_t(-e.margin));
+	for (int i = 0; i < 8; ++i) {
+		const Vec at = q.model.position + vec(0, (i - 4) * e.step);
+		if (!field.has_point(at)) continue;
+		bool free_slot = true;
+		for (const auto &m : w.machines) {
+			if (m.phase < Machine::SPENT && m.position.distance_squared_to(at) < e.step * e.step * 0.5) {
+				free_slot = false;
+				break;
+			}
+		}
+		if (!free_slot) continue;
+		auto &m = w.machines.emplace_back(q.model);
+		m.key.id = int64_t(w.machines.size());
+		m.position = at;
+		++e.bought;
+		e.spent += q.cost;
+		return;
+	}
 }
 
 void NativeSiegeSession::Core::command_engine(int64_t id, int64_t section) {
@@ -143,6 +208,7 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 // anchors physically inside the court. Match nearest first, then stable ID.
 void NativeSiegeSession::Core::respond() {
 	auto &e = expedition;
+	if (!e.patrols.empty() && w.tick % e.response == 0) sortie();
 	if (w.tick % e.pulse) return;
 	size_t intruder = w.squads.size();
 	const double limit = e.reach * e.reach;
@@ -163,7 +229,7 @@ void NativeSiegeSession::Core::respond() {
 		}
 		const auto &o = orders[i];
 		if (square <= limit && !keep.is_equal_approx(s.anchor) && !(w.definitions[size_t(a.def_id)].tags & BattleEvents::RANGED) &&
-				!o.marching && !o.seeking && o.focus < 0 && !s.spirit.returning) e.reserves.push_back(i);
+				o.task < 0 && !o.marching && !o.seeking && o.focus < 0 && !s.spirit.returning) e.reserves.push_back(i);
 	}
 	if (intruder == w.squads.size()) return;
 	const auto foe = w.squads[intruder].anchor;
@@ -188,6 +254,67 @@ void NativeSiegeSession::Core::respond() {
 		o.seeking = o.direct = true;
 		s.think_now = true;
 	}
+}
+
+// ExpeditionDirector.update: unmounted raiders in the open field. With no
+// camp structures the fallback is the first closest active expedition engine.
+void NativeSiegeSession::Core::sortie() {
+	for (auto i : expedition.patrols) {
+		auto &s = w.squads[i];
+		if (s.members.empty() || s.routed) continue;
+		auto &o = orders[i];
+		double best = siege_shadow::inf;
+		int64_t target = -1;
+		for (const auto &m : w.machines) {
+			if (m.phase >= Machine::SPENT) continue;
+			const auto gap = s.anchor.distance_squared_to(m.position);
+			if (gap >= best) continue;
+			best = gap;
+			target = m.key.id;
+		}
+		if (target < 0 || target == o.task) continue;
+		o.task = target;
+		o.target = o.focus = -1;
+		o.seeking = o.direct = o.marching = o.retreat = false;
+		s.think_now = true;
+	}
+}
+
+// SiegeOrders._hit_engine: resolve at squad cadence, before normal soldier
+// cooldowns. Completion immediately releases that same squad back to combat.
+void NativeSiegeSession::Core::intercept_engine(size_t i) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	s.think_now = false;
+	s.thought_pass = s.thought_tick = w.tick;
+	o.mode = 2;
+	o.every_tick = true;
+	auto *m = engine(o.task);
+	if (!m || std::none_of(s.members.begin(), s.members.end(),
+			[&](const auto &k) { const auto &u = w.actors[size_t(k.id - 1)]; return u.alive && !u.withdrawing; })) {
+		o.task = -1;
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const auto &d = w.definitions[size_t(a.def_id)];
+	const auto reach = d.reach + a.radius + 12;
+	if (s.anchor.distance_to(m->position) > reach * 0.9 || map.blocked(s.anchor, m->position, 0.0)) {
+		move_anchor(i, m->position, reach * 0.9 * 0.7);
+		return;
+	}
+	BattleEvents events(w);
+	BattleStructures structures(events);
+	for (const auto &k : s.members) {
+		auto &u = w.actors[size_t(k.id - 1)];
+		if (!u.alive || u.withdrawing || u.cooldown_ticks || u.position.distance_to(m->position) > reach ||
+				map.blocked(u.position, m->position, u.z)) continue;
+		u.cooldown_ticks = d.attack_interval;
+		if (m->phase >= Machine::SPENT) continue;
+		const auto damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * expedition.melee_factor)));
+		if (structures.hit_machine(m->key, damage, false) != BattleEvents::APPLIED) { w.aborted = true; return; }
+		blow(u, m->position);
+	}
+	if (m->phase >= Machine::SPENT) o.task = -1;
 }
 
 } // namespace blackday

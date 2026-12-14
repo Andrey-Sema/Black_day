@@ -115,6 +115,11 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 		double factor = 1;
 		if (!in_melee) {
 			factor = r.fit[size_t(a.def_id)*r.types+size_t(other.def_id)];
+			if (!ranged && (w.definitions[size_t(a.def_id)].tags & BattleEvents::CAVALRY) &&
+					(w.definitions[size_t(other.def_id)].tags & BattleEvents::BRACE) &&
+					std::none_of(b.members.begin(),b.members.end(),[&](const auto &key){
+						return w.actors[size_t(key.id-1)].engaged_ticks > 0;
+					})) factor *= riders.avoid*riders.avoid;
 			if (b.spirit.initial > 1 && int64_t(b.members.size())*2 <= b.spirit.initial)
 				factor *= r.weakened_pull*r.weakened_pull;
 			if (b.members.size() >= 3 && (w.definitions[size_t(a.def_id)].tags & BattleEvents::MAGIC_FIRE))

@@ -24,7 +24,7 @@ int64_t bits(double value) {
 }
 
 enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, PIERCE,
-	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, SPACING, RANKS, COUNT, VS_FLYER, ROW };
+	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, SPACING, RANKS, COUNT, VS_FLYER, VS_HORSE, VS_FOOT, VS_RANGED, CHARGE_BONUS, BOUNTY, CRYSTALS, ROW };
 } // namespace
 
 void NativeSiegeSession::_bind_methods() {
@@ -47,10 +47,11 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign) {
-	if (h.size() != 8 || h[0] != 8 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 9 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
-			!map.load(layout) || !water.initialize(rules, map.west ? 45 : 42, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
+			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
+			!water.initialize(rules, (map.west ? 45 : 42) + BattleRiders::WIDTH, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
 			(!map.west && !map.bastions.empty())) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
@@ -59,7 +60,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	think = h[5];
 	doze = h[6];
 	balanced = h[7] != 0;
-	w.supplies = w.defender_powder = -1;
+	w.defender_powder = -1;
 	auto &r = w.combat;
 	r.siege = true;
 	r.player_team = 0;
@@ -131,7 +132,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data)) return false;
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
-		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT}) {
+		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
 			if (v[field] < 0 || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
@@ -146,8 +147,19 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		d.tags = uint64_t(v[TAGS]);
 		constexpr uint64_t allowed = BattleEvents::INFANTRY | BattleEvents::RANGED |
 				BattleEvents::SHIELD | BattleEvents::ARMORED | BattleEvents::POLEARM |
-				BattleEvents::BRACE | BattleEvents::GUNPOWDER | BattleEvents::ELITE;
-		if (d.tags != BattleEvents::FLYER && (!(d.tags & BattleEvents::INFANTRY) || (d.tags & ~allowed))) return false;
+				BattleEvents::BRACE | BattleEvents::GUNPOWDER | BattleEvents::ELITE | BattleEvents::CAVALRY;
+		const bool mounted = d.tags & BattleEvents::CAVALRY;
+		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
+		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
+				(v[CHARGE_BONUS] && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
+		d.charge_bonus = v[CHARGE_BONUS];
+		d.bounty = int64_t(v[BOUNTY]);
+		d.crystals = int64_t(v[CRYSTALS]);
+		for (const auto field : {VS_HORSE, VS_FOOT, VS_RANGED}) if (v[field] < 1 || v[field] > 10) return false;
+		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
+		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
+		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
+		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
 		if (v[VS_FLYER] > 1) d.bonus_vs.push_back({BattleEvents::FLYER, v[VS_FLYER]});
@@ -291,7 +303,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		++live;
 		put({b.key.id, b.team, b.hp, b.max_hp, b.squad_id, bits(b.position.x), bits(b.position.y),
 				bits(b.z), bits(b.velocity.x), bits(b.velocity.y), b.target_id, b.run_ticks, b.still_ticks,
-				b.cooldown_ticks, b.engaged_ticks, m.withdrawal ? m.withdrawal : (m.attacking ? 2 : (m.moving ? 1 : 0)), s.key.id, bits(s.anchor.x),
+				b.cooldown_ticks, b.engaged_ticks, m.withdrawal ? m.withdrawal : (m.attacking ? 2 : (m.moving ? 1 : (m.bracing ? 3 : 0))), s.key.id, bits(s.anchor.x),
 				bits(s.anchor.y), bits(s.facing.x), bits(s.facing.y), o.target, s.thought_tick,
 				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : (o.volley ? 1 : 0),
 			o.mode, o.seeking ? 3 : (o.retreat ? 4 : (o.focus > 0 ? 2 : (o.marching ? 1 : 0))), bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
@@ -364,12 +376,14 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		}
 		for (const auto &s : w.squads) if (s.spirit.escaped) put({s.key.id,s.spirit.escaped});
 		for (const auto &a : w.actors) if (a.alive) values.push_back(a.cursed_until);
-		for (const auto &s : w.squads) if (!s.members.empty()) put({s.surge_at,s.surge_until,s.support_ready});
+		for (const auto &s : w.squads) if (!s.members.empty()) put({s.surge_at,s.surge_until,s.support_ready,s.melee_ticks,s.recharge_until,bits(s.recharge_point.x),bits(s.recharge_point.y)});
 	}
+	if (w.combat.rewards) put({w.supplies,w.powder_spent,w.warehouse_lost,w.kills,w.bounty,w.crystals,w.shooter_gold});
 	if (c.expedition.enabled) {
 		const auto &e = c.expedition;
-		put({e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
+		put({e.bought, e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
 		values.insert(values.end(), e.hired.begin(), e.hired.end());
+		for (const auto i : e.patrols) put({int64_t(i + 1), w.squads[i].members.empty() ? -1 : c.orders[i].task});
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

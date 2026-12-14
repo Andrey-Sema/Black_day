@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_water.hpp"
 #include "battle_magic.hpp"
+#include "battle_riders.hpp"
 #include "battle_state.hpp"
 #include "battle_grid.hpp"
 #include "separation_kernel.hpp"
@@ -19,7 +20,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 8; }
+	int64_t owner_version() const { return 9; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -39,14 +40,15 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE };
 	struct Orders {
 		BattleTravelProgress progress;
-		bool squeezing = false;
+		bool squeezing = false, rejoining = false;
 		int64_t squeezed = 0, squeeze_rest = 0;
 		bool direct = false, seeking = false, retreat = false;
 		godot::Vector2 destination, facing, turn, slot_right, kite;
-		int64_t target = -1, focus = -1;
+		int64_t target = -1, focus = -1, task = -1;
+		bool patrol = false;
 		bool hold_fire = false, volley = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
@@ -57,7 +59,7 @@ private:
 	struct Motion {
 		int64_t withdrawal = 0;
 		godot::Vector2 previous, carry, later, last, shoved;
-		bool attacking = false, moving = false, squeezing = false;
+		bool attacking = false, moving = false, squeezing = false, bracing = false;
 	};
 	struct Core {
 		BattleState w;
@@ -66,6 +68,13 @@ private:
 		SpiritRules morale;
 		bool configure_morale(const F &care);
 		BattleMagic spells;
+		BattleRiders riders;
+		bool configure_riders(const F &rules, int64_t base);
+		bool set_pikes(size_t index, const BattleSquad &enemy, bool holding);
+		bool regroup(size_t index, const BattleSquad &enemy, bool decide, int64_t elapsed);
+		bool rider_order(size_t index, godot::Vector2 point) const;
+		bool approach_wall(size_t index);
+		bool strike_wall(size_t index);
 		bool configure_magic(const F &spellbook);
 		void cast(size_t index);
 		bool assess_morale();
@@ -120,6 +129,7 @@ private:
 		void idle_engine_fire(size_t i);
 		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
 		bool hardware(const F &data, int64_t cursor);
+		bool decode_machine(BattleMachine &m, const double *p) const;
 		double watch_aura = 0, countermine = 0;
 		godot::Vector2 watch;
 		bool definitions(const F &data);
@@ -128,7 +138,13 @@ private:
 		struct Expedition {
 			struct Offer { size_t type; int64_t cost, baseline; };
 			std::vector<Offer> offers;
-			std::vector<size_t> reserves;
+			struct EngineQuote { BattleMachine model; int64_t cost = 0; };
+			std::vector<EngineQuote> purchases;
+			int64_t bought = 0;
+			double margin = 0;
+			std::vector<size_t> reserves, patrols;
+			int64_t response = 0;
+			double melee_factor = 0;
 			std::vector<int64_t> hired;
 			godot::Rect2 camp, court;
 			int64_t gold = 0, spent = 0, room = 0;
@@ -139,9 +155,12 @@ private:
 		bool configure_expedition(const F &packet);
 		bool allowed_expedition_order(const I &commands);
 		bool hire(size_t offer);
+		void buy_engine(size_t offer);
 		BattleMachine *engine(int64_t id);
 		void command_engine(int64_t id, int64_t section);
 		void respond();
+		void sortie();
+		void intercept_engine(size_t i);
 		bool advance(const I &commands);
 		void think_squad(size_t index);
 		bool soldiers(size_t squad);

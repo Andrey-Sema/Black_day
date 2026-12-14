@@ -21,8 +21,9 @@ bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
 void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
-	const auto selected = o.seeking ? o.target : o.focus;
+	const auto selected = (o.seeking || o.patrol) ? o.target : o.focus;
 	const auto *b = first(selected);
+	const auto elapsed = s.thought_pass < 0 ? 1 : w.tick - s.thought_pass;
 	if (decide) {
 		s.think_now = false;
 		s.thought_pass = s.thought_tick = w.tick;
@@ -46,6 +47,7 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 		const auto axis = enemy.anchor - s.anchor;
 		const double distance = axis.length();
 		if (distance > 1) s.facing = axis / real_t(distance);
+		if (!ranged && set_pikes(i,enemy,false)) return;
 		o.mode = 1;
 		if (ranged && !(w.definitions[b->def_id].tags & BattleEvents::RANGED) &&
 				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
@@ -54,8 +56,9 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 			o.kite = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
 		}
 	}
+	if (o.mode == 3 || regroup(i,enemy,decide,elapsed)) return;
 	Vec point = o.mode == 4 ? o.kite : enemy.anchor;
-	if (!ranged) {
+	if (!ranged && !(d.tags & BattleEvents::CAVALRY)) {
 		double best = siege_shadow::inf;
 		for (const auto &key : enemy.members) {
 			const auto &unit = w.actors[size_t(key.id - 1)];

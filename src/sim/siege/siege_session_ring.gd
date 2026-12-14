@@ -25,6 +25,7 @@ static func fresh(db: GameDB, seed_value: int, balanced: bool, works: Dictionary
 				"front",
 				"morale",
 				"wounds",
+				"powder",
 				"expedition"
 			]
 		):

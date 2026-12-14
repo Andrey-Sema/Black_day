@@ -165,6 +165,18 @@ private:
 		return APPLIED;
 	}
 
+	// Unit fire and the defence of a wall against an engine charge the same stock.
+	bool pay_shot(const BattleActor &a) {
+		if (a.team != w.combat.player_team || !(def(a).tags & GUNPOWDER)) return true;
+		const int64_t cost = w.combat.powder_cost;
+		if (w.supplies >= 0 && w.supplies < cost) return false;
+		if (!roll(squad(a)->drill.powder_save) && w.supplies >= 0) {
+			w.supplies -= cost;
+			w.powder_spent += cost;
+		}
+		return true;
+	}
+
 	// One powder decision, then N independent launches in storage order.
 	// Gate/line/firearm readiness is checked before consuming any random value.
 	Result fire(BattleKey source, BattleKey target, bool clear) {
@@ -181,14 +193,7 @@ private:
 		const auto &drill = squad(*a)->drill;
 		if (d.speed <= 0 || d.reach + double(drill.extra_reach) <= 0 || d.projectile == 0) return INVALID;
 		if (!a->alive || !b->alive || !clear) return IGNORED;
-		if (a->team == w.combat.player_team && (d.tags & GUNPOWDER)) {
-			const int64_t cost = w.combat.powder_cost;
-			if (w.supplies >= 0 && w.supplies < cost) return IGNORED;
-			if (!roll(drill.powder_save) && w.supplies >= 0) {
-				w.supplies -= cost;
-				w.powder_spent += cost;
-			}
-		}
+		if (!pay_shot(*a)) return IGNORED;
 		for (int64_t i = 0; i < count; ++i) launch(*a, *b, d, drill);
 		return APPLIED;
 	}

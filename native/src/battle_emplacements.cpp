@@ -92,8 +92,33 @@ bool NativeSiegeSession::Core::emplacements(const F &data) {
 	return hardware(data, cursor);
 }
 
-bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
+bool NativeSiegeSession::Core::decode_machine(BattleMachine &m, const double *p) const {
 	using M = BattleMachine;
+	for (int j = 0; j < 17; ++j) if (!(std::abs(p[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return false;
+	if (!index_in(p[1], w.sections.size()) || !index_in(p[8], M::CAMP) || p[4] < 1 ||
+			p[5] < 0 || p[5] > 10 || p[9] < 0 || p[10] < 0 || p[11] < 0 || p[12] < 1 ||
+			p[13] <= 0 || p[14] < 0 || p[16] <= 0 || p[16] > 10) return false;
+	m.key = {int64_t(p[0]), w.generation};
+	m.target_section = int64_t(p[1]);
+	m.position = vec(p[2], p[3]);
+	if (!map.bounds.has_point(m.position) || p[2] < map.x + map.half) return false;
+	m.hp = int64_t(p[4]);
+	m.cover = p[5];
+	m.wood = p[6] != 0;
+	m.look = int64_t(p[7]);
+	m.action = M::Action(int(p[8]));
+	m.damage = int64_t(p[9]);
+	m.tower_damage = int64_t(p[10]);
+	m.flight = int64_t(p[11]);
+	m.period = int64_t(p[12]);
+	m.speed = p[13];
+	m.reach = p[14];
+	m.march_x = p[15];
+	m.march_speed = p[16];
+	return true;
+}
+
+bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
 	if (cursor + 6 > data.size()) return false;
 	auto &r = w.siege_rules;
 	r.engine_rate = int64_t(data[cursor++]);
@@ -107,29 +132,7 @@ bool NativeSiegeSession::Core::hardware(const F &data, int64_t cursor) {
 	const auto n = int64_t(data[cursor++]);
 	if (cursor + n * 17 + 4 > data.size()) return false;
 	for (int64_t i = 0; i < n; ++i, cursor += 17) {
-		const auto *p = data.ptr() + cursor;
-		for (int j = 0; j < 17; ++j) if (j != 7 && std::abs(p[j]) > 100000) return false;
-		if (!index_in(p[1], w.sections.size()) || !index_in(p[8], M::CAMP) || p[4] < 1 ||
-				p[5] < 0 || p[5] > 10 || p[9] < 0 || p[10] < 0 || p[11] < 0 || p[12] < 1 ||
-				p[13] <= 0 || p[14] < 0 || p[16] <= 0 || p[16] > 10) return false;
-		auto &m = w.machines.emplace_back();
-		m.key = {int64_t(p[0]), w.generation};
-		m.target_section = int64_t(p[1]);
-		m.position = vec(p[2], p[3]);
-		if (!map.bounds.has_point(m.position) || p[2] < map.x + map.half) return false;
-		m.hp = int64_t(p[4]);
-		m.cover = p[5];
-		m.wood = p[6] != 0;
-		m.look = int64_t(p[7]);
-		m.action = M::Action(int(p[8]));
-		m.damage = int64_t(p[9]);
-		m.tower_damage = int64_t(p[10]);
-		m.flight = int64_t(p[11]);
-		m.period = int64_t(p[12]);
-		m.speed = p[13];
-		m.reach = p[14];
-		m.march_x = p[15];
-		m.march_speed = p[16];
+		if (!decode_machine(w.machines.emplace_back(), data.ptr() + cursor)) return false;
 	}
 	w.combat.sapper_factor = data[cursor++];
 	w.combat.mine_crowd = data[cursor++];
@@ -181,6 +184,7 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 		auto &u = w.actors[size_t(key.id - 1)];
 		if (u.cooldown_ticks || !u.alive || u.position.distance_to(target->position) > reach ||
 				map.blocked(u.position, target->position, u.z)) continue;
+		if (!BattleEvents(w).pay_shot(u)) continue;
 		const double delay = std::ceil(double(u.position.distance_to(target->position)) / arrow_travel * 20);
 		u.cooldown_ticks = d.attack_interval;
 		auto &shot = w.salvos.emplace_back();

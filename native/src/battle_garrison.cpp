@@ -38,6 +38,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	const auto &s = w.sections[size_t(section)];
 	if (s.hp <= 0 || s.captured || s.tower_bonus) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];
+	if (w.definitions[size_t(actor.def_id)].tags & BattleEvents::CAVALRY) return false;
 	auto &o = orders[index];
 	const auto &d = roster[size_t(actor.def_id)];
 	o.wall_spacing = std::min(d.spacing, actor.radius * wall_ratio);
