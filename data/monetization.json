@@ -1,0 +1,6 @@
+{
+  "_comment": "In-app products and rewarded ad placements. Validated by src/core/monetization/monetization_catalog.gd. Empty lists keep purchases and ads off. Format and Play Console steps: docs/release/MONETIZATION.md.",
+  "version": 1,
+  "products": [],
+  "placements": []
+}
