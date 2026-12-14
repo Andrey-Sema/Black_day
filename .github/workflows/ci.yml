@@ -18,6 +18,9 @@ jobs:
       - name: Lint
         run: tools/lint.sh
 
+      - name: Benchmark comparison tests
+        run: python -m unittest discover -s tests/tools -p 'test_bench_compare.py'
+
       - name: Report relay tests
         run: node --test tools/report_relay/*.test.js
 

@@ -27,3 +27,6 @@ __pycache__/
 
 # Codex CLI (codex cloud writes its log into the working directory; it holds account ids)
 error.log
+
+# Benchmark stand results (tools/bench/windows/run.ps1)
+/bench-results/
