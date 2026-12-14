@@ -45,6 +45,10 @@ var _painter: GroundPainter
 var _shown := Rect2()
 
 
+func measure_with(history: FrameHistory) -> void:
+	_country.history = history
+
+
 func _ready() -> void:
 	z_index = -20
 	# After the camera has moved this frame (reduced detail follows the view in _process).

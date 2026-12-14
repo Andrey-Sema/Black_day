@@ -8,6 +8,7 @@ const ACTION := SiegeCommand.Action
 
 var pending: Array[SiegeCommand] = []
 var placing := BuildPlacement.new()
+var history: FrameHistory
 
 
 ## Queues an order from the siege panel or the wall popup; true when it builds something.
@@ -45,8 +46,16 @@ func flush(world: SimWorld, campaign: CampaignFlow, story: bool, submit: Callabl
 	for command in pending:
 		command.tick = world.tick + 1
 		if preparing:
-			if campaign.fortify(world, command):
+			var applied := campaign.fortify(world, command)
+			if applied:
 				changed = true
+			if history != null:
+				if command.operation == ACTION.MOUNT:
+					history.event(FrameHistory.Event.MOUNT_REQUEST)
+				else:
+					history.event(
+						FrameHistory.Event.ACCEPTED if applied else FrameHistory.Event.REJECTED
+					)
 		else:
 			submit.call(command)
 	pending.clear()

@@ -48,6 +48,9 @@ func _ready() -> void:
 	_review = BattleReview.new(db)
 	if DisplayServer.get_name() != "headless":
 		_review.frame_history = FrameHistory.new()
+		_soldiers.history = _review.frame_history
+		_ground.measure_with(_review.frame_history)
+		_siege_requests.history = _review.frame_history
 		RenderingServer.frame_post_draw.connect(_review.frame_history.post_draw)
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	if not db.is_valid():
@@ -137,7 +140,7 @@ func _new_battle() -> void:
 	battle_seed += 1
 	if scenario == 0:
 		_campaign.reset(db, battle_seed, _hud.commander_menu)
-	_open_scenario()
+	_rebuild(FrameHistory.Event.NEW_BATTLE)
 
 
 func _open_scenario() -> void:
@@ -161,8 +164,7 @@ func _open_scenario() -> void:
 	_hud.campaign_panel.visible = scenario == 0
 	match scenario:
 		0:
-			replay = CampaignBattle.scenario(_campaign.state, db)
-			_hud.campaign_panel.bind(db, _campaign.state)
+			_bind_campaign()
 		1:
 			replay = BattleSetup.commander_replay(
 				battle_seed, menu.difficulty, menu.oaths, menu.raid
@@ -294,7 +296,7 @@ func _process(delta: float) -> void:
 	_process_siege_requests()
 	if _story.process(_campaign):
 		scenario = 0
-		_open_scenario()
+		_rebuild(FrameHistory.Event.STORY)
 	if _story.assault_requested:
 		_story.assault_requested = false
 		_story.open = false
@@ -306,7 +308,7 @@ func _process(delta: float) -> void:
 			_story.sync(_campaign.state, changed)
 			if _campaign.needs_scenario(_story.open):
 				_keep_view = true
-				_open_scenario()
+				_rebuild(FrameHistory.Event.CAMPAIGN)
 	_hud.journal.visible = not _story.open and not _hud.menu.visible
 	_hud.story.visible = _story.open
 	if _story.open:
@@ -547,7 +549,7 @@ func _process_siege_requests() -> void:
 	if _siege_requests.flush(world, _campaign, scenario == 0, _submit):
 		_story.sync(_campaign.state, true)
 		_keep_view = true
-		_open_scenario()
+		_rebuild(FrameHistory.Event.FORTIFY)
 
 
 func _submit(command: SimCommand) -> void:

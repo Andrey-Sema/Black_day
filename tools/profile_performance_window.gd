@@ -16,6 +16,8 @@ var _resolution: int = 1080
 var _seed: int = 71
 var _warmup: int = 90
 var _limit: int = 240
+var _duration_usec: int = 0
+var _elapsed_usec: int = 0
 var _zoom: float = 0.4
 var _effects: bool = true
 var _simulation: bool = true
@@ -57,6 +59,8 @@ func _options() -> bool:
 			_seed = arg.trim_prefix("--seed=").to_int()
 		elif arg.begins_with("--warmup="):
 			_warmup = maxi(1, arg.trim_prefix("--warmup=").to_int())
+		elif arg.begins_with("--seconds="):
+			_duration_usec = clampi(arg.trim_prefix("--seconds=").to_int(), 1, 60) * 1_000_000
 		elif arg.begins_with("--frames="):
 			_limit = maxi(10, arg.trim_prefix("--frames=").to_int())
 		elif arg.begins_with("--zoom="):
@@ -81,7 +85,7 @@ func _options() -> bool:
 func _setup() -> void:
 	if "--help" in OS.get_cmdline_user_args():
 		print("--units=N --resolution=720|1080|1440 --seed=N --warmup=N --frames=N --zoom=F")
-		print("--dense --pan --effects-hidden --paused-sim")
+		print("--dense --pan --effects-hidden --paused-sim --seconds=1..60 (overrides --frames)")
 		quit()
 		return
 	if DisplayServer.get_name() == "headless" or not _options():
@@ -101,8 +105,10 @@ func _setup() -> void:
 		push_error("Incomplete benchmark fixture")
 		quit(2)
 		return
-	var checkpoint := BattleSave.new()
-	checkpoint.replay = BattleSetup.sandbox_replay(_seed, false)
+	# CLI scripts compile before autoloads. Load the save class only after Log exists.
+	var save_script := load("res://src/core/battle_save.gd") as GDScript
+	var checkpoint: RefCounted = save_script.new()
+	checkpoint.set("replay", BattleSetup.sandbox_replay(_seed, false))
 	_battle.set("_resume", checkpoint)
 	_battle.set("_restored_world", _world)
 	_battle.set("scenario", 3)
@@ -186,6 +192,7 @@ func _record() -> void:
 		_last_draw = now
 		_frames.append(0)  # Anchor only; omitted from reported statistics.
 		return
+	_elapsed_usec += now - _last_draw
 	_frames.append(maxi(1, now - _last_draw))
 	_last_draw = now
 	var rid := root.get_viewport_rid()
@@ -204,7 +211,8 @@ func _record() -> void:
 		if _end_tick > _tick_job_stamp and _runner.last_tick_count > 0:
 			_tick_job_stamp = _end_tick
 			_last_jobs.append(_runner.last_job_usec / (1000.0 * _runner.last_tick_count))
-	if _frames.size() > _limit:
+	var done := _elapsed_usec >= _duration_usec if _duration_usec > 0 else _frames.size() > _limit
+	if done:
 		_ending = true
 		_report.call_deferred()
 
@@ -276,6 +284,8 @@ func _report() -> void:
 		"display": DisplayServer.get_name(),
 		"vsync": DisplayServer.window_get_vsync_mode(),
 		"warmup_frames": _warmup,
+		"elapsed_us": _elapsed_usec,
+		"requested_duration_us": _duration_usec,
 		"frame_ms": stats,
 		"fps_mean": 1000.0 / mean_ms,
 		"fps_median": 1000.0 / _p(ms, 0.5),

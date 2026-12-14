@@ -235,3 +235,153 @@ func test_long_session_fits_f9_and_relay_and_replay_still_loads() -> void:
 	var samples: Array = saved.samples
 	assert_eq(samples.size(), 300)
 	assert_eq(BugReport.load_replay(path).rng_seed, 432)
+
+
+func test_span_totals_include_regular_frames_and_reconcile_missing_draws() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	history.mark(FrameHistory.Stage.HUD, 10)
+	history.pre_draw(15)
+	history.post_draw(45)
+	history.observe(100)
+	history.mark(FrameHistory.Stage.HELD, 125)
+	history.pre_draw(150)
+	history.post_draw(180)
+	history.observe(200)
+	history.mark(FrameHistory.Stage.CAMPAIGN, 225)
+	history.pre_draw(400)
+	history.observe(1_000_000)
+	var row: Dictionary = (history.snapshot(1_000_000).samples as Array)[0]
+	var spans: Dictionary = row.frame_spans
+	assert_eq(spans.measured_us, 60)
+	assert_eq(spans.valid, 2)
+	assert_eq(spans.missing, 1)
+	assert_eq(spans.to_pre_draw_us, 30)
+	assert_eq(spans.draw_span_us, 60)
+	assert_near(DataConvert.to_float(spans.draw_span_p95_ms), 0.03)
+	assert_near(DataConvert.to_float(spans.to_pre_draw_p99_ms), 0.025)
+	assert_eq(spans.after_draw_us, 75)
+	assert_eq(spans.unattributed_us, 999775)
+	var worst: Dictionary = row.worst_frame
+	assert_false(worst.has("to_pre_draw_ms"))
+
+
+func test_bad_signal_pairs_are_missing_not_zero_or_negative() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	history.pre_draw(2)
+	history.post_draw(1)
+	history.observe(10)
+	history.pre_draw(11)
+	history.post_draw(21)
+	history.observe(20)
+	history.pre_draw(22)
+	history.pre_draw(23)
+	history.post_draw(24)
+	history.observe(30)
+	history.post_draw(32)
+	history.pre_draw(33)
+	history.post_draw(34)
+	history.observe(40)
+	var row: Dictionary = history.snapshot(40).partial
+	var spans: Dictionary = row.frame_spans
+	assert_eq(spans.valid, 0)
+	assert_eq(spans.missing, 4)
+	assert_eq(spans.unattributed_us, 40)
+	assert_false(spans.has("draw_span_us"))
+
+
+func test_age_uses_completed_generation_and_excludes_pause_and_replacement() -> void:
+	var history := FrameHistory.new()
+	var db := load_db()
+	var replay := BattleSetup.commander_replay(712, 1, 0)
+	var world := BattleSetup.from_replay(db, replay)
+	var runner := SimRunner.new(world, false)
+	runner.start(1)
+	runner.collect()
+	runner.last_finished_usec = 500
+	history.observe(1000)
+	history.observe_runner(runner)
+	history.scene(world, "defense", 1, 1.0)
+	history.mark(FrameHistory.Stage.FEEDBACK, 2500)
+	history.observe(3000)
+	history.view(1.0, Vector2.ONE, 0, 0, true)
+	history.mark(FrameHistory.Stage.HELD, 4500)
+	history.observe(5000)
+	history.scene(world, "paused", 1, 1.0)
+	history.view(1.0, Vector2.ONE, 0, 0, false)
+	history.observe(6000)
+	history.scene(world, "defense", 1, 1.0)
+	history.observe(7000)
+	runner.start(1)
+	runner.collect()
+	runner.last_finished_usec = 6500
+	history.observe_runner(runner)
+	var replacement := BattleSetup.from_replay(db, replay)
+	replacement.step()
+	replacement.step()
+	history.scene(replacement, "defense", 1, 1.0)
+	history.observe(8000)
+	var row: Dictionary = history.snapshot(8000).partial
+	assert_eq(row.snapshot_age_samples, 2)
+	assert_near(DataConvert.to_float(row.snapshot_age_ms), 3.0)
+	assert_eq(row.snapshot_age_p95_ms, 4.0)
+	assert_eq(row.world_generation_end, 2)
+	assert_eq(row.mixed, true)
+
+
+func test_hold_run_continues_across_buckets_and_resets_on_collection() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	history.view(1.0, Vector2.ONE, 0, 0, true)
+	history.observe(600000)
+	history.observe(1000000)
+	history.observe(1500000)
+	history.view(1.0, Vector2.ONE, 0, 0, false)
+	history.observe(2000000)
+	history.view(1.0, Vector2.ONE, 0, 0, true)
+	history.observe(2500000)
+	var snap := history.snapshot(2500000)
+	var rows: Array = snap.samples
+	var first: Dictionary = rows[0]
+	var second: Dictionary = rows[1]
+	var partial: Dictionary = snap.partial
+	assert_eq(first.held_streak_max, 2)
+	assert_eq(second.held_streak_max, 3)
+	assert_eq(partial.held_streak_max, 1)
+	assert_eq(partial.snapshot_age_samples, 0)
+	assert_false(partial.has("snapshot_age_ms"))
+
+
+func test_large_bucket_keeps_totals_without_truncated_percentiles() -> void:
+	var history := FrameHistory.new()
+	history.observe(0)
+	for i in FrameHistory.MAX_TIMINGS + 1:
+		history.pre_draw(i * 10 + 1)
+		history.post_draw(i * 10 + 3)
+		history.observe((i + 1) * 10)
+	var row: Dictionary = history.snapshot(50000).partial
+	var spans: Dictionary = row.frame_spans
+	assert_eq(spans.valid, FrameHistory.MAX_TIMINGS + 1)
+	assert_false(row.has("frame_p99_ms"))
+	assert_false(spans.has("draw_span_p95_ms"))
+	assert_eq(spans.draw_span_us, 2 * (FrameHistory.MAX_TIMINGS + 1))
+
+
+func test_deferred_order_is_counted_once_after_collect() -> void:
+	var history := FrameHistory.new()
+	var world := BattleSetup.from_replay(load_db(), BattleSetup.commander_replay(712, 1, 0))
+	var runner := SimRunner.new(world)
+	runner.measure_phases = true
+	history.observe(0)
+	runner.start(1)
+	var queued := runner.queue_command(SiegeCommand.create(2, SiegeCommand.Action.REPAIR))
+	runner.collect()
+	assert_true(queued)
+	assert_true(runner.last_finished_usec > 0)
+	history.observe_runner(runner)
+	history.observe_runner(runner)
+	history.observe(1000)
+	var row: Dictionary = history.snapshot(1000).partial
+	assert_eq(row.deferred_orders, 1)
+	assert_eq(row.jobs, 1)
