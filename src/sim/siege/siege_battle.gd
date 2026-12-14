@@ -83,6 +83,8 @@ var notices: Array[Array] = []  ## [template, args] pairs matching warning_log
 var engine_revision: int = 0
 var scratch: Array[SimUnit] = []  ## reusable buffer for grid searches (TowerTargeting)
 var catapult_quota := CatapultQuota.new()  ## catapults the attackers may still bring
+## Successful Crown Reserve events left in this battle. -1 keeps unversioned replays unlimited.
+var crown_reserves_left: int = -1
 var _next_engine_id: int = 1
 var _machines_by_id: Dictionary[int, SiegeMachine] = {}
 var _night_repair: bool = true

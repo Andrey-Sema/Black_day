@@ -81,6 +81,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
 		var director := db.rules.director
+		if not raid and not state.story_assault:
+			replay.setup[EnemyNecronomicon.LIMIT_V1] = true
 		var time_share := director.by_challenge(
 			director.challenge_deadline_percent, state.challenge
 		)
@@ -186,8 +188,7 @@ static func install(world: SimWorld, configuration: Dictionary) -> void:
 	var at_well := world.supplies.well_mustering and wall.ring != null
 	var unposted := 0
 	var well_space := CampaignDeployment.well_footprint(world) if at_well else Rect2()
-	# Two fronts without the well muster: every third reserve squad waits inside the western
-	# curtain, as every third default archer stands on it; the keep is nearer that wall.
+	# Without a muster, every third reserve mirrors the default archers on the west wall.
 	var west_reserve := (
 		wall.west_field and not at_well and (world.commander == null or not world.commander.raid)
 	)
@@ -551,8 +552,7 @@ static func _sabotage_targets(state: CampaignState) -> Array:
 	return targets
 
 
-## What a battle's events leave behind: a broken gate, the fallen's weight on the traitors'
-## chance, buildings out of action tomorrow.
+## Lasting battle effects: broken gates, betrayal risk and sabotaged buildings.
 static func _carry_incidents(state: CampaignState, incidents: SiegeIncidents) -> void:
 	if incidents == null or state.event_rules == null:
 		return
