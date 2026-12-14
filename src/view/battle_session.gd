@@ -57,6 +57,24 @@ func _open_scenario() -> void:
 	pass
 
 
+func _rebuild(reason: FrameHistory.Event) -> void:
+	if _review.frame_history != null:
+		_review.frame_history.event(reason)
+	_open_scenario()
+
+
+func _bind_campaign() -> void:
+	var history := _review.frame_history
+	var start := Time.get_ticks_usec() if history != null else 0
+	replay = CampaignBattle.scenario(_campaign.state, db)
+	if history != null:
+		history.event(FrameHistory.Event.SCENARIO, start)
+		start = Time.get_ticks_usec()
+	_hud.campaign_panel.bind(db, _campaign.state)
+	if history != null:
+		history.event(FrameHistory.Event.PANEL_BIND, start)
+
+
 func _new_battle() -> void:
 	pass
 
@@ -252,7 +270,7 @@ func _continue_story() -> void:
 		_story.open = false
 		if scenario != 0:
 			scenario = 0
-			_open_scenario()  # this profile was active before we opened a different mode
+			_rebuild(FrameHistory.Event.RESTORE)  # switch back to the active profile
 	else:
 		_story.request("deploy", _story.unfinished())
 
@@ -304,7 +322,7 @@ func _load_battle(path: String, story: bool) -> bool:
 	_restored_world = restored
 	scenario = save.scenario
 	_story.open = false
-	_open_scenario()
+	_rebuild(FrameHistory.Event.RESTORE)
 	BattleSave.remove(path)
 	return true
 

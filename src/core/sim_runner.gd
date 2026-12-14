@@ -33,6 +33,7 @@ var last_phases_usec: Dictionary[StringName, int] = {}
 var last_ticks_usec := PackedInt64Array()
 var last_queue_usec: int = 0
 var dropped_ticks: int = 0
+var last_finished_usec: int = -1  ## worker result ready, observed only after collect()
 var _scheduled_usec: int = 0
 var _phase_start_usec: int = 0
 var _backlog: int = 0
@@ -94,6 +95,11 @@ func queue_command(cmd: SimCommand) -> bool:
 	return world.queue_command(cmd)
 
 
+## Orders accumulated on the main thread while a job was outstanding.
+func deferred_count() -> int:
+	return _pending.size()
+
+
 func start(ticks: int) -> void:
 	assert(not is_running(), "SimRunner.start while a job is running")
 	for cmd in _pending:
@@ -148,6 +154,8 @@ func _run() -> void:
 	if after_job.is_valid():
 		after_job.call(world)
 		last_after_job_usec = Time.get_ticks_usec() - ticked
+	if measure_phases:
+		last_finished_usec = ticked + last_after_job_usec
 
 
 func _record_phase(phase: StringName) -> void:

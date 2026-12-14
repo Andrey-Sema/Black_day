@@ -4,6 +4,7 @@ extends Node2D
 ## layout (they do not move), with a CountryLife child for everything that does. The crop
 ## parcels and the woods themselves are painted by the ground shader from the same plan.
 
+var history: FrameHistory
 var plan: CountrysideLayout.Plan
 var life := CountryLife.new()
 ## The villagers of the keep's village (CountrysideVillage), drawn before the smoke.
@@ -73,6 +74,7 @@ func set_scene(
 	_wall_id = wall.get_instance_id()
 	if same_site and _village == village and plan != null and _court == court:
 		return false
+	var start := Time.get_ticks_usec() if history != null else 0
 	var scene := CountryScene.named(scene_id)
 	if not same_site:
 		_key = key
@@ -88,6 +90,10 @@ func set_scene(
 	villagers.take(plan.village)
 	field_life.take(plan.field, castle_area(wall, plan.field), scene.season, absi(hash(scene_id)))
 	queue_redraw()
+	if history != null:
+		history.event(
+			FrameHistory.Event.VILLAGE if same_site else FrameHistory.Event.LANDSCAPE, start
+		)
 	return true
 
 
