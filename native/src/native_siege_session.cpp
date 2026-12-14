@@ -48,7 +48,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 15 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 16 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -161,10 +161,17 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		d.tags = uint64_t(v[TAGS]);
 		constexpr uint64_t allowed = BattleEvents::INFANTRY | BattleEvents::RANGED |
 				BattleEvents::SHIELD | BattleEvents::ARMORED | BattleEvents::POLEARM |
-				BattleEvents::BRACE | BattleEvents::GUNPOWDER | BattleEvents::ELITE | BattleEvents::CAVALRY;
+				BattleEvents::BRACE | BattleEvents::UNDEAD | BattleEvents::GUNPOWDER | BattleEvents::ELITE | BattleEvents::CAVALRY;
 		constexpr uint64_t sapper_bit = 1ULL << 11;
+		constexpr uint64_t fast_bit = 1ULL << 12;
 		const bool sapper = (d.tags & sapper_bit) != 0;
-		d.tags &= ~sapper_bit;
+		const bool fast = (d.tags & fast_bit) != 0;
+		const bool wild = d.tags & (1ULL << 13);
+		const bool saboteur = d.tags & (1ULL << 14);
+		const bool burrower = d.tags & (1ULL << 15);
+		const bool fear = d.tags & (1ULL << 16);
+		d.tags &= (1ULL << 11) - 1;
+		if ((wild && burrower) || (saboteur && !wild) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
 		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
@@ -179,9 +186,14 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
+		if (fear) d.tags |= BattleEvents::FEAR;
+		if (fast) d.tags |= BattleEvents::FAST;
+		if (wild) d.tags |= BattleEvents::WILD;
+		if (saboteur) d.tags |= BattleEvents::SABOTEUR | BattleEvents::VITAL | BattleEvents::SPECIALIST;
+		if (burrower) d.tags |= BattleEvents::BURROWER | BattleEvents::VITAL;
 		if (sapper) {
 			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return false;
-			d.tags |= BattleEvents::SAPPER | BattleEvents::VITAL | (1ULL << 22); // specialist
+			d.tags |= BattleEvents::SAPPER | BattleEvents::VITAL | BattleEvents::SPECIALIST;
 		}
 		if (v[VS_FLYER] > 1) d.bonus_vs.push_back({BattleEvents::FLYER, v[VS_FLYER]});
 		if (v[VS_ARMOR] > 1) d.bonus_vs.push_back({BattleEvents::ARMORED, v[VS_ARMOR]});
@@ -274,14 +286,31 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
-	// Only the supported opening march can advance. Stop before engaging
-	// unsupported campaign phases or consuming commands.
-	// A new director purchase must not be confused with an idle tick.
-	if ((core_.defense.active && (!core_.defense.ready || !commands.is_empty() || tick >= core_.defense.wave.next_wave)) || generation <= 0 || w.generation != uint64_t(generation) ||
+	// The defense trial must stop before the final wave while its
+	// breach and post-siege phases are not admitted. Never consume a
+	// command or make an unsupported purchase on the refused tick.
+	const auto &trial = core_.defense;
+	if ((trial.active && (!trial.ready || !commands.is_empty() ||
+				(trial.waves >= 2 && tick == trial.next))) ||
+			generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
 		return false;
+	}
+	auto &d = core_.defense;
+	if (d.active && d.waves && d.waves < d.wave_count && d.next == tick) {
+		DefensePlan plan;
+		if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
+		size_t count = w.actors.size();
+		for (const auto &e : plan.entries) {
+			if (e.engine) continue;
+			const auto type = d.troops[size_t(e.kind)].type;
+			if (type < 0) { ++rejected_; return false; }
+			count += size_t(core_.roster[size_t(type)].size);
+		}
+		if (count>2400) { ++rejected_; return false; }
+		d.wave = std::move(plan);
 	}
 	if (!(core_.winner == 0 ? core_.night_step(commands) : core_.advance(commands))) {
 		++rejected_;

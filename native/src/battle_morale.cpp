@@ -6,7 +6,7 @@ namespace blackday {
 namespace {
 using Vec = godot::Vector2;
 using Role = BattleSpirit;
-constexpr uint64_t SPECIALIST = 1ULL << 22;
+constexpr uint64_t SPECIALIST = BattleEvents::SPECIALIST;
 }
 
 bool NativeSiegeSession::Core::configure_morale(const F &data) {
@@ -95,7 +95,7 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 			r.fit.push_back(factor);
 		}
 	}
-	if (data.size() < at + 8 || (data.size() - at) % 2) return false;
+	if (data.size() < at + 10 || (data.size() - at) % 2) return false;
 	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return false;
 	auto &hero = w.combat;
 	hero.hero_ward = int64_t(data[at++]);
@@ -107,9 +107,11 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	r.omen_chance = data[at++];
 	if (r.omen_chance < 0 || r.omen_chance > 1 || data[at] < 0 || std::floor(data[at]) != data[at]) return false;
 	r.omen_shock = int64_t(data[at++]);
-	for (int offset : {0,1}) if (data[at+offset] != std::floor(data[at+offset]) || data[at+offset] < 0) return false;
+	for (int offset : {0,1,2,3}) if (data[at+offset] != std::floor(data[at+offset]) || data[at+offset] < 0) return false;
 	r.volley_shock = int64_t(data[at++]);
 	r.volley_cap = int64_t(data[at++]);
+	r.undead_fear_pressure = int64_t(data[at++]);
+	r.fear_pressure = int64_t(data[at++]);
 	for (; at < data.size(); at += 2) {
 		if (data[at] < 1 || data[at] > double(w.actors.size()) || data[at] != std::floor(data[at])) return false;
 		auto &a = w.actors[size_t(data[at]) - 1];
@@ -134,6 +136,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.members.empty() || (w.tick + s.key.id) % r.check_ticks) continue;
 		auto &m = s.spirit;
 		m.led = false;
+		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
 		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, spells.active ? spells.aura_range : 0.0});
 		int64_t blessing = 0;
 		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
@@ -144,7 +147,13 @@ bool NativeSiegeSession::Core::assess_morale() {
 			const auto delta = other.anchor - s.anchor;
 			const double d = delta.length_squared();
 			if (s.team != other.team) {
-				if (d <= r.support_range * r.support_range && d < r.flank_range * r.flank_range &&
+				if (d > r.support_range * r.support_range) continue;
+				const auto tags = w.definitions[size_t(w.actors[size_t(other.members.front().id - 1)].def_id)].tags;
+				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast) {
+					const auto fear = tags & BattleEvents::FEAR ? r.fear_pressure : r.undead_fear_pressure;
+					pressure += fear - fear * s.drill.undead_ward / 100;
+				}
+				if (d < r.flank_range * r.flank_range &&
 						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
 				continue;
 			}
@@ -161,6 +170,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
 		}
 		m.command = m.led ? r.command_damage_percent : 0;
+		if (w.definitions[self_type].tags & BattleEvents::UNDEAD) continue;
 		if (s.routed) {
 			if (!recover(i)) return false;
 			continue;
@@ -309,6 +319,7 @@ void NativeSiegeSession::Core::leader_losses() {
 			auto &s = w.squads[j];
 			if (s.routed || s.key.id == fallen.squad_id || s.members.empty() ||
 					s.anchor.distance_squared_to(event.position) > r.leader_loss_range * r.leader_loss_range) continue;
+			if (w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)].tags & BattleEvents::UNDEAD) continue;
 			s.spirit.alarm = w.tick;
 			if (s.team != fallen.team) s.shock = std::max<int64_t>(0,s.shock - r.leader_kill_relief);
 			else {

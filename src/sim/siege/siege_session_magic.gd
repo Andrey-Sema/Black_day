@@ -61,7 +61,8 @@ static func encode(w: SimWorld) -> PackedFloat64Array:
 	for squad in w.squads:
 		if squad.def.id == &"patriarch" and w.db.legacy_patriarch:
 			return PackedFloat64Array()
-		packet.append(maxi(0, ROLES.find(squad.def.id)))
+		var key := &"curse_mage" if squad.def.id == &"necromancer" else squad.def.id
+		packet.append(maxi(0, ROLES.find(key)))
 		packet.append(squad.def.bonus_vs.get(&"mage", 1.0) as float)
 		var id := String(squad.def.id)
 		packet.append(o.aura_range.get(id, 0.0) as float)

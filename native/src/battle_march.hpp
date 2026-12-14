@@ -4,8 +4,7 @@
 
 namespace blackday {
 
-// Straight, unobstructed front. The owner must reject field works, west/special
-// topology, carried ladders and unrepresented lanes before this battle starts.
+// The owner diverts carried ladders and validates topology before admission.
 class BattleMarch {
 	using M = BattleMachine;
 	using Vec = godot::Vector2;
@@ -28,6 +27,28 @@ class BattleMarch {
 		return t.hp > 0 && !t.masked && s && (t.on_field || !s->captured);
 	}
 
+	bool western(const BattleSection &s) const { return map.west && !s.front && !s.horizontal; }
+
+	bool same_front(const M &m, const BattleTower &t) {
+		if (!map.west) return true;
+		const auto *s = section(m.target_section);
+		const auto *lane = section(t.section);
+		// Ring turrets on the horizontal walls use their facing, not lane.
+		const bool west = t.on_field ? (t.outward.x < 0) : (lane && western(*lane));
+		return s && western(*s) == west;
+	}
+
+	BattleSection *lane_at(const BattleSection &s, double y) {
+		const bool rear = western(s);
+		BattleSection *last = nullptr;
+		for (auto &lane : w.sections) {
+			if (rear ? !western(lane) : !lane.front) continue;
+			last = &lane;
+			if (y < lane.center.y + (rear || map.front.empty() ? map.span : map.front.front().hi-map.front.front().lo)*0.5) break;
+		}
+		return last;
+	}
+
 	const BattleTower *choose(M &m, int64_t lane) {
 		const bool player = w.combat.player_team == 1;
 		const double reach = m.reach * w.siege_rules.engine_aim_reach;
@@ -35,6 +56,7 @@ class BattleMarch {
 		const BattleTower *picked = nullptr;
 		for (const auto &t : w.towers) {
 			if (!standing(t)) continue;
+			if (!player && !same_front(m,t)) continue;
 			if (player) {
 				if (t.section == lane) return &t;
 				continue;
@@ -71,15 +93,16 @@ class BattleMarch {
 			const BattleTower *target = nullptr;
 			double nearest = std::numeric_limits<double>::infinity();
 			for (const auto &t : w.towers) {
-				if (!standing(t)) continue;
+				if (!standing(t) || !same_front(m,t)) continue;
 				const auto distance = gap(m.position, t.position);
 				if (distance < nearest) {
 					nearest = distance;
 					target = &t;
 				}
 			}
-			if (target && target->section != s.key.id && section(target->section)->hp > 0) {
-				m.target_section = target->section;
+			const auto *lane = !target ? nullptr : (target->on_field ? lane_at(s,target->position.y) : section(target->section));
+			if (lane && lane->key.id != s.key.id && lane->hp > 0) {
+				m.target_section = lane->key.id;
 				m.goal = goal(m, *section(m.target_section));
 				++m.aim_moves;
 				m.phase = M::APPROACH;
@@ -107,10 +130,11 @@ class BattleMarch {
 				return true;
 			}
 			double nearest = std::numeric_limits<double>::infinity();
+			const bool rear = western(*s);
 			s = nullptr;
 			for (auto &lane : w.sections) {
 				const double cost = std::abs(double(m.position.y) - lane.center.y);
-				if (lane.front && lane.hp > 0 && cost < nearest) {
+				if ((rear ? western(lane) : lane.front) && lane.hp > 0 && cost < nearest) {
 					s = &lane;
 					nearest = cost;
 				}
@@ -128,7 +152,7 @@ class BattleMarch {
 		if (m.phase == M::APPROACH) {
 			if (!player && shooter) {
 				for (const auto &t : w.towers) {
-					if (standing(t) && gap(m.position, t.position) <= m.reach) {
+					if (standing(t) && same_front(m,t) && gap(m.position, t.position) <= m.reach) {
 						m.ready_at = std::max(m.ready_at, w.tick + m.period / 2);
 						m.phase = M::WORK;
 						return true;

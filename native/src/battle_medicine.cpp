@@ -116,6 +116,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 				map.blocked(s.anchor,b.anchor,0)) continue;
 		if (!guarded.empty() && distance > 160*160 && std::none_of(guarded.begin(),guarded.end(),
 				[&](Vector2 p){ return b.anchor.distance_squared_to(p) <= r.guard_threat * r.guard_threat; })) continue;
+		if (w.definitions[size_t(other.def_id)].tags & BattleEvents::SABOTEUR) distance *= 0.45;
 		double factor = 1;
 		if (!in_melee) {
 			factor = r.fit[size_t(a.def_id)*r.types+size_t(other.def_id)];

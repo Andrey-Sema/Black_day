@@ -20,13 +20,25 @@ struct NativeDefense {
 		godot::Vector2 marker;
 		bool formed = false;
 	};
-	std::array<BattleMachine,5> machines;
+	struct Aid {
+		int64_t period = 0;
+		double chance = 0;
+		std::vector<uint64_t> dice;
+		std::vector<std::pair<int64_t,int64_t>> roster;
+	};
+	std::array<Aid,2> aid;
+	struct Split {
+		int64_t origin = -1, target = -1;
+		std::vector<size_t> soldiers, machines;
+		bool triggered(const BattleState &w, double x, bool deadline) const;
+	} split;
+	std::array<BattleMachine,6> machines;
 	std::vector<Template> troops;
 	DefensePlan wave;
 	bool ready = false, escorted = false;
 	int64_t bonus_hp = 0, vigor_damage = 0, vigor_guard = 0, tent_damage = 0;
 	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;
-	double march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
+	double melee_factor = 0, march = 1, formation = 1, side = 1, wait = 0, spacing = 0;
 	struct Incidents {
 		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
 		int64_t sabotage_period = 0, sabotage = 0, low = 0, high = 0, silence = 0;

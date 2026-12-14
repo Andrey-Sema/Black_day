@@ -84,6 +84,8 @@ static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat
 	values.append(r.misfortune.omen_shock)
 	values.append(r.combat.volley_shock)
 	values.append(r.combat.volley_shock_cap)
+	values.append(r.morale.undead_fear_pressure)
+	values.append(r.morale.fear_pressure)
 	for entry: Variant in injuries:
 		if not entry is Array or (entry as Array).size() != 2:
 			return PackedFloat64Array()

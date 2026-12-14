@@ -3,6 +3,17 @@ extends RefCounted
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
 const VERSION := 3
+## Defenders, not player offers.
+const GUARDS: Array[StringName] = [
+	&"imperial_guard",
+	&"orc_raider",
+	&"goblin_sapper",
+	&"tunneler",
+	&"bone_guard",
+	&"wight",
+	&"grave_pike",
+	&"necromancer"
+]
 
 
 static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
@@ -44,6 +55,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		var kind := s.def.id
 		if not (
 			kind in SiegeSession.ADMITTED
+			or (kind in GUARDS and s.team == 0 and world.assault_player != null)
 			or kind in SiegeSession.Care.ROLES.slice(1)
 			or kind in SiegeSession.Magic.ROLES.slice(1)
 		):
@@ -391,7 +403,7 @@ static func _relief(
 			i < 2
 			or i >= 2 + task.reserve_count
 			or not indexes.has(key)
-			or kind not in SiegeSession.ADMITTED
+			or (kind not in SiegeSession.ADMITTED and kind not in GUARDS)
 		):
 			return false
 		var type: int = indexes[key]

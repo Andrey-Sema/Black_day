@@ -35,7 +35,11 @@ public:
 	// Misfortune.update runs once, before the first morale assessment.
 	void omen(double base,int64_t shock) {
 		if (w.tick != 1 || !chance(base)) return;
-		for (auto &s : w.squads) if (s.team == 0) s.shock += shock;
+		for (auto &s : w.squads) {
+			if (s.team != 0 || s.members.empty()) continue;
+			const auto &first = w.actors[size_t(s.members.front().id - 1)];
+			if (!(w.definitions[size_t(first.def_id)].tags & BattleEvents::UNDEAD)) s.shock += shock;
+		}
 	}
 
 	bool ignite(Vec at, double radius) {

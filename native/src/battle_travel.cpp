@@ -174,9 +174,13 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const bool flies = airborne(a);
 	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
-	if (defense.active && !flies && s.team == 1 && s.anchor.x < map.rear && point.x >= map.rear) {
-		if (const auto *m = entrance(i,point))
-			via = w.sections[size_t(m->target_section)].center - vec(map.half+a.radius+4,0);
+	if (defense.active && !flies && s.team == 1) {
+		const bool west = s.anchor.x < map.rear && point.x >= map.rear;
+		if (west || (s.anchor.x >= map.x && point.x < map.x)) {
+			if (const auto *m = entrance(i,point)) {
+				via = w.sections[size_t(m->target_section)].center + vec((west ? -1 : 1)*(map.half+a.radius+4),0);
+			}
+		}
 	}
 	// A completed ladder can redirect a distant column before any of its
 	// squads reserve a climbing slot. Breaches still compete on path length.
@@ -200,7 +204,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 			}
 		}
 	}
-	if (!flies) via = s.team == 1 && expedition.imported ? map.route(s.anchor,via,a.radius,danger,true) :
+	if (!flies) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
 			map.detour(s.anchor, via, a.radius);
 	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
@@ -233,7 +237,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 				}
 				return false;
 			}));
-	const bool wild = flies && w.combat.morale; // harpy is the only admitted flyer
+	const bool wild = w.combat.morale && (flies || (w.definitions[size_t(a.def_id)].tags & BattleEvents::WILD));
 	if (wild || scatter < 70.0 || transit) s.straggler_wait = 0;
 	else if (s.straggler_wait < 60) {
 		++s.straggler_wait;

@@ -1,6 +1,7 @@
 #include "battle_events.hpp"
 #include "native_siege_session.h"
 #include "battle_formation.hpp"
+#include "battle_queue.hpp"
 #include "battle_ring.hpp"
 
 #include <limits>
@@ -131,7 +132,9 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 		if (s.wall_section < 0 || o.patrol || o.direct || o.focus > 0 || o.task >= 0 ||
 				s.engine_ready > w.tick || (w.tick+s.key.id) % ladder.response) return false;
 		for (auto &m : w.machines) {
-			if (m.phase != M::ACCESS || m.target_section != s.wall_section ||
+			const bool occupied = m.target_section == s.wall_section ||
+					std::find(s.wall_modules.begin(),s.wall_modules.end(),m.target_section) != s.wall_modules.end();
+			if (m.phase != M::ACCESS || !occupied ||
 					w.tick < m.ready_at - m.period + ladder.push_delay) continue;
 			m.hp = 0;
 			m.phase = M::DESTROYED;
@@ -188,6 +191,14 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 		else {
 			Lane lane;
 			if (!occupy(index,size_t(section.key.id),lane)) w.aborted = true;
+			else if (expedition.imported) {
+				// WallGarrison.mount finishes the entry order immediately,
+				// before the remainder of this squad's normal thought pass.
+				o.marching = o.seeking = o.retreat = o.direct = o.every_tick = false;
+				o.target = o.focus = -1;
+				o.turn = {};
+				s.facing = -outward;
+			}
 		}
 		return false;
 	}
@@ -197,22 +208,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 	if (action == formation::APPROACH) {
 		move_anchor(index,entry,12.0);
 	} else if (action == formation::QUEUE) {
-		const auto extent = [&](size_t j) {
-			const auto &other = w.squads[j];
-			const auto &b = w.actors[size_t(other.members.front().id - 1)];
-			const auto files = orders[j].files;
-			const double spacing = roster[size_t(b.def_id)].spacing;
-			return formation::WaitingSquad{other.key.id,other.anchor,b.radius,double(files)*spacing,
-					b.radius + double((other.members.size()-1)/files)*spacing};
-		};
-		std::vector<formation::WaitingSquad> allies;
-		for (size_t j=0; j<w.squads.size(); ++j) {
-			const auto &other = w.squads[j];
-			if (j!=index && other.team==s.team && !other.members.empty() && !other.routed &&
-					other.wall_section<0 && orders[j].mode==2) allies.push_back(extent(j));
-		}
-		const auto spot = formation::waiting(extent(index),allies,entry,outward.x,map.bounds,false,ladder.gap,1,ladder.limit)
-				.clamp(w.combat.field_min,w.combat.field_max);
+		const auto spot = formation::line_up(*this,index,entry,outward.x,false);
 		if (s.anchor.distance_to(spot) > ladder.wait) move_anchor(index,spot,ladder.wait*0.5);
 		else {
 			o.mode = 2;

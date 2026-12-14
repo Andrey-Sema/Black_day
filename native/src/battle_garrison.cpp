@@ -34,7 +34,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	constexpr int slots = 8;
 	const auto places = wall_places;
 	auto &sq = w.squads[index];
-	if (sq.members.empty() || (sq.team != 0 && !defense.active) || sq.wall_section >= 0) return false;
+	if (sq.members.empty() || (sq.team != 0 && !defense.active && !expedition.imported) || sq.wall_section >= 0) return false;
 	const auto &s = w.sections[size_t(section)];
 	if (s.hp <= 0 || (s.captured && sq.team == 0) || s.tower_bonus) return false;
 	auto &actor = w.actors[size_t(sq.members.front().id - 1)];

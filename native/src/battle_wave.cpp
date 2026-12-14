@@ -1,6 +1,7 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
+#include "battle_queue.hpp"
 
 namespace blackday {
 using siege_shadow::vec;
@@ -12,10 +13,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() != 90 + 14 + 13 + n*4 + 17*5) return false;
+	if (p.size() < 90 + 14 + 13 + n*4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
 	int64_t at = 90;
 	auto read = [&](double high = 1000, double low = 0) {
+		if (at>=p.size()) { ok=false; return 0.0; }
 		const auto v = p[at++];
 		if (v >= low && v <= high) return v;
 		ok = false;
@@ -49,12 +51,24 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		t.pace = read(10);
 		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return false;
 	}
-	const M::Action actions[] = {M::RAM,M::ACCESS_WORK,M::LOB};
-	for (int k = 0; k < 5; ++k) {
+	q.cost[P::BALLISTA] = count(100000,1);
+	q.hp[P::BALLISTA] = count(100000,1);
+	q.battery_max = count(100);
+	q.per_battery = count(100,1);
+	q.turn = read(10000,1);
+	q.lane_span = read(10000,1);
+	d.melee_factor = read(10);
+	for (size_t j=1;j<size_t(d.wave_count);++j) {
+		q.dice[j] = uint64_t(count(4294967295LL));
+		q.dice[j] |= uint64_t(count(4294967295LL))<<32;
+	}
+	if (!ok) return false;
+	const M::Action actions[] = {M::RAM,M::ACCESS_WORK,M::LOB,M::CAMP,M::CAMP,M::BOLT};
+	for (int k = 0; k < 6; ++k) {
 		auto &m = d.machines[size_t(k)];
 		const auto *v = p.ptr()+at;
 		at += 17;
-		if (k < 3) {
+		if (k < 3 || k == P::BALLISTA) {
 			if (!decode_machine(m,v) || m.action != actions[k] || int64_t(v[4]) != q.hp[size_t(k)]) return false;
 		} else {
 			for (int j = 0; j < 17; ++j) if (!(std::abs(v[j]) <= (j == 7 ? 4294967295.0 : 100000.0))) return false;
@@ -64,6 +78,23 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			m.wood = v[6] != 0;
 		}
 	}
+	for (auto &aid : d.aid) {
+		aid.period = count(1000000,1);
+		aid.chance = read(1);
+		const auto groups = count(n);
+		if (!ok || end / aid.period > 512) return false;
+		for (int64_t j=0;j<groups;++j) {
+			const auto k = count(n-1);
+			const auto total = count(10);
+			if (!ok || d.troops[size_t(k)].type < 0 || k==P::CREW) return false;
+			aid.roster.emplace_back(k,total);
+		}
+		for (int64_t t=aid.period;t<=end;t+=aid.period) {
+			const auto low = uint64_t(count(4294967295LL));
+			aid.dice.push_back(low | (uint64_t(count(4294967295LL))<<32));
+		}
+	}
+	if (!ok || at != p.size()) return false;
 	if (!d.wave.make(d,w,map)) return true; // inspection only for an unsupported strategy
 	size_t population = w.actors.size();
 	for (const auto &e : d.wave.entries) {
@@ -82,17 +113,63 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	d.budget = plan.budget;
 	d.spent = plan.spent;
 	d.west_spent = plan.western;
-	d.waves = 1;
+	++d.waves;
+	d.split = {};
+	d.split.origin = plan.main;
+	d.split.target = plan.split_lane;
 	d.next = plan.next_wave;
 	w.siege_rules.engine_rate += plan.rate;
+	return deploy_groups(plan.entries,true);
+}
+
+bool NativeSiegeSession::Core::aid_groups() {
+	auto &d = defense;
+	for (size_t k=0;k<d.aid.size();++k) {
+		const bool crown = k==1;
+		const auto &aid = d.aid[k];
+		if (w.tick % aid.period || (crown && !d.reserves)) continue;
+		if (size_t(w.tick/aid.period) > aid.dice.size()) return false;
+		auto dice = aid.dice[size_t(w.tick/aid.period-1)];
+		if (BattleEvents::fraction(dice,(1442695040888963407ULL << 1) | 1) >= aid.chance) continue;
+		const auto lane = d.wave.main;
+		const auto front = map.x+map.half+(crown ? 760.0 : 260.0);
+		const auto edge = map.bounds.get_end().x-60.0;
+		const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
+		std::vector<P::Entry> groups;
+		for (auto [kind,count] : aid.roster) {
+			const auto type = d.troops[size_t(kind)].type;
+			const bool ranged = w.definitions[size_t(type)].tags & BattleEvents::RANGED;
+			for (int64_t i=0;i<count;++i) {
+				const auto order = groups.size();
+				const auto rally = front+(crown ? (ranged ? 80.0 : 0.0) : double(order/4)*80);
+				const auto y = map.front[size_t(lane)].middle()+(crown ? (double(i)-double(count-1)*0.5)*100 :
+						(double(order%4)-1.5)*110);
+				const auto point = vec(std::min(edge,rally+shift),y).clamp(map.bounds.position,map.bounds.get_end());
+				groups.push_back({false,kind,lane,point,rally,0,-1});
+			}
+		}
+		if (groups.empty()) continue;
+		if (!deploy_groups(groups,false)) return false;
+		if (crown) --d.reserves;
+	}
+	return true;
+}
+
+bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered) {
+	auto &d = defense;
+	const auto &plan = d.wave;
+	const auto start = w.squads.size();
 	const auto &buildings = plan.buildings;
 	const auto smith = std::find(buildings.begin(),buildings.end(),1) != buildings.end();
 	const auto guild = std::find(buildings.begin(),buildings.end(),4) != buildings.end();
-	for (const auto &e : plan.entries) {
+	for (size_t index=0;index<entries.size();++index) {
+		const auto &e = entries[index];
+		const bool tracked = ordered && index < plan.east && plan.split_lane >= 0;
 		if (e.engine) {
 			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
 			m.key = {int64_t(w.machines.size()),w.generation};
 			m.target_section = e.lane;
+			if (tracked && m.action != M::BOLT && m.action != M::LOB) d.split.machines.push_back(w.machines.size()-1);
 			m.position = e.point;
 			m.hp = e.hp;
 			m.bearers = e.crew;
@@ -102,8 +179,9 @@ bool NativeSiegeSession::Core::deploy_opening() {
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		if (!enlist(size_t(type.type),e.point,stats.size) || !talk.enlist(w,size_t(type.type))) return false;
+		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size) || !talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
+		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
 		s.spirit.initial = stats.size;
 		s.spirit.baseline = type.morale;
 		auto &march = orders.back().wave;
@@ -135,7 +213,18 @@ bool NativeSiegeSession::Core::deploy_opening() {
 			a.hp = a.max_hp = a.max_hp*d.bonus_hp/100;
 		}
 	}
+	if (w.squads.size()>start && (!ordered || d.waves>1))
+		talk.note(ordered ? w.squads.size()-1 : start,NativeTalk::REINFORCE);
 	return true;
+}
+
+bool NativeDefense::Split::triggered(const BattleState &w,double x,bool deadline) const {
+	if (target<0) return false;
+	for (auto i : soldiers) {
+		const auto &s = w.squads[i];
+		if (!s.routed && !s.members.empty() && (deadline || s.anchor.x<=x)) return true;
+	}
+	return false;
 }
 
 void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
@@ -152,16 +241,32 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 	if (decide) {
 		s.think_now = false;
 		s.thought_pass = s.thought_tick = w.tick;
-		o.mode = 0;
 		o.every_tick = true;
 	}
-	if (rear && s.carried_engine < 0) {
+	if (s.wall_section < 0 && s.anchor.x >= map.x && s.anchor.x < map.x+defense.wait+240 && (d.tags & BattleEvents::SAPPER)) {
+		const BattleTrap *target = nullptr;
+		double gap = 230*230;
+		for (const auto &trap : w.traps) {
+			if (trap.hp<=0 || trap.mode==BattleTrap::MINE || (trap.position.x<map.x && trap.position.x>map.rear)) continue;
+			const auto cost = trap.position.distance_squared_to(s.anchor);
+			if (cost>=gap) continue;
+			target = &trap;
+			gap = cost;
+		}
+		if (target) {
+			move_anchor(i,target->position,8);
+			return;
+		}
+	}
+	if (!march.formed && s.carried_engine < 0) {
 		const bool mounted = s.wall_section >= 0;
-		const bool outside = s.anchor.x < map.rear;
+		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
 		const bool entry = outside && entrance(i,vec(keep.x,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
 		if (!outside && !mounted && decide && storm_keep(i)) return;
-		if (mounted || entry || !outside) {
+		// A destroyed ladder changes the waypoint immediately. The next
+		// full decision, not this continuation, reassigns the escort.
+		if (mounted || entry || !outside || (!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
 				const auto offset = (w.tick+s.key.id)%10;
@@ -174,10 +279,20 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				fight(i,decide);
 				return;
 			}
+			o.mode = 0;
 			s.think_now = s.wall_section >= 0 && s.wall_since == w.tick;
-			if (s.wall_section < 0) move_anchor(i,keep,0);
+			if (s.wall_section < 0) {
+				// SquadAI._no_target after dismount: already inside on the
+				// eastern lane, carry a straight advance until the next decision.
+				if (decide) o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+				move_anchor(i,o.destination,0);
+			}
 			return;
 		}
+	}
+	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
+		march.formed = false;
+		march.pace = 1;
 	}
 	if (march.formed) {
 		move_anchor(i,march.marker,3);
@@ -188,13 +303,18 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		move_anchor(i,lane.center-s.facing*real_t(map.half+m.reach),4);
 	} else if (rear) {
 		auto point = w.sections[size_t(march.lane)].center-vec(map.half+a.radius+3,0);
-		if (std::abs(point.y-s.anchor.y) < map.span) point.y = s.anchor.y;
+		if (std::abs(point.y-s.anchor.y) < defense.rules.lane_span) point.y = s.anchor.y;
 		if (d.tags & BattleEvents::RANGED) point.x -= real_t(d.reach*0.60);
 		else if (d.tags & BattleEvents::CAVALRY) point.x -= 160;
-		move_anchor(i,point,2.5);
+		point = formation::line_up(*this,i,point,-1,true);
+		if (dist(s.anchor,point) <= 5) {
+			o.mode = 2;
+			s.facing = vec(1,0);
+		} else move_anchor(i,point,2.5);
 	} else if (d.tags & BattleEvents::RANGED) {
 		o.every_tick = false;
-		move_anchor(i,keep,0);
+		o.destination = keep;
+		move_anchor(i,o.destination,0);
 	} else {
 		double best = siege_shadow::inf;
 		auto goal = vec(map.x+defense.wait,s.anchor.y);
@@ -209,19 +329,40 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (m.action == M::ACCESS_WORK) {
 				const auto &shape = roster[size_t(a.def_id)];
 				const auto ranks = (s.members.size()-1)/o.files;
-				goal = m.position + vec(30+double(ranks)*shape.spacing,0);
+				goal = m.position + vec(30+a.radius+double(ranks)*shape.spacing,0);
+				const auto landing = w.sections[size_t(m.target_section)].center + vec(map.half+a.radius+4,0);
+				if (goal.x-landing.x < 120) goal = landing;
 				continue;
 			}
 			double edge = map.x+defense.wait;
 			for (const auto &t : w.towers) {
-				if (t.damage <= 0 || t.hp <= 0) continue;
+				if (t.damage <= 0 || t.hp <= 0 || t.masked || (!t.on_field && w.sections[size_t(t.section)].captured)) continue;
 				const auto rise = std::abs(double(t.position.y)-m.position.y);
 				const auto range = t.reach + 30;
-				if (rise < range) edge = std::max(edge,t.position.x+std::sqrt(range*range-rise*rise));
+				if (rise >= range) continue;
+				const auto half = std::sqrt(range*range-rise*rise);
+				if (!t.sector) {
+					edge = std::max(edge,t.position.x+half);
+					continue;
+				}
+				// EngineRoute._reach_end: a sector is probed inward in 16 px steps.
+				for (auto x=t.position.x+half;x>=t.position.x-half;x-=16) {
+					const auto point = vec(x,m.position.y);
+					if (t.on_field && (turrets.court.has_point(point) ||
+							siege_shadow::Map::entry(turrets.court,t.position,point)>=0)) continue;
+					const auto delta = point-t.position;
+					if (delta.length_squared()>=1 && delta.normalized().dot(t.facing)<t.arc_cos) continue;
+					edge = std::max(edge,x+15);
+					break;
+				}
 			}
 			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y);
 		}
-		move_anchor(i,goal,2.5);
+		goal = formation::line_up(*this,i,goal,1,false);
+		if (dist(s.anchor,goal) <= 5) {
+			o.mode = 2;
+			s.facing = vec(-1,0);
+		} else move_anchor(i,goal,2.5);
 	}
 }
 

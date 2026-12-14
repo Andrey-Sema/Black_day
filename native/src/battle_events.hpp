@@ -23,7 +23,9 @@ public:
 		GUNPOWDER = 64, ELITE = 128, UNDEAD = 256, FLYER = 512, RANGED = 1024,
 		MAGE = 2048, MAGIC_FIRE = 4096, PATRIARCH = 8192, MAGIC_FROST = 16384,
 		MAGIC_CURSE = 32768, GRENADE = 65536, HUNTER = 131072, SAPPER = 262144,
-		VITAL = 524288, LEADER = 1048576, FEAR = 2097152
+		VITAL = 524288, LEADER = 1048576, FEAR = 2097152,
+		FAST = 1ULL << 22, ENGINE = 1ULL << 23, SPECIALIST = 1ULL << 24,
+		WILD = 1ULL << 25, SABOTEUR = 1ULL << 26, BURROWER = 1ULL << 27
 	};
 
 	explicit BattleEvents(BattleState &state) : w(state) {}
@@ -70,14 +72,18 @@ private:
 
 	// PCG-XSH-RR 64/32. The unsigned transition wraps, just as in Godot.
 	// rng_inc is the actual odd stream increment, not the seed or sequence.
-	uint32_t next() {
-		const uint64_t old = w.rng_state;
-		w.rng_state = old * 6364136223846793005ULL + w.rng_inc;
+	uint32_t next() { return draw(w.rng_state,w.rng_inc); }
+
+public:
+	static uint32_t draw(uint64_t &state, uint64_t inc) {
+		const uint64_t old = state;
+		state = old * 6364136223846793005ULL + inc;
 		const uint32_t bits = uint32_t(((old >> 18) ^ old) >> 27);
 		const uint32_t shift = uint32_t(old >> 59);
 		return (bits >> shift) | (bits << ((0u - shift) & 31));
 	}
 
+private:
 	uint32_t bounded(uint32_t bound) {
 		const uint32_t threshold = (0u - bound) % bound;
 		uint32_t value;
@@ -87,14 +93,18 @@ private:
 		return value % bound;
 	}
 
-	float fraction() {
-		const uint32_t sample = next();
+	float fraction() { return fraction(w.rng_state,w.rng_inc); }
+
+public:
+	static float fraction(uint64_t &state, uint64_t inc) {
+		const uint32_t sample = draw(state,inc);
 		if (!sample) return 0;
 		int power = -32;
 		for (uint32_t mask = 1u << 31; (sample & mask) == 0; mask >>= 1) --power;
-		return std::ldexp(float(next() | 0x80000001u), power);
+		return std::ldexp(float(draw(state,inc) | 0x80000001u), power);
 	}
 
+private:
 	bool roll(int64_t chance) { return chance > 0 && bounded(100) < chance; }
 
 	public:

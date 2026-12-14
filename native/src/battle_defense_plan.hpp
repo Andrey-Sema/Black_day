@@ -8,7 +8,7 @@
 namespace blackday {
 struct NativeDefense;
 struct DefensePlan {
-	enum Machine { RAM, LADDER, CATAPULT, TENT, BUILDING };
+	enum Machine { RAM, LADDER, CATAPULT, TENT, BUILDING, BALLISTA };
 	enum Troop { SAPPER, CREW, SWORD, RONDASH, CROSSBOW, MILITIA, ARCHER };
 	struct Tent { int64_t branch, level, cost; };
 	struct Entry {
@@ -24,6 +24,8 @@ struct DefensePlan {
 	std::vector<Entry> entries;
 	int64_t budget = 0, spent = 0, western = 0, camp = 0, stakes = 0, rate = 0;
 	int64_t main = 0, next_wave = 0, shape = 0;
+	int64_t split_lane = -1;
+	size_t east = 0;
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };
@@ -33,8 +35,10 @@ struct DefenseRules {
 	int64_t levels = 0, tent_hp = 0, gain = 0, works_hp = 0, depth = 0, reload = 0;
 	int64_t approach = 0, interval = 0, speed = 0, catapults = 0, ruse = 0;
 	int64_t split = 0, battery = 0, captains = 0, intel = 0, vigor = 0, types = 0;
-	uint64_t dice = 0;
-	std::array<int64_t,3> cost{}, hp{};
+	std::array<uint64_t,6> dice{};
+	int64_t battery_max = 0, per_battery = 0;
+	double turn = 0, lane_span = 0;
+	std::array<int64_t,6> cost{}, hp{};
 	std::array<int64_t,7> troops{};
 	std::array<int64_t,18> muster{};
 	bool load(const godot::PackedFloat64Array &p);

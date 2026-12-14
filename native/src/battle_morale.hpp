@@ -34,7 +34,7 @@ struct SpiritRules {
 	int64_t drum_support = 0;
 	double drum_range = 0;
 	double flank_range = 0;
-	int64_t flank_pressure = 0;
+	int64_t flank_pressure = 0, fear_pressure = 0, undead_fear_pressure = 0;
 	int64_t attacker_resolve_percent = 0;
 	int64_t rally_ticks = 0;
 	double rally_distance = 0;

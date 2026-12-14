@@ -116,7 +116,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		move_column(i,decide);
 		return;
 	}
-	if (decide && expedition.enabled && step_access(i)) return;
+	if (decide && (expedition.enabled || defense.active) && step_access(i)) return;
 	if (decide && approach_wall(i)) return;
 	if (o.task > 0) {
 		intercept_engine(i);
@@ -213,7 +213,7 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 	}
 	double reach = (ranged ? 22.0 : d.reach + max_radius) + a.radius;
 	const auto group = size_t(a.squad_id-1);
-	if (!ranged && orders[group].wave.lane >= 0) {
+	if (!ranged && (orders[group].wave.lane >= 0 || orders[group].patrol)) {
 		reach += 50;
 		const auto mode = orders[group].mode;
 		const bool flanking = motion[size_t(a.key.id-1)].flank_until > w.tick;
@@ -228,8 +228,10 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 	for (auto j : bodies.query(a.position, reach + a.radius + max_radius + 1)) {
 		const auto &b = w.actors[j];
 		if (!b.alive || b.team == a.team) continue;
-		const double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
-		if (distance > reach || distance > best || (distance == best && b.key.id >= result) ||
+		double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
+		if (distance > reach) continue;
+		if (w.combat.morale && (w.definitions[size_t(b.def_id)].tags & BattleEvents::SABOTEUR)) distance -= 45.0;
+		if (distance > best || (distance == best && b.key.id >= result) ||
 				a.z != b.z || map.blocked(a.position, b.position, a.z)) continue;
 		best = distance;
 		result = b.key.id;
@@ -257,7 +259,8 @@ bool NativeSiegeSession::Core::assault(size_t i, bool attacking) {
 				motion[i].attacking = true;
 				if (a.cooldown_ticks) return true;
 				a.cooldown_ticks = d.attack_interval;
-				const auto damage = std::max<int64_t>(1,int64_t(std::round(double(d.damage) * expedition.melee_factor)));
+				const double factor = defense.active ? defense.melee_factor : expedition.melee_factor;
+				const auto damage = std::max<int64_t>(1,int64_t(std::round(double(d.damage) * factor)));
 				t.hp = std::max<int64_t>(0,t.hp-damage);
 				return t.hp || turret_obstacles(false);
 			}
@@ -323,6 +326,9 @@ bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
 		return true;
 	};
 	auto land = [&](BattleState &, BattleSquad &squad, BattleSection &) {
+		// Keep IDs stable for projectiles. Squads removed on earlier ticks are not
+		// a garrison anymore; freshly killed members still count until compact().
+		if (squad.members.empty()) return true;
 		return squad.wall_section >= 0 && size_t(squad.wall_section) < w.sections.size() &&
 				dismount(squad, w.sections[size_t(squad.wall_section)]);
 	};
@@ -415,7 +421,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		a.target_id = focused(a, o.focus);
 		target = alive(a.target_id);
 	} else if (due(w.tick, a.key.id, 10) || (!target && (a.target_id != -1 ||
-			(!ranged && (o.wave.lane < 0 || o.mode == 1 || o.mode == 3))))) {
+			(!ranged && ((o.wave.lane < 0 && !o.patrol) || o.mode == 1 || o.mode == 3))))) {
 		a.target_id = choose(a, o.target);
 		target = alive(a.target_id);
 	}
@@ -450,7 +456,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	} else if (ranged) {
 		m.moving = !follow(i, point);
 		if (!m.moving && !assault(i, attacking)) return false;
-	} else if (target && (o.focus > 0 || o.seeking || o.wave.lane >= 0) && o.mode != 3 && a.z == target->z &&
+	} else if (target && (o.focus > 0 || o.seeking || o.patrol || o.wave.lane >= 0) && o.mode != 3 && a.z == target->z &&
 			!((d.tags & BattleEvents::BRACE) && (w.definitions[size_t(target->def_id)].tags & BattleEvents::CAVALRY)) &&
 			!map.blocked(a.position, target->position, a.z)) {
 		m.moving = !approach(i, *target, point);
@@ -563,7 +569,31 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		operate_gate(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE);
 	}
 	if (expedition.enabled) respond();
-	if (defense.active && w.tick == 1 && !deploy_opening()) { w.aborted = true; return false; }
+	if (defense.active) {
+		auto &r = defense.split;
+		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
+		if (r.triggered(w,map.x+defense.rules.turn,last)) {
+			int group=0, engine=0;
+			for (auto i : r.soldiers) {
+				auto &order = orders[i].wave;
+				const auto &s = w.squads[i];
+				if (s.routed || s.members.empty() || s.wall_section >= 0 || order.lane != r.origin || !(++group%2)) continue;
+				order.lane = r.target;
+				order.marker.y += w.sections[size_t(r.target)].center.y-w.sections[size_t(r.origin)].center.y;
+			}
+			for (auto i : r.machines) {
+				auto &m = w.machines[i];
+				if (m.phase != BattleMachine::APPROACH) continue;
+				if (++engine%2 == 0 && m.target_section == r.origin) m.target_section = r.target;
+			}
+			r.target = -1;
+		}
+		if (defense.waves && !aid_groups()) { w.aborted = true; return false; }
+		if (w.tick == defense.next && defense.waves < defense.wave_count && !deploy_opening()) {
+			w.aborted = true;
+			return false;
+		}
+	}
 	if (!assess_morale()) {
 		w.aborted = true;
 		return false;
@@ -606,7 +636,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		else a.run_ticks = std::max<int64_t>(0, a.run_ticks - 4);
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
-	if (expedition.imported) danger.refresh(w,map.x);
+	if (expedition.imported || defense.active) danger.refresh(w,map.x);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;

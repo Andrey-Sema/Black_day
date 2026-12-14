@@ -4,7 +4,9 @@ extends RefCounted
 const TROOPS: Array[StringName] = [
 	&"sapper", &"spearman", &"swordsman", &"rondashier", &"crossbowman", &"militia", &"archer"
 ]
-const ENGINES: Array[StringName] = [&"ram", &"ladder", &"catapult", &"tent", &"camp_works"]
+const ENGINES: Array[StringName] = [
+	&"ram", &"ladder", &"catapult", &"tent", &"camp_works", &"ballista"
+]
 
 
 static func kinds() -> Array[StringName]:
@@ -158,6 +160,28 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			)
 		)
 	tables[0] = defs
+	var tactic := world.db.rules.stratagems
+	var bolt := &"ballista"
+	out.append_array(
+		PackedFloat64Array(
+			[
+				DataConvert.to_int(d.rules.engine_cost.get(String(bolt), -1)),
+				world.siege.catalog.machines[bolt].hp,
+				tactic.battery_engines[d.difficulty],
+				tactic.battery_towers,
+				tactic.ruse_turn_distance,
+				world.siege.catalog.number("section_depth"),
+				world.siege.catalog.number("melee_engine_damage")
+			]
+		)
+	)
+	# Seeds are static inputs. Whether and how a ruse is used is decided at
+	# the live purchase boundary, not by stepping ahead in the campaign.
+	for wave in range(1, d.wave_count):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([world.rng_seed, "ruse", wave, d.difficulty])
+		out.append(rng.state & 0xffffffff)
+		out.append((rng.state >> 32) & 0xffffffff)
 	for kind in ENGINES:
 		var m := SiegeMachine.new(
 			1,
@@ -166,4 +190,28 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			Vector2(world.siege.fortress.x + 100, world.bounds.get_center().y)
 		)
 		SiegeSession.Towers.append_machine(m, out)
+	for label_id: String in ["mercenaries", "necronomicon"]:
+		var crown := label_id == "necronomicon"
+		var period := tactic.necronomicon_period_ticks if crown else tactic.mercenary_period_ticks
+		var chance := tactic.necronomicon_chance if crown else tactic.mercenary_chance
+		var groups := tactic.crown_reserve_squads if crown else tactic.mercenary_squads
+		var sorted := groups.keys()
+		sorted.sort()
+		var list := kinds()
+		if period < 1 or world.siege.assault_end / period > 512:
+			return PackedFloat64Array()
+		out.append_array(PackedFloat64Array([period, chance, sorted.size()]))
+		for name: String in sorted:
+			var kind := StringName(name)
+			if not list.has(kind):
+				return PackedFloat64Array()
+			out.append(list.find(kind))
+			out.append(DataConvert.to_int(groups[name]))
+		# PCG stream initializers only: no event outcome, victim, lane, ID or
+		# live disposition is sampled or predicted during import.
+		for tick in range(period, world.siege.assault_end + 1, period):
+			var random := RandomNumberGenerator.new()
+			random.seed = hash([world.rng_seed, label_id, tick])
+			out.append(random.state & 0xffffffff)
+			out.append((random.state >> 32) & 0xffffffff)
 	return out

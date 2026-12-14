@@ -148,7 +148,7 @@ func test_camp_and_first_two_front_purchases_against_real_director() -> void:
 	assert_true(Recorder.new().capture(source, GEN) == owner.snapshot())
 
 
-func test_first_wave_march_and_bearers_under_fire() -> void:
+func test_both_fronts_repeated_purchases_and_reserves() -> void:
 	var source := _defense()
 	var original := Recorder.new().capture(source, GEN)
 	var owner := SiegeSession.start_defense(source, GEN)
@@ -159,10 +159,10 @@ func test_first_wave_march_and_bearers_under_fire() -> void:
 		fail("First wave unsupported")
 		return
 	var reference := _defense()
-	for i in 685:
+	for i in 1370:
 		reference.step()
 		if not owner.step() or owner.snapshot() != Recorder.new().capture(reference, GEN):
-			fail("First wave mismatch: tick %d" % (i + 1))
+			fail("Defense mismatch: tick %d" % (i + 1))
 			return
 		if i == 0:
 			assert_eq(reference.units.size(), 132)
@@ -174,8 +174,23 @@ func test_first_wave_march_and_bearers_under_fire() -> void:
 		if i == 599:
 			assert_eq(reference.get_squad(17).wall_section, -1)
 			assert_eq(reference.get_squad(18).wall_section, 60)
-	assert_true(reference.get_squad(17).target_squad_id > 0)
-	assert_false(reference.siege.machines[4].active())
+		if i == 684:
+			assert_true(reference.get_squad(17).target_squad_id > 0)
+			assert_false(reference.siege.machines[4].active())
+			assert_eq(reference.tick + 1, reference.commander.next_wave)
+		if i == 685:
+			assert_eq(reference.commander.waves, 2)
+			assert_eq(reference.commander.spent, 2570)
+			assert_eq(reference.commander.west_spent, 1390)
+			assert_eq(reference.commander.ruses.target, 5)
+			assert_eq(reference.siege.crown_reserves_left, 3)
+		if i == 1099:
+			assert_eq(reference.siege.crown_reserves_left, 2)
+		if i == 1259:
+			assert_eq(reference.get_squad(15).wall_section, 8)
+			assert_eq(reference.siege.crown_reserves_left, 1)
+	assert_eq(reference.get_squad(15).wall_section, -1)
+	assert_true(reference.commander.ruses.turned)
 	assert_eq(reference.tick + 1, reference.commander.next_wave)
 	var before := owner.snapshot()
 	assert_false(owner.step())

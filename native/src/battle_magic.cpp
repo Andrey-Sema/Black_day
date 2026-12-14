@@ -67,7 +67,7 @@ bool NativeSiegeSession::Core::configure_magic(const F &data) {
 			case M::CURSE: d.tags |= E::MAGE | E::MAGIC_CURSE; break;
 			case M::PATRIARCH: d.tags |= E::MAGE | E::MAGIC_FIRE | E::PATRIARCH; break;
 			case M::ARROWS: case M::FAITH: break;
-			case M::HUNTER: d.tags |= E::HUNTER | (1ULL << 22); break; // specialist
+			case M::HUNTER: d.tags |= E::HUNTER | E::SPECIALIST; break;
 			default: return false;
 		}
 		if (d.tags & E::MAGE) d.tags |= E::VITAL;
