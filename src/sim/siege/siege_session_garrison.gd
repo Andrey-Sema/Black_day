@@ -14,7 +14,8 @@ static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedF
 		[
 			WallPlaces.count(siege),
 			FieldWorks.SOLDIERS_PER_ROW,
-			siege.catalog.number("wall_shooter_reach")
+			siege.catalog.number("wall_shooter_reach"),
+			siege.catalog.number("wall_spacing")
 		]
 	)
 	var reserved: Dictionary[int, bool] = {}
@@ -31,21 +32,24 @@ static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedF
 			return PackedFloat64Array()
 		var spawn: Array = spawns[id - 1]
 		if (
-			(spawn.size() != 3 and (spawn.size() != 4 or spawn[3] != 1))
+			(spawn.size() != 3 and (spawn.size() != 4 or not spawn[3] is int))
 			or spawn[1] != 0
 			or section < 0
 			or siege.fortress.segment(section) == null
 		):
 			return PackedFloat64Array()
 		var lane := siege.fortress.segment(section)
+		var members: int = spawn[3] if spawn.size() == 4 else 1
+		if members < 1:
+			return PackedFloat64Array()
 		var count: int = loads.get(section, 0)
 		if siege.fortress.ring != null:
 			if count > 0 or not WallPlaces.eligible(lane):
 				return PackedFloat64Array()
-		elif count >= siege.works.rampart_capacity(lane):
+		elif count + members > siege.works.rampart_capacity(lane):
 			return PackedFloat64Array()
 		reserved[id] = true
-		loads[section] = count + 1
+		loads[section] = count + members
 		result.append(id)
 		result.append(section)
 	return result

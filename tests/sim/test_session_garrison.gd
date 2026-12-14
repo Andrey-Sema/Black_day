@@ -31,7 +31,7 @@ func _reference(db: GameDB, spawns: Array, posts: Array, balanced: bool) -> SimW
 			team,
 			row[2] as Vector2,
 			Vector2.RIGHT if team == 0 else Vector2.LEFT,
-			1
+			row[3] as int if row.size() == 4 else 1
 		)
 		group.stance = SimSquad.Stance.HOLD_GROUND
 	for post: Array in posts:
@@ -137,13 +137,18 @@ func test_garrison_shoots_from_elevation() -> void:
 
 
 func test_garrison_lands_beside_occupied_ground_after_breach() -> void:
+	for count: int in [1, 4, 7, 8]:
+		_drop_guard(count)
+
+
+func _drop_guard(count: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(20)
 	var wall := SiegeBattle.new(db.siege, BattleSetup.FIELD).fortress
 	var desired := wall.face(wall.segments[1], 0, 18.0 + db.units[&"militia"].radius)
 	var spawns: Array = [
-		[&"militia", 0, Vector2(500, 170)],
+		[&"militia", 0, Vector2(500, 170), count],
 		[&"militia", 0, desired],
 		[&"militia", 1, Vector2(1840, 190)]
 	]
@@ -177,3 +182,37 @@ func test_garrison_lands_beside_occupied_ground_after_breach() -> void:
 		if (breach_tick > 0 and w.tick >= breach_tick + 10) or w.siege.winner != -1:
 			break
 	assert_true(breach_tick > 0)
+
+
+func test_garrison_two_companies_share_eight_places_but_not_nine() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var spawns := [
+		[&"archer", 0, Vector2(580, 170), 3],
+		[&"archer", 0, Vector2(590, 194), 5],
+		[&"militia", 1, Vector2(1320, 180), 8]
+	]
+	for posts: Array in [[[1, 1], [2, 1]], [[2, 1], [1, 1]]]:
+		var w := _reference(db, spawns, posts, true)
+		var owner := SiegeSession.start(db, 71, GENERATION, spawns, 550, true, {"garrison": posts})
+		assert_true(owner != null)
+		if owner == null:
+			return
+		var recorder := Recorder.new()
+		for i in 120:
+			if not _match(w, owner, recorder):
+				return
+			if w.siege.winner != -1:
+				break
+			w.step()
+			assert_true(owner.step())
+	spawns[0][3] = 4
+	assert_true(
+		(
+			SiegeSession.start(
+				db, 71, GENERATION, spawns, 550, true, {"garrison": [[1, 1], [2, 1]]}
+			)
+			== null
+		)
+	)

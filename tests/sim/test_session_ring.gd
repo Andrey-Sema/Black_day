@@ -10,6 +10,9 @@ const SAFE := [[&"militia", 0, Vector2(560, 600)], [&"militia", 1, Vector2(1920,
 
 func _reference(db: GameDB, act: int, spawns: Array, posts: Array) -> SimWorld:
 	var w := SimWorld.new(db, 71, db.siege.march_field(true, true))
+	w.native = null
+	w.soldier_batch = null
+	w.grid.target_mirror = null
 	w.attacker_controlled = true
 	w.siege = SiegeBattle.new(db.siege, w.bounds)
 	w.siege.fortress.reshape(db.siege, act)
@@ -17,7 +20,13 @@ func _reference(db: GameDB, act: int, spawns: Array, posts: Array) -> SimWorld:
 	for row: Array in spawns:
 		var team: int = row[1]
 		var facing := Vector2.RIGHT if team == 0 else Vector2.LEFT
-		var group := w.spawn_squad(row[0] as StringName, team, row[2] as Vector2, facing, 1)
+		var group := w.spawn_squad(
+			row[0] as StringName,
+			team,
+			row[2] as Vector2,
+			facing,
+			row[3] as int if row.size() == 4 else 1
+		)
 		group.stance = SimSquad.Stance.HOLD_GROUND
 	for post: Array in posts:
 		var sq: int = post[0]
@@ -122,6 +131,11 @@ func test_ring_posts_faces_and_corner_conflict() -> void:
 
 
 func test_breach_and_drop_on_both_fronts() -> void:
+	for count: int in [1, 4, 8]:
+		_check_breach(count)
+
+
+func _check_breach(count: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(20)
@@ -129,7 +143,7 @@ func test_breach_and_drop_on_both_fronts() -> void:
 	var rear := wall.segments.size() + wall.ring.side_pieces
 	for id: int in [5, 12, rear + 12]:
 		var piece := wall.segment(id)
-		var spawns: Array = [SAFE[0]]
+		var spawns: Array = [[&"militia", 0, Vector2(560, 600), count]]
 		var center := wall.center(piece)
 		var outward := wall.outward(piece)
 		for dx: float in [16.0, 45.0]:
@@ -208,3 +222,31 @@ func test_ring_bootstrap_rejects_unrepresentable_setups() -> void:
 		{"ring": true, "towers": [[5, &"arrow"]]}
 	]:
 		assert_true(SiegeSession.start(db, 71, GENERATION, SAFE, 1100, false, bad) == null)
+
+
+func test_ring_spreads_uneven_guards_across_opposite_runs() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var wall := _reference(db, 1, SAFE, []).siege.fortress
+	var north := wall.segments.size()
+	var rear := north + wall.ring.side_pieces
+	var south := rear + wall.ring.rear_sections().size()
+	var troops: Array = []
+	for i in 4:
+		troops.append([&"militia", 0, Vector2(500 + i * 40, 550), [3, 5, 6, 7][i]])
+	troops.append(SAFE[1])
+	var posts := [[1, 4], [2, north + 5], [3, rear + 12], [4, south + 3]]
+	var w := _reference(db, 1, troops, posts)
+	var owner := SiegeSession.start(
+		db, 71, GENERATION, troops, 1100, false, {"ring": true, "act": 1, "garrison": posts}
+	)
+	assert_true(owner != null)
+	if owner == null:
+		return
+	var recorder := Recorder.new()
+	for i in 30:
+		if not _match(w, owner, recorder, "uneven pairs"):
+			return
+		w.step()
+		assert_true(owner.step())

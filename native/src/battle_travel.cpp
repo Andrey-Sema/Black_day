@@ -10,7 +10,7 @@ using siege_shadow::clip;
 // autonomous route (e.g. embarkation or sortie combat) into a plain Move.
 bool NativeSiegeSession::Core::clear_lane(int64_t id) {
 	const auto *a = first(id);
-	if (!a || a->team != 1 || map.west) return false;
+	if (!a || a->team != 1 || map.west || airborne(*a)) return false;
 	const auto &s = w.squads[size_t(id - 1)];
 	const auto &g = map.front[size_t(gate)];
 	if (s.anchor.y != g.middle() || s.anchor.x <= map.x || s.wall_section >= 0 ||
@@ -21,7 +21,7 @@ bool NativeSiegeSession::Core::clear_lane(int64_t id) {
 	}
 	for (const auto &group : w.squads) {
 		if (group.members.empty()) continue;
-		if (orders[size_t(group.key.id - 1)].marching) return false;
+		if (orders[size_t(group.key.id - 1)].focus > 0 || orders[size_t(group.key.id - 1)].marching) return false;
 		if (group.key.id == id) {
 			for (const auto &key : s.members) {
 				if (w.actors[size_t(key.id - 1)].engaged_ticks) return false;
@@ -56,7 +56,7 @@ bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point) {
 	const auto axis = point - s.anchor;
 	for (const auto &other : w.squads) {
 		if (other.members.empty() || other.key.id == id) continue;
-		if (orders[size_t(other.key.id - 1)].marching) return false;
+		if (orders[size_t(other.key.id - 1)].focus > 0 || orders[size_t(other.key.id - 1)].marching) return false;
 		const auto t = clip((other.anchor - s.anchor).dot(axis) / double(axis.length_squared()), 0, 1);
 		if (other.anchor.distance_to(s.anchor + axis * real_t(t)) <= 220.0 + clearance) return false;
 	}
@@ -84,6 +84,7 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 	auto &s = w.squads[i];
 	auto &o = orders[i];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const int64_t elapsed = s.thought_pass < 0 ? 1 : w.tick - s.thought_pass;
 	if (decide) {
 		s.think_now = false;
 		s.thought_pass = s.thought_tick = w.tick;
@@ -98,6 +99,14 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 				o.marching = o.direct = false;
 				s.facing = o.facing;
 			}
+		} else if (decide) {
+			bool engaged = false;
+			for (const auto &key : s.members) engaged |= w.actors[size_t(key.id - 1)].engaged_ticks > 0;
+			if (o.progress.stalled(s.anchor, s.previous, o.destination, elapsed, engaged)) {
+				s.think_now = true;
+				o.mode = 2;
+				o.marching = o.direct = false;
+			}
 		}
 		return;
 	}
@@ -111,11 +120,15 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 	move_anchor(i, point, o.every_tick ? 20.0 : 0.0);
 }
 
-bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, double stop) {
+bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, double stop, double pace, bool face) {
 	auto &s = w.squads[i];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
-	const auto via = map.goal(s.anchor, point, a.radius);
+	const bool flies = airborne(a);
+	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
+	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
+	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
+	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);
 	if (routed) stop = 0;
 	const auto delta = via - s.anchor;
@@ -126,29 +139,35 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	bool engaged = false;
 	for (size_t n = 0; n < s.members.size(); ++n) {
 		const auto &body = w.actors[size_t(s.members[n].id - 1)];
-		total += body.position.distance_to(slot(s, d, files, n));
+		// SimSquad caches the lateral axis until the post-decision turn, even
+		// when _fight has already changed the requested forward direction.
+		const auto cached = formation::slot(s.anchor, s.facing, orders[i].slot_right,
+				int64_t(files), d.spacing, int64_t(n));
+		total += body.position.distance_to(cached);
 		engaged |= body.engaged_ticks > 0;
 	}
 	const double scatter = total / double(s.members.size());
-	const bool transit = scatter >= 15.0 && formation::narrow_gate(map, s.anchor, via,
+	const bool transit = !flies && scatter >= 15.0 && (water.blocked(s.anchor, point, a.radius) || formation::narrow_gate(map, s.anchor, via,
 			a.radius, double(files) * d.spacing, [&](bool side, double line_x) {
 				for (const auto &key : s.members) {
 					if ((w.actors[size_t(key.id - 1)].position.x < line_x) != side) return true;
 				}
 				return false;
-			});
+			}));
 	if (scatter < 70.0 || transit) s.straggler_wait = 0;
 	else if (s.straggler_wait < 60) {
 		++s.straggler_wait;
 		return false;
 	}
-	double factor = transit ? 1.0 : 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
+	double factor = pace;
+	if (!transit) factor *= 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
 	if (engaged) factor *= 0.4;
+	if (!flies) factor *= water.speed(s.anchor);
 	const double travel = std::min(d.speed * d.pace * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());
-	s.anchor = map.step(s.anchor, request, a.radius);
-	if (distance > 1.0) s.facing = delta / real_t(distance);
+	s.anchor = flies ? request : water.step(s.anchor, map.step(s.anchor, request, a.radius), a.radius);
+	if (face && distance > 1.0) s.facing = delta / real_t(distance);
 	anchors.move(s.previous, s.anchor, i);
 	return !routed && travel >= distance - stop && s.anchor.is_equal_approx(request);
 }

@@ -233,4 +233,10 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(modules.size())
 			for id in modules:
 				out.append(id)
+	elif w.front != null and w.front.layout == "river":
+		for part in f.segments:
+			if part.gate:
+				out.append(part.index)
+				out.append(int(part.leaves_open))
+				out.append(int(part.grate_raised))
 	return out

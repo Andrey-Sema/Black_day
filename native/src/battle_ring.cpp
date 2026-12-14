@@ -32,6 +32,10 @@ bool NativeSiegeSession::Core::walls(const I &hp) {
 		s.center = s.horizontal ? vec(m.middle(), m.line) : vec(m.line, m.middle());
 		s.hp = s.max_hp = hp[int64_t(i)];
 	}
+	if (!map.west && water.river()) {
+		gate = water.primary_gate();
+		return front_gates == 2 && valid_gate(gate);
+	}
 	return map.west ? front_gates == 2 && rear_gates >= 1 : front_gates == 1;
 }
 
@@ -100,7 +104,7 @@ BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double 
 	return chosen;
 }
 
-bool NativeSiegeSession::Core::reserve_pair(BattleSquad &sq, BattleActor &actor, size_t primary) {
+bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary) {
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
@@ -113,12 +117,21 @@ bool NativeSiegeSession::Core::reserve_pair(BattleSquad &sq, BattleActor &actor,
 		return true;
 	};
 	if (!available(primary)) return false;
-	for (int64_t neighbor : {int64_t(primary) + 1, int64_t(primary) - 1}) {
-		if (neighbor < 0 || size_t(neighbor) >= w.sections.size() ||
-				curtain::run(map, primary) != curtain::run(map, size_t(neighbor)) || !available(size_t(neighbor))) continue;
-		sq.wall_modules = {int64_t(primary), neighbor};
+	const size_t needed = std::max<size_t>(2, (sq.members.size() + 3) / 4);
+	// Primary first, then the rest of a contiguous run in map order. Try
+	// extending forward before shifting the span one module toward the start.
+	for (size_t shift = 0; shift < needed && shift <= primary; ++shift) {
+		const auto begin = primary - shift;
+		if (begin + needed > w.sections.size()) continue;
+		std::vector<int64_t> modules{int64_t(primary)};
+		for (size_t n = begin; n < begin + needed; ++n) {
+			if (n == primary) continue;
+			if (curtain::run(map, n) != curtain::run(map, primary) || !available(n)) break;
+			modules.push_back(int64_t(n));
+		}
+		if (modules.size() != needed) continue;
+		sq.wall_modules = std::move(modules);
 		sq.facing = curtain::outward(curtain::run(map, primary));
-		sq.anchor = curtain::slot(map, w.sections[std::min(primary, size_t(neighbor))], 0);
 		return true;
 	}
 	return false;

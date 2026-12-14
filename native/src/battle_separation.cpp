@@ -49,7 +49,8 @@ bool NativeSiegeSession::Core::separate() {
 		const auto to = (from + m.shoved).clamp(w.combat.field_min, w.combat.field_max);
 		// The only elevated units admitted by this owner have a fixed rampart slot.
 		if (a.z > 0 && s.wall_section >= 0) continue;
-		const auto moved = flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius);
+		auto moved = flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius);
+		if (!flies(a) && a.z <= 0) moved = water.step(from, moved, a.radius);
 		if (moved == from) continue;
 		if (a.still_ticks > 0) s.settled = false;
 		a.position = moved;

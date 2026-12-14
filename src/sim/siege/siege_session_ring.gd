@@ -12,7 +12,7 @@ static func fresh(db: GameDB, seed_value: int, balanced: bool, works: Dictionary
 	if act < 0 or (act != 0 and (not enclosed or db.siege.castle(act) == null)):
 		return null
 	for key: Variant in works:
-		if key not in ["ring", "act", "towers", "machines", "traps", "garrison"]:
+		if key not in ["ring", "act", "towers", "machines", "traps", "garrison", "water", "front"]:
 			return null
 	if enclosed:
 		for key: String in ["towers", "machines", "traps"]:

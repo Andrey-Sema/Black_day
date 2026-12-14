@@ -8,15 +8,15 @@
 
 namespace blackday {
 
-// On either fort layout, mounted squads still have one actor. No positions, chosen
+// Request a squad and a primary section, not a list of solved positions. No chosen
 // places or computed results cross the boundary: only the requested reservations.
 bool NativeSiegeSession::Core::mount(const F &data) {
-	if (data.size() < 3 || (data.size() - 3) % 2 || size_t((data.size() - 3) / 2) > w.squads.size()) return false;
+	if (data.size() < 4 || (data.size() - 4) % 2 || size_t((data.size() - 4) / 2) > w.squads.size()) return false;
 	constexpr int slots = 8;
 	if (!(data[0] >= 1 && data[0] <= slots) || data[0] != std::floor(data[0]) || data[1] != slots ||
-			!(data[2] >= 0 && data[2] <= 10000)) return false;
+			!(data[2] >= 0 && data[2] <= 10000) || !(data[3] > 0 && data[3] < 100)) return false;
 	wall_reach = balanced ? data[2] : 0;
-	if (data.size() == 3) return true;
+	if (data.size() == 4) return true;
 	if (!map.solids.empty()) return false;
 	struct Lane {
 		std::array<int, slots> occupants{};
@@ -24,98 +24,113 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 	};
 	std::vector<Lane> reservations(w.sections.size());
 	const int places = int(data[0]);
-	for (int64_t offset = 3; offset < data.size(); offset += 2) {
+	for (int64_t offset = 4; offset < data.size(); offset += 2) {
 		const double id = data[offset], section = data[offset + 1];
 		if (!(id >= 1 && id <= double(w.squads.size())) || std::floor(id) != id ||
 				!(section >= 0 && section < double(w.sections.size())) || std::floor(section) != section) return false;
 		const auto index = size_t(id) - 1;
 		auto &sq = w.squads[index];
-		if (sq.members.size() != 1) return false;
-		const auto body = size_t(sq.members.front().id - 1);
-		auto &actor = w.actors[body];
+		if (sq.members.empty() || sq.team != 0 || sq.wall_section >= 0) return false;
 		const auto &s = w.sections[size_t(section)];
-		if (sq.team != 0 || sq.wall_section != -1 || sq.members.size() != 1 ||
-				sq.members[0] != actor.key || !actor.alive || s.hp <= 0 || s.captured || s.tower_bonus) return false;
+		if (s.hp <= 0 || s.captured || s.tower_bonus) return false;
+		auto &actor = w.actors[size_t(sq.members.front().id - 1)];
+		auto &o = orders[index];
+		const auto &d = roster[size_t(actor.def_id)];
+		o.wall_spacing = std::min(d.spacing, actor.radius * data[3]);
+		std::vector<godot::Vector2> seats;
+		seats.reserve(sq.members.size());
 		if (map.west) {
-			const auto previous = sq.anchor;
-			if (!reserve_pair(sq, actor, size_t(section))) return false;
-			bodies.move(actor.position, sq.anchor, body);
-			anchors.move(previous, sq.anchor, index);
-			sq.wall_section = s.key.id;
-			sq.previous = sq.anchor;
-			sq.think_now = true;
-			actor.z = map.height;
-			actor.target_id = -1;
-			actor.position = motion[body].previous = sq.anchor;
-			++w.occupancy_revision;
-			continue;
-		}
-		auto &lane = reservations[size_t(section)];
-		const double height = double(s.band.y) - s.band.x;
-		if (height <= 0) return false;
-		const double width = height / places;
-		// WallPlaces._pick_legacy: fewest reservations, then nearest, then earlier.
-		int place = 0;
-		double best = std::numeric_limits<double>::infinity();
-		for (int p = 0; p < places; ++p) {
-			const auto center = real_t(s.band.x + width * (p + 0.5));
-			const auto distance = std::abs(double(center) - sq.anchor.y);
-			if (lane.occupants[p] < lane.occupants[place] ||
-					(lane.occupants[p] == lane.occupants[place] && distance < best)) {
-				place = p;
-				best = distance;
+			if (!reserve_modules(sq, actor, size_t(section))) return false;
+			o.wall_files = 4;
+			auto ordered = sq.wall_modules;
+			std::sort(ordered.begin(), ordered.end());
+			for (size_t n = 0; n < ordered.size(); ++n) {
+				const auto count = sq.members.size() / ordered.size() +
+						(n < sq.members.size() % ordered.size() ? 1 : 0);
+				const auto &piece = w.sections[size_t(ordered[n])];
+				for (size_t k = 0; k < count; ++k) {
+					seats.push_back(curtain::slot(map, piece, count == 2 && k == 1 ? 3 : int(k)));
+				}
 			}
-		}
-		// FieldWorks.free_rampart_slots: preserve physical slot order even after
-		// spilling into an adjacent place. Raise the whole squad in one operation.
-		int seat = -1;
-		godot::Vector2 point;
-		for (int k = 0; k < slots; ++k) {
-			if (lane.taken[k]) continue;
-			const auto candidate = siege_shadow::vec(map.x + map.half * (0.5 - k / 4),
-					s.band.x + height / 4 * (0.5 + k % 4));
-			const bool preferred = int(std::floor((double(candidate.y) - s.band.x) / width)) == place;
-			if (seat < 0 || preferred) {
-				point = candidate;
-				seat = k;
+		} else {
+			auto &lane = reservations[size_t(section)];
+			const double height = double(s.band.y) - s.band.x;
+			if (height <= 0) return false;
+			const double width = height / places;
+			// WallPlaces._pick_legacy: fewest reservations, then nearest, then earlier.
+			int place = 0;
+			double best = std::numeric_limits<double>::infinity();
+			for (int p = 0; p < places; ++p) {
+				const auto center = real_t(s.band.x + width * (p + 0.5));
+				const auto distance = std::abs(double(center) - sq.anchor.y);
+				if (lane.occupants[p] < lane.occupants[place] ||
+						(lane.occupants[p] == lane.occupants[place] && distance < best)) {
+					place = p;
+					best = distance;
+				}
 			}
-			if (preferred) break;
+			o.wall_files = 1 + size_t(std::floor(std::max(0.0, width - 2 * actor.radius) /
+					std::max(1.0, o.wall_spacing)));
+			for (bool prefer : {true, false}) {
+				for (int k = 0; k < slots && seats.size() < sq.members.size(); ++k) {
+					if (lane.taken[k]) continue;
+					const auto candidate = siege_shadow::vec(map.x + map.half * (0.5 - k / 4),
+							s.band.x + height / 4 * (0.5 + k % 4));
+					const bool preferred = int(std::floor((double(candidate.y) - s.band.x) / width)) == place;
+					if (preferred != prefer) continue;
+					seats.push_back(candidate);
+					lane.taken[k] = true;
+				}
+			}
+			++lane.occupants[place];
+			sq.facing = godot::Vector2(1, 0);
 		}
-		if (seat < 0) return false;
-		lane.taken[seat] = true;
-		++lane.occupants[place];
-		bodies.move(actor.position, point, body);
-		anchors.move(sq.anchor, point, index);
+		if (seats.size() != sq.members.size()) return false;
+		godot::Vector2 middle;
+		for (size_t n = 0; n < seats.size(); ++n) {
+			const auto body = size_t(sq.members[n].id - 1);
+			auto &unit = w.actors[body];
+			if (!unit.alive) return false;
+			bodies.move(unit.position, seats[n], body);
+			unit.z = map.height;
+			unit.target_id = -1;
+			unit.position = motion[body].previous = seats[n];
+			middle += seats[n];
+		}
+		middle /= real_t(seats.size());
+		anchors.move(sq.anchor, middle, index);
 		sq.wall_section = s.key.id;
-		sq.anchor = sq.previous = point;
+		sq.anchor = sq.previous = middle;
 		sq.think_now = true;
-		sq.facing = godot::Vector2(1, 0);
-		actor.z = map.height;
-		actor.target_id = -1;
-		actor.position = motion[body].previous = point;
 		++w.occupancy_revision;
 	}
 	return true;
 }
 
 bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section) {
-	if (sq.team != 0 || sq.members.size() != 1 || sq.key.id < 1 ||
+	if (sq.team != 0 || sq.members.empty() || sq.key.id < 1 ||
 			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return false;
 	const auto index = size_t(sq.key.id - 1);
 	const auto body = size_t(sq.members.front().id - 1);
 	auto &actor = w.actors[body];
-	const auto original = actor.position, anchor = sq.anchor;
+	const auto anchor = sq.anchor;
+	const auto files = orders[index].files;
+	const auto spacing = roster[size_t(actor.def_id)].spacing;
+	const double padding = actor.radius + 18.0 + double((sq.members.size() - 1) / files) * spacing;
+	std::vector<godot::Vector2> original;
+	for (const auto &key : sq.members) original.push_back(w.actors[size_t(key.id - 1)].position);
+	size_t relocated = 0;
 	formation::Landing q;
 	q.radius = actor.radius;
 	q.courtyard = map.bounds;
 	q.courtyard.size.x = real_t(map.x - map.half - map.bounds.position.x);
-	q.preferred = section.center - siege_shadow::vec(map.half + actor.radius + 18.0, 0);
+	q.preferred = section.center - siege_shadow::vec(map.half + padding, 0);
 	if (map.west) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 		const auto side = curtain::run(map, size_t(section.key.id));
-		q.preferred = section.center - curtain::outward(side) * real_t(map.half + actor.radius + 18.0);
-		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + actor.radius + 18.0);
+		q.preferred = section.center - curtain::outward(side) * real_t(map.half + padding);
+		if (side == curtain::WEST) q.preferred.x = real_t(map.rear + map.half + padding);
 	}
 	auto clear = [&](godot::Vector2 point) {
 		// Breaches are rare. Avoid overwriting a borrowed grid-query result when
@@ -128,15 +143,16 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section)
 		return true;
 	};
 	auto relocate = [&](BattleActor &moved) {
-		if (&moved != &actor) return false;
-		bodies.move(original, moved.position, body);
-		anchors.move(anchor, sq.anchor, index);
-		motion[body].previous = moved.position;
+		if (relocated >= original.size() || moved.key != sq.members[relocated]) return false;
+		const auto row = size_t(moved.key.id - 1);
+		bodies.move(original[relocated], moved.position, row);
+		if (relocated++ == 0) anchors.move(anchor, sq.anchor, index);
+		motion[row].previous = moved.position;
 		return true;
 	};
 	BattleEvents events(w);
-	return BattleStructures(events).dismount(sq, section, map, q, 1, godot::Vector2(0, 1),
-			0.0, clear, relocate);
+	return BattleStructures(events).dismount(sq, section, map, q, int64_t(files),
+			godot::Vector2(-sq.facing.y, sq.facing.x), spacing, clear, relocate);
 }
 
 } // namespace blackday

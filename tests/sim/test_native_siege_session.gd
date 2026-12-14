@@ -8,6 +8,10 @@ const C = SiegeSession.Command
 
 func _orders(w: SimWorld, scenario: int) -> PackedInt64Array:
 	var ops := PackedInt64Array()
+	if scenario >= 520 and scenario < 530 and w.tick == 0:
+		var id := 1 if scenario == 522 else 2
+		assert_true(w.queue_command(AttackCommand.create(1, PackedInt32Array([id]), 3 - id)))
+		return PackedInt64Array([C.ATTACK, id, 3 - id, 0])
 	if scenario >= 510 and scenario < 520:
 		var points := [
 			Vector2(1800, 320), Vector2(1550, 126), Vector2(1850, 337), Vector2(1490, 245)
@@ -105,12 +109,17 @@ func _battle(
 	var fired := false
 	var moving := false
 	var triggered := false
+	var made_contact := false
 	while w.siege.winner == -1 and w.tick < duration:
 		var commands := _orders(w, scenario)
 		if not owner.step(commands):
 			assert_true(false, "scenario %d tick %d refused" % [scenario, w.tick + 1])
 			return -1
 		w.step()
+		if scenario >= 520 and scenario < 530:
+			for e in w.events:
+				if e.type == SimEvent.Type.HIT and e.source_team == (0 if scenario == 522 else 1):
+					made_contact = true
 		for tower: SiegeTower in w.siege.towers.values():
 			fired = fired or tower.ready_at > 0
 		for m in w.siege.machines:
@@ -129,6 +138,8 @@ func _battle(
 			)
 			return -1
 	assert_true(w.siege.winner != -1)
+	if scenario >= 520 and scenario < 530:
+		assert_true(made_contact, "no hits in scenario %d" % scenario)
 	if scenario in [402, 403]:
 		assert_true(w.units.size() < 12, "no casualty to close ranks around")
 	if scenario >= 100 and scenario <= 111:
@@ -270,6 +281,10 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 		[777, 1],
 		[C.MOVE, 2, 2100, 330],
 		[C.MOVE, 1],
+		[C.ATTACK, 1, 1, 0],
+		[C.ATTACK, 1, 2, 1],
+		[C.ATTACK, 1, 99, 0],
+		[C.ATTACK, 1],
 		[C.MOVE, 2, 0, 0],
 		[C.FREE_FIRE, 1, C.MOVE, 1, 1400, 200]
 	]:
@@ -283,7 +298,7 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 	assert_eq(before[2], 0)
 	before[0] = 777
 	assert_eq(owner.snapshot()[0], SiegeSession.VERSION)
-	assert_eq(owner.frame().get("rejected"), 12)
+	assert_eq(owner.frame().get("rejected"), 16)
 
 
 func test_session_replay_is_independent_of_snapshot_frequency() -> void:
@@ -490,3 +505,26 @@ func test_direct_order_turns_and_finishes() -> void:
 		assert_true(ticks > 0)
 		total += ticks
 	print("NativeSiegeSession: direct travel, %d exact ticks" % total)
+
+
+func test_focus_command_tracks_contact_and_casualties() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var total := 0
+	var cases: Array[Array] = [
+		[[&"militia", 0, Vector2(1570, 320)], [&"swordsman", 1, Vector2(1730, 320)]],
+		[[&"militia", 0, Vector2(1550, 320), 6], [&"swordsman", 1, Vector2(1780, 330), 6]],
+		[[&"archer", 0, Vector2(1650, 320), 6], [&"archer", 1, Vector2(2160, 330), 6]],
+		[[&"militia", 0, Vector2(1650, 320), 4], [&"archer", 1, Vector2(1790, 320), 4]],
+		[
+			[&"militia", 0, Vector2(1670, 320), 2],
+			[&"swordsman", 1, Vector2(1930, 375), 6],
+			[&"militia", 0, Vector2(2050, 500), 4]
+		]
+	]
+	for i in cases.size():
+		var ticks := _battle(db, 184, 520 + i, cases[i], 600, true)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: focused attacks, %d exact ticks" % total)

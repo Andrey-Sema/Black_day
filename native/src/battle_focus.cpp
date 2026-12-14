@@ -1,0 +1,105 @@
+#include "native_siege_session.h"
+#include "battle_events.hpp"
+
+namespace blackday {
+using siege_shadow::dist;
+using Vec = godot::Vector2;
+
+// AttackCommand: explicit focus is not a normal periodic re-target. Only
+// detached field opponents here: no wall task, carrier or siege-director logic.
+bool NativeSiegeSession::Core::attack_order(int64_t source, int64_t target) {
+	const auto *a = first(source), *b = first(target);
+	if (!a || !b || airborne(*a) || airborne(*b) || a->team == b->team || map.west || !w.machines.empty()) return false;
+	const auto exterior = [&](int64_t id) {
+		const auto &s = w.squads[size_t(id - 1)];
+		return s.wall_section < 0 && s.anchor.x > map.x + map.half + 180;
+	};
+	if (!exterior(source) || !exterior(target)) return false;
+	return std::none_of(orders.begin(), orders.end(), [](const auto &o) { return o.marching; });
+}
+
+void NativeSiegeSession::Core::fight(size_t i, bool decide) {
+	auto &s = w.squads[i];
+	auto &o = orders[i];
+	const auto *b = first(o.focus);
+	if (decide) {
+		s.think_now = false;
+		s.thought_pass = s.thought_tick = w.tick;
+		if (!b) {
+			o.target = o.focus = -1;
+			s.think_now = true;
+			o.mode = 2;
+			return;
+		}
+	}
+	if (!b) {
+		s.think_now = true;
+		return;
+	}
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
+	const auto &d = w.definitions[a.def_id];
+	const bool ranged = d.tags & BattleEvents::RANGED;
+	const auto &enemy = w.squads[size_t(o.focus - 1)];
+	if (decide) {
+		o.target = o.focus;
+		const auto axis = enemy.anchor - s.anchor;
+		const double distance = axis.length();
+		if (distance > 1) s.facing = axis / real_t(distance);
+		o.mode = 1;
+		if (ranged && !(w.definitions[b->def_id].tags & BattleEvents::RANGED) &&
+				distance - a.radius - b->radius < 140 && std::any_of(s.members.begin(), s.members.end(),
+				[&](const auto &key) { return w.actors[size_t(key.id - 1)].cooldown_ticks > 0; })) {
+			o.mode = 4;
+			o.destination = s.anchor + (s.anchor - enemy.anchor).normalized() * real_t(1000);
+		}
+	}
+	Vec point = o.mode == 4 ? o.destination : enemy.anchor;
+	if (!ranged) {
+		double best = siege_shadow::inf;
+		for (const auto &key : enemy.members) {
+			const auto &unit = w.actors[size_t(key.id - 1)];
+			if (!unit.alive) continue;
+			const double d2 = unit.position.distance_squared_to(s.anchor);
+			if (d2 < best) {
+				best = d2;
+				point = unit.position;
+			}
+		}
+	}
+	const double stop = o.mode == 4 ? 0 : a.radius + b->radius + d.reach * (ranged ? 0.85 : 0.8);
+	const bool arrived = move_anchor(i, point, stop, o.mode == 4 ? 0.6 : 1, false);
+	if (arrived && !decide) s.think_now = true;
+}
+
+// Retain an individual target in the designated squad until lost or obscured.
+int64_t NativeSiegeSession::Core::focused(const BattleActor &a, int64_t squad) {
+	const auto visible = [&](const BattleActor &b) {
+		return !balanced || !(w.definitions[a.def_id].tags & BattleEvents::RANGED) ||
+				a.z > 0 || b.z > 0 || !map.blocked(a.position, b.position, 0);
+	};
+	const auto *current = alive(a.target_id);
+	if (current && current->squad_id == squad && visible(*current)) return current->key.id;
+	double best = siege_shadow::inf;
+	int64_t selected = -1;
+	for (const auto &key : w.squads[size_t(squad - 1)].members) {
+		const auto &b = w.actors[size_t(key.id - 1)];
+		if (!b.alive) continue;
+		const double gap = dist(a.position, b.position) - a.radius - b.radius;
+		if (gap >= best || !visible(b)) continue;
+		best = gap;
+		selected = key.id;
+	}
+	return selected;
+}
+
+bool NativeSiegeSession::Core::approach(size_t i, const BattleActor &target, Vec point) {
+	auto &a = w.actors[i];
+	const auto &d = roster[size_t(a.def_id)];
+	const auto stop = a.radius + target.radius + w.definitions[a.def_id].reach * 0.9;
+	auto wanted = target.position - (target.position - a.position).normalized() * real_t(stop);
+	const auto offset = wanted - point;
+	if (offset.length() > 50) wanted = point + offset.normalized() * real_t(50);
+	return walk_body(i, wanted, 0.5, d.pace);
+}
+
+} // namespace blackday

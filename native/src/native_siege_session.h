@@ -1,4 +1,5 @@
 #pragma once
+#include "battle_water.hpp"
 #include "battle_state.hpp"
 #include "battle_grid.hpp"
 #include "separation_kernel.hpp"
@@ -17,7 +18,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 5; }
+	int64_t owner_version() const { return 6; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -34,15 +35,17 @@ private:
 		double projectile_guard, speed, pace, spacing;
 		int64_t ranks, size;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK };
 	struct Orders {
+		BattleTravelProgress progress;
 		bool direct = false;
-		godot::Vector2 destination, facing, turn;
-		int64_t target = -1;
+		godot::Vector2 destination, facing, turn, slot_right;
+		int64_t target = -1, focus = -1;
 		bool hold_fire = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
-		size_t files = 1;
+		size_t files = 1, wall_files = 1;
+		double wall_spacing = 0;
 	};
 	struct Motion {
 		godot::Vector2 previous, carry, later, last, shoved;
@@ -51,6 +54,8 @@ private:
 	struct Core {
 		BattleState w;
 		siege_shadow::Map map{};
+		BattleWater water;
+		bool airborne(const BattleActor &a) const;
 		std::vector<Definition> roster;
 		std::vector<Orders> orders;
 		std::vector<Motion> motion;
@@ -75,7 +80,7 @@ private:
 		void set_standing(BattleSection &s, bool standing);
 		bool at_keep(const BattleActor &a) const;
 		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
-		bool reserve_pair(BattleSquad &sq, BattleActor &actor, size_t primary);
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison);
@@ -101,8 +106,15 @@ private:
 		bool direct_route(int64_t id, godot::Vector2 point);
 		void turn(size_t index, godot::Vector2 previous);
 		void march(size_t index, bool decide);
-		bool move_anchor(size_t index, godot::Vector2 point, double stop);
+		bool move_anchor(size_t index, godot::Vector2 point, double stop,
+				double pace = 1.0, bool face = true);
+		bool attack_order(int64_t source, int64_t target);
+		void fight(size_t index, bool decide);
+		bool approach(size_t i, const BattleActor &target, godot::Vector2 slot);
+		int64_t focused(const BattleActor &a, int64_t squad);
+		int64_t nearest(const BattleActor &a, double reach, int64_t initial);
 		bool follow(size_t index, godot::Vector2 slot);
+		bool walk_body(size_t index, godot::Vector2 point, double stop, double pace);
 		bool assault(size_t index);
 		bool night_step(const I &commands);
 		void blow(const BattleActor &a, godot::Vector2 point);

@@ -1,15 +1,19 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v5, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v6, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
-enum Command {OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE}
+enum Command {
+	OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK
+}
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 5
+const VERSION: int = 6
+const Water = preload("res://src/sim/siege/siege_session_water.gd")
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Ring = preload("res://src/sim/siege/siege_session_ring.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
+	&"harpy",
 	&"militia",
 	&"swordsman",
 	&"pikeman",
@@ -26,7 +30,7 @@ const ADMITTED: Array[StringName] = [
 	&"slinger",
 	&"musketeer"
 ]
-# Bit layout is the prefix of BattleEvents::Tags. Cavalry, undead and flying
+# Bit layout is the prefix of BattleEvents::Tags. Cavalry and undead
 # targets are outside this schema; bonuses against them are never applicable.
 const TAGS: Array[StringName] = [
 	&"shield",
@@ -103,6 +107,8 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 	var d := squad.def
 	var tags := 0
 	for tag: StringName in d.tags:
+		if d.id == &"harpy" and tag in [&"fast", &"wild", &"enemy_only"]:
+			continue
 		var index := TAGS.find(tag)
 		if index == -1:
 			return PackedFloat64Array()
@@ -110,7 +116,7 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 	for tag: StringName in d.bonus_vs:
 		if tag not in [&"armored", &"polearm", &"cavalry", &"specialist", &"flyer"]:
 			return PackedFloat64Array()
-	if d.flyer or d.charge_bonus != 0:
+	if (d.flyer and d.id != &"harpy") or d.charge_bonus != 0:
 		return PackedFloat64Array()
 	return PackedFloat64Array(
 		[
@@ -138,7 +144,8 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 			squad.pace(),
 			squad.spacing(),
 			maxi(1, d.ranks),
-			d.squad_size
+			d.squad_size,
+			d.bonus_vs.get(&"flyer", 1.0)
 		]
 	)
 
@@ -207,7 +214,7 @@ static func start(
 	):
 		return null
 	var world := Ring.fresh(db, seed_value, balanced, works)
-	if world == null:
+	if world == null or not Water.install(world, works):
 		return null
 	var roster := _deployment(world, spawns)
 	if roster.is_empty():
@@ -226,6 +233,7 @@ static func start(
 		roster[0] = definitions
 		for key: String in ["corner_archers", "corner_archer_height", "corner_window_reach"]:
 			parameters.append(db.siege.number(key))
+	Water.append(world, parameters)
 	var header := PackedInt64Array(
 		[
 			VERSION,
@@ -246,7 +254,8 @@ static func start(
 			sections.append(part.hp)
 	var layout := SiegeLayout.capture(world.siege)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
-	var artillery := Towers.encode(world, {} if world.siege.fortress.ring != null else works)
+	var bare := world.siege.fortress.ring != null or world.water != null or world.front != null
+	var artillery := Towers.encode(world, {} if bare else works)
 	if (
 		guards.is_empty()
 		or artillery.is_empty()
