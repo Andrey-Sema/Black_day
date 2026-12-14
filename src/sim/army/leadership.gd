@@ -62,7 +62,7 @@ static func aura_of(heroes: RulesCatalog.Heroes, hero: SimSquad) -> int:
 ## Whether a living hero of [param squad]'s side stands within his aura range of it (the hero's
 ## own squad included). BattleMorale stores it in SimSquad.led on every morale check.
 static func led(world: SimWorld, squad: SimSquad) -> bool:
-	for other in world.squads:
+	for other in world.leader_squads:
 		if (
 			other.team == squad.team
 			and other.def.has_tag(&"hero")

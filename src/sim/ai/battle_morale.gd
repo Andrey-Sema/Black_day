@@ -8,12 +8,22 @@ const EXIT_MARGIN: float = 10.0
 const REAR_GAP: float = 52.0
 ## Ceiling of shock from a fallen leader (the same as heavy artillery's).
 const SHOCK_CAP: int = 55
+## Performance cutoff only; both scans use the same contributions and ranges.
+const LOCAL_SCAN_MIN: int = 32
 
 var escaped: Dictionary[int, int] = {}
 
 
 func update(world: SimWorld) -> void:
 	var period := world.db.rules.morale.check_ticks
+	# During this pass membership is fixed, but an order can rout or rally. Keep only
+	# live references for the pass; query position and status at the point of use.
+	var orders := world.squads
+	if orders.size() >= LOCAL_SCAN_MIN:
+		orders = []
+		for source in world.squads:
+			if source.def.has_tag(&"order"):
+				orders.append(source)
 	for squad in world.squads:
 		if (world.tick + squad.id) % period != 0:
 			continue
@@ -23,10 +33,14 @@ func update(world: SimWorld) -> void:
 		if squad.routed:
 			recover(world, squad, period)
 		else:
-			assess(world, squad)
+			_assess(world, squad, orders)
 
 
 func assess(world: SimWorld, squad: SimSquad) -> void:
+	_assess(world, squad, world.squads)
+
+
+func _assess(world: SimWorld, squad: SimSquad, orders: Array[SimSquad]) -> void:
 	if squad.morale_immune or squad.routed or squad.def.has_tag(&"undead"):
 		return
 	var rules := world.db.rules.morale
@@ -57,17 +71,24 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 			unit.withdrawing = true
 		if unit.withdrawing:
 			wounds += 1
-	for other in world.squads:
-		var offset := other.anchor - squad.anchor
-		var reach := _reach(rules, other.def) if other.team == squad.team else rules.support_range
-		if other.routed or offset.length_squared() > reach * reach:
+	# Only integer contributions commute. Query the live index for each assessment:
+	# earlier squads may have routed, rallied or moved. Keep the exact inclusive limits.
+	var support_sq := rules.support_range * rules.support_range
+	var reach := maxf(rules.support_range, rules.drum_range)
+	var reach_sq := reach * reach
+	for other in _neighbors(world, squad.anchor, reach):
+		if other.routed:
 			continue
-		if other.team != squad.team:
-			pressure += _pressure(world, squad, other, offset)
-		elif offset.length_squared() <= rules.support_range * rules.support_range:
-			support += _support(rules, other.def) + EnemyCaptains.support(world, other.def)
-		else:
-			support += rules.drum_support  # only drums carry past the support range
+		var offset := other.anchor - squad.anchor
+		var distance_sq := offset.length_squared()
+		if distance_sq <= support_sq:
+			if other.team != squad.team:
+				pressure += _pressure(world, squad, other, offset)
+			else:
+				support += _support(rules, other.def) + EnemyCaptains.support(world, other.def)
+		elif distance_sq <= reach_sq and other.team == squad.team:
+			if _reach(rules, other.def) > rules.support_range:
+				support += rules.drum_support
 	var bonus := Leadership.resolve_bonus(world, squad)
 	if squad.drill != null:
 		bonus += squad.drill.resolve
@@ -82,7 +103,7 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 	var steady := rules.base + squad.def.morale
 	if squad.team == 1 and world.siege != null:
 		steady = steady * rules.attacker_resolve_percent / 100  # 0.19.0: they hold on longer
-	bonus += steady * HolyOrders.aura_percent(world, squad) / 100  # an order's blessing
+	bonus += steady * HolyOrders.aura_from(world, squad, orders) / 100
 	squad.resolve = (steady - blows + mini(rules.support_cap, support) + bonus + squad.heart)
 	squad.shock = maxi(0, squad.shock - rules.shock_decay)
 	squad.heart = maxi(0, squad.heart - world.db.rules.talk.heart_decay)
@@ -95,6 +116,16 @@ func assess(world: SimWorld, squad: SimSquad) -> void:
 			world.siege.message("Mercenaries have had enough and leave the field")
 	elif squad.resolve <= rules.rout_resolve:
 		_route(world, squad)
+
+
+## Small forces cost less to scan directly. The grid is a broad phase only: include
+## a pixel of padding for rounded cell boundaries, just like SquadAI.
+static func _neighbors(world: SimWorld, center: Vector2, reach: float) -> Array[SimSquad]:
+	if world.squads.size() < LOCAL_SCAN_MIN or world.squad_grid.size() != world.squads.size():
+		return world.squads
+	var nearby: Array[SimSquad] = []
+	world.squad_grid.query(center, reach + 1.0, nearby)
+	return nearby
 
 
 ## Leaders who fell this tick (DIED events of heroes, captains and bosses, read before the dead

@@ -87,9 +87,14 @@ static func fears_undead(squad: SimSquad) -> bool:
 ## The blessing on [param squad]: percent of its steady resolve that order squads of its side
 ## around it add (each squad within its own reach; several add up). 0 without orders.
 static func aura_percent(world: SimWorld, squad: SimSquad) -> int:
+	return aura_from(world, squad, world.squads)
+
+
+## [param sources] must include all order squads, even ones initially out of range.
+static func aura_from(world: SimWorld, squad: SimSquad, sources: Array[SimSquad]) -> int:
 	var rules := world.db.rules.orders
 	var percent := 0
-	for other in world.squads:
+	for other in sources:
 		if (
 			other == squad
 			or other.team != squad.team

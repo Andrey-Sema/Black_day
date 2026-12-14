@@ -1,0 +1,242 @@
+extends SceneTree
+## Serial measurements only. Events/checksums per tick are collected in a separate run.
+
+const MATRIX = preload("res://tools/profile_performance_matrix.gd")
+const STRESS_KINDS: Array[StringName] = [&"swordsman", &"pikeman", &"archer", &"arquebusier"]
+var _at := 0
+var _unit := 0
+var _move := 0
+var _director := 0
+var _proof := false
+var _warmup := 40
+var _ticks := 200
+var _seed := 71
+
+
+func _initialize() -> void:
+	var sizes := PackedStringArray(["300", "600", "1200"])
+	var layouts := PackedStringArray(["spread", "dense", "siege", "ridge"])
+	var modes := PackedStringArray(["default"])
+	var repeats := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			sizes = arg.trim_prefix("--sizes=").split(",", false)
+		elif arg.begins_with("--layouts="):
+			layouts = arg.trim_prefix("--layouts=").split(",", false)
+		elif arg.begins_with("--modes="):
+			modes = arg.trim_prefix("--modes=").split(",", false)
+		elif arg.begins_with("--repeat="):
+			repeats = maxi(1, arg.trim_prefix("--repeat=").to_int())
+		elif arg.begins_with("--warmup="):
+			_warmup = maxi(0, arg.trim_prefix("--warmup=").to_int())
+		elif arg.begins_with("--ticks="):
+			_ticks = maxi(1, arg.trim_prefix("--ticks=").to_int())
+		elif arg.begins_with("--seed="):
+			_seed = maxi(1, arg.trim_prefix("--seed=").to_int())
+		elif arg == "--proof":
+			_proof = true
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	for run in repeats:
+		for num in sizes:
+			var n := num.to_int()
+			for layout in layouts:
+				for m in modes.size():
+					var mode := modes[(run + m) % modes.size()]
+					var result := _measure(db, n, layout, mode)
+					if result.is_empty():
+						quit(2)
+						return
+					result["run"] = run
+					print("HELPERS ", JSON.stringify(result))
+	quit()
+
+
+func _probe(phase: StringName) -> void:
+	var now := Time.get_ticks_usec()
+	if phase == &"director":
+		_director = now - _at
+	if phase == &"unit_ai":
+		_unit = now - _at
+	if phase == &"movement":
+		_move = now - _at
+	_at = now
+
+
+func _measure(db: GameDB, n: int, layout: String, mode: String) -> Dictionary:
+	NativeBridge.enabled = mode != "script"
+	NativeBridge.separation_execution = 0
+	SoldierBatch.enabled = mode != "nobatch"
+	TargetMirror.enabled = mode in ["mirror", "verify"]
+	TargetMirror.verify = mode == "verify"
+	var world := _ridge(db, n) if layout == "ridge" else MATRIX.fixture(db, n, layout)
+	if world == null or ((world.native != null) != NativeBridge.enabled):
+		push_error("Bad world/native path")
+		return {}
+	var start_units := world.units.size()
+	var initial := world.checksum()
+	if n > 0 and n != start_units:
+		push_error("Unexpected starting size")
+		return {}
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	var ticks := PackedInt64Array()
+	var units := PackedInt64Array()
+	var movement := PackedInt64Array()
+	var director := PackedInt64Array()
+	var hook := Callable(self, "_probe")
+	var warm_count := 0
+	for i in _warmup + _ticks:
+		if i == _warmup:
+			warm_count = world.units.size()
+			# CLEAR_METRICS
+		if world.get_winner() != SimWorld.NO_WINNER:
+			break
+		if i < _warmup or _proof:
+			world.step()
+		else:
+			_unit = 0
+			var start := Time.get_ticks_usec()
+			_at = start
+			world.step(hook)
+			ticks.append(Time.get_ticks_usec() - start)
+			units.append(_unit)
+			movement.append(_move)
+			director.append(_director)
+		if _proof:
+			var events: Array = []
+			for e in world.events:
+				events.append(
+					[
+						e.type,
+						e.source_id,
+						e.source_team,
+						e.target_id,
+						e.from,
+						e.to,
+						e.amount,
+						e.ranged,
+						e.critical,
+						e.source_z,
+						e.target_z,
+						e.projectile_kind,
+						e.line,
+						e.plain,
+						e.priority,
+						e.wink
+					]
+				)
+			var state: Array = []
+			for squad in world.squads:
+				state.append([
+					squad.id, squad.team, squad.anchor, squad.led, squad.resolve,
+					squad.heart, squad.shock, squad.routed, squad.routed_at, squad.broken,
+					squad.rallies, squad.rally_calm, squad.rally_until, squad.post_section
+				])
+			for unit in world.units:
+				state.append([unit.id, unit.pos, unit.hp, unit.withdrawing, unit.state, unit.target_id])
+			digest.update(var_to_bytes([world.tick, world.checksum(), events, state]))
+	var mirror := world.grid.target_mirror
+	var batch := world.soldier_batch
+	for item in world.diagnostics:
+		if "mismatch" in item.to_lower() or "invalid" in item.to_lower():
+			push_error(item)
+			return {}
+	if not world.validate().is_empty():
+		push_error("Simulation diagnostics or failed invariants")
+		return {}
+	var output := {
+		"notes": JSON.stringify(world.diagnostics).sha256_text(),
+		"mode": mode,
+		"layout": layout,
+		"n": n,
+		"squads": world.squads.size(),
+		"morale": world.morale != null,
+		"initial": start_units,
+		"initial_checksum": initial,
+		"warm": warm_count,
+		"end": world.units.size(),
+		"tick": world.tick,
+		"checksum": world.checksum(),
+		"samples": ticks.size(),
+		"batch": batch.calls if batch != null else 0,
+		"native": mirror.calls if mirror != null else 0,
+		"fallbacks": mirror.fallbacks if mirror != null else 0,
+	}
+	if _proof:
+		output["digest"] = digest.finish().hex_encode()
+	elif not ticks.is_empty():
+		output["step"] = MATRIX._stats(ticks)
+		output["units"] = MATRIX._stats(units)
+		output["movement"] = MATRIX._stats(movement)
+		output["director"] = MATRIX._stats(director)
+		output["static_bytes"] = Performance.get_monitor(Performance.MEMORY_STATIC)
+		output["peak_bytes"] = Performance.get_monitor(Performance.MEMORY_STATIC_MAX)
+		output["gt50ms"] = 0
+		output["gt100ms"] = 0
+		for elapsed in ticks:
+			output["gt50ms"] += int(elapsed > 50000)
+			output["gt100ms"] += int(elapsed > 100000)
+	else:
+		push_error("No active samples")
+		return {}
+	# READ_METRICS
+	return output
+
+
+func _ridge(db: GameDB, n: int) -> SimWorld:
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	if state == null:
+		return null
+	state.seed_value = _seed
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if world.assault_player == null:
+		return null
+	if n > 0:
+		_stress(world, n)
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _orders(world: SimWorld, gate: int) -> void:
+	for machine in world.siege.machines:
+		var section := gate
+		if machine.profile.mode == &"access":
+			section -= world.siege.fortress.lane_stride
+		var command := AssaultPlayerCommand.order_engine(1, machine.id, section)
+		if command.validate(world).is_empty():
+			world.queue_command(command)
+	for squad in world.allied_squads(1):
+		var command := AttackMoveCommand.create(
+			1, PackedInt32Array([squad.id]), world.siege.keep.point
+		)
+		world.queue_command(command)
+
+
+func _stress(world: SimWorld, requested: int) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var needed := maxi(0, requested - world.units.size())
+	# Synthetic combat pressure near an already open front gate; this is not a legal roster.
+	gate.leaves_open = true
+	var count_per_side: Array[int] = [needed / 2, needed - needed / 2]
+	var court := wall.courtyard_bounds()
+	var files := floori((court.size.y - 140.0) / 105.0)
+	for team in 2:
+		var total := count_per_side[team]
+		var group := 0
+		while total > 0:
+			var def := world.db.get_unit(STRESS_KINDS[group % STRESS_KINDS.size()])
+			var fit := mini(def.squad_size, total)
+			var facing := Vector2.RIGHT if team == 0 else Vector2.LEFT
+			var point := Vector2(
+				wall.x - facing.x * (68.0 + 100.0 * (group / files)),
+				court.position.y + 70.0 + 105.0 * (group % files)
+			)
+			var squad := world.spawn_squad(def.id, team, point, facing, fit)
+			squad.stance = SimSquad.Stance.HOLD_GROUND
+			total -= fit
+			group += 1
