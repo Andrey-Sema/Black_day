@@ -211,4 +211,8 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(_bits(p.bonus_vs[tag]))
 	for b in w.units:
 		out.append(w.get_squad(b.squad_id).wall_section)
+	for b in w.units:
+		for v: Vector2 in [b.shoved, b.push_carry, b.push_later, b.push_last]:
+			out.append(_bits(v.x))
+			out.append(_bits(v.y))
 	return out

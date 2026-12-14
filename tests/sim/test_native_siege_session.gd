@@ -67,6 +67,10 @@ func _battle(
 		assert_true(false, "owner refused scenario %d" % scenario)
 		return -1
 	var w := SimWorld.new(db, seed_value, BattleSetup.FIELD)
+	# Reference and candidate must not share the separation or targeting kernel.
+	w.native = null
+	w.soldier_batch = null
+	w.grid.target_mirror = null
 	w.attacker_controlled = true
 	w.army_balance = balanced
 	w.siege = SiegeBattle.new(db.siege, w.bounds)
@@ -83,7 +87,7 @@ func _battle(
 			row[1] as int,
 			row[2] as Vector2,
 			Vector2.RIGHT if row[1] == 0 else Vector2.LEFT,
-			1
+			row[3] as int if row.size() == 4 else 1
 		)
 		squad.stance = SimSquad.Stance.HOLD_GROUND
 	var recorder := Recorder.new()
@@ -114,6 +118,8 @@ func _battle(
 			)
 			return -1
 	assert_true(w.siege.winner != -1)
+	if scenario in [402, 403]:
+		assert_true(w.units.size() < 12, "no casualty to close ranks around")
 	if scenario >= 100 and scenario <= 111:
 		assert_true(fired, "tower did not fire %d" % scenario)
 	if works.has("machines"):
@@ -233,7 +239,10 @@ func test_session_refuses_bad_inputs_before_writing() -> void:
 	var a := [&"archer", 0, Vector2(1800, 350)]
 	var b := [&"militia", 1, Vector2(1840, 350)]
 	for rows: Array in [
-		[a], [a, b, b], [[&"captain", 0, Vector2(1800, 350)], b], [a, [&"militia", 1, Vector2.INF]]
+		[a],
+		[[&"archer", 0, Vector2(1800, 350), 500], b],
+		[[&"captain", 0, Vector2(1800, 350)], b],
+		[a, [&"militia", 1, Vector2.INF]]
 	]:
 		assert_true(SiegeSession.start(db, 71, 1, rows, 500) == null)
 	if not NativeBridge.enabled or not NativeBridge.available():
@@ -403,3 +412,27 @@ func test_hazards_until_night() -> void:
 		assert_true(ticks > 0)
 		total += ticks
 	print("NativeSiegeSession: trap runs, %d exact ticks" % total)
+
+
+func test_close_ranks_after_losses() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var cases: Array[Array] = [
+		[[&"militia", 0, Vector2(500, 160), 4], [&"archer", 1, Vector2(1710, 300), 6]],
+		[[&"militia", 0, Vector2(500, 160), 4], [&"archer", 1, Vector2(1210, 191), 6]],
+		[[&"archer", 0, Vector2(1390, 190), 6], [&"archer", 1, Vector2(1610, 193), 6]],
+		[[&"militia", 0, Vector2(1450, 190), 6], [&"militia", 1, Vector2(1490, 190), 6]],
+		[
+			[&"militia", 0, Vector2(500, 70), 5],
+			[&"crossbowman", 1, Vector2(1320, 199), 4],
+			[&"archer", 0, Vector2(1500, 185), 5]
+		]
+	]
+	var total := 0
+	for i in cases.size():
+		var works := {"towers": [[1, &"arrow"]]} if i == 1 else {}
+		var ticks := _battle(db, 71, 400 + i, cases[i], 350, true, works)
+		assert_true(ticks > 0)
+		total += ticks
+	print("NativeSiegeSession: close ranks, %d exact ticks" % total)

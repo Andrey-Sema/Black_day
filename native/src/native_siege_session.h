@@ -1,6 +1,7 @@
 #pragma once
 #include "battle_state.hpp"
 #include "battle_grid.hpp"
+#include "separation_kernel.hpp"
 #include "siege_geometry.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -16,7 +17,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 3; }
+	int64_t owner_version() const { return 4; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -30,20 +31,26 @@ private:
 	struct Definition {
 		double radius, sight;
 		int64_t armor, hp, team, guard;
-		double projectile_guard, speed, pace;
+		double projectile_guard, speed, pace, spacing;
+		int64_t ranks, size;
 	};
 	struct Orders {
 		int64_t target = -1;
-		bool attacking = false, hold_fire = false;
+		bool hold_fire = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
-		godot::Vector2 previous;
+		size_t files = 1;
+	};
+	struct Motion {
+		godot::Vector2 previous, carry, later, last, shoved;
+		bool attacking = false, moving = false, squeezing = false;
 	};
 	struct Core {
 		BattleState w;
 		siege_shadow::Map map{};
 		std::vector<Definition> roster;
 		std::vector<Orders> orders;
+		std::vector<Motion> motion;
 		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;
 		godot::Vector2 keep;
 		int64_t keep_hp = 0, held = 0, required = 0, repairs = 0;
@@ -69,16 +76,24 @@ private:
 		bool spawn(const F &data);
 		bool advance(const I &commands);
 		void think_squad(size_t index);
-		bool soldier(size_t index);
+		bool soldiers(size_t squad);
+		bool soldier(size_t index, godot::Vector2 slot, int64_t elapsed);
+		godot::Vector2 slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const;
+		void compact();
+		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
 		void march(size_t index, bool decide);
-		void follow(size_t index);
+		bool follow(size_t index, godot::Vector2 slot);
 		bool assault(size_t index);
 		bool night_step(const I &commands);
 		void blow(const BattleActor &a, godot::Vector2 point);
 		int64_t choose(const BattleActor &a, int64_t target);
 		BattleActor *alive(int64_t id);
 		BattleGrid bodies, anchors;
+		separation::Scratch push_scratch;
+		std::vector<godot::Vector2> pushes;
+		double max_body_radius = 0;
+		bool separate();
 		bool wall_damage(BattleKey key, int64_t amount);
 	};
 	Core core_;

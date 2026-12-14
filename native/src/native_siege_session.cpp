@@ -24,7 +24,7 @@ int64_t bits(double value) {
 }
 
 enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, PIERCE,
-	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, ROW };
+	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, SPACING, RANKS, COUNT, ROW };
 } // namespace
 
 void NativeSiegeSession::_bind_methods() {
@@ -47,7 +47,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison) {
-	if (h.size() != 8 || h[0] != 3 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 4 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || rules.size() != 42 || !bounded(rules) ||
 			!map.load(layout) || !map.back.empty() || !map.ring.empty() || !map.walls.empty() ||
@@ -137,11 +137,12 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data)) return false;
 	for (int64_t i = 0; i < data.size(); i += ROW) {
 		const auto *v = data.ptr() + i;
-		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD}) {
+		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT}) {
 			if (v[field] < 0 || v[field] != std::floor(v[field])) return false;
 		}
 		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
-				v[SIGHT] <= 0 || v[INTERVAL] <= 0 || v[REACH] <= 0 ||
+				v[RANKS] < 1 || v[RANKS] > 128 || v[COUNT] < 1 || v[COUNT] > 128 ||
+				v[SPACING] <= 0 || v[SPACING] > 1000 || v[SIGHT] <= 0 || v[INTERVAL] <= 0 || v[REACH] <= 0 ||
 				v[CRIT] > 100 || v[MULT] < 1 || v[MULT] > 10 || v[PIERCE] < 0 ||
 				v[PIERCE] > 1 || v[SPREAD] < 0 || v[SPREAD] > 1000 ||
 				v[WALK] < 1 || v[WALK] > 100 || v[PACE] < 0.1 || v[PACE] > 2 ||
@@ -168,50 +169,61 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		d.speed = v[SPEED];
 		d.reach = v[REACH];
 		roster.push_back({v[RADIUS], v[SIGHT], int64_t(v[ARMOR]), int64_t(v[HP]),
-				int64_t(v[TEAM]), int64_t(v[GUARD]), v[PROJECTILE_GUARD], v[WALK], v[PACE]});
+				int64_t(v[TEAM]), int64_t(v[GUARD]), v[PROJECTILE_GUARD], v[WALK], v[PACE], v[SPACING], int64_t(v[RANKS]), int64_t(v[COUNT])});
 	}
 	return true;
 }
 
+Vector2 NativeSiegeSession::Core::slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const {
+	const double lateral = (double(n % files) - double(files - 1) * 0.5) * d.spacing;
+	const Vector2 right(-s.facing.y, s.facing.x);
+	return s.anchor + right * real_t(lateral) - s.facing * real_t(double(n / files) * d.spacing);
+}
+
 bool NativeSiegeSession::Core::spawn(const F &data) {
-	// First schema: a bare curtain and independent, stationary one-member
-	// squads. Refuse overlapping starts before body separation would be needed.
-	if (data.is_empty() || data.size() % 3 || data.size() > 3 * 2400 || !bounded(data)) return false;
+	// Squad ids and soldier ids are independent, immutable and assigned in
+	// hire order. The arena does not move when a formation closes ranks.
+	if (data.is_empty() || data.size() % 4 || data.size() > 4 * 2400 || !bounded(data)) return false;
 	int teams = 0;
-	for (int64_t i = 0; i < data.size(); i += 3) {
+	for (int64_t i = 0; i < data.size(); i += 4) {
 		if (data[i] < 0 || data[i] != std::floor(data[i]) || size_t(data[i]) >= roster.size()) return false;
 		const auto &d = roster[size_t(data[i])];
-		const auto pos = vec(data[i + 1], data[i + 2]);
-		if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
-		for (auto j : bodies.query(pos, d.radius + max_radius + 1)) {
-			const auto &other = w.actors[j];
-			if (other.position.distance_to(pos) < d.radius + other.radius) return false;
-		}
+		const auto anchor = vec(data[i + 1], data[i + 2]);
+		const int64_t count = int64_t(data[i + 3]);
+		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size ||
+				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > 2400) return false;
 		teams |= 1 << d.team;
-		bodies.insert(pos, w.actors.size());
-		anchors.insert(pos, w.squads.size());
-		const BattleKey key = {i / 3 + 1, w.generation};
+		anchors.insert(anchor, w.squads.size());
 		auto &s = w.squads.emplace_back();
-		s.key = key;
+		s.key = {i / 4 + 1, w.generation};
 		s.team = d.team;
 		s.drill.guard_percent = d.guard;
 		s.think_now = true;
-		s.anchor = s.previous = pos;
+		s.anchor = s.previous = anchor;
 		s.facing = vec(d.team == 0 ? 1 : -1, 0);
 		s.projectile_damage_factor = d.projectile_guard;
-		s.members.push_back(key);
-		auto &a = w.actors.emplace_back();
-		a.key = key;
-		a.squad_id = key.id;
-		a.position = pos;
-		a.team = d.team;
-		a.def_id = int64_t(data[i]);
-		a.hp = a.max_hp = d.hp;
-		a.radius = d.radius;
-		a.armor = d.armor;
-		a.alive = true;
+		auto &o = orders.emplace_back();
+		o.files = size_t((count + d.ranks - 1) / d.ranks);
+		for (size_t n = 0; n < size_t(count); ++n) {
+			const auto pos = slot(s, d, o.files, n);
+			if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+			max_body_radius = std::max(max_body_radius, d.radius);
+			bodies.insert(pos, w.actors.size());
+			const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
+			s.members.push_back(key);
+			auto &a = w.actors.emplace_back();
+			a.key = key;
+			a.squad_id = s.key.id;
+			a.position = pos;
+			a.team = d.team;
+			a.def_id = int64_t(data[i]);
+			a.hp = a.max_hp = d.hp;
+			a.radius = d.radius;
+			a.armor = d.armor;
+			a.alive = true;
+			motion.emplace_back().previous = pos;
+		}
 	}
-	orders.resize(w.squads.size());
 	return teams == 3;
 }
 
@@ -260,12 +272,14 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		const auto &b = w.actors[i];
 		if (!b.alive) continue;
-		const auto &s = w.squads[i];
-		const auto &o = c.orders[i];
+		const auto group = size_t(b.squad_id - 1);
+		const auto &s = w.squads[group];
+		const auto &o = c.orders[group];
+		const auto &m = c.motion[i];
 		++live;
 		put({b.key.id, b.team, b.hp, b.max_hp, b.squad_id, bits(b.position.x), bits(b.position.y),
 				bits(b.z), bits(b.velocity.x), bits(b.velocity.y), b.target_id, b.run_ticks, b.still_ticks,
-				b.cooldown_ticks, b.engaged_ticks, o.attacking ? 2 : (o.marching ? 1 : 0), s.key.id, bits(s.anchor.x),
+				b.cooldown_ticks, b.engaged_ticks, m.attacking ? 2 : (m.moving ? 1 : 0), s.key.id, bits(s.anchor.x),
 				bits(s.anchor.y), bits(s.facing.x), bits(s.facing.y), o.target, s.thought_tick,
 				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : 0,
 			o.mode, o.marching ? 1 : 0, bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
@@ -306,8 +320,12 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				bits(p.pierce), p.shock, p.look, bits(p.weapon_side), int64_t(p.bonus_vs.size())});
 		for (const auto &bonus : p.bonus_vs) put({int64_t(bonus.mask), bits(bonus.factor)});
 	}
-	for (const auto &s : w.squads) {
-		if (w.actors[size_t(s.key.id - 1)].alive) put({s.wall_section});
+	for (const auto &a : w.actors) if (a.alive) put({w.squads[size_t(a.squad_id - 1)].wall_section});
+	for (size_t i = 0; i < w.actors.size(); ++i) {
+		if (!w.actors[i].alive) continue;
+		const auto &m = c.motion[i];
+		put({bits(m.shoved.x), bits(m.shoved.y), bits(m.carry.x), bits(m.carry.y),
+				bits(m.later.x), bits(m.later.y), bits(m.last.x), bits(m.last.y)});
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

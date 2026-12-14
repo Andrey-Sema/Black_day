@@ -16,6 +16,10 @@ func _roster(count: int) -> Array:
 
 func _reference(db: GameDB, spawns: Array, posts: Array, balanced: bool) -> SimWorld:
 	var w := SimWorld.new(db, 71, BattleSetup.FIELD)
+	# Reference and candidate must not share the separation or targeting kernel.
+	w.native = null
+	w.soldier_batch = null
+	w.grid.target_mirror = null
 	w.attacker_controlled = true
 	w.army_balance = balanced
 	w.siege = SiegeBattle.new(db.siege, w.bounds)

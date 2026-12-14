@@ -1,6 +1,6 @@
 extends RefCounted
 ## The setup world contains only exemplar squads. The owner allocates the actual
-## places, in command order, after validating its whole one-member roster.
+## places, in command order, after validating its whole roster.
 
 
 static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedFloat64Array:
@@ -31,7 +31,7 @@ static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedF
 			return PackedFloat64Array()
 		var spawn: Array = spawns[id - 1]
 		if (
-			spawn.size() != 3
+			(spawn.size() != 3 and (spawn.size() != 4 or spawn[3] != 1))
 			or spawn[1] != 0
 			or section < 0
 			or section >= siege.fortress.segments.size()

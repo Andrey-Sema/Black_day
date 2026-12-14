@@ -1,11 +1,11 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v3, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v4, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP }
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 3
+const VERSION: int = 4
 const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
@@ -117,7 +117,7 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 			squad.members[0].max_hp,
 			d.armor,
 			d.radius,
-			d.sight_range + squad.width(),
+			d.sight_range,
 			d.attack_interval_ticks,
 			d.damage,
 			d.melee_damage,
@@ -134,7 +134,10 @@ static func _definition(squad: SimSquad) -> PackedFloat64Array:
 			d.bonus_vs.get(&"armored", 1.0),
 			d.bonus_vs.get(&"polearm", 1.0),
 			d.speed,
-			squad.pace()
+			squad.pace(),
+			squad.spacing(),
+			maxi(1, d.ranks),
+			d.squad_size
 		]
 	)
 
@@ -148,7 +151,7 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 	var indexes := {}
 	var actors := PackedFloat64Array()
 	for raw: Variant in spawns:
-		if not raw is Array or (raw as Array).size() != 3:
+		if not raw is Array or (raw as Array).size() not in [3, 4]:
 			return []
 		var row: Array = raw
 		if (
@@ -158,6 +161,9 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 			or row[0] not in ADMITTED
 			or row[1] not in [0, 1]
 		):
+			return []
+		var count: Variant = row[3] if row.size() == 4 else 1
+		if not count is int or count < 1 or count > 128:
 			return []
 		var pos: Vector2 = row[2]
 		if not pos.is_finite() or not world.bounds.has_point(pos):
@@ -173,7 +179,7 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 				return []
 			indexes[key] = indexes.size()
 			definitions.append_array(definition)
-		actors.append_array(PackedFloat64Array([indexes[key], pos.x, pos.y]))
+		actors.append_array(PackedFloat64Array([indexes[key], pos.x, pos.y, count]))
 	return [definitions, actors]
 
 

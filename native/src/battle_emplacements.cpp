@@ -163,10 +163,11 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 	if (w.machines.empty()) return;
 	const auto &o = orders[i];
 	const auto &s = w.squads[i];
-	auto &a = w.actors[i];
+	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = w.definitions[a.def_id];
-	if (s.team || o.hold_fire || o.target >= 0 || a.cooldown_ticks || !(d.tags & BattleEvents::RANGED)) return;
-	double nearest = d.reach + (s.wall_section >= 0 ? wall_reach : 0.0) + a.radius + 12;
+	if (s.team || o.hold_fire || o.target >= 0 || !(d.tags & BattleEvents::RANGED)) return;
+	const double reach = d.reach + (s.wall_section >= 0 ? wall_reach : 0.0) + a.radius + 12;
+	double nearest = reach;
 	const BattleMachine *target = nullptr;
 	for (const auto &m : w.machines) {
 		if (m.phase >= BattleMachine::SPENT || m.action == BattleMachine::CAMP) continue;
@@ -175,20 +176,25 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 		target = &m;
 		nearest = gap;
 	}
-	if (!target || map.blocked(a.position, target->position, a.z)) return;
-	const double delay = std::ceil(double(a.position.distance_to(target->position)) / arrow_travel * 20);
-	a.cooldown_ticks = d.attack_interval;
-	auto &shot = w.salvos.emplace_back();
-	shot.kind = BattleSalvo::MACHINE;
-	shot.origin = a.position;
-	shot.point = target->position;
-	shot.target = target->key;
-	shot.start = w.tick;
-	shot.due = w.tick + std::max<int64_t>(1, int64_t(delay));
-	shot.damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * troop_factor)));
-	shot.arrow = d.projectile == 1;
-	shot.elevation = a.z;
-	blow(a, target->position);
+	if (!target) return;
+	for (const auto &key : s.members) {
+		auto &u = w.actors[size_t(key.id - 1)];
+		if (u.cooldown_ticks || !u.alive || u.position.distance_to(target->position) > reach ||
+				map.blocked(u.position, target->position, u.z)) continue;
+		const double delay = std::ceil(double(u.position.distance_to(target->position)) / arrow_travel * 20);
+		u.cooldown_ticks = d.attack_interval;
+		auto &shot = w.salvos.emplace_back();
+		shot.kind = BattleSalvo::MACHINE;
+		shot.origin = u.position;
+		shot.point = target->position;
+		shot.target = target->key;
+		shot.start = w.tick;
+		shot.due = w.tick + std::max<int64_t>(1, int64_t(delay));
+		shot.damage = std::max<int64_t>(1, int64_t(std::round(double(d.damage) * troop_factor)));
+		shot.arrow = d.projectile == 1;
+		shot.elevation = u.z;
+		blow(u, target->position);
+	}
 }
 
 bool NativeSiegeSession::Core::warfare() {

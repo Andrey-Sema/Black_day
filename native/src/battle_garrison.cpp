@@ -7,7 +7,7 @@
 
 namespace blackday {
 
-// Straight, bare curtain; schema v1 has one actor per squad. No positions, chosen
+// Straight, bare curtain; mounted squads still have one actor. No positions, chosen
 // places or computed results cross the boundary: only the requested reservations.
 bool NativeSiegeSession::Core::mount(const F &data) {
 	if (data.size() < 3 || (data.size() - 3) % 2 || size_t((data.size() - 3) / 2) > w.squads.size()) return false;
@@ -16,7 +16,7 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 			!(data[2] >= 0 && data[2] <= 10000)) return false;
 	wall_reach = balanced ? data[2] : 0;
 	if (data.size() == 3) return true;
-	if (map.west || !map.back.empty() || !map.solids.empty() || w.actors.size() != w.squads.size()) return false;
+	if (map.west || !map.back.empty() || !map.solids.empty()) return false;
 	struct Lane {
 		std::array<int, slots> occupants{};
 		std::array<bool, slots> taken{};
@@ -29,7 +29,9 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 				!(section >= 0 && section < double(w.sections.size())) || std::floor(section) != section) return false;
 		const auto index = size_t(id) - 1;
 		auto &sq = w.squads[index];
-		auto &actor = w.actors[index];
+		if (sq.members.size() != 1) return false;
+		const auto body = size_t(sq.members.front().id - 1);
+		auto &actor = w.actors[body];
 		const auto &s = w.sections[size_t(section)];
 		if (sq.team != 0 || sq.wall_section != -1 || sq.members.size() != 1 ||
 				sq.members[0] != actor.key || !actor.alive || s.hp <= 0 || s.captured || s.tower_bonus) return false;
@@ -67,7 +69,7 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 		if (seat < 0) return false;
 		lane.taken[seat] = true;
 		++lane.occupants[place];
-		bodies.move(actor.position, point, index);
+		bodies.move(actor.position, point, body);
 		anchors.move(sq.anchor, point, index);
 		sq.wall_section = s.key.id;
 		sq.anchor = sq.previous = point;
@@ -75,7 +77,7 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 		sq.facing = godot::Vector2(1, 0);
 		actor.z = map.height;
 		actor.target_id = -1;
-		actor.position = orders[index].previous = point;
+		actor.position = motion[body].previous = point;
 		++w.occupancy_revision;
 	}
 	return true;
@@ -83,9 +85,10 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 
 bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section) {
 	if (sq.team != 0 || sq.members.size() != 1 || sq.key.id < 1 ||
-			size_t(sq.key.id) > w.actors.size() || sq.wall_section != section.key.id) return false;
+			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return false;
 	const auto index = size_t(sq.key.id - 1);
-	auto &actor = w.actors[index];
+	const auto body = size_t(sq.members.front().id - 1);
+	auto &actor = w.actors[body];
 	const auto original = actor.position, anchor = sq.anchor;
 	formation::Landing q;
 	q.radius = actor.radius;
@@ -104,9 +107,9 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section)
 	};
 	auto relocate = [&](BattleActor &moved) {
 		if (&moved != &actor) return false;
-		bodies.move(original, moved.position, index);
+		bodies.move(original, moved.position, body);
 		anchors.move(anchor, sq.anchor, index);
-		orders[index].previous = moved.position;
+		motion[body].previous = moved.position;
 		return true;
 	};
 	BattleEvents events(w);

@@ -4,6 +4,7 @@
 #pragma once
 
 #include "range_worker.h"
+#include "separation_kernel.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -42,10 +43,7 @@ protected:
 
 private:
 	// Scratch buffers, kept between calls (no allocation once warmed up).
-	std::vector<int32_t> cell_start_;
-	std::vector<int32_t> cell_items_;
-	std::vector<int32_t> cell_of_;
-	std::vector<int32_t> touching_;
+	separation::Scratch scratch_;
 	std::vector<int32_t> worker_touching_;
 	int64_t execution_ = 0;
 	bool used_two_ = false;
