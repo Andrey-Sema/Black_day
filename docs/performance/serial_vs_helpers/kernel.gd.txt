@@ -1,0 +1,68 @@
+extends SceneTree
+## A fresh owner at every generation. Calls compare raw Vector2 output bytes.
+
+var _rng := RandomNumberGenerator.new()
+var _checked := 0
+
+
+func _initialize() -> void:
+	_rng.seed = 179
+	for generation in 32:
+		if not _generation(generation):
+			push_error("Kernel mismatch at generation %d" % generation)
+			quit(1)
+			return
+	print("KERNEL_OK ", _checked)
+	quit()
+
+
+func _generation(generation: int) -> bool:
+	var bridge := NativeBridge.create()
+	if bridge == null or not bridge._kernels.has_method(&"phase_times"):
+		return false
+	var kernel := bridge._kernels
+	var retained := PackedVector2Array()
+	var expected := PackedByteArray()
+	for n: int in [0, 1, 2, 3, 4, 5, 7, 25, 300, 601, 1200, 17]:
+		var pos := PackedVector2Array()
+		var radii := PackedFloat64Array()
+		var heights := PackedFloat64Array()
+		var ids := PackedInt64Array()
+		var flags := PackedByteArray()
+		for i in n:
+			var p := Vector2(_rng.randf_range(-20, 20), _rng.randf_range(-75, 75))
+			if i % 7 == 0:
+				p = Vector2.ZERO
+			if generation % 2 == 0 and i < n / 2:
+				p.x += i * 16.0
+			pos.append(p)
+			radii.append(_rng.randf_range(4.0, 16.0))
+			heights.append(-1.0 if i % 13 == 0 else (2.0 if i % 5 == 0 else 0.0))
+			ids.append(10007 + n - i)
+			var bits := 3
+			if i > 0 and i % 4 == 0:
+				bits = [0, 1, 5, 11][_rng.randi_range(0, 3)]
+			flags.append(bits)
+		var before := var_to_bytes([pos, radii, heights, ids, flags])
+		var reference := PackedByteArray()
+		for mode: int in [0, 1, 3, 1, 0, 3]:
+			kernel.call(&"set_execution", mode)
+			var got: PackedVector2Array = kernel.call(
+				&"separation_pushes", pos, radii, heights, ids, flags, 16.0, 1.5, 8
+			)
+			if got.size() != n or retained.to_byte_array() != expected:
+				return false
+			if before != var_to_bytes([pos, radii, heights, ids, flags]):
+				return false
+			var people: int = kernel.call(&"worker_count")
+			var want := 2 if mode == 1 and n >= 2 else (3 if mode == 3 and n >= 3 else 1)
+			if people != want:
+				return false
+			if reference.is_empty() and n > 0:
+				reference = got.to_byte_array()
+			if got.to_byte_array() != reference:
+				return false
+			_checked += 1
+			retained = got
+			expected = got.to_byte_array()
+	return true

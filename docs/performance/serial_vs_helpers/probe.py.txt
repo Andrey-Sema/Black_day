@@ -1,0 +1,53 @@
+"""Disposable diagnostic checkout only; never commit the instrumented sources."""
+from pathlib import Path
+import re
+import subprocess
+if not Path("../helpers.gd").is_file() or not Path("../ALLOW_TEMP_PROBES").is_file():
+    raise SystemExit("Run only in a disposable checkout with the external runner")
+assert subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip() == "d4f766339d4eb461eb4805cabd39308938de0220"
+labels=[]
+def metric(label):
+    n=len(labels)
+    labels.append(label)
+    return n
+def wrap(path, func, name):
+    p=Path("src/sim")/path
+    s=p.read_text()
+    hit=re.search(r'((?:static )?func '+func+r'\((.*?)\) -> (\w+):\n)',s,re.S)
+    assert hit,(path,func)
+    names=[a.split(':')[0].strip() for a in hit[2].split(',')]
+    body=hit[1]+f'\tvar begin := Time.get_ticks_usec()\n\tvar taken := _instrumented_{func}('+', '.join(names)+')\n'
+    body+=f'\tUnitAI.samples[{metric(name+"_us")}] += Time.get_ticks_usec()-begin\n\tUnitAI.samples[{metric(name+"_calls")}] += 1\n'
+    if hit[3]=='bool':body+=f'\tif not taken:\n\t\tUnitAI.samples[{metric(name+"_blocked")}] += 1\n'
+    body+='\treturn taken\n\n\n'+hit[1].replace('func '+func+'(', 'func _instrumented_'+func+'(')
+    p.write_text(s.replace(hit[1],body))
+def span(path,a,b,label):
+    p=Path("src/sim")/path
+    s=p.read_text()
+    x=s.index(a)
+    y=s.index(b,x+len(a))
+    t=a[:len(a)-len(a.lstrip('\t'))]
+    s=s[:x]+t+'var stamp_'+label+' := Time.get_ticks_usec()\n'+s[x:y]+t+f'UnitAI.samples[{metric(label+"_us")}] += Time.get_ticks_usec() - stamp_{label}\n'+s[y:]
+    p.write_text(s)
+u="systems/unit_ai.gd"
+wrap(u,'_go_to_slot','go')
+m='systems/movement.gd'
+wrap(m,'move_towards','move')
+wrap('siege/siege_battle.gd','unit_goal','goal')
+wrap('siege/siege_battle.gd','unit_step','step')
+span(u,'\tvar slot := squad.slot_position(unit.slot_index)','\tif marching:', 'slot')
+b='native_bridge.gd'
+span(b,'\tvar units := world.units','\tvar found:', 'pack')
+span(b,'\tvar found: PackedVector2Array','\tif found.size()', 'native')
+span(b,'\tpushes.resize(count)','\treturn true\n','copy')
+s=Path("src/sim/sim_world.gd")
+span("sim_world.gd", '\tMovement.separate_bodies', '\tMovement.update_motion_counters', 'separate')
+span("sim_world.gd", '\tMovement.update_motion_counters','\tif profiling:\n\t\tprobe.call(&"movement")', 'motion')
+s=Path("src/sim")/u
+t=s.read_text()
+t=t.replace('\tvar stamp_slot :=',f'\tUnitAI.samples[{metric("slot_calls")}] += 1\n\tvar stamp_slot :=')
+t=t.replace('static func update(',f'static var samples := PackedInt64Array({[0]*len(labels)})\n\n\nstatic func update(')
+s.write_text(t)
+script=Path('../helpers.gd').read_text()
+script=script.replace('# CLEAR_METRICS','UnitAI.samples.fill(0)').replace('# READ_METRICS','var tags: Array[String] = '+str(labels)+'\n\tvar counts := {}\n\tfor i in tags.size():\n\t\tcounts[tags[i]] = UnitAI.samples[i]\n\toutput["split"] = counts')
+Path("../trace5.gd").write_text(script)
