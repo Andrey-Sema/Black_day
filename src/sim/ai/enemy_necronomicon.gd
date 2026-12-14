@@ -12,6 +12,19 @@ const REARGUARD: float = 760.0
 const FILE_GAP: float = 100.0
 const ROW_GAP: float = 80.0
 const ROW: int = 3
+const LIMIT_V1: String = "crown_reserve_cap_v1"
+
+
+## Only new story defenses opt in. Restoring a saved battle replays the original arrivals.
+static func configure(world: SimWorld, mission: String) -> void:
+	var story := world.db.story
+	if not world.siege_tuning or world.commander.raid or world.commander.endless:
+		return
+	if story == null or not story.nodes.has(mission) or story.is_assault(mission):
+		return
+	var act := DataConvert.to_int(story.nodes[mission].get("act"))
+	if act >= 1 and act <= StoryCatalog.ACT_COUNT:
+		world.siege.crown_reserves_left = world.db.rules.stratagems.crown_reserve_by_act[act - 1]
 
 
 static func update(world: SimWorld, director: AssaultDirector) -> void:
@@ -39,6 +52,8 @@ static func roll(world: SimWorld) -> float:
 
 ## Current assaults reinforce the main section without raising the dead. Same event cadence.
 static func reserve(world: SimWorld, director: AssaultDirector) -> int:
+	if world.siege.crown_reserves_left == 0:
+		return 0
 	var wall := world.siege.fortress
 	var lane := clampi(director.main_section, 0, wall.segments.size() - 1)
 	var back := wall.face(wall.segments[lane], 1, REARGUARD)
@@ -67,6 +82,9 @@ static func reserve(world: SimWorld, director: AssaultDirector) -> int:
 				count += 1
 				first = squad if first == null else first
 	if count > 0:
+		# One arrival, even if a custom roster could only field part of it.
+		if world.siege.crown_reserves_left > 0:
+			world.siege.crown_reserves_left -= 1
 		AssaultDirector.announce(
 			world, "Crown Reserve! %d squads reinforce the enemy at section %d", [count, lane + 1]
 		)

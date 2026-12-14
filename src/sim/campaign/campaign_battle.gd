@@ -81,6 +81,8 @@ static func scenario(state: CampaignState, db: GameDB = null) -> Replay:
 		var mission := db.story.nodes[state.story_id]
 		var settings: Dictionary = replay.setup["campaign"]
 		var director := db.rules.director
+		if not raid and not state.story_assault:
+			replay.setup[EnemyNecronomicon.LIMIT_V1] = true
 		var time_share := director.by_challenge(
 			director.challenge_deadline_percent, state.challenge
 		)
