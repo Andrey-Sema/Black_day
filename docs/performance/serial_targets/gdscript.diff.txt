@@ -1,0 +1,36 @@
+diff --git a/src/sim/spatial_hash.gd b/src/sim/spatial_hash.gd
+index c2fb97e..bb14c83 100644
+--- a/src/sim/spatial_hash.gd
++++ b/src/sim/spatial_hash.gd
+@@ -127,2 +127,5 @@ func query_opponents(center: Vector2, radius: float, team: int, out: Array[SimUn
+-	elif team == 0:
+-		_query(_red, _red_out, center, radius, out)
++	elif _outside != 0:
++		if team == 0:
++			_query(_red, _red_out, center, radius, out)
++		else:
++			_query(_blue, _blue_out, center, radius, out)
+@@ -130 +133,15 @@ func query_opponents(center: Vector2, radius: float, team: int, out: Array[SimUn
+-		_query(_blue, _blue_out, center, radius, out)
++		# Same Vector2 rounding and bucket order as _query, without two cell_for calls.
++		var dense := _red if team == 0 else _blue
++		var extent := Vector2(radius, radius)
++		var low := center - extent
++		var high := center + extent
++		var x0 := maxi(floori(low.x / cell_size) - _left, 0)
++		var x1 := mini(floori(high.x / cell_size) - _left, _columns - 1)
++		var y0 := maxi(floori(low.y / cell_size) - _top, 0)
++		var y1 := mini(floori(high.y / cell_size) - _top, _rows - 1)
++		for row in range(y0, y1 + 1):
++			var base := row * _columns
++			for index in range(base + x0, base + x1 + 1):
++				var bucket: Array = dense[index]
++				if not bucket.is_empty():
++					out.append_array(bucket)
+diff --git a/src/sim/systems/unit_ai.gd b/src/sim/systems/unit_ai.gd
+index ed16b7d..d4d3715 100644
+--- a/src/sim/systems/unit_ai.gd
++++ b/src/sim/systems/unit_ai.gd
+@@ -270,0 +271,2 @@ static func _nearest_in_grid_reference(
++	if query.is_empty():
++		return null

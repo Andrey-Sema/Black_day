@@ -1,0 +1,91 @@
+extends SceneTree
+## Disposable C-only oracle. The sparse twin never enables the empty-cell filter.
+
+var _count := 0
+var _centers := [Vector2(-64.00001, -0.01), Vector2(0, 0), Vector2(63.999996, 64)]
+var _sizes := [0.0, 0.00001, 63.999996, 64.0, 80.0, 127.0, 127.00001, 128.0, 257.25]
+
+
+func _initialize() -> void:
+	var kernel := NativeBridge.create()
+	if kernel == null or not kernel._kernels.has_method(&"nearby"):
+		quit(2)
+		return
+	for trial in 2:
+		var grid := SpatialHash.new(64, Rect2(-128, -192, 1600, 960))
+		var twin := SpatialHash.new(64)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = trial + 91
+		var def := UnitDef.new()
+		var live: Array[SimUnit] = []
+		var control: Array[SimUnit] = []
+		for i in 60:
+			var pos := Vector2(rng.randf_range(500, 1400), rng.randf_range(100, 720))
+			live.append(SimUnit.new(i, def, i % 2, pos))
+			control.append(SimUnit.new(i, def, i % 2, pos))
+			grid.insert(live[i])
+			twin.insert(control[i])
+		for epoch in 10:
+			grid.prepare_empty_filter(kernel._kernels)
+			if grid._nearby.is_empty():
+				quit(3)
+				return
+			for op in 50:
+				var center: Vector2 = _centers[op % _centers.size()]
+				if op > 10:
+					center = Vector2(rng.randf_range(-180, 1450), rng.randf_range(-210, 740))
+				var u := live[op]
+				var v := control[op]
+				if op % 5 == 0:
+					grid.remove(u)
+					twin.remove(v)
+					if not _check(grid, twin, center):
+						quit(4)
+						return
+					u.team = 2 if op == 45 else (1 - u.team if u.team < 2 else 1)
+					v.team = u.team
+					u.pos = center
+					v.pos = center
+					grid.insert(u)
+					twin.insert(v)
+				else:
+					u.pos = Vector2(1800, 80) if op == 41 else center + Vector2(127, 0)
+					v.pos = u.pos
+					u.state = SimUnit.State.DEAD if epoch % 2 == 1 else SimUnit.State.IDLE
+					v.state = u.state
+					grid.move(u)
+					twin.move(v)
+				if not _check(grid, twin, center):
+					quit(5)
+					return
+				if op in [41, 45] or center.x < -128 or center.y < -192:
+					grid.remove(u)
+					twin.remove(v)
+					u.team = op % 2
+					v.team = u.team
+					u.pos = Vector2.ZERO
+					v.pos = u.pos
+					grid.insert(u)
+					twin.insert(v)
+			grid.finish_empty_filter()
+			if not _check(grid, twin, Vector2.ZERO):
+				quit(6)
+				return
+	print("GRID_OK ", _count)
+	quit()
+
+
+func _check(a: SpatialHash, b: SpatialHash, center: Vector2) -> bool:
+	for radius: float in _sizes:
+		for team in 3:
+			var x: Array[SimUnit] = []
+			var y: Array[SimUnit] = []
+			a.query_opponents(center, radius, team, x)
+			b.query_opponents(center, radius, team, y)
+			if x.size() != y.size():
+				return false
+			for i in x.size():
+				if x[i].id != y[i].id:
+					return false
+			_count += 1
+	return true
