@@ -314,4 +314,6 @@ foreach ($check in $checks) {
 $md | Set-Content -LiteralPath (Join-Path $Out 'report.md') -Encoding UTF8
 if ($env:GITHUB_STEP_SUMMARY) { $md | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding UTF8 }
 Write-Host "$($checks.Count - $failed) of $($checks.Count) checks passed; report: $Out\report.md"
+# The last native command (compare.py, expected to refuse) must not become the exit code.
 if ($failed -gt 0) { exit 1 }
+exit 0
