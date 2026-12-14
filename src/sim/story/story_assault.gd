@@ -134,7 +134,9 @@ static func from_replay(db: GameDB, replay: Replay) -> SimWorld:
 	assault.field_camp = StoryFieldCamp.new(db, field_support)
 	if field_support:
 		assault.garrison_response = StoryGarrisonResponse.new()
-	world.morale = BattleMorale.new()
+	world.morale = BattleMorale.new(
+		DataConvert.to_bool(replay.setup.get(BattleMorale.WOUNDED_ROUTES))
+	)
 	var rules := db.rules.director
 	assault.enemy_budget = clampi(
 		DataConvert.to_int(configuration.get("story_budget")), 0, rules.story_daily_enemy_cap
