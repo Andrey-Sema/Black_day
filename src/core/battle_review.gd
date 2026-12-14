@@ -137,6 +137,7 @@ func report(
 			"debug_build": OS.is_debug_build(),
 			"native_separation": world.native != null,
 			"native_soldiers": world.soldier_batch != null,
+			"ground_detail": options.ground_detail(),
 		}
 	if OS.has_feature("android"):
 		var window := DisplayServer.window_get_current_screen()

@@ -117,7 +117,7 @@ func test_android_ground_detail_option() -> void:
 	var options := GameOptions.new()
 	assert_eq(GameOptions.GROUND_DETAILS, [1.0, 0.75, 0.5])
 	assert_eq(GameOptions.GROUND_DETAILS[options.android_ground_detail], 0.75)
-	assert_eq(options.ground_detail(), 1.0, "desktop keeps the full ground")
+	assert_eq(options.ground_detail_for(false), 1.0, "desktop keeps the full ground")
 	options.apply({"android_ground_detail": 0})
 	var copy := GameOptions.new()
 	copy.apply(options.snapshot())
@@ -126,6 +126,23 @@ func test_android_ground_detail_option() -> void:
 	assert_eq(copy.android_ground_detail, 1)
 	copy.apply({"android_ground_detail": 9})
 	assert_eq(copy.android_ground_detail, 2)
+
+
+func test_desktop_ground_detail_option() -> void:
+	var options := GameOptions.new()
+	assert_eq(options.desktop_ground_detail, 0, "a computer starts with the full ground")
+	assert_eq(options.ground_detail_for(false), 1.0)
+	assert_eq(options.ground_detail_for(true), 0.75, "the phone keeps its own default")
+	options.apply({"desktop_ground_detail": 2})
+	assert_eq(options.ground_detail_for(false), 0.5)
+	assert_eq(options.ground_detail_for(true), 0.75, "the two choices are separate")
+	var copy := GameOptions.new()
+	copy.apply(options.snapshot())
+	assert_eq(copy.desktop_ground_detail, 2)
+	copy.apply({"desktop_ground_detail": -3})
+	assert_eq(copy.desktop_ground_detail, 0)
+	copy.apply({"desktop_ground_detail": 9})
+	assert_eq(copy.desktop_ground_detail, 2)
 
 
 func _check_family(prefix: String, textures: Array[Texture2D]) -> void:

@@ -219,6 +219,15 @@ func _build_graphics(body: VBoxContainer, state: GameOptions) -> void:
 			["Monitor (V-Sync)", "60", "120", "144", "240", "Unlimited"],
 			state.frame_limit
 		)
+		_ground = OptionButton.new()
+		_picker(
+			body,
+			"Ground detail",
+			"Lower ground detail paints the terrain faster on integrated graphics.",
+			_ground,
+			["Full", "75%", "50%"],
+			state.desktop_ground_detail
+		)
 	_heading(body, "Readability")
 	_toggle(body, _fps, "Show frames per second", "A small counter in the corner.", state.show_fps)
 	_toggle(
@@ -438,7 +447,13 @@ func _show_values(source: GameOptions) -> void:
 	_difficulty.select(source.challenge + 1)
 	_frames.select(source.android_frame_limit if OS.has_feature("android") else source.frame_limit)
 	if _ground != null:
-		_ground.select(source.android_ground_detail)
+		_ground.select(
+			(
+				source.android_ground_detail
+				if OS.has_feature("android")
+				else source.desktop_ground_detail
+			)
+		)
 	_window.select(int(source.window_mode))
 	_talk.select(source.talk_intensity)
 	_fps.set_pressed_no_signal(source.show_fps)
@@ -533,6 +548,8 @@ func _write(target: GameOptions) -> void:
 			target.android_ground_detail = _ground.selected
 	else:
 		target.frame_limit = _frames.selected
+		if _ground != null:
+			target.desktop_ground_detail = _ground.selected
 	target.show_fps = _fps.button_pressed
 	target.captions = _captions.button_pressed
 	target.tutorial_done = not _tutorial.button_pressed

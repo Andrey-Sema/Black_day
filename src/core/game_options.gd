@@ -14,9 +14,10 @@ const SCALES: Array[float] = [0.85, 1.0, 1.15, 1.30]
 const FRAME_LIMITS: Array[int] = [0, 60, 120, 144, 240, -1]
 ## Android keeps the native display policy: these are optional engine-side ceilings.
 const ANDROID_FRAME_LIMITS: Array[int] = [0, 30, 60, 90]
-## Share of the screen's resolution the siege ground shader paints at on Android
+## Share of the screen's resolution the siege ground shader paints at
 ## (StonewatchGround.set_detail_scale). The full-screen ground is the costliest pass on a
-## phone; at 75% the picture is hard to tell apart (docs/performance/ANDROID_GROUND.md).
+## phone or an integrated GPU; at 75% the picture is hard to tell apart
+## (docs/performance/ANDROID_GROUND.md).
 const GROUND_DETAILS: Array[float] = [1.0, 0.75, 0.5]
 ## Audio buses (default_bus_layout.tres): every player sends to one of them.
 const MUSIC_BUS: StringName = &"Music"
@@ -41,6 +42,8 @@ var frame_limit: int = 0
 var android_frame_limit: int = 0
 ## Index into [constant GROUND_DETAILS]; 75% unless the player picks another.
 var android_ground_detail: int = 1
+## The same on a computer: full unless the player lowers it (a weak integrated GPU).
+var desktop_ground_detail: int = 0
 var tutorial_done: bool = false
 ## Battle chatter (0.15.0). Visual only: how many speech bubbles to show (0 none, 1 the
 ## important ones, 2 normal, 3 all) and whether soldiers may wink at the player. The
@@ -105,6 +108,9 @@ func apply(data: Dictionary) -> void:
 	android_ground_detail = clampi(
 		DataConvert.to_int(data.get("android_ground_detail"), 1), 0, GROUND_DETAILS.size() - 1
 	)
+	desktop_ground_detail = clampi(
+		DataConvert.to_int(data.get("desktop_ground_detail")), 0, GROUND_DETAILS.size() - 1
+	)
 	talk_intensity = clampi(DataConvert.to_int(data.get("talk_intensity"), 2), 0, 3)
 	talk_meta = DataConvert.to_bool(data.get("talk_meta"), true)
 	talk_voices = DataConvert.to_bool(data.get("talk_voices"), true)
@@ -146,6 +152,7 @@ func snapshot() -> Dictionary:
 		"frame_limit": frame_limit,
 		"android_frame_limit": android_frame_limit,
 		"android_ground_detail": android_ground_detail,
+		"desktop_ground_detail": desktop_ground_detail,
 		TUTORIAL_KEY: tutorial_done,
 		"talk_intensity": talk_intensity,
 		"talk_meta": talk_meta,
@@ -180,10 +187,14 @@ func apply_frame_limit() -> void:
 	Engine.max_fps = maxi(0, limit)
 
 
-## The ground shader's share of the screen's resolution: [constant GROUND_DETAILS] on
-## Android, the full resolution elsewhere.
+## The ground shader's share of the screen's resolution ([constant GROUND_DETAILS]): the
+## Android choice on a phone, the desktop one elsewhere.
 func ground_detail() -> float:
-	return GROUND_DETAILS[android_ground_detail] if OS.has_feature("android") else 1.0
+	return ground_detail_for(OS.has_feature("android"))
+
+
+func ground_detail_for(android: bool) -> float:
+	return GROUND_DETAILS[android_ground_detail if android else desktop_ground_detail]
 
 
 ## Decibels for a slider at [param percent]: silent at 0, the bus's full level at 100.

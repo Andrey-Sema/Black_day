@@ -80,6 +80,25 @@ func test_defaults_and_pending_changes_without_saving() -> void:
 	DirAccess.remove_absolute(TEMP_OPTIONS)
 
 
+func test_ground_detail_is_offered_on_a_computer() -> void:
+	var state := GameOptions.load_local(TEMP_OPTIONS)
+	var popup := OptionsPopup.new()
+	tree.root.add_child(popup)
+	popup.build(state)
+	popup.open()
+	assert_true(popup._ground != null, "the desktop screen tab lists ground detail")
+	assert_eq(popup._ground.selected, 0, "full ground until the player lowers it")
+	popup._ground.select(1)
+	assert_true(popup.has_changes())
+	popup._save()
+	assert_eq(state.desktop_ground_detail, 1)
+	assert_eq(state.android_ground_detail, 1, "the phone's choice is left alone")
+	assert_eq(state.ground_detail(), 0.75)
+	assert_eq(GameOptions.load_local(TEMP_OPTIONS).desktop_ground_detail, 1, "saved to disk")
+	popup.free()
+	DirAccess.remove_absolute(TEMP_OPTIONS)
+
+
 func test_a_click_on_a_switch_row_flips_it_unless_locked() -> void:
 	var popup := OptionsPopup.new()
 	tree.root.add_child(popup)
