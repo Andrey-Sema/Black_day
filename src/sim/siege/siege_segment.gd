@@ -42,7 +42,13 @@ var grate_raised: bool = true:
 			_update_passage()
 var captured: bool = false
 var heat_until: int = 0
+## Owned by a single simulation, observed only by the optional siege kernel.
+var siege_stamp: PassageStamp
 var _passages: WallPassageIndex
+
+
+class PassageStamp:
+	var revision: int = 0
 
 
 func _init(p_index: int, p_band: Vector2, capacity: int, is_gate: bool) -> void:
@@ -61,6 +67,8 @@ func track_passage(passages: WallPassageIndex) -> void:
 
 
 func _update_passage() -> void:
+	if siege_stamp != null:
+		siege_stamp.revision += 1
 	if _passages != null:
 		_passages.change(index, passable())
 

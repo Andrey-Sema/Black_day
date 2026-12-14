@@ -1,0 +1,119 @@
+diff --git a/src/core/bench/sim_path_probe.gd b/src/core/bench/sim_path_probe.gd
+index e569eb4..ca7a30d 100644
+--- a/src/core/bench/sim_path_probe.gd
++++ b/src/core/bench/sim_path_probe.gd
+@@ -7,5 +7,2 @@ extends RefCounted
+-## Today only parts of a tick can run in C++ (body separation, the field soldiers' squad
+-## kernel, the optional per-soldier target search); the rest of every tick is GDScript, so a
+-## window is "gdscript" or "mixed", never "cpp". A native path that runs whole ticks
+-## (NativeBattle) must report applied full ticks from the same world; only a window whose every
+-## tick it ran is "cpp". The current hybrid route reports zero full C++ ticks.
++## A versioned full owner publishes its counter only alongside the presented simulation
++## state. A missing, refused or discontinuous window can never establish the "cpp" path.
+@@ -24,0 +22,4 @@ static func sample(world: SimWorld) -> Dictionary:
++		"generation": world.cpp_generation,
++		"applied": world.cpp_ticks,
++		"refused": world.cpp_failed,
++		"owner": world.cpp_owner.get_instance_id() if world.cpp_owner != null else 0,
+@@ -38 +39 @@ static func verdict(first: Dictionary, last: Dictionary) -> Dictionary:
+-	var same := DataConvert.to_int(first.get("world")) == DataConvert.to_int(last.get("world"))
++	var same: bool = first.get("world") is int and first.get("world") == last.get("world")
+@@ -55,0 +57,13 @@ static func verdict(first: Dictionary, last: Dictionary) -> Dictionary:
++	var applied := _applied(base, last)
++	var whole := (
++		applied > 0
++		and applied == _delta(base, last, "tick")
++		and not DataConvert.to_bool(base.get("refused"))
++		and not DataConvert.to_bool(last.get("refused"))
++	)
++	if whole:
++		soldiers = CPP
++		search = CPP
++		separation = true
++	var partial := native or applied > 0 or DataConvert.to_bool(last.get("refused"))
++	var route := MIXED if partial else GDSCRIPT
+@@ -57,2 +71,2 @@ static func verdict(first: Dictionary, last: Dictionary) -> Dictionary:
+-		"sim_path": MIXED if native else GDSCRIPT,
+-		"sim_cpp_ticks": 0,
++		"sim_path": CPP if whole else route,
++		"sim_cpp_ticks": applied,
+@@ -82,0 +97,18 @@ static func _delta(first: Dictionary, last: Dictionary, key: String) -> int:
++
++
++## IDs are 64-bit: converting them through float can collapse adjacent Godot IDs.
++static func _applied(first: Dictionary, last: Dictionary) -> int:
++	if (
++		not first.get("world") is int
++		or first.get("world") == 0
++		or DataConvert.to_int(first.get("generation")) <= 0
++		or first.get("generation") != last.get("generation")
++		or not first.get("owner") is int
++		or first.get("owner") == 0
++		or first.get("owner") != last.get("owner")
++		or DataConvert.to_int(first.get("applied")) < 0
++		or first.get("applied") != first.get("tick")
++		or last.get("applied") != last.get("tick")
++	):
++		return 0
++	return _delta(first, last, "applied")
+diff --git a/tests/sim/test_session_probe.gd b/tests/sim/test_session_probe.gd
+new file mode 100644
+index 0000000..1a73727
+--- /dev/null
++++ b/tests/sim/test_session_probe.gd
+@@ -0,0 +1,48 @@
++extends TestCase
++
++const Probe = preload("res://src/core/bench/sim_path_probe.gd")
++
++
++func test_applied_window_and_failed_owner() -> void:
++	var db := GameDB.load_default(20)
++	var saved := StoryProfile.new()
++	saved.completed.append(db.story.start)
++	var state := saved.prepare(db, "ridge_pass")
++	state.seed_value = 71
++	assert_true(CampaignBattle.begin(state, false))
++	var source := CampaignBattle.scenario(state, db)
++	var world := BattleSetup.from_replay(db, source)
++	var runner := SimRunner.new(world, false)
++	var use_cpp := NativeBridge.enabled and NativeBridge.available()
++	assert_eq(runner.begin_assault(state, 904), use_cpp)
++	runner.start(2)
++	runner.collect()
++	var before := Probe.sample(world)
++	assert_true((Probe.verdict(before, before).sim_path as String) != Probe.CPP)
++	runner.start(4)
++	runner.collect()
++	var after := Probe.sample(world)
++	var result := Probe.verdict(before, after)
++	assert_eq(result.sim_cpp_ticks, 4 if use_cpp else 0)
++	assert_eq(result.sim_path == Probe.CPP, use_cpp)
++	if not use_cpp:
++		assert_eq(world.tick, 6)
++		return
++	assert_eq(world.cpp_ticks, 6)
++	for key: String in ["generation", "owner", "world", "applied", "tick"]:
++		var changed := after.duplicate()
++		changed[key] += 1
++		assert_true((Probe.verdict(before, changed).sim_path as String) != Probe.CPP)
++		assert_eq(Probe.verdict(before, changed).sim_cpp_ticks, 0)
++	runner.live._packet = PackedInt64Array([999, 1])
++	runner.start(2)
++	runner.collect()
++	assert_eq(world.cpp_ticks, 6)
++	assert_eq(world.tick, 6)
++	assert_eq(runner.last_tick_count, 0)
++	assert_true(world.cpp_failed)
++	var refused := Probe.sample(world)
++	assert_eq(Probe.verdict(before, refused).sim_cpp_ticks, 4)
++	assert_eq(Probe.verdict(before, refused).sim_path, Probe.MIXED)
++	assert_eq(Probe.verdict(after, refused).sim_cpp_ticks, 0)
++	assert_true((Probe.verdict(after, refused).sim_path as String) != Probe.CPP)
+diff --git a/tests/sim/test_session_probe.gd.uid b/tests/sim/test_session_probe.gd.uid
+new file mode 100644
+index 0000000..26abd87
+--- /dev/null
++++ b/tests/sim/test_session_probe.gd.uid
+@@ -0,0 +1 @@
++uid://dsmdo642qv1nc

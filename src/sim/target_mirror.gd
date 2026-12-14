@@ -15,6 +15,7 @@ const SABOTEUR: int = 4
 const CAVALRY: int = 8
 const RANGED: int = 16
 const BRACE: int = 32
+const FLYER: int = 64
 ## Moves queued past this are written at once (a world that never searches still stays small).
 const MAX_QUEUED_MOVES: int = 65536
 
@@ -47,7 +48,10 @@ var _reaches := PackedFloat64Array()
 static func create(cell_size: float, for_soldiers: bool = false) -> TargetMirror:
 	if not (enabled or for_soldiers) or not NativeBridge.enabled or not ClassDB.class_exists(CLASS):
 		return null
-	var kernel: Object = ClassDB.instantiate(CLASS)
+	var kind := CLASS
+	if SiegeSquads.enabled and SiegeSoldiers.enabled and ClassDB.class_exists(&"NativeBattle"):
+		kind = &"NativeBattle"
+	var kernel: Object = ClassDB.instantiate(kind)
 	if kernel == null:
 		return null
 	for method: StringName in [
@@ -192,6 +196,8 @@ func _sync() -> bool:
 			flags |= RANGED
 		if unit.def.can_brace():
 			flags |= BRACE
+		if unit.def.flyer:
+			flags |= FLYER
 		_flags[row] = flags
 		row += 1
 	var synced: bool = _kernel.call(
@@ -201,3 +207,12 @@ func _sync() -> bool:
 	if not synced:
 		_kernel = null
 	return synced
+
+
+## A v3 field library without the optional siege interface remains fully usable on the field.
+func siege_kernel() -> Object:
+	if _kernel == null or not _kernel.has_method(&"siege_version"):
+		return null
+	if not _kernel.has_method(&"install_siege") or not _kernel.has_method(&"siege_soldiers"):
+		return null
+	return _kernel if _kernel.call(&"siege_version") == 1 else null

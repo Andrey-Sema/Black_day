@@ -1,0 +1,525 @@
+#include "native_siege_session.h"
+#include "battle_events.hpp"
+#include "siege_map_io.hpp"
+
+#include <godot_cpp/core/class_db.hpp>
+#include <cstring>
+
+using namespace godot;
+namespace blackday {
+namespace {
+using siege_shadow::vec;
+
+bool bounded(const PackedFloat64Array &data) {
+	for (int64_t i = 0; i < data.size(); ++i) {
+		if (!(std::abs(data[i]) <= 100000)) return false;
+	}
+	return true;
+}
+
+int64_t bits(double value) {
+	int64_t result;
+	std::memcpy(&result, &value, sizeof(result));
+	return result;
+}
+
+enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, PIERCE,
+	MULT, SPREAD, SPEED, REACH, TAGS, PROJECTILE_GUARD, GUARD, VS_ARMOR, VS_POLEARM, WALK, PACE, SPACING, RANKS, COUNT, VS_FLYER, VS_HORSE, VS_FOOT, VS_RANGED, CHARGE_BONUS, BOUNTY, CRYSTALS, ROW };
+} // namespace
+
+void NativeSiegeSession::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
+	ClassDB::bind_method(D_METHOD("display_open", "generation"), &NativeSiegeSession::display_open);
+	ClassDB::bind_method(D_METHOD("published_winner","generation"), &NativeSiegeSession::published_winner);
+	ClassDB::bind_method(D_METHOD("accepts", "generation", "tick", "commands"), &NativeSiegeSession::accepts);
+	ClassDB::bind_method(D_METHOD("display_state", "generation"), &NativeSiegeSession::display_state);
+	ClassDB::bind_method(D_METHOD("display_events", "generation"), &NativeSiegeSession::display_events);
+	ClassDB::bind_method(D_METHOD("display_ack", "generation", "through"), &NativeSiegeSession::display_ack);
+	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech", "defense_data"), &NativeSiegeSession::bootstrap);
+	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
+	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
+	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
+	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
+}
+
+bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
+	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
+	Core fresh;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
+	core_ = std::move(fresh);
+	return true;
+}
+
+bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
+	if (h.size() != 8 || h[0] != 20 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
+			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
+			!map.load(layout) || !configure_formations(rules) || !configure_riders(rules, map.west ? 55 : 52) ||
+			!water.initialize(rules, (map.west ? 55 : 52) + BattleRiders::WIDTH, map) || !map.walls.empty() || (initial.is_empty() && (!map.solids.empty() || !map.blocks.empty())) ||
+			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
+	w.generation = uint64_t(h[1]);
+	w.rng_state = uint64_t(h[2]);
+	end = h[3];
+	night = h[4];
+	think = h[5];
+	doze = h[6];
+	balanced = h[7] != 0;
+	w.defender_powder = -1;
+	auto &r = w.combat;
+	r.siege = true;
+	r.player_team = 0;
+	r.field_min = map.bounds.position;
+	r.field_max = map.bounds.get_end();
+	r.crit_aim_ticks = int64_t(rules[0]);
+	r.crit_aimed = int64_t(rules[1]);
+	r.crit_cap = int64_t(rules[2]);
+	r.crit_busy = int64_t(rules[3]);
+	r.crit_flank = int64_t(rules[4]);
+	r.crit_rear = int64_t(rules[5]);
+	r.crit_broken = int64_t(rules[6]);
+	r.crit_elite_guard = int64_t(rules[7]);
+	r.crit_shock = int64_t(rules[8]);
+	r.crit_shock_cap = int64_t(rules[9]);
+	r.crit_far_share = rules[10];
+	r.crit_armor_guard = rules[11];
+	r.crit_armor_ignore = rules[12];
+	r.shield_projectile_factor = rules[13];
+	r.miss_percent = int64_t(rules[14]);
+	r.moving_miss_percent = int64_t(rules[15]);
+	r.miss_scatter = rules[16];
+	max_radius = rules[17];
+	wall_rate = rules[18];
+	r.guard_damage_factor = rules[19];
+	r.arrow_ward_factor = rules[20];
+	keep = vec(rules[21], rules[22]);
+	radius = rules[23];
+	line = rules[24];
+	zone = rules[25];
+	keep_hp = int64_t(rules[26]);
+	required = int64_t(rules[27]);
+	repairs = int64_t(rules[28]);
+	w.powder_position = vec(rules[29], rules[30]);
+	w.powder_hp = int64_t(rules[33]);
+	w.siege_rules.powder_damage = int64_t(rules[34]);
+	w.siege_rules.powder_reach = rules[35];
+	w.siege_rules.fire_reach = rules[36];
+	w.siege_rules.spark_reach = rules[37];
+	w.siege_rules.spark_chance = rules[38];
+	w.combat.fire_damage_tick = int64_t(rules[39]);
+	w.combat.fire_ticks = int64_t(rules[40]);
+	if (!defense.load(defense_data)) return false;
+	if (w.powder_hp < ((defense.active && defense.day == 2) ? 0 : 1) || w.siege_rules.powder_damage < 0 || w.siege_rules.powder_reach < 0 ||
+			w.combat.fire_damage_tick < 0 || w.combat.fire_ticks < 0 ||
+			!bodies.configure(map.bounds, rules[41]) || !anchors.configure(map.bounds, rules[41])) return false;
+	store_radius = rules[31];
+	if (radius <= 0 || zone <= 0 || keep_hp <= 0 || required <= 0 || repairs < 0 ||
+			store_radius <= 0 || !map.bounds.has_point(keep) || !map.bounds.has_point(w.powder_position) ||
+			rules[32] != 20 || map.x - line < zone + radius) return false;
+	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
+			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
+			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
+	if (!walls(sections, !initial.is_empty()) || !definitions(defs)) return false;
+	if (defense.active && (!map.west || initial.is_empty() || (!defense.raid && !map.bounds.has_point(defense.point)))) return false;
+	if (initial.is_empty()) {
+		if (!spawn(actors)) return false;
+	} else {
+		if ((map.west != defense.active) || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
+	}
+	if (!emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) ||
+			!configure_expedition(campaign) || !configure_access(access)) return false;
+	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return false;
+	expedition.imported = expedition.enabled && !initial.is_empty();
+	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
+	if (defense.active) {
+		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
+	} else if (map.west) {
+		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
+				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
+				rules[52] < 0 || rules[52] > 16 || rules[52] != std::floor(rules[52]) ||
+				rules[53] <= 14 || rules[54] < 0) return false;
+		windows = int64_t(rules[52]);
+		corner_z = rules[53];
+		window_reach = rules[54];
+	}
+	w.mode = BattleState::Mode::AUTHORITATIVE;
+	return BattleEvents(w).ready();
+}
+
+// One side-adjusted definition per hire type, not per decision or per soldier.
+bool NativeSiegeSession::Core::definitions(const F &data) {
+	if (data.is_empty() || data.size() % ROW || data.size() > ROW * 128 || !bounded(data)) return false;
+	for (int64_t i = 0; i < data.size(); i += ROW) {
+		const auto *v = data.ptr() + i;
+		for (int field : {TEAM, HP, ARMOR, INTERVAL, DAMAGE, BACKUP, KIND, CRIT, TAGS, GUARD, RANKS, COUNT, BOUNTY, CRYSTALS}) {
+			const bool levy = field == GUARD && defense.active && defense.day == 2 && v[TEAM] == 0;
+			if (v[field] < (levy ? -100 : 0) || v[field] != std::floor(v[field])) return false;
+		}
+		if (v[TEAM] > 1 || v[HP] <= 0 || v[RADIUS] < 1 || v[RADIUS] > max_radius ||
+				v[RANKS] < 1 || v[RANKS] > 128 || v[COUNT] < 1 || v[COUNT] > 128 ||
+				v[SPACING] <= 0 || v[SPACING] > 1000 || v[SIGHT] <= 0 || v[INTERVAL] <= 0 || v[REACH] <= 0 ||
+				v[CRIT] > 100 || v[MULT] < 1 || v[MULT] > 10 || v[PIERCE] < 0 ||
+				v[PIERCE] > 1 || v[SPREAD] < 0 || v[SPREAD] > 1000 ||
+				v[WALK] < 1 || v[WALK] > 100 || v[PACE] < 0.1 || v[PACE] > 2 ||
+				v[VS_FLYER] < 1 || v[VS_FLYER] > 10 || v[VS_ARMOR] < 1 || v[VS_ARMOR] > 10 || v[VS_POLEARM] < 1 || v[VS_POLEARM] > 10 ||
+				v[PROJECTILE_GUARD] <= 0 || v[PROJECTILE_GUARD] > 1) return false;
+		auto &d = w.definitions.emplace_back();
+		d.tags = uint64_t(v[TAGS]);
+		constexpr uint64_t allowed = BattleEvents::INFANTRY | BattleEvents::RANGED |
+				BattleEvents::SHIELD | BattleEvents::ARMORED | BattleEvents::POLEARM |
+				BattleEvents::BRACE | BattleEvents::UNDEAD | BattleEvents::GUNPOWDER | BattleEvents::ELITE | BattleEvents::CAVALRY;
+		constexpr uint64_t sapper_bit = 1ULL << 11;
+		constexpr uint64_t fast_bit = 1ULL << 12;
+		const bool sapper = (d.tags & sapper_bit) != 0;
+		const bool fast = (d.tags & fast_bit) != 0;
+		const bool wild = d.tags & (1ULL << 13);
+		const bool saboteur = d.tags & (1ULL << 14);
+		const bool burrower = d.tags & (1ULL << 15);
+		const bool fear = d.tags & (1ULL << 16);
+		d.tags &= (1ULL << 11) - 1;
+		if ((wild && burrower) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
+		const bool mounted = d.tags & BattleEvents::CAVALRY;
+		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
+		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
+				(v[CHARGE_BONUS] && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
+		d.charge_bonus = v[CHARGE_BONUS];
+		d.bounty = int64_t(v[BOUNTY]);
+		d.crystals = int64_t(v[CRYSTALS]);
+		for (const auto field : {VS_HORSE, VS_FOOT, VS_RANGED}) if (v[field] < 1 || v[field] > 10) return false;
+		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
+		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
+		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
+		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
+		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
+		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
+		if (fear) d.tags |= BattleEvents::FEAR;
+		if (fast) d.tags |= BattleEvents::FAST;
+		if (wild) d.tags |= BattleEvents::WILD;
+		if (saboteur) {
+			d.tags |= BattleEvents::SABOTEUR | BattleEvents::VITAL;
+			if (wild) d.tags |= BattleEvents::SPECIALIST;
+		}
+		if (burrower) d.tags |= BattleEvents::BURROWER | BattleEvents::VITAL;
+		if (sapper) {
+			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return false;
+			d.tags |= BattleEvents::SAPPER | BattleEvents::VITAL | BattleEvents::SPECIALIST;
+		}
+		if (v[VS_FLYER] > 1) d.bonus_vs.push_back({BattleEvents::FLYER, v[VS_FLYER]});
+		if (v[VS_ARMOR] > 1) d.bonus_vs.push_back({BattleEvents::ARMORED, v[VS_ARMOR]});
+		if (v[VS_POLEARM] > 1) d.bonus_vs.push_back({BattleEvents::POLEARM, v[VS_POLEARM]});
+		d.damage = int64_t(v[DAMAGE]);
+		d.melee_damage = int64_t(v[BACKUP]);
+		d.attack_interval = int64_t(v[INTERVAL]);
+		d.projectile = int64_t(v[KIND]);
+		d.crit_chance = int64_t(v[CRIT]);
+		d.pierce = v[PIERCE];
+		d.crit_mult = v[MULT];
+		d.spread = v[SPREAD];
+		d.speed = v[SPEED];
+		d.reach = v[REACH];
+		roster.push_back({v[RADIUS], v[SIGHT], int64_t(v[ARMOR]), int64_t(v[HP]),
+				int64_t(v[TEAM]), int64_t(v[GUARD]), v[PROJECTILE_GUARD], v[WALK], v[PACE], v[SPACING], int64_t(v[RANKS]), int64_t(v[COUNT])});
+	}
+	return true;
+}
+
+Vector2 NativeSiegeSession::Core::slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const {
+	// An unassigned hire or relief slot has no entry in the active orders table.
+	const auto spacing = s.key.id > 0 ? formation_spacing(size_t(s.key.id-1), d) : d.spacing;
+	const double lateral = (double(n % files) - double(files - 1) * 0.5) * spacing;
+	const Vector2 right(-s.facing.y, s.facing.x);
+	return s.anchor + right * real_t(lateral) - s.facing * real_t(double(n / files) * spacing);
+}
+
+bool NativeSiegeSession::Core::airborne(const BattleActor &a) const {
+	return (w.definitions[size_t(a.def_id)].tags & BattleEvents::FLYER) != 0;
+}
+
+bool NativeSiegeSession::Core::spawn(const F &data) {
+	// Squad ids and soldier ids are independent, immutable and assigned in
+	// hire order. The arena does not move when a formation closes ranks.
+	if (data.is_empty() || data.size() % 4 || data.size() > 4 * 2400 || !bounded(data)) return false;
+	int teams = 0;
+	for (int64_t i = 0; i < data.size(); i += 4) {
+		if (data[i] < 0 || data[i] != std::floor(data[i]) || size_t(data[i]) >= roster.size()) return false;
+		const auto &d = roster[size_t(data[i])];
+		auto anchor = vec(data[i + 1], data[i + 2]);
+		const int64_t count = int64_t(data[i + 3]);
+		if (!map.bounds.has_point(anchor) || count <= 0 || count > d.size ||
+				double(count) != data[i + 3] || int64_t(w.actors.size()) + count > 2400) return false;
+		teams |= 1 << d.team;
+		if (!enlist(size_t(data[i]), anchor, count)) return false;
+	}
+	return teams == 3;
+}
+
+// Both bootstrap and later reinforcements append to the same stable-ID arenas.
+// No pointers into these vectors may survive between steps.
+bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count) {
+	const auto &d = roster[type];
+	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
+	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
+	anchors.insert(anchor, w.squads.size());
+	auto &s = w.squads.emplace_back();
+	s.key = {int64_t(w.squads.size()), w.generation};
+	s.hunter = (w.definitions[type].tags & BattleEvents::HUNTER) != 0;
+	s.team = d.team;
+	s.drill.guard_percent = d.guard;
+	s.think_now = true;
+	s.anchor = s.previous = anchor;
+	s.facing = vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0);
+	s.projectile_damage_factor = d.projectile_guard;
+	auto &o = orders.emplace_back();
+	o.files = size_t((count + d.ranks - 1) / d.ranks);
+	for (size_t n = 0; n < size_t(count); ++n) {
+		auto pos = slot(s, d, o.files, n);
+		if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
+		if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
+		max_body_radius = std::max(max_body_radius, d.radius);
+		bodies.insert(pos, w.actors.size());
+		const BattleKey key{int64_t(w.actors.size()) + 1, w.generation};
+		s.members.push_back(key);
+		auto &a = w.actors.emplace_back();
+		a.key = key;
+		a.squad_id = s.key.id;
+		a.position = pos;
+		a.team = d.team;
+		a.def_id = int64_t(type);
+		a.hp = a.max_hp = d.hp;
+		a.radius = d.radius;
+		a.armor = d.armor;
+		a.alive = true;
+		motion.emplace_back().previous = pos;
+	}
+	return true;
+}
+
+bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
+	const auto &w = core_.w;
+	// Never consume a command or make an unsupported purchase on
+	// the refused tick.
+	if ((core_.defense.active && (!core_.defense.ready || !core_.defense_order(commands))) ||
+			generation <= 0 || w.generation != uint64_t(generation) ||
+			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
+			messages_.size() >= DISPLAY_HIGH_WATER ||
+			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
+		++rejected_;
+		return false;
+	}
+	auto &d = core_.defense;
+	if (d.active && d.waves && d.waves < d.wave_count && d.next == tick) {
+		DefensePlan plan;
+		if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
+		size_t count = w.actors.size();
+		for (const auto &e : plan.entries) {
+			if (e.engine) continue;
+			const auto type = d.troops[size_t(e.kind)].type;
+			if (type < 0) { ++rejected_; return false; }
+			count += size_t(core_.roster[size_t(type)].size);
+		}
+		if (count>2400) { ++rejected_; return false; }
+		d.wave = std::move(plan);
+	}
+	if (!(core_.winner == 0 ? core_.night_step(commands) : core_.advance(commands))) {
+		++rejected_;
+		return false;
+	}
+	if (!commands.is_empty()) {
+		const auto op = commands[0];
+		const bool wide = (op >= MOVE && op <= RETREAT) || op == ADVANCE_ENGINE || op == BUILD_CAMP || op == MOUNT;
+		committed_commands_ += (op >= LINE_MOVE ? 1 : commands.size() / (wide ? 4 : 2));
+	}
+	if (w.publish) publish_events();
+	event_count_ += int64_t(w.events.size());
+	for (const auto &e : w.events) {
+		if (e.kind == BattleEvents::DIED && (e.source_team == 0 || e.source_team == 1)) {
+			++lost_[e.source_team];
+		}
+	}
+	return true;
+}
+
+// Read-only publication. Float/double fields use raw IEEE bits, not the rounded
+// checksum used by replays. Old snapshots cannot mutate or alias the owner.
+NativeSiegeSession::I NativeSiegeSession::snapshot() const {
+	I out;
+	const auto &c = core_;
+	const auto &w = c.w;
+	if (w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted) return out;
+	std::vector<int64_t> values;
+	values.reserve(20 + w.actors.size() * 33 + (w.events.size() + w.projectiles.size()) * 14);
+	const auto put = [&](std::initializer_list<int64_t> list) {
+		values.insert(values.end(), list);
+	};
+	put({owner_version(), int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
+			c.winner < 0 ? 0 : (c.winner == 0 && w.supplies < 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.latches[size_t(c.gate)].leaves, c.latches[size_t(c.gate)].raised,
+			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
+			int64_t(w.sections.size())});
+	for (const auto &s : w.sections) put({s.hp, s.heat_until});
+	const auto count = values.size();
+	values.push_back(0);
+	int64_t live = 0;
+	for (size_t i = 0; i < w.actors.size(); ++i) {
+		const auto &b = w.actors[i];
+		if (!b.alive) continue;
+		const auto group = size_t(b.squad_id - 1);
+		const auto &s = w.squads[group];
+		const auto &o = c.orders[group];
+		const auto &m = c.motion[i];
+		++live;
+		put({b.key.id, b.team, b.hp, b.max_hp, b.squad_id, bits(b.position.x), bits(b.position.y),
+				bits(b.z), bits(b.velocity.x), bits(b.velocity.y), b.target_id, b.run_ticks, b.still_ticks,
+				b.cooldown_ticks, b.engaged_ticks, m.withdrawal ? m.withdrawal : (m.attacking ? 2 : (m.moving ? 1 : (m.bracing ? 3 : 0))), s.key.id, bits(s.anchor.x),
+				bits(s.anchor.y), bits(s.facing.x), bits(s.facing.y), o.target, s.thought_tick,
+				s.updated_pass, s.think_now, s.settled, s.contact_until, s.shock, o.hold_fire ? 2 : (o.volley ? 1 : 0),
+			o.mode, o.seeking ? 3 : (o.retreat ? 4 : (o.focus > 0 ? 2 : (o.marching ? 1 : 0))), bits(s.previous.x), bits(s.previous.y), b.slow_until, bits(b.slow_factor)});
+	}
+	values[count] = live;
+	put({int64_t(w.projectiles.size())});
+	for (const auto &p : w.projectiles) {
+		put({p.key.id, p.source.id, p.team, p.kind, p.launch_tick, p.arrive_tick, p.crit_aim,
+				bits(p.origin.x), bits(p.origin.y), bits(p.target.x), bits(p.target.y),
+				bits(p.origin_height), bits(p.target_height), bits(p.arc_height)});
+	}
+	put({int64_t(w.corpses.size())});
+	for (const auto &body : w.corpses) put({body.team, body.tick, bits(body.position.x), bits(body.position.y)});
+	put({int64_t(w.events.size())});
+	for (const auto &e : w.events) {
+		put({e.kind, e.source.id, e.source_team, e.target.id, e.amount, bits(e.origin.x),
+				bits(e.origin.y), bits(e.position.x), bits(e.position.y), bits(e.source_z),
+				bits(e.target_z), e.ranged, e.critical, e.projectile_kind});
+	}
+	put({int64_t(w.towers.size())});
+	for (const auto &t : w.towers) {
+		put({t.key.id, t.section, t.look, t.hp, t.struck_until, t.heat_until, t.ready_at, t.aim});
+	}
+	put({int64_t(w.machines.size())});
+	for (const auto &m : w.machines) {
+		put({m.key.id, m.look, m.target_section, bits(m.position.x), bits(m.position.y), m.phase,
+				m.hp, m.ready_at, m.heat_until, m.shots, m.slow_until, m.marked_until, m.ordered,
+				bits(m.march_x), bits(m.march_speed), m.bearers, m.moved_at, m.aim.generation ? m.aim.id : 1 << 30,
+				m.aim_moves});
+	}
+	put({int64_t(w.traps.size())});
+	for (const auto &t : w.traps) put({t.key.id, t.hp, t.ready_at, t.heat_until, t.hp == 0});
+	put({int64_t(w.salvos.size())});
+	for (const auto &p : w.salvos) {
+		put({p.kind, p.team, bits(p.origin.x), bits(p.origin.y), bits(p.point.x), bits(p.point.y),
+				p.start, p.due, p.section.id, p.target.id, p.damage, bits(p.radius), p.bounces, p.lob, p.arrow,
+				p.effect, bits(p.elevation), p.skewer, bits(p.skewer_from.x), bits(p.skewer_from.y),
+				bits(p.pierce), p.shock, p.look, bits(p.weapon_side), int64_t(p.bonus_vs.size())});
+		for (const auto &bonus : p.bonus_vs) put({int64_t(bonus.mask), bits(bonus.factor)});
+	}
+	for (const auto &a : w.actors) if (a.alive) put({w.squads[size_t(a.squad_id - 1)].wall_section});
+	for (size_t i = 0; i < w.actors.size(); ++i) {
+		if (!w.actors[i].alive) continue;
+		const auto &m = c.motion[i];
+		put({bits(m.shoved.x), bits(m.shoved.y), bits(m.carry.x), bits(m.carry.y),
+				bits(m.later.x), bits(m.later.y), bits(m.last.x), bits(m.last.y)});
+	}
+	if (!c.map.back.empty()) {
+		for (int j = 0; j < 4; ++j) put({c.corner_ready[j], c.corner_shot[j]});
+	}
+	if (!c.map.back.empty() || c.water.river()) {
+		for (const auto &s : w.sections) if (s.flammable_gate && (s.front || c.map.west)) {
+			const auto &l = c.latches[size_t(s.key.id)];
+			put({s.key.id, l.leaves, l.raised});
+		}
+	}
+	if (!c.map.back.empty()) {
+		for (const auto &a : w.actors) if (a.alive) {
+			const auto &modules = w.squads[size_t(a.squad_id - 1)].wall_modules;
+			values.push_back(int64_t(modules.size()));
+			values.insert(values.end(), modules.begin(), modules.end());
+		}
+	}
+	if (w.combat.morale) {
+		put({c.morale.routed_since[0],c.morale.routed_since[1]});
+		for (const auto &a : w.actors) if (a.alive) values.push_back(a.withdrawing);
+		for (const auto &s : w.squads) {
+			const auto &m = s.spirit;
+			if (!s.members.empty()) put({s.key.id,m.resolve,m.led,s.routed,m.broken,m.routed_at,m.calm,m.rallies,m.rally_until,m.alarm});
+		}
+		for (const auto &s : w.squads) if (s.spirit.escaped) put({s.key.id,s.spirit.escaped});
+		for (const auto &a : w.actors) if (a.alive) values.push_back(a.cursed_until);
+		for (const auto &s : w.squads) if (!s.members.empty()) put({s.surge_at,s.surge_until,s.support_ready,s.melee_ticks,s.recharge_until,bits(s.recharge_point.x),bits(s.recharge_point.y)});
+	}
+	if (w.combat.rewards) put({w.supplies,w.powder_spent,w.warehouse_lost,w.kills,w.bounty,w.crystals,w.shooter_gold});
+	if (c.expedition.enabled) {
+		const auto &e = c.expedition;
+		const auto &camp = c.camp_works;
+		put({w.defender_powder, camp.spent, camp.stock});
+		for (auto id : camp.ids) values.push_back(id);
+		put({e.bought, e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
+		values.insert(values.end(), e.hired.begin(), e.hired.end());
+		for (const auto i : e.patrols) put({int64_t(i + 1), w.squads[i].members.empty() ? -1 : c.orders[i].task});
+	}
+	if (c.expedition.enabled) {
+		for (const auto &part : w.sections) put({part.captured ? 1 : 0});
+		for (size_t j = 0; j < w.squads.size(); ++j) {
+			const auto &s = w.squads[j];
+			if (!s.members.empty()) put({s.climb_machine, s.climb_at, s.wall_since, c.orders[j].wall_place, s.engine_ready});
+		}
+	}
+	if (c.relief_deadline) put({c.relief_deadline, c.relief_complete, int64_t(c.relief.size())});
+	c.defense.record(values);
+	if (c.defense.raid) put({w.combat.smoke_until,bits(w.combat.smoke.x),bits(w.combat.smoke.y)});
+	if (c.defense.active) {
+		const auto &q = c.defense.incident;
+		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		for (size_t i = 0; i < w.squads.size(); ++i) {
+			const auto &s = w.squads[i];
+			if (s.team || s.members.empty()) continue;
+			const auto &m = c.orders[i].wave;
+			put({m.grace_until,m.royal});
+			if (m.royal) put({bits(m.marker.x),bits(m.marker.y),bits(m.pace)});
+		}
+	}
+	if (!c.defense.yard.empty()) {
+		for (const auto &b : c.defense.yard) put({b.name,bits(b.point.x),bits(b.point.y),b.hp});
+		values.push_back(int64_t(c.defense.sabotaged.size()));
+		for (const auto name : c.defense.sabotaged) values.push_back(name);
+	}
+	if (c.front_abilities.tunnel_ticks) {
+		values.push_back(c.front_abilities.raised);
+		for (const auto &n : w.notices) {
+			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});
+			if (n.kind == BattleNotice::RAISED) put({2, 0});
+		}
+		values.push_back(0);
+		for (size_t i=0;i<w.squads.size();++i) if (!w.squads[i].members.empty())
+			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
+	}
+	c.talk.record(w,values);
+	out.resize(int64_t(values.size()));
+	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
+	return out;
+}
+
+Dictionary NativeSiegeSession::frame() const {
+	const auto &w = core_.w;
+	Dictionary result;
+	if (w.mode == BattleState::Mode::PROPOSAL) return result;
+	result["version"] = owner_version();
+	result["generation"] = int64_t(w.generation);
+	result["tick"] = w.tick;
+	result["aborted"] = w.aborted;
+	result["rejected"] = rejected_;
+	if (w.aborted) return result;
+	result["winner"] = core_.winner;
+	result["commands"] = committed_commands_;
+	result["events"] = event_count_;
+	result["defenders_lost"] = lost_[0];
+	result["attackers_lost"] = lost_[1];
+	const auto data = snapshot();
+	result["snapshot"] = data;
+	result["snapshot_hash"] = int64_t(Variant(data).hash());
+	if (core_.defense.active && w.tick == 0) {
+		if (core_.defense.ready) result["first_wave"] = core_.defense.wave.trace();
+	}
+	return result;
+}
+} // namespace blackday

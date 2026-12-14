@@ -1,9 +1,7 @@
 class_name SimWorld
 extends RefCounted
-## The whole battle state and its fixed-tick update. Deterministic: the same seed, setup and
-## command list always produce the same result (see tests/sim/test_determinism.gd).
+## Deterministic fixed-tick battle state and update (see tests/sim/test_determinism.gd).
 ## Rules: no Node, no Input, no Time, no autoloads, no float time accumulators.
-## Systems (src/sim/systems) are stateless and operate on this object.
 
 const TICK_RATE: int = 20
 const GRID_CELL: float = 64.0
@@ -11,11 +9,13 @@ const MAX_CORPSES: int = 800
 const NO_WINNER: int = -1
 const DRAW: int = -2
 const MAX_DIAGNOSTICS: int = 200
-## A side whose every fighting squad has been fleeing this long has lost the battle: the
-## winner no longer waits for the last fugitive to run off the field.
-const ROUT_VICTORY_TICKS: int = TICK_RATE * 5
+const ROUT_VICTORY_TICKS: int = TICK_RATE * 5  ## all fighting squads fleeing
 
 var tick: int = 0
+var cpp_owner: SiegeSession
+var cpp_generation: int = 0
+var cpp_ticks: int = 0
+var cpp_failed: bool = false
 var rng_seed: int
 var bounds: Rect2  ## x: along the battlefield, y: depth
 var db: GameDB
@@ -24,8 +24,7 @@ var attacker_controlled: bool = false
 var assault_player: StoryAssault
 var opening: StoryOpening
 var allied_walkaround: bool = true
-## Unit types as each side has them (SideStats.def_for), by "id/side".
-var side_defs: Dictionary[String, UnitDef] = {}
+var side_defs: Dictionary[String, UnitDef] = {}  ## SideStats.def_for, by id/side
 var front: Battlefront
 var water: FrontWater
 var commander: AssaultDirector
@@ -44,11 +43,11 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()  ## the ONLY random
 var max_body_radius: float = 0.0  ## largest body actually spawned; safe query bound
 var max_radius: float = 0.0  ## largest body radius in the data, pads spatial queries
 var aim_lead: bool = true  ## shooters lead moving targets (switchable for tests)
-## Native kernels or null for the identical GDScript reference (docs/CPP_MODULES.md).
-var native: NativeBridge = NativeBridge.create()
+var native: NativeBridge = NativeBridge.create()  ## optional kernels (docs/CPP_MODULES.md)
+var siege_soldiers: SiegeSoldiers
+var siege_squads: SiegeSquads
 var soldier_batch: SoldierBatch  ## squads' soldiers in C++ (null: UnitAI for every soldier)
-## Recoverable simulation problems drained and logged by the view.
-var diagnostics: PackedStringArray = []
+var diagnostics: PackedStringArray = []  ## recoverable problems drained by the view
 
 var captain_squads: Array[SimSquad] = []
 var player_captain_fell: bool = false
@@ -61,8 +60,7 @@ var siege_tuning: bool = false  ## current stats and siege rules, fixed by the r
 ## Battle updates so far (a siege night skips them); used by the SimSchedule subtick counters.
 var squad_passes: int = 0
 var unit_passes: int = 0
-## A command landed this tick: every squad decides afresh (SquadCadence).
-var wake_all: bool = false
+var wake_all: bool = false  ## Command this tick: all squads decide afresh.
 
 var _units_by_id: Dictionary[int, SimUnit] = {}
 var _squads_by_id: Dictionary[int, SimSquad] = {}
@@ -94,8 +92,7 @@ func _init(p_db: GameDB, p_seed: int, p_bounds: Rect2) -> void:
 		max_radius = maxf(max_radius, def.radius)
 
 
-## Hires one squad of [param def_id]: def.squad_size soldiers in def.ranks ranks.
-## Returns null (with a diagnostic) for an unknown unit id.
+## Hires a squad of [param def_id]; null and a diagnostic for unknown types.
 func spawn_squad(
 	def_id: StringName, team: int, anchor: Vector2, facing: Vector2, member_limit: int = -1
 ) -> SimSquad:
@@ -273,8 +270,7 @@ func get_winner() -> int:
 	return NO_WINNER
 
 
-## True when every fighting squad of [param team] (civilians aside) has been routed for at
-## least [param ticks].
+## True if all combat squads of [param team] routed for at least [param ticks].
 func routed_for(team: int, ticks: int) -> bool:
 	return _routed_since.has(team) and tick - _routed_since[team] >= ticks
 
@@ -282,6 +278,8 @@ func routed_for(team: int, ticks: int) -> bool:
 ## Optional diagnostic observer: the clock and measurements live outside the simulation.
 ## Receives phase names after the corresponding work has been executed.
 func step(probe: Callable = Callable()) -> void:
+	if cpp_generation != 0:
+		return  # presentation-only, the native owner advances this battle
 	var profiling := probe.is_valid()
 	tick += 1
 	events.clear()
@@ -309,6 +307,8 @@ func step(probe: Callable = Callable()) -> void:
 		unit.prev_pos = unit.pos
 	if profiling:
 		probe.call(&"director")
+	if siege != null and soldier_batch != null and SiegeSquads.enabled and SiegeSoldiers.enabled:
+		siege_squads = SiegeSquads.attach(self)
 	squad_passes += 1
 	for squad in squads:
 		Arcana.surge(self, squad)

@@ -11,6 +11,8 @@ extends RefCounted
 
 enum Verdict { PENDING, HONEST, FORGED, UNCHECKED }
 
+const Proof = preload("res://src/core/siege_proof.gd")
+
 ## Twenty minutes of battle: a phone re-plays this in a few minutes in the background.
 const MAX_TICKS: int = SimWorld.TICK_RATE * 60 * 20
 
@@ -37,7 +39,7 @@ func _init(db: GameDB, source: Replay, played: SimWorld) -> void:
 	# A deep copy: the orders of the running game are not shared with the worker thread.
 	replay = Replay.from_dict(source.to_dict())
 	tick = played.tick
-	checksum = str(played.checksum())
+	checksum = Proof.claim(played)
 	winner = played.get_winner()
 	if replay == null or tick > MAX_TICKS:
 		verdict = Verdict.UNCHECKED
@@ -108,5 +110,5 @@ func _run() -> void:
 		world.drain_diagnostics()
 	if _stop:
 		return
-	var same := str(world.checksum()) == checksum and world.get_winner() == winner
+	var same := Proof.matches(world, checksum) and world.get_winner() == winner
 	verdict = Verdict.HONEST if same else Verdict.FORGED

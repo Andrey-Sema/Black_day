@@ -1,4 +1,5 @@
 #include "native_targets.h"
+#include "siege_map_io.hpp"
 #include "target_distance.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -18,7 +19,17 @@ constexpr int64_t kMaxQueryCells = 4096;
 constexpr size_t kMaxSlots = 1u << 20;
 }
 
+bool NativeTargets::install_siege(const PackedFloat64Array &state) {
+	siege_map_ = siege_shadow::Map{};
+	siege_ready_ = siege_map_.load(state);
+	return siege_ready_;
+}
+
 void NativeTargets::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("siege_version"), &NativeTargets::siege_version);
+	ClassDB::bind_method(D_METHOD("install_siege", "state"), &NativeTargets::install_siege);
+	ClassDB::bind_method(D_METHOD("siege_soldiers", "input", "start", "balance", "east_buildings",
+			"slack"), &NativeTargets::siege_soldiers);
 	ClassDB::bind_method(D_METHOD("version"), &NativeTargets::version);
 	ClassDB::bind_method(D_METHOD("set_simd", "enable"), &NativeTargets::set_simd);
 	ClassDB::bind_method(D_METHOD("move_body", "id", "position"), &NativeTargets::move_body);
@@ -244,6 +255,12 @@ PackedFloat64Array NativeTargets::body(int64_t id) const {
 
 int64_t NativeTargets::nearest(const Vector2 &position, double radius, double reach, double max_radius,
 		int64_t team, bool prioritize_saboteur) const {
+	return pick<false>(position, radius, reach, max_radius, team, prioritize_saboteur);
+}
+
+template <bool Siege>
+int64_t NativeTargets::pick(const Vector2 &position, double radius, double reach, double max_radius,
+		int64_t team, bool prioritize_saboteur) const {
 	const double centres = reach + radius + max_radius;
 	if (cell_size_ == 0.0 || !std::isfinite(centres) || centres < 0.0) {
 		return kFallback;
@@ -272,6 +289,11 @@ int64_t NativeTargets::nearest(const Vector2 &position, double radius, double re
 			gap -= 45.0;
 		}
 		if (gap < best_gap || (gap == best_gap && (best < 0 || ids_[slot] < best))) {
+			// Only ground actors enter this path. Reject before tightening the bound:
+			// a blocked best must not hide the next reachable candidate.
+			if (Siege && (heights_[slot] != 0.0 || siege_map_.blocked(position, Vector2(x_[slot], y_[slot]), 0))) {
+				return;
+			}
 			best = ids_[slot];
 			best_gap = gap;
 		}
@@ -309,4 +331,6 @@ int64_t NativeTargets::nearest(const Vector2 &position, double radius, double re
 	return best;
 }
 
+template int64_t NativeTargets::pick<true>(const Vector2 &, double, double, double, int64_t, bool) const;
+template int64_t NativeTargets::pick<false>(const Vector2 &, double, double, double, int64_t, bool) const;
 } // namespace blackday

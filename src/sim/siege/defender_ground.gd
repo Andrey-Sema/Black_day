@@ -23,6 +23,10 @@ static func muster(
 static func find(
 	world: SimWorld, squad: SimSquad, desired: Vector2, keep_clear := Rect2()
 ) -> Vector2:
+	if world.siege_squads != null:
+		var answer := world.siege_squads.landing(world, squad, desired, keep_clear)
+		if not answer.is_empty():
+			return Vector2(answer[2], answer[3]) if answer[1] != 0 else Vector2.INF
 	var wall := world.siege.fortress
 	var near: Array[SimUnit] = []
 	var courtyard := wall.courtyard_bounds()

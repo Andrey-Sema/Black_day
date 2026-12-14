@@ -1,4 +1,4 @@
-// Offline parity kernel, never loaded by the game. Geometry changes only between batches.
+// Shared by the isolated parity observer and the opt-in siege soldier kernel.
 // Godot vectors round to float, GDScript scalar math uses double. Keep those boundaries.
 #pragma once
 
@@ -13,6 +13,11 @@
 namespace siege_shadow {
 using V = godot::Vector2;
 using Rect = godot::Rect2;
+// GDScript evaluates the expression as double, then narrows once at the Godot API.
+inline V vec(double x, double y) { return V(real_t(x), real_t(y)); }
+inline Rect rect(double x, double y, double w, double h) {
+	return Rect(real_t(x), real_t(y), real_t(w), real_t(h));
+}
 using Array = godot::PackedFloat64Array;
 using std::abs;
 using std::max;
@@ -37,8 +42,8 @@ struct Segment {
 		return gate && standing ? min(opening, half) : half;
 	}
 	V band(double opening) const {
-		if (!gate || !standing) return V(lo, hi);
-		return V(middle() - gap(opening), middle() + gap(opening));
+		if (!gate || !standing) return vec(lo, hi);
+		return vec(middle() - gap(opening), middle() + gap(opening));
 	}
 	bool admits(double opening, double y, double radius) const {
 		V bounds = band(opening);
@@ -50,12 +55,13 @@ struct Map {
 	double x, half, height, opening, rear, north, south, span, clearance, detour_margin;
 	bool west;
 	Rect bounds;
-	std::vector<Segment> front, back;
+	std::vector<Segment> front, back, top, bottom;
 	std::vector<Rect> ring, bastions, walls, solids, blocks;
 	bool load(const Array &data);
+	void rebuild_ring();
 	const Segment &at(double y) const {
 		double f = (y - bounds.position.y) / bounds.size.y;
-		return front[size_t(clip(std::floor(f * front.size()), 0, front.size() - 1))];
+		return front[size_t(clip(std::floor(f * double(front.size())), 0, double(front.size() - 1)))];
 	}
 	V walk(V a, V b, double r) const {
 		const Segment *first = &at(a.y), *last = first;
@@ -64,7 +70,7 @@ struct Map {
 		while (last != &front.back() && last[1].standing)
 			++last;
 		double w = max(0.0, half - r);
-		return V(clip(b.x, x - w, x + w), clip(b.y, first->lo + r, last->hi - r));
+		return vec(clip(b.x, x - w, x + w), clip(b.y, first->lo + r, last->hi - r));
 	}
 	V front_step(V a, V b, double r) const {
 		double inner = x - (half + r), outer = x + (half + r);
@@ -75,18 +81,18 @@ struct Map {
 		if (inside || outside) y += (double(b.y) - a.y) * ((edge - a.x) / (double(b.x) - a.x));
 		const Segment &s = at(y);
 		if (!s.admits(opening, y, r)) {
-			if (!inside && !outside) return V(x + side(a.x, x) * (half + r), a.y);
-			return V(edge, b.y);
+			if (!inside && !outside) return vec(x + side(a.x, x) * (half + r), a.y);
+			return vec(edge, b.y);
 		}
 		V band = s.band(opening);
-		return V(b.x, clip(b.y, band.x + r, band.y - r));
+		return vec(b.x, clip(b.y, band.x + r, band.y - r));
 	}
 	V front_goal(V a, V b, double r) const {
 		double edge = half + r + 4, dir = side(a.x, x);
 		const Segment &current = at(a.y);
 		if (abs(a.x - x) < half + r && current.gate && current.standing && current.admits(opening, a.y, r)) {
 			if (abs(b.x - x) <= half + r && current.admits(opening, b.y, r)) return b;
-			return V(x + side(b.x, x) * edge, current.middle());
+			return vec(x + side(b.x, x) * edge, current.middle());
 		}
 		if (dir == side(b.x, x)) return b;
 		double crossing = y_at(a, b, x);
@@ -104,21 +110,21 @@ struct Map {
 		for (const auto &s : use_back ? back : front) {
 			V band = s.band(opening);
 			if (!s.open || (use_back ? s.gap(opening) <= r : double(band.y) - band.x <= 2 * r)) continue;
-			V point(s.line, s.middle());
+			V point = vec(s.line, s.middle());
 			double cost = dist(a, point) + dist(point, b);
 			if (cost < best) {
 				best = cost;
 				nearest = &s;
 			}
 		}
-		if (!nearest) return V(x + dir * (half + r), b.y);
+		if (!nearest) return vec(x + dir * (half + r), b.y);
 		bool approach = abs(a.x - x) > edge + 6 || !nearest->admits(opening, a.y, r + 4);
-		return V(x + (approach ? dir : -dir) * edge, nearest->middle());
+		return vec(x + (approach ? dir : -dir) * edge, nearest->middle());
 	}
 
 	// Ring slabs are open at a tangent; field works intentionally use closed contact.
 	double contact(V a, V b, Rect box) const {
-		if (box.has_point(a)) return box.grow(-clearance).has_point(b) ? 0 : 1;
+		if (box.has_point(a)) return box.grow(real_t(-clearance)).has_point(b) ? 0 : 1;
 		V d = b - a, end = box.get_end();
 		double near = 0, far = 1;
 		for (int i = 0; i < 2; ++i) {
@@ -140,7 +146,7 @@ struct Map {
 			return 1;
 		double best = 1;
 		for (Rect box : ring)
-			best = min(best, contact(a, b, box.grow(r)));
+			best = min(best, contact(a, b, box.grow(real_t(r))));
 		return best;
 	}
 	bool blocked(V a, V b, double z) const {
@@ -154,16 +160,16 @@ struct Map {
 		b = front_step(a, b, r);
 		double t = first_contact(a, b, r);
 		if (t >= 1) return b;
-		return a.lerp(b, max(0.0, t - clearance / max(clearance, dist(a, b))));
+		return a.lerp(b, real_t(max(0.0, t - clearance / max(clearance, dist(a, b)))));
 	}
 	V around(V a, V b, double r) const {
 		double margin = r + 8, best = inf;
-		V chosen(inf, inf);
+		V chosen = vec(inf, inf);
 		for (Rect box : bastions) {
-			Rect body = box.grow(r);
+			Rect body = box.grow(real_t(r));
 			if (contact(a, b, body) >= 1) continue;
 			for (double y : {box.position.y - margin, box.get_end().y + margin}) {
-				V corner(box.position.x - margin, y);
+				V corner = vec(box.position.x - margin, y);
 				if (dist(a, corner) <= 1 || first_contact(a, corner, r) < 1) continue;
 				double cost = dist(a, corner) + dist(corner, b);
 				if (contact(corner, b, body) < 1) cost += box.size.y * 4.0;
@@ -181,11 +187,11 @@ struct Map {
 		double extent = half + r, pad = extent + 4;
 		if (west && abs(a.x - rear) < extent) {
 			double local = std::floor((a.y - back.front().lo) / span);
-			const auto &piece = back[size_t(clip(local, 0, back.size() - 1))];
+			const auto &piece = back[size_t(clip(local, 0, double(back.size() - 1)))];
 			double room = piece.gap(opening) - r;
 			if (piece.open && room > 0 && abs(a.y - piece.middle()) <= room) {
 				if (abs(b.x - rear) <= extent && abs(b.y - piece.middle()) <= room) return b;
-				return V(rear + side(b.x, rear) * pad, piece.middle());
+				return vec(rear + side(b.x, rear) * pad, piece.middle());
 			}
 		}
 		if (first_contact(a, b, r) >= 1) return b;
@@ -198,9 +204,9 @@ struct Map {
 			double margin = extent + clearance + 2;
 			V out = b;
 			if (a.y < north + margin && b.y > a.y)
-				out = V(a.x, north + margin);
+				out = vec(a.x, north + margin);
 			else if (a.y > south - margin && b.y < a.y)
-				out = V(a.x, south - margin);
+				out = vec(a.x, south - margin);
 			return dist(a, out) <= 1 || first_contact(a, out, r) < 1 ? b : out;
 		}
 		double best = inf;
@@ -208,8 +214,8 @@ struct Map {
 		for (const auto &s : back) {
 			double gap = west ? s.gap(opening) : opening;
 			if (!s.open || (!west && !s.gate) || gap <= r) continue;
-			V entry = V(s.line, s.middle()) + V(dir * pad, 0);
-			V exit = entry - V(dir * pad * 2, 0);
+			V entry = vec(s.line, s.middle()) + vec(dir * pad, 0);
+			V exit = entry - vec(dir * pad * 2, 0);
 			if (abs(a.x - rear) <= pad + 6 && abs(a.y - s.middle()) < gap - r) entry = exit;
 			V via = entry;
 			if (first_contact(a, entry, r) < 1) {
@@ -243,29 +249,29 @@ struct Map {
 	}
 	V slide(V a, V b, double r) const {
 		for (Rect solid : solids) {
-			Rect area = solid.grow(r);
+			Rect area = solid.grow(real_t(r));
 			if (!area.has_point(b)) continue;
 			V lo = area.position, hi = area.get_end();
 			if (a.x <= lo.x)
-				b.x = lo.x - 0.01;
+				b.x = real_t(lo.x - 0.01);
 			else if (a.x >= hi.x)
-				b.x = hi.x + 0.01;
+				b.x = real_t(hi.x + 0.01);
 			else if (a.y <= lo.y)
-				b.y = lo.y - 0.01;
+				b.y = real_t(lo.y - 0.01);
 			else if (a.y >= hi.y)
-				b.y = hi.y + 0.01;
+				b.y = real_t(hi.y + 0.01);
 			else {
 				double left = double(b.x) - lo.x, right = double(hi.x) - b.x;
-				double top = double(b.y) - lo.y, bottom = double(hi.y) - b.y;
-				double least = min(min(left, right), min(top, bottom));
+				double top_gap = double(b.y) - lo.y, bottom_gap = double(hi.y) - b.y;
+				double least = min(min(left, right), min(top_gap, bottom_gap));
 				if (least == left)
-					b.x = lo.x - 0.01;
+					b.x = real_t(lo.x - 0.01);
 				else if (least == right)
-					b.x = hi.x + 0.01;
-				else if (least == top)
-					b.y = lo.y - 0.01;
+					b.x = real_t(hi.x + 0.01);
+				else if (least == top_gap)
+					b.y = real_t(lo.y - 0.01);
 				else
-					b.y = hi.y + 0.01;
+					b.y = real_t(hi.y + 0.01);
 			}
 		}
 		return b;
@@ -273,14 +279,18 @@ struct Map {
 	bool available(V p, double r) const {
 		if (!bounds.has_point(p)) return false;
 		for (Rect rect : solids)
-			if (rect.grow(r).has_point(p)) return false;
+			if (rect.grow(real_t(r)).has_point(p)) return false;
 		return true;
 	}
 	V detour(V a, V b, double r) const {
+		return route(a,b,r,[](V from, V to) { return dist(from,to); },false);
+	}
+	template <class Leg>
+	V route(V a, V b, double r, const Leg &leg, bool breakthrough) const {
 		double nearest = inf;
 		Rect blocking;
 		for (Rect block : blocks) {
-			Rect box = block.grow(r + 1);
+			Rect box = block.grow(real_t(r + 1));
 			if (box.has_point(a)) continue;
 			double t = entry(box, a, b);
 			if (t >= 0 && t < nearest) {
@@ -291,28 +301,33 @@ struct Map {
 		if (nearest == inf) return b;
 		V best = a;
 		double cost = inf;
-		Rect around_box = blocking.grow(detour_margin);
+		Rect around_box = blocking.grow(real_t(detour_margin));
 		V lo = around_box.position, hi = around_box.get_end();
-		std::array<V, 4> corners{lo, V(hi.x, lo.y), hi, V(lo.x, hi.y)};
+		std::array<V, 4> corners{lo, vec(hi.x, lo.y), hi, vec(lo.x, hi.y)};
 		for (V p : corners) {
 			if (dist(a, p) < 6 || !available(p, r) || entry(blocking, a, p) >= 0 ||
 			    !step(a, p, r).is_equal_approx(p))
 				continue;
 			double rest = inf;
 			if (entry(blocking, p, b) < 0)
-				rest = dist(p, b);
+				rest = leg(p, b);
 			else
 				for (V exit : corners) {
 					if (exit == p || !available(exit, r) || entry(blocking, p, exit) >= 0 ||
 					    entry(blocking, exit, b) >= 0 || !step(p, exit, r).is_equal_approx(exit))
 						continue;
-					rest = min(rest, dist(p, exit) + dist(exit, b));
+					rest = min(rest, leg(p, exit) + leg(exit, b));
 				}
-			double total = dist(a, p) + rest;
+			double total = leg(a, p) + rest;
 			if (total < cost) {
 				cost = total;
 				best = p;
 			}
+		}
+		if (breakthrough) {
+			const double straight = dist(a,b);
+			if (cost - straight > 420 && straight > 1)
+				return a.lerp(b, real_t(max(0.0, nearest - 2.0/straight)));
 		}
 		return best;
 	}
@@ -339,12 +354,12 @@ inline Route solve(const Map &map, const double *q, V &out) {
 	for (int i = 0; i < stride; ++i)
 		if (!(abs(q[i]) < 1e6)) return REFUSE;
 	if (q[7] < 0 || q[8] < 0 || q[8] > 31 || std::floor(q[8]) != q[8]) return REFUSE;
-	V a(q[1], q[2]), b(q[3], q[4]);
+	V a = vec(q[1], q[2]), b = vec(q[3], q[4]);
 	double z = q[5], target_z = q[6], radius = q[7];
 	int flags = int(q[8]);
 	if (q[0] == 1 || q[0] == 2) {
 		if (flags & 1) {
-			out = V(q[9], q[10]);
+			out = vec(q[9], q[10]);
 			return SLOT;
 		}
 		if (flags & 6) {

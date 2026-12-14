@@ -1,0 +1,251 @@
+class_name SiegeFightersAB
+extends "res://tools/profile_story_assault.gd"
+## Disposable Linux Release export. No phase hook, validator, digest or logging
+## inside the timed step. Same library on both sides; fresh worlds, fixed toggles.
+
+const Snapshot = preload("res://tools/siege_baseline/snapshot.gd")
+const Matrix = preload("res://tools/profile_performance_matrix.gd")
+const Scenario = preload("res://tools/profile_sim.gd")
+
+var _layout := "stress"
+var _count := 1200
+var _repeat := 3
+var _profile := false
+var _golden: PackedStringArray = []
+
+
+func _initialize() -> void:
+	if OS.is_debug_build() or not OS.has_feature("template") or not NativeBridge.available():
+		printerr("Expected a Release template and a loaded native library")
+		quit(2)
+		return
+	if not _parse():
+		quit(2)
+		return
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if not _preflight(db, false) or not _preflight(db, true):
+		quit(1)
+		return
+	print("FIGHTER_PREFLIGHT ", _layout, " ticks=", _golden.size() - 1)
+	for pair in _repeat:
+		for b in 2:
+			var candidate := (pair + b) % 2 == 1
+			var result := _measure(db, candidate)
+			result["pair"] = pair + 1
+			result["arm"] = "B" if candidate else "A"
+			print("FIGHTER_AB ", JSON.stringify(result))
+			if result.has("error"):
+				quit(1)
+				return
+	quit()
+
+
+func _parse() -> bool:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--layout="):
+			_layout = arg.trim_prefix("--layout=")
+		elif arg.begins_with("--units="):
+			_count = arg.trim_prefix("--units=").to_int()
+		elif arg.begins_with("--repeat="):
+			_repeat = arg.trim_prefix("--repeat=").to_int()
+		elif arg.begins_with("--warmup="):
+			_warmup = arg.trim_prefix("--warmup=").to_int()
+		elif arg.begins_with("--ticks="):
+			_ticks = arg.trim_prefix("--ticks=").to_int()
+		elif arg == "--profile":
+			_profile = true
+		else:
+			return false
+	return (
+		_layout in ["stress", "ridge", "veteran", "siege", "dense", "spread"]
+		and _count in [300, 600, 1200]
+		and _repeat >= 1
+		and _repeat <= 10
+		and _ticks >= 1
+		and _ticks <= 3200
+		and _warmup >= 0
+		and _warmup <= 3200
+	)
+
+
+func _fixture(db: GameDB) -> SimWorld:
+	match _layout:
+		"spread", "dense":
+			return Matrix.fixture(db, _count, _layout)
+		"siege":
+			return Scenario._siege(db, Scenario._army(db, _count / 2))
+		"veteran":
+			return BattleSetup.from_replay(
+				db, BattleSetup.commander_replay(23, AssaultDirector.Difficulty.VETERAN, 0)
+			)
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	state.seed_value = 71
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if _layout == "stress":
+		_stress(world, _count)
+		_works = 18
+		_add_works(world)
+		if world.siege.works.walls.size() != _works:
+			return null
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _select(candidate: bool) -> void:
+	NativeBridge.enabled = true
+	NativeBridge.separation_execution = 0
+	TargetMirror.verify = false
+	TargetMirror.enabled = false
+	TargetMirror.simd = false
+	SoldierBatch.enabled = true
+	SiegeSoldiers.enabled = candidate
+	SiegeSoldiers.clock = Time.get_ticks_usec if _profile else Callable()
+
+
+func _coverage(world: SimWorld) -> Dictionary:
+	var stats := {}
+	if world.siege_soldiers != null:
+		stats = world.siege_soldiers.counters().duplicate()
+	var batch := world.soldier_batch
+	stats["field_rows"] = batch.stepped if batch != null else 0
+	return stats
+
+
+func _digest(world: SimWorld) -> String:
+	var hash_ctx := HashingContext.new()
+	hash_ctx.start(HashingContext.HASH_SHA256)
+	hash_ctx.update(var_to_bytes([Snapshot.capture(world), world.diagnostics]))
+	return hash_ctx.finish().hex_encode()
+
+
+# Untimed exact-state comparison of EVERY tick in two independent replays.
+# Rebuild A only on first failure to locate the differing object and field.
+func _preflight(db: GameDB, candidate: bool) -> bool:
+	_select(candidate)
+	var world := _fixture(db)
+	if world == null:
+		printerr("invalid fixture")
+		return false
+	for step in _warmup + _ticks + 1:
+		if step > 0:
+			world.step()
+		var errors := world.validate()
+		if world.tick != step or not errors.is_empty():
+			printerr("invalid preflight tick ", step, ": ", errors)
+			return false
+		var digest := _digest(world)
+		if not candidate:
+			_golden.append(digest)
+		elif digest != _golden[step]:
+			_select(false)
+			var reference := _fixture(db)
+			for i in step:
+				reference.step()
+			var mismatch := Snapshot.difference(
+				Snapshot.capture(reference), Snapshot.capture(world)
+			)
+			printerr(
+				"first difference tick ",
+				step,
+				": ",
+				mismatch,
+				" diagnostics ",
+				reference.diagnostics,
+				world.diagnostics
+			)
+			return false
+	return true
+
+
+func _measure(db: GameDB, candidate: bool) -> Dictionary:
+	_select(candidate)
+	var world := _fixture(db)
+	if world == null or world.native == null or not world.validate().is_empty():
+		return {"error": "missing native, fixture or initial invariants"}
+	var initial := world.units.size()
+	if _layout not in ["veteran", "ridge"] and initial != _count:
+		return {"error": "incorrect fixture size"}
+	var field_batch := world.soldier_batch
+	for i in _warmup:
+		world.step()
+	if (
+		world.tick != _warmup
+		or not world.validate().is_empty()
+		or _digest(world) != _golden[_warmup]
+	):
+		return {"error": "warmup divergence"}
+	var before := _coverage(world)
+	var costs := PackedInt64Array()
+	costs.resize(_ticks)
+	for i in _ticks:
+		var t0 := Time.get_ticks_usec()
+		world.step()
+		costs[i] = Time.get_ticks_usec() - t0
+	var coverage := _coverage(world)
+	for key: String in before:
+		coverage[key] = DataConvert.to_int(coverage.get(key), -1) - DataConvert.to_int(before[key])
+	if (
+		world.tick != _warmup + _ticks
+		or not world.validate().is_empty()
+		or _digest(world) != _golden[-1]
+	):
+		return {
+			"error": "invalid end state or incomplete window",
+			"diagnostics": Array(world.diagnostics)
+		}
+	if (
+		world.siege != null
+		and (world.soldier_batch != null or (field_batch != null and field_batch.stepped != 0))
+	):
+		return {"error": "field kernel used in siege"}
+	var result := {
+		"layout": _layout,
+		"world_seed": world.rng_seed,
+		"units": initial,
+		"fixture_seed": 23 if _layout == "veteran" else (1 if _layout == "siege" else 71),
+		"engine": Engine.get_version_info()["string"],
+		"cpu": OS.get_processor_name(),
+		"debug": OS.is_debug_build(),
+		"profile": _profile,
+		"warmup": _warmup,
+		"samples": _ticks,
+		"start": _golden[_warmup],
+		"end": _golden[-1],
+		"checksum": world.checksum(),
+		"tick": Matrix._stats(costs.duplicate()),
+		"raw_us": Array(costs),
+		"coverage": coverage,
+	}
+	var issue := _coverage_error(coverage, candidate, world.siege != null)
+	if not issue.is_empty():
+		result["error"] = issue
+	return result
+
+
+# Shadow, instrumentation-only and entirely fallback windows fail closed.
+func _coverage_error(coverage: Dictionary, candidate: bool, siege: bool) -> String:
+	for key: String in coverage:
+		if DataConvert.to_int(coverage[key], -1) < 0:
+			return "decreasing or invalid counter: " + key
+	if DataConvert.to_int(coverage.get("rejected_packets")) > 0:
+		return "runtime retired after a rejected packet"
+	if not siege:
+		return "" if coverage["field_rows"] > 0 else "field control inactive"
+	for operation: String in ["target", "movement"]:
+		var applied := DataConvert.to_int(coverage.get("accepted_" + operation), 0)
+		if not candidate and applied != 0:
+			return "control applied native siege decisions"
+		if candidate:
+			if applied < 1:
+				return "no native siege " + operation + " decisions applied"
+			var refused := 0
+			for key: String in coverage:
+				if key.begins_with("fallback_" + operation + "_"):
+					refused += DataConvert.to_int(coverage[key], 0)
+			if applied + refused != coverage.get("attempted_" + operation):
+				return "unaccounted or duplicated " + operation + " decisions"
+	return ""

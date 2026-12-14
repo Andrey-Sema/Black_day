@@ -1,0 +1,311 @@
+#pragma once
+#include "battle_water.hpp"
+#include "battle_danger.hpp"
+#include "battle_turrets.hpp"
+#include "battle_defense.hpp"
+#include "battle_magic.hpp"
+#include "battle_riders.hpp"
+#include "battle_state.hpp"
+#include "battle_grid.hpp"
+#include "battle_talk.hpp"
+#include "separation_kernel.hpp"
+#include "siege_geometry.hpp"
+
+#include <array>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+
+namespace blackday {
+
+// Stage 5. This is intentionally not a NativeTargets subclass: a running simulation
+// cannot be written to via the proposal/mirror API, even by accident.
+class NativeSiegeSession : public godot::RefCounted {
+	GDCLASS(NativeSiegeSession, godot::RefCounted)
+	using F = godot::PackedFloat64Array;
+	using I = godot::PackedInt64Array;
+public:
+	int64_t owner_version() const { return 20; }
+	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
+	bool step(int64_t generation, int64_t tick, const I &commands);
+	I snapshot() const;
+	bool display_open(int64_t generation);
+	int64_t published_winner(int64_t generation) const;
+	bool accepts(int64_t generation,int64_t tick,const I &commands);
+	godot::Dictionary display_state(int64_t generation) const;
+	godot::Dictionary display_events(int64_t generation);
+	bool display_ack(int64_t generation, int64_t through);
+	godot::Dictionary frame() const;
+	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
+
+protected:
+	static void _bind_methods();
+
+private:
+	struct Definition {
+		double radius, sight;
+		int64_t armor, hp, team, guard;
+		double projectile_guard, speed, pace, spacing;
+		int64_t ranks, size;
+		double aura_range = 0;
+		int64_t aura_percent = 0;
+		bool steadfast = false;
+	};
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS };
+	struct Orders {
+		NativeDefense::Order wave;
+		BattleTravelProgress progress;
+		bool squeezing = false, rejoining = false;
+		int64_t squeezed = 0, squeeze_rest = 0;
+		bool direct = false, seeking = false, retreat = false, keep_priority = false;
+		godot::Vector2 destination, facing, turn, slot_right, kite;
+		int64_t target = -1, focus = -1, task = -1;
+		int layout = 0;
+		bool patrol = false;
+		bool tunnel_open = false, risen = false;
+		int64_t tunnel_ready = 0;
+		bool hold_fire = false, volley = false;
+		bool marching = false, every_tick = false;
+		int64_t mode = 0;
+		size_t files = 1, wall_files = 1;
+		double wall_spacing = 0;
+		int wall_place = 0;
+		int64_t mount = -1;
+		int detour = 0;
+		godot::Vector2 side, exit;
+	};
+	struct Motion {
+		int64_t withdrawal = 0;
+		int64_t flank_until = 0, blocked_ticks = 0;
+		double blocked_gap = 0;
+		int flank_side = 1;
+		godot::Vector2 previous, carry, later, last, shoved;
+		bool attacking = false, moving = false, squeezing = false, bracing = false;
+	};
+	struct Core {
+		BattleState w;
+		NativeDefense defense;
+		bool wave_setup(const F &p);
+		bool deploy_opening();
+		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered);
+		bool aid_groups();
+		void move_column(size_t i, bool decide);
+		bool carried(BattleMachine &m);
+		void escort();
+		void incidents();
+		bool royal_aid();
+		bool rally(size_t i, godot::Vector2 centre);
+		NativeTalk talk;
+		ExpeditionDanger danger;
+		siege_shadow::Map map{};
+		BattleWater water;
+		SpiritRules morale;
+		struct Front {
+			int64_t tunnel_ticks = 0, cooldown = 0, limit = 0, raised = 0, baseline = 0;
+			double reach = 0;
+			bool summoning = false;
+		} front_abilities;
+		bool tunnel(size_t i);
+		bool raise_corpses();
+		bool configure_morale(const F &care);
+		BattleMagic spells;
+		BattleRiders riders;
+		bool configure_riders(const F &rules, int64_t base);
+		bool set_pikes(size_t index, const BattleSquad &enemy, bool holding);
+		bool regroup(size_t index, const BattleSquad &enemy, bool decide, int64_t elapsed);
+		bool rider_order(size_t index, godot::Vector2 point) const;
+		bool approach_wall(size_t index);
+		bool strike_wall(size_t index);
+		bool configure_magic(const F &spellbook);
+		void cast(size_t index);
+		bool assess_morale();
+		bool recover(size_t index, bool forced = false);
+		godot::Vector2 front_of(const BattleSquad &s) const;
+		void leader_losses();
+		bool volley_shock(size_t target_squad);
+		void fugitive(size_t index);
+		void treat(size_t index);
+		int64_t weighted_target(size_t index, double reach, bool ranged, bool lost);
+		bool airborne(const BattleActor &a) const;
+		std::vector<Definition> roster;
+		std::vector<Orders> orders;
+		std::vector<Motion> motion;
+		int64_t end = 0, night = 0, night_end = 0, winner = -1, gate = -1;
+		godot::Vector2 keep;
+		int64_t keep_hp = 0, held = 0, required = 0, repairs = 0;
+		double radius = 0, line = 0, zone = 0, store_radius = 0;
+		int64_t think = 0, doze = 0;
+		double max_radius = 0, wall_rate = 0;
+		bool night_repair = true;
+		bool wake = false;
+		bool balanced = false;
+		struct Latch { bool leaves = false, raised = true; };
+		std::vector<Latch> latches;
+		bool walls(const I &hp, bool inherited);
+		bool corner_fire();
+		NativeTurrets turrets;
+		bool load_turrets(const F &initial, int64_t at);
+		bool turret_obstacles(bool verify);
+		bool turret_fire();
+		int64_t windows = 0, corner_ready[4] = {}, corner_shot[4] = {-1,-1,-1,-1};
+		double corner_z = 0, window_reach = 0;
+		bool valid_gate(int64_t id) const;
+		bool occupied(const BattleSection &s) const;
+		void operate_gate(int64_t id, bool door, bool opening);
+		void set_standing(BattleSection &s, bool standing);
+		bool at_keep(const BattleActor &a) const;
+		BattleSection *near_wall(godot::Vector2 point, double reach, godot::Vector2 &face);
+		struct Relief { size_t type, lane; godot::Vector2 preferred; int64_t baseline; };
+		std::vector<Relief> relief;
+		int64_t relief_deadline = 0;
+		bool relief_complete = false;
+		bool read_relief(const F &initial, int64_t &at);
+		bool deploy_relief(const Relief &task);
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true);
+
+		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
+		bool emplacements(const F &data);
+		bool warfare();
+		struct Lane {
+			std::array<int, 8> occupants{};
+			std::array<bool, 8> taken{};
+		};
+		double wall_ratio = 1;
+		int wall_places = 1;
+		bool mount(const F &data);
+		bool occupy(size_t index, size_t section, Lane &lane);
+		bool return_to_post(size_t index);
+		bool dismount(BattleSquad &squad, BattleSection &section, bool inside = false);
+		struct Access {
+			double reach = 0, gap = 0, wait = 0, spacing = 0;
+			int limit = 0;
+			int64_t delay = 0, exit = 0, response = 0, push_delay = 0, cooldown = 0;
+		} ladder;
+		bool configure_access(const F &access);
+		const BattleMachine *entrance(size_t index, godot::Vector2 point) const;
+		bool access_order(size_t index, godot::Vector2 point) const;
+		bool step_access(size_t index);
+		void board(size_t index, const BattleSection &section);
+		void idle_engine_fire(size_t i);
+		void shoot_engine(size_t i, const BattleMachine *target, double reach);
+		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
+		bool hardware(const F &data, int64_t cursor);
+		bool decode_machine(BattleMachine &m, const double *p) const;
+		double watch_aura = 0, countermine = 0;
+		godot::Vector2 watch;
+		bool definitions(const F &data);
+		bool spawn(const F &data);
+		bool import_roster(const F &actors, const F &initial);
+		bool restore_roster(const F &initial);
+		bool enlist(size_t type, godot::Vector2 anchor, int64_t count);
+		struct Camp {
+			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
+			int64_t price[COUNT] = {}, ids[COUNT] = {};
+			int64_t spent = 0, stock = 0, shipment = 0, delivery = 0, cap = 0;
+			int64_t hp = 0, heal = 0, repair = 0, preferred = 0, look = 0;
+			double radius = 0, gap = 0;
+			godot::Vector2 size;
+			std::vector<int64_t> max_hp;
+		} camp_works;
+		bool configure_camp(const double *data);
+		bool can_build(int64_t kind, godot::Vector2 point);
+		void build(size_t kind, godot::Vector2 point, bool prepaid = false);
+		bool restore_camp(const double *sites, size_t count);
+		const BattleMachine *building(size_t kind) const;
+		bool covers(godot::Vector2 point, double body_radius) const;
+		void support_camp();
+		struct Expedition {
+			struct Offer { size_t type = 0; int64_t cost = 0, baseline = 0, damage = 0; };
+			std::vector<Offer> offers;
+			struct EngineQuote { BattleMachine model; int64_t cost = 0; };
+			std::vector<EngineQuote> purchases;
+			int64_t bought = 0;
+			double margin = 0;
+			std::vector<size_t> reserves, patrols;
+			int64_t response = 0;
+			double melee_factor = 0;
+			std::vector<int64_t> hired;
+			godot::Rect2 camp, court;
+			int64_t gold = 0, spent = 0, room = 0;
+			int64_t pulse = 0, limit = 0;
+			double step = 0, reach = 0;
+			bool enabled = false, imported = false;
+		} expedition;
+		bool configure_expedition(const F &packet);
+		bool opening_orders(const I &commands);
+		bool allowed_expedition_order(const I &commands);
+		bool hire(size_t offer);
+		void buy_engine(size_t offer);
+		BattleMachine *engine(int64_t id);
+		void command_engine(int64_t id, int64_t section);
+		void respond();
+		void sortie();
+		void intercept_engine(size_t i);
+		bool defense_order(const I &commands);
+		void to_wall(size_t index);
+		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
+		bool advance(const I &commands);
+		void think_squad(size_t index);
+		bool soldiers(size_t squad);
+		bool fire_volley(size_t squad);
+		int64_t nearest_shot(const BattleActor &a, int64_t squad, double &distance);
+		std::vector<std::pair<BattleKey, BattleKey>> salvo;
+		bool soldier(size_t index, godot::Vector2 slot, int64_t elapsed);
+		godot::Vector2 slot(const BattleSquad &s, const Definition &d, size_t files, size_t n) const;
+		void compact();
+		BattleActor *first(int64_t squad_id);
+		bool clear_lane(int64_t id);
+		bool storm_keep(size_t i);
+		bool line_move(const I &p, bool apply);
+		struct Layout { double spacing=1, speed=1, cover=1; };
+		Layout layouts[3];
+		int64_t loose_penalty = 0;
+		bool configure_formations(const F &rules);
+		bool selection(const I &p, bool apply);
+		double formation_spacing(size_t index, const Definition &d) const {
+			return d.spacing * layouts[orders[index].layout].spacing;
+		}
+		double formation_speed(size_t index, const Definition &d) const {
+			return d.pace * layouts[orders[index].layout].speed;
+		}
+		bool validate_orders(const I &commands);
+		bool direct_route(int64_t id, godot::Vector2 point, int64_t op);
+		int64_t target_squad(size_t i, bool lost);
+		void turn(size_t index, godot::Vector2 previous);
+		void march(size_t index, bool decide);
+		bool move_anchor(size_t index, godot::Vector2 point, double stop,
+				double pace = 1.0, bool face = true);
+		bool attack_order(int64_t source, int64_t target);
+		void fight(size_t index, bool decide);
+		bool approach(size_t i, const BattleActor &target, godot::Vector2 slot);
+		int64_t focused(const BattleActor &a, int64_t squad);
+		int64_t nearest(const BattleActor &a, double reach, int64_t initial);
+		bool follow(size_t index, godot::Vector2 slot);
+		bool walk_body(size_t index, godot::Vector2 point, double stop, double pace);
+		bool assault(size_t i, bool attacking);
+		bool night_step(const I &commands);
+		void blow(const BattleActor &a, godot::Vector2 point);
+		int64_t choose(const BattleActor &a, int64_t target);
+		BattleActor *alive(int64_t id);
+		BattleGrid bodies, anchors;
+		separation::Scratch push_scratch;
+		std::vector<godot::Vector2> pushes;
+		double max_body_radius = 0;
+		bool separate();
+		void squeeze(size_t i);
+		bool wall_damage(BattleKey key, int64_t amount);
+	};
+	Core core_;
+	static constexpr size_t DISPLAY_HIGH_WATER = 65536;
+	static constexpr int64_t DISPLAY_VERSION = 1;
+	using DisplayEvent = std::array<int64_t, 21>;
+	std::vector<DisplayEvent> messages_;
+	int64_t acknowledged_ = 0, offered_ = 0;
+	bool connected(int64_t generation) const;
+	void publish_events();
+	int64_t committed_commands_ = 0, event_count_ = 0, rejected_ = 0;
+	int64_t lost_[2] = {0, 0};
+};
+} // namespace blackday

@@ -257,8 +257,29 @@ bool NativeTargets::configure_soldiers(const PackedFloat64Array &constants) {
 // that may settle from settling. stop is -1 when the input is not valid: GDScript then
 // updates the rest of the squad itself.
 PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int64_t start) {
+	return step_members<false>(input, start, false, false, 0.0);
+}
+
+PackedFloat64Array NativeTargets::siege_soldiers(const PackedFloat64Array &input, int64_t start,
+		bool balance, bool east_buildings, double slack) {
+	if (!siege_ready_ || !(slack >= 0 && slack < 1e6)) {
+		return PackedFloat64Array();
+	}
+	return step_members<true>(input, start, balance, east_buildings, slack);
+}
+
+template <bool Siege>
+PackedFloat64Array NativeTargets::step_members(const PackedFloat64Array &input, int64_t start,
+		bool balance, bool east_buildings, double slack) {
+	// Five extra counters on siege replies: committed live members, target searches,
+	// movement decisions and whether the refused member had reached each operation.
+	constexpr int64_t result_header = Siege ? kResultHeader + 5 : int64_t(kResultHeader);
+	int64_t accepted = 0, targets = 0, moves = 0;
+	bool searched = false, moved = false;
+	const auto &map = siege_map_;
+
 	PackedFloat64Array &out = soldier_out_;
-	if (out.resize(kResultHeader) != OK) {
+	if (out.resize(result_header) != OK) {
 		return PackedFloat64Array();
 	}
 	double *o = out.ptrw();
@@ -341,10 +362,12 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 				scaled(q.facing, static_cast<double>(rank) * q.spacing);
 	};
 
-	// Movement.move_towards without siege, water and front.
+	// Ground soldiers only in the siege specialization. Water and fronts never enter it.
 	const auto move_towards = [&](Soldier &s, const Vector2 &point, double stop_distance,
 									  double speed_factor) {
-		const Vector2 offset = point - s.pos;
+		moved = true;
+		const Vector2 goal = Siege ? map.detour(s.pos, map.goal(s.pos, point, s.radius), s.radius) : point;
+		const Vector2 offset = goal - s.pos;
 		const double distance = offset.length();
 		const double stop = stop_distance;
 		if (distance <= stop) {
@@ -354,7 +377,8 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		const double step_len = s.speed * speed_factor * slow / static_cast<double>(r.tick_rate);
 		const Vector2 direction = offset / static_cast<real_t>(distance);
 		const double travel = min_f(step_len, distance - stop);
-		s.pos = (s.pos + scaled(direction, travel)).clamp(q.field_min, q.field_end);
+		const Vector2 wanted = (s.pos + scaled(direction, travel)).clamp(q.field_min, q.field_end);
+		s.pos = Siege ? map.slide(s.pos, map.step(s.pos, wanted, s.radius), s.radius) : wanted;
 		return travel < step_len;
 	};
 
@@ -432,7 +456,34 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		return s.pos.distance_to(Vector2(x_[other], y_[other])) - s.radius - radii_[other];
 	};
 
-	// UnitAI._nearest_in_squad over the target squad (Combat.shot_clear holds off the wall).
+	const auto melee_clear = [&](const Soldier &s, Slot slot) {
+		return !Siege || (heights_[slot] == 0 && !map.blocked(s.pos, Vector2(x_[slot], y_[slot]), 0));
+	};
+	const auto shot_clear = [&](const Soldier &s, Slot slot) {
+		if (!Siege || !balance || heights_[slot] > 0 || (flags_[slot] & kFlagFlyer)) return true;
+		const Vector2 target(x_[slot], y_[slot]);
+		if (map.blocked(s.pos, target, 0)) return false;
+		for (const Rect2 &wall : map.walls) {
+			const double t = siege_shadow::Map::entry(wall, s.pos, target);
+			if (t >= 0 && t < 1) return false;
+		}
+		return true;
+	};
+	// Conservative bounds only. Effects on masonry, works and buildings remain with
+	// GDScript, including cases where the attack simply waits out its cooldown.
+	const auto may_strike = [&](const Soldier &s) {
+		if (!Siege || s.team != 1) return false;
+		const double reach = s.radius + s.attack_range;
+		if (!s.ranged) {
+			for (const Rect2 &solid : map.solids) {
+				if (solid.grow(real_t(reach)).has_point(s.pos)) return true;
+			}
+		}
+		if (east_buildings || s.pos.x <= map.x + map.half + reach + slack) return true;
+		return !map.back.empty() && (s.pos.y < map.north || s.pos.y > map.south);
+	};
+
+	// UnitAI._nearest_in_squad over the target squad.
 	// The pick is the smallest gap within reach, ties to the lower id: the order of the list
 	// does not matter. False when a member is off the mirror (the reference sees him).
 	const auto nearest_in_squad = [&](const Soldier &s, double reach, int64_t &best) {
@@ -448,7 +499,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 				continue;
 			}
 			const double gap = gap_to(s, other);
-			if (gap <= best_gap && (best < 0 || gap < best_gap || id < best)) {
+			if (gap <= best_gap && (best < 0 || gap < best_gap || id < best) && shot_clear(s, other)) {
 				best = id;
 				best_gap = gap;
 			}
@@ -463,7 +514,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 	bool stirred = false;
 	int64_t rows = 0;
 	const auto stop_at = [&](int64_t index) {
-		if (out.resize(kResultHeader + rows * kOutSize) != OK || out.size() < kResultHeader) {
+		if (out.resize(result_header + rows * kOutSize) != OK || out.size() < result_header) {
 			out = PackedFloat64Array(); // GDScript refuses a short answer and takes the squad
 			return out;
 		}
@@ -471,11 +522,20 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		done[kResultStop] = static_cast<double>(index);
 		done[kResultStirred] = stirred ? 1.0 : 0.0;
 		done[kResultRows] = static_cast<double>(rows);
+		if (Siege) {
+			done[3] = static_cast<double>(accepted);
+			done[4] = static_cast<double>(targets);
+			done[5] = static_cast<double>(moves);
+			done[6] = index < count && searched ? 1.0 : 0.0;
+			done[7] = index < count && moved ? 1.0 : 0.0;
+		}
 		return out;
 	};
 
 	for (int64_t i = start; i < count; ++i) {
 		const double *m = in + kHeaderSize + i * kMemberSize;
+		searched = false;
+		moved = false;
 		Soldier s;
 		s.id = as_int(m[kId]);
 		s.state = as_int(m[kState]);
@@ -488,6 +548,9 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		}
 		Slot own = 0;
 		if (!find_slot(s.id, own)) {
+			return stop_at(i);
+		}
+		if (Siege && (heights_[own] != 0 || s.still < 0 || (flags_[own] & kFlagFlyer))) {
 			return stop_at(i);
 		}
 		SoldierRow &row = soldier_rows_[own];
@@ -548,8 +611,9 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 				bool struck_back = false;
 				if (s.engaged > 0 && !q.fleeing) {
 					// UnitAI._strike_back
+					searched = true;
 					const double reach = s.ranged ? r.backup_reach : s.attack_range;
-					const int64_t foe = nearest(s.pos, s.radius, reach + r.sticky_reach,
+					const int64_t foe = pick<Siege>(s.pos, s.radius, reach + r.sticky_reach,
 							q.max_body_radius, s.team, q.morale);
 					if (foe == kFallback || (foe >= 0 && s.cooldown == 0)) {
 						handled = false; // the reference decides, or the blow lands
@@ -582,6 +646,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 					const bool lost = s.target != -1 && !current_alive;
 					const bool idle_in_contact = urgent && !has_current;
 					const bool scheduled = (q.tick + s.phase) % r.retarget_period == 0;
+					searched = lost || idle_in_contact || scheduled;
 					if (!lost && !idle_in_contact && !scheduled) {
 						best = has_current ? s.target : -1;
 					} else if (s.ranged) {
@@ -590,7 +655,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 						} else {
 							Slot picked = 0;
 							if (best < 0 || (find_slot(best, picked) && gap_to(s, picked) > r.backup_reach)) {
-								const int64_t close = nearest(s.pos, s.radius, r.backup_reach + s.radius,
+								const int64_t close = pick<Siege>(s.pos, s.radius, r.backup_reach + s.radius,
 										q.max_body_radius, s.team, q.morale);
 								if (close == kFallback) {
 									handled = false;
@@ -609,7 +674,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 						if (q.flank && (scheduled || going_round)) {
 							reach = max_f(reach, r.flank_search + (going_round ? r.flank_leash : 0.0));
 						}
-						best = nearest(s.pos, s.radius, reach, q.max_body_radius, s.team, q.morale);
+						best = pick<Siege>(s.pos, s.radius, reach, q.max_body_radius, s.team, q.morale);
 						if (best == kFallback) {
 							handled = false;
 						} else {
@@ -627,7 +692,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 					bool done = false;
 					if (has_foe) {
 						const double gap = gap_to(s, foe);
-						if (gap <= r.backup_reach) {
+						if (gap <= r.backup_reach && melee_clear(s, foe)) {
 							s.state = r.state_attacking;
 							if (s.cooldown == 0) {
 								handled = false; // Combat.backup_attack
@@ -635,7 +700,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 							done = true;
 						} else {
 							const bool in_formation = s.pos.distance_to(slot) < q.spacing;
-							if (gap <= q.attack_range && in_formation) {
+							if (gap <= q.attack_range && in_formation && shot_clear(s, foe)) {
 								s.state = r.state_attacking;
 								if (s.cooldown == 0 && q.at_will) {
 									handled = false; // Combat.fire
@@ -648,12 +713,13 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 					}
 					if (handled && !done) {
 						const bool arrived = go_to_slot(s, slot);
+						if (arrived && may_strike(s)) handled = false;
 						s.state = arrived ? r.state_idle : r.state_moving;
 					}
 				} else if (handled) {
 					// UnitAI._melee (Combat.melee_possible is true off the wall).
 					bool stepped = false;
-					if (has_foe) {
+					if (has_foe && melee_clear(s, foe)) {
 						const Vector2 target_pos(x_[foe], y_[foe]);
 						const double target_radius = radii_[foe];
 						const double gap = s.pos.distance_to(target_pos) - s.radius - target_radius;
@@ -691,6 +757,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 							}
 						}
 					}
+					if (handled && !stepped && may_strike(s)) handled = false;
 					if (handled && !stepped) {
 						const bool arrived = go_to_slot(s, slot);
 						if (q.brace_mode && arrived) {
@@ -738,11 +805,17 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 			mask |= kChangedFlank;
 		}
 		if (mask == 0) {
+			++accepted;
+			targets += searched;
+			moves += moved;
 			continue;
 		}
-		if (out.resize(kResultHeader + (rows + 1) * kOutSize) != OK) {
+		if (out.resize(result_header + (rows + 1) * kOutSize) != OK) {
 			return stop_at(i); // out of memory: nothing of this soldier is committed
 		}
+		++accepted;
+		targets += searched;
+		moves += moved;
 		// Commit: the mirror keeps what GDScript is about to write back.
 		if (mask & kChangedPos) {
 			place(own, s.pos);
@@ -754,7 +827,7 @@ PackedFloat64Array NativeTargets::soldiers(const PackedFloat64Array &input, int6
 		row.blocked_gap = s.blocked_gap;
 		row.flank_until = s.flank_until;
 		row.flank_side = s.flank_side;
-		double *w = out.ptrw() + kResultHeader + rows * kOutSize;
+		double *w = out.ptrw() + result_header + rows * kOutSize;
 		++rows;
 		w[kOutIndex] = static_cast<double>(i);
 		w[kOutMask] = static_cast<double>(mask);

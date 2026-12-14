@@ -1,0 +1,67 @@
+#pragma once
+#include "battle_state.hpp"
+#include "siege_geometry.hpp"
+
+namespace blackday::curtain {
+using siege_shadow::Map;
+using siege_shadow::Segment;
+using siege_shadow::V;
+using siege_shadow::Rect;
+using siege_shadow::vec;
+using siege_shadow::rect;
+
+// SiegeFortress.segment: front, north, west, south, each in authored order.
+enum Run { EAST, NORTH, WEST, SOUTH };
+inline Run run(const Map &map, size_t i) {
+	if (i < map.front.size()) return EAST;
+	i -= map.front.size();
+	if (i < map.top.size()) return NORTH;
+	return i - map.top.size() < map.back.size() ? WEST : SOUTH;
+}
+
+inline Segment &segment(Map &map, size_t i) {
+	for (auto *row : {&map.front, &map.top, &map.back}) {
+		if (i < row->size()) return (*row)[i];
+		i -= row->size();
+	}
+	return map.bottom[i];
+}
+
+inline V outward(Run side) {
+	switch (side) {
+		case EAST: return V(1, 0);
+		case NORTH: return V(0, -1);
+		case WEST: return V(-1, 0);
+		case SOUTH: return V(0, 1);
+	}
+	return V();
+}
+
+inline bool outside(const Map &map, V p) {
+	return map.west && (p.x < map.rear || p.y < map.north || p.y > map.south);
+}
+
+inline Rect area(const Map &map, const BattleSection &s) {
+	const double lo = s.band.x, length = double(s.band.y) - lo;
+	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);
+	const double depth = s.front ? 0 : map.rear - s.center.x;
+	return rect(s.center.x - map.half, lo, 2 * map.half + depth, length);
+}
+
+inline V slot(const Map &map, const BattleSection &s, int index) {
+	const auto side = run(map, size_t(s.key.id));
+	const double along = s.band.x + (double(s.band.y) - s.band.x) * (0.25 + 0.5 * (index % 2));
+	const double offset = map.half * (0.5 - index / 2);
+	if (side == EAST) return vec(map.x + offset, along);
+	const auto tangent = side == WEST ? V(0, 1) : V(1, 0);
+	return s.center + tangent * real_t(along - (double(s.band.x) + s.band.y) * 0.5) + outward(side) * real_t(offset);
+}
+
+inline bool corner_overlap(const Map &map, const BattleSection &a, const BattleSection &b) {
+	if (run(map, size_t(a.key.id)) == run(map, size_t(b.key.id))) return false;
+	for (int i = 0; i < 4; ++i)
+		for (int j = 0; j < 4; ++j)
+			if (slot(map, a, i).distance_squared_to(slot(map, b, j)) < 30 * 30) return true;
+	return false;
+}
+} // namespace blackday::curtain

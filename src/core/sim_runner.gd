@@ -17,6 +17,8 @@ extends RefCounted
 ## dropped: the battle slows down instead of falling ever further behind.
 const MAX_BACKLOG: int = FixedTicker.MAX_TICKS_PER_FRAME
 
+const Live = preload("res://src/core/siege_live.gd")
+var live: Live
 var world: SimWorld
 var last_job_usec: int = 0  ## wall time of the last background job
 var last_tick_count: int = 0
@@ -49,6 +51,16 @@ var _threaded: bool = true
 func _init(p_world: SimWorld, threaded: bool = true) -> void:
 	world = p_world
 	_threaded = threaded
+
+
+func begin_assault(state: CampaignState, generation: int) -> bool:
+	if live != null or is_running() or jobs != 0 or not _pending.is_empty():
+		return false
+	var candidate := Live.new()
+	if not candidate.open(world, state, generation):
+		return false
+	live = candidate
+	return true
 
 
 func is_running() -> bool:
@@ -89,6 +101,8 @@ func drop_backlog() -> void:
 
 ## Returns false if the world rejected it (reason is in the world's diagnostics).
 func queue_command(cmd: SimCommand) -> bool:
+	if live != null:
+		return not is_running() and live.queue(world, cmd)
 	if is_running():
 		_pending.append(cmd)  # handed over in start(), validated there
 		return true
@@ -105,7 +119,10 @@ func start(ticks: int) -> void:
 	for cmd in _pending:
 		world.queue_command(cmd)
 	_pending.clear()
-	if ticks <= 0:
+	if (
+		ticks <= 0
+		or (live != null and (not live.stopped.is_empty() or live.winner != SimWorld.NO_WINNER))
+	):
 		return
 	_job_ticks = ticks
 	_scheduled_usec = Time.get_ticks_usec()
@@ -139,14 +156,26 @@ func _run() -> void:
 	last_phases_usec.clear()
 	last_ticks_usec.resize(_job_ticks)
 	var probe := _record_phase if measure_phases else Callable()
+	var ran := 0
 	for i in _job_ticks:
 		var before := Time.get_ticks_usec()
 		_phase_start_usec = before
-		world.step(probe)
+		if live != null:
+			if not live.advance(world):
+				break
+		else:
+			world.step(probe)
+		ran += 1
 		last_ticks_usec[i] = Time.get_ticks_usec() - before
-		_job_events.append_array(world.events)
+		if live == null:
+			_job_events.append_array(world.events)
+			_job_diagnostics.append_array(world.drain_diagnostics())
+	if live != null:
+		if not live.present(world, _job_events):
+			ran = 0
 		_job_diagnostics.append_array(world.drain_diagnostics())
-	last_tick_count = _job_ticks
+	last_ticks_usec.resize(ran)
+	last_tick_count = ran
 	var ticked := Time.get_ticks_usec()
 	last_job_usec = ticked - started
 	jobs += 1

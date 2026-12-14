@@ -119,7 +119,13 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		if modules.is_empty():
 			squad.climb_machine = -1
 			return false
-	if nearby and _climbing(world, squad, machine, entry, outward):
+	if world.siege_squads != null:
+		var result := world.siege_squads.apply_ladder(
+			world, squad, machine, entry, outward, nearby, modules
+		)
+		if result >= 0:
+			return result != 0
+	if nearby and WaitingLine.climbing(world, squad, machine, entry, outward):
 		return _queue_for_ladder(world, squad, entry, outward)
 	if squad.anchor.distance_to(entry) > SiegeBattle.MOUNT_DISTANCE:
 		squad.climb_machine = -1
@@ -139,24 +145,6 @@ static func _attacker_walk(world: SimWorld, squad: SimSquad) -> bool:
 		return false
 	squad.mode = SimSquad.Mode.HOLD
 	return true
-
-
-## Another squad of [param squad]'s side is going up [param machine] right now.
-static func _climbing(
-	world: SimWorld, squad: SimSquad, machine: SiegeMachine, entry: Vector2, outward: Vector2
-) -> bool:
-	for other in world.allied_squads(squad.team):
-		if (
-			other != squad
-			and other.climb_machine == machine.id
-			and other.wall_section < 0
-			and not other.routed
-			and other.is_alive()
-		):
-			var own_entry := entry + outward * (other.def.radius - squad.def.radius)
-			if other.anchor.distance_squared_to(own_entry) <= SiegeBattle.MOUNT_DISTANCE ** 2:
-				return true
-	return false
 
 
 ## A queue spot is not a climb reservation. Only the squad actually at the ladder can

@@ -1,0 +1,252 @@
+extends RefCounted
+## A defense imports the actual deployed day boundary, never an invented
+## mirrored attack. No commander update, shop order or RNG draw during capture.
+
+
+static func configuration(w: SimWorld) -> Dictionary:
+	if (
+		w == null
+		or w.tick != 0
+		or w.attacker_controlled
+		or w.assault_player != null
+		or w.siege == null
+		or w.commander == null
+		or w.supplies == null
+		or w.morale == null
+		or w.camp == null
+		or w.front != null
+		or w.water != null
+		or not w.army_balance
+		or not w.siege_tuning
+		or not w.castle_balance
+		or not w.corpses.is_empty()
+		or not w.projectiles.active.is_empty()
+		or w.bounds != w.db.siege.march_field(true, true)
+	):
+		return {}
+	var d := w.commander
+	var s := w.siege
+	var o := w.opening
+	var p := w.supplies
+	if d.raid:
+		if not _night(w):
+			return {}
+	elif (
+		o == null
+		or not d.west_front
+		or not s.machines.is_empty()
+		or not _day_camp(w)
+		or o.kind != "reserve"
+		or o.complete
+		or o.held
+		or o.blocked
+		or o.escorted
+		or o.reserve_count
+	):
+		return {}
+	if (
+		d.endless
+		or d.hard
+		or d.west_raid != d.raid
+		or d.waves
+		or d.spent
+		or d.west_spent
+		or d.next_wave != 1
+		or not d.recent_lane_losses.is_empty()
+		or d.smoke_until
+		or d.feint_until
+		or d.escalation
+		or s.phase != SiegeBattle.Phase.ASSAULT
+		or s.winner != SimWorld.NO_WINNER
+		or not s.fortress.west_march
+		or not s.fortress.west_field
+		or s.fortress.ring == null
+		or s.ring_turrets == null
+		or s.corners != null
+		or s.incidents == null
+		or not s.tasks.is_empty()
+		or not s.shots.is_empty()
+		or s.gate_sealed
+		or s.wall_guard
+		or s.tower_damage
+		or s.tower_health
+		or s.tower_rate
+		or s.engine_rate
+		or s.tower_reach
+		or s.powder_heat
+		or s.keep.level
+		or s.keep.held_ticks
+		or s.keep.hp != s.keep.max_hp
+		or not s.night_repair_enabled()
+		or p.armor
+		or p.powder_spent
+		or p.warehouse_lost
+		or p.kills
+		or p.bounty
+		or p.crystals
+		or p.shooter_gold
+		or not p.books.is_empty()
+		or not p.doctrine.is_empty()
+		or p.bow_school_stage
+		or not _courtyard(w)
+		or p.found_gold
+		or w.camp.opened
+	):
+		return {}
+	for squad in w.squads:
+		if squad.team != 0:
+			return {}
+	for tower: SiegeTower in s.towers.values():
+		if tower.ready_at or tower.struck_until or tower.heat_until or tower.sabotaged_until:
+			return {}
+	for trap: SiegeTrap in s.traps.values():
+		if trap.ready_at or trap.spent or trap.heat_until:
+			return {}
+	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+# Forge-enabled day two: no upgraded smithy, additional named targets
+# or story modifiers. Authored placement order is not the sabotage order.
+static func _courtyard(w: SimWorld) -> bool:
+	var rows := w.siege.works.buildings
+	var inc := w.siege.incidents
+	if not inc.sabotaged.is_empty():
+		return false
+	if rows.is_empty():
+		return not w.supplies.smithy_working and inc.buildings.is_empty()
+	if (
+		not w.supplies.smithy_working
+		or w.commander.raid
+		or w.commander.camp_day != 2
+		or w.siege.powder_hp != 0
+		or inc.buildings != PackedStringArray(["market", "smithy"])
+		or rows.size() != 3
+	):
+		return false
+	var expected := PackedStringArray(["house", "market", "smithy"])
+	for b in rows:
+		var index := expected.find(b.kind)
+		if (
+			index < 0
+			or not b.point.is_finite()
+			or b.hp <= 0
+			or b.hp > b.max_hp
+			or not w.siege.fortress.courtyard_bounds().encloses(SiegeBuilding.footprint(b.point))
+		):
+			return false
+		expected.remove_at(index)
+	return expected.is_empty()
+
+
+static func _day_camp(w: SimWorld) -> bool:
+	var d := w.commander
+	var p := w.supplies
+	var c := w.camp
+	if c.asleep or c.spent or not c.tent_ids.is_empty() or not c.building_ids.is_empty():
+		return false
+	if d.camp_day == 1:
+		return (
+			not p.hungry
+			and p.buildings == PackedStringArray(["warehouse"])
+			and c.buildings.is_empty()
+			and c.tents.is_empty()
+		)
+	if (
+		d.camp_day != 2
+		or d.intel == null
+		or d.intel.troops != Vector2i.ZERO
+		or d.intel.lanes.size() != w.siege.fortress.segments.size()
+		or d.difficulty
+		or c.day != 1
+		or not p.hungry
+		or not p.buildings.is_empty()
+		or not EnemyCamp.valid(c.write(w))
+	):
+		return false
+	# Scored crossfire is not yet supported on the veteran frontier.
+	for tower: SiegeTower in w.siege.towers.values():
+		if tower.profile.damage:
+			return false
+	return true
+
+
+static func _night(w: SimWorld) -> bool:
+	var camp := w.camp
+	var d := w.commander
+	if (
+		d.camp_day != 1
+		or w.supplies.hungry
+		or w.supplies.buildings != PackedStringArray(["warehouse"])
+		or w.opening != null
+		or not camp.asleep
+		or d.west_front
+		or d.wave_count != 1
+		or d.raid_smoke_squad != -1
+		or d.vigor_level >= 0
+		or d.oaths != AssaultDirector.Oath.NIGHT_RAIDS
+		or d.difficulty
+		or d.intel != null
+		or not w.siege.works.towers.is_empty()
+		or not w.siege.traps.is_empty()
+		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
+		or not w.siege.fortress.segments[w.siege.fortress.gate_index].passable()
+	):
+		return false
+	for t: SiegeTower in w.siege.towers.values():
+		if t.profile.damage > 0:
+			return false
+	for i in w.siege.machines.size():
+		var machine := w.siege.machines[i]
+		var expected := &"tent" if i < camp.tents.size() else &"camp_works"
+		if (
+			machine.id != i + 1
+			or machine.profile.id != expected
+			or not machine.active()
+			or machine.hp != machine.max_hp
+		):
+			return false
+	return true
+
+
+static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64Array:
+	if w.commander == null:
+		return PackedFloat64Array([0])
+	var d := w.commander
+	var o := w.opening
+	var s := w.siege
+	var p := w.supplies
+	var payload := PackedFloat64Array(
+		[
+			1,
+			d.camp_day,
+			d.difficulty,
+			d.oaths,
+			int(d.raid),
+			o.deadline if o != null else 0,
+			o.needed if o != null else 0,
+			o.point.x if o != null else 0,
+			o.point.y if o != null else 0,
+			o.radius if o != null else 0,
+			d.budget,
+			d.budget_ceiling,
+			d.west_budget,
+			d.spent,
+			d.west_spent,
+			d.next_wave,
+			d.waves,
+			d.wave_count,
+			d.extra_squads,
+			d.extra_ladders,
+			s.enemy_engine_hp_percent,
+			s.crown_reserves_left,
+			p.mana,
+			o.held if o != null else 0,
+			int(o != null and o.complete),
+			int(o != null and o.blocked),
+			p.starting_gold,
+			p.powder_spent
+		]
+	)
+	payload.append_array(preload("res://src/sim/siege/siege_session_director.gd").inputs(w))
+	payload.append_array(extra)
+	return payload
