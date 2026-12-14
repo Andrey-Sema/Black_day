@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v21. Never switch solvers after tick one.
+## Experimental owner ABI v22. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -36,7 +36,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 21
+const VERSION: int = 22
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -351,10 +351,14 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 ## The two-front trial accepts a single supported gameplay command per day
 ## tick: a gate or grate, MOUNT [squad, section, 0], courtyard MOVE or fire mode.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
+	return _begin_defense(source, generation, false)
+
+
+static func _begin_defense(source: SimWorld, generation: int, ordinary_trial: bool) -> SiegeSession:
 	var kernel := _open()
 	if kernel == null:
 		return null
-	var works := Defense.configuration(source)
+	var works := Defense.configuration(source, ordinary_trial)
 	if works.is_empty():
 		return null
 	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)

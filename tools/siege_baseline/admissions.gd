@@ -1,5 +1,6 @@
 extends SceneTree
 ## Fresh authored setup / order admission only. No profiling, no edited data tables.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const StoryFixture = preload("res://tests/sim/test_story_assault.gd")
 const GEN := 21900
 
@@ -99,6 +100,8 @@ func _defenses(db: GameDB) -> bool:
 	var starts := 0
 	var admitted := 0
 	var stepped := 0
+	var days := PackedStringArray()
+	var advanced_days := PackedStringArray()
 	for id: String in db.story.order:
 		if db.story.is_assault(id):
 			continue
@@ -113,6 +116,17 @@ func _defenses(db: GameDB) -> bool:
 		var owner := SiegeSession.start_defense(world, GEN + 2)
 		var accepted := owner != null
 		var advanced := accepted and owner.step()
+		# A campaign-owned trial may admit a named pilot which a bare world
+		# cannot prove. Count only accepted, unaltered, fresh campaign states.
+		var trial := Day.new()
+		var original := StoryCodec.encode(story)
+		if trial.begin(state, db, GEN + 3):
+			days.append(id)
+			if trial.session.step():
+				advanced_days.append(id)
+		if original != StoryCodec.encode(story):
+			printerr("Mutated campaign: ", id)
+			return false
 		var faction := "-" if world.front == null else world.front.faction_id
 		print(
 			(
@@ -127,4 +141,17 @@ func _defenses(db: GameDB) -> bool:
 		admitted += int(accepted)
 		stepped += int(advanced)
 	print("Defenses: bootstrapped %d/%d, first step %d/%d" % [admitted, starts, stepped, starts])
+	print(
+		(
+			"Campaign trial: bootstrap %d/%d (%s), first step %d/%d (%s)"
+			% [
+				days.size(),
+				starts,
+				", ".join(days),
+				advanced_days.size(),
+				starts,
+				", ".join(advanced_days)
+			]
+		)
+	)
 	return starts == 52

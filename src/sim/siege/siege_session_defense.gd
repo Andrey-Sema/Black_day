@@ -3,7 +3,7 @@ extends RefCounted
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
 
 
-static func configuration(w: SimWorld) -> Dictionary:
+static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	if (
 		w == null
 		or w.tick != 0
@@ -32,16 +32,10 @@ static func configuration(w: SimWorld) -> Dictionary:
 		if not _night(w):
 			return {}
 	elif (
-		o == null
-		or not d.west_front
+		not d.west_front
 		or not s.machines.is_empty()
 		or not _day_camp(w)
-		or o.kind != "reserve"
-		or o.complete
-		or o.held
-		or o.blocked
-		or o.escorted
-		or o.reserve_count
+		or not _opening(d, o, ordinary_trial)
 	):
 		return {}
 	if (
@@ -55,7 +49,7 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or not d.recent_lane_losses.is_empty()
 		or d.smoke_until
 		or d.feint_until
-		or d.escalation
+		or (d.escalation and (o != null or d.raid))
 		or s.phase != SiegeBattle.Phase.ASSAULT
 		or s.winner != SimWorld.NO_WINNER
 		or not s.fortress.west_march
@@ -103,6 +97,20 @@ static func configuration(w: SimWorld) -> Dictionary:
 		if trap.ready_at or trap.spent or trap.heat_until:
 			return {}
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: bool) -> bool:
+	if opening == null:
+		# Ordinary recruit defense is not a reserve mission with zero duration.
+		return ordinary_trial and d.camp_day == 1 and d.difficulty == 0 and d.oaths == 0
+	return (
+		opening.kind == "reserve"
+		and not opening.complete
+		and not opening.held
+		and not opening.blocked
+		and not opening.escorted
+		and not opening.reserve_count
+	)
 
 
 # Forge-enabled day two: no upgraded smithy, additional named targets
@@ -217,7 +225,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var payload := PackedFloat64Array(
 		[
-			1,
+			1 if d.raid or o != null else 2,
 			d.camp_day,
 			d.difficulty,
 			d.oaths,

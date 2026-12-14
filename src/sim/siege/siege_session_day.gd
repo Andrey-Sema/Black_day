@@ -1,5 +1,5 @@
 extends RefCounted
-## Campaign bridge for the experimental owner. The active game never creates it.
+## Campaign bridge for the opt-in assault owner and isolated defense trials.
 ## Start from an assault already accepted by CampaignBattle.begin. No live
 ## SimWorld is stored. The terminal conversion runs only after a finished tick.
 
@@ -25,6 +25,9 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
 		return false
+	# Never infer the ordinary pilot from coincident seeds or a foreign t0
+	# world. Only the actual mission rebuilt here can enter that path.
+	var pilot := source == null and state.story_id == "cinder_yard"
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	elif (
@@ -36,7 +39,9 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault
-		else SiegeSession.start_defense(source, generation)
+		# Only the authored pilot has an end-to-end proof. Adjacent ordinary
+		# maps can share the initial wave but diverge after contact.
+		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
 		return false

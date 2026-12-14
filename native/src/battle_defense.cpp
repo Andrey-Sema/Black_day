@@ -14,9 +14,11 @@ int64_t scalar(double value) {
 
 bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
-	if (p.size() < 28 || p[0] != 1 || !rules.load(p)) return false;
+	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
+	if (p.size() < 28 || (p[0] != 1 && p[0] != 2) || !rules.load(p)) return false;
 	raid = p[4] == 1;
-	if (p[4] != int(raid)) return false;
+	reserve_task = p[0] == 1 && !raid;
+	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
 	for (int j = 1; j < 28; ++j) {
 		if (!(std::abs(p[j]) <= 1000000)) return false;
 		if (j >= 7 && j <= 9) continue;
@@ -26,7 +28,11 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	for (const auto j : {13,14,16,23,24,25,27}) if (p[j]) return false;
 	if (raid) {
 		if (p[5] || p[6] || p[7] || p[8] || p[9] || p[12] || p[17] != 1 || p[18] || p[19] || p[21] != -1) return false;
-	} else if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
+	} else if (reserve_task) {
+		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
+	} else {
+		if (p[1] != 1 || p[2] || p[3] || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||
 			p[17] < 1 || p[17] > 6 || p[18] > 40 || p[19] > 10 ||
@@ -69,8 +75,11 @@ void NativeDefense::record(std::vector<int64_t> &out) const {
 		out.insert(out.end(),{day,difficulty,oaths,raid,budget,ceiling,spent,waves,next,extra,mana,gold,smoke_id});
 		return;
 	}
-	out.insert(out.end(),{deadline,complete,0,day,difficulty,oaths,raid,needed,held,blocked,
-		scalar(point.x),scalar(point.y),scalar(radius),budget,ceiling,spent,west_budget,west_spent,
+	if (reserve_task) out.insert(out.end(),{deadline,complete,0});
+	else out.push_back(-1);
+	out.insert(out.end(),{day,difficulty,oaths,raid});
+	if (reserve_task) out.insert(out.end(),{needed,held,blocked,scalar(point.x),scalar(point.y),scalar(radius)});
+	out.insert(out.end(),{budget,ceiling,spent,west_budget,west_spent,
 		waves,next,wave_count,extra,ladders,hp_percent,reserves,mana,gold});
 }
 } // namespace blackday

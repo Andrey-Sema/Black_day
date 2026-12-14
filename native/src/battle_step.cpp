@@ -814,7 +814,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		relief.clear();
 		relief_complete = true;
 	}
-	if (defense.active && !defense.raid) escort();
+	if (defense.reserve_task) escort();
 	int teams = 0, holding = 0;
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		auto &a = w.actors[i];

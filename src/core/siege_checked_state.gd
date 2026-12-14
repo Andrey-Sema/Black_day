@@ -334,22 +334,28 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				[w.opening.deadline, int(w.opening.complete), w.opening._relief.size()]
 			)
 		)
-	if w.commander != null and w.opening != null and w.supplies != null:
+	if w.commander != null and not w.commander.raid and w.supplies != null:
 		var d := w.commander
 		var o := w.opening
+		if o == null:
+			out.append(-1)
+		out.append_array(PackedInt64Array([d.camp_day, d.difficulty, d.oaths, 0]))
+		if o != null:
+			out.append_array(
+				PackedInt64Array(
+					[
+						o.needed,
+						o.held,
+						int(o.blocked),
+						_bits(o.point.x),
+						_bits(o.point.y),
+						_bits(o.radius)
+					]
+				)
+			)
 		out.append_array(
 			PackedInt64Array(
 				[
-					d.camp_day,
-					d.difficulty,
-					d.oaths,
-					int(d.raid),
-					o.needed,
-					o.held,
-					int(o.blocked),
-					_bits(o.point.x),
-					_bits(o.point.y),
-					_bits(o.radius),
 					d.budget,
 					d.budget_ceiling,
 					d.spent,
@@ -395,7 +401,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
-	if w.commander != null and w.supplies != null and (w.opening != null or w.commander.raid):
+	if w.commander != null and w.supplies != null:
 		var incidents := w.siege.incidents
 		out.append_array(
 			PackedInt64Array(
