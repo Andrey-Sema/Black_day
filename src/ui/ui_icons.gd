@@ -75,6 +75,11 @@ static func _unit_thumbnail(sheet: Texture2D) -> Texture2D:
 static func tower(profile: StringName) -> Texture2D:
 	var key := "tower:" + String(profile)
 	if not _cache.has(key):
+		var dressed := DefenseTowerDress.cell_for(profile)
+		if dressed >= 0:
+			var cell := DefenseTowerDress.region(dressed, DefenseTowerDress.CELL)
+			_cache[key] = _crop(DefenseTowerDress.STRUCTURES, cell)
+			return _cache[key]
 		var own := TowerArt.own_picture(profile)
 		var region := TowerArt.region(TowerArt.kind_for(profile), TowerArt.CELL)
 		_cache[key] = _crop(own, Rect2()) if own != null else _crop(TowerArt.STRUCTURES, region)
