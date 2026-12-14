@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v10, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v11, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -25,7 +25,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 10
+const VERSION: int = 11
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
 const Water = preload("res://src/sim/siege/siege_session_water.gd")
@@ -263,7 +263,7 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 	var setup: Variant = works.expedition
 	if (
 		not setup is Dictionary
-		or world.siege.fortress.ring != null
+		or world.siege.fortress.west_field
 		or world.water != null
 		or world.front != null
 	):
@@ -338,6 +338,10 @@ static func _encode_camp(
 	):
 		return PackedFloat64Array()
 	var preferred := ExpeditionDirector.TARGETS[(policy as int) - ExpeditionDirector.Plan.RAID]
+	var stock: Variant = config.get("defender_powder", 0)
+	if not stock is int or stock < 0 or stock > 1000000:
+		return PackedFloat64Array()
+	packet.append(stock as int)
 	var shop := StoryFieldCamp.new(world.db, true)
 	for kind in StoryFieldCamp.BUILDINGS:
 		packet.append(shop.offers[kind])
@@ -391,6 +395,7 @@ static func _valid_offers(world: SimWorld, config: Dictionary) -> bool:
 				+ int(config.has("patrols"))
 				+ int(config.has("policy"))
 				+ int(config.has("inherited"))
+				+ int(config.has("defender_powder"))
 			)
 		)
 		or not config.get("inherited", {}) is Dictionary
@@ -446,7 +451,7 @@ static func start(
 	if campaign.is_empty():
 		return null
 	var parameters := _parameters(world)
-	if world.siege.fortress.ring != null:
+	if world.siege.fortress.west_field:
 		var archer := db.get_unit(CornerWatch.SHOOTER)
 		var origin := SimSquad.new(-1, 0, archer, Vector2.ZERO, Vector2.RIGHT)
 		origin.members.append(SimUnit.new(-1, archer, 0, Vector2.ZERO))
@@ -506,10 +511,12 @@ static func start(
 	var spellbook := Magic.encode(world)
 	var care := Care.encode(world, spawns, works)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
-	var bare := world.siege.fortress.ring != null or world.water != null or world.front != null
+	var bare := world.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()
 	batteries.erase("powder")
 	batteries.erase("expedition")
+	batteries.erase("ring")
+	batteries.erase("act")
 	batteries.erase("morale")
 	batteries.erase("wounds")
 	var artillery := Towers.encode(world, {} if bare else batteries)

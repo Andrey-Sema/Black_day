@@ -12,7 +12,9 @@ func _config(gold: int = 2500, room: int = 3) -> Dictionary:
 
 
 func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
-	var w := SimWorld.new(db, 149, BattleSetup.FIELD)
+	var w := SimWorld.new(
+		db, 149, db.siege.march_field() if works.get("ring", false) else BattleSetup.FIELD
+	)
 	w.native = null
 	w.grid.target_mirror = null
 	w.soldier_batch = null
@@ -31,6 +33,11 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 		)
 		assault.director.patrols.assign(cfg.patrols as Array)
 	assault.vigor = -1
+	assault.defender_powder = cfg.get("defender_powder", 0) as int
+	for battery: Array in works.get("towers", []):
+		w.siege.build_tower(battery[0] as int, battery[1] as StringName)
+	for hazard: Array in works.get("traps", []):
+		w.siege.build_trap(hazard[0] as int, hazard[1] as StringName)
 	assault.room = works.expedition.room
 	assault.starting_gold = works.expedition.gold
 	for kind in TYPES:
@@ -57,6 +64,9 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 		s.stance = SimSquad.Stance.HOLD_GROUND
 		if s.id in assault.director.patrols:
 			s.stance = SimSquad.Stance.AGGRESSIVE
+	for row: Array in works.get("garrison", []):
+		var garrison := w.get_squad(row[0] as int)
+		assert_true(w.siege.mount(w, garrison, w.siege.fortress.segment(row[1] as int)))
 	for injury: Array in works.get("wounds", []):
 		w.get_unit(injury[0] as int).hp = injury[1] as int
 	return w
@@ -365,3 +375,150 @@ func test_inherited_workshop_keeps_damage_and_does_not_charge_twice() -> void:
 	assert_eq(w.assault_player.spent, 0)
 	assert_eq(w.siege.machines[1].hp, 0)
 	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)
+
+
+func test_campaign_sized_field_two_gate_ring_and_authored_engine_kit() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [
+		[&"swordsman", 0, Vector2(963, 800), 8],
+		[&"crossbowman", 0, Vector2(850, 480), 6],
+		[&"militia", 1, Vector2(3010, 620), 7]
+	]
+	var config := _config()
+	config.ring = true
+	config.garrison = [[2, 7]]
+	config.morale = true
+	config.powder = 235
+	config.machines = [
+		[9, &"ram", Vector2(2292, 548)],
+		[9, &"ladder", Vector2(2292, 753)],
+		[9, &"bombard", Vector2(2397, 378)],
+		[9, &"catapult", Vector2(2397, 923)]
+	]
+	var actions := {1: [C.ADVANCE_ENGINE, 1, 9, 0], 2: [C.ADVANCE_ENGINE, 3, 9, 0], 3: [C.HIRE, 1]}
+	var w := _trial(rows, config, actions, 405)
+	assert_eq(w.siege.fortress.gates.size(), 2)
+	assert_true(w.siege.machines[0].pos.x < 2292)
+
+
+func _field_works(tower: StringName, trap: StringName, stock: int = 90) -> Dictionary:
+	var setup := _config(10000)
+	setup.expedition.defender_powder = stock
+	setup.towers = [[1, tower]]
+	setup.traps = [[1, trap]]
+	setup.machines = [[1, &"ram", Vector2(1275, 192)], [1, &"bombard", Vector2(1710, 192)]]
+	setup.powder = 43
+	return setup
+
+
+func _column() -> Array:
+	return [
+		[&"militia", 0, Vector2(500, 460), 2],
+		[&"archer", 1, Vector2(1230, 192), 5],
+		[&"swordsman", 1, Vector2(1560, 290), 3]
+	]
+
+
+func test_active_fortress_and_player_column_share_one_tick() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var setup := _field_works(&"cannon", &"tar_pit")
+	var actions := {
+		1: [C.ADVANCE_ENGINE, 1, 1, 0],
+		2: [C.ADVANCE_ENGINE, 2, 1, 0],
+		3: [C.HIRE, 0],
+		4: [C.BUILD_CAMP, 0, 2760, 350]
+	}
+	var w := _trial(_column(), setup, actions, 210)
+	assert_eq(w.tick, 210)
+	assert_eq(w.assault_player.hired.size(), 1)
+	assert_eq(w.assault_player.field_camp.entries.size(), 1)
+	assert_true(w.assault_player.defender_powder < 90)
+	assert_eq(w.supplies.powder, 43)
+	assert_true(w.siege.traps[1].ready_at > 0)
+	assert_true(w.siege.machines[0].slow_until > 0)
+	assert_true(w.siege.machines[1].shots > 0)
+	var gun := w.siege.tower_on(1)
+	assert_true(gun.hp < gun.max_hp(w.siege.catalog))
+	assert_true(gun.ready_at > 0)
+
+
+func test_held_engine_remains_a_target_and_empty_defender_stock_stays_empty() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var w := _trial(_column(), _field_works(&"cannon", &"moat", 0), {}, 125)
+	assert_eq(w.assault_player.defender_powder, 0)
+	assert_eq(w.supplies.powder, 43)
+	assert_eq(w.siege.tower_on(1).ready_at, 0)
+	assert_eq(w.siege.machines[0].hp, w.siege.machines[0].max_hp)
+	w = _trial(_column(), _field_works(&"cannon", &"moat", 90), {}, 125)
+	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)
+
+
+func test_mine_and_guns_debit_reference_ledgers_independently() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	# SiegeHazards._detonate still uses BattleSupplies. Do not silently
+	# rebalance it while porting: the gun uses defender_powder instead.
+	var w := _trial(_column(), _field_works(&"arquebus", &"mine"), {}, 35)
+	assert_true(w.siege.traps[1].spent)
+	assert_true(w.assault_player.defender_powder < 90)
+	assert_eq(w.supplies.powder, 43 - w.db.rules.economy.powder_per_mine)
+
+
+func test_active_batteries_cross_fire_and_debuffs() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var actions := {1: [C.ADVANCE_ENGINE, 1, 1, 0], 2: [C.ADVANCE_ENGINE, 2, 1, 0]}
+	for tower: StringName in [
+		&"arrow",
+		&"crossbow",
+		&"arquebus",
+		&"cannon",
+		&"mortar",
+		&"ballista",
+		&"catapult",
+		&"tar",
+		&"arcane",
+		&"frost",
+		&"flame",
+		&"bombard",
+		&"watch",
+		&"healing",
+		&"trapper"
+	]:
+		var setup := _field_works(tower, &"caltrops")
+		setup.morale = true
+		var w := _trial(_column(), setup, actions, 165)
+		assert_eq(w.tick, 165, String(tower))
+
+
+func test_invalid_stock_or_duplicate_trap_refuses_before_first_tick() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var setup := _field_works(&"arrow", &"tar_pit")
+	for stock: Variant in [-1, 1.25, 1000001, "0"]:
+		setup.expedition.defender_powder = stock
+		assert_true(SiegeSession.start(db, 149, GEN, _column(), 1500, true, setup) == null)
+	setup.expedition.defender_powder = 40
+	(setup.traps as Array).append([1, &"moat"])
+	assert_true(SiegeSession.start(db, 149, GEN, _column(), 1500, true, setup) == null)
+
+
+func test_hazards_and_retargeted_engine_with_a_funded_guard() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var actions := {
+		1: [C.ADVANCE_ENGINE, 1, 1, 0],
+		9: [C.HOLD_ENGINE, 1],
+		10: [C.ADVANCE_ENGINE, 2, 1, 0],
+		24: [C.ADVANCE_ENGINE, 1, 2, 0],
+		33: [C.ADVANCE_ENGINE, 1, 1, 0]
+	}
+	for trap: StringName in [&"stakes", &"moat", &"tar_pit", &"ward_rune", &"mine", &"caltrops"]:
+		var setup := _field_works(&"frost", trap)
+		var w := _trial(_column(), setup, actions, 190)
+		assert_eq(w.tick, 190, String(trap))
+		assert_eq(w.siege.machines[0].target_section, 1)

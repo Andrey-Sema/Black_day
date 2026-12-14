@@ -30,12 +30,17 @@ static func fresh(db: GameDB, seed_value: int, balanced: bool, works: Dictionary
 			]
 		):
 			return null
-	if enclosed:
+	var offensive := works.has("expedition")
+	if offensive and act != 0:
+		return null
+	if enclosed and not offensive:
 		for key: String in ["towers", "machines", "traps"]:
 			var rows: Variant = works.get(key, [])
 			if not rows is Array or not (rows as Array).is_empty():
 				return null
-	var bounds := db.siege.march_field(true, true) if enclosed else BattleSetup.FIELD
+	var bounds := (
+		db.siege.march_field(not offensive, not offensive) if enclosed else BattleSetup.FIELD
+	)
 	var world := SimWorld.new(db, seed_value, bounds)
 	world.attacker_controlled = true
 	world.army_balance = balanced

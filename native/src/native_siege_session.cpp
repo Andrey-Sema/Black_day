@@ -47,12 +47,12 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access) {
-	if (h.size() != 8 || h[0] != 10 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 11 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
 			!water.initialize(rules, (map.west ? 45 : 42) + BattleRiders::WIDTH, map) || !map.walls.empty() || !map.solids.empty() || !map.blocks.empty() ||
-			(!map.west && !map.bastions.empty())) return false;
+			(!map.west && (!map.bastions.empty() || (!map.back.empty() && campaign.size() <= 1)))) return false;
 	w.generation = uint64_t(h[1]);
 	w.rng_state = uint64_t(h[2]);
 	end = h[3];
@@ -351,16 +351,16 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		put({bits(m.shoved.x), bits(m.shoved.y), bits(m.carry.x), bits(m.carry.y),
 				bits(m.later.x), bits(m.later.y), bits(m.last.x), bits(m.last.y)});
 	}
-	if (c.map.west) {
+	if (!c.map.back.empty()) {
 		for (int j = 0; j < 4; ++j) put({c.corner_ready[j], c.corner_shot[j]});
 	}
-	if (c.map.west || c.water.river()) {
-		for (const auto &s : w.sections) if (s.flammable_gate) {
+	if (!c.map.back.empty() || c.water.river()) {
+		for (const auto &s : w.sections) if (s.flammable_gate && (s.front || c.map.west)) {
 			const auto &l = c.latches[size_t(s.key.id)];
 			put({s.key.id, l.leaves, l.raised});
 		}
 	}
-	if (c.map.west) {
+	if (!c.map.back.empty()) {
 		for (const auto &a : w.actors) if (a.alive) {
 			const auto &modules = w.squads[size_t(a.squad_id - 1)].wall_modules;
 			values.push_back(int64_t(modules.size()));
@@ -382,7 +382,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.expedition.enabled) {
 		const auto &e = c.expedition;
 		const auto &camp = c.camp_works;
-		put({camp.spent, camp.stock});
+		put({w.defender_powder, camp.spent, camp.stock});
 		for (auto id : camp.ids) values.push_back(id);
 		put({e.bought, e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
 		values.insert(values.end(), e.hired.begin(), e.hired.end());

@@ -8,8 +8,8 @@ using siege_shadow::vec;
 
 bool NativeSiegeSession::Core::walls(const I &hp) {
 	const size_t count = map.front.size() + map.top.size() + map.back.size() + map.bottom.size();
-	if (count > 2048 || size_t(hp.size()) != count || map.west != !map.back.empty()) return false;
-	if (map.west && (map.x - map.rear <= 2 * map.half || map.south - map.north <= 2 * map.half ||
+	if (count > 2048 || size_t(hp.size()) != count || (map.west && map.back.empty())) return false;
+	if (!map.back.empty() && (map.x - map.rear <= 2 * map.half || map.south - map.north <= 2 * map.half ||
 			map.back.size() != map.front.size() || map.top.size() != map.bottom.size())) return false;
 	int front_gates = 0, rear_gates = 0;
 	latches.resize(count);
@@ -36,7 +36,7 @@ bool NativeSiegeSession::Core::walls(const I &hp) {
 		gate = water.primary_gate();
 		return front_gates == 2 && valid_gate(gate);
 	}
-	return map.west ? front_gates == 2 && rear_gates >= 1 : front_gates == 1;
+	return !map.back.empty() ? front_gates == 2 && (!map.west || rear_gates >= 1) : front_gates == 1;
 }
 
 bool NativeSiegeSession::Core::valid_gate(int64_t id) const {

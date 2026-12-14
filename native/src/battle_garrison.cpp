@@ -44,7 +44,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	o.wall_spacing = std::min(d.spacing, actor.radius * wall_ratio);
 	std::vector<godot::Vector2> seats;
 	seats.reserve(sq.members.size());
-	if (map.west) {
+	if (!map.back.empty()) {
 		if (!reserve_modules(sq, actor, size_t(section))) return false;
 		o.wall_files = 4;
 		auto ordered = sq.wall_modules;
@@ -142,7 +142,7 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 		return true;
 	}
 	Lane lane;
-	if (!map.west) {
+	if (map.back.empty()) {
 		const double height = double(section.band.y)-section.band.x;
 		for (size_t j = 0; j < w.squads.size(); ++j) {
 			const auto &other = w.squads[j];
@@ -179,7 +179,7 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section,
 	q.courtyard = map.bounds;
 	q.courtyard.size.x = real_t(map.x - map.half - map.bounds.position.x);
 	q.preferred = section.center + siege_shadow::vec((sq.team == 0 || inside ? -1 : 1) * (map.half + padding), 0);
-	if (map.west) {
+	if (!map.back.empty()) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 		const auto side = curtain::run(map, size_t(section.key.id));

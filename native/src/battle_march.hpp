@@ -157,7 +157,17 @@ public:
 	template <class DamageWall>
 	bool advance(M &m, DamageWall wall) {
 		if (w.aborted || w.mode == BattleState::Mode::PROPOSAL || w.siege_rules.engine_rate <= -100) return false;
-		if (m.phase >= M::SPENT || m.action == M::CAMP || (w.combat.player_team == 1 && !m.ordered)) return true;
+		if (m.phase >= M::SPENT || m.action == M::CAMP) return true;
+		if (w.combat.player_team == 1 && !m.ordered) {
+			// SiegeWarfare.engine_lead reads the current section even before
+			// the first order. Refresh geometry without advancing any timer.
+			if (m.phase == M::APPROACH) {
+				const auto *lane = section(m.target_section);
+				if (!lane) return false;
+				m.goal = goal(m, *lane);
+			}
+			return true;
+		}
 		const auto before = m.position;
 		const auto phase = m.phase;
 		if (!cycle(m, wall)) {

@@ -247,6 +247,8 @@ static func _ground(world: SimWorld, orders: Array, data: PackedFloat64Array) ->
 		):
 			return false
 		siege.build_trap(row[0] as int, row[1] as StringName)
+	if siege.traps.size() != orders.size():
+		return false
 	for t: SiegeTrap in siege.traps.values():
 		var d := t.profile
 		data.append_array(

@@ -299,6 +299,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		)
 	if w.assault_player != null:
 		var e := w.assault_player
+		out.append(e.defender_powder)
 		out.append(e.field_camp.spent)
 		out.append(e.field_camp.powder_left)
 		for name in StoryFieldCamp.BUILDINGS:
@@ -315,6 +316,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(task.target if task != null else -1)
 		for part in f.segments:
 			out.append(int(part.captured))
+		if f.ring != null:
+			for part in f.ring.pieces:
+				out.append(int(part.captured))
 		for s in w.squads:
 			out.append_array(
 				PackedInt64Array(

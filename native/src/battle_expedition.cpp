@@ -10,11 +10,16 @@ using Machine = BattleMachine;
 bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
 	// After troop offers: field margin and three (price, machine template) rows.
-	if (p.size() < 17 || !(p[p.size() - 1] >= 0 && p[p.size() - 1] <= Camp::COUNT &&
+	if (p.size() < 18 || !(p[p.size() - 1] >= 0 && p[p.size() - 1] <= Camp::COUNT &&
 			p[p.size() - 1] == std::floor(p[p.size() - 1]))) return false;
 	const auto inherited = int64_t(p[p.size() - 1]);
-	const auto camp_offset = p.size() - 17 - 4 * inherited;
-	if (camp_offset < 3 || !configure_camp(p.ptr() + camp_offset)) return false;
+	const auto camp_offset = p.size() - 18 - 4 * inherited;
+	if (camp_offset < 3 || !configure_camp(p.ptr() + camp_offset + 1)) return false;
+	// One-way bootstrap. Defender turrets draw from this stock, never from
+	// the expedition wagon. Supplies can be zero even with a full wagon.
+	const double stock = p[camp_offset];
+	if (!(stock >= 0 && stock <= 1000000 && stock == std::floor(stock))) return false;
+	w.defender_powder = int64_t(stock);
 	const auto count = p[camp_offset - 1], response = p[camp_offset - 2], factor = p[camp_offset - 3];
 	if (!(count >= 0 && count <= 24 && count == std::floor(count) &&
 			response >= 1 && response <= 10000 && response == std::floor(response) &&
@@ -22,7 +27,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	const int64_t tail = camp_offset - 3 - int64_t(count);
 	const int64_t end_offers = tail - 1 - 3 * 18;
 	if (end_offers < 15 || end_offers > 15 + 3 * 16 || (end_offers - 15) % 3 || p[0] != 1 ||
-			map.west || water.active() || !w.towers.empty() || !w.traps.empty()) return false;
+			map.west || water.active()) return false;
 	for (int64_t i = 0; i < end_offers; ++i) {
 		if (!(std::abs(p[i]) <= 1000000.0)) return false;
 		if ((i < 3 || i >= 12) && p[i] != std::floor(p[i])) return false;
@@ -74,7 +79,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 		if (m.action == Machine::CAMP || m.key.id != ++serial) return false;
 	}
 	w.combat.player_team = 1;
-	if (!restore_camp(p.ptr() + camp_offset + 16, size_t(inherited))) return false;
+	if (!restore_camp(p.ptr() + camp_offset + 17, size_t(inherited))) return false;
 	e.enabled = true;
 	return true;
 }
