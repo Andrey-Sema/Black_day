@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [headless, window]
+        mode: [boot-isolated, boot-dummy, ridge-headless, ridge-window]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -64,13 +64,25 @@ jobs:
           $env:XDG_CONFIG_HOME = $profile
           $log = Join-Path $root 'ridge.log'
           $quote = { param([string] $v) '"' + $v + '"' }
-          $argv = @('--audio-driver', 'Dummy', '--log-file', (& $quote $log), '--',
-            '--experimental-native-assault', ('--bench=' + (& $quote $fixture)), ('--bench-out=' + (& $quote $raw)),
+          $argv = @('--log-file', $log, '--',
+            '--experimental-native-assault', ('--bench=' + $fixture), ('--bench-out=' + $raw),
             '--bench-label=B', '--bench-run=1', ('--bench-commit=' + $env:CANDIDATE_SHA))
-          if ($env:QA_MODE -eq 'headless') { $argv = @('--headless') + $argv }
-          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $argv -PassThru
+          $bootOnly = $env:QA_MODE.StartsWith('boot-')
+          if ($bootOnly) {
+            $argv = @('--headless','--quit-after','120','--log-file',$log)
+            if ($env:QA_MODE -eq 'boot-dummy') { $argv += @('--audio-driver','Dummy') }
+          } elseif ($env:QA_MODE -eq 'ridge-headless') {
+            $argv = @('--headless') + $argv
+          }
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $exe
+          $psi.WorkingDirectory = Split-Path $exe
+          $psi.UseShellExecute = $false
+          foreach ($arg in $argv) { $psi.ArgumentList.Add($arg) }
+          $p = [System.Diagnostics.Process]::Start($psi)
           $exited = $false
-          for ($i = 0; $i -lt 12; $i++) {
+          $minutes = if ($bootOnly) { 2 } else { 8 }
+          for ($i = 0; $i -lt $minutes; $i++) {
             if ($p.WaitForExit(60000)) { $exited = $true; break }
             Write-Host ("Ridge " + $env:QA_MODE + ": still running, minute " + ($i + 1))
             if (Test-Path -LiteralPath $log) {
@@ -80,7 +92,7 @@ jobs:
           if (!$exited) {
             Stop-Process -Id $p.Id -Force
             if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 35 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') } }
-            throw ('Ridge Windows ' + $env:QA_MODE + ' did not exit in 12 minutes')
+            throw ('Ridge Windows ' + $env:QA_MODE + ' did not exit before watchdog')
           }
           if ($p.ExitCode -ne 0) {
             if (Test-Path -LiteralPath $log) { Select-String -LiteralPath $log -Pattern 'BENCH_FAIL|SCRIPT ERROR|Parse Error|ERROR:' | Select-Object -Last 10 | ForEach-Object { $_.Line } }
@@ -88,6 +100,10 @@ jobs:
           }
           if (!(Select-String -LiteralPath $log -Pattern 'Black Day .* Windows .* debug=false' -Quiet)) { throw 'Not verified Windows Release' }
           if (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error' -Quiet) { throw 'Ridge logged script error' }
+          if ($bootOnly) {
+            Write-Host ('ISOLATED BOOT VERIFIED: ' + $env:QA_MODE)
+            exit 0
+          }
           $summary = Get-Content -LiteralPath (Join-Path $raw 'B-1.json') -Raw | ConvertFrom-Json
           if ($summary.status -ne 'ok') { throw 'Ridge report not ok' }
           $battle = @(Import-Csv -LiteralPath (Join-Path $raw 'B-1-segments.csv') | Where-Object { $_.kind -eq 'battle' })
@@ -100,6 +116,7 @@ jobs:
             ConvertTo-Json | Set-Content -LiteralPath 'ridge-proof.json'
           Write-Host 'RIDGE C++ VERIFIED: 1200/1200 ticks in the exact comparison window (no performance verdict).'
       - uses: actions/upload-artifact@v4
+        if: startsWith(matrix.mode, 'ridge-')
         with:
           name: ridge-cpp-windows-proof-${{ matrix.mode }}
           path: ridge-proof.json
