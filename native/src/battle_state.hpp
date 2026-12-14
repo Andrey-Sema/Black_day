@@ -18,6 +18,47 @@ struct BattleKey {
 	bool operator!=(const BattleKey &other) const { return !(*this == other); }
 };
 
+// Immutable, side-adjusted definitions, indexed by def_id. Tag bits are assigned once
+// at load time; never derive them from unordered table iteration.
+struct BattleDefinition {
+	int64_t attack_interval = 0;
+	int64_t damage = 0, melee_damage = 0, projectile = 0, crit_chance = 0;
+	int64_t bounty = 0, crystals = 0;
+	double pierce = 0, crit_mult = 1, spread = 0, speed = 0, reach = 0, charge_bonus = 0;
+	uint64_t tags = 0;
+	struct Bonus { uint64_t mask; double factor; };
+	std::vector<Bonus> bonus_vs;
+};
+
+struct BattleCombatRules {
+	int64_t crit_aim_ticks = 0, crit_aimed = 0, crit_cap = 0, crit_busy = 0, crit_flank = 0;
+	int64_t crit_rear = 0, crit_broken = 0, crit_elite_guard = 0, crit_shock = 0, crit_shock_cap = 0;
+	int64_t powder_cost = 0, crystal_cap = 0, supply_armor = 0, player_team = 0;
+	int64_t charge_shock = 0, charge_shock_cap = 0;
+	double crit_far_share = 0, crit_armor_guard = 0, crit_armor_ignore = 0, guard_damage_factor = 1;
+	double mounted_guard_factor = 1, arrow_ward_factor = 1, shield_projectile_factor = 1;
+	double cavalry_missile_factor = 1;
+	godot::Vector2 field_min, field_max;
+	double ward_range = 0, ward_damage_factor = 1, frost_slow = 1;
+	double fire_radius = 0, grenade_radius = 0, mage_radius = 0;
+	int64_t frost_ticks = 0, curse_ticks = 0, curse_shock = 0, curse_shock_cap = 0;
+	int64_t fire_damage = 0, fire_warded = 0, grenade_damage = 0, mage_damage = 0, mage_warded = 0;
+	int64_t surge_shots = 1, patriarch_volley = 1, patriarch_splash_percent = 100;
+	int64_t miss_percent = 0, moving_miss_percent = 0;
+	double miss_scatter = 0;
+	int64_t wall_guard = 0, tower_repair_lock = 0, fire_damage_tick = 0, fire_ticks = 0;
+	double sapper_factor = 1, mine_crowd = 0;
+	int64_t mine_cost = 0;
+	bool siege = false;
+	bool aim_lead = true, morale = false, rewards = false;
+};
+
+struct BattleDrill {
+	int64_t damage_percent = 0, flat_damage = 0, guard_percent = 0, armor = 0, aim_percent = 0;
+	int64_t crit = 0, powder_save = 0, school_crit = 0, shot_percent = 0, kill_gold = 0;
+	int64_t extra_reach = 0, undead_ward = 0;
+};
+
 struct BattleActor {
 	BattleKey key;
 	int64_t squad_id = -1;
@@ -31,6 +72,11 @@ struct BattleActor {
 	double z = 0;
 	int64_t engaged_ticks = 0;
 	double radius = 0;
+	godot::Vector2 velocity;
+	int64_t target_id = -1, run_ticks = 0, still_ticks = 0, cursed_until = 0;
+	bool withdrawing = false;
+	int64_t slow_until = 0, cooldown_ticks = 0;
+	double slow_factor = 1;
 };
 
 struct BattleSection {
@@ -38,6 +84,10 @@ struct BattleSection {
 	int64_t hp = 0;
 	int64_t max_hp = 0;
 	uint32_t flags = 0;
+	godot::Vector2 center, band;
+	uint8_t occupation = 0;
+	bool captured = false, horizontal = false;
+	int64_t tower_bonus = 0;
 };
 
 struct BattleSquad {
@@ -49,6 +99,48 @@ struct BattleSquad {
 	int64_t updated_pass = -1;
 	bool settled = false, think_now = false;
 	int64_t contact_until = -1, shock = 0;
+	int64_t guard_until = 0;
+	double projectile_damage_factor = 1;
+	bool routed = false;
+	int64_t surge_until = 0, team = -1;
+	bool hunter = false;
+	BattleDrill drill;
+	int64_t wall_section = -1;
+	std::vector<int64_t> wall_modules, wall_walk_path;
+	std::vector<BattleKey> members;
+};
+
+struct BattleMachine {
+	enum Phase { APPROACH, WORK, ACCESS, SPENT, DESTROYED };
+	BattleKey key;
+	godot::Vector2 position;
+	int64_t hp = 0, slow_until = 0, heat_until = 0, bearers = -1;
+	double cover = 1;
+	Phase phase = APPROACH;
+	bool wood = false;
+};
+
+struct BattleTower {
+	BattleKey key;
+	int64_t section = -1, hp = 0, struck_until = 0, heat_until = 0;
+	bool inset = false, wood = false;
+	godot::Vector2 position;
+};
+
+struct BattleTrap {
+	enum Mode { STAKES, TAR, MOAT, MINE, WARD, CALTROPS };
+	BattleKey key;
+	Mode mode = STAKES;
+	int64_t hp = 0, ready_at = 0, heat_until = 0, period = 0, damage = 0;
+	godot::Vector2 position;
+	double reach = 0, speed = 1;
+	bool wood = false;
+};
+
+struct BattleNotice {
+	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED };
+	Kind kind;
+	int64_t section;
 };
 
 struct BattleCorpse {
@@ -61,6 +153,7 @@ struct BattleProjectile {
 	int64_t team = -1, def_id = -1, kind = 0, launch_tick = 0, arrive_tick = 0, crit_aim = 0;
 	godot::Vector2 origin, target;
 	double origin_height = 0, target_height = 0, arc_height = 0;
+	int64_t drill_percent = 0, drill_flat = 0, school_shot_percent = 0, school_kill_gold = 0;
 };
 
 struct BattleEvent {
@@ -80,10 +173,23 @@ struct BattleEvent {
 // Plain data, no Node, Callable, Object or thread access. Mutating systems receive
 // one reference from the owner. Ordered vectors, never hash iteration, drive effects.
 struct BattleState {
+	// Proposal contexts cannot mutate combat. Only a fresh owner may select a
+	// different mode at bootstrap, never half-way through SimWorld dispatch.
+	enum class Mode : uint8_t { PROPOSAL, SHADOW, AUTHORITATIVE };
+	Mode mode = Mode::PROPOSAL;
+	uint64_t generation = 1;
 	int64_t tick = 0;
 	uint64_t rng_state = 0, rng_inc = (1442695040888963407ULL << 1) | 1;
+	BattleCombatRules combat;
+	std::vector<BattleDefinition> definitions;
 	std::vector<BattleActor> actors;
 	std::vector<BattleSection> sections;
+	std::vector<BattleMachine> machines;
+	std::vector<BattleTower> towers;
+	std::vector<BattleTrap> traps;
+	std::vector<BattleNotice> notices;
+	int64_t notice_count = 0;
+	bool aborted = false;
 	std::vector<BattleSquad> squads;
 	std::vector<BattleEvent> events;
 	std::vector<BattleCorpse> corpses;
