@@ -35,6 +35,8 @@ static func checksum(world: SimWorld) -> int:
 			data.append([world.commander.west_budget, world.commander.west_spent])
 	if siege.west_support_v2:
 		data.append(SiegeBattle.WEST_SUPPORT_V2)
+	if siege.crown_reserves_left >= 0:
+		data.append([EnemyNecronomicon.LIMIT_V1, siege.crown_reserves_left])
 	var fire := siege.danger.fire_checksum()
 	if fire != 0:
 		data.append(fire)

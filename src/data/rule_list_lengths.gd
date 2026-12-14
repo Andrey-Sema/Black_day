@@ -41,6 +41,7 @@ const LIST_LENGTHS: Dictionary[String, int] = {
 	"stratagems.sapper_squads": 3,
 	"stratagems.second_front_percent": 3,
 	"stratagems.ruse_chance_percent": 3,
+	"stratagems.crown_reserve_by_act": StoryCatalog.ACT_COUNT,
 	"camp.tent_cap": 3,
 	"camp.camp_budget_percent": 3,
 	"camp.stake_cap": 3,
