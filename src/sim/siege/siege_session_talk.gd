@@ -14,7 +14,7 @@ static func _bits(value: float) -> int:
 	return raw.decode_s64(0)
 
 
-static func encode(world: SimWorld) -> PackedInt64Array:
+static func encode(world: SimWorld, templates: SimWorld = null) -> PackedInt64Array:
 	var t := world.talk
 	if t == null:
 		return PackedInt64Array([0])
@@ -132,7 +132,12 @@ static func encode(world: SimWorld) -> PackedInt64Array:
 				for name in step.profiles:
 					out.append(names.find(name))
 	out.append(world.squads.size())
-	for s in world.squads:
+	var n := templates.squads.size() if templates != null else 0
+	out.append(n)
+	var list := world.squads.duplicate()
+	if templates != null:
+		list.append_array(templates.squads)
+	for s: SimSquad in list:
 		var p := c.profile_of(s.def)
 		if (
 			p == null

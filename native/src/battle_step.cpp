@@ -452,7 +452,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
-	const bool opening = expedition.imported && !commands.is_empty();
+	const bool imported_order = expedition.imported && !commands.is_empty();
+	const bool opening = imported_order && (w.tick == 0 || commands[0] == ATTACK_MOVE || commands[0] == ADVANCE_ENGINE);
+	if (imported_order && !opening && commands[0] != HIRE && commands[0] != HOLD_ENGINE &&
+			commands[0] != FREE_FIRE && commands[0] != HOLD_FIRE && commands[0] != VOLLEY) return false;
 	if (opening ? !opening_orders(commands) : (expedition.enabled && !allowed_expedition_order(commands))) return false;
 	for (int64_t i = 0; !opening && i < commands.size(); i += 2) {
 		if (expedition.enabled && commands[i] >= HIRE) break;

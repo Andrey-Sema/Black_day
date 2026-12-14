@@ -180,10 +180,17 @@ void NativeSiegeSession::Core::idle_engine_fire(size_t i) {
 		nearest = gap;
 	}
 	if (!target) return;
+	auto ready = [&](const BattleActor &u) {
+		return !u.withdrawing && !u.cooldown_ticks && u.position.distance_to(target->position) <= reach &&
+				!map.blocked(u.position, target->position, u.z);
+	};
+	if (o.volley) for (const auto &key : s.members) {
+		const auto &u = w.actors[size_t(key.id - 1)];
+		if (u.alive && !ready(u)) return;
+	}
 	for (const auto &key : s.members) {
 		auto &u = w.actors[size_t(key.id - 1)];
-		if (u.cooldown_ticks || !u.alive || u.position.distance_to(target->position) > reach ||
-				map.blocked(u.position, target->position, u.z)) continue;
+		if (!u.alive || !ready(u)) continue;
 		if (!BattleEvents(w).pay_shot(u)) continue;
 		const double delay = std::ceil(double(u.position.distance_to(target->position)) / arrow_travel * 20);
 		u.cooldown_ticks = d.attack_interval;

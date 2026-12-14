@@ -1,0 +1,42 @@
+#pragma once
+#include "battle_state.hpp"
+#include "siege_geometry.hpp"
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
+#include <array>
+
+namespace blackday {
+struct NativeDefense;
+struct DefensePlan {
+	enum Machine { RAM, LADDER, CATAPULT, TENT, BUILDING };
+	enum Troop { SAPPER, CREW, SWORD, RONDASH, CROSSBOW, MILITIA, ARCHER };
+	struct Tent { int64_t branch, level, cost; };
+	struct Entry {
+		bool engine;
+		int64_t kind, lane;
+		godot::Vector2 point;
+		double rally;
+		int64_t hp, crew;
+		bool formed = false;
+	};
+	std::vector<Tent> tents;
+	std::vector<int64_t> buildings;
+	std::vector<Entry> entries;
+	int64_t budget = 0, spent = 0, western = 0, camp = 0, stakes = 0, rate = 0;
+	int64_t main = 0, next_wave = 0, shape = 0;
+	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
+	godot::PackedInt64Array trace() const;
+};
+struct DefenseRules {
+	int64_t seed = 0, gate = 0, keep = 0, free = 0, limit = 0, market = 0;
+	int64_t share = 0, tents = 0, stakes = 0, price = 0, stake = 0, upgrade = 0;
+	int64_t levels = 0, tent_hp = 0, gain = 0, works_hp = 0, depth = 0, reload = 0;
+	int64_t approach = 0, interval = 0, speed = 0, catapults = 0, ruse = 0;
+	int64_t split = 0, battery = 0, captains = 0, intel = 0, vigor = 0, types = 0;
+	uint64_t dice = 0;
+	std::array<int64_t,3> cost{}, hp{};
+	std::array<int64_t,7> troops{};
+	std::array<int64_t,18> muster{};
+	bool load(const godot::PackedFloat64Array &p);
+};
+} // namespace blackday

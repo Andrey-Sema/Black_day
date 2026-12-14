@@ -2,6 +2,7 @@
 #include "battle_water.hpp"
 #include "battle_danger.hpp"
 #include "battle_turrets.hpp"
+#include "battle_defense.hpp"
 #include "battle_magic.hpp"
 #include "battle_riders.hpp"
 #include "battle_state.hpp"
@@ -23,12 +24,13 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 13; }
+	int64_t owner_version() const { return 14; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
+	godot::Dictionary receipt(int64_t generation, int64_t tick) const;
 
 protected:
 	static void _bind_methods();
@@ -66,6 +68,7 @@ private:
 	};
 	struct Core {
 		BattleState w;
+		NativeDefense defense;
 		NativeTalk talk;
 		ExpeditionDanger danger;
 		siege_shadow::Map map{};
@@ -105,7 +108,7 @@ private:
 		bool balanced = false;
 		struct Latch { bool leaves = false, raised = true; };
 		std::vector<Latch> latches;
-		bool walls(const I &hp);
+		bool walls(const I &hp, bool inherited);
 		bool corner_fire();
 		NativeTurrets turrets;
 		bool load_turrets(const F &initial, int64_t at);
@@ -128,7 +131,7 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {
@@ -179,7 +182,7 @@ private:
 		bool covers(godot::Vector2 point, double body_radius) const;
 		void support_camp();
 		struct Expedition {
-			struct Offer { size_t type; int64_t cost, baseline; };
+			struct Offer { size_t type = 0; int64_t cost = 0, baseline = 0, damage = 0; };
 			std::vector<Offer> offers;
 			struct EngineQuote { BattleMachine model; int64_t cost = 0; };
 			std::vector<EngineQuote> purchases;

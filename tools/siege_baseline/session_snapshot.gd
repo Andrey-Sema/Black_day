@@ -334,5 +334,38 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				[w.opening.deadline, int(w.opening.complete), w.opening._relief.size()]
 			)
 		)
+	if w.commander != null and w.opening != null and w.supplies != null:
+		var d := w.commander
+		var o := w.opening
+		out.append_array(
+			PackedInt64Array(
+				[
+					d.camp_day,
+					d.difficulty,
+					d.oaths,
+					int(d.raid),
+					o.needed,
+					o.held,
+					int(o.blocked),
+					_bits(o.point.x),
+					_bits(o.point.y),
+					_bits(o.radius),
+					d.budget,
+					d.budget_ceiling,
+					d.spent,
+					d.west_budget,
+					d.west_spent,
+					d.waves,
+					d.next_wave,
+					d.wave_count,
+					d.extra_squads,
+					d.extra_ladders,
+					w.siege.enemy_engine_hp_percent,
+					w.siege.crown_reserves_left,
+					w.supplies.mana,
+					w.supplies.starting_gold
+				]
+			)
+		)
 	preload("res://src/sim/siege/siege_session_talk.gd").record(w, out)
 	return out

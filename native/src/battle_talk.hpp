@@ -61,7 +61,7 @@ struct NativeTalk {
 	std::array<int64_t,COUNT> priority{};
 	std::array<int64_t,2*COUNT> echoes{};
 	std::array<std::vector<Plan>,COUNT> plans;
-	std::vector<Speaker> speakers;
+	std::vector<Speaker> speakers, archetypes;
 	std::vector<Profile> profiles;
 	std::vector<int64_t> recent, words;
 	std::vector<Chat> chats;

@@ -6,9 +6,9 @@
 namespace blackday {
 using siege_shadow::vec;
 
-bool NativeSiegeSession::Core::walls(const I &hp) {
+bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 	const size_t count = map.front.size() + map.top.size() + map.back.size() + map.bottom.size();
-	if (count > 2048 || size_t(hp.size()) != count || (map.west && map.back.empty())) return false;
+	if (count > 2048 || size_t(hp.size()) != count * (inherited ? 2 : 1) || (map.west && map.back.empty())) return false;
 	if (!map.back.empty() && (map.x - map.rear <= 2 * map.half || map.south - map.north <= 2 * map.half ||
 			map.back.size() != map.front.size() || map.top.size() != map.bottom.size())) return false;
 	int front_gates = 0, rear_gates = 0;
@@ -16,7 +16,10 @@ bool NativeSiegeSession::Core::walls(const I &hp) {
 	for (size_t i = 0; i < count; ++i) {
 		auto &m = curtain::segment(map, i);
 		const auto side = curtain::run(map, i);
-		if (!m.standing || m.open || hp[int64_t(i)] <= 0 || hp[int64_t(i)] > 1000000) return false;
+		const auto health = hp[int64_t(i)];
+		const auto capacity = inherited ? hp[int64_t(count+i)] : health;
+		if (health < 0 || health > capacity || capacity <= 0 || capacity > 1000000 ||
+				m.standing != (health > 0) || m.open != (health == 0)) return false;
 		if (m.gate) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
@@ -30,7 +33,8 @@ bool NativeSiegeSession::Core::walls(const I &hp) {
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;
 		s.center = s.horizontal ? vec(m.middle(), m.line) : vec(m.line, m.middle());
-		s.hp = s.max_hp = hp[int64_t(i)];
+		s.hp = health;
+		s.max_hp = capacity;
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();

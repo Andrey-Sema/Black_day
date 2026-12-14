@@ -137,7 +137,7 @@ private:
 			chance += as.drill.crit;
 		}
 		const bool crit = rush < 0.3 && roll(situation(chance, a->position, *b, bs));
-		int64_t damage = base_damage(ad, *b, crit);
+		int64_t damage = base_damage(ad, *b, crit) + as.hero_bonus;
 		damage = damage * (100 + as.spirit.command) / 100;
 		damage = positive(damage * (100 + as.drill.damage_percent) / 100 + as.drill.flat_damage);
 		if (a->cursed_until > w.tick) damage = positive(damage * 3 / 4);

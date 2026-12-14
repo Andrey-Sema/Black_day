@@ -177,7 +177,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
 		auto steady = r.base + m.baseline;
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
-		auto bonus = m.led ? r.command_resolve : 0;
+		auto bonus = s.veteran_resolve + (m.led ? r.command_resolve : 0);
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		bonus += steady*blessing/100;
 		if (talk.active()) {

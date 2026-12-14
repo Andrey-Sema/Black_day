@@ -2,7 +2,7 @@ extends RefCounted
 ## Cold start only. Capture the actual deployment after SideStats, promotions,
 ## camp drill and wall placement. Never replay purchases or run AI to rebuild it.
 ## A refusal doesn't touch either the live world or the native owner.
-const VERSION := 2
+const VERSION := 3
 
 
 static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
@@ -33,6 +33,8 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	var next := 0
 	for s in world.squads:
 		if not _ready_squad(s, rows.size() + 1) or world.get_squad(s.id) != s:
+			return {}
+		if s.hero_level >= world.db.rules.heroes.legend_level:
 			return {}
 		var kind := s.def.id
 		if not (
@@ -69,7 +71,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 		rows.append([kind, s.team, s.anchor, s.members.size()])
 		if s.wall_section >= 0:
 			garrison.append([s.id, s.wall_section])
-		_deploy(initial, s)
+		_deploy(initial, s, world)
 		for u in s.members:
 			if (
 				not _ready_actor(u, s, next + 1)
@@ -94,7 +96,7 @@ static func capture(world: SimWorld, templates: SimWorld) -> Dictionary:
 	}
 
 
-static func _deploy(out: PackedFloat64Array, s: SimSquad) -> void:
+static func _deploy(out: PackedFloat64Array, s: SimSquad, world: SimWorld) -> void:
 	var d := s.drill if s.drill else SquadDrill.new()
 	out.append_array(
 		PackedFloat64Array(
@@ -121,7 +123,16 @@ static func _deploy(out: PackedFloat64Array, s: SimSquad) -> void:
 				d.shot_percent,
 				d.kill_gold,
 				d.extra_reach,
-				d.undead_ward
+				d.undead_ward,
+				HeroProgress.bonus(world, s.members[0]),
+				(
+					world.db.rules.heroes.veteran_resolve
+					if (
+						s.def.has_tag(&"hero")
+						and s.hero_level >= world.db.rules.heroes.veteran_level
+					)
+					else 0
+				)
 			]
 		)
 	)
@@ -203,7 +214,8 @@ static func _ready_squad(s: SimSquad, id: int) -> bool:
 		or s.shock
 		or s.routed_at
 		or s.morale_immune
-		or s.hero_level != 1
+		or s.hero_level < 1
+		or s.hero_level > 1 and not s.def.has_tag(&"hero")
 		or s.hero_gear
 		or s.hero_mastery
 		or s.veteran_grade
@@ -266,7 +278,10 @@ static func _turrets(
 	if turrets == null:
 		out.append(0)
 		return works.ring_towers.is_empty() and works.standing_ring == 0
-	if turrets.towers != works.ring_towers or turrets.towers.size() != 6:
+	if (
+		turrets.towers != works.ring_towers
+		or turrets.towers.size() != (8 if w.siege.fortress.west_field else 6)
+	):
 		return false
 	var shape := templates.spawn_squad(
 		CornerWatch.SHOOTER, 0, templates.bounds.get_center(), Vector2.RIGHT, 1
@@ -345,7 +360,7 @@ static func _relief(
 	w: SimWorld, templates: SimWorld, out: PackedFloat64Array, indexes: Dictionary
 ) -> bool:
 	var task := w.opening
-	if task == null:
+	if task == null or w.commander != null:
 		out.append_array(PackedFloat64Array([0, 0]))
 		return true
 	if (

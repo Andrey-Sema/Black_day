@@ -40,12 +40,15 @@ static func configuration(w: SimWorld) -> Dictionary:
 	for squad in w.squads:
 		if squad.stance != SimSquad.Stance.HOLD_GROUND:
 			return {}
-	# Quoted offers are not interchangeable with the synthetic deployment index.
-	# Do not accept HIRE on an imported army until it has an exact quote table.
+	# The saved catalog is sparse from C++'s perspective. Keep original slots.
+	var quotes: Array[StringName] = []
+	for kind: StringName in e.offers:
+		if kind in SiegeSession.ADMITTED and StoryAssault.eligible(w.db.get_unit(kind)):
+			quotes.append(kind)
 	var config := {
 		"gold": e.gold_left(),
 		"room": e.room_left(),
-		"offers": [],
+		"offers": quotes,
 		"defender_powder": e.defender_powder
 	}
 	if not e.director.patrols.is_empty():
@@ -190,4 +193,43 @@ static func valid_offers(world: SimWorld, config: Dictionary, admitted: Array[St
 		if not StoryAssault.eligible(world.db.get_unit(kind as StringName)):
 			return false
 		seen[kind] = true
+	return true
+
+
+## A fresh reinforcement may have different stats than the veteran of the same
+## kind already on the field. Reproduce StoryAssault._spawn for its template.
+static func pack_offers(
+	world: SimWorld,
+	roster: Array,
+	config: Dictionary,
+	packet: PackedFloat64Array,
+	shop: StoryAssault
+) -> bool:
+	var definitions: PackedFloat64Array = roster[0]
+	var indexes: Dictionary = roster[2]
+	var camp := StoryAssault.camp_area(world.siege.fortress)
+	for kind: StringName in config.offers:
+		var key := "%s:1" % kind if shop == null else "hire:%s" % kind
+		var def := world.db.get_unit(kind)
+		var price := def.cost_gold
+		var offer_list: Array = config.offers
+		var order := offer_list.find(kind)
+		var damage := 0
+		if not indexes.has(key):
+			var shape := world.spawn_squad(kind, 1, camp.get_center(), Vector2.LEFT, 1)
+			if shape == null:
+				return false
+			if shop != null:
+				shape.stance = SimSquad.Stance.HOLD_GROUND
+				CampWorks.harden(world, shape, shop.vigor, shop.escalation)
+				price = shop.offers[kind]
+				order = shop.offers.keys().find(kind)
+				damage = shape.drill.damage_percent if shape.drill != null else 0
+			var stats := SiegeSession._definition(shape, world.db)
+			if stats.is_empty():
+				return false
+			indexes[key] = indexes.size()
+			definitions.append_array(stats)
+		packet.append_array(PackedFloat64Array([indexes[key], price, def.morale, order, damage]))
+	roster[0] = definitions
 	return true

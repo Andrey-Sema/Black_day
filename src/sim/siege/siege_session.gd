@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v12, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v14, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -25,7 +25,9 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 13
+const VERSION: int = 14
+const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
+const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
@@ -78,6 +80,8 @@ const TAGS: Array[StringName] = [
 var _native: Object
 var _generation: int
 var _tick: int = 0
+var _types: Array[StringName] = []
+var _quotes: Dictionary[StringName, int] = {}
 
 
 static func _parameters(world: SimWorld) -> PackedFloat64Array:
@@ -265,7 +269,9 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 
 ## Offers carry quoted prices, not preselected spawn points or target decisions.
 ## This prototype omits buildings, vigour training, modifiers and power budgets.
-static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> PackedFloat64Array:
+static func _expedition(
+	world: SimWorld, roster: Array, works: Dictionary, shop: StoryAssault
+) -> PackedFloat64Array:
 	if not works.has("expedition"):
 		return PackedFloat64Array([0])
 	var setup: Variant = works.expedition
@@ -301,20 +307,8 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 			rules.field_defense_squads
 		]
 	)
-	var definitions: PackedFloat64Array = roster[0]
-	var indexes: Dictionary = roster[2]
-	for kind: StringName in config.offers:
-		var key := "%s:1" % kind
-		if not indexes.has(key):
-			var shape := world.spawn_squad(kind, 1, camp.get_center(), Vector2.LEFT, 1)
-			var stats := _definition(shape, world.db)
-			if stats.is_empty():
-				return PackedFloat64Array()
-			indexes[key] = indexes.size()
-			definitions.append_array(stats)
-		var def := world.db.get_unit(kind)
-		packet.append_array(PackedFloat64Array([indexes[key], def.cost_gold, def.morale]))
-	roster[0] = definitions
+	if not Campaign.pack_offers(world, roster, config, packet, shop):
+		return PackedFloat64Array()
 	var wall := world.siege.fortress
 	var face := wall.face(wall.segments[wall.gate_index], 1, StoryAssault.CAMP_X)
 	packet.append(StoryAssault.REACH_MARGIN)
@@ -365,9 +359,28 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 		return null
 	templates.siege_tuning = source.siege_tuning
 	templates.castle_balance = source.castle_balance
-	var captured := preload("res://src/sim/siege/siege_session_roster.gd").capture(
-		source, templates
-	)
+	var captured := Roster.capture(source, templates)
+	if captured.is_empty():
+		return null
+	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
+
+
+## t0 diagnostic admission only. Commands are refused until the director
+## can schedule waves on both sides of the keep.
+static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
+	var kernel := _open()
+	if kernel == null:
+		return null
+	var works := Defense.configuration(source)
+	if works.is_empty():
+		return null
+	var templates := Ring.fresh(source.db, source.rng_seed, source.army_balance, works)
+	if templates == null:
+		return null
+	templates.attacker_controlled = false
+	templates.siege_tuning = source.siege_tuning
+	templates.castle_balance = source.castle_balance
+	var captured := Roster.capture(source, templates)
 	if captured.is_empty():
 		return null
 	return _launch(kernel, templates, generation, source.siege.assault_end, works, captured, source)
@@ -409,7 +422,8 @@ static func _launch(
 	var roster: Array = captured.roster
 	var initial: PackedFloat64Array = captured.get("initial", PackedFloat64Array())
 	var db := world.db
-	var campaign := _expedition(world, roster, works)
+	var shop := source.assault_player if not initial.is_empty() else null
+	var campaign := _expedition(world, roster, works, shop)
 	if campaign.is_empty():
 		return null
 	var parameters := _parameters(source)
@@ -469,6 +483,9 @@ static func _launch(
 	if source.siege.fortress.ring != null:
 		for part in source.siege.fortress.ring.pieces:
 			sections.append(part.hp)
+	if not initial.is_empty():
+		for i in sections.size():
+			sections.append(source.siege.fortress.segment(i).max_hp)
 	var layout := SiegeLayout.capture(source.siege)
 	var spellbook := Magic.encode(world)
 	var care := Care.encode(world, spawns, works)
@@ -506,14 +523,28 @@ static func _launch(
 			campaign,
 			preload("res://src/sim/siege/siege_session_access.gd").encode(source),
 			initial,
-			preload("res://src/sim/siege/siege_session_talk.gd").encode(source)
+			preload("res://src/sim/siege/siege_session_talk.gd").encode(
+				source, world if shop != null else null
+			),
+			Defense.encode(source)
 		)
 	):
 		return null
 	var session := SiegeSession.new()
 	session._native = kernel
 	session._generation = generation
+	if not initial.is_empty():
+		for shape in world.squads:
+			session._types.append(shape.def.id)
+	if shop != null:
+		for kind: StringName in works.expedition.offers:
+			session._quotes[kind] = shop.offers.keys().find(kind)
 	return session
+
+
+## Advance exactly one tick only for an accepted paid reinforcement.
+func hire(kind: StringName) -> bool:
+	return _quotes.has(kind) and step(PackedInt64Array([Command.HIRE, _quotes[kind]]))
 
 
 func step(commands := PackedInt64Array()) -> bool:

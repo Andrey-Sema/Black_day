@@ -115,8 +115,11 @@ bool NativeTalk::load(const I &packet, const BattleState &state) {
 		}
 	}
 	if (!in.valid || in.read() != int64_t(state.squads.size())) return false;
+	const auto shapes = in.read();
+	if (shapes != 0 && shapes != int64_t(state.definitions.size())) return false;
 	speakers.resize(state.squads.size());
-	for (auto &s : speakers) {
+	archetypes.resize(size_t(shapes));
+	for (auto *group : {&speakers, &archetypes}) for (auto &s : *group) {
 		s.profile = in.integer(0,voices-1);
 		s.rank = in.integer(0,10);
 		s.dread = in.flag();
@@ -141,7 +144,9 @@ bool NativeTalk::enlist(const BattleState &state, size_t type) {
 		speakers.push_back(fresh);
 		return true;
 	}
-	return false;
+	if (type >= archetypes.size()) return false;
+	speakers.push_back(archetypes[type]);
+	return true;
 }
 
 uint32_t NativeTalk::roll(uint32_t bound) {

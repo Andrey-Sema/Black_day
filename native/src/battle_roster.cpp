@@ -14,7 +14,7 @@ using siege_shadow::vec;
 enum DeploymentField {
 	SQUAD_ID, FACE_X, FACE_Y, STANCE, WALL, PIECES, CAP, SPACING, BONUS_REACH,
 	MORALE, RESOLVE, DAMAGE, FLAT, GUARD, ARMOR, AIM, CRIT, POWDER, SCHOOL,
-	SHOT, KILL, EXTRA, WARD, DEPLOYMENT
+	SHOT, KILL, EXTRA, WARD, HERO_BONUS, VETERAN, DEPLOYMENT
 };
 enum SoldierField { ACTOR_ID, POS_X, POS_Y, ELEVATION, HP, MAX_HP, SOLDIER };
 
@@ -52,7 +52,7 @@ bool load_modules(const double *ids, size_t count, size_t members, BattleSquad &
 // including the spellbook, director, fort and restore_roster, has validated.
 bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) {
 	if (actors.is_empty() || actors.size() % 4 || actors.size() > 4 * 2400 ||
-			initial.size() < 3 || initial.size() > 100000 || initial[0] != 2 ||
+			initial.size() < 3 || initial.size() > 100000 || initial[0] != 3 ||
 			initial[1] != double(actors.size() / 4) || initial[2] < 1 || initial[2] > 2400 ||
 			!finite_packet(actors) || !finite_packet(initial)) return false;
 	std::vector<size_t> reserved;
@@ -87,6 +87,8 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		auto &o = orders.emplace_back();
 		s.key = {int64_t(w.squads.size()), w.generation};
 		s.team = d.team;
+		s.hero_bonus = int64_t(row[HERO_BONUS]);
+		s.veteran_resolve = int64_t(row[VETERAN]);
 		s.think_now = true;
 		s.anchor = s.previous = anchor;
 		s.facing = vec(row[FACE_X],row[FACE_Y]);
@@ -143,7 +145,7 @@ bool NativeSiegeSession::Core::import_roster(const F &actors, const F &initial) 
 		}
 		if (high && middle / real_t(count) != anchor) return false;
 	}
-	return teams == 3 && at < initial.size() && double(w.actors.size()) == initial[2];
+	return teams == (defense.active ? 1 : 3) && at < initial.size() && double(w.actors.size()) == initial[2];
 }
 
 // Morale and wall rules arrive after bodies. Verify that no second allocator

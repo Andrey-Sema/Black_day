@@ -30,24 +30,25 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access", "initial", "speech", "defense_data"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
+	ClassDB::bind_method(D_METHOD("receipt", "generation", "tick"), &NativeSiegeSession::receipt);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access, initial, speech, defense_data)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech) {
-	if (h.size() != 8 || h[0] != 13 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
+	if (h.size() != 8 || h[0] != 14 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -113,18 +114,21 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections) || !definitions(defs)) return false;
+	if (!walls(sections, !initial.is_empty()) || !definitions(defs) || !defense.load(defense_data)) return false;
+	if (defense.active && (!map.west || initial.is_empty() || !map.bounds.has_point(defense.point))) return false;
 	if (initial.is_empty()) {
 		if (!spawn(actors)) return false;
 	} else {
-		if (map.west || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
+		if ((map.west != defense.active) || map.back.empty() || garrison.size() != 4 || !import_roster(actors, initial)) return false;
 	}
 	if (!emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) ||
 			!configure_expedition(campaign) || !configure_access(access)) return false;
-	if (!initial.is_empty() && (!expedition.enabled || !restore_roster(initial))) return false;
-	expedition.imported = !initial.is_empty();
-	if (!talk.load(speech,w) || (talk.active() && !expedition.imported)) return false;
-	if (map.west) {
+	if (!initial.is_empty() && (expedition.enabled == defense.active || !restore_roster(initial))) return false;
+	expedition.imported = expedition.enabled && !initial.is_empty();
+	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
+	if (defense.active) {
+		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale) return false;
+	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
 				rules[42] < 0 || rules[42] > 16 || rules[42] != std::floor(rules[42]) ||
@@ -270,7 +274,9 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
-	if (generation <= 0 || w.generation != uint64_t(generation) ||
+	// Until the two-front director owns the first wave, the import is
+	// inspection-only. Refuse before mutating the clock, RNG or commands.
+	if (core_.defense.active || generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
@@ -417,6 +423,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		}
 	}
 	if (c.relief_deadline) put({c.relief_deadline, c.relief_complete, int64_t(c.relief.size())});
+	c.defense.record(values);
 	c.talk.record(w,values);
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
@@ -441,6 +448,10 @@ Dictionary NativeSiegeSession::frame() const {
 	const auto data = snapshot();
 	result["snapshot"] = data;
 	result["snapshot_hash"] = int64_t(Variant(data).hash());
+	if (core_.defense.active && w.tick == 0) {
+		DefensePlan plan;
+		if (plan.make(core_.defense,w,core_.map)) result["first_wave"] = plan.trace();
+	}
 	return result;
 }
 } // namespace blackday

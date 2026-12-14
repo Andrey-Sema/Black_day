@@ -26,7 +26,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 			factor > 0 && factor <= 10)) return false;
 	const int64_t tail = camp_offset - 3 - int64_t(count);
 	const int64_t end_offers = tail - 1 - 3 * 18;
-	if (end_offers < 15 || end_offers > 15 + 3 * 16 || (end_offers - 15) % 3 || p[0] != 1 ||
+	if (end_offers < 15 || end_offers > 15 + 5 * 128 || (end_offers - 15) % 5 || p[0] != 1 ||
 			map.west || water.active()) return false;
 	for (int64_t i = 0; i < end_offers; ++i) {
 		if (!(std::abs(p[i]) <= 1000000.0)) return false;
@@ -46,10 +46,14 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	e.pulse = int64_t(p[12]);
 	e.reach = p[13];
 	e.limit = int64_t(p[14]);
-	for (int64_t i = 15; i < end_offers; i += 3) {
+	for (int64_t i = 15; i < end_offers; i += 5) {
 		if (p[i] < 0 || size_t(p[i]) >= roster.size() || roster[size_t(p[i])].team != 1 || p[i + 1] < 1) return false;
-		for (const auto &other : e.offers) if (other.type == size_t(p[i])) return false;
-		e.offers.push_back({size_t(p[i]), int64_t(p[i + 1]), int64_t(p[i + 2])});
+		if (p[i + 3] < 0 || p[i + 3] >= 128 || p[i + 4] < 0 || p[i + 4] > 1000) return false;
+		const auto slot_id = size_t(p[i + 3]);
+		if (slot_id >= e.offers.size()) e.offers.resize(slot_id + 1);
+		if (e.offers[slot_id].cost) return false;
+		for (const auto &other : e.offers) if (other.cost && other.type == size_t(p[i])) return false;
+		e.offers[slot_id] = {size_t(p[i]), int64_t(p[i + 1]), int64_t(p[i + 2]), int64_t(p[i + 4])};
 	}
 	e.margin = p[end_offers];
 	if (!(e.margin > 0 && e.margin < 10000)) return false;
@@ -95,7 +99,7 @@ BattleMachine *NativeSiegeSession::Core::engine(int64_t id) {
 // clock or either roster. Machine and squad identifiers use separate spaces.
 // An unquoted hire or a mixed unsupported order refuses the whole bundle.
 bool NativeSiegeSession::Core::opening_orders(const I &commands) {
-	if (w.tick != 0 || commands.size() % 4) return false;
+	if (commands.size() % 4) return false;
 	std::vector<bool> engines(w.machines.size()), squads(w.squads.size());
 	for (int64_t i = 0; i < commands.size(); i += 4) {
 		const auto op = commands[i], id = commands[i + 1], x = commands[i + 2], y = commands[i + 3];
@@ -124,7 +128,7 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		if (commands.size() != 2 || id < 0 || size_t(id) >= e.offers.size() ||
 				int64_t(e.hired.size()) >= e.room) return false;
 		const auto &quote = e.offers[size_t(id)];
-		return quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
+		return quote.cost > 0 && quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
 	}
 	if (op == BUILD_CAMP) return commands.size() == 4 && can_build(id, vec(double(commands[2]), double(commands[3])));
 	if (op == BUY_ENGINE) {
@@ -221,10 +225,11 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 		return true;
 	};
 	auto accept = [&](Vec at) {
-		if (!enlist(q.type, at, d.size)) return false;
+		if (!enlist(q.type, at, d.size) || !talk.enlist(w, q.type)) return false;
 		auto &s = w.squads.back();
 		s.spirit.initial = d.size;
 		s.spirit.baseline = q.baseline;
+		s.drill.damage_percent = q.damage;
 		e.hired.push_back(s.key.id);
 		e.spent += q.cost;
 		return true;
