@@ -162,7 +162,7 @@ Check 'starts from the unpacked archive' ($code -eq 0 -and $line.Success) "exit 
 Check "reports version $Version, Windows, release build" ($line.Success -and
     $line.Groups[1].Value -eq $Version -and $line.Groups[3].Value -eq 'Windows' -and
     $line.Groups[4].Value -eq 'false') $line.Value
-$errors = Get-Errors $text
+$errors = @(Get-Errors $text)
 Check 'no script errors at start' ($errors.Count -eq 0) (($errors | Select-Object -First 3) -join ' / ')
 Check 'start wrote only into its temporary folder' (
     Test-Path -LiteralPath (Join-Path $bootProfile $userData)) (Join-Path $bootProfile $userData)
@@ -190,7 +190,7 @@ foreach ($label in @('A', 'B')) {
     $status = if ($run) { $run.status } else { 'missing' }
     $seconds = if ($run) { $run.seconds } else { '' }
     Check "battle, night and next morning played by $what" ($status -eq 'ok') "status $status, $seconds s"
-    $errors = Get-Errors (Read-Log (Join-Path $benchOut "logs\$label-1.log"))
+    $errors = @(Get-Errors (Read-Log (Join-Path $benchOut "logs\$label-1.log")))
     Check "no script errors in the battle of $what" ($errors.Count -eq 0) (($errors | Select-Object -First 3) -join ' / ')
 }
 $metaA = Field $reportA 'meta'
@@ -237,7 +237,7 @@ if ($savedOk) {
     $facts.reload = [ordered]@{ exit_code = $code; status = (Field $reload 'status'); reason = (Field $reload 'reason'); save_sha256 = $loaded }
     Check 'a new launch loads the written save and plays its battle' (
         $code -eq 0 -and (Field $reload 'status') -eq 'ok' -and $loaded -eq $savedSha) "exit $code, $(Field $reload 'status') $(Field $reload 'reason')"
-    $errors = Get-Errors (Read-Log $reloadLog)
+    $errors = @(Get-Errors (Read-Log $reloadLog))
     Check 'no script errors after loading' ($errors.Count -eq 0) (($errors | Select-Object -First 3) -join ' / ')
 }
 
