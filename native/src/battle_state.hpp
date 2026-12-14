@@ -29,9 +29,13 @@ struct BattleDefinition {
 	uint64_t tags = 0;
 	struct Bonus { uint64_t mask; double factor; };
 	std::vector<Bonus> bonus_vs;
+	bool lucky = false;
 };
 
 struct BattleCombatRules {
+	int64_t smoke_until = 0;
+	double smoke_radius = 0, smoke_spread = 0;
+	godot::Vector2 smoke;
 	int64_t bearer_armor = 0;
 	double bearer_health = 0;
 	int64_t crit_aim_ticks = 0, crit_aimed = 0, crit_cap = 0, crit_busy = 0, crit_flank = 0;
@@ -194,7 +198,8 @@ struct BattleSalvo {
 
 struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
-		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE };
+		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE,
+		TUNNEL, RAISED };
 	Kind kind;
 	int64_t section;
 };
@@ -230,7 +235,13 @@ struct BattleEvent {
 
 // Plain data, no Node, Callable, Object or thread access. Mutating systems receive
 // one reference from the owner. Ordered vectors, never hash iteration, drive effects.
+struct BattleFind {
+	int64_t chance = 0, low = 0, high = 0, cap = 0, cooldown = 0;
+	int64_t amount = 0, ready = 0;
+};
+
 struct BattleState {
+	BattleFind find;
 	// Proposal contexts cannot mutate combat. Only a fresh owner may select a
 	// different mode at bootstrap, never half-way through SimWorld dispatch.
 	enum class Mode : uint8_t { PROPOSAL, SHADOW, AUTHORITATIVE };

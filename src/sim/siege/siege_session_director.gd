@@ -9,12 +9,14 @@ const ENGINES: Array[StringName] = [
 ]
 
 
-static func kinds() -> Array[StringName]:
+static func kinds(raid := false) -> Array[StringName]:
 	var list: Array[StringName] = TROOPS.duplicate()
 	for branch in EnemyCamp.BRANCHES:
 		for troop: StringName in EnemyCamp.TENT_SQUADS[branch]:
 			if not list.has(troop):
 				list.append(troop)
+	if raid:
+		list.append(&"saboteur")
 	return list
 
 
@@ -58,7 +60,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 			r.stratagems.battery_first_wave[level],
 			d.captain_kinds.size(),
 			int(d.intel != null),
-			d.vigor_level,
+			maxi(d.vigor_level, 0),
 			rng.state & 0xffffffff,
 			(rng.state >> 32) & 0xffffffff
 		]
@@ -69,7 +71,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 		settings.append(world.siege.catalog.machines[kind].hp)
 	for kind in TROOPS:
 		settings.append(world.db.get_unit(kind).cost_gold)
-	var list := kinds()
+	var list := kinds(d.raid)
 	settings.append(list.size())
 	for branch in EnemyCamp.BRANCHES:
 		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
@@ -97,6 +99,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.king_arrived
 		or inc.barn_gold
 		or inc.barn_taken
+		or world.supplies.found_gold
 		or inc.find_ready_at
 		or not inc.buildings.is_empty()
 		or not inc.sabotaged.is_empty()
@@ -110,8 +113,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			d.rules.formation_pace,
 			SideStats.enemy_soldier_pace(world),
 			d.rules.wait_distance,
-			c.vigor_damage_percent[level],
-			c.vigor_guard_percent[level],
+			c.vigor_damage_percent[level] if d.vigor_level >= 0 else 0,
+			c.vigor_guard_percent[level] if d.vigor_level >= 0 else 0,
 			c.tent_damage_percent,
 			c.tent_guard_percent,
 			c.tent_level_percent,
@@ -131,12 +134,17 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			rules.saboteur_damage_max,
 			rules.saboteur_silence_ticks,
 			roundi(world.siege.catalog.number("bearer_armor")),
-			world.siege.catalog.number("bearer_health_percent")
+			world.siege.catalog.number("bearer_health_percent"),
+			rules.find_chance,
+			rules.find_gold_min,
+			rules.find_gold_max,
+			world.supplies.costs.gold_limit - world.supplies.starting_gold,
+			SiegeIncidents.FIND_COOLDOWN
 		]
 	)
-	for kind in kinds():
-		if kind not in SiegeSession.ADMITTED:
-			out.append_array(PackedFloat64Array([-1, 0, 0, 0]))
+	for kind in kinds(d.raid):
+		if kind not in SiegeSession.ADMITTED and not (d.raid and kind == &"saboteur"):
+			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
 			continue
 		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
 		if s == null:
@@ -155,7 +163,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					indexes[label],
 					s.def.morale,
 					EnemyCamp.BRANCHES.find(s.def.branch),
-					SideStats.entry_march(world, s, d.rules.march_speed)
+					SideStats.entry_march(world, s, d.rules.march_speed),
+					int(s.def.tier >= rules.find_tier)
 				]
 			)
 		)
@@ -214,4 +223,23 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			random.seed = hash([world.rng_seed, label_id, tick])
 			out.append(random.state & 0xffffffff)
 			out.append((random.state >> 32) & 0xffffffff)
+	if d.raid:
+		out.append_array(
+			PackedFloat64Array(
+				[
+					kinds(true).find(&"saboteur"),
+					world.db.get_unit(&"saboteur").cost_gold,
+					d.rules.extra_squads[d.difficulty],
+					d.rules.smoke_radius,
+					world.db.rules.combat.smoke_spread,
+					world.siege.machines.size()
+				]
+			)
+		)
+		for m in world.siege.machines:
+			out.append_array(
+				PackedFloat64Array(
+					[ENGINES.find(m.profile.id), m.target_section, m.pos.x, m.pos.y, m.hp]
+				)
+			)
 	return out

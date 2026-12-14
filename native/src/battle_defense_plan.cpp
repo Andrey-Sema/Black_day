@@ -226,6 +226,58 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	return ok && i == 90;
 }
 
+// First-night raid with an exposed, already breached gate. No supporting
+// attack, visible artillery or forward garrison is admitted by the importer.
+// With no overlap, losses or exposed defenders the gate has minimum score 0.
+bool DefensePlan::night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
+	const auto &r = d.rules;
+	if (!d.active || d.difficulty || d.day != 1 || d.waves || d.oaths != 2 || r.intel || !map.west ||
+			size_t(r.gate) >= map.front.size() || !map.front[size_t(r.gate)].gate ||
+			!map.front[size_t(r.gate)].open || r.seed % 3 != 2) return false;
+	for (const auto &s : w.squads)
+		if (s.team || s.wall_section >= 0 || s.anchor.x >= map.x) return false;
+	main = r.gate;
+	shape = 11; // Wedge, third variant (spade).
+	budget = d.budget;
+	const auto edge = map.bounds.get_end().x - 60.0;
+	const auto shift = std::max(double(r.approach),edge-map.x-900.0);
+	const auto first = map.x + map.half;
+	const auto middle = map.front[size_t(main)].middle();
+	int rank = 0;
+	auto buy = [&](int64_t kind) {
+		const bool smoke = kind == d.saboteur;
+		const auto price = smoke ? d.raid_cost : r.troops[size_t(kind)];
+		if (spent + price > budget) return false;
+		spent += price;
+		if (smoke) {
+			entries.push_back({false,kind,main,vec(std::min(edge,first+120+shift),middle),first+120,0,-1});
+			return true;
+		}
+		const int index = rank++;
+		const int row = index < 1 ? 0 : (index < 3 ? 1 : 2);
+		const double depth = 140.0 + (index < 6 ? row*88.0 : (index-3)*110.0) + (kind == CROSSBOW ? 155 : 0);
+		const double across = index < 6 ? (index-row*(row+1)/2-0.5*row)*180.0 :
+				(index%3 == 0 ? 0.0 : (index%3 == 1 ? 82.5 : -82.5));
+		const double x = std::min(depth,780.0);
+		const auto y = std::clamp(middle,map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+		const auto point = vec(std::min(edge+20,edge+60-900+8+x-140),y+across);
+		entries.push_back({false,kind,main,point,first+x,0,-1,true});
+		return true;
+	};
+	buy(RONDASH);
+	buy(CROSSBOW);
+	buy(d.saboteur);
+	constexpr int follow[]{RONDASH,RONDASH,CROSSBOW};
+	for (int64_t j = 0; j < d.raid_extra; ++j) {
+		int offset = 0;
+		while (offset < 3 && !buy(follow[(j+offset)%3])) ++offset;
+		if (offset == 3) break;
+	}
+	east = entries.size();
+	next_wave = d.next + r.interval*100/r.speed;
+	return !entries.empty();
+}
+
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || d.day != 1 || d.difficulty || d.waves >= d.wave_count ||
@@ -264,6 +316,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		budget = d.budget;
 		spent = d.spent;
 		western = d.west_spent;
+		stakes = d.wave.stakes;
 		tents = d.wave.tents;
 		buildings = d.wave.buildings;
 	}

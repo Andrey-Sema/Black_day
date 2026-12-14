@@ -24,7 +24,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 16; }
+	int64_t owner_version() const { return 17; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -55,6 +55,8 @@ private:
 		godot::Vector2 destination, facing, turn, slot_right, kite;
 		int64_t target = -1, focus = -1, task = -1;
 		bool patrol = false;
+		bool tunnel_open = false, risen = false;
+		int64_t tunnel_ready = 0;
 		bool hold_fire = false, volley = false;
 		bool marching = false, every_tick = false;
 		int64_t mode = 0;
@@ -86,6 +88,13 @@ private:
 		siege_shadow::Map map{};
 		BattleWater water;
 		SpiritRules morale;
+		struct Front {
+			int64_t tunnel_ticks = 0, cooldown = 0, limit = 0, raised = 0, baseline = 0;
+			double reach = 0;
+			bool summoning = false;
+		} front_abilities;
+		bool tunnel(size_t i);
+		bool raise_corpses();
 		bool configure_morale(const F &care);
 		BattleMagic spells;
 		BattleRiders riders;

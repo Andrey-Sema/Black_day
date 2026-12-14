@@ -112,6 +112,20 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	r.volley_cap = int64_t(data[at++]);
 	r.undead_fear_pressure = int64_t(data[at++]);
 	r.fear_pressure = int64_t(data[at++]);
+	if (r.barons) {
+		if (data.size() < at + 6 || data[at+1] <= 0 || data[at+3] > 200 ||
+				(data[at+4] != 0 && data[at+4] != 1)) return false;
+		for (int j : {0,2,3,4,5}) if (data[at+j] != std::floor(data[at+j]) || data[at+j]<0) return false;
+		front_abilities.tunnel_ticks = int64_t(data[at++]);
+		front_abilities.reach = data[at++];
+		front_abilities.cooldown = int64_t(data[at++]);
+		front_abilities.limit = int64_t(data[at++]);
+		front_abilities.summoning = data[at++] != 0;
+		front_abilities.baseline = int64_t(data[at++]);
+		if (front_abilities.summoning && (w.definitions.empty() || !map.back.empty() ||
+				w.actors.size() + size_t(front_abilities.limit) > 2400 || roster.back().team != 1 ||
+				w.definitions.back().tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD))) return false;
+	}
 	for (; at < data.size(); at += 2) {
 		if (data[at] < 1 || data[at] > double(w.actors.size()) || data[at] != std::floor(data[at])) return false;
 		auto &a = w.actors[size_t(data[at]) - 1];

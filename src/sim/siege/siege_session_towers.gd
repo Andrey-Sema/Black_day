@@ -177,6 +177,8 @@ static func _hardware(
 	var count := orders.size()
 	if existing:
 		count = siege.machines.size()
+		if world.commander != null and world.commander.raid:
+			count = 0  # The validated sleeping camp travels with its director.
 		if world.assault_player != null:
 			count -= world.assault_player.field_camp.entries.size()
 	if count < 0 or count > 12:

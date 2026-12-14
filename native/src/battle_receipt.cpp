@@ -9,7 +9,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 	godot::Dictionary out;
 	const auto &c = core_;
 	const auto &w = c.w;
-	if (!c.expedition.imported || generation <= 0 || uint64_t(generation) != w.generation ||
+	if ((!c.expedition.imported && !c.defense.active) || generation <= 0 || uint64_t(generation) != w.generation ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			tick != w.tick || c.winner < 0) return out;
 	out["version"] = 2;
@@ -66,6 +66,47 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		troops.append(a.def_id);
 		troops.append(a.alive ? a.hp : 0);
 		troops.append(a.max_hp);
+	}
+	if (c.defense.active) {
+		const auto &d = c.defense;
+		if (!d.ready || !d.waves) return {};
+		out["raid"] = d.raid;
+		I stations, fallen, buildings, tents, camp_health;
+		godot::PackedVector2Array anchors, graves;
+		for (const auto &s : w.squads) {
+			anchors.append(s.anchor);
+			stations.append(s.wall_section);
+		}
+		for (const auto &corpse : w.corpses) {
+			graves.append(corpse.position);
+			fallen.append(corpse.def_id);
+			fallen.append(corpse.team);
+			fallen.append(corpse.tick);
+		}
+		for (const auto value : d.wave.buildings) buildings.append(value);
+		for (const auto &t : d.wave.tents) {
+			tents.append(t.branch);
+			tents.append(t.level);
+			tents.append(t.cost);
+		}
+		for (const auto &m : w.machines) {
+			if (m.action == BattleMachine::CAMP) camp_health.append(m.hp);
+		}
+		out["anchors"] = anchors;
+		out["stations"] = stations;
+		out["graves"] = graves;
+		out["fallen"] = fallen;
+		out["buildings"] = buildings;
+		out["tents"] = tents;
+		out["camp_health"] = camp_health;
+		out["stakes"] = d.wave.stakes;
+		out["camp_day"] = d.day;
+		out["gate_broken"] = d.incident.broken;
+		out["fallen_count"] = d.incident.fallen;
+		out["opening_complete"] = d.complete;
+		out["mana"] = d.mana;
+		out["found_gold"] = w.find.amount;
+		out["rng"] = int64_t(w.rng_state);
 	}
 	out["walls"] = walls;
 	out["towers"] = towers;

@@ -43,6 +43,8 @@ class BattleStructures {
 
 public:
 	explicit BattleStructures(BattleEvents &owner) : events(owner), w(owner.w) {}
+	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
+	void dead_rising() { notice(BattleNotice::RAISED); }
 
 	// The owner supplies the already-resolved face (including attached rows),
 	// normal ground formation and obstructions. Reserve the entire formation

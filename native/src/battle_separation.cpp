@@ -104,7 +104,7 @@ bool NativeSiegeSession::Core::separate() {
 		// Only defenders have fixed slots. Climbers share the standing walk.
 		const bool high = a.z > 0 && s.wall_section >= 0;
 		if (high && (s.team == 0 || !s.wall_modules.empty())) continue;
-		auto moved = high ? map.walk(a.position, to, a.radius) : (flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius));
+		auto moved = high ? map.walk(a.position, to, a.radius) : ((flies(a) || orders[size_t(a.squad_id-1)].tunnel_open) ? to : map.slide(from, map.step(from, to, a.radius), a.radius));
 		if (!flies(a) && a.z <= 0) moved = water.step(from, moved, a.radius);
 		if (moved == from) continue;
 		if (a.still_ticks > 0) s.settled = false;

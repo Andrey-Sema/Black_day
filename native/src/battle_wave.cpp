@@ -13,7 +13,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 90 + 14 + 13 + n*4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 90 + 14 + 18 + n*5 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
 	int64_t at = 90;
 	auto read = [&](double high = 1000, double low = 0) {
@@ -42,14 +42,22 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	incident.silence = count(100000);
 	w.combat.bearer_armor = count();
 	w.combat.bearer_health = read();
-	if (!ok || incident.low > incident.high) return false;
+	auto &find = w.find;
+	find.chance = count(10000);
+	find.low = count(100000);
+	find.high = count(100000);
+	find.cap = count(1000000);
+	find.cooldown = count(100000);
+	if (!ok || incident.low > incident.high || find.low > find.high) return false;
 	for (int64_t k = 0; k < n; ++k) {
 		auto &t = d.troops.emplace_back();
 		t.type = count(int64_t(roster.size())-2,-1);
 		t.morale = count();
 		t.branch = count(5,-1);
 		t.pace = read(10);
+		const bool lucky = count(1) != 0;
 		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return false;
+		if (t.type >= 0) w.definitions[size_t(t.type)].lucky = lucky;
 	}
 	q.cost[P::BALLISTA] = count(100000,1);
 	q.hp[P::BALLISTA] = count(100000,1);
@@ -94,8 +102,31 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			aid.dice.push_back(low | (uint64_t(count(4294967295LL))<<32));
 		}
 	}
+	if (d.raid) {
+		d.saboteur = count(n-1,7);
+		d.raid_cost = count(100000,1);
+		d.raid_extra = count(40);
+		w.combat.smoke_radius = read(1000,1);
+		w.combat.smoke_spread = read(1000);
+		const auto camp_count = count(12);
+		if (!ok || d.troops[size_t(d.saboteur)].type < 0 ||
+				!(w.definitions[size_t(d.troops[size_t(d.saboteur)].type)].tags & BattleEvents::SABOTEUR)) return false;
+		for (int64_t j = 0; j < camp_count; ++j) {
+			const auto kind = count(P::BUILDING,P::TENT);
+			const auto slot = count(int64_t(map.front.size())-1);
+			const double x = read(100000,-100000);
+			const double y = read(100000,-100000);
+			const auto health = count(100000,1);
+			if (!ok || !map.bounds.has_point(vec(x,y))) return false;
+			auto &m = w.machines.emplace_back(d.machines[size_t(kind)]);
+			m.key = {j+1,w.generation};
+			m.target_section = slot;
+			m.position = vec(x,y);
+			m.hp = health;
+		}
+	}
 	if (!ok || at != p.size()) return false;
-	if (!d.wave.make(d,w,map)) return true; // inspection only for an unsupported strategy
+	if (!(d.raid ? d.wave.night(d,w,map) : d.wave.make(d,w,map))) return true; // inspection only for an unsupported strategy
 	size_t population = w.actors.size();
 	for (const auto &e : d.wave.entries) {
 		if (e.engine) continue;
@@ -110,6 +141,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 bool NativeSiegeSession::Core::deploy_opening() {
 	auto &d = defense;
 	const auto &plan = d.wave;
+	if (d.raid) d.extra = d.raid_extra;
 	d.budget = plan.budget;
 	d.spent = plan.spent;
 	d.west_spent = plan.western;
@@ -184,6 +216,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
 		s.spirit.initial = stats.size;
 		s.spirit.baseline = type.morale;
+		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;
 		march.rally = e.rally;
@@ -218,11 +251,11 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 	return true;
 }
 
-bool NativeDefense::Split::triggered(const BattleState &w,double x,bool deadline) const {
+bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadline) const {
 	if (target<0) return false;
 	for (auto i : soldiers) {
 		const auto &s = w.squads[i];
-		if (!s.routed && !s.members.empty() && (deadline || s.anchor.x<=x)) return true;
+		if (!s.routed && !s.members.empty() && (at_deadline || s.anchor.x<=x)) return true;
 	}
 	return false;
 }
@@ -258,15 +291,24 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			return;
 		}
 	}
+	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
+		march.formed = false;
+		march.pace = 1;
+	}
 	if (!march.formed && s.carried_engine < 0) {
 		const bool mounted = s.wall_section >= 0;
 		const bool outside = rear ? s.anchor.x < map.rear : s.anchor.x >= map.x;
-		const bool entry = outside && entrance(i,vec(keep.x,s.anchor.y));
+		const auto &lanes = rear ? map.back : map.front;
+		const bool breach = outside && std::any_of(lanes.begin(),lanes.end(),[&](const auto &part) {
+			const auto band = part.band(map.opening);
+			return part.open && band.y-band.x > 2*a.radius;
+		});
+		const bool entry = outside && !breach && entrance(i,vec(keep.x,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
 		if (!outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
 		// full decision, not this continuation, reassigns the escort.
-		if (mounted || entry || !outside || (!decide && !o.every_tick)) {
+		if (mounted || breach || entry || !outside || (!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
 				const auto offset = (w.tick+s.key.id)%10;
@@ -289,10 +331,6 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			}
 			return;
 		}
-	}
-	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
-		march.formed = false;
-		march.pace = 1;
 	}
 	if (march.formed) {
 		move_anchor(i,march.marker,3);
@@ -317,6 +355,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		move_anchor(i,o.destination,0);
 	} else {
 		double best = siege_shadow::inf;
+		bool pressing = false;
 		auto goal = vec(map.x+defense.wait,s.anchor.y);
 		for (const auto &m : w.machines) {
 			if ((m.action != M::RAM && m.action != M::ACCESS_WORK) || m.phase >= M::SPENT ||
@@ -326,6 +365,11 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (m.target_section == march.lane) gap = std::max(0.0,gap-defense.spacing*0.5);
 			if (gap >= best) continue;
 			best = gap;
+			pressing = m.phase == M::WORK && m.action == M::RAM;
+			if (pressing) {
+				goal = w.sections[size_t(m.target_section)].center+vec(map.half+a.radius+8,0);
+				continue;
+			}
 			if (m.action == M::ACCESS_WORK) {
 				const auto &shape = roster[size_t(a.def_id)];
 				const auto ranks = (s.members.size()-1)/o.files;
@@ -358,7 +402,12 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			}
 			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y);
 		}
-		goal = formation::line_up(*this,i,goal,1,false);
+		if (best == siege_shadow::inf) {
+			pressing = true;
+			goal = vec(map.x+map.half+a.radius+2,
+					siege_shadow::clip(s.anchor.y,map.bounds.position.y+a.radius,map.bounds.get_end().y-a.radius));
+		}
+		goal = formation::line_up(*this,i,goal,1,pressing);
 		if (dist(s.anchor,goal) <= 5) {
 			o.mode = 2;
 			s.facing = vec(-1,0);

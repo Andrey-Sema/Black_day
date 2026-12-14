@@ -4,6 +4,7 @@ extends RefCounted
 ## SimWorld is stored. The terminal conversion runs only after a finished tick.
 
 const RECEIPT := 2
+const DefenseDay = preload("res://src/sim/siege/siege_session_defense_day.gd")
 const Logistics = preload("res://src/sim/siege/siege_session_logistics.gd")
 
 var session: SiegeSession
@@ -20,12 +21,16 @@ func begin(state: CampaignState, db: GameDB, generation: int) -> bool:
 		or db == null
 		or state == null
 		or generation <= 0
-		or not state.story_assault
-		or state.phase != CampaignState.Phase.ASSAULT
+		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		or (state.story_assault and state.phase == CampaignState.Phase.RAID)
 	):
 		return false
 	var source := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
-	session = SiegeSession.start_expedition(source, generation)
+	session = (
+		SiegeSession.start_expedition(source, generation)
+		if state.story_assault
+		else SiegeSession.start_defense(source, generation)
+	)
 	if session == null:
 		return false
 	_db = db
@@ -44,7 +49,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 		or state == null
 		or generation != _generation
 		or state.get_instance_id() != _identity
-		or state.phase != CampaignState.Phase.ASSAULT
+		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
 		or CampaignCodec.encode(state) != _original
 	):
 		return false
@@ -60,7 +65,7 @@ func settle(state: CampaignState, generation: int) -> bool:
 	# Immutable mission data (tower profiles, campaign roster IDs, prices) is
 	# reconstructed once. This world is not stepped, rendered or saved.
 	var result := BattleSetup.from_replay(_db, CampaignBattle.scenario(state, _db))
-	if not _army(result, r) or not _fort(result, r) or not Logistics.restore(result, r):
+	if not _army(result, r) or not _fort(result, r):
 		return false
 	var supplies := result.supplies
 	supplies.powder = r.powder
@@ -70,14 +75,19 @@ func settle(state: CampaignState, generation: int) -> bool:
 	supplies.bounty = r.bounty
 	supplies.crystals = r.crystals
 	supplies.shooter_gold = r.shooter_gold
-	result.assault_player.defender_powder = r.defender_powder
-	result.assault_player.spent = r.spent
-	result.assault_player.field_camp.spent = r.camp_spent
-	result.assault_player.engine_purchases = r.engines
+	if state.story_assault:
+		if not Logistics.restore(result, r):
+			return false
+		result.assault_player.defender_powder = r.defender_powder
+		result.assault_player.spent = r.spent
+		result.assault_player.field_camp.spent = r.camp_spent
+		result.assault_player.engine_purchases = r.engines
+	elif not DefenseDay.restore(result, r, session._types):
+		return false
 	result.tick = r.tick
 	result.siege.phase = SiegeBattle.Phase.FINISHED
 	result.siege.winner = r.winner
-	# Single commit point. StoryAssault handles the normal roster, casualty,
+	# Single commit point. CampaignBattle handles the normal roster, casualty,
 	# XP, budget and victory rules, not a parallel implementation of them.
 	_committed = CampaignBattle.settle(state, result)
 	return _committed
@@ -131,11 +141,16 @@ static func _slot(world: SimWorld, id: int, kind: StringName, team: int, count: 
 	var s := world.get_squad(id)
 	if s != null:
 		return s
-	if team == 1 and not world.assault_player.offers.has(kind):
+	if world.assault_player == null:
+		if team != 1:
+			return null
+	elif team == 1 and not world.assault_player.offers.has(kind):
 		return null
 	s = world.spawn_squad(kind, team, world.bounds.get_center(), Vector2.RIGHT, count)
 	if s == null or s.id != id:
 		return null
+	if world.assault_player == null:
+		return s
 	if team == 0:
 		world.assault_player.director.enlisted[id] = true
 	else:

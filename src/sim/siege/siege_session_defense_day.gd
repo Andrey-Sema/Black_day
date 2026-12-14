@@ -1,0 +1,107 @@
+extends RefCounted
+## Reconstruct only terminal inputs read by CampaignBattle.settle. The working
+## world is private, never simulated or attached to the view. Campaign rules
+## consume the original commander, roster, XP, intelligence and ledger code.
+
+
+static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> bool:
+	if not r.has("stations") or world.commander == null or world.commander.raid != r.raid:
+		return false
+	var anchors: PackedVector2Array = r.anchors
+	var stations: PackedInt64Array = r.stations
+	var squads: PackedInt64Array = r.squads
+	var wall := world.siege.fortress
+	if stations.size() != anchors.size() or stations.size() * 5 != squads.size():
+		return false
+	for squad in world.squads:
+		var index := squad.id - 1
+		if index < 0 or index >= anchors.size() or not anchors[index].is_finite():
+			return false
+		var site := stations[index]
+		if site < -1 or site >= wall.segments.size() + wall.ring.pieces.size():
+			return false
+		squad.anchor = anchors[index]
+		squad.wall_section = site
+	var graves: PackedVector2Array = r.graves
+	var fallen: PackedInt64Array = r.fallen
+	if graves.size() * 3 != fallen.size() or not world.corpses.is_empty():
+		return false
+	for i in graves.size():
+		var kind := fallen[i * 3]
+		var team := fallen[i * 3 + 1]
+		var when := fallen[i * 3 + 2]
+		if kind < 0 or kind >= kinds.size() or team not in [0, 1] or when < 1 or when > r.tick:
+			return false
+		var profile := world.db.get_unit(kinds[kind])
+		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
+	if not _camp(world, r):
+		return false
+	world.supplies.mana = r.mana
+	world.supplies.found_gold = r.found_gold
+	if world.opening != null:
+		world.opening.complete = r.opening_complete
+	world.siege.incidents.fallen = r.fallen_count
+	world.siege.incidents.gate_broken = r.gate_broken
+	# The masons' roll belongs to settlement, after the last combat RNG draw.
+	world.rng.state = r.rng
+	return true
+
+
+static func _camp(world: SimWorld, r: Dictionary) -> bool:
+	var camp := world.camp
+	var tents: PackedInt64Array = r.tents
+	var buildings: PackedInt64Array = r.buildings
+	var hp: PackedInt64Array = r.camp_health
+	if world.commander.raid:
+		# The night inherits the actual camp layout and purchases from the
+		# day checkpoint. It neither buys nor pitches the structures twice.
+		if camp == null or not camp.asleep or hp.size() != world.siege.machines.size():
+			return false
+		for i in hp.size():
+			var m := world.siege.machines[i]
+			if hp[i] < 0 or hp[i] > m.max_hp:
+				return false
+			m.hp = hp[i]
+		return true
+	if (
+		camp == null
+		or camp.pitched()
+		or not camp.tents.is_empty()
+		or not camp.buildings.is_empty()
+		or tents.size() % 3
+		or hp.size() != tents.size() / 3 + buildings.size()
+		or r.stakes < 0
+		or r.stakes > EnemyCamp.MAX_STAKES
+	):
+		return false
+	for i in range(0, tents.size(), 3):
+		var branch := tents[i]
+		if (
+			branch < 0
+			or branch >= EnemyCamp.BRANCHES.size()
+			or tents[i + 1] < 1
+			or tents[i + 2] < 0
+		):
+			return false
+		camp.tents.append(
+			{
+				"branch": String(EnemyCamp.BRANCHES[branch]),
+				"level": tents[i + 1],
+				"spent": tents[i + 2]
+			}
+		)
+	for kind in buildings:
+		if kind < 0 or kind >= EnemyCamp.BUILDINGS.size():
+			return false
+		camp.buildings.append(EnemyCamp.BUILDINGS[kind])
+	camp.day = r.camp_day
+	camp.stakes = r.stakes
+	camp.opened = true
+	CampWorks.pitch(world, camp, world.db.rules.camp)
+	var sites := camp.tent_ids + camp.building_ids
+	for i in sites.size():
+		var machine := world.siege.get_machine(sites[i])
+		if machine == null or hp[i] < 0 or hp[i] > machine.max_hp:
+			return false
+		machine.hp = hp[i]
+	return true

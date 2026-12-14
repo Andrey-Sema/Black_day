@@ -94,6 +94,11 @@ func test_undead_roster_survives_full_day_with_curses() -> void:
 	_check("winter_road", false)
 
 
+func test_sortie_scans_past_guard_radius_on_rally() -> void:
+	# t831: the surviving scout rider reacquires a squad ~467 px away.
+	_check("silver_march", false)
+
+
 func test_all_authored_assaults_accept_the_first_real_order() -> void:
 	var fixture := Story.new()
 	var db := GameDB.load_default(20)

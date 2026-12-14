@@ -48,7 +48,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 16 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 17 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -115,7 +115,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
 	if (!walls(sections, !initial.is_empty()) || !definitions(defs) || !defense.load(defense_data)) return false;
-	if (defense.active && (!map.west || initial.is_empty() || !map.bounds.has_point(defense.point))) return false;
+	if (defense.active && (!map.west || initial.is_empty() || (!defense.raid && !map.bounds.has_point(defense.point)))) return false;
 	if (initial.is_empty()) {
 		if (!spawn(actors)) return false;
 	} else {
@@ -171,7 +171,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		const bool burrower = d.tags & (1ULL << 15);
 		const bool fear = d.tags & (1ULL << 16);
 		d.tags &= (1ULL << 11) - 1;
-		if ((wild && burrower) || (saboteur && !wild) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
+		if ((wild && burrower) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
 		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
@@ -189,7 +189,10 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (fear) d.tags |= BattleEvents::FEAR;
 		if (fast) d.tags |= BattleEvents::FAST;
 		if (wild) d.tags |= BattleEvents::WILD;
-		if (saboteur) d.tags |= BattleEvents::SABOTEUR | BattleEvents::VITAL | BattleEvents::SPECIALIST;
+		if (saboteur) {
+			d.tags |= BattleEvents::SABOTEUR | BattleEvents::VITAL;
+			if (wild) d.tags |= BattleEvents::SPECIALIST;
+		}
 		if (burrower) d.tags |= BattleEvents::BURROWER | BattleEvents::VITAL;
 		if (sapper) {
 			if (!(d.tags & BattleEvents::INFANTRY) || (d.tags & BattleEvents::RANGED)) return false;
@@ -286,12 +289,9 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 
 bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &commands) {
 	const auto &w = core_.w;
-	// The defense trial must stop before the final wave while its
-	// breach and post-siege phases are not admitted. Never consume a
-	// command or make an unsupported purchase on the refused tick.
-	const auto &trial = core_.defense;
-	if ((trial.active && (!trial.ready || !commands.is_empty() ||
-				(trial.waves >= 2 && tick == trial.next))) ||
+	// Never consume a command or make an unsupported purchase on
+	// the refused tick. Only automatic defense is admitted here.
+	if ((core_.defense.active && (!core_.defense.ready || !commands.is_empty())) ||
 			generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
 			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
@@ -454,6 +454,18 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	}
 	if (c.relief_deadline) put({c.relief_deadline, c.relief_complete, int64_t(c.relief.size())});
 	c.defense.record(values);
+	if (c.defense.raid) put({w.combat.smoke_until,bits(w.combat.smoke.x),bits(w.combat.smoke.y)});
+	if (c.defense.active) put({w.find.amount,w.find.ready});
+	if (c.front_abilities.tunnel_ticks) {
+		values.push_back(c.front_abilities.raised);
+		for (const auto &n : w.notices) {
+			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});
+			if (n.kind == BattleNotice::RAISED) put({2, 0});
+		}
+		values.push_back(0);
+		for (size_t i=0;i<w.squads.size();++i) if (!w.squads[i].members.empty())
+			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
+	}
 	c.talk.record(w,values);
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

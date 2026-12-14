@@ -25,7 +25,7 @@ enum Command {
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 16
+const VERSION: int = 17
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -156,6 +156,8 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			continue
 		if d.id == &"pavise" and tag == &"pavise":
 			continue
+		if d.id == &"risen" and tag in [&"raised", &"enemy_only"]:
+			continue
 		if d.id in Roster.GUARDS and tag == &"enemy_only":
 			continue
 		if d.id in [&"sapper", &"goblin_sapper"] and tag == &"specialist":
@@ -249,6 +251,14 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 			or (
 				row[0] not in ADMITTED
 				and not (row[0] == &"imperial_guard" and row[1] == 0)
+				and not (
+					row[0] in [&"necromancer", &"tunneler"]
+					and row[1] == 1
+					and world.front != null
+					and world.front.terrain == "plain"
+					and world.front.layout == "plain"
+					and world.siege.fortress.ring == null
+				)
 				and row[0] not in Care.ROLES.slice(1)
 				and row[0] not in Magic.ROLES.slice(1)
 			)
@@ -273,6 +283,13 @@ static func _deployment(world: SimWorld, spawns: Array) -> Array:
 			indexes[key] = indexes.size()
 			definitions.append_array(definition)
 		actors.append_array(PackedFloat64Array([indexes[key], pos.x, pos.y, count]))
+	if indexes.has("necromancer:1"):
+		# Template only: Battlefront chooses whether and when to raise a body.
+		var risen := world.spawn_squad(&"risen", 1, Vector2(1550, 300), Vector2.LEFT, 1)
+		var extra := _definition(risen, world.db)
+		if extra.is_empty():
+			return []
+		definitions.append_array(extra)
 	return [definitions, actors, indexes]
 
 

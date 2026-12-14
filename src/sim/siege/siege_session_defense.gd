@@ -10,7 +10,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or w.attacker_controlled
 		or w.assault_player != null
 		or w.siege == null
-		or w.opening == null
 		or w.commander == null
 		or w.supplies == null
 		or w.morale == null
@@ -29,12 +28,27 @@ static func configuration(w: SimWorld) -> Dictionary:
 	var s := w.siege
 	var o := w.opening
 	var p := w.supplies
+	if d.raid:
+		if not _night(w):
+			return {}
+	elif (
+		o == null
+		or not d.west_front
+		or not s.machines.is_empty()
+		or not w.camp.buildings.is_empty()
+		or not w.camp.tents.is_empty()
+		or o.kind != "reserve"
+		or o.complete
+		or o.held
+		or o.blocked
+		or o.escorted
+		or o.reserve_count
+	):
+		return {}
 	if (
 		d.endless
-		or d.raid
 		or d.hard
-		or d.west_raid
-		or not d.west_front
+		or d.west_raid != d.raid
 		or d.waves
 		or d.spent
 		or d.west_spent
@@ -52,7 +66,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or s.ring_turrets == null
 		or s.corners != null
 		or s.incidents == null
-		or not s.machines.is_empty()
 		or not s.tasks.is_empty()
 		or not s.shots.is_empty()
 		or s.gate_sealed
@@ -67,12 +80,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or s.keep.held_ticks
 		or s.keep.hp != s.keep.max_hp
 		or not s.night_repair_enabled()
-		or o.kind != "reserve"
-		or o.complete
-		or o.held
-		or o.blocked
-		or o.escorted
-		or o.reserve_count
 		or p.hungry
 		or p.armor
 		or p.powder_spent
@@ -87,8 +94,6 @@ static func configuration(w: SimWorld) -> Dictionary:
 		or p.bow_school_stage
 		or p.smithy_working
 		or p.found_gold
-		or not w.camp.buildings.is_empty()
-		or not w.camp.tents.is_empty()
 		or w.camp.opened
 	):
 		return {}
@@ -102,6 +107,41 @@ static func configuration(w: SimWorld) -> Dictionary:
 		if trap.ready_at or trap.spent or trap.heat_until:
 			return {}
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+static func _night(w: SimWorld) -> bool:
+	var camp := w.camp
+	var d := w.commander
+	if (
+		w.opening != null
+		or not camp.asleep
+		or d.west_front
+		or d.wave_count != 1
+		or d.raid_smoke_squad != -1
+		or d.vigor_level >= 0
+		or d.oaths != AssaultDirector.Oath.NIGHT_RAIDS
+		or d.difficulty
+		or d.intel != null
+		or not w.siege.works.towers.is_empty()
+		or not w.siege.traps.is_empty()
+		or w.siege.machines.size() != camp.tents.size() + camp.buildings.size()
+		or not w.siege.fortress.segments[w.siege.fortress.gate_index].passable()
+	):
+		return false
+	for t: SiegeTower in w.siege.towers.values():
+		if t.profile.damage > 0:
+			return false
+	for i in w.siege.machines.size():
+		var machine := w.siege.machines[i]
+		var expected := &"tent" if i < camp.tents.size() else &"camp_works"
+		if (
+			machine.id != i + 1
+			or machine.profile.id != expected
+			or not machine.active()
+			or machine.hp != machine.max_hp
+		):
+			return false
+	return true
 
 
 static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64Array:
@@ -118,11 +158,11 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 			d.difficulty,
 			d.oaths,
 			int(d.raid),
-			o.deadline,
-			o.needed,
-			o.point.x,
-			o.point.y,
-			o.radius,
+			o.deadline if o != null else 0,
+			o.needed if o != null else 0,
+			o.point.x if o != null else 0,
+			o.point.y if o != null else 0,
+			o.radius if o != null else 0,
 			d.budget,
 			d.budget_ceiling,
 			d.west_budget,
@@ -136,9 +176,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 			s.enemy_engine_hp_percent,
 			s.crown_reserves_left,
 			p.mana,
-			o.held,
-			int(o.complete),
-			int(o.blocked),
+			o.held if o != null else 0,
+			int(o != null and o.complete),
+			int(o != null and o.blocked),
 			p.starting_gold,
 			p.powder_spent
 		]

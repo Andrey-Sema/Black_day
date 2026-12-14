@@ -52,6 +52,25 @@ bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point, in
 			!map.bounds.grow(real_t(-clearance)).has_point(s.anchor)) return false;
 	if (expedition.enabled && op != RETREAT && access_order(size_t(id-1), point)) return true;
 	if (s.wall_section >= 0) return false;
+	if (front_abilities.tunnel_ticks && (w.definitions[size_t(a->def_id)].tags & BattleEvents::BURROWER)) {
+		if (op != MOVE || water.active() || s.anchor.x <= map.x + map.half + clearance ||
+				point.x >= map.x - map.half - clearance) return false;
+		const auto entry = w.sections.front().center + siege_shadow::vec(map.half + a->radius + 10, 0);
+		if (!map.bounds.grow(real_t(-clearance)).has_point(entry)) return false;
+		for (const auto &key : s.members) if (w.actors[size_t(key.id - 1)].engaged_ticks) return false;
+		auto crosses = [&](godot::Vector2 start, godot::Vector2 finish, godot::Vector2 other) {
+			const auto axis = finish - start;
+			const auto t = clip((other - start).dot(axis) / std::max(1.0, double(axis.length_squared())), 0, 1);
+			return other.distance_to(start + axis * real_t(t)) <= 220.0 + clearance;
+		};
+		for (size_t j = 0; j < w.squads.size(); ++j) {
+			const auto &b = w.squads[j];
+			if (b.key == s.key || b.members.empty()) continue;
+			if (orders[j].marching || orders[j].seeking || orders[j].focus > 0 ||
+					crosses(s.anchor,entry,b.anchor) || crosses(entry,point,b.anchor)) return false;
+		}
+		return true;
+	}
 	if (op != RETREAT && rider_order(size_t(id-1),point)) return true;
 	const double wall = map.half + clearance;
 	if (s.anchor.x < map.x - wall && point.x < map.x - wall) {
@@ -104,7 +123,9 @@ bool NativeSiegeSession::Core::storm_keep(size_t i) {
 		o.mode = 2;
 		s.facing = vec(west ? 1 : -1,0);
 	} else {
-		o.mode = 0;
+		// SiegeThreats.storm_keep takes over travel but preserves a
+		// defending mission's existing stance while the formation wheels.
+		if (!defense.active) o.mode = 0;
 		move_anchor(i, point, tolerance * 0.5);
 	}
 	return true;
@@ -171,7 +192,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	auto &s = w.squads[i];
 	const auto &a = w.actors[size_t(s.members.front().id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
-	const bool flies = airborne(a);
+	const bool flies = airborne(a) || orders[i].tunnel_open;
 	if (!flies && orders[i].direct && water.active()) point = water.dry(point, a.radius);
 	auto via = flies ? point : map.goal(s.anchor, point, a.radius);
 	if (defense.active && !flies && s.team == 1) {
@@ -237,7 +258,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 				}
 				return false;
 			}));
-	const bool wild = w.combat.morale && (flies || (w.definitions[size_t(a.def_id)].tags & BattleEvents::WILD));
+	const bool wild = w.combat.morale && (airborne(a) || (w.definitions[size_t(a.def_id)].tags & BattleEvents::WILD));
 	if (wild || scatter < 70.0 || transit) s.straggler_wait = 0;
 	else if (s.straggler_wait < 60) {
 		++s.straggler_wait;

@@ -26,6 +26,7 @@ struct DefensePlan {
 	int64_t main = 0, next_wave = 0, shape = 0;
 	int64_t split_lane = -1;
 	size_t east = 0;
+	bool night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };

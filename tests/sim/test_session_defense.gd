@@ -4,6 +4,7 @@ extends TestCase
 const Recorder = preload("res://tools/siege_baseline/session_snapshot.gd")
 const Trial = preload("res://src/sim/siege/siege_session_director.gd")
 const GEN := 1461
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
 
 
 func _defense() -> SimWorld:
@@ -149,17 +150,29 @@ func test_camp_and_first_two_front_purchases_against_real_director() -> void:
 
 
 func test_both_fronts_repeated_purchases_and_reserves() -> void:
-	var source := _defense()
-	var original := Recorder.new().capture(source, GEN)
-	var owner := SiegeSession.start_defense(source, GEN)
+	var db := GameDB.load_default(20)
+	var story := StoryProfile.new()
+	var other := StoryProfile.new()
+	var state := story.prepare(db, "raven_keep")
+	var target := other.prepare(db, "raven_keep")
+	assert_true(CampaignBattle.begin(state, false))
+	assert_true(CampaignBattle.begin(target, false))
+	var day := Day.new()
+	var admitted := day.begin(target, db, GEN)
 	if not NativeBridge.enabled or not NativeBridge.available():
-		assert_true(owner == null)
+		assert_false(admitted)
 		return
-	if owner == null:
+	if not admitted:
 		fail("First wave unsupported")
 		return
-	var reference := _defense()
-	for i in 1370:
+	var before_day := CampaignCodec.encode(target)
+	assert_false(day.settle(target, GEN))
+	var owner := day.session
+	var reference := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	reference.native = null
+	reference.grid.target_mirror = null
+	reference.soldier_batch = null
+	for i in reference.siege.assault_end:
 		reference.step()
 		if not owner.step() or owner.snapshot() != Recorder.new().capture(reference, GEN):
 			fail("Defense mismatch: tick %d" % (i + 1))
@@ -189,10 +202,104 @@ func test_both_fronts_repeated_purchases_and_reserves() -> void:
 		if i == 1259:
 			assert_eq(reference.get_squad(15).wall_section, 8)
 			assert_eq(reference.siege.crown_reserves_left, 1)
-	assert_eq(reference.get_squad(15).wall_section, -1)
-	assert_true(reference.commander.ruses.turned)
-	assert_eq(reference.tick + 1, reference.commander.next_wave)
+		if i == 1369:
+			assert_eq(reference.get_squad(15).wall_section, -1)
+			assert_true(reference.commander.ruses.turned)
+			assert_eq(reference.tick + 1, reference.commander.next_wave)
+		if i == 1370:
+			assert_eq(reference.commander.waves, 3)
+			assert_eq(reference.commander.spent, 4035)
+			assert_eq(reference.commander.west_spent, 1930)
+		if i == 1459:
+			assert_eq(reference.siege.fortress.segment(52).hp, 0)
+		if i == 4962:
+			assert_true(reference.get_squad(7).talk_flags & BattleTalk.SAID_NO_AMMO != 0)
+		if i == 6239:
+			assert_eq(reference.units.size(), 140)
+			assert_eq(reference.siege.crown_reserves_left, 0)
+	assert_eq(reference.tick, 6285)
+	assert_eq(reference.get_winner(), 0)
+	assert_eq(reference.units.size(), 138)
 	var before := owner.snapshot()
 	assert_false(owner.step())
 	assert_true(owner.snapshot() == before)
-	assert_true(Recorder.new().capture(source, GEN) == original)
+	assert_true(CampaignCodec.encode(target) == before_day)
+	_settle_day(day, story, other, reference, db)
+
+
+func _settle_day(
+	day: Day, story: StoryProfile, other: StoryProfile, reference: SimWorld, db: GameDB
+) -> void:
+	var target := other.battle
+	var before := CampaignCodec.encode(target)
+	assert_false(day.settle(story.battle, GEN))
+	assert_false(day.settle(target, GEN + 1))
+	target.gold += 1
+	assert_false(day.settle(target, GEN))
+	target.gold -= 1
+	assert_true(before == CampaignCodec.encode(target))
+	assert_true(CampaignBattle.settle(story.battle, reference))
+	assert_true(day.settle(target, GEN))
+	var night := StoryCodec.encode(other)
+	assert_true(night == StoryCodec.encode(story), "Defense settlement differs")
+	assert_eq(target.phase, CampaignState.Phase.NIGHT)
+	assert_eq(target.gold, 4584)
+	assert_false(day.settle(target, GEN))
+	assert_true(night == StoryCodec.encode(other))
+	assert_true(CampaignBattle.raid_due(target))
+	var loaded := StoryCodec.decode(night, db)
+	if loaded == null or loaded.battle == null:
+		fail("Night checkpoint could not be reopened")
+		return
+	assert_true(CampaignBattle.begin(loaded.battle, true))
+	assert_true(CampaignBattle.begin(story.battle, true))
+	assert_eq(loaded.battle.phase, CampaignState.Phase.RAID)
+	assert_true(StoryCodec.encode(loaded) == StoryCodec.encode(story), "Night raid differs")
+	_fight_raid(db, loaded, story)
+
+
+func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> void:
+	var session := Day.new()
+	var target := profile.battle
+	var generation := GEN + 1
+	if not session.begin(target, db, generation):
+		fail("Rejected the genuine first-night raid")
+		return
+	var sim := BattleSetup.from_replay(db, CampaignBattle.scenario(reference.battle, db))
+	sim.native = null
+	sim.grid.target_mirror = null
+	sim.soldier_batch = null
+	var recorder := Recorder.new()
+	var owner := session.session
+	assert_true(sim.camp.asleep)
+	assert_eq(sim.units.size(), 68)
+	assert_eq(sim.siege.machines.size(), 4)
+	assert_true(owner.snapshot() == recorder.capture(sim, generation))
+	assert_false(session.settle(target, generation))
+	for tick in range(1, sim.siege.assault_end + 1):
+		sim.step()
+		if not owner.step() or recorder.capture(sim, generation) != owner.snapshot():
+			fail("Raid mismatch: tick %d" % tick)
+			return
+		if tick == 1:
+			assert_eq(sim.commander.spent, 1910)
+			assert_eq(sim.commander.raid_smoke_squad, 15)
+			assert_eq(sim.allied_squads(1).size(), 9)
+		if tick == 821:
+			assert_eq(sim.commander.raid_smoke_squad, -1)
+			assert_eq(sim.commander.smoke_until, 961)
+	assert_eq(sim.tick, 3257)
+	assert_eq(sim.get_winner(), 0)
+	assert_eq(sim.supplies.found_gold, 279)
+	assert_false(owner.step())
+	assert_false(session.settle(target, GEN))
+	assert_true(CampaignBattle.settle(reference.battle, sim))
+	assert_true(session.settle(target, generation))
+	assert_false(session.settle(target, generation))
+	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Raid result differs")
+	assert_false(CampaignBattle.raid_due(target))
+	assert_true(target.advance())
+	assert_true(reference.battle.advance())
+	assert_eq(target.day, 2)
+	assert_eq(target.phase, CampaignState.Phase.MORNING)
+	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 differs")

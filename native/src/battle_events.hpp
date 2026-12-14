@@ -509,6 +509,18 @@ private:
 			w.crystals = std::min(rules.crystal_cap, w.crystals + def(b).crystals);
 			w.shooter_gold += bounty;
 		}
+		// Combat.apply_damage calls lucky_find in death order, not at
+		// compact time. A dead premium troop can consume combat dice
+		// before the next damage in the very same salvo.
+		auto &find = w.find;
+		if (b.team == 1 && find.chance && def(b).lucky && w.tick >= find.ready &&
+				surge_wait(0,9999) < find.chance) {
+			const auto gold = std::min(find.cap-find.amount,surge_wait(find.low,find.high));
+			if (gold > 0) {
+				find.amount += gold;
+				find.ready = w.tick + find.cooldown;
+			}
+		}
 		auto &e = event(DIED);
 		e.source_team = b.team;
 		e.target = b.key;
@@ -590,7 +602,10 @@ private:
 		const double reach = d.reach + double(drill.extra_reach);
 		const double share = std::clamp(distance / reach, 0.2, 1.2);
 		const double spread = d.spread * double(100 - drill.aim_percent) / 100.0;
-		const double error = spread * share * std::sqrt(double(fraction()));
+		double error = spread * share * std::sqrt(double(fraction()));
+		if (w.tick < w.combat.smoke_until &&
+				w.combat.smoke.distance_squared_to(b.position) <= w.combat.smoke_radius*w.combat.smoke_radius)
+			error += w.combat.smoke_spread;
 		const float angle = float(double(fraction()) * 6.28318530717958647692);
 		aim += Vec(std::cos(angle), std::sin(angle)) * float(error);
 		if (w.combat.siege && a.team == 0) {

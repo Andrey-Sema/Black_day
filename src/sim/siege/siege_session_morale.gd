@@ -12,7 +12,7 @@ static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat
 		return PackedFloat64Array()
 	if not enabled:
 		for row: Array in spawns:
-			if row[0] in ROLES:
+			if row[0] in ROLES or row[0] in [&"necromancer", &"tunneler"]:
 				return PackedFloat64Array()
 		return PackedFloat64Array([0]) if (injuries as Array).is_empty() else PackedFloat64Array()
 	var r := w.db.rules
@@ -86,6 +86,21 @@ static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat
 	values.append(r.combat.volley_shock_cap)
 	values.append(r.morale.undead_fear_pressure)
 	values.append(r.morale.fear_pressure)
+	if w.front != null:
+		var front := w.front.front_rules
+		var can_raise: bool = not w.squads.is_empty() and w.squads[-1].def.id == &"risen"
+		values.append_array(
+			PackedFloat64Array(
+				[
+					front.tunnel_ticks,
+					front.raise_range,
+					front.raise_cooldown_ticks,
+					w.front.raise_limit(w),
+					int(can_raise),
+					w.db.get_unit(&"risen").morale
+				]
+			)
+		)
 	for entry: Variant in injuries:
 		if not entry is Array or (entry as Array).size() != 2:
 			return PackedFloat64Array()

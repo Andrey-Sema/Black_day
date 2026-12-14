@@ -46,6 +46,7 @@ struct NativeDefense {
 	} incident;
 	DefenseRules rules;
 	bool active = false;
+	int64_t saboteur = -1, smoke_id = -1, raid_extra = 0, raid_cost = 0;
 	int64_t day = 0, difficulty = 0, oaths = 0, deadline = 0, needed = 0, held = 0;
 	int64_t budget = 0, ceiling = 0, spent = 0, west_budget = 0, west_spent = 0;
 	int64_t waves = 0, next = 0, wave_count = 0, extra = 0, ladders = 0;
