@@ -1,0 +1,106 @@
+// Lab experiment, not a second copy of the world: read the flushed target index once.
+// Return an empty buffer on rejection. Do not modify any mirrored slot or game unit.
+#include "native_targets.h"
+
+#include <algorithm>
+#include <cmath>
+
+using namespace godot;
+namespace blackday {
+
+PackedVector2Array NativeTargets::read_pushes(const PackedInt64Array &ids,
+		const PackedByteArray &status, double max_radius, double tolerance, int64_t limit) const {
+	constexpr uint8_t alive = 1, looks = 2, settled = 4, slips = 8, air = 16;
+	const int64_t count = ids.size();
+	if (cell_size_ != 64.0 || status.size() != count || slots_.size() != static_cast<size_t>(count) ||
+			!std::isfinite(max_radius) || max_radius < 0.0 || !std::isfinite(tolerance) ||
+			limit < 0 || count == 0) {
+		return {};
+	}
+	// Membership, order and liveness can change on the same tick (including impacts).
+	// Never infer roster order from slot order or from an unchanged count.
+	const auto *id = ids.ptr();
+	const auto *flag = status.ptr();
+	std::vector<int32_t> row(ids_.size(), -1);
+	std::vector<Slot> slot(static_cast<size_t>(count));
+	for (int64_t i = 0; i < count; ++i) {
+		Slot s;
+		if (!find_slot(id[i], s) || row[s] != -1 || (flags_[s] & kFlagPresent) == 0 ||
+				((flag[i] & alive) != 0) != ((flags_[s] & kFlagAlive) != 0) ||
+				radii_[s] > max_radius || heights_[s] < 0.0) {
+			return {};
+		}
+		row[s] = static_cast<int32_t>(i);
+		slot[i] = s;
+	}
+	PackedVector2Array result;
+	if (result.resize(count) != 0) {
+		return {};
+	}
+	auto *out = result.ptrw();
+	const auto less_id = [this](Slot a, Slot b) { return ids_[a] < ids_[b]; };
+	const auto point = [this](Slot s) { return Vector2(x_[s], y_[s]); };
+	const auto cell = [](double v) { return static_cast<int64_t>(std::floor(v / 64.0)); };
+	std::vector<Slot> hits;
+	for (int64_t i = 0; i < count; ++i) {
+		out[i] = Vector2();
+		if ((flag[i] & (alive | looks | slips)) != (alive | looks) || !limit) {
+			continue;
+		}
+		const Slot self = slot[i];
+		const Vector2 p = point(self);
+		const double r = radii_[self];
+		const double widest = r + max_radius - tolerance;
+		if (!(widest >= 0.0 && widest <= 1024.0)) {
+			return {};
+		}
+		const double widest_sq = widest * widest;
+		const auto x0 = cell(static_cast<double>(p.x) - widest);
+		const auto x1 = cell(static_cast<double>(p.x) + widest);
+		const auto y0 = cell(static_cast<double>(p.y) - widest);
+		const auto y1 = cell(static_cast<double>(p.y) + widest);
+		hits.clear();
+		for (int64_t y = y0; y <= y1; ++y) {
+			for (int64_t x = x0; x <= x1; ++x) {
+				const auto bucket = buckets_.find(key(x,y));
+				if (bucket == buckets_.end()) {
+					continue;
+				}
+				for (const Slot s : bucket->second) {
+					const auto j = row[s];
+					if (s == self || j < 0 || (flag[j] & (alive | slips)) != alive ||
+							((flag[i] ^ flag[j]) & air) || heights_[s] != heights_[self]) {
+						continue;
+					}
+					const Vector2 offset = p - point(s);
+					const double dist_sq = static_cast<double>(offset.length_squared());
+					const double reach = r + radii_[s] - tolerance;
+					if (dist_sq < widest_sq && dist_sq < reach * reach) {
+						hits.push_back(s);
+					}
+				}
+			}
+		}
+		std::sort(hits.begin(), hits.end(), less_id);
+		const auto keep = std::min(hits.size(), static_cast<size_t>(limit));
+		Vector2 push;
+		for (size_t k = 0; k < keep; ++k) {
+			const auto s = hits[k];
+			const Vector2 offset = p - point(s);
+			const double reach = r + radii_[s] - tolerance;
+			const double dist = std::sqrt(static_cast<double>(offset.length_squared()));
+			Vector2 away;
+			if (dist > 0.001) {
+				away = offset / static_cast<real_t>(dist);
+			} else {
+				away = Vector2(ids_[self] > ids_[s] ? 1.0f : -1.0f, 0.0f);
+			}
+			const double share = (flag[row[s]] & settled) != 0 ? 1.0 : 0.5;
+			push = push + (away * static_cast<real_t>(reach - dist)) * static_cast<real_t>(share);
+		}
+		out[i] = push;
+	}
+	return result;
+}
+
+} // namespace blackday
