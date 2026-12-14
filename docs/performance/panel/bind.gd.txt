@@ -1,0 +1,87 @@
+extends SceneTree
+## CPU time inside CampaignPanel.bind(), one call per idle frame in a mounted sandbox.
+## This is neither the scene frame time nor a GPU measurement.
+
+var panel: Object
+var state: CampaignState
+var db: GameDB
+var world: SimWorld
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if DisplayServer.get_name() != "headless":
+		quit(2)
+		return
+	var seconds := 10
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--seconds="):
+			seconds = clampi(arg.trim_prefix("--seconds=").to_int(), 1, 60)
+	var scene := load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene
+	var b := scene.instantiate()
+	root.add_child(b)
+	root.size = Vector2i(960, 540)
+	var hud: Object = b.get("_hud")
+	(hud.get("menu") as Control).hide()
+	(b.get("_story") as Object).set("open", false)
+	b.set("scenario", 0)
+	b.set("battle_seed", 1336)
+	b.call("_new_battle")
+	b.set_process(false)
+	panel = hud.get("campaign_panel")
+	state = (b.get("_campaign") as Object).get("state")
+	world = b.get("world")
+	db = b.get("db")
+	Engine.max_fps = 0
+	for i in 12:
+		await process_frame
+		_bind()
+	var times := PackedInt64Array()
+	var replaced := 0
+	var count := 0
+	var start := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - start < seconds * 1_000_000:
+		await process_frame
+		var ids := _buttons()
+		times.append(_bind())
+		var next := _buttons()
+		count += next.size()
+		for id: int in next:
+			if not ids.has(id):
+				replaced += 1
+	var elapsed := Time.get_ticks_usec() - start
+	times.sort()
+	var n := times.size()
+	var result := {
+		"samples": n,
+		"elapsed_us": elapsed,
+		"p50_us": times[ceili(n * 0.50) - 1],
+		"p95_us": times[ceili(n * 0.95) - 1],
+		"p99_us": times[ceili(n * 0.99) - 1],
+		"choices": count,
+		"replaced": replaced,
+		"tick": world.tick,
+		"seed": world.rng_seed,
+	}
+	print("PANEL ", JSON.stringify(result))
+	quit()
+
+
+func _bind() -> int:
+	var start := Time.get_ticks_usec()
+	panel.call("bind", db, state)
+	var elapsed := Time.get_ticks_usec() - start
+	panel.call("update_state", state, world, "")
+	return elapsed
+
+
+func _buttons() -> Dictionary:
+	var ids := {}
+	for key: String in ["_hire_buttons", "_building_tiles"]:
+		var buttons: Array = panel.get(key)
+		for button: Button in buttons:
+			ids[button.get_instance_id()] = true
+	return ids
