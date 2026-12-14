@@ -1,0 +1,81 @@
+name: Windows ZIP check (clean profiles, no publication)
+
+# Independent check of an already built Windows ZIP (tools/release/zip_check.ps1): the exact
+# artifact of another run, unpacked and played on fresh temporary profiles. It builds nothing,
+# publishes nothing and never touches the release channel. To check another candidate, change
+# the env below and push.
+
+on:
+  push:
+    branches: ['claude/windows-zip-check']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-zip-check
+  cancel-in-progress: false
+
+env:
+  # The run that built the ZIP, its artifact and the commit it was built from.
+  ZIP_RUN_ID: '49390370559'
+  ZIP_ARTIFACT: 'windows-publication'
+  ZIP_COMMIT: 'fb8814a26119ebc0f3d296b1ddbb3c8d36d956d2'
+  # Scenario, relative to the ZIP commit's tools/bench.
+  SCENARIO: 'scenarios/raven_keep_day1.json'
+  # true for a candidate with the C++ siege: every measured tick must be C++.
+  EXPECT_CPP: 'false'
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The commit the ZIP was built from (bench tools, scenario, save)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.ZIP_COMMIT }}
+          path: zipsrc
+      - name: The ZIP exactly as built by its run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ZIP_ARTIFACT }}
+          run-id: ${{ env.ZIP_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: stage
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check on clean temporary profiles
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -LiteralPath stage -Filter '*.zip' | Select-Object -First 1
+          $arguments = @{
+            Zip = $zip.FullName
+            Manifest = (Join-Path stage 'windows-x64.json')
+            Out = (Join-Path $env:RUNNER_TEMP 'zip-check')
+            Bench = (Join-Path $PWD 'zipsrc\tools\bench')
+            Scenario = (Join-Path $PWD ('zipsrc\tools\bench\' + $env:SCENARIO))
+            Commit = $env:ZIP_COMMIT
+            Python = 'python'
+          }
+          if ($env:EXPECT_CPP -eq 'true') { $arguments.ExpectCpp = $true }
+          .\tools\release\zip_check.ps1 @arguments
+      - name: Keep the report, logs and bench results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zip-check-report
+          path: |
+            ${{ runner.temp }}/zip-check/report.*
+            ${{ runner.temp }}/zip-check/logs/
+            ${{ runner.temp }}/zip-check/bench/raw/
+            ${{ runner.temp }}/zip-check/bench/runs.csv
+            ${{ runner.temp }}/zip-check/bench/logs/
+            ${{ runner.temp }}/zip-check/reload/raw/
+            ${{ runner.temp }}/zip-check/bench/profiles/A-1/Godot/app_userdata/Black Day/logs/
+          if-no-files-found: warn
