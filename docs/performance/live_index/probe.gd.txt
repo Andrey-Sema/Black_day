@@ -1,0 +1,620 @@
+extends SceneTree
+## Serial measurements only. Events/checksums per tick are collected in a separate run.
+
+const MATRIX = preload("res://tools/profile_performance_matrix.gd")
+const STRESS_KINDS: Array[StringName] = [&"swordsman", &"pikeman", &"archer", &"arquebusier"]
+class Meter extends NativeBridge:
+	var calls := 0
+	var hits := 0
+	var rejected := 0
+	var skips := 0
+	var last_us := 0
+	var kernel_us := 0
+	var pack_us := 0
+	var sync_us := 0
+	var bound: WeakRef
+	var audit := false
+	var mismatch := false
+	var maintenance := false
+
+	func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
+		var start := Time.get_ticks_usec()
+		calls += 1
+		if maintenance:
+			if bound == null or bound.get_ref() != world.grid.target_mirror or not world.grid.target_mirror.flush():
+				rejected += 1
+			sync_us = Time.get_ticks_usec() - start
+		var success := _read(world, pushes)
+		last_us = Time.get_ticks_usec() - start
+		if audit and hits > 0:
+			var copy: Array[Vector2] = []
+			if not super.separation_pushes(world,copy) or var_to_bytes(copy) != var_to_bytes(pushes):
+				mismatch = true
+		return success
+
+	func _read(world: SimWorld, pushes: Array[Vector2]) -> bool:
+		var pack_started := Time.get_ticks_usec()
+		var units := world.units
+		var count := units.size()
+		_positions.resize(count)
+		_radii.resize(count)
+		_heights.resize(count)
+		_ids.resize(count)
+		_flags.resize(count)
+		var settled := Movement.SETTLED_TICKS
+		for i in count:
+			var unit := units[i]
+			_positions[i] = unit.pos
+			_radii[i] = unit.def.radius
+			# The kernel compares height keys for equality only. Ground/rampart z is
+			# nonnegative; the separate air band never changes gameplay or render z.
+			_heights[i] = -unit.z - 1.0 if unit.def.flyer else unit.z
+			_ids[i] = unit.id
+			var flags := 0
+			if unit.is_alive():
+				flags = ALIVE
+				if unit.still_ticks >= settled:
+					flags |= SETTLED
+				elif (unit.id + world.tick) % 2 == 0:
+					flags |= LOOKS
+				if Movement.slips(world, unit):
+					flags |= SLIPS
+			_flags[i] = flags
+		var started := Time.get_ticks_usec()
+		pack_us = started - pack_started
+		var found: PackedVector2Array = _kernels.call(
+			&"separation_pushes",
+			_positions,
+			_radii,
+			_heights,
+			_ids,
+			_flags,
+			world.max_body_radius,
+			Movement.OVERLAP_TOLERANCE,
+			Movement.MAX_PUSHES_PER_UNIT
+		)
+		kernel_us = Time.get_ticks_usec() - started
+		if found.size() != count:
+			world.report(
+				"Native separation returned %d/%d bodies; using reference" % [found.size(), count]
+			)
+			return false
+		pushes.resize(count)
+		for i in count:
+			pushes[i] = found[i]
+		return true
+
+
+class Adjacent extends Meter:
+	func _read(world: SimWorld, pushes: Array[Vector2]) -> bool:
+		var pack_started := Time.get_ticks_usec()
+		var count := _pack_bodies(world)
+		var started := Time.get_ticks_usec()
+		pack_us = started - pack_started
+		var found: PackedVector2Array = _kernels.call(
+			&"separation_pushes",
+			_positions,
+			_radii,
+			_heights,
+			_ids,
+			_flags,
+			world.max_body_radius,
+			Movement.OVERLAP_TOLERANCE,
+			Movement.MAX_PUSHES_PER_UNIT
+		)
+		kernel_us = Time.get_ticks_usec() - started
+		if found.size() != count:
+			world.report(
+				"Native separation returned %d/%d bodies; using reference" % [found.size(), count]
+			)
+			return false
+		pushes.resize(count)
+		for i in count:
+			pushes[i] = found[i]
+		return true
+
+
+	## Adjacent members often share one definition. Reuse only its fields within that run,
+	## never across passes: even a same-sized world may have replaced or reordered its bodies.
+	## These buffers belong to the bridge. Rewrite every live slot before the synchronous call.
+	func _pack_bodies(world: SimWorld) -> int:
+		var units := world.units
+		var count := units.size()
+		_positions.resize(count)
+		_radii.resize(count)
+		_heights.resize(count)
+		_ids.resize(count)
+		_flags.resize(count)
+		var previous: UnitDef
+		var radius := 0.0
+		var flyer := false
+		var special := false
+		var tick := world.tick
+		var settled := Movement.SETTLED_TICKS
+		for i in count:
+			var unit := units[i]
+			var profile := unit.def
+			if profile != previous:
+				previous = profile
+				radius = profile.radius
+				flyer = profile.flyer
+				special = profile.civilian or profile.champion
+			_positions[i] = unit.pos
+			_radii[i] = radius
+			# The kernel compares height keys for equality only. Ground/rampart z is
+			# nonnegative; the separate air band never changes gameplay or render z.
+			_heights[i] = -unit.z - 1.0 if flyer else unit.z
+			var id := unit.id
+			_ids[i] = id
+			var flags := 0
+			if unit.is_alive():
+				flags = ALIVE
+				if unit.still_ticks >= settled:
+					flags |= SETTLED
+				elif (id + tick) % 2 == 0:
+					flags |= LOOKS
+				# Only civilians, champions and squeezing units can slip. The rule stays in Movement.
+				if (special or unit.squeezing) and Movement.slips(world, unit):
+					flags |= SLIPS
+			_flags[i] = flags
+		return count
+
+
+class ReadOnly extends Meter:
+	func _read(world: SimWorld, pushes: Array[Vector2]) -> bool:
+		var mirror := world.grid.target_mirror
+		if (mirror == null or bound == null or mirror != bound.get_ref() or world.native != self
+				or not mirror.test_keep and not SoldierBatch.fits(world)):
+			skips += 1
+			return super._read(world, pushes)
+		var start := Time.get_ticks_usec()
+		if not mirror.flush() or not mirror._kernel.has_method(&"read_pushes"):
+			rejected += 1
+			return super._read(world, pushes)
+		var synced := Time.get_ticks_usec()
+		sync_us = synced - start
+		var count := _status(world)
+		var packed := Time.get_ticks_usec()
+		pack_us = packed - synced
+		var found: PackedVector2Array = mirror._kernel.call(
+			&"read_pushes",_ids,_flags,world.max_body_radius,Movement.OVERLAP_TOLERANCE,
+			Movement.MAX_PUSHES_PER_UNIT)
+		kernel_us = Time.get_ticks_usec() - packed
+		if found.size() != count:
+			rejected += 1
+			return super._read(world, pushes)
+		hits += 1
+		pushes.resize(count)
+		for i in count:
+			pushes[i] = found[i]
+		return true
+
+	func _status(world: SimWorld) -> int:
+		var units := world.units
+		var count := units.size()
+		_ids.resize(count)
+		_flags.resize(count)
+		var settled := Movement.SETTLED_TICKS
+		for i in count:
+			var unit := units[i]
+			_ids[i] = unit.id
+			var flags := 0
+			if unit.is_alive():
+				flags = ALIVE
+				if unit.still_ticks >= settled:
+					flags |= SETTLED
+				elif (unit.id + world.tick) % 2 == 0:
+					flags |= LOOKS
+				if Movement.slips(world, unit):
+					flags |= SLIPS
+			_flags[i] = flags | (16 if unit.def.flyer else 0)
+		return count
+
+
+class Combined extends Adjacent:
+	func _read(world: SimWorld, pushes: Array[Vector2]) -> bool:
+		var mirror := world.grid.target_mirror
+		if (mirror == null or bound == null or mirror != bound.get_ref() or world.native != self
+				or not mirror.test_keep and not SoldierBatch.fits(world)):
+			skips += 1
+			return super._read(world, pushes)
+		var start := Time.get_ticks_usec()
+		if not mirror.flush() or not mirror._kernel.has_method(&"read_pushes"):
+			rejected += 1
+			return super._read(world, pushes)
+		var synced := Time.get_ticks_usec()
+		sync_us = synced - start
+		var count := _status(world)
+		var packed := Time.get_ticks_usec()
+		pack_us = packed - synced
+		var found: PackedVector2Array = mirror._kernel.call(
+			&"read_pushes",_ids,_flags,world.max_body_radius,Movement.OVERLAP_TOLERANCE,
+			Movement.MAX_PUSHES_PER_UNIT)
+		kernel_us = Time.get_ticks_usec() - packed
+		if found.size() != count:
+			rejected += 1
+			return super._read(world, pushes)
+		hits += 1
+		pushes.resize(count)
+		for i in count:
+			pushes[i] = found[i]
+		return true
+
+	func _status(world: SimWorld) -> int:
+		var units := world.units
+		var count := units.size()
+		_ids.resize(count)
+		_flags.resize(count)
+		var previous: UnitDef
+		var flyer := false
+		var special := false
+		var tick := world.tick
+		var settled := Movement.SETTLED_TICKS
+		for i in count:
+			var unit := units[i]
+			var profile := unit.def
+			if profile != previous:
+				previous = profile
+				flyer = profile.flyer
+				special = profile.civilian or profile.champion
+			var id := unit.id
+			_ids[i] = id
+			var flags := 0
+			if unit.is_alive():
+				flags = ALIVE
+				if unit.still_ticks >= settled:
+					flags |= SETTLED
+				elif (id + tick) % 2 == 0:
+					flags |= LOOKS
+				# Only civilians, champions and squeezing units can slip. The rule stays in Movement.
+				if (special or unit.squeezing) and Movement.slips(world, unit):
+					flags |= SLIPS
+			_flags[i] = flags | (16 if flyer else 0)
+		return count
+
+
+var _at := 0
+var _unit := 0
+var _move := 0
+var _director := 0
+var _proof := false
+var _warmup := 40
+var _ticks := 200
+var _seed := 71
+
+
+func _initialize() -> void:
+	var sizes := PackedStringArray(["300", "600", "1200"])
+	var layouts := PackedStringArray(["spread", "dense", "siege", "ridge"])
+	var modes := PackedStringArray(["default"])
+	var repeats := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--sizes="):
+			sizes = arg.trim_prefix("--sizes=").split(",", false)
+		elif arg.begins_with("--layouts="):
+			layouts = arg.trim_prefix("--layouts=").split(",", false)
+		elif arg.begins_with("--modes="):
+			modes = arg.trim_prefix("--modes=").split(",", false)
+		elif arg.begins_with("--repeat="):
+			repeats = maxi(1, arg.trim_prefix("--repeat=").to_int())
+		elif arg.begins_with("--warmup="):
+			_warmup = maxi(0, arg.trim_prefix("--warmup=").to_int())
+		elif arg.begins_with("--ticks="):
+			_ticks = maxi(1, arg.trim_prefix("--ticks=").to_int())
+		elif arg.begins_with("--seed="):
+			_seed = maxi(1, arg.trim_prefix("--seed=").to_int())
+		elif arg == "--proof":
+			_proof = true
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if _proof and not _contract(db):
+		push_error("Invalid index lifecycle")
+		quit(4)
+		return
+	for run in repeats:
+		for num in sizes:
+			var n := num.to_int()
+			for layout in layouts:
+				for m in modes.size():
+					var mode := modes[(run + m) % modes.size()]
+					var result := _measure(db, n, layout, mode)
+					if result.is_empty():
+						quit(2)
+						return
+					result["run"] = run
+					print("HELPERS ", JSON.stringify(result))
+	quit()
+
+
+func _probe(phase: StringName) -> void:
+	var now := Time.get_ticks_usec()
+	if phase == &"director":
+		_director = now - _at
+	if phase == &"unit_ai":
+		_unit = now - _at
+	if phase == &"movement":
+		_move = now - _at
+	_at = now
+
+
+func _measure(db: GameDB, n: int, layout: String, mode: String) -> Dictionary:
+	NativeBridge.enabled = true
+	NativeBridge.separation_execution = 0
+	SoldierBatch.enabled = true
+	TargetMirror.enabled = false
+	var worlds: Array[SimWorld] = []
+	var elapsed: Array[PackedInt64Array] = []
+	var phases: Array[PackedInt64Array] = []
+	var movements: Array[PackedInt64Array] = []
+	var syncs: Array[PackedInt64Array] = []
+	var kernels: Array[PackedInt64Array] = []
+	var packs: Array[PackedInt64Array] = []
+	var hashes: Array[HashingContext] = []
+	var k := mode.length()
+	var hook := Callable(self, "_probe")
+	for j in k:
+		var label := mode.substr(j, 1)
+		var world := _ridge(db, n) if layout == "ridge" else MATRIX.fixture(db, n, layout)
+		if world == null or world.native == null or (n > 0 and world.units.size() != n):
+			push_error("Unmatched fixture")
+			return {}
+		var bridge: Meter
+		match label:
+			"a": bridge = Meter.new()
+			"b": bridge = Adjacent.new()
+			"c", "x": bridge = ReadOnly.new()
+			"d", "y": bridge = Combined.new()
+			"q": bridge = Meter.new()
+			_:
+				push_error("unknown variant")
+				return {}
+		bridge._kernels = world.native._kernels
+		bridge.audit = _proof
+		bridge.bound = weakref(world.grid.target_mirror) if world.grid.target_mirror != null else null
+		if label in ["x","y","q"]:
+			if bridge.bound == null:
+				push_error("No preexisting mirror to retain")
+				return {}
+			world.grid.target_mirror.test_keep = true
+			bridge.maintenance = label == "q"
+		world.native = bridge
+		worlds.append(world)
+		elapsed.append(PackedInt64Array())
+		phases.append(PackedInt64Array())
+		movements.append(PackedInt64Array())
+		syncs.append(PackedInt64Array())
+		kernels.append(PackedInt64Array())
+		packs.append(PackedInt64Array())
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		hashes.append(digest)
+		if worlds[0].checksum() != world.checksum():
+			push_error("Starts differ")
+			return {}
+	var initial := worlds[0].checksum()
+	for i in _warmup + _ticks:
+		for slot in k:
+			var j := (slot + i) % k
+			var world := worlds[j]
+			if world.get_winner() != SimWorld.NO_WINNER:
+				push_error("Inactive match")
+				return {}
+			if i < _warmup or _proof:
+				world.step()
+			else:
+				var start := Time.get_ticks_usec()
+				_at = start
+				world.step(hook)
+				elapsed[j].append(Time.get_ticks_usec() - start)
+				movements[j].append(_move)
+				var meter := world.native as Meter
+				phases[j].append(meter.last_us)
+				syncs[j].append(meter.sync_us)
+				kernels[j].append(meter.kernel_us)
+				packs[j].append(meter.pack_us)
+			if _proof:
+				_sign(world, hashes[j])
+	var rows: Array = []
+	var digest_text := ""
+	for j in k:
+		var world := worlds[j]
+		if worlds[0].checksum() != world.checksum() or not world.validate().is_empty() or world.diagnostics != worlds[0].diagnostics:
+			push_error("State/invariant mismatch")
+			return {}
+		var meter := world.native as Meter
+		var label := mode.substr(j,1)
+		if meter.mismatch or meter.rejected or meter.calls != _warmup + _ticks:
+			push_error("Mismatch, rejected or skipped movement tick: %s count %d, rejected %d" % [label,meter.calls,meter.rejected])
+			return {}
+		if label in ["c","d","x","y"]:
+			var expect := 0 if label in ["c","d"] and layout in ["ridge","siege"] else meter.calls
+			if meter.hits != expect:
+				push_error("Bad coverage %s: %d expected %d" % [label,meter.hits,expect])
+				return {}
+		if _proof:
+			var actual := hashes[j].finish().hex_encode()
+			if not digest_text.is_empty() and digest_text != actual:
+				push_error("Event/state mismatch")
+				return {}
+			digest_text = actual
+		else:
+			rows.append({
+				"label":mode.substr(j,1), "step":MATRIX._stats(elapsed[j]),
+				"separation":MATRIX._stats(phases[j]),"sync":MATRIX._stats(syncs[j]),
+				"pack":MATRIX._stats(packs[j]),"kernel":MATRIX._stats(kernels[j]),
+				"move":MATRIX._stats(movements[j]), "calls":meter.calls,"live":meter.hits,"skips":meter.skips
+			})
+	return {"n":n,"layout":layout,"mode":mode,"warmup":_warmup,"ticks":_ticks,
+		"initial":initial,"checksum":worlds[0].checksum(),"rows":rows,"digest":digest_text}
+
+
+func _sign(world: SimWorld, digest: HashingContext) -> void:
+	var events: Array = []
+	for e in world.events:
+		events.append(
+			[
+				e.type,
+				e.source_id,
+				e.source_team,
+				e.target_id,
+				e.from,
+				e.to,
+				e.amount,
+				e.ranged,
+				e.critical,
+				e.source_z,
+				e.target_z,
+				e.projectile_kind,
+				e.line,
+				e.plain,
+				e.priority,
+				e.wink
+			]
+		)
+	var state: Array = []
+	for squad in world.squads:
+		state.append([
+			squad.id, squad.team, squad.anchor, squad.led, squad.resolve,
+			squad.heart, squad.shock, squad.routed, squad.routed_at, squad.broken,
+			squad.rallies, squad.rally_calm, squad.rally_until, squad.post_section
+		])
+	for unit in world.units:
+		state.append([unit.id, unit.pos, unit.hp, unit.withdrawing, unit.state, unit.target_id, unit.shoved, unit.push_carry, unit.push_later, unit.push_last, unit.velocity, unit.still_ticks, unit.run_ticks])
+	digest.update(var_to_bytes([world.tick, world.checksum(), events, state]))
+
+
+func _ridge(db: GameDB, n: int) -> SimWorld:
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	if state == null:
+		return null
+	state.seed_value = _seed
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	if world.assault_player == null:
+		return null
+	if n > 0:
+		_stress(world, n)
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _orders(world: SimWorld, gate: int) -> void:
+	for machine in world.siege.machines:
+		var section := gate
+		if machine.profile.mode == &"access":
+			section -= world.siege.fortress.lane_stride
+		var command := AssaultPlayerCommand.order_engine(1, machine.id, section)
+		if command.validate(world).is_empty():
+			world.queue_command(command)
+	for squad in world.allied_squads(1):
+		var command := AttackMoveCommand.create(
+			1, PackedInt32Array([squad.id]), world.siege.keep.point
+		)
+		world.queue_command(command)
+
+
+func _stress(world: SimWorld, requested: int) -> void:
+	var wall := world.siege.fortress
+	var gate := wall.segments[wall.gate_index]
+	var needed := maxi(0, requested - world.units.size())
+	# Synthetic combat pressure near an already open front gate; this is not a legal roster.
+	gate.leaves_open = true
+	var count_per_side: Array[int] = [needed / 2, needed - needed / 2]
+	var court := wall.courtyard_bounds()
+	var files := floori((court.size.y - 140.0) / 105.0)
+	for team in 2:
+		var total := count_per_side[team]
+		var group := 0
+		while total > 0:
+			var def := world.db.get_unit(STRESS_KINDS[group % STRESS_KINDS.size()])
+			var fit := mini(def.squad_size, total)
+			var facing := Vector2.RIGHT if team == 0 else Vector2.LEFT
+			var point := Vector2(
+				wall.x - facing.x * (68.0 + 100.0 * (group / files)),
+				court.position.y + 70.0 + 105.0 * (group % files)
+			)
+			var squad := world.spawn_squad(def.id, team, point, facing, fit)
+			squad.stance = SimSquad.Stance.HOLD_GROUND
+			total -= fit
+			group += 1
+
+
+func _contract(db: GameDB) -> bool:
+	for variant: String in ["c","d"]:
+		var w := SimWorld.new(db,71,BattleSetup.FIELD)
+		var blue := w.spawn_squad(&"swordsman",0,Vector2(135,200),Vector2.RIGHT)
+		var red := w.spawn_squad(&"pikeman",1,Vector2(136,204),Vector2.LEFT)
+		var flyer := w.spawn_squad(&"harpy",1,Vector2(138,200),Vector2.LEFT)
+		var mirror := w.grid.target_mirror
+		var bridge: Meter = ReadOnly.new() if variant=="c" else Combined.new()
+		bridge._kernels = w.native._kernels
+		bridge.bound = weakref(mirror)
+		bridge.audit = true
+		w.native = bridge
+		var output: Array[Vector2] = []
+		var expected: Array[Vector2] = []
+		var query: Array[SimUnit] = []
+		var old := blue.members[0]
+		for i in w.units.size():
+			var unit := w.units[i]
+			unit.pos = Vector2(128 + (i%3)*0.012,192)
+			w.grid.move(unit)
+		for phase in 7:
+			w.tick += 1
+			match phase:
+				1:
+					red.members[0].still_ticks = Movement.SETTLED_TICKS
+					red.members[1].squeezing = true
+					red.members[2].z = 1.0
+					red.members[3].pos = Vector2(198,171)
+					w.grid.move(red.members[3])
+					red.members[3].pos = Vector2(126,192)
+					w.grid.move(red.members[3])
+				2:
+					old.hp = 0
+					old.state = SimUnit.State.DEAD
+				3:
+					var count := w.units.size()
+					w._remove_dead()
+					w.spawn_squad(&"captain",0,Vector2(128,192),Vector2.RIGHT,1)
+					if w.units.size()!=count: return false
+				4:
+					w.units.reverse()
+					flyer.members[0].def = db.get_unit(&"swordsman")
+					flyer.members[1].team = 0
+				5:
+					w.units.reverse()
+					red.members[1].squeezing = false
+					red.members[2].z = 0
+					red.members[3].pos = Vector2(125,190)
+					w.grid.move(red.members[3])
+				6:
+					w.spawn_squad(&"harpy",1,Vector2(128,192),Vector2.LEFT,2)
+			var initial := w.checksum()
+			if not bridge.separation_pushes(w, output): return false
+			Movement.find_pushes(w,expected,query)
+			if bridge.mismatch or bridge.hits != phase+1 or output!=expected or initial!=w.checksum():
+				push_error("readback mismatch during phase %s/%d" % [variant,phase])
+				return false
+		var ids := bridge._ids.duplicate()
+		ids[0]=ids[1]
+		var invalid: PackedVector2Array = mirror._kernel.call(&"read_pushes",ids,bridge._flags,w.max_body_radius,Movement.OVERLAP_TOLERANCE,Movement.MAX_PUSHES_PER_UNIT)
+		if not invalid.is_empty(): return false
+		ids[0]=999999
+		invalid = mirror._kernel.call(&"read_pushes",ids,bridge._flags,w.max_body_radius,Movement.OVERLAP_TOLERANCE,Movement.MAX_PUSHES_PER_UNIT)
+		if not invalid.is_empty(): return false
+		var clean := w.max_body_radius
+		w.max_body_radius = 0.0
+		if not bridge.separation_pushes(w,output) or bridge.rejected != 1 or bridge.mismatch: return false
+		w.max_body_radius = clean
+		if not bridge.separation_pushes(w,output) or bridge.hits!=8 or bridge.mismatch: return false
+		var fresh := SimWorld.new(db,71,BattleSetup.FIELD)
+		fresh.spawn_squad(&"swordsman",0,Vector2(135,200),Vector2.RIGHT)
+		fresh.native = bridge
+		if not bridge.separation_pushes(fresh,output) or bridge.skips != 1 or bridge.mismatch: return false
+		w.grid.target_mirror = null
+		if not bridge.separation_pushes(w,output) or bridge.skips != 2 or bridge.mismatch: return false
+	print("CONTRACT ok")
+	return true
