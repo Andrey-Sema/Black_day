@@ -1,0 +1,73 @@
+extends SceneTree
+## Linux, first deployment and return to the same morning, never users' real saves.
+## Measure the sandbox callback only, not engine startup, presentation or GPU time.
+
+const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
+const ROUTE := "raven_keep"
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var data := OS.get_environment("XDG_DATA_HOME")
+	if (
+		DisplayServer.get_name() != "headless"
+		or not data.is_absolute_path()
+		or not data.ends_with("/black-day-f9-probe")
+		or not OS.get_user_data_dir().begins_with(data + "/")
+		or FileAccess.file_exists("user://black-day-profile-default.json")
+	):
+		printerr("Requires a fresh, isolated Linux F9 data directory")
+		quit(2)
+		return
+	var b := (load(SCENE) as PackedScene).instantiate()
+	root.add_child(b)
+	root.size = Vector2i(960, 540)
+	((b.get("_hud") as Object).get("menu") as Control).hide()
+	var story: Object = b.get("_story")
+	for visit: String in ["first", "return"]:
+		story.call("request", "open", "")
+		for i in 4:
+			await process_frame
+		var history := FrameHistory.new()
+		(b.get("_review") as Object).set("frame_history", history)
+		(b.get("_siege_requests") as Object).set("history", history)
+		(b.get("_ground") as Object).call("measure_with", history)
+		(b.get("_soldiers") as Object).set("history", history)
+		var prior: SimWorld = b.get("world")
+		story.call("request", "deploy", ROUTE)
+		await process_frame
+		var parts: PackedInt64Array = history.get("_parts")
+		var total := 0
+		for part in parts:
+			total += part
+		var state: CampaignState = (b.get("_campaign") as Object).get("state")
+		var world: SimWorld = b.get("world")
+		var menu_open: bool = story.get("open")
+		if (
+			state.story_id != ROUTE
+			or state.phase != CampaignState.Phase.MORNING
+			or state.day != 1
+			or menu_open
+			or (prior != world) != (visit == "first")
+			or total <= 0
+		):
+			printerr("Did not reach expected morning")
+			quit(3)
+			return
+		var campaign_usec := parts[FrameHistory.Stage.CAMPAIGN]
+		var end := Time.get_ticks_usec()
+		history.observe(end)
+		var report := history.snapshot(end)
+		var row: Dictionary = report.partial if report.has("partial") else report.samples[0]
+		var sample := {
+			"visit": visit,
+			"seed": world.rng_seed,
+			"process_us": total,
+			"campaign_us": campaign_usec,
+			"activity": row.get("activity", {}),
+		}
+		print("ROUTE ", JSON.stringify(sample))
+	quit()

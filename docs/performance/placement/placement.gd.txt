@@ -2,7 +2,7 @@ extends SceneTree
 var b: Node2D
 var q: Object
 var flow: Object
-var history: Object
+var history: FrameHistory
 var n := -5
 var last_id := 0
 var seen: Dictionary = {}
@@ -30,6 +30,13 @@ func setup() -> void:
 	flow = b.get("_campaign")
 	var review: Object = b.get("_review")
 	history = review.get("frame_history")
+	if history == null:
+		# Diagnostic fixture only; production never enables F9 history in headless runs.
+		history = FrameHistory.new()
+		review.set("frame_history", history)
+		q.set("history", history)
+		(b.get("_ground") as Object).call("measure_with", history)
+		(b.get("_soldiers") as Object).set("history", history)
 	root.size = Vector2i(960, 540)
 	Engine.max_fps = 0
 	(q.get("placing") as BuildPlacement).arm(SiegeCommand.Action.BUILD_BUILDING, &"house")
@@ -83,6 +90,10 @@ func _process(_delta: float) -> bool:
 			)
 		)
 	if n >= 36:
+		if DisplayServer.get_name() == "headless":
+			var end := Time.get_ticks_usec()
+			history.observe(end)
+			print("ATTR ", JSON.stringify(history.snapshot(end)))
 		quit()
 		return true
 	if n >= 0:

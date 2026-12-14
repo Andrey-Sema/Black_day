@@ -38,6 +38,7 @@ const SPEED_FLOOR: float = 10.0
 ## soldiers only when it crosses a cell, not every frame.
 const CULL_GRID: float = 128.0
 
+var history: FrameHistory
 var palette_pair := Vector2i(0, 1)
 var crossing := WallCrossing.new()
 ## Where each soldier was drawn this frame; selection rings and health bars use it too.
@@ -442,7 +443,10 @@ func _batch(kind: StringName) -> Batch:
 	batch.node = node
 	node.texture = _previous_atlases.get(kind)
 	if node.texture == null:
+		var start := Time.get_ticks_usec() if history != null else 0
 		node.texture = ArmySpriteCatalog.render_texture(kind)
+		if history != null:
+			history.event(FrameHistory.Event.NEW_ATLAS, start)
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var material := ShaderMaterial.new()
 	material.shader = SHADER

@@ -37,6 +37,8 @@ func test_mixed_queue_preserves_success_and_still_executes_later_orders() -> voi
 	var flow := _campaign()
 	var world := _world(flow)
 	var requests := SiegeRequests.new()
+	requests.history = FrameHistory.new()
+	requests.history.observe(0)
 	var before := flow.state.building_count("house")
 	var gold := flow.state.gold
 	for point: Vector2 in [Vector2(50, 50), Vector2.INF, Vector2(50, 50)]:
@@ -49,6 +51,10 @@ func test_mixed_queue_preserves_success_and_still_executes_later_orders() -> voi
 	assert_true(flow.state.gold < gold)
 	assert_false(requests.flush(world, flow, true, Callable()))
 	assert_empty(flow.state.audit())
+	requests.history.observe(5000)
+	var row: Dictionary = requests.history.snapshot(5000).partial
+	var activity: Dictionary = row.activity
+	assert_eq(activity, {"accepted": {"n": 1}, "rejected": {"n": 2}})
 
 
 func test_a_paid_sale_needs_a_rebuild_despite_its_success_message() -> void:

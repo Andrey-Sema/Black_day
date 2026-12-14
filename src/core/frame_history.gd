@@ -5,6 +5,23 @@ extends RefCounted
 
 enum Stage { COLLECT_REVIEW, CAMPAIGN, HUD, TERRAIN, SPRITES, FEEDBACK, HELD }
 
+## Fixed vocabulary only. Never include order data, positions or object IDs in a report.
+enum Event {
+	NEW_BATTLE,
+	STORY,
+	CAMPAIGN,
+	FORTIFY,
+	RESTORE,
+	ACCEPTED,
+	REJECTED,
+	MOUNT_REQUEST,
+	SCENARIO,
+	PANEL_BIND,
+	NEW_ATLAS,
+	LANDSCAPE,
+	VILLAGE,
+}
+
 const BUCKET_USEC: int = 1_000_000
 const WINDOW_SECONDS: int = 300
 const HISTORY_USEC: int = WINDOW_SECONDS * BUCKET_USEC
@@ -38,6 +55,23 @@ class Interval:
 	var phases: Dictionary[StringName, int] = {}
 	var stage_totals := PackedInt64Array()
 	var worst: Dictionary = {}
+	var spans: int = 0
+	var to_pre: int = 0
+	var drawing: int = 0
+	var to_next: int = 0
+	var pre_times := PackedInt64Array()
+	var draw_times := PackedInt64Array()
+	var after_times := PackedInt64Array()
+	var missing_outside: int = 0
+	var measured: int = 0
+	var longest_hold: int = 0
+	var events: Dictionary = {}
+	var age_times := PackedInt64Array()
+	var ages: int = 0
+	var age_sum: int = 0
+	var age_max: int = 0
+	var deferred: int = 0
+	var generation: int = 0
 	var root := RenderTimes.new()
 	var ground := RenderTimes.new()
 
@@ -86,6 +120,12 @@ var _runner_id: int = 0
 var _jobs_seen: int = 0
 var _pre_draw: int = 0
 var _post_draw: int = 0
+var _signals: int = 0
+var _hold_run: int = 0
+var _generation: int = 0
+var _completed_world: int = 0
+var _completed_tick: int = -1
+var _completed_at: int = -1
 var _stage_start: int = 0
 var _parts := PackedInt64Array()
 var _frame_mode: String = ""
@@ -119,19 +159,38 @@ func observe(now_usec: int) -> void:
 	_parts.fill(0)
 	_pre_draw = 0
 	_post_draw = 0
+	_signals = 0
 
 
-func pre_draw() -> void:
-	_pre_draw = Time.get_ticks_usec()
+func pre_draw(at_usec: int = -1) -> void:
+	_pre_draw = Time.get_ticks_usec() if at_usec < 0 else at_usec
+	_signals = 1 if _signals == 0 else -1
 
 
-func post_draw() -> void:
-	_post_draw = Time.get_ticks_usec()
+func post_draw(at_usec: int = -1) -> void:
+	_post_draw = Time.get_ticks_usec() if at_usec < 0 else at_usec
+	_signals = 2 if _signals == 1 else -1
+
+
+## Nested probes: totals are NOT additional parts of the enclosing frame.
+func event(kind: Event, started: int = -1) -> void:
+	if _last_usec < 0:
+		return
+	var key := str(Event.keys()[kind]).to_lower()
+	var events := _current.events
+	if not events.has(key):
+		events[key] = {"n": 0}
+	var item: Dictionary = events[key]
+	item.n = DataConvert.to_int(item.n) + 1
+	if started >= 0:
+		var elapsed := Time.get_ticks_usec() - started
+		item.total_us = DataConvert.to_int(item.get("total_us", 0)) + elapsed
+		item.max_us = maxi(DataConvert.to_int(item.get("max_us", 0)), elapsed)
 
 
 ## Mark the end of a non-overlapping section of the sandbox callback.
-func mark(stage: int) -> void:
-	var now := Time.get_ticks_usec()
+func mark(stage: int, at_usec: int = -1) -> void:
+	var now := Time.get_ticks_usec() if at_usec < 0 else at_usec
 	_parts[stage] = now - _stage_start
 	_stage_start = now
 
@@ -142,6 +201,10 @@ func scene(world: SimWorld, mode: String, day: int, speed: float) -> void:
 		if _frame_world != 0 and _current.frames > 0:
 			_current.mixed = true
 		_frame_world = world.get_instance_id()
+		_generation += 1
+		_hold_run = 0
+	if mode != "field" and mode != "attack" and mode != "defense":
+		_completed_at = -1
 	_frame_mode = mode
 	_frame_tick = world.tick
 	_frame_units = world.units.size()
@@ -185,6 +248,39 @@ func _frame(usec: int) -> void:
 	for i in _parts.size():
 		b.stage_totals[i] += _parts[i]
 		measured += _parts[i]
+	var valid := (
+		_signals == 2
+		and _pre_draw >= _stage_start
+		and _post_draw >= _pre_draw
+		and _post_draw <= _last_usec + usec
+	)
+	b.measured += measured
+	if valid:
+		b.spans += 1
+		b.to_pre += _pre_draw - _stage_start
+		b.drawing += _post_draw - _pre_draw
+		b.to_next += _last_usec + usec - _post_draw
+		if b.spans <= MAX_TIMINGS:
+			b.pre_times.append(_pre_draw - _stage_start)
+			b.draw_times.append(_post_draw - _pre_draw)
+			b.after_times.append(_last_usec + usec - _post_draw)
+	else:
+		b.missing_outside += maxi(0, usec - measured)
+	_hold_run = _hold_run + 1 if _frame_held else 0
+	b.longest_hold = maxi(b.longest_hold, _hold_run)
+	b.generation = _generation
+	if (
+		_completed_at >= 0
+		and _stage_start >= _completed_at
+		and _frame_world == _completed_world
+		and _frame_tick == _completed_tick
+	):
+		var age := _stage_start - _completed_at
+		b.ages += 1
+		b.age_sum += age
+		b.age_max = maxi(b.age_max, age)
+		if b.ages <= MAX_TIMINGS:
+			b.age_times.append(age)
 	if usec > b.longest:
 		b.longest = usec
 		b.worst = {
@@ -200,7 +296,7 @@ func _frame(usec: int) -> void:
 			"stages_ms": _stages(_parts, 1)
 		}
 
-		if _post_draw >= _pre_draw and _pre_draw >= _stage_start and _pre_draw > 0:
+		if valid:
 			b.worst["to_pre_draw_ms"] = (_pre_draw - _stage_start) / 1000.0
 			b.worst["draw_span_ms"] = (_post_draw - _pre_draw) / 1000.0
 			b.worst["after_draw_ms"] = (_last_usec + usec - _post_draw) / 1000.0
@@ -235,6 +331,32 @@ func _row(elapsed: int) -> Dictionary:
 		"view_height": roundi(_frame_area.y),
 	}
 	row.merge(b.context)
+	# Exact additive totals across the bucket, normalized by valid samples downstream.
+	row["frame_spans"] = {
+		"measured_us": b.measured,
+		"valid": b.spans,
+		"missing": b.frames - b.spans,
+		"unattributed_us": b.missing_outside,
+	}
+	if b.spans > 0:
+		var spans: Dictionary = row.frame_spans
+		spans.to_pre_draw_us = b.to_pre
+		spans.draw_span_us = b.drawing
+		spans.after_draw_us = b.to_next
+		_percentiles(spans, "to_pre_draw", b.pre_times, b.spans)
+		_percentiles(spans, "draw_span", b.draw_times, b.spans)
+		_percentiles(spans, "after_draw", b.after_times, b.spans)
+	row["held_streak_max"] = b.longest_hold
+	row["world_generation_end"] = b.generation
+	row["snapshot_age_samples"] = b.ages
+	if b.ages > 0:
+		row["snapshot_age_ms"] = _mean(b.age_sum, b.ages)
+		row["snapshot_age_max_ms"] = b.age_max / 1000.0
+		_percentiles(row, "snapshot_age", b.age_times, b.ages)
+	if not b.events.is_empty():
+		row["activity"] = b.events
+	if b.deferred > 0:
+		row["deferred_orders"] = b.deferred
 	_percentiles(row, "frame", b.frame_times, b.frames)
 	_percentiles(row, "tick", b.tick_times, b.ticks)
 	_costs(row, b, elapsed)
@@ -297,6 +419,10 @@ func observe_runner(runner: SimRunner) -> void:
 	if runner.jobs == _jobs_seen:
 		return
 	_jobs_seen = runner.jobs
+	_completed_world = runner.world.get_instance_id()
+	_completed_tick = runner.world.tick
+	_completed_at = runner.last_finished_usec
+	_current.deferred += runner.deferred_count()
 	observe_job(runner.last_tick_count, runner.last_job_usec, runner.last_ticks_usec)
 	var b := _current
 	b.jobs += 1
