@@ -1,210 +1,235 @@
 extends TestCase
-## The display adapter on the real native owner (SiegeSession / NativeSiegeSession, PR #174),
-## beside the GDScript reference battle, with the drawing taking 1..5 ticks per frame:
-## - always: the one snapshot read per job is the reference's tick, soldier for soldier;
-## - once the owner publishes its event queue (display_events, display stream v1): the view
-##   gets every combat event of the reference, tick for tick, once and in order, and the
-##   breach as the owner's own notice on the reference's tick.
-## Skipped while the owner is not in this build (no siege_session.gd or no native library).
+## The siege display's test scene on the real native owner, through its presentation
+## protocol (SiegePublication: connect_owner, state, pending, acknowledge), beside the
+## GDScript reference battle of the same Ridge assault (tests/sim/test_session_campaign.gd).
+## The scene's frame loop is the only thing that steps the owner; the drawing skips frames.
+## Without the native library the owner refuses the battle and only that is checked.
 
-const SESSION: String = "res://src/sim/siege/siege_session.gd"
-const GENERATION: int = 301
+const Scenario = preload("res://tests/sim/test_session_campaign.gd")
+const Stage = preload("res://tests/unit/test_siege_display_stage.gd")
+const STAGE := preload("res://scenes/dev/siege_display_stage.tscn")
+const GEN: int = 7101
+const ACTOR: int = 23
+const FIELDS: Array[String] = [
+	"type",
+	"source_id",
+	"source_team",
+	"target_id",
+	"amount",
+	"from",
+	"to",
+	"source_z",
+	"target_z",
+	"ranged",
+	"critical",
+	"projectile_kind",
+	"line",
+	"plain",
+	"priority",
+	"wink"
+]
 
-
-func _owner_script() -> GDScript:
-	if not ResourceLoader.exists(SESSION) or not NativeBridge.enabled:
-		return null
-	if not NativeBridge.available() or not ClassDB.class_exists(&"NativeSiegeSession"):
-		return null
-	return load(SESSION) as GDScript
-
-
-## What answers display_events(): the session, or its native owner; null without a queue.
-static func _queue_of(owner: Object) -> Object:
-	if owner.has_method(&"display_events"):
-		return owner
-	var native: Variant = owner.get(&"_native")
-	if native is Object and (native as Object).has_method(&"display_events"):
-		return native
-	return null
-
-
-## The reference battle exactly as test_native_siege_session.gd builds it.
-func _reference(db: GameDB, seed_value: int, spawns: Array, duration: int) -> SimWorld:
-	var w := SimWorld.new(db, seed_value, BattleSetup.FIELD)
-	w.native = null
-	w.soldier_batch = null
-	w.grid.target_mirror = null
-	w.attacker_controlled = true
-	w.army_balance = true
-	w.siege = SiegeBattle.new(db.siege, w.bounds)
-	w.siege.assault_end = duration
-	for row: Array in spawns:
-		var squad := w.spawn_squad(
-			row[0] as StringName,
-			row[1] as int,
-			row[2] as Vector2,
-			Vector2.RIGHT if row[1] == 0 else Vector2.LEFT,
-			row[3] as int if row.size() == 4 else 1
-		)
-		squad.stance = SimSquad.Stance.HOLD_GROUND
-	return w
+var _fixture := Scenario.new()
+## The reference battle stepped beside the owner, and what it produced.
+var _reference: SimWorld
+var _expected: Array[SimEvent] = []
+var _ticks := PackedInt64Array()
+## [tick, section] of every wall section the reference brought down.
+var _fallen: Array = []
 
 
-func _same(a: SimEvent, b: SimEvent) -> bool:
-	return (
-		[
-			a.type,
-			a.source_id,
-			a.source_team,
-			a.target_id,
-			a.amount,
-			a.from,
-			a.to,
-			a.source_z,
-			a.target_z,
-			a.ranged,
-			a.critical,
-			a.projectile_kind
-		]
-		== [
-			b.type,
-			b.source_id,
-			b.source_team,
-			b.target_id,
-			b.amount,
-			b.from,
-			b.to,
-			b.source_z,
-			b.target_z,
-			b.ranged,
-			b.critical,
-			b.projectile_kind
-		]
-	)
+func _native() -> bool:
+	return NativeBridge.enabled and NativeBridge.available()
 
 
-func test_native_owner_through_the_display() -> void:
-	var script := _owner_script()
-	if script == null:
-		return
-	var db := GameDB.load_default(SimWorld.TICK_RATE)
-	# The gate breach scenario of test_native_siege_session.gd (index 7).
-	var spawns: Array = [[&"swordsman", 0, Vector2(550, 300)]]
-	for x in 6:
-		for y in 4:
-			spawns.append([&"musketeer", 1, Vector2(1190 + 40 * x, 275 + 30 * y)])
-	_check(script, db, spawns, GENERATION, true)
-	# Six against six with bows, then with clubs: several events on most ticks.
-	var volleys: Array = [
-		[&"archer", 0, Vector2(1390, 190), 6], [&"archer", 1, Vector2(1610, 193), 6]
-	]
-	_check(script, db, volleys, GENERATION + 10, false)
-	var melee: Array = [
-		[&"militia", 0, Vector2(1450, 190), 6], [&"militia", 1, Vector2(1490, 190), 6]
-	]
-	_check(script, db, melee, GENERATION + 20, false)
+func _stage() -> SiegeDisplayStage:
+	var stage: SiegeDisplayStage = STAGE.instantiate()
+	stage.feed = SiegeDisplayFeed.new(null, stage.display, 0)  # no stand-in battle
+	stage.set_process(false)  # the test draws the frames itself
+	tree.root.add_child(stage)
+	return stage
 
 
-## Runs one battle on the owner and the reference through a SiegeDisplay. Returns
-## [ticks, jobs, snapshots read, events taken (-1 without a queue), breaches taken].
-func _check(
-	script: GDScript, db: GameDB, spawns: Array, generation: int, breaks: bool
-) -> PackedInt64Array:
-	var duration := 400
-	var owner: Object = script.call(&"start", db, 71, generation, spawns, duration, true)
-	assert_true(owner != null, "owner started")
+## A fresh Ridge assault on [param stage]: the owner, its only reader, and a reference world.
+func _battle(stage: SiegeDisplayStage, db: GameDB, seed_value: int, generation: int) -> bool:
+	var w := _fixture._ridge(db, seed_value, true)
+	var owner := SiegeSession.start_expedition(w, generation)
 	if owner == null:
-		return PackedInt64Array()
-	var queue := _queue_of(owner)
-	var w := _reference(db, 71, spawns, duration)
-	var display := SiegeDisplay.new()
-	assert_true(display.begin(generation))
-	var expected: Array[SimEvent] = []
-	var expected_ticks := PackedInt64Array()
-	var breach_ticks := PackedInt64Array()
-	var got: Array[SiegeDisplayEvent] = []
-	var jobs := 0
-	while w.siege.winner == -1 and w.tick < duration:
-		for i in 1 + jobs % 5:
-			if w.siege.winner != -1 or w.tick >= duration:
-				break
-			var standing := PackedInt64Array()
-			for segment in w.siege.fortress.segments:
-				standing.append(segment.hp)
-			var stepped: bool = owner.call(&"step", PackedInt64Array())
-			assert_true(stepped, "step %d" % (w.tick + 1))
-			w.step()
-			for k in standing.size():
-				if standing[k] > 0 and w.siege.fortress.segments[k].hp == 0:
-					breach_ticks.append(w.tick)
-			for e in w.events:
-				if e.type <= SimEvent.Type.IMPACT:
-					expected.append(e)
-					expected_ticks.append(w.tick)
-		jobs += 1
-		var packets: Array[PackedInt64Array] = []
-		if queue != null:
-			packets.append(queue.call(&"display_events", generation, display.cursor(), 100000))
-		var snapshot: PackedInt64Array = owner.call(&"snapshot")
-		assert_eq(display.publish(snapshot, packets), SiegeDisplay.Result.ACCEPTED, "job %d" % jobs)
-		var update := display.take()
-		assert_true(update.fresh, "a new snapshot every job")
-		_same_soldiers(update.frame, w)
-		got.append_array(update.events)
-		if jobs % 3 == 0:
-			assert_true(display.take().events.is_empty(), "re-read")
-	var taken := -1
-	var breaches := PackedInt64Array()
-	if queue != null:
-		taken = _compare(got, expected, expected_ticks, breaches)
-		assert_eq(breaches, breach_ticks, "breach: the owner's notice, on the reference's tick")
-		assert_eq(display.stats()[&"lost_events"], 0)
-	assert_eq(not breach_ticks.is_empty(), breaks, "the reference wall fell as expected")
-	# A new battle: the old owner's snapshots are refused at once.
-	assert_true(display.begin(generation + 1))
-	var late: Array[PackedInt64Array] = []
-	assert_eq(
-		display.publish(owner.call(&"snapshot") as PackedInt64Array, late),
-		SiegeDisplay.Result.STALE
-	)
-	assert_true(display.take().frame == null, "nothing of the old siege")
-	return PackedInt64Array([w.tick, jobs, jobs, taken, breaches.size()])
+		fail("owner refused the Ridge assault")
+		return false
+	var feed := SiegeDisplayFeed.attach(owner, w, stage.display)
+	assert_true(feed != null, "the only reader, at tick 0")
+	assert_true(SiegeDisplayFeed.attach(owner, w, SiegeDisplay.new()) == null, "no second one")
+	if feed == null or not stage.start_battle(owner, feed):
+		return false
+	stage.queue_commands(_fixture._orders(w))  # the same orders wait in the reference
+	_reference = w
+	_expected.clear()
+	_ticks.clear()
+	_fallen.clear()
+	stage.on_tick = _step_reference
+	return true
 
 
-## The drawn snapshot is the reference's tick: the same live soldiers, health and places.
-func _same_soldiers(frame: SiegeDisplayFrame, w: SimWorld) -> void:
-	assert_eq(frame.tick, w.tick, "the newest tick")
-	var actors := frame.layout.actors()
-	var ids: PackedInt64Array = actors.ids
-	var hp: PackedInt32Array = actors.hp
-	var positions: PackedVector2Array = actors.positions
-	var same := ids.size() == w.units.size()
-	for i in mini(ids.size(), w.units.size()):
-		var u := w.units[i]
-		same = same and ids[i] == u.id and hp[i] == u.hp and positions[i] == u.pos
-	assert_true(same, "soldiers at tick %d" % w.tick)
+func _step_reference() -> void:
+	var w := _reference
+	var standing := PackedInt64Array()
+	for segment in w.siege.fortress.segments:
+		standing.append(segment.hp)
+	w.step()
+	for i in standing.size():
+		if standing[i] > 0 and w.siege.fortress.segments[i].hp == 0:
+			_fallen.append([w.tick, w.siege.fortress.segments[i].index])
+	for e in w.events:
+		_expected.append(e)
+		_ticks.append(w.tick)
 
 
-## Combat events taken against the reference's; notices go to [param breaches] by tick.
-func _compare(
-	got: Array[SiegeDisplayEvent],
-	expected: Array[SimEvent],
-	ticks: PackedInt64Array,
-	breaches: PackedInt64Array
-) -> int:
+## The drawn state is the reference's tick: the same soldiers, health and places.
+func _same_soldiers(frame: SiegeDisplayFrame) -> bool:
+	var w := _reference
+	var rows: PackedFloat64Array = frame.presentation.actors
+	var same := frame.tick == w.tick and rows.size() == w.units.size() * ACTOR
+	for at in range(0, mini(rows.size(), w.units.size() * ACTOR), ACTOR):
+		var u := w.get_unit(int(rows[at]))
+		same = (
+			same
+			and u != null
+			and int(rows[at + 4]) == u.hp
+			and Vector2(rows[at + 6], rows[at + 7]) == u.pos
+		)
+	return same
+
+
+## The messages the scene received against the reference: every SimEvent field (lines of
+## speech included) tick for tick; breaches as the owner's notices. Returns
+## [combat events, lines of speech, breach notices].
+func _compare(history: Array[SiegeDisplayEvent], generation: int) -> Array[int]:
 	var combat: Array[SiegeDisplayEvent] = []
-	for i in got.size():
-		assert_eq(got[i].serial, i + 1, "ordered without repeats")
-		if got[i].kind == SiegeDisplayEvent.Kind.COMBAT:
-			combat.append(got[i])
-		elif got[i].notice == SiegeEventStream.BREACH:
-			breaches.append(got[i].tick)
-	assert_eq(combat.size(), expected.size(), "event count")
-	var first_bad := -1
-	for i in mini(combat.size(), expected.size()):
-		if combat[i].tick != ticks[i] or not _same(combat[i].event, expected[i]):
-			first_bad = i
+	var breaches: Array = []
+	var lines := 0
+	var order := 0
+	for i in history.size():
+		order += int(history[i].serial == i + 1 and history[i].generation == generation)
+		if history[i].kind == SiegeDisplayEvent.Kind.COMBAT:
+			combat.append(history[i])
+			lines += int(history[i].event.type == SimEvent.Type.TALK)
+		elif history[i].notice == SiegeDisplayEvent.BREACH:
+			breaches.append([history[i].tick, history[i].section])
+	assert_eq(order, history.size(), "serials 1..n of this battle, once each")
+	assert_eq(combat.size(), _expected.size(), "event count")
+	var bad := ""
+	for i in mini(combat.size(), _expected.size()):
+		if combat[i].tick != _ticks[i]:
+			bad = "tick of event %d: %d vs %d" % [i, combat[i].tick, _ticks[i]]
+		for key in FIELDS:
+			if bad == "" and combat[i].event.get(key) != _expected[i].get(key):
+				bad = "%s of event %d at t%d" % [key, i, _ticks[i]]
+		if bad != "":
 			break
-	assert_eq(first_bad, -1, "events equal the reference's, tick for tick")
-	return combat.size()
+	assert_eq(bad, "", "events equal the reference's")
+	assert_eq(breaches, _fallen, "breach notices: the sections the reference brought down")
+	return [combat.size(), lines, breaches.size()]
+
+
+func test_real_owner_skipped_frames_lines_and_breach() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if not _native():
+		assert_true(SiegeSession.start_expedition(_fixture._ridge(db, 71, true), GEN) == null)
+		return
+	var stage := _stage()
+	if not _battle(stage, db, 71, GEN):
+		stage.queue_free()
+		return
+	var job := 0
+	var drawn := 0
+	var mismatched := 0
+	while _reference.tick < 1800:
+		assert_true(stage.advance(1 + job % 6), "job %d" % job)
+		job += 1
+		if job % 3 == 0:  # two frames of three are skipped
+			stage.show_frame(0.016)
+			drawn += 1
+			mismatched += int(not _same_soldiers(stage.shown()))
+	stage.show_frame(0.016)
+	Stage.drain(stage)
+	assert_eq(mismatched, 0, "every drawn state is the reference's tick")
+	assert_true(_same_soldiers(stage.shown()), "and the last one")
+	var counts := _compare(stage.history, GEN)
+	assert_true(counts[1] > 0, "lines of speech were said")
+	assert_true(counts[2] > 0, "the wall was breached")
+	assert_eq(Array(stage.lines), _lines(stage.history), "every line shown once, in order")
+	_once(stage)
+	assert_eq(stage.feed.acknowledged, stage.history.size(), "all acknowledged")
+	assert_eq(stage.display.stats()[&"repeated_events"], 0)
+	assert_true(drawn * 2 < job, "frames were skipped")
+	stage.queue_free()
+	await frames(1)
+
+
+func test_real_owner_battle_change() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	if not _native():
+		return
+	var stage := _stage()
+	if not _battle(stage, db, 71, GEN):
+		stage.queue_free()
+		return
+	var old_feed := stage.feed
+	var old_owner: SiegeSession = stage.owner_steps
+	for job in 80:
+		stage.advance(5)
+		if job % 4 == 0:
+			stage.show_frame(0.016)
+	stage.advance(6)  # held by the display, not yet taken by the view
+	assert_true(stage.display.latest().tick > stage.shown_tick(), "battle 1 left unshown")
+	var seen := stage.history.size()
+	var played := stage.sound_log.size()
+	var said := stage.line_log.size()
+	assert_true(seen > 0 and said > 0, "battle 1 was shown and spoke")
+	# Battle 2: another seed, a new generation, a new owner and reader.
+	if not _battle(stage, db, 72, GEN + 1):
+		stage.queue_free()
+		return
+	assert_eq(stage.sounds_waiting(), 0, "waiting sounds of battle 1 dropped")
+	assert_true(old_owner.step(PackedInt64Array()), "the old owner still steps")
+	assert_eq(old_feed.deliver(), SiegeDisplay.Result.STALE, "but reaches nothing")
+	for job in 120:
+		stage.advance(1 + job % 4)
+		if job % 2 == 1:
+			stage.show_frame(0.016)
+	stage.show_frame(0.016)
+	Stage.drain(stage)
+	var fresh: Array[SiegeDisplayEvent] = stage.history.slice(seen)
+	var counts := _compare(fresh, GEN + 1)
+	assert_true(counts[0] > 0 and counts[1] > 0, "battle 2 fights and speaks")
+	var late := 0
+	for serial in stage.sound_log.slice(played):
+		late += int(serial > fresh.size())
+	assert_eq(late, 0, "sounds only from battle 2's messages")
+	assert_eq(stage.line_log.slice(said).size(), counts[1], "battle 2's lines, once")
+	assert_eq(Array(stage.lines.slice(said)), _lines(fresh), "and only them")
+	assert_true(_same_soldiers(stage.shown()), "battle 2's state")
+	stage.queue_free()
+	await frames(1)
+
+
+static func _lines(history: Array[SiegeDisplayEvent]) -> Array:
+	var out: Array = []
+	for item in history:
+		if item.kind == SiegeDisplayEvent.Kind.COMBAT and item.event.type == SimEvent.Type.TALK:
+			out.append(item.event.line)
+	return out
+
+
+## Each effect, sound and line exactly once, in order, for every message that has one.
+func _once(stage: SiegeDisplayStage) -> void:
+	var effects := PackedInt64Array()
+	var sounds := PackedInt64Array()
+	for item in stage.history:
+		if SiegeDisplayStage.effect_of(item) != &"":
+			effects.append(item.serial)
+		if SiegeDisplayStage.sound_of(item) != "":
+			sounds.append(item.serial)
+	assert_eq(stage.effect_log, effects, "each effect once, in order")
+	assert_eq(stage.sound_log, sounds, "each sound once, in order")

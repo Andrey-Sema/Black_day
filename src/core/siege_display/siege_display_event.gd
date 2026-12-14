@@ -1,19 +1,25 @@
 class_name SiegeDisplayEvent
 extends RefCounted
-## One-shot effect for the display, as the owner's event queue reports it: a combat event
-## (shot, swing, hit, death...) or an explicit notice (breach, capture, tower fell...).
+## One message of the owner's display log: a combat event (shot, swing, hit, death, impact,
+## a soldier's line of speech...) or an explicit notice (breach, capture, tower fell...).
 ## Delivered once, in order of [member serial] within [member generation].
 
 enum Kind { COMBAT, NOTICE }
 
+## BattleNotice::Kind values the display knows by name (others still pass through).
+const BREACH: int = 0
+const CAPTURE: int = 1
+const RETAKE: int = 2
+const TOWER_FELL: int = 3
+
 var kind: Kind = Kind.COMBAT
 var generation: int = 0
 var tick: int = 0
-## The owner's serial: 1, 2, 3... per battle, one per event across ticks.
+## The owner's serial: 1, 2, 3... per battle, one per message across ticks.
 var serial: int = 0
-## COMBAT: the event, decoded by value (the soldiers may be gone when it is drawn).
+## COMBAT: the event by value, as SimEvent carries it in the GDScript battle (TALK included).
 var event: SimEvent
-## NOTICE: BattleNotice::Kind (SiegeEventStream.BREACH, CAPTURE, RETAKE, TOWER_FELL...).
+## NOTICE: BattleNotice::Kind.
 var notice: int = -1
-## NOTICE: the wall section (or tower's section) it concerns; -1 when none.
+## NOTICE: the object it concerns (the wall section for a breach).
 var section: int = -1
