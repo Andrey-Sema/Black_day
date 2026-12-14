@@ -17,10 +17,23 @@
 ретранслятора и `app_key` (не секрет, просто отсекает случайный мусор). Токен лежит в секретах
 Worker'а и умеет только писать в один репозиторий отчётов.
 
-Ретранслятор (`tools/report_relay/worker.js`) принимает только `POST /report`, тело до 1,6 МБ,
-распакованное до 8 МБ (защита от «zip-бомбы»), не больше 8 логов, схему `1`; не больше 5 отчётов
-в минуту с одного адреса. Имена файлов и тексты для issue очищаются (нет путей `../`, упоминаний
-`@`, ссылок и Markdown-разметки). Тесты: `node --test tools/report_relay/*.test.js` (CI).
+Ретранслятор (`tools/report_relay/worker.js`) принимает только `POST /report` с
+`Content-Type: application/gzip`, тело до 1,6 МБ, распакованное до 8 МБ (защита от
+«zip-бомбы»), схему `1`, не больше 8 логов и 16 полей устройства; `install` — 32 hex-символа,
+`build` — короткая строка без пробелов. Не больше 5 отчётов в минуту с одного адреса и 30 в
+минуту от всех вместе (адрес можно подделать, общий потолок — нет). Ключ `app_key` сравнивается
+за постоянное время. Имена файлов и тексты для issue очищаются (нет путей `../`, упоминаний `@`,
+ссылок и Markdown-разметки). Каждый запрос к GitHub ждёт не дольше 10 с; если файлы сохранились,
+а issue не создался, игра всё равно получает «принято» и не шлёт отчёт повторно.
+
+**Журнал.** На каждый запрос — одна JSON-строка (`"event":"report"`): `outcome` (`stored`,
+`bad_key`, `invalid`, `limited`, `github_failed`…), код ответа, размер, версия, платформа, начало
+id установки, папка отчёта и время. Адреса игрока, токена и текста отчёта в журнале нет. При
+ошибке GitHub строка подсказывает причину (`hint`: «токен неверный или истёк», «нет доступа к
+репозиторию», «репозиторий пустой»). `GET /health` отвечает `{"ok":true,"configured":true}` —
+проверка, что сервис жив и настроен.
+
+Тесты: `node --test tools/report_relay/*.test.js` (CI, шаг «Report relay tests»).
 
 ## Что уходит в отчёте
 
@@ -47,30 +60,70 @@ Worker'а и умеет только писать в один репозитор
 Пока адрес ретранслятора не задан, отправки нет: отчёт остаётся в папке игры, а на Android, как
 раньше, копируется в «Загрузки/Black Day».
 
-## Настройка (делает владелец, один раз)
+## Развёртывание (делает владелец, один раз)
 
-1. **Репозиторий отчётов.** Создать **приватный** репозиторий, например
-   `Andrey-Sema/black-day-reports`, сразу с README (ветка `main` должна существовать).
-2. **Токен.** GitHub → Settings → Developer settings → Fine-grained tokens → Generate:
-   доступ только к `black-day-reports`, права **Contents: Read and write** и
-   **Issues: Read and write**, срок — по желанию (продлевать вовремя). Других прав не давать.
-3. **Worker.** Нужен бесплатный аккаунт Cloudflare и Node.js:
-   ```bash
-   cd tools/report_relay
-   npx wrangler login
-   npx wrangler secret put GITHUB_TOKEN    # вставить токен из шага 2
-   npx wrangler secret put APP_KEY         # любая строка, например openssl rand -hex 16
-   npx wrangler deploy                     # выведет адрес https://black-day-report-relay.<имя>.workers.dev
-   ```
-   Если репозиторий назван иначе — поправить `REPORT_REPO` в `wrangler.toml`.
-4. **Игра.** В `project.godot`, раздел `[black_day]`:
-   ```
-   reports/endpoint="https://black-day-report-relay.<имя>.workers.dev/report"
-   reports/app_key="<тот же APP_KEY>"
-   ```
-   Собрать игру заново. С этого момента кнопка отчёта спрашивает, отправить ли его.
+Площадка на выбор. Код один и тот же: `worker.js` для Cloudflare, `server.js` — обычный
+Node-сервис для Render (или любого сервера с Node 20+).
 
-Проверка: `curl -X POST <endpoint>` должен ответить `403` (нет ключа) — значит Worker жив.
+| | Cloudflare Workers (советую) | Render |
+|---|---|---|
+| Цена | бесплатно (до 100 000 запросов в сутки) | бесплатный план |
+| Сон | нет | засыпает после 15 мин без запросов, будится около минуты |
+| Ограничение частоты | у площадки, переживает перезапуск | в памяти сервиса |
+| Журнал | Workers Logs | вкладка Logs |
+
+У Render первый отчёт после сна может не дождаться ответа (игра ждёт 30 с): он останется в
+очереди и уйдёт при следующем запуске. Supabase для этого не нужен: отчётам не нужна база.
+
+### 1. Репозиторий и токен (для любой площадки)
+
+1. Создать **приватный** репозиторий, например `Andrey-Sema/black-day-reports`, сразу с README
+   (ветка `main` должна существовать).
+2. GitHub → Settings → Developer settings → Fine-grained tokens → Generate: доступ только к
+   `black-day-reports`, права **Contents: Read and write** и **Issues: Read and write**, срок —
+   по желанию (продлевать вовремя). Других прав не давать.
+3. Придумать `APP_KEY` — любая строка, например `openssl rand -hex 16`.
+
+### 2а. Cloudflare Workers
+
+Нужен бесплатный аккаунт Cloudflare и Node.js:
+```bash
+cd tools/report_relay
+npx wrangler login
+npx wrangler secret put GITHUB_TOKEN    # токен из шага 1
+npx wrangler secret put APP_KEY         # строка из шага 1
+npx wrangler deploy                     # выведет https://black-day-report-relay.<имя>.workers.dev
+```
+Если репозиторий назван иначе — поправить `REPORT_REPO` в `wrangler.toml`. Журнал: панель
+Cloudflare → Workers & Pages → `black-day-report-relay` → Logs.
+
+### 2б. Render
+
+New → Web Service → этот репозиторий:
+
+- **Root Directory:** `tools/report_relay`; **Runtime:** Node; **Build Command:** `npm install`
+  (зависимостей нет); **Start Command:** `node server.js`;
+- **Health Check Path:** `/health`;
+- **Environment:** `GITHUB_TOKEN` (токен), `APP_KEY`, `REPORT_REPO=Andrey-Sema/black-day-reports`,
+  `CLIENT_IP_HEADER=x-forwarded-for`. По желанию `RATE_LIMIT_PER_MINUTE` (5) и
+  `GLOBAL_RATE_LIMIT_PER_MINUTE` (30).
+
+Адрес будет вида `https://<имя>.onrender.com`.
+
+### 3. Игра
+
+В `project.godot`, раздел `[black_day]`:
+```
+reports/endpoint="https://<адрес ретранслятора>/report"
+reports/app_key="<тот же APP_KEY>"
+```
+Собрать игру заново. С этого момента кнопка отчёта спрашивает, отправить ли его.
+
+**Проверка:** `curl https://<адрес>/health` отвечает `{"ok":true,"configured":true}`;
+`curl -X POST https://<адрес>/report` — `403` (нет ключа). Потом F9 в игре → «Отправить»: в
+репозитории отчётов появятся папка и issue, в журнале — строка `"outcome":"stored"`.
+
+Локально: `cd tools/report_relay && GITHUB_TOKEN=… REPORT_REPO=… node server.js` (порт 8787).
 
 ## Разбор отчёта
 
