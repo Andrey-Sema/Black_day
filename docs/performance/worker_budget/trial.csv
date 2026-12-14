@@ -1,0 +1,3 @@
+n,view,ticks,extra,fit3,mean_only3,fit2_votes,fit2_reproduced,fast2_votes,fast2_losses,pair_mean_pct,end_mean_pct,end_p95_pct,end_p99_pct,step_p95_pct,step_p99_pct
+600,normal,600,2,0,1,0,0,1,1,14.163,-0.756,-2.245,-5.047,-8.486,-14.028
+600,pan,600,2,0,1,0,0,2,1,39.576,-3.818,-14.044,-16.428,-16.766,-15.79
