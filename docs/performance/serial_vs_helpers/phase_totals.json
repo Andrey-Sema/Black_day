@@ -1,0 +1,407 @@
+{
+  "control": [
+    {
+      "batch": 0,
+      "checksum": 4266112663,
+      "end": 1145,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "ridge",
+      "mode": "default",
+      "movement": {
+        "mean_us": 4391.22,
+        "p50_us": 4161,
+        "p95_us": 5773,
+        "p99_us": 7865
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "29a2d3e1f5609ae6014e9c27ff2f7fd75ae438a85aa171add4bd040ea2f1423a",
+      "run": 0,
+      "samples": 200,
+      "step": {
+        "mean_us": 31796.645,
+        "p50_us": 30973,
+        "p95_us": 37700,
+        "p99_us": 43143
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 16827.45,
+        "p50_us": 16481,
+        "p95_us": 20278,
+        "p99_us": 22562
+      },
+      "warm": 1192
+    },
+    {
+      "batch": 0,
+      "checksum": 4047005593,
+      "end": 1191,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "siege",
+      "mode": "default",
+      "movement": {
+        "mean_us": 5783.08,
+        "p50_us": 5443,
+        "p95_us": 7391,
+        "p99_us": 10311
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "step": {
+        "mean_us": 38310.14,
+        "p50_us": 37447,
+        "p95_us": 46971,
+        "p99_us": 64077
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 19606.555,
+        "p50_us": 19315,
+        "p95_us": 23776,
+        "p99_us": 28554
+      },
+      "warm": 1200
+    },
+    {
+      "batch": 51118,
+      "checksum": 3320042987,
+      "end": 955,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "dense",
+      "mode": "default",
+      "movement": {
+        "mean_us": 3862.66,
+        "p50_us": 3729,
+        "p95_us": 4680,
+        "p99_us": 7006
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "step": {
+        "mean_us": 14025.5,
+        "p50_us": 13147,
+        "p95_us": 19718,
+        "p99_us": 25168
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 5367.745,
+        "p50_us": 4881,
+        "p95_us": 9217,
+        "p99_us": 12322
+      },
+      "warm": 1188
+    },
+    {
+      "batch": 48955,
+      "checksum": 4132269906,
+      "end": 1156,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "spread",
+      "mode": "default",
+      "movement": {
+        "mean_us": 2889.455,
+        "p50_us": 2759,
+        "p95_us": 3881,
+        "p99_us": 4375
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "step": {
+        "mean_us": 11343.765,
+        "p50_us": 10878,
+        "p95_us": 14846,
+        "p99_us": 16970
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 4080.95,
+        "p50_us": 3821,
+        "p95_us": 5891,
+        "p99_us": 6801
+      },
+      "warm": 1200
+    }
+  ],
+  "scanned": [
+    {
+      "batch": 0,
+      "checksum": 4266112663,
+      "end": 1145,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "ridge",
+      "mode": "default",
+      "movement": {
+        "mean_us": 4646.19,
+        "p50_us": 4428,
+        "p95_us": 6671,
+        "p99_us": 8086
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "29a2d3e1f5609ae6014e9c27ff2f7fd75ae438a85aa171add4bd040ea2f1423a",
+      "run": 0,
+      "samples": 200,
+      "split": {
+        "copy_us": 7222,
+        "go_blocked": 75126,
+        "go_calls": 187664,
+        "go_us": 1397946,
+        "goal_calls": 98327,
+        "goal_us": 556655,
+        "motion_us": 161509,
+        "move_blocked": 77613,
+        "move_calls": 98327,
+        "move_us": 1233068,
+        "native_us": 18477,
+        "pack_us": 328669,
+        "separate_us": 767180,
+        "slot_calls": 194824,
+        "slot_us": 119246,
+        "step_calls": 165490,
+        "step_us": 476978
+      },
+      "step": {
+        "mean_us": 35675.625,
+        "p50_us": 34401,
+        "p95_us": 42966,
+        "p99_us": 50524
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 19838.645,
+        "p50_us": 19269,
+        "p95_us": 25185,
+        "p99_us": 31106
+      },
+      "warm": 1192
+    },
+    {
+      "batch": 0,
+      "checksum": 4047005593,
+      "end": 1191,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "siege",
+      "mode": "default",
+      "movement": {
+        "mean_us": 6756.555,
+        "p50_us": 6401,
+        "p95_us": 8668,
+        "p99_us": 11417
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "split": {
+        "copy_us": 7847,
+        "go_blocked": 219823,
+        "go_calls": 234454,
+        "go_us": 1741505,
+        "goal_calls": 227060,
+        "goal_us": 366764,
+        "motion_us": 148570,
+        "move_blocked": 219823,
+        "move_calls": 227060,
+        "move_us": 1441057,
+        "native_us": 65332,
+        "pack_us": 335547,
+        "separate_us": 1202135,
+        "slot_calls": 239282,
+        "slot_us": 142583,
+        "step_calls": 453194,
+        "step_us": 601120
+      },
+      "step": {
+        "mean_us": 43863.05,
+        "p50_us": 43353,
+        "p95_us": 52805,
+        "p99_us": 61418
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 23952.215,
+        "p50_us": 23471,
+        "p95_us": 28574,
+        "p99_us": 33938
+      },
+      "warm": 1200
+    },
+    {
+      "batch": 51118,
+      "checksum": 3320042987,
+      "end": 955,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "dense",
+      "mode": "default",
+      "movement": {
+        "mean_us": 3526.915,
+        "p50_us": 3270,
+        "p95_us": 4330,
+        "p99_us": 5068
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "split": {
+        "copy_us": 7681,
+        "go_blocked": 681,
+        "go_calls": 1369,
+        "go_us": 4871,
+        "goal_calls": 0,
+        "goal_us": 0,
+        "motion_us": 120912,
+        "move_blocked": 1467,
+        "move_calls": 1468,
+        "move_us": 7515,
+        "native_us": 36077,
+        "pack_us": 224283,
+        "separate_us": 584075,
+        "slot_calls": 4440,
+        "slot_us": 3665,
+        "step_calls": 0,
+        "step_us": 0
+      },
+      "step": {
+        "mean_us": 13070.145,
+        "p50_us": 12165,
+        "p95_us": 18659,
+        "p99_us": 27180
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 5092.36,
+        "p50_us": 4448,
+        "p95_us": 8792,
+        "p99_us": 13162
+      },
+      "warm": 1188
+    },
+    {
+      "batch": 48955,
+      "checksum": 4132269906,
+      "end": 1156,
+      "fallbacks": 0,
+      "initial": 1200,
+      "layout": "spread",
+      "mode": "default",
+      "movement": {
+        "mean_us": 2478.58,
+        "p50_us": 2441,
+        "p95_us": 2829,
+        "p99_us": 3191
+      },
+      "n": 1200,
+      "native": 0,
+      "notes": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "run": 0,
+      "samples": 200,
+      "split": {
+        "copy_us": 6799,
+        "go_blocked": 115,
+        "go_calls": 749,
+        "go_us": 2875,
+        "goal_calls": 0,
+        "goal_us": 0,
+        "motion_us": 126326,
+        "move_blocked": 182,
+        "move_calls": 300,
+        "move_us": 1963,
+        "native_us": 12977,
+        "pack_us": 252728,
+        "separate_us": 369035,
+        "slot_calls": 1317,
+        "slot_us": 1162,
+        "step_calls": 0,
+        "step_us": 0
+      },
+      "step": {
+        "mean_us": 10387.325,
+        "p50_us": 10025,
+        "p95_us": 11959,
+        "p99_us": 16357
+      },
+      "tick": 240,
+      "units": {
+        "mean_us": 3703.265,
+        "p50_us": 3537,
+        "p95_us": 4607,
+        "p99_us": 5322
+      },
+      "warm": 1200
+    },
+    {
+      "batch": 0,
+      "checksum": 3060876273,
+      "end": 138,
+      "fallbacks": 0,
+      "initial": 192,
+      "layout": "ridge",
+      "mode": "default",
+      "movement": {
+        "mean_us": 423.925,
+        "p50_us": 386,
+        "p95_us": 510,
+        "p99_us": 810
+      },
+      "n": 0,
+      "native": 0,
+      "notes": "3b96e4d04de00a993378dbcd6626c170185d9a982de46c5c76e16caebf264602",
+      "run": 0,
+      "samples": 200,
+      "split": {
+        "copy_us": 1025,
+        "go_blocked": 4268,
+        "go_calls": 18600,
+        "go_us": 83901,
+        "goal_calls": 7745,
+        "goal_us": 45359,
+        "motion_us": 16381,
+        "move_blocked": 6350,
+        "move_calls": 7745,
+        "move_us": 95720,
+        "native_us": 2229,
+        "pack_us": 33336,
+        "separate_us": 68215,
+        "slot_calls": 19210,
+        "slot_us": 12467,
+        "step_calls": 11983,
+        "step_us": 36552
+      },
+      "step": {
+        "mean_us": 3531.61,
+        "p50_us": 3360,
+        "p95_us": 4554,
+        "p99_us": 7679
+      },
+      "tick": 1180,
+      "units": {
+        "mean_us": 1918.26,
+        "p50_us": 1802,
+        "p95_us": 2427,
+        "p99_us": 4108
+      },
+      "warm": 169
+    }
+  ]
+}
