@@ -1,0 +1,107 @@
+extends SceneTree
+## Compare the CHECK and BATTLE lines across revisions; never writes a campaign.
+## A fixed morning, one house, then one legal tower sale (houses cannot be sold).
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var panel := CampaignPanel.new()
+	var map := Minimap.new()
+	var ground := StonewatchGround.new()
+	root.size = Vector2i(960, 540)
+	for control: Node in [panel, map, ground]:
+		root.add_child(control)
+	# Load after autoloads (CampaignFlow uses PlatformProgress).
+	var flow: Object = (load("res://src/core/campaign_flow.gd") as GDScript).new()
+	flow.set("db", db)
+	var q: Object = (load("res://src/view/siege_requests.gd") as GDScript).new()
+	for i in 30:
+		var state := CampaignState.start(db, 1337 + i, 1, i % 8)
+		flow.set("state", state)
+		flow.set("notice", "")
+		var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+		for step in 3:
+			if step > 0:
+				var old_gold := state.gold
+				if step == 1:
+					var cmd := SiegeCommand.create(
+						0, SiegeCommand.Action.BUILD_BUILDING, 0, [], &"house"
+					)
+					cmd.point = Vector2.INF
+					(q.get("pending") as Array).append(cmd)
+				else:
+					var tower: SiegeTower = world.siege.towers.values()[0]
+					(q.get("placing") as BuildPlacement).arm(SiegeCommand.Action.DEMOLISH, &"")
+					q.call("place", world, MarchFortress.tower_foot(world.siege, tower.site))
+				var changed: bool = q.call("flush", world, flow, true, Callable())
+				if not changed:
+					push_error("Order failed")
+					quit(3)
+					return
+				if (step == 1 and state.gold >= old_gold) or (step == 2 and state.gold <= old_gold):
+					push_error("Invalid payment")
+				world = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+			if not state.audit().is_empty() or not world.validate().is_empty():
+				push_error("Invalid state")
+			panel.bind(db, state)
+			panel.update_state(state, world, str(flow.get("notice")))
+			map.update_map(world, world.bounds, [])
+			ground.set_village(Settlement.house_level(state), Settlement.villagers(state), true)
+			ground.render_battle(world.bounds, world, 0.0)
+			var tiles: Array = []
+			for tile: Button in panel._building_tiles:
+				tiles.append([tile.text, tile.disabled, tile.tooltip_text])
+			var data: Dictionary = JSON.parse_string(CampaignCodec.encode(state))
+			var details := [
+				world.checksum(),
+				state.oaths,
+				state.reserve,
+				state.gold,
+				world.siege.towers.size(),
+				JSON.stringify(data.state).sha256_text(),
+				CampaignBattle.scenario(state, db).to_json().sha256_text(),
+				panel._gold.text,
+				panel._stocks.text,
+				panel._townsfolk.text,
+				tiles,
+				map._points,
+				map._teams,
+				map._squad_ids,
+				map._towers,
+				map._heroes,
+				map._engines,
+				map._wall_lines,
+				map._water_areas,
+				map._terrain_uv,
+				map._bounds,
+				ground._country.plan.parcels,
+				ground._country.plan.village.homes,
+			]
+			var digest := HashingContext.new()
+			digest.start(HashingContext.HASH_SHA256)
+			digest.update(var_to_bytes(details))
+			print(
+				"CHECK ",
+				JSON.stringify([i, step, state.gold, state.reserve, digest.finish().hex_encode()])
+			)
+			await process_frame
+	var last: CampaignState = flow.get("state")
+	if not CampaignBattle.begin(last, false):
+		push_error("Assault unavailable")
+		quit(4)
+		return
+	var replay := CampaignBattle.scenario(last, db)
+	var battle := BattleSetup.from_replay(db, replay)
+	var checks: Array = []
+	for tick in 1200:
+		battle.step()
+		if tick == 0 or (tick + 1) % 100 == 0:
+			if not battle.validate().is_empty():
+				push_error("Invalid battle")
+			checks.append([battle.tick, str(battle.checksum())])
+	print("BATTLE ", JSON.stringify([replay.to_json().sha256_text(), checks]))
+	quit()
