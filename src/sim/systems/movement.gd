@@ -28,16 +28,24 @@ static func move_towards(
 	var tunnel := unit.def.burrower and world.get_squad(unit.squad_id).tunnel_open
 	var goal := point if world.siege == null else world.siege.unit_goal(unit, point, tunnel)
 	var water := world.water if not unit.def.flyer and unit.z <= 0.0 else null
-	var water_routed := false
+	# A wounded soldier's 8 px stop radius is larger than the 4 px clearance beyond a gate.
+	# Reach intermediate corners first. Old replays keep their original stopping behaviour.
+	var routed := (
+		stop_distance > 0.0
+		and goal != point
+		and unit.withdrawing
+		and world.morale != null
+		and world.morale.wounded_routes
+	)
 	if water != null:
 		var waypoint := water.goal(unit.pos, world.clamp_to_field(goal), unit.def.radius)
-		water_routed = waypoint != goal
+		routed = routed or waypoint != goal
 		goal = waypoint
 	var offset := goal - unit.pos
 	var distance := offset.length()
-	var stop := 0.0 if water_routed else stop_distance
+	var stop := 0.0 if routed else stop_distance
 	if distance <= stop:
-		return not water_routed
+		return not routed
 	var slow := unit.slow_factor if unit.slow_until > world.tick else 1.0
 	if world.front != null:
 		if not unit.def.flyer:
@@ -50,7 +58,7 @@ static func move_towards(
 	var moved := wanted if world.siege == null else world.siege.unit_step(unit, wanted, tunnel)
 	unit.pos = moved if water == null else water.step(unit.pos, moved, unit.def.radius)
 	world.grid.move(unit)
-	return not water_routed and travel < step_len
+	return not routed and travel < step_len
 
 
 ## Pushes overlapping bodies apart. Only units that moved recently look for overlaps (a
