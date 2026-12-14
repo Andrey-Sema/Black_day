@@ -410,3 +410,38 @@ func test_perpendicular_west_wall_touches_only_standing_west_masonry() -> void:
 	assert_false(
 		siege.works.blocker(FieldWorks.WALL, siege.works.snap(gate_road, true), true).is_empty()
 	)
+
+
+func test_detour_keeps_edge_contacts_when_filtering_distant_blocks() -> void:
+	var works := _world().siege.works
+	var target := Vector2(900, 320)
+	assert_eq(works.detour(Vector2(500, 320), target, 9.0), target)
+	var wall := works.build_wall(Vector2(700, 320), false)
+	assert_true(wall != null)
+	var area := works.wall_rect(wall).grow(10.0)
+	var start := Vector2(area.position.x - 100, area.end.y)
+	var finish := area.end + Vector2(100, 0)
+	# The closed slab touches the line even on the half-open Rect2's far face.
+	var forward := works.detour(start, finish, 9.0, null, true)
+	var reverse := works.detour(finish, start, 9.0, null, true)
+	assert_true(forward.is_equal_approx(Vector2(area.position.x - 2, area.end.y)))
+	assert_true(reverse.is_equal_approx(area.end + Vector2(2, 0)))
+	var above := Vector2(0, 0.125)
+	assert_eq(works.detour(start + above, finish + above, 9.0), finish + above)
+	assert_eq(works.detour(area.get_center(), finish, 9.0), finish)
+	assert_eq(works.detour(finish, finish, 9.0), finish)
+
+
+func test_detour_keeps_nearest_hit_after_building_a_closer_wall() -> void:
+	var works := _world().siege.works
+	var start := Vector2(450, 320)
+	var finish := Vector2(900, 320)
+	for x: float in [800.0, 600.0]:
+		var wall := works.build_wall(Vector2(x, 320), false)
+		assert_true(wall != null)
+		var area := works.wall_rect(wall).grow(10.0)
+		var stop := works.detour(start, finish, 9.0, null, true)
+		assert_true(stop.is_equal_approx(Vector2(area.position.x - 2, start.y)))
+		var high := Vector2(area.end.x, 120)
+		var contact := works.detour(high, area.end, 9.0, null, true)
+		assert_true(contact.is_equal_approx(Vector2(area.end.x, area.position.y - 2)))
