@@ -30,7 +30,7 @@ env:
 jobs:
   check:
     runs-on: windows-latest
-    timeout-minutes: 150
+    timeout-minutes: 330
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -76,6 +76,7 @@ jobs:
             ${{ runner.temp }}/zip-check/bench/raw/
             ${{ runner.temp }}/zip-check/bench/runs.csv
             ${{ runner.temp }}/zip-check/bench/logs/
-            ${{ runner.temp }}/zip-check/reload/raw/
-            ${{ runner.temp }}/zip-check/bench/profiles/A-1/Godot/app_userdata/Black Day/logs/
+            ${{ runner.temp }}/zip-check/scenario-*.json
+            ${{ runner.temp }}/zip-check/written-profile.json
+            ${{ runner.temp }}/zip-check/bench/profiles/*/Godot/app_userdata/Black Day/logs/
           if-no-files-found: warn
