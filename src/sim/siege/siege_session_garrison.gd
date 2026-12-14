@@ -1,0 +1,48 @@
+extends RefCounted
+## The setup world contains only exemplar squads. The owner allocates the actual
+## places, in command order, after validating its whole one-member roster.
+
+
+static func encode(world: SimWorld, spawns: Array, garrison: Variant) -> PackedFloat64Array:
+	if not garrison is Array or world.siege == null:
+		return PackedFloat64Array()
+	var requests: Array = garrison
+	if requests.size() > spawns.size():
+		return PackedFloat64Array()
+	var siege := world.siege
+	var result := PackedFloat64Array(
+		[
+			WallPlaces.count(siege),
+			FieldWorks.SOLDIERS_PER_ROW,
+			siege.catalog.number("wall_shooter_reach")
+		]
+	)
+	var reserved: Dictionary[int, bool] = {}
+	var loads: Dictionary[int, int] = {}
+	for raw: Variant in requests:
+		if not raw is Array:
+			return PackedFloat64Array()
+		var row: Array = raw
+		if row.size() != 2 or not row[0] is int or not row[1] is int:
+			return PackedFloat64Array()
+		var id: int = row[0]
+		var section: int = row[1]
+		if id < 1 or id > spawns.size() or reserved.has(id) or not spawns[id - 1] is Array:
+			return PackedFloat64Array()
+		var spawn: Array = spawns[id - 1]
+		if (
+			spawn.size() != 3
+			or spawn[1] != 0
+			or section < 0
+			or section >= siege.fortress.segments.size()
+		):
+			return PackedFloat64Array()
+		var lane := siege.fortress.segments[section]
+		var count: int = loads.get(section, 0)
+		if count >= siege.works.rampart_capacity(lane):
+			return PackedFloat64Array()
+		reserved[id] = true
+		loads[section] = count + 1
+		result.append(id)
+		result.append(section)
+	return result

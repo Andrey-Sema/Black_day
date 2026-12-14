@@ -51,7 +51,7 @@ const TRAPS: Array[StringName] = [&"stakes", &"tar", &"moat", &"mine", &"ward", 
 
 static func encode(world: SimWorld, works: Dictionary) -> PackedFloat64Array:
 	for key: Variant in works:
-		if key not in ["towers", "machines", "traps"] or not works[key] is Array:
+		if key not in ["towers", "machines", "traps", "garrison"] or not works[key] is Array:
 			return PackedFloat64Array()
 	var data := _batteries(world, works.get("towers", []) as Array)
 	if data.is_empty() or not _hardware(world, works.get("machines", []) as Array, data):

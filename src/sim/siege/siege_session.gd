@@ -1,11 +1,12 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v2, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v3, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP }
 
 const MAX_UNITS: int = 2400
-const VERSION: int = 2
+const VERSION: int = 3
+const Garrison = preload("res://src/sim/siege/siege_session_garrison.gd")
 const Towers = preload("res://src/sim/siege/siege_session_towers.gd")
 const ADMITTED: Array[StringName] = [
 	&"militia",
@@ -221,9 +222,11 @@ static func start(
 	for section in world.siege.fortress.segments:
 		sections.append(section.hp)
 	var layout := SiegeLayout.capture(world.siege)
+	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var artillery := Towers.encode(world, works)
 	if (
-		artillery.is_empty()
+		guards.is_empty()
+		or artillery.is_empty()
 		or not kernel.call(
 			&"bootstrap",
 			header,
@@ -232,7 +235,8 @@ static func start(
 			sections,
 			roster[0],
 			roster[1],
-			artillery
+			artillery,
+			guards
 		)
 	):
 		return null

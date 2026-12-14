@@ -209,4 +209,6 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		for tag: StringName in p.bonus_vs:
 			out.append(1 << SiegeSession.Towers.TAGS.find(tag))
 			out.append(_bits(p.bonus_vs[tag]))
+	for b in w.units:
+		out.append(w.get_squad(b.squad_id).wall_section)
 	return out

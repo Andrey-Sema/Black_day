@@ -36,7 +36,7 @@ bool NativeSiegeSession::Core::clear_lane(int64_t id) {
 	for (size_t i = 0; i < w.actors.size(); ++i) {
 		const auto &b = w.actors[i];
 		if (!b.alive) continue;
-		if (orders[i].marching) return false;
+		if (orders[i].marching || w.squads[i].wall_section >= 0) return false;
 		if (b.key.id == id) continue;
 		const auto separation = std::abs(double(b.position.y) - a->position.y);
 		if (separation < a->radius + b.radius + 2 || (a->team != b.team && separation <= 220)) return false;
@@ -111,7 +111,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		return;
 	}
 	const bool ranged = w.definitions[a.def_id].tags & BattleEvents::RANGED;
-	const double reach = ranged ? roster[size_t(a.def_id)].sight : 160.0;
+	const double reach = ranged ? roster[size_t(a.def_id)].sight + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
 	double best = reach * reach;
 	int64_t chosen = -1;
 	for (auto j : anchors.query(s.anchor, reach / 0.85 + 1)) {
@@ -120,7 +120,9 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		double distance = s.anchor.distance_squared_to(other.anchor);
 		if (other.key.id == o.target && !lost) distance *= 0.7225;
 		if (distance > best || (distance == best && (chosen < 0 || chosen < other.key.id))) continue;
-		if (ranged && balanced && map.blocked(s.anchor, other.anchor, 0.0)) continue;
+		if (!ranged && (s.wall_section >= 0) != (other.wall_section >= 0)) continue;
+		if (ranged && balanced && s.wall_section < 0 && other.wall_section < 0 &&
+				map.blocked(s.anchor, other.anchor, 0.0)) continue;
 		best = distance;
 		chosen = other.key.id;
 	}
@@ -133,8 +135,8 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	if (ranged && target > 0) {
 		const auto &b = w.actors[size_t(target - 1)];
-		if (!b.alive || gap(a, b) > d.reach ||
-				(balanced && map.blocked(a.position, b.position, 0))) target = -1;
+		if (!b.alive || gap(a, b) > d.reach + (a.z > 0 ? wall_reach : 0) ||
+				(balanced && a.z == 0 && b.z == 0 && map.blocked(a.position, b.position, 0))) target = -1;
 		else if (gap(a, b) <= 22.0) return target;
 	}
 	const double reach = (ranged ? 22.0 : d.reach + max_radius) + a.radius;
@@ -145,7 +147,7 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 		if (!b.alive || b.team == a.team) continue;
 		const double distance = std::sqrt(double(a.position.distance_squared_to(b.position))) - a.radius - b.radius;
 		if (distance > reach || distance > best || (distance == best && b.key.id >= result) ||
-				map.blocked(a.position, b.position, 0)) continue;
+				a.z != b.z || map.blocked(a.position, b.position, a.z)) continue;
 		best = distance;
 		result = b.key.id;
 	}
@@ -202,10 +204,9 @@ bool NativeSiegeSession::Core::wall_damage(BattleKey key, int64_t damage) {
 		segment.open = true;
 		return true;
 	};
-	// Garrison deployments are not in v1's input language.
-	auto no_garrison = [](BattleState &, BattleSquad &, BattleSection &) { return false; };
+	auto land = [&](BattleState &, BattleSquad &squad, BattleSection &s) { return dismount(squad, s); };
 	BattleEvents events(w);
-	return BattleStructures(events).damage_wall(key, damage, breach, no_garrison) != BattleEvents::INVALID;
+	return BattleStructures(events).damage_wall(key, damage, breach, land) != BattleEvents::INVALID;
 }
 
 void NativeSiegeSession::Core::blow(const BattleActor &a, Vec point) {
@@ -249,15 +250,19 @@ bool NativeSiegeSession::Core::soldier(size_t i) {
 	}
 	const double distance = target ? gap(a, *target) : siege_shadow::inf;
 	const bool melee = distance <= (ranged ? 22.0 : d.reach + (o.attacking ? 6.0 : 0.0)) &&
-			!map.blocked(a.position, target->position, 0);
-	const bool shoot = !melee && ranged && distance <= d.reach &&
-			(!balanced || !map.blocked(a.position, target->position, 0));
+			a.z == target->z && !map.blocked(a.position, target->position, a.z);
+	const bool shoot = !melee && ranged && distance <= d.reach + (s.wall_section >= 0 ? wall_reach : 0) &&
+			(!balanced || a.z > 0 || target->z > 0 || !map.blocked(a.position, target->position, 0));
 	o.attacking = melee || shoot;
 	if (o.attacking) {
 		if (!a.cooldown_ticks && (melee || !o.hold_fire)) {
 			BattleEvents events(w);
+			// A wall bonus belongs to this shot, not the shared definition.
+			const auto extra = s.drill.extra_reach;
+			if (shoot && a.z > 0) s.drill.extra_reach += int64_t(std::round(wall_reach));
 			const auto result = melee ? events.strike(a.key, target->key, ranged, true) :
 					events.fire(a.key, target->key, true);
+			s.drill.extra_reach = extra;
 			if (result != BattleEvents::APPLIED) return false;
 			a.cooldown_ticks = melee && ranged ? 20 : d.attack_interval;
 		}
@@ -330,6 +335,21 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		w.aborted = true;
 		return false;
 	}
+	// SimWorld updates motion *before* siege. Salvos lead this tick's
+	// velocity; landing after a breach must not count as a full run.
+	for (size_t i = 0; i < w.actors.size(); ++i) {
+		auto &a = w.actors[i];
+		if (!a.alive) continue;
+		const Vec delta = a.position - orders[i].previous;
+		a.velocity = delta * 20.0f;
+		const double full = roster[size_t(a.def_id)].speed / 20.0;
+		const double run = 0.6 * full, still = 0.25 * full;
+		const double traveled = delta.length_squared();
+		if (a.engaged_ticks > 0) a.run_ticks = 0;
+		else if (traveled >= run * run) a.run_ticks = std::min<int64_t>(200, a.run_ticks + 1);
+		else a.run_ticks = std::max<int64_t>(0, a.run_ticks - 4);
+		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
+	}
 	if (!warfare()) {
 		w.aborted = true;
 		return false;
@@ -350,15 +370,6 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (a.position.x <= line || a.position.distance_squared_to(keep) <= zone * zone) {
 			holding |= 1 << a.team;
 		}
-		const Vec delta = a.position - orders[i].previous;
-		a.velocity = delta * 20.0f;
-		const double full = roster[size_t(a.def_id)].speed / 20.0;
-		const double run = 0.6 * full, still = 0.25 * full;
-		const double traveled = delta.length_squared();
-		if (a.engaged_ticks > 0) a.run_ticks = 0;
-		else if (traveled >= run * run) a.run_ticks = std::min<int64_t>(200, a.run_ticks + 1);
-		else a.run_ticks = std::max<int64_t>(0, a.run_ticks - 4);
-		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
 	if (BattleStructures(events).capture() != BattleEvents::APPLIED) {
 		w.aborted = true;

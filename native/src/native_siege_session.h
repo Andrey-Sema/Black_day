@@ -16,9 +16,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 2; }
+	int64_t owner_version() const { return 3; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege);
+			const F &definitions, const F &actors, const F &siege, const F &garrison);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -55,9 +55,11 @@ private:
 		bool balanced = false, leaves = false, raised = true;
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege);
+				const F &definitions, const F &actors, const F &siege, const F &garrison);
 		bool emplacements(const F &data);
 		bool warfare();
+		bool mount(const F &data);
+		bool dismount(BattleSquad &squad, BattleSection &section);
 		void idle_engine_fire(size_t i);
 		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
 		bool hardware(const F &data, int64_t cursor);
