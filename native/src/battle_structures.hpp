@@ -8,6 +8,8 @@ namespace blackday {
 // Operates on the same owner as BattleEvents. Future map updates must be synchronous:
 // soldiers later in this pass see the new gap, fallen tower and landed defenders.
 class BattleStructures {
+	friend class BattleFire;
+	friend class BattleSiege;
 	using Vec = godot::Vector2;
 	using Result = BattleEvents::Result;
 	BattleEvents &events;

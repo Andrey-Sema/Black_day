@@ -30,6 +30,7 @@ var _section: SiegeSegment
 var _machine: SiegeMachine
 var _tower: SiegeTower
 var _trap: SiegeTrap
+var _extended := false
 
 
 func _row(key: String, values: Array = []) -> void:
@@ -369,6 +370,8 @@ func _record_siege() -> void:
 				d.wood
 			]
 		)
+	if _extended:
+		_record_extra()
 
 
 func _check_siege() -> void:
@@ -395,17 +398,126 @@ func _check_siege() -> void:
 				"A trap was destroyed",
 				"Sappers filled in a moat",
 				"Mine detonated at section %d",
-				"Tar burning at section %d"
+				"Tar burning at section %d",
+				"%s set alight",
+				"Powder store is burning",
+				"A stray spark: the powder store is burning",
+				"Powder store exploded",
+				"A crack opens in section %d",
+				"A gun jammed at section %d",
+				"%s deployed at section %d",
+				"%s struck section %d"
 			]
 			. find(notice[0])
 		)
 		var args: Array = notice[1]
 		if kind == 1 and args[1] == "retaken":
 			kind = 2
-		_row("NOTICE", [kind, DataConvert.to_int(args[0]) - 1 if not args.is_empty() else -1])
+		var detail := (
+			DataConvert.to_int(args[-1] if kind in [14, 15] else args[0]) - 1
+			if not args.is_empty()
+			else -1
+		)
+		if kind == 8:
+			detail = _machine.profile.id.hash()
+		_row("NOTICE", [kind, detail])
 	if _machine != null:
 		_row("ENGINE", [_machine.id, _machine.hp, _machine.state, _machine.slow_until])
 	if _tower != null:
 		_row("EMPLACEMENT", [_tower.site, _tower.hp, _tower.struck_until])
 	if _trap != null:
 		_row("HAZARD", [_trap.section, _trap.hp, _trap.ready_at, _trap.heat_until, _trap.spent])
+	if _extended:
+		_check_extra()
+
+
+func _record_extra() -> void:
+	var siege := _world.siege
+	var db := siege.catalog
+	var r := _db.rules.misfortune
+	_row(
+		"STORE",
+		[
+			siege.powder_position.x,
+			siege.powder_position.y,
+			siege.powder_hp,
+			siege.powder_heat,
+			roundi(db.number("powder_damage")),
+			db.number("powder_reach"),
+			db.number("fire_reach"),
+			r.spark_reach,
+			r.spark_chance,
+			r.arcane_ward,
+			r.crack_chance,
+			r.crack_share,
+			db.number("frost_slow"),
+			roundi(db.number("frost_seconds") * SimWorld.TICK_RATE),
+			db.number("frost_shatter")
+		]
+	)
+	if _machine != null:
+		var d := _machine.profile
+		var action := (
+			[&"access", &"ram", &"dig", &"blast", &"gate_blast", &"lob", &"bolt", &"ball", &"camp"]
+			. find(d.mode)
+		)
+		_row("MOTOR", [d.id.hash(), action, d.damage, d.tower_damage, d.flight])
+	if _tower != null:
+		_row("BATTLEMENT", [_tower.profile.wood, _tower.profile.mode == &"magic"])
+	for p in siege.shots:
+		_salvo("INCOMING", p)
+
+
+func _salvo(label: String, p: SiegeShot) -> void:
+	_row(
+		label,
+		[
+			p.kind,
+			p.team,
+			p.origin.x,
+			p.origin.y,
+			p.point.x,
+			p.point.y,
+			p.start_tick,
+			p.hit_tick,
+			p.section,
+			p.target_id,
+			p.damage,
+			p.radius,
+			p.bounces,
+			p.lob,
+			p.arrow,
+			[&"", &"tar", &"frost", &"fire"].find(p.effect),
+			p.elevation,
+			p.skewer,
+			p.skewer_from.x,
+			p.skewer_from.y,
+			p.pierce,
+			p.shock,
+			p.look.hash() if not p.look.is_empty() else 0,
+			p.weapon_side,
+			p.bonus_vs.size()
+		]
+	)
+	for tag: StringName in p.bonus_vs:
+		_row("FACTOR", [1 << TAGS.find(tag), p.bonus_vs[tag]])
+
+
+func _check_extra() -> void:
+	var siege := _world.siege
+	_row(
+		"POWDER",
+		[
+			siege.powder_hp,
+			siege.powder_heat,
+			_world.supplies.warehouse_lost,
+			_section.heat_until,
+			siege.shots.size()
+		]
+	)
+	if _machine != null:
+		_row("DRIVE", [_machine.heat_until, _machine.shots])
+	if _tower != null:
+		_row("HEAT", [_tower.heat_until, _tower.ready_at, _tower.aim])
+	for p in siege.shots:
+		_salvo("FLIGHT", p)

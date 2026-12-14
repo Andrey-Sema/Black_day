@@ -13,6 +13,8 @@ namespace blackday {
 // resolve a delayed action to a reused slot. Applied actions are not replayable.
 class BattleEvents {
 	friend class BattleStructures;
+	friend class BattleFire;
+	friend class BattleSiege;
 public:
 	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1 };
 	enum Kind : uint32_t { SWING, FIRE, HIT, MISS, CHARGE, BRACED, DIED, IMPACT };
@@ -20,7 +22,8 @@ public:
 		SHIELD = 1, ARMORED = 2, CAVALRY = 4, INFANTRY = 8, POLEARM = 16, BRACE = 32,
 		GUNPOWDER = 64, ELITE = 128, UNDEAD = 256, FLYER = 512, RANGED = 1024,
 		MAGE = 2048, MAGIC_FIRE = 4096, PATRIARCH = 8192, MAGIC_FROST = 16384,
-		MAGIC_CURSE = 32768, GRENADE = 65536, HUNTER = 131072, SAPPER = 262144
+		MAGIC_CURSE = 32768, GRENADE = 65536, HUNTER = 131072, SAPPER = 262144,
+		VITAL = 524288, LEADER = 1048576, FEAR = 2097152
 	};
 
 	explicit BattleEvents(BattleState &state) : w(state) {}
@@ -72,7 +75,7 @@ private:
 		w.rng_state = old * 6364136223846793005ULL + w.rng_inc;
 		const uint32_t bits = uint32_t(((old >> 18) ^ old) >> 27);
 		const uint32_t shift = uint32_t(old >> 59);
-		return (bits >> shift) | (bits << ((-shift) & 31));
+		return (bits >> shift) | (bits << ((0u - shift) & 31));
 	}
 
 	uint32_t bounded(uint32_t bound) {

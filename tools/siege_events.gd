@@ -31,6 +31,22 @@ func _initialize() -> void:
 	for kind: StringName in [&"stakes", &"tar_pit", &"moat", &"mine", &"caltrops", &"ward_rune"]:
 		_hazard(kind, 20)
 	_hazard(&"mine", 0)
+	_hazard(&"mine", 30, true)
+	for seed_value in 12:
+		_chain(seed_value, seed_value % 3 != 0)
+		_artillery(seed_value)
+	for kind: StringName in [
+		&"ladder",
+		&"ram",
+		&"miner",
+		&"barrel_raider",
+		&"petardier",
+		&"catapult",
+		&"ballista",
+		&"bombard"
+	]:
+		_engine(kind, false)
+		_engine(kind, true)
 	print("B4 DONE")
 	quit()
 
@@ -111,8 +127,8 @@ func _shot(seed_value: int, attacker: StringName, victim: StringName, stock := 1
 		_check()
 
 
-func _siege(stock: int) -> void:
-	_world = SimWorld.new(_db, 71, BattleSetup.FIELD)
+func _siege(stock: int, seed_value := 71) -> void:
+	_world = SimWorld.new(_db, seed_value, BattleSetup.FIELD)
 	_world.tick = 91
 	_world.supplies = BattleSupplies.new({"powder": stock, "armor": 2}, _db.rules.economy)
 	_world.siege = SiegeBattle.new(_db.siege, _world.bounds)
@@ -120,6 +136,7 @@ func _siege(stock: int) -> void:
 	var wall := _world.siege.fortress
 	_section = wall.segments[wall.gate_index - 1]
 	_section.siege_stamp = SiegeSegment.PassageStamp.new()
+	_extended = false
 	_machine = null
 	_tower = null
 	_trap = null
@@ -173,13 +190,17 @@ func _tower_battle() -> void:
 		_check()
 
 
-func _hazard(kind: StringName, stock: int) -> void:
+func _hazard(kind: StringName, stock: int, chain := false) -> void:
 	_siege(stock)
 	var siege := _world.siege
 	siege.build_trap(_section.index, kind)
 	_trap = siege.traps[_section.index]
 	var at := _trap.position
-	if kind != &"mine":
+	if chain:
+		_extended = true
+		siege.powder_position = at
+		siege.powder_hp = 35
+	if kind != &"mine" or chain:
 		_machine = siege.add_machine(&"ram", _section.index, at)
 	var types: Array[StringName] = [&"gendarme", &"archer", &"swordsman"]
 	if kind == &"tar_pit":
@@ -191,6 +212,13 @@ func _hazard(kind: StringName, stock: int) -> void:
 	_record_siege()
 	for turn in 2:
 		_row("TRIGGER")
+		SiegeHazards.update(_world, siege)
+		_check()
+
+	if chain:
+		_world.tick = 100
+		_world.events.clear()
+		_row("PULSE", [100])
 		SiegeHazards.update(_world, siege)
 		_check()
 
@@ -218,4 +246,116 @@ func _crossing(close: bool) -> void:
 		_world.events.clear()
 		_row("DUE", [_world.tick])
 		Combat.resolve_impacts(_world, _query)
+		_check()
+
+
+func _chain(seed_value: int, spark: bool) -> void:
+	_siege(70, seed_value)
+	_extended = true
+	var siege := _world.siege
+	var c := siege.fortress.center(_section)
+	var at := c - Vector2(65, 0)
+	_machine = siege.add_machine(&"ram", _section.index, at)
+	siege.build_tower(_section.index, &"arcane" if seed_value % 2 else &"arrow")
+	_tower = siege.tower_on(_section.index)
+	siege.powder_position = at - Vector2(155 if spark else 40, 0)
+	siege.powder_hp = 75
+	_section.hp = 65
+	for team in 2:
+		_world.spawn_squad(&"archer", team, siege.powder_position, Vector2.RIGHT, 1)
+	_record_siege()
+	_row("LIGHT", [at.x, at.y])
+	SiegeHazards.ignite_near(_world, siege, at, 1.0)
+	_check()
+	for tick in range(100, 261, 20):
+		_world.tick = tick
+		_world.events.clear()
+		_row("PULSE", [tick])
+		SiegeHazards.update(_world, siege)
+		_check()
+
+
+func _engine(kind: StringName, has_tower: bool) -> void:
+	_siege(60)
+	_extended = true
+	var siege := _world.siege
+	var c := siege.fortress.center(_section)
+	if has_tower:
+		siege.build_tower(_section.index, &"arrow")
+		_tower = siege.tower_on(_section.index)
+		_tower.hp = 1
+	_machine = siege.add_machine(kind, _section.index, c + Vector2(50, 0))
+	if not has_tower and EngineAim.shoots(_machine):
+		_machine.pos = WestAssault.engine_goal(siege, _machine, _section)
+	_section.hp = 21
+	_world.spawn_squad(&"archer", 0, c - Vector2(42, 0), Vector2.RIGHT, 1)
+	_record_siege()
+	_row("WORK")
+	SiegeWarfare._machine_work(_world, siege, _machine, _section)
+	_check()
+	_resolve()
+
+
+func _artillery(seed_value: int) -> void:
+	_siege(40, seed_value)
+	_extended = true
+	var siege := _world.siege
+	var c := siege.fortress.center(_section)
+	var at := c + Vector2(115, 0)
+	_machine = siege.add_machine(&"ram", _section.index, at)
+	for kind: StringName in [&"rondashier", &"gendarme", &"militia"]:
+		_world.spawn_squad(kind, 1, at, Vector2.LEFT, 1)
+	if seed_value % 2:
+		siege.build_tower(_section.index, &"arrow")
+		_tower = siege.tower_on(_section.index)
+		_tower.hp = 1
+		for n in 2:
+			var salvo := SiegeShot.new(SiegeShot.Target.TOWER, 1, at, c, 91, 2, 60)
+			salvo.target_id = _tower.site
+			salvo.section = _section.index
+			salvo.bounces = true
+			siege.shots.append(salvo)
+	var shots := [
+		SiegeShot.Target.MACHINE,
+		SiegeShot.Target.AREA,
+		SiegeShot.Target.WALL,
+		SiegeShot.Target.AREA,
+		SiegeShot.Target.AREA,
+		SiegeShot.Target.WALL
+	]
+	for i in shots.size():
+		var target: SiegeShot.Target = shots[i]
+		var p := SiegeShot.new(
+			target,
+			int(target == SiegeShot.Target.WALL),
+			c + Vector2(40, 0),
+			c if target == SiegeShot.Target.WALL else at,
+			91,
+			i + 1,
+			27
+		)
+		p.effect = [&"tar", &"frost", &"", &"frost", &"fire", &""][i]
+		p.section = _section.index if target == SiegeShot.Target.WALL else -1
+		p.target_id = _machine.id if i == 0 else -1
+		p.lob = i == 2
+		p.bounces = i == 4
+		p.arrow = i == 0 or i == 1
+		p.pierce = 0.2
+		p.bonus_vs[&"infantry"] = 1.2
+		p.bonus_vs[&"armored"] = 0.8
+		p.radius = 34
+		p.skewer = i == 3
+		p.skewer_from = at - Vector2(50, 0)
+		siege.shots.append(p)
+	_record_siege()
+	_resolve()
+
+
+func _resolve() -> void:
+	var siege := _world.siege
+	while not siege.shots.is_empty():
+		_world.tick += 1
+		_world.events.clear()
+		_row("RESOLVE", [_world.tick])
+		SiegeWarfare._resolve_shots(_world, siege)
 		_check()

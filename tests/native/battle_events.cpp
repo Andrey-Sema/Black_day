@@ -1,6 +1,6 @@
 // Replays only integer records from the independent Godot reference process.
 // No expected value is used to seed a transition or patch the native answer.
-#include "battle_structures.hpp"
+#include "battle_siege.hpp"
 
 #include <cstring>
 #include <deque>
@@ -47,6 +47,11 @@ struct Replay {
 	BattleState w;
 	BattleEvents combat{w};
 	BattleStructures structures{combat};
+	BattleFire fire{structures};
+	BattleSiege warfare{fire};
+	bool extended = false;
+	int salvos = 0, pulses = 0, work = 0;
+	int64_t factors = 0;
 	siege_shadow::Map map{};
 	int breaches = 0, captures = 0, traps = 0, engines = 0, towers = 0;
 	std::deque<std::string> actual;
@@ -59,6 +64,7 @@ struct Replay {
 
 	void begin(Input &in) {
 		++cases;
+		extended = false;
 		w = BattleState{};
 		map = siege_shadow::Map{};
 		army_balance = false;
@@ -224,6 +230,19 @@ struct Replay {
 			for (auto &t : w.towers) row("EMPLACEMENT", t.key.id, t.hp, t.struck_until);
 			for (auto &t : w.traps) row("HAZARD", t.key.id, t.hp, t.ready_at, t.heat_until, t.hp == 0);
 		}
+		if (extended) {
+			row("POWDER", w.powder_hp, w.powder_heat, w.warehouse_lost,
+					w.sections.at(0).heat_until, w.salvos.size());
+			for (auto &m : w.machines) row("DRIVE", m.heat_until, m.shots);
+			for (auto &t : w.towers) row("HEAT", t.heat_until, t.ready_at, t.aim);
+			for (const auto &p : w.salvos) {
+				row("FLIGHT", p.kind, p.team, bits(p.origin.x), bits(p.origin.y), bits(p.point.x),
+						bits(p.point.y), p.start, p.due, p.section.id, p.target.id, p.damage, bits(p.radius),
+						p.bounces, p.lob, p.arrow, p.effect, bits(p.elevation), p.skewer, bits(p.skewer_from.x),
+						bits(p.skewer_from.y), bits(p.pierce), p.shock, p.look, bits(p.weapon_side), p.bonus_vs.size());
+				for (auto &bonus : p.bonus_vs) row("FACTOR", bonus.mask, bits(bonus.factor));
+			}
+		}
 		row("END");
 		++checks;
 	}
@@ -260,9 +279,83 @@ struct Replay {
 		w.combat.mine_cost = in.integer();
 	}
 
+	void store(Input &in) {
+		extended = true;
+		w.powder_position = in.point();
+		w.powder_hp = in.integer();
+		w.powder_heat = in.integer();
+		auto &r = w.siege_rules;
+		r.powder_damage = in.integer();
+		r.powder_reach = in.number();
+		r.fire_reach = in.number();
+		r.spark_reach = in.number();
+		r.spark_chance = in.number();
+		r.arcane_ward = in.number();
+		r.crack_chance = in.number();
+		r.crack_share = in.number();
+		r.frost_slow = in.number();
+		r.frost_ticks = in.integer();
+		r.frost_shatter = in.number();
+	}
+
+	void incoming(Input &in) {
+		auto &p = w.salvos.emplace_back();
+		p.kind = BattleSalvo::Kind(in.integer());
+		p.team = in.integer();
+		p.origin = in.point();
+		p.point = in.point();
+		p.start = in.integer();
+		p.due = in.integer();
+		p.section = in.key();
+		p.target = in.key();
+		p.damage = in.integer();
+		p.radius = in.number();
+		p.bounces = in.integer();
+		p.lob = in.integer();
+		p.arrow = in.integer();
+		p.effect = BattleSalvo::Effect(in.integer());
+		p.elevation = in.number();
+		p.skewer = in.integer();
+		p.skewer_from = in.point();
+		p.pierce = in.number();
+		p.shock = in.integer();
+		p.look = in.integer();
+		p.weapon_side = in.number();
+		factors = in.integer();
+		++salvos;
+	}
+
+	bool simple_wall(BattleKey key, int64_t amount) {
+		return structures.damage_wall(key, amount, [&](BattleState &, BattleSection &) {
+			auto &front = map.front.at(size_t(key.id));
+			if (!front.standing || front.open) return false;
+			front.standing = false;
+			front.open = true;
+			return true;
+		}, [](BattleState &, BattleSquad &, BattleSection &) { return false; }) != combat.INVALID;
+	}
+
 	void siege(const std::string &op, Input &in) {
 		BattleEvents::Result result = BattleEvents::INVALID;
-		if (op == "CAPTURE") {
+		auto wall = [&](BattleKey key, int64_t value) { return simple_wall(key, value); };
+		if (op == "LIGHT") {
+			if (fire.ignite(in.point(), 1.0)) result = combat.APPLIED;
+		} else if (op == "PULSE" || op == "RESOLVE") {
+			w.tick = in.integer();
+			w.events.clear();
+			if (op == "PULSE") {
+				if (fire.pulse(wall)) result = combat.APPLIED;
+				++pulses;
+			} else if (warfare.resolve(map, wall, [](const BattleMachine &) { return false; })) {
+				result = combat.APPLIED;
+			}
+		} else if (op == "WORK") {
+			auto &m = w.machines.at(0);
+			if (warfare.work(m, w.sections.at(0), w.towers.empty() ? nullptr : &w.towers.at(0), wall)) {
+				result = combat.APPLIED;
+				++work;
+			}
+		} else if (op == "CAPTURE") {
 			result = structures.capture();
 			++captures;
 		} else if (op == "BREACH") {
@@ -301,9 +394,8 @@ struct Replay {
 		} else if (op == "TRIGGER") {
 			std::vector<size_t> nearby;
 			for (size_t i = 0; i < w.actors.size(); ++i) nearby.push_back(i);
-			result = structures.trigger(w.traps.at(0), nearby, false, [](BattleState &state, Vec, double) {
-				// Mine fixture has no secondary ignitable assets in range.
-				return state.machines.empty() && state.towers.empty();
+			result = structures.trigger(w.traps.at(0), nearby, false, [&](BattleState &, Vec at, double radius) {
+				return fire.ignite(at, radius);
 			});
 			++traps;
 		}
@@ -325,7 +417,8 @@ struct Replay {
 		if ((op == "FIRE" || op == "STRIKE" || op == "CAPTURE" || op == "TRIGGER") && !combat.ready()) {
 			throw std::runtime_error("invalid bootstrap");
 		}
-		const size_t prior = op == "DUE" ? 0 : w.events.size();
+		if (factors && op != "FACTOR") throw std::runtime_error("incomplete salvo");
+		const size_t prior = (op == "DUE" || op == "PULSE" || op == "RESOLVE") ? 0 : w.events.size();
 		if (op == "BEGIN") {
 			begin(in);
 		} else if (op == "ACTOR") {
@@ -400,6 +493,25 @@ struct Replay {
 			t.position = in.point();
 			t.inset = in.integer();
 			w.sections.at(0).tower_bonus = in.integer();
+		} else if (op == "STORE") {
+			store(in);
+		} else if (op == "MOTOR") {
+			auto &m = w.machines.at(0);
+			m.look = in.integer();
+			m.action = BattleMachine::Action(in.integer());
+			m.damage = in.integer();
+			m.tower_damage = in.integer();
+			m.flight = in.integer();
+		} else if (op == "BATTLEMENT") {
+			auto &t = w.towers.at(0);
+			t.wood = in.integer();
+			if (in.integer()) t.mode = BattleTower::MAGIC;
+		} else if (op == "INCOMING") {
+			incoming(in);
+		} else if (op == "FACTOR") {
+			if (factors <= 0) throw std::runtime_error("unexpected factor");
+			w.salvos.back().bonus_vs.push_back({uint64_t(in.integer()), in.number()});
+			--factors;
 		} else if (op == "DONE") {
 			in.done();
 			return true;
@@ -453,7 +565,7 @@ int main() {
 			done = run.read(line.substr(3));
 		}
 		if (!done || !run.cases || !run.checks || !run.events || !run.flights || !run.deaths || !run.crits ||
-				!run.breaches || !run.captures || !run.traps || !run.engines || !run.towers) {
+				!run.breaches || !run.captures || !run.traps || !run.engines || !run.towers || !run.pulses || !run.salvos || !run.work) {
 			throw std::runtime_error("incomplete recording or missing coverage");
 		}
 	} catch (const std::exception &e) {
@@ -463,5 +575,6 @@ int main() {
 	}
 	std::cout << "Exact parity: cases=" << run.cases << " checkpoints=" << run.checks
 			  << " events=" << run.events << " launches=" << run.flights << " critical=" << run.crits
-			  << " deaths=" << run.deaths << " landings=" << run.breaches << " traps=" << run.traps << "\n";
+			  << " deaths=" << run.deaths << " landings=" << run.breaches << " traps=" << run.traps
+			  << " fire-pulses=" << run.pulses << " incoming=" << run.salvos << " engine-work=" << run.work << "\n";
 }

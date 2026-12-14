@@ -53,6 +53,15 @@ struct BattleCombatRules {
 	bool aim_lead = true, morale = false, rewards = false;
 };
 
+struct BattleSiegeRules {
+	int64_t powder_damage = 0, tower_rate = 0, engine_rate = 0, tower_boost = 0;
+	int64_t tower_miss = 0, frost_ticks = 0;
+	double fire_reach = 0, powder_reach = 0, spark_reach = 0, spark_chance = 0;
+	double arcane_ward = 1, warehouse_factor = 1, crack_chance = 0, crack_share = 0, jam_chance = 0;
+	double frost_slow = 1, frost_shatter = 1, skewer_length = 0, skewer_width = 0;
+	double engine_pace = 1, engine_aim_reach = 1;
+};
+
 struct BattleDrill {
 	int64_t damage_percent = 0, flat_damage = 0, guard_percent = 0, armor = 0, aim_percent = 0;
 	int64_t crit = 0, powder_save = 0, school_crit = 0, shot_percent = 0, kill_gold = 0;
@@ -87,7 +96,8 @@ struct BattleSection {
 	godot::Vector2 center, band;
 	uint8_t occupation = 0;
 	bool captured = false, horizontal = false;
-	int64_t tower_bonus = 0;
+	int64_t tower_bonus = 0, heat_until = 0;
+	bool flammable_gate = false, front = true, open_gate = false;
 };
 
 struct BattleSquad {
@@ -118,6 +128,14 @@ struct BattleMachine {
 	double cover = 1;
 	Phase phase = APPROACH;
 	bool wood = false;
+	enum Action { ACCESS_WORK, RAM, DIG, BLAST, GATE_BLAST, LOB, BOLT, BALL, CAMP };
+	Action action = CAMP;
+	int64_t target_section = -1, marked_until = 0, moved_at = 0, ready_at = 0, shots = 0;
+	int64_t period = 0, damage = 0, tower_damage = 0, flight = 0, look = 0;
+	double speed = 0, reach = 0, march_speed = 1;
+	BattleKey aim;
+	godot::Vector2 goal;
+	bool ordered = false;
 };
 
 struct BattleTower {
@@ -125,6 +143,14 @@ struct BattleTower {
 	int64_t section = -1, hp = 0, struck_until = 0, heat_until = 0;
 	bool inset = false, wood = false;
 	godot::Vector2 position;
+	enum Mode { RAPID, PIERCE, BALL, SPLASH, SKEWER, CATAPULT, TAR, FROST, FIRE, MAGIC, SUPPORT };
+	Mode mode = SUPPORT;
+	bool rotating = false, gun = false, on_field = false, masked = false, sector = false;
+	int64_t base_damage = 0, damage = 0, period = 0, powder = 0, ready_at = 0, shock = 0, look = 0, aim = 0;
+	double reach = 0, splash = 0, pierce = 1, arc_cos = -1;
+	double engine_bonus = 1, engine_factor = 1, spotting_power = 0, spotting_reach = 0;
+	godot::Vector2 facing, outward;
+	std::vector<BattleDefinition::Bonus> bonus_vs;
 };
 
 struct BattleTrap {
@@ -134,11 +160,25 @@ struct BattleTrap {
 	int64_t hp = 0, ready_at = 0, heat_until = 0, period = 0, damage = 0;
 	godot::Vector2 position;
 	double reach = 0, speed = 1;
-	bool wood = false;
+	bool wood = false, field = false;
+};
+
+struct BattleSalvo {
+	enum Kind { AREA, WALL, TOWER, MACHINE, RICOCHET };
+	enum Effect { NONE, TAR, FROST, FIRE };
+	Kind kind = AREA;
+	Effect effect = NONE;
+	BattleKey target, section;
+	godot::Vector2 origin, point, skewer_from;
+	int64_t team = 0, start = 0, due = 0, damage = 0, shock = 0, look = 0;
+	double pierce = 1, radius = 0, elevation = 0, weapon_side = 0;
+	bool bounces = false, lob = false, arrow = false, skewer = false;
+	std::vector<BattleDefinition::Bonus> bonus_vs;
 };
 
 struct BattleNotice {
-	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED };
+	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
+		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST };
 	Kind kind;
 	int64_t section;
 };
@@ -181,6 +221,11 @@ struct BattleState {
 	int64_t tick = 0;
 	uint64_t rng_state = 0, rng_inc = (1442695040888963407ULL << 1) | 1;
 	BattleCombatRules combat;
+	BattleSiegeRules siege_rules;
+	godot::Vector2 powder_position;
+	int64_t powder_hp = 0, powder_heat = 0, defender_powder = 0;
+	bool warehouse_lost = false;
+	std::vector<BattleSalvo> salvos;
 	std::vector<BattleDefinition> definitions;
 	std::vector<BattleActor> actors;
 	std::vector<BattleSection> sections;
