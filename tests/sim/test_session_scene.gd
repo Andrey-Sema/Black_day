@@ -122,7 +122,7 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	_order_at(BattleSpace.project(point))
 	await _frames(2)
 	assert_eq(scene.replay.commands.size(), 2)
-	scene.runner.start(15)
+	scene.runner.start(14)
 	scene.runner.collect()
 	await _frames(2)
 	assert_true(army[0].anchor != start)
@@ -130,14 +130,18 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	var before := scene.runner.live.owner.snapshot()
 	scene._hud.action_requested.emit(&"stance_aggressive")
 	await _frames(2)
-	assert_eq(scene.replay.commands.size(), 2)
-	assert_eq(w._pending.size(), 0)
+	assert_eq(scene.replay.commands.size(), 3)
+	assert_eq(w._pending.size(), 1)
 	assert_true(scene.runner.live.owner.snapshot() == before)
+	scene.runner.start(1)
+	scene.runner.collect()
+	for id in ids:
+		assert_eq(w.get_squad(id).stance, SimSquad.Stance.AGGRESSIVE)
 	scene._hud.action_requested.emit(&"attack_move")
 	await _frames(1)
 	_order_at(BattleSpace.project(point + Vector2(-48.125, 61.375)))
 	await _frames(2)
-	assert_eq(scene.replay.commands.size(), 3)
+	assert_eq(scene.replay.commands.size(), 4)
 	scene.runner.start(12)
 	scene.runner.collect()
 	await _frames(2)
@@ -147,20 +151,29 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	await _frames(2)
 	scene.runner.start(3)
 	scene.runner.collect()
-	assert_eq(scene.replay.commands.size(), 4)
+	assert_eq(scene.replay.commands.size(), 5)
 	for id in ids:
 		assert_eq(w.get_squad(id).formation, FormationDef.Kind.LOOSE)
 	var foe := w.allied_squads(0)[0].members[0]
 	var foot := BattleSpace.project(foe.pos, foe.z)
 	_order_at(BattleSpace.body_rect(foe, foot).get_center())
 	await _frames(2)
-	scene.runner.start(5)
+	scene.runner.start(2)
 	scene.runner.collect()
-	assert_eq(scene.replay.commands.size(), 5)
+	assert_eq(scene.replay.commands.size(), 6)
 	assert_true(scene.replay.commands.back() is AttackCommand)
 	for id in ids:
 		assert_eq(w.get_squad(id).order, SimSquad.Order.ATTACK)
 		assert_true(w.get_squad(id).order_target_id > 0)
+	Input.action_press(&"add_to_selection")
+	_order_at(BattleSpace.project(point))
+	Input.action_release(&"add_to_selection")
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 7)
+	scene.runner.start(3)
+	scene.runner.collect()
+	for id in ids:
+		assert_eq(w.get_squad(id).order_queue.size(), 1)
 	assert_eq(w.cpp_ticks, 55)
 	assert_empty(w.validate())
 	scene._save_battle()
@@ -179,9 +192,12 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 		return
 	var resumed := scene.world
 	assert_eq(resumed.tick, 55)
+	for id in ids:
+		assert_eq(resumed.get_squad(id).order_queue.size(), 1)
+		assert_eq(resumed.get_squad(id).stance, SimSquad.Stance.AGGRESSIVE)
 	assert_eq(resumed.cpp_ticks, 55)
 	assert_true(resumed.cpp_generation > w.cpp_generation)
-	assert_eq(scene.replay.commands.size(), 5)
+	assert_eq(scene.replay.commands.size(), 7)
 	assert_eq(BattleSave.Proof.claim(resumed), save.checksum)
 	assert_empty(resumed.validate())
 	assert_eq(scene.runner.collect().size(), 0)
@@ -194,9 +210,67 @@ func _orders_and_restore(w: SimWorld, path: String) -> void:
 	# Disabling opt-in before loading uses the original replay, never a second
 	# solver during the preceding native job.
 	scene._save_battle()
+	# Successful resume consumes its file. Use two normal writes so neither
+	# route relies on a stale journal entry left by the other.
+	var fallback := path + ".gd_reference"
+	assert_eq(
+		BattleSave.write(
+			resumed,
+			scene.replay,
+			0,
+			CampaignCodec.encode(scene._campaign.state),
+			scene._campaign.retry,
+			fallback,
+			PROFILE
+		),
+		OK
+	)
 	scene.experimental_assault = false
-	assert_true(scene._load_battle(path, true))
+	assert_true(scene._load_battle(fallback, true))
 	await _frames(2)
 	assert_true(scene.runner.live == null)
 	assert_eq(scene.world.tick, 58)
 	assert_eq(scene.world.checksum(), expected.checksum())
+
+	# After a second load in the same scene the input log still belongs to the
+	# original world. Cancel the Shift route with an ordinary HUD retreat.
+	scene.experimental_assault = true
+	if not scene._load_battle(path, true) or scene.runner.live == null:
+		fail("late reload not owned by C++")
+		return
+	await _frames(2)
+	var sim := scene.runner
+	var current := scene.world
+	scene.selection.select_ids(ids)
+	await _frames(2)
+	scene._hud.action_requested.emit(&"retreat")
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 8)
+	sim.start(1)
+	sim.collect()
+	for id in ids:
+		assert_eq(current.get_squad(id).order_queue.size(), 0)
+		assert_eq(current.get_squad(id).order, SimSquad.Order.RETREAT)
+	scene._hud.action_requested.emit(&"stance_defensive")
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 9)
+	sim.start(1)
+	sim.collect()
+	assert_eq(current.cpp_ticks, 60)
+	for id in ids:
+		assert_eq(current.get_squad(id).stance, SimSquad.Stance.DEFENSIVE)
+	assert_true(expected.queue_command(scene.replay.commands[7]))
+	expected.step()
+	assert_true(expected.queue_command(scene.replay.commands[8]))
+	sim.start(current.siege.assault_end - current.tick)
+	while not sim.is_ready():
+		await tree.process_frame
+	await _frames(5)
+	while expected.tick < current.cpp_ticks and expected.get_winner() == SimWorld.NO_WINNER:
+		expected.step()
+	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
+	assert_eq(current.cpp_ticks, current.siege.assault_end)
+	assert_true(BattleSave.Proof.matches(expected, BattleSave.Proof.claim(current)))
+	assert_eq(scene._campaign.state.day, 2)
+	assert_eq(scene._campaign.state.phase, CampaignState.Phase.MORNING)
+	assert_true(scene.runner.live == null)

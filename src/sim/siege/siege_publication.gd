@@ -10,6 +10,8 @@ const WIDTHS := {
 	"squads": 26,
 	"intents": 7,
 	"stances": 3,
+	"postures": 3,
+	"pending": 8,
 	"modules": 2,
 	"path": 2,
 	"sections": 5,

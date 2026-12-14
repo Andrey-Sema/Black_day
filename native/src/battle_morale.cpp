@@ -224,6 +224,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		m.post_point = s.anchor;
 		s.facing = -front_of(s);
 		auto &o = orders[i];
+		o.next.clear();
 		o.turn = {};
 		o.mount = o.task = o.target = o.focus = -1;
 		o.detour = 0;
@@ -308,6 +309,7 @@ bool NativeSiegeSession::Core::rally(size_t i, Vec centre) {
 	s.facing = front_of(s);
 	auto &o = orders[i];
 	o.turn = {};
+	o.hold_point = !s.team;
 	o.mode = s.team == 0 ? 2 : 0;
 	if (s.team != 0) return true;
 	if (m.post >= 0 && w.sections[size_t(m.post)].hp > 0) {

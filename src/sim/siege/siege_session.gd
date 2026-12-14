@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v20. Never switch solvers after tick one.
+## Experimental owner ABI v21. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -24,12 +24,19 @@ enum Command {
 	LINE_MOVE,
 	LINE_ATTACK,
 	SELECT_TARGET,
-	SET_RANKS
+	SET_RANKS,
+	LINE_RETREAT,
+	SET_STANCE,
+	NEXT_LINE,
+	NEXT_ASSAULT,
+	NEXT_RETREAT,
+	NEXT_TARGET,
+	SQUAD_BATCH
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 20
+const VERSION: int = 21
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")

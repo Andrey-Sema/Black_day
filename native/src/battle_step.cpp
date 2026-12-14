@@ -144,12 +144,19 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		return;
 	}
 	if (!expedition.enabled && o.seeking && decide && storm_keep(i)) return;
+	const bool promoted = decide && !o.active() && !o.next.empty();
+	if (promoted) {
+		start_order(i,o.next.front());
+		o.next.erase(o.next.begin());
+	}
 	if (o.focus > 0) {
 		fight(i, decide);
+		if (promoted) s.think_now = true;
 		return;
 	}
 	if (o.marching) {
 		march(i, decide);
+		if (promoted) s.think_now = true;
 		return;
 	}
 	if (decide) {
@@ -172,6 +179,11 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	if (o.seeking) {
 		if (o.target > 0) fight(i, decide);
 		else march(i, decide);
+		if (promoted) s.think_now = true;
+		return;
+	}
+	if (o.stance != 2) {
+		autonomous(i,decide);
 		return;
 	}
 	if (!decide) return;
@@ -190,7 +202,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	const auto &d = roster[size_t(a.def_id)];
 	const double width = s.wall_section < 0 ? double(o.files) * formation_spacing(i,d) :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
-	const double reach = (ranged || o.seeking || o.patrol || o.wave.lane >= 0) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
+	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
@@ -235,7 +247,7 @@ int64_t NativeSiegeSession::Core::choose(const BattleActor &a, int64_t target) {
 	}
 	double reach = (ranged ? 22.0 : d.reach + max_radius) + a.radius;
 	const auto group = size_t(a.squad_id-1);
-	if (!ranged && (orders[group].wave.lane >= 0 || orders[group].patrol || orders[group].risen)) {
+	if (!ranged && (orders[group].stance != 2 || orders[group].wave.lane >= 0 || orders[group].patrol || orders[group].risen)) {
 		reach += 50;
 		const auto mode = orders[group].mode;
 		const bool flanking = motion[size_t(a.key.id-1)].flank_until > w.tick;
@@ -465,7 +477,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		a.target_id = focused(a, o.focus);
 		target = alive(a.target_id);
 	} else if (due(w.tick, a.key.id, 10) || (!target && (a.target_id != -1 ||
-			(!ranged && ((o.wave.lane < 0 && !o.patrol && !o.risen) || o.mode == 1 || o.mode == 3))))) {
+			(!ranged && ((o.stance == 2 && o.wave.lane < 0 && !o.patrol && !o.risen) || o.mode == 1 || o.mode == 3))))) {
 		a.target_id = choose(a, o.target);
 		target = alive(a.target_id);
 	}
@@ -508,7 +520,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 	} else if (ranged) {
 		m.moving = !follow(i, point);
 		if (!m.moving && !assault(i, attacking)) return false;
-	} else if (target && (o.focus > 0 || o.seeking || o.patrol || o.risen || o.wave.lane >= 0) && o.mode != 3 && a.z == target->z &&
+	} else if (target && (o.stance != 2 || o.focus > 0 || o.seeking || o.patrol || o.risen || o.wave.lane >= 0) && o.mode != 3 && a.z == target->z &&
 			!((d.tags & BattleEvents::BRACE) && (w.definitions[size_t(target->def_id)].tags & BattleEvents::CAVALRY)) &&
 			!map.blocked(a.position, target->position, a.z)) {
 		m.moving = !approach(i, *target, point);
@@ -526,9 +538,13 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
-	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS))
+	if (!commands.is_empty() && commands[0] == SQUAD_BATCH)
+		return squad_batch(commands,false);
+	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||
+				commands[0] == SET_STANCE || commands[0] == NEXT_TARGET))
 		return selection(commands, false);
-	if (!commands.is_empty() && (commands[0] == LINE_MOVE || commands[0] == LINE_ATTACK))
+	if (!commands.is_empty() && (commands[0] == LINE_MOVE || commands[0] == LINE_ATTACK ||
+				commands[0] == LINE_RETREAT || (commands[0] >= NEXT_LINE && commands[0] <= NEXT_RETREAT)))
 		return line_move(commands, false);
 	const bool imported_order = expedition.imported && !commands.is_empty();
 	const bool opening = imported_order && ((w.tick == 0 && commands[0] != BUILD_CAMP) ||
@@ -576,11 +592,17 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
-		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS) {
+		if (commands[i] == SQUAD_BATCH) {
+			if (!squad_batch(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
+		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS ||
+				commands[i] == SET_STANCE || commands[i] == NEXT_TARGET) {
 			if (!selection(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
-		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK) {
+		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK ||
+				commands[i] == LINE_RETREAT || (commands[i] >= NEXT_LINE && commands[i] <= NEXT_RETREAT)) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
@@ -618,6 +640,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			TalkTurn(talk,w,bodies).heard(size_t(id-1),op == RETREAT);
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
+			o.next.clear();
 			o.focus = commands[2];
 			o.marching = o.direct = o.every_tick = o.seeking = o.retreat = false;
 			o.target = -1;
@@ -626,6 +649,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		}
 		if (op == MARCH_KEEP || op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
 			auto &o = orders[size_t(id - 1)];
+			o.next.clear();
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
 			o.keep_priority = o.seeking && expedition.imported;

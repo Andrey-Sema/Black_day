@@ -165,12 +165,15 @@ void NativeSiegeSession::Core::march(size_t i, bool decide) {
 			if (decide) {
 				o.mode = 2;
 				o.marching = o.direct = o.seeking = o.retreat = false;
+				o.hold_point = true;
 				s.facing = o.facing;
 			}
 		} else if (decide) {
 			bool engaged = false;
 			for (const auto &key : s.members) engaged |= w.actors[size_t(key.id - 1)].engaged_ticks > 0;
 			if (o.progress.stalled(s.anchor, s.previous, o.destination, elapsed, engaged)) {
+				o.next.clear();
+				o.hold_point = true;
 				s.think_now = true;
 				o.mode = 2;
 				o.marching = o.direct = o.seeking = o.retreat = false;

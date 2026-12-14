@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 20; }
+	int64_t owner_version() const { return 21; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -52,8 +52,17 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH };
+	struct Intent {
+		godot::Vector2 point, facing;
+		int64_t focus = -1;
+		bool seeking = false, retreat = false, keep_priority = false;
+	};
 	struct Orders {
+		std::vector<Intent> next;
+		bool active() const { return marching || seeking || focus > 0; }
+		int stance = 2;
+		bool hold_point = false;
 		NativeDefense::Order wave;
 		BattleTravelProgress progress;
 		bool squeezing = false, rejoining = false;
@@ -258,6 +267,10 @@ private:
 		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
 		bool storm_keep(size_t i);
+		void issue(size_t i, const Intent &next, bool queued);
+		void start_order(size_t i, const Intent &next);
+		void autonomous(size_t i, bool decide);
+		bool squad_batch(const I &p, bool apply);
 		bool line_move(const I &p, bool apply);
 		struct Layout { double spacing=1, speed=1, cover=1; };
 		Layout layouts[3];
