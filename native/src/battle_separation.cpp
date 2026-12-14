@@ -95,9 +95,10 @@ bool NativeSiegeSession::Core::separate() {
 		auto &s = w.squads[size_t(a.squad_id - 1)];
 		const auto from = a.position;
 		const auto to = (from + m.shoved).clamp(w.combat.field_min, w.combat.field_max);
-		// The only elevated units admitted by this owner have a fixed rampart slot.
-		if (a.z > 0 && s.wall_section >= 0) continue;
-		auto moved = flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius);
+		// Only defenders have fixed slots. Climbers share the standing walk.
+		const bool high = a.z > 0 && s.wall_section >= 0;
+		if (high && s.team == 0) continue;
+		auto moved = high ? map.walk(a.position, to, a.radius) : (flies(a) ? to : map.slide(from, map.step(from, to, a.radius), a.radius));
 		if (!flies(a) && a.z <= 0) moved = water.step(from, moved, a.radius);
 		if (moved == from) continue;
 		if (a.still_ticks > 0) s.settled = false;

@@ -299,6 +299,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		)
 	if w.assault_player != null:
 		var e := w.assault_player
+		out.append(e.field_camp.spent)
+		out.append(e.field_camp.powder_left)
+		for name in StoryFieldCamp.BUILDINGS:
+			var work: SiegeMachine = e.field_camp.entries.get(name)
+			out.append(work.id if work != null else 0)
 		out.append(e.engine_purchases)
 		out.append_array(PackedInt64Array([e.gold_left(), e.spent, e.room_left(), e.hired.size()]))
 		for hired in e.hired:
@@ -308,4 +313,12 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				var task: SiegeTask = w.siege.tasks.get(id)
 				out.append(id)
 				out.append(task.target if task != null else -1)
+		for part in f.segments:
+			out.append(int(part.captured))
+		for s in w.squads:
+			out.append_array(
+				PackedInt64Array(
+					[s.climb_machine, s.climb_at, s.wall_since, s.wall_place, s.engine_ready]
+				)
+			)
 	return out

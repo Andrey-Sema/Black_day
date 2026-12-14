@@ -20,9 +20,9 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 9; }
+	int64_t owner_version() const { return 10; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
-			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign);
+			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access);
 	bool step(int64_t generation, int64_t tick, const I &commands);
 	I snapshot() const;
 	godot::Dictionary frame() const;
@@ -40,7 +40,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP };
 	struct Orders {
 		BattleTravelProgress progress;
 		bool squeezing = false, rejoining = false;
@@ -113,7 +113,7 @@ private:
 		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
-				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign);
+				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access);
 		bool emplacements(const F &data);
 		bool warfare();
 		struct Lane {
@@ -125,7 +125,17 @@ private:
 		bool mount(const F &data);
 		bool occupy(size_t index, size_t section, Lane &lane);
 		bool return_to_post(size_t index);
-		bool dismount(BattleSquad &squad, BattleSection &section);
+		bool dismount(BattleSquad &squad, BattleSection &section, bool inside = false);
+		struct Access {
+			double reach = 0, gap = 0, wait = 0, spacing = 0;
+			int limit = 0;
+			int64_t delay = 0, exit = 0, response = 0, push_delay = 0, cooldown = 0;
+		} ladder;
+		bool configure_access(const F &access);
+		const BattleMachine *entrance(size_t index, godot::Vector2 point) const;
+		bool access_order(size_t index, godot::Vector2 point) const;
+		bool step_access(size_t index);
+		void board(size_t index, const BattleSection &section);
 		void idle_engine_fire(size_t i);
 		double wall_reach = 0, troop_factor = 0, arrow_travel = 0;
 		bool hardware(const F &data, int64_t cursor);
@@ -135,6 +145,22 @@ private:
 		bool definitions(const F &data);
 		bool spawn(const F &data);
 		bool enlist(size_t type, godot::Vector2 anchor, int64_t count);
+		struct Camp {
+			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
+			int64_t price[COUNT] = {}, ids[COUNT] = {};
+			int64_t spent = 0, stock = 0, shipment = 0, delivery = 0, cap = 0;
+			int64_t hp = 0, heal = 0, repair = 0, preferred = 0, look = 0;
+			double radius = 0, gap = 0;
+			godot::Vector2 size;
+			std::vector<int64_t> max_hp;
+		} camp_works;
+		bool configure_camp(const double *data);
+		bool can_build(int64_t kind, godot::Vector2 point);
+		void build(size_t kind, godot::Vector2 point, bool prepaid = false);
+		bool restore_camp(const double *sites, size_t count);
+		const BattleMachine *building(size_t kind) const;
+		bool covers(godot::Vector2 point, double body_radius) const;
+		void support_camp();
 		struct Expedition {
 			struct Offer { size_t type; int64_t cost, baseline; };
 			std::vector<Offer> offers;

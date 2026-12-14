@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v9, not a mode switch on an existing SimWorld.
+## Experimental owner ABI v10, not a mode switch on an existing SimWorld.
 ## A refused start may use a fresh reference battle. Never switch after tick one.
 enum Command {
 	OPEN = 1,
@@ -19,12 +19,13 @@ enum Command {
 	HIRE,
 	ADVANCE_ENGINE,
 	HOLD_ENGINE,
-	BUY_ENGINE
+	BUY_ENGINE,
+	BUILD_CAMP
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 9
+const VERSION: int = 10
 const Magic = preload("res://src/sim/siege/siege_session_magic.gd")
 const Care = preload("res://src/sim/siege/siege_session_morale.gd")
 const Water = preload("res://src/sim/siege/siege_session_water.gd")
@@ -322,12 +323,77 @@ static func _expedition(world: SimWorld, roster: Array, works: Dictionary) -> Pa
 	packet.append(world.db.siege.number("melee_engine_damage"))
 	packet.append(world.db.rules.troops.response_ticks)
 	packet.append(patrols.size())
+	return _encode_camp(world, config, packet)
+
+
+static func _encode_camp(
+	world: SimWorld, config: Dictionary, packet: PackedFloat64Array
+) -> PackedFloat64Array:
+	var rules := world.db.rules.camp
+	var policy: Variant = config.get("policy", ExpeditionDirector.Plan.RAID)
+	if (
+		not policy is int
+		or policy < ExpeditionDirector.Plan.RAID
+		or policy >= ExpeditionDirector.COUNT
+	):
+		return PackedFloat64Array()
+	var preferred := ExpeditionDirector.TARGETS[(policy as int) - ExpeditionDirector.Plan.RAID]
+	var shop := StoryFieldCamp.new(world.db, true)
+	for kind in StoryFieldCamp.BUILDINGS:
+		packet.append(shop.offers[kind])
+	packet.append_array(
+		PackedFloat64Array(
+			[
+				StoryFieldCamp.SIZE.x,
+				StoryFieldCamp.SIZE.y,
+				FieldWorks.DETOUR_MARGIN,
+				rules.building_hp,
+				rules.field_support_radius,
+				rules.field_heal,
+				rules.field_engine_repair,
+				rules.field_powder_delivery,
+				world.db.rules.economy.warehouse_powder,
+				world.db.rules.economy.powder_shipment,
+				StoryFieldCamp.BUILDINGS.find(preferred),
+				(&"camp_works").hash()
+			]
+		)
+	)
+	if not config.has("inherited"):
+		packet.append(0)
+		return packet
+	var front: Dictionary = config.inherited
+	var layout: Variant = ExpeditionPlan.read(front.get("camp"), world.siege.fortress)
+	if front.size() != 2 or layout == null or not front.get("camp_hp") is Dictionary:
+		return PackedFloat64Array()
+	var health: Dictionary = front.camp_hp
+	var sites: Dictionary = layout
+	if sites.size() != health.size():
+		return PackedFloat64Array()
+	for kind: StringName in sites:
+		var hp: Variant = health.get(String(kind))
+		if not hp is int or hp < 1 or hp > rules.building_hp:
+			return PackedFloat64Array()
+		var at: Vector2 = sites[kind]
+		packet.append_array(
+			PackedFloat64Array([StoryFieldCamp.BUILDINGS.find(kind), at.x, at.y, hp])
+		)
+	packet.append(sites.size())
 	return packet
 
 
 static func _valid_offers(world: SimWorld, config: Dictionary) -> bool:
 	if (
-		config.size() != 3 + int(config.has("patrols"))
+		(
+			config.size()
+			!= (
+				3
+				+ int(config.has("patrols"))
+				+ int(config.has("policy"))
+				+ int(config.has("inherited"))
+			)
+		)
+		or not config.get("inherited", {}) is Dictionary
 		or not config.get("patrols", []) is Array
 		or not config.get("gold") is int
 		or not config.get("room") is int
@@ -464,7 +530,8 @@ static func start(
 			guards,
 			care,
 			spellbook,
-			campaign
+			campaign,
+			preload("res://src/sim/siege/siege_session_access.gd").encode(world)
 		)
 	):
 		return null

@@ -124,6 +124,7 @@ struct BattleSquad {
 	bool hunter = false;
 	BattleDrill drill;
 	int64_t wall_section = -1;
+	int64_t climb_machine = -1, climb_at = 0, wall_since = 0, engine_ready = 0;
 	std::vector<int64_t> wall_modules, wall_walk_path;
 	std::vector<BattleKey> members;
 };

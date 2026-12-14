@@ -26,7 +26,9 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 	assault.director = ExpeditionDirector.new(ExpeditionDirector.Plan.LINE, 0)
 	var cfg: Dictionary = works.expedition
 	if cfg.has("patrols"):
-		assault.director = ExpeditionDirector.new(ExpeditionDirector.Plan.RAID, 0)
+		assault.director = ExpeditionDirector.new(
+			cfg.get("policy", ExpeditionDirector.Plan.RAID) as int, 0
+		)
 		assault.director.patrols.assign(cfg.patrols as Array)
 	assault.vigor = -1
 	assault.room = works.expedition.room
@@ -36,10 +38,14 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 	for kind in SiegeSession.ENGINES:
 		assault.engine_offers[kind] = db.rules.director.engine_cost.get(String(kind), 0)
 	w.assault_player = assault
+	if works.has("powder"):
+		w.supplies = BattleSupplies.new({"powder": works.powder}, db.rules.economy)
 	if works.get("morale", false):
 		w.morale = BattleMorale.new()
 	for m: Array in works.get("machines", []):
 		w.siege.add_machine(m[1] as StringName, m[0] as int, m[2] as Vector2)
+	if cfg.has("inherited"):
+		ExpeditionFront.restore_camp(w, cfg.inherited as Dictionary)
 	for row: Array in rows:
 		var s := w.spawn_squad(
 			row[0] as StringName,
@@ -51,6 +57,8 @@ func _reference(db: GameDB, rows: Array, works: Dictionary) -> SimWorld:
 		s.stance = SimSquad.Stance.HOLD_GROUND
 		if s.id in assault.director.patrols:
 			s.stance = SimSquad.Stance.AGGRESSIVE
+	for injury: Array in works.get("wounds", []):
+		w.get_unit(injury[0] as int).hp = injury[1] as int
 	return w
 
 
@@ -86,6 +94,10 @@ func _trial(rows: Array, works: Dictionary, actions: Dictionary, ticks: int) -> 
 			match command[0]:
 				C.HIRE:
 					input = AssaultPlayerCommand.hire(t, TYPES[id])
+				C.BUILD_CAMP:
+					input = AssaultPlayerCommand.build_camp(
+						t, StoryFieldCamp.BUILDINGS[id], Vector2(command[2], command[3])
+					)
 				C.BUY_ENGINE:
 					input = AssaultPlayerCommand.hire_engine(t, SiegeSession.ENGINES[id])
 				C.ADVANCE_ENGINE:
@@ -249,4 +261,107 @@ func test_sortie_targets_nearest_machine_and_reassigns_after_kill() -> void:
 	config.machines = [[2, &"ram", Vector2(1800, 275)], [2, &"ram", Vector2(1730, 275)]]
 	var w := _trial(rows, config, {}, 1100)
 	assert_true(w.siege.machines[1].hp == 0)
+	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)
+
+
+func test_camp_supports_resupply_wounded_and_reinforcements() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [[&"militia", 0, Vector2(540, 330), 1], [&"archer", 1, Vector2(2540, 260), 1]]
+	var works := _config(30000)
+	works.powder = 0
+	works.morale = true
+	works.wounds = [[2, 20]]
+	var actions := {
+		1: [C.BUILD_CAMP, 3, 2640, 254],
+		2: [C.BUILD_CAMP, 1, 2430, 254],
+		3: [C.BUILD_CAMP, 2, 2430, 400],
+		4: [C.BUILD_CAMP, 0, 2760, 350],
+		6: [C.HIRE, 0]
+	}
+	var w := _trial(rows, works, actions, 91)
+	assert_true(w.supplies.powder > 0)
+	assert_true(w.get_unit(2).hp > 20)
+	assert_eq(w.assault_player.field_camp.entries.size(), 4)
+	assert_eq(w.assault_player.hired.size(), 1)
+
+
+func test_three_director_policies_prefer_their_building_over_the_closest_engine() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [
+		[&"swordsman", 0, Vector2(2160, 335), 8], [&"militia", 1, Vector2(2970, 126), 1]
+	]
+	for policy in range(ExpeditionDirector.Plan.RAID, ExpeditionDirector.COUNT):
+		var works := _config(30000)
+		var config: Dictionary = works.expedition
+		config.patrols = [1]
+		config.policy = policy
+		works.powder = 0
+		works.machines = [[2, &"ram", Vector2(2250, 330)]]
+		var actions := {
+			1: [C.BUILD_CAMP, 2, 2370, 230],
+			2: [C.BUILD_CAMP, 3, 2490, 336],
+			3: [C.BUILD_CAMP, 0, 2370, 412]
+		}
+		var w := _trial(rows, works, actions, 420)
+		var name := ExpeditionDirector.TARGETS[policy - ExpeditionDirector.Plan.RAID]
+		var work: SiegeMachine = w.assault_player.field_camp.entries.get(name)
+		if work == null:
+			fail("absent building")
+			return
+		assert_true(work.hp < work.max_hp)
+		assert_eq(w.siege.machines[0].hp, w.siege.machines[0].max_hp)
+
+
+func test_reject_blocked_sites_wrong_cost_and_existing_buildings() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [[&"militia", 0, Vector2(540, 330), 1], [&"archer", 1, Vector2(2540, 260), 1]]
+	var owner := SiegeSession.start(
+		GameDB.load_default(20), 149, GEN, rows, 500, true, _config(30000)
+	)
+	if owner == null:
+		fail("start")
+		return
+	assert_true(owner.step(PackedInt64Array([C.BUILD_CAMP, 0, 2390, 400])))
+	var old := owner.snapshot()
+	for cmd: Array in [
+		[C.BUILD_CAMP, 1, 2540, 260],
+		[C.BUILD_CAMP, 2, 2400, 390],
+		[C.BUILD_CAMP, 0, 2730, 345],
+		[C.BUILD_CAMP, 1, 1200, 250],
+		[C.HOLD_ENGINE, 1],
+		[C.BUILD_CAMP, -1, 2670, 300]
+	]:
+		assert_false(owner.step(PackedInt64Array(cmd)))
+		assert_true(owner.snapshot() == old)
+
+
+func test_supplied_expedition_ends_instead_of_entering_night() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [[&"militia", 0, Vector2(540, 330), 1], [&"archer", 1, Vector2(2540, 260), 1]]
+	var config := _config(30000)
+	config.powder = 0
+	var w := _trial(rows, config, {1: [C.BUILD_CAMP, 3, 2680, 254]}, 1505)
+	assert_eq(w.tick, 1500)
+	assert_eq(w.siege.winner, 0)
+	assert_eq(w.siege.phase, SiegeBattle.Phase.FINISHED)
+
+
+func test_inherited_workshop_keeps_damage_and_does_not_charge_twice() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var rows: Array = [
+		[&"swordsman", 0, Vector2(2110, 325), 8], [&"militia", 1, Vector2(2970, 126), 1]
+	]
+	var works := _config(30000)
+	var config: Dictionary = works.expedition
+	config.patrols = [1]
+	config.inherited = {"camp": {"workshop": [2350.0, 320.0]}, "camp_hp": {"workshop": 2}}
+	works.machines = [[2, &"ram", Vector2(2250, 330)]]
+	var w := _trial(rows, works, {}, 740)
+	assert_eq(w.assault_player.spent, 0)
+	assert_eq(w.siege.machines[1].hp, 0)
 	assert_true(w.siege.machines[0].hp < w.siege.machines[0].max_hp)

@@ -30,24 +30,24 @@ enum Stat { TEAM, HP, ARMOR, RADIUS, SIGHT, INTERVAL, DAMAGE, BACKUP, KIND, CRIT
 void NativeSiegeSession::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("owner_version"), &NativeSiegeSession::owner_version);
 	ClassDB::bind_method(D_METHOD("bootstrap", "header", "rules", "layout", "sections",
-			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign"), &NativeSiegeSession::bootstrap);
+			"definitions", "actors", "siege", "garrison", "care", "spellbook", "campaign", "access"), &NativeSiegeSession::bootstrap);
 	ClassDB::bind_method(D_METHOD("step", "generation", "tick", "commands"), &NativeSiegeSession::step);
 	ClassDB::bind_method(D_METHOD("snapshot"), &NativeSiegeSession::snapshot);
 	ClassDB::bind_method(D_METHOD("frame"), &NativeSiegeSession::frame);
 }
 
 bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &layout,
-		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign) {
+		const I &sections, const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access) {
 	if (core_.w.mode != BattleState::Mode::PROPOSAL) return false;
 	Core fresh;
-	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign)) return false;
+	if (!fresh.initialize(header, rules, layout, sections, definitions, actors, siege, garrison, care, spellbook, campaign, access)) return false;
 	core_ = std::move(fresh);
 	return true;
 }
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
-		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign) {
-	if (h.size() != 8 || h[0] != 9 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access) {
+	if (h.size() != 8 || h[0] != 10 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -113,7 +113,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	if (max_radius <= 0 || wall_rate <= 0 || wall_rate > 10 || r.crit_cap > 100 ||
 			r.crit_armor_ignore < 0 || r.crit_armor_ignore > 1 || r.crit_armor_guard < 0 ||
 			r.shield_projectile_factor <= 0 || r.shield_projectile_factor > 10) return false;
-	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) || !configure_expedition(campaign)) return false;
+	if (!walls(sections) || !definitions(defs) || !spawn(actors) || !emplacements(siege) || !mount(garrison) || !configure_morale(care) || !configure_magic(spellbook) || !configure_expedition(campaign) || !configure_access(access)) return false;
 	if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -255,7 +255,7 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 	const auto &w = core_.w;
 	if (generation <= 0 || w.generation != uint64_t(generation) ||
 			w.mode != BattleState::Mode::AUTHORITATIVE || w.aborted ||
-			core_.winner == 1 || (core_.winner == 0 && w.tick >= core_.night_end) || tick != w.tick + 1) {
+			core_.winner == 1 || (core_.winner == 0 && (w.supplies >= 0 || w.tick >= core_.night_end)) || tick != w.tick + 1) {
 		++rejected_;
 		return false;
 	}
@@ -286,7 +286,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.insert(values.end(), list);
 	};
 	put({owner_version(), int64_t(w.generation), w.tick, int64_t(w.rng_state), c.winner,
-			c.winner < 0 ? 0 : (c.winner == 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.latches[size_t(c.gate)].leaves, c.latches[size_t(c.gate)].raised,
+			c.winner < 0 ? 0 : (c.winner == 0 && w.supplies < 0 && w.tick < c.night_end ? 1 : 2), c.night_end, c.latches[size_t(c.gate)].leaves, c.latches[size_t(c.gate)].raised,
 			c.keep_hp, c.held, c.night_repair, w.powder_hp, w.powder_heat,
 			int64_t(w.sections.size())});
 	for (const auto &s : w.sections) put({s.hp, s.heat_until});
@@ -381,9 +381,19 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (w.combat.rewards) put({w.supplies,w.powder_spent,w.warehouse_lost,w.kills,w.bounty,w.crystals,w.shooter_gold});
 	if (c.expedition.enabled) {
 		const auto &e = c.expedition;
+		const auto &camp = c.camp_works;
+		put({camp.spent, camp.stock});
+		for (auto id : camp.ids) values.push_back(id);
 		put({e.bought, e.gold - e.spent, e.spent, e.room - int64_t(e.hired.size()), int64_t(e.hired.size())});
 		values.insert(values.end(), e.hired.begin(), e.hired.end());
 		for (const auto i : e.patrols) put({int64_t(i + 1), w.squads[i].members.empty() ? -1 : c.orders[i].task});
+	}
+	if (c.expedition.enabled) {
+		for (const auto &part : w.sections) put({part.captured ? 1 : 0});
+		for (size_t j = 0; j < w.squads.size(); ++j) {
+			const auto &s = w.squads[j];
+			if (!s.members.empty()) put({s.climb_machine, s.climb_at, s.wall_since, c.orders[j].wall_place, s.engine_ready});
+		}
 	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));

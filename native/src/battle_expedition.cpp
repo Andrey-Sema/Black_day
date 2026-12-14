@@ -10,12 +10,16 @@ using Machine = BattleMachine;
 bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
 	// After troop offers: field margin and three (price, machine template) rows.
-	if (p.size() < 3) return false;
-	const auto count = p[p.size() - 1], response = p[p.size() - 2], factor = p[p.size() - 3];
+	if (p.size() < 17 || !(p[p.size() - 1] >= 0 && p[p.size() - 1] <= Camp::COUNT &&
+			p[p.size() - 1] == std::floor(p[p.size() - 1]))) return false;
+	const auto inherited = int64_t(p[p.size() - 1]);
+	const auto camp_offset = p.size() - 17 - 4 * inherited;
+	if (camp_offset < 3 || !configure_camp(p.ptr() + camp_offset)) return false;
+	const auto count = p[camp_offset - 1], response = p[camp_offset - 2], factor = p[camp_offset - 3];
 	if (!(count >= 0 && count <= 24 && count == std::floor(count) &&
 			response >= 1 && response <= 10000 && response == std::floor(response) &&
 			factor > 0 && factor <= 10)) return false;
-	const int64_t tail = p.size() - 3 - int64_t(count);
+	const int64_t tail = camp_offset - 3 - int64_t(count);
 	const int64_t end_offers = tail - 1 - 3 * 18;
 	if (end_offers < 15 || end_offers > 15 + 3 * 16 || (end_offers - 15) % 3 || p[0] != 1 ||
 			map.west || water.active() || !w.towers.empty() || !w.traps.empty()) return false;
@@ -54,7 +58,7 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	}
 	e.response = int64_t(response);
 	e.melee_factor = factor;
-	for (int64_t i = tail; i < p.size() - 3; ++i) {
+	for (int64_t i = tail; i < camp_offset - 3; ++i) {
 		if (!(p[i] >= 1 && p[i] <= double(orders.size()) && p[i] == std::floor(p[i]))) return false;
 		const auto j = size_t(p[i]) - 1;
 		const auto &s = w.squads[j];
@@ -67,16 +71,17 @@ bool NativeSiegeSession::Core::configure_expedition(const F &p) {
 	}
 	int64_t serial = 0;
 	for (const auto &m : w.machines) {
-		if (m.action == Machine::ACCESS_WORK || m.action == Machine::CAMP || m.key.id != ++serial) return false;
+		if (m.action == Machine::CAMP || m.key.id != ++serial) return false;
 	}
 	w.combat.player_team = 1;
+	if (!restore_camp(p.ptr() + camp_offset + 16, size_t(inherited))) return false;
 	e.enabled = true;
 	return true;
 }
 
 BattleMachine *NativeSiegeSession::Core::engine(int64_t id) {
 	for (auto &m : w.machines) {
-		if (m.key.id == id && m.phase < Machine::ACCESS && m.hp > 0) return &m;
+		if (m.key.id == id && m.action != Machine::CAMP && m.phase < Machine::ACCESS && m.hp > 0) return &m;
 	}
 	return nullptr;
 }
@@ -92,6 +97,7 @@ bool NativeSiegeSession::Core::allowed_expedition_order(const I &commands) {
 		const auto &quote = e.offers[size_t(id)];
 		return quote.cost <= e.gold - e.spent && int64_t(w.actors.size()) + roster[quote.type].size <= 2400;
 	}
+	if (op == BUILD_CAMP) return commands.size() == 4 && can_build(id, vec(double(commands[2]), double(commands[3])));
 	if (op == BUY_ENGINE) {
 		const auto &e = expedition;
 		if (commands.size() != 2 || id < 0 || size_t(id) >= e.purchases.size() || e.bought >= 12 ||
@@ -134,6 +140,7 @@ void NativeSiegeSession::Core::buy_engine(size_t offer) {
 		auto &m = w.machines.emplace_back(q.model);
 		m.key.id = int64_t(w.machines.size());
 		m.position = at;
+		camp_works.max_hp.push_back(m.hp);
 		++e.bought;
 		e.spent += q.cost;
 		return;
@@ -164,7 +171,8 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 	auto &e = expedition;
 	const auto &q = e.offers[offer];
 	const auto &d = roster[q.type];
-	const auto center = e.camp.get_center();
+	const auto *barracks = building(Camp::BARRACKS);
+	const auto center = barracks ? barracks->position + vec(e.step, 0) : e.camp.get_center();
 	const auto safe = map.bounds.grow(real_t(-d.radius));
 	BattleSquad shape;
 	shape.anchor = center;
@@ -173,7 +181,7 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 	auto fits = [&](Vec at) {
 		for (size_t n = 0; n < size_t(d.size); ++n) {
 			const auto point = at + slot(shape, d, files, n) - center;
-			if (!safe.has_point(point)) return false;
+			if (!safe.has_point(point) || covers(point, d.radius)) return false;
 			for (size_t j : bodies.query(point, d.radius + max_body_radius + 1)) {
 				const auto &b = w.actors[j];
 				if (!b.alive) continue;
@@ -193,6 +201,12 @@ bool NativeSiegeSession::Core::hire(size_t offer) {
 		return true;
 	};
 	if (fits(center)) return accept(center);
+	if (barracks) {
+		for (Vec offset : {vec(0, -e.step), vec(0, e.step), vec(e.step, 0), vec(-e.step, 0)}) {
+			const auto at = (center + offset).clamp(e.camp.position, e.camp.get_end());
+			if (fits(at)) return accept(at);
+		}
+	}
 	const int rows = int(std::ceil(e.camp.size.y / e.step));
 	const int columns = int(std::ceil(e.camp.size.x / e.step));
 	for (int x = 0; x < columns; ++x) {
@@ -256,8 +270,8 @@ void NativeSiegeSession::Core::respond() {
 	}
 }
 
-// ExpeditionDirector.update: unmounted raiders in the open field. With no
-// camp structures the fallback is the first closest active expedition engine.
+// ExpeditionDirector.update: unmounted raiders in the open field. Buildings
+// outrank ordinary engines; preserve insertion order on ties within each tier.
 void NativeSiegeSession::Core::sortie() {
 	for (auto i : expedition.patrols) {
 		auto &s = w.squads[i];
@@ -265,8 +279,12 @@ void NativeSiegeSession::Core::sortie() {
 		auto &o = orders[i];
 		double best = siege_shadow::inf;
 		int64_t target = -1;
+		bool work = false;
 		for (const auto &m : w.machines) {
 			if (m.phase >= Machine::SPENT) continue;
+			if (m.key.id == camp_works.ids[camp_works.preferred]) { target = m.key.id; break; }
+			if (m.action == Machine::CAMP && !work) { best = siege_shadow::inf; work = true; }
+			if (work && m.action != Machine::CAMP) continue;
 			const auto gap = s.anchor.distance_squared_to(m.position);
 			if (gap >= best) continue;
 			best = gap;
@@ -289,8 +307,8 @@ void NativeSiegeSession::Core::intercept_engine(size_t i) {
 	s.thought_pass = s.thought_tick = w.tick;
 	o.mode = 2;
 	o.every_tick = true;
-	auto *m = engine(o.task);
-	if (!m || std::none_of(s.members.begin(), s.members.end(),
+	auto *m = &w.machines[size_t(o.task - 1)];
+	if (m->phase >= Machine::SPENT || std::none_of(s.members.begin(), s.members.end(),
 			[&](const auto &k) { const auto &u = w.actors[size_t(k.id - 1)]; return u.alive && !u.withdrawing; })) {
 		o.task = -1;
 		return;

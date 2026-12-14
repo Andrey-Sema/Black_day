@@ -49,7 +49,7 @@ public:
 	// before moving any index row. A failed relocation invalidates the tick.
 	template <class Clear, class Relocate>
 	bool dismount(BattleSquad &s, const BattleSection &primary, const siege_shadow::Map &map,
-			formation::Landing &q, int64_t files, Vec right, double spacing, Clear clear, Relocate relocate) {
+			formation::Landing &q, int64_t files, Vec right, double spacing, Clear clear, Relocate relocate, bool inside = false) {
 		if (!events.writable() || files < 1 || s.wall_section != primary.key.id) return false;
 		q.old_anchor = s.anchor;
 		q.original_slots.clear();
@@ -57,7 +57,7 @@ public:
 			q.original_slots.push_back(formation::slot(s.anchor, s.facing, right, files, spacing, int64_t(i)));
 		}
 		Vec at = q.preferred;
-		if (s.team == 0 && !formation::landing(q, map, clear, at)) {
+		if ((s.team == 0 || inside) && !formation::landing(q, map, clear, at)) {
 			const auto &held = s.wall_walk_path.empty() ? s.wall_modules : s.wall_walk_path;
 			if (formation::holdable(primary, w.sections, held)) return true;
 			at = q.preferred;

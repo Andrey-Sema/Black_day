@@ -102,6 +102,21 @@ inline bool holdable(const BattleSection &primary, const std::vector<BattleSecti
 	return true;
 }
 
+// Pure reservation decision shared by NativeBattle proposals and the owner.
+// A waiting place never reserves an engine. Only a climber in reach does.
+inline bool occupied(Vector2 other, Vector2 entry, Vector2 outward, double radius_delta, double reach) {
+	return other.distance_squared_to(entry + outward * real_t(radius_delta)) <= reach * reach;
+}
+
+enum Climb { SKIP, APPROACH, QUEUE, HOLD, MOUNT };
+inline Climb climb(Vector2 anchor, Vector2 entry, double reach, bool nearby, bool busy,
+		bool same, int64_t current, int64_t tick, int64_t delay, int64_t &when) {
+	if (busy) return QUEUE;
+	if (anchor.distance_to(entry) > reach) return nearby ? APPROACH : SKIP;
+	when = same ? current : tick + delay;
+	return tick >= when ? MOUNT : HOLD;
+}
+
 struct WaitingSquad {
 	int64_t id = -1;
 	Vector2 anchor;

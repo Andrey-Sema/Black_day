@@ -16,10 +16,10 @@ bool NativeSiegeSession::Core::mount(const F &data) {
 	if (!(data[0] >= 1 && data[0] <= slots) || data[0] != std::floor(data[0]) || data[1] != slots ||
 			!(data[2] >= 0 && data[2] <= 10000) || !(data[3] > 0 && data[3] < 100)) return false;
 	wall_reach = balanced ? data[2] : 0;
-	if (data.size() == 4) return true;
-	if (!map.solids.empty()) return false;
 	wall_ratio = data[3];
 	wall_places = int(data[0]);
+	if (data.size() == 4) return true;
+	if (!map.solids.empty()) return false;
 	std::vector<Lane> reservations(w.sections.size());
 	for (int64_t offset = 4; offset < data.size(); offset += 2) {
 		const double id = data[offset], section = data[offset + 1];
@@ -106,6 +106,7 @@ bool NativeSiegeSession::Core::occupy(size_t index, size_t section, Lane &lane) 
 	middle /= real_t(seats.size());
 	anchors.move(sq.anchor, middle, index);
 	sq.wall_section = s.key.id;
+	sq.wall_since = w.tick;
 	sq.anchor = sq.previous = middle;
 	sq.think_now = true;
 	++w.occupancy_revision;
@@ -160,8 +161,8 @@ bool NativeSiegeSession::Core::return_to_post(size_t index) {
 	return occupy(index,id,lane);
 }
 
-bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section) {
-	if (sq.team != 0 || sq.members.empty() || sq.key.id < 1 ||
+bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section, bool inside) {
+	if ((sq.team == 1 && !expedition.enabled) || sq.members.empty() || sq.key.id < 1 ||
 			size_t(sq.key.id) > w.squads.size() || sq.wall_section != section.key.id) return false;
 	const auto index = size_t(sq.key.id - 1);
 	const auto body = size_t(sq.members.front().id - 1);
@@ -177,7 +178,7 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section)
 	q.radius = actor.radius;
 	q.courtyard = map.bounds;
 	q.courtyard.size.x = real_t(map.x - map.half - map.bounds.position.x);
-	q.preferred = section.center - siege_shadow::vec(map.half + padding, 0);
+	q.preferred = section.center + siege_shadow::vec((sq.team == 0 || inside ? -1 : 1) * (map.half + padding), 0);
 	if (map.west) {
 		q.courtyard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 				map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
@@ -205,7 +206,7 @@ bool NativeSiegeSession::Core::dismount(BattleSquad &sq, BattleSection &section)
 	};
 	BattleEvents events(w);
 	return BattleStructures(events).dismount(sq, section, map, q, int64_t(files),
-			godot::Vector2(-sq.facing.y, sq.facing.x), spacing, clear, relocate);
+			godot::Vector2(-sq.facing.y, sq.facing.x), spacing, clear, relocate, inside);
 }
 
 } // namespace blackday

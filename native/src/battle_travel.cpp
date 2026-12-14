@@ -45,9 +45,11 @@ bool NativeSiegeSession::Core::direct_route(int64_t id, godot::Vector2 point, in
 	const double half_width = a->radius + double(files - 1) * 0.5 * d.spacing;
 	const double depth = a->radius + double((s.members.size() - 1) / files) * d.spacing;
 	const double clearance = std::hypot(half_width, depth) + 2;
-	if (s.wall_section >= 0 || s.anchor.distance_squared_to(point) <= 1.0 ||
+	if (s.anchor.distance_squared_to(point) <= 1.0 ||
 			!map.bounds.grow(real_t(-clearance)).has_point(point) ||
 			!map.bounds.grow(real_t(-clearance)).has_point(s.anchor)) return false;
+	if (expedition.enabled && op != RETREAT && access_order(size_t(id-1), point)) return true;
+	if (s.wall_section >= 0) return false;
 	if (op != RETREAT && rider_order(size_t(id-1),point)) return true;
 	const double wall = map.half + clearance;
 	if (s.anchor.x < map.x - wall && point.x < map.x - wall) {

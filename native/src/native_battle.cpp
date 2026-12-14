@@ -258,19 +258,13 @@ PackedFloat64Array NativeBattle::squad_placement(const PackedInt64Array &key, co
 		bool occupied = false;
 		for (int64_t i = 13; nearby && i < size; i += 3) {
 			const Vector2 other = vec(p[i], p[i + 1]);
-			if (other.distance_squared_to(entry + outward * real_t(p[i + 2] - radius)) <= reach * reach) {
+			if (formation::occupied(other, entry, outward, p[i + 2] - radius, reach)) {
 				occupied = true;
 				break;
 			}
 		}
-		if (occupied) {
-			action = 2;
-		} else if (anchor.distance_to(entry) > reach) {
-			action = nearby ? 1 : 0;
-		} else {
-			when = p[10] ? int64_t(p[11]) : key[1] + int64_t(p[12]);
-			action = key[1] >= when ? 4 : 3;
-		}
+		action = formation::climb(anchor, entry, reach, nearby, occupied, p[10] != 0,
+				int64_t(p[11]), key[1], int64_t(p[12]), when);
 	} else {
 		return {};
 	}

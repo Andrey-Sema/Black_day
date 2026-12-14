@@ -41,12 +41,13 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const auto &s = w.squads[size_t(a.squad_id - 1)];
 	const auto &d = roster[size_t(a.def_id)];
 	const bool flies = airborne(a);
-	const auto goal = flies ? point : map.goal(a.position, point, a.radius);
+	const bool high = s.wall_section >= 0;
+	const auto goal = high ? map.walk(a.position,point,a.radius) : (flies ? point : map.goal(a.position, point, a.radius));
 	auto waypoint = goal;
 	if (!flies && water.active()) waypoint = water.goal(a.position, waypoint.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	const Vec delta = waypoint - a.position;
 	const double length = delta.length();
-	if (s.wall_section >= 0) return true;
+	if (high && s.team == 0) return true;
 	if (waypoint != goal) stop = 0;
 	if (length <= stop) return waypoint == goal;
 	double slow = a.slow_until > w.tick ? a.slow_factor : 1.0;
@@ -55,7 +56,7 @@ bool NativeSiegeSession::Core::walk_body(size_t i, Vec point, double stop, doubl
 	const double travel = std::min(length - stop, step);
 	const Vec old = a.position;
 	const auto at = (old + delta / real_t(length) * real_t(travel)).clamp(w.combat.field_min, w.combat.field_max);
-	const auto moved = flies ? at : map.step(old, at, a.radius);
+	const auto moved = high ? map.walk(a.position, at, a.radius) : (flies ? at : map.step(old, at, a.radius));
 	a.position = flies ? moved : water.step(old, moved, a.radius);
 	bodies.move(old, a.position, i);
 	return waypoint == goal && travel < step;
@@ -109,6 +110,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const bool pike_watch = opponent && (w.definitions[size_t(opponent->def_id)].tags & BattleEvents::CAVALRY) &&
 			(w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags & BattleEvents::BRACE);
 	const bool decide = pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
+	if (decide && expedition.enabled && step_access(i)) return;
 	if (decide && approach_wall(i)) return;
 	if (o.task > 0) {
 		intercept_engine(i);
@@ -147,7 +149,7 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	if (!decide) return;
 	o.mode = 2;
 	if (o.target > 0) set_pikes(i,w.squads[size_t(o.target-1)],true);
-	s.think_now = false;
+	s.think_now = s.team == 1 && s.wall_section >= 0 && s.wall_since == w.tick;
 	s.thought_pass = s.thought_tick = w.tick;
 	idle_engine_fire(i);
 }
@@ -223,7 +225,7 @@ int64_t NativeSiegeSession::Core::nearest(const BattleActor &a, double reach, in
 
 bool NativeSiegeSession::Core::assault(size_t i) {
 	auto &a = w.actors[i];
-	if (a.team != 1 || airborne(a)) return true;
+	if (a.team != 1 || a.z != 0 || airborne(a)) return true;
 	const auto &d = w.definitions[a.def_id];
 	const bool ranged = d.tags & BattleEvents::RANGED;
 	if (d.tags & BattleEvents::CAVALRY) return strike_wall(i);
@@ -311,7 +313,11 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		const auto &a = w.actors[i];
 		if (!a.alive) continue;
 		// Elevated defenders retain their physical rampart slots after casualties.
-		const auto point = s.wall_section >= 0 ? a.position : slot(s, roster[size_t(a.def_id)], o.files, n);
+		auto point = s.wall_section >= 0 ? a.position : slot(s, roster[size_t(a.def_id)], o.files, n);
+		if (s.wall_section >= 0 && s.team == 1) {
+			point = formation::slot(s.anchor,s.facing,Vec(-s.facing.y,s.facing.x),
+					int64_t(std::min(o.wall_files,o.files)),o.wall_spacing,int64_t(n));
+		}
 		if (!soldier(i, point, elapsed)) return false;
 		const auto &m = motion[i];
 		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
@@ -446,6 +452,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (commands[i] == BUILD_CAMP) {
+			build(size_t(commands[1]), vec(double(commands[2]), double(commands[3])));
+			break;
+		}
 		if (commands[i] == BUY_ENGINE) {
 			buy_engine(size_t(commands[i + 1]));
 			break;
@@ -547,6 +557,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			return false;
 		}
 	}
+	if (expedition.enabled) support_camp();
 	leader_losses();
 	compact();
 	int teams = 0, holding = 0;
@@ -566,7 +577,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
-			[](const auto &m) { return m.phase < BattleMachine::SPENT; }))) winner = 0;
+			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
 	if (winner != -1) {
 		night_end = w.tick + night;
 		w.projectiles.clear();
