@@ -17,6 +17,7 @@ var talk_intensity: int = 2
 var language: String = "en"
 var interface_scale: int = 1
 ## The battle runs at skip_speed up to this tick, then warms up and is measured at battle_speed.
+## warmup_s and measure_s are game seconds at that speed: the window is counted in ticks.
 var skip_to_tick: int = 0
 var skip_speed: float = 3.0
 var battle_speed: float = 1.0
@@ -94,6 +95,15 @@ static func _section(data: Dictionary, key: String, problems: PackedStringArray)
 
 func is_valid() -> bool:
 	return errors.is_empty()
+
+
+## Ticks of the warm-up and of the measured battle window (seconds at battle_speed).
+func warmup_ticks() -> int:
+	return roundi(warmup_s * SimWorld.TICK_RATE * battle_speed)
+
+
+func measure_ticks() -> int:
+	return roundi(measure_s * SimWorld.TICK_RATE * battle_speed)
 
 
 ## Offset (x, y) from the opening view and zoom (z) at [param seconds] into a measured window.

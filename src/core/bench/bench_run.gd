@@ -50,6 +50,8 @@ var _jobs_seen: int = 0
 var _dropped_seen: int = 0
 var _world_seen: int = 0
 var _probe_first: Dictionary = {}
+## The battle window runs from this tick for config.measure_ticks() ticks.
+var _battle_from: int = 0
 var _day_changes: int = 0
 var _raid: bool = false
 
@@ -252,12 +254,14 @@ func _advance(now: int) -> void:
 			if world.tick >= config.skip_to_tick or _battle_over(world, campaign):
 				_start_warmup()
 		State.WARMUP:
-			if waited >= config.warmup_s:
+			if world.tick >= _battle_from or _battle_over(world, campaign):
 				_start_battle(world)
 		State.BATTLE:
 			var over := _battle_over(world, campaign)
-			if over or waited >= config.measure_s:
+			if over or world.tick >= _battle_from + config.measure_ticks():
 				_end_battle(world, over)
+			elif waited > config.finish_max_s:
+				_fail("the battle window did not end within finish.max_s")
 		State.FINISH:
 			if _battle_over(world, campaign):
 				_settle(now)
@@ -277,7 +281,10 @@ func _battle_or_skip(world: SimWorld) -> void:
 		_start_warmup()
 
 
+## Window bounds are ticks, not seconds: both builds measure the same part of the battle even
+## when one of them falls behind the clock.
 func _start_warmup() -> void:
+	_battle_from = maxi(config.skip_to_tick, _session.world.tick) + config.warmup_ticks()
 	_enter(State.WARMUP, config.battle_speed)
 	_open(BenchSegment.OTHER, "warmup", config.battle_speed)
 

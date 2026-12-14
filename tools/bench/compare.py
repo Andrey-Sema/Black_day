@@ -166,19 +166,26 @@ def checks(data: dict) -> list[str]:
             notes.append(f"Разные `{column}` в прогонах: {', '.join(sorted(seen))}")
     if any(run["meta"].get("debug_build") for run in ok):
         notes.append("Есть отладочная сборка: для замеров нужны Release-сборки.")
-    starts = defaultdict(set)
+    # The simulation is deterministic: at one tick every run must have one checksum. The window
+    # opens on the first frame at or past its tick, so the tick itself may differ by a job.
+    sums = defaultdict(set)
+    ticks = defaultdict(set)
     for run in ok:
         for row in run["segments"]:
-            if row["kind"] == "battle":
-                starts[run["label"]].add((row.get("start_tick"), row.get("checksum")))
-    for label, seen in starts.items():
+            if row["kind"] == "battle" and row.get("checksum"):
+                sums[row.get("start_tick")].add(row["checksum"])
+                ticks[run["label"]].add(row.get("start_tick"))
+    for tick, seen in sorted(sums.items()):
         if len(seen) > 1:
-            notes.append(f"{label}: бой начинается не с одного состояния в разных прогонах")
-    states = {frozenset(seen) for seen in starts.values()}
-    if len(states) > 1:
+            notes.append(
+                f"На тике {tick} у прогонов разные контрольные суммы мира: симуляции"
+                " разошлись до окна боя, сравнение не один к одному."
+            )
+    spread_ticks = sorted({int(tick) for seen in ticks.values() for tick in seen if tick})
+    if len(spread_ticks) > 1:
         notes.append(
-            "Сборки меряют бой с разного состояния (тик или контрольная сумма): симуляции"
-            " расходятся до окна замера, сравнение не один к одному."
+            f"Окно боя открылось на тиках {spread_ticks[0]}–{spread_ticks[-1]}"
+            " (граница — первый кадр на тике или позже)."
         )
     return notes
 
