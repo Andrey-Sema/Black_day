@@ -1,0 +1,53 @@
+name: Yard 156 - controlled Windows release probe
+on:
+  push:
+    branches: ["experiment/yard156-win-release-77556925"]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    if: github.repository == 'Andrey-Sema/Black_day' && github.ref == 'refs/heads/experiment/yard156-win-release-77556925'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: game
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 58c55a59fed7455f4b6d6d9c4eb4ac0eeba0e7fe
+          path: changes
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/view/art/countryside.gd
+            /src/view/art/countryside_layout.gd
+            /tests/sim/test_preparation_rebuild.gd
+      - name: Install official 4.7.2 editor and Windows release template
+        shell: pwsh
+        run: |
+          $base = 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable'
+          curl.exe -fsSL --retry 3 "$base/Godot_v4.7.2-stable_win64.exe.zip" -o editor.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Editor download failed' }
+          curl.exe -fsSL --retry 3 "$base/Godot_v4.7.2-stable_export_templates.tpz" -o tpl.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Template download failed' }
+          Expand-Archive -LiteralPath editor.zip -DestinationPath editor
+          @'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import os
+          d = Path(os.environ["APPDATA"]) / "Godot/export_templates/4.7.2.stable"
+          d.mkdir(parents=True, exist_ok=True)
+          with ZipFile("tpl.zip") as z:
+              for n in z.namelist():
+                  if n.startswith("templates/windows_release_x86_64") and n.endswith(".exe"):
+                      (d / Path(n).name).write_bytes(z.read(n))
+          assert (d / "windows_release_x86_64.exe").is_file()
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Template install failed' }
+      - name: Two local exports, fresh profiles, interleaved cold and warm probes
+        run: python -X utf8 game/.github/yard156/probe.py

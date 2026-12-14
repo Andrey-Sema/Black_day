@@ -1,0 +1,77 @@
+extends Node
+## Measure the sandbox callback only, not engine startup, presentation or GPU time.
+
+const SCENE := "res://scenes/sandbox/battle_sandbox.tscn"
+const ROUTE := "raven_keep"
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var begin := Time.get_ticks_usec()
+	var packed := load(SCENE) as PackedScene
+	var loaded := Time.get_ticks_usec()
+	var b := packed.instantiate()
+	var built := Time.get_ticks_usec()
+	get_tree().root.add_child(b)
+	var mounted := Time.get_ticks_usec()
+	if not NativeBridge.available() or (b.get("world") as SimWorld).native == null:
+		printerr("No native extension")
+		get_tree().quit(5)
+		return
+	get_tree().root.size = Vector2i(960, 540)
+	((b.get("_hud") as Object).get("menu") as Control).hide()
+	var story: Object = b.get("_story")
+	for visit: String in ["first", "return"]:
+		story.call("request", "open", "")
+		for i in 4:
+			await get_tree().process_frame
+		var history := FrameHistory.new()
+		(b.get("_review") as Object).set("frame_history", history)
+		(b.get("_siege_requests") as Object).set("history", history)
+		(b.get("_ground") as Object).call("measure_with", history)
+		(b.get("_soldiers") as Object).set("history", history)
+		var prior: SimWorld = b.get("world")
+		story.call("request", "deploy", ROUTE)
+		await get_tree().process_frame
+		var parts: PackedInt64Array = history.get("_parts")
+		var total := 0
+		for part in parts:
+			total += part
+		var state: CampaignState = (b.get("_campaign") as Object).get("state")
+		var world: SimWorld = b.get("world")
+		var menu_open: bool = story.get("open")
+		if (
+			state.story_id != ROUTE
+			or state.phase != CampaignState.Phase.MORNING
+			or state.day != 1
+			or menu_open
+			or (prior != world) != (visit == "first")
+			or total <= 0
+		):
+			printerr("Did not reach expected morning")
+			get_tree().quit(3)
+			return
+		var campaign_usec := parts[FrameHistory.Stage.CAMPAIGN]
+		var breakdown := parts.duplicate()
+		var end := Time.get_ticks_usec()
+		history.observe(end)
+		var report := history.snapshot(end)
+		var row: Dictionary = report.partial if report.has("partial") else report.samples[0]
+		var sample := {
+			"visit": visit,
+			"load_us": loaded - begin,
+			"construct_us": built - loaded,
+			"mount_us": mounted - built,
+			"world": world.checksum(),
+			"ticks": world.tick,
+			"parts": breakdown,
+			"seed": world.rng_seed,
+			"process_us": total,
+			"campaign_us": campaign_usec,
+			"activity": row.get("activity", {}),
+		}
+		print("ROUTE ", JSON.stringify(sample))
+	get_tree().quit()

@@ -1,0 +1,117 @@
+extends Node
+var b: Node2D
+var q: Object
+var flow: Object
+var history: FrameHistory
+var n := -5
+var last_id := 0
+var seen: Dictionary = {}
+var stamp := 0
+var prev := ""
+var last_gold := 0
+
+
+func _ready() -> void:
+	setup.call_deferred()
+
+
+func setup() -> void:
+	b = (load("res://scenes/sandbox/battle_sandbox.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(b)
+	var hud: Object = b.get("_hud")
+	var menu: Control = hud.get("menu")
+	menu.hide()
+	var story: Object = b.get("_story")
+	story.set("open", false)
+	b.set("scenario", 0)
+	b.set("battle_seed", 1336)
+	b.call("_new_battle")
+	if not NativeBridge.available() or (b.get("world") as SimWorld).native == null:
+		get_tree().quit(5)
+		return
+	q = b.get("_siege_requests")
+	flow = b.get("_campaign")
+	var review: Object = b.get("_review")
+	history = review.get("frame_history")
+	if history == null:
+		# Diagnostic fixture only; production never enables F9 history in headless runs.
+		history = FrameHistory.new()
+		review.set("frame_history", history)
+		q.set("history", history)
+		(b.get("_ground") as Object).call("measure_with", history)
+		(b.get("_soldiers") as Object).set("history", history)
+	get_tree().root.size = Vector2i(960, 540)
+	Engine.max_fps = 0
+	(q.get("placing") as BuildPlacement).arm(SiegeCommand.Action.BUILD_BUILDING, &"house")
+	print(
+		"READY ",
+		(flow.get("state") as CampaignState).can_manage(),
+		" gold=",
+		(flow.get("state") as CampaignState).gold,
+		" day=",
+		(flow.get("state") as CampaignState).day
+	)
+
+
+func _process(_delta: float) -> void:
+	if b == null:
+		return
+	var now := Time.get_ticks_usec()
+	var world: SimWorld = b.get("world")
+	var soldier: Object = b.get("_soldiers")
+	var batches: Dictionary = soldier.get("_batches")
+	var parts: PackedInt64Array = history.get("_parts")
+	var total := 0
+	for t in parts:
+		total += t
+	var created := 0
+	for kind: StringName in batches:
+		var batch: SoldierArt.Batch = batches[kind]
+		var id := batch.node.texture.get_instance_id()
+		if not seen.has(id):
+			created += 1
+			seen[id] = true
+	if n > 0:
+		print(
+			"AB ",
+			JSON.stringify(
+				[
+					n,
+					prev,
+					world.get_instance_id() != last_id,
+					flow.get("notice"),
+					(flow.get("state") as CampaignState).gold - last_gold,
+					world.tick,
+					parts[1],
+					parts[4],
+					total,
+					now - stamp,
+					created,
+					batches.size(),
+					world.units.size()
+				]
+			)
+		)
+	if n >= 36:
+		if DisplayServer.get_name() == "headless":
+			var end := Time.get_ticks_usec()
+			history.observe(end)
+			print("ATTR ", JSON.stringify(history.snapshot(end)))
+		get_tree().quit()
+		return
+	if n >= 0:
+		var mode := ["idle", "reject", "reject", "idle", "reject", "valid"][n % 6] as String
+		prev = mode
+		last_id = world.get_instance_id()
+		last_gold = (flow.get("state") as CampaignState).gold
+		stamp = now
+		if mode == "reject":
+			var input: Object = b.get("_battle_input")
+			var point := b.get_global_transform_with_canvas() * BattleSpace.project(Vector2(50, 50))
+			input.call("_handle_selection", point, true, false, false)
+		if mode == "valid":
+			var cmd := SiegeCommand.create(0, SiegeCommand.Action.BUILD_BUILDING, 0, [], &"house")
+			cmd.point = Vector2.INF
+			(q.get("pending") as Array).append(cmd)
+	n += 1
+	return
