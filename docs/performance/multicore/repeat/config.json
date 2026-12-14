@@ -1,0 +1,28 @@
+{
+  "cores": [
+    [
+      0
+    ],
+    [
+      1
+    ],
+    [
+      2
+    ]
+  ],
+  "pairs": {
+    "auto": [
+      -1,
+      -1
+    ],
+    "apart": [
+      2,
+      0
+    ]
+  },
+  "system": "Linux",
+  "seconds": 14,
+  "window": false,
+  "etw": false,
+  "rounds": 4
+}
