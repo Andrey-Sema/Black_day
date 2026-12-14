@@ -50,7 +50,7 @@ def verify():
             proc = [int(row["process_us"]) for row in values]
             interval = [int(row["interval_us"]) for row in values]
             print(arm[0]["arm"], action, len(values), median(proc), p95(proc), median(interval), p95(interval))
-    a, b = split("series.csv", 10)
+    a, b = split("series.csv", 30)
     compare(a, b, "pair details")
     for arm in (a, b):
         for i, row in enumerate(arm, 1):
@@ -64,8 +64,13 @@ def verify():
         print(arm[0]["arm"], "village mean", round(mean(int(r["village6_us"]) for r in arm[:6]) / 6, 1))
         print("10s median p50", median(int(r["p50_us"]) for r in arm[:3]))
         print("30s p50/p95/p99", *(arm[3][key] for key in ("p50_us", "p95_us", "p99_us")))
+    for group in (slice(0, 10), slice(10, 30), slice(None)):
+        print("Cold pairs:", len(a[group]))
         for key in ("first_morning_us", "first_landscape_us", "return_us"):
-            print(key, median(int(row[key]) for row in arm))
+            old, new = ([int(row[key]) for row in data[group]] for data in (a, b))
+            deltas = [y - x for x, y in zip(old, new, strict=True)]
+            print(key, "medians", median(old), median(new), "p95", p95(old), p95(new),
+                  "paired median", median(deltas), "B slower", sum(d > 0 for d in deltas))
     states = rows("parity.csv")
     assert len(states) == 90
     for i, row in enumerate(states):
