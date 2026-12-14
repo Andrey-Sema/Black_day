@@ -52,6 +52,7 @@ const COLUMNS: Array[String] = [
 	"phase_to",
 	"ended_early",
 	"sim_path",
+	"sim_cpp_ticks",
 	"sim_separation",
 	"sim_soldiers",
 	"sim_target_search",

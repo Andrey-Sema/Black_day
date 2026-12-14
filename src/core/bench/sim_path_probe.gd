@@ -7,7 +7,8 @@ extends RefCounted
 ## Today only parts of a tick can run in C++ (body separation, the field soldiers' squad
 ## kernel, the optional per-soldier target search); the rest of every tick is GDScript, so a
 ## window is "gdscript" or "mixed", never "cpp". A native path that runs whole ticks
-## (NativeBattle) adds its own counter here, and only a window whose every tick it ran is "cpp".
+## (NativeBattle) must report applied full ticks from the same world; only a window whose every
+## tick it ran is "cpp". The current hybrid route reports zero full C++ ticks.
 
 const GDSCRIPT: String = "gdscript"
 const CPP: String = "cpp"
@@ -54,6 +55,7 @@ static func verdict(first: Dictionary, last: Dictionary) -> Dictionary:
 	var native := separation or soldiers != GDSCRIPT or search != GDSCRIPT
 	return {
 		"sim_path": MIXED if native else GDSCRIPT,
+		"sim_cpp_ticks": 0,
 		"sim_separation": CPP if separation else GDSCRIPT,
 		"sim_soldiers": soldiers,
 		"sim_target_search": search,

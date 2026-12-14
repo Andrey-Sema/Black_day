@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarise benchmark runs of the Black Day stand (docs/performance/WINDOWS_BENCH.md).
 
-    python tools/bench/compare.py <results> [--baseline A] [--noise <aa-results>]
+    python tools/bench/compare.py <results> [--baseline A] [--noise <aa-results>] [--require-cpp B]
 
 <results> is the folder run.ps1 fills: raw/<label>-<run>{.json,-segments.csv,-frames.csv,
 -ticks.csv} and runs.csv. Writes <results>/summary.csv and <results>/comparison.md.
@@ -54,7 +54,7 @@ SAME = ["scenario", "scenario_sha256", "save_sha256", "window", "renderer", "gpu
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
-    with path.open(newline="", encoding="utf-8") as stream:
+    with path.open(newline="", encoding="utf-8-sig") as stream:
         return list(csv.DictReader(stream))
 
 
@@ -188,6 +188,44 @@ def checks(data: dict) -> list[str]:
             " (граница — первый кадр на тике или позже)."
         )
     return notes
+
+
+def require_cpp(data: dict, label: str) -> list[str]:
+    """Fail closed unless each requested run proves every battle tick was native."""
+    runs = [run for run in data["runs"] if run["label"] == label]
+    expected = {key for key in data["executables"] if key[0] == label}
+    errors = []
+    if not runs:
+        return [f"no runs for label {label}"]
+    actual = {(label, run["run"]) for run in runs}
+    if len(actual) != len(runs):
+        errors.append(f"{label}: duplicate run numbers")
+    if expected and actual != expected:
+        errors.append(f"{label}: benchmark results do not match runs.csv")
+    for run in runs:
+        name = f"{label}-{run['run']}"
+        if run["status"] != "ok":
+            errors.append(f"{name}: run did not finish: {run['reason']}")
+            continue
+        battle = [row for row in run["segments"] if row.get("kind") == "battle"]
+        if not battle:
+            errors.append(f"{name}: no measured battle window")
+        for row in battle:
+            window = f"{name}/{row.get('segment', 'battle')}"
+            path = row.get("sim_path") or "missing"
+            if path != "cpp":
+                errors.append(f"{window}: expected cpp, got {path}")
+                continue
+            try:
+                start, end, applied = (
+                    int(row.get(key) or "") for key in ("start_tick", "end_tick", "sim_cpp_ticks")
+                )
+            except ValueError:
+                errors.append(f"{window}: missing or invalid applied C++ tick counter/window")
+                continue
+            if start < 0 or end <= start or applied != end - start:
+                errors.append(f"{window}: {applied} applied C++ ticks for window {start}..{end}")
+    return errors
 
 
 def build_line(data: dict, label: str) -> str:
@@ -405,7 +443,16 @@ def main(argv: list[str]) -> int:
     parser.add_argument("results", type=Path)
     parser.add_argument("--baseline", default="A", help="label compared against (default A)")
     parser.add_argument("--noise", type=Path, help="results folder of an A/A run")
+    parser.add_argument(
+        "--require-cpp", metavar="LABEL",
+        help="reject the comparison unless all battle ticks of this label ran on C++",
+    )
     args = parser.parse_args(argv)
+    if args.require_cpp:
+        errors = require_cpp(load(args.results), args.require_cpp)
+        if errors:
+            print("Invalid C++ comparison:\n- " + "\n- ".join(errors), file=sys.stderr)
+            return 2
     text = report(args.results, args.baseline, args.noise)
     (args.results / "comparison.md").write_text(text, encoding="utf-8")
     rows = summary_rows(args.results)
