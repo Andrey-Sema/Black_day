@@ -17,6 +17,7 @@ var _next := Button.new()
 var _hires := GridContainer.new()
 var _hire_buttons: Dictionary[StringName, Button] = {}
 var _costs: Dictionary[StringName, int] = {}
+var _catalog: GameDB
 
 
 func _init() -> void:
@@ -64,8 +65,13 @@ func _init() -> void:
 
 ## Builds one hire button per hireable unit of [param db], cheapest first.
 func bind(db: GameDB) -> void:
-	if not _hire_buttons.is_empty():
+	if db == _catalog:
 		return
+	_catalog = db
+	for button: Button in _hire_buttons.values():
+		button.free()
+	_hire_buttons.clear()
+	_costs.clear()
 	var kinds: Array[StringName] = []
 	for id: StringName in db.units:
 		if db.get_unit(id).is_player_offer():
@@ -95,6 +101,8 @@ func refresh(world: SimWorld, selected: int) -> void:
 	visible = camp != null and camp.in_truce() and world.get_winner() == SimWorld.NO_WINNER
 	if not visible:
 		return
+	# Resuming an older truce may change prices. Match the catalog used by EndlessCommand.
+	bind(world.db)
 	var seconds := ceili(float(camp.truce_left(world.tick)) / SimWorld.TICK_RATE)
 	var economy := world.db.rules.economy
 	var repair := camp.wall_repair_price()
