@@ -62,6 +62,7 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 	var rules := world.db.rules.magic
 	var grenade := shot.shooter_def.has_tag(&"grenade")
 	var fire := shot.shooter_def.has_tag(&"magic_fire")
+	var patriarch := shot.shooter_def.has_tag(&"patriarch") and not world.db.legacy_patriarch
 	var radius := rules.grenade_splash_radius if grenade else rules.fire_splash_radius
 	if not grenade and not fire:
 		radius = rules.mage_splash_radius
@@ -80,6 +81,10 @@ static func _splash(world: SimWorld, shot: SimProjectile, victim: SimUnit) -> vo
 		var amount := rules.grenade_splash_damage
 		if fire:
 			amount = rules.fire_splash_warded if warded(world, other) else rules.fire_splash_damage
+			if patriarch:
+				amount = maxi(
+					1, roundi(amount * world.db.rules.orders.patriarch_splash_percent / 100.0)
+				)
 		elif not grenade:
 			amount = rules.mage_splash_warded if warded(world, other) else rules.mage_splash_damage
 		if shot.school_shot_percent > 0:
