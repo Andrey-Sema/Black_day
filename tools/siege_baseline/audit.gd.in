@@ -1,0 +1,319 @@
+extends "res://tools/profile_story_assault.gd"
+## Only runs in the disposable project built by tools/siege_baseline.py.
+
+const Scenario = preload("res://tools/profile_sim.gd")
+const Legacy = preload("res://legacy.gd")
+const Snapshot = preload("res://tools/siege_baseline/snapshot.gd")
+# [length, first checksum divergence in negative control, first affected soldier]
+const CASES := {
+	"field": [200, 0, 0],
+	"siege": [200, 133, 317],
+	"stress": [176, 1, 697],
+	"ridge": [1160, 346, 184],
+	"defense": [2000, 1198, 125]
+}
+
+var _calls: Array = []
+var _output: FileAccess
+var _failed := false
+var _trace_case := ""
+var _trace_start := 1
+var _trace_end := 1
+var _recording := false
+var _layout := PackedByteArray()
+var _revision := 0
+
+
+func _initialize() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var old := Legacy._siege(db, Scenario._army(db, 300))
+	var errors := old.validate()
+	if errors.is_empty():
+		printerr("Legacy fixture must be invalid")
+		quit(1)
+		return
+	print("REJECTED_V1 ", JSON.stringify(Array(errors)))
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--trace="):
+			var parts := arg.trim_prefix("--trace=").split(":")
+			if parts.size() != 3 or not CASES.has(parts[0]):
+				quit(1)
+				return
+			_trace_case = parts[0]
+			_trace_start = parts[1].to_int()
+			_trace_end = parts[2].to_int()
+			var spec: Array = CASES[_trace_case]
+			if (
+				_trace_start < 1
+				or _trace_end < _trace_start
+				or _trace_end > DataConvert.to_int(spec[0], 0)
+			):
+				quit(1)
+				return
+			_output = FileAccess.open("res://trace.bin", FileAccess.WRITE)
+			if _output == null:
+				quit(1)
+				return
+			_output.store_var(
+				["siege-trace-v2", _trace_case, _trace_start, _trace_end, Snapshot.FIELDS]
+			)
+	for label: String in CASES:
+		if not _trace_case.is_empty() and label != _trace_case:
+			continue
+		var result := _run_case(db, label, CASES[label] as Array)
+		if result.has("error") or not result.get("ok", false):
+			_failed = true
+		print("SIEGE_AUDIT ", JSON.stringify(result))
+	if _output != null:
+		_output.flush()
+		_failed = _failed or _output.get_error() != OK
+		_output.close()
+	SoldierBatch.observe = Callable()
+	SoldierBatch.negative_control = false
+	quit(int(_failed))
+
+
+func _build(db: GameDB, label: String) -> SimWorld:
+	var army := Scenario._army(db, 300)
+	match label:
+		"field":
+			return BattleSetup.open_field(db, 1, army, army)
+		"siege":
+			return Scenario._siege(db, army)
+		"defense":
+			return BattleSetup.from_replay(
+				db, BattleSetup.commander_replay(23, AssaultDirector.Difficulty.VETERAN, 0)
+			)
+	var profile := StoryProfile.new()
+	profile.completed.append(db.story.start)
+	var state := profile.prepare(db, "ridge_pass")
+	state.seed_value = 71
+	if not CampaignBattle.begin(state, false):
+		return null
+	var world := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	_works = 18 if label == "stress" else 0
+	if label == "stress":
+		_stress(world, 1200)
+	_add_works(world)
+	_orders(world, world.siege.fortress.gate_index)
+	return world
+
+
+func _run_case(db: GameDB, label: String, spec: Array) -> Dictionary:
+	NativeBridge.enabled = false
+	var reference := _build(db, label)
+	NativeBridge.enabled = true
+	var actual := _build(db, label)
+	var invalid := _build(db, label)
+	if reference == null or actual == null or invalid == null:
+		return {"case": label, "error": "bad scenario"}
+	var batch := actual.soldier_batch
+	var forced := invalid.soldier_batch
+	if actual.native == null or batch == null or forced == null or reference.native != null:
+		return {"case": label, "error": "expected native and reference paths"}
+	if label == "stress" and (actual.units.size() != 1200 or actual.siege.works.walls.size() != 18):
+		return {"case": label, "error": "wrong stress fixture"}
+	var stat := {
+		"case": label,
+		"version": Scenario.SIEGE_VERSION,
+		"units": actual.units.size(),
+		"siege": actual.siege != null,
+		"front": actual.front != null,
+		"water": actual.water != null
+	}
+	for world: SimWorld in [reference, actual, invalid]:
+		var errors := world.validate()
+		if not errors.is_empty():
+			return stat.merged({"error": Array(errors), "tick": world.tick})
+		var initial := Snapshot.difference(Snapshot.capture(actual), Snapshot.capture(world))
+		if not initial.is_empty():
+			return stat.merged({"error": initial, "tick": world.tick})
+	var metrics: Dictionary[String, int] = {}
+	var totals: Dictionary[String, int] = {}
+	var first_hash := 0
+	var first_raw := {}
+	var first_request := {}
+	var cap: int = spec[0]
+	for i in cap:
+		var step := i + 1
+		_recording = _output != null and step >= _trace_start and step <= _trace_end
+		if _recording and step == _trace_start:
+			_output.store_var(["initial", Snapshot.capture(reference)])
+		var queries := _advance(reference, false, {})
+		var expected := Snapshot.capture(reference)
+		if _recording:
+			_output.store_var(["tick", step, queries, expected])
+		for request: Array in queries:
+			var key := str(request[0])
+			totals[key] = totals.get(key, 0) + 1
+		# All worlds receive exactly the same geometry tracing mode and initial revision.
+		var delivered := _advance(actual, false, metrics)
+		var wrong := _query_diff(queries, delivered)
+		if not wrong.is_empty():
+			return stat.merged({"error": wrong, "tick": step})
+		var mismatch := Snapshot.difference(expected, Snapshot.capture(actual))
+		if not mismatch.is_empty():
+			return stat.merged({"error": mismatch, "tick": step})
+		for world: SimWorld in [reference, actual]:
+			var errors := world.validate()
+			if not errors.is_empty():
+				return stat.merged({"error": Array(errors), "tick": step})
+		if first_hash == 0:
+			var bad_queries := _advance(invalid, true, {})
+			if first_request.is_empty():
+				first_request = _query_diff(queries, bad_queries)
+				if not first_request.is_empty():
+					first_request["tick"] = step
+			if first_raw.is_empty():
+				first_raw = Snapshot.difference(expected, Snapshot.capture(invalid))
+				if not first_raw.is_empty():
+					first_raw["tick"] = step
+			if actual.checksum() != invalid.checksum():
+				first_hash = step
+				stat["first_hash_diff"] = step
+				stat["at_hash_diff"] = Snapshot.difference(expected, Snapshot.capture(invalid))
+	stat["first_raw"] = first_raw
+	stat["first_request"] = first_request
+	stat["ticks"] = actual.tick
+	stat["end_hash"] = actual.checksum()
+	stat["calls"] = totals
+	stat["native_rows"] = batch.stepped
+	stat["handed_back"] = batch.handed_back
+	stat["batch_calls"] = batch.calls
+	stat["forced_rows"] = forced.stepped
+	stat["transfer"] = metrics
+	var coverage := batch.stepped > 0 and first_raw.is_empty() and first_request.is_empty()
+	if actual.siege != null:
+		var at: Dictionary = stat.get("at_hash_diff", {})
+		coverage = (
+			actual.soldier_batch == null
+			and batch.stepped == 0
+			and forced.stepped > 0
+			and metrics.get("unit_ai", 0) > 0
+			and not totals.is_empty()
+			and at.get("id") == spec[2]
+		)
+	stat["ok"] = (
+		first_hash == spec[1]
+		and coverage
+		and metrics.get("separation_ok", 0) == cap
+		and actual.tick == cap
+	)
+	return stat
+
+
+func _advance(world: SimWorld, force: bool, metrics: Dictionary[String, int]) -> Array:
+	SoldierBatch.negative_control = force
+	SoldierBatch.metrics = metrics
+	SoldierBatch.observe = _query
+	_calls = []
+	_layout = PackedByteArray()
+	_revision = 0
+	world.step()
+	SoldierBatch.negative_control = false
+	SoldierBatch.observe = Callable()
+	return _calls
+
+
+func _query(
+	operation: String,
+	siege: SiegeBattle,
+	actor: SimUnit,
+	target: SimUnit,
+	goal: Vector2,
+	tunneling: bool,
+	balance: bool,
+	answer: Variant
+) -> void:
+	if siege == null:
+		return
+	if _recording:
+		var shape := var_to_bytes(_geometry(siege))
+		if shape != _layout:
+			_revision += 1
+			_layout = shape
+			_calls.append(["geometry", _revision, shape])
+	var other := [] if target == null else _body(target)
+	_calls.append(
+		[
+			operation,
+			_revision,
+			siege.works.revision,
+			_body(actor),
+			other,
+			goal,
+			tunneling,
+			balance,
+			answer
+		]
+	)
+
+
+func _body(u: SimUnit) -> Array:
+	return [u.id, u.pos, u.z, u.def.radius, u.def.flyer, u.rampart_slot, u.team, u.squad_id]
+
+
+func _geometry(siege: SiegeBattle) -> Array:
+	var f := siege.fortress
+	var ring := []
+	var pieces := []
+	for s in f.segments:
+		pieces.append(Snapshot._section(s))
+	if f.ring != null:
+		var r := f.ring
+		ring = [
+			r.corners,
+			r.courtyard,
+			r.rear_x,
+			r.north_y,
+			r.south_y,
+			r.half_width,
+			r.opening,
+			r.side_pieces,
+			r.module_span,
+			r.salient,
+			r.bastion_blocks,
+			r.shape_id
+		]
+		for s in r.pieces:
+			pieces.append(Snapshot._section(s))
+	var walls := []
+	for wall in siege.works.walls:
+		walls.append([wall.id, siege.works.wall_rect(wall), wall.hp])
+	return [
+		f.bounds,
+		f.x,
+		f.height,
+		f.half_width,
+		f.gate_index,
+		f.lane_stride,
+		f.gate_half_opening,
+		f.west_field,
+		f.west_march,
+		ring,
+		pieces,
+		siege.works.revision,
+		walls,
+		siege.works.solids()
+	]
+
+
+func _query_diff(a: Array, b: Array) -> Dictionary:
+	if var_to_bytes(a) == var_to_bytes(b):
+		return {}
+	for i in mini(a.size(), b.size()):
+		if var_to_bytes(a[i]) != var_to_bytes(b[i]):
+			return {"request": i, "reference": _brief(a[i]), "other": _brief(b[i])}
+	var index := mini(a.size(), b.size())
+	return {
+		"request": index,
+		"reference": _brief(a[index]) if index < a.size() else [],
+		"other": _brief(b[index]) if index < b.size() else []
+	}
+
+
+func _brief(raw: Variant) -> Array:
+	var row: Array = raw
+	return (
+		["geometry", row[1]] if row[0] == "geometry" else [row[0], var_to_bytes(row).hex_encode()]
+	)
