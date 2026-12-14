@@ -1,8 +1,6 @@
 class_name FieldWorks
 extends RefCounted
-## Walls, towers and traps built anywhere on the field instead of on the keep's wall
-## (SiegeBattle.works). Walls and towers are solid: soldiers walk round them (detour()),
-## slide along them (step()), and attackers who cannot get past hack at them (strike()).
+## SiegeBattle.works: soldiers detour around field walls and towers, slide or strike.
 
 const WALL := &"wall"
 const TOWER := &"tower"
@@ -18,8 +16,7 @@ const SNAP: float = 34.0
 ## Attackers break through a work instead of going round it once the way round costs this
 ## many px more than the straight way (its length plus DangerMap danger).
 const BREAK_THROUGH: float = 420.0
-## Works closer than this (px) are one block to go round: no soldier (radius 9 and up) fits
-## through, and the snapped pieces of a wall stand 8 px apart.
+## Seal gaps smaller than a soldier's diameter, including the 8 px between snapped walls.
 const SEALED_GAP: float = 16.0
 
 const RAMPART_ROWS: int = 2
@@ -41,8 +38,7 @@ var standing_ring: int = 0
 var tower_health: int = 0
 var traps: Array[SiegeTrap] = []
 var buildings: Array[SiegeBuilding] = []
-## The traps in front of the keep's wall (SiegeBattle.traps, shared): a field work may not stand
-## on them (0.18.0: a tower showed green over a pit and was built into it).
+## Shared SiegeBattle.traps: keep works clear of pits and other fixed traps.
 var wall_traps: Dictionary[int, SiegeTrap] = {}
 ## The keep's wall towers by site (SiegeBattle.towers, shared): free towers keep off their ground.
 var wall_towers: Dictionary[int, SiegeTower] = {}
@@ -50,8 +46,7 @@ var revision: int = 0
 var shot_index := FieldShotIndex.new()
 var _next_id: int = 1
 var _solids: Array[Rect2] = []
-## Solids that touch merged into one box each: a line of wall pieces is planned round as a
-## whole, not through the joins between its pieces.
+## Joined walls are one obstruction, not individual detours through their seams.
 var _blocks: Array[Rect2] = []
 var _solids_revision: int = -1
 
@@ -362,12 +357,8 @@ func step(origin: Vector2, requested: Vector2, radius: float) -> Vector2:
 	return result
 
 
-## Where to head for [param destination] from [param origin]: straight there, round the
-## nearest solid in the way by its best free corner, or nowhere ([param origin]) when the
-## works close the way. With [param danger] (attackers) a corner costs its way's danger too,
-## and when every way round costs BREAK_THROUGH px more than the straight way the attackers
-## walk up to the work and break through it (0.19.0: a whole wave filed through one gap
-## lined with traps and towers and died there).
+## Head straight to the destination, take a free corner, or stand if enclosed.
+## Attackers include danger and break through if the detour costs BREAK_THROUGH extra.
 func detour(
 	origin: Vector2,
 	destination: Vector2,
@@ -378,8 +369,17 @@ func detour(
 	var nearest := INF
 	var blocking := Rect2()
 	solids()  # refreshes the merged blocks
+	if _blocks.is_empty():
+		return destination
+	# Reject only disjoint segment bounds. In map coordinates (|point| < 1e6) one pixel
+	# covers float32 subtraction, Rect2.abs/end and the rounded offsets used by _entry.
+	# Preserve edge contact and leave extreme coordinates on the original slab test.
+	var bounded := origin.length_squared() < 1.0e12 and destination.length_squared() < 1.0e12
+	var route := Rect2(origin, destination - origin).abs().grow(1.0)
 	for block in _blocks:
 		var area := block.grow(radius + 1.0)
+		if bounded and not area.intersects(route, true):
+			continue
 		if area.has_point(origin):
 			continue
 		var entry := _entry(area, origin, destination)
