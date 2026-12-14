@@ -3,10 +3,16 @@ extends RefCounted
 ## gameplay checksum. Serialize at a save or final verdict only, with a
 ## domain-separated digest and a canonical (session-independent) generation.
 const Checked = preload("res://src/core/siege_checked_state.gd")
+# The saved assault fields have not changed with the new command transport.
+# Keep v18 saves verifiable even when the executable reports ABI v19.
 const DOMAIN := "siege-v18:"
+const ASSAULT_SCHEMA := 18
 
 
 static func _digest(data: PackedInt64Array) -> String:
+	if data.size() < 5:
+		return ""
+	data[0] = ASSAULT_SCHEMA
 	var context := HashingContext.new()
 	if (
 		context.start(HashingContext.HASH_SHA256) != OK
@@ -19,7 +25,7 @@ static func _digest(data: PackedInt64Array) -> String:
 static func claim(w: SimWorld) -> String:
 	if w.cpp_generation == 0:
 		return str(w.checksum())
-	if w.cpp_owner == null or w.cpp_ticks != w.tick:
+	if w.cpp_failed or w.cpp_owner == null or w.cpp_ticks != w.tick:
 		return ""
 	var state := w.cpp_owner.snapshot()
 	if (

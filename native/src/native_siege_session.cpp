@@ -54,7 +54,7 @@ bool NativeSiegeSession::bootstrap(const I &header, const F &rules, const F &lay
 
 bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &layout,
 		const I &sections, const F &defs, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data) {
-	if (h.size() != 8 || h[0] != 18 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
+	if (h.size() != 8 || h[0] != 19 || h[1] <= 0 || h[3] <= 0 || h[3] > 100000 ||
 			h[4] <= 0 || h[4] > 100000 || h[5] < 1 || h[5] > 100 || h[6] < 1 || h[6] > 100 ||
 			(h[7] != 0 && h[7] != 1) || !bounded(rules) ||
 			!map.load(layout) || !configure_riders(rules, map.west ? 45 : 42) ||
@@ -465,7 +465,17 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.relief_deadline) put({c.relief_deadline, c.relief_complete, int64_t(c.relief.size())});
 	c.defense.record(values);
 	if (c.defense.raid) put({w.combat.smoke_until,bits(w.combat.smoke.x),bits(w.combat.smoke.y)});
-	if (c.defense.active) put({w.find.amount,w.find.ready});
+	if (c.defense.active) {
+		const auto &q = c.defense.incident;
+		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		for (size_t i = 0; i < w.squads.size(); ++i) {
+			const auto &s = w.squads[i];
+			if (s.team || s.members.empty()) continue;
+			const auto &m = c.orders[i].wave;
+			put({m.grace_until,m.royal});
+			if (m.royal) put({bits(m.marker.x),bits(m.marker.y),bits(m.pace)});
+		}
+	}
 	if (c.front_abilities.tunnel_ticks) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {

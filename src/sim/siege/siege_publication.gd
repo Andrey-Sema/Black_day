@@ -8,6 +8,7 @@ const WIDTHS := {
 	"roster": 4,
 	"actors": 23,
 	"squads": 26,
+	"intents": 7,
 	"modules": 2,
 	"path": 2,
 	"sections": 5,

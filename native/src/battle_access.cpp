@@ -39,12 +39,17 @@ const M *NativeSiegeSession::Core::entrance(size_t index, Vec point) const {
 	const bool rear = map.west && s.anchor.x < map.rear;
 	if ((!defense.active && (!expedition.court.has_point(point) || expedition.court.has_point(s.anchor))) ||
 			(w.definitions[size_t(a.def_id)].tags & (BattleEvents::CAVALRY | BattleEvents::FLYER))) return nullptr;
-	for (const auto &part : rear ? map.back : map.front) {
-		const auto opening = part.band(map.opening);
-		if (part.open && opening.y - opening.x > 2 * a.radius) return nullptr;
-	}
 	const M *selected = nullptr;
 	double best = std::numeric_limits<double>::infinity();
+	for (const auto &part : rear ? map.back : map.front) {
+		const auto opening = part.band(map.opening);
+		if (!part.open || opening.y - opening.x <= 2 * a.radius) continue;
+		// The player expedition prefers open ground. In defense, however,
+		// SiegeBattle.entry_machine lets a nearer ladder win on path cost.
+		if (!defense.active) return nullptr;
+		const auto center = vec(part.line,part.middle());
+		best = std::min(best, double(s.anchor.distance_to(center)) + center.distance_to(point));
+	}
 	for (const auto &m : w.machines) {
 		if (m.phase != M::ACCESS) continue;
 		const auto &section = w.sections[size_t(m.target_section)];

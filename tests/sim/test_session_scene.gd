@@ -13,17 +13,25 @@ func _frames(n: int) -> void:
 
 
 func test_preview_load_order_and_automatic_dawn() -> void:
+	await _exercise(false)
+
+
+func test_real_multi_selection_restore_after_native_movement() -> void:
+	await _exercise(true)
+
+
+func _exercise(restore: bool) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_assault = true
 	scene._hud.menu.allow_quit = false
 	tree.root.add_child(scene)
 	await _frames(3)
-	await _check_scene()
+	await _check_scene(restore)
 	scene.queue_free()
 	await frames(3)
 
 
-func _check_scene() -> void:
+func _check_scene(restore: bool) -> void:
 	var hud := scene._hud
 	hud.menu.hide()
 	var story := scene._story
@@ -61,12 +69,7 @@ func _check_scene() -> void:
 	var wall := w.siege.fortress
 	var point := BattleSpace.project(wall.center(wall.segments[wall.gate_index]), wall.height)
 	hud.engines._aim.pressed.emit()
-	for down: bool in [true, false]:
-		var mouse := InputEventMouseButton.new()
-		mouse.button_index = MOUSE_BUTTON_RIGHT
-		mouse.position = scene.get_global_transform_with_canvas() * point
-		mouse.pressed = down
-		scene.call("_unhandled_input", mouse)
+	_order_at(point)
 	await _frames(3)
 	assert_eq(scene.replay.commands.size(), 1)
 	var origin := w.siege.get_machine(id).pos
@@ -76,6 +79,9 @@ func _check_scene() -> void:
 	assert_eq(w.cpp_ticks, 20)
 	assert_true(w.siege.get_machine(id).player_ordered)
 	assert_true(origin != w.siege.get_machine(id).pos)
+	if restore:
+		await _orders_and_restore(w, path)
+		return
 	scene._save_battle()
 	var save := BattleSave.read(path)
 	if save == null:
@@ -95,3 +101,66 @@ func _check_scene() -> void:
 	assert_eq(scene._campaign.state.phase, CampaignState.Phase.MORNING)
 	assert_true(scene.runner.live == null)
 	assert_false(hud.campaign_panel._retry.visible)
+
+
+func _order_at(point: Vector2) -> void:
+	for down: bool in [true, false]:
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = MOUSE_BUTTON_RIGHT
+		mouse.position = scene.get_global_transform_with_canvas() * point
+		mouse.pressed = down
+		scene.call("_unhandled_input", mouse)
+
+
+func _orders_and_restore(w: SimWorld, path: String) -> void:
+	var army := w.allied_squads(1)
+	var ids := PackedInt32Array([army[4].id, army[0].id, army[2].id])
+	var point := army[0].anchor + Vector2(-183.375, 63.125)
+	var start := army[0].anchor
+	scene.selection.select_ids(ids)
+	await _frames(2)
+	_order_at(BattleSpace.project(point))
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 2)
+	scene.runner.start(15)
+	scene.runner.collect()
+	await _frames(2)
+	assert_true(army[0].anchor != start)
+	assert_eq(army[0].order, SimSquad.Order.MOVE)
+	var before := scene.runner.live.owner.snapshot()
+	scene._hud.action_requested.emit(&"formation_loose")
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 2)
+	assert_eq(w._pending.size(), 0)
+	assert_true(scene.runner.live.owner.snapshot() == before)
+	scene._hud.action_requested.emit(&"attack_move")
+	await _frames(1)
+	_order_at(BattleSpace.project(point + Vector2(-48.125, 61.375)))
+	await _frames(2)
+	assert_eq(scene.replay.commands.size(), 3)
+	scene.runner.start(12)
+	scene.runner.collect()
+	await _frames(2)
+	assert_eq(army[0].order, SimSquad.Order.ATTACK_MOVE)
+	assert_eq(w.cpp_ticks, 47)
+	assert_empty(w.validate())
+	scene._save_battle()
+	var save := BattleSave.read(path)
+	assert_true(save != null)
+	if save == null:
+		return
+	var expected := BattleSetup.from_replay(scene.db, save.replay)
+	assert_true(save.fast_forward(expected))
+	if not scene._load_battle(path, true):
+		fail("could not resume a native movement save")
+		return
+	assert_true(scene.world != w)
+	assert_true(scene.runner.live == null)
+	assert_eq(scene.world.tick, 47)
+	assert_eq(scene.replay.commands.size(), 3)
+	assert_eq(scene.world.checksum(), expected.checksum())
+	scene.runner.start(3)
+	scene.runner.collect()
+	for i in 3:
+		expected.step()
+	assert_eq(scene.world.checksum(), expected.checksum())

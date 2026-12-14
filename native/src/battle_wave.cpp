@@ -13,7 +13,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
-	if (p.size() < 90 + 14 + 18 + n*5 + 7 + (d.wave_count-1)*2 + 17*6) return false;
+	if (p.size() < 90 + 14 + 26 + n*5 + 4 + 7 + (d.wave_count-1)*2 + 17*6) return false;
 	bool ok = true;
 	int64_t at = 90;
 	auto read = [&](double high = 1000, double low = 0) {
@@ -40,6 +40,14 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	incident.weight = count(10000); incident.sabotage_period = count(100000,1);
 	incident.sabotage = count(10000); incident.low = count(100000); incident.high = count(100000);
 	incident.silence = count(100000);
+	incident.threshold = count(10000);
+	incident.interval = count(100000,1);
+	incident.chance = count(10000);
+	incident.extra = count(10000);
+	incident.ceiling = count(10000);
+	incident.grace = count(100000);
+	incident.boost = count(1000);
+	incident.pace = read(10,0.001);
 	w.combat.bearer_armor = count();
 	w.combat.bearer_health = read();
 	auto &find = w.find;
@@ -58,6 +66,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		const bool lucky = count(1) != 0;
 		if (!ok || (t.type >= 0 && (roster[size_t(t.type)].team != 1 || t.pace <= 0))) return false;
 		if (t.type >= 0) w.definitions[size_t(t.type)].lucky = lucky;
+	}
+	for (auto &unit : incident.relief) {
+		unit.type = count(int64_t(roster.size()) - 2);
+		unit.morale = count();
+		if (!ok || roster[size_t(unit.type)].team != 0) return false;
 	}
 	q.cost[P::BALLISTA] = count(100000,1);
 	q.hp[P::BALLISTA] = count(100000,1);
@@ -323,7 +336,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			const auto band = part.band(map.opening);
 			return part.open && band.y-band.x > 2*a.radius;
 		});
-		const bool entry = outside && !breach && entrance(i,vec(keep.x,s.anchor.y));
+		const bool entry = outside && entrance(i,vec(keep.x,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
 		if (!outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
@@ -499,9 +512,20 @@ void NativeSiegeSession::Core::incidents() {
 	BattleEvents dice(w);
 	const auto roll = [&](int64_t chance) { return chance > 0 && dice.surge_wait(0,9999) < chance; };
 	for (const auto &event : w.events) {
-		if (event.kind == BattleEvents::DIED && event.source_team == 0) ++q.fallen;
+		if (event.kind != BattleEvents::DIED || event.source_team != 0) continue;
+		++q.fallen;
+		// No routed or withdrawn group can count as destroyed. Count only
+		// the last death; compact() has not yet erased this tick's victims.
+		const auto index = size_t(w.actors[size_t(event.target.id-1)].squad_id-1);
+		const auto &members = w.squads[index].members;
+		if (q.counted.size() < w.squads.size()) q.counted.resize(w.squads.size());
+		if (q.counted[index] || std::any_of(members.begin(),members.end(),[&](const auto &key) {
+			return w.actors[size_t(key.id-1)].alive;
+		})) continue;
+		q.counted[index] = 1;
+		if (++q.lost == q.threshold+1) q.king_at = w.tick+q.interval;
 	}
-	// SiegeIncidents, after towers, hazards and the quarry. The two dice
+	// SiegeIncidents, after towers, hazards and the quarry. These dice
 	// share combat's PCG, unlike speech and the commander's stratagem.
 	const auto chance = std::min(q.cap,q.base+q.bonus+q.fallen*q.weight)*q.percent/100;
 	if (!q.broken && w.tick%q.period == 0 && roll(chance) && w.sections[size_t(gate)].hp > 0) {
@@ -509,21 +533,29 @@ void NativeSiegeSession::Core::incidents() {
 		operate_gate(gate,true,true);
 		operate_gate(gate,false,true);
 	}
-	if (w.tick%q.sabotage_period || !roll(q.sabotage)) return;
-	// This admission disallows field works and named building targets.
-	// Ring turrets are never on the sabotage list.
-	const auto fixed = w.towers.size()-size_t(turrets.count);
-	int64_t standing = 0;
-	for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-	auto picked = dice.surge_wait(0,standing);
-	const bool blast = dice.surge_wait(0,1) == 0;
-	for (size_t i = 0; i < fixed; ++i) {
-		auto &t = w.towers[i];
-		if (t.hp <= 0 || picked-- > 0) continue;
-		if (blast) t.hp = std::max<int64_t>(0,t.hp-dice.surge_wait(q.low,q.high));
-		else t.ready_at = std::max(t.ready_at,w.tick+q.silence);
-		return;
-	}
-	keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+	auto sabotage = [&]() {
+		// This admission disallows field works and named building targets.
+		// Ring turrets are never on the sabotage list.
+		const auto fixed = w.towers.size()-size_t(turrets.count);
+		int64_t standing = 0;
+		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
+		auto picked = dice.surge_wait(0,standing);
+		const bool blast = dice.surge_wait(0,1) == 0;
+		for (size_t i = 0; i < fixed; ++i) {
+			auto &t = w.towers[i];
+			if (t.hp <= 0 || picked-- > 0) continue;
+			if (blast) t.hp = std::max<int64_t>(0,t.hp-dice.surge_wait(q.low,q.high));
+			else t.ready_at = std::max(t.ready_at,w.tick+q.silence);
+			return;
+		}
+		keep_hp = std::max<int64_t>(0,keep_hp-dice.surge_wait(q.low,q.high));
+	};
+	if (w.tick%q.sabotage_period == 0 && roll(q.sabotage)) sabotage();
+	if (q.arrived || !q.king_at || w.tick < q.king_at) return;
+	q.king_at += q.interval;
+	const auto extra = std::max<int64_t>(0,q.lost-q.threshold-1);
+	if (!roll(std::min(q.ceiling,q.chance+extra*q.extra))) return;
+	q.arrived = true;
+	if (!royal_aid()) w.aborted = true;
 }
 } // namespace blackday

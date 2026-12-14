@@ -25,7 +25,7 @@ func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> 
 		var kind := int(rows[at + 2])
 		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
 			return false
-		if Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3])) == null:
+		if Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), []) == null:
 			return false
 		_seen += 1
 	return true
@@ -92,9 +92,24 @@ static func _squads(w: SimWorld, r: PackedFloat64Array) -> bool:
 		s.rallies = int(r[at + 23])
 		s.rally_until = int(r[at + 24])
 		s.wall_place = int(r[at + 25])
+		s.order = SimSquad.Order.NONE
+		s.order_prioritize_keep = false
+		s.refresh_formation()
 		s.wall_modules.clear()
 		s.wall_walk_path.clear()
 		at += 26
+	return true
+
+
+static func _orders(w: SimWorld, r: PackedFloat64Array) -> bool:
+	for at in range(0, r.size(), 7):
+		var s := w.get_squad(int(r[at]))
+		if s == null:
+			return false
+		s.order = int(r[at + 1]) as SimSquad.Order
+		s.order_point = Vector2(r[at + 2], r[at + 3])
+		s.order_facing = Vector2(r[at + 4], r[at + 5])
+		s.order_prioritize_keep = r[at + 6] != 0
 	return true
 
 
@@ -245,6 +260,7 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	if (
 		not _actors(w, p.actors as PackedFloat64Array)
 		or not _squads(w, p.squads as PackedFloat64Array)
+		or not _orders(w, p.intents as PackedFloat64Array)
 	):
 		return false
 	var modules: PackedFloat64Array = p.modules

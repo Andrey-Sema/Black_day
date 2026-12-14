@@ -106,6 +106,9 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 	if squads.size() % 5 or troops.size() % 4 or squads.size() < 5 * world.squads.size():
 		return false
 	var cursor := 0
+	var royal: Array[StringName] = []
+	if r.get("king_arrived", false):
+		royal.assign([&"guard_pike", &"guard_pike", &"winged_hussar"])
 	for i in range(0, squads.size(), 5):
 		var id := 1 + i / 5
 		var team := squads[i]
@@ -116,7 +119,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 		if type < 0 or type >= session._types.size():
 			return false
 		var kind := session._types[type]
-		var s := _slot(world, id, kind, team, count)
+		var s := _slot(world, id, kind, team, count, royal)
 		if s == null or s.team != team or s.def.id != kind or s.members.size() != count:
 			return false
 		s.routed = bool(squads[i + 2])
@@ -144,14 +147,21 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 
 
 ## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
-static func _slot(world: SimWorld, id: int, kind: StringName, team: int, count: int) -> SimSquad:
+static func _slot(
+	world: SimWorld, id: int, kind: StringName, team: int, count: int, royal: Array[StringName]
+) -> SimSquad:
 	var s := world.get_squad(id)
 	if s != null:
 		return s
-	if world.assault_player == null:
-		if team != 1:
+	if world.assault_player == null and team == 0:
+		# Muster skips any formation that cannot land. Never accept extra,
+		# reordered or partial relief squads from a terminal receipt.
+		while not royal.is_empty() and royal[0] != kind:
+			royal.pop_front()
+		if royal.is_empty() or count != world.db.get_unit(kind).squad_size:
 			return null
-	elif team == 1 and not world.assault_player.offers.has(kind):
+		royal.pop_front()
+	elif world.assault_player != null and team == 1 and not world.assault_player.offers.has(kind):
 		return null
 	s = world.spawn_squad(kind, team, world.bounds.get_center(), Vector2.RIGHT, count)
 	if s == null or s.id != id:

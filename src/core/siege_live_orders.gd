@@ -35,12 +35,34 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		return p
 	if cmd is AssaultPlayerCommand:
 		return _support(cmd as AssaultPlayerCommand, owner)
-	if cmd is AttackMoveCommand:
-		var move := cmd as AttackMoveCommand
-		if not move.queued and move.squad_ids.size() == 1 and move.point == world.siege.keep.point:
-			p.append_array(
-				PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
+	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move"]:
+		var move := cmd as MoveCommand
+		if (
+			move.queued
+			or (
+				move.arrangement
+				not in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
 			)
+		):
+			return p
+		var assault := move is AttackMoveCommand
+		if assault and move.squad_ids.size() == 1 and move.point == world.siege.keep.point:
+			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
+		var coords := (
+			PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
+		)
+		p.append_array(
+			PackedInt64Array(
+				[
+					C.LINE_ATTACK if assault else C.LINE_MOVE,
+					move.squad_ids.size(),
+					coords[0],
+					coords[1]
+				]
+			)
+		)
+		for id in move.squad_ids:
+			p.append_array(PackedInt64Array([id, move.arrangement]))
 	elif cmd is SetFireModeCommand:
 		var fire := cmd as SetFireModeCommand
 		for id in fire.squad_ids:

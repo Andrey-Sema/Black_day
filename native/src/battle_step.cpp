@@ -88,8 +88,8 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	auto &o = orders[i];
 	if (s.members.empty()) return;
 	const bool lost = o.target != -1 && (!first(o.target) ||
-			(expedition.imported && o.seeking && w.squads[size_t(o.target - 1)].routed));
-	if (lost && expedition.imported && o.seeking) o.target = -1;
+			(expedition.imported && o.seeking && o.keep_priority && w.squads[size_t(o.target - 1)].routed));
+	if (lost && expedition.imported && o.seeking && o.keep_priority) o.target = -1;
 	s.previous = s.anchor;
 	squeeze(i);
 	for (const auto &key : s.members) {
@@ -105,6 +105,22 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		o.mode = 4;
 		s.think_now = true;
 		s.thought_pass = w.tick;
+		return;
+	}
+	if (o.wave.royal) {
+		// This forced march overrides ordinary decisions without manufacturing
+		// a player MOVE. Its soldiers can strike back but do not seek enemies.
+		s.think_now = true;
+		s.thought_pass = w.tick;
+		o.mode = 0;
+		move_anchor(i,o.wave.marker,0,1,false);
+		if (s.anchor.x >= o.wave.marker.x) {
+			o.wave.royal = false;
+			o.wave.pace = 1;
+			o.marching = o.direct = o.seeking = o.retreat = o.every_tick = false;
+			o.focus = o.target = -1;
+			o.progress = {};
+		}
 		return;
 	}
 	const bool routed_target = !lost && o.target > 0 && w.squads[size_t(o.target - 1)].routed;
@@ -383,7 +399,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
 	}
 	s.settled = settled;
-	return !o.volley || s.routed || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
+	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
 }
 
 bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
@@ -400,7 +416,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		fugitive(i);
 		return true;
 	}
-	if (o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || s.spirit.returning) {
+	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || s.spirit.returning) {
 		const auto &strike = w.definitions[a.def_id];
 		const bool backup = strike.tags & BattleEvents::RANGED;
 		const auto response = a.engaged_ticks > 0 && o.mode != 4 && s.spirit.role != BattleSpirit::CAPTAIN ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
@@ -488,6 +504,8 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
+	if (!commands.is_empty() && (commands[0] == LINE_MOVE || commands[0] == LINE_ATTACK))
+		return line_move(commands, false);
 	const bool imported_order = expedition.imported && !commands.is_empty();
 	const bool opening = imported_order && ((w.tick == 0 && commands[0] != BUILD_CAMP) ||
 			commands[0] == ATTACK_MOVE || commands[0] == ADVANCE_ENGINE);
@@ -534,6 +552,10 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
+		if (commands[i] == LINE_MOVE || commands[i] == LINE_ATTACK) {
+			if (!line_move(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
 		if (commands[i] == MOUNT) {
 			const auto index = size_t(commands[i+1]-1);
 			auto &o = orders[index];
@@ -578,6 +600,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			auto &o = orders[size_t(id - 1)];
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
+			o.keep_priority = o.seeking && expedition.imported;
 			o.mount = -1;
 			o.detour = 0;
 			o.retreat = op == RETREAT;
@@ -711,6 +734,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	if (expedition.enabled) support_camp();
 	if (defense.active) incidents();
+	if (w.aborted) return false;
 	leader_losses();
 	if (talk.active()) {
 		TalkTurn turn(talk,w,bodies);

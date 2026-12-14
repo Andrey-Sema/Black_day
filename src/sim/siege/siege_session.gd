@@ -1,6 +1,6 @@
 class_name SiegeSession
 extends RefCounted
-## Experimental owner ABI v18. Never switch solvers after tick one.
+## Experimental owner ABI v19. Never switch solvers after tick one.
 enum Command {
 	OPEN = 1,
 	CLOSE,
@@ -20,12 +20,14 @@ enum Command {
 	HOLD_ENGINE,
 	BUY_ENGINE,
 	BUILD_CAMP,
-	MOUNT
+	MOUNT,
+	LINE_MOVE,
+	LINE_ATTACK
 }
 
 const ENGINES: Array[StringName] = [&"ram", &"bombard", &"catapult", &"ladder"]
 const MAX_UNITS: int = 2400
-const VERSION: int = 18
+const VERSION: int = 19
 const Roster = preload("res://src/sim/siege/siege_session_roster.gd")
 const Defense = preload("res://src/sim/siege/siege_session_defense.gd")
 const Campaign = preload("res://src/sim/siege/siege_session_campaign.gd")
@@ -574,7 +576,6 @@ static func _launch(
 	return session
 
 
-## Advance exactly one tick only for an accepted paid reinforcement.
 func hire(kind: StringName) -> bool:
 	return _quotes.has(kind) and step(PackedInt64Array([Command.HIRE, _quotes[kind]]))
 

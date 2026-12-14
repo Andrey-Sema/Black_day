@@ -107,7 +107,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	double best = siege_shadow::inf;
 	for (auto j : anchors.query(s.anchor,reach+1)) {
 		const auto &b = w.squads[j];
-		if (s.team == b.team || b.members.empty() || (expedition.imported && orders[i].seeking && b.routed)) continue;
+		if (s.team == b.team || b.members.empty() || (expedition.imported && orders[i].seeking && orders[i].keep_priority && b.routed)) continue;
 		double distance = s.anchor.distance_squared_to(b.anchor);
 		if (distance >= reach*reach) continue;
 		const auto &other = w.actors[size_t(b.members.front().id-1)];

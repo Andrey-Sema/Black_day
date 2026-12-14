@@ -18,7 +18,8 @@ struct NativeDefense {
 		int64_t lane = -1;
 		double rally = 0, pace = 1;
 		godot::Vector2 marker;
-		bool formed = false;
+		bool formed = false, royal = false;
+		int64_t grace_until = 0;
 	};
 	struct Aid {
 		int64_t period = 0;
@@ -46,6 +47,12 @@ struct NativeDefense {
 		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
 		int64_t sabotage_period = 0, sabotage = 0, low = 0, high = 0, silence = 0;
 		bool broken = false;
+		int64_t lost = 0, king_at = 0, threshold = 0, interval = 0, chance = 0, extra = 0, ceiling = 0;
+		std::vector<uint8_t> counted;
+		std::array<Template,2> relief;
+		int64_t grace = 0, boost = 0;
+		double pace = 1;
+		bool arrived = false;
 	} incident;
 	DefenseRules rules;
 	bool active = false;

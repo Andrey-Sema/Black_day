@@ -125,7 +125,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
 		out["camp_ids"] = camp_ids;
 	}
-	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path;
+	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents;
 	for (size_t i=0;i<w.actors.size();++i) {
 		const auto &a = w.actors[i];
 		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
@@ -144,6 +144,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		const auto &s = w.squads[i];
 		if (s.members.empty()) continue;
 		const auto &o = c.orders[i];
+		if (o.direct && (o.marching || o.seeking)) {
+			row(intents,s.key.id,o.seeking ? 3 : (o.retreat ? 4 : 1),o.destination.x,o.destination.y,
+					o.facing.x,o.facing.y,o.keep_priority && o.seeking);
+		}
 		row(squads,s.key.id,s.anchor.x,s.anchor.y,s.previous.x,s.previous.y,s.facing.x,s.facing.y,
 				s.wall_section,o.mode,o.target,o.hold_fire ? 2 : (o.volley ? 1 : 0),s.routed,s.spirit.resolve,
 				s.shock,s.guard_until,s.support_ready,s.surge_until,s.melee_ticks,s.recharge_until,s.climb_machine,
@@ -170,6 +174,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["actors"] = actors;
 	out["roster"] = roster;
 	out["squads"] = squads;
+	out["intents"] = intents;
 	out["modules"] = modules;
 	out["path"] = path;
 	out["sections"] = sections;

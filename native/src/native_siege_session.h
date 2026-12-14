@@ -25,7 +25,7 @@ class NativeSiegeSession : public godot::RefCounted {
 	using F = godot::PackedFloat64Array;
 	using I = godot::PackedInt64Array;
 public:
-	int64_t owner_version() const { return 18; }
+	int64_t owner_version() const { return 19; }
 	bool bootstrap(const I &header, const F &rules, const F &layout, const I &sections,
 			const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
 	bool step(int64_t generation, int64_t tick, const I &commands);
@@ -52,13 +52,13 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK };
 	struct Orders {
 		NativeDefense::Order wave;
 		BattleTravelProgress progress;
 		bool squeezing = false, rejoining = false;
 		int64_t squeezed = 0, squeeze_rest = 0;
-		bool direct = false, seeking = false, retreat = false;
+		bool direct = false, seeking = false, retreat = false, keep_priority = false;
 		godot::Vector2 destination, facing, turn, slot_right, kite;
 		int64_t target = -1, focus = -1, task = -1;
 		bool patrol = false;
@@ -93,6 +93,8 @@ private:
 		bool carried(BattleMachine &m);
 		void escort();
 		void incidents();
+		bool royal_aid();
+		bool rally(size_t i, godot::Vector2 centre);
 		NativeTalk talk;
 		ExpeditionDanger danger;
 		siege_shadow::Map map{};
@@ -255,6 +257,7 @@ private:
 		BattleActor *first(int64_t squad_id);
 		bool clear_lane(int64_t id);
 		bool storm_keep(size_t i);
+		bool line_move(const I &p, bool apply);
 		bool validate_orders(const I &commands);
 		bool direct_route(int64_t id, godot::Vector2 point, int64_t op);
 		int64_t target_squad(size_t i, bool lost);

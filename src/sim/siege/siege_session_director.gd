@@ -133,6 +133,14 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			rules.saboteur_damage_min,
 			rules.saboteur_damage_max,
 			rules.saboteur_silence_ticks,
+			rules.king_loss_threshold,
+			rules.king_period_ticks,
+			rules.king_chance,
+			rules.king_loss_bonus,
+			rules.king_chance_cap,
+			rules.king_grace_ticks,
+			rules.king_resolve,
+			rules.king_march_speed,
 			roundi(world.siege.catalog.number("bearer_armor")),
 			world.siege.catalog.number("bearer_health_percent"),
 			rules.find_chance,
@@ -168,6 +176,17 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
+	# Relief is a fresh, full-strength levy, not a copy of a veteran
+	# or hungry squad that happened to be present at dawn.
+	for kind: StringName in [&"guard_pike", &"winged_hussar"]:
+		var s := samples.spawn_squad(kind, 0, samples.bounds.get_center(), Vector2.RIGHT, 1)
+		if s == null:
+			return PackedFloat64Array()
+		var stats := SiegeSession._definition(s, world.db)
+		if stats.is_empty():
+			return PackedFloat64Array()
+		defs.append_array(stats)
+		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
 	tables[0] = defs
 	var tactic := world.db.rules.stratagems
 	var bolt := &"ballista"

@@ -192,7 +192,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		int64_t wounds = 0;
 		for (const auto &key : s.members) {
 			auto &a = w.actors[size_t(key.id - 1)];
-			if (a.hp * 100 <= a.max_hp * r.wound_percent) {
+			if (orders[i].wave.grace_until <= w.tick && a.hp * 100 <= a.max_hp * r.wound_percent) {
 				if (!a.withdrawing) talk.note(i,NativeTalk::WOUNDED);
 				a.withdrawing = true;
 			}
@@ -203,6 +203,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
 		auto bonus = s.veteran_resolve + (m.led ? r.command_resolve : 0);
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
+		if (orders[i].wave.grace_until > w.tick) bonus += defense.incident.boost;
 		bonus += steady*blessing/100;
 		if (talk.active()) {
 			auto &speaker = talk.speakers[i];
@@ -286,6 +287,15 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	m.calm += pace;
 	if (!forced && m.calm < r.rally_ticks) return true;
 	if (forced) talk.stats |= 4;
+	return rally(i, centre);
+}
+
+// The king's intervention skips the ordinary proximity, calm and rally
+// count tests, but actually rallying (including the old post) is identical.
+bool NativeSiegeSession::Core::rally(size_t i, Vec centre) {
+	auto &s = w.squads[i];
+	auto &m = s.spirit;
+	const auto &r = morale;
 	talk.note(i,NativeTalk::RALLY);
 	s.routed = false;
 	++m.rallies;
@@ -303,7 +313,7 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 		m.returning = true;
 		return true;
 	}
-	if (m.post_point.distance_to(s.anchor) > first(s.key.id)->radius) {
+	if (m.post_point.distance_to(s.anchor) > w.actors[size_t(s.members.front().id - 1)].radius) {
 		o.marching = o.direct = true;
 		o.progress = {};
 		o.destination = m.post_point;

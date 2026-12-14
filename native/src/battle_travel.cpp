@@ -230,7 +230,11 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	}
 	if (!flies) via = s.team == 1 && (expedition.imported || defense.active) ? map.route(s.anchor,via,a.radius,danger,true) :
 			map.detour(s.anchor, via, a.radius);
-	if (defense.active && s.team == 0 && orders[i].direct && !flies) via = around(i,point,via);
+	if (orders[i].direct && !flies && ((defense.active && s.team == 0) ||
+			(expedition.imported && s.team == 1 && point == orders[i].destination))) {
+		if (siege_shadow::side(s.anchor.x,map.x) != siege_shadow::side(point.x,map.x)) orders[i].detour = 0;
+		else via = around(i,point,via);
+	}
 	if (!flies && water.active()) via = water.goal(s.anchor, via.clamp(w.combat.field_min, w.combat.field_max), a.radius);
 	orders[i].progress.waypoint = via;
 	const bool routed = !via.is_equal_approx(point);

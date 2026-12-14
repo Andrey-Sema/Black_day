@@ -395,6 +395,33 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+	if w.commander != null and w.supplies != null and (w.opening != null or w.commander.raid):
+		var incidents := w.siege.incidents
+		out.append_array(
+			PackedInt64Array(
+				[
+					incidents.fallen,
+					incidents.lost_squads,
+					incidents.king_at,
+					int(incidents.king_arrived)
+				]
+			)
+		)
+		for s in w.squads:
+			if s.team != 0:
+				continue
+			out.append(s.king_rally_until)
+			out.append(int(s.king_destination.is_finite()))
+			if s.king_destination.is_finite():
+				out.append_array(
+					PackedInt64Array(
+						[
+							_bits(s.king_destination.x),
+							_bits(s.king_destination.y),
+							_bits(s.march_speed)
+						]
+					)
+				)
 	if w.front != null and w.morale != null and w.front.faction_id == "barons":
 		out.append(w.front.raised)
 		for n: Array in w.siege.notices:

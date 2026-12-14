@@ -303,7 +303,16 @@ func _fight_raid(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	assert_eq(target.day, 2)
 	assert_eq(target.phase, CampaignState.Phase.MORNING)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 differs")
+	var morning := StoryCodec.encode(profile)
 	_second_day(db, profile, reference)
+	_repair_case(db, morning, false)
+	# Force the rare branch on an isolated ruleset only; both the genuine
+	# unmodified paid morning and the no-purchase path above run first.
+	var forced := GameDB.load_default(20)
+	forced.rules.events.king_chance = 10000
+	forced.rules.events.king_chance_cap = 10000
+	_repair_case(forced, morning, true)
+	_repair_case(forced, morning, true, true)
 
 
 func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> void:
@@ -357,3 +366,130 @@ func _second_day(db: GameDB, profile: StoryProfile, reference: StoryProfile) -> 
 	assert_eq(target.phase, CampaignState.Phase.DEFEAT)
 	assert_eq(target.gold, 5621)
 	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Day 2 loss differs")
+
+
+func _repair_case(db: GameDB, morning: String, forced: bool, ordered := false) -> void:
+	var profile := StoryCodec.decode(morning, db)
+	var reference := StoryCodec.decode(morning, db)
+	if profile == null or reference == null:
+		fail("Cannot reopen paid morning")
+		return
+	for story: StoryProfile in [profile, reference]:
+		var state := story.battle
+		assert_eq(state.gold, 5621)
+		assert_eq(state.squad_cap(), 15)
+		assert_eq(state.roster.size(), 11)
+		CampaignFort.repair_all(state, db)
+		assert_eq(state.gold, 3122)
+		for j in 4:
+			assert_eq(state.hire(db, &"archer"), "")
+		assert_eq(state.gold, 2402)
+		var paid := CampaignCodec.encode(state)
+		assert_false(state.hire(db, &"archer").is_empty())
+		assert_true(paid == CampaignCodec.encode(state))
+		assert_true(CampaignBattle.begin(state, false))
+	var sim := BattleSetup.from_replay(db, CampaignBattle.scenario(reference.battle, db))
+	sim.native = null
+	sim.grid.target_mirror = null
+	sim.soldier_batch = null
+	assert_eq(sim.units.size(), 94)
+	assert_eq(sim.siege.fortress.segment(9).hp, 0)
+	# Section 44 was the ordinary breach checked before purchases in
+	# _second_day. Gate 9 alone is locked behind the staffed forge.
+	assert_true(sim.siege.fortress.segment(9).gate)
+	var restored := sim.siege.fortress.segment(44)
+	assert_false(restored.gate)
+	assert_eq(restored.max_hp, 850)
+	assert_eq(restored.hp, restored.max_hp)
+	for tower in sim.siege.ring_turrets.towers:
+		assert_eq(tower.hp, tower.max_hp(sim.siege.catalog))
+	var trial := Day.new()
+	var generation := GEN + 3 + int(forced) + int(ordered)
+	if not trial.begin(profile.battle, db, generation):
+		fail("Rejected second morning after repair and purchases")
+		return
+	var owner := trial.session
+	var recorder := Recorder.new()
+	assert_true(owner.snapshot() == recorder.capture(sim, generation))
+	for tick in range(1, sim.siege.assault_end + 1):
+		var packet := PackedInt64Array()
+		if ordered and tick in [1792, 1793]:
+			var mode := SimSquad.FireMode.HOLD_FIRE if tick == 1792 else SimSquad.FireMode.AT_WILL
+			var command := SetFireModeCommand.create(tick, PackedInt32Array([14]), mode)
+			assert_true(sim.queue_command(command))
+			var op := (
+				SiegeSession.Command.HOLD_FIRE if tick == 1792 else SiegeSession.Command.FREE_FIRE
+			)
+			packet.append_array(PackedInt64Array([op, 14]))
+		sim.step()
+		if not owner.step(packet) or recorder.capture(sim, generation) != owner.snapshot():
+			fail("Paid morning, forced=%s: mismatch tick %d" % [forced, tick])
+			return
+		if tick == 2832 and ordered:
+			assert_eq(sim.siege.keep.hp, 333)
+			assert_eq(sim.get_winner(), SimWorld.NO_WINNER)
+		if tick in [1592, 1792, 1992]:
+			_check_king(sim, forced, ordered)
+		if sim.get_winner() >= 0:
+			break
+	# SimWorld._apply_commands wakes all squads for a fresh decision, even
+	# when no archer is ready to fire. Keep both independent GDScript oracles.
+	if ordered:
+		assert_eq(owner.frame().commands, 2)
+		assert_eq(sim.tick, 2930)
+		assert_eq(sim.supplies.kills, 43)
+	else:
+		assert_eq(owner.frame().commands, 0)
+		assert_eq(sim.tick, 2832 if forced else 2110)
+		if forced:
+			assert_eq(sim.supplies.kills, 30)
+	assert_eq(sim.get_winner(), 1)
+	assert_true(CampaignBattle.settle(reference.battle, sim))
+	assert_true(trial.settle(profile.battle, generation))
+	assert_false(trial.settle(profile.battle, generation))
+	assert_eq(profile.battle.gold, 2402)
+	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(reference), "Paid profile differs")
+
+
+func _check_king(sim: SimWorld, forced: bool, ordered: bool) -> void:
+	var inc := sim.siege.incidents
+	if sim.tick == 1592:
+		assert_eq(inc.lost_squads, 4)
+		assert_eq(inc.king_at, 1792)
+		assert_false(inc.king_arrived)
+		return
+	assert_eq(inc.king_arrived, forced)
+	if not forced:
+		assert_eq(inc.king_chance(), mini(500, 230 + 40 * (inc.lost_squads - 4)))
+		assert_eq(inc.king_at, sim.tick + 200)
+		return
+	assert_eq(inc.king_at, 1992)
+	if sim.tick == 1792:
+		if ordered:
+			assert_eq(sim.get_squad(14).fire_mode, SimSquad.FireMode.HOLD_FIRE)
+		else:
+			assert_eq(sim.get_squad(14).fire_mode, SimSquad.FireMode.AT_WILL)
+		assert_eq(sim.get_squad(14).king_rally_until, 2032)
+		for id: int in [52, 53, 54]:
+			var squad := sim.get_squad(id)
+			assert_eq(squad.def.id, &"guard_pike" if id < 54 else &"winged_hussar")
+			assert_eq(squad.king_rally_until, 0)
+			assert_true(squad.king_destination.is_finite())
+
+
+func test_alternate_salt_road_declined_before_mutation() -> void:
+	var db := GameDB.load_default(20)
+	var profile := StoryProfile.new()
+	profile.completed.append("raven_keep")
+	var state := profile.prepare(db, "salt_road")
+	assert_true(CampaignBattle.begin(state, false))
+	assert_false(state.story_assault)
+	var before := StoryCodec.encode(profile)
+	var sim := BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
+	assert_true(sim.validate().is_empty())
+	var original := sim.checksum()
+	assert_true(SiegeSession.start_defense(sim, GEN) == null)
+	assert_eq(sim.checksum(), original)
+	assert_eq(sim.tick, 0)
+	assert_false(Day.new().begin(state, db, GEN))
+	assert_true(StoryCodec.encode(profile) == before)
