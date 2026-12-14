@@ -47,3 +47,5 @@ var necronomicon_chance: float
 var necronomicon_squads: Dictionary[String, int] = {}
 ## The present-day event uses the same roll but reinforces the active assault lane.
 var crown_reserve_squads: Dictionary[String, int] = {}
+## Successful arrivals per story defense, shared across all waves and both fronts.
+var crown_reserve_by_act: Array[int] = []
