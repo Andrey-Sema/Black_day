@@ -21,6 +21,11 @@ const TAGS: Array[StringName] = [
 	&"grenade",
 	&"hunter",
 	&"sapper",
+	&"vital",
+	&"leader",
+	&"fear",
+	&"fast",
+	&"engine",
 ]
 var _db: GameDB
 var _world: SimWorld
@@ -123,6 +128,11 @@ func _record() -> void:
 		for i in TAGS.size():
 			if d.has_tag(TAGS[i]):
 				tags |= 1 << i
+		for tag in TowerTargeting.VITAL_TAGS:
+			if d.has_tag(tag):
+				tags |= 1 << 19
+		if d.has_tag(&"hero") or d.has_tag(&"boss") or d.has_tag(&"captain"):
+			tags |= 1 << 20
 		var gold := _db.rules.economy.kill_bounty
 		var value := gold[clampi(d.tier - 1, 0, gold.size() - 1)]
 		var crystals := _db.rules.doctrine.mage_crystals if d.has_tag(&"mage") else 0
@@ -406,7 +416,9 @@ func _check_siege() -> void:
 				"A crack opens in section %d",
 				"A gun jammed at section %d",
 				"%s deployed at section %d",
-				"%s struck section %d"
+				"%s struck section %d",
+				"Mining dust at section %d",
+				"Sappers collapsed the enemy mine"
 			]
 			. find(notice[0])
 		)
@@ -516,8 +528,10 @@ func _check_extra() -> void:
 		]
 	)
 	if _machine != null:
-		_row("DRIVE", [_machine.heat_until, _machine.shots])
+		_row("DRIVE", [_machine.heat_until, _machine.shots, _machine.marked_until])
 	if _tower != null:
 		_row("HEAT", [_tower.heat_until, _tower.ready_at, _tower.aim])
+	for u in _world.units:
+		_row("WITHDRAW", [u.id, u.withdrawing])
 	for p in siege.shots:
 		_salvo("FLIGHT", p)

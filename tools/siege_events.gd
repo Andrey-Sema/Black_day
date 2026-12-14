@@ -47,6 +47,27 @@ func _initialize() -> void:
 	]:
 		_engine(kind, false)
 		_engine(kind, true)
+	for kind: StringName in [
+		&"arrow",
+		&"crossbow",
+		&"arquebus",
+		&"cannon",
+		&"mortar",
+		&"ballista",
+		&"catapult",
+		&"tar",
+		&"arcane",
+		&"frost",
+		&"flame",
+		&"bombard"
+	]:
+		for scenario in 6:
+			_turret(kind, scenario)
+	for kind: StringName in [&"watch", &"healing", &"trapper"]:
+		_support(kind, true)
+		_support(kind, false)
+	for seed_value in 40:
+		_turret(&"cannon", 0, seed_value)
 	print("B4 DONE")
 	quit()
 
@@ -358,4 +379,136 @@ func _resolve() -> void:
 		_world.events.clear()
 		_row("RESOLVE", [_world.tick])
 		SiegeWarfare._resolve_shots(_world, siege)
+		_check()
+
+
+func _turret(kind: StringName, scenario: int, seed_value := 71) -> void:
+	_siege(0 if scenario == 4 else 150, seed_value)
+	_extended = true
+	var siege := _world.siege
+	siege.tower_damage = 15
+	siege.tower_rate = 10
+	siege.auto_guns = true
+	siege.build_tower(_section.index, kind)
+	_tower = siege.tower_on(_section.index)
+	var at := _tower.point(siege.fortress)
+	if scenario == 5:
+		_tower.aim = 45
+	if scenario in [1, 2, 3]:
+		_machine = siege.add_machine(&"ram", _section.index, at + Vector2(180, 22))
+		if scenario == 3:
+			_machine.state = SiegeMachine.State.WORK
+			_machine.marked_until = 140
+	if scenario != 1:
+		var roster: Array[StringName] = [&"rondashier", &"gendarme", &"militia", &"fire_mage"]
+		for i in roster.size():
+			var p := at + Vector2(130 + 4 * i, 25 + i) if scenario != 5 else at - Vector2(100, 0)
+			var group := _world.spawn_squad(roster[i], 1, p, Vector2.LEFT, 1)
+			group.members[0].velocity = Vector2(-20, 4)
+	_record_siege()
+	_turret_rules()
+	for turn in 2:
+		_row("TURRET", [_world.tick])
+		SiegeWarfare._update_tower(_world, siege, _tower)
+		_check()
+	_resolve()
+
+
+func _turret_rules() -> void:
+	var siege := _world.siege
+	var c := siege.catalog
+	var d := _tower.profile
+	var dir := _tower._outward
+	var facing := _tower.facing()
+	var modes: Array[StringName] = [
+		&"rapid",
+		&"pierce",
+		&"ball",
+		&"splash",
+		&"skewer",
+		&"catapult",
+		&"tar",
+		&"frost",
+		&"fire",
+		&"magic",
+		&"support",
+		&"watch",
+		&"heal",
+		&"repair"
+	]
+	var factor := 1.0
+	if d.mode in SiegeWarfare.ENGINE_FACTORS:
+		factor = c.number(SiegeWarfare.ENGINE_FACTORS[d.mode])
+	_row(
+		"GUN",
+		[
+			modes.find(d.mode),
+			_tower.automatic_gun(siege),
+			d.id in Misfortune.GUN_TOWERS,
+			_tower.sector(),
+			d.damage,
+			_tower.damage_value(c),
+			d.period,
+			_tower.powder_cost(_db.rules.economy),
+			d.shock,
+			d.id.hash(),
+			_tower.aim,
+			TowerLines.reach(siege, _tower),
+			d.splash,
+			d.pierce,
+			d.arc_cos,
+			dir.x,
+			dir.y,
+			facing.x,
+			facing.y,
+			factor,
+			siege.tower_rate,
+			siege.tower_damage + roundi(c.number("tower_crowd_percent")),
+			roundi(c.number("tower_miss_percent")),
+			_db.rules.misfortune.jam_chance,
+			c.number("skewer_length"),
+			c.number("skewer_width"),
+			SideStats.engine_pace(_world)
+		]
+	)
+	for tag: StringName in d.bonus_vs:
+		_row("GUN_BONUS", [1 << TAGS.find(tag), d.bonus_vs[tag], tag == &"engine"])
+	if _machine != null:
+		var goal := WestAssault.engine_goal(siege, _machine, _section)
+		_row(
+			"MARCH", [_machine.state, _machine.marked_until, _machine.profile.speed, goal.x, goal.y]
+		)
+
+
+func _support(kind: StringName, active: bool) -> void:
+	_siege(55)
+	_extended = true
+	var siege := _world.siege
+	siege.build_tower(_section.index, kind)
+	_tower = siege.tower_on(_section.index)
+	var at := _tower.point(siege.fortress)
+	if active:
+		_machine = siege.add_machine(&"miner", _section.index, at + Vector2(90, 0))
+		_machine.state = SiegeMachine.State.WORK
+		_machine.hp = 1
+		_section.hp -= 15
+		_tower.hp -= 60
+		for team in 2:
+			var g := _world.spawn_squad(&"militia", team, at, Vector2.LEFT, 1)
+			g.members[0].hp = g.members[0].max_hp / 2
+			g.members[0].withdrawing = true
+	_record_siege()
+	_turret_rules()
+	_row(
+		"AID",
+		[
+			_tower.max_hp(siege.catalog),
+			siege.catalog.number("countermine_factor"),
+			siege.west_support_v2,
+			active
+		]
+	)
+	for turn in 2:
+		_row("TURRET", [_world.tick])
+		SiegeWarfare._update_tower(_world, siege, _tower)
 		_check()

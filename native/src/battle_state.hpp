@@ -143,7 +143,7 @@ struct BattleTower {
 	int64_t section = -1, hp = 0, struck_until = 0, heat_until = 0;
 	bool inset = false, wood = false;
 	godot::Vector2 position;
-	enum Mode { RAPID, PIERCE, BALL, SPLASH, SKEWER, CATAPULT, TAR, FROST, FIRE, MAGIC, SUPPORT };
+	enum Mode { RAPID, PIERCE, BALL, SPLASH, SKEWER, CATAPULT, TAR, FROST, FIRE, MAGIC, SUPPORT, WATCH, HEAL, REPAIR };
 	Mode mode = SUPPORT;
 	bool rotating = false, gun = false, on_field = false, masked = false, sector = false;
 	int64_t base_damage = 0, damage = 0, period = 0, powder = 0, ready_at = 0, shock = 0, look = 0, aim = 0;
@@ -178,7 +178,7 @@ struct BattleSalvo {
 
 struct BattleNotice {
 	enum Kind { BREACH, CAPTURE, RETAKE, TOWER_FELL, DISARMED, FILLED, EXPLODED, IGNITED,
-		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST };
+		ENGINE_FIRE, STORE_FIRE, STORE_SPARK, STORE_EXPLODED, CRACK, JAM, DEPLOYED, STRUCK, DUST, COUNTERMINE };
 	Kind kind;
 	int64_t section;
 };
