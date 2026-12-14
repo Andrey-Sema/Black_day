@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "name": "raven_keep_day1",
+  "save": "../saves/raven_keep_day1.json",
+  "window": [1920, 1080],
+  "settings": {
+    "ground_detail": 0,
+    "talk_intensity": 2,
+    "interface_scale": 1,
+    "language": "en"
+  },
+  "battle": {
+    "skip_to_tick": 0,
+    "skip_speed": 3,
+    "speed": 1,
+    "warmup_s": 5,
+    "measure_s": 60
+  },
+  "finish": {
+    "speed": 3,
+    "max_s": 900
+  },
+  "day_change": {
+    "night_s": 3,
+    "dawn_s": 15,
+    "switch_max_s": 120
+  },
+  "camera": {
+    "loop_s": 40,
+    "keys": [
+      [0, 0, 0, 1.0],
+      [10, -500, 0, 0.8],
+      [20, -500, 300, 0.6],
+      [30, 300, 200, 1.2],
+      [40, 0, 0, 1.0]
+    ]
+  },
+  "max_s": 2400
+}
