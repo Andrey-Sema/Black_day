@@ -46,6 +46,11 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	a.target_id = -1;
 	m.attacking = m.moving = false;
 	m.withdrawal = s.routed ? 6 : 5;
+	// Dressing happens before the wall-slot early return and never during a rout.
+	if (!s.routed && a.team == 0 && defense.infirmary_heal && (w.tick + a.key.id) % 20 == 0) {
+		a.hp = std::min(a.max_hp,a.hp+defense.infirmary_heal);
+		if (a.hp*100 >= a.max_hp*defense.infirmary_return) a.withdrawing = false;
+	}
 	if (s.routed) {
 		const bool shelter = s.team == 0 && map.west;
 		const auto lane = orders[size_t(a.squad_id-1)].wave.lane;

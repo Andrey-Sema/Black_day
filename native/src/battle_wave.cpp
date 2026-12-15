@@ -147,22 +147,49 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.inherited_tents.push_back({branch,count(3,1),count(6000)});
 		}
 		for (size_t j = 0; j < map.front.size(); ++j) d.intel.push_back(count(120,-210));
-		const auto sites = count(3);
+	}
+	if (d.town || (!d.raid && d.day == 2)) {
+		int64_t rallies = 0, heal = 0, threshold = 0;
+		if (d.town) {
+			w.combat.supply_armor = count(2);
+			rallies = count(10);
+			heal = count(1000,1);
+			threshold = count(100,1);
+		}
+		const auto sites = count(d.town ? 6 : 3, d.town ? 1 : 0);
 		if (sites) {
-			if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+			if (d.town) {
+				const auto armor = w.combat.supply_armor;
+				if (w.powder_hp != 135 || (sites != 1 && sites != 6) || (armor && (sites != 6 || armor != 2))) return false;
+				d.named_sites = sites == 6 ? 4 : 1;
+				if (sites == 6) {
+					d.extra_rallies = rallies;
+					d.infirmary_heal = heal;
+					d.infirmary_return = threshold;
+				}
+			} else {
+				if (sites != 3 || w.powder_hp || q.keep != ((1 << 1) | (1 << 3))) return false;
+				d.named_sites = 2;
+			}
+			int seen = 0;
 			const double half_width = read(200,1), half_height = read(200,1);
+			if (d.town && (half_width != 46 || half_height != 35)) return false;
 			d.half_size = vec(half_width,half_height);
 			const auto yard = siege_shadow::rect(map.rear + map.half, map.north + map.half,
 					map.x - map.rear - 2 * map.half, map.south - map.north - 2 * map.half);
 			for (int64_t j = 0; j < sites; ++j) {
-				const auto name = count(1,-1);
+				const auto kind = d.town ? count(sites-1) : count(1,-1);
+				if (!ok || (seen & (1 << (kind+1)))) return false;
+				seen |= 1 << (kind+1);
+				// Houses and barracks are physical targets, but are never sabotage tickets.
+				const auto name = kind < d.named_sites ? kind : -1;
 				const double x = read(100000,-100000), y = read(100000,-100000);
 				const auto hp = count(100000,1);
 				const auto point = vec(x,y);
 				const godot::Rect2 rect(point-d.half_size,d.half_size*2.0f);
-				if (!ok || !yard.encloses(rect)) return false;
+				if (!ok || (d.town && hp != 160) || !yard.encloses(rect)) return false;
 				for (const auto &other : d.yard) {
-					if (name == other.name || rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
+					if (rect.intersects({other.point-d.half_size,d.half_size*2.0f})) return false;
 				}
 				d.yard.push_back({point,hp,name});
 			}
@@ -1428,7 +1455,7 @@ void NativeSiegeSession::Core::incidents() {
 		const auto fixed = w.towers.size()-size_t(turrets.count);
 		int64_t standing = 0;
 		for (size_t i = 0; i < fixed; ++i) if (w.towers[i].hp > 0) ++standing;
-		auto picked = dice.surge_wait(0,standing + (d.yard.empty() ? 0 : 2));
+		auto picked = dice.surge_wait(0,standing + d.named_sites);
 		const bool blast = dice.surge_wait(0,1) == 0;
 		for (size_t i = 0; i < fixed; ++i) {
 			auto &t = w.towers[i];

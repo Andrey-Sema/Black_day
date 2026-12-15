@@ -284,7 +284,7 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	auto &m = s.spirit;
 	const auto &r = morale;
 	if (m.broken || (s.team == 1 && r.routed_since[1] >= 0)) return true;
-	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit;
+	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit + (s.team == 0 ? defense.extra_rallies : 0);
 	const auto &officer = defense.drill;
 	const bool extension = m.rallies >= base;
 	if (extension && !defense.company.enabled && (s.team != 1 || officer.captain <= 0 ||

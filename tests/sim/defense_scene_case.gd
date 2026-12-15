@@ -14,7 +14,7 @@ func _frames(n: int) -> void:
 			scene.call("_on_frame_pre_draw")
 
 
-func _open(native: bool, mission := "raven_keep") -> void:
+func _open(native: bool, mission := "raven_keep", purchases := []) -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_defense = native
 	scene.experimental_assault = true  # This flag alone must never select defense.
@@ -46,6 +46,13 @@ func _open(native: bool, mission := "raven_keep") -> void:
 	await _frames(3)
 	assert_true(scene.runner.live == null)
 	scene.ticker.paused = true
+	for key: String in purchases:
+		scene._campaign.receive("build", key)
+		await _frames(2)
+	if "smithy" in purchases:
+		for i in 2:
+			scene._campaign.receive("smithy_crew", "1")
+			await _frames(2)
 	await _advance()
 
 
@@ -146,6 +153,13 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Raven town":
+		assert_eq(w.supplies.armor, 2)
+		assert_eq(w.supplies.armor, replayed.supplies.armor)
+		assert_eq(w.siege.works.buildings.size(), 6)
+		for i in w.siege.works.buildings.size():
+			assert_eq(w.siege.works.buildings[i].hp, replayed.siege.works.buildings[i].hp)
+		assert_eq(w.siege.incidents.sabotaged, replayed.siege.incidents.sabotaged)
 	if mission in ["Dawn Citadel", "Hollow Bank"]:
 		var bank := mission == "Hollow Bank"
 		var boss := 7 if bank else 9
@@ -571,5 +585,5 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		assert_true(w.player_captain_fell)
 	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
 	assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
-	assert_eq(scene._campaign.state.phase, PHASE.DEFEAT)
+	assert_eq(scene._campaign.state.phase, PHASE.NIGHT if mission == "Raven town" else PHASE.DEFEAT)
 	assert_empty(w.validate())
