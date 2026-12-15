@@ -588,6 +588,7 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
 	if (!commands.is_empty() && commands[0] == DEFENSE_PAIR) return defense_pair(commands);
+	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) return mount_company(commands,false);
 	if (!commands.is_empty() && (commands[0] == SQUAD_BATCH || commands[0] == SORTIE_PLAN))
 		return squad_batch(commands,false);
 	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||
@@ -651,6 +652,11 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		};
 		return apply_one(commands.slice(2,next)) && apply_one(commands.slice(next));
 	}
+	if (!commands.is_empty() && commands[0] == MOUNT_COMPANY) {
+		if (mount_company(commands,true)) return true;
+		w.aborted = true;
+		return false;
+	}
 	for (int64_t i = 0; i < commands.size(); i += 2) {
 		if (commands[i] == SQUAD_BATCH || commands[i] == SORTIE_PLAN) {
 			if (!squad_batch(commands,true)) { w.aborted = true; return false; }
@@ -691,17 +697,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			break;
 		}
 		if (commands[i] == MOUNT) {
-			const auto index = size_t(commands[i+1]-1);
-			auto &o = orders[index];
-			if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
-			o.defender_engine = o.tar_job = -1;
-			o.mount = commands[i+2];
-			if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
-			o.marching = o.direct = o.retreat = o.seeking = false;
-			o.focus = -1;
-			o.detour = 0;
-			o.progress = {};
-			w.squads[index].think_now = true;
+			order_mount(size_t(commands[i+1]-1),commands[i+2]);
 			break;
 		}
 		if (commands[i] == BUILD_CAMP) {

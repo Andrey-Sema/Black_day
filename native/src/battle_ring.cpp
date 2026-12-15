@@ -157,11 +157,13 @@ BattleSection *NativeSiegeSession::Core::near_wall(godot::Vector2 point, double 
 	return chosen;
 }
 
-bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSquad *except) const {
+bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSquad *except,
+		const std::vector<int64_t> *preview) const {
 	const auto &piece = w.sections[slot];
 	const auto overlaps = [&](int64_t taken) {
 		return size_t(taken) == slot || curtain::corner_overlap(map,piece,w.sections[size_t(taken)]);
 	};
+	if (preview && std::any_of(preview->begin(),preview->end(),overlaps)) return false;
 	for (const auto &other : w.squads) {
 		if (&other == except || other.members.empty() || other.wall_section < 0) continue;
 		if (std::any_of(other.wall_modules.begin(),other.wall_modules.end(),overlaps)) return false;
@@ -173,12 +175,13 @@ bool NativeSiegeSession::Core::wall_reservation_free(size_t slot, const BattleSq
 	return true;
 }
 
-bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit, bool exempt_self) {
+bool NativeSiegeSession::Core::reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary,
+		bool commit, bool exempt_self, const std::vector<int64_t> *preview) {
 	if (actor.radius * 2 > 30 || !(w.definitions[size_t(actor.def_id)].tags & BattleEvents::INFANTRY)) return false;
 	auto available = [&](size_t slot) {
 		const auto &piece = w.sections[slot];
 		if (piece.flammable_gate || piece.hp <= 0 || (piece.captured && (sq.team == 0 || !w.sections[primary].captured)) || piece.tower_bonus) return false;
-		return wall_reservation_free(slot,exempt_self ? &sq : nullptr);
+		return wall_reservation_free(slot,exempt_self ? &sq : nullptr,preview);
 	};
 	if (!available(primary)) return false;
 	const size_t needed = std::max<size_t>(2, (sq.members.size() + 3) / 4);

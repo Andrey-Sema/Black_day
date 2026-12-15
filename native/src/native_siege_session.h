@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -176,8 +176,10 @@ private:
 		bool relief_complete = false;
 		bool read_relief(const F &initial, int64_t &at);
 		bool deploy_relief(const Relief &task);
-		bool wall_reservation_free(size_t slot, const BattleSquad *except = nullptr) const;
-		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true, bool exempt_self = false);
+		bool wall_reservation_free(size_t slot, const BattleSquad *except = nullptr,
+				const std::vector<int64_t> *preview = nullptr) const;
+		bool reserve_modules(BattleSquad &sq, BattleActor &actor, size_t primary, bool commit = true,
+				bool exempt_self = false, const std::vector<int64_t> *preview = nullptr);
 
 		bool initialize(const I &header, const F &rules, const F &layout, const I &sections,
 				const F &definitions, const F &actors, const F &siege, const F &garrison, const F &care, const F &spellbook, const F &campaign, const F &access, const F &initial, const I &speech, const F &defense_data);
@@ -272,7 +274,10 @@ private:
 		void preview_gate(const I &gate, siege_shadow::Map &preview) const;
 		bool apply_orders(const I &commands);
 		void to_wall(size_t index);
-		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr);
+		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr,
+				const std::vector<int64_t> *preview = nullptr);
+		bool mount_company(const I &commands, bool apply);
+		void order_mount(size_t index, int64_t section);
 		void wall_walk_step(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);
 		bool advance(const I &commands);
