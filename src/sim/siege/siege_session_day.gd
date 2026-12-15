@@ -72,6 +72,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"saltbreak_pier": 20,
 		"harbor_refuge": 21,
 		"tarn_bridge": 26,
+		"ferrymen_bank": 27,
 		"floodgate_watch": 29
 	}
 	if rebuilt and state.story_id in empire:
@@ -86,7 +87,10 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				source.siege.ring_turrets.act_id
 				== (
 					6
-					if state.story_id in ["tarn_orchards", "tarn_bridge", "floodgate_watch"]
+					if (
+						state.story_id
+						in ["tarn_orchards", "tarn_bridge", "ferrymen_bank", "floodgate_watch"]
+					)
 					else 8
 				)
 			)

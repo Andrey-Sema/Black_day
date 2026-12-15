@@ -137,8 +137,8 @@ struct NativeDefense {
 	// Keep the objective independent of the faction's drill and purchases:
 	// a refugee column need not be defended by the baronial roster.
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
-	bool harbor() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
-	bool gates = false, bridge = false, dark_ford = false;
+	bool imperial_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
+	bool gates = false, bridge = false, dark_ford = false, ferry = false;
 	bool gate_survives(const BattleState &w) const {
 		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;
 		return false;

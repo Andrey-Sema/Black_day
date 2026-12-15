@@ -10,12 +10,12 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
-	if d.escalation in [26, 29]:
+	if d.escalation in [26, 27, 29]:
 		return (
 			f.faction_id == "empire"
 			and f.terrain == "ford"
 			and f.layout == "river"
-			and f.objective == "gates"
+			and f.objective == ("evacuate" if d.escalation == 27 else "gates")
 		)
 	if d.escalation == 23:
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
@@ -67,7 +67,12 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
 	if f.terrain == "ford":
-		return river_layout(w, "night" if w.commander.escalation == 29 else "rain", "ford")
+		var weather := (
+			"fog"
+			if f.objective == "evacuate"
+			else "night" if w.commander.escalation == 29 else "rain"
+		)
+		return river_layout(w, weather, "ford")
 	if f.terrain == "port":
 		return river_layout(w, "wind" if f.objective == "gates" else "fog")
 	return f.layout == "plain" and f.weather == "clear" and w.water == null
@@ -98,7 +103,12 @@ static func fits(w: SimWorld) -> bool:
 		and s.works.towers.is_empty()
 		and s.works.walls.is_empty()
 		and s.incidents != null
-		and (s.incidents.barn_gold == 0 if f.terrain == "ford" else s.incidents.barn_gold > 0)
+		and (
+			s.incidents.barn_gold == 0
+			if (f.terrain == "ford" and f.objective == "gates")
+			else s.incidents.barn_gold > 0
+		)
+		and (d.escalation != 27 or s.incidents.barn_spot == SiegeIncidents.barn_point(w))
 		and not s.incidents.barn_taken
 		and not s.incidents.barn_bandits
 		and not s.fortress.segments[s.fortress.gate_index].passable()
@@ -116,7 +126,7 @@ static func fits(w: SimWorld) -> bool:
 
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
-	if w.front.terrain == "ford":
+	if w.front.terrain == "ford" and w.front.objective == "gates":
 		out.append(
 			(
 				w.front.visibility()
@@ -204,7 +214,14 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 			or (
 				not river
 				and w.front.terrain == "ford"
-				and mode != (2 if d.escalation == 26 and i == 0 else 0)
+				and (
+					mode
+					!= (
+						2
+						if (d.escalation == 26 and i == 0) or (d.escalation == 27 and i == 1)
+						else 0
+					)
+				)
 			)
 			or (
 				not river

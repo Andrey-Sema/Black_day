@@ -848,7 +848,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (s.members.empty()) continue;
 			const auto &o = orders[i];
 			const auto &d = roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)];
-			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct);
+			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct,defense.active);
 		}
 		turn.advance();
 	}
