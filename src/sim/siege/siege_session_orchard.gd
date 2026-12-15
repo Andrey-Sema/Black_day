@@ -11,6 +11,14 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 33:
+		return (
+			f.faction_id == "undead"
+			and f.terrain == "ford"
+			and f.layout == "river"
+			and f.objective == "hold"
+			and f.weather == "fog"
+		)
 	if d.escalation == 35:
 		return (
 			f.faction_id == "undead"
@@ -129,7 +137,7 @@ static func _terrain(w: SimWorld) -> bool:
 			return expected.areas == w.water.areas
 		var weather := (
 			"fog"
-			if f.objective == "evacuate"
+			if f.objective in ["evacuate", "hold"]
 			else "night" if w.commander.escalation == 29 else "rain"
 		)
 		return river_layout(w, weather, "ford")
@@ -182,7 +190,7 @@ static func fits(w: SimWorld) -> bool:
 		and (
 			s.incidents.barn_gold == 0
 			if (
-				(f.terrain == "ford" and f.objective in ["gates", "commander"])
+				(f.terrain == "ford" and f.objective in ["gates", "commander", "hold"])
 				or f.objective in ["sortie", "well"]
 			)
 			else s.incidents.barn_gold > 0
@@ -192,6 +200,15 @@ static func fits(w: SimWorld) -> bool:
 		and not s.incidents.barn_bandits
 		and (_hollow_fits(w) if f.faction_id == "undead" else _empire_fits(w))
 	)
+
+
+## Supply only the two proven retinue combinations. Cavalry threats that
+## would require a brace are not admitted by the formation guard.
+static func append_hollow(w: SimWorld, troops: Array[StringName]) -> void:
+	troops.append(&"necromancer")
+	if w.front.objective == "hold":
+		troops.append(&"drill_captain")
+	troops.append(&"war_captain")
 
 
 static func _hollow_fits(w: SimWorld) -> bool:
@@ -261,6 +278,8 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 		out.append(rules.well_radius)
 		out.append(rules.well_poison_ticks)
 		out.append(rules.well_recover)
+	elif w.front.faction_id == "undead" and w.front.objective == "hold":
+		out.append(w.front.visibility())
 	elif w.front.terrain == "ford" and w.front.objective == "gates":
 		out.append(
 			(
@@ -304,6 +323,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 	)
 	var hollow := w.front.faction_id == "undead"
 	if hollow:
+		if w.front.objective == "hold":
+			out.append(troops.find(&"drill_captain"))
+			out.append(w.db.get_unit(&"drill_captain").cost_gold)
 		var war := w.db.get_unit(&"war_captain")
 		var r := w.front.front_rules
 		out.append_array(
@@ -350,7 +372,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var count := (
 		2
 		if (
-			w.front.objective in ["sortie", "well"]
+			w.front.objective in ["sortie", "well", "hold"]
 			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
@@ -375,7 +397,12 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
 		if (
-			(war and (mode != 1 or cooldowns[i] < 0))
+			(
+				war
+				and (
+					mode != (0 if w.front.objective == "hold" and i == 0 else 1) or cooldowns[i] < 0
+				)
+			)
 			or (not war and mode not in [0, 2])
 			or (
 				not war

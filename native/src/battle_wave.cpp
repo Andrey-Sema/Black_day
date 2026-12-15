@@ -232,7 +232,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		int company_tail = 6+12+6+2+17;
 		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
-		else if (d.well.enabled) company_tail += d.well.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
+		else if (d.fen) company_tail += 1+3+2; // fog, summons, second officer type
+		else if (d.well.enabled) company_tail += d.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
 		else if (d.imperial_evacuation()) company_tail += 3;
@@ -245,6 +246,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!water.hill_pass() || water.primary_gate() != q.gate) return false;
 		} else if (d.lock_ford) {
 			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
+		} else if (d.fen) {
+			if (!water.braided_ford() || water.primary_gate() != q.gate) return false;
 		} else if (d.well.inland) {
 			if (water.active()) return false;
 		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.imperial_evacuation()) {
@@ -254,7 +257,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled;
+		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && !d.fen;
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -309,10 +312,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				while (sample < (0u-3u)%3u);
 				// Empire roster has *two* entries for drill captain.
 				// The Hollow Host rolls shield, drill and war in that order.
-				group.picks[size_t(i)] = d.well.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
+				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
 			}
-			if (d.well.hollow) {
-				if (group.count != 2 || group.picks[0] != 1 || group.picks[1] != 1) return false;
+			if (d.hollow) {
+				if (group.count != 2 || group.picks[0] != (d.fen ? 0 : 1) || group.picks[1] != 1) return false;
 			} else if (d.bridge || d.cargo || d.well.inland) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
@@ -423,16 +426,16 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	} else if (d.company.enabled && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
-			*kind = count(n-(d.well.hollow ? 2 : 3));
+			*kind = count(n-(d.hollow ? 2 : 3));
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (d.dark_ford) {
+		if (d.dark_ford || d.fen) {
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
 			if (d.visibility >= 1) return false;
 		} else if (d.bridge || d.well.enabled) {
-			if (d.well.hollow) {
+			if (d.hollow) {
 				d.visibility = read(1,0.01);
 				if (d.visibility >= 1) return false;
 			} else w.combat.rain_misfire = read(1);
@@ -474,17 +477,28 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.reserve_percent = count(100,1);
 		v.reserve_delay = count(10000,1);
 		d.dressing_period = count(10000,1);
-		if (d.well.hollow) {
+		if (d.hollow) {
 			// This doctrine reuses the flank troop in the formed DREAD reserve.
 			// Roster indices are stable and distinct from the resurrection template.
-			if (n != 23 || f.line != 19 || f.flank != 20 || f.special != 21 ||
+			if (n != (d.fen ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
 					roster.size() < 2 || roster[roster.size()-2].team != 1 ||
 					w.definitions[roster.size()-2].tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD)) return false;
 			const auto mage = BattleEvents::MAGE|BattleEvents::UNDEAD;
 			if ((w.definitions[size_t(d.troops[size_t(f.special)].type)].tags & mage) != mage) return false;
 			d.wight = f.flank;
 			d.wight_cost = f.cost[size_t(f.flank)];
-			auto &captain = d.company.slots[0];
+			if (d.fen) {
+				const auto kind = count(n-1), cost = count(10000,1);
+				if (!ok || kind != n-2 || d.troops[size_t(kind)].type < 0) return false;
+				auto &guard = w.definitions[size_t(d.troops[size_t(kind)].type)];
+				if (!(guard.tags & BattleEvents::INFANTRY) || guard.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				guard.tags |= BattleEvents::DRILL;
+				auto &first = d.company.slots[0];
+				first = drill;
+				first.kind = kind;
+				first.cost = cost;
+			}
+			auto &captain = d.company.slots[1];
 			captain = drill;
 			captain.kind = count(n-1);
 			captain.cost = count(10000,1);
@@ -496,7 +510,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
 			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
 			unit.charge_bonus = charge;
-			d.company.slots[1] = captain;
+			if (!d.fen) d.company.slots[0] = captain;
 			auto &rise = front_abilities;
 			rise.reach = read(10000,1);
 			rise.cooldown = count(10000,1);
@@ -531,7 +545,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		q.hp[P::BOMBARD] = count(100000,1);
 		if (!ok || at+17 != p.size()) return false;
 		auto &m = d.machines[P::BOMBARD];
-		if (!decode_machine(m,p.ptr()+at) || m.action != (d.well.hollow ? M::ACCESS_WORK : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
+		if (!decode_machine(m,p.ptr()+at) || m.action != (d.hollow ? M::ACCESS_WORK : M::BALL) || p[at+4] != q.hp[P::BOMBARD]) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;

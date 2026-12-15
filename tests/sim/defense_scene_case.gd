@@ -166,6 +166,23 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Fen Lantern":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 1)
+			assert_eq(world.front.objective, "hold")
+			assert_eq(world.commander.captain_kinds, [&"drill_captain", &"war_captain"])
+			for id: int in [15, 17]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		replayed.step()
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 3)
+			for id: int in [150, 151]:
+				assert_eq(world.get_squad(id).def.id, &"risen")
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
 	if mission == "Silt Well":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.raised, 5)

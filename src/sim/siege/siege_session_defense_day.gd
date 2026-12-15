@@ -87,7 +87,9 @@ static func _courtyard(world: SimWorld, r: Dictionary) -> bool:
 static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 	var f := world.front
 	if f == null or f.objective != "well":
-		return not row.has("well_taint") and not row.has("well_lost")
+		return (
+			not row.has("well_taint") and not row.has("well_lost") and _restore_summons(world, row)
+		)
 	var limit := f.front_rules.well_poison_ticks
 	if (
 		not row.get("well_taint") is int
@@ -99,7 +101,16 @@ static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 		or (f.well_lost and not row.well_lost)
 	):
 		return false
-	if f.faction_id == "undead":
+	if not _restore_summons(world, row):
+		return false
+	f.well_taint = row.well_taint
+	f.well_lost = row.well_lost
+	return true
+
+
+static func _restore_summons(world: SimWorld, row: Dictionary) -> bool:
+	var f := world.front
+	if f != null and f.faction_id == "undead":
 		if (
 			not row.get("raised") is int
 			or row.raised < f.raised
@@ -109,8 +120,6 @@ static func restore_well(world: SimWorld, row: Dictionary) -> bool:
 		f.raised = row.raised
 	elif row.has("raised"):
 		return false
-	f.well_taint = row.well_taint
-	f.well_lost = row.well_lost
 	return true
 
 
