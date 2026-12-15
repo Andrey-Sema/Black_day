@@ -1,0 +1,108 @@
+name: Windows Ridge windowed functional smoke
+
+on:
+  push:
+    branches: ['qa/windows-cpp-ridge-trace-2026-12-15']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-cpp-ridge-trace-2026-12-15
+  cancel-in-progress: false
+
+jobs:
+  boot-windows:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [window-positive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-cpp-ridge-diagnostic
+          path: stage
+          run-id: 49421698787
+          github-token: ${{ github.token }}
+      - name: Verify the updater and game start from the archive
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -LiteralPath stage -Filter '*.zip' | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath smoke
+          $exe = Get-Item -LiteralPath 'smoke/BlackDay.exe'
+          $updater = Get-Item -LiteralPath 'smoke/BlackDayUpdater.exe'
+          $p = Start-Process -Wait -PassThru -WindowStyle Hidden $updater.FullName
+          if ($p.ExitCode -ne 0) { throw 'Updater executable cannot start' }
+          $log = Join-Path $PWD 'boot.log'
+          $p = Start-Process -Wait -PassThru -WindowStyle Hidden $exe.FullName -ArgumentList @('--headless','--quit-after','120','--log-file',('"' + $log + '"'))
+          if ($p.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -Pattern 'Black Day .* Windows .* debug=false' -Quiet) -or (Select-String -LiteralPath $log -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Windows release cannot start' }
+
+
+      - name: Verify native Ridge execution or explicit no-DLL refusal
+        shell: pwsh
+        env:
+          QA_MODE: ${{ matrix.mode }}
+          CANDIDATE_SHA: 'e500306d464cb8ffa406826699df30494f98c2e0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Keep the exact save, camera path and tick window. Only reduce raster load for functional CI.
+          $baseline = (Resolve-Path 'tools/bench/scenarios/ridge_pass_day1.json').Path
+          $fixture = Join-Path (Split-Path $baseline) 'ridge_pass_day1_window_smoke.json'
+          $scenario = Get-Content -LiteralPath $baseline -Raw | ConvertFrom-Json
+          $scenario.window = @(960,540)
+          $scenario | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $fixture -Encoding utf8NoBOM
+          Resolve-Path (Join-Path (Split-Path $fixture) $scenario.save) | Out-Null
+          $exe = (Resolve-Path 'smoke/BlackDay.exe').Path
+          $dll = (Resolve-Path 'smoke/libblackday.windows.template_release.x86_64.dll').Path
+          $negative = $env:QA_MODE -eq 'headless-no-dll'
+          $headless = $env:QA_MODE.StartsWith('headless-')
+          if ($negative) { Remove-Item -LiteralPath $dll }
+          $root = Join-Path $env:RUNNER_TEMP ('ridge-' + [guid]::NewGuid().ToString('N'))
+          $raw = Join-Path $root 'raw'
+          $profile = Join-Path $root 'profile'
+          New-Item -ItemType Directory -Path $raw,$profile | Out-Null
+          $trace = Join-Path $root 'startup.trace'
+          $log = Join-Path $root 'ridge.log'
+          $argv = @('--verbose','--log-file', $log, '--',
+            '--experimental-native-assault', ('--bench=' + $fixture), ('--bench-out=' + $raw),
+            '--bench-label=B','--bench-run=1', ('--bench-commit=' + $env:CANDIDATE_SHA),
+            ('--bench-startup-trace=' + $trace))
+          if ($headless) { $argv = @('--headless') + $argv + @('--bench-qa-headless') }
+          $psi = [System.Diagnostics.ProcessStartInfo]::new()
+          $psi.FileName = $exe
+          $psi.WorkingDirectory = Split-Path $exe
+          $psi.UseShellExecute = $false
+          foreach ($key in @('APPDATA','LOCALAPPDATA','XDG_DATA_HOME','XDG_CONFIG_HOME')) { $psi.Environment[$key] = $profile }
+          foreach ($arg in $argv) { $psi.ArgumentList.Add($arg) }
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $finished = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            if ($p.WaitForExit(45000)) { $finished = $true; break }
+            if (Test-Path -LiteralPath $trace) { Get-Content -LiteralPath $trace -Tail 6 }
+            elseif (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 5 | ForEach-Object { $_.Replace($root, '<temp>').Replace($PWD.Path, '<checkout>') } }
+          }
+          if (!$finished) { Stop-Process -Id $p.Id -Force }
+          if (Test-Path -LiteralPath $trace) { Get-Content -LiteralPath $trace -Tail 28 }
+          if (!$finished) { throw ('Ridge ' + $env:QA_MODE + ' timed out') }
+          if (!(Test-Path -LiteralPath $trace) -or !(Select-String -LiteralPath $trace -Pattern '^\d+ bench\.begin$' -Quiet)) { throw 'Benchmark did not start' }
+          if ($headless) {
+            if ($negative) {
+              if ($p.ExitCode -ne 2 -or !(Select-String -LiteralPath $trace -Pattern '^\d+ bench\.qa_window (gdscript|mixed) 0 ticks$' -Quiet) -or (Select-String -LiteralPath $trace -Pattern '^\d+ bench\.qa_done$' -Quiet)) { throw 'Missing DLL was not explicitly refused as C++' }
+            } elseif ($p.ExitCode -ne 0 -or !(Select-String -LiteralPath $trace -Pattern '^\d+ bench\.qa_window cpp 1200 ticks$' -Quiet) -or !(Select-String -LiteralPath $trace -Pattern '^\d+ bench\.qa_done$' -Quiet)) {
+              throw 'Did not prove all 1200 Windows C++ ticks and normal completion'
+            }
+            if (@(Get-ChildItem -LiteralPath $raw -Filter '*.csv').Count -ne 0) { throw 'Headless smoke must not write FPS CSV' }
+          } else {
+            if ($p.ExitCode -ne 0) { throw ('Ridge process exit ' + $p.ExitCode) }
+            $v = Get-Content -LiteralPath (Join-Path $raw 'B-1.json') -Raw | ConvertFrom-Json
+            $b = @(Import-Csv -LiteralPath (Join-Path $raw 'B-1-segments.csv') | Where-Object { $_.kind -eq 'battle' })
+            Write-Host ('Ridge acceptance fields: ' + ([ordered]@{status=$v.status; battle_windows=$b.Count; rows=@($b | Select-Object kind,sim_path,sim_cpp_ticks,start_tick,end_tick,worlds,ended_early)} | ConvertTo-Json -Depth 5 -Compress))
+            if ($v.status -ne 'ok' -or $b.Count -ne 1 -or $b[0].sim_path -ne 'cpp' -or [int]$b[0].sim_cpp_ticks -ne 1200 -or [int]$b[0].start_tick -ne 1100 -or [int]$b[0].end_tick -ne 2300 -or [int]$b[0].worlds -ne 0 -or [string]$b[0].ended_early -ne 'false') { throw 'Windowed native 1200-tick proof did not match' }
+          }
+          Write-Host ('RIDGE WINDOWS FUNCTIONAL PROOF: ' + $env:QA_MODE + '; no performance comparison')
