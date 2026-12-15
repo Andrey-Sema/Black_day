@@ -1,0 +1,44 @@
+{
+  "sim_runner": {
+    "damage_tick": 2348,
+    "events": 4217,
+    "gate_checks": 19,
+    "id": "pale_bridge",
+    "in_window": 2455,
+    "journal": "",
+    "orders": 0,
+    "peak_catapult_quota": 1,
+    "restored": 1400,
+    "save_sha256": "dc2e051a6cbb45eaa6b2ef86b2dd2a8fcefa62e60ded058e80394bccf4164dea",
+    "settlement_sha256": "1ef3a593196f0d909a04f731bfc068eb323632ae246d190310aa0fe109db8bc6",
+    "snapshot_sha256": "a20e65a4f1a394da505daabf57af2a22ca94e6fba1ff65baf0d72749d41f58e0",
+    "tick": 2447,
+    "tower_site": -200006,
+    "turret_ticks": 2447,
+    "winner": 1
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {},
+    "difficulty": 1,
+    "east_unit_ticks": 9779,
+    "events": 4217,
+    "id": "pale_bridge",
+    "max_machine_shots": 36,
+    "oaths": 0,
+    "route": [
+      "raven_keep",
+      "salt_road",
+      "white_mill",
+      "linden_gate",
+      "cinder_yard"
+    ],
+    "save_sha256": "dc2e051a6cbb45eaa6b2ef86b2dd2a8fcefa62e60ded058e80394bccf4164dea",
+    "seed": 3825,
+    "settled": true,
+    "sha256": "b157240a3815133e702928339542a26b57f71120bae83aa5fe2fe3ea3f3a31f6",
+    "status": "matched",
+    "tick": 2447,
+    "west_unit_ticks": 29977
+  }
+}
