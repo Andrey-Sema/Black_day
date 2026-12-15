@@ -72,7 +72,7 @@ func test_ordinary_battle_reports_native_modules_and_why_the_core_is_off() -> vo
 	var world := ridge.world
 	var runner := SimRunner.new(world, false)
 	var history := FrameHistory.new()
-	history.route.requested = false
+	history.route.asked_assault = false
 	_drive(history, runner, 5)
 	var route := _f9(db, history, world, ridge.replay)
 	assert_eq(route.get("mode"), SimRoute.MIXED if _native() else SimRoute.GDSCRIPT)
@@ -88,7 +88,7 @@ func test_flag_alone_is_no_proof_outside_a_story_assault() -> void:
 	var replay := BattleSetup.commander_replay(406, 1, 0)
 	var world := BattleSetup.from_replay(db, replay)
 	var history := FrameHistory.new()
-	history.route.requested = true
+	history.route.asked_assault = true
 	_drive(history, SimRunner.new(world, false), 2)
 	var route := _f9(db, history, world, replay)
 	assert_true(str(route.get("mode")) != SimRoute.CPP)
@@ -104,7 +104,7 @@ func test_active_core_counts_its_ticks_and_reports_its_stop() -> void:
 	var world := ridge.world
 	var runner := SimRunner.new(world, false)
 	var history := FrameHistory.new()
-	history.route.requested = true
+	history.route.asked_assault = true
 	if not _native():
 		assert_false(runner.begin_assault(state, GEN))
 		_drive(history, runner, 1)
@@ -133,7 +133,8 @@ func test_active_core_counts_its_ticks_and_reports_its_stop() -> void:
 	history.observe_runner(runner)
 	var stopped := _f9(db, history, world, ridge.replay)
 	assert_eq(stopped.get("cpp_core_status"), "stopped")
-	assert_true(str(stopped.get("cpp_core_reason")).begins_with("Native assault stopped"))
+	assert_false(runner.live.stopped.is_empty())
+	assert_eq(stopped.get("cpp_core_reason"), runner.live.stopped)
 	assert_eq(DataConvert.to_int(stopped.get("cpp_ticks")), 20)
 
 
@@ -146,7 +147,7 @@ func test_without_the_native_library_the_report_says_gdscript_and_why() -> void:
 	var runner := SimRunner.new(world, false)
 	var admitted := runner.begin_assault(ridge.state, GEN)
 	var history := FrameHistory.new()
-	history.route.requested = true
+	history.route.asked_assault = true
 	_drive(history, runner, 3)
 	var route := _f9(db, history, world, ridge.replay)
 	NativeBridge.enabled = previous
@@ -172,3 +173,57 @@ func test_simulation_and_handover_are_split_from_the_job_time() -> void:
 	var timing := BattleReview.timing(summary)
 	assert_eq(timing.get("simulation_ms_per_tick"), 3.5)
 	assert_eq(timing.get("frame_ms"), 1000.0)
+
+
+## White Mill, the way the defense tests reach it: Raven Keep and Salt Road behind.
+func _white_mill(db: GameDB) -> StoryProfile:
+	var p := StoryProfile.new()
+	p.completed.append("raven_keep")
+	p.completed.append("salt_road")
+	if p.prepare(db, "white_mill") == null:
+		return null
+	p = StoryCodec.decode(StoryCodec.encode(p), db)
+	if p == null or not CampaignBattle.begin(p.battle, false):
+		return null
+	return p
+
+
+func test_defense_has_its_own_flag_and_reports_the_core() -> void:
+	var db := GameDB.load_default(20)
+	var p := _white_mill(db)
+	if p == null:
+		fail("Could not prepare White Mill")
+		return
+	var replay := CampaignBattle.scenario(p.battle, db)
+	var world := BattleSetup.from_replay(db, replay)
+	var runner := SimRunner.new(world, false)
+	var history := FrameHistory.new()
+	# The assault flag alone does not ask for a defense owner.
+	history.route.asked_assault = true
+	history.route.asked_defense = not _native()
+	if not _native():
+		assert_false(runner.begin_defense(p.battle, GEN))
+		_drive(history, runner, 1)
+		var off := _f9(db, history, world, replay)
+		assert_eq(off.get("battle"), "defense")
+		assert_eq(off.get("mode"), SimRoute.GDSCRIPT)
+		assert_eq(off.get("cpp_core_status"), "not_running")
+		return
+	var plain := FrameHistory.new()
+	plain.route.asked_assault = true
+	var other := BattleSetup.from_replay(db, replay)
+	_drive(plain, SimRunner.new(other, false), 1)
+	var refused := _f9(db, plain, other, replay)
+	assert_eq(refused.get("battle"), "defense")
+	assert_eq(
+		refused.get("cpp_core_reason"),
+		"not requested: the C++ core is opt-in (%s)" % SimRoute.DEFENSE_FLAG
+	)
+	history.route.asked_defense = true
+	assert_true(runner.begin_defense(p.battle, GEN))
+	_drive(history, runner, 5)
+	var route := _f9(db, history, world, replay)
+	assert_eq(route.get("battle"), "defense")
+	assert_eq(route.get("mode"), SimRoute.CPP)
+	assert_eq(DataConvert.to_int(route.get("cpp_ticks")), 20)
+	assert_eq(route.get("cpp_core_status"), "running")

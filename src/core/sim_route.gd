@@ -11,10 +11,15 @@ const GDSCRIPT: String = "gdscript"
 const MIXED: String = "gdscript_with_native_modules"
 const CPP: String = "cpp_core"
 const FLAG: String = "--experimental-native-assault"
+const DEFENSE_FLAG: String = "--experimental-native-defense"
 const SESSION_CLASS: StringName = &"NativeSiegeSession"
 
-## Whether this run asked for the C++ core. Tests override it.
-var requested: bool = OS.get_cmdline_user_args().has(FLAG)
+## Whether this run asked for the C++ core of an assault / of a defense. Tests override them.
+var asked_assault: bool = OS.get_cmdline_user_args().has(FLAG)
+var asked_defense: bool = OS.get_cmdline_user_args().has(DEFENSE_FLAG)
+## Whether the current battle's own flag was given (set when a new battle is observed).
+var requested: bool = false
+var _battle: String = ""
 var _runner_id: int = 0
 var _first: Dictionary = {}
 var _last: Dictionary = {}
@@ -33,6 +38,8 @@ func observe(runner: SimRunner) -> void:
 	if _runner_id != runner.get_instance_id():
 		_runner_id = runner.get_instance_id()
 		_first = SimPathProbe.sample(runner.world)
+		_battle = kind(runner.world)
+		requested = asked_defense if _battle == "defense" else asked_assault
 		_admitted = runner.live != null
 		_reason = "" if _admitted else refusal(runner.world, requested)
 		_stopped = ""
@@ -64,6 +71,7 @@ func report() -> Dictionary:
 		mode = MIXED
 	var out := {
 		"mode": mode,
+		"battle": _battle,
 		"cpp_core_requested": requested,
 		"cpp_core_admitted": _admitted,
 		"cpp_ticks": cpp_ticks,
@@ -103,8 +111,10 @@ func report() -> Dictionary:
 ## Why a battle starting from [param world] did not get the C++ owner: the first failed
 ## condition in the order SiegeLive.open and SiegeSession._open check them. Reads only.
 static func refusal(world: SimWorld, asked: bool) -> String:
+	var battle := kind(world)
 	if not asked:
-		return "not requested: the C++ core is opt-in (%s)" % FLAG
+		var flag := DEFENSE_FLAG if battle == "defense" else FLAG
+		return "not requested: the C++ core is opt-in (%s)" % flag
 	if not NativeBridge.enabled:
 		return "native code switched off (--no-native)"
 	if not NativeBridge.available():
@@ -114,13 +124,22 @@ static func refusal(world: SimWorld, asked: bool) -> String:
 	var built := _session_version()
 	if built != SiegeSession.VERSION:
 		return "native owner version %d, the game expects %d" % [built, SiegeSession.VERSION]
-	if world.assault_player == null or world.siege == null:
-		return "not a story assault: only a fresh campaign assault runs in C++"
+	if battle == "other":
+		return "not a campaign siege: only a fresh story assault or defense runs in C++"
 	if world.tick != 0:
 		return "resumed at tick %d: a battle in progress continues on GDScript" % world.tick
 	if world.cpp_failed:
 		return "a previous C++ attempt failed on this world"
 	return "the owner's admission checks refused this battle (state, roster or rules)"
+
+
+## "assault", "defense" or "other", as BattleSession picks the owner to admit.
+static func kind(world: SimWorld) -> String:
+	if world.assault_player != null and world.siege != null:
+		return "assault"
+	if world.assault_player == null and world.commander != null:
+		return "defense"
+	return "other"
 
 
 static func _session_version() -> int:
