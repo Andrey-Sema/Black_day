@@ -142,7 +142,11 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
 	if f.faction_id == "horde" and f.layout == "double":
-		return f.terrain == "plain" and f.weather == "wind" and w.water == null
+		return (
+			f.terrain == "plain"
+			and f.weather == ("winter" if f.objective == "well" else "wind")
+			and w.water == null
+		)
 	if f.faction_id == "undead" and f.terrain == "plain" and f.layout == "double":
 		return f.weather == "night" and w.water == null
 	if f.objective == "well" and f.layout == "plain":
@@ -238,12 +242,12 @@ static func fits(w: SimWorld) -> bool:
 				)
 				or (f.faction_id == "horde" and d.escalation in [26, 28])
 				or (f.faction_id == "undead" and d.escalation in [24, 33, 34])
-				or f.objective in ["sortie", "well"]
+				or (f.faction_id != "horde" and f.objective in ["sortie", "well"])
 			)
 			else s.incidents.barn_gold > 0
 		)
 		and (
-			d.escalation not in [27, 36, 37]
+			d.escalation not in [27, 30, 36, 37]
 			or s.incidents.barn_spot == SiegeIncidents.barn_point(w)
 		)
 		and not s.incidents.barn_taken
@@ -332,13 +336,10 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 		out.append(w.front.visibility())
 	elif w.front.objective == "well":
 		var rules := w.front.front_rules
-		out.append(
-			(
-				w.front.visibility()
-				if w.front.faction_id == "undead"
-				else w.db.rules.weather.rain_misfire_chance
-			)
-		)
+		if w.front.faction_id == "undead":
+			out.append(w.front.visibility())
+		elif w.front.faction_id == "empire":
+			out.append(w.db.rules.weather.rain_misfire_chance)
 		out.append(rules.well_radius)
 		out.append(rules.well_poison_ticks)
 		out.append(rules.well_recover)
@@ -460,12 +461,15 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
 	var war := w.front.faction_id in ["beasts", "undead", "horde"]
-	var crown := w.front.faction_id == "undead" and d.escalation == 24
+	var four := (
+		(w.front.faction_id == "undead" and d.escalation == 24)
+		or (w.front.faction_id == "horde" and d.escalation == 30)
+	)
 	var count := (
 		2
 		if (
-			w.front.faction_id == "horde"
-			or (not crown and w.front.objective in ["sortie", "well", "hold", "gates"])
+			(w.front.faction_id == "horde" and not four)
+			or (not four and w.front.objective in ["sortie", "well", "hold", "gates"])
 			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
@@ -497,7 +501,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 			expected = 2
 		elif d.escalation == 34:
 			expected = 2 if i == 3 else 0
-		elif crown:
+		elif four:
 			expected = 2 if i == 1 else 1
 		if (
 			(war and (mode != expected or cooldowns[i] < 0))

@@ -10,6 +10,13 @@ static func allowed(front: Battlefront, kind: StringName) -> bool:
 
 
 static func profile(f: Battlefront, escalation: int) -> bool:
+	if escalation == 30:
+		return (
+			f.terrain == "plain"
+			and f.layout == "double"
+			and f.weather == "winter"
+			and f.objective == "well"
+		)
 	if escalation == 28:
 		return (
 			f.terrain == "plain"

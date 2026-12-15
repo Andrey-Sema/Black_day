@@ -199,3 +199,7 @@ func test_snowbound_live_frozen_crossing() -> void:
 
 func test_burnt_live_west_then_east() -> void:
 	await _play_day("burnt_gatehouse", "Burnt Gatehouse", 1717, 1269)
+
+
+func test_hearth_live_second_company() -> void:
+	await _play_day("hearthward", "Hearthward", 1517, 1272)

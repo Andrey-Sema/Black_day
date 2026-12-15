@@ -113,7 +113,11 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			)
 		)
 	var horde := {
-		"dawn_outwork": 26, "snowbound_road": 27, "ashwatch_pass": 29, "burnt_gatehouse": 28
+		"dawn_outwork": 26,
+		"snowbound_road": 27,
+		"ashwatch_pass": 29,
+		"burnt_gatehouse": 28,
+		"hearthward": 30
 	}
 	if rebuilt and state.story_id in horde:
 		pilot = (

@@ -106,3 +106,91 @@ func test_burnt_shields_on_dry_perimeter() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_hearth_well_and_four_captains() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "hearthward")
+	var expected := _story_profile(db, "hearthward")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 50319)
+	assert_eq(w.commander.escalation, 30)
+	assert_eq(w.siege.incidents.barn_gold, 1386)
+	assert_eq(w.front.layout, "double")
+	assert_eq(w.front.visibility(), 1.0)
+	assert_eq(w.front.faction_id, "horde")
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "winter"
+	w.siege.incidents.barn_gold = 0
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 1386
+	for mission: String in ["tarn_orchards", "burnt_gatehouse"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Hearthward not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Hearthward mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(w.commander.spent, 6455)
+				assert_eq(w.commander.west_spent, 3155)
+				assert_eq(
+					w.commander.captain_kinds,
+					[&"war_captain", &"war_captain", &"war_captain", &"war_captain"]
+				)
+				for id: int in [15, 17]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+				assert_eq(w.get_squad(26).assault_lane, 11)
+			764, 1204:
+				var id := 40 if tick == 764 else 25
+				assert_eq(w.get_squad(id).assault_lane, 61 if tick == 764 else 11)
+				assert_eq(w.get_squad(id).order_point, w.front.well_point(w))
+			686:
+				for id: int in [54, 56]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+				assert_eq(w.commander.spent, 12910)
+				assert_eq(w.commander.west_spent, 5380)
+				assert_eq(w.get_squad(65).assault_lane, 11)
+			1271, 1272, 1391, 1392, 1500:
+				var digger := w.get_squad(26)
+				assert_eq(digger.tunnel_ready, 0 if tick < 1272 else 1392)
+				assert_eq(digger.tunnel_open, tick >= 1392)
+				assert_false(w.get_squad(65).tunnel_open)
+				if tick == 1500:
+					assert_true(digger.anchor.x < 1100.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1517)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("raised"))
+	assert_false(r.barn_taken as bool)
+	assert_eq(r.well_taint, 0)
+	assert_false(r.well_lost as bool)
+	var broken := r.duplicate(true)
+	broken.well_lost = true
+	var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	assert_false(Day.DefenseDay.restore(terminal, broken, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

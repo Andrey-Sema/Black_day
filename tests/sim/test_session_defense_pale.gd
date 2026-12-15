@@ -69,10 +69,10 @@ static func predecessors(mission: String) -> Array:
 			return predecessors("snowbound_road") + ["snowbound_road"]
 		"snowbound_road":
 			return predecessors("dawn_outwork") + ["dawn_outwork"]
+		"hearthward":
+			return predecessors("ashwatch_pass") + ["ashwatch_pass"]
 		"ashwatch_pass":
-			return (
-				predecessors("dawn_outwork") + ["dawn_outwork", "snowbound_road", "burnt_gatehouse"]
-			)
+			return predecessors("burnt_gatehouse") + ["burnt_gatehouse"]
 		"dawn_outwork":
 			return predecessors("storm_breakwater") + ["storm_breakwater"]
 		"storm_breakwater":
