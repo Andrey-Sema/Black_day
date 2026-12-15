@@ -3,12 +3,12 @@ extends Node
 ## A benchmark run of the real game (docs/performance/WINDOWS_BENCH.md), started by
 ##   BlackDay.exe -- --bench=<scenario.json> --bench-out=<folder> [--bench-label=A]
 ##   [--bench-run=1] [--bench-commit=<sha>]
-## It plays a copy of the scenario's story profile like a player who gives no orders: the
+## It plays a copy of the scenario's story profile with optional replay orders: the
 ## morning, the battle (skipped fast to a tick, warmed up, then measured with the scenario's
 ## camera route), the rest of the battle played out fast, and the night and the next morning
 ## (each day change measured), writes BenchReport and quits.
 ##
-## Only campaign actions a player could click are sent ("continue", "advance"). The run
+## Only campaign actions and explicit replay commands are sent. The run
 ## refuses a user folder that holds a player's options or profiles: run it with its own
 ## user folder (APPDATA on Windows, XDG_DATA_HOME on Linux), as tools/bench/windows/run.ps1 does.
 
@@ -141,6 +141,9 @@ func _load_scenario(path: String) -> String:
 	StartupTrace.mark("bench.scenario_parsed")
 	if not config.is_valid():
 		return "scenario: " + "; ".join(config.errors)
+	if not config.journal.commands.is_empty():
+		_report.meta["journal_sha256"] = config.journal.digest
+		_report.meta["battle_seed"] = config.journal.seed
 	_report.meta["scenario"] = config.name
 	_report.meta["scenario_sha256"] = text.sha256_text()
 	return ""
@@ -202,7 +205,7 @@ func _begin() -> void:
 	_open(BenchSegment.OTHER, "opening", 1.0)
 
 
-## Keys and clicks never reach the battle: the run gives no orders and moves no camera.
+## Only scripted inputs reach the battle.
 func _input(_event: InputEvent) -> void:
 	if state != State.IDLE and state != State.DONE:
 		get_viewport().set_input_as_handled()
@@ -234,6 +237,27 @@ func _process(_delta: float) -> void:
 
 ## Neither A nor B may batch across a measured boundary when rendering is slow.
 func tick_dispatch_limit() -> int:
+	if state not in [State.TO_BATTLE, State.SKIP] or config.journal.commands.is_empty():
+		return _phase_limit()
+	return _journal_limit()
+
+
+func _journal_limit() -> int:
+	var journal := config.journal
+	# The campaign can open the world after BenchRun._process but before
+	# this frame's draw. Hold tick zero until the journal is armed.
+	if state == State.TO_BATTLE:
+		return 0
+	if state == State.SKIP and not _session.runner.is_running():
+		var error := journal.submit(_session.runner, _session.replay)
+		if not error.is_empty():
+			_fail(error)
+			return 0
+		return journal.limit(config.skip_to_tick)
+	return _phase_limit()
+
+
+func _phase_limit() -> int:
 	match state:
 		State.SKIP:
 			return config.skip_to_tick
@@ -346,6 +370,11 @@ func _battle_or_skip(world: SimWorld) -> void:
 ## Window bounds are ticks, not seconds: both builds measure the same part of the battle even
 ## when one of them falls behind the clock.
 func _start_warmup() -> void:
+	if not config.journal.commands.is_empty():
+		if config.journal.cursor != config.journal.commands.size():
+			_fail("incomplete command journal")
+			return
+		_report.meta["journal_orders"] = config.journal.cursor
 	_battle_from = maxi(config.skip_to_tick, _session.world.tick) + config.warmup_ticks()
 	_enter(State.WARMUP, config.battle_speed)
 	_open(BenchSegment.OTHER, "warmup", config.battle_speed)
@@ -486,7 +515,13 @@ func _place_camera(now: int) -> void:
 	if not _homed:
 		return
 	var measured := _segment != null and _segment.kind != BenchSegment.OTHER
-	var at := config.camera_at((now - _segment_start) / 1_000_000.0 if measured else 0.0)
+	var elapsed := (now - _segment_start) / 1_000_000.0 if measured else 0.0
+	if state == State.BATTLE and not config.journal.commands.is_empty():
+		# The same pose at the same completed tick, even when a job overruns.
+		elapsed = (
+			maxi(0, _segment.end_tick - _battle_from) / (SimWorld.TICK_RATE * config.battle_speed)
+		)
+	var at := config.camera_at(elapsed)
 	var camera := _session._camera
 	camera.zoom = Vector2.ONE * at.z
 	camera.center_on(Vector2(_home.x + at.x, _home.y + at.y))
