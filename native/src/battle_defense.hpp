@@ -44,6 +44,7 @@ struct NativeDefense {
 	std::vector<DefensePlan::Tent> inherited_tents;
 	std::vector<int64_t> inherited_buildings, intel;
 	int64_t inherited_stakes = 0, dressing_period = 0;
+	struct RallyCommand { int64_t hero = 0, cooldown = 0, duration = 0; double reach = 0; } hero;
 	bool ready = false, escorted = false;
 	int64_t bonus_hp = 0, vigor_damage = 0, vigor_guard = 0, tent_damage = 0;
 	int64_t tent_guard = 0, extra_level = 0, armor = 0, guild = 0, rallies = 0;

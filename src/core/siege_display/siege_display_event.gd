@@ -14,6 +14,7 @@ const TOWER_FELL: int = 3
 const TUNNEL: int = 18
 const RAISED: int = 19  ## Object is the summoned squad id on campaign defense.
 const GATE_OCCUPIED: int = 20
+const DEFENDER_RALLIED: int = 21
 
 var kind: Kind = Kind.COMBAT
 var generation: int = 0

@@ -155,6 +155,16 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			rallies = count(10);
 			heal = count(1000,1);
 			threshold = count(100,1);
+			auto &ability = d.hero;
+			ability.hero = count(int64_t(w.squads.size()));
+			ability.cooldown = count(100000);
+			ability.duration = count(10000);
+			ability.reach = read(10000,0);
+			if (ability.hero) {
+				const auto &leader = w.squads[size_t(ability.hero-1)];
+				if (!ability.cooldown || !ability.duration || !ability.reach || leader.team != 0 ||
+						leader.members.size()!=1 || leader.spirit.role!=BattleSpirit::CAPTAIN) return false;
+			} else if (ability.cooldown || ability.duration || ability.reach) return false;
 		}
 		const auto sites = count(d.town ? 6 : 3, d.town ? 1 : 0);
 		if (sites) {
