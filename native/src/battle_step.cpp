@@ -82,7 +82,7 @@ void NativeSiegeSession::Core::compact() {
 		const auto old = members.size();
 		members.erase(std::remove_if(members.begin(), members.end(),
 				[&](const auto &key) { return !w.actors[size_t(key.id - 1)].alive; }), members.end());
-		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = -1; continue; }
+		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = orders[j].tar_job = orders[j].repair_job = -1; continue; }
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
@@ -144,9 +144,10 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const auto *opponent = o.target > 0 ? first(o.target) : nullptr;
 	const bool pike_watch = opponent && (w.definitions[size_t(opponent->def_id)].tags & BattleEvents::CAVALRY) &&
 			(w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags & BattleEvents::BRACE);
-	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2 || o.mount == -2;
+	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2 || o.mount == -2 || o.repair_job == -2;
 	if (finished_work) {
 		if (o.tar_job == -2) o.tar_job = -1;
+		if (o.repair_job == -2) o.repair_job = -1;
 		if (o.defender_engine == -2) o.defender_engine = -1;
 		if (o.mount == -2) o.mount = -1;
 		o.every_tick = false;
@@ -154,6 +155,10 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const bool decide = finished_work || pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
 	if (defense.active && s.team == 1) {
 		move_column(i,decide);
+		return;
+	}
+	if (defense.town && o.repair_job >= 0) {
+		repair_stone(i);
 		return;
 	}
 	if (defense.town && o.tar_job >= 0) {
@@ -459,7 +464,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 	auto &s = w.squads[j];
 	const auto &o = orders[j];
 	if (s.members.empty()) return true;
-	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.defender_engine < 0 && o.tar_job < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
+	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.defender_engine < 0 && o.tar_job < 0 && o.repair_job < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
 	if (s.settled && settled && !s.think_now && s.anchor == s.previous && !due(w.tick, s.key.id, doze)) return true;
 	const auto elapsed = s.updated_pass < 0 ? 1 : w.tick - s.updated_pass;
 	s.updated_pass = w.tick;
@@ -480,7 +485,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
 	}
 	s.settled = settled;
-	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
+	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
 }
 
 bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
@@ -497,7 +502,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		fugitive(i);
 		return true;
 	}
-	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.mode == 4 || s.spirit.returning) {
+	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.tar_job >= 0 || o.repair_job >= 0 || o.mode == 4 || s.spirit.returning) {
 		const auto &strike = w.definitions[a.def_id];
 		const bool backup = strike.tags & BattleEvents::RANGED;
 		const auto response = a.engaged_ticks > 0 && o.mode != 4 && s.spirit.role != BattleSpirit::CAPTAIN ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
@@ -682,7 +687,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			turn_battery(*t,commands[i+3]);
 			break;
 		}
-		if (commands[i] == DEFENDER_ENGINE || commands[i] == LIGHT_TAR) {
+		if (commands[i] == DEFENDER_ENGINE || commands[i] == LIGHT_TAR || commands[i] == SAPPER_REPAIR) {
 			const auto j = size_t(commands[i+1]-1);
 			if (talk.active()) TalkTurn(talk,w,bodies).heard(j,false);
 			auto &o = orders[j];
@@ -693,6 +698,8 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 			o.progress = {};
 			o.defender_engine = commands[i] == DEFENDER_ENGINE ? commands[i+2] : -1;
 			o.tar_job = commands[i] == LIGHT_TAR ? commands[i+2] : -1;
+			o.repair_job = commands[i] == SAPPER_REPAIR ? commands[i+2] : -1;
+			o.repair_due = 0;
 			w.squads[j].think_now = true;
 			break;
 		}
@@ -723,7 +730,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
-			o.defender_engine = o.tar_job = -1;
+			o.defender_engine = o.tar_job = o.repair_job = -1;
 			o.focus = commands[2];
 			if (defense.active) {
 				o.destination = w.squads[size_t(o.focus - 1)].anchor;
@@ -739,7 +746,7 @@ bool NativeSiegeSession::Core::apply_orders(const I &commands) {
 		if (op == MARCH_KEEP || op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
-			o.defender_engine = o.tar_job = -1;
+			o.defender_engine = o.tar_job = o.repair_job = -1;
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
 			o.keep_priority = o.seeking && expedition.imported;

@@ -239,7 +239,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		// current side. Every slot must resolve through a real open aperture;
 		// no arbitrary exterior-to-exterior march is accepted here.
 		const bool gate_move = (p[0]==LINE_MOVE || p[0]==NEXT_LINE) && p[1]<=8 &&
-				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 &&
+				(p[5]==LINE || p[5]==COLUMN) && intent.defender_engine<0 && intent.tar_job<0 && intent.repair_job<0 &&
 				curtain::gate_crossing(geometry,r.anchor,r.point,r.body);
 		const bool captain_advance = p[1]==1 && p[5]==LINE && (!plan || sortie) &&
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&

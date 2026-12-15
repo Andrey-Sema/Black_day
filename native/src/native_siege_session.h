@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR, MOUNT_COMPANY, SAPPER_REPAIR };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -71,6 +71,7 @@ private:
 		bool direct = false, seeking = false, retreat = false, keep_priority = false;
 		godot::Vector2 destination, facing, turn, slot_right, kite;
 		int64_t target = -1, focus = -1, task = -1, defender_engine = -1, tar_job = -1;
+		int64_t repair_job = -1, repair_due = 0;
 		int layout = 0;
 		bool patrol = false;
 		bool tunnel_open = false, risen = false;
@@ -267,6 +268,9 @@ private:
 		BattleTrap *tar_at(int64_t section);
 		bool light_tar_allowed(size_t i, int64_t section);
 		void light_tar(size_t i);
+		bool repair_allowed(size_t i, int64_t section);
+		godot::Vector2 repair_point(int64_t section, const BattleActor &a) const;
+		void repair_stone(size_t i);
 		bool defense_order(const I &commands, const siege_shadow::Map *preview = nullptr);
 		bool defense_pair(const I &commands);
 		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
