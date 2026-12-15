@@ -107,6 +107,7 @@ static func _definition(
 		return PackedFloat64Array()
 	if marshal and (d.id != &"imperial_marshal" or squad.team != 1):
 		return PackedFloat64Array()
+	var beast := squad.team == 1 and d.id in [&"troll", &"hill_giant", &"wyvern"]
 	var table := db.rules.economy.kill_bounty
 	var bounty := 0 if table.is_empty() else table[clampi(d.tier - 1, 0, table.size() - 1)]
 	var crystals := db.rules.doctrine.mage_crystals if d.has_tag(&"mage") else 0
@@ -148,6 +149,8 @@ static func _definition(
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
 			continue
+		if beast and tag == &"enemy_only":
+			continue
 		if d.id == &"harpy" and tag in [&"wild", &"enemy_only"]:
 			continue
 		if d.id in Magic.ROLES and tag in Magic.TRAITS:
@@ -173,8 +176,11 @@ static func _definition(
 		):
 			return PackedFloat64Array()
 	if (
-		(d.flyer and d.id != &"harpy")
-		or (d.charge_bonus != 0 and not d.has_tag(&"cavalry") and not war_officer)
+		not beast
+		and (
+			(d.flyer and d.id != &"harpy")
+			or (d.charge_bonus != 0 and not d.has_tag(&"cavalry") and not war_officer)
+		)
 	):
 		return PackedFloat64Array()
 	return PackedFloat64Array(

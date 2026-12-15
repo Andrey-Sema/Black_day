@@ -75,7 +75,9 @@ struct NativeDefense {
 		double reach = 0, factor = 1, radius = 0;
 	} marshal;
 	struct Evacuation {
-		bool enabled = false, started = false;
+		bool enabled = false, started = false, beasts = false;
+		double visibility = 1.0;
+		int64_t terror = 0;
 		int64_t type = -1, morale = 0, required = 0, escaped = 0;
 		double crossing = 0;
 	} evacuation;

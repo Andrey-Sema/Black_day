@@ -202,7 +202,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	const auto &d = roster[size_t(a.def_id)];
 	const double width = s.wall_section < 0 ? double(o.files) * formation_spacing(i,d) :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
-	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? d.sight + width + (s.wall_section >= 0 ? wall_reach : 0) : 160.0;
+	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? (d.sight + width + (s.wall_section >= 0 ? wall_reach : 0)) * defense.evacuation.visibility : 160.0;
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
@@ -872,7 +872,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (!a.alive) continue;
 		if (a.def_id == evac.type) continue;
 		teams |= 1 << a.team;
-		if (at_keep(a)) {
+		// SiegeKeep.update does not count routed squads in the hold,
+		// but their members are still alive for team-elimination checks.
+		if (at_keep(a) && !w.squads[size_t(a.squad_id-1)].routed) {
 			holding |= 1 << a.team;
 		}
 	}
@@ -883,7 +885,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	const bool slain = chief.squad > 0 && w.squads[size_t(chief.squad-1)].members.empty();
 	// General death wins a simultaneous tie. The rival's fall ends
 	// the objective before ordinary keep progress, even if waves remain.
-	if (!chief.enabled || (!slain && !defense.general_fell)) held = holding == 2 ? held + 1 : 0;
+	if (!slain && !defense.general_fell) held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
 	if (defense.general_fell) winner = 1;
 	else if (slain) winner = 0;

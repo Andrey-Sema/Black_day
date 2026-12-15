@@ -351,7 +351,9 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 			return true;
 		}
 		const int index = placed++;
-		double offset = kind == f.special ? 155.0 : (d.evacuation.enabled || kind == d.wight ? 45.0 : 0.0);
+		const bool air = d.evacuation.beasts && kind == f.special;
+		double offset = d.evacuation.beasts ? (air ? 45.0 : 0.0) :
+				(kind == f.special ? 155.0 : (d.evacuation.enabled || kind == d.wight ? 45.0 : 0.0));
 		double across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
 			// Role offset is added before the shared double-front fan.
@@ -381,13 +383,14 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 			if (shape == 11) {
 				if (index < 6) across *= 1.2;
 				else {
-					offset = (kind == f.special ? 155 : 0)+(index-3)*110;
+					offset = (air ? 45 : (kind == f.special ? 155 : 0))+(index-3)*110;
 					across = (index%3 == 1 ? 150 : index%3 == 2 ? -150 : 0)*0.55;
 				}
 			}
 		}
 		offset = std::min(offset,640.0);
-		const auto at = vec(edge-900+8+offset,middle+std::clamp(across,-390.0,390.0));
+		const auto x = air ? std::min(edge-60,first+140+offset+std::max(double(d.rules.approach),edge-60-map.x-900.0)) : edge-900+8+offset;
+		const auto at = vec(x,middle+std::clamp(across,-390.0,390.0));
 		entries.push_back({false,kind,main,at,first+140+offset,0,-1,true});
 		return true;
 	};
@@ -493,15 +496,16 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
 	else if (d.faction_wave() && !d.sortie.winter) {
-		static constexpr int empire_drill[]{9,3,10};
-		shape = empire_drill[drill%3];
+		static constexpr int empire_drill[]{9,3,10}, beast_drill[]{10,8,2};
+		shape = (d.evacuation.beasts ? beast_drill : empire_drill)[drill%3];
 	} else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
 	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
-	if (d.evacuation.enabled && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
+	if (d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
+	if (d.evacuation.enabled && !d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
@@ -641,7 +645,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	};
 	if (!d.sortie.enabled) {
 		if (d.field_front()) {
-			if (!gate.open) buy(d.evacuation.enabled ? RAM : BOMBARD,main,180);
+			if (!gate.open) buy(d.evacuation.beasts ? LADDER : (d.evacuation.enabled ? RAM : BOMBARD),main,180);
 		} else buy(gate.gate ? RAM : LADDER,main,175);
 		for (int64_t i = 0; i < d.ladders; ++i) {
 			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);

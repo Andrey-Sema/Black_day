@@ -180,11 +180,13 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		const bool burrower = d.tags & (1ULL << 15);
 		const bool fear = d.tags & (1ULL << 16);
 		d.tags &= (1ULL << 11) - 1;
-		if ((wild && burrower) || (fear && !(d.tags & BattleEvents::UNDEAD))) return false;
+		const bool beast = defense.evacuation.beasts && v[TEAM] == 1 && wild && fear && !fast &&
+				!sapper && !burrower && !saboteur && (d.tags == BattleEvents::ARMORED || d.tags == BattleEvents::FLYER);
+		if ((wild && burrower) || (fear && !beast && !(d.tags & BattleEvents::UNDEAD))) return false;
 		const bool mounted = d.tags & BattleEvents::CAVALRY;
 		if (mounted && (d.tags & (BattleEvents::INFANTRY | BattleEvents::BRACE | BattleEvents::FLYER))) return false;
 		if (v[CHARGE_BONUS] < 0 || v[CHARGE_BONUS] > 10 ||
-				(v[CHARGE_BONUS] && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
+				(v[CHARGE_BONUS] && !beast && (!mounted || (d.tags & BattleEvents::RANGED)))) return false;
 		d.charge_bonus = v[CHARGE_BONUS];
 		d.bounty = int64_t(v[BOUNTY]);
 		d.crystals = int64_t(v[CRYSTALS]);
@@ -194,7 +196,7 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
 		const bool civilian = defense.evacuation.enabled && i+2*ROW == data.size() &&
 				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
-		if (!civilian && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
+		if (!civilian && !beast && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
 		if (fear) d.tags |= BattleEvents::FEAR;
@@ -543,7 +545,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({planned, alive ? drill.captain : -1, alive ? drill.escort : -1});
 			if (c.defense.veteran.reserve_delay)
 				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
-			if (drill.cry_ticks) put({alive ? drill.cry_ready : 0});
+			if (drill.cry_ticks || c.defense.evacuation.enabled) put({alive ? drill.cry_ready : 0});
 			if (c.defense.oaths == 1) {
 				const auto &d = c.defense;
 				const bool split = d.waves && d.wave.split_lane >= 0;
@@ -569,7 +571,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.push_back(int64_t(c.defense.sabotaged.size()));
 		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
-	if (c.front_abilities.tunnel_ticks || c.defense.evacuation.enabled) {
+	if (c.front_abilities.tunnel_ticks || (c.defense.evacuation.enabled && !c.defense.evacuation.beasts)) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {
 			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});
