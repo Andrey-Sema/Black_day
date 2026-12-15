@@ -332,6 +332,10 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	incident.fallen = p.fallen
 	incident.lost_squads = p.lost
 	incident.king_at = p.king_at
+	if incident.barn_gold:
+		if not p.get("barn_taken") is bool:
+			return false
+		incident.barn_taken = p.barn_taken
 	incident.king_arrived = p.king_arrived
 	incident.gate_broken = p.gate_broken
 	if w.opening != null:

@@ -27,7 +27,8 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		return false
 	# Never infer the ordinary pilot from coincident seeds or a foreign t0
 	# world. Only the actual mission rebuilt here can enter that path.
-	var pilot := source == null and state.story_id in ["cinder_yard", "linden_gate"]
+	var rebuilt := source == null
+	var pilot := rebuilt and state.story_id in ["cinder_yard", "linden_gate"]
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	elif (
@@ -36,6 +37,17 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
 	):
 		return false
+	if rebuilt and state.story_id == "white_mill":
+		# Only the rebuilt first-day route with the armed barn has a proof.
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 2
+			and source.siege != null
+			and source.siege.incidents != null
+			and source.siege.incidents.barn_bandits
+			and source.siege.incidents.barn_gold > 0
+		)
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault

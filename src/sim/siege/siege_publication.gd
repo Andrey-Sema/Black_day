@@ -34,6 +34,12 @@ func connect_owner(owner: SiegeSession, world: SimWorld) -> bool:
 		return false
 	if world.talk != null:
 		_texts = world.talk.catalog.all_texts()
+		if (
+			world.commander != null
+			and world.siege.incidents != null
+			and world.siege.incidents.barn_gold
+		):
+			_texts.append(SiegeIncidents.BANDIT_LINE)
 	_owner = owner
 	return true
 

@@ -26,13 +26,13 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
-int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map) {
+int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel) {
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
 	double best = inf;
 	for (size_t i = 0; i < map.front.size(); ++i) {
 		const auto y = map.front[i].middle();
-		if (std::abs(gate-y)<225) continue;
+		if (int64_t(i) == d.rules.gate || (!wheel && std::abs(gate-y)<225)) continue;
 		double weight = double(w.sections[i].hp)+105*std::max(0.0,std::abs(double(y)-gate)/d.rules.lane_span-1.0);
 		if (!d.intel.empty()) weight -= double(d.intel[i]);
 		if (map.front[i].open) weight *= 0.35;
@@ -293,12 +293,21 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < 8 || w.towers.size()-8 >= 5) return false;
 	const auto ploy = ruse(r,d.waves);
-	if (ploy == 2) split_lane = alternate(d,w,map);
-	else if (ploy != 0) return false;
 	main = r.gate;
+	if (ploy == 1) {
+		// A wheel has no minimum separation. The whole group starts
+		// opposite the decoy and turns back to the real gate together.
+		if (r.intel) return false; // requires additional crossfire scoring
+		const auto decoy = alternate(d,w,map,true);
+		if (decoy >= 0) {
+			split_lane = main;
+			main = decoy;
+		}
+	} else if (ploy == 2) split_lane = alternate(d,w,map,false);
+	else if (ploy != 0) return false;
 	const auto &gate = map.front[size_t(main)];
 	const auto &segment = w.sections[size_t(main)];
-	if (!gate.gate) return false;
+	if (!gate.gate && main == r.gate) return false;
 	const bool opening = gate.open || segment.hp*3 <= segment.max_hp;
 	int64_t ranged = 0, riders = 0;
 	for (const auto &s : w.squads) {
@@ -327,7 +336,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
-		if (shape == 0) return false;
 	}
 	if (!d.waves) purchases(*this,d);
 	else {
@@ -388,7 +396,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		entries.push_back({true,kind,buy_lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,crew});
 		if (crew > 0) entries.push_back({false,CREW,buy_lane,entry(at),at.x,0,-1});
 	};
-	buy(RAM,main,175);
+	buy(gate.gate ? RAM : LADDER,main,175);
 	for (int64_t i = 0; i < d.ladders; ++i) {
 		const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
 		buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
@@ -401,7 +409,11 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		// AttackPlan.place: at most four ranks are paid by this drill.
 		// A rondashier leads with a shield, ranged units stay 155px back.
 		double depth = 140+(kind == RONDASH ? 0 : kind == CROSSBOW ? 155 : 45), lateral = 0;
-		if (shape==2 || shape==8 || shape==11) {
+		if (shape==0) {
+			// AttackPlan.COLUMN uses the requested hire distance plus
+			// the role offset, and skips the common formation marker.
+			depth += (kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)-140;
+		} else if (shape==2 || shape==8 || shape==11) {
 			const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
 			depth += row*88;
 			lateral = (formed-(row+1)*row/2-row*0.5)*150;
@@ -420,8 +432,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 		++formed;
 		const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
-		const auto point = vec(edge+60-900+8+depth-140,y);
-		entries.push_back({false,kind,main,point,first+depth,0,-1,true});
+		const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
+		entries.push_back({false,kind,main,point,first+depth,0,-1,shape!=0});
 		++squads;
 	}
 	if (d.extra && limit-spent >= *std::min_element(r.troops.begin(),r.troops.end())) return false;

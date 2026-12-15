@@ -81,6 +81,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		out["yard"] = yard;
 		out["sabotage"] = disabled;
 		out["king_at"] = d.incident.king_at;
+		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
 		out["lost_squads"] = d.incident.lost;
 		I stations, fallen, buildings, tents, camp_health;
 		godot::PackedVector2Array anchors, graves;

@@ -97,7 +97,16 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or inc.lost_squads
 		or inc.king_at
 		or inc.king_arrived
-		or inc.barn_gold
+		or (
+			inc.barn_gold
+			and (
+				not inc.barn_bandits
+				or inc.barn_spot != SiegeIncidents.barn_point(world)
+				or d.camp_day != 1
+				or d.raid
+				or world.opening != null
+			)
+		)
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
@@ -158,7 +167,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		]
 	)
 	for kind in kinds(d.raid):
-		if kind not in SiegeSession.ADMITTED and not (d.raid and kind == &"saboteur"):
+		if (
+			kind not in SiegeSession.ADMITTED
+			and not (inc.barn_gold and kind == &"life_mage")
+			and not (d.raid and kind == &"saboteur")
+		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
 			continue
 		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
@@ -299,4 +312,18 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	out.append(d.rules.decoy_ticks)
 	out.append(d.rules.decoy_distance)
 	out.append(d.rules.decoy_sweep)
+	if inc.barn_gold:
+		# Optional tail. Old v22 owners reject additional input rather than
+		# ignoring an armed purse. No visitor, payout or tick is predicted.
+		out.append_array(
+			PackedFloat64Array(
+				[
+					inc.barn_gold,
+					inc.barn_spot.x,
+					inc.barn_spot.y,
+					rules.barn_reach,
+					SiegeIncidents.BANDIT_LINE.hash()
+				]
+			)
+		)
 	return out

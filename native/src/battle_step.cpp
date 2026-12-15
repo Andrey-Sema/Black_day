@@ -682,18 +682,19 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
+			const bool wheel = r.target == defense.rules.gate;
 			int group=0, engine=0;
 			for (auto i : r.soldiers) {
 				auto &order = orders[i].wave;
 				const auto &s = w.squads[i];
-				if (s.routed || s.members.empty() || s.wall_section >= 0 || order.lane != r.origin || !(++group%2)) continue;
+				if (s.routed || s.members.empty() || s.wall_section >= 0 || order.lane != r.origin || (!wheel && !(++group%2))) continue;
 				order.lane = r.target;
-				order.marker.y += w.sections[size_t(r.target)].center.y-w.sections[size_t(r.origin)].center.y;
+				if (order.formed) order.marker.y += w.sections[size_t(r.target)].center.y-w.sections[size_t(r.origin)].center.y;
 			}
 			for (auto i : r.machines) {
 				auto &m = w.machines[i];
 				if (m.phase != BattleMachine::APPROACH) continue;
-				if (++engine%2 == 0 && m.target_section == r.origin) m.target_section = r.target;
+				if ((wheel || ++engine%2 == 0) && m.target_section == r.origin) m.target_section = r.target;
 			}
 			r.target = -1;
 		}

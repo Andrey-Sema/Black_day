@@ -14,7 +14,7 @@ func _frames(n: int) -> void:
 			scene.call("_on_frame_pre_draw")
 
 
-func _open(native: bool) -> void:
+func _open(native: bool, mission := "raven_keep") -> void:
 	scene = (load(SCENE) as PackedScene).instantiate() as BattleSession
 	scene.experimental_defense = native
 	scene.experimental_assault = true  # This flag alone must never select defense.
@@ -26,9 +26,11 @@ func _open(native: bool) -> void:
 	scene._story.open = true
 	scene._story.profile = StoryProfile.new()
 	scene._story.profile.name = PROFILE
+	if mission == "white_mill":
+		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
 	scene._story.dirty = true
 	await _frames(2)
-	hud.story._select("raven_keep")
+	hud.story._select(mission)
 	hud.story._deploy.pressed.emit()
 	await _frames(3)
 	assert_true(scene.runner.live == null)
@@ -166,3 +168,46 @@ func _cycle() -> void:
 			# The defeat screen keeps the terminal scene and must not tick twice.
 			assert_eq(sim.live.winner, 1)
 			assert_false(sim.live.settle(scene._campaign.state, w))
+
+
+func test_white_mill_scene_and_checkpoint() -> void:
+	await _open(true, "white_mill")
+	await _white_mill()
+	scene.queue_free()
+	await frames(3)
+
+
+func _white_mill() -> void:
+	var sim := scene.runner
+	var w := scene.world
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_true(sim.live == null)
+		return
+	if sim.live == null:
+		fail("White Mill not admitted")
+		return
+	var start := SimPathProbe.sample(w)
+	sim.start(1400)
+	scene._save_battle()
+	await _frames(3)
+	var path := BattleSave.story_path(PROFILE)
+	var save := BattleSave.read(path)
+	if save == null:
+		fail("White Mill checkpoint not found")
+		return
+	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
+	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
+	assert_eq(w.cpp_ticks, 1400)
+	assert_empty(w.validate())
+	sim.start(w.siege.assault_end - w.tick)
+	while not sim.is_ready():
+		await tree.process_frame
+	await _frames(4)
+	var verdict := SimPathProbe.verdict(start, SimPathProbe.sample(w))
+	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
+	assert_eq(verdict.sim_path, "cpp")
+	assert_eq(verdict.sim_cpp_ticks, 3255)
+	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
+	assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
+	assert_eq(scene._campaign.state.phase, PHASE.DEFEAT)
+	assert_empty(w.validate())
