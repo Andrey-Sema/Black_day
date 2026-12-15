@@ -179,6 +179,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
 			if (d <= r.support_range * r.support_range) {
 				if (role == Role::CAPTAIN) support += r.hero_support;
+				if (other.key.id == defense.drill.captain) support += defense.drill.support;
 				if (role == Role::STANDARD) support += r.banner_support;
 				if (role == Role::DRUMMER) support += r.drum_support;
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
@@ -341,7 +342,7 @@ void NativeSiegeSession::Core::leader_losses() {
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
-		if (w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		if (fallen.squad_id != defense.drill.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
 		size_t mourner = w.squads.size();
 		for (auto j : anchors.query(event.position, r.leader_loss_range + 1)) {
 			auto &s = w.squads[j];

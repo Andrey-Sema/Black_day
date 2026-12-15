@@ -1,14 +1,16 @@
 extends TestCase
-## White Mill: round-trip the legal route, including both previous missions.
+## Purse routes: round-trip each legal predecessor chain before beginning the battle.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 22141
 
 
-func _profile(db: GameDB) -> StoryProfile:
+func _profile(db: GameDB, mission := "white_mill") -> StoryProfile:
 	var p := StoryProfile.new()
-	p.completed = PackedStringArray(["raven_keep", "salt_road"])
-	if p.prepare(db, "white_mill") == null:
+	p.completed.append("raven_keep")
+	if mission == "white_mill":
+		p.completed.append("salt_road")
+	if p.prepare(db, mission) == null:
 		return null
 	p = StoryCodec.decode(StoryCodec.encode(p), db)
 	if p == null or not CampaignBattle.begin(p.battle, false):
@@ -122,3 +124,51 @@ func test_barn_pays_once_and_ambush_matches_every_tick() -> void:
 			assert_eq(lines, int(w.talk != null))
 		if tick <= 10:
 			assert_eq(w.supplies.found_gold, 1004 if tick >= 5 else 0)
+
+
+func test_salt_drill_escort_split_and_tent_through_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _profile(db, "salt_road")
+	var expected := _profile(db, "salt_road")
+	if p == null or expected == null:
+		fail("Could not prepare Salt Road")
+		return
+	var w := _reference(db, expected)
+	assert_eq(w.commander.escalation, 1)
+	assert_eq(w.rng_seed, 1337)
+	assert_eq(w.siege.incidents.barn_gold, 1069)
+	assert_false(w.siege.incidents.barn_bandits)
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Salt Road needs an owner with drill and escort support")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	assert_true(w.commander.captain_kinds.is_empty())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Salt Road mismatch at tick %d" % tick)
+			return
+		if tick == 1:
+			assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.SPLIT)
+			assert_eq(w.get_squad(13).def.id, &"swordsman")
+			assert_eq(w.get_squad(14).def.id, &"drill_captain")
+			assert_eq(w.get_squad(14).escort_id, 13)
+			assert_eq(w.get_squad(21).def.id, &"wight")
+		if tick == 3416:
+			assert_eq(w.get_squad(6).kills_since, 3262)
+			assert_eq(w.get_squad(6).kills_recent, 2)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 3907)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

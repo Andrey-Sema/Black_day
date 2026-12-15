@@ -113,6 +113,8 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			and tag in [&"healer", &"banner", &"drum", &"specialist"]
 		):
 			continue
+		if d.id == &"drill_captain" and tag in [&"captain", &"drill", &"enemy_only"]:
+			continue
 		if d.id == &"pavise" and tag == &"pavise":
 			continue
 		if d.id == &"risen" and tag in [&"raised", &"enemy_only"]:

@@ -42,7 +42,7 @@ void TalkTurn::down(size_t victim, int64_t killer, bool fighting) {
 	// still exists until compact(); one removed in a prior tick does not.
 	const auto &members = w.squads[j].members;
 	if (std::none_of(members.begin(),members.end(),[&](BattleKey key) { return key.id == killer; })) return;
-	if (w.definitions[size_t(body.def_id)].tags & (BattleEvents::LEADER | BattleEvents::FEAR)) {
+	if (w.definitions[size_t(body.def_id)].tags & (BattleEvents::LEADER | BattleEvents::DRILL | BattleEvents::FEAR)) {
 		t.note(j,T::BIG_KILL);
 		return;
 	}

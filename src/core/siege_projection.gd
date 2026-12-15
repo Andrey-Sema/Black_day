@@ -336,6 +336,29 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		if not p.get("barn_taken") is bool:
 			return false
 		incident.barn_taken = p.barn_taken
+		if not incident.barn_bandits:
+			if (
+				not p.get("drill_planned") is bool
+				or not p.get("captain_id") is int
+				or not p.get("escort_id") is int
+			):
+				return false
+			if p.drill_planned and p.tick > 0:
+				d.captain_assault = 0
+				d.captain_kinds.assign([&"drill_captain"])
+				d.captain_waves = PackedInt32Array([0])
+			if p.captain_id > 0:
+				var captain := w.get_squad(p.captain_id as int)
+				var guard := w.get_squad(p.escort_id as int)
+				if captain != null:
+					if captain.def.id != &"drill_captain" or captain.team != 1:
+						return false
+					captain.escort_id = p.escort_id
+					captain.look = EnemyCaptains.faction_look(w)
+				if guard != null:
+					if guard.def.id != &"swordsman" or guard.team != 1:
+						return false
+					guard.look = EnemyCaptains.faction_look(w)
 	incident.king_arrived = p.king_arrived
 	incident.gate_broken = p.gate_broken
 	if w.opening != null:

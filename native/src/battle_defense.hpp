@@ -56,11 +56,15 @@ struct NativeDefense {
 	std::vector<int64_t> sabotaged;
 	godot::Vector2 half_size;
 	bool clear(godot::Vector2 landing, double margin) const;
+	struct Drill {
+		int64_t kind = -1, cost = 0, support = 0, captain = -1, escort = -1;
+		double gap = 0, reach = 0, pull = 1;
+	} drill;
 	struct Barn {
 		godot::Vector2 point;
 		double reach = 0;
 		int64_t gold = 0, line = -1;
-		bool taken = false;
+		bool taken = false, armed = true;
 	} barn;
 	struct Incidents {
 		int64_t period = 0, percent = 0, base = 0, cap = 0, bonus = 0, weight = 0, fallen = 0;
