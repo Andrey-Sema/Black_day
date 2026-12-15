@@ -20,8 +20,19 @@ static func kinds(raid := false) -> Array[StringName]:
 	return list
 
 
+static func _veteran(world: SimWorld) -> bool:
+	return (
+		world.front == null
+		and world.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+		and not world.commander.raid
+		and world.opening == null
+	)
+
+
 static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
+	if _veteran(world):
+		list.append(&"medic")
 	if world.front != null:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
@@ -182,6 +193,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			kind not in SiegeSession.ADMITTED
 			and not (inc.barn_gold and kind in [&"life_mage", &"wight", &"drill_captain"])
 			and not (d.raid and kind == &"saboteur")
+			and not (_veteran(world) and kind == &"medic")
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
 		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
@@ -369,7 +381,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
-	if world.front != null:
+	if world.front != null or _veteran(world):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([world.rng_seed, "captains", 0])
 		out.append_array(
@@ -381,6 +393,24 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
+	if _veteran(world):
+		(
+			out
+			. append_array(
+				PackedFloat64Array(
+					[
+						_troops(world).find(&"medic"),
+						world.db.get_unit(&"medic").cost_gold,
+						world.db.get_unit(&"saboteur").cost_gold,
+						tactic.sapper_squads[d.difficulty],
+						tactic.sapper_traps,
+					]
+				)
+			)
+		)
+		for wave in d.wave_count:
+			out.append(hash([world.rng_seed, wave, "split"]))
+	elif world.front != null:
 		var troops := _troops(world)
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			out.append(troops.find(kind))

@@ -8,6 +8,7 @@ namespace blackday {
 // and single PCG stream live in the same BattleState as melee and regular missiles.
 class BattleSiege {
 	friend class BattleMarch;
+	void turret_fell(int64_t lane) { structures.notice(BattleNotice::TOWER_FELL, lane); }
 	void dust(int64_t lane) { structures.notice(BattleNotice::DUST, lane); }
 	using Vec = godot::Vector2;
 	using Shot = BattleSalvo;

@@ -63,7 +63,13 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or (
 			state.story_id
 			not in [
-				"raven_keep", "linden_gate", "cinder_yard", "white_mill", "salt_road", "iron_pass"
+				"raven_keep",
+				"linden_gate",
+				"cinder_yard",
+				"white_mill",
+				"salt_road",
+				"iron_pass",
+				"pale_bridge"
 			]
 		)
 		or not w.db.story.nodes.has(state.story_id)

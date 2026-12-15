@@ -35,7 +35,11 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		not d.west_front
 		or (w.front == null and not s.machines.is_empty())
 		or not _day_camp(w)
-		or (w.front == null and not _opening(d, o, ordinary_trial))
+		or (
+			w.front == null
+			and not _opening(d, o, ordinary_trial)
+			and not (ordinary_trial and _veteran(w))
+		)
 	):
 		return {}
 	if (
@@ -143,6 +147,30 @@ static func _empire_sortie(w: SimWorld) -> bool:
 		and gate.leaves_open
 		and gate.passable()
 		and camp.pos == wall.face(gate, 1, 118.0)
+	)
+
+
+# Plain veteran: no frontier doctrine, captain, oath, field works, raid or
+# opening. The day boundary separately requires the authored campaign route.
+static func _veteran(w: SimWorld) -> bool:
+	var d := w.commander
+	var s := w.siege
+	return (
+		w.front == null
+		and w.opening == null
+		and d.difficulty == AssaultDirector.Difficulty.VETERAN
+		and d.camp_day == 1
+		and d.escalation == 5
+		and not d.raid
+		and not d.oaths
+		and d.intel == null
+		and d.wave_count == 3
+		and d.captain_kinds.is_empty()
+		and s.incidents != null
+		and s.incidents.barn_gold == 0
+		and s.works.walls.is_empty()
+		and s.works.towers.is_empty()
+		and w.morale.wounded_routes
 	)
 
 
@@ -272,7 +300,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var payload := PackedFloat64Array(
 		[
-			3 if w.front != null else (1 if d.raid or o != null else 2),
+			3 if w.front != null else (1 if d.raid or o != null else (4 if d.difficulty else 2)),
 			d.camp_day,
 			d.difficulty,
 			d.oaths,

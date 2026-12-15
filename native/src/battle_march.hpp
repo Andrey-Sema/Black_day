@@ -1,6 +1,7 @@
 #pragma once
 
 #include "battle_siege.hpp"
+#include "battle_danger.hpp"
 
 namespace blackday {
 
@@ -11,6 +12,51 @@ class BattleMarch {
 	BattleSiege &siege;
 	BattleState &w;
 	const siege_shadow::Map &map;
+	const ExpeditionDanger *danger;
+	bool removed = false;
+
+	// EngineRoute.roll. A retargeted wagon can run along a western
+	// gatehouse even when the original lane was completely clear.
+	// Supported defenses have fixed ring solids but no paid field works.
+	bool roll(M &m, float travel) {
+		if (!danger || map.solids.empty()) {
+			m.position = m.position.move_toward(m.goal,travel);
+			return true;
+		}
+		const auto before = m.position;
+		if (m.rolling_via && before.distance_to(m.waypoint) <= 6) m.rolling_via = false;
+		if (!m.rolling_via) {
+			m.waypoint = map.route(before,m.goal,18,*danger,true);
+			if (m.waypoint.is_equal_approx(before)) m.waypoint = m.goal;
+			m.rolling_via = !m.waypoint.is_equal_approx(m.goal);
+		}
+		m.position = map.slide(before,before.move_toward(m.waypoint,travel),18);
+		if (m.position.distance_squared_to(before) >= 0.0001 || before.is_equal_approx(m.goal)) return true;
+		m.rolling_via = false;
+		// EngineRoute.batter on an authored turret uses FieldWorks.damage_tower
+		// (no extra repair lock). The admission check ensures the solids
+		// correspond exactly to the live unmasked turret list, in order.
+		if (w.tick >= m.ready_at) {
+			m.ready_at = w.tick + std::max<int64_t>(1,m.period);
+			m.moved_at = w.tick;
+			size_t slot = 0;
+			for (auto &t : w.towers) {
+				if (!t.on_field || t.masked || t.hp <= 0) continue;
+				if (slot >= map.solids.size()) {
+					w.aborted = true;
+					return false;
+				}
+				if (!map.solids[slot++].grow(18+12).has_point(m.position)) continue;
+				t.hp = std::max<int64_t>(0,t.hp-std::max<int64_t>(40,m.damage));
+				if (!t.hp) {
+					siege.turret_fell(t.section);
+					removed = true;
+				}
+				break;
+			}
+		}
+		return false;
+	}
 
 	BattleSection *section(int64_t id) {
 		for (auto &s : w.sections) if (s.key.id == id) return &s;
@@ -162,7 +208,7 @@ class BattleMarch {
 			const bool west = map.west && !s->front && !s->horizontal;
 			if (west ? m.position.x >= m.march_x : m.position.x <= m.march_x) m.march_speed = 1;
 			const double slow = (m.slow_until > w.tick ? 0.55 : 1.0) * (m.march_speed * w.siege_rules.engine_pace);
-			m.position = m.position.move_toward(m.goal, float(m.speed * slow / 20.0));
+			if (!roll(m,float(m.speed * slow / 20.0))) return true;
 			if (m.position.is_equal_approx(m.goal)) {
 				m.phase = M::WORK;
 				m.ready_at = w.tick + m.period;
@@ -180,11 +226,15 @@ class BattleMarch {
 	}
 
 public:
-	explicit BattleMarch(BattleSiege &owner, const siege_shadow::Map &geometry)
-			: siege(owner), w(owner.w), map(geometry) {}
+	explicit BattleMarch(BattleSiege &owner, const siege_shadow::Map &geometry,
+			const ExpeditionDanger *observed = nullptr)
+			: siege(owner), w(owner.w), map(geometry), danger(observed) {}
+
+	bool removed_turret() const { return removed; }
 
 	template <class DamageWall>
 	bool advance(M &m, DamageWall wall) {
+		removed = false;
 		if (w.aborted || w.mode == BattleState::Mode::PROPOSAL || w.siege_rules.engine_rate <= -100) return false;
 		if (m.phase >= M::SPENT || m.action == M::CAMP) return true;
 		if (w.combat.player_team == 1 && !m.ordered) {

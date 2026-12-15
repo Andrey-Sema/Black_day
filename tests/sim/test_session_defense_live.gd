@@ -30,6 +30,9 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
+	elif mission == "pale_bridge":
+		var route := preload("res://tests/sim/test_session_defense_pale.gd").ROUTE
+		scene._story.profile.completed = PackedStringArray(route)
 	elif mission == "iron_pass":
 		var route := preload("res://tests/sim/test_session_defense_iron.gd").ROUTE
 		scene._story.profile.completed = PackedStringArray(route)
@@ -196,6 +199,13 @@ func test_iron_pass_scene_and_checkpoint() -> void:
 	await frames(3)
 
 
+func test_pale_bridge_scene_and_checkpoint() -> void:
+	await _open(true, "pale_bridge")
+	await _campaign_checkpoint("Pale Bridge", 2447)
+	scene.queue_free()
+	await frames(3)
+
+
 func _campaign_checkpoint(mission: String, terminal: int) -> void:
 	var sim := scene.runner
 	var w := scene.world
@@ -217,6 +227,11 @@ func _campaign_checkpoint(mission: String, terminal: int) -> void:
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
 	assert_eq(w.cpp_ticks, 1400)
+	if mission == "Pale Bridge":
+		assert_eq(w.siege.catapult_quota.fielded, 1)
+		assert_eq(w.siege.get_machine(7).profile.id, &"catapult")
+		assert_eq(w.siege.get_machine(13).profile.id, &"ballista")
+		assert_eq(w.siege.get_machine(20).profile.id, &"ballista")
 	if mission == "Iron Pass":
 		assert_eq(w.get_squad(42).formation, FormationDef.Kind.LOOSE)
 		assert_eq(w.front.camp_id, 1)
