@@ -743,6 +743,17 @@ bool palisade_controls() {
 	for (float x : {1289.f,1310.f,1331.f}) {
 		for (float y : {543.f,673.f}) if (water.speed({x,y}) != 0.45) return false;
 	}
+	struct Dry {
+		double v[15];
+		int64_t size() const { return 15; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Dry dry{{0,3,9,1,1,0.64,1,1,150,250,1,64,210,22,0.45}};
+	BattleWater plain;
+	if (!plain.initialize(dry,0,map) || plain.active() || !plain.palisade_plain() ||
+			plain.palisade_port() || water.palisade_plain() ||
+			plain.speed({1310,1300}) != 0.45 || plain.speed({1310,608}) != 1 ||
+			plain.blocked({1310,1100},{1310,1300},4)) return false;
 	// Geometry and terrain stack independently. This sample lies in the
 	// water mask, so a ground unit must not actually be routed here.
 	return water.speed({1310,1300}) == 0.64*0.45 && water.blocked({1310,1100},{1310,1300},4);

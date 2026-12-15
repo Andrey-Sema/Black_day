@@ -240,6 +240,12 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_cross_live_sortie() -> void:
+	await _open(true, "tarn_crossroads")
+	await _campaign_checkpoint("Tarn Crossroads", 1811, 700)
+	scene.queue_free()
+
+
 func test_cargo_live_palisade() -> void:
 	await _open(true, "cargo_wall")
 	await _campaign_checkpoint("Cargo Wall", 1434, 700)
@@ -408,6 +414,12 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Tarn Crossroads":
+		assert_eq(w.siege.get_machine(w.front.camp_id).hp, 225)
+		assert_eq(w.siege.incidents.barn_gold, 0)
+		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"drill_captain"])
+		assert_eq(w.get_unit(107).pos, replayed.get_unit(107).pos)
+		assert_eq(w.front.layout_speed(w.get_unit(107).pos), 0.45)
 	if mission == "Cargo Wall":
 		var body := w.get_unit(151)
 		assert_eq(body.pos, replayed.get_unit(151).pos)

@@ -1,4 +1,5 @@
 extends RefCounted
+const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 ## Oathbound field formations. Its captain packet carries the cost
 ## and effect tables, never the outcome of the roll or which escort lives.
 
@@ -16,6 +17,13 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.terrain == "ford"
 			and f.layout == "river"
 			and f.objective == ("evacuate" if d.escalation == 27 else "gates")
+		)
+	if d.escalation == 31:
+		return (
+			f.faction_id == "empire"
+			and f.terrain == "plain"
+			and f.layout == "double"
+			and f.objective == "sortie"
 		)
 	if d.escalation == 24:
 		return (
@@ -73,6 +81,8 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
+	if f.objective == "sortie":
+		return f.weather == "wind" and w.water == null
 	if f.terrain == "ford":
 		var weather := (
 			"fog"
@@ -107,7 +117,7 @@ static func fits(w: SimWorld) -> bool:
 		and _terrain(w)
 		and not f.evac_started
 		and not f.evacuated
-		and f.camp_id == -1
+		and Quay.entry_matches(w, f.objective == "sortie")
 		and w.opening == null
 		and w.morale.wounded_routes
 		and d.difficulty == AssaultDirector.Difficulty.OATHBOUND
@@ -117,19 +127,17 @@ static func fits(w: SimWorld) -> bool:
 		and d.oaths == AssaultDirector.HARD_OATHS
 		and not d.raid
 		and d.intel == null
-		and s.machines.is_empty()
 		and s.works.towers.is_empty()
 		and s.works.walls.is_empty()
 		and s.incidents != null
 		and (
 			s.incidents.barn_gold == 0
-			if (f.terrain == "ford" and f.objective == "gates")
+			if (f.terrain == "ford" and f.objective == "gates") or f.objective == "sortie"
 			else s.incidents.barn_gold > 0
 		)
 		and (d.escalation != 27 or s.incidents.barn_spot == SiegeIncidents.barn_point(w))
 		and not s.incidents.barn_taken
 		and not s.incidents.barn_bandits
-		and not s.fortress.segments[s.fortress.gate_index].passable()
 		and f.faction["line"] == "imperial_guard"
 		and f.faction["screen"] == "imperial_guard"
 		and f.faction["special"] == "musketeer"
@@ -152,7 +160,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 				else w.db.rules.weather.rain_misfire_chance
 			)
 		)
-	elif w.front.objective == "gates":
+	elif w.front.objective in ["gates", "sortie"]:
+		if w.front.objective == "sortie":
+			Quay.append_camp(w, out)
 		out.append(w.db.rules.combat.wind_drift_max)
 		out.append(w.db.rules.combat.wind_drift_share)
 	elif w.front.objective == "evacuate":
@@ -231,6 +241,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if (
 			(river and (mode != 1 or cooldowns[i] < 0))
 			or (not river and mode not in [0, 2])
+			or (not river and w.front.objective == "sortie" and mode != 0)
 			or (
 				not river
 				and w.front.terrain == "ford"

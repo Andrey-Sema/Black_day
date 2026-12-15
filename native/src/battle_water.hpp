@@ -71,6 +71,7 @@ public:
 	}
 
 	bool river() const { return parameters[1] == 2; }
+	bool palisade_plain() const { return parameters[0] == 0 && parameters[1] == 3 && count == 0; }
 	bool palisade_port() const { return parameters[0] == 3 && parameters[1] == 3 && count == 1; }
 	// The palisade is a strip of slow ground with a gap at the primary
 	// gate. Neither the far/near faces nor the edge of the gap slow units.
