@@ -11,6 +11,7 @@ var world: SimWorld
 var runner: SimRunner
 ## Admission before tick zero only. Not inferred from the loaded DLL.
 var experimental_assault := OS.get_cmdline_user_args().has("--experimental-native-assault")
+var experimental_defense := OS.get_cmdline_user_args().has("--experimental-native-defense")
 var replay: Replay
 var selection := Selection.new(0)  ## the player's squads (team 0)
 var _generation := 0
@@ -49,12 +50,16 @@ func _make_runner() -> SimRunner:
 		assert(restored.world == world and restored.live != null)
 		return restored
 	var simulation := SimRunner.new(world)
-	if experimental_assault and scenario == 0 and world.tick == 0 and world.assault_player != null:
+	var defense := world.assault_player == null and world.commander != null
+	var enabled := experimental_defense if defense else experimental_assault
+	if enabled and scenario == 0 and world.tick == 0 and (defense or world.assault_player != null):
 		_generation += 1
-		if (
-			simulation.begin_assault(_campaign.state, _generation)
-			and not simulation.live.enable_display(world)
-		):
+		var admitted := (
+			simulation.begin_defense(_campaign.state, _generation)
+			if defense
+			else simulation.begin_assault(_campaign.state, _generation)
+		)
+		if admitted and not simulation.live.enable_display(world):
 			simulation.live._halt(world, "could not open the scene display")
 	return simulation
 
@@ -361,12 +366,13 @@ func _load_battle(path: String, story: bool) -> bool:
 	if state != null:
 		state.verified = state.verified and save.latest
 	var candidate := SimRunner.new(restored)
-	if (
-		experimental_assault
-		and save.scenario == 0
-		and save.checksum.begins_with(BattleSave.Proof.DOMAIN)
-		and candidate.begin_assault(state, _generation + 1)
-	):
+	var resume_owner := false
+	if save.scenario == 0 and state != null:
+		if experimental_assault and save.checksum.begins_with(BattleSave.Proof.DOMAIN):
+			resume_owner = candidate.begin_assault(state, _generation + 1)
+		elif experimental_defense and save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN):
+			resume_owner = candidate.begin_defense(state, _generation + 1)
+	if resume_owner:
 		# A failed native replay never mutates the live scene or consumes the save.
 		# After admission, there is no mid-flight switch to another solver.
 		if not candidate.live.restore(

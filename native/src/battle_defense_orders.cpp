@@ -31,8 +31,17 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (op != MOVE) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
-	if (curtain::outside(map,s.anchor) || curtain::outside(map,destination) ||
-			s.anchor.x >= map.x || destination.x >= map.x) return false;
+	if (curtain::outside(map,s.anchor) || s.anchor.x >= map.x) return false;
+	// A lone captain may ride from the yard to an unclaimed purse via
+	// the open ford gate. No general outside orders, group or queue ABI.
+	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
+	if (outside) {
+		const auto &b = defense.barn;
+		if (!defense.ferry || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
+				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
+		const auto gate = size_t(water.primary_gate());
+		if (gate >= map.front.size() || !map.front[gate].open || w.sections[gate].hp <= 0) return false;
+	}
 	const auto &d = roster[size_t(a->def_id)];
 	const auto files = orders[size_t(id-1)].files;
 	const double width = a->radius + double(files-1)*d.spacing*0.5;
@@ -41,7 +50,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
-	return map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+	return outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
 void NativeSiegeSession::Core::to_wall(size_t index) {
@@ -107,7 +116,8 @@ V NativeSiegeSession::Core::around(size_t i, V goal, V geometric) {
 	double far = 0, low = 0, high = 0;
 	for (auto id : bodies.query(s.anchor,385)) {
 		const auto &u = w.actors[id];
-		if (!u.alive || u.team!=s.team || u.squad_id==s.key.id || u.z>0 || u.engaged_ticks || airborne(u)) continue;
+		if (!u.alive || u.team!=s.team || u.squad_id==s.key.id || u.z>0 || u.engaged_ticks || airborne(u) ||
+				u.def_id == defense.evacuation.type) continue;
 		const auto &other = orders[size_t(u.squad_id-1)];
 		if (other.mode!=2 || other.focus>0 || other.marching || other.seeking || other.retreat) continue;
 		const auto delta = u.position - s.anchor;

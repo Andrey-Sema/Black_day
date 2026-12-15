@@ -81,6 +81,7 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 		out["yard"] = yard;
 		out["sabotage"] = disabled;
 		out["king_at"] = d.incident.king_at;
+		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
 		out["lost_squads"] = d.incident.lost;
 		I stations, fallen, buildings, tents, camp_health;
 		godot::PackedVector2Array anchors, graves;
@@ -101,7 +102,17 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 			tents.append(t.cost);
 		}
 		for (const auto &m : w.machines) {
-			if (m.action == BattleMachine::CAMP) camp_health.append(m.hp);
+			if (d.sortie.enabled && m.key.id == 1) out["sortie_hp"] = m.hp;
+			else if (m.action == BattleMachine::CAMP) camp_health.append(m.hp);
+		}
+		if (d.well.enabled) {
+			out["well_taint"] = d.well.taint;
+			out["well_lost"] = d.well.lost();
+		}
+		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
+		if (d.marshal.enabled) {
+			out["boss_squad"] = d.marshal.squad;
+			out["boss_fell"] = d.marshal.squad > 0 && w.squads[size_t(d.marshal.squad-1)].members.empty();
 		}
 		out["anchors"] = anchors;
 		out["stations"] = stations;

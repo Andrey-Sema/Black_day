@@ -47,7 +47,7 @@ struct SpiritRules {
 	int64_t medic_interval_ticks = 0;
 	double medic_range = 0;
 	int64_t medic_heal = 0;
-	double leader_loss_range = 0;
+	double leader_loss_range = 0, chain_share = 1;
 	int64_t leader_loss_shock = 0;
 	int64_t leader_kill_relief = 0;
 	double legend_aura_range = 0;

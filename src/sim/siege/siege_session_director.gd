@@ -1,6 +1,12 @@
 extends RefCounted
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
+const HARD_VETERANS := [
+	&"war_captain", &"drill_captain", &"bone_guard", &"wight", &"frost_mage", &"life_mage"
+]
+const HARD_EMPIRE := [
+	&"shield_captain", &"curse_mage", &"bone_guard", &"frost_mage", &"drill_captain", &"wight"
+]
 const TROOPS: Array[StringName] = [
 	&"sapper", &"spearman", &"swordsman", &"rondashier", &"crossbowman", &"militia", &"archer"
 ]
@@ -17,6 +23,47 @@ static func kinds(raid := false) -> Array[StringName]:
 				list.append(troop)
 	if raid:
 		list.append(&"saboteur")
+	return list
+
+
+static func _veteran(world: SimWorld) -> bool:
+	return (
+		world.front == null
+		and (
+			world.commander.difficulty
+			in [AssaultDirector.Difficulty.VETERAN, AssaultDirector.Difficulty.OATHBOUND]
+		)
+		and not world.commander.raid
+		and world.opening == null
+	)
+
+
+static func _troops(world: SimWorld) -> Array[StringName]:
+	var list := kinds(world.commander.raid)
+	if _veteran(world):
+		list.append(&"medic")
+		if world.commander.escalation in [6, 8]:
+			list.append(&"shield_captain")
+		elif world.commander.hard:
+			list.append(&"drill_captain")
+			list.append(&"war_captain")
+		elif world.commander.escalation == 9:
+			list.append(&"war_captain")
+	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
+		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
+		return list
+	if world.front != null:
+		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+			if not list.has(kind):
+				list.append(kind)
+	if world.front != null and world.front.objective == "commander":
+		list.append(&"imperial_marshal")
+	if world.front != null and world.commander.hard:
+		list.append_array([&"drill_captain", &"shield_captain"])
+		return list
+	var inc := world.siege.incidents
+	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
+		list.append(&"drill_captain")
 	return list
 
 
@@ -71,7 +118,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 		settings.append(world.siege.catalog.machines[kind].hp)
 	for kind in TROOPS:
 		settings.append(world.db.get_unit(kind).cost_gold)
-	var list := kinds(d.raid)
+	var list := _troops(world)
 	settings.append(list.size())
 	for branch in EnemyCamp.BRANCHES:
 		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
@@ -90,14 +137,22 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	var inc := world.siege.incidents
 	if (
 		inc == null
-		or inc.hard
+		or inc.hard != d.hard
 		or inc.friendly_only
 		or inc.gate_broken
 		or inc.fallen
 		or inc.lost_squads
 		or inc.king_at
 		or inc.king_arrived
-		or inc.barn_gold
+		or (
+			inc.barn_gold
+			and (
+				inc.barn_spot != SiegeIncidents.barn_point(world)
+				or d.camp_day != 1
+				or d.raid
+				or world.opening != null
+			)
+		)
 		or inc.barn_taken
 		or world.supplies.found_gold
 		or inc.find_ready_at
@@ -129,14 +184,14 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			c.guild_magic_percent,
 			c.barracks_rallies,
 			world.siege.catalog.number("access_spacing"),
-			rules.traitor_period_ticks,
+			rules.traitor_hard_period_ticks if d.hard else rules.traitor_period_ticks,
 			inc.traitor_frequency_percent,
-			rules.traitor_chance,
+			rules.traitor_hard_chance if d.hard else rules.traitor_chance,
 			rules.traitor_chance_cap,
 			inc.traitor_bonus,
 			rules.traitor_death_bonus,
 			rules.saboteur_period_ticks,
-			rules.saboteur_chance,
+			rules.saboteur_hard_chance if d.hard else rules.saboteur_chance,
 			rules.saboteur_damage_min,
 			rules.saboteur_damage_max,
 			rules.saboteur_silence_ticks,
@@ -157,16 +212,53 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			SiegeIncidents.FIND_COOLDOWN
 		]
 	)
-	for kind in kinds(d.raid):
-		if kind not in SiegeSession.ADMITTED and not (d.raid and kind == &"saboteur"):
+	for kind in _troops(world):
+		if (
+			kind not in SiegeSession.ADMITTED
+			and not (
+				inc.barn_gold
+				and not _veteran(world)
+				and kind in [&"life_mage", &"wight", &"drill_captain"]
+			)
+			and not (_veteran(world) and d.hard and kind in HARD_VETERANS)
+			and not (world.front != null and d.hard and kind in HARD_EMPIRE)
+			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
+			and not (d.raid and kind == &"saboteur")
+			and not (_veteran(world) and kind == &"medic")
+			and not (_veteran(world) and d.escalation == 8 and kind == &"shield_captain")
+			and not (
+				_veteran(world) and d.escalation == 9 and kind in [&"bone_guard", &"war_captain"]
+			)
+			and not (
+				_veteran(world)
+				and d.escalation == 6
+				and kind in [&"life_mage", &"orc_raider", &"shield_captain"]
+			)
+			and not (
+				_veteran(world)
+				and d.escalation in [10, 11]
+				and kind in [&"life_mage", &"bone_guard"]
+			)
+			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
+			and not SiegeSession.Defense.Quay.allowed(world.front, kind)
+			and not (
+				world.front != null
+				and world.front.objective == "commander"
+				and kind == &"imperial_marshal"
+			)
+		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
 			continue
 		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
 		if s == null:
 			return PackedFloat64Array()
-		var stats := SiegeSession._definition(s, world.db)
+		var stats := SiegeSession._definition(
+			s, world.db, kind == &"war_captain", kind == &"imperial_marshal"
+		)
 		if stats.is_empty():
 			return PackedFloat64Array()
+		if world.front != null and world.front.faction_id == "empire":
+			stats[12] *= world.db.rules.traits.empire_drill_spread
 		var label := "%s:1" % kind
 		if indexes.has(label):
 			return PackedFloat64Array()
@@ -194,6 +286,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			return PackedFloat64Array()
 		defs.append_array(stats)
 		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
+	if world.front != null and world.front.objective == "evacuate":
+		if not SiegeSession.Defense.append_refugees(world, samples, defs, out):
+			return PackedFloat64Array()
 	tables[0] = defs
 	var tactic := world.db.rules.stratagems
 	var bolt := &"ballista"
@@ -299,4 +394,205 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	out.append(d.rules.decoy_ticks)
 	out.append(d.rules.decoy_distance)
 	out.append(d.rules.decoy_sweep)
+	if inc.barn_gold and not _veteran(world):
+		# Optional tail. Old v22 owners reject additional input rather than
+		# ignoring an armed purse. No visitor, payout or tick is predicted.
+		out.append_array(
+			PackedFloat64Array(
+				[
+					inc.barn_gold,
+					inc.barn_spot.x,
+					inc.barn_spot.y,
+					rules.barn_reach,
+					SiegeIncidents.BANDIT_LINE.hash()
+				]
+			)
+		)
+		if not inc.barn_bandits and world.front == null:
+			# Recruit only: the director rolls for a captain from an independent
+			# stream. Send the initial state and rules, not the roll or result.
+			if (
+				d.difficulty != 0
+				or (
+					EnemyCaptains.faction_captains(world)
+					!= [&"drill_captain", &"war_captain", &"shield_captain"]
+				)
+				or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+			):
+				return PackedFloat64Array()
+			var ring := RandomNumberGenerator.new()
+			ring.seed = hash([world.rng_seed, "captains", 0])
+			var cap := world.db.rules.captains
+			out.append_array(
+				PackedFloat64Array(
+					[
+						ring.state & 0xffffffff,
+						(ring.state >> 32) & 0xffffffff,
+						cap.chance_percent,
+						world.db.get_unit(&"drill_captain").cost_gold,
+						cap.escort_gap,
+						cap.command_range,
+						cap.support,
+						cap.focus_pull
+					]
+				)
+			)
+	if world.front != null or _veteran(world):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([world.rng_seed, "captains", 0])
+		out.append_array(
+			PackedFloat64Array(
+				[
+					rng.state & 0xffffffff,
+					(rng.state >> 32) & 0xffffffff,
+					(
+						world.db.rules.captains.hard_extra_chance_percent
+						if d.hard
+						else world.db.rules.captains.chance_percent
+					)
+				]
+			)
+		)
+	if _veteran(world):
+		(
+			out
+			. append_array(
+				PackedFloat64Array(
+					[
+						_troops(world).find(&"medic"),
+						world.db.get_unit(&"medic").cost_gold,
+						world.db.get_unit(&"saboteur").cost_gold,
+						tactic.sapper_squads[d.difficulty],
+						tactic.sapper_traps,
+					]
+				)
+			)
+		)
+		for wave in d.wave_count:
+			out.append(hash([world.rng_seed, wave, "split"]))
+		# Veterans can buy an infirmary outright, even before there is
+		# an inherited camp to restore on day two.
+		out.append(world.db.rules.camp.infirmary_ticks)
+		if d.escalation == 9 or d.hard:
+			var war := world.db.get_unit(&"war_captain")
+			if (
+				not war.has_tag(&"warcry")
+				or not war.has_tag(&"fear")
+				or war.is_ranged()
+				or war.charge_bonus >= world.db.rules.tactics.recharge_min_bonus
+				or (inc.barn_gold and (not d.hard or inc.barn_bandits))
+				or (
+					EnemyCaptains.faction_captains(world)
+					!= [&"drill_captain", &"war_captain", &"shield_captain"]
+				)
+				or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+			):
+				return PackedFloat64Array()
+			var cap := world.db.rules.captains
+			if d.hard:
+				if cap.hard_guaranteed != 2:
+					return PackedFloat64Array()
+				if inc.barn_gold:
+					out.append_array(
+						PackedFloat64Array(
+							[inc.barn_gold, inc.barn_spot.x, inc.barn_spot.y, rules.barn_reach]
+						)
+					)
+			out.append_array(
+				PackedFloat64Array(
+					[
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks,
+						war.cost_gold,
+						cap.escort_gap,
+						cap.command_range,
+						cap.support,
+						cap.cry_shock,
+						cap.cry_cooldown_ticks,
+						war.charge_bonus
+					]
+				)
+			)
+			if d.hard:
+				out.append_array(
+					PackedFloat64Array(
+						[
+							world.db.get_unit(&"drill_captain").cost_gold,
+							cap.focus_pull,
+							_troops(world).find(&"wight"),
+							world.db.get_unit(&"wight").cost_gold
+						]
+					)
+				)
+		elif inc.barn_gold:
+			if inc.barn_bandits or d.escalation not in [6, 7, 8, 10]:
+				return PackedFloat64Array()
+			out.append_array(
+				PackedFloat64Array(
+					[
+						inc.barn_gold,
+						inc.barn_spot.x,
+						inc.barn_spot.y,
+						rules.barn_reach,
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks
+					]
+				)
+			)
+			if d.escalation in [6, 8]:
+				if (
+					(
+						EnemyCaptains.faction_captains(world)
+						!= [&"drill_captain", &"war_captain", &"shield_captain"]
+					)
+					or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+				):
+					return PackedFloat64Array()
+				var cap := world.db.rules.captains
+				out.append_array(
+					PackedFloat64Array(
+						[
+							world.db.get_unit(&"shield_captain").cost_gold,
+							cap.escort_gap,
+							cap.command_range,
+							cap.support,
+							cap.bulwark_rallies
+						]
+					)
+				)
+	elif world.front != null:
+		var troops := _troops(world)
+		if world.front.faction_id == "beasts":
+			SiegeSession.Defense.Quay.append(world, troops, out)
+			return out
+		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
+			SiegeSession.Defense.append_evacuation(world, troops, out)
+			return out
+		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+			out.append(troops.find(kind))
+			out.append(world.db.get_unit(kind).cost_gold)
+		if d.hard:
+			SiegeSession.Defense.Orchard.append_front(world, troops, out)
+			return out
+		if world.front.objective == "commander":
+			SiegeSession.Defense.append_marshal(world, troops, out)
+			return out
+		var m := world.siege.machines[0]
+		out.append_array(
+			PackedFloat64Array(
+				[m.hp, m.pos.x, m.pos.y, m.profile.id.hash(), m.profile.cover, int(m.profile.wood)]
+			)
+		)
+		if world.water != null:
+			var combat := world.db.rules.combat
+			out.append_array(
+				PackedFloat64Array(
+					[
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks,
+						combat.wind_drift_max,
+						combat.wind_drift_share
+					]
+				)
+			)
 	return out

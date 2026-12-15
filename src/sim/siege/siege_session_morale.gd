@@ -5,7 +5,9 @@ extends RefCounted
 const ROLES: Array[StringName] = [&"", &"medic", &"standard", &"drummer", &"captain"]
 
 
-static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat64Array:
+static func encode(
+	w: SimWorld, spawns: Array, works: Dictionary, leader_chain := false, dark := false
+) -> PackedFloat64Array:
 	var enabled: Variant = works.get("morale", false)
 	var injuries: Variant = works.get("wounds", [])
 	if not enabled is bool or not injuries is Array:
@@ -80,12 +82,15 @@ static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat
 	values.append(r.heroes.champion_cleave_targets)
 	values.append(r.heroes.champion_cleave_percent)
 	values.append(r.heroes.champion_cleave_reach)
-	values.append(r.misfortune.omen_chance)
+	values.append(r.misfortune.omen_dark_chance if dark else r.misfortune.omen_chance)
 	values.append(r.misfortune.omen_shock)
 	values.append(r.combat.volley_shock)
 	values.append(r.combat.volley_shock_cap)
 	values.append(r.morale.undead_fear_pressure)
 	values.append(r.morale.fear_pressure)
+	if leader_chain:
+		# One extra scalar; a stale owner refuses the odd-length care tail.
+		values.append(r.captains.chain_share)
 	if w.front != null:
 		var front := w.front.front_rules
 		var can_raise: bool = not w.squads.is_empty() and w.squads[-1].def.id == &"risen"

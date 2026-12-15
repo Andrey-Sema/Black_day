@@ -27,7 +27,8 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		return false
 	# Never infer the ordinary pilot from coincident seeds or a foreign t0
 	# world. Only the actual mission rebuilt here can enter that path.
-	var pilot := source == null and state.story_id == "cinder_yard"
+	var rebuilt := source == null
+	var pilot := rebuilt and state.story_id in ["cinder_yard", "linden_gate"]
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	elif (
@@ -36,14 +37,149 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
 	):
 		return false
+	const VETERANS := {
+		"pale_bridge": Vector2i(1, 5),
+		"bellfoundry": Vector2i(1, 6),
+		"ash_citadel": Vector2i(2, 7),
+		"torch_vale": Vector2i(2, 8),
+		"marrow_gate": Vector2i(2, 9),
+		"drum_keep": Vector2i(2, 10),
+		"needle_fort": Vector2i(2, 11),
+		"brass_gate": Vector2i(2, 12),
+		"daybreak": Vector2i(2, 13)
+	}
+	if rebuilt and VETERANS.has(state.story_id):
+		var route: Vector2i = VETERANS[state.story_id]
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == route.y
+			and source.front == null
+			and (
+				source.commander.difficulty
+				== (
+					AssaultDirector.Difficulty.OATHBOUND
+					if route.y >= 12
+					else AssaultDirector.Difficulty.VETERAN
+				)
+			)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == route.x
+		)
+	var empire := {
+		"tarn_orchards": 30,
+		"tarn_crossroads": 31,
+		"last_lock": 32,
+		"saltbreak_pier": 20,
+		"harbor_refuge": 21,
+		"tidevault": 22,
+		"shale_beacon": 23,
+		"cargo_wall": 24,
+		"storm_breakwater": 25,
+		"tarn_bridge": 26,
+		"ferrymen_bank": 27,
+		"tarn_mill": 28,
+		"floodgate_watch": 29
+	}
+	if rebuilt and state.story_id in empire:
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == empire[state.story_id]
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and (
+				source.siege.ring_turrets.act_id
+				== (
+					6
+					if (
+						state.story_id
+						in [
+							"tarn_orchards",
+							"tarn_crossroads",
+							"last_lock",
+							"tarn_bridge",
+							"ferrymen_bank",
+							"tarn_mill",
+							"floodgate_watch"
+						]
+					)
+					else 8
+				)
+			)
+		)
+	if rebuilt and state.story_id in ["river_ash", "troll_causeway"]:
+		var sortie := state.story_id == "troll_causeway"
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == (23 if sortie else 22)
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.front.objective == ("sortie" if sortie else "evacuate")
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 5
+		)
+	if rebuilt and state.story_id in ["bracken_rise", "silver_quay"]:
+		var quay := state.story_id == "silver_quay"
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == (19 if quay else 14)
+			and source.front != null
+			and source.front.objective == "evacuate"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == (4 if quay else 3)
+		)
+	if rebuilt and state.story_id == "hushed_gates":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 20
+			and source.front != null
+			and source.front.objective == "commander"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 4
+		)
+	if rebuilt and state.story_id in ["iron_pass", "chalk_port"]:
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == (18 if state.story_id == "chalk_port" else 15)
+			and source.front != null
+			and source.front.terrain == ("port" if state.story_id == "chalk_port" else "pass")
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == (4 if state.story_id == "chalk_port" else 3)
+		)
+	if rebuilt and state.story_id in ["salt_road", "white_mill"]:
+		# The two routes differ both in escalation and in whether the barn is guarded.
+		var guarded := state.story_id == "white_mill"
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == (2 if guarded else 1)
+			and source.siege != null
+			and source.siege.incidents != null
+			and source.siege.incidents.barn_bandits == guarded
+			and source.siege.incidents.barn_gold > 0
+		)
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault
-		# Only the authored pilot has an end-to-end proof. Adjacent ordinary
+		# Only the listed pilots have end-to-end proofs. Adjacent ordinary
 		# maps can share the initial wave but diverge after contact.
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
+		return false
+	# Older ABI-v22 binaries reconsider trap clearance on non-decision ticks.
+	if pilot and state.story_id == "linden_gate" and session.frame().get("defense_revision") != 1:
+		session = null
 		return false
 	_db = db
 	_identity = state.get_instance_id()
@@ -114,6 +250,9 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 	var royal: Array[StringName] = []
 	if r.get("king_arrived", false):
 		royal.assign([&"guard_pike", &"guard_pike", &"winged_hussar"])
+	if world.front != null and world.front.objective == "evacuate":
+		royal.push_front(&"refugees")
+		royal.push_front(&"refugees")
 	for i in range(0, squads.size(), 5):
 		var id := 1 + i / 5
 		var team := squads[i]
@@ -148,7 +287,7 @@ func _army(world: SimWorld, r: Dictionary) -> bool:
 				member.state = SimUnit.State.DEAD
 			cursor += 4
 	world._remove_dead()
-	return cursor == troops.size()
+	return cursor == troops.size() and &"refugees" not in royal
 
 
 ## Rebuild a late paid hire or deferred relief slot only if it was absent at bootstrap.
@@ -158,7 +297,14 @@ static func _slot(
 	var s := world.get_squad(id)
 	if s != null:
 		return s
+	if (
+		kind == &"refugees"
+		and (team != 0 or world.front == null or world.front.objective != "evacuate")
+	):
+		return null
 	if world.assault_player == null and team == 0:
+		if not royal.is_empty() and royal[0] == &"refugees" and kind != royal[0]:
+			return null
 		# Muster skips any formation that cannot land. Never accept extra,
 		# reordered or partial relief squads from a terminal receipt.
 		while not royal.is_empty() and royal[0] != kind:

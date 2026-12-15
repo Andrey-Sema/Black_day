@@ -413,6 +413,114 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+		if w.front != null and w.front.objective == "well":
+			out.append(w.front.well_taint)
+			out.append(int(w.front.well_lost))
+		if w.front != null and w.front.objective == "evacuate":
+			out.append(int(w.front.evac_started))
+			out.append(w.front.evacuated)
+		if w.front != null and w.front.objective == "commander":
+			var leader := w.get_squad(w.front.boss_squad)
+			out.append(w.front.boss_squad)
+			out.append(int(leader != null))
+			out.append(int(leader != null and leader.enraged))
+		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
+		var formation := SiegeSession.Defense.Orchard.company_profile(w)
+		if formation:
+			out.append(incidents.barn_gold)
+			out.append(int(incidents.barn_taken))
+			out.append(w.commander.captain_kinds.size())
+			for i in w.commander.captain_kinds.size():
+				var planned := w.commander.captain_kinds[i]
+				out.append([&"drill_captain", &"war_captain", &"shield_captain"].find(planned))
+				out.append(w.commander.captain_waves[i])
+			out.append(w.captain_squads.size())
+			for member in w.captain_squads:
+				out.append(member.id)
+				out.append(member.escort_id)
+				out.append(member.ability_ready)
+		if pair:
+			if incidents.barn_gold:
+				out.append(incidents.barn_gold)
+				out.append(int(incidents.barn_taken))
+			var kinds := w.commander.captain_kinds
+			out.append(0 if kinds.is_empty() else (31 if kinds[0] == &"war_captain" else 13))
+			for slot in 2:
+				var cap: SimSquad = null
+				if slot < kinds.size():
+					for member in w.captain_squads:
+						if member.def.id == kinds[slot]:
+							cap = member
+				out.append(cap.id if cap != null else -1)
+				out.append(cap.escort_id if cap != null else -1)
+				out.append(cap.ability_ready if cap != null else 0)
+		if (
+			pair
+			or formation
+			or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18)
+		):
+			var ruse := w.commander.ruses
+			out.append(ruse.reserve_gold)
+			out.append(ruse.reserve_at)
+			out.append(ruse.kind)
+			if ruse.kind != AssaultRuses.Kind.NONE:
+				if ruse.kind != AssaultRuses.Kind.RESERVE:
+					out.append(ruse.origin)
+					out.append(ruse.target)
+					out.append(int(ruse.turned))
+				out.append(ruse.squads.size())
+				for id in ruse.squads:
+					out.append(id)
+				out.append(ruse.machines.size())
+				for id in ruse.machines:
+					out.append(id)
+		elif incidents.barn_gold:
+			out.append(incidents.barn_gold)
+			out.append(int(incidents.barn_taken))
+			if not incidents.barn_bandits:
+				var captain := w.captain_squads[0] if not w.captain_squads.is_empty() else null
+				var planned := w.commander.captain_kinds
+				out.append(
+					(
+						3
+						if &"war_captain" in planned
+						else (
+							2 if &"shield_captain" in planned else int(&"drill_captain" in planned)
+						)
+					)
+				)
+				out.append(captain.id if captain != null else -1)
+				out.append(captain.escort_id if captain != null else -1)
+				if w.front != null and w.front.objective == "evacuate":
+					out.append(captain.ability_ready if captain != null else 0)
+				if w.commander.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
+					out.append(w.commander.ruses.reserve_gold)
+					out.append(w.commander.ruses.reserve_at)
+					if w.commander.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
+						var tactic := w.commander.ruses
+						out.append(int(tactic.kind == AssaultRuses.Kind.SPLIT))
+						if tactic.kind == AssaultRuses.Kind.SPLIT:
+							out.append(tactic.origin)
+							out.append(tactic.target)
+							out.append(int(tactic.turned))
+							out.append(tactic.squads.size())
+							for id in tactic.squads:
+								out.append(id)
+							out.append(tactic.machines.size())
+							for id in tactic.machines:
+								out.append(id)
+		elif (
+			w.commander.escalation == 9
+			and w.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+			and w.front == null
+		):
+			var officer := w.captain_squads[0] if not w.captain_squads.is_empty() else null
+			out.append(3 if &"war_captain" in w.commander.captain_kinds else 0)
+			out.append(officer.id if officer != null else -1)
+			out.append(officer.escort_id if officer != null else -1)
+			out.append(w.commander.ruses.reserve_gold)
+			out.append(w.commander.ruses.reserve_at)
+			out.append(officer.ability_ready if officer != null else 0)
 		for s in w.squads:
 			if s.team != 0:
 				continue

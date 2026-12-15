@@ -8,6 +8,7 @@ namespace blackday {
 // and single PCG stream live in the same BattleState as melee and regular missiles.
 class BattleSiege {
 	friend class BattleMarch;
+	void turret_fell(int64_t lane) { structures.notice(BattleNotice::TOWER_FELL, lane); }
 	void dust(int64_t lane) { structures.notice(BattleNotice::DUST, lane); }
 	using Vec = godot::Vector2;
 	using Shot = BattleSalvo;
@@ -248,7 +249,7 @@ class BattleSiege {
 					(map.west && std::abs(double(u.position.x) - map.rear) <= 90)) threat += 1.5;
 			const auto tags = e.def(u).tags;
 			if (tags & e.VITAL) threat += 2;
-			if (tags & e.LEADER) threat += 1;
+			if (tags & (e.LEADER | e.DRILL)) threat += 1;
 			if (e.squad(u)->routed) threat *= 0.25;
 			double score = threat / (1 + std::sqrt(gap) / reach);
 			if (t.base_damage > 0) {

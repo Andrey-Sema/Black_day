@@ -42,7 +42,7 @@ void TalkTurn::down(size_t victim, int64_t killer, bool fighting) {
 	// still exists until compact(); one removed in a prior tick does not.
 	const auto &members = w.squads[j].members;
 	if (std::none_of(members.begin(),members.end(),[&](BattleKey key) { return key.id == killer; })) return;
-	if (w.definitions[size_t(body.def_id)].tags & (BattleEvents::LEADER | BattleEvents::FEAR)) {
+	if (w.definitions[size_t(body.def_id)].tags & (BattleEvents::LEADER | BattleEvents::DRILL | BattleEvents::FEAR)) {
 		t.note(j,T::BIG_KILL);
 		return;
 	}
@@ -83,7 +83,7 @@ void TalkTurn::watch() {
 	}
 }
 
-void TalkTurn::sweep(size_t i, double sight, bool busy) {
+void TalkTurn::sweep(size_t i, double sight, bool busy, bool defending) {
 	const auto &s = w.squads[i];
 	auto &a = t.speakers[i];
 	if ((w.tick+s.key.id)%r.sweep || s.routed || s.members.empty()) return;
@@ -120,7 +120,11 @@ void TalkTurn::sweep(size_t i, double sight, bool busy) {
 	} else if (w.tick < 800 && once(T::SAID_WAITING) && t.roll(100) < 25) t.note(i,T::WAITING);
 	if (!s.team && !(a.flags & T::SEEN_ENGINE)) {
 		for (const auto &m : w.machines) {
-			if (m.action == BattleMachine::CAMP || m.phase >= BattleMachine::SPENT || m.position.distance_to(s.anchor) > 520) continue;
+			// TalkWatch observes every active machine in a defense,
+			// including the enemy camp tents. Do not include the attacker's
+			// own imported field structures on the expedition path.
+			if ((!defending && m.action == BattleMachine::CAMP) || m.phase >= BattleMachine::SPENT ||
+					m.position.distance_to(s.anchor) > 520) continue;
 			a.flags |= T::SEEN_ENGINE;
 			t.note(i,T::ENGINES);
 			break;

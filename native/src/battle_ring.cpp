@@ -18,8 +18,10 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		const auto side = curtain::run(map, i);
 		const auto health = hp[int64_t(i)];
 		const auto capacity = inherited ? hp[int64_t(count+i)] : health;
+		const bool sortie_gate = defense.sortie.enabled && int64_t(i) == defense.rules.gate;
+		if (sortie_gate && (side != curtain::EAST || !m.gate || !health)) return false;
 		if (health < 0 || health > capacity || capacity <= 0 || capacity > 1000000 ||
-				m.standing != (health > 0) || m.open != (health == 0)) return false;
+				m.standing != (health > 0) || m.open != (health == 0 || sortie_gate)) return false;
 		if (m.gate) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
@@ -30,11 +32,29 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.key = {int64_t(i), w.generation};
 		s.band = vec(m.lo, m.hi);
 		s.flammable_gate = m.gate;
+		if (sortie_gate) s.open_gate = latches[i].leaves = true;
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;
 		s.center = s.horizontal ? vec(m.middle(), m.line) : vec(m.line, m.middle());
 		s.hp = health;
 		s.max_hp = capacity;
+	}
+	if (defense.sortie.enabled) {
+		// Neither the river crossing nor the ford opens an extra gate.
+		const bool ford = defense.evacuation.beasts;
+		const bool paired = water.coastal_river() || defense.crossroads;
+		const int west = ford ? 1 : paired ? 2 : 3;
+		if (front_gates != 2 || rear_gates != west || gate != defense.rules.gate ||
+				((ford || paired) && gate != water.primary_gate())) return false;
+		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
+	}
+	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {
+		// A plain veteran fort can have one or two western gates. Match
+		// the authored ring, never a constant or a claimed packet count.
+		const int west = defense.barons() ? 3 : (defense.evacuation.beasts && defense.company.enabled ? 1 : 2);
+		const bool rear = defense.evacuation.enabled ? rear_gates == west : (rear_gates >= 1 && rear_gates <= 2);
+		if (front_gates != 2 || !rear || ((defense.gates || defense.sworn_marshal()) && rear_gates != 2) || gate != defense.rules.gate) return false;
+		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();
@@ -59,12 +79,18 @@ bool NativeSiegeSession::Core::occupied(const BattleSection &s) const {
 	return false;
 }
 
+bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch) const {
+	const auto &s = w.sections[size_t(id)];
+	if (s.hp <= 0 || s.captured || (!opening && latch.leaves && latch.raised && occupied(s))) return false;
+	(door ? latch.leaves : latch.raised) = opening;
+	return true;
+}
+
 void NativeSiegeSession::Core::operate_gate(int64_t id, bool door, bool opening) {
+	auto &latch = latches[size_t(id)];
+	if (!gate_change(id, door, opening, latch)) return;
 	auto &s = w.sections[size_t(id)];
 	auto &part = curtain::segment(map, size_t(id));
-	if (s.hp <= 0 || s.captured || (!opening && part.open && occupied(s))) return;
-	auto &latch = latches[size_t(id)];
-	(door ? latch.leaves : latch.raised) = opening;
 	const bool passable = latch.leaves && latch.raised;
 	if (part.open == passable) return;
 	++w.passage_revision;

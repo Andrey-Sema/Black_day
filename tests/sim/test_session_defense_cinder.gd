@@ -107,8 +107,8 @@ func test_existing_invalid_opening_is_not_treated_as_absent() -> void:
 func test_untested_neighbor_does_not_inherit_the_opt_in() -> void:
 	var db := GameDB.load_default(20)
 	var profile := StoryProfile.new()
-	profile.completed.append("white_mill")
-	var state := profile.prepare(db, "linden_gate")
+	profile.completed.append("salt_road")
+	var state := profile.prepare(db, "white_mill")
 	if state == null or not CampaignBattle.begin(state, false):
 		fail("Could not prepare neighboring defense")
 		return
@@ -119,3 +119,51 @@ func test_untested_neighbor_does_not_inherit_the_opt_in() -> void:
 	assert_true(SiegeSession.Defense.configuration(world).is_empty())
 	assert_false(Day.new().begin(state, db, GEN))
 	assert_true(StoryCodec.encode(profile) == before)
+
+
+func test_linden_sapper_continues_until_next_decision_and_settles() -> void:
+	var db := GameDB.load_default(20)
+	var profile := StoryProfile.new()
+	var expected := StoryProfile.new()
+	for campaign in [profile, expected] as Array[StoryProfile]:
+		campaign.completed.append("white_mill")
+		if (
+			campaign.prepare(db, "linden_gate") == null
+			or not CampaignBattle.begin(campaign.battle, false)
+		):
+			fail("Could not prepare Linden Gate")
+			return
+	var reference := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	reference.native = null
+	reference.grid.target_mirror = null
+	reference.soldier_batch = null
+	var trial := Day.new()
+	assert_false(trial.begin(profile.battle, db, GEN, reference))
+	var admitted := trial.begin(profile.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Linden Gate requires a rebuilt owner with the sapper cadence fix")
+		return
+	var rec := Recorder.new()
+	var owner := trial.session
+	assert_true(rec.capture(reference, GEN) == owner.snapshot())
+	for tick in range(1, reference.siege.assault_end + 1):
+		reference.step()
+		if not owner.step() or rec.capture(reference, GEN) != owner.snapshot():
+			fail("Linden Gate mismatch at tick %d" % tick)
+			return
+		if tick == 1561:
+			# Entering trap range on an act tick must not interrupt the ladder route.
+			var s := reference.get_squad(24)
+			assert_eq(s.def.id, &"sapper")
+			assert_eq(s.thought_tick, 1560)
+			assert_true(s.anchor.y < s.prev_anchor.y)
+		if reference.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(reference.tick, 3223)
+	assert_true(CampaignBattle.settle(expected.battle, reference))
+	assert_true(trial.settle(profile.battle, GEN))
+	assert_false(trial.settle(profile.battle, GEN))
+	assert_true(StoryCodec.encode(profile) == StoryCodec.encode(expected))

@@ -1,6 +1,8 @@
 // Replays only integer records from the independent Godot reference process.
 // No expected value is used to seed a transition or patch the native answer.
 #include "battle_march.hpp"
+#include "battle_defense.hpp"
+#include "battle_water.hpp"
 
 #include <cstring>
 #include <deque>
@@ -657,8 +659,341 @@ static bool controls() {
 			w.passage_revision == 1 && w.notice_count == 1;
 }
 
+// The clean campaign opening does not guarantee casualties in the aura.
+// Check both radius edges, friend/foe, cooldown equality and officer death.
+bool chain_controls() {
+	// The dying officer cannot reduce his own loss. Only another
+	// paid, standing ally inside command range shares the blow.
+	BattleState w;
+	NativeDefense d;
+	w.squads.resize(3);
+	for (auto &s : w.squads) {
+		s.team = 1;
+		s.members.push_back({1,1});
+	}
+	d.company.enabled = true;
+	d.company.count = 2;
+	auto &other = w.squads[1], &observer = w.squads[2];
+	for (int i=0; i<2; ++i) {
+		d.company.slots[i].captain = i+1;
+		d.company.slots[i].reach = 20;
+	}
+	auto chain = [&]() { return d.other_captain_near(w,observer,1); };
+	other.anchor = {20,0};
+	if (!chain()) return false;
+	other.anchor = {21,0};
+	if (chain()) return false;
+	other.anchor = {0,0};
+	other.routed = true;
+	if (chain()) return false;
+	other.routed = false;
+	other.team = 0;
+	if (chain()) return false;
+	other.team = 1;
+	other.members.clear();
+	return !chain();
+}
+
+// Probe points belong to exactly one bank each. The outside pair
+// intersects the ford alone, the inside pair the narrower river only.
+// Match the four FrontWater sweep/projection answers in the scene test.
+bool bridge_controls() {
+	struct Packet {
+		double v[31];
+		int64_t size() const { return 31; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{2,2,9,1,0.6,1,1,1,150,250,1,64,1,1,1,
+		1217,0,166,528, 1217,688,166,976, 1250,0,100,544, 1250,672,100,992}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater water;
+	if (!water.initialize(data,0,map) || !water.braided_ford() || water.primary_gate()!=9) return false;
+	const Vec start[]{{1200,500},{1200,700},{1300,608},{1300,608}};
+	const Vec end[]{{1221,500},{1221,700},{1300,540},{1300,676}};
+	const Vec bank[]{{1212.75,500},{1212.75,700},{1300,548.25},{1300,667.75}};
+	for (int i=0;i<4;++i) {
+		if (!water.blocked(start[i],end[i],4) || water.step(start[i],end[i],4) != bank[i] ||
+				water.dry(end[i],4) != bank[i] || water.goal(start[i],end[i],4) != bank[i]) return false;
+	}
+	return !water.blocked({1200,608},{1400,608},4);
+}
+
+// A small test cap exercises terminal poisoning separately from campaign fixtures.
+bool well_controls() {
+	NativeDefense::Well well;
+	BattleState w;
+	well.enabled = true;
+	well.point = {725,832};
+	well.reach = 90;
+	well.limit = 7;
+	well.recover = 2;
+	w.squads.resize(6);
+	w.actors.resize(10);
+	for (size_t i=0;i<w.actors.size();++i) {
+		auto &a = w.actors[i];
+		a.key = {int64_t(i)+1,1};
+		a.alive = true;
+		a.position = well.point;
+		auto &s = w.squads[i < 6 ? i : 0];
+		s.team = 1;
+		s.members.push_back(a.key);
+		s.anchor = {770,832}; // exactly half a radius: no new order
+	}
+	w.squads[1].team = 0;
+	w.squads[2].routed = true;
+	w.squads[3].wall_section = 0;
+	w.squads[4].anchor = {1100,832}; // outside the wall
+	w.squads[5].anchor.x = 800; // second eligible cohort
+	w.actors[6].position.x = 815; // radius itself counts
+	w.actors[7].position.x = 816;
+	w.actors[8].alive = false;
+	w.actors[9].z = 1;
+	int redirects = 0;
+	auto update = [&] {
+		well.update(w,[](Vec p) { return p.x < 1100; }, [&](size_t i) {
+			redirects += i == 5 ? 1 : 100;
+		});
+	};
+	update();
+	if (well.taint != 3 || redirects != 1) return false;
+	w.squads[0].routed = w.squads[5].routed = true;
+	update();
+	if (well.taint != 1) return false;
+	update();
+	if (well.taint || redirects != 1) return false;
+	w.squads[0].routed = w.squads[5].routed = false;
+	update(); update();
+	if (well.taint != 6 || well.lost()) return false;
+	update();
+	if (!well.lost() || well.taint != 7 || redirects != 4) return false;
+	w.squads.clear();
+	update();
+	return well.lost() && well.taint == 7;
+}
+
+bool hill_controls() {
+	// No water rectangles. Terrain slows independently of layout; the
+	// shoulder edges and the two faces of the slope are exclusive.
+	struct Packet {
+		double v[15];
+		int64_t size() const { return 15; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{1,1,9,0.75,1,1,300,0.72,150,250,1,64,210,22,0.45}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater hill;
+	if (!hill.initialize(data,0,map) || !hill.hill_pass() || hill.active() ||
+			hill.palisade_plain() || hill.blocked({1450,609},{1100,609},4)) return false;
+	for (float y : {652.f,832.f,1012.f}) {
+		for (float x : {1140.f,1400.f}) if (hill.speed({x,y}) != 1) return false;
+		for (float x : {1141.f,1399.f}) if (hill.speed({x,y}) != 0.72) return false;
+	}
+	for (float y : {651.f,1013.f}) {
+		if (hill.speed({1120,y}) != 1 || hill.speed({1121,y}) != 0.75) return false;
+		for (float x : {1140.f,1400.f}) if (hill.speed({x,y}) != 0.75) return false;
+		for (float x : {1141.f,1399.f}) if (hill.speed({x,y}) != 0.75 * 0.72) return false;
+	}
+	return true;
+}
+
+// The authored outer fence is a terrain factor, not another wall HP pool.
+bool palisade_controls() {
+	struct Packet {
+		double v[19];
+		int64_t size() const { return 19; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{3,3,9,1,1,0.64,1,1,150,250,1,64,210,22,0.45,
+			1150,1214.72,2946,449.28}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater water;
+	if (!water.initialize(data,0,map) || !water.palisade_port() || water.coastal_river()) return false;
+	for (float x : {1288.f,1332.f}) if (water.speed({x,500}) != 1) return false;
+	for (float y : {544.f,608.f,672.f}) if (water.speed({1310,y}) != 1) return false;
+	for (float x : {1289.f,1310.f,1331.f}) {
+		for (float y : {543.f,673.f}) if (water.speed({x,y}) != 0.45) return false;
+	}
+	struct Dry {
+		double v[15];
+		int64_t size() const { return 15; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Dry dry{{0,3,9,1,1,0.64,1,1,150,250,1,64,210,22,0.45}};
+	BattleWater plain;
+	if (!plain.initialize(dry,0,map) || plain.active() || !plain.palisade_plain() ||
+			plain.palisade_port() || water.palisade_plain() ||
+			plain.speed({1310,1300}) != 0.45 || plain.speed({1310,608}) != 1 ||
+			plain.blocked({1310,1100},{1310,1300},4)) return false;
+	// Geometry and terrain stack independently. This sample lies in the
+	// water mask, so a ground unit must not actually be routed here.
+	return water.speed({1310,1300}) == 0.64*0.45 && water.blocked({1310,1100},{1310,1300},4);
+}
+
+bool pier_controls() {
+	BattleState w;
+	NativeDefense d;
+	w.sections.resize(3);
+	w.sections[0].hp = 100; // intact eastern wall, not a gate
+	w.sections[1].front = false;
+	w.sections[1].hp = 100;
+	w.sections[1].flammable_gate = true;
+	w.sections[2].flammable_gate = true;
+	if (d.gate_survives(w)) return false;
+	w.sections[2].hp = 1;
+	w.sections[2].open_gate = true;
+	if (!d.gate_survives(w)) return false;
+
+	w.squads.resize(3);
+	for (int i=0;i<3;++i) {
+		auto &s = w.squads[size_t(i)];
+		s.team = 1;
+		s.key.id = i+1;
+		s.members.push_back({1,1});
+	}
+	d.company.enabled = true;
+	d.company.count = 2;
+	auto &first = w.squads[0], &last = w.squads[1];
+	d.company.slots[0].captain = 1;
+	d.company.slots[1].captain = 2;
+	d.drill.captain = 2;
+	d.drill.reach = 20;
+	int64_t targets[] = {17,21};
+	auto read = [&](size_t i) { return targets[i]; };
+	auto focus = [&]() { return d.drill_focus(w,w.squads[2],read); };
+	first.anchor = {-10,0};
+	last.anchor = {11,0};
+	if (focus() != 17 || d.drill_focus(w,first,read) != -1) return false;
+	last.anchor = {10,0};
+	if (focus() != 21) return false;
+	targets[1] = -1;
+	if (focus() != 17) return false;
+	targets[1] = 21;
+	last.routed = true;
+	if (focus() != 17) return false;
+	last.routed = false;
+	last.members.clear();
+	first.anchor = {-20,0};
+	if (focus() != 17) return false;
+	first.anchor = {-21,0};
+	return focus() == -1;
+}
+
+bool war_cry_controls() {
+	BattleState w;
+	w.squads.resize(5);
+	for (auto &s : w.squads) {
+		s.team = 1;
+		s.shock = 7;
+		s.members.push_back({1,1});
+	}
+	auto &leader = w.squads[0], &broken = w.squads[1], &friend_ = w.squads[2];
+	broken.routed = true;
+	broken.anchor = {21,0};
+	friend_.anchor = {-20,0};
+	w.squads[3].anchor = {21,0};
+	w.squads[4].team = 0;
+	NativeDefense::Drill d;
+	d.captain = 1;
+	d.cry_ticks = 30;
+	d.cry_shock = 4;
+	d.reach = 20;
+	w.tick = 10;
+	d.war_cry(w,broken);
+	if (d.cry_ready || friend_.shock != 7) return false;
+	broken.anchor = {20,0};
+	leader.routed = true;
+	d.war_cry(w,broken);
+	if (d.cry_ready) return false;
+	leader.routed = false;
+	d.war_cry(w,broken);
+	if (d.cry_ready != 40 || leader.shock != 3 || friend_.shock != 3 ||
+			broken.shock != 7 || w.squads[3].shock != 7 || w.squads[4].shock != 7) return false;
+	w.tick = 39;
+	d.war_cry(w,broken);
+	if (friend_.shock != 3 || d.cry_ready != 40) return false;
+	w.tick = 40;
+	d.war_cry(w,broken);
+	if (friend_.shock || d.cry_ready != 70) return false;
+	w.tick = 70;
+	leader.members.clear();
+	d.war_cry(w,broken);
+	if (d.cry_ready != 70) return false;
+	// River of Ash: a dead slot, then two eligible officers. Do not
+	// stack shock relief or consume the next captain's cooldown.
+	NativeDefense::Company company;
+	company.count = 3;
+	for (int i=0; i<3; ++i) company.slots[i] = d;
+	company.slots[1].captain = 3;
+	company.slots[2].captain = 4;
+	friend_.anchor = {10,0};
+	friend_.shock = 10;
+	company.war_cry(w,broken);
+	if (friend_.shock != 6 || company.slots[0].cry_ready != 70 ||
+			company.slots[1].cry_ready != 100 || company.slots[2].cry_ready != 70) return false;
+	w.tick = 71;
+	company.war_cry(w,broken);
+	return friend_.shock == 2 && company.slots[1].cry_ready == 100 && company.slots[2].cry_ready == 101;
+}
+
+// No powder on a wet lock; no extra draw when a line is blocked or dry.
+// A failed firearm check must not consume a projectile ID or play a shot.
+static bool rain_controls() {
+	BattleState w;
+	w.mode = BattleState::Mode::SHADOW;
+	w.combat.field_max = Vec(100,100);
+	w.combat.player_team = 0;
+	w.combat.powder_cost = 2;
+	w.combat.rain_misfire = 0.25;
+	w.supplies = 3;
+	auto &unit = w.definitions.emplace_back();
+	unit.tags = BattleEvents::GUNPOWDER;
+	unit.projectile = 3;
+	unit.speed = unit.reach = 100;
+	for (int team = 0; team < 2; ++team) {
+		auto &s = w.squads.emplace_back();
+		auto &a = w.actors.emplace_back();
+		a.key = s.key = {team+1,1};
+		a.def_id = 0;
+		a.squad_id = s.key.id;
+		a.team = s.team = team;
+		a.hp = a.max_hp = 1;
+		a.alive = true;
+		a.position = Vec(10+team*20,10);
+		s.members.push_back(a.key);
+	}
+	BattleEvents events(w);
+	const BattleKey a{1,1}, b{2,1};
+	w.rng_state = 0; // PCG's first fraction is exactly zero for this state.
+	auto expected = w.rng_state;
+	if (!events.ready() || events.fire(a,b,false) != BattleEvents::IGNORED ||
+			w.rng_state != expected) return false;
+	const auto before = w.next_projectile_id;
+	if (BattleEvents::fraction(expected,w.rng_inc) != 0 ||
+			events.fire(a,b,true) != BattleEvents::MISFIRE || w.rng_state != expected ||
+			w.supplies != 3 || w.powder_spent || !w.projectiles.empty() ||
+			w.next_projectile_id != before) return false;
+	w.supplies = 0;
+	w.combat.rain_misfire = 0;
+	if (events.fire(a,b,true) != BattleEvents::IGNORED || w.rng_state != expected) return false;
+	w.combat.rain_misfire = 0.25;
+	unit.projectile = 2;
+	return events.fire(a,b,true) == BattleEvents::IGNORED && w.rng_state == expected;
+}
+
 int main() {
-	if (!controls()) {
+	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !hill_controls() || !well_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

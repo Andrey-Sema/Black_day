@@ -74,7 +74,8 @@ void NativeSiegeSession::Core::fight(size_t i, bool decide) {
 			}
 		}
 	}
-	const double stop = o.mode == 4 ? 0 : a.radius + b->radius + d.reach * (ranged ? 0.85 : 0.8);
+	const auto attack_range = d.reach + (ranged && s.wall_section >= 0 ? wall_reach : 0);
+	const double stop = o.mode == 4 ? 0 : a.radius + b->radius + attack_range * (ranged ? 0.85 : 0.8);
 	const bool arrived = move_anchor(i, point, stop, o.mode == 4 ? 0.6 : 1, false);
 	if (guarding) o.mode = 2;
 	if (arrived && !decide) s.think_now = true;

@@ -1,5 +1,5 @@
 extends RefCounted
-## Experimental owner of a fresh campaign assault. Only the scene may opt in,
+## Experimental owner of a campaign battle. Only the scene may opt in,
 ## before the first tick. SimWorld is exclusively a view after admission.
 const Publication = preload("res://src/sim/siege/siege_publication.gd")
 const Mirror = preload("res://src/core/siege_projection.gd")
@@ -19,12 +19,13 @@ var _packet := PackedInt64Array()
 var _identity := 0
 
 
-func open(w: SimWorld, state: CampaignState, generation: int) -> bool:
+func open(w: SimWorld, state: CampaignState, generation: int, defense := false) -> bool:
 	if (
 		owner != null
 		or state == null
-		or not state.story_assault
-		or state.phase != CampaignState.Phase.ASSAULT
+		or defense == state.story_assault
+		or state.phase not in [CampaignState.Phase.ASSAULT, CampaignState.Phase.RAID]
+		or (not defense and state.phase != CampaignState.Phase.ASSAULT)
 	):
 		return false
 	if (
@@ -33,21 +34,86 @@ func open(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or w.cpp_failed
 		or w.tick != 0
 		or not w._pending.is_empty()
-		or w.assault_player == null
+		or (w.assault_player == null) != defense
 		or w.siege == null
 		or not _view.prepare(w)
 	):
 		return false
-	if (
-		not transaction.begin(state, w.db, generation, w)
-		or not _feed.connect_owner(transaction.session, w)
-	):
+	if defense:
+		if not _defense_day(w, state, generation):
+			return false
+	elif not transaction.begin(state, w.db, generation, w):
+		return false
+	if not _feed.connect_owner(transaction.session, w):
 		return false
 	owner = transaction.session
 	_identity = w.get_instance_id()
 	w.cpp_generation = generation
 	w.cpp_owner = owner
 	return true
+
+
+## Admit only an authored, measured route. Rebuild t0 from the campaign
+## instead of treating an arbitrary scene with the same seed as verified.
+func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
+	if (
+		w.commander == null
+		or w.supplies == null
+		or w.siege.incidents == null
+		or (
+			state.story_id
+			not in [
+				"raven_keep",
+				"linden_gate",
+				"cinder_yard",
+				"white_mill",
+				"salt_road",
+				"iron_pass",
+				"chalk_port",
+				"hushed_gates",
+				"tarn_orchards",
+				"tarn_crossroads",
+				"last_lock",
+				"bracken_rise",
+				"silver_quay",
+				"river_ash",
+				"troll_causeway",
+				"saltbreak_pier",
+				"harbor_refuge",
+				"tidevault",
+				"shale_beacon",
+				"cargo_wall",
+				"storm_breakwater",
+				"tarn_bridge",
+				"ferrymen_bank",
+				"tarn_mill",
+				"floodgate_watch",
+				"pale_bridge",
+				"needle_fort",
+				"bellfoundry",
+				"torch_vale",
+				"marrow_gate",
+				"brass_gate",
+				"daybreak",
+				"drum_keep",
+				"ash_citadel"
+			]
+		)
+		or not w.db.story.nodes.has(state.story_id)
+		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])
+		or w.rng_seed != CampaignBattle.scenario(state, w.db).rng_seed
+		or not transaction.begin(state, w.db, generation)
+	):
+		return false
+	var info := transaction.session.frame()
+	if (
+		not info.has("first_wave")
+		or info.get("defense_revision") != 1
+		or info.get("defense_display") != 1
+	):
+		return false
+	var checked := preload("res://src/core/siege_checked_state.gd").new()
+	return info.snapshot == checked.capture(w, generation)
 
 
 ## The actual scene attaches only after admission (or a successfully verified replay).
@@ -104,7 +170,7 @@ func queue(w: SimWorld, cmd: SimCommand) -> bool:
 
 func _halt(w: SimWorld, reason: String) -> bool:
 	w.cpp_failed = true
-	stopped = "Native assault stopped at tick %d: %s" % [owner._tick, reason]
+	stopped = "Native siege stopped at tick %d: %s" % [owner._tick, reason]
 	w.report(stopped)
 	return false
 

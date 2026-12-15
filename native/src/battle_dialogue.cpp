@@ -280,6 +280,9 @@ void TalkTurn::stage(size_t i, S topic, const T::Profile &voice) {
 }
 
 bool TalkTurn::strange(size_t i) {
+	const auto &members = w.squads[i].members;
+	if (!members.empty() && (w.definitions[size_t(w.actors[size_t(members.front().id-1)].def_id)].tags &
+			BattleEvents::CIVILIAN)) return false;
 	auto &a = t.speakers[i];
 	if (a.awareness >= 2 || (a.awareness == 1 && t.awakened >= r.limit) || t.roll(1000) >= r.chance) return false;
 	++a.awareness;

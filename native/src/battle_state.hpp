@@ -2,6 +2,8 @@
 #include "battle_morale.hpp"
 #include <godot_cpp/variant/vector2.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -53,6 +55,7 @@ struct BattleCombatRules {
 	int64_t surge_shots = 1, patriarch_volley = 1, patriarch_splash_percent = 100;
 	int64_t miss_percent = 0, moving_miss_percent = 0;
 	double miss_scatter = 0;
+	double wind_max = 0, wind_share = 0, rain_misfire = 0;
 	int64_t wall_guard = 0, tower_repair_lock = 0, fire_damage_tick = 0, fire_ticks = 0;
 	double sapper_factor = 1, mine_crowd = 0;
 	int64_t mine_cost = 0;
@@ -151,7 +154,8 @@ struct BattleMachine {
 	int64_t period = 0, damage = 0, tower_damage = 0, flight = 0, look = 0;
 	double speed = 0, reach = 0, march_speed = 1;
 	BattleKey aim;
-	godot::Vector2 goal;
+	godot::Vector2 goal, waypoint;
+	bool rolling_via = false;
 	bool ordered = false;
 	int64_t aim_moves = 0;
 	double march_x = 0;
@@ -240,8 +244,33 @@ struct BattleFind {
 	int64_t amount = 0, ready = 0;
 };
 
+// DangerMap.observe_fire: one decaying entry per observed cell. Disabled
+// outside director-owned defense. No enemy handles or per-shot allocations.
+struct BattlePressure {
+	struct Cell { int x, y; int64_t tick, points; };
+	std::vector<Cell> recent;
+	bool enabled = false;
+	double front = 0;
+	void observe(const BattleActor &victim, int64_t damage, int64_t tick);
+};
+
+inline void BattlePressure::observe(const BattleActor &victim,int64_t damage,int64_t tick) {
+	const int x = int(std::floor(victim.position.x/64)), y = int(std::floor(victim.position.y/64));
+	const auto hp = std::max<int64_t>(1,victim.max_hp);
+	const auto points = std::clamp<int64_t>((8*damage+hp-1)/hp,1,3);
+	for (auto &entry : recent) {
+		if (entry.x != x || entry.y != y) continue;
+		const auto left = std::max<int64_t>(0,entry.points-(tick-entry.tick)/20);
+		entry.tick = tick;
+		entry.points = std::min<int64_t>(18,left+points);
+		return;
+	}
+	recent.push_back({x,y,tick,points});
+}
+
 struct BattleState {
 	BattleFind find;
+	BattlePressure pressure;
 	// Proposal contexts cannot mutate combat. Only a fresh owner may select a
 	// different mode at bootstrap, never half-way through SimWorld dispatch.
 	enum class Mode : uint8_t { PROPOSAL, SHADOW, AUTHORITATIVE };
