@@ -23,7 +23,19 @@ func _initialize() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var missions := MAPS.duplicate()
-	if args == PackedStringArray(["--through-marrow"]):
+	if args == PackedStringArray(["--through-oaths"]):
+		missions.append_array(
+			[
+				"ash_citadel",
+				"bellfoundry",
+				"torch_vale",
+				"drum_keep",
+				"marrow_gate",
+				"brass_gate",
+				"daybreak"
+			]
+		)
+	elif args == PackedStringArray(["--through-marrow"]):
 		missions.append_array(
 			["ash_citadel", "bellfoundry", "torch_vale", "drum_keep", "marrow_gate"]
 		)
@@ -36,9 +48,7 @@ func _initialize() -> void:
 	elif args == PackedStringArray(["--ash-only"]):
 		missions.assign(["ash_citadel"])
 	elif not args.is_empty():
-		printerr(
-			"Use --include-ash, --ash-only, --through-bell, --through-drum or --through-marrow"
-		)
+		printerr("Unknown opening gate matrix mode")
 		quit(2)
 		return
 	var db := GameDB.load_default(20)
