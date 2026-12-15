@@ -582,6 +582,13 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if ((m.action != M::RAM && m.action != M::ACCESS_WORK) || m.phase >= M::SPENT ||
 					w.sections[size_t(m.target_section)].hp <= 0) continue;
 			if (curtain::run(map,size_t(m.target_section)) != curtain::EAST) continue;
+			// SiegeOrders._stalled runs *before* machinery moves. A late
+			// wave starts with moved_at = 0: its escorts must not switch
+			// to a new ladder until it has actually made progress.
+			constexpr int64_t stall_ticks = 6 * 20;
+			if (m.phase == M::APPROACH && (w.tick - m.moved_at > stall_ticks ||
+					(m.bearers >= 0 && (!m.bearers || size_t(m.bearers) > w.squads.size() ||
+					w.squads[size_t(m.bearers-1)].routed)))) continue;
 			double gap = std::abs(double(m.position.y)-s.anchor.y);
 			if (m.target_section == march.lane) gap = std::max(0.0,gap-defense.spacing*0.5);
 			if (gap >= best) continue;

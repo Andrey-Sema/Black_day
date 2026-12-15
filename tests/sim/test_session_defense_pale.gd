@@ -5,11 +5,25 @@ const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33041
 const ROUTE := ["raven_keep", "salt_road", "white_mill", "linden_gate", "cinder_yard"]
 
+const NEEDLE := [
+	"raven_keep",
+	"salt_road",
+	"white_mill",
+	"linden_gate",
+	"cinder_yard",
+	"pale_bridge",
+	"bellfoundry",
+	"ash_citadel",
+	"torch_vale",
+	"marrow_gate",
+	"drum_keep"
+]
 
-func _profile(db: GameDB) -> StoryProfile:
+
+func _profile(db: GameDB, mission := "pale_bridge") -> StoryProfile:
 	var p := StoryProfile.new()
-	p.completed = PackedStringArray(ROUTE)
-	if p.prepare(db, "pale_bridge") == null:
+	p.completed = PackedStringArray(NEEDLE if mission == "needle_fort" else ROUTE)
+	if p.prepare(db, mission) == null:
 		return null
 	p = StoryCodec.decode(StoryCodec.encode(p), db)
 	if p == null or not CampaignBattle.begin(p.battle, false):
@@ -31,19 +45,28 @@ func test_veteran_without_front_still_needs_a_verified_route() -> void:
 
 
 func test_pale_bridge_veteran_matches_both_fronts_and_settlement() -> void:
+	_verify_veteran("pale_bridge")
+
+
+func test_needle_fort_three_gates_and_t_formation() -> void:
+	_verify_veteran("needle_fort")
+
+
+func _verify_veteran(mission: String) -> void:
+	var needle := mission == "needle_fort"
 	var db := GameDB.load_default(20)
-	var p := _profile(db)
-	var expected := _profile(db)
+	var p := _profile(db, mission)
+	var expected := _profile(db, mission)
 	if p == null or expected == null:
-		fail("Could not prepare Pale Bridge")
+		fail("Could not prepare " + mission)
 		return
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
 	w.native = null
 	w.grid.target_mirror = null
 	w.soldier_batch = null
-	assert_eq(w.rng_seed, 3825)
+	assert_eq(w.rng_seed, 7246 if needle else 3825)
 	assert_eq(w.siege.catapult_quota.cap, 1)
-	assert_eq(w.commander.escalation, 5)
+	assert_eq(w.commander.escalation, 11 if needle else 5)
 	assert_true(w.front == null)
 	var day := Day.new()
 	assert_false(day.begin(p.battle, db, GEN, w))
@@ -52,7 +75,7 @@ func test_pale_bridge_veteran_matches_both_fronts_and_settlement() -> void:
 		assert_false(admitted)
 		return
 	if not admitted:
-		fail("Pale Bridge requires the veteran owner")
+		fail(mission + " requires the veteran owner")
 		return
 	var rec := Recorder.new()
 	var owner := day.session
@@ -60,33 +83,42 @@ func test_pale_bridge_veteran_matches_both_fronts_and_settlement() -> void:
 	for tick in range(1, w.siege.assault_end + 1):
 		w.step()
 		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
-			fail("Pale Bridge mismatch at tick %d" % tick)
+			fail("%s mismatch at tick %d" % [mission, tick])
 			return
 		match tick:
 			1:
 				assert_eq(w.commander.main_section, 7)
 				assert_eq(w.get_squad(13).def.id, &"sapper")
 				assert_eq(w.get_squad(14).def.id, &"sapper")
-				assert_eq(w.get_squad(19).def.id, &"medic")
+				assert_eq(w.get_squad(20 if needle else 19).def.id, &"medic")
+				if needle:
+					assert_eq(w.siege.ring_turrets.towers.size(), 7)
+					assert_eq(w.get_squad(26).def.id, &"life_mage")
+					assert_eq(w.get_squad(27).def.id, &"bone_guard")
 				assert_eq(w.siege.get_machine(7).profile.id, &"catapult")
-				assert_eq(w.siege.get_machine(12).profile.id, &"ram")
-				assert_eq(w.commander.spent, 2105)
-				assert_eq(w.commander.west_spent, 940)
+				assert_eq(w.siege.get_machine(13 if needle else 12).profile.id, &"ram")
+				assert_eq(w.commander.spent, 2365 if needle else 2105)
+				assert_eq(w.commander.west_spent, 1160 if needle else 940)
 			686:
-				assert_eq(w.commander.plan.kind, AttackPlan.Kind.CRESCENT)
-				assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.SPLIT)
-				assert_eq(w.siege.get_machine(13).profile.id, &"ballista")
+				assert_eq(
+					w.commander.plan.kind, AttackPlan.Kind.T if needle else AttackPlan.Kind.CRESCENT
+				)
+				if not needle:
+					assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(w.siege.get_machine(14 if needle else 13).profile.id, &"ballista")
 			1371:
-				assert_eq(w.commander.plan.kind, AttackPlan.Kind.SPADE)
-				assert_eq(w.commander.main_section, 9)
-				assert_eq(w.commander.spent, 6410)
-				assert_eq(w.commander.west_spent, 3080)
+				assert_eq(
+					w.commander.plan.kind, AttackPlan.Kind.LINE if needle else AttackPlan.Kind.SPADE
+				)
+				assert_eq(w.commander.main_section, 11 if needle else 9)
+				assert_eq(w.commander.spent, 7085 if needle else 6410)
+				assert_eq(w.commander.west_spent, 3540 if needle else 3080)
 			2344:
 				assert_eq(w.siege.get_machine(19).target_section, 53)
 				assert_eq(w.siege.get_machine(19).pos, Vector2(-70, 626))
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
-	assert_eq(w.tick, 2447)
+	assert_eq(w.tick, 2170 if needle else 2447)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

@@ -194,6 +194,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (inc.barn_gold and kind in [&"life_mage", &"wight", &"drill_captain"])
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
+			and not (
+				_veteran(world) and d.escalation == 11 and kind in [&"life_mage", &"bone_guard"]
+			)
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
 		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
