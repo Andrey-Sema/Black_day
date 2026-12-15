@@ -23,7 +23,20 @@ func _initialize() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var missions := MAPS.duplicate()
-	if args == PackedStringArray(["--through-oaths"]):
+	if args == PackedStringArray(["--through-chalk"]):
+		missions.append_array(
+			[
+				"ash_citadel",
+				"bellfoundry",
+				"torch_vale",
+				"drum_keep",
+				"marrow_gate",
+				"brass_gate",
+				"daybreak",
+				"chalk_port"
+			]
+		)
+	elif args == PackedStringArray(["--through-oaths"]):
 		missions.append_array(
 			[
 				"ash_citadel",

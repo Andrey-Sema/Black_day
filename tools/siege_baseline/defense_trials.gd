@@ -66,12 +66,26 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var db := GameDB.load_default(20)
+	var args := OS.get_cmdline_user_args()
+	var selected := PackedStringArray()
+	for arg in args:
+		if arg.begins_with("--map="):
+			var id := arg.trim_prefix("--map=")
+			if not id in db.story.order or db.story.is_assault(id) or id in selected:
+				printerr("Expected a different defense mission ID for each --map")
+				quit(2)
+				return
+			selected.append(id)
+		elif arg != "--require-linden":
+			printerr("Use --require-linden or repeat --map=<defense_id>")
+			quit(2)
+			return
 	var counts := {}
 	var total := 0
 	var verified := PackedStringArray()
 	var failed := false
 	for id: String in db.story.order:
-		if db.story.is_assault(id):
+		if db.story.is_assault(id) or (not selected.is_empty() and id not in selected):
 			continue
 		var row := _case(db, id)
 		var status := str(row.get("status", "error"))
@@ -82,11 +96,17 @@ func _initialize() -> void:
 		total += 1
 		print("DEFENSE ", JSON.stringify(row))
 	print("MATRIX ", JSON.stringify({"counts": counts, "verified": verified}))
-	for id: String in ["raven_keep", "cinder_yard"]:
+	if not selected.is_empty():
+		# A targeted regression check must never pass if its requested map
+		# merely refused the native owner.
+		quit(int(failed or total != selected.size() or verified.size() != selected.size()))
+		return
+	var required := ["raven_keep", "cinder_yard"]
+	if args.has("--require-linden"):
+		required.append("linden_gate")
+	for id: String in required:
 		if id not in verified:
 			failed = true
-	if OS.get_cmdline_user_args().has("--require-linden") and "linden_gate" not in verified:
-		failed = true
 	quit(int(failed or total != 52))
 
 
