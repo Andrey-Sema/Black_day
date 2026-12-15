@@ -1,0 +1,153 @@
+{
+  "shards": [
+    {
+      "counts": {
+        "matched": 4,
+        "refused": 5
+      },
+      "index": 0,
+      "verified": [
+        "raven_keep",
+        "bellfoundry",
+        "brass_gate",
+        "chalk_port"
+      ]
+    },
+    {
+      "counts": {
+        "matched": 3,
+        "refused": 6
+      },
+      "index": 1,
+      "verified": [
+        "salt_road",
+        "ash_citadel",
+        "daybreak"
+      ]
+    },
+    {
+      "counts": {
+        "matched": 3,
+        "refused": 6
+      },
+      "index": 2,
+      "verified": [
+        "white_mill",
+        "torch_vale",
+        "hushed_gates"
+      ]
+    },
+    {
+      "counts": {
+        "matched": 3,
+        "refused": 6
+      },
+      "index": 3,
+      "verified": [
+        "linden_gate",
+        "marrow_gate",
+        "iron_pass"
+      ]
+    },
+    {
+      "counts": {
+        "matched": 2,
+        "refused": 6
+      },
+      "index": 4,
+      "verified": [
+        "cinder_yard",
+        "drum_keep"
+      ]
+    },
+    {
+      "counts": {
+        "matched": 2,
+        "refused": 6
+      },
+      "index": 5,
+      "verified": [
+        "pale_bridge",
+        "needle_fort"
+      ]
+    }
+  ],
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 1,
+      "east_unit_ticks": 3514,
+      "events": 3531,
+      "id": "chalk_port",
+      "max_machine_shots": 38,
+      "oaths": 0,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank"
+      ],
+      "save_sha256": "133adafba1abbeacd01a8d73726b831cc725e20ad4c974da15fc814f1651810b",
+      "seed": 12736,
+      "settled": true,
+      "sha256": "646c8e04f5e919cbbaddfdfeb794488d0b4ce59132022b08f58e993c4ede7414",
+      "status": "matched",
+      "tick": 2318,
+      "west_unit_ticks": 7741
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 1,
+      "east_unit_ticks": 6833,
+      "events": 1623,
+      "id": "hushed_gates",
+      "max_machine_shots": 35,
+      "oaths": 0,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay"
+      ],
+      "save_sha256": "42a97daa8d47e06f558888742959d3a90b8a38dde07a4fcfa8cdc923fdaea58e",
+      "seed": 15044,
+      "settled": true,
+      "sha256": "82ecee880940bcbef7e03f821e9362f9fc6f5ce385487dc2edd8c89207db701c",
+      "status": "matched",
+      "tick": 2232,
+      "west_unit_ticks": 9628
+    }
+  ]
+}

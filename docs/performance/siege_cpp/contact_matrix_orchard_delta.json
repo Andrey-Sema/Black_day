@@ -1,0 +1,355 @@
+{
+  "baseline": "e01ae29dd9975b7cc0ef36af62afa93ce1305f1d",
+  "events": 76231,
+  "matrix_total": 52,
+  "native_build_sha256": "36c8a65a55c22f371e4a8b46dc0b7a4e219499768d5f0ce73784e10fd2ac588c",
+  "native_matched": 19,
+  "opening_gates": {
+    "cases": 69,
+    "maps": 19,
+    "tarn_orchards": {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 51,
+          "tick": 5
+        },
+        {
+          "gate": 62,
+          "tick": 5
+        }
+      ],
+      "id": "tarn_orchards",
+      "ok": true,
+      "seed": 41319
+    }
+  },
+  "refused_before_step": 33,
+  "source": "5948808446be1fab6d03c51246233eacb1c040da",
+  "ticks": 51564,
+  "tree": "8c133acc8820a0a0434d9dc00a633800248560af",
+  "unchanged_rows": 50,
+  "with_gate_order": {
+    "events": 2430,
+    "gate_checks": 19,
+    "id": "tarn_orchards",
+    "in_window": 144,
+    "journal": "7c87a8a042ac173ced639c9ae018dfe0c664a4f136227160b9e3d4089a387959",
+    "milestones": {
+      "1": {
+        "kinds": [
+          "shield_captain",
+          "drill_captain",
+          "shield_captain",
+          "shield_captain"
+        ],
+        "living": [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ]
+        ],
+        "reserve": [
+          0,
+          0
+        ],
+        "ruse": 1,
+        "spending": [
+          5245,
+          2435
+        ],
+        "waves": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "1371": {
+        "kinds": [
+          "shield_captain",
+          "drill_captain",
+          "shield_captain",
+          "shield_captain"
+        ],
+        "living": [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ],
+          [
+            42,
+            "shield_captain",
+            41
+          ],
+          [
+            44,
+            "shield_captain",
+            43
+          ]
+        ],
+        "reserve": [
+          1653,
+          1731
+        ],
+        "ruse": 3,
+        "spending": [
+          14160,
+          7520
+        ],
+        "waves": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "1730": {
+        "kinds": [
+          "shield_captain",
+          "drill_captain",
+          "shield_captain",
+          "shield_captain"
+        ],
+        "living": [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ],
+          [
+            42,
+            "shield_captain",
+            41
+          ],
+          [
+            44,
+            "shield_captain",
+            43
+          ]
+        ],
+        "reserve": [
+          1653,
+          1731
+        ],
+        "ruse": 3,
+        "spending": [
+          14160,
+          7520
+        ],
+        "waves": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "1731": {
+        "kinds": [
+          "shield_captain",
+          "drill_captain",
+          "shield_captain",
+          "shield_captain"
+        ],
+        "living": [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ],
+          [
+            42,
+            "shield_captain",
+            41
+          ],
+          [
+            44,
+            "shield_captain",
+            43
+          ]
+        ],
+        "reserve": [
+          0,
+          1731
+        ],
+        "ruse": 3,
+        "spending": [
+          15790,
+          7520
+        ],
+        "waves": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "686": {
+        "kinds": [
+          "shield_captain",
+          "drill_captain",
+          "shield_captain",
+          "shield_captain"
+        ],
+        "living": [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ],
+          [
+            42,
+            "shield_captain",
+            41
+          ],
+          [
+            44,
+            "shield_captain",
+            43
+          ]
+        ],
+        "reserve": [
+          0,
+          0
+        ],
+        "ruse": 0,
+        "spending": [
+          10340,
+          4835
+        ],
+        "waves": [
+          0,
+          0,
+          1,
+          1
+        ]
+      }
+    },
+    "orders": 1,
+    "restored": 1730,
+    "save_sha256": "c56e712edea78d933c6daa1fdbdaec0ee674c3976c7890b720d6b9b15cd598bd",
+    "seed": 41319,
+    "settlement_sha256": "8e66efe98a64d1938bafc17b58c62b041bbbd6d01cfabc2b65421fe37f2cc76d",
+    "snapshot_sha256": "e5207c3389c09d934b3f2ef59a7fa92d08fdbe83ae908dfac3c9379504811fcf",
+    "tick": 1778,
+    "winner": 1
+  },
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 1,
+      "east_unit_ticks": 526,
+      "events": 3756,
+      "id": "bracken_rise",
+      "max_machine_shots": 47,
+      "oaths": 0,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak"
+      ],
+      "save_sha256": "ca30bad45e459c56e4ef716d3e336c70c01c0131e83b40110f99579822726c11",
+      "seed": 9274,
+      "settled": true,
+      "sha256": "b155addf37c86417e3d763d31e0d166dc7bf3129311ea00fa9b932fb029a5676",
+      "status": "matched",
+      "tick": 3185,
+      "west_unit_ticks": 18597
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 14934,
+      "events": 1786,
+      "id": "tarn_orchards",
+      "max_machine_shots": 31,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash",
+        "troll_causeway",
+        "crown_gate",
+        "last_ember",
+        "tarn_bridge",
+        "ferrymen_bank",
+        "tarn_mill",
+        "floodgate_watch"
+      ],
+      "save_sha256": "c56e712edea78d933c6daa1fdbdaec0ee674c3976c7890b720d6b9b15cd598bd",
+      "seed": 41319,
+      "settled": true,
+      "sha256": "b286758cabd15666e17f800c7f596aab3d2423132d37bc30f6beba144826249a",
+      "status": "matched",
+      "tick": 1729,
+      "west_unit_ticks": 17193
+    }
+  ]
+}

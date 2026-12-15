@@ -1,0 +1,409 @@
+{
+  "short_gate_trials": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "raven_keep",
+      "ok": true,
+      "seed": 1026
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "salt_road",
+      "ok": true,
+      "seed": 1337
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "white_mill",
+      "ok": true,
+      "seed": 1959
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "linden_gate",
+      "ok": true,
+      "seed": 2581
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "cinder_yard",
+      "ok": true,
+      "seed": 3203
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "pale_bridge",
+      "ok": true,
+      "seed": 3825
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "needle_fort",
+      "ok": true,
+      "seed": 7246
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 49,
+          "tick": 5
+        },
+        {
+          "gate": 57,
+          "tick": 5
+        },
+        {
+          "gate": 65,
+          "tick": 5
+        }
+      ],
+      "id": "iron_pass",
+      "ok": true,
+      "seed": 10428
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "ash_citadel",
+      "ok": true,
+      "seed": 4758
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "bellfoundry",
+      "ok": true,
+      "seed": 4136
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "torch_vale",
+      "ok": true,
+      "seed": 5380
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "drum_keep",
+      "ok": true,
+      "seed": 6624
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "marrow_gate",
+      "ok": true,
+      "seed": 6002
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "brass_gate",
+      "ok": true,
+      "seed": 7557
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "daybreak",
+      "ok": true,
+      "seed": 8179
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 53,
+          "tick": 5
+        },
+        {
+          "gate": 60,
+          "tick": 5
+        }
+      ],
+      "id": "chalk_port",
+      "ok": true,
+      "seed": 12736
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 53,
+          "tick": 5
+        },
+        {
+          "gate": 60,
+          "tick": 5
+        }
+      ],
+      "id": "hushed_gates",
+      "ok": true,
+      "seed": 15044
+    }
+  ],
+  "sim_runner": {
+    "events": 1623,
+    "gate_checks": 19,
+    "id": "hushed_gates",
+    "in_window": 824,
+    "journal": "",
+    "marshal_receipt": {
+      "false_death_refused": true,
+      "living_13_accepted": true,
+      "ok": true,
+      "wrong_id_refused": true
+    },
+    "milestones": {
+      "1": [
+        7,
+        2650,
+        1215
+      ],
+      "1371": [
+        8,
+        8625,
+        4340
+      ],
+      "686": [
+        7,
+        5425,
+        2550
+      ],
+      "facing_y_le_f32": "00000080",
+      "ford": [
+        "rain",
+        "commander",
+        2,
+        4
+      ],
+      "hp_319": 363,
+      "hp_320": 364
+    },
+    "orders": 0,
+    "restored": 1400,
+    "save_sha256": "42a97daa8d47e06f558888742959d3a90b8a38dde07a4fcfa8cdc923fdaea58e",
+    "settlement_sha256": "d31762a4fce492d8cf97ea138232d468bddff9706be909792c88d986aa7a66fd",
+    "snapshot_sha256": "4e1cd14a254cab9a9141a9b6a326af5317a11d090c56e526a6721ec1c4eef599",
+    "tick": 2232,
+    "winner": 1
+  }
+}

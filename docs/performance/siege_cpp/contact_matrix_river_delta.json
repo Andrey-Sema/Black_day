@@ -1,0 +1,320 @@
+{
+  "baseline": "5948808446be1fab6d03c51246233eacb1c040da",
+  "events": 86433,
+  "full_river_restored_without_orders": {
+    "events": 3896,
+    "gate9": false,
+    "gate_checks": 19,
+    "id": "river_ash",
+    "in_window": 1668,
+    "journal": "",
+    "milestones": {
+      "evac_494": 0,
+      "evac_495": 2,
+      "evac_520": 5,
+      "evac_598": 15,
+      "evac_599": 16,
+      "wave_1": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ]
+        ],
+        "spending": [
+          2790,
+          1495
+        ]
+      },
+      "wave_1371": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            40,
+            39
+          ],
+          [
+            42,
+            41
+          ]
+        ],
+        "spending": [
+          8550,
+          4360
+        ]
+      },
+      "wave_686": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            40,
+            39
+          ],
+          [
+            42,
+            41
+          ]
+        ],
+        "spending": [
+          5650,
+          2865
+        ]
+      }
+    },
+    "orders": 0,
+    "restored": 686,
+    "save_sha256": "c5bae8e094b71d786f9d451962caa4064498e84293e1f57f5f23de6ab4515182",
+    "seed": 16198,
+    "settlement_sha256": "c6323fbbcdbd19748f4bc09d490fb81e50a44d47dcc227a4bc7c95c5496a7839",
+    "snapshot_sha256": "c2fb0aa3912eee238615d49bcafa67df9e4019cf170ecb3678d35ee67a3bf67e",
+    "tick": 2661,
+    "winner": 1
+  },
+  "matrix_total": 52,
+  "native_build_sha256": "4dee21b998bba31b2f6582e8f67fed84266de8c30e50f334e507e2c72120642c",
+  "native_matched": 21,
+  "opening_gates": {
+    "cases": 76,
+    "maps": 21,
+    "river_ash": {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "river_ash",
+      "ok": true,
+      "seed": 16198
+    }
+  },
+  "refused_before_step": 31,
+  "same_level_admission": {
+    "hearthward": {
+      "level": 30,
+      "native_admitted": false,
+      "save_sha256": "2bd55eaa2b72cf7a28a9094dbe67d42b5178d29b2300618a065bad0c2922316c"
+    },
+    "river_ash": {
+      "level": 22,
+      "native_admitted": true,
+      "save_sha256": "87f8e394c4a16a47e4a6ce3bce5c01e621293bba38d923c963652c81d08e6db7"
+    },
+    "tarn_orchards": {
+      "level": 30,
+      "native_admitted": true,
+      "save_sha256": "d408b0273f404ff8160151a05da9ce49905a5a78be65c24e8aadb413728d8b74"
+    },
+    "tidevault": {
+      "level": 22,
+      "native_admitted": false,
+      "save_sha256": "dc4af864433740e7b24c711d5a672948b7a17b8ceb41902b0cef14087c042a2c"
+    }
+  },
+  "source": "e2d2973daeada490791208f4d31271842090c211",
+  "ticks": 58853,
+  "tree": "054ec3adf9b3b9a3591575400758fcc7ef9c4d00",
+  "unchanged_rows": 50,
+  "with_gate_order": {
+    "events": 3453,
+    "gate9": true,
+    "gate_checks": 19,
+    "id": "river_ash",
+    "in_window": 1658,
+    "journal": "fbe1b7eb23066fda580d7c67e96aafb26a50852b83b9c49ddee3b558dbe3b9be",
+    "milestones": {
+      "evac_494": 0,
+      "evac_495": 2,
+      "evac_520": 5,
+      "evac_598": 15,
+      "evac_599": 16,
+      "wave_1": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ]
+        ],
+        "spending": [
+          2790,
+          1495
+        ]
+      },
+      "wave_1371": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            40,
+            39
+          ],
+          [
+            42,
+            41
+          ]
+        ],
+        "spending": [
+          8550,
+          4360
+        ]
+      },
+      "wave_686": {
+        "escorts": [
+          [
+            15,
+            14
+          ],
+          [
+            17,
+            16
+          ],
+          [
+            40,
+            39
+          ],
+          [
+            42,
+            41
+          ]
+        ],
+        "spending": [
+          5650,
+          2865
+        ]
+      }
+    },
+    "orders": 1,
+    "restored": 686,
+    "save_sha256": "c5bae8e094b71d786f9d451962caa4064498e84293e1f57f5f23de6ab4515182",
+    "seed": 16198,
+    "settlement_sha256": "c6323fbbcdbd19748f4bc09d490fb81e50a44d47dcc227a4bc7c95c5496a7839",
+    "snapshot_sha256": "dde93a1a70504945d2e9333a3af0240f2828735643790c44b46a8e5f6b25d635",
+    "tick": 2599,
+    "winner": 1
+  },
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {
+        "22": 4310,
+        "23": 3936,
+        "24": 3562,
+        "25": 3140,
+        "9": 3809
+      },
+      "difficulty": 1,
+      "east_unit_ticks": 11815,
+      "events": 6306,
+      "id": "silver_quay",
+      "max_machine_shots": 70,
+      "oaths": 0,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port"
+      ],
+      "save_sha256": "5af2bff4cf64e73cfef7decc75f8874c416c481b28197ecea5d8bf4161736f63",
+      "seed": 13890,
+      "settled": true,
+      "sha256": "030b90a751b642812afb506c055cabb6f63057ee684d00c9154d76c433c799a5",
+      "status": "matched",
+      "tick": 4628,
+      "west_unit_ticks": 2174
+    },
+    {
+      "admitted": true,
+      "breaches": {
+        "10": 2552
+      },
+      "difficulty": 2,
+      "east_unit_ticks": 8011,
+      "events": 3896,
+      "id": "river_ash",
+      "max_machine_shots": 44,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry"
+      ],
+      "save_sha256": "c5bae8e094b71d786f9d451962caa4064498e84293e1f57f5f23de6ab4515182",
+      "seed": 16198,
+      "settled": true,
+      "sha256": "5b8b075a449afd6db3b2aaccd166d823117f97908931790813c19ee7f22ac6ab",
+      "status": "matched",
+      "tick": 2661,
+      "west_unit_ticks": 2170
+    }
+  ]
+}

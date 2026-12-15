@@ -1,0 +1,86 @@
+{
+  "sim_runner": {
+    "control": {
+      "all_gate_ticks": 2457,
+      "camp_hp": 225,
+      "captain_fell_at": 2457,
+      "changes": 0,
+      "east_unit_ticks": 5311,
+      "events": 3183,
+      "id": "iron_pass",
+      "in_window": 1956,
+      "journal": "",
+      "orders": 0,
+      "restored": 1404,
+      "restores": [
+        1400,
+        1404
+      ],
+      "save_sha256": "9d86972e50cf971475d39ff448b53c490db63869a8017a0e2c9a72577fce9d0e",
+      "settlement_sha256": "7aab264a2f614cf5ce132f9b8b39ff284acad0d9a9a2219427f1d58969a8170a",
+      "snapshot_sha256": "af5f77354948f8ba74b59ea1c0730da17f712d88fecbd81758750c55c3323ff5",
+      "tick": 2457,
+      "west_unit_ticks": 6545,
+      "winner": 1
+    },
+    "gates": {
+      "all_gate_ticks": 2474,
+      "camp_hp": 225,
+      "captain_fell_at": 2474,
+      "changes": 24,
+      "east_unit_ticks": 5591,
+      "events": 3233,
+      "id": "iron_pass",
+      "in_window": 1948,
+      "journal": "6a6703ca23a679233c2b032348bbfd825d92c08b9ebeff57dbd7c7c1941ea9fc",
+      "orders": 24,
+      "restored": 1404,
+      "restores": [
+        1400,
+        1404
+      ],
+      "save_sha256": "9d86972e50cf971475d39ff448b53c490db63869a8017a0e2c9a72577fce9d0e",
+      "settlement_sha256": "7aab264a2f614cf5ce132f9b8b39ff284acad0d9a9a2219427f1d58969a8170a",
+      "snapshot_sha256": "9c2dc306f66ab210529936c37fb71831133a303f8cd2b20ddfe6a45a877f6df3",
+      "tick": 2474,
+      "west_unit_ticks": 6540,
+      "winner": 1
+    }
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {
+      "10": 2070
+    },
+    "difficulty": 1,
+    "east_unit_ticks": 5311,
+    "events": 3183,
+    "id": "iron_pass",
+    "max_machine_shots": 35,
+    "oaths": 0,
+    "route": [
+      "raven_keep",
+      "salt_road",
+      "white_mill",
+      "linden_gate",
+      "cinder_yard",
+      "pale_bridge",
+      "bellfoundry",
+      "ash_citadel",
+      "torch_vale",
+      "marrow_gate",
+      "drum_keep",
+      "needle_fort",
+      "brass_gate",
+      "daybreak",
+      "bracken_rise"
+    ],
+    "save_sha256": "9d86972e50cf971475d39ff448b53c490db63869a8017a0e2c9a72577fce9d0e",
+    "seed": 10428,
+    "settled": true,
+    "sha256": "8502b5d59236ac5dd1fac6c8fd538b55e2d0aa387fca27878a82a1f901dfefc3",
+    "status": "matched",
+    "tick": 2457,
+    "west_unit_ticks": 6545
+  }
+}

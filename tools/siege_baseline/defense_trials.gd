@@ -66,13 +66,64 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var db := GameDB.load_default(20)
+	var args := OS.get_cmdline_user_args()
+	var selected := PackedStringArray()
+	var partition := Vector2i(0, 1)
+	for arg in args:
+		if arg.begins_with("--map="):
+			var id := arg.trim_prefix("--map=")
+			if not id in db.story.order or db.story.is_assault(id) or id in selected:
+				printerr("Expected a different defense mission ID for each --map")
+				quit(2)
+				return
+			selected.append(id)
+		elif arg.begins_with("--shard="):
+			var shard := _parse_shard(arg.trim_prefix("--shard="))
+			if shard.y < 2 or partition.y != 1:
+				printerr("Use one --shard=INDEX/COUNT (zero-based)")
+				quit(2)
+				return
+			partition = shard
+		elif arg != "--require-linden":
+			printerr("Use --require-linden, --shard=INDEX/COUNT or repeat --map=<defense_id>")
+			quit(2)
+			return
+	if not selected.is_empty() and partition.y != 1:
+		printerr("Cannot combine --map and --shard")
+		quit(2)
+		return
+	_matrix(db, selected, partition, args.has("--require-linden"))
+
+
+static func _parse_shard(argument: String) -> Vector2i:
+	var parts := argument.split("/")
+	if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
+		return Vector2i(0, 0)
+	var index := parts[0].to_int()
+	var count := parts[1].to_int()
+	if index < 0 or index >= count or count > 52:
+		return Vector2i(0, 0)
+	return Vector2i(index, count)
+
+
+func _matrix(
+	db: GameDB, selected: PackedStringArray, partition: Vector2i, require_linden: bool
+) -> void:
 	var counts := {}
 	var total := 0
+	var ordinal := -1
+	var covered := PackedStringArray()
 	var verified := PackedStringArray()
 	var failed := false
 	for id: String in db.story.order:
 		if db.story.is_assault(id):
 			continue
+		ordinal += 1
+		if not selected.is_empty() and id not in selected:
+			continue
+		if ordinal % partition.y != partition.x:
+			continue
+		covered.append(id)
 		var row := _case(db, id)
 		var status := str(row.get("status", "error"))
 		failed = failed or status == "error" or (row.get("admitted", false) and status != "matched")
@@ -82,12 +133,19 @@ func _initialize() -> void:
 		total += 1
 		print("DEFENSE ", JSON.stringify(row))
 	print("MATRIX ", JSON.stringify({"counts": counts, "verified": verified}))
-	for id: String in ["raven_keep", "cinder_yard"]:
-		if id not in verified:
+	if not selected.is_empty():
+		# A targeted regression check must never pass if its requested map
+		# merely refused the native owner.
+		quit(int(failed or total != selected.size() or verified.size() != selected.size()))
+		return
+	var required := ["raven_keep", "cinder_yard"]
+	if require_linden:
+		required.append("linden_gate")
+	for id: String in required:
+		if id in covered and id not in verified:
 			failed = true
-	if OS.get_cmdline_user_args().has("--require-linden") and "linden_gate" not in verified:
-		failed = true
-	quit(int(failed or total != 52))
+	var expected := ceili(float(52 - partition.x) / partition.y)
+	quit(int(failed or total != expected or ordinal + 1 != 52))
 
 
 static func start_profile(db: GameDB, id: String) -> StoryProfile:

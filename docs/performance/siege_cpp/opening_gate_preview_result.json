@@ -1,0 +1,342 @@
+{
+  "library_sha256": "02839a7d71547a5502f249f2b031bcb2d19f3f17034a40066e69c6e8535b2fd9",
+  "native_patch_sha256": "28fd25aaeaa74aabeba1b757ab9f41332b771cfaa26f06ff66090ab5952c029d",
+  "native_source_tree": "2bdf044bdac51a5862924eefaf58530463f09c80",
+  "needle_12_orders": {
+    "cpp": {
+      "army": {
+        "archer": 16,
+        "bone_guard": 7,
+        "life_mage": 5,
+        "militia": 23,
+        "reiter": 6,
+        "rondashier": 7,
+        "sapper": 28,
+        "spearman": 72,
+        "swordsman": 40
+      },
+      "main": 7,
+      "spent": 4710,
+      "west_spent": 2320
+    },
+    "diff": {
+      "a": "-4575324834426257408",
+      "a_float": -549.788024902344,
+      "a_size": 15142,
+      "b": "-4575324743158202368",
+      "b_float": -549.798400878906,
+      "b_size": 15142,
+      "field": "x",
+      "offset": 8947,
+      "unit": 252
+    },
+    "error": "snapshot",
+    "first_order": {
+      "operation": 0,
+      "profile": "",
+      "squad_ids": [],
+      "target": 9,
+      "tick": 1,
+      "type": "siege"
+    },
+    "gate_effects": 12,
+    "gate_ids": [
+      9,
+      16,
+      56
+    ],
+    "gd": {
+      "army": {
+        "archer": 16,
+        "bone_guard": 7,
+        "life_mage": 5,
+        "militia": 23,
+        "reiter": 6,
+        "rondashier": 7,
+        "sapper": 28,
+        "spearman": 72,
+        "swordsman": 40
+      },
+      "main": 7,
+      "spent": 4710,
+      "west_spent": 2320
+    },
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "second_wave": {
+      "formation": 9,
+      "new_ladders": [
+        {
+          "id": 14,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 15,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 16,
+          "lane": 6,
+          "moved_at": 686
+        },
+        {
+          "id": 17,
+          "lane": 8,
+          "moved_at": 686
+        },
+        {
+          "id": 18,
+          "lane": 5,
+          "moved_at": 686
+        },
+        {
+          "id": 19,
+          "lane": 9,
+          "moved_at": 686
+        }
+      ],
+      "ok": true,
+      "selected": -1
+    },
+    "tick": 912,
+    "turret_ticks": 911
+  },
+  "needle_one_order": {
+    "events": 3602,
+    "first_order": {
+      "operation": 0,
+      "profile": "",
+      "squad_ids": [],
+      "target": 9,
+      "tick": 1,
+      "type": "siege"
+    },
+    "gate_effects": 1,
+    "gate_ids": [
+      9,
+      16,
+      56
+    ],
+    "id": "needle_fort",
+    "in_window": 436,
+    "journal": "42feb89d291a97daf8bef9ab0fd4c5ebbe18991a12d827323830b56b0951cc01",
+    "orders": 1,
+    "restored": 1400,
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "second_wave": {
+      "formation": 11,
+      "new_ladders": [
+        {
+          "id": 15,
+          "lane": 9,
+          "moved_at": 686
+        },
+        {
+          "id": 16,
+          "lane": 8,
+          "moved_at": 686
+        },
+        {
+          "id": 17,
+          "lane": 10,
+          "moved_at": 686
+        },
+        {
+          "id": 18,
+          "lane": 7,
+          "moved_at": 686
+        }
+      ],
+      "ok": false,
+      "selected": -1
+    },
+    "settlement_sha256": "bbb0f942b7a4dbbc4a0e21e5f7ea83a496326e8b5db9a8a14296690d92850692",
+    "snapshot_sha256": "93f29451ec72717518a9dad357ff0bf572726712b41e851ba4152cf44597dcf0",
+    "tick": 2058,
+    "turret_ticks": 2058,
+    "winner": 1
+  },
+  "opening": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "raven_keep",
+      "ok": true,
+      "seed": 1026
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "salt_road",
+      "ok": true,
+      "seed": 1337
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "white_mill",
+      "ok": true,
+      "seed": 1959
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "linden_gate",
+      "ok": true,
+      "seed": 2581
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "cinder_yard",
+      "ok": true,
+      "seed": 3203
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "pale_bridge",
+      "ok": true,
+      "seed": 3825
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "needle_fort",
+      "ok": true,
+      "seed": 7246
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 49,
+          "tick": 5
+        },
+        {
+          "gate": 57,
+          "tick": 5
+        },
+        {
+          "gate": 65,
+          "tick": 5
+        }
+      ],
+      "id": "iron_pass",
+      "ok": true,
+      "seed": 10428
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "baseline": "e2d2973daeada490791208f4d31271842090c211",
+  "events": 93103,
+  "matrix_total": 52,
+  "native_build_sha256": "9d5198b3d616cb581517a004a9698164545d77a4818c0d30479916ea68148491",
+  "native_matched": 23,
+  "opening_gates": {
+    "cases": [
+      {
+        "gate": 9,
+        "tick": 5
+      },
+      {
+        "gate": 16,
+        "tick": 5
+      },
+      {
+        "gate": 53,
+        "tick": 5
+      },
+      {
+        "gate": 60,
+        "tick": 5
+      }
+    ],
+    "id": "saltbreak_pier",
+    "ok": true,
+    "seed": 46137
+  },
+  "refused_before_step": 29,
+  "source": "e1e4429cffaea1fb54ca9790684d902735bac575",
+  "ticks": 64870,
+  "tree": "100b07200ee216f23c56a9df6a69ac66c9aa015b",
+  "unchanged_rows": 50,
+  "with_gate_order": {
+    "events": 1785,
+    "gate_checks": 19,
+    "gate_receipt": {
+      "one_east_consistent": true,
+      "west_only_win_refused": true
+    },
+    "id": "saltbreak_pier",
+    "in_window": 1186,
+    "journal": "dfc7fbbb7c92916c77671afe0fdedcfc3b50bec03bd19d50d2a527ee8382fbec",
+    "milestones": {
+      "1": {
+        "escorts": [
+          [
+            15,
+            "drill_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ]
+        ],
+        "spending": [
+          9760,
+          3900
+        ]
+      },
+      "1371": {
+        "escorts": [
+          [
+            15,
+            "drill_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ]
+        ],
+        "spending": [
+          26625,
+          9840
+        ]
+      },
+      "686": {
+        "escorts": [
+          [
+            15,
+            "drill_captain",
+            14
+          ],
+          [
+            17,
+            "drill_captain",
+            16
+          ]
+        ],
+        "spending": [
+          18390,
+          6870
+        ]
+      }
+    },
+    "orders": 1,
+    "restored": 686,
+    "save_sha256": "8784547342d78f79a49583709a58abb25d8e383bba688f89634387adb077b62b",
+    "seed": 46137,
+    "settlement_sha256": "ecad99a9ceb1c365e421b920332f4d9374649e15045bdd989f767d1f9e6ba848",
+    "snapshot_sha256": "880658a776d7e047b76bef0b55ae3ce0c021091ebedb3abbaad801482b32a697",
+    "tick": 1426,
+    "winner": 1
+  },
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {
+        "10": 3377,
+        "8": 3098,
+        "9": 2784
+      },
+      "difficulty": 2,
+      "east_unit_ticks": 4003,
+      "events": 5532,
+      "id": "troll_causeway",
+      "max_machine_shots": 65,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash"
+      ],
+      "save_sha256": "0dc09c17fa99cfb35ade636790ce1b0e88fa59ee77a3fc10f38382478ef4be69",
+      "seed": 17352,
+      "settled": true,
+      "sha256": "0e65fcdf633e8b16c6d3d6db892ee779338aaccd248ecc108f699f0dd56b5b80",
+      "status": "matched",
+      "tick": 4652,
+      "west_unit_ticks": 1841
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 8555,
+      "events": 1138,
+      "id": "saltbreak_pier",
+      "max_machine_shots": 24,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "winter_road",
+        "pale_bastion"
+      ],
+      "save_sha256": "8784547342d78f79a49583709a58abb25d8e383bba688f89634387adb077b62b",
+      "seed": 46137,
+      "settled": true,
+      "sha256": "3277a3e30bf71c5621dec75aa010132962842c99be1119cb180e58aae2f02258",
+      "status": "matched",
+      "tick": 1365,
+      "west_unit_ticks": 25475
+    }
+  ]
+}
