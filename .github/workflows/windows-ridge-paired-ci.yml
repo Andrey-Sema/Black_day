@@ -1,0 +1,70 @@
+name: QA Windows Ridge paired software-renderer rehearsal
+
+on:
+  push:
+    branches: ['qa/windows-ridge-paired-ci']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  paired-rehearsal:
+    runs-on: windows-latest
+    timeout-minutes: 145
+    env:
+      BUILD_SHA: 2d0ff9fd6e6515aa75192f75bca9fc07affe9a38
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d0ff9fd6e6515aa75192f75bca9fc07affe9a38
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-cpp-ridge-diagnostic
+          path: stage
+          run-id: 49438697141
+          github-token: ${{ github.token }}
+      - name: Prepare the already verified Windows ZIP and software-renderer fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = @(Get-ChildItem -LiteralPath stage -Filter '*.zip')
+          if ($zip.Count -ne 1) { throw 'Expected exactly one ZIP' }
+          Expand-Archive -LiteralPath $zip[0].FullName -DestinationPath candidate
+          $baseline = (Resolve-Path 'tools/bench/scenarios/ridge_pass_day1.json').Path
+          $fixture = Join-Path (Split-Path $baseline) 'ridge_pass_day1_paired_ci.json'
+          $data = Get-Content -LiteralPath $baseline -Raw | ConvertFrom-Json
+          $data.window = @(960,540)
+          $data | ConvertTo-Json -Depth 32 | Set-Content -LiteralPath $fixture -Encoding utf8NoBOM
+          ('CI_FIXTURE=' + $fixture) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          'Software-renderer CI only. Do not read these render timings as hardware FPS.' | Set-Content -LiteralPath QA-READ-ME.txt
+      - name: Run paired A/A before comparing modes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./tools/bench/windows/run.ps1 -BuildA candidate -BuildB candidate -CommitA $env:BUILD_SHA -CommitB $env:BUILD_SHA -Scenario $env:CI_FIXTURE -Out aa -Runs 2 -CooldownSeconds 10 -TimeoutMinutes 18 -Python (Get-Command python).Source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $segments = @(Get-ChildItem -LiteralPath 'aa/raw' -Filter '*-segments.csv')
+          $rows = @($segments | ForEach-Object { Import-Csv -LiteralPath $_.FullName } | Where-Object { $_.kind -eq 'battle' })
+          $checksums = @($rows | Select-Object -ExpandProperty checksum -Unique)
+          if ($segments.Count -ne 4 -or $rows.Count -ne 4 -or @($rows | Where-Object { [int]$_.start_tick -ne 1100 -or [int]$_.end_tick -ne 2300 -or [int]$_.sim_cpp_ticks -ne 0 -or [int]$_.worlds -ne 0 }).Count -ne 0 -or $checksums.Count -ne 1 -or !$checksums[0]) { throw 'A/A did not prove repeated GDScript battle on the exact window' }
+      - name: Run paired A/B with documented C++ route assertion
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./tools/bench/windows/run.ps1 -BuildA candidate -BuildB candidate -CommitA $env:BUILD_SHA -CommitB $env:BUILD_SHA -Scenario $env:CI_FIXTURE -Out ab -Runs 2 -CooldownSeconds 10 -TimeoutMinutes 18 -Python (Get-Command python).Source -NativeAssaultB
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Get-Command python).Source tools/bench/compare.py ab --baseline A --noise aa --require-cpp B --require-matched
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ridge-software-ci-rehearsal-not-hardware
+          path: |
+            QA-READ-ME.txt
+            aa/
+            ab/
+          retention-days: 7
