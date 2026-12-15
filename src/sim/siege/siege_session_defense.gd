@@ -150,7 +150,7 @@ static func _empire_sortie(w: SimWorld) -> bool:
 	)
 
 
-# Plain veteran: no frontier doctrine, preassigned captain, oath, field works, raid or
+# Plain veteran: no frontier doctrine, preassigned captain or field works, raid or
 # opening. The day boundary separately requires the authored campaign route.
 static func _veteran(w: SimWorld) -> bool:
 	var d := w.commander
@@ -160,16 +160,16 @@ static func _veteran(w: SimWorld) -> bool:
 		and w.opening == null
 		and d.difficulty == AssaultDirector.Difficulty.VETERAN
 		and d.camp_day == 1
-		and d.escalation in [5, 6, 7, 11]
+		and d.escalation in [5, 6, 7, 8, 10, 11]
 		and not d.raid
-		and not d.oaths
+		and d.oaths == (AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0)
 		and d.intel == null
 		and d.wave_count == 3
 		and d.captain_kinds.is_empty()
 		and s.incidents != null
 		and (
 			(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
-			if d.escalation in [6, 7]
+			if d.escalation in [6, 7, 8, 10]
 			else s.incidents.barn_gold == 0
 		)
 		and s.works.walls.is_empty()

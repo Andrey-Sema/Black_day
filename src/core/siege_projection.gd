@@ -360,6 +360,24 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 				d.ruses.kind = (
 					AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE
 				)
+				if p.has("split_target"):
+					if (
+						d.oaths != AssaultDirector.Oath.DOUBLE_FRONT
+						or p.reserve_ruse
+						or not p.split_target is int
+						or p.split_target < 0
+						or p.split_target >= w.siege.fortress.segments.size()
+						or not p.get("split_turned") is bool
+						or not p.get("split_squads") is PackedInt32Array
+						or not p.get("split_engines") is PackedInt32Array
+					):
+						return false
+					d.ruses.kind = AssaultRuses.Kind.SPLIT
+					d.ruses.origin = d.main_section
+					d.ruses.target = p.split_target
+					d.ruses.turned = p.split_turned
+					d.ruses.squads = p.split_squads
+					d.ruses.machines = p.split_engines
 			if not p.get("shield_planned", false) is bool:
 				return false
 			var shield: bool = p.get("shield_planned", false)

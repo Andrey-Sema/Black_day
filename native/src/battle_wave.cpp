@@ -205,7 +205,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	if (d.veteran.enabled) {
 		const auto tail = p.size()-at-6-d.wave_count;
-		if ((shield ? tail != 11 : (tail != 0 && tail != 6)) || d.wave_count != 3 || d.oaths || d.day != 1) return false;
+		if ((shield ? tail != 11 : (tail != 0 && tail != 6)) || d.wave_count != 3 || (d.oaths && (d.oaths != 1 || !tail)) || d.day != 1) return false;
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
 		v.care = count(10000,1);

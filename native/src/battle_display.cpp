@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <cstring>
 
 namespace blackday {
@@ -153,6 +154,17 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["ruse_gold"] = w.tick ? d.wave.reserve_gold : 0;
 			out["ruse_at"] = d.veteran.last_release_at;
 			out["reserve_ruse"] = w.tick > 0 && d.wave.reserve_at > 0;
+			if (d.oaths == 1 && d.waves && d.wave.split_lane >= 0) {
+				// The pending target is cleared on turn; the planned lane
+				// remains part of the ruse until the next wave.
+				out["split_target"] = d.wave.split_lane;
+				out["split_turned"] = d.split.target < 0;
+				godot::PackedInt32Array groups, engines;
+				for (auto i : d.split.soldiers) groups.append(int32_t(w.squads[i].key.id));
+				for (auto i : d.split.machines) engines.append(int32_t(w.machines[i].key.id));
+				out["split_squads"] = groups;
+				out["split_engines"] = engines;
+			}
 		}
 		if (!d.barn.armed) {
 			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies;

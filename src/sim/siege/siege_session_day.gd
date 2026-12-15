@@ -41,6 +41,8 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"pale_bridge": Vector2i(1, 5),
 		"bellfoundry": Vector2i(1, 6),
 		"ash_citadel": Vector2i(2, 7),
+		"torch_vale": Vector2i(2, 8),
+		"drum_keep": Vector2i(2, 10),
 		"needle_fort": Vector2i(2, 11)
 	}
 	if rebuilt and VETERANS.has(state.story_id):
