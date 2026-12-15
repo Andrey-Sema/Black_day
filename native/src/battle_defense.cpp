@@ -21,14 +21,14 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 11 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 12 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	sortie.enabled = p[0] == 3 || p[0] == 10;
 	marshal.enabled = p[0] == 5;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
-	evacuation.enabled = p[0] == 6 || (evacuation.beasts && !sortie.enabled);
+	evacuation.enabled = p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
 	gates = p[0] == 11; // Oathbound Empire: protect one eastern gate on a windy river port.
-	company.enabled = gates || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
+	company.enabled = gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;

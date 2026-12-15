@@ -518,7 +518,9 @@ static func _launch(
 	var leader_chain := (
 		source.commander != null and source.commander.hard and not source.commander.raid
 	)
-	var care := Care.encode(world, spawns, works, leader_chain)
+	# Templates have no weather. Use the live front for first-tick omen odds.
+	var dark := source.front != null and source.front.weather in ["fog", "night"]
+	var care := Care.encode(world, spawns, works, leader_chain, dark)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := source.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()

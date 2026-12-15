@@ -48,6 +48,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"river_ash",
 			"troll_causeway",
 			"saltbreak_pier",
+			"harbor_refuge",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -261,6 +262,12 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_harbor_live_evacuation() -> void:
+	await _open(true, "harbor_refuge")
+	await _campaign_checkpoint("Harbor Refuge", 1509, 520)
+	scene.queue_free()
+
+
 func test_pier_live_drill_company() -> void:
 	await _open(true, "saltbreak_pier")
 	await _campaign_checkpoint("Saltbreak Pier", 1365, 686)
@@ -373,6 +380,15 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Harbor Refuge":
+		assert_true(w.front.evac_started)
+		assert_eq(w.front.evacuated, 5)
+		assert_eq(replayed.front.evacuated, w.front.evacuated)
+		assert_eq(w.commander.captain_kinds, [&"shield_captain", &"shield_captain"])
+		for id: int in [15, 17]:
+			var captain := w.get_squad(id)
+			assert_eq(captain.escort_id, id - 1)
+			assert_eq(captain.escort_id, replayed.get_squad(id).escort_id)
 	if mission == "Saltbreak Pier":
 		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0]))
 		for id: int in [15, 17]:
@@ -486,6 +502,8 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_eq(verdict.sim_path, "cpp")
 	assert_eq(verdict.sim_cpp_ticks, terminal)
+	if mission == "Harbor Refuge":
+		assert_eq(w.front.evacuated, 16)
 	if mission == "Iron Pass":
 		assert_true(w.player_captain_fell)
 	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())

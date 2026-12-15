@@ -6,7 +6,7 @@ const ROLES: Array[StringName] = [&"", &"medic", &"standard", &"drummer", &"capt
 
 
 static func encode(
-	w: SimWorld, spawns: Array, works: Dictionary, leader_chain := false
+	w: SimWorld, spawns: Array, works: Dictionary, leader_chain := false, dark := false
 ) -> PackedFloat64Array:
 	var enabled: Variant = works.get("morale", false)
 	var injuries: Variant = works.get("wounds", [])
@@ -82,13 +82,7 @@ static func encode(
 	values.append(r.heroes.champion_cleave_targets)
 	values.append(r.heroes.champion_cleave_percent)
 	values.append(r.heroes.champion_cleave_reach)
-	values.append(
-		(
-			r.misfortune.omen_dark_chance
-			if w.front != null and w.front.weather == "fog"
-			else r.misfortune.omen_chance
-		)
-	)
+	values.append(r.misfortune.omen_dark_chance if dark else r.misfortune.omen_chance)
 	values.append(r.misfortune.omen_shock)
 	values.append(r.combat.volley_shock)
 	values.append(r.combat.volley_shock_cap)
