@@ -53,11 +53,14 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
 	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
-	if (!descent && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
+	const bool crossing = defense.town && op == MOVE && !descent &&
+			s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 && orders[size_t(id-1)].task<=0 &&
+			orders[size_t(id-1)].mount<0 && curtain::east_crossing(map,s.anchor,destination,a->radius);
+	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
 	// A lone captain may ride from the yard to an unclaimed purse via
 	// the open ford gate. No general outside orders, group or queue ABI.
 	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
-	if (outside) {
+	if (outside && !crossing) {
 		const auto &b = defense.barn;
 		if ((!defense.ferry && !defense.sluice) || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
 				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
@@ -73,7 +76,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
-	return descent || outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+	return descent || crossing || outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
 bool NativeSiegeSession::Core::hero_rally(int64_t id) {

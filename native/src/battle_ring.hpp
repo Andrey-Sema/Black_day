@@ -41,6 +41,19 @@ inline bool outside(const Map &map, V p) {
 	return map.west && (p.x < map.rear || p.y < map.north || p.y > map.south);
 }
 
+// The eastern gate corridor accepts an outside endpoint aligned to its real
+// open aperture. No breach, other ring side or closed-gate waiting is inferred.
+inline bool east_crossing(const Map &map, V from, V to, double radius) {
+	if (outside(map,from) || outside(map,to) || !map.bounds.has_point(to)) return false;
+	const bool leaving = from.x < map.x && to.x >= map.x+map.half+radius+4;
+	const bool entering = from.x >= map.x+map.half+radius && to.x <= map.x-map.half-radius-4;
+	if (!leaving && !entering) return false;
+	const double y = leaving ? to.y : from.y;
+	const auto &gate = map.at(y);
+	return gate.gate && gate.standing && gate.admits(map.opening,y,radius) &&
+			!map.detour(from,map.goal(from,to,radius),radius).is_equal_approx(from);
+}
+
 inline Rect area(const Map &map, const BattleSection &s) {
 	const double lo = s.band.x, length = double(s.band.y) - lo;
 	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);

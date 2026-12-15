@@ -231,10 +231,14 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 	arrange(ranks,center,origin,facing,lo,hi,p[5]);
 	for (const auto &r : ranks) {
 		if (!defense.town) continue;
-		const bool descent = w.squads[r.index].wall_section >= 0;
-		if (curtain::outside(map,r.point) || r.point.x >= map.x ||
+		const auto &s = w.squads[r.index];
+		const bool descent = s.wall_section >= 0;
+		const bool crossing = !descent && p[0]==LINE_MOVE && p[1]==1 && p[5]==LINE && !plan &&
+				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
+				curtain::east_crossing(map,s.anchor,r.point,r.body);
+		if (!crossing && (curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
-					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point))) return false;
+					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return false;
 	}
 	if (!apply && !plan) return true;
 	for (const auto &r : ranks) {
