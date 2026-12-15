@@ -49,14 +49,8 @@ static func _actors(w: SimWorld, r: PackedFloat64Array) -> bool:
 			return false
 		u.hp = int(r[index + 4])
 		u.max_hp = int(r[index + 5])
-		var position := Vector2(r[index + 6], r[index + 7])
-		var moved := position != u.pos
-		u.pos = position
-		var height := r[index + 8]
-		# The z setter dirties the optional native target mirror. Height changes
-		# still go through it even when the unit did not change XY cells.
-		if height != u.z:
-			u.z = height
+		u.pos = Vector2(r[index + 6], r[index + 7])
+		u.z = r[index + 8]
 		u.rampart_slot = u.pos if u.z > 0 and not u.def.flyer else Vector2.INF
 		u.velocity = Vector2(r[index + 9], r[index + 10])
 		u.state = int(r[index + 11]) as SimUnit.State
@@ -70,9 +64,7 @@ static func _actors(w: SimWorld, r: PackedFloat64Array) -> bool:
 		u.still_ticks = int(r[index + 19])
 		u.engaged_ticks = int(r[index + 20])
 		u.prev_pos = Vector2(r[index + 21], r[index + 22])
-		# This grid already holds the previous display position.
-		if moved:
-			w.grid.move(u)
+		w.grid.move(u)
 		index += 23
 	w._remove_dead()
 	return index == r.size()
