@@ -1,4 +1,5 @@
 #include "native_siege_session.h"
+#include "battle_events.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -9,12 +10,15 @@ namespace {
 using Vec = godot::Vector2;
 using siege_shadow::vec;
 constexpr double GAP = 10.0;
+constexpr double PI = 3.141592653589793238462643383279502884;
+enum Layout { LINE, COLUMN, WEDGE, SQUARE };
 
 struct Rank {
 	size_t index;
 	Vec anchor;
 	double width, depth, body;
 	Vec point;
+	Vec facing;
 };
 
 bool coordinate(int64_t raw, real_t &value) {
@@ -68,8 +72,81 @@ void line_up(std::vector<Rank> &line, Vec center, Vec facing, Vec lo, Vec hi) {
 	}
 }
 
-void arrange(std::vector<Rank> &line, Vec center, Vec facing, Vec lo, Vec hi, bool column) {
-	if (column) {
+void wedge(std::vector<Rank> &line, Vec center, Vec facing) {
+	const Vec right(-facing.y, facing.x);
+	std::sort(line.begin(), line.end(), [right](const Rank &a, const Rank &b) {
+		const auto da = a.anchor.dot(right), db = b.anchor.dot(right);
+		return da == db ? a.index < b.index : da < db;
+	});
+	double width = 0;
+	for (const auto &r : line) width += r.width;
+	double offset = -(width + GAP * double(line.size() - 1)) * 0.5;
+	const size_t middle = (line.size() - 1) / 2;
+	for (size_t i = 0; i < line.size(); ++i) {
+		auto &r = line[i];
+		const double lateral = offset + r.width * 0.5;
+		const double depth = i == middle ? 0.0 : std::abs(lateral) * 0.65;
+		r.point = center + right * real_t(lateral) - facing * real_t(depth);
+		offset += r.width + GAP;
+	}
+}
+
+double square_angle(Vec offset, Vec facing) {
+	if (offset.is_zero_approx()) return 0.0;
+	const double angle = std::fmod(double(facing.angle_to(offset)) + PI * 0.25, 2.0 * PI);
+	return angle < 0.0 ? angle + 2.0 * PI : angle;
+}
+
+void square(std::vector<Rank> &line, Vec center, Vec origin, Vec facing) {
+	if (line.size() == 1) {
+		line.front().point = center;
+		return;
+	}
+	std::sort(line.begin(), line.end(), [origin, facing](const Rank &a, const Rank &b) {
+		const auto aa = square_angle(a.anchor - origin, facing);
+		const auto ab = square_angle(b.anchor - origin, facing);
+		return aa == ab ? a.index < b.index : aa < ab;
+	});
+	double depth = 0.0, widest = 0.0;
+	for (const auto &r : line) depth = std::max(depth, r.depth);
+	const size_t side_size = line.size() / 4, extra = line.size() % 4;
+	for (size_t side = 0, start = 0; side < 4; ++side) {
+		const size_t count = side_size + size_t(side < extra);
+		if (count == 0) break;
+		double width = 0.0;
+		for (size_t j = start; j < start + count; ++j) width += line[j].width;
+		widest = std::max(widest, width + GAP * double(count - 1));
+		start += count;
+	}
+	const double radius = widest * 0.5 + depth + GAP;
+	for (size_t side = 0, start = 0; side < 4; ++side) {
+		const size_t count = side_size + size_t(side < extra);
+		if (count == 0) break;
+		const size_t end = start + count;
+		const Vec outward = facing.rotated(real_t(double(side) * PI * 0.5));
+		const Vec right(-outward.y, outward.x);
+		const Vec side_center = center + outward * real_t(radius);
+		std::sort(line.begin() + start, line.begin() + end, [right](const Rank &a, const Rank &b) {
+			const auto da = a.anchor.dot(right), db = b.anchor.dot(right);
+			return da == db ? a.index < b.index : da < db;
+		});
+		double width = 0.0;
+		for (size_t j = start; j < end; ++j) width += line[j].width;
+		double offset = -(width + GAP * double(count - 1)) * 0.5;
+		for (size_t j = start; j < end; ++j) {
+			auto &r = line[j];
+			const double half = r.width * 0.5;
+			r.point = side_center + right * real_t(offset + half);
+			r.facing = outward;
+			offset += half * 2.0 + GAP;
+		}
+		start = end;
+	}
+}
+
+void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo, Vec hi, int64_t layout) {
+	for (auto &r : line) r.facing = facing;
+	if (layout == COLUMN) {
 		std::sort(line.begin(), line.end(), [facing](const Rank &a, const Rank &b) {
 			const auto da = a.anchor.dot(-facing), db = b.anchor.dot(-facing);
 			return da == db ? a.index < b.index : da < db;
@@ -82,13 +159,15 @@ void arrange(std::vector<Rank> &line, Vec center, Vec facing, Vec lo, Vec hi, bo
 		}
 		const Vec shift = (line.front().point - line.back().point) * real_t(0.5);
 		for (auto &r : line) r.point += shift;
-	} else line_up(line, center, facing, lo, hi);
-	const Vec right(-facing.y, facing.x);
+	} else if (layout == WEDGE) wedge(line, center, facing);
+	else if (layout == SQUARE) square(line, center, origin, facing);
+	else line_up(line, center, facing, lo, hi);
 	Vec low = vec(1e9, 1e9), high = -low;
 	for (const auto &r : line) {
+		const Vec right(-r.facing.y, r.facing.x);
 		const auto side = right.abs() * real_t(r.width) * real_t(0.5);
-		const auto forward = r.point + facing * real_t(r.body);
-		const auto back = r.point - facing * real_t(r.depth);
+		const auto forward = r.point + r.facing * real_t(r.body);
+		const auto back = r.point - r.facing * real_t(r.depth);
 		low = low.min(forward.min(back) - side);
 		high = high.max(forward.max(back) + side);
 	}
@@ -102,7 +181,7 @@ void arrange(std::vector<Rank> &line, Vec center, Vec facing, Vec lo, Vec hi, bo
 // touching the first squad, including ownership of the last selected id.
 bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 	if (!expedition.imported || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
-			p.size() != 4 + 2 * p[1] || (p[5] != 0 && p[5] != 1)) return false;
+			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
 	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
 	const bool retreat = p[0] == LINE_RETREAT || p[0] == NEXT_RETREAT;
@@ -120,6 +199,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		const auto files = orders[i].files;
 		if (picked[i] || !a || !files || s.team != 1 || s.routed || s.wall_section >= 0 ||
 				s.climb_machine >= 0) return false;
+		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
 		const auto &o = orders[i];
@@ -129,7 +209,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
 		ranks.push_back({i, from, double(files)*spacing,
-				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}});
+				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
 	if (!apply) return true;
 	if (talk.active()) {
@@ -143,9 +223,9 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 	origin /= real_t(ranks.size());
 	const Vec facing = center.distance_squared_to(origin) > 1.0 ? (center-origin).normalized() :
 			(direction.is_zero_approx() ? w.squads[ranks.front().index].facing : direction.normalized());
-	arrange(ranks,center,facing,lo,hi,p[5] == 1);
+	arrange(ranks,center,origin,facing,lo,hi,p[5]);
 	for (const auto &r : ranks) {
-		issue(r.index,{r.point,facing,-1,seeking,retreat,
+		issue(r.index,{r.point,r.facing,-1,seeking,retreat,
 				seeking && point.distance_squared_to(keep) <= radius*radius},queued);
 	}
 	return true;
