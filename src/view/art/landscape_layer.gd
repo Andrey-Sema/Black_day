@@ -53,6 +53,11 @@ func _ready() -> void:
 	add_child(_labels)
 
 
+## Experiment only (perf/h1-landscape-per-tick): with --probe-landscape-hold-ticks a new tick
+## alone does not repaint the landscape. Damage drawn on the walls then lags; never ship this.
+static var hold_ticks: bool = OS.get_cmdline_user_args().has("--probe-landscape-hold-ticks")
+
+
 func render(
 	world: SimWorld,
 	camera: Rect2,
@@ -85,7 +90,7 @@ func render(
 	town.show_town(world, folk, crew, peaceful, plots, replotted)
 	if (
 		world == _world
-		and world.tick == _tick
+		and (world.tick == _tick or hold_ticks)
 		and palette == _palette
 		and weather == _weather
 		and not moved
