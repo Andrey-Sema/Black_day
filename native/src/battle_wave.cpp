@@ -184,6 +184,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
+	bool shield = false;
 	if (d.sortie.enabled || d.veteran.enabled) {
 		// Roll from the independent captain stream; unsupported officer
 		// composition must fail before the owner is allowed a first tick.
@@ -194,11 +195,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		uint32_t sample;
 		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 		while (sample < (0u-100u)%100u);
-		if (sample%100 < chance) return false;
+		if (sample%100 < chance) {
+			if (!d.veteran.enabled) return false;
+			do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+			while (sample < (0u-3u)%3u);
+			if (sample%3 != 2) return false;
+			shield = true;
+		}
 	}
 	if (d.veteran.enabled) {
-		const auto tail = p.size()-at-5-d.wave_count;
-		if ((tail != 0 && tail != 6) || d.wave_count != 3 || d.oaths || d.day != 1) return false;
+		const auto tail = p.size()-at-6-d.wave_count;
+		if ((shield ? tail != 11 : (tail != 0 && tail != 6)) || d.wave_count != 3 || d.oaths || d.day != 1) return false;
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
 		v.care = count(10000,1);
@@ -206,6 +213,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.sappers = count(8);
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
+		d.dressing_period = count(10000,1);
 		if (tail) {
 			// Optional veteran extension. Do not accept an armed purse
 			// or a reserve whose release overlaps the next wave.
@@ -219,6 +227,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!map.bounds.has_point(d.barn.point) || x <= map.x+map.half+200 ||
 					v.reserve_delay >= q.interval*100/q.speed ||
 					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return false;
+		}
+		if (shield) {
+			auto &officer = d.drill;
+			officer.cost = count(100000,1);
+			officer.gap = read(1000,1);
+			officer.reach = read(1000,1);
+			officer.support = count();
+			officer.bulwark_rallies = count(100,1);
+			if (!ok || n <= P::ARCHER+2 || v.medic != n-2 || d.troops[size_t(n-1)].type < 0) return false;
+			officer.kind = n-1;
+			w.definitions[size_t(d.troops[size_t(officer.kind)].type)].tags |= BattleEvents::DRILL;
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
@@ -428,10 +447,11 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			d.drill.captain = s.key.id;
 			d.drill.escort = e.crew;
 		}
-		if (ordered && !plan.shape && index < plan.east && !d.raid && e.kind != P::SAPPER) {
+		// A column remembers the lateral/depth offset of formed
+		// troops only, not the separately hired captain and escort.
+		if (e.formed && !plan.shape) {
 			march.marker = vec(std::max(0.0,e.rally-map.x-map.half-140.0),e.point.y-map.front[size_t(e.lane)].middle());
-		}
-		if (e.formed) {
+		} else if (e.formed) {
 			march.formed = true;
 			march.marker = vec(map.x+340.0+(e.rally-map.x-map.half-140.0),e.point.y);
 			march.pace = d.formation*d.side/(stats.speed*stats.pace);

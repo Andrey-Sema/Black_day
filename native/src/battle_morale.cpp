@@ -265,11 +265,19 @@ bool NativeSiegeSession::Core::recover(size_t i, bool forced) {
 	auto &s = w.squads[i];
 	auto &m = s.spirit;
 	const auto &r = morale;
-	if (m.broken || m.rallies >= r.rally_limit || (s.team == 1 &&
-			(!r.rally_attackers || r.routed_since[1] >= 0))) return true;
+	if (m.broken || (s.team == 1 && r.routed_since[1] >= 0)) return true;
+	const auto base = s.team == 1 && !r.rally_attackers ? 0 : r.rally_limit;
+	const auto &officer = defense.drill;
+	const bool extension = m.rallies >= base;
+	if (extension && (s.team != 1 || officer.captain <= 0 ||
+			m.rallies >= base + officer.bulwark_rallies)) return true;
 	Vec centre;
 	for (const auto &key : s.members) centre += w.actors[size_t(key.id-1)].position;
 	centre /= real_t(s.members.size());
+	if (extension) {
+		const auto &shield = w.squads[size_t(officer.captain-1)];
+		if (shield.routed || shield.anchor.distance_squared_to(centre) > officer.reach*officer.reach) return true;
+	}
 	bool supported = false;
 	for (auto j : anchors.query(centre, std::max({r.rally_distance,r.drum_range,r.support_range}) + 1)) {
 		const auto &b = w.squads[j];

@@ -33,6 +33,8 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
 	if _veteran(world):
 		list.append(&"medic")
+		if world.commander.escalation == 6:
+			list.append(&"shield_captain")
 	if world.front != null:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
@@ -199,6 +201,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
+			and not (
+				_veteran(world)
+				and d.escalation == 6
+				and kind in [&"life_mage", &"orc_raider", &"shield_captain"]
+			)
 			and not (
 				_veteran(world) and d.escalation == 11 and kind in [&"life_mage", &"bone_guard"]
 			)
@@ -418,8 +425,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		)
 		for wave in d.wave_count:
 			out.append(hash([world.rng_seed, wave, "split"]))
+		# Veterans can buy an infirmary outright, even before there is
+		# an inherited camp to restore on day two.
+		out.append(world.db.rules.camp.infirmary_ticks)
 		if inc.barn_gold:
-			if inc.barn_bandits or d.escalation != 7:
+			if inc.barn_bandits or d.escalation not in [6, 7]:
 				return PackedFloat64Array()
 			out.append_array(
 				PackedFloat64Array(
@@ -433,6 +443,27 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
+			if d.escalation == 6:
+				if (
+					(
+						EnemyCaptains.faction_captains(world)
+						!= [&"drill_captain", &"war_captain", &"shield_captain"]
+					)
+					or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+				):
+					return PackedFloat64Array()
+				var cap := world.db.rules.captains
+				out.append_array(
+					PackedFloat64Array(
+						[
+							world.db.get_unit(&"shield_captain").cost_gold,
+							cap.escort_gap,
+							cap.command_range,
+							cap.support,
+							cap.bulwark_rallies
+						]
+					)
+				)
 	elif world.front != null:
 		var troops := _troops(world)
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:

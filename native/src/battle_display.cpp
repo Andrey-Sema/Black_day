@@ -155,7 +155,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["reserve_ruse"] = w.tick > 0 && d.wave.reserve_at > 0;
 		}
 		if (!d.barn.armed) {
-			out["drill_planned"] = d.drill.kind >= 0;
+			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies;
+			out["shield_planned"] = d.drill.bulwark_rallies > 0;
 			out["captain_id"] = d.drill.captain;
 			out["escort_id"] = d.drill.escort;
 		}

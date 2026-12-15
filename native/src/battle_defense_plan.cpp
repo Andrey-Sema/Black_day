@@ -421,6 +421,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
+			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
 			!(opening && (shape == 2 || shape == 8)) && !(d.veteran.reserve_delay && shape == 8)))) return false;
 	if (!d.waves) purchases(*this,d);
 	else {
@@ -490,9 +491,13 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++squads;
 			spent += r.troops[SAPPER];
 			if (slot == main) {
-				const double distance = 140+45+(shape==4 ? 121 : 0);
-				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
-				const auto point = vec(edge+60-900+8+distance-140,y);
+				// AttackPlan.place applies the specialist's role offset in
+				// every drill. COLUMN keeps the hire's 114 px lead; the
+				// first echelon file is two files left of centre.
+				const double distance = (shape ? 140 : 114)+45+(shape==4 ? 121 : 0);
+				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)
+						- (shape==3 ? 2*150*0.7 : 0);
+				const auto point = shape ? vec(edge+60-900+8+distance-140,y) : entry(vec(first+distance,y));
 				entries.push_back({false,SAPPER,main,point,first+distance,0,-1,true});
 				++formed;
 			} else {
@@ -586,7 +591,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			++formed;
 			const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
 			const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
-			entries.push_back({false,kind,main,point,first+depth,0,-1,shape!=0});
+			entries.push_back({false,kind,main,point,first+depth,0,-1,true});
 			++squads;
 		}
 		if (d.extra && limit-spent >= *std::min_element(r.troops.begin(),r.troops.end())) return false;
