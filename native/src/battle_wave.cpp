@@ -232,7 +232,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.horde) company_tail += d.ashwatch ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
+		if (d.horde) company_tail += (d.ashwatch || d.snowbound) ? 7 : 4; // wight, war officer, tunnel and frenzy replace six imperial fields
 		else if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
 		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
@@ -261,7 +261,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = (!d.horde || d.ashwatch) && !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
+		const bool has_barn = (!d.horde || d.ashwatch || d.snowbound) && !d.crown && !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.rain_company());
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -476,7 +476,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			evac.required = count(16,1);
 			d.visibility = read(1,0.01);
 			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-					d.visibility >= 1 || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+					(d.snowbound ? d.visibility != 1.0 : d.visibility >= 1) || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;

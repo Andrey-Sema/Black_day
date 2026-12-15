@@ -476,3 +476,105 @@ func test_ashwatch_fog_and_mixed_pair() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_snowbound_civilians_and_frozen_moat() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "snowbound_road")
+	var expected := _story_profile(db, "snowbound_road")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 49334)
+	assert_eq(w.commander.escalation, 27)
+	assert_eq(w.siege.incidents.barn_gold, 1454)
+	assert_eq(w.front.layout, "hill")
+	assert_eq(w.front.visibility(), 1.0)
+	assert_eq(w.front.faction_id, "horde")
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "winter"
+	w.siege.incidents.barn_gold = 0
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 1454
+	for mission: String in ["dawn_outwork", "ferrymen_bank"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Snowbound Road not admitted")
+		return
+	var frozen: SiegeTrap
+	for trap: SiegeTrap in w.siege.traps.values():
+		if trap.profile.mode == &"moat":
+			frozen = trap
+	if frozen == null:
+		fail("Missing winter moat")
+		return
+	var crossed := false
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Snowbound Road mismatch at tick %d" % tick)
+			return
+		if not crossed and not frozen.spent and tick % 5 == 0:
+			for u: SimUnit in w.units:
+				if (
+					u.team == 1
+					and u.z <= 0.0
+					and u.hp > 0
+					and not u.def.has_tag(&"sapper")
+					and u.pos.distance_to(frozen.position) < frozen.profile.reach - 5.0
+				):
+					assert_true(u.slow_until <= tick)
+					assert_eq(frozen.ready_at, 0)
+					crossed = true
+					break
+		match tick:
+			1:
+				assert_eq(w.commander.spent, 6455)
+				assert_eq(w.commander.west_spent, 3155)
+				assert_eq(w.commander.captain_kinds, [&"war_captain", &"war_captain"])
+				for id: int in [15, 17]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+				assert_eq(w.get_squad(26).assault_lane, 11)
+			520:
+				assert_eq(w.front.evacuated, 5)
+			598:
+				assert_eq(w.front.evacuated, 15)
+			600:
+				assert_eq(w.front.evacuated, 16)
+			686:
+				assert_eq(w.commander.spent, 13965)
+				assert_eq(w.commander.west_spent, 5380)
+				assert_eq(w.get_squad(74).assault_lane, 5)
+			1267, 1268, 1387, 1388, 1500:
+				var digger := w.get_squad(26)
+				assert_eq(digger.tunnel_ready, 0 if tick < 1268 else 1388)
+				assert_eq(digger.tunnel_open, tick >= 1388)
+				assert_false(w.get_squad(74).tunnel_open)
+				if tick == 1500:
+					assert_true(digger.anchor.x < 1121.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_true(crossed)
+	assert_eq(w.tick, 1722)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("raised"))
+	assert_false(r.barn_taken as bool)
+	assert_eq(r.evacuated, 16)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

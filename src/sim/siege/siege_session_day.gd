@@ -112,13 +112,14 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
-	if rebuilt and state.story_id in ["dawn_outwork", "ashwatch_pass"]:
+	var horde := {"dawn_outwork": 26, "snowbound_road": 27, "ashwatch_pass": 29}
+	if rebuilt and state.story_id in horde:
 		pilot = (
 			state.day == 1
 			and source.front != null
 			and source.front.faction_id == "horde"
 			and source.commander != null
-			and source.commander.escalation == (29 if state.story_id == "ashwatch_pass" else 26)
+			and source.commander.escalation == horde[state.story_id]
 			and SiegeSession.Defense.Orchard.company_profile(source)
 			and source.siege != null
 			and source.siege.ring_turrets != null
