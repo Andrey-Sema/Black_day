@@ -11,6 +11,8 @@ using P = DefensePlan;
 using M = BattleMachine;
 
 bool NativeSiegeSession::Core::wave_setup(const F &p) {
+	w.pressure.enabled = true;
+	w.pressure.front = map.x;
 	auto &d = defense;
 	auto &q = d.rules;
 	const auto n = q.types;
@@ -195,7 +197,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (sample%100 < chance) return false;
 	}
 	if (d.veteran.enabled) {
-		if (p.size()-at != 5+d.wave_count || d.wave_count != 3 || d.oaths || d.day != 1) return false;
+		const auto tail = p.size()-at-5-d.wave_count;
+		if ((tail != 0 && tail != 6) || d.wave_count != 3 || d.oaths || d.day != 1) return false;
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
 		v.care = count(10000,1);
@@ -203,6 +206,20 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.sappers = count(8);
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
+		if (tail) {
+			// Optional veteran extension. Do not accept an armed purse
+			// or a reserve whose release overlaps the next wave.
+			d.barn.gold = count(10000,1);
+			const auto x = read(100000,-100000), y = read(100000,-100000);
+			d.barn.point = vec(x,y);
+			d.barn.reach = read(1000,1);
+			d.barn.armed = false;
+			v.reserve_percent = count(80,1);
+			v.reserve_delay = count(10000,1);
+			if (!map.bounds.has_point(d.barn.point) || x <= map.x+map.half+200 ||
+					v.reserve_delay >= q.interval*100/q.speed ||
+					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return false;
+		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
 	} else if (d.sortie.enabled) {
@@ -293,8 +310,40 @@ bool NativeSiegeSession::Core::deploy_opening() {
 	d.split.origin = plan.main;
 	d.split.target = plan.split_lane;
 	d.next = plan.next_wave;
+	if (plan.reserve_at) d.veteran.last_release_at = plan.reserve_at;
 	w.siege_rules.engine_rate += plan.rate;
 	return deploy_groups(plan.entries,true);
+}
+
+// AssaultRuses._release evaluates the live wall using the loss sample
+// from this wave. No formation, commander re-roll, or free aid notification.
+bool NativeSiegeSession::Core::release_reserve() {
+	auto &d = defense;
+	auto &plan = d.wave;
+	if (!plan.reserve_gold || w.tick < plan.reserve_at) return true;
+	const auto lane = plan.weakest(d,w,map,true);
+	const auto limit = d.spent+plan.reserve_gold;
+	plan.reserve_gold = 0;
+	if (lane < 0) return true;
+	const auto edge = map.bounds.get_end().x-60.0;
+	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
+	const auto y = map.front[size_t(lane)].middle();
+	constexpr int kinds[] = {P::SWORD,P::CROSSBOW,P::SWORD};
+	std::vector<P::Entry> groups;
+	for (int i=0; i<12; ++i) {
+		int pick = -1;
+		for (int j=0; j<3; ++j) {
+			const auto kind = kinds[(i+j)%3];
+			if (d.spent+d.rules.troops[kind] <= limit) { pick = kind; break; }
+		}
+		if (pick < 0) break;
+		d.spent += d.rules.troops[size_t(pick)];
+		const auto point = vec(map.x+map.half+300.0+80.0*(i/3),y+110.0*(i%3-1))
+				.clamp(map.bounds.position,map.bounds.get_end());
+		const auto entry = vec(std::min(edge,point.x+shift),point.y);
+		groups.push_back({false,pick,lane,entry,point.x,0,-1});
+	}
+	return deploy_groups(groups,false,false);
 }
 
 bool NativeSiegeSession::Core::aid_groups() {
@@ -330,7 +379,7 @@ bool NativeSiegeSession::Core::aid_groups() {
 	return true;
 }
 
-bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered) {
+bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce) {
 	auto &d = defense;
 	const auto &plan = d.wave;
 	const auto start = w.squads.size();
@@ -401,7 +450,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			a.hp = a.max_hp = a.max_hp*d.bonus_hp/100;
 		}
 	}
-	if (w.squads.size()>start && (!ordered || d.waves>1))
+	if (announce && w.squads.size()>start && (!ordered || d.waves>1))
 		talk.note(ordered ? w.squads.size()-1 : start,NativeTalk::REINFORCE);
 	return true;
 }

@@ -97,7 +97,8 @@ private:
 		NativeDefense defense;
 		bool wave_setup(const F &p);
 		bool deploy_opening();
-		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered);
+		bool release_reserve();
+		bool deploy_groups(const std::vector<DefensePlan::Entry> &entries, bool ordered, bool announce = true);
 		bool aid_groups();
 		void move_column(size_t i, bool decide);
 		bool carried(BattleMachine &m);

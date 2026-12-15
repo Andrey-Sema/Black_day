@@ -38,7 +38,7 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			if not list.has(kind):
 				list.append(kind)
 	var inc := world.siege.incidents
-	if inc != null and inc.barn_gold and not inc.barn_bandits:
+	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
 		list.append(&"drill_captain")
 	return list
 
@@ -191,7 +191,12 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	for kind in _troops(world):
 		if (
 			kind not in SiegeSession.ADMITTED
-			and not (inc.barn_gold and kind in [&"life_mage", &"wight", &"drill_captain"])
+			and not (
+				inc.barn_gold
+				and not _veteran(world)
+				and kind in [&"life_mage", &"wight", &"drill_captain"]
+			)
+			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
 			and not (
@@ -341,7 +346,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	out.append(d.rules.decoy_ticks)
 	out.append(d.rules.decoy_distance)
 	out.append(d.rules.decoy_sweep)
-	if inc.barn_gold:
+	if inc.barn_gold and not _veteran(world):
 		# Optional tail. Old v22 owners reject additional input rather than
 		# ignoring an armed purse. No visitor, payout or tick is predicted.
 		out.append_array(
@@ -413,6 +418,21 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		)
 		for wave in d.wave_count:
 			out.append(hash([world.rng_seed, wave, "split"]))
+		if inc.barn_gold:
+			if inc.barn_bandits or d.escalation != 7:
+				return PackedFloat64Array()
+			out.append_array(
+				PackedFloat64Array(
+					[
+						inc.barn_gold,
+						inc.barn_spot.x,
+						inc.barn_spot.y,
+						rules.barn_reach,
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks
+					]
+				)
+			)
 	elif world.front != null:
 		var troops := _troops(world)
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:

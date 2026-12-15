@@ -498,6 +498,8 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			const auto &drill = c.defense.drill;
 			const bool alive = drill.captain > 0 && !w.squads[size_t(drill.captain-1)].members.empty();
 			put({drill.kind >= 0 && w.tick > 0, alive ? drill.captain : -1, alive ? drill.escort : -1});
+			if (c.defense.veteran.reserve_delay)
+				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
 		}
 		for (size_t i = 0; i < w.squads.size(); ++i) {
 			const auto &s = w.squads[i];

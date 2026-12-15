@@ -707,6 +707,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 				w.combat.smoke_until = w.tick + 7*20;
 			}
 		}
+		if (!release_reserve()) { w.aborted = true; return false; }
 		// CampWorks.update precedes reinforcements and reads the live camp;
 		// the raid cannot use an asleep infirmary.
 		if (!defense.raid && defense.waves && defense.dressing_period && w.tick % defense.dressing_period == 0) {

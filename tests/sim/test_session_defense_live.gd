@@ -30,11 +30,9 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
-	elif mission in ["pale_bridge", "needle_fort"]:
+	elif mission in ["pale_bridge", "needle_fort", "ash_citadel"]:
 		const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
-		scene._story.profile.completed = PackedStringArray(
-			Veteran.NEEDLE if mission == "needle_fort" else Veteran.ROUTE
-		)
+		scene._story.profile.completed = PackedStringArray(Veteran.predecessors(mission))
 	elif mission == "iron_pass":
 		var route := preload("res://tests/sim/test_session_defense_iron.gd").ROUTE
 		scene._story.profile.completed = PackedStringArray(route)
@@ -215,7 +213,14 @@ func test_needle_fort_scene_and_checkpoint() -> void:
 	await frames(3)
 
 
-func _campaign_checkpoint(mission: String, terminal: int) -> void:
+func test_ash_citadel_pending_reserve_checkpoint() -> void:
+	await _open(true, "ash_citadel")
+	await _campaign_checkpoint("Ash Citadel", 2274, 1045)
+	scene.queue_free()
+	await frames(3)
+
+
+func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) -> void:
 	var sim := scene.runner
 	var w := scene.world
 	if not NativeBridge.enabled or not NativeBridge.available():
@@ -225,7 +230,7 @@ func _campaign_checkpoint(mission: String, terminal: int) -> void:
 		fail(mission + " not admitted")
 		return
 	var start := SimPathProbe.sample(w)
-	sim.start(1400)
+	sim.start(checkpoint)
 	scene._save_battle()
 	await _frames(3)
 	var path := BattleSave.story_path(PROFILE)
@@ -235,7 +240,12 @@ func _campaign_checkpoint(mission: String, terminal: int) -> void:
 		return
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
-	assert_eq(w.cpp_ticks, 1400)
+	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Ash Citadel":
+		assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.RESERVE)
+		assert_eq(w.commander.ruses.reserve_gold, 652)
+		assert_eq(w.commander.ruses.reserve_at, 1046)
+		assert_eq(w.commander.spent, 3620)
 	if mission == "Needle Fort":
 		assert_eq(w.siege.ring_turrets.towers.size(), 7)
 		assert_eq(w.siege.catapult_quota.fielded, 1)

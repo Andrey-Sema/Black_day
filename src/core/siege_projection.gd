@@ -348,6 +348,18 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 				or not p.get("escort_id") is int
 			):
 				return false
+			if d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
+				if (
+					not p.get("ruse_at") is int
+					or not p.get("ruse_gold") is int
+					or not p.get("reserve_ruse") is bool
+				):
+					return false
+				d.ruses.reserve_gold = p.ruse_gold
+				d.ruses.reserve_at = p.ruse_at
+				d.ruses.kind = (
+					AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE
+				)
 			if p.drill_planned and p.tick > 0:
 				d.captain_assault = 0
 				d.captain_kinds.assign([&"drill_captain"])

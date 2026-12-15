@@ -149,6 +149,11 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.veteran.reserve_delay) {
+			out["ruse_gold"] = w.tick ? d.wave.reserve_gold : 0;
+			out["ruse_at"] = d.veteran.last_release_at;
+			out["reserve_ruse"] = w.tick > 0 && d.wave.reserve_at > 0;
+		}
 		if (!d.barn.armed) {
 			out["drill_planned"] = d.drill.kind >= 0;
 			out["captain_id"] = d.drill.captain;

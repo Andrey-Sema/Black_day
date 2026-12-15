@@ -37,17 +37,20 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
 	):
 		return false
-	if rebuilt and state.story_id in ["pale_bridge", "needle_fort"]:
-		var second := state.story_id == "needle_fort"
+	const VETERANS := {
+		"pale_bridge": Vector2i(1, 5), "ash_citadel": Vector2i(2, 7), "needle_fort": Vector2i(2, 11)
+	}
+	if rebuilt and VETERANS.has(state.story_id):
+		var route: Vector2i = VETERANS[state.story_id]
 		pilot = (
 			state.day == 1
 			and source.commander != null
-			and source.commander.escalation == (11 if second else 5)
+			and source.commander.escalation == route.y
 			and source.front == null
 			and source.commander.difficulty == AssaultDirector.Difficulty.VETERAN
 			and source.siege != null
 			and source.siege.ring_turrets != null
-			and source.siege.ring_turrets.act_id == (2 if second else 1)
+			and source.siege.ring_turrets.act_id == route.x
 		)
 	if rebuilt and state.story_id == "iron_pass":
 		pilot = (

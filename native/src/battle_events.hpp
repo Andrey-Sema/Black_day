@@ -500,6 +500,10 @@ private:
 		if (bs.guard_until > w.tick) amount = positive(rounded(double(amount) * rules.guard_damage_factor));
 		amount = positive(amount * 100 / std::max<int64_t>(10, 100 + bs.drill.guard_percent) - bs.drill.armor);
 		if (bs.spirit.role == BattleSpirit::CAPTAIN) amount = positive(amount * rules.hero_ward / 100);
+		if (w.pressure.enabled && b.team == 1 && !(def(b).tags & FLYER) && b.z == 0 &&
+				b.position.x > w.pressure.front && amount > 0 && amount < b.hp &&
+				b.position.distance_squared_to(from) >= 144*144)
+			w.pressure.observe(b,amount,w.tick);
 		b.hp = std::max<int64_t>(0, b.hp - amount);
 		if (b.hp) return;
 		b.alive = false;
