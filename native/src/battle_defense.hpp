@@ -164,8 +164,9 @@ struct NativeDefense {
 	// Keep the objective independent of the faction's drill and purchases:
 	// a refugee column need not be defended by the baronial roster.
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
-	bool imperial_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
-	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false; // faction is independent of the well objective
+	int64_t civilian_tail() const { return hollow ? 3 : 2; } // civilians precede optional risen and the ring emitter
+	bool company_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
+	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
 	bool rain_company() const { return sluice || bell; }
 	bool gate_survives(const BattleState &w) const {

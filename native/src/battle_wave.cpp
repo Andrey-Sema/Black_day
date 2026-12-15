@@ -79,7 +79,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		auto &evac = d.evacuation;
 		evac.type = count(int64_t(roster.size())-1);
 		evac.morale = count();
-		if (!ok || evac.type != int64_t(roster.size())-2 || roster[size_t(evac.type)].team ||
+		// The optional summon template is between the civilians and the ring emitter.
+		const int64_t tail = d.civilian_tail();
+		if (!ok || int64_t(roster.size()) < tail || evac.type != int64_t(roster.size())-tail || roster[size_t(evac.type)].team ||
 				roster[size_t(evac.type)].size != 8 || w.definitions[size_t(evac.type)].tags) return false;
 		w.definitions[size_t(evac.type)].tags |= BattleEvents::CIVILIAN;
 	}
@@ -232,11 +234,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		int company_tail = 6+12+6+2+17;
 		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
+		else if (d.reed) company_tail += 3+4+4-6; // crossing, two officer types and summons replace the six standard fields.
 		else if (d.fen) company_tail += 1+3+2+(d.sunken ? 6-5 : 0); // A six-field camp replaces the five war-captain fields.
 		else if (d.well.enabled) company_tail += d.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
-		else if (d.imperial_evacuation()) company_tail += 3;
+		else if (d.company_evacuation()) company_tail += 3;
 		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
@@ -250,7 +253,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!water.braided_ford() || water.primary_gate() != q.gate) return false;
 		} else if (d.well.inland) {
 			if (water.active()) return false;
-		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.imperial_evacuation()) {
+		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.company_evacuation()) {
 			const bool valid = (d.cargo || d.well.enabled || d.sworn_marshal()) ? water.palisade_port() :
 					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
 			if (!valid || water.primary_gate() != q.gate) return false;
@@ -314,7 +317,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// The Hollow Host rolls shield, drill and war in that order.
 				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
 			}
-			if (d.hollow) {
+			if (d.reed) {
+				if (group.count != 4 || group.picks != std::array<int,4>{0,0,0,2}) return false;
+			} else if (d.hollow) {
 				const int first = d.sunken || d.rain_company() ? 2 : d.fen ? 0 : 1;
 				if (group.count != 2 || group.picks[0] != first || group.picks[1] != (d.sunken ? 2 : 1)) return false;
 			} else if (d.bridge || d.cargo || d.well.inland) {
@@ -324,7 +329,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				if (group.count != 2 || group.picks[0] != expect || group.picks[1] != expect) return false;
 			} else if (d.ferry) {
 				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return false;
-			} else if (d.imperial_evacuation()) {
+			} else if (d.company_evacuation()) {
 				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return false;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
@@ -433,7 +438,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (d.rain_company()) {
 			w.combat.rain_misfire = read(1);
-		} else if (d.dark_ford || d.fen) {
+		} else if (d.dark_ford || (d.fen && !d.reed)) {
 			if (d.sunken && !field_camp()) return false;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
@@ -460,7 +465,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				w.combat.wind_share = read(1);
 			}
 		}
-		if (d.imperial_evacuation()) {
+		if (d.company_evacuation()) {
 			auto &evac = d.evacuation;
 			evac.crossing = read(100000,1);
 			evac.required = count(16,1);
@@ -503,7 +508,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				first.cost = cost;
 				if (d.sunken || d.rain_company()) first.bulwark_rallies = rallies;
 			}
-			if (d.sunken) {
+			if (d.reed) {
+				// The first three positions use the same drill template, but
+				// retain distinct payments, escort IDs and survival state.
+				auto &slots = d.company.slots;
+				slots[1] = slots[2] = slots[0];
+				auto &shield_officer = slots[3];
+				shield_officer = drill;
+				shield_officer.kind = count(n-1);
+				shield_officer.cost = count(10000,1);
+				shield_officer.bulwark_rallies = rallies;
+				if (!ok || shield_officer.kind != n-1 || d.troops.back().type < 0) return false;
+				auto &unit = w.definitions[size_t(d.troops.back().type)];
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				unit.tags |= BattleEvents::DRILL;
+			} else if (d.sunken) {
 				// Copy the template, not the identity assigned later on purchase.
 				d.company.slots[1] = d.company.slots[0];
 			} else {

@@ -166,6 +166,25 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Reed Refuge":
+		assert_eq(w.front.evacuated, 5)
+		assert_eq(w.front.evacuated, replayed.front.evacuated)
+		for at: int in [600, 686]:
+			sim.start(at - w.tick)
+			sim.collect()
+			await _frames(1)
+			for tick in range(replayed.tick, at):
+				replayed.step()
+			assert_eq(w.front.evacuated, 16)
+			assert_eq(w.front.evacuated, replayed.front.evacuated)
+		for world: SimWorld in [w, replayed]:
+			assert_eq(
+				world.commander.captain_kinds,
+				[&"drill_captain", &"drill_captain", &"drill_captain", &"shield_captain"]
+			)
+			for id: int in [15, 17, 59, 61]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
 	if mission == "The Drowned Road":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.raised, 0)

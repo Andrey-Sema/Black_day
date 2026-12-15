@@ -175,3 +175,7 @@ func test_orchard_live_second_retinue_and_reserve() -> void:
 
 func test_drowned_road_live_pair_and_summon() -> void:
 	await _play_day("fen_sunken_road", "The Drowned Road", 3452, 1159)
+
+
+func test_reed_live_columns_and_officers() -> void:
+	await _play_day("reed_refuge", "Reed Refuge", 3419, 520)
