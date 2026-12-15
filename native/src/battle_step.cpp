@@ -202,7 +202,7 @@ int64_t NativeSiegeSession::Core::target_squad(size_t i, bool lost) {
 	const auto &d = roster[size_t(a.def_id)];
 	const double width = s.wall_section < 0 ? double(o.files) * formation_spacing(i,d) :
 			double(std::min(o.files, o.wall_files)) * o.wall_spacing;
-	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? (d.sight + width + (s.wall_section >= 0 ? wall_reach : 0)) * defense.evacuation.visibility : 160.0;
+	const double reach = (ranged || !o.stance || o.seeking || o.patrol || o.wave.lane >= 0) ? (d.sight + width + (s.wall_section >= 0 ? wall_reach : 0)) * defense.visibility : 160.0;
 	if (w.combat.morale) return weighted_target(i, reach, ranged, lost);
 	double best = reach * reach;
 	int64_t chosen = -1;
@@ -848,7 +848,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (s.members.empty()) continue;
 			const auto &o = orders[i];
 			const auto &d = roster[size_t(w.actors[size_t(s.members.front().id-1)].def_id)];
-			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct);
+			turn.sweep(i,d.sight,o.target >= 0 || o.focus >= 0 || o.marching || o.seeking || o.direct,defense.active);
 		}
 		turn.advance();
 	}

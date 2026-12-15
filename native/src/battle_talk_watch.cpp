@@ -83,7 +83,7 @@ void TalkTurn::watch() {
 	}
 }
 
-void TalkTurn::sweep(size_t i, double sight, bool busy) {
+void TalkTurn::sweep(size_t i, double sight, bool busy, bool defending) {
 	const auto &s = w.squads[i];
 	auto &a = t.speakers[i];
 	if ((w.tick+s.key.id)%r.sweep || s.routed || s.members.empty()) return;
@@ -120,7 +120,11 @@ void TalkTurn::sweep(size_t i, double sight, bool busy) {
 	} else if (w.tick < 800 && once(T::SAID_WAITING) && t.roll(100) < 25) t.note(i,T::WAITING);
 	if (!s.team && !(a.flags & T::SEEN_ENGINE)) {
 		for (const auto &m : w.machines) {
-			if (m.action == BattleMachine::CAMP || m.phase >= BattleMachine::SPENT || m.position.distance_to(s.anchor) > 520) continue;
+			// TalkWatch observes every active machine in a defense,
+			// including the enemy camp tents. Do not include the attacker's
+			// own imported field structures on the expedition path.
+			if ((!defending && m.action == BattleMachine::CAMP) || m.phase >= BattleMachine::SPENT ||
+					m.position.distance_to(s.anchor) > 520) continue;
 			a.flags |= T::SEEN_ENGINE;
 			t.note(i,T::ENGINES);
 			break;

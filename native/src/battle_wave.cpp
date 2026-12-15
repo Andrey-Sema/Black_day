@@ -210,12 +210,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	};
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
-		const int company_tail = 6+12+6+2+17+(d.bridge ? 1 : d.gates ? 2 : d.harbor() ? 3 : 0);
+		const int company_tail = 6+12+6+2+17+(d.bridge ? 1 : d.gates ? 2 : d.imperial_evacuation() ? 3 : 0);
 		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
-		} else if (d.gates || d.harbor()) {
-			if (!(d.bridge ? water.braided_ford() : water.coastal_river()) || water.primary_gate() != q.gate) return false;
+		} else if (d.gates || d.imperial_evacuation()) {
+			if (!((d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river()) || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
 		// A bridge has no optional purse packet. Do not read captain RNG
 		// as a barn, or invent a zero-value objective at the origin.
@@ -275,10 +275,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
 			if (d.bridge) {
-				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 0) return false;
+				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.gates) {
 				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;
-			} else if (d.harbor()) {
+			} else if (d.ferry) {
+				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return false;
+			} else if (d.imperial_evacuation()) {
 				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return false;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
@@ -385,19 +387,23 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (d.bridge) {
+		if (d.dark_ford) {
+			// Sight, not a wet weapon roll. No refugee packet on this map.
+			d.visibility = read(1,0.01);
+			if (d.visibility >= 1) return false;
+		} else if (d.bridge) {
 			w.combat.rain_misfire = read(1);
 		} else if (d.gates) {
 			w.combat.wind_max = read(200);
 			w.combat.wind_share = read(1);
 		}
-		if (d.harbor()) {
+		if (d.imperial_evacuation()) {
 			auto &evac = d.evacuation;
 			evac.crossing = read(100000,1);
 			evac.required = count(16,1);
-			evac.visibility = read(1,0.01);
+			d.visibility = read(1,0.01);
 			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-					evac.visibility >= 1 || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+					d.visibility >= 1 || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;
@@ -449,7 +455,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			evac.required = count(16,1);
 			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165) return false;
 		}
-		evac.visibility = read(1,0.01);
+		d.visibility = read(1,0.01);
 		evac.terror = count(10000,1);
 		if (q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		d.dressing_period = count(10000,1);

@@ -379,7 +379,7 @@ static func start_expedition(source: SimWorld, generation: int) -> SiegeSession:
 
 
 ## The two-front trial accepts a single supported gameplay command per day
-## tick: a gate or grate, MOUNT [squad, section, 0], courtyard MOVE or fire mode.
+## tick: gate/grate, MOUNT, fire mode, courtyard MOVE or a captain’s open-ford barn ride.
 static func start_defense(source: SimWorld, generation: int) -> SiegeSession:
 	return _begin_defense(source, generation, false)
 

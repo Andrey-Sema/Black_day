@@ -50,6 +50,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"saltbreak_pier",
 			"harbor_refuge",
 			"tarn_bridge",
+			"floodgate_watch",
+			"ferrymen_bank",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -263,6 +265,42 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_ferry_live_barn_ride() -> void:
+	await _open(true, "ferrymen_bank")
+	await _campaign_checkpoint("Ferrymen Bank", 1838, 585)
+	scene.queue_free()
+
+
+func _ride_to_barn() -> void:
+	var sim := scene.runner
+	var w := scene.world
+	var ids := PackedInt32Array([10])
+	var barn := w.siege.incidents.barn_spot
+	assert_eq(w.get_squad(10).def.id, &"captain")
+	assert_false(scene._submit_order(MoveCommand.create(1, ids, barn)))
+	scene.call("_submit", SiegeCommand.create(1, A.OPEN_GATE, 9))
+	sim.start(1)
+	sim.collect()
+	await _frames(1)
+	assert_false(scene._submit_order(MoveCommand.create(2, PackedInt32Array([5]), barn)))
+	assert_false(scene._submit_order(MoveCommand.create(2, ids, barn + Vector2(1, 0))))
+	scene.call("_submit", MoveCommand.create(2, ids, barn))
+	sim.start(583)
+	sim.collect()
+	await _frames(1)
+	assert_eq(w.tick, 584)
+	assert_false(w.siege.incidents.barn_taken)
+	assert_eq(w.supplies.found_gold, 0)
+	assert_eq(scene.replay.commands.size(), 2)
+	assert_eq(sim.live.owner.frame().commands, 2)
+
+
+func test_watch_live_gate() -> void:
+	await _open(true, "floodgate_watch")
+	await _campaign_checkpoint("Floodgate Watch", 1669, 926)
+	scene.queue_free()
+
+
 func test_bridge_live_gate() -> void:
 	await _open(true, "tarn_bridge")
 	await _campaign_checkpoint("Tarn Bridge", 1585, 700)
@@ -375,7 +413,9 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		fail(mission + " not admitted")
 		return
 	var start := SimPathProbe.sample(w)
-	sim.start(checkpoint)
+	if mission == "Ferrymen Bank":
+		await _ride_to_barn()
+	sim.start(checkpoint - w.tick)
 	scene._save_battle()
 	await _frames(3)
 	var path := BattleSave.story_path(PROFILE)
@@ -387,6 +427,14 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Ferrymen Bank":
+		assert_true(w.siege.incidents.barn_taken)
+		assert_eq(w.supplies.found_gold, 1004)
+		assert_eq(w.front.evacuated, 12)
+		assert_eq(replayed.front.evacuated, w.front.evacuated)
+		assert_true(replayed.siege.incidents.barn_taken)
+		assert_eq(replayed.supplies.found_gold, w.supplies.found_gold)
+		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"shield_captain"])
 	if mission == "Tarn Bridge":
 		assert_eq(w.siege.incidents.barn_gold, 0)
 		assert_false(w.siege.incidents.barn_taken)
@@ -403,7 +451,14 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			var captain := w.get_squad(id)
 			assert_eq(captain.escort_id, id - 1)
 			assert_eq(captain.escort_id, replayed.get_squad(id).escort_id)
-	if mission == "Saltbreak Pier":
+	if mission == "Floodgate Watch":
+		assert_false(w.commander.raid)
+		assert_eq(w.front.weather, "night")
+		assert_eq(replayed.get_squad(6).target_squad_id, -1)
+		assert_eq(w.get_squad(6).target_squad_id, replayed.get_squad(6).target_squad_id)
+		assert_false(w.siege.incidents.barn_taken)
+		assert_eq(w.siege.incidents.barn_gold, 0)
+	if mission == "Saltbreak Pier" or mission == "Floodgate Watch":
 		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0]))
 		for id: int in [15, 17]:
 			var captain := w.get_squad(id)
@@ -516,7 +571,10 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_eq(verdict.sim_path, "cpp")
 	assert_eq(verdict.sim_cpp_ticks, terminal)
-	if mission == "Harbor Refuge":
+	if mission == "Ferrymen Bank":
+		assert_true(w.siege.incidents.barn_taken)
+		assert_eq(w.supplies.found_gold, 1113)
+	if mission in ["Harbor Refuge", "Ferrymen Bank"]:
 		assert_eq(w.front.evacuated, 16)
 	if mission == "Iron Pass":
 		assert_true(w.player_captain_fell)
