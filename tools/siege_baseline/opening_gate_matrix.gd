@@ -23,14 +23,16 @@ func _initialize() -> void:
 		return
 	var args := OS.get_cmdline_user_args()
 	var missions := MAPS.duplicate()
-	if args == PackedStringArray(["--through-bell"]):
+	if args == PackedStringArray(["--through-drum"]):
+		missions.append_array(["ash_citadel", "bellfoundry", "torch_vale", "drum_keep"])
+	elif args == PackedStringArray(["--through-bell"]):
 		missions.append_array(["ash_citadel", "bellfoundry"])
 	elif args == PackedStringArray(["--include-ash"]):
 		missions.append("ash_citadel")
 	elif args == PackedStringArray(["--ash-only"]):
 		missions.assign(["ash_citadel"])
 	elif not args.is_empty():
-		printerr("Use --include-ash, --ash-only or --through-bell")
+		printerr("Use --include-ash, --ash-only --through-bell or --through-drum")
 		quit(2)
 		return
 	var db := GameDB.load_default(20)
