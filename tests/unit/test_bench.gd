@@ -165,3 +165,18 @@ func _csv_cells(line: String) -> PackedStringArray:
 			current += character
 	cells.append(current)
 	return cells
+
+
+func test_batched_ticks_stop_at_the_boundary_and_finish_after_it_moves() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var world := SimWorld.new(db, 3, Rect2(-500, -500, 1000, 1000))
+	var runner := SimRunner.new(world, false)
+	runner.schedule(5)
+	runner.start_due(3)
+	assert_eq(world.tick, 3, "the batch ends at the sampling boundary")
+	assert_eq(runner.backlog(), 2, "due ticks survive the phase switch")
+	runner.start_due(3)
+	assert_eq(world.tick, 3, "an unchanged boundary still holds")
+	runner.start_due()
+	assert_eq(world.tick, 5, "uncapped playback uses the remainder")
+	assert_eq(runner.backlog(), 0, "no due ticks remain")

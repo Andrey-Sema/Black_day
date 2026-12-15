@@ -484,7 +484,7 @@ func _on_frame_pre_draw() -> void:
 	if _review.frame_history != null:
 		_review.frame_history.pre_draw()
 	if runner != null:
-		runner.start_due()
+		runner.start_due(_bench.tick_dispatch_limit() if _bench != null else -1)
 
 
 ## Debug heading suffix: how many frames skipped the world while a job overran.

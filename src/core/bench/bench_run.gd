@@ -229,7 +229,19 @@ func _process(_delta: float) -> void:
 	# process frames but may never receive that signal. Start only here,
 	# after reads, before the scene's own _process (priority -100).
 	if _qa_headless and runner != null:
-		runner.start_due()
+		runner.start_due(tick_dispatch_limit())
+
+
+## Neither A nor B may batch across a measured boundary when rendering is slow.
+func tick_dispatch_limit() -> int:
+	match state:
+		State.SKIP:
+			return config.skip_to_tick
+		State.WARMUP:
+			return _battle_from
+		State.BATTLE:
+			return _battle_from + config.measure_ticks()
+	return -1
 
 
 func _trace_progress(runner: SimRunner, now: int) -> void:
