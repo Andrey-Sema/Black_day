@@ -185,10 +185,11 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			for id: int in [15, 17, 59, 61]:
 				assert_eq(world.get_squad(id).escort_id, id - 1)
 				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
-	if mission in ["Dawn Outwork", "Ashwatch Pass", "Snowbound Road"]:
+	if mission in ["Dawn Outwork", "Ashwatch Pass", "Snowbound Road", "Burnt Gatehouse"]:
 		var fog := mission == "Ashwatch Pass"
 		var snow := mission == "Snowbound Road"
-		var opens := 1388 if snow else 1459 if fog else 1460
+		var burnt := mission == "Burnt Gatehouse"
+		var opens := 1389 if burnt else 1388 if snow else 1459 if fog else 1460
 		for at: int in [opens - 120, opens - 1, opens, 1500]:
 			if w.tick < at:
 				sim.start(at - w.tick)
@@ -202,16 +203,23 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 				assert_eq(digger.tunnel_ready, opens)
 				assert_eq(digger.tunnel_open, at >= opens)
 				assert_eq(digger.anchor, replayed.get_squad(26).anchor)
-				var other := world.get_squad(74 if snow else 61 if fog else 72)
+				var other := world.get_squad(60 if burnt else 74 if snow else 61 if fog else 72)
 				assert_eq(other.assault_lane, 11 if fog else 5)
 				assert_eq(other.tunnel_ready, 0)
 			if snow:
 				assert_eq(w.front.evacuated, 16)
+			if burnt:
+				assert_eq(w.siege.fortress.gates[3].hp, 0)
 			if at == opens - 120:
 				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
 				assert_empty(sim.live.take_display(w))
 				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
-		assert_true(w.get_squad(26).anchor.x < (1121.0 if snow else 1157.0 if fog else 1170.0))
+		assert_true(
+			(
+				w.get_squad(26).anchor.x
+				< (1091.0 if burnt else 1121.0 if snow else 1157.0 if fog else 1170.0)
+			)
+		)
 	if mission == "Crown Gate":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.visibility(), 0.71)

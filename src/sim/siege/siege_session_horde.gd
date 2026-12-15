@@ -9,6 +9,30 @@ static func allowed(front: Battlefront, kind: StringName) -> bool:
 	)
 
 
+static func profile(f: Battlefront, escalation: int) -> bool:
+	if escalation == 28:
+		return (
+			f.terrain == "plain"
+			and f.layout == "double"
+			and f.weather == "wind"
+			and f.objective == "gates"
+		)
+	if escalation == 27:
+		return (
+			f.terrain == "pass"
+			and f.layout == "hill"
+			and f.objective == "evacuate"
+			and f.weather == "winter"
+		)
+	return (
+		escalation in [26, 29]
+		and f.terrain == "pass"
+		and f.layout == "hill"
+		and f.objective == "hold"
+		and f.weather == ("fog" if escalation == 29 else "clear")
+	)
+
+
 static func fits(w: SimWorld) -> bool:
 	var f := w.front
 	return (
@@ -41,7 +65,7 @@ static func append(w: SimWorld, troops: Array[StringName], out: PackedFloat64Arr
 			]
 		)
 	)
-	if w.commander.escalation == 29:
+	if w.commander.escalation in [28, 29]:
 		out.append(troops.find(&"shield_captain"))
 		out.append(w.db.get_unit(&"shield_captain").cost_gold)
 	out.append_array(
