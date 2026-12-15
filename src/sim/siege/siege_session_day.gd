@@ -67,6 +67,17 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.siege.ring_turrets != null
 			and source.siege.ring_turrets.act_id == route.x
 		)
+	if rebuilt and state.story_id == "tarn_orchards":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 30
+			and source.front != null
+			and source.front.objective == "hold"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 6
+		)
 	if rebuilt and state.story_id == "bracken_rise":
 		pilot = (
 			state.day == 1

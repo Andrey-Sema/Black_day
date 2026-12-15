@@ -192,8 +192,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
-	if (d.evacuation.enabled) {
-		if (water.active() || p.size()-at != 5+3+14+8+d.wave_count) return false;
+	if (d.evacuation.enabled || d.company.enabled) {
+		if (water.active() || p.size()-at != 5+3+(d.company.enabled ? 6+12+6+2+17 : 14+8)+d.wave_count) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
 		const double x = read(100000,-100000), y = read(100000,-100000);
@@ -230,7 +230,19 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		uint32_t sample;
 		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 		while (sample < (0u-100u)%100u);
-		if (d.oathbound()) {
+		if (d.company.enabled) {
+			auto &group = d.company;
+			group.count = sample%100 < chance ? 4 : 2;
+			for (int i = 0; i < group.count; ++i) {
+				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+				while (sample < (0u-3u)%3u);
+				// Empire roster has *two* entries for drill captain.
+				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
+			}
+			// Other distributions need a rule for several concurrent
+			// drill focus sources. Never silently pick a single leader.
+			if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
+		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
 			// or a different pair still require a different contract.
 			if (sample%100 < chance) return false;
@@ -327,6 +339,52 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
+	} else if (d.company.enabled) {
+		auto &f = d.sortie;
+		for (auto *kind : {&f.line,&f.special,&f.flank}) {
+			*kind = count(n-3);
+			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
+			f.cost[size_t(*kind)] = count(10000,1);
+		}
+		if (count(2) != 2 || count(2) != 2) return false;
+		auto &drill = d.drill;
+		drill.gap = read(1000,1);
+		drill.reach = read(1000,1);
+		drill.support = count();
+		drill.pull = read(1,0.001);
+		const auto rallies = count(100,1);
+		auto &v = d.veteran;
+		v.sappers = count(8);
+		v.traps_per_sapper = count(100,1);
+		v.reserve_percent = count(100,1);
+		v.reserve_delay = count(10000,1);
+		d.dressing_period = count(10000,1);
+		d.wight = count(n-3,P::ARCHER+1);
+		d.wight_cost = count(10000,1);
+		if (!ok || n < 12 || d.troops[size_t(d.wight)].type < 0 || f.cost[size_t(d.wight)]) return false;
+		f.cost[size_t(d.wight)] = d.wight_cost;
+		for (int kind=0; kind<=2; kind+=2) {
+			const auto slot = count(n-1);
+			const auto price = count(10000,1);
+			if (!ok || slot != n-2+kind/2 || d.troops[size_t(slot)].type < 0) return false;
+			auto &unit = w.definitions[size_t(d.troops[size_t(slot)].type)];
+			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+			unit.tags |= BattleEvents::DRILL;
+			for (int i=0; i<d.company.count; ++i) if (d.company.picks[size_t(i)] == kind) {
+				auto &officer = d.company.slots[size_t(i)];
+				officer = drill;
+				officer.kind = slot;
+				officer.cost = price;
+				if (kind) officer.bulwark_rallies = rallies;
+			}
+		}
+		for (int64_t i=0;i<d.wave_count;++i) v.flank_seed[size_t(i)] = count(4294967295LL);
+		q.cost[P::BOMBARD] = count(100000,1);
+		q.hp[P::BOMBARD] = count(100000,1);
+		if (!ok || at+17 != p.size()) return false;
+		auto &m = d.machines[P::BOMBARD];
+		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
+		at += 17;
 	} else if (d.evacuation.enabled) {
 		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return false;
 		auto &evac = d.evacuation;
@@ -511,10 +569,10 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
 	const int64_t ordinary[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
-	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.sortie.special};
-	const auto *kinds = d.sortie.enabled ? empire : ordinary;
+	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.company.enabled ? d.wight : d.sortie.special};
+	const auto *kinds = d.faction_wave() ? empire : ordinary;
 	auto price = [&](int64_t kind) {
-		if (d.sortie.enabled) return d.sortie.cost[size_t(kind)];
+		if (d.faction_wave()) return d.sortie.cost[size_t(kind)];
 		return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)];
 	};
 	std::vector<P::Entry> groups;
@@ -583,7 +641,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			m.target_section = e.lane;
 			// AssaultRuses.launch starts after the camp has been built.
 			// Its fixtures are part of t1, not members of the ordered wave.
-			if (tracked && m.action != M::CAMP && m.action != M::BOLT && m.action != M::LOB)
+			if (tracked && m.action != M::CAMP && m.action != M::BOLT && m.action != M::LOB && m.action != M::BALL)
 				d.split.machines.push_back(w.machines.size()-1);
 			m.position = e.point;
 			m.hp = e.hp;
@@ -595,7 +653,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		const bool loose = d.faction_wave() && e.formed && plan.shape == 1 && e.kind == d.sortie.special;
+		const bool loose = d.faction_wave() && e.formed && (plan.shape == 1 || plan.shape == 5) && e.kind == d.sortie.special;
 		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
@@ -618,7 +676,16 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			march.pace = d.march;
 			continue;
 		}
-		if (d.drill.kind == e.kind || d.war.kind == e.kind) {
+		if (d.company.enabled && (w.definitions[size_t(type.type)].tags & BattleEvents::DRILL)) {
+			auto &slots = d.company.slots;
+			auto officer = std::find_if(slots.begin(), slots.end(), [&](const auto &a) {
+				return a.kind == e.kind && a.captain < 0;
+			});
+			if (officer == slots.end() || e.crew < 1 || e.crew+1 != s.key.id) return false;
+			officer->captain = s.key.id;
+			officer->escort = e.crew;
+			if (!officer->bulwark_rallies) d.drill = *officer;
+		} else if (d.drill.kind == e.kind || d.war.kind == e.kind) {
 			auto &officer = d.drill.kind == e.kind ? d.drill : d.war;
 			if (officer.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;
 			officer.captain = s.key.id;
@@ -684,13 +751,14 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		march.marker = {};
 		march.pace = 1;
 	}
-	if (decide && !defense.drill.cry_ticks && defense.drill.captain == s.key.id && s.wall_section < 0 && s.anchor.x >= map.x) {
-		const auto &guard = w.squads[size_t(defense.drill.escort-1)];
+	const auto *captain = decide ? defense.captain(s.key.id) : nullptr;
+	if (captain && !captain->cry_ticks && s.wall_section < 0 && s.anchor.x >= map.x) {
+		const auto &guard = w.squads[size_t(captain->escort-1)];
 		if (!guard.members.empty() && !guard.routed && guard.wall_section < 0 &&
 				std::none_of(guard.members.begin(),guard.members.end(),[&](const auto &key) {
 					return w.actors[size_t(key.id-1)].engaged_ticks > 0;
 				})) {
-			const auto point = guard.anchor+vec(guard.anchor.x>=map.x ? defense.drill.gap : -defense.drill.gap,0);
+			const auto point = guard.anchor+vec(guard.anchor.x>=map.x ? captain->gap : -captain->gap,0);
 			if (s.anchor.distance_to(point)>a.radius) {
 				move_anchor(i,point,a.radius);
 				return;

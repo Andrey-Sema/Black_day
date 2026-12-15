@@ -373,7 +373,10 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	)
 	war = war or evacuation
 	var pair := d.hard and w.front == null and d.escalation in [12, 13]
-	var tracked := pair or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
+	var company := d.hard and w.front != null and d.escalation == 30
+	var tracked := (
+		pair or company or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
+	)
 	if war or tracked or (incident.barn_gold and not incident.barn_bandits):
 		if (
 			not p.get("drill_planned") is bool
@@ -472,7 +475,10 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 					if escort.team != 1 or escort.def.id != &"swordsman":
 						return false
 					escort.look = EnemyCaptains.faction_look(w)
-		if p.captain_id > 0:
+		if company:
+			if not SiegeSession.Defense.Orchard.project(w, p):
+				return false
+		elif p.captain_id > 0:
 			var captain := w.get_squad(p.captain_id as int)
 			var guard := w.get_squad(p.escort_id as int)
 			if captain != null:

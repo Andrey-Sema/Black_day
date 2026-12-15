@@ -422,6 +422,20 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(int(leader != null))
 			out.append(int(leader != null and leader.enraged))
 		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
+		var formation := w.commander.hard and w.front != null and w.commander.escalation == 30
+		if formation:
+			out.append(incidents.barn_gold)
+			out.append(int(incidents.barn_taken))
+			out.append(w.commander.captain_kinds.size())
+			for i in w.commander.captain_kinds.size():
+				var planned := w.commander.captain_kinds[i]
+				out.append([&"drill_captain", &"war_captain", &"shield_captain"].find(planned))
+				out.append(w.commander.captain_waves[i])
+			out.append(w.captain_squads.size())
+			for member in w.captain_squads:
+				out.append(member.id)
+				out.append(member.escort_id)
+				out.append(member.ability_ready)
 		if pair:
 			if incidents.barn_gold:
 				out.append(incidents.barn_gold)
@@ -437,7 +451,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(cap.id if cap != null else -1)
 				out.append(cap.escort_id if cap != null else -1)
 				out.append(cap.ability_ready if cap != null else 0)
-		if pair or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18):
+		if (
+			pair
+			or formation
+			or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18)
+		):
 			var ruse := w.commander.ruses
 			out.append(ruse.reserve_gold)
 			out.append(ruse.reserve_at)

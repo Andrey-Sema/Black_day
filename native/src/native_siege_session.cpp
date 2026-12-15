@@ -502,7 +502,20 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({chief.squad,alive,alive && chief.enraged});
 		}
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
-		if (c.defense.oathbound()) {
+		if (c.defense.company.enabled) {
+			const auto &d = c.defense;
+			put({d.waves ? d.company.count : 0});
+			if (d.waves) {
+				for (int i=0; i<d.company.count; ++i) put({d.company.picks[size_t(i)],i/2});
+			}
+			const auto amount = values.size();
+			put({0});
+			for (const auto &a : d.company.slots) {
+				if (a.captain <= 0 || w.squads[size_t(a.captain-1)].members.empty()) continue;
+				++values[amount];
+				put({a.captain,a.escort,a.cry_ready});
+			}
+		} else if (c.defense.oathbound()) {
 			const auto &d = c.defense;
 			put({d.waves ? (d.war_first ? 31 : 13) : 0});
 			for (int slot=0; slot<2; ++slot) {

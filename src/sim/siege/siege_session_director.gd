@@ -1,6 +1,10 @@
 extends RefCounted
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
+const HARD_VETERANS := [
+	&"war_captain", &"drill_captain", &"bone_guard", &"wight", &"frost_mage", &"life_mage"
+]
+const HARD_EMPIRE := [&"shield_captain", &"curse_mage", &"bone_guard", &"frost_mage"]
 const TROOPS: Array[StringName] = [
 	&"sapper", &"spearman", &"swordsman", &"rondashier", &"crossbowman", &"militia", &"archer"
 ]
@@ -52,6 +56,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 				list.append(kind)
 	if world.front != null and world.front.objective == "commander":
 		list.append(&"imperial_marshal")
+	if world.front != null and world.commander.hard:
+		list.append_array([&"drill_captain", &"shield_captain"])
+		return list
 	var inc := world.siege.incidents
 	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
 		list.append(&"drill_captain")
@@ -211,21 +218,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				and not _veteran(world)
 				and kind in [&"life_mage", &"wight", &"drill_captain"]
 			)
-			and not (
-				_veteran(world)
-				and d.hard
-				and (
-					kind
-					in [
-						&"war_captain",
-						&"drill_captain",
-						&"bone_guard",
-						&"wight",
-						&"frost_mage",
-						&"life_mage"
-					]
-				)
-			)
+			and not (_veteran(world) and d.hard and kind in HARD_VETERANS)
+			and not (world.front != null and d.hard and kind in HARD_EMPIRE)
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
@@ -576,6 +570,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
+		if d.hard:
+			SiegeSession.Defense.Orchard.append_front(world, troops, out)
+			return out
 		if world.front.objective == "commander":
 			SiegeSession.Defense.append_marshal(world, troops, out)
 			return out

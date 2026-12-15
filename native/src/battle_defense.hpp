@@ -79,8 +79,8 @@ struct NativeDefense {
 		int64_t type = -1, morale = 0, required = 0, escaped = 0;
 		double crossing = 0;
 	} evacuation;
-	bool faction_wave() const { return sortie.enabled || marshal.enabled || evacuation.enabled; }
-	bool field_front() const { return marshal.enabled || evacuation.enabled; }
+	bool faction_wave() const { return sortie.enabled || field_front(); }
+	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled; }
 	ExpeditionDanger west_losses;
 	struct Veteran {
 		bool enabled = false;
@@ -110,11 +110,27 @@ struct NativeDefense {
 			}
 		}
 	} drill, war;
+	// Multiple paid Imperial retinues, with the later wave drawn once
+	// at setup, not re-rolled after casualties or a replay checkpoint.
+	struct Company {
+		bool enabled = false;
+		int count = 0;
+		std::array<Drill,4> slots{};
+		std::array<int,4> picks{};
+	} company;
+	const Drill *captain(int64_t id) const {
+		if (id <= 0) return nullptr;
+		if (company.enabled) {
+			for (const auto &a : company.slots) if (a.captain == id) return &a;
+			return nullptr;
+		}
+		return id == drill.captain ? &drill : id == war.captain ? &war : nullptr;
+	}
 	// Oathbound openings order two independently paid retinues.
 	bool war_first = false;
 	int64_t wight = -1, wight_cost = 0;
 	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
-	bool ordered_ruses() const { return oathbound() || (sortie.enabled && !sortie.winter); }
+	bool ordered_ruses() const { return oathbound() || company.enabled || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;

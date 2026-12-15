@@ -19,11 +19,13 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 4 = plain veteran, independent adaptation and medic recruitment.
 	// 5 = campaign ford with a rain front and a living imperial commander.
 	// 6 = Baron pass with an evacuation and an unguarded barn.
-	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4 && p[0] != 5 && p[0] != 6) || !rules.load(p)) return false;
+	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4 && p[0] != 5 && p[0] != 6 && p[0] != 7) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	sortie.enabled = p[0] == 3;
 	marshal.enabled = p[0] == 5;
 	evacuation.enabled = p[0] == 6;
+	company.enabled = p[0] == 7; // two-wave imperial formation, Oathbound hold only
+	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
@@ -40,7 +42,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
-		const bool hard = veteran.enabled && p[2] == 2 && p[3] == 5;
+		const bool hard = (veteran.enabled || company.enabled) && p[2] == 2 && p[3] == 5;
 		if (p[1] != 1 || (!hard && p[2] != int(faction_wave() || veteran.enabled)) ||
 				(p[3] && !hard && !(veteran.enabled && p[3] == 1)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}

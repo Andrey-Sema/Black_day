@@ -68,7 +68,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		if f == null:
 			continue
 		total += 1
-		if mission in ["iron_pass", "chalk_port", "hushed_gates", "bracken_rise"]:
+		if mission in ["iron_pass", "chalk_port", "hushed_gates", "bracken_rise", "tarn_orchards"]:
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
 			continue
 		assert_true(SiegeSession.Defense.configuration(w, true).is_empty(), mission)
@@ -85,9 +85,9 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		wet += int(w.water != null)
 		hard += int(w.commander.hard)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 21, "terrain": 12, "layout": 1})
+	assert_eq(refusals, {"faction": 21, "terrain": 11, "layout": 1})
 	assert_eq(wet, 18)
-	assert_eq(hard, 30)
+	assert_eq(hard, 29)
 
 
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:
