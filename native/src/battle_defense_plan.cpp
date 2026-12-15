@@ -413,7 +413,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		shape = drill_table[drill%4];
 	}
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
-	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11))) return false;
+	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
+			!(opening && (shape == 2 || shape == 8))))) return false;
 	if (!d.waves) purchases(*this,d);
 	else {
 		budget = d.budget;

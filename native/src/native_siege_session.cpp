@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 #include "siege_map_io.hpp"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -317,9 +318,24 @@ bool NativeSiegeSession::step(int64_t generation, int64_t tick, const I &command
 		return false;
 	}
 	auto &d = core_.defense;
-	if (d.active && d.waves && d.waves < d.wave_count && d.next == tick) {
+	// World applies orders before the director buys troops. A gate order can
+	// invalidate even the opening plan cached at bootstrap. Preview the same
+	// latch transition on the planning map; a refused plan must not consume
+	// the command, mutate the live gate or increment the passage revision.
+	const bool gate_order = d.active && commands.size() == 2 && commands[0] >= OPEN && commands[0] <= LOWER;
+	if (d.active && (d.waves || gate_order) && d.waves < d.wave_count && d.next == tick) {
 		DefensePlan plan;
-		if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
+		if (gate_order) {
+			const auto op = commands[0], id = commands[1];
+			auto preview = core_.map;
+			auto latch = core_.latches[size_t(id)];
+			if (core_.gate_change(id, op == OPEN || op == CLOSE, op == OPEN || op == RAISE, latch)) {
+				auto &part = curtain::segment(preview, size_t(id));
+				part.open = latch.leaves && latch.raised;
+				if (size_t(id) >= preview.front.size()) preview.rebuild_ring();
+			}
+			if (!plan.make(d,w,preview)) { ++rejected_; return false; }
+		} else if (!plan.make(d,w,core_.map)) { ++rejected_; return false; }
 		size_t count = w.actors.size();
 		for (const auto &e : plan.entries) {
 			if (e.engine) continue;

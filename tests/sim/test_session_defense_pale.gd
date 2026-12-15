@@ -123,3 +123,52 @@ func _verify_veteran(mission: String) -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_gate_orders_precede_both_opening_and_later_wave_purchases() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var db := GameDB.load_default(20)
+	var p := _profile(db, "needle_fort")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var day := Day.new()
+	if not day.begin(p.battle, db, GEN):
+		fail("Needle day rejected")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	const A = SiegeCommand.Action
+	const C = SiegeSession.Command
+	var actions: Array[SiegeCommand.Action] = [
+		A.OPEN_GATE, A.LOWER_GRATE, A.RAISE_GRATE, A.CLOSE_GATE
+	]
+	var commands := [C.OPEN, C.LOWER, C.RAISE, C.CLOSE]
+	# East on wave 1 changes main, formation and troop mix. West on wave 2
+	# changes the rear purchases; refusing a bad order must not spend either purse.
+	for tick in range(1, 691):
+		var packet := PackedInt64Array()
+		var index := tick - (686 if tick >= 686 else 1)
+		if index < 4:
+			var gate := 56 if tick >= 686 else 9
+			if index == 0:
+				assert_false(owner.step(PackedInt64Array([C.OPEN, -1])))
+				assert_true(rec.capture(w, GEN) == owner.snapshot())
+			assert_true(w.queue_command(SiegeCommand.create(tick, actions[index], gate)))
+			packet = PackedInt64Array([commands[index], gate])
+		w.step()
+		if not owner.step(packet) or rec.capture(w, GEN) != owner.snapshot():
+			fail("Wave order mismatch at tick %d" % tick)
+			return
+		if tick == 1:
+			assert_eq(w.commander.main_section, 9)
+			assert_eq(w.commander.spent, 2340)
+			assert_eq(w.units.size(), 175)
+		if tick == 686:
+			assert_true(w.siege.fortress.segment(56).passable())
+			assert_eq(w.commander.waves, 2)
+			assert_eq(w.commander.spent, 4710)
+			assert_eq(w.commander.west_spent, 2340)
+	assert_eq(owner.frame().commands, 8)
