@@ -1,0 +1,279 @@
+{
+  "baseline": "820f0d75ee6d6bbd4258060c337dbb08dd37fcfe",
+  "events": 98684,
+  "ferrymen_restored": {
+    "events": 1708,
+    "gate_checks": 19,
+    "id": "ferrymen_bank",
+    "in_window": 231,
+    "journal": "",
+    "milestones": {
+      "494": [
+        false,
+        0,
+        0,
+        0
+      ],
+      "495": [
+        false,
+        0,
+        2,
+        0
+      ],
+      "585": [
+        false,
+        0,
+        12,
+        0
+      ],
+      "598": [
+        false,
+        0,
+        15,
+        0
+      ],
+      "599": [
+        false,
+        0,
+        16,
+        0
+      ]
+    },
+    "orders": 0,
+    "restored": 585,
+    "ride": false,
+    "save_sha256": "5c661f261d27f52d5480b3755427131b5af00297ecc69d7f0d22a3843993c671",
+    "seed": 40334,
+    "settlement_sha256": "2ec5b99d9dd1e95d4cacab89f3f7a915e6786fbaa3f5170f1af47136f2c0c56f",
+    "snapshot_sha256": "dad572b185164cbd7b5dccc0faed792a1ea397abf65763edacdf2990d67ef81f",
+    "tick": 1758,
+    "winner": 1
+  },
+  "ferrymen_ride": {
+    "events": 1880,
+    "gate_checks": 19,
+    "id": "ferrymen_bank",
+    "in_window": 366,
+    "journal": "3f856406bd117ed1459a39c0744952cffbcf27dc98d9553f60914237da5cc169",
+    "milestones": {
+      "1382": [
+        true,
+        1004,
+        16,
+        0
+      ],
+      "1383": [
+        true,
+        1113,
+        16,
+        2583
+      ],
+      "584": [
+        false,
+        0,
+        12,
+        0
+      ],
+      "585": [
+        true,
+        1004,
+        12,
+        0
+      ],
+      "598": [
+        true,
+        1004,
+        16,
+        0
+      ],
+      "talk_509": 16,
+      "talk_510": 20
+    },
+    "orders": 2,
+    "restored": 585,
+    "ride": true,
+    "save_sha256": "5c661f261d27f52d5480b3755427131b5af00297ecc69d7f0d22a3843993c671",
+    "seed": 40334,
+    "settlement_sha256": "2ec5b99d9dd1e95d4cacab89f3f7a915e6786fbaa3f5170f1af47136f2c0c56f",
+    "snapshot_sha256": "130cb75eec45f99457a66fa37768515ee87b0b7f1ec7b289d4416d60c597a8be",
+    "tick": 1838,
+    "winner": 1
+  },
+  "floodgate_restored": {
+    "events": 1120,
+    "gate_checks": 19,
+    "id": "floodgate_watch",
+    "in_window": 624,
+    "journal": "",
+    "orders": 0,
+    "restored": 926,
+    "save_sha256": "60055d979e0b6195c22328c5b7f779a26b12d14b81b974c00db985af71a77941",
+    "seed": 40925,
+    "settlement_sha256": "570ec6a8f43c59ac2c0df9e7500ad07285e303604c2e28a5696224533c8f1452",
+    "sight": {
+      "925": -1,
+      "926": -1
+    },
+    "snapshot_sha256": "e4530f121de4369837547899e7308624196308b50ba3cf051095000b86ca3fbd",
+    "tick": 1669,
+    "winner": 1
+  },
+  "floodgate_sight_control": {
+    "first_divergence": 926,
+    "private_visibility": 0.999,
+    "squad": 6,
+    "target": 26
+  },
+  "matrix_total": 52,
+  "native_build_sha256": "eaa9c3e618df01bfd070ef8d2223b03df5ca00e3b67f0f73d17a630ad2dcc4b7",
+  "native_matched": 27,
+  "opening_gates": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 51,
+          "tick": 5
+        },
+        {
+          "gate": 62,
+          "tick": 5
+        }
+      ],
+      "id": "floodgate_watch",
+      "ok": true,
+      "seed": 40925
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 51,
+          "tick": 5
+        },
+        {
+          "gate": 62,
+          "tick": 5
+        }
+      ],
+      "id": "ferrymen_bank",
+      "ok": true,
+      "seed": 40334
+    }
+  ],
+  "refused_before_step": 25,
+  "source": "b15b69264b33bd0ebb088b5e211f53a051f38d55",
+  "ticks": 71391,
+  "tree": "5e43095983addec92223b9719848e84b7c47c5c6",
+  "unchanged_rows": 50,
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 13817,
+      "events": 1708,
+      "id": "ferrymen_bank",
+      "max_machine_shots": 31,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash",
+        "troll_causeway",
+        "crown_gate",
+        "last_ember",
+        "tarn_bridge"
+      ],
+      "save_sha256": "5c661f261d27f52d5480b3755427131b5af00297ecc69d7f0d22a3843993c671",
+      "seed": 40334,
+      "settled": true,
+      "sha256": "7f0518cc5809153754f7a10969a8ef31548404821b5c6590dae2525d423f7c59",
+      "status": "matched",
+      "tick": 1758,
+      "west_unit_ticks": 14839
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 8078,
+      "events": 1120,
+      "id": "floodgate_watch",
+      "max_machine_shots": 27,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash",
+        "troll_causeway",
+        "crown_gate",
+        "last_ember",
+        "tarn_bridge",
+        "ferrymen_bank",
+        "tarn_mill"
+      ],
+      "save_sha256": "60055d979e0b6195c22328c5b7f779a26b12d14b81b974c00db985af71a77941",
+      "seed": 40925,
+      "settled": true,
+      "sha256": "0e771f46ea662c004ebfa9f45896286398c3615736c19ffa70e85ba606e8dc68",
+      "status": "matched",
+      "tick": 1669,
+      "west_unit_ticks": 18016
+    }
+  ]
+}
