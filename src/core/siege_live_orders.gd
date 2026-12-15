@@ -65,11 +65,6 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 		return _support(cmd as AssaultPlayerCommand, owner)
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
-		if (
-			move.arrangement
-			not in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
-		):
-			return p
 		var op := C.NEXT_LINE if move.queued else C.LINE_MOVE
 		if move is RetreatCommand:
 			op = C.NEXT_RETREAT if move.queued else C.LINE_RETREAT
@@ -79,6 +74,10 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 			op == C.LINE_ATTACK
 			and move.squad_ids.size() == 1
 			and move.point == world.siege.keep.point
+			and (
+				move.arrangement
+				in [FormationPlan.Arrangement.LINE, FormationPlan.Arrangement.COLUMN]
+			)
 		):
 			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
 		var coords := (
