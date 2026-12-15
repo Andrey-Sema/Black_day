@@ -579,4 +579,7 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    # The report has Unicode text. Windows redirected stdout may default to CP1252.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))

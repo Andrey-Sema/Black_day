@@ -86,11 +86,14 @@ func backlog() -> int:
 
 ## After drawing: starts the scheduled ticks (and hands over queued commands) unless a job is
 ## still running, in which case they wait for a later frame.
-func start_due() -> void:
+func start_due(until_tick: int = -1) -> void:
 	if is_running():
 		return
 	var ticks := _backlog
-	_backlog = 0
+	# Only benchmark callers pin phase boundaries. Keep unconsumed ticks due for the next phase.
+	if until_tick >= 0:
+		ticks = mini(ticks, maxi(0, until_tick - world.tick))
+	_backlog -= ticks
 	start(ticks)
 
 

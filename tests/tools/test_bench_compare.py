@@ -1,6 +1,7 @@
 """Exercise the comparison CLI using synthetic benchmark output."""
 import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +13,7 @@ COMPARE = Path(__file__).resolve().parents[2] / "tools/bench/compare.py"
 
 
 class BenchCompareTest(unittest.TestCase):
-    def run_comparison(self, rows, strict=True, expected_runs=(1,)):
+    def run_comparison(self, rows, strict=True, expected_runs=(1,), console_encoding=None):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
             raw = path / "raw"
@@ -35,9 +36,12 @@ class BenchCompareTest(unittest.TestCase):
                     writer.writerow(dict(kind="battle", segment=segment, sim_path=mode,
                                          sim_cpp_ticks=ticks, start_tick=start, end_tick=end))
             flags = ["--require-cpp", "B"] if strict else []
+            env = os.environ.copy()
+            if console_encoding:
+                env["PYTHONIOENCODING"] = console_encoding
             result = subprocess.run(
                 [sys.executable, str(COMPARE), str(path), *flags],
-                text=True, capture_output=True, check=False,
+                encoding="utf-8", capture_output=True, check=False, env=env,
             )
             self.assertEqual((path / "comparison.md").exists(), result.returncode == 0)
             self.assertEqual((path / "summary.csv").exists(), result.returncode == 0)
@@ -62,6 +66,11 @@ class BenchCompareTest(unittest.TestCase):
         result = self.run_comparison([("battle", "cpp", 20, 100, 120)], expected_runs=(1, 2))
         self.assertEqual(result.returncode, 2)
         self.assertIn("runs.csv", result.stderr)
+
+    def test_prints_utf8_report_on_legacy_windows_pipe(self):
+        outcome = self.run_comparison([("battle", "cpp", 20, 100, 120)], console_encoding="cp1252")
+        self.assertEqual(outcome.returncode, 0)
+        self.assertIn("путь симуляции", outcome.stdout)
 
     def test_every_battle_window_must_match(self):
         rows = [("battle", "cpp", 20, 100, 120), ("raid", "mixed", 0, 0, 10)]
