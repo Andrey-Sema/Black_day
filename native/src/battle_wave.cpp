@@ -181,6 +181,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
+	if (at < p.size()) {
+		if (p.size()-at != 5 || d.raid || d.reserve_task || d.day != 1 ||
+				d.troops[P::RONDASH].type < 0) return false;
+		auto &barn = d.barn;
+		barn.gold = count(10000,1);
+		const auto x = read(100000,-100000), y = read(100000,-100000);
+		barn.point = vec(x,y);
+		barn.reach = read(1000,1);
+		const auto text = count(4294967295LL);
+		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
+		if (talk.active()) {
+			barn.line = int64_t(talk.words.size());
+			talk.words.push_back(text);
+		}
+	}
 	if (!ok || at != p.size()) return false;
 	const bool inspect = d.reserve_task || d.raid;
 	// Ordinary defenses must not advertise an active owner if the first
@@ -287,6 +302,9 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			march.pace = d.march;
 			continue;
 		}
+		if (ordered && !plan.shape && index < plan.east && !d.raid && e.kind != P::SAPPER) {
+			march.marker = vec(std::max(0.0,e.rally-map.x-map.half-140.0),e.point.y-map.front[size_t(e.lane)].middle());
+		}
 		if (e.formed) {
 			march.formed = true;
 			march.marker = vec(map.x+340.0+(e.rally-map.x-map.half-140.0),e.point.y);
@@ -326,7 +344,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 	auto &march = o.wave;
 	const auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto &d = w.definitions[size_t(a.def_id)];
-	const bool rear = curtain::run(map,size_t(march.lane)) == curtain::WEST;
+	const bool rear = march.lane >= 0 && curtain::run(map,size_t(march.lane)) == curtain::WEST;
 	const bool far = rear ? s.anchor.x < march.rally : s.anchor.x > march.rally;
 	if (!march.formed && !far) march.pace = 1;
 	const auto previous = s.thought_tick;
@@ -338,6 +356,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 	}
 	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
 		march.formed = false;
+		march.marker = {};
 		march.pace = 1;
 	}
 	// AssaultDirector.coordinate runs only during SquadAI.think. An
@@ -367,14 +386,25 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			const auto band = part.band(map.opening);
 			return part.open && band.y-band.x > 2*a.radius;
 		});
-		const bool entry = outside && entrance(i,vec(keep.x,s.anchor.y));
+		const bool entry = outside && entrance(i,vec(line,s.anchor.y));
 		if ((mounted || entry) && decide && step_access(i)) return;
 		if (!outside && !mounted && decide && storm_keep(i)) return;
 		// A destroyed ladder changes the waypoint immediately. The next
 		// full decision, not this continuation, reassigns the escort.
 		// SiegeOrders._await_entry never holds eastern shooters. A
 		// manned rampart can be visible before the first breach.
-		if (mounted || breach || entry || !outside || (!rear && (d.tags & BattleEvents::RANGED)) ||
+		bool sortie = false;
+		if (decide && !rear && !mounted && !entry && outside && !breach && !(d.tags & BattleEvents::RANGED)) {
+			for (auto other : anchors.query(s.anchor,220)) {
+				const auto &foe = w.squads[other];
+				if (!foe.team && foe.wall_section < 0 && !foe.routed && !foe.members.empty() &&
+						foe.anchor.x >= map.x && s.anchor.distance_squared_to(foe.anchor)<220*220) {
+					sortie = true;
+					break;
+				}
+			}
+		}
+		if (mounted || breach || entry || sortie || !outside || (!rear && (d.tags & BattleEvents::RANGED)) ||
 				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
@@ -386,6 +416,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (o.target > 0) {
 				s.thought_pass = pass;
 				fight(i,decide);
+				// WallGarrison.mount finishes the entry order during this
+				// decision. The first fight must not consume its next wake.
+				if (s.wall_section >= 0 && s.wall_since == w.tick) s.think_now = true;
 				return;
 			}
 			o.mode = 0;
@@ -427,6 +460,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			move_anchor(i,bait,12);
 			return;
 		}
+		const auto offset = s.anchor.x > map.x+340 ? march.marker : godot::Vector2();
 		double best = siege_shadow::inf;
 		bool pressing = false;
 		auto goal = vec(map.x+defense.wait,s.anchor.y);
@@ -446,12 +480,12 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (m.action == M::ACCESS_WORK) {
 				const auto &shape = roster[size_t(a.def_id)];
 				const auto ranks = (s.members.size()-1)/o.files;
-				goal = m.position + vec(30+a.radius+double(ranks)*shape.spacing,0);
+				goal = m.position + vec(30+a.radius+double(ranks)*shape.spacing,0) + offset;
 				const auto landing = w.sections[size_t(m.target_section)].center + vec(map.half+a.radius+4,0);
 				if (goal.x-landing.x < 120) goal = landing;
 				continue;
 			}
-			double edge = map.x+defense.wait;
+			double edge = map.x+defense.wait+offset.x;
 			for (const auto &t : w.towers) {
 				if (t.damage <= 0 || t.hp <= 0 || t.masked || (!t.on_field && w.sections[size_t(t.section)].captured)) continue;
 				const auto rise = std::abs(double(t.position.y)-m.position.y);
@@ -473,7 +507,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 					break;
 				}
 			}
-			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y);
+			goal = vec(std::min({edge,map.x+1000,m.position.x-30.0-a.radius}),m.position.y+offset.y);
 		}
 		if (best == siege_shadow::inf) {
 			pressing = true;
@@ -547,6 +581,38 @@ void NativeSiegeSession::Core::escort() {
 	d.held = d.escorted && !d.blocked ? d.held+1 : 0;
 	d.complete = d.held >= d.needed;
 }
+// SiegeIncidents._visit_barn. The first living defender in spatial bucket
+// order claims it. An ambush is not a paid wave: no treasury, camp, drill
+// or attacker HP bonus applies, and it starts acting on the following tick.
+bool NativeSiegeSession::Core::visit_barn() {
+	auto &b = defense.barn;
+	int64_t target = -1;
+	godot::Vector2 toward;
+	for (const auto index : bodies.query(b.point,b.reach)) {
+		const auto &a = w.actors[index];
+		if (a.team || !a.alive || a.position.distance_to(b.point) > b.reach) continue;
+		target = a.squad_id;
+		toward = (a.position-b.point).normalized();
+		break;
+	}
+	if (target < 0) return true;
+	b.taken = true;
+	w.find.amount += std::min(b.gold,std::max<int64_t>(0,w.find.cap-w.find.amount));
+	const auto spawn = (b.point-toward*90.0f+vec(60,0)).clamp(w.combat.field_min,w.combat.field_max);
+	const auto &kind = defense.troops[P::RONDASH];
+	const auto type = size_t(kind.type);
+	const auto size = roster[type].size;
+	const auto facing = toward == godot::Vector2() ? vec(-1,0) : toward;
+	if (w.actors.size()+size_t(size)>2400 || !enlist(type,spawn,size,facing) || !talk.enlist(w,type)) return false;
+	auto &s = w.squads.back();
+	s.spirit.initial = size;
+	s.spirit.baseline = kind.morale;
+	orders.back().target = target;
+	orders.back().stance = 0;
+	if (talk.active()) TalkTurn(talk,w,bodies).barn(w.squads.size()-1,b.line);
+	return true;
+}
+
 void NativeSiegeSession::Core::incidents() {
 	auto &d = defense;
 	auto &q = d.incident;
@@ -565,6 +631,10 @@ void NativeSiegeSession::Core::incidents() {
 		})) continue;
 		q.counted[index] = 1;
 		if (++q.lost == q.threshold+1) q.king_at = w.tick+q.interval;
+	}
+	if (d.barn.gold && !d.barn.taken && w.tick%5 == 0 && !visit_barn()) {
+		w.aborted = true;
+		return;
 	}
 	// SiegeIncidents, after towers, hazards and the quarry. These dice
 	// share combat's PCG, unlike speech and the commander's stratagem.

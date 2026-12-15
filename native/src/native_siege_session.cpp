@@ -257,7 +257,7 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 
 // Both bootstrap and later reinforcements append to the same stable-ID arenas.
 // No pointers into these vectors may survive between steps.
-bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count) {
+bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing) {
 	const auto &d = roster[type];
 	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
 	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
@@ -269,14 +269,17 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 	s.drill.guard_percent = d.guard;
 	s.think_now = true;
 	s.anchor = s.previous = anchor;
-	s.facing = vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0);
+	s.facing = facing == godot::Vector2() ?
+			vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0) : facing.normalized();
 	s.projectile_damage_factor = d.projectile_guard;
 	auto &o = orders.emplace_back();
 	o.files = size_t((count + d.ranks - 1) / d.ranks);
 	for (size_t n = 0; n < size_t(count); ++n) {
 		auto pos = slot(s, d, o.files, n);
 		if (!flying && water.active()) pos = water.step(anchor, pos.clamp(w.combat.field_min, w.combat.field_max), d.radius);
-		if (!map.bounds.has_point(pos) || std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
+		if (facing != godot::Vector2()) pos = pos.clamp(w.combat.field_min, w.combat.field_max);
+		else if (!map.bounds.has_point(pos)) return false;
+		if (std::abs(double(pos.x) - map.x) < map.half + d.radius) return false;
 		for (const auto &box : map.ring) if (box.grow(real_t(d.radius)).has_point(pos)) return false;
 		max_body_radius = std::max(max_body_radius, d.radius);
 		bodies.insert(pos, w.actors.size());
@@ -470,6 +473,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
 		for (size_t i = 0; i < w.squads.size(); ++i) {
 			const auto &s = w.squads[i];
 			if (s.team || s.members.empty()) continue;

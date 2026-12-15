@@ -156,7 +156,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 				!dismount(s,part,inside)) w.aborted = true;
 		return w.aborted;
 	}
-	const Vec point = defense.active ? vec(keep.x,s.anchor.y) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
+	const Vec point = defense.active ? vec(line,s.anchor.y) : o.focus > 0 && first(o.focus) ? w.squads[size_t(o.focus-1)].anchor : o.destination;
 	const auto *engine_at_wall = entrance(index,point);
 	if (!engine_at_wall) {
 		s.climb_machine = -1;

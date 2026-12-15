@@ -45,6 +45,10 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 	world.siege.incidents.fallen = r.fallen_count
 	world.siege.incidents.king_arrived = r.king_arrived
 	world.siege.incidents.king_at = r.king_at
+	if world.siege.incidents.barn_gold:
+		if not r.get("barn_taken") is bool:
+			return false
+		world.siege.incidents.barn_taken = r.barn_taken
 	world.siege.incidents.lost_squads = r.lost_squads
 	world.siege.incidents.gate_broken = r.gate_broken
 	# The masons' roll belongs to settlement, after the last combat RNG draw.

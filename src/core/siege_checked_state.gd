@@ -413,6 +413,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+		if incidents.barn_gold:
+			out.append(incidents.barn_gold)
+			out.append(int(incidents.barn_taken))
 		for s in w.squads:
 			if s.team != 0:
 				continue
