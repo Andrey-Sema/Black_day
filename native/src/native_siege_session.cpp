@@ -494,7 +494,25 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
-		if (!c.defense.barn.armed || c.defense.drill.cry_ticks) {
+		if (c.defense.oathbound()) {
+			const auto &d = c.defense;
+			put({d.waves ? (d.war_first ? 31 : 13) : 0});
+			for (int slot=0; slot<2; ++slot) {
+				const auto &officer = d.officer(slot);
+				const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
+				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
+			}
+			put({d.waves ? d.wave.reserve_gold : 0, d.veteran.last_release_at});
+			const auto ruse = !d.waves ? 0 : d.wave.reserve_at ? 3 : d.wave.split_lane<0 ? 0 : d.wave.wheel ? 1 : 2;
+			put({ruse});
+			if (ruse) {
+				if (ruse != 3) put({d.split.origin,d.wave.split_lane,d.split.target < 0});
+				put({int64_t(d.split.soldiers.size())});
+				for (auto i : d.split.soldiers) values.push_back(w.squads[i].key.id);
+				put({int64_t(d.split.machines.size())});
+				for (auto i : d.split.machines) values.push_back(w.machines[i].key.id);
+			}
+		} else if (!c.defense.barn.armed || c.defense.drill.cry_ticks) {
 			const auto &drill = c.defense.drill;
 			const bool alive = drill.captain > 0 && !w.squads[size_t(drill.captain-1)].members.empty();
 			const auto planned = w.tick > 0 && drill.kind >= 0 ? (drill.cry_ticks ? 3 : drill.bulwark_rallies ? 2 : 1) : 0;

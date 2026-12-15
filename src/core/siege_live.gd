@@ -74,6 +74,8 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"bellfoundry",
 				"torch_vale",
 				"marrow_gate",
+				"brass_gate",
+				"daybreak",
 				"drum_keep",
 				"ash_citadel"
 			]

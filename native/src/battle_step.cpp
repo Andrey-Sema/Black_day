@@ -682,7 +682,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
-			const bool wheel = !defense.difficulty && r.target == defense.rules.gate;
+			const bool wheel = defense.wave.wheel;
 			int group=0, engine=0;
 			for (auto i : r.soldiers) {
 				auto &order = orders[i].wave;

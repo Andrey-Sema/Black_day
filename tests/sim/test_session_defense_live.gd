@@ -38,6 +38,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"bellfoundry",
 			"ash_citadel",
 			"torch_vale",
+			"brass_gate",
+			"daybreak",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -231,6 +233,20 @@ func test_marrow_checkpoint_before_reserve() -> void:
 	await frames(3)
 
 
+func test_oath_brass_wheel_checkpoint() -> void:
+	await _open(true, "brass_gate")
+	await _campaign_checkpoint("Brass Gate", 2049, 360)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_oath_daybreak_reserve_checkpoint() -> void:
+	await _open(true, "daybreak")
+	await _campaign_checkpoint("Daybreak", 2104, 360)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_double_torch_checkpoint() -> void:
 	await _open(true, "torch_vale")
 	await _campaign_checkpoint("Torch Vale", 2109)
@@ -286,6 +302,17 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		assert_eq(w.get_squad(15).ability_ready, 0)
 		assert_eq(w.commander.ruses.reserve_at, 361)
 		assert_eq(w.commander.spent, 1510)
+	if mission == "Brass Gate":
+		assert_eq(w.commander.captain_kinds, [&"war_captain", &"drill_captain"])
+		assert_eq(w.get_squad(15).escort_id, 14)
+		assert_eq(w.get_squad(17).escort_id, 16)
+		assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.WHEEL)
+		assert_eq(w.commander.ruses.target, 7)
+	if mission == "Daybreak":
+		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"war_captain"])
+		assert_eq(w.captain_squads.size(), 1)
+		assert_eq(w.commander.ruses.reserve_at, 361)
+		assert_eq(w.commander.spent, 1620)
 	if mission == "Torch Vale":
 		assert_eq(w.commander.captain_kinds, [&"shield_captain"])
 		assert_eq(w.commander.spent, 6510)

@@ -92,7 +92,12 @@ struct NativeDefense {
 					other.shock = std::max<int64_t>(0, other.shock-cry_shock);
 			}
 		}
-	} drill;
+	} drill, war;
+	// Oathbound openings order two independently paid retinues.
+	bool war_first = false;
+	int64_t wight = -1, wight_cost = 0;
+	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
+	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;
 		double reach = 0;

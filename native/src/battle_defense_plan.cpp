@@ -363,7 +363,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
 			(!d.sortie.enabled && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
-			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1)) || r.captains || bool(r.intel) != (d.day == 2) ||
+			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound()) || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
@@ -375,14 +375,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto ploy = ruse(r,d.waves);
 	const bool reserve = ploy == 3 && d.veteran.enabled && d.veteran.reserve_delay;
 	main = (d.veteran.enabled || d.sortie.enabled) ? weakest(d,w,map,true) : r.gate;
-	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !reserve)) return false;
+	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.oathbound() && ploy == 1) && !reserve)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
 		// opposite the decoy and turns back to the real gate together.
 		if (r.intel) return false; // requires additional crossfire scoring
-		const auto decoy = weakest(d,w,map,true);
+		const auto decoy = weakest(d,w,map,true,main);
 		if (decoy >= 0) {
 			split_lane = main;
+			wheel = true;
 			main = decoy;
 		}
 	} else if (ploy == 2) split_lane = weakest(d,w,map,false,main);
@@ -410,7 +411,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
 	const auto alternate = d.veteran.enabled ? weakest(d,w,map,false,main) : -1;
-	const bool two = alternate >= 0 && d.oaths == 1;
+	const bool two = alternate >= 0 && (d.oaths & 1);
 	if (ranged >= 6 && ranged > riders*2) shape = 6; // SCREEN
 	else if (riders >= 3) shape = 1;
 	else if (!opening && two) {
@@ -535,11 +536,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 	}
 	// EnemyCaptains.deploy pays both prices or neither, before sappers.
-	if (!d.waves && d.drill.kind >= 0 && spent+r.troops[SWORD]+d.drill.cost <= limit) {
-		spent += r.troops[SWORD]+d.drill.cost;
-		const auto left = vec(first+205,gate.middle()), right = vec(first+255,gate.middle());
+	for (int i=0; !d.waves && i<(d.oathbound() ? 2 : 1); ++i) {
+		const auto &officer = d.officer(i);
+		if (officer.kind < 0 || spent+r.troops[SWORD]+officer.cost > limit) continue;
+		spent += r.troops[SWORD]+officer.cost;
+		const auto delta = i*18;
+		const auto left = vec(first+205+delta,gate.middle()), right = vec(first+255+delta,gate.middle());
 		entries.push_back({false,SWORD,main,entry(left),left.x,0,-1});
-		entries.push_back({false,d.drill.kind,main,entry(right),right.x,0,squads+1});
+		entries.push_back({false,officer.kind,main,entry(right),right.x,0,squads+1});
 		squads += 2;
 	}
 	for (const auto &trap : w.traps) {
@@ -557,6 +561,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (!empire(d,w,map,limit,squads)) return false;
 	} else {
 		auto buy = [&](Machine kind, int64_t buy_lane, double distance) {
+			if (d.oathbound() && map.front[size_t(buy_lane)].open) return;
 			if (spent+r.cost[kind]>limit) return;
 			spent += r.cost[kind];
 			const auto at = vec(first+distance,map.front[size_t(buy_lane)].middle());
@@ -592,7 +597,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				}
 				if (d.waves && spent+d.veteran.smoke <= limit) return false;
 			}
-			const auto cost = kind == d.veteran.medic ? d.veteran.care : r.troops[size_t(kind)];
+			if (kind == CROSSBOW && d.oathbound()) kind = d.wight;
+			const auto cost = kind == d.veteran.medic ? d.veteran.care : kind == d.wight ? d.wight_cost : r.troops[size_t(kind)];
 			if (spent+cost > limit) continue;
 			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5 || shape == 6)) return false; // loose files
 			spent += cost;

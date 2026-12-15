@@ -44,7 +44,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		return {}
 	if (
 		d.endless
-		or d.hard
+		or (d.hard and not (ordinary_trial and _veteran(w)))
 		or d.west_raid != d.raid
 		or d.waves
 		or d.spent
@@ -158,18 +158,29 @@ static func _veteran(w: SimWorld) -> bool:
 	return (
 		w.front == null
 		and w.opening == null
-		and d.difficulty == AssaultDirector.Difficulty.VETERAN
 		and d.camp_day == 1
-		and d.escalation in [5, 6, 7, 8, 9, 10, 11]
 		and not d.raid
-		and d.oaths == (AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0)
+		and (
+			(
+				d.difficulty == AssaultDirector.Difficulty.VETERAN
+				and not d.hard
+				and d.escalation in [5, 6, 7, 8, 9, 10, 11]
+				and d.oaths == (AssaultDirector.Oath.DOUBLE_FRONT if d.escalation in [8, 10] else 0)
+			)
+			or (
+				d.difficulty == AssaultDirector.Difficulty.OATHBOUND
+				and d.hard
+				and d.escalation in [12, 13]
+				and d.oaths == AssaultDirector.HARD_OATHS
+			)
+		)
 		and d.intel == null
 		and d.wave_count == 3
 		and d.captain_kinds.is_empty()
 		and s.incidents != null
 		and (
 			(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
-			if d.escalation in [6, 7, 8, 10]
+			if d.escalation in [6, 7, 8, 10, 12]
 			else s.incidents.barn_gold == 0
 		)
 		and s.works.walls.is_empty()

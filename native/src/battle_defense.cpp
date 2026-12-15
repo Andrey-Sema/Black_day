@@ -35,10 +35,10 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	} else if (reserve_task) {
 		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
 	} else {
-		// A plain veteran may take the Double Front oath. Dread and
-		// raids have distinct purchases and cannot use this path.
-		if (p[1] != 1 || p[2] != int(sortie.enabled || veteran.enabled) ||
-				(p[3] && !(veteran.enabled && p[3] == 1)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+		// Dread needs a distinct reserve roster and two officers.
+		const bool hard = veteran.enabled && p[2] == 2 && p[3] == 5;
+		if (p[1] != 1 || (!hard && p[2] != int(sortie.enabled || veteran.enabled)) ||
+				(p[3] && !hard && !(veteran.enabled && p[3] == 1)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||

@@ -347,14 +347,15 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		and w.front == null
 		and not incident.barn_gold
 	)
-	if war or (incident.barn_gold and not incident.barn_bandits):
+	var pair := d.hard and w.front == null and d.escalation in [12, 13]
+	if war or pair or (incident.barn_gold and not incident.barn_bandits):
 		if (
 			not p.get("drill_planned") is bool
 			or not p.get("captain_id") is int
 			or not p.get("escort_id") is int
 		):
 			return false
-		if d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
+		if pair or (d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null):
 			if (
 				not p.get("ruse_at") is int
 				or not p.get("ruse_gold") is int
@@ -366,22 +367,32 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			d.ruses.kind = (AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE)
 			if p.has("split_target"):
 				if (
-					d.oaths != AssaultDirector.Oath.DOUBLE_FRONT
-					or p.reserve_ruse
+					(not pair and (d.oaths != AssaultDirector.Oath.DOUBLE_FRONT or p.reserve_ruse))
+					or (pair and not p.get("ruse_wheel") is bool)
 					or not p.split_target is int
-					or p.split_target < 0
+					or (p.split_target < 0 and not p.reserve_ruse)
 					or p.split_target >= w.siege.fortress.segments.size()
 					or not p.get("split_turned") is bool
 					or not p.get("split_squads") is PackedInt32Array
 					or not p.get("split_engines") is PackedInt32Array
 				):
 					return false
-				d.ruses.kind = AssaultRuses.Kind.SPLIT
-				d.ruses.origin = d.main_section
-				d.ruses.target = p.split_target
-				d.ruses.turned = p.split_turned
+				if not p.reserve_ruse:
+					d.ruses.kind = (
+						AssaultRuses.Kind.WHEEL
+						if pair and p.ruse_wheel
+						else AssaultRuses.Kind.SPLIT
+					)
+					d.ruses.origin = d.main_section
+					d.ruses.target = p.split_target
+					d.ruses.turned = p.split_turned
 				d.ruses.squads = p.split_squads
 				d.ruses.machines = p.split_engines
+			elif pair or d.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
+				# A later wave can roll NONE; never re-display a prior split order.
+				d.ruses.turned = true
+				d.ruses.squads.clear()
+				d.ruses.machines.clear()
 		if not p.get("shield_planned", false) is bool:
 			return false
 		var shield: bool = p.get("shield_planned", false)
@@ -402,6 +413,36 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			d.captain_assault = 0
 			d.captain_kinds.assign([kind])
 			d.captain_waves = PackedInt32Array([0])
+		if pair:
+			if (
+				shield
+				or not p.drill_planned
+				or not p.get("war_id") is int
+				or not p.get("war_first") is bool
+				or not p.get("war_escort") is int
+				or not p.get("war_cry_ready") is int
+				or p.war_cry_ready < 0
+			):
+				return false
+			if p.tick > 0:
+				var pair_kinds: Array[StringName] = [&"drill_captain", &"war_captain"]
+				if p.war_first:
+					pair_kinds.reverse()
+				d.captain_kinds.assign(pair_kinds)
+				d.captain_waves = PackedInt32Array([0, 0])
+			if p.war_id > 0:
+				var officer := w.get_squad(p.war_id as int)
+				var escort := w.get_squad(p.war_escort as int)
+				if officer != null:
+					if officer.def.id != &"war_captain" or officer.team != 1:
+						return false
+					officer.ability_ready = p.war_cry_ready
+					officer.escort_id = p.war_escort
+					officer.look = EnemyCaptains.faction_look(w)
+				if escort != null:
+					if escort.team != 1 or escort.def.id != &"swordsman":
+						return false
+					escort.look = EnemyCaptains.faction_look(w)
 		if p.captain_id > 0:
 			var captain := w.get_squad(p.captain_id as int)
 			var guard := w.get_squad(p.escort_id as int)

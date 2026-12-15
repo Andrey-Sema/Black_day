@@ -195,7 +195,21 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		uint32_t sample;
 		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 		while (sample < (0u-100u)%100u);
-		if (sample%100 < chance) {
+		if (d.oathbound()) {
+			// The opening pair is guaranteed; any late reinforcements
+			// or a different pair still require a different contract.
+			if (sample%100 < chance) return false;
+			auto pick = [&]() {
+				do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+				while (sample < (0u-3u)%3u);
+				return sample%3;
+			};
+			const auto first = pick();
+			const auto second = pick();
+			if (!((first==1 && second==0) || (first==0 && second==1))) return false;
+			d.war_first = first==1;
+			war = true;
+		} else if (sample%100 < chance) {
 			if (!d.veteran.enabled) return false;
 			do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 			while (sample < (0u-3u)%3u);
@@ -206,8 +220,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	if (d.veteran.enabled) {
 		const auto tail = p.size()-at-6-d.wave_count;
-		if (d.wave_count != 3 || d.day != 1 || (d.oaths && (d.oaths != 1 || !tail))) return false;
-		if (war ? (tail != 9 || d.oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return false;
+		if (d.wave_count != 3 || d.day != 1) return false;
+		if (d.oathbound()) {
+			if (tail != 13 && tail != 17) return false;
+		} else {
+			if (d.oaths && (d.oaths != 1 || !tail)) return false;
+			if (war ? (tail != 9 || d.oaths) : shield ? tail != 11 : (tail != 0 && tail != 6)) return false;
+		}
 		auto &v = d.veteran;
 		v.medic = count(n-1,P::ARCHER+1);
 		v.care = count(10000,1);
@@ -216,7 +235,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		v.traps_per_sapper = count(100,1);
 		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
 		d.dressing_period = count(10000,1);
-		if (tail && !war) {
+		if ((tail && !war) || tail == 17) {
 			// Optional veteran extension. Do not accept an armed purse
 			// or a reserve whose release overlaps the next wave.
 			d.barn.gold = count(10000,1);
@@ -234,7 +253,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 					d.troops[P::SWORD].type < 0 || d.troops[P::CROSSBOW].type < 0) return false;
 		}
 		if (shield || war) {
-			auto &officer = d.drill;
+			auto &officer = d.oathbound() ? d.war : d.drill;
 			officer.cost = count(100000,1);
 			officer.gap = read(1000,1);
 			officer.reach = read(1000,1);
@@ -243,7 +262,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				officer.cry_shock = count(100,1);
 				officer.cry_ticks = count(10000,1);
 			} else officer.bulwark_rallies = count(100,1);
-			if (!ok || n <= P::ARCHER+2 || v.medic != n-2 || d.troops[size_t(n-1)].type < 0) return false;
+			if (!ok || n <= P::ARCHER+2 || v.medic != n-(d.oathbound() ? 3 : 2) || d.troops[size_t(n-1)].type < 0) return false;
 			officer.kind = n-1;
 			auto &unit = w.definitions[size_t(d.troops[size_t(officer.kind)].type)];
 			unit.tags |= BattleEvents::DRILL;
@@ -254,6 +273,22 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				unit.charge_bonus = read(10,0);
 				unit.tags |= BattleEvents::FEAR;
 			}
+		}
+		if (d.oathbound()) {
+			auto &other = d.drill;
+			other.cost = count(100000,1);
+			other.gap = d.war.gap;
+			other.reach = d.war.reach;
+			other.support = d.war.support;
+			other.pull = read(1,0.001);
+			other.kind = n-2;
+			d.wight = count(v.medic-1,P::ARCHER+1);
+			d.wight_cost = count(10000,1);
+			if (!ok || d.troops[size_t(other.kind)].type < 0 || d.troops[size_t(d.wight)].type < 0) return false;
+			auto &unit = w.definitions[size_t(d.troops[size_t(other.kind)].type)];
+			unit.tags |= BattleEvents::DRILL;
+			const auto &dead = w.definitions[size_t(d.troops[size_t(d.wight)].type)];
+			if (!(dead.tags & BattleEvents::UNDEAD) || !(dead.tags & BattleEvents::FEAR)) return false;
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
@@ -363,16 +398,17 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
-	constexpr int kinds[] = {P::SWORD,P::CROSSBOW,P::SWORD};
+	const int64_t kinds[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
+	auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)]; };
 	std::vector<P::Entry> groups;
 	for (int i=0; i<12; ++i) {
-		int pick = -1;
+		int64_t pick = -1;
 		for (int j=0; j<3; ++j) {
 			const auto kind = kinds[(i+j)%3];
-			if (d.spent+d.rules.troops[kind] <= limit) { pick = kind; break; }
+			if (d.spent+price(kind) <= limit) { pick = kind; break; }
 		}
 		if (pick < 0) break;
-		d.spent += d.rules.troops[size_t(pick)];
+		d.spent += price(pick);
 		const auto point = vec(map.x+map.half+300.0+80.0*(i/3),y+110.0*(i%3-1))
 				.clamp(map.bounds.position,map.bounds.get_end());
 		const auto entry = vec(std::min(edge,point.x+shift),point.y);
@@ -423,12 +459,15 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 	const auto guild = std::find(buildings.begin(),buildings.end(),4) != buildings.end();
 	for (size_t index=0;index<entries.size();++index) {
 		const auto &e = entries[index];
-		const bool tracked = ordered && index < plan.east && plan.split_lane >= 0;
+		const bool tracked = ordered && index < plan.east && (plan.split_lane >= 0 || (d.oathbound() && plan.reserve_at));
 		if (e.engine) {
 			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
 			m.key = {int64_t(w.machines.size()),w.generation};
 			m.target_section = e.lane;
-			if (tracked && m.action != M::BOLT && m.action != M::LOB) d.split.machines.push_back(w.machines.size()-1);
+			// AssaultRuses.launch starts after the camp has been built.
+			// Its fixtures are part of t1, not members of the ordered wave.
+			if (tracked && m.action != M::CAMP && m.action != M::BOLT && m.action != M::LOB)
+				d.split.machines.push_back(w.machines.size()-1);
 			m.position = e.point;
 			m.hp = e.hp;
 			d.engine_caps.push_back(e.hp);
@@ -458,10 +497,11 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			march.pace = d.march;
 			continue;
 		}
-		if (d.drill.kind == e.kind) {
-			if (d.drill.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;
-			d.drill.captain = s.key.id;
-			d.drill.escort = e.crew;
+		if (d.drill.kind == e.kind || d.war.kind == e.kind) {
+			auto &officer = d.drill.kind == e.kind ? d.drill : d.war;
+			if (officer.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;
+			officer.captain = s.key.id;
+			officer.escort = e.crew;
 		}
 		// A column remembers the lateral/depth offset of formed
 		// troops only, not the separately hired captain and escort.
