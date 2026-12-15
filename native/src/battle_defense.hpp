@@ -3,6 +3,7 @@
 #include "battle_danger.hpp"
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -74,8 +75,23 @@ struct NativeDefense {
 	// additional rallies in lieu of a drill officer's focus pull.
 	struct Drill {
 		int64_t bulwark_rallies = 0;
+		int64_t cry_ticks = 0, cry_shock = 0, cry_ready = 0;
 		int64_t kind = -1, cost = 0, support = 0, captain = -1, escort = -1;
 		double gap = 0, reach = 0, pull = 1;
+
+		// EnemyCaptains.war_cry: a route beside the officer triggers the
+		// cry; its recipients are measured from him, not the broken squad.
+		void war_cry(BattleState &w, const BattleSquad &broken) {
+			if (!cry_ticks || captain <= 0 || cry_ready > w.tick || broken.team != 1) return;
+			const auto &leader = w.squads[size_t(captain-1)];
+			const auto radius_sq = reach*reach;
+			if (leader.routed || leader.members.empty() || leader.anchor.distance_squared_to(broken.anchor) > radius_sq) return;
+			cry_ready = w.tick + cry_ticks;
+			for (auto &other : w.squads) {
+				if (other.team == leader.team && !other.routed && other.anchor.distance_squared_to(leader.anchor) <= radius_sq)
+					other.shock = std::max<int64_t>(0, other.shock-cry_shock);
+			}
+		}
 	} drill;
 	struct Barn {
 		godot::Vector2 point;

@@ -110,7 +110,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	}
 	int64_t focus = -1;
 	const auto &drill = defense.drill;
-	if (!drill.bulwark_rallies && drill.captain > 0 && s.team && s.key.id != drill.captain) {
+	if (!drill.cry_ticks && !drill.bulwark_rallies && drill.captain > 0 && s.team && s.key.id != drill.captain) {
 		const auto c = size_t(drill.captain-1);
 		const auto &captain = w.squads[c];
 		if (!captain.members.empty() && !captain.routed && s.anchor.distance_squared_to(captain.anchor)<=drill.reach*drill.reach)

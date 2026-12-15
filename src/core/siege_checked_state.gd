@@ -438,6 +438,18 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 							out.append(tactic.machines.size())
 							for id in tactic.machines:
 								out.append(id)
+		elif (
+			w.commander.escalation == 9
+			and w.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+			and w.front == null
+		):
+			var officer := w.captain_squads[0] if not w.captain_squads.is_empty() else null
+			out.append(3 if &"war_captain" in w.commander.captain_kinds else 0)
+			out.append(officer.id if officer != null else -1)
+			out.append(officer.escort_id if officer != null else -1)
+			out.append(w.commander.ruses.reserve_gold)
+			out.append(w.commander.ruses.reserve_at)
+			out.append(officer.ability_ready if officer != null else 0)
 		for s in w.squads:
 			if s.team != 0:
 				continue

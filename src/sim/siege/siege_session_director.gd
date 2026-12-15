@@ -35,6 +35,8 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		list.append(&"medic")
 		if world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
+		elif world.commander.escalation == 9:
+			list.append(&"war_captain")
 	if world.front != null:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
@@ -203,6 +205,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (_veteran(world) and kind == &"medic")
 			and not (_veteran(world) and d.escalation == 8 and kind == &"shield_captain")
 			and not (
+				_veteran(world) and d.escalation == 9 and kind in [&"bone_guard", &"war_captain"]
+			)
+			and not (
 				_veteran(world)
 				and d.escalation == 6
 				and kind in [&"life_mage", &"orc_raider", &"shield_captain"]
@@ -219,7 +224,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
 		if s == null:
 			return PackedFloat64Array()
-		var stats := SiegeSession._definition(s, world.db)
+		var stats := SiegeSession._definition(s, world.db, kind == &"war_captain")
 		if stats.is_empty():
 			return PackedFloat64Array()
 		if world.front != null:
@@ -431,7 +436,38 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		# Veterans can buy an infirmary outright, even before there is
 		# an inherited camp to restore on day two.
 		out.append(world.db.rules.camp.infirmary_ticks)
-		if inc.barn_gold:
+		if d.escalation == 9:
+			var war := world.db.get_unit(&"war_captain")
+			if (
+				not war.has_tag(&"warcry")
+				or not war.has_tag(&"fear")
+				or war.is_ranged()
+				or war.charge_bonus >= world.db.rules.tactics.recharge_min_bonus
+				or inc.barn_gold
+				or (
+					EnemyCaptains.faction_captains(world)
+					!= [&"drill_captain", &"war_captain", &"shield_captain"]
+				)
+				or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+			):
+				return PackedFloat64Array()
+			var cap := world.db.rules.captains
+			out.append_array(
+				PackedFloat64Array(
+					[
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks,
+						war.cost_gold,
+						cap.escort_gap,
+						cap.command_range,
+						cap.support,
+						cap.cry_shock,
+						cap.cry_cooldown_ticks,
+						war.charge_bonus
+					]
+				)
+			)
+		elif inc.barn_gold:
 			if inc.barn_bandits or d.escalation not in [6, 7, 8, 10]:
 				return PackedFloat64Array()
 			out.append_array(

@@ -494,13 +494,14 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
-		if (!c.defense.barn.armed) {
+		if (!c.defense.barn.armed || c.defense.drill.cry_ticks) {
 			const auto &drill = c.defense.drill;
 			const bool alive = drill.captain > 0 && !w.squads[size_t(drill.captain-1)].members.empty();
-			const auto planned = w.tick > 0 && drill.kind >= 0 ? (drill.bulwark_rallies ? 2 : 1) : 0;
+			const auto planned = w.tick > 0 && drill.kind >= 0 ? (drill.cry_ticks ? 3 : drill.bulwark_rallies ? 2 : 1) : 0;
 			put({planned, alive ? drill.captain : -1, alive ? drill.escort : -1});
 			if (c.defense.veteran.reserve_delay)
 				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
+			if (drill.cry_ticks) put({alive ? drill.cry_ready : 0});
 			if (c.defense.oaths == 1) {
 				const auto &d = c.defense;
 				const bool split = d.waves && d.wave.split_lane >= 0;

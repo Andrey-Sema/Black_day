@@ -99,8 +99,10 @@ var _types: Array[StringName] = []
 var _quotes: Dictionary[StringName, int] = {}
 
 
-static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
+static func _definition(squad: SimSquad, db: GameDB, war_officer := false) -> PackedFloat64Array:
 	var d := squad.def
+	if war_officer and (d.id != &"war_captain" or squad.team != 1):
+		return PackedFloat64Array()
 	var table := db.rules.economy.kill_bounty
 	var bounty := 0 if table.is_empty() else table[clampi(d.tier - 1, 0, table.size() - 1)]
 	var crystals := db.rules.doctrine.mage_crystals if d.has_tag(&"mage") else 0
@@ -114,6 +116,13 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 		):
 			continue
 		if d.id == &"shield_captain" and tag in [&"captain", &"bulwark", &"enemy_only"]:
+			continue
+		if (
+			war_officer
+			and d.id == &"war_captain"
+			and tag in [&"captain", &"warcry", &"enemy_only", &"fear"]
+		):
+			# FEAR is a living officer's aura only after the independent roll is checked.
 			continue
 		if d.id == &"drill_captain" and tag in [&"captain", &"drill", &"enemy_only"]:
 			continue
@@ -155,7 +164,10 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			]
 		):
 			return PackedFloat64Array()
-	if (d.flyer and d.id != &"harpy") or (d.charge_bonus != 0 and not d.has_tag(&"cavalry")):
+	if (
+		(d.flyer and d.id != &"harpy")
+		or (d.charge_bonus != 0 and not d.has_tag(&"cavalry") and not war_officer)
+	):
 		return PackedFloat64Array()
 	return PackedFloat64Array(
 		[
@@ -188,7 +200,7 @@ static func _definition(squad: SimSquad, db: GameDB) -> PackedFloat64Array:
 			d.bonus_vs.get(&"cavalry", 1.0),
 			d.bonus_vs.get(&"infantry", 1.0),
 			d.bonus_vs.get(&"ranged", 1.0),
-			d.charge_bonus,
+			0.0 if war_officer else d.charge_bonus,
 			bounty,
 			crystals
 		]

@@ -166,8 +166,9 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				out["split_engines"] = engines;
 			}
 		}
-		if (!d.barn.armed) {
-			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies;
+		if (!d.barn.armed || d.drill.cry_ticks) {
+			if (d.drill.cry_ticks) out["war_cry_ready"] = d.drill.cry_ready;
+			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies && !d.drill.cry_ticks;
 			out["shield_planned"] = d.drill.bulwark_rallies > 0;
 			out["captain_id"] = d.drill.captain;
 			out["escort_id"] = d.drill.escort;
