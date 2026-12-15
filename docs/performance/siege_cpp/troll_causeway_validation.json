@@ -1,0 +1,90 @@
+{
+  "native_build_sha256": "1602e897785373fe12d4abc97c15102b5706230624f426f328c2bebf6586b023",
+  "opening_gates": {
+    "cases": [
+      {
+        "gate": 16,
+        "tick": 5
+      },
+      {
+        "gate": 56,
+        "tick": 5
+      }
+    ],
+    "id": "troll_causeway",
+    "ok": true,
+    "seed": 17352
+  },
+  "source": "7f80566415ae198d6fa32842f3b7738dcb754646",
+  "tree": "f4ff1b67eee865dd84a57cfdd276bc065fe1f079",
+  "with_gate_order": {
+    "events": 5175,
+    "gate16": true,
+    "gate_checks": 19,
+    "id": "troll_causeway",
+    "in_window": 1003,
+    "journal": "034445712d66c19ba09c5d0b13cb45266f46e1b0cd78c1e9611b80ee84fe71a1",
+    "milestones": {
+      "reserve_360": [
+        1880,
+        1495,
+        893
+      ],
+      "reserve_361": [
+        2655,
+        1495,
+        0
+      ]
+    },
+    "orders": 1,
+    "restored": 360,
+    "save_sha256": "0dc09c17fa99cfb35ade636790ce1b0e88fa59ee77a3fc10f38382478ef4be69",
+    "seed": 17352,
+    "settlement_sha256": "a5af835ef7a963b9239ebf3a8cf34a3bfe10f88e4599dc6acb9a3d82064cd9b1",
+    "snapshot_sha256": "2d42f5086e5b272e1cb15cf803ef7a4c53cf384fea811b57079b7a631ba53343",
+    "tick": 4502,
+    "winner": 1
+  },
+  "without_orders": {
+    "events": 5532,
+    "gate16": false,
+    "gate_checks": 19,
+    "id": "troll_causeway",
+    "in_window": 878,
+    "journal": "",
+    "milestones": {
+      "reserve_360": [
+        1880,
+        1495,
+        893
+      ],
+      "reserve_361": [
+        2655,
+        1495,
+        0
+      ],
+      "reserve_units": [
+        "troll",
+        "troll",
+        "wight"
+      ],
+      "shock_1704": [
+        24,
+        11,
+        14
+      ],
+      "sortie_hp": 225,
+      "wheel_1782": false,
+      "wheel_1898": false,
+      "wheel_1899": true
+    },
+    "orders": 0,
+    "restored": 360,
+    "save_sha256": "0dc09c17fa99cfb35ade636790ce1b0e88fa59ee77a3fc10f38382478ef4be69",
+    "seed": 17352,
+    "settlement_sha256": "a5af835ef7a963b9239ebf3a8cf34a3bfe10f88e4599dc6acb9a3d82064cd9b1",
+    "snapshot_sha256": "d466a28fe258487d2ff1ea542b461fd26cb1b18651513c02d38d61cf6522c416",
+    "tick": 4652,
+    "winner": 1
+  }
+}
