@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -70,7 +70,7 @@ private:
 		int64_t squeezed = 0, squeeze_rest = 0;
 		bool direct = false, seeking = false, retreat = false, keep_priority = false;
 		godot::Vector2 destination, facing, turn, slot_right, kite;
-		int64_t target = -1, focus = -1, task = -1, defender_engine = -1;
+		int64_t target = -1, focus = -1, task = -1, defender_engine = -1, tar_job = -1;
 		int layout = 0;
 		bool patrol = false;
 		bool tunnel_open = false, risen = false;
@@ -259,6 +259,11 @@ private:
 		void intercept_engine(size_t i);
 		bool defense_engine_allowed(size_t i, int64_t target);
 		void defense_engine(size_t i);
+		BattleTower *manual_battery(int64_t section, int64_t site);
+		void turn_battery(BattleTower &t, int64_t direction);
+		BattleTrap *tar_at(int64_t section);
+		bool light_tar_allowed(size_t i, int64_t section);
+		void light_tar(size_t i);
 		bool defense_order(const I &commands);
 		void to_wall(size_t index);
 		godot::Vector2 around(size_t index, godot::Vector2 goal, godot::Vector2 geometric);

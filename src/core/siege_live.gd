@@ -189,6 +189,15 @@ static func _notice(w: SimWorld, kind: int, object_id: int) -> void:
 		w.siege.message("The dead are rising")
 	elif kind == SiegeDisplayEvent.GATE_OCCUPIED and object_id >= 0:
 		w.siege.message("Gate passage occupied")
+	elif (
+		kind == SiegeDisplayEvent.TAR_IGNITED
+		and object_id >= 0
+		and w.commander != null
+		and w.commander.escalation == 0
+		and w.front == null
+		and SiegeSession.Defense.Town.first(w)
+	):
+		w.siege.message("Tar burning at section %d", [object_id + 1])
 	elif kind == SiegeDisplayEvent.DEFENDER_RALLIED and object_id > 0:
 		w.siege.message("A routed squad rallies")
 

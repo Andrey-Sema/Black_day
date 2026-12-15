@@ -47,6 +47,7 @@ public:
 	void tunnel_detected(int64_t section) { notice(BattleNotice::TUNNEL,section); }
 	void defender_rallied(int64_t id) { notice(BattleNotice::DEFENDER_RALLIED,id); }
 	void gate_occupied(int64_t section) { notice(BattleNotice::GATE_OCCUPIED,section); }
+	void tar_ignited(int64_t section) { notice(BattleNotice::IGNITED,section); }
 	void dead_rising(int64_t squad = -1) { notice(BattleNotice::RAISED,squad); }
 
 	// The owner supplies the already-resolved face (including attached rows),
