@@ -12,6 +12,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (commands.is_empty()) return true;
 	if (defense.raid) return false;
 	const auto op = commands[0];
+	if (defense.town && op == SQUAD_BATCH) return squad_batch(commands,false);
 	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
 			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false);
 	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET)) return selection(commands,false);

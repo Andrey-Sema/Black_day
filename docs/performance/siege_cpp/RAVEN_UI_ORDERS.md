@@ -52,3 +52,11 @@ same pending plan. Wedge still requires cavalry (not covered by this roster).
 Same-tick multiple defense orders, outdoor relocation, wall departure,
 formations that fail to fit inside the keep, and grouped fire modes are
 separate cases and not claimed by this increment.
+
+The two-click packet uses ordered validation against a private copy of the
+order ledger. It accepts up to 16 same-tick squad commands (movement and
+focus) in the tested Raven morning, including the old compact order combined
+with a Shift order. Warning, gate, ability, fire and other mixed commands are
+not included in this packet. The replay uses the old commands and timestamps,
+not the packet layout; no presentation, timer, position or journal mutation
+occurs during preflight.

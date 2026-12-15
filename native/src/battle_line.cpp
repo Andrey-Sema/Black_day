@@ -180,9 +180,10 @@ void arrange(std::vector<Rank> &line, Vec center, Vec origin, Vec facing, Vec lo
 // [LINE_MOVE|LINE_ATTACK, count, x_bits, y_bits, (id, layout)...].
 // No placement input from a second solver. Complete every check before
 // touching the first squad, including ownership of the last selected id.
-bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
+bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Orders> *plan) {
 	if ((!expedition.imported && !defense.town) || p.size() < 6 || p[1] <= 0 || p[1] > 4094 ||
 			p.size() != 4 + 2 * p[1] || p[5] < LINE || p[5] > SQUARE) return false;
+	const auto &intents = plan ? *plan : orders;
 	const bool queued = p[0] == NEXT_LINE || p[0] == NEXT_ASSAULT || p[0] == NEXT_RETREAT;
 	const bool seeking = p[0] == LINE_ATTACK || p[0] == NEXT_ASSAULT;
 	const bool retreat = p[0] == LINE_RETREAT || p[0] == NEXT_RETREAT;
@@ -204,7 +205,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 		if (p[5] == WEDGE && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::CAVALRY)) return false;
 		picked[i] = true;
 		const auto spacing = formation_spacing(i, roster[size_t(a->def_id)]);
-		const auto &o = orders[i];
+		const auto &o = intents[i];
 		const bool has_order = queued && o.active();
 		const auto *tail = queued && !o.next.empty() ? &o.next.back() : nullptr;
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
@@ -235,10 +236,14 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply) {
 				(descent ? r.point.x > map.x-map.half-r.body :
 					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point))) return false;
 	}
-	if (!apply) return true;
+	if (!apply && !plan) return true;
 	for (const auto &r : ranks) {
-		issue(r.index,{r.point,r.facing,-1,seeking,retreat,
-				!defense.town && seeking && point.distance_squared_to(keep) <= radius*radius},queued);
+		const Intent next{r.point,r.facing,-1,seeking,retreat,
+				!defense.town && seeking && point.distance_squared_to(keep) <= radius*radius};
+		if (plan) {
+			auto &order = (*plan)[r.index];
+			if (!queue_intent(order,next,queued)) prepare_intent(order,next);
+		} else issue(r.index,next,queued);
 	}
 	return true;
 }
