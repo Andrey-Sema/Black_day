@@ -139,6 +139,15 @@ if ($strictNative -and -not $py) {
     throw 'Native A/B requires Python for the mandatory matched/C++ checks.'
 }
 $scenarioData = Get-Content -LiteralPath $scenarioPath -Raw | ConvertFrom-Json
+$journal = $scenarioData.PSObject.Properties['journal']
+$journalChecks = @()
+if ($null -ne $journal) {
+    if (-not $py) { throw 'Contact scenarios require Python to check their applied command journal.' }
+    $orders = @($journal.Value.orders).Count
+    $seed = [long]$journal.Value.seed
+    if ($orders -lt 1 -or $seed -lt 1) { throw 'Expected a nonempty command journal with a positive seed.' }
+    $journalChecks = @('--expect-journal-orders', "$orders", '--expect-battle-seed', "$seed")
+}
 $saveFile = [string]$scenarioData.save
 if (-not [IO.Path]::IsPathRooted($saveFile)) {
     $saveFile = Join-Path (Split-Path $scenarioPath) $saveFile
@@ -253,10 +262,11 @@ if ($py) {
     $strict = @()
     if ($strictNative) { $strict = @('--require-cpp', 'B', '--require-matched') }
     if ($NativeDefenseB) { $strict += @('--native-mode', 'defense') }
+    $strict += $journalChecks
     & $command @prefix (Join-Path $repo 'tools\bench\compare.py') $Out @strict
     if ($LASTEXITCODE -ne 0) {
-        if ($strictNative) {
-            Write-Warning "Invalid C++ pair; raw evidence: $Out"
+        if ($strictNative -or $journalChecks.Count -gt 0) {
+            Write-Warning "Invalid strict benchmark pair; raw evidence: $Out"
             exit 2
         }
         Write-Warning 'compare.py failed'
