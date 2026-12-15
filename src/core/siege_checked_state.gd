@@ -413,7 +413,8 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
-		if w.commander.hard and w.front == null and w.commander.escalation in [12, 13]:
+		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
+		if pair:
 			if incidents.barn_gold:
 				out.append(incidents.barn_gold)
 				out.append(int(incidents.barn_taken))
@@ -428,6 +429,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(cap.id if cap != null else -1)
 				out.append(cap.escort_id if cap != null else -1)
 				out.append(cap.ability_ready if cap != null else 0)
+		if pair or (w.front != null and w.front.terrain == "port" and w.commander.escalation == 18):
 			var ruse := w.commander.ruses
 			out.append(ruse.reserve_gold)
 			out.append(ruse.reserve_at)

@@ -620,6 +620,10 @@ private:
 				aim += Vec(std::cos(offset), std::sin(offset)) * float(w.combat.miss_scatter);
 			}
 		}
+		// UnitDef.Projectile.ARROW only: drift is applied after miss scatter
+		// and before bounds and friendly courtyard checks. No new RNG draw.
+		if (d.projectile == 1 && w.combat.wind_share > 0)
+			aim.y = float(aim.y + std::min(w.combat.wind_max, distance * w.combat.wind_share));
 		aim.x = std::clamp(aim.x, w.combat.field_min.x, w.combat.field_max.x);
 		aim.y = std::clamp(aim.y, w.combat.field_min.y, w.combat.field_max.y);
 		// Turret shots consume their normal RNG draws but may never stray into the courtyard.

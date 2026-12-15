@@ -559,4 +559,16 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				[m.hp, m.pos.x, m.pos.y, m.profile.id.hash(), m.profile.cover, int(m.profile.wood)]
 			)
 		)
+		if world.water != null:
+			var combat := world.db.rules.combat
+			out.append_array(
+				PackedFloat64Array(
+					[
+						tactic.ruse_reserve_percent,
+						tactic.ruse_reserve_ticks,
+						combat.wind_drift_max,
+						combat.wind_drift_share
+					]
+				)
+			)
 	return out

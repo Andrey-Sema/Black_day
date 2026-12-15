@@ -68,7 +68,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		if f == null:
 			continue
 		total += 1
-		if mission == "iron_pass":
+		if mission in ["iron_pass", "chalk_port"]:
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
 			continue
 		assert_true(SiegeSession.Defense.configuration(w, true).is_empty(), mission)
@@ -85,8 +85,8 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		wet += int(w.water != null)
 		hard += int(w.commander.hard)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 22, "terrain": 14, "layout": 1})
-	assert_eq(wet, 20)
+	assert_eq(refusals, {"faction": 22, "terrain": 13, "layout": 1})
+	assert_eq(wet, 19)
 	assert_eq(hard, 30)
 
 
@@ -172,7 +172,7 @@ func test_iron_pass_veteran_sortie_matches_both_fronts_and_settlement() -> void:
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
 
 
-func _oath_profile(db: GameDB, mission: String) -> StoryProfile:
+func _story_profile(db: GameDB, mission: String) -> StoryProfile:
 	const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
 	var p := StoryProfile.new()
 	p.completed = PackedStringArray(Veteran.predecessors(mission))
@@ -195,8 +195,8 @@ func test_oath_unfunded_war_and_dread_reserve() -> void:
 func _pair(mission: String) -> void:
 	var brass := mission == "brass_gate"
 	var db := GameDB.load_default(20)
-	var p := _oath_profile(db, mission)
-	var expected := _oath_profile(db, mission)
+	var p := _story_profile(db, mission)
+	var expected := _story_profile(db, mission)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
 	w.native = null
 	w.grid.target_mirror = null
@@ -256,6 +256,89 @@ func _pair(mission: String) -> void:
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_eq(w.tick, 2049 if brass else 2104)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_chalk_coastal_crossing_orders_and_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "chalk_port")
+	var expected := _story_profile(db, "chalk_port")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 12736)
+	assert_eq(d.escalation, 18)
+	assert_eq(w.siege.fortress.gates.size(), 4)
+	assert_eq(w.water.areas.size(), 3)
+	assert_eq(w.front.camp_id, 1)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "rain"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "wind"
+	w.water.areas.reverse()
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.water.areas.reverse()
+	var water := w.water
+	w.water = null
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.water = water
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Chalk Port not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Chalk Port mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.plan.kind, AttackPlan.Kind.ECHELON)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.RESERVE)
+				assert_eq(d.spent, 1705)
+				assert_eq(d.west_spent, 1215)
+				assert_eq(d.ruses.reserve_at, 361)
+				assert_eq(d.main_section, 7)
+				var mage := w.get_squad(23)
+				assert_eq(mage.def.id, &"life_mage")
+				assert_false(w.water.wet(mage.anchor, mage.def.radius))
+			361:
+				assert_eq(d.spent, 2275)
+				assert_eq(d.ruses.reserve_gold, 0)
+				for id: int in [24, 25]:
+					assert_eq(w.get_squad(id).def.id, &"imperial_guard")
+					assert_eq(w.get_squad(id).assault_lane, 9)
+			615:
+				var rider := w.get_unit(91)
+				assert_eq(rider.slow_until, 655)
+				assert_eq(rider.slow_factor, 0.52)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.DIAMOND)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.NONE)
+				assert_eq(d.spent, 4875)
+				assert_eq(d.west_spent, 2715)
+			1371:
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.WHEEL)
+				assert_eq(d.main_section, 9)
+				assert_eq(d.spent, 7475)
+				assert_eq(d.west_spent, 4220)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2318)
+	assert_eq(w.siege.get_machine(w.front.camp_id).hp, 225)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

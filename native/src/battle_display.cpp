@@ -154,8 +154,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["ruse_gold"] = w.tick ? d.wave.reserve_gold : 0;
 			out["ruse_at"] = d.veteran.last_release_at;
 			out["reserve_ruse"] = w.tick > 0 && d.wave.reserve_at > 0;
-			if (d.waves && ((d.oaths & 1 && d.wave.split_lane >= 0) || (d.oathbound() && d.wave.reserve_at))) {
-				if (d.oathbound()) out["ruse_wheel"] = d.wave.wheel;
+			if (d.waves && (((d.oaths & 1 || d.ordered_ruses()) && d.wave.split_lane >= 0) || (d.ordered_ruses() && d.wave.reserve_at))) {
+				if (d.ordered_ruses()) out["ruse_wheel"] = d.wave.wheel;
 				// The pending target is cleared on turn; the planned lane
 				// remains part of the ruse until the next wave.
 				out["split_target"] = d.wave.split_lane;
@@ -173,7 +173,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["war_escort"] = d.war.escort;
 			out["war_cry_ready"] = d.war.cry_ready;
 		}
-		if (!d.barn.armed || d.drill.cry_ticks || d.oathbound()) {
+		if (!d.barn.armed || d.drill.cry_ticks || d.ordered_ruses()) {
 			if (d.drill.cry_ticks) out["war_cry_ready"] = d.drill.cry_ready;
 			out["drill_planned"] = d.drill.kind >= 0 && !d.drill.bulwark_rallies && !d.drill.cry_ticks;
 			out["shield_planned"] = d.drill.bulwark_rallies > 0;

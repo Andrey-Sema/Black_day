@@ -40,7 +40,10 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.max_hp = capacity;
 	}
 	if (defense.sortie.enabled) {
-		if (front_gates != 2 || rear_gates != 3 || gate != defense.rules.gate) return false;
+		// Iron Pass has three western gates, Chalk Port two. A river
+		// crossing does not open a new gate in a march ring.
+		if (front_gates != 2 || rear_gates != (water.coastal_river() ? 2 : 3) ||
+				gate != defense.rules.gate || (water.coastal_river() && gate != water.primary_gate())) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (defense.veteran.enabled) {

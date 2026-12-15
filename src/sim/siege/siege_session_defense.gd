@@ -15,7 +15,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or w.morale == null
 		or w.camp == null
 		or (w.front != null and not (ordinary_trial and _empire_sortie(w)))
-		or w.water != null
+		or (w.front == null and w.water != null)
 		or not w.army_balance
 		or not w.siege_tuning
 		or not w.castle_balance
@@ -103,6 +103,36 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
 
 
+# The shoreline is ordered before both banks. The crossing belongs to
+# the existing ring gate; no extra opening or legacy river gate is allowed.
+static func _sortie_terrain(w: SimWorld) -> bool:
+	var f := w.front
+	if f.terrain == "pass":
+		return f.layout == "plain" and f.weather == "winter" and w.water == null
+	if (
+		f.terrain != "port"
+		or f.layout != "river"
+		or f.weather != "wind"
+		or w.water == null
+		or w.commander.escalation != 18
+	):
+		return false
+	var wall := w.siege.fortress
+	var field := w.bounds
+	var shore := field.position.y + field.size.y * Battlefront.PORT_DEPTH_SHARE
+	var x := Battlefront.PORT_X
+	var expected := FrontWater.new(field)
+	expected.add_area(Rect2(x, shore, field.end.x - x, field.end.y - shore))
+	var rules := w.db.rules.front
+	expected.add_band(
+		wall.x + rules.river_near,
+		wall.x + rules.river_far,
+		wall.segments[wall.gate_index].center(),
+		rules.causeway_half
+	)
+	return w.water.areas == expected.areas
+
+
 # Veteran sortie is a distinct front: the pre-existing field camp is the
 # objective, not one of the director's shops. Reject every unsupported rule.
 static func _empire_sortie(w: SimWorld) -> bool:
@@ -112,9 +142,7 @@ static func _empire_sortie(w: SimWorld) -> bool:
 	var wall := s.fortress
 	if (
 		f.faction_id != "empire"
-		or f.terrain != "pass"
-		or f.layout != "plain"
-		or f.weather != "winter"
+		or not _sortie_terrain(w)
 		or f.objective != "sortie"
 		or f.boss
 		or f.camp_id != 1

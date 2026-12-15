@@ -60,7 +60,9 @@ struct NativeDefense {
 	bool clear(godot::Vector2 landing, double margin) const;
 	// Optional input for Empire FactionWave, distinct from recruit doctrine.
 	struct Sortie {
-		bool enabled = false;
+		// The old twelve-value sortie payload is Iron Pass in winter;
+		// the coastal payload has wind and a live moat instead.
+		bool enabled = false, winter = false;
 		int64_t line = -1, special = -1, flank = -1;
 		std::array<int64_t,25> cost{};
 	} sortie;
@@ -97,6 +99,7 @@ struct NativeDefense {
 	bool war_first = false;
 	int64_t wight = -1, wight_cost = 0;
 	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
+	bool ordered_ruses() const { return oathbound() || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;

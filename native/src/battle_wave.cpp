@@ -293,8 +293,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
 	} else if (d.sortie.enabled) {
-		if (p.size()-at != 12 || !map.front[size_t(q.gate)].open) return false;
+		const bool coast = water.coastal_river();
+		if (coast != water.active() || p.size()-at != (coast ? 16 : 12) ||
+				!map.front[size_t(q.gate)].open) return false;
 		auto &front = d.sortie;
+		front.winter = !coast;
 		for (auto *kind : {&front.line,&front.special,&front.flank}) {
 			*kind = count(n-1,P::ARCHER+1);
 			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
@@ -312,6 +315,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (!ok || !map.bounds.has_point(m.position) ||
 				m.position != vec(map.x+map.half+118,map.front[size_t(q.gate)].middle())) return false;
 		d.engine_caps.push_back(m.hp);
+		if (coast) {
+			d.veteran.reserve_percent = count(80,1);
+			d.veteran.reserve_delay = count(10000,1);
+			w.combat.wind_max = read(200);
+			w.combat.wind_share = read(1);
+			if (!ok || d.veteran.reserve_delay >= q.interval*100/q.speed) return false;
+		}
 	} else if (at < p.size()) {
 		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task || d.day != 1 ||
 				d.troops[P::RONDASH].type < 0) return false;
@@ -398,8 +408,13 @@ bool NativeSiegeSession::Core::release_reserve() {
 	const auto edge = map.bounds.get_end().x-60.0;
 	const auto shift = std::max(double(d.rules.approach),edge-map.x-900.0);
 	const auto y = map.front[size_t(lane)].middle();
-	const int64_t kinds[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
-	auto price = [&](int64_t kind) { return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)]; };
+	const int64_t ordinary[] = {P::SWORD,d.oathbound() ? d.wight : int64_t(P::CROSSBOW),P::SWORD};
+	const int64_t empire[] = {d.sortie.line,d.sortie.line,d.sortie.special};
+	const auto *kinds = d.sortie.enabled ? empire : ordinary;
+	auto price = [&](int64_t kind) {
+		if (d.sortie.enabled) return d.sortie.cost[size_t(kind)];
+		return kind == d.wight ? d.wight_cost : d.rules.troops[size_t(kind)];
+	};
 	std::vector<P::Entry> groups;
 	for (int i=0; i<12; ++i) {
 		int64_t pick = -1;
@@ -459,7 +474,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 	const auto guild = std::find(buildings.begin(),buildings.end(),4) != buildings.end();
 	for (size_t index=0;index<entries.size();++index) {
 		const auto &e = entries[index];
-		const bool tracked = ordered && index < plan.east && (plan.split_lane >= 0 || (d.oathbound() && plan.reserve_at));
+		const bool tracked = ordered && index < plan.east && (plan.split_lane >= 0 || (d.ordered_ruses() && plan.reserve_at));
 		if (e.engine) {
 			auto &m = w.machines.emplace_back(d.machines[size_t(e.kind)]);
 			m.key = {int64_t(w.machines.size()),w.generation};
@@ -510,6 +525,8 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		} else if (e.formed) {
 			march.formed = true;
 			march.marker = vec(map.x+340.0+(e.rally-map.x-map.half-140.0),e.point.y);
+			if (water.active() && !(w.definitions[size_t(type.type)].tags & BattleEvents::FLYER))
+				march.marker = water.dry(march.marker, stats.radius);
 			march.pace = d.formation*d.side/(stats.speed*stats.pace);
 		}
 		auto &drill = s.drill;

@@ -29,7 +29,6 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
 int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel,int64_t exclude) const {
-	if (exclude < 0 && !d.veteran.enabled) exclude = d.rules.gate;
 	const auto excluded_y = exclude >= 0 ? map.front[size_t(exclude)].middle() : 0.0;
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
@@ -337,6 +336,13 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 			const int file = index%5;
 			offset += (index/5)*110.0;
 			across = ((file+1)/2)*(file%2 ? 150.0 : -150.0);
+		} else if (shape == 3) {
+			offset += index*66.0;
+			across = (index-2)*105.0;
+		} else if (shape == 10) {
+			static constexpr int x[]{0,1,1,2,2,3,3,4}, y[]{0,-1,1,-2,2,-1,1,0};
+			offset += (4*(index/8)+x[index%8])*110.0;
+			across = y[index%8]*150.0;
 		} else {
 			int row = 0, start = 0;
 			while (start+row+1 <= index) { start += row+1; ++row; }
@@ -373,9 +379,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			b.position.x < map.x+2*d.wait)
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
 	const auto ploy = ruse(r,d.waves);
-	const bool reserve = ploy == 3 && d.veteran.enabled && d.veteran.reserve_delay;
-	main = (d.veteran.enabled || d.sortie.enabled) ? weakest(d,w,map,true) : r.gate;
-	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.oathbound() && ploy == 1) && !reserve)) return false;
+	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
+	main = (d.veteran.enabled || d.sortie.enabled) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
+	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.ordered_ruses() && ploy == 1) && !reserve)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
 		// opposite the decoy and turns back to the real gate together.
@@ -423,11 +429,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
-	else {
+	else if (d.sortie.enabled && !d.sortie.winter) {
+		static constexpr int empire_drill[]{9,3,10};
+		shape = empire_drill[drill%3];
+	} else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
-	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
+	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&

@@ -348,14 +348,15 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		and not incident.barn_gold
 	)
 	var pair := d.hard and w.front == null and d.escalation in [12, 13]
-	if war or pair or (incident.barn_gold and not incident.barn_bandits):
+	var tracked := pair or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
+	if war or tracked or (incident.barn_gold and not incident.barn_bandits):
 		if (
 			not p.get("drill_planned") is bool
 			or not p.get("captain_id") is int
 			or not p.get("escort_id") is int
 		):
 			return false
-		if pair or (d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null):
+		if tracked or (d.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null):
 			if (
 				not p.get("ruse_at") is int
 				or not p.get("ruse_gold") is int
@@ -367,8 +368,11 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			d.ruses.kind = (AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE)
 			if p.has("split_target"):
 				if (
-					(not pair and (d.oaths != AssaultDirector.Oath.DOUBLE_FRONT or p.reserve_ruse))
-					or (pair and not p.get("ruse_wheel") is bool)
+					(
+						not tracked
+						and (d.oaths != AssaultDirector.Oath.DOUBLE_FRONT or p.reserve_ruse)
+					)
+					or (tracked and not p.get("ruse_wheel") is bool)
 					or not p.split_target is int
 					or (p.split_target < 0 and not p.reserve_ruse)
 					or p.split_target >= w.siege.fortress.segments.size()
@@ -380,7 +384,7 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 				if not p.reserve_ruse:
 					d.ruses.kind = (
 						AssaultRuses.Kind.WHEEL
-						if pair and p.ruse_wheel
+						if tracked and p.ruse_wheel
 						else AssaultRuses.Kind.SPLIT
 					)
 					d.ruses.origin = d.main_section
@@ -388,7 +392,7 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 					d.ruses.turned = p.split_turned
 				d.ruses.squads = p.split_squads
 				d.ruses.machines = p.split_engines
-			elif pair or d.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
+			elif tracked or d.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
 				# A later wave can roll NONE; never re-display a prior split order.
 				d.ruses.turned = true
 				d.ruses.squads.clear()
