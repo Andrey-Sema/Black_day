@@ -1,0 +1,39 @@
+# Raven Keep defense: real input parity
+
+Base: #233, Raven Keep day 1, fixed seed 1026, default challenge. Build the
+market, smithy, house, tenement, barracks and infirmary in the regular morning
+UI; two smiths give armor level 2. Compare with the same journal and geometry
+under GDScript and opt-in C++. This is not approval for other defenses, old
+in-flight saves, a default change, later days, or a performance result.
+
+## Command inventory and boundaries
+
+| Player surface | GDScript replay command / prerequisite | #233 status |
+| --- | --- | --- |
+| Right-click living enemy | Attack; selected squads, valid enemy | Denied |
+| Attack-move cursor | AttackMove; finite final coordinate, selected squads | Denied |
+| Retreat to rally | Retreat; finite coordinate, selected squads | Denied |
+| Right-click terrain | Move; finite coordinate, selected squads | Integer, one squad, unqueued LINE and a guarded route only |
+| Rally marker, select, camera, pause, speed | Input-side state; affects subsequent commands or timer | Must not invent any replay command |
+| Shift-queued and grouped commands | Movement variants or Attack; duplicate/missing IDs and order retention | Denied |
+| Setup arrangement (line, column, wedge, square) | Move in formation; wedge needs cavalry | LINE subset, otherwise denied |
+| Squad formation and stance | SetFormation (turtle needs shields), SetStance | Denied |
+| Fire at will, volley, hold fire | SetFireMode; living ranged squad | One squad |
+| Rally sortie | Sortie; mode/rally eligibility | Denied; separately verify correct availability in campaign vs skirmish |
+| Wall placement/mount/dismount | SiegeCommand MOUNT, eligible infantry, intact uncaptured section; leaving wall requires normal travel | One squad mount only; movement off wall unsupported |
+| Open/close leaves, raise/lower grate | SiegeCommand gate operations; valid intact site | State supported; occupied denial notice missing |
+| Attack siege engine, push, ignite, countermine | SiegeCommand engine operations; engine, selected force, geometry and timing | Denied |
+| Repair fortification, tower and ring turret, repair at night | SiegeCommand REPAIR/REPAIR_TOWER/REPAIR_RING_TURRET/NIGHT_REPAIR; phase, resource, geometry | Denied in battle |
+| Place tower/trap/wall and wall tower, aim towers, power and range upgrades, ignite trap | SiegeCommand site/profile validation and cost | Denied in battle |
+| Build economic building, demolish, upgrade wall, repair field wall | Campaign preparation and validator, not a combat command | Not applicable during battle; test morning UI independently |
+| Hero ability | HeroCommand; one owner, living, availability and cooldown | Denied |
+| Assault specialist/camp actions, attack objectives, endless, raid hire | AssaultPlayerCommand, EndlessCommand, RaidHireCommand; different scenario/phase | Not general Raven morning commands; don't grant on this route |
+| Save, reload, end turn / night / next day | Flow transition, not a replacement combat order | Identified C++ replay only; old GDS in-flight and later-day unsupported states must not be relabelled native |
+
+Fix order: direct, attack-move and retreat first; then coordinate/formation
+and queue semantics, wall travel, gated siege and hero actions. Keep rejected
+packets out of the replay journal. Validate under the UI, before the commit
+point, and again on native restore. Compare meaningful motion/target/result,
+not just the absence of an error. Gate notice is a separate presentation
+contract: denied closure must not create a geometry change or a duplicate
+notice on restoring an already replayed tick.
