@@ -1,0 +1,149 @@
+{
+  "isolated_sight_control": {
+    "control_visibility": 0.999,
+    "squad": 40,
+    "target": 12,
+    "ticks": 472
+  },
+  "native_build_sha256": "476cff29c01e7781c897d085da184f5fdc4220922d94bd61e14e448d8c6276a7",
+  "opening_gates": {
+    "cases": [
+      {
+        "gate": 9,
+        "tick": 5
+      },
+      {
+        "gate": 16,
+        "tick": 5
+      },
+      {
+        "gate": 53,
+        "tick": 5
+      },
+      {
+        "gate": 60,
+        "tick": 5
+      }
+    ],
+    "id": "harbor_refuge",
+    "ok": true,
+    "seed": 46334
+  },
+  "silver_regression": {
+    "events": 6306,
+    "flights": {
+      "harpy": [
+        57
+      ],
+      "wyvern": [
+        41,
+        43,
+        56,
+        59,
+        62
+      ]
+    },
+    "gate9": false,
+    "gate_checks": 19,
+    "id": "silver_quay",
+    "in_window": 1871,
+    "journal": "",
+    "milestones": {
+      "air_1371": {
+        "active_members": [
+          4,
+          6
+        ],
+        "harpy": [
+          57
+        ],
+        "wet": [
+          0,
+          0
+        ],
+        "wyvern": [
+          41,
+          56,
+          59,
+          62
+        ]
+      },
+      "evac_494": 0,
+      "evac_495": 2,
+      "evac_520": 5,
+      "evac_598": 15,
+      "evac_599": 16
+    },
+    "orders": 0,
+    "restored": 1371,
+    "save_sha256": "5af2bff4cf64e73cfef7decc75f8874c416c481b28197ecea5d8bf4161736f63",
+    "seed": 13890,
+    "settlement_sha256": "eed5295bead93af182b7820c021b0aa4ebbc7d0bd551561988cd65ee13d26af1",
+    "snapshot_sha256": "e2fb6507b002f946089f7fe792aa40124c6fedd7e9f2be1e387a7a8d2ce4b428",
+    "tick": 4628,
+    "winner": 1
+  },
+  "source": "f85fa6691da812f76a3a1094ee1a2adb9263307d",
+  "tree": "d1a4eadea094e84172e21395f79167580e9dabdf",
+  "with_gate_order": {
+    "events": 1741,
+    "gate9": true,
+    "gate_checks": 19,
+    "id": "harbor_refuge",
+    "in_window": 865,
+    "journal": "122c611bed252e660ed6a6dffd84080566676e060a5c279223fd2f46c6d85911",
+    "milestones": {},
+    "orders": 1,
+    "restored": 520,
+    "save_sha256": "b45e88dc8411f012d74a86520b3534eab697431f70893fa077b64ee267f9c0dd",
+    "seed": 46334,
+    "settlement_sha256": "c72a6a2d71eadddcd75ce143f31058509629ffc6984a88156aaf0ace811191ab",
+    "snapshot_sha256": "ee61505ef1ab966537f0f5c370647d111da4aafac7b80eafe4a36c010a1efe5e",
+    "tick": 1447,
+    "winner": 1
+  },
+  "without_orders": {
+    "events": 1349,
+    "gate9": false,
+    "gate_checks": 19,
+    "id": "harbor_refuge",
+    "in_window": 512,
+    "journal": "",
+    "milestones": {
+      "evac_494": 0,
+      "evac_495": 2,
+      "evac_520": 5,
+      "evac_598": 15,
+      "evac_600": 16,
+      "insufficient_evacuation_win_refused": true,
+      "shock": [
+        14,
+        [
+          [
+            15,
+            "shield_captain",
+            14
+          ],
+          [
+            17,
+            "shield_captain",
+            16
+          ]
+        ]
+      ],
+      "sight_t472": [
+        0.71,
+        40,
+        -1
+      ]
+    },
+    "orders": 0,
+    "restored": 520,
+    "save_sha256": "b45e88dc8411f012d74a86520b3534eab697431f70893fa077b64ee267f9c0dd",
+    "seed": 46334,
+    "settlement_sha256": "c72a6a2d71eadddcd75ce143f31058509629ffc6984a88156aaf0ace811191ab",
+    "snapshot_sha256": "b220bbcbd87a1fa59047a2ed8077ed96c7eb810768f2d54c9abd781a74f66b2f",
+    "tick": 1509,
+    "winner": 1
+  }
+}
