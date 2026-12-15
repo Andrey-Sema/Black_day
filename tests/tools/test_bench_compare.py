@@ -73,6 +73,20 @@ class BenchCompareTest(unittest.TestCase):
         self.assertEqual(outcome.returncode, 0)
         self.assertIn("путь симуляции", outcome.stdout)
 
+    def test_journal_requires_applied_metadata_on_both_arms(self):
+        require = runpy.run_path(str(COMPARE))["require_journal"]
+        a = dict(label="A", run=1, status="ok",
+                 meta=dict(journal_orders=8.0, battle_seed=1026.0, journal_sha256="a" * 64))
+        b = dict(a, label="B", meta=a["meta"].copy())
+        data = {"runs": [a, b], "executables": {("A", 1): {}, ("B", 1): {}}}
+        self.assertEqual(require(data, 8, 1026), [])
+        b["meta"].clear()
+        self.assertIn("B-1: no valid applied journal hash", require(data, 8, 1026))
+        b["meta"].update(a["meta"], journal_sha256="b" * 64, journal_orders=7, battle_seed=208)
+        self.assertEqual(len(require(data, 8, 1026)), 3)
+        data["runs"].pop()
+        self.assertEqual(require(data, 8, 1026), ["journal verification requires all recorded benchmark runs"])
+
     def test_matched_defense_requires_the_right_opt_in_in_b_only(self):
         compare = runpy.run_path(str(COMPARE))
         digest = "b" * 64
