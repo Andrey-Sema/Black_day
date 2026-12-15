@@ -319,6 +319,8 @@
 | `assets/art/fortress/grounded/keep.png` | оригинальная иллюстрация ImageGen для Black Day, подготовка Codex | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_shadow.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/keep_2.png`, `keep_3.png` | донжон `keep.png` в убранстве рангов замка (знамёна, штандарты, герб), рисунок `tools/art/paint_keep_ranks.py` | ассет проекта | 2026-12-07 |
+| `assets/art/fortress/grounded/elemental_tower_decks.png` | площадки магической, ледяной и огненной башен из оригинальной `cannon_base.png` Black Day, `tools/art/bake_tower_caster_decks.py`; утверждено, в игре пока не используется | ассет проекта | 2026-12-15 |
+| `assets/art/fortress/grounded/elemental_tower_shadows.png` | тени тех же площадок, `tools/art/bake_tower_caster_decks.py` | ассет проекта | 2026-12-15 |
 | `assets/art/fortress/grounded/tower_shadows.png` | проекция силуэта и контактная маска, `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-11-27 |
 | `assets/art/fortress/grounded/cannon_base.png` | корпус Blender, `tools/art/bake_fortress_artillery.py`, единая крепостная кладка Blender (утверждённый лист 3), фреймворк `bd`, фактуры CC0 | ассет проекта | 2026-12-13 |
 | `assets/art/fortress/grounded/cannon_shadow.png` | проекция корпуса и контактная маска `tools/art/bake_tower_shadows.py` | ассет проекта | 2026-12-13 |

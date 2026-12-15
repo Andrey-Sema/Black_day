@@ -55,6 +55,7 @@ struct BattleCombatRules {
 	int64_t surge_shots = 1, patriarch_volley = 1, patriarch_splash_percent = 100;
 	int64_t miss_percent = 0, moving_miss_percent = 0;
 	double miss_scatter = 0;
+	double wind_max = 0, wind_share = 0, rain_misfire = 0;
 	int64_t wall_guard = 0, tower_repair_lock = 0, fire_damage_tick = 0, fire_ticks = 0;
 	double sapper_factor = 1, mine_crowd = 0;
 	int64_t mine_cost = 0;

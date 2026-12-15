@@ -34,7 +34,7 @@ static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) ->
 			return false
 		var profile := world.db.get_unit(kinds[kind])
 		world.corpses.append(SimCorpse.new(graves[i], profile, team, when))
-	if not _courtyard(world, r) or not _camp(world, r):
+	if not _courtyard(world, r) or not _camp(world, r, kinds):
 		return false
 	world.supplies.mana = r.mana
 	world.supplies.found_gold = r.found_gold
@@ -75,14 +75,42 @@ static func _courtyard(world: SimWorld, r: Dictionary) -> bool:
 	return true
 
 
-static func _camp(world: SimWorld, r: Dictionary) -> bool:
+static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> bool:
 	var camp := world.camp
 	var tents: PackedInt64Array = r.tents
 	var buildings: PackedInt64Array = r.buildings
 	var hp: PackedInt64Array = r.camp_health
-	if (world.front != null) != r.has("sortie_hp"):
+	var sortie := world.front != null and world.front.objective == "sortie"
+	var marshal := world.front != null and world.front.objective == "commander"
+	if sortie != r.has("sortie_hp") or marshal != r.has("boss_squad"):
 		return false
-	if world.front != null:
+	if marshal:
+		if (
+			not r.boss_squad is int
+			or not r.get("boss_fell") is bool
+			or r.boss_squad <= 0
+			or r.boss_squad > (r.stations as PackedInt64Array).size()
+			or (r.winner == 0 and not r.boss_fell)
+		):
+			return false
+		# _army has already rebuilt all late arrivals and removed the dead.
+		# Validate identity in the receipt, not by the remaining squad count.
+		var slot: int = ((r.boss_squad as int) - 1) * 5
+		var squads: PackedInt64Array = r.squads
+		if squads[slot] != 1 or squads[slot + 1] != 1:
+			return false
+		var troops: PackedInt64Array = r.troops
+		var leaders := 0
+		for i in range(0, troops.size(), 4):
+			if kinds[troops[i + 1]] != world.front.boss_kind:
+				continue
+			if troops[i] != r.boss_squad or (troops[i + 2] == 0) != r.boss_fell:
+				return false
+			leaders += 1
+		if leaders != 1 or (world.get_squad(r.boss_squad as int) == null) != r.boss_fell:
+			return false
+		world.front.boss_squad = r.boss_squad
+	if sortie:
 		var objective := world.siege.get_machine(world.front.camp_id)
 		if (
 			objective == null

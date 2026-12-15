@@ -35,7 +35,7 @@ struct NativeDefense {
 		std::vector<size_t> soldiers, machines;
 		bool triggered(const BattleState &w, double x, bool deadline) const;
 	} split;
-	std::array<BattleMachine,6> machines;
+	std::array<BattleMachine,7> machines;
 	// The first publication may be after damage. Preserve the actual paid
 	// and scaled hit point cap, not a reconstruction from a template.
 	std::vector<int64_t> engine_caps;
@@ -60,10 +60,21 @@ struct NativeDefense {
 	bool clear(godot::Vector2 landing, double margin) const;
 	// Optional input for Empire FactionWave, distinct from recruit doctrine.
 	struct Sortie {
-		bool enabled = false;
+		// The old twelve-value sortie payload is Iron Pass in winter;
+		// the coastal payload has wind and a live moat instead.
+		bool enabled = false, winter = false;
 		int64_t line = -1, special = -1, flank = -1;
 		std::array<int64_t,25> cost{};
 	} sortie;
+	// Like FactionWave, a standing objective camp and a commander are
+	// mutually exclusive. Both use the same priced imperial line.
+	struct Marshal {
+		bool enabled = false, enraged = false;
+		int64_t kind = -1, cost = 0, squad = -1;
+		int64_t resolve = 0, percent = 0, shock = 0;
+		double reach = 0, factor = 1, radius = 0;
+	} marshal;
+	bool imperial() const { return sortie.enabled || marshal.enabled; }
 	ExpeditionDanger west_losses;
 	struct Veteran {
 		bool enabled = false;
@@ -97,6 +108,7 @@ struct NativeDefense {
 	bool war_first = false;
 	int64_t wight = -1, wight_cost = 0;
 	bool oathbound() const { return veteran.enabled && difficulty == 2 && oaths == 5; }
+	bool ordered_ruses() const { return oathbound() || (sortie.enabled && !sortie.winter); }
 	const Drill &officer(int index) const { return (oathbound() && (index == 0) == war_first) ? war : drill; }
 	struct Barn {
 		godot::Vector2 point;

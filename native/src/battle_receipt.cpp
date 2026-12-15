@@ -105,6 +105,10 @@ godot::Dictionary NativeSiegeSession::receipt(int64_t generation, int64_t tick) 
 			if (d.sortie.enabled && m.key.id == 1) out["sortie_hp"] = m.hp;
 			else if (m.action == BattleMachine::CAMP) camp_health.append(m.hp);
 		}
+		if (d.marshal.enabled) {
+			out["boss_squad"] = d.marshal.squad;
+			out["boss_fell"] = d.marshal.squad > 0 && w.squads[size_t(d.marshal.squad-1)].members.empty();
+		}
 		out["anchors"] = anchors;
 		out["stations"] = stations;
 		out["graves"] = graves;

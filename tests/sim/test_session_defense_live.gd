@@ -40,6 +40,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"torch_vale",
 			"brass_gate",
 			"daybreak",
+			"chalk_port",
+			"hushed_gates",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -229,6 +231,20 @@ func test_needle_fort_scene_and_checkpoint() -> void:
 func test_marrow_checkpoint_before_reserve() -> void:
 	await _open(true, "marrow_gate")
 	await _campaign_checkpoint("Marrow Gate", 2108, 360)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_ford_live_between_marshal_and_echelon() -> void:
+	await _open(true, "hushed_gates")
+	await _campaign_checkpoint("Hushed Gates", 2232, 1400)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_chalk_live_before_faction_reserve() -> void:
+	await _open(true, "chalk_port")
+	await _campaign_checkpoint("Chalk Port", 2318, 360)
 	scene.queue_free()
 	await frames(3)
 

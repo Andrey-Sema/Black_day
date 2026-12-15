@@ -17,9 +17,11 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
 	// 3 = day-one Empire veteran sortie (independent objective camp).
 	// 4 = plain veteran, independent adaptation and medic recruitment.
-	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4) || !rules.load(p)) return false;
+	// 5 = campaign ford with a rain front and a living imperial commander.
+	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4 && p[0] != 5) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	sortie.enabled = p[0] == 3;
+	marshal.enabled = p[0] == 5;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
@@ -37,7 +39,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	} else {
 		// Dread needs a distinct reserve roster and two officers.
 		const bool hard = veteran.enabled && p[2] == 2 && p[3] == 5;
-		if (p[1] != 1 || (!hard && p[2] != int(sortie.enabled || veteran.enabled)) ||
+		if (p[1] != 1 || (!hard && p[2] != int(imperial() || veteran.enabled)) ||
 				(p[3] && !hard && !(veteran.enabled && p[3] == 1)) || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||

@@ -493,6 +493,11 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.marshal.enabled) {
+			const auto &chief = c.defense.marshal;
+			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();
+			put({chief.squad,alive,alive && chief.enraged});
+		}
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
 		if (c.defense.oathbound()) {
 			const auto &d = c.defense;
@@ -502,6 +507,9 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 				const bool alive = officer.captain > 0 && !w.squads[size_t(officer.captain-1)].members.empty();
 				put({alive ? officer.captain : -1,alive ? officer.escort : -1,alive ? officer.cry_ready : 0});
 			}
+		}
+		if (c.defense.ordered_ruses()) {
+			const auto &d = c.defense;
 			put({d.waves ? d.wave.reserve_gold : 0, d.veteran.last_release_at});
 			const auto ruse = !d.waves ? 0 : d.wave.reserve_at ? 3 : d.wave.split_lane<0 ? 0 : d.wave.wheel ? 1 : 2;
 			put({ruse});

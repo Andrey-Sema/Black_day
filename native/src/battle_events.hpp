@@ -16,7 +16,7 @@ class BattleEvents {
 	friend class BattleFire;
 	friend class BattleSiege;
 public:
-	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1 };
+	enum Result { INVALID = -1, IGNORED = 0, APPLIED = 1, MISFIRE = 2 };
 	enum Kind : uint32_t { SWING, FIRE, HIT, MISS, CHARGE, BRACED, DIED, IMPACT, TALK = 9 };
 	enum Tags : uint64_t {
 		SHIELD = 1, ARMORED = 2, CAVALRY = 4, INFANTRY = 8, POLEARM = 16, BRACE = 32,
@@ -206,6 +206,10 @@ private:
 		const auto &drill = squad(*a)->drill;
 		if (d.speed <= 0 || d.reach + double(drill.extra_reach) <= 0 || d.projectile == 0) return INVALID;
 		if (!a->alive || !b->alive || !clear) return IGNORED;
+		// Rain consumes one combat draw only for a clear bullet shot,
+		// before payment. A wet lock is not a shortage of ammunition.
+		if (d.projectile == 3 && w.combat.rain_misfire > 0 &&
+				fraction() < w.combat.rain_misfire) return MISFIRE;
 		if (!pay_shot(*a)) return IGNORED;
 		for (int64_t i = 0; i < count; ++i) launch(*a, *b, d, drill);
 		return APPLIED;
@@ -620,6 +624,10 @@ private:
 				aim += Vec(std::cos(offset), std::sin(offset)) * float(w.combat.miss_scatter);
 			}
 		}
+		// UnitDef.Projectile.ARROW only: drift is applied after miss scatter
+		// and before bounds and friendly courtyard checks. No new RNG draw.
+		if (d.projectile == 1 && w.combat.wind_share > 0)
+			aim.y = float(aim.y + std::min(w.combat.wind_max, distance * w.combat.wind_share));
 		aim.x = std::clamp(aim.x, w.combat.field_min.x, w.combat.field_max.x);
 		aim.y = std::clamp(aim.y, w.combat.field_min.y, w.combat.field_max.y);
 		// Turret shots consume their normal RNG draws but may never stray into the courtyard.

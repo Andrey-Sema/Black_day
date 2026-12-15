@@ -503,7 +503,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 					events.fire(a.key, target->key, true);
 			s.drill.extra_reach = extra;
 			// UnitAI spends the action on empty powder, but creates no projectile or RNG draw.
-			if (result != BattleEvents::APPLIED && !(result == BattleEvents::IGNORED && shoot &&
+			if (result != BattleEvents::APPLIED && result != BattleEvents::MISFIRE && !(result == BattleEvents::IGNORED && shoot &&
 					(d.tags & BattleEvents::GUNPOWDER) && a.team == w.combat.player_team &&
 					w.supplies >= 0 && w.supplies < w.combat.powder_cost)) return false;
 			if (result == BattleEvents::IGNORED && talk.active()) {
@@ -515,6 +515,8 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 				}
 			}
 			a.cooldown_ticks = melee && ranged ? 20 : d.attack_interval;
+			if (defense.marshal.enraged && s.key.id == defense.marshal.squad)
+				a.cooldown_ticks = std::max<int64_t>(1,std::llround(d.attack_interval*defense.marshal.factor));
 		}
 		if (shoot) follow(i, point);
 	} else if (ranged) {
@@ -731,6 +733,22 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			return false;
 		}
 	}
+	// BossTactics follows deployment and precedes the casualty/morale
+	// pass. Wounding during the previous action is observed exactly once.
+	auto &chief = defense.marshal;
+	if (chief.squad > 0 && !chief.enraged) {
+		const auto &leader = w.squads[size_t(chief.squad-1)];
+		if (!leader.routed && !leader.members.empty()) {
+			const auto &unit = w.actors[size_t(leader.members.front().id-1)];
+			if (unit.hp*100 <= unit.max_hp*chief.percent) {
+				chief.enraged = true;
+				for (auto &s : w.squads)
+					if (s.team != leader.team && !s.routed && !s.members.empty() &&
+							s.anchor.distance_squared_to(leader.anchor) <= chief.radius*chief.radius)
+						s.shock += chief.shock;
+			}
+		}
+	}
 	if (!raise_corpses() || !assess_morale()) {
 		w.aborted = true;
 		return false;
@@ -831,14 +849,20 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		w.aborted = true;
 		return false;
 	}
-	held = holding == 2 ? held + 1 : 0;
+	const bool slain = chief.squad > 0 && w.squads[size_t(chief.squad-1)].members.empty();
+	// General death wins a simultaneous tie. The rival's fall ends
+	// the objective before ordinary keep progress, even if waves remain.
+	if (!chief.enabled || (!slain && !defense.general_fell)) held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
-	if (defense.general_fell || !keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
+	if (defense.general_fell) winner = 1;
+	else if (slain) winner = 0;
+	else if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((!pending && morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!pending && !(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
 	// A surviving sortie objective denies the defender a hold victory.
 	if (winner == 0 && defense.sortie.enabled && w.machines.front().phase < BattleMachine::SPENT) winner = 1;
+	if (winner == 0 && chief.enabled && !slain) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;

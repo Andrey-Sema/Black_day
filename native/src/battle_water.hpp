@@ -68,6 +68,8 @@ public:
 	}
 
 	bool river() const { return parameters[1] == 2; }
+	bool plain_ford() const { return parameters[0] == 2 && parameters[1] == 0 && count == 2; }
+	bool coastal_river() const { return river() && parameters[0] == 3 && count == 3; }
 	int64_t primary_gate() const { return int64_t(parameters[2]); }
 	bool active() const { return count > 0; }
 	double speed(Vec p) const {

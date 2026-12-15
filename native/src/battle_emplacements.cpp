@@ -249,14 +249,14 @@ bool NativeSiegeSession::Core::warfare() {
 		// No campaign smithy in a fresh standalone siege.
 		if (t.mode >= Tower::WATCH) {
 			if (!siege.support(t, countermine, false, cap, [](const BattleSection &) { return false; })) return false;
-		} else if (!siege.update_tower(t, map)) return false;
+		} else if (!siege.update_tower(t, map,w.combat.rain_misfire)) return false;
 	}
 	if (!siege.resolve(map, damage, [](const BattleMachine &) { return false; })) return false;
 	if (turrets.count && (!turret_obstacles(false) || !turret_fire())) return false;
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {
 		const auto &nearby = bodies.query(t.position, t.reach);
-		if (structures.trigger(t, nearby, defense.sortie.enabled, ignite) == BattleEvents::INVALID) return false;
+		if (structures.trigger(t, nearby, defense.sortie.winter, ignite) == BattleEvents::INVALID) return false;
 	}
 	return true;
 }
