@@ -160,14 +160,18 @@ static func _veteran(w: SimWorld) -> bool:
 		and w.opening == null
 		and d.difficulty == AssaultDirector.Difficulty.VETERAN
 		and d.camp_day == 1
-		and d.escalation in [5, 11]
+		and d.escalation in [5, 7, 11]
 		and not d.raid
 		and not d.oaths
 		and d.intel == null
 		and d.wave_count == 3
 		and d.captain_kinds.is_empty()
 		and s.incidents != null
-		and s.incidents.barn_gold == 0
+		and (
+			(s.incidents.barn_gold > 0 and not s.incidents.barn_bandits)
+			if d.escalation == 7
+			else s.incidents.barn_gold == 0
+		)
 		and s.works.walls.is_empty()
 		and s.works.towers.is_empty()
 		and w.morale.wounded_routes

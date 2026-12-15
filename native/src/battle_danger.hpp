@@ -3,8 +3,8 @@
 #include "siege_geometry.hpp"
 
 namespace blackday {
-// For a player-controlled expedition observe_fire is never called. The route
-// can see recent deaths on the open approach and scouted traps, never mines.
+// For a player-controlled expedition observe_fire is never called. Defense
+// sees actual nonlethal hits in addition to scouted traps and approach losses.
 class ExpeditionDanger {
 	using Vec = godot::Vector2;
 	struct Cell { int x, y, score; };
@@ -20,7 +20,7 @@ class ExpeditionDanger {
 		cells.push_back({x,y,score});
 	}
 public:
-	void refresh(const BattleState &w, const siege_shadow::Map &map) {
+	void refresh(BattleState &w, const siege_shadow::Map &map) {
 		if ((w.tick - 1) % 40) return;
 		cells.clear();
 		// SiegeFortress.open_approach includes the western field. The
@@ -30,6 +30,19 @@ public:
 		for (const auto &body : w.corpses) {
 			if (body.team == 1 && body.tick >= w.tick - 1800 && approach(body.position))
 				add(body.position,3);
+		}
+		auto &fire = w.pressure.recent;
+		for (size_t i=0; i<fire.size();) {
+			const auto &hit = fire[i];
+			const auto age = w.tick-hit.tick;
+			const auto strength = hit.points-age/20;
+			if (age >= 160 || strength <= 0) {
+				fire[i] = fire.back();
+				fire.pop_back();
+				continue;
+			}
+			add({real_t(hit.x*64),real_t(hit.y*64)},int(strength));
+			++i;
 		}
 		for (const auto &trap : w.traps) {
 			if (trap.hp && trap.mode != BattleTrap::MINE && approach(trap.position))

@@ -421,6 +421,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				out.append(int(&"drill_captain" in w.commander.captain_kinds))
 				out.append(captain.id if captain != null else -1)
 				out.append(captain.escort_id if captain != null else -1)
+				if w.commander.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
+					out.append(w.commander.ruses.reserve_gold)
+					out.append(w.commander.ruses.reserve_at)
 		for s in w.squads:
 			if s.team != 0:
 				continue

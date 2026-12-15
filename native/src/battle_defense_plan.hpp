@@ -25,6 +25,9 @@ struct DefensePlan {
 	int64_t budget = 0, spent = 0, western = 0, camp = 0, stakes = 0, rate = 0;
 	int64_t main = 0, next_wave = 0, shape = 0;
 	int64_t split_lane = -1;
+	int64_t reserve_gold = 0, reserve_at = 0;
+	std::vector<int> observed;
+	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,int64_t = -1) const;
 	size_t east = 0;
 	bool night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	bool empire(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads);

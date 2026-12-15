@@ -2,6 +2,8 @@
 #include "battle_morale.hpp"
 #include <godot_cpp/variant/vector2.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -241,8 +243,33 @@ struct BattleFind {
 	int64_t amount = 0, ready = 0;
 };
 
+// DangerMap.observe_fire: one decaying entry per observed cell. Disabled
+// outside director-owned defense. No enemy handles or per-shot allocations.
+struct BattlePressure {
+	struct Cell { int x, y; int64_t tick, points; };
+	std::vector<Cell> recent;
+	bool enabled = false;
+	double front = 0;
+	void observe(const BattleActor &victim, int64_t damage, int64_t tick);
+};
+
+inline void BattlePressure::observe(const BattleActor &victim,int64_t damage,int64_t tick) {
+	const int x = int(std::floor(victim.position.x/64)), y = int(std::floor(victim.position.y/64));
+	const auto hp = std::max<int64_t>(1,victim.max_hp);
+	const auto points = std::clamp<int64_t>((8*damage+hp-1)/hp,1,3);
+	for (auto &entry : recent) {
+		if (entry.x != x || entry.y != y) continue;
+		const auto left = std::max<int64_t>(0,entry.points-(tick-entry.tick)/20);
+		entry.tick = tick;
+		entry.points = std::min<int64_t>(18,left+points);
+		return;
+	}
+	recent.push_back({x,y,tick,points});
+}
+
 struct BattleState {
 	BattleFind find;
+	BattlePressure pressure;
 	// Proposal contexts cannot mutate combat. Only a fresh owner may select a
 	// different mode at bootstrap, never half-way through SimWorld dispatch.
 	enum class Mode : uint8_t { PROPOSAL, SHADOW, AUTHORITATIVE };

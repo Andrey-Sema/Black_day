@@ -5,6 +5,15 @@ const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33041
 const ROUTE := ["raven_keep", "salt_road", "white_mill", "linden_gate", "cinder_yard"]
 
+const ASH := [
+	"raven_keep",
+	"salt_road",
+	"white_mill",
+	"linden_gate",
+	"cinder_yard",
+	"pale_bridge",
+	"bellfoundry"
+]
 const NEEDLE := [
 	"raven_keep",
 	"salt_road",
@@ -20,9 +29,18 @@ const NEEDLE := [
 ]
 
 
+static func predecessors(mission: String) -> Array:
+	match mission:
+		"needle_fort":
+			return NEEDLE
+		"ash_citadel":
+			return ASH
+	return ROUTE
+
+
 func _profile(db: GameDB, mission := "pale_bridge") -> StoryProfile:
 	var p := StoryProfile.new()
-	p.completed = PackedStringArray(NEEDLE if mission == "needle_fort" else ROUTE)
+	p.completed = PackedStringArray(predecessors(mission))
 	if p.prepare(db, mission) == null:
 		return null
 	p = StoryCodec.decode(StoryCodec.encode(p), db)
@@ -119,6 +137,78 @@ func _verify_veteran(mission: String) -> void:
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_eq(w.tick, 2170 if needle else 2447)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_ash_reserve_reselects_lane_and_spends_once() -> void:
+	var db := GameDB.load_default(20)
+	var p := _profile(db, "ash_citadel")
+	var expected := _profile(db, "ash_citadel")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 4758)
+	assert_eq(w.commander.escalation, 7)
+	assert_eq(w.siege.incidents.barn_gold, 892)
+	w.siege.incidents.barn_bandits = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_bandits = false
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Ash Citadel needs delayed veteran reserves")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	var d := w.commander
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		if tick == 1830:
+			# Long-range hits, not only casualties, change this sapper's
+			# route. No change to tower damage, health or the reference.
+			var squad := w.get_squad(14)
+			var point := squad.intent_point
+			var straight := w.siege.fortress.ground_goal(squad.anchor, point, squad.def.radius)
+			var plain := w.siege.works.detour(squad.anchor, straight, squad.def.radius)
+			assert_eq(plain, Vector2(1190, 617))
+			assert_eq(w.siege.anchor_goal(squad, point), Vector2(1190, 693))
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Ash Citadel mismatch at tick %d" % tick)
+			return
+		match tick:
+			1, 360:
+				assert_eq(d.spent, 1520)
+				assert_eq(d.ruses.reserve_gold, 651)
+				assert_eq(d.ruses.reserve_at, 361)
+				assert_eq(w.get_squad(25).def.id, &"frost_mage")
+			361, 362:
+				assert_eq(d.spent, 2170)
+				assert_eq(d.ruses.reserve_gold, 0)
+				assert_eq(w.get_squad(27).def.id, &"crossbowman")
+			686, 1045:
+				assert_eq(d.spent, 3620)
+				assert_eq(d.ruses.reserve_gold, 652)
+				assert_eq(d.ruses.reserve_at, 1046)
+				assert_eq(d.plan.kind, AttackPlan.Kind.A)
+			1046, 1047:
+				assert_eq(d.spent, 4270)
+				assert_eq(d.ruses.reserve_gold, 0)
+				assert_eq(w.get_squad(43).def.id, &"crossbowman")
+			1371:
+				assert_eq(d.main_section, 9)
+				assert_eq(d.spent, 6435)
+				assert_eq(d.west_spent, 3260)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2274)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

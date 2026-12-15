@@ -68,6 +68,7 @@ struct NativeDefense {
 		bool enabled = false;
 		int64_t medic = -1, care = 0, smoke = 0, sappers = 0, traps_per_sapper = 0;
 		std::array<int64_t,6> flank_seed{};
+		int64_t reserve_percent = 0, reserve_delay = 0, last_release_at = 0;
 	} veteran;
 	struct Drill {
 		int64_t kind = -1, cost = 0, support = 0, captain = -1, escort = -1;
