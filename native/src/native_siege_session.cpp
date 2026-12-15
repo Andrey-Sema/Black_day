@@ -503,7 +503,9 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();
 			put({chief.squad,alive,alive && chief.enraged});
 		}
-		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
+		// The stable company snapshot has two reserved fields even
+		// when no barn exists; display and receipts omit that objective.
+		if (c.defense.barn.gold || c.defense.company.enabled) put({c.defense.barn.gold,c.defense.barn.taken});
 		if (c.defense.company.enabled) {
 			const auto &d = c.defense;
 			put({d.waves ? d.company.count : 0});

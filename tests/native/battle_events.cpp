@@ -2,6 +2,7 @@
 // No expected value is used to seed a transition or patch the native answer.
 #include "battle_march.hpp"
 #include "battle_defense.hpp"
+#include "battle_water.hpp"
 
 #include <cstring>
 #include <deque>
@@ -693,6 +694,34 @@ bool chain_controls() {
 	return !chain();
 }
 
+// Probe points belong to exactly one bank each. The outside pair
+// intersects the ford alone, the inside pair the narrower river only.
+// Match the four FrontWater sweep/projection answers in the scene test.
+bool bridge_controls() {
+	struct Packet {
+		double v[31];
+		int64_t size() const { return 31; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{2,2,9,1,0.6,1,1,1,150,250,1,64,1,1,1,
+		1217,0,166,528, 1217,688,166,976, 1250,0,100,544, 1250,672,100,992}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater water;
+	if (!water.initialize(data,0,map) || !water.braided_ford() || water.primary_gate()!=9) return false;
+	const Vec start[]{{1200,500},{1200,700},{1300,608},{1300,608}};
+	const Vec end[]{{1221,500},{1221,700},{1300,540},{1300,676}};
+	const Vec bank[]{{1212.75,500},{1212.75,700},{1300,548.25},{1300,667.75}};
+	for (int i=0;i<4;++i) {
+		if (!water.blocked(start[i],end[i],4) || water.step(start[i],end[i],4) != bank[i] ||
+				water.dry(end[i],4) != bank[i] || water.goal(start[i],end[i],4) != bank[i]) return false;
+	}
+	return !water.blocked({1200,608},{1400,608},4);
+}
+
 bool pier_controls() {
 	BattleState w;
 	NativeDefense d;
@@ -845,7 +874,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !chain_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !bridge_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

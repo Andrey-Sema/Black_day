@@ -45,7 +45,10 @@ class BattleWater {
 	}
 
 public:
-	bool initialize(const siege_shadow::Array &data, int64_t begin, const siege_shadow::Map &map) {
+	// Same decoder for a Godot packed array and the native fixture's
+	// read-only packet; the standalone oracle does not need an engine.
+	template<class Packet>
+	bool initialize(const Packet &data, int64_t begin, const siege_shadow::Map &map) {
 		field = map.bounds;
 		wall = map.x;
 		if (data.size() == begin) return true;
@@ -70,6 +73,7 @@ public:
 	bool river() const { return parameters[1] == 2; }
 	bool plain_port() const { return parameters[0] == 3 && parameters[1] == 0 && count == 1; }
 	bool plain_ford() const { return parameters[0] == 2 && parameters[1] == 0 && count == 2; }
+	bool braided_ford() const { return river() && parameters[0] == 2 && count == 4; }
 	bool coastal_river() const { return river() && parameters[0] == 3 && count == 3; }
 	int64_t primary_gate() const { return int64_t(parameters[2]); }
 	bool active() const { return count > 0; }

@@ -4,7 +4,9 @@ extends RefCounted
 const HARD_VETERANS := [
 	&"war_captain", &"drill_captain", &"bone_guard", &"wight", &"frost_mage", &"life_mage"
 ]
-const HARD_EMPIRE := [&"shield_captain", &"curse_mage", &"bone_guard", &"frost_mage"]
+const HARD_EMPIRE := [
+	&"shield_captain", &"curse_mage", &"bone_guard", &"frost_mage", &"drill_captain", &"wight"
+]
 const TROOPS: Array[StringName] = [
 	&"sapper", &"spearman", &"swordsman", &"rondashier", &"crossbowman", &"militia", &"archer"
 ]

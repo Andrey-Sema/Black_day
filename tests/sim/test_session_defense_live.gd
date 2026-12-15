@@ -49,6 +49,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"troll_causeway",
 			"saltbreak_pier",
 			"harbor_refuge",
+			"tarn_bridge",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -262,6 +263,12 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_bridge_live_gate() -> void:
+	await _open(true, "tarn_bridge")
+	await _campaign_checkpoint("Tarn Bridge", 1585, 700)
+	scene.queue_free()
+
+
 func test_harbor_live_evacuation() -> void:
 	await _open(true, "harbor_refuge")
 	await _campaign_checkpoint("Harbor Refuge", 1509, 520)
@@ -380,6 +387,13 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Tarn Bridge":
+		assert_eq(w.siege.incidents.barn_gold, 0)
+		assert_false(w.siege.incidents.barn_taken)
+		assert_eq(w.commander.captain_kinds, [&"shield_captain", &"drill_captain"])
+		for id: int in [15, 17]:
+			assert_eq(w.get_squad(id).escort_id, id - 1)
+			assert_eq(w.get_squad(id).escort_id, replayed.get_squad(id).escort_id)
 	if mission == "Harbor Refuge":
 		assert_true(w.front.evac_started)
 		assert_eq(w.front.evacuated, 5)
