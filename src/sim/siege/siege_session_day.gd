@@ -38,7 +38,10 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	):
 		return false
 	const VETERANS := {
-		"pale_bridge": Vector2i(1, 5), "ash_citadel": Vector2i(2, 7), "needle_fort": Vector2i(2, 11)
+		"pale_bridge": Vector2i(1, 5),
+		"bellfoundry": Vector2i(1, 6),
+		"ash_citadel": Vector2i(2, 7),
+		"needle_fort": Vector2i(2, 11)
 	}
 	if rebuilt and VETERANS.has(state.story_id):
 		var route: Vector2i = VETERANS[state.story_id]

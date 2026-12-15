@@ -265,7 +265,10 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	const bool transit = !flies && scatter >= 15.0 && (water.blocked(s.anchor, point, a.radius) || formation::narrow_gate(map, s.anchor, via,
 			a.radius, double(files) * formation_spacing(i,d), [&](bool side, double line_x) {
 				for (const auto &key : s.members) {
-					if ((w.actors[size_t(key.id - 1)].position.x < line_x) != side) return true;
+					// SquadRouting._through_gate ignores a withdrawing
+					// straggler when deciding if a file still spans the gate.
+					const auto &member = w.actors[size_t(key.id - 1)];
+					if (!member.withdrawing && (member.position.x < line_x) != side) return true;
 				}
 				return false;
 			}));

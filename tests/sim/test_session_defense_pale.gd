@@ -33,6 +33,8 @@ static func predecessors(mission: String) -> Array:
 	match mission:
 		"needle_fort":
 			return NEEDLE
+		"bellfoundry":
+			return ROUTE + ["pale_bridge"]
 		"ash_citadel":
 			return ASH
 	return ROUTE
@@ -137,6 +139,81 @@ func _verify_veteran(mission: String) -> void:
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_eq(w.tick, 2170 if needle else 2447)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_bell_shield_escort_and_formation_transitions() -> void:
+	var db := GameDB.load_default(20)
+	var p := _profile(db, "bellfoundry")
+	var expected := _profile(db, "bellfoundry")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 4136)
+	assert_eq(w.commander.escalation, 6)
+	assert_eq(w.siege.incidents.barn_gold, 964)
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Bellfoundry requires shield captain, escort and delayed reserve")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	var d := w.commander
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Bellfoundry mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.captain_kinds, [&"shield_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(14).def.id, &"swordsman")
+				assert_eq(w.get_squad(13).lane_offset, Vector2(19, 0))
+				assert_eq(w.get_squad(16).lane_offset, Vector2.ZERO)
+				assert_eq(d.plan.kind, AttackPlan.Kind.COLUMN)
+				assert_eq(d.spent, 1390)
+			239:
+				assert_eq(w.get_unit(109).hp, 108)
+			240:
+				# The freshly bought infirmary works before the second day.
+				assert_eq(w.get_unit(109).hp, 109)
+			361:
+				assert_eq(d.ruses.reserve_gold, 0)
+				assert_eq(w.get_squad(26).def.id, &"crossbowman")
+				assert_eq(d.spent, 1820)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.ECHELON)
+				assert_eq(w.get_squad(30).lane_offset, Vector2(45, -210))
+				assert_eq(w.get_squad(37).lane_offset, Vector2(111, -105))
+				assert_eq(d.spent, 4050)
+			1371:
+				assert_eq(d.plan.kind, AttackPlan.Kind.LINE)
+				assert_eq(d.main_section, 11)
+				assert_eq(d.spent, 6340)
+				assert_eq(d.west_spent, 3180)
+			1799:
+				# At the next director pass only the wounded straggler
+				# remains outside. It must no longer keep the file at full pace.
+				var rear := w.siege.fortress.ring.rear_x
+				assert_true(w.get_unit(278).withdrawing)
+				assert_true(w.get_unit(278).pos.x < rear)
+				assert_true(w.get_unit(274).pos.x >= rear)
+				var militia := w.get_squad(41)
+				assert_false(SquadRouting.uses_narrow_gate(w, militia, militia.intent_point))
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2442)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

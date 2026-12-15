@@ -360,15 +360,21 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 				d.ruses.kind = (
 					AssaultRuses.Kind.RESERVE if p.reserve_ruse else AssaultRuses.Kind.NONE
 				)
-			if p.drill_planned and p.tick > 0:
+			if not p.get("shield_planned", false) is bool:
+				return false
+			var shield: bool = p.get("shield_planned", false)
+			if shield and p.drill_planned:
+				return false
+			var kind := &"shield_captain" if shield else &"drill_captain"
+			if (shield or p.drill_planned) and p.tick > 0:
 				d.captain_assault = 0
-				d.captain_kinds.assign([&"drill_captain"])
+				d.captain_kinds.assign([kind])
 				d.captain_waves = PackedInt32Array([0])
 			if p.captain_id > 0:
 				var captain := w.get_squad(p.captain_id as int)
 				var guard := w.get_squad(p.escort_id as int)
 				if captain != null:
-					if captain.def.id != &"drill_captain" or captain.team != 1:
+					if captain.def.id != kind or captain.team != 1:
 						return false
 					captain.escort_id = p.escort_id
 					captain.look = EnemyCaptains.faction_look(w)

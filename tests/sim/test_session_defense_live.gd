@@ -30,7 +30,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
-	elif mission in ["pale_bridge", "needle_fort", "ash_citadel"]:
+	elif mission in ["pale_bridge", "needle_fort", "bellfoundry", "ash_citadel"]:
 		const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
 		scene._story.profile.completed = PackedStringArray(Veteran.predecessors(mission))
 	elif mission == "iron_pass":
@@ -213,6 +213,13 @@ func test_needle_fort_scene_and_checkpoint() -> void:
 	await frames(3)
 
 
+func test_bell_shield_captain_at_pending_reserve_checkpoint() -> void:
+	await _open(true, "bellfoundry")
+	await _campaign_checkpoint("Bellfoundry", 2442, 360)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_ash_citadel_pending_reserve_checkpoint() -> void:
 	await _open(true, "ash_citadel")
 	await _campaign_checkpoint("Ash Citadel", 2274, 1045)
@@ -241,6 +248,13 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Bellfoundry":
+		assert_eq(w.commander.captain_kinds, [&"shield_captain"])
+		assert_eq(w.captain_squads.size(), 1)
+		assert_eq(w.get_squad(15).escort_id, 14)
+		assert_eq(w.commander.ruses.reserve_at, 361)
+		assert_eq(w.commander.ruses.reserve_gold, 634)
+		assert_eq(w.commander.spent, 1390)
 	if mission == "Ash Citadel":
 		assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.RESERVE)
 		assert_eq(w.commander.ruses.reserve_gold, 652)
