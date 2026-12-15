@@ -52,7 +52,7 @@ private:
 		int64_t aura_percent = 0;
 		bool steadfast = false;
 	};
-	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR };
+	enum Command { OPEN = 1, CLOSE, RAISE, LOWER, FREE_FIRE, HOLD_FIRE, TOGGLE_REPAIR, MARCH_KEEP, MOVE, ATTACK, ATTACK_MOVE, RETREAT, VOLLEY, HIRE, ADVANCE_ENGINE, HOLD_ENGINE, BUY_ENGINE, BUILD_CAMP, MOUNT, LINE_MOVE, LINE_ATTACK, SELECT_TARGET, SET_RANKS, LINE_RETREAT, SET_STANCE, NEXT_LINE, NEXT_ASSAULT, NEXT_RETREAT, NEXT_TARGET, SQUAD_BATCH, HERO_RALLY, FIRE_GROUP, SORTIE_PLAN, DRAW_FRONT, DEFENDER_ENGINE, TURN_BATTERY, LIGHT_TAR, DEFENSE_PAIR };
 	struct Intent {
 		godot::Vector2 point, facing;
 		int64_t focus = -1;
@@ -265,7 +265,12 @@ private:
 		BattleTrap *tar_at(int64_t section);
 		bool light_tar_allowed(size_t i, int64_t section);
 		void light_tar(size_t i);
-		bool defense_order(const I &commands);
+		bool defense_order(const I &commands, const siege_shadow::Map *preview = nullptr);
+		bool defense_pair(const I &commands);
+		static bool gate_op(int64_t op) { return op >= OPEN && op <= LOWER; }
+		static I gate_packet(const I &commands);
+		void preview_gate(const I &gate, siege_shadow::Map &preview) const;
+		bool apply_orders(const I &commands);
 		void to_wall(size_t index);
 		int64_t wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path = nullptr);
 		void wall_walk_step(size_t index);
@@ -287,7 +292,7 @@ private:
 		godot::Vector2 turn_back(const BattleSquad &s, godot::Vector2 fallback) const;
 		void autonomous(size_t i, bool decide);
 		bool squad_batch(const I &p, bool apply);
-		bool line_move(const I &p, bool apply, std::vector<Orders> *plan = nullptr, bool sortie = false);
+		bool line_move(const I &p, bool apply, std::vector<Orders> *plan = nullptr, bool sortie = false, const siege_shadow::Map *preview = nullptr);
 		struct Layout { double spacing=1, speed=1, cover=1; };
 		Layout layouts[3];
 		int64_t loose_penalty = 0;

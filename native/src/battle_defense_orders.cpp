@@ -6,12 +6,54 @@
 namespace blackday {
 using V = godot::Vector2;
 
-// One defended order per tick. Admission runs before any purchase, RNG
-// draw or crossing of the commit point (including a new wave).
-bool NativeSiegeSession::Core::defense_order(const I &commands) {
+// [DEFENSE_PAIR, first width, first order..., second order...]. Do not
+// flatten two player entries or permit nested/partial/ambiguous packets.
+bool NativeSiegeSession::Core::defense_pair(const I &p) {
+	if (!defense.town || p.size()<8 || p.size()>8192 || p.size()%2 ||
+			p[1]<2 || p[1]>p.size()-4 || p[1]%2) return false;
+	const auto move_ok = [](const I &order) {
+		return order[0]==MOVE || ((order[0]==LINE_MOVE || order[0]==NEXT_LINE) && order[1]==1);
+	};
+	const auto control_ok = [&](const I &control) {
+		if (control[0]==HOLD_FIRE) return defense_order(control);
+		if ((control[0]!=OPEN && control[0]!=CLOSE) || control.size()>130 || !defense_order(control.slice(0,2))) return false;
+		std::vector<bool> seen(w.squads.size());
+		for (int64_t at=2;at<control.size();at+=2) {
+			const auto id = control[at];
+			if (id<=0 || size_t(id)>w.squads.size() || control[at+1]) return false;
+			const auto i = size_t(id-1);
+			if (seen[i] || w.squads[i].team!=0) return false;
+			seen[i] = true;
+		}
+		return true;
+	};
+	const auto one = p.slice(2,2+p[1]), two = p.slice(2+p[1]);
+	if (move_ok(one)) return control_ok(two) && defense_order(one);
+	if (!move_ok(two) || !control_ok(one)) return false;
+	if (!gate_op(one[0])) return defense_order(two);
+	auto preview = map;
+	preview_gate(one,preview);
+	return defense_order(two,&preview);
+}
+
+// Only call on a validated packet. The wave planner sees the gate
+// transition before any purchases, even when it was the second click.
+NativeSiegeSession::I NativeSiegeSession::Core::gate_packet(const I &p) {
+	if (p.size()==2 && gate_op(p[0])) return p;
+	if (!p.is_empty() && p[0]==DEFENSE_PAIR) {
+		if (gate_op(p[2])) return p.slice(2,4);
+		if (gate_op(p[2+p[1]])) return p.slice(2+p[1],4+p[1]);
+	}
+	return {};
+}
+
+// Admission runs before any purchases, RNG draw or effect publication.
+bool NativeSiegeSession::Core::defense_order(const I &commands, const siege_shadow::Map *preview) {
 	if (commands.is_empty()) return true;
 	if (defense.raid) return false;
 	const auto op = commands[0];
+	if (op == DEFENSE_PAIR) return defense_pair(commands);
+	const auto &geometry = preview ? *preview : map;
 	if (defense.town && (op == SQUAD_BATCH || op == SORTIE_PLAN)) return squad_batch(commands,false);
 	if (op == DRAW_FRONT) return draw_front(commands,false);
 	if (op == TURN_BATTERY)
@@ -35,11 +77,11 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 		return ranged;
 	}
 	if (defense.town && (op == LINE_MOVE || op == LINE_ATTACK || op == LINE_RETREAT ||
-			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false);
+			(op >= NEXT_LINE && op <= NEXT_RETREAT))) return line_move(commands,false,nullptr,false,preview);
 	if (defense.town && (op == SELECT_TARGET || op == NEXT_TARGET || op == SET_RANKS || op == SET_STANCE)) return selection(commands,false);
 	if (commands.size()!=2 && commands.size()!=4) return false;
 	const auto id = commands[1];
-	if (op >= OPEN && op <= LOWER)
+	if (gate_op(op))
 		return commands.size()==2 && valid_gate(id) && w.sections[size_t(id)].hp > 0;
 	auto *a = first(id);
 	if (!a || a->team != 0) return false;
@@ -78,11 +120,11 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (op != MOVE && !active_travel) return false;
 	if (active_travel && orders[size_t(id-1)].mount >= 0) return false;
 	const V destination{real_t(commands[2]),real_t(commands[3])};
-	if (!map.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
+	if (!geometry.bounds.has_point(destination) || s.anchor.distance_squared_to(destination) <= 1) return false;
 	const auto &intent = orders[size_t(id-1)];
 	const bool crossing = defense.town && !descent && intent.task<=0 && intent.defender_engine<0 &&
 			intent.tar_job<0 && intent.mount<0 &&
-			((op == MOVE && curtain::gate_crossing(map,s.anchor,destination,a->radius)) ||
+			((op == MOVE && curtain::gate_crossing(geometry,s.anchor,destination,a->radius)) ||
 			(op == ATTACK_MOVE && s.spirit.role == BattleSpirit::CAPTAIN && s.members.size()==1 &&
 				curtain::east_advance(map,s.anchor,destination,a->radius)));
 	if (!descent && !crossing && (curtain::outside(map,s.anchor) || s.anchor.x >= map.x)) return false;
@@ -105,7 +147,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (!map.bounds.grow(real_t(-clearance)).has_point(destination)) return false;
 	for (const auto &body : s.members)
 		if (w.actors[size_t(body.id-1)].engaged_ticks) return false;
-	return descent || crossing || outside || map.step(s.anchor,destination,a->radius).is_equal_approx(destination);
+	return descent || crossing || outside || geometry.step(s.anchor,destination,a->radius).is_equal_approx(destination);
 }
 
 bool NativeSiegeSession::Core::hero_rally(int64_t id) {

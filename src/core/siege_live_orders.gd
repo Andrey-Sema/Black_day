@@ -3,6 +3,9 @@ extends RefCounted
 ## derived from the same command objects, never a separately replayed input.
 const C = SiegeSession.Command
 const A = AssaultPlayerCommand.Action
+# Internal envelope; the public Replay stores the original commands, not this opcode.
+const DEFENSE_PAIR := C.LIGHT_TAR + 1
+const PAIR_CONTROLS := [C.OPEN, C.CLOSE, C.HOLD_FIRE]
 const FIRES := [C.FREE_FIRE, C.VOLLEY, C.HOLD_FIRE]
 
 
@@ -29,8 +32,8 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 	return PackedInt64Array()
 
 
-## Defense ABI accepts a single unambiguous order per tick. Do not flatten
-## a group order, discard a fractional destination or reinterpret a queue.
+## Encode one user command without flattening the group, dropping a
+## fractional destination or reinterpreting Shift.
 static func _defense(w: SimWorld, cmd: SimCommand) -> PackedInt64Array:
 	if cmd is HeroCommand:
 		return PackedInt64Array([C.HERO_RALLY, (cmd as HeroCommand).squad_id])
@@ -202,21 +205,9 @@ static func queue(
 	var part := encode(world, owner, cmd)
 	if part.is_empty():
 		return false
-	var first := packet
-	if not packet.is_empty() and world.assault_player == null:
-		first = _as_batched_squad(packet)
-		part = _as_batched_squad(part)
-		if first.is_empty() or part.is_empty():
-			return false
-	var candidate := first + part
-	if not first.is_empty() and first[0] >= C.LINE_MOVE and part[0] >= C.LINE_MOVE:
-		if first[0] == C.SQUAD_BATCH:
-			candidate = first.duplicate()
-			candidate[1] += 1
-		else:
-			candidate = PackedInt64Array([C.SQUAD_BATCH, 2, first.size(), 0]) + first
-		candidate.append_array(PackedInt64Array([part.size(), 0]))
-		candidate.append_array(part)
+	var candidate := _join(world, packet, part, cmd)
+	if candidate.is_empty():
+		return false
 	if not owner._native.call(&"accepts", owner._generation, world.tick + 1, candidate):
 		return false
 	if not world.queue_command(cmd):
@@ -224,6 +215,55 @@ static func queue(
 	packet.clear()
 	packet.append_array(candidate)
 	return true
+
+
+static func _join(
+	world: SimWorld, first: PackedInt64Array, second: PackedInt64Array, current: SimCommand
+) -> PackedInt64Array:
+	if first.is_empty():
+		return second
+	var a := first
+	var b := second
+	if world.assault_player == null:
+		if a[0] in PAIR_CONTROLS and _pair_move(b):
+			a = _pair_gate(
+				world._pending.back() as SimCommand if not world._pending.is_empty() else null, a
+			)
+			return PackedInt64Array([DEFENSE_PAIR, a.size()]) + a + b
+		if _pair_move(a) and b[0] in PAIR_CONTROLS:
+			b = _pair_gate(current, b)
+			return PackedInt64Array([DEFENSE_PAIR, a.size()]) + a + b
+		a = _as_batched_squad(a)
+		b = _as_batched_squad(b)
+		if a.is_empty() or b.is_empty():
+			return PackedInt64Array()
+	if a[0] < C.LINE_MOVE or b[0] < C.LINE_MOVE:
+		return a + b
+	var candidate: PackedInt64Array
+	if a[0] == C.SQUAD_BATCH:
+		candidate = a.duplicate()
+		candidate[1] += 1
+	else:
+		candidate = PackedInt64Array([C.SQUAD_BATCH, 2, a.size(), 0]) + a
+	candidate.append_array(PackedInt64Array([b.size(), 0]))
+	candidate.append_array(b)
+	return candidate
+
+
+static func _pair_move(packet: PackedInt64Array) -> bool:
+	return packet[0] == C.MOVE or (packet[0] in [C.LINE_MOVE, C.NEXT_LINE] and packet[1] == 1)
+
+
+## The HUD attaches its selection to siege orders, even to a gate.
+## In a new mixed pair, retain its ordered chatter without changing the
+## historical stand-alone gate packet or old signed replays.
+static func _pair_gate(cmd: SimCommand, packet: PackedInt64Array) -> PackedInt64Array:
+	if not cmd is SiegeCommand or not packet[0] in [C.OPEN, C.CLOSE]:
+		return packet
+	var tagged := packet.duplicate()
+	for id in (cmd as SiegeCommand).squad_ids:
+		tagged.append_array(PackedInt64Array([id, 0]))
+	return tagged
 
 
 ## Old compact inputs stay compact when sent alone. Inside a squad batch,
