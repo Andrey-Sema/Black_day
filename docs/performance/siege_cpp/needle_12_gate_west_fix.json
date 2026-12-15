@@ -1,0 +1,69 @@
+{
+  "code": "6110580a7da0f323a37648c25dc80a5bd0764cfb",
+  "needle": {
+    "events": 3421,
+    "first_order": {
+      "operation": 0,
+      "profile": "",
+      "squad_ids": [],
+      "target": 9,
+      "tick": 1,
+      "type": "siege"
+    },
+    "gate_effects": 12,
+    "gate_ids": [
+      9,
+      16,
+      56
+    ],
+    "id": "needle_fort",
+    "in_window": 452,
+    "journal": "b8762075986784688899d3110f8686d17ae3ae5c66636d42992437abc930f73f",
+    "orders": 12,
+    "restored": 1400,
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "second_wave": {
+      "formation": 9,
+      "new_ladders": [
+        {
+          "id": 14,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 15,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 16,
+          "lane": 6,
+          "moved_at": 686
+        },
+        {
+          "id": 17,
+          "lane": 8,
+          "moved_at": 686
+        },
+        {
+          "id": 18,
+          "lane": 5,
+          "moved_at": 686
+        },
+        {
+          "id": 19,
+          "lane": 9,
+          "moved_at": 686
+        }
+      ],
+      "ok": true,
+      "selected": -1
+    },
+    "settlement_sha256": "bbb0f942b7a4dbbc4a0e21e5f7ea83a496326e8b5db9a8a14296690d92850692",
+    "snapshot_sha256": "e9ff75531df974fb27a537a8dea7bef2bb60d1cba62fbf570add844705e50c52",
+    "tick": 2129,
+    "turret_ticks": 2129,
+    "winner": 1
+  },
+  "so_sha256": "7f70a03c5469549c9660f694d5c084b34fc3f48cccc2f621e5c88f537b10acdb"
+}
