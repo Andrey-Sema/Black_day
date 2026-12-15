@@ -94,6 +94,23 @@ func _ride_to_barn() -> void:
 	assert_eq(sim.live.owner.frame().commands, 2)
 
 
+## Move the garrison south using real orders, never by editing the world.
+func _expose_well() -> void:
+	var sim := scene.runner
+	for tick in range(1, 14):
+		var id := tick - 1
+		if not id:
+			scene.call("_submit", SiegeCommand.create(tick, A.OPEN_GATE, 9))
+		else:
+			var point := Vector2(250 + 50 * id, 1470)
+			scene.call("_submit", MoveCommand.create(tick, PackedInt32Array([id]), point))
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+	assert_eq(scene.replay.commands.size(), 13)
+	assert_eq(sim.live.owner.frame().commands, 13)
+
+
 func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) -> void:
 	var sim := scene.runner
 	var w := scene.world
@@ -106,6 +123,8 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var start := SimPathProbe.sample(w)
 	if mission == "Ferrymen Bank":
 		await _ride_to_barn()
+	if mission == "Tidevault recovery":
+		await _expose_well()
 	sim.start(checkpoint - w.tick)
 	scene._save_battle()
 	await _frames(3)
@@ -118,6 +137,27 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Tidevault recovery":
+		assert_eq(w.front.well_taint, 1)
+		assert_eq(replayed.front.well_taint, 1)
+		assert_false(w.front.well_lost)
+		for at: int in [1122, 1195, 1245]:
+			sim.start(at - w.tick)
+			sim.collect()
+			await _frames(1)
+			for tick in range(replayed.tick, at):
+				replayed.step()
+			assert_eq(w.front.well_taint, 1 if at == 1195 else 0)
+			assert_eq(w.front.well_taint, replayed.front.well_taint)
+			assert_false(w.front.well_lost)
+	if mission == "Tidevault":
+		assert_eq(w.front.well_taint, replayed.front.well_taint)
+		assert_eq(w.front.well_lost, replayed.front.well_lost)
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.get_squad(27).order, SimSquad.Order.ATTACK_MOVE)
+			assert_eq(world.get_squad(27).order_point, world.front.well_point(world))
+			assert_true(world.get_unit(155).pos.x > 1012.57)
+		assert_eq(w.get_unit(155).pos, replayed.get_unit(155).pos)
 	if mission == "Shale Beacon":
 		var body := w.get_unit(155)
 		assert_eq(body.pos, replayed.get_unit(155).pos)

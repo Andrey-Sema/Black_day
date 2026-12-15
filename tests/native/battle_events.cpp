@@ -722,7 +722,59 @@ bool bridge_controls() {
 	return !water.blocked({1200,608},{1400,608},4);
 }
 
-// The authored outer fence is a terrain factor, not another wall HP pool.
+// A small test cap exercises terminal poisoning separately from campaign fixtures.
+bool well_controls() {
+	NativeDefense::Well well;
+	BattleState w;
+	well.enabled = true;
+	well.point = {725,832};
+	well.reach = 90;
+	well.limit = 7;
+	well.recover = 2;
+	w.squads.resize(6);
+	w.actors.resize(10);
+	for (size_t i=0;i<w.actors.size();++i) {
+		auto &a = w.actors[i];
+		a.key = {int64_t(i)+1,1};
+		a.alive = true;
+		a.position = well.point;
+		auto &s = w.squads[i < 6 ? i : 0];
+		s.team = 1;
+		s.members.push_back(a.key);
+		s.anchor = {770,832}; // exactly half a radius: no new order
+	}
+	w.squads[1].team = 0;
+	w.squads[2].routed = true;
+	w.squads[3].wall_section = 0;
+	w.squads[4].anchor = {1100,832}; // outside the wall
+	w.squads[5].anchor.x = 800; // second eligible cohort
+	w.actors[6].position.x = 815; // radius itself counts
+	w.actors[7].position.x = 816;
+	w.actors[8].alive = false;
+	w.actors[9].z = 1;
+	int redirects = 0;
+	auto update = [&] {
+		well.update(w,[](Vec p) { return p.x < 1100; }, [&](size_t i) {
+			redirects += i == 5 ? 1 : 100;
+		});
+	};
+	update();
+	if (well.taint != 3 || redirects != 1) return false;
+	w.squads[0].routed = w.squads[5].routed = true;
+	update();
+	if (well.taint != 1) return false;
+	update();
+	if (well.taint || redirects != 1) return false;
+	w.squads[0].routed = w.squads[5].routed = false;
+	update(); update();
+	if (well.taint != 6 || well.lost()) return false;
+	update();
+	if (!well.lost() || well.taint != 7 || redirects != 4) return false;
+	w.squads.clear();
+	update();
+	return well.lost() && well.taint == 7;
+}
+
 bool hill_controls() {
 	// No water rectangles. Terrain slows independently of layout; the
 	// shoulder edges and the two faces of the slope are exclusive.
@@ -752,6 +804,7 @@ bool hill_controls() {
 	return true;
 }
 
+// The authored outer fence is a terrain factor, not another wall HP pool.
 bool palisade_controls() {
 	struct Packet {
 		double v[19];
@@ -940,7 +993,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !hill_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !hill_controls() || !well_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

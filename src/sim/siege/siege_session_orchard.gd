@@ -51,6 +51,8 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.objective == ("gates" if d.escalation == 20 else "evacuate")
 		)
 	if d.escalation == 22:
+		if f.faction_id == "empire":
+			return f.terrain == "port" and f.layout == "double" and f.objective == "well"
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "evacuate"
 	return (
 		d.escalation == 30
@@ -120,7 +122,7 @@ static func _terrain(w: SimWorld) -> bool:
 		var expected := FrontWater.new(w.bounds)
 		expected.add_area(Rect2(x, y, w.bounds.end.x - x, w.bounds.end.y - y))
 		return (
-			f.weather == "wind"
+			f.weather == ("rain" if f.objective == "well" else "wind")
 			and w.water != null
 			and w.water.areas.size() == 1
 			and w.water.areas == expected.areas
@@ -143,6 +145,8 @@ static func fits(w: SimWorld) -> bool:
 			or (f.boss_kind == &"imperial_marshal" and f.boss_squad == -1 and f.boss_engine == -1)
 		)
 		and _terrain(w)
+		and not f.well_taint
+		and not f.well_lost
 		and not f.evac_started
 		and not f.evacuated
 		and Quay.entry_matches(w, f.objective == "sortie")
@@ -162,7 +166,7 @@ static func fits(w: SimWorld) -> bool:
 			s.incidents.barn_gold == 0
 			if (
 				(f.terrain == "ford" and f.objective in ["gates", "commander"])
-				or f.objective == "sortie"
+				or f.objective in ["sortie", "well"]
 			)
 			else s.incidents.barn_gold > 0
 		)
@@ -203,7 +207,13 @@ static func append_marshal_rules(
 
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
-	if w.front.terrain == "ford" and w.front.objective == "gates":
+	if w.front.objective == "well":
+		var rules := w.front.front_rules
+		out.append(w.db.rules.weather.rain_misfire_chance)
+		out.append(rules.well_radius)
+		out.append(rules.well_poison_ticks)
+		out.append(rules.well_recover)
+	elif w.front.terrain == "ford" and w.front.objective == "gates":
 		out.append(
 			(
 				w.front.visibility()

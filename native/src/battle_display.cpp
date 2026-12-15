@@ -150,6 +150,10 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		out["king_arrived"] = d.incident.arrived;
 		out["king_at"] = d.incident.king_at;
 		if (d.barn.gold) out["barn_taken"] = d.barn.taken;
+		if (d.well.enabled) {
+			out["well_taint"] = d.well.taint;
+			out["well_lost"] = d.well.lost();
+		}
 		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
 		if (d.marshal.enabled) {
 			out["boss_squad"] = d.marshal.squad;

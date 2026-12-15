@@ -413,6 +413,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+		if w.front != null and w.front.objective == "well":
+			out.append(w.front.well_taint)
+			out.append(int(w.front.well_lost))
 		if w.front != null and w.front.objective == "evacuate":
 			out.append(int(w.front.evac_started))
 			out.append(w.front.evacuated)

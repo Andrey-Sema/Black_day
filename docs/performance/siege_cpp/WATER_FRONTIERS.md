@@ -65,3 +65,25 @@ hold victory; his death ends the objective before the next wave.
 * The uncommanded fixture reaches t2232 with the marshal alive. It proves
   the through-loss settlement path, **not** an early player victory, an enrage,
   every possible order history, or import of arbitrary saved layouts.
+
+## Port well: Tidevault
+
+This is one opt-in day-one profile (seed 46728), not permission for all well
+missions. The two active fronts use the existing wet port and outer perimeter.
+Only enemy squads inside the walls, alive, not routed or mounted on the wall
+are eligible. Issue an attack-move only if idle and farther than half the well
+radius. Count living ground-level bodies in range, not squad anchors. A dry
+tick removes the configured amount; a poisoned well cannot recover.
+
+* Without orders, squad 40 first redirects on the west at t778. At t1274 the
+  east wing (squad 27) must **keep** its new destination. A later straight
+  advance used to overwrite it, moving unit 155 to x=1010.948 instead of
+  1012.575. This battle ends at t1284 without taint.
+* To reach the counter in a real scene, open 9 at t1. On t2 through t13 send
+  one squad per tick (id = tick - 1) to (250 + 50 * id, 1470). Taint rises
+  to 1 at t1051, peaks at 48 and clears at t1122; the second exposure starts
+  at t1195, peaks at 34 and clears at t1245. The replay checkpoint is t1051;
+  the battle ends at t1312, **not** by poisoning.
+* The terminal threshold and irreversible loss are exercised separately with a
+  small synthetic limit in `well_controls` in `tests/native/battle_events.cpp`.
+  Settlement rejects inconsistent receipts even when the phase is terminal.

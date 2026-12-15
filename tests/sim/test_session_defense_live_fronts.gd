@@ -1,6 +1,14 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_tide_live_recovery() -> void:
+	await _play_day("tidevault", "Tidevault recovery", 1312, 1051)
+
+
+func test_tide_live_well() -> void:
+	await _play_day("tidevault", "Tidevault", 1284, 1274)
+
+
 func test_shale_live_hillside() -> void:
 	await _play_day("shale_beacon", "Shale Beacon", 1381, 1100)
 

@@ -76,6 +76,32 @@ struct NativeDefense {
 	} marshal;
 	// Visibility belongs to the front, even without a refugee objective.
 	double visibility = 1.0;
+	// The courtyard objective reads formations before this tick's travel,
+	// then counts individual living ground bodies (not squad anchors).
+	struct Well {
+		bool enabled = false;
+		godot::Vector2 point;
+		double reach = 0;
+		int64_t limit = 0, recover = 0, taint = 0;
+		bool lost() const { return enabled && taint >= limit; }
+		template<class Inside, class Redirect>
+		void update(const BattleState &w, Inside inside, Redirect redirect) {
+			if (!enabled || lost()) return;
+			int64_t near = 0;
+			for (size_t i = 0; i < w.squads.size(); ++i) {
+				const auto &s = w.squads[i];
+				if (s.team != 1 || s.routed || s.wall_section >= 0 ||
+						s.members.empty() || !inside(s.anchor)) continue;
+				if (s.anchor.distance_to(point) > reach * 0.5) redirect(i);
+				for (const auto &id : s.members) {
+					const auto &unit = w.actors[size_t(id.id-1)];
+					if (unit.alive && unit.z == 0 && unit.position.distance_squared_to(point) <= reach * reach)
+						++near;
+				}
+			}
+			taint = near ? std::min(limit, taint + near) : std::max<int64_t>(0,taint-recover);
+		}
+	} well;
 	struct Evacuation {
 		bool enabled = false, started = false, beasts = false;
 		int64_t terror = 0;

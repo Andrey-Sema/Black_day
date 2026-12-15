@@ -497,6 +497,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.well.enabled) put({c.defense.well.taint, c.defense.well.lost()});
 		if (c.defense.evacuation.enabled) put({c.defense.evacuation.started,c.defense.evacuation.escaped});
 		if (c.defense.marshal.enabled) {
 			const auto &chief = c.defense.marshal;

@@ -82,7 +82,31 @@ static func _courtyard(world: SimWorld, r: Dictionary) -> bool:
 	return true
 
 
+## Shared validation for render snapshots and final campaign receipts.
+## Recovery means taint can decrease; a poisoned well is terminal.
+static func restore_well(world: SimWorld, row: Dictionary) -> bool:
+	var f := world.front
+	if f == null or f.objective != "well":
+		return not row.has("well_taint") and not row.has("well_lost")
+	var limit := f.front_rules.well_poison_ticks
+	if (
+		not row.get("well_taint") is int
+		or not row.get("well_lost") is bool
+		or row.well_taint < 0
+		or row.well_taint > limit
+		or row.well_lost != (row.well_taint == limit)
+		or (row.well_lost and row.get("winner") != 1)
+		or (f.well_lost and not row.well_lost)
+	):
+		return false
+	f.well_taint = row.well_taint
+	f.well_lost = row.well_lost
+	return true
+
+
 static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> bool:
+	if not restore_well(world, r):
+		return false
 	var camp := world.camp
 	var tents: PackedInt64Array = r.tents
 	var buildings: PackedInt64Array = r.buildings

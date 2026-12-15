@@ -347,6 +347,12 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			if boss.def.id != w.front.boss_kind or boss.team != 1:
 				return false
 			boss.enraged = p.boss_enraged
+	if w.front != null and w.front.objective == "well":
+		var lost := w.front.well_lost
+		if not Day.DefenseDay.restore_well(w, p):
+			return false
+		if not lost and w.front.well_lost:
+			w.siege.message("The well is poisoned")
 	var evacuation := w.front != null and w.front.objective == "evacuate"
 	if evacuation:
 		if (
