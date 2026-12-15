@@ -33,9 +33,25 @@ public:
 		}
 	}
 
+	// WestAssault reads observed_along (not traps); non-lethal fire
+	// is observed only east of the fortress. Preserve the refresh
+	// boundary: no corpse from the intervening 39 ticks is visible yet.
+	void refresh_west_losses(const BattleState &w, double rear) {
+		if ((w.tick - 1) % 40) return;
+		cells.clear();
+		for (const auto &body : w.corpses) {
+			if (body.team == 1 && body.tick >= w.tick - 1800 && body.position.x <= rear)
+				add(body.position,3);
+		}
+	}
+
 	double operator()(Vec from, Vec to) const {
 		const double length = siege_shadow::dist(from,to);
-		if (cells.empty()) return length;
+		return length + price(from,to,length);
+	}
+
+	double price(Vec from, Vec to, double length) const {
+		if (cells.empty()) return 0;
 		const int steps = std::max(1,int(std::ceil(length/64)));
 		int total = 0;
 		for (int i = 1; i <= steps; ++i) {
@@ -45,7 +61,7 @@ public:
 				if (cell.x == x && cell.y == y) total += cell.score;
 			}
 		}
-		return length + total * 9.0;
+		return total * 9.0;
 	}
 };
 } // namespace blackday

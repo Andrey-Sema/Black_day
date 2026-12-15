@@ -26,20 +26,30 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
-int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel) {
+int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel,int64_t exclude = -1) {
+	if (exclude < 0) exclude = d.rules.gate;
+	const auto excluded_y = map.front[size_t(exclude)].middle();
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
 	double best = inf;
 	for (size_t i = 0; i < map.front.size(); ++i) {
 		const auto y = map.front[i].middle();
-		if (int64_t(i) == d.rules.gate || (!wheel && std::abs(gate-y)<225)) continue;
+		if (int64_t(i) == exclude || (!wheel && std::abs(excluded_y-y)<225)) continue;
 		double weight = double(w.sections[i].hp)+105*std::max(0.0,std::abs(double(y)-gate)/d.rules.lane_span-1.0);
 		if (!d.intel.empty()) weight -= double(d.intel[i]);
 		if (map.front[i].open) weight *= 0.35;
-		for (size_t j=0;j+8<w.towers.size();++j) {
+		double pressure = 0;
+		for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
 			const auto &tower = w.towers[j];
-			if (tower.section == int64_t(i) && tower.hp > 0) weight += 150;
+			if (tower.hp <= 0) continue;
+			if (tower.section == int64_t(i)) weight += 150;
+			else if (d.sortie.enabled && tower.base_damage > 0 && tower.reach > 0) {
+				const auto delta = vec(map.x+map.half+180,y)-tower.position;
+				if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
+				pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
+			}
 		}
+		weight += std::min(pressure,220.0);
 		int lost = 0;
 		for (const auto &b : w.corpses) if (b.team == 1 && b.tick >= d.next-1800 && b.position.x > map.x &&
 				b.position.x < map.x+2*d.wait && &map.at(b.position.y) == &map.front[i]) ++lost;
@@ -60,7 +70,7 @@ int64_t battery_lane(const NativeDefense &d, const BattleState &w, const Map &ma
 	if (d.waves+1 < d.rules.battery || !d.rules.battery_max) return -1;
 	int64_t total = 0;
 	std::vector<int> lanes(map.front.size());
-	for (size_t j=0;j+8<w.towers.size();++j) {
+	for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
 		const auto &t = w.towers[j];
 		if (t.hp<=0 || t.damage<=0 || t.position.x<map.rear) continue;
 		const auto section = t.section<0 ? int64_t(&map.at(t.position.y)-map.front.data()) : t.section;
@@ -126,6 +136,12 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	const auto base = int64_t(map.front.size()+map.top.size());
 	const auto count = int64_t(map.back.size());
 	if (count < 1 || size_t(base+count) > w.sections.size()) return false;
+	auto entry = [&](int64_t index, double row, double file) {
+		const auto &section = map.back[size_t(index)];
+		const auto first = map.bounds.position.y+85.0, last = map.bounds.get_end().y-85.0;
+		const auto center = clip(section.middle(),first+195,last-195);
+		return vec(map.bounds.position.x+85.0+65.0*row,clip(center+file,first,last));
+	};
 	int64_t lane = -1;
 	double best = inf;
 	for (int64_t i = 0; i < count; ++i) {
@@ -135,21 +151,20 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		// This trial has no player works on the rear flank and no western paid
 		// towers. Refuse a position that would require their crossfire.
 		for (const auto &tower : w.towers) {
-			if (size_t(&tower-w.towers.data()) >= w.towers.size()-8) break;
+			if (size_t(&tower-w.towers.data()) >= w.towers.size()-d.fixed_towers) break;
 			if (tower.section == base+i || tower.position.distance_to(s.center-vec(map.half+180,0)) <= tower.reach)
 				return false;
+		}
+		if (d.sortie.enabled) {
+			const auto origin = entry(i,0,0);
+			const auto face = s.center - vec(map.half+160,0);
+			price += d.sortie.west_losses.price(origin,face,origin.distance_to(face));
 		}
 		if (row.gate) price = price*0.55 + 20.0*double((base+i+d.waves+1)%2);
 		if (row.open || !row.standing) price *= 0.25;
 		if (price < best) { best = price; lane = i; }
 	}
 	if (lane < 0) return false;
-	auto entry = [&](int64_t index, double row, double file) {
-		const auto &section = map.back[size_t(index)];
-		const auto first = map.bounds.position.y+85.0, last = map.bounds.get_end().y-85.0;
-		const auto center = clip(section.middle(),first+195,last-195);
-		return vec(map.bounds.position.x+85.0+65.0*row,clip(center+file,first,last));
-	};
 	auto rally = [&](int64_t index) {
 		return double(real_t(map.back[size_t(index)].line-map.half-160));
 	};
@@ -165,8 +180,12 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	};
 	auto limit = spent+(d.west_budget-spent)/(d.wave_count-d.waves);
 	const auto &main = map.back[size_t(lane)];
+	const auto &f = d.sortie;
+	const int64_t kinds[] = {f.enabled ? f.line : int64_t(DefensePlan::SWORD),
+			f.enabled ? f.special : int64_t(DefensePlan::ARCHER),f.enabled ? f.line : int64_t(DefensePlan::MILITIA)};
+	auto cost = [&](int64_t k) { return f.enabled ? f.cost[size_t(k)] : r.troops[size_t(k)]; };
 	if (!main.open && main.standing) {
-		const auto support = std::min({r.troops[DefensePlan::SWORD],r.troops[DefensePlan::ARCHER],r.troops[DefensePlan::MILITIA]});
+		const auto support = std::min({cost(kinds[0]),cost(kinds[1]),cost(kinds[2])});
 		double distance = inf;
 		int64_t artillery = -1;
 		for (const auto &t : w.towers) {
@@ -189,16 +208,15 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 			}
 		}
 	}
-	const int64_t kinds[] = {DefensePlan::SWORD,DefensePlan::ARCHER,DefensePlan::MILITIA};
 	const double slots[] = {-1,1,-2,2,-3,3};
 	for (int i = 0; i < 10; ++i) {
 		int64_t pick = -1;
 		for (int j = 0; j < 3; ++j) {
 			const auto k = kinds[(i+j)%3];
-			if (spent+r.troops[size_t(k)] <= limit) { pick = k; break; }
+			if (spent+cost(k) <= limit) { pick = k; break; }
 		}
 		if (pick < 0) break;
-		spent += r.troops[size_t(pick)];
+		spent += cost(pick);
 		const auto point = entry(lane,i/7,i ? 65.0*slots[(i-1)%6] : 0);
 		plan.entries.push_back({false,pick,base+lane,point,rally(lane),0,-1});
 		++squads;
@@ -286,14 +304,66 @@ bool DefensePlan::night(const NativeDefense &d, const BattleState &w, const sieg
 	return !entries.empty();
 }
 
+// Empire sortie: the gate is a way out, not an east engine order. The
+// flanking rider does not consume a place in the primary formation.
+bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map &map, int64_t limit, int64_t &squads) {
+	const auto &f = d.sortie;
+	const auto first = map.x+map.half;
+	const double edge = map.bounds.get_end().x;
+	const auto flank = alternate(d,w,map,false,main);
+	if (flank < 0) return false;
+	const auto middle = clip(map.front[size_t(main)].middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+	int placed = 0;
+	auto hire = [&](int64_t kind) {
+		const auto price = f.cost[size_t(kind)];
+		if (spent+price > limit) return false;
+		spent += price;
+		++squads;
+		if (kind == f.flank) {
+			const auto shift = std::max(double(d.rules.approach),edge-60-map.x-900.0);
+			const auto at = vec(std::min(edge-60,first+245+shift),map.front[size_t(flank)].middle());
+			entries.push_back({false,kind,flank,at,first+245,0,-1});
+			return true;
+		}
+		const int index = placed++;
+		double offset = kind == f.special ? 155.0 : 0.0;
+		double across = 0;
+		if (shape == 1) {
+			const int file = index%5;
+			offset += (index/5)*110.0;
+			across = ((file+1)/2)*(file%2 ? 150.0 : -150.0);
+		} else {
+			int row = 0, start = 0;
+			while (start+row+1 <= index) { start += row+1; ++row; }
+			offset += row*88.0;
+			across = (index-start-0.5*row)*150.0;
+			if (shape == 8 && index >= 3 && index%3 == 0) across *= 0.5;
+		}
+		offset = std::min(offset,640.0);
+		const auto at = vec(edge-900+8+offset,middle+std::clamp(across,-390.0,390.0));
+		entries.push_back({false,kind,main,at,first+140+offset,0,-1,true});
+		return true;
+	};
+	for (const auto kind : {f.line,f.special,f.flank,f.line}) hire(kind);
+	const int64_t reserve[] = {f.line,f.line,f.special};
+	for (int64_t i=0; i<d.extra; ++i) {
+		int j = 0;
+		while (j < 3 && !hire(reserve[(i+j)%3])) ++j;
+		if (j == 3) break;
+	}
+	return true;
+}
+
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
-	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.difficulty || d.waves >= d.wave_count ||
-			d.oaths & 5 || r.split || r.battery <= 1 || r.captains || bool(r.intel) != (d.day == 2) ||
+	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
+			(!d.sortie.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
+			d.oaths & 5 || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
-			w.sections.size() < map.front.size() || w.towers.size() < 8 || w.towers.size()-8 >= 5) return false;
+			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
 	const auto ploy = ruse(r,d.waves);
-	main = r.gate;
+	main = d.sortie.enabled ? alternate(d,w,map,true) : r.gate;
+	if (main < 0 || (d.sortie.enabled && ploy != 0 && ploy != 2)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
 		// opposite the decoy and turns back to the real gate together.
@@ -303,7 +373,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			split_lane = main;
 			main = decoy;
 		}
-	} else if (ploy == 2) split_lane = alternate(d,w,map,false);
+	} else if (ploy == 2) split_lane = alternate(d,w,map,false,main);
 	else if (ploy != 0) return false;
 	const auto &gate = map.front[size_t(main)];
 	const auto &segment = w.sections[size_t(main)];
@@ -332,11 +402,12 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	else if (opening || drill%5 == 4) {
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
-	} else if (drill%5 == 3) shape = 1;
+	} else if (drill%5 == 3 || (d.sortie.enabled && drill%5 == 0)) shape = 1;
 	else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
+	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
 	if (!d.waves) purchases(*this,d);
 	else {
 		budget = d.budget;
@@ -364,7 +435,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto limit = spent + (budget-spent)/(d.wave_count-d.waves);
 	auto squads = int64_t(w.squads.size());
 	const auto first = map.x+map.half;
-	const auto lane = battery_lane(d,w,map);
+	const auto lane = d.sortie.enabled ? -1 : battery_lane(d,w,map);
 	if (lane < -1) return false;
 	if (lane >= 0) {
 		const auto used = std::count_if(w.machines.begin(),w.machines.end(),[](const auto &m) {
@@ -396,55 +467,59 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		}
 		break;
 	}
-	auto buy = [&](Machine kind, int64_t buy_lane, double distance) {
-		if (spent+r.cost[kind]>limit) return;
-		spent += r.cost[kind];
-		const auto at = vec(first+distance,map.front[size_t(buy_lane)].middle());
-		const auto crew = kind == LADDER ? ++squads : -1;
-		entries.push_back({true,kind,buy_lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,crew});
-		if (crew > 0) entries.push_back({false,CREW,buy_lane,entry(at),at.x,0,-1});
-	};
-	buy(gate.gate ? RAM : LADDER,main,175);
-	for (int64_t i = 0; i < d.ladders; ++i) {
-		const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
-		buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
-	}
-	int formed = 0;
-	for (auto kind : {SWORD,RONDASH,CROSSBOW,MILITIA}) {
-		if (spent+r.troops[kind] > limit) continue;
-		if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 6)) return false; // loose files
-		spent += r.troops[kind];
-		// AttackPlan.place: at most four ranks are paid by this drill.
-		// A rondashier leads with a shield, ranged units stay 155px back.
-		double depth = 140+(kind == RONDASH ? 0 : kind == CROSSBOW ? 155 : 45), lateral = 0;
-		if (shape==0) {
-			// AttackPlan.COLUMN uses the requested hire distance plus
-			// the role offset, and skips the common formation marker.
-			depth += (kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)-140;
-		} else if (shape==2 || shape==8 || shape==11) {
-			const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
-			depth += row*88;
-			lateral = (formed-(row+1)*row/2-row*0.5)*150;
-			if (shape==11) lateral *= 1.2;
-			if (shape==8 && formed==3) lateral *= 0.5;
-		} else if (shape==6) {
-			if (formed || kind == RONDASH) return false;
-			depth = kind==MILITIA ? 250 : 140;
-		} else if (shape==3) {
-			depth += formed*110*0.6;
-			lateral = (formed-2)*150*0.7;
-		} else {
-			const int file = ((formed+1)/2)*(formed%2 == 1 ? 1 : -1);
-			lateral = file*150;
-			if (shape==4) depth += 110*1.1-std::abs(file)*110*0.55;
+	if (d.sortie.enabled) {
+		if (!empire(d,w,map,limit,squads)) return false;
+	} else {
+		auto buy = [&](Machine kind, int64_t buy_lane, double distance) {
+			if (spent+r.cost[kind]>limit) return;
+			spent += r.cost[kind];
+			const auto at = vec(first+distance,map.front[size_t(buy_lane)].middle());
+			const auto crew = kind == LADDER ? ++squads : -1;
+			entries.push_back({true,kind,buy_lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,crew});
+			if (crew > 0) entries.push_back({false,CREW,buy_lane,entry(at),at.x,0,-1});
+		};
+		buy(gate.gate ? RAM : LADDER,main,175);
+		for (int64_t i = 0; i < d.ladders; ++i) {
+			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
+			buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
 		}
-		++formed;
-		const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
-		const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
-		entries.push_back({false,kind,main,point,first+depth,0,-1,shape!=0});
-		++squads;
+		int formed = 0;
+		for (auto kind : {SWORD,RONDASH,CROSSBOW,MILITIA}) {
+			if (spent+r.troops[kind] > limit) continue;
+			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 6)) return false; // loose files
+			spent += r.troops[kind];
+			// AttackPlan.place: at most four ranks are paid by this drill.
+			// A rondashier leads with a shield, ranged units stay 155px back.
+			double depth = 140+(kind == RONDASH ? 0 : kind == CROSSBOW ? 155 : 45), lateral = 0;
+			if (shape==0) {
+				// AttackPlan.COLUMN uses the requested hire distance plus
+				// the role offset, and skips the common formation marker.
+				depth += (kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)-140;
+			} else if (shape==2 || shape==8 || shape==11) {
+				const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
+				depth += row*88;
+				lateral = (formed-(row+1)*row/2-row*0.5)*150;
+				if (shape==11) lateral *= 1.2;
+				if (shape==8 && formed==3) lateral *= 0.5;
+			} else if (shape==6) {
+				if (formed || kind == RONDASH) return false;
+				depth = kind==MILITIA ? 250 : 140;
+			} else if (shape==3) {
+				depth += formed*110*0.6;
+				lateral = (formed-2)*150*0.7;
+			} else {
+				const int file = ((formed+1)/2)*(formed%2 == 1 ? 1 : -1);
+				lateral = file*150;
+				if (shape==4) depth += 110*1.1-std::abs(file)*110*0.55;
+			}
+			++formed;
+			const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)+lateral;
+			const auto point = shape ? vec(edge+60-900+8+depth-140,y) : entry(vec(first+depth,y));
+			entries.push_back({false,kind,main,point,first+depth,0,-1,shape!=0});
+			++squads;
+		}
+		if (d.extra && limit-spent >= *std::min_element(r.troops.begin(),r.troops.end())) return false;
 	}
-	if (d.extra && limit-spent >= *std::min_element(r.troops.begin(),r.troops.end())) return false;
 	east = entries.size();
 	if (!send_west(*this,d,w,map,squads)) return false;
 	for (size_t i = 0; !d.waves && i < tents.size(); ++i) {

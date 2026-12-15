@@ -298,6 +298,9 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	if not p.get("gates") is PackedInt64Array or w.commander == null:
 		return false
+	if w.front != null and not p.get("general_fell") is bool:
+		return false
+	w.player_captain_fell = p.get("general_fell", false)
 	var caps: PackedInt64Array = p.engine_caps
 	if caps.size() != w.siege.machines.size():
 		return false

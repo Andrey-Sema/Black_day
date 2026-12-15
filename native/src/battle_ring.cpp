@@ -18,8 +18,10 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		const auto side = curtain::run(map, i);
 		const auto health = hp[int64_t(i)];
 		const auto capacity = inherited ? hp[int64_t(count+i)] : health;
+		const bool sortie_gate = defense.sortie.enabled && int64_t(i) == defense.rules.gate;
+		if (sortie_gate && (side != curtain::EAST || !m.gate || !health)) return false;
 		if (health < 0 || health > capacity || capacity <= 0 || capacity > 1000000 ||
-				m.standing != (health > 0) || m.open != (health == 0)) return false;
+				m.standing != (health > 0) || m.open != (health == 0 || sortie_gate)) return false;
 		if (m.gate) {
 			if (side == curtain::EAST) {
 				if (front_gates++ == 0) gate = int64_t(i);
@@ -30,11 +32,16 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.key = {int64_t(i), w.generation};
 		s.band = vec(m.lo, m.hi);
 		s.flammable_gate = m.gate;
+		if (sortie_gate) s.open_gate = latches[i].leaves = true;
 		s.front = side == curtain::EAST;
 		s.horizontal = side == curtain::NORTH || side == curtain::SOUTH;
 		s.center = s.horizontal ? vec(m.middle(), m.line) : vec(m.line, m.middle());
 		s.hp = health;
 		s.max_hp = capacity;
+	}
+	if (defense.sortie.enabled) {
+		if (front_gates != 2 || rear_gates != 3 || gate != defense.rules.gate) return false;
+		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {
 		gate = water.primary_gate();

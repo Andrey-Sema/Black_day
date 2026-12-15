@@ -254,7 +254,7 @@ bool NativeSiegeSession::Core::warfare() {
 	auto ignite = [&](BattleState &, godot::Vector2 point, double reach) { return fire.ignite(point, reach); };
 	for (auto &t : w.traps) {
 		const auto &nearby = bodies.query(t.position, t.reach);
-		if (structures.trigger(t, nearby, false, ignite) == BattleEvents::INVALID) return false;
+		if (structures.trigger(t, nearby, defense.sortie.enabled, ignite) == BattleEvents::INVALID) return false;
 	}
 	return true;
 }

@@ -134,7 +134,7 @@ bool NativeSiegeSession::Core::initialize(const I &h, const F &rules, const F &l
 	expedition.imported = expedition.enabled && !initial.is_empty();
 	if (!talk.load(speech,w) || (talk.active() && !expedition.imported && !defense.active)) return false;
 	if (defense.active) {
-		if (turrets.count != 8 || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
+		if (turrets.count != int64_t(defense.fixed_towers) || !w.machines.empty() || !w.combat.morale || !wave_setup(defense_data)) return false;
 	} else if (map.west) {
 		if (!w.towers.empty() || !w.machines.empty() || !w.traps.empty() || roster.size() < 2 ||
 				w.definitions.back().projectile != 1 || roster.back().team != 0 ||
@@ -257,7 +257,7 @@ bool NativeSiegeSession::Core::spawn(const F &data) {
 
 // Both bootstrap and later reinforcements append to the same stable-ID arenas.
 // No pointers into these vectors may survive between steps.
-bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing) {
+bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing, bool loose) {
 	const auto &d = roster[type];
 	const bool flying = (w.definitions[type].tags & BattleEvents::FLYER) != 0;
 	if (!flying && water.active()) anchor = water.dry(anchor, d.radius);
@@ -273,6 +273,10 @@ bool NativeSiegeSession::Core::enlist(size_t type, godot::Vector2 anchor, int64_
 			vec(d.team == 0 || (defense.active && anchor.x < map.rear) ? 1 : -1, 0) : facing.normalized();
 	s.projectile_damage_factor = d.projectile_guard;
 	auto &o = orders.emplace_back();
+	if (loose) {
+		o.layout = 1;
+		s.projectile_damage_factor = layouts[1].cover;
+	}
 	o.files = size_t((count + d.ranks - 1) / d.ranks);
 	for (size_t n = 0; n < size_t(count); ++n) {
 		auto pos = slot(s, d, o.files, n);

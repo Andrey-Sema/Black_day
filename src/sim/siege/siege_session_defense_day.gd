@@ -80,6 +80,20 @@ static func _camp(world: SimWorld, r: Dictionary) -> bool:
 	var tents: PackedInt64Array = r.tents
 	var buildings: PackedInt64Array = r.buildings
 	var hp: PackedInt64Array = r.camp_health
+	if (world.front != null) != r.has("sortie_hp"):
+		return false
+	if world.front != null:
+		var objective := world.siege.get_machine(world.front.camp_id)
+		if (
+			objective == null
+			or not r.sortie_hp is int
+			or r.sortie_hp < 0
+			or r.sortie_hp > objective.max_hp
+		):
+			return false
+		objective.hp = r.sortie_hp
+		if not objective.hp:
+			objective.state = SiegeMachine.State.DESTROYED
 	if world.commander.raid:
 		# The night inherits the actual camp layout and purchases from the
 		# day checkpoint. It neither buys nor pitches the structures twice.

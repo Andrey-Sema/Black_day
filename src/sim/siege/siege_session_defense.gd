@@ -14,7 +14,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or w.supplies == null
 		or w.morale == null
 		or w.camp == null
-		or w.front != null
+		or (w.front != null and not (ordinary_trial and _empire_sortie(w)))
 		or w.water != null
 		or not w.army_balance
 		or not w.siege_tuning
@@ -33,9 +33,9 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 			return {}
 	elif (
 		not d.west_front
-		or not s.machines.is_empty()
+		or (w.front == null and not s.machines.is_empty())
 		or not _day_camp(w)
-		or not _opening(d, o, ordinary_trial)
+		or (w.front == null and not _opening(d, o, ordinary_trial))
 	):
 		return {}
 	if (
@@ -97,6 +97,53 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		if trap.ready_at or trap.spent or trap.heat_until:
 			return {}
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+# Veteran sortie is a distinct front: the pre-existing field camp is the
+# objective, not one of the director's shops. Reject every unsupported rule.
+static func _empire_sortie(w: SimWorld) -> bool:
+	var f := w.front
+	var d := w.commander
+	var s := w.siege
+	var wall := s.fortress
+	if (
+		f.faction_id != "empire"
+		or f.terrain != "pass"
+		or f.layout != "plain"
+		or f.weather != "winter"
+		or f.objective != "sortie"
+		or f.boss
+		or f.camp_id != 1
+		or w.opening != null
+		or d.raid
+		or d.oaths
+		or not w.morale.wounded_routes
+		or d.difficulty != AssaultDirector.Difficulty.VETERAN
+		or d.camp_day != 1
+		or d.intel != null
+		or d.wave_count != 3
+		or s.machines.size() != 1
+		or s.incidents == null
+		or s.incidents.barn_gold
+		or not s.works.towers.is_empty()
+		or f.faction["line"] != "imperial_guard"
+		or f.faction["screen"] != "imperial_guard"
+		or f.faction["special"] != "musketeer"
+		or f.faction["flank"] != "reiter"
+	):
+		return false
+	var camp := s.machines[0]
+	var gate := wall.segments[wall.gate_index]
+	return (
+		camp.id == f.camp_id
+		and camp.profile.id == &"field_camp"
+		and camp.active()
+		and camp.hp == camp.max_hp
+		and camp.target_section == gate.index
+		and gate.leaves_open
+		and gate.passable()
+		and camp.pos == wall.face(gate, 1, 118.0)
+	)
 
 
 static func _opening(d: AssaultDirector, opening: StoryOpening, ordinary_trial: bool) -> bool:
@@ -225,7 +272,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var payload := PackedFloat64Array(
 		[
-			1 if d.raid or o != null else 2,
+			3 if w.front != null else (1 if d.raid or o != null else 2),
 			d.camp_day,
 			d.difficulty,
 			d.oaths,

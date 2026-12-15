@@ -30,6 +30,9 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
+	elif mission == "iron_pass":
+		var route := preload("res://tests/sim/test_session_defense_iron.gd").ROUTE
+		scene._story.profile.completed = PackedStringArray(route)
 	scene._story.dirty = true
 	await _frames(2)
 	hud.story._select(mission)
@@ -174,19 +177,26 @@ func _cycle() -> void:
 
 func test_white_mill_scene_and_checkpoint() -> void:
 	await _open(true, "white_mill")
-	await _barn_checkpoint("White Mill", 3255)
+	await _campaign_checkpoint("White Mill", 3255)
 	scene.queue_free()
 	await frames(3)
 
 
 func test_salt_road_scene_and_checkpoint() -> void:
 	await _open(true, "salt_road")
-	await _barn_checkpoint("Salt Road", 3907)
+	await _campaign_checkpoint("Salt Road", 3907)
 	scene.queue_free()
 	await frames(3)
 
 
-func _barn_checkpoint(mission: String, terminal: int) -> void:
+func test_iron_pass_scene_and_checkpoint() -> void:
+	await _open(true, "iron_pass")
+	await _campaign_checkpoint("Iron Pass", 2457)
+	scene.queue_free()
+	await frames(3)
+
+
+func _campaign_checkpoint(mission: String, terminal: int) -> void:
 	var sim := scene.runner
 	var w := scene.world
 	if not NativeBridge.enabled or not NativeBridge.available():
@@ -207,6 +217,11 @@ func _barn_checkpoint(mission: String, terminal: int) -> void:
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
 	assert_eq(w.cpp_ticks, 1400)
+	if mission == "Iron Pass":
+		assert_eq(w.get_squad(42).formation, FormationDef.Kind.LOOSE)
+		assert_eq(w.front.camp_id, 1)
+		assert_eq(w.siege.ring_turrets.towers.size(), 9)
+		assert_false(w.player_captain_fell)
 	if mission == "Salt Road":
 		assert_eq(w.commander.captain_kinds, [&"drill_captain"])
 		assert_eq(w.captain_squads.size(), 1)
@@ -220,6 +235,8 @@ func _barn_checkpoint(mission: String, terminal: int) -> void:
 	assert_true(sim.live.stopped.is_empty(), sim.live.stopped)
 	assert_eq(verdict.sim_path, "cpp")
 	assert_eq(verdict.sim_cpp_ticks, terminal)
+	if mission == "Iron Pass":
+		assert_true(w.player_captain_fell)
 	assert_eq(sim.live.display.stats()[&"delivered"], sim.live.display.cursor())
 	assert_eq(sim.live.display.stats()[&"repeated_events"], 0)
 	assert_eq(scene._campaign.state.phase, PHASE.DEFEAT)

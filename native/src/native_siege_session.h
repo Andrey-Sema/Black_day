@@ -209,7 +209,7 @@ private:
 		bool spawn(const F &data);
 		bool import_roster(const F &actors, const F &initial);
 		bool restore_roster(const F &initial);
-		bool enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing = {});
+		bool enlist(size_t type, godot::Vector2 anchor, int64_t count, godot::Vector2 facing = {}, bool loose = false);
 		struct Camp {
 			enum Building { BARRACKS, INFIRMARY, WORKSHOP, WAREHOUSE, COUNT };
 			int64_t price[COUNT] = {}, ids[COUNT] = {};

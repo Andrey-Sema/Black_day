@@ -337,12 +337,16 @@ bool NativeSiegeSession::Core::volley_shock(size_t target_squad) {
 }
 
 void NativeSiegeSession::Core::leader_losses() {
-	if (!w.combat.morale) return;
+	if (!w.combat.morale && !defense.active) return;
 	const auto &r = morale;
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
 		if (fallen.squad_id != defense.drill.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		// Only a General's actual death ends a defense. Leaving the
+		// battlefield alive while routed does not generate this event.
+		if (defense.active && fallen.team == 0) defense.general_fell = true;
+		if (!w.combat.morale) continue;
 		size_t mourner = w.squads.size();
 		for (auto j : anchors.query(event.position, r.leader_loss_range + 1)) {
 			auto &s = w.squads[j];

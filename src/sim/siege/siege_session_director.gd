@@ -22,6 +22,10 @@ static func kinds(raid := false) -> Array[StringName]:
 
 static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
+	if world.front != null:
+		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+			if not list.has(kind):
+				list.append(kind)
 	var inc := world.siege.incidents
 	if inc != null and inc.barn_gold and not inc.barn_bandits:
 		list.append(&"drill_captain")
@@ -178,6 +182,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			kind not in SiegeSession.ADMITTED
 			and not (inc.barn_gold and kind in [&"life_mage", &"wight", &"drill_captain"])
 			and not (d.raid and kind == &"saboteur")
+			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
 		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
 			continue
@@ -187,6 +192,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		var stats := SiegeSession._definition(s, world.db)
 		if stats.is_empty():
 			return PackedFloat64Array()
+		if world.front != null:
+			stats[12] *= world.db.rules.traits.empire_drill_spread
 		var label := "%s:1" % kind
 		if indexes.has(label):
 			return PackedFloat64Array()
@@ -362,4 +369,26 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
+	if world.front != null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([world.rng_seed, "captains", 0])
+		out.append_array(
+			PackedFloat64Array(
+				[
+					rng.state & 0xffffffff,
+					(rng.state >> 32) & 0xffffffff,
+					world.db.rules.captains.chance_percent
+				]
+			)
+		)
+		var troops := _troops(world)
+		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+			out.append(troops.find(kind))
+			out.append(world.db.get_unit(kind).cost_gold)
+		var m := world.siege.machines[0]
+		out.append_array(
+			PackedFloat64Array(
+				[m.hp, m.pos.x, m.pos.y, m.profile.id.hash(), m.profile.cover, int(m.profile.wood)]
+			)
+		)
 	return out
