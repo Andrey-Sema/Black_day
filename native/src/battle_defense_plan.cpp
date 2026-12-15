@@ -252,7 +252,7 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	dice[0] |= uint64_t(get(0,4294967295.0)) << 32;
 	for (size_t k = 0; k < 3; ++k) { cost[k] = get(1); hp[k] = get(1); }
 	for (auto &value : troops) value = get(1);
-	types = get(7,25);
+	types = get(7,p[0] == 9 ? 26 : 25);
 	for (auto &value : muster) value = get(0,double(types-1));
 	return ok && i == 90;
 }
@@ -352,7 +352,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		}
 		const int index = placed++;
 		const bool air = d.evacuation.beasts && kind == f.special;
-		double offset = d.evacuation.beasts ? (air ? 45.0 : 0.0) :
+		double offset = d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
 				(kind == f.special ? 155.0 : (d.evacuation.enabled || kind == d.wight ? 45.0 : 0.0));
 		double across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
@@ -504,7 +504,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
-	if (d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
+	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
 	if (d.evacuation.enabled && !d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;

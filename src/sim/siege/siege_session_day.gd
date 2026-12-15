@@ -72,11 +72,22 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			state.day == 1
 			and source.commander != null
 			and source.commander.escalation == 30
-			and source.front != null
+			and SiegeSession.Defense.Orchard.company_profile(source)
 			and source.front.objective == "hold"
 			and source.siege != null
 			and source.siege.ring_turrets != null
 			and source.siege.ring_turrets.act_id == 6
+		)
+	if rebuilt and state.story_id == "river_ash":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 22
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.front.objective == "evacuate"
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 5
 		)
 	if rebuilt and state.story_id in ["bracken_rise", "silver_quay"]:
 		var quay := state.story_id == "silver_quay"

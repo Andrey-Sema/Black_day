@@ -64,7 +64,7 @@ struct NativeDefense {
 		// the coastal payload has wind and a live moat instead.
 		bool enabled = false, winter = false;
 		int64_t line = -1, special = -1, flank = -1, screen = -1;
-		std::array<int64_t,25> cost{};
+		std::array<int64_t,26> cost{};
 	} sortie;
 	// Like FactionWave, a standing objective camp and a commander are
 	// mutually exclusive. Both use the same priced imperial line.
@@ -100,25 +100,30 @@ struct NativeDefense {
 
 		// EnemyCaptains.war_cry: a route beside the officer triggers the
 		// cry; its recipients are measured from him, not the broken squad.
-		void war_cry(BattleState &w, const BattleSquad &broken) {
-			if (!cry_ticks || captain <= 0 || cry_ready > w.tick || broken.team != 1) return;
+		bool war_cry(BattleState &w, const BattleSquad &broken) {
+			if (!cry_ticks || captain <= 0 || cry_ready > w.tick || broken.team != 1) return false;
 			const auto &leader = w.squads[size_t(captain-1)];
 			const auto radius_sq = reach*reach;
-			if (leader.routed || leader.members.empty() || leader.anchor.distance_squared_to(broken.anchor) > radius_sq) return;
+			if (leader.routed || leader.members.empty() || leader.anchor.distance_squared_to(broken.anchor) > radius_sq) return false;
 			cry_ready = w.tick + cry_ticks;
 			for (auto &other : w.squads) {
 				if (other.team == leader.team && !other.routed && other.anchor.distance_squared_to(leader.anchor) <= radius_sq)
 					other.shock = std::max<int64_t>(0, other.shock-cry_shock);
 			}
+			return true;
 		}
 	} drill, war;
-	// Multiple paid Imperial retinues, with the later wave drawn once
+	// Multiple paid retinues, with the later wave drawn once
 	// at setup, not re-rolled after casualties or a replay checkpoint.
 	struct Company {
 		bool enabled = false;
 		int count = 0;
 		std::array<Drill,4> slots{};
 		std::array<int,4> picks{};
+		void war_cry(BattleState &w, const BattleSquad &broken) {
+			// Only the first living, in-range, ready captain spends its cry.
+			for (auto &officer : slots) if (officer.war_cry(w,broken)) return;
+		}
 	} company;
 	const Drill *captain(int64_t id) const {
 		if (id <= 0) return nullptr;

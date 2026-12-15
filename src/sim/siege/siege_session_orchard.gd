@@ -1,6 +1,23 @@
 extends RefCounted
-## Empire Oathbound field formation. Its captain packet carries the cost
+## Oathbound field formations. Its captain packet carries the cost
 ## and effect tables, never the outcome of the roll or which escort lives.
+
+
+## Stable after the battle has begun. Do not re-run admission against
+## mutable objectives, purchases or opened gates when projecting a save.
+static func company_profile(w: SimWorld) -> bool:
+	var f := w.front
+	var d := w.commander
+	if f == null or d == null or not d.hard:
+		return false
+	if d.escalation == 22:
+		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "evacuate"
+	return (
+		d.escalation == 30
+		and f.faction_id == "empire"
+		and f.terrain == "plain"
+		and f.objective == "hold"
+	)
 
 
 static func fits(w: SimWorld) -> bool:
@@ -93,6 +110,14 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		return false
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
+	var river := w.front.faction_id == "beasts"
+	var cooldowns: PackedInt32Array = []
+	if river:
+		if not p.get("company_cooldowns") is PackedInt32Array:
+			return false
+		cooldowns = p.company_cooldowns
+		if cooldowns.size() != (4 if d.waves else 0):
+			return false
 	if not d.waves:
 		return slots.is_empty()
 	if slots.size() != 12:
@@ -105,9 +130,9 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var mode := slots[3 * i]
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
-		if mode not in [0, 2]:
+		if (river and (mode != 1 or cooldowns[i] < 0)) or (not river and mode not in [0, 2]):
 			return false
-		var kind := &"drill_captain" if not mode else &"shield_captain"
+		var kind: StringName = [&"drill_captain", &"war_captain", &"shield_captain"][mode]
 		d.captain_kinds.append(kind)
 		d.captain_waves.append(i / 2)
 		if id == -1 and retinue == -1:
@@ -119,11 +144,13 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if officer != null:
 			if officer.def.id != kind or officer.team != 1:
 				return false
+			if river:
+				officer.ability_ready = cooldowns[i]
 			officer.escort_id = retinue
 			officer.look = EnemyCaptains.faction_look(w)
 		var guard := w.get_squad(retinue)
 		if guard != null:
-			if guard.def.id != &"imperial_guard" or guard.team != 1:
+			if guard.def.id != (&"troll" if river else &"imperial_guard") or guard.team != 1:
 				return false
 			guard.look = EnemyCaptains.faction_look(w)
 	return true

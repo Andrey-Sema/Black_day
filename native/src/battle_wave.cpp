@@ -193,8 +193,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
 	if (d.evacuation.enabled || d.company.enabled) {
-		const int tail = d.company.enabled ? 6+12+6+2+17 : (d.evacuation.beasts ? 7+8 : 14+8);
-		if (d.evacuation.beasts ? (!water.plain_port() || water.primary_gate() != q.gate) : water.active()) return false;
+		const bool ford = d.company.enabled && d.evacuation.beasts;
+		const int tail = ford ? 7+8+15 : (d.company.enabled ? 6+12+6+2+17 : (d.evacuation.beasts ? 7+8 : 14+8));
+		if (d.evacuation.beasts) {
+			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
+		} else if (water.active()) return false;
 		if (p.size()-at != 5+3+tail+d.wave_count) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
@@ -232,7 +235,13 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		uint32_t sample;
 		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 		while (sample < (0u-100u)%100u);
-		if (d.company.enabled) {
+		if (d.company.enabled && d.evacuation.beasts) {
+			// Only one kind in the faction list. The captain stream is
+			// independent of combat; a different roll is not this slice.
+			if (sample%100 >= chance) return false;
+			d.company.count = 4;
+			d.company.picks.fill(1);
+		} else if (d.company.enabled) {
 			auto &group = d.company;
 			group.count = sample%100 < chance ? 4 : 2;
 			for (int i = 0; i < group.count; ++i) {
@@ -341,7 +350,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
-	} else if (d.company.enabled) {
+	} else if (d.company.enabled && !d.evacuation.beasts) {
 		auto &f = d.sortie;
 		for (auto *kind : {&f.line,&f.special,&f.flank}) {
 			*kind = count(n-3);
@@ -388,7 +397,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
 		at += 17;
 	} else if (d.evacuation.beasts) {
-		if (war || shield || n != 25 || d.wave_count != 3) return false;
+		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
 		auto &evac = d.evacuation;
 		evac.crossing = read(100000,1);
 		evac.required = count(16,1);
@@ -400,7 +409,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		d.veteran.sappers = count(8);
 		d.veteran.traps_per_sapper = count(100,1);
 		auto &front = d.sortie;
-		int64_t index = n-4;
+		int64_t index = 21;
 		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
 			*kind = count(n-1);
 			if (!ok || *kind != index++ || d.troops[size_t(*kind)].type < 0) return false;
@@ -409,6 +418,33 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!(tags & (air ? BattleEvents::FLYER : BattleEvents::ARMORED)) ||
 					!(tags & (kind == &front.flank ? BattleEvents::FAST : BattleEvents::FEAR))) return false;
 			front.cost[size_t(*kind)] = count(10000,1);
+		}
+		if (d.company.enabled) {
+			if (count(2)!=2 || count(2)!=2) return false;
+			auto &captain = d.company.slots[0];
+			captain.reach = read(1000,1);
+			captain.support = count();
+			captain.cry_shock = count(100,1);
+			captain.cry_ticks = count(10000,1);
+			const auto charge = read(10,0);
+			captain.cost = count(100000,1);
+			captain.kind = count(n-1);
+			d.wight = count(n-6,P::ARCHER+1);
+			d.wight_cost = count(10000,1);
+			w.combat.wind_max = read(200);
+			w.combat.wind_share = read(1);
+			d.veteran.reserve_percent = count(100,1);
+			d.veteran.reserve_delay = count(10000,1);
+			if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0 ||
+					d.troops[size_t(d.wight)].type < 0 || front.cost[size_t(d.wight)]) return false;
+			const auto mask = BattleEvents::UNDEAD | BattleEvents::FEAR;
+			if ((w.definitions[size_t(d.troops[size_t(d.wight)].type)].tags & mask) != mask) return false;
+			front.cost[size_t(d.wight)] = d.wight_cost;
+			auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
+			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
+			unit.charge_bonus = charge;
+			for (int j=1;j<d.company.count;++j) d.company.slots[size_t(j)] = captain;
 		}
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
 	} else if (d.evacuation.enabled) {
@@ -711,7 +747,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			if (officer == slots.end() || e.crew < 1 || e.crew+1 != s.key.id) return false;
 			officer->captain = s.key.id;
 			officer->escort = e.crew;
-			if (!officer->bulwark_rallies) d.drill = *officer;
+			if (!officer->bulwark_rallies && !officer->cry_ticks) d.drill = *officer;
 		} else if (d.drill.kind == e.kind || d.war.kind == e.kind) {
 			auto &officer = d.drill.kind == e.kind ? d.drill : d.war;
 			if (officer.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;

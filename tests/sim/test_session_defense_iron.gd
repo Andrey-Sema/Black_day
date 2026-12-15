@@ -40,6 +40,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 	var wet := 0
 	var hard := 0
 	var total := 0
+	var duplicate_levels := 0
 	for mission: String in db.story.order:
 		if db.story.is_assault(mission):
 			continue
@@ -68,6 +69,17 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		if f == null:
 			continue
 		total += 1
+		if mission in ["river_ash", "tidevault", "tarn_orchards", "hearthward"]:
+			duplicate_levels += 1
+			var supported := mission in ["river_ash", "tarn_orchards"]
+			assert_eq(w.commander.escalation, 22 if mission in ["river_ash", "tidevault"] else 30)
+			assert_eq(SiegeSession.Defense.Orchard.company_profile(w), supported, mission)
+			var entry := Day.new()
+			var native := NativeBridge.enabled and NativeBridge.available()
+			assert_eq(entry.begin(p.battle, db, GEN), supported and native, mission)
+			assert_eq(entry.session != null, supported and native, mission)
+			if entry.session != null:
+				assert_eq(entry.session._tick, 0)
 		if (
 			mission
 			in [
@@ -76,7 +88,8 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 				"hushed_gates",
 				"bracken_rise",
 				"tarn_orchards",
-				"silver_quay"
+				"silver_quay",
+				"river_ash"
 			]
 		):
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
@@ -94,10 +107,11 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 			fail("Review new front " + mission)
 		wet += int(w.water != null)
 		hard += int(w.commander.hard)
+	assert_eq(duplicate_levels, 4)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 20, "terrain": 11, "layout": 1})
-	assert_eq(wet, 17)
-	assert_eq(hard, 29)
+	assert_eq(refusals, {"faction": 19, "terrain": 11, "layout": 1})
+	assert_eq(wet, 16)
+	assert_eq(hard, 28)
 
 
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:

@@ -1,10 +1,12 @@
 extends RefCounted
-## A single fogbound shore with no officer in the independent day-one roll.
+## Wild Host evacuations; no other terrain/objective combinations.
 const TROOPS := [&"troll", &"wyvern", &"harpy", &"hill_giant"]
 
 
 static func evacuation_kinds(front: Battlefront) -> Array:
-	return TROOPS if front.faction_id == "beasts" else [&"scout_rider", &"pavise", &"war_captain"]
+	if front.faction_id == "beasts":
+		return TROOPS + [&"war_captain"] if front.terrain == "ford" else TROOPS
+	return [&"scout_rider", &"pavise", &"war_captain"]
 
 
 static func allowed(front: Battlefront, kind: StringName) -> bool:
@@ -20,7 +22,17 @@ static func fits(w: SimWorld) -> bool:
 	var shore := field.position.y + field.size.y * Battlefront.PORT_DEPTH_SHARE
 	var x := Battlefront.PORT_X
 	var expected := FrontWater.new(field)
-	expected.add_area(Rect2(x, shore, field.end.x - x, field.end.y - shore))
+	var ford := w.commander.hard
+	if ford:
+		var wall := w.siege.fortress
+		expected.add_band(
+			Battlefront.FORD_X - Battlefront.FORD_HALF_WIDTH,
+			Battlefront.FORD_X + Battlefront.FORD_HALF_WIDTH,
+			wall.segments[wall.gate_index].center(),
+			Battlefront.FORD_BANK
+		)
+	else:
+		expected.add_area(Rect2(x, shore, field.end.x - x, field.end.y - shore))
 	var f := w.front
 	var d := w.commander
 	var s := w.siege
@@ -28,9 +40,9 @@ static func fits(w: SimWorld) -> bool:
 		f.faction_id == "beasts"
 		and f.objective == "evacuate"
 		and not f.boss
-		and f.terrain == "port"
+		and f.terrain == ("ford" if ford else "port")
 		and f.layout == "plain"
-		and f.weather == "fog"
+		and f.weather == ("wind" if ford else "fog")
 		and not f.evac_started
 		and not f.evacuated
 		and f.camp_id == -1
@@ -38,11 +50,16 @@ static func fits(w: SimWorld) -> bool:
 		and w.water.areas == expected.areas
 		and w.opening == null
 		and w.morale.wounded_routes
-		and d.difficulty == AssaultDirector.Difficulty.VETERAN
-		and d.escalation == 19
+		and (
+			d.difficulty
+			== (
+				AssaultDirector.Difficulty.OATHBOUND if ford else AssaultDirector.Difficulty.VETERAN
+			)
+		)
+		and d.escalation == (22 if ford else 19)
 		and d.camp_day == 1
 		and d.wave_count == 3
-		and not d.oaths
+		and d.oaths == (AssaultDirector.HARD_OATHS if ford else 0)
 		and not d.raid
 		and d.intel == null
 		and s.machines.is_empty()
@@ -81,5 +98,29 @@ static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat6
 	for kind: StringName in TROOPS:
 		out.append(troops.find(kind))
 		out.append(world.db.get_unit(kind).cost_gold)
+	if d.hard:
+		var c := r.captains
+		var war := world.db.get_unit(&"war_captain")
+		out.append_array(
+			PackedFloat64Array(
+				[
+					c.hard_guaranteed,
+					c.hard_extra,
+					c.command_range,
+					c.support,
+					c.cry_shock,
+					c.cry_cooldown_ticks,
+					war.charge_bonus,
+					war.cost_gold,
+					troops.find(&"war_captain"),
+					troops.find(&"wight"),
+					world.db.get_unit(&"wight").cost_gold,
+					r.combat.wind_drift_max,
+					r.combat.wind_drift_share,
+					r.stratagems.ruse_reserve_percent,
+					r.stratagems.ruse_reserve_ticks
+				]
+			)
+		)
 	for wave in d.wave_count:
 		out.append(hash([world.rng_seed, wave, "split"]))

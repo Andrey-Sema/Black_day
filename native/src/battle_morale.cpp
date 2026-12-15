@@ -244,7 +244,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
 		// EnemyCaptains.war_cry runs before the next squad is assessed,
 		// not once after the entire morale pass. A routed officer cannot cry.
-		(defense.oathbound() ? defense.war : defense.drill).war_cry(w,s);
+		if (defense.company.enabled) defense.company.war_cry(w,s);
+		else (defense.oathbound() ? defense.war : defense.drill).war_cry(w,s);
 		if (talk.active()) {
 			talk.note(i,NativeTalk::PANIC);
 			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;

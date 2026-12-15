@@ -19,13 +19,13 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 4 = plain veteran, independent adaptation and medic recruitment.
 	// 5 = campaign ford with a rain front and a living imperial commander.
 	// 6 = Baron pass with an evacuation and an unguarded barn.
-	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4 && p[0] != 5 && p[0] != 6 && p[0] != 7 && p[0] != 8) || !rules.load(p)) return false;
+	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3 && p[0] != 4 && p[0] != 5 && p[0] != 6 && p[0] != 7 && p[0] != 8 && p[0] != 9) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	sortie.enabled = p[0] == 3;
 	marshal.enabled = p[0] == 5;
-	evacuation.beasts = p[0] == 8; // veteran evacuation by the fogbound shore
+	evacuation.beasts = p[0] == 8 || p[0] == 9; // fogbound shore or sworn ford
 	evacuation.enabled = p[0] == 6 || evacuation.beasts;
-	company.enabled = p[0] == 7; // two-wave imperial formation, Oathbound hold only
+	company.enabled = p[0] == 7 || p[0] == 9; // two-wave Oathbound officers
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;

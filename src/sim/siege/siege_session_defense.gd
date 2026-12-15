@@ -61,7 +61,10 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		d.endless
 		or (
 			d.hard
-			and not (ordinary_trial and (_veteran(w) or (w.front != null and Orchard.fits(w))))
+			and not (
+				ordinary_trial
+				and (_veteran(w) or (w.front != null and (Orchard.fits(w) or Quay.fits(w))))
+			)
 		)
 		or d.west_raid != d.raid
 		or d.waves
@@ -417,7 +420,7 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if d.hard:
-			mode = 7
+			mode = 9 if w.front.faction_id == "beasts" else 7
 		elif w.front.objective == "evacuate":
 			mode = 8 if w.front.faction_id == "beasts" else 6
 		else:

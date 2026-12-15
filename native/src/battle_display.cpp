@@ -173,14 +173,16 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			}
 		}
 		if (d.company.enabled) {
-			godot::PackedInt32Array officers;
+			godot::PackedInt32Array officers, cooldowns;
 			if (d.waves) for (int i=0;i<d.company.count;++i) {
 				const auto &a = d.company.slots[size_t(i)];
 				officers.append(d.company.picks[size_t(i)]);
 				officers.append(int32_t(a.captain));
 				officers.append(int32_t(a.escort));
+				if (d.evacuation.beasts) cooldowns.append(int32_t(a.cry_ready));
 			}
 			out["company"] = officers;
+			if (d.evacuation.beasts) out["company_cooldowns"] = cooldowns;
 		}
 		if (d.oathbound()) {
 			out["war_first"] = d.war_first;
