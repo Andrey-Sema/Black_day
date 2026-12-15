@@ -477,11 +477,12 @@ func _check_king(sim: SimWorld, forced: bool, ordered: bool) -> void:
 			assert_true(squad.king_destination.is_finite())
 
 
-func test_alternate_salt_road_declined_before_mutation() -> void:
+func test_unproven_defense_declined_before_mutation() -> void:
+	# Salt Road became a pilot; Fen Bell has no end-to-end proof yet.
 	var db := GameDB.load_default(20)
 	var profile := StoryProfile.new()
-	profile.completed.append("raven_keep")
-	var state := profile.prepare(db, "salt_road")
+	profile.completed.append("silt_well")
+	var state := profile.prepare(db, "fen_bell")
 	assert_true(CampaignBattle.begin(state, false))
 	assert_false(state.story_assault)
 	var before := StoryCodec.encode(profile)

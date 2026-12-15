@@ -118,9 +118,8 @@ func test_orders_rejected_before_clock_event_roster_or_replay_queue() -> void:
 	var ids := PackedInt32Array([id])
 	var p := Vector2(1500.5, 260.75)
 	var before := _runner.live.owner.snapshot()
+	# Square and wedge orders are carried by the owner now (test_session_assault_layouts).
 	for cmd: SimCommand in [
-		RetreatCommand.create(1, ids, p, FormationPlan.Arrangement.SQUARE, true),
-		MoveCommand.create(1, ids, p, FormationPlan.Arrangement.SQUARE),
 		MoveCommand.create(1, PackedInt32Array([id, id]), p),
 		MoveCommand.create(1, PackedInt32Array([id, _ref.allied_squads(0)[0].id]), p),
 		MoveCommand.create(1, PackedInt32Array([id, 50000]), p),
