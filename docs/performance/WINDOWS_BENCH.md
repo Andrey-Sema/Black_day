@@ -60,6 +60,20 @@ godot --headless --path . -s res://tools/bench/make_save.gd -- \
 с ручными приказами в это утверждение не входят. Чтобы измерить их, нужны отдельные
 паритет и сценарий управления.
 
+## Кандидат на A/B C++: оборона
+
+Когда сборка B поддерживает экспериментальный владелец обороны, передайте
+`-NativeDefenseB` вместо `-NativeAssaultB`. По умолчанию это Вороний замок,
+но через `-Scenario` можно указать другой утренний сейв защиты из тестов.
+A не получает нативный флаг; B получает только `--experimental-native-defense`.
+Отчёт отклоняет отсутствие нативных тиков, смешанный путь и разные границы,
+а два флага одновременно запрещены. Обычная кампания не переключается.
+
+```powershell
+.\tools\bench\windows\run.ps1 -BuildA D:\bench\main -BuildB D:\bench\candidate -NativeDefenseB
+python tools/bench/compare.py D:\bench\results --require-cpp B --require-matched --native-mode defense
+```
+
 ## Что делает один прогон
 
 Игра запускается с `-- --bench=<сценарий.json>`. Код прогона (`BenchRun`) живёт в самой игре

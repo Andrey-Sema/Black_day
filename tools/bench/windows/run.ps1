@@ -19,6 +19,10 @@ Details: docs/performance/WINDOWS_BENCH.md.
 .\tools\bench\windows\run.ps1 -BuildA D:\bench\main -BuildB D:\bench\branch -Runs 5
 
 .EXAMPLE
+# Native defense on a clean campaign morning; never enables the native owner in A.
+.\tools\bench\windows\run.ps1 -BuildA D:\bench\main -BuildB D:\bench\branch -NativeDefenseB
+
+.EXAMPLE
 # Fresh Ridge Pass, with the full C++ owner required in every B window
 .\tools\bench\windows\run.ps1 -BuildA D:\bench\main -BuildB D:\bench\branch -NativeAssaultB
 #>
@@ -32,6 +36,8 @@ param(
     # Only B receives --experimental-native-assault. Use Ridge Pass by default and fail
     # the comparison if B cannot prove every measured C++ tick or runs are not matched.
     [switch]$NativeAssaultB,
+    # Only B receives --experimental-native-defense. Default: Raven Keep day one.
+    [switch]$NativeDefenseB,
     [ValidateRange(1, 50)][int]$Runs = 3,
     # Results folder; by default bench-results\<date-time> in the repository (git-ignored).
     [string]$Out = '',
@@ -115,6 +121,11 @@ function Save-Machine([string]$path) {
     $machine | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $path -Encoding UTF8
 }
 
+if ($NativeAssaultB -and $NativeDefenseB) {
+    throw 'Choose exactly one native simulation mode for B.'
+}
+$strictNative = $NativeAssaultB -or $NativeDefenseB
+
 $exeA = Resolve-Game $BuildA
 $exeB = if ($BuildB) { Resolve-Game $BuildB } else { $exeA }
 
@@ -124,8 +135,8 @@ if (-not $Scenario) {
 }
 $scenarioPath = (Resolve-Path -LiteralPath $Scenario).Path
 $py = Find-Python
-if ($NativeAssaultB -and -not $py) {
-    throw '-NativeAssaultB requires Python for the mandatory matched/C++ checks.'
+if ($strictNative -and -not $py) {
+    throw 'Native A/B requires Python for the mandatory matched/C++ checks.'
 }
 $scenarioData = Get-Content -LiteralPath $scenarioPath -Raw | ConvertFrom-Json
 $saveFile = [string]$scenarioData.save
@@ -133,11 +144,14 @@ if (-not [IO.Path]::IsPathRooted($saveFile)) {
     $saveFile = Join-Path (Split-Path $scenarioPath) $saveFile
 }
 $savePath = (Resolve-Path -LiteralPath $saveFile).Path
-if ($NativeAssaultB) {
+if ($strictNative) {
     $profile = Get-Content -LiteralPath $savePath -Raw | ConvertFrom-Json
     $campaign = ($profile.profile.battle | ConvertFrom-Json).state
-    if ($campaign.story -ne 'ridge_pass' -or -not $campaign.expedition -or $campaign.day -ne 1 -or $campaign.phase -ne 0) {
+    if ($NativeAssaultB -and ($campaign.story -ne 'ridge_pass' -or $campaign.expedition -ne $true -or $campaign.day -ne 1 -or $campaign.phase -ne 0)) {
         throw '-NativeAssaultB requires a fresh Ridge Pass day-one morning save.'
+    }
+    if ($NativeDefenseB -and (!$campaign.story -or $campaign.expedition -ne $false -or $campaign.day -lt 1 -or $campaign.phase -ne 0)) {
+        throw '-NativeDefenseB requires a story defense morning save.'
     }
 }
 $scenarioHash = (Get-FileHash -LiteralPath $scenarioPath -Algorithm SHA256).Hash.ToLower()
@@ -155,7 +169,7 @@ $builds = @{
     A = @{ exe = $exeA; commit = (Get-Commit $exeA $CommitA); sha = (Get-FileHash -LiteralPath $exeA -Algorithm SHA256).Hash.ToLower() }
     B = @{ exe = $exeB; commit = (Get-Commit $exeB $CommitB); sha = (Get-FileHash -LiteralPath $exeB -Algorithm SHA256).Hash.ToLower() }
 }
-if ($exeA -eq $exeB -and -not $NativeAssaultB) {
+if ($exeA -eq $exeB -and -not $strictNative) {
     Write-Host 'A/A run: both labels are the same build (the spread of the stand).'
 }
 
@@ -167,7 +181,7 @@ for ($i = 1; $i -le $Runs; $i++) {
 }
 
 $manifest = Join-Path $Out 'runs.csv'
-'label,run,exe,exe_sha256,commit,exit_code,status,seconds,native_assault_opt_in,scenario_sha256,save_sha256,native_library_sha256' | Set-Content -LiteralPath $manifest -Encoding UTF8
+'label,run,exe,exe_sha256,commit,exit_code,status,seconds,native_assault_opt_in,native_defense_opt_in,scenario_sha256,save_sha256,native_library_sha256' | Set-Content -LiteralPath $manifest -Encoding UTF8
 $saved = @{ APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA; XDG_DATA_HOME = $env:XDG_DATA_HOME; XDG_CONFIG_HOME = $env:XDG_CONFIG_HOME }
 $failed = 0
 $step = 0
@@ -186,8 +200,10 @@ foreach ($item in $order) {
         ('--bench=' + (Quote $scenarioPath)),
         ('--bench-out=' + (Quote (Join-Path $Out 'raw'))),
         "--bench-label=$label", "--bench-run=$run", ('--bench-commit=' + (Quote $build.commit)))
-    $nativeOptIn = if ($NativeAssaultB -and $label -eq 'B') { 1 } else { 0 }
-    if ($nativeOptIn) { $arguments += '--experimental-native-assault' }
+    $assaultOptIn = if ($NativeAssaultB -and $label -eq 'B') { 1 } else { 0 }
+    $defenseOptIn = if ($NativeDefenseB -and $label -eq 'B') { 1 } else { 0 }
+    if ($assaultOptIn) { $arguments += '--experimental-native-assault' }
+    if ($defenseOptIn) { $arguments += '--experimental-native-defense' }
     $exeHash = (Get-FileHash -LiteralPath $build.exe -Algorithm SHA256).Hash.ToLower()
     if ($exeHash -ne $build.sha) { throw "Executable changed after the run was prepared: $($build.exe)" }
     $dll = Join-Path (Split-Path $build.exe) 'libblackday.windows.template_release.x86_64.dll'
@@ -224,8 +240,8 @@ foreach ($item in $order) {
         $failed++
         Write-Warning "$label-$run ended with $status (exit $code); see $log"
     }
-    ('{0},{1},"{2}",{3},{4},{5},{6},{7},{8},{9},{10},{11}' -f $label, $run, $build.exe,
-        $exeHash, $build.commit, $code, $status, $seconds, $nativeOptIn, $scenarioHash, $saveHash, $dllHash) |
+    ('{0},{1},"{2}",{3},{4},{5},{6},{7},{8},{9},{10},{11},{12}' -f $label, $run, $build.exe,
+        $exeHash, $build.commit, $code, $status, $seconds, $assaultOptIn, $defenseOptIn, $scenarioHash, $saveHash, $dllHash) |
         Add-Content -LiteralPath $manifest -Encoding UTF8
     if (-not $KeepProfiles) { Remove-Item -LiteralPath $profileDir -Recurse -Force -ErrorAction SilentlyContinue }
     if ($step -lt $order.Count -and $CooldownSeconds -gt 0) { Start-Sleep -Seconds $CooldownSeconds }
@@ -235,10 +251,11 @@ if ($py) {
     $command = $py[0]
     $prefix = @($py | Select-Object -Skip 1)
     $strict = @()
-    if ($NativeAssaultB) { $strict = @('--require-cpp', 'B', '--require-matched') }
+    if ($strictNative) { $strict = @('--require-cpp', 'B', '--require-matched') }
+    if ($NativeDefenseB) { $strict += @('--native-mode', 'defense') }
     & $command @prefix (Join-Path $repo 'tools\bench\compare.py') $Out @strict
     if ($LASTEXITCODE -ne 0) {
-        if ($NativeAssaultB) {
+        if ($strictNative) {
             Write-Warning "Invalid C++ pair; raw evidence: $Out"
             exit 2
         }

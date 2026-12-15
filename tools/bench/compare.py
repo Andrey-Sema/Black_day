@@ -158,7 +158,11 @@ def spread(values: list[float]) -> float | None:
 
 
 def opt_in_pair(data: dict) -> bool:
-    return any(row.get("native_assault_opt_in") == "1" for row in data["executables"].values())
+    return any(
+        row.get(key) == "1"
+        for row in data["executables"].values()
+        for key in ("native_assault_opt_in", "native_defense_opt_in")
+    )
 
 
 def checks(data: dict) -> list[str]:
@@ -242,7 +246,7 @@ def require_cpp(data: dict, label: str) -> list[str]:
     return errors
 
 
-def require_matched(data: dict) -> list[str]:
+def require_matched(data: dict, native_mode: str = "assault") -> list[str]:
     """Check the closed A/B pair without comparing a projection hash to a world hash."""
     runs = data["runs"]
     manifest = data["executables"]
@@ -276,8 +280,10 @@ def require_matched(data: dict) -> list[str]:
         entry = manifest[(label, run["run"])]
         if run["status"] != "ok" or entry.get("status") != "ok" or entry.get("exit_code") != "0":
             errors.append(f"{name}: run failed or was not recorded as successful")
-        if entry.get("native_assault_opt_in") != ("1" if label == "B" else "0"):
-            errors.append(f"{name}: native owner must be requested in B only")
+        active = f"native_{native_mode}_opt_in"
+        other = "native_defense_opt_in" if native_mode == "assault" else "native_assault_opt_in"
+        if entry.get(active) != ("1" if label == "B" else "0") or entry.get(other, "0") != "0":
+            errors.append(f"{name}: native {native_mode} owner must be requested in B only")
         if run["meta"].get("debug_build") is not False:
             errors.append(f"{name}: expected Release build")
         exe = entry.get("exe_sha256") or ""
@@ -554,14 +560,20 @@ def main(argv: list[str]) -> int:
         "--require-matched", action="store_true",
         help="require complete Release A/B inputs, settings, window bounds, and B-only opt-in",
     )
+    parser.add_argument(
+        "--native-mode", choices=("assault", "defense"), default="assault",
+        help="mode whose B-only opt-in must be proved by --require-matched",
+    )
     args = parser.parse_args(argv)
+    if args.native_mode == "defense" and not args.require_matched:
+        parser.error("--native-mode defense requires --require-matched")
     if args.require_matched and args.require_cpp != "B":
         parser.error("--require-matched must be used with --require-cpp B")
     if args.require_cpp:
         data = load(args.results)
         errors = require_cpp(data, args.require_cpp)
         if args.require_matched:
-            errors.extend(require_matched(data))
+            errors.extend(require_matched(data, args.native_mode))
         if errors:
             print("Invalid C++ comparison:\n- " + "\n- ".join(errors), file=sys.stderr)
             return 2
