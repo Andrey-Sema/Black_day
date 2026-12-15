@@ -35,7 +35,7 @@ func _make(db: GameDB, attack: bool) -> bool:
 	if a == null or not CampaignBattle.begin(a.battle, false):
 		return false
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(a.battle, db))
-	var orders := attack_orders(w) if attack else _gates(w)
+	var orders := attack_orders(w) if attack else gate_orders(w)
 	if orders.size() != (16 if attack else 8):
 		return false
 	data.journal = {"seed": w.rng_seed, "orders": orders}
@@ -58,7 +58,7 @@ static func attack_orders(w: SimWorld) -> Array[Dictionary]:
 	return out
 
 
-func _gates(w: SimWorld) -> Array[Dictionary]:
+static func gate_orders(w: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var fort := w.siege.fortress
 	for gate in fort.gates:

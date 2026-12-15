@@ -196,19 +196,23 @@ static func landscape(
 
 ## The base is read-only. Copy containers before appending, filtering and sorting.
 ## Only the newly added village items can be changed (e.g. by plunder).
+## [param retained] must come from this same base and courtyard. The village never
+## contributes to details; the retained layer already includes the west clearing and yard.
 static func populate(
 	base: Plan,
 	wall: SiegeFortress,
 	terrain: String,
 	scene: CountryScene,
 	village: int,
-	plundered: bool
+	plundered: bool,
+	retained: Plan = null
 ) -> Plan:
 	var plan := Plan.new()
 	plan.parcels = base.parcels.duplicate()
 	plan.kinds = base.kinds.duplicate()
 	plan.items = base.items.duplicate()
-	plan.details = base.details.duplicate()
+	if retained == null:
+		plan.details = base.details.duplicate()
 	plan.herds = base.herds.duplicate()
 	plan.roosts = base.roosts
 	plan.reserved = base.reserved.duplicate()
@@ -226,7 +230,10 @@ static func populate(
 	plan.village = CountrysideVillage.build(plan, gate, front, scene, village, plundered)
 	if plan.keep_span.is_finite():
 		_clear_west_woods(plan, plan.field)
-	plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
+	if retained == null:
+		plan.details.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
+	else:
+		plan.details = retained.details.duplicate()
 	plan.items.sort_custom(func(a: Item, b: Item) -> bool: return a.foot.y < b.foot.y)
 	return plan
 

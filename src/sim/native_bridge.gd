@@ -51,32 +51,7 @@ static func available() -> bool:
 
 ## Movement.find_pushes in C++: the same pushes, bit for bit.
 func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
-	var units := world.units
-	var count := units.size()
-	_positions.resize(count)
-	_radii.resize(count)
-	_heights.resize(count)
-	_ids.resize(count)
-	_flags.resize(count)
-	var settled := Movement.SETTLED_TICKS
-	for i in count:
-		var unit := units[i]
-		_positions[i] = unit.pos
-		_radii[i] = unit.def.radius
-		# The kernel compares height keys for equality only. Ground/rampart z is
-		# nonnegative; the separate air band never changes gameplay or render z.
-		_heights[i] = -unit.z - 1.0 if unit.def.flyer else unit.z
-		_ids[i] = unit.id
-		var flags := 0
-		if unit.is_alive():
-			flags = ALIVE
-			if unit.still_ticks >= settled:
-				flags |= SETTLED
-			elif (unit.id + world.tick) % 2 == 0:
-				flags |= LOOKS
-			if Movement.slips(world, unit):
-				flags |= SLIPS
-		_flags[i] = flags
+	var count := _pack_bodies(world)
 	var found: PackedVector2Array = _kernels.call(
 		&"separation_pushes",
 		_positions,
@@ -97,3 +72,49 @@ func separation_pushes(world: SimWorld, pushes: Array[Vector2]) -> bool:
 	for i in count:
 		pushes[i] = found[i]
 	return true
+
+
+## Adjacent members often share one definition. Reuse only its fields within that run,
+## never across passes: even a same-sized world may have replaced or reordered its bodies.
+## These buffers belong to the bridge. Rewrite every live slot before the synchronous call.
+func _pack_bodies(world: SimWorld) -> int:
+	var units := world.units
+	var count := units.size()
+	_positions.resize(count)
+	_radii.resize(count)
+	_heights.resize(count)
+	_ids.resize(count)
+	_flags.resize(count)
+	var previous: UnitDef
+	var radius := 0.0
+	var flyer := false
+	var special := false
+	var tick := world.tick
+	var settled := Movement.SETTLED_TICKS
+	for i in count:
+		var unit := units[i]
+		var profile := unit.def
+		if profile != previous:
+			previous = profile
+			radius = profile.radius
+			flyer = profile.flyer
+			special = profile.civilian or profile.champion
+		_positions[i] = unit.pos
+		_radii[i] = radius
+		# The kernel compares height keys for equality only. Ground/rampart z is
+		# nonnegative; the separate air band never changes gameplay or render z.
+		_heights[i] = -unit.z - 1.0 if flyer else unit.z
+		var id := unit.id
+		_ids[i] = id
+		var flags := 0
+		if unit.is_alive():
+			flags = ALIVE
+			if unit.still_ticks >= settled:
+				flags |= SETTLED
+			elif (id + tick) % 2 == 0:
+				flags |= LOOKS
+			# Only civilians, champions and squeezing units can slip. The rule stays in Movement.
+			if (special or unit.squeezing) and Movement.slips(world, unit):
+				flags |= SLIPS
+		_flags[i] = flags
+	return count

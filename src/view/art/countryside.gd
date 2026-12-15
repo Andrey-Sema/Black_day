@@ -80,12 +80,18 @@ func set_scene(
 		_key = key
 		_base = CountrysideLayout.landscape(wall, terrain, scene, moat, field)
 		material = SeasonCap.material(scene.season)
+	# Only the field and court determine the detail layer. A new village still needs its
+	# parcels, props and all three moving layers, but not new detail draw commands.
+	var retained := plan if same_site and _court == court else null
 	_village = village
 	_court = court
-	plan = CountrysideLayout.populate(_base, wall, terrain, scene, village.x, village.y != 0)
-	_details.queue_redraw()
-	if court.is_finite():
-		CountrysideDetails.courtyard(plan, scene, court, wall.x)
+	plan = CountrysideLayout.populate(
+		_base, wall, terrain, scene, village.x, village.y != 0, retained
+	)
+	if retained == null:
+		if court.is_finite():
+			CountrysideDetails.courtyard(plan, scene, court, wall.x)
+		_details.queue_redraw()
 	life.take(plan)
 	villagers.take(plan.village)
 	field_life.take(plan.field, castle_area(wall, plan.field), scene.season, absi(hash(scene_id)))

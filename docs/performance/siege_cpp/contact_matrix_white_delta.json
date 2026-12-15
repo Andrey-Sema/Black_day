@@ -1,0 +1,25 @@
+{
+  "admitted": true,
+  "breaches": {
+    "10": 2916,
+    "25": 3192,
+    "9": 2879
+  },
+  "difficulty": 0,
+  "east_unit_ticks": 7447,
+  "events": 6432,
+  "id": "white_mill",
+  "max_machine_shots": 34,
+  "oaths": 0,
+  "route": [
+    "raven_keep",
+    "salt_road"
+  ],
+  "save_sha256": "0d1a6c6407ed70a87f50a2d3cf63b4e06266f945e6e7db49c76a2bb32dbb16c2",
+  "seed": 1959,
+  "settled": true,
+  "sha256": "b0696732f9dcc71a1e2ecdf2d966849e68b7494b9ece6144fbd60d9bcb9aee2c",
+  "status": "matched",
+  "tick": 3255,
+  "west_unit_ticks": 6472
+}
