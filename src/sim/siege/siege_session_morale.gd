@@ -80,7 +80,13 @@ static func encode(w: SimWorld, spawns: Array, works: Dictionary) -> PackedFloat
 	values.append(r.heroes.champion_cleave_targets)
 	values.append(r.heroes.champion_cleave_percent)
 	values.append(r.heroes.champion_cleave_reach)
-	values.append(r.misfortune.omen_chance)
+	values.append(
+		(
+			r.misfortune.omen_dark_chance
+			if w.front != null and w.front.weather == "fog"
+			else r.misfortune.omen_chance
+		)
+	)
 	values.append(r.misfortune.omen_shock)
 	values.append(r.combat.volley_shock)
 	values.append(r.combat.volley_shock_cap)

@@ -371,9 +371,9 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		and w.front == null
 		and not incident.barn_gold
 	)
-	war = war or evacuation
+	war = war or (evacuation and w.front.faction_id == "barons")
 	var pair := d.hard and w.front == null and d.escalation in [12, 13]
-	var company := d.hard and w.front != null and d.escalation == 30
+	var company := SiegeSession.Defense.Orchard.company_profile(w)
 	var tracked := (
 		pair or company or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
 	)

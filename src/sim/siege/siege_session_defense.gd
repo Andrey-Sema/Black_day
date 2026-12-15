@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
 ## mirrored attack. No commander update, shop order or RNG draw during capture.
@@ -20,7 +21,13 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 			w.front != null
 			and not (
 				ordinary_trial
-				and (_empire_sortie(w) or _empire_marshal(w) or _evacuation(w) or Orchard.fits(w))
+				and (
+					_empire_sortie(w)
+					or _empire_marshal(w)
+					or _evacuation(w)
+					or Orchard.fits(w)
+					or Quay.fits(w)
+				)
 			)
 		)
 		or (w.front == null and w.water != null)
@@ -54,7 +61,10 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		d.endless
 		or (
 			d.hard
-			and not (ordinary_trial and (_veteran(w) or (w.front != null and Orchard.fits(w))))
+			and not (
+				ordinary_trial
+				and (_veteran(w) or (w.front != null and (Orchard.fits(w) or Quay.fits(w))))
+			)
 		)
 		or d.west_raid != d.raid
 		or d.waves
@@ -410,9 +420,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if d.hard:
-			mode = 7
+			mode = 9 if w.front.faction_id == "beasts" else 7
 		elif w.front.objective == "evacuate":
-			mode = 6
+			mode = 8 if w.front.faction_id == "beasts" else 6
 		else:
 			mode = 5 if w.front.objective == "commander" else 3
 	var payload := PackedFloat64Array(
@@ -538,6 +548,9 @@ static func append_evacuation(
 ) -> void:
 	var d := world.commander
 	var cap := world.db.rules.captains
+	if world.front.faction_id == "beasts":
+		Quay.append(world, troops, out)
+		return
 	var war := world.db.get_unit(&"war_captain")
 	var tactic := world.db.rules.stratagems
 	var combat := world.db.rules.combat

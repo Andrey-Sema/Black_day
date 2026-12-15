@@ -44,6 +44,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"hushed_gates",
 			"bracken_rise",
 			"tarn_orchards",
+			"silver_quay",
+			"river_ash",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -244,6 +246,33 @@ func test_orchard_live_second_retinue_and_reserve() -> void:
 	await frames(3)
 
 
+func _airborne(w: SimWorld) -> Dictionary:
+	var rows := {}
+	var species := {&"wyvern": 0, &"harpy": 0}
+	for u in w.units:
+		if u.hp <= 0 or not u.def.flyer:
+			continue
+		assert_true(u.velocity.length_squared() > 0)
+		species[u.def.id] += 1
+		rows[u.id] = [u.def.id, u.squad_id, u.hp, u.pos, u.velocity]
+	assert_eq(species, {&"wyvern": 4, &"harpy": 6})
+	return rows
+
+
+func test_river_live_after_retinues() -> void:
+	await _open(true, "river_ash")
+	await _campaign_checkpoint("River of Ash", 2661, 686)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_quay_live_after_airborne_arrivals() -> void:
+	await _open(true, "silver_quay")
+	await _campaign_checkpoint("Silver Quay", 4628, 1371)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_evac_live_partial_crossing() -> void:
 	await _open(true, "bracken_rise")
 	await _campaign_checkpoint("Bracken Rise", 3185, 520)
@@ -326,8 +355,22 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		fail(mission + " checkpoint not found")
 		return
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
-	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
+	var replayed := BattleSetup.from_replay(scene.db, save.replay)
+	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "River of Ash":
+		assert_eq(w.front.evacuated, 16)
+		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0, 1, 1]))
+		for id: int in [15, 17, 40, 42]:
+			var captain := w.get_squad(id)
+			assert_eq(captain.def.id, &"war_captain")
+			assert_eq(captain.escort_id, id - 1)
+			assert_eq(captain.ability_ready, replayed.get_squad(id).ability_ready)
+			assert_eq(w.get_squad(id - 1).def.id, &"troll")
+	if mission == "Silver Quay":
+		assert_eq(w.front.evacuated, 16)
+		# Western wyvern 43 fell before the third wave.
+		assert_eq(_airborne(w), _airborne(replayed))
 	if mission == "Tarn Orchards":
 		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0, 1, 1]))
 		assert_eq(w.get_squad(42).escort_id, 41)

@@ -422,7 +422,7 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(int(leader != null))
 			out.append(int(leader != null and leader.enraged))
 		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
-		var formation := w.commander.hard and w.front != null and w.commander.escalation == 30
+		var formation := SiegeSession.Defense.Orchard.company_profile(w)
 		if formation:
 			out.append(incidents.barn_gold)
 			out.append(int(incidents.barn_taken))

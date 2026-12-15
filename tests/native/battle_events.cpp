@@ -699,7 +699,22 @@ bool war_cry_controls() {
 	w.tick = 70;
 	leader.members.clear();
 	d.war_cry(w,broken);
-	return d.cry_ready == 70;
+	if (d.cry_ready != 70) return false;
+	// River of Ash: a dead slot, then two eligible officers. Do not
+	// stack shock relief or consume the next captain's cooldown.
+	NativeDefense::Company company;
+	company.count = 3;
+	for (int i=0; i<3; ++i) company.slots[i] = d;
+	company.slots[1].captain = 3;
+	company.slots[2].captain = 4;
+	friend_.anchor = {10,0};
+	friend_.shock = 10;
+	company.war_cry(w,broken);
+	if (friend_.shock != 6 || company.slots[0].cry_ready != 70 ||
+			company.slots[1].cry_ready != 100 || company.slots[2].cry_ready != 70) return false;
+	w.tick = 71;
+	company.war_cry(w,broken);
+	return friend_.shock == 2 && company.slots[1].cry_ready == 100 && company.slots[2].cry_ready == 101;
 }
 
 // No powder on a wet lock; no extra draw when a line is blocked or dry.
