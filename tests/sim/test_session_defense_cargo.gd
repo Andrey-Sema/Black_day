@@ -403,3 +403,76 @@ func test_dawn_tunnel_and_two_war_captains() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_ashwatch_fog_and_mixed_pair() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "ashwatch_pass")
+	var expected := _story_profile(db, "ashwatch_pass")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	assert_eq(w.rng_seed, 49925)
+	assert_eq(w.commander.escalation, 29)
+	assert_eq(w.siege.incidents.barn_gold, 1030)
+	assert_eq(w.front.layout, "hill")
+	assert_eq(w.front.visibility(), 0.71)
+	assert_eq(w.front.faction_id, "horde")
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "fog"
+	w.siege.incidents.barn_gold = 0
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 1030
+	for mission: String in ["dawn_outwork", "floodgate_watch"]:
+		var other := _story_profile(db, mission)
+		var ow := BattleSetup.from_replay(db, CampaignBattle.scenario(other.battle, db))
+		assert_false(Day.new().begin(other.battle, db, GEN, w))
+		assert_false(Day.new().begin(p.battle, db, GEN, ow))
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Ashwatch Pass not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Ashwatch Pass mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(w.commander.spent, 6435)
+				assert_eq(w.commander.west_spent, 3155)
+				assert_eq(w.commander.captain_kinds, [&"war_captain", &"shield_captain"])
+				for id: int in [15, 17]:
+					assert_eq(w.get_squad(id).escort_id, id - 1)
+				assert_eq(w.get_squad(26).assault_lane, 11)
+			686:
+				assert_eq(w.commander.spent, 11850)
+				assert_eq(w.commander.west_spent, 5380)
+				assert_eq(w.get_squad(61).assault_lane, 11)
+			1338, 1339, 1458, 1459, 1500:
+				var digger := w.get_squad(26)
+				assert_eq(digger.tunnel_ready, 0 if tick < 1339 else 1459)
+				assert_eq(digger.tunnel_open, tick >= 1459)
+				assert_false(w.get_squad(61).tunnel_open)
+				if tick == 1500:
+					assert_true(digger.anchor.x < 1157.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1705)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("raised"))
+	assert_false(r.barn_taken as bool)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

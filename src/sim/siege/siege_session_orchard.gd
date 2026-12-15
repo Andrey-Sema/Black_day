@@ -14,11 +14,11 @@ static func company_profile(w: SimWorld) -> bool:
 		return false
 	if f.faction_id == "horde":
 		return (
-			d.escalation == 26
+			d.escalation in [26, 29]
 			and f.terrain == "pass"
 			and f.layout == "hill"
 			and f.objective == "hold"
-			and f.weather == "clear"
+			and f.weather == ("fog" if d.escalation == 29 else "clear")
 		)
 	if d.escalation == 24 and f.faction_id == "undead":
 		return (
@@ -154,7 +154,7 @@ static func _terrain(w: SimWorld) -> bool:
 	if f.layout == "hill":
 		return (
 			f.terrain == "pass"
-			and f.weather == ("clear" if f.faction_id == "horde" else "wind")
+			and (f.faction_id == "horde" or f.weather == "wind")
 			and w.water == null
 		)
 	if f.objective == "sortie":
@@ -240,7 +240,7 @@ static func fits(w: SimWorld) -> bool:
 					and f.faction_id == "empire"
 					and f.objective in ["gates", "commander"]
 				)
-				or f.faction_id == "horde"
+				or (f.faction_id == "horde" and d.escalation == 26)
 				or (f.faction_id == "undead" and d.escalation in [24, 33, 34])
 				or f.objective in ["sortie", "well"]
 			)
@@ -332,7 +332,9 @@ static func append_marshal_rules(
 
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
-	if w.front.objective == "well":
+	if w.front.faction_id == "horde" and w.front.weather == "fog":
+		out.append(w.front.visibility())
+	elif w.front.objective == "well":
 		var rules := w.front.front_rules
 		out.append(
 			(
@@ -490,7 +492,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var flank := 2 if d.escalation in [36, 37] else 0
 		var expected := flank if w.front.objective in ["hold", "gates"] and i == 0 else 1
 		if w.front.faction_id == "horde":
-			expected = 1
+			expected = 2 if d.escalation == 29 and i == 1 else 1
 		elif d.escalation == 38:
 			expected = 2
 		elif d.escalation == 34:

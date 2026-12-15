@@ -51,6 +51,8 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 	if world.front != null and world.front.faction_id == "horde":
 		list.append_array(SiegeSession.Defense.Orchard.Horde.TROOPS)
+		if world.commander.escalation == 29:
+			list.append(&"shield_captain")
 		return list
 	if world.front != null and world.front.faction_id == "undead":
 		SiegeSession.Defense.Orchard.append_hollow(world, list)

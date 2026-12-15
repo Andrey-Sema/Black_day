@@ -187,3 +187,7 @@ func test_crown_live_perimeter_and_officers() -> void:
 
 func test_dawn_live_tunnel_on_section_twelve() -> void:
 	await _play_day("dawn_outwork", "Dawn Outwork", 1732, 1340)
+
+
+func test_ashwatch_live_independent_diggers() -> void:
+	await _play_day("ashwatch_pass", "Ashwatch Pass", 1705, 1339)
