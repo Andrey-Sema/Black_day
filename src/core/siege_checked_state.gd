@@ -413,7 +413,37 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
-		if incidents.barn_gold:
+		if w.commander.hard and w.front == null and w.commander.escalation in [12, 13]:
+			if incidents.barn_gold:
+				out.append(incidents.barn_gold)
+				out.append(int(incidents.barn_taken))
+			var kinds := w.commander.captain_kinds
+			out.append(0 if kinds.is_empty() else (31 if kinds[0] == &"war_captain" else 13))
+			for slot in 2:
+				var cap: SimSquad = null
+				if slot < kinds.size():
+					for member in w.captain_squads:
+						if member.def.id == kinds[slot]:
+							cap = member
+				out.append(cap.id if cap != null else -1)
+				out.append(cap.escort_id if cap != null else -1)
+				out.append(cap.ability_ready if cap != null else 0)
+			var ruse := w.commander.ruses
+			out.append(ruse.reserve_gold)
+			out.append(ruse.reserve_at)
+			out.append(ruse.kind)
+			if ruse.kind != AssaultRuses.Kind.NONE:
+				if ruse.kind != AssaultRuses.Kind.RESERVE:
+					out.append(ruse.origin)
+					out.append(ruse.target)
+					out.append(int(ruse.turned))
+				out.append(ruse.squads.size())
+				for id in ruse.squads:
+					out.append(id)
+				out.append(ruse.machines.size())
+				for id in ruse.machines:
+					out.append(id)
+		elif incidents.barn_gold:
 			out.append(incidents.barn_gold)
 			out.append(int(incidents.barn_taken))
 			if not incidents.barn_bandits:

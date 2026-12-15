@@ -44,7 +44,9 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"torch_vale": Vector2i(2, 8),
 		"marrow_gate": Vector2i(2, 9),
 		"drum_keep": Vector2i(2, 10),
-		"needle_fort": Vector2i(2, 11)
+		"needle_fort": Vector2i(2, 11),
+		"brass_gate": Vector2i(2, 12),
+		"daybreak": Vector2i(2, 13)
 	}
 	if rebuilt and VETERANS.has(state.story_id):
 		var route: Vector2i = VETERANS[state.story_id]
@@ -53,7 +55,14 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.commander != null
 			and source.commander.escalation == route.y
 			and source.front == null
-			and source.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+			and (
+				source.commander.difficulty
+				== (
+					AssaultDirector.Difficulty.OATHBOUND
+					if route.y >= 12
+					else AssaultDirector.Difficulty.VETERAN
+				)
+			)
 			and source.siege != null
 			and source.siege.ring_turrets != null
 			and source.siege.ring_turrets.act_id == route.x

@@ -181,7 +181,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
 			if (d <= r.support_range * r.support_range) {
 				if (role == Role::CAPTAIN) support += r.hero_support;
-				if (other.key.id == defense.drill.captain) support += defense.drill.support;
+				if (other.key.id == defense.drill.captain || other.key.id == defense.war.captain) support += defense.drill.support;
 				if (role == Role::STANDARD) support += r.banner_support;
 				if (role == Role::DRUMMER) support += r.drum_support;
 			} else if (role == Role::DRUMMER && d <= r.drum_range * r.drum_range) support += r.drum_support;
@@ -238,7 +238,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
 		// EnemyCaptains.war_cry runs before the next squad is assessed,
 		// not once after the entire morale pass. A routed officer cannot cry.
-		defense.drill.war_cry(w,s);
+		(defense.oathbound() ? defense.war : defense.drill).war_cry(w,s);
 		if (talk.active()) {
 			talk.note(i,NativeTalk::PANIC);
 			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;
@@ -355,7 +355,7 @@ void NativeSiegeSession::Core::leader_losses() {
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
-		if (fallen.squad_id != defense.drill.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		if (fallen.squad_id != defense.drill.captain && fallen.squad_id != defense.war.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
 		// Only a General's actual death ends a defense. Leaving the
 		// battlefield alive while routed does not generate this event.
 		if (defense.active && fallen.team == 0) defense.general_fell = true;

@@ -33,6 +33,63 @@ func _profile(db: GameDB) -> StoryProfile:
 	return p
 
 
+func test_oath_plain_pair_does_not_grant_front_admission() -> void:
+	# A complete, save-valid day, not an injected test world with arbitrary flags.
+	var db := GameDB.load_default(20)
+	var refusals := {"faction": 0, "terrain": 0, "layout": 0}
+	var wet := 0
+	var hard := 0
+	var total := 0
+	for mission: String in db.story.order:
+		if db.story.is_assault(mission):
+			continue
+		var p := StoryProfile.new()
+		var cursor := mission
+		while cursor != db.story.start:
+			var parent := ""
+			for prior: String in db.story.order:
+				if cursor in db.story.next_after(prior):
+					parent = prior
+					break
+			if parent.is_empty() or parent in p.completed:
+				fail("Invalid route for " + mission)
+				return
+			p.completed.insert(0, parent)
+			cursor = parent
+		if p.prepare(db, mission) == null:
+			fail("Invalid story " + mission)
+			return
+		p = StoryCodec.decode(StoryCodec.encode(p), db)
+		if p == null or not CampaignBattle.begin(p.battle, false):
+			fail("Cannot replay " + mission)
+			return
+		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+		var f := w.front
+		if f == null:
+			continue
+		total += 1
+		if mission == "iron_pass":
+			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+			continue
+		assert_true(SiegeSession.Defense.configuration(w, true).is_empty(), mission)
+		var day := Day.new()
+		assert_false(day.begin(p.battle, db, GEN), mission)
+		if f.faction_id != "empire":
+			refusals.faction += 1
+		elif f.terrain != "pass":
+			refusals.terrain += 1
+		elif f.layout != "plain":
+			refusals.layout += 1
+		else:
+			fail("Review new front " + mission)
+		wet += int(w.water != null)
+		hard += int(w.commander.hard)
+	assert_eq(total, 38)
+	assert_eq(refusals, {"faction": 22, "terrain": 14, "layout": 1})
+	assert_eq(wet, 20)
+	assert_eq(hard, 30)
+
+
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:
 	var db := GameDB.load_default(20)
 	var p := _profile(db)
@@ -109,6 +166,96 @@ func test_iron_pass_veteran_sortie_matches_both_fronts_and_settlement() -> void:
 			break
 	assert_eq(w.tick, 2457)
 	assert_true(w.player_captain_fell)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func _oath_profile(db: GameDB, mission: String) -> StoryProfile:
+	const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
+	var p := StoryProfile.new()
+	p.completed = PackedStringArray(Veteran.predecessors(mission))
+	if p.prepare(db, mission) == null:
+		return null
+	p = StoryCodec.decode(StoryCodec.encode(p), db)
+	if p == null or not CampaignBattle.begin(p.battle, false):
+		return null
+	return p
+
+
+func test_oath_pair_and_wheel() -> void:
+	_pair("brass_gate")
+
+
+func test_oath_unfunded_war_and_dread_reserve() -> void:
+	_pair("daybreak")
+
+
+func _pair(mission: String) -> void:
+	var brass := mission == "brass_gate"
+	var db := GameDB.load_default(20)
+	var p := _oath_profile(db, mission)
+	var expected := _oath_profile(db, mission)
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 7557 if brass else 8179)
+	assert_eq(d.escalation, 12 if brass else 13)
+	assert_eq(d.oaths, AssaultDirector.HARD_OATHS)
+	assert_eq(w.siege.incidents.barn_gold, 899 if brass else 0)
+	d.oaths = AssaultDirector.Oath.DOUBLE_FRONT
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	d.oaths = AssaultDirector.HARD_OATHS
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Not admitted: " + mission)
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("%s mismatch at tick %d" % [mission, tick])
+			return
+		match tick:
+			1:
+				assert_eq(d.captain_kinds.size(), 2)
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(15).def.id, &"war_captain" if brass else &"drill_captain")
+				assert_eq(d.spent, 2390 if brass else 1620)
+				if brass:
+					assert_eq(w.get_squad(17).escort_id, 16)
+					assert_eq(d.ruses.kind, AssaultRuses.Kind.WHEEL)
+					assert_eq(d.main_section, 8)
+					assert_eq(d.ruses.target, 7)
+				else:
+					assert_eq(w.captain_squads.size(), 1)
+					assert_eq(d.ruses.reserve_at, 361)
+			361:
+				if not brass:
+					assert_eq(d.spent, 2305)
+					assert_eq(w.get_squad(29).def.id, &"wight")
+			686:
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(d.spent, 4760 if brass else 4575)
+			1371:
+				assert_eq(d.spent, 7210 if brass else 6945)
+				assert_eq(d.west_spent, 3640)
+				assert_eq(
+					d.ruses.kind, AssaultRuses.Kind.NONE if brass else AssaultRuses.Kind.WHEEL
+				)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2049 if brass else 2104)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))

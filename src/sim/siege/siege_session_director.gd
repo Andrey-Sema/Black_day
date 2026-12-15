@@ -23,7 +23,10 @@ static func kinds(raid := false) -> Array[StringName]:
 static func _veteran(world: SimWorld) -> bool:
 	return (
 		world.front == null
-		and world.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+		and (
+			world.commander.difficulty
+			in [AssaultDirector.Difficulty.VETERAN, AssaultDirector.Difficulty.OATHBOUND]
+		)
 		and not world.commander.raid
 		and world.opening == null
 	)
@@ -35,6 +38,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		list.append(&"medic")
 		if world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
+		elif world.commander.hard:
+			list.append(&"drill_captain")
+			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
 	if world.front != null:
@@ -117,7 +123,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 	var inc := world.siege.incidents
 	if (
 		inc == null
-		or inc.hard
+		or inc.hard != d.hard
 		or inc.friendly_only
 		or inc.gate_broken
 		or inc.fallen
@@ -164,14 +170,14 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			c.guild_magic_percent,
 			c.barracks_rallies,
 			world.siege.catalog.number("access_spacing"),
-			rules.traitor_period_ticks,
+			rules.traitor_hard_period_ticks if d.hard else rules.traitor_period_ticks,
 			inc.traitor_frequency_percent,
-			rules.traitor_chance,
+			rules.traitor_hard_chance if d.hard else rules.traitor_chance,
 			rules.traitor_chance_cap,
 			inc.traitor_bonus,
 			rules.traitor_death_bonus,
 			rules.saboteur_period_ticks,
-			rules.saboteur_chance,
+			rules.saboteur_hard_chance if d.hard else rules.saboteur_chance,
 			rules.saboteur_damage_min,
 			rules.saboteur_damage_max,
 			rules.saboteur_silence_ticks,
@@ -199,6 +205,21 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				inc.barn_gold
 				and not _veteran(world)
 				and kind in [&"life_mage", &"wight", &"drill_captain"]
+			)
+			and not (
+				_veteran(world)
+				and d.hard
+				and (
+					kind
+					in [
+						&"war_captain",
+						&"drill_captain",
+						&"bone_guard",
+						&"wight",
+						&"frost_mage",
+						&"life_mage"
+					]
+				)
 			)
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (d.raid and kind == &"saboteur")
@@ -412,7 +433,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				[
 					rng.state & 0xffffffff,
 					(rng.state >> 32) & 0xffffffff,
-					world.db.rules.captains.chance_percent
+					(
+						world.db.rules.captains.hard_extra_chance_percent
+						if d.hard
+						else world.db.rules.captains.chance_percent
+					)
 				]
 			)
 		)
@@ -436,14 +461,14 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		# Veterans can buy an infirmary outright, even before there is
 		# an inherited camp to restore on day two.
 		out.append(world.db.rules.camp.infirmary_ticks)
-		if d.escalation == 9:
+		if d.escalation == 9 or d.hard:
 			var war := world.db.get_unit(&"war_captain")
 			if (
 				not war.has_tag(&"warcry")
 				or not war.has_tag(&"fear")
 				or war.is_ranged()
 				or war.charge_bonus >= world.db.rules.tactics.recharge_min_bonus
-				or inc.barn_gold
+				or (inc.barn_gold and (not d.hard or inc.barn_bandits))
 				or (
 					EnemyCaptains.faction_captains(world)
 					!= [&"drill_captain", &"war_captain", &"shield_captain"]
@@ -452,6 +477,15 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			):
 				return PackedFloat64Array()
 			var cap := world.db.rules.captains
+			if d.hard:
+				if cap.hard_guaranteed != 2:
+					return PackedFloat64Array()
+				if inc.barn_gold:
+					out.append_array(
+						PackedFloat64Array(
+							[inc.barn_gold, inc.barn_spot.x, inc.barn_spot.y, rules.barn_reach]
+						)
+					)
 			out.append_array(
 				PackedFloat64Array(
 					[
@@ -467,6 +501,17 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
+			if d.hard:
+				out.append_array(
+					PackedFloat64Array(
+						[
+							world.db.get_unit(&"drill_captain").cost_gold,
+							cap.focus_pull,
+							_troops(world).find(&"wight"),
+							world.db.get_unit(&"wight").cost_gold
+						]
+					)
+				)
 		elif inc.barn_gold:
 			if inc.barn_bandits or d.escalation not in [6, 7, 8, 10]:
 				return PackedFloat64Array()
