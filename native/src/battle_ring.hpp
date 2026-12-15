@@ -54,6 +54,16 @@ inline bool east_crossing(const Map &map, V from, V to, double radius) {
 			!map.detour(from,map.goal(from,to,radius),radius).is_equal_approx(from);
 }
 
+// An eastward assault order can wait inside the actual gate; unlike
+// a Move, it does not require the passage to be open at intake.
+inline bool east_advance(const Map &map, V from, V to, double radius) {
+	if (outside(map,from) || outside(map,to) || !map.bounds.has_point(to) ||
+			from.x >= map.x || to.x < map.x+map.half+radius+4) return false;
+	const auto &gate = map.at(to.y);
+	const auto band = gate.band(map.opening);
+	return gate.gate && gate.standing && to.y >= band.x+radius && to.y <= band.y-radius;
+}
+
 inline bool west_crossing(const Map &map, V from, V to, double radius) {
 	if (!map.west || map.back.empty() || !map.bounds.has_point(to) ||
 			from.x >= map.x || to.x >= map.x || from.y < map.north || from.y > map.south ||

@@ -60,3 +60,20 @@ with a Shift order. Warning, gate, ability, fire and other mixed commands are
 not included in this packet. The replay uses the old commands and timestamps,
 not the packet layout; no presentation, timer, position or journal mutation
 occurs during preflight.
+
+## Remaining live UI work, in packages
+
+1. **Maneuver.** The right-drag drawn line (FormLine), the compound rally then
+   engage (Sortie), and mixed/Shift sequencing for the verified routes. Finish
+   testing exterior engagement and retreat, not just the movement inside
+   already open east and west gates. The east AttackMove can now wait for
+   a closed aperture instead of losing that intent.
+2. **Siege jobs.** Real engine clicks and the available squad-specific orders
+   (attack, shove, ignite, countermine and masonry repair), with a viable
+   selected squad and a contact event, not merely packet acceptance.
+3. **Siege works.** Placement/aim/upgrade/repair for legal wall, tower and trap
+   sites, using the actual inventory, command timing and costs.
+
+Night repair is hidden in the campaign siege panel when supplies exist. Other
+hero abilities, upper days and migration from old in-flight GDScript saves
+are separate scenario contracts, not waived guards in this admission.
