@@ -1,5 +1,6 @@
 #include "native_siege_session.h"
 #include "battle_events.hpp"
+#include "battle_ring.hpp"
 
 namespace blackday {
 using godot::Vector2;
@@ -47,14 +48,18 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	m.withdrawal = s.routed ? 6 : 5;
 	if (s.routed) {
 		const bool shelter = s.team == 0 && map.west;
-		const auto edge = s.team == 0 ? w.combat.field_min.x : w.combat.field_max.x;
+		const auto lane = orders[size_t(a.squad_id-1)].wave.lane;
+		const bool west = defense.active && lane >= 0 && curtain::run(map,size_t(lane)) == curtain::WEST;
+		const auto edge = s.team == 0 || west ? w.combat.field_min.x : w.combat.field_max.x;
 		point = shelter ? keep : Vector2(edge,a.position.y);
 		if (shelter ? a.position.distance_to(keep) <= radius : std::abs(a.position.x-edge) <= 10) {
 			++s.spirit.escaped;
 			a.alive = false; // no corpse, DIED event, shock or reward
 			return;
 		}
-	} else if (!(s.team == 1 && s.spirit.role == BattleSpirit::CAPTAIN && s.spirit.initial == 1)) {
+	} else if (!(s.team == (defense.active ? 0 : 1) && s.spirit.role == BattleSpirit::CAPTAIN && s.spirit.initial == 1)) {
+		// The player's lone General follows his anchor on both sides;
+		// only ordinary troops withdraw to an imaginary rear rank.
 		const auto files = orders[size_t(a.squad_id-1)].files;
 		const auto depth = double((s.members.size()-1)/files)*formation_spacing(size_t(a.squad_id-1),d) + d.radius;
 		point = (s.anchor - s.facing*real_t(depth+52)).clamp(w.combat.field_min,w.combat.field_max);

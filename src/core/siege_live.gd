@@ -62,7 +62,9 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 		or w.siege.incidents == null
 		or (
 			state.story_id
-			not in ["raven_keep", "linden_gate", "cinder_yard", "white_mill", "salt_road"]
+			not in [
+				"raven_keep", "linden_gate", "cinder_yard", "white_mill", "salt_road", "iron_pass"
+			]
 		)
 		or not w.db.story.nodes.has(state.story_id)
 		or state.seed_value != DataConvert.to_int(w.db.story.nodes[state.story_id]["seed"])

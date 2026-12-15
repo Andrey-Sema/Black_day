@@ -129,6 +129,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			gates.push_back(pair.raised);
 		}
 		out["gates"] = gates;
+		out["general_fell"] = d.general_fell;
 		out["waves"] = d.waves;
 		out["next_wave"] = d.next;
 		out["budget"] = d.budget;

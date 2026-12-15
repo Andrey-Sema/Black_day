@@ -37,6 +37,16 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
 	):
 		return false
+	if rebuilt and state.story_id == "iron_pass":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 15
+			and source.front != null
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 3
+		)
 	if rebuilt and state.story_id in ["salt_road", "white_mill"]:
 		# The two routes differ both in escalation and in whether the barn is guarded.
 		var guarded := state.story_id == "white_mill"

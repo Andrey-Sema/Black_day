@@ -181,7 +181,36 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
-	if (at < p.size()) {
+	if (d.sortie.enabled) {
+		// Roll from the independent captain stream; unsupported officer
+		// composition must fail before the owner is allowed a first tick.
+		if (p.size()-at != 15 || q.gate >= int64_t(map.front.size()) || !map.front[size_t(q.gate)].open) return false;
+		uint64_t dice = uint64_t(count(4294967295LL));
+		dice |= uint64_t(count(4294967295LL))<<32;
+		const auto chance = count(100);
+		uint32_t sample;
+		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+		while (sample < (0u-100u)%100u);
+		if (sample%100 < chance) return false;
+		auto &front = d.sortie;
+		for (auto *kind : {&front.line,&front.special,&front.flank}) {
+			*kind = count(n-1,P::ARCHER+1);
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			front.cost[size_t(*kind)] = count(10000,1);
+		}
+		auto &m = w.machines.emplace_back();
+		m.key = {1,w.generation};
+		m.target_section = q.gate;
+		m.hp = count(100000,1);
+		const double x = read(100000,-100000), y = read(100000,-100000);
+		m.position = vec(x,y);
+		m.look = count(4294967295LL);
+		m.cover = read(10);
+		m.wood = count(1) != 0;
+		if (!ok || !map.bounds.has_point(m.position) ||
+				m.position != vec(map.x+map.half+118,map.front[size_t(q.gate)].middle())) return false;
+		d.engine_caps.push_back(m.hp);
+	} else if (at < p.size()) {
 		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task || d.day != 1 ||
 				d.troops[P::RONDASH].type < 0) return false;
 		auto &barn = d.barn;
@@ -311,7 +340,9 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size) || !talk.enlist(w,size_t(type.type))) return false;
+		const bool loose = d.sortie.enabled && e.formed && plan.shape == 1 && e.kind == d.sortie.special;
+		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
+				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
 		s.spirit.initial = stats.size;

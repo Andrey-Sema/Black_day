@@ -463,7 +463,7 @@ static func _launch(
 			]
 		)
 	)
-	Water.append(world, parameters)
+	Water.append(source if source.commander != null else world, parameters)
 	var header := PackedInt64Array(
 		[
 			VERSION,

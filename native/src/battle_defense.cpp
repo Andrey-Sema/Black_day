@@ -15,7 +15,9 @@ int64_t scalar(double value) {
 bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	if (p.size() == 1 && p[0] == 0) return true;
 	// 1 = reserve or raid; 2 = a day-one recruit defense without an opening task.
-	if (p.size() < 28 || (p[0] != 1 && p[0] != 2) || !rules.load(p)) return false;
+	// 3 = day-one Empire veteran sortie (independent objective camp).
+	if (p.size() < 28 || (p[0] != 1 && p[0] != 2 && p[0] != 3) || !rules.load(p)) return false;
+	sortie.enabled = p[0] == 3;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;
 	if (p[4] != int(raid) || (raid && p[0] != 1)) return false;
@@ -31,7 +33,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	} else if (reserve_task) {
 		if (p[5] < 1 || p[5] != p[6] || p[9] <= 0) return false;
 	} else {
-		if (p[1] != 1 || p[2] || p[3] || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
+		if (p[1] != 1 || p[2] != int(sortie.enabled) || p[3] || p[5] || p[6] || p[7] || p[8] || p[9]) return false;
 	}
 	if (p[1] < 1 || p[2] > 2 ||
 			p[10] < 1 || p[10] > p[11] || p[12] > p[11] || p[15] != 1 ||

@@ -1,5 +1,6 @@
 #pragma once
 #include "battle_defense_plan.hpp"
+#include "battle_danger.hpp"
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <cstdint>
@@ -56,6 +57,13 @@ struct NativeDefense {
 	std::vector<int64_t> sabotaged;
 	godot::Vector2 half_size;
 	bool clear(godot::Vector2 landing, double margin) const;
+	// Optional input for Empire FactionWave, distinct from recruit doctrine.
+	struct Sortie {
+		bool enabled = false;
+		ExpeditionDanger west_losses;
+		int64_t line = -1, special = -1, flank = -1;
+		std::array<int64_t,25> cost{};
+	} sortie;
 	struct Drill {
 		int64_t kind = -1, cost = 0, support = 0, captain = -1, escort = -1;
 		double gap = 0, reach = 0, pull = 1;
@@ -78,7 +86,8 @@ struct NativeDefense {
 		bool arrived = false;
 	} incident;
 	DefenseRules rules;
-	bool active = false, reserve_task = false;
+	bool active = false, reserve_task = false, general_fell = false;
+	size_t fixed_towers = 8;
 	int64_t saboteur = -1, smoke_id = -1, raid_extra = 0, raid_cost = 0;
 	int64_t day = 0, difficulty = 0, oaths = 0, deadline = 0, needed = 0, held = 0;
 	int64_t budget = 0, ceiling = 0, spent = 0, west_budget = 0, west_spent = 0;

@@ -682,7 +682,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
-			const bool wheel = r.target == defense.rules.gate;
+			const bool wheel = !defense.sortie.enabled && r.target == defense.rules.gate;
 			int group=0, engine=0;
 			for (auto i : r.soldiers) {
 				auto &order = orders[i].wave;
@@ -713,7 +713,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			const auto &sites = defense.wave.buildings;
 			const auto found = std::find(sites.begin(),sites.end(),2);
 			if (found != sites.end()) {
-				const size_t slot = defense.wave.tents.size() + size_t(found-sites.begin());
+				const size_t slot = size_t(defense.sortie.enabled) + defense.wave.tents.size() + size_t(found-sites.begin());
 				if (slot >= w.machines.size() || w.machines[slot].action != BattleMachine::CAMP) {
 					w.aborted = true;
 					return false;
@@ -773,6 +773,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
 	if (expedition.imported || defense.active) danger.refresh(w,map.x);
+	if (defense.sortie.enabled) defense.sortie.west_losses.refresh_west_losses(w,map.rear);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;
@@ -831,10 +832,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	}
 	held = holding == 2 ? held + 1 : 0;
 	const bool pending = defense.active && defense.waves < defense.wave_count;
-	if (!keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
+	if (defense.general_fell || !keep_hp || held >= required || (!expedition.enabled && !(teams & 1))) winner = 1;
 	else if ((!pending && morale.routed_since[1] >= 0 && (teams & 2) && w.tick - morale.routed_since[1] >= morale.rout_victory) ||
 			w.tick >= end || (!pending && !(teams & 2) && std::none_of(w.machines.begin(), w.machines.end(),
 			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
+	// A surviving sortie objective denies the defender a hold victory.
+	if (winner == 0 && defense.sortie.enabled && w.machines.front().phase < BattleMachine::SPENT) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));
 		night_end = w.tick + night;

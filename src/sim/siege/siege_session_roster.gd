@@ -311,7 +311,10 @@ static func _turrets(
 		return works.ring_towers.is_empty() and works.standing_ring == 0
 	if (
 		turrets.towers != works.ring_towers
-		or turrets.towers.size() != (8 if w.siege.fortress.west_field else 6)
+		or (
+			turrets.towers.size()
+			!= (4 + w.siege.fortress.gates.size() if w.siege.fortress.west_field else 6)
+		)
 	):
 		return false
 	var shape := templates.spawn_squad(
