@@ -13,7 +13,7 @@ static func allowed(front: Battlefront, kind: StringName) -> bool:
 	return (
 		front != null
 		and (
-			front.objective == "evacuate"
+			(front.objective == "evacuate" and front.faction_id in ["barons", "beasts"])
 			or (front.faction_id == "beasts" and front.objective == "sortie")
 		)
 		and (kind in [&"bone_guard", &"curse_mage"] or kind in evacuation_kinds(front))

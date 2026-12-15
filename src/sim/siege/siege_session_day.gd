@@ -67,17 +67,21 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 			and source.siege.ring_turrets != null
 			and source.siege.ring_turrets.act_id == route.x
 		)
-	if rebuilt and state.story_id in ["tarn_orchards", "saltbreak_pier"]:
-		var pier := state.story_id == "saltbreak_pier"
+	var empire := {
+		"tarn_orchards": 30, "saltbreak_pier": 20, "harbor_refuge": 21, "tarn_bridge": 26
+	}
+	if rebuilt and state.story_id in empire:
 		pilot = (
 			state.day == 1
 			and source.commander != null
-			and source.commander.escalation == (20 if pier else 30)
+			and source.commander.escalation == empire[state.story_id]
 			and SiegeSession.Defense.Orchard.company_profile(source)
-			and source.front.objective == ("gates" if pier else "hold")
 			and source.siege != null
 			and source.siege.ring_turrets != null
-			and source.siege.ring_turrets.act_id == (8 if pier else 6)
+			and (
+				source.siege.ring_turrets.act_id
+				== (6 if state.story_id in ["tarn_orchards", "tarn_bridge"] else 8)
+			)
 		)
 	if rebuilt and state.story_id in ["river_ash", "troll_causeway"]:
 		var sortie := state.story_id == "troll_causeway"

@@ -353,7 +353,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		const int index = placed++;
 		const bool air = d.evacuation.beasts && kind == f.special;
 		const double role = d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
-				(kind == f.special ? 155.0 : (d.evacuation.enabled || kind == d.wight ? 45.0 : 0.0));
+				(kind == f.special ? 155.0 : (d.barons() || kind == d.wight ? 45.0 : 0.0));
 		double offset = role, across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
 			// Role offset is added before the shared double-front fan.
@@ -505,7 +505,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
-	if (d.evacuation.enabled && !d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
+	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
@@ -645,7 +645,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	};
 	if (!d.sortie.enabled) {
 		if (d.field_front()) {
-			if (!gate.open) buy(d.evacuation.beasts ? LADDER : (d.evacuation.enabled ? RAM : BOMBARD),main,180);
+			if (!gate.open) buy(d.evacuation.beasts ? LADDER : (d.barons() ? RAM : BOMBARD),main,180);
 		} else buy(gate.gate ? RAM : LADDER,main,175);
 		for (int64_t i = 0; i < d.ladders; ++i) {
 			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);

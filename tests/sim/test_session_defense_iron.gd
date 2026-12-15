@@ -91,7 +91,9 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 				"silver_quay",
 				"river_ash",
 				"troll_causeway",
-				"saltbreak_pier"
+				"saltbreak_pier",
+				"harbor_refuge",
+				"tarn_bridge"
 			]
 		):
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
@@ -111,9 +113,9 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		hard += int(w.commander.hard)
 	assert_eq(duplicate_levels, 4)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 18, "terrain": 10, "layout": 1})
-	assert_eq(wet, 14)
-	assert_eq(hard, 26)
+	assert_eq(refusals, {"faction": 18, "terrain": 8, "layout": 1})
+	assert_eq(wet, 12)
+	assert_eq(hard, 24)
 
 
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:

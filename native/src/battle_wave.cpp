@@ -210,21 +210,26 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	};
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
-		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? 6+12+6+2+17+(d.gates ? 2 : 0) : (d.evacuation.beasts ? 7+8 : 14+8));
+		const int company_tail = 6+12+6+2+17+(d.bridge ? 1 : d.gates ? 2 : d.harbor() ? 3 : 0);
+		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? company_tail : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
-		} else if (d.gates) {
-			if (!water.coastal_river() || water.primary_gate() != q.gate) return false;
+		} else if (d.gates || d.harbor()) {
+			if (!(d.bridge ? water.braided_ford() : water.coastal_river()) || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
-		if (p.size()-at != 5+3+tail+d.wave_count) return false;
-		auto &barn = d.barn;
-		barn.gold = count(10000,1);
-		const double x = read(100000,-100000), y = read(100000,-100000);
-		barn.point = vec(x,y);
-		barn.reach = read(1000,1);
-		(void)count(4294967295LL); // No bandit ambush on this route.
-		barn.armed = false;
-		if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return false;
+		// A bridge has no optional purse packet. Do not read captain RNG
+		// as a barn, or invent a zero-value objective at the origin.
+		if (p.size()-at != (d.bridge ? 0 : 5)+3+tail+d.wave_count) return false;
+		if (!d.bridge) {
+			auto &barn = d.barn;
+			barn.gold = count(10000,1);
+			const double x = read(100000,-100000), y = read(100000,-100000);
+			barn.point = vec(x,y);
+			barn.reach = read(1000,1);
+			(void)count(4294967295LL); // No bandit ambush on this route.
+			barn.armed = false;
+			if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return false;
+		}
 	} else if (d.marshal.enabled) {
 		// This route has one guarded barn. Reject an unaccounted door,
 		// missing bandits or a partial episode before consuming any dice.
@@ -269,8 +274,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Empire roster has *two* entries for drill captain.
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
-			if (d.gates) {
+			if (d.bridge) {
+				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 0) return false;
+			} else if (d.gates) {
 				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;
+			} else if (d.harbor()) {
+				if (group.count != 2 || group.picks[0] != 2 || group.picks[1] != 2) return false;
 			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
@@ -376,9 +385,19 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (d.gates) {
+		if (d.bridge) {
+			w.combat.rain_misfire = read(1);
+		} else if (d.gates) {
 			w.combat.wind_max = read(200);
 			w.combat.wind_share = read(1);
+		}
+		if (d.harbor()) {
+			auto &evac = d.evacuation;
+			evac.crossing = read(100000,1);
+			evac.required = count(16,1);
+			evac.visibility = read(1,0.01);
+			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
+					evac.visibility >= 1 || q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;
