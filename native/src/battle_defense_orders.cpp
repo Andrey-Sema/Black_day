@@ -320,8 +320,25 @@ BattleTrap *NativeSiegeSession::Core::tar_at(int64_t section) {
 bool NativeSiegeSession::Core::light_tar_allowed(size_t i, int64_t section) {
 	const auto *t = tar_at(section);
 	const auto &s = w.squads[i];
-	return defense.town && t && s.anchor.distance_to(t->position) <= 195 &&
-			!map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0);
+	if (!defense.town || !t) return false;
+	const double distance = s.anchor.distance_to(t->position);
+	if (map.blocked(s.anchor,t->position,s.wall_section >= 0 ? map.height : 0)) return false;
+	if (distance <= 195) return true; // Preserve the old immediate order.
+
+	// Only admit the proven short, unobstructed continuation on the east
+	// exterior. Do not promise a landing, closed-gate route or terrain detour.
+	if (distance>256 || s.wall_section>=0 || s.climb_machine>=0 ||
+			s.spirit.role!=BattleSpirit::CAPTAIN || s.members.size()!=1 ||
+			size_t(section)>=map.front.size()) return false;
+	const auto &a = w.actors[size_t(s.members.front().id-1)];
+	const double edge = map.x+map.half+a.radius+4;
+	if (a.engaged_ticks || a.withdrawing || s.anchor.x<edge || t->position.x<edge ||
+			s.anchor.y<map.north || s.anchor.y>map.south || !map.bounds.has_point(t->position))
+		return false;
+	return map.goal(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.detour(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.step(s.anchor,t->position,a.radius).is_equal_approx(t->position) &&
+			map.slide(s.anchor,t->position,a.radius).is_equal_approx(t->position);
 }
 
 void NativeSiegeSession::Core::light_tar(size_t i) {
