@@ -424,6 +424,10 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			out.append(w.front.boss_squad)
 			out.append(int(leader != null))
 			out.append(int(leader != null and leader.enraged))
+		if w.front != null and w.front.objective == "boss" and w.front.boss_kind == &"ogre_ram":
+			var engine := w.siege.get_machine(w.front.boss_engine)
+			out.append(w.front.boss_engine)
+			out.append(int(engine != null and engine.active()))
 		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
 		var formation := SiegeSession.Defense.Orchard.company_profile(w)
 		if formation:

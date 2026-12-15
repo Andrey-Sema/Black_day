@@ -168,6 +168,10 @@ struct NativeDefense {
 	bool company_evacuation() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
 	bool hollow = false, fen = false, sluice = false, bell = false, sunken = false, reed = false, crown = false; // faction is independent of the well objective
 	bool gates = false, bridge = false, dark_ford = false, ferry = false, cargo = false, crossroads = false, lock_ford = false, beacon = false;
+	// Unlike a marshal, destroying the ram satisfies the objective but
+	// is not an instant win. Its ID never belongs to the squad namespace.
+	bool ram_objective = false;
+	int64_t boss_engine = -1;
 	bool horde = false, ashwatch = false, snowbound = false, burnt = false, hearth = false;
 	int64_t frenzy_percent = 0;
 	double frenzy_speed = 1;

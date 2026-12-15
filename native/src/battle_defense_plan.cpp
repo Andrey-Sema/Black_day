@@ -72,9 +72,12 @@ int64_t battery_lane(const NativeDefense &d, const BattleState &w, const Map &ma
 	std::vector<int> lanes(map.front.size());
 	for (size_t j=0;j+d.fixed_towers<w.towers.size();++j) {
 		const auto &t = w.towers[j];
-		if (t.hp<=0 || t.damage<=0 || t.position.x<map.rear) continue;
-		const auto section = t.section<0 ? int64_t(&map.at(t.position.y)-map.front.data()) : t.section;
-		if (size_t(section)>=lanes.size()) continue;
+		// EnemyBattery.wanted uses EngineAim.towers(siege, false). A wall
+		// tower can retain HP after capture but stops drawing a battery;
+		// free-standing sites are independent of the wall below them.
+		if (t.hp<=0 || t.base_damage<=0 || t.masked || t.position.x<map.rear) continue;
+		const auto section = t.on_field ? int64_t(&map.at(t.position.y)-map.front.data()) : t.section;
+		if (size_t(section)>=lanes.size() || (!t.on_field && w.sections[size_t(section)].captured)) continue;
 		++total;
 		++lanes[size_t(section)];
 	}
@@ -544,6 +547,16 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	auto limit = spent + (budget-spent)/(d.wave_count-d.waves);
 	auto squads = int64_t(w.squads.size());
 	const auto first = map.x+map.half;
+	if (d.ram_objective && !d.waves) {
+		// Draw from the full purse, on the lane selected before the first
+		// feint. Unlike ordinary ladders, this purchase also occurs when
+		// the player's first command opened that gate.
+		if (spent+r.cost[BOMBARD] > budget) return false;
+		spent += r.cost[BOMBARD];
+		limit = std::max(limit,spent);
+		const auto at = vec(first+112,map.front[size_t(chief_lane)].middle());
+		entries.push_back({true,BOMBARD,chief_lane,entry(at),at.x,(r.hp[BOMBARD]*d.hp_percent+50)/100,-1});
+	}
 	if (d.marshal.enabled && !d.waves) {
 		// Its purchase draws on the entire purse after computing the
 		// per-wave ceiling. The marshal never takes a formation slot.
@@ -651,7 +664,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	};
 	if (!d.sortie.enabled) {
 		if (d.field_front()) {
-			if (!gate.open) buy(d.evacuation.beasts ? LADDER : (d.barons() ? RAM : BOMBARD),main,180);
+			if (!gate.open) buy((d.evacuation.beasts || d.ram_objective) ? LADDER : (d.barons() ? RAM : BOMBARD),main,180);
 		} else buy(gate.gate ? RAM : LADDER,main,175);
 		for (int64_t i = 0; i < d.ladders; ++i) {
 			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);

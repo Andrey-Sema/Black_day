@@ -911,6 +911,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	// cannot substitute for an intact eastern gate at settlement.
 	if (winner == 0 && defense.gates && !defense.gate_survives(w)) winner = 1;
 	if (winner == 0 && chief.enabled && !slain) winner = 1;
+	if (winner == 0 && defense.ram_objective && (defense.boss_engine < 1 ||
+			size_t(defense.boss_engine) > w.machines.size() ||
+			w.machines[size_t(defense.boss_engine-1)].phase < BattleMachine::SPENT)) winner = 1;
 	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
 	if (winner != -1) {
 		if (talk.active()) TalkTurn(talk,w,bodies).finish(int(winner));

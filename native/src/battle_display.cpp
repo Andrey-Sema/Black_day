@@ -172,6 +172,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 			out["well_lost"] = d.well.lost();
 		}
 		if (d.evacuation.enabled) out["evacuated"] = d.evacuation.escaped;
+		if (d.ram_objective) out["boss_engine"] = d.boss_engine;
 		if (d.marshal.enabled) {
 			out["boss_squad"] = d.marshal.squad;
 			out["boss_enraged"] = d.marshal.enraged;

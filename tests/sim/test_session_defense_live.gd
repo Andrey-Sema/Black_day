@@ -203,3 +203,7 @@ func test_burnt_live_west_then_east() -> void:
 
 func test_hearth_live_second_company() -> void:
 	await _play_day("hearthward", "Hearthward", 1517, 1272)
+
+
+func test_citadel_live_ram_fall() -> void:
+	await _play_day("dawn_citadel", "Dawn Citadel", 1725, 925)
