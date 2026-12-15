@@ -1,0 +1,290 @@
+{
+  "baseline": "b15b69264b33bd0ebb088b5e211f53a051f38d55",
+  "events": 102385,
+  "matrix_total": 52,
+  "native_build_sha256": "8a1f662abac274d3c7292d0e9c97dfbb4459662d8232aebba17bdbe770946708",
+  "native_matched": 29,
+  "opening_gates": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 53,
+          "tick": 5
+        },
+        {
+          "gate": 60,
+          "tick": 5
+        }
+      ],
+      "id": "cargo_wall",
+      "ok": true,
+      "seed": 47319
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 51,
+          "tick": 5
+        },
+        {
+          "gate": 62,
+          "tick": 5
+        }
+      ],
+      "id": "tarn_crossroads",
+      "ok": true,
+      "seed": 41516
+    }
+  ],
+  "refused_before_step": 23,
+  "restored_without_orders": [
+    {
+      "events": 1195,
+      "gate": 0,
+      "gate_checks": 19,
+      "id": "cargo_wall",
+      "in_window": 645,
+      "journal": "",
+      "milestones": {
+        "690": [
+          151,
+          1331.26110839844,
+          825.061401367188,
+          365,
+          0.45
+        ],
+        "700": [
+          151,
+          1323.17419433594,
+          825.332702636719,
+          365,
+          0.45
+        ],
+        "737": [
+          151,
+          1286.94909667969,
+          826.548156738281,
+          361,
+          1.0
+        ],
+        "800": [
+          151,
+          1197.67004394531,
+          829.544067382812,
+          355,
+          1.0
+        ]
+      },
+      "orders": 0,
+      "restored": 700,
+      "save_sha256": "bb61cb1aa240c053f801508c03c169c3b7c1dac1f1078517833485c40769b604",
+      "seed": 47319,
+      "settlement_sha256": "3c0096eaf56fce6cc15af4154b241025af08fdb41c0cccc6f85760fa0157489e",
+      "snapshot_sha256": "034dd46aca788b8bbfabf5a271c4ec01f6223c712cb7976f52443f079a206864",
+      "tick": 1434,
+      "winner": 1
+    },
+    {
+      "events": 2506,
+      "gate": 0,
+      "gate_checks": 19,
+      "id": "tarn_crossroads",
+      "in_window": 896,
+      "journal": "",
+      "milestones": {
+        "674": [
+          107,
+          1331.83557128906,
+          491.025756835938,
+          369,
+          0.45
+        ],
+        "700": [
+          107,
+          1301.59033203125,
+          494.450256347656,
+          369,
+          0.45
+        ],
+        "711": [
+          107,
+          1287.50012207031,
+          496.045593261719,
+          341,
+          1.0
+        ],
+        "800": [
+          107,
+          1155.59155273438,
+          582.501281738281,
+          316,
+          1.0
+        ],
+        "camp": [
+          225,
+          "above_max_and_negative_refused"
+        ]
+      },
+      "orders": 0,
+      "restored": 700,
+      "save_sha256": "f8477fff252beaf4add9c9350c14b8e59bcc96b47e704083e9b3ab370f0036d8",
+      "seed": 41516,
+      "settlement_sha256": "50e82fbba3316063f66d926f14d3dcbb0d707b8cc07fea01e69eb885723cc40c",
+      "snapshot_sha256": "03a3f930fb74d4a32ec69015d658d9c13a6f92c192da394a561ff478952357b0",
+      "tick": 1811,
+      "winner": 1
+    }
+  ],
+  "source": "8c6ee40e390123e02852a3727cbdec0ffc1dc29d",
+  "ticks": 74636,
+  "tree": "8ea9ca3d9bed6d1016da62627cac94fa9abb9b15",
+  "unchanged_rows": 50,
+  "with_gate_order": [
+    {
+      "events": 1558,
+      "gate": 9,
+      "gate_checks": 19,
+      "id": "cargo_wall",
+      "in_window": 1064,
+      "journal": "7a5c41878e7f6c500cfaa710cbf8c18c9184cd2c4a8b1278077c432668b13b3e",
+      "milestones": {},
+      "orders": 1,
+      "restored": 700,
+      "save_sha256": "bb61cb1aa240c053f801508c03c169c3b7c1dac1f1078517833485c40769b604",
+      "seed": 47319,
+      "settlement_sha256": "3c0096eaf56fce6cc15af4154b241025af08fdb41c0cccc6f85760fa0157489e",
+      "snapshot_sha256": "cd8440ff54da1c15722fcb1947afdcf757a103ca920a2f549e706f4dd687cf1c",
+      "tick": 1404,
+      "winner": 1
+    },
+    {
+      "events": 1882,
+      "gate": 16,
+      "gate_checks": 19,
+      "id": "tarn_crossroads",
+      "in_window": 930,
+      "journal": "02caf3ede77b12bd3cdebbdcaba435d7bce28c3f743ac010198ebac13ff82d01",
+      "milestones": {
+        "camp": [
+          225,
+          "above_max_and_negative_refused"
+        ]
+      },
+      "orders": 1,
+      "restored": 700,
+      "save_sha256": "f8477fff252beaf4add9c9350c14b8e59bcc96b47e704083e9b3ab370f0036d8",
+      "seed": 41516,
+      "settlement_sha256": "50e82fbba3316063f66d926f14d3dcbb0d707b8cc07fea01e69eb885723cc40c",
+      "snapshot_sha256": "caaa889ae459277173889f477711db3ad5c96a4f6eea478e5cd5b86f05a1205a",
+      "tick": 1643,
+      "winner": 1
+    }
+  ],
+  "without_orders": [
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 6877,
+      "events": 2506,
+      "id": "tarn_crossroads",
+      "max_machine_shots": 33,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "chalk_port",
+        "silver_quay",
+        "hushed_gates",
+        "broken_belfry",
+        "river_ash",
+        "troll_causeway",
+        "crown_gate",
+        "last_ember",
+        "tarn_bridge",
+        "ferrymen_bank",
+        "tarn_mill",
+        "floodgate_watch",
+        "tarn_orchards"
+      ],
+      "save_sha256": "f8477fff252beaf4add9c9350c14b8e59bcc96b47e704083e9b3ab370f0036d8",
+      "seed": 41516,
+      "settled": true,
+      "sha256": "1ac00e21e5832ea5ebd0b50dfeb1e3993e3b614909bd7a3cec97d85e3c310051",
+      "status": "matched",
+      "tick": 1811,
+      "west_unit_ticks": 16721
+    },
+    {
+      "admitted": true,
+      "breaches": {},
+      "difficulty": 2,
+      "east_unit_ticks": 12441,
+      "events": 1195,
+      "id": "cargo_wall",
+      "max_machine_shots": 25,
+      "oaths": 5,
+      "route": [
+        "raven_keep",
+        "salt_road",
+        "white_mill",
+        "linden_gate",
+        "cinder_yard",
+        "pale_bridge",
+        "bellfoundry",
+        "ash_citadel",
+        "torch_vale",
+        "marrow_gate",
+        "drum_keep",
+        "needle_fort",
+        "brass_gate",
+        "daybreak",
+        "bracken_rise",
+        "iron_pass",
+        "orchard_camp",
+        "hollow_bank",
+        "winter_road",
+        "pale_bastion",
+        "saltbreak_pier",
+        "harbor_refuge",
+        "tidevault",
+        "shale_beacon"
+      ],
+      "save_sha256": "bb61cb1aa240c053f801508c03c169c3b7c1dac1f1078517833485c40769b604",
+      "seed": 47319,
+      "settled": true,
+      "sha256": "3a864496ce2c3967dd7d2cf54635149c7545cbae8f3ab78fb16e2f74f9d1226b",
+      "status": "matched",
+      "tick": 1434,
+      "west_unit_ticks": 27722
+    }
+  ]
+}
