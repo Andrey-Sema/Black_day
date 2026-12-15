@@ -180,6 +180,8 @@ static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> b
 			or not r.sortie_hp is int
 			or r.sortie_hp < 0
 			or r.sortie_hp > objective.max_hp
+			# A surviving objective makes a sortie hold impossible.
+			or (r.winner == 0 and r.sortie_hp > 0)
 		):
 			return false
 		objective.hp = r.sortie_hp

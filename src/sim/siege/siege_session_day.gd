@@ -110,7 +110,13 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
-	var hollow := {"silt_well": 35, "fen_lantern": 33, "fen_bell": 36, "black_sluice": 37}
+	var hollow := {
+		"silt_well": 35,
+		"fen_lantern": 33,
+		"fen_bell": 36,
+		"black_sluice": 37,
+		"fen_sunken_road": 38
+	}
 	if rebuilt and hollow.has(state.story_id):
 		pilot = (
 			state.day == 1

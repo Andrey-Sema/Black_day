@@ -11,6 +11,14 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 38:
+		return (
+			f.faction_id == "undead"
+			and f.terrain == "ford"
+			and f.layout == "river"
+			and f.objective == "sortie"
+			and f.weather == "fog"
+		)
 	if d.escalation in [33, 36, 37]:
 		return (
 			f.faction_id == "undead"
@@ -120,6 +128,8 @@ static func _terrain(w: SimWorld) -> bool:
 	if f.layout == "hill":
 		return f.terrain == "pass" and f.weather == "wind" and w.water == null
 	if f.objective == "sortie":
+		if f.faction_id == "undead":
+			return river_layout(w, "fog", "ford")
 		return f.weather == "wind" and w.water == null
 	if f.terrain == "ford":
 		if f.layout == "double":
@@ -217,13 +227,14 @@ static func fits(w: SimWorld) -> bool:
 ## would require a brace are not admitted by the formation guard.
 static func append_hollow(w: SimWorld, troops: Array[StringName]) -> void:
 	troops.append(&"necromancer")
-	if w.front.objective in ["hold", "gates"]:
+	if w.front.objective in ["hold", "gates", "sortie"]:
 		troops.append(_first_hollow_officer(w))
-	troops.append(&"war_captain")
+	if w.front.objective != "sortie":
+		troops.append(&"war_captain")
 
 
 static func _first_hollow_officer(w: SimWorld) -> StringName:
-	return &"shield_captain" if w.commander.escalation in [36, 37] else &"drill_captain"
+	return &"shield_captain" if w.commander.escalation in [36, 37, 38] else &"drill_captain"
 
 
 static func _hollow_fits(w: SimWorld) -> bool:
@@ -293,7 +304,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 		out.append(rules.well_radius)
 		out.append(rules.well_poison_ticks)
 		out.append(rules.well_recover)
-	elif w.front.faction_id == "undead" and w.front.objective in ["hold", "gates"]:
+	elif w.front.faction_id == "undead" and w.front.objective in ["hold", "gates", "sortie"]:
+		if w.front.objective == "sortie":
+			Quay.append_camp(w, out)
 		out.append(
 			(
 				w.db.rules.weather.rain_misfire_chance
@@ -344,20 +357,27 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 	)
 	var hollow := w.front.faction_id == "undead"
 	if hollow:
-		if w.front.objective in ["hold", "gates"]:
+		if w.front.objective in ["hold", "gates", "sortie"]:
 			var first := _first_hollow_officer(w)
 			out.append(troops.find(first))
 			out.append(w.db.get_unit(first).cost_gold)
-		var war := w.db.get_unit(&"war_captain")
+		if w.front.objective != "sortie":
+			var war := w.db.get_unit(&"war_captain")
+			out.append_array(
+				PackedFloat64Array(
+					[
+						troops.find(&"war_captain"),
+						war.cost_gold,
+						c.cry_shock,
+						c.cry_cooldown_ticks,
+						war.charge_bonus
+					]
+				)
+			)
 		var r := w.front.front_rules
 		out.append_array(
 			PackedFloat64Array(
 				[
-					troops.find(&"war_captain"),
-					war.cost_gold,
-					c.cry_shock,
-					c.cry_cooldown_ticks,
-					war.charge_bonus,
 					r.raise_range,
 					r.raise_cooldown_ticks,
 					w.front.raise_limit(w),
@@ -419,14 +439,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
 		var flank := 2 if d.escalation in [36, 37] else 0
+		var expected := flank if w.front.objective in ["hold", "gates"] and i == 0 else 1
+		if d.escalation == 38:
+			expected = 2
 		if (
-			(
-				war
-				and (
-					mode != (flank if w.front.objective in ["hold", "gates"] and i == 0 else 1)
-					or cooldowns[i] < 0
-				)
-			)
+			(war and (mode != expected or cooldowns[i] < 0))
 			or (not war and mode not in [0, 2])
 			or (
 				not war

@@ -232,7 +232,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		int company_tail = 6+12+6+2+17;
 		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
-		else if (d.fen) company_tail += 1+3+2; // sight or rain, summons, second officer type
+		else if (d.fen) company_tail += 1+3+2+(d.sunken ? 6-5 : 0); // A six-field camp replaces the five war-captain fields.
 		else if (d.well.enabled) company_tail += d.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
@@ -315,7 +315,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
 			}
 			if (d.hollow) {
-				if (group.count != 2 || group.picks[0] != (d.rain_company() ? 2 : d.fen ? 0 : 1) || group.picks[1] != 1) return false;
+				const int first = d.sunken || d.rain_company() ? 2 : d.fen ? 0 : 1;
+				if (group.count != 2 || group.picks[0] != first || group.picks[1] != (d.sunken ? 2 : 1)) return false;
 			} else if (d.bridge || d.cargo || d.well.inland) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
@@ -433,6 +434,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.rain_company()) {
 			w.combat.rain_misfire = read(1);
 		} else if (d.dark_ford || d.fen) {
+			if (d.sunken && !field_camp()) return false;
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
 			if (d.visibility >= 1) return false;
@@ -482,7 +484,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.hollow) {
 			// This doctrine reuses the flank troop in the formed DREAD reserve.
 			// Roster indices are stable and distinct from the resurrection template.
-			if (n != (d.fen ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
+			if (n != (d.fen && !d.sunken ? 24 : 23) || f.line != 19 || f.flank != 20 || f.special != 21 ||
 					roster.size() < 2 || roster[roster.size()-2].team != 1 ||
 					w.definitions[roster.size()-2].tags != (BattleEvents::INFANTRY|BattleEvents::UNDEAD)) return false;
 			const auto mage = BattleEvents::MAGE|BattleEvents::UNDEAD;
@@ -491,7 +493,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			d.wight_cost = f.cost[size_t(f.flank)];
 			if (d.fen) {
 				const auto kind = count(n-1), cost = count(10000,1);
-				if (!ok || kind != n-2 || d.troops[size_t(kind)].type < 0) return false;
+				if (!ok || kind != 22 || d.troops[size_t(kind)].type < 0) return false;
 				auto &guard = w.definitions[size_t(d.troops[size_t(kind)].type)];
 				if (!(guard.tags & BattleEvents::INFANTRY) || guard.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
 				guard.tags |= BattleEvents::DRILL;
@@ -499,21 +501,26 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				first = drill;
 				first.kind = kind;
 				first.cost = cost;
-				if (d.rain_company()) first.bulwark_rallies = rallies;
+				if (d.sunken || d.rain_company()) first.bulwark_rallies = rallies;
 			}
-			auto &captain = d.company.slots[1];
-			captain = drill;
-			captain.kind = count(n-1);
-			captain.cost = count(10000,1);
-			captain.cry_shock = count(100,1);
-			captain.cry_ticks = count(10000,1);
-			const auto charge = read(10);
-			if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0) return false;
-			auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
-			if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
-			unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
-			unit.charge_bonus = charge;
-			if (!d.fen) d.company.slots[0] = captain;
+			if (d.sunken) {
+				// Copy the template, not the identity assigned later on purchase.
+				d.company.slots[1] = d.company.slots[0];
+			} else {
+				auto &captain = d.company.slots[1];
+				captain = drill;
+				captain.kind = count(n-1);
+				captain.cost = count(10000,1);
+				captain.cry_shock = count(100,1);
+				captain.cry_ticks = count(10000,1);
+				const auto charge = read(10);
+				if (!ok || captain.kind != n-1 || d.troops[size_t(captain.kind)].type < 0) return false;
+				auto &unit = w.definitions[size_t(d.troops[size_t(captain.kind)].type)];
+				if (!(unit.tags & BattleEvents::INFANTRY) || unit.tags & (BattleEvents::CAVALRY|BattleEvents::RANGED)) return false;
+				unit.tags |= BattleEvents::DRILL|BattleEvents::FEAR;
+				unit.charge_bonus = charge;
+				if (!d.fen) d.company.slots[0] = captain;
+			}
 			auto &rise = front_abilities;
 			rise.reach = read(10000,1);
 			rise.cooldown = count(10000,1);
