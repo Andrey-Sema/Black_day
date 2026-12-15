@@ -392,6 +392,13 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		assert_eq(w.siege.incidents.barn_gold, 1222)
 		assert_false(w.siege.incidents.barn_taken)
 		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"drill_captain"])
+	if mission == "Orchard Camp":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.boss_squad, 13)
+			assert_eq(world.get_squad(13).def.id, &"baron_general")
+			assert_eq(world.get_squad(13).members[0].hp, 852)
+			assert_false(world.front.objective_met(world))
+			assert_false(world.get_squad(13).enraged)
 	if mission == "Last Lock":
 		assert_eq(w.front.boss_squad, 13)
 		assert_eq(w.siege.incidents.barn_gold, 0)

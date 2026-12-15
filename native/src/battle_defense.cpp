@@ -21,14 +21,16 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 37 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 38 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sunken = p[0] == 27; // Fogged river, field camp, two independent shield escorts.
 	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads || sunken;
 	const bool breakwater = p[0] == 18; // coastal Oathbound marshal and two officers
 	lock_ford = p[0] == 19; // dry weather, two shield officers, no barn
-	marshal.enabled = p[0] == 5 || breakwater || lock_ford;
+	baron_boss = p[0] == 38;
+	if (baron_boss && (p[1] != 1 || p[2] != 1 || p[3] || p[4] || p[17] != 3)) return false;
+	marshal.enabled = baron_boss || p[0] == 5 || breakwater || lock_ford;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
 	reed = p[0] == 28; // A civilian column and summonable undead share a night ford.

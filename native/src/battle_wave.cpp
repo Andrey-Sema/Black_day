@@ -238,6 +238,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		const auto type = size_t(d.troops[size_t(chief.kind)].type);
 		if (roster[type].size != 1 || roster[type].team != 1) return false;
 		w.definitions[type].tags |= BattleEvents::LEADER;
+		if (d.baron_boss) w.definitions[type].tags |= BattleEvents::FEAR;
 		return true;
 	};
 	auto field_camp = [&]() {
@@ -306,10 +307,12 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || !map.bounds.has_point(barn.point) || x <= map.x+map.half+200) return false;
 		}
 	} else if (d.marshal.enabled) {
-		// This route has one guarded barn. Reject an unaccounted door,
-		// missing bandits or a partial episode before consuming any dice.
-		if (!water.plain_ford() || water.primary_gate() != q.gate || d.troops[P::RONDASH].type < 0 ||
-				p.size()-at != 5+3+6+14+d.wave_count+17) return false;
+		// The Empire ford and the Baron hill have different barn and weather contracts.
+		if (d.baron_boss) {
+			// Orchard Camp: an unguarded purse and no ford.
+			if (water.active() || n != 24 || p.size()-at != 5+3+8+8+4+d.wave_count) return false;
+		} else if (!water.plain_ford() || water.primary_gate() != q.gate ||
+				d.troops[P::RONDASH].type < 0 || p.size()-at != 5+3+6+14+d.wave_count+17) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
 		const double x = read(100000,-100000), y = read(100000,-100000);
@@ -317,7 +320,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
 		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
-		if (talk.active()) {
+		barn.armed = !d.baron_boss;
+		if (barn.armed && talk.active()) {
 			barn.line = int64_t(talk.words.size());
 			talk.words.push_back(text);
 		}
@@ -717,6 +721,22 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			for (int j=1;j<d.company.count;++j) d.company.slots[size_t(j)] = captain;
 		}
 		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
+	} else if (d.baron_boss) {
+		auto &front = d.sortie;
+		for (auto *kind : {&front.line,&front.special,&front.flank,&front.screen}) {
+			*kind = count(n-2);
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			front.cost[size_t(*kind)] = count(10000,1);
+		}
+		if (front.line != P::SWORD || front.special != P::CROSSBOW || front.flank != 21 || front.screen != 22 ||
+				front.cost[P::SWORD] != q.troops[P::SWORD] || front.cost[P::CROSSBOW] != q.troops[P::CROSSBOW] ||
+				!marshal(n-1)) return false;
+		w.combat.rain_misfire = read(1);
+		d.dressing_period = count(10000,1);
+		d.veteran.sappers = count(8);
+		d.veteran.traps_per_sapper = count(100,1);
+		for (int64_t i=0;i<d.wave_count;++i) d.veteran.flank_seed[size_t(i)] = count(4294967295LL);
+		morale.barons = true;
 	} else if (d.evacuation.enabled) {
 		if (!war || n < P::ARCHER+5 || d.troops[size_t(n-1)].type < 0) return false;
 		auto &evac = d.evacuation;

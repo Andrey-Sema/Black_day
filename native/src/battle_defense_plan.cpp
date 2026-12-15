@@ -451,7 +451,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			b.position.x < map.x+2*d.wait)
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
 	const auto ploy = ruse(r,d.waves);
-	if (d.field_front() && !d.company.enabled && ploy) return false;
+	if (d.field_front() && !d.company.enabled && ploy && !(d.baron_boss && ploy == 2)) return false;
 	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
 	main = (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
 	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane
@@ -520,8 +520,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
 	if (d.bank && (ranged || riders || (shape != 1 && shape != 2 && shape != 4 &&
 			!(opening && (shape == 8 || shape == 11))))) return false;
-	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
-	if (d.marshal.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
+	const bool orchard_shape = d.baron_boss && (shape==10 || (opening && (shape==2 || shape==11)));
+	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9 && !orchard_shape))) return false;
+	if (d.marshal.enabled && !d.baron_boss && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&

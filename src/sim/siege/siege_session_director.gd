@@ -1,4 +1,5 @@
 extends RefCounted
+const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
 ## Input only. The trial director must spend both purses itself, without
 ## stepping the reference SimWorld, advancing its dice or touching its camp.
@@ -57,6 +58,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		return list
 	if world.front != null and world.front.faction_id == "undead":
 		SiegeSession.Defense.Orchard.append_hollow(world, list)
+		return list
+	if Baron.leader(world.front):
+		list.append_array(Baron.KINDS)
 		return list
 	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
@@ -256,6 +260,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			)
 			and not SiegeSession.Defense.Orchard.Horde.allowed(world.front, kind)
 			and not SiegeSession.Defense.Quay.allowed(world.front, kind)
+			and not Baron.allowed(world.front, kind)
 			and not (
 				world.front != null
 				and world.front.objective == "commander"
@@ -268,7 +273,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if s == null:
 			return PackedFloat64Array()
 		var stats := SiegeSession._definition(
-			s, world.db, kind == &"war_captain", kind == &"imperial_marshal"
+			s, world.db, kind == &"war_captain", kind in [&"imperial_marshal", &"baron_general"]
 		)
 		if stats.is_empty():
 			return PackedFloat64Array()
@@ -557,6 +562,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		var troops := _troops(world)
 		if world.front.faction_id == "beasts":
 			SiegeSession.Defense.Quay.append(world, troops, out)
+			return out
+		if Baron.leader(world.front):
+			Baron.append(world, troops, out)
 			return out
 		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)

@@ -146,7 +146,10 @@ static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> b
 		world.front.evac_started = true
 		world.front.evacuated = r.evacuated
 	var sortie := world.front != null and world.front.objective == "sortie"
-	var marshal := world.front != null and world.front.objective == "commander"
+	var marshal := (
+		(world.front != null and world.front.objective == "commander")
+		or SiegeSession.Defense.Baron.leader(world.front)
+	)
 	if sortie != r.has("sortie_hp") or marshal != r.has("boss_squad"):
 		return false
 	if marshal:

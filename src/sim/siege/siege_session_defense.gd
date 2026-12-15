@@ -1,6 +1,7 @@
 extends RefCounted
 const Town = preload("res://src/sim/siege/siege_session_town.gd")
 
+const Baron = preload("res://src/sim/siege/siege_session_baron.gd")
 const Quay = preload("res://src/sim/siege/siege_session_quay.gd")
 const Orchard = preload("res://src/sim/siege/siege_session_orchard.gd")
 ## A defense imports the actual deployed day boundary, never an invented
@@ -25,6 +26,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 				and (
 					_empire_sortie(w)
 					or _empire_marshal(w)
+					or Baron.fits(w)
 					or Orchard.Horde.bank(w)
 					or _evacuation(w)
 					or Orchard.fits(w)
@@ -369,7 +371,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	if Town.first(w):
 		mode = 37
 	elif w.front != null:
-		if Orchard.Horde.bank(w):
+		if Baron.leader(w.front):
+			mode = 38
+		elif Orchard.Horde.bank(w):
 			mode = 36
 		elif d.hard and w.front.faction_id == "horde" and Orchard.company_profile(w):
 			mode = {26: 30, 27: 32, 28: 33, 29: 31, 30: 34, 31: 35}.get(d.escalation, 0)
