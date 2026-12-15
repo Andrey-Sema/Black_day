@@ -46,6 +46,8 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"tarn_orchards",
 			"silver_quay",
 			"river_ash",
+			"troll_causeway",
+			"saltbreak_pier",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -259,6 +261,19 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_pier_live_drill_company() -> void:
+	await _open(true, "saltbreak_pier")
+	await _campaign_checkpoint("Saltbreak Pier", 1365, 686)
+	scene.queue_free()
+
+
+func test_causeway_live_reserve_before_wheel() -> void:
+	await _open(true, "troll_causeway")
+	await _campaign_checkpoint("Troll Causeway", 4652, 360)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_river_live_after_retinues() -> void:
 	await _open(true, "river_ash")
 	await _campaign_checkpoint("River of Ash", 2661, 686)
@@ -358,6 +373,23 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Saltbreak Pier":
+		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0]))
+		for id: int in [15, 17]:
+			var captain := w.get_squad(id)
+			assert_eq(captain.def.id, &"drill_captain")
+			assert_eq(captain.escort_id, id - 1)
+			assert_eq(captain.escort_id, replayed.get_squad(id).escort_id)
+		assert_eq(w.commander.spent, replayed.commander.spent)
+		assert_eq(w.commander.west_spent, replayed.commander.west_spent)
+	if mission == "Troll Causeway":
+		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0]))
+		assert_eq(w.get_squad(14).escort_id, 13)
+		assert_eq(w.get_squad(16).escort_id, 15)
+		assert_eq(w.siege.get_machine(w.front.camp_id).hp, 225)
+		assert_eq(w.commander.ruses.reserve_at, 361)
+		assert_eq(w.commander.ruses.reserve_gold, 893)
+		assert_eq(w.commander.ruses.reserve_gold, replayed.commander.ruses.reserve_gold)
 	if mission == "River of Ash":
 		assert_eq(w.front.evacuated, 16)
 		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0, 1, 1]))

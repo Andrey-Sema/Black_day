@@ -40,17 +40,18 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		s.max_hp = capacity;
 	}
 	if (defense.sortie.enabled) {
-		// Iron Pass has three western gates, Chalk Port two. A river
-		// crossing does not open a new gate in a march ring.
-		if (front_gates != 2 || rear_gates != (water.coastal_river() ? 2 : 3) ||
-				gate != defense.rules.gate || (water.coastal_river() && gate != water.primary_gate())) return false;
+		// Neither the river crossing nor the ford opens an extra gate.
+		const bool ford = defense.evacuation.beasts;
+		const int west = ford ? 1 : water.coastal_river() ? 2 : 3;
+		if (front_gates != 2 || rear_gates != west || gate != defense.rules.gate ||
+				((ford || water.coastal_river()) && gate != water.primary_gate())) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
-	if (defense.veteran.enabled || defense.field_front()) {
+	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {
 		// A plain veteran fort can have one or two western gates. Match
 		// the authored ring, never a constant or a claimed packet count.
 		const bool rear = defense.evacuation.enabled ? rear_gates == (defense.evacuation.beasts ? (defense.company.enabled ? 1 : 2) : 3) : (rear_gates >= 1 && rear_gates <= 2);
-		if (front_gates != 2 || !rear || gate != defense.rules.gate) return false;
+		if (front_gates != 2 || !rear || (defense.gates && rear_gates != 2) || gate != defense.rules.gate) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (!map.west && water.river()) {

@@ -182,7 +182,7 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	const auto &main = map.back[size_t(lane)];
 	const auto &f = d.sortie;
 	const int64_t kinds[] = {d.faction_wave() ? f.line : int64_t(DefensePlan::SWORD),
-			d.faction_wave() ? f.special : int64_t(DefensePlan::ARCHER),d.faction_wave() ? (d.evacuation.enabled ? f.screen : f.line) : int64_t(DefensePlan::MILITIA)};
+			d.faction_wave() ? f.special : int64_t(DefensePlan::ARCHER),d.faction_wave() ? (f.screen >= 0 ? f.screen : f.line) : int64_t(DefensePlan::MILITIA)};
 	auto cost = [&](int64_t k) { return d.faction_wave() ? f.cost[size_t(k)] : r.troops[size_t(k)]; };
 	if (!main.open && main.standing) {
 		const auto support = std::min({cost(kinds[0]),cost(kinds[1]),cost(kinds[2])});
@@ -252,7 +252,7 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	dice[0] |= uint64_t(get(0,4294967295.0)) << 32;
 	for (size_t k = 0; k < 3; ++k) { cost[k] = get(1); hp[k] = get(1); }
 	for (auto &value : troops) value = get(1);
-	types = get(7,p[0] == 9 ? 26 : 25);
+	types = get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
 	for (auto &value : muster) value = get(0,double(types-1));
 	return ok && i == 90;
 }
@@ -352,9 +352,9 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		}
 		const int index = placed++;
 		const bool air = d.evacuation.beasts && kind == f.special;
-		double offset = d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
+		const double role = d.evacuation.beasts ? (air || kind == d.wight ? 45.0 : 0.0) :
 				(kind == f.special ? 155.0 : (d.evacuation.enabled || kind == d.wight ? 45.0 : 0.0));
-		double across = 0;
+		double offset = role, across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
 			// Role offset is added before the shared double-front fan.
 		} else if (shape == 1) {
@@ -383,7 +383,7 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 			if (shape == 11) {
 				if (index < 6) across *= 1.2;
 				else {
-					offset = (air ? 45 : (kind == f.special ? 155 : 0))+(index-3)*110;
+					offset = role+(index-3)*110; // SPADE tail keeps each role depth
 					across = (index%3 == 1 ? 150 : index%3 == 2 ? -150 : 0)*0.55;
 				}
 			}
@@ -395,11 +395,11 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		return true;
 	};
 	for (const auto kind : {f.line,f.special,f.flank}) hire(kind);
-	if (d.field_front() && (d.company.enabled || d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
+	if (!d.sortie.enabled && d.field_front() && (d.company.enabled || d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
 			observed[size_t(main)]*18 >= 135)) {
 		const auto &row = map.front[size_t(flank)];
 		const auto machine = row.gate ? RAM : LADDER;
-		const auto screen = d.evacuation.enabled ? f.screen : f.line;
+		const auto screen = f.screen >= 0 ? f.screen : f.line;
 		const auto charge = f.cost[size_t(screen)] + f.cost[size_t(f.special)] + (row.open ? 0 : d.rules.cost[machine]);
 		// EnemyDirector refuses incomplete flank groups.
 		if (spent+charge <= limit) {
@@ -507,7 +507,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
 	if (d.evacuation.enabled && !d.evacuation.beasts && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
-	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
+	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
@@ -573,7 +573,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		return two_front_shape(shape,index,depth,across);
 	};
 	int formed = 0;
-	if (d.veteran.enabled || d.field_front()) {
+	if (!d.sortie.enabled && (d.veteran.enabled || d.field_front())) {
 		std::vector<int64_t> counts(map.front.size());
 		int64_t seen = 0;
 		for (const auto &trap : w.traps) {

@@ -1,0 +1,139 @@
+extends TestCase
+## Day one of Saltbreak Pier, Oathbound company on a windy river port.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Recorder = preload("res://src/core/siege_checked_state.gd")
+const GEN := 33039
+
+
+func _story_profile(db: GameDB, mission: String) -> StoryProfile:
+	const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
+	var p := StoryProfile.new()
+	p.completed = PackedStringArray(Veteran.predecessors(mission))
+	if p.prepare(db, mission) == null:
+		return null
+	p = StoryCodec.decode(StoryCodec.encode(p), db)
+	if p == null or not CampaignBattle.begin(p.battle, false):
+		return null
+	return p
+
+
+func test_pier_gate_objective_and_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "saltbreak_pier")
+	var expected := _story_profile(db, "saltbreak_pier")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 46137)
+	assert_eq(d.escalation, 20)
+	assert_eq(w.siege.fortress.gates.size(), 4)
+	assert_eq(w.siege.incidents.barn_gold, 972)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "wind"
+	assert_eq(w.water.areas.size(), 3)
+	var saved := w.water.areas[0]
+	w.water.areas[0] = saved.grow(-1)
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.water.areas[0] = saved
+	w.front.objective = "evacuate"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.objective = "gates"
+	w.siege.incidents.barn_bandits = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_bandits = false
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Saltbreak Pier not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Saltbreak Pier mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.plan.kind, AttackPlan.Kind.PINCER)
+				assert_eq(d.main_section, 7)
+				assert_eq(d.spent, 10500)
+				assert_eq(d.west_spent, 3900)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(d.captain_kinds, [&"drill_captain", &"drill_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(17).escort_id, 16)
+				assert_eq(w.get_squad(43).lane_offset.x, 640.0)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.W)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(d.spent, 19870)
+				assert_eq(d.west_spent, 6870)
+				assert_eq(w.get_squad(93).lane_offset.x, 375.0)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1365)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("evacuated"))
+	assert_false(r.has("sortie_hp"))
+	# Do not accept a win with both eastern gates gone, even with the west intact.
+	var receipt := r.duplicate(true)
+	receipt.winner = 0
+	var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	for index: int in [9, 16]:
+		receipt.walls[index] = 0
+	for index: int in [53, 60]:
+		receipt.walls[index] = 1
+	assert_true(Day._fort(terminal, receipt))
+	assert_false(terminal.front.objective_met(terminal))
+	assert_false(Day.DefenseDay.restore(terminal, receipt, owner._types))
+	receipt.walls[16] = 1
+	assert_true(Day._fort(terminal, receipt))
+	assert_true(terminal.front.objective_met(terminal))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_pier_open_gate_reaches_third_wave() -> void:
+	# The independent run with this real order continued six ticks beyond
+	# the control's death to reach wave three. Keep a compact command replay.
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "saltbreak_pier")
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Saltbreak Pier gate order not admitted")
+		return
+	var owner := day.session
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	var order := SiegeCommand.create(1, SiegeCommand.Action.OPEN_GATE, 9)
+	var packet := preload("res://src/core/siege_live_orders.gd").encode(w, owner, order)
+	assert_eq(packet, PackedInt64Array([SiegeSession.Command.OPEN, 9]))
+	for tick in range(1, 1427):
+		if not owner.step(packet):
+			fail("Pier gate order refused at %d" % tick)
+			return
+		packet = PackedInt64Array()
+		if tick == 1371:
+			assert_eq(owner.frame().events, 1642)
+	assert_false(owner.step())
+	var result := owner.frame()
+	assert_eq(result.tick, 1426)
+	assert_eq(result.events, 1785)
+	assert_eq(result.winner, 1)
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))

@@ -192,11 +192,29 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
+	auto field_camp = [&]() {
+		if (q.gate < 0 || q.gate >= int64_t(map.front.size()) || !map.front[size_t(q.gate)].open) return false;
+		auto &m = w.machines.emplace_back();
+		m.key = {1,w.generation};
+		m.target_section = q.gate;
+		m.hp = count(100000,1);
+		const double x = read(100000,-100000), y = read(100000,-100000);
+		m.position = vec(x,y);
+		m.look = count(4294967295LL);
+		m.cover = read(10);
+		m.wood = count(1) != 0;
+		if (!ok || !map.bounds.has_point(m.position) ||
+				m.position != vec(map.x+map.half+118,map.front[size_t(q.gate)].middle())) return false;
+		d.engine_caps.push_back(m.hp);
+		return true;
+	};
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
-		const int tail = ford ? 7+8+15 : (d.company.enabled ? 6+12+6+2+17 : (d.evacuation.beasts ? 7+8 : 14+8));
+		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? 6+12+6+2+17+(d.gates ? 2 : 0) : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
+		} else if (d.gates) {
+			if (!water.coastal_river() || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
 		if (p.size()-at != 5+3+tail+d.wave_count) return false;
 		auto &barn = d.barn;
@@ -238,8 +256,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.company.enabled && d.evacuation.beasts) {
 			// Only one kind in the faction list. The captain stream is
 			// independent of combat; a different roll is not this slice.
-			if (sample%100 >= chance) return false;
-			d.company.count = 4;
+			const bool extra = sample%100 < chance;
+			if (extra == d.sortie.enabled) return false;
+			d.company.count = extra ? 4 : 2;
 			d.company.picks.fill(1);
 		} else if (d.company.enabled) {
 			auto &group = d.company;
@@ -250,9 +269,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Empire roster has *two* entries for drill captain.
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
-			// Other distributions need a rule for several concurrent
-			// drill focus sources. Never silently pick a single leader.
-			if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
+			if (d.gates) {
+				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;
+			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
 			// or a different pair still require a different contract.
@@ -357,6 +376,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
+		if (d.gates) {
+			w.combat.wind_max = read(200);
+			w.combat.wind_share = read(1);
+		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;
 		drill.gap = read(1000,1);
@@ -399,12 +422,17 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	} else if (d.evacuation.beasts) {
 		if (war || shield || n != (d.company.enabled ? 26 : 25) || d.wave_count != 3) return false;
 		auto &evac = d.evacuation;
-		evac.crossing = read(100000,1);
-		evac.required = count(16,1);
+		if (d.sortie.enabled) {
+			if (!field_camp()) return false;
+			w.combat.rain_misfire = read(1);
+		} else {
+			evac.crossing = read(100000,1);
+			evac.required = count(16,1);
+			if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165) return false;
+		}
 		evac.visibility = read(1,0.01);
 		evac.terror = count(10000,1);
-		if (evac.crossing <= map.rear+map.half+100 || evac.crossing >= map.x-map.half-165 ||
-				q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
+		if (q.gate < 1 || q.gate+1 >= int64_t(map.front.size())) return false;
 		d.dressing_period = count(10000,1);
 		d.veteran.sappers = count(8);
 		d.veteran.traps_per_sapper = count(100,1);
@@ -525,18 +553,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
 			front.cost[size_t(*kind)] = count(10000,1);
 		}
-		auto &m = w.machines.emplace_back();
-		m.key = {1,w.generation};
-		m.target_section = q.gate;
-		m.hp = count(100000,1);
-		const double x = read(100000,-100000), y = read(100000,-100000);
-		m.position = vec(x,y);
-		m.look = count(4294967295LL);
-		m.cover = read(10);
-		m.wood = count(1) != 0;
-		if (!ok || !map.bounds.has_point(m.position) ||
-				m.position != vec(map.x+map.half+118,map.front[size_t(q.gate)].middle())) return false;
-		d.engine_caps.push_back(m.hp);
+		if (!field_camp()) return false;
 		if (coast) {
 			d.veteran.reserve_percent = count(80,1);
 			d.veteran.reserve_delay = count(10000,1);
@@ -784,12 +801,19 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 	return true;
 }
 
-bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadline) const {
-	if (target<0) return false;
+bool NativeDefense::Split::triggered(const BattleState &w,double x,bool at_deadline) {
+	if (target < 0) return false;
+	bool marching = false;
 	for (auto i : soldiers) {
 		const auto &s = w.squads[i];
-		if (!s.routed && !s.members.empty() && (at_deadline || s.anchor.x<=x)) return true;
+		if (s.routed || s.members.empty()) continue;
+		// Flying detachments may turn with a column, never set its pace.
+		const auto &body = w.actors[size_t(s.members.front().id-1)];
+		if (w.definitions[size_t(body.def_id)].tags & BattleEvents::FLYER) continue;
+		marching = true;
+		if (at_deadline || s.anchor.x <= x) return true;
 	}
+	if (!marching) target = -1; // No head remains: finish without steering.
 	return false;
 }
 

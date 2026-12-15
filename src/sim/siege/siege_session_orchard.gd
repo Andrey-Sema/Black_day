@@ -10,6 +10,15 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 23:
+		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
+	if d.escalation == 20:
+		return (
+			f.faction_id == "empire"
+			and f.terrain == "port"
+			and f.layout == "river"
+			and f.objective == "gates"
+		)
 	if d.escalation == 22:
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "evacuate"
 	return (
@@ -20,25 +29,44 @@ static func company_profile(w: SimWorld) -> bool:
 	)
 
 
+static func windy_port(w: SimWorld) -> bool:
+	var f := w.front
+	var wall := w.siege.fortress
+	if f.terrain != "port" or f.layout != "river" or f.weather != "wind" or w.water == null:
+		return false
+	var expected := FrontWater.new(w.bounds)
+	var shore := w.bounds.position.y + w.bounds.size.y * Battlefront.PORT_DEPTH_SHARE
+	var x := Battlefront.PORT_X
+	expected.add_area(Rect2(x, shore, w.bounds.end.x - x, w.bounds.end.y - shore))
+	var r := w.db.rules.front
+	expected.add_band(
+		wall.x + r.river_near,
+		wall.x + r.river_far,
+		wall.segments[wall.gate_index].center(),
+		r.causeway_half
+	)
+	return w.water.areas == expected.areas
+
+
 static func fits(w: SimWorld) -> bool:
 	var f := w.front
 	var d := w.commander
 	var s := w.siege
 	return (
 		f.faction_id == "empire"
-		and f.objective == "hold"
+		and company_profile(w)
 		and not f.boss
-		and f.terrain == "plain"
-		and f.layout == "plain"
-		and f.weather == "clear"
+		and (
+			windy_port(w)
+			if f.objective == "gates"
+			else (f.layout == "plain" and f.weather == "clear" and w.water == null)
+		)
 		and not f.evac_started
 		and not f.evacuated
 		and f.camp_id == -1
-		and w.water == null
 		and w.opening == null
 		and w.morale.wounded_routes
 		and d.difficulty == AssaultDirector.Difficulty.OATHBOUND
-		and d.escalation == 30
 		and d.camp_day == 1
 		and d.wave_count == 3
 		and d.hard
@@ -66,6 +94,9 @@ static func fits(w: SimWorld) -> bool:
 
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
+	if w.front.objective == "gates":
+		out.append(w.db.rules.combat.wind_drift_max)
+		out.append(w.db.rules.combat.wind_drift_share)
 	var c := w.db.rules.captains
 	var t := w.db.rules.stratagems
 	var d := w.commander
@@ -111,26 +142,31 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
 	var river := w.front.faction_id == "beasts"
+	var count := 2 if w.front.objective in ["sortie", "gates"] else 4
 	var cooldowns: PackedInt32Array = []
 	if river:
 		if not p.get("company_cooldowns") is PackedInt32Array:
 			return false
 		cooldowns = p.company_cooldowns
-		if cooldowns.size() != (4 if d.waves else 0):
+		if cooldowns.size() != (count if d.waves else 0):
 			return false
 	if not d.waves:
 		return slots.is_empty()
-	if slots.size() != 12:
+	if slots.size() != 3 * count:
 		return false
 	var prev := 0
 	d.captain_assault = 0
 	d.captain_kinds.clear()
 	d.captain_waves.clear()
-	for i in 4:
+	for i in count:
 		var mode := slots[3 * i]
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
-		if (river and (mode != 1 or cooldowns[i] < 0)) or (not river and mode not in [0, 2]):
+		if (
+			(river and (mode != 1 or cooldowns[i] < 0))
+			or (not river and mode not in [0, 2])
+			or (w.front.objective == "gates" and mode != 0)
+		):
 			return false
 		var kind: StringName = [&"drill_captain", &"war_captain", &"shield_captain"][mode]
 		d.captain_kinds.append(kind)

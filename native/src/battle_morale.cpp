@@ -95,7 +95,8 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 			r.fit.push_back(factor);
 		}
 	}
-	if (data.size() < at + 10 || (data.size() - at) % 2) return false;
+	const bool chain = defense.company.enabled || defense.oathbound();
+	if (data.size() < at + 10 + int(chain) || (data.size() - at - int(chain)) % 2) return false;
 	for (int offset : {0,1,2}) if (data[at+offset] != std::floor(data[at+offset])) return false;
 	auto &hero = w.combat;
 	hero.hero_ward = int64_t(data[at++]);
@@ -112,6 +113,10 @@ bool NativeSiegeSession::Core::configure_morale(const F &data) {
 	r.volley_cap = int64_t(data[at++]);
 	r.undead_fear_pressure = int64_t(data[at++]);
 	r.fear_pressure = int64_t(data[at++]);
+	if (chain) {
+		if (at >= data.size() || data[at] < 0 || data[at] > 1) return false;
+		r.chain_share = data[at++];
+	}
 	if (r.barons) {
 		if (data.size() < at + 6 || data[at+1] <= 0 || data[at+3] > 200 ||
 				(data[at+4] != 0 && data[at+4] != 1)) return false;
@@ -389,7 +394,10 @@ void NativeSiegeSession::Core::leader_losses() {
 				const auto &d = w.definitions[size_t(w.actors[size_t(s.members.front().id - 1)].def_id)];
 				mourner = std::min(mourner,j);
 				const double factor = d.tags & BattleEvents::ELITE ? 0.7 : 1.0;
-				s.shock = std::min<int64_t>(55,s.shock + int64_t(std::round(double(r.leader_loss_shock)*factor)));
+				double blow = std::round(double(r.leader_loss_shock)*factor);
+				if (r.chain_share < 1 && defense.other_captain_near(w,s,fallen.squad_id))
+					blow = std::round(blow*r.chain_share);
+				s.shock = std::min<int64_t>(55,s.shock + int64_t(blow));
 			}
 		}
 		talk.note(mourner,NativeTalk::LEADER_DOWN);

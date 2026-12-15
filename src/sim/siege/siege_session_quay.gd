@@ -1,5 +1,5 @@
 extends RefCounted
-## Wild Host evacuations; no other terrain/objective combinations.
+## Wild Host shore and ford defenses. A sortie has no refugees.
 const TROOPS := [&"troll", &"wyvern", &"harpy", &"hill_giant"]
 
 
@@ -12,8 +12,32 @@ static func evacuation_kinds(front: Battlefront) -> Array:
 static func allowed(front: Battlefront, kind: StringName) -> bool:
 	return (
 		front != null
-		and front.objective == "evacuate"
+		and (
+			front.objective == "evacuate"
+			or (front.faction_id == "beasts" and front.objective == "sortie")
+		)
 		and (kind in [&"bone_guard", &"curse_mage"] or kind in evacuation_kinds(front))
+	)
+
+
+static func _entry(w: SimWorld, sortie: bool) -> bool:
+	var s := w.siege
+	var wall := s.fortress
+	var gate := wall.segments[wall.gate_index]
+	if not sortie:
+		return w.front.camp_id == -1 and s.machines.is_empty() and not gate.passable()
+	if w.front.camp_id != 1 or s.machines.size() != 1:
+		return false
+	var camp := s.machines[0]
+	return (
+		camp.id == w.front.camp_id
+		and camp.profile.id == &"field_camp"
+		and camp.active()
+		and camp.hp == camp.max_hp
+		and camp.target_section == gate.index
+		and gate.leaves_open
+		and gate.passable()
+		and camp.pos == wall.face(gate, 1, 118.0)
 	)
 
 
@@ -23,6 +47,7 @@ static func fits(w: SimWorld) -> bool:
 	var x := Battlefront.PORT_X
 	var expected := FrontWater.new(field)
 	var ford := w.commander.hard
+	var sortie := ford and w.front.objective == "sortie"
 	if ford:
 		var wall := w.siege.fortress
 		expected.add_band(
@@ -38,14 +63,14 @@ static func fits(w: SimWorld) -> bool:
 	var s := w.siege
 	return (
 		f.faction_id == "beasts"
-		and f.objective == "evacuate"
+		and (sortie or f.objective == "evacuate")
 		and not f.boss
 		and f.terrain == ("ford" if ford else "port")
 		and f.layout == "plain"
-		and f.weather == ("wind" if ford else "fog")
+		and f.weather == ("rain" if sortie else "wind" if ford else "fog")
 		and not f.evac_started
 		and not f.evacuated
-		and f.camp_id == -1
+		and _entry(w, sortie)
 		and w.water != null
 		and w.water.areas == expected.areas
 		and w.opening == null
@@ -56,19 +81,17 @@ static func fits(w: SimWorld) -> bool:
 				AssaultDirector.Difficulty.OATHBOUND if ford else AssaultDirector.Difficulty.VETERAN
 			)
 		)
-		and d.escalation == (22 if ford else 19)
+		and d.escalation == (23 if sortie else 22 if ford else 19)
 		and d.camp_day == 1
 		and d.wave_count == 3
 		and d.oaths == (AssaultDirector.HARD_OATHS if ford else 0)
 		and not d.raid
 		and d.intel == null
-		and s.machines.is_empty()
 		and s.works.towers.is_empty()
 		and s.works.walls.is_empty()
 		and s.incidents != null
 		and s.incidents.barn_gold > 0
 		and not s.incidents.barn_bandits
-		and not s.fortress.segments[s.fortress.gate_index].passable()
 		and f.faction["line"] == "troll"
 		and f.faction["screen"] == "hill_giant"
 		and f.faction["special"] == "wyvern"
@@ -82,11 +105,28 @@ static func fits(w: SimWorld) -> bool:
 static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
 	var d := world.commander
 	var r := world.db.rules
+	var sortie := world.front.objective == "sortie"
+	if sortie:
+		var camp := world.siege.machines[0]
+		out.append_array(
+			PackedFloat64Array(
+				[
+					camp.hp,
+					camp.pos.x,
+					camp.pos.y,
+					camp.profile.id.hash(),
+					camp.profile.cover,
+					int(camp.profile.wood),
+					r.weather.rain_misfire_chance
+				]
+			)
+		)
+	else:
+		out.append(world.siege.objective_x)
+		out.append(world.front.front_rules.evacuate_required)
 	out.append_array(
 		PackedFloat64Array(
 			[
-				world.siege.objective_x,
-				world.front.front_rules.evacuate_required,
 				world.front.visibility(),
 				r.traits.beasts_terror_pressure,
 				r.camp.infirmary_ticks,
@@ -115,8 +155,8 @@ static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat6
 					troops.find(&"war_captain"),
 					troops.find(&"wight"),
 					world.db.get_unit(&"wight").cost_gold,
-					r.combat.wind_drift_max,
-					r.combat.wind_drift_share,
+					0 if sortie else r.combat.wind_drift_max,
+					0 if sortie else r.combat.wind_drift_share,
 					r.stratagems.ruse_reserve_percent,
 					r.stratagems.ruse_reserve_ticks
 				]

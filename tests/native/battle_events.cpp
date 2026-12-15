@@ -660,6 +660,88 @@ static bool controls() {
 
 // The clean campaign opening does not guarantee casualties in the aura.
 // Check both radius edges, friend/foe, cooldown equality and officer death.
+bool chain_controls() {
+	// The dying officer cannot reduce his own loss. Only another
+	// paid, standing ally inside command range shares the blow.
+	BattleState w;
+	NativeDefense d;
+	w.squads.resize(3);
+	for (auto &s : w.squads) {
+		s.team = 1;
+		s.members.push_back({1,1});
+	}
+	d.company.enabled = true;
+	d.company.count = 2;
+	auto &other = w.squads[1], &observer = w.squads[2];
+	for (int i=0; i<2; ++i) {
+		d.company.slots[i].captain = i+1;
+		d.company.slots[i].reach = 20;
+	}
+	auto chain = [&]() { return d.other_captain_near(w,observer,1); };
+	other.anchor = {20,0};
+	if (!chain()) return false;
+	other.anchor = {21,0};
+	if (chain()) return false;
+	other.anchor = {0,0};
+	other.routed = true;
+	if (chain()) return false;
+	other.routed = false;
+	other.team = 0;
+	if (chain()) return false;
+	other.team = 1;
+	other.members.clear();
+	return !chain();
+}
+
+bool pier_controls() {
+	BattleState w;
+	NativeDefense d;
+	w.sections.resize(3);
+	w.sections[0].hp = 100; // intact eastern wall, not a gate
+	w.sections[1].front = false;
+	w.sections[1].hp = 100;
+	w.sections[1].flammable_gate = true;
+	w.sections[2].flammable_gate = true;
+	if (d.gate_survives(w)) return false;
+	w.sections[2].hp = 1;
+	w.sections[2].open_gate = true;
+	if (!d.gate_survives(w)) return false;
+
+	w.squads.resize(3);
+	for (int i=0;i<3;++i) {
+		auto &s = w.squads[size_t(i)];
+		s.team = 1;
+		s.key.id = i+1;
+		s.members.push_back({1,1});
+	}
+	d.company.enabled = true;
+	d.company.count = 2;
+	auto &first = w.squads[0], &last = w.squads[1];
+	d.company.slots[0].captain = 1;
+	d.company.slots[1].captain = 2;
+	d.drill.captain = 2;
+	d.drill.reach = 20;
+	int64_t targets[] = {17,21};
+	auto read = [&](size_t i) { return targets[i]; };
+	auto focus = [&]() { return d.drill_focus(w,w.squads[2],read); };
+	first.anchor = {-10,0};
+	last.anchor = {11,0};
+	if (focus() != 17 || d.drill_focus(w,first,read) != -1) return false;
+	last.anchor = {10,0};
+	if (focus() != 21) return false;
+	targets[1] = -1;
+	if (focus() != 17) return false;
+	targets[1] = 21;
+	last.routed = true;
+	if (focus() != 17) return false;
+	last.routed = false;
+	last.members.clear();
+	first.anchor = {-20,0};
+	if (focus() != 17) return false;
+	first.anchor = {-21,0};
+	return focus() == -1;
+}
+
 bool war_cry_controls() {
 	BattleState w;
 	w.squads.resize(5);
@@ -763,7 +845,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

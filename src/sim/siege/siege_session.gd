@@ -515,7 +515,10 @@ static func _launch(
 			sections.append(source.siege.fortress.segment(i).max_hp)
 	var layout := SiegeLayout.capture(source.siege)
 	var spellbook := Magic.encode(world)
-	var care := Care.encode(world, spawns, works)
+	var leader_chain := (
+		source.commander != null and source.commander.hard and not source.commander.raid
+	)
+	var care := Care.encode(world, spawns, works, leader_chain)
 	var guards := Garrison.encode(world, spawns, works.get("garrison", []))
 	var bare := source.siege.fortress.west_field or world.water != null or world.front != null
 	var batteries := works.duplicate()

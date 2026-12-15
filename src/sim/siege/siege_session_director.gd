@@ -47,7 +47,10 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
-	if world.front != null and world.front.objective == "evacuate":
+	if (
+		world.front != null
+		and (world.front.objective == "evacuate" or world.front.faction_id == "beasts")
+	):
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
 		return list
 	if world.front != null:
@@ -560,6 +563,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				)
 	elif world.front != null:
 		var troops := _troops(world)
+		if world.front.faction_id == "beasts":
+			SiegeSession.Defense.Quay.append(world, troops, out)
+			return out
 		if world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)
 			return out
