@@ -30,32 +30,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
-	elif (
-		mission
-		in [
-			"pale_bridge",
-			"needle_fort",
-			"bellfoundry",
-			"ash_citadel",
-			"torch_vale",
-			"brass_gate",
-			"daybreak",
-			"chalk_port",
-			"hushed_gates",
-			"bracken_rise",
-			"tarn_orchards",
-			"silver_quay",
-			"river_ash",
-			"troll_causeway",
-			"saltbreak_pier",
-			"harbor_refuge",
-			"tarn_bridge",
-			"floodgate_watch",
-			"ferrymen_bank",
-			"marrow_gate",
-			"drum_keep"
-		]
-	):
+	elif mission not in ["raven_keep", "iron_pass"]:
 		const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
 		scene._story.profile.completed = PackedStringArray(Veteran.predecessors(mission))
 	elif mission == "iron_pass":
@@ -265,6 +240,12 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_cargo_live_palisade() -> void:
+	await _open(true, "cargo_wall")
+	await _campaign_checkpoint("Cargo Wall", 1434, 700)
+	scene.queue_free()
+
+
 func test_ferry_live_barn_ride() -> void:
 	await _open(true, "ferrymen_bank")
 	await _campaign_checkpoint("Ferrymen Bank", 1838, 585)
@@ -427,6 +408,24 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Cargo Wall":
+		var body := w.get_unit(151)
+		assert_eq(body.pos, replayed.get_unit(151).pos)
+		assert_eq(w.front.layout_speed(body.pos), 0.45)
+		# Continue the actual saved replay across the inner edge while
+		# the native worker advances independently from the same tick.
+		sim.start(100)
+		for i in 100:
+			replayed.step()
+		while not sim.is_ready():
+			await tree.process_frame
+		await _frames(3)
+		assert_eq(w.cpp_ticks, 800)
+		assert_eq(w.get_unit(151).pos, replayed.get_unit(151).pos)
+		assert_true(w.get_unit(151).pos.x < 1200.0)
+		assert_eq(w.get_unit(151).hp, 355)
+		assert_eq(w.front.layout_speed(w.get_unit(151).pos), 1.0)
+		assert_eq(w.commander.captain_kinds, [&"shield_captain", &"drill_captain"])
 	if mission == "Ferrymen Bank":
 		assert_true(w.siege.incidents.barn_taken)
 		assert_eq(w.supplies.found_gold, 1004)

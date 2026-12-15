@@ -215,7 +215,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
 		} else if (d.gates || d.imperial_evacuation()) {
-			if (!((d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river()) || water.primary_gate() != q.gate) return false;
+			const bool valid = d.cargo ? water.palisade_port() :
+					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
+			if (!valid || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
 		// A bridge has no optional purse packet. Do not read captain RNG
 		// as a barn, or invent a zero-value objective at the origin.
@@ -274,7 +276,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Empire roster has *two* entries for drill captain.
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
-			if (d.bridge) {
+			if (d.bridge || d.cargo) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.gates) {
 				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;

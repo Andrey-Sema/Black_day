@@ -71,6 +71,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"tarn_orchards": 30,
 		"saltbreak_pier": 20,
 		"harbor_refuge": 21,
+		"cargo_wall": 24,
 		"tarn_bridge": 26,
 		"ferrymen_bank": 27,
 		"floodgate_watch": 29

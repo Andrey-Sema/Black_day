@@ -17,6 +17,13 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.layout == "river"
 			and f.objective == ("evacuate" if d.escalation == 27 else "gates")
 		)
+	if d.escalation == 24:
+		return (
+			f.faction_id == "empire"
+			and f.terrain == "port"
+			and f.layout == "double"
+			and f.objective == "gates"
+		)
 	if d.escalation == 23:
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
 	if d.escalation in [20, 21]:
@@ -73,6 +80,17 @@ static func _terrain(w: SimWorld) -> bool:
 			else "night" if w.commander.escalation == 29 else "rain"
 		)
 		return river_layout(w, weather, "ford")
+	if f.terrain == "port" and f.layout == "double":
+		var y := w.bounds.position.y + w.bounds.size.y * Battlefront.PORT_DEPTH_SHARE
+		var x := Battlefront.PORT_X
+		var expected := FrontWater.new(w.bounds)
+		expected.add_area(Rect2(x, y, w.bounds.end.x - x, w.bounds.end.y - y))
+		return (
+			f.weather == "wind"
+			and w.water != null
+			and w.water.areas.size() == 1
+			and w.water.areas == expected.areas
+		)
 	if f.terrain == "port":
 		return river_layout(w, "wind" if f.objective == "gates" else "fog")
 	return f.layout == "plain" and f.weather == "clear" and w.water == null
@@ -187,7 +205,9 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var slots: PackedInt32Array = p.company
 	var river := w.front.faction_id == "beasts"
 	var count := (
-		2 if w.front.objective == "sortie" or (not river and w.front.layout == "river") else 4
+		2
+		if w.front.objective == "sortie" or (not river and w.front.layout in ["river", "double"])
+		else 4
 	)
 	var cooldowns: PackedInt32Array = []
 	if river:
@@ -226,7 +246,14 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 			or (
 				not river
 				and w.front.terrain == "port"
-				and mode != (0 if w.front.objective == "gates" else 2)
+				and (
+					mode
+					!= (
+						2
+						if w.front.objective == "evacuate" or (d.escalation == 24 and i == 0)
+						else 0
+					)
+				)
 			)
 		):
 			return false

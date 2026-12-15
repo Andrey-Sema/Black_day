@@ -1,0 +1,130 @@
+extends TestCase
+## Day one of Cargo Wall, Oathbound company on a windy port with a double perimeter.
+const Day = preload("res://src/sim/siege/siege_session_day.gd")
+const Recorder = preload("res://src/core/siege_checked_state.gd")
+const GEN := 33039
+
+
+func _story_profile(db: GameDB, mission: String) -> StoryProfile:
+	const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
+	var p := StoryProfile.new()
+	p.completed = PackedStringArray(Veteran.predecessors(mission))
+	if p.prepare(db, mission) == null:
+		return null
+	p = StoryCodec.decode(StoryCodec.encode(p), db)
+	if p == null or not CampaignBattle.begin(p.battle, false):
+		return null
+	return p
+
+
+func test_cargo_gate_objective_and_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "cargo_wall")
+	var expected := _story_profile(db, "cargo_wall")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 47319)
+	assert_eq(d.escalation, 24)
+	assert_eq(w.siege.fortress.gates.size(), 4)
+	assert_eq(w.siege.incidents.barn_gold, 981)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.layout = "plain"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.layout = "double"
+	for pnt: Vector2 in [
+		Vector2(1310, 608),
+		Vector2(1310, 544),
+		Vector2(1310, 672),
+		Vector2(1288, 680),
+		Vector2(1332, 680)
+	]:
+		assert_eq(w.front.layout_speed(pnt), 1.0)
+	assert_eq(w.front.layout_speed(Vector2(1310, 673)), 0.45)
+	w.front.weather = "clear"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "wind"
+	assert_eq(w.water.areas.size(), 1)
+	var saved := w.water.areas[0]
+	w.water.areas[0] = saved.grow(-1)
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.water.areas[0] = saved
+	w.front.objective = "evacuate"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.objective = "gates"
+	w.siege.incidents.barn_bandits = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_bandits = false
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Cargo Wall not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Cargo Wall mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.plan.kind, AttackPlan.Kind.PINCER)
+				assert_eq(d.main_section, 7)
+				assert_eq(d.spent, 7230)
+				assert_eq(d.west_spent, 3900)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(d.captain_kinds, [&"shield_captain", &"drill_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(17).escort_id, 16)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.W)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.RESERVE)
+				assert_eq(d.spent, 13340)
+				assert_eq(d.west_spent, 6870)
+			690:
+				assert_eq(w.front.layout_speed(w.get_unit(151).pos), 0.45)
+				assert_eq(w.get_unit(151).hp, 365)
+			737:
+				assert_eq(w.front.layout_speed(w.get_unit(151).pos), 1.0)
+				assert_true(w.get_unit(151).pos.x < 1288)
+				assert_eq(w.get_unit(151).hp, 361)
+			800:
+				assert_true(w.get_unit(151).pos.x < 1200)
+				assert_eq(w.get_unit(151).hp, 355)
+			1371:
+				assert_eq(d.plan.kind, AttackPlan.Kind.CLOVER)
+				assert_eq(d.main_section, 9)
+				assert_eq(d.spent, 22015)
+				assert_eq(d.west_spent, 9840)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1434)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("evacuated"))
+	assert_false(r.has("sortie_hp"))
+	# Do not accept a win with both eastern gates gone, even with the west intact.
+	var receipt := r.duplicate(true)
+	receipt.winner = 0
+	var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	for index: int in [9, 16]:
+		receipt.walls[index] = 0
+	for index: int in [53, 60]:
+		receipt.walls[index] = 1
+	assert_true(Day._fort(terminal, receipt))
+	assert_false(terminal.front.objective_met(terminal))
+	assert_false(Day.DefenseDay.restore(terminal, receipt, owner._types))
+	receipt.walls[16] = 1
+	assert_true(Day._fort(terminal, receipt))
+	assert_true(terminal.front.objective_met(terminal))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
