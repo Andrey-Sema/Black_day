@@ -304,11 +304,13 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	var caps: PackedInt64Array = p.engine_caps
 	if caps.size() != w.siege.machines.size():
 		return false
+	w.siege.catapult_quota.fielded = 0
 	for i in caps.size():
 		var m := w.siege.machines[i]
 		if caps[i] <= 0 or m.hp < 0 or m.hp > caps[i]:
 			return false
 		m.max_hp = caps[i]
+		w.siege.catapult_quota.count(m.profile.id)
 	var gates: PackedInt64Array = p.gates
 	if gates.size() != 3 * w.siege.fortress.gates.size():
 		return false

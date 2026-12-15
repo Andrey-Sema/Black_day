@@ -60,10 +60,15 @@ struct NativeDefense {
 	// Optional input for Empire FactionWave, distinct from recruit doctrine.
 	struct Sortie {
 		bool enabled = false;
-		ExpeditionDanger west_losses;
 		int64_t line = -1, special = -1, flank = -1;
 		std::array<int64_t,25> cost{};
 	} sortie;
+	ExpeditionDanger west_losses;
+	struct Veteran {
+		bool enabled = false;
+		int64_t medic = -1, care = 0, smoke = 0, sappers = 0, traps_per_sapper = 0;
+		std::array<int64_t,6> flank_seed{};
+	} veteran;
 	struct Drill {
 		int64_t kind = -1, cost = 0, support = 0, captain = -1, escort = -1;
 		double gap = 0, reach = 0, pull = 1;

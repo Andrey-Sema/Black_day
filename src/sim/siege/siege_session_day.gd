@@ -37,6 +37,17 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		or source.rng_seed != CampaignBattle.scenario(state, db).rng_seed
 	):
 		return false
+	if rebuilt and state.story_id == "pale_bridge":
+		pilot = (
+			state.day == 1
+			and source.commander != null
+			and source.commander.escalation == 5
+			and source.front == null
+			and source.commander.difficulty == AssaultDirector.Difficulty.VETERAN
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 1
+		)
 	if rebuilt and state.story_id == "iron_pass":
 		pilot = (
 			state.day == 1

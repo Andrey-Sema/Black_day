@@ -682,7 +682,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		auto &r = defense.split;
 		const bool last = defense.waves < defense.wave_count && w.tick+1 >= defense.next;
 		if (r.triggered(w,map.x+defense.rules.turn,last)) {
-			const bool wheel = !defense.sortie.enabled && r.target == defense.rules.gate;
+			const bool wheel = !defense.difficulty && r.target == defense.rules.gate;
 			int group=0, engine=0;
 			for (auto i : r.soldiers) {
 				auto &order = orders[i].wave;
@@ -773,7 +773,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		a.still_ticks = traveled >= still * still ? 0 : std::min<int64_t>(200, a.still_ticks + 1);
 	}
 	if (expedition.imported || defense.active) danger.refresh(w,map.x);
-	if (defense.sortie.enabled) defense.sortie.west_losses.refresh_west_losses(w,map.rear);
+	if (defense.active && defense.difficulty) defense.west_losses.refresh_west_losses(w,map.rear);
 	if (!warfare()) {
 		w.aborted = true;
 		return false;

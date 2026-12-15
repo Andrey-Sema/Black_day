@@ -27,8 +27,8 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
 int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel,int64_t exclude = -1) {
-	if (exclude < 0) exclude = d.rules.gate;
-	const auto excluded_y = map.front[size_t(exclude)].middle();
+	if (exclude < 0 && !d.veteran.enabled) exclude = d.rules.gate;
+	const auto excluded_y = exclude >= 0 ? map.front[size_t(exclude)].middle() : 0.0;
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
 	double best = inf;
@@ -43,7 +43,7 @@ int64_t alternate(const NativeDefense &d,const BattleState &w,const Map &map,boo
 			const auto &tower = w.towers[j];
 			if (tower.hp <= 0) continue;
 			if (tower.section == int64_t(i)) weight += 150;
-			else if (d.sortie.enabled && tower.base_damage > 0 && tower.reach > 0) {
+			else if (d.difficulty && tower.base_damage > 0 && tower.reach > 0) {
 				const auto delta = vec(map.x+map.half+180,y)-tower.position;
 				if (tower.sector && delta.length_squared() >= 1 && delta.normalized().dot(tower.facing) < tower.arc_cos) continue;
 				pressure += std::clamp(1.0-delta.length()/(tower.reach*0.8),0.0,1.0)*100.0;
@@ -155,10 +155,10 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 			if (tower.section == base+i || tower.position.distance_to(s.center-vec(map.half+180,0)) <= tower.reach)
 				return false;
 		}
-		if (d.sortie.enabled) {
+		if (d.difficulty) {
 			const auto origin = entry(i,0,0);
 			const auto face = s.center - vec(map.half+160,0);
-			price += d.sortie.west_losses.price(origin,face,origin.distance_to(face));
+			price += d.west_losses.price(origin,face,origin.distance_to(face));
 		}
 		if (row.gate) price = price*0.55 + 20.0*double((base+i+d.waves+1)%2);
 		if (row.open || !row.standing) price *= 0.25;
@@ -199,7 +199,12 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 		const auto used = std::count_if(w.machines.begin(),w.machines.end(),[](const auto &m) {
 			return m.action == BattleMachine::LOB;
 		});
-		if (artillery >= 0 && (r.catapults<0 || used < r.catapults)) engine(DefensePlan::CATAPULT,artillery,limit-support);
+		// WestAssault runs after the eastern purchases. Those machines
+		// are still in this plan, not in w.machines, but use the same cap.
+		const auto paid = std::count_if(plan.entries.begin(),plan.entries.end(),[](const auto &e) {
+			return e.engine && e.kind == DefensePlan::CATAPULT;
+		});
+		if (artillery >= 0 && (r.catapults<0 || used+paid < r.catapults)) engine(DefensePlan::CATAPULT,artillery,limit-support);
 		if (!engine(main.gate ? DefensePlan::RAM : DefensePlan::LADDER,lane,limit-support)) {
 			for (auto index : {lane,lane-1,lane+1}) {
 				if (index < 0 || index >= count || map.back[size_t(index)].gate || !map.back[size_t(index)].standing) continue;
@@ -357,13 +362,13 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
-			(!d.sortie.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
+			(!d.sortie.enabled && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
 			d.oaths & 5 || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
 	const auto ploy = ruse(r,d.waves);
-	main = d.sortie.enabled ? alternate(d,w,map,true) : r.gate;
-	if (main < 0 || (d.sortie.enabled && ploy != 0 && ploy != 2)) return false;
+	main = (d.veteran.enabled || d.sortie.enabled) ? alternate(d,w,map,true) : r.gate;
+	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
 		// opposite the decoy and turns back to the real gate together.
@@ -402,12 +407,13 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	else if (opening || drill%5 == 4) {
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
-	} else if (drill%5 == 3 || (d.sortie.enabled && drill%5 == 0)) shape = 1;
+	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
 	else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
+	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 11))) return false;
 	if (!d.waves) purchases(*this,d);
 	else {
 		budget = d.budget;
@@ -448,6 +454,40 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
 		}
 	}
+	// EnemyAdaptation answers visible traps before the separate local
+	// lane escort. Unlike the escort, this purchase consumes a formation slot.
+	int formed = 0;
+	if (d.veteran.enabled) {
+		std::vector<int64_t> counts(map.front.size());
+		int64_t seen = 0;
+		for (const auto &trap : w.traps) {
+			if (!trap.hp || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear)) continue;
+			++seen;
+			++counts[size_t(&map.at(trap.position.y) - map.front.data())];
+		}
+		const auto hires = std::min(d.veteran.sappers,seen/d.veteran.traps_per_sapper);
+		if (hires > 1) return false; // multi-lane specialist rotation is separate
+		if (hires && spent+r.troops[SAPPER] <= limit) {
+			int64_t slot = r.gate, best = 0;
+			for (size_t i = 0; i < counts.size(); ++i) {
+				if (w.sections[i].hp <= 0 || counts[i] <= best) continue;
+				slot = int64_t(i);
+				best = counts[i];
+			}
+			++squads;
+			spent += r.troops[SAPPER];
+			if (slot == main) {
+				const double distance = 140+45+(shape==4 ? 121 : 0);
+				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0);
+				const auto point = vec(edge+60-900+8+distance-140,y);
+				entries.push_back({false,SAPPER,main,point,first+distance,0,-1,true});
+				++formed;
+			} else {
+				const auto at = vec(first+114,map.front[size_t(slot)].middle());
+				entries.push_back({false,SAPPER,slot,entry(at),at.x,0,-1});
+			}
+		}
+	}
 	// EnemyCaptains.deploy pays both prices or neither, before sappers.
 	if (!d.waves && d.drill.kind >= 0 && spent+r.troops[SWORD]+d.drill.cost <= limit) {
 		spent += r.troops[SWORD]+d.drill.cost;
@@ -457,7 +497,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		squads += 2;
 	}
 	for (const auto &trap : w.traps) {
-		if (trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
+		if ((d.veteran.enabled && !trap.hp) || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
 				trap.position.distance_squared_to(vec(first+130,gate.middle())) >= 310*310) continue;
 		if (spent+r.troops[SAPPER] <= limit) {
 			spent += r.troops[SAPPER];
@@ -483,14 +523,29 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
 			buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
 		}
-		int formed = 0;
-		for (auto kind : {SWORD,RONDASH,CROSSBOW,MILITIA}) {
-			if (spent+r.troops[kind] > limit) continue;
+		const int64_t regular[] = {SWORD,RONDASH,d.veteran.medic,CROSSBOW,MILITIA};
+		for (auto kind : regular) {
+			if (kind < 0) continue;
+			if (kind == CROSSBOW && d.veteran.enabled) {
+				// Check the affordability of the whole detachment. Stop
+				// rather than silently dropping an unimplemented flank or smoke.
+				if (d.veteran.flank_seed[size_t(d.waves)]%100 < r.split) {
+					const auto other = alternate(d,w,map,false,main);
+					if (other >= 0) {
+						const auto &row = map.front[size_t(other)];
+						const auto pack = r.troops[RONDASH]+r.troops[CROSSBOW]+(row.open ? 0 : r.cost[row.gate ? RAM : LADDER]);
+						if (spent+pack <= limit) return false;
+					}
+				}
+				if (d.waves && spent+d.veteran.smoke <= limit) return false;
+			}
+			const auto cost = kind == d.veteran.medic ? d.veteran.care : r.troops[size_t(kind)];
+			if (spent+cost > limit) continue;
 			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 6)) return false; // loose files
-			spent += r.troops[kind];
+			spent += cost;
 			// AttackPlan.place: at most four ranks are paid by this drill.
 			// A rondashier leads with a shield, ranged units stay 155px back.
-			double depth = 140+(kind == RONDASH ? 0 : kind == CROSSBOW ? 155 : 45), lateral = 0;
+			double depth = 140+(kind == RONDASH ? 0 : (kind == CROSSBOW || kind == d.veteran.medic) ? 155 : 45), lateral = 0;
 			if (shape==0) {
 				// AttackPlan.COLUMN uses the requested hire distance plus
 				// the role offset, and skips the common formation marker.

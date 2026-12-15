@@ -151,7 +151,8 @@ struct BattleMachine {
 	int64_t period = 0, damage = 0, tower_damage = 0, flight = 0, look = 0;
 	double speed = 0, reach = 0, march_speed = 1;
 	BattleKey aim;
-	godot::Vector2 goal;
+	godot::Vector2 goal, waypoint;
+	bool rolling_via = false;
 	bool ordered = false;
 	int64_t aim_moves = 0;
 	double march_x = 0;

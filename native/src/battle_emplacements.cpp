@@ -227,10 +227,12 @@ bool NativeSiegeSession::Core::warfare() {
 	BattleFire fire(structures);
 	BattleSiege siege(fire);
 	auto damage = [&](BattleKey key, int64_t amount) { return wall_damage(key, amount); };
-	BattleMarch column(siege, map);
+	BattleMarch column(siege, map, defense.active ? &danger : nullptr);
 	for (auto &m : w.machines) {
 		if (defense.active && m.bearers >= 0 && carried(m)) continue;
-		if (!column.advance(m, damage)) return false;
+		if (!column.advance(m, damage) || w.aborted) return false;
+		// The next engine in the same tick must see this new gap.
+		if (column.removed_turret() && !turret_obstacles(false)) return false;
 	}
 	const auto cap = [](const Tower &t) { return t.max_hp; };
 	for (auto &t : w.towers) {

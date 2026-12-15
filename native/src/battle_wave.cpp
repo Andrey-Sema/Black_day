@@ -2,6 +2,7 @@
 #include "battle_events.hpp"
 #include "battle_ring.hpp"
 #include "battle_queue.hpp"
+#include <limits>
 
 namespace blackday {
 using siege_shadow::vec;
@@ -181,10 +182,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
-	if (d.sortie.enabled) {
+	if (d.sortie.enabled || d.veteran.enabled) {
 		// Roll from the independent captain stream; unsupported officer
 		// composition must fail before the owner is allowed a first tick.
-		if (p.size()-at != 15 || q.gate >= int64_t(map.front.size()) || !map.front[size_t(q.gate)].open) return false;
+		if (p.size()-at < 3 || q.gate >= int64_t(map.front.size())) return false;
 		uint64_t dice = uint64_t(count(4294967295LL));
 		dice |= uint64_t(count(4294967295LL))<<32;
 		const auto chance = count(100);
@@ -192,6 +193,20 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		do sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
 		while (sample < (0u-100u)%100u);
 		if (sample%100 < chance) return false;
+	}
+	if (d.veteran.enabled) {
+		if (p.size()-at != 5+d.wave_count || d.wave_count != 3 || d.oaths || d.day != 1) return false;
+		auto &v = d.veteran;
+		v.medic = count(n-1,P::ARCHER+1);
+		v.care = count(10000,1);
+		v.smoke = count(10000,1);
+		v.sappers = count(8);
+		v.traps_per_sapper = count(100,1);
+		for (int64_t i = 0; i < d.wave_count; ++i) v.flank_seed[size_t(i)] = count(4294967295LL);
+		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
+		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
+	} else if (d.sortie.enabled) {
+		if (p.size()-at != 12 || !map.front[size_t(q.gate)].open) return false;
 		auto &front = d.sortie;
 		for (auto *kind : {&front.line,&front.special,&front.flank}) {
 			*kind = count(n-1,P::ARCHER+1);
@@ -347,6 +362,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		if (tracked) d.split.soldiers.push_back(w.squads.size()-1);
 		s.spirit.initial = stats.size;
 		s.spirit.baseline = type.morale;
+		if (e.kind == d.veteran.medic) s.spirit.role = BattleSpirit::MEDIC;
 		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;
@@ -449,6 +465,30 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		}
 		if (target) {
 			move_anchor(i,target->position,8);
+			return;
+		}
+	}
+	// AssaultDirector._infantry_screen: follow the nearest non-ranged
+	// infantry of the same lane, not the closest wounded ally. Ties use
+	// squad order. Selection is only on a decision, before arrival.
+	if (decide && !march.formed && !rear && s.wall_section < 0 && s.anchor.x >= map.x &&
+			s.spirit.role == BattleSpirit::MEDIC) {
+		double nearest = std::numeric_limits<double>::infinity();
+		size_t escort = w.squads.size();
+		for (size_t j = 0; j < w.squads.size(); ++j) {
+			const auto &line = w.squads[j];
+			if (line.team != s.team || line.routed || line.members.empty() || orders[j].wave.lane != march.lane ||
+					line.spirit.role == BattleSpirit::MEDIC) continue;
+			const auto type = w.actors[size_t(line.members.front().id - 1)].def_id;
+			const auto tags = w.definitions[size_t(type)].tags;
+			if (!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::RANGED)) continue;
+			const auto gap = s.anchor.distance_squared_to(line.anchor);
+			if (gap >= nearest) continue;
+			nearest = gap;
+			escort = j;
+		}
+		if (escort < w.squads.size() && w.squads[escort].anchor.x > map.x+65) {
+			move_anchor(i,w.squads[escort].anchor+vec(70,0),24);
 			return;
 		}
 	}
