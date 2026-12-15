@@ -118,7 +118,7 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		assert_true(sim.live == null)
 		return
 	if sim.live == null:
-		fail(mission + " not admitted")
+		fail("%s not admitted: %s" % [mission, SimRoute.refusal(w, true)])
 		return
 	var start := SimPathProbe.sample(w)
 	if mission == "Ferrymen Bank":
