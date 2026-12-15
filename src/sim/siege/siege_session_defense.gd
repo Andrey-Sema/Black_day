@@ -160,7 +160,7 @@ static func _veteran(w: SimWorld) -> bool:
 		and w.opening == null
 		and d.difficulty == AssaultDirector.Difficulty.VETERAN
 		and d.camp_day == 1
-		and d.escalation == 5
+		and d.escalation in [5, 11]
 		and not d.raid
 		and not d.oaths
 		and d.intel == null

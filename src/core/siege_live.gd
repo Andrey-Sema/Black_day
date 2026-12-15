@@ -69,7 +69,8 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"white_mill",
 				"salt_road",
 				"iron_pass",
-				"pale_bridge"
+				"pale_bridge",
+				"needle_fort"
 			]
 		)
 		or not w.db.story.nodes.has(state.story_id)

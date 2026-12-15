@@ -413,7 +413,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		shape = drill_table[drill%4];
 	}
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
-	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 11))) return false;
+	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11))) return false;
 	if (!d.waves) purchases(*this,d);
 	else {
 		budget = d.budget;
@@ -559,6 +559,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			} else if (shape==6) {
 				if (formed || kind == RONDASH) return false;
 				depth = kind==MILITIA ? 250 : 140;
+			} else if (shape==9 && formed>=5) {
+				depth += (formed-4)*110;
+				lateral = (formed%2)*150*0.6;
 			} else if (shape==3) {
 				depth += formed*110*0.6;
 				lateral = (formed-2)*150*0.7;
