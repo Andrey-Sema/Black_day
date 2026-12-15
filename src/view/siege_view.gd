@@ -28,10 +28,12 @@ static func terrain(
 	var faction := CampArt.faction_for(world)
 	var wall := siege.fortress
 	var look := WallGrowth.look_of(world)
+	var probe_t := Time.get_ticks_usec()
 	StonewatchStructures.rampart_shadows(canvas, wall, light)
 	for tower: SiegeTower in siege.towers.values():
 		var foot := MarchFortress.tower_foot(siege, tower.site)
 		TowerArt.cast(canvas, foot, tower, light, TowerArt.module_width(siege, tower))
+	probe_t = DrawProbe.part(&"t_shadows", probe_t)
 	var events := siege.castle_events
 	if events != null:
 		_relief_convoys(canvas, world, events, true, light)
@@ -44,17 +46,22 @@ static func terrain(
 		_ring_sections(canvas, siege, false, tick, palette, light, masonry, look, doors, opened)
 	if events != null:
 		_relief_convoys(canvas, world, events, false, light)
+	probe_t = DrawProbe.part(&"t_far_ring", probe_t)
 	CitadelBuildings.courtyard(canvas, siege, plots, tick, light)
+	probe_t = DrawProbe.part(&"t_courtyard", probe_t)
 	for trap: SiegeTrap in siege.traps.values():
 		_trap(canvas, trap, tick, frozen, light)
 	for trap in siege.works.traps:
 		_trap(canvas, trap, tick, frozen, light)
+	probe_t = DrawProbe.part(&"t_traps", probe_t)
 	FieldWorksArt.paint(canvas, siege, light)
+	probe_t = DrawProbe.part(&"t_fieldworks", probe_t)
 	if wall.ring == null:
 		MarchFortress.galleries(canvas, wall, light)
 	# The near section covers the south end of the gate in the battle projection.
 	for section in wall.segments:
 		_wall(canvas, siege, section, tick, palette, light, masonry, look)
+	probe_t = DrawProbe.part(&"t_walls", probe_t)
 	if wall.ring != null:
 		# The castle's flanking and corner towers (CastleDress): the far flanks stand behind the
 		# near curtain, the near ones over it. A corner tower stands over its corner's closure;
@@ -72,11 +79,13 @@ static func terrain(
 		CastleDress.paint(canvas, siege, true, tick, palette.x, light, postern)
 		if not world.attacker_controlled:
 			CastleDress.mark_ruins(canvas, siege.ring_turrets)
+	probe_t = DrawProbe.part(&"t_near_ring_dress", probe_t)
 	for section in wall.segments:
 		if section.gate:
 			var center := BattleSpace.project(wall.center(section), wall.height)
 			_section_status(canvas, section, center)
 	_paint_opening(canvas, world, light)
+	probe_t = DrawProbe.part(&"t_status_opening", probe_t)
 	_powder(canvas, siege, tick, store_rank)
 	if siege.incidents != null and siege.incidents.king_arrived:
 		var x := siege.keep.line_x
@@ -88,6 +97,7 @@ static func terrain(
 			9.0
 		)
 
+	probe_t = DrawProbe.part(&"t_powder_king", probe_t)
 	EnemyCampArt.paint_stakes(canvas, world.camp, faction, light)
 	for machine in siege.machines:
 		if machine.expedition_work != &"":
@@ -96,6 +106,7 @@ static func terrain(
 			)
 	for machine in siege.machines:
 		_machine(canvas, world, machine, faction, light)
+	DrawProbe.part(&"t_camp_machines", probe_t)
 
 
 static func _relief_convoys(

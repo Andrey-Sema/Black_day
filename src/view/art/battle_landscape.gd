@@ -18,13 +18,16 @@ static func paint_scene(
 	masonry: int,
 	store_rank: int = 1
 ) -> void:
+	var probe_t := Time.get_ticks_usec()
 	if world.siege == null:
 		paint(canvas, camera, world.bounds)
 	FrontArt.ground(canvas, world)
+	probe_t = DrawProbe.part(&"front_ground", probe_t)
 	if world.siege != null:
 		var frozen := world.front != null and world.front.weather == "winter"
 		var light := BattleLight.at(world.front)
 		CitadelCourt.paint(canvas, world, palette.x, light)
+		probe_t = DrawProbe.part(&"citadel_court", probe_t)
 		SiegeView.terrain(canvas, world, palette, frozen, light, plots, masonry, store_rank)
 
 

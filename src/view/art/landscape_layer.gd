@@ -130,7 +130,9 @@ func _probe_draw() -> void:
 		WallDoors.open = _doors_open
 		CitadelBuildings.keep_rank = DataConvert.to_int(_buildings.get("castle"), 0)
 		CastleDress.act = _castle
+		var probe_t := Time.get_ticks_usec()
 		BattleLandscape.paint_scene(self, _camera, _world, _palette, plots, _masonry, store)
+		DrawProbe.part(&"paint_scene", probe_t)
 		CastleDress.act = 0
 		MarchFortress.cover = Color.TRANSPARENT
 		WallDoors.open = false

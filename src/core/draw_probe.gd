@@ -50,6 +50,20 @@ static func add(slot: int, started: int) -> void:
 	usec[slot] += Time.get_ticks_usec() - started
 
 
+## Named sub-parts (usec and calls) summed over the whole traced window.
+static var parts: Dictionary[StringName, int] = {}
+static var part_calls: Dictionary[StringName, int] = {}
+
+
+## Adds the time since [param started] to [param key]; returns now, the next part's start.
+static func part(key: StringName, started: int) -> int:
+	var now := Time.get_ticks_usec()
+	if enabled:
+		parts[key] = parts.get(key, 0) + now - started
+		part_calls[key] = part_calls.get(key, 0) + 1
+	return now
+
+
 static func take() -> PackedInt64Array:
 	var out := usec.duplicate()
 	if out.size() != Slot.size():

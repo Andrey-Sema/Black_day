@@ -421,6 +421,8 @@ func _end_battle(world: SimWorld, over: bool) -> void:
 		history.tracing = false
 		DrawProbe.enabled = false
 		_report.trace_rows = history.trace_rows.duplicate()
+		_report.meta["draw_parts_us"] = DrawProbe.parts.duplicate()
+		_report.meta["draw_part_calls"] = DrawProbe.part_calls.duplicate()
 		history.trace_rows.clear()
 	_close()
 	if config.stop_after_battle:
