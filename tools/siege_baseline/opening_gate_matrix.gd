@@ -96,6 +96,8 @@ func _initialize() -> void:
 		missions.append_array(["ash_citadel", "bellfoundry"])
 	elif args == PackedStringArray(["--include-ash"]):
 		missions.append("ash_citadel")
+	elif args == PackedStringArray(["--pier-only"]):
+		missions.assign(["saltbreak_pier"])
 	elif args == PackedStringArray(["--troll-only"]):
 		missions.assign(["troll_causeway"])
 	elif args == PackedStringArray(["--ash-only"]):
