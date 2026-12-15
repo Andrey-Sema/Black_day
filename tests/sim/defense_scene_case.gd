@@ -185,6 +185,24 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			for id: int in [15, 17, 59, 61]:
 				assert_eq(world.get_squad(id).escort_id, id - 1)
 				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+	if mission == "Crown Gate":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.visibility(), 0.71)
+			assert_eq(world.commander.spent, 6015)
+			assert_eq(world.siege.fortress.segment(56).hp, 0)
+			assert_true(world.front.objective_met(world))
+			for id: int in [15, 17, 36, 38]:
+				assert_eq(world.get_squad(id).escort_id, id - 1)
+				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+			assert_eq(world.front.layout_speed(world.get_unit(76).pos), 0.45)
+			assert_eq(world.get_unit(76).pos, replayed.get_unit(76).pos)
+		sim.start(160)
+		sim.collect()
+		await _frames(1)
+		for tick in 160:
+			replayed.step()
+		assert_eq(w.front.layout_speed(w.get_unit(76).pos), 1.0)
+		assert_eq(w.get_unit(76).pos, replayed.get_unit(76).pos)
 	if mission == "The Drowned Road":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.raised, 0)

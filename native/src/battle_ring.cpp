@@ -52,7 +52,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 		// A plain veteran fort can have one or two western gates. Match
 		// the authored ring, never a constant or a claimed packet count.
 		const int west = defense.barons() ? 3 : (defense.evacuation.beasts && defense.company.enabled ? 1 : 2);
-		const bool rear = defense.hollow ? rear_gates == 3 :
+		const bool rear = defense.hollow ? rear_gates == (defense.crown ? 1 : 3) :
 				(defense.gates || defense.sworn_marshal()) ? rear_gates == 2 :
 				defense.evacuation.enabled ? rear_gates == west : (rear_gates >= 1 && rear_gates <= 2);
 		if (front_gates != 2 || !rear || gate != defense.rules.gate) return false;
