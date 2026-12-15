@@ -282,7 +282,7 @@ bool NativeSiegeSession::Core::move_anchor(size_t i, godot::Vector2 point, doubl
 	if (wild) factor *= morale.wild_pace;
 	else if (!transit) factor *= 1.0 - 0.5 * clip((scatter - 15.0) / 15.0, 0.0, 1.0);
 	if (engaged) factor *= 0.4;
-	if (!flies) factor *= water.speed(s.anchor);
+	if (!airborne(a)) factor *= water.speed(s.anchor);
 	const double travel = std::min(d.speed * (formation_speed(i,d) * orders[i].wave.pace) * factor / 20.0, distance - stop);
 	const auto request = (s.anchor + delta / real_t(distance) * real_t(travel)).clamp(
 			map.bounds.position, map.bounds.get_end());

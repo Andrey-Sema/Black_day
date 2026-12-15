@@ -575,13 +575,15 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
 	if (c.defense.hollow) values.push_back(c.front_abilities.raised);
-	if (c.front_abilities.tunnel_ticks || c.defense.barons()) {
+	if (!c.defense.horde && (c.front_abilities.tunnel_ticks || c.defense.barons())) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {
 			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});
 			if (n.kind == BattleNotice::RAISED) put({2, 0});
 		}
 		values.push_back(0);
+	}
+	if (c.front_abilities.tunnel_ticks || c.defense.barons()) {
 		for (size_t i=0;i<w.squads.size();++i) if (!w.squads[i].members.empty())
 			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
 	}

@@ -185,6 +185,27 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			for id: int in [15, 17, 59, 61]:
 				assert_eq(world.get_squad(id).escort_id, id - 1)
 				assert_eq(world.get_squad(id).anchor, replayed.get_squad(id).anchor)
+	if mission == "Dawn Outwork":
+		for at: int in [1340, 1459, 1460, 1500]:
+			if w.tick < at:
+				sim.start(at - w.tick)
+				sim.collect()
+				await _frames(1)
+				for tick in range(replayed.tick, at):
+					replayed.step()
+			for world: SimWorld in [w, replayed]:
+				var digger := world.get_squad(26)
+				assert_eq(digger.assault_lane, 11)
+				assert_eq(digger.tunnel_ready, 1460)
+				assert_eq(digger.tunnel_open, at >= 1460)
+				assert_eq(digger.anchor, replayed.get_squad(26).anchor)
+				assert_eq(world.get_squad(72).assault_lane, 5)
+				assert_eq(world.get_squad(72).tunnel_ready, 0)
+			if at == 1340:
+				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+				assert_empty(sim.live.take_display(w))
+				assert_eq(w.siege.notices.count(["Tunnel detected at section %d", [12]]), 1)
+		assert_true(w.get_squad(26).anchor.x < 1170.0)
 	if mission == "Crown Gate":
 		for world: SimWorld in [w, replayed]:
 			assert_eq(world.front.visibility(), 0.71)

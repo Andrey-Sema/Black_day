@@ -112,6 +112,16 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
+	if rebuilt and state.story_id == "dawn_outwork":
+		pilot = (
+			state.day == 1
+			and source.front != null
+			and source.front.faction_id == "horde"
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 9
+		)
 	var hollow := {
 		"silt_well": 35,
 		"fen_lantern": 33,
