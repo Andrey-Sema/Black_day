@@ -37,5 +37,10 @@ func _initialize() -> void:
 	file.store_string(StoryCodec.encode(profile) + "\n")
 	file.close()
 	var state := profile.battle
-	print("%s: %s, day %d of %d, phase %d" % [out, state.story_id, state.day, state.duration, state.phase])
+	print(
+		(
+			"%s: %s, day %d of %d, phase %d"
+			% [out, state.story_id, state.day, state.duration, state.phase]
+		)
+	)
 	quit()
