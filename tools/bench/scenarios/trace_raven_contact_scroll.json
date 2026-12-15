@@ -1,0 +1,130 @@
+{
+  "battle": {
+    "measure_s": 45.0,
+    "skip_speed": 1,
+    "skip_to_tick": 300,
+    "speed": 1.0,
+    "warmup_s": 5.0
+  },
+  "camera": {
+    "keys": [
+      [
+        0.0,
+        -700.0,
+        0.0,
+        0.72
+      ],
+      [
+        2.0,
+        700.0,
+        0.0,
+        0.72
+      ],
+      [
+        4.0,
+        -700.0,
+        0.0,
+        0.72
+      ]
+    ],
+    "loop_s": 4.0
+  },
+  "day_change": {
+    "dawn_s": 15.0,
+    "night_s": 3.0,
+    "switch_max_s": 120.0
+  },
+  "finish": {
+    "max_s": 900.0,
+    "speed": 3.0
+  },
+  "journal": {
+    "orders": [
+      {
+        "operation": 0,
+        "profile": "",
+        "squad_ids": [],
+        "target": 9,
+        "tick": 2,
+        "type": "siege"
+      },
+      {
+        "operation": 0,
+        "profile": "",
+        "squad_ids": [],
+        "target": 52,
+        "tick": 3,
+        "type": "siege"
+      },
+      {
+        "operation": 3,
+        "profile": "",
+        "squad_ids": [],
+        "target": 9,
+        "tick": 7,
+        "type": "siege"
+      },
+      {
+        "operation": 3,
+        "profile": "",
+        "squad_ids": [],
+        "target": 52,
+        "tick": 8,
+        "type": "siege"
+      },
+      {
+        "operation": 2,
+        "profile": "",
+        "squad_ids": [],
+        "target": 9,
+        "tick": 13,
+        "type": "siege"
+      },
+      {
+        "operation": 2,
+        "profile": "",
+        "squad_ids": [],
+        "target": 52,
+        "tick": 14,
+        "type": "siege"
+      },
+      {
+        "operation": 1,
+        "profile": "",
+        "squad_ids": [],
+        "target": 9,
+        "tick": 18,
+        "type": "siege"
+      },
+      {
+        "operation": 1,
+        "profile": "",
+        "squad_ids": [],
+        "target": 52,
+        "tick": 19,
+        "type": "siege"
+      }
+    ],
+    "seed": 1026
+  },
+  "max_s": 2400.0,
+  "name": "trace_raven_contact_scroll",
+  "save": "../saves/raven_keep_day1.json",
+  "schema": 1.0,
+  "settings": {
+    "ground_detail": 0.0,
+    "interface_scale": 1.0,
+    "language": "ru",
+    "talk_intensity": 2.0
+  },
+  "window": [
+    1920.0,
+    1080.0
+  ],
+  "measure": {
+    "fullscreen": true,
+    "camera_clock": "wall",
+    "stop_after_battle": true,
+    "trace": true
+  }
+}

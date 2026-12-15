@@ -88,6 +88,12 @@ func _seen() -> Rect2:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.COUNTRY_LIFE, probe_at)
+
+
+func _probe_draw() -> void:
 	if _plan == null:
 		return
 	_view = _seen()

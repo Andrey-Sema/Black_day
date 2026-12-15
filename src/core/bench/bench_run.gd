@@ -194,8 +194,15 @@ func _begin() -> void:
 	_begun = Time.get_ticks_usec()
 	if not _qa_headless:
 		var window := get_window()
-		window.mode = Window.MODE_WINDOWED
-		window.size = config.window
+		if config.fullscreen:
+			window.mode = Window.MODE_FULLSCREEN
+		else:
+			window.mode = Window.MODE_WINDOWED
+			window.size = config.window
+		if config.trace:
+			var late: Node = preload("res://src/core/bench/bench_late_mark.gd").new()
+			late.name = "BenchLateMark"
+			_session.add_child(late)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
 		RenderingServer.frame_post_draw.connect(_on_post_draw)
@@ -384,6 +391,13 @@ func _start_battle(world: SimWorld) -> void:
 	_enter(State.BATTLE, config.battle_speed)
 	_open(BenchSegment.BATTLE, "battle", config.battle_speed)
 	_segment.start_tick = world.tick
+	_segment.notes["unix_start"] = snappedf(Time.get_unix_time_from_system(), 0.001)
+	var history := _session._review.frame_history
+	if config.trace and history != null:
+		DrawProbe.enabled = true
+		DrawProbe.take()
+		history.trace_rows.clear()
+		history.tracing = true
 	_segment.notes["checksum"] = str(world.checksum())
 	_probe_first = SimPathProbe.sample(world)
 
@@ -401,7 +415,17 @@ func _end_battle(world: SimWorld, over: bool) -> void:
 			_fail("headless QA did not observe a complete C++ window")
 			return
 	_segment.notes["ended_early"] = over
+	_segment.notes["unix_end"] = snappedf(Time.get_unix_time_from_system(), 0.001)
+	var history := _session._review.frame_history
+	if config.trace and history != null:
+		history.tracing = false
+		DrawProbe.enabled = false
+		_report.trace_rows = history.trace_rows.duplicate()
+		history.trace_rows.clear()
 	_close()
+	if config.stop_after_battle:
+		_done()
+		return
 	if over:
 		_settle(Time.get_ticks_usec())
 	else:
@@ -518,7 +542,11 @@ func _place_camera(now: int) -> void:
 		return
 	var measured := _segment != null and _segment.kind != BenchSegment.OTHER
 	var elapsed := (now - _segment_start) / 1_000_000.0 if measured else 0.0
-	if state == State.BATTLE and not config.journal.commands.is_empty():
+	if (
+		state == State.BATTLE
+		and not config.journal.commands.is_empty()
+		and not config.camera_wall_clock
+	):
 		# The same pose at the same completed tick, even when a job overruns.
 		elapsed = (
 			maxi(0, _segment.end_tick - _battle_from) / (SimWorld.TICK_RATE * config.battle_speed)

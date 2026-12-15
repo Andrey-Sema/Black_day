@@ -347,6 +347,12 @@ func pointer_reservations() -> Array[Rect2]:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.TUTORIAL, probe_at)
+
+
+func _probe_draw() -> void:
 	if target.x < 0.0:
 		return
 	var point := get_global_transform_with_canvas().affine_inverse() * target

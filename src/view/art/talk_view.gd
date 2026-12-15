@@ -239,6 +239,12 @@ func voice_of(squad_id: int) -> VoiceCatalog.Voice:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.TALK, probe_at)
+
+
+func _probe_draw() -> void:
 	if bubbles.is_empty():
 		return
 	var canvas := get_global_transform_with_canvas()

@@ -147,6 +147,12 @@ var _frame_zoom: float = 0.0
 var _frame_area := Vector2.ZERO
 var _frame_drawn: int = 0
 var _frame_calls: int = 0
+## Measurement only (docs/performance/FRAME_TRACE.md): one row per frame while tracing.
+var tracing: bool = false
+var trace_rows: Array[PackedInt64Array] = []
+var _trace_pose := PackedInt64Array([0, 0, 0, 0])
+var _trace_handover: int = -1
+var _trace_job_ticks: int = 0
 
 
 func _init() -> void:
@@ -165,6 +171,8 @@ func observe(now_usec: int) -> void:
 	_last_usec = now_usec
 	_stage_start = now_usec
 	_parts.fill(0)
+	_trace_handover = -1
+	_trace_job_ticks = 0
 	_pre_draw = 0
 	_post_draw = 0
 	_signals = 0
@@ -263,6 +271,8 @@ func _frame(usec: int) -> void:
 		and _post_draw <= _last_usec + usec
 	)
 	b.measured += measured
+	if tracing:
+		_trace(usec, valid)
 	if valid:
 		b.spans += 1
 		b.to_pre += _pre_draw - _stage_start
@@ -421,6 +431,18 @@ func observe_render(viewport: RID, ground: RID = RID()) -> void:
 
 func observe_render_times(cpu_ms: float, gpu_ms: float) -> void:
 	_current.root.add(cpu_ms, gpu_ms)
+	if tracing and not trace_rows.is_empty():
+		var row := trace_rows[trace_rows.size() - 1]
+		row[TraceColumn.RENDER_CPU] = roundi(cpu_ms * 1000.0)
+		row[TraceColumn.RENDER_GPU] = roundi(gpu_ms * 1000.0)
+
+
+## Camera centre, zoom and interpolation share of the frame being drawn (trace only).
+func pose(camera: Vector2, zoom: float, alpha: float) -> void:
+	_trace_pose[0] = roundi(camera.x * 100.0)
+	_trace_pose[1] = roundi(camera.y * 100.0)
+	_trace_pose[2] = roundi(zoom * 10000.0)
+	_trace_pose[3] = roundi(alpha * 1_000_000.0)
 
 
 ## Only after collect(), once per job even when the next battle restarts its counter.
@@ -445,6 +467,8 @@ func observe_runner(runner: SimRunner) -> void:
 	var handover := maxi(0, runner.last_job_usec - ticks_only) + runner.last_after_job_usec
 	b.handover_usec += handover
 	b.handover_max = maxi(b.handover_max, handover)
+	_trace_handover = handover
+	_trace_job_ticks = runner.last_tick_count
 	b.after_usec += runner.last_after_job_usec
 	b.max_after_usec = maxi(b.max_after_usec, runner.last_after_job_usec)
 	b.queue_usec += runner.last_queue_usec
@@ -551,3 +575,99 @@ static func _percentiles(
 	values.sort()
 	row[prefix + "_p95_ms"] = values[ceili(count * 0.95) - 1] / 1000.0
 	row[prefix + "_p99_ms"] = values[ceili(count * 0.99) - 1] / 1000.0
+
+
+enum TraceColumn {
+	END_US,
+	FRAME_US,
+	COLLECT_REVIEW,
+	CAMPAIGN,
+	HUD,
+	TERRAIN,
+	SPRITES,
+	FEEDBACK,
+	HELD_STAGE,
+	TO_PRE,
+	LATE_PROCESS,
+	DRAW_SPAN,
+	AFTER_DRAW,
+	RENDER_CPU,
+	RENDER_GPU,
+	DRAW_CALLS,
+	OBJECTS,
+	PRIMITIVES,
+	HELD,
+	TICK,
+	CAMERA_X,
+	CAMERA_Y,
+	ZOOM,
+	ALPHA,
+	DRAWN,
+	UNITS,
+	MEMORY_STATIC,
+	OBJECT_COUNT,
+	NODE_COUNT,
+	TEXTURE_MEMORY,
+	BUFFER_MEMORY,
+	HANDOVER,
+	JOB_TICKS,
+	PROBES,
+}
+
+
+static func trace_header() -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: String in TraceColumn.keys():
+		if key != "PROBES":
+			out.append(key.to_lower())
+	for key in DrawProbe.names():
+		out.append("probe_" + key)
+	return out
+
+
+## The finished frame: its stages, its spans around drawing and what the renderer reported.
+## Render timers arrive later (observe_render_times patches this row). -1: not measured.
+func _trace(usec: int, valid: bool) -> void:
+	var row := PackedInt64Array()
+	row.resize(TraceColumn.PROBES)
+	row.fill(-1)
+	row[TraceColumn.END_US] = _last_usec + usec
+	row[TraceColumn.FRAME_US] = usec
+	for i in _parts.size():
+		row[TraceColumn.COLLECT_REVIEW + i] = _parts[i]
+	if valid:
+		row[TraceColumn.TO_PRE] = _pre_draw - _stage_start
+		row[TraceColumn.DRAW_SPAN] = _post_draw - _pre_draw
+		row[TraceColumn.AFTER_DRAW] = _last_usec + usec - _post_draw
+		var late := DrawProbe.process_end
+		if late >= _stage_start and late <= _pre_draw:
+			row[TraceColumn.LATE_PROCESS] = late - _stage_start
+	row[TraceColumn.DRAW_CALLS] = roundi(
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	)
+	row[TraceColumn.OBJECTS] = roundi(
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
+	)
+	row[TraceColumn.PRIMITIVES] = roundi(
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	)
+	row[TraceColumn.HELD] = int(_frame_held)
+	row[TraceColumn.TICK] = _frame_tick
+	for i in 4:
+		row[TraceColumn.CAMERA_X + i] = _trace_pose[i]
+	row[TraceColumn.DRAWN] = _frame_drawn
+	row[TraceColumn.UNITS] = _frame_units
+	row[TraceColumn.MEMORY_STATIC] = roundi(Performance.get_monitor(Performance.MEMORY_STATIC))
+	row[TraceColumn.OBJECT_COUNT] = roundi(Performance.get_monitor(Performance.OBJECT_COUNT))
+	row[TraceColumn.NODE_COUNT] = roundi(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	row[TraceColumn.TEXTURE_MEMORY] = roundi(
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	)
+	row[TraceColumn.BUFFER_MEMORY] = roundi(
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED)
+	)
+	row[TraceColumn.HANDOVER] = _trace_handover
+	row[TraceColumn.JOB_TICKS] = _trace_job_ticks
+	row.append_array(DrawProbe.take())
+	DrawProbe.process_end = 0
+	trace_rows.append(row)

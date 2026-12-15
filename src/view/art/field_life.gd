@@ -260,6 +260,12 @@ func bird_at(flock: Flock, i: int) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.FIELD_LIFE, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	if not _battle_started:
 		_prelude += delta
 	if not flocks.is_empty() or _zone.has_area():
@@ -277,6 +283,12 @@ func _seen() -> Rect2:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.FIELD_LIFE, probe_at)
+
+
+func _probe_draw() -> void:
 	_view = _seen()
 	if night:
 		return

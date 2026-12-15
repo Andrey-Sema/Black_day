@@ -28,6 +28,12 @@ var _shade := _soft_disc()
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.ROUTE_BOARD, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	if is_visible_in_tree():
 		_time += delta
 		queue_redraw()
@@ -115,6 +121,12 @@ static func _state_label(state: String) -> String:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.ROUTE_BOARD, probe_at)
+
+
+func _probe_draw() -> void:
 	var map := Rect2(Vector2.ZERO, MAP_SIZE)
 	draw_rect(Rect2(Vector2.ZERO, size), Color("24303a"))
 	var painted := _map_texture != null

@@ -430,6 +430,12 @@ func _play(sound: String, point: Vector2, accent: bool = false) -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.FEEDBACK, probe_at)
+
+
+func _probe_draw() -> void:
 	if _world == null:
 		return
 	var commander := _world.commander

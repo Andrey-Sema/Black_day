@@ -22,6 +22,12 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.OTHER_UI, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	if not visible:
 		return
 	_since += delta

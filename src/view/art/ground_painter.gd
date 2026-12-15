@@ -11,4 +11,10 @@ var area := Rect2():
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.GROUND, probe_at)
+
+
+func _probe_draw() -> void:
 	draw_rect(area, Color.WHITE)

@@ -114,6 +114,12 @@ func render(
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.DRESSING, probe_at)
+
+
+func _probe_draw() -> void:
 	if _world != null:
 		redraws += 1
 		var store := DataConvert.to_int(_buildings.get("warehouse"), 1)

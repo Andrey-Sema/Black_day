@@ -67,6 +67,12 @@ func show_folk(folk: int, peaceful: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.VILLAGE, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	if _places == null or _places.homes.is_empty():
 		return
 	var step := minf(delta, 0.1)
@@ -330,6 +336,12 @@ func _behind(point: Vector2, part: int) -> bool:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.VILLAGE, probe_at)
+
+
+func _probe_draw() -> void:
 	if _places == null or walkers.is_empty():
 		return
 	# A figure behind a cottage is drawn first, then the cottage over it again.

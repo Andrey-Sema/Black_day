@@ -117,4 +117,10 @@ static func _lamp(canvas: Node2D, at: Vector2, time: float) -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.ATMOSPHERE, probe_at)
+
+
+func _probe_draw() -> void:
 	draw_rect(_area, Color.WHITE)

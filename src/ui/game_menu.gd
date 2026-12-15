@@ -231,6 +231,12 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.OTHER_UI, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	_time += delta
 	if _quit_armed_until >= 0.0 and _time > _quit_armed_until:
 		_quit_armed_until = -1.0

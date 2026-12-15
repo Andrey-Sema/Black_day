@@ -186,6 +186,12 @@ func collect(siege: SiegeBattle) -> void:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.JOURNAL, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	_elapsed = maxf(0.0, _elapsed - delta)
 	if _elapsed > 0.0:
 		return

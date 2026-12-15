@@ -36,6 +36,14 @@ var max_s: float = 2400.0
 ## w = zoom. The route repeats every route_loop_s seconds.
 var route: Array[Vector4] = []
 var route_loop_s: float = 0.0
+## Measurement extras (docs/performance/FRAME_TRACE.md): borderless full screen instead of a
+## window, the camera route on the wall clock even with a journal, quitting after the battle
+## window instead of playing out the day, a per-frame trace of the battle window, and
+## experiment switches passed to BenchProbeSwitches.
+var fullscreen: bool = false
+var camera_wall_clock: bool = false
+var stop_after_battle: bool = false
+var trace: bool = false
 var journal := preload("res://src/core/bench/bench_journal.gd").new()
 var errors: PackedStringArray = []
 
@@ -86,6 +94,11 @@ static func parse(text: String, base_dir: String) -> BenchConfig:
 	if not problem.is_empty():
 		config.errors.append(problem)
 	config._read_route(_section(data, "camera", config.errors))
+	var extras: Dictionary = _section(data, "measure", config.errors)
+	config.fullscreen = DataConvert.to_bool(extras.get("fullscreen", false))
+	config.camera_wall_clock = str(extras.get("camera_clock", "tick")) == "wall"
+	config.stop_after_battle = DataConvert.to_bool(extras.get("stop_after_battle", false))
+	config.trace = DataConvert.to_bool(extras.get("trace", false))
 	return config
 
 

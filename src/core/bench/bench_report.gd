@@ -68,6 +68,8 @@ var folder: String = ""
 var label: String = "A"
 var run: int = 1
 var meta: Dictionary = {}
+## FrameHistory trace rows of the battle window (FrameHistory.TraceColumn + DrawProbe slots).
+var trace_rows: Array[PackedInt64Array] = []
 
 
 func stem() -> String:
@@ -96,7 +98,19 @@ func write(status: String, reason: String, segments: Array[BenchSegment]) -> Str
 		problem = _store(stem() + "-frames.csv", frames_csv(segments))
 	if problem.is_empty():
 		problem = _store(stem() + "-ticks.csv", ticks_csv(segments))
+	if problem.is_empty() and not trace_rows.is_empty():
+		problem = _store(stem() + "-trace.csv", trace_csv())
 	return problem
+
+
+func trace_csv() -> String:
+	var lines := PackedStringArray([",".join(FrameHistory.trace_header())])
+	for row in trace_rows:
+		var cells := PackedStringArray()
+		for value in row:
+			cells.append(str(value))
+		lines.append(",".join(cells))
+	return "\n".join(lines) + "\n"
 
 
 func segments_csv(rows: Array[Dictionary]) -> String:

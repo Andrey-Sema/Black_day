@@ -132,6 +132,12 @@ func set_layout(wall: SiegeFortress, terrain: String, seed: int = 0) -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.DRESSING, probe_at)
+
+
+func _probe_draw() -> void:
 	for patch in _patches:
 		draw_texture_rect(TEXTURES[patch.kind], patch.rect, false, TINTS[patch.kind])
 

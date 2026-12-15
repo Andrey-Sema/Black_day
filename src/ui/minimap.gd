@@ -109,6 +109,12 @@ func _update_selection(ids: PackedInt32Array) -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.MINIMAP, probe_at)
+
+
+func _probe_draw() -> void:
 	if not _bounds.has_area():
 		return
 	var area := _area()

@@ -268,6 +268,12 @@ func detail_scale() -> float:
 
 
 func _process(_delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(_delta)
+	DrawProbe.add(DrawProbe.Slot.GROUND, probe_at)
+
+
+func _probe_process(_delta: float) -> void:
 	if _port != null and visible:
 		_follow_view()
 
@@ -295,6 +301,12 @@ func _follow_view() -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.GROUND, probe_at)
+
+
+func _probe_draw() -> void:
 	if _port == null:
 		draw_rect(_area, Color.WHITE)
 	elif _shown.has_area():

@@ -203,6 +203,12 @@ func hidden(foot: Vector2) -> bool:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.TOWNSFOLK, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	_populate()
 	var left := false  # one pass, no closures: this runs every frame
 	for walker in walkers:
@@ -453,6 +459,12 @@ func _nearest_home(point: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.TOWNSFOLK, probe_at)
+
+
+func _probe_draw() -> void:
 	var order := walkers.duplicate()
 	order.sort_custom(func(a: Walker, b: Walker) -> bool: return a.pos.y < b.pos.y)
 	for walker: Walker in order:

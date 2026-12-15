@@ -124,6 +124,12 @@ static func describe(
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.HOVER, probe_at)
+
+
+func _probe_draw() -> void:
 	if _world == null or kind == Kind.NONE:
 		return
 	match kind:

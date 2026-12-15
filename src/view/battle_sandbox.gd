@@ -464,6 +464,12 @@ func _apply_preferences() -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.SANDBOX_DRAW, probe_at)
+
+
+func _probe_draw() -> void:
 	if world == null:
 		return
 	_battle_input.draw_preview()

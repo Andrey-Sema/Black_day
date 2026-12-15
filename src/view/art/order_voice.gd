@@ -158,6 +158,12 @@ func paint(world: SimWorld, drawn: Dictionary[int, Vector2]) -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.VOICE, probe_at)
+
+
+func _probe_draw() -> void:
 	redraws += 1
 	if _world == null:
 		return

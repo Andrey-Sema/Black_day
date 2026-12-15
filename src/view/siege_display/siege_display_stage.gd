@@ -96,6 +96,12 @@ func start_battle(stepper: Object, p_feed: SiegeDisplayFeed) -> bool:
 
 
 func _process(delta: float) -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_process(delta)
+	DrawProbe.add(DrawProbe.Slot.SIEGE_STAGE, probe_at)
+
+
+func _probe_process(delta: float) -> void:
 	show_frame(delta)
 	advance(ticks_per_frame)
 
@@ -234,6 +240,12 @@ func _play_sounds() -> void:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.SIEGE_STAGE, probe_at)
+
+
+func _probe_draw() -> void:
 	if _frame == null:
 		return
 	var state := _frame.presentation

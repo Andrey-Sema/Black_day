@@ -50,6 +50,12 @@ static func tint(of_branch: String) -> Color:
 
 
 func _draw() -> void:
+	var probe_at := Time.get_ticks_usec()
+	_probe_draw()
+	DrawProbe.add(DrawProbe.Slot.GLYPH, probe_at)
+
+
+func _probe_draw() -> void:
 	match kind:
 		Kind.EMBLEM:
 			_draw_emblem()
