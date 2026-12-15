@@ -895,6 +895,9 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			[](const auto &m) { return m.phase < BattleMachine::SPENT && m.action != BattleMachine::CAMP; }))) winner = 0;
 	// A surviving sortie objective denies the defender a hold victory.
 	if (winner == 0 && defense.sortie.enabled && w.machines.front().phase < BattleMachine::SPENT) winner = 1;
+	// An open gate counts while its masonry stands. The western front
+	// cannot substitute for an intact eastern gate at settlement.
+	if (winner == 0 && defense.gates && !defense.gate_survives(w)) winner = 1;
 	if (winner == 0 && chief.enabled && !slain) winner = 1;
 	if (winner == 0 && evac.enabled && evac.escaped < evac.required) winner = 1;
 	if (winner != -1) {

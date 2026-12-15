@@ -210,9 +210,11 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	};
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
-		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? 6+12+6+2+17 : (d.evacuation.beasts ? 7+8 : 14+8));
+		const int tail = ford ? 7+8+15+(d.sortie.enabled ? 5 : 0) : (d.company.enabled ? 6+12+6+2+17+(d.gates ? 2 : 0) : (d.evacuation.beasts ? 7+8 : 14+8));
 		if (d.evacuation.beasts) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
+		} else if (d.gates) {
+			if (!water.coastal_river() || water.primary_gate() != q.gate) return false;
 		} else if (water.active()) return false;
 		if (p.size()-at != 5+3+tail+d.wave_count) return false;
 		auto &barn = d.barn;
@@ -267,9 +269,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Empire roster has *two* entries for drill captain.
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
-			// Other distributions need a rule for several concurrent
-			// drill focus sources. Never silently pick a single leader.
-			if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
+			if (d.gates) {
+				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;
+			} else if (group.count != 4 || group.picks != std::array<int,4>{2,0,2,2}) return false;
 		} else if (d.oathbound()) {
 			// The opening pair is guaranteed; any late reinforcements
 			// or a different pair still require a different contract.
@@ -373,6 +375,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			*kind = count(n-3);
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
+		}
+		if (d.gates) {
+			w.combat.wind_max = read(200);
+			w.combat.wind_share = read(1);
 		}
 		if (count(2) != 2 || count(2) != 2) return false;
 		auto &drill = d.drill;

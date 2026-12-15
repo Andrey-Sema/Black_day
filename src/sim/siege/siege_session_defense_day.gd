@@ -7,6 +7,11 @@ extends RefCounted
 static func restore(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> bool:
 	if not r.has("stations") or world.commander == null or world.commander.raid != r.raid:
 		return false
+	# _fort has already restored terminal HP from r.walls. Validate the
+	# eastern objective against that masonry, never against the entry state.
+	if world.front != null and world.front.objective == "gates" and r.winner == 0:
+		if not world.front.objective_met(world):
+			return false
 	var anchors: PackedVector2Array = r.anchors
 	var stations: PackedInt64Array = r.stations
 	var squads: PackedInt64Array = r.squads

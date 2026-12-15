@@ -185,28 +185,7 @@ static func _sortie_terrain(w: SimWorld) -> bool:
 	var f := w.front
 	if f.terrain == "pass":
 		return f.layout == "plain" and f.weather == "winter" and w.water == null
-	if (
-		f.terrain != "port"
-		or f.layout != "river"
-		or f.weather != "wind"
-		or w.water == null
-		or w.commander.escalation != 18
-	):
-		return false
-	var wall := w.siege.fortress
-	var field := w.bounds
-	var shore := field.position.y + field.size.y * Battlefront.PORT_DEPTH_SHARE
-	var x := Battlefront.PORT_X
-	var expected := FrontWater.new(field)
-	expected.add_area(Rect2(x, shore, field.end.x - x, field.end.y - shore))
-	var rules := w.db.rules.front
-	expected.add_band(
-		wall.x + rules.river_near,
-		wall.x + rules.river_far,
-		wall.segments[wall.gate_index].center(),
-		rules.causeway_half
-	)
-	return w.water.areas == expected.areas
+	return w.commander.escalation == 18 and Orchard.windy_port(w)
 
 
 # Veteran sortie is a distinct front: the pre-existing field camp is the
@@ -419,7 +398,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
-		if d.hard:
+		if d.hard and w.front.objective == "gates":
+			mode = 11
+		elif d.hard:
 			mode = (
 				10 if w.front.objective == "sortie" else 9 if w.front.faction_id == "beasts" else 7
 			)

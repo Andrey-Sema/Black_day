@@ -133,6 +133,36 @@ struct NativeDefense {
 		}
 		return id == drill.captain ? &drill : id == war.captain ? &war : nullptr;
 	}
+	bool gates = false;
+	bool gate_survives(const BattleState &w) const {
+		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;
+		return false;
+	}
+	// EnemyCaptains.focus: filter non-targets before choosing by range;
+	// the later paid leader wins an exact distance tie.
+	template<class Target>
+	int64_t drill_focus(const BattleState &w, const BattleSquad &s, Target target) const {
+		if (drill.captain < 1 || !s.team || captain(s.key.id)) return -1;
+		int64_t focus = -1;
+		double best = drill.reach*drill.reach;
+		auto check = [&](const Drill &o) {
+			if (o.cry_ticks || o.bulwark_rallies || o.captain <= 0 || size_t(o.captain) > w.squads.size()) return;
+			const auto idx = size_t(o.captain-1);
+			const auto &leader = w.squads[idx];
+			if (leader.team != s.team || leader.routed || leader.members.empty()) return;
+			const auto distance = leader.anchor.distance_squared_to(s.anchor);
+			if (distance > best) return;
+			const auto id = target(idx);
+			if (id >= 0) {
+				best = distance;
+				focus = id;
+			}
+		};
+		if (company.enabled) {
+			for (const auto &o : company.slots) check(o);
+		} else check(drill);
+		return focus;
+	}
 	// The engine processes leader losses before it removes this tick's
 	// dead. An old, empty squad is gone; the current casualty is excluded
 	// explicitly. A nearby captain also protects their own squad.
