@@ -19,12 +19,14 @@ bool NativeSiegeSession::Core::configure_formations(const F &rules) {
 // [SELECT_TARGET | SET_RANKS, target id | formation kind, (squad id, reserved=0)...].
 // Membership validation is atomic. Never issue a partial command on a mixed selection.
 bool NativeSiegeSession::Core::selection(const I &p, bool apply) {
-	if (!expedition.imported || p.size() < 4 || (p.size() & 1)) return false;
+	if ((!expedition.imported && !defense.town) || p.size() < 4 || (p.size() & 1)) return false;
+	const auto team = defense.town ? 0 : 1;
 	const auto arg = p[1];
 	const bool attack = p[0] == SELECT_TARGET || p[0] == NEXT_TARGET;
 	if (attack) {
 		const auto *opponent = first(arg);
-		if (!opponent || opponent->team != 0 || airborne(*opponent)) return false;
+		if (!opponent || opponent->team != 1-team || airborne(*opponent) ||
+				(defense.town && w.squads[size_t(arg-1)].wall_section >= 0)) return false;
 	} else if ((p[0] != SET_RANKS && p[0] != SET_STANCE) || arg < 0 || arg >= 3) return false;
 	std::vector<bool> selected(w.squads.size());
 	for (int64_t j=2; j<p.size(); j+=2) {
@@ -33,8 +35,9 @@ bool NativeSiegeSession::Core::selection(const I &p, bool apply) {
 		const size_t i = size_t(id-1);
 		const auto &s = w.squads[i];
 		const auto *a = first(id);
-		if (selected[i] || !a || s.team != 1 || s.routed || s.wall_section >= 0 ||
-				s.climb_machine >= 0 || (attack && airborne(*a))) return false;
+		if (selected[i] || !a || s.team != team || s.routed || s.wall_section >= 0 ||
+				s.climb_machine >= 0 || (attack && airborne(*a)) ||
+				(defense.town && (orders[i].mount >= 0 || orders[i].task > 0))) return false;
 		if (p[0] == SET_RANKS && arg == 2 && !(w.definitions[size_t(a->def_id)].tags & BattleEvents::SHIELD))
 			return false;
 		selected[i] = true;

@@ -47,6 +47,12 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 		var attack := cmd as AttackCommand
 		if not attack.queued and attack.squad_ids.size() == 1:
 			return PackedInt64Array([C.ATTACK, attack.squad_ids[0], attack.target_id, 0])
+		var p := PackedInt64Array(
+			[C.NEXT_TARGET if attack.queued else C.SELECT_TARGET, attack.target_id]
+		)
+		for id in attack.squad_ids:
+			p.append_array(PackedInt64Array([id, 0]))
+		return p
 	if cmd is MoveCommand and cmd.get_kind() in ["move", "attack_move", "retreat"]:
 		var move := cmd as MoveCommand
 		if (
@@ -61,7 +67,21 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 			elif move is RetreatCommand:
 				op = C.RETREAT
 			return PackedInt64Array([op, move.squad_ids[0], move.point.x, move.point.y])
+		return _formation_travel(move)
 	return PackedInt64Array()
+
+
+static func _formation_travel(move: MoveCommand) -> PackedInt64Array:
+	var op := C.NEXT_LINE if move.queued else C.LINE_MOVE
+	if move is RetreatCommand:
+		op = C.NEXT_RETREAT if move.queued else C.LINE_RETREAT
+	elif move is AttackMoveCommand:
+		op = C.NEXT_ASSAULT if move.queued else C.LINE_ATTACK
+	var coords := PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
+	var p := PackedInt64Array([op, move.squad_ids.size(), coords[0], coords[1]])
+	for id in move.squad_ids:
+		p.append_array(PackedInt64Array([id, move.arrangement]))
+	return p
 
 
 static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> PackedInt64Array:
@@ -89,13 +109,8 @@ static func encode(world: SimWorld, owner: SiegeSession, cmd: SimCommand) -> Pac
 			)
 		):
 			return PackedInt64Array([C.ATTACK_MOVE, move.squad_ids[0], move.point.x, move.point.y])
-		var coords := (
-			PackedFloat32Array([move.point.x, move.point.y]).to_byte_array().to_int32_array()
-		)
-		p.append_array(PackedInt64Array([op, move.squad_ids.size(), coords[0], coords[1]]))
-		for id in move.squad_ids:
-			p.append_array(PackedInt64Array([id, move.arrangement]))
-	elif cmd is AttackCommand or cmd is SetFormationCommand or cmd is SetStanceCommand:
+		return _formation_travel(move)
+	if cmd is AttackCommand or cmd is SetFormationCommand or cmd is SetStanceCommand:
 		var selected := cmd as SquadCommand
 		if cmd is AttackCommand:
 			var attack := cmd as AttackCommand
