@@ -125,6 +125,12 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 		await _ride_to_barn()
 	if mission == "Tidevault recovery":
 		await _expose_well()
+	if mission == "Tarn Mill open":
+		scene.call("_submit", SiegeCommand.create(1, A.OPEN_GATE, 9))
+		sim.start(1)
+		sim.collect()
+		await _frames(1)
+		assert_eq(sim.live.owner.frame().commands, 1)
 	sim.start(checkpoint - w.tick)
 	scene._save_battle()
 	await _frames(3)
@@ -150,6 +156,20 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(w.front.well_taint, 1 if at == 1195 else 0)
 			assert_eq(w.front.well_taint, replayed.front.well_taint)
 			assert_false(w.front.well_lost)
+	if mission == "Tarn Mill open":
+		for world: SimWorld in [w, replayed]:
+			var mounted := world.get_squad(22)
+			assert_eq(mounted.wall_section, 11)
+			assert_eq(mounted.wall_since, 1471)
+			assert_eq(mounted.target_squad_id, -1)
+			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Tarn Mill":
+		for world: SimWorld in [w, replayed]:
+			assert_true(world.water == null)
+			assert_eq(world.commander.captain_kinds, [&"shield_captain", &"drill_captain"])
+			assert_eq(world.get_squad(27).order, SimSquad.Order.ATTACK_MOVE)
+			assert_eq(world.get_squad(27).order_point, world.front.well_point(world))
+		assert_eq(w.front.well_taint, replayed.front.well_taint)
 	if mission == "Tidevault":
 		assert_eq(w.front.well_taint, replayed.front.well_taint)
 		assert_eq(w.front.well_lost, replayed.front.well_lost)

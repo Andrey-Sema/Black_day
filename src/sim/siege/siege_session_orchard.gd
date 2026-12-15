@@ -11,6 +11,13 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 28:
+		return (
+			f.faction_id == "empire"
+			and f.terrain == "plain"
+			and f.layout == "plain"
+			and f.objective == "well"
+		)
 	if d.escalation in [26, 27, 29]:
 		return (
 			f.faction_id == "empire"
@@ -92,6 +99,8 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
+	if f.objective == "well" and f.layout == "plain":
+		return f.weather == "rain" and w.water == null
 	if f.layout == "hill":
 		return f.terrain == "pass" and f.weather == "wind" and w.water == null
 	if f.objective == "sortie":
@@ -281,7 +290,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var count := (
 		2
 		if (
-			w.front.objective == "sortie"
+			w.front.objective in ["sortie", "well"]
 			or (not river and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
@@ -308,6 +317,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if (
 			(river and (mode != 1 or cooldowns[i] < 0))
 			or (not river and mode not in [0, 2])
+			or (
+				w.front.objective == "well"
+				and w.front.terrain == "plain"
+				and mode != (2 if i == 0 else 0)
+			)
 			or (
 				not river
 				and (w.front.objective == "sortie" or w.front.layout == "hill")

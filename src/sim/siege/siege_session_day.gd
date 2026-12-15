@@ -79,6 +79,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"storm_breakwater": 25,
 		"tarn_bridge": 26,
 		"ferrymen_bank": 27,
+		"tarn_mill": 28,
 		"floodgate_watch": 29
 	}
 	if rebuilt and state.story_id in empire:
@@ -101,6 +102,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 							"last_lock",
 							"tarn_bridge",
 							"ferrymen_bank",
+							"tarn_mill",
 							"floodgate_watch"
 						]
 					)

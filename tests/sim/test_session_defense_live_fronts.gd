@@ -1,6 +1,14 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_mill_live_mount() -> void:
+	await _play_day("tarn_mill", "Tarn Mill open", 1749, 1471)
+
+
+func test_mill_live_well() -> void:
+	await _play_day("tarn_mill", "Tarn Mill", 1749, 1001)
+
+
 func test_tide_live_recovery() -> void:
 	await _play_day("tidevault", "Tidevault recovery", 1312, 1051)
 

@@ -400,6 +400,13 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	if w.front != null:
 		if d.hard and w.front.faction_id == "empire" and w.front.layout == "hill":
 			mode = 20
+		elif (
+			d.hard
+			and w.front.faction_id == "empire"
+			and w.front.layout == "plain"
+			and w.front.objective == "well"
+		):
+			mode = 22
 		elif d.hard and w.front.faction_id == "empire" and w.front.layout == "double":
 			if w.front.objective == "well":
 				mode = 21

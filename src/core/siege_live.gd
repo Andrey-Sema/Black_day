@@ -86,6 +86,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"storm_breakwater",
 				"tarn_bridge",
 				"ferrymen_bank",
+				"tarn_mill",
 				"floodgate_watch",
 				"pale_bridge",
 				"needle_fort",

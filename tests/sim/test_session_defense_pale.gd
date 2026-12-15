@@ -65,8 +65,10 @@ static func predecessors(mission: String) -> Array:
 			return predecessors("chalk_port") + ["chalk_port", "silver_quay"]
 		"ferrymen_bank":
 			return predecessors("tarn_bridge") + ["tarn_bridge"]
+		"tarn_mill":
+			return predecessors("ferrymen_bank") + ["ferrymen_bank"]
 		"floodgate_watch":
-			return predecessors("tarn_bridge") + ["tarn_bridge", "ferrymen_bank", "tarn_mill"]
+			return predecessors("tarn_mill") + ["tarn_mill"]
 		"tarn_bridge":
 			return predecessors("troll_causeway") + ["troll_causeway", "crown_gate", "last_ember"]
 		"storm_breakwater":

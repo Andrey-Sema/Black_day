@@ -196,7 +196,7 @@ bool NativeSiegeSession::Core::step_access(size_t index) {
 		else {
 			Lane lane;
 			if (!occupy(index,size_t(section.key.id),lane)) w.aborted = true;
-			else if (expedition.imported) {
+			else if (expedition.imported || defense.active) {
 				// WallGarrison.mount finishes the entry order immediately,
 				// before the remainder of this squad's normal thought pass.
 				o.marching = o.seeking = o.retreat = o.direct = o.every_tick = false;

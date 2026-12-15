@@ -245,6 +245,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!water.hill_pass() || water.primary_gate() != q.gate) return false;
 		} else if (d.lock_ford) {
 			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
+		} else if (d.well.inland) {
+			if (water.active()) return false;
 		} else if (d.gates || d.well.enabled || d.sworn_marshal() || d.imperial_evacuation()) {
 			const bool valid = (d.cargo || d.well.enabled || d.sworn_marshal()) ? water.palisade_port() :
 					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
@@ -308,7 +310,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				// Empire roster has *two* entries for drill captain.
 				group.picks[size_t(i)] = sample%3 == 2 ? 2 : 0;
 			}
-			if (d.bridge || d.cargo) {
+			if (d.bridge || d.cargo || d.well.inland) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
 				const int expect = d.lock_ford ? 2 : 0;
