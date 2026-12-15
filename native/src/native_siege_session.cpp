@@ -606,6 +606,18 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		put({0x46524f4e,int64_t(frontages.size()/3)});
 		values.insert(values.end(),frontages.begin(),frontages.end());
 	}
+	int64_t walkers = 0;
+	for (const auto &s : w.squads) if (!s.members.empty() && !s.wall_walk_path.empty()) ++walkers;
+	// No impact on old proofs: only an actual in-flight wall transfer
+	// includes the deterministic corridor and the authored destination.
+	if (walkers) {
+		put({0x57414c4b,walkers});
+		for (const auto &s : w.squads) {
+			if (s.members.empty() || s.wall_walk_path.empty()) continue;
+			put({s.key.id,s.wall_walk_target,bits(s.wall_walk_end.x),bits(s.wall_walk_end.y),int64_t(s.wall_walk_path.size())});
+			values.insert(values.end(),s.wall_walk_path.begin(),s.wall_walk_path.end());
+		}
+	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

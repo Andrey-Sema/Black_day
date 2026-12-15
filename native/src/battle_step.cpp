@@ -115,6 +115,15 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 		s.thought_pass = w.tick;
 		return;
 	}
+	if (defense.town && !s.wall_walk_path.empty() && !o.marching && !o.seeking) {
+		o.mode = 2;
+		wall_walk_step(i);
+		// SquadCadence.skip_thinking: advance decision time without
+		// overwriting the tick of the most recent full decision.
+		s.think_now = true;
+		s.thought_pass = w.tick;
+		return;
+	}
 	if (o.wave.royal) {
 		// This forced march overrides ordinary decisions without manufacturing
 		// a player MOVE. Its soldiers can strike back but do not seek enemies.
@@ -135,10 +144,11 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const auto *opponent = o.target > 0 ? first(o.target) : nullptr;
 	const bool pike_watch = opponent && (w.definitions[size_t(opponent->def_id)].tags & BattleEvents::CAVALRY) &&
 			(w.definitions[size_t(w.actors[size_t(s.members.front().id-1)].def_id)].tags & BattleEvents::BRACE);
-	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2;
+	const bool finished_work = o.tar_job == -2 || o.defender_engine == -2 || o.mount == -2;
 	if (finished_work) {
 		if (o.tar_job == -2) o.tar_job = -1;
 		if (o.defender_engine == -2) o.defender_engine = -1;
+		if (o.mount == -2) o.mount = -1;
 		o.every_tick = false;
 	}
 	const bool decide = finished_work || pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
@@ -675,6 +685,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
 			o.defender_engine = o.tar_job = -1;
 			o.mount = commands[i+2];
+			if (w.squads[index].wall_section >= 0) { o.next.clear(); o.target = -1; }
 			o.marching = o.direct = o.retreat = o.seeking = false;
 			o.focus = -1;
 			o.detour = 0;

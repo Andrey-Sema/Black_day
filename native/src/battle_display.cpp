@@ -242,7 +242,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		for (auto id : c.camp_works.ids) camp_ids.push_back(id);
 		out["camp_ids"] = camp_ids;
 	}
-	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages;
+	PackedFloat64Array actors,squads,sections,machines,towers,traps,shots,salvos,corpses,roster,modules,path,intents,stances,postures,pending,frontages,wall_walks;
 	for (size_t i=0;i<w.actors.size();++i) {
 		const auto &a = w.actors[i];
 		if (i==0 || w.actors[i-1].squad_id != a.squad_id) {
@@ -283,6 +283,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 				s.climb_at,s.wall_since,s.engine_ready,s.spirit.rallies,s.spirit.rally_until,o.wall_place);
 		for (const auto id : s.wall_modules) row(modules,s.key.id,id);
 		for (const auto id : s.wall_walk_path) row(path,s.key.id,id);
+		if (!s.wall_walk_path.empty())
+			row(wall_walks,s.key.id,s.wall_walk_target,s.wall_walk_end.x,s.wall_walk_end.y);
 	}
 	for (const auto &s : w.sections)
 		row(sections,s.key.id,s.hp,s.heat_until,s.captured,s.open_gate);
@@ -310,6 +312,7 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["frontages"] = frontages;
 	out["modules"] = modules;
 	out["path"] = path;
+	if (!wall_walks.is_empty()) out["wall_walks"] = wall_walks;
 	out["sections"] = sections;
 	out["towers"] = towers;
 	out["machines"] = machines;

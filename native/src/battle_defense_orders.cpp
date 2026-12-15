@@ -57,14 +57,15 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	if (op == LIGHT_TAR)
 		return commands[3] == 0 && light_tar_allowed(size_t(id-1),commands[2]);
 	const bool descent = defense.town && op == MOVE && s.wall_section >= 0;
-	if (s.wall_section >= 0 && !descent) return false;
 	if (op == MOUNT) {
 		const auto section = commands[2];
-		return !commands[3] && section>=0 && size_t(section)<w.sections.size() &&
-				w.sections[size_t(section)].hp > 0 && !w.sections[size_t(section)].captured &&
-				(tags & BattleEvents::INFANTRY) &&
-				!(tags & BattleEvents::CAVALRY) && a->radius <= 15;
+		if (commands[3] || section<0 || size_t(section)>=w.sections.size() ||
+				w.sections[size_t(section)].hp <= 0 || w.sections[size_t(section)].captured ||
+				!(tags & BattleEvents::INFANTRY) || (tags & BattleEvents::CAVALRY) || a->radius > 15)
+			return false;
+		return s.wall_section < 0 || (defense.town && wall_walk_plan(size_t(id-1),section)>=0);
 	}
+	if (s.wall_section >= 0 && !descent) return false;
 	// These added orders are proven in the ordinary Raven morning first,
 	// not automatically across all defense, water or attack routes.
 	if (defense.town && op == ATTACK) {
@@ -308,6 +309,84 @@ void NativeSiegeSession::Core::light_tar(size_t i) {
 	o.tar_job = -2;
 }
 
+int64_t NativeSiegeSession::Core::wall_walk_plan(size_t index, int64_t wanted, std::vector<int64_t> *path) {
+	auto &s = w.squads[index];
+	const int64_t source = s.wall_section;
+	if (source < 0 || wanted < 0 || size_t(wanted) >= w.sections.size() || s.wall_modules.empty() ||
+			!s.wall_walk_path.empty() || std::abs(wanted-source) > int64_t(s.wall_modules.size())) return -1;
+	const auto run = curtain::run(map,size_t(source));
+	if (curtain::run(map,size_t(wanted)) != run) return -1;
+	const auto occupies = [&](int64_t piece) {
+		return piece == source || std::find(s.wall_modules.begin(),s.wall_modules.end(),piece) != s.wall_modules.end();
+	};
+	if (occupies(wanted)) return source;
+	auto &body = w.actors[size_t(s.members.front().id-1)];
+	for (int64_t turn=0; turn<int64_t(w.sections.size())*2; ++turn) {
+		const auto target = wanted + (turn+1)/2*(turn%2 ? 1 : -1);
+		if (target<0 || size_t(target)>=w.sections.size() || curtain::run(map,size_t(target))!=run ||
+				!reserve_modules(s,body,size_t(target),false,true)) continue;
+		// With a full requested section, the reference can choose one of
+		// our own modules and keep us there without dismounting or retrying.
+		if (occupies(target)) return source;
+		const auto shift = target-source;
+		if (std::abs(shift)>int64_t(s.wall_modules.size())) return -1;
+		auto lo = source, hi = source;
+		for (const auto current : s.wall_modules) {
+			lo = std::min(lo,std::min(current,current+shift));
+			hi = std::max(hi,std::max(current,current+shift));
+		}
+		if (lo < 0 || size_t(hi) >= w.sections.size()) return -1;
+		for (auto p=lo; p<=hi; ++p) {
+			const auto &piece = w.sections[size_t(p)];
+			if (curtain::run(map,size_t(p))!=run || piece.hp<=0 || piece.flammable_gate ||
+					piece.tower_bonus || piece.captured || !wall_reservation_free(size_t(p),&s)) return -1;
+		}
+		if (path) for (auto p=lo; p<=hi; ++p) path->push_back(p);
+		return target;
+	}
+	return -1;
+}
+
+void NativeSiegeSession::Core::wall_walk_step(size_t index) {
+	auto &s = w.squads[index];
+	const auto &o = orders[index];
+	const auto &leader = w.actors[size_t(s.members.front().id-1)];
+	const auto &d = roster[size_t(leader.def_id)];
+	const auto pace = formation_speed(index,d)*o.wave.pace;
+	const auto at = s.anchor.move_toward(s.wall_walk_end,real_t(d.speed*pace/20));
+	const auto shift = at-s.anchor;
+	const bool arrived = at == s.wall_walk_end;
+	s.previous = s.anchor;
+	anchors.move(s.anchor,at,index);
+	s.anchor = at;
+	for (const auto &key : s.members) {
+		const auto i = size_t(key.id-1);
+		auto &u = w.actors[i];
+		auto point = u.position+shift;
+		if (arrived) {
+			auto closest = point;
+			double best = siege_shadow::inf;
+			for (const auto p : s.wall_walk_path) for (int slot=0; slot<4; ++slot) {
+				const auto site = curtain::slot(map,w.sections[size_t(p)],slot);
+				const auto distance = point.distance_squared_to(site);
+				if (distance < best) { closest=site; best=distance; }
+			}
+			point = closest;
+		}
+		motion[i].previous = u.position;
+		bodies.move(u.position,point,i);
+		u.position = point;
+	}
+	if (!arrived) return;
+	const auto delta = s.wall_walk_target-s.wall_section;
+	for (auto &p : s.wall_modules) p += delta;
+	s.wall_section = s.wall_walk_target;
+	s.wall_walk_target = -1;
+	s.wall_walk_end = {};
+	s.wall_walk_path.clear();
+	++w.occupancy_revision;
+}
+
 void NativeSiegeSession::Core::to_wall(size_t index) {
 	auto &o = orders[index];
 	auto &s = w.squads[index];
@@ -318,6 +397,22 @@ void NativeSiegeSession::Core::to_wall(size_t index) {
 	auto &a = w.actors[size_t(s.members.front().id-1)];
 	const auto primary = size_t(o.mount);
 	o.mount = -1;
+	if (defense.town && s.wall_section >= 0) {
+		std::vector<int64_t> corridor;
+		const auto target = wall_walk_plan(index,int64_t(primary),&corridor);
+		if (target < 0 || corridor.empty()) {
+			// Like the reference's completed MOUNT task, wake once and
+			// then resume the usual cadence without disturbing the post.
+			o.mount = -2;
+			return;
+		}
+		s.wall_walk_target = target;
+		s.wall_walk_end = s.anchor+w.sections[size_t(target)].center-w.sections[size_t(s.wall_section)].center;
+		s.wall_walk_path = std::move(corridor);
+		++w.occupancy_revision;
+		wall_walk_step(index);
+		return;
+	}
 	if (w.sections[primary].hp <= 0 || s.wall_section >= 0) return;
 	// SiegeOrders rechecks availability while walking. The request is not
 	// itself a reservation. Alternate +1, -1 along the same straight wall.
