@@ -21,9 +21,19 @@ func _initialize() -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		quit(2)
 		return
+	var args := OS.get_cmdline_user_args()
+	var missions := MAPS.duplicate()
+	if args == PackedStringArray(["--include-ash"]):
+		missions.append("ash_citadel")
+	elif args == PackedStringArray(["--ash-only"]):
+		missions.assign(["ash_citadel"])
+	elif not args.is_empty():
+		printerr("Use --include-ash or --ash-only")
+		quit(2)
+		return
 	var db := GameDB.load_default(20)
 	var failed := false
-	for id: String in MAPS:
+	for id: String in missions:
 		var row := _map(db, id)
 		print("OPENING_GATE ", JSON.stringify(row))
 		failed = failed or not DataConvert.to_bool(row.get("ok"))
