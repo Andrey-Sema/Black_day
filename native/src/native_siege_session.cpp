@@ -518,6 +518,7 @@ Dictionary NativeSiegeSession::frame() const {
 	result["snapshot"] = data;
 	result["snapshot_hash"] = int64_t(Variant(data).hash());
 	if (core_.defense.active && w.tick == 0) {
+		result["defense_revision"] = 1; // Respect SquadCadence on sapper continuations.
 		if (core_.defense.ready) result["first_wave"] = core_.defense.wave.trace();
 	}
 	return result;

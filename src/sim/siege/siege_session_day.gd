@@ -27,7 +27,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		return false
 	# Never infer the ordinary pilot from coincident seeds or a foreign t0
 	# world. Only the actual mission rebuilt here can enter that path.
-	var pilot := source == null and state.story_id == "cinder_yard"
+	var pilot := source == null and state.story_id in ["cinder_yard", "linden_gate"]
 	if source == null:
 		source = BattleSetup.from_replay(db, CampaignBattle.scenario(state, db))
 	elif (
@@ -39,11 +39,15 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	session = (
 		SiegeSession.start_expedition(source, generation)
 		if state.story_assault
-		# Only the authored pilot has an end-to-end proof. Adjacent ordinary
+		# Only the listed pilots have end-to-end proofs. Adjacent ordinary
 		# maps can share the initial wave but diverge after contact.
 		else SiegeSession._begin_defense(source, generation, pilot)
 	)
 	if session == null:
+		return false
+	# Older ABI-v22 binaries reconsider trap clearance on non-decision ticks.
+	if pilot and state.story_id == "linden_gate" and session.frame().get("defense_revision") != 1:
+		session = null
 		return false
 	_db = db
 	_identity = state.get_instance_id()

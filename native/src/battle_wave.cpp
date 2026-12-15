@@ -334,7 +334,15 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		s.thought_pass = s.thought_tick = w.tick;
 		o.every_tick = true;
 	}
-	if (s.wall_section < 0 && s.anchor.x >= map.x && s.anchor.x < map.x+defense.wait+240 && (d.tags & BattleEvents::SAPPER)) {
+	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
+		march.formed = false;
+		march.pace = 1;
+	}
+	// AssaultDirector.coordinate runs only during SquadAI.think. An
+	// intervening SquadCadence.act must replay its existing destination
+	// even if a trap has just entered range. The marker takes priority.
+	if (decide && !march.formed && s.wall_section < 0 && s.anchor.x >= map.x &&
+			s.anchor.x < map.x+defense.wait+240 && (d.tags & BattleEvents::SAPPER)) {
 		const BattleTrap *target = nullptr;
 		double gap = 230*230;
 		for (const auto &trap : w.traps) {
@@ -348,10 +356,6 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			move_anchor(i,target->position,8);
 			return;
 		}
-	}
-	if (march.formed && (s.anchor.x <= march.marker.x+4 || o.mode == 1)) {
-		march.formed = false;
-		march.pace = 1;
 	}
 	if (!march.formed && s.carried_engine < 0) {
 		const bool mounted = s.wall_section >= 0;
