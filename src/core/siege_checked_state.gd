@@ -425,6 +425,19 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				if w.commander.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
 					out.append(w.commander.ruses.reserve_gold)
 					out.append(w.commander.ruses.reserve_at)
+					if w.commander.oaths == AssaultDirector.Oath.DOUBLE_FRONT:
+						var tactic := w.commander.ruses
+						out.append(int(tactic.kind == AssaultRuses.Kind.SPLIT))
+						if tactic.kind == AssaultRuses.Kind.SPLIT:
+							out.append(tactic.origin)
+							out.append(tactic.target)
+							out.append(int(tactic.turned))
+							out.append(tactic.squads.size())
+							for id in tactic.squads:
+								out.append(id)
+							out.append(tactic.machines.size())
+							for id in tactic.machines:
+								out.append(id)
 		for s in w.squads:
 			if s.team != 0:
 				continue

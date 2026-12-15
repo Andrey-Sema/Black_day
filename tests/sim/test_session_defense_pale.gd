@@ -33,6 +33,10 @@ static func predecessors(mission: String) -> Array:
 	match mission:
 		"needle_fort":
 			return NEEDLE
+		"torch_vale":
+			return NEEDLE.slice(0, 8)
+		"drum_keep":
+			return NEEDLE.slice(0, 10)
 		"bellfoundry":
 			return ROUTE + ["pale_bridge"]
 		"ash_citadel":
@@ -143,6 +147,111 @@ func _verify_veteran(mission: String) -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_double_torch_shield_and_clover() -> void:
+	_double("torch_vale")
+
+
+func test_double_drum_pincer_and_split() -> void:
+	_double("drum_keep")
+
+
+func _double(mission: String) -> void:
+	var torch := mission == "torch_vale"
+	var db := GameDB.load_default(20)
+	var p := _profile(db, mission)
+	var expected := _profile(db, mission)
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 5380 if torch else 6624)
+	assert_eq(d.oaths, AssaultDirector.Oath.DOUBLE_FRONT)
+	assert_eq(d.escalation, 8 if torch else 10)
+	d.oaths = 0
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	d.oaths = AssaultDirector.Oath.DOUBLE_FRONT
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Not admitted: " + mission)
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("%s mismatch at tick %d" % [mission, tick])
+			return
+		match tick:
+			1:
+				assert_eq(d.plan.kind, AttackPlan.Kind.W if torch else AttackPlan.Kind.PINCER)
+				assert_eq(d.spent, 2170 if torch else 2300)
+				if torch:
+					assert_eq(w.get_squad(15).escort_id, 14)
+				else:
+					assert_eq(w.get_squad(13).lane_offset, Vector2(45, -185))
+					assert_eq(w.get_squad(20).lane_offset, Vector2(45, 155))
+			686:
+				assert_eq(d.spent, 4345 if torch else 4570)
+				assert_eq(d.plan.kind, AttackPlan.Kind.CLOVER if torch else AttackPlan.Kind.W)
+				if torch:
+					assert_eq(w.get_squad(35).lane_offset, Vector2(265, 270))
+			1371:
+				assert_eq(d.plan.kind, AttackPlan.Kind.PINCER if torch else AttackPlan.Kind.CLOVER)
+				assert_eq(d.main_section, 11)
+				assert_eq(d.spent, 6510 if torch else 6855)
+				assert_eq(d.west_spent, 3260 if torch else 3420)
+				if not torch:
+					assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+					assert_eq(d.ruses.machines.size(), 6)
+					assert_eq(d.ruses.squads.size(), 8)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2109 if torch else 2073)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_double_funded_and_unfunded_flank_are_atomic() -> void:
+	# Controlled purchase probes only. Do not mark these inputs as
+	# campaign entries or change authored prices/budgets to fit a wave.
+	var db := GameDB.load_default(20)
+	for ladders: int in [1, 3]:
+		var p := _profile(db, "drum_keep")
+		var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+		w.siege.traps.clear()
+		w.commander.extra_ladders = ladders
+		var owner := SiegeSession._begin_defense(w, GEN, true)
+		if not NativeBridge.enabled or not NativeBridge.available():
+			assert_true(owner == null)
+			continue
+		if owner == null:
+			fail("Missing purchase probe with %d ladders" % ladders)
+			return
+		w.step()
+		assert_true(owner.step())
+		assert_true(Recorder.new().capture(w, GEN) == owner.snapshot())
+		var flank := w.commander.alternate_front(w)
+		var members: Array[StringName] = []
+		for squad in w.squads:
+			if squad.team == 1 and squad.assault_lane == flank:
+				members.append(squad.def.id)
+		assert_eq(flank, 11)
+		assert_eq(w.commander.spent, 2285 if ladders == 1 else 2225)
+		if ladders == 1:
+			assert_eq(members, [&"spearman", &"rondashier", &"crossbowman"])
+		else:
+			assert_empty(members)
 
 
 func test_bell_shield_escort_and_formation_transitions() -> void:

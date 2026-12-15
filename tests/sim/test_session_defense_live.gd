@@ -30,7 +30,10 @@ func _open(native: bool, mission := "raven_keep") -> void:
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
 		scene._story.profile.completed = PackedStringArray(["raven_keep", "salt_road"])
-	elif mission in ["pale_bridge", "needle_fort", "bellfoundry", "ash_citadel"]:
+	elif (
+		mission
+		in ["pale_bridge", "needle_fort", "bellfoundry", "ash_citadel", "torch_vale", "drum_keep"]
+	):
 		const Veteran = preload("res://tests/sim/test_session_defense_pale.gd")
 		scene._story.profile.completed = PackedStringArray(Veteran.predecessors(mission))
 	elif mission == "iron_pass":
@@ -213,6 +216,20 @@ func test_needle_fort_scene_and_checkpoint() -> void:
 	await frames(3)
 
 
+func test_double_torch_checkpoint() -> void:
+	await _open(true, "torch_vale")
+	await _campaign_checkpoint("Torch Vale", 2109)
+	scene.queue_free()
+	await frames(3)
+
+
+func test_double_drum_split_checkpoint() -> void:
+	await _open(true, "drum_keep")
+	await _campaign_checkpoint("Drum Keep", 2073)
+	scene.queue_free()
+	await frames(3)
+
+
 func test_bell_shield_captain_at_pending_reserve_checkpoint() -> void:
 	await _open(true, "bellfoundry")
 	await _campaign_checkpoint("Bellfoundry", 2442, 360)
@@ -248,6 +265,16 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	assert_true(save.checksum.begins_with(BattleSave.Proof.DEFENSE_DOMAIN))
 	assert_true(save.fast_forward(BattleSetup.from_replay(scene.db, save.replay)))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Torch Vale":
+		assert_eq(w.commander.captain_kinds, [&"shield_captain"])
+		assert_eq(w.commander.spent, 6510)
+	if mission == "Drum Keep":
+		assert_eq(w.commander.ruses.kind, AssaultRuses.Kind.SPLIT)
+		assert_eq(w.commander.ruses.origin, 11)
+		assert_false(w.commander.ruses.turned)
+		assert_eq(w.commander.ruses.machines.size(), 6)
+		assert_eq(w.commander.ruses.squads.size(), 8)
+		assert_eq(w.commander.spent, 6855)
 	if mission == "Bellfoundry":
 		assert_eq(w.commander.captain_kinds, [&"shield_captain"])
 		assert_eq(w.captain_squads.size(), 1)

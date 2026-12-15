@@ -363,7 +363,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
 			(!d.sortie.enabled && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
-			d.oaths & 5 || r.captains || bool(r.intel) != (d.day == 2) ||
+			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1)) || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
 	// AssaultDirector.observe_wave_losses samples at wave entry, not
@@ -409,9 +409,16 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	// Recruit rotates ordinary drill into column/echelon/crescent/T. Other
 	// deployments require additional role offsets; do not approximate them.
 	const auto drill = r.seed+d.waves;
+	const auto alternate = d.veteran.enabled ? weakest(d,w,map,false,main) : -1;
+	const bool two = alternate >= 0 && d.oaths == 1;
 	if (ranged >= 6 && ranged > riders*2) shape = 6; // SCREEN
 	else if (riders >= 3) shape = 1;
-	else if (opening || drill%5 == 4) {
+	else if (!opening && two) {
+		// Pincer takes priority over the normal five-turn rotation,
+		// but never over an opening, screen or anti-cavalry line.
+		static constexpr int jaws[]{5,7,12};
+		shape = jaws[drill%3];
+	} else if (opening || drill%5 == 4) {
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
@@ -421,6 +428,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
+			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
 			!(d.drill.bulwark_rallies && (shape == 0 || shape == 3)) &&
 			!(opening && (shape == 2 || shape == 8)) && !(d.veteran.reserve_delay && shape == 8)))) return false;
 	if (!d.waves) purchases(*this,d);
@@ -470,6 +478,25 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	}
 	// EnemyAdaptation answers visible traps before the separate local
 	// lane escort. Unlike the escort, this purchase consumes a formation slot.
+	auto abreast = [](int file) { return ((file+1)/2)*(file%2 == 1 ? 1 : -1); };
+	auto jaws = [&](int index, double &depth, double &across) {
+		if (shape == 5) { // PINCER
+			const int rank = index/2;
+			depth += rank*110*0.7;
+			across = (index%2 ? 170 : -170)+((rank%2)-0.5)*30;
+		} else if (shape == 7) { // W
+			const auto file = abreast(index%5);
+			depth += (index/5+std::abs(file)%2)*110;
+			across = file*150;
+		} else if (shape == 12) { // CLOVER
+			const auto petal = index%3, rank = index/3;
+			depth += (rank+(petal != 0))*110;
+			across = abreast(petal)*150*1.8 + abreast(rank%3)*150*0.6;
+		} else return false;
+		depth = std::min(depth,780.0);
+		across = clip(across,-390,390);
+		return true;
+	};
 	int formed = 0;
 	if (d.veteran.enabled) {
 		std::vector<int64_t> counts(map.front.size());
@@ -494,9 +521,10 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				// AttackPlan.place applies the specialist's role offset in
 				// every drill. COLUMN keeps the hire's 114 px lead; the
 				// first echelon file is two files left of centre.
-				const double distance = (shape ? 140 : 114)+45+(shape==4 ? 121 : 0);
-				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0)
-						- (shape==3 ? 2*150*0.7 : 0);
+				double distance = (shape ? 140 : 114)+45+(shape==4 ? 121 : 0);
+				double lateral = shape==3 ? -2*150*0.7 : 0;
+				if (two) jaws(formed,distance,lateral);
+				const auto y = clip(gate.middle(),map.bounds.position.y+410.0,map.bounds.get_end().y-410.0) + lateral;
 				const auto point = shape ? vec(edge+60-900+8+distance-140,y) : entry(vec(first+distance,y));
 				entries.push_back({false,SAPPER,main,point,first+distance,0,-1,true});
 				++formed;
@@ -545,21 +573,28 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		for (auto kind : regular) {
 			if (kind < 0) continue;
 			if (kind == CROSSBOW && d.veteran.enabled) {
-				// Check the affordability of the whole detachment. Stop
-				// rather than silently dropping an unimplemented flank or smoke.
-				if (d.veteran.flank_seed[size_t(d.waves)]%100 < r.split) {
-					const auto other = weakest(d,w,map,false,main);
-					if (other >= 0) {
-						const auto &row = map.front[size_t(other)];
-						const auto pack = r.troops[RONDASH]+r.troops[CROSSBOW]+(row.open ? 0 : r.cost[row.gate ? RAM : LADDER]);
-						if (spent+pack <= limit) return false;
+				// AssaultDirector._contest_flank pays for the entire
+				// detachment or none of it. A free passage needs no engine.
+				if (alternate >= 0 && (two || d.veteran.flank_seed[size_t(d.waves)]%100 < r.split)) {
+					const auto &row = map.front[size_t(alternate)];
+					const auto engine = row.gate ? RAM : LADDER;
+					const auto pack = r.troops[RONDASH]+r.troops[CROSSBOW]+(row.open ? 0 : r.cost[engine]);
+					if (spent+pack <= limit) {
+						if (!two) return false;
+						if (!row.open) buy(engine,alternate,115);
+						for (auto fighter : {RONDASH,CROSSBOW}) {
+							const auto point = vec(first+(fighter==RONDASH ? 145 : 330),row.middle());
+							entries.push_back({false,fighter,alternate,entry(point),point.x,0,-1});
+							spent += r.troops[size_t(fighter)];
+							++squads;
+						}
 					}
 				}
 				if (d.waves && spent+d.veteran.smoke <= limit) return false;
 			}
 			const auto cost = kind == d.veteran.medic ? d.veteran.care : r.troops[size_t(kind)];
 			if (spent+cost > limit) continue;
-			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 6)) return false; // loose files
+			if (kind == CROSSBOW && (shape == 4 || shape == 1 || shape == 5 || shape == 6)) return false; // loose files
 			spent += cost;
 			// AttackPlan.place: at most four ranks are paid by this drill.
 			// A rondashier leads with a shield, ranged units stay 155px back.
@@ -568,6 +603,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				// AttackPlan.COLUMN uses the requested hire distance plus
 				// the role offset, and skips the common formation marker.
 				depth += (kind == SWORD ? 135 : kind == RONDASH ? 223 : kind == CROSSBOW ? 360 : 405)-140;
+			} else if (two && jaws(formed,depth,lateral)) {
+				// Both specialist and regular slots share the same files.
 			} else if (shape==2 || shape==8 || shape==11) {
 				const int row = formed == 3 ? 2 : (formed == 0 ? 0 : 1);
 				depth += row*88;
@@ -584,7 +621,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 				depth += formed*110*0.6;
 				lateral = (formed-2)*150*0.7;
 			} else {
-				const int file = ((formed+1)/2)*(formed%2 == 1 ? 1 : -1);
+				const int file = abreast(formed);
 				lateral = file*150;
 				if (shape==4) depth += 110*1.1-std::abs(file)*110*0.55;
 			}

@@ -501,6 +501,17 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({planned, alive ? drill.captain : -1, alive ? drill.escort : -1});
 			if (c.defense.veteran.reserve_delay)
 				put({w.tick ? c.defense.wave.reserve_gold : 0, c.defense.veteran.last_release_at});
+			if (c.defense.oaths == 1) {
+				const auto &d = c.defense;
+				const bool split = d.waves && d.wave.split_lane >= 0;
+				put({split});
+				if (split) {
+					put({d.split.origin,d.wave.split_lane,d.split.target < 0,int64_t(d.split.soldiers.size())});
+					for (auto i : d.split.soldiers) values.push_back(w.squads[i].key.id);
+					values.push_back(int64_t(d.split.machines.size()));
+					for (auto i : d.split.machines) values.push_back(w.machines[i].key.id);
+				}
+			}
 		}
 		for (size_t i = 0; i < w.squads.size(); ++i) {
 			const auto &s = w.squads[i];

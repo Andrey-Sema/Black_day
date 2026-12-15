@@ -33,7 +33,7 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 	var list := kinds(world.commander.raid)
 	if _veteran(world):
 		list.append(&"medic")
-		if world.commander.escalation == 6:
+		if world.commander.escalation in [6, 8]:
 			list.append(&"shield_captain")
 	if world.front != null:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
@@ -201,13 +201,16 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (_veteran(world) and d.escalation == 7 and kind == &"frost_mage")
 			and not (d.raid and kind == &"saboteur")
 			and not (_veteran(world) and kind == &"medic")
+			and not (_veteran(world) and d.escalation == 8 and kind == &"shield_captain")
 			and not (
 				_veteran(world)
 				and d.escalation == 6
 				and kind in [&"life_mage", &"orc_raider", &"shield_captain"]
 			)
 			and not (
-				_veteran(world) and d.escalation == 11 and kind in [&"life_mage", &"bone_guard"]
+				_veteran(world)
+				and d.escalation in [10, 11]
+				and kind in [&"life_mage", &"bone_guard"]
 			)
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
 		):
@@ -429,7 +432,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		# an inherited camp to restore on day two.
 		out.append(world.db.rules.camp.infirmary_ticks)
 		if inc.barn_gold:
-			if inc.barn_bandits or d.escalation not in [6, 7]:
+			if inc.barn_bandits or d.escalation not in [6, 7, 8, 10]:
 				return PackedFloat64Array()
 			out.append_array(
 				PackedFloat64Array(
@@ -443,7 +446,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 					]
 				)
 			)
-			if d.escalation == 6:
+			if d.escalation in [6, 8]:
 				if (
 					(
 						EnemyCaptains.faction_captains(world)
