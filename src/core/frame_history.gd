@@ -44,6 +44,12 @@ class Interval:
 	var ticks: int = 0
 	var tick_usec: int = 0
 	var slow_tick: int = 0
+	## The ticks' own time, without the hand-over to Godot inside the same job.
+	var sim_usec: int = 0
+	## Hand-over of a finished job to Godot: publishing/projecting the state in the job after
+	## its ticks, plus after_job (the drawing snapshot). Per job, not per tick.
+	var handover_usec: int = 0
+	var handover_max: int = 0
 	var jobs: int = 0
 	var after_usec: int = 0
 	var max_after_usec: int = 0
@@ -112,6 +118,8 @@ class RenderTimes:
 			row[prefix + "gpu_samples"] = gpu_count
 
 
+## Which simulation actually ran (GDScript, native modules or the C++ core), for F9.
+var route := SimRoute.new()
 var _start_usec: int = -1
 var _last_usec: int = -1
 var _samples: Array[Dictionary] = []
@@ -386,7 +394,11 @@ func _close(now: int) -> void:
 			"root": b.root,
 			"ground": b.ground,
 			"tick_usec": b.tick_usec,
-			"slow_tick": b.slow_tick
+			"slow_tick": b.slow_tick,
+			"sim_usec": b.sim_usec,
+			"handover_usec": b.handover_usec,
+			"handover_max": b.handover_max,
+			"jobs": b.jobs
 		}
 	)
 	while now - DataConvert.to_int(_samples.front().end) >= HISTORY_USEC:
@@ -413,6 +425,7 @@ func observe_render_times(cpu_ms: float, gpu_ms: float) -> void:
 
 ## Only after collect(), once per job even when the next battle restarts its counter.
 func observe_runner(runner: SimRunner) -> void:
+	route.observe(runner)
 	if _runner_id != runner.get_instance_id():
 		_runner_id = runner.get_instance_id()
 		_jobs_seen = 0
@@ -426,6 +439,12 @@ func observe_runner(runner: SimRunner) -> void:
 	observe_job(runner.last_tick_count, runner.last_job_usec, runner.last_ticks_usec)
 	var b := _current
 	b.jobs += 1
+	var ticks_only := 0
+	for value in runner.last_ticks_usec:
+		ticks_only += value
+	var handover := maxi(0, runner.last_job_usec - ticks_only) + runner.last_after_job_usec
+	b.handover_usec += handover
+	b.handover_max = maxi(b.handover_max, handover)
 	b.after_usec += runner.last_after_job_usec
 	b.max_after_usec = maxi(b.max_after_usec, runner.last_after_job_usec)
 	b.queue_usec += runner.last_queue_usec
@@ -442,8 +461,11 @@ func observe_job(ticks: int, usec: int, times: PackedInt64Array = []) -> void:
 	var b := _current
 	b.ticks += ticks
 	b.tick_usec += usec
+	if times.size() != ticks:
+		b.sim_usec += usec
 	if times.size() == ticks:
 		for value in times:
+			b.sim_usec += value
 			b.slow_tick = maxi(b.slow_tick, value)
 			if b.tick_times.size() < MAX_TIMINGS:
 				b.tick_times.append(value)
@@ -470,6 +492,10 @@ func snapshot(now_usec: int) -> Dictionary:
 		total.ticks += DataConvert.to_int(row.ticks)
 		total.tick_usec += DataConvert.to_int(sample.tick_usec)
 		total.slow_tick = maxi(total.slow_tick, DataConvert.to_int(sample.slow_tick))
+		total.sim_usec += DataConvert.to_int(sample.sim_usec)
+		total.handover_usec += DataConvert.to_int(sample.handover_usec)
+		total.handover_max = maxi(total.handover_max, DataConvert.to_int(sample.handover_max))
+		total.jobs += DataConvert.to_int(sample.jobs)
 		total.root.merge(sample.root as RenderTimes)
 		total.ground.merge(sample.ground as RenderTimes)
 		lowest = minf(lowest, DataConvert.to_float(row.fps))
@@ -491,11 +517,18 @@ func snapshot(now_usec: int) -> Dictionary:
 static func _costs(row: Dictionary, b: Interval, elapsed: int) -> void:
 	b.root.write(row, "render_")
 	b.ground.write(row, "ground_")
+	if b.frames > 0:
+		row["frame_mean_ms"] = snappedf(elapsed / (1000.0 * b.frames), 0.01)
 	if b.ticks > 0:
 		row["ticks_per_second"] = snappedf(b.ticks * float(BUCKET_USEC) / elapsed, 0.01)
+		# tick_ms is the whole job per tick (hand-over included); sim_tick_ms the ticks alone.
 		row["tick_ms"] = snappedf(b.tick_usec / (1000.0 * b.ticks), 0.01)
+		row["sim_tick_ms"] = snappedf(b.sim_usec / (1000.0 * b.ticks), 0.01)
 		if b.slow_tick > 0:
 			row["tick_max_ms"] = b.slow_tick / 1000.0
+	if b.jobs > 0:
+		row["handover_ms"] = snappedf(b.handover_usec / (1000.0 * b.jobs), 0.01)
+		row["handover_max_ms"] = b.handover_max / 1000.0
 
 
 static func _mean(usec: int, count: int) -> float:
