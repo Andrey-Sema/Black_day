@@ -102,6 +102,7 @@ jobs:
             if ($p.ExitCode -ne 0) { throw ('Ridge process exit ' + $p.ExitCode) }
             $v = Get-Content -LiteralPath (Join-Path $raw 'B-1.json') -Raw | ConvertFrom-Json
             $b = @(Import-Csv -LiteralPath (Join-Path $raw 'B-1-segments.csv') | Where-Object { $_.kind -eq 'battle' })
+            Write-Host ('Ridge acceptance fields: ' + ([ordered]@{status=$v.status; battle_windows=$b.Count; rows=@($b | Select-Object kind,sim_path,sim_cpp_ticks,start_tick,end_tick,worlds,ended_early)} | ConvertTo-Json -Depth 5 -Compress))
             if ($v.status -ne 'ok' -or $b.Count -ne 1 -or $b[0].sim_path -ne 'cpp' -or [int]$b[0].sim_cpp_ticks -ne 1200 -or [int]$b[0].start_tick -ne 1100 -or [int]$b[0].end_tick -ne 2300 -or [int]$b[0].worlds -ne 0 -or [string]$b[0].ended_early -ne 'false') { throw 'Windowed native 1200-tick proof did not match' }
           }
           Write-Host ('RIDGE WINDOWS FUNCTIONAL PROOF: ' + $env:QA_MODE + '; no performance comparison')
