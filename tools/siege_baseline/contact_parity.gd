@@ -3,6 +3,7 @@ extends SceneTree
 ## failure identifies the first divergent event or simulation snapshot.
 const Checked = preload("res://src/core/siege_checked_state.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
+const Trials = preload("res://tools/siege_baseline/defense_trials.gd")
 const GEN := 23012
 const FIELDS := [
 	"type",
@@ -49,7 +50,14 @@ func _initialize() -> void:
 		quit(2)
 		return
 	var id := "raven_keep" if OS.get_cmdline_user_args().has("--defense") else "ridge_pass"
-	var result := _play(id)
+	var result := {}
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 1 and args[0].begins_with("--map="):
+		result = _expedition(args[0].trim_prefix("--map="))
+	elif args.is_empty() or args == PackedStringArray(["--defense"]):
+		result = _play(id)
+	else:
+		result = {"error": "Use --defense or --map=<assault_id>"}
 	print("CONTACT_PARITY ", JSON.stringify(result))
 	quit(int(result.has("error")))
 
@@ -74,6 +82,46 @@ func _play(id: String) -> Dictionary:
 		return {"error": "fixture"}
 	var save := FileAccess.get_file_as_string(_ca.save_path)
 	_db = GameDB.load_default(20)
+	return _compare(id, save)
+
+
+## Generate the same canonical t1 orders as the contact fixture without
+## overriding the authored seed, unlocks, budget or army composition.
+func _expedition(id: String) -> Dictionary:
+	_db = GameDB.load_default(20)
+	if not id in _db.story.order or not _db.story.is_assault(id):
+		return {"error": "Expected a catalog assault ID"}
+	var profile := Trials.start_profile(_db, id)
+	if profile == null or profile.prepare(_db, id) == null:
+		return {"error": "route"}
+	var save := StoryCodec.encode(profile)
+	if not CampaignBattle.begin(profile.battle, false):
+		return {"error": "start"}
+	var refworld := BattleSetup.from_replay(_db, CampaignBattle.scenario(profile.battle, _db))
+	var orders := preload("res://tools/bench/make_contact.gd").attack_orders(refworld)
+	if orders.is_empty():
+		return {"error": "orders"}
+	var baseline := "res://tools/bench/scenarios/ridge_pass_contact.json"
+	var scenario: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(baseline))
+	scenario.name = id
+	scenario.journal = {"seed": refworld.rng_seed, "orders": orders}
+	var text := JSON.stringify(scenario)
+	_ca = BenchConfig.parse(text, baseline.get_base_dir())
+	_cb = BenchConfig.parse(text, baseline.get_base_dir())
+	if not _ca.is_valid() or not _cb.is_valid():
+		return {"error": "journal"}
+	var row := _compare(id, save)
+	row.id = id
+	row.seed = refworld.rng_seed
+	row.actors = refworld.units.size()
+	row.policy = refworld.assault_player.director.policy
+	row.machines = refworld.siege.machines.size()
+	row.save_sha256 = save.sha256_text()
+	row.journal = _ca.journal.digest
+	return row
+
+
+func _compare(id: String, save: String) -> Dictionary:
 	_a = StoryCodec.decode(save, _db)
 	_b = StoryCodec.decode(save, _db)
 	if (
@@ -120,7 +168,12 @@ func _verify() -> Dictionary:
 		var offset := 0
 		while offset < mini(expected.size(), actual.size()) and expected[offset] == actual[offset]:
 			offset += 1
-		return {"error": "snapshot", "tick": _w.tick, "offset": offset}
+		return {
+			"error": "snapshot",
+			"tick": _w.tick,
+			"offset": offset,
+			"detail": Trials.diff(expected, actual)
+		}
 	if _w.cpp_ticks != 0 or _right.world.cpp_ticks != _w.tick or _right.world.cpp_failed:
 		return {"error": "wrong owner", "tick": _w.tick}
 	_digest.update(actual.to_byte_array())
@@ -218,6 +271,8 @@ func _settle(id: String) -> Dictionary:
 		"id": id,
 		"tick": _w.tick,
 		"events": _events,
+		"winner": _w.get_winner(),
+		"settlement_sha256": StoryCodec.encode(_a).sha256_text(),
 		"in_window": _contact,
 		"journal": _ca.journal.digest,
 		"orders": _ra.commands.size(),

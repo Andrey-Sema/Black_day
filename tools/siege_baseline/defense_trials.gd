@@ -90,7 +90,7 @@ func _initialize() -> void:
 	quit(int(failed or total != 52))
 
 
-func _case(db: GameDB, id: String) -> Dictionary:
+static func start_profile(db: GameDB, id: String) -> StoryProfile:
 	var a := StoryProfile.new()
 	# A lone predecessor unlocks the editor fixture but is not a legal save.
 	var cursor := id
@@ -101,9 +101,16 @@ func _case(db: GameDB, id: String) -> Dictionary:
 				parent = prior
 				break
 		if parent.is_empty() or a.completed.has(parent):
-			return {"id": id, "error": "missing route"}
+			return null
 		a.completed.insert(0, parent)
 		cursor = parent
+	return a
+
+
+func _case(db: GameDB, id: String) -> Dictionary:
+	var a := start_profile(db, id)
+	if a == null:
+		return {"id": id, "error": "missing route"}
 	var row := {"id": id, "route": a.completed}
 	if a.prepare(db, id) == null:
 		return row
@@ -203,7 +210,7 @@ func _check(w: SimWorld, owner: SiegeSession, row: Dictionary) -> void:
 		if expected != actual:
 			row.status = "diverged"
 			row.tick = t
-			row.diff = _diff(expected, actual)
+			row.diff = diff(expected, actual)
 			return
 		trace.update(actual.to_byte_array())
 		events += w.events.size()
@@ -230,7 +237,7 @@ func _check(w: SimWorld, owner: SiegeSession, row: Dictionary) -> void:
 	row.status = "unfinished"
 
 
-func _diff(a: PackedInt64Array, b: PackedInt64Array) -> Dictionary:
+static func diff(a: PackedInt64Array, b: PackedInt64Array) -> Dictionary:
 	var at := 0
 	while at < mini(a.size(), b.size()) and a[at] == b[at]:
 		at += 1

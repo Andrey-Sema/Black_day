@@ -35,7 +35,7 @@ func _make(db: GameDB, attack: bool) -> bool:
 	if a == null or not CampaignBattle.begin(a.battle, false):
 		return false
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(a.battle, db))
-	var orders := _attack(w) if attack else _gates(w)
+	var orders := attack_orders(w) if attack else _gates(w)
 	if orders.size() != (16 if attack else 8):
 		return false
 	data.journal = {"seed": w.rng_seed, "orders": orders}
@@ -43,7 +43,7 @@ func _make(db: GameDB, attack: bool) -> bool:
 	return _write(DIR + "scenarios/" + name + ".json", JSON.stringify(data, "  "))
 
 
-func _attack(w: SimWorld) -> Array[Dictionary]:
+static func attack_orders(w: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for machine in w.siege.machines:
 		var section := w.siege.fortress.gate_index
