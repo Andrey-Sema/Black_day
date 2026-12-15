@@ -592,6 +592,20 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 			put({c.orders[i].tunnel_open, c.orders[i].tunnel_ready});
 	}
 	c.talk.record(w,values);
+	std::vector<int64_t> frontages;
+	for (size_t i=0;i<w.squads.size();++i) {
+		if (w.squads[i].members.empty()) continue;
+		const auto &o = c.orders[i];
+		if (o.frontage) frontages.insert(frontages.end(),{w.squads[i].key.id,0,int64_t(o.frontage)});
+		for (size_t k=0;k<o.next.size();++k)
+			if (o.next[k].frontage) frontages.insert(frontages.end(),{
+					w.squads[i].key.id,int64_t(k+1),int64_t(o.next[k].frontage)});
+	}
+	// Existing proofs are unchanged until an actual resized line is issued.
+	if (!frontages.empty()) {
+		put({0x46524f4e,int64_t(frontages.size()/3)});
+		values.insert(values.end(),frontages.begin(),frontages.end());
+	}
 	out.resize(int64_t(values.size()));
 	std::memcpy(out.ptrw(), values.data(), values.size() * sizeof(int64_t));
 	return out;

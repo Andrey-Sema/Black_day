@@ -86,7 +86,8 @@ void NativeSiegeSession::Core::compact() {
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
-		orders[j].files = (members.size() + ranks - 1) / ranks;
+		orders[j].files = orders[j].frontage ?
+				std::min(orders[j].frontage,members.size()) : (members.size() + ranks - 1) / ranks;
 	}
 }
 
@@ -562,7 +563,7 @@ bool NativeSiegeSession::Core::validate_orders(const I &commands) {
 	// All input validation precedes any mutation. A rejected batch may be retried;
 	// an invariant failure after the commit point poisons the session instead.
 	if (commands.size() > 8192 || commands.size() % 2) return false;
-	if (!commands.is_empty() && commands[0] == SQUAD_BATCH)
+	if (!commands.is_empty() && (commands[0] == SQUAD_BATCH || commands[0] == SORTIE_PLAN))
 		return squad_batch(commands,false);
 	if (!commands.is_empty() && (commands[0] == SELECT_TARGET || commands[0] == SET_RANKS ||
 				commands[0] == SET_STANCE || commands[0] == NEXT_TARGET))
@@ -616,8 +617,12 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 	wake = commands.size() > 0;
 	w.events.clear();
 	for (int64_t i = 0; i < commands.size(); i += 2) {
-		if (commands[i] == SQUAD_BATCH) {
+		if (commands[i] == SQUAD_BATCH || commands[i] == SORTIE_PLAN) {
 			if (!squad_batch(commands,true)) { w.aborted = true; return false; }
+			break;
+		}
+		if (commands[i] == DRAW_FRONT) {
+			if (!draw_front(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
 		if (commands[i] == SELECT_TARGET || commands[i] == SET_RANKS ||

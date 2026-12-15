@@ -77,3 +77,13 @@ occurs during preflight.
 Night repair is hidden in the campaign siege panel when supplies exist. Other
 hero abilities, upper days and migration from old in-flight GDScript saves
 are separate scenario contracts, not waived guards in this admission.
+
+**Maneuver package proof.** A real Sortie remains one journal entry while it
+moves the captain to the rally point, queues the advance, waits for the
+eastern gate and then crosses it (339 exact ticks; Replay6 keeps both legs).
+Two actual drags in one tick resize a selected group's files, initially to
+two files and then to one at t327; 420 exact ticks and Replay6 with both the
+active and queued frontage. The reference layout is solved natively, not
+by copying placements from a shadow battle. The conditional frontage
+metadata is absent from old unchanged save proofs. This does not grant
+arbitrary outdoor group routes, or new drawn layouts on ramparts.

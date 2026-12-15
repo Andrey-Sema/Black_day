@@ -34,6 +34,10 @@ static func _support(cmd: AssaultPlayerCommand, owner: SiegeSession) -> PackedIn
 static func _defense(cmd: SimCommand) -> PackedInt64Array:
 	if cmd is HeroCommand:
 		return PackedInt64Array([C.HERO_RALLY, (cmd as HeroCommand).squad_id])
+	if cmd is SortieCommand:
+		return _sortie(cmd as SortieCommand)
+	if cmd is FormLineCommand:
+		return _draw_front(cmd as FormLineCommand)
 	if cmd is SiegeCommand:
 		var action := cmd as SiegeCommand
 		if action.operation in SiegeCommand.GATE_ACTIONS:
@@ -85,6 +89,36 @@ static func _defense(cmd: SimCommand) -> PackedInt64Array:
 			return PackedInt64Array([op, move.squad_ids[0], move.point.x, move.point.y])
 		return _formation_travel(move)
 	return PackedInt64Array()
+
+
+static func _draw_front(draw: FormLineCommand) -> PackedInt64Array:
+	if not draw.resize:
+		return PackedInt64Array()
+	var bits := PackedFloat32Array([draw.start.x, draw.start.y, draw.end.x, draw.end.y])
+	var xy := bits.to_byte_array().to_int32_array()
+	var rows := PackedInt64Array(
+		[C.DRAW_FRONT, draw.squad_ids.size(), int(draw.queued), 0, xy[0], xy[1], xy[2], xy[3]]
+	)
+	for id in draw.squad_ids:
+		rows.append_array(PackedInt64Array([id, 0]))
+	return rows
+
+
+static func _sortie(order: SortieCommand) -> PackedInt64Array:
+	var back := RetreatCommand.create(
+		order.tick, order.squad_ids, order.rally, FormationPlan.Arrangement.LINE, order.queued
+	)
+	var out := AttackMoveCommand.create(
+		order.tick, order.squad_ids, order.point, order.arrangement, true
+	)
+	var first := _formation_travel(back)
+	var second := _formation_travel(out)
+	return (
+		PackedInt64Array([C.SORTIE_PLAN, 2, first.size(), 0])
+		+ first
+		+ PackedInt64Array([second.size(), 0])
+		+ second
+	)
 
 
 static func _formation_travel(move: MoveCommand) -> PackedInt64Array:
@@ -200,7 +234,8 @@ static func _as_batched_squad(p: PackedInt64Array) -> PackedInt64Array:
 			C.NEXT_RETREAT,
 			C.SELECT_TARGET,
 			C.NEXT_TARGET,
-			C.SQUAD_BATCH
+			C.SQUAD_BATCH,
+			C.DRAW_FRONT
 		]
 	):
 		return p
