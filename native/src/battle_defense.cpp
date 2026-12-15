@@ -21,7 +21,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 24 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 25 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads;
@@ -36,7 +36,8 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
 	gates = p[0] == 11 || bridge || cargo;
 	beacon = p[0] == 20; // windy hill/pass, hold, two drill officers
-	fen = p[0] == 24; // Fen Lantern: hold the foggy ford, no barn
+	sluice = p[0] == 25; // Rain, an inland barn and a shield/war company.
+	fen = sluice || p[0] == 24; // Hollow Host: hold a river ford.
 	hollow = fen || p[0] == 23;
 	well.inland = p[0] == 23 || p[0] == 22;
 	well.enabled = well.inland || p[0] == 21; // no barn

@@ -232,7 +232,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		int company_tail = 6+12+6+2+17;
 		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
-		else if (d.fen) company_tail += 1+3+2; // fog, summons, second officer type
+		else if (d.fen) company_tail += 1+3+2; // sight or rain, summons, second officer type
 		else if (d.well.enabled) company_tail += d.hollow ? 7 : 4; // weather + well, Hollow officer/summoning delta
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates || d.beacon) company_tail += 2;         // wind
@@ -257,7 +257,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && !d.fen;
+		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford && !d.well.enabled && (!d.fen || d.sluice);
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -315,7 +315,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				group.picks[size_t(i)] = d.hollow ? (sample%3 == 2 ? 1 : sample%3 ? 0 : 2) : (sample%3 == 2 ? 2 : 0);
 			}
 			if (d.hollow) {
-				if (group.count != 2 || group.picks[0] != (d.fen ? 0 : 1) || group.picks[1] != 1) return false;
+				if (group.count != 2 || group.picks[0] != (d.sluice ? 2 : d.fen ? 0 : 1) || group.picks[1] != 1) return false;
 			} else if (d.bridge || d.cargo || d.well.inland) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.well.enabled || d.beacon || d.gates || d.crossroads || d.sworn_marshal()) {
@@ -430,7 +430,9 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (!ok || d.troops[size_t(*kind)].type < 0 || f.cost[size_t(*kind)]) return false;
 			f.cost[size_t(*kind)] = count(10000,1);
 		}
-		if (d.dark_ford || d.fen) {
+		if (d.sluice) {
+			w.combat.rain_misfire = read(1);
+		} else if (d.dark_ford || d.fen) {
 			// Sight, not a wet weapon roll. No refugee packet on this map.
 			d.visibility = read(1,0.01);
 			if (d.visibility >= 1) return false;
@@ -497,6 +499,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 				first = drill;
 				first.kind = kind;
 				first.cost = cost;
+				if (d.sluice) first.bulwark_rallies = rallies;
 			}
 			auto &captain = d.company.slots[1];
 			captain = drill;
@@ -1081,7 +1084,12 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 			if (s.wall_section < 0) {
 				// SquadAI._no_target after dismount: already inside on the
 				// eastern lane, carry a straight advance until the next decision.
-				if (decide) o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+				if (decide) {
+					o.destination = rear || s.anchor.x > map.x ? keep : s.anchor-vec(1000,0);
+					// Risen have no lane. They can arrive behind the last
+					// defenders; preserve the dismount wake and travel cadence.
+					if (o.risen) o.destination = turn_back(s,o.destination);
+				}
 				move_anchor(i,o.destination,0);
 			}
 			return;

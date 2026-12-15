@@ -103,6 +103,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 				"tarn_mill",
 				"silt_well",
 				"fen_lantern",
+				"black_sluice",
 				"tidevault",
 				"shale_beacon",
 				"cargo_wall",
@@ -128,9 +129,9 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		hard += int(w.commander.hard)
 	assert_eq(duplicate_levels, 6)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 16, "terrain": 0, "layout": 0})
-	assert_eq(wet, 5)
-	assert_eq(hard, 13)
+	assert_eq(refusals, {"faction": 15, "terrain": 0, "layout": 0})
+	assert_eq(wet, 4)
+	assert_eq(hard, 12)
 
 
 func test_weather_objective_layout_and_camp_are_not_interchangeable() -> void:

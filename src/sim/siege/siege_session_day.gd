@@ -110,12 +110,12 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
-	if rebuilt and state.story_id in ["silt_well", "fen_lantern"]:
-		var well := state.story_id == "silt_well"
+	var hollow := {"silt_well": 35, "fen_lantern": 33, "black_sluice": 37}
+	if rebuilt and hollow.has(state.story_id):
 		pilot = (
 			state.day == 1
 			and source.commander != null
-			and source.commander.escalation == (35 if well else 33)
+			and source.commander.escalation == hollow[state.story_id]
 			and SiegeSession.Defense.Orchard.company_profile(source)
 			and source.siege != null
 			and source.siege.ring_turrets != null

@@ -37,7 +37,7 @@ bool NativeSiegeSession::Core::defense_order(const I &commands) {
 	const bool outside = curtain::outside(map,destination) || destination.x >= map.x;
 	if (outside) {
 		const auto &b = defense.barn;
-		if (!defense.ferry || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
+		if ((!defense.ferry && !defense.sluice) || b.gold <= 0 || b.taken || b.armed || destination != b.point ||
 				s.members.size() != 1 || s.spirit.role != BattleSpirit::CAPTAIN) return false;
 		const auto gate = size_t(water.primary_gate());
 		if (gate >= map.front.size() || !map.front[gate].open || w.sections[gate].hp <= 0) return false;

@@ -5,28 +5,8 @@ const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33041
 const ROUTE := ["raven_keep", "salt_road", "white_mill", "linden_gate", "cinder_yard"]
 
-const ASH := [
-	"raven_keep",
-	"salt_road",
-	"white_mill",
-	"linden_gate",
-	"cinder_yard",
-	"pale_bridge",
-	"bellfoundry"
-]
-const NEEDLE := [
-	"raven_keep",
-	"salt_road",
-	"white_mill",
-	"linden_gate",
-	"cinder_yard",
-	"pale_bridge",
-	"bellfoundry",
-	"ash_citadel",
-	"torch_vale",
-	"marrow_gate",
-	"drum_keep"
-]
+const ASH := ROUTE + ["pale_bridge", "bellfoundry"]
+const NEEDLE := ASH + ["ash_citadel", "torch_vale", "marrow_gate", "drum_keep"]
 
 
 static func predecessors(mission: String) -> Array:
@@ -39,6 +19,8 @@ static func predecessors(mission: String) -> Array:
 			return NEEDLE.slice(0, 9)
 		"brass_gate":
 			return NEEDLE + ["needle_fort"]
+		"black_sluice":
+			return predecessors("silt_well") + ["silt_well", "fen_bell"]
 		"fen_lantern":
 			return predecessors("last_lock") + ["last_lock"]
 		"silt_well":
