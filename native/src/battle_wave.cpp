@@ -230,7 +230,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	if (d.evacuation.enabled || d.company.enabled) {
 		const bool ford = d.company.enabled && d.evacuation.beasts;
 		int company_tail = 6+12+6+2+17;
-		if (d.sworn_marshal()) company_tail += 8+2; // leader rules, wind
+		if (d.sworn_marshal()) company_tail += 8+(d.lock_ford ? 0 : 2); // leader rules, optional wind
 		else if (d.crossroads) company_tail += 6+2; // camp, wind
 		else if (d.bridge) company_tail += 1;        // sight or rain
 		else if (d.gates) company_tail += 2;         // wind
@@ -240,6 +240,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (water.primary_gate() != q.gate || !(ford ? water.plain_ford() : water.plain_port())) return false;
 		} else if (d.crossroads) {
 			if (!water.palisade_plain() || water.primary_gate() != q.gate) return false;
+		} else if (d.lock_ford) {
+			if (!water.palisade_ford() || water.primary_gate() != q.gate) return false;
 		} else if (d.gates || d.sworn_marshal() || d.imperial_evacuation()) {
 			const bool valid = (d.cargo || d.sworn_marshal()) ? water.palisade_port() :
 					(d.bridge || d.ferry) ? water.braided_ford() : water.coastal_river();
@@ -247,7 +249,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (water.active()) return false;
 		// No barn packet on the bridges or at the dry sortie. Do not
 		// mistake captain RNG or the real sortie objective for a purse.
-		const bool has_barn = !d.bridge && !d.crossroads;
+		const bool has_barn = !d.bridge && !d.crossroads && !d.lock_ford;
 		if (p.size()-at != (has_barn ? 5 : 0)+3+tail+d.wave_count) return false;
 		if (has_barn) {
 			auto &barn = d.barn;
@@ -306,7 +308,8 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			if (d.bridge || d.cargo) {
 				if (group.count != 2 || group.picks[0] != (d.dark_ford ? 0 : 2) || group.picks[1] != 0) return false;
 			} else if (d.gates || d.crossroads || d.sworn_marshal()) {
-				if (group.count != 2 || group.picks[0] || group.picks[1]) return false;
+				const int expect = d.lock_ford ? 2 : 0;
+				if (group.count != 2 || group.picks[0] != expect || group.picks[1] != expect) return false;
 			} else if (d.ferry) {
 				if (group.count != 2 || group.picks[0] != 0 || group.picks[1] != 2) return false;
 			} else if (d.imperial_evacuation()) {
@@ -425,8 +428,10 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		} else if (d.gates || d.crossroads || d.sworn_marshal()) {
 			if (d.crossroads && !field_camp()) return false;
 			if (d.sworn_marshal() && !marshal(n-3)) return false;
-			w.combat.wind_max = read(200);
-			w.combat.wind_share = read(1);
+			if (!d.lock_ford) {
+				w.combat.wind_max = read(200);
+				w.combat.wind_share = read(1);
+			}
 		}
 		if (d.imperial_evacuation()) {
 			auto &evac = d.evacuation;

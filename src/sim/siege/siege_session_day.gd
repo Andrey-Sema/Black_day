@@ -70,6 +70,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 	var empire := {
 		"tarn_orchards": 30,
 		"tarn_crossroads": 31,
+		"last_lock": 32,
 		"saltbreak_pier": 20,
 		"harbor_refuge": 21,
 		"cargo_wall": 24,
@@ -95,6 +96,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 						in [
 							"tarn_orchards",
 							"tarn_crossroads",
+							"last_lock",
 							"tarn_bridge",
 							"ferrymen_bank",
 							"floodgate_watch"

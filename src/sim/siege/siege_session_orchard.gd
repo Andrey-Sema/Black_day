@@ -18,6 +18,13 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.layout == "river"
 			and f.objective == ("evacuate" if d.escalation == 27 else "gates")
 		)
+	if d.escalation == 32:
+		return (
+			f.faction_id == "empire"
+			and f.terrain == "ford"
+			and f.layout == "double"
+			and f.objective == "commander"
+		)
 	if d.escalation == 31:
 		return (
 			f.faction_id == "empire"
@@ -84,6 +91,19 @@ static func _terrain(w: SimWorld) -> bool:
 	if f.objective == "sortie":
 		return f.weather == "wind" and w.water == null
 	if f.terrain == "ford":
+		if f.layout == "double":
+			if f.weather != "clear" or w.water == null:
+				return false
+			var expected := FrontWater.new(w.bounds)
+			var wall := w.siege.fortress
+			var x := Battlefront.FORD_X
+			expected.add_band(
+				x - Battlefront.FORD_HALF_WIDTH,
+				x + Battlefront.FORD_HALF_WIDTH,
+				wall.segments[wall.gate_index].center(),
+				Battlefront.FORD_BANK
+			)
+			return expected.areas == w.water.areas
 		var weather := (
 			"fog"
 			if f.objective == "evacuate"
@@ -136,7 +156,10 @@ static func fits(w: SimWorld) -> bool:
 		and s.incidents != null
 		and (
 			s.incidents.barn_gold == 0
-			if (f.terrain == "ford" and f.objective == "gates") or f.objective == "sortie"
+			if (
+				(f.terrain == "ford" and f.objective in ["gates", "commander"])
+				or f.objective == "sortie"
+			)
 			else s.incidents.barn_gold > 0
 		)
 		and (d.escalation != 27 or s.incidents.barn_spot == SiegeIncidents.barn_point(w))
@@ -189,8 +212,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 			append_marshal_rules(w, troops, out)
 		if w.front.objective == "sortie":
 			Quay.append_camp(w, out)
-		out.append(w.db.rules.combat.wind_drift_max)
-		out.append(w.db.rules.combat.wind_drift_share)
+		if w.front.weather == "wind":
+			out.append(w.db.rules.combat.wind_drift_max)
+			out.append(w.db.rules.combat.wind_drift_share)
 	elif w.front.objective == "evacuate":
 		out.append(w.siege.objective_x)
 		out.append(w.front.front_rules.evacuate_required)
@@ -275,7 +299,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 					mode
 					!= (
 						2
-						if (d.escalation == 26 and i == 0) or (d.escalation == 27 and i == 1)
+						if (
+							d.escalation == 32
+							or (d.escalation == 26 and i == 0)
+							or (d.escalation == 27 and i == 1)
+						)
 						else 0
 					)
 				)

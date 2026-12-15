@@ -157,13 +157,20 @@ func test_storm_marshal_and_settlement() -> void:
 
 
 func test_storm_packet_rejects_extra_slot_and_wrong_leader() -> void:
+	_probe_marshal_packet("storm_breakwater", 18.0, -50)  # Includes wind.
+
+
+func test_lock_packet_rejects_extra_slot_and_wrong_leader() -> void:
+	_probe_marshal_packet("last_lock", 19.0, -48)  # Clear, no wind fields.
+
+
+func _probe_marshal_packet(mission: String, mode: float, leader_at: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	const Director = preload("res://src/sim/siege/siege_session_director.gd")
 	const TYPES := 71  # Before the 18 tent slots at the end of the fixed header.
-	const MARSHAL := -50  # Chief, wind, company, wave seeds and bombard.
 	var db := GameDB.load_default(20)
-	var p := _story_profile(db, "storm_breakwater")
+	var p := _story_profile(db, mission)
 	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
 	var works := SiegeSession.Defense.configuration(w, true)
 	var sample := SiegeSession.Ring.fresh(db, w.rng_seed, w.army_balance, works)
@@ -176,15 +183,15 @@ func test_storm_packet_rejects_extra_slot_and_wrong_leader() -> void:
 	SiegeSession._launch(capture, sample, GEN, w.siege.assault_end, works, captured, w)
 	var args := capture.fields
 	var packet: PackedFloat64Array = args[-1]
-	assert_eq(packet[0], 18.0)
+	assert_eq(packet[0], mode)
 	assert_eq(packet[TYPES], 26.0)
-	assert_eq(packet[MARSHAL], 23.0)
+	assert_eq(packet[leader_at], 23.0)
 	assert_true(SiegeSession._open().callv(&"bootstrap", args) as bool)
 	for count: float in [25.0, 27.0]:
 		var bad := packet.duplicate()
 		bad[TYPES] = count
 		args[-1] = bad
 		assert_false(SiegeSession._open().callv(&"bootstrap", args) as bool)
-	packet[MARSHAL] = 24.0  # First escort captain, never the marshal.
+	packet[leader_at] = 24.0  # First escort captain, never the marshal.
 	args[-1] = packet
 	assert_false(SiegeSession._open().callv(&"bootstrap", args) as bool)
