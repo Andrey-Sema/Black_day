@@ -137,3 +137,67 @@ func test_village_changes_reuse_scenery_without_leaking_old_houses_or_fire() -> 
 	view.clear()
 	assert_true(view._base == null and view.plan == null)
 	view.free()
+
+
+func test_village_reuses_detail_draw_but_moves_and_clear_repaint_it() -> void:
+	var db := GameDB.load_default(SimWorld.TICK_RATE)
+	var field := db.siege.march_field(true)
+	var wall := SiegeFortress.new(db.siege, field)
+	var view := Countryside.new()
+	var draws: Array[int] = [0, 0]
+	view._details.draw.connect(func() -> void: draws[0] += 1)
+	view.draw.connect(func() -> void: draws[1] += 1)
+	tree.root.add_child(view)
+	var court := Vector2(700, 500)
+	var scene := "raven_keep"
+	var moat := Vector4.ZERO
+	view.set_scene(wall, "plain", scene, moat, court, Vector2i(0, 0))
+	await frames(2)
+	var original := view.plan
+	var before: Array[int] = draws.duplicate()
+	assert_true(before[0] > 0 and before[1] > 0)
+	wall = SiegeFortress.new(db.siege, field)
+	assert_true(view.set_scene(wall, "plain", scene, moat, court, Vector2i(1, 0)))
+	await frames(2)
+	assert_true(draws[1] > before[1], "new houses need fresh draw commands")
+	assert_eq(draws[0], before[0], "the same field and yard keep their detail canvas")
+	assert_true(view.plan.details == original.details, "order and object identities are retained")
+	assert_true(view.plan != original and view.plan.village != original.village)
+	assert_true(view.life._plan == view.plan and view.villagers._places == view.plan.village)
+	_check_against_fresh_yard(view, wall, scene, court)
+	var base := view._base
+	court += Vector2(350, 100)
+	assert_true(view.set_scene(wall, "plain", scene, moat, court, Vector2i(1, 0)))
+	await frames(2)
+	assert_true(view._base == base and draws[0] > before[0])
+	_check_against_fresh_yard(view, wall, scene, court)
+	before = draws.duplicate()
+	view.clear()
+	assert_true(view.set_scene(wall, "plain", scene, moat, court, Vector2i(1, 0)))
+	await frames(2)
+	assert_true(view._base != base and draws[0] > before[0])
+	_check_against_fresh_yard(view, wall, scene, court)
+	view.free()
+
+
+func _check_against_fresh_yard(
+	view: Countryside, wall: SiegeFortress, scene: String, court: Vector2
+) -> void:
+	var fresh := Countryside.new()
+	fresh.set_scene(wall, "plain", scene, Vector4.ZERO, court, Vector2i(1, 0))
+	assert_eq(view.plan.parcels, fresh.plan.parcels)
+	assert_eq(view.plan.kinds, fresh.plan.kinds)
+	assert_eq(view.plan.village.homes, fresh.plan.village.homes)
+	assert_eq(view.plan.herds, fresh.plan.herds)
+	assert_true(_ordered(view.plan.details) == _ordered(fresh.plan.details))
+	assert_true(_ordered(view.plan.items) == _ordered(fresh.plan.items))
+	fresh.free()
+
+
+func _ordered(items: Array[CountrysideLayout.Item]) -> Array:
+	var rows := []
+	for item in items:
+		rows.append(
+			[item.sheet, item.cell, item.foot, item.size, item.tint, item.life, item.anchor]
+		)
+	return rows
