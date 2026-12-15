@@ -28,14 +28,14 @@ int ruse(const DefenseRules &rules,int64_t wave) {
 
 // AssaultDirector.alternate_front: only the defender line visible from the
 // front and the last 90 s of approach casualties inform a recruit's split.
-int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel,int64_t exclude) const {
+int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const Map &map,bool wheel_allowed,int64_t exclude) const {
 	const auto excluded_y = exclude >= 0 ? map.front[size_t(exclude)].middle() : 0.0;
 	const auto gate = map.front[size_t(d.rules.gate)].middle();
 	int64_t winner = -1;
 	double best = inf;
 	for (size_t i = 0; i < map.front.size(); ++i) {
 		const auto y = map.front[i].middle();
-		if (int64_t(i) == exclude || (!wheel && std::abs(excluded_y-y)<225)) continue;
+		if (int64_t(i) == exclude || (!wheel_allowed && std::abs(excluded_y-y)<225)) continue;
 		double weight = double(w.sections[i].hp)+105*std::max(0.0,std::abs(double(y)-gate)/d.rules.lane_span-1.0);
 		if (!d.intel.empty()) weight -= double(d.intel[i]);
 		if (map.front[i].open) weight *= 0.35;

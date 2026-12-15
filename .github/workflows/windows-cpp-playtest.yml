@@ -1,0 +1,149 @@
+name: Windows C++ playtest ZIP (no publication)
+
+on:
+  push:
+    branches: ['qa/windows-cpp-playtest-2026-12-15']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-cpp-playtest-2026-12-15
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GODOT_VERSION: '4.7.2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: false
+      - name: Install matching Godot and export template
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          sudo install "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dir"
+          unzip -jo "Godot_v${GODOT_VERSION}-stable_export_templates.tpz" 'templates/windows_release_x86_64.exe' -d "$dir"
+      - name: Build the Windows native library from the same commit
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64-posix
+          python3 -m pip install scons
+          git submodule update --init native/godot-cpp
+          dll="$PWD/bin/libblackday.windows.template_release.x86_64.dll"
+          rm -f "$dll"
+          cd native
+          scons platform=windows use_mingw=yes target=template_release verbose=yes -j4 2>&1 | tee "$RUNNER_TEMP/native-release.log"
+          if grep -Eq -- '-ffast-math|-Ofast|-funsafe-math-optimizations|-ffp-contract=(fast|on)' "$RUNNER_TEMP/native-release.log"; then exit 1; fi
+          test -s "$dll"
+      - name: Build Windows playtest files without an updater
+        run: |
+          set -euo pipefail
+          BLACK_DAY_OUTPUT="$RUNNER_TEMP/black-day-build" tools/release/build.sh windows
+          python3 tools/release/pack_cpp_playtest.py "$RUNNER_TEMP/black-day-build" "$RUNNER_TEMP/playtest"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackDay-0.26.3-CppPlaytest-Windows-x64
+          path: ${{ runner.temp }}/playtest/
+          if-no-files-found: error
+          retention-days: 14
+
+  contact:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 72
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scenario: ridge_pass_contact
+            mode: assault
+            begin: 1100
+            end: 2300
+            orders: 16
+            seed: 208
+          - scenario: raven_keep_contact
+            mode: defense
+            begin: 400
+            end: 1600
+            orders: 8
+            seed: 1026
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlackDay-0.26.3-CppPlaytest-Windows-x64
+          path: candidate
+      - name: Run strict contact A/B from the packaged EXE
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          MODE: ${{ matrix.mode }}
+          BUILD_SHA: ${{ github.sha }}
+          START_TICK: ${{ matrix.begin }}
+          END_TICK: ${{ matrix.end }}
+          ORDERS: ${{ matrix.orders }}
+          SEED: ${{ matrix.seed }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $meta = Get-Content -LiteralPath 'candidate/BUILD.json' -Raw | ConvertFrom-Json
+          if ($meta.commit -ne $env:BUILD_SHA -or $meta.version -ne '0.26.3') { throw 'Incorrect build identity' }
+          foreach ($file in @('BlackDay.exe', 'libblackday.windows.template_release.x86_64.dll')) {
+            $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath ("candidate/" + $file)).Hash.ToLowerInvariant()
+            if ($actual -ne $meta.sha256.$file) { throw "Incorrect file checksum: $file" }
+          }
+          $launcher = Get-Content -LiteralPath 'candidate/Play-Cpp.cmd' -Raw
+          if ($launcher -notmatch '-- --experimental-native-assault --experimental-native-defense') { throw 'Both flags are required' }
+          if (Test-Path 'candidate/BlackDayUpdater.exe') { throw 'Test package must not bundle the public updater' }
+          $exe = (Resolve-Path 'candidate/BlackDay.exe').Path
+          $boot = Join-Path $PWD 'playtest-boot.log'
+          $bootProcess = Start-Process -Wait -PassThru -FilePath $exe -WindowStyle Hidden -ArgumentList @('--headless','--quit-after','120','--log-file',('"' + $boot + '"'),'--','--experimental-native-assault','--experimental-native-defense')
+          if ($bootProcess.ExitCode -ne 0 -or !(Select-String -LiteralPath $boot -Pattern 'Black Day 0\.26\.3.*Windows.*debug=false' -Quiet) -or (Select-String -LiteralPath $boot -Pattern 'SCRIPT ERROR|Parse Error|ERROR:' -Quiet)) { throw 'Windows playtest failed to boot' }
+          $baseline = (Resolve-Path ("tools/bench/scenarios/" + $env:SCENARIO + ".json")).Path
+          $fixture = Join-Path (Split-Path $baseline) 'contact-ci-window.json'
+          $data = Get-Content -LiteralPath $baseline -Raw | ConvertFrom-Json
+          $data.window = @(960,540)
+          $data | ConvertTo-Json -Depth 64 | Set-Content -LiteralPath $fixture -Encoding utf8NoBOM
+          $opt = if ($env:MODE -eq 'defense') { '-NativeDefenseB' } else { '-NativeAssaultB' }
+          $launch = './tools/bench/windows/run.ps1'
+          if ($env:MODE -eq 'defense') {
+            & $launch -BuildA candidate -BuildB candidate -Scenario $fixture -CommitA $env:BUILD_SHA -CommitB $env:BUILD_SHA -Out pair -Runs 1 -TimeoutMinutes 30 -CooldownSeconds 5 -Python (Get-Command python).Source -NativeDefenseB
+          } else {
+            & $launch -BuildA candidate -BuildB candidate -Scenario $fixture -CommitA $env:BUILD_SHA -CommitB $env:BUILD_SHA -Out pair -Runs 1 -TimeoutMinutes 30 -CooldownSeconds 5 -Python (Get-Command python).Source -NativeAssaultB
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Packaged contact comparison rejected ($opt)" }
+          python tools/bench/compare.py pair --require-cpp B --require-matched --native-mode $env:MODE --expect-journal-orders $env:ORDERS --expect-battle-seed $env:SEED
+          if ($LASTEXITCODE -ne 0) { throw 'Comparison did not prove the exact command journal' }
+          foreach ($label in @('A','B')) {
+            $battle = @(Import-Csv -LiteralPath ("pair/raw/" + $label + "-1-segments.csv") | Where-Object { $_.kind -eq 'battle' } | Select-Object -First 1)
+            if ($battle.Count -ne 1 -or [int]$battle[0].start_tick -ne [int]$env:START_TICK -or [int]$battle[0].end_tick -ne [int]$env:END_TICK) { throw "Wrong day-one contact window in $label" }
+            if (Select-String -LiteralPath ("pair/logs/" + $label + "-1.log") -Pattern '^(SCRIPT ERROR:|ERROR:|\[ERROR\])|invariants broken|bug report saved:|BENCH_FAILED' -Quiet) { throw "Game runtime emitted a fatal/invariant diagnostic in $label" }
+          }
+          Write-Host 'Functional software-rendered Windows CI check only; not a release FPS result.'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-contact-proof-${{ matrix.mode }}
+          path: |
+            pair/raw/*-segments.csv
+            pair/raw/*.json
+          if-no-files-found: ignore
+          retention-days: 7
