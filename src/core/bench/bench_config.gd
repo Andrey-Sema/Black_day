@@ -36,6 +36,7 @@ var max_s: float = 2400.0
 ## w = zoom. The route repeats every route_loop_s seconds.
 var route: Array[Vector4] = []
 var route_loop_s: float = 0.0
+var journal := preload("res://src/core/bench/bench_journal.gd").new()
 var errors: PackedStringArray = []
 
 
@@ -81,6 +82,9 @@ static func parse(text: String, base_dir: String) -> BenchConfig:
 	config.dawn_s = config._float(change, "dawn_s", 15.0, 1.0, 300.0)
 	config.switch_max_s = config._float(change, "switch_max_s", 120.0, 5.0, 600.0)
 	config.max_s = config._float(data, "max_s", 2400.0, 60.0, 14400.0)
+	var problem := config.journal.read(data, config.skip_to_tick)
+	if not problem.is_empty():
+		config.errors.append(problem)
 	config._read_route(_section(data, "camera", config.errors))
 	return config
 
