@@ -416,6 +416,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		if incidents.barn_gold:
 			out.append(incidents.barn_gold)
 			out.append(int(incidents.barn_taken))
+			if not incidents.barn_bandits:
+				var captain := w.captain_squads[0] if not w.captain_squads.is_empty() else null
+				out.append(int(&"drill_captain" in w.commander.captain_kinds))
+				out.append(captain.id if captain != null else -1)
+				out.append(captain.escort_id if captain != null else -1)
 		for s in w.squads:
 			if s.team != 0:
 				continue

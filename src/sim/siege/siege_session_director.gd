@@ -20,6 +20,14 @@ static func kinds(raid := false) -> Array[StringName]:
 	return list
 
 
+static func _troops(world: SimWorld) -> Array[StringName]:
+	var list := kinds(world.commander.raid)
+	var inc := world.siege.incidents
+	if inc != null and inc.barn_gold and not inc.barn_bandits:
+		list.append(&"drill_captain")
+	return list
+
+
 static func inputs(world: SimWorld) -> PackedFloat64Array:
 	var d := world.commander
 	var r := world.db.rules
@@ -71,7 +79,7 @@ static func inputs(world: SimWorld) -> PackedFloat64Array:
 		settings.append(world.siege.catalog.machines[kind].hp)
 	for kind in TROOPS:
 		settings.append(world.db.get_unit(kind).cost_gold)
-	var list := kinds(d.raid)
+	var list := _troops(world)
 	settings.append(list.size())
 	for branch in EnemyCamp.BRANCHES:
 		for kind: StringName in EnemyCamp.TENT_SQUADS[branch]:
@@ -100,8 +108,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		or (
 			inc.barn_gold
 			and (
-				not inc.barn_bandits
-				or inc.barn_spot != SiegeIncidents.barn_point(world)
+				inc.barn_spot != SiegeIncidents.barn_point(world)
 				or d.camp_day != 1
 				or d.raid
 				or world.opening != null
@@ -166,10 +173,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			SiegeIncidents.FIND_COOLDOWN
 		]
 	)
-	for kind in kinds(d.raid):
+	for kind in _troops(world):
 		if (
 			kind not in SiegeSession.ADMITTED
-			and not (inc.barn_gold and kind == &"life_mage")
+			and not (inc.barn_gold and kind in [&"life_mage", &"wight", &"drill_captain"])
 			and not (d.raid and kind == &"saboteur")
 		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
@@ -326,4 +333,33 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
+		if not inc.barn_bandits:
+			# Recruit only: the director rolls for a captain from an independent
+			# stream. Send the initial state and rules, not the roll or result.
+			if (
+				d.difficulty != 0
+				or (
+					EnemyCaptains.faction_captains(world)
+					!= [&"drill_captain", &"war_captain", &"shield_captain"]
+				)
+				or str(EnemyCaptains.faction_row(world)["retinue"]) != "swordsman"
+			):
+				return PackedFloat64Array()
+			var ring := RandomNumberGenerator.new()
+			ring.seed = hash([world.rng_seed, "captains", 0])
+			var cap := world.db.rules.captains
+			out.append_array(
+				PackedFloat64Array(
+					[
+						ring.state & 0xffffffff,
+						(ring.state >> 32) & 0xffffffff,
+						cap.chance_percent,
+						world.db.get_unit(&"drill_captain").cost_gold,
+						cap.escort_gap,
+						cap.command_range,
+						cap.support,
+						cap.focus_pull
+					]
+				)
+			)
 	return out

@@ -377,6 +377,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			entries.push_back({true,kind,lane,entry(at),at.x,(r.hp[kind]*d.hp_percent+50)/100,-1});
 		}
 	}
+	// EnemyCaptains.deploy pays both prices or neither, before sappers.
+	if (!d.waves && d.drill.kind >= 0 && spent+r.troops[SWORD]+d.drill.cost <= limit) {
+		spent += r.troops[SWORD]+d.drill.cost;
+		const auto left = vec(first+205,gate.middle()), right = vec(first+255,gate.middle());
+		entries.push_back({false,SWORD,main,entry(left),left.x,0,-1});
+		entries.push_back({false,d.drill.kind,main,entry(right),right.x,0,squads+1});
+		squads += 2;
+	}
 	for (const auto &trap : w.traps) {
 		if (trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
 				trap.position.distance_squared_to(vec(first+130,gate.middle())) >= 310*310) continue;

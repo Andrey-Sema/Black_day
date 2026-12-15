@@ -474,6 +474,11 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
+		if (!c.defense.barn.armed) {
+			const auto &drill = c.defense.drill;
+			const bool alive = drill.captain > 0 && !w.squads[size_t(drill.captain-1)].members.empty();
+			put({drill.kind >= 0 && w.tick > 0, alive ? drill.captain : -1, alive ? drill.escort : -1});
+		}
 		for (size_t i = 0; i < w.squads.size(); ++i) {
 			const auto &s = w.squads[i];
 			if (s.team || s.members.empty()) continue;

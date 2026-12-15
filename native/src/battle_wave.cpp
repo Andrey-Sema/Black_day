@@ -182,7 +182,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
 	if (at < p.size()) {
-		if (p.size()-at != 5 || d.raid || d.reserve_task || d.day != 1 ||
+		if ((p.size()-at != 5 && p.size()-at != 13) || d.raid || d.reserve_task || d.day != 1 ||
 				d.troops[P::RONDASH].type < 0) return false;
 		auto &barn = d.barn;
 		barn.gold = count(10000,1);
@@ -191,7 +191,32 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		barn.reach = read(1000,1);
 		const auto text = count(4294967295LL);
 		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
-		if (talk.active()) {
+		if (at < p.size()) {
+			// Unarmed-barn extension, recruit director. Keep combat's RNG
+			// untouched. Refuse a captain whose ability is not implemented.
+			barn.armed = false;
+			auto &drill = d.drill;
+			uint64_t dice = uint64_t(count(4294967295LL));
+			dice |= uint64_t(count(4294967295LL))<<32;
+			const auto chance = count(100);
+			drill.cost = count(100000,1);
+			drill.gap = read(1000,1);
+			drill.reach = read(1000,1);
+			drill.support = count();
+			drill.pull = read(1,0.001);
+			if (!ok || d.difficulty || n <= P::ARCHER+1 || d.troops[size_t(n-1)].type < 0) return false;
+			auto draw = [&](uint32_t cap) {
+				for (;;) {
+					const auto sample = BattleEvents::draw(dice,(1442695040888963407ULL << 1) | 1);
+					if (sample >= (0u-cap)%cap) return int(sample%cap);
+				}
+			};
+			if (draw(100)<chance) {
+				if (draw(3)!=0) return false;
+				drill.kind = n-1;
+				w.definitions[size_t(d.troops[size_t(drill.kind)].type)].tags |= BattleEvents::DRILL;
+			}
+		} else if (talk.active()) {
 			barn.line = int64_t(talk.words.size());
 			talk.words.push_back(text);
 		}
@@ -302,6 +327,11 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			march.pace = d.march;
 			continue;
 		}
+		if (d.drill.kind == e.kind) {
+			if (d.drill.captain >= 0 || e.crew < 1 || e.crew+1 != s.key.id) return false;
+			d.drill.captain = s.key.id;
+			d.drill.escort = e.crew;
+		}
 		if (ordered && !plan.shape && index < plan.east && !d.raid && e.kind != P::SAPPER) {
 			march.marker = vec(std::max(0.0,e.rally-map.x-map.half-140.0),e.point.y-map.front[size_t(e.lane)].middle());
 		}
@@ -358,6 +388,19 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 		march.formed = false;
 		march.marker = {};
 		march.pace = 1;
+	}
+	if (decide && defense.drill.captain == s.key.id && s.wall_section < 0 && s.anchor.x >= map.x) {
+		const auto &guard = w.squads[size_t(defense.drill.escort-1)];
+		if (!guard.members.empty() && !guard.routed && guard.wall_section < 0 &&
+				std::none_of(guard.members.begin(),guard.members.end(),[&](const auto &key) {
+					return w.actors[size_t(key.id-1)].engaged_ticks > 0;
+				})) {
+			const auto point = guard.anchor+vec(guard.anchor.x>=map.x ? defense.drill.gap : -defense.drill.gap,0);
+			if (s.anchor.distance_to(point)>a.radius) {
+				move_anchor(i,point,a.radius);
+				return;
+			}
+		}
 	}
 	// AssaultDirector.coordinate runs only during SquadAI.think. An
 	// intervening SquadCadence.act must replay its existing destination
@@ -598,6 +641,7 @@ bool NativeSiegeSession::Core::visit_barn() {
 	if (target < 0) return true;
 	b.taken = true;
 	w.find.amount += std::min(b.gold,std::max<int64_t>(0,w.find.cap-w.find.amount));
+	if (!b.armed) return true;
 	const auto spawn = (b.point-toward*90.0f+vec(60,0)).clamp(w.combat.field_min,w.combat.field_max);
 	const auto &kind = defense.troops[P::RONDASH];
 	const auto type = size_t(kind.type);

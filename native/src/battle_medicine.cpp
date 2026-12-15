@@ -103,6 +103,14 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 	if (!ranged) {
 		for (const auto &key : s.members) in_melee |= w.actors[size_t(key.id-1)].engaged_ticks > 0;
 	}
+	int64_t focus = -1;
+	const auto &drill = defense.drill;
+	if (drill.captain > 0 && s.team && s.key.id != drill.captain) {
+		const auto c = size_t(drill.captain-1);
+		const auto &captain = w.squads[c];
+		if (!captain.members.empty() && !captain.routed && s.anchor.distance_squared_to(captain.anchor)<=drill.reach*drill.reach)
+			focus = orders[c].target;
+	}
 	int64_t winner_id = -1;
 	double best = siege_shadow::inf;
 	for (auto j : anchors.query(s.anchor,reach+1)) {
@@ -132,6 +140,7 @@ int64_t NativeSiegeSession::Core::weighted_target(size_t i, double reach, bool r
 		}
 		if (b.routed) factor *= r.routed_push*r.routed_push;
 		distance *= factor;
+		if (b.key.id == focus) distance *= drill.pull*drill.pull;
 		if (!lost && !b.routed && b.key.id == orders[i].target) distance *= 0.7225;
 		if (distance < best || (distance == best && b.key.id < winner_id)) {
 			best = distance;
