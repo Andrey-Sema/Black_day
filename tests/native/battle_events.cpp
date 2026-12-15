@@ -722,6 +722,43 @@ bool bridge_controls() {
 	return !water.blocked({1200,608},{1400,608},4);
 }
 
+// The authored outer fence is a terrain factor, not another wall HP pool.
+bool palisade_controls() {
+	struct Packet {
+		double v[19];
+		int64_t size() const { return 19; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{3,3,9,1,1,0.64,1,1,150,250,1,64,210,22,0.45,
+			1150,1214.72,2946,449.28}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater water;
+	if (!water.initialize(data,0,map) || !water.palisade_port() || water.coastal_river()) return false;
+	for (float x : {1288.f,1332.f}) if (water.speed({x,500}) != 1) return false;
+	for (float y : {544.f,608.f,672.f}) if (water.speed({1310,y}) != 1) return false;
+	for (float x : {1289.f,1310.f,1331.f}) {
+		for (float y : {543.f,673.f}) if (water.speed({x,y}) != 0.45) return false;
+	}
+	struct Dry {
+		double v[15];
+		int64_t size() const { return 15; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Dry dry{{0,3,9,1,1,0.64,1,1,150,250,1,64,210,22,0.45}};
+	BattleWater plain;
+	if (!plain.initialize(dry,0,map) || plain.active() || !plain.palisade_plain() ||
+			plain.palisade_port() || water.palisade_plain() ||
+			plain.speed({1310,1300}) != 0.45 || plain.speed({1310,608}) != 1 ||
+			plain.blocked({1310,1100},{1310,1300},4)) return false;
+	// Geometry and terrain stack independently. This sample lies in the
+	// water mask, so a ground unit must not actually be routed here.
+	return water.speed({1310,1300}) == 0.64*0.45 && water.blocked({1310,1100},{1310,1300},4);
+}
+
 bool pier_controls() {
 	BattleState w;
 	NativeDefense d;
@@ -874,7 +911,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !chain_controls() || !bridge_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

@@ -20,7 +20,7 @@ static func allowed(front: Battlefront, kind: StringName) -> bool:
 	)
 
 
-static func _entry(w: SimWorld, sortie: bool) -> bool:
+static func entry_matches(w: SimWorld, sortie: bool) -> bool:
 	var s := w.siege
 	var wall := s.fortress
 	var gate := wall.segments[wall.gate_index]
@@ -70,7 +70,7 @@ static func fits(w: SimWorld) -> bool:
 		and f.weather == ("rain" if sortie else "wind" if ford else "fog")
 		and not f.evac_started
 		and not f.evacuated
-		and _entry(w, sortie)
+		and entry_matches(w, sortie)
 		and w.water != null
 		and w.water.areas == expected.areas
 		and w.opening == null
@@ -102,13 +102,11 @@ static func fits(w: SimWorld) -> bool:
 	)
 
 
-static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
-	var d := world.commander
-	var r := world.db.rules
-	var sortie := world.front.objective == "sortie"
-	if sortie:
-		var camp := world.siege.machines[0]
-		out.append_array(
+static func append_camp(world: SimWorld, out: PackedFloat64Array) -> void:
+	var camp := world.siege.machines[0]
+	(
+		out
+		. append_array(
 			PackedFloat64Array(
 				[
 					camp.hp,
@@ -117,10 +115,19 @@ static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat6
 					camp.profile.id.hash(),
 					camp.profile.cover,
 					int(camp.profile.wood),
-					r.weather.rain_misfire_chance
 				]
 			)
 		)
+	)
+
+
+static func append(world: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
+	var d := world.commander
+	var r := world.db.rules
+	var sortie := world.front.objective == "sortie"
+	if sortie:
+		append_camp(world, out)
+		out.append(r.weather.rain_misfire_chance)
 	else:
 		out.append(world.siege.objective_x)
 		out.append(world.front.front_rules.evacuate_required)

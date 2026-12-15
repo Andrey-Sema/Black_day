@@ -42,9 +42,10 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 	if (defense.sortie.enabled) {
 		// Neither the river crossing nor the ford opens an extra gate.
 		const bool ford = defense.evacuation.beasts;
-		const int west = ford ? 1 : water.coastal_river() ? 2 : 3;
+		const bool paired = water.coastal_river() || defense.crossroads;
+		const int west = ford ? 1 : paired ? 2 : 3;
 		if (front_gates != 2 || rear_gates != west || gate != defense.rules.gate ||
-				((ford || water.coastal_river()) && gate != water.primary_gate())) return false;
+				((ford || paired) && gate != water.primary_gate())) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
 	if (defense.veteran.enabled || (!defense.sortie.enabled && defense.field_front())) {

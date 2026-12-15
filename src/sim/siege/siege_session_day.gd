@@ -69,8 +69,10 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		)
 	var empire := {
 		"tarn_orchards": 30,
+		"tarn_crossroads": 31,
 		"saltbreak_pier": 20,
 		"harbor_refuge": 21,
+		"cargo_wall": 24,
 		"tarn_bridge": 26,
 		"ferrymen_bank": 27,
 		"floodgate_watch": 29
@@ -89,7 +91,13 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 					6
 					if (
 						state.story_id
-						in ["tarn_orchards", "tarn_bridge", "ferrymen_bank", "floodgate_watch"]
+						in [
+							"tarn_orchards",
+							"tarn_crossroads",
+							"tarn_bridge",
+							"ferrymen_bank",
+							"floodgate_watch"
+						]
 					)
 					else 8
 				)
