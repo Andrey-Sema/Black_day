@@ -420,7 +420,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if d.hard:
-			mode = 9 if w.front.faction_id == "beasts" else 7
+			mode = (
+				10 if w.front.objective == "sortie" else 9 if w.front.faction_id == "beasts" else 7
+			)
 		elif w.front.objective == "evacuate":
 			mode = 8 if w.front.faction_id == "beasts" else 6
 		else:
@@ -548,9 +550,6 @@ static func append_evacuation(
 ) -> void:
 	var d := world.commander
 	var cap := world.db.rules.captains
-	if world.front.faction_id == "beasts":
-		Quay.append(world, troops, out)
-		return
 	var war := world.db.get_unit(&"war_captain")
 	var tactic := world.db.rules.stratagems
 	var combat := world.db.rules.combat

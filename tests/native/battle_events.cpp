@@ -660,6 +660,39 @@ static bool controls() {
 
 // The clean campaign opening does not guarantee casualties in the aura.
 // Check both radius edges, friend/foe, cooldown equality and officer death.
+bool chain_controls() {
+	// The dying officer cannot reduce his own loss. Only another
+	// paid, standing ally inside command range shares the blow.
+	BattleState w;
+	NativeDefense d;
+	w.squads.resize(3);
+	for (auto &s : w.squads) {
+		s.team = 1;
+		s.members.push_back({1,1});
+	}
+	d.company.enabled = true;
+	d.company.count = 2;
+	auto &other = w.squads[1], &observer = w.squads[2];
+	for (int i=0; i<2; ++i) {
+		d.company.slots[i].captain = i+1;
+		d.company.slots[i].reach = 20;
+	}
+	auto chain = [&]() { return d.other_captain_near(w,observer,1); };
+	other.anchor = {20,0};
+	if (!chain()) return false;
+	other.anchor = {21,0};
+	if (chain()) return false;
+	other.anchor = {0,0};
+	other.routed = true;
+	if (chain()) return false;
+	other.routed = false;
+	other.team = 0;
+	if (chain()) return false;
+	other.team = 1;
+	other.members.clear();
+	return !chain();
+}
+
 bool war_cry_controls() {
 	BattleState w;
 	w.squads.resize(5);
@@ -763,7 +796,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

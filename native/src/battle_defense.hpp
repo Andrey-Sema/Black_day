@@ -33,7 +33,7 @@ struct NativeDefense {
 	struct Split {
 		int64_t origin = -1, target = -1;
 		std::vector<size_t> soldiers, machines;
-		bool triggered(const BattleState &w, double x, bool deadline) const;
+		bool triggered(const BattleState &w, double x, bool deadline);
 	} split;
 	std::array<BattleMachine,7> machines;
 	// The first publication may be after damage. Preserve the actual paid
@@ -132,6 +132,22 @@ struct NativeDefense {
 			return nullptr;
 		}
 		return id == drill.captain ? &drill : id == war.captain ? &war : nullptr;
+	}
+	// The engine processes leader losses before it removes this tick's
+	// dead. An old, empty squad is gone; the current casualty is excluded
+	// explicitly. A nearby captain also protects their own squad.
+	bool other_captain_near(const BattleState &w, const BattleSquad &s, int64_t fallen) const {
+		auto nearby = [&](const Drill &o) {
+			if (o.captain <= 0 || o.captain == fallen || size_t(o.captain) > w.squads.size()) return false;
+			const auto &leader = w.squads[size_t(o.captain-1)];
+			return leader.team == s.team && !leader.routed && !leader.members.empty() &&
+					leader.anchor.distance_squared_to(s.anchor) <= o.reach*o.reach;
+		};
+		if (company.enabled) {
+			for (const auto &o : company.slots) if (nearby(o)) return true;
+			return false;
+		}
+		return nearby(drill) || nearby(war);
 	}
 	// Oathbound openings order two independently paid retinues.
 	bool war_first = false;

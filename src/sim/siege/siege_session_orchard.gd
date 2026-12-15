@@ -10,6 +10,8 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 23:
+		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
 	if d.escalation == 22:
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "evacuate"
 	return (
@@ -111,22 +113,23 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
 	var river := w.front.faction_id == "beasts"
+	var count := 2 if w.front.objective == "sortie" else 4
 	var cooldowns: PackedInt32Array = []
 	if river:
 		if not p.get("company_cooldowns") is PackedInt32Array:
 			return false
 		cooldowns = p.company_cooldowns
-		if cooldowns.size() != (4 if d.waves else 0):
+		if cooldowns.size() != (count if d.waves else 0):
 			return false
 	if not d.waves:
 		return slots.is_empty()
-	if slots.size() != 12:
+	if slots.size() != 3 * count:
 		return false
 	var prev := 0
 	d.captain_assault = 0
 	d.captain_kinds.clear()
 	d.captain_waves.clear()
-	for i in 4:
+	for i in count:
 		var mode := slots[3 * i]
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
