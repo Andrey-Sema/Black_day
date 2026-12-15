@@ -46,7 +46,7 @@ bool NativeSiegeSession::Core::walls(const I &hp, bool inherited) {
 				gate != defense.rules.gate || (water.coastal_river() && gate != water.primary_gate())) return false;
 		defense.fixed_towers = 4 + size_t(front_gates+rear_gates);
 	}
-	if (defense.veteran.enabled) {
+	if (defense.veteran.enabled || defense.marshal.enabled) {
 		// A plain veteran fort can have one or two western gates. Match
 		// the authored ring, never a constant or a claimed packet count.
 		if (front_gates != 2 || rear_gates < 1 || rear_gates > 2 || gate != defense.rules.gate) return false;

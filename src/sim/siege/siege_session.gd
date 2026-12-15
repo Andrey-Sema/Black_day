@@ -99,9 +99,13 @@ var _types: Array[StringName] = []
 var _quotes: Dictionary[StringName, int] = {}
 
 
-static func _definition(squad: SimSquad, db: GameDB, war_officer := false) -> PackedFloat64Array:
+static func _definition(
+	squad: SimSquad, db: GameDB, war_officer := false, marshal := false
+) -> PackedFloat64Array:
 	var d := squad.def
 	if war_officer and (d.id != &"war_captain" or squad.team != 1):
+		return PackedFloat64Array()
+	if marshal and (d.id != &"imperial_marshal" or squad.team != 1):
 		return PackedFloat64Array()
 	var table := db.rules.economy.kill_bounty
 	var bounty := 0 if table.is_empty() else table[clampi(d.tier - 1, 0, table.size() - 1)]
@@ -137,6 +141,8 @@ static func _definition(squad: SimSquad, db: GameDB, war_officer := false) -> Pa
 		if d.id == &"necromancer" and tag in [&"necromancer", &"mage", &"magic_curse"]:
 			continue
 		if d.id == &"orc_raider" and tag == &"orc":
+			continue
+		if marshal and tag in [&"hero", &"boss", &"enemy_only"]:
 			continue
 		if d.id == &"captain" and tag in [&"hero", &"hero_rally", &"champion"]:
 			continue

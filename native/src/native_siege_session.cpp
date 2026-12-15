@@ -493,6 +493,11 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.marshal.enabled) {
+			const auto &chief = c.defense.marshal;
+			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();
+			put({chief.squad,alive,alive && chief.enraged});
+		}
 		if (c.defense.barn.gold) put({c.defense.barn.gold,c.defense.barn.taken});
 		if (c.defense.oathbound()) {
 			const auto &d = c.defense;

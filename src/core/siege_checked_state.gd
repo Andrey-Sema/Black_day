@@ -413,6 +413,11 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+		if w.front != null and w.front.objective == "commander":
+			var leader := w.get_squad(w.front.boss_squad)
+			out.append(w.front.boss_squad)
+			out.append(int(leader != null))
+			out.append(int(leader != null and leader.enraged))
 		var pair := w.commander.hard and w.front == null and w.commander.escalation in [12, 13]
 		if pair:
 			if incidents.barn_gold:

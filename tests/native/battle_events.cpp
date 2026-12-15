@@ -702,8 +702,53 @@ bool war_cry_controls() {
 	return d.cry_ready == 70;
 }
 
+// No powder on a wet lock; no extra draw when a line is blocked or dry.
+// A failed firearm check must not consume a projectile ID or play a shot.
+static bool rain_controls() {
+	BattleState w;
+	w.mode = BattleState::Mode::SHADOW;
+	w.combat.field_max = Vec(100,100);
+	w.combat.player_team = 0;
+	w.combat.powder_cost = 2;
+	w.combat.rain_misfire = 0.25;
+	w.supplies = 3;
+	auto &unit = w.definitions.emplace_back();
+	unit.tags = BattleEvents::GUNPOWDER;
+	unit.projectile = 3;
+	unit.speed = unit.reach = 100;
+	for (int team = 0; team < 2; ++team) {
+		auto &s = w.squads.emplace_back();
+		auto &a = w.actors.emplace_back();
+		a.key = s.key = {team+1,1};
+		a.def_id = 0;
+		a.squad_id = s.key.id;
+		a.team = s.team = team;
+		a.hp = a.max_hp = 1;
+		a.alive = true;
+		a.position = Vec(10+team*20,10);
+		s.members.push_back(a.key);
+	}
+	BattleEvents events(w);
+	const BattleKey a{1,1}, b{2,1};
+	w.rng_state = 0; // PCG's first fraction is exactly zero for this state.
+	auto expected = w.rng_state;
+	if (!events.ready() || events.fire(a,b,false) != BattleEvents::IGNORED ||
+			w.rng_state != expected) return false;
+	const auto before = w.next_projectile_id;
+	if (BattleEvents::fraction(expected,w.rng_inc) != 0 ||
+			events.fire(a,b,true) != BattleEvents::MISFIRE || w.rng_state != expected ||
+			w.supplies != 3 || w.powder_spent || !w.projectiles.empty() ||
+			w.next_projectile_id != before) return false;
+	w.supplies = 0;
+	w.combat.rain_misfire = 0;
+	if (events.fire(a,b,true) != BattleEvents::IGNORED || w.rng_state != expected) return false;
+	w.combat.rain_misfire = 0.25;
+	unit.projectile = 2;
+	return events.fire(a,b,true) == BattleEvents::IGNORED && w.rng_state == expected;
+}
+
 int main() {
-	if (!controls() || !war_cry_controls()) {
+	if (!controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

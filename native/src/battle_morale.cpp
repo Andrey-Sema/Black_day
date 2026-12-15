@@ -151,8 +151,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 		auto &m = s.spirit;
 		m.led = false;
 		const size_t self_type = size_t(w.actors[size_t(s.members.front().id - 1)].def_id);
-		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, spells.active ? spells.aura_range : 0.0});
-		int64_t blessing = 0;
+		const auto reach = std::max({r.support_range, r.drum_range, r.legend_aura_range, defense.marshal.reach, spells.active ? spells.aura_range : 0.0});
+		int64_t blessing = 0, imperial_command = 0;
 		int64_t support = m.rally_until > w.tick ? r.rally_support : 0;
 		int64_t pressure = 0;
 		for (auto j : anchors.query(s.anchor, reach + 1)) {
@@ -178,9 +178,12 @@ bool NativeSiegeSession::Core::assess_morale() {
 				if (source.aura_range > 0 && d <= source.aura_range*source.aura_range) blessing += source.aura_percent;
 			}
 			const auto role = other.spirit.role;
-			if (role == Role::CAPTAIN && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
+			const bool chief = other.key.id == defense.marshal.squad;
+			if (chief && i != j && d <= defense.marshal.reach*defense.marshal.reach)
+				imperial_command = defense.marshal.resolve;
+			if ((role == Role::CAPTAIN || chief) && d <= r.legend_aura_range * r.legend_aura_range) m.led = true;
 			if (d <= r.support_range * r.support_range) {
-				if (role == Role::CAPTAIN) support += r.hero_support;
+				if (role == Role::CAPTAIN || chief) support += r.hero_support;
 				if (other.key.id == defense.drill.captain || other.key.id == defense.war.captain) support += defense.drill.support;
 				if (role == Role::STANDARD) support += r.banner_support;
 				if (role == Role::DRUMMER) support += r.drum_support;
@@ -204,7 +207,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 		const auto losses = (m.initial - int64_t(s.members.size())) * r.loss_weight / m.initial;
 		auto steady = r.base + m.baseline;
 		if (s.team == 1) steady = steady * r.attacker_resolve_percent / 100;
-		auto bonus = s.veteran_resolve + (m.led ? r.command_resolve : 0);
+		auto bonus = s.veteran_resolve + imperial_command + (m.led ? r.command_resolve : 0);
 		if (orders[i].layout == 1) bonus -= loose_penalty;
 		if (s.team == 1 && r.barons && w.tick <= r.barons_pay_ticks) bonus += r.barons_pay_resolve;
 		if (orders[i].wave.grace_until > w.tick) bonus += defense.incident.boost;
@@ -355,7 +358,7 @@ void NativeSiegeSession::Core::leader_losses() {
 	for (const auto &event : w.events) {
 		if (event.kind != BattleEvents::DIED || event.target.id < 1 || size_t(event.target.id) > w.actors.size()) continue;
 		const auto &fallen = w.actors[size_t(event.target.id - 1)];
-		if (fallen.squad_id != defense.drill.captain && fallen.squad_id != defense.war.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
+		if (fallen.squad_id != defense.marshal.squad && fallen.squad_id != defense.drill.captain && fallen.squad_id != defense.war.captain && w.squads[size_t(fallen.squad_id - 1)].spirit.role != Role::CAPTAIN) continue;
 		// Only a General's actual death ends a defense. Leaving the
 		// battlefield alive while routed does not generate this event.
 		if (defense.active && fallen.team == 0) defense.general_fell = true;

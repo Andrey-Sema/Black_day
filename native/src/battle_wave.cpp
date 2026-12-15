@@ -184,8 +184,25 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 	}
 	d.decoy_ticks = count(100000,1);
 	d.decoy_distance = read(10000); d.decoy_sweep = read(10000);
+	if (d.marshal.enabled) {
+		// This route has one guarded barn. Reject an unaccounted door,
+		// missing bandits or a partial episode before consuming any dice.
+		if (!water.plain_ford() || water.primary_gate() != q.gate || d.troops[P::RONDASH].type < 0 ||
+				p.size()-at != 5+3+6+14+d.wave_count+17) return false;
+		auto &barn = d.barn;
+		barn.gold = count(10000,1);
+		const double x = read(100000,-100000), y = read(100000,-100000);
+		barn.point = vec(x,y);
+		barn.reach = read(1000,1);
+		const auto text = count(4294967295LL);
+		if (!ok || !map.bounds.has_point(barn.point) || barn.point.x <= map.x+map.half+200) return false;
+		if (talk.active()) {
+			barn.line = int64_t(talk.words.size());
+			talk.words.push_back(text);
+		}
+	}
 	bool shield = false, war = false;
-	if (d.sortie.enabled || d.veteran.enabled) {
+	if (d.imperial() || d.veteran.enabled) {
 		// Roll from the independent captain stream; unsupported officer
 		// composition must fail before the owner is allowed a first tick.
 		if (p.size()-at < 3 || q.gate >= int64_t(map.front.size())) return false;
@@ -292,6 +309,37 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 		}
 		if (!ok || d.troops[size_t(v.medic)].type < 0) return false;
 		w.definitions[size_t(d.troops[size_t(v.medic)].type)].tags |= BattleEvents::SPECIALIST | BattleEvents::VITAL;
+	} else if (d.marshal.enabled) {
+		auto &front = d.sortie;
+		for (auto *kind : {&front.line,&front.special,&front.flank}) {
+			*kind = count(n-1,P::ARCHER+1);
+			if (!ok || d.troops[size_t(*kind)].type < 0 || front.cost[size_t(*kind)]) return false;
+			front.cost[size_t(*kind)] = count(10000,1);
+		}
+		auto &chief = d.marshal;
+		chief.kind = count(n-1,P::ARCHER+1);
+		chief.cost = count(10000,1);
+		chief.reach = read(10000,1);
+		chief.resolve = count(1000);
+		chief.percent = count(100,1);
+		chief.factor = read(1,0.01);
+		chief.radius = read(10000,1);
+		chief.shock = count(1000);
+		w.combat.rain_misfire = read(1);
+		d.dressing_period = count(10000,1);
+		d.veteran.sappers = count(10);
+		d.veteran.traps_per_sapper = count(100,1);
+		q.cost[P::BOMBARD] = count(100000,1);
+		q.hp[P::BOMBARD] = count(100000,1);
+		for (size_t j=0;j<size_t(d.wave_count);++j) d.veteran.flank_seed[j] = count(4294967295LL);
+		if (!ok || at+17 != p.size() || chief.kind != n-1 || front.cost[size_t(chief.kind)] ||
+				d.troops[size_t(chief.kind)].type < 0) return false;
+		auto &m = d.machines[P::BOMBARD];
+		if (!decode_machine(m,p.ptr()+at) || m.action != M::BALL || p[at+4] != q.hp[P::BOMBARD]) return false;
+		at += 17;
+		const auto type = size_t(d.troops[size_t(chief.kind)].type);
+		if (roster[type].size != 1 || roster[type].team != 1) return false;
+		w.definitions[type].tags |= BattleEvents::LEADER;
 	} else if (d.sortie.enabled) {
 		const bool coast = water.coastal_river();
 		if (coast != water.active() || p.size()-at != (coast ? 16 : 12) ||
@@ -493,7 +541,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		}
 		const auto &type = d.troops[size_t(e.kind)];
 		const auto &stats = roster[size_t(type.type)];
-		const bool loose = d.sortie.enabled && e.formed && plan.shape == 1 && e.kind == d.sortie.special;
+		const bool loose = d.imperial() && e.formed && plan.shape == 1 && e.kind == d.sortie.special;
 		if (w.actors.size()+size_t(stats.size)>2400 || !enlist(size_t(type.type),e.point,stats.size,{},loose) ||
 				!talk.enlist(w,size_t(type.type))) return false;
 		auto &s = w.squads.back();
@@ -501,6 +549,10 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 		s.spirit.initial = stats.size;
 		s.spirit.baseline = type.morale;
 		if (e.kind == d.veteran.medic) s.spirit.role = BattleSpirit::MEDIC;
+		if (d.marshal.enabled && d.marshal.kind == e.kind) {
+			if (d.marshal.squad > 0) return false;
+			d.marshal.squad = s.key.id;
+		}
 		if (d.raid && e.kind == d.saboteur) d.smoke_id = s.key.id;
 		auto &march = orders.back().wave;
 		march.lane = e.lane;
@@ -660,7 +712,7 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 				}
 			}
 		}
-		if (mounted || breach || entry || sortie || !outside || (!rear && (d.tags & BattleEvents::RANGED)) ||
+		if (mounted || breach || entry || sortie || !outside || s.key.id == defense.marshal.squad || (!rear && (d.tags & BattleEvents::RANGED)) ||
 				(!decide && !o.every_tick)) {
 			o.every_tick = false;
 			if (decide) {
@@ -693,7 +745,9 @@ void NativeSiegeSession::Core::move_column(size_t i, bool decide) {
 	} else if (s.carried_engine > 0) {
 		const auto &m = w.machines[size_t(s.carried_engine-1)];
 		const auto &lane = w.sections[size_t(m.target_section)];
-		s.facing = vec(rear ? 1 : -1,0);
+		// LadderCrew.walk negates the wall's outward vector, including its
+		// signed zero. A stopped crew can retain that exact facing in a save.
+		s.facing = -curtain::outward(curtain::run(map,size_t(m.target_section)));
 		move_anchor(i,lane.center-s.facing*real_t(map.half+m.reach),4);
 	} else if (rear) {
 		auto point = w.sections[size_t(march.lane)].center-vec(map.half+a.radius+3,0);

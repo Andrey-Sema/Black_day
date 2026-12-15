@@ -70,6 +70,7 @@ func _defense_day(w: SimWorld, state: CampaignState, generation: int) -> bool:
 				"salt_road",
 				"iron_pass",
 				"chalk_port",
+				"hushed_gates",
 				"pale_bridge",
 				"needle_fort",
 				"bellfoundry",

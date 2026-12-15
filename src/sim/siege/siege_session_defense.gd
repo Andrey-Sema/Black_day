@@ -14,7 +14,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		or w.supplies == null
 		or w.morale == null
 		or w.camp == null
-		or (w.front != null and not (ordinary_trial and _empire_sortie(w)))
+		or (w.front != null and not (ordinary_trial and (_empire_sortie(w) or _empire_marshal(w))))
 		or (w.front == null and w.water != null)
 		or not w.army_balance
 		or not w.siege_tuning
@@ -101,6 +101,61 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 		if trap.ready_at or trap.spent or trap.heat_until:
 			return {}
 	return {"ring": true, "act": s.ring_turrets.act_id, "morale": true, "powder": p.powder}
+
+
+# Rain on the ford is a separate contract. A commander can win the
+# defense on death, without waiting for the other two scheduled waves.
+static func _empire_marshal(w: SimWorld) -> bool:
+	var f := w.front
+	var d := w.commander
+	var s := w.siege
+	if (
+		f.faction_id != "empire"
+		or f.terrain != "ford"
+		or f.layout != "plain"
+		or f.weather != "rain"
+		or f.objective != "commander"
+		or not f.boss
+		or f.boss_kind != &"imperial_marshal"
+		or f.boss_squad != -1
+		or f.boss_engine != -1
+		or f.camp_id != -1
+		or w.water == null
+		or w.opening != null
+		or d.raid
+		or d.oaths
+		or d.escalation != 20
+		or d.camp_day != 1
+		or not w.morale.wounded_routes
+		or d.difficulty != AssaultDirector.Difficulty.VETERAN
+		or d.intel != null
+		or d.wave_count != 3
+		or not s.machines.is_empty()
+		or not s.works.towers.is_empty()
+		or not s.works.walls.is_empty()
+		or s.incidents == null
+		or not s.incidents.barn_gold
+		or not s.incidents.barn_bandits
+		or f.faction["line"] != "imperial_guard"
+		or f.faction["screen"] != "imperial_guard"
+		or f.faction["special"] != "musketeer"
+		or f.faction["flank"] != "reiter"
+		or f.faction["engine"] != "bombard"
+	):
+		return false
+	for tower: SiegeTower in s.towers.values():
+		if tower.profile.mode == &"magic":
+			return false
+	var wall := s.fortress
+	var gate := wall.segments[wall.gate_index]
+	var expected := FrontWater.new(w.bounds)
+	expected.add_band(
+		Battlefront.FORD_X - Battlefront.FORD_HALF_WIDTH,
+		Battlefront.FORD_X + Battlefront.FORD_HALF_WIDTH,
+		gate.center(),
+		Battlefront.FORD_BANK
+	)
+	return not gate.passable() and w.water.areas == expected.areas
 
 
 # The shoreline is ordered before both banks. The crossing belongs to
@@ -343,7 +398,11 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var payload := PackedFloat64Array(
 		[
-			3 if w.front != null else (1 if d.raid or o != null else (4 if d.difficulty else 2)),
+			(
+				(5 if w.front.objective == "commander" else 3)
+				if w.front != null
+				else (1 if d.raid or o != null else (4 if d.difficulty else 2))
+			),
 			d.camp_day,
 			d.difficulty,
 			d.oaths,
@@ -376,3 +435,40 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	payload.append_array(preload("res://src/sim/siege/siege_session_director.gd").inputs(w))
 	payload.append_array(extra)
 	return payload
+
+
+# The commander extension follows the common faction roster. Rules and
+# deterministic seeds only; C++ issues the actual purchases and decisions.
+static func append_marshal(
+	world: SimWorld, troops: Array[StringName], out: PackedFloat64Array
+) -> void:
+	var d := world.commander
+	var tactic := world.db.rules.stratagems
+	var chief := world.db.rules.bosses
+	var model := world.siege.catalog.machines[&"bombard"]
+	var base := world.siege.fortress.x
+	out.append_array(
+		PackedFloat64Array(
+			[
+				troops.find(&"imperial_marshal"),
+				world.db.get_unit(&"imperial_marshal").cost_gold,
+				chief.command_range,
+				chief.command_resolve,
+				chief.enrage_hp_percent,
+				chief.enrage_attack_factor,
+				chief.enrage_shock_range,
+				chief.enrage_shock,
+				world.db.rules.weather.rain_misfire_chance,
+				world.db.rules.camp.infirmary_ticks,
+				tactic.sapper_squads[d.difficulty],
+				tactic.sapper_traps,
+				DataConvert.to_int(d.rules.engine_cost.get("bombard", -1)),
+				model.hp
+			]
+		)
+	)
+	for wave in d.wave_count:
+		out.append(hash([world.rng_seed, wave, "split"]))
+	SiegeSession.Towers.append_machine(
+		SiegeMachine.new(1, model, 0, Vector2(base + 100, world.bounds.get_center().y)), out
+	)

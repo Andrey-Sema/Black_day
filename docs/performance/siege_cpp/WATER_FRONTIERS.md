@@ -44,3 +44,24 @@ The next two waves use a diamond and then a turning wedge. The regression test
 compares hero, unit and gate records, live reserve, order and event state through
 the outcome and checks the saved settlement and duplicate rejection. The scene
 test restores at t360 before the release.
+
+## Separate ford route: Hushed Gates
+
+Hushed Gates day one (seed 15044) is **not** a sortie. The clean campaign entry
+has two banks, no open gate, an armed barn, rain but **no visibility penalty**,
+and a paid imperial marshal. The commander is deployed once before formation
+spending, supports his troops and can enrage when wounded. The general's death
+has priority in a simultaneous loss. A living enemy commander denies a normal
+hold victory; his death ends the objective before the next wave.
+
+* A clear bullet attempt checks rain before powder. Blocked shots, bolts and
+  dry weather consume no misfire draw. A wet lock consumes the combat draw,
+  not powder or a projectile ID. A separate native negative control checks
+  these cases. The route excludes weather wards.
+* At t320 the western guard 115 receives one HP from the live field hospital.
+  On t1971 the crew of ladder 19 stops at the bank and retains a signed-zero
+  heading. Negating the wall normal as in LadderCrew.walk preserves the bits;
+  comparing positions with a tolerance would have hidden this discrepancy.
+* The uncommanded fixture reaches t2232 with the marshal alive. It proves
+  the through-loss settlement path, **not** an early player victory, an enrage,
+  every possible order history, or import of arbitrary saved layouts.

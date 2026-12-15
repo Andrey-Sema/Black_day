@@ -333,6 +333,17 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 	w.siege.crown_reserves_left = p.reserves
 	w.supplies.mana = p.mana
 	w.supplies.found_gold = p.found_gold
+	if w.front != null and w.front.objective == "commander":
+		if not p.get("boss_squad") is int or not p.get("boss_enraged") is bool:
+			return false
+		if (p.boss_squad <= 0) != (p.tick == 0):
+			return false
+		w.front.boss_squad = p.boss_squad
+		var boss := w.get_squad(w.front.boss_squad)
+		if boss != null:
+			if boss.def.id != w.front.boss_kind or boss.team != 1:
+				return false
+			boss.enraged = p.boss_enraged
 	var incident := w.siege.incidents
 	incident.fallen = p.fallen
 	incident.lost_squads = p.lost

@@ -47,6 +47,8 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
 				list.append(kind)
+	if world.front != null and world.front.objective == "commander":
+		list.append(&"imperial_marshal")
 	var inc := world.siege.incidents
 	if inc != null and inc.barn_gold and not inc.barn_bandits and not _veteran(world):
 		list.append(&"drill_captain")
@@ -239,13 +241,20 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				and kind in [&"life_mage", &"bone_guard"]
 			)
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
+			and not (
+				world.front != null
+				and world.front.objective == "commander"
+				and kind == &"imperial_marshal"
+			)
 		):
 			out.append_array(PackedFloat64Array([-1, 0, 0, 0, 0]))
 			continue
 		var s := samples.spawn_squad(kind, 1, samples.bounds.get_center(), Vector2.LEFT, 1)
 		if s == null:
 			return PackedFloat64Array()
-		var stats := SiegeSession._definition(s, world.db, kind == &"war_captain")
+		var stats := SiegeSession._definition(
+			s, world.db, kind == &"war_captain", kind == &"imperial_marshal"
+		)
 		if stats.is_empty():
 			return PackedFloat64Array()
 		if world.front != null:
@@ -553,6 +562,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
+		if world.front.objective == "commander":
+			SiegeSession.Defense.append_marshal(world, troops, out)
+			return out
 		var m := world.siege.machines[0]
 		out.append_array(
 			PackedFloat64Array(
