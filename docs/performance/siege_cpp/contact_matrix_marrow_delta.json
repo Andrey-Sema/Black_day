@@ -1,0 +1,368 @@
+{
+  "short_gate_trials": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "raven_keep",
+      "ok": true,
+      "seed": 1026
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "salt_road",
+      "ok": true,
+      "seed": 1337
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "white_mill",
+      "ok": true,
+      "seed": 1959
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "linden_gate",
+      "ok": true,
+      "seed": 2581
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "cinder_yard",
+      "ok": true,
+      "seed": 3203
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "pale_bridge",
+      "ok": true,
+      "seed": 3825
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "needle_fort",
+      "ok": true,
+      "seed": 7246
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 49,
+          "tick": 5
+        },
+        {
+          "gate": 57,
+          "tick": 5
+        },
+        {
+          "gate": 65,
+          "tick": 5
+        }
+      ],
+      "id": "iron_pass",
+      "ok": true,
+      "seed": 10428
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "ash_citadel",
+      "ok": true,
+      "seed": 4758
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "bellfoundry",
+      "ok": true,
+      "seed": 4136
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "torch_vale",
+      "ok": true,
+      "seed": 5380
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "drum_keep",
+      "ok": true,
+      "seed": 6624
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "marrow_gate",
+      "ok": true,
+      "seed": 6002
+    }
+  ],
+  "sim_runner": {
+    "events": 3080,
+    "gate_checks": 19,
+    "id": "marrow_gate",
+    "in_window": 2216,
+    "journal": "",
+    "natural_cry_cooldown_seen": false,
+    "orders": 0,
+    "restored": 360,
+    "save_sha256": "e6ed7730288de385487269322c329980ed5048b7f4098c428a358cdb7ec78d94",
+    "settlement_sha256": "24900ea9effe2ceef064c040ceceb0b759bf60ed5c090c8a040215e07bade080",
+    "snapshot_sha256": "df79a205ff814066c45ac386e103901f1db71e7ed399783aac6c63e87e10560a",
+    "tick": 2108,
+    "waves": {
+      "1045": [
+        3750,
+        2240,
+        687,
+        1046
+      ],
+      "1046": [
+        4400,
+        2240,
+        0,
+        1046
+      ],
+      "1730": [
+        5990,
+        3340,
+        703,
+        1731
+      ],
+      "1731": [
+        6640,
+        3340,
+        0,
+        1731
+      ],
+      "360": [
+        1510,
+        1120,
+        674,
+        361
+      ],
+      "361": [
+        2160,
+        1120,
+        0,
+        361
+      ],
+      "escort": [
+        15,
+        14
+      ]
+    },
+    "winner": 1
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {},
+    "difficulty": 1,
+    "east_unit_ticks": 0,
+    "events": 3080,
+    "id": "marrow_gate",
+    "max_machine_shots": 33,
+    "oaths": 0,
+    "route": [
+      "raven_keep",
+      "salt_road",
+      "white_mill",
+      "linden_gate",
+      "cinder_yard",
+      "pale_bridge",
+      "bellfoundry",
+      "ash_citadel",
+      "torch_vale"
+    ],
+    "save_sha256": "e6ed7730288de385487269322c329980ed5048b7f4098c428a358cdb7ec78d94",
+    "seed": 6002,
+    "settled": true,
+    "sha256": "9e12b1dc9705ba161f55483761144f4baba9b7f176f5a9cbd8b9bde7a10ab400",
+    "status": "matched",
+    "tick": 2108,
+    "west_unit_ticks": 36879
+  }
+}
