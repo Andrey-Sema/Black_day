@@ -4,6 +4,7 @@ extends SceneTree
 const Checked = preload("res://src/core/siege_checked_state.gd")
 const Proof = preload("res://src/core/siege_proof.gd")
 const Trials = preload("res://tools/siege_baseline/defense_trials.gd")
+const Generator = preload("res://tools/bench/make_contact.gd")
 const GEN := 23012
 const FIELDS := [
 	"type",
@@ -53,11 +54,13 @@ func _initialize() -> void:
 	var result := {}
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 1 and args[0].begins_with("--map="):
-		result = _expedition(args[0].trim_prefix("--map="))
+		result = _generated_contact(args[0].trim_prefix("--map="), true)
+	elif args.size() == 1 and args[0].begins_with("--gate-map="):
+		result = _generated_contact(args[0].trim_prefix("--gate-map="), false)
 	elif args.is_empty() or args == PackedStringArray(["--defense"]):
 		result = _play(id)
 	else:
-		result = {"error": "Use --defense or --map=<assault_id>"}
+		result = {"error": "Use --defense, --map=<assault_id> or --gate-map=<defense_id>"}
 	print("CONTACT_PARITY ", JSON.stringify(result))
 	quit(int(result.has("error")))
 
@@ -85,12 +88,12 @@ func _play(id: String) -> Dictionary:
 	return _compare(id, save)
 
 
-## Generate the same canonical t1 orders as the contact fixture without
+## Generate the canonical expedition or two-gate journal without
 ## overriding the authored seed, unlocks, budget or army composition.
-func _expedition(id: String) -> Dictionary:
+func _generated_contact(id: String, assault: bool) -> Dictionary:
 	_db = GameDB.load_default(20)
-	if not id in _db.story.order or not _db.story.is_assault(id):
-		return {"error": "Expected a catalog assault ID"}
+	if not id in _db.story.order or _db.story.is_assault(id) != assault:
+		return {"error": "Expected a catalog ID matching the chosen mode"}
 	var profile := Trials.start_profile(_db, id)
 	if profile == null or profile.prepare(_db, id) == null:
 		return {"error": "route"}
@@ -98,10 +101,11 @@ func _expedition(id: String) -> Dictionary:
 	if not CampaignBattle.begin(profile.battle, false):
 		return {"error": "start"}
 	var refworld := BattleSetup.from_replay(_db, CampaignBattle.scenario(profile.battle, _db))
-	var orders := preload("res://tools/bench/make_contact.gd").attack_orders(refworld)
-	if orders.is_empty():
+	var orders := Generator.attack_orders(refworld) if assault else Generator.gate_orders(refworld)
+	if orders.is_empty() or (not assault and orders.size() != 8):
 		return {"error": "orders"}
-	var baseline := "res://tools/bench/scenarios/ridge_pass_contact.json"
+	var fixture := "ridge_pass" if assault else "raven_keep"
+	var baseline := "res://tools/bench/scenarios/%s_contact.json" % fixture
 	var scenario: Dictionary = DataConvert.parse_json(FileAccess.get_file_as_string(baseline))
 	scenario.name = id
 	scenario.journal = {"seed": refworld.rng_seed, "orders": orders}
@@ -114,7 +118,8 @@ func _expedition(id: String) -> Dictionary:
 	row.id = id
 	row.seed = refworld.rng_seed
 	row.actors = refworld.units.size()
-	row.policy = refworld.assault_player.director.policy
+	if assault:
+		row.policy = refworld.assault_player.director.policy
 	row.machines = refworld.siege.machines.size()
 	row.save_sha256 = save.sha256_text()
 	row.journal = _ca.journal.digest
@@ -267,6 +272,11 @@ func _settle(id: String) -> Dictionary:
 		or StoryCodec.encode(_a) != StoryCodec.encode(_b)
 	):
 		return {"error": "settlement", "tick": _w.tick}
+	if (
+		_right.live.settle(_b.battle, _right.world)
+		or StoryCodec.encode(_a) != StoryCodec.encode(_b)
+	):
+		return {"error": "duplicate settlement", "tick": _w.tick}
 	return {
 		"id": id,
 		"tick": _w.tick,

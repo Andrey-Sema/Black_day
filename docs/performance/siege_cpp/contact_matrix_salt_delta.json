@@ -1,0 +1,45 @@
+{
+  "gate_journal": {
+    "actors": 72,
+    "events": 6381,
+    "gate_checks": 19,
+    "id": "salt_road",
+    "in_window": 1593,
+    "journal": "338c0c2507da543d536637ff853807a4535962b46c58ff93283ba2bdf963ae25",
+    "machines": 0,
+    "orders": 8,
+    "restored": 400,
+    "save_sha256": "f611a487e4c19176a813a20f272a3d7393d80c5d1737cee3578acadac97f1b21",
+    "seed": 1337,
+    "settlement_sha256": "57183e02ac3b49b50e2b8cc8ee22d4fc6867ac89371d4adae81c83aee36794bd",
+    "snapshot_sha256": "b786acf0cd2eda968c75c89a77b648fcf7f9eab7824344b60ba98d90f38661ea",
+    "tick": 4014,
+    "winner": 1
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {
+      "5": 3826,
+      "6": 3451,
+      "7": 3076,
+      "8": 2701,
+      "9": 2326
+    },
+    "difficulty": 0,
+    "east_unit_ticks": 3543,
+    "events": 6315,
+    "id": "salt_road",
+    "max_machine_shots": 43,
+    "oaths": 0,
+    "route": [
+      "raven_keep"
+    ],
+    "save_sha256": "f611a487e4c19176a813a20f272a3d7393d80c5d1737cee3578acadac97f1b21",
+    "seed": 1337,
+    "settled": true,
+    "sha256": "22975658277d3348ab762e817d404f6d056647af5dfd35feec404198267c6ca3",
+    "status": "matched",
+    "tick": 3907,
+    "west_unit_ticks": 5568
+  }
+}
