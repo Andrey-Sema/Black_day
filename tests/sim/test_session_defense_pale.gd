@@ -72,7 +72,9 @@ static func predecessors(mission: String) -> Array:
 		"storm_breakwater":
 			return predecessors("cargo_wall") + ["cargo_wall"]
 		"cargo_wall":
-			return predecessors("harbor_refuge") + ["harbor_refuge", "tidevault", "shale_beacon"]
+			return predecessors("shale_beacon") + ["shale_beacon"]
+		"shale_beacon":
+			return predecessors("harbor_refuge") + ["harbor_refuge", "tidevault"]
 		"harbor_refuge":
 			return predecessors("saltbreak_pier") + ["saltbreak_pier"]
 		"saltbreak_pier":

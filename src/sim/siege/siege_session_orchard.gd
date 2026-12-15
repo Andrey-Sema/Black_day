@@ -40,6 +40,8 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.objective == ("gates" if d.escalation == 24 else "commander")
 		)
 	if d.escalation == 23:
+		if f.faction_id == "empire":
+			return f.terrain == "pass" and f.layout == "hill" and f.objective == "hold"
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
 	if d.escalation in [20, 21]:
 		return (
@@ -88,6 +90,8 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
+	if f.layout == "hill":
+		return f.terrain == "pass" and f.weather == "wind" and w.water == null
 	if f.objective == "sortie":
 		return f.weather == "wind" and w.water == null
 	if f.terrain == "ford":
@@ -207,7 +211,7 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 				else w.db.rules.weather.rain_misfire_chance
 			)
 		)
-	elif w.front.objective in ["gates", "sortie", "commander"]:
+	elif w.front.objective in ["gates", "sortie", "commander"] or w.front.layout == "hill":
 		if w.front.objective == "commander":
 			append_marshal_rules(w, troops, out)
 		if w.front.objective == "sortie":
@@ -266,7 +270,10 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 	var river := w.front.faction_id == "beasts"
 	var count := (
 		2
-		if w.front.objective == "sortie" or (not river and w.front.layout in ["river", "double"])
+		if (
+			w.front.objective == "sortie"
+			or (not river and w.front.layout in ["river", "double", "hill"])
+		)
 		else 4
 	)
 	var cooldowns: PackedInt32Array = []
@@ -291,7 +298,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if (
 			(river and (mode != 1 or cooldowns[i] < 0))
 			or (not river and mode not in [0, 2])
-			or (not river and w.front.objective == "sortie" and mode != 0)
+			or (
+				not river
+				and (w.front.objective == "sortie" or w.front.layout == "hill")
+				and mode != 0
+			)
 			or (
 				not river
 				and w.front.terrain == "ford"

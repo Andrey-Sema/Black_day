@@ -73,6 +73,7 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 		"last_lock": 32,
 		"saltbreak_pier": 20,
 		"harbor_refuge": 21,
+		"shale_beacon": 23,
 		"cargo_wall": 24,
 		"storm_breakwater": 25,
 		"tarn_bridge": 26,

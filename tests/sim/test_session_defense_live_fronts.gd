@@ -1,6 +1,10 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_shale_live_hillside() -> void:
+	await _play_day("shale_beacon", "Shale Beacon", 1381, 1100)
+
+
 func test_lock_live_marshal() -> void:
 	await _play_day("last_lock", "Last Lock", 1693, 1125)
 

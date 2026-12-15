@@ -72,6 +72,7 @@ public:
 
 	bool river() const { return parameters[1] == 2; }
 	bool palisade_plain() const { return parameters[0] == 0 && parameters[1] == 3 && count == 0; }
+	bool hill_pass() const { return parameters[0] == 1 && parameters[1] == 1 && count == 0; }
 	bool palisade_ford() const { return parameters[0] == 2 && parameters[1] == 3 && count == 2; }
 	bool palisade_port() const { return parameters[0] == 3 && parameters[1] == 3 && count == 1; }
 	// The palisade is a strip of slow ground with a gap at the primary

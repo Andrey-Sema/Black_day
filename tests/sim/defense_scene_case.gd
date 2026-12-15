@@ -118,6 +118,17 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Shale Beacon":
+		var body := w.get_unit(155)
+		assert_eq(body.pos, replayed.get_unit(155).pos)
+		assert_eq(body.hp, replayed.get_unit(155).hp)
+		assert_eq(w.front.speed(body.pos, w.bounds.size.y), 0.72)
+		var wing := w.get_unit(134)
+		assert_eq(wing.pos, replayed.get_unit(134).pos)
+		assert_eq(w.front.speed(wing.pos, w.bounds.size.y), 0.75 * 0.72)
+		assert_eq(w.siege.incidents.barn_gold, 1222)
+		assert_false(w.siege.incidents.barn_taken)
+		assert_eq(w.commander.captain_kinds, [&"drill_captain", &"drill_captain"])
 	if mission == "Last Lock":
 		assert_eq(w.front.boss_squad, 13)
 		assert_eq(w.siege.incidents.barn_gold, 0)

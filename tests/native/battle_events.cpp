@@ -723,6 +723,35 @@ bool bridge_controls() {
 }
 
 // The authored outer fence is a terrain factor, not another wall HP pool.
+bool hill_controls() {
+	// No water rectangles. Terrain slows independently of layout; the
+	// shoulder edges and the two faces of the slope are exclusive.
+	struct Packet {
+		double v[15];
+		int64_t size() const { return 15; }
+		double operator[](int64_t i) const { return v[i]; }
+	};
+	const Packet data{{1,1,9,0.75,1,1,300,0.72,150,250,1,64,210,22,0.45}};
+	siege_shadow::Map map{};
+	map.bounds = siege_shadow::rect(-1024,0,5120,1664);
+	map.x = 1100;
+	map.front.resize(10);
+	map.front[9] = {576,640,true,true,false,1100};
+	BattleWater hill;
+	if (!hill.initialize(data,0,map) || !hill.hill_pass() || hill.active() ||
+			hill.palisade_plain() || hill.blocked({1450,609},{1100,609},4)) return false;
+	for (float y : {652.f,832.f,1012.f}) {
+		for (float x : {1140.f,1400.f}) if (hill.speed({x,y}) != 1) return false;
+		for (float x : {1141.f,1399.f}) if (hill.speed({x,y}) != 0.72) return false;
+	}
+	for (float y : {651.f,1013.f}) {
+		if (hill.speed({1120,y}) != 1 || hill.speed({1121,y}) != 0.75) return false;
+		for (float x : {1140.f,1400.f}) if (hill.speed({x,y}) != 0.75) return false;
+		for (float x : {1141.f,1399.f}) if (hill.speed({x,y}) != 0.75 * 0.72) return false;
+	}
+	return true;
+}
+
 bool palisade_controls() {
 	struct Packet {
 		double v[19];
@@ -911,7 +940,7 @@ static bool rain_controls() {
 }
 
 int main() {
-	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
+	if (!controls() || !chain_controls() || !bridge_controls() || !palisade_controls() || !hill_controls() || !pier_controls() || !war_cry_controls() || !rain_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}
