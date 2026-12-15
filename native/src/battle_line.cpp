@@ -211,8 +211,7 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const auto from = tail ? tail->point : (has_order ? o.destination : s.anchor);
 		origin += from;
 		direction += tail ? tail->facing : (has_order ? o.facing : s.facing);
-		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0 ||
-				(!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,from))))) return false;
+		if (defense.town && (airborne(*a) || o.mount >= 0 || o.task > 0)) return false;
 		ranks.push_back({i, from, double(files)*spacing,
 				double((s.members.size()-1)/files)*spacing + a->radius, a->radius, {}, {}});
 	}
@@ -235,8 +234,9 @@ bool NativeSiegeSession::Core::line_move(const I &p, bool apply, std::vector<Ord
 		const bool descent = s.wall_section >= 0;
 		const bool crossing = !descent && p[0]==LINE_MOVE && p[1]==1 && p[5]==LINE && !plan &&
 				s.spirit.role==BattleSpirit::CAPTAIN && s.members.size()==1 &&
-				curtain::east_crossing(map,s.anchor,r.point,r.body);
-		if (!crossing && (curtain::outside(map,r.point) || r.point.x >= map.x ||
+				curtain::gate_crossing(map,s.anchor,r.point,r.body);
+		if (!crossing && ((!descent && (curtain::outside(map,s.anchor) || curtain::outside(map,r.anchor))) ||
+				curtain::outside(map,r.point) || r.point.x >= map.x ||
 				(descent ? r.point.x > map.x-map.half-r.body :
 					!map.step(r.anchor,r.point,r.body).is_equal_approx(r.point)))) return false;
 	}

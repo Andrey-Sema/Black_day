@@ -54,6 +54,26 @@ inline bool east_crossing(const Map &map, V from, V to, double radius) {
 			!map.detour(from,map.goal(from,to,radius),radius).is_equal_approx(from);
 }
 
+inline bool west_crossing(const Map &map, V from, V to, double radius) {
+	if (!map.west || map.back.empty() || !map.bounds.has_point(to) ||
+			from.x >= map.x || to.x >= map.x || from.y < map.north || from.y > map.south ||
+			to.y < map.north || to.y > map.south) return false;
+	const bool leaving = from.x >= map.rear && to.x <= map.rear-map.half-radius-4;
+	const bool entering = from.x <= map.rear-map.half-radius && to.x >= map.rear+map.half+radius+4;
+	if (!leaving && !entering) return false;
+	const double y = leaving ? to.y : from.y;
+	const auto row = size_t(siege_shadow::clip(std::floor((y-map.back.front().lo)/map.span),0,double(map.back.size()-1)));
+	const auto &gate = map.back[row];
+	const auto room = gate.gap(map.opening)-radius;
+	return gate.gate && gate.standing && gate.open && room > 0 &&
+			std::abs(y-gate.middle()) <= room &&
+			!map.detour(from,map.goal(from,to,radius),radius).is_equal_approx(from);
+}
+
+inline bool gate_crossing(const Map &map, V from, V to, double radius) {
+	return east_crossing(map,from,to,radius) || west_crossing(map,from,to,radius);
+}
+
 inline Rect area(const Map &map, const BattleSection &s) {
 	const double lo = s.band.x, length = double(s.band.y) - lo;
 	if (s.horizontal) return rect(lo, s.center.y - map.half, length, 2 * map.half);

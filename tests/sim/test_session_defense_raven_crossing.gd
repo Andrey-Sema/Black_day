@@ -14,7 +14,9 @@ func _mouse(point: Vector2) -> void:
 		(scene.get("_battle_input") as Object).call("_handle_pointer", &"order", input)
 
 
-func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt64Array]:
+func _travel(
+	native: bool, expected: Array[PackedInt64Array], west := false
+) -> Array[PackedInt64Array]:
 	await _open(native, "raven_keep", SIX)
 	scene.ticker.paused = true
 	var w := scene.world
@@ -24,11 +26,13 @@ func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt
 		w.grid.target_mirror = null
 		w.soldier_batch = null
 	var wall := w.siege.fortress
-	var gate := wall.gate_index
+	var gate := 52 if west else wall.gate_index
+	var line := wall.ring.line_of(wall.segment(gate)) if west else wall.x
+	var sign := -1.0 if west else 1.0
 	var height := wall.segment(gate).center()
 	var hero := w.get_squad(10)
-	var outside := Vector2(wall.x + 98.25, height)
-	var inside := Vector2(wall.x - 100.25, height)
+	var outside := Vector2(line + sign * 98.25, height)
+	var inside := Vector2(line - sign * 100.25, height)
 	var crossed := 0
 	var recorder := Recorder.new()
 	var expected_orders := scene.replay.commands.size()
@@ -64,7 +68,7 @@ func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt
 		if native:
 			assert_eq(w.cpp_ticks, t)
 			assert_false(w.cpp_failed)
-		if crossed == 0 and hero.anchor.x >= wall.x + 60.0:
+		if crossed == 0 and (hero.anchor.x - line) * sign >= 60.0:
 			crossed = t
 			if native:
 				scene._save_battle()
@@ -80,7 +84,7 @@ func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt
 				fail("crossing size difference at t%d" % t)
 			break
 		states.append(row)
-		if crossed > 0 and hero.anchor.x <= wall.x - 70.0:
+		if crossed > 0 and (hero.anchor.x - line) * sign <= -70.0:
 			print(
 				"CROSS ",
 				native,
@@ -99,7 +103,7 @@ func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt
 			)
 			break
 	assert_true(crossed > 0, "captain reached the exterior")
-	assert_true(hero.anchor.x < wall.x - 65.0, "captain truly returned")
+	assert_true((hero.anchor.x - line) * sign < -65.0, "captain truly returned")
 	assert_eq(expected_orders, 3)
 	if native and crossed > 0:
 		var save := BattleSave.read(BattleSave.story_path(PROFILE))
@@ -115,7 +119,7 @@ func _travel(native: bool, expected: Array[PackedInt64Array]) -> Array[PackedInt
 					rebuilt, crossed, BattleWitness.taken_orders(save.replay), save.checksum
 				)
 			)
-			assert_true(rebuilt.get_squad(10).anchor.x > wall.x)
+			assert_true((rebuilt.get_squad(10).anchor.x - line) * sign > 0.0)
 	scene.queue_free()
 	await frames(2)
 	return states
@@ -126,4 +130,12 @@ func test_real_gate_crossing() -> void:
 		return
 	var a := await _travel(false, [])
 	var b := await _travel(true, a)
+	assert_eq(a.size(), b.size())
+
+
+func test_west_gate_roundtrip() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	var a := await _travel(false, [], true)
+	var b := await _travel(true, a, true)
 	assert_eq(a.size(), b.size())
