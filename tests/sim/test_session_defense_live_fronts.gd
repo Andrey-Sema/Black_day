@@ -1,6 +1,10 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_fen_bell_live_palisade_reserve() -> void:
+	await _play_day("fen_bell", "Fen Bell", 3404, 1045)
+
+
 func test_sluice_live_ride_and_restore() -> void:
 	await _play_day("black_sluice", "Black Sluice", 3336, 584)
 
