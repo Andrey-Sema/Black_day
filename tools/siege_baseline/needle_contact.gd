@@ -51,7 +51,7 @@ func _run_needle() -> Dictionary:
 	cfg.name = NEEDLE
 	cfg.battle.skip_to_tick = 1400
 	cfg.battle.warmup_s = 0
-	cfg.battle.measure_s = 30
+	cfg.battle.measure_s = 10 if _gates_active else 30
 	cfg.erase("journal")
 	if _gates_active:
 		var commands := _all_gates(reference)
@@ -119,7 +119,8 @@ func _check_needle_projection(v: SimWorld) -> Dictionary:
 	if _w.siege.ring_turrets.towers.size() != 7 or _w.siege.fortress.gates.size() != 3:
 		return {"error": "ring"}
 	if (
-		_w.tick == 1
+		not _gates_active
+		and _w.tick == 1
 		and (_w.get_squad(26).def.id != &"life_mage" or _w.get_squad(27).def.id != &"bone_guard")
 	):
 		return {"error": "tent reinforcements"}
@@ -171,7 +172,13 @@ func _gates(v: SimWorld) -> Dictionary:
 func _observe_ladder() -> void:
 	var ladders: Array[Dictionary] = []
 	var escort := _w.get_squad(27)
-	var selected := escort.climb_machine
+	if _gates_active:
+		escort = null
+		for s in _w.allied_squads(1):
+			if s.def.id == &"bone_guard":
+				escort = s
+				break
+	var selected := escort.climb_machine if escort != null else -1
 	for m in _w.siege.machines:
 		if m.profile.id == &"ladder" and not _known_engines.has(m.id):
 			ladders.append({"id": m.id, "moved_at": m.moved_at, "lane": m.target_section})
