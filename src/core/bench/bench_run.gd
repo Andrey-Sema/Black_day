@@ -231,8 +231,8 @@ func _process(_delta: float) -> void:
 	# The scene normally starts ticks from frame_pre_draw. Headless QA has
 	# process frames but may never receive that signal. Start only here,
 	# after reads, before the scene's own _process (priority -100).
-	if _qa_headless and runner != null:
-		runner.start_due(tick_dispatch_limit())
+	if _qa_headless and _session.runner != null:
+		_session.runner.start_due(tick_dispatch_limit())
 
 
 ## Neither A nor B may batch across a measured boundary when rendering is slow.
@@ -395,7 +395,9 @@ func _end_battle(world: SimWorld, over: bool) -> void:
 		var proof := "%s %s ticks" % [route.sim_path, route.sim_cpp_ticks]
 		print("BENCH_QA_WINDOW %s" % proof)
 		StartupTrace.mark("bench.qa_window " + proof)
-		if _session.experimental_assault and route.sim_path != "cpp":
+		var require_native := _session.experimental_assault or _session.experimental_defense
+		var exact: bool = route.sim_path == "cpp" and route.sim_cpp_ticks == config.measure_ticks()
+		if require_native and (over or not exact):
 			_fail("headless QA did not observe a complete C++ window")
 			return
 	_segment.notes["ended_early"] = over
@@ -530,6 +532,9 @@ func _place_camera(now: int) -> void:
 func _done() -> void:
 	state = State.DONE
 	if _qa_headless:
+		var journal := config.journal
+		if not journal.commands.is_empty():
+			print("BENCH_QA_JOURNAL %d %d %s" % [journal.seed, journal.cursor, journal.digest])
 		StartupTrace.mark("bench.qa_done")
 		print("BENCH_QA_DONE")
 		get_tree().quit(0)
