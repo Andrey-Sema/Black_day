@@ -399,7 +399,11 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if d.hard and w.front.faction_id == "empire" and w.front.layout == "double":
-			mode = 17 if w.front.objective == "sortie" else 16
+			mode = (
+				17
+				if w.front.objective == "sortie"
+				else 18 if w.front.objective == "commander" else 16
+			)
 		elif d.hard and w.front.faction_id == "empire" and w.front.layout == "river":
 			if w.front.terrain == "ford":
 				mode = (
@@ -461,20 +465,12 @@ static func append_marshal(
 ) -> void:
 	var d := world.commander
 	var tactic := world.db.rules.stratagems
-	var chief := world.db.rules.bosses
+	Orchard.append_marshal_rules(world, troops, out)
 	var model := world.siege.catalog.machines[&"bombard"]
 	var base := world.siege.fortress.x
 	out.append_array(
 		PackedFloat64Array(
 			[
-				troops.find(&"imperial_marshal"),
-				world.db.get_unit(&"imperial_marshal").cost_gold,
-				chief.command_range,
-				chief.command_resolve,
-				chief.enrage_hp_percent,
-				chief.enrage_attack_factor,
-				chief.enrage_shock_range,
-				chief.enrage_shock,
 				world.db.rules.weather.rain_misfire_chance,
 				world.db.rules.camp.infirmary_ticks,
 				tactic.sapper_squads[d.difficulty],

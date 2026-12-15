@@ -214,16 +214,12 @@ func test_needle_fort_scene_and_checkpoint() -> void:
 
 
 func test_marrow_checkpoint_before_reserve() -> void:
-	await _open(true, "marrow_gate")
-	await _campaign_checkpoint("Marrow Gate", 2108, 360)
-	scene.queue_free()
+	await _play_day("marrow_gate", "Marrow Gate", 2108, 360)
 	await frames(3)
 
 
 func test_orchard_live_second_retinue_and_reserve() -> void:
-	await _open(true, "tarn_orchards")
-	await _campaign_checkpoint("Tarn Orchards", 1729, 1371)
-	scene.queue_free()
+	await _play_day("tarn_orchards", "Tarn Orchards", 1729, 1371)
 	await frames(3)
 
 
@@ -240,22 +236,26 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
-func test_cross_live_sortie() -> void:
-	await _open(true, "tarn_crossroads")
-	await _campaign_checkpoint("Tarn Crossroads", 1811, 700)
+func _play_day(id: String, title: String, terminal: int, checkpoint: int) -> void:
+	await _open(true, id)
+	await _campaign_checkpoint(title, terminal, checkpoint)
 	scene.queue_free()
+
+
+func test_storm_live_marshal() -> void:
+	await _play_day("storm_breakwater", "Storm Breakwater", 1466, 1100)
+
+
+func test_cross_live_sortie() -> void:
+	await _play_day("tarn_crossroads", "Tarn Crossroads", 1811, 700)
 
 
 func test_cargo_live_palisade() -> void:
-	await _open(true, "cargo_wall")
-	await _campaign_checkpoint("Cargo Wall", 1434, 700)
-	scene.queue_free()
+	await _play_day("cargo_wall", "Cargo Wall", 1434, 700)
 
 
 func test_ferry_live_barn_ride() -> void:
-	await _open(true, "ferrymen_bank")
-	await _campaign_checkpoint("Ferrymen Bank", 1838, 585)
-	scene.queue_free()
+	await _play_day("ferrymen_bank", "Ferrymen Bank", 1838, 585)
 
 
 func _ride_to_barn() -> void:
@@ -283,82 +283,58 @@ func _ride_to_barn() -> void:
 
 
 func test_watch_live_gate() -> void:
-	await _open(true, "floodgate_watch")
-	await _campaign_checkpoint("Floodgate Watch", 1669, 926)
-	scene.queue_free()
+	await _play_day("floodgate_watch", "Floodgate Watch", 1669, 926)
 
 
 func test_bridge_live_gate() -> void:
-	await _open(true, "tarn_bridge")
-	await _campaign_checkpoint("Tarn Bridge", 1585, 700)
-	scene.queue_free()
+	await _play_day("tarn_bridge", "Tarn Bridge", 1585, 700)
 
 
 func test_harbor_live_evacuation() -> void:
-	await _open(true, "harbor_refuge")
-	await _campaign_checkpoint("Harbor Refuge", 1509, 520)
-	scene.queue_free()
+	await _play_day("harbor_refuge", "Harbor Refuge", 1509, 520)
 
 
 func test_pier_live_drill_company() -> void:
-	await _open(true, "saltbreak_pier")
-	await _campaign_checkpoint("Saltbreak Pier", 1365, 686)
-	scene.queue_free()
+	await _play_day("saltbreak_pier", "Saltbreak Pier", 1365, 686)
 
 
 func test_causeway_live_reserve_before_wheel() -> void:
-	await _open(true, "troll_causeway")
-	await _campaign_checkpoint("Troll Causeway", 4652, 360)
-	scene.queue_free()
+	await _play_day("troll_causeway", "Troll Causeway", 4652, 360)
 	await frames(3)
 
 
 func test_river_live_after_retinues() -> void:
-	await _open(true, "river_ash")
-	await _campaign_checkpoint("River of Ash", 2661, 686)
-	scene.queue_free()
+	await _play_day("river_ash", "River of Ash", 2661, 686)
 	await frames(3)
 
 
 func test_quay_live_after_airborne_arrivals() -> void:
-	await _open(true, "silver_quay")
-	await _campaign_checkpoint("Silver Quay", 4628, 1371)
-	scene.queue_free()
+	await _play_day("silver_quay", "Silver Quay", 4628, 1371)
 	await frames(3)
 
 
 func test_evac_live_partial_crossing() -> void:
-	await _open(true, "bracken_rise")
-	await _campaign_checkpoint("Bracken Rise", 3185, 520)
-	scene.queue_free()
+	await _play_day("bracken_rise", "Bracken Rise", 3185, 520)
 	await frames(3)
 
 
 func test_ford_live_between_marshal_and_echelon() -> void:
-	await _open(true, "hushed_gates")
-	await _campaign_checkpoint("Hushed Gates", 2232, 1400)
-	scene.queue_free()
+	await _play_day("hushed_gates", "Hushed Gates", 2232, 1400)
 	await frames(3)
 
 
 func test_chalk_live_before_faction_reserve() -> void:
-	await _open(true, "chalk_port")
-	await _campaign_checkpoint("Chalk Port", 2318, 360)
-	scene.queue_free()
+	await _play_day("chalk_port", "Chalk Port", 2318, 360)
 	await frames(3)
 
 
 func test_oath_brass_wheel_checkpoint() -> void:
-	await _open(true, "brass_gate")
-	await _campaign_checkpoint("Brass Gate", 2049, 360)
-	scene.queue_free()
+	await _play_day("brass_gate", "Brass Gate", 2049, 360)
 	await frames(3)
 
 
 func test_oath_daybreak_reserve_checkpoint() -> void:
-	await _open(true, "daybreak")
-	await _campaign_checkpoint("Daybreak", 2104, 360)
-	scene.queue_free()
+	await _play_day("daybreak", "Daybreak", 2104, 360)
 	await frames(3)
 
 
@@ -377,16 +353,12 @@ func test_double_drum_split_checkpoint() -> void:
 
 
 func test_bell_shield_captain_at_pending_reserve_checkpoint() -> void:
-	await _open(true, "bellfoundry")
-	await _campaign_checkpoint("Bellfoundry", 2442, 360)
-	scene.queue_free()
+	await _play_day("bellfoundry", "Bellfoundry", 2442, 360)
 	await frames(3)
 
 
 func test_ash_citadel_pending_reserve_checkpoint() -> void:
-	await _open(true, "ash_citadel")
-	await _campaign_checkpoint("Ash Citadel", 2274, 1045)
-	scene.queue_free()
+	await _play_day("ash_citadel", "Ash Citadel", 2274, 1045)
 	await frames(3)
 
 
@@ -414,6 +386,14 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
+	if mission == "Storm Breakwater":
+		assert_eq(w.front.boss_squad, 13)
+		var chief := w.get_squad(w.front.boss_squad)
+		assert_eq(chief.def.id, &"imperial_marshal")
+		assert_eq(chief.enraged, replayed.get_squad(w.front.boss_squad).enraged)
+		assert_eq(chief.members[0].hp, replayed.get_squad(w.front.boss_squad).members[0].hp)
+		assert_eq(w.get_unit(73).pos, replayed.get_unit(73).pos)
+		assert_eq(w.front.layout_speed(w.get_unit(73).pos), 0.45)
 	if mission == "Tarn Crossroads":
 		assert_eq(w.siege.get_machine(w.front.camp_id).hp, 225)
 		assert_eq(w.siege.incidents.barn_gold, 0)

@@ -82,6 +82,7 @@ struct NativeDefense {
 		int64_t type = -1, morale = 0, required = 0, escaped = 0;
 		double crossing = 0;
 	} evacuation;
+	bool sworn_marshal() const { return marshal.enabled && company.enabled; }
 	bool faction_wave() const { return sortie.enabled || field_front(); }
 	bool field_front() const { return marshal.enabled || evacuation.enabled || company.enabled; }
 	ExpeditionDanger west_losses;

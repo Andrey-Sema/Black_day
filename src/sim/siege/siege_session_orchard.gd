@@ -25,12 +25,12 @@ static func company_profile(w: SimWorld) -> bool:
 			and f.layout == "double"
 			and f.objective == "sortie"
 		)
-	if d.escalation == 24:
+	if d.escalation in [24, 25]:
 		return (
 			f.faction_id == "empire"
 			and f.terrain == "port"
 			and f.layout == "double"
-			and f.objective == "gates"
+			and f.objective == ("gates" if d.escalation == 24 else "commander")
 		)
 	if d.escalation == 23:
 		return f.faction_id == "beasts" and f.terrain == "ford" and f.objective == "sortie"
@@ -113,7 +113,11 @@ static func fits(w: SimWorld) -> bool:
 	return (
 		f.faction_id == "empire"
 		and company_profile(w)
-		and not f.boss
+		and f.boss == (f.objective == "commander")
+		and (
+			not f.boss
+			or (f.boss_kind == &"imperial_marshal" and f.boss_squad == -1 and f.boss_engine == -1)
+		)
 		and _terrain(w)
 		and not f.evac_started
 		and not f.evacuated
@@ -151,6 +155,26 @@ static func fits(w: SimWorld) -> bool:
 	)
 
 
+static func append_marshal_rules(
+	world: SimWorld, troops: Array[StringName], out: PackedFloat64Array
+) -> void:
+	var chief := world.db.rules.bosses
+	out.append_array(
+		PackedFloat64Array(
+			[
+				troops.find(&"imperial_marshal"),
+				world.db.get_unit(&"imperial_marshal").cost_gold,
+				chief.command_range,
+				chief.command_resolve,
+				chief.enrage_hp_percent,
+				chief.enrage_attack_factor,
+				chief.enrage_shock_range,
+				chief.enrage_shock
+			]
+		)
+	)
+
+
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
 	if w.front.terrain == "ford" and w.front.objective == "gates":
 		out.append(
@@ -160,7 +184,9 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 				else w.db.rules.weather.rain_misfire_chance
 			)
 		)
-	elif w.front.objective in ["gates", "sortie"]:
+	elif w.front.objective in ["gates", "sortie", "commander"]:
+		if w.front.objective == "commander":
+			append_marshal_rules(w, troops, out)
 		if w.front.objective == "sortie":
 			Quay.append_camp(w, out)
 		out.append(w.db.rules.combat.wind_drift_max)

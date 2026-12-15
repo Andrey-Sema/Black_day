@@ -252,7 +252,9 @@ bool DefenseRules::load(const godot::PackedFloat64Array &p) {
 	dice[0] |= uint64_t(get(0,4294967295.0)) << 32;
 	for (size_t k = 0; k < 3; ++k) { cost[k] = get(1); hp[k] = get(1); }
 	for (auto &value : troops) value = get(1);
-	types = get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
+	// The oathbound coastal commander is an extra entry before
+	// the two officers. Other Empire packets retain the old ceiling.
+	types = p[0] == 18 ? get(26,26) : get(7,(p[0] == 9 || p[0] == 10) ? 26 : 25);
 	for (auto &value : muster) value = get(0,double(types-1));
 	return ok && i == 90;
 }
@@ -446,6 +448,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.field_front() && !d.company.enabled && ploy) return false;
 	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
 	main = (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
+	const auto chief_lane = main; // boss is deployed before any feint changes the formation lane
 	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.ordered_ruses() && ploy == 1) && !reserve)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
@@ -506,7 +509,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
 	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
-	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
+	if (d.marshal.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
 			!(two && (shape == 5 || shape == 7 || shape == 12)) &&
@@ -537,11 +540,6 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		entries.push_back({true,tent ? TENT : BUILDING,lane,at,0,hp,-1});
 	}
 	auto limit = spent + (budget-spent)/(d.wave_count-d.waves);
-	if (reserve) {
-		reserve_gold = (limit-spent)*d.veteran.reserve_percent/100;
-		reserve_at = d.next+d.veteran.reserve_delay;
-		limit -= reserve_gold;
-	}
 	auto squads = int64_t(w.squads.size());
 	const auto first = map.x+map.half;
 	if (d.marshal.enabled && !d.waves) {
@@ -550,9 +548,15 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (spent+d.marshal.cost > budget) return false;
 		spent += d.marshal.cost;
 		limit = std::max(limit,spent);
-		const auto point = vec(first+104,gate.middle());
-		entries.push_back({false,d.marshal.kind,main,entry(point),point.x,0,-1});
+		const auto point = vec(first+104,map.front[size_t(chief_lane)].middle());
+		entries.push_back({false,d.marshal.kind,chief_lane,entry(point),point.x,0,-1});
 		++squads;
+	}
+	// Hidden reserves take their share after the marshal has been paid.
+	if (reserve) {
+		reserve_gold = (limit-spent)*d.veteran.reserve_percent/100;
+		reserve_at = d.next+d.veteran.reserve_delay;
+		limit -= reserve_gold;
 	}
 	const auto lane = d.sortie.enabled ? -1 : battery_lane(d,w,map);
 	if (lane < -1) return false;

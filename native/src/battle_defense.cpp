@@ -21,11 +21,12 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	// 6 = Baron pass with an evacuation and an unguarded barn.
 	// 7 = Oathbound imperial field company; 8 = Wild Host port evacuation.
 	// 9 / 10 = Oathbound Wild Host ford evacuation / sortie respectively.
-	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 17 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
+	if (p.size() < 28 || !(p[0] >= 1 && p[0] <= 18 && p[0] == std::floor(p[0])) || !rules.load(p)) return false;
 	veteran.enabled = p[0] == 4;
 	crossroads = p[0] == 17; // dry palisade with a field camp, no barn or water
 	sortie.enabled = p[0] == 3 || p[0] == 10 || crossroads;
-	marshal.enabled = p[0] == 5;
+	const bool breakwater = p[0] == 18; // coastal Oathbound marshal and two officers
+	marshal.enabled = p[0] == 5 || breakwater;
 	evacuation.beasts = p[0] == 8 || p[0] == 9 || p[0] == 10; // fogbound shore or sworn ford
 	ferry = p[0] == 15; // fogbound river ford with a barn and a refugee column
 	evacuation.enabled = ferry || p[0] == 6 || p[0] == 12 || (evacuation.beasts && !sortie.enabled);
@@ -33,7 +34,7 @@ bool NativeDefense::load(const godot::PackedFloat64Array &p) {
 	bridge = p[0] == 13 || dark_ford; // river ford without a barn
 	cargo = p[0] == 16; // coastal palisade with wind and a mixed escort
 	gates = p[0] == 11 || bridge || cargo;
-	company.enabled = crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
+	company.enabled = breakwater || crossroads || ferry || gates || p[0] == 12 || p[0] == 7 || p[0] == 9 || p[0] == 10; // Oathbound officer roster
 	if (company.enabled && (p[2] != 2 || p[3] != 5 || p[17] != 3)) return false;
 	raid = p[4] == 1;
 	reserve_task = p[0] == 1 && !raid;
