@@ -82,7 +82,7 @@ void NativeSiegeSession::Core::compact() {
 		const auto old = members.size();
 		members.erase(std::remove_if(members.begin(), members.end(),
 				[&](const auto &key) { return !w.actors[size_t(key.id - 1)].alive; }), members.end());
-		if (members.empty()) { s.hunter = false; orders[j].task = -1; continue; }
+		if (members.empty()) { s.hunter = false; orders[j].task = orders[j].defender_engine = -1; continue; }
 		if (old == members.size()) continue;
 		const auto &unit = w.actors[size_t(members.front().id - 1)];
 		const auto ranks = size_t(roster[size_t(unit.def_id)].ranks);
@@ -138,6 +138,10 @@ void NativeSiegeSession::Core::think_squad(size_t i) {
 	const bool decide = pike_watch || s.think_now || lost || routed_target || wake || o.every_tick || due(w.tick, s.key.id, think);
 	if (defense.active && s.team == 1) {
 		move_column(i,decide);
+		return;
+	}
+	if (defense.town && o.defender_engine > 0) {
+		defense_engine(i);
 		return;
 	}
 	if (o.mount>=0) {
@@ -435,7 +439,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 	auto &s = w.squads[j];
 	const auto &o = orders[j];
 	if (s.members.empty()) return true;
-	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
+	bool settled = !s.spirit.returning && !o.marching && o.task < 0 && o.defender_engine < 0 && o.mount < 0 && o.mode == 2 && o.target == -1;
 	if (s.settled && settled && !s.think_now && s.anchor == s.previous && !due(w.tick, s.key.id, doze)) return true;
 	const auto elapsed = s.updated_pass < 0 ? 1 : w.tick - s.updated_pass;
 	s.updated_pass = w.tick;
@@ -456,7 +460,7 @@ bool NativeSiegeSession::Core::soldiers(size_t j) {
 		if (m.withdrawal || m.attacking || m.moving || m.previous != a.position) settled = false;
 	}
 	s.settled = settled;
-	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
+	return !o.volley || s.routed || o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.mode == 4 || o.target < 1 || fire_volley(j);
 }
 
 bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
@@ -473,7 +477,7 @@ bool NativeSiegeSession::Core::soldier(size_t i, Vec point, int64_t elapsed) {
 		fugitive(i);
 		return true;
 	}
-	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.mode == 4 || s.spirit.returning) {
+	if (o.wave.royal || o.marching || o.mount >= 0 || o.task > 0 || o.defender_engine > 0 || o.mode == 4 || s.spirit.returning) {
 		const auto &strike = w.definitions[a.def_id];
 		const bool backup = strike.tags & BattleEvents::RANGED;
 		const auto response = a.engaged_ticks > 0 && o.mode != 4 && s.spirit.role != BattleSpirit::CAPTAIN ? nearest(a, (backup ? 22.0 : strike.reach) + 6.0, -1) : -1;
@@ -635,10 +639,24 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 			if (!line_move(commands,true)) { w.aborted = true; return false; }
 			break;
 		}
+		if (commands[i] == DEFENDER_ENGINE) {
+			const auto j = size_t(commands[i+1]-1);
+			if (talk.active()) TalkTurn(talk,w,bodies).heard(j,false);
+			auto &o = orders[j];
+			o.next.clear();
+			o.focus = o.target = o.mount = -1;
+			o.marching = o.direct = o.seeking = o.retreat = o.keep_priority = false;
+			o.detour = 0;
+			o.progress = {};
+			o.defender_engine = commands[i+2];
+			w.squads[j].think_now = true;
+			break;
+		}
 		if (commands[i] == MOUNT) {
 			const auto index = size_t(commands[i+1]-1);
 			auto &o = orders[index];
 			if (talk.active()) TalkTurn(talk,w,bodies).heard(index,false);
+			o.defender_engine = -1;
 			o.mount = commands[i+2];
 			o.marching = o.direct = o.retreat = o.seeking = false;
 			o.focus = -1;
@@ -670,6 +688,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (op == ATTACK) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
+			o.defender_engine = -1;
 			o.focus = commands[2];
 			if (defense.active) {
 				o.destination = w.squads[size_t(o.focus - 1)].anchor;
@@ -685,6 +704,7 @@ bool NativeSiegeSession::Core::advance(const I &commands) {
 		if (op == MARCH_KEEP || op == MOVE || op == RETREAT || op == ATTACK_MOVE) {
 			auto &o = orders[size_t(id - 1)];
 			o.next.clear();
+			o.defender_engine = -1;
 			o.focus = -1;
 			o.seeking = op == ATTACK_MOVE;
 			o.keep_priority = o.seeking && expedition.imported;
