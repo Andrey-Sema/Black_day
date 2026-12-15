@@ -253,18 +253,6 @@ func _trace_progress(runner: SimRunner, now: int) -> void:
 	StartupTrace.mark("bench.progress_%s tick=%d backlog=%d" % [State.keys()[state], tick, backlog])
 
 
-## Neither A nor B may batch across a measured boundary when rendering is slow.
-func tick_dispatch_limit() -> int:
-	match state:
-		State.SKIP:
-			return config.skip_to_tick
-		State.WARMUP:
-			return _battle_from
-		State.BATTLE:
-			return _battle_from + config.measure_ticks()
-	return -1
-
-
 ## Frame intervals: from one finished drawing to the next.
 func _on_post_draw() -> void:
 	if not _trace_first_draw:
