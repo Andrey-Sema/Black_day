@@ -34,6 +34,9 @@ struct NativeDefense {
 		bool triggered(const BattleState &w, double x, bool deadline) const;
 	} split;
 	std::array<BattleMachine,6> machines;
+	// The first publication may be after damage. Preserve the actual paid
+	// and scaled hit point cap, not a reconstruction from a template.
+	std::vector<int64_t> engine_caps;
 	std::vector<Template> troops;
 	DefensePlan wave;
 	std::vector<DefensePlan::Tent> inherited_tents;

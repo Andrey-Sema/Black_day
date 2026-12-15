@@ -176,6 +176,7 @@ bool NativeSiegeSession::Core::wave_setup(const F &p) {
 			m.target_section = slot;
 			m.position = vec(x,y);
 			m.hp = health;
+			d.engine_caps.push_back(health);
 		}
 	}
 	d.decoy_ticks = count(100000,1);
@@ -262,6 +263,7 @@ bool NativeSiegeSession::Core::deploy_groups(const std::vector<DefensePlan::Entr
 			if (tracked && m.action != M::BOLT && m.action != M::LOB) d.split.machines.push_back(w.machines.size()-1);
 			m.position = e.point;
 			m.hp = e.hp;
+			d.engine_caps.push_back(e.hp);
 			m.bearers = e.crew;
 			m.march_x = e.rally;
 			m.march_speed = m.action == M::CAMP ? 1.0 : d.march;

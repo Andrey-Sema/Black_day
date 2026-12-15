@@ -32,8 +32,11 @@ int64_t NativeSiegeSession::published_winner(int64_t generation) const {
 
 bool NativeSiegeSession::accepts(int64_t generation,int64_t tick,const I &commands) {
 	const auto &w = core_.w;
-	return connected(generation) && tick == w.tick+1 && core_.winner < 0 && core_.expedition.imported &&
-			messages_.size() < DISPLAY_HIGH_WATER && !commands.is_empty() && core_.validate_orders(commands);
+	if (!connected(generation) || tick != w.tick+1 || core_.winner >= 0 ||
+			messages_.size() >= DISPLAY_HIGH_WATER || commands.is_empty()) return false;
+	if (core_.defense.active)
+		return core_.defense.ready && core_.defense_order(commands) && core_.validate_orders(commands);
+	return core_.expedition.imported && core_.validate_orders(commands);
 }
 
 bool NativeSiegeSession::display_open(int64_t generation) {
@@ -113,6 +116,41 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 	out["crystals"] = w.crystals;
 	out["shooter_gold"] = w.shooter_gold;
 	out["defender_powder"] = w.defender_powder;
+	if (c.defense.active) {
+		const auto &d = c.defense;
+		I caps;
+		for (auto cap : d.engine_caps) caps.push_back(cap);
+		out["engine_caps"] = caps;
+		I gates;
+		for (const auto &s : w.sections) if (s.flammable_gate) {
+			const auto &pair = c.latches[size_t(s.key.id)];
+			gates.push_back(s.key.id);
+			gates.push_back(pair.leaves);
+			gates.push_back(pair.raised);
+		}
+		out["gates"] = gates;
+		out["waves"] = d.waves;
+		out["next_wave"] = d.next;
+		out["budget"] = d.budget;
+		out["spent"] = d.spent;
+		out["west_spent"] = d.west_spent;
+		out["main_section"] = d.wave.main;
+		out["reserves"] = d.reserves;
+		out["mana"] = d.mana;
+		out["found_gold"] = w.find.amount;
+		out["smoke"] = w.combat.smoke;
+		out["smoke_until"] = w.combat.smoke_until;
+		out["smoke_squad"] = d.smoke_id;
+		out["opening_complete"] = d.complete;
+		out["opening_blocked"] = d.blocked;
+		out["opening_held"] = d.held;
+		out["opening_escorted"] = d.escorted;
+		out["king_arrived"] = d.incident.arrived;
+		out["king_at"] = d.incident.king_at;
+		out["fallen"] = d.incident.fallen;
+		out["lost"] = d.incident.lost;
+		out["gate_broken"] = d.incident.broken;
+	}
 	if (c.expedition.enabled) {
 		const auto &e = c.expedition;
 		out["gold"] = e.gold - e.spent;
@@ -144,7 +182,8 @@ Dictionary NativeSiegeSession::display_state(int64_t generation) const {
 		const auto &s = w.squads[i];
 		if (s.members.empty()) continue;
 		const auto &o = c.orders[i];
-		if (c.expedition.imported && s.team == 1) row(postures,s.key.id,o.stance,o.hold_point);
+		if ((c.expedition.imported && s.team == 1) || (c.defense.active && s.team == 0))
+			row(postures,s.key.id,o.stance,o.hold_point);
 		for (const auto &next : o.next)
 			row(pending,s.key.id,next.focus > 0 ? 2 : (next.seeking ? 3 : (next.retreat ? 4 : 1)),
 					next.point.x,next.point.y,next.facing.x,next.facing.y,next.focus,next.keep_priority);

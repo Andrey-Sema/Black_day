@@ -7,19 +7,20 @@ const Checked = preload("res://src/core/siege_checked_state.gd")
 # Keep v18 saves verifiable even when the executable reports ABI v19.
 const DOMAIN := "siege-v18:"
 const ASSAULT_SCHEMA := 18
+const DEFENSE_DOMAIN := "defense-v22:"
 
 
-static func _digest(data: PackedInt64Array) -> String:
+static func _digest(data: PackedInt64Array, defense := false) -> String:
 	if data.size() < 5:
 		return ""
-	data[0] = ASSAULT_SCHEMA
+	data[0] = 22 if defense else ASSAULT_SCHEMA
 	var context := HashingContext.new()
 	if (
 		context.start(HashingContext.HASH_SHA256) != OK
 		or context.update(data.to_byte_array()) != OK
 	):
 		return ""
-	return DOMAIN + context.finish().hex_encode()
+	return (DEFENSE_DOMAIN if defense else DOMAIN) + context.finish().hex_encode()
 
 
 static func claim(w: SimWorld) -> String:
@@ -36,12 +37,16 @@ static func claim(w: SimWorld) -> String:
 	):
 		return ""
 	state[1] = 1
-	return _digest(state)
+	return _digest(state, w.assault_player == null)
 
 
 static func matches(w: SimWorld, expected: String) -> bool:
 	if w.cpp_generation != 0 or expected.is_empty():
 		return false
+	if expected.begins_with(DEFENSE_DOMAIN):
+		if w.assault_player != null or w.siege == null or w.commander == null or w.supplies == null:
+			return false
+		return expected == _digest(Checked.new().capture(w, 1), true)
 	if not expected.begins_with(DOMAIN):
 		return str(w.checksum()) == expected
 	if w.assault_player == null or w.siege == null or w.assault_player.director == null:

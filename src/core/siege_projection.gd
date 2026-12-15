@@ -5,6 +5,7 @@ extends RefCounted
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const EFFECTS := [&"", &"tar", &"frost", &"fire"]
 var _seen := 0
+var _royal: Array[StringName] = [&"guard_pike", &"guard_pike", &"winged_hussar"]
 var _profiles: Dictionary[int,StringName] = {}
 
 
@@ -25,7 +26,10 @@ func _joins(w: SimWorld, types: Array[StringName], rows: PackedFloat64Array) -> 
 		var kind := int(rows[at + 2])
 		if kind < 0 or kind >= types.size() or int(rows[at]) != _seen + 1:
 			return false
-		if Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), []) == null:
+		if (
+			Day._slot(w, _seen + 1, types[kind], int(rows[at + 1]), int(rows[at + 3]), _royal)
+			== null
+		):
 			return false
 		_seen += 1
 	return true
@@ -272,6 +276,8 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 		w.supplies.bounty = p.bounty
 		w.supplies.crystals = p.crystals
 		w.supplies.shooter_gold = p.shooter_gold
+	if w.assault_player == null:
+		return
 	var e := w.assault_player
 	e.spent = p.spent
 	e.engine_purchases = p.purchases
@@ -287,6 +293,53 @@ static func _resources(w: SimWorld, p: Dictionary) -> void:
 			var k := StoryFieldCamp.BUILDINGS[i]
 			e.field_camp.entries[k] = m
 			m.expedition_work = k
+
+
+static func _defense(w: SimWorld, p: Dictionary) -> bool:
+	if not p.get("gates") is PackedInt64Array or w.commander == null:
+		return false
+	var caps: PackedInt64Array = p.engine_caps
+	if caps.size() != w.siege.machines.size():
+		return false
+	for i in caps.size():
+		var m := w.siege.machines[i]
+		if caps[i] <= 0 or m.hp < 0 or m.hp > caps[i]:
+			return false
+		m.max_hp = caps[i]
+	var gates: PackedInt64Array = p.gates
+	if gates.size() != 3 * w.siege.fortress.gates.size():
+		return false
+	for at in range(0, gates.size(), 3):
+		var gate := w.siege.fortress.segment(gates[at])
+		if gate == null or gate not in w.siege.fortress.gates:
+			return false
+		gate.leaves_open = bool(gates[at + 1])
+		gate.grate_raised = bool(gates[at + 2])
+	var d := w.commander
+	d.budget = p.budget
+	d.waves = p.waves
+	d.next_wave = p.next_wave
+	d.spent = p.spent
+	d.west_spent = p.west_spent
+	d.main_section = p.main_section
+	d.smoke_until = p.smoke_until
+	d.smoke = p.smoke
+	d.raid_smoke_squad = p.smoke_squad
+	w.siege.crown_reserves_left = p.reserves
+	w.supplies.mana = p.mana
+	w.supplies.found_gold = p.found_gold
+	var incident := w.siege.incidents
+	incident.fallen = p.fallen
+	incident.lost_squads = p.lost
+	incident.king_at = p.king_at
+	incident.king_arrived = p.king_arrived
+	incident.gate_broken = p.gate_broken
+	if w.opening != null:
+		w.opening.complete = p.opening_complete
+		w.opening.held = p.opening_held
+		w.opening.blocked = p.opening_blocked
+		w.opening.escorted = p.opening_escorted
+	return true
 
 
 func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
@@ -306,6 +359,8 @@ func project(w: SimWorld, types: Array[StringName], p: Dictionary) -> bool:
 	for i in range(0, paths.size(), 2):
 		w.get_squad(int(paths[i])).wall_walk_path.append(int(paths[i + 1]))
 	if not _assets(w.siege, p.machines as PackedFloat64Array) or not _fort(w.siege, p):
+		return false
+	if w.assault_player == null and not _defense(w, p):
 		return false
 	_resources(w, p)
 	_arrows(w, types, p.projectiles as PackedFloat64Array)
