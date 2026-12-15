@@ -1,0 +1,286 @@
+{
+  "short_gate_trials": [
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "raven_keep",
+      "ok": true,
+      "seed": 1026
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "salt_road",
+      "ok": true,
+      "seed": 1337
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "white_mill",
+      "ok": true,
+      "seed": 1959
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "linden_gate",
+      "ok": true,
+      "seed": 2581
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "cinder_yard",
+      "ok": true,
+      "seed": 3203
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "pale_bridge",
+      "ok": true,
+      "seed": 3825
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "needle_fort",
+      "ok": true,
+      "seed": 7246
+    },
+    {
+      "cases": [
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 49,
+          "tick": 5
+        },
+        {
+          "gate": 57,
+          "tick": 5
+        },
+        {
+          "gate": 65,
+          "tick": 5
+        }
+      ],
+      "id": "iron_pass",
+      "ok": true,
+      "seed": 10428
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 56,
+          "tick": 5
+        }
+      ],
+      "id": "ash_citadel",
+      "ok": true,
+      "seed": 4758
+    },
+    {
+      "cases": [
+        {
+          "gate": 9,
+          "tick": 5
+        },
+        {
+          "gate": 16,
+          "tick": 5
+        },
+        {
+          "gate": 52,
+          "tick": 5
+        },
+        {
+          "gate": 61,
+          "tick": 5
+        }
+      ],
+      "id": "bellfoundry",
+      "ok": true,
+      "seed": 4136
+    }
+  ],
+  "sim_runner": {
+    "events": 3588,
+    "gate_checks": 19,
+    "id": "bellfoundry",
+    "in_window": 1649,
+    "journal": "",
+    "milestones": {
+      "escort": [
+        15,
+        14
+      ],
+      "hp_239": 108,
+      "hp_240": 109,
+      "second_wave": "echelon",
+      "west_1799": {
+        "anchor": "(128.7854, 907.5606)",
+        "rear": 12.0,
+        "withdrawing": true,
+        "x": -18.3670845031738
+      },
+      "west_1800": {
+        "anchor": "(129.1845, 907.4537)",
+        "rear": 12.0,
+        "withdrawing": true,
+        "x": -17.6254501342773
+      }
+    },
+    "orders": 0,
+    "restored": 360,
+    "save_sha256": "eaa9c33b0f99cd7533a1915f0b97de826fea5cbdf38905214a89260731532473",
+    "settlement_sha256": "41bc9cb74f36ea49ce0f0bcbcc04a1442242a73153ccbb12224436b6895d7ac3",
+    "snapshot_sha256": "611a54c37c566bda827bb5661d7705a21ce7eb326927adb4f0bbea130eacdb24",
+    "tick": 2442,
+    "winner": 1
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {},
+    "difficulty": 1,
+    "east_unit_ticks": 4024,
+    "events": 3588,
+    "id": "bellfoundry",
+    "max_machine_shots": 35,
+    "oaths": 0,
+    "route": [
+      "raven_keep",
+      "salt_road",
+      "white_mill",
+      "linden_gate",
+      "cinder_yard",
+      "pale_bridge"
+    ],
+    "save_sha256": "eaa9c33b0f99cd7533a1915f0b97de826fea5cbdf38905214a89260731532473",
+    "seed": 4136,
+    "settled": true,
+    "sha256": "a5c03413cf1b7be59c41eda58f8dc31739d1296fc98a0a0e56e840060a99cf24",
+    "status": "matched",
+    "tick": 2442,
+    "west_unit_ticks": 28038
+  }
+}
