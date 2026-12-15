@@ -126,6 +126,14 @@ func _verify_veteran(mission: String) -> void:
 
 
 func test_gate_orders_precede_both_opening_and_later_wave_purchases() -> void:
+	_gate_journal({1: 9, 686: 56}, 690)
+
+
+func test_needle_west_detour_sees_approach_losses() -> void:
+	_gate_journal({1: 9, 5: 16, 9: 56}, 915)
+
+
+func _gate_journal(cycles: Dictionary[int, int], through: int) -> void:
 	if not NativeBridge.enabled or not NativeBridge.available():
 		return
 	var db := GameDB.load_default(20)
@@ -148,16 +156,28 @@ func test_gate_orders_precede_both_opening_and_later_wave_purchases() -> void:
 	var commands := [C.OPEN, C.LOWER, C.RAISE, C.CLOSE]
 	# East on wave 1 changes main, formation and troop mix. West on wave 2
 	# changes the rear purchases; refusing a bad order must not spend either purse.
-	for tick in range(1, 691):
+	var begin := 1
+	for tick in range(1, through + 1):
 		var packet := PackedInt64Array()
-		var index := tick - (686 if tick >= 686 else 1)
+		if cycles.has(tick):
+			begin = tick
+		var index := tick - begin
 		if index < 4:
-			var gate := 56 if tick >= 686 else 9
+			var gate := cycles[begin]
 			if index == 0:
 				assert_false(owner.step(PackedInt64Array([C.OPEN, -1])))
 				assert_true(rec.capture(w, GEN) == owner.snapshot())
 			assert_true(w.queue_command(SiegeCommand.create(tick, actions[index], gate)))
 			packet = PackedInt64Array([commands[index], gate])
+		if tick == 912:
+			# The rear militia's direct lane now crosses a tower. A casualty
+			# north of the gate changes its detour before any bodies push.
+			var squad := w.get_squad(38)
+			var point := squad.intent_point
+			var straight := w.siege.fortress.ground_goal(squad.anchor, point, squad.def.radius)
+			var plain := w.siege.works.detour(squad.anchor, straight, squad.def.radius)
+			assert_eq(plain, Vector2(-2, 809))
+			assert_eq(w.siege.anchor_goal(squad, point), Vector2(-78, 885))
 		w.step()
 		if not owner.step(packet) or rec.capture(w, GEN) != owner.snapshot():
 			fail("Wave order mismatch at tick %d" % tick)
@@ -166,9 +186,9 @@ func test_gate_orders_precede_both_opening_and_later_wave_purchases() -> void:
 			assert_eq(w.commander.main_section, 9)
 			assert_eq(w.commander.spent, 2340)
 			assert_eq(w.units.size(), 175)
-		if tick == 686:
+		if tick == 686 and cycles.has(tick):
 			assert_true(w.siege.fortress.segment(56).passable())
 			assert_eq(w.commander.waves, 2)
 			assert_eq(w.commander.spent, 4710)
 			assert_eq(w.commander.west_spent, 2340)
-	assert_eq(owner.frame().commands, 8)
+	assert_eq(owner.frame().commands, cycles.size() * 4)

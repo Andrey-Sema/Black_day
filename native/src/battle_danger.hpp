@@ -20,15 +20,19 @@ class ExpeditionDanger {
 		cells.push_back({x,y,score});
 	}
 public:
-	void refresh(const BattleState &w, double wall) {
+	void refresh(const BattleState &w, const siege_shadow::Map &map) {
 		if ((w.tick - 1) % 40) return;
 		cells.clear();
+		// SiegeFortress.open_approach includes the western field. The
+		// director also keeps a loss-only view for choosing a western
+		// lane; infantry detours must see both losses and visible traps.
+		auto approach = [&](Vec p) { return p.x >= map.x || (map.west && p.x <= map.rear); };
 		for (const auto &body : w.corpses) {
-			if (body.team == 1 && body.tick >= w.tick - 1800 && body.position.x >= wall)
+			if (body.team == 1 && body.tick >= w.tick - 1800 && approach(body.position))
 				add(body.position,3);
 		}
 		for (const auto &trap : w.traps) {
-			if (trap.hp && trap.mode != BattleTrap::MINE && trap.position.x >= wall)
+			if (trap.hp && trap.mode != BattleTrap::MINE && approach(trap.position))
 				add(trap.position,12);
 		}
 	}
