@@ -72,12 +72,18 @@ bool NativeSiegeSession::Core::occupied(const BattleSection &s) const {
 	return false;
 }
 
+bool NativeSiegeSession::Core::gate_change(int64_t id, bool door, bool opening, Latch &latch) const {
+	const auto &s = w.sections[size_t(id)];
+	if (s.hp <= 0 || s.captured || (!opening && latch.leaves && latch.raised && occupied(s))) return false;
+	(door ? latch.leaves : latch.raised) = opening;
+	return true;
+}
+
 void NativeSiegeSession::Core::operate_gate(int64_t id, bool door, bool opening) {
+	auto &latch = latches[size_t(id)];
+	if (!gate_change(id, door, opening, latch)) return;
 	auto &s = w.sections[size_t(id)];
 	auto &part = curtain::segment(map, size_t(id));
-	if (s.hp <= 0 || s.captured || (!opening && part.open && occupied(s))) return;
-	auto &latch = latches[size_t(id)];
-	(door ? latch.leaves : latch.raised) = opening;
 	const bool passable = latch.leaves && latch.raised;
 	if (part.open == passable) return;
 	++w.passage_revision;
