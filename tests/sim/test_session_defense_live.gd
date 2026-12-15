@@ -50,6 +50,7 @@ func _open(native: bool, mission := "raven_keep") -> void:
 			"saltbreak_pier",
 			"harbor_refuge",
 			"tarn_bridge",
+			"floodgate_watch",
 			"marrow_gate",
 			"drum_keep"
 		]
@@ -263,6 +264,12 @@ func _airborne(w: SimWorld) -> Dictionary:
 	return rows
 
 
+func test_watch_live_gate() -> void:
+	await _open(true, "floodgate_watch")
+	await _campaign_checkpoint("Floodgate Watch", 1669, 926)
+	scene.queue_free()
+
+
 func test_bridge_live_gate() -> void:
 	await _open(true, "tarn_bridge")
 	await _campaign_checkpoint("Tarn Bridge", 1585, 700)
@@ -403,7 +410,14 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			var captain := w.get_squad(id)
 			assert_eq(captain.escort_id, id - 1)
 			assert_eq(captain.escort_id, replayed.get_squad(id).escort_id)
-	if mission == "Saltbreak Pier":
+	if mission == "Floodgate Watch":
+		assert_false(w.commander.raid)
+		assert_eq(w.front.weather, "night")
+		assert_eq(replayed.get_squad(6).target_squad_id, -1)
+		assert_eq(w.get_squad(6).target_squad_id, replayed.get_squad(6).target_squad_id)
+		assert_false(w.siege.incidents.barn_taken)
+		assert_eq(w.siege.incidents.barn_gold, 0)
+	if mission == "Saltbreak Pier" or mission == "Floodgate Watch":
 		assert_eq(w.commander.captain_waves, PackedInt32Array([0, 0]))
 		for id: int in [15, 17]:
 			var captain := w.get_squad(id)

@@ -358,3 +358,121 @@ func test_bridge_gate_objective_and_settlement() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_watch_gate_objective_and_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "floodgate_watch")
+	var expected := _story_profile(db, "floodgate_watch")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 40925)
+	assert_eq(d.escalation, 29)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	assert_false(w.siege.incidents.barn_taken)
+	assert_eq(w.water.areas.size(), 4)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_gold = 0
+	w.siege.incidents.barn_taken = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_taken = false
+	assert_false(d.raid)
+	assert_eq(w.front.weather, "night")
+	assert_eq(w.front.visibility(), 0.71)
+	w.front.weather = "rain"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Floodgate Watch not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Floodgate Watch mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.main_section, 7)
+				assert_eq(d.spent, 4420)
+				assert_eq(d.west_spent, 2110)
+				assert_eq(d.ruses.kind, AssaultRuses.Kind.SPLIT)
+				assert_eq(d.captain_kinds, [&"drill_captain", &"drill_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(17).escort_id, 16)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.PINCER)
+				assert_eq(d.spent, 8900)
+				assert_eq(d.west_spent, 4445)
+			926:
+				assert_eq(w.get_squad(26).def.id, &"imperial_guard")
+				assert_eq(w.get_squad(6).def.id, &"archer")
+				assert_eq(w.get_squad(6).target_squad_id, -1)
+			1371:
+				assert_eq(d.spent, 13705)
+				assert_eq(d.west_spent, 6845)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 1669)
+	assert_false(w.siege.incidents.barn_taken)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_false(r.has("barn_taken"))
+	var receipt := r.duplicate(true)
+	receipt.barn_taken = true
+	var terminal := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	assert_true(Day._fort(terminal, receipt))
+	assert_false(Day.DefenseDay.restore(terminal, receipt, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_watch_visibility_is_not_just_a_weather_label() -> void:
+	# Control: keep dark omen odds, terrain, clock and purchases identical;
+	# vary only the sight coefficient on an isolated weather object.
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "floodgate_watch")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	var weather := RulesCatalog.Weather.new()
+	weather.pass_speed = db.rules.weather.pass_speed
+	weather.ford_speed = db.rules.weather.ford_speed
+	weather.port_speed = db.rules.weather.port_speed
+	weather.rain_misfire_chance = db.rules.weather.rain_misfire_chance
+	weather.low_visibility = 0.999
+	var baseline := SiegeSession._begin_defense(w, GEN, true)
+	w.front.weather_rules = weather
+	w.native = null
+	w.soldier_batch = null
+	w.grid.target_mirror = null
+	var control := SiegeSession._begin_defense(w, GEN, true)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_true(control == null and baseline == null)
+		return
+	if baseline == null or control == null:
+		fail("Floodgate sight control refused")
+		return
+	var rec := Recorder.new()
+	for tick in range(1, 927):
+		w.step()
+		if not control.step() or not baseline.step() or rec.capture(w, GEN) != control.snapshot():
+			fail("Floodgate control mismatch at %d" % tick)
+			return
+		if (baseline.snapshot() == control.snapshot()) != (tick < 926):
+			fail("Unexpected start of night sight divergence at %d" % tick)
+			return
+	assert_eq(w.get_squad(6).target_squad_id, 26)
+	assert_eq(db.rules.weather.low_visibility, 0.71)

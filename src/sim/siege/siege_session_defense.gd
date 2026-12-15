@@ -399,7 +399,10 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
 		if d.hard and w.front.faction_id == "empire" and w.front.layout == "river":
-			mode = 13 if w.front.terrain == "ford" else 11 if w.front.objective == "gates" else 12
+			if w.front.terrain == "ford":
+				mode = 14 if w.front.weather == "night" else 13
+			else:
+				mode = 11 if w.front.objective == "gates" else 12
 		elif d.hard:
 			mode = (
 				10 if w.front.objective == "sortie" else 9 if w.front.faction_id == "beasts" else 7

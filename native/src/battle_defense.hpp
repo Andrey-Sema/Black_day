@@ -74,9 +74,10 @@ struct NativeDefense {
 		int64_t resolve = 0, percent = 0, shock = 0;
 		double reach = 0, factor = 1, radius = 0;
 	} marshal;
+	// Visibility belongs to the front, even without a refugee objective.
+	double visibility = 1.0;
 	struct Evacuation {
 		bool enabled = false, started = false, beasts = false;
-		double visibility = 1.0;
 		int64_t terror = 0;
 		int64_t type = -1, morale = 0, required = 0, escaped = 0;
 		double crossing = 0;
@@ -137,7 +138,7 @@ struct NativeDefense {
 	// a refugee column need not be defended by the baronial roster.
 	bool barons() const { return evacuation.enabled && !evacuation.beasts && !company.enabled; }
 	bool harbor() const { return evacuation.enabled && !evacuation.beasts && company.enabled; }
-	bool gates = false, bridge = false;
+	bool gates = false, bridge = false, dark_ford = false;
 	bool gate_survives(const BattleState &w) const {
 		for (const auto &m : w.sections) if (m.front && m.flammable_gate && m.hp > 0) return true;
 		return false;

@@ -10,7 +10,7 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
-	if d.escalation == 26:
+	if d.escalation in [26, 29]:
 		return (
 			f.faction_id == "empire"
 			and f.terrain == "ford"
@@ -67,7 +67,7 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
 	if f.terrain == "ford":
-		return river_layout(w, "rain", "ford")
+		return river_layout(w, "night" if w.commander.escalation == 29 else "rain", "ford")
 	if f.terrain == "port":
 		return river_layout(w, "wind" if f.objective == "gates" else "fog")
 	return f.layout == "plain" and f.weather == "clear" and w.water == null
@@ -117,7 +117,13 @@ static func fits(w: SimWorld) -> bool:
 
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
 	if w.front.terrain == "ford":
-		out.append(w.db.rules.weather.rain_misfire_chance)
+		out.append(
+			(
+				w.front.visibility()
+				if w.front.weather == "night"
+				else w.db.rules.weather.rain_misfire_chance
+			)
+		)
 	elif w.front.objective == "gates":
 		out.append(w.db.rules.combat.wind_drift_max)
 		out.append(w.db.rules.combat.wind_drift_share)
@@ -195,7 +201,11 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if (
 			(river and (mode != 1 or cooldowns[i] < 0))
 			or (not river and mode not in [0, 2])
-			or (not river and w.front.terrain == "ford" and mode != (2 if i == 0 else 0))
+			or (
+				not river
+				and w.front.terrain == "ford"
+				and mode != (2 if d.escalation == 26 and i == 0 else 0)
+			)
 			or (
 				not river
 				and w.front.terrain == "port"
