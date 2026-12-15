@@ -192,7 +192,9 @@ bool NativeSiegeSession::Core::definitions(const F &data) {
 		if (v[VS_HORSE] > 1) d.bonus_vs.push_back({BattleEvents::CAVALRY,v[VS_HORSE]});
 		if (v[VS_FOOT] > 1) d.bonus_vs.push_back({BattleEvents::INFANTRY,v[VS_FOOT]});
 		if (v[VS_RANGED] > 1) d.bonus_vs.push_back({BattleEvents::RANGED,v[VS_RANGED]});
-		if (d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
+		const bool civilian = defense.evacuation.enabled && i+2*ROW == data.size() &&
+				!v[TEAM] && !v[TAGS] && v[COUNT] == 8;
+		if (!civilian && d.tags != BattleEvents::FLYER && (!(d.tags & (BattleEvents::INFANTRY | BattleEvents::CAVALRY)) || (d.tags & ~allowed))) return false;
 		if ((d.tags & BattleEvents::RANGED) && (v[KIND] < 1 || v[KIND] > 3 || v[SPEED] < 1)) return false;
 		if (!(d.tags & BattleEvents::RANGED) && v[KIND] != 0) return false;
 		if (fear) d.tags |= BattleEvents::FEAR;
@@ -493,6 +495,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 	if (c.defense.active) {
 		const auto &q = c.defense.incident;
 		put({w.find.amount,w.find.ready,q.fallen,q.lost,q.king_at,q.arrived});
+		if (c.defense.evacuation.enabled) put({c.defense.evacuation.started,c.defense.evacuation.escaped});
 		if (c.defense.marshal.enabled) {
 			const auto &chief = c.defense.marshal;
 			const bool alive = chief.squad > 0 && !w.squads[size_t(chief.squad-1)].members.empty();
@@ -553,7 +556,7 @@ NativeSiegeSession::I NativeSiegeSession::snapshot() const {
 		values.push_back(int64_t(c.defense.sabotaged.size()));
 		for (const auto name : c.defense.sabotaged) values.push_back(name);
 	}
-	if (c.front_abilities.tunnel_ticks) {
+	if (c.front_abilities.tunnel_ticks || c.defense.evacuation.enabled) {
 		values.push_back(c.front_abilities.raised);
 		for (const auto &n : w.notices) {
 			if (n.kind == BattleNotice::TUNNEL) put({1, n.section + 1});

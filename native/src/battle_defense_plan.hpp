@@ -31,7 +31,7 @@ struct DefensePlan {
 	int64_t weakest(const NativeDefense &,const BattleState &,const siege_shadow::Map &,bool,int64_t = -1) const;
 	size_t east = 0;
 	bool night(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
-	bool empire(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);
+	bool faction(const NativeDefense &,const BattleState &,const siege_shadow::Map &,int64_t limit,int64_t &squads,int placed);
 	bool make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map);
 	godot::PackedInt64Array trace() const;
 };

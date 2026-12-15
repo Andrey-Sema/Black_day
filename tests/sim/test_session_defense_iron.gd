@@ -68,7 +68,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		if f == null:
 			continue
 		total += 1
-		if mission in ["iron_pass", "chalk_port", "hushed_gates"]:
+		if mission in ["iron_pass", "chalk_port", "hushed_gates", "bracken_rise"]:
 			assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
 			continue
 		assert_true(SiegeSession.Defense.configuration(w, true).is_empty(), mission)
@@ -85,7 +85,7 @@ func test_oath_plain_pair_does_not_grant_front_admission() -> void:
 		wet += int(w.water != null)
 		hard += int(w.commander.hard)
 	assert_eq(total, 38)
-	assert_eq(refusals, {"faction": 22, "terrain": 12, "layout": 1})
+	assert_eq(refusals, {"faction": 21, "terrain": 12, "layout": 1})
 	assert_eq(wet, 18)
 	assert_eq(hard, 30)
 
@@ -455,3 +455,90 @@ func _marshal_receipt(day: Day, profile: StoryProfile, db: GameDB) -> void:
 	r.boss_fell = false
 	assert_true(Day.DefenseDay._camp(world, r, owner._types))
 	assert_eq(world.front.boss_squad, 13)
+
+
+func test_evac_dual_columns_and_settlement() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "bracken_rise")
+	var expected := _story_profile(db, "bracken_rise")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 9274)
+	assert_eq(d.escalation, 14)
+	assert_eq(w.siege.fortress.gates.size(), 5)
+	assert_eq(w.siege.incidents.barn_gold, 884)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.evac_started = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.evac_started = false
+	w.front.objective = "sortie"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.objective = "evacuate"
+	w.siege.incidents.barn_bandits = true
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.siege.incidents.barn_bandits = false
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Bracken Rise not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Bracken Rise mismatch at tick %d" % tick)
+			return
+		match tick:
+			1:
+				assert_eq(d.plan.kind, AttackPlan.Kind.A)
+				assert_eq(d.main_section, 7)
+				assert_eq(d.spent, 2550)
+				assert_eq(d.west_spent, 1150)
+				assert_eq(w.get_squad(15).escort_id, 14)
+				for id: int in [25, 26]:
+					assert_eq(w.get_squad(id).def.id, &"refugees")
+					assert_eq(w.get_squad(id).members.size(), 8)
+			494:
+				assert_eq(w.front.evacuated, 0)
+			495:
+				assert_eq(w.front.evacuated, 2)
+			520:
+				assert_eq(w.front.evacuated, 5)
+			598:
+				assert_eq(w.front.evacuated, 15)
+			599:
+				assert_eq(w.front.evacuated, 16)
+			686:
+				assert_eq(d.plan.kind, AttackPlan.Kind.LINE)
+				assert_eq(d.spent, 5000)
+				assert_eq(d.west_spent, 2460)
+			1371:
+				assert_eq(d.plan.kind, AttackPlan.Kind.T)
+				assert_eq(d.spent, 7670)
+				assert_eq(d.west_spent, 3760)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 3185)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_eq(r.evacuated, 16)
+	var original := BattleSetup.from_replay(db, CampaignBattle.scenario(p.battle, db))
+	r.evacuated = 17
+	assert_false(Day.DefenseDay._camp(original, r, owner._types))
+	r.winner = 0
+	r.evacuated = 4
+	assert_false(Day.DefenseDay._camp(original, r, owner._types))
+	r.erase("evacuated")
+	assert_false(Day.DefenseDay._camp(original, r, owner._types))
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))

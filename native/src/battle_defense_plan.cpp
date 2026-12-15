@@ -54,6 +54,7 @@ int64_t DefensePlan::weakest(const NativeDefense &d,const BattleState &w,const M
 		weight += std::min(270,18*observed[i]);
 		for (const auto &s : w.squads) {
 			if (s.team || s.routed || s.members.empty() || std::abs(double(s.anchor.y)-y) >= 75) continue;
+			if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
 			if (s.wall_section < 0 ? (s.anchor.x >= map.x && s.anchor.x <= map.x+260) :
 					size_t(s.wall_section) < map.front.size()) weight += 70;
 		}
@@ -180,9 +181,9 @@ bool send_west(DefensePlan &plan, const NativeDefense &d, const BattleState &w, 
 	auto limit = spent+(d.west_budget-spent)/(d.wave_count-d.waves);
 	const auto &main = map.back[size_t(lane)];
 	const auto &f = d.sortie;
-	const int64_t kinds[] = {d.imperial() ? f.line : int64_t(DefensePlan::SWORD),
-			d.imperial() ? f.special : int64_t(DefensePlan::ARCHER),d.imperial() ? f.line : int64_t(DefensePlan::MILITIA)};
-	auto cost = [&](int64_t k) { return d.imperial() ? f.cost[size_t(k)] : r.troops[size_t(k)]; };
+	const int64_t kinds[] = {d.faction_wave() ? f.line : int64_t(DefensePlan::SWORD),
+			d.faction_wave() ? f.special : int64_t(DefensePlan::ARCHER),d.faction_wave() ? (d.evacuation.enabled ? f.screen : f.line) : int64_t(DefensePlan::MILITIA)};
+	auto cost = [&](int64_t k) { return d.faction_wave() ? f.cost[size_t(k)] : r.troops[size_t(k)]; };
 	if (!main.open && main.standing) {
 		const auto support = std::min({cost(kinds[0]),cost(kinds[1]),cost(kinds[2])});
 		double distance = inf;
@@ -308,9 +309,9 @@ bool DefensePlan::night(const NativeDefense &d, const BattleState &w, const sieg
 	return !entries.empty();
 }
 
-// Empire sortie: the gate is a way out, not an east engine order. The
+// FactionWave, after any main-lane equipment and captain recruitment. The
 // flanking rider does not consume a place in the primary formation.
-bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map &map, int64_t limit, int64_t &squads,int placed) {
+bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Map &map, int64_t limit, int64_t &squads,int placed) {
 	const auto &f = d.sortie;
 	const auto first = map.x+map.half;
 	const double edge = map.bounds.get_end().x;
@@ -329,12 +330,18 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 			return true;
 		}
 		const int index = placed++;
-		double offset = kind == f.special ? 155.0 : 0.0;
+		double offset = kind == f.special ? 155.0 : d.evacuation.enabled ? 45.0 : 0.0;
 		double across = 0;
 		if (shape == 1) {
 			const int file = index%5;
 			offset += (index/5)*110.0;
 			across = ((file+1)/2)*(file%2 ? 150.0 : -150.0);
+		} else if (shape == 9) {
+			if (index < 5) across = ((index+1)/2)*(index%2 ? 150.0 : -150.0);
+			else {
+				offset += (index-4)*110.0;
+				across = index%2 ? 90.0 : 0.0;
+			}
 		} else if (shape == 3) {
 			offset += index*66.0;
 			across = (index-2)*105.0;
@@ -362,11 +369,12 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 		return true;
 	};
 	for (const auto kind : {f.line,f.special,f.flank}) hire(kind);
-	if (d.marshal.enabled && (d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
+	if (d.field_front() && (d.veteran.flank_seed[size_t(d.waves)]%100 < d.rules.split ||
 			observed[size_t(main)]*18 >= 135)) {
 		const auto &row = map.front[size_t(flank)];
 		const auto machine = row.gate ? RAM : LADDER;
-		const auto charge = f.cost[size_t(f.line)] + f.cost[size_t(f.special)] + (row.open ? 0 : d.rules.cost[machine]);
+		const auto screen = d.evacuation.enabled ? f.screen : f.line;
+		const auto charge = f.cost[size_t(screen)] + f.cost[size_t(f.special)] + (row.open ? 0 : d.rules.cost[machine]);
 		// EnemyDirector refuses incomplete flank groups.
 		if (spent+charge <= limit) {
 			auto post = [&](int64_t depth) {
@@ -378,7 +386,7 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 				entries.push_back({true,machine,flank,post(115),first+115,(d.rules.hp[machine]*d.hp_percent+50)/100,crew});
 				if (crew > 0) entries.push_back({false,CREW,flank,post(115),first+115,0,-1});
 			}
-			entries.push_back({false,f.line,flank,post(145),first+145,0,-1});
+			entries.push_back({false,screen,flank,post(145),first+145,0,-1});
 			entries.push_back({false,f.special,flank,post(330),first+330,0,-1});
 			squads += 2;
 			spent += charge;
@@ -397,7 +405,7 @@ bool DefensePlan::empire(const NativeDefense &d, const BattleState &w, const Map
 bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege_shadow::Map &map) {
 	const auto &r = d.rules;
 	if (!d.active || w.tick+1 != d.next || (d.day != 1 && d.day != 2) || d.waves >= d.wave_count ||
-			(!d.imperial() && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
+			(!d.faction_wave() && !d.veteran.enabled && (d.difficulty || r.split || r.battery <= 1)) ||
 			(d.oaths & 5 && !(d.veteran.enabled && d.oaths == 1) && !d.oathbound()) || r.captains || bool(r.intel) != (d.day == 2) ||
 			size_t(r.gate) >= map.front.size() || !map.west || map.bounds.size.y < 1200 ||
 			w.sections.size() < map.front.size() || w.towers.size() < d.fixed_towers || w.towers.size()-d.fixed_towers >= 5) return false;
@@ -408,9 +416,9 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 			b.position.x < map.x+2*d.wait)
 		++observed[size_t(&map.at(b.position.y) - map.front.data())];
 	const auto ploy = ruse(r,d.waves);
-	if (d.marshal.enabled && ploy) return false;
+	if (d.field_front() && ploy) return false;
 	const bool reserve = ploy == 3 && d.veteran.reserve_delay;
-	main = (d.veteran.enabled || d.imperial()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
+	main = (d.veteran.enabled || d.faction_wave()) ? weakest(d,w,map,true,d.sortie.enabled ? r.gate : -1) : r.gate;
 	if (main < 0 || (d.difficulty && ploy != 0 && ploy != 2 && !(d.ordered_ruses() && ploy == 1) && !reserve)) return false;
 	if (ploy == 1) {
 		// A wheel has no minimum separation. The whole group starts
@@ -431,6 +439,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	int64_t ranged = 0, riders = 0;
 	for (const auto &s : w.squads) {
 		if (s.team || s.routed || s.members.empty()) continue;
+		if (w.actors[size_t(s.members.front().id-1)].def_id == d.evacuation.type) continue;
 		if (s.wall_section < 0 ? (s.anchor.x < map.x || s.anchor.x > map.x+260) : size_t(s.wall_section) >= map.front.size()) continue;
 		const auto &a = w.actors[size_t(s.members.front().id-1)];
 		const auto tags = w.definitions[size_t(a.def_id)].tags;
@@ -459,13 +468,14 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
-	else if (d.imperial() && !d.sortie.winter) {
+	else if (d.faction_wave() && !d.sortie.winter) {
 		static constexpr int empire_drill[]{9,3,10};
 		shape = empire_drill[drill%3];
 	} else {
 		static constexpr int drill_table[]{0,3,4,9};
 		shape = drill_table[drill%4];
 	}
+	if (d.evacuation.enabled && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;
 	if (d.veteran.enabled && (ranged || riders || (shape != 1 && shape != 4 && shape != 9 && shape != 11 &&
@@ -549,7 +559,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		return true;
 	};
 	int formed = 0;
-	if (d.veteran.enabled || d.marshal.enabled) {
+	if (d.veteran.enabled || d.field_front()) {
 		std::vector<int64_t> counts(map.front.size());
 		int64_t seen = 0;
 		for (const auto &trap : w.traps) {
@@ -597,7 +607,7 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		squads += 2;
 	}
 	for (const auto &trap : w.traps) {
-		if (((d.veteran.enabled || d.marshal.enabled) && !trap.hp) || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
+		if (((d.veteran.enabled || d.field_front()) && !trap.hp) || trap.mode == BattleTrap::MINE || (trap.position.x < map.x && trap.position.x > map.rear) ||
 				trap.position.distance_squared_to(vec(first+130,gate.middle())) >= 310*310) continue;
 		if (spent+r.troops[SAPPER] <= limit) {
 			spent += r.troops[SAPPER];
@@ -617,16 +627,16 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		if (crew > 0) entries.push_back({false,CREW,buy_lane,entry(at),at.x,0,-1});
 	};
 	if (!d.sortie.enabled) {
-		if (d.marshal.enabled) {
-			if (!gate.open) buy(BOMBARD,main,180);
+		if (d.field_front()) {
+			if (!gate.open) buy(d.evacuation.enabled ? RAM : BOMBARD,main,180);
 		} else buy(gate.gate ? RAM : LADDER,main,175);
 		for (int64_t i = 0; i < d.ladders; ++i) {
 			const auto ladder_lane = main + ((i%2) ? -1 : 1)*((i+1)/2);
 			buy(LADDER,std::clamp(ladder_lane,int64_t(0),int64_t(map.front.size()-1)),160+12.0*double(i));
 		}
 	}
-	if (d.imperial()) {
-		if (!empire(d,w,map,limit,squads,formed)) return false;
+	if (d.faction_wave()) {
+		if (!faction(d,w,map,limit,squads,formed)) return false;
 	} else {
 		const int64_t regular[] = {SWORD,RONDASH,d.veteran.medic,CROSSBOW,MILITIA};
 		for (auto kind : regular) {

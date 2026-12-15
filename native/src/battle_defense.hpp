@@ -58,12 +58,12 @@ struct NativeDefense {
 	std::vector<int64_t> sabotaged;
 	godot::Vector2 half_size;
 	bool clear(godot::Vector2 landing, double margin) const;
-	// Optional input for Empire FactionWave, distinct from recruit doctrine.
+	// Optional input for FactionWave, distinct from recruit doctrine.
 	struct Sortie {
 		// The old twelve-value sortie payload is Iron Pass in winter;
 		// the coastal payload has wind and a live moat instead.
 		bool enabled = false, winter = false;
-		int64_t line = -1, special = -1, flank = -1;
+		int64_t line = -1, special = -1, flank = -1, screen = -1;
 		std::array<int64_t,25> cost{};
 	} sortie;
 	// Like FactionWave, a standing objective camp and a commander are
@@ -74,7 +74,13 @@ struct NativeDefense {
 		int64_t resolve = 0, percent = 0, shock = 0;
 		double reach = 0, factor = 1, radius = 0;
 	} marshal;
-	bool imperial() const { return sortie.enabled || marshal.enabled; }
+	struct Evacuation {
+		bool enabled = false, started = false;
+		int64_t type = -1, morale = 0, required = 0, escaped = 0;
+		double crossing = 0;
+	} evacuation;
+	bool faction_wave() const { return sortie.enabled || marshal.enabled || evacuation.enabled; }
+	bool field_front() const { return marshal.enabled || evacuation.enabled; }
 	ExpeditionDanger west_losses;
 	struct Veteran {
 		bool enabled = false;

@@ -413,6 +413,9 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 				]
 			)
 		)
+		if w.front != null and w.front.objective == "evacuate":
+			out.append(int(w.front.evac_started))
+			out.append(w.front.evacuated)
 		if w.front != null and w.front.objective == "commander":
 			var leader := w.get_squad(w.front.boss_squad)
 			out.append(w.front.boss_squad)
@@ -456,9 +459,19 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 			if not incidents.barn_bandits:
 				var captain := w.captain_squads[0] if not w.captain_squads.is_empty() else null
 				var planned := w.commander.captain_kinds
-				out.append(2 if &"shield_captain" in planned else int(&"drill_captain" in planned))
+				out.append(
+					(
+						3
+						if &"war_captain" in planned
+						else (
+							2 if &"shield_captain" in planned else int(&"drill_captain" in planned)
+						)
+					)
+				)
 				out.append(captain.id if captain != null else -1)
 				out.append(captain.escort_id if captain != null else -1)
+				if w.front != null and w.front.objective == "evacuate":
+					out.append(captain.ability_ready if captain != null else 0)
 				if w.commander.difficulty == AssaultDirector.Difficulty.VETERAN and w.front == null:
 					out.append(w.commander.ruses.reserve_gold)
 					out.append(w.commander.ruses.reserve_at)

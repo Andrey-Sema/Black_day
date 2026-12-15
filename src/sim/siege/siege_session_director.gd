@@ -43,6 +43,9 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
+	if world.front != null and world.front.objective == "evacuate":
+		list.append_array([&"scout_rider", &"pavise", &"war_captain"])
+		return list
 	if world.front != null:
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			if not list.has(kind):
@@ -243,6 +246,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
 			and not (
 				world.front != null
+				and world.front.objective == "evacuate"
+				and kind in [&"bone_guard", &"curse_mage", &"war_captain"]
+			)
+			and not (
+				world.front != null
 				and world.front.objective == "commander"
 				and kind == &"imperial_marshal"
 			)
@@ -257,7 +265,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		)
 		if stats.is_empty():
 			return PackedFloat64Array()
-		if world.front != null:
+		if world.front != null and world.front.faction_id == "empire":
 			stats[12] *= world.db.rules.traits.empire_drill_spread
 		var label := "%s:1" % kind
 		if indexes.has(label):
@@ -286,6 +294,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 			return PackedFloat64Array()
 		defs.append_array(stats)
 		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
+	if world.front != null and world.front.objective == "evacuate":
+		if not SiegeSession.Defense.append_refugees(world, samples, defs, out):
+			return PackedFloat64Array()
 	tables[0] = defs
 	var tactic := world.db.rules.stratagems
 	var bolt := &"ballista"
@@ -405,7 +416,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
-		if not inc.barn_bandits:
+		if not inc.barn_bandits and world.front == null:
 			# Recruit only: the director rolls for a captain from an independent
 			# stream. Send the initial state and rules, not the roll or result.
 			if (
@@ -559,6 +570,9 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				)
 	elif world.front != null:
 		var troops := _troops(world)
+		if world.front.objective == "evacuate":
+			SiegeSession.Defense.append_evacuation(world, troops, out)
+			return out
 		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)

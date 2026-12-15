@@ -250,6 +250,7 @@ bool NativeSiegeSession::Core::assess_morale() {
 	int living = 0, standing = 0;
 	for (const auto &s : w.squads) {
 		if (s.members.empty()) continue;
+		if (defense.evacuation.enabled && w.actors[size_t(s.members.front().id-1)].def_id == defense.evacuation.type) continue;
 		living |= 1 << s.team;
 		if (!s.routed) standing |= 1 << s.team;
 	}

@@ -80,6 +80,19 @@ static func _camp(world: SimWorld, r: Dictionary, kinds: Array[StringName]) -> b
 	var tents: PackedInt64Array = r.tents
 	var buildings: PackedInt64Array = r.buildings
 	var hp: PackedInt64Array = r.camp_health
+	var evacuation := world.front != null and world.front.objective == "evacuate"
+	if evacuation != r.has("evacuated"):
+		return false
+	if evacuation:
+		if (
+			not r.evacuated is int
+			or r.evacuated < 0
+			or r.evacuated > world.db.get_unit(&"refugees").squad_size * 2
+			or (r.winner == 0 and r.evacuated < world.front.front_rules.evacuate_required)
+		):
+			return false
+		world.front.evac_started = true
+		world.front.evacuated = r.evacuated
 	var sortie := world.front != null and world.front.objective == "sortie"
 	var marshal := world.front != null and world.front.objective == "commander"
 	if sortie != r.has("sortie_hp") or marshal != r.has("boss_squad"):

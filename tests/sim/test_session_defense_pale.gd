@@ -39,6 +39,8 @@ static func predecessors(mission: String) -> Array:
 			return NEEDLE.slice(0, 9)
 		"brass_gate":
 			return NEEDLE + ["needle_fort"]
+		"bracken_rise":
+			return predecessors("daybreak") + ["daybreak"]
 		"hushed_gates":
 			return predecessors("chalk_port") + ["chalk_port", "silver_quay"]
 		"chalk_port":

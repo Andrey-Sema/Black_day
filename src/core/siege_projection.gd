@@ -11,6 +11,9 @@ var _profiles: Dictionary[int,StringName] = {}
 
 func prepare(w: SimWorld) -> bool:
 	_seen = w.squads.size()
+	if w.front != null and w.front.objective == "evacuate":
+		_royal.push_front(&"refugees")
+		_royal.push_front(&"refugees")
 	for catalog: Dictionary in [w.siege.catalog.machines, w.siege.catalog.towers]:
 		for key: StringName in catalog:
 			if _profiles.has(key.hash()) and _profiles[key.hash()] != key:
@@ -344,6 +347,16 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 			if boss.def.id != w.front.boss_kind or boss.team != 1:
 				return false
 			boss.enraged = p.boss_enraged
+	var evacuation := w.front != null and w.front.objective == "evacuate"
+	if evacuation:
+		if (
+			not p.get("evacuated") is int
+			or p.evacuated < w.front.evacuated
+			or p.evacuated > 2 * w.db.get_unit(&"refugees").squad_size
+		):
+			return false
+		w.front.evac_started = p.tick > 0
+		w.front.evacuated = p.evacuated
 	var incident := w.siege.incidents
 	incident.fallen = p.fallen
 	incident.lost_squads = p.lost
@@ -358,6 +371,7 @@ static func _defense(w: SimWorld, p: Dictionary) -> bool:
 		and w.front == null
 		and not incident.barn_gold
 	)
+	war = war or evacuation
 	var pair := d.hard and w.front == null and d.escalation in [12, 13]
 	var tracked := pair or (w.front != null and w.front.terrain == "port" and d.escalation == 18)
 	if war or tracked or (incident.barn_gold and not incident.barn_bandits):

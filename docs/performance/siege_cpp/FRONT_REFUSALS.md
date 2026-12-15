@@ -62,3 +62,25 @@ has native commands, per-tick parity, a replay witness and matching settlement.
 | ashwatch_pass | 49925 | faction | horde | pass | hill | fog | hold | oathbound | no |
 | hearthward | 50319 | faction | horde | plain | double | winter | well | oathbound | no |
 | dawn_citadel | 50713 | faction | horde | pass | double | clear | boss | oathbound | no |
+
+## Follow-up: Bracken Rise
+
+The table above is the original first-refusal audit, not the current allowlist.
+After Chalk Port, Hushed Gates and Bracken Rise the front-only assertion in
+`test_session_defense_iron.gd` exercises 4 distinct admissions and 34 refusals
+(21 other factions, 12 other terrains, 1 other layout). Among those refusals
+18 also involve water and 30 are oathbound. A plain veteran ring with no front
+does not prove those cases.
+
+The Barons test starts the day-one campaign through StoryCodec, seed 9274,
+no player commands. The owner independently rolls the war captain and spends
+east/west gold (2550/1150, 5000/2460, 7670/3760) with A, line and T formations.
+Two groups of eight refugees move from the bays next to the eastern gate
+towards the keep. They are not pre-awarded, fighting defenders, or part of
+the king's relief. First two across at t495; 5 at the real t520 scene save;
+15 at t598 and all 16 at t599. The day still ends in defeat at t3185.
+The oracle checks every state, including captain readiness, then settlement
+and duplicate refusal. Invalid evacuation totals, a missing total, and
+victory before the minimum are rejected. The test does not establish a
+winning playthrough, sufficiency of evacuation alone, or generic Barons,
+weather, arbitrary orders, alternate profiles or arbitrary later-day support.
