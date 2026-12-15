@@ -1,0 +1,151 @@
+{
+  "first_gate_blocker": {
+    "cpp": {
+      "army": {
+        "archer": 8,
+        "bone_guard": 7,
+        "life_mage": 5,
+        "medic": 4,
+        "militia": 8,
+        "reiter": 6,
+        "rondashier": 7,
+        "sapper": 14,
+        "spearman": 40,
+        "swordsman": 16
+      },
+      "main": 7,
+      "spent": 2365,
+      "west_spent": 1160
+    },
+    "diff": {
+      "a": "175",
+      "a_size": 9687,
+      "b": "187",
+      "b_size": 10336,
+      "field": "units.size",
+      "offset": 191
+    },
+    "error": "snapshot",
+    "first_order": {
+      "operation": 0,
+      "profile": "",
+      "squad_ids": [],
+      "target": 9,
+      "tick": 1,
+      "type": "siege"
+    },
+    "gate_effects": 0,
+    "gate_ids": [
+      9,
+      16,
+      56
+    ],
+    "gd": {
+      "army": {
+        "archer": 8,
+        "bone_guard": 7,
+        "life_mage": 5,
+        "militia": 8,
+        "reiter": 6,
+        "rondashier": 7,
+        "sapper": 14,
+        "spearman": 24,
+        "swordsman": 24
+      },
+      "main": 9,
+      "spent": 2340,
+      "west_spent": 1160
+    },
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "second_wave": {},
+    "tick": 1,
+    "turret_ticks": 0
+  },
+  "sim_runner_control": {
+    "events": 3382,
+    "gate_effects": 0,
+    "gate_ids": [
+      9,
+      16,
+      56
+    ],
+    "id": "needle_fort",
+    "in_window": 1632,
+    "journal": "",
+    "orders": 0,
+    "restored": 1400,
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "second_wave": {
+      "formation": 9,
+      "new_ladders": [
+        {
+          "id": 15,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 16,
+          "lane": 7,
+          "moved_at": 686
+        },
+        {
+          "id": 17,
+          "lane": 6,
+          "moved_at": 686
+        },
+        {
+          "id": 18,
+          "lane": 8,
+          "moved_at": 686
+        },
+        {
+          "id": 19,
+          "lane": 5,
+          "moved_at": 686
+        },
+        {
+          "id": 20,
+          "lane": 9,
+          "moved_at": 686
+        }
+      ],
+      "ok": true,
+      "selected": -1
+    },
+    "settlement_sha256": "bbb0f942b7a4dbbc4a0e21e5f7ea83a496326e8b5db9a8a14296690d92850692",
+    "snapshot_sha256": "86e0e071dbed077dcd09987ee4435bfc6fc677ab3d1ef52378f8fb3b69dbc894",
+    "tick": 2170,
+    "turret_ticks": 2170,
+    "winner": 1
+  },
+  "without_orders": {
+    "admitted": true,
+    "breaches": {},
+    "difficulty": 1,
+    "east_unit_ticks": 13129,
+    "events": 3382,
+    "id": "needle_fort",
+    "max_machine_shots": 33,
+    "oaths": 0,
+    "route": [
+      "raven_keep",
+      "salt_road",
+      "white_mill",
+      "linden_gate",
+      "cinder_yard",
+      "pale_bridge",
+      "bellfoundry",
+      "ash_citadel",
+      "torch_vale",
+      "marrow_gate",
+      "drum_keep"
+    ],
+    "save_sha256": "7a79a41da3b0e43028d167619c43cc3cfa7efb4e7fca3765ee4403841449d4ab",
+    "seed": 7246,
+    "settled": true,
+    "sha256": "d4a4e9290ef8a00e0bfbe1ccc067ce0bc68439e743ecae54fe695096042b3cf2",
+    "status": "matched",
+    "tick": 2170,
+    "west_unit_ticks": 33611
+  }
+}
