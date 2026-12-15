@@ -1,0 +1,54 @@
+"""In a disposable checkout only, instrument NativeBridge spans and column stability."""
+from pathlib import Path
+from sys import argv
+src=Path(argv[1])
+dest=Path('probe')
+assert src.name in ('a','b') and (dest/'.git').is_file()
+for filename in ['sim_unit.gd','systems/movement.gd','native_bridge.gd']:
+    p=Path('src/sim')/filename
+    (dest/p).write_text((src/p).read_text())
+p=dest/'src/sim/native_bridge.gd'
+s=p.read_text()
+s=s.replace('var _kernels:', '''var elapsed := PackedInt64Array([0, 0, 0, 0])
+var last_count := -1
+var _kernels:''')
+marker = '\tvar count := _pack_bodies(world)' if '_pack_bodies(world)' in s else '\tvar units := world.units'
+s=s.replace(marker, '\tvar t0 := Time.get_ticks_usec()\n' + marker)
+s=s.replace('\tvar found: PackedVector2Array', '\tvar t1 := Time.get_ticks_usec()\n\tvar found: PackedVector2Array')
+s=s.replace('\tif found.size()', '\tvar t2 := Time.get_ticks_usec()\n\tif found.size()')
+s=s.replace('\treturn true\n','''\telapsed[2] += Time.get_ticks_usec() - t2
+\telapsed[0] += t1 - t0
+\telapsed[1] += t2 - t1
+\telapsed[3] += int(last_count != count)
+\tlast_count = count
+\treturn true
+''')
+p.write_text(s)
+script=Path('trial.gd').read_text()
+script=script.replace('# CLEAR_METRICS','world.native.elapsed.fill(0)').replace('# READ_METRICS','output["split"] = world.native.elapsed')
+Path('trace.gd').write_text(script)
+script=script.replace('var warm_count := 0','''var ids := PackedInt64Array()
+\tvar radii := PackedFloat64Array()
+\tvar positions := PackedVector2Array()
+\tvar heights := PackedFloat64Array()
+\tvar flags := PackedByteArray()
+\tvar changed := PackedInt64Array([0,0,0,0,0,0,0])
+\tvar warm_count := 0''').replace('if _proof:\n\t\t\tvar events', '''var bridge := world.native
+\t\tif i >= _warmup:
+\t\t\tvar count := bridge._ids.size()
+\t\t\tchanged[0] += count
+\t\t\tfor j in count:
+\t\t\t\tchanged[1] += int(j >= ids.size() or ids[j] != bridge._ids[j])
+\t\t\t\tchanged[2] += int(j >= ids.size() or radii[j] != bridge._radii[j])
+\t\t\t\tchanged[3] += int(j >= ids.size() or positions[j] != bridge._positions[j])
+\t\t\t\tchanged[4] += int(j >= ids.size() or heights[j] != bridge._heights[j])
+\t\t\t\tchanged[5] += int(j >= ids.size() or flags[j] != bridge._flags[j])
+\t\t\t\tchanged[6] += int(j == 0 or radii.size() <= j or bridge._radii[j] != bridge._radii[j-1])
+\t\tids = bridge._ids.duplicate()
+\t\tradii = bridge._radii.duplicate()
+\t\tpositions = bridge._positions.duplicate()
+\t\theights = bridge._heights.duplicate()
+\t\tflags = bridge._flags.duplicate()
+\t\tif _proof:
+\t\t\tvar events''').replace('output["split"] = world.native.elapsed','output["changed"] = changed')
+Path('columns.gd').write_text(script)
