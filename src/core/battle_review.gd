@@ -154,6 +154,11 @@ func report(
 			"debug_build": OS.is_debug_build(),
 			"native_separation": world.native != null,
 		}
+	if frame_history != null:
+		var route := frame_history.route.report()
+		if not route.is_empty():
+			route["timing"] = timing(performance)
+			performance["simulation"] = route
 	var saved := BugReport.save(
 		replay, world.tick, issues, Log.log_path, options.snapshot(), performance
 	)
@@ -163,6 +168,32 @@ func report(
 		if not Reports.is_configured() and not BugReport.share_copy(saved).is_empty():
 			notice = "Report saved in Downloads/Black Day"
 	return saved
+
+
+## Simulation, hand-over to Godot and frame kept apart: a faster tick is not more FPS.
+## The ticks and the hand-over run on a worker; they cost a frame only when it had to be
+## held for them (frames_held_for_simulation), otherwise the frame is drawing or waiting.
+static func timing(performance: Dictionary) -> Dictionary:
+	var held := 0
+	var samples: Array = performance.get("samples", [])
+	for row: Variant in samples:
+		if row is Dictionary:
+			held += DataConvert.to_int((row as Dictionary).get("held_frames", 0))
+	var out := {"frames_held_for_simulation": held}
+	for pair: Array in [
+		["simulation_ms_per_tick", "sim_tick_ms"],
+		["simulation_max_tick_ms", "tick_max_ms"],
+		["ticks_per_second", "ticks_per_second"],
+		["handover_ms_per_job", "handover_ms"],
+		["handover_max_ms", "handover_max_ms"],
+		["frame_ms", "frame_mean_ms"],
+		["fps", "average_fps"],
+		["render_cpu_ms", "render_cpu_ms"],
+		["render_gpu_ms", "render_gpu_ms"],
+	]:
+		if performance.has(pair[1]):
+			out[pair[0]] = performance[pair[1]]
+	return out
 
 
 static func _record(world: SimWorld, replay: Replay) -> void:
