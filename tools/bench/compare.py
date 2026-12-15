@@ -246,6 +246,34 @@ def require_cpp(data: dict, label: str) -> list[str]:
     return errors
 
 
+def require_journal(data: dict, orders: int, seed: int) -> list[str]:
+    """A matching scenario file does not prove the executable applied its orders."""
+    runs = data["runs"]
+    manifest = data["executables"]
+    keys = {(run["label"], run["run"]) for run in runs}
+    if not runs or len(keys) != len(runs) or (manifest and keys != manifest.keys()):
+        return ["journal verification requires all recorded benchmark runs"]
+    errors = []
+    digests = set()
+    for run in runs:
+        name = f"{run['label']}-{run['run']}"
+        meta = run["meta"]
+        if run["status"] != "ok":
+            errors.append(f"{name}: journal run did not complete successfully")
+        digest = meta.get("journal_sha256")
+        if not isinstance(digest, str) or not SHA256.fullmatch(digest):
+            errors.append(f"{name}: no valid applied journal hash")
+        else:
+            digests.add(digest)
+        for field, expected in (("journal_orders", orders), ("battle_seed", seed)):
+            actual = meta.get(field)
+            if isinstance(actual, bool) or actual != expected:
+                errors.append(f"{name}: expected {field}={expected}, got {actual!r}")
+    if len(digests) > 1:
+        errors.append("journal hash differs between runs")
+    return errors
+
+
 def require_matched(data: dict, native_mode: str = "assault") -> list[str]:
     """Check the closed A/B pair without comparing a projection hash to a world hash."""
     runs = data["runs"]
@@ -564,18 +592,28 @@ def main(argv: list[str]) -> int:
         "--native-mode", choices=("assault", "defense"), default="assault",
         help="mode whose B-only opt-in must be proved by --require-matched",
     )
+    parser.add_argument("--expect-journal-orders", type=int)
+    parser.add_argument("--expect-battle-seed", type=int)
     args = parser.parse_args(argv)
+    if (args.expect_journal_orders is None) != (args.expect_battle_seed is None):
+        parser.error("specify both --expect-journal-orders and --expect-battle-seed")
+    if args.expect_journal_orders is not None:
+        if args.expect_journal_orders <= 0 or args.expect_battle_seed <= 0:
+            parser.error("journal orders and seed must both be positive")
     if args.native_mode == "defense" and not args.require_matched:
         parser.error("--native-mode defense requires --require-matched")
     if args.require_matched and args.require_cpp != "B":
         parser.error("--require-matched must be used with --require-cpp B")
-    if args.require_cpp:
+    if args.require_cpp or args.expect_journal_orders is not None:
         data = load(args.results)
-        errors = require_cpp(data, args.require_cpp)
+        errors = require_cpp(data, args.require_cpp) if args.require_cpp else []
         if args.require_matched:
             errors.extend(require_matched(data, args.native_mode))
+        if args.expect_journal_orders is not None:
+            errors.extend(require_journal(data, args.expect_journal_orders, args.expect_battle_seed))
         if errors:
-            print("Invalid C++ comparison:\n- " + "\n- ".join(errors), file=sys.stderr)
+            error_kind = "Invalid C++ comparison" if args.require_cpp else "Invalid journal comparison"
+            print(error_kind + ":\n- " + "\n- ".join(errors), file=sys.stderr)
             return 2
     text = report(args.results, args.baseline, args.noise)
     (args.results / "comparison.md").write_text(text, encoding="utf-8")
