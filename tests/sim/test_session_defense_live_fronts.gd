@@ -1,6 +1,10 @@
 extends "res://tests/sim/defense_scene_case.gd"
 
 
+func test_silt_live_risen() -> void:
+	await _play_day("silt_well", "Silt Well", 2627, 1431)
+
+
 func test_mill_live_mount() -> void:
 	await _play_day("tarn_mill", "Tarn Mill open", 1749, 1471)
 

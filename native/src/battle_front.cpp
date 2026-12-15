@@ -38,7 +38,8 @@ bool NativeSiegeSession::Core::tunnel(size_t i) {
 // into the actor, squad or order vectors across enlist().
 bool NativeSiegeSession::Core::raise_corpses() {
 	if (!front_abilities.summoning || w.tick % 20 != 0 || front_abilities.raised >= front_abilities.limit || w.corpses.empty()) return true;
-	const size_t type = roster.size() - 1;
+	// A campaign ring reserves its last row for the wall-window emitter.
+	const size_t type = roster.size() - (defense.well.hollow ? 2 : 1);
 	const size_t eligible = w.squads.size();
 	for (size_t i = 0; i < eligible && front_abilities.raised < front_abilities.limit; ++i) {
 		if (w.squads[i].members.empty() || w.squads[i].support_ready > w.tick) continue;
@@ -52,16 +53,20 @@ bool NativeSiegeSession::Core::raise_corpses() {
 					map.blocked(origin,it->position,0)) continue;
 			const auto point = it->position;
 			w.corpses.erase(it);
-			if (!enlist(type,point,1)) return false;
+			if (w.actors.size() >= 2400 || !enlist(type,point,1)) return false;
+			if (defense.well.hollow && !talk.enlist(w,type)) return false;
 			orders.back().risen = true;
+			// BattleSetup gives team one an advance. A summoned squad has no
+			// purchase lane to imply it, but must still track blocked flanks.
+			if (defense.well.hollow) orders.back().stance = 0;
 			auto &created = w.squads.back();
 			created.spirit.initial = 1;
 			created.spirit.baseline = front_abilities.baseline;
-			created.facing = facing;
+			created.facing = facing.normalized(); // SimSquad._init
 			w.squads[i].support_ready = w.tick + front_abilities.cooldown;
 			++front_abilities.raised;
 			BattleEvents events(w);
-			BattleStructures(events).dead_rising();
+			BattleStructures(events).dead_rising(defense.well.hollow ? created.key.id : -1);
 			break;
 		}
 	}

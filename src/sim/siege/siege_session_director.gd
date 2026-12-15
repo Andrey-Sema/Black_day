@@ -49,6 +49,10 @@ static func _troops(world: SimWorld) -> Array[StringName]:
 			list.append(&"war_captain")
 		elif world.commander.escalation == 9:
 			list.append(&"war_captain")
+	if world.front != null and world.front.faction_id == "undead":
+		# Formation guard rejects a cavalry threat before a brace can be requested.
+		list.append_array([&"necromancer", &"war_captain"])
+		return list
 	if world.front != null and world.front.faction_id in ["barons", "beasts"]:
 		list.append_array(SiegeSession.Defense.Quay.evacuation_kinds(world.front))
 		return list
@@ -240,6 +244,11 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				and kind in [&"life_mage", &"bone_guard"]
 			)
 			and not (world.front != null and kind in [&"imperial_guard", &"life_mage"])
+			and not (
+				world.front != null
+				and world.front.faction_id == "undead"
+				and kind in [&"necromancer", &"war_captain"]
+			)
 			and not SiegeSession.Defense.Quay.allowed(world.front, kind)
 			and not (
 				world.front != null
@@ -275,20 +284,8 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 				]
 			)
 		)
-	# Relief is a fresh, full-strength levy, not a copy of a veteran
-	# or hungry squad that happened to be present at dawn.
-	for kind: StringName in [&"guard_pike", &"winged_hussar"]:
-		var s := samples.spawn_squad(kind, 0, samples.bounds.get_center(), Vector2.RIGHT, 1)
-		if s == null:
-			return PackedFloat64Array()
-		var stats := SiegeSession._definition(s, world.db)
-		if stats.is_empty():
-			return PackedFloat64Array()
-		defs.append_array(stats)
-		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
-	if world.front != null and world.front.objective == "evacuate":
-		if not SiegeSession.Defense.append_refugees(world, samples, defs, out):
-			return PackedFloat64Array()
+	if not SiegeSession.Roster.append_reinforcements(world, samples, defs, out):
+		return PackedFloat64Array()
 	tables[0] = defs
 	var tactic := world.db.rules.stratagems
 	var bolt := &"ballista"
@@ -568,7 +565,10 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		if world.front.faction_id == "barons" and world.front.objective == "evacuate":
 			SiegeSession.Defense.append_evacuation(world, troops, out)
 			return out
-		for kind: StringName in [&"imperial_guard", &"musketeer", &"reiter"]:
+		var units: Array[StringName] = [&"imperial_guard", &"musketeer", &"reiter"]
+		if world.front.faction_id == "undead":
+			units = [&"bone_guard", &"necromancer", &"wight"]
+		for kind: StringName in units:
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
 		if d.hard:

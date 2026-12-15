@@ -110,6 +110,14 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
+	if rebuilt and state.story_id == "silt_well":
+		pilot = (
+			state.day == 1
+			and SiegeSession.Defense.Orchard.company_profile(source)
+			and source.siege != null
+			and source.siege.ring_turrets != null
+			and source.siege.ring_turrets.act_id == 7
+		)
 	if rebuilt and state.story_id in ["river_ash", "troll_causeway"]:
 		var sortie := state.story_id == "troll_causeway"
 		pilot = (

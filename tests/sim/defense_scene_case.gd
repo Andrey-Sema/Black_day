@@ -166,6 +166,15 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 			assert_eq(mounted.wall_since, 1471)
 			assert_eq(mounted.target_squad_id, -1)
 			assert_eq(world.get_unit(123).pos, Vector2(1116, 720))
+	if mission == "Silt Well":
+		for world: SimWorld in [w, replayed]:
+			assert_eq(world.front.raised, 5)
+			assert_eq(world.get_squad(94).def.id, &"risen")
+			assert_eq(world.get_squad(94).order, SimSquad.Order.ATTACK_MOVE)
+			assert_eq(world.get_squad(94).order_point, world.front.well_point(world))
+			assert_eq(world.get_squad(15).escort_id, 14)
+			assert_eq(world.get_squad(17).escort_id, 16)
+		assert_eq(w.get_squad(15).anchor, replayed.get_squad(15).anchor)
 	if mission == "Tarn Mill":
 		for world: SimWorld in [w, replayed]:
 			assert_true(world.water == null)

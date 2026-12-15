@@ -440,3 +440,32 @@ static func _relief(
 			at = w.siege.keep.point + Vector2(step * (1 + i / 8), step * (i % 8 - 3) * 0.5)
 		out.append_array(PackedFloat64Array([type, lane, at.x, at.y, def.morale]))
 	return true
+
+
+static func append_reinforcements(
+	world: SimWorld, samples: SimWorld, defs: PackedFloat64Array, out: PackedFloat64Array
+) -> bool:
+	# Relief is a fresh, full-strength levy, not a copy of a veteran
+	# or hungry squad that happened to be present at dawn.
+	for kind: StringName in [&"guard_pike", &"winged_hussar"]:
+		var s := samples.spawn_squad(kind, 0, samples.bounds.get_center(), Vector2.RIGHT, 1)
+		if s == null:
+			return false
+		var stats := SiegeSession._definition(s, world.db)
+		if stats.is_empty():
+			return false
+		defs.append_array(stats)
+		out.append_array(PackedFloat64Array([samples.squads.size() - 1, s.def.morale]))
+	if world.front != null and world.front.objective == "evacuate":
+		if not SiegeSession.Defense.append_refugees(world, samples, defs, out):
+			return false
+	if world.front != null and world.front.faction_id == "undead":
+		# The last troop row precedes the window emitter appended by the ring.
+		var risen := samples.spawn_squad(&"risen", 1, samples.bounds.get_center(), Vector2.LEFT, 1)
+		if risen == null:
+			return false
+		var extra := SiegeSession._definition(risen, world.db)
+		if extra.is_empty():
+			return false
+		defs.append_array(extra)
+	return true

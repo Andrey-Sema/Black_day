@@ -11,6 +11,14 @@ static func company_profile(w: SimWorld) -> bool:
 	var d := w.commander
 	if f == null or d == null or not d.hard:
 		return false
+	if d.escalation == 35:
+		return (
+			f.faction_id == "undead"
+			and f.terrain == "plain"
+			and f.layout == "plain"
+			and f.objective == "well"
+			and f.weather == "night"
+		)
 	if d.escalation == 28:
 		return (
 			f.faction_id == "empire"
@@ -100,7 +108,7 @@ static func river_layout(w: SimWorld, weather: String, terrain := "port") -> boo
 static func _terrain(w: SimWorld) -> bool:
 	var f := w.front
 	if f.objective == "well" and f.layout == "plain":
-		return f.weather == "rain" and w.water == null
+		return f.weather == ("night" if f.faction_id == "undead" else "rain") and w.water == null
 	if f.layout == "hill":
 		return f.terrain == "pass" and f.weather == "wind" and w.water == null
 	if f.objective == "sortie":
@@ -146,7 +154,7 @@ static func fits(w: SimWorld) -> bool:
 	var d := w.commander
 	var s := w.siege
 	return (
-		f.faction_id == "empire"
+		f.faction_id in ["empire", "undead"]
 		and company_profile(w)
 		and f.boss == (f.objective == "commander")
 		and (
@@ -182,7 +190,32 @@ static func fits(w: SimWorld) -> bool:
 		and (d.escalation != 27 or s.incidents.barn_spot == SiegeIncidents.barn_point(w))
 		and not s.incidents.barn_taken
 		and not s.incidents.barn_bandits
-		and f.faction["line"] == "imperial_guard"
+		and (_hollow_fits(w) if f.faction_id == "undead" else _empire_fits(w))
+	)
+
+
+static func _hollow_fits(w: SimWorld) -> bool:
+	var f := w.front
+	return (
+		not f.raised
+		and f.faction["line"] == "bone_guard"
+		and f.faction["screen"] == "bone_guard"
+		and f.faction["brace"] == "grave_pike"
+		and f.faction["special"] == "necromancer"
+		and f.faction["flank"] == "wight"
+		and f.faction["engine"] == "great_tower"
+		and (
+			EnemyCaptains.faction_captains(w)
+			== [&"shield_captain", &"drill_captain", &"war_captain"]
+		)
+		and EnemyCaptains.faction_row(w)["retinue"] == "bone_guard"
+	)
+
+
+static func _empire_fits(w: SimWorld) -> bool:
+	var f := w.front
+	return (
+		f.faction["line"] == "imperial_guard"
 		and f.faction["screen"] == "imperial_guard"
 		and f.faction["special"] == "musketeer"
 		and f.faction["flank"] == "reiter"
@@ -218,7 +251,13 @@ static func append_marshal_rules(
 static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloat64Array) -> void:
 	if w.front.objective == "well":
 		var rules := w.front.front_rules
-		out.append(w.db.rules.weather.rain_misfire_chance)
+		out.append(
+			(
+				w.front.visibility()
+				if w.front.faction_id == "undead"
+				else w.db.rules.weather.rain_misfire_chance
+			)
+		)
 		out.append(rules.well_radius)
 		out.append(rules.well_poison_ticks)
 		out.append(rules.well_recover)
@@ -263,14 +302,35 @@ static func append_front(w: SimWorld, troops: Array[StringName], out: PackedFloa
 			]
 		)
 	)
-	for kind: StringName in [&"wight", &"drill_captain", &"shield_captain"]:
-		out.append(troops.find(kind))
-		out.append(w.db.get_unit(kind).cost_gold)
+	var hollow := w.front.faction_id == "undead"
+	if hollow:
+		var war := w.db.get_unit(&"war_captain")
+		var r := w.front.front_rules
+		out.append_array(
+			PackedFloat64Array(
+				[
+					troops.find(&"war_captain"),
+					war.cost_gold,
+					c.cry_shock,
+					c.cry_cooldown_ticks,
+					war.charge_bonus,
+					r.raise_range,
+					r.raise_cooldown_ticks,
+					w.front.raise_limit(w),
+					w.db.get_unit(&"risen").morale
+				]
+			)
+		)
+	else:
+		for kind: StringName in [&"wight", &"drill_captain", &"shield_captain"]:
+			out.append(troops.find(kind))
+			out.append(w.db.get_unit(kind).cost_gold)
 	for wave in d.wave_count:
 		out.append(hash([w.rng_seed, wave, "split"]))
 
-	var model := w.siege.catalog.machines[&"bombard"]
-	out.append(DataConvert.to_int(d.rules.engine_cost.get("bombard", -1)))
+	var engine := &"great_tower" if hollow else &"bombard"
+	var model := w.siege.catalog.machines[engine]
+	out.append(DataConvert.to_int(d.rules.engine_cost.get(String(engine), -1)))
 	out.append(model.hp)
 	SiegeSession.Towers.append_machine(
 		SiegeMachine.new(1, model, 0, Vector2(w.siege.fortress.x + 100, w.bounds.get_center().y)),
@@ -286,17 +346,17 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		return false
 	var d := w.commander
 	var slots: PackedInt32Array = p.company
-	var river := w.front.faction_id == "beasts"
+	var war := w.front.faction_id in ["beasts", "undead"]
 	var count := (
 		2
 		if (
 			w.front.objective in ["sortie", "well"]
-			or (not river and w.front.layout in ["river", "double", "hill"])
+			or (not war and w.front.layout in ["river", "double", "hill"])
 		)
 		else 4
 	)
 	var cooldowns: PackedInt32Array = []
-	if river:
+	if war:
 		if not p.get("company_cooldowns") is PackedInt32Array:
 			return false
 		cooldowns = p.company_cooldowns
@@ -315,20 +375,21 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		var id := slots[3 * i + 1]
 		var retinue := slots[3 * i + 2]
 		if (
-			(river and (mode != 1 or cooldowns[i] < 0))
-			or (not river and mode not in [0, 2])
+			(war and (mode != 1 or cooldowns[i] < 0))
+			or (not war and mode not in [0, 2])
 			or (
-				w.front.objective == "well"
+				not war
+				and w.front.objective == "well"
 				and w.front.terrain == "plain"
 				and mode != (2 if i == 0 else 0)
 			)
 			or (
-				not river
+				not war
 				and (w.front.objective == "sortie" or w.front.layout == "hill")
 				and mode != 0
 			)
 			or (
-				not river
+				not war
 				and w.front.terrain == "ford"
 				and (
 					mode
@@ -344,7 +405,7 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 				)
 			)
 			or (
-				not river
+				not war
 				and w.front.terrain == "port"
 				and (
 					mode
@@ -369,13 +430,23 @@ static func project(w: SimWorld, p: Dictionary) -> bool:
 		if officer != null:
 			if officer.def.id != kind or officer.team != 1:
 				return false
-			if river:
+			if war:
 				officer.ability_ready = cooldowns[i]
 			officer.escort_id = retinue
 			officer.look = EnemyCaptains.faction_look(w)
 		var guard := w.get_squad(retinue)
 		if guard != null:
-			if guard.def.id != (&"troll" if river else &"imperial_guard") or guard.team != 1:
+			if (
+				(
+					guard.def.id
+					!= (
+						&"bone_guard"
+						if w.front.faction_id == "undead"
+						else (&"troll" if war else &"imperial_guard")
+					)
+				)
+				or guard.team != 1
+			):
 				return false
 			guard.look = EnemyCaptains.faction_look(w)
 	return true

@@ -79,7 +79,7 @@ struct NativeDefense {
 	// The courtyard objective reads formations before this tick's travel,
 	// then counts individual living ground bodies (not squad anchors).
 	struct Well {
-		bool enabled = false, inland = false;
+		bool enabled = false, inland = false, hollow = false;
 		godot::Vector2 point;
 		double reach = 0;
 		int64_t limit = 0, recover = 0, taint = 0;

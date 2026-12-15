@@ -1,8 +1,9 @@
 extends TestCase
-## Day one of two rainy Empire well missions: the port and the inland mill.
+## Day-one well objectives: the rainy port and mill, then the Hollow Host at night.
 const Day = preload("res://src/sim/siege/siege_session_day.gd")
 const Recorder = preload("res://src/core/siege_checked_state.gd")
 const GEN := 33052
+const Live = preload("res://src/core/siege_live.gd")
 
 
 func _story_profile(db: GameDB, mission: String) -> StoryProfile:
@@ -227,3 +228,172 @@ func test_mill_well_and_settlement() -> void:
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
 	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_silt_night_and_summoning() -> void:
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "silt_well")
+	var expected := _story_profile(db, "silt_well")
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 43728)
+	assert_eq(w.front.visibility(), 0.71)
+	assert_eq(w.front.raise_limit(w), 16)
+	assert_false(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "rain"
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.weather = "night"
+	w.front.raised = 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	w.front.raised = 0
+	d.escalation -= 1
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	d.escalation += 1
+	var day := Day.new()
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Silt Well not admitted")
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	var publications := preload("res://src/sim/siege/siege_publication.gd").new()
+	assert_true(publications.connect_owner(owner, w))
+	var expected_log := []
+	var actual_log := []
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		var before := w.front.raised
+		w.step()
+		for i in range(before, w.front.raised):
+			var squad := w.squads[i - w.front.raised]
+			assert_eq(squad.def.id, &"risen")
+			expected_log.append([tick, squad.id])
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("Silt Well mismatch at tick %d" % tick)
+			return
+		if tick % 50 == 0 or w.get_winner() != SimWorld.NO_WINNER:
+			var batch := publications.pending()
+			for entry: Array in batch.order:
+				if entry[2] == &"notice" and entry[3] == SiegeDisplayEvent.RAISED:
+					actual_log.append([entry[1], entry[4]])
+			assert_eq(actual_log, expected_log)
+			assert_true(publications.acknowledge(GEN, DataConvert.to_int(batch.through)))
+			assert_eq(publications.pending().order, [])
+		match tick:
+			1:
+				assert_eq(d.spent, 6360)
+				assert_eq(d.west_spent, 3090)
+				assert_eq(d.captain_kinds, [&"war_captain", &"war_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(w.get_squad(17).escort_id, 16)
+				assert_eq(w.siege.machines[9].profile.id, &"great_tower")
+				assert_eq(w.siege.machines[9].hp, 1475)
+			858, 1431:
+				var column := w.get_squad(39 if tick == 858 else 94)
+				assert_eq(column.def.id, &"bone_guard" if tick == 858 else &"risen")
+				assert_eq(column.order, SimSquad.Order.ATTACK_MOVE)
+				assert_eq(column.order_point, w.front.well_point(w))
+			1220:
+				assert_eq(w.front.raised, 1)
+				assert_eq(w.get_squad(92).def.id, &"risen")
+			1371:
+				assert_eq(d.spent, 16445)
+				assert_eq(d.west_spent, 7850)
+			2460, 2540:
+				assert_eq(w.get_squad(15).members[0].hp, 201 if tick == 2460 else 10)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2627)
+	var r: Dictionary = owner._native.call(&"receipt", GEN, owner._tick)
+	assert_eq(r.raised, 12)
+	assert_eq(w.front.raised, r.raised)
+	for bad: Variant in [11, 17, "12"]:
+		var forged := r.duplicate()
+		forged.raised = bad
+		assert_false(Day.DefenseDay.restore_well(w, forged))
+		assert_eq(w.front.raised, 12)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_silt_restore_does_not_repeat_notices() -> void:
+	if not NativeBridge.enabled or not NativeBridge.available():
+		return
+	const Proof = preload("res://src/core/siege_proof.gd")
+	var db := GameDB.load_default(20)
+	var p := _story_profile(db, "silt_well")
+	var replay := CampaignBattle.scenario(p.battle, db)
+	var saved := BattleSetup.from_replay(db, replay)
+	var original := Live.new()
+	if not original.open(saved, p.battle, GEN, true):
+		fail("Silt display unavailable")
+		return
+	var effects: Array[SimEvent] = []
+	for i in 1431:
+		if not original.advance(saved):
+			fail("Silt not applied")
+			return
+		if (i + 1) % 32 == 0 or i == 1430:
+			if not original.present(saved, effects):
+				fail(original.stopped)
+				return
+			effects.clear()
+	assert_eq(saved.front.raised, 5)
+	var restored := BattleSetup.from_replay(db, replay)
+	var live := Live.new()
+	if (
+		not live.open(restored, p.battle, GEN + 1, true)
+		or not live.restore(restored, 1431, [], Proof.claim(saved))
+	):
+		fail("Silt could not restore: " + live.stopped)
+		return
+	assert_eq(restored.front.raised, 5)
+	assert_false(restored.siege.warning_log.has("The dead are rising"))
+	assert_true(live.enable_display(restored))
+	assert_true(live.take_display(restored).is_empty())
+	_check_restored_log(live, restored)
+
+
+func _check_restored_log(live: Live, restored: SimWorld) -> void:
+	var effects: Array[SimEvent] = []
+	var heard := []
+	var log := []
+	for t in range(1432, 2628):
+		if not live.advance(restored):
+			fail("Stopped before %d" % t)
+			return
+		if t % 40 and t != 2627:
+			continue
+		var pending := live._feed.pending()
+		for item: Array in pending.order:
+			if item[2] == &"notice" and item[3] == SiegeDisplayEvent.RAISED:
+				log.append([item[1], item[4]])
+		if not live.present(restored, effects):
+			fail(live.stopped)
+			return
+		var before := restored.siege.notice_count
+		live.take_display(restored)
+		var after := restored.siege.notice_count
+		for n in range(
+			maxi(0, restored.siege.warning_log.size() - (after - before)),
+			restored.siege.warning_log.size()
+		):
+			if restored.siege.warning_log[n] == "The dead are rising":
+				heard.append(t)
+		assert_true(live.take_display(restored).is_empty())
+		assert_eq(restored.siege.notice_count, after)
+	assert_eq(
+		log,
+		[[2280, 137], [2360, 141], [2380, 142], [2460, 143], [2480, 144], [2560, 145], [2580, 146]]
+	)
+	assert_eq(heard, [2280, 2360, 2400, 2480, 2480, 2560, 2600])
+	assert_eq(restored.front.raised, 12)
+	assert_eq(live.display.stats()[&"repeated_events"], 0)
