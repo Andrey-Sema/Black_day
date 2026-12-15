@@ -166,6 +166,8 @@ bool NativeSiegeSession::Core::assess_morale() {
 				if ((tags & BattleEvents::UNDEAD) && !roster[self_type].steadfast) {
 					const auto fear = tags & BattleEvents::FEAR ? r.fear_pressure : r.undead_fear_pressure;
 					pressure += fear - fear * s.drill.undead_ward / 100;
+				} else if ((tags & BattleEvents::FEAR) && !(tags & BattleEvents::UNDEAD)) {
+					pressure += r.fear_pressure;
 				}
 				if (d < r.flank_range * r.flank_range &&
 						s.facing.dot(delta.normalized()) < 0.25) pressure += r.flank_pressure;
@@ -234,6 +236,9 @@ bool NativeSiegeSession::Core::assess_morale() {
 		o.mode = 4;
 		s.think_now = true;
 		if (s.wall_section >= 0 && !dismount(s, w.sections[size_t(s.wall_section)])) return false;
+		// EnemyCaptains.war_cry runs before the next squad is assessed,
+		// not once after the entire morale pass. A routed officer cannot cry.
+		defense.drill.war_cry(w,s);
 		if (talk.active()) {
 			talk.note(i,NativeTalk::PANIC);
 			if (TalkTurn(talk,w,bodies).strange(i) && !recover(i,true)) return false;

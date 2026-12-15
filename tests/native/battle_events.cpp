@@ -1,6 +1,7 @@
 // Replays only integer records from the independent Godot reference process.
 // No expected value is used to seed a transition or patch the native answer.
 #include "battle_march.hpp"
+#include "battle_defense.hpp"
 
 #include <cstring>
 #include <deque>
@@ -657,8 +658,52 @@ static bool controls() {
 			w.passage_revision == 1 && w.notice_count == 1;
 }
 
+// The clean campaign opening does not guarantee casualties in the aura.
+// Check both radius edges, friend/foe, cooldown equality and officer death.
+bool war_cry_controls() {
+	BattleState w;
+	w.squads.resize(5);
+	for (auto &s : w.squads) {
+		s.team = 1;
+		s.shock = 7;
+		s.members.push_back({1,1});
+	}
+	auto &leader = w.squads[0], &broken = w.squads[1], &friend_ = w.squads[2];
+	broken.routed = true;
+	broken.anchor = {21,0};
+	friend_.anchor = {-20,0};
+	w.squads[3].anchor = {21,0};
+	w.squads[4].team = 0;
+	NativeDefense::Drill d;
+	d.captain = 1;
+	d.cry_ticks = 30;
+	d.cry_shock = 4;
+	d.reach = 20;
+	w.tick = 10;
+	d.war_cry(w,broken);
+	if (d.cry_ready || friend_.shock != 7) return false;
+	broken.anchor = {20,0};
+	leader.routed = true;
+	d.war_cry(w,broken);
+	if (d.cry_ready) return false;
+	leader.routed = false;
+	d.war_cry(w,broken);
+	if (d.cry_ready != 40 || leader.shock != 3 || friend_.shock != 3 ||
+			broken.shock != 7 || w.squads[3].shock != 7 || w.squads[4].shock != 7) return false;
+	w.tick = 39;
+	d.war_cry(w,broken);
+	if (friend_.shock != 3 || d.cry_ready != 40) return false;
+	w.tick = 40;
+	d.war_cry(w,broken);
+	if (friend_.shock || d.cry_ready != 70) return false;
+	w.tick = 70;
+	leader.members.clear();
+	d.war_cry(w,broken);
+	return d.cry_ready == 70;
+}
+
 int main() {
-	if (!controls()) {
+	if (!controls() || !war_cry_controls()) {
 		std::cerr << "Failure-mode controls failed\n";
 		return 1;
 	}

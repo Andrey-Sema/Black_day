@@ -35,6 +35,8 @@ static func predecessors(mission: String) -> Array:
 			return NEEDLE
 		"torch_vale":
 			return NEEDLE.slice(0, 8)
+		"marrow_gate":
+			return NEEDLE.slice(0, 9)
 		"drum_keep":
 			return NEEDLE.slice(0, 10)
 		"bellfoundry":
@@ -143,6 +145,62 @@ func _verify_veteran(mission: String) -> void:
 		if w.get_winner() != SimWorld.NO_WINNER:
 			break
 	assert_eq(w.tick, 2170 if needle else 2447)
+	assert_true(CampaignBattle.settle(expected.battle, w))
+	assert_true(day.settle(p.battle, GEN))
+	assert_false(day.settle(p.battle, GEN))
+	assert_true(StoryCodec.encode(p) == StoryCodec.encode(expected))
+
+
+func test_marrow_ordered_escorts_and_three_delayed_releases() -> void:
+	var mission := "marrow_gate"
+	var db := GameDB.load_default(20)
+	var p := _profile(db, mission)
+	var expected := _profile(db, mission)
+	var w := BattleSetup.from_replay(db, CampaignBattle.scenario(expected.battle, db))
+	w.native = null
+	w.grid.target_mirror = null
+	w.soldier_batch = null
+	var d := w.commander
+	assert_eq(w.rng_seed, 6002)
+	assert_eq(d.escalation, 9)
+	assert_eq(d.oaths, 0)
+	assert_eq(w.siege.incidents.barn_gold, 0)
+	d.oaths = AssaultDirector.Oath.DOUBLE_FRONT
+	assert_true(SiegeSession.Defense.configuration(w, true).is_empty())
+	d.oaths = 0
+	var day := Day.new()
+	assert_false(day.begin(p.battle, db, GEN, w))
+	var admitted := day.begin(p.battle, db, GEN)
+	if not NativeBridge.enabled or not NativeBridge.available():
+		assert_false(admitted)
+		return
+	if not admitted:
+		fail("Not admitted: " + mission)
+		return
+	var rec := Recorder.new()
+	var owner := day.session
+	assert_true(rec.capture(w, GEN) == owner.snapshot())
+	for tick in range(1, w.siege.assault_end + 1):
+		w.step()
+		if not owner.step() or rec.capture(w, GEN) != owner.snapshot():
+			fail("%s mismatch at tick %d" % [mission, tick])
+			return
+		match tick:
+			1:
+				assert_eq(d.captain_kinds, [&"war_captain"])
+				assert_eq(w.get_squad(15).escort_id, 14)
+				assert_eq(d.spent, 1510)
+				assert_eq(d.ruses.reserve_at, 361)
+			361:
+				assert_eq(d.spent, 2160)
+			1046:
+				assert_eq(d.spent, 4400)
+			1731:
+				assert_eq(d.spent, 6640)
+				assert_eq(d.west_spent, 3340)
+		if w.get_winner() != SimWorld.NO_WINNER:
+			break
+	assert_eq(w.tick, 2108)
 	assert_true(CampaignBattle.settle(expected.battle, w))
 	assert_true(day.settle(p.battle, GEN))
 	assert_false(day.settle(p.battle, GEN))
