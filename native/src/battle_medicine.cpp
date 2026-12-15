@@ -66,10 +66,12 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 		stop = 8;
 	}
 	if (a.z > 0) return; // assigned rampart slot
-	const bool flies = airborne(a) || (defense.horde && orders[size_t(a.squad_id-1)].tunnel_open);
-	auto destination = flies ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
+	// Burrowing bypasses the rampart, not a river bank or the ford.
+	const bool checks_water = !airborne(a) && a.z <= 0;
+	const bool bypass_wall = airborne(a) || orders[size_t(a.squad_id-1)].tunnel_open;
+	auto destination = bypass_wall ? point : map.detour(a.position,map.goal(a.position,point,a.radius),a.radius);
 	if (destination != point) stop = 0;
-	if (!flies && water.active()) {
+	if (checks_water && water.active()) {
 		auto leg = water.goal(a.position,destination.clamp(w.combat.field_min,w.combat.field_max),a.radius);
 		if (leg != destination) stop = 0;
 		destination = leg;
@@ -87,7 +89,8 @@ void NativeSiegeSession::Core::fugitive(size_t i) {
 	const auto old = a.position;
 	const auto request = (old+delta/real_t(length)*real_t(std::min(stride,length-stop))).clamp(
 			w.combat.field_min,w.combat.field_max);
-	a.position = flies ? request : water.step(old,map.slide(old,map.step(old,request,a.radius),a.radius),a.radius);
+	const auto moved = bypass_wall ? request : map.slide(old,map.step(old,request,a.radius),a.radius);
+	a.position = checks_water ? water.step(old,moved,a.radius) : moved;
 	bodies.move(old,a.position,i);
 }
 

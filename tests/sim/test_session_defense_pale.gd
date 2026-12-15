@@ -82,18 +82,11 @@ static func predecessors(mission: String) -> Array:
 		"silver_quay":
 			return predecessors("chalk_port") + ["chalk_port"]
 		"chalk_port":
-			return (
-				NEEDLE
-				+ [
-					"needle_fort",
-					"brass_gate",
-					"daybreak",
-					"bracken_rise",
-					"iron_pass",
-					"orchard_camp",
-					"hollow_bank"
-				]
-			)
+			return predecessors("hollow_bank") + ["hollow_bank"]
+		"hollow_bank":
+			return predecessors("orchard_camp") + ["orchard_camp"]
+		"orchard_camp":
+			return predecessors("bracken_rise") + ["bracken_rise", "iron_pass"]
 		"daybreak":
 			return NEEDLE + ["needle_fort", "brass_gate"]
 		"drum_keep":

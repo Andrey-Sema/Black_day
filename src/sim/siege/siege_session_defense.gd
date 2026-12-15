@@ -24,6 +24,7 @@ static func configuration(w: SimWorld, ordinary_trial := false) -> Dictionary:
 				and (
 					_empire_sortie(w)
 					or _empire_marshal(w)
+					or Orchard.Horde.bank(w)
 					or _evacuation(w)
 					or Orchard.fits(w)
 					or Quay.fits(w)
@@ -398,7 +399,9 @@ static func encode(w: SimWorld, extra := PackedFloat64Array()) -> PackedFloat64A
 	var p := w.supplies
 	var mode := 1 if d.raid or o != null else (4 if d.difficulty else 2)
 	if w.front != null:
-		if d.hard and w.front.faction_id == "horde" and Orchard.company_profile(w):
+		if Orchard.Horde.bank(w):
+			mode = 36
+		elif d.hard and w.front.faction_id == "horde" and Orchard.company_profile(w):
 			mode = {26: 30, 27: 32, 28: 33, 29: 31, 30: 34, 31: 35}.get(d.escalation, 0)
 		elif d.hard and w.front.faction_id == "undead" and Orchard.company_profile(w):
 			mode = {24: 29, 33: 24, 34: 28, 35: 23, 36: 26, 37: 25, 38: 27}.get(d.escalation, 0)

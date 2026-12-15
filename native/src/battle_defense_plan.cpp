@@ -362,8 +362,9 @@ bool DefensePlan::faction(const NativeDefense &d, const BattleState &w, const Ma
 		double offset = role, across = 0;
 		if (d.company.enabled && two_front_shape(shape,index,offset,across)) {
 			// Role offset is added before the shared double-front fan.
-		} else if (shape == 1) {
+		} else if (shape == 1 || shape == 4) {
 			const int file = index%5;
+			if (shape == 4) offset += 110*1.1 - ((file+1)/2)*110*0.55;
 			offset += (index/5)*110.0;
 			across = ((file+1)/2)*(file%2 ? 150.0 : -150.0);
 		} else if (shape == 9) {
@@ -503,7 +504,11 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 		static constexpr int wedge[]{2,8,11};
 		shape = wedge[drill%3];
 	} else if (drill%5 == 3 || (d.difficulty && drill%5 == 0)) shape = 1;
-	else if (d.faction_wave() && !d.sortie.winter) {
+	else if (d.bank) {
+		// A non-armored melee Horde line uses the ordinary front variants.
+		static constexpr int horde_drill[]{0,3,4};
+		shape = horde_drill[drill%3];
+	} else if (d.faction_wave() && !d.sortie.winter) {
 		static constexpr int empire_drill[]{9,3,10}, beast_drill[]{10,8,2};
 		shape = (d.evacuation.beasts ? beast_drill : empire_drill)[drill%3];
 	} else {
@@ -513,6 +518,8 @@ bool DefensePlan::make(const NativeDefense &d, const BattleState &w, const siege
 	if (d.company.enabled && (ranged || riders || (shape!=5 && shape!=7 && shape!=12 &&
 			!(opening && (shape==2 || shape==8 || shape==11))))) return false;
 	if (d.evacuation.beasts && !d.company.enabled && (ranged || riders || (shape!=1 && shape!=2 && shape!=8 && shape!=10 && shape!=11))) return false;
+	if (d.bank && (ranged || riders || (shape != 1 && shape != 2 && shape != 4 &&
+			!(opening && (shape == 8 || shape == 11))))) return false;
 	if (d.barons() && (ranged || riders || (shape!=1 && shape!=8 && shape!=9))) return false;
 	if (d.marshal.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 3 && shape != 11))) return false;
 	if (d.sortie.enabled && !d.company.enabled && (ranged || riders || (shape != 1 && shape != 8 && shape != 2 && !((shape == 3 || shape == 10) && !d.sortie.winter)))) return false;

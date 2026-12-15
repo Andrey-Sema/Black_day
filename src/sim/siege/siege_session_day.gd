@@ -112,6 +112,8 @@ func begin(state: CampaignState, db: GameDB, generation: int, source: SimWorld =
 				)
 			)
 		)
+	if rebuilt and state.story_id == "hollow_bank":
+		pilot = state.day == 1 and SiegeSession.Defense.Orchard.Horde.bank(source)
 	var horde := {
 		"dawn_outwork": 26,
 		"snowbound_road": 27,

@@ -5,8 +5,75 @@ const TROOPS := [&"goblin_sapper", &"tunneler", &"war_captain"]
 
 static func allowed(front: Battlefront, kind: StringName) -> bool:
 	return (
-		front != null and front.faction_id == "horde" and (kind in TROOPS or kind == &"orc_raider")
+		front != null
+		and front.faction_id == "horde"
+		and (
+			kind in TROOPS
+			or kind == &"orc_raider"
+			or (
+				front.objective == "boss"
+				and kind in [&"wight", &"curse_mage", &"frost_mage", &"bone_guard"]
+			)
+		)
 	)
+
+
+## Veteran crossing. It has a field boss, but neither an Oathbound
+## officer company nor the well and barn of the other Horde front.
+static func bank(w: SimWorld) -> bool:
+	var f := w.front
+	var d := w.commander
+	var s := w.siege
+	if (
+		f == null
+		or d == null
+		or s == null
+		or s.ring_turrets == null
+		or s.ring_turrets.act_id != 3
+		or f.faction_id != "horde"
+		or f.terrain != "ford"
+		or f.layout != "plain"
+		or f.weather != "night"
+		or f.objective != "boss"
+		or not f.boss
+		or f.boss_kind != &"ogre_ram"
+		or f.boss_squad != -1
+		or f.boss_engine != -1
+		or f.camp_id != -1
+		or d.escalation != 17
+		or d.camp_day != 1
+		or d.difficulty != AssaultDirector.Difficulty.VETERAN
+		or d.hard
+		or d.oaths
+		or d.raid
+		or d.wave_count != 3
+		or d.intel != null
+		or not d.captain_kinds.is_empty()
+		or w.opening != null
+		or w.water == null
+		or w.morale == null
+		or not w.morale.wounded_routes
+		or not s.machines.is_empty()
+		or not s.works.towers.is_empty()
+		or not s.works.walls.is_empty()
+		or s.incidents == null
+		or s.incidents.barn_gold
+		or s.incidents.barn_bandits
+		or not fits(w)
+	):
+		return false
+	for tower: SiegeTower in s.towers.values():
+		if tower.profile.mode == &"magic":
+			return false
+	var gate := s.fortress.segments[s.fortress.gate_index]
+	var expected := FrontWater.new(w.bounds)
+	expected.add_band(
+		Battlefront.FORD_X - Battlefront.FORD_HALF_WIDTH,
+		Battlefront.FORD_X + Battlefront.FORD_HALF_WIDTH,
+		gate.center(),
+		Battlefront.FORD_BANK
+	)
+	return not gate.passable() and expected.areas == w.water.areas
 
 
 static func profile(f: Battlefront, escalation: int) -> bool:

@@ -573,7 +573,7 @@ static func roster(world: SimWorld, samples: SimWorld, tables: Array) -> PackedF
 		for kind: StringName in SiegeSession.Defense.Orchard.line_kinds(world.front):
 			out.append(troops.find(kind))
 			out.append(world.db.get_unit(kind).cost_gold)
-		if d.hard:
+		if d.hard or SiegeSession.Defense.Orchard.Horde.bank(world):
 			SiegeSession.Defense.Orchard.append_front(world, troops, out)
 			return out
 		if world.front.objective == "commander":

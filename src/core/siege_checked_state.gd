@@ -573,7 +573,18 @@ func capture(w: SimWorld, generation: int) -> PackedInt64Array:
 		w.front != null
 		and (
 			(w.morale != null and w.front.faction_id == "barons")
-			or (w.front.faction_id == "horde" and SiegeSession.Defense.Orchard.company_profile(w))
+			or (
+				w.front.faction_id == "horde"
+				and (
+					SiegeSession.Defense.Orchard.company_profile(w)
+					or (
+						w.commander != null
+						and w.commander.escalation == 17
+						and w.front.objective == "boss"
+						and w.front.boss_kind == &"ogre_ram"
+					)
+				)
+			)
 		)
 	):
 		for s in w.squads:

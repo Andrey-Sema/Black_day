@@ -146,8 +146,11 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 	var replayed := BattleSetup.from_replay(scene.db, save.replay)
 	assert_true(save.fast_forward(replayed))
 	assert_eq(w.cpp_ticks, checkpoint)
-	if mission == "Dawn Citadel":
-		for at: int in [925, 926, 1000]:
+	if mission in ["Dawn Citadel", "Hollow Bank"]:
+		var bank := mission == "Hollow Bank"
+		var boss := 7 if bank else 9
+		var hp := 64 if bank else 114
+		for at: int in [checkpoint, checkpoint + 1, 1000]:
 			if w.tick < at:
 				sim.start(at - w.tick)
 				sim.collect()
@@ -155,12 +158,12 @@ func _campaign_checkpoint(mission: String, terminal: int, checkpoint := 1400) ->
 				for tick in range(replayed.tick, at):
 					replayed.step()
 			for world: SimWorld in [w, replayed]:
-				assert_eq(world.front.boss_engine, 9)
-				var ram := world.siege.get_machine(9)
+				assert_eq(world.front.boss_engine, boss)
+				var ram := world.siege.get_machine(boss)
 				assert_eq(ram.profile.id, &"ogre_ram")
 				assert_eq(ram.target_section, 7)
-				assert_eq(ram.hp, 114 if at == 925 else 0)
-				assert_eq(world.front.objective_met(world), at >= 926)
+				assert_eq(ram.hp, hp if at == checkpoint else 0)
+				assert_eq(world.front.objective_met(world), at > checkpoint)
 				assert_eq(world.get_winner(), SimWorld.NO_WINNER)
 	if mission == "Tidevault recovery":
 		assert_eq(w.front.well_taint, 1)
