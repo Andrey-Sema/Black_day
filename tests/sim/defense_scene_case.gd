@@ -26,6 +26,9 @@ func _open(native: bool, mission := "raven_keep") -> void:
 	scene._story.open = true
 	scene._story.profile = StoryProfile.new()
 	scene._story.profile.name = PROFILE
+	# The pilots are proven at the default challenge; never inherit the shared options file.
+	scene._story.options.challenge = 0
+	scene._story.options.oaths = 0
 	if mission == "salt_road":
 		scene._story.profile.completed.append("raven_keep")
 	elif mission == "white_mill":
