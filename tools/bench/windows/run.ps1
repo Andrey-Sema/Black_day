@@ -51,7 +51,9 @@ param(
     # Keep each run's user folder (logs, shader cache) under <Out>\profiles.
     [switch]$KeepProfiles,
     # Python for compare.py; found automatically when left out.
-    [string]$Python = ''
+    [string]$Python = '',
+    # Extra game arguments (after --) for B only: one experiment switch (FRAME_TRACE.md).
+    [string[]]$ExtraB = @()
 )
 
 Set-StrictMode -Version 3
@@ -173,6 +175,7 @@ New-Item -ItemType Directory -Force -Path $Out, (Join-Path $Out 'raw'), (Join-Pa
 $Out = (Resolve-Path -LiteralPath $Out).Path
 Save-Machine (Join-Path $Out 'machine.json')
 Copy-Item -LiteralPath $scenarioPath -Destination (Join-Path $Out 'scenario.json')
+"B extra arguments: $($ExtraB -join ' ')" | Set-Content -LiteralPath (Join-Path $Out 'extra-b.txt') -Encoding UTF8
 
 $builds = @{
     A = @{ exe = $exeA; commit = (Get-Commit $exeA $CommitA); sha = (Get-FileHash -LiteralPath $exeA -Algorithm SHA256).Hash.ToLower() }
@@ -213,6 +216,7 @@ foreach ($item in $order) {
     $defenseOptIn = if ($NativeDefenseB -and $label -eq 'B') { 1 } else { 0 }
     if ($assaultOptIn) { $arguments += '--experimental-native-assault' }
     if ($defenseOptIn) { $arguments += '--experimental-native-defense' }
+    if ($label -eq 'B') { $arguments += $ExtraB }
     $exeHash = (Get-FileHash -LiteralPath $build.exe -Algorithm SHA256).Hash.ToLower()
     if ($exeHash -ne $build.sha) { throw "Executable changed after the run was prepared: $($build.exe)" }
     $dll = Join-Path (Split-Path $build.exe) 'libblackday.windows.template_release.x86_64.dll'

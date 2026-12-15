@@ -26,6 +26,7 @@ enum Slot {
 	VILLAGE,
 	JOURNAL,
 	OTHER_UI,
+	LANDSCAPE,
 }
 
 static var enabled: bool = false

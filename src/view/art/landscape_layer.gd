@@ -116,7 +116,7 @@ func render(
 func _draw() -> void:
 	var probe_at := Time.get_ticks_usec()
 	_probe_draw()
-	DrawProbe.add(DrawProbe.Slot.DRESSING, probe_at)
+	DrawProbe.add(DrawProbe.Slot.LANDSCAPE, probe_at)
 
 
 func _probe_draw() -> void:
